@@ -545,12 +545,6 @@ ul, ol {
   gap: var(--space-3);
 }
 
-@media (min-width: 901px) {
-  .header-actions {
-    display: none;
-  }
-}
-
 /* Mobile Menu Hamburger Button */
 .mobile-menu-btn {
   display: none;
