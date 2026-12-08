@@ -1,0 +1,1070 @@
+/**
+ * rc-typing Client-Side Application Engine
+ * Replaces the FastAPI backend, SQLite database, Ed25519/AES-256-GCM KeyStore,
+ * and RFC 6962 Transparency Log with a 100% local, zero-server browser engine.
+ */
+(function (root) {
+  'use strict';
+
+  const RCCrypto = root.RCCrypto || (typeof require === 'function' ? require('./crypto.js') : null);
+  if (!RCCrypto) throw new Error('RCCrypto must be loaded before engine.js');
+
+  const STORAGE_KEYS = {
+    KEYS: 'rctyping_v1_keys',
+    SETTINGS: 'rctyping_v1_settings',
+    CERTIFICATES: 'rctyping_v1_certificates',
+    REGISTRY_LOG: 'rctyping_v1_registry_log',
+    BRAIN: 'rctyping_v1_brain'
+  };
+
+  // --- Safe Storage Adapter (localStorage with in-memory fallback) ---
+
+  class StorageAdapter {
+    constructor(backend = null) {
+      this._mem = new Map();
+      this._backend = backend;
+      if (!this._backend) {
+        try {
+          if (typeof globalThis.localStorage !== 'undefined') {
+            const probe = '__rctyping_probe__';
+            globalThis.localStorage.setItem(probe, '1');
+            globalThis.localStorage.removeItem(probe);
+            this._backend = globalThis.localStorage;
+          }
+        } catch {
+          this._backend = null;
+        }
+      }
+    }
+
+    getJson(key, fallback) {
+      try {
+        const raw = this._backend ? this._backend.getItem(key) : this._mem.get(key);
+        if (raw == null) return fallback;
+        return JSON.parse(raw);
+      } catch {
+        return fallback;
+      }
+    }
+
+    setJson(key, value) {
+      const raw = JSON.stringify(value);
+      if (this._backend) {
+        this._backend.setItem(key, raw);
+      } else {
+        this._mem.set(key, raw);
+      }
+    }
+  }
+
+  // --- Helpers matching Python models.py & routes.py ---
+
+  function sanitizeDisplayName(name) {
+    if (!name) return 'Anonymous Typist';
+    const normalized = String(name).normalize('NFC');
+    let cleaned = '';
+    for (const ch of normalized) {
+      const cp = ch.codePointAt(0);
+      // Strip ASCII/Unicode control chars (C0, DEL, C1)
+      if (cp <= 0x1f || (cp >= 0x7f && cp <= 0x9f)) continue;
+      // Strip bidi overrides & zero-width format characters
+      if ((cp >= 0x202a && cp <= 0x202e) || (cp >= 0x2066 && cp <= 0x2069)) continue;
+      if (cp === 0x200b || cp === 0x200c || cp === 0x200d || cp === 0xfeff) continue;
+      // Strip Unicode Cc, Cf, Cs, Co, Cn categories via property escapes when supported
+      try {
+        if (/^[\p{Cc}\p{Cf}\p{Cs}\p{Co}\p{Cn}]$/u.test(ch)) continue;
+      } catch {
+        // Fallback already handled above
+      }
+      cleaned += ch;
+    }
+    const collapsed = cleaned.trim().replace(/\s+/g, ' ');
+    if (!collapsed) return 'Anonymous Typist';
+    return collapsed.slice(0, 64);
+  }
+
+  function sanitizeFolderName(name) {
+    let cleaned = String(name || '').trim().replace(/[\\/:*?"<>|\x00-\x1f]/g, '-');
+    cleaned = cleaned.replace(/\s+/g, ' ').replace(/^[. ]+|[. ]+$/g, '');
+    if (!cleaned || cleaned === '.' || cleaned === '..') {
+      throw new Error('Folder name must be a valid non-empty name');
+    }
+    return cleaned.slice(0, 128);
+  }
+
+  function slugifyFilename(text, customName = null) {
+    const raw = (customName || '').trim();
+    let slug = '';
+    if (raw) {
+      const base = raw.replace(/\.md$/i, '');
+      slug = base.replace(/[^a-zA-Z0-9._-]+/g, '-').replace(/^[-._]+|[-._]+$/g, '');
+    } else {
+      const words = (String(text || '').toLowerCase().match(/[a-z0-9]+/g) || []).slice(0, 6);
+      slug = words.join('-');
+    }
+    if (!slug || slug === '.' || slug === '..') {
+      slug = `thought-${RCCrypto.bytesToHex(RCCrypto.randomBytes(4))}`;
+    }
+    return `${slug.slice(0, 120)}.md`;
+  }
+
+  function formatDurationHuman(durationMs) {
+    const seconds = Math.max(0, durationMs / 1000);
+    if (seconds < 60) return `${seconds.toFixed(1)}s`;
+    const mins = Math.floor(seconds / 60);
+    const rem = seconds % 60;
+    return `${mins}m ${rem.toFixed(1)}s`;
+  }
+
+  function resolveFolderPath(folderId, foldersById) {
+    if (!folderId) return '';
+    const parts = [];
+    const seen = new Set();
+    let currId = folderId;
+    while (currId && foldersById.has(currId) && !seen.has(currId)) {
+      seen.add(currId);
+      const folder = foldersById.get(currId);
+      parts.push(folder.name);
+      currId = folder.parent_id;
+    }
+    parts.reverse();
+    return parts.join('/');
+  }
+
+  function buildThoughtMarkdown({ filename, content, wpm, duration_ms, folder_path, created_at }) {
+    const title = filename.endsWith('.md') ? filename.slice(0, -3) : filename;
+    const totalTime = formatDurationHuman(duration_ms);
+    const folderDisplay = folder_path || '/';
+    return (
+      '---\n' +
+      `title: "${title}"\n` +
+      `created_at: ${created_at}\n` +
+      `wpm: ${wpm}\n` +
+      `duration_ms: ${duration_ms}\n` +
+      `total_time: ${totalTime}\n` +
+      `folder: "${folderDisplay}"\n` +
+      '---\n\n' +
+      `${content}\n`
+    );
+  }
+
+  function roundTo(val, decimals) {
+    const f = Math.pow(10, decimals);
+    return Math.round(val * f) / f;
+  }
+
+  // --- Keystroke Replay & Scoring (exact port of scoring.py) ---
+
+  function replayKeystrokes(events) {
+    const buffer = [];
+    for (const ev of events) {
+      if (ev.type !== 'keydown') continue;
+      const key = ev.key;
+      if (key === 'Backspace') {
+        if (buffer.length > 0) buffer.pop();
+      } else if (key === 'Enter') {
+        buffer.push('\n');
+      } else if (key === 'Tab') {
+        buffer.push(' ', ' ', ' ', ' ');
+      } else if (typeof key === 'string' && key.length === 1) {
+        buffer.push(key);
+      }
+    }
+    return buffer.join('');
+  }
+
+  function computeMetrics(targetText, events, serverDurationMs, maxClockSkewMs = 4000) {
+    const keydownEvents = events.filter(e => e.type === 'keydown');
+    if (keydownEvents.length === 0) {
+      return {
+        metrics: {
+          net_wpm: 0.0,
+          raw_wpm: 0.0,
+          accuracy: 0.0,
+          consistency: 0.0,
+          duration_ms: serverDurationMs,
+          chars_total: 0,
+          chars_correct: 0,
+          chars_incorrect: 0
+        },
+        reconstructed: ''
+      };
+    }
+
+    let firstT = Infinity;
+    let lastT = -Infinity;
+    for (const e of keydownEvents) {
+      if (e.t_ms < firstT) firstT = e.t_ms;
+      if (e.t_ms > lastT) lastT = e.t_ms;
+    }
+    const clientDuration = Math.max(1, lastT - firstT);
+    const durationMs = Math.abs(clientDuration - serverDurationMs) > maxClockSkewMs
+      ? Math.max(clientDuration, serverDurationMs)
+      : clientDuration;
+    const durationMinutes = Math.max(1, durationMs) / 60000.0;
+
+    const reconstructed = replayKeystrokes(keydownEvents);
+    const minLen = Math.min(reconstructed.length, targetText.length);
+    let charsCorrect = 0;
+    for (let i = 0; i < minLen; i++) {
+      if (reconstructed[i] === targetText[i]) charsCorrect++;
+    }
+    const charsIncorrect = reconstructed.length - charsCorrect;
+
+    let charsTotal = 0;
+    for (const e of keydownEvents) {
+      if (e.key === 'Tab') charsTotal += 4;
+      else if (e.key.length === 1 || e.key === 'Enter' || e.key === 'Backspace') charsTotal += 1;
+    }
+    charsTotal = Math.max(charsTotal, charsCorrect);
+
+    const netWpm = roundTo((charsCorrect / 5.0) / durationMinutes, 1);
+    const rawWpm = roundTo((charsTotal / 5.0) / durationMinutes, 1);
+    const rawAccuracy = charsCorrect / Math.max(1, reconstructed.length);
+    const accuracy = roundTo(Math.max(0.0, Math.min(1.0, rawAccuracy)), 3);
+
+    const ikis = [];
+    for (let i = 1; i < keydownEvents.length; i++) {
+      const delta = keydownEvents[i].t_ms - keydownEvents[i - 1].t_ms;
+      if (delta >= 0) ikis.push(delta);
+    }
+
+    let consistency = 0.0;
+    if (ikis.length > 0) {
+      const meanIki = ikis.reduce((a, b) => a + b, 0) / ikis.length;
+      const variance = ikis.reduce((acc, x) => acc + Math.pow(x - meanIki, 2), 0) / ikis.length;
+      const stddev = Math.sqrt(variance);
+      const cv = stddev / Math.max(1.0, meanIki);
+      consistency = roundTo(Math.max(0.0, Math.min(1.0, 1.0 - cv * 0.5)), 2);
+    }
+
+    return {
+      metrics: {
+        net_wpm: netWpm,
+        raw_wpm: rawWpm,
+        accuracy,
+        consistency,
+        duration_ms: durationMs,
+        chars_total: charsTotal,
+        chars_correct: charsCorrect,
+        chars_incorrect: charsIncorrect
+      },
+      reconstructed
+    };
+  }
+
+  // --- Anti-Cheat Heuristics (exact port of anticheat.py) ---
+
+  function bisectLeft(arr, target, lo = 0) {
+    let low = lo;
+    let high = arr.length;
+    while (low < high) {
+      const mid = (low + high) >>> 1;
+      if (arr[mid] < target) low = mid + 1;
+      else high = mid;
+    }
+    return low;
+  }
+
+  function evaluateKeystrokeIntegrity(
+    events,
+    serverDurationMs,
+    {
+      minHumanIkiMs = 0.0,
+      minIkiStddevMs = 4.0,
+      maxClockSkewMs = 4000,
+      targetLength = 0,
+      reconstructedLength = 0
+    } = {}
+  ) {
+    const flags = [];
+    const keydownEvents = events.filter(e => e.type === 'keydown');
+    if (keydownEvents.length === 0) {
+      return { integrity: 'flagged', flags: ['no_events'] };
+    }
+    if (keydownEvents.length < 10) {
+      flags.push('insufficient_events');
+    }
+    if (targetLength > 0 && reconstructedLength < Math.floor(targetLength * 0.8)) {
+      flags.push('incomplete_passage');
+    }
+    if (events.some(e => e.is_trusted === false)) {
+      flags.push('untrusted_browser_event');
+    }
+
+    let firstT = Infinity;
+    let lastT = -Infinity;
+    for (const e of keydownEvents) {
+      if (e.t_ms < firstT) firstT = e.t_ms;
+      if (e.t_ms > lastT) lastT = e.t_ms;
+    }
+    const clientDuration = lastT - firstT;
+    const skew = Math.abs(clientDuration - serverDurationMs);
+    if (skew > maxClockSkewMs) {
+      flags.push(`clock_skew_excessive_${skew}ms`);
+    }
+
+    const ikis = [];
+    let nonMonotonic = false;
+    for (let i = 1; i < keydownEvents.length; i++) {
+      const delta = keydownEvents[i].t_ms - keydownEvents[i - 1].t_ms;
+      if (delta < 0) nonMonotonic = true;
+      else ikis.push(delta);
+    }
+    if (nonMonotonic) {
+      flags.push('non_monotonic_timestamps');
+    }
+
+    if (ikis.length > 0) {
+      const meanIki = ikis.reduce((a, b) => a + b, 0) / ikis.length;
+      const variance = ikis.reduce((acc, x) => acc + Math.pow(x - meanIki, 2), 0) / ikis.length;
+      const stddevIki = Math.sqrt(variance);
+
+      if (minHumanIkiMs > 0 && meanIki < minHumanIkiMs) {
+        flags.push(`inhuman_speed_iki_${meanIki.toFixed(1)}ms`);
+      }
+
+      const effectiveMinStddev = Math.min(minIkiStddevMs, meanIki * 0.08);
+      if (ikis.length >= 20 && effectiveMinStddev > 0 && stddevIki < effectiveMinStddev) {
+        flags.push(`uniform_timing_loop_stddev_${stddevIki.toFixed(2)}ms`);
+      }
+    }
+
+    // Key Dwell Times
+    const keyupDict = new Map();
+    for (const e of events) {
+      if (e.type === 'keyup') {
+        if (!keyupDict.has(e.key)) keyupDict.set(e.key, []);
+        keyupDict.get(e.key).push(e.t_ms);
+      }
+    }
+    for (const list of keyupDict.values()) {
+      list.sort((a, b) => a - b);
+    }
+
+    const dwells = [];
+    const cursors = new Map();
+    for (const kd of keydownEvents) {
+      const kuList = keyupDict.get(kd.key);
+      if (kuList) {
+        const start = cursors.get(kd.key) || 0;
+        const idx = bisectLeft(kuList, kd.t_ms, start);
+        if (idx < kuList.length) {
+          dwells.push(kuList[idx] - kd.t_ms);
+          cursors.set(kd.key, idx + 1);
+        }
+      }
+    }
+
+    if (dwells.length >= 20) {
+      const uniqueDwells = new Set(dwells.map(d => roundTo(d, 1)));
+      if (uniqueDwells.size === 1) {
+        const onlyVal = uniqueDwells.values().next().value;
+        if (onlyVal > 0) flags.push('uniform_dwell_fixed_macro');
+      }
+    }
+
+    return {
+      integrity: flags.length === 0 ? 'clean' : 'flagged',
+      flags
+    };
+  }
+
+  // --- Main Application Engine ---
+
+  class RCTypingEngine {
+    constructor({ passages = [], storage = null } = {}) {
+      this.storage = new StorageAdapter(storage);
+      this._passages = passages;
+      this._byId = new Map();
+      this._byCatLang = new Map();
+      this._lastPassageByKey = new Map();
+      for (const p of passages) {
+        this._byId.set(p.id, p);
+        const key = `${p.category}::${p.language || ''}`;
+        if (!this._byCatLang.has(key)) this._byCatLang.set(key, []);
+        this._byCatLang.get(key).push(p);
+      }
+
+      this._sessions = new Map();
+      this._keys = this._loadOrCreateKeys();
+      this._ensureDefaults();
+    }
+
+    _loadOrCreateKeys() {
+      let stored = this.storage.getJson(STORAGE_KEYS.KEYS, null);
+      if (!stored || !stored.issuer_sk || !stored.registry_sk || !stored.brain_key) {
+        const issuer = RCCrypto.ed25519GenerateKeypair();
+        const registry = RCCrypto.ed25519GenerateKeypair();
+        const brainKey = RCCrypto.randomBytes(32);
+        stored = {
+          issuer_sk: RCCrypto.b64urlEncode(issuer.privateKey),
+          registry_sk: RCCrypto.b64urlEncode(registry.privateKey),
+          brain_key: RCCrypto.b64urlEncode(brainKey)
+        };
+        this.storage.setJson(STORAGE_KEYS.KEYS, stored);
+      }
+      const issuerSk = RCCrypto.b64urlDecode(stored.issuer_sk);
+      const issuerPk = RCCrypto.ed25519GetPublicKey(issuerSk);
+      const registrySk = RCCrypto.b64urlDecode(stored.registry_sk);
+      const registryPk = RCCrypto.ed25519GetPublicKey(registrySk);
+      const brainKey = RCCrypto.b64urlDecode(stored.brain_key);
+
+      return {
+        issuerSk,
+        issuerPk,
+        issuerKeyId: RCCrypto.calculateKeyId(issuerPk),
+        issuerPkB64: RCCrypto.b64urlEncode(issuerPk),
+        issuerPkPem: RCCrypto.ed25519PublicKeyToPem(issuerPk),
+        registrySk,
+        registryPk,
+        registryKeyId: RCCrypto.calculateKeyId(registryPk),
+        registryPkB64: RCCrypto.b64urlEncode(registryPk),
+        brainKey
+      };
+    }
+
+    _ensureDefaults() {
+      const settings = this.storage.getJson(STORAGE_KEYS.SETTINGS, null);
+      if (!settings) {
+        this.storage.setJson(STORAGE_KEYS.SETTINGS, {
+          publish_to_registry: true,
+          default_cert_name: 'Anonymous Typist',
+          registry_url: ''
+        });
+      }
+      const brain = this.storage.getJson(STORAGE_KEYS.BRAIN, null);
+      if (!brain) {
+        this.storage.setJson(STORAGE_KEYS.BRAIN, { folders: [], thoughts: [] });
+      }
+    }
+
+    getPublicKeyInfo() {
+      return {
+        key_id: this._keys.issuerKeyId,
+        public_key_b64: this._keys.issuerPkB64,
+        public_key_pem: this._keys.issuerPkPem,
+        registry_public_key_b64: this._keys.registryPkB64
+      };
+    }
+
+    // --- Corpus & Sessions ---
+
+    listCategories() {
+      const result = {};
+      for (const p of this._passages) {
+        if (!result[p.category]) result[p.category] = [];
+        if (p.language && !result[p.category].includes(p.language)) {
+          result[p.category].push(p.language);
+        }
+      }
+      return result;
+    }
+
+    getRandomPassage(category, language = null) {
+      const key = `${category}::${language || ''}`;
+      let candidates = this._byCatLang.get(key);
+      if (!candidates || candidates.length === 0) {
+        candidates = this._passages.filter(p => p.category === category);
+      }
+      if (!candidates || candidates.length === 0) return null;
+
+      let chosen = candidates[Math.floor(Math.random() * candidates.length)];
+      if (candidates.length > 1 && this._lastPassageByKey.get(key) === chosen.id) {
+        const alt = candidates.filter(p => p.id !== chosen.id);
+        chosen = alt[Math.floor(Math.random() * alt.length)];
+      }
+      this._lastPassageByKey.set(key, chosen.id);
+      return chosen;
+    }
+
+    startSession(category, language = null) {
+      const passage = this.getRandomPassage(category, language);
+      if (!passage) {
+        throw new Error(`No passage found for category '${category}', language '${language}'`);
+      }
+      const sessionId = RCCrypto.randomUUID();
+      const nonce = RCCrypto.bytesToHex(RCCrypto.randomBytes(16));
+      const session = {
+        id: sessionId,
+        category,
+        language: passage.language || null,
+        passage_id: passage.id,
+        nonce,
+        started_at_ms: Date.now(),
+        typing_started: false,
+        status: 'in_progress'
+      };
+      this._sessions.set(sessionId, session);
+      return {
+        session_id: session.id,
+        category: session.category,
+        language: session.language,
+        nonce: session.nonce,
+        passage: {
+          id: passage.id,
+          title: passage.title,
+          text: passage.text,
+          difficulty: passage.difficulty,
+          license: passage.license,
+          author: passage.author,
+          source: passage.source
+        }
+      };
+    }
+
+    markSessionStarted(sessionId) {
+      const session = this._sessions.get(sessionId);
+      if (!session || session.status !== 'in_progress') return null;
+      if (!session.typing_started) {
+        session.started_at_ms = Date.now();
+        session.typing_started = true;
+      }
+      return { status: 'started' };
+    }
+
+    finishSession(sessionId, { events = [], subject_name = null } = {}) {
+      const session = this._sessions.get(sessionId);
+      if (!session) throw new Error('Session not found');
+      if (session.status !== 'in_progress') {
+        throw new Error(`Session is already in status '${session.status}'`);
+      }
+      session.status = 'completing';
+
+      const finishedAt = new Date();
+      const serverDurationMs = Math.max(0, finishedAt.getTime() - session.started_at_ms);
+      const passage = this._byId.get(session.passage_id);
+      if (!passage) throw new Error(`Passage '${session.passage_id}' missing from corpus`);
+
+      const normalizedEvents = events.map(e => ({
+        is_trusted: e.is_trusted !== undefined ? Boolean(e.is_trusted) : true,
+        key: String(e.key ?? '').slice(0, 32),
+        t_ms: Math.max(0, Math.round(Number(e.t_ms) || 0)),
+        type: String(e.type ?? '').slice(0, 16)
+      }));
+
+      const { metrics, reconstructed } = computeMetrics(passage.text, normalizedEvents, serverDurationMs, 4000);
+      const { integrity } = evaluateKeystrokeIntegrity(normalizedEvents, serverDurationMs, {
+        minHumanIkiMs: 0.0,
+        minIkiStddevMs: 4.0,
+        maxClockSkewMs: 4000,
+        targetLength: 0,
+        reconstructedLength: reconstructed.length
+      });
+
+      const keystrokeLogSha256 = RCCrypto.canonicalJsonHash(normalizedEvents);
+      const settings = this.getSettings();
+      const chosenName = subject_name || settings.default_cert_name || 'Anonymous Typist';
+      const sanitizedName = sanitizeDisplayName(chosenName);
+
+      const certId = RCCrypto.randomUUID();
+      const payload = {
+        version: 1,
+        cert_id: certId,
+        issued_at: finishedAt.toISOString(),
+        subject: sanitizedName,
+        category: session.category,
+        language: session.language,
+        passage_id: passage.id,
+        passage_sha256: passage.sha256,
+        metrics,
+        keystroke_log_sha256: keystrokeLogSha256,
+        integrity,
+        assurance: 'heuristic-checked',
+        nonce: session.nonce,
+        issuer_id: this._keys.issuerKeyId,
+        alg: 'Ed25519'
+      };
+
+      const canonicalBytes = RCCrypto.canonicalJsonBytes(payload);
+      const sigBytes = RCCrypto.ed25519Sign(canonicalBytes, this._keys.issuerSk);
+      const envelope = {
+        payload,
+        signature: RCCrypto.b64urlEncode(sigBytes),
+        issuer_public_key: this._keys.issuerPkB64
+      };
+
+      const certSha256 = RCCrypto.canonicalJsonHash(envelope);
+      let registryStatus = 'local_only';
+      let receipt = null;
+
+      if (settings.publish_to_registry) {
+        receipt = this._appendToLocalRegistry(envelope, certSha256);
+        registryStatus = 'published';
+      }
+
+      const certs = this.storage.getJson(STORAGE_KEYS.CERTIFICATES, []);
+      certs.push({
+        id: certId,
+        session_id: session.id,
+        envelope,
+        sha256: certSha256,
+        category: session.category,
+        language: session.language,
+        net_wpm: metrics.net_wpm,
+        accuracy: metrics.accuracy,
+        integrity,
+        assurance: 'heuristic-checked',
+        registry_status: registryStatus,
+        receipt,
+        created_at: finishedAt.toISOString()
+      });
+      this.storage.setJson(STORAGE_KEYS.CERTIFICATES, certs);
+      session.status = 'completed';
+
+      return {
+        certificate: envelope,
+        metrics,
+        registry_status: registryStatus,
+        receipt
+      };
+    }
+
+    // --- Local RFC 6962 Transparency Log ---
+
+    _appendToLocalRegistry(envelope, certSha256) {
+      const log = this.storage.getJson(STORAGE_KEYS.REGISTRY_LOG, { entries: [] });
+      const leafBytesList = log.entries.map(e => RCCrypto.canonicalJsonBytes(e.envelope));
+      const newLeafBytes = RCCrypto.canonicalJsonBytes(envelope);
+      leafBytesList.push(newLeafBytes);
+
+      const tree = new RCCrypto.MerkleTree(leafBytesList);
+      const leafIndex = leafBytesList.length - 1;
+      const treeSize = tree.size;
+      const rootHash = tree.rootHex();
+      const timestamp = new Date().toISOString();
+      const headCanonical = RCCrypto.utf8Encode(`${treeSize}:${rootHash}:${timestamp}`);
+      const headSig = RCCrypto.b64urlEncode(RCCrypto.ed25519Sign(headCanonical, this._keys.registrySk));
+
+      const signedTreeHead = {
+        tree_size: treeSize,
+        root_hash: rootHash,
+        timestamp,
+        signature: headSig
+      };
+
+      const inclusionProof = {
+        leaf_index: leafIndex,
+        tree_size: treeSize,
+        audit_path: tree.getInclusionProof(leafIndex)
+      };
+
+      const receipt = {
+        cert_id: envelope.payload.cert_id,
+        cert_sha256: certSha256,
+        leaf_index: leafIndex,
+        tree_size: treeSize,
+        inclusion_proof: inclusionProof,
+        signed_tree_head: signedTreeHead,
+        registered_at: timestamp
+      };
+
+      log.entries.push({
+        cert_id: envelope.payload.cert_id,
+        leaf_index: leafIndex,
+        envelope,
+        registered_at: timestamp
+      });
+      log.latest_sth = signedTreeHead;
+      this.storage.setJson(STORAGE_KEYS.REGISTRY_LOG, log);
+      return receipt;
+    }
+
+    getLocalRegistryStatus() {
+      const log = this.storage.getJson(STORAGE_KEYS.REGISTRY_LOG, { entries: [], latest_sth: null });
+      return {
+        tree_size: log.entries.length,
+        latest_sth: log.latest_sth || null,
+        registry_public_key_b64: this._keys.registryPkB64
+      };
+    }
+
+    // --- Certificate Verification ---
+
+    verifyCertificate(envelope) {
+      if (!envelope || typeof envelope !== 'object' || !envelope.payload || !envelope.signature || !envelope.issuer_public_key) {
+        return {
+          valid: false,
+          status: 'INVALID_SIGNATURE',
+          trust_tier: 'unverified',
+          details: 'Certificate JSON is missing required fields (payload, signature, issuer_public_key).',
+          payload: envelope ? envelope.payload || null : null,
+          receipt: null,
+          disclaimer: 'The subject display name is self-asserted and unverified.'
+        };
+      }
+
+      try {
+        const pub = RCCrypto.ed25519ParsePublicKey(envelope.issuer_public_key);
+        const actualKeyId = RCCrypto.calculateKeyId(pub);
+        if (envelope.payload.issuer_id !== actualKeyId) {
+          return {
+            valid: false,
+            status: 'INVALID_SIGNATURE',
+            trust_tier: 'unverified',
+            details: 'Payload issuer_id does not match the SHA-256 fingerprint of issuer_public_key.',
+            payload: envelope.payload,
+            receipt: null,
+            disclaimer: 'The subject display name is self-asserted and unverified.'
+          };
+        }
+
+        const canonicalBytes = RCCrypto.canonicalJsonBytes(envelope.payload);
+        const sigBytes = RCCrypto.b64urlDecode(envelope.signature);
+        const sigValid = RCCrypto.ed25519Verify(sigBytes, canonicalBytes, pub);
+        if (!sigValid) {
+          return {
+            valid: false,
+            status: 'INVALID_SIGNATURE',
+            trust_tier: 'unverified',
+            details: 'Cryptographic signature verification failed or payload has been tampered with.',
+            payload: envelope.payload,
+            receipt: null,
+            disclaimer: 'The subject display name is self-asserted and unverified.'
+          };
+        }
+
+        // Check local RFC 6962 Transparency Log for Merkle inclusion proof
+        const log = this.storage.getJson(STORAGE_KEYS.REGISTRY_LOG, { entries: [], latest_sth: null });
+        const matchIdx = log.entries.findIndex(e => e.cert_id === envelope.payload.cert_id);
+        if (matchIdx !== -1 && log.latest_sth) {
+          const leafBytesList = log.entries.map(e => RCCrypto.canonicalJsonBytes(e.envelope));
+          const tree = new RCCrypto.MerkleTree(leafBytesList);
+          const auditPath = tree.getInclusionProof(matchIdx);
+          const localEnvBytes = RCCrypto.canonicalJsonBytes(envelope);
+          const sth = log.latest_sth;
+          const headCanonical = RCCrypto.utf8Encode(`${sth.tree_size}:${sth.root_hash}:${sth.timestamp}`);
+          const sthOk = RCCrypto.ed25519Verify(RCCrypto.b64urlDecode(sth.signature), headCanonical, this._keys.registryPk);
+          const merkleOk = sthOk && RCCrypto.verifyInclusionProof(localEnvBytes, matchIdx, tree.size, auditPath, sth.root_hash);
+
+          if (merkleOk) {
+            return {
+              valid: true,
+              status: 'VALID',
+              trust_tier: envelope.payload.issuer_id === this._keys.issuerKeyId ? 'verified' : 'unverified',
+              details: `Ed25519 signature & RFC 6962 Merkle inclusion proof verified (leaf #${matchIdx}, tree size ${tree.size}).`,
+              payload: envelope.payload,
+              receipt: {
+                cert_id: envelope.payload.cert_id,
+                leaf_index: matchIdx,
+                tree_size: tree.size,
+                inclusion_proof: { leaf_index: matchIdx, tree_size: tree.size, audit_path: auditPath },
+                signed_tree_head: sth
+              },
+              disclaimer: 'The subject display name is self-asserted and unverified.'
+            };
+          }
+        }
+
+        return {
+          valid: true,
+          status: 'VALID_OFFLINE',
+          trust_tier: 'unverified',
+          details: 'Ed25519 signature verified successfully over RFC 8785 canonical certificate payload.',
+          payload: envelope.payload,
+          receipt: null,
+          disclaimer: 'The subject display name is self-asserted and unverified.'
+        };
+      } catch (err) {
+        return {
+          valid: false,
+          status: 'INVALID_SIGNATURE',
+          trust_tier: 'unverified',
+          details: `Cryptographic verification error: ${err.message}`,
+          payload: envelope.payload || null,
+          receipt: null,
+          disclaimer: 'The subject display name is self-asserted and unverified.'
+        };
+      }
+    }
+
+    // --- Stats & Settings ---
+
+    getStats() {
+      const certs = this.storage.getJson(STORAGE_KEYS.CERTIFICATES, []);
+      const cleanCerts = certs.filter(c => c.integrity === 'clean');
+      const grouped = new Map();
+
+      for (const c of cleanCerts) {
+        const key = c.language ? `${c.category}_${c.language}` : c.category;
+        if (!grouped.has(key)) {
+          grouped.set(key, {
+            category: c.category,
+            language: c.language || null,
+            tests_completed: 0,
+            best_net_wpm: 0,
+            sum_wpm: 0,
+            sum_acc: 0
+          });
+        }
+        const g = grouped.get(key);
+        g.tests_completed += 1;
+        g.best_net_wpm = Math.max(g.best_net_wpm, Number(c.net_wpm) || 0);
+        g.sum_wpm += Number(c.net_wpm) || 0;
+        g.sum_acc += Number(c.accuracy) || 0;
+      }
+
+      const byCategory = {};
+      for (const [key, g] of grouped.entries()) {
+        byCategory[key] = {
+          category: g.category,
+          language: g.language,
+          tests_completed: g.tests_completed,
+          best_net_wpm: g.best_net_wpm,
+          avg_net_wpm: roundTo(g.sum_wpm / g.tests_completed, 1),
+          avg_accuracy: roundTo(g.sum_acc / g.tests_completed, 3)
+        };
+      }
+
+      return {
+        total_certificates: cleanCerts.length,
+        by_category: byCategory
+      };
+    }
+
+    getSettings() {
+      return this.storage.getJson(STORAGE_KEYS.SETTINGS, {
+        publish_to_registry: true,
+        default_cert_name: 'Anonymous Typist',
+        registry_url: ''
+      });
+    }
+
+    updateSettings({ publish_to_registry, default_cert_name, registry_url } = {}) {
+      const current = this.getSettings();
+      if (publish_to_registry !== undefined) current.publish_to_registry = Boolean(publish_to_registry);
+      if (default_cert_name !== undefined) current.default_cert_name = String(default_cert_name).slice(0, 64);
+      if (registry_url !== undefined) {
+        const trimmed = String(registry_url || '').trim();
+        if (trimmed && !/^https?:\/\/.+/i.test(trimmed)) {
+          throw new Error('Registry URL must use http:// or https://');
+        }
+        current.registry_url = trimmed;
+      }
+      this.storage.setJson(STORAGE_KEYS.SETTINGS, current);
+      return current;
+    }
+
+    // --- Typing Thoughts & AES-256-GCM Encrypted Brain ---
+
+    _loadBrainRaw() {
+      return this.storage.getJson(STORAGE_KEYS.BRAIN, { folders: [], thoughts: [] });
+    }
+
+    _saveBrainRaw(brain) {
+      this.storage.setJson(STORAGE_KEYS.BRAIN, brain);
+    }
+
+    _serializeThought(thought, foldersById) {
+      const content = RCCrypto.decryptText(this._keys.brainKey, thought.encrypted_content);
+      const folderPath = resolveFolderPath(thought.folder_id, foldersById);
+      const markdown = buildThoughtMarkdown({
+        filename: thought.filename,
+        content,
+        wpm: thought.wpm,
+        duration_ms: thought.duration_ms,
+        folder_path: folderPath,
+        created_at: thought.created_at
+      });
+      return {
+        id: thought.id,
+        filename: thought.filename,
+        folder_id: thought.folder_id || null,
+        folder_path: folderPath,
+        content,
+        markdown,
+        wpm: thought.wpm,
+        duration_ms: thought.duration_ms,
+        total_time: formatDurationHuman(thought.duration_ms),
+        chars_typed: thought.chars_typed,
+        encryption_alg: thought.encryption_alg || 'AES-256-GCM',
+        created_at: thought.created_at
+      };
+    }
+
+    getBrain() {
+      const raw = this._loadBrainRaw();
+      const sortedFolders = [...raw.folders].sort((a, b) => a.name.localeCompare(b.name));
+      const foldersById = new Map(sortedFolders.map(f => [f.id, f]));
+      const sortedThoughts = [...raw.thoughts].sort((a, b) => b.created_at.localeCompare(a.created_at));
+
+      return {
+        encryption: {
+          enabled: true,
+          algorithm: 'AES-256-GCM',
+          key_id: this._keys.issuerKeyId
+        },
+        folders: sortedFolders.map(f => ({
+          id: f.id,
+          name: f.name,
+          parent_id: f.parent_id || null,
+          path: resolveFolderPath(f.id, foldersById),
+          created_at: f.created_at
+        })),
+        thoughts: sortedThoughts.map(t => this._serializeThought(t, foldersById))
+      };
+    }
+
+    createBrainFolder({ name, parent_id = null } = {}) {
+      const cleanName = sanitizeFolderName(name);
+      const raw = this._loadBrainRaw();
+      const parentId = parent_id && parent_id !== 'root' ? parent_id : null;
+      if (parentId && !raw.folders.some(f => f.id === parentId)) {
+        throw new Error('Parent folder not found');
+      }
+      const folder = {
+        id: RCCrypto.randomUUID(),
+        name: cleanName,
+        parent_id: parentId,
+        created_at: new Date().toISOString()
+      };
+      raw.folders.push(folder);
+      this._saveBrainRaw(raw);
+
+      const foldersById = new Map(raw.folders.map(f => [f.id, f]));
+      return {
+        ...folder,
+        path: resolveFolderPath(folder.id, foldersById)
+      };
+    }
+
+    deleteBrainFolder(folderId) {
+      const raw = this._loadBrainRaw();
+      const folder = raw.folders.find(f => f.id === folderId);
+      if (!folder) throw new Error('Folder not found');
+
+      for (const t of raw.thoughts) {
+        if (t.folder_id === folder.id) t.folder_id = folder.parent_id || null;
+      }
+      for (const f of raw.folders) {
+        if (f.parent_id === folder.id) f.parent_id = folder.parent_id || null;
+      }
+      raw.folders = raw.folders.filter(f => f.id !== folder.id);
+      this._saveBrainRaw(raw);
+      return { deleted: folderId };
+    }
+
+    pushThought({ content, duration_ms, wpm = null, folder_id = null, filename = null } = {}) {
+      const trimmed = String(content || '').trim();
+      if (!trimmed) throw new Error('Thought content cannot be empty');
+
+      const raw = this._loadBrainRaw();
+      const foldersById = new Map(raw.folders.map(f => [f.id, f]));
+      const targetFolderId = folder_id && folder_id !== 'root' ? folder_id : null;
+      if (targetFolderId && !foldersById.has(targetFolderId)) {
+        throw new Error('Target folder not found');
+      }
+
+      const durMs = Math.max(1, Math.round(Number(duration_ms) || 500));
+      const charsTyped = trimmed.length;
+      const computedWpm = wpm != null
+        ? roundTo(Number(wpm), 1)
+        : roundTo((charsTyped / 5.0) / (durMs / 60000.0), 1);
+
+      const thought = {
+        id: RCCrypto.randomUUID(),
+        folder_id: targetFolderId,
+        filename: slugifyFilename(trimmed, filename),
+        wpm: computedWpm,
+        duration_ms: durMs,
+        chars_typed: charsTyped,
+        encrypted_content: RCCrypto.encryptText(this._keys.brainKey, trimmed),
+        encryption_alg: 'AES-256-GCM',
+        created_at: new Date().toISOString()
+      };
+      raw.thoughts.push(thought);
+      this._saveBrainRaw(raw);
+      return this._serializeThought(thought, foldersById);
+    }
+
+    updateThought(thoughtId, { folder_id = undefined, move_to_root = false, filename = undefined } = {}) {
+      const raw = this._loadBrainRaw();
+      const thought = raw.thoughts.find(t => t.id === thoughtId);
+      if (!thought) throw new Error('Thought not found');
+
+      const foldersById = new Map(raw.folders.map(f => [f.id, f]));
+      if (move_to_root || folder_id === 'root') {
+        thought.folder_id = null;
+      } else if (folder_id !== undefined && folder_id !== null) {
+        if (!foldersById.has(folder_id)) throw new Error('Target folder not found');
+        thought.folder_id = folder_id;
+      }
+
+      if (filename !== undefined && filename !== null) {
+        const decrypted = RCCrypto.decryptText(this._keys.brainKey, thought.encrypted_content);
+        thought.filename = slugifyFilename(decrypted, filename);
+      }
+
+      this._saveBrainRaw(raw);
+      return this._serializeThought(thought, foldersById);
+    }
+
+    deleteThought(thoughtId) {
+      const raw = this._loadBrainRaw();
+      const exists = raw.thoughts.some(t => t.id === thoughtId);
+      if (!exists) throw new Error('Thought not found');
+      raw.thoughts = raw.thoughts.filter(t => t.id !== thoughtId);
+      this._saveBrainRaw(raw);
+      return { deleted: thoughtId };
+    }
+
+    exportBrainZip() {
+      const raw = this._loadBrainRaw();
+      const foldersById = new Map(raw.folders.map(f => [f.id, f]));
+      const sortedThoughts = [...raw.thoughts].sort((a, b) => a.created_at.localeCompare(b.created_at));
+
+      const entries = [];
+      const seenDirs = new Set();
+      const usedPaths = new Set();
+
+      for (const f of raw.folders) {
+        const fpath = resolveFolderPath(f.id, foldersById);
+        if (fpath && !seenDirs.has(fpath)) {
+          seenDirs.add(fpath);
+          entries.push({ path: `${fpath}/`, isDir: true, mtime: new Date(f.created_at) });
+        }
+      }
+
+      for (const t of sortedThoughts) {
+        const folderPath = resolveFolderPath(t.folder_id, foldersById);
+        let relPath = folderPath ? `${folderPath}/${t.filename}` : t.filename;
+        if (usedPaths.has(relPath)) {
+          const stem = t.filename.endsWith('.md') ? t.filename.slice(0, -3) : t.filename;
+          relPath = folderPath
+            ? `${folderPath}/${stem}-${t.id.slice(0, 6)}.md`
+            : `${stem}-${t.id.slice(0, 6)}.md`;
+        }
+        usedPaths.add(relPath);
+        const content = RCCrypto.decryptText(this._keys.brainKey, t.encrypted_content);
+        const markdown = buildThoughtMarkdown({
+          filename: t.filename,
+          content,
+          wpm: t.wpm,
+          duration_ms: t.duration_ms,
+          folder_path: folderPath,
+          created_at: t.created_at
+        });
+        entries.push({ path: relPath, content: markdown, isDir: false, mtime: new Date(t.created_at) });
+      }
+
+      return RCCrypto.buildZipArchive(entries);
+    }
+  }
+
+  const RCEngine = {
+    RCTypingEngine,
+    sanitizeDisplayName,
+    sanitizeFolderName,
+    slugifyFilename,
+    formatDurationHuman,
+    replayKeystrokes,
+    computeMetrics,
+    evaluateKeystrokeIntegrity,
+    buildThoughtMarkdown
+  };
+
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = RCEngine;
+  }
+  root.RCEngine = RCEngine;
+})(typeof window !== 'undefined' ? window : globalThis);
