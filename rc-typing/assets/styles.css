@@ -1021,7 +1021,7 @@ body.thoughts-tab-active {
   justify-content: center;
 }
 
-.brain-sidebar-title {
+.files-sidebar-title {
   font-family: var(--font-hand);
   font-size: 1.1rem;
   color: var(--text-muted);
@@ -1129,11 +1129,11 @@ body.thoughts-tab-active {
   opacity: 0.45;
 }
 
-.brain-main {
+.files-main {
   min-width: 0;
 }
 
-.brain-main-header {
+.files-main-header {
   display: flex;
   justify-content: space-between;
   align-items: center;

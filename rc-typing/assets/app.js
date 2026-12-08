@@ -163,12 +163,12 @@ function setupTabs() {
       document.body.classList.toggle('thoughts-tab-active', isThoughts);
 
       if (isThoughts) {
-        loadBrain();
-        const vaultStatus = engine.getBrainVaultStatus();
+        loadFiles();
+        const vaultStatus = engine.getDataVaultStatus();
         if (vaultStatus.unlocked) {
           document.getElementById('thought-input')?.focus();
         } else {
-          document.getElementById('brain-vault-passphrase')?.focus();
+          document.getElementById('file-vault-passphrase')?.focus();
         }
       }
       if (btn.dataset.tab === 'settings') {
@@ -621,11 +621,11 @@ function setupSettings() {
   });
 }
 
-// --- Typing Thoughts & Brain Explorer ---
+// --- Typing Thoughts & File Explorer ---
 let thoughtStartTime = null;
 let thoughtInterval = null;
-let activeFolderId = null; // null = Brain root
-let brainState = { folders: [], thoughts: [], encryption: null };
+let activeFolderId = null; // null = root
+let fileState = { folders: [], thoughts: [], encryption: null };
 const collapsedFolders = new Set();
 let draggedThoughtId = null;
 
@@ -634,16 +634,16 @@ function setupTypingThoughts() {
   const pushBtn = document.getElementById('push-thought-btn');
   const createFolderBtn = document.getElementById('create-folder-btn');
   const newFolderInput = document.getElementById('new-folder-input');
-  const exportZipBtn = document.getElementById('export-brain-zip-btn');
+  const exportZipBtn = document.getElementById('export-files-zip-btn');
   const lockVaultBtn = document.getElementById('lock-vault-btn');
-  const vaultPassInput = document.getElementById('brain-vault-passphrase');
-  const vaultConfirmInput = document.getElementById('brain-vault-confirm');
-  const vaultSubmitBtn = document.getElementById('brain-vault-submit-btn');
+  const vaultPassInput = document.getElementById('file-vault-passphrase');
+  const vaultConfirmInput = document.getElementById('file-vault-confirm');
+  const vaultSubmitBtn = document.getElementById('file-vault-submit-btn');
   if (!input || !pushBtn) return;
 
   const submitVaultForm = () => {
-    const statusEl = document.getElementById('brain-vault-status');
-    const status = engine.getBrainVaultStatus();
+    const statusEl = document.getElementById('file-vault-status');
+    const status = engine.getDataVaultStatus();
     const pass = vaultPassInput ? vaultPassInput.value : '';
     const confirmPass = vaultConfirmInput ? vaultConfirmInput.value : '';
 
@@ -655,14 +655,14 @@ function setupTypingThoughts() {
         if (pass !== confirmPass) {
           throw new Error('Passphrases do not match.');
         }
-        engine.setupBrainVault(pass);
+        engine.setupDataVault(pass);
       } else {
-        engine.unlockBrainVault(pass);
+        engine.unlockDataVault(pass);
       }
       if (vaultPassInput) vaultPassInput.value = '';
       if (vaultConfirmInput) vaultConfirmInput.value = '';
       if (statusEl) statusEl.innerText = '';
-      loadBrain();
+      loadFiles();
       input.focus();
     } catch (err) {
       if (statusEl) statusEl.innerText = err.message;
@@ -684,12 +684,12 @@ function setupTypingThoughts() {
   });
 
   lockVaultBtn?.addEventListener('click', () => {
-    engine.lockBrainVault();
-    brainState = { folders: [], thoughts: [], encryption: null };
+    engine.lockDataVault();
+    fileState = { folders: [], thoughts: [], encryption: null };
     activeFolderId = null;
     resetThoughtComposerTimer();
     if (input) input.value = '';
-    syncBrainVaultUI();
+    syncFileVaultUI();
   });
 
   input.addEventListener('keydown', (e) => {
@@ -717,26 +717,26 @@ function setupTypingThoughts() {
 
   pushBtn.addEventListener('click', pushCurrentThought);
 
-  createFolderBtn?.addEventListener('click', createBrainFolder);
+  createFolderBtn?.addEventListener('click', createFolder);
   newFolderInput?.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') {
       e.preventDefault();
-      createBrainFolder();
+      createFolder();
     }
   });
 
   exportZipBtn?.addEventListener('click', () => {
     try {
-      const zipBytes = engine.exportBrainZip();
+      const zipBytes = engine.exportFilesZip();
       const blob = new Blob([zipBytes], { type: 'application/zip' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'typing-thoughts-brain.zip';
+      a.download = 'typing-thoughts-files.zip';
       a.click();
       URL.revokeObjectURL(url);
     } catch (err) {
-      alert('Error exporting Brain zip: ' + err.message);
+      alert('Error exporting Files zip: ' + err.message);
     }
   });
 }
@@ -815,7 +815,7 @@ function pushCurrentThought() {
     if (hint) {
       hint.innerText = `Pushed ${created.filename} (${created.wpm} WPM in ${created.total_time}) - encrypted locally.`;
     }
-    loadBrain();
+    loadFiles();
     input.focus();
   } catch (err) {
     if (hint) hint.innerText = `Error saving thought: ${err.message}`;
@@ -823,26 +823,26 @@ function pushCurrentThought() {
   }
 }
 
-function syncBrainVaultUI() {
-  const status = engine.getBrainVaultStatus();
-  const vaultPanel = document.getElementById('brain-vault-panel');
+function syncFileVaultUI() {
+  const status = engine.getDataVaultStatus();
+  const vaultPanel = document.getElementById('file-vault-panel');
   const composerCard = document.getElementById('thought-composer-card');
-  const brainSection = document.getElementById('brain-section');
+  const filesSection = document.getElementById('files-section');
   const lockVaultBtn = document.getElementById('lock-vault-btn');
-  const heading = document.getElementById('brain-vault-heading');
-  const desc = document.getElementById('brain-vault-desc');
-  const confirmInput = document.getElementById('brain-vault-confirm');
-  const submitBtn = document.getElementById('brain-vault-submit-btn');
-  const tree = document.getElementById('brain-explorer-tree');
-  const listEl = document.getElementById('brain-thoughts-list');
+  const heading = document.getElementById('file-vault-heading');
+  const desc = document.getElementById('file-vault-desc');
+  const confirmInput = document.getElementById('file-vault-confirm');
+  const submitBtn = document.getElementById('file-vault-submit-btn');
+  const tree = document.getElementById('files-explorer-tree');
+  const listEl = document.getElementById('files-thoughts-list');
 
   if (vaultPanel) vaultPanel.hidden = status.unlocked;
   if (composerCard) composerCard.hidden = !status.unlocked;
-  if (brainSection) brainSection.hidden = !status.unlocked;
+  if (filesSection) filesSection.hidden = !status.unlocked;
   if (lockVaultBtn) lockVaultBtn.hidden = !status.unlocked;
   const newFolderInput = document.getElementById('new-folder-input');
   const createFolderBtn = document.getElementById('create-folder-btn');
-  const exportZipBtn = document.getElementById('export-brain-zip-btn');
+  const exportZipBtn = document.getElementById('export-files-zip-btn');
   if (newFolderInput) newFolderInput.disabled = !status.unlocked;
   if (createFolderBtn) createFolderBtn.disabled = !status.unlocked;
   if (exportZipBtn) exportZipBtn.disabled = !status.unlocked;
@@ -850,15 +850,15 @@ function syncBrainVaultUI() {
   if (!status.unlocked) {
     if (!status.configured) {
       if (heading) heading.innerText = status.has_legacy_data
-        ? 'Upgrade & Protect Your Brain Vault'
-        : 'Create Encrypted Brain Vault';
+        ? 'Upgrade & Protect Your File Vault'
+        : 'Create Encrypted File Vault';
       if (desc) desc.innerText = status.has_legacy_data
         ? 'Choose a passphrase (at least 8 characters) to re-encrypt your existing thoughts with a PBKDF2-HMAC-SHA256 derived AES-256-GCM key and remove the legacy key from browser storage.'
         : 'Choose a passphrase (at least 8 characters) to derive your AES-256-GCM encryption key in memory via PBKDF2-HMAC-SHA256 (100,000 iterations). Your passphrase and key are never saved to storage.';
       if (confirmInput) confirmInput.hidden = false;
       if (submitBtn) submitBtn.innerText = 'Create & Unlock Vault';
     } else {
-      if (heading) heading.innerText = 'Unlock Encrypted Brain Vault';
+      if (heading) heading.innerText = 'Unlock Encrypted File Vault';
       if (desc) desc.innerText = 'Enter your vault passphrase to derive your AES-256-GCM decryption key in memory.';
       if (confirmInput) confirmInput.hidden = true;
       if (submitBtn) submitBtn.innerText = 'Unlock Vault';
@@ -872,53 +872,53 @@ function syncBrainVaultUI() {
   return status;
 }
 
-function loadBrain() {
+function loadFiles() {
   try {
-    const status = syncBrainVaultUI();
+    const status = syncFileVaultUI();
     if (!status.unlocked) return;
 
-    brainState = engine.getBrain();
+    fileState = engine.getFiles();
 
-    if (activeFolderId && !brainState.folders.some(f => f.id === activeFolderId)) {
+    if (activeFolderId && !fileState.folders.some(f => f.id === activeFolderId)) {
       activeFolderId = null;
     }
 
-    const badge = document.getElementById('brain-encryption-badge');
-    if (badge && brainState.encryption) {
-      badge.innerText = `${brainState.encryption.algorithm}`;
+    const badge = document.getElementById('data-encryption-badge');
+    if (badge && fileState.encryption) {
+      badge.innerText = `${fileState.encryption.algorithm}`;
     }
 
-    renderBrainExplorer();
-    renderBrainThoughts();
+    renderFileExplorer();
+    renderFileThoughts();
   } catch (err) {
-    console.error('Failed to load brain', err);
+    console.error('Failed to load files', err);
   }
 }
 
-function createBrainFolder() {
+function createFolder() {
   const input = document.getElementById('new-folder-input');
   if (!input) return;
   const name = input.value.trim();
   if (!name) return;
 
   try {
-    const created = engine.createBrainFolder({
+    const created = engine.createFolder({
       name,
       parent_id: activeFolderId
     });
     input.value = '';
     activeFolderId = created.id;
-    loadBrain();
+    loadFiles();
   } catch (err) {
     alert('Could not create folder: ' + err.message);
   }
 }
 
-function deleteBrainFolder(folderId) {
+function deleteFolder(folderId) {
   try {
-    engine.deleteBrainFolder(folderId);
+    engine.deleteFolder(folderId);
     if (activeFolderId === folderId) activeFolderId = null;
-    loadBrain();
+    loadFiles();
   } catch (err) {
     alert('Error deleting folder: ' + err.message);
   }
@@ -928,7 +928,7 @@ function moveThoughtToFolder(thoughtId, targetFolderId) {
   try {
     const payload = targetFolderId ? { folder_id: targetFolderId } : { move_to_root: true };
     engine.updateThought(thoughtId, payload);
-    loadBrain();
+    loadFiles();
   } catch (err) {
     alert('Error moving thought: ' + err.message);
   }
@@ -937,7 +937,7 @@ function moveThoughtToFolder(thoughtId, targetFolderId) {
 function deleteThought(thoughtId) {
   try {
     engine.deleteThought(thoughtId);
-    loadBrain();
+    loadFiles();
   } catch (err) {
     alert('Error deleting thought: ' + err.message);
   }
@@ -978,13 +978,13 @@ function attachThoughtDragHandlers(el, thoughtId) {
   });
 }
 
-function renderBrainExplorer() {
-  const tree = document.getElementById('brain-explorer-tree');
+function renderFileExplorer() {
+  const tree = document.getElementById('files-explorer-tree');
   const activeLabel = document.getElementById('thought-active-folder-label');
   if (!tree) return;
   tree.innerHTML = '';
 
-  const activeFolder = brainState.folders.find(f => f.id === activeFolderId);
+  const activeFolder = fileState.folders.find(f => f.id === activeFolderId);
   if (activeLabel) {
     activeLabel.innerText = activeFolder ? `./${activeFolder.path}` : './';
   }
@@ -996,8 +996,8 @@ function renderBrainExplorer() {
   rootRow.innerHTML = `<span class="tree-folder-label"><span>&#128193;</span><span class="tree-folder-name">/ (Root)</span></span>`;
   rootRow.addEventListener('click', () => {
     activeFolderId = null;
-    renderBrainExplorer();
-    renderBrainThoughts();
+    renderFileExplorer();
+    renderFileThoughts();
   });
   attachFolderDropHandlers(rootRow, null);
   tree.appendChild(rootRow);
@@ -1009,7 +1009,7 @@ function renderBrainExplorer() {
 }
 
 function renderFolderBranch(parentId, container) {
-  const childFolders = brainState.folders.filter(f => (f.parent_id || null) === parentId);
+  const childFolders = fileState.folders.filter(f => (f.parent_id || null) === parentId);
   for (const folder of childFolders) {
     const isCollapsed = collapsedFolders.has(folder.id);
     const row = document.createElement('div');
@@ -1026,7 +1026,7 @@ function renderFolderBranch(parentId, container) {
       e.stopPropagation();
       if (isCollapsed) collapsedFolders.delete(folder.id);
       else collapsedFolders.add(folder.id);
-      renderBrainExplorer();
+      renderFileExplorer();
     });
 
     const icon = document.createElement('span');
@@ -1044,14 +1044,14 @@ function renderFolderBranch(parentId, container) {
     delBtn.innerHTML = '&times;';
     delBtn.addEventListener('click', (e) => {
       e.stopPropagation();
-      deleteBrainFolder(folder.id);
+      deleteFolder(folder.id);
     });
 
     row.append(label, delBtn);
     row.addEventListener('click', () => {
       activeFolderId = folder.id;
-      renderBrainExplorer();
-      renderBrainThoughts();
+      renderFileExplorer();
+      renderFileThoughts();
     });
     attachFolderDropHandlers(row, folder.id);
     container.appendChild(row);
@@ -1065,7 +1065,7 @@ function renderFolderBranch(parentId, container) {
   }
 
   // Render .md files directly inside parentId in explorer tree
-  const folderThoughts = brainState.thoughts.filter(t => (t.folder_id || null) === parentId);
+  const folderThoughts = fileState.thoughts.filter(t => (t.folder_id || null) === parentId);
   for (const thought of folderThoughts) {
     const fileEl = document.createElement('div');
     fileEl.className = 'tree-file-item';
@@ -1077,16 +1077,16 @@ function renderFolderBranch(parentId, container) {
   }
 }
 
-function renderBrainThoughts() {
-  const listEl = document.getElementById('brain-thoughts-list');
-  const headingEl = document.getElementById('brain-current-path-heading');
-  const countEl = document.getElementById('brain-thought-count');
+function renderFileThoughts() {
+  const listEl = document.getElementById('files-thoughts-list');
+  const headingEl = document.getElementById('files-current-path-heading');
+  const countEl = document.getElementById('files-thought-count');
   if (!listEl) return;
 
-  const activeFolder = brainState.folders.find(f => f.id === activeFolderId);
+  const activeFolder = fileState.folders.find(f => f.id === activeFolderId);
   const visibleThoughts = activeFolderId === null
-    ? brainState.thoughts
-    : brainState.thoughts.filter(t => t.folder_id === activeFolderId);
+    ? fileState.thoughts
+    : fileState.thoughts.filter(t => t.folder_id === activeFolderId);
 
   if (headingEl) {
     headingEl.innerText = activeFolder ? `/${activeFolder.path}` : 'All Thoughts';
@@ -1148,7 +1148,7 @@ function renderBrainThoughts() {
     if (!t.folder_id) rootOpt.selected = true;
     moveSelect.appendChild(rootOpt);
 
-    for (const f of brainState.folders) {
+    for (const f of fileState.folders) {
       const opt = document.createElement('option');
       opt.value = f.id;
       opt.innerText = f.path;

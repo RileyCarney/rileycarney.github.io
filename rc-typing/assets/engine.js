@@ -14,12 +14,12 @@
     SETTINGS: 'rctyping_v1_settings',
     CERTIFICATES: 'rctyping_v1_certificates',
     REGISTRY_LOG: 'rctyping_v1_registry_log',
-    BRAIN: 'rctyping_v1_brain',
-    BRAIN_VAULT: 'rctyping_v1_brain_vault'
+    DATA: 'rctyping_v1_data',
+    DATA_VAULT: 'rctyping_v1_data_vault'
   };
 
-  const BRAIN_VAULT_SENTINEL = 'rctyping-brain-vault-v1';
-  const BRAIN_VAULT_KDF_ITERATIONS = 100000;
+  const DATA_VAULT_SENTINEL = 'rctyping-data-vault-v1';
+  const DATA_VAULT_KDF_ITERATIONS = 100000;
 
   // --- Safe Storage Adapter (localStorage with in-memory fallback) ---
 
@@ -398,8 +398,8 @@
       }
 
       this._sessions = new Map();
-      this._brainKey = null;
-      this._legacyBrainKey = null;
+      this._dataKey = null;
+      this._legacyDataKey = null;
       this._keys = this._loadOrCreateKeys();
       this._ensureDefaults();
     }
@@ -420,14 +420,14 @@
       const registrySk = RCCrypto.b64urlDecode(stored.registry_sk);
       const registryPk = RCCrypto.ed25519GetPublicKey(registrySk);
 
-      // Retain legacy brain_key only in memory for one-time migration to passphrase vault.
-      // If there are no legacy thoughts, purge brain_key from localStorage immediately.
-      if (stored.brain_key) {
-        const rawBrain = this.storage.getJson(STORAGE_KEYS.BRAIN, { folders: [], thoughts: [] });
-        if (Array.isArray(rawBrain.thoughts) && rawBrain.thoughts.length > 0) {
-          this._legacyBrainKey = RCCrypto.b64urlDecode(stored.brain_key);
+      // Retain legacy data_key only in memory for one-time migration to passphrase vault.
+      // If there are no legacy thoughts, purge data_key from localStorage immediately.
+      if (stored.data_key) {
+        const rawData = this.storage.getJson(STORAGE_KEYS.DATA, { folders: [], thoughts: [] });
+        if (Array.isArray(rawData.thoughts) && rawData.thoughts.length > 0) {
+          this._legacyDataKey = RCCrypto.b64urlDecode(stored.data_key);
         } else {
-          delete stored.brain_key;
+          delete stored.data_key;
           this.storage.setJson(STORAGE_KEYS.KEYS, stored);
         }
       }
@@ -445,73 +445,73 @@
       };
     }
 
-    // --- Passphrase-Derived Brain Vault (PBKDF2-HMAC-SHA256 + AES-256-GCM) ---
+    // --- Passphrase-Derived File Vault (PBKDF2-HMAC-SHA256 + AES-256-GCM) ---
 
-    getBrainVaultStatus() {
-      const vault = this.storage.getJson(STORAGE_KEYS.BRAIN_VAULT, null);
+    getDataVaultStatus() {
+      const vault = this.storage.getJson(STORAGE_KEYS.DATA_VAULT, null);
       const configured = Boolean(vault && vault.salt && vault.verifier && vault.iterations);
-      const rawBrain = this._loadBrainRaw();
-      const hasLegacyData = !configured && Boolean(this._legacyBrainKey) && Array.isArray(rawBrain.thoughts) && rawBrain.thoughts.length > 0;
+      const rawData = this._loadDataRaw();
+      const hasLegacyData = !configured && Boolean(this._legacyDataKey) && Array.isArray(rawData.thoughts) && rawData.thoughts.length > 0;
       return {
         configured,
-        unlocked: Boolean(this._brainKey),
+        unlocked: Boolean(this._dataKey),
         has_legacy_data: hasLegacyData,
         kdf: vault?.kdf || 'PBKDF2-HMAC-SHA256',
-        iterations: vault?.iterations || BRAIN_VAULT_KDF_ITERATIONS
+        iterations: vault?.iterations || DATA_VAULT_KDF_ITERATIONS
       };
     }
 
-    setupBrainVault(passphrase) {
+    setupDataVault(passphrase) {
       if (typeof passphrase !== 'string' || passphrase.length < 8) {
         throw new Error('Passphrase must be at least 8 characters long.');
       }
-      const existingVault = this.storage.getJson(STORAGE_KEYS.BRAIN_VAULT, null);
+      const existingVault = this.storage.getJson(STORAGE_KEYS.DATA_VAULT, null);
       if (existingVault && existingVault.verifier) {
-        throw new Error('Brain vault is already configured. Unlock it with your existing passphrase.');
+        throw new Error('File vault is already configured. Unlock it with your existing passphrase.');
       }
 
       const salt = RCCrypto.randomBytes(16);
-      const key = RCCrypto.pbkdf2Sha256(passphrase, salt, BRAIN_VAULT_KDF_ITERATIONS, 32);
-      const verifier = RCCrypto.encryptText(key, BRAIN_VAULT_SENTINEL);
+      const key = RCCrypto.pbkdf2Sha256(passphrase, salt, DATA_VAULT_KDF_ITERATIONS, 32);
+      const verifier = RCCrypto.encryptText(key, DATA_VAULT_SENTINEL);
 
-      // Migrate any legacy thoughts encrypted under the old localStorage brain_key
-      if (this._legacyBrainKey) {
-        const raw = this._loadBrainRaw();
+      // Migrate any legacy thoughts encrypted under an old localStorage data_key
+      if (this._legacyDataKey) {
+        const raw = this._loadDataRaw();
         if (Array.isArray(raw.thoughts) && raw.thoughts.length > 0) {
           for (const t of raw.thoughts) {
-            const plaintext = RCCrypto.decryptText(this._legacyBrainKey, t.encrypted_content);
+            const plaintext = RCCrypto.decryptText(this._legacyDataKey, t.encrypted_content);
             t.encrypted_content = RCCrypto.encryptText(key, plaintext);
           }
-          this._saveBrainRaw(raw);
+          this._saveDataRaw(raw);
         }
-        this._legacyBrainKey.fill(0);
-        this._legacyBrainKey = null;
+        this._legacyDataKey.fill(0);
+        this._legacyDataKey = null;
         const storedKeys = this.storage.getJson(STORAGE_KEYS.KEYS, null);
-        if (storedKeys && storedKeys.brain_key) {
-          delete storedKeys.brain_key;
+        if (storedKeys && storedKeys.data_key) {
+          delete storedKeys.data_key;
           this.storage.setJson(STORAGE_KEYS.KEYS, storedKeys);
         }
       }
 
-      this.storage.setJson(STORAGE_KEYS.BRAIN_VAULT, {
+      this.storage.setJson(STORAGE_KEYS.DATA_VAULT, {
         version: 1,
         kdf: 'PBKDF2-HMAC-SHA256',
-        iterations: BRAIN_VAULT_KDF_ITERATIONS,
+        iterations: DATA_VAULT_KDF_ITERATIONS,
         salt: RCCrypto.b64urlEncode(salt),
         verifier
       });
 
-      this._brainKey = key;
-      return this.getBrainVaultStatus();
+      this._dataKey = key;
+      return this.getDataVaultStatus();
     }
 
-    unlockBrainVault(passphrase) {
+    unlockDataVault(passphrase) {
       if (typeof passphrase !== 'string' || !passphrase) {
         throw new Error('Please enter your vault passphrase.');
       }
-      const vault = this.storage.getJson(STORAGE_KEYS.BRAIN_VAULT, null);
+      const vault = this.storage.getJson(STORAGE_KEYS.DATA_VAULT, null);
       if (!vault || !vault.salt || !vault.verifier || !vault.iterations) {
-        throw new Error('Brain vault is not configured yet.');
+        throw new Error('File vault is not configured yet.');
       }
       const salt = RCCrypto.b64urlDecode(vault.salt);
       const key = RCCrypto.pbkdf2Sha256(passphrase, salt, vault.iterations, 32);
@@ -522,27 +522,27 @@
         key.fill(0);
         throw new Error('Incorrect vault passphrase.');
       }
-      if (decryptedSentinel !== BRAIN_VAULT_SENTINEL) {
+      if (decryptedSentinel !== DATA_VAULT_SENTINEL) {
         key.fill(0);
         throw new Error('Incorrect vault passphrase.');
       }
-      this._brainKey = key;
-      return this.getBrainVaultStatus();
+      this._dataKey = key;
+      return this.getDataVaultStatus();
     }
 
-    lockBrainVault() {
-      if (this._brainKey) {
-        this._brainKey.fill(0);
-        this._brainKey = null;
+    lockDataVault() {
+      if (this._dataKey) {
+        this._dataKey.fill(0);
+        this._dataKey = null;
       }
-      return this.getBrainVaultStatus();
+      return this.getDataVaultStatus();
     }
 
-    _requireBrainKey() {
-      if (!this._brainKey) {
-        throw new Error('Brain vault is locked. Unlock it with your passphrase first.');
+    _requireDataKey() {
+      if (!this._dataKey) {
+        throw new Error('File vault is locked. Unlock it with your passphrase first.');
       }
-      return this._brainKey;
+      return this._dataKey;
     }
 
     _ensureDefaults() {
@@ -554,9 +554,9 @@
           registry_url: ''
         });
       }
-      const brain = this.storage.getJson(STORAGE_KEYS.BRAIN, null);
-      if (!brain) {
-        this.storage.setJson(STORAGE_KEYS.BRAIN, { folders: [], thoughts: [] });
+      const data = this.storage.getJson(STORAGE_KEYS.DATA, null);
+      if (!data) {
+        this.storage.setJson(STORAGE_KEYS.DATA, { folders: [], thoughts: [] });
       }
     }
 
@@ -1022,19 +1022,19 @@
       return current;
     }
 
-    // --- Typing Thoughts & AES-256-GCM Encrypted Brain ---
+    // --- Typing Thoughts & AES-256-GCM Encrypted File Storage ---
 
-    _loadBrainRaw() {
-      return this.storage.getJson(STORAGE_KEYS.BRAIN, { folders: [], thoughts: [] });
+    _loadDataRaw() {
+      return this.storage.getJson(STORAGE_KEYS.DATA, { folders: [], thoughts: [] });
     }
 
-    _saveBrainRaw(brain) {
-      this.storage.setJson(STORAGE_KEYS.BRAIN, brain);
+    _saveDataRaw(data) {
+      this.storage.setJson(STORAGE_KEYS.DATA, data);
     }
 
     _serializeThought(thought, foldersById) {
-      const brainKey = this._requireBrainKey();
-      const content = RCCrypto.decryptText(brainKey, thought.encrypted_content);
+      const dataKey = this._requireDataKey();
+      const content = RCCrypto.decryptText(dataKey, thought.encrypted_content);
       const folderPath = resolveFolderPath(thought.folder_id, foldersById);
       const markdown = buildThoughtMarkdown({
         filename: thought.filename,
@@ -1060,9 +1060,9 @@
       };
     }
 
-    getBrain() {
-      this._requireBrainKey();
-      const raw = this._loadBrainRaw();
+    getFiles() {
+      this._requireDataKey();
+      const raw = this._loadDataRaw();
       const sortedFolders = [...raw.folders].sort((a, b) => a.name.localeCompare(b.name));
       const foldersById = new Map(sortedFolders.map(f => [f.id, f]));
       const sortedThoughts = [...raw.thoughts].sort((a, b) => b.created_at.localeCompare(a.created_at));
@@ -1084,10 +1084,10 @@
       };
     }
 
-    createBrainFolder({ name, parent_id = null } = {}) {
-      this._requireBrainKey();
+    createFolder({ name, parent_id = null } = {}) {
+      this._requireDataKey();
       const cleanName = sanitizeFolderName(name);
-      const raw = this._loadBrainRaw();
+      const raw = this._loadDataRaw();
       const parentId = parent_id && parent_id !== 'root' ? parent_id : null;
       if (parentId && !raw.folders.some(f => f.id === parentId)) {
         throw new Error('Parent folder not found');
@@ -1099,7 +1099,7 @@
         created_at: new Date().toISOString()
       };
       raw.folders.push(folder);
-      this._saveBrainRaw(raw);
+      this._saveDataRaw(raw);
 
       const foldersById = new Map(raw.folders.map(f => [f.id, f]));
       return {
@@ -1108,9 +1108,9 @@
       };
     }
 
-    deleteBrainFolder(folderId) {
-      this._requireBrainKey();
-      const raw = this._loadBrainRaw();
+    deleteFolder(folderId) {
+      this._requireDataKey();
+      const raw = this._loadDataRaw();
       const folder = raw.folders.find(f => f.id === folderId);
       if (!folder) throw new Error('Folder not found');
 
@@ -1121,16 +1121,16 @@
         if (f.parent_id === folder.id) f.parent_id = folder.parent_id || null;
       }
       raw.folders = raw.folders.filter(f => f.id !== folder.id);
-      this._saveBrainRaw(raw);
+      this._saveDataRaw(raw);
       return { deleted: folderId };
     }
 
     pushThought({ content, duration_ms, wpm = null, folder_id = null, filename = null } = {}) {
-      const brainKey = this._requireBrainKey();
+      const dataKey = this._requireDataKey();
       const trimmed = String(content || '').trim();
       if (!trimmed) throw new Error('Thought content cannot be empty');
 
-      const raw = this._loadBrainRaw();
+      const raw = this._loadDataRaw();
       const foldersById = new Map(raw.folders.map(f => [f.id, f]));
       const targetFolderId = folder_id && folder_id !== 'root' ? folder_id : null;
       if (targetFolderId && !foldersById.has(targetFolderId)) {
@@ -1150,18 +1150,18 @@
         wpm: computedWpm,
         duration_ms: durMs,
         chars_typed: charsTyped,
-        encrypted_content: RCCrypto.encryptText(brainKey, trimmed),
+        encrypted_content: RCCrypto.encryptText(dataKey, trimmed),
         encryption_alg: 'AES-256-GCM',
         created_at: new Date().toISOString()
       };
       raw.thoughts.push(thought);
-      this._saveBrainRaw(raw);
+      this._saveDataRaw(raw);
       return this._serializeThought(thought, foldersById);
     }
 
     updateThought(thoughtId, { folder_id = undefined, move_to_root = false, filename = undefined } = {}) {
-      const brainKey = this._requireBrainKey();
-      const raw = this._loadBrainRaw();
+      const dataKey = this._requireDataKey();
+      const raw = this._loadDataRaw();
       const thought = raw.thoughts.find(t => t.id === thoughtId);
       if (!thought) throw new Error('Thought not found');
 
@@ -1174,27 +1174,27 @@
       }
 
       if (filename !== undefined && filename !== null) {
-        const decrypted = RCCrypto.decryptText(brainKey, thought.encrypted_content);
+        const decrypted = RCCrypto.decryptText(dataKey, thought.encrypted_content);
         thought.filename = slugifyFilename(decrypted, filename);
       }
 
-      this._saveBrainRaw(raw);
+      this._saveDataRaw(raw);
       return this._serializeThought(thought, foldersById);
     }
 
     deleteThought(thoughtId) {
-      this._requireBrainKey();
-      const raw = this._loadBrainRaw();
+      this._requireDataKey();
+      const raw = this._loadDataRaw();
       const exists = raw.thoughts.some(t => t.id === thoughtId);
       if (!exists) throw new Error('Thought not found');
       raw.thoughts = raw.thoughts.filter(t => t.id !== thoughtId);
-      this._saveBrainRaw(raw);
+      this._saveDataRaw(raw);
       return { deleted: thoughtId };
     }
 
-    exportBrainZip() {
-      const brainKey = this._requireBrainKey();
-      const raw = this._loadBrainRaw();
+    exportFilesZip() {
+      const dataKey = this._requireDataKey();
+      const raw = this._loadDataRaw();
       // Re-sanitize folder names defensively against tampered localStorage
       const safeFolders = raw.folders.map(f => {
         let safeName = 'folder';
@@ -1231,7 +1231,7 @@
             : `${stem}-${t.id.slice(0, 6)}.md`;
         }
         usedPaths.add(relPath);
-        const content = RCCrypto.decryptText(brainKey, t.encrypted_content);
+        const content = RCCrypto.decryptText(dataKey, t.encrypted_content);
         const markdown = buildThoughtMarkdown({
           filename: safeFilename,
           content,

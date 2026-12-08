@@ -88,12 +88,12 @@
     <div class="file-explorer-actions">
       <input type="text" id="new-folder-input" placeholder="New folder name..." aria-label="New folder name">
       <button type="button" id="create-folder-btn" class="btn btn-secondary btn-xs">+ Add Folder</button>
-      <button type="button" id="export-brain-zip-btn" class="btn btn-xs">Export Brain (.zip)</button>
+      <button type="button" id="export-files-zip-btn" class="btn btn-xs">Export Files (.zip)</button>
       <button type="button" id="lock-vault-btn" class="btn btn-secondary btn-xs" hidden>Lock Vault</button>
     </div>
 
-    <div class="brain-sidebar-title">Folders &amp; Files</div>
-    <div id="brain-explorer-tree" class="folder-tree" aria-label="Brain folder structure explorer"></div>
+    <div class="files-sidebar-title">Folders &amp; Files</div>
+    <div id="files-explorer-tree" class="folder-tree" aria-label="File folder structure explorer"></div>
   </aside>
 
   <div class="notebook-desk">
@@ -164,17 +164,17 @@
         <!-- TAB 2: TYPING THOUGHTS -->
         <section id="tab-thoughts" class="tab-content">
           <!-- PASSPHRASE VAULT GATE -->
-          <div class="passage-card" id="brain-vault-panel" style="margin-bottom: 1.5rem;">
-            <h2 id="brain-vault-heading">Create Encrypted Brain Vault</h2>
-            <p class="muted-note" id="brain-vault-desc" style="margin: 0.5rem 0 1.25rem 0; font-size: 0.92rem;">
+          <div class="passage-card" id="file-vault-panel" style="margin-bottom: 1.5rem;">
+            <h2 id="file-vault-heading">Create Encrypted File Vault</h2>
+            <p class="muted-note" id="file-vault-desc" style="margin: 0.5rem 0 1.25rem 0; font-size: 0.92rem;">
               Choose a passphrase (at least 8 characters) to derive your AES-256-GCM encryption key in memory via PBKDF2-HMAC-SHA256 (100,000 iterations). Your passphrase and key are never saved to storage.
             </p>
             <div class="vault-form-row">
-              <input type="password" id="brain-vault-passphrase" placeholder="Enter vault passphrase..." autocomplete="off" aria-label="Vault passphrase">
-              <input type="password" id="brain-vault-confirm" placeholder="Confirm passphrase..." autocomplete="off" aria-label="Confirm vault passphrase">
-              <button type="button" id="brain-vault-submit-btn" class="btn">Unlock Vault</button>
+              <input type="password" id="file-vault-passphrase" placeholder="Enter vault passphrase..." autocomplete="off" aria-label="Vault passphrase">
+              <input type="password" id="file-vault-confirm" placeholder="Confirm passphrase..." autocomplete="off" aria-label="Confirm vault passphrase">
+              <button type="button" id="file-vault-submit-btn" class="btn">Unlock Vault</button>
             </div>
-            <div class="focus-notice" id="brain-vault-status" style="margin-top: 0.75rem;"></div>
+            <div class="focus-notice" id="file-vault-status" style="margin-top: 0.75rem;"></div>
           </div>
 
           <div class="passage-card" id="thought-composer-card" style="margin-bottom: 1.5rem;" hidden>
@@ -187,18 +187,18 @@
               <button type="button" id="push-thought-btn" class="btn">Push Thought (Enter)</button>
             </div>
 
-            <textarea id="thought-input" class="thought-textarea" placeholder="Start typing your thought... Timer starts on first keystroke. Press Enter to push to your Brain."></textarea>
+            <textarea id="thought-input" class="thought-textarea" placeholder="Start typing your thought... Timer starts on first keystroke. Press Enter to save to your Files."></textarea>
             <div class="focus-notice" id="thought-status-hint">Ready &mdash; start typing to measure WPM and time</div>
           </div>
 
           <!-- THOUGHTS LIST SECTION -->
-          <div class="passage-card" id="brain-section" hidden>
-            <div class="brain-main">
-              <div class="brain-main-header">
-                <span id="brain-current-path-heading">All Thoughts</span>
-                <span id="brain-thought-count" class="muted-note">0 thoughts</span>
+          <div class="passage-card" id="files-section" hidden>
+            <div class="files-main">
+              <div class="files-main-header">
+                <span id="files-current-path-heading">All Thoughts</span>
+                <span id="files-thought-count" class="muted-note">0 thoughts</span>
               </div>
-              <div id="brain-thoughts-list" class="thoughts-list"></div>
+              <div id="files-thoughts-list" class="thoughts-list"></div>
             </div>
           </div>
         </section>
@@ -306,7 +306,7 @@
               </div>
               <div class="app-info-item">
                 <div class="app-info-label">Encryption</div>
-                <div class="app-info-value" id="brain-encryption-badge">AES-256-GCM + PBKDF2-HMAC-SHA256</div>
+                <div class="app-info-value" id="data-encryption-badge">AES-256-GCM + PBKDF2-HMAC-SHA256</div>
               </div>
             </div>
           </section>
