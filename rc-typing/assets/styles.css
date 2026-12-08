@@ -774,7 +774,19 @@ input[type="checkbox"] {
 
 .badge-clean { background: rgba(29, 99, 52, 0.1); color: #17542b; border: 1.5px solid #1d6334; }
 .badge-flagged { background: rgba(161, 86, 11, 0.12); color: #8c4806; border: 1.5px solid #9e5308; }
+.badge-invalid { background: rgba(166, 28, 28, 0.12); color: #8b1a1a; border: 1.5px solid #a61c1c; }
 .badge-published { background: rgba(31, 78, 121, 0.1); color: #1b466e; border: 1.5px solid #1f4e79; }
+
+.vault-form-row {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.vault-form-row input[type="password"] {
+  flex: 1 1 200px;
+}
 
 .modal-actions {
   display: flex;

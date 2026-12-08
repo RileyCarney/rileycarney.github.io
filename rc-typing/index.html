@@ -3,11 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'none'; base-uri 'self'; form-action 'none';">
   <title>rc-typing</title>
   <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;500;700&family=Patrick+Hand&family=Press+Start+2P&display=swap">
+  <link rel="stylesheet" referrerpolicy="no-referrer" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;500;700&family=Patrick+Hand&family=Press+Start+2P&display=swap">
   <link rel="stylesheet" href="./assets/styles.css">
 </head>
 <body class="test-tab-active">
@@ -81,13 +82,14 @@
   <aside id="file-explorer-sidebar" class="file-explorer-sidebar" aria-label="File Explorer" hidden>
     <h2>File Explorer</h2>
     <p class="muted-note file-explorer-note">
-      Locally encrypted <code>.md</code> thoughts. Drag thoughts onto any folder in the tree to organize.
+      Passphrase-encrypted (AES-256-GCM + PBKDF2) <code>.md</code> thoughts. Drag thoughts onto any folder in the tree to organize.
     </p>
 
     <div class="file-explorer-actions">
       <input type="text" id="new-folder-input" placeholder="New folder name..." aria-label="New folder name">
       <button type="button" id="create-folder-btn" class="btn btn-secondary btn-xs">+ Add Folder</button>
       <button type="button" id="export-brain-zip-btn" class="btn btn-xs">Export Brain (.zip)</button>
+      <button type="button" id="lock-vault-btn" class="btn btn-secondary btn-xs" hidden>Lock Vault</button>
     </div>
 
     <div class="brain-sidebar-title">Folders &amp; Files</div>
@@ -161,7 +163,21 @@
 
         <!-- TAB 2: TYPING THOUGHTS -->
         <section id="tab-thoughts" class="tab-content">
-          <div class="passage-card" style="margin-bottom: 1.5rem;">
+          <!-- PASSPHRASE VAULT GATE -->
+          <div class="passage-card" id="brain-vault-panel" style="margin-bottom: 1.5rem;">
+            <h2 id="brain-vault-heading">Create Encrypted Brain Vault</h2>
+            <p class="muted-note" id="brain-vault-desc" style="margin: 0.5rem 0 1.25rem 0; font-size: 0.92rem;">
+              Choose a passphrase (at least 8 characters) to derive your AES-256-GCM encryption key in memory via PBKDF2-HMAC-SHA256 (100,000 iterations). Your passphrase and key are never saved to storage.
+            </p>
+            <div class="vault-form-row">
+              <input type="password" id="brain-vault-passphrase" placeholder="Enter vault passphrase..." autocomplete="off" aria-label="Vault passphrase">
+              <input type="password" id="brain-vault-confirm" placeholder="Confirm passphrase..." autocomplete="off" aria-label="Confirm vault passphrase">
+              <button type="button" id="brain-vault-submit-btn" class="btn">Unlock Vault</button>
+            </div>
+            <div class="focus-notice" id="brain-vault-status" style="margin-top: 0.75rem;"></div>
+          </div>
+
+          <div class="passage-card" id="thought-composer-card" style="margin-bottom: 1.5rem;" hidden>
             <div class="passage-meta">
               <span><strong>Typing Thoughts</strong> &mdash; Type a thought and press <code>Enter</code> to push as <code>.md</code> (<code>Shift+Enter</code> for newline)</span>
             </div>
@@ -176,7 +192,7 @@
           </div>
 
           <!-- THOUGHTS LIST SECTION -->
-          <div class="passage-card" id="brain-section">
+          <div class="passage-card" id="brain-section" hidden>
             <div class="brain-main">
               <div class="brain-main-header">
                 <span id="brain-current-path-heading">All Thoughts</span>
@@ -197,6 +213,11 @@
 
             <label for="cert-json-input" style="display:block; margin-bottom:0.5rem;">Paste Certificate JSON or drop file:</label>
             <textarea id="cert-json-input" placeholder='{"payload": {...}, "signature": "...", "issuer_public_key": "..."}'></textarea>
+
+            <div style="margin-top: 1rem;">
+              <label for="cert-trusted-key-input" style="display:block; margin-bottom:0.35rem; font-size: 0.9rem;">Pinned Trusted Issuer Public Key (optional &mdash; base64url or PEM):</label>
+              <input type="text" id="cert-trusted-key-input" style="width: 100%; font-family: var(--font-mono); font-size: 0.85rem;" placeholder="Leave blank to inspect signature only (untrusted/self-signed warning will be shown)">
+            </div>
 
             <div style="display: flex; gap: 1rem; margin-top: 1rem; align-items: center; flex-wrap: wrap;">
               <input type="file" id="cert-file-input" accept=".json" style="display: none;">
@@ -277,7 +298,7 @@
               </div>
               <div class="app-info-item">
                 <div class="app-info-label">Digital Signature</div>
-                <div class="app-info-value">Ed25519</div>
+                <div class="app-info-value">Ed25519 (Local Browser Key)</div>
               </div>
               <div class="app-info-item">
                 <div class="app-info-label">Audit Log</div>
@@ -285,7 +306,7 @@
               </div>
               <div class="app-info-item">
                 <div class="app-info-label">Encryption</div>
-                <div class="app-info-value" id="brain-encryption-badge">AES-256-GCM Local Encrypted</div>
+                <div class="app-info-value" id="brain-encryption-badge">AES-256-GCM + PBKDF2-HMAC-SHA256</div>
               </div>
             </div>
           </section>

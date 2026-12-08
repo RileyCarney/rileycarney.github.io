@@ -14,8 +14,12 @@
     SETTINGS: 'rctyping_v1_settings',
     CERTIFICATES: 'rctyping_v1_certificates',
     REGISTRY_LOG: 'rctyping_v1_registry_log',
-    BRAIN: 'rctyping_v1_brain'
+    BRAIN: 'rctyping_v1_brain',
+    BRAIN_VAULT: 'rctyping_v1_brain_vault'
   };
+
+  const BRAIN_VAULT_SENTINEL = 'rctyping-brain-vault-v1';
+  const BRAIN_VAULT_KDF_ITERATIONS = 100000;
 
   // --- Safe Storage Adapter (localStorage with in-memory fallback) ---
 
@@ -131,18 +135,25 @@
     return parts.join('/');
   }
 
+  function escapeYamlDoubleQuoted(str) {
+    return String(str ?? '')
+      .replace(/[\r\n\x00-\x1f]/g, ' ')
+      .replace(/\\/g, '\\\\')
+      .replace(/"/g, '\\"');
+  }
+
   function buildThoughtMarkdown({ filename, content, wpm, duration_ms, folder_path, created_at }) {
     const title = filename.endsWith('.md') ? filename.slice(0, -3) : filename;
     const totalTime = formatDurationHuman(duration_ms);
     const folderDisplay = folder_path || '/';
     return (
       '---\n' +
-      `title: "${title}"\n` +
-      `created_at: ${created_at}\n` +
-      `wpm: ${wpm}\n` +
-      `duration_ms: ${duration_ms}\n` +
-      `total_time: ${totalTime}\n` +
-      `folder: "${folderDisplay}"\n` +
+      `title: "${escapeYamlDoubleQuoted(title)}"\n` +
+      `created_at: ${escapeYamlDoubleQuoted(created_at)}\n` +
+      `wpm: ${Number(wpm) || 0}\n` +
+      `duration_ms: ${Number(duration_ms) || 0}\n` +
+      `total_time: ${escapeYamlDoubleQuoted(totalTime)}\n` +
+      `folder: "${escapeYamlDoubleQuoted(folderDisplay)}"\n` +
       '---\n\n' +
       `${content}\n`
     );
@@ -387,20 +398,20 @@
       }
 
       this._sessions = new Map();
+      this._brainKey = null;
+      this._legacyBrainKey = null;
       this._keys = this._loadOrCreateKeys();
       this._ensureDefaults();
     }
 
     _loadOrCreateKeys() {
       let stored = this.storage.getJson(STORAGE_KEYS.KEYS, null);
-      if (!stored || !stored.issuer_sk || !stored.registry_sk || !stored.brain_key) {
+      if (!stored || !stored.issuer_sk || !stored.registry_sk) {
         const issuer = RCCrypto.ed25519GenerateKeypair();
         const registry = RCCrypto.ed25519GenerateKeypair();
-        const brainKey = RCCrypto.randomBytes(32);
         stored = {
           issuer_sk: RCCrypto.b64urlEncode(issuer.privateKey),
-          registry_sk: RCCrypto.b64urlEncode(registry.privateKey),
-          brain_key: RCCrypto.b64urlEncode(brainKey)
+          registry_sk: RCCrypto.b64urlEncode(registry.privateKey)
         };
         this.storage.setJson(STORAGE_KEYS.KEYS, stored);
       }
@@ -408,7 +419,18 @@
       const issuerPk = RCCrypto.ed25519GetPublicKey(issuerSk);
       const registrySk = RCCrypto.b64urlDecode(stored.registry_sk);
       const registryPk = RCCrypto.ed25519GetPublicKey(registrySk);
-      const brainKey = RCCrypto.b64urlDecode(stored.brain_key);
+
+      // Retain legacy brain_key only in memory for one-time migration to passphrase vault.
+      // If there are no legacy thoughts, purge brain_key from localStorage immediately.
+      if (stored.brain_key) {
+        const rawBrain = this.storage.getJson(STORAGE_KEYS.BRAIN, { folders: [], thoughts: [] });
+        if (Array.isArray(rawBrain.thoughts) && rawBrain.thoughts.length > 0) {
+          this._legacyBrainKey = RCCrypto.b64urlDecode(stored.brain_key);
+        } else {
+          delete stored.brain_key;
+          this.storage.setJson(STORAGE_KEYS.KEYS, stored);
+        }
+      }
 
       return {
         issuerSk,
@@ -419,9 +441,108 @@
         registrySk,
         registryPk,
         registryKeyId: RCCrypto.calculateKeyId(registryPk),
-        registryPkB64: RCCrypto.b64urlEncode(registryPk),
-        brainKey
+        registryPkB64: RCCrypto.b64urlEncode(registryPk)
       };
+    }
+
+    // --- Passphrase-Derived Brain Vault (PBKDF2-HMAC-SHA256 + AES-256-GCM) ---
+
+    getBrainVaultStatus() {
+      const vault = this.storage.getJson(STORAGE_KEYS.BRAIN_VAULT, null);
+      const configured = Boolean(vault && vault.salt && vault.verifier && vault.iterations);
+      const rawBrain = this._loadBrainRaw();
+      const hasLegacyData = !configured && Boolean(this._legacyBrainKey) && Array.isArray(rawBrain.thoughts) && rawBrain.thoughts.length > 0;
+      return {
+        configured,
+        unlocked: Boolean(this._brainKey),
+        has_legacy_data: hasLegacyData,
+        kdf: vault?.kdf || 'PBKDF2-HMAC-SHA256',
+        iterations: vault?.iterations || BRAIN_VAULT_KDF_ITERATIONS
+      };
+    }
+
+    setupBrainVault(passphrase) {
+      if (typeof passphrase !== 'string' || passphrase.length < 8) {
+        throw new Error('Passphrase must be at least 8 characters long.');
+      }
+      const existingVault = this.storage.getJson(STORAGE_KEYS.BRAIN_VAULT, null);
+      if (existingVault && existingVault.verifier) {
+        throw new Error('Brain vault is already configured. Unlock it with your existing passphrase.');
+      }
+
+      const salt = RCCrypto.randomBytes(16);
+      const key = RCCrypto.pbkdf2Sha256(passphrase, salt, BRAIN_VAULT_KDF_ITERATIONS, 32);
+      const verifier = RCCrypto.encryptText(key, BRAIN_VAULT_SENTINEL);
+
+      // Migrate any legacy thoughts encrypted under the old localStorage brain_key
+      if (this._legacyBrainKey) {
+        const raw = this._loadBrainRaw();
+        if (Array.isArray(raw.thoughts) && raw.thoughts.length > 0) {
+          for (const t of raw.thoughts) {
+            const plaintext = RCCrypto.decryptText(this._legacyBrainKey, t.encrypted_content);
+            t.encrypted_content = RCCrypto.encryptText(key, plaintext);
+          }
+          this._saveBrainRaw(raw);
+        }
+        this._legacyBrainKey.fill(0);
+        this._legacyBrainKey = null;
+        const storedKeys = this.storage.getJson(STORAGE_KEYS.KEYS, null);
+        if (storedKeys && storedKeys.brain_key) {
+          delete storedKeys.brain_key;
+          this.storage.setJson(STORAGE_KEYS.KEYS, storedKeys);
+        }
+      }
+
+      this.storage.setJson(STORAGE_KEYS.BRAIN_VAULT, {
+        version: 1,
+        kdf: 'PBKDF2-HMAC-SHA256',
+        iterations: BRAIN_VAULT_KDF_ITERATIONS,
+        salt: RCCrypto.b64urlEncode(salt),
+        verifier
+      });
+
+      this._brainKey = key;
+      return this.getBrainVaultStatus();
+    }
+
+    unlockBrainVault(passphrase) {
+      if (typeof passphrase !== 'string' || !passphrase) {
+        throw new Error('Please enter your vault passphrase.');
+      }
+      const vault = this.storage.getJson(STORAGE_KEYS.BRAIN_VAULT, null);
+      if (!vault || !vault.salt || !vault.verifier || !vault.iterations) {
+        throw new Error('Brain vault is not configured yet.');
+      }
+      const salt = RCCrypto.b64urlDecode(vault.salt);
+      const key = RCCrypto.pbkdf2Sha256(passphrase, salt, vault.iterations, 32);
+      let decryptedSentinel;
+      try {
+        decryptedSentinel = RCCrypto.decryptText(key, vault.verifier);
+      } catch {
+        key.fill(0);
+        throw new Error('Incorrect vault passphrase.');
+      }
+      if (decryptedSentinel !== BRAIN_VAULT_SENTINEL) {
+        key.fill(0);
+        throw new Error('Incorrect vault passphrase.');
+      }
+      this._brainKey = key;
+      return this.getBrainVaultStatus();
+    }
+
+    lockBrainVault() {
+      if (this._brainKey) {
+        this._brainKey.fill(0);
+        this._brainKey = null;
+      }
+      return this.getBrainVaultStatus();
+    }
+
+    _requireBrainKey() {
+      if (!this._brainKey) {
+        throw new Error('Brain vault is locked. Unlock it with your passphrase first.');
+      }
+      return this._brainKey;
     }
 
     _ensureDefaults() {
@@ -545,10 +666,10 @@
 
       const { metrics, reconstructed } = computeMetrics(passage.text, normalizedEvents, serverDurationMs, 4000);
       const { integrity } = evaluateKeystrokeIntegrity(normalizedEvents, serverDurationMs, {
-        minHumanIkiMs: 0.0,
+        minHumanIkiMs: 15.0,
         minIkiStddevMs: 4.0,
         maxClockSkewMs: 4000,
-        targetLength: 0,
+        targetLength: passage.text.length,
         reconstructedLength: reconstructed.length
       });
 
@@ -681,7 +802,7 @@
 
     // --- Certificate Verification ---
 
-    verifyCertificate(envelope) {
+    verifyCertificate(envelope, { trustedPublicKeys = [] } = {}) {
       if (!envelope || typeof envelope !== 'object' || !envelope.payload || !envelope.signature || !envelope.issuer_public_key) {
         return {
           valid: false,
@@ -695,6 +816,18 @@
       }
 
       try {
+        if (RCCrypto.hasUnsafeKeys(envelope)) {
+          return {
+            valid: false,
+            status: 'INVALID_SIGNATURE',
+            trust_tier: 'unverified',
+            details: 'Certificate JSON contains forbidden object keys (__proto__, constructor, or prototype).',
+            payload: null,
+            receipt: null,
+            disclaimer: 'The subject display name is self-asserted and unverified.'
+          };
+        }
+
         const pub = RCCrypto.ed25519ParsePublicKey(envelope.issuer_public_key);
         const actualKeyId = RCCrypto.calculateKeyId(pub);
         if (envelope.payload.issuer_id !== actualKeyId) {
@@ -724,25 +857,55 @@
           };
         }
 
+        // Check against any caller-supplied pinned trusted issuer public keys
+        const trustedList = Array.isArray(trustedPublicKeys)
+          ? trustedPublicKeys
+          : (trustedPublicKeys ? [trustedPublicKeys] : []);
+        const normalizedTrusted = trustedList.map(k => String(k || '').trim()).filter(Boolean);
+        let matchedTrustedKey = false;
+        if (normalizedTrusted.length > 0) {
+          for (const tk of normalizedTrusted) {
+            const parsedTrusted = RCCrypto.ed25519ParsePublicKey(tk);
+            if (RCCrypto.calculateKeyId(parsedTrusted) === actualKeyId) {
+              matchedTrustedKey = true;
+              break;
+            }
+          }
+          if (!matchedTrustedKey) {
+            return {
+              valid: false,
+              status: 'UNTRUSTED_ISSUER',
+              trust_tier: 'unverified',
+              details: 'Signature is mathematically valid, but issuer_public_key does not match the pinned trusted issuer key.',
+              payload: envelope.payload,
+              receipt: null,
+              disclaimer: 'Certificate issuer did not match the expected trusted public key.'
+            };
+          }
+        }
+
         // Check local RFC 6962 Transparency Log for Merkle inclusion proof
         const log = this.storage.getJson(STORAGE_KEYS.REGISTRY_LOG, { entries: [], latest_sth: null });
         const matchIdx = log.entries.findIndex(e => e.cert_id === envelope.payload.cert_id);
         if (matchIdx !== -1 && log.latest_sth) {
           const leafBytesList = log.entries.map(e => RCCrypto.canonicalJsonBytes(e.envelope));
           const tree = new RCCrypto.MerkleTree(leafBytesList);
+          const sth = log.latest_sth;
+          const sizeMatches = Number.isInteger(sth.tree_size) && sth.tree_size === tree.size;
           const auditPath = tree.getInclusionProof(matchIdx);
           const localEnvBytes = RCCrypto.canonicalJsonBytes(envelope);
-          const sth = log.latest_sth;
           const headCanonical = RCCrypto.utf8Encode(`${sth.tree_size}:${sth.root_hash}:${sth.timestamp}`);
-          const sthOk = RCCrypto.ed25519Verify(RCCrypto.b64urlDecode(sth.signature), headCanonical, this._keys.registryPk);
+          const sthOk = sizeMatches && RCCrypto.ed25519Verify(RCCrypto.b64urlDecode(sth.signature), headCanonical, this._keys.registryPk);
           const merkleOk = sthOk && RCCrypto.verifyInclusionProof(localEnvBytes, matchIdx, tree.size, auditPath, sth.root_hash);
 
           if (merkleOk) {
+            const isLocalIssuer = envelope.payload.issuer_id === this._keys.issuerKeyId;
+            const trustTier = matchedTrustedKey ? 'trusted' : (isLocalIssuer ? 'local_self_signed' : 'unverified');
             return {
               valid: true,
-              status: 'VALID',
-              trust_tier: envelope.payload.issuer_id === this._keys.issuerKeyId ? 'verified' : 'unverified',
-              details: `Ed25519 signature & RFC 6962 Merkle inclusion proof verified (leaf #${matchIdx}, tree size ${tree.size}).`,
+              status: matchedTrustedKey ? 'VALID_TRUSTED' : (isLocalIssuer ? 'VALID_LOCAL' : 'VALID_UNTRUSTED'),
+              trust_tier: trustTier,
+              details: `Ed25519 signature & local RFC 6962 Merkle inclusion proof verified (leaf #${matchIdx}, tree size ${tree.size}).`,
               payload: envelope.payload,
               receipt: {
                 cert_id: envelope.payload.cert_id,
@@ -751,19 +914,33 @@
                 inclusion_proof: { leaf_index: matchIdx, tree_size: tree.size, audit_path: auditPath },
                 signed_tree_head: sth
               },
-              disclaimer: 'The subject display name is self-asserted and unverified.'
+              disclaimer: matchedTrustedKey
+                ? 'Issuer key matched your pinned trusted public key. The subject display name is self-asserted.'
+                : 'Signed by this browser\'s local key (self-signed) and logged locally. Third parties cannot trust a browser-generated key without pinning it.'
             };
           }
         }
 
+        if (matchedTrustedKey) {
+          return {
+            valid: true,
+            status: 'VALID_TRUSTED',
+            trust_tier: 'trusted',
+            details: 'Ed25519 signature verified against your pinned trusted issuer public key.',
+            payload: envelope.payload,
+            receipt: null,
+            disclaimer: 'Issuer key matched your pinned trusted public key. The subject display name is self-asserted.'
+          };
+        }
+
         return {
           valid: true,
-          status: 'VALID_OFFLINE',
+          status: 'VALID_UNTRUSTED',
           trust_tier: 'unverified',
-          details: 'Ed25519 signature verified successfully over RFC 8785 canonical certificate payload.',
+          details: 'Ed25519 signature is mathematically valid for the embedded public key, but the issuer is not pinned or locally recognized.',
           payload: envelope.payload,
           receipt: null,
-          disclaimer: 'The subject display name is self-asserted and unverified.'
+          disclaimer: 'WARNING: Self-signed or unknown issuer key. Anyone can generate a keypair and sign arbitrary metrics. Pin a trusted issuer public key to verify authenticity.'
         };
       } catch (err) {
         return {
@@ -856,7 +1033,8 @@
     }
 
     _serializeThought(thought, foldersById) {
-      const content = RCCrypto.decryptText(this._keys.brainKey, thought.encrypted_content);
+      const brainKey = this._requireBrainKey();
+      const content = RCCrypto.decryptText(brainKey, thought.encrypted_content);
       const folderPath = resolveFolderPath(thought.folder_id, foldersById);
       const markdown = buildThoughtMarkdown({
         filename: thought.filename,
@@ -883,6 +1061,7 @@
     }
 
     getBrain() {
+      this._requireBrainKey();
       const raw = this._loadBrainRaw();
       const sortedFolders = [...raw.folders].sort((a, b) => a.name.localeCompare(b.name));
       const foldersById = new Map(sortedFolders.map(f => [f.id, f]));
@@ -891,7 +1070,7 @@
       return {
         encryption: {
           enabled: true,
-          algorithm: 'AES-256-GCM',
+          algorithm: 'AES-256-GCM (PBKDF2-HMAC-SHA256)',
           key_id: this._keys.issuerKeyId
         },
         folders: sortedFolders.map(f => ({
@@ -906,6 +1085,7 @@
     }
 
     createBrainFolder({ name, parent_id = null } = {}) {
+      this._requireBrainKey();
       const cleanName = sanitizeFolderName(name);
       const raw = this._loadBrainRaw();
       const parentId = parent_id && parent_id !== 'root' ? parent_id : null;
@@ -929,6 +1109,7 @@
     }
 
     deleteBrainFolder(folderId) {
+      this._requireBrainKey();
       const raw = this._loadBrainRaw();
       const folder = raw.folders.find(f => f.id === folderId);
       if (!folder) throw new Error('Folder not found');
@@ -945,6 +1126,7 @@
     }
 
     pushThought({ content, duration_ms, wpm = null, folder_id = null, filename = null } = {}) {
+      const brainKey = this._requireBrainKey();
       const trimmed = String(content || '').trim();
       if (!trimmed) throw new Error('Thought content cannot be empty');
 
@@ -968,7 +1150,7 @@
         wpm: computedWpm,
         duration_ms: durMs,
         chars_typed: charsTyped,
-        encrypted_content: RCCrypto.encryptText(this._keys.brainKey, trimmed),
+        encrypted_content: RCCrypto.encryptText(brainKey, trimmed),
         encryption_alg: 'AES-256-GCM',
         created_at: new Date().toISOString()
       };
@@ -978,6 +1160,7 @@
     }
 
     updateThought(thoughtId, { folder_id = undefined, move_to_root = false, filename = undefined } = {}) {
+      const brainKey = this._requireBrainKey();
       const raw = this._loadBrainRaw();
       const thought = raw.thoughts.find(t => t.id === thoughtId);
       if (!thought) throw new Error('Thought not found');
@@ -991,7 +1174,7 @@
       }
 
       if (filename !== undefined && filename !== null) {
-        const decrypted = RCCrypto.decryptText(this._keys.brainKey, thought.encrypted_content);
+        const decrypted = RCCrypto.decryptText(brainKey, thought.encrypted_content);
         thought.filename = slugifyFilename(decrypted, filename);
       }
 
@@ -1000,6 +1183,7 @@
     }
 
     deleteThought(thoughtId) {
+      this._requireBrainKey();
       const raw = this._loadBrainRaw();
       const exists = raw.thoughts.some(t => t.id === thoughtId);
       if (!exists) throw new Error('Thought not found');
@@ -1009,15 +1193,26 @@
     }
 
     exportBrainZip() {
+      const brainKey = this._requireBrainKey();
       const raw = this._loadBrainRaw();
-      const foldersById = new Map(raw.folders.map(f => [f.id, f]));
+      // Re-sanitize folder names defensively against tampered localStorage
+      const safeFolders = raw.folders.map(f => {
+        let safeName = 'folder';
+        try {
+          safeName = sanitizeFolderName(f.name);
+        } catch {
+          safeName = `folder-${String(f.id || '').slice(0, 6) || 'x'}`;
+        }
+        return { ...f, name: safeName };
+      });
+      const foldersById = new Map(safeFolders.map(f => [f.id, f]));
       const sortedThoughts = [...raw.thoughts].sort((a, b) => a.created_at.localeCompare(b.created_at));
 
       const entries = [];
       const seenDirs = new Set();
       const usedPaths = new Set();
 
-      for (const f of raw.folders) {
+      for (const f of safeFolders) {
         const fpath = resolveFolderPath(f.id, foldersById);
         if (fpath && !seenDirs.has(fpath)) {
           seenDirs.add(fpath);
@@ -1027,17 +1222,18 @@
 
       for (const t of sortedThoughts) {
         const folderPath = resolveFolderPath(t.folder_id, foldersById);
-        let relPath = folderPath ? `${folderPath}/${t.filename}` : t.filename;
+        const safeFilename = slugifyFilename('', t.filename);
+        let relPath = folderPath ? `${folderPath}/${safeFilename}` : safeFilename;
         if (usedPaths.has(relPath)) {
-          const stem = t.filename.endsWith('.md') ? t.filename.slice(0, -3) : t.filename;
+          const stem = safeFilename.endsWith('.md') ? safeFilename.slice(0, -3) : safeFilename;
           relPath = folderPath
             ? `${folderPath}/${stem}-${t.id.slice(0, 6)}.md`
             : `${stem}-${t.id.slice(0, 6)}.md`;
         }
         usedPaths.add(relPath);
-        const content = RCCrypto.decryptText(this._keys.brainKey, t.encrypted_content);
+        const content = RCCrypto.decryptText(brainKey, t.encrypted_content);
         const markdown = buildThoughtMarkdown({
-          filename: t.filename,
+          filename: safeFilename,
           content,
           wpm: t.wpm,
           duration_ms: t.duration_ms,
