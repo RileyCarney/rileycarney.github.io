@@ -192,6 +192,85 @@
     return bytesToHex(sha256(input));
   }
 
+  // --- HMAC-SHA256 & PBKDF2-HMAC-SHA256 (RFC 2104 / RFC 8018) ---
+
+  function hmacSha256(key, data) {
+    const keyBytes = key instanceof Uint8Array ? key : utf8Encode(key);
+    const msgBytes = data instanceof Uint8Array ? data : utf8Encode(data);
+    const blockSize = 64;
+    const k = new Uint8Array(blockSize);
+    if (keyBytes.length > blockSize) {
+      k.set(sha256(keyBytes));
+    } else {
+      k.set(keyBytes);
+    }
+    const oKeyPad = new Uint8Array(blockSize);
+    const iKeyPad = new Uint8Array(blockSize);
+    for (let i = 0; i < blockSize; i++) {
+      oKeyPad[i] = k[i] ^ 0x5c;
+      iKeyPad[i] = k[i] ^ 0x36;
+    }
+    const inner = sha256(concatBytes(iKeyPad, msgBytes));
+    return sha256(concatBytes(oKeyPad, inner));
+  }
+
+  function pbkdf2Sha256(password, salt, iterations = 100000, keyLen = 32) {
+    if (!Number.isInteger(iterations) || iterations < 1) {
+      throw new Error('PBKDF2 iterations must be a positive integer');
+    }
+    if (!Number.isInteger(keyLen) || keyLen < 1) {
+      throw new Error('PBKDF2 keyLen must be a positive integer');
+    }
+    const passBytes = password instanceof Uint8Array ? password : utf8Encode(password);
+    const saltBytes = salt instanceof Uint8Array ? salt : utf8Encode(salt);
+    const hLen = 32;
+    const blocks = Math.ceil(keyLen / hLen);
+    const dk = new Uint8Array(blocks * hLen);
+
+    // Precompute HMAC inner/outer key pads once for speed
+    const blockSize = 64;
+    const k = new Uint8Array(blockSize);
+    if (passBytes.length > blockSize) {
+      k.set(sha256(passBytes));
+    } else {
+      k.set(passBytes);
+    }
+    const oKeyPad = new Uint8Array(blockSize);
+    const iKeyPad = new Uint8Array(blockSize);
+    for (let i = 0; i < blockSize; i++) {
+      oKeyPad[i] = k[i] ^ 0x5c;
+      iKeyPad[i] = k[i] ^ 0x36;
+    }
+
+    const innerBuf = new Uint8Array(blockSize + hLen);
+    innerBuf.set(iKeyPad, 0);
+    const outerBuf = new Uint8Array(blockSize + hLen);
+    outerBuf.set(oKeyPad, 0);
+
+    for (let b = 1; b <= blocks; b++) {
+      const saltBlock = new Uint8Array(saltBytes.length + 4);
+      saltBlock.set(saltBytes, 0);
+      saltBlock[saltBytes.length] = (b >>> 24) & 0xff;
+      saltBlock[saltBytes.length + 1] = (b >>> 16) & 0xff;
+      saltBlock[saltBytes.length + 2] = (b >>> 8) & 0xff;
+      saltBlock[saltBytes.length + 3] = b & 0xff;
+
+      let u = hmacSha256(passBytes, saltBlock);
+      const t = new Uint8Array(u);
+      for (let i = 1; i < iterations; i++) {
+        innerBuf.set(u, blockSize);
+        const innerHash = sha256(innerBuf);
+        outerBuf.set(innerHash, blockSize);
+        u = sha256(outerBuf);
+        for (let j = 0; j < hLen; j++) {
+          t[j] ^= u[j];
+        }
+      }
+      dk.set(t, (b - 1) * hLen);
+    }
+    return dk.slice(0, keyLen);
+  }
+
   // --- SHA-512 (FIPS 180-4, BigInt) ---
 
   const MASK64 = 0xffffffffffffffffn;
@@ -281,7 +360,33 @@
 
   // --- RFC 8785 Canonical JSON (matches rctyping_common/canonical.py) ---
 
-  function _normalizeCanonical(item) {
+  const MAX_CANONICAL_DEPTH = 64;
+  const UNSAFE_OBJECT_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
+  function hasUnsafeKeys(item, depth = 0) {
+    if (depth > MAX_CANONICAL_DEPTH) {
+      throw new Error('Maximum JSON nesting depth exceeded');
+    }
+    if (item === null || typeof item !== 'object') return false;
+    if (Array.isArray(item)) {
+      for (let i = 0; i < item.length; i++) {
+        if (hasUnsafeKeys(item[i], depth + 1)) return true;
+      }
+      return false;
+    }
+    const keys = Object.keys(item);
+    for (let i = 0; i < keys.length; i++) {
+      const k = keys[i];
+      if (UNSAFE_OBJECT_KEYS.has(k)) return true;
+      if (hasUnsafeKeys(item[k], depth + 1)) return true;
+    }
+    return false;
+  }
+
+  function _normalizeCanonical(item, depth = 0) {
+    if (depth > MAX_CANONICAL_DEPTH) {
+      throw new Error('Maximum canonical JSON nesting depth exceeded');
+    }
     if (item === null || item === undefined) return null;
     if (typeof item === 'boolean' || typeof item === 'string') return item;
     if (typeof item === 'number') {
@@ -293,14 +398,14 @@
       return Number(item.toFixed(10));
     }
     if (Array.isArray(item)) {
-      return item.map(_normalizeCanonical);
+      return item.map(el => _normalizeCanonical(el, depth + 1));
     }
     if (typeof item === 'object') {
       const keys = Object.keys(item).sort();
-      const sorted = {};
+      const sorted = Object.create(null);
       for (const k of keys) {
         if (item[k] !== undefined) {
-          sorted[k] = _normalizeCanonical(item[k]);
+          sorted[k] = _normalizeCanonical(item[k], depth + 1);
         }
       }
       return sorted;
@@ -478,6 +583,10 @@
     return concatBytes(R, bigIntToLEBytes(S, 32));
   }
 
+  function edIsSmallOrder(P) {
+    return edPointEqual(edPointMul(P, 8n), ED_ZERO);
+  }
+
   function ed25519Verify(signature64, message, publicKey32) {
     try {
       if (!(signature64 instanceof Uint8Array) || signature64.length !== 64) return false;
@@ -489,7 +598,9 @@
       if (S >= ED_L) return false;
 
       const A = edDecodePoint(publicKey32);
+      if (edIsSmallOrder(A)) return false;
       const R = edDecodePoint(RBytes);
+      if (edIsSmallOrder(R)) return false;
       const k = edMod(bytesToLEBigInt(sha512(concatBytes(RBytes, publicKey32, msg))), ED_L);
 
       const lhs = edPointMul(ED_B, S);
@@ -642,7 +753,14 @@
   }
 
   function verifyInclusionProof(leafData, leafIndex, treeSize, auditPath, expectedRootHex) {
+    if (typeof expectedRootHex !== 'string' || !Array.isArray(auditPath)) return false;
+    if (!Number.isInteger(leafIndex) || !Number.isInteger(treeSize)) return false;
     if (leafIndex < 0 || leafIndex >= treeSize) return false;
+    try {
+      if (hexToBytes(expectedRootHex).length !== 32) return false;
+    } catch {
+      return false;
+    }
     if (treeSize === 1) {
       return auditPath.length === 0 && bytesToHex(merkleLeafHash(leafData)).toLowerCase() === expectedRootHex.toLowerCase();
     }
@@ -657,6 +775,7 @@
       } catch {
         return false;
       }
+      if (!(sibling instanceof Uint8Array) || sibling.length !== 32) return false;
       if (sn === 0) return false;
       if ((fn & 1) || (fn === sn)) {
         r0 = merkleNodeHash(sibling, r0);
@@ -674,8 +793,15 @@
   }
 
   function verifyConsistencyProof(priorSize, currentSize, priorRootHex, currentRootHex, consistencyPath) {
+    if (typeof priorRootHex !== 'string' || typeof currentRootHex !== 'string' || !Array.isArray(consistencyPath)) return false;
+    if (!Number.isInteger(priorSize) || !Number.isInteger(currentSize)) return false;
     if (priorSize < 0 || currentSize < 0) return false;
-    if (priorSize === 0) return true;
+    if (priorSize === 0) return consistencyPath.length === 0;
+    try {
+      if (hexToBytes(priorRootHex).length !== 32 || hexToBytes(currentRootHex).length !== 32) return false;
+    } catch {
+      return false;
+    }
     if (priorSize === currentSize) {
       return priorRootHex.toLowerCase() === currentRootHex.toLowerCase() && consistencyPath.length === 0;
     }
@@ -688,6 +814,7 @@
       return false;
     }
     if (path.length === 0) return false;
+    if (path.some(node => !(node instanceof Uint8Array) || node.length !== 32)) return false;
 
     let fn = priorSize - 1;
     let sn = currentSize - 1;
@@ -974,12 +1101,26 @@
     return { dosTime, dosDate };
   }
 
+  function _assertSafeZipPath(pathStr) {
+    if (typeof pathStr !== 'string' || !pathStr) {
+      throw new Error('ZIP entry path must be a non-empty string');
+    }
+    if (pathStr.includes('\0') || pathStr.includes('\\') || pathStr.startsWith('/')) {
+      throw new Error(`Unsafe ZIP entry path: ${pathStr}`);
+    }
+    const segments = pathStr.split('/').filter(Boolean);
+    if (segments.some(seg => seg === '.' || seg === '..')) {
+      throw new Error(`Path traversal not permitted in ZIP entry: ${pathStr}`);
+    }
+  }
+
   function buildZipArchive(entries) {
     const localParts = [];
     const centralParts = [];
     let offset = 0;
 
     for (const entry of entries) {
+      _assertSafeZipPath(entry.path);
       const nameStr = entry.isDir && !entry.path.endsWith('/') ? `${entry.path}/` : entry.path;
       const nameBytes = utf8Encode(nameStr);
       const dataBytes = entry.isDir
@@ -1062,7 +1203,10 @@
     randomUUID,
     sha256,
     sha256Hex,
+    hmacSha256,
+    pbkdf2Sha256,
     sha512,
+    hasUnsafeKeys,
     canonicalJsonString,
     canonicalJsonBytes,
     canonicalJsonHash,
