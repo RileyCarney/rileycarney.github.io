@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>HELIOS-9 — 100 Dashboard Design Philosophies Explorer</title>
+  <title>Dashboard UI Design — 100 Dashboard Design Philosophies Explorer</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,700;1,400&family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Playfair+Display:ital,wght@0,600;0,800;1,500&family=Space+Grotesk:wght@500;700&family=Space+Mono:wght@400;700&family=VT323&display=swap" rel="stylesheet" />
@@ -13,11 +13,24 @@
        ========================================================================== */
     *, *::before, *::after { box-sizing: border-box; }
     html, body { margin: 0; padding: 0; min-height: 100%; }
+    html:has(body.auto-fit-active), body.auto-fit-active {
+      height: 100%;
+      overflow: hidden;
+    }
     body {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
       background: #0b0f17;
       color: #e2e8f0;
       overflow-x: hidden;
+    }
+    body.auto-fit-active {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      height: 100dvh;
+    }
+    body.auto-fit-active #explorer-chrome {
+      flex-shrink: 0;
     }
 
     /* Sticky Top Toolbar */
@@ -39,10 +52,10 @@
     }
     .chrome-row {
       display: flex;
-      flex-wrap: wrap;
-      align-items: center;
+      flex-direction: column;
+      align-items: flex-start;
       gap: 8px;
-      padding: 8px 14px;
+      padding: 10px 16px;
       max-width: 1680px;
       margin: 0 auto;
     }
@@ -52,10 +65,8 @@
       gap: 8px;
       font-weight: 800;
       letter-spacing: -0.02em;
-      font-size: 13px;
+      font-size: 14px;
       color: #fff;
-      padding-right: 8px;
-      border-right: 1px solid rgba(255,255,255,0.12);
       white-space: nowrap;
     }
     .chrome-brand .dot {
@@ -63,16 +74,69 @@
       background: #38bdf8;
       box-shadow: 0 0 8px #38bdf8;
     }
+    .chrome-subtitle {
+      color: #94a3b8;
+      font-weight: 500;
+      font-size: 12.5px;
+    }
+    .chrome-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px 14px;
+      width: 100%;
+    }
     .chrome-picker-wrap {
       display: flex;
       align-items: center;
       gap: 6px;
-      flex: 1;
-      min-width: 240px;
-      max-width: 520px;
+      flex: 1 1 260px;
+      min-width: 220px;
+      max-width: 440px;
+      overflow: hidden;
+    }
+    .chrome-meta-table {
+      border-collapse: separate;
+      border-spacing: 0;
+      background: rgba(22, 30, 46, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 7px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .chrome-meta-table td {
+      padding: 5px 11px;
+      font-size: 12px;
+      line-height: 1.3;
+      white-space: nowrap;
+      vertical-align: middle;
+    }
+    .chrome-meta-table td + td {
+      border-left: 1px solid rgba(255, 255, 255, 0.16);
+    }
+    .chrome-meta-table .meta-label {
+      color: #94a3b8;
+      font-weight: 600;
+      margin-right: 5px;
+    }
+    .chrome-meta-table .meta-value {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+    .chrome-meta-table .meta-style {
+      color: #7dd3fc;
+    }
+    .chrome-meta-table .meta-density {
+      color: #6ee7b7;
     }
     .chrome-select {
-      flex: 1;
+      flex: 1 1 auto;
+      min-width: 0;
+      width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
       background: #161e2e;
       color: #f8fafc;
       border: 1px solid rgba(255,255,255,0.16);
@@ -98,21 +162,21 @@
       align-items: center;
       gap: 5px;
       white-space: nowrap;
+      flex-shrink: 0;
       transition: background 0.15s, border-color 0.15s;
     }
     .chrome-btn:hover { background: #334155; border-color: rgba(255,255,255,0.3); }
     .chrome-btn.active { background: #0284c7; border-color: #38bdf8; color: #fff; }
-    .chrome-badge {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 11px;
-      padding: 3px 7px;
-      border-radius: 5px;
-      background: rgba(56, 189, 248, 0.14);
-      color: #7dd3fc;
-      border: 1px solid rgba(56, 189, 248, 0.25);
-      white-space: nowrap;
+    .chrome-btn-export {
+      background: rgba(16, 185, 129, 0.16);
+      border-color: rgba(52, 211, 153, 0.4);
+      color: #a7f3d0;
     }
-    .chrome-spacer { flex: 1; }
+    .chrome-btn-export:hover {
+      background: rgba(16, 185, 129, 0.28);
+      border-color: #34d399;
+      color: #ecfdf5;
+    }
     .chrome-kbd {
       font-family: 'JetBrains Mono', monospace;
       font-size: 10px;
@@ -122,39 +186,66 @@
       color: #cbd5e1;
     }
 
-    /* Philosophy Breakdown Collapsible Bar */
-    #philosophy-bar {
-      background: #0f172a;
-      border-top: 1px solid rgba(255,255,255,0.08);
-      padding: 12px 16px;
+    /* Floating Action Console */
+    #floating-console {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 9400;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 11px;
+      max-width: calc(100vw - 24px);
+      background: rgba(11, 15, 25, 0.92);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 12px;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(56, 189, 248, 0.08);
+      color: #f1f5f9;
+      font-family: 'Inter', sans-serif;
+      transition: box-shadow 0.2s ease;
+    }
+    #floating-console.dragging {
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(56, 189, 248, 0.35);
+      user-select: none;
+    }
+    #floating-console.hidden-bar {
       display: none;
     }
-    #philosophy-bar.open { display: block; }
-    .phil-grid {
-      max-width: 1680px;
-      margin: 0 auto;
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 12px;
+    .console-handle {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      padding: 6px 9px 6px 4px;
+      cursor: grab;
+      opacity: 0.55;
+      flex-shrink: 0;
+      border-right: 1px solid rgba(255, 255, 255, 0.12);
+      transition: opacity 0.15s;
+      touch-action: none;
     }
-    .phil-card {
-      background: rgba(255,255,255,0.03);
-      border: 1px solid rgba(255,255,255,0.08);
-      border-radius: 8px;
-      padding: 9px 12px;
+    .console-handle:hover {
+      opacity: 0.95;
     }
-    .phil-label {
-      font-size: 10px;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: #94a3b8;
-      margin-bottom: 4px;
-      font-weight: 700;
+    #floating-console.dragging .console-handle {
+      cursor: grabbing;
     }
-    .phil-value {
-      font-size: 12.5px;
-      line-height: 1.45;
-      color: #f1f5f9;
+    .console-handle span {
+      display: block;
+      width: 12px;
+      height: 2px;
+      border-radius: 999px;
+      background: #94a3b8;
+    }
+    .console-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
     }
 
     /* Floating Restore Chrome Button */
@@ -274,7 +365,61 @@
     .swatch-bars { display: flex; gap: 4px; align-items: flex-end; height: 24px; }
     .swatch-bar { width: 6px; border-radius: 1px; }
     .swatch-title { font-size: 12.5px; font-weight: 700; color: #f8fafc; }
-    .swatch-meta { font-size: 11px; color: #94a3b8; display: flex; justify-content: space-between; }
+    .swatch-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: auto;
+    }
+    .swatch-meta { font-size: 11px; color: #94a3b8; display: flex; gap: 6px; align-items: center; min-width: 0; overflow: hidden; }
+    .swatch-export-btn {
+      background: rgba(16, 185, 129, 0.14);
+      color: #a7f3d0;
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      border-radius: 6px;
+      padding: 3px 8px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+    }
+    .swatch-export-btn:hover {
+      background: rgba(16, 185, 129, 0.28);
+      border-color: #34d399;
+      color: #ecfdf5;
+    }
+
+    /* Export Toast Notification */
+    #export-toast {
+      position: fixed;
+      bottom: 76px;
+      left: 20px;
+      z-index: 10050;
+      background: rgba(15, 23, 42, 0.96);
+      color: #ecfdf5;
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-family: 'Inter', sans-serif;
+      font-size: 12.5px;
+      font-weight: 600;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(10px);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    #export-toast.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
 
     /* ==========================================================================
        2. DASHBOARD STAGE & SHARED STRUCTURAL HELPERS
@@ -287,6 +432,62 @@
       transition: background-color 0.2s ease, color 0.2s ease;
       position: relative;
       overflow-x: hidden;
+    }
+    #dashboard-stage.auto-fit {
+      flex: 1 1 auto;
+      min-height: 0;
+      height: auto;
+      overflow: hidden;
+    }
+    #dashboard-stage:not(.auto-fit) {
+      padding-bottom: 76px;
+    }
+    #dashboard-scale-frame {
+      position: relative;
+      width: 100%;
+    }
+    #dashboard-stage.auto-fit #dashboard-scale-frame {
+      height: 100%;
+      overflow: hidden;
+    }
+    #dashboard-content {
+      width: 100%;
+      transform-origin: top center;
+    }
+    #dashboard-stage.auto-fit #dashboard-content > [class^="arch-"] {
+      max-width: none;
+      width: 100%;
+    }
+    #dashboard-stage.auto-fit .svg-wrap svg { max-height: 230px; }
+    #dashboard-stage.auto-fit .mc-gauges svg { max-height: 112px; }
+    #dashboard-stage.auto-fit .arch-tufte { padding: 18px 28px 20px; }
+    #dashboard-stage.auto-fit .arch-tufte .tufte-grid { margin-top: 18px !important; gap: 28px; }
+    #dashboard-stage.auto-fit .arch-tufte .tufte-rule { margin: 12px 0; }
+    #dashboard-stage.auto-fit .arch-tufte .tufte-sidenote { margin-bottom: 12px !important; }
+    #dashboard-stage.auto-fit .arch-fortune { padding: 14px 22px 16px; }
+    #dashboard-stage.auto-fit .arch-fortune .f500-banner { margin-bottom: 12px; }
+    #dashboard-stage.auto-fit .arch-fortune .f500-action-title { margin-bottom: 12px; padding-bottom: 8px; }
+    #dashboard-stage.auto-fit .arch-fortune .f500-sowhat { margin-bottom: 14px; }
+    #dashboard-stage.auto-fit .arch-aislop { padding: 16px 22px 18px; }
+    #dashboard-stage.auto-fit .arch-bloomberg { padding: 0; }
+    #dashboard-stage.auto-fit .arch-few { padding: 14px 20px 16px; }
+    #dashboard-stage.auto-fit .arch-swiss { padding: 16px 24px 18px; }
+    #dashboard-stage.auto-fit .arch-journal { padding: 16px 24px 18px; }
+    #dashboard-stage.auto-fit .arch-journal .journal-header { padding-bottom: 12px; margin-bottom: 14px; }
+    #dashboard-stage.auto-fit .arch-journal .journal-abstract { padding: 10px 14px; margin-bottom: 14px; }
+    #dashboard-stage.auto-fit .arch-mission { padding: 12px 18px 14px; }
+    #dashboard-stage.auto-fit .arch-broadsheet { padding: 14px 22px 16px; }
+    #dashboard-stage.auto-fit .arch-broadsheet .bs-masthead { margin-bottom: 14px; }
+    #dashboard-stage.auto-fit .arch-bento { padding: 14px 20px 16px; }
+    #dashboard-stage.auto-fit .arch-brutalist { padding: 14px 22px 20px; }
+    #dashboard-stage.auto-fit .arch-brutalist .brut-box { margin-bottom: 12px; }
+    #dashboard-stage.auto-fit .arch-hardware { padding: 14px 20px 18px; }
+    #dashboard-stage.auto-fit .arch-retro { padding: 14px 18px 18px; }
+    #dashboard-stage.auto-fit .arch-blueprint { padding: 12px 16px 14px; }
+    .table-scroll {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
     }
     .tabular { font-variant-numeric: tabular-nums; }
     .mono { font-family: var(--d-font-mono, 'JetBrains Mono', monospace); }
@@ -434,7 +635,7 @@
       overflow: hidden;
     }
     .slop-orb {
-      position: fixed;
+      position: absolute;
       border-radius: 50%;
       filter: blur(95px);
       opacity: 0.32;
@@ -508,7 +709,7 @@
     }
     .bb-grid {
       display: grid;
-      grid-template-columns: 280px 1fr 320px;
+      grid-template-columns: minmax(240px, 280px) minmax(0, 1fr) minmax(260px, 320px);
       gap: 1px;
       background: var(--d-border);
       border-bottom: 1px solid var(--d-border);
@@ -516,6 +717,7 @@
     .bb-pane {
       background: var(--d-bg);
       padding: 10px 12px;
+      min-width: 0;
     }
     .bb-pane-title {
       background: var(--d-surface2);
@@ -826,19 +1028,71 @@
     }
     .bp-tb-cell:last-child { border-right: 0; }
 
-    /* Responsive Breakpoints */
+    /* Shared Responsive Layout Helpers for Archetype Main Grids */
+    .mc-main-grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 14px; }
+    .brut-main-grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 18px; }
+    .hw-main-grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 16px; }
+    .retro-main-grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 12px; }
+    .bp-main-grid { display: grid; grid-template-columns: 1.5fr 1fr; gap: 18px; }
+    .swiss-span-2 { grid-column: span 2; min-width: 0; }
+    .few-bullet-row {
+      display: grid;
+      grid-template-columns: minmax(110px, 145px) 68px minmax(0, 1fr);
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .tufte-grid > *, .f500-main > *, .f500-sowhat > *, .slop-grid-2 > *,
+    .few-grid > *, .swiss-hero > *, .swiss-cols > *, .journal-2col > *,
+    .bs-grid > *, .bento-grid > *, .mc-main-grid > *, .brut-main-grid > *,
+    .hw-main-grid > *, .retro-main-grid > *, .bp-main-grid > *, .bp-titleblock > * {
+      min-width: 0;
+    }
+
+    /* Responsive Breakpoints (active when Auto-Fit is off or on narrow screens) */
     @media (max-width: 980px) {
-      .tufte-grid, .f500-main, .f500-sowhat, .slop-grid-2,
-      .bb-grid, .few-grid, .swiss-hero, .swiss-cols,
-      .journal-2col, .bs-grid, .bento-grid, .bp-titleblock {
+      #dashboard-stage:not(.auto-fit) .tufte-grid,
+      #dashboard-stage:not(.auto-fit) .f500-main,
+      #dashboard-stage:not(.auto-fit) .f500-sowhat,
+      #dashboard-stage:not(.auto-fit) .slop-grid-2,
+      #dashboard-stage:not(.auto-fit) .bb-grid,
+      #dashboard-stage:not(.auto-fit) .few-grid,
+      #dashboard-stage:not(.auto-fit) .swiss-hero,
+      #dashboard-stage:not(.auto-fit) .swiss-cols,
+      #dashboard-stage:not(.auto-fit) .journal-2col,
+      #dashboard-stage:not(.auto-fit) .bs-grid,
+      #dashboard-stage:not(.auto-fit) .bento-grid,
+      #dashboard-stage:not(.auto-fit) .mc-main-grid,
+      #dashboard-stage:not(.auto-fit) .brut-main-grid,
+      #dashboard-stage:not(.auto-fit) .hw-main-grid,
+      #dashboard-stage:not(.auto-fit) .retro-main-grid,
+      #dashboard-stage:not(.auto-fit) .bp-main-grid,
+      #dashboard-stage:not(.auto-fit) .bp-titleblock {
         grid-template-columns: 1fr !important;
       }
-      .bento-span-2, .bento-span-4 { grid-column: span 1 !important; }
-      .bs-col-rule { border-left: 0; padding-left: 0; border-top: 1px solid var(--d-border); padding-top: 16px; }
+      #dashboard-stage:not(.auto-fit) .bento-span-2,
+      #dashboard-stage:not(.auto-fit) .bento-span-4,
+      #dashboard-stage:not(.auto-fit) .swiss-span-2 {
+        grid-column: span 1 !important;
+      }
+      #dashboard-stage:not(.auto-fit) .bs-col-rule {
+        border-left: 0;
+        padding-left: 0;
+        border-top: 1px solid var(--d-border);
+        padding-top: 16px;
+      }
+    }
+    @media (max-width: 640px) {
+      #dashboard-stage:not(.auto-fit) .few-bullet-row {
+        grid-template-columns: 1fr auto;
+      }
+      #dashboard-stage:not(.auto-fit) .few-bullet-row > :last-child {
+        grid-column: 1 / -1;
+      }
     }
   </style>
 </head>
-<body>
+<body class="auto-fit-active">
 
   <!-- ========================================================================
        TOP QUICK PICKER & PHILOSOPHY INSPECTOR
@@ -847,50 +1101,48 @@
     <div class="chrome-row">
       <div class="chrome-brand">
         <span class="dot"></span>
-        <span>HELIOS-9</span>
-        <span style="color:#94a3b8;font-weight:500;">100 Philosophies</span>
+        <span>Dashboard UI Design</span>
+        <span class="chrome-subtitle">100 Philosophies</span>
       </div>
 
-      <div class="chrome-picker-wrap">
-        <button class="chrome-btn" id="btn-prev" title="Previous Style (Left Arrow)">◀</button>
-        <select id="style-select" class="chrome-select" aria-label="Select Dashboard Style"></select>
-        <button class="chrome-btn" id="btn-next" title="Next Style (Right Arrow)">▶</button>
-      </div>
-
-      <span class="chrome-badge" id="badge-arch">ARCHETYPE</span>
-      <span class="chrome-badge" id="badge-density" style="background:rgba(16,185,129,0.14);color:#6ee7b7;border-color:rgba(16,185,129,0.25);">DENSITY</span>
-
-      <div class="chrome-spacer"></div>
-
-      <button class="chrome-btn" id="btn-random" title="Random Style (R)">🎲 Random <span class="chrome-kbd">R</span></button>
-      <button class="chrome-btn" id="btn-gallery" title="Browse All 100 Styles (G)">⊞ All 100 <span class="chrome-kbd">G</span></button>
-      <button class="chrome-btn active" id="btn-phil" title="Toggle Philosophy Notes (I)">💡 Philosophy <span class="chrome-kbd">I</span></button>
-      <button class="chrome-btn" id="btn-hide" title="Hide Toolbar">✕ Hide</button>
-    </div>
-
-    <div id="philosophy-bar" class="open">
-      <div class="phil-grid">
-        <div class="phil-card">
-          <div class="phil-label">Core Presentation Philosophy</div>
-          <div class="phil-value" id="phil-core"></div>
+      <div class="chrome-controls">
+        <div class="chrome-picker-wrap">
+          <button class="chrome-btn" id="btn-prev" title="Previous Style (Left Arrow)">◀</button>
+          <select id="style-select" class="chrome-select" aria-label="Select Dashboard Style"></select>
+          <button class="chrome-btn" id="btn-next" title="Next Style (Right Arrow)">▶</button>
         </div>
-        <div class="phil-card">
-          <div class="phil-label">Structural Layout Archetype</div>
-          <div class="phil-value" id="phil-layout"></div>
-        </div>
-        <div class="phil-card">
-          <div class="phil-label">Charting & Encoding Rule</div>
-          <div class="phil-value" id="phil-chart"></div>
-        </div>
-        <div class="phil-card">
-          <div class="phil-label">When to Standardize on This</div>
-          <div class="phil-value" id="phil-when"></div>
-        </div>
+
+        <table class="chrome-meta-table" aria-label="Current Style and Density">
+          <tbody>
+            <tr>
+              <td id="cell-style" title="Layout Archetype">
+                <span class="meta-label">Style:</span><span class="meta-value meta-style" id="badge-arch">ARCHETYPE</span>
+              </td>
+              <td id="cell-density" title="Information Density">
+                <span class="meta-label">Density:</span><span class="meta-value meta-density" id="badge-density">DENSITY</span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
       </div>
     </div>
   </header>
 
-  <button id="restore-chrome-btn">▲ Show Style Picker</button>
+  <aside id="floating-console" role="region" aria-label="Dashboard Actions Console">
+    <div class="console-handle" id="console-handle" title="Drag to move console (double-click to reset)" aria-hidden="true">
+      <span></span><span></span><span></span>
+    </div>
+    <div class="console-actions">
+      <button class="chrome-btn" id="btn-random" title="Random Style (R)">🎲 Random <span class="chrome-kbd">R</span></button>
+      <button class="chrome-btn" id="btn-gallery" title="Browse All 100 Styles (G)">⊞ All 100 <span class="chrome-kbd">G</span></button>
+      <button class="chrome-btn chrome-btn-export" id="btn-export-skill" title="Download current design as SKILL.md (E)">⬇ Export Skill <span class="chrome-kbd">E</span></button>
+      <button class="chrome-btn active" id="btn-fit" title="Auto-Scale Document to Fit Browser Viewport (F)">⛶ Fit <span class="chrome-kbd">F</span></button>
+      <button class="chrome-btn" id="btn-hide" title="Hide Toolbar & Console">✕ Hide</button>
+    </div>
+  </aside>
+
+  <button id="restore-chrome-btn">▲ Show Controls</button>
+  <div id="export-toast" role="status" aria-live="polite"></div>
 
   <!-- ========================================================================
        BROWSE ALL 100 MODAL
@@ -900,6 +1152,7 @@
       <div class="gallery-header">
         <strong style="font-size:15px;">Browse All 100 Dashboard Philosophies</strong>
         <input type="text" id="gallery-search" class="gallery-search" placeholder="Search by name, archetype (e.g. tufte, swiss, bloomberg), or philosophy..." />
+        <button class="chrome-btn chrome-btn-export" id="btn-download-all-skill" title="Download all 100 dashboard designs as a single master SKILL.md">⬇ Download All as Skill</button>
         <button class="chrome-btn" id="btn-close-gallery">✕ Close <span class="chrome-kbd">Esc</span></button>
       </div>
       <div class="gallery-cats" id="gallery-cats"></div>
@@ -910,14 +1163,18 @@
   <!-- ========================================================================
        DYNAMIC DASHBOARD STAGE
        ======================================================================== -->
-  <main id="dashboard-stage"></main>
+  <main id="dashboard-stage" class="auto-fit">
+    <div id="dashboard-scale-frame">
+      <div id="dashboard-content"></div>
+    </div>
+  </main>
 
   <script>
     /* ========================================================================
-       1. SHARED HYPOTHETICAL TECHNICAL RESEARCH DATASET (PROJECT HELIOS-9)
+       1. SHARED HYPOTHETICAL TECHNICAL RESEARCH DATASET (DASHBOARD UI DESIGN)
        ======================================================================== */
     const DATASET = {
-      project: "Project HELIOS-9",
+      project: "Dashboard UI Design",
       subtitle: "Cryogenic Photonic Interconnect & Distributed Inference Lab",
       meta: "Q4 2026 • Rev 4.2 • Shoreline Photonics Group • Cryo-Bay 4.2 K",
       metrics: [
@@ -972,7 +1229,7 @@
 
       // 1. Tufte Range-Frame Line Chart (no box, no gridlines, direct end labels)
       tufteRangeFrame(t) {
-        const W = 620, H = 250, padL = 44, padR = 128, padT = 20, padB = 34;
+        const W = 660, H = 250, padL = 44, padR = 172, padT = 20, padB = 34;
         const x = i => padL + (i / 11) * (W - padL - padR);
         const y = v => H - padB - ((v - 1.0) / 4.2) * (H - padT - padB);
         const path = arr => arr.map((v, i) => `${i===0?'M':'L'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
@@ -1103,7 +1360,7 @@
         return `<svg viewBox="0 0 ${W} ${H}">
           ${DATASET.subsystems.map((s, i) => {
             const y = i * 32 + 4;
-            const bw = (s.share / 38) * (W - 180);
+            const bw = (s.share / 38) * (W - 230);
             return `<text x="0" y="${y+17}" font-size="12" font-weight="700" fill="${t.text}">${s.name.toUpperCase()}</text>
               <rect x="175" y="${y+2}" width="${bw.toFixed(1)}" height="22" fill="${i===0 ? t.accent : t.text}" />
               <text x="${182+bw}" y="${y+17}" font-size="12" font-weight="800" fill="${t.text}">${s.share}%</text>`;
@@ -1360,7 +1617,7 @@
         return `
         <div class="arch-bloomberg tabular">
           <div class="bb-ticker">
-            <span style="color:${t.accent};">HELIOS-9:CRYO 4.82 ▲+142%</span>
+            <span style="color:${t.accent};">DASHBOARD UI DESIGN:CRYO 4.82 ▲+142%</span>
             <span style="color:${t.accent2};">EPB:PJ 0.38 ▼-38.7%</span>
             <span style="color:${t.accent};">P99:LAT 1.42ms ▼-54.2%</span>
             <span>NOISE -114.2dBm [4.2K]</span>
@@ -1368,7 +1625,7 @@
             <span>NODES 1024/1024 [ONLINE]</span>
           </div>
           <div class="bb-cmd">
-            <div><span style="background:${t.accent};color:${t.bg};padding:2px 6px;font-weight:700;">HELIOS-9 &lt;GO&gt;</span> <span style="margin-left:8px;color:${t.muted};">SHORELINE PHOTONICS LAB // REV 4.2 // LIVE TELEMETRY</span></div>
+            <div><span style="background:${t.accent};color:${t.bg};padding:2px 6px;font-weight:700;">DASHBOARD UI DESIGN &lt;GO&gt;</span> <span style="margin-left:8px;color:${t.muted};">SHORELINE PHOTONICS LAB // REV 4.2 // LIVE TELEMETRY</span></div>
             <div style="color:${t.accent2};">SYS:NOMINAL | 4.20K | 1024N</div>
           </div>
 
@@ -1446,7 +1703,7 @@
             <div class="few-panel">
               <h2 class="few-panel-h">Key Performance Bullet Graphs (Actual vs. Target & Qualitative Ranges)</h2>
               ${DATASET.metrics.map(m => `
-                <div style="display:grid;grid-template-columns:145px 68px 1fr;gap:10px;align-items:center;margin-bottom:10px;">
+                <div class="few-bullet-row">
                   <div style="font-size:12.5px;font-weight:600;">${m.label}</div>
                   <div style="font-size:13px;font-weight:700;text-align:right;">${m.value}<span style="font-size:10.5px;color:${t.muted};"> ${m.unit}</span></div>
                   <div>${Charts.bulletGraph(m, t)}</div>
@@ -1507,7 +1764,7 @@
           <div class="swiss-rule-thin"></div>
 
           <div class="swiss-cols">
-            <div style="grid-column:span 2;">
+            <div class="swiss-span-2">
               <div style="font-size:13px;font-weight:800;text-transform:uppercase;margin-bottom:12px;">Proportional Subsystem Attribution (%)</div>
               <div class="svg-wrap">${Charts.swissBlocks(t)}</div>
             </div>
@@ -1529,12 +1786,12 @@
         <div class="arch-journal">
           <div class="journal-header">
             <div style="font-size:11.5px;text-transform:uppercase;letter-spacing:0.1em;color:${t.muted};margin-bottom:6px;">Transactions on Cryogenic Photonics • Vol. 14, No. 4 (2026)</div>
-            <h1 class="head-font" style="font-size:26px;font-weight:700;margin:0 0 8px;">Sub-Picojoule Optical Interconnects at 4.2 K: Empirical Benchmarks of the HELIOS-9 Fabric</h1>
+            <h1 class="head-font" style="font-size:26px;font-weight:700;margin:0 0 8px;">Sub-Picojoule Optical Interconnects at 4.2 K: Empirical Benchmarks of the Dashboard UI Design Fabric</h1>
             <div style="font-size:13px;font-style:italic;color:${t.muted};">Shoreline Photonics Group, Distributed Inference Systems Laboratory</div>
           </div>
 
           <div class="journal-abstract">
-            <strong>Abstract—</strong>We report empirical benchmark measurements from the 1,024-node HELIOS-9 cryogenic photonic interconnect operating in a 4.2 K liquid helium bath. Peak optical throughput reached 4.82 Tbps (+142% over silicon-photonic baselines) at 0.38 pJ/bit energy efficiency and 1.42 ms P99 collective latency, with 99.94% coherent phase fidelity.
+            <strong>Abstract—</strong>We report empirical benchmark measurements from the 1,024-node Dashboard UI Design cryogenic photonic interconnect operating in a 4.2 K liquid helium bath. Peak optical throughput reached 4.82 Tbps (+142% over silicon-photonic baselines) at 0.38 pJ/bit energy efficiency and 1.42 ms P99 collective latency, with 99.94% coherent phase fidelity.
           </div>
 
           <div class="journal-2col">
@@ -1550,7 +1807,7 @@
             <div>
               <h2 class="head-font" style="font-size:16px;text-transform:uppercase;margin:0 0 8px;">II. Subsystem Characterization</h2>
               <p style="font-size:13.5px;margin:0 0 12px;text-align:justify;">Table I summarizes latency, thermal stability, and variance across all six optical subsystems during the 720-hour burn-in.</p>
-              <div style="font-size:11.5px;font-weight:700;text-align:center;margin-bottom:6px;">TABLE I: HELIOS-9 SUBSYSTEM BENCHMARKS (N = 1,024)</div>
+              <div style="font-size:11.5px;font-weight:700;text-align:center;margin-bottom:6px;">TABLE I: DASHBOARD UI DESIGN SUBSYSTEM BENCHMARKS (N = 1,024)</div>
               <table class="tufte-table tabular" style="font-size:12px;">
                 <thead><tr><th>Subsystem</th><th>Share</th><th>Lat. (ms)</th><th>Temp (K)</th><th>Var.</th></tr></thead>
                 <tbody>
@@ -1591,7 +1848,7 @@
             <div class="mc-panel">${Charts.arcGauge("Cluster", "1024", "NODES", 100, t)}</div>
           </div>
 
-          <div style="display:grid;grid-template-columns:1.4fr 1fr;gap:14px;">
+          <div class="mc-main-grid">
             <div class="mc-panel">
               <div style="font-size:11px;color:${t.accent};margin-bottom:8px;letter-spacing:0.08em;">OSCILLOSCOPE // THROUGHPUT VS LATENCY WAVEFORM</div>
               <div class="svg-wrap">${Charts.steppedTelemetry(t)}</div>
@@ -1635,7 +1892,7 @@
               <div style="font-size:12px;font-weight:700;text-transform:uppercase;color:${t.accent};margin-bottom:4px;">Cryo-Waveguide Pulls Away</div>
               <div style="font-size:13px;color:${t.muted};margin-bottom:10px;">Optical throughput across 12 calibration epochs, Tbps</div>
               <div class="svg-wrap">${Charts.tufteRangeFrame(t)}</div>
-              <div style="font-size:11px;color:${t.muted};margin-top:6px;">Source: HELIOS-9 Telemetry Lab, Q4 2026</div>
+              <div style="font-size:11px;color:${t.muted};margin-top:6px;">Source: Dashboard UI Design Telemetry Lab, Q4 2026</div>
 
               <h3 class="head-font" style="font-size:17px;margin:20px 0 8px;">Subsystem Breakdown</h3>
               <table class="tufte-table tabular" style="font-size:12.5px;">
@@ -1740,7 +1997,7 @@
               </div>`).join('')}
           </div>
 
-          <div style="display:grid;grid-template-columns:1.3fr 1fr;gap:18px;">
+          <div class="brut-main-grid">
             <div class="brut-box">
               <div style="font-weight:900;text-transform:uppercase;margin-bottom:10px;">THROUGHPUT SCALING [E01–E12]</div>
               <div class="svg-wrap">${Charts.executiveBar(t)}</div>
@@ -1765,7 +2022,7 @@
           <div class="hw-chassis">
             <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid ${t.border};padding-bottom:12px;margin-bottom:18px;">
               <div>
-                <div style="font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:${t.muted};">INSTRUMENT PANEL // MODEL HELIOS-9</div>
+                <div style="font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:${t.muted};">INSTRUMENT PANEL // DASHBOARD UI DESIGN</div>
                 <div class="head-font" style="font-size:20px;font-weight:700;">CRYOGENIC PHOTONIC MONITOR</div>
               </div>
               <div style="display:flex;gap:14px;align-items:center;font-size:11.5px;font-weight:700;">
@@ -1784,7 +2041,7 @@
                 </div>`).join('')}
             </div>
 
-            <div style="display:grid;grid-template-columns:1.35fr 1fr;gap:16px;">
+            <div class="hw-main-grid">
               <div class="hw-bay">
                 <div style="font-size:10.5px;text-transform:uppercase;letter-spacing:0.08em;color:${t.muted};margin-bottom:8px;">CHANNEL A/B — THROUGHPUT & LATENCY TRACE</div>
                 <div class="svg-wrap">${Charts.steppedTelemetry(t)}</div>
@@ -1808,7 +2065,7 @@
         <div class="arch-retro tabular">
           <div class="retro-win">
             <div class="retro-titlebar">
-              <span>■ HELIOS9.EXE — Cryogenic Optical Interconnect Monitor</span>
+              <span>■ Dashboard UI Design — Cryogenic Optical Interconnect Monitor</span>
               <span>[ _ ] [ □ ] [ X ]</span>
             </div>
             <div class="retro-menubar">
@@ -1824,7 +2081,7 @@
                   </div>`).join('')}
               </div>
 
-              <div style="display:grid;grid-template-columns:1.3fr 1fr;gap:12px;">
+              <div class="retro-main-grid">
                 <div class="retro-inset">
                   <div style="font-size:12px;font-weight:700;margin-bottom:6px;">Throughput vs. Epoch (E01–E12)</div>
                   <div class="svg-wrap">${Charts.steppedTelemetry(t)}</div>
@@ -1858,7 +2115,7 @@
               <span>TOLERANCE: ±0.05 K // SCALE 1:100</span>
             </div>
 
-            <div style="display:grid;grid-template-columns:1.5fr 1fr;gap:18px;">
+            <div class="bp-main-grid">
               <div style="border:1px solid ${t.border};padding:12px;">
                 <div style="font-size:11px;color:${t.accent};margin-bottom:6px;">FIG 1.0 — THROUGHPUT ENVELOPE (E01–E12)</div>
                 <div class="svg-wrap">${Charts.blueprintChart(t)}</div>
@@ -1885,7 +2142,7 @@
 
             <div class="bp-titleblock">
               <div class="bp-tb-cell"><div style="color:${t.muted};font-size:9.5px;">PROJECT TITLE</div><strong>${DATASET.project} — CRYO PHOTONIC INTERCONNECT</strong></div>
-              <div class="bp-tb-cell"><div style="color:${t.muted};font-size:9.5px;">DWG NO.</div><strong>HL9-2026-042</strong></div>
+              <div class="bp-tb-cell"><div style="color:${t.muted};font-size:9.5px;">DWG NO.</div><strong>DUI-2026-042</strong></div>
               <div class="bp-tb-cell"><div style="color:${t.muted};font-size:9.5px;">REVISION</div><strong>REV 4.2</strong></div>
               <div class="bp-tb-cell"><div style="color:${t.muted};font-size:9.5px;">APPROVED BY</div><strong>SHORELINE LAB</strong></div>
             </div>
@@ -2075,14 +2332,118 @@
        ======================================================================== */
     let currentIndex = 0;
     let activeGalleryCat = "All";
+    let autoFit = true;
+
+    const ARCH_DESIGN_WIDTH = {
+      'tufte': 1180,
+      'fortune500': 1320,
+      'ai-slop': 1360,
+      'bloomberg': 1320,
+      'stephen-few': 1280,
+      'swiss': 1360,
+      'journal': 1040,
+      'mission-control': 1440,
+      'broadsheet': 1200,
+      'bento': 1340,
+      'brutalist': 1320,
+      'hardware-scada': 1280,
+      'retro-os': 1240,
+      'blueprint': 1380
+    };
 
     const stage = document.getElementById('dashboard-stage');
+    const scaleFrame = document.getElementById('dashboard-scale-frame');
+    const contentEl = document.getElementById('dashboard-content');
     const selectEl = document.getElementById('style-select');
-    const philBar = document.getElementById('philosophy-bar');
+    const fitBtn = document.getElementById('btn-fit');
     const galleryModal = document.getElementById('gallery-modal');
     const galleryGrid = document.getElementById('gallery-grid');
     const galleryCats = document.getElementById('gallery-cats');
     const gallerySearch = document.getElementById('gallery-search');
+    const chrome = document.getElementById('explorer-chrome');
+    const floatingConsole = document.getElementById('floating-console');
+    const consoleHandle = document.getElementById('console-handle');
+    const restoreBtn = document.getElementById('restore-chrome-btn');
+
+    let fitRaf = null;
+    function scheduleFit() {
+      if (fitRaf) cancelAnimationFrame(fitRaf);
+      fitRaf = requestAnimationFrame(() => {
+        fitRaf = null;
+        fitDashboard();
+      });
+    }
+
+    function fitDashboard() {
+      const chromeH = chrome.classList.contains('hidden-bar') ? 0 : Math.ceil(chrome.getBoundingClientRect().height);
+
+      if (!autoFit) {
+        document.body.classList.remove('auto-fit-active');
+        stage.classList.remove('auto-fit');
+        stage.style.minHeight = `${Math.max(200, window.innerHeight - chromeH)}px`;
+        scaleFrame.style.height = '';
+        contentEl.style.position = '';
+        contentEl.style.left = '';
+        contentEl.style.top = '';
+        contentEl.style.width = '100%';
+        contentEl.style.transform = '';
+        fitBtn.classList.remove('active');
+        fitBtn.innerHTML = '⛶ 100% <span class="chrome-kbd">F</span>';
+        return;
+      }
+
+      document.body.classList.add('auto-fit-active');
+      stage.classList.add('auto-fit');
+      stage.style.minHeight = '';
+      scaleFrame.style.height = '';
+      fitBtn.classList.add('active');
+
+      const stageRect = stage.getBoundingClientRect();
+      const availW = Math.max(240, stageRect.width > 0 ? Math.floor(stageRect.width) : document.documentElement.clientWidth);
+      const availH = Math.max(200, stageRect.height > 0 ? Math.floor(stageRect.height) : (window.innerHeight - chromeH));
+
+      const p = PRESETS[currentIndex];
+      const designW = ARCH_DESIGN_WIDTH[p.archetype] || 1320;
+      const maxAdaptiveW = Math.max(availW, Math.round(designW * 1.45));
+
+      contentEl.style.position = 'absolute';
+      contentEl.style.top = '0';
+      contentEl.style.left = '50%';
+      contentEl.style.transform = 'translateX(-50%) scale(1)';
+
+      // Pass 1: measure at full viewport width (or archetype minimum width)
+      let targetW = Math.max(designW, availW);
+      contentEl.style.width = `${targetW}px`;
+      let naturalW = Math.max(targetW, contentEl.scrollWidth);
+      let naturalH = Math.max(1, contentEl.scrollHeight);
+
+      // Pass 2: if height-constrained, widen the canvas toward the viewport aspect ratio
+      // so the dashboard fills the screen cleanly without shrinking into a narrow column
+      if (naturalH > availH) {
+        const provisionalScaleH = availH / naturalH;
+        const idealW = Math.min(maxAdaptiveW, Math.max(targetW, Math.floor(availW / provisionalScaleH)));
+        if (idealW > targetW + 24) {
+          targetW = idealW;
+          contentEl.style.width = `${targetW}px`;
+          naturalW = Math.max(targetW, contentEl.scrollWidth);
+          naturalH = Math.max(1, contentEl.scrollHeight);
+        }
+      }
+
+      const scaleW = availW / naturalW;
+      const scaleH = availH / naturalH;
+      const scale = Math.min(scaleW, scaleH, 1.15);
+
+      const renderedH = naturalH * scale;
+      const offsetY = Math.max(0, Math.floor((availH - renderedH) / 2));
+
+      contentEl.style.top = `${offsetY}px`;
+      contentEl.style.transform = `translateX(-50%) scale(${scale.toFixed(4)})`;
+      scaleFrame.style.height = `${availH}px`;
+
+      const pct = Math.round(scale * 100);
+      fitBtn.innerHTML = `⛶ Fit ${pct}% <span class="chrome-kbd">F</span>`;
+    }
 
     // Populate grouped <select>
     function initDropdown() {
@@ -2107,7 +2468,7 @@
       const t = p.theme;
 
       // Update CSS variables on #dashboard-stage
-      stage.className = t.extra || '';
+      stage.className = [t.extra || '', autoFit ? 'auto-fit' : ''].filter(Boolean).join(' ');
       stage.style.setProperty('--d-bg', t.bg);
       stage.style.setProperty('--d-surface', t.surface);
       stage.style.setProperty('--d-surface2', t.surface2);
@@ -2125,16 +2486,633 @@
 
       // Render structural layout HTML
       const renderer = Layouts[p.archetype] || Layouts.bento;
-      stage.innerHTML = renderer(p);
+      contentEl.innerHTML = renderer(p);
 
-      // Sync toolbar & philosophy bar
+      // Ensure all tables can scroll cleanly when not in Auto-Fit mode
+      contentEl.querySelectorAll('table').forEach(tbl => {
+        if (!tbl.parentElement || !tbl.parentElement.classList.contains('table-scroll')) {
+          const wrap = document.createElement('div');
+          wrap.className = 'table-scroll';
+          tbl.parentNode.insertBefore(wrap, tbl);
+          wrap.appendChild(tbl);
+        }
+      });
+
+      // Sync toolbar
       selectEl.value = currentIndex;
       document.getElementById('badge-arch').textContent = p.archetype.toUpperCase();
-      document.getElementById('badge-density').textContent = `DENSITY: ${p.density.toUpperCase()}`;
-      document.getElementById('phil-core').textContent = p.philosophy.core;
-      document.getElementById('phil-layout').textContent = p.philosophy.layoutRule;
-      document.getElementById('phil-chart').textContent = p.philosophy.chartRule;
-      document.getElementById('phil-when').textContent = p.philosophy.when;
+      document.getElementById('badge-density').textContent = p.density.toUpperCase();
+      const styleCell = document.getElementById('cell-style');
+      if (styleCell && ARCH_META[p.archetype]) {
+        styleCell.title = `Layout Archetype: ${ARCH_META[p.archetype].label}`;
+      }
+      const exportBtn = document.getElementById('btn-export-skill');
+      if (exportBtn) {
+        exportBtn.title = `Download ${getSkillFilename(p)} (E)`;
+      }
+
+      scheduleFit();
+    }
+
+    /* ========================================================================
+       6. UI SKILL TEMPLATE ENGINE & MARKDOWN EXPORTER
+       ======================================================================== */
+    const GOOGLE_FONT_FAMILIES = {
+      'Inter': 'Inter:wght@400;500;600;700;800;900',
+      'Space Grotesk': 'Space+Grotesk:wght@500;700',
+      'EB Garamond': 'EB+Garamond:ital,wght@0,400;0,600;1,400',
+      'Playfair Display': 'Playfair+Display:ital,wght@0,600;0,800;1,500',
+      'Libre Baskerville': 'Libre+Baskerville:ital,wght@0,400;0,700;1,400',
+      'JetBrains Mono': 'JetBrains+Mono:wght@400;600;700',
+      'IBM Plex Mono': 'IBM+Plex+Mono:wght@400;500;600;700',
+      'VT323': 'VT323'
+    };
+
+    const FX_CSS_SNIPPETS = {
+      'fx-scanlines': `/* Subtle CRT scanline overlay */
+.dashboard-stage::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    0deg,
+    rgba(0, 0, 0, 0.14) 0px,
+    rgba(0, 0, 0, 0.14) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+  z-index: 50;
+}`,
+      'fx-grid-bg': `/* Precision engineering coordinate grid */
+.dashboard-stage {
+  background-image:
+    linear-gradient(to right, var(--d-border) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--d-border) 1px, transparent 1px);
+  background-size: 28px 28px;
+}`,
+      'fx-paper-grain': `/* Tactile print paper dot grain */
+.dashboard-stage {
+  background-image: radial-gradient(rgba(0, 0, 0, 0.03) 1px, transparent 0);
+  background-size: 16px 16px;
+}`
+    };
+
+    const DENSITY_GUIDE = {
+      Low: 'Generous whitespace (24-32px gaps), large hero KPIs, minimal simultaneous widgets, and scannable hierarchy.',
+      Med: 'Balanced breathing room (14-20px gaps), clear primary-vs-secondary visual weight, and structured multi-panel scannability.',
+      High: 'Tight margins (10-14px gaps), compact typography (12-13.5px tables), and multiple aligned metrics visible above the fold.',
+      Ultra: 'Zero-waste telemetry density (1px grid separators, 11-12px monospace, 0px radii) maximizing simultaneous signal per pixel.'
+    };
+
+    const ARCH_SKILL_SPECS = {
+      'tufte': {
+        structure: 'Two-column asymmetric reading grid (`minmax(0, 1fr) 280px`) pairing main analytical narrative, inline sparklines, and booktabs tables with right-margin sidenotes.',
+        gridCss: `.arch-tufte { max-width: 1180px; margin: 0 auto; padding: 44px 32px 72px; line-height: 1.65; }
+.tufte-grid { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 44px; align-items: start; }
+.tufte-sidenote { font-size: 13px; color: var(--d-muted); border-left: 1px solid var(--d-border); padding-left: 14px; }`,
+        components: 'Horizontal hairline KPI strip (`border-top: 1.5px solid var(--d-text)`), inline word-sized sparklines, right-margin sidenotes, and borderless booktabs tables.',
+        dos: [
+          'Use direct end-of-line labels instead of separate chart legend boxes.',
+          'Keep card containers borderless and rely on whitespace and crisp horizontal rules.',
+          'Embed word-sized sparklines directly inside prose and table rows.'
+        ],
+        donts: [
+          'Do not wrap metrics in drop-shadowed cards or heavy tinted boxes.',
+          'Do not add background chart gridlines or decorative icons.',
+          'Do not separate explanatory notes into distant footnotes when margin sidenotes fit.'
+        ]
+      },
+      'fortune500': {
+        structure: 'Executive briefing layout with a full-width top accent banner, a bold "Action Title" synthesis headline, a 3-column "So What?" callout row, and a 1.25fr / 1fr chart-and-scorecard body.',
+        gridCss: `.arch-fortune { max-width: 1320px; margin: 0 auto; padding: 24px 28px 56px; }
+.f500-sowhat { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 22px; }
+.f500-main { display: grid; grid-template-columns: 1.25fr 1fr; gap: 20px; }`,
+        components: 'Top corporate header banner, Pyramid-Principle Action Title with thick bottom border, 4px top-accented callout cards, and RAG (Red/Amber/Green) status scorecard.',
+        dos: [
+          'Lead with a single declarative Action Title stating the conclusion, not just a topic.',
+          'Structure key takeaways into three parallel "So What?" pillars.',
+          'Annotate charts with explicit target benchmark lines and direct bar value labels.'
+        ],
+        donts: [
+          'Do not bury the conclusion below raw tables or multi-step exploratory controls.',
+          'Do not use neon glows or playful gradients that undermine boardroom authority.',
+          'Do not omit target-vs-actual framing on executive KPIs.'
+        ]
+      },
+      'ai-slop': {
+        structure: 'Ambient dark canvas with blurred radial glow orbs, frosted glassmorphic cards (`backdrop-filter: blur(18px)`), a 4-column KPI strip with 4px left accent bars, and a 1.5fr / 1fr chart + donut showcase.',
+        gridCss: `.arch-aislop { position: relative; max-width: 1360px; margin: 0 auto; padding: 28px 24px 60px; overflow: hidden; }
+.slop-card { background: var(--d-surface); backdrop-filter: blur(18px); border: 1px solid var(--d-border); border-radius: var(--d-radius); box-shadow: var(--d-shadow); }
+.slop-grid-2 { display: grid; grid-template-columns: 1.5fr 1fr; gap: 18px; }`,
+        components: 'Blurred radial orbs, pill gradient badges, glassmorphic KPI cards with hover lift, glowing neon area charts, and rounded-cap donut rings.',
+        dos: [
+          'Layer translucent surfaces (`rgba`) with `backdrop-filter: blur(18px)` over subtle ambient gradients.',
+          'Use high-radius rounded corners, luminous drop-shadows, and gradient pill badges.',
+          'Pair primary glowing area charts with circular progress/donut rings.'
+        ],
+        donts: [
+          'Do not collapse into flat monochrome tables without luminous contrast accents.',
+          'Do not use harsh 0px square corners unless explicitly overridden by preset tokens.',
+          'Do not let background orbs reduce text legibility below readable contrast.'
+        ]
+      },
+      'bloomberg': {
+        structure: 'Edge-to-edge 0px-radius terminal workspace with a horizontal live ticker strip, a command bar (`border-bottom: 2px solid var(--d-accent)`), and a 3-pane 1px-ruled matrix (`280px / 1fr / 320px`).',
+        gridCss: `.arch-bloomberg { padding: 0 0 28px; font-family: var(--d-font-mono); font-size: 12px; }
+.bb-grid { display: grid; grid-template-columns: minmax(240px, 280px) minmax(0, 1fr) minmax(260px, 320px); gap: 1px; background: var(--d-border); }
+.bb-pane { background: var(--d-bg); padding: 10px 12px; }`,
+        components: 'Live monospace ticker tape, command-line header bar, inverted pane title bars, dual-axis stepped telemetry chart, and ultra-dense tabular matrices.',
+        dos: [
+          'Keep every container at `0px` border radius with crisp 1px grid dividers.',
+          'Render all numbers in monospace with `font-variant-numeric: tabular-nums`.',
+          'Use high-contrast accent hues for live values, alerts, and pane headers.'
+        ],
+        donts: [
+          'Do not waste viewport height on decorative hero banners or large margins.',
+          'Do not round corners or apply soft drop shadows.',
+          'Do not use smooth curved splines when stepped discrete telemetry communicates state changes better.'
+        ]
+      },
+      'stephen-few': {
+        structure: 'Single-screen perceptual monitor (`max-width: 1280px`) with muted neutral panels, a 1fr / 1.2fr split placing horizontal bullet graphs beside exception-focused tables and sparklines.',
+        gridCss: `.arch-few { max-width: 1280px; margin: 0 auto; padding: 20px 24px 44px; }
+.few-grid { display: grid; grid-template-columns: 1fr 1.2fr; gap: 18px; }
+.few-bullet-row { display: grid; grid-template-columns: minmax(110px, 145px) 68px minmax(0, 1fr); gap: 10px; align-items: center; }`,
+        components: 'Muted panel headers with hairline rules, horizontal bullet graphs (qualitative background bands + actual bar + vertical target marker), and restrained exception indicators.',
+        dos: [
+          'Use horizontal bullet graphs instead of radial gauges to compare actuals against targets and qualitative ranges.',
+          'Keep backgrounds and chrome muted so color is reserved strictly for data and exceptions.',
+          'Fit the primary operational view onto a single screen without scrolling.'
+        ],
+        donts: [
+          'Do not use 3D effects, glowing shadows, or decorative chrome.',
+          'Do not color every metric brightly; highlight only out-of-range states.',
+          'Do not use pie charts or thick donut rings for quantitative comparisons.'
+        ]
+      },
+      'swiss': {
+        structure: 'International Typographic Style grid (`max-width: 1360px`) anchored by heavy 6px structural rules, an asymmetric `1.4fr / 1fr` giant-numeral hero, and a 3-column modular breakdown.',
+        gridCss: `.arch-swiss { max-width: 1360px; margin: 0 auto; padding: 28px 28px 60px; }
+.swiss-rule-heavy { height: 6px; background: var(--d-text); margin: 14px 0; }
+.swiss-hero { display: grid; grid-template-columns: 1.4fr 1fr; gap: 24px; align-items: end; }
+.swiss-cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }`,
+        components: 'Oversized grotesque display numerals (`clamp(44px, 7vw, 88px)`), heavy black horizontal dividers, uppercase section labels, and stark geometric proportional bar blocks.',
+        dos: [
+          'Use scale contrast—pair massive display numerals with disciplined small metadata.',
+          'Align every element strictly to an explicit column grid separated by solid horizontal rules.',
+          'Use a single high-impact accent color against stark monochrome typography.'
+        ],
+        donts: [
+          'Do not center-align body blocks; prefer crisp flush-left asymmetric alignment.',
+          'Do not soften geometry with rounded corners or drop shadows.',
+          'Do not dilute visual tension with excessive secondary colors.'
+        ]
+      },
+      'journal': {
+        structure: 'Formal two-column academic manuscript (`max-width: 1040px`) with centered title/authors header, ruled Abstract box, two-column prose + numbered Figures, and booktabs statistical tables.',
+        gridCss: `.arch-journal { max-width: 1040px; margin: 0 auto; padding: 36px 32px 64px; line-height: 1.55; }
+.journal-header { text-align: center; border-bottom: 2px solid var(--d-text); padding-bottom: 18px; }
+.journal-2col { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }`,
+        components: 'Centered paper masthead, ruled Abstract summary, framed numbered Figures (`Fig. 1.`) with explanatory captions, ±1σ error-bar plots, and booktabs tables.',
+        dos: [
+          'Number every figure and table explicitly with concise analytical captions.',
+          'Display uncertainty/variance (e.g., error bars or confidence intervals) on empirical plots.',
+          'Use classic serif body copy paired with tabular-aligned numeric tables.'
+        ],
+        donts: [
+          'Do not use dashboard cards, glowing badges, or marketing jargon.',
+          'Do not omit units, sample conditions, or axis ticks.',
+          'Do not use decorative background colors behind figure plots.'
+        ]
+      },
+      'mission-control': {
+        structure: 'Aerospace telemetry HUD (`max-width: 1440px`) in monospace with a top annunciator status tile strip, a row of radial arc gauges, and a `1.4fr / 1fr` waveform + subsystem readout grid.',
+        gridCss: `.arch-mission { max-width: 1440px; margin: 0 auto; padding: 18px 20px 48px; font-family: var(--d-font-mono); }
+.mc-annunciators { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.mc-main-grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 14px; }`,
+        components: 'Backlit annunciator status tiles (`NOMINAL` / `WATCH`), semicircular SVG arc gauges, graticule-lined oscilloscope traces, and uppercase telemetry labels.',
+        dos: [
+          'Use unambiguous uppercase status annunciators with clear semantic color coding.',
+          'Display radial arc gauges with exact numeric readouts and engineering units.',
+          'Keep borders sharp and coordinates monospace for instant operator scanning.'
+        ],
+        donts: [
+          'Do not obscure live status behind nested tabs or vague narrative prose.',
+          'Do not use low-contrast muted text for critical system states.',
+          'Do not mix casual rounded consumer styling with flight-console telemetry.'
+        ]
+      },
+      'broadsheet': {
+        structure: 'Editorial print newspaper layout (`max-width: 1200px`) with a heavy accent-topped masthead and a 3-column grid (`1.1fr / 1.4fr / 0.9fr`) separated by vertical hairline column rules.',
+        gridCss: `.arch-broadsheet { max-width: 1200px; margin: 0 auto; padding: 24px 28px 60px; }
+.bs-masthead { border-top: 4px solid var(--d-accent); border-bottom: 2px solid var(--d-text); padding: 12px 0; }
+.bs-grid { display: grid; grid-template-columns: 1.1fr 1.4fr 0.9fr; gap: 26px; }`,
+        components: 'Editorial masthead, drop-cap lead paragraph, ruled pull-quote hero statistic, annotated editorial chart with source attribution, and "By The Numbers" right rail.',
+        dos: [
+          'Pair authoritative serif headlines with structured multi-column editorial hierarchy.',
+          'Include a prominent pull-quote metric and explicit chart source lines.',
+          'Separate vertical columns with crisp 1px rules rather than boxed cards.'
+        ],
+        donts: [
+          'Do not use rounded card containers or heavy drop shadows.',
+          'Do not omit editorial context (subheads, source lines, lead copy).',
+          'Do not crowd columns without clear vertical rule separation.'
+        ]
+      },
+      'bento': {
+        structure: 'Asymmetric 4-column modular tile grid (`max-width: 1340px`, `repeat(4, 1fr)`, `14px` gap) combining a 2-column hero chart tile, 1-column oversized KPI tiles, and a full-width attribution table tile.',
+        gridCss: `.arch-bento { max-width: 1340px; margin: 0 auto; padding: 24px 24px 56px; }
+.bento-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.bento-tile { background: var(--d-surface); border: 1px solid var(--d-border); border-radius: var(--d-radius); padding: 18px; }`,
+        components: 'Header with pill status badge, 2-span hero chart tile, giant-value 1-span KPI tiles, 2-span synthesis note tile, and 4-span sparkline attribution table.',
+        dos: [
+          'Vary tile spans (`span 1`, `span 2`, `span 4`) to create clear visual hierarchy.',
+          'Use consistent internal padding, hairline borders, and unified corner radius across all tiles.',
+          'Give each tile one clear focus (one chart, one giant KPI, or one structured table).'
+        ],
+        donts: [
+          'Do not cram multiple competing charts inside a single small tile.',
+          'Do not break grid alignment with mismatched gaps or inconsistent radii.',
+          'Do not overload tiles with redundant sub-headers.'
+        ]
+      },
+      'brutalist': {
+        structure: 'Neo-brutalist block layout (`max-width: 1320px`) using thick `3px` solid borders, hard `6px 6px 0` offset shadows, inverted accent banner, and a `1.3fr / 1fr` chart-and-table main grid.',
+        gridCss: `.arch-brutalist { max-width: 1320px; margin: 0 auto; padding: 24px 24px 56px; }
+.brut-box { background: var(--d-surface); border: 3px solid var(--d-border); box-shadow: 6px 6px 0 var(--d-border); padding: 16px; }
+.brut-main-grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 18px; }`,
+        components: 'Full-width inverted header box, numbered index tags (`01`–`06`), loud uppercase bold headings, stark bar charts, and high-contrast unsoftened tables.',
+        dos: [
+          'Use thick 2–3px solid borders and hard unblurred offset shadows (`6px 6px 0`).',
+          'Use bold uppercase labels, stark contrast, and numbered index badges.',
+          'Keep corners strictly sharp (`0px` radius) to preserve raw physicality.'
+        ],
+        donts: [
+          'Do not apply soft blurred drop shadows or subtle translucent glass effects.',
+          'Do not use low-contrast pastel text on light surfaces.',
+          'Do not dilute heavy structural frames with delicate hairline accents.'
+        ]
+      },
+      'hardware-scada': {
+        structure: 'Physical instrument chassis (`max-width: 1280px`) enclosing recessed inset readout bays (`box-shadow: inset 0 2px 5px rgba(0,0,0,0.16)`), glowing hardware LEDs, and a `1.35fr / 1fr` trace + bay readout.',
+        gridCss: `.arch-hardware { max-width: 1280px; margin: 0 auto; padding: 28px 24px 56px; }
+.hw-chassis { background: var(--d-surface); border: 2px solid var(--d-border); border-radius: var(--d-radius); padding: 22px; }
+.hw-bay { background: var(--d-surface2); border: 1px solid var(--d-border); border-radius: 4px; box-shadow: inset 0 2px 5px rgba(0,0,0,0.16); }`,
+        components: 'Outer hardware bezel chassis, tactile glowing status LEDs (`PWR`, `LOCK`, `WATCH`), recessed digital readout bays, and dual-channel oscilloscope trace.',
+        dos: [
+          'Distinguish outer instrument chassis (`--d-surface`) from recessed readout bays (`--d-surface2`) with inset shadows.',
+          'Use small glowing LED dots paired with crisp uppercase hardware labels.',
+          'Display numeric readouts in monospace inside recessed display windows.'
+        ],
+        donts: [
+          'Do not flatten the tactile depth between chassis and recessed readout bays.',
+          'Do not use editorial serif prose or loose magazine spacing.',
+          'Do not omit physical status indicators next to subsystem channels.'
+        ]
+      },
+      'retro-os': {
+        structure: '1990s desktop application window (`max-width: 1240px`) with 3D outset bevels, solid accent titlebar with window controls, menu bar (`File Edit View`), inset metric panels, and bottom status bar.',
+        gridCss: `.arch-retro { max-width: 1240px; margin: 0 auto; padding: 22px 18px 48px; }
+.retro-win { background: var(--d-surface); border-top: 2px solid #fff; border-left: 2px solid #fff; border-right: 2px solid var(--d-border); border-bottom: 2px solid var(--d-border); }
+.retro-inset { background: var(--d-surface2); border-top: 2px solid var(--d-border); border-left: 2px solid var(--d-border); border-right: 2px solid #fff; border-bottom: 2px solid #fff; }`,
+        components: 'Classic window titlebar with `[ _ ] [ □ ] [ X ]`, underlined mnemonic menu bar, 3D inset data wells, stepped bitmap-style telemetry chart, and status bar footer.',
+        dos: [
+          'Use authentic 2px directional bevels (light top/left for raised chrome, dark top/left for inset wells).',
+          'Include a recognizable window titlebar, menu bar, and bottom status bar.',
+          'Keep corners sharp (`0px`–`2px`) and shadows hard-edged.'
+        ],
+        donts: [
+          'Do not mix modern blur glassmorphism or large pill buttons into retro OS chrome.',
+          'Do not use smooth anti-aliased gradients where solid classic fills belong.',
+          'Do not drop the inset/outset border hierarchy.'
+        ]
+      },
+      'blueprint': {
+        structure: 'Engineering CAD drafting sheet (`max-width: 1380px`) over a coordinate grid with a formal 2px sheet border, `1.5fr / 1fr` schematic + spec schedule, bill of subsystems, and 4-cell bottom Title Block.',
+        gridCss: `.arch-blueprint { max-width: 1380px; margin: 0 auto; padding: 20px; font-family: var(--d-font-mono); }
+.bp-sheet { border: 2px solid var(--d-border); padding: 18px; background: var(--d-surface); }
+.bp-titleblock { border: 2px solid var(--d-border); margin-top: 18px; display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; }`,
+        components: 'Section/tolerance header strip, schematic linework plot with crosshair markers, dashed-rule specification schedule, indexed Bill of Subsystems, and formal CAD Title Block.',
+        dos: [
+          'Frame the entire dashboard inside a formal drafting sheet border with a bottom Title Block.',
+          'Use uppercase monospace labels, figure numbers (`FIG 1.0`), and tolerance/scale metadata.',
+          'Render charts as crisp schematic linework with crosshair data markers.'
+        ],
+        donts: [
+          'Do not use decorative drop shadows, soft rounded corners, or casual copy.',
+          'Do not omit formal drawing metadata (project title, drawing number, revision).',
+          'Do not use filled gradient area charts that obscure drafting linework.'
+        ]
+      }
+    };
+
+    function slugifyDesignName(name) {
+      return name
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '');
+    }
+
+    function getSkillFilename(preset) {
+      return `${slugifyDesignName(preset.name)}-SKILL.md`;
+    }
+
+    function yamlQuote(str) {
+      return `"${String(str).replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
+    }
+
+    function buildGoogleFontsSnippet(theme) {
+      const combined = `${theme.fontHead} ${theme.fontBody} ${theme.fontMono}`;
+      const families = [];
+      Object.entries(GOOGLE_FONT_FAMILIES).forEach(([name, query]) => {
+        if (combined.includes(name)) families.push(`family=${query}`);
+      });
+      if (!families.length) return '<!-- Uses system fonts only; no external font import required. -->';
+      return `<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?${families.join('&')}&display=swap" rel="stylesheet" />`;
+    }
+
+    /**
+     * Reusable UI Skill Template:
+     * Applies preset-specific design tokens, typography, archetype structure,
+     * chart encoding rules, surface effects, and Do/Don't guidelines.
+     */
+    function buildDesignSkillMarkdown(p) {
+      const t = p.theme;
+      const arch = ARCH_META[p.archetype];
+      const spec = ARCH_SKILL_SPECS[p.archetype] || ARCH_SKILL_SPECS.bento;
+      const slug = slugifyDesignName(p.name);
+      const designWidth = ARCH_DESIGN_WIDTH[p.archetype] || 1320;
+      const densityNote = DENSITY_GUIDE[p.density] || DENSITY_GUIDE.Med;
+      const fxBlock = t.extra && FX_CSS_SNIPPETS[t.extra]
+        ? `This preset enables the \`${t.extra}\` surface effect:\n\n\`\`\`css\n${FX_CSS_SNIPPETS[t.extra]}\n\`\`\``
+        : 'No background texture or CRT overlay is used; keep surfaces clean and crisp.';
+
+      const description = `Apply the "${p.name}" (${p.category}) dashboard UI design philosophy: ${p.philosophy.core} Best for: ${p.philosophy.when}`;
+
+      return `---
+name: ${slug}-dashboard-ui
+description: ${yamlQuote(description)}
+---
+
+# ${p.name} — Dashboard UI Skill
+
+> **Preset #${p.code}** · **Category:** ${p.category} · **Archetype:** ${arch.label} (\`${p.archetype}\`) · **Density:** ${p.density}
+
+Use this UI skill whenever the user asks to design, build, or restyle a dashboard, analytics view, or telemetry interface in the **${p.name}** visual philosophy.
+
+---
+
+## 1. Design Philosophy & Intent
+
+- **Core Philosophy:** ${p.philosophy.core}
+- **When to Use:** ${p.philosophy.when}
+- **Information Density (${p.density}):** ${densityNote}
+- **Target Desktop Canvas Width:** \`${designWidth}px\` (scale or stack cleanly on narrower viewports).
+
+---
+
+## 2. Visual Design Tokens (CSS Custom Properties)
+
+Bind these exact tokens to the dashboard root container (\`:root\` or \`.dashboard-stage\`):
+
+\`\`\`css
+:root {
+  --d-bg: ${t.bg};
+  --d-surface: ${t.surface};
+  --d-surface2: ${t.surface2};
+  --d-text: ${t.text};
+  --d-muted: ${t.muted};
+  --d-accent: ${t.accent};
+  --d-accent2: ${t.accent2};
+  --d-border: ${t.border};
+  --d-font-head: ${t.fontHead};
+  --d-font-body: ${t.fontBody};
+  --d-font-mono: ${t.fontMono};
+  --d-radius: ${t.radius};
+  --d-shadow: ${t.shadow};
+}
+\`\`\`
+
+| Token | Value | Semantic Role |
+| :--- | :--- | :--- |
+| \`--d-bg\` | \`${t.bg}\` | Primary stage / canvas background |
+| \`--d-surface\` | \`${t.surface}\` | Primary panel, card, or window surface |
+| \`--d-surface2\` | \`${t.surface2}\` | Secondary inset well, table header, or recessed bay |
+| \`--d-text\` | \`${t.text}\` | Primary foreground text and high-emphasis values |
+| \`--d-muted\` | \`${t.muted}\` | Secondary labels, captions, timestamps, and axis ticks |
+| \`--d-accent\` | \`${t.accent}\` | Primary highlight, focal series, and active chrome |
+| \`--d-accent2\` | \`${t.accent2}\` | Secondary series, comparison delta, or supporting highlight |
+| \`--d-border\` | \`${t.border}\` | Structural rules, dividers, and container outlines |
+| \`--d-radius\` | \`${t.radius}\` | Corner radius for panels and controls |
+| \`--d-shadow\` | \`${t.shadow}\` | Elevation or hard-offset shadow treatment |
+
+---
+
+## 3. Typography & Numeric Formatting
+
+- **Display / Headings:** \`${t.fontHead}\`
+- **Body / Prose / Labels:** \`${t.fontBody}\`
+- **Telemetry / Code / Tabular Data:** \`${t.fontMono}\`
+- **Numeric Alignment:** Always apply \`font-variant-numeric: tabular-nums;\` to KPI figures, tables, deltas, and axis ticks so digits align vertically without jitter.
+
+### Font Import
+
+\`\`\`html
+${buildGoogleFontsSnippet(t)}
+\`\`\`
+
+---
+
+## 4. Layout Architecture — ${arch.label}
+
+- **Layout Rule:** ${arch.rule}
+- **Structural Skeleton:** ${spec.structure}
+- **Signature Components:** ${spec.components}
+
+### Reference Layout CSS
+
+\`\`\`css
+${spec.gridCss}
+\`\`\`
+
+---
+
+## 5. Data Visualization & Chart Encoding
+
+- **Chart Rule:** ${arch.chart}
+- **Series Color Mapping:**
+  - Primary series / focal metric: \`var(--d-accent)\` (\`${t.accent}\`)
+  - Secondary comparison series: \`var(--d-accent2)\` (\`${t.accent2}\`)
+  - Baseline / reference series: \`var(--d-muted)\` (\`${t.muted}\`)
+  - Axes, rules, and subtle reference bands: \`var(--d-border)\` (\`${t.border}\`) and \`var(--d-text)\` (\`${t.text}\`)
+- **Responsive SVGs:** Render charts with clean \`viewBox\` scaling (\`width: 100%; height: auto;\`) and wrap wide data tables in horizontal scroll containers on narrow viewports.
+
+---
+
+## 6. Surface Styling & Special Effects
+
+- **Corner Radius:** \`${t.radius}\`
+- **Elevation / Shadow:** \`${t.shadow}\`
+- **Special Surface Effect:** ${t.extra ? `\`${t.extra}\`` : 'None'}
+
+${fxBlock}
+
+---
+
+## 7. Implementation Guidelines
+
+### Do
+${spec.dos.map(item => `- ${item}`).join('\n')}
+
+### Don't
+${spec.donts.map(item => `- ${item}`).join('\n')}
+
+### Pre-Delivery Verification Checklist
+- [ ] All CSS custom properties in Section 2 are applied verbatim without drifting to generic default colors.
+- [ ] Primary typography (\`${t.fontHead}\` / \`${t.fontBody}\` / \`${t.fontMono}\`) and \`tabular-nums\` are active on all metrics and tables.
+- [ ] Layout structure follows the **${arch.label}** (\`${p.archetype}\`) architecture and **${p.density}** density profile.
+- [ ] Charts follow the encoding rules (\`${arch.chart}\`) and remain legible across desktop (\`${designWidth}px\`) and mobile viewports.
+`;
+    }
+
+    /**
+     * Master UI Skill Generator for "Download All as Skill" under All 100.
+     * Bundles the reusable UI skill template, all 14 layout archetypes,
+     * and the complete specification catalog for all 100 dashboard presets.
+     */
+    function buildAllDesignsSkillMarkdown() {
+      const categories = [...new Set(PRESETS.map(p => p.category))];
+      const archSections = Object.entries(ARCH_META).map(([key, meta]) => {
+        const spec = ARCH_SKILL_SPECS[key];
+        const width = ARCH_DESIGN_WIDTH[key] || 1320;
+        return `### \`${key}\` — ${meta.label}
+- **Target Width:** \`${width}px\`
+- **Layout Rule:** ${meta.rule}
+- **Chart Encoding:** ${meta.chart}
+- **Structure:** ${spec.structure}
+- **Signature Components:** ${spec.components}
+- **Do:** ${spec.dos.join(' ')}
+- **Don't:** ${spec.donts.join(' ')}`;
+      }).join('\n\n');
+
+      const categorySections = categories.map((cat, catIdx) => {
+        const items = PRESETS.filter(p => p.category === cat);
+        const rows = items.map(p => {
+          const t = p.theme;
+          const slug = slugifyDesignName(p.name);
+          const fx = t.extra ? ` · **FX:** \`${t.extra}\`` : '';
+          return `#### ${p.code}. ${p.name} (\`${slug}\`)
+- **Archetype:** \`${p.archetype}\` · **Density:** ${p.density}${fx}
+- **Philosophy:** ${p.philosophy.core}
+- **When to Use:** ${p.philosophy.when}
+- **Palette:** \`bg: ${t.bg}\` | \`surface: ${t.surface}\` | \`surface2: ${t.surface2}\` | \`text: ${t.text}\` | \`muted: ${t.muted}\` | \`accent: ${t.accent}\` | \`accent2: ${t.accent2}\` | \`border: ${t.border}\`
+- **Typography & Chrome:** \`head: ${t.fontHead}\` | \`body: ${t.fontBody}\` | \`mono: ${t.fontMono}\` | \`radius: ${t.radius}\` | \`shadow: ${t.shadow}\``;
+        }).join('\n\n');
+        return `### Category ${catIdx + 1}: ${cat}\n\n${rows}`;
+      }).join('\n\n---\n\n');
+
+      return `---
+name: 100-dashboard-designs-ui
+description: "Master dashboard UI design skill containing the reusable UI skill template, all 14 structural layout archetypes, and all 100 named dashboard design philosophies (palettes, typography, radii, shadows, densities, and chart rules) from Dashboard UI Design. Use when designing, theming, comparing, or switching between dashboard UI styles."
+---
+
+# 100 Dashboard Design Philosophies — Master UI Skill
+
+This master skill packages all **100 dashboard design philosophies** across **10 categories** and **14 structural layout archetypes** into a single reusable UI specification.
+
+---
+
+## 1. How to Use This Skill
+
+1. **Select a Preset (001–100):** Match the user's domain, audience, and tone to one of the 100 presets below (or let the user name a preset directly).
+2. **Apply Its Layout Archetype:** Build the page skeleton using the preset's \`archetype\` from Section 3 (e.g., \`tufte\`, \`bloomberg\`, \`stephen-few\`, \`bento\`, \`blueprint\`).
+3. **Bind the Preset's CSS Custom Properties:** Inject the preset's exact \`--d-*\` tokens into \`:root\` using the template in Section 2.
+4. **Enforce Density, Typography & Chart Encoding:** Apply \`font-variant-numeric: tabular-nums;\`, the archetype's chart style, and any special surface effect (\`fx-scanlines\`, \`fx-grid-bg\`, or \`fx-paper-grain\`).
+
+---
+
+## 2. Reusable UI Skill Token Template
+
+\`\`\`css
+:root {
+  --d-bg: /* preset bg */;
+  --d-surface: /* preset surface */;
+  --d-surface2: /* preset surface2 */;
+  --d-text: /* preset text */;
+  --d-muted: /* preset muted */;
+  --d-accent: /* preset accent */;
+  --d-accent2: /* preset accent2 */;
+  --d-border: /* preset border */;
+  --d-font-head: /* preset fontHead */;
+  --d-font-body: /* preset fontBody */;
+  --d-font-mono: /* preset fontMono */;
+  --d-radius: /* preset radius */;
+  --d-shadow: /* preset shadow */;
+}
+\`\`\`
+
+### Special Surface Effects (Apply When Preset Specifies \`FX\`)
+
+\`\`\`css
+${Object.values(FX_CSS_SNIPPETS).join('\n\n')}
+\`\`\`
+
+### Information Density Profiles
+- **Low:** ${DENSITY_GUIDE.Low}
+- **Med:** ${DENSITY_GUIDE.Med}
+- **High:** ${DENSITY_GUIDE.High}
+- **Ultra:** ${DENSITY_GUIDE.Ultra}
+
+---
+
+## 3. The 14 Structural Layout Archetypes
+
+${archSections}
+
+---
+
+## 4. All 100 Dashboard Design Presets
+
+${categorySections}
+`;
+    }
+
+    let toastTimer = null;
+    function showExportToast(message) {
+      const toast = document.getElementById('export-toast');
+      if (!toast) return;
+      toast.textContent = `✓ ${message}`;
+      toast.classList.add('visible');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('visible');
+      }, 2600);
+    }
+
+    function downloadMarkdownFile(filename, content) {
+      const blob = new Blob([content], { type: 'text/markdown;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showExportToast(`Downloaded ${filename}`);
+    }
+
+    function exportPresetSkill(index) {
+      const preset = PRESETS[(index + PRESETS.length) % PRESETS.length];
+      if (!preset) return;
+      downloadMarkdownFile(getSkillFilename(preset), buildDesignSkillMarkdown(preset));
+    }
+
+    function exportAllPresetsSkill() {
+      downloadMarkdownFile('100-dashboard-designs-SKILL.md', buildAllDesignsSkillMarkdown());
     }
 
     // Render 100-Style Gallery Modal
@@ -2165,9 +3143,13 @@
             </div>
           </div>
           <div class="swatch-title">${p.code} · ${p.name}</div>
-          <div class="swatch-meta">
-            <span>${p.archetype}</span>
-            <span>${p.density}</span>
+          <div class="swatch-footer">
+            <div class="swatch-meta">
+              <span>${p.archetype}</span>
+              <span>·</span>
+              <span>${p.density}</span>
+            </div>
+            <button type="button" class="swatch-export-btn" data-export-idx="${p.id - 1}" title="Download ${getSkillFilename(p)}">⬇ SKILL.md</button>
           </div>
         </div>`;
       }).join('');
@@ -2176,6 +3158,13 @@
         card.addEventListener('click', () => {
           renderPreset(Number(card.dataset.idx));
           galleryModal.classList.remove('open');
+        });
+      });
+
+      galleryGrid.querySelectorAll('.swatch-export-btn').forEach(btn => {
+        btn.addEventListener('click', e => {
+          e.stopPropagation();
+          exportPresetSkill(Number(btn.dataset.exportIdx));
         });
       });
     }
@@ -2204,29 +3193,107 @@
       if (r === currentIndex) r = (r + 1) % PRESETS.length;
       renderPreset(r);
     });
-    document.getElementById('btn-phil').addEventListener('click', e => {
-      philBar.classList.toggle('open');
-      e.currentTarget.classList.toggle('active');
+    fitBtn.addEventListener('click', () => {
+      autoFit = !autoFit;
+      scheduleFit();
     });
     document.getElementById('btn-gallery').addEventListener('click', () => {
       galleryModal.classList.add('open');
       renderGallery();
       gallerySearch.focus();
     });
+    document.getElementById('btn-export-skill').addEventListener('click', () => exportPresetSkill(currentIndex));
+    document.getElementById('btn-download-all-skill').addEventListener('click', exportAllPresetsSkill);
     document.getElementById('btn-close-gallery').addEventListener('click', () => galleryModal.classList.remove('open'));
     galleryModal.addEventListener('click', e => { if (e.target === galleryModal) galleryModal.classList.remove('open'); });
     gallerySearch.addEventListener('input', renderGallery);
 
-    const chrome = document.getElementById('explorer-chrome');
-    const restoreBtn = document.getElementById('restore-chrome-btn');
     document.getElementById('btn-hide').addEventListener('click', () => {
       chrome.classList.add('hidden-bar');
+      floatingConsole.classList.add('hidden-bar');
       restoreBtn.classList.add('visible');
+      scheduleFit();
     });
     restoreBtn.addEventListener('click', () => {
       chrome.classList.remove('hidden-bar');
+      floatingConsole.classList.remove('hidden-bar');
       restoreBtn.classList.remove('visible');
+      scheduleFit();
     });
+
+    // Draggable Floating Console
+    let consoleCustomPos = false;
+    function clampFloatingConsole() {
+      if (!consoleCustomPos || floatingConsole.classList.contains('hidden-bar')) return;
+      const rect = floatingConsole.getBoundingClientRect();
+      const maxX = Math.max(8, window.innerWidth - rect.width - 8);
+      const maxY = Math.max(8, window.innerHeight - rect.height - 8);
+      const nextX = Math.min(Math.max(8, rect.left), maxX);
+      const nextY = Math.min(Math.max(8, rect.top), maxY);
+      floatingConsole.style.left = `${nextX}px`;
+      floatingConsole.style.top = `${nextY}px`;
+    }
+
+    if (consoleHandle) {
+      let dragState = null;
+
+      consoleHandle.addEventListener('pointerdown', e => {
+        if (e.button !== 0 && e.pointerType === 'mouse') return;
+        const rect = floatingConsole.getBoundingClientRect();
+        consoleCustomPos = true;
+        floatingConsole.style.left = `${rect.left}px`;
+        floatingConsole.style.top = `${rect.top}px`;
+        floatingConsole.style.bottom = 'auto';
+        floatingConsole.style.transform = 'none';
+        floatingConsole.classList.add('dragging');
+        consoleHandle.setPointerCapture(e.pointerId);
+        dragState = {
+          pointerId: e.pointerId,
+          offsetX: e.clientX - rect.left,
+          offsetY: e.clientY - rect.top,
+          width: rect.width,
+          height: rect.height
+        };
+      });
+
+      consoleHandle.addEventListener('pointermove', e => {
+        if (!dragState || e.pointerId !== dragState.pointerId) return;
+        const maxX = Math.max(8, window.innerWidth - dragState.width - 8);
+        const maxY = Math.max(8, window.innerHeight - dragState.height - 8);
+        const nextX = Math.min(Math.max(8, e.clientX - dragState.offsetX), maxX);
+        const nextY = Math.min(Math.max(8, e.clientY - dragState.offsetY), maxY);
+        floatingConsole.style.left = `${nextX}px`;
+        floatingConsole.style.top = `${nextY}px`;
+      });
+
+      const endDrag = e => {
+        if (!dragState || e.pointerId !== dragState.pointerId) return;
+        floatingConsole.classList.remove('dragging');
+        if (consoleHandle.hasPointerCapture(e.pointerId)) {
+          consoleHandle.releasePointerCapture(e.pointerId);
+        }
+        dragState = null;
+      };
+
+      consoleHandle.addEventListener('pointerup', endDrag);
+      consoleHandle.addEventListener('pointercancel', endDrag);
+
+      consoleHandle.addEventListener('dblclick', () => {
+        consoleCustomPos = false;
+        floatingConsole.style.left = '';
+        floatingConsole.style.top = '';
+        floatingConsole.style.bottom = '';
+        floatingConsole.style.transform = '';
+      });
+    }
+
+    window.addEventListener('resize', () => {
+      clampFloatingConsole();
+      scheduleFit();
+    });
+    if (typeof ResizeObserver !== 'undefined') {
+      new ResizeObserver(scheduleFit).observe(chrome);
+    }
 
     // Keyboard Shortcuts
     document.addEventListener('keydown', e => {
@@ -2238,7 +3305,8 @@
       else if (e.key === 'ArrowLeft') renderPreset(currentIndex - 1);
       else if (e.key.toLowerCase() === 'r') document.getElementById('btn-random').click();
       else if (e.key.toLowerCase() === 'g') document.getElementById('btn-gallery').click();
-      else if (e.key.toLowerCase() === 'i') document.getElementById('btn-phil').click();
+      else if (e.key.toLowerCase() === 'e') exportPresetSkill(currentIndex);
+      else if (e.key.toLowerCase() === 'f') fitBtn.click();
       else if (e.key === 'Escape') galleryModal.classList.remove('open');
     });
 
@@ -2247,6 +3315,9 @@
       initDropdown();
       initGalleryCats();
       renderPreset(0);
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(scheduleFit);
+      }
     });
   </script>
 </body>
