@@ -288,6 +288,22 @@
       position: relative;
       overflow-x: hidden;
     }
+    #dashboard-stage.auto-fit {
+      overflow: hidden;
+    }
+    #dashboard-scale-frame {
+      position: relative;
+      width: 100%;
+    }
+    #dashboard-content {
+      width: 100%;
+      transform-origin: top center;
+    }
+    .table-scroll {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
     .tabular { font-variant-numeric: tabular-nums; }
     .mono { font-family: var(--d-font-mono, 'JetBrains Mono', monospace); }
     .head-font { font-family: var(--d-font-head, 'Inter', sans-serif); }
@@ -434,7 +450,7 @@
       overflow: hidden;
     }
     .slop-orb {
-      position: fixed;
+      position: absolute;
       border-radius: 50%;
       filter: blur(95px);
       opacity: 0.32;
@@ -508,7 +524,7 @@
     }
     .bb-grid {
       display: grid;
-      grid-template-columns: 280px 1fr 320px;
+      grid-template-columns: minmax(240px, 280px) minmax(0, 1fr) minmax(260px, 320px);
       gap: 1px;
       background: var(--d-border);
       border-bottom: 1px solid var(--d-border);
@@ -516,6 +532,7 @@
     .bb-pane {
       background: var(--d-bg);
       padding: 10px 12px;
+      min-width: 0;
     }
     .bb-pane-title {
       background: var(--d-surface2);
@@ -826,15 +843,67 @@
     }
     .bp-tb-cell:last-child { border-right: 0; }
 
-    /* Responsive Breakpoints */
+    /* Shared Responsive Layout Helpers for Archetype Main Grids */
+    .mc-main-grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 14px; }
+    .brut-main-grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 18px; }
+    .hw-main-grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 16px; }
+    .retro-main-grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 12px; }
+    .bp-main-grid { display: grid; grid-template-columns: 1.5fr 1fr; gap: 18px; }
+    .swiss-span-2 { grid-column: span 2; min-width: 0; }
+    .few-bullet-row {
+      display: grid;
+      grid-template-columns: minmax(110px, 145px) 68px minmax(0, 1fr);
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .tufte-grid > *, .f500-main > *, .f500-sowhat > *, .slop-grid-2 > *,
+    .few-grid > *, .swiss-hero > *, .swiss-cols > *, .journal-2col > *,
+    .bs-grid > *, .bento-grid > *, .mc-main-grid > *, .brut-main-grid > *,
+    .hw-main-grid > *, .retro-main-grid > *, .bp-main-grid > *, .bp-titleblock > * {
+      min-width: 0;
+    }
+
+    /* Responsive Breakpoints (active when Auto-Fit is off or on narrow screens) */
     @media (max-width: 980px) {
-      .tufte-grid, .f500-main, .f500-sowhat, .slop-grid-2,
-      .bb-grid, .few-grid, .swiss-hero, .swiss-cols,
-      .journal-2col, .bs-grid, .bento-grid, .bp-titleblock {
+      #dashboard-stage:not(.auto-fit) .tufte-grid,
+      #dashboard-stage:not(.auto-fit) .f500-main,
+      #dashboard-stage:not(.auto-fit) .f500-sowhat,
+      #dashboard-stage:not(.auto-fit) .slop-grid-2,
+      #dashboard-stage:not(.auto-fit) .bb-grid,
+      #dashboard-stage:not(.auto-fit) .few-grid,
+      #dashboard-stage:not(.auto-fit) .swiss-hero,
+      #dashboard-stage:not(.auto-fit) .swiss-cols,
+      #dashboard-stage:not(.auto-fit) .journal-2col,
+      #dashboard-stage:not(.auto-fit) .bs-grid,
+      #dashboard-stage:not(.auto-fit) .bento-grid,
+      #dashboard-stage:not(.auto-fit) .mc-main-grid,
+      #dashboard-stage:not(.auto-fit) .brut-main-grid,
+      #dashboard-stage:not(.auto-fit) .hw-main-grid,
+      #dashboard-stage:not(.auto-fit) .retro-main-grid,
+      #dashboard-stage:not(.auto-fit) .bp-main-grid,
+      #dashboard-stage:not(.auto-fit) .bp-titleblock {
         grid-template-columns: 1fr !important;
       }
-      .bento-span-2, .bento-span-4 { grid-column: span 1 !important; }
-      .bs-col-rule { border-left: 0; padding-left: 0; border-top: 1px solid var(--d-border); padding-top: 16px; }
+      #dashboard-stage:not(.auto-fit) .bento-span-2,
+      #dashboard-stage:not(.auto-fit) .bento-span-4,
+      #dashboard-stage:not(.auto-fit) .swiss-span-2 {
+        grid-column: span 1 !important;
+      }
+      #dashboard-stage:not(.auto-fit) .bs-col-rule {
+        border-left: 0;
+        padding-left: 0;
+        border-top: 1px solid var(--d-border);
+        padding-top: 16px;
+      }
+    }
+    @media (max-width: 640px) {
+      #dashboard-stage:not(.auto-fit) .few-bullet-row {
+        grid-template-columns: 1fr auto;
+      }
+      #dashboard-stage:not(.auto-fit) .few-bullet-row > :last-child {
+        grid-column: 1 / -1;
+      }
     }
   </style>
 </head>
@@ -864,6 +933,7 @@
 
       <button class="chrome-btn" id="btn-random" title="Random Style (R)">🎲 Random <span class="chrome-kbd">R</span></button>
       <button class="chrome-btn" id="btn-gallery" title="Browse All 100 Styles (G)">⊞ All 100 <span class="chrome-kbd">G</span></button>
+      <button class="chrome-btn active" id="btn-fit" title="Auto-Scale Document to Fit Browser Viewport (F)">⛶ Fit <span class="chrome-kbd">F</span></button>
       <button class="chrome-btn active" id="btn-phil" title="Toggle Philosophy Notes (I)">💡 Philosophy <span class="chrome-kbd">I</span></button>
       <button class="chrome-btn" id="btn-hide" title="Hide Toolbar">✕ Hide</button>
     </div>
@@ -871,19 +941,19 @@
     <div id="philosophy-bar" class="open">
       <div class="phil-grid">
         <div class="phil-card">
-          <div class="phil-label">Core Presentation Philosophy</div>
+          <div class="phil-label">UI Summary</div>
           <div class="phil-value" id="phil-core"></div>
         </div>
         <div class="phil-card">
-          <div class="phil-label">Structural Layout Archetype</div>
+          <div class="phil-label">Layout</div>
           <div class="phil-value" id="phil-layout"></div>
         </div>
         <div class="phil-card">
-          <div class="phil-label">Charting & Encoding Rule</div>
+          <div class="phil-label">Encoding</div>
           <div class="phil-value" id="phil-chart"></div>
         </div>
         <div class="phil-card">
-          <div class="phil-label">When to Standardize on This</div>
+          <div class="phil-label">When to use</div>
           <div class="phil-value" id="phil-when"></div>
         </div>
       </div>
@@ -910,7 +980,11 @@
   <!-- ========================================================================
        DYNAMIC DASHBOARD STAGE
        ======================================================================== -->
-  <main id="dashboard-stage"></main>
+  <main id="dashboard-stage" class="auto-fit">
+    <div id="dashboard-scale-frame">
+      <div id="dashboard-content"></div>
+    </div>
+  </main>
 
   <script>
     /* ========================================================================
@@ -972,7 +1046,7 @@
 
       // 1. Tufte Range-Frame Line Chart (no box, no gridlines, direct end labels)
       tufteRangeFrame(t) {
-        const W = 620, H = 250, padL = 44, padR = 128, padT = 20, padB = 34;
+        const W = 660, H = 250, padL = 44, padR = 172, padT = 20, padB = 34;
         const x = i => padL + (i / 11) * (W - padL - padR);
         const y = v => H - padB - ((v - 1.0) / 4.2) * (H - padT - padB);
         const path = arr => arr.map((v, i) => `${i===0?'M':'L'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
@@ -1103,7 +1177,7 @@
         return `<svg viewBox="0 0 ${W} ${H}">
           ${DATASET.subsystems.map((s, i) => {
             const y = i * 32 + 4;
-            const bw = (s.share / 38) * (W - 180);
+            const bw = (s.share / 38) * (W - 230);
             return `<text x="0" y="${y+17}" font-size="12" font-weight="700" fill="${t.text}">${s.name.toUpperCase()}</text>
               <rect x="175" y="${y+2}" width="${bw.toFixed(1)}" height="22" fill="${i===0 ? t.accent : t.text}" />
               <text x="${182+bw}" y="${y+17}" font-size="12" font-weight="800" fill="${t.text}">${s.share}%</text>`;
@@ -1446,7 +1520,7 @@
             <div class="few-panel">
               <h2 class="few-panel-h">Key Performance Bullet Graphs (Actual vs. Target & Qualitative Ranges)</h2>
               ${DATASET.metrics.map(m => `
-                <div style="display:grid;grid-template-columns:145px 68px 1fr;gap:10px;align-items:center;margin-bottom:10px;">
+                <div class="few-bullet-row">
                   <div style="font-size:12.5px;font-weight:600;">${m.label}</div>
                   <div style="font-size:13px;font-weight:700;text-align:right;">${m.value}<span style="font-size:10.5px;color:${t.muted};"> ${m.unit}</span></div>
                   <div>${Charts.bulletGraph(m, t)}</div>
@@ -1507,7 +1581,7 @@
           <div class="swiss-rule-thin"></div>
 
           <div class="swiss-cols">
-            <div style="grid-column:span 2;">
+            <div class="swiss-span-2">
               <div style="font-size:13px;font-weight:800;text-transform:uppercase;margin-bottom:12px;">Proportional Subsystem Attribution (%)</div>
               <div class="svg-wrap">${Charts.swissBlocks(t)}</div>
             </div>
@@ -1591,7 +1665,7 @@
             <div class="mc-panel">${Charts.arcGauge("Cluster", "1024", "NODES", 100, t)}</div>
           </div>
 
-          <div style="display:grid;grid-template-columns:1.4fr 1fr;gap:14px;">
+          <div class="mc-main-grid">
             <div class="mc-panel">
               <div style="font-size:11px;color:${t.accent};margin-bottom:8px;letter-spacing:0.08em;">OSCILLOSCOPE // THROUGHPUT VS LATENCY WAVEFORM</div>
               <div class="svg-wrap">${Charts.steppedTelemetry(t)}</div>
@@ -1740,7 +1814,7 @@
               </div>`).join('')}
           </div>
 
-          <div style="display:grid;grid-template-columns:1.3fr 1fr;gap:18px;">
+          <div class="brut-main-grid">
             <div class="brut-box">
               <div style="font-weight:900;text-transform:uppercase;margin-bottom:10px;">THROUGHPUT SCALING [E01–E12]</div>
               <div class="svg-wrap">${Charts.executiveBar(t)}</div>
@@ -1784,7 +1858,7 @@
                 </div>`).join('')}
             </div>
 
-            <div style="display:grid;grid-template-columns:1.35fr 1fr;gap:16px;">
+            <div class="hw-main-grid">
               <div class="hw-bay">
                 <div style="font-size:10.5px;text-transform:uppercase;letter-spacing:0.08em;color:${t.muted};margin-bottom:8px;">CHANNEL A/B — THROUGHPUT & LATENCY TRACE</div>
                 <div class="svg-wrap">${Charts.steppedTelemetry(t)}</div>
@@ -1824,7 +1898,7 @@
                   </div>`).join('')}
               </div>
 
-              <div style="display:grid;grid-template-columns:1.3fr 1fr;gap:12px;">
+              <div class="retro-main-grid">
                 <div class="retro-inset">
                   <div style="font-size:12px;font-weight:700;margin-bottom:6px;">Throughput vs. Epoch (E01–E12)</div>
                   <div class="svg-wrap">${Charts.steppedTelemetry(t)}</div>
@@ -1858,7 +1932,7 @@
               <span>TOLERANCE: ±0.05 K // SCALE 1:100</span>
             </div>
 
-            <div style="display:grid;grid-template-columns:1.5fr 1fr;gap:18px;">
+            <div class="bp-main-grid">
               <div style="border:1px solid ${t.border};padding:12px;">
                 <div style="font-size:11px;color:${t.accent};margin-bottom:6px;">FIG 1.0 — THROUGHPUT ENVELOPE (E01–E12)</div>
                 <div class="svg-wrap">${Charts.blueprintChart(t)}</div>
@@ -2075,14 +2149,90 @@
        ======================================================================== */
     let currentIndex = 0;
     let activeGalleryCat = "All";
+    let autoFit = true;
+
+    const ARCH_DESIGN_WIDTH = {
+      'tufte': 1180,
+      'fortune500': 1320,
+      'ai-slop': 1360,
+      'bloomberg': 1320,
+      'stephen-few': 1280,
+      'swiss': 1360,
+      'journal': 1040,
+      'mission-control': 1440,
+      'broadsheet': 1200,
+      'bento': 1340,
+      'brutalist': 1320,
+      'hardware-scada': 1280,
+      'retro-os': 1240,
+      'blueprint': 1380
+    };
 
     const stage = document.getElementById('dashboard-stage');
+    const scaleFrame = document.getElementById('dashboard-scale-frame');
+    const contentEl = document.getElementById('dashboard-content');
     const selectEl = document.getElementById('style-select');
     const philBar = document.getElementById('philosophy-bar');
+    const fitBtn = document.getElementById('btn-fit');
     const galleryModal = document.getElementById('gallery-modal');
     const galleryGrid = document.getElementById('gallery-grid');
     const galleryCats = document.getElementById('gallery-cats');
     const gallerySearch = document.getElementById('gallery-search');
+    const chrome = document.getElementById('explorer-chrome');
+    const restoreBtn = document.getElementById('restore-chrome-btn');
+
+    let fitRaf = null;
+    function scheduleFit() {
+      if (fitRaf) cancelAnimationFrame(fitRaf);
+      fitRaf = requestAnimationFrame(() => {
+        fitRaf = null;
+        fitDashboard();
+      });
+    }
+
+    function fitDashboard() {
+      const chromeH = chrome.classList.contains('hidden-bar') ? 0 : Math.ceil(chrome.getBoundingClientRect().height);
+      const availW = document.documentElement.clientWidth;
+      const availH = Math.max(200, window.innerHeight - chromeH);
+      stage.style.minHeight = `${availH}px`;
+
+      if (!autoFit) {
+        stage.classList.remove('auto-fit');
+        scaleFrame.style.height = '';
+        contentEl.style.position = '';
+        contentEl.style.left = '';
+        contentEl.style.top = '';
+        contentEl.style.width = '100%';
+        contentEl.style.transform = '';
+        fitBtn.classList.remove('active');
+        fitBtn.innerHTML = '⛶ 100% <span class="chrome-kbd">F</span>';
+        return;
+      }
+
+      stage.classList.add('auto-fit');
+      fitBtn.classList.add('active');
+
+      const p = PRESETS[currentIndex];
+      const designW = ARCH_DESIGN_WIDTH[p.archetype] || 1320;
+      const targetW = p.archetype === 'bloomberg' ? Math.max(availW, designW) : designW;
+
+      contentEl.style.position = 'absolute';
+      contentEl.style.top = '0';
+      contentEl.style.left = '50%';
+      contentEl.style.width = `${targetW}px`;
+      contentEl.style.transform = 'translateX(-50%) scale(1)';
+
+      const naturalH = Math.max(1, contentEl.scrollHeight);
+      const scaleW = availW / targetW;
+      const scaleH = availH / naturalH;
+      const scale = Math.min(1, scaleW, scaleH);
+
+      contentEl.style.transform = `translateX(-50%) scale(${scale.toFixed(4)})`;
+      scaleFrame.style.height = `${Math.max(availH, Math.ceil(naturalH * scale))}px`;
+
+      const pct = Math.round(scale * 100);
+      fitBtn.innerHTML = `⛶ Fit ${pct}% <span class="chrome-kbd">F</span>`;
+    }
 
     // Populate grouped <select>
     function initDropdown() {
@@ -2107,7 +2257,7 @@
       const t = p.theme;
 
       // Update CSS variables on #dashboard-stage
-      stage.className = t.extra || '';
+      stage.className = [t.extra || '', autoFit ? 'auto-fit' : ''].filter(Boolean).join(' ');
       stage.style.setProperty('--d-bg', t.bg);
       stage.style.setProperty('--d-surface', t.surface);
       stage.style.setProperty('--d-surface2', t.surface2);
@@ -2125,7 +2275,17 @@
 
       // Render structural layout HTML
       const renderer = Layouts[p.archetype] || Layouts.bento;
-      stage.innerHTML = renderer(p);
+      contentEl.innerHTML = renderer(p);
+
+      // Ensure all tables can scroll cleanly when not in Auto-Fit mode
+      contentEl.querySelectorAll('table').forEach(tbl => {
+        if (!tbl.parentElement || !tbl.parentElement.classList.contains('table-scroll')) {
+          const wrap = document.createElement('div');
+          wrap.className = 'table-scroll';
+          tbl.parentNode.insertBefore(wrap, tbl);
+          wrap.appendChild(tbl);
+        }
+      });
 
       // Sync toolbar & philosophy bar
       selectEl.value = currentIndex;
@@ -2135,6 +2295,8 @@
       document.getElementById('phil-layout').textContent = p.philosophy.layoutRule;
       document.getElementById('phil-chart').textContent = p.philosophy.chartRule;
       document.getElementById('phil-when').textContent = p.philosophy.when;
+
+      scheduleFit();
     }
 
     // Render 100-Style Gallery Modal
@@ -2204,9 +2366,14 @@
       if (r === currentIndex) r = (r + 1) % PRESETS.length;
       renderPreset(r);
     });
+    fitBtn.addEventListener('click', () => {
+      autoFit = !autoFit;
+      scheduleFit();
+    });
     document.getElementById('btn-phil').addEventListener('click', e => {
       philBar.classList.toggle('open');
       e.currentTarget.classList.toggle('active');
+      scheduleFit();
     });
     document.getElementById('btn-gallery').addEventListener('click', () => {
       galleryModal.classList.add('open');
@@ -2217,16 +2384,21 @@
     galleryModal.addEventListener('click', e => { if (e.target === galleryModal) galleryModal.classList.remove('open'); });
     gallerySearch.addEventListener('input', renderGallery);
 
-    const chrome = document.getElementById('explorer-chrome');
-    const restoreBtn = document.getElementById('restore-chrome-btn');
     document.getElementById('btn-hide').addEventListener('click', () => {
       chrome.classList.add('hidden-bar');
       restoreBtn.classList.add('visible');
+      scheduleFit();
     });
     restoreBtn.addEventListener('click', () => {
       chrome.classList.remove('hidden-bar');
       restoreBtn.classList.remove('visible');
+      scheduleFit();
     });
+
+    window.addEventListener('resize', scheduleFit);
+    if (typeof ResizeObserver !== 'undefined') {
+      new ResizeObserver(scheduleFit).observe(chrome);
+    }
 
     // Keyboard Shortcuts
     document.addEventListener('keydown', e => {
@@ -2238,6 +2410,7 @@
       else if (e.key === 'ArrowLeft') renderPreset(currentIndex - 1);
       else if (e.key.toLowerCase() === 'r') document.getElementById('btn-random').click();
       else if (e.key.toLowerCase() === 'g') document.getElementById('btn-gallery').click();
+      else if (e.key.toLowerCase() === 'f') fitBtn.click();
       else if (e.key.toLowerCase() === 'i') document.getElementById('btn-phil').click();
       else if (e.key === 'Escape') galleryModal.classList.remove('open');
     });
@@ -2247,6 +2420,9 @@
       initDropdown();
       initGalleryCats();
       renderPreset(0);
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(scheduleFit);
+      }
     });
   </script>
 </body>
