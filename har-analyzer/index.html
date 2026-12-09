@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="dark" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none';" />
+
+  <title>HAR Analyzer &amp; Sanitizer — Riley Carney</title>
+  <meta name="description" content="100% client-side HTTP Archive (.har) analyzer, issue detector, concise summary exporter, and sensitive-data sanitizer. Zero uploads — everything runs locally in your browser." />
+  <meta name="author" content="Riley Carney" />
+  <link rel="canonical" href="https://rileycarney.github.io/har-analyzer/" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <!-- Top Header -->
+  <header class="topbar" role="banner">
+    <div class="topbar-inner">
+      <div class="topbar-left">
+        <a href="../index.html" class="brand-link" aria-label="Back to Riley Carney portfolio">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+          <span class="brand-name">Riley Carney</span>
+        </a>
+        <span class="brand-sep" aria-hidden="true">/</span>
+        <span class="brand-tool">HAR Analyzer</span>
+        <span class="privacy-pill" title="Content-Security-Policy connect-src 'none' blocks all outbound network requests.">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+          </svg>
+          100% Client-Side
+        </span>
+      </div>
+
+      <div class="topbar-right">
+        <div id="file-status-bar" class="file-status-bar hidden">
+          <span id="active-mode-badge" class="badge badge-info hidden">Sanitized Copy</span>
+          <span id="file-meta-text" class="file-meta-text"></span>
+          <button type="button" id="btn-switch-original" class="btn btn-secondary btn-sm hidden">Return to Original</button>
+          <button type="button" id="btn-load-another" class="btn btn-secondary btn-sm">Load Another File</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="main-shell">
+    <!-- Status / Error / Warning Banner -->
+    <div id="alert-banner" class="alert-banner hidden" role="alert" aria-live="polite">
+      <span id="alert-banner-text"></span>
+      <button type="button" id="alert-banner-close" class="icon-btn" aria-label="Dismiss notification">&times;</button>
+    </div>
+
+    <!-- Landing / Dropzone State -->
+    <section id="upload-section" class="upload-section" aria-labelledby="upload-heading">
+      <div class="hero-copy">
+        <h1 id="upload-heading">Browser HAR Analyzer &amp; Sanitizer</h1>
+        <p class="hero-subtitle">
+          Inspect HTTP Archive (<code>.har</code>) captures with sortable request waterfalls, automated web-analyst diagnostics, concise summary exports, and sensitive-data redaction.
+        </p>
+      </div>
+
+      <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Drop a .har or .json file here, or press Enter to browse">
+        <input type="file" id="har-file-input" class="visually-hidden" accept=".har,.json,application/json" />
+        <div class="dropzone-icon" aria-hidden="true">
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="17 8 12 3 7 8"></polyline>
+            <line x1="12" y1="3" x2="12" y2="15"></line>
+          </svg>
+        </div>
+        <h2 class="dropzone-title">Drop a <code>.har</code> file here</h2>
+        <p class="dropzone-hint">Supports Chrome, Firefox, Edge, and Safari DevTools HTTP Archive exports (HAR 1.2)</p>
+        <div class="dropzone-actions">
+          <button type="button" id="btn-browse-file" class="btn btn-primary">Choose HAR File</button>
+          <button type="button" id="btn-load-demo" class="btn btn-secondary">Load Sample Demo HAR</button>
+        </div>
+      </div>
+
+      <div class="feature-grid">
+        <article class="feature-card">
+          <h3>Zero-Upload Privacy</h3>
+          <p>Files are read locally via <code>FileReader</code> and enforced with <code>connect-src 'none'</code> CSP. Nothing leaves your machine.</p>
+        </article>
+        <article class="feature-card">
+          <h3>Web-Analyst Diagnostics</h3>
+          <p>Detects 4xx/5xx errors, redirect chains, slow TTFB, missing compression/caching, N+1 calls, polling bursts, and security gaps.</p>
+        </article>
+        <article class="feature-card">
+          <h3>Concise Summary Export</h3>
+          <p>Generates a crisp Markdown, plain text, or JSON briefing for tickets and post-mortems — with query strings and secrets stripped.</p>
+        </article>
+        <article class="feature-card">
+          <h3>HAR Redaction &amp; Sanitizer</h3>
+          <p>Removes cookies, auth headers, tokens, PII patterns, and sensitive payloads, producing a shareable <code>.sanitized.har</code> copy.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- Active Analyzer Workspace -->
+    <section id="workspace-section" class="workspace-section hidden" aria-label="HAR Analysis Workspace">
+      <!-- Primary Tabs -->
+      <nav class="tab-bar" role="tablist" aria-label="Analyzer Views">
+        <button type="button" class="tab-btn active" role="tab" id="tab-overview" aria-selected="true" aria-controls="panel-overview" data-tab="overview">
+          Overview
+        </button>
+        <button type="button" class="tab-btn" role="tab" id="tab-requests" aria-selected="false" aria-controls="panel-requests" data-tab="requests">
+          Requests <span id="tab-count-requests" class="tab-count">0</span>
+        </button>
+        <button type="button" class="tab-btn" role="tab" id="tab-findings" aria-selected="false" aria-controls="panel-findings" data-tab="findings">
+          Findings <span id="tab-count-findings" class="tab-count">0</span>
+        </button>
+        <button type="button" class="tab-btn" role="tab" id="tab-sanitize" aria-selected="false" aria-controls="panel-sanitize" data-tab="sanitize">
+          Sanitize HAR
+        </button>
+        <button type="button" class="tab-btn" role="tab" id="tab-export" aria-selected="false" aria-controls="panel-export" data-tab="export">
+          Export Summary
+        </button>
+      </nav>
+
+      <!-- ====================================================
+           PANEL 1: OVERVIEW
+           ==================================================== -->
+      <div id="panel-overview" class="tab-panel active" role="tabpanel" aria-labelledby="tab-overview">
+        <div id="kpi-grid" class="kpi-grid"></div>
+
+        <div class="overview-grid">
+          <section class="panel-card" aria-labelledby="heading-status-dist">
+            <div class="card-header">
+              <h2 id="heading-status-dist">Status Distribution</h2>
+            </div>
+            <div id="status-dist-chart" class="bar-chart"></div>
+          </section>
+
+          <section class="panel-card" aria-labelledby="heading-type-breakdown">
+            <div class="card-header">
+              <h2 id="heading-type-breakdown">Resource Types</h2>
+            </div>
+            <div id="type-breakdown-chart" class="bar-chart"></div>
+          </section>
+        </div>
+
+        <div class="overview-grid">
+          <section class="panel-card" aria-labelledby="heading-top-hosts">
+            <div class="card-header">
+              <h2 id="heading-top-hosts">Top Hosts</h2>
+              <span class="card-hint">Click a host to filter requests</span>
+            </div>
+            <div class="table-wrap compact-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Host</th>
+                    <th scope="col">Scope</th>
+                    <th scope="col" class="num">Reqs</th>
+                    <th scope="col" class="num">Transfer</th>
+                    <th scope="col" class="num">Errors</th>
+                  </tr>
+                </thead>
+                <tbody id="top-hosts-tbody"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="panel-card" aria-labelledby="heading-slowest-list">
+            <div class="card-header">
+              <h2 id="heading-slowest-list">Slowest 10 Requests</h2>
+              <span class="card-hint">Click a row to inspect</span>
+            </div>
+            <div class="table-wrap compact-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th scope="col" class="num">#</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Method &amp; URL</th>
+                    <th scope="col" class="num">TTFB</th>
+                    <th scope="col" class="num">Time</th>
+                  </tr>
+                </thead>
+                <tbody id="slowest-tbody"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <!-- ====================================================
+           PANEL 2: REQUESTS EXPLORER
+           ==================================================== -->
+      <div id="panel-requests" class="tab-panel" role="tabpanel" aria-labelledby="tab-requests" hidden>
+        <div class="filter-toolbar" aria-label="Request Filters">
+          <div class="filter-group filter-search">
+            <label for="filter-search" class="visually-hidden">Search requests</label>
+            <input type="search" id="filter-search" class="input" placeholder="Search URL, headers, or body..." autocomplete="off" />
+          </div>
+          <div class="filter-group">
+            <label for="filter-method" class="visually-hidden">Method</label>
+            <select id="filter-method" class="select">
+              <option value="">All Methods</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label for="filter-status" class="visually-hidden">Status Class</label>
+            <select id="filter-status" class="select">
+              <option value="">All Statuses</option>
+              <option value="2xx">2xx Success</option>
+              <option value="3xx">3xx Redirect</option>
+              <option value="4xx">4xx Client Error</option>
+              <option value="5xx">5xx Server Error</option>
+              <option value="failed">Failed / Status 0</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label for="filter-type" class="visually-hidden">Resource Type</label>
+            <select id="filter-type" class="select">
+              <option value="">All Types</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label for="filter-host" class="visually-hidden">Host</label>
+            <select id="filter-host" class="select">
+              <option value="">All Hosts</option>
+            </select>
+          </div>
+          <label class="checkbox-inline">
+            <input type="checkbox" id="filter-issues-only" />
+            <span>Has issues</span>
+          </label>
+          <button type="button" id="btn-clear-filters" class="btn btn-secondary btn-sm">Clear</button>
+        </div>
+
+        <div class="requests-meta-bar">
+          <div class="requests-meta-left">
+            <span id="requests-match-count" class="muted-text">Showing 0 of 0 requests</span>
+            <span id="active-finding-chip" class="filter-chip hidden">
+              <span id="active-finding-chip-text"></span>
+              <button type="button" id="btn-clear-finding-chip" class="chip-close" aria-label="Remove finding filter">&times;</button>
+            </span>
+          </div>
+          <div class="requests-meta-right">
+            <span class="muted-text">Tip: Click column header to sort; Shift+Click for multi-column sort</span>
+          </div>
+        </div>
+
+        <div class="requests-layout">
+          <div class="requests-table-panel">
+            <div id="requests-scroll-container" class="virtual-table-wrap" tabindex="0" aria-label="HTTP Requests Table">
+              <table class="data-table requests-table" id="requests-table">
+                <thead>
+                  <tr>
+                    <th scope="col" class="col-idx num" aria-sort="ascending"><button type="button" class="sort-btn" data-sort="index"># <span class="sort-ind"></span></button></th>
+                    <th scope="col" class="col-start num" aria-sort="none"><button type="button" class="sort-btn" data-sort="relStartMs">Start <span class="sort-ind"></span></button></th>
+                    <th scope="col" class="col-method" aria-sort="none"><button type="button" class="sort-btn" data-sort="method">Method <span class="sort-ind"></span></button></th>
+                    <th scope="col" class="col-status num" aria-sort="none"><button type="button" class="sort-btn" data-sort="status">Status <span class="sort-ind"></span></button></th>
+                    <th scope="col" class="col-host" aria-sort="none"><button type="button" class="sort-btn" data-sort="host">Host <span class="sort-ind"></span></button></th>
+                    <th scope="col" class="col-path" aria-sort="none"><button type="button" class="sort-btn" data-sort="pathname">Path <span class="sort-ind"></span></button></th>
+                    <th scope="col" class="col-type" aria-sort="none"><button type="button" class="sort-btn" data-sort="resourceType">Type <span class="sort-ind"></span></button></th>
+                    <th scope="col" class="col-size num" aria-sort="none"><button type="button" class="sort-btn" data-sort="transferSize">Size <span class="sort-ind"></span></button></th>
+                    <th scope="col" class="col-time num" aria-sort="none"><button type="button" class="sort-btn" data-sort="time">Time <span class="sort-ind"></span></button></th>
+                    <th scope="col" class="col-wait num" aria-sort="none"><button type="button" class="sort-btn" data-sort="wait">Wait <span class="sort-ind"></span></button></th>
+                    <th scope="col" class="col-proto" aria-sort="none"><button type="button" class="sort-btn" data-sort="httpVersion">Protocol <span class="sort-ind"></span></button></th>
+                    <th scope="col" class="col-flags num" aria-sort="none"><button type="button" class="sort-btn" data-sort="flagCount">Flags <span class="sort-ind"></span></button></th>
+                  </tr>
+                </thead>
+                <tbody id="requests-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Request Detail Drawer -->
+          <aside id="request-drawer" class="request-drawer hidden" aria-label="Request Details">
+            <div class="drawer-header">
+              <div class="drawer-title-wrap">
+                <span id="drawer-status-badge" class="status-pill"></span>
+                <span id="drawer-method-badge" class="method-pill"></span>
+                <span id="drawer-index-label" class="muted-text mono"></span>
+              </div>
+              <button type="button" id="btn-close-drawer" class="icon-btn" aria-label="Close request details">&times;</button>
+            </div>
+            <div id="drawer-url" class="drawer-url mono"></div>
+            <div id="drawer-flags" class="drawer-flags"></div>
+
+            <div class="drawer-tabs" role="tablist" aria-label="Request detail sections">
+              <button type="button" class="subtab-btn active" role="tab" aria-selected="true" data-subtab="headers">Headers</button>
+              <button type="button" class="subtab-btn" role="tab" aria-selected="false" data-subtab="params">Params &amp; Cookies</button>
+              <button type="button" class="subtab-btn" role="tab" aria-selected="false" data-subtab="timings">Timings</button>
+              <button type="button" class="subtab-btn" role="tab" aria-selected="false" data-subtab="body">Body</button>
+            </div>
+
+            <div id="drawer-content" class="drawer-content"></div>
+          </aside>
+        </div>
+      </div>
+
+      <!-- ====================================================
+           PANEL 3: FINDINGS
+           ==================================================== -->
+      <div id="panel-findings" class="tab-panel" role="tabpanel" aria-labelledby="tab-findings" hidden>
+        <div class="findings-toolbar">
+          <div id="severity-filter-bar" class="pill-group" role="group" aria-label="Filter findings by severity">
+            <button type="button" class="pill-btn active" data-sev="all">All</button>
+            <button type="button" class="pill-btn" data-sev="high">High</button>
+            <button type="button" class="pill-btn" data-sev="medium">Medium</button>
+            <button type="button" class="pill-btn" data-sev="low">Low</button>
+            <button type="button" class="pill-btn" data-sev="info">Info</button>
+          </div>
+          <div class="filter-group">
+            <label for="filter-finding-cat" class="visually-hidden">Category</label>
+            <select id="filter-finding-cat" class="select">
+              <option value="">All Categories</option>
+            </select>
+          </div>
+        </div>
+        <div id="findings-list" class="findings-list"></div>
+      </div>
+
+      <!-- ====================================================
+           PANEL 4: SANITIZE HAR
+           ==================================================== -->
+      <div id="panel-sanitize" class="tab-panel" role="tabpanel" aria-labelledby="tab-sanitize" hidden>
+        <div class="notice-banner notice-warn">
+          <strong>Best-Effort Automated Redaction:</strong> Sensitive tokens can appear in proprietary formats or non-standard fields. Always review the redaction report and spot-check the downloaded <code>.sanitized.har</code> before sharing externally.
+        </div>
+
+        <div class="sanitize-grid">
+          <section class="panel-card" aria-labelledby="heading-san-options">
+            <div class="card-header">
+              <h2 id="heading-san-options">Redaction Rules</h2>
+            </div>
+
+            <div class="option-list">
+              <label class="option-row">
+                <input type="checkbox" id="opt-auth-headers" checked />
+                <div>
+                  <span class="option-title">Auth, Cookie &amp; API-Key Headers</span>
+                  <span class="option-desc">Authorization, Proxy-Authorization, Cookie, Set-Cookie, X-API-Key, X-Auth-*, X-CSRF-*, X-XSRF-*.</span>
+                </div>
+              </label>
+
+              <label class="option-row">
+                <input type="checkbox" id="opt-cookies" checked />
+                <div>
+                  <span class="option-title">Request &amp; Response Cookie Values</span>
+                  <span class="option-desc">Redacts cookie values in structured HAR cookie arrays while keeping cookie names visible.</span>
+                </div>
+              </label>
+
+              <label class="option-row">
+                <input type="checkbox" id="opt-query-params" checked />
+                <div>
+                  <span class="option-title">Sensitive URL Query &amp; Fragment Params</span>
+                  <span class="option-desc">Scrubs token, key, apikey, password, secret, sig, code, session, auth, etc. in URLs, queryString, Referer, and Location headers.</span>
+                </div>
+              </label>
+
+              <label class="option-row">
+                <input type="checkbox" id="opt-req-bodies" checked />
+                <div>
+                  <span class="option-title">Scrub Request Bodies (JSON / Form)</span>
+                  <span class="option-desc">Redacts sensitive field names and PII/token patterns inside POST/PUT payloads.</span>
+                </div>
+              </label>
+
+              <label class="option-row">
+                <input type="checkbox" id="opt-drop-req-bodies" />
+                <div>
+                  <span class="option-title">Drop All Request Bodies Wholesale</span>
+                  <span class="option-desc">Replaces every request postData body entirely for maximum safety.</span>
+                </div>
+              </label>
+
+              <label class="option-row">
+                <input type="checkbox" id="opt-resp-bodies" checked />
+                <div>
+                  <span class="option-title">Scrub Response Bodies (Patterns &amp; Secrets)</span>
+                  <span class="option-desc">Redacts sensitive JSON keys, JWTs, API keys, emails, SSNs, and Luhn-valid cards inside text/JSON responses (keeps debuggability).</span>
+                </div>
+              </label>
+
+              <label class="option-row">
+                <input type="checkbox" id="opt-drop-resp-bodies" />
+                <div>
+                  <span class="option-title">Drop All Response Bodies Wholesale</span>
+                  <span class="option-desc">Removes all response content bodies completely (safest option when response payloads aren't needed).</span>
+                </div>
+              </label>
+
+              <label class="option-row">
+                <input type="checkbox" id="opt-pii-patterns" checked />
+                <div>
+                  <span class="option-title">Secret &amp; PII Pattern Detection</span>
+                  <span class="option-desc">JWTs, Bearer/Basic tokens, AWS/GitHub/Slack/Stripe/Google keys, PEM keys, emails, US SSNs, and Luhn-checked credit cards.</span>
+                </div>
+              </label>
+
+              <label class="option-row">
+                <input type="checkbox" id="opt-ip-addresses" />
+                <div>
+                  <span class="option-title">Scrub IPv4 / IPv6 Addresses in Payloads</span>
+                  <span class="option-desc">Redacts IP addresses appearing inside URLs, headers, and bodies.</span>
+                </div>
+              </label>
+
+              <label class="option-row">
+                <input type="checkbox" id="opt-server-ip" checked />
+                <div>
+                  <span class="option-title">Strip Server IP &amp; Connection IDs</span>
+                  <span class="option-desc">Redacts <code>serverIPAddress</code> and removes <code>connection</code> metadata fields.</span>
+                </div>
+              </label>
+
+              <label class="option-row">
+                <input type="checkbox" id="opt-user-agent" />
+                <div>
+                  <span class="option-title">Redact User-Agent Headers</span>
+                  <span class="option-desc">Masks browser User-Agent and Sec-CH-UA client hint headers.</span>
+                </div>
+              </label>
+
+              <label class="option-row">
+                <input type="checkbox" id="opt-vendor-fields" />
+                <div>
+                  <span class="option-title">Strip Vendor Fields (<code>_*</code>) &amp; Comments</span>
+                  <span class="option-desc">Removes non-standard browser extension fields and comment metadata.</span>
+                </div>
+              </label>
+
+              <label class="option-row">
+                <input type="checkbox" id="opt-typed-tokens" checked />
+                <div>
+                  <span class="option-title">Use Typed Placeholders (e.g. <code>[REDACTED:jwt]</code>)</span>
+                  <span class="option-desc">Uncheck to use a plain <code>[REDACTED]</code> token everywhere.</span>
+                </div>
+              </label>
+            </div>
+
+            <div class="custom-fields">
+              <div class="field-block">
+                <label for="opt-custom-headers" class="field-label">Custom Header Names (comma-separated)</label>
+                <input type="text" id="opt-custom-headers" class="input" placeholder="e.g. X-Tenant-Id, X-Internal-Token" />
+              </div>
+              <div class="field-block">
+                <label for="opt-custom-params" class="field-label">Custom Query / JSON Field Names (comma-separated)</label>
+                <input type="text" id="opt-custom-params" class="input" placeholder="e.g. accountId, customer_key" />
+              </div>
+              <div class="field-block">
+                <label for="opt-custom-patterns" class="field-label">Custom Literal Strings to Redact (one per line or comma-separated)</label>
+                <textarea id="opt-custom-patterns" class="textarea" rows="2" placeholder="e.g. internal-corp.example.com, Jane Doe"></textarea>
+              </div>
+            </div>
+          </section>
+
+          <section class="panel-card" aria-labelledby="heading-san-report">
+            <div class="card-header">
+              <h2 id="heading-san-report">Redaction Preview &amp; Download</h2>
+            </div>
+
+            <div id="san-summary-grid" class="san-kpi-grid"></div>
+            <div id="san-category-breakdown" class="san-cat-list"></div>
+
+            <div class="san-actions">
+              <button type="button" id="btn-download-sanitized" class="btn btn-primary">Download Sanitized HAR</button>
+              <button type="button" id="btn-inspect-sanitized" class="btn btn-secondary">Inspect Sanitized Copy</button>
+            </div>
+
+            <div class="san-samples-header">
+              <h3>Sample Redactions</h3>
+              <span class="card-hint">Before values are masked for shoulder-surfing safety</span>
+            </div>
+            <div class="table-wrap compact-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th scope="col" class="num">#</th>
+                    <th scope="col">Category</th>
+                    <th scope="col">Field</th>
+                    <th scope="col">Before (Masked)</th>
+                    <th scope="col">After</th>
+                  </tr>
+                </thead>
+                <tbody id="san-samples-tbody"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <!-- ====================================================
+           PANEL 5: EXPORT SUMMARY
+           ==================================================== -->
+      <div id="panel-export" class="tab-panel" role="tabpanel" aria-labelledby="tab-export" hidden>
+        <div class="panel-card">
+          <div class="export-toolbar">
+            <div class="pill-group" role="group" aria-label="Export summary format">
+              <button type="button" class="pill-btn active" data-export-fmt="markdown">Markdown (.md)</button>
+              <button type="button" class="pill-btn" data-export-fmt="text">Plain Text (.txt)</button>
+              <button type="button" class="pill-btn" data-export-fmt="json">JSON (.json)</button>
+            </div>
+            <div class="export-actions">
+              <button type="button" id="btn-copy-summary" class="btn btn-secondary">Copy to Clipboard</button>
+              <button type="button" id="btn-download-summary" class="btn btn-primary">Download Summary</button>
+            </div>
+          </div>
+
+          <div class="notice-banner notice-info">
+            <strong>Privacy Safe by Default:</strong> This concise summary automatically strips URL query strings and never includes request/response headers, cookies, or bodies.
+          </div>
+
+          <pre id="export-preview" class="export-preview" tabindex="0" aria-label="Export summary preview"></pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="har-parse.js"></script>
+  <script src="analyze.js"></script>
+  <script src="sanitize.js"></script>
+  <script src="export.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -52,10 +52,10 @@
     }
     .chrome-row {
       display: flex;
-      flex-wrap: wrap;
-      align-items: center;
+      flex-direction: column;
+      align-items: flex-start;
       gap: 8px;
-      padding: 8px 14px;
+      padding: 10px 16px;
       max-width: 1680px;
       margin: 0 auto;
     }
@@ -65,10 +65,8 @@
       gap: 8px;
       font-weight: 800;
       letter-spacing: -0.02em;
-      font-size: 13px;
+      font-size: 14px;
       color: #fff;
-      padding-right: 8px;
-      border-right: 1px solid rgba(255,255,255,0.12);
       white-space: nowrap;
     }
     .chrome-brand .dot {
@@ -76,14 +74,62 @@
       background: #38bdf8;
       box-shadow: 0 0 8px #38bdf8;
     }
+    .chrome-subtitle {
+      color: #94a3b8;
+      font-weight: 500;
+      font-size: 12.5px;
+    }
+    .chrome-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px 14px;
+      width: 100%;
+    }
     .chrome-picker-wrap {
       display: flex;
       align-items: center;
       gap: 6px;
       flex: 1 1 260px;
-      min-width: 200px;
+      min-width: 220px;
       max-width: 440px;
       overflow: hidden;
+    }
+    .chrome-meta-table {
+      border-collapse: separate;
+      border-spacing: 0;
+      background: rgba(22, 30, 46, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 7px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .chrome-meta-table td {
+      padding: 5px 11px;
+      font-size: 12px;
+      line-height: 1.3;
+      white-space: nowrap;
+      vertical-align: middle;
+    }
+    .chrome-meta-table td + td {
+      border-left: 1px solid rgba(255, 255, 255, 0.16);
+    }
+    .chrome-meta-table .meta-label {
+      color: #94a3b8;
+      font-weight: 600;
+      margin-right: 5px;
+    }
+    .chrome-meta-table .meta-value {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+    .chrome-meta-table .meta-style {
+      color: #7dd3fc;
+    }
+    .chrome-meta-table .meta-density {
+      color: #6ee7b7;
     }
     .chrome-select {
       flex: 1 1 auto;
@@ -131,18 +177,6 @@
       border-color: #34d399;
       color: #ecfdf5;
     }
-    .chrome-badge {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 11px;
-      padding: 3px 7px;
-      border-radius: 5px;
-      background: rgba(56, 189, 248, 0.14);
-      color: #7dd3fc;
-      border: 1px solid rgba(56, 189, 248, 0.25);
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
-    .chrome-spacer { flex: 1 1 0; min-width: 0; }
     .chrome-kbd {
       font-family: 'JetBrains Mono', monospace;
       font-size: 10px;
@@ -152,39 +186,66 @@
       color: #cbd5e1;
     }
 
-    /* Philosophy Breakdown Collapsible Bar */
-    #philosophy-bar {
-      background: #0f172a;
-      border-top: 1px solid rgba(255,255,255,0.08);
-      padding: 12px 16px;
+    /* Floating Action Console */
+    #floating-console {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 9400;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 11px;
+      max-width: calc(100vw - 24px);
+      background: rgba(11, 15, 25, 0.92);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 12px;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(56, 189, 248, 0.08);
+      color: #f1f5f9;
+      font-family: 'Inter', sans-serif;
+      transition: box-shadow 0.2s ease;
+    }
+    #floating-console.dragging {
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(56, 189, 248, 0.35);
+      user-select: none;
+    }
+    #floating-console.hidden-bar {
       display: none;
     }
-    #philosophy-bar.open { display: block; }
-    .phil-grid {
-      max-width: 1680px;
-      margin: 0 auto;
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 12px;
+    .console-handle {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      padding: 6px 9px 6px 4px;
+      cursor: grab;
+      opacity: 0.55;
+      flex-shrink: 0;
+      border-right: 1px solid rgba(255, 255, 255, 0.12);
+      transition: opacity 0.15s;
+      touch-action: none;
     }
-    .phil-card {
-      background: rgba(255,255,255,0.03);
-      border: 1px solid rgba(255,255,255,0.08);
-      border-radius: 8px;
-      padding: 9px 12px;
+    .console-handle:hover {
+      opacity: 0.95;
     }
-    .phil-label {
-      font-size: 10px;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: #94a3b8;
-      margin-bottom: 4px;
-      font-weight: 700;
+    #floating-console.dragging .console-handle {
+      cursor: grabbing;
     }
-    .phil-value {
-      font-size: 12.5px;
-      line-height: 1.45;
-      color: #f1f5f9;
+    .console-handle span {
+      display: block;
+      width: 12px;
+      height: 2px;
+      border-radius: 999px;
+      background: #94a3b8;
+    }
+    .console-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
     }
 
     /* Floating Restore Chrome Button */
@@ -334,7 +395,7 @@
     /* Export Toast Notification */
     #export-toast {
       position: fixed;
-      bottom: 20px;
+      bottom: 76px;
       left: 20px;
       z-index: 10050;
       background: rgba(15, 23, 42, 0.96);
@@ -377,6 +438,9 @@
       min-height: 0;
       height: auto;
       overflow: hidden;
+    }
+    #dashboard-stage:not(.auto-fit) {
+      padding-bottom: 76px;
     }
     #dashboard-scale-frame {
       position: relative;
@@ -1038,51 +1102,46 @@
       <div class="chrome-brand">
         <span class="dot"></span>
         <span>Dashboard UI Design</span>
-        <span style="color:#94a3b8;font-weight:500;">100 Philosophies</span>
+        <span class="chrome-subtitle">100 Philosophies</span>
       </div>
 
-      <div class="chrome-picker-wrap">
-        <button class="chrome-btn" id="btn-prev" title="Previous Style (Left Arrow)">◀</button>
-        <select id="style-select" class="chrome-select" aria-label="Select Dashboard Style"></select>
-        <button class="chrome-btn" id="btn-next" title="Next Style (Right Arrow)">▶</button>
-      </div>
-
-      <span class="chrome-badge" id="badge-arch">ARCHETYPE</span>
-      <span class="chrome-badge" id="badge-density" style="background:rgba(16,185,129,0.14);color:#6ee7b7;border-color:rgba(16,185,129,0.25);">DENSITY</span>
-
-      <div class="chrome-spacer"></div>
-
-      <button class="chrome-btn" id="btn-random" title="Random Style (R)">🎲 Random <span class="chrome-kbd">R</span></button>
-      <button class="chrome-btn" id="btn-gallery" title="Browse All 100 Styles (G)">⊞ All 100 <span class="chrome-kbd">G</span></button>
-      <button class="chrome-btn chrome-btn-export" id="btn-export-skill" title="Download current design as SKILL.md (E)">⬇ Export Skill <span class="chrome-kbd">E</span></button>
-      <button class="chrome-btn active" id="btn-fit" title="Auto-Scale Document to Fit Browser Viewport (F)">⛶ Fit <span class="chrome-kbd">F</span></button>
-      <button class="chrome-btn active" id="btn-phil" title="Toggle Philosophy Notes (I)">💡 Philosophy <span class="chrome-kbd">I</span></button>
-      <button class="chrome-btn" id="btn-hide" title="Hide Toolbar">✕ Hide</button>
-    </div>
-
-    <div id="philosophy-bar" class="open">
-      <div class="phil-grid">
-        <div class="phil-card">
-          <div class="phil-label">UI Summary</div>
-          <div class="phil-value" id="phil-core"></div>
+      <div class="chrome-controls">
+        <div class="chrome-picker-wrap">
+          <button class="chrome-btn" id="btn-prev" title="Previous Style (Left Arrow)">◀</button>
+          <select id="style-select" class="chrome-select" aria-label="Select Dashboard Style"></select>
+          <button class="chrome-btn" id="btn-next" title="Next Style (Right Arrow)">▶</button>
         </div>
-        <div class="phil-card">
-          <div class="phil-label">Layout</div>
-          <div class="phil-value" id="phil-layout"></div>
-        </div>
-        <div class="phil-card">
-          <div class="phil-label">Encoding</div>
-          <div class="phil-value" id="phil-chart"></div>
-        </div>
-        <div class="phil-card">
-          <div class="phil-label">When to use</div>
-          <div class="phil-value" id="phil-when"></div>
-        </div>
+
+        <table class="chrome-meta-table" aria-label="Current Style and Density">
+          <tbody>
+            <tr>
+              <td id="cell-style" title="Layout Archetype">
+                <span class="meta-label">Style:</span><span class="meta-value meta-style" id="badge-arch">ARCHETYPE</span>
+              </td>
+              <td id="cell-density" title="Information Density">
+                <span class="meta-label">Density:</span><span class="meta-value meta-density" id="badge-density">DENSITY</span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
       </div>
     </div>
   </header>
 
-  <button id="restore-chrome-btn">▲ Show Style Picker</button>
+  <aside id="floating-console" role="region" aria-label="Dashboard Actions Console">
+    <div class="console-handle" id="console-handle" title="Drag to move console (double-click to reset)" aria-hidden="true">
+      <span></span><span></span><span></span>
+    </div>
+    <div class="console-actions">
+      <button class="chrome-btn" id="btn-random" title="Random Style (R)">🎲 Random <span class="chrome-kbd">R</span></button>
+      <button class="chrome-btn" id="btn-gallery" title="Browse All 100 Styles (G)">⊞ All 100 <span class="chrome-kbd">G</span></button>
+      <button class="chrome-btn chrome-btn-export" id="btn-export-skill" title="Download current design as SKILL.md (E)">⬇ Export Skill <span class="chrome-kbd">E</span></button>
+      <button class="chrome-btn active" id="btn-fit" title="Auto-Scale Document to Fit Browser Viewport (F)">⛶ Fit <span class="chrome-kbd">F</span></button>
+      <button class="chrome-btn" id="btn-hide" title="Hide Toolbar & Console">✕ Hide</button>
+    </div>
+  </aside>
+
+  <button id="restore-chrome-btn">▲ Show Controls</button>
   <div id="export-toast" role="status" aria-live="polite"></div>
 
   <!-- ========================================================================
@@ -2296,13 +2355,14 @@
     const scaleFrame = document.getElementById('dashboard-scale-frame');
     const contentEl = document.getElementById('dashboard-content');
     const selectEl = document.getElementById('style-select');
-    const philBar = document.getElementById('philosophy-bar');
     const fitBtn = document.getElementById('btn-fit');
     const galleryModal = document.getElementById('gallery-modal');
     const galleryGrid = document.getElementById('gallery-grid');
     const galleryCats = document.getElementById('gallery-cats');
     const gallerySearch = document.getElementById('gallery-search');
     const chrome = document.getElementById('explorer-chrome');
+    const floatingConsole = document.getElementById('floating-console');
+    const consoleHandle = document.getElementById('console-handle');
     const restoreBtn = document.getElementById('restore-chrome-btn');
 
     let fitRaf = null;
@@ -2438,14 +2498,14 @@
         }
       });
 
-      // Sync toolbar & philosophy bar
+      // Sync toolbar
       selectEl.value = currentIndex;
       document.getElementById('badge-arch').textContent = p.archetype.toUpperCase();
-      document.getElementById('badge-density').textContent = `DENSITY: ${p.density.toUpperCase()}`;
-      document.getElementById('phil-core').textContent = p.philosophy.core;
-      document.getElementById('phil-layout').textContent = p.philosophy.layoutRule;
-      document.getElementById('phil-chart').textContent = p.philosophy.chartRule;
-      document.getElementById('phil-when').textContent = p.philosophy.when;
+      document.getElementById('badge-density').textContent = p.density.toUpperCase();
+      const styleCell = document.getElementById('cell-style');
+      if (styleCell && ARCH_META[p.archetype]) {
+        styleCell.title = `Layout Archetype: ${ARCH_META[p.archetype].label}`;
+      }
       const exportBtn = document.getElementById('btn-export-skill');
       if (exportBtn) {
         exportBtn.title = `Download ${getSkillFilename(p)} (E)`;
@@ -3137,11 +3197,6 @@ ${categorySections}
       autoFit = !autoFit;
       scheduleFit();
     });
-    document.getElementById('btn-phil').addEventListener('click', e => {
-      philBar.classList.toggle('open');
-      e.currentTarget.classList.toggle('active');
-      scheduleFit();
-    });
     document.getElementById('btn-gallery').addEventListener('click', () => {
       galleryModal.classList.add('open');
       renderGallery();
@@ -3155,16 +3210,87 @@ ${categorySections}
 
     document.getElementById('btn-hide').addEventListener('click', () => {
       chrome.classList.add('hidden-bar');
+      floatingConsole.classList.add('hidden-bar');
       restoreBtn.classList.add('visible');
       scheduleFit();
     });
     restoreBtn.addEventListener('click', () => {
       chrome.classList.remove('hidden-bar');
+      floatingConsole.classList.remove('hidden-bar');
       restoreBtn.classList.remove('visible');
       scheduleFit();
     });
 
-    window.addEventListener('resize', scheduleFit);
+    // Draggable Floating Console
+    let consoleCustomPos = false;
+    function clampFloatingConsole() {
+      if (!consoleCustomPos || floatingConsole.classList.contains('hidden-bar')) return;
+      const rect = floatingConsole.getBoundingClientRect();
+      const maxX = Math.max(8, window.innerWidth - rect.width - 8);
+      const maxY = Math.max(8, window.innerHeight - rect.height - 8);
+      const nextX = Math.min(Math.max(8, rect.left), maxX);
+      const nextY = Math.min(Math.max(8, rect.top), maxY);
+      floatingConsole.style.left = `${nextX}px`;
+      floatingConsole.style.top = `${nextY}px`;
+    }
+
+    if (consoleHandle) {
+      let dragState = null;
+
+      consoleHandle.addEventListener('pointerdown', e => {
+        if (e.button !== 0 && e.pointerType === 'mouse') return;
+        const rect = floatingConsole.getBoundingClientRect();
+        consoleCustomPos = true;
+        floatingConsole.style.left = `${rect.left}px`;
+        floatingConsole.style.top = `${rect.top}px`;
+        floatingConsole.style.bottom = 'auto';
+        floatingConsole.style.transform = 'none';
+        floatingConsole.classList.add('dragging');
+        consoleHandle.setPointerCapture(e.pointerId);
+        dragState = {
+          pointerId: e.pointerId,
+          offsetX: e.clientX - rect.left,
+          offsetY: e.clientY - rect.top,
+          width: rect.width,
+          height: rect.height
+        };
+      });
+
+      consoleHandle.addEventListener('pointermove', e => {
+        if (!dragState || e.pointerId !== dragState.pointerId) return;
+        const maxX = Math.max(8, window.innerWidth - dragState.width - 8);
+        const maxY = Math.max(8, window.innerHeight - dragState.height - 8);
+        const nextX = Math.min(Math.max(8, e.clientX - dragState.offsetX), maxX);
+        const nextY = Math.min(Math.max(8, e.clientY - dragState.offsetY), maxY);
+        floatingConsole.style.left = `${nextX}px`;
+        floatingConsole.style.top = `${nextY}px`;
+      });
+
+      const endDrag = e => {
+        if (!dragState || e.pointerId !== dragState.pointerId) return;
+        floatingConsole.classList.remove('dragging');
+        if (consoleHandle.hasPointerCapture(e.pointerId)) {
+          consoleHandle.releasePointerCapture(e.pointerId);
+        }
+        dragState = null;
+      };
+
+      consoleHandle.addEventListener('pointerup', endDrag);
+      consoleHandle.addEventListener('pointercancel', endDrag);
+
+      consoleHandle.addEventListener('dblclick', () => {
+        consoleCustomPos = false;
+        floatingConsole.style.left = '';
+        floatingConsole.style.top = '';
+        floatingConsole.style.bottom = '';
+        floatingConsole.style.transform = '';
+      });
+    }
+
+    window.addEventListener('resize', () => {
+      clampFloatingConsole();
+      scheduleFit();
+    });
     if (typeof ResizeObserver !== 'undefined') {
       new ResizeObserver(scheduleFit).observe(chrome);
     }
@@ -3181,7 +3307,6 @@ ${categorySections}
       else if (e.key.toLowerCase() === 'g') document.getElementById('btn-gallery').click();
       else if (e.key.toLowerCase() === 'e') exportPresetSkill(currentIndex);
       else if (e.key.toLowerCase() === 'f') fitBtn.click();
-      else if (e.key.toLowerCase() === 'i') document.getElementById('btn-phil').click();
       else if (e.key === 'Escape') galleryModal.classList.remove('open');
     });
 
