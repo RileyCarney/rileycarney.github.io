@@ -13,11 +13,24 @@
        ========================================================================== */
     *, *::before, *::after { box-sizing: border-box; }
     html, body { margin: 0; padding: 0; min-height: 100%; }
+    html:has(body.auto-fit-active), body.auto-fit-active {
+      height: 100%;
+      overflow: hidden;
+    }
     body {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
       background: #0b0f17;
       color: #e2e8f0;
       overflow-x: hidden;
+    }
+    body.auto-fit-active {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      height: 100dvh;
+    }
+    body.auto-fit-active #explorer-chrome {
+      flex-shrink: 0;
     }
 
     /* Sticky Top Toolbar */
@@ -67,12 +80,17 @@
       display: flex;
       align-items: center;
       gap: 6px;
-      flex: 1;
-      min-width: 240px;
-      max-width: 520px;
+      flex: 1 1 260px;
+      min-width: 200px;
+      max-width: 440px;
+      overflow: hidden;
     }
     .chrome-select {
-      flex: 1;
+      flex: 1 1 auto;
+      min-width: 0;
+      width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
       background: #161e2e;
       color: #f8fafc;
       border: 1px solid rgba(255,255,255,0.16);
@@ -98,10 +116,21 @@
       align-items: center;
       gap: 5px;
       white-space: nowrap;
+      flex-shrink: 0;
       transition: background 0.15s, border-color 0.15s;
     }
     .chrome-btn:hover { background: #334155; border-color: rgba(255,255,255,0.3); }
     .chrome-btn.active { background: #0284c7; border-color: #38bdf8; color: #fff; }
+    .chrome-btn-export {
+      background: rgba(16, 185, 129, 0.16);
+      border-color: rgba(52, 211, 153, 0.4);
+      color: #a7f3d0;
+    }
+    .chrome-btn-export:hover {
+      background: rgba(16, 185, 129, 0.28);
+      border-color: #34d399;
+      color: #ecfdf5;
+    }
     .chrome-badge {
       font-family: 'JetBrains Mono', monospace;
       font-size: 11px;
@@ -111,8 +140,9 @@
       color: #7dd3fc;
       border: 1px solid rgba(56, 189, 248, 0.25);
       white-space: nowrap;
+      flex-shrink: 0;
     }
-    .chrome-spacer { flex: 1; }
+    .chrome-spacer { flex: 1 1 0; min-width: 0; }
     .chrome-kbd {
       font-family: 'JetBrains Mono', monospace;
       font-size: 10px;
@@ -274,7 +304,61 @@
     .swatch-bars { display: flex; gap: 4px; align-items: flex-end; height: 24px; }
     .swatch-bar { width: 6px; border-radius: 1px; }
     .swatch-title { font-size: 12.5px; font-weight: 700; color: #f8fafc; }
-    .swatch-meta { font-size: 11px; color: #94a3b8; display: flex; justify-content: space-between; }
+    .swatch-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: auto;
+    }
+    .swatch-meta { font-size: 11px; color: #94a3b8; display: flex; gap: 6px; align-items: center; min-width: 0; overflow: hidden; }
+    .swatch-export-btn {
+      background: rgba(16, 185, 129, 0.14);
+      color: #a7f3d0;
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      border-radius: 6px;
+      padding: 3px 8px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+    }
+    .swatch-export-btn:hover {
+      background: rgba(16, 185, 129, 0.28);
+      border-color: #34d399;
+      color: #ecfdf5;
+    }
+
+    /* Export Toast Notification */
+    #export-toast {
+      position: fixed;
+      bottom: 20px;
+      left: 20px;
+      z-index: 10050;
+      background: rgba(15, 23, 42, 0.96);
+      color: #ecfdf5;
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-family: 'Inter', sans-serif;
+      font-size: 12.5px;
+      font-weight: 600;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(10px);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    #export-toast.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
 
     /* ==========================================================================
        2. DASHBOARD STAGE & SHARED STRUCTURAL HELPERS
@@ -289,16 +373,53 @@
       overflow-x: hidden;
     }
     #dashboard-stage.auto-fit {
+      flex: 1 1 auto;
+      min-height: 0;
+      height: auto;
       overflow: hidden;
     }
     #dashboard-scale-frame {
       position: relative;
       width: 100%;
     }
+    #dashboard-stage.auto-fit #dashboard-scale-frame {
+      height: 100%;
+      overflow: hidden;
+    }
     #dashboard-content {
       width: 100%;
       transform-origin: top center;
     }
+    #dashboard-stage.auto-fit #dashboard-content > [class^="arch-"] {
+      max-width: none;
+      width: 100%;
+    }
+    #dashboard-stage.auto-fit .svg-wrap svg { max-height: 230px; }
+    #dashboard-stage.auto-fit .mc-gauges svg { max-height: 112px; }
+    #dashboard-stage.auto-fit .arch-tufte { padding: 18px 28px 20px; }
+    #dashboard-stage.auto-fit .arch-tufte .tufte-grid { margin-top: 18px !important; gap: 28px; }
+    #dashboard-stage.auto-fit .arch-tufte .tufte-rule { margin: 12px 0; }
+    #dashboard-stage.auto-fit .arch-tufte .tufte-sidenote { margin-bottom: 12px !important; }
+    #dashboard-stage.auto-fit .arch-fortune { padding: 14px 22px 16px; }
+    #dashboard-stage.auto-fit .arch-fortune .f500-banner { margin-bottom: 12px; }
+    #dashboard-stage.auto-fit .arch-fortune .f500-action-title { margin-bottom: 12px; padding-bottom: 8px; }
+    #dashboard-stage.auto-fit .arch-fortune .f500-sowhat { margin-bottom: 14px; }
+    #dashboard-stage.auto-fit .arch-aislop { padding: 16px 22px 18px; }
+    #dashboard-stage.auto-fit .arch-bloomberg { padding: 0; }
+    #dashboard-stage.auto-fit .arch-few { padding: 14px 20px 16px; }
+    #dashboard-stage.auto-fit .arch-swiss { padding: 16px 24px 18px; }
+    #dashboard-stage.auto-fit .arch-journal { padding: 16px 24px 18px; }
+    #dashboard-stage.auto-fit .arch-journal .journal-header { padding-bottom: 12px; margin-bottom: 14px; }
+    #dashboard-stage.auto-fit .arch-journal .journal-abstract { padding: 10px 14px; margin-bottom: 14px; }
+    #dashboard-stage.auto-fit .arch-mission { padding: 12px 18px 14px; }
+    #dashboard-stage.auto-fit .arch-broadsheet { padding: 14px 22px 16px; }
+    #dashboard-stage.auto-fit .arch-broadsheet .bs-masthead { margin-bottom: 14px; }
+    #dashboard-stage.auto-fit .arch-bento { padding: 14px 20px 16px; }
+    #dashboard-stage.auto-fit .arch-brutalist { padding: 14px 22px 20px; }
+    #dashboard-stage.auto-fit .arch-brutalist .brut-box { margin-bottom: 12px; }
+    #dashboard-stage.auto-fit .arch-hardware { padding: 14px 20px 18px; }
+    #dashboard-stage.auto-fit .arch-retro { padding: 14px 18px 18px; }
+    #dashboard-stage.auto-fit .arch-blueprint { padding: 12px 16px 14px; }
     .table-scroll {
       width: 100%;
       overflow-x: auto;
@@ -907,7 +1028,7 @@
     }
   </style>
 </head>
-<body>
+<body class="auto-fit-active">
 
   <!-- ========================================================================
        TOP QUICK PICKER & PHILOSOPHY INSPECTOR
@@ -933,6 +1054,7 @@
 
       <button class="chrome-btn" id="btn-random" title="Random Style (R)">🎲 Random <span class="chrome-kbd">R</span></button>
       <button class="chrome-btn" id="btn-gallery" title="Browse All 100 Styles (G)">⊞ All 100 <span class="chrome-kbd">G</span></button>
+      <button class="chrome-btn chrome-btn-export" id="btn-export-skill" title="Download current design as SKILL.md (E)">⬇ Export Skill <span class="chrome-kbd">E</span></button>
       <button class="chrome-btn active" id="btn-fit" title="Auto-Scale Document to Fit Browser Viewport (F)">⛶ Fit <span class="chrome-kbd">F</span></button>
       <button class="chrome-btn active" id="btn-phil" title="Toggle Philosophy Notes (I)">💡 Philosophy <span class="chrome-kbd">I</span></button>
       <button class="chrome-btn" id="btn-hide" title="Hide Toolbar">✕ Hide</button>
@@ -961,6 +1083,7 @@
   </header>
 
   <button id="restore-chrome-btn">▲ Show Style Picker</button>
+  <div id="export-toast" role="status" aria-live="polite"></div>
 
   <!-- ========================================================================
        BROWSE ALL 100 MODAL
@@ -970,6 +1093,7 @@
       <div class="gallery-header">
         <strong style="font-size:15px;">Browse All 100 Dashboard Philosophies</strong>
         <input type="text" id="gallery-search" class="gallery-search" placeholder="Search by name, archetype (e.g. tufte, swiss, bloomberg), or philosophy..." />
+        <button class="chrome-btn chrome-btn-export" id="btn-download-all-skill" title="Download all 100 dashboard designs as a single master SKILL.md">⬇ Download All as Skill</button>
         <button class="chrome-btn" id="btn-close-gallery">✕ Close <span class="chrome-kbd">Esc</span></button>
       </div>
       <div class="gallery-cats" id="gallery-cats"></div>
@@ -2192,12 +2316,11 @@
 
     function fitDashboard() {
       const chromeH = chrome.classList.contains('hidden-bar') ? 0 : Math.ceil(chrome.getBoundingClientRect().height);
-      const availW = document.documentElement.clientWidth;
-      const availH = Math.max(200, window.innerHeight - chromeH);
-      stage.style.minHeight = `${availH}px`;
 
       if (!autoFit) {
+        document.body.classList.remove('auto-fit-active');
         stage.classList.remove('auto-fit');
+        stage.style.minHeight = `${Math.max(200, window.innerHeight - chromeH)}px`;
         scaleFrame.style.height = '';
         contentEl.style.position = '';
         contentEl.style.left = '';
@@ -2209,26 +2332,54 @@
         return;
       }
 
+      document.body.classList.add('auto-fit-active');
       stage.classList.add('auto-fit');
+      stage.style.minHeight = '';
+      scaleFrame.style.height = '';
       fitBtn.classList.add('active');
+
+      const stageRect = stage.getBoundingClientRect();
+      const availW = Math.max(240, stageRect.width > 0 ? Math.floor(stageRect.width) : document.documentElement.clientWidth);
+      const availH = Math.max(200, stageRect.height > 0 ? Math.floor(stageRect.height) : (window.innerHeight - chromeH));
 
       const p = PRESETS[currentIndex];
       const designW = ARCH_DESIGN_WIDTH[p.archetype] || 1320;
-      const targetW = p.archetype === 'bloomberg' ? Math.max(availW, designW) : designW;
+      const maxAdaptiveW = Math.max(availW, Math.round(designW * 1.45));
 
       contentEl.style.position = 'absolute';
       contentEl.style.top = '0';
       contentEl.style.left = '50%';
-      contentEl.style.width = `${targetW}px`;
       contentEl.style.transform = 'translateX(-50%) scale(1)';
 
-      const naturalH = Math.max(1, contentEl.scrollHeight);
-      const scaleW = availW / targetW;
-      const scaleH = availH / naturalH;
-      const scale = Math.min(1, scaleW, scaleH);
+      // Pass 1: measure at full viewport width (or archetype minimum width)
+      let targetW = Math.max(designW, availW);
+      contentEl.style.width = `${targetW}px`;
+      let naturalW = Math.max(targetW, contentEl.scrollWidth);
+      let naturalH = Math.max(1, contentEl.scrollHeight);
 
+      // Pass 2: if height-constrained, widen the canvas toward the viewport aspect ratio
+      // so the dashboard fills the screen cleanly without shrinking into a narrow column
+      if (naturalH > availH) {
+        const provisionalScaleH = availH / naturalH;
+        const idealW = Math.min(maxAdaptiveW, Math.max(targetW, Math.floor(availW / provisionalScaleH)));
+        if (idealW > targetW + 24) {
+          targetW = idealW;
+          contentEl.style.width = `${targetW}px`;
+          naturalW = Math.max(targetW, contentEl.scrollWidth);
+          naturalH = Math.max(1, contentEl.scrollHeight);
+        }
+      }
+
+      const scaleW = availW / naturalW;
+      const scaleH = availH / naturalH;
+      const scale = Math.min(scaleW, scaleH, 1.15);
+
+      const renderedH = naturalH * scale;
+      const offsetY = Math.max(0, Math.floor((availH - renderedH) / 2));
+
+      contentEl.style.top = `${offsetY}px`;
       contentEl.style.transform = `translateX(-50%) scale(${scale.toFixed(4)})`;
-      scaleFrame.style.height = `${Math.max(availH, Math.ceil(naturalH * scale))}px`;
+      scaleFrame.style.height = `${availH}px`;
 
       const pct = Math.round(scale * 100);
       fitBtn.innerHTML = `⛶ Fit ${pct}% <span class="chrome-kbd">F</span>`;
@@ -2295,8 +2446,613 @@
       document.getElementById('phil-layout').textContent = p.philosophy.layoutRule;
       document.getElementById('phil-chart').textContent = p.philosophy.chartRule;
       document.getElementById('phil-when').textContent = p.philosophy.when;
+      const exportBtn = document.getElementById('btn-export-skill');
+      if (exportBtn) {
+        exportBtn.title = `Download ${getSkillFilename(p)} (E)`;
+      }
 
       scheduleFit();
+    }
+
+    /* ========================================================================
+       6. UI SKILL TEMPLATE ENGINE & MARKDOWN EXPORTER
+       ======================================================================== */
+    const GOOGLE_FONT_FAMILIES = {
+      'Inter': 'Inter:wght@400;500;600;700;800;900',
+      'Space Grotesk': 'Space+Grotesk:wght@500;700',
+      'EB Garamond': 'EB+Garamond:ital,wght@0,400;0,600;1,400',
+      'Playfair Display': 'Playfair+Display:ital,wght@0,600;0,800;1,500',
+      'Libre Baskerville': 'Libre+Baskerville:ital,wght@0,400;0,700;1,400',
+      'JetBrains Mono': 'JetBrains+Mono:wght@400;600;700',
+      'IBM Plex Mono': 'IBM+Plex+Mono:wght@400;500;600;700',
+      'VT323': 'VT323'
+    };
+
+    const FX_CSS_SNIPPETS = {
+      'fx-scanlines': `/* Subtle CRT scanline overlay */
+.dashboard-stage::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    0deg,
+    rgba(0, 0, 0, 0.14) 0px,
+    rgba(0, 0, 0, 0.14) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+  z-index: 50;
+}`,
+      'fx-grid-bg': `/* Precision engineering coordinate grid */
+.dashboard-stage {
+  background-image:
+    linear-gradient(to right, var(--d-border) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--d-border) 1px, transparent 1px);
+  background-size: 28px 28px;
+}`,
+      'fx-paper-grain': `/* Tactile print paper dot grain */
+.dashboard-stage {
+  background-image: radial-gradient(rgba(0, 0, 0, 0.03) 1px, transparent 0);
+  background-size: 16px 16px;
+}`
+    };
+
+    const DENSITY_GUIDE = {
+      Low: 'Generous whitespace (24-32px gaps), large hero KPIs, minimal simultaneous widgets, and scannable hierarchy.',
+      Med: 'Balanced breathing room (14-20px gaps), clear primary-vs-secondary visual weight, and structured multi-panel scannability.',
+      High: 'Tight margins (10-14px gaps), compact typography (12-13.5px tables), and multiple aligned metrics visible above the fold.',
+      Ultra: 'Zero-waste telemetry density (1px grid separators, 11-12px monospace, 0px radii) maximizing simultaneous signal per pixel.'
+    };
+
+    const ARCH_SKILL_SPECS = {
+      'tufte': {
+        structure: 'Two-column asymmetric reading grid (`minmax(0, 1fr) 280px`) pairing main analytical narrative, inline sparklines, and booktabs tables with right-margin sidenotes.',
+        gridCss: `.arch-tufte { max-width: 1180px; margin: 0 auto; padding: 44px 32px 72px; line-height: 1.65; }
+.tufte-grid { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 44px; align-items: start; }
+.tufte-sidenote { font-size: 13px; color: var(--d-muted); border-left: 1px solid var(--d-border); padding-left: 14px; }`,
+        components: 'Horizontal hairline KPI strip (`border-top: 1.5px solid var(--d-text)`), inline word-sized sparklines, right-margin sidenotes, and borderless booktabs tables.',
+        dos: [
+          'Use direct end-of-line labels instead of separate chart legend boxes.',
+          'Keep card containers borderless and rely on whitespace and crisp horizontal rules.',
+          'Embed word-sized sparklines directly inside prose and table rows.'
+        ],
+        donts: [
+          'Do not wrap metrics in drop-shadowed cards or heavy tinted boxes.',
+          'Do not add background chart gridlines or decorative icons.',
+          'Do not separate explanatory notes into distant footnotes when margin sidenotes fit.'
+        ]
+      },
+      'fortune500': {
+        structure: 'Executive briefing layout with a full-width top accent banner, a bold "Action Title" synthesis headline, a 3-column "So What?" callout row, and a 1.25fr / 1fr chart-and-scorecard body.',
+        gridCss: `.arch-fortune { max-width: 1320px; margin: 0 auto; padding: 24px 28px 56px; }
+.f500-sowhat { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 22px; }
+.f500-main { display: grid; grid-template-columns: 1.25fr 1fr; gap: 20px; }`,
+        components: 'Top corporate header banner, Pyramid-Principle Action Title with thick bottom border, 4px top-accented callout cards, and RAG (Red/Amber/Green) status scorecard.',
+        dos: [
+          'Lead with a single declarative Action Title stating the conclusion, not just a topic.',
+          'Structure key takeaways into three parallel "So What?" pillars.',
+          'Annotate charts with explicit target benchmark lines and direct bar value labels.'
+        ],
+        donts: [
+          'Do not bury the conclusion below raw tables or multi-step exploratory controls.',
+          'Do not use neon glows or playful gradients that undermine boardroom authority.',
+          'Do not omit target-vs-actual framing on executive KPIs.'
+        ]
+      },
+      'ai-slop': {
+        structure: 'Ambient dark canvas with blurred radial glow orbs, frosted glassmorphic cards (`backdrop-filter: blur(18px)`), a 4-column KPI strip with 4px left accent bars, and a 1.5fr / 1fr chart + donut showcase.',
+        gridCss: `.arch-aislop { position: relative; max-width: 1360px; margin: 0 auto; padding: 28px 24px 60px; overflow: hidden; }
+.slop-card { background: var(--d-surface); backdrop-filter: blur(18px); border: 1px solid var(--d-border); border-radius: var(--d-radius); box-shadow: var(--d-shadow); }
+.slop-grid-2 { display: grid; grid-template-columns: 1.5fr 1fr; gap: 18px; }`,
+        components: 'Blurred radial orbs, pill gradient badges, glassmorphic KPI cards with hover lift, glowing neon area charts, and rounded-cap donut rings.',
+        dos: [
+          'Layer translucent surfaces (`rgba`) with `backdrop-filter: blur(18px)` over subtle ambient gradients.',
+          'Use high-radius rounded corners, luminous drop-shadows, and gradient pill badges.',
+          'Pair primary glowing area charts with circular progress/donut rings.'
+        ],
+        donts: [
+          'Do not collapse into flat monochrome tables without luminous contrast accents.',
+          'Do not use harsh 0px square corners unless explicitly overridden by preset tokens.',
+          'Do not let background orbs reduce text legibility below readable contrast.'
+        ]
+      },
+      'bloomberg': {
+        structure: 'Edge-to-edge 0px-radius terminal workspace with a horizontal live ticker strip, a command bar (`border-bottom: 2px solid var(--d-accent)`), and a 3-pane 1px-ruled matrix (`280px / 1fr / 320px`).',
+        gridCss: `.arch-bloomberg { padding: 0 0 28px; font-family: var(--d-font-mono); font-size: 12px; }
+.bb-grid { display: grid; grid-template-columns: minmax(240px, 280px) minmax(0, 1fr) minmax(260px, 320px); gap: 1px; background: var(--d-border); }
+.bb-pane { background: var(--d-bg); padding: 10px 12px; }`,
+        components: 'Live monospace ticker tape, command-line header bar, inverted pane title bars, dual-axis stepped telemetry chart, and ultra-dense tabular matrices.',
+        dos: [
+          'Keep every container at `0px` border radius with crisp 1px grid dividers.',
+          'Render all numbers in monospace with `font-variant-numeric: tabular-nums`.',
+          'Use high-contrast accent hues for live values, alerts, and pane headers.'
+        ],
+        donts: [
+          'Do not waste viewport height on decorative hero banners or large margins.',
+          'Do not round corners or apply soft drop shadows.',
+          'Do not use smooth curved splines when stepped discrete telemetry communicates state changes better.'
+        ]
+      },
+      'stephen-few': {
+        structure: 'Single-screen perceptual monitor (`max-width: 1280px`) with muted neutral panels, a 1fr / 1.2fr split placing horizontal bullet graphs beside exception-focused tables and sparklines.',
+        gridCss: `.arch-few { max-width: 1280px; margin: 0 auto; padding: 20px 24px 44px; }
+.few-grid { display: grid; grid-template-columns: 1fr 1.2fr; gap: 18px; }
+.few-bullet-row { display: grid; grid-template-columns: minmax(110px, 145px) 68px minmax(0, 1fr); gap: 10px; align-items: center; }`,
+        components: 'Muted panel headers with hairline rules, horizontal bullet graphs (qualitative background bands + actual bar + vertical target marker), and restrained exception indicators.',
+        dos: [
+          'Use horizontal bullet graphs instead of radial gauges to compare actuals against targets and qualitative ranges.',
+          'Keep backgrounds and chrome muted so color is reserved strictly for data and exceptions.',
+          'Fit the primary operational view onto a single screen without scrolling.'
+        ],
+        donts: [
+          'Do not use 3D effects, glowing shadows, or decorative chrome.',
+          'Do not color every metric brightly; highlight only out-of-range states.',
+          'Do not use pie charts or thick donut rings for quantitative comparisons.'
+        ]
+      },
+      'swiss': {
+        structure: 'International Typographic Style grid (`max-width: 1360px`) anchored by heavy 6px structural rules, an asymmetric `1.4fr / 1fr` giant-numeral hero, and a 3-column modular breakdown.',
+        gridCss: `.arch-swiss { max-width: 1360px; margin: 0 auto; padding: 28px 28px 60px; }
+.swiss-rule-heavy { height: 6px; background: var(--d-text); margin: 14px 0; }
+.swiss-hero { display: grid; grid-template-columns: 1.4fr 1fr; gap: 24px; align-items: end; }
+.swiss-cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }`,
+        components: 'Oversized grotesque display numerals (`clamp(44px, 7vw, 88px)`), heavy black horizontal dividers, uppercase section labels, and stark geometric proportional bar blocks.',
+        dos: [
+          'Use scale contrast—pair massive display numerals with disciplined small metadata.',
+          'Align every element strictly to an explicit column grid separated by solid horizontal rules.',
+          'Use a single high-impact accent color against stark monochrome typography.'
+        ],
+        donts: [
+          'Do not center-align body blocks; prefer crisp flush-left asymmetric alignment.',
+          'Do not soften geometry with rounded corners or drop shadows.',
+          'Do not dilute visual tension with excessive secondary colors.'
+        ]
+      },
+      'journal': {
+        structure: 'Formal two-column academic manuscript (`max-width: 1040px`) with centered title/authors header, ruled Abstract box, two-column prose + numbered Figures, and booktabs statistical tables.',
+        gridCss: `.arch-journal { max-width: 1040px; margin: 0 auto; padding: 36px 32px 64px; line-height: 1.55; }
+.journal-header { text-align: center; border-bottom: 2px solid var(--d-text); padding-bottom: 18px; }
+.journal-2col { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }`,
+        components: 'Centered paper masthead, ruled Abstract summary, framed numbered Figures (`Fig. 1.`) with explanatory captions, ±1σ error-bar plots, and booktabs tables.',
+        dos: [
+          'Number every figure and table explicitly with concise analytical captions.',
+          'Display uncertainty/variance (e.g., error bars or confidence intervals) on empirical plots.',
+          'Use classic serif body copy paired with tabular-aligned numeric tables.'
+        ],
+        donts: [
+          'Do not use dashboard cards, glowing badges, or marketing jargon.',
+          'Do not omit units, sample conditions, or axis ticks.',
+          'Do not use decorative background colors behind figure plots.'
+        ]
+      },
+      'mission-control': {
+        structure: 'Aerospace telemetry HUD (`max-width: 1440px`) in monospace with a top annunciator status tile strip, a row of radial arc gauges, and a `1.4fr / 1fr` waveform + subsystem readout grid.',
+        gridCss: `.arch-mission { max-width: 1440px; margin: 0 auto; padding: 18px 20px 48px; font-family: var(--d-font-mono); }
+.mc-annunciators { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.mc-main-grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 14px; }`,
+        components: 'Backlit annunciator status tiles (`NOMINAL` / `WATCH`), semicircular SVG arc gauges, graticule-lined oscilloscope traces, and uppercase telemetry labels.',
+        dos: [
+          'Use unambiguous uppercase status annunciators with clear semantic color coding.',
+          'Display radial arc gauges with exact numeric readouts and engineering units.',
+          'Keep borders sharp and coordinates monospace for instant operator scanning.'
+        ],
+        donts: [
+          'Do not obscure live status behind nested tabs or vague narrative prose.',
+          'Do not use low-contrast muted text for critical system states.',
+          'Do not mix casual rounded consumer styling with flight-console telemetry.'
+        ]
+      },
+      'broadsheet': {
+        structure: 'Editorial print newspaper layout (`max-width: 1200px`) with a heavy accent-topped masthead and a 3-column grid (`1.1fr / 1.4fr / 0.9fr`) separated by vertical hairline column rules.',
+        gridCss: `.arch-broadsheet { max-width: 1200px; margin: 0 auto; padding: 24px 28px 60px; }
+.bs-masthead { border-top: 4px solid var(--d-accent); border-bottom: 2px solid var(--d-text); padding: 12px 0; }
+.bs-grid { display: grid; grid-template-columns: 1.1fr 1.4fr 0.9fr; gap: 26px; }`,
+        components: 'Editorial masthead, drop-cap lead paragraph, ruled pull-quote hero statistic, annotated editorial chart with source attribution, and "By The Numbers" right rail.',
+        dos: [
+          'Pair authoritative serif headlines with structured multi-column editorial hierarchy.',
+          'Include a prominent pull-quote metric and explicit chart source lines.',
+          'Separate vertical columns with crisp 1px rules rather than boxed cards.'
+        ],
+        donts: [
+          'Do not use rounded card containers or heavy drop shadows.',
+          'Do not omit editorial context (subheads, source lines, lead copy).',
+          'Do not crowd columns without clear vertical rule separation.'
+        ]
+      },
+      'bento': {
+        structure: 'Asymmetric 4-column modular tile grid (`max-width: 1340px`, `repeat(4, 1fr)`, `14px` gap) combining a 2-column hero chart tile, 1-column oversized KPI tiles, and a full-width attribution table tile.',
+        gridCss: `.arch-bento { max-width: 1340px; margin: 0 auto; padding: 24px 24px 56px; }
+.bento-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.bento-tile { background: var(--d-surface); border: 1px solid var(--d-border); border-radius: var(--d-radius); padding: 18px; }`,
+        components: 'Header with pill status badge, 2-span hero chart tile, giant-value 1-span KPI tiles, 2-span synthesis note tile, and 4-span sparkline attribution table.',
+        dos: [
+          'Vary tile spans (`span 1`, `span 2`, `span 4`) to create clear visual hierarchy.',
+          'Use consistent internal padding, hairline borders, and unified corner radius across all tiles.',
+          'Give each tile one clear focus (one chart, one giant KPI, or one structured table).'
+        ],
+        donts: [
+          'Do not cram multiple competing charts inside a single small tile.',
+          'Do not break grid alignment with mismatched gaps or inconsistent radii.',
+          'Do not overload tiles with redundant sub-headers.'
+        ]
+      },
+      'brutalist': {
+        structure: 'Neo-brutalist block layout (`max-width: 1320px`) using thick `3px` solid borders, hard `6px 6px 0` offset shadows, inverted accent banner, and a `1.3fr / 1fr` chart-and-table main grid.',
+        gridCss: `.arch-brutalist { max-width: 1320px; margin: 0 auto; padding: 24px 24px 56px; }
+.brut-box { background: var(--d-surface); border: 3px solid var(--d-border); box-shadow: 6px 6px 0 var(--d-border); padding: 16px; }
+.brut-main-grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 18px; }`,
+        components: 'Full-width inverted header box, numbered index tags (`01`–`06`), loud uppercase bold headings, stark bar charts, and high-contrast unsoftened tables.',
+        dos: [
+          'Use thick 2–3px solid borders and hard unblurred offset shadows (`6px 6px 0`).',
+          'Use bold uppercase labels, stark contrast, and numbered index badges.',
+          'Keep corners strictly sharp (`0px` radius) to preserve raw physicality.'
+        ],
+        donts: [
+          'Do not apply soft blurred drop shadows or subtle translucent glass effects.',
+          'Do not use low-contrast pastel text on light surfaces.',
+          'Do not dilute heavy structural frames with delicate hairline accents.'
+        ]
+      },
+      'hardware-scada': {
+        structure: 'Physical instrument chassis (`max-width: 1280px`) enclosing recessed inset readout bays (`box-shadow: inset 0 2px 5px rgba(0,0,0,0.16)`), glowing hardware LEDs, and a `1.35fr / 1fr` trace + bay readout.',
+        gridCss: `.arch-hardware { max-width: 1280px; margin: 0 auto; padding: 28px 24px 56px; }
+.hw-chassis { background: var(--d-surface); border: 2px solid var(--d-border); border-radius: var(--d-radius); padding: 22px; }
+.hw-bay { background: var(--d-surface2); border: 1px solid var(--d-border); border-radius: 4px; box-shadow: inset 0 2px 5px rgba(0,0,0,0.16); }`,
+        components: 'Outer hardware bezel chassis, tactile glowing status LEDs (`PWR`, `LOCK`, `WATCH`), recessed digital readout bays, and dual-channel oscilloscope trace.',
+        dos: [
+          'Distinguish outer instrument chassis (`--d-surface`) from recessed readout bays (`--d-surface2`) with inset shadows.',
+          'Use small glowing LED dots paired with crisp uppercase hardware labels.',
+          'Display numeric readouts in monospace inside recessed display windows.'
+        ],
+        donts: [
+          'Do not flatten the tactile depth between chassis and recessed readout bays.',
+          'Do not use editorial serif prose or loose magazine spacing.',
+          'Do not omit physical status indicators next to subsystem channels.'
+        ]
+      },
+      'retro-os': {
+        structure: '1990s desktop application window (`max-width: 1240px`) with 3D outset bevels, solid accent titlebar with window controls, menu bar (`File Edit View`), inset metric panels, and bottom status bar.',
+        gridCss: `.arch-retro { max-width: 1240px; margin: 0 auto; padding: 22px 18px 48px; }
+.retro-win { background: var(--d-surface); border-top: 2px solid #fff; border-left: 2px solid #fff; border-right: 2px solid var(--d-border); border-bottom: 2px solid var(--d-border); }
+.retro-inset { background: var(--d-surface2); border-top: 2px solid var(--d-border); border-left: 2px solid var(--d-border); border-right: 2px solid #fff; border-bottom: 2px solid #fff; }`,
+        components: 'Classic window titlebar with `[ _ ] [ □ ] [ X ]`, underlined mnemonic menu bar, 3D inset data wells, stepped bitmap-style telemetry chart, and status bar footer.',
+        dos: [
+          'Use authentic 2px directional bevels (light top/left for raised chrome, dark top/left for inset wells).',
+          'Include a recognizable window titlebar, menu bar, and bottom status bar.',
+          'Keep corners sharp (`0px`–`2px`) and shadows hard-edged.'
+        ],
+        donts: [
+          'Do not mix modern blur glassmorphism or large pill buttons into retro OS chrome.',
+          'Do not use smooth anti-aliased gradients where solid classic fills belong.',
+          'Do not drop the inset/outset border hierarchy.'
+        ]
+      },
+      'blueprint': {
+        structure: 'Engineering CAD drafting sheet (`max-width: 1380px`) over a coordinate grid with a formal 2px sheet border, `1.5fr / 1fr` schematic + spec schedule, bill of subsystems, and 4-cell bottom Title Block.',
+        gridCss: `.arch-blueprint { max-width: 1380px; margin: 0 auto; padding: 20px; font-family: var(--d-font-mono); }
+.bp-sheet { border: 2px solid var(--d-border); padding: 18px; background: var(--d-surface); }
+.bp-titleblock { border: 2px solid var(--d-border); margin-top: 18px; display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; }`,
+        components: 'Section/tolerance header strip, schematic linework plot with crosshair markers, dashed-rule specification schedule, indexed Bill of Subsystems, and formal CAD Title Block.',
+        dos: [
+          'Frame the entire dashboard inside a formal drafting sheet border with a bottom Title Block.',
+          'Use uppercase monospace labels, figure numbers (`FIG 1.0`), and tolerance/scale metadata.',
+          'Render charts as crisp schematic linework with crosshair data markers.'
+        ],
+        donts: [
+          'Do not use decorative drop shadows, soft rounded corners, or casual copy.',
+          'Do not omit formal drawing metadata (project title, drawing number, revision).',
+          'Do not use filled gradient area charts that obscure drafting linework.'
+        ]
+      }
+    };
+
+    function slugifyDesignName(name) {
+      return name
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '');
+    }
+
+    function getSkillFilename(preset) {
+      return `${slugifyDesignName(preset.name)}-SKILL.md`;
+    }
+
+    function yamlQuote(str) {
+      return `"${String(str).replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
+    }
+
+    function buildGoogleFontsSnippet(theme) {
+      const combined = `${theme.fontHead} ${theme.fontBody} ${theme.fontMono}`;
+      const families = [];
+      Object.entries(GOOGLE_FONT_FAMILIES).forEach(([name, query]) => {
+        if (combined.includes(name)) families.push(`family=${query}`);
+      });
+      if (!families.length) return '<!-- Uses system fonts only; no external font import required. -->';
+      return `<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?${families.join('&')}&display=swap" rel="stylesheet" />`;
+    }
+
+    /**
+     * Reusable UI Skill Template:
+     * Applies preset-specific design tokens, typography, archetype structure,
+     * chart encoding rules, surface effects, and Do/Don't guidelines.
+     */
+    function buildDesignSkillMarkdown(p) {
+      const t = p.theme;
+      const arch = ARCH_META[p.archetype];
+      const spec = ARCH_SKILL_SPECS[p.archetype] || ARCH_SKILL_SPECS.bento;
+      const slug = slugifyDesignName(p.name);
+      const designWidth = ARCH_DESIGN_WIDTH[p.archetype] || 1320;
+      const densityNote = DENSITY_GUIDE[p.density] || DENSITY_GUIDE.Med;
+      const fxBlock = t.extra && FX_CSS_SNIPPETS[t.extra]
+        ? `This preset enables the \`${t.extra}\` surface effect:\n\n\`\`\`css\n${FX_CSS_SNIPPETS[t.extra]}\n\`\`\``
+        : 'No background texture or CRT overlay is used; keep surfaces clean and crisp.';
+
+      const description = `Apply the "${p.name}" (${p.category}) dashboard UI design philosophy: ${p.philosophy.core} Best for: ${p.philosophy.when}`;
+
+      return `---
+name: ${slug}-dashboard-ui
+description: ${yamlQuote(description)}
+---
+
+# ${p.name} — Dashboard UI Skill
+
+> **Preset #${p.code}** · **Category:** ${p.category} · **Archetype:** ${arch.label} (\`${p.archetype}\`) · **Density:** ${p.density}
+
+Use this UI skill whenever the user asks to design, build, or restyle a dashboard, analytics view, or telemetry interface in the **${p.name}** visual philosophy.
+
+---
+
+## 1. Design Philosophy & Intent
+
+- **Core Philosophy:** ${p.philosophy.core}
+- **When to Use:** ${p.philosophy.when}
+- **Information Density (${p.density}):** ${densityNote}
+- **Target Desktop Canvas Width:** \`${designWidth}px\` (scale or stack cleanly on narrower viewports).
+
+---
+
+## 2. Visual Design Tokens (CSS Custom Properties)
+
+Bind these exact tokens to the dashboard root container (\`:root\` or \`.dashboard-stage\`):
+
+\`\`\`css
+:root {
+  --d-bg: ${t.bg};
+  --d-surface: ${t.surface};
+  --d-surface2: ${t.surface2};
+  --d-text: ${t.text};
+  --d-muted: ${t.muted};
+  --d-accent: ${t.accent};
+  --d-accent2: ${t.accent2};
+  --d-border: ${t.border};
+  --d-font-head: ${t.fontHead};
+  --d-font-body: ${t.fontBody};
+  --d-font-mono: ${t.fontMono};
+  --d-radius: ${t.radius};
+  --d-shadow: ${t.shadow};
+}
+\`\`\`
+
+| Token | Value | Semantic Role |
+| :--- | :--- | :--- |
+| \`--d-bg\` | \`${t.bg}\` | Primary stage / canvas background |
+| \`--d-surface\` | \`${t.surface}\` | Primary panel, card, or window surface |
+| \`--d-surface2\` | \`${t.surface2}\` | Secondary inset well, table header, or recessed bay |
+| \`--d-text\` | \`${t.text}\` | Primary foreground text and high-emphasis values |
+| \`--d-muted\` | \`${t.muted}\` | Secondary labels, captions, timestamps, and axis ticks |
+| \`--d-accent\` | \`${t.accent}\` | Primary highlight, focal series, and active chrome |
+| \`--d-accent2\` | \`${t.accent2}\` | Secondary series, comparison delta, or supporting highlight |
+| \`--d-border\` | \`${t.border}\` | Structural rules, dividers, and container outlines |
+| \`--d-radius\` | \`${t.radius}\` | Corner radius for panels and controls |
+| \`--d-shadow\` | \`${t.shadow}\` | Elevation or hard-offset shadow treatment |
+
+---
+
+## 3. Typography & Numeric Formatting
+
+- **Display / Headings:** \`${t.fontHead}\`
+- **Body / Prose / Labels:** \`${t.fontBody}\`
+- **Telemetry / Code / Tabular Data:** \`${t.fontMono}\`
+- **Numeric Alignment:** Always apply \`font-variant-numeric: tabular-nums;\` to KPI figures, tables, deltas, and axis ticks so digits align vertically without jitter.
+
+### Font Import
+
+\`\`\`html
+${buildGoogleFontsSnippet(t)}
+\`\`\`
+
+---
+
+## 4. Layout Architecture — ${arch.label}
+
+- **Layout Rule:** ${arch.rule}
+- **Structural Skeleton:** ${spec.structure}
+- **Signature Components:** ${spec.components}
+
+### Reference Layout CSS
+
+\`\`\`css
+${spec.gridCss}
+\`\`\`
+
+---
+
+## 5. Data Visualization & Chart Encoding
+
+- **Chart Rule:** ${arch.chart}
+- **Series Color Mapping:**
+  - Primary series / focal metric: \`var(--d-accent)\` (\`${t.accent}\`)
+  - Secondary comparison series: \`var(--d-accent2)\` (\`${t.accent2}\`)
+  - Baseline / reference series: \`var(--d-muted)\` (\`${t.muted}\`)
+  - Axes, rules, and subtle reference bands: \`var(--d-border)\` (\`${t.border}\`) and \`var(--d-text)\` (\`${t.text}\`)
+- **Responsive SVGs:** Render charts with clean \`viewBox\` scaling (\`width: 100%; height: auto;\`) and wrap wide data tables in horizontal scroll containers on narrow viewports.
+
+---
+
+## 6. Surface Styling & Special Effects
+
+- **Corner Radius:** \`${t.radius}\`
+- **Elevation / Shadow:** \`${t.shadow}\`
+- **Special Surface Effect:** ${t.extra ? `\`${t.extra}\`` : 'None'}
+
+${fxBlock}
+
+---
+
+## 7. Implementation Guidelines
+
+### Do
+${spec.dos.map(item => `- ${item}`).join('\n')}
+
+### Don't
+${spec.donts.map(item => `- ${item}`).join('\n')}
+
+### Pre-Delivery Verification Checklist
+- [ ] All CSS custom properties in Section 2 are applied verbatim without drifting to generic default colors.
+- [ ] Primary typography (\`${t.fontHead}\` / \`${t.fontBody}\` / \`${t.fontMono}\`) and \`tabular-nums\` are active on all metrics and tables.
+- [ ] Layout structure follows the **${arch.label}** (\`${p.archetype}\`) architecture and **${p.density}** density profile.
+- [ ] Charts follow the encoding rules (\`${arch.chart}\`) and remain legible across desktop (\`${designWidth}px\`) and mobile viewports.
+`;
+    }
+
+    /**
+     * Master UI Skill Generator for "Download All as Skill" under All 100.
+     * Bundles the reusable UI skill template, all 14 layout archetypes,
+     * and the complete specification catalog for all 100 dashboard presets.
+     */
+    function buildAllDesignsSkillMarkdown() {
+      const categories = [...new Set(PRESETS.map(p => p.category))];
+      const archSections = Object.entries(ARCH_META).map(([key, meta]) => {
+        const spec = ARCH_SKILL_SPECS[key];
+        const width = ARCH_DESIGN_WIDTH[key] || 1320;
+        return `### \`${key}\` — ${meta.label}
+- **Target Width:** \`${width}px\`
+- **Layout Rule:** ${meta.rule}
+- **Chart Encoding:** ${meta.chart}
+- **Structure:** ${spec.structure}
+- **Signature Components:** ${spec.components}
+- **Do:** ${spec.dos.join(' ')}
+- **Don't:** ${spec.donts.join(' ')}`;
+      }).join('\n\n');
+
+      const categorySections = categories.map((cat, catIdx) => {
+        const items = PRESETS.filter(p => p.category === cat);
+        const rows = items.map(p => {
+          const t = p.theme;
+          const slug = slugifyDesignName(p.name);
+          const fx = t.extra ? ` · **FX:** \`${t.extra}\`` : '';
+          return `#### ${p.code}. ${p.name} (\`${slug}\`)
+- **Archetype:** \`${p.archetype}\` · **Density:** ${p.density}${fx}
+- **Philosophy:** ${p.philosophy.core}
+- **When to Use:** ${p.philosophy.when}
+- **Palette:** \`bg: ${t.bg}\` | \`surface: ${t.surface}\` | \`surface2: ${t.surface2}\` | \`text: ${t.text}\` | \`muted: ${t.muted}\` | \`accent: ${t.accent}\` | \`accent2: ${t.accent2}\` | \`border: ${t.border}\`
+- **Typography & Chrome:** \`head: ${t.fontHead}\` | \`body: ${t.fontBody}\` | \`mono: ${t.fontMono}\` | \`radius: ${t.radius}\` | \`shadow: ${t.shadow}\``;
+        }).join('\n\n');
+        return `### Category ${catIdx + 1}: ${cat}\n\n${rows}`;
+      }).join('\n\n---\n\n');
+
+      return `---
+name: 100-dashboard-designs-ui
+description: "Master dashboard UI design skill containing the reusable UI skill template, all 14 structural layout archetypes, and all 100 named dashboard design philosophies (palettes, typography, radii, shadows, densities, and chart rules) from HELIOS-9. Use when designing, theming, comparing, or switching between dashboard UI styles."
+---
+
+# 100 Dashboard Design Philosophies — Master UI Skill
+
+This master skill packages all **100 dashboard design philosophies** across **10 categories** and **14 structural layout archetypes** into a single reusable UI specification.
+
+---
+
+## 1. How to Use This Skill
+
+1. **Select a Preset (001–100):** Match the user's domain, audience, and tone to one of the 100 presets below (or let the user name a preset directly).
+2. **Apply Its Layout Archetype:** Build the page skeleton using the preset's \`archetype\` from Section 3 (e.g., \`tufte\`, \`bloomberg\`, \`stephen-few\`, \`bento\`, \`blueprint\`).
+3. **Bind the Preset's CSS Custom Properties:** Inject the preset's exact \`--d-*\` tokens into \`:root\` using the template in Section 2.
+4. **Enforce Density, Typography & Chart Encoding:** Apply \`font-variant-numeric: tabular-nums;\`, the archetype's chart style, and any special surface effect (\`fx-scanlines\`, \`fx-grid-bg\`, or \`fx-paper-grain\`).
+
+---
+
+## 2. Reusable UI Skill Token Template
+
+\`\`\`css
+:root {
+  --d-bg: /* preset bg */;
+  --d-surface: /* preset surface */;
+  --d-surface2: /* preset surface2 */;
+  --d-text: /* preset text */;
+  --d-muted: /* preset muted */;
+  --d-accent: /* preset accent */;
+  --d-accent2: /* preset accent2 */;
+  --d-border: /* preset border */;
+  --d-font-head: /* preset fontHead */;
+  --d-font-body: /* preset fontBody */;
+  --d-font-mono: /* preset fontMono */;
+  --d-radius: /* preset radius */;
+  --d-shadow: /* preset shadow */;
+}
+\`\`\`
+
+### Special Surface Effects (Apply When Preset Specifies \`FX\`)
+
+\`\`\`css
+${Object.values(FX_CSS_SNIPPETS).join('\n\n')}
+\`\`\`
+
+### Information Density Profiles
+- **Low:** ${DENSITY_GUIDE.Low}
+- **Med:** ${DENSITY_GUIDE.Med}
+- **High:** ${DENSITY_GUIDE.High}
+- **Ultra:** ${DENSITY_GUIDE.Ultra}
+
+---
+
+## 3. The 14 Structural Layout Archetypes
+
+${archSections}
+
+---
+
+## 4. All 100 Dashboard Design Presets
+
+${categorySections}
+`;
+    }
+
+    let toastTimer = null;
+    function showExportToast(message) {
+      const toast = document.getElementById('export-toast');
+      if (!toast) return;
+      toast.textContent = `✓ ${message}`;
+      toast.classList.add('visible');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('visible');
+      }, 2600);
+    }
+
+    function downloadMarkdownFile(filename, content) {
+      const blob = new Blob([content], { type: 'text/markdown;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showExportToast(`Downloaded ${filename}`);
+    }
+
+    function exportPresetSkill(index) {
+      const preset = PRESETS[(index + PRESETS.length) % PRESETS.length];
+      if (!preset) return;
+      downloadMarkdownFile(getSkillFilename(preset), buildDesignSkillMarkdown(preset));
+    }
+
+    function exportAllPresetsSkill() {
+      downloadMarkdownFile('100-dashboard-designs-SKILL.md', buildAllDesignsSkillMarkdown());
     }
 
     // Render 100-Style Gallery Modal
@@ -2327,9 +3083,13 @@
             </div>
           </div>
           <div class="swatch-title">${p.code} · ${p.name}</div>
-          <div class="swatch-meta">
-            <span>${p.archetype}</span>
-            <span>${p.density}</span>
+          <div class="swatch-footer">
+            <div class="swatch-meta">
+              <span>${p.archetype}</span>
+              <span>·</span>
+              <span>${p.density}</span>
+            </div>
+            <button type="button" class="swatch-export-btn" data-export-idx="${p.id - 1}" title="Download ${getSkillFilename(p)}">⬇ SKILL.md</button>
           </div>
         </div>`;
       }).join('');
@@ -2338,6 +3098,13 @@
         card.addEventListener('click', () => {
           renderPreset(Number(card.dataset.idx));
           galleryModal.classList.remove('open');
+        });
+      });
+
+      galleryGrid.querySelectorAll('.swatch-export-btn').forEach(btn => {
+        btn.addEventListener('click', e => {
+          e.stopPropagation();
+          exportPresetSkill(Number(btn.dataset.exportIdx));
         });
       });
     }
@@ -2380,6 +3147,8 @@
       renderGallery();
       gallerySearch.focus();
     });
+    document.getElementById('btn-export-skill').addEventListener('click', () => exportPresetSkill(currentIndex));
+    document.getElementById('btn-download-all-skill').addEventListener('click', exportAllPresetsSkill);
     document.getElementById('btn-close-gallery').addEventListener('click', () => galleryModal.classList.remove('open'));
     galleryModal.addEventListener('click', e => { if (e.target === galleryModal) galleryModal.classList.remove('open'); });
     gallerySearch.addEventListener('input', renderGallery);
@@ -2410,6 +3179,7 @@
       else if (e.key === 'ArrowLeft') renderPreset(currentIndex - 1);
       else if (e.key.toLowerCase() === 'r') document.getElementById('btn-random').click();
       else if (e.key.toLowerCase() === 'g') document.getElementById('btn-gallery').click();
+      else if (e.key.toLowerCase() === 'e') exportPresetSkill(currentIndex);
       else if (e.key.toLowerCase() === 'f') fitBtn.click();
       else if (e.key.toLowerCase() === 'i') document.getElementById('btn-phil').click();
       else if (e.key === 'Escape') galleryModal.classList.remove('open');
