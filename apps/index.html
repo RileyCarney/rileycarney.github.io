@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.github.com; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';"
+  />
+
+  <title>APPS.EXE — carn.si/apps/ Application Hub</title>
+  <meta
+    name="description"
+    content="Dynamic application hub for carn.si/apps/ — auto-discovers, inspects, benchmarks, and launches all web applications in the apps directory."
+  />
+  <meta name="author" content="Riley Carney" />
+  <link rel="canonical" href="https://carn.si/apps/" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=JetBrains+Mono:wght@400;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="apps.css" />
+</head>
+<body>
+  <a href="#apps-table" class="skip-link">Skip to applications table</a>
+
+  <main id="dashboard-stage" class="arch-retro tabular">
+    <div id="retro-win-frame" class="retro-win-frame">
+      <div id="retro-win" class="retro-win" role="region" aria-label="carn.si Applications Hub Window">
+        <!-- Classic 1990s Window Titlebar -->
+        <header class="retro-titlebar">
+          <div class="retro-titlebar-left">
+            <span class="titlebar-glyph" aria-hidden="true">&#9632;</span>
+            <h1 class="retro-titlebar-title">
+              APPS.EXE &mdash; carn.si/apps/ Dynamic Application Hub
+            </h1>
+          </div>
+          <div class="retro-win-controls" role="group" aria-label="Window controls">
+            <button
+              id="win-minimize"
+              class="win-ctrl-btn"
+              type="button"
+              title="Minimize / restore window body"
+              aria-label="Minimize or restore window body"
+              aria-pressed="false"
+            >[ _ ]</button>
+            <button
+              id="win-maximize"
+              class="win-ctrl-btn"
+              type="button"
+              title="Toggle full viewport width"
+              aria-label="Toggle full viewport width"
+              aria-pressed="false"
+            >[ &#9633; ]</button>
+            <a
+              id="win-close"
+              class="win-ctrl-btn"
+              href="../index.html"
+              title="Close and return to carn.si"
+              aria-label="Close and return to carn.si home"
+            >[ X ]</a>
+          </div>
+        </header>
+
+        <!-- Underlined Mnemonic Menu Bar -->
+        <nav class="retro-menubar" aria-label="Application Menu Bar">
+          <div class="menubar-menus" role="menubar">
+            <div class="menu-item-wrap">
+              <button type="button" class="menu-trigger" data-menu="file" aria-haspopup="true" aria-expanded="false">
+                <u>F</u>ile
+              </button>
+              <div id="menu-file" class="menu-dropdown" role="menu" hidden>
+                <button type="button" class="menu-action" role="menuitem" data-action="rescan">Rescan ./apps/ Directory</button>
+                <button type="button" class="menu-action" role="menuitem" data-action="rescan-fresh">Force Live Scan (Bypass Cache)</button>
+                <hr class="menu-sep" />
+                <button type="button" class="menu-action" role="menuitem" data-action="export-json">Export Catalog (JSON)</button>
+                <button type="button" class="menu-action" role="menuitem" data-action="export-csv">Export Catalog (CSV)</button>
+                <hr class="menu-sep" />
+                <a class="menu-action" role="menuitem" href="../index.html">Return to carn.si Home</a>
+                <a class="menu-action" role="menuitem" href="../portfolio/index.html">Open Portfolio / CV</a>
+              </div>
+            </div>
+
+            <div class="menu-item-wrap">
+              <button type="button" class="menu-trigger" data-menu="edit" aria-haspopup="true" aria-expanded="false">
+                <u>E</u>dit
+              </button>
+              <div id="menu-edit" class="menu-dropdown" role="menu" hidden>
+                <button type="button" class="menu-action" role="menuitem" data-action="focus-filter">Filter Applications (/)</button>
+                <button type="button" class="menu-action" role="menuitem" data-action="reset-filters">Reset Filter &amp; Sort</button>
+                <hr class="menu-sep" />
+                <button type="button" class="menu-action" role="menuitem" data-action="copy-url">Copy Selected App URL</button>
+              </div>
+            </div>
+
+            <div class="menu-item-wrap">
+              <button type="button" class="menu-trigger" data-menu="view" aria-haspopup="true" aria-expanded="false">
+                <u>V</u>iew
+              </button>
+              <div id="menu-view" class="menu-dropdown" role="menu" hidden>
+                <button type="button" class="menu-action" role="menuitem" data-action="toggle-telemetry">Toggle Telemetry &amp; Log Panel</button>
+                <button type="button" class="menu-action" role="menuitem" data-action="toggle-runner-size">Toggle Tall App Viewport</button>
+                <button type="button" class="menu-action" role="menuitem" data-action="close-runner">Unload Embedded App</button>
+              </div>
+            </div>
+
+            <div class="menu-item-wrap">
+              <button type="button" class="menu-trigger" data-menu="launch" aria-haspopup="true" aria-expanded="false">
+                <u>L</u>aunch
+              </button>
+              <div id="menu-launch" class="menu-dropdown" role="menu" hidden>
+                <span class="menu-empty">Scanning ./apps/...</span>
+              </div>
+            </div>
+
+            <div class="menu-item-wrap">
+              <button type="button" class="menu-trigger" data-menu="help" aria-haspopup="true" aria-expanded="false">
+                <u>H</u>elp
+              </button>
+              <div id="menu-help" class="menu-dropdown" role="menu" hidden>
+                <button type="button" class="menu-action" role="menuitem" data-action="toggle-about">About Dynamic Discovery</button>
+                <a class="menu-action" role="menuitem" href="https://github.com/RileyCarney/rileycarney.github.io/tree/main/apps" target="_blank" rel="noopener noreferrer">Browse /apps/ on GitHub</a>
+              </div>
+            </div>
+          </div>
+
+          <div class="menubar-crumbs" aria-label="Breadcrumb">
+            <a href="../index.html">carn.si</a>
+            <span aria-hidden="true">/</span>
+            <span class="crumb-current">apps/</span>
+          </div>
+        </nav>
+
+        <!-- Main Window Body -->
+        <div id="retro-win-body" class="retro-body">
+          <!-- Collapsible About / Discovery Help Panel -->
+          <section id="about-panel" class="retro-inset about-panel" aria-label="About Dynamic Discovery" hidden>
+            <div class="panel-header-row">
+              <strong>Index of /apps/ &mdash; Dynamic Discovery Specification</strong>
+              <button type="button" id="close-about-btn" class="retro-btn retro-btn-sm">Close</button>
+            </div>
+            <p class="about-copy">
+              This hub automatically enumerates subdirectories under <code>./apps/</code> without requiring manual edits:
+              (1) queries the GitHub Git Trees API for <code>RileyCarney/rileycarney.github.io</code> to discover any app folder containing an HTML entry file,
+              (2) crawls same-origin site links in <code>../index.html</code> for unpushed local branches, and
+              (3) fetches each discovered entry HTML file on-origin to read its live <code>&lt;title&gt;</code>, <code>&lt;meta name="description"&gt;</code>, payload size, CSP posture, and response latency.
+            </p>
+          </section>
+
+          <!-- High-Density 4-KPI Inset Telemetry Strip -->
+          <section class="retro-kpi-grid" aria-label="Directory Summary Metrics">
+            <div class="retro-inset kpi-cell">
+              <div class="kpi-label">MOUNTED APPLICATIONS</div>
+              <div id="kpi-count" class="kpi-value mono">--</div>
+              <div id="kpi-count-delta" class="kpi-delta">Scanning ./apps/...</div>
+            </div>
+            <div class="retro-inset kpi-cell">
+              <div class="kpi-label">HTTP PROBE HEALTH</div>
+              <div id="kpi-health" class="kpi-value mono">--</div>
+              <div id="kpi-health-delta" class="kpi-delta">Awaiting response</div>
+            </div>
+            <div class="retro-inset kpi-cell">
+              <div class="kpi-label">MEAN PROBE LATENCY</div>
+              <div id="kpi-latency" class="kpi-value mono">-- ms</div>
+              <div id="kpi-latency-delta" class="kpi-delta">Min / Max pending</div>
+            </div>
+            <div class="retro-inset kpi-cell">
+              <div class="kpi-label">TOTAL ENTRY PAYLOAD</div>
+              <div id="kpi-payload" class="kpi-value mono">-- KB</div>
+              <div id="kpi-payload-delta" class="kpi-delta">Entry HTML aggregate</div>
+            </div>
+          </section>
+
+          <!-- Filter & Directory Control Toolbar -->
+          <section class="retro-toolbar" aria-label="Directory Filter Controls">
+            <div class="toolbar-group">
+              <label for="app-filter" class="toolbar-label">Filter:</label>
+              <input
+                id="app-filter"
+                class="retro-input"
+                type="search"
+                placeholder="name, folder, path, description..."
+                autocomplete="off"
+                spellcheck="false"
+              />
+              <label for="app-sort" class="toolbar-label">Sort:</label>
+              <select id="app-sort" class="retro-select">
+                <option value="name:asc">Name (A&ndash;Z)</option>
+                <option value="name:desc">Name (Z&ndash;A)</option>
+                <option value="size:desc">Entry Size (Largest)</option>
+                <option value="size:asc">Entry Size (Smallest)</option>
+                <option value="latency:asc">Probe Latency (Fastest)</option>
+                <option value="slug:asc">Folder Slug (A&ndash;Z)</option>
+              </select>
+            </div>
+            <div class="toolbar-group toolbar-actions">
+              <span id="filter-count" class="toolbar-meta mono">0 / 0 rows</span>
+              <button id="btn-rescan" class="retro-btn" type="button">Rescan ./apps/</button>
+            </div>
+          </section>
+
+          <!-- 1996 Raw HTML Directory Table -->
+          <section class="retro-inset table-section" aria-label="Discovered Applications Table">
+            <div class="panel-header-row">
+              <strong>Index of /apps/ &mdash; Application Directory Table</strong>
+              <span id="table-source-note" class="mono muted-note">Discovery: initializing...</span>
+            </div>
+            <div class="table-scroll">
+              <table id="apps-table" class="raw-html-table" border="1" cellpadding="4" cellspacing="0">
+                <thead>
+                  <tr>
+                    <th scope="col" class="col-idx">
+                      <button type="button" class="th-sort" data-sort-key="idx">IDX</button>
+                    </th>
+                    <th scope="col" class="col-app">
+                      <button type="button" class="th-sort" data-sort-key="name">Application <span class="sort-ind" aria-hidden="true"></span></button>
+                    </th>
+                    <th scope="col" class="col-path">
+                      <button type="button" class="th-sort" data-sort-key="slug">Directory / Entry <span class="sort-ind" aria-hidden="true"></span></button>
+                    </th>
+                    <th scope="col" class="col-size num">
+                      <button type="button" class="th-sort" data-sort-key="size">Payload <span class="sort-ind" aria-hidden="true"></span></button>
+                    </th>
+                    <th scope="col" class="col-probe num">
+                      <button type="button" class="th-sort" data-sort-key="latency">Probe <span class="sort-ind" aria-hidden="true"></span></button>
+                    </th>
+                    <th scope="col" class="col-source">
+                      <button type="button" class="th-sort" data-sort-key="source">Source <span class="sort-ind" aria-hidden="true"></span></button>
+                    </th>
+                    <th scope="col" class="col-actions">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="apps-tbody">
+                  <tr>
+                    <td colspan="7" class="table-empty-cell mono">
+                      Probing ./apps/ directory and inspecting application entry points...
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- Dynamic Embedded App Runner (Loads Any Discovered App In-Place) -->
+          <section id="runner-section" class="retro-inset runner-section" aria-label="Embedded Application Loader" hidden>
+            <div class="runner-bar">
+              <div class="runner-bar-left">
+                <strong id="runner-title">Application Viewport</strong>
+                <span class="mono runner-address-label">URL:</span>
+                <code id="runner-url" class="runner-url mono">./</code>
+              </div>
+              <div class="runner-bar-controls">
+                <button id="runner-reload" class="retro-btn retro-btn-sm" type="button">Reload</button>
+                <button id="runner-height" class="retro-btn retro-btn-sm" type="button" aria-pressed="false">Expand Height</button>
+                <a id="runner-open-tab" class="retro-btn retro-btn-sm" href="#" target="_blank" rel="noopener noreferrer">Open Full Page &#8599;</a>
+                <button id="runner-close" class="retro-btn retro-btn-sm" type="button">Unload [ X ]</button>
+              </div>
+            </div>
+            <div class="runner-frame-well">
+              <iframe
+                id="app-viewport"
+                class="runner-iframe"
+                title="Embedded application viewport"
+                loading="eager"
+              ></iframe>
+            </div>
+          </section>
+
+          <!-- Secondary Retro Main Grid: Stepped Bitmap Telemetry Chart + Inspector & Log -->
+          <section id="telemetry-section" class="retro-main-grid" aria-label="Benchmark Telemetry and Discovery Inspector">
+            <div class="retro-inset telemetry-panel">
+              <div class="panel-header-row">
+                <strong>Entry Payload (KB) &amp; Probe Latency (ms) &mdash; Stepped Telemetry</strong>
+                <div class="chart-legend mono">
+                  <span class="legend-item"><span class="legend-swatch swatch-primary" aria-hidden="true"></span>Payload KB</span>
+                  <span class="legend-item"><span class="legend-swatch swatch-secondary" aria-hidden="true"></span>Latency ms</span>
+                  <span class="legend-item"><span class="legend-swatch swatch-muted" aria-hidden="true"></span>Mean KB</span>
+                </div>
+              </div>
+              <div id="telemetry-chart-wrap" class="svg-wrap" role="img" aria-label="Stepped telemetry chart of application payload sizes and probe latencies">
+                <!-- Dynamically rendered SVG -->
+              </div>
+              <div id="chart-caption" class="chart-caption mono">
+                Awaiting live probe telemetry...
+              </div>
+            </div>
+
+            <div class="retro-inset inspector-panel">
+              <div class="panel-header-row">
+                <strong>Selected Application Inspector &amp; Scan Log</strong>
+                <span id="inspector-slug" class="mono muted-note">none</span>
+              </div>
+              <div class="table-scroll">
+                <table class="inspector-table" border="1" cellpadding="3" cellspacing="0">
+                  <tbody id="inspector-tbody">
+                    <tr><th>Title</th><td class="mono">--</td></tr>
+                    <tr><th>Entry File</th><td class="mono">--</td></tr>
+                    <tr><th>Folder Files</th><td class="mono">--</td></tr>
+                    <tr><th>CSP / Network</th><td class="mono">--</td></tr>
+                    <tr><th>Probe Status</th><td class="mono">--</td></tr>
+                    <tr><th>Discovery</th><td class="mono">--</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="log-heading mono">DISCOVERY PIPELINE LOG</div>
+              <pre id="discovery-log" class="discovery-log mono" aria-live="polite"></pre>
+            </div>
+          </section>
+        </div>
+
+        <!-- Classic Bottom Status Bar -->
+        <footer class="retro-statusbar" role="contentinfo">
+          <div class="status-cell status-primary" id="status-main">Ready | Initializing ./apps/ scan...</div>
+          <div class="status-cell mono" id="status-scan-time">SCAN: --:--:--</div>
+          <div class="status-cell mono" id="status-mem">MEM: 640K OK | 1996 HTML TABLE</div>
+        </footer>
+      </div>
+    </div>
+  </main>
+
+  <noscript>
+    <div class="arch-retro">
+      <div class="retro-win-frame">
+        <div class="retro-win">
+          <div class="retro-titlebar">
+            <span>&#9632; APPS.EXE &mdash; Static Fallback (JavaScript Disabled)</span>
+            <span>[ X ]</span>
+          </div>
+          <div class="retro-body">
+            <div class="retro-inset">
+              <p>JavaScript is disabled, so live <code>./apps/</code> directory discovery cannot execute. Direct links to known applications:</p>
+              <ul>
+                <li><a href="./dashboard-design/100_dashboard_designs.html">Dashboard UI Design (./dashboard-design/100_dashboard_designs.html)</a></li>
+                <li><a href="./har-analyzer/index.html">HAR Analyzer &amp; Sanitizer (./har-analyzer/index.html)</a></li>
+                <li><a href="./is-it-true/index.html">Is It True? (./is-it-true/index.html)</a></li>
+                <li><a href="./rc-typing/index.html">rc-typing WPM Test (./rc-typing/index.html)</a></li>
+              </ul>
+              <p><a href="../index.html">&larr; Return to carn.si</a></p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </noscript>
+
+  <script src="apps.js" defer></script>
+</body>
+</html>

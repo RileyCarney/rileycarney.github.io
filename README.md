@@ -1,6 +1,6 @@
 # Riley Carney — Official Professional Portfolio & Curriculum Vitae
 
-> Source code for [rileycarney.github.io](https://rileycarney.github.io)
+> Source code for [carn.si](https://carn.si) (`rileycarney.github.io`)
 
 Official curriculum vitae and engineering portfolio for **Riley Carney** — IT Systems Engineer & Principal Product Support Engineer based in Seattle, WA.
 
@@ -35,16 +35,30 @@ A high-performance, accessible, and minimalist single-page static site engineere
 ## Project Structure
 
 ```text
-RileyCarneySite/
+rileycarney.github.io/
 ├── .git/
-├── assets/
-│   ├── profile.jpg                      # Official portrait photograph
+├── CNAME                                    # Custom domain (carn.si)
+├── index.html                               # Root landing page (white logo bg + Hilbert curve "carn.si")
 ├── css/
-│   └── style.css                        # Complete design system & print stylesheet
+│   └── landing.css                          # Landing page styles
 ├── js/
-│   └── main.js                          # Navigation controller & utilities
-├── index.html                           # Semantic HTML structure & Schema.org JSON-LD
-├── README.md                            # Documentation
+│   └── landing.js                           # White logo processor & 1D -> 2D Hilbert curve animation
+├── assets/
+│   ├── LogoReduced.jpg                      # Emblem rendered in monochrome white on landing page
+│   ├── profile.jpg                          # Official portrait photograph
+│   └── AGY-CLI-Blog---Wide.png              # Footer banner image
+├── portfolio/
+│   ├── index.html                           # Official CV & portfolio (Schema.org JSON-LD)
+│   ├── css/style.css                        # Complete design system & print stylesheet
+│   └── js/main.js                           # Navigation controller & utilities
+├── apps/
+│   ├── dashboard-design/                    # 100 Dashboard Designs
+│   ├── har-analyzer/                        # Client-side HAR Analyzer & Sanitizer
+│   ├── is-it-true/                          # Code truthiness quiz
+│   └── rc-typing/                           # WPM typing benchmark
+├── dashboard-design/, har-analyzer/,        # Lightweight redirect stubs for legacy app URLs
+│   is-it-true/, rc-typing/
+└── README.md                                # Documentation
 ```
 
 ---
@@ -71,7 +85,7 @@ Start-Process index.html
 Configured for continuous deployment via **GitHub Pages**:
 - **Branch**: `main`
 - **Folder**: `/ (root)`
-- **URL**: `https://rileycarney.github.io`
+- **URL**: `https://carn.si` (`https://carn.si/portfolio/`, `https://carn.si/apps/...`)
 
 ---
 
