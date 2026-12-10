@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; font-src 'none'; object-src 'none'; media-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none';" />
+<meta name="referrer" content="no-referrer" />
+<title>RC Travel — Offline US Domestic Travel Planner</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230d6e6e'/%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%23fff' stroke-width='2'/%3E%3Cpolygon points='16,8 19,16 16,24 13,16' fill='%23fff'/%3E%3C/svg%3E" />
+<style>
+:root{--bg:#f4f6f8;--sf:#fff;--s2:#edf1f5;--bd:#d5dde6;--b2:#b4c2d0;--tx:#14202b;--mu:#506070;--ac:#0d6e6e;--ah:#095454;--as:#e2f3f2;--af:#fff;--ok:#147a3f;--os:#e5f6ec;--wn:#a65200;--ws:#fef3e2;--dg:#b42318;--ds:#fdecec;--in:#1558a6;--is:#e8f1fc;--r:10px;--rs:6px;--fn:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;--mn:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+:root[data-theme="dark"]{--bg:#0e141a;--sf:#161f28;--s2:#1f2b37;--bd:#2c3a48;--b2:#415568;--tx:#e8eef4;--mu:#98a9ba;--ac:#2dd4bf;--ah:#5eead4;--as:#103234;--af:#062121;--ok:#4ade80;--os:#122e1f;--wn:#fbbf24;--ws:#33250c;--dg:#f87171;--ds:#36171a;--in:#60a5fa;--is:#14263f}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;font:16px/1.5 var(--fn);background:var(--bg);color:var(--tx);min-height:100vh;display:flex;flex-direction:column;overflow-x:hidden}
+.skip{position:absolute;left:-9999px;top:0;background:var(--ac);color:var(--af);padding:.5rem .9rem;z-index:99;text-decoration:none}.skip:focus{left:.5rem;top:.5rem}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+:focus-visible{outline:2.5px solid var(--ac);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+.hdr,.nav,.ftr,.card,.dc,.tpnl,.ci,.fi,.btn,.ch,dialog.modal,.ring-in{background:var(--sf)}
+.seg,.sub,.kb,.ncnt,.pt,.dh,th,.ci.done,.bg-muted{background:var(--s2)}
+.card,.dc,.sub,.kb,.seg,.pt,.ci,.fi,.srw{border:1px solid var(--bd)}
+.skip,.seg,.bn,.sub,.kb,.btn,.ci,.fi,.srw,.toast,input,select,textarea{border-radius:var(--rs)}
+.card,.dc,.tpnl,dialog.modal{border-radius:var(--r)}
+.ncnt,.bg,.ch,.pt,.pf{border-radius:99px}
+.skip,.seg button,.ntab,label.fld,.btn,.ch,.ct,.toast,.ring-in span{font-weight:600}
+.ncnt,.bg,.kl,.bt,.kv,.t-ok,.t-no{font-weight:700}
+.mu,.brand span,.seg button,.ntab,.ncnt,label.fld,.bgh,.ring-in span,.kl,.bt,th,.ftr,.bg-muted{color:var(--mu)}
+.mn,.ncnt,.ring,.kv{font-family:var(--mn)}
+.hctl,.tw,.ch,.bg,input,select,textarea{max-width:100%}
+.g2>*,.g3>*,.g4>*,.card,.dc,.sub,.kb,label.fld,.f1{min-width:0}
+.seg button,.ntab,.btn,.ch,.flnk,input[type="checkbox"],.cki{cursor:pointer}
+.seg button,.ntab,.btn,.ch,.flnk{font-family:inherit}
+.ntab,.btn,.bg,.ch,.cki{display:inline-flex;align-items:center}
+.hin,.nl,.fin,main,.bn{max-width:1180px;margin:0 auto}
+.hin,.sh,.dh,.fin,.rb,.bt{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.45rem}
+.brand,.hctl,.row{display:flex;flex-wrap:wrap;align-items:center;gap:.42rem}
+.hdr{border-bottom:1px solid var(--bd);position:sticky;top:0;z-index:40}.hin{padding:.55rem 1rem}
+.brand svg{width:28px;height:28px;flex-shrink:0}.brand h1{font-size:1.05rem;margin:0}.brand span{font-size:.71rem;display:block;line-height:1.1}
+.tpick{min-width:140px;max-width:230px}.seg{display:inline-flex;padding:2px}
+.seg button{border:0;background:0;padding:.26rem .55rem;font-size:.77rem;border-radius:4px}.seg button[aria-pressed="true"]{background:var(--ac);color:var(--af)}
+.nav{border-bottom:1px solid var(--bd);overflow-x:auto}.nl{padding:0 .75rem;display:flex;gap:.1rem;min-width:max-content}
+.ntab{border:0;background:0;padding:.62rem .7rem;font-size:.84rem;border-bottom:2.5px solid transparent;gap:.3rem;white-space:nowrap}.ntab:hover,.bgh:hover{color:var(--tx)}.ntab[aria-selected="true"]{color:var(--ac);border-bottom-color:var(--ac)}
+.ncnt{font-size:.69rem;padding:.04rem .34rem}.ncnt.al,.bg-danger{background:var(--ds);color:var(--dg)}
+main{width:100%;padding:1rem 1rem 2rem;flex:1}
+.bn{margin-top:.6rem;padding:.55rem .85rem;font-size:.85rem;border:1px solid transparent}.bn-w{background:var(--ws);color:var(--wn);border-color:var(--wn)}.bn-d{background:var(--ds);color:var(--dg);border-color:var(--dg)}.bn-i{background:var(--is);color:var(--in);border-color:var(--in)}.bn0{margin:0 0 .85rem}
+h2{font-size:1.2rem;margin:0 0 .25rem}h3{font-size:.97rem;margin:0 0 .4rem}h4{font-size:.87rem;margin:0 0 .25rem}p{margin:0 0 .5rem}
+.sm{font-size:.81rem}.f1{flex:1}.mb{margin-bottom:.75rem}.mt1{margin-top:.16rem}.m0{margin:0}.sh{margin-bottom:.9rem}
+.g2,.g3,.g4{display:grid;gap:.85rem}.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g4{grid-template-columns:repeat(4,minmax(0,1fr));gap:.65rem}
+@media(max-width:900px){.g3,.g4{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:680px){.g2,.g3,.g4{grid-template-columns:1fr}}
+.card,.dc{margin-bottom:.88rem}.card{padding:.9rem;box-shadow:0 1px 3px rgba(15,23,42,.08)}.dc{overflow:hidden}
+.sub,.kb{padding:.6rem .7rem}.st{display:flex;flex-direction:column;gap:.52rem}
+label.fld{display:flex;flex-direction:column;gap:.2rem;font-size:.79rem}
+input,select,textarea{font:inherit;font-size:.87rem;color:var(--tx);background:var(--bg);border:1px solid var(--b2);padding:.38rem .52rem;width:100%;min-height:36px}
+input[type="file"]{padding:.3rem}textarea{min-height:66px;resize:vertical}input[type="checkbox"]{width:17px;height:17px;min-height:0;padding:0;accent-color:var(--ac);flex-shrink:0}.cki{gap:.38rem;font-size:.85rem;user-select:none}
+.btn{font-size:.82rem;padding:.4rem .72rem;border:1px solid var(--b2);color:var(--tx);gap:.26rem;min-height:36px}.btn:hover,.bgh:hover{background:var(--s2)}.btn:disabled{opacity:.45;cursor:not-allowed}
+.bp{background:var(--ac);border-color:var(--ac);color:var(--af)}.bp:hover{background:var(--ah);border-color:var(--ah)}
+.bdg-btn{background:var(--ds);border-color:var(--dg);color:var(--dg)}.bdg-btn:hover{background:var(--dg);color:#fff}
+.bsm{font-size:.76rem;padding:.22rem .5rem;min-height:30px}.bgh{border-color:transparent;background:0}
+.bg{font-size:.72rem;padding:.12rem .45rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bg-ok{background:var(--os);color:var(--ok)}.bg-warn{background:var(--ws);color:var(--wn)}.bg-info{background:var(--is);color:var(--in)}.bg-accent{background:var(--as);color:var(--ac)}
+.ch{gap:.26rem;padding:.2rem .52rem;font-size:.78rem;border:1px solid var(--b2);color:var(--tx)}.ch[aria-pressed="true"],.ch.on{background:var(--as);border-color:var(--ac);color:var(--ac)}
+.pt{width:100%;height:9px;overflow:hidden}.pf{height:100%;background:var(--ac)}.pf.ok{background:var(--ok)}.pf.warn{background:var(--wn)}.pf.danger{background:var(--dg)}
+.ring{width:96px;height:96px;border-radius:50%;flex-shrink:0;display:grid;place-items:center;font-weight:800;font-size:1.38rem}.ring-in{width:72px;height:72px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}.ring-in span{font-size:.61rem;font-family:var(--fn)}
+.kl,.bt{font-size:.71rem;text-transform:uppercase;letter-spacing:.04em}.kv{font-size:1.1rem;margin-top:.1rem}
+.ci{display:flex;align-items:flex-start;gap:.5rem;padding:.44rem .58rem}.ci.done{opacity:.66}.ci.done .ct{text-decoration:line-through}.ci.ov{border-left:3.5px solid var(--dg)}.ci.cr:not(.done){border-left:3.5px solid var(--wn)}.ct{font-size:.88rem;word-break:break-word}
+.fi{padding:.55rem .75rem;border-left:4px solid var(--in)}.fi.danger{border-left-color:var(--dg);background:var(--ds)}.fi.warn{border-left-color:var(--wn);background:var(--ws)}.fi.ok{border-left-color:var(--ok);background:var(--os)}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:.84rem}th,td{text-align:left;padding:.42rem .48rem;border-bottom:1px solid var(--bd);vertical-align:top}th{font-size:.71rem;text-transform:uppercase}
+.dh{padding:.62rem .88rem;border-bottom:1px solid var(--bd)}.db{padding:.72rem .88rem}.bb{margin-bottom:.62rem}.bt{margin-bottom:.25rem}
+.srw{display:flex;flex-wrap:wrap;align-items:flex-start;gap:.4rem;padding:.42rem .58rem;background:var(--bg);margin-bottom:.34rem}
+dialog.modal{border:1px solid var(--b2);color:var(--tx);max-width:490px;width:calc(100% - 2rem);padding:1rem;box-shadow:0 12px 32px rgba(0,0,0,.3)}dialog.modal::backdrop{background:rgba(0,0,0,.55)}
+.ftr{border-top:1px solid var(--bd);padding:.72rem 1rem;font-size:.76rem}.flnk{color:var(--ac);text-decoration:underline;background:0;border:0;font:inherit;padding:0}
+.tpnl{max-width:1180px;width:calc(100% - 2rem);margin:0 auto 1.2rem;border:2px solid var(--ac);padding:.88rem}.t-ok{color:var(--ok)}.t-no{color:var(--dg)}
+.toast{position:fixed;right:1rem;bottom:1rem;z-index:60;background:var(--tx);color:var(--bg);padding:.5rem .85rem;font-size:.83rem;box-shadow:0 6px 20px rgba(0,0,0,.25);max-width:330px}
+.pr-only{display:none}
+@media print{body{background:#fff;color:#000;font-size:10.5pt}.hdr,.nav,.ftr,.tpnl,.toast,#storage-banner,main,dialog{display:none!important}.pr-only{display:block!important}.pr-s{break-inside:avoid;margin-bottom:10pt;border:1px solid #bbb;padding:8pt;border-radius:4pt}.pr-s h2{font-size:12pt;border-bottom:1px solid #999;padding-bottom:3pt;margin-bottom:5pt}.pr-b{display:inline-block;width:9pt;height:9pt;border:1px solid #333;margin-right:4pt;vertical-align:middle;text-align:center;line-height:8.5pt;font-size:8pt}table{font-size:9pt}th,td{border-color:#bbb;padding:3pt 5pt}}
+</style>
+</head>
+<body>
+<a href="#app-main" class="skip">Skip to main content</a>
+<header class="hdr"><div class="hin">
+ <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="8" fill="var(--ac)"/><circle cx="16" cy="16" r="9.5" fill="none" stroke="#fff" stroke-width="2"/><polygon points="16,7.5 19.2,16 16,24.5 12.8,16" fill="#fff"/></svg><div><h1>RC Travel</h1><span>Offline · US Domestic · Zero Tracking</span></div></div>
+ <div class="hctl">
+  <label class="sr" for="hdr-trip-select">Active trip</label>
+  <select id="hdr-trip-select" class="tpick" aria-label="Select active trip"></select>
+  <div class="seg" role="group" aria-label="Measurement units"><button type="button" id="unit-imperial" aria-pressed="true" title="Fahrenheit, fl oz, miles, mpg">Imperial</button><button type="button" id="unit-metric" aria-pressed="false" title="Celsius, ml, km, L/100km">Metric</button></div>
+  <button type="button" id="theme-toggle" class="btn bsm" aria-label="Toggle color theme">Theme: Auto</button>
+ </div>
+</div></header>
+<nav class="nav" aria-label="Primary travel planner sections"><div id="nav-tabs" class="nl" role="tablist"></div></nav>
+<div id="status-region" class="sr" aria-live="polite" aria-atomic="true"></div>
+<div id="storage-banner" class="bn bn-w" hidden role="alert"></div>
+<main id="app-main" tabindex="-1"></main>
+<section id="print-dossier" class="pr-only" aria-hidden="true"></section>
+<section id="test-panel" class="tpnl" hidden aria-label="Offline self-test diagnostics"></section>
+<footer class="ftr"><div class="fin"><span>RC Travel runs 100% offline. Data stays on this device. Rules, holidays &amp; TSA limits are guidance — verify with TSA and local sources.</span><button type="button" id="footer-test-btn" class="flnk">Self-Tests (#test)</button></div></footer>
+<dialog id="app-dialog" class="modal" aria-modal="true"></dialog>
+<div id="toast-box" class="toast" hidden role="status" aria-live="polite"></div>
+<script>
+(()=>{
+'use strict';
+const M=Math,FIN=Number.isFinite,O=Object,J=JSON,IM='imperial',CO='carry-on',CTL=/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g;
+// Data
+const TZ={E:'America/New_York',C:'America/Chicago',M:'America/Denver',P:'America/Los_Angeles',AK:'America/Anchorage',HI:'Pacific/Honolulu',AZ:'America/Phoenix',BO:'America/Boise',IN:'America/Indiana/Indianapolis',DT:'America/Detroit',PR:'America/Puerto_Rico',VI:'America/St_Thomas',GU:'Pacific/Guam'};
+const TX={SL:'State + local sales tax',S:'State sales tax',N:'No state sales tax',SC:'State sales tax (clothing exempt)',NL:'No state tax (local boroughs vary)'};
+const RS=`AL|Alabama|C|32.81|-86.79|3,15,40,22,33,40|SL|Gulf storms; coastal tolls
+AK|Alaska|AK|64.2|-152.49|-22,-10,35,8,19,40|NL|Remote roads; winter tires/chains|Aleutians: America/Adak
+AZ|Arizona|AZ|34.05|-111.09|5,19,15,25,40,20|SL|No DST; desert heat; carry water|No DST
+AR|Arkansas|C|34.75|-92.29|0,11,35,22,33,35|SL|Ozark grades; spring storms
+CA|California|P|36.78|-119.42|6,17,35,16,31,5|SL|Sierra winter chains; electronic tolls
+CO|Colorado|M|39.11|-105.36|-8,5,25,12,28,30|SL|I-70 traction/chain law Sept–May
+CT|Connecticut|E|41.6|-72.7|-6,3,35,17,28,35|S|I-95 congestion; winter ice
+DE|Delaware|E|38.91|-75.53|-2,7,35,19,30,35|N|I-95/Rt 1 tolls (E-ZPass)
+DC|District of Columbia|E|38.9|-77.04|-1,8,35,21,31,35|DC sales tax|Strict parking; Metro often faster
+FL|Florida|E|27.99|-81.76|12,23,25,24,33,55|SL|Cashless SunPass/E-ZPass; storms|West Panhandle: Central
+GA|Georgia|E|32.16|-82.9|3,14,35,22,33,40|SL|Atlanta Peach Pass express lanes
+HI|Hawaii|HI|20.8|-156.33|18,27,35,22,31,25|GET (~4–4.5%)|No DST; narrow coastal roads|No DST
+ID|Idaho|BO|44.07|-114.74|-7,3,35,13,30,15|S|Mountain passes & winter chains|North panhandle: Pacific
+IL|Illinois|C|40.63|-89.4|-7,2,35,18,29,35|SL|IL Tollway (I-PASS/E-ZPass); snow
+IN|Indiana|IN|40.27|-86.13|-6,3,35,18,29,35|S|Indiana Toll Road (E-ZPass)|NW/SW corners: Central
+IA|Iowa|C|41.88|-93.1|-10,0,30,18,29,35|SL|Highway crosswinds; winter snow
+KS|Kansas|C|39.01|-98.48|-6,6,20,20,33,30|SL|Cashless KS Turnpike tolls|4 west counties: Mountain
+KY|Kentucky|E|37.84|-84.27|-3,7,40,20,31,35|S|Louisville RiverLink tolls|West half: Central
+LA|Louisiana|C|30.98|-91.96|6,17,40,24,33,50|SL|Bayou causeways; tropical rain
+ME|Maine|E|45.25|-69.45|-12,-2,40,14,25,35|S|ME Turnpike tolls; moose at dusk
+MD|Maryland|E|39.05|-76.64|-2,7,35,20,31,35|S|Cashless E-ZPass bridges/tunnels
+MA|Massachusetts|E|42.41|-71.38|-6,3,40,17,28,35|SC|Cashless Mass Pike; tight Boston parking
+MI|Michigan|DT|44.31|-85.6|-9,-1,45,15,27,35|S|Lake-effect snow; Mackinac toll|4 west UP counties: Central
+MN|Minnesota|C|46.73|-94.69|-15,-5,35,16,27,35|SC|Extreme winter cold; MnPASS lanes
+MS|Mississippi|C|32.35|-89.4|4,15,40,22,33,40|S|Spring storms; humid summers
+MO|Missouri|C|37.96|-91.83|-5,5,30,20,32,35|SL|Long I-70 drives; spring storms
+MT|Montana|M|46.88|-110.36|-11,0,30,11,28,20|N|Sparse rural fuel; winter chains
+NE|Nebraska|C|41.49|-99.9|-9,3,25,18,31,30|SL|Long I-80 stretch; winter wind|West third: Mountain
+NV|Nevada|P|38.8|-116.42|-1,11,15,19,36,10|SL|Sparse desert fuel; Sierra chains
+NH|New Hampshire|E|43.19|-71.57|-10,0,40,15,27,35|N|E-ZPass tolls; White Mtns snow
+NJ|New Jersey|E|40.06|-74.41|-3,5,35,19,30,35|SC|Turnpike/GSP tolls; full-serve gas
+NM|New Mexico|M|34.52|-105.87|-3,11,15,16,32,25|Gross receipts tax|High desert swings; sparse fuel
+NY|New York|E|42.95|-75.53|-7,2,40,17,28,35|SL|Cashless Thruway/NYC tolls & congestion
+NC|North Carolina|E|35.76|-79.02|1,11,35,20,31,40|SL|Blue Ridge winter closures; tolls
+ND|North Dakota|C|47.55|-101|-16,-6,30,14,28,30|SL|Winter blizzard road closures|SW corner: Mountain
+OH|Ohio|E|40.42|-82.91|-6,3,40,18,29,35|SL|OH Turnpike (E-ZPass); Erie snow
+OK|Oklahoma|C|35.47|-97.52|-1,11,25,22,34,30|SL|Cashless PlatePay turnpikes; storms
+OR|Oregon|P|43.8|-120.55|1,9,55,12,27,15|N|Cascade pass chain laws Oct–Apr|Malheur Co: Mountain
+PA|Pennsylvania|E|41.2|-77.19|-6,3,40,17,28,35|SC|Cashless PA Turnpike (E-ZPass)
+RI|Rhode Island|E|41.58|-71.48|-4,4,40,18,28,35|SC|Newport Bridge toll (E-ZPass)
+SC|South Carolina|E|33.84|-81.16|3,14,35,22,33,45|SL|Humid summers & coastal storms
+SD|South Dakota|C|43.97|-99.9|-12,0,25,16,30,30|SL|Long plains; winter closures|West half: Mountain
+TN|Tennessee|C|35.52|-86.58|0,10,40,21,32,40|SL|Smoky Mtn fog & curves|East TN: Eastern
+TX|Texas|C|31.97|-99.9|4,16,25,24,36,25|SL|Cashless metro tolls; huge distances|El Paso: Mountain
+UT|Utah|M|39.32|-111.09|-6,4,30,17,33,15|SL|Canyon winter traction laws; desert fuel
+VT|Vermont|E|44.56|-72.58|-13,-2,45,14,26,35|SL|Winter tires advised; spring mud
+VA|Virginia|E|37.43|-78.66|-1,9,35,20,31,40|SL|NoVA HOT lanes; radar detectors illegal
+WA|Washington|P|47.75|-120.74|1,8,60,13,25,20|SL|Cascade chains; ferries & SR-520 tolls
+WV|West Virginia|E|38.6|-80.45|-4,6,45,17,29,40|SL|WV Turnpike (E-ZPass); mountain curves
+WI|Wisconsin|C|43.78|-88.79|-12,-2,35,15,27,35|SL|Winter snow; deer at dawn/dusk
+WY|Wyoming|M|43.08|-107.29|-11,1,25,11,28,20|SL|I-80 wind closures; sparse rural fuel
+PR|Puerto Rico (Territory)|PR|18.22|-66.59|21,29,35,24,32,50|IVU (~11.5%)|No DST; km signs, mph speeds; AutoExpreso|No DST|1
+VI|US Virgin Islands (Territory)|VI|18.34|-64.9|22,29,30,25,32,40|N|No DST; drive on LEFT side|No DST|1
+GU|Guam (Territory)|GU|13.44|144.79|24,30,45,25,31,65|N|No DST; UTC+10; tropical showers|No DST (UTC+10)|1`;
+const RF={
+ states:O.freeze(RS.split('\n').map(l=>{const r=l.split('|'),c=r[5].split(',').map(Number),m=(a,b)=>M.round((a+b)/2),sp={lowC:m(c[0],c[3]),highC:m(c[1],c[4]),rainPct:m(c[2],c[5])},fa={lowC:sp.lowC+1,highC:sp.highC+1,rainPct:M.max(5,sp.rainPct-5)};return O.freeze({code:r[0],name:r[1],tz:TZ[r[2]],lat:+r[3],lng:+r[4],climate:O.freeze({winter:{lowC:c[0],highC:c[1],rainPct:c[2]},spring:sp,summer:{lowC:c[3],highC:c[4],rainPct:c[5]},fall:fa}),tax:TX[r[6]]||r[6],drive:r[7],tzNote:r[8]||'',territory:!!r[9]})})),
+ sm:O.create(null),vibes:['food','outdoors','culture','nightlife','adventure','family','business'],lodg:['hotel','rental','camping','friends-family','other'],
+ paces:{relaxed:{l:'Relaxed',ms:3,mm:240},balanced:{l:'Balanced',ms:5,mm:420},packed:{l:'Packed',ms:7,mm:570}},
+ blks:[{id:'morning',l:'Morning',s:480,e:720},{id:'afternoon',l:'Afternoon',s:720,e:1050},{id:'evening',l:'Evening',s:1050,e:1320}],
+ sugs:{morning:[['Coffee & bakery',45,'07:00','14:00'],['Landmark (early)',90,'08:30','17:00',1,1],['Local market walk',60,'08:00','13:00',1]],afternoon:[['Local lunch',60,'11:30','15:00'],['Museum / gallery',120,'10:00','17:00',0,1],['Park / cafe break',45,'09:00','19:00',1]],evening:[['Sunset viewpoint',60,'06:00','21:00',1],['Dinner reservation',90,'17:00','22:00',0,1],['Show / live music',120,'19:00','23:00',0,1],['Next-day gear prep',30]]},
+ lTpls:[['Tipping Norms (US)','Restaurants 18–20%; rideshare/taxis 10–15%; housekeeping $2–5/night.'],['Dress Codes & Venues','Smart-casual rules for dining/theaters; comfortable walking layers.'],['Parking & Local Transit','Hotel parking fee, street-sweeping, toll pass (E-ZPass/SunPass/FasTrak), transit card.'],['Airport / Station → Lodging','Primary route, travel time, late-arrival backup, check-in details.']],
+ defChk:[['docs','Verify ID expiry & REAL ID',-90,1],['timeline','Book lodging, flights/rail or rental',-30,1],['money','Review health, travel & rental coverage',-14,0],['docs','Refill prescriptions (+2 extra days)',-14,1],['local','Pause USPS mail & optional bank note',-7,0],['packing','Check forecast & finalize packing',-3,0],['tech','Online check-in & verify chargers',-1,1],['docs','Pack carry-on essentials (ID, meds, cards, cash, power bank)',0,1],['local','Lock doors, windows & garage',0,1],['local','Set thermostat away & timers',0,0],['local','Empty trash & perishables',-1,0],['local','Share itinerary with trusted contact',-1,1],['money','Primary payment card ready',-7,1],['money','Backup card packed separately',-1,1],['money','Small-bill emergency cash',-2,0],['money','Optional bank travel alerts',-7,0],['tech','Phone + charger + cables',-1,1],['tech','Power bank in CARRY-ON only (FAA <=100Wh)',-1,1],['tech','Headphones / earbuds charged',-1,0],['offline','Offline maps downloaded',-1,1],['offline','Boarding passes / tickets saved offline',-1,1],['offline','Hotel & rental confirmations offline',-1,1],['offline','Playlists, podcasts & reading offline',-1,0]]
+};
+for(const s of RF.states)RF.sm[s.code]=s;
+
+// Dates
+const DAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],MONS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const p2=n=>String(n).padStart(2,'0'),fYMD=(y,m,d)=>`${String(y).padStart(4,'0')}-${p2(m)}-${p2(d)}`;
+function pYMD(s){if(typeof s!=='string')return null;const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s.trim());if(!m)return null;const y=+m[1],mo=+m[2],d=+m[3];if(y<1900||y>2199||mo<1||mo>12||d<1||d>31)return null;const dt=new Date(Date.UTC(y,mo-1,d));return dt.getUTCFullYear()===y&&dt.getUTCMonth()===mo-1&&dt.getUTCDate()===d?{y,m:mo,d}:null}
+const isYMD=s=>pYMD(s)!==null,toDay=s=>{const p=pYMD(s);return p?M.floor(Date.UTC(p.y,p.m-1,p.d)/864e5):NaN};
+const fromDay=n=>{const d=new Date(n*864e5);return fYMD(d.getUTCFullYear(),d.getUTCMonth()+1,d.getUTCDate())};
+const aD=(s,d)=>{const n=toDay(s);return FIN(n)?fromDay(n+d):''},dD=(a,b)=>{const x=toDay(a),y=toDay(b);return FIN(x)&&FIN(y)?y-x:NaN};
+const dow=s=>{const p=pYMD(s);return p?new Date(Date.UTC(p.y,p.m-1,p.d)).getUTCDay():-1};
+const tdy=()=>{const d=new Date();return fYMD(d.getFullYear(),d.getMonth()+1,d.getDate())};
+const sea=s=>{const m=(pYMD(s)||{m:6}).m;return m===12||m<=2?'winter':m<=5?'spring':m<=8?'summer':'fall'};
+const fD=(s,u)=>{const p=pYMD(s);return!p?'—':u==='metric'?s:`${p2(p.m)}/${p2(p.d)}/${p.y}`};
+const fDN=(s,u)=>{const p=pYMD(s);if(!p)return'—';const w=DAYS[dow(s)];return u==='metric'?`${w}, ${p.d} ${MONS[p.m-1]} ${p.y}`:`${w}, ${MONS[p.m-1]} ${p.d}, ${p.y}`};
+function pHM(s){if(typeof s!=='string')return null;const m=/^(\d{1,2}):(\d{2})$/.exec(s.trim());if(!m)return null;const h=+m[1],mi=+m[2];return h>=0&&h<=23&&mi>=0&&mi<=59?h*60+mi:null}
+function fT(min,u){if(!FIN(min))return'—';const n=((M.round(min)%1440)+1440)%1440,h=M.floor(n/60),m=n%60;return u==='metric'?`${p2(h)}:${p2(m)}`:`${h%12||12}:${p2(m)} ${h>=12?'PM':'AM'}`}
+
+// Units
+const ML_OZ=29.5735295625,KM_MI=1.609344,L_GAL=3.785411784,MPG_KML=L_GAL/KM_MI,im=u=>u===IM;
+const U={
+ def(){try{const l=(navigator.language||'en-US').toLowerCase();return l==='en-us'||l.endsWith('-us')?IM:'metric'}catch(_){return IM}},
+ tTo:(c,u)=>im(u)?c*9/5+32:c,tFrom:(v,u)=>im(u)?(v-32)*5/9:v,
+ fmtT(c,u){return FIN(c)?`${M.round(this.tTo(c,u))}°${im(u)?'F':'C'}`:'—'},
+ vTo:(ml,u)=>im(u)?ml/ML_OZ:ml,vFrom:(v,u)=>im(u)?v*ML_OZ:v,
+ fmtV:(ml,u)=>!FIN(ml)||ml<=0?'0':im(u)?`${(ml/ML_OZ).toFixed(1)} fl oz`:`${M.round(ml)} ml`,
+ dTo:(km,u)=>im(u)?km/KM_MI:km,dFrom:(v,u)=>im(u)?v*KM_MI:v,
+ fD(km,u){if(!FIN(km))return'—';const v=this.dTo(km,u);return`${v>=100?M.round(v):v.toFixed(1)} ${im(u)?'mi':'km'}`},
+ eTo:(k,u)=>!FIN(k)||k<=0?0:im(u)?k*MPG_KML:100/k,eFrom:(v,u)=>!FIN(v)||v<=0?10:im(u)?v/MPG_KML:100/v,
+ pTo:(p,u)=>im(u)?p*L_GAL:p,pFrom:(v,u)=>im(u)?v/L_GAL:v,
+ fmtF:(l,u)=>!FIN(l)?'—':im(u)?`${(l/L_GAL).toFixed(1)} gal`:`${l.toFixed(1)} L`,
+ usd:n=>FIN(n)?'$'+M.round(n).toLocaleString('en-US'):'$0',usd2:n=>FIN(n)?'$'+n.toFixed(2):'$0.00'
+};
+// Security
+const SKEY='rc_travel_v1',MAXB=2*1024*1024;
+const cln=(v,m=160)=>typeof v==='string'?v.replace(CTL,'').trim().slice(0,m):'';
+const sBody=(v,m=2000)=>typeof v==='string'?v.replace(CTL,'').slice(0,m):'';
+const clamp=(v,lo,hi,fb)=>{const n=+v;return FIN(n)?M.min(hi,M.max(lo,n)):fb},rC=(v,lo,hi,fb)=>M.round(clamp(v,lo,hi,fb));
+const pick=(v,a,fb)=>a.includes(v)?v:fb,sArr=(v,m,fn)=>Array.isArray(v)?v.slice(0,m).map(fn):[],idO=(x,p)=>cln(x?.id,40)||uid(p);
+function uid(p='id'){try{if(crypto?.getRandomValues){const b=new Uint8Array(6);crypto.getRandomValues(b);return p+'_'+Array.from(b,x=>x.toString(16).padStart(2,'0')).join('')}}catch(_){}return p+'_'+Date.now().toString(36)+'_'+M.random().toString(36).slice(2,8)}
+const SC={
+ parse(s){if(typeof s!=='string'||s.length>MAXB)throw Error('Invalid/oversized JSON');return J.parse(s,(k,v)=>k==='__proto__'||k==='constructor'||k==='prototype'?undefined:v)},
+ fname:(n,e)=>`${(String(n||'rc-travel').toLowerCase().replace(/[^a-z0-9_-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,48)||'rc-travel')}.${e}`,
+ luhn(d){if(!/^\d{13,19}$/.test(d))return false;let s=0,a=false;for(let i=d.length-1;i>=0;i--){let n=d.charCodeAt(i)-48;if(a&&(n*=2)>9)n-=9;s+=n;a=!a}return s%10===0},
+ pii(t){if(typeof t!=='string'||!t)return[];const o=[];if(/\b\d{3}-\d{2}-\d{4}\b/.test(t))o.push('Possible SSN');for(const c of(t.match(/(?:\d[\s-]?){13,19}/g)||[]))if(this.luhn(c.replace(/\D/g,''))){o.push('Possible payment card');break}if(/\b(?:passport|driver'?s?\s*licen[cs]e|dl|id|ssn|cvv|pin)\s*(?:#|no\.?|num(?:ber)?|:)[\s:]*[A-Z0-9-]{4,}/i.test(t))o.push('Possible ID/PIN number');return o},
+ band:hi=>hi<=5?'cold':hi<=15?'cool':hi<=24?'mild':hi<=31?'warm':'hot',
+ sStop(st){const s=st&&typeof st==='object'?st:{},la=s.lat===''||s.lat==null?null:clamp(s.lat,-90,90,null),ln=s.lng===''||s.lng==null?null:clamp(s.lng,-180,180,null);return{id:idO(s,'st'),name:cln(s.name,120),block:pick(s.block,['morning','afternoon','evening'],'morning'),minutes:rC(s.minutes,5,720,60),lat:FIN(la)?la:null,lng:FIN(ln)?ln:null,open:pHM(s.open)!==null?s.open.trim():'',close:pHM(s.close)!==null?s.close.trim():'',closedDates:cln(s.closedDates,120),booking:!!s.booking,outdoor:!!s.outdoor,transitMin:s.transitMin===''||s.transitMin==null?null:rC(s.transitMin,0,600,0)}},
+ syncDays(s,e,map){const sp=M.max(0,M.min(89,dD(s,e)||0)),o=[];for(let i=0;i<=sp;i++){const date=aD(s,i),p=map?.[date];o.push({date,bufferMin:rC(p?.bufferMin,0,480,60),stops:sArr(p?.stops,30,x=>this.sStop(x)).filter(x=>x.name)})}return o},
+ sTrav(raw){const t=raw&&typeof raw==='object'?raw:{};return{idType:pick(t.idType,['drivers-license','state-id','passport','passport-card','military-dhs'],'drivers-license'),idExpiry:isYMD(t.idExpiry)?t.idExpiry:'',realId:!!t.realId,hasPassport:!!t.hasPassport,healthNote:sBody(t.healthNote||'',600),meds:sArr(t.meds,60,m=>({id:idO(m,'med'),name:cln(m?.name,100),note:cln(m?.note,160),carryOn:m?m.carryOn!==false:true})).filter(m=>m.name),cards:sArr(t.cards,20,c=>({id:idO(c,'crd'),label:cln(c?.label,80),role:pick(c?.role,['primary','backup','debit'],'primary')})).filter(c=>c.label)}},
+ sTrip(raw){
+  const r=raw&&typeof raw==='object'?raw:{},start=isYMD(r.start)?r.start:aD(tdy(),21);
+  let end=isYMD(r.end)?r.end:aD(start,4);if(dD(start,end)<0)end=start;if(dD(start,end)>89)end=aD(start,89);
+  const states=Array.isArray(r.states)?[...new Set(r.states.filter(s=>typeof s==='string'&&RF.sm[s]))].slice(0,15):['CA'];if(!states.length)states.push('CA');
+  const dc=RF.sm[states[0]].climate[sea(start)],cm=r.climate||{},dr=r.drive||{},mo=r.money||{},lowC=clamp(cm.lowC,-50,55,dc.lowC),highC=M.max(lowC,clamp(cm.highC,-45,60,dc.highC)),dm=O.create(null);
+  if(Array.isArray(r.days))for(const d of r.days.slice(0,90))if(d&&isYMD(d.date))dm[d.date]=d;
+  return{id:cln(r.id,48)||uid('trp'),name:cln(r.name,100)||'Untitled US Trip',status:pick(r.status,['active','archived','template'],'active'),states,cityNotes:cln(r.cityNotes,200),start,end,transport:pick(r.transport,['fly','drive','train'],'fly'),party:rC(r.party,1,20,1),vibe:Array.isArray(r.vibe)?[...new Set(r.vibe.filter(v=>RF.vibes.includes(v)))]:['food','culture'],pace:pick(r.pace,['relaxed','balanced','packed'],'balanced'),laundry:!!r.laundry,lodging:pick(r.lodging,RF.lodg,'hotel'),climate:{band:pick(cm.band,['cold','cool','mild','warm','hot'],this.band(highC)),lowC,highC,rainPct:rC(cm.rainPct,0,100,dc.rainPct)},money:{dailyBudget:clamp(mo.dailyBudget,0,1e5,150),cashPct:rC(mo.cashPct,0,100,15),prepaidCost:clamp(mo.prepaidCost,0,5e5,0),healthInNetwork:mo.healthInNetwork!==false,rentalCar:!!mo.rentalCar,ownAutoCoversRental:!!mo.ownAutoCoversRental,cardHasCDW:!!mo.cardHasCDW},drive:{km:clamp(dr.km,0,5e4,400),kmPerL:clamp(dr.kmPerL,1,100,11.9),pricePerL:clamp(dr.pricePerL,0,20,.95)},needs:sArr(r.needs,80,n=>({id:idO(n,'nd'),type:cln(n?.type,60)||'Item',note:cln(n?.note,200),done:!!n?.done})),docs:sArr(r.docs,80,d=>({id:idO(d,'dc'),name:cln(d?.name,100),digital:!!d?.digital,separate:!!d?.separate,carryOn:!!d?.carryOn})).filter(d=>d.name),checklist:sArr(r.checklist,200,c=>({id:idO(c,'ck'),category:pick(c?.category,['docs','money','packing','tech','offline','local','timeline'],'timeline'),title:cln(c?.title,160),dueOffsetDays:rC(c?.dueOffsetDays,-365,90,-1),done:!!c?.done,critical:!!c?.critical})).filter(c=>c.title),packing:sArr(r.packing,300,p=>({id:idO(p,'pk'),name:cln(p?.name,100),qty:rC(p?.qty,1,99,1),category:pick(p?.category,['clothing','toiletries','tech','essentials','driving','organization','gear'],'essentials'),carryOnOnly:!!p?.carryOnOnly,bag:pick(p?.bag,[CO,'checked'],CO),ml:clamp(p?.ml,0,5000,0),packed:!!p?.packed,generated:!!p?.generated})).filter(p=>p.name),notes:sArr(r.notes,60,n=>({id:idO(n,'nt'),title:cln(n?.title,100)||'Note',body:sBody(n?.body,2000)})),closures:sArr(r.closures,60,c=>({id:idO(c,'cl'),date:isYMD(c?.date)?c.date:'',name:cln(c?.name,100)})).filter(c=>c.date&&c.name),days:this.syncDays(start,end,dm)}
+ },
+ sState(raw){const s=raw&&typeof raw==='object'?raw:{},g=s.settings||{},trips=sArr(s.trips,100,t=>this.sTrip(t));let aid=cln(g.activeTripId,48);if(!trips.some(t=>t.id===aid))aid=(trips.find(t=>t.status==='active')||trips[0])?.id||'';return{schema:1,settings:{units:pick(g.units,['imperial','metric'],U.def()),theme:pick(g.theme,['auto','light','dark'],'auto'),activeTripId:aid},traveler:this.sTrav(s.traveler),trips}}
+};
+
+// Rules
+const F=(sev,t,why,tab)=>({sev,t,why,tab}),W=(sev,text)=>({sev,text});
+const RL={
+ TSA_ML:100.6,QT_ML:946,
+ nthWd(y,mo,wd,nth){if(nth>0)return fYMD(y,mo,1+((wd-new Date(Date.UTC(y,mo-1,1)).getUTCDay()+7)%7)+(nth-1)*7);const l=new Date(Date.UTC(y,mo,0)).getUTCDate();return fYMD(y,mo,l-((new Date(Date.UTC(y,mo-1,l)).getUTCDay()-wd+7)%7))},
+ holidays(y){
+  const o=[],fx=(m,d,n)=>{const dt=fYMD(y,m,d),w=dow(dt);o.push({date:dt,name:n,observed:false});if(w===6||w===0)o.push({date:aD(dt,w===6?-1:1),name:n+' (Observed)',observed:true})};
+  fx(1,1,"New Year's Day");for(const[m,w,k,n]of[[1,1,3,'MLK Jr. Day'],[2,1,3,"Presidents' Day"],[5,1,-1,'Memorial Day'],[9,1,1,'Labor Day'],[10,1,2,'Columbus / Indigenous Peoples Day'],[11,4,4,'Thanksgiving Day']])o.push({date:this.nthWd(y,m,w,k),name:n,observed:false});
+  fx(6,19,'Juneteenth');fx(7,4,'Independence Day');fx(11,11,'Veterans Day');fx(12,25,'Christmas Day');
+  if(dow(fYMD(y+1,1,1))===6)o.push({date:fYMD(y,12,31),name:"New Year's Day (Observed)",observed:true});
+  return o;
+ },
+ holOn(ymd){const p=pYMD(ymd);return p?this.holidays(p.y).filter(h=>h.date===ymd):[]},
+ tzOff(u,tz){try{const o={};for(const p of new Intl.DateTimeFormat('en-US',{timeZone:tz,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(u))o[p.type]=+p.value;return M.round((Date.UTC(o.year,o.month-1,o.day,o.hour===24?0:o.hour,o.minute)-u.getTime())/6e4)}catch(_){return 0}},
+ sun(lat,lng,ymd,tz){
+  const p=pYMD(ymd);if(!p||!FIN(lat)||!FIN(lng))return null;
+  const doy=M.floor((Date.UTC(p.y,p.m-1,p.d)-Date.UTC(p.y,0,1))/864e5)+1,r=M.PI/180,g=2*M.PI/365*(doy-1);
+  const eq=229.18*(.000075+.001868*M.cos(g)-.032077*M.sin(g)-.014615*M.cos(2*g)-.040849*M.sin(2*g));
+  const dc=.006918-.399912*M.cos(g)+.070257*M.sin(g)-.006758*M.cos(2*g)+.000907*M.sin(2*g)-.002697*M.cos(3*g)+.00148*M.sin(3*g);
+  const cH=M.cos(90.833*r)/(M.cos(lat*r)*M.cos(dc))-M.tan(lat*r)*M.tan(dc);
+  if(cH>1)return{polar:'night',sr:null,ss:null,len:0};if(cH<-1)return{polar:'day',sr:0,ss:1440,len:1440};
+  const ha=M.acos(cH)/r,srU=720-4*(lng+ha)-eq,ssU=720-4*(lng-ha)-eq,srO=this.tzOff(new Date(Date.UTC(p.y,p.m-1,p.d,0,M.round(srU))),tz),ssO=this.tzOff(new Date(Date.UTC(p.y,p.m-1,p.d,0,M.round(ssU))),tz);
+  return{polar:null,sr:((M.round(srU+srO)%1440)+1440)%1440,ss:((M.round(ssU+ssO)%1440)+1440)%1440,len:M.round(ssU-srU)};
+ },
+ tzShifts(codes,ymd){
+  const p=pYMD(ymd)||pYMD(tdy()),noon=new Date(Date.UTC(p.y,p.m-1,p.d,12,0)),zones=codes.map(c=>RF.sm[c]).filter(Boolean).map(s=>{const off=this.tzOff(noon,s.tz),h=off/60;return{code:s.code,tz:s.tz,off,label:`UTC${h>=0?'+':''}${h}`}}),shifts=[];
+  for(let i=1;i<zones.length;i++){const dh=(zones[i].off-zones[i-1].off)/60;if(dh)shifts.push(`${zones[i-1].code} (${zones[i-1].label}) → ${zones[i].code} (${zones[i].label}): ${dh>0?'+':''}${dh}h`)}
+  return{zones,shifts};
+ },
+ hav(a1,o1,a2,o2){const r=M.PI/180,x=M.sin((a2-a1)*r/2)**2+M.cos(a1*r)*M.cos(a2*r)*M.sin((o2-o1)*r/2)**2;return 12742*M.atan2(M.sqrt(x),M.sqrt(1-x))},
+ routeKm(st){let km=0,p=null;for(const s of st)if(FIN(s.lat)&&FIN(s.lng)){if(p)km+=this.hav(p.lat,p.lng,s.lat,s.lng);p=s}return km},
+ optRoute(st){
+  const wc=st.filter(s=>FIN(s.lat)&&FIN(s.lng)),nc=st.filter(s=>!(FIN(s.lat)&&FIN(s.lng)));
+  if(wc.length<3)return{ordered:st.slice(),before:this.routeKm(st),after:this.routeKm(st),changed:false};
+  const before=this.routeKm(wc),rem=wc.slice(1),ord=[wc[0]];
+  while(rem.length){const c=ord[ord.length-1];let bi=0,bd=Infinity;for(let i=0;i<rem.length;i++){const d=this.hav(c.lat,c.lng,rem[i].lat,rem[i].lng);if(d<bd){bd=d;bi=i}}ord.push(rem.splice(bi,1)[0])}
+  const fin=ord.concat(nc);return{ordered:fin,before,after:this.routeKm(ord),changed:fin.some((s,i)=>s.id!==st[i].id)};
+ },
+ evalID(tr,trip){
+  const fl=[],pL=['passport','passport-card','military-dhs'].includes(tr.idType);
+  if(!tr.idExpiry)fl.push(F('warn','ID expiration not entered',`Add expiry on Documents to verify against return ${trip.end}.`,'documents'));
+  else{const dS=dD(trip.start,tr.idExpiry),dE=dD(trip.end,tr.idExpiry);if(dS<0)fl.push(F('danger','Primary ID expires before departure',`Expires ${tr.idExpiry}, before ${trip.start}.`,'documents'));else if(dE<0)fl.push(F('danger','Primary ID expires during trip',`Expires ${tr.idExpiry}, before return ${trip.end}.`,'documents'));else if(dE<=30)fl.push(F('warn','ID expires within 30 days of return',`Expires ${tr.idExpiry} (${dE}d after return).`,'documents'))}
+  if(trip.transport==='fly'&&!pL&&!tr.realId)fl.push(tr.hasPassport?F('warn','Not REAL ID — bring backup Passport','TSA requires REAL ID or accepted backup (Passport/Card) for domestic flights.','documents'):F('danger','REAL ID required for domestic flights','Not REAL ID-compliant and no backup Passport checked.','documents'));
+  if(trip.transport==='drive'&&tr.idType!=='drivers-license')fl.push(F('warn',"Confirm driver's license for driving trip","Primary ID isn't a driver's license.",'documents'));
+  return fl;
+ },
+ genPack(t){
+  const days=M.max(1,(dD(t.start,t.end)||0)+1),cd=M.min(days,t.laundry?5:days),{lowC,highC,rainPct}=t.climate,o=[];
+  const a=(n,q,c,co=0,ml=0)=>o.push({id:uid('pk'),name:n,qty:q,category:c,carryOnOnly:!!co,bag:CO,ml,packed:false,generated:true}),add=(arr,c)=>{for(const n of arr)a(n,1,c)};
+  for(const x of[['Government ID / REAL ID',1,'essentials',1],['Health insurance card',1,'essentials',1],['Payment cards + backup cash',1,'essentials',1],['Reusable water bottle (empty TSA)',1,'essentials',1],['Broken-in walking shoes',1,'clothing'],['Underwear',cd+1,'clothing'],['Socks (pairs)',cd+1,'clothing'],['Tops / T-shirts',cd,'clothing'],['Bottoms / Pants / Shorts',M.max(1,M.ceil(cd/2)),'clothing'],['Sleepwear',1,'clothing'],['Toothbrush & toothpaste',1,'toiletries',0,50],['Travel sunscreen',1,'toiletries',0,89],['Hand sanitizer',1,'toiletries',0,60],['Deodorant',1,'toiletries'],['Phone + charger + cable',1,'tech',1],['Power bank (carry-on only)',1,'tech',1],['Packing cubes',1,'organization']])a(...x);
+  if(t.laundry)a('Laundry detergent sheets',1,'organization');
+  if(lowC<=0)add(['Insulated winter coat','Thermal base layers','Warm hat, gloves & scarf'],'clothing');
+  else if(lowC<=10)add(['Warm jacket / puffer','Sweater / fleece layer','Light beanie / gloves'],'clothing');
+  else if(lowC<=18)a('Light jacket / cardigan',1,'clothing');
+  if(highC>=26){a('Breathable warm-weather tops',M.min(cd,3),'clothing');a('Sunglasses & sun hat',1,'essentials')}
+  if(rainPct>=30)add(['Packable rain jacket / umbrella','Water-resistant shoes / extra socks'],'clothing');
+  if(t.vibe.includes('outdoors')||t.vibe.includes('adventure'))add(['Daypack','Compact first-aid kit','Headlamp / flashlight'],'gear');
+  if(t.vibe.includes('nightlife')||t.vibe.includes('food'))a('Smart-casual evening outfit',1,'clothing');
+  if(t.vibe.includes('business'))a('Business attire + laptop charger',1,'clothing');
+  if(t.transport==='fly'){a('Clear 1-quart zip bag (TSA)',1,'organization',1);a('TSA-approved lock',1,'organization')}
+  if(t.transport==='drive'){add(['Roadside emergency kit & jumper cables','Spare tire, jack & pressure check','Car USB charger & phone mount','Road snacks & extra water'],'driving');a('Vehicle registration & insurance proof',1,'essentials',1)}
+  return o;
+ },
+ liquids(pk,tr){const l=pk.filter(p=>+p.ml>0),co=l.filter(p=>p.bag!=='checked'),ck=l.filter(p=>p.bag==='checked'),over=co.filter(p=>p.ml>this.TSA_ML),coMl=co.reduce((s,p)=>s+p.ml*(p.qty||1),0),ckMl=ck.reduce((s,p)=>s+p.ml*(p.qty||1),0);return{co,ck,over,coMl,ckMl,overQt:coMl>this.QT_ML,enf:tr==='fly'}},
+ coverage(t){
+  const n=[],m=t.money;
+  n.push(m.healthInNetwork?F('ok','Health plan in-network','Carry insurance card & confirm urgent-care co-pay.'):F('danger','Health plan may be out-of-network','Verify out-of-state ER/urgent care, deductibles & telehealth.'));
+  if(m.prepaidCost>=1000||(t.transport==='fly'&&m.prepaidCost>=500))n.push(F('warn',`High prepaid cost (${U.usd(m.prepaidCost)})`,'Check card trip cancellation/delay perks or standalone domestic trip protection.'));
+  if(m.rentalCar)n.push(m.ownAutoCoversRental||m.cardHasCDW?F('ok','Rental car collision coverage noted',`Via ${[m.ownAutoCoversRental&&'personal auto',m.cardHasCDW&&'card CDW'].filter(Boolean).join(' + ')}. Verify primary/secondary & liability.`):F('warn','Rental car coverage unconfirmed','Check personal auto policy & card CDW before buying counter waivers.'));
+  if(t.vibe.includes('adventure')||t.vibe.includes('outdoors'))n.push(F('info','Adventure / outdoor evacuation note','Backcountry rescue & medevac may be excluded — review riders if remote.'));
+  return n;
+ },
+ moneySplit(m,d,p){const tot=M.max(0,m.dailyBudget*d*p),cash=tot*m.cashPct/100;return{tot,cash,card:tot-cash,cashDay:d?cash/d:0}},
+ gas(d,p){const km=M.max(0,d.km||0),L=km/M.max(.5,d.kmPerL||11.9),cost=L*M.max(0,d.pricePerL||0);return{L,cost,perP:p?cost/p:cost,perKm:km?cost/km:0}},
+ dayAn(day,t,s0){
+  const w=[],hol=this.holOn(day.date),cls=(t.closures||[]).filter(c=>c.date===day.date),fc=day.stops.find(s=>FIN(s.lat)&&FIN(s.lng)),sun=this.sun(fc?fc.lat:s0.lat,fc?fc.lng:s0.lng,day.date,s0.tz),dw=DAYS[dow(day.date)].toLowerCase();
+  let pMin=0,tMin=0,prev=null;
+  for(const st of day.stops){
+   pMin+=st.minutes||0;if(st.transitMin!=null&&FIN(st.transitMin))tMin+=st.transitMin;else if(prev&&FIN(st.lat)&&FIN(st.lng))tMin+=M.max(5,M.round(this.hav(prev.lat,prev.lng,st.lat,st.lng)/35*60));
+   if(FIN(st.lat)&&FIN(st.lng))prev=st;
+   const bk=RF.blks.find(b=>b.id===st.block)||RF.blks[0],oM=pHM(st.open),cM=pHM(st.close);
+   if(oM!==null&&cM!==null){if(cM<=bk.s||oM>=bk.e)w.push(W('danger',`"${st.name}" (${st.open}–${st.close}) outside ${bk.l}.`));else if(cM-oM<st.minutes)w.push(W('warn',`"${st.name}" open window < ${st.minutes}m.`))}
+   if(st.closedDates){const tk=st.closedDates.toLowerCase().split(/[,;\s]+/).filter(Boolean);if(tk.includes(day.date)||tk.some(x=>x.startsWith(dw)))w.push(W('danger',`"${st.name}" closed ${day.date} / ${DAYS[dow(day.date)]}.`))}
+   if(hol.length&&(st.open||st.booking))w.push(W('warn',`${hol.map(h=>h.name).join(', ')} — verify "${st.name}" hours.`));
+   if(st.outdoor&&sun){if(sun.polar==='night')w.push(W('warn',`"${st.name}" outdoor during polar night.`));else if(sun.polar!=='day'){if(st.block==='evening'&&sun.ss<1140)w.push(W('warn',`Outdoor "${st.name}" in Evening; sunset ${fT(sun.ss,'imperial')} (${fT(sun.ss,'metric')}).`));if(st.block==='morning'&&sun.sr>480)w.push(W('info',`Late sunrise (${fT(sun.sr,'imperial')}) for "${st.name}".`))}}
+  }
+  if(cls.length&&day.stops.length)w.push(W('warn',`Local closure: ${cls.map(c=>c.name).join(', ')}.`));
+  const pc=RF.paces[t.pace]||RF.paces.balanced,ov=day.stops.length>pc.ms||(pMin+tMin)>pc.mm;
+  if(ov)w.push(W('warn',`Exceeds ${pc.l} pace (${day.stops.length}/${pc.ms} stops, ${pMin+tMin}/${pc.mm}m).`));
+  return{sun,hol,cls,pMin,tMin,ov,w};
+ },
+ overlaps(ts){const a=ts.filter(t=>t.status==='active').sort((x,y)=>x.start.localeCompare(y.start)),o=[];for(let i=0;i<a.length;i++)for(let j=i+1;j<a.length;j++)if(a[j].start<=a[i].end&&a[i].start<=a[j].end)o.push({a:a[i],b:a[j],start:a[i].start>a[j].start?a[i].start:a[j].start,end:a[i].end<a[j].end?a[i].end:a[j].end});return o},
+ readiness(state,t){
+  const td=tdy(),fl=[],cats=Object.create(null),ov=[];let wT=0,wD=0;
+  for(const c of t.checklist){const w=c.critical?3:1;wT+=w;if(c.done)wD+=w;const k=c.category||'timeline';(cats[k]||(cats[k]={d:0,t:0})).t++;if(c.done)cats[k].d++;const due=aD(t.start,c.dueOffsetDays||0);if(!c.done&&dD(td,due)<0)ov.push({c,due})}
+  if(t.packing.length){wT+=10;wD+=10*t.packing.filter(p=>p.packed).length/t.packing.length}
+  for(const n of t.needs){wT++;if(n.done)wD++}
+  const score=wT?M.round(wD/wT*100):0;fl.push(...this.evalID(state.traveler,t));
+  const lq=this.liquids(t.packing,t.transport);
+  if(lq.enf&&lq.over.length)fl.push(F('danger',`${lq.over.length} carry-on liquid(s) > TSA 3.4 oz / 100 ml`,`Over limit: ${lq.over.map(x=>x.name).join(', ')}.`,'packing'));
+  if(lq.enf&&lq.overQt)fl.push(F('warn','Carry-on liquids exceed 1-quart bag',`Total ${U.fmtV(lq.coMl,state.settings.units)} > 32 fl oz / 946 ml.`,'packing'));
+  if(ov.length)fl.push(F(ov.some(x=>x.c.critical)?'danger':'warn',`${ov.length} overdue pre-trip task(s)`,ov.slice(0,3).map(x=>`${x.c.title} (due ${x.due})`).join('; '),'timeline'));
+  if(!t.money.healthInNetwork)fl.push(F('warn','Out-of-network health insurance flagged','Review coverage on Money tab.','money'));
+  const s0=RF.sm[t.states[0]]||RF.states[0];let iD=0,iW=0;
+  for(const d of t.days)for(const x of this.dayAn(d,t,s0).w){if(x.sev==='danger')iD++;else if(x.sev==='warn')iW++}
+  if(iD||iW)fl.push(F(iD?'danger':'warn',`Itinerary: ${[iD&&`${iD} conflict(s)`,iW&&`${iW} warning(s)`].filter(Boolean).join(' & ')}`,'Hours, holiday, daylight, or pace warnings on Itinerary.','itinerary'));
+  for(const o of this.overlaps(state.trips).filter(x=>x.a.id===t.id||x.b.id===t.id)){const ot=o.a.id===t.id?o.b:o.a;fl.push(F('warn',`Dates overlap "${ot.name}"`,`Active trips overlap ${o.start}–${o.end}.`,'trips'))}
+  const rk={danger:0,warn:1,info:2,ok:3};fl.sort((a,b)=>(rk[a.sev]??9)-(rk[b.sev]??9));
+  return{score,flags:fl,cats,ovCnt:ov.length};
+ },
+ icsEsc:t=>String(t||'').replace(/\r/g,'').replace(CTL,'').replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\n/g,'\\n'),
+ icsFold(l){if(l.length<=75)return l;const o=[l.slice(0,75)];for(let i=75;i<l.length;i+=74)o.push(' '+l.slice(i,i+74));return o.join('\r\n')},
+ buildICS(t){
+  const c=s=>s.replace(/-/g,''),st=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z',ls=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//RC Travel//Offline US//EN','CALSCALE:GREGORIAN','METHOD:PUBLISH'];
+  const ev=(uid,f)=>{ls.push('BEGIN:VEVENT');for(const[k,v]of[['UID',uid+'@rctravel.offline'],['DTSTAMP',st],...f])ls.push(this.icsFold(`${k}:${v}`));ls.push('END:VEVENT')};
+  const loc=t.states.map(x=>RF.sm[x]?.name||x).join(', ')+(t.cityNotes?' — '+t.cityNotes:'');
+  ev('trip-'+t.id,[['DTSTART;VALUE=DATE',c(t.start)],['DTEND;VALUE=DATE',c(aD(t.end,1))],['SUMMARY',this.icsEsc(t.name)],['LOCATION',this.icsEsc(loc)],['DESCRIPTION',this.icsEsc(`${t.transport}, party ${t.party}, pace ${t.pace}`)]]);
+  for(const d of t.days)for(const s of d.stops){const bk=RF.blks.find(b=>b.id===s.block)||RF.blks[0],om=pHM(s.open),sM=om!==null&&om>=bk.s&&om<bk.e?om:bk.s+60,eM=M.min(1435,sM+(s.minutes||60)),hm=m=>p2(M.floor(m/60))+p2(m%60)+'00';ev(`st-${t.id}-${d.date}-${s.id}`,[['DTSTART',`${c(d.date)}T${hm(sM)}`],['DTEND',`${c(d.date)}T${hm(eM)}`],['SUMMARY',this.icsEsc(`${s.name} (${t.name})`)],['DESCRIPTION',this.icsEsc([bk.l,s.booking&&'Booking',s.outdoor&&'Outdoor',s.open&&`${s.open}-${s.close}`].filter(Boolean).join(' | '))]])}
+  for(const x of t.checklist.filter(i=>i.critical&&!i.done)){const due=aD(t.start,x.dueOffsetDays||0);ev(`ck-${t.id}-${x.id}`,[['DTSTART;VALUE=DATE',c(due)],['DTEND;VALUE=DATE',c(aD(due,1))],['SUMMARY',this.icsEsc(`[Prep] ${x.title} (${t.name})`)]])}
+  ls.push('END:VCALENDAR');return ls.join('\r\n')+'\r\n';
+ }
+};
+
+// Store
+let sErr='';
+const defNeeds=tr=>({fly:[['Boarding passes','Save offline + screenshot'],['Rental car reservation',"Driver's license & card"]],drive:[['Vehicle registration & insurance','Current copy in glovebox'],['Toll transponder / pass','Check E-ZPass / regional balance']],train:[['Rail tickets / e-ticket PDF','Save offline'],['Station transfer plan','Check arrival & transit hours']]}[tr]||[]).map(([type,note])=>({id:uid('nd'),type,note,done:false}));
+function mkT(o={}){
+ const start=isYMD(o.start)?o.start:aD(tdy(),21),end=isYMD(o.end)&&dD(start,o.end)>=0?o.end:aD(start,4),states=Array.isArray(o.states)&&o.states.length?o.states:['CO'],st=RF.sm[states[0]]||RF.states[0],cl=st.climate[sea(start)],tr=o.transport||'fly';
+ const b=SC.sTrip({id:uid('trp'),name:o.name||`${st.name} Trip`,status:o.status||'active',states,cityNotes:o.cityNotes||'',start,end,transport:tr,party:o.party||2,vibe:o.vibe||['food','outdoors','culture'],pace:o.pace||'balanced',laundry:!!o.laundry,lodging:o.lodging||'hotel',climate:{band:SC.band(cl.highC),lowC:cl.lowC,highC:cl.highC,rainPct:cl.rainPct},money:o.money||{dailyBudget:160,cashPct:15,prepaidCost:850,healthInNetwork:true,rentalCar:tr==='fly',ownAutoCoversRental:false,cardHasCDW:false},drive:o.drive||{km:550,kmPerL:11.9,pricePerL:.95},needs:defNeeds(tr),docs:['Primary Government ID / REAL ID','Health Insurance Card','Lodging & Transport Confirmations'].map(name=>({name,carryOn:true})),checklist:RF.defChk.map(([category,title,dueOffsetDays,cr])=>({id:uid('ck'),category,title,dueOffsetDays,done:false,critical:!!cr})),notes:RF.lTpls.map(([title,body])=>({id:uid('nt'),title,body})),closures:[]});
+ b.packing=RL.genPack(b);return b;
+}
+function smp(){
+ const s=aD(tdy(),18),t=mkT({name:'Colorado Front Range & Rockies',states:['CO','UT'],cityNotes:'Denver, Boulder & Moab',start:s,end:aD(s,3),transport:'fly',party:2});
+ if(t.days[0])t.days[0].stops=[SC.sStop({name:'Union Station Coffee & Walk',block:'morning',minutes:60,lat:39.7531,lng:-105.0002,open:'07:00',close:'15:00'}),SC.sStop({name:'Denver Art Museum',block:'afternoon',minutes:120,lat:39.7372,lng:-104.9893,open:'10:00',close:'17:00',booking:1}),SC.sStop({name:'Red Rocks Sunset Overlook',block:'evening',minutes:75,lat:39.6654,lng:-105.2057,open:'06:00',close:'22:00',outdoor:1})];
+ if(t.days[1])t.days[1].stops=[SC.sStop({name:'Chautauqua Trailhead Hike',block:'morning',minutes:150,lat:39.9988,lng:-105.2815,open:'06:00',close:'21:00',outdoor:1}),SC.sStop({name:'Pearl Street Lunch & Shops',block:'afternoon',minutes:90,lat:40.018,lng:-105.2793,open:'11:00',close:'20:00',outdoor:1})];
+ return t;
+}
+let S;
+const ST={
+ load(){try{const r=localStorage.getItem(SKEY);S=SC.sState(r?SC.parse(r):{trips:[]});sErr=''}catch(_){sErr='Local storage unreadable; using in-memory session.';S=SC.sState({trips:[]})}return S},
+ save(){try{localStorage.setItem(SKEY,J.stringify(S));sErr=''}catch(_){sErr='Cannot write localStorage (private mode or full). Export JSON on Data tab.'}const b=$('storage-banner');b.textContent=sErr;b.hidden=!sErr},
+ trip(){return S.trips.find(t=>t.id===S.settings.activeTripId)||null}
+};
+
+// DOM
+const BLK=new Set(['innerHTML','outerHTML','srcdoc','insertAdjacentHTML']);
+const isPr=x=>x&&typeof x==='object'&&!(x instanceof Node)&&!Array.isArray(x);
+function h(s,mp,...rest){
+ const pts=s.split('.'),el=document.createElement(pts[0]),cls=pts.slice(1).join(' ');if(cls)el.className=cls;
+ const pr=isPr(mp)?mp:null,kids=pr?rest:[mp,...rest];
+ if(pr)for(const[k,v]of O.entries(pr)){
+  if(v==null||v===false||BLK.has(k)||(/^on/i.test(k)&&k!=='on'))continue;
+  if(k==='on'){for(const[e,f]of O.entries(v))if(typeof f==='function')el.addEventListener(e,f)}
+  else if(k==='className')el.className=cls?`${cls} ${v}`:String(v);
+  else if(k==='style'&&typeof v==='object'){for(const[a,b]of O.entries(v))el.style[a]=String(b)}
+  else if('value,checked,disabled,selected,readOnly,required'.includes(k))el[k]=v;
+  else el.setAttribute(k,v===true?'':String(v));
+ }
+ const add=c=>{if(c==null||typeof c==='boolean')return;if(Array.isArray(c))c.forEach(add);else el.appendChild(c instanceof Node?c:document.createTextNode(String(c)))};
+ kids.forEach(add);return el;
+}
+const clr=el=>{while(el.firstChild)el.removeChild(el.firstChild)},$=id=>document.getElementById(id),un=()=>S.settings.units,go=()=>{ST.save();render()};
+const on=(el,e,f)=>el.addEventListener(e,f),rm=(a,id)=>a.filter(x=>x.id!==id),cap=s=>s[0].toUpperCase()+s.slice(1);
+const dv=(c,...k)=>h('div.'+c,...k),str=(...k)=>h('strong',...k),btn=(l,fn,c='',x={})=>h('button',{type:'button',className:'btn '+c,on:{click:fn},...x},l);
+const sb=l=>h('button.btn.bp.bsm',{type:'submit'},l),fld=(l,el)=>h('label.fld',l,el),bdg=(t,c='muted',st=null)=>h('span',{className:'bg bg-'+c,style:st},t);
+const kpi=(l,v,s=null)=>dv('kb',dv('kl',l),dv('kv',v),s?dv('sm.mu',s):null);
+const prog=(p,c='')=>dv('pt',h('div',{className:'pf '+c,style:{width:M.min(100,M.max(0,p))+'%'}}));
+const fi=(s,...k)=>h('div',{className:'fi '+s},...k),cbx=c=>h('input',{type:'checkbox',checked:!!c}),di=(v,x={})=>h('input',{type:'date',value:v,...x}),pm=(...k)=>h('p.sm.mt1.m0',...k),pmu=t=>h('p.sm.mu',t);
+const cb=(on,lbl,fn)=>h('input',{type:'checkbox',checked:!!on,'aria-label':lbl,on:{change:e=>fn(e.target.checked)}});
+const chk=(on,l,fn)=>h('label.cki',h('input',{type:'checkbox',checked:!!on,on:{change:e=>fn(e.target.checked)}}),l);
+const inp=(t,v,fn,x={})=>h('input',{type:t,value:String(v??''),on:{change:e=>fn(e.target.value)},...x});
+const ti=(ph,v='',m=100,req=false)=>h('input',{type:'text',placeholder:ph,value:v,maxLength:String(m),required:req});
+const ni=(v,min,max,step,ph)=>h('input',{type:'number',value:v==null?'':String(v),min:min==null?undefined:String(min),max:max==null?undefined:String(max),step:step==null?undefined:String(step),placeholder:ph});
+const sel=(opts,v,fn,x={})=>h('select',{on:{change:e=>fn(e.target.value)},...x},...opts.map(([a,b])=>h('option',{value:a,selected:v===a},b)));
+const frm=(cls,fn,...k)=>h('form.'+cls,{on:{submit:e=>{e.preventDefault();fn()}}},...k);
+const crd=(...k)=>h('section.card.st',...k),sec=(t,...k)=>crd(h('h3',t),...k),sh=(t,sub,...a)=>dv('sh',h('div',h('h2',t),h('p.mu.sm',sub)),...a);
+const g2=(...k)=>dv('g2',...k),g3=(...k)=>dv('g3',...k),g4=(...k)=>dv('g4',...k),rw=(...k)=>dv('row',...k),rb=(...k)=>dv('rb',...k);
+const tbl=(hd,rows)=>dv('tw',h('table',h('thead',h('tr',...hd.map(x=>h('th',x)))),h('tbody',...rows)));
+const chp=(items,cur,fn)=>dv('row.mb',...items.map(([id,l])=>h('button.ch',{type:'button','aria-pressed':String(cur===id),on:{click:()=>fn(id)}},l)));
+const abr=(ph,fn,bt='+ Add')=>{const i=ti(ph,'',140);return frm('row',()=>{const v=cln(i.value,140);if(v)fn(v)},dv('f1',i),sb(bt))};
+const xb=(fn,lbl)=>btn('×',fn,'bgh bsm',{'aria-label':'Delete '+lbl});
+
+let tTm=null;
+function tst(m){const b=$('toast-box');b.textContent=m;b.hidden=false;$('status-region').textContent=m;clearTimeout(tTm);tTm=setTimeout(()=>{b.hidden=true},3200)}
+function dlg(t,nodes,acts){const d=$('app-dialog');clr(d);d.setAttribute('aria-labelledby','dlg-t');d.appendChild(dv('st',h('h3',{id:'dlg-t'},t),...nodes,h('div.row',{style:{justifyContent:'flex-end',marginTop:'.4rem'}},...acts.map(a=>btn(a.l,()=>{if(a.fn&&a.fn(d)===false)return;d.close()},a.c||'')))));d.showModal()}
+const cf=(t,m,l,fn,dg=true)=>dlg(t,[h('p.mu',m)],[{l:'Cancel'},{l,c:dg?'bdg-btn':'bp',fn}]);
+function pwB(arr){const hits=[];for(const t of arr)for(const x of SC.pii(t))if(!hits.includes(x))hits.push(x);return hits.length?h('div.bn.bn-d.bn0',{role:'alert'},str('Privacy Warning: '),`Detected ${hits.join('; ')}. Never store SSNs, ID/passport numbers, or payment card numbers in browser storage.`):null}
+function tbg(t){if(t.status==='archived')return{t:'Archived',c:'muted',cd:'Archived'};if(t.status==='template')return{t:'Template',c:'accent',cd:'Template'};const td=tdy(),s=dD(td,t.start),e=dD(td,t.end),n=(dD(t.start,t.end)||0)+1;return s>0?{t:'Upcoming',c:'info',cd:s===1?'Tomorrow':`In ${s}d`}:e>=0?{t:'In Progress',c:'ok',cd:`Day ${M.abs(s)+1}/${n}`}:{t:'Past',c:'muted',cd:`${M.abs(e)}d ago`}}
+function dl(data,name,mime){const u=URL.createObjectURL(new Blob([data],{type:mime})),a=h('a',{href:u,download:name});document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000)}
+function loadSample(){const s=smp();S.trips.push(s);S.settings.activeTripId=s.id;ui.tab='dashboard';ui.newTrip=false;tst('Loaded sample trip: '+s.name);go()}
+function ndT(m){const t=ST.trip();if(t)return t;m.appendChild(dv('card.st',h('h2','No Active Trip Selected'),h('p.mu','Create a US domestic trip or load the sample trip to start offline.'),rw(btn('+ Create New Trip',()=>{ui.tab='trips';ui.newTrip=true;render()},'bp'),btn('Load Sample Trip',loadSample))));return null}
+
+// Nav
+const TABS=['trips','dashboard','documents','money','packing','tech','local','itinerary','timeline','data'].map(x=>[x,cap(x)]);
+const ui={tab:'trips',tf:'active',edId:null,newTrip:false,pf:'all',tlf:'all',nbI:null,tests:false};
+const mqDark=window.matchMedia?window.matchMedia('(prefers-color-scheme: dark)'):null;
+function aTh(){const th=S.settings.theme||'auto',ef=th==='auto'?(mqDark?.matches?'dark':'light'):th;document.documentElement.setAttribute('data-theme',ef);$('theme-toggle').textContent='Theme: '+cap(th)}
+function goTab(id){if(TABS.some(t=>t[0]===id)){ui.tab=id;render()}}
+function buildTabs(){const n=$('nav-tabs');clr(n);for(const[id,l]of TABS)n.appendChild(h('button.ntab',{type:'button',role:'tab',id:'tab-'+id,'aria-selected':'false','aria-controls':'app-main',on:{click:()=>goTab(id)}},l,h('span.ncnt',{id:'tc-'+id,hidden:true})))}
+function rHd(){
+ const u=un();$('unit-imperial').setAttribute('aria-pressed',String(im(u)));$('unit-metric').setAttribute('aria-pressed',String(u==='metric'));aTh();
+ const s=$('hdr-trip-select');clr(s);const ts=S.trips.slice().sort((a,b)=>a.start.localeCompare(b.start));
+ if(!ts.length){s.appendChild(h('option',{value:''},'No trips yet'));s.disabled=true}
+ else{s.disabled=false;for(const[l,st]of[['Active Trips','active'],['Templates','template'],['Archived','archived']]){const g=ts.filter(t=>t.status===st);if(g.length)s.appendChild(h('optgroup',{label:l},...g.map(t=>h('option',{value:t.id,selected:t.id===S.settings.activeTripId},`${t.name} (${t.states.join('/')})`))))}}
+ const act=ST.trip(),rdy=act?RL.readiness(S,act):null,dng=rdy?rdy.flags.filter(f=>f.sev==='danger').length:0,aCnt=S.trips.filter(x=>x.status==='active').length;
+ for(const[id]of TABS){$('tab-'+id)?.setAttribute('aria-selected',String(ui.tab===id));const c=$('tc-'+id);if(!c)continue;let v='',al=false;if(id==='trips'&&aCnt)v=String(aCnt);else if(id==='dashboard'&&dng){v=String(dng);al=true}else if(id==='timeline'&&rdy?.ovCnt){v=String(rdy.ovCnt);al=true}c.textContent=v;c.hidden=!v;c.className='ncnt'+(al?' al':'')}
+}
+
+// Trips
+function delTrip(t){cf('Delete Trip',`Delete "${t.name}" permanently?`,'Delete',()=>{S.trips=rm(S.trips,t.id);if(S.settings.activeTripId===t.id)S.settings.activeTripId=(S.trips.find(x=>x.status==='active')||S.trips[0])?.id||'';tst('Deleted trip.');go()})}
+function tripForm(trip,isNew){
+ const u=un(),tl=im(u)?'°F':'°C',d={name:trip?.name||'',states:trip?trip.states.slice():['CA'],city:trip?.cityNotes||'',start:trip?.start||aD(tdy(),21),end:trip?.end||aD(tdy(),25),tr:trip?.transport||'fly',party:trip?.party||2,lodg:trip?.lodging||'hotel',pace:trip?.pace||'balanced',laun:!!trip?.laundry,vibe:trip?trip.vibe.slice():['food','culture'],lo:trip?trip.climate.lowC:10,hi:trip?trip.climate.highC:22,rn:trip?trip.climate.rainPct:20,bnd:trip?.climate.band||'mild'};
+ const nIn=ti('e.g. Pacific Northwest Road Trip',d.name,100,true),cIn=ti('Cities / regions',d.city,200),sIn=di(d.start,{required:true}),eIn=di(d.end,{required:true});
+ const trS=sel([['fly','Fly (Domestic Air)'],['drive','Drive (Road Trip)'],['train','Train (Amtrak / Rail)']],d.tr,v=>{d.tr=v}),pIn=ni(d.party,1,20);
+ const lS=sel(RF.lodg.map(x=>[x,x.replace('-',' & ').replace(/\b\w/g,c=>c.toUpperCase())]),d.lodg,v=>{d.lodg=v}),pcS=sel(O.entries(RF.paces).map(([k,v])=>[k,`${v.l} (<= ${v.ms} stops/day)`]),d.pace,v=>{d.pace=v});
+ const lnC=cbx(d.laun),loI=ni(M.round(U.tTo(d.lo,u)),null,null,1),hiI=ni(M.round(U.tTo(d.hi,u)),null,null,1),rnI=ni(d.rn,0,100,5),bnS=sel(['cold','cool','mild','warm','hot'].map(b=>[b,cap(b)]),d.bnd,v=>{d.bnd=v});
+ const sCh=rw(),sAd=h('select',{'aria-label':'Add state'},h('option',{value:''},'+ Add state / territory…')),o1=h('optgroup',{label:'50 US States + DC'}),o2=h('optgroup',{label:'US Territories'});
+ for(const s of RF.states)(s.territory?o2:o1).appendChild(h('option',{value:s.code},`${s.code} — ${s.name}`));sAd.append(o1,o2);
+ const drawS=()=>{clr(sCh);for(const c of d.states)sCh.appendChild(h('button.ch.on',{type:'button',on:{click:()=>{if(d.states.length<=1)return tst('Keep at least one state.');d.states=d.states.filter(x=>x!==c);drawS()}}},`${c} · ${RF.sm[c]?.name||c} ×`))};
+ drawS();on(sAd,'change',()=>{if(sAd.value&&!d.states.includes(sAd.value)&&d.states.length<15){d.states.push(sAd.value);drawS()}sAd.value=''});
+ const vW=rw(),drawV=()=>{clr(vW);for(const v of RF.vibes)vW.appendChild(h('button.ch',{type:'button','aria-pressed':String(d.vibe.includes(v)),on:{click:()=>{d.vibe=d.vibe.includes(v)?d.vibe.filter(x=>x!==v):[...d.vibe,v];drawV()}}},cap(v)))};
+ drawV();const cancel=()=>{ui.newTrip=false;ui.edId=null;render()};
+ return frm('card.st',()=>{
+  const nm=cln(nIn.value,100);if(!nm){tst('Enter a trip name.');return nIn.focus()}
+  const sY=sIn.value,eY=eIn.value;if(!isYMD(sY)||!isYMD(eY)||dD(sY,eY)<0)return tst('Return must be on/after depart.');if(dD(sY,eY)>89)return tst('Trips capped at 90 days.');
+  const lowC=clamp(U.tFrom(+loI.value,u),-50,55,10),highC=M.max(lowC,clamp(U.tFrom(+hiI.value,u),-45,60,22)),climate={band:bnS.value||SC.band(highC),lowC,highC,rainPct:rC(rnI.value,0,100,20)};
+  if(isNew){const nt=mkT({name:nm,states:d.states,cityNotes:cln(cIn.value,200),start:sY,end:eY,transport:d.tr,party:rC(pIn.value,1,20,1),lodging:d.lodg,pace:d.pace,laundry:lnC.checked,vibe:d.vibe});nt.climate=climate;nt.packing=RL.genPack(nt);S.trips.push(nt);S.settings.activeTripId=nt.id;ui.newTrip=false;ui.tab='dashboard';tst('Created: '+nt.name)}
+  else{const dm=O.create(null);for(const x of trip.days)dm[x.date]=x;O.assign(trip,{name:nm,states:d.states.slice(),cityNotes:cln(cIn.value,200),start:sY,end:eY,transport:d.tr,party:rC(pIn.value,1,20,1),lodging:d.lodg,pace:d.pace,laundry:lnC.checked,vibe:d.vibe.slice(),climate,days:SC.syncDays(sY,eY,dm)});ui.edId=null;tst('Saved trip setup.')}
+  go();
+ },
+  rb(h('h3',isNew?'Create New US Domestic Trip':`Edit Setup — ${trip.name}`),btn('Cancel',cancel,'bsm')),
+  g2(fld('Trip Name',nIn),fld('City / Region Notes',cIn),fld('Departure',sIn),fld('Return',eIn),fld('Transport',trS),fld('Party Size',pIn),fld('Lodging',lS),fld('Daily Pace',pcS)),
+  dv('st',h('strong.sm.mu','Destination State(s) / Territories (order used for time-zone shifts)'),sCh,h('div',{style:{maxWidth:'280px'}},sAd)),
+  dv('st',h('strong.sm.mu','Trip Vibe Tags'),vW),
+  h('label.cki',lnC,'Laundry access (caps clothing counts at 5 days)'),
+  dv('sub.st',rb(h('strong.sm','Expected Weather / Climate (Editable)'),btn('Use State Seasonal Suggestion',()=>{const s=RF.sm[d.states[0]]||RF.states[0],sn=sea(sIn.value||d.start),c=s.climate[sn];loI.value=String(M.round(U.tTo(c.lowC,u)));hiI.value=String(M.round(U.tTo(c.highC,u)));rnI.value=String(c.rainPct);bnS.value=SC.band(c.highC);tst(`Applied ${s.name} ${sn} climate.`)},'bsm')),g4(fld(`Low (${tl})`,loI),fld(`High (${tl})`,hiI),fld('Rain (%)',rnI),fld('Band',bnS))),
+  rw(h('button.btn.bp',{type:'submit'},isNew?'Create Trip':'Save Changes'),btn('Cancel',cancel))
+ );
+}
+function dupTrip(src,tpl=false){
+ const c=SC.sTrip(J.parse(J.stringify(src)));c.id=uid('trp');c.name=`${src.name} (${tpl?'Template':'Copy'})`;c.status=tpl?'template':'active';
+ c.checklist.forEach(x=>{x.id=uid('ck');x.done=false});c.packing.forEach(x=>{x.id=uid('pk');x.packed=false});c.needs.forEach(x=>{x.id=uid('nd');x.done=false});
+ S.trips.push(c);if(!tpl)S.settings.activeTripId=c.id;tst(`${tpl?'Saved template':'Duplicated'} "${c.name}".`);go();
+}
+function renderTrips(m){
+ const u=un(),ovs=RL.overlaps(S.trips);
+ m.appendChild(sh('My US Trips','Isolated trips, reusable templates & cross-trip overlap warnings.',rw(btn('+ New Trip',()=>{ui.newTrip=true;ui.edId=null;render()},'bp'),btn('Load Sample Trip',loadSample))));
+ if(ui.newTrip)m.appendChild(tripForm(null,true));else if(ui.edId){const t=S.trips.find(x=>x.id===ui.edId);if(t)m.appendChild(tripForm(t,false))}
+ if(ovs.length)m.appendChild(h('div.bn.bn-w.bn0',{role:'alert'},str('Overlapping Active Trips: '),ovs.map(o=>`"${o.a.name}" & "${o.b.name}" (${fD(o.start,u)}–${fD(o.end,u)})`).join(' · ')));
+ m.appendChild(chp([['active','Active'],['template','Templates'],['archived','Archived'],['all','All']].map(([id,l])=>[id,`${l} (${id==='all'?S.trips.length:S.trips.filter(t=>t.status===id).length})`]),ui.tf,id=>{ui.tf=id;render()}));
+ const vis=S.trips.filter(t=>ui.tf==='all'||t.status===ui.tf).sort((a,b)=>a.start.localeCompare(b.start));
+ if(!vis.length)m.appendChild(sec('No matching trips',h('p.mu','Click "+ New Trip" or "Load Sample Trip" to begin.')));
+ else m.appendChild(g2(...vis.map(t=>{
+  const isA=t.id===S.settings.activeTripId,bg=tbg(t),r=RL.readiness(S,t),d=(dD(t.start,t.end)||0)+1;
+  return h('article.card.st',{style:isA?{borderColor:'var(--ac)',boxShadow:'0 0 0 1px var(--ac)'}:null},
+   rb(h('div',h('h3',t.name),dv('sm.mu',`${t.states.join(', ')}${t.cityNotes?' · '+t.cityNotes:''}`)),rw(isA?bdg('Selected','accent'):null,bdg(bg.t,bg.c))),
+   dv('row.sm',h('span.mn',`${fD(t.start,u)} → ${fD(t.end,u)}`),h('span.mu',`(${d}d · ${t.transport} · ${t.party}p)`),bdg(bg.cd)),
+   h('div.st',{style:{gap:'.18rem'}},dv('rb.sm',h('span.mu','Readiness'),h('strong.mn',r.score+'%')),prog(r.score,r.score>=80?'ok':r.score<45?'warn':'')),
+   rw(btn(isA?'Dashboard':'Select',()=>{S.settings.activeTripId=t.id;ST.save();goTab('dashboard')},'bsm '+(isA?'bp':'')),btn('Edit',()=>{ui.edId=t.id;ui.newTrip=false;render()},'bsm'),btn('Rename',()=>{const i=ti('',t.name);dlg('Rename Trip',[fld('New Name',i)],[{l:'Cancel'},{l:'Save',c:'bp',fn:()=>{const nm=cln(i.value,100);if(!nm)return false;t.name=nm;go()}}])},'bsm'),btn(t.status==='template'?'Use Template':'Duplicate',()=>dupTrip(t,false),'bsm '+(t.status==='template'?'bp':'')),t.status!=='template'?btn('Template',()=>dupTrip(t,true),'bsm'):null,btn(t.status==='archived'?'Restore':'Archive',()=>{t.status=t.status==='archived'?'active':'archived';go()},'bsm'),btn('Delete',()=>delTrip(t),'bsm bdg-btn'))
+  );
+ })));
+ const act=S.trips.filter(t=>t.status==='active').sort((a,b)=>a.start.localeCompare(b.start));
+ if(act.length)m.appendChild(sec('Cross-Trip Schedule Overview',tbl(['Dates','Trip','States','Mode','Status'],act.map(t=>{const b=tbg(t),ov=ovs.some(o=>o.a.id===t.id||o.b.id===t.id);return h('tr',h('td.mn',`${fD(t.start,u)}–${fD(t.end,u)}`),h('td',str(t.name),ov?bdg('Overlap','warn',{marginLeft:'.35rem'}):null),h('td',t.states.join(', ')),h('td',t.transport),h('td',bdg(b.cd,b.c)))}))));
+}
+
+// Dashboard
+function renderDash(m){
+ const t=ndT(m);if(!t)return;
+ const u=un(),r=RL.readiness(S,t),b=tbg(t),days=(dD(t.start,t.end)||0)+1,s0=RF.sm[t.states[0]]||RF.states[0],sun1=RL.sun(s0.lat,s0.lng,t.start,s0.tz),tz=RL.tzShifts(t.states,t.start),pkD=t.packing.filter(p=>p.packed).length,off=t.checklist.filter(c=>c.category==='offline'),col=r.score>=80?'var(--ok)':r.score>=45?'var(--ac)':'var(--wn)';
+ m.append(
+  sh(t.name,`${fDN(t.start,u)} → ${fDN(t.end,u)} (${days}d) · ${t.states.join(', ')}${t.cityNotes?' · '+t.cityNotes:''}`,rw(bdg(`${b.t} · ${b.cd}`,b.c),btn('Edit Setup',()=>{ui.tab='trips';ui.edId=t.id;render()},'bsm'),btn('Print',()=>{rPr(t);window.print()},'bsm'))),
+  dv('card',h('div.row',{style:{gap:'1rem'}},h('div.ring',{style:{background:`conic-gradient(${col} ${r.score*3.6}deg, var(--s2) 0deg)`},role:'img','aria-label':`Readiness ${r.score} of 100`},dv('ring-in',String(r.score),h('span','READINESS'))),h('div.g4.f1',{style:{minWidth:'220px'}},kpi('Countdown',b.cd),kpi('Weather',`${U.fmtT(t.climate.lowC,u)}–${U.fmtT(t.climate.highC,u)}`,`${t.climate.rainPct}% rain · ${t.climate.band}`),kpi('Packed',`${pkD}/${t.packing.length}`,`Offline: ${off.filter(x=>x.done).length}/${off.length}`),kpi('Day 1 Sun',sun1&&!sun1.polar?`${fT(sun1.sr,u)} / ${fT(sun1.ss,u)}`:(sun1?.polar||'—'),s0.tz.replace('_',' '))))),
+  g2(
+   sec(`Risk Flags & Explanations (${r.flags.length})`,...(r.flags.length?r.flags.map(f=>fi(f.sev,rb(str(f.t),f.tab?btn('Review →',()=>goTab(f.tab),'bsm'):null),pm(str('Why: '),f.why))):[dv('fi.ok',str('No active risk flags.'),pm('ID, TSA liquids, itinerary & timeline tasks look clear.'))])),
+   sec('Progress by Area',...[['docs','Documents'],['money','Money'],['packing','Packing Prep'],['tech','Tech Gear'],['offline','Offline Downloads'],['local','Home & Local'],['timeline','Timeline']].map(([k,l])=>{const c=r.cats[k]||{d:0,t:0},p=c.t?M.round(c.d/c.t*100):100;return h('div.st',{style:{gap:'.15rem'}},rb(h('span.sm',l),h('span.sm.mn.mu',`${c.d}/${c.t} (${p}%)`)),prog(p,p===100?'ok':''))}))
+  ),
+  sec('Destination State Context (Offline)',tz.shifts.length?dv('bn.bn-i.m0',str('Time-Zone Shift: '),tz.shifts.join(' · ')):null,
+   g2(...t.states.map(c=>{const s=RF.sm[c];if(!s)return null;const z=tz.zones.find(x=>x.code===c),cl=s.climate[sea(t.start)];return h('div.sub.st',{style:{gap:'.2rem'}},rb(str(`${s.name} (${s.code})`),bdg(`${z?z.label:''} · ${s.tz.split('/').pop().replace('_',' ')}`)),s.tzNote?h('div.sm',{style:{color:'var(--wn)'}},'TZ: '+s.tzNote):null,dv('sm',str('Season: '),`${U.fmtT(cl.lowC,u)}–${U.fmtT(cl.highC,u)}, ~${cl.rainPct}% rain`),dv('sm',str('Tax: '),s.tax),dv('sm',str('Driving: '),s.drive))})))
+ );
+}
+
+// Documents
+function renderDocs(m){
+ const t=ndT(m);if(!t)return;
+ const tr=S.traveler,idF=RL.evalID(tr,t),pw=pwB([tr.healthNote,...tr.meds.map(x=>x.name+' '+x.note),...t.needs.map(x=>x.type+' '+x.note),...t.docs.map(x=>x.name)]);
+ const nT=ti('Permit / reservation','',60),nN=ti('Note','',200),mN=ti('Medication / Rx','',100),mD=ti('Supply note','',160);
+ const coAll=[...t.docs.filter(d=>d.carryOn).map(d=>d.name),...tr.meds.filter(x=>x.carryOn).map(x=>'Med: '+x.name),...t.packing.filter(p=>p.carryOnOnly).map(p=>p.name)];
+ m.append(sh('Documents, ID & Health','ID expiry, TSA REAL ID check, domestic permits, meds & metadata only — never store ID numbers.'),pw,
+  crd(rb(h('h3','Traveler ID & REAL ID Check (Shared)'),bdg('Metadata Only — No ID Numbers','info')),
+   g2(fld('Primary ID Type',sel([['drivers-license',"US Driver's License"],['state-id','US State ID'],['passport','US Passport'],['passport-card','US Passport Card'],['military-dhs','Military / DHS ID']],tr.idType,v=>{tr.idType=v;go()})),fld('ID Expiry Date',inp('date',tr.idExpiry,v=>{tr.idExpiry=isYMD(v)?v:'';go()}))),
+   rw(chk(tr.realId,'REAL ID compliant (star-marked)',v=>{tr.realId=v;go()}),chk(tr.hasPassport,'Carrying backup US Passport / Card',v=>{tr.hasPassport=v;go()})),
+   ...(idF.length?idF.map(f=>fi(f.sev,str(f.t),pm(f.why))):[dv('fi.ok',str('ID check passed'),pm(`Valid through ${t.end} for ${t.transport}.`))])),
+  g2(
+   sec('Domestic Needs & Permits',frm('row',()=>{const v=cln(nT.value,60);if(v){t.needs.push({id:uid('nd'),type:v,note:cln(nN.value,200),done:false});go()}},dv('f1',nT),dv('f1',nN),sb('+ Add')),
+    ...t.needs.map(n=>h('div',{className:'ci'+(n.done?' done':'')},cb(n.done,n.type,v=>{n.done=v;go()}),dv('f1',dv('ct',n.type),n.note?dv('sm.mu',n.note):null),xb(()=>{t.needs=rm(t.needs,n.id);go()},n.type)))),
+   sec('Document Backup Metadata',abr('Document name (no uploads or numbers)',v=>{t.docs.push({id:uid('dc'),name:v,digital:false,separate:false,carryOn:true});go()},'+ Doc'),
+    tbl(['Document','Dig','Sep','C-On',''],t.docs.map(d=>h('tr',h('td',str(d.name)),h('td',cb(d.digital,'Digital '+d.name,v=>{d.digital=v;ST.save()})),h('td',cb(d.separate,'Separate '+d.name,v=>{d.separate=v;ST.save()})),h('td',cb(d.carryOn,'Carry-on '+d.name,v=>{d.carryOn=v;go()})),h('td',xb(()=>{t.docs=rm(t.docs,d.id);go()},d.name))))))
+  ),
+  g2(
+   sec('Medications & Health Notes',frm('row',()=>{const v=cln(mN.value,100);if(v){tr.meds.push({id:uid('med'),name:v,note:cln(mD.value,160),carryOn:true});go()}},dv('f1',mN),dv('f1',mD),sb('+ Med')),
+    ...(tr.meds.length?tr.meds.map(x=>dv('ci',dv('f1',rw(str(x.name),x.carryOn?bdg('Carry-on','accent'):null),x.note?dv('sm.mu',x.note):null),xb(()=>{tr.meds=rm(tr.meds,x.id);go()},x.name))):[h('p.sm.mu','Keep prescriptions in labeled containers inside carry-on.')]),
+    fld('Health / Insurance Notes',h('textarea',{value:tr.healthNote,placeholder:'Allergies, vaccines, pharmacy…',on:{change:e=>{tr.healthNote=sBody(e.target.value,600);go()}}}))),
+   sec(`Carry-On Essentials (${coAll.length})`,h('p.sm.mu','Never pack in checked bags: ID, meds, cards, cash, lithium power banks, confirmations.'),rw(...coAll.map(x=>bdg(x,'info'))))
+  )
+ );
+}
+
+// Money
+function ckr(t,c,dueF=false){
+ const td=tdy(),due=aD(t.start,c.dueOffsetDays||0),ov=!c.done&&dD(td,due)<0,u=un();
+ return h('div',{className:`ci${c.done?' done':''}${ov?' ov':c.critical?' cr':''}`},cb(c.done,c.title,v=>{c.done=v;go()}),dv('f1',dv('ct',c.title),dv('row.sm.mt1',c.critical?bdg('Critical','warn'):null,dueF?h('span.mn.mu',`Due ${fD(due,u)} (T${c.dueOffsetDays>=0?'+':''}${c.dueOffsetDays}d)`):null,ov?bdg(`${dD(due,td)}d overdue`,'danger'):null)),xb(()=>{t.checklist=rm(t.checklist,c.id);go()},c.title));
+}
+function renderMoney(m){
+ const t=ndT(m);if(!t)return;
+ const u=un(),days=M.max(1,(dD(t.start,t.end)||0)+1),sp=RL.moneySplit(t.money,days,t.party),cov=RL.coverage(t),gs=RL.gas(t.drive,t.party),cIn=ti('Card nickname (NO numbers)','',80),cRl=sel([['primary','Primary'],['backup','Backup'],['debit','Debit']],'primary',()=>{});
+ m.append(sh('Money, Coverage & Driving Cost','USD cash/card calculator, rule-based coverage advisor & gas estimator.'),pwB(S.traveler.cards.map(c=>c.label)),
+  g2(
+   sec('Cash / Card Split (USD)',g3(fld('Daily/Person ($)',inp('number',t.money.dailyBudget,v=>{t.money.dailyBudget=clamp(v,0,1e5,0);go()},{min:'0',step:'10'})),fld('Cash (%)',inp('number',t.money.cashPct,v=>{t.money.cashPct=rC(v,0,100,15);go()},{min:'0',max:'100',step:'5'})),fld('Prepaid ($)',inp('number',t.money.prepaidCost,v=>{t.money.prepaidCost=clamp(v,0,5e5,0);go()},{min:'0',step:'50'}))),
+    g4(kpi(`Total (${days}d×${t.party})`,U.usd(sp.tot)),kpi(`Card (${100-t.money.cashPct}%)`,U.usd(sp.card)),kpi(`Cash (${t.money.cashPct}%)`,U.usd(sp.cash)),kpi('Cash/Day',U.usd(sp.cashDay)))),
+   sec('Rule-Based Coverage Advisor',chk(t.money.healthInNetwork,'Health plan in-network at destination',v=>{t.money.healthInNetwork=v;go()}),chk(t.money.rentalCar,'Renting a car on this trip',v=>{t.money.rentalCar=v;go()}),
+    t.money.rentalCar?h('div.row',{style:{paddingLeft:'1.3rem'}},chk(t.money.ownAutoCoversRental,'Own auto covers rentals',v=>{t.money.ownAutoCoversRental=v;go()}),chk(t.money.cardHasCDW,'Card includes CDW',v=>{t.money.cardHasCDW=v;go()})):null,
+    ...cov.map(n=>fi(n.sev,str(n.t),pm(n.why))))
+  ),
+  g2(
+   crd(rb(h('h3','Driving Gas-Cost Estimator'),t.states.length>=2?btn('Estimate From States',()=>{let km=0;for(let i=1;i<t.states.length;i++){const a=RF.sm[t.states[i-1]],b=RF.sm[t.states[i]];if(a&&b)km+=RL.hav(a.lat,a.lng,b.lat,b.lng)*1.22}t.drive.km=M.round(km);tst('Estimated '+U.fD(t.drive.km,u));go()},'bsm'):null),
+    g3(fld(`Distance (${im(u)?'mi':'km'})`,inp('number',M.round(U.dTo(t.drive.km,u)),v=>{t.drive.km=clamp(U.dFrom(+v,u),0,5e4,0);go()},{min:'0',step:'10'})),fld(`Economy (${im(u)?'mpg':'L/100km'})`,inp('number',U.eTo(t.drive.kmPerL,u).toFixed(1),v=>{t.drive.kmPerL=clamp(U.eFrom(+v,u),1,100,11.9);go()},{min:'1',step:'0.5'})),fld(`Price ($/${im(u)?'gal':'L'})`,inp('number',U.pTo(t.drive.pricePerL,u).toFixed(2),v=>{t.drive.pricePerL=clamp(U.pFrom(+v,u),0,20,.95);go()},{min:'0',step:'0.05'}))),
+    g4(kpi('Fuel',U.fmtF(gs.L,u)),kpi('Gas Cost',U.usd2(gs.cost)),kpi('Per Person',U.usd2(gs.perP)),kpi(`Per ${im(u)?'Mi':'km'}`,U.usd2(im(u)?gs.perKm*KM_MI:gs.perKm)))),
+   sec('Payment Prep & Card Nicknames',...t.checklist.filter(c=>c.category==='money').map(c=>ckr(t,c)),
+    frm('row',()=>{const l=cln(cIn.value,80);if(l){S.traveler.cards.push({id:uid('crd'),label:l,role:cRl.value});go()}},dv('f1',cIn),h('div',{style:{width:'105px'}},cRl),sb('+ Card')),
+    ...S.traveler.cards.map(c=>dv('rb.sub',h('span',str(c.label),' ',bdg(c.role)),xb(()=>{S.traveler.cards=rm(S.traveler.cards,c.id);go()},c.label))))
+  )
+ );
+}
+
+// Packing
+function renderPack(m){
+ const t=ndT(m);if(!t)return;
+ const u=un(),lq=RL.liquids(t.packing,t.transport),dn=t.packing.filter(p=>p.packed).length,pct=t.packing.length?M.round(dn/t.packing.length*100):0;
+ const regen=rst=>{const gen=RL.genPack(t);if(rst){t.packing=gen;tst(`Generated ${gen.length} items.`)}else{const ex=new Set(t.packing.map(p=>p.name.toLowerCase()));let n=0;for(const g of gen)if(!ex.has(g.name.toLowerCase())){t.packing.push(g);n++}tst(n?`Added ${n} item(s).`:'Suggestions already present.')}go()};
+ const pNm=ti('Item name','',100,true),pQt=ni(1,1,99),pCt=sel(['clothing','toiletries','tech','essentials','driving','organization','gear'].map(c=>[c,cap(c)]),'essentials',()=>{}),pBg=sel([[CO,'Carry-on'],['checked','Checked']],'carry-on',()=>{}),pVl=ni('',0,null,im(u)?.1:5,'0'),pCo=cbx(0);
+ const flts=['all','unpacked','liquids',CO,'clothing','toiletries','essentials','tech','driving','gear','organization'],list=t.packing.filter(p=>ui.pf==='all'?true:ui.pf==='unpacked'?!p.packed:ui.pf==='liquids'?p.ml>0:ui.pf===CO?(p.bag!=='checked'||p.carryOnOnly):p.category===ui.pf);
+ m.append(
+  sh('Packing & TSA Liquids Check',`${U.fmtT(t.climate.lowC,u)}–${U.fmtT(t.climate.highC,u)}, ${t.climate.rainPct}% rain, ${t.laundry?'laundry (5d cap)':'no laundry'}, ${t.transport}.`,rw(btn('Merge Suggestions',()=>regen(false),'bp bsm'),btn('Reset List',()=>cf('Reset Packing List','Replace with freshly generated items?','Reset',()=>regen(true)),'bsm'))),
+  g2(
+   crd(rb(h('h3','Packing Progress'),h('strong.mn',`${dn}/${t.packing.length} (${pct}%)`)),prog(pct,pct===100?'ok':''),dv('sm.mu','Tip: Packing cubes, daypack & TSA-approved locks.')),
+   crd(rb(h('h3','TSA 3-1-1 Carry-On Liquids'),bdg(lq.enf?(lq.over.length||lq.overQt?'Violation':'TSA OK'):'Info',lq.over.length||lq.overQt?(lq.enf?'danger':'warn'):'ok')),rb(h('span.sm',`Carry-on: ${U.fmtV(lq.coMl,u)} / ${im(u)?'32.0 fl oz':'946 ml'}`),h('span.sm.mu',`Checked: ${U.fmtV(lq.ckMl,u)}`)),prog(M.round(lq.coMl/RL.QT_ML*100),lq.overQt?'danger':lq.over.length?'warn':'ok'),lq.over.length?h('div.sm',{style:{color:'var(--dg)',fontWeight:'600'}},`Over ${im(u)?'3.4 fl oz':'100 ml'}: ${lq.over.map(x=>`${x.name} (${U.fmtV(x.ml,u)})`).join(', ')}.`):dv('sm.mu',`Limit: ${im(u)?'3.4 fl oz (100 ml)':'100 ml (3.4 fl oz)'} per item in 1-quart clear bag.`))
+  ),
+  frm('card.st',()=>{const nm=cln(pNm.value,100);if(!nm)return;const v=+pVl.value||0;t.packing.push({id:uid('pk'),name:nm,qty:rC(pQt.value,1,99,1),category:pCt.value,carryOnOnly:pCo.checked,bag:pCo.checked?CO:pBg.value,ml:v>0?clamp(U.vFrom(v,u),0,5000,0):0,packed:false,generated:false});go()},
+   h('h3','Add Custom Item / Liquid'),g4(fld('Name',pNm),fld('Category',pCt),fld(`Liquid (${im(u)?'fl oz':'ml'})`,pVl),fld('Qty & Bag',h('div.row',{style:{flexWrap:'nowrap'}},h('div',{style:{width:'62px'}},pQt),dv('f1',pBg)))),rb(h('label.cki',pCo,'Carry-on only (never check)'),sb('+ Add Item'))),
+  chp(flts.map(f=>[f,f==='all'?`All (${t.packing.length})`:cap(f)]),ui.pf,f=>{ui.pf=f;render()}),
+  crd(...(list.length?list.map(p=>{const ov=p.ml>RL.TSA_ML&&p.bag!=='checked';return h('div',{className:`ci${p.packed?' done':''}${ov?' ov':''}`},cb(p.packed,p.name,v=>{p.packed=v;go()}),dv('f1',rw(h('span.ct',`${p.name}${p.qty>1?` ×${p.qty}`:''}`),bdg(p.category),p.carryOnOnly?bdg('Carry-on','info'):null,p.ml>0?bdg(`${U.fmtV(p.ml,u)} · ${p.bag}`,ov?'danger':'ok'):null)),p.ml>0&&!p.carryOnOnly?btn(p.bag==='checked'?'→ Carry-on':'→ Checked',()=>{p.bag=p.bag==='checked'?CO:'checked';go()},'bsm'):null,xb(()=>{t.packing=rm(t.packing,p.id);go()},p.name))}):[pmu('No items match.')]))
+ );
+}
+
+// Tech
+function renderTech(m){
+ const t=ndT(m);if(!t)return;
+ const gr=t.checklist.filter(c=>c.category==='tech'),of=t.checklist.filter(c=>c.category==='offline'),od=of.filter(c=>c.done).length,pct=of.length?M.round(od/of.length*100):100;
+ const add=(cat,v)=>{t.checklist.push({id:uid('ck'),category:cat,title:v,dueOffsetDays:-1,done:false,critical:false});go()};
+ m.append(sh('Tech & Offline Readiness','US 120V Type A/B standard (no plug adapter needed). Prepare offline maps, tickets & batteries.'),
+  dv('bn.bn-i.bn0',str('FAA Lithium Battery Rule: '),'Spare power banks must travel in carry-on baggage only (never checked), typically <= 100 Wh.'),
+  g2(crd(rb(h('h3','Offline-Prep Checklist'),h('strong.mn',`${od}/${of.length} (${pct}%)`)),prog(pct,pct===100?'ok':''),abr('Add offline download',v=>add('offline',v)),...of.map(c=>ckr(t,c))),sec('Chargers, Power & Gear',abr('Add tech item',v=>add('tech',v)),...gr.map(c=>ckr(t,c)))));
+}
+
+// Local
+function renderLocal(m){
+ const t=ndT(m);if(!t)return;
+ m.append(sh('Local Logistics & Home Prep','Editable starter cards & pre-departure home security checks.',btn('Insert Starter Templates',()=>{const s=new Set(t.notes.map(n=>n.title.toLowerCase()));let n=0;for(const[title,body]of RF.lTpls)if(!s.has(title.toLowerCase())){t.notes.push({id:uid('nt'),title,body});n++}tst(n?`Inserted ${n} template(s).`:'Templates already present.');go()},'bsm')),pwB(t.notes.map(n=>n.title+' '+n.body)));
+ const nt=ti('Note title'),nb=h('textarea',{placeholder:'Local details…',maxLength:'2000'});
+ m.appendChild(g2(
+  h('section.st',frm('card.st',()=>{const v=cln(nt.value,100);if(v){t.notes.push({id:uid('nt'),title:v,body:sBody(nb.value,2000)});go()}},h('h3','Add Logistics Card'),nt,nb,rw(sb('+ Add Card'))),...t.notes.map(n=>h('article.card.st',rb(h('h4',n.title),btn('Delete',()=>{t.notes=rm(t.notes,n.id);go()},'bgh bsm')),h('textarea',{value:n.body,on:{change:e=>{n.body=sBody(e.target.value,2000);go()}}})))),
+  crd({style:{alignSelf:'start'}},h('h3','Home Prep Checklist'),abr('Add home-prep task',v=>{t.checklist.push({id:uid('ck'),category:'local',title:v,dueOffsetDays:0,done:false,critical:false});go()}),...t.checklist.filter(c=>c.category==='local').map(c=>ckr(t,c,true)))
+ ));
+}
+
+// Itinerary
+function stopDlg(t,day,st){
+ const ed=!!st,s=st||{name:'',block:'morning',minutes:60,lat:'',lng:'',open:'',close:'',closedDates:'',booking:false,outdoor:false,transitMin:''};
+ const nm=ti('Stop name',s.name,120,true),bk=sel(RF.blks.map(b=>[b.id,b.l]),s.block,()=>{}),mn=ni(s.minutes||60,5,720,5),tr=ni(s.transitMin??'',0,600,null,'Auto'),op=h('input',{type:'time',value:s.open||''}),cl=h('input',{type:'time',value:s.close||''}),cd=ti('Mon, Tue, 2026-12-25',s.closedDates||'',120),la=ni(FIN(s.lat)?s.lat:'',-90,90,.0001,'39.7392'),ln=ni(FIN(s.lng)?s.lng:'',-180,180,.0001,'-104.9903'),bo=cbx(s.booking),ou=cbx(s.outdoor);
+ dlg(`${ed?'Edit':'Add'} Stop — ${day.date}`,[g2(fld('Name',nm),fld('Block',bk),fld('Duration (m)',mn),fld('Transit (m)',tr),fld('Opens',op),fld('Closes',cl),fld('Lat',la),fld('Lng',ln)),fld('Closed Weekdays / Dates',cd),rw(h('label.cki',bo,'Booking required'),h('label.cki',ou,'Outdoor (daylight check)'))],[{l:'Cancel'},{l:ed?'Save':'Add',c:'bp',fn:()=>{const name=cln(nm.value,120);if(!name){tst('Enter stop name.');return false}const c=SC.sStop({id:ed?st.id:uid('st'),name,block:bk.value,minutes:+mn.value,transitMin:tr.value===''?null:+tr.value,open:op.value,close:cl.value,closedDates:cd.value,lat:la.value===''?null:+la.value,lng:ln.value===''?null:+ln.value,booking:bo.checked,outdoor:ou.checked});if(ed){const i=day.stops.findIndex(x=>x.id===st.id);if(i>=0)day.stops[i]=c}else day.stops.push(c);go()}}]);
+}
+function renderItin(m){
+ const t=ndT(m);if(!t)return;
+ const u=un(),s0=RF.sm[t.states[0]]||RF.states[0],tz=RL.tzShifts(t.states,t.start),pc=RF.paces[t.pace]||RF.paces.balanced;
+ m.append(sh('Itinerary Planner',`Pace: ${pc.l} (<= ${pc.ms} stops/${pc.mm}m) · Sun & federal holidays offline for ${s0.name}.`,btn('Export .ics',()=>{dl(RL.buildICS(t),SC.fname(t.name,'ics'),'text/calendar');tst('Exported .ics')},'bsm')),tz.shifts.length?dv('bn.bn-i.bn0',str('Time-Zone Shift: '),tz.shifts.join(' · ')):null);
+ if(t.days.length){
+  const tm=aD(tdy(),1);let di=t.days.findIndex(d=>d.date===tm);if(di<0)di=0;
+  const idx=ui.nbI!=null&&t.days[ui.nbI]?ui.nbI:di,day=t.days[idx],an=RL.dayAn(day,t,s0),bks=day.stops.filter(s=>s.booking),co=t.packing.filter(p=>p.carryOnOnly&&!p.packed);
+  m.appendChild(crd({style:{borderColor:'var(--ac)'}},rb(h('div',h('h3','Night-Before Briefing'),h('span.sm.mu','Daylight, bookings, hours & carry-on check.')),sel(t.days.map((d,i)=>[String(i),`Day ${i+1}: ${fD(d.date,u)}`]),String(idx),v=>{ui.nbI=+v;render()},{'aria-label':'Night-before day',style:{width:'auto',minWidth:'165px'}})),
+   g3(dv('sub',dv('kl','Daylight & Weather'),dv('sm',an.sun&&!an.sun.polar?`Sun ${fT(an.sun.sr,u)}–${fT(an.sun.ss,u)}`:`Polar: ${an.sun?.polar||'—'}`),dv('sm.mu',`${U.fmtT(t.climate.lowC,u)}–${U.fmtT(t.climate.highC,u)}, ${t.climate.rainPct}% rain`)),dv('sub',dv('kl',`Bookings (${day.stops.length} stops)`),dv('sm',bks.length?bks.map(b=>`${b.name}${b.open?` (${b.open}–${b.close})`:''}`).join(' · '):'None required.'),an.hol.length?bdg('Holiday: '+an.hol.map(x=>x.name).join(', '),'warn',{marginTop:'.2rem'}):null),dv('sub',dv('kl','Carry-On'),h('div.sm',{style:{color:co.length?'var(--wn)':'var(--ok)'}},co.length?`Unpacked: ${co.slice(0,4).map(x=>x.name).join(', ')}`:'All carry-on packed!'))),
+   an.w.length?h('div.sm',{style:{color:'var(--wn)'}},str('Heads-up: '),an.w.map(x=>x.text).join(' · ')):null));
+ }
+ const cD=di(t.start,{min:t.start,max:t.end}),cN=ti('Local closure/event');
+ m.appendChild(sec('Local Closures',frm('row',()=>{const nm=cln(cN.value,100);if(nm&&isYMD(cD.value)){t.closures.push({id:uid('cl'),date:cD.value,name:nm});go()}},h('div',{style:{width:'155px'}},cD),dv('f1',cN),sb('+ Closure')),t.closures.length?rw(...t.closures.map(c=>h('span.ch',`${fD(c.date,u)}: ${c.name}`,xb(()=>{t.closures=rm(t.closures,c.id);go()},c.name)))):h('span.sm.mu','Federal holidays auto-flagged; add local closures here.')));
+ t.days.forEach((day,di)=>{
+  const an=RL.dayAn(day,t,s0),km=RL.routeKm(day.stops),cc=day.stops.filter(s=>FIN(s.lat)&&FIN(s.lng)).length,body=dv('db');
+  if(an.w.length)body.appendChild(h('div.st.mb',{style:{gap:'.28rem'}},...an.w.map(x=>h('div',{className:'fi '+x.sev,style:{padding:'.35rem .58rem',fontSize:'.8rem'}},x.text))));
+  for(const blk of RF.blks){
+   const sts=day.stops.filter(s=>s.block===blk.id);
+   body.appendChild(dv('bb',dv('bt',h('span',`${blk.l} (${fT(blk.s,u)}–${fT(blk.e,u)})`),rw(...(RF.sugs[blk.id]||[]).map(([name,minutes,open,close,outdoor,booking])=>btn(`+ ${name.split(' ')[0]}`,()=>{day.stops.push(SC.sStop({name,minutes,open,close,outdoor,booking,block:blk.id}));go()},'bgh bsm',{style:{fontSize:'.71rem',minHeight:'24px',padding:'.1rem .35rem'}})))),
+    ...(sts.length?sts.map(s=>{const gi=day.stops.indexOf(s);return dv('srw',dv('f1',rw(str(s.name),bdg(s.minutes+'m'),s.open&&s.close?bdg(`${s.open}–${s.close}`,'info'):null,s.booking?bdg('Booking','warn'):null,s.outdoor?bdg('Outdoor','ok'):null,s.transitMin!=null?h('span.sm.mu',`(${s.transitMin}m)`):null),s.closedDates||FIN(s.lat)?dv('sm.mu',[s.closedDates&&`Closed: ${s.closedDates}`,FIN(s.lat)&&`${s.lat.toFixed(4)}, ${s.lng.toFixed(4)}`].filter(Boolean).join(' · ')):null),rw(gi>0?btn('↑',()=>{[day.stops[gi-1],day.stops[gi]]=[day.stops[gi],day.stops[gi-1]];go()},'bgh bsm',{'aria-label':'Move up'}):null,gi<day.stops.length-1?btn('↓',()=>{[day.stops[gi+1],day.stops[gi]]=[day.stops[gi],day.stops[gi+1]];go()},'bgh bsm',{'aria-label':'Move down'}):null,btn('Edit',()=>stopDlg(t,day,s),'bsm'),xb(()=>{day.stops=rm(day.stops,s.id);go()},s.name)))}):[dv('sm.mu','Open block.')])));
+  }
+  m.appendChild(h('article.dc',dv('dh',h('div',str(`Day ${di+1} — ${fDN(day.date,u)}`),dv('row.sm',an.sun&&!an.sun.polar?h('span.mu',`Sun ${fT(an.sun.sr,u)}–${fT(an.sun.ss,u)} (${M.floor(an.sun.len/60)}h ${an.sun.len%60}m)`):null,...an.hol.map(x=>bdg(x.name,'warn')),...an.cls.map(x=>bdg('Closed: '+x.name,'danger')))),
+   dv('row.sm',bdg(`${day.stops.length} stops · ${an.pMin}m${an.tMin?`+${an.tMin}m`:''}`,an.ov?'warn':'muted'),km>0?bdg(U.fD(km,u),'info'):null,h('label.row.sm.mu','Flex(m):',inp('number',day.bufferMin||0,v=>{day.bufferMin=rC(v,0,480,60);go()},{min:'0',max:'480',step:'15','aria-label':`Flex Day ${di+1}`,style:{width:'66px',minHeight:'28px',padding:'.12rem .3rem'}})),cc>=3?btn('Optimize Route',()=>{const r=RL.optRoute(day.stops);day.stops=r.ordered;tst(r.changed?`Saved ~${U.fD(M.max(0,r.before-r.after),u)}`:'Already optimal.');go()},'bsm'):null,btn('+ Stop',()=>stopDlg(t,day,null),'bsm bp'))),body));
+ });
+}
+
+// Timeline
+function renderTL(m){
+ const t=ndT(m);if(!t)return;
+ const td=tdy(),u=un(),tI=ti('Add milestone task','',160,true),oI=ni(-7,-365,30),cS=sel(['timeline','docs','money','packing','tech','offline','local'].map(x=>[x,cap(x)]),'timeline',()=>{}),cr=cbx(0);
+ const list=t.checklist.slice().sort((a,b)=>a.dueOffsetDays-b.dueOffsetDays||(+b.critical-+a.critical)).filter(c=>{const ov=!c.done&&dD(td,aD(t.start,c.dueOffsetDays||0))<0;return ui.tlf==='pending'?!c.done:ui.tlf==='overdue'?ov:ui.tlf==='critical'?c.critical:true});
+ m.append(sh('Pre-Trip Timeline',`Auto-dated relative to ${fD(t.start,u)}. Overdue items highlighted.`),
+  frm('card.st',()=>{const v=cln(tI.value,160);if(v){t.checklist.push({id:uid('ck'),category:cS.value,title:v,dueOffsetDays:rC(oI.value,-365,30,-7),done:false,critical:cr.checked});go()}},h('h3','Add Timeline Task'),g3(fld('Task',tI),fld('Offset Days (-14 = T-14)',oI),fld('Category',cS)),rb(h('label.cki',cr,'Critical (3× weight)'),sb('+ Task'))),
+  chp(['all','pending','overdue','critical'].map(f=>[f,cap(f)]),ui.tlf,f=>{ui.tlf=f;render()}),
+  crd(...(list.length?list.map(c=>ckr(t,c,true)):[pmu('No tasks match.')])));
+}
+
+// Data tab
+function doImport(txt){
+ let p;try{p=SC.parse(txt)}catch(_){return tst('Import failed: invalid or oversized JSON.')}
+ if(!p||typeof p!=='object')return tst('Import failed: expected JSON object.');
+ if(p.singleTrip&&p.trip&&typeof p.trip==='object'){const t=SC.sTrip(p.trip);return dlg('Import Single Trip',[h('p',`Import "${t.name}" (${t.states.join(', ')}, ${t.start}–${t.end})?`),h('p.sm.mu','Schema-validated and sanitized.')],[{l:'Cancel'},{l:'Add Trip',c:'bp',fn:()=>{t.id=uid('trp');S.trips.push(t);S.settings.activeTripId=t.id;ui.tab='dashboard';tst(`Imported "${t.name}".`);go()}}])}
+ if(!Array.isArray(p.trips))return tst('Import failed: missing trips array.');
+ const cl=SC.sState(p);
+ dlg('Import Backup JSON',[h('p',`Validated schema v${cl.schema} backup (${cl.trips.length} trip(s)).`),h('p.sm.mu','Merge alongside existing trips or replace all local data.')],[{l:'Cancel'},{l:'Merge',fn:()=>{for(const t of cl.trips){if(S.trips.some(x=>x.id===t.id))t.id=uid('trp');S.trips.push(t)}if(!S.settings.activeTripId&&S.trips[0])S.settings.activeTripId=S.trips[0].id;tst(`Merged ${cl.trips.length} trip(s).`);go()}},{l:'Replace All',c:'bdg-btn',fn:()=>{S=cl;tst(`Restored ${cl.trips.length} trip(s).`);go()}}]);
+}
+function renderData(m){
+ const t=ST.trip(),kb=(J.stringify(S).length/1024).toFixed(1),pa=h('textarea',{placeholder:'Or paste exported JSON here…'});
+ const fIn=h('input',{type:'file',accept:'.json,application/json',on:{change:e=>{const f=e.target.files?.[0];if(!f)return;if(f.size>MAXB){tst('Rejected: > 2 MB limit.');e.target.value='';return}const r=new FileReader();r.onload=()=>doImport(String(r.result||''));r.onerror=()=>tst('Read failed.');r.readAsText(f);e.target.value=''}}});
+ m.append(
+  sh('Data, Export & Privacy',`On-device localStorage (${kb} KB). Zero network requests or accounts.`),
+  crd({style:{borderLeft:'4px solid var(--ac)'}},h('h3','Privacy, Security & Disclaimer'),h('p.sm',str('Never store ID numbers, SSNs, or card numbers. '),'Data is saved unencrypted in localStorage for offline use. Store only expiry dates, nicknames & notes.'),h('p.sm.mu.m0','Disclaimer: TSA rules, REAL ID checks, US holidays, sun times & driving notes are guidance only — verify with TSA and official local sources.')),
+  g2(
+   sec('Export & Print',rw(btn('Export All (JSON)',()=>{dl(J.stringify(S,null,2),SC.fname('rc-travel-'+tdy(),'json'),'application/json');tst('Exported backup.')},'bp'),btn('Export Active Trip',()=>{if(t){dl(J.stringify({schema:1,singleTrip:true,trip:t},null,2),SC.fname(t.name,'json'),'application/json');tst('Exported trip.')}},'',{disabled:!t}),btn('Export Calendar (.ics)',()=>{if(t){dl(RL.buildICS(t),SC.fname(t.name,'ics'),'text/calendar');tst('Exported .ics')}},'',{disabled:!t}),btn('Print Trip Dossier',()=>{if(t){rPr(t);window.print()}},'',{disabled:!t}))),
+   sec('Import JSON Backup',fld('JSON File (max 2 MB)',fIn),fld('Paste JSON',pa),rw(btn('Validate & Import Pasted',()=>pa.value.trim()?doImport(pa.value):tst('Paste JSON first.'),'bp bsm')))
+  ),
+  crd({style:{borderColor:'var(--dg)'}},h('h3',{style:{color:'var(--dg)'}},'Danger Zone & Diagnostics'),rw(t?btn(`Delete "${t.name}"`,()=>delTrip(t),'bdg-btn'):null,btn('Wipe All Data',()=>cf('Wipe All Data','Remove ALL trips, templates, traveler metadata & settings from this browser?','Wipe All',()=>{try{localStorage.removeItem(SKEY)}catch(_){}S=SC.sState({trips:[]});ui.tab='trips';tst('All local data wiped.');go()}),'bdg-btn'),btn('Run Self-Tests (#test)',()=>{ui.tests=!ui.tests;rTs()})))
+ );
+}
+
+// Print
+function rPr(t){
+ const b=$('print-dossier');clr(b);if(!t)return;
+ const u=un(),r=RL.readiness(S,t),s0=RF.sm[t.states[0]]||RF.states[0];
+ b.append(h('h1',{style:{margin:'0 0 4pt'}},`RC Travel Dossier — ${t.name}`),h('p',{style:{margin:'0 0 8pt'}},`${fDN(t.start,u)} to ${fDN(t.end,u)} · ${t.states.join(', ')} · ${t.transport} · Party ${t.party} · Readiness ${r.score}/100`),
+  r.flags.length?dv('pr-s',h('h2','Risk Flags'),...r.flags.map(f=>h('p',str(`[${f.sev.toUpperCase()}] ${f.t}: `),f.why))):null,
+  dv('pr-s',h('h2','Itinerary'),...t.days.map((d,i)=>{const an=RL.dayAn(d,t,s0);return h('div',{style:{marginBottom:'5pt'}},h('h3',`Day ${i+1}: ${fDN(d.date,u)}${an.sun&&!an.sun.polar?` (Sun ${fT(an.sun.sr,u)}–${fT(an.sun.ss,u)})`:''}`),d.stops.length?tbl(['Block','Stop','Min','Notes'],d.stops.map(s=>h('tr',h('td',s.block),h('td',s.name),h('td',s.minutes+'m'),h('td',[s.open&&s.close&&`${s.open}-${s.close}`,s.booking&&'Booking',s.outdoor&&'Outdoor'].filter(Boolean).join(' · '))))):h('p','Flexible day.'))})),
+  dv('pr-s',h('h2','Packing List'),h('div',{style:{columns:'2',columnGap:'14pt'}},...t.packing.map(p=>h('div',{style:{breakInside:'avoid'}},h('span.pr-b',p.packed?'✓':''),`${p.name}${p.qty>1?` ×${p.qty}`:''}${p.ml>0?` (${U.fmtV(p.ml,u)}, ${p.bag})`:''}`)))),
+  dv('pr-s',h('h2','Checklist & Notes'),...t.checklist.map(c=>h('div',h('span.pr-b',c.done?'✓':''),`[${fD(aD(t.start,c.dueOffsetDays||0),u)}] ${c.title}`)),...t.notes.map(n=>h('p',{style:{marginTop:'4pt'}},str(n.title+': '),n.body)))
+ );
+}
+
+// Tests
+function runTests(){
+ const out=[],ok=(c,m)=>{if(!c)throw Error(m||'Fail')},ap=(a,b,e,m)=>{if(M.abs(a-b)>e)throw Error(`${m}: ${a}!=${b}`)},t=(n,fn)=>{try{fn();out.push({n,p:1,d:'OK'})}catch(e){out.push({n,p:0,d:e?.message||String(e)})}};
+ t('Date parsing & leap day validation',()=>{ok(isYMD('2024-02-29')&&isYMD('2028-02-29')&&!isYMD('2025-02-29')&&!isYMD('2027-02-30')&&!isYMD('x'),'Leap');ok(aD('2024-02-28',1)==='2024-02-29'&&aD('2024-02-29',1)==='2024-03-01','Cross')});
+ t('DST-safe calendar arithmetic',()=>{ok(dD('2026-03-07','2026-03-09')===2&&dD('2026-10-31','2026-11-02')===2&&aD('2026-03-07',2)==='2026-03-09'&&aD('2026-10-31',2)==='2026-11-02','DST')});
+ t('Federal holidays & weekend observed dates',()=>{const h26=RL.holidays(2026),h27=RL.holidays(2027);ok(h26.some(x=>x.date==='2026-11-26'&&x.name.includes('Thanksgiving'))&&h26.some(x=>x.date==='2026-05-25'&&x.name.includes('Memorial'))&&h26.some(x=>x.date==='2026-07-03'&&x.observed)&&h27.some(x=>x.date==='2027-07-05'&&x.observed)&&h27.some(x=>x.date==='2027-12-31'&&x.observed),'Hol')});
+ t('ID expiry boundaries & REAL ID rules',()=>{const tr=mkT({start:'2027-01-01',end:'2027-01-10',transport:'fly'}),f1=RL.evalID({idType:'drivers-license',idExpiry:'2027-01-05',realId:false,hasPassport:false},tr),f2=RL.evalID({idType:'drivers-license',idExpiry:'2027-01-10',realId:true,hasPassport:false},tr);ok(f1.some(x=>x.sev==='danger'&&x.t.includes('during'))&&f1.some(x=>x.sev==='danger'&&x.t.includes('REAL ID'))&&!f2.some(x=>x.sev==='danger')&&f2.some(x=>x.sev==='warn')&&!RL.evalID({idType:'drivers-license',idExpiry:'2029-05-01',realId:false,hasPassport:true},tr).some(x=>x.sev==='danger'),'ID')});
+ t('TSA liquids 3.4 oz / 100 ml & quart bag',()=>{const r1=RL.liquids([{name:'100ml',ml:100,qty:1,bag:CO},{name:'3.4oz',ml:U.vFrom(3.4,'imperial'),qty:1,bag:CO},{name:'Chk',ml:500,qty:1,bag:'checked'}],'fly'),r2=RL.liquids([{name:'101ml',ml:101,qty:1,bag:CO},{name:'3.5oz',ml:U.vFrom(3.5,'imperial'),qty:1,bag:CO},{name:'B',ml:90,qty:10,bag:CO}],'fly');ok(!r1.over.length&&!r1.overQt&&r1.ckMl===500&&r2.over.length===2&&r2.overQt,'TSA')});
+ t('NOAA sun-time accuracy & polar edge',()=>{const s=RL.sun(40.71,-74.01,'2026-06-21','America/New_York'),w=RL.sun(40.71,-74.01,'2026-12-21','America/New_York');ap(s.sr,325,10,'SR');ap(s.ss,1230,10,'SS');ok(w.len<s.len-300&&RL.sun(71.29,-156.79,'2026-06-21','America/Anchorage').polar==='day','Sun')});
+ t('Unit round-trips & toggle immutability',()=>{for(const[f,g,v,m]of[[U.tTo,U.tFrom,21.5,IM],[U.vTo,U.vFrom,100,IM],[U.dTo,U.dFrom,482.8,IM],[U.eTo,U.eFrom,12.75,IM],[U.eTo,U.eFrom,12.75,'metric'],[U.pTo,U.pFrom,1.05,IM]])ap(g(f(v,m),m),v,1e-9,'U');const tr=mkT({start:'2026-08-01',end:'2026-08-05'}),sn=J.stringify({c:tr.climate,d:tr.drive,p:tr.packing});for(let i=0;i<6;i++){const u=i%2?IM:'metric';U.fmtT(tr.climate.highC,u);U.fD(tr.drive.km,u)}ok(J.stringify({c:tr.climate,d:tr.drive,p:tr.packing})===sn,'Imm')});
+ t('Packing laundry cap & driving kit',()=>{const a=mkT({start:'2026-09-01',end:'2026-09-10',laundry:false,transport:'drive'}),b=mkT({start:'2026-09-01',end:'2026-09-10',laundry:true,transport:'fly'});ok(a.packing.find(p=>p.name.includes('Tops')).qty===10&&b.packing.find(p=>p.name.includes('Tops')).qty===5&&a.packing.some(p=>p.category==='driving')&&!b.packing.some(p=>p.category==='driving'),'Pack')});
+ t('Multi-trip isolation & overlap warning',()=>{const a=mkT({name:'A',start:'2026-07-10',end:'2026-07-15'}),b=mkT({name:'B',start:'2026-07-14',end:'2026-07-18'}),ov=RL.overlaps([a,b]);a.packing[0].packed=true;ok(ov.length===1&&ov[0].start==='2026-07-14'&&ov[0].end==='2026-07-15'&&!b.packing[0].packed,'Iso')});
+ t('Nearest-neighbor route optimization',()=>{const r=RL.optRoute([SC.sStop({name:'SF',lat:37.77,lng:-122.42}),SC.sStop({name:'LA',lat:34.05,lng:-118.24}),SC.sStop({name:'SJ',lat:37.34,lng:-121.89})]);ok(r.changed&&r.after<r.before&&r.ordered[1].name==='SJ','Route')});
+ t('JSON export/import round-trip',()=>{const st=SC.sState({trips:[smp()]}),rt=SC.sState(SC.parse(J.stringify(st)));ok(rt.trips.length===1&&rt.trips[0].name===st.trips[0].name&&rt.trips[0].days.length===st.trips[0].days.length,'RT')});
+ t('Security: Prototype pollution, XSS & bad JSON',()=>{const bad='{"schema":1,"__proto__":{"polluted":true},"constructor":{"prototype":{"pwn":1}},"trips":[{"name":"<script>alert(1)<\\/script>","start":"2026-06-01","end":"2026-06-03","states":["ZZ","CA"],"party":999}]}',cl=SC.sState(SC.parse(bad)),el=h('div',{onclick:'alert(1)',innerHTML:'<img src=x onerror=alert(1)>'},cl.trips[0].name);let th=0;try{SC.parse('{bad')}catch(_){th=1}ok(({}).polluted===undefined&&({}).pwn===undefined&&cl.trips[0].states.join()==='CA'&&cl.trips[0].party===20&&!el.querySelector('script,img')&&!el.hasAttribute('onclick')&&th,'Sec')});
+ t('Security: PII detection & ICS injection escaping',()=>{const ics=RL.buildICS(mkT({name:'Trip\r\nSUMMARY:Injected;Evil,Name',start:'2026-06-01',end:'2026-06-02'}));ok(SC.pii('SSN 123-45-6789').length&&SC.pii('Card 4111 1111 1111 1111').length&&SC.pii('Passport #: AB123456').length&&!SC.pii('Visa Travel').length&&!ics.includes('\r\nSUMMARY:Injected')&&ics.includes('Injected\\;Evil\\,Name'),'PII/ICS')});
+ return out;
+}
+function rTs(){
+ const p=$('test-panel');clr(p);if(!ui.tests){p.hidden=true;return}
+ p.hidden=false;const r=runTests(),ok=r.filter(x=>x.p).length;
+ p.append(dv('rb.mb',h('div',h('h3.m0',`Offline Self-Test Suite — ${ok}/${r.length} Passed`),h('span.sm.mu','Rules, dates/DST, unit round-trips, JSON & security.')),rw(btn('Re-run',rTs,'bsm'),btn('Close',()=>{ui.tests=false;if(location.hash==='#test')history.replaceState(null,'','#');rTs()},'bsm'))),
+  h('div.st',{style:{gap:'.25rem'}},...r.map(x=>h('div.rb.sub',{style:{padding:'.35rem .58rem'}},h('span.sm',x.n),h('span',{className:'sm mn '+(x.p?'t-ok':'t-no')},x.p?'PASS':'FAIL: '+x.d)))));
+}
+
+// Init
+const R={trips:renderTrips,dashboard:renderDash,documents:renderDocs,money:renderMoney,packing:renderPack,tech:renderTech,local:renderLocal,itinerary:renderItin,timeline:renderTL,data:renderData};
+function render(){rHd();const m=$('app-main');clr(m);(R[ui.tab]||renderTrips)(m);if(ui.tests)rTs()}
+function init(){
+ ST.load();buildTabs();if(S.trips.length)ui.tab='dashboard';
+ on($('hdr-trip-select'),'change',e=>{S.settings.activeTripId=e.target.value;ui.nbI=null;go()});
+ on($('unit-imperial'),'click',()=>{if(un()!=='imperial'){S.settings.units='imperial';tst('Imperial (°F, fl oz, mi, mpg)');go()}});
+ on($('unit-metric'),'click',()=>{if(un()!=='metric'){S.settings.units='metric';tst('Metric (°C, ml, km, L/100km)');go()}});
+ on($('theme-toggle'),'click',()=>{const o=['auto','light','dark'];S.settings.theme=o[(o.indexOf(S.settings.theme||'auto')+1)%3];ST.save();aTh()});
+ mqDark?.addEventListener?.('change',()=>{if(S.settings.theme==='auto')aTh()});
+ on($('footer-test-btn'),'click',()=>{ui.tests=!ui.tests;rTs();if(ui.tests)$('test-panel').scrollIntoView({behavior:'smooth'})});
+ on($('nav-tabs'),'keydown',e=>{if(!['ArrowRight','ArrowLeft','Home','End'].includes(e.key))return;const i=TABS.findIndex(t=>t[0]===ui.tab),n=e.key==='ArrowRight'?(i+1)%TABS.length:e.key==='ArrowLeft'?(i-1+TABS.length)%TABS.length:e.key==='Home'?0:TABS.length-1;e.preventDefault();goTab(TABS[n][0]);$('tab-'+TABS[n][0])?.focus()});
+ on(window,'beforeprint',()=>{const t=ST.trip();if(t)rPr(t)});
+ const chkH=()=>{if(location.hash==='#test'){ui.tests=true;rTs()}};
+ on(window,'hashchange',chkH);chkH();render();
+}
+init();
+})();
+</script>
+</body>
+</html>

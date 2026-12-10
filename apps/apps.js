@@ -18,11 +18,21 @@
     cacheTtlMs: 5 * 60 * 1000
   };
 
+  // Category tags per application slug
+  const APP_TAGS = {
+    'dashboard-design': ['Design'],
+    'har-analyzer': ['DevTools'],
+    'is-it-true': ['Quiz'],
+    'rc-travel': ['Travel'],
+    'rc-typing': ['Typing']
+  };
+
   // Used only if all live discovery mechanisms return zero apps (e.g. offline file://)
   const OFFLINE_FALLBACK_APPS = [
     { slug: 'dashboard-design', entry: '100_dashboard_designs.html', source: 'FALLBACK' },
     { slug: 'har-analyzer', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'is-it-true', entry: 'index.html', source: 'FALLBACK' },
+    { slug: 'rc-travel', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'rc-typing', entry: 'index.html', source: 'FALLBACK' }
   ];
 
@@ -56,9 +66,9 @@
     kpiPayloadDelta: document.getElementById('kpi-payload-delta'),
     filterInput: document.getElementById('app-filter'),
     sortSelect: document.getElementById('app-sort'),
+    sortDirBtn: document.getElementById('app-sort-dir'),
     filterCount: document.getElementById('filter-count'),
     rescanBtn: document.getElementById('btn-rescan'),
-    tableSourceNote: document.getElementById('table-source-note'),
     tbody: document.getElementById('apps-tbody'),
     runnerSection: document.getElementById('runner-section'),
     runnerTitle: document.getElementById('runner-title'),
@@ -76,7 +86,8 @@
     discoveryLog: document.getElementById('discovery-log'),
     menuLaunch: document.getElementById('menu-launch'),
     statusMain: document.getElementById('status-main'),
-    statusScanTime: document.getElementById('status-scan-time')
+    statusScanTime: document.getElementById('status-scan-time'),
+    statusMem: document.getElementById('status-mem')
   };
 
   /* --------------------------------------------------------------------------
@@ -146,6 +157,23 @@
       return { owner: owner, repo: owner + '.github.io' };
     }
     return { owner: REPO_CONFIG.owner, repo: REPO_CONFIG.repo };
+  }
+
+  function getAppGitHubUrl(app) {
+    const repoInfo = getRepoIdentity();
+    const branch = app.branch && app.branch !== 'HEAD' ? app.branch : 'main';
+    return (
+      'https://github.com/' +
+      encodeURIComponent(repoInfo.owner) +
+      '/' +
+      encodeURIComponent(repoInfo.repo) +
+      '/tree/' +
+      encodeURIComponent(branch) +
+      '/' +
+      encodeURIComponent(REPO_CONFIG.appsDir) +
+      '/' +
+      encodeURIComponent(app.slug)
+    );
   }
 
   /* --------------------------------------------------------------------------
@@ -219,6 +247,7 @@
         fileCount: bucket.files.length,
         folderBytes: bucket.totalBytes,
         hasManifest: bucket.hasManifest,
+        branch: branchName,
         source: 'GH-TREE',
         sourceDetail: 'GitHub API (' + branchName + ')'
       });
@@ -379,7 +408,9 @@
       httpStatus: null,
       ok: false,
       cspNote: 'Standard',
+      tags: (APP_TAGS[seed.slug] || []).slice(),
       scriptCount: null,
+      branch: seed.branch || null,
       source: seed.source || 'DISCOVERED',
       sourceDetail: seed.sourceDetail || seed.source || 'Live Scan'
     };
@@ -437,6 +468,15 @@
         }
 
         record.scriptCount = doc.querySelectorAll('script').length;
+
+        const metaTags = doc.querySelector('meta[name="app-tags"]');
+        if (metaTags && metaTags.getAttribute('content')) {
+          const parsedTags = metaTags.getAttribute('content')
+            .split(',')
+            .map(function (t) { return t.trim(); })
+            .filter(Boolean);
+          if (parsedTags.length > 0) record.tags = parsedTags;
+        }
       } else {
         record.description = 'Entry file returned HTTP ' + resp.status;
       }
@@ -455,10 +495,19 @@
           const manifest = await mResp.json();
           if (manifest.name) record.title = String(manifest.name);
           if (manifest.description) record.description = String(manifest.description);
+          if (Array.isArray(manifest.tags) && manifest.tags.length > 0) {
+            record.tags = manifest.tags.map(String);
+          } else if (manifest.tag) {
+            record.tags = [String(manifest.tag)];
+          }
         }
       } catch (_ignore) {
         // Non-fatal
       }
+    }
+
+    if (!record.tags || record.tags.length === 0) {
+      record.tags = ['App'];
     }
 
     return record;
@@ -470,7 +519,6 @@
 
   async function scanApplications(bypassCache) {
     setStatus('Scanning ./apps/ directory...');
-    dom.tableSourceNote.textContent = 'Discovery: scanning...';
     dom.rescanBtn.disabled = true;
 
     const merged = new Map();
@@ -526,20 +574,13 @@
     }
 
     dom.rescanBtn.disabled = false;
-    dom.statusScanTime.textContent = 'SCAN: ' + nowStamp();
-    dom.tableSourceNote.textContent = 'Discovery: ' + activeSources.join(' + ');
+    if (dom.statusScanTime) {
+      dom.statusScanTime.textContent = 'SCAN: ' + nowStamp();
+    }
 
     renderAll();
 
-    const okCount = state.apps.filter(function (a) { return a.ok; }).length;
-    setStatus(
-      'Ready | ' +
-        state.apps.length +
-        ' Applications Mounted (' +
-        okCount +
-        ' OK) | Source: ' +
-        activeSources.join(' + ')
-    );
+    setStatus('Ready');
     addLog('Scan complete: ' + state.apps.length + ' apps ready.');
 
     // Auto-mount if ?app=<slug> is present in query string
@@ -563,7 +604,7 @@
 
     if (q) {
       list = list.filter(function (app) {
-        const hay = [app.title, app.slug, app.entry, app.description, app.source, app.cspNote]
+        const hay = [app.title, app.slug, app.entry, app.description, app.source, app.cspNote, (app.tags || []).join(' ')]
           .join(' ')
           .toLowerCase();
         return hay.indexOf(q) !== -1;
@@ -644,6 +685,17 @@
     dom.kpiPayload.textContent = payloadBytes > 0 ? formatBytes(payloadBytes) : '-- KB';
     dom.kpiPayloadDelta.textContent =
       totalFiles > 0 ? totalFiles + ' repo files across ' + total + ' dirs' : total + ' HTML entry docs';
+
+    if (dom.statusMem) {
+      const memBytes = state.apps.reduce(function (sum, a) {
+        if (typeof a.folderBytes === 'number') return sum + a.folderBytes;
+        if (typeof a.entryBytes === 'number') return sum + a.entryBytes;
+        return sum;
+      }, 0);
+      const memState =
+        total === 0 ? 'EMPTY' : okApps.length === total ? 'OK' : okApps.length + '/' + total + ' OK';
+      dom.statusMem.textContent = 'MEM: ' + (memBytes > 0 ? formatBytes(memBytes) : '--') + ' ' + memState;
+    }
   }
 
   function renderTable() {
@@ -662,12 +714,25 @@
       }
     });
 
+    // Sync toolbar sort controls
+    if (dom.sortSelect && ['name', 'size', 'slug', 'latency'].indexOf(state.sortKey) !== -1) {
+      dom.sortSelect.value = state.sortKey;
+    }
+    if (dom.sortDirBtn) {
+      const isAsc = state.sortDir !== 'desc';
+      dom.sortDirBtn.textContent = isAsc ? '▲ Asc' : '▼ Desc';
+      dom.sortDirBtn.setAttribute('aria-pressed', isAsc ? 'false' : 'true');
+      dom.sortDirBtn.title = isAsc
+        ? 'Sort direction: Ascending (click to toggle)'
+        : 'Sort direction: Descending (click to toggle)';
+    }
+
     dom.tbody.textContent = '';
 
     if (visible.length === 0) {
       const tr = document.createElement('tr');
       const td = document.createElement('td');
-      td.colSpan = 7;
+      td.colSpan = 3;
       td.className = 'table-empty-cell mono';
       td.textContent = state.apps.length === 0
         ? 'No applications discovered under ./apps/.'
@@ -683,7 +748,7 @@
       if (app.slug === state.selectedSlug) tr.classList.add('is-selected');
       if (app.slug === state.mountedSlug) tr.classList.add('is-mounted');
 
-      // IDX
+      // ID
       const tdIdx = document.createElement('td');
       tdIdx.className = 'col-idx';
       tdIdx.textContent = String(index + 1).padStart(2, '0');
@@ -707,6 +772,18 @@
       const flags = document.createElement('div');
       flags.className = 'app-flags';
 
+      (app.tags || []).forEach(function (tag) {
+        const tagBtn = document.createElement('button');
+        tagBtn.type = 'button';
+        const isActive = state.filterText.trim().toLowerCase() === tag.toLowerCase();
+        tagBtn.className = 'retro-tag retro-tag-btn' + (isActive ? ' is-active' : '');
+        tagBtn.setAttribute('data-filter-tag', tag);
+        tagBtn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+        tagBtn.title = isActive ? 'Clear tag filter: ' + tag : 'Filter by tag: ' + tag;
+        tagBtn.textContent = tag;
+        flags.appendChild(tagBtn);
+      });
+
       const cspTag = document.createElement('span');
       cspTag.className = app.cspNote === 'Zero-Network CSP' ? 'retro-tag retro-tag-accent' : 'retro-tag';
       cspTag.textContent = app.cspNote;
@@ -715,59 +792,12 @@
       if (app.slug === state.mountedSlug) {
         const mountedTag = document.createElement('span');
         mountedTag.className = 'retro-tag retro-tag-accent2';
-        mountedTag.textContent = 'LOADED IN VIEWPORT';
+        mountedTag.textContent = 'Active';
         flags.appendChild(mountedTag);
       }
 
       tdApp.appendChild(flags);
       tr.appendChild(tdApp);
-
-      // Directory / Entry
-      const tdPath = document.createElement('td');
-      tdPath.className = 'path-cell';
-      const pathText = document.createElement('span');
-      pathText.textContent = './' + app.slug + '/' + app.entry;
-      tdPath.appendChild(pathText);
-
-      if (app.fileCount != null) {
-        const sub = document.createElement('span');
-        sub.className = 'path-sub';
-        sub.textContent = app.fileCount + (app.fileCount === 1 ? ' file' : ' files') + ' (' + formatBytes(app.folderBytes) + ' total)';
-        tdPath.appendChild(sub);
-      }
-      tr.appendChild(tdPath);
-
-      // Payload Size
-      const tdSize = document.createElement('td');
-      tdSize.className = 'num mono';
-      tdSize.textContent = app.entryBytes != null ? formatBytes(app.entryBytes) : '--';
-      tr.appendChild(tdSize);
-
-      // Probe Latency & Status
-      const tdProbe = document.createElement('td');
-      tdProbe.className = 'num mono';
-      const statusSpan = document.createElement('span');
-      statusSpan.className = app.ok ? 'probe-ok' : 'probe-warn';
-      statusSpan.textContent = app.httpStatus != null ? String(app.httpStatus) : '--';
-      tdProbe.appendChild(statusSpan);
-
-      if (app.latencyMs != null) {
-        const latSpan = document.createElement('span');
-        latSpan.className = 'path-sub';
-        latSpan.textContent = formatMs(app.latencyMs);
-        tdProbe.appendChild(latSpan);
-      }
-      tr.appendChild(tdProbe);
-
-      // Source
-      const tdSource = document.createElement('td');
-      tdSource.className = 'mono';
-      const srcTag = document.createElement('span');
-      srcTag.className = 'retro-tag';
-      srcTag.textContent = app.source;
-      srcTag.title = app.sourceDetail;
-      tdSource.appendChild(srcTag);
-      tr.appendChild(tdSource);
 
       // Actions
       const tdActions = document.createElement('td');
@@ -789,6 +819,14 @@
       openLink.className = 'retro-btn retro-btn-sm';
       openLink.textContent = 'Open ↗';
       stack.appendChild(openLink);
+
+      const gitLink = document.createElement('a');
+      gitLink.href = getAppGitHubUrl(app);
+      gitLink.target = '_blank';
+      gitLink.rel = 'noopener noreferrer';
+      gitLink.className = 'retro-btn retro-btn-sm';
+      gitLink.textContent = 'Open Git';
+      stack.appendChild(gitLink);
 
       tdActions.appendChild(stack);
       tr.appendChild(tdActions);
@@ -813,7 +851,7 @@
       btn.className = 'menu-action';
       btn.setAttribute('role', 'menuitem');
       btn.setAttribute('data-launch-slug', app.slug);
-      btn.textContent = app.title + ' (./' + app.slug + '/)';
+      btn.textContent = app.title;
       dom.menuLaunch.appendChild(btn);
     });
   }
@@ -828,6 +866,7 @@
     dom.inspectorSlug.textContent = './' + app.slug + '/';
     const rows = [
       ['Title', app.title],
+      ['Tags', (app.tags || []).join(', ') || '--'],
       ['Entry File', './' + app.slug + '/' + app.entry],
       ['Entry Payload', app.entryBytes != null ? formatBytes(app.entryBytes) : '--'],
       [
@@ -1032,7 +1071,7 @@
     }
 
     addLog('Mounted ' + app.title + ' (' + app.url + ') in embedded viewport');
-    setStatus('Running: ' + app.title + ' (./' + app.slug + '/' + app.entry + ')');
+    setStatus('Running: ' + app.title);
     renderTable();
     renderInspector();
     renderSteppedTelemetryChart();
@@ -1056,7 +1095,7 @@
     }
 
     addLog('Unloaded embedded application viewport');
-    setStatus('Ready | ' + state.apps.length + ' Applications Mounted');
+    setStatus('Ready');
     renderTable();
   }
 
@@ -1116,6 +1155,13 @@
     });
   }
 
+  function setAboutOpen(isOpen) {
+    dom.aboutPanel.hidden = !isOpen;
+    if (isOpen && dom.closeAboutBtn) {
+      dom.closeAboutBtn.focus();
+    }
+  }
+
   function wireEvents() {
     // Window controls
     dom.winMinimize.addEventListener('click', function () {
@@ -1169,7 +1215,13 @@
     });
 
     dom.closeAboutBtn.addEventListener('click', function () {
-      dom.aboutPanel.hidden = true;
+      setAboutOpen(false);
+    });
+
+    dom.aboutPanel.addEventListener('click', function (e) {
+      if (e.target === dom.aboutPanel) {
+        setAboutOpen(false);
+      }
     });
 
     // Filter & sort controls
@@ -1180,12 +1232,18 @@
     });
 
     dom.sortSelect.addEventListener('change', function () {
-      const parts = dom.sortSelect.value.split(':');
-      state.sortKey = parts[0] || 'name';
-      state.sortDir = parts[1] || 'asc';
+      state.sortKey = dom.sortSelect.value || 'name';
       renderTable();
       renderSteppedTelemetryChart();
     });
+
+    if (dom.sortDirBtn) {
+      dom.sortDirBtn.addEventListener('click', function () {
+        state.sortDir = state.sortDir === 'asc' ? 'desc' : 'asc';
+        renderTable();
+        renderSteppedTelemetryChart();
+      });
+    }
 
     dom.rescanBtn.addEventListener('click', function () {
       scanApplications(true);
@@ -1206,8 +1264,22 @@
       });
     });
 
-    // Table row selection & Load Here buttons
+    // Table row selection, tag filter & Load Here buttons
     dom.tbody.addEventListener('click', function (e) {
+      const tagBtn = e.target.closest('[data-filter-tag]');
+      if (tagBtn) {
+        e.stopPropagation();
+        const clickedTag = tagBtn.getAttribute('data-filter-tag') || '';
+        const isSame = state.filterText.trim().toLowerCase() === clickedTag.toLowerCase();
+        state.filterText = isSame ? '' : clickedTag;
+        if (dom.filterInput) {
+          dom.filterInput.value = state.filterText;
+        }
+        renderTable();
+        renderSteppedTelemetryChart();
+        return;
+      }
+
       const loadBtn = e.target.closest('[data-load-slug]');
       if (loadBtn) {
         e.stopPropagation();
@@ -1252,11 +1324,21 @@
 
     dom.runnerClose.addEventListener('click', unmountApp);
 
-    // Keyboard shortcuts: "/" focuses filter, "Escape" closes menus
+    // Keyboard shortcuts: "/" focuses filter, "Escape" closes menus and modal
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') {
         closeAllMenus();
-      } else if (e.key === '/' && document.activeElement !== dom.filterInput && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        if (!dom.aboutPanel.hidden) {
+          setAboutOpen(false);
+        }
+      } else if (
+        e.key === '/' &&
+        dom.aboutPanel.hidden &&
+        document.activeElement !== dom.filterInput &&
+        !e.ctrlKey &&
+        !e.metaKey &&
+        !e.altKey
+      ) {
         e.preventDefault();
         dom.filterInput.focus();
         dom.filterInput.select();
@@ -1292,7 +1374,7 @@
         state.sortKey = 'name';
         state.sortDir = 'asc';
         dom.filterInput.value = '';
-        dom.sortSelect.value = 'name:asc';
+        dom.sortSelect.value = 'name';
         renderTable();
         renderSteppedTelemetryChart();
         break;
@@ -1323,7 +1405,7 @@
         }
         break;
       case 'toggle-about':
-        dom.aboutPanel.hidden = !dom.aboutPanel.hidden;
+        setAboutOpen(dom.aboutPanel.hidden);
         break;
       default:
         break;
@@ -1334,23 +1416,76 @@
      Bootstrap
      -------------------------------------------------------------------------- */
 
-  document.addEventListener('DOMContentLoaded', function () {
-    // Play coordinated entrance animation when arriving from landing page "Enter" button
+  function runLandingArrivalHandoff(scanPromise) {
+    const root = document.documentElement;
+    if (!root.classList.contains('is-arriving-from-landing')) return;
+
+    const arrivalFrame = document.getElementById('arrival-frame');
+    const winFrame = document.getElementById('retro-win-frame');
+
     try {
-      const stamp = Number(sessionStorage.getItem('carnsi_enter_transition') || 0);
-      if (stamp && Date.now() - stamp < 5000) {
-        sessionStorage.removeItem('carnsi_enter_transition');
-        const winFrame = document.getElementById('retro-win-frame');
-        if (winFrame) {
-          winFrame.classList.add('is-arriving');
-        }
-      }
+      sessionStorage.removeItem('carnsi_enter_transition');
     } catch (_err) {
       // Ignore storage errors
     }
 
+    if (!arrivalFrame || !winFrame) {
+      root.classList.remove('is-arriving-from-landing');
+      return;
+    }
+
+    let cleanedUp = false;
+    let resizeObserver = null;
+    const syncToWinFrame = function () {
+      const targetRect = winFrame.getBoundingClientRect();
+      arrivalFrame.style.left = targetRect.left + 'px';
+      arrivalFrame.style.top = targetRect.top + 'px';
+      arrivalFrame.style.width = targetRect.width + 'px';
+      arrivalFrame.style.height = targetRect.height + 'px';
+    };
+
+    const cleanup = function () {
+      if (cleanedUp) return;
+      cleanedUp = true;
+      if (resizeObserver) {
+        resizeObserver.disconnect();
+        resizeObserver = null;
+      }
+      root.classList.remove('is-arriving-from-landing');
+      root.classList.remove('is-arriving-settling');
+      root.style.removeProperty('--arrive-left');
+      root.style.removeProperty('--arrive-top');
+      root.style.removeProperty('--arrive-width');
+      root.style.removeProperty('--arrive-height');
+      arrivalFrame.style.removeProperty('left');
+      arrivalFrame.style.removeProperty('top');
+      arrivalFrame.style.removeProperty('width');
+      arrivalFrame.style.removeProperty('height');
+    };
+
+    const maxWait = new Promise(function (resolve) {
+      window.setTimeout(resolve, 180);
+    });
+
+    Promise.race([scanPromise.catch(function () {}), maxWait]).then(function () {
+      if (cleanedUp) return;
+      requestAnimationFrame(function () {
+        if (cleanedUp) return;
+        syncToWinFrame();
+        if (typeof ResizeObserver === 'function') {
+          resizeObserver = new ResizeObserver(syncToWinFrame);
+          resizeObserver.observe(winFrame);
+        }
+        root.classList.add('is-arriving-settling');
+        window.setTimeout(cleanup, 400);
+      });
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
     wireEvents();
     addLog('APPS.EXE initialized on ' + (window.location.origin || 'local'));
-    scanApplications(false);
+    const scanPromise = scanApplications(false);
+    runLandingArrivalHandoff(scanPromise);
   });
 })();
