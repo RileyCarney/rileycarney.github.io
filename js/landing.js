@@ -35,6 +35,7 @@
   const MORPH_DURATION_MS = 2182;
   const TRANSITION_FULL_MS = 1000;
   const MIN_TRANSITION_MS = 194;
+  const SLOW_2D_TRANSITION_SCALE = 4.0;
 
   const logoSource = document.getElementById('logo-source');
   const logoCanvas = document.getElementById('logo-bg-canvas');
@@ -50,6 +51,7 @@
   const btn2D = document.getElementById('btn-2d');
   const replayBtn = document.getElementById('replay-btn');
   const enterAppsBtn = document.getElementById('enter-apps-btn');
+  const discordLink = document.getElementById('discord-link');
   const pageTransition = document.getElementById('page-transition');
 
   if (!hilbertCanvas) return;
@@ -656,10 +658,9 @@
   let inkBoxW = 0;
   let inkBoxH = 0;
 
-  // Cached hi-res mask, H_7 discrete mask, glow, and ink composite layer (cropped to #brand-link)
+  // Cached hi-res mask, H_7 discrete mask, and ink composite layer (cropped to #brand-link)
   let hiResMaskCanvas = null;
   let h7MaskCanvas = null;
-  let hiResGlowCanvas = null;
   let inkLayerCanvas = null;
   let inkLayerCtx = null;
 
@@ -727,29 +728,7 @@
       bctx.restore();
     }
 
-    // 3. Cached subtle halo + bloom glow behind "carn.si" (zero per-frame blur cost)
-    if (!hiResGlowCanvas) hiResGlowCanvas = document.createElement('canvas');
-    hiResGlowCanvas.width = physW;
-    hiResGlowCanvas.height = physH;
-    const gctx = hiResGlowCanvas.getContext('2d');
-    gctx.setTransform(1, 0, 0, 1, 0, 0);
-    gctx.clearRect(0, 0, physW, physH);
-
-    // Outer soft halo
-    gctx.save();
-    gctx.filter = `blur(${Math.max(2, Math.round(3.6 * dpr))}px)`;
-    gctx.globalAlpha = 0.24;
-    gctx.drawImage(hiResMaskCanvas, 0, 0);
-    gctx.restore();
-
-    // Tight inner bloom
-    gctx.save();
-    gctx.filter = `blur(${Math.max(1, Math.round(1.5 * dpr))}px)`;
-    gctx.globalAlpha = 0.28;
-    gctx.drawImage(hiResMaskCanvas, 0, 0);
-    gctx.restore();
-
-    // 4. Reusable ink compositing scratch buffer (cropped to #brand-link)
+    // 3. Reusable ink compositing scratch buffer (cropped to #brand-link)
     if (!inkLayerCanvas) {
       inkLayerCanvas = document.createElement('canvas');
       inkLayerCtx = inkLayerCanvas.getContext('2d');
@@ -981,14 +960,6 @@
 
     // 2. Pass 2: Luminous "carn.si" anchored at #brand-link, formed by the exact H_7..H_10 curve
     if (hiResMaskCanvas && inkLayerCanvas && inkLayerCtx) {
-      // Draw subtle glow/bloom behind wordmark
-      if (hiResGlowCanvas) {
-        ctx.save();
-        ctx.globalAlpha = 0.85 + 0.15 * hiProgress;
-        ctx.drawImage(hiResGlowCanvas, inkBoxX, inkBoxY, inkBoxW, inkBoxH);
-        ctx.restore();
-      }
-
       // Build masked crisp white Hilbert ink layer inside cropped #brand-link box
       inkLayerCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
       inkLayerCtx.clearRect(0, 0, inkBoxW, inkBoxH);
@@ -1421,7 +1392,30 @@
     updateTelemetryUI();
   }
 
-  function transitionTo(targetT) {
+  function areEnterAndDiscordVisible() {
+    if (!enterAppsBtn || !discordLink) return false;
+    if (
+      document.body.classList.contains('js-animating') &&
+      landingNav &&
+      !landingNav.classList.contains('is-visible') &&
+      !prefersReducedMotion
+    ) {
+      return false;
+    }
+
+    const enterStyle = window.getComputedStyle(enterAppsBtn);
+    const discordStyle = window.getComputedStyle(discordLink);
+    return (
+      enterStyle.display !== 'none' &&
+      enterStyle.visibility !== 'hidden' &&
+      parseFloat(enterStyle.opacity) > 0 &&
+      discordStyle.display !== 'none' &&
+      discordStyle.visibility !== 'hidden' &&
+      parseFloat(discordStyle.opacity) > 0
+    );
+  }
+
+  function transitionTo(targetT, durationScale = 1) {
     const clampedTarget = clamp01(targetT);
     stopAnimationLoop();
     lineProgress = 1;
@@ -1439,7 +1433,7 @@
     mode = 'transition';
     transFrom = morphT;
     transTo = clampedTarget;
-    transDuration = Math.max(MIN_TRANSITION_MS, dist * TRANSITION_FULL_MS);
+    transDuration = Math.max(MIN_TRANSITION_MS, dist * TRANSITION_FULL_MS) * durationScale;
     phaseStart = performance.now();
     rafId = requestAnimationFrame(tick);
   }
@@ -1495,7 +1489,8 @@
 
     if (btn2D) {
       btn2D.addEventListener('click', () => {
-        transitionTo(1);
+        const durationScale = areEnterAndDiscordVisible() ? SLOW_2D_TRANSITION_SCALE : 1;
+        transitionTo(1, durationScale);
       });
     }
 
