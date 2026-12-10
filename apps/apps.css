@@ -110,24 +110,63 @@ td,
   box-shadow: var(--d-shadow);
 }
 
-@keyframes retroWindowArrive {
-  0% {
-    opacity: 0;
-    transform: scale(0.975);
-  }
-  100% {
-    opacity: 1;
-    transform: scale(1);
-  }
+.arrival-frame {
+  display: none;
 }
 
-.retro-win-frame.is-arriving {
-  animation: retroWindowArrive 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+html.is-arriving-from-landing .arrival-frame {
+  display: block;
+  position: fixed;
+  z-index: 900;
+  left: var(--arrive-left, 18px);
+  top: var(--arrive-top, 22px);
+  width: var(--arrive-width, min(calc(100% - 36px), 1204px));
+  height: var(--arrive-height, calc(100dvh - 44px));
+  border: 1px solid var(--d-border);
+  background: var(--d-surface2);
+  padding: 1px;
+  pointer-events: none;
+  opacity: 1;
+  transition:
+    left 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    top 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    height 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.18s ease 0.18s;
+}
+
+html.is-arriving-from-landing #retro-win-frame {
+  opacity: 0;
+  transition: opacity 0.16s ease 0.08s;
+}
+
+html.is-arriving-from-landing.is-arriving-settling .arrival-frame {
+  opacity: 0;
+}
+
+html.is-arriving-from-landing.is-arriving-settling #retro-win-frame {
+  opacity: 1;
+}
+
+.arrival-win {
+  width: 100%;
+  height: 100%;
+  background: var(--d-surface);
+  border-top: 2px solid #ffffff;
+  border-left: 2px solid #ffffff;
+  border-right: 2px solid var(--d-border);
+  border-bottom: 2px solid var(--d-border);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .retro-win-frame.is-arriving {
-    animation: none;
+  html.is-arriving-from-landing .arrival-frame {
+    display: none;
+    transition: none;
+  }
+
+  html.is-arriving-from-landing #retro-win-frame {
+    opacity: 1;
+    transition: none;
   }
 }
 
@@ -172,8 +211,9 @@ td,
 }
 
 .titlebar-glyph {
-  font-family: var(--d-font-mono);
-  font-size: 11px;
+  width: 12px;
+  height: 12px;
+  display: block;
   flex-shrink: 0;
 }
 
@@ -197,18 +237,22 @@ td,
 
 .win-ctrl-btn,
 .win-ctrl-btn:visited {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
   background: var(--d-surface2);
   color: var(--d-text);
   border-top: 2px solid #ffffff;
   border-left: 2px solid #ffffff;
   border-right: 2px solid var(--d-border);
   border-bottom: 2px solid var(--d-border);
-  padding: 1px 5px;
+  padding: 0;
   font-family: var(--d-font-mono);
   font-size: 11px;
   font-weight: 700;
-  line-height: 1.15;
+  line-height: 1;
   text-decoration: none;
   cursor: pointer;
 }
@@ -363,9 +407,24 @@ td,
   color: var(--d-muted);
 }
 
-/* About / Discovery Panel */
-.about-panel[hidden] {
+/* About Popup Window */
+.about-modal-backdrop[hidden] {
   display: none;
+}
+
+.about-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 800;
+  background: rgba(0, 0, 0, 0.25);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+}
+
+.about-modal-frame {
+  width: min(540px, 100%);
 }
 
 .about-copy {
@@ -376,7 +435,7 @@ td,
 
 .about-copy code {
   font-size: 12px;
-  background: var(--d-surface);
+  background: var(--d-surface2);
   border: 1px solid var(--d-border);
   padding: 0 3px;
 }
@@ -431,6 +490,10 @@ td,
   border-right: 2px solid var(--d-border);
   border-bottom: 2px solid var(--d-border);
   outline: 1px solid var(--d-border);
+}
+
+.table-section .retro-toolbar {
+  margin-bottom: 10px;
 }
 
 .toolbar-group {
@@ -654,6 +717,22 @@ td,
 .retro-tag-accent2 {
   color: var(--d-accent2);
   border-color: var(--d-accent2);
+}
+
+button.retro-tag-btn {
+  cursor: pointer;
+  line-height: 1.35;
+}
+
+button.retro-tag-btn:hover {
+  border-color: var(--d-accent);
+  color: var(--d-accent);
+}
+
+button.retro-tag-btn.is-active {
+  background: var(--d-accent);
+  border-color: var(--d-accent);
+  color: #ffffff;
 }
 
 .path-cell {
@@ -953,7 +1032,9 @@ td,
 
   .win-ctrl-btn,
   .win-ctrl-btn:visited {
-    padding: 1px 3px;
+    width: 18px;
+    height: 18px;
+    padding: 0;
     font-size: 10px;
   }
 

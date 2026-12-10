@@ -1616,6 +1616,9 @@
     // Coordinated dark-to-white portal transition into /apps/ hub
     if (enterAppsBtn && pageTransition) {
       let isNavigatingToApps = false;
+      const aperture = pageTransition.querySelector('.page-transition-aperture');
+      let fallbackTimer = null;
+
       enterAppsBtn.addEventListener('click', (e) => {
         if (
           isNavigatingToApps ||
@@ -1633,15 +1636,53 @@
         e.preventDefault();
         isNavigatingToApps = true;
         const targetHref = enterAppsBtn.getAttribute('href') || 'apps/index.html';
+        let didNavigate = false;
 
-        try {
-          sessionStorage.setItem('carnsi_enter_transition', String(Date.now()));
-        } catch (_err) {
-          // Ignore storage errors
-        }
+        const onTransitionEnd = (te) => {
+          if (te.target !== aperture) return;
+          if (te.propertyName === 'width' || te.propertyName === 'height' || te.propertyName === 'top') {
+            navigateNow();
+          }
+        };
+
+        const navigateNow = () => {
+          if (didNavigate) return;
+          didNavigate = true;
+          if (fallbackTimer !== null) {
+            clearTimeout(fallbackTimer);
+            fallbackTimer = null;
+          }
+          if (aperture) {
+            aperture.removeEventListener('transitionend', onTransitionEnd);
+          }
+          try {
+            const rect = aperture ? aperture.getBoundingClientRect() : null;
+            sessionStorage.setItem(
+              'carnsi_enter_transition',
+              JSON.stringify({
+                ts: Date.now(),
+                rect: rect
+                  ? {
+                      left: rect.left,
+                      top: rect.top,
+                      width: rect.width,
+                      height: rect.height
+                    }
+                  : null
+              })
+            );
+          } catch (_err) {
+            // Ignore storage errors
+          }
+          window.location.href = targetHref;
+        };
 
         document.body.classList.add('is-exiting-to-apps');
         pageTransition.classList.add('is-active');
+
+        if (aperture) {
+          aperture.addEventListener('transitionend', onTransitionEnd);
+        }
 
         requestAnimationFrame(() => {
           requestAnimationFrame(() => {
@@ -1649,13 +1690,15 @@
           });
         });
 
-        window.setTimeout(() => {
-          window.location.href = targetHref;
-        }, 620);
+        fallbackTimer = window.setTimeout(navigateNow, 760);
       });
 
       window.addEventListener('pageshow', () => {
         isNavigatingToApps = false;
+        if (fallbackTimer !== null) {
+          clearTimeout(fallbackTimer);
+          fallbackTimer = null;
+        }
         document.body.classList.remove('is-exiting-to-apps');
         pageTransition.classList.remove('is-active', 'is-expanding');
       });
