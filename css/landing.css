@@ -151,16 +151,10 @@ body {
   justify-content: center;
   width: min(92vw, 880px);
   aspect-ratio: 2 / 1;
-  text-decoration: none;
   color: var(--fg);
   border-radius: 12px;
-  outline: none;
-  cursor: pointer;
+  pointer-events: none;
   transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), filter 0.28s ease;
-}
-
-.hilbert-stage-link:focus-visible {
-  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.75);
 }
 
 .hilbert-canvas {
