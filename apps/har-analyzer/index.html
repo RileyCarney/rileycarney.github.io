@@ -60,10 +60,6 @@
             Extracts HTTP Archive (<code>.har</code>) files by requests, diagnostics, summary exports, and sensitive-data removal
           </p>
         </div>
-        <div class="hero-stat-block" aria-hidden="true">
-          <div class="swiss-numeral">0 KB</div>
-          <div class="hero-stat-caption">UPLOADED TO SERVER</div>
-        </div>
       </div>
       <div class="swiss-rule-heavy" aria-hidden="true"></div>
 
@@ -77,7 +73,7 @@
           </svg>
         </div>
         <h2 class="dropzone-title">Drop a <code>.har</code> file here</h2>
-        <p class="dropzone-hint">Supports Chrome, Firefox, Edge, and Safari DevTools HTTP Archive exports (HAR 1.2)</p>
+        <p class="dropzone-hint">Supports Chrome, Edge, Firefox, and Safari .har exports</p>
         <div class="dropzone-actions">
           <button type="button" id="btn-browse-file" class="btn btn-primary">Choose HAR File</button>
           <button type="button" id="btn-load-demo" class="btn btn-secondary">Load Sample Demo HAR</button>
@@ -212,11 +208,13 @@
               <option value="">All Hosts</option>
             </select>
           </div>
-          <label class="checkbox-inline">
-            <input type="checkbox" id="filter-issues-only" />
-            <span>Has issues</span>
-          </label>
-          <button type="button" id="btn-clear-filters" class="btn btn-secondary btn-sm">Clear</button>
+          <div class="filter-actions">
+            <label class="checkbox-inline">
+              <input type="checkbox" id="filter-issues-only" />
+              <span>Has issues</span>
+            </label>
+            <button type="button" id="btn-clear-filters" class="btn btn-secondary btn-sm">Clear</button>
+          </div>
         </div>
 
         <div class="requests-meta-bar">

@@ -421,9 +421,10 @@ function downloadCurrentCertificate() {
 function openCurrentInVerifier() {
   if (!latestCertificate) return;
   certModal.classList.remove('open');
-  document.querySelector('[data-tab="verify"]').click();
+  document.querySelector('[data-tab="settings"]')?.click();
   document.getElementById('cert-json-input').value = JSON.stringify(latestCertificate, null, 2);
   document.getElementById('run-verify-btn').click();
+  document.getElementById('verify-certificate-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 // --- Verifier Tab ---
@@ -851,10 +852,10 @@ function syncFileVaultUI() {
     if (!status.configured) {
       if (heading) heading.innerText = status.has_legacy_data
         ? 'Upgrade & Protect Your File Vault'
-        : 'Create Encrypted File Vault';
+        : 'Create Encrypted Vault';
       if (desc) desc.innerText = status.has_legacy_data
         ? 'Choose a passphrase (at least 8 characters) to re-encrypt your existing thoughts with a PBKDF2-HMAC-SHA256 derived AES-256-GCM key and remove the legacy key from browser storage.'
-        : 'Choose a passphrase (at least 8 characters) to derive your AES-256-GCM encryption key in memory via PBKDF2-HMAC-SHA256 (100,000 iterations). Your passphrase and key are never saved to storage.';
+        : 'Choose a password to derive the encryption key.';
       if (confirmInput) confirmInput.hidden = false;
       if (submitBtn) submitBtn.innerText = 'Create & Unlock Vault';
     } else {
@@ -864,7 +865,10 @@ function syncFileVaultUI() {
       if (submitBtn) submitBtn.innerText = 'Unlock Vault';
     }
     if (tree) {
-      tree.innerHTML = '<p class="muted-note note-sm">Vault locked. Enter your passphrase to view encrypted thoughts.</p>';
+      const treeMessage = status.configured
+        ? 'Vault locked. Enter your passphrase to view encrypted thoughts.'
+        : 'Vault missing. Type in a password to create a new vault.';
+      tree.innerHTML = `<p class="muted-note note-sm">${treeMessage}</p>`;
     }
     if (listEl) listEl.innerHTML = '';
   }
