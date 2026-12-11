@@ -5,8 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta
     http-equiv="Content-Security-Policy"
-    content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.github.com; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';"
+    content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self'; connect-src 'self' https://api.github.com; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none';"
   />
+  <meta name="referrer" content="no-referrer" />
 
   <title>APPS.EXE — carn.si/apps/ Application Hub</title>
   <meta
@@ -127,14 +128,13 @@
             <div class="runner-bar">
               <div class="runner-bar-left">
                 <strong id="runner-title">Application Viewport</strong>
-                <span class="mono runner-address-label">URL:</span>
                 <code id="runner-url" class="runner-url mono">./</code>
               </div>
               <div class="runner-bar-controls">
                 <button id="runner-reload" class="retro-btn retro-btn-sm" type="button">Reload</button>
                 <button id="runner-height" class="retro-btn retro-btn-sm" type="button" aria-pressed="false">Expand Height</button>
-                <a id="runner-open-tab" class="retro-btn retro-btn-sm" href="#" target="_blank" rel="noopener noreferrer">Open Full Page &#8599;</a>
-                <button id="runner-close" class="retro-btn retro-btn-sm" type="button">Unload [ X ]</button>
+                <a id="runner-open-tab" class="retro-btn retro-btn-sm" href="#" target="_blank" rel="noopener noreferrer">Open &#8599;</a>
+                <button id="runner-close" class="retro-btn retro-btn-sm" type="button">Unload</button>
               </div>
             </div>
             <div class="runner-frame-well">
@@ -232,39 +232,40 @@
               <div class="table-scroll">
                 <table class="inspector-table" border="1" cellpadding="3" cellspacing="0">
                   <tbody id="inspector-tbody">
-                    <tr><th>Title</th><td class="mono">--</td></tr>
-                    <tr><th>Entry File</th><td class="mono">--</td></tr>
-                    <tr><th>Folder Files</th><td class="mono">--</td></tr>
-                    <tr><th>CSP / Network</th><td class="mono">--</td></tr>
-                    <tr><th>Probe Status</th><td class="mono">--</td></tr>
+                    <tr><th>Name</th><td class="mono">--</td></tr>
+                    <tr><th>File</th><td class="mono">--</td></tr>
+                    <tr><th>Files</th><td class="mono">--</td></tr>
+                    <tr><th>Size</th><td class="mono">--</td></tr>
+                    <tr><th>Security</th><td class="mono">--</td></tr>
+                    <tr><th>Status</th><td class="mono">--</td></tr>
                     <tr><th>Discovery</th><td class="mono">--</td></tr>
                   </tbody>
                 </table>
               </div>
-              <div class="log-heading mono">DISCOVERY PIPELINE LOG</div>
+              <div class="log-heading mono">LOG</div>
               <pre id="discovery-log" class="discovery-log mono" aria-live="polite"></pre>
             </div>
           </section>
 
           <!-- High-Density 4-KPI Inset Telemetry Strip -->
-          <section class="retro-kpi-grid" aria-label="Directory Summary Metrics">
+          <section id="kpi-section" class="retro-kpi-grid" aria-label="Directory Summary Metrics">
             <div class="retro-inset kpi-cell">
               <div class="kpi-label">MOUNTED APPLICATIONS</div>
               <div id="kpi-count" class="kpi-value mono">--</div>
               <div id="kpi-count-delta" class="kpi-delta">Scanning ./apps/...</div>
             </div>
             <div class="retro-inset kpi-cell">
-              <div class="kpi-label">HTTP PROBE HEALTH</div>
+              <div class="kpi-label">HEALTH</div>
               <div id="kpi-health" class="kpi-value mono">--</div>
               <div id="kpi-health-delta" class="kpi-delta">Awaiting response</div>
             </div>
             <div class="retro-inset kpi-cell">
-              <div class="kpi-label">MEAN PROBE LATENCY</div>
+              <div class="kpi-label">MEAN LATENCY</div>
               <div id="kpi-latency" class="kpi-value mono">-- ms</div>
               <div id="kpi-latency-delta" class="kpi-delta">Min / Max pending</div>
             </div>
             <div class="retro-inset kpi-cell">
-              <div class="kpi-label">TOTAL ENTRY PAYLOAD</div>
+              <div class="kpi-label">PAYLOAD</div>
               <div id="kpi-payload" class="kpi-value mono">-- KB</div>
               <div id="kpi-payload-delta" class="kpi-delta">Entry HTML aggregate</div>
             </div>

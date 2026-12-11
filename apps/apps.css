@@ -522,6 +522,10 @@ body.is-closing-to-landing #retro-win-frame {
   gap: 10px;
 }
 
+.retro-kpi-grid[hidden] {
+  display: none;
+}
+
 .kpi-cell {
   min-width: 0;
 }

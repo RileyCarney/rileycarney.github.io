@@ -20,11 +20,11 @@
 
   // Category tags per application slug
   const APP_TAGS = {
-    'dashboard-design': ['Design'],
-    'har-analyzer': ['DevTools'],
-    'is-it-true': ['Quiz'],
-    'rc-travel': ['Travel'],
-    'rc-typing': ['Typing']
+    'dashboard-design': ['AI', 'UI'],
+    'har-analyzer': ['Data Science', 'IT'],
+    'is-it-true': ['Education', 'Quiz', 'Programming'],
+    'rc-travel': ['Application', 'Organization'],
+    'rc-typing': ['Application']
   };
 
   // Used only if all live discovery mechanisms return zero apps (e.g. offline file://)
@@ -79,6 +79,7 @@
     runnerOpenTab: document.getElementById('runner-open-tab'),
     runnerClose: document.getElementById('runner-close'),
     telemetrySection: document.getElementById('telemetry-section'),
+    kpiSection: document.getElementById('kpi-section'),
     chartWrap: document.getElementById('telemetry-chart-wrap'),
     chartCaption: document.getElementById('chart-caption'),
     inspectorSlug: document.getElementById('inspector-slug'),
@@ -180,6 +181,29 @@
      Tier 1: GitHub Git Trees API Dynamic Discovery
      -------------------------------------------------------------------------- */
 
+  function isSafeSlug(slug) {
+    if (typeof slug !== 'string' || !slug || slug.length > 128) return false;
+    if (slug === '.' || slug === '..' || slug.includes('..')) return false;
+    if (slug.startsWith('.') || slug.startsWith('_')) return false;
+    if (/[\\/?#\x00-\x1f\s]/.test(slug)) return false;
+    return /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(slug);
+  }
+
+  function isSafeEntry(entry) {
+    if (typeof entry !== 'string' || !entry || entry.length > 256) return false;
+    if (entry.includes('..') || /[\\?#\x00-\x1f\s]/.test(entry)) return false;
+    if (entry.startsWith('/') || entry.endsWith('/')) return false;
+    if (!/\.html?$/i.test(entry)) return false;
+    const segments = entry.split('/');
+    for (let i = 0; i < segments.length; i++) {
+      const seg = segments[i];
+      if (!seg || seg === '.' || seg === '..') return false;
+      if (seg.startsWith('.') || seg.startsWith('_')) return false;
+      if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(seg)) return false;
+    }
+    return true;
+  }
+
   function extractAppsFromTree(treeItems, branchName) {
     const prefix = REPO_CONFIG.appsDir + '/';
     const grouped = new Map();
@@ -195,7 +219,7 @@
       if (segments.length < 2) continue;
 
       const slug = segments[0];
-      if (!slug || slug.startsWith('.') || slug.startsWith('_')) continue;
+      if (!isSafeSlug(slug)) continue;
 
       const relPath = segments.slice(1).join('/');
       if (!grouped.has(slug)) {
@@ -221,7 +245,7 @@
     const discovered = [];
     grouped.forEach(function (bucket) {
       const htmlFiles = bucket.files.filter(function (f) {
-        return /\.html?$/i.test(f.relPath);
+        return isSafeEntry(f.relPath);
       });
       if (htmlFiles.length === 0) return;
 
@@ -249,7 +273,7 @@
         hasManifest: bucket.hasManifest,
         branch: branchName,
         source: 'GH-TREE',
-        sourceDetail: 'GitHub API (' + branchName + ')'
+        sourceDetail: 'GITHUB'
       });
     });
 
@@ -264,9 +288,43 @@
         const raw = sessionStorage.getItem(REPO_CONFIG.cacheKey);
         if (raw) {
           const cached = JSON.parse(raw);
-          if (cached && Date.now() - cached.ts < REPO_CONFIG.cacheTtlMs && Array.isArray(cached.apps) && cached.apps.length > 0) {
-            addLog('GitHub cache hit (' + cached.apps.length + ' apps from ' + cached.branch + ')');
-            return { apps: cached.apps, label: 'GitHub' };
+          if (
+            cached &&
+            typeof cached === 'object' &&
+            typeof cached.ts === 'number' &&
+            Number.isFinite(cached.ts) &&
+            Date.now() - cached.ts >= 0 &&
+            Date.now() - cached.ts < REPO_CONFIG.cacheTtlMs &&
+            Array.isArray(cached.apps) &&
+            cached.apps.length > 0
+          ) {
+            const cachedBranch =
+              typeof cached.branch === 'string' && /^[A-Za-z0-9._/-]{1,64}$/.test(cached.branch)
+                ? cached.branch
+                : 'main';
+            const validApps = [];
+            for (let i = 0; i < cached.apps.length; i++) {
+              const item = cached.apps[i];
+              if (!item || typeof item !== 'object') continue;
+              if (!isSafeSlug(item.slug) || !isSafeEntry(item.entry)) continue;
+              validApps.push({
+                slug: item.slug,
+                entry: item.entry,
+                fileCount: typeof item.fileCount === 'number' && Number.isFinite(item.fileCount) ? item.fileCount : null,
+                folderBytes: typeof item.folderBytes === 'number' && Number.isFinite(item.folderBytes) ? item.folderBytes : null,
+                hasManifest: Boolean(item.hasManifest),
+                branch:
+                  typeof item.branch === 'string' && /^[A-Za-z0-9._/-]{1,64}$/.test(item.branch)
+                    ? item.branch
+                    : cachedBranch,
+                source: 'GH-TREE',
+                sourceDetail: 'GITHUB'
+              });
+            }
+            if (validApps.length > 0) {
+              addLog('GitHub cache hit (' + validApps.length + ' apps from ' + cachedBranch + ')');
+              return { apps: validApps, label: 'GitHub' };
+            }
           }
         }
       } catch (_err) {
@@ -289,7 +347,8 @@
         addLog('Querying GitHub tree: ' + repoInfo.owner + '/' + repoInfo.repo + '@' + branch);
         const resp = await fetch(url, {
           headers: { Accept: 'application/vnd.github+json' },
-          cache: bypassCache ? 'no-store' : 'default'
+          cache: bypassCache ? 'no-store' : 'default',
+          referrerPolicy: 'no-referrer'
         });
 
         if (resp.status === 403) {
@@ -359,11 +418,11 @@
         if (!match) return;
 
         const slug = match[1];
-        if (!slug || slug.startsWith('.') || /\.html?$/i.test(slug)) return;
+        if (!isSafeSlug(slug) || /\.html?$/i.test(slug)) return;
 
         let entry = match[2] || 'index.html';
         if (entry.endsWith('/')) entry += 'index.html';
-        if (!/\.html?$/i.test(entry)) return;
+        if (!isSafeEntry(entry)) return;
 
         if (!found.has(slug)) {
           const linkLabel = (a.textContent || '').replace(/\s+/g, ' ').trim();
@@ -669,7 +728,7 @@
 
     dom.kpiHealth.textContent = okApps.length + ' / ' + total + ' OK';
     const pct = total > 0 ? Math.round((okApps.length / total) * 100) : 0;
-    dom.kpiHealthDelta.textContent = pct + '% reachable on-origin';
+    dom.kpiHealthDelta.textContent = pct + '% reachable';
 
     if (latencies.length > 0) {
       const avg = latencies.reduce(function (s, v) { return s + v; }, 0) / latencies.length;
@@ -684,7 +743,7 @@
 
     dom.kpiPayload.textContent = payloadBytes > 0 ? formatBytes(payloadBytes) : '-- KB';
     dom.kpiPayloadDelta.textContent =
-      totalFiles > 0 ? totalFiles + ' repo files across ' + total + ' dirs' : total + ' HTML entry docs';
+      totalFiles > 0 ? totalFiles + ' files across ' + total + ' directories' : total + ' HTML entry docs';
 
     if (dom.statusMem) {
       const memBytes = state.apps.reduce(function (sum, a) {
@@ -784,11 +843,6 @@
         flags.appendChild(tagBtn);
       });
 
-      const cspTag = document.createElement('span');
-      cspTag.className = app.cspNote === 'Zero-Network CSP' ? 'retro-tag retro-tag-accent' : 'retro-tag';
-      cspTag.textContent = app.cspNote;
-      flags.appendChild(cspTag);
-
       if (app.slug === state.mountedSlug) {
         const mountedTag = document.createElement('span');
         mountedTag.className = 'retro-tag retro-tag-accent2';
@@ -825,7 +879,7 @@
       gitLink.target = '_blank';
       gitLink.rel = 'noopener noreferrer';
       gitLink.className = 'retro-btn retro-btn-sm';
-      gitLink.textContent = 'Open Git';
+      gitLink.textContent = 'Open Git ↗';
       stack.appendChild(gitLink);
 
       tdActions.appendChild(stack);
@@ -865,19 +919,20 @@
 
     dom.inspectorSlug.textContent = './' + app.slug + '/';
     const rows = [
-      ['Title', app.title],
+      ['Name', app.title],
       ['Tags', (app.tags || []).join(', ') || '--'],
-      ['Entry File', './' + app.slug + '/' + app.entry],
-      ['Entry Payload', app.entryBytes != null ? formatBytes(app.entryBytes) : '--'],
+      ['File', './' + app.slug + '/' + app.entry],
+      ['Payload', app.entryBytes != null ? formatBytes(app.entryBytes) : '--'],
       [
-        'Folder Stats',
+        'Files',
         app.fileCount != null
-          ? app.fileCount + ' files / ' + formatBytes(app.folderBytes)
-          : (app.scriptCount != null ? app.scriptCount + ' script tag(s) in entry HTML' : '--')
+          ? String(app.fileCount)
+          : (app.scriptCount != null ? app.scriptCount + ' script tag(s)' : '--')
       ],
-      ['CSP / Network', app.cspNote],
+      ['Size', app.folderBytes != null ? formatBytes(app.folderBytes) : '--'],
+      ['Security', app.cspNote],
       [
-        'Probe Status',
+        'Status',
         (app.httpStatus != null ? 'HTTP ' + app.httpStatus : '--') +
           (app.latencyMs != null ? ' (' + formatMs(app.latencyMs) + ')' : '')
       ],
@@ -906,6 +961,19 @@
      Axes/Grid: --d-border (#808080) and --d-text (#000000)
      -------------------------------------------------------------------------- */
 
+  function createSvgEl(tag, attrs, text) {
+    const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    if (attrs) {
+      Object.keys(attrs).forEach(function (k) {
+        el.setAttribute(k, String(attrs[k]));
+      });
+    }
+    if (text !== undefined && text !== null) {
+      el.textContent = String(text);
+    }
+    return el;
+  }
+
   function renderSteppedTelemetryChart() {
     const apps = getVisibleApps();
     const W = 640;
@@ -918,10 +986,22 @@
     const plotH = H - padT - padB;
 
     if (apps.length === 0) {
-      dom.chartWrap.innerHTML =
-        '<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" shape-rendering="crispEdges">' +
-        '<text x="' + (W / 2) + '" y="' + (H / 2) + '" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12" fill="#555555">No application telemetry to plot.</text>' +
-        '</svg>';
+      const emptySvg = createSvgEl('svg', {
+        viewBox: '0 0 ' + W + ' ' + H,
+        width: W,
+        height: H,
+        'shape-rendering': 'crispEdges'
+      });
+      emptySvg.appendChild(createSvgEl('text', {
+        x: W / 2,
+        y: H / 2,
+        'text-anchor': 'middle',
+        'font-family': 'JetBrains Mono, monospace',
+        'font-size': 12,
+        fill: '#555555'
+      }, 'No application telemetry to plot.'));
+      dom.chartWrap.textContent = '';
+      dom.chartWrap.appendChild(emptySvg);
       dom.chartCaption.textContent = 'No rows available.';
       return;
     }
@@ -947,12 +1027,26 @@
       return Math.round(padT + plotH - (v / maxMs) * plotH);
     }
 
-    // Build stepped paths
+    const svg = createSvgEl('svg', {
+      viewBox: '0 0 ' + W + ' ' + H,
+      width: W,
+      height: H,
+      'shape-rendering': 'crispEdges',
+      'aria-hidden': 'true'
+    });
+    svg.appendChild(createSvgEl('rect', {
+      x: 0,
+      y: 0,
+      width: W,
+      height: H,
+      fill: '#ffffff'
+    }));
+
+    // Build stepped paths & child nodes
     let kbPath = '';
     let msPath = '';
-    let selectionBand = '';
-    let markers = '';
-    let xLabels = '';
+    const markerNodes = [];
+    const xLabelNodes = [];
 
     apps.forEach(function (app, idx) {
       const x0 = Math.round(padL + idx * stepW);
@@ -971,26 +1065,45 @@
       }
 
       if (isSelected) {
-        selectionBand +=
-          '<rect x="' + x0 + '" y="' + padT + '" width="' + Math.max(1, x1 - x0) + '" height="' + plotH + '" fill="#f0f0f0" />';
+        svg.appendChild(createSvgEl('rect', {
+          x: x0,
+          y: padT,
+          width: Math.max(1, x1 - x0),
+          height: plotH,
+          fill: '#f0f0f0'
+        }));
       }
 
       // Crisp square bitmap nodes at midpoint
-      markers +=
-        '<rect x="' + (xm - 3) + '" y="' + (yKb - 3) + '" width="6" height="6" fill="#0000ee" />' +
-        '<rect x="' + (xm - 2) + '" y="' + (yMs - 2) + '" width="4" height="4" fill="#800080" />';
+      markerNodes.push(
+        createSvgEl('rect', { x: xm - 3, y: yKb - 3, width: 6, height: 6, fill: '#0000ee' }),
+        createSvgEl('rect', { x: xm - 2, y: yMs - 2, width: 4, height: 4, fill: '#800080' })
+      );
 
       // X-axis labels (truncate cleanly for high density)
       const shortSlug = app.slug.length > 17 ? app.slug.slice(0, 15) + '..' : app.slug;
-      xLabels +=
-        '<line x1="' + xm + '" y1="' + (padT + plotH) + '" x2="' + xm + '" y2="' + (padT + plotH + 4) + '" stroke="#000000" stroke-width="1" />' +
-        '<text x="' + xm + '" y="' + (padT + plotH + 16) + '" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" font-weight="' + (isSelected ? '700' : '400') + '" fill="' + (isSelected ? '#0000ee' : '#000000') + '">' +
-        escapeXml(shortSlug) +
-        '</text>';
+      xLabelNodes.push(
+        createSvgEl('line', {
+          x1: xm,
+          y1: padT + plotH,
+          x2: xm,
+          y2: padT + plotH + 4,
+          stroke: '#000000',
+          'stroke-width': 1
+        }),
+        createSvgEl('text', {
+          x: xm,
+          y: padT + plotH + 16,
+          'text-anchor': 'middle',
+          'font-family': 'JetBrains Mono, monospace',
+          'font-size': 10,
+          'font-weight': isSelected ? '700' : '400',
+          fill: isSelected ? '#0000ee' : '#000000'
+        }, shortSlug)
+      );
     });
 
     // Horizontal gridlines & dual-axis ticks (4 steps)
-    let gridSvg = '';
     const ticks = 4;
     for (let t = 0; t <= ticks; t++) {
       const frac = t / ticks;
@@ -998,35 +1111,89 @@
       const kbTick = Math.round(frac * maxKb);
       const msTick = Math.round(frac * maxMs);
 
-      gridSvg +=
-        '<line x1="' + padL + '" y1="' + y + '" x2="' + (padL + plotW) + '" y2="' + y + '" stroke="#808080" stroke-width="1" stroke-dasharray="' + (t === 0 ? 'none' : '2,2') + '" opacity="' + (t === 0 ? '1' : '0.45') + '" />' +
-        '<text x="' + (padL - 6) + '" y="' + (y + 3) + '" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="10" fill="#555555">' + kbTick + 'K</text>' +
-        '<text x="' + (padL + plotW + 6) + '" y="' + (y + 3) + '" text-anchor="start" font-family="JetBrains Mono, monospace" font-size="10" fill="#800080">' + msTick + 'ms</text>';
+      svg.appendChild(createSvgEl('line', {
+        x1: padL,
+        y1: y,
+        x2: padL + plotW,
+        y2: y,
+        stroke: '#808080',
+        'stroke-width': 1,
+        'stroke-dasharray': t === 0 ? 'none' : '2,2',
+        opacity: t === 0 ? '1' : '0.45'
+      }));
+      svg.appendChild(createSvgEl('text', {
+        x: padL - 6,
+        y: y + 3,
+        'text-anchor': 'end',
+        'font-family': 'JetBrains Mono, monospace',
+        'font-size': 10,
+        fill: '#555555'
+      }, kbTick + 'K'));
+      svg.appendChild(createSvgEl('text', {
+        x: padL + plotW + 6,
+        y: y + 3,
+        'text-anchor': 'start',
+        'font-family': 'JetBrains Mono, monospace',
+        'font-size': 10,
+        fill: '#800080'
+      }, msTick + 'ms'));
     }
 
     const yMean = yForKb(meanKb);
-    const meanLineSvg =
-      '<line x1="' + padL + '" y1="' + yMean + '" x2="' + (padL + plotW) + '" y2="' + yMean + '" stroke="#555555" stroke-width="1.5" stroke-dasharray="4,3" />';
+    svg.appendChild(createSvgEl('line', {
+      x1: padL,
+      y1: yMean,
+      x2: padL + plotW,
+      y2: yMean,
+      stroke: '#555555',
+      'stroke-width': 1.5,
+      'stroke-dasharray': '4,3'
+    }));
 
-    const axesSvg =
-      '<line x1="' + padL + '" y1="' + padT + '" x2="' + padL + '" y2="' + (padT + plotH) + '" stroke="#000000" stroke-width="1.5" />' +
-      '<line x1="' + padL + '" y1="' + (padT + plotH) + '" x2="' + (padL + plotW) + '" y2="' + (padT + plotH) + '" stroke="#000000" stroke-width="1.5" />' +
-      '<line x1="' + (padL + plotW) + '" y1="' + padT + '" x2="' + (padL + plotW) + '" y2="' + (padT + plotH) + '" stroke="#808080" stroke-width="1" />';
+    svg.appendChild(createSvgEl('path', {
+      d: kbPath,
+      fill: 'none',
+      stroke: '#0000ee',
+      'stroke-width': 2
+    }));
+    svg.appendChild(createSvgEl('path', {
+      d: msPath,
+      fill: 'none',
+      stroke: '#800080',
+      'stroke-width': 1.5
+    }));
 
-    const svg =
-      '<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" shape-rendering="crispEdges" aria-hidden="true">' +
-      '<rect x="0" y="0" width="' + W + '" height="' + H + '" fill="#ffffff" />' +
-      selectionBand +
-      gridSvg +
-      meanLineSvg +
-      '<path d="' + kbPath + '" fill="none" stroke="#0000ee" stroke-width="2" />' +
-      '<path d="' + msPath + '" fill="none" stroke="#800080" stroke-width="1.5" />' +
-      markers +
-      axesSvg +
-      xLabels +
-      '</svg>';
+    markerNodes.forEach(function (node) { svg.appendChild(node); });
 
-    dom.chartWrap.innerHTML = svg;
+    svg.appendChild(createSvgEl('line', {
+      x1: padL,
+      y1: padT,
+      x2: padL,
+      y2: padT + plotH,
+      stroke: '#000000',
+      'stroke-width': 1.5
+    }));
+    svg.appendChild(createSvgEl('line', {
+      x1: padL,
+      y1: padT + plotH,
+      x2: padL + plotW,
+      y2: padT + plotH,
+      stroke: '#000000',
+      'stroke-width': 1.5
+    }));
+    svg.appendChild(createSvgEl('line', {
+      x1: padL + plotW,
+      y1: padT,
+      x2: padL + plotW,
+      y2: padT + plotH,
+      stroke: '#808080',
+      'stroke-width': 1
+    }));
+
+    xLabelNodes.forEach(function (node) { svg.appendChild(node); });
+
+    dom.chartWrap.textContent = '';
+    dom.chartWrap.appendChild(svg);
     dom.chartCaption.textContent =
       'Mean Entry Payload: ' +
       meanKb.toFixed(1) +
@@ -1034,14 +1201,6 @@
       Math.max.apply(null, kbValues).toFixed(1) +
       ' KB | Plotted Apps: ' +
       apps.length;
-  }
-
-  function escapeXml(str) {
-    return String(str)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
   }
 
   /* --------------------------------------------------------------------------
@@ -1128,12 +1287,17 @@
     addLog('Exported carnsi-apps-catalog.json');
   }
 
+  function sanitizeCsvCell(val) {
+    const str = val != null ? String(val) : '';
+    return /^[=+\-@\t\r]/.test(str) ? "'" + str : str;
+  }
+
   function exportCsv() {
     const headers = ['slug', 'title', 'entry', 'entryBytes', 'latencyMs', 'httpStatus', 'cspNote', 'source', 'description'];
     const lines = [headers.join(',')];
     state.apps.forEach(function (app) {
       const row = headers.map(function (key) {
-        const val = app[key] != null ? String(app[key]) : '';
+        const val = sanitizeCsvCell(app[key]);
         return '"' + val.replace(/"/g, '""') + '"';
       });
       lines.push(row.join(','));
@@ -1393,9 +1557,12 @@
         }
         break;
       }
-      case 'toggle-telemetry':
-        dom.telemetrySection.hidden = !dom.telemetrySection.hidden;
+      case 'toggle-telemetry': {
+        const nextHidden = !dom.telemetrySection.hidden;
+        dom.telemetrySection.hidden = nextHidden;
+        if (dom.kpiSection) dom.kpiSection.hidden = nextHidden;
         break;
+      }
       case 'toggle-runner-size':
         if (!dom.runnerSection.hidden) {
           dom.runnerHeight.click();

@@ -12,11 +12,15 @@
 }(typeof globalThis !== 'undefined' ? globalThis : this, function (HarParse) {
   'use strict';
 
-  function safeUrl(entry) {
+  function safeUrl(entry, sanitize) {
+    if (!sanitize) {
+      return (entry && (entry.url || entry.urlNoQuery)) || '(unknown)';
+    }
     return HarParse.stripQueryFromUrl(entry && (entry.urlNoQuery || entry.url) || '(unknown)');
   }
 
-  function buildStructuredSummary(parsed, analysis) {
+  function buildStructuredSummary(parsed, analysis, options) {
+    var sanitize = !options || options.sanitize !== false;
     var meta = parsed.meta || {};
     var m = analysis.metrics || {};
     var findings = analysis.findings || [];
@@ -30,6 +34,7 @@
         explanation: f.explanation,
         recommendation: f.recommendation,
         examples: (f.examples || []).slice(0, 3).map(function (ex) {
+          if (!sanitize) return ex;
           // Examples may be "METHOD https://..." — strip query strings safely
           var spaceIdx = ex.indexOf(' http');
           if (spaceIdx !== -1) {
@@ -45,7 +50,7 @@
         index: e.index,
         method: e.method,
         status: e.status,
-        url: safeUrl(e),
+        url: safeUrl(e, sanitize),
         timeMs: Math.round(e.time),
         waitMs: Math.round(e.timings.wait),
         sizeBytes: e.transferSize
@@ -57,7 +62,7 @@
         index: e.index,
         method: e.method,
         status: e.status,
-        url: safeUrl(e),
+        url: safeUrl(e, sanitize),
         type: e.resourceType,
         transferBytes: e.transferSize,
         contentBytes: e.contentSize
@@ -70,7 +75,7 @@
         method: e.method,
         status: e.status,
         statusText: e.statusText || (e.status === 0 ? 'Failed/Blocked' : ''),
-        url: safeUrl(e),
+        url: safeUrl(e, sanitize),
         timeMs: Math.round(e.time)
       };
     });
@@ -100,7 +105,9 @@
 
     return {
       generatedAt: new Date().toISOString(),
-      privacyNote: 'Query strings stripped; request/response headers, cookies, and bodies excluded.',
+      privacyNote: sanitize
+        ? 'Query strings stripped; request/response headers, cookies, and bodies excluded.'
+        : 'Query strings included; request/response headers, cookies, and bodies excluded.',
       file: {
         name: parsed.fileName || 'capture.har',
         harVersion: meta.version || '1.2',
@@ -111,7 +118,7 @@
         pages: (parsed.pages || []).map(function (p) {
           return {
             id: p.id,
-            title: HarParse.stripQueryFromUrl(p.title || ''),
+            title: sanitize ? HarParse.stripQueryFromUrl(p.title || '') : (p.title || ''),
             onContentLoadMs: p.onContentLoad,
             onLoadMs: p.onLoad
           };
@@ -142,20 +149,42 @@
     };
   }
 
+  function sanitizeMarkdownInline(str) {
+    if (str === null || str === undefined) return '';
+    return String(str)
+      .replace(/[\x00-\x1f\x7f]/g, ' ')
+      .replace(/`/g, "'")
+      .replace(/\[/g, '\\[')
+      .replace(/\]/g, '\\]')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function sanitizeDownloadFileName(name, fallback) {
+    var raw = String(name || '').trim();
+    var slashIdx = Math.max(raw.lastIndexOf('/'), raw.lastIndexOf('\\'));
+    if (slashIdx !== -1) raw = raw.slice(slashIdx + 1);
+    raw = raw.replace(/[^A-Za-z0-9._-]/g, '_').replace(/^\.+/, '');
+    if (!raw) return fallback || 'export.txt';
+    return raw.length > 200 ? raw.slice(0, 200) : raw;
+  }
+
   function formatMarkdown(summary) {
     var lines = [];
     var f = summary.file;
     var m = summary.metrics;
     var sev = m.severityCounts;
 
-    lines.push('# HAR Analysis Summary — ' + f.name);
+    lines.push('# HAR Analysis Summary — ' + sanitizeMarkdownInline(f.name));
     lines.push('');
-    lines.push('> ' + summary.privacyNote);
+    lines.push('> ' + sanitizeMarkdownInline(summary.privacyNote));
     lines.push('');
     lines.push('## Capture Metadata');
-    lines.push('- **Primary Host:** `' + f.primaryHost + '`');
-    lines.push('- **Capture Start:** ' + f.captureStart + ' | **HAR Version:** ' + f.harVersion);
-    lines.push('- **Creator / Browser:** ' + f.creator + (f.browser && f.browser !== 'Unknown' ? ' / ' + f.browser : ''));
+    lines.push('- **Primary Host:** `' + sanitizeMarkdownInline(f.primaryHost) + '`');
+    lines.push('- **Capture Start:** ' + sanitizeMarkdownInline(f.captureStart) + ' | **HAR Version:** ' + sanitizeMarkdownInline(f.harVersion));
+    lines.push('- **Creator / Browser:** ' + sanitizeMarkdownInline(f.creator) + (f.browser && f.browser !== 'Unknown' ? ' / ' + sanitizeMarkdownInline(f.browser) : ''));
     if (f.pages.length) {
       lines.push('- **Pages:** ' + f.pages.length + (m.onContentLoadMs != null ? ' (DCL: ' + HarParse.formatMs(m.onContentLoadMs) + ')' : '') + (m.onLoadMs != null ? ' (onLoad: ' + HarParse.formatMs(m.onLoadMs) + ')' : ''));
     }
@@ -178,10 +207,10 @@
       lines.push('No issues flagged by the automated web-analysis rules.');
     } else {
       summary.findings.forEach(function (item, idx) {
-        lines.push((idx + 1) + '. **[' + item.severity.toUpperCase() + ' · ' + item.category + '] ' + item.title + '**');
-        lines.push('   - ' + item.explanation);
+        lines.push((idx + 1) + '. **\\[' + sanitizeMarkdownInline(item.severity.toUpperCase()) + ' · ' + sanitizeMarkdownInline(item.category) + '\\] ' + sanitizeMarkdownInline(item.title) + '**');
+        lines.push('   - ' + sanitizeMarkdownInline(item.explanation));
         if (item.examples.length) {
-          lines.push('   - Examples: ' + item.examples.map(function (u) { return '`' + u + '`'; }).join(', '));
+          lines.push('   - Examples: ' + item.examples.map(function (u) { return '`' + sanitizeMarkdownInline(u) + '`'; }).join(', '));
         }
       });
     }
@@ -190,7 +219,7 @@
     if (summary.failingRequests.length) {
       lines.push('## Top Failing Requests');
       summary.failingRequests.forEach(function (r) {
-        lines.push('- `#' + r.index + '` **' + (r.status || 'ERR') + '** ' + r.method + ' `' + r.url + '` (' + HarParse.formatMs(r.timeMs) + ')');
+        lines.push('- `#' + r.index + '` **' + sanitizeMarkdownInline(r.status || 'ERR') + '** ' + sanitizeMarkdownInline(r.method) + ' `' + sanitizeMarkdownInline(r.url) + '` (' + HarParse.formatMs(r.timeMs) + ')');
       });
       lines.push('');
     }
@@ -198,7 +227,7 @@
     if (summary.slowestRequests.length) {
       lines.push('## Slowest Requests');
       summary.slowestRequests.forEach(function (r) {
-        lines.push('- `#' + r.index + '` **' + HarParse.formatMs(r.timeMs) + '** (TTFB ' + HarParse.formatMs(r.waitMs) + ') ' + r.method + ' `' + r.url + '` [' + r.status + ']');
+        lines.push('- `#' + r.index + '` **' + HarParse.formatMs(r.timeMs) + '** (TTFB ' + HarParse.formatMs(r.waitMs) + ') ' + sanitizeMarkdownInline(r.method) + ' `' + sanitizeMarkdownInline(r.url) + '` \\[' + sanitizeMarkdownInline(r.status) + '\\]');
       });
       lines.push('');
     }
@@ -206,7 +235,7 @@
     if (summary.largestPayloads.length) {
       lines.push('## Largest Payloads');
       summary.largestPayloads.forEach(function (r) {
-        lines.push('- `#' + r.index + '` **' + HarParse.formatBytes(r.transferBytes) + '** (' + r.type + ') `' + r.url + '`');
+        lines.push('- `#' + r.index + '` **' + HarParse.formatBytes(r.transferBytes) + '** (' + sanitizeMarkdownInline(r.type) + ') `' + sanitizeMarkdownInline(r.url) + '`');
       });
       lines.push('');
     }
@@ -214,14 +243,14 @@
     if (summary.topHosts.length) {
       lines.push('## Top Hosts');
       summary.topHosts.forEach(function (h) {
-        lines.push('- `' + h.host + '` (' + h.classification + ') — ' + h.requests + ' reqs, ' + HarParse.formatBytes(h.transferBytes) + (h.errors ? ', ' + h.errors + ' err(s)' : ''));
+        lines.push('- `' + sanitizeMarkdownInline(h.host) + '` (' + sanitizeMarkdownInline(h.classification) + ') — ' + h.requests + ' reqs, ' + HarParse.formatBytes(h.transferBytes) + (h.errors ? ', ' + h.errors + ' err(s)' : ''));
       });
       lines.push('');
     }
 
     lines.push('## Recommended Next Steps');
     summary.recommendedNextSteps.forEach(function (step) {
-      lines.push('- ' + step);
+      lines.push('- ' + sanitizeMarkdownInline(step));
     });
 
     return lines.join('\n') + '\n';
@@ -288,8 +317,8 @@
     return lines.join('\n') + '\n';
   }
 
-  function buildSummary(parsed, analysis, format) {
-    var summary = buildStructuredSummary(parsed, analysis);
+  function buildSummary(parsed, analysis, format, options) {
+    var summary = buildStructuredSummary(parsed, analysis, options);
     var fmt = (format || 'markdown').toLowerCase();
     if (fmt === 'json') {
       return JSON.stringify(summary, null, 2) + '\n';
@@ -301,17 +330,19 @@
   }
 
   function makeSummaryFileName(originalName, format) {
-    var base = (originalName || 'capture.har').replace(/\.(sanitized\.)?(har|json)$/i, '');
+    var clean = sanitizeDownloadFileName(originalName, 'capture.har');
+    var base = clean.replace(/\.(sanitized\.)?(har|json)$/i, '') || 'capture';
     var ext = format === 'json' ? '.summary.json' : (format === 'text' || format === 'txt' ? '.summary.txt' : '.summary.md');
-    return base + ext;
+    return sanitizeDownloadFileName(base + ext, 'capture' + ext);
   }
 
   function downloadTextFile(content, filename, mimeType) {
+    var safeName = sanitizeDownloadFileName(filename, 'export.txt');
     var blob = new Blob([content], { type: mimeType || 'text/plain;charset=utf-8' });
     var url = URL.createObjectURL(blob);
     var a = document.createElement('a');
     a.href = url;
-    a.download = filename;
+    a.download = safeName;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);

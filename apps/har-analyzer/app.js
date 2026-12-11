@@ -11,6 +11,7 @@
   var HarExport = window.HarExport;
 
   var LARGE_FILE_BYTES = 100 * 1024 * 1024; // 100 MB
+  var MAX_FILE_BYTES = 250 * 1024 * 1024; // 250 MB hard cap
   var ROW_HEIGHT = 36;
   var OVERSCAN = 12;
   var BODY_PREVIEW_LIMIT = 50000;
@@ -54,6 +55,7 @@
 
     // Export format
     exportFormat: 'markdown',
+    exportSanitize: true,
 
     // Virtual scroll rAF handle
     scrollRaf: null
@@ -112,6 +114,14 @@
   function handleFile(file) {
     if (!file) return;
     hideAlert();
+
+    if (file.size > MAX_FILE_BYTES) {
+      showAlert(
+        'File too large: ' + file.name + ' is ' + HarParse.formatBytes(file.size) + '. Maximum supported HAR size is ' + HarParse.formatBytes(MAX_FILE_BYTES) + '.',
+        'error'
+      );
+      return;
+    }
 
     if (file.size > LARGE_FILE_BYTES) {
       showAlert(
@@ -1052,7 +1062,9 @@
   // ============================================================
   function renderExportPreview() {
     if (!state.parsed || !state.analysis) return;
-    var text = HarExport.buildSummary(state.parsed, state.analysis, state.exportFormat);
+    var text = HarExport.buildSummary(state.parsed, state.analysis, state.exportFormat, {
+      sanitize: state.exportSanitize
+    });
     $('export-preview').textContent = text;
   }
 
@@ -1467,9 +1479,16 @@
       });
     });
 
+    $('chk-export-sanitize').addEventListener('change', function (e) {
+      state.exportSanitize = Boolean(e.target.checked);
+      renderExportPreview();
+    });
+
     $('btn-copy-summary').addEventListener('click', function () {
       if (!state.parsed) return;
-      var text = HarExport.buildSummary(state.parsed, state.analysis, state.exportFormat);
+      var text = HarExport.buildSummary(state.parsed, state.analysis, state.exportFormat, {
+        sanitize: state.exportSanitize
+      });
       HarExport.copyToClipboard(text).then(function () {
         var btn = $('btn-copy-summary');
         btn.textContent = 'Copied!';
@@ -1481,7 +1500,9 @@
 
     $('btn-download-summary').addEventListener('click', function () {
       if (!state.parsed) return;
-      var text = HarExport.buildSummary(state.parsed, state.analysis, state.exportFormat);
+      var text = HarExport.buildSummary(state.parsed, state.analysis, state.exportFormat, {
+        sanitize: state.exportSanitize
+      });
       var filename = HarExport.makeSummaryFileName(state.parsed.fileName, state.exportFormat);
       var mime = state.exportFormat === 'json'
         ? 'application/json;charset=utf-8'

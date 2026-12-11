@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'unsafe-inline'; img-src 'none'; connect-src 'none'; object-src 'none'; media-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none';" />
+  <meta name="referrer" content="no-referrer" />
   <title>Dashboard UI Design — 100 Dashboard Design Philosophies Explorer</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -1316,7 +1318,7 @@
     const DATASET = {
       project: "Dashboard UI Design",
       subtitle: "Cryogenic Photonic Interconnect & Distributed Inference Lab",
-      meta: "Q4 2026 • Rev 4.2 • Shoreline Photonics Group • Cryo-Bay 4.2 K",
+      meta: "Q4 2026 • Rev 4.2 • Cryo-Photonics Group • Cryo-Bay 4.2 K",
       metrics: [
         { id: "throughput", label: "Peak Optical Throughput", value: "4.82", unit: "Tbps", delta: "+142%", deltaGood: true, target: 4.50, actual: 4.82, max: 6.0, sub: "vs 1.99 Tbps baseline • Target 4.50" },
         { id: "energy", label: "Energy per Bit", value: "0.38", unit: "pJ/bit", delta: "-38.7%", deltaGood: true, target: 0.45, actual: 0.38, max: 0.80, sub: "vs 0.62 pJ baseline • Target ≤0.45" },
@@ -1346,6 +1348,16 @@
         { title: "Production Readiness", body: "All 1,024 nodes sustained zero link flaps across a 720-hour burn-in. Kerr Modulator (+4.2% variance) remains under watch for thermal drift during peak bursts." }
       ]
     };
+
+    function escapeHtml(s) {
+      return String(s == null ? '' : s)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+    let svgGradCounter = 0;
 
     /* ========================================================================
        2. ADAPTIVE INLINE SVG CHART RENDERING ENGINE
@@ -1427,7 +1439,7 @@
         const y = v => H - padB - (v / 5.4) * (H - padT - padB);
         const pts = DATASET.series.cryoV4.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
         const area = `${x(0)},${H-padB} ${pts} ${x(11)},${H-padB}`;
-        const uid = "g" + Math.floor(Math.random()*99999);
+        const uid = "g" + (++svgGradCounter);
         return `<svg viewBox="0 0 ${W} ${H}">
           <defs>
             <linearGradient id="${uid}" x1="0" y1="0" x2="0" y2="1">
@@ -1765,7 +1777,7 @@
             <span>NODES 1024/1024 [ONLINE]</span>
           </div>
           <div class="bb-cmd">
-            <div><span style="background:${t.accent};color:${t.bg};padding:2px 6px;font-weight:700;">DASHBOARD UI DESIGN &lt;GO&gt;</span> <span style="margin-left:8px;color:${t.muted};">SHORELINE PHOTONICS LAB // REV 4.2 // LIVE TELEMETRY</span></div>
+            <div><span style="background:${t.accent};color:${t.bg};padding:2px 6px;font-weight:700;">DASHBOARD UI DESIGN &lt;GO&gt;</span> <span style="margin-left:8px;color:${t.muted};">CRYO-PHOTONICS LAB // REV 4.2 // LIVE TELEMETRY</span></div>
             <div style="color:${t.accent2};">SYS:NOMINAL | 4.20K | 1024N</div>
           </div>
 
@@ -1883,7 +1895,7 @@
         <div class="arch-swiss tabular">
           <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;">
             <span>01 / ${DATASET.project}</span>
-            <span>SHORELINE PHOTONICS GROUP</span>
+            <span>CRYO-PHOTONICS GROUP</span>
             <span>Q4 2026 — REV 4.2</span>
           </div>
           <div class="swiss-rule-heavy"></div>
@@ -1927,7 +1939,7 @@
           <div class="journal-header">
             <div style="font-size:11.5px;text-transform:uppercase;letter-spacing:0.1em;color:${t.muted};margin-bottom:6px;">Transactions on Cryogenic Photonics • Vol. 14, No. 4 (2026)</div>
             <h1 class="head-font" style="font-size:26px;font-weight:700;margin:0 0 8px;">Sub-Picojoule Optical Interconnects at 4.2 K: Empirical Benchmarks of the Dashboard UI Design Fabric</h1>
-            <div style="font-size:13px;font-style:italic;color:${t.muted};">Shoreline Photonics Group, Distributed Inference Systems Laboratory</div>
+            <div style="font-size:13px;font-style:italic;color:${t.muted};">Cryo-Photonics Group, Distributed Inference Systems Laboratory</div>
           </div>
 
           <div class="journal-abstract">
@@ -2014,13 +2026,13 @@
               <div style="font-size:11px;text-transform:uppercase;letter-spacing:0.12em;color:${t.accent};font-weight:700;">Science & Technology Briefing</div>
               <div class="head-font" style="font-size:32px;font-weight:800;letter-spacing:-0.02em;">THE PHOTONIC CHRONICLE</div>
             </div>
-            <div style="text-align:right;font-size:12px;color:${t.muted};">Q4 2026 • Rev 4.2<br/>Shoreline Photonics Group</div>
+            <div style="text-align:right;font-size:12px;color:${t.muted};">Q4 2026 • Rev 4.2<br/>Cryo-Photonics Group</div>
           </div>
 
           <div class="bs-grid">
             <div>
               <h1 class="head-font" style="font-size:28px;line-height:1.15;margin:0 0 12px;">Chilling light to 4.2 Kelvin unlocks 4.82 Tbps interconnects</h1>
-              <p class="bs-dropcap" style="font-size:14.5px;line-height:1.6;margin:0 0 14px;">Engineers at the Shoreline Photonics Group have demonstrated that cooling optical waveguides to liquid-helium temperatures eliminates 61% of phonon-assisted scattering, catapulting cluster throughput 142% above silicon baselines.</p>
+              <p class="bs-dropcap" style="font-size:14.5px;line-height:1.6;margin:0 0 14px;">Engineers at the Cryo-Photonics Group have demonstrated that cooling optical waveguides to liquid-helium temperatures eliminates 61% of phonon-assisted scattering, catapulting cluster throughput 142% above silicon baselines.</p>
               <div style="border-top:2px solid ${t.accent};border-bottom:1px solid ${t.border};padding:12px 0;margin:16px 0;">
                 <div class="head-font" style="font-size:38px;font-weight:800;color:${t.accent};">0.38 pJ/bit</div>
                 <div style="font-size:13px;color:${t.muted};">Energy consumed per transmitted bit—down 38.7% from room-temperature optical fabrics.</div>
@@ -2284,7 +2296,7 @@
               <div class="bp-tb-cell"><div style="color:${t.muted};font-size:9.5px;">PROJECT TITLE</div><strong>${DATASET.project} — CRYO PHOTONIC INTERCONNECT</strong></div>
               <div class="bp-tb-cell"><div style="color:${t.muted};font-size:9.5px;">DWG NO.</div><strong>DUI-2026-042</strong></div>
               <div class="bp-tb-cell"><div style="color:${t.muted};font-size:9.5px;">REVISION</div><strong>REV 4.2</strong></div>
-              <div class="bp-tb-cell"><div style="color:${t.muted};font-size:9.5px;">APPROVED BY</div><strong>SHORELINE LAB</strong></div>
+              <div class="bp-tb-cell"><div style="color:${t.muted};font-size:9.5px;">APPROVED BY</div><strong>CRYO-PHOTONICS LAB</strong></div>
             </div>
           </div>
         </div>`;
@@ -2586,7 +2598,7 @@
       scaleFrame.style.height = `${availH}px`;
 
       const pct = Math.round(scale * 100);
-      fitBtn.innerHTML = `⛶ Fit ${pct}% <span class="chrome-kbd">F</span>`;
+      fitBtn.innerHTML = `⛶ Fit ${escapeHtml(pct)}% <span class="chrome-kbd">F</span>`;
     }
 
     // Populate grouped <select>
@@ -3305,22 +3317,22 @@ ${categorySections}
         const isCurr = (p.id - 1) === currentIndex;
         return `
         <div class="swatch-card ${isCurr ? 'current' : ''}" data-idx="${p.id - 1}">
-          <div class="swatch-preview" style="background:${t.bg};border-color:${t.border};">
-            <span style="font-family:${t.fontHead};color:${t.text};font-weight:800;font-size:15px;">4.82</span>
+          <div class="swatch-preview" style="background:${escapeHtml(t.bg)};border-color:${escapeHtml(t.border)};">
+            <span style="font-family:${escapeHtml(t.fontHead)};color:${escapeHtml(t.text)};font-weight:800;font-size:15px;">4.82</span>
             <div class="swatch-bars">
-              <div class="swatch-bar" style="height:10px;background:${t.muted};"></div>
-              <div class="swatch-bar" style="height:16px;background:${t.accent2};"></div>
-              <div class="swatch-bar" style="height:24px;background:${t.accent};"></div>
+              <div class="swatch-bar" style="height:10px;background:${escapeHtml(t.muted)};"></div>
+              <div class="swatch-bar" style="height:16px;background:${escapeHtml(t.accent2)};"></div>
+              <div class="swatch-bar" style="height:24px;background:${escapeHtml(t.accent)};"></div>
             </div>
           </div>
-          <div class="swatch-title">${p.code} · ${p.name}</div>
+          <div class="swatch-title">${escapeHtml(p.code)} · ${escapeHtml(p.name)}</div>
           <div class="swatch-footer">
             <div class="swatch-meta">
-              <span>${p.archetype}</span>
+              <span>${escapeHtml(p.archetype)}</span>
               <span>·</span>
-              <span>${p.density}</span>
+              <span>${escapeHtml(p.density)}</span>
             </div>
-            <button type="button" class="swatch-export-btn" data-export-idx="${p.id - 1}" title="Download ${getSkillFilename(p)}">⬇ SKILL.md</button>
+            <button type="button" class="swatch-export-btn" data-export-idx="${p.id - 1}" title="Download ${escapeHtml(getSkillFilename(p))}">⬇ SKILL.md</button>
           </div>
         </div>`;
       }).join('');
@@ -3343,7 +3355,7 @@ ${categorySections}
     function initGalleryCats() {
       const cats = ["All", ...new Set(PRESETS.map(p => p.category))];
       galleryCats.innerHTML = cats.map(c =>
-        `<button class="cat-pill ${c==='All'?'active':''}" data-cat="${c}">${c}</button>`
+        `<button class="cat-pill ${c==='All'?'active':''}" data-cat="${escapeHtml(c)}">${escapeHtml(c)}</button>`
       ).join('');
       galleryCats.querySelectorAll('.cat-pill').forEach(btn => {
         btn.addEventListener('click', () => {

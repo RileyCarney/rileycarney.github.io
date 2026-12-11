@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'none'; connect-src 'none'; font-src 'none'; object-src 'none'; media-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none';" />
+  <meta name="referrer" content="no-referrer" />
   <title>Is It True? — Code Condition Evaluation Test</title>
   <style>
     :root {
@@ -971,11 +973,12 @@
     const quickLangPills = document.getElementById("quickLangPills");
 
     function escapeHtml(str) {
-      return str
+      return String(str)
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
     }
 
     const LANG_KEYWORDS = {
@@ -1159,15 +1162,16 @@
     function renderQuestions() {
       questionsList.innerHTML = currentQuestions.map((q, idx) => {
         const num = idx + 1;
+        const safeId = escapeHtml(q.id);
         return `
-          <article class="q-card" id="q-card-${num}" data-qid="${q.id}">
+          <article class="q-card" id="q-card-${num}" data-qid="${safeId}">
             <div class="q-header">
               <div class="q-header-left">
                 <span class="q-num">Q${num}</span>
                 <span class="q-topic">${escapeHtml(q.topic)}</span>
-                <span class="q-id">#${escapeHtml(q.id)}</span>
+                <span class="q-id">#${safeId}</span>
               </div>
-              <span class="q-status-pill" id="status-${q.id}"></span>
+              <span class="q-status-pill" id="status-${safeId}"></span>
             </div>
             <div class="code-wrap" role="region" aria-label="Question ${num} code snippet">
               ${renderCodeBlock(q.code, selectedLanguage)}
@@ -1175,11 +1179,11 @@
             <div class="q-footer">
               <div class="q-prompt">Does the final <code>if</code> condition evaluate to TRUE or FALSE?</div>
               <div class="tf-buttons">
-                <button type="button" class="tf-btn" data-qid="${q.id}" data-val="true">TRUE</button>
-                <button type="button" class="tf-btn" data-qid="${q.id}" data-val="false">FALSE</button>
+                <button type="button" class="tf-btn" data-qid="${safeId}" data-val="true">TRUE</button>
+                <button type="button" class="tf-btn" data-qid="${safeId}" data-val="false">FALSE</button>
               </div>
             </div>
-            <div class="explanation" id="exp-${q.id}">
+            <div class="explanation" id="exp-${safeId}">
               <span class="ans-tag ${q.answer ? "is-true" : "is-false"}">${q.answer ? "TRUE" : "FALSE"}</span>
               <strong>Explanation:</strong> ${formatExplanation(q.explanation)}
             </div>
@@ -1242,7 +1246,7 @@
 
       currentQuestions.forEach(q => {
         const picked = userAnswers[q.id];
-        const card = document.querySelector(`.q-card[data-qid="${q.id}"]`);
+        const card = document.querySelector(`.q-card[data-qid="${CSS.escape(q.id)}"]`);
         const statusPill = document.getElementById(`status-${q.id}`);
         const expEl = document.getElementById(`exp-${q.id}`);
         const btns = Array.from(card.querySelectorAll(".tf-btn"));

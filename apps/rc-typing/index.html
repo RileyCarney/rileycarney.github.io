@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'none'; base-uri 'self'; form-action 'none';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none';">
+  <meta name="referrer" content="no-referrer">
   <title>rc-typing</title>
   <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -164,9 +165,9 @@
         <!-- TAB 2: TYPING THOUGHTS -->
         <section id="tab-thoughts" class="tab-content">
           <!-- PASSPHRASE VAULT GATE -->
-          <div class="passage-card" id="file-vault-panel" style="margin-bottom: 1.5rem;">
+          <div class="passage-card card-mb" id="file-vault-panel">
             <h2 id="file-vault-heading">Create Encrypted File Vault</h2>
-            <p class="muted-note" id="file-vault-desc" style="margin: 0.5rem 0 1.25rem 0; font-size: 0.92rem;">
+            <p class="muted-note card-desc" id="file-vault-desc">
               Choose a passphrase (at least 8 characters) to derive your AES-256-GCM encryption key in memory via PBKDF2-HMAC-SHA256 (100,000 iterations). Your passphrase and key are never saved to storage.
             </p>
             <div class="vault-form-row">
@@ -174,10 +175,10 @@
               <input type="password" id="file-vault-confirm" placeholder="Confirm passphrase..." autocomplete="off" aria-label="Confirm vault passphrase">
               <button type="button" id="file-vault-submit-btn" class="btn">Unlock Vault</button>
             </div>
-            <div class="focus-notice" id="file-vault-status" style="margin-top: 0.75rem;"></div>
+            <div class="focus-notice mt-sm" id="file-vault-status"></div>
           </div>
 
-          <div class="passage-card" id="thought-composer-card" style="margin-bottom: 1.5rem;" hidden>
+          <div class="passage-card card-mb" id="thought-composer-card" hidden>
             <div class="passage-meta">
               <span><strong>Typing Thoughts</strong> &mdash; Type a thought and press <code>Enter</code> to push as <code>.md</code> (<code>Shift+Enter</code> for newline)</span>
             </div>
@@ -207,28 +208,28 @@
         <section id="tab-verify" class="tab-content">
           <div class="passage-card">
             <h2>Certificate Verifier</h2>
-            <p class="muted-note" style="margin: 0.5rem 0 1.5rem 0; font-size: 0.95rem;">
+            <p class="muted-note verify-desc">
               Verify the digital signatures on certificate JSON file.
             </p>
 
-            <label for="cert-json-input" style="display:block; margin-bottom:0.5rem;">Paste Certificate JSON or drop file:</label>
+            <label for="cert-json-input" class="field-label">Paste Certificate JSON or drop file:</label>
             <textarea id="cert-json-input" placeholder='{"payload": {...}, "signature": "...", "issuer_public_key": "..."}'></textarea>
 
-            <div style="margin-top: 1rem;">
-              <label for="cert-trusted-key-input" style="display:block; margin-bottom:0.35rem; font-size: 0.9rem;">Pinned Trusted Issuer Public Key (optional &mdash; base64url or PEM):</label>
-              <input type="text" id="cert-trusted-key-input" style="width: 100%; font-family: var(--font-mono); font-size: 0.85rem;" placeholder="Leave blank to inspect signature only (untrusted/self-signed warning will be shown)">
+            <div class="mt-md">
+              <label for="cert-trusted-key-input" class="field-label field-label-sm">Pinned Trusted Issuer Public Key (optional &mdash; base64url or PEM):</label>
+              <input type="text" id="cert-trusted-key-input" class="input-full input-mono-sm" placeholder="Leave blank to inspect signature only (untrusted/self-signed warning will be shown)">
             </div>
 
-            <div style="display: flex; gap: 1rem; margin-top: 1rem; align-items: center; flex-wrap: wrap;">
-              <input type="file" id="cert-file-input" accept=".json" style="display: none;">
+            <div class="verify-actions">
+              <input type="file" id="cert-file-input" accept=".json" hidden>
               <button type="button" id="upload-cert-btn" class="btn btn-secondary">Upload .json</button>
               <button type="button" id="run-verify-btn" class="btn">Verify Mathematical Signature</button>
             </div>
 
-            <div id="verify-results" style="display: none; margin-top: 2rem;">
+            <div id="verify-results" class="verify-results" hidden>
               <hr class="pencil-divider">
               <h3>Verification Report</h3>
-              <div id="verify-badge-container" style="margin: 0.75rem 0;"></div>
+              <div id="verify-badge-container" class="verify-badge-container"></div>
               <table id="verify-details-table">
                 <tbody></tbody>
               </table>
@@ -238,9 +239,9 @@
 
         <!-- TAB 4: SETTINGS -->
         <section id="tab-settings" class="tab-content">
-          <div class="passage-card" style="margin-bottom: 1.5rem;">
+          <div class="passage-card card-mb">
             <h2>Typing Performance History</h2>
-            <p class="muted-note" style="margin: 0.5rem 0 1.25rem 0; font-size: 0.92rem;">
+            <p class="muted-note card-desc">
               Speed varies dramatically by category of thought. Typing symbols and strict indentation in code requires different motor-cognitive patterns than prose.
             </p>
             <div id="stats-container">
@@ -248,40 +249,40 @@
             </div>
           </div>
 
-          <div class="passage-card" style="margin-bottom: 1.5rem;">
+          <div class="passage-card card-mb">
             <h2>Application Settings</h2>
-            <div style="margin-top: 1.25rem; display: flex; flex-direction: column; gap: 1.25rem; max-width: 600px;">
+            <div class="settings-stack">
               <div>
-                <label style="display: flex; align-items: center; gap: 0.75rem; cursor: pointer; color: var(--text-main); font-size: 1rem;">
-                  <input type="checkbox" id="setting-auto-publish" style="width: 1.15rem; height: 1.15rem;">
+                <label class="checkbox-label">
+                  <input type="checkbox" id="setting-auto-publish" class="checkbox-input">
                   <strong>Auto-publish certificates to Transparency Log:</strong>
                 </label>
-                <p class="muted-note" style="font-size: 0.85rem; margin: 0.4rem 0 0 2rem;">
+                <p class="muted-note setting-help-indent">
                   When enabled, certificates are appended to the local RFC 6962 Merkle Transparency Log with signed inclusion proofs.
                 </p>
               </div>
 
               <div>
-                <label for="setting-default-name" style="display:block; margin-bottom:0.4rem;">Certificate Display Name</label>
-                <input type="text" id="setting-default-name" style="width: 100%;" placeholder="e.g. Satoshi Typist">
-                <p class="muted-note" style="font-size: 0.82rem; margin-top: 0.25rem;">
+                <label for="setting-default-name" class="field-label-tight">Certificate Display Name</label>
+                <input type="text" id="setting-default-name" class="input-full" placeholder="e.g. Satoshi Typist">
+                <p class="muted-note setting-help">
                   Free-form label included in signed certificates. Stripped of control and bidi-override characters.
                 </p>
               </div>
 
               <div>
-                <label for="setting-registry-url" style="display:block; margin-bottom:0.4rem;">Public Registry URL (optional):</label>
-                <input type="text" id="setting-registry-url" style="width: 100%;" placeholder="http://localhost:8001">
+                <label for="setting-registry-url" class="field-label-tight">Public Registry URL (optional):</label>
+                <input type="text" id="setting-registry-url" class="input-full" placeholder="http://localhost:8001">
               </div>
 
               <div>
                 <button type="button" id="save-settings-btn" class="btn">Save Settings</button>
-                <span id="settings-status" style="margin-left: 1rem; font-size: 0.9rem; color: var(--correct);"></span>
+                <span id="settings-status" class="settings-status"></span>
               </div>
             </div>
           </div>
 
-          <section id="application-information" class="passage-card" style="margin-bottom: 1.5rem;" aria-labelledby="app-info-heading">
+          <section id="application-information" class="passage-card card-mb" aria-labelledby="app-info-heading">
             <h2 id="app-info-heading">Application Information</h2>
             <div class="app-info-grid">
               <div class="app-info-item">
@@ -364,7 +365,7 @@
     <div class="modal-card">
       <div class="modal-header">
         <h2>Cryptographic Certificate Issued</h2>
-        <button type="button" id="close-modal-btn" class="btn btn-secondary" style="padding: 0.3rem 0.7rem;">&times;</button>
+        <button type="button" id="close-modal-btn" class="btn btn-secondary btn-close-modal">&times;</button>
       </div>
 
       <div id="modal-status-badge"></div>
@@ -396,9 +397,9 @@
         </div>
       </div>
 
-      <div style="font-size: 0.85rem; color: var(--text-muted); margin-top: 1rem; border-top: 1px dashed var(--border); padding-top: 0.75rem;">
-        <div><strong>Certificate ID:</strong> <span id="cert-val-id" style="font-family: var(--font-mono);"></span></div>
-        <div style="margin-top: 0.25rem;"><strong>Issuer Key ID:</strong> <span id="cert-val-issuer" style="font-family: var(--font-mono); font-size: 0.8rem;"></span></div>
+      <div class="cert-meta-footer">
+        <div><strong>Certificate ID:</strong> <span id="cert-val-id" class="mono-text"></span></div>
+        <div class="mt-xs"><strong>Issuer Key ID:</strong> <span id="cert-val-issuer" class="mono-text-sm"></span></div>
       </div>
 
       <div class="modal-actions">
