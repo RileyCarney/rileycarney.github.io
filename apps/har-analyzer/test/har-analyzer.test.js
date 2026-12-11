@@ -460,3 +460,240 @@ test('export summary strips query strings and never leaks headers, cookies, or b
     }
   }
 });
+
+// ============================================================
+// 5. SECURITY REGRESSION TESTS
+// ============================================================
+test('parseHarText and sanitizeHar strip __proto__/constructor/prototype keys and reject excessive nesting', () => {
+  const maliciousJson = JSON.stringify({
+    log: {
+      version: '1.2',
+      creator: { name: 'Test', version: '1.0' },
+      entries: [
+        {
+          startedDateTime: '2026-06-01T12:00:00.000Z',
+          time: 10,
+          request: {
+            method: 'POST',
+            url: 'https://app.example.com/api',
+            headers: [],
+            queryString: [],
+            cookies: [],
+            postData: {
+              mimeType: 'application/json',
+              text: '{"__proto__":{"polluted":true},"constructor":{"bad":1},"token":"SECRET_XYZ"}'
+            }
+          },
+          response: {
+            status: 200,
+            headers: [],
+            cookies: [],
+            content: { size: 2, mimeType: 'application/json', text: '{}' }
+          }
+        }
+      ]
+    }
+  }).replace('"entries":[', '"__proto__":{"polluted":true},"entries":[');
+
+  const parsed = HarParse.parseHarText(maliciousJson, 'proto.har');
+  assert.equal(Object.prototype.hasOwnProperty.call(parsed.raw, '__proto__'), false);
+  assert.equal(({}).polluted, undefined);
+
+  const rawWithOwnProto = JSON.parse(maliciousJson);
+  const { sanitizedHar } = HarSanitize.sanitizeHar(rawWithOwnProto);
+  assert.equal(Object.prototype.hasOwnProperty.call(sanitizedHar, '__proto__'), false);
+  const bodyObj = JSON.parse(sanitizedHar.log.entries[0].request.postData.text);
+  assert.equal(Object.prototype.hasOwnProperty.call(bodyObj, '__proto__'), false);
+  assert.equal(Object.prototype.hasOwnProperty.call(bodyObj, 'constructor'), false);
+  assert.equal(bodyObj.token, '[REDACTED:secret]');
+  assert.equal(({}).polluted, undefined);
+
+  const deepJson = '{"a":'.repeat(150) + '1' + '}'.repeat(150);
+  assert.throws(() => HarParse.parseHarText(deepJson, 'deep.har'), /nesting depth/i);
+});
+
+test('sanitizeHar scrubs base64-encoded image/svg+xml responses and base64 requests', () => {
+  const svgSecret = 'alice@secret-svg.example';
+  const reqSecret = 'REQ_B64_SECRET_999';
+  const svgPayload = `<svg xmlns="http://www.w3.org/2000/svg"><text>${svgSecret}</text></svg>`;
+  const reqPayload = JSON.stringify({ secret: reqSecret });
+
+  const har = wrapHar([
+    makeEntry({
+      request: {
+        method: 'POST',
+        url: 'https://app.example.com/upload',
+        postData: {
+          mimeType: 'application/json',
+          encoding: 'BASE64',
+          text: Buffer.from(reqPayload, 'utf8').toString('base64')
+        }
+      },
+      response: {
+        status: 200,
+        headers: [{ name: 'Content-Type', value: 'image/svg+xml; charset=utf-8' }],
+        content: {
+          size: svgPayload.length,
+          mimeType: 'image/svg+xml; charset=utf-8',
+          encoding: 'BASE64',
+          text: Buffer.from(svgPayload, 'utf8').toString('base64')
+        }
+      }
+    })
+  ]);
+
+  const { sanitizedHar } = HarSanitize.sanitizeHar(har);
+  const decodedReq = Buffer.from(sanitizedHar.log.entries[0].request.postData.text, 'base64').toString('utf8');
+  const decodedSvg = Buffer.from(sanitizedHar.log.entries[0].response.content.text, 'base64').toString('utf8');
+  assert.equal(decodedReq.includes(reqSecret), false);
+  assert.equal(decodedSvg.includes(svgSecret), false);
+  assert.ok(decodedSvg.includes('[REDACTED:email]'));
+});
+
+test('sanitizeHar scrubs compressed and IPv4-mapped IPv6 addresses without corrupting timestamps', () => {
+  const har = wrapHar([
+    makeEntry({
+      request: {
+        url: 'https://[2001:db8::1]:8443/health',
+        postData: {
+          mimeType: 'application/json',
+          text: JSON.stringify({
+            loopback: '::1',
+            mapped: '::ffff:192.0.2.1',
+            compressed: '2001:db8::1',
+            timestamp: '2026-06-01T12:00:00Z'
+          })
+        }
+      },
+      response: {
+        status: 200,
+        content: { size: 10, mimeType: 'text/plain', text: 'ok' }
+      }
+    })
+  ]);
+
+  const { sanitizedHar } = HarSanitize.sanitizeHar(har, { scrubIpAddresses: true });
+  const req = sanitizedHar.log.entries[0].request;
+  assert.equal(req.url.includes('2001:db8::1'), false);
+  const body = JSON.parse(req.postData.text);
+  assert.equal(body.loopback, '[REDACTED:ip]');
+  assert.equal(body.mapped, '[REDACTED:ip]');
+  assert.equal(body.compressed, '[REDACTED:ip]');
+  assert.equal(body.timestamp, '2026-06-01T12:00:00Z');
+});
+
+test('sanitizeHar propagates forceRedactPrimitives into nested arrays and objects under sensitive keys', () => {
+  const har = wrapHar([
+    makeEntry({
+      request: {
+        method: 'POST',
+        url: 'https://app.example.com/auth',
+        postData: {
+          mimeType: 'application/json',
+          text: JSON.stringify({
+            tokens: ['opaque_secret_value_1', 'opaque_secret_value_2'],
+            credentials: {
+              primary: 'opaque_nested_cred',
+              code: 987654
+            },
+            safeList: ['public_value']
+          })
+        }
+      }
+    })
+  ]);
+
+  const { sanitizedHar } = HarSanitize.sanitizeHar(har);
+  const parsedBody = JSON.parse(sanitizedHar.log.entries[0].request.postData.text);
+  assert.deepEqual(parsedBody.tokens, ['[REDACTED:secret]', '[REDACTED:secret]']);
+  assert.equal(parsedBody.credentials.primary, '[REDACTED:secret]');
+  assert.equal(parsedBody.credentials.code, '[REDACTED:secret]');
+  assert.deepEqual(parsedBody.safeList, ['public_value']);
+});
+
+test('sanitizeHar re-encodes scrubbed URL and form-urlencoded values containing %26 and %3D', () => {
+  const har = wrapHar([
+    makeEntry({
+      request: {
+        method: 'POST',
+        url: 'https://app.example.com/search?note=alice%40example.com%26admin%3D1&safe=ok',
+        postData: {
+          mimeType: 'application/x-www-form-urlencoded',
+          text: 'note=bob%40example.com%26role%3Dsuper&safe=1'
+        }
+      }
+    })
+  ]);
+
+  const { sanitizedHar } = HarSanitize.sanitizeHar(har);
+  const scrubbedUrl = sanitizedHar.log.entries[0].request.url;
+  const parsedUrl = new URL(scrubbedUrl);
+  assert.equal(parsedUrl.searchParams.get('admin'), null, 'Injected %26admin=1 must remain inside note param');
+  assert.equal(parsedUrl.searchParams.get('safe'), 'ok');
+  assert.ok(parsedUrl.searchParams.get('note').includes('[REDACTED:email]'));
+  assert.equal(scrubbedUrl.includes('alice@example.com'), false);
+
+  const scrubbedForm = new URLSearchParams(sanitizedHar.log.entries[0].request.postData.text);
+  assert.equal(scrubbedForm.get('role'), null, 'Injected %26role=super must remain inside form note param');
+  assert.equal(scrubbedForm.get('safe'), '1');
+  assert.ok(scrubbedForm.get('note').includes('[REDACTED:email]'));
+});
+
+test('sanitizeHar scans unclosed PEM private key headers in linear time and redacts valid PEM blocks', () => {
+  const unclosedPem = '-----BEGIN RSA PRIVATE KEY-----\n' + 'A'.repeat(200000);
+  const validPem = '-----BEGIN PRIVATE KEY-----\nMIIBVQIBADANBgkqhkiG9w0BAQEFAASCAT8=\n-----END PRIVATE KEY-----';
+  const har = wrapHar([
+    makeEntry({
+      response: {
+        status: 200,
+        content: { size: unclosedPem.length, mimeType: 'text/plain', text: unclosedPem }
+      }
+    }),
+    makeEntry({
+      response: {
+        status: 200,
+        content: { size: validPem.length, mimeType: 'text/plain', text: validPem }
+      }
+    })
+  ]);
+
+  const t0 = Date.now();
+  const { sanitizedHar } = HarSanitize.sanitizeHar(har);
+  const elapsed = Date.now() - t0;
+  assert.ok(elapsed < 200, `Unclosed PEM scan took ${elapsed}ms (expected < 200ms)`);
+  assert.equal(sanitizedHar.log.entries[1].response.content.text, '[REDACTED:private-key]');
+});
+
+test('export summary neutralizes Markdown injection and sanitizes download filenames', () => {
+  const evilName = '../../evil/`title`\n# Injected\n[phish](https://evil.test)<script>alert(1)</script>.har';
+  const har = wrapHar([
+    makeEntry({
+      request: {
+        method: 'GET',
+        url: 'https://api.example.com/path?x=1'
+      },
+      response: { status: 500, statusText: 'Err' }
+    })
+  ]);
+
+  const parsed = HarParse.parseHarObject(har, evilName);
+  const analysis = HarAnalyze.analyzeHar(parsed);
+  const md = HarExport.buildSummary(parsed, analysis, 'markdown');
+
+  assert.equal(md.includes('<script>'), false);
+  assert.equal(md.includes('[phish]'), false);
+  assert.equal(/^# Injected/m.test(md), false);
+  assert.ok(md.split('\n')[0].startsWith('# HAR Analysis Summary — '));
+  assert.ok(md.includes('&lt;script&gt;'));
+
+  const safeSanName = HarSanitize.makeSanitizedFileName('../../evil/..\\..\\test?foo.har');
+  assert.equal(safeSanName.includes('/'), false);
+  assert.equal(safeSanName.includes('\\'), false);
+  assert.equal(safeSanName.includes('..'), false);
+  assert.equal(safeSanName, 'test_foo.sanitized.har');
+
+  const safeSumName = HarExport.makeSummaryFileName('../../evil/.hidden.har', 'markdown');
+  assert.equal(safeSumName.includes('/'), false);
+  assert.equal(safeSumName.startsWith('.'), false);
+  assert.equal(safeSumName, 'hidden.summary.md');
+});

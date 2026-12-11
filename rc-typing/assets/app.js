@@ -163,8 +163,13 @@ function setupTabs() {
       document.body.classList.toggle('thoughts-tab-active', isThoughts);
 
       if (isThoughts) {
-        loadBrain();
-        document.getElementById('thought-input')?.focus();
+        loadFiles();
+        const vaultStatus = engine.getDataVaultStatus();
+        if (vaultStatus.unlocked) {
+          document.getElementById('thought-input')?.focus();
+        } else {
+          document.getElementById('file-vault-passphrase')?.focus();
+        }
       }
       if (btn.dataset.tab === 'settings') {
         loadSettings();
@@ -393,7 +398,7 @@ function showCertificateModal(result) {
     <span class="status-badge ${p.integrity === 'clean' ? 'badge-clean' : 'badge-flagged'}">
       Integrity: ${escapeHtml(String(p.integrity || '').toUpperCase())}
     </span>
-    <span class="status-badge badge-published" style="margin-left: 0.5rem;">
+    <span class="status-badge badge-published badge-ml">
       Registry: ${escapeHtml(String(result.registry_status || '').toUpperCase())}
     </span>
   `;
@@ -410,7 +415,7 @@ function downloadCurrentCertificate() {
   a.href = url;
   a.download = `rc-certificate-${latestCertificate.payload.cert_id}.json`;
   a.click();
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 function openCurrentInVerifier() {
@@ -422,20 +427,31 @@ function openCurrentInVerifier() {
 }
 
 // --- Verifier Tab ---
+const MAX_CERT_FILE_BYTES = 1024 * 1024; // 1 MB
+
+function readCertificateFile(file, textarea) {
+  if (!file) return;
+  if (file.size > MAX_CERT_FILE_BYTES) {
+    alert('Certificate file is too large (maximum 1 MB).');
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = (ev) => { textarea.value = ev.target.result; };
+  reader.readAsText(file);
+}
+
 function setupVerifierTab() {
   const fileInput = document.getElementById('cert-file-input');
   const uploadBtn = document.getElementById('upload-cert-btn');
   const verifyBtn = document.getElementById('run-verify-btn');
   const textarea = document.getElementById('cert-json-input');
+  const trustedKeyInput = document.getElementById('cert-trusted-key-input');
 
   uploadBtn.addEventListener('click', () => fileInput.click());
   fileInput.addEventListener('change', (e) => {
     const file = e.target.files[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onload = (ev) => { textarea.value = ev.target.result; };
-      reader.readAsText(file);
-    }
+    readCertificateFile(file, textarea);
+    fileInput.value = '';
   });
 
   // Support drag-and-drop of .json certificate files onto textarea
@@ -447,15 +463,17 @@ function setupVerifierTab() {
     const file = e.dataTransfer?.files?.[0];
     if (file) {
       e.preventDefault();
-      const reader = new FileReader();
-      reader.onload = (ev) => { textarea.value = ev.target.result; };
-      reader.readAsText(file);
+      readCertificateFile(file, textarea);
     }
   });
 
   verifyBtn.addEventListener('click', () => {
     const raw = textarea.value.trim();
     if (!raw) return;
+    if (raw.length > MAX_CERT_FILE_BYTES) {
+      alert('Certificate JSON is too large (maximum 1 MB).');
+      return;
+    }
 
     let envelope;
     try {
@@ -465,8 +483,11 @@ function setupVerifierTab() {
       return;
     }
 
+    const trustedKey = trustedKeyInput ? trustedKeyInput.value.trim() : '';
     try {
-      const data = engine.verifyCertificate(envelope);
+      const data = engine.verifyCertificate(envelope, {
+        trustedPublicKeys: trustedKey ? [trustedKey] : []
+      });
       displayVerificationReport(data, envelope);
     } catch (err) {
       alert('Verification error: ' + err.message);
@@ -479,26 +500,34 @@ function displayVerificationReport(report, envelope) {
   const badge = document.getElementById('verify-badge-container');
   const tbody = document.querySelector('#verify-details-table tbody');
 
-  container.style.display = 'block';
-  badge.innerHTML = report.valid
-    ? `<span class="status-badge badge-clean" style="font-size: 1rem;">&#10004; VALID CRYPTOGRAPHIC SIGNATURE</span>`
-    : `<span class="status-badge badge-flagged" style="font-size: 1rem;">&#10008; INVALID OR TAMPERED SIGNATURE</span>`;
+  container.hidden = false;
+  if (!report.valid) {
+    badge.innerHTML = `<span class="status-badge badge-invalid badge-lg">&#10008; INVALID OR UNTRUSTED CERTIFICATE</span>`;
+  } else if (report.trust_tier === 'trusted') {
+    badge.innerHTML = `<span class="status-badge badge-clean badge-lg">&#10004; VALID &amp; TRUSTED ISSUER SIGNATURE</span>`;
+  } else if (report.trust_tier === 'local_self_signed') {
+    badge.innerHTML = `<span class="status-badge badge-published badge-lg">&#10004; VALID (LOCAL SELF-SIGNED KEY + LOG)</span>`;
+  } else {
+    badge.innerHTML = `<span class="status-badge badge-flagged badge-lg">&#9888; MATHEMATICALLY VALID &mdash; UNTRUSTED / SELF-SIGNED ISSUER</span>`;
+  }
 
-  const p = envelope.payload || {};
-  const m = p.metrics || {};
+  const p = (envelope && typeof envelope === 'object' && envelope.payload && typeof envelope.payload === 'object') ? envelope.payload : {};
+  const m = (p.metrics && typeof p.metrics === 'object') ? p.metrics : {};
 
   tbody.innerHTML = `
     <tr><td><strong>Status</strong></td><td>${escapeHtml(report.status)}</td></tr>
+    <tr><td><strong>Trust Tier</strong></td><td><code>${escapeHtml(report.trust_tier || 'unverified')}</code></td></tr>
     <tr><td><strong>Subject Name</strong></td><td>${escapeHtml(p.subject || '-')} <em>(self-asserted)</em></td></tr>
     <tr><td><strong>Category</strong></td><td>${escapeHtml(p.category || '-')} ${p.language ? `(${escapeHtml(p.language)})` : ''}</td></tr>
     <tr><td><strong>Net Speed</strong></td><td><strong>${escapeHtml(m.net_wpm ?? '-')} WPM</strong></td></tr>
-    <tr><td><strong>Accuracy</strong></td><td>${m.accuracy != null ? escapeHtml((m.accuracy * 100).toFixed(1) + '%') : '-'}</td></tr>
-    <tr><td><strong>Consistency</strong></td><td>${m.consistency != null ? escapeHtml(Math.round(m.consistency * 100) + '%') : '-'}</td></tr>
-    <tr><td><strong>Duration</strong></td><td>${m.duration_ms != null ? escapeHtml((m.duration_ms / 1000).toFixed(1) + 's') : '-'}</td></tr>
+    <tr><td><strong>Accuracy</strong></td><td>${m.accuracy != null ? escapeHtml((Number(m.accuracy) * 100).toFixed(1) + '%') : '-'}</td></tr>
+    <tr><td><strong>Consistency</strong></td><td>${m.consistency != null ? escapeHtml(Math.round(Number(m.consistency) * 100) + '%') : '-'}</td></tr>
+    <tr><td><strong>Duration</strong></td><td>${m.duration_ms != null ? escapeHtml((Number(m.duration_ms) / 1000).toFixed(1) + 's') : '-'}</td></tr>
     <tr><td><strong>Integrity Heuristic</strong></td><td>${escapeHtml(p.integrity || '-')}</td></tr>
     <tr><td><strong>Certificate ID</strong></td><td><code>${escapeHtml(p.cert_id || '-')}</code></td></tr>
     <tr><td><strong>Issuer Key ID</strong></td><td><code>${escapeHtml(p.issuer_id || '-')}</code></td></tr>
     <tr><td><strong>Details</strong></td><td>${escapeHtml(report.details)}</td></tr>
+    <tr><td><strong>Trust Notice</strong></td><td>${escapeHtml(report.disclaimer || '')}</td></tr>
   `;
 }
 
@@ -509,7 +538,7 @@ function loadStats() {
     const data = engine.getStats();
 
     if (data.total_certificates === 0) {
-      container.innerHTML = '<p style="color: var(--text-muted);">No completed tests yet. Take your first test in the Typing Test tab!</p>';
+      container.innerHTML = '<p class="text-muted">No completed tests yet. Take your first test in the Typing Test tab!</p>';
       return;
     }
 
@@ -520,7 +549,7 @@ function loadStats() {
         <tr>
           <td><strong>${escapeHtml(catLabel)}</strong></td>
           <td>${escapeHtml(s.tests_completed)}</td>
-          <td><span style="color: var(--accent); font-weight: 600;">${escapeHtml(s.best_net_wpm)} WPM</span></td>
+          <td><span class="stats-best-wpm">${escapeHtml(s.best_net_wpm)} WPM</span></td>
           <td>${escapeHtml(s.avg_net_wpm)} WPM</td>
           <td>${escapeHtml((s.avg_accuracy * 100).toFixed(1))}%</td>
         </tr>
@@ -528,7 +557,7 @@ function loadStats() {
     }
 
     container.innerHTML = `
-      <div style="margin-bottom: 1rem;"><strong>Total Verified Certificates:</strong> ${escapeHtml(data.total_certificates)}</div>
+      <div class="mb-md"><strong>Total Verified Certificates:</strong> ${escapeHtml(data.total_certificates)}</div>
       <table>
         <thead>
           <tr>
@@ -543,7 +572,7 @@ function loadStats() {
       </table>
     `;
   } catch (err) {
-    container.innerHTML = `<p style="color: var(--error);">Error loading stats: ${escapeHtml(err.message)}</p>`;
+    container.innerHTML = `<p class="text-error">Error loading stats: ${escapeHtml(err.message)}</p>`;
   }
 }
 
@@ -592,11 +621,11 @@ function setupSettings() {
   });
 }
 
-// --- Typing Thoughts & Brain Explorer ---
+// --- Typing Thoughts & File Explorer ---
 let thoughtStartTime = null;
 let thoughtInterval = null;
-let activeFolderId = null; // null = Brain root
-let brainState = { folders: [], thoughts: [], encryption: null };
+let activeFolderId = null; // null = root
+let fileState = { folders: [], thoughts: [], encryption: null };
 const collapsedFolders = new Set();
 let draggedThoughtId = null;
 
@@ -605,8 +634,63 @@ function setupTypingThoughts() {
   const pushBtn = document.getElementById('push-thought-btn');
   const createFolderBtn = document.getElementById('create-folder-btn');
   const newFolderInput = document.getElementById('new-folder-input');
-  const exportZipBtn = document.getElementById('export-brain-zip-btn');
+  const exportZipBtn = document.getElementById('export-files-zip-btn');
+  const lockVaultBtn = document.getElementById('lock-vault-btn');
+  const vaultPassInput = document.getElementById('file-vault-passphrase');
+  const vaultConfirmInput = document.getElementById('file-vault-confirm');
+  const vaultSubmitBtn = document.getElementById('file-vault-submit-btn');
   if (!input || !pushBtn) return;
+
+  const submitVaultForm = () => {
+    const statusEl = document.getElementById('file-vault-status');
+    const status = engine.getDataVaultStatus();
+    const pass = vaultPassInput ? vaultPassInput.value : '';
+    const confirmPass = vaultConfirmInput ? vaultConfirmInput.value : '';
+
+    try {
+      if (!status.configured) {
+        if (pass.length < 8) {
+          throw new Error('Passphrase must be at least 8 characters long.');
+        }
+        if (pass !== confirmPass) {
+          throw new Error('Passphrases do not match.');
+        }
+        engine.setupDataVault(pass);
+      } else {
+        engine.unlockDataVault(pass);
+      }
+      if (vaultPassInput) vaultPassInput.value = '';
+      if (vaultConfirmInput) vaultConfirmInput.value = '';
+      if (statusEl) statusEl.innerText = '';
+      loadFiles();
+      input.focus();
+    } catch (err) {
+      if (statusEl) statusEl.innerText = err.message;
+    }
+  };
+
+  vaultSubmitBtn?.addEventListener('click', submitVaultForm);
+  vaultPassInput?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      submitVaultForm();
+    }
+  });
+  vaultConfirmInput?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      submitVaultForm();
+    }
+  });
+
+  lockVaultBtn?.addEventListener('click', () => {
+    engine.lockDataVault();
+    fileState = { folders: [], thoughts: [], encryption: null };
+    activeFolderId = null;
+    resetThoughtComposerTimer();
+    if (input) input.value = '';
+    syncFileVaultUI();
+  });
 
   input.addEventListener('keydown', (e) => {
     if (['Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'Tab'].includes(e.key)) {
@@ -633,26 +717,26 @@ function setupTypingThoughts() {
 
   pushBtn.addEventListener('click', pushCurrentThought);
 
-  createFolderBtn?.addEventListener('click', createBrainFolder);
+  createFolderBtn?.addEventListener('click', createFolder);
   newFolderInput?.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') {
       e.preventDefault();
-      createBrainFolder();
+      createFolder();
     }
   });
 
   exportZipBtn?.addEventListener('click', () => {
     try {
-      const zipBytes = engine.exportBrainZip();
+      const zipBytes = engine.exportFilesZip();
       const blob = new Blob([zipBytes], { type: 'application/zip' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'typing-thoughts-brain.zip';
+      a.download = 'typing-thoughts-files.zip';
       a.click();
-      URL.revokeObjectURL(url);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (err) {
-      alert('Error exporting Brain zip: ' + err.message);
+      alert('Error exporting Files zip: ' + err.message);
     }
   });
 }
@@ -731,7 +815,7 @@ function pushCurrentThought() {
     if (hint) {
       hint.innerText = `Pushed ${created.filename} (${created.wpm} WPM in ${created.total_time}) - encrypted locally.`;
     }
-    loadBrain();
+    loadFiles();
     input.focus();
   } catch (err) {
     if (hint) hint.innerText = `Error saving thought: ${err.message}`;
@@ -739,50 +823,102 @@ function pushCurrentThought() {
   }
 }
 
-function loadBrain() {
-  try {
-    brainState = engine.getBrain();
+function syncFileVaultUI() {
+  const status = engine.getDataVaultStatus();
+  const vaultPanel = document.getElementById('file-vault-panel');
+  const composerCard = document.getElementById('thought-composer-card');
+  const filesSection = document.getElementById('files-section');
+  const lockVaultBtn = document.getElementById('lock-vault-btn');
+  const heading = document.getElementById('file-vault-heading');
+  const desc = document.getElementById('file-vault-desc');
+  const confirmInput = document.getElementById('file-vault-confirm');
+  const submitBtn = document.getElementById('file-vault-submit-btn');
+  const tree = document.getElementById('files-explorer-tree');
+  const listEl = document.getElementById('files-thoughts-list');
 
-    if (activeFolderId && !brainState.folders.some(f => f.id === activeFolderId)) {
+  if (vaultPanel) vaultPanel.hidden = status.unlocked;
+  if (composerCard) composerCard.hidden = !status.unlocked;
+  if (filesSection) filesSection.hidden = !status.unlocked;
+  if (lockVaultBtn) lockVaultBtn.hidden = !status.unlocked;
+  const newFolderInput = document.getElementById('new-folder-input');
+  const createFolderBtn = document.getElementById('create-folder-btn');
+  const exportZipBtn = document.getElementById('export-files-zip-btn');
+  if (newFolderInput) newFolderInput.disabled = !status.unlocked;
+  if (createFolderBtn) createFolderBtn.disabled = !status.unlocked;
+  if (exportZipBtn) exportZipBtn.disabled = !status.unlocked;
+
+  if (!status.unlocked) {
+    if (!status.configured) {
+      if (heading) heading.innerText = status.has_legacy_data
+        ? 'Upgrade & Protect Your File Vault'
+        : 'Create Encrypted File Vault';
+      if (desc) desc.innerText = status.has_legacy_data
+        ? 'Choose a passphrase (at least 8 characters) to re-encrypt your existing thoughts with a PBKDF2-HMAC-SHA256 derived AES-256-GCM key and remove the legacy key from browser storage.'
+        : 'Choose a passphrase (at least 8 characters) to derive your AES-256-GCM encryption key in memory via PBKDF2-HMAC-SHA256 (100,000 iterations). Your passphrase and key are never saved to storage.';
+      if (confirmInput) confirmInput.hidden = false;
+      if (submitBtn) submitBtn.innerText = 'Create & Unlock Vault';
+    } else {
+      if (heading) heading.innerText = 'Unlock Encrypted File Vault';
+      if (desc) desc.innerText = 'Enter your vault passphrase to derive your AES-256-GCM decryption key in memory.';
+      if (confirmInput) confirmInput.hidden = true;
+      if (submitBtn) submitBtn.innerText = 'Unlock Vault';
+    }
+    if (tree) {
+      tree.innerHTML = '<p class="muted-note note-sm">Vault locked. Enter your passphrase to view encrypted thoughts.</p>';
+    }
+    if (listEl) listEl.innerHTML = '';
+  }
+
+  return status;
+}
+
+function loadFiles() {
+  try {
+    const status = syncFileVaultUI();
+    if (!status.unlocked) return;
+
+    fileState = engine.getFiles();
+
+    if (activeFolderId && !fileState.folders.some(f => f.id === activeFolderId)) {
       activeFolderId = null;
     }
 
-    const badge = document.getElementById('brain-encryption-badge');
-    if (badge && brainState.encryption) {
-      badge.innerText = `${brainState.encryption.algorithm} Local Encrypted`;
+    const badge = document.getElementById('data-encryption-badge');
+    if (badge && fileState.encryption) {
+      badge.innerText = `${fileState.encryption.algorithm}`;
     }
 
-    renderBrainExplorer();
-    renderBrainThoughts();
+    renderFileExplorer();
+    renderFileThoughts();
   } catch (err) {
-    console.error('Failed to load brain', err);
+    console.error('Failed to load files', err);
   }
 }
 
-function createBrainFolder() {
+function createFolder() {
   const input = document.getElementById('new-folder-input');
   if (!input) return;
   const name = input.value.trim();
   if (!name) return;
 
   try {
-    const created = engine.createBrainFolder({
+    const created = engine.createFolder({
       name,
       parent_id: activeFolderId
     });
     input.value = '';
     activeFolderId = created.id;
-    loadBrain();
+    loadFiles();
   } catch (err) {
     alert('Could not create folder: ' + err.message);
   }
 }
 
-function deleteBrainFolder(folderId) {
+function deleteFolder(folderId) {
   try {
-    engine.deleteBrainFolder(folderId);
+    engine.deleteFolder(folderId);
     if (activeFolderId === folderId) activeFolderId = null;
-    loadBrain();
+    loadFiles();
   } catch (err) {
     alert('Error deleting folder: ' + err.message);
   }
@@ -792,7 +928,7 @@ function moveThoughtToFolder(thoughtId, targetFolderId) {
   try {
     const payload = targetFolderId ? { folder_id: targetFolderId } : { move_to_root: true };
     engine.updateThought(thoughtId, payload);
-    loadBrain();
+    loadFiles();
   } catch (err) {
     alert('Error moving thought: ' + err.message);
   }
@@ -801,7 +937,7 @@ function moveThoughtToFolder(thoughtId, targetFolderId) {
 function deleteThought(thoughtId) {
   try {
     engine.deleteThought(thoughtId);
-    loadBrain();
+    loadFiles();
   } catch (err) {
     alert('Error deleting thought: ' + err.message);
   }
@@ -842,13 +978,13 @@ function attachThoughtDragHandlers(el, thoughtId) {
   });
 }
 
-function renderBrainExplorer() {
-  const tree = document.getElementById('brain-explorer-tree');
+function renderFileExplorer() {
+  const tree = document.getElementById('files-explorer-tree');
   const activeLabel = document.getElementById('thought-active-folder-label');
   if (!tree) return;
   tree.innerHTML = '';
 
-  const activeFolder = brainState.folders.find(f => f.id === activeFolderId);
+  const activeFolder = fileState.folders.find(f => f.id === activeFolderId);
   if (activeLabel) {
     activeLabel.innerText = activeFolder ? `./${activeFolder.path}` : './';
   }
@@ -860,8 +996,8 @@ function renderBrainExplorer() {
   rootRow.innerHTML = `<span class="tree-folder-label"><span>&#128193;</span><span class="tree-folder-name">/ (Root)</span></span>`;
   rootRow.addEventListener('click', () => {
     activeFolderId = null;
-    renderBrainExplorer();
-    renderBrainThoughts();
+    renderFileExplorer();
+    renderFileThoughts();
   });
   attachFolderDropHandlers(rootRow, null);
   tree.appendChild(rootRow);
@@ -873,7 +1009,7 @@ function renderBrainExplorer() {
 }
 
 function renderFolderBranch(parentId, container) {
-  const childFolders = brainState.folders.filter(f => (f.parent_id || null) === parentId);
+  const childFolders = fileState.folders.filter(f => (f.parent_id || null) === parentId);
   for (const folder of childFolders) {
     const isCollapsed = collapsedFolders.has(folder.id);
     const row = document.createElement('div');
@@ -890,7 +1026,7 @@ function renderFolderBranch(parentId, container) {
       e.stopPropagation();
       if (isCollapsed) collapsedFolders.delete(folder.id);
       else collapsedFolders.add(folder.id);
-      renderBrainExplorer();
+      renderFileExplorer();
     });
 
     const icon = document.createElement('span');
@@ -908,14 +1044,14 @@ function renderFolderBranch(parentId, container) {
     delBtn.innerHTML = '&times;';
     delBtn.addEventListener('click', (e) => {
       e.stopPropagation();
-      deleteBrainFolder(folder.id);
+      deleteFolder(folder.id);
     });
 
     row.append(label, delBtn);
     row.addEventListener('click', () => {
       activeFolderId = folder.id;
-      renderBrainExplorer();
-      renderBrainThoughts();
+      renderFileExplorer();
+      renderFileThoughts();
     });
     attachFolderDropHandlers(row, folder.id);
     container.appendChild(row);
@@ -929,7 +1065,7 @@ function renderFolderBranch(parentId, container) {
   }
 
   // Render .md files directly inside parentId in explorer tree
-  const folderThoughts = brainState.thoughts.filter(t => (t.folder_id || null) === parentId);
+  const folderThoughts = fileState.thoughts.filter(t => (t.folder_id || null) === parentId);
   for (const thought of folderThoughts) {
     const fileEl = document.createElement('div');
     fileEl.className = 'tree-file-item';
@@ -941,16 +1077,16 @@ function renderFolderBranch(parentId, container) {
   }
 }
 
-function renderBrainThoughts() {
-  const listEl = document.getElementById('brain-thoughts-list');
-  const headingEl = document.getElementById('brain-current-path-heading');
-  const countEl = document.getElementById('brain-thought-count');
+function renderFileThoughts() {
+  const listEl = document.getElementById('files-thoughts-list');
+  const headingEl = document.getElementById('files-current-path-heading');
+  const countEl = document.getElementById('files-thought-count');
   if (!listEl) return;
 
-  const activeFolder = brainState.folders.find(f => f.id === activeFolderId);
+  const activeFolder = fileState.folders.find(f => f.id === activeFolderId);
   const visibleThoughts = activeFolderId === null
-    ? brainState.thoughts
-    : brainState.thoughts.filter(t => t.folder_id === activeFolderId);
+    ? fileState.thoughts
+    : fileState.thoughts.filter(t => t.folder_id === activeFolderId);
 
   if (headingEl) {
     headingEl.innerText = activeFolder ? `/${activeFolder.path}` : 'All Thoughts';
@@ -961,7 +1097,7 @@ function renderBrainThoughts() {
 
   listEl.innerHTML = '';
   if (visibleThoughts.length === 0) {
-    listEl.innerHTML = '<p style="color: var(--text-muted); font-size: 0.9rem;">No thoughts in this folder yet. Type above and press Enter to push one!</p>';
+    listEl.innerHTML = '<p class="muted-note-md">No thoughts in this folder yet. Type above and press Enter to push one!</p>';
     return;
   }
 
@@ -1012,7 +1148,7 @@ function renderBrainThoughts() {
     if (!t.folder_id) rootOpt.selected = true;
     moveSelect.appendChild(rootOpt);
 
-    for (const f of brainState.folders) {
+    for (const f of fileState.folders) {
       const opt = document.createElement('option');
       opt.value = f.id;
       opt.innerText = f.path;
@@ -1036,7 +1172,7 @@ function renderBrainThoughts() {
       a.href = url;
       a.download = t.filename;
       a.click();
-      URL.revokeObjectURL(url);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
     });
 
     const delBtn = document.createElement('button');

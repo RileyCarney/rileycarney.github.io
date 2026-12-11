@@ -96,7 +96,7 @@ body {
   width: min(74vw, 74vh, 620px);
   height: min(74vw, 74vh, 620px);
   object-fit: contain;
-  clip-path: circle(48% at 50% 50%);
+  clip-path: circle(44% at 50% 50%);
   filter: grayscale(1) invert(1) contrast(3.4) brightness(1.35);
   mix-blend-mode: screen;
   opacity: 0.22;
@@ -512,6 +512,18 @@ body.is-exiting-to-apps .hilbert-canvas {
   pointer-events: none;
 }
 
+body.is-returning-from-apps .stage,
+body.is-returning-from-apps .hilbert-canvas {
+  opacity: 0;
+  transform: scale(1.035);
+  pointer-events: none;
+}
+
+body.is-returning-settling .stage,
+body.is-returning-settling .hilbert-canvas {
+  transition: opacity 0.34s ease, transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 .page-transition {
   position: fixed;
   inset: 0;
@@ -628,19 +640,22 @@ body.is-exiting-to-apps .hilbert-canvas {
 }
 
 .page-transition-ctrl {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
   background: #f0f0f0;
   color: #000000;
   border-top: 2px solid #ffffff;
   border-left: 2px solid #ffffff;
   border-right: 2px solid #808080;
   border-bottom: 2px solid #808080;
-  padding: 1px 5px;
+  padding: 0;
   font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 700;
-  line-height: 1.15;
-  white-space: nowrap;
+  line-height: 1;
 }
 
 @media (max-width: 640px) {
@@ -660,7 +675,9 @@ body.is-exiting-to-apps .hilbert-canvas {
   }
 
   .page-transition-ctrl {
-    padding: 1px 3px;
+    width: 18px;
+    height: 18px;
+    padding: 0;
     font-size: 10px;
   }
 }
