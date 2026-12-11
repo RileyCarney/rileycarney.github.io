@@ -1261,7 +1261,7 @@
       var demoSize = JSON.stringify(demoObj).length;
       var parsed = HarParse.parseHarObject(demoObj, 'demo-capture.har');
       loadParsedOriginal(parsed, demoSize);
-      showAlert('Loaded synthetic demo HAR containing intentional issues and fake canary secrets so you can explore every feature.', 'ok');
+      showAlert('.har containing intentional issues and fake secrets to demo the application', 'ok');
     });
 
     fileInput.addEventListener('change', function () {

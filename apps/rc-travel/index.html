@@ -52,8 +52,9 @@ h1,h2,h3,h4,th,.kl,.bt,.ntab,.btn,.bg,.ring-in span{text-transform:uppercase;let
 .hctl,.row{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem}
 .hdr{background:#0c0c0c;color:var(--d-text);border:0;border-bottom:2px solid var(--d-surface2);position:sticky;top:0;z-index:40}.hin{padding:.65rem 1rem}
 .hdr .tpick,.hdr .seg,.hdr .btn{background:var(--d-surface2);color:var(--d-text);border:2px solid var(--d-border);box-shadow:3px 3px 0 var(--d-accent2)}
+.back-lnk{text-decoration:none;justify-content:center;padding:.36rem .55rem;min-height:36px}.hdr .back-lnk:hover{background:var(--d-accent);color:var(--af)}
 .hdr .seg button{color:var(--d-muted)}.hdr .seg button[aria-pressed="true"]{background:var(--d-accent);color:var(--af)}
-.tpick{min-width:150px;max-width:240px}.seg{display:inline-flex;padding:2px}
+.tpick{width:auto;min-width:150px;max-width:240px}.seg{display:inline-flex;padding:2px;flex-shrink:0}
 .seg button{border:0;background:0;padding:.24rem .55rem;font-size:.75rem;text-transform:uppercase}.seg button[aria-pressed="true"]{background:var(--d-accent);color:var(--af)}
 .nav{border-bottom:3px solid var(--d-border);overflow-x:auto}.nl{padding:0 .75rem;display:flex;gap:.2rem;min-width:max-content}
 .ntab{border:0;border-bottom:3px solid transparent;background:0;padding:.6rem .75rem;font-size:.78rem;gap:.35rem;white-space:nowrap;color:var(--d-text)}.ntab:hover,.bgh:hover{background:var(--d-surface2);color:var(--d-text)}.ntab[aria-selected="true"]{background:var(--d-accent);color:var(--af);border-bottom-color:var(--d-accent2)}
@@ -97,6 +98,7 @@ dialog.modal{color:var(--d-text);max-width:500px;width:calc(100% - 2rem);padding
 <a href="#app-main" class="skip">Skip to main content</a>
 <header class="hdr"><div class="hin">
  <div class="hctl">
+  <a href="../index.html" class="btn back-lnk" aria-label="Back to apps" title="Back to apps"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg></a>
   <label class="sr" for="hdr-trip-select">Active trip</label>
   <select id="hdr-trip-select" class="tpick" aria-label="Select active trip"></select>
   <div class="seg" role="group" aria-label="Measurement units"><button type="button" id="unit-imperial" aria-pressed="true" title="Fahrenheit, fl oz, miles, mpg">Imperial</button><button type="button" id="unit-metric" aria-pressed="false" title="Celsius, ml, km, L/100km">Metric</button></div>

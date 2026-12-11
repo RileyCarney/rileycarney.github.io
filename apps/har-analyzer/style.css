@@ -117,7 +117,7 @@ code, pre, .mono {
 
 .swiss-hero {
   display: grid;
-  grid-template-columns: 1.4fr 1fr;
+  grid-template-columns: 1fr;
   gap: 24px;
   align-items: end;
 }
@@ -137,16 +137,6 @@ code, pre, .mono {
   text-transform: uppercase;
   color: var(--d-accent);
   margin-bottom: 0.5rem;
-}
-
-.swiss-numeral {
-  font-family: var(--d-font-head);
-  font-size: clamp(44px, 7vw, 88px);
-  font-weight: 700;
-  line-height: 0.92;
-  letter-spacing: -0.04em;
-  color: var(--d-accent);
-  font-variant-numeric: tabular-nums;
 }
 
 /* ============================================================
@@ -402,22 +392,6 @@ code, pre, .mono {
   color: var(--d-muted);
   font-size: 0.98rem;
   max-width: 640px;
-}
-
-.hero-stat-block {
-  border-left: 2px solid var(--d-border);
-  padding-left: 20px;
-  text-align: left;
-}
-
-.hero-stat-caption {
-  font-family: var(--d-font-mono);
-  font-size: 0.74rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--d-text);
-  margin-top: 0.5rem;
 }
 
 .dropzone {
@@ -795,10 +769,20 @@ code, pre, .mono {
   margin-bottom: 0.75rem;
 }
 .filter-group {
-  min-width: 130px;
+  min-width: 120px;
+}
+.filter-group:not(.filter-search) {
+  max-width: 200px;
 }
 .filter-search {
-  flex: 1 1 240px;
+  flex: 1 1 200px;
+}
+.filter-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .checkbox-inline {
@@ -1405,15 +1389,6 @@ code, pre, .mono {
    RESPONSIVE
    ============================================================ */
 @media (max-width: 1080px) {
-  .swiss-hero {
-    grid-template-columns: 1fr;
-  }
-  .hero-stat-block {
-    border-left: none;
-    border-top: 2px solid var(--d-border);
-    padding-left: 0;
-    padding-top: 14px;
-  }
   .swiss-cols {
     grid-template-columns: repeat(2, 1fr);
   }

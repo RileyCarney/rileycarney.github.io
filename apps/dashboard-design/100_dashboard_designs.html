@@ -104,15 +104,26 @@
       box-shadow: var(--d-shadow);
       flex-shrink: 0;
     }
-    .chrome-subtitle {
-      margin-left: auto;
+    .chrome-back {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
       color: var(--d-muted);
-      font-family: var(--d-font-mono);
-      font-weight: 600;
-      font-size: 11.5px;
-      font-variant-numeric: tabular-nums;
-      letter-spacing: 0.05em;
-      text-transform: uppercase;
+      text-decoration: none;
+      transition: color 120ms ease;
+    }
+    .chrome-back:hover,
+    .chrome-back:focus-visible {
+      color: var(--d-accent);
+      outline: none;
+    }
+    .chrome-back:focus-visible {
+      box-shadow: 0 0 0 1.5px var(--d-accent);
+    }
+    .chrome-back-sep {
+      color: var(--d-muted);
+      font-weight: 400;
+      user-select: none;
     }
     .chrome-controls {
       display: flex;
@@ -1241,9 +1252,14 @@
   <header id="explorer-chrome">
     <div class="chrome-row">
       <div class="chrome-brand">
+        <a href="../index.html" class="chrome-back" aria-label="Back to apps" title="Back to apps">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+        </a>
+        <span class="chrome-back-sep" aria-hidden="true">/</span>
         <span class="dot"></span>
         <span>Dashboard UI Design</span>
-        <span class="chrome-subtitle">100 Philosophies</span>
       </div>
 
       <div class="chrome-controls">

@@ -83,7 +83,7 @@
   <aside id="file-explorer-sidebar" class="file-explorer-sidebar" aria-label="File Explorer" hidden>
     <h2>File Explorer</h2>
     <p class="muted-note file-explorer-note">
-      Passphrase-encrypted (AES-256-GCM + PBKDF2) <code>.md</code> thoughts. Drag thoughts onto any folder in the tree to organize.
+      Encrypted <code>.md</code> files. Drag files onto any folder in the tree to organize.
     </p>
 
     <div class="file-explorer-actions">
@@ -117,14 +117,6 @@
             <svg class="pencil-circle" viewBox="0 0 220 76" preserveAspectRatio="none" aria-hidden="true">
               <path class="pencil-circle-path" pathLength="1" vector-effect="non-scaling-stroke"
                     d="M 34 20 C 78 6, 178 9, 203 28 C 217 40, 202 63, 148 68 C 90 73, 20 62, 11 41 C 5 26, 28 15, 76 15" />
-            </svg>
-          </button>
-
-          <button type="button" class="nav-btn" data-tab="verify">
-            <span class="nav-label">Verify Certificate</span>
-            <svg class="pencil-circle" viewBox="0 0 220 76" preserveAspectRatio="none" aria-hidden="true">
-              <path class="pencil-circle-path" pathLength="1" vector-effect="non-scaling-stroke"
-                    d="M 192 24 C 158 8, 54 6, 22 25 C 5 35, 10 61, 58 67 C 118 74, 196 65, 210 43 C 218 30, 192 16, 144 17" />
             </svg>
           </button>
 
@@ -166,9 +158,9 @@
         <section id="tab-thoughts" class="tab-content">
           <!-- PASSPHRASE VAULT GATE -->
           <div class="passage-card card-mb" id="file-vault-panel">
-            <h2 id="file-vault-heading">Create Encrypted File Vault</h2>
+            <h2 id="file-vault-heading">Create Encrypted Vault</h2>
             <p class="muted-note card-desc" id="file-vault-desc">
-              Choose a passphrase (at least 8 characters) to derive your AES-256-GCM encryption key in memory via PBKDF2-HMAC-SHA256 (100,000 iterations). Your passphrase and key are never saved to storage.
+              Choose a password to derive the encryption key.
             </p>
             <div class="vault-form-row">
               <input type="password" id="file-vault-passphrase" placeholder="Enter vault passphrase..." autocomplete="off" aria-label="Vault passphrase">
@@ -204,45 +196,12 @@
           </div>
         </section>
 
-        <!-- TAB 3: VERIFY CERTIFICATE -->
-        <section id="tab-verify" class="tab-content">
-          <div class="passage-card">
-            <h2>Certificate Verifier</h2>
-            <p class="muted-note verify-desc">
-              Verify the digital signatures on certificate JSON file.
-            </p>
-
-            <label for="cert-json-input" class="field-label">Paste Certificate JSON or drop file:</label>
-            <textarea id="cert-json-input" placeholder='{"payload": {...}, "signature": "...", "issuer_public_key": "..."}'></textarea>
-
-            <div class="mt-md">
-              <label for="cert-trusted-key-input" class="field-label field-label-sm">Pinned Trusted Issuer Public Key (optional &mdash; base64url or PEM):</label>
-              <input type="text" id="cert-trusted-key-input" class="input-full input-mono-sm" placeholder="Leave blank to inspect signature only (untrusted/self-signed warning will be shown)">
-            </div>
-
-            <div class="verify-actions">
-              <input type="file" id="cert-file-input" accept=".json" hidden>
-              <button type="button" id="upload-cert-btn" class="btn btn-secondary">Upload .json</button>
-              <button type="button" id="run-verify-btn" class="btn">Verify Mathematical Signature</button>
-            </div>
-
-            <div id="verify-results" class="verify-results" hidden>
-              <hr class="pencil-divider">
-              <h3>Verification Report</h3>
-              <div id="verify-badge-container" class="verify-badge-container"></div>
-              <table id="verify-details-table">
-                <tbody></tbody>
-              </table>
-            </div>
-          </div>
-        </section>
-
-        <!-- TAB 4: SETTINGS -->
+        <!-- TAB 3: SETTINGS -->
         <section id="tab-settings" class="tab-content">
           <div class="passage-card card-mb">
-            <h2>Typing Performance History</h2>
+            <h2>History</h2>
             <p class="muted-note card-desc">
-              Speed varies dramatically by category of thought. Typing symbols and strict indentation in code requires different motor-cognitive patterns than prose.
+              Speed varies dramatically by category; typing symbols and strict indentation in code requires different motor-cognitive patterns.
             </p>
             <div id="stats-container">
               <p class="muted-note">Loading stats...</p>
@@ -255,19 +214,16 @@
               <div>
                 <label class="checkbox-label">
                   <input type="checkbox" id="setting-auto-publish" class="checkbox-input">
-                  <strong>Auto-publish certificates to Transparency Log:</strong>
+                  <strong>Auto-publish</strong>
                 </label>
                 <p class="muted-note setting-help-indent">
-                  When enabled, certificates are appended to the local RFC 6962 Merkle Transparency Log with signed inclusion proofs.
+                  When enabled, certificates are added to the history log.
                 </p>
               </div>
 
               <div>
-                <label for="setting-default-name" class="field-label-tight">Certificate Display Name</label>
+                <label for="setting-default-name" class="field-label-tight">Name</label>
                 <input type="text" id="setting-default-name" class="input-full" placeholder="e.g. Satoshi Typist">
-                <p class="muted-note setting-help">
-                  Free-form label included in signed certificates. Stripped of control and bidi-override characters.
-                </p>
               </div>
 
               <div>
@@ -279,6 +235,36 @@
                 <button type="button" id="save-settings-btn" class="btn">Save Settings</button>
                 <span id="settings-status" class="settings-status"></span>
               </div>
+            </div>
+          </div>
+
+          <div class="passage-card card-mb" id="verify-certificate-card">
+            <h2>Verify Certificate</h2>
+            <p class="muted-note verify-desc">
+              Verify .json certificate file.
+            </p>
+
+            <label for="cert-json-input" class="field-label">Paste or drop .json</label>
+            <textarea id="cert-json-input" placeholder='{"payload": {...}, "signature": "...", "issuer_public_key": "..."}'></textarea>
+
+            <div class="mt-md">
+              <label for="cert-trusted-key-input" class="field-label field-label-sm">Public Key (optional)</label>
+              <input type="text" id="cert-trusted-key-input" class="input-full input-mono-sm" placeholder="Leave blank to inspect signature only (untrusted/self-signed warning will be shown)">
+            </div>
+
+            <div class="verify-actions">
+              <input type="file" id="cert-file-input" accept=".json" hidden>
+              <button type="button" id="upload-cert-btn" class="btn btn-secondary">Upload</button>
+              <button type="button" id="run-verify-btn" class="btn">Verify</button>
+            </div>
+
+            <div id="verify-results" class="verify-results" hidden>
+              <hr class="pencil-divider">
+              <h3>Verification Report</h3>
+              <div id="verify-badge-container" class="verify-badge-container"></div>
+              <table id="verify-details-table">
+                <tbody></tbody>
+              </table>
             </div>
           </div>
 
