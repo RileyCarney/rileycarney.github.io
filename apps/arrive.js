@@ -30,6 +30,8 @@
       typeof rect.height === 'number' &&
       isFinite(rect.left) &&
       isFinite(rect.top) &&
+      Number.isFinite(rect.width) &&
+      Number.isFinite(rect.height) &&
       rect.width > 0 &&
       rect.height > 0
     ) {

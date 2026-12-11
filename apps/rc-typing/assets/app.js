@@ -398,7 +398,7 @@ function showCertificateModal(result) {
     <span class="status-badge ${p.integrity === 'clean' ? 'badge-clean' : 'badge-flagged'}">
       Integrity: ${escapeHtml(String(p.integrity || '').toUpperCase())}
     </span>
-    <span class="status-badge badge-published" style="margin-left: 0.5rem;">
+    <span class="status-badge badge-published badge-ml">
       Registry: ${escapeHtml(String(result.registry_status || '').toUpperCase())}
     </span>
   `;
@@ -415,7 +415,7 @@ function downloadCurrentCertificate() {
   a.href = url;
   a.download = `rc-certificate-${latestCertificate.payload.cert_id}.json`;
   a.click();
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 function openCurrentInVerifier() {
@@ -500,15 +500,15 @@ function displayVerificationReport(report, envelope) {
   const badge = document.getElementById('verify-badge-container');
   const tbody = document.querySelector('#verify-details-table tbody');
 
-  container.style.display = 'block';
+  container.hidden = false;
   if (!report.valid) {
-    badge.innerHTML = `<span class="status-badge badge-invalid" style="font-size: 1rem;">&#10008; INVALID OR UNTRUSTED CERTIFICATE</span>`;
+    badge.innerHTML = `<span class="status-badge badge-invalid badge-lg">&#10008; INVALID OR UNTRUSTED CERTIFICATE</span>`;
   } else if (report.trust_tier === 'trusted') {
-    badge.innerHTML = `<span class="status-badge badge-clean" style="font-size: 1rem;">&#10004; VALID &amp; TRUSTED ISSUER SIGNATURE</span>`;
+    badge.innerHTML = `<span class="status-badge badge-clean badge-lg">&#10004; VALID &amp; TRUSTED ISSUER SIGNATURE</span>`;
   } else if (report.trust_tier === 'local_self_signed') {
-    badge.innerHTML = `<span class="status-badge badge-published" style="font-size: 1rem;">&#10004; VALID (LOCAL SELF-SIGNED KEY + LOG)</span>`;
+    badge.innerHTML = `<span class="status-badge badge-published badge-lg">&#10004; VALID (LOCAL SELF-SIGNED KEY + LOG)</span>`;
   } else {
-    badge.innerHTML = `<span class="status-badge badge-flagged" style="font-size: 1rem;">&#9888; MATHEMATICALLY VALID &mdash; UNTRUSTED / SELF-SIGNED ISSUER</span>`;
+    badge.innerHTML = `<span class="status-badge badge-flagged badge-lg">&#9888; MATHEMATICALLY VALID &mdash; UNTRUSTED / SELF-SIGNED ISSUER</span>`;
   }
 
   const p = (envelope && typeof envelope === 'object' && envelope.payload && typeof envelope.payload === 'object') ? envelope.payload : {};
@@ -538,7 +538,7 @@ function loadStats() {
     const data = engine.getStats();
 
     if (data.total_certificates === 0) {
-      container.innerHTML = '<p style="color: var(--text-muted);">No completed tests yet. Take your first test in the Typing Test tab!</p>';
+      container.innerHTML = '<p class="text-muted">No completed tests yet. Take your first test in the Typing Test tab!</p>';
       return;
     }
 
@@ -549,7 +549,7 @@ function loadStats() {
         <tr>
           <td><strong>${escapeHtml(catLabel)}</strong></td>
           <td>${escapeHtml(s.tests_completed)}</td>
-          <td><span style="color: var(--accent); font-weight: 600;">${escapeHtml(s.best_net_wpm)} WPM</span></td>
+          <td><span class="stats-best-wpm">${escapeHtml(s.best_net_wpm)} WPM</span></td>
           <td>${escapeHtml(s.avg_net_wpm)} WPM</td>
           <td>${escapeHtml((s.avg_accuracy * 100).toFixed(1))}%</td>
         </tr>
@@ -557,7 +557,7 @@ function loadStats() {
     }
 
     container.innerHTML = `
-      <div style="margin-bottom: 1rem;"><strong>Total Verified Certificates:</strong> ${escapeHtml(data.total_certificates)}</div>
+      <div class="mb-md"><strong>Total Verified Certificates:</strong> ${escapeHtml(data.total_certificates)}</div>
       <table>
         <thead>
           <tr>
@@ -572,7 +572,7 @@ function loadStats() {
       </table>
     `;
   } catch (err) {
-    container.innerHTML = `<p style="color: var(--error);">Error loading stats: ${escapeHtml(err.message)}</p>`;
+    container.innerHTML = `<p class="text-error">Error loading stats: ${escapeHtml(err.message)}</p>`;
   }
 }
 
@@ -734,7 +734,7 @@ function setupTypingThoughts() {
       a.href = url;
       a.download = 'typing-thoughts-files.zip';
       a.click();
-      URL.revokeObjectURL(url);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (err) {
       alert('Error exporting Files zip: ' + err.message);
     }
@@ -864,7 +864,7 @@ function syncFileVaultUI() {
       if (submitBtn) submitBtn.innerText = 'Unlock Vault';
     }
     if (tree) {
-      tree.innerHTML = '<p class="muted-note" style="font-size: 0.85rem;">Vault locked. Enter your passphrase to view encrypted thoughts.</p>';
+      tree.innerHTML = '<p class="muted-note note-sm">Vault locked. Enter your passphrase to view encrypted thoughts.</p>';
     }
     if (listEl) listEl.innerHTML = '';
   }
@@ -1097,7 +1097,7 @@ function renderFileThoughts() {
 
   listEl.innerHTML = '';
   if (visibleThoughts.length === 0) {
-    listEl.innerHTML = '<p style="color: var(--text-muted); font-size: 0.9rem;">No thoughts in this folder yet. Type above and press Enter to push one!</p>';
+    listEl.innerHTML = '<p class="muted-note-md">No thoughts in this folder yet. Type above and press Enter to push one!</p>';
     return;
   }
 
@@ -1172,7 +1172,7 @@ function renderFileThoughts() {
       a.href = url;
       a.download = t.filename;
       a.click();
-      URL.revokeObjectURL(url);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
     });
 
     const delBtn = document.createElement('button');

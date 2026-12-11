@@ -145,9 +145,8 @@
         const fromSat = smoothstep(9, 44, sat) * 0.92;
         let alpha = Math.max(fromDist, fromSat);
 
-        const outerFade = 1 - smoothstep(0.985, 1.0, rNorm);
-        const ringBand = smoothstep(0.958, 0.975, rNorm) * outerFade;
-        alpha = Math.max(alpha * outerFade, ringBand * 0.42);
+        const outerFade = 1 - smoothstep(0.90, 0.95, rNorm);
+        alpha = alpha * outerFade;
 
         data[idx] = 255;
         data[idx + 1] = 255;
@@ -1722,6 +1721,33 @@
   /* ------------------------------------------------------------
      9. BOOTSTRAP
      ------------------------------------------------------------ */
+  function consumeReturnTransition() {
+    if (prefersReducedMotion) {
+      try {
+        sessionStorage.removeItem('carnsi_return_transition');
+      } catch (_err) {
+        // Ignore storage errors
+      }
+      return false;
+    }
+
+    try {
+      const raw = sessionStorage.getItem('carnsi_return_transition');
+      if (!raw) return false;
+      sessionStorage.removeItem('carnsi_return_transition');
+      const parsed = JSON.parse(raw);
+      const ts = typeof parsed === 'number' ? parsed : (parsed && Number(parsed.ts));
+      return Boolean(ts && Date.now() - ts < 5000);
+    } catch (_err) {
+      return false;
+    }
+  }
+
+  const isReturningFromApps = consumeReturnTransition();
+  if (isReturningFromApps) {
+    document.body.classList.add('is-returning-from-apps');
+  }
+
   document.body.classList.add('js-animating');
   initLogoBackground();
   initInteractions();
@@ -1735,7 +1761,20 @@
 
   fontReady.then(() => {
     resizeHilbertCanvas();
-    startAnimation();
+    if (isReturningFromApps) {
+      finishImmediately();
+      requestAnimationFrame(() => {
+        document.body.classList.add('is-returning-settling');
+        requestAnimationFrame(() => {
+          document.body.classList.remove('is-returning-from-apps');
+          window.setTimeout(() => {
+            document.body.classList.remove('is-returning-settling');
+          }, 460);
+        });
+      });
+    } else {
+      startAnimation();
+    }
   });
 
   let resizeTimer = null;
