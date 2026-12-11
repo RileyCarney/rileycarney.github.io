@@ -398,8 +398,9 @@
   const WORDMARK_FONT_FAMILY = '"JetBrains Mono", ui-monospace, Menlo, Consolas, monospace';
 
   let textMask = null;
-  let textGridPixels = null; // 256x128 binary alpha canvas in curve-grid space for H_7 handoff
-  let inkRuns = [];          // Contiguous [startPointIdx, endPointIdx] runs inside "carn.si"
+  let wordmarkClipPath = null; // Path2D clip mask in CSS space for H_7..H_10 handoff
+  let wordmarkClipRects = [];  // Fallback rect list if Path2D is unavailable
+  let inkRuns = [];            // Contiguous [startPointIdx, endPointIdx] runs inside "carn.si"
 
   function measureWordmarkFontSize(targetCtx, width, height) {
     let fontSize = 34 * (width / 128);
@@ -444,21 +445,38 @@
     const pixels = imgData.data;
     const mask = new Uint8Array(TOTAL_POINTS);
 
-    // Threshold into exact binary grid for both polyline inkRuns and H_7 mask canvas
-    for (let i = 0; i < GRID_W * GRID_H; i++) {
-      const a = pixels[i * 4 + 3] >= 92 ? 255 : 0;
-      pixels[i * 4] = 255;
-      pixels[i * 4 + 1] = 255;
-      pixels[i * 4 + 2] = 255;
-      pixels[i * 4 + 3] = a;
+    // Build exact binary cell mask and merged horizontal clip rects for H_7..H_10
+    const clipRects = [];
+    const clipPath = typeof Path2D !== 'undefined' ? new Path2D() : null;
+
+    for (let gy = 0; gy < GRID_H; gy++) {
+      let runStartX = -1;
+      for (let gx = 0; gx <= GRID_W; gx++) {
+        const active = gx < GRID_W && pixels[(gy * GRID_W + gx) * 4 + 3] >= 92;
+        if (active && runStartX === -1) {
+          runStartX = gx;
+        } else if (!active && runStartX !== -1) {
+          const rx = !isPortrait
+            ? curveX + runStartX * cellSize
+            : curveX + (GRID_H - gy - 1) * cellSize;
+          const ry = !isPortrait
+            ? curveY + gy * cellSize
+            : curveY + runStartX * cellSize;
+          const rw = !isPortrait ? (gx - runStartX) * cellSize : cellSize;
+          const rh = !isPortrait ? cellSize : (gx - runStartX) * cellSize;
+          clipRects.push([rx, ry, rw, rh]);
+          if (clipPath) clipPath.rect(rx, ry, rw, rh);
+          runStartX = -1;
+        }
+      }
     }
-    mctx.putImageData(imgData, 0, 0);
-    textGridPixels = maskCanvas;
+    wordmarkClipRects = clipRects;
+    wordmarkClipPath = clipPath;
 
     for (let d = 0; d < TOTAL_POINTS; d++) {
       const gx = hilbertX[d];
       const gy = hilbertY[d];
-      mask[d] = pixels[(gy * GRID_W + gx) * 4 + 3] > 0 ? 1 : 0;
+      mask[d] = pixels[(gy * GRID_W + gx) * 4 + 3] >= 92 ? 1 : 0;
     }
 
     // Group adjacent inked segments into contiguous polylines for fast rendering
@@ -652,15 +670,6 @@
   let textCenterX = 0;
   let textCenterY = 0;
   let textFontSize = 0;
-  let inkBoxX = 0;
-  let inkBoxY = 0;
-  let inkBoxW = 0;
-  let inkBoxH = 0;
-
-  // Cached H_7 discrete mask and ink composite layer (cropped to #brand-link)
-  let h7MaskCanvas = null;
-  let inkLayerCanvas = null;
-  let inkLayerCtx = null;
 
   // Constant line style across the entire animation (no mid-animation adjustments)
   const BG_LINE_ALPHA = 0.11;
@@ -691,41 +700,6 @@
   let lastEquationKey = '';
 
   const ctx = hilbertCanvas.getContext('2d');
-
-  function rebuildHiResLayers() {
-    if (!inkBoxW || !inkBoxH || !textMask) return;
-    const physW = Math.max(1, Math.round(inkBoxW * dpr));
-    const physH = Math.max(1, Math.round(inkBoxH * dpr));
-
-    // 1. Discrete H_7 block mask (nearest-neighbor upscaled) matching inkRuns definition
-    if (textGridPixels) {
-      if (!h7MaskCanvas) h7MaskCanvas = document.createElement('canvas');
-      h7MaskCanvas.width = physW;
-      h7MaskCanvas.height = physH;
-      const bctx = h7MaskCanvas.getContext('2d');
-      bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      bctx.clearRect(0, 0, inkBoxW, inkBoxH);
-      bctx.imageSmoothingEnabled = false;
-      bctx.save();
-      bctx.translate(-inkBoxX, -inkBoxY);
-      if (!isPortrait) {
-        bctx.drawImage(textGridPixels, curveX, curveY, curveW, curveH);
-      } else {
-        bctx.translate(curveX + curveW, curveY);
-        bctx.rotate(Math.PI * 0.5);
-        bctx.drawImage(textGridPixels, 0, 0, curveH, curveW);
-      }
-      bctx.restore();
-    }
-
-    // 2. Reusable ink compositing scratch buffer (cropped to #brand-link)
-    if (!inkLayerCanvas) {
-      inkLayerCanvas = document.createElement('canvas');
-      inkLayerCtx = inkLayerCanvas.getContext('2d');
-    }
-    inkLayerCanvas.width = physW;
-    inkLayerCanvas.height = physH;
-  }
 
   function resizeHilbertCanvas() {
     const rect = hilbertCanvas.getBoundingClientRect();
@@ -772,20 +746,12 @@
     textCenterY = anchorRect.top + textPadY + textDrawH * 0.52;
     textFontSize = measureWordmarkFontSize(ctx, textDrawW, textDrawH);
 
-    // Cropped offscreen bounding box around #brand-link (with room for soft halo)
-    const glowMargin = 20;
-    inkBoxX = Math.floor(anchorRect.left - glowMargin);
-    inkBoxY = Math.floor(anchorRect.top - glowMargin);
-    inkBoxW = Math.ceil(anchorRect.width + glowMargin * 2);
-    inkBoxH = Math.ceil(anchorRect.height + glowMargin * 2);
-
     // Stage 1 straight line spans the full visible page width through the wordmark's vertical center
     const pad1D = Math.max(12, canvasCssW * 0.015);
     line1DStartX = pad1D;
     line1DWidth = Math.max(100, canvasCssW - pad1D * 2);
 
     textMask = buildTextMask();
-    rebuildHiResLayers();
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     renderFrame();
@@ -927,26 +893,24 @@
     drawChainedFractalTiles(ctx, bgTile, bgLineWidth);
     ctx.restore();
 
-    // 2. Pass 2: Luminous "carn.si" anchored at #brand-link (constant style & piece mask)
-    if (h7MaskCanvas && inkLayerCanvas && inkLayerCtx) {
+    // 2. Pass 2: Luminous "carn.si" anchored at #brand-link (direct clip avoids offscreen compositing quirks)
+    if (wordmarkClipPath || wordmarkClipRects.length > 0) {
       const inkTileW = inkLineWidth / cssPerTilePx;
       const inkTile = renderFractalTile(k, alpha, inkTileW);
 
-      inkLayerCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      inkLayerCtx.clearRect(0, 0, inkBoxW, inkBoxH);
-      inkLayerCtx.globalCompositeOperation = 'source-over';
-      inkLayerCtx.globalAlpha = 1;
-      inkLayerCtx.save();
-      inkLayerCtx.translate(-inkBoxX, -inkBoxY);
-      drawChainedFractalTiles(inkLayerCtx, inkTile, inkLineWidth);
-      inkLayerCtx.restore();
-
-      inkLayerCtx.setTransform(1, 0, 0, 1, 0, 0);
-      inkLayerCtx.globalCompositeOperation = 'destination-in';
-      inkLayerCtx.globalAlpha = 1;
-      inkLayerCtx.drawImage(h7MaskCanvas, 0, 0);
-
-      ctx.drawImage(inkLayerCanvas, inkBoxX, inkBoxY, inkBoxW, inkBoxH);
+      ctx.save();
+      if (wordmarkClipPath) {
+        ctx.clip(wordmarkClipPath);
+      } else {
+        ctx.beginPath();
+        for (let r = 0; r < wordmarkClipRects.length; r++) {
+          const rect = wordmarkClipRects[r];
+          ctx.rect(rect[0], rect[1], rect[2], rect[3]);
+        }
+        ctx.clip();
+      }
+      drawChainedFractalTiles(ctx, inkTile, inkLineWidth);
+      ctx.restore();
     }
   }
 
