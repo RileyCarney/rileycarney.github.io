@@ -513,7 +513,13 @@
       if (!vault || !vault.salt || !vault.verifier || !vault.iterations) {
         throw new Error('File vault is not configured yet.');
       }
+      if (!Number.isInteger(vault.iterations) || vault.iterations < 100000 || vault.iterations > 5000000) {
+        throw new Error('File vault iteration count is out of bounds.');
+      }
       const salt = RCCrypto.b64urlDecode(vault.salt);
+      if (!(salt instanceof Uint8Array) || salt.length !== 16) {
+        throw new Error('File vault salt is invalid.');
+      }
       const key = RCCrypto.pbkdf2Sha256(passphrase, salt, vault.iterations, 32);
       let decryptedSentinel;
       try {
@@ -1010,7 +1016,7 @@
     updateSettings({ publish_to_registry, default_cert_name, registry_url } = {}) {
       const current = this.getSettings();
       if (publish_to_registry !== undefined) current.publish_to_registry = Boolean(publish_to_registry);
-      if (default_cert_name !== undefined) current.default_cert_name = String(default_cert_name).slice(0, 64);
+      if (default_cert_name !== undefined) current.default_cert_name = sanitizeDisplayName(default_cert_name);
       if (registry_url !== undefined) {
         const trimmed = String(registry_url || '').trim();
         if (trimmed && !/^https?:\/\/.+/i.test(trimmed)) {

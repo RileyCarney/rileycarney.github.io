@@ -1,10 +1,11 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="color-scheme" content="dark" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none';" />
+  <meta name="color-scheme" content="light" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none';" />
+  <meta name="referrer" content="no-referrer" />
 
   <title>HAR Analyzer &amp; Sanitizer — Riley Carney</title>
   <meta name="description" content="100% client-side HTTP Archive (.har) analyzer, issue detector, concise summary exporter, and sensitive-data sanitizer. Zero uploads — everything runs locally in your browser." />
@@ -13,7 +14,7 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@500;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" referrerpolicy="no-referrer" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -23,20 +24,13 @@
   <header class="topbar" role="banner">
     <div class="topbar-inner">
       <div class="topbar-left">
-        <a href="../../portfolio/index.html" class="brand-link" aria-label="Back to Riley Carney portfolio">
+        <a href="../index.html" class="brand-link" aria-label="Back to apps">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <polyline points="15 18 9 12 15 6"></polyline>
           </svg>
-          <span class="brand-name">Riley Carney</span>
         </a>
         <span class="brand-sep" aria-hidden="true">/</span>
         <span class="brand-tool">HAR Analyzer</span>
-        <span class="privacy-pill" title="Content-Security-Policy connect-src 'none' blocks all outbound network requests.">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
-          </svg>
-          100% Client-Side
-        </span>
       </div>
 
       <div class="topbar-right">
@@ -50,7 +44,7 @@
     </div>
   </header>
 
-  <main id="main-content" class="main-shell">
+  <main id="main-content" class="main-shell arch-swiss dashboard-stage">
     <!-- Status / Error / Warning Banner -->
     <div id="alert-banner" class="alert-banner hidden" role="alert" aria-live="polite">
       <span id="alert-banner-text"></span>
@@ -59,12 +53,15 @@
 
     <!-- Landing / Dropzone State -->
     <section id="upload-section" class="upload-section" aria-labelledby="upload-heading">
-      <div class="hero-copy">
-        <h1 id="upload-heading">Browser HAR Analyzer &amp; Sanitizer</h1>
-        <p class="hero-subtitle">
-          Inspect HTTP Archive (<code>.har</code>) captures with sortable request waterfalls, automated web-analyst diagnostics, concise summary exports, and sensitive-data redaction.
-        </p>
+      <div class="swiss-hero">
+        <div class="hero-copy">
+          <h1 id="upload-heading">.har Analyzer &amp; Sanitizer</h1>
+          <p class="hero-subtitle">
+            Extracts HTTP Archive (<code>.har</code>) files by requests, diagnostics, summary exports, and sensitive-data removal
+          </p>
+        </div>
       </div>
+      <div class="swiss-rule-heavy" aria-hidden="true"></div>
 
       <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Drop a .har or .json file here, or press Enter to browse">
         <input type="file" id="har-file-input" class="visually-hidden" accept=".har,.json,application/json" />
@@ -76,30 +73,11 @@
           </svg>
         </div>
         <h2 class="dropzone-title">Drop a <code>.har</code> file here</h2>
-        <p class="dropzone-hint">Supports Chrome, Firefox, Edge, and Safari DevTools HTTP Archive exports (HAR 1.2)</p>
+        <p class="dropzone-hint">Supports Chrome, Edge, Firefox, and Safari .har exports</p>
         <div class="dropzone-actions">
           <button type="button" id="btn-browse-file" class="btn btn-primary">Choose HAR File</button>
-          <button type="button" id="btn-load-demo" class="btn btn-secondary">Load Sample Demo HAR</button>
+          <button type="button" id="btn-load-demo" class="btn btn-secondary">DEMO</button>
         </div>
-      </div>
-
-      <div class="feature-grid">
-        <article class="feature-card">
-          <h3>Zero-Upload Privacy</h3>
-          <p>Files are read locally via <code>FileReader</code> and enforced with <code>connect-src 'none'</code> CSP. Nothing leaves your machine.</p>
-        </article>
-        <article class="feature-card">
-          <h3>Web-Analyst Diagnostics</h3>
-          <p>Detects 4xx/5xx errors, redirect chains, slow TTFB, missing compression/caching, N+1 calls, polling bursts, and security gaps.</p>
-        </article>
-        <article class="feature-card">
-          <h3>Concise Summary Export</h3>
-          <p>Generates a crisp Markdown, plain text, or JSON briefing for tickets and post-mortems — with query strings and secrets stripped.</p>
-        </article>
-        <article class="feature-card">
-          <h3>HAR Redaction &amp; Sanitizer</h3>
-          <p>Removes cookies, auth headers, tokens, PII patterns, and sensitive payloads, producing a shareable <code>.sanitized.har</code> copy.</p>
-        </article>
       </div>
     </section>
 
@@ -128,7 +106,8 @@
            PANEL 1: OVERVIEW
            ==================================================== -->
       <div id="panel-overview" class="tab-panel active" role="tabpanel" aria-labelledby="tab-overview">
-        <div id="kpi-grid" class="kpi-grid"></div>
+        <div id="kpi-grid" class="kpi-grid swiss-cols"></div>
+        <div class="swiss-rule-heavy" aria-hidden="true"></div>
 
         <div class="overview-grid">
           <section class="panel-card" aria-labelledby="heading-status-dist">
@@ -229,11 +208,13 @@
               <option value="">All Hosts</option>
             </select>
           </div>
-          <label class="checkbox-inline">
-            <input type="checkbox" id="filter-issues-only" />
-            <span>Has issues</span>
-          </label>
-          <button type="button" id="btn-clear-filters" class="btn btn-secondary btn-sm">Clear</button>
+          <div class="filter-actions">
+            <label class="checkbox-inline">
+              <input type="checkbox" id="filter-issues-only" />
+              <span>Has issues</span>
+            </label>
+            <button type="button" id="btn-clear-filters" class="btn btn-secondary btn-sm">Clear</button>
+          </div>
         </div>
 
         <div class="requests-meta-bar">
@@ -499,18 +480,18 @@
         <div class="panel-card">
           <div class="export-toolbar">
             <div class="pill-group" role="group" aria-label="Export summary format">
-              <button type="button" class="pill-btn active" data-export-fmt="markdown">Markdown (.md)</button>
-              <button type="button" class="pill-btn" data-export-fmt="text">Plain Text (.txt)</button>
-              <button type="button" class="pill-btn" data-export-fmt="json">JSON (.json)</button>
+              <button type="button" class="pill-btn active" data-export-fmt="markdown">.md</button>
+              <button type="button" class="pill-btn" data-export-fmt="text">.txt</button>
+              <button type="button" class="pill-btn" data-export-fmt="json">.json</button>
             </div>
             <div class="export-actions">
+              <label class="btn btn-primary export-sanitize-toggle" title="Strip URL query strings and never include request/response headers, cookies, or bodies.">
+                <input type="checkbox" id="chk-export-sanitize" checked />
+                <span>Sanitize</span>
+              </label>
               <button type="button" id="btn-copy-summary" class="btn btn-secondary">Copy to Clipboard</button>
-              <button type="button" id="btn-download-summary" class="btn btn-primary">Download Summary</button>
+              <button type="button" id="btn-download-summary" class="btn btn-primary">Export</button>
             </div>
-          </div>
-
-          <div class="notice-banner notice-info">
-            <strong>Privacy Safe by Default:</strong> This concise summary automatically strips URL query strings and never includes request/response headers, cookies, or bodies.
           </div>
 
           <pre id="export-preview" class="export-preview" tabindex="0" aria-label="Export summary preview"></pre>

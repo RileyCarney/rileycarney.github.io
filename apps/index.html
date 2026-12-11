@@ -5,8 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta
     http-equiv="Content-Security-Policy"
-    content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.github.com; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';"
+    content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self'; connect-src 'self' https://api.github.com; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none';"
   />
+  <meta name="referrer" content="no-referrer" />
 
   <title>APPS.EXE — carn.si/apps/ Application Hub</title>
   <meta
@@ -232,16 +233,17 @@
               <div class="table-scroll">
                 <table class="inspector-table" border="1" cellpadding="3" cellspacing="0">
                   <tbody id="inspector-tbody">
-                    <tr><th>Title</th><td class="mono">--</td></tr>
-                    <tr><th>Entry File</th><td class="mono">--</td></tr>
-                    <tr><th>Folder Files</th><td class="mono">--</td></tr>
-                    <tr><th>CSP / Network</th><td class="mono">--</td></tr>
-                    <tr><th>Probe Status</th><td class="mono">--</td></tr>
+                    <tr><th>Name</th><td class="mono">--</td></tr>
+                    <tr><th>File</th><td class="mono">--</td></tr>
+                    <tr><th>Files</th><td class="mono">--</td></tr>
+                    <tr><th>Size</th><td class="mono">--</td></tr>
+                    <tr><th>Security</th><td class="mono">--</td></tr>
+                    <tr><th>Status</th><td class="mono">--</td></tr>
                     <tr><th>Discovery</th><td class="mono">--</td></tr>
                   </tbody>
                 </table>
               </div>
-              <div class="log-heading mono">DISCOVERY PIPELINE LOG</div>
+              <div class="log-heading mono">LOG</div>
               <pre id="discovery-log" class="discovery-log mono" aria-live="polite"></pre>
             </div>
           </section>
@@ -347,7 +349,7 @@
               <ul>
                 <li><a href="./dashboard-design/100_dashboard_designs.html">Dashboard UI Design (./dashboard-design/100_dashboard_designs.html)</a></li>
                 <li><a href="./har-analyzer/index.html">HAR Analyzer &amp; Sanitizer (./har-analyzer/index.html)</a></li>
-                <li><a href="./is-it-true/index.html">Is It True? (./is-it-true/index.html)</a></li>
+                <li><a href="./is-it-true/index.html">True or False? (./is-it-true/index.html)</a></li>
                 <li><a href="./rc-typing/index.html">rc-typing WPM Test (./rc-typing/index.html)</a></li>
               </ul>
               <p><a href="../index.html">&larr; Return to carn.si</a></p>

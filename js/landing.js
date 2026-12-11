@@ -145,9 +145,8 @@
         const fromSat = smoothstep(9, 44, sat) * 0.92;
         let alpha = Math.max(fromDist, fromSat);
 
-        const outerFade = 1 - smoothstep(0.985, 1.0, rNorm);
-        const ringBand = smoothstep(0.958, 0.975, rNorm) * outerFade;
-        alpha = Math.max(alpha * outerFade, ringBand * 0.42);
+        const outerFade = 1 - smoothstep(0.90, 0.95, rNorm);
+        alpha = alpha * outerFade;
 
         data[idx] = 255;
         data[idx + 1] = 255;
@@ -664,6 +663,11 @@
   let inkLayerCanvas = null;
   let inkLayerCtx = null;
 
+  // Constant line style across the entire animation (no mid-animation adjustments)
+  const BG_LINE_ALPHA = 0.11;
+  let bgLineWidth = 1.15;
+  let inkLineWidth = 2.6;
+
   // Preallocated coordinate buffers for 60fps zero-GC morphing (H_0..H_7)
   const pxBuf = new Float32Array(TOTAL_POINTS);
   const pyBuf = new Float32Array(TOTAL_POINTS);
@@ -694,20 +698,7 @@
     const physW = Math.max(1, Math.round(inkBoxW * dpr));
     const physH = Math.max(1, Math.round(inkBoxH * dpr));
 
-    // 1. Crisp vector wordmark mask cropped to #brand-link's bounding box
-    if (!hiResMaskCanvas) hiResMaskCanvas = document.createElement('canvas');
-    hiResMaskCanvas.width = physW;
-    hiResMaskCanvas.height = physH;
-    const mctx = hiResMaskCanvas.getContext('2d');
-    mctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    mctx.clearRect(0, 0, inkBoxW, inkBoxH);
-    mctx.fillStyle = '#ffffff';
-    mctx.textAlign = 'center';
-    mctx.textBaseline = 'middle';
-    mctx.font = `700 ${textFontSize.toFixed(2)}px ${WORDMARK_FONT_FAMILY}`;
-    mctx.fillText(WORDMARK, textCenterX - inkBoxX, textCenterY - inkBoxY);
-
-    // 2. Discrete H_7 block mask (nearest-neighbor upscaled) for seamless H_7 -> H_8 handoff
+    // 1. Discrete H_7 block mask (nearest-neighbor upscaled) matching inkRuns definition
     if (textGridPixels) {
       if (!h7MaskCanvas) h7MaskCanvas = document.createElement('canvas');
       h7MaskCanvas.width = physW;
@@ -760,6 +751,8 @@
     curveX = (canvasCssW - curveW) * 0.5;
     curveY = (canvasCssH - curveH) * 0.5;
     cellSize = tileCss / POLY_N;
+    bgLineWidth = Math.max(0.45, Math.min(1.15, cellSize * 0.16));
+    inkLineWidth = Math.max(0.65, Math.min(2.6, cellSize * 0.40));
 
     // Anchor "carn.si" to #brand-link's exact position and size on the page
     const anchorRect = brandLink
@@ -893,17 +886,6 @@
     return hasAny;
   }
 
-  function drawGlowDot(x, y, radius, coreAlpha, midAlpha) {
-    const grad = ctx.createRadialGradient(x, y, 0, x, y, radius);
-    grad.addColorStop(0, `rgba(255, 255, 255, ${coreAlpha})`);
-    grad.addColorStop(0.38, `rgba(255, 255, 255, ${midAlpha})`);
-    grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
-    ctx.fillStyle = grad;
-    ctx.beginPath();
-    ctx.arc(x, y, radius, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
   function drawChainedFractalTiles(targetCtx, tileResult, lineWidthCss) {
     targetCtx.save();
     targetCtx.imageSmoothingEnabled = true;
@@ -936,26 +918,14 @@
     // scaled is in (7, 10] -> k in {7, 8, 9}
     const k = scaled >= TILE_ORDER ? TILE_ORDER - 1 : Math.floor(scaled);
     const alpha = scaled >= TILE_ORDER ? 1 : (scaled - k);
-    const hiProgress = clamp01((scaled - POLY_ORDER) / (TILE_ORDER - POLY_ORDER)); // 0 at H_7 -> 1 at H_10
-
-    // Cell size in tile pixels (1024 / 2^scaled): 8.0 at H_7 -> 4.0 at H_8 -> 2.0 at H_9 -> 1.0 at H_10
-    const tileCellPx = FRACTAL_TILE_SIZE / Math.pow(2, scaled);
     const cssPerTilePx = tileCss / FRACTAL_TILE_SIZE;
 
-    // Single fractal tile pass shared by both full-page background mesh and luminous wordmark
-    const h7InkFrac = Math.min(2.6, cellSize * 0.40) / Math.max(0.1, cellSize);
-    const inkFrac = h7InkFrac + (0.66 - h7InkFrac) * hiProgress;
-    const inkTileWidth = Math.max(0.64, tileCellPx * inkFrac);
-    const inkCssWidth = Math.max(0.45, inkTileWidth * cssPerTilePx);
-    const curveTile = renderFractalTile(k, alpha, inkTileWidth);
-
-    // Calibrated full-page background alpha keeps the grey field refined as density rises to H_10
-    const bgAlpha = 0.092 - 0.048 * hiProgress; // 0.092 at H_7 -> 0.044 at H_10
-
-    // 1. Pass 1: Continuous full-viewport background Hilbert curve mesh
+    // 1. Pass 1: Continuous full-viewport background Hilbert curve mesh (constant style)
+    const bgTileW = bgLineWidth / cssPerTilePx;
+    const bgTile = renderFractalTile(k, alpha, bgTileW);
     ctx.save();
-    ctx.globalAlpha = bgAlpha;
-    drawChainedFractalTiles(ctx, curveTile, inkCssWidth);
+    ctx.globalAlpha = BG_LINE_ALPHA;
+    drawChainedFractalTiles(ctx, bgTile, bgLineWidth);
     ctx.restore();
 
     // 2. Pass 2: Luminous "carn.si" anchored at #brand-link, formed by the exact H_7..H_10 curve
@@ -967,30 +937,15 @@
       inkLayerCtx.globalAlpha = 1;
       inkLayerCtx.save();
       inkLayerCtx.translate(-inkBoxX, -inkBoxY);
-      drawChainedFractalTiles(inkLayerCtx, curveTile, inkCssWidth);
+      drawChainedFractalTiles(inkLayerCtx, inkTile, inkLineWidth);
       inkLayerCtx.restore();
 
-      // Transition silhouette from discrete H_7 grid (s=7) to crisp vector (s>=7.5..10)
-      const maskBlend = smoothstep(POLY_ORDER, POLY_ORDER + 1, scaled);
       inkLayerCtx.setTransform(1, 0, 0, 1, 0, 0);
       inkLayerCtx.globalCompositeOperation = 'destination-in';
       inkLayerCtx.globalAlpha = 1;
-      inkLayerCtx.drawImage(
-        maskBlend < 0.45 && h7MaskCanvas ? h7MaskCanvas : hiResMaskCanvas,
-        0,
-        0
-      );
+      inkLayerCtx.drawImage(h7MaskCanvas, 0, 0);
 
-      // Composite luminous Hilbert wordmark onto main full-viewport stage at #brand-link
-      ctx.save();
       ctx.drawImage(inkLayerCanvas, inkBoxX, inkBoxY, inkBoxW, inkBoxH);
-      // Reinforce pure-white core intensity as sub-pixel Hilbert lines compact into H_9..H_10
-      const coreBoost = smoothstep(8.2, 10.0, scaled) * 0.65;
-      if (coreBoost > 0.01) {
-        ctx.globalAlpha = coreBoost;
-        ctx.drawImage(inkLayerCanvas, inkBoxX, inkBoxY, inkBoxW, inkBoxH);
-      }
-      ctx.restore();
     }
   }
 
@@ -1015,28 +970,10 @@
     const maxIdx = Math.min(TOTAL_POINTS - 1, Math.floor(lp * (TOTAL_POINTS - 1)));
     computeInterpolatedPoints(maxIdx, scaled);
 
-    const baseUnit = Math.min(canvasCssW, 1280) / 128;
+    if (maxIdx < 1) return;
 
-    if (maxIdx < 1) {
-      drawGlowDot(pxBuf[0], pyBuf[0], Math.max(5, baseUnit * 1.0), 0.95, 0.45);
-      return;
-    }
-
-    const lowProgress = clamp01(scaled / POLY_ORDER); // 0 at H_0 -> 1 at H_7
-    const bgEase = smoothstep(0.06, 0.96, lowProgress);
-    const inkEase = smoothstep(0.0, 1.0, lowProgress);
-
-    const bgLineWidth1D = Math.max(1.5, Math.min(2.2, baseUnit * 0.30));
-    const bgLineWidth2D = Math.max(0.45, Math.min(1.15, cellSize * 0.16));
-    const bgLineWidth = bgLineWidth1D + (bgLineWidth2D - bgLineWidth1D) * bgEase;
-    const bgAlpha = 0.78 + (0.11 - 0.78) * bgEase;
-
-    const inkLineWidth1D = Math.max(1.8, Math.min(2.6, baseUnit * 0.36));
-    const inkLineWidth2D = Math.max(0.65, Math.min(2.6, cellSize * 0.40));
-    const inkLineWidth = inkLineWidth1D + (inkLineWidth2D - inkLineWidth1D) * inkEase;
-
-    // Pass 1: Continuous full-viewport 1D -> 2D Hilbert curve path
-    ctx.lineCap = 'butt';
+    // Pass 1: Continuous full-viewport 1D -> 2D Hilbert curve path (constant style)
+    ctx.lineCap = 'square';
     ctx.lineJoin = 'miter';
     ctx.miterLimit = 2;
 
@@ -1044,7 +981,7 @@
       ctx.beginPath();
       ctx.moveTo(pxBuf[0], pyBuf[0]);
       ctx.lineTo(pxBuf[maxIdx], pyBuf[maxIdx]);
-      ctx.strokeStyle = `rgba(255, 255, 255, ${bgAlpha.toFixed(3)})`;
+      ctx.strokeStyle = `rgba(255, 255, 255, ${BG_LINE_ALPHA})`;
       ctx.lineWidth = bgLineWidth;
       ctx.stroke();
     } else if (lp >= 0.999 && scaled >= POLY_ORDER - 1) {
@@ -1054,7 +991,7 @@
       const bgTileW = bgLineWidth / cssPerTilePx;
       const bgTile = renderFractalTile(POLY_ORDER - 1, alpha6, bgTileW);
       ctx.save();
-      ctx.globalAlpha = bgAlpha;
+      ctx.globalAlpha = BG_LINE_ALPHA;
       drawChainedFractalTiles(ctx, bgTile, bgLineWidth);
       ctx.restore();
     } else if (lp >= 0.999) {
@@ -1098,7 +1035,7 @@
           }
         }
       }
-      ctx.strokeStyle = `rgba(255, 255, 255, ${bgAlpha.toFixed(3)})`;
+      ctx.strokeStyle = `rgba(255, 255, 255, ${BG_LINE_ALPHA})`;
       ctx.lineWidth = bgLineWidth;
       ctx.stroke();
     } else {
@@ -1107,52 +1044,19 @@
       for (let i = 1; i <= maxIdx; i++) {
         ctx.lineTo(pxBuf[i], pyBuf[i]);
       }
-      ctx.strokeStyle = `rgba(255, 255, 255, ${bgAlpha.toFixed(3)})`;
+      ctx.strokeStyle = `rgba(255, 255, 255, ${BG_LINE_ALPHA})`;
       ctx.lineWidth = bgLineWidth;
       ctx.stroke();
     }
 
-    // Pass 2: Luminous white "carn.si" segments along the transforming curve
+    // Pass 2: Luminous white "carn.si" segments along the transforming curve (constant style)
     if (buildInkPath(maxIdx)) {
-      ctx.lineCap = 'square';
-      ctx.lineJoin = 'bevel';
-
-      // Wide subtle halo
-      const haloAlpha = 0.05 + 0.06 * inkEase;
-      ctx.strokeStyle = `rgba(255, 255, 255, ${haloAlpha.toFixed(3)})`;
-      ctx.lineWidth = inkLineWidth * 3.1;
-      ctx.stroke();
-
-      // Medium inner bloom
-      const bloomAlpha = 0.14 + 0.14 * inkEase;
-      ctx.strokeStyle = `rgba(255, 255, 255, ${bloomAlpha.toFixed(3)})`;
-      ctx.lineWidth = inkLineWidth * 1.95;
-      ctx.stroke();
-
-      // Crisp pure white ink core
       ctx.lineCap = 'square';
       ctx.lineJoin = 'miter';
       ctx.miterLimit = 2;
       ctx.strokeStyle = '#ffffff';
       ctx.lineWidth = inkLineWidth;
       ctx.stroke();
-    }
-
-    // Stage 1 drawing head while extending the initial 1D line
-    if (lp < 0.999) {
-      drawGlowDot(
-        pxBuf[maxIdx],
-        pyBuf[maxIdx],
-        Math.max(7, baseUnit * 1.45),
-        1.0,
-        0.58
-      );
-    } else if (lowProgress < 0.995) {
-      // Subtle endpoint markers while in 1D or folding, reinforcing single continuous line
-      const endpointStrength = 1 - smoothstep(0.75, 0.995, lowProgress);
-      const r = Math.max(4, baseUnit * 0.85);
-      drawGlowDot(pxBuf[0], pyBuf[0], r, (0.88 * endpointStrength).toFixed(2), (0.36 * endpointStrength).toFixed(2));
-      drawGlowDot(pxBuf[maxIdx], pyBuf[maxIdx], r, (0.88 * endpointStrength).toFixed(2), (0.36 * endpointStrength).toFixed(2));
     }
   }
 
@@ -1722,6 +1626,33 @@
   /* ------------------------------------------------------------
      9. BOOTSTRAP
      ------------------------------------------------------------ */
+  function consumeReturnTransition() {
+    if (prefersReducedMotion) {
+      try {
+        sessionStorage.removeItem('carnsi_return_transition');
+      } catch (_err) {
+        // Ignore storage errors
+      }
+      return false;
+    }
+
+    try {
+      const raw = sessionStorage.getItem('carnsi_return_transition');
+      if (!raw) return false;
+      sessionStorage.removeItem('carnsi_return_transition');
+      const parsed = JSON.parse(raw);
+      const ts = typeof parsed === 'number' ? parsed : (parsed && Number(parsed.ts));
+      return Boolean(ts && Date.now() - ts < 5000);
+    } catch (_err) {
+      return false;
+    }
+  }
+
+  const isReturningFromApps = consumeReturnTransition();
+  if (isReturningFromApps) {
+    document.body.classList.add('is-returning-from-apps');
+  }
+
   document.body.classList.add('js-animating');
   initLogoBackground();
   initInteractions();
@@ -1735,7 +1666,20 @@
 
   fontReady.then(() => {
     resizeHilbertCanvas();
-    startAnimation();
+    if (isReturningFromApps) {
+      finishImmediately();
+      requestAnimationFrame(() => {
+        document.body.classList.add('is-returning-settling');
+        requestAnimationFrame(() => {
+          document.body.classList.remove('is-returning-from-apps');
+          window.setTimeout(() => {
+            document.body.classList.remove('is-returning-settling');
+          }, 460);
+        });
+      });
+    } else {
+      startAnimation();
+    }
   });
 
   let resizeTimer = null;

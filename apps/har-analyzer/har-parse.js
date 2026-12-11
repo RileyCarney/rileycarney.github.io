@@ -11,6 +11,48 @@
 }(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
+  var MAX_JSON_DEPTH = 128;
+
+  function checkJsonDepth(jsonText, maxDepth) {
+    var depth = 0;
+    var inString = false;
+    var escaped = false;
+    for (var i = 0; i < jsonText.length; i++) {
+      var ch = jsonText.charCodeAt(i);
+      if (inString) {
+        if (escaped) {
+          escaped = false;
+        } else if (ch === 92) {
+          escaped = true;
+        } else if (ch === 34) {
+          inString = false;
+        }
+      } else {
+        if (ch === 34) {
+          inString = true;
+        } else if (ch === 123 || ch === 91) {
+          depth++;
+          if (depth > maxDepth) {
+            throw new Error('JSON nesting depth exceeds maximum allowed (' + maxDepth + ').');
+          }
+        } else if (ch === 125 || ch === 93) {
+          if (depth > 0) depth--;
+        }
+      }
+    }
+  }
+
+  function safeJsonParse(jsonText, maxDepth) {
+    var limit = typeof maxDepth === 'number' && maxDepth > 0 ? maxDepth : MAX_JSON_DEPTH;
+    checkJsonDepth(jsonText, limit);
+    return JSON.parse(jsonText, function (key, value) {
+      if (key === '__proto__' || key === 'constructor' || key === 'prototype') {
+        return undefined;
+      }
+      return value;
+    });
+  }
+
   var TWO_PART_TLDS = new Set([
     'co.uk', 'org.uk', 'gov.uk', 'ac.uk', 'com.au', 'net.au', 'org.au',
     'co.jp', 'ne.jp', 'or.jp', 'co.nz', 'co.in', 'com.br', 'com.mx',
@@ -435,8 +477,11 @@
     }
     var parsed;
     try {
-      parsed = JSON.parse(jsonText);
+      parsed = safeJsonParse(jsonText, MAX_JSON_DEPTH);
     } catch (err) {
+      if (err && /nesting depth/i.test(err.message)) {
+        throw err;
+      }
       throw new Error('Invalid JSON syntax: ' + err.message);
     }
     return parseHarObject(parsed, fileName);
