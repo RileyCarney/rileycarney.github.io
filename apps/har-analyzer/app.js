@@ -1233,11 +1233,71 @@
   }
 
   // ============================================================
+  // BROWSER HAR EXPORT GUIDE
+  // ============================================================
+  var BROWSER_HAR_GUIDES = {
+    chrome: [
+      'Open the page where you want to capture network activity.',
+      'Open DevTools by pressing F12 (or Ctrl+Shift+I on Windows/Linux, Cmd+Option+I on macOS), or right-click the page and choose Inspect.',
+      'Select the Network tab.',
+      'Check Preserve log if you want to keep requests across page reloads or redirects.',
+      'Reload the page or reproduce the action you want to capture.',
+      'Click the Export HAR (download arrow) button in the Network toolbar, or right-click any request and choose Save all as HAR with content.',
+      'Save the .har file to your computer, then drop it into the box above.'
+    ],
+    edge: [
+      'Open the page where you want to capture network activity.',
+      'Open DevTools by pressing F12 (or Ctrl+Shift+I on Windows/Linux, Cmd+Option+I on macOS), or right-click the page and choose Inspect.',
+      'Select the Network tab.',
+      'Check Preserve log so requests stay visible across page reloads.',
+      'Reload the page or reproduce the issue.',
+      'Click the Export HAR (download arrow) button in the Network toolbar, or right-click a request and select Save all as HAR with content.',
+      'Save the .har file to your computer, then drop it into the box above.'
+    ],
+    firefox: [
+      'Open the page where you want to capture network activity.',
+      'Open Developer Tools by pressing F12 (or Ctrl+Shift+I on Windows/Linux, Cmd+Option+I on macOS), or right-click the page and choose Inspect.',
+      'Select the Network tab.',
+      'Click the gear icon in the top-right of the Network panel and enable Persist Logs if you need to capture across redirects or reloads.',
+      'Reload the page or perform the action you want to record.',
+      'Click the gear icon (or right-click any row in the request list) and choose Save All As HAR.',
+      'Save the .har file to your computer, then drop it into the box above.'
+    ],
+    safari: [
+      'Enable the Develop menu (one-time setup): open Safari Settings (Cmd+,), go to Advanced, and check Show features for web developers.',
+      'Open the page you want to capture, then open Web Inspector via Develop > Show Web Inspector (Cmd+Option+I).',
+      'Select the Network tab.',
+      'Check Preserve Log in the Network toolbar if you want to keep requests across page reloads.',
+      'Reload the page or reproduce the issue.',
+      'Click Export in the top-right of the Network tab (or right-click a request and choose Export HAR).',
+      'Save the .har file to your computer, then drop it into the box above.'
+    ]
+  };
+
+  function renderBrowserGuide(browserKey) {
+    var list = $('browser-guide-steps');
+    if (!list) return;
+    var steps = BROWSER_HAR_GUIDES[browserKey] || BROWSER_HAR_GUIDES.chrome;
+    clearEl(list);
+    steps.forEach(function (step) {
+      list.appendChild(el('li', '', step));
+    });
+  }
+
+  // ============================================================
   // EVENT WIRING
   // ============================================================
   function init() {
     var fileInput = $('har-file-input');
     var dropzone = $('dropzone');
+    var browserGuideSelect = $('browser-guide-select');
+
+    if (browserGuideSelect) {
+      renderBrowserGuide(browserGuideSelect.value);
+      browserGuideSelect.addEventListener('change', function () {
+        renderBrowserGuide(browserGuideSelect.value);
+      });
+    }
 
     $('alert-banner-close').addEventListener('click', hideAlert);
 

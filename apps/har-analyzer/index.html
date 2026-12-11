@@ -79,6 +79,25 @@
           <button type="button" id="btn-load-demo" class="btn btn-secondary">DEMO</button>
         </div>
       </div>
+
+      <section class="panel-card har-guide-card" aria-labelledby="heading-har-guide">
+        <div class="card-header har-guide-header">
+          <div>
+            <h2 id="heading-har-guide">How to Export a <code>.har</code> File</h2>
+            <p class="card-hint">Select your browser for step-by-step capture instructions</p>
+          </div>
+          <div class="har-guide-picker">
+            <label for="browser-guide-select" class="visually-hidden">Browser provider</label>
+            <select id="browser-guide-select" class="select">
+              <option value="chrome">Google Chrome</option>
+              <option value="edge">Microsoft Edge</option>
+              <option value="firefox">Mozilla Firefox</option>
+              <option value="safari">Apple Safari</option>
+            </select>
+          </div>
+        </div>
+        <ol id="browser-guide-steps" class="har-guide-steps" aria-live="polite"></ol>
+      </section>
     </section>
 
     <!-- Active Analyzer Workspace -->

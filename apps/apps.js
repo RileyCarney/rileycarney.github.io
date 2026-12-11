@@ -890,6 +890,7 @@
   }
 
   function renderLaunchMenu() {
+    if (!dom.menuLaunch) return;
     dom.menuLaunch.textContent = '';
     if (state.apps.length === 0) {
       const span = document.createElement('span');

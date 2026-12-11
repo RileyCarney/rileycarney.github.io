@@ -464,6 +464,50 @@ code, pre, .mono {
   color: var(--d-muted);
 }
 
+.har-guide-card {
+  margin-top: 1.5rem;
+}
+
+.har-guide-header {
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.har-guide-header h2 code {
+  text-transform: none;
+  font-family: var(--d-font-mono);
+}
+
+.har-guide-picker {
+  min-width: 200px;
+}
+
+.har-guide-steps {
+  margin: 0;
+  padding-left: 1.35rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: var(--d-text);
+}
+
+.har-guide-steps li::marker {
+  font-family: var(--d-font-mono);
+  font-weight: 700;
+  color: var(--d-accent);
+}
+
+.har-guide-steps kbd {
+  font-family: var(--d-font-mono);
+  font-size: 0.78rem;
+  background: var(--d-surface2);
+  border: 1px solid var(--d-border);
+  border-radius: 2px;
+  padding: 0.1rem 0.35rem;
+}
+
 /* ============================================================
    TABS
    ============================================================ */
