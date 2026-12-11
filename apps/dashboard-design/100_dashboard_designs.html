@@ -1290,16 +1290,16 @@
       <span></span><span></span><span></span>
     </div>
     <div class="console-actions">
-      <button class="chrome-btn" id="btn-random" title="Random Style (R)">🎲 Random <span class="chrome-kbd">R</span></button>
-      <button class="chrome-btn" id="btn-undo" title="Undo to Previous Viewed Style (Z)" disabled>↩ Undo <span class="chrome-kbd">Z</span></button>
-      <button class="chrome-btn" id="btn-gallery" title="Browse All 100 Styles (G)">⊞ All 100 <span class="chrome-kbd">G</span></button>
-      <button class="chrome-btn chrome-btn-export" id="btn-export-skill" title="Download current design as SKILL.md (E)">⬇ Export Skill <span class="chrome-kbd">E</span></button>
-      <button class="chrome-btn active" id="btn-fit" title="Auto-Scale Document to Fit Browser Viewport (F)">⛶ Fit <span class="chrome-kbd">F</span></button>
-      <button class="chrome-btn" id="btn-hide" title="Hide Toolbar & Console">✕ Hide</button>
+      <button class="chrome-btn" id="btn-random" title="Random Style (R)">🎲 <span class="chrome-kbd">R</span></button>
+      <button class="chrome-btn" id="btn-undo" title="Undo to Previous Viewed Style (Z)" disabled>↩ <span class="chrome-kbd">Z</span></button>
+      <button class="chrome-btn" id="btn-gallery" title="Browse All 100 Styles (A)">∀ <span class="chrome-kbd">A</span></button>
+      <button class="chrome-btn chrome-btn-export" id="btn-export-skill" title="Download current design as SKILL.md (E)">⬇ SKILL.md <span class="chrome-kbd">E</span></button>
+      <button class="chrome-btn active" id="btn-fit" title="Auto-Scale Document to Fit Browser Viewport (F)">⛶ <span class="chrome-kbd">F</span></button>
+      <button class="chrome-btn" id="btn-hide" title="Hide Toolbar & Console">✕</button>
     </div>
   </aside>
 
-  <button id="restore-chrome-btn">▲ Show Controls</button>
+  <button id="restore-chrome-btn" title="Show Controls">▲</button>
   <div id="export-toast" role="status" aria-live="polite"></div>
 
   <!-- ========================================================================
@@ -2614,7 +2614,7 @@
       scaleFrame.style.height = `${availH}px`;
 
       const pct = Math.round(scale * 100);
-      fitBtn.innerHTML = `⛶ Fit ${escapeHtml(pct)}% <span class="chrome-kbd">F</span>`;
+      fitBtn.innerHTML = `⛶ ${escapeHtml(pct)}% <span class="chrome-kbd">F</span>`;
     }
 
     // Populate grouped <select>
@@ -3505,7 +3505,7 @@ ${categorySections}
       else if (e.key === 'ArrowLeft') renderPreset(currentIndex - 1);
       else if (e.key.toLowerCase() === 'r') document.getElementById('btn-random').click();
       else if (e.key.toLowerCase() === 'z') undoLastView();
-      else if (e.key.toLowerCase() === 'g') document.getElementById('btn-gallery').click();
+      else if (e.key.toLowerCase() === 'a') document.getElementById('btn-gallery').click();
       else if (e.key.toLowerCase() === 'e') exportPresetSkill(currentIndex);
       else if (e.key.toLowerCase() === 'f') fitBtn.click();
       else if (e.key === 'Escape') galleryModal.classList.remove('open');

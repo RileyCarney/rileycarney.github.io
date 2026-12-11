@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'none'; connect-src 'none'; font-src 'none'; object-src 'none'; media-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none';" />
   <meta name="referrer" content="no-referrer" />
-  <title>Is It True? — Code Condition Evaluation Test</title>
+  <title>True or False? — Code Condition Evaluation Test</title>
   <style>
     :root {
       --bg: #0b101b;
@@ -92,6 +92,33 @@
       display: flex;
       align-items: center;
       gap: 0.75rem;
+    }
+
+    .brand-back {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+      text-decoration: none;
+      border-radius: 6px;
+      padding: 0.25rem;
+      transition: color 0.15s ease;
+    }
+
+    .brand-back:hover,
+    .brand-back:focus-visible {
+      color: var(--accent);
+      outline: none;
+    }
+
+    .brand-back:focus-visible {
+      box-shadow: 0 0 0 2px var(--accent);
+    }
+
+    .brand-sep {
+      color: var(--text-dim);
+      font-weight: 400;
+      user-select: none;
     }
 
     .brand-icon {
@@ -835,9 +862,15 @@
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand">
+        <a href="../index.html" class="brand-back" aria-label="Back to apps" title="Back to apps">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+        </a>
+        <span class="brand-sep" aria-hidden="true">/</span>
         <div class="brand-icon">if?</div>
         <div>
-          <div class="brand-title">Is It True?</div>
+          <div class="brand-title">True or False?</div>
           <div class="brand-sub">Evaluate the final <code>if</code> condition</div>
         </div>
       </div>
