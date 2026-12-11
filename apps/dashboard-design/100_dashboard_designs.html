@@ -217,6 +217,15 @@
       border-color: #ffffff;
       color: #ffffff;
     }
+    .chrome-btn:disabled {
+      opacity: 0.38;
+      cursor: not-allowed;
+    }
+    .chrome-btn:disabled:hover {
+      background: linear-gradient(180deg, #1f1f1f 0%, #111111 100%);
+      border-color: #4a4a4a;
+      color: #f0f0f0;
+    }
     .chrome-btn.active {
       background: linear-gradient(180deg, #ffffff 0%, #d4d4d4 100%);
       border-color: #ffffff;
@@ -1264,6 +1273,7 @@
     </div>
     <div class="console-actions">
       <button class="chrome-btn" id="btn-random" title="Random Style (R)">🎲 Random <span class="chrome-kbd">R</span></button>
+      <button class="chrome-btn" id="btn-undo" title="Undo to Previous Viewed Style (Z)" disabled>↩ Undo <span class="chrome-kbd">Z</span></button>
       <button class="chrome-btn" id="btn-gallery" title="Browse All 100 Styles (G)">⊞ All 100 <span class="chrome-kbd">G</span></button>
       <button class="chrome-btn chrome-btn-export" id="btn-export-skill" title="Download current design as SKILL.md (E)">⬇ Export Skill <span class="chrome-kbd">E</span></button>
       <button class="chrome-btn active" id="btn-fit" title="Auto-Scale Document to Fit Browser Viewport (F)">⛶ Fit <span class="chrome-kbd">F</span></button>
@@ -2461,6 +2471,9 @@
        5. CONTROLLER, PICKER, GALLERY & KEYBOARD NAVIGATION
        ======================================================================== */
     let currentIndex = 0;
+    let hasRenderedInitial = false;
+    const viewHistory = [];
+    const MAX_VIEW_HISTORY = 100;
     let activeGalleryCat = "All";
     let autoFit = true;
 
@@ -2486,6 +2499,7 @@
     const contentEl = document.getElementById('dashboard-content');
     const selectEl = document.getElementById('style-select');
     const fitBtn = document.getElementById('btn-fit');
+    const undoBtn = document.getElementById('btn-undo');
     const galleryModal = document.getElementById('gallery-modal');
     const galleryGrid = document.getElementById('gallery-grid');
     const galleryCats = document.getElementById('gallery-cats');
@@ -2591,9 +2605,35 @@
       });
     }
 
+    function updateUndoButton() {
+      if (!undoBtn) return;
+      if (viewHistory.length === 0) {
+        undoBtn.disabled = true;
+        undoBtn.title = 'Undo to Previous Viewed Style (Z)';
+      } else {
+        const prevPreset = PRESETS[viewHistory[viewHistory.length - 1]];
+        undoBtn.disabled = false;
+        undoBtn.title = `Undo to ${prevPreset.code} — ${prevPreset.name} (Z)`;
+      }
+    }
+
+    function undoLastView() {
+      if (viewHistory.length === 0) return;
+      const prevIndex = viewHistory.pop();
+      renderPreset(prevIndex, false);
+    }
+
     // Apply active preset to DOM stage
-    function renderPreset(index) {
-      currentIndex = (index + PRESETS.length) % PRESETS.length;
+    function renderPreset(index, recordHistory = true) {
+      const nextIndex = (index + PRESETS.length) % PRESETS.length;
+      if (hasRenderedInitial && recordHistory && nextIndex !== currentIndex) {
+        viewHistory.push(currentIndex);
+        if (viewHistory.length > MAX_VIEW_HISTORY) {
+          viewHistory.shift();
+        }
+      }
+      hasRenderedInitial = true;
+      currentIndex = nextIndex;
       const p = PRESETS[currentIndex];
       const t = p.theme;
 
@@ -2640,6 +2680,7 @@
       if (exportBtn) {
         exportBtn.title = `Download ${getSkillFilename(p)} (E)`;
       }
+      updateUndoButton();
 
       scheduleFit();
     }
@@ -3323,6 +3364,7 @@ ${categorySections}
       if (r === currentIndex) r = (r + 1) % PRESETS.length;
       renderPreset(r);
     });
+    undoBtn.addEventListener('click', undoLastView);
     fitBtn.addEventListener('click', () => {
       autoFit = !autoFit;
       scheduleFit();
@@ -3434,6 +3476,7 @@ ${categorySections}
       if (e.key === 'ArrowRight') renderPreset(currentIndex + 1);
       else if (e.key === 'ArrowLeft') renderPreset(currentIndex - 1);
       else if (e.key.toLowerCase() === 'r') document.getElementById('btn-random').click();
+      else if (e.key.toLowerCase() === 'z') undoLastView();
       else if (e.key.toLowerCase() === 'g') document.getElementById('btn-gallery').click();
       else if (e.key.toLowerCase() === 'e') exportPresetSkill(currentIndex);
       else if (e.key.toLowerCase() === 'f') fitBtn.click();

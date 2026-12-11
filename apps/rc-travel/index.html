@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; font-src 'none'; object-src 'none'; media-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none';" />
 <meta name="referrer" content="no-referrer" />
-<title>RC Travel — Offline US Domestic Travel Planner</title>
+<title>RC Travel — Offline US, Canada &amp; Mexico Travel Planner</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230d6e6e'/%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%23fff' stroke-width='2'/%3E%3Cpolygon points='16,8 19,16 16,24 13,16' fill='%23fff'/%3E%3C/svg%3E" />
 <style>
 :root{--bg:#f4f6f8;--sf:#fff;--s2:#edf1f5;--bd:#d5dde6;--b2:#b4c2d0;--tx:#14202b;--mu:#506070;--ac:#0d6e6e;--ah:#095454;--as:#e2f3f2;--af:#fff;--ok:#147a3f;--os:#e5f6ec;--wn:#a65200;--ws:#fef3e2;--dg:#b42318;--ds:#fdecec;--in:#1558a6;--is:#e8f1fc;--r:10px;--rs:6px;--fn:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;--mn:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
@@ -78,7 +78,7 @@ dialog.modal{border:1px solid var(--b2);color:var(--tx);max-width:490px;width:ca
 <body>
 <a href="#app-main" class="skip">Skip to main content</a>
 <header class="hdr"><div class="hin">
- <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="8" fill="var(--ac)"/><circle cx="16" cy="16" r="9.5" fill="none" stroke="#fff" stroke-width="2"/><polygon points="16,7.5 19.2,16 16,24.5 12.8,16" fill="#fff"/></svg><div><h1>RC Travel</h1><span>Offline · US Domestic · Zero Tracking</span></div></div>
+ <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="8" fill="var(--ac)"/><circle cx="16" cy="16" r="9.5" fill="none" stroke="#fff" stroke-width="2"/><polygon points="16,7.5 19.2,16 16,24.5 12.8,16" fill="#fff"/></svg><div><h1>RC Travel</h1><span>Offline · US, Canada &amp; Mexico · Zero Tracking</span></div></div>
  <div class="hctl">
   <label class="sr" for="hdr-trip-select">Active trip</label>
   <select id="hdr-trip-select" class="tpick" aria-label="Select active trip"></select>
@@ -100,7 +100,7 @@ dialog.modal{border:1px solid var(--b2);color:var(--tx);max-width:490px;width:ca
 'use strict';
 const M=Math,FIN=Number.isFinite,O=Object,J=JSON,IM='imperial',CO='carry-on',CTL=/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g;
 // Data
-const TZ={E:'America/New_York',C:'America/Chicago',M:'America/Denver',P:'America/Los_Angeles',AK:'America/Anchorage',HI:'Pacific/Honolulu',AZ:'America/Phoenix',BO:'America/Boise',IN:'America/Indiana/Indianapolis',DT:'America/Detroit',PR:'America/Puerto_Rico',VI:'America/St_Thomas',GU:'Pacific/Guam'};
+const TZ={E:'America/New_York',C:'America/Chicago',M:'America/Denver',P:'America/Los_Angeles',AK:'America/Anchorage',HI:'Pacific/Honolulu',AZ:'America/Phoenix',BO:'America/Boise',IN:'America/Indiana/Indianapolis',DT:'America/Detroit',PR:'America/Puerto_Rico',VI:'America/St_Thomas',GU:'Pacific/Guam',CA_E:'America/Toronto',CA_P:'America/Vancouver',CA_M:'America/Edmonton',CA_C:'America/Winnipeg',CA_SK:'America/Regina',CA_A:'America/Halifax',CA_NL:'America/St_Johns',CA_YT:'America/Whitehorse',MX_C:'America/Mexico_City',MX_E:'America/Cancun',MX_P:'America/Tijuana',MX_M:'America/Mazatlan'};
 const TX={SL:'State + local sales tax',S:'State sales tax',N:'No state sales tax',SC:'State sales tax (clothing exempt)',NL:'No state tax (local boroughs vary)'};
 const RS=`AL|Alabama|C|32.81|-86.79|3,15,40,22,33,40|SL|Gulf storms; coastal tolls
 AK|Alaska|AK|64.2|-152.49|-22,-10,35,8,19,40|NL|Remote roads; winter tires/chains|Aleutians: America/Adak
@@ -155,14 +155,36 @@ WI|Wisconsin|C|43.78|-88.79|-12,-2,35,15,27,35|SL|Winter snow; deer at dawn/dusk
 WY|Wyoming|M|43.08|-107.29|-11,1,25,11,28,20|SL|I-80 wind closures; sparse rural fuel
 PR|Puerto Rico (Territory)|PR|18.22|-66.59|21,29,35,24,32,50|IVU (~11.5%)|No DST; km signs, mph speeds; AutoExpreso|No DST|1
 VI|US Virgin Islands (Territory)|VI|18.34|-64.9|22,29,30,25,32,40|N|No DST; drive on LEFT side|No DST|1
-GU|Guam (Territory)|GU|13.44|144.79|24,30,45,25,31,65|N|No DST; UTC+10; tropical showers|No DST (UTC+10)|1`;
+GU|Guam (Territory)|GU|13.44|144.79|24,30,45,25,31,65|N|No DST; UTC+10; tropical showers|No DST (UTC+10)|1
+CAN|Canada (General)|CA_E|45.42|-75.70|-14,-5,40,15,26,35|GST 5% + PST/HST (varies)|Metric (km/h, L); winter tires; 6 time zones|Spans Pacific to Newfoundland|0|CA
+CA-AB|Alberta, Canada (Calgary / Banff)|CA_M|51.05|-114.07|-14,-2,25,9,23,35|GST 5% (no PST)|Metric; Rockies winter chains/tires; wildlife|Mountain Time|0|CA
+CA-BC|British Columbia, Canada (Vancouver / Victoria)|CA_P|49.28|-123.12|1,7,65,13,22,25|GST 5% + PST 7%|Metric; mountain pass winter tires Oct–Apr; ferries|East Kootenays: Mountain|0|CA
+CA-MB|Manitoba, Canada (Winnipeg)|CA_C|49.90|-97.14|-21,-11,25,13,26,35|GST 5% + PST 7%|Metric; extreme winter cold; block heaters||0|CA
+CA-NB|New Brunswick, Canada (Moncton / Saint John)|CA_A|45.96|-66.64|-14,-4,45,13,25,35|HST 15%|Metric; Atlantic Time; coastal fog & snow|Atlantic Time|0|CA
+CA-NL|Newfoundland & Labrador, Canada (St. John's)|CA_NL|47.56|-52.71|-8,-1,60,11,20,40|HST 15%|Metric; UTC-3:30; moose on highways; fog|UTC-3:30 (30m offset)|0|CA
+CA-NS|Nova Scotia, Canada (Halifax)|CA_A|44.65|-63.57|-9,0,50,14,23,35|HST 15%|Metric; Atlantic Time; coastal weather|Atlantic Time|0|CA
+CA-ON|Ontario, Canada (Toronto / Ottawa)|CA_E|43.65|-79.38|-8,-1,40,16,27,35|HST 13%|Metric; Hwy 407 ETR electronic toll; winter snow|NW Ontario: Central|0|CA
+CA-PE|Prince Edward Island, Canada (Charlottetown)|CA_A|46.24|-63.13|-12,-3,45,14,24,35|HST 15%|Metric; Confederation Bridge toll (outbound)|Atlantic Time|0|CA
+CA-QC|Quebec, Canada (Montreal / Quebec City)|CA_E|45.50|-73.57|-13,-4,40,16,26,35|GST 5% + QST 9.975%|Metric; French road signs; winter tires mandatory Dec–Mar||0|CA
+CA-SK|Saskatchewan, Canada (Regina / Saskatoon)|CA_SK|50.45|-104.62|-19,-8,25,12,26,30|GST 5% + PST 6%|Metric; no DST year-round; long prairie drives|No DST|0|CA
+CA-YT|Yukon, Canada (Whitehorse)|CA_YT|60.72|-135.05|-22,-11,25,8,20,30|GST 5%|Metric; no DST (UTC-7); sparse fuel & wildlife|No DST|0|CA
+MEX|Mexico (General)|MX_C|19.43|-99.13|7,22,10,13,25,55|IVA 16% (usually included)|Metric (km/h); Mexican liability insurance mandatory; toll casetas|4 time zones; no DST in most states|0|MX
+MX-BCN|Baja California, Mexico (Tijuana / Ensenada)|MX_P|32.51|-117.04|8,19,25,17,26,5|IVA 8–16%|Metric; border wait times; toll highway (cuota) advised|Observes US DST|0|MX
+MX-BCS|Baja California Sur, Mexico (Los Cabos / La Paz)|MX_M|23.06|-109.70|13,25,10,24,34,25|IVA 16%|Metric; Highway 1 desert stretches; livestock on road|No DST|0|MX
+MX-CDMX|Mexico City, Mexico (CDMX)|MX_C|19.43|-99.13|6,22,10,12,24,60|IVA 16%|Metric; Hoy No Circula driving restrictions; metro/rideshare easier|No DST|0|MX
+MX-JAL|Jalisco, Mexico (Guadalajara / Puerto Vallarta)|MX_C|20.66|-103.35|8,24,10,16,28,60|IVA 16%|Metric; cuota toll highways; coastal vs highland climate|No DST|0|MX
+MX-NLE|Nuevo León, Mexico (Monterrey)|MX_C|25.69|-100.32|9,21,15,23,35,30|IVA 16%|Metric; cuota toll roads; Mexican insurance required|No DST|0|MX
+MX-OAX|Oaxaca, Mexico (Oaxaca City / Coast)|MX_C|17.07|-96.73|8,25,10,14,28,60|IVA 16%|Metric; winding mountain roads; cash for local markets|No DST|0|MX
+MX-QROO|Quintana Roo, Mexico (Cancún / Tulum)|MX_E|21.16|-86.85|20,28,30,25,33,50|IVA 16%|Metric; Eastern Time (no DST); cash/card for tolls & ferries|Eastern Time (No DST)|0|MX
+MX-YUC|Yucatán, Mexico (Mérida / Chichén Itzá)|MX_C|20.97|-89.59|18,29,20,24,35,50|IVA 16%|Metric; quota highways; high heat & humidity|No DST|0|MX`;
 const RF={
- states:O.freeze(RS.split('\n').map(l=>{const r=l.split('|'),c=r[5].split(',').map(Number),m=(a,b)=>M.round((a+b)/2),sp={lowC:m(c[0],c[3]),highC:m(c[1],c[4]),rainPct:m(c[2],c[5])},fa={lowC:sp.lowC+1,highC:sp.highC+1,rainPct:M.max(5,sp.rainPct-5)};return O.freeze({code:r[0],name:r[1],tz:TZ[r[2]],lat:+r[3],lng:+r[4],climate:O.freeze({winter:{lowC:c[0],highC:c[1],rainPct:c[2]},spring:sp,summer:{lowC:c[3],highC:c[4],rainPct:c[5]},fall:fa}),tax:TX[r[6]]||r[6],drive:r[7],tzNote:r[8]||'',territory:!!r[9]})})),
+ states:O.freeze(RS.split('\n').map(l=>{const r=l.split('|'),c=r[5].split(',').map(Number),m=(a,b)=>M.round((a+b)/2),sp={lowC:m(c[0],c[3]),highC:m(c[1],c[4]),rainPct:m(c[2],c[5])},fa={lowC:sp.lowC+1,highC:sp.highC+1,rainPct:M.max(5,sp.rainPct-5)},cty=r[10]||'US';return O.freeze({code:r[0],name:r[1],tz:TZ[r[2]],lat:+r[3],lng:+r[4],climate:O.freeze({winter:{lowC:c[0],highC:c[1],rainPct:c[2]},spring:sp,summer:{lowC:c[3],highC:c[4],rainPct:c[5]},fall:fa}),tax:TX[r[6]]||r[6],drive:r[7],tzNote:r[8]||'',territory:!!(+r[9]),country:cty,intl:cty!=='US'})})),
  sm:O.create(null),vibes:['food','outdoors','culture','nightlife','adventure','family','business'],lodg:['hotel','rental','camping','friends-family','other'],
  paces:{relaxed:{l:'Relaxed',ms:3,mm:240},balanced:{l:'Balanced',ms:5,mm:420},packed:{l:'Packed',ms:7,mm:570}},
  blks:[{id:'morning',l:'Morning',s:480,e:720},{id:'afternoon',l:'Afternoon',s:720,e:1050},{id:'evening',l:'Evening',s:1050,e:1320}],
  sugs:{morning:[['Coffee & bakery',45,'07:00','14:00'],['Landmark (early)',90,'08:30','17:00',1,1],['Local market walk',60,'08:00','13:00',1]],afternoon:[['Local lunch',60,'11:30','15:00'],['Museum / gallery',120,'10:00','17:00',0,1],['Park / cafe break',45,'09:00','19:00',1]],evening:[['Sunset viewpoint',60,'06:00','21:00',1],['Dinner reservation',90,'17:00','22:00',0,1],['Show / live music',120,'19:00','23:00',0,1],['Next-day gear prep',30]]},
  lTpls:[['Tipping Norms (US)','Restaurants 18–20%; rideshare/taxis 10–15%; housekeeping $2–5/night.'],['Dress Codes & Venues','Smart-casual rules for dining/theaters; comfortable walking layers.'],['Parking & Local Transit','Hotel parking fee, street-sweeping, toll pass (E-ZPass/SunPass/FasTrak), transit card.'],['Airport / Station → Lodging','Primary route, travel time, late-arrival backup, check-in details.']],
+ intlTpls:{CA:[['Canada Entry & Customs','Carry Passport (or Passport Card/EDL for land). Declare food/alcohol/tobacco; ArriveCAN optional for air.'],['Canada Currency & Tipping','CAD (C$); pay in CAD on card (decline DCC). Tipping 15–20% restaurants/taxis; taxes (GST/HST/PST) added at register.']],MX:[['Mexico Entry (FMM) & Driving','Carry Passport Book (air) or Passport/Card (land). Driving past border zone requires TIP (Temporary Import Permit) & Mexican auto liability insurance.'],['Mexico Currency, Tipping & Safety','MXN (MX$); carry cash for markets, tolls (casetas) & tips (10–15%). Drink bottled/purified water; emergency number 911.']]},
  defChk:[['docs','Verify ID expiry & REAL ID',-90,1],['timeline','Book lodging, flights/rail or rental',-30,1],['money','Review health, travel & rental coverage',-14,0],['docs','Refill prescriptions (+2 extra days)',-14,1],['local','Pause USPS mail & optional bank note',-7,0],['packing','Check forecast & finalize packing',-3,0],['tech','Online check-in & verify chargers',-1,1],['docs','Pack carry-on essentials (ID, meds, cards, cash, power bank)',0,1],['local','Lock doors, windows & garage',0,1],['local','Set thermostat away & timers',0,0],['local','Empty trash & perishables',-1,0],['local','Share itinerary with trusted contact',-1,1],['money','Primary payment card ready',-7,1],['money','Backup card packed separately',-1,1],['money','Small-bill emergency cash',-2,0],['money','Optional bank travel alerts',-7,0],['tech','Phone + charger + cables',-1,1],['tech','Power bank in CARRY-ON only (FAA <=100Wh)',-1,1],['tech','Headphones / earbuds charged',-1,0],['offline','Offline maps downloaded',-1,1],['offline','Boarding passes / tickets saved offline',-1,1],['offline','Hotel & rental confirmations offline',-1,1],['offline','Playlists, podcasts & reading offline',-1,0]]
 };
 for(const s of RF.states)RF.sm[s.code]=s;
@@ -219,7 +241,7 @@ const SC={
   const states=Array.isArray(r.states)?[...new Set(r.states.filter(s=>typeof s==='string'&&RF.sm[s]))].slice(0,15):['CA'];if(!states.length)states.push('CA');
   const dc=RF.sm[states[0]].climate[sea(start)],cm=r.climate||{},dr=r.drive||{},mo=r.money||{},lowC=clamp(cm.lowC,-50,55,dc.lowC),highC=M.max(lowC,clamp(cm.highC,-45,60,dc.highC)),dm=O.create(null);
   if(Array.isArray(r.days))for(const d of r.days.slice(0,90))if(d&&isYMD(d.date))dm[d.date]=d;
-  return{id:cln(r.id,48)||uid('trp'),name:cln(r.name,100)||'Untitled US Trip',status:pick(r.status,['active','archived','template'],'active'),states,cityNotes:cln(r.cityNotes,200),start,end,transport:pick(r.transport,['fly','drive','train'],'fly'),party:rC(r.party,1,20,1),vibe:Array.isArray(r.vibe)?[...new Set(r.vibe.filter(v=>RF.vibes.includes(v)))]:['food','culture'],pace:pick(r.pace,['relaxed','balanced','packed'],'balanced'),laundry:!!r.laundry,lodging:pick(r.lodging,RF.lodg,'hotel'),climate:{band:pick(cm.band,['cold','cool','mild','warm','hot'],this.band(highC)),lowC,highC,rainPct:rC(cm.rainPct,0,100,dc.rainPct)},money:{dailyBudget:clamp(mo.dailyBudget,0,1e5,150),cashPct:rC(mo.cashPct,0,100,15),prepaidCost:clamp(mo.prepaidCost,0,5e5,0),healthInNetwork:mo.healthInNetwork!==false,rentalCar:!!mo.rentalCar,ownAutoCoversRental:!!mo.ownAutoCoversRental,cardHasCDW:!!mo.cardHasCDW},drive:{km:clamp(dr.km,0,5e4,400),kmPerL:clamp(dr.kmPerL,1,100,11.9),pricePerL:clamp(dr.pricePerL,0,20,.95)},needs:sArr(r.needs,80,n=>({id:idO(n,'nd'),type:cln(n?.type,60)||'Item',note:cln(n?.note,200),done:!!n?.done})),docs:sArr(r.docs,80,d=>({id:idO(d,'dc'),name:cln(d?.name,100),digital:!!d?.digital,separate:!!d?.separate,carryOn:!!d?.carryOn})).filter(d=>d.name),checklist:sArr(r.checklist,200,c=>({id:idO(c,'ck'),category:pick(c?.category,['docs','money','packing','tech','offline','local','timeline'],'timeline'),title:cln(c?.title,160),dueOffsetDays:rC(c?.dueOffsetDays,-365,90,-1),done:!!c?.done,critical:!!c?.critical})).filter(c=>c.title),packing:sArr(r.packing,300,p=>({id:idO(p,'pk'),name:cln(p?.name,100),qty:rC(p?.qty,1,99,1),category:pick(p?.category,['clothing','toiletries','tech','essentials','driving','organization','gear'],'essentials'),carryOnOnly:!!p?.carryOnOnly,bag:pick(p?.bag,[CO,'checked'],CO),ml:clamp(p?.ml,0,5000,0),packed:!!p?.packed,generated:!!p?.generated})).filter(p=>p.name),notes:sArr(r.notes,60,n=>({id:idO(n,'nt'),title:cln(n?.title,100)||'Note',body:sBody(n?.body,2000)})),closures:sArr(r.closures,60,c=>({id:idO(c,'cl'),date:isYMD(c?.date)?c.date:'',name:cln(c?.name,100)})).filter(c=>c.date&&c.name),days:this.syncDays(start,end,dm)}
+  return{id:cln(r.id,48)||uid('trp'),name:cln(r.name,100)||'Untitled Trip',status:pick(r.status,['active','archived','template'],'active'),states,cityNotes:cln(r.cityNotes,200),start,end,transport:pick(r.transport,['fly','drive','train'],'fly'),party:rC(r.party,1,20,1),vibe:Array.isArray(r.vibe)?[...new Set(r.vibe.filter(v=>RF.vibes.includes(v)))]:['food','culture'],pace:pick(r.pace,['relaxed','balanced','packed'],'balanced'),laundry:!!r.laundry,lodging:pick(r.lodging,RF.lodg,'hotel'),climate:{band:pick(cm.band,['cold','cool','mild','warm','hot'],this.band(highC)),lowC,highC,rainPct:rC(cm.rainPct,0,100,dc.rainPct)},money:{dailyBudget:clamp(mo.dailyBudget,0,1e5,150),cashPct:rC(mo.cashPct,0,100,15),prepaidCost:clamp(mo.prepaidCost,0,5e5,0),healthInNetwork:mo.healthInNetwork!==false,rentalCar:!!mo.rentalCar,ownAutoCoversRental:!!mo.ownAutoCoversRental,cardHasCDW:!!mo.cardHasCDW},drive:{km:clamp(dr.km,0,5e4,400),kmPerL:clamp(dr.kmPerL,1,100,11.9),pricePerL:clamp(dr.pricePerL,0,20,.95)},needs:sArr(r.needs,80,n=>({id:idO(n,'nd'),type:cln(n?.type,60)||'Item',note:cln(n?.note,200),done:!!n?.done})),docs:sArr(r.docs,80,d=>({id:idO(d,'dc'),name:cln(d?.name,100),digital:!!d?.digital,separate:!!d?.separate,carryOn:!!d?.carryOn})).filter(d=>d.name),checklist:sArr(r.checklist,200,c=>({id:idO(c,'ck'),category:pick(c?.category,['docs','money','packing','tech','offline','local','timeline'],'timeline'),title:cln(c?.title,160),dueOffsetDays:rC(c?.dueOffsetDays,-365,90,-1),done:!!c?.done,critical:!!c?.critical})).filter(c=>c.title),packing:sArr(r.packing,300,p=>({id:idO(p,'pk'),name:cln(p?.name,100),qty:rC(p?.qty,1,99,1),category:pick(p?.category,['clothing','toiletries','tech','essentials','driving','organization','gear'],'essentials'),carryOnOnly:!!p?.carryOnOnly,bag:pick(p?.bag,[CO,'checked'],CO),ml:clamp(p?.ml,0,5000,0),packed:!!p?.packed,generated:!!p?.generated})).filter(p=>p.name),notes:sArr(r.notes,60,n=>({id:idO(n,'nt'),title:cln(n?.title,100)||'Note',body:sBody(n?.body,2000)})),closures:sArr(r.closures,60,c=>({id:idO(c,'cl'),date:isYMD(c?.date)?c.date:'',name:cln(c?.name,100)})).filter(c=>c.date&&c.name),days:this.syncDays(start,end,dm)}
  },
  sState(raw){const s=raw&&typeof raw==='object'?raw:{},g=s.settings||{},trips=sArr(s.trips,100,t=>this.sTrip(t));let aid=cln(g.activeTripId,48);if(!trips.some(t=>t.id===aid))aid=(trips.find(t=>t.status==='active')||trips[0])?.id||'';return{schema:1,settings:{units:pick(g.units,['imperial','metric'],U.def()),theme:pick(g.theme,['auto','light','dark'],'auto'),activeTripId:aid},traveler:this.sTrav(s.traveler),trips}}
 };
@@ -228,15 +250,32 @@ const SC={
 const F=(sev,t,why,tab)=>({sev,t,why,tab}),W=(sev,text)=>({sev,text});
 const RL={
  TSA_ML:100.6,QT_ML:946,
+ countries(t){const s=new Set((t?.states||[]).map(c=>RF.sm[c]?.country||'US'));return s.size?[...s]:['US']},
+ isIntl(t){return(t?.states||[]).some(c=>RF.sm[c]?.intl)},
  nthWd(y,mo,wd,nth){if(nth>0)return fYMD(y,mo,1+((wd-new Date(Date.UTC(y,mo-1,1)).getUTCDay()+7)%7)+(nth-1)*7);const l=new Date(Date.UTC(y,mo,0)).getUTCDate();return fYMD(y,mo,l-((new Date(Date.UTC(y,mo-1,l)).getUTCDay()-wd+7)%7))},
- holidays(y){
-  const o=[],fx=(m,d,n)=>{const dt=fYMD(y,m,d),w=dow(dt);o.push({date:dt,name:n,observed:false});if(w===6||w===0)o.push({date:aD(dt,w===6?-1:1),name:n+' (Observed)',observed:true})};
+ easter(y){const a=y%19,b=M.floor(y/100),c=y%100,d=M.floor(b/4),e=b%4,f=M.floor((b+8)/25),g=M.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=M.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=M.floor((a+11*h+22*l)/451),mo=M.floor((h+l-7*m+114)/31),dy=((h+l-7*m+114)%31)+1;return fYMD(y,mo,dy)},
+ holidays(y,country='US'){
+  const o=[],fx=(m,d,n,obs=true)=>{const dt=fYMD(y,m,d),w=dow(dt);o.push({date:dt,name:n,observed:false});if(obs&&(w===6||w===0))o.push({date:aD(dt,w===6?-1:1),name:n+' (Observed)',observed:true})};
+  if(country==='CA'){
+   fx(1,1,"New Year's Day (CA)");const es=this.easter(y);o.push({date:aD(es,-2),name:'Good Friday (CA)',observed:false});
+   const may25=fYMD(y,5,25),w25=dow(may25);o.push({date:aD(may25,-((w25+6)%7||7)),name:'Victoria Day (CA)',observed:false});
+   fx(7,1,'Canada Day');o.push({date:this.nthWd(y,8,1,1),name:'Civic Holiday (CA)',observed:false});o.push({date:this.nthWd(y,9,1,1),name:'Labour Day (CA)',observed:false});
+   fx(9,30,'Truth & Reconciliation Day (CA)');o.push({date:this.nthWd(y,10,1,2),name:'Thanksgiving (CA)',observed:false});
+   fx(11,11,'Remembrance Day (CA)');fx(12,25,'Christmas Day (CA)');fx(12,26,'Boxing Day (CA)');
+   return o;
+  }
+  if(country==='MX'){
+   fx(1,1,'Año Nuevo (MX)',false);o.push({date:this.nthWd(y,2,1,1),name:'Día de la Constitución (MX)',observed:false});
+   o.push({date:this.nthWd(y,3,1,3),name:'Natalicio de Benito Juárez (MX)',observed:false});fx(5,1,'Día del Trabajo (MX)',false);
+   fx(9,16,'Día de la Independencia (MX)',false);o.push({date:this.nthWd(y,11,1,3),name:'Día de la Revolución (MX)',observed:false});fx(12,25,'Navidad (MX)',false);
+   return o;
+  }
   fx(1,1,"New Year's Day");for(const[m,w,k,n]of[[1,1,3,'MLK Jr. Day'],[2,1,3,"Presidents' Day"],[5,1,-1,'Memorial Day'],[9,1,1,'Labor Day'],[10,1,2,'Columbus / Indigenous Peoples Day'],[11,4,4,'Thanksgiving Day']])o.push({date:this.nthWd(y,m,w,k),name:n,observed:false});
   fx(6,19,'Juneteenth');fx(7,4,'Independence Day');fx(11,11,'Veterans Day');fx(12,25,'Christmas Day');
   if(dow(fYMD(y+1,1,1))===6)o.push({date:fYMD(y,12,31),name:"New Year's Day (Observed)",observed:true});
   return o;
  },
- holOn(ymd){const p=pYMD(ymd);return p?this.holidays(p.y).filter(h=>h.date===ymd):[]},
+ holOn(ymd,countries=['US']){const p=pYMD(ymd);if(!p)return[];const o=[],seen=new Set();for(const c of countries)for(const h of this.holidays(p.y,c))if(h.date===ymd&&!seen.has(h.name)){seen.add(h.name);o.push(h)}return o},
  tzOff(u,tz){try{const o={};for(const p of new Intl.DateTimeFormat('en-US',{timeZone:tz,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(u))o[p.type]=+p.value;return M.round((Date.UTC(o.year,o.month-1,o.day,o.hour===24?0:o.hour,o.minute)-u.getTime())/6e4)}catch(_){return 0}},
  sun(lat,lng,ymd,tz){
   const p=pYMD(ymd);if(!p||!FIN(lat)||!FIN(lng))return null;
@@ -263,10 +302,16 @@ const RL={
   const fin=ord.concat(nc);return{ordered:fin,before,after:this.routeKm(ord),changed:fin.some((s,i)=>s.id!==st[i].id)};
  },
  evalID(tr,trip){
-  const fl=[],pL=['passport','passport-card','military-dhs'].includes(tr.idType);
+  const fl=[],pL=['passport','passport-card','military-dhs'].includes(tr.idType),intl=this.isIntl(trip),ctys=this.countries(trip),hasMX=ctys.includes('MX');
   if(!tr.idExpiry)fl.push(F('warn','ID expiration not entered',`Add expiry on Documents to verify against return ${trip.end}.`,'documents'));
-  else{const dS=dD(trip.start,tr.idExpiry),dE=dD(trip.end,tr.idExpiry);if(dS<0)fl.push(F('danger','Primary ID expires before departure',`Expires ${tr.idExpiry}, before ${trip.start}.`,'documents'));else if(dE<0)fl.push(F('danger','Primary ID expires during trip',`Expires ${tr.idExpiry}, before return ${trip.end}.`,'documents'));else if(dE<=30)fl.push(F('warn','ID expires within 30 days of return',`Expires ${tr.idExpiry} (${dE}d after return).`,'documents'))}
-  if(trip.transport==='fly'&&!pL&&!tr.realId)fl.push(tr.hasPassport?F('warn','Not REAL ID — bring backup Passport','TSA requires REAL ID or accepted backup (Passport/Card) for domestic flights.','documents'):F('danger','REAL ID required for domestic flights','Not REAL ID-compliant and no backup Passport checked.','documents'));
+  else{const dS=dD(trip.start,tr.idExpiry),dE=dD(trip.end,tr.idExpiry);if(dS<0)fl.push(F('danger','Primary ID expires before departure',`Expires ${tr.idExpiry}, before ${trip.start}.`,'documents'));else if(dE<0)fl.push(F('danger','Primary ID expires during trip',`Expires ${tr.idExpiry}, before return ${trip.end}.`,'documents'));else if(dE<=30)fl.push(F('warn','ID expires within 30 days of return',`Expires ${tr.idExpiry} (${dE}d after return).`,'documents'));else if(intl&&dE<=180)fl.push(F('warn','Passport expires within 6 months of return',`Expires ${tr.idExpiry} (${dE}d after return). Some airlines recommend 6+ months validity.`,'documents'))}
+  if(intl){
+   if(trip.transport==='fly'&&tr.idType!=='passport'&&!tr.hasPassport)fl.push(F('danger','Passport Book required for international flights','Flights to/from Canada or Mexico require a valid Passport Book (Passport Cards & REAL IDs are not valid for international air travel).','documents'));
+   else if(trip.transport!=='fly'&&!['passport','passport-card'].includes(tr.idType)&&!tr.hasPassport)fl.push(F('danger','Passport or WHTI ID required for border crossing','Land/rail entry to Canada or Mexico requires a Passport Book, Passport Card, or Enhanced Driver\'s License / NEXUS / SENTRI.','documents'));
+   if(hasMX&&trip.transport==='drive')fl.push(F('info','Mexico driving: FMM, TIP & Mexican liability insurance','Carry FMM tourist card, Temporary Import Permit (outside border free zone), and Mexican auto liability policy.','documents'));
+  }else{
+   if(trip.transport==='fly'&&!pL&&!tr.realId)fl.push(tr.hasPassport?F('warn','Not REAL ID — bring backup Passport','TSA requires REAL ID or accepted backup (Passport/Card) for domestic flights.','documents'):F('danger','REAL ID required for domestic flights','Not REAL ID-compliant and no backup Passport checked.','documents'));
+  }
   if(trip.transport==='drive'&&tr.idType!=='drivers-license')fl.push(F('warn',"Confirm driver's license for driving trip","Primary ID isn't a driver's license.",'documents'));
   return fl;
  },
@@ -285,21 +330,25 @@ const RL={
   if(t.vibe.includes('business'))a('Business attire + laptop charger',1,'clothing');
   if(t.transport==='fly'){a('Clear 1-quart zip bag (TSA)',1,'organization',1);a('TSA-approved lock',1,'organization')}
   if(t.transport==='drive'){add(['Roadside emergency kit & jumper cables','Spare tire, jack & pressure check','Car USB charger & phone mount','Road snacks & extra water'],'driving');a('Vehicle registration & insurance proof',1,'essentials',1)}
+  if(this.isIntl(t)){const ctys=this.countries(t);a('Passport (+ digital/paper copy)',1,'essentials',1);a('Unlocked phone / eSIM or roaming plan',1,'tech',1);if(ctys.includes('MX')){a('Small-denomination MXN cash + coin',1,'essentials',1);if(t.transport==='drive')a('Mexican auto insurance & TIP docs',1,'essentials',1);if(highC>=24||rainPct>=30)a('Insect repellent (DEET/picaridin)',1,'toiletries',0,89)}if(ctys.includes('CA')&&t.transport==='drive')a('Canada Non-Resident Insurance Card',1,'essentials',1)}
   return o;
  },
  liquids(pk,tr){const l=pk.filter(p=>+p.ml>0),co=l.filter(p=>p.bag!=='checked'),ck=l.filter(p=>p.bag==='checked'),over=co.filter(p=>p.ml>this.TSA_ML),coMl=co.reduce((s,p)=>s+p.ml*(p.qty||1),0),ckMl=ck.reduce((s,p)=>s+p.ml*(p.qty||1),0);return{co,ck,over,coMl,ckMl,overQt:coMl>this.QT_ML,enf:tr==='fly'}},
  coverage(t){
-  const n=[],m=t.money;
-  n.push(m.healthInNetwork?F('ok','Health plan in-network','Carry insurance card & confirm urgent-care co-pay.'):F('danger','Health plan may be out-of-network','Verify out-of-state ER/urgent care, deductibles & telehealth.'));
-  if(m.prepaidCost>=1000||(t.transport==='fly'&&m.prepaidCost>=500))n.push(F('warn',`High prepaid cost (${U.usd(m.prepaidCost)})`,'Check card trip cancellation/delay perks or standalone domestic trip protection.'));
-  if(m.rentalCar)n.push(m.ownAutoCoversRental||m.cardHasCDW?F('ok','Rental car collision coverage noted',`Via ${[m.ownAutoCoversRental&&'personal auto',m.cardHasCDW&&'card CDW'].filter(Boolean).join(' + ')}. Verify primary/secondary & liability.`):F('warn','Rental car coverage unconfirmed','Check personal auto policy & card CDW before buying counter waivers.'));
+  const n=[],m=t.money,intl=this.isIntl(t),ctys=this.countries(t),hasMX=ctys.includes('MX'),hasCA=ctys.includes('CA');
+  if(intl)n.push(F('warn','International medical & medevac coverage','Most US domestic health plans & Medicare do not cover care in Canada or Mexico — verify international coverage or add travel medical/evacuation insurance.'));
+  else n.push(m.healthInNetwork?F('ok','Health plan in-network','Carry insurance card & confirm urgent-care co-pay.'):F('danger','Health plan may be out-of-network','Verify out-of-state ER/urgent care, deductibles & telehealth.'));
+  if(m.prepaidCost>=1000||(t.transport==='fly'&&m.prepaidCost>=500))n.push(F('warn',`High prepaid cost (${U.usd(m.prepaidCost)})`,'Check card trip cancellation/delay perks or standalone trip protection.'));
+  if(hasMX&&(m.rentalCar||t.transport==='drive'))n.push(F('danger','Mexican auto liability insurance required','US auto policies & credit card CDW do NOT satisfy mandatory Mexican third-party liability law — purchase Mexican liability insurance.'));
+  else if(hasCA&&(m.rentalCar||t.transport==='drive'))n.push(F('info','Canada driving coverage note','US auto policies usually extend to Canada; carry a Canadian Non-Resident Inter-Province Insurance Card if driving your own car.'));
+  else if(m.rentalCar)n.push(m.ownAutoCoversRental||m.cardHasCDW?F('ok','Rental car collision coverage noted',`Via ${[m.ownAutoCoversRental&&'personal auto',m.cardHasCDW&&'card CDW'].filter(Boolean).join(' + ')}. Verify primary/secondary & liability.`):F('warn','Rental car coverage unconfirmed','Check personal auto policy & card CDW before buying counter waivers.'));
   if(t.vibe.includes('adventure')||t.vibe.includes('outdoors'))n.push(F('info','Adventure / outdoor evacuation note','Backcountry rescue & medevac may be excluded — review riders if remote.'));
   return n;
  },
  moneySplit(m,d,p){const tot=M.max(0,m.dailyBudget*d*p),cash=tot*m.cashPct/100;return{tot,cash,card:tot-cash,cashDay:d?cash/d:0}},
  gas(d,p){const km=M.max(0,d.km||0),L=km/M.max(.5,d.kmPerL||11.9),cost=L*M.max(0,d.pricePerL||0);return{L,cost,perP:p?cost/p:cost,perKm:km?cost/km:0}},
  dayAn(day,t,s0){
-  const w=[],hol=this.holOn(day.date),cls=(t.closures||[]).filter(c=>c.date===day.date),fc=day.stops.find(s=>FIN(s.lat)&&FIN(s.lng)),sun=this.sun(fc?fc.lat:s0.lat,fc?fc.lng:s0.lng,day.date,s0.tz),dw=DAYS[dow(day.date)].toLowerCase();
+  const w=[],hol=this.holOn(day.date,this.countries(t)),cls=(t.closures||[]).filter(c=>c.date===day.date),fc=day.stops.find(s=>FIN(s.lat)&&FIN(s.lng)),sun=this.sun(fc?fc.lat:s0.lat,fc?fc.lng:s0.lng,day.date,s0.tz),dw=DAYS[dow(day.date)].toLowerCase();
   let pMin=0,tMin=0,prev=null;
   for(const st of day.stops){
    pMin+=st.minutes||0;if(st.transitMin!=null&&FIN(st.transitMin))tMin+=st.transitMin;else if(prev&&FIN(st.lat)&&FIN(st.lng))tMin+=M.max(5,M.round(this.hav(prev.lat,prev.lng,st.lat,st.lng)/35*60));
@@ -337,7 +386,7 @@ const RL={
  icsEsc:t=>String(t||'').replace(/\r/g,'').replace(CTL,'').replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\n/g,'\\n'),
  icsFold(l){if(l.length<=75)return l;const o=[l.slice(0,75)];for(let i=75;i<l.length;i+=74)o.push(' '+l.slice(i,i+74));return o.join('\r\n')},
  buildICS(t){
-  const c=s=>s.replace(/-/g,''),st=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z',ls=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//RC Travel//Offline US//EN','CALSCALE:GREGORIAN','METHOD:PUBLISH'];
+  const c=s=>s.replace(/-/g,''),st=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z',ls=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//RC Travel//Offline North America//EN','CALSCALE:GREGORIAN','METHOD:PUBLISH'];
   const ev=(uid,f)=>{ls.push('BEGIN:VEVENT');for(const[k,v]of[['UID',uid+'@rctravel.offline'],['DTSTAMP',st],...f])ls.push(this.icsFold(`${k}:${v}`));ls.push('END:VEVENT')};
   const loc=t.states.map(x=>RF.sm[x]?.name||x).join(', ')+(t.cityNotes?' — '+t.cityNotes:'');
   ev('trip-'+t.id,[['DTSTART;VALUE=DATE',c(t.start)],['DTEND;VALUE=DATE',c(aD(t.end,1))],['SUMMARY',this.icsEsc(t.name)],['LOCATION',this.icsEsc(loc)],['DESCRIPTION',this.icsEsc(`${t.transport}, party ${t.party}, pace ${t.pace}`)]]);
@@ -352,7 +401,13 @@ let sErr='';
 const defNeeds=tr=>({fly:[['Boarding passes','Save offline + screenshot'],['Rental car reservation',"Driver's license & card"]],drive:[['Vehicle registration & insurance','Current copy in glovebox'],['Toll transponder / pass','Check E-ZPass / regional balance']],train:[['Rail tickets / e-ticket PDF','Save offline'],['Station transfer plan','Check arrival & transit hours']]}[tr]||[]).map(([type,note])=>({id:uid('nd'),type,note,done:false}));
 function mkT(o={}){
  const start=isYMD(o.start)?o.start:aD(tdy(),21),end=isYMD(o.end)&&dD(start,o.end)>=0?o.end:aD(start,4),states=Array.isArray(o.states)&&o.states.length?o.states:['CO'],st=RF.sm[states[0]]||RF.states[0],cl=st.climate[sea(start)],tr=o.transport||'fly';
- const b=SC.sTrip({id:uid('trp'),name:o.name||`${st.name} Trip`,status:o.status||'active',states,cityNotes:o.cityNotes||'',start,end,transport:tr,party:o.party||2,vibe:o.vibe||['food','outdoors','culture'],pace:o.pace||'balanced',laundry:!!o.laundry,lodging:o.lodging||'hotel',climate:{band:SC.band(cl.highC),lowC:cl.lowC,highC:cl.highC,rainPct:cl.rainPct},money:o.money||{dailyBudget:160,cashPct:15,prepaidCost:850,healthInNetwork:true,rentalCar:tr==='fly',ownAutoCoversRental:false,cardHasCDW:false},drive:o.drive||{km:550,kmPerL:11.9,pricePerL:.95},needs:defNeeds(tr),docs:['Primary Government ID / REAL ID','Health Insurance Card','Lodging & Transport Confirmations'].map(name=>({name,carryOn:true})),checklist:RF.defChk.map(([category,title,dueOffsetDays,cr])=>({id:uid('ck'),category,title,dueOffsetDays,done:false,critical:!!cr})),notes:RF.lTpls.map(([title,body])=>({id:uid('nt'),title,body})),closures:[]});
+ const ctys=[...new Set(states.map(c=>RF.sm[c]?.country||'US'))],intl=ctys.some(c=>c!=='US');
+ const chk=RF.defChk.map(([category,title,dueOffsetDays,cr])=>({id:uid('ck'),category,title,dueOffsetDays,done:false,critical:!!cr}));
+ if(intl){chk.push({id:uid('ck'),category:'docs',title:'Verify Passport validity (6+ mo beyond return recommended)',dueOffsetDays:-90,done:false,critical:true},{id:uid('ck'),category:'tech',title:'Confirm international roaming / eSIM plan (CA/MX)',dueOffsetDays:-7,done:false,critical:true},{id:uid('ck'),category:'money',title:'Verify no-FTF card & international medical/medevac coverage',dueOffsetDays:-14,done:false,critical:true});if(ctys.includes('MX')&&tr==='drive')chk.push({id:uid('ck'),category:'docs',title:'Arrange Mexican auto liability insurance & TIP/FMM',dueOffsetDays:-7,done:false,critical:true})}
+ const notes=RF.lTpls.map(([title,body])=>({id:uid('nt'),title,body}));
+ for(const c of ctys)for(const[title,body]of(RF.intlTpls[c]||[]))notes.push({id:uid('nt'),title,body});
+ const docs=(intl?['Valid Passport Book / Card','Health & Travel Medical Insurance','Lodging & Transport Confirmations']:['Primary Government ID / REAL ID','Health Insurance Card','Lodging & Transport Confirmations']).map(name=>({name,carryOn:true}));
+ const b=SC.sTrip({id:uid('trp'),name:o.name||`${st.name} Trip`,status:o.status||'active',states,cityNotes:o.cityNotes||'',start,end,transport:tr,party:o.party||2,vibe:o.vibe||['food','outdoors','culture'],pace:o.pace||'balanced',laundry:!!o.laundry,lodging:o.lodging||'hotel',climate:{band:SC.band(cl.highC),lowC:cl.lowC,highC:cl.highC,rainPct:cl.rainPct},money:o.money||{dailyBudget:160,cashPct:15,prepaidCost:850,healthInNetwork:!intl,rentalCar:tr==='fly',ownAutoCoversRental:false,cardHasCDW:false},drive:o.drive||{km:550,kmPerL:11.9,pricePerL:.95},needs:defNeeds(tr),docs,checklist:chk,notes,closures:[]});
  b.packing=RL.genPack(b);return b;
 }
 function smp(){
@@ -385,7 +440,7 @@ function h(s,mp,...rest){
  const add=c=>{if(c==null||typeof c==='boolean')return;if(Array.isArray(c))c.forEach(add);else el.appendChild(c instanceof Node?c:document.createTextNode(String(c)))};
  kids.forEach(add);return el;
 }
-const clr=el=>{while(el.firstChild)el.removeChild(el.firstChild)},$=id=>document.getElementById(id),un=()=>S.settings.units,go=()=>{ST.save();render()};
+const clr=el=>{while(el.firstChild)el.removeChild(el.firstChild)},apn=(el,...k)=>el.append(...k.filter(c=>c!=null&&typeof c!=='boolean')),$=id=>document.getElementById(id),un=()=>S.settings.units,go=()=>{ST.save();render()};
 const on=(el,e,f)=>el.addEventListener(e,f),rm=(a,id)=>a.filter(x=>x.id!==id),cap=s=>s[0].toUpperCase()+s.slice(1);
 const dv=(c,...k)=>h('div.'+c,...k),str=(...k)=>h('strong',...k),btn=(l,fn,c='',x={})=>h('button',{type:'button',className:'btn '+c,on:{click:fn},...x},l);
 const sb=l=>h('button.btn.bp.bsm',{type:'submit'},l),fld=(l,el)=>h('label.fld',l,el),bdg=(t,c='muted',st=null)=>h('span',{className:'bg bg-'+c,style:st},t);
@@ -414,7 +469,7 @@ function pwB(arr){const hits=[];for(const t of arr)for(const x of SC.pii(t))if(!
 function tbg(t){if(t.status==='archived')return{t:'Archived',c:'muted',cd:'Archived'};if(t.status==='template')return{t:'Template',c:'accent',cd:'Template'};const td=tdy(),s=dD(td,t.start),e=dD(td,t.end),n=(dD(t.start,t.end)||0)+1;return s>0?{t:'Upcoming',c:'info',cd:s===1?'Tomorrow':`In ${s}d`}:e>=0?{t:'In Progress',c:'ok',cd:`Day ${M.abs(s)+1}/${n}`}:{t:'Past',c:'muted',cd:`${M.abs(e)}d ago`}}
 function dl(data,name,mime){const u=URL.createObjectURL(new Blob([data],{type:mime})),a=h('a',{href:u,download:name});document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000)}
 function loadSample(){const s=smp();S.trips.push(s);S.settings.activeTripId=s.id;ui.tab='dashboard';ui.newTrip=false;tst('Loaded sample trip: '+s.name);go()}
-function ndT(m){const t=ST.trip();if(t)return t;m.appendChild(dv('card.st',h('h2','No Active Trip Selected'),h('p.mu','Create a US domestic trip or load the sample trip to start offline.'),rw(btn('+ Create New Trip',()=>{ui.tab='trips';ui.newTrip=true;render()},'bp'),btn('Load Sample Trip',loadSample))));return null}
+function ndT(m){const t=ST.trip();if(t)return t;m.appendChild(dv('card.st',h('h2','No Active Trip Selected'),h('p.mu','Create a trip (US, Canada, or Mexico) or load the sample trip to start offline.'),rw(btn('+ Create New Trip',()=>{ui.tab='trips';ui.newTrip=true;render()},'bp'),btn('Load Sample Trip',loadSample))));return null}
 
 // Nav
 const TABS=['trips','dashboard','documents','money','packing','tech','local','itinerary','timeline','data'].map(x=>[x,cap(x)]);
@@ -437,12 +492,12 @@ function delTrip(t){cf('Delete Trip',`Delete "${t.name}" permanently?`,'Delete',
 function tripForm(trip,isNew){
  const u=un(),tl=im(u)?'°F':'°C',d={name:trip?.name||'',states:trip?trip.states.slice():['CA'],city:trip?.cityNotes||'',start:trip?.start||aD(tdy(),21),end:trip?.end||aD(tdy(),25),tr:trip?.transport||'fly',party:trip?.party||2,lodg:trip?.lodging||'hotel',pace:trip?.pace||'balanced',laun:!!trip?.laundry,vibe:trip?trip.vibe.slice():['food','culture'],lo:trip?trip.climate.lowC:10,hi:trip?trip.climate.highC:22,rn:trip?trip.climate.rainPct:20,bnd:trip?.climate.band||'mild'};
  const nIn=ti('e.g. Pacific Northwest Road Trip',d.name,100,true),cIn=ti('Cities / regions',d.city,200),sIn=di(d.start,{required:true}),eIn=di(d.end,{required:true});
- const trS=sel([['fly','Fly (Domestic Air)'],['drive','Drive (Road Trip)'],['train','Train (Amtrak / Rail)']],d.tr,v=>{d.tr=v}),pIn=ni(d.party,1,20);
+ const trS=sel([['fly','Fly (Air)'],['drive','Drive (Road Trip)'],['train','Train (Amtrak / VIA / Rail)']],d.tr,v=>{d.tr=v}),pIn=ni(d.party,1,20);
  const lS=sel(RF.lodg.map(x=>[x,x.replace('-',' & ').replace(/\b\w/g,c=>c.toUpperCase())]),d.lodg,v=>{d.lodg=v}),pcS=sel(O.entries(RF.paces).map(([k,v])=>[k,`${v.l} (<= ${v.ms} stops/day)`]),d.pace,v=>{d.pace=v});
  const lnC=cbx(d.laun),loI=ni(M.round(U.tTo(d.lo,u)),null,null,1),hiI=ni(M.round(U.tTo(d.hi,u)),null,null,1),rnI=ni(d.rn,0,100,5),bnS=sel(['cold','cool','mild','warm','hot'].map(b=>[b,cap(b)]),d.bnd,v=>{d.bnd=v});
- const sCh=rw(),sAd=h('select',{'aria-label':'Add state'},h('option',{value:''},'+ Add state / territory…')),o1=h('optgroup',{label:'50 US States + DC'}),o2=h('optgroup',{label:'US Territories'});
- for(const s of RF.states)(s.territory?o2:o1).appendChild(h('option',{value:s.code},`${s.code} — ${s.name}`));sAd.append(o1,o2);
- const drawS=()=>{clr(sCh);for(const c of d.states)sCh.appendChild(h('button.ch.on',{type:'button',on:{click:()=>{if(d.states.length<=1)return tst('Keep at least one state.');d.states=d.states.filter(x=>x!==c);drawS()}}},`${c} · ${RF.sm[c]?.name||c} ×`))};
+ const sCh=rw(),sAd=h('select',{'aria-label':'Add destination'},h('option',{value:''},'+ Add destination…')),o1=h('optgroup',{label:'50 US States + DC'}),o2=h('optgroup',{label:'US Territories'}),o3=h('optgroup',{label:'Canada (International)'}),o4=h('optgroup',{label:'Mexico (International)'});
+ for(const s of RF.states)(s.country==='CA'?o3:s.country==='MX'?o4:s.territory?o2:o1).appendChild(h('option',{value:s.code},`${s.code} — ${s.name}`));sAd.append(o1,o2,o3,o4);
+ const drawS=()=>{clr(sCh);for(const c of d.states)sCh.appendChild(h('button.ch.on',{type:'button',on:{click:()=>{if(d.states.length<=1)return tst('Keep at least one destination.');d.states=d.states.filter(x=>x!==c);drawS()}}},`${c} · ${RF.sm[c]?.name||c} ×`))};
  drawS();on(sAd,'change',()=>{if(sAd.value&&!d.states.includes(sAd.value)&&d.states.length<15){d.states.push(sAd.value);drawS()}sAd.value=''});
  const vW=rw(),drawV=()=>{clr(vW);for(const v of RF.vibes)vW.appendChild(h('button.ch',{type:'button','aria-pressed':String(d.vibe.includes(v)),on:{click:()=>{d.vibe=d.vibe.includes(v)?d.vibe.filter(x=>x!==v):[...d.vibe,v];drawV()}}},cap(v)))};
  drawV();const cancel=()=>{ui.newTrip=false;ui.edId=null;render()};
@@ -454,12 +509,12 @@ function tripForm(trip,isNew){
   else{const dm=O.create(null);for(const x of trip.days)dm[x.date]=x;O.assign(trip,{name:nm,states:d.states.slice(),cityNotes:cln(cIn.value,200),start:sY,end:eY,transport:d.tr,party:rC(pIn.value,1,20,1),lodging:d.lodg,pace:d.pace,laundry:lnC.checked,vibe:d.vibe.slice(),climate,days:SC.syncDays(sY,eY,dm)});ui.edId=null;tst('Saved trip setup.')}
   go();
  },
-  rb(h('h3',isNew?'Create New US Domestic Trip':`Edit Setup — ${trip.name}`),btn('Cancel',cancel,'bsm')),
+  rb(h('h3',isNew?'Create New Trip':`Edit Setup — ${trip.name}`),btn('Cancel',cancel,'bsm')),
   g2(fld('Trip Name',nIn),fld('City / Region Notes',cIn),fld('Departure',sIn),fld('Return',eIn),fld('Transport',trS),fld('Party Size',pIn),fld('Lodging',lS),fld('Daily Pace',pcS)),
-  dv('st',h('strong.sm.mu','Destination State(s) / Territories (order used for time-zone shifts)'),sCh,h('div',{style:{maxWidth:'280px'}},sAd)),
+  dv('st',h('strong.sm.mu','Destinations — US, Canada & Mexico (order used for time-zone shifts)'),sCh,h('div',{style:{maxWidth:'300px'}},sAd)),
   dv('st',h('strong.sm.mu','Trip Vibe Tags'),vW),
   h('label.cki',lnC,'Laundry access (caps clothing counts at 5 days)'),
-  dv('sub.st',rb(h('strong.sm','Expected Weather / Climate (Editable)'),btn('Use State Seasonal Suggestion',()=>{const s=RF.sm[d.states[0]]||RF.states[0],sn=sea(sIn.value||d.start),c=s.climate[sn];loI.value=String(M.round(U.tTo(c.lowC,u)));hiI.value=String(M.round(U.tTo(c.highC,u)));rnI.value=String(c.rainPct);bnS.value=SC.band(c.highC);tst(`Applied ${s.name} ${sn} climate.`)},'bsm')),g4(fld(`Low (${tl})`,loI),fld(`High (${tl})`,hiI),fld('Rain (%)',rnI),fld('Band',bnS))),
+  dv('sub.st',rb(h('strong.sm','Expected Weather / Climate (Editable)'),btn('Use Destination Seasonal Suggestion',()=>{const s=RF.sm[d.states[0]]||RF.states[0],sn=sea(sIn.value||d.start),c=s.climate[sn];loI.value=String(M.round(U.tTo(c.lowC,u)));hiI.value=String(M.round(U.tTo(c.highC,u)));rnI.value=String(c.rainPct);bnS.value=SC.band(c.highC);tst(`Applied ${s.name} ${sn} climate.`)},'bsm')),g4(fld(`Low (${tl})`,loI),fld(`High (${tl})`,hiI),fld('Rain (%)',rnI),fld('Band',bnS))),
   rw(h('button.btn.bp',{type:'submit'},isNew?'Create Trip':'Save Changes'),btn('Cancel',cancel))
  );
 }
@@ -470,7 +525,7 @@ function dupTrip(src,tpl=false){
 }
 function renderTrips(m){
  const u=un(),ovs=RL.overlaps(S.trips);
- m.appendChild(sh('My US Trips','Isolated trips, reusable templates & cross-trip overlap warnings.',rw(btn('+ New Trip',()=>{ui.newTrip=true;ui.edId=null;render()},'bp'),btn('Load Sample Trip',loadSample))));
+ m.appendChild(sh('My Trips','US, Canada & Mexico trips, reusable templates & cross-trip overlap warnings.',rw(btn('+ New Trip',()=>{ui.newTrip=true;ui.edId=null;render()},'bp'),btn('Load Sample Trip',loadSample))));
  if(ui.newTrip)m.appendChild(tripForm(null,true));else if(ui.edId){const t=S.trips.find(x=>x.id===ui.edId);if(t)m.appendChild(tripForm(t,false))}
  if(ovs.length)m.appendChild(h('div.bn.bn-w.bn0',{role:'alert'},str('Overlapping Active Trips: '),ovs.map(o=>`"${o.a.name}" & "${o.b.name}" (${fD(o.start,u)}–${fD(o.end,u)})`).join(' · ')));
  m.appendChild(chp([['active','Active'],['template','Templates'],['archived','Archived'],['all','All']].map(([id,l])=>[id,`${l} (${id==='all'?S.trips.length:S.trips.filter(t=>t.status===id).length})`]),ui.tf,id=>{ui.tf=id;render()}));
@@ -486,7 +541,7 @@ function renderTrips(m){
   );
  })));
  const act=S.trips.filter(t=>t.status==='active').sort((a,b)=>a.start.localeCompare(b.start));
- if(act.length)m.appendChild(sec('Cross-Trip Schedule Overview',tbl(['Dates','Trip','States','Mode','Status'],act.map(t=>{const b=tbg(t),ov=ovs.some(o=>o.a.id===t.id||o.b.id===t.id);return h('tr',h('td.mn',`${fD(t.start,u)}–${fD(t.end,u)}`),h('td',str(t.name),ov?bdg('Overlap','warn',{marginLeft:'.35rem'}):null),h('td',t.states.join(', ')),h('td',t.transport),h('td',bdg(b.cd,b.c)))}))));
+ if(act.length)m.appendChild(sec('Cross-Trip Schedule Overview',tbl(['Dates','Trip','Destinations','Mode','Status'],act.map(t=>{const b=tbg(t),ov=ovs.some(o=>o.a.id===t.id||o.b.id===t.id);return h('tr',h('td.mn',`${fD(t.start,u)}–${fD(t.end,u)}`),h('td',str(t.name),ov?bdg('Overlap','warn',{marginLeft:'.35rem'}):null),h('td',t.states.join(', ')),h('td',t.transport),h('td',bdg(b.cd,b.c)))}))));
 }
 
 // Dashboard
@@ -500,8 +555,8 @@ function renderDash(m){
    sec(`Risk Flags & Explanations (${r.flags.length})`,...(r.flags.length?r.flags.map(f=>fi(f.sev,rb(str(f.t),f.tab?btn('Review →',()=>goTab(f.tab),'bsm'):null),pm(str('Why: '),f.why))):[dv('fi.ok',str('No active risk flags.'),pm('ID, TSA liquids, itinerary & timeline tasks look clear.'))])),
    sec('Progress by Area',...[['docs','Documents'],['money','Money'],['packing','Packing Prep'],['tech','Tech Gear'],['offline','Offline Downloads'],['local','Home & Local'],['timeline','Timeline']].map(([k,l])=>{const c=r.cats[k]||{d:0,t:0},p=c.t?M.round(c.d/c.t*100):100;return h('div.st',{style:{gap:'.15rem'}},rb(h('span.sm',l),h('span.sm.mn.mu',`${c.d}/${c.t} (${p}%)`)),prog(p,p===100?'ok':''))}))
   ),
-  sec('Destination State Context (Offline)',tz.shifts.length?dv('bn.bn-i.m0',str('Time-Zone Shift: '),tz.shifts.join(' · ')):null,
-   g2(...t.states.map(c=>{const s=RF.sm[c];if(!s)return null;const z=tz.zones.find(x=>x.code===c),cl=s.climate[sea(t.start)];return h('div.sub.st',{style:{gap:'.2rem'}},rb(str(`${s.name} (${s.code})`),bdg(`${z?z.label:''} · ${s.tz.split('/').pop().replace('_',' ')}`)),s.tzNote?h('div.sm',{style:{color:'var(--wn)'}},'TZ: '+s.tzNote):null,dv('sm',str('Season: '),`${U.fmtT(cl.lowC,u)}–${U.fmtT(cl.highC,u)}, ~${cl.rainPct}% rain`),dv('sm',str('Tax: '),s.tax),dv('sm',str('Driving: '),s.drive))})))
+  sec('Destination Context (Offline)',tz.shifts.length?dv('bn.bn-i.m0',str('Time-Zone Shift: '),tz.shifts.join(' · ')):null,
+   g2(...t.states.map(c=>{const s=RF.sm[c];if(!s)return null;const z=tz.zones.find(x=>x.code===c),cl=s.climate[sea(t.start)];return h('div.sub.st',{style:{gap:'.2rem'}},rb(str(`${s.name} (${s.code})`),rw(s.intl?bdg('Intl · '+s.country,'accent'):null,bdg(`${z?z.label:''} · ${s.tz.split('/').pop().replace('_',' ')}`))),s.tzNote?h('div.sm',{style:{color:'var(--wn)'}},'TZ: '+s.tzNote):null,dv('sm',str('Season: '),`${U.fmtT(cl.lowC,u)}–${U.fmtT(cl.highC,u)}, ~${cl.rainPct}% rain`),dv('sm',str('Tax: '),s.tax),dv('sm',str('Driving: '),s.drive))})))
  );
 }
 
@@ -511,16 +566,16 @@ function renderDocs(m){
  const tr=S.traveler,idF=RL.evalID(tr,t),pw=pwB([tr.healthNote,...tr.meds.map(x=>x.name+' '+x.note),...t.needs.map(x=>x.type+' '+x.note),...t.docs.map(x=>x.name)]);
  const nT=ti('Permit / reservation','',60),nN=ti('Note','',200),mN=ti('Medication / Rx','',100),mD=ti('Supply note','',160);
  const coAll=[...t.docs.filter(d=>d.carryOn).map(d=>d.name),...tr.meds.filter(x=>x.carryOn).map(x=>'Med: '+x.name),...t.packing.filter(p=>p.carryOnOnly).map(p=>p.name)];
- m.append(sh('Documents, ID & Health','ID expiry, TSA REAL ID check, domestic permits, meds & metadata only — never store ID numbers.'),pw,
-  crd(rb(h('h3','Traveler ID & REAL ID Check (Shared)'),bdg('Metadata Only — No ID Numbers','info')),
-   g2(fld('Primary ID Type',sel([['drivers-license',"US Driver's License"],['state-id','US State ID'],['passport','US Passport'],['passport-card','US Passport Card'],['military-dhs','Military / DHS ID']],tr.idType,v=>{tr.idType=v;go()})),fld('ID Expiry Date',inp('date',tr.idExpiry,v=>{tr.idExpiry=isYMD(v)?v:'';go()}))),
-   rw(chk(tr.realId,'REAL ID compliant (star-marked)',v=>{tr.realId=v;go()}),chk(tr.hasPassport,'Carrying backup US Passport / Card',v=>{tr.hasPassport=v;go()})),
+ apn(m,sh('Documents, ID & Health','ID/passport expiry, TSA REAL ID & border checks, permits, meds & metadata only — never store ID numbers.'),pw,
+  crd(rb(h('h3','Traveler ID, Passport & REAL ID Check (Shared)'),bdg('Metadata Only — No ID Numbers','info')),
+   g2(fld('Primary ID Type',sel([['drivers-license',"US Driver's License"],['state-id','US State ID'],['passport','Passport Book'],['passport-card','Passport Card'],['military-dhs','Military / DHS ID']],tr.idType,v=>{tr.idType=v;go()})),fld('ID Expiry Date',inp('date',tr.idExpiry,v=>{tr.idExpiry=isYMD(v)?v:'';go()}))),
+   rw(chk(tr.realId,'REAL ID compliant (star-marked)',v=>{tr.realId=v;go()}),chk(tr.hasPassport,'Carrying valid Passport Book',v=>{tr.hasPassport=v;go()})),
    ...(idF.length?idF.map(f=>fi(f.sev,str(f.t),pm(f.why))):[dv('fi.ok',str('ID check passed'),pm(`Valid through ${t.end} for ${t.transport}.`))])),
   g2(
-   sec('Domestic Needs & Permits',frm('row',()=>{const v=cln(nT.value,60);if(v){t.needs.push({id:uid('nd'),type:v,note:cln(nN.value,200),done:false});go()}},dv('f1',nT),dv('f1',nN),sb('+ Add')),
+   sec('Trip Needs, Visas & Permits',frm('row',()=>{const v=cln(nT.value,60);if(v){t.needs.push({id:uid('nd'),type:v,note:cln(nN.value,200),done:false});go()}},dv('f1',nT),dv('f1',nN),sb('+ Add')),
     ...t.needs.map(n=>h('div',{className:'ci'+(n.done?' done':'')},cb(n.done,n.type,v=>{n.done=v;go()}),dv('f1',dv('ct',n.type),n.note?dv('sm.mu',n.note):null),xb(()=>{t.needs=rm(t.needs,n.id);go()},n.type)))),
    sec('Document Backup Metadata',abr('Document name (no uploads or numbers)',v=>{t.docs.push({id:uid('dc'),name:v,digital:false,separate:false,carryOn:true});go()},'+ Doc'),
-    tbl(['Document','Dig','Sep','C-On',''],t.docs.map(d=>h('tr',h('td',str(d.name)),h('td',cb(d.digital,'Digital '+d.name,v=>{d.digital=v;ST.save()})),h('td',cb(d.separate,'Separate '+d.name,v=>{d.separate=v;ST.save()})),h('td',cb(d.carryOn,'Carry-on '+d.name,v=>{d.carryOn=v;go()})),h('td',xb(()=>{t.docs=rm(t.docs,d.id);go()},d.name))))))
+    tbl(['Document','Digital','Backup','Carry-On',''],t.docs.map(d=>h('tr',h('td',str(d.name)),h('td',cb(d.digital,'Digital '+d.name,v=>{d.digital=v;ST.save()})),h('td',cb(d.separate,'Backup '+d.name,v=>{d.separate=v;ST.save()})),h('td',cb(d.carryOn,'Carry-On '+d.name,v=>{d.carryOn=v;go()})),h('td',xb(()=>{t.docs=rm(t.docs,d.id);go()},d.name))))))
   ),
   g2(
    sec('Medications & Health Notes',frm('row',()=>{const v=cln(mN.value,100);if(v){tr.meds.push({id:uid('med'),name:v,note:cln(mD.value,160),carryOn:true});go()}},dv('f1',mN),dv('f1',mD),sb('+ Med')),
@@ -538,8 +593,9 @@ function ckr(t,c,dueF=false){
 }
 function renderMoney(m){
  const t=ndT(m);if(!t)return;
- const u=un(),days=M.max(1,(dD(t.start,t.end)||0)+1),sp=RL.moneySplit(t.money,days,t.party),cov=RL.coverage(t),gs=RL.gas(t.drive,t.party),cIn=ti('Card nickname (NO numbers)','',80),cRl=sel([['primary','Primary'],['backup','Backup'],['debit','Debit']],'primary',()=>{});
- m.append(sh('Money, Coverage & Driving Cost','USD cash/card calculator, rule-based coverage advisor & gas estimator.'),pwB(S.traveler.cards.map(c=>c.label)),
+ const u=un(),days=M.max(1,(dD(t.start,t.end)||0)+1),sp=RL.moneySplit(t.money,days,t.party),cov=RL.coverage(t),gs=RL.gas(t.drive,t.party),cIn=ti('Card nickname (NO numbers)','',80),cRl=sel([['primary','Primary'],['backup','Backup'],['debit','Debit']],'primary',()=>{}),ctys=RL.countries(t),intl=RL.isIntl(t);
+ apn(m,sh('Money, Coverage & Driving Cost','Budget cash/card calculator, rule-based coverage advisor & gas estimator.'),pwB(S.traveler.cards.map(c=>c.label)),
+  intl?dv('bn.bn-i.bn0',str('International Currency Note: '),[ctys.includes('CA')&&'Canada uses CAD (C$)',ctys.includes('MX')&&'Mexico uses MXN (MX$ — carry small cash for markets & tolls)'].filter(Boolean).join(' · ')+'. Use a no-FTF card and always pay in local currency (decline Dynamic Currency Conversion).'):null,
   g2(
    sec('Cash / Card Split (USD)',g3(fld('Daily/Person ($)',inp('number',t.money.dailyBudget,v=>{t.money.dailyBudget=clamp(v,0,1e5,0);go()},{min:'0',step:'10'})),fld('Cash (%)',inp('number',t.money.cashPct,v=>{t.money.cashPct=rC(v,0,100,15);go()},{min:'0',max:'100',step:'5'})),fld('Prepaid ($)',inp('number',t.money.prepaidCost,v=>{t.money.prepaidCost=clamp(v,0,5e5,0);go()},{min:'0',step:'50'}))),
     g4(kpi(`Total (${days}d×${t.party})`,U.usd(sp.tot)),kpi(`Card (${100-t.money.cashPct}%)`,U.usd(sp.card)),kpi(`Cash (${t.money.cashPct}%)`,U.usd(sp.cash)),kpi('Cash/Day',U.usd(sp.cashDay)))),
@@ -548,7 +604,7 @@ function renderMoney(m){
     ...cov.map(n=>fi(n.sev,str(n.t),pm(n.why))))
   ),
   g2(
-   crd(rb(h('h3','Driving Gas-Cost Estimator'),t.states.length>=2?btn('Estimate From States',()=>{let km=0;for(let i=1;i<t.states.length;i++){const a=RF.sm[t.states[i-1]],b=RF.sm[t.states[i]];if(a&&b)km+=RL.hav(a.lat,a.lng,b.lat,b.lng)*1.22}t.drive.km=M.round(km);tst('Estimated '+U.fD(t.drive.km,u));go()},'bsm'):null),
+   crd(rb(h('h3','Driving Gas-Cost Estimator'),t.states.length>=2?btn('Estimate From Destinations',()=>{let km=0;for(let i=1;i<t.states.length;i++){const a=RF.sm[t.states[i-1]],b=RF.sm[t.states[i]];if(a&&b)km+=RL.hav(a.lat,a.lng,b.lat,b.lng)*1.22}t.drive.km=M.round(km);tst('Estimated '+U.fD(t.drive.km,u));go()},'bsm'):null),
     g3(fld(`Distance (${im(u)?'mi':'km'})`,inp('number',M.round(U.dTo(t.drive.km,u)),v=>{t.drive.km=clamp(U.dFrom(+v,u),0,5e4,0);go()},{min:'0',step:'10'})),fld(`Economy (${im(u)?'mpg':'L/100km'})`,inp('number',U.eTo(t.drive.kmPerL,u).toFixed(1),v=>{t.drive.kmPerL=clamp(U.eFrom(+v,u),1,100,11.9);go()},{min:'1',step:'0.5'})),fld(`Price ($/${im(u)?'gal':'L'})`,inp('number',U.pTo(t.drive.pricePerL,u).toFixed(2),v=>{t.drive.pricePerL=clamp(U.pFrom(+v,u),0,20,.95);go()},{min:'0',step:'0.05'}))),
     g4(kpi('Fuel',U.fmtF(gs.L,u)),kpi('Gas Cost',U.usd2(gs.cost)),kpi('Per Person',U.usd2(gs.perP)),kpi(`Per ${im(u)?'Mi':'km'}`,U.usd2(im(u)?gs.perKm*KM_MI:gs.perKm)))),
    sec('Payment Prep & Card Nicknames',...t.checklist.filter(c=>c.category==='money').map(c=>ckr(t,c)),
@@ -583,7 +639,7 @@ function renderTech(m){
  const t=ndT(m);if(!t)return;
  const gr=t.checklist.filter(c=>c.category==='tech'),of=t.checklist.filter(c=>c.category==='offline'),od=of.filter(c=>c.done).length,pct=of.length?M.round(od/of.length*100):100;
  const add=(cat,v)=>{t.checklist.push({id:uid('ck'),category:cat,title:v,dueOffsetDays:-1,done:false,critical:false});go()};
- m.append(sh('Tech & Offline Readiness','US 120V Type A/B standard (no plug adapter needed). Prepare offline maps, tickets & batteries.'),
+ m.append(sh('Tech & Offline Readiness','US, Canada & Mexico use 120V Type A/B outlets (note: older Mexico outlets may be 2-prong ungrounded). Prepare offline maps, roaming/eSIM & batteries.'),
   dv('bn.bn-i.bn0',str('FAA Lithium Battery Rule: '),'Spare power banks must travel in carry-on baggage only (never checked), typically <= 100 Wh.'),
   g2(crd(rb(h('h3','Offline-Prep Checklist'),h('strong.mn',`${od}/${of.length} (${pct}%)`)),prog(pct,pct===100?'ok':''),abr('Add offline download',v=>add('offline',v)),...of.map(c=>ckr(t,c))),sec('Chargers, Power & Gear',abr('Add tech item',v=>add('tech',v)),...gr.map(c=>ckr(t,c)))));
 }
@@ -591,7 +647,7 @@ function renderTech(m){
 // Local
 function renderLocal(m){
  const t=ndT(m);if(!t)return;
- m.append(sh('Local Logistics & Home Prep','Editable starter cards & pre-departure home security checks.',btn('Insert Starter Templates',()=>{const s=new Set(t.notes.map(n=>n.title.toLowerCase()));let n=0;for(const[title,body]of RF.lTpls)if(!s.has(title.toLowerCase())){t.notes.push({id:uid('nt'),title,body});n++}tst(n?`Inserted ${n} template(s).`:'Templates already present.');go()},'bsm')),pwB(t.notes.map(n=>n.title+' '+n.body)));
+ apn(m,sh('Local Logistics & Home Prep','Editable starter cards & pre-departure home security checks.',btn('Insert Starter Templates',()=>{const s=new Set(t.notes.map(n=>n.title.toLowerCase())),tpls=[...RF.lTpls];for(const c of RL.countries(t))for(const x of(RF.intlTpls[c]||[]))tpls.push(x);let n=0;for(const[title,body]of tpls)if(!s.has(title.toLowerCase())){t.notes.push({id:uid('nt'),title,body});n++}tst(n?`Inserted ${n} template(s).`:'Templates already present.');go()},'bsm')),pwB(t.notes.map(n=>n.title+' '+n.body)));
  const nt=ti('Note title'),nb=h('textarea',{placeholder:'Local details…',maxLength:'2000'});
  m.appendChild(g2(
   h('section.st',frm('card.st',()=>{const v=cln(nt.value,100);if(v){t.notes.push({id:uid('nt'),title:v,body:sBody(nb.value,2000)});go()}},h('h3','Add Logistics Card'),nt,nb,rw(sb('+ Add Card'))),...t.notes.map(n=>h('article.card.st',rb(h('h4',n.title),btn('Delete',()=>{t.notes=rm(t.notes,n.id);go()},'bgh bsm')),h('textarea',{value:n.body,on:{change:e=>{n.body=sBody(e.target.value,2000);go()}}})))),
@@ -608,7 +664,7 @@ function stopDlg(t,day,st){
 function renderItin(m){
  const t=ndT(m);if(!t)return;
  const u=un(),s0=RF.sm[t.states[0]]||RF.states[0],tz=RL.tzShifts(t.states,t.start),pc=RF.paces[t.pace]||RF.paces.balanced;
- m.append(sh('Itinerary Planner',`Pace: ${pc.l} (<= ${pc.ms} stops/${pc.mm}m) · Sun & federal holidays offline for ${s0.name}.`,btn('Export .ics',()=>{dl(RL.buildICS(t),SC.fname(t.name,'ics'),'text/calendar');tst('Exported .ics')},'bsm')),tz.shifts.length?dv('bn.bn-i.bn0',str('Time-Zone Shift: '),tz.shifts.join(' · ')):null);
+ apn(m,sh('Itinerary Planner',`Pace: ${pc.l} (<= ${pc.ms} stops/${pc.mm}m) · Sun & public holidays offline for ${s0.name}.`,btn('Export .ics',()=>{dl(RL.buildICS(t),SC.fname(t.name,'ics'),'text/calendar');tst('Exported .ics')},'bsm')),tz.shifts.length?dv('bn.bn-i.bn0',str('Time-Zone Shift: '),tz.shifts.join(' · ')):null);
  if(t.days.length){
   const tm=aD(tdy(),1);let di=t.days.findIndex(d=>d.date===tm);if(di<0)di=0;
   const idx=ui.nbI!=null&&t.days[ui.nbI]?ui.nbI:di,day=t.days[idx],an=RL.dayAn(day,t,s0),bks=day.stops.filter(s=>s.booking),co=t.packing.filter(p=>p.carryOnOnly&&!p.packed);
@@ -617,7 +673,7 @@ function renderItin(m){
    an.w.length?h('div.sm',{style:{color:'var(--wn)'}},str('Heads-up: '),an.w.map(x=>x.text).join(' · ')):null));
  }
  const cD=di(t.start,{min:t.start,max:t.end}),cN=ti('Local closure/event');
- m.appendChild(sec('Local Closures',frm('row',()=>{const nm=cln(cN.value,100);if(nm&&isYMD(cD.value)){t.closures.push({id:uid('cl'),date:cD.value,name:nm});go()}},h('div',{style:{width:'155px'}},cD),dv('f1',cN),sb('+ Closure')),t.closures.length?rw(...t.closures.map(c=>h('span.ch',`${fD(c.date,u)}: ${c.name}`,xb(()=>{t.closures=rm(t.closures,c.id);go()},c.name)))):h('span.sm.mu','Federal holidays auto-flagged; add local closures here.')));
+ m.appendChild(sec('Local Closures',frm('row',()=>{const nm=cln(cN.value,100);if(nm&&isYMD(cD.value)){t.closures.push({id:uid('cl'),date:cD.value,name:nm});go()}},h('div',{style:{width:'155px'}},cD),dv('f1',cN),sb('+ Closure')),t.closures.length?rw(...t.closures.map(c=>h('span.ch',`${fD(c.date,u)}: ${c.name}`,xb(()=>{t.closures=rm(t.closures,c.id);go()},c.name)))):h('span.sm.mu','Public holidays auto-flagged; add local closures here.')));
  t.days.forEach((day,di)=>{
   const an=RL.dayAn(day,t,s0),km=RL.routeKm(day.stops),cc=day.stops.filter(s=>FIN(s.lat)&&FIN(s.lng)).length,body=dv('db');
   if(an.w.length)body.appendChild(h('div.st.mb',{style:{gap:'.28rem'}},...an.w.map(x=>h('div',{className:'fi '+x.sev,style:{padding:'.35rem .58rem',fontSize:'.8rem'}},x.text))));
@@ -656,7 +712,7 @@ function renderData(m){
  const fIn=h('input',{type:'file',accept:'.json,application/json',on:{change:e=>{const f=e.target.files?.[0];if(!f)return;if(f.size>MAXB){tst('Rejected: > 2 MB limit.');e.target.value='';return}const r=new FileReader();r.onload=()=>doImport(String(r.result||''));r.onerror=()=>tst('Read failed.');r.readAsText(f);e.target.value=''}}});
  m.append(
   sh('Data, Export & Privacy',`On-device localStorage (${kb} KB). Zero network requests or accounts.`),
-  crd({style:{borderLeft:'4px solid var(--ac)'}},h('h3','Privacy, Security & Disclaimer'),h('p.sm',str('Never store ID numbers, SSNs, or card numbers. '),'Data is saved unencrypted in localStorage for offline use. Store only expiry dates, nicknames & notes.'),h('p.sm.mu.m0','Disclaimer: TSA rules, REAL ID checks, US holidays, sun times & driving notes are guidance only — verify with TSA and official local sources.')),
+  crd({style:{borderLeft:'4px solid var(--ac)'}},h('h3','Privacy, Security & Disclaimer'),h('p.sm',str('Never store ID numbers, SSNs, or card numbers. '),'Data is saved unencrypted in localStorage for offline use. Store only expiry dates, nicknames & notes.'),h('p.sm.mu.m0','Disclaimer: TSA/border rules, REAL ID & passport checks, public holidays, sun times & driving notes are guidance only — verify with official sources.')),
   g2(
    sec('Export & Print',rw(btn('Export All (JSON)',()=>{dl(J.stringify(S,null,2),SC.fname('rc-travel-'+tdy(),'json'),'application/json');tst('Exported backup.')},'bp'),btn('Export Active Trip',()=>{if(t){dl(J.stringify({schema:1,singleTrip:true,trip:t},null,2),SC.fname(t.name,'json'),'application/json');tst('Exported trip.')}},'',{disabled:!t}),btn('Export Calendar (.ics)',()=>{if(t){dl(RL.buildICS(t),SC.fname(t.name,'ics'),'text/calendar');tst('Exported .ics')}},'',{disabled:!t}),btn('Print Trip Dossier',()=>{if(t){rPr(t);window.print()}},'',{disabled:!t}))),
    sec('Import JSON Backup',fld('JSON File (max 2 MB)',fIn),fld('Paste JSON',pa),rw(btn('Validate & Import Pasted',()=>pa.value.trim()?doImport(pa.value):tst('Paste JSON first.'),'bp bsm')))
@@ -669,7 +725,7 @@ function renderData(m){
 function rPr(t){
  const b=$('print-dossier');clr(b);if(!t)return;
  const u=un(),r=RL.readiness(S,t),s0=RF.sm[t.states[0]]||RF.states[0];
- b.append(h('h1',{style:{margin:'0 0 4pt'}},`RC Travel Dossier — ${t.name}`),h('p',{style:{margin:'0 0 8pt'}},`${fDN(t.start,u)} to ${fDN(t.end,u)} · ${t.states.join(', ')} · ${t.transport} · Party ${t.party} · Readiness ${r.score}/100`),
+ apn(b,h('h1',{style:{margin:'0 0 4pt'}},`RC Travel Dossier — ${t.name}`),h('p',{style:{margin:'0 0 8pt'}},`${fDN(t.start,u)} to ${fDN(t.end,u)} · ${t.states.join(', ')} · ${t.transport} · Party ${t.party} · Readiness ${r.score}/100`),
   r.flags.length?dv('pr-s',h('h2','Risk Flags'),...r.flags.map(f=>h('p',str(`[${f.sev.toUpperCase()}] ${f.t}: `),f.why))):null,
   dv('pr-s',h('h2','Itinerary'),...t.days.map((d,i)=>{const an=RL.dayAn(d,t,s0);return h('div',{style:{marginBottom:'5pt'}},h('h3',`Day ${i+1}: ${fDN(d.date,u)}${an.sun&&!an.sun.polar?` (Sun ${fT(an.sun.sr,u)}–${fT(an.sun.ss,u)})`:''}`),d.stops.length?tbl(['Block','Stop','Min','Notes'],d.stops.map(s=>h('tr',h('td',s.block),h('td',s.name),h('td',s.minutes+'m'),h('td',[s.open&&s.close&&`${s.open}-${s.close}`,s.booking&&'Booking',s.outdoor&&'Outdoor'].filter(Boolean).join(' · '))))):h('p','Flexible day.'))})),
   dv('pr-s',h('h2','Packing List'),h('div',{style:{columns:'2',columnGap:'14pt'}},...t.packing.map(p=>h('div',{style:{breakInside:'avoid'}},h('span.pr-b',p.packed?'✓':''),`${p.name}${p.qty>1?` ×${p.qty}`:''}${p.ml>0?` (${U.fmtV(p.ml,u)}, ${p.bag})`:''}`)))),
@@ -693,6 +749,7 @@ function runTests(){
  t('JSON export/import round-trip',()=>{const st=SC.sState({trips:[smp()]}),rt=SC.sState(SC.parse(J.stringify(st)));ok(rt.trips.length===1&&rt.trips[0].name===st.trips[0].name&&rt.trips[0].days.length===st.trips[0].days.length,'RT')});
  t('Security: Prototype pollution, XSS & bad JSON',()=>{const bad='{"schema":1,"__proto__":{"polluted":true},"constructor":{"prototype":{"pwn":1}},"trips":[{"name":"<script>alert(1)<\\/script>","start":"2026-06-01","end":"2026-06-03","states":["ZZ","CA"],"party":999}]}',cl=SC.sState(SC.parse(bad)),el=h('div',{onclick:'alert(1)',innerHTML:'<img src=x onerror=alert(1)>'},cl.trips[0].name);let th=0;try{SC.parse('{bad')}catch(_){th=1}ok(({}).polluted===undefined&&({}).pwn===undefined&&cl.trips[0].states.join()==='CA'&&cl.trips[0].party===20&&!el.querySelector('script,img')&&!el.hasAttribute('onclick')&&th,'Sec')});
  t('Security: PII detection & ICS injection escaping',()=>{const ics=RL.buildICS(mkT({name:'Trip\r\nSUMMARY:Injected;Evil,Name',start:'2026-06-01',end:'2026-06-02'}));ok(SC.pii('SSN 123-45-6789').length&&SC.pii('Card 4111 1111 1111 1111').length&&SC.pii('Passport #: AB123456').length&&!SC.pii('Visa Travel').length&&!ics.includes('\r\nSUMMARY:Injected')&&ics.includes('Injected\\;Evil\\,Name'),'PII/ICS')});
+ t('International: Canada & Mexico destinations, ID, holidays & coverage',()=>{const ca=mkT({states:['CAN','CA-BC'],start:'2026-07-01',end:'2026-07-05',transport:'fly'}),mx=mkT({states:['MEX','MX-QROO'],start:'2026-09-16',end:'2026-09-20',transport:'drive'});ok(RF.sm['CAN'].country==='CA'&&RF.sm['CA-BC'].intl&&RF.sm['MEX'].country==='MX'&&RF.sm['MX-QROO'].intl&&!RF.sm['CA'].intl,'Dest');const fAir=RL.evalID({idType:'passport-card',idExpiry:'2028-01-01',realId:true,hasPassport:false},ca),fOk=RL.evalID({idType:'passport',idExpiry:'2028-01-01',realId:true,hasPassport:true},ca),fLand=RL.evalID({idType:'passport-card',idExpiry:'2028-01-01',realId:false,hasPassport:false},mx);ok(fAir.some(x=>x.sev==='danger'&&x.t.includes('Passport Book'))&&!fOk.some(x=>x.sev==='danger')&&!fLand.some(x=>x.sev==='danger'),'IntlID');ok(RL.holOn('2026-07-01',['CA']).some(h=>h.name.includes('Canada Day'))&&RL.holOn('2026-09-16',['MX']).some(h=>h.name.includes('Independencia')),'IntlHol');ok(ca.packing.some(p=>p.name.includes('Passport'))&&RL.coverage(mx).some(x=>x.sev==='danger'&&x.t.includes('Mexican auto liability')),'IntlCov')});
  return out;
 }
 function rTs(){

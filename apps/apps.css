@@ -158,6 +158,74 @@ html.is-arriving-from-landing.is-arriving-settling #retro-win-frame {
   border-bottom: 2px solid var(--d-border);
 }
 
+/* ==========================================================================
+   Close Transition — 1996 White Apps Hub -> Dark Hilbert Stage
+   (Exact opposite of index.html #page-transition)
+   ========================================================================== */
+
+.close-transition {
+  position: fixed;
+  inset: 0;
+  z-index: 950;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+}
+
+.close-transition.is-active {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.close-transition-backdrop {
+  position: absolute;
+  inset: 0;
+  background: #050608;
+  opacity: 0;
+  transition: opacity 0.44s cubic-bezier(0.4, 0, 0.2, 1) 0.14s;
+}
+
+.close-transition.is-closing .close-transition-backdrop {
+  opacity: 1;
+}
+
+.close-transition-aperture {
+  position: fixed;
+  z-index: 1;
+  top: 22px;
+  left: 50%;
+  width: min(calc(100vw - 36px), 1204px);
+  height: calc(100dvh - 44px);
+  border: 1px solid var(--d-border);
+  background: var(--d-surface2);
+  padding: 1px;
+  transform: translateX(-50%) scale(1);
+  opacity: 1;
+  transition:
+    left 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+    top 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+    height 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.46s cubic-bezier(0.22, 1, 0.36, 1) 0.18s,
+    opacity 0.22s ease 0.38s;
+}
+
+.close-transition.is-closing .close-transition-aperture {
+  top: calc(50% - 75px);
+  left: 50%;
+  width: min(88vw, 440px);
+  height: 150px;
+  transform: translateX(-50%) scale(0.84);
+  opacity: 0;
+}
+
+body.is-closing-to-landing #retro-win-frame {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s ease;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html.is-arriving-from-landing .arrival-frame {
     display: none;
@@ -166,6 +234,13 @@ html.is-arriving-from-landing.is-arriving-settling #retro-win-frame {
 
   html.is-arriving-from-landing #retro-win-frame {
     opacity: 1;
+    transition: none;
+  }
+
+  .close-transition,
+  .close-transition-backdrop,
+  .close-transition-aperture,
+  body.is-closing-to-landing #retro-win-frame {
     transition: none;
   }
 }

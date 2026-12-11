@@ -266,7 +266,7 @@
           const cached = JSON.parse(raw);
           if (cached && Date.now() - cached.ts < REPO_CONFIG.cacheTtlMs && Array.isArray(cached.apps) && cached.apps.length > 0) {
             addLog('GitHub cache hit (' + cached.apps.length + ' apps from ' + cached.branch + ')');
-            return { apps: cached.apps, label: 'GitHub Cache (' + cached.branch + ')' };
+            return { apps: cached.apps, label: 'GitHub' };
           }
         }
       } catch (_err) {
@@ -1175,6 +1175,8 @@
       dom.winMaximize.setAttribute('aria-pressed', String(maximized));
     });
 
+    initCloseTransition();
+
     // Menu bar triggers
     document.querySelectorAll('.menu-trigger').forEach(function (trigger) {
       trigger.addEventListener('click', function (e) {
@@ -1415,6 +1417,113 @@
   /* --------------------------------------------------------------------------
      Bootstrap
      -------------------------------------------------------------------------- */
+
+  function initCloseTransition() {
+    const closeTransition = document.getElementById('close-transition');
+    const winFrame = document.getElementById('retro-win-frame');
+    if (!closeTransition || !winFrame) return;
+
+    const aperture = closeTransition.querySelector('.close-transition-aperture');
+    const prefersReducedMotion =
+      window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let isClosingToLanding = false;
+    let fallbackTimer = null;
+
+    document.querySelectorAll('a[href="../index.html"]').forEach(function (link) {
+      link.addEventListener('click', function (e) {
+        if (
+          isClosingToLanding ||
+          prefersReducedMotion ||
+          e.defaultPrevented ||
+          e.button !== 0 ||
+          e.metaKey ||
+          e.ctrlKey ||
+          e.shiftKey ||
+          e.altKey
+        ) {
+          return;
+        }
+
+        e.preventDefault();
+        isClosingToLanding = true;
+        closeAllMenus();
+
+        const targetHref = link.getAttribute('href') || '../index.html';
+        let didNavigate = false;
+
+        const onTransitionEnd = function (te) {
+          if (te.target !== aperture) return;
+          if (te.propertyName === 'transform') {
+            navigateNow();
+          }
+        };
+
+        const navigateNow = function () {
+          if (didNavigate) return;
+          didNavigate = true;
+          if (fallbackTimer !== null) {
+            clearTimeout(fallbackTimer);
+            fallbackTimer = null;
+          }
+          if (aperture) {
+            aperture.removeEventListener('transitionend', onTransitionEnd);
+          }
+          try {
+            sessionStorage.setItem(
+              'carnsi_return_transition',
+              JSON.stringify({ ts: Date.now() })
+            );
+          } catch (_err) {
+            // Ignore storage errors
+          }
+          window.location.href = targetHref;
+        };
+
+        if (aperture) {
+          const rect = winFrame.getBoundingClientRect();
+          aperture.style.left = rect.left + rect.width / 2 + 'px';
+          aperture.style.top = rect.top + 'px';
+          aperture.style.width = rect.width + 'px';
+          aperture.style.height = rect.height + 'px';
+          void aperture.offsetWidth;
+          aperture.addEventListener('transitionend', onTransitionEnd);
+        }
+
+        document.body.classList.add('is-closing-to-landing');
+        closeTransition.classList.add('is-active');
+
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () {
+            if (aperture) {
+              aperture.style.removeProperty('left');
+              aperture.style.removeProperty('top');
+              aperture.style.removeProperty('width');
+              aperture.style.removeProperty('height');
+            }
+            closeTransition.classList.add('is-closing');
+          });
+        });
+
+        fallbackTimer = window.setTimeout(navigateNow, 760);
+      });
+    });
+
+    window.addEventListener('pageshow', function () {
+      isClosingToLanding = false;
+      if (fallbackTimer !== null) {
+        clearTimeout(fallbackTimer);
+        fallbackTimer = null;
+      }
+      document.body.classList.remove('is-closing-to-landing');
+      closeTransition.classList.remove('is-active', 'is-closing');
+      if (aperture) {
+        aperture.style.removeProperty('left');
+        aperture.style.removeProperty('top');
+        aperture.style.removeProperty('width');
+        aperture.style.removeProperty('height');
+      }
+    });
+  }
 
   function runLandingArrivalHandoff(scanPromise) {
     const root = document.documentElement;
