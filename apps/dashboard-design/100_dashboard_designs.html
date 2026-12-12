@@ -1328,6 +1328,7 @@
   </main>
 
   <script>
+    (() => {
     /* ========================================================================
        1. SHARED HYPOTHETICAL TECHNICAL RESEARCH DATASET (DASHBOARD UI DESIGN)
        ======================================================================== */
@@ -2532,7 +2533,7 @@
     const galleryGrid = document.getElementById('gallery-grid');
     const galleryCats = document.getElementById('gallery-cats');
     const gallerySearch = document.getElementById('gallery-search');
-    const chrome = document.getElementById('explorer-chrome');
+    const explorerChrome = document.getElementById('explorer-chrome');
     const floatingConsole = document.getElementById('floating-console');
     const consoleHandle = document.getElementById('console-handle');
     const restoreBtn = document.getElementById('restore-chrome-btn');
@@ -2547,7 +2548,7 @@
     }
 
     function fitDashboard() {
-      const chromeH = chrome.classList.contains('hidden-bar') ? 0 : Math.ceil(chrome.getBoundingClientRect().height);
+      const chromeH = explorerChrome.classList.contains('hidden-bar') ? 0 : Math.ceil(explorerChrome.getBoundingClientRect().height);
 
       if (!autoFit) {
         document.body.classList.remove('auto-fit-active');
@@ -3409,13 +3410,13 @@ ${categorySections}
     gallerySearch.addEventListener('input', renderGallery);
 
     document.getElementById('btn-hide').addEventListener('click', () => {
-      chrome.classList.add('hidden-bar');
+      explorerChrome.classList.add('hidden-bar');
       floatingConsole.classList.add('hidden-bar');
       restoreBtn.classList.add('visible');
       scheduleFit();
     });
     restoreBtn.addEventListener('click', () => {
-      chrome.classList.remove('hidden-bar');
+      explorerChrome.classList.remove('hidden-bar');
       floatingConsole.classList.remove('hidden-bar');
       restoreBtn.classList.remove('visible');
       scheduleFit();
@@ -3492,7 +3493,7 @@ ${categorySections}
       scheduleFit();
     });
     if (typeof ResizeObserver !== 'undefined') {
-      new ResizeObserver(scheduleFit).observe(chrome);
+      new ResizeObserver(scheduleFit).observe(explorerChrome);
     }
 
     // Keyboard Shortcuts
@@ -3520,6 +3521,7 @@ ${categorySections}
         document.fonts.ready.then(scheduleFit);
       }
     });
+    })();
   </script>
 </body>
 </html>
