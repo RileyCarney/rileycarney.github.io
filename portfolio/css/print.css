@@ -1,0 +1,237 @@
+/* ============================================================
+   print.css — Plain, markdown-style resume for "Export PDF"
+   Monospace, black on white, text-first, easy to select/extract.
+   ============================================================ */
+@page {
+  size: letter;
+  margin: 0.6in 0.7in;
+}
+
+@media print {
+  :root {
+    --d-bg: #ffffff;
+    --d-text: #000000;
+    --d-muted: #333333;
+    --d-border: #999999;
+  }
+
+  *, *::before, *::after {
+    background: transparent !important;
+    color: #000 !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+    animation: none !important;
+    transition: none !important;
+  }
+
+  html, body {
+    background: #fff !important;
+    font-family: 'IBM Plex Mono', 'Courier New', monospace !important;
+    font-size: 10pt !important;
+    line-height: 1.45 !important;
+  }
+
+  /* ---- Hide all interface chrome ---- */
+  #site-loader,
+  .skip-link,
+  .site-header,
+  .mobile-nav,
+  .abstract-portrait,
+  .abstract-label,
+  .btn-top,
+  .copy-btn,
+  .footer-links,
+  .footer-copyright,
+  .metrics-strip {
+    display: none !important;
+  }
+
+  .arch-journal {
+    max-width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  /* ---- Reset fancy layouts to plain blocks ---- */
+  .journal-header, .abstract-box, .abstract-layout, .abstract-prose,
+  .journal-section, .exp-entry, .exp-aside, .exp-main, .exp-header,
+  .projects-grid, .project-entry, .project-meta, .table-wrap {
+    display: block !important;
+    border: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    width: auto !important;
+    text-align: left !important;
+  }
+
+  /* ---- Masthead:  # Name ---- */
+  .journal-title {
+    font-family: inherit !important;
+    font-size: 17pt !important;
+    font-weight: 700 !important;
+    margin: 0 0 2pt !important;
+    text-align: left !important;
+    letter-spacing: 0 !important;
+  }
+  .journal-title::before { content: "# "; }
+
+  .journal-subtitle {
+    font-family: inherit !important;
+    font-size: 10.5pt !important;
+    font-style: normal !important;
+    margin: 0 !important;
+  }
+
+  .author-affil {
+    margin: 0 0 2pt !important;
+    font-size: 10pt !important;
+  }
+
+  .masthead-links {
+    display: block !important;
+    margin: 0 0 8pt !important;
+  }
+  .masthead-links a { display: inline !important; margin-right: 10pt; }
+  .icon-link-svg { display: none !important; }
+  .icon-link-text {
+    position: static !important;
+    width: auto !important;
+    height: auto !important;
+    margin: 0 !important;
+    overflow: visible !important;
+    clip: auto !important;
+  }
+  .bracket-link::before, .bracket-link::after { content: none; }
+  .masthead-links a::after { content: " - " attr(href); }
+
+  .abstract-prose p { margin: 0 0 5pt !important; }
+  .abstract-keywords { margin-top: 3pt !important; font-size: 9pt !important; }
+
+  /* ---- Section headings:  ## Heading ---- */
+  .section-heading {
+    font-family: inherit !important;
+    font-size: 12.5pt !important;
+    font-weight: 700 !important;
+    margin: 14pt 0 5pt !important;
+    padding: 0 0 2pt !important;
+    border: none !important;
+    border-bottom: 1px solid #000 !important;
+    text-transform: none !important;
+    letter-spacing: 0 !important;
+    break-after: avoid;
+  }
+  .section-heading::before { content: "## "; }
+  .section-num { display: none !important; }
+
+  /* ---- Experience:  ### Role - Org ---- */
+  .exp-entry, .project-entry {
+    margin: 0 0 9pt !important;
+    break-inside: avoid;
+  }
+  .entry-period, .entry-location, .entry-status-note,
+  .exp-aside span {
+    display: inline !important;
+    font-size: 9pt !important;
+    font-style: italic;
+  }
+  .exp-aside { margin: 0 !important; }
+  .entry-location::before { content: " | "; }
+  .entry-status-note { display: none !important; }
+
+  .entry-role {
+    display: inline !important;
+    font-family: inherit !important;
+    font-size: 10.5pt !important;
+    font-weight: 700 !important;
+  }
+  .exp-header { margin: 2pt 0 2pt !important; }
+  .entry-role::before { content: "### "; }
+  .entry-org {
+    display: inline !important;
+    font-family: inherit !important;
+    font-size: 10.5pt !important;
+    font-weight: 700 !important;
+  }
+  .entry-org::before { content: " - "; }
+
+  /* ---- Bullets: plain "- " markdown list ---- */
+  .academic-bullets {
+    list-style: none !important;
+    margin: 0 0 3pt !important;
+    padding: 0 !important;
+  }
+  .academic-bullets li {
+    margin: 0 0 1.5pt !important;
+    padding-left: 12pt !important;
+    text-indent: -12pt !important;
+  }
+  .academic-bullets li::before { content: "- "; }
+  .academic-bullets li::marker { content: none; }
+
+  .inline-tags {
+    font-size: 9pt !important;
+    margin: 2pt 0 0 !important;
+  }
+
+  /* ---- Projects ---- */
+  .project-year, .project-meta span {
+    display: inline !important;
+    font-size: 9pt !important;
+    font-style: italic;
+  }
+  .project-meta span + span::before { content: " | "; }
+  .project-title {
+    display: block !important;
+    font-family: inherit !important;
+    font-size: 10.5pt !important;
+    font-weight: 700 !important;
+    margin: 1pt 0 0 !important;
+  }
+  .project-title::before { content: "### "; }
+  .project-caption { font-size: 9pt !important; font-style: italic; margin: 0 !important; }
+  .project-body { margin: 2pt 0 !important; }
+
+  /* ---- Tables: simple ruled rows ---- */
+  .table-caption {
+    font-size: 9pt !important;
+    font-style: italic;
+    margin: 0 0 3pt !important;
+  }
+  .booktabs {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    font-size: 9pt !important;
+  }
+  .booktabs th, .booktabs td {
+    border: none !important;
+    border-bottom: 1px solid #bbb !important;
+    padding: 2.5pt 4pt 2.5pt 0 !important;
+    text-align: left !important;
+    vertical-align: top;
+    font-family: inherit !important;
+    font-size: 9pt !important;
+  }
+  .booktabs th { font-weight: 700 !important; border-bottom: 1px solid #000 !important; }
+  .booktabs tr { break-inside: avoid; }
+  .cert-id-string { display: block; font-size: 8pt !important; }
+  .cert-featured-tag { display: none !important; }
+
+  /* ---- Footer: plain contact line ---- */
+  .site-footer {
+    border: none !important;
+    margin: 12pt 0 0 !important;
+    padding: 6pt 0 0 !important;
+    border-top: 1px solid #000 !important;
+    font-size: 9pt !important;
+  }
+  .footer-inner, .footer-left { display: block !important; padding: 0 !important; max-width: 100% !important; }
+
+  /* ---- Links as readable text ---- */
+  a {
+    color: #000 !important;
+    text-decoration: none !important;
+    border: none !important;
+  }
+
+  .journal-section { break-inside: auto; }
+}

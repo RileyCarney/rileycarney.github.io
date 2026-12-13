@@ -188,6 +188,138 @@
     }
   });
 
+  /* Shared clipboard helper with pixel icon feedback */
+  function copyToClipboard(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text);
+    }
+    return new Promise((resolve) => {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (e) { /* ignore */ }
+      document.body.removeChild(ta);
+      resolve();
+    });
+  }
+
+  function flashCopied(btn, idleTitle) {
+    const icon = btn.querySelector('img');
+    btn.setAttribute('title', 'Copied!');
+    if (icon) icon.src = 'assets/check-icon.svg';
+    setTimeout(() => {
+      btn.setAttribute('title', idleTitle);
+      if (icon) icon.src = 'assets/copy-icon.svg';
+    }, 1500);
+  }
+
+  const copySkillsBtn = document.getElementById('copy-skills-btn');
+  const skillsTable = document.querySelector('#skills table');
+  if (copySkillsBtn && skillsTable) {
+    copySkillsBtn.addEventListener('click', async () => {
+      const rows = Array.from(skillsTable.querySelectorAll('tbody tr')).map((tr) => {
+        const cells = tr.querySelectorAll('td');
+        return {
+          category: cells[0].textContent.trim(),
+          skills: cells[1].textContent.split(',').map((s) => s.trim()).filter(Boolean),
+          experience: cells[2].textContent.trim(),
+        };
+      });
+      const json = JSON.stringify({ engineeringSkillsMatrix: rows }, null, 2);
+      try { await copyToClipboard(json); } catch (e) { /* ignore */ }
+      flashCopied(copySkillsBtn, 'Copy as JSON');
+    });
+  }
+
+  const copyEducationBtn = document.getElementById('copy-education-btn');
+  const educationTables = document.querySelectorAll('#education table');
+  if (copyEducationBtn && educationTables.length >= 2) {
+    copyEducationBtn.addEventListener('click', async () => {
+      const text = (el) => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');
+      const degrees = Array.from(educationTables[0].querySelectorAll('tbody tr')).map((tr) => {
+        const c = tr.querySelectorAll('td');
+        return {
+          degree: text(c[0]),
+          institution: text(c[1]),
+          fieldsOfInterest: text(c[2]),
+          graduated: text(c[3]),
+        };
+      });
+      const certifications = Array.from(educationTables[1].querySelectorAll('tbody tr')).map((tr) => {
+        const c = tr.querySelectorAll('td');
+        const idEl = c[0].querySelector('.cert-id-string');
+        const idText = text(idEl).replace(/^ID:\s*/i, '');
+        const issued = c[2].innerHTML
+          .replace(/<br\s*\/?>/gi, ' | ')
+          .replace(/<[^>]+>/g, '')
+          .replace(/&mdash;|\u2014/g, '')
+          .replace(/\s+/g, ' ')
+          .trim();
+        return {
+          certification: text(c[0].querySelector('strong')),
+          credentialId: idText || null,
+          issuer: text(c[1]),
+          issuedStatus: issued || null,
+        };
+      });
+      const json = JSON.stringify({ education: degrees, certifications }, null, 2);
+      try { await copyToClipboard(json); } catch (e) { /* ignore */ }
+      flashCopied(copyEducationBtn, 'Copy as JSON');
+    });
+  }
+
+  const copyExperienceBtn = document.getElementById('copy-experience-btn');
+  const experienceEntries = document.querySelectorAll('#experience .exp-entry');
+  if (copyExperienceBtn && experienceEntries.length) {
+    copyExperienceBtn.addEventListener('click', async () => {
+      const text = (el) => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');
+      const jobs = Array.from(experienceEntries).map((entry) => ({
+        role: text(entry.querySelector('.entry-role')),
+        organization: text(entry.querySelector('.entry-org')),
+        period: text(entry.querySelector('.entry-period')),
+        location: text(entry.querySelector('.entry-location')),
+        highlights: Array.from(entry.querySelectorAll('.academic-bullets li')).map((li) => text(li)),
+      }));
+      const json = JSON.stringify({ professionalExperience: jobs }, null, 2);
+      try { await copyToClipboard(json); } catch (e) { /* ignore */ }
+      flashCopied(copyExperienceBtn, 'Copy as JSON');
+    });
+  }
+
+  const copyBtn = document.getElementById('copy-keywords-btn');
+  const keywordsList = document.querySelector('.keywords-list');
+  if (copyBtn && keywordsList) {
+    const copyIcon = copyBtn.querySelector('img');
+    copyBtn.addEventListener('click', async () => {
+      const text = keywordsList.textContent
+        .split('\u00b7')
+        .map((s) => s.trim())
+        .filter(Boolean)
+        .join(', ');
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch (err) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch (e) { /* ignore */ }
+        document.body.removeChild(ta);
+      }
+      copyBtn.setAttribute('title', 'Copied!');
+      if (copyIcon) copyIcon.src = 'assets/check-icon.svg';
+      setTimeout(() => {
+        copyBtn.setAttribute('title', 'Copy keywords');
+        if (copyIcon) copyIcon.src = 'assets/copy-icon.svg';
+      }, 1500);
+    });
+  }
+
   const scrollToTopBtn = document.getElementById('scroll-to-top');
   if (scrollToTopBtn) {
     scrollToTopBtn.addEventListener('click', () => {

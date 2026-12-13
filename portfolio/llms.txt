@@ -8,7 +8,7 @@ A single-page, ArXiv preprint-styled CV built with semantic HTML, CSS, and vanil
 
 ## Contents
 
-- `index.html` — Full CV markup, Schema.org `Person` JSON-LD metadata, and sections: Masthead, Abstract & Career Metrics, Core Engineering Foundations, Professional Experience, Technical Projects, Technical Skills Matrix (Languages, Data Infrastructure, Tools, DevOps), Education & Certifications, and Footer (`#contact`) with public links (LinkedIn, GitHub, Discord, ORCID).
+- `index.html` — Full CV markup, Schema.org `Person` JSON-LD metadata, and sections: Masthead, Abstract & Career Metrics, Core Engineering Foundations, Professional Experience, Technical Projects, Technical Skills Matrix (Languages, Data Infrastructure, Tools, DevOps), Education & Certifications, and Footer (`#contact`) with public links (LinkedIn, GitHub, ORCID).
 - `css/style.css` — Preprint typography, layout, metrics styling, booktabs tables, and print styles.
 - `js/main.js` — Section scroll highlighting, mobile drawer navigation, scroll-to-top, and dynamic copyright year.
 

@@ -165,10 +165,10 @@ th,
 }
 
 .header-inner {
-  max-width: var(--journal-max);
+  max-width: none;
   height: 100%;
-  margin: 0 auto;
-  padding: 0 32px;
+  margin: 0;
+  padding: 0 20px 0 32px;
   display: flex;
   align-items: center;
   justify-content: flex-end;
@@ -267,6 +267,30 @@ th,
 .nav-export-icon {
   width: 16px;
   height: 17px;
+  display: block;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.copy-btn {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  margin-left: 10px;
+  padding: 2px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  line-height: 0;
+}
+
+.copy-btn:hover {
+  opacity: 0.7;
+}
+
+.copy-btn-icon {
+  width: 14px;
+  height: 14px;
   display: block;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
@@ -456,6 +480,35 @@ th,
   font-size: 11.5px;
 }
 
+.icon-link {
+  display: inline-flex;
+  align-items: center;
+  color: var(--d-text);
+  border-bottom: none;
+  padding: 2px;
+}
+
+.icon-link:hover {
+  color: var(--d-accent);
+  border-bottom: none;
+}
+
+.icon-link-svg {
+  width: 22px;
+  height: 22px;
+  display: block;
+}
+
+.icon-link-text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
 .bracket-link {
   color: var(--d-accent);
   font-weight: 500;
@@ -487,12 +540,9 @@ th,
    5. RULED ABSTRACT BOX & KEY METRICS STRIP
    ------------------------------------------------------------ */
 .abstract-box {
-  background-color: var(--d-surface2);
-  border-top: 1px solid var(--d-text);
-  border-bottom: 1px solid var(--d-text);
-  border-left: 1px solid var(--d-border);
-  border-right: 1px solid var(--d-border);
-  padding: 18px 22px 16px;
+  background-color: transparent;
+  border: none;
+  padding: 0;
   margin-bottom: 24px;
   border-radius: var(--d-radius);
   box-shadow: var(--d-shadow);
@@ -1211,12 +1261,79 @@ th,
    13. RESPONSIVE BREAKPOINTS
    ------------------------------------------------------------ */
 @media (max-width: 900px) {
-  .desktop-nav {
+  .desktop-nav,
+  .header-inner {
     display: none;
   }
 
-  .mobile-menu-btn {
-    display: inline-flex;
+  .abstract-portrait {
+    display: none;
+  }
+
+  .abstract-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .site-header {
+    height: 0;
+    border-bottom: none;
+  }
+
+  /* Floating bottom bar: 1 2 3 4 5 + PDF icon */
+  .mobile-nav,
+  .mobile-nav.open {
+    display: block;
+    position: fixed;
+    left: 50%;
+    bottom: 14px;
+    transform: translateX(-50%);
+    z-index: 1100;
+    width: auto;
+    max-width: calc(100vw - 24px);
+    background-color: var(--d-bg);
+    border: 1.5px solid var(--d-text);
+    box-shadow: 3px 3px 0 var(--d-text);
+  }
+
+  .mobile-nav-menu {
+    display: flex;
+    align-items: stretch;
+    gap: 0;
+    padding: 0;
+    margin: 0;
+    list-style: none;
+  }
+
+  .mobile-nav-menu li {
+    display: flex;
+  }
+
+  .mobile-nav-link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 40px;
+    height: 40px;
+    padding: 0 10px;
+    font-size: 14px;
+    border-bottom: none;
+    border-right: 1px solid var(--d-border);
+  }
+
+  .mobile-nav-menu li:last-child .mobile-nav-link {
+    border-right: none;
+  }
+
+  .mobile-export-btn {
+    width: auto;
+    background: none;
+    border: none;
+    border-left: 1px solid var(--d-border);
+    cursor: pointer;
+  }
+
+  body {
+    padding-bottom: 72px;
   }
 
   .metrics-strip {
@@ -1266,17 +1383,6 @@ th,
 
   .abstract-layout {
     grid-template-columns: 1fr;
-  }
-
-  .abstract-portrait {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  }
-
-  .portrait-img {
-    width: 84px;
-    height: 84px;
   }
 
   .brand-sub,

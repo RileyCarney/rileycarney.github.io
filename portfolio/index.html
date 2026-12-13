@@ -159,6 +159,7 @@
 
   <!-- Stylesheet -->
   <link rel="stylesheet" href="css/style.css?v=1.5" />
+  <link rel="stylesheet" href="css/print.css" media="print" />
   <link rel="stylesheet" href="../css/loader.css" />
 </head>
 <body>
@@ -192,27 +193,26 @@
         <a href="#projects" class="nav-link">&sect;2 Projects</a>
         <a href="#skills" class="nav-link">&sect;3 Skills</a>
         <a href="#education" class="nav-link">&sect;4 Credentials</a>
+        <a href="#keywords" class="nav-link">&sect;5 Keywords</a>
         <button id="export-btn" class="nav-export-btn" type="button" aria-label="Export resume as PDF" title="Export as PDF">
           <img src="assets/pdf-icon.svg" alt="" class="nav-export-icon" width="16" height="17" />
         </button>
       </nav>
-
-      <button id="mobile-menu-btn" class="mobile-menu-btn" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="mobile-nav">
-        <span class="hamburger-line"></span>
-        <span class="hamburger-line"></span>
-        <span class="hamburger-line"></span>
-      </button>
     </div>
 
-    <!-- Mobile Navigation Drawer -->
+    <!-- Mobile floating bar -->
     <nav id="mobile-nav" class="mobile-nav" aria-label="Mobile Navigation">
       <ul class="mobile-nav-menu">
-        <li><a href="#hero" class="mobile-nav-link">0. Masthead &amp; Abstract</a></li>
-        <li><a href="#experience" class="mobile-nav-link">&sect;1 Experience</a></li>
-        <li><a href="#projects" class="mobile-nav-link">&sect;2 Projects</a></li>
-        <li><a href="#skills" class="mobile-nav-link">&sect;3 Skills</a></li>
-        <li><a href="#education" class="mobile-nav-link">&sect;4 Credentials</a></li>
-        <li><button id="mobile-export-btn" class="mobile-nav-link mobile-export-btn" type="button">Export</button></li>
+        <li><a href="#experience" class="mobile-nav-link" aria-label="Section 1: Experience">1</a></li>
+        <li><a href="#projects" class="mobile-nav-link" aria-label="Section 2: Projects">2</a></li>
+        <li><a href="#skills" class="mobile-nav-link" aria-label="Section 3: Skills">3</a></li>
+        <li><a href="#education" class="mobile-nav-link" aria-label="Section 4: Credentials">4</a></li>
+        <li><a href="#keywords" class="mobile-nav-link" aria-label="Section 5: Keywords">5</a></li>
+        <li>
+          <button id="mobile-export-btn" class="mobile-nav-link mobile-export-btn" type="button" aria-label="Export resume as PDF" title="Export as PDF">
+            <img src="assets/pdf-icon.svg" alt="" class="nav-export-icon" width="16" height="17" />
+          </button>
+        </li>
       </ul>
     </nav>
   </header>
@@ -236,9 +236,14 @@
         Seattle, Washington, USA
       </p>
       <div class="masthead-links">
-        <a href="https://www.linkedin.com/in/riley-carney" target="_blank" rel="noopener noreferrer" class="bracket-link">LinkedIn</a>
-        <a href="https://github.com/RileyCarney" target="_blank" rel="noopener noreferrer" class="bracket-link">GitHub</a>
-        <a href="https://discord.gg/GhMc5qKvJ9" target="_blank" rel="noopener noreferrer" class="bracket-link">Discord</a>
+        <a href="https://www.linkedin.com/in/riley-carney" target="_blank" rel="noopener noreferrer" class="icon-link" aria-label="LinkedIn" title="LinkedIn">
+          <svg class="icon-link-svg" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path fill="currentColor" d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
+          <span class="icon-link-text">LinkedIn</span>
+        </a>
+        <a href="https://github.com/RileyCarney" target="_blank" rel="noopener noreferrer" class="icon-link" aria-label="GitHub" title="GitHub">
+          <svg class="icon-link-svg" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>
+          <span class="icon-link-text">GitHub</span>
+        </a>
       </div>
     </section>
 
@@ -265,10 +270,6 @@
           <p>
             Experienced AI practitioner leading enterprise AI adoption and agentic workflow design. Ability to utilize cross-functional collaboration to deliver solutions that improve efficiency, reliability, and user satisfaction.
           </p>
-          <div class="abstract-keywords">
-            <strong>Keywords:</strong>
-            <span>Systems Engineering; Data Infrastructure; SQL; PowerShell; Microsoft Azure; SailPoint IdentityIQ; Agentic Workflows; AI Adoption.</span>
-          </div>
         </div>
       </div>
     </div>
@@ -280,6 +281,9 @@
       <h2 id="experience-heading" class="section-heading">
         <span class="section-num">1.</span>
         Professional Experience
+        <button id="copy-experience-btn" class="copy-btn" type="button" aria-label="Copy professional experience as JSON" title="Copy as JSON">
+          <img src="assets/copy-icon.svg" alt="" class="copy-btn-icon" width="14" height="14" />
+        </button>
       </h2>
 
       <div class="experience-list">
@@ -308,9 +312,6 @@
               <li>Acted as technical liaison across internal stakeholders and product teams to deliver system enhancements.</li>
               <li>Contributed to KPI reporting and analysis to optimize staffing and resource allocation.</li>
             </ul>
-            <p class="inline-tags">
-              <strong>Keywords:</strong> SQL &middot; PowerShell &middot; Internal APIs &middot; Agentic Workflows &middot; AI Adoption &middot; Ecosystem Triage &middot; KPI Analytics &middot; Infrastructure Planning
-            </p>
           </div>
         </article>
 
@@ -333,9 +334,6 @@
               <li>Improved resolution times and system reliability through proactive monitoring and escalation management.</li>
               <li>Led staffing initiative to ensure around-the-clock service for a multi-tiered support structure.</li>
             </ul>
-            <p class="inline-tags">
-              <strong>Keywords:</strong> PowerShell &middot; Application Modernization &middot; Executive Support &middot; Proactive Monitoring &middot; ITSM &middot; Technical Mentorship
-            </p>
           </div>
         </article>
 
@@ -355,9 +353,6 @@
               <li>Conducted system audits and optimized provisioning scripts, enhancing IAM system integrity and efficiency.</li>
               <li>Migrated and audited a user base of over 500,000 objects onto SailPoint IIQ.</li>
             </ul>
-            <p class="inline-tags">
-              <strong>Keywords:</strong> SailPoint IdentityIQ &middot; PowerShell Modules &middot; IAM Governance &middot; System Audits &middot; Large-Scale Migration
-            </p>
           </div>
         </article>
 
@@ -377,9 +372,6 @@
               <li>Mined and cleaned over 5 million data points from NPPES for provider accuracy within reconciliation.</li>
               <li>Invented custom algorithms to process healthcare data and comply with HIPAA requirements.</li>
             </ul>
-            <p class="inline-tags">
-              <strong>Keywords:</strong> VBA &middot; Microsoft Excel &middot; Data Modeling &middot; HIPAA Compliance &middot; NPPES Data &middot; Algorithm Design
-            </p>
           </div>
         </article>
 
@@ -400,48 +392,39 @@
         <!-- Project 1 -->
         <article class="project-entry">
           <div class="project-meta">
-            <span class="project-year">2.1 &middot; 2026</span>
+            <span class="project-year">2.1</span>
             <span>Enterprise AI / Infrastructure</span>
           </div>
           <h3 class="project-title">ZRL Infrastructure Project</h3>
-          <p class="project-caption">IT Lead for AI Adoption &bull; Zoetis</p>
+          <p class="project-caption">IT Lead for AI Adoption &bull; Zoetis &bull; 2026</p>
           <p class="project-body">
             Serve as AI specialist within the company to promote workflow automation and business efficiency. Develops agentic workflows for documentation, telemetry, and reducing turn-around time.
-          </p>
-          <p class="inline-tags">
-            AI Adoption &middot; Agentic Workflows &middot; SLA Optimization &middot; Laboratory IT
           </p>
         </article>
 
         <!-- Project 2 -->
         <article class="project-entry">
           <div class="project-meta">
-            <span class="project-year">2.2 &middot; 2023</span>
+            <span class="project-year">2.2</span>
             <span>Diagnostics &amp; Monitoring</span>
           </div>
           <h3 class="project-title">Internal Analytics Toolkit</h3>
-          <p class="project-caption">Engineering Diagnostics &bull; Zoetis</p>
+          <p class="project-caption">Engineering Diagnostics &bull; Zoetis &bull; 2023</p>
           <p class="project-body">
             Created PowerShell automation modules alongside .SQL queries for proactive system monitoring and real-time analytics. Reduced multiple workflow processes time significantly.
-          </p>
-          <p class="inline-tags">
-            SQL Server &middot; PowerShell Modules &middot; Proactive Triage &middot; Incident Response (&minus;40%)
           </p>
         </article>
 
         <!-- Project 3 -->
         <article class="project-entry">
           <div class="project-meta">
-            <span class="project-year">2.3 &middot; 2019</span>
+            <span class="project-year">2.3</span>
             <span>Identity &amp; Access Governance</span>
           </div>
           <h3 class="project-title">IAM Automation System</h3>
-          <p class="project-caption">SailPoint Engineering &bull; Providence</p>
+          <p class="project-caption">SailPoint Engineering &bull; Providence &bull; 2019</p>
           <p class="project-body">
             Built custom provisioning tools within Java and PowerShell for SailPoint IdentityIQ. Strove to improve account provisioning accuracy, harden governance controls, and reduce repetitive steps across 500,000+ objects.
-          </p>
-          <p class="inline-tags">
-            SailPoint IdentityIQ &middot; PowerShell &middot; Java &middot; IAM Automation
           </p>
         </article>
 
@@ -455,6 +438,9 @@
       <h2 id="skills-heading" class="section-heading">
         <span class="section-num">3.</span>
         Engineering Skills Matrix
+        <button id="copy-skills-btn" class="copy-btn" type="button" aria-label="Copy skills matrix as JSON" title="Copy as JSON">
+          <img src="assets/copy-icon.svg" alt="" class="copy-btn-icon" width="14" height="14" />
+        </button>
       </h2>
 
       <div class="table-wrap">
@@ -502,6 +488,9 @@
       <h2 id="education-heading" class="section-heading">
         <span class="section-num">4.</span>
         Education &amp; Professional Accreditations
+        <button id="copy-education-btn" class="copy-btn" type="button" aria-label="Copy education and certifications as JSON" title="Copy as JSON">
+          <img src="assets/copy-icon.svg" alt="" class="copy-btn-icon" width="14" height="14" />
+        </button>
       </h2>
 
       <!-- Table 2: Academic Degrees -->
@@ -608,6 +597,22 @@
       </div>
     </section>
 
+    <!-- ====================================================
+         SECTION 5: KEYWORDS
+         ==================================================== -->
+    <section id="keywords" class="journal-section" aria-labelledby="keywords-heading">
+      <h2 id="keywords-heading" class="section-heading">
+        <span class="section-num">5.</span>
+        Keywords
+        <button id="copy-keywords-btn" class="copy-btn" type="button" aria-label="Copy keywords to clipboard" title="Copy keywords">
+          <img src="assets/copy-icon.svg" alt="" class="copy-btn-icon" width="14" height="14" />
+        </button>
+      </h2>
+      <p class="inline-tags keywords-list">
+        Systems Engineering &middot; Data Infrastructure &middot; SQL &middot; SQL Server &middot; PowerShell &middot; Java &middot; VBA &middot; Microsoft Azure &middot; SailPoint IdentityIQ &middot; IAM Governance &middot; IAM Automation &middot; Agentic Workflows &middot; AI Adoption &middot; SLA Optimization &middot; Internal APIs &middot; KPI Analytics &middot; Infrastructure Planning &middot; Ecosystem Triage &middot; Proactive Monitoring &middot; ITSM &middot; Application Modernization &middot; Executive Support &middot; Technical Mentorship &middot; System Audits &middot; Large-Scale Migration &middot; Data Modeling &middot; HIPAA Compliance &middot; Algorithm Design
+      </p>
+    </section>
+
   </main>
 
   <!-- ====================================================
@@ -622,7 +627,6 @@
       <div class="footer-links">
         <a href="https://www.linkedin.com/in/riley-carney" target="_blank" rel="noopener noreferrer">LinkedIn</a>
         <a href="https://github.com/RileyCarney" target="_blank" rel="noopener noreferrer">GitHub</a>
-        <a href="https://discord.gg/GhMc5qKvJ9" target="_blank" rel="noopener noreferrer">Discord</a>
         <button id="scroll-to-top" class="btn-top" type="button" aria-label="Return to top of page">
           Top &uarr;
         </button>
