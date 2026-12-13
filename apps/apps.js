@@ -19,6 +19,14 @@
     cacheTtlMs: 5 * 60 * 1000
   };
 
+  // Optional display name overrides per application slug
+  const APP_TITLES = {
+    'dashboard-design': 'UI Skill Markdowns - Dashboards',
+    'har-analyzer': '.har Analyzer',
+    'rc-travel': 'Travel Planner',
+    'rc-typing': 'Typist (WPM)'
+  };
+
   // Category tags per application slug
   const APP_TAGS = {
     'dashboard-design': ['AI', 'UI'],
@@ -472,7 +480,7 @@
       slug: seed.slug,
       entry: seed.entry,
       url: relUrl,
-      title: seed.linkLabel || slugToTitle(seed.slug),
+      title: APP_TITLES[seed.slug] || seed.linkLabel || slugToTitle(seed.slug),
       description: '',
       fileCount: typeof seed.fileCount === 'number' ? seed.fileCount : null,
       folderBytes: typeof seed.folderBytes === 'number' ? seed.folderBytes : null,
@@ -509,9 +517,13 @@
       if (resp.ok) {
         const doc = new DOMParser().parseFromString(html, 'text/html');
         const rawTitle = doc.querySelector('title') ? doc.querySelector('title').textContent : '';
-        record.title = cleanTitle(rawTitle, seed.slug);
-        if (seed.linkLabel && record.title.toLowerCase() === seed.slug.toLowerCase() && seed.linkLabel.toLowerCase() !== record.title.toLowerCase()) {
-          record.title = record.title + ' — ' + seed.linkLabel;
+        if (APP_TITLES[seed.slug]) {
+          record.title = APP_TITLES[seed.slug];
+        } else {
+          record.title = cleanTitle(rawTitle, seed.slug);
+          if (seed.linkLabel && record.title.toLowerCase() === seed.slug.toLowerCase() && seed.linkLabel.toLowerCase() !== record.title.toLowerCase()) {
+            record.title = record.title + ' — ' + seed.linkLabel;
+          }
         }
 
         const metaDesc = doc.querySelector('meta[name="description"]');
