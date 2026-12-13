@@ -19,13 +19,15 @@ ehthumbs.db
 Thumbs.db
 desktop.ini
 
-# Editor & IDE Directories
+# Development directories
 .vscode/
 .idea/
 *.swp
 *.swo
 *~
-.deepcode/
+**/.deepcode/**
+**/.agents/**
+**/.cache/**
 
 # Node / Scratch / Temp
 node_modules/
@@ -38,3 +40,4 @@ scratch/
 !.env.example  # (Optional: allows committing a safe template file)
 *.pem
 secrets.json
+**/agy-history/**

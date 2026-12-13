@@ -64,7 +64,7 @@
   // --- Helpers matching Python models.py & routes.py ---
 
   function sanitizeDisplayName(name) {
-    if (!name) return 'Anonymous Typist';
+    if (!name) return 'Anonymous';
     const normalized = String(name).normalize('NFC');
     let cleaned = '';
     for (const ch of normalized) {
@@ -83,7 +83,7 @@
       cleaned += ch;
     }
     const collapsed = cleaned.trim().replace(/\s+/g, ' ');
-    if (!collapsed) return 'Anonymous Typist';
+    if (!collapsed) return 'Anonymous';
     return collapsed.slice(0, 64);
   }
 
@@ -556,7 +556,7 @@
       if (!settings) {
         this.storage.setJson(STORAGE_KEYS.SETTINGS, {
           publish_to_registry: true,
-          default_cert_name: 'Anonymous Typist',
+          default_cert_name: 'Anonymous',
           registry_url: ''
         });
       }
@@ -681,7 +681,7 @@
 
       const keystrokeLogSha256 = RCCrypto.canonicalJsonHash(normalizedEvents);
       const settings = this.getSettings();
-      const chosenName = subject_name || settings.default_cert_name || 'Anonymous Typist';
+      const chosenName = subject_name || settings.default_cert_name || 'Anonymous';
       const sanitizedName = sanitizeDisplayName(chosenName);
 
       const certId = RCCrypto.randomUUID();
@@ -1008,7 +1008,7 @@
     getSettings() {
       return this.storage.getJson(STORAGE_KEYS.SETTINGS, {
         publish_to_registry: true,
-        default_cert_name: 'Anonymous Typist',
+        default_cert_name: 'Anonymous',
         registry_url: ''
       });
     }
