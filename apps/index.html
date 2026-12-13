@@ -23,10 +23,27 @@
     href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=JetBrains+Mono:wght@400;600;700&display=swap"
     rel="stylesheet"
   />
+  <link rel="stylesheet" href="../css/loader.css" />
   <link rel="stylesheet" href="apps.css" />
   <script src="arrive.js"></script>
 </head>
 <body>
+  <div id="site-loader" class="site-loader" role="status" aria-live="polite" aria-label="Loading page">
+    <div class="site-loader-center">
+      <div class="site-loader-icon-wrap">
+        <img src="../assets/logo-pixel.png" alt="Loading" class="site-loader-icon" width="64" height="64" />
+      </div>
+      <div class="site-loader-bar" aria-hidden="true">
+        <span class="site-loader-bar-seg"></span>
+        <span class="site-loader-bar-seg"></span>
+        <span class="site-loader-bar-seg"></span>
+        <span class="site-loader-bar-seg"></span>
+        <span class="site-loader-bar-seg"></span>
+        <span class="site-loader-bar-seg"></span>
+      </div>
+      <div class="site-loader-label">Loading...</div>
+    </div>
+  </div>
   <a href="#apps-table" class="skip-link">Skip to applications table</a>
 
   <main id="dashboard-stage" class="arch-retro tabular">
@@ -211,11 +228,53 @@
             </div>
           </section>
 
-          <!-- Secondary Retro Main Grid: Stepped Bitmap Telemetry Chart + Inspector & Log -->
+          <!-- Discovery Log Window -->
+          <section id="log-section" class="retro-inset log-panel" aria-label="Discovery Log">
+            <div class="panel-header-row">
+              <div class="panel-header-actions">
+                <strong>Log</strong>
+                <button
+                  id="btn-copy-log"
+                  class="retro-btn retro-btn-sm retro-icon-btn"
+                  type="button"
+                  title="Copy log to clipboard"
+                  aria-label="Copy log to clipboard"
+                >
+                  <svg class="icon-copy" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="miter">
+                    <rect x="5" y="5" width="9" height="9" />
+                    <path d="M11 5V2H2v9h3" />
+                  </svg>
+                  <svg class="icon-check" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter">
+                    <path d="M2.5 8.5l3.5 3.5 7.5-7.5" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <pre id="discovery-log" class="discovery-log mono" aria-live="polite"></pre>
+          </section>
+
+          <!-- Secondary Retro Main Grid: Stepped Bitmap Telemetry Chart + Inspector -->
           <section id="telemetry-section" class="retro-main-grid" aria-label="Benchmark Telemetry and Discovery Inspector">
             <div class="retro-inset telemetry-panel">
               <div class="panel-header-row">
-                <strong>Telemetry</strong>
+                <div class="panel-header-actions">
+                  <strong>Telemetry</strong>
+                  <button
+                    id="btn-copy-telemetry"
+                    class="retro-btn retro-btn-sm retro-icon-btn"
+                    type="button"
+                    title="Copy telemetry statistics as JSON"
+                    aria-label="Copy telemetry statistics as JSON"
+                  >
+                    <svg class="icon-copy" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="miter">
+                      <rect x="5" y="5" width="9" height="9" />
+                      <path d="M11 5V2H2v9h3" />
+                    </svg>
+                    <svg class="icon-check" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter">
+                      <path d="M2.5 8.5l3.5 3.5 7.5-7.5" />
+                    </svg>
+                  </button>
+                </div>
                 <div class="chart-legend mono">
                   <span class="legend-item"><span class="legend-swatch swatch-primary" aria-hidden="true"></span>Payload KB</span>
                   <span class="legend-item"><span class="legend-swatch swatch-secondary" aria-hidden="true"></span>Latency ms</span>
@@ -232,7 +291,24 @@
 
             <div class="retro-inset inspector-panel">
               <div class="panel-header-row">
-                <strong>Application Configuration</strong>
+                <div class="panel-header-actions">
+                  <strong>Application Configuration</strong>
+                  <button
+                    id="btn-copy-config"
+                    class="retro-btn retro-btn-sm retro-icon-btn"
+                    type="button"
+                    title="Copy Application Configuration as JSON"
+                    aria-label="Copy Application Configuration as JSON"
+                  >
+                    <svg class="icon-copy" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="miter">
+                      <rect x="5" y="5" width="9" height="9" />
+                      <path d="M11 5V2H2v9h3" />
+                    </svg>
+                    <svg class="icon-check" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter">
+                      <path d="M2.5 8.5l3.5 3.5 7.5-7.5" />
+                    </svg>
+                  </button>
+                </div>
                 <span id="inspector-slug" class="mono muted-note">none</span>
               </div>
               <div class="table-scroll">
@@ -248,8 +324,6 @@
                   </tbody>
                 </table>
               </div>
-              <div class="log-heading mono">LOG</div>
-              <pre id="discovery-log" class="discovery-log mono" aria-live="polite"></pre>
             </div>
           </section>
 
@@ -386,6 +460,7 @@
     </div>
   </noscript>
 
+  <script src="../js/loader.js" defer></script>
   <script src="apps.js" defer></script>
 </body>
 </html>

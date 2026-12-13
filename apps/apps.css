@@ -492,12 +492,18 @@ body.is-closing-to-landing #retro-win-frame {
 .panel-header-row {
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
+  align-items: center;
   flex-wrap: wrap;
   gap: 8px;
   margin-bottom: 7px;
   font-family: var(--d-font-head);
   font-size: 14px;
+}
+
+.panel-header-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .muted-note {
@@ -681,6 +687,30 @@ body.is-closing-to-landing #retro-win-frame {
 .retro-btn-sm {
   padding: 2px 6px;
   font-size: 11px;
+}
+
+.retro-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 4px;
+  line-height: 1;
+}
+
+.retro-icon-btn .icon-check {
+  display: none;
+}
+
+.retro-icon-btn.is-copied {
+  color: var(--d-accent);
+}
+
+.retro-icon-btn.is-copied .icon-copy {
+  display: none;
+}
+
+.retro-icon-btn.is-copied .icon-check {
+  display: block;
 }
 
 /* ==========================================================================
@@ -1049,6 +1079,12 @@ button.retro-tag-btn.is-active {
 
 .inspector-table td {
   word-break: break-word;
+}
+
+.log-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 
 .log-heading {
