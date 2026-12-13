@@ -1,0 +1,502 @@
+[
+  {
+    "id": "wa-seattle-downtown",
+    "code": "WA",
+    "name": "Seattle — Downtown & Waterfront",
+    "country": "US",
+    "type": "PNW Ultra",
+    "path": "pnw/wa-seattle-downtown.png",
+    "sizeKB": 517.5,
+    "width": 768,
+    "height": 768,
+    "zoom": 16,
+    "colors": 192,
+    "metersPerPx": 1.61,
+    "source": "USGS Imagery z=16 (Public Domain)",
+    "bbox": [
+      -122.33826,
+      47.60246,
+      -122.32178,
+      47.61357
+    ],
+    "center": [
+      47.6062,
+      -122.3321
+    ]
+  },
+  {
+    "id": "wa-seattle-center",
+    "code": "WA",
+    "name": "Seattle — Space Needle & Seattle Center",
+    "country": "US",
+    "type": "PNW Ultra",
+    "path": "pnw/wa-seattle-center.png",
+    "sizeKB": 488.5,
+    "width": 768,
+    "height": 768,
+    "zoom": 16,
+    "colors": 192,
+    "metersPerPx": 1.61,
+    "source": "USGS Imagery z=16 (Public Domain)",
+    "bbox": [
+      -122.36023,
+      47.61357,
+      -122.34375,
+      47.62468
+    ],
+    "center": [
+      47.6205,
+      -122.3493
+    ]
+  },
+  {
+    "id": "wa-seattle-capitolhill",
+    "code": "WA",
+    "name": "Seattle — Capitol Hill & Lake Union",
+    "country": "US",
+    "type": "PNW Ultra",
+    "path": "pnw/wa-seattle-capitolhill.png",
+    "sizeKB": 508.9,
+    "width": 768,
+    "height": 768,
+    "zoom": 16,
+    "colors": 192,
+    "metersPerPx": 1.61,
+    "source": "USGS Imagery z=16 (Public Domain)",
+    "bbox": [
+      -122.33276,
+      47.62098,
+      -122.31628,
+      47.63208
+    ],
+    "center": [
+      47.6253,
+      -122.3222
+    ]
+  },
+  {
+    "id": "wa-seattle-stadiums",
+    "code": "WA",
+    "name": "Seattle — Stadiums & Pioneer Square",
+    "country": "US",
+    "type": "PNW Ultra",
+    "path": "pnw/wa-seattle-stadiums.png",
+    "sizeKB": 504.6,
+    "width": 768,
+    "height": 768,
+    "zoom": 16,
+    "colors": 192,
+    "metersPerPx": 1.61,
+    "source": "USGS Imagery z=16 (Public Domain)",
+    "bbox": [
+      -122.33826,
+      47.59135,
+      -122.32178,
+      47.60246
+    ],
+    "center": [
+      47.5952,
+      -122.3316
+    ]
+  },
+  {
+    "id": "wa-bellevue-dt",
+    "code": "WA",
+    "name": "Bellevue — Downtown",
+    "country": "US",
+    "type": "PNW Ultra",
+    "path": "pnw/wa-bellevue-dt.png",
+    "sizeKB": 501.0,
+    "width": 768,
+    "height": 768,
+    "zoom": 16,
+    "colors": 192,
+    "metersPerPx": 1.61,
+    "source": "USGS Imagery z=16 (Public Domain)",
+    "bbox": [
+      -122.20093,
+      47.60987,
+      -122.18445,
+      47.62098
+    ],
+    "center": [
+      47.6148,
+      -122.193
+    ]
+  },
+  {
+    "id": "wa-tacoma-dt",
+    "code": "WA",
+    "name": "Tacoma — Downtown & Foss Waterway",
+    "country": "US",
+    "type": "PNW Ultra",
+    "path": "pnw/wa-tacoma-dt.png",
+    "sizeKB": 511.5,
+    "width": 768,
+    "height": 768,
+    "zoom": 16,
+    "colors": 192,
+    "metersPerPx": 1.62,
+    "source": "USGS Imagery z=16 (Public Domain)",
+    "bbox": [
+      -122.45361,
+      47.24568,
+      -122.43713,
+      47.25686
+    ],
+    "center": [
+      47.2529,
+      -122.4443
+    ]
+  },
+  {
+    "id": "wa-spokane-dt",
+    "code": "WA",
+    "name": "Spokane — Downtown & Riverfront Park",
+    "country": "US",
+    "type": "PNW Ultra",
+    "path": "pnw/wa-spokane-dt.png",
+    "sizeKB": 470.3,
+    "width": 768,
+    "height": 768,
+    "zoom": 16,
+    "colors": 192,
+    "metersPerPx": 1.61,
+    "source": "USGS Imagery z=16 (Public Domain)",
+    "bbox": [
+      -117.42737,
+      47.65429,
+      -117.41089,
+      47.66539
+    ],
+    "center": [
+      47.6615,
+      -117.4208
+    ]
+  },
+  {
+    "id": "wa-bellingham-dt",
+    "code": "WA",
+    "name": "Bellingham — Downtown & Waterfront",
+    "country": "US",
+    "type": "PNW Ultra",
+    "path": "pnw/wa-bellingham-dt.png",
+    "sizeKB": 504.2,
+    "width": 768,
+    "height": 768,
+    "zoom": 16,
+    "colors": 192,
+    "metersPerPx": 1.57,
+    "source": "USGS Imagery z=16 (Public Domain)",
+    "bbox": [
+      -122.48657,
+      48.74532,
+      -122.47009,
+      48.75619
+    ],
+    "center": [
+      48.7519,
+      -122.4787
+    ]
+  },
+  {
+    "id": "wa-olympia-capitol",
+    "code": "WA",
+    "name": "Olympia — Downtown & Capitol Campus",
+    "country": "US",
+    "type": "PNW Ultra",
+    "path": "pnw/wa-olympia-capitol.png",
+    "sizeKB": 452.3,
+    "width": 768,
+    "height": 768,
+    "zoom": 16,
+    "colors": 192,
+    "metersPerPx": 1.63,
+    "source": "USGS Imagery z=16 (Public Domain)",
+    "bbox": [
+      -122.90955,
+      47.03269,
+      -122.89307,
+      47.04393
+    ],
+    "center": [
+      47.0379,
+      -122.9007
+    ]
+  },
+  {
+    "id": "wa-everett-marina",
+    "code": "WA",
+    "name": "Everett — Downtown & Marina",
+    "country": "US",
+    "type": "PNW Ultra",
+    "path": "pnw/wa-everett-marina.png",
+    "sizeKB": 498.6,
+    "width": 768,
+    "height": 768,
+    "zoom": 16,
+    "colors": 192,
+    "metersPerPx": 1.6,
+    "source": "USGS Imagery z=16 (Public Domain)",
+    "bbox": [
+      -122.21191,
+      47.97521,
+      -122.19543,
+      47.98625
+    ],
+    "center": [
+      47.979,
+      -122.2021
+    ]
+  },
+  {
+    "id": "wa-redmond-dt",
+    "code": "WA",
+    "name": "Redmond — Downtown & Sammamish River",
+    "country": "US",
+    "type": "PNW Ultra",
+    "path": "pnw/wa-redmond-dt.png",
+    "sizeKB": 506.7,
+    "width": 768,
+    "height": 768,
+    "zoom": 16,
+    "colors": 192,
+    "metersPerPx": 1.61,
+    "source": "USGS Imagery z=16 (Public Domain)",
+    "bbox": [
+      -122.12952,
+      47.66909,
+      -122.11304,
+      47.68018
+    ],
+    "center": [
+      47.674,
+      -122.1215
+    ]
+  },
+  {
+    "id": "wa-vancouver-dt",
+    "code": "WA",
+    "name": "Vancouver, WA — Downtown & Waterfront",
+    "country": "US",
+    "type": "PNW Ultra",
+    "path": "pnw/wa-vancouver-dt.png",
+    "sizeKB": 482.3,
+    "width": 768,
+    "height": 768,
+    "zoom": 16,
+    "colors": 192,
+    "metersPerPx": 1.67,
+    "source": "USGS Imagery z=16 (Public Domain)",
+    "bbox": [
+      -122.67883,
+      45.62172,
+      -122.66235,
+      45.63325
+    ],
+    "center": [
+      45.6272,
+      -122.6716
+    ]
+  },
+  {
+    "id": "wa-yakima-dt",
+    "code": "WA",
+    "name": "Yakima — Downtown",
+    "country": "US",
+    "type": "PNW Ultra",
+    "path": "pnw/wa-yakima-dt.png",
+    "sizeKB": 513.6,
+    "width": 768,
+    "height": 768,
+    "zoom": 16,
+    "colors": 192,
+    "metersPerPx": 1.64,
+    "source": "USGS Imagery z=16 (Public Domain)",
+    "bbox": [
+      -120.51453,
+      46.59662,
+      -120.49805,
+      46.60794
+    ],
+    "center": [
+      46.6021,
+      -120.5059
+    ]
+  },
+  {
+    "id": "wa-tricities-kennewick",
+    "code": "WA",
+    "name": "Tri-Cities — Kennewick & Columbia River",
+    "country": "US",
+    "type": "PNW Ultra",
+    "path": "pnw/wa-tricities-kennewick.png",
+    "sizeKB": 471.9,
+    "width": 768,
+    "height": 768,
+    "zoom": 16,
+    "colors": 192,
+    "metersPerPx": 1.65,
+    "source": "USGS Imagery z=16 (Public Domain)",
+    "bbox": [
+      -119.14673,
+      46.20645,
+      -119.13025,
+      46.21785
+    ],
+    "center": [
+      46.2112,
+      -119.1372
+    ]
+  },
+  {
+    "id": "bc-vancouver-downtown",
+    "code": "CA-BC",
+    "name": "Vancouver, BC — Downtown & Coal Harbour",
+    "country": "CA",
+    "type": "PNW Ultra",
+    "path": "pnw/bc-vancouver-downtown.png",
+    "sizeKB": 490.5,
+    "width": 768,
+    "height": 768,
+    "zoom": 16,
+    "colors": 192,
+    "metersPerPx": 1.88,
+    "source": "DataBC WMS Ortho (1999 50cm, Open Gov Licence BC)",
+    "bbox": [
+      -123.12992,
+      49.27953,
+      -123.11008,
+      49.29247
+    ],
+    "center": [
+      49.286,
+      -123.12
+    ]
+  },
+  {
+    "id": "bc-vancouver-stanley",
+    "code": "CA-BC",
+    "name": "Vancouver, BC — Stanley Park & Lions Gate",
+    "country": "CA",
+    "type": "PNW Ultra",
+    "path": "pnw/bc-vancouver-stanley.png",
+    "sizeKB": 511.1,
+    "width": 768,
+    "height": 768,
+    "zoom": 16,
+    "colors": 192,
+    "metersPerPx": 2.21,
+    "source": "DataBC WMS Ortho (1999 50cm, Open Gov Licence BC)",
+    "bbox": [
+      -123.15601,
+      49.29666,
+      -123.13259,
+      49.31194
+    ],
+    "center": [
+      49.3043,
+      -123.1443
+    ]
+  },
+  {
+    "id": "bc-vancouver-falsecreek",
+    "code": "CA-BC",
+    "name": "Vancouver, BC — Kitsilano & Granville Island",
+    "country": "CA",
+    "type": "PNW Ultra",
+    "path": "pnw/bc-vancouver-falsecreek.png",
+    "sizeKB": 499.7,
+    "width": 768,
+    "height": 768,
+    "zoom": 16,
+    "colors": 192,
+    "metersPerPx": 1.95,
+    "source": "DataBC WMS Ortho (1999 50cm, Open Gov Licence BC)",
+    "bbox": [
+      -123.14633,
+      49.26456,
+      -123.12567,
+      49.27804
+    ],
+    "center": [
+      49.2713,
+      -123.136
+    ]
+  },
+  {
+    "id": "bc-vancouver-ubc",
+    "code": "CA-BC",
+    "name": "Vancouver, BC — UBC & Point Grey",
+    "country": "CA",
+    "type": "PNW Ultra",
+    "path": "pnw/bc-vancouver-ubc.png",
+    "sizeKB": 522.5,
+    "width": 768,
+    "height": 768,
+    "zoom": 16,
+    "colors": 192,
+    "metersPerPx": 2.21,
+    "source": "DataBC WMS Ortho (1999 50cm, Open Gov Licence BC)",
+    "bbox": [
+      -123.2577,
+      49.25296,
+      -123.2343,
+      49.26824
+    ],
+    "center": [
+      49.2606,
+      -123.246
+    ]
+  },
+  {
+    "id": "bc-vancouver-yvr",
+    "code": "CA-BC",
+    "name": "Vancouver, BC — YVR Airport & Richmond",
+    "country": "CA",
+    "type": "PNW Ultra",
+    "path": "pnw/bc-vancouver-yvr.png",
+    "sizeKB": 490.3,
+    "width": 768,
+    "height": 768,
+    "zoom": 16,
+    "colors": 192,
+    "metersPerPx": 2.86,
+    "source": "DataBC WMS Ortho (1999 50cm, Open Gov Licence BC)",
+    "bbox": [
+      -123.19432,
+      49.18482,
+      -123.16408,
+      49.20458
+    ],
+    "center": [
+      49.1947,
+      -123.1792
+    ]
+  },
+  {
+    "id": "bc-burnaby-metrotown",
+    "code": "CA-BC",
+    "name": "Burnaby — Metrotown (2009 20cm Ortho)",
+    "country": "CA",
+    "type": "PNW Ultra",
+    "path": "pnw/bc-burnaby-metrotown.png",
+    "sizeKB": 534.0,
+    "width": 768,
+    "height": 768,
+    "zoom": 16,
+    "colors": 192,
+    "metersPerPx": 1.69,
+    "source": "DataBC WMS Ortho (2009 20cm, Open Gov Licence BC)",
+    "bbox": [
+      -123.00794,
+      49.22176,
+      -122.99006,
+      49.23344
+    ],
+    "center": [
+      49.2276,
+      -122.999
+    ]
+  }
+]

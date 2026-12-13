@@ -362,7 +362,7 @@
     // 3. PERFORMANCE
     // ----------------------------------------------------------
     function checkSlowRequests(entries, pages, meta, thresholds, ctx) {
-      var cutoff = Math.max(thresholds.slowRequestMs, ctx.p95Ms > thresholds.slowRequestMs ? thresholds.slowRequestMs : thresholds.slowRequestMs);
+      var cutoff = thresholds.slowRequestMs;
       var hits = entries.filter(function (e) { return e.time >= cutoff; });
       if (!hits.length) return [];
       var hasVerySlow = hits.some(function (e) { return e.time >= thresholds.verySlowRequestMs; });
@@ -701,7 +701,7 @@
         if (distinctUrls.size < thresholds.nPlusOneMinCount) return;
         list.sort(function (a, b) { return a.startedMs - b.startedMs; });
         var span = list[list.length - 1].startedMs - list[0].startedMs;
-        if (span <= thresholds.nPlusOneWindowMs || distinctUrls.size >= thresholds.nPlusOneMinCount) {
+        if (span <= thresholds.nPlusOneWindowMs) {
           patternCount++;
           list.forEach(function (e) { hits.push(e); });
         }

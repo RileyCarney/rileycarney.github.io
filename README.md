@@ -27,8 +27,8 @@ A high-performance, accessible, and minimalist single-page static site engineere
 6. **Technical Projects**: Flagship enterprise initiatives (**ZRL Infrastructure Project 2026**, **Internal Analytics Toolkit 2023**, **IAM Automation System 2019**).
 7. **Technical Skills Matrix**: Categorical grid covering Languages & Scripting, Data & Infrastructure, Tools & Platforms, and Engineering Practices.
 8. **Education & Certifications**: Academic degrees (**University of Washington** BS Mathematics, **Bellevue College** Mathematics DTA) and professional credentials (**Snowflake**, **Microsoft**, **Atlassian**, **Scrum Alliance CSPO**, and **The Walt Disney Company** certifications).
-10. **Direct Contact**: Fast communication channels (Email with one-click clipboard copy, Telephone, LinkedIn, and GitHub).
-11. **Site Footer**: Formal copyright and back-to-top navigation.
+9. **Direct Contact**: Fast communication channels (Email with one-click clipboard copy, Telephone, LinkedIn, and GitHub).
+10. **Site Footer**: Formal copyright and back-to-top navigation.
 
 ---
 
@@ -52,12 +52,15 @@ rileycarney.github.io/
 │   ├── css/style.css                        # Complete design system & print stylesheet
 │   └── js/main.js                           # Navigation controller & utilities
 ├── apps/
+│   ├── index.html                           # Dynamic application hub (APPS.EXE)
+│   ├── apps.css                             # Application hub styles
+│   ├── apps.js                              # GitHub tree discovery & runner engine
+│   ├── arrive.js                            # Pre-paint landing transition handoff
+│   ├── .Archive/is-it-true/                 # Archived code truthiness quiz
 │   ├── dashboard-design/                    # 100 Dashboard Designs
 │   ├── har-analyzer/                        # Client-side HAR Analyzer & Sanitizer
-│   ├── is-it-true/                          # Code truthiness quiz
+│   ├── rc-travel/                           # Travel Planner
 │   └── rc-typing/                           # WPM typing benchmark
-├── dashboard-design/, har-analyzer/,        # Lightweight redirect stubs for legacy app URLs
-│   is-it-true/, rc-typing/
 └── README.md                                # Documentation
 ```
 

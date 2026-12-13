@@ -25,24 +25,51 @@
   </svg>
 
   <aside id="category-sidebar" class="category-sidebar" aria-labelledby="category-sidebar-title">
+    <div class="category-sidebar-header">
+      <a href="../index.html" class="app-back-link" title="Go Back">
+        <span class="app-back-arrow" aria-hidden="true">&lt;</span>
+        <span class="app-back-text">Go Back</span>
+      </a>
+    </div>
+
     <h2 id="category-sidebar-title" class="category-sidebar-title">Category</h2>
 
     <ul id="category-list" class="category-list" aria-label="Category">
+      <li class="category-list-item">
+        <button type="button" class="category-item" data-category="conversational" data-label="Conversation" aria-pressed="false">
+          <span class="category-item-label">Conversation</span>
+        </button>
+      </li>
+      <li class="category-list-item">
+        <button type="button" class="category-item" data-category="reading" data-label="Encyclopedia" aria-pressed="false">
+          <span class="category-item-label">Encyclopedia</span>
+        </button>
+      </li>
+      <li class="category-list-item">
+        <button type="button" class="category-item" data-category="formal" data-label="Legal" aria-pressed="false">
+          <span class="category-item-label">Legal</span>
+        </button>
+      </li>
+      <li class="category-list-item">
+        <button type="button" class="category-item active" data-category="prose" data-label="Literature" aria-pressed="true">
+          <span class="category-item-label">Literature</span>
+        </button>
+      </li>
       <li class="category-list-item has-submenu">
         <button
           type="button"
-          class="category-item active"
+          class="category-item"
           data-category="code"
-          data-label="Programming Code"
-          aria-pressed="true"
-          aria-expanded="true"
+          data-label="Programming"
+          aria-pressed="false"
+          aria-expanded="false"
           aria-controls="code-language-submenu"
         >
-          <span class="category-item-label">Programming Code</span>
+          <span class="category-item-label">Programming</span>
           <span class="submenu-chevron" aria-hidden="true">&#9662;</span>
         </button>
 
-        <ul id="code-language-submenu" class="language-submenu" aria-label="Programming Language">
+        <ul id="code-language-submenu" class="language-submenu" aria-label="Programming Language" hidden>
           <li><button type="button" class="submenu-item active" data-language="python" data-label="Python" aria-pressed="true">Python</button></li>
           <li><button type="button" class="submenu-item" data-language="powershell" data-label="PowerShell" aria-pressed="false">PowerShell</button></li>
           <li><button type="button" class="submenu-item" data-language="cpp" data-label="C++" aria-pressed="false">C++</button></li>
@@ -53,28 +80,8 @@
         </ul>
       </li>
       <li class="category-list-item">
-        <button type="button" class="category-item" data-category="prose" data-label="Prose &amp; Literature" aria-pressed="false">
-          <span class="category-item-label">Prose &amp; Literature</span>
-        </button>
-      </li>
-      <li class="category-list-item">
-        <button type="button" class="category-item" data-category="reading" data-label="Reading &amp; Encyclopedic" aria-pressed="false">
-          <span class="category-item-label">Reading &amp; Encyclopedic</span>
-        </button>
-      </li>
-      <li class="category-list-item">
-        <button type="button" class="category-item" data-category="technical" data-label="Technical &amp; Scientific" aria-pressed="false">
-          <span class="category-item-label">Technical &amp; Scientific</span>
-        </button>
-      </li>
-      <li class="category-list-item">
-        <button type="button" class="category-item" data-category="formal" data-label="Formal &amp; Legal" aria-pressed="false">
-          <span class="category-item-label">Formal &amp; Legal</span>
-        </button>
-      </li>
-      <li class="category-list-item">
-        <button type="button" class="category-item" data-category="conversational" data-label="Conversational Dialogue" aria-pressed="false">
-          <span class="category-item-label">Conversational Dialogue</span>
+        <button type="button" class="category-item" data-category="technical" data-label="Scientific" aria-pressed="false">
+          <span class="category-item-label">Scientific</span>
         </button>
       </li>
     </ul>
@@ -136,7 +143,19 @@
           <div class="test-layout">
             <div class="test-main">
               <div class="test-toolbar">
-                <button type="button" id="new-passage-btn" class="btn">New Passage (Ctrl + Enter)</button>
+                <div class="new-test-wrap">
+                  <button type="button" id="new-passage-btn" class="btn">New Test</button>
+                  <span class="btn-shortcut" aria-label="Ctrl + Enter">
+                    <kbd class="keycap">Ctrl</kbd>
+                    <span class="keycap-plus" aria-hidden="true">+</span>
+                    <kbd class="keycap keycap-icon" aria-hidden="true">
+                      <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                        <path d="M13 3v6a2 2 0 0 1-2 2H3" />
+                        <path d="M6 8l-3 3 3 3" />
+                      </svg>
+                    </kbd>
+                  </span>
+                </div>
               </div>
 
               <!-- Passage Viewport -->
@@ -163,9 +182,9 @@
               Choose a password to derive the encryption key.
             </p>
             <div class="vault-form-row">
-              <input type="password" id="file-vault-passphrase" placeholder="Enter vault passphrase..." autocomplete="off" aria-label="Vault passphrase">
+              <input type="password" id="file-vault-passphrase" placeholder="Enter password" autocomplete="off" aria-label="Vault passphrase">
               <input type="password" id="file-vault-confirm" placeholder="Confirm passphrase..." autocomplete="off" aria-label="Confirm vault passphrase">
-              <button type="button" id="file-vault-submit-btn" class="btn">Unlock Vault</button>
+              <button type="button" id="file-vault-submit-btn" class="btn">Unlock Files</button>
             </div>
             <div class="focus-notice mt-sm" id="file-vault-status"></div>
           </div>
@@ -214,21 +233,16 @@
               <div>
                 <label class="checkbox-label">
                   <input type="checkbox" id="setting-auto-publish" class="checkbox-input">
-                  <strong>Auto-publish</strong>
+                  <strong>Save Data</strong>
                 </label>
                 <p class="muted-note setting-help-indent">
-                  When enabled, certificates are added to the history log.
+                  Check to save application data locally on your computer
                 </p>
               </div>
 
               <div>
                 <label for="setting-default-name" class="field-label-tight">Name</label>
                 <input type="text" id="setting-default-name" class="input-full" placeholder="e.g. Satoshi Typist">
-              </div>
-
-              <div>
-                <label for="setting-registry-url" class="field-label-tight">Public Registry URL (optional):</label>
-                <input type="text" id="setting-registry-url" class="input-full" placeholder="http://localhost:8001">
               </div>
 
               <div>
@@ -267,42 +281,8 @@
               </table>
             </div>
           </div>
-
-          <section id="application-information" class="passage-card card-mb" aria-labelledby="app-info-heading">
-            <h2 id="app-info-heading">Application Information</h2>
-            <div class="app-info-grid">
-              <div class="app-info-item">
-                <div class="app-info-label">Github</div>
-                <div class="app-info-value">rc-typing</div>
-              </div>
-              <div class="app-info-item">
-                <div class="app-info-label">Architecture</div>
-                <div class="app-info-value">Standalone Static HTML Benchmark</div>
-              </div>
-              <div class="app-info-item">
-                <div class="app-info-label">Canonical Serialization</div>
-                <div class="app-info-value">RFC 8785 Canonical JSON</div>
-              </div>
-              <div class="app-info-item">
-                <div class="app-info-label">Digital Signature</div>
-                <div class="app-info-value">Ed25519 (Local Browser Key)</div>
-              </div>
-              <div class="app-info-item">
-                <div class="app-info-label">Audit Log</div>
-                <div class="app-info-value" id="registry-log-badge">RFC 6962 Transparency Log</div>
-              </div>
-              <div class="app-info-item">
-                <div class="app-info-label">Encryption</div>
-                <div class="app-info-value" id="data-encryption-badge">AES-256-GCM + PBKDF2-HMAC-SHA256</div>
-              </div>
-            </div>
-          </section>
         </section>
       </main>
-
-      <footer class="footer">
-        <a href="https://carn.si" target="_blank" rel="noopener noreferrer">https://carn.si</a>
-      </footer>
     </div>
   </div>
 

@@ -415,10 +415,33 @@ body.is-closing-to-landing #retro-win-frame {
 }
 
 .menu-action:hover,
-.menu-action:focus-visible {
+.menu-action:focus-visible,
+.menu-submenu-trigger[aria-expanded="true"] {
   background: var(--d-accent);
   color: #ffffff;
   outline: none;
+}
+
+.menu-submenu-wrap {
+  position: relative;
+}
+
+.menu-submenu-trigger {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.menu-arrow {
+  font-size: 11px;
+  line-height: 1;
+}
+
+.menu-submenu {
+  top: -2px;
+  left: 100%;
+  min-width: 120px;
 }
 
 .menu-sep {

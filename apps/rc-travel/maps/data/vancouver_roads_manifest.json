@@ -1,0 +1,314 @@
+[
+  {
+    "id": "van-road-downtown",
+    "code": "CA-BC",
+    "name": "Downtown & West End (Vision Roads)",
+    "country": "CA",
+    "type": "Vision Roads",
+    "path": "vancouver-roads/van-road-downtown.png",
+    "sizeKB": 52.4,
+    "rawSatKB": 114.6,
+    "width": 512,
+    "height": 512,
+    "zoom": 16,
+    "colors": 5,
+    "metersPerPx": 5.27,
+    "source": "Vision Road Model on DataBC 50cm Ortho (Open Gov BC)",
+    "bbox": [
+      -123.14209,
+      49.27237,
+      -123.10491,
+      49.29663
+    ],
+    "center": [
+      49.2845,
+      -123.1235
+    ]
+  },
+  {
+    "id": "van-road-stanley",
+    "code": "CA-BC",
+    "name": "Stanley Park & Lions Gate (Vision Roads)",
+    "country": "CA",
+    "type": "Vision Roads",
+    "path": "vancouver-roads/van-road-stanley.png",
+    "sizeKB": 30.1,
+    "rawSatKB": 79.5,
+    "width": 512,
+    "height": 512,
+    "zoom": 16,
+    "colors": 5,
+    "metersPerPx": 6.05,
+    "source": "Vision Road Model on DataBC 50cm Ortho (Open Gov BC)",
+    "bbox": [
+      -123.16585,
+      49.28858,
+      -123.12315,
+      49.31642
+    ],
+    "center": [
+      49.3025,
+      -123.1445
+    ]
+  },
+  {
+    "id": "van-road-gastown",
+    "code": "CA-BC",
+    "name": "Gastown, Chinatown & Strathcona (Vision Roads)",
+    "country": "CA",
+    "type": "Vision Roads",
+    "path": "vancouver-roads/van-road-gastown.png",
+    "sizeKB": 45.9,
+    "rawSatKB": 99.0,
+    "width": 512,
+    "height": 512,
+    "zoom": 16,
+    "colors": 5,
+    "metersPerPx": 5.27,
+    "source": "Vision Road Model on DataBC 50cm Ortho (Open Gov BC)",
+    "bbox": [
+      -123.11509,
+      49.26937,
+      -123.07791,
+      49.29363
+    ],
+    "center": [
+      49.2815,
+      -123.0965
+    ]
+  },
+  {
+    "id": "van-road-yaletown",
+    "code": "CA-BC",
+    "name": "Yaletown & False Creek (Vision Roads)",
+    "country": "CA",
+    "type": "Vision Roads",
+    "path": "vancouver-roads/van-road-yaletown.png",
+    "sizeKB": 57.8,
+    "rawSatKB": 127.1,
+    "width": 512,
+    "height": 512,
+    "zoom": 16,
+    "colors": 5,
+    "metersPerPx": 5.27,
+    "source": "Vision Road Model on DataBC 50cm Ortho (Open Gov BC)",
+    "bbox": [
+      -123.13509,
+      49.26037,
+      -123.09791,
+      49.28463
+    ],
+    "center": [
+      49.2725,
+      -123.1165
+    ]
+  },
+  {
+    "id": "van-road-kits",
+    "code": "CA-BC",
+    "name": "Kitsilano & Granville Island (Vision Roads)",
+    "country": "CA",
+    "type": "Vision Roads",
+    "path": "vancouver-roads/van-road-kits.png",
+    "sizeKB": 46.2,
+    "rawSatKB": 109.8,
+    "width": 512,
+    "height": 512,
+    "zoom": 16,
+    "colors": 5,
+    "metersPerPx": 6.05,
+    "source": "Vision Road Model on DataBC 50cm Ortho (Open Gov BC)",
+    "bbox": [
+      -123.17434,
+      49.25558,
+      -123.13166,
+      49.28342
+    ],
+    "center": [
+      49.2695,
+      -123.153
+    ]
+  },
+  {
+    "id": "van-road-ubc",
+    "code": "CA-BC",
+    "name": "UBC & Point Grey (Vision Roads)",
+    "country": "CA",
+    "type": "Vision Roads",
+    "path": "vancouver-roads/van-road-ubc.png",
+    "sizeKB": 43.2,
+    "rawSatKB": 112.7,
+    "width": 512,
+    "height": 512,
+    "zoom": 16,
+    "colors": 5,
+    "metersPerPx": 6.84,
+    "source": "Vision Road Model on DataBC 50cm Ortho (Open Gov BC)",
+    "bbox": [
+      -123.26509,
+      49.24728,
+      -123.21691,
+      49.27872
+    ],
+    "center": [
+      49.263,
+      -123.241
+    ]
+  },
+  {
+    "id": "van-road-mtpleasant",
+    "code": "CA-BC",
+    "name": "Mount Pleasant & Commercial Dr (Vision Roads)",
+    "country": "CA",
+    "type": "Vision Roads",
+    "path": "vancouver-roads/van-road-mtpleasant.png",
+    "sizeKB": 59.0,
+    "rawSatKB": 136.2,
+    "width": 512,
+    "height": 512,
+    "zoom": 16,
+    "colors": 5,
+    "metersPerPx": 6.84,
+    "source": "Vision Road Model on DataBC 50cm Ortho (Open Gov BC)",
+    "bbox": [
+      -123.10809,
+      49.24928,
+      -123.05991,
+      49.28072
+    ],
+    "center": [
+      49.265,
+      -123.084
+    ]
+  },
+  {
+    "id": "van-road-qe-oakridge",
+    "code": "CA-BC",
+    "name": "Queen Elizabeth Park & Oakridge (Vision Roads)",
+    "country": "CA",
+    "type": "Vision Roads",
+    "path": "vancouver-roads/van-road-qe-oakridge.png",
+    "sizeKB": 58.8,
+    "rawSatKB": 140.5,
+    "width": 512,
+    "height": 512,
+    "zoom": 16,
+    "colors": 5,
+    "metersPerPx": 6.84,
+    "source": "Vision Road Model on DataBC 50cm Ortho (Open Gov BC)",
+    "bbox": [
+      -123.14058,
+      49.22078,
+      -123.09242,
+      49.25222
+    ],
+    "center": [
+      49.2365,
+      -123.1165
+    ]
+  },
+  {
+    "id": "van-road-kerrisdale",
+    "code": "CA-BC",
+    "name": "Kerrisdale & Shaughnessy (Vision Roads)",
+    "country": "CA",
+    "type": "Vision Roads",
+    "path": "vancouver-roads/van-road-kerrisdale.png",
+    "sizeKB": 52.2,
+    "rawSatKB": 141.6,
+    "width": 512,
+    "height": 512,
+    "zoom": 16,
+    "colors": 5,
+    "metersPerPx": 6.84,
+    "source": "Vision Road Model on DataBC 50cm Ortho (Open Gov BC)",
+    "bbox": [
+      -123.18258,
+      49.22678,
+      -123.13442,
+      49.25822
+    ],
+    "center": [
+      49.2425,
+      -123.1585
+    ]
+  },
+  {
+    "id": "van-road-eastvan",
+    "code": "CA-BC",
+    "name": "Hastings-Sunrise & PNE (Vision Roads)",
+    "country": "CA",
+    "type": "Vision Roads",
+    "path": "vancouver-roads/van-road-eastvan.png",
+    "sizeKB": 52.6,
+    "rawSatKB": 117.7,
+    "width": 512,
+    "height": 512,
+    "zoom": 16,
+    "colors": 5,
+    "metersPerPx": 6.84,
+    "source": "Vision Road Model on DataBC 50cm Ortho (Open Gov BC)",
+    "bbox": [
+      -123.0671,
+      49.26578,
+      -123.0189,
+      49.29722
+    ],
+    "center": [
+      49.2815,
+      -123.043
+    ]
+  },
+  {
+    "id": "van-road-marpole",
+    "code": "CA-BC",
+    "name": "South Vancouver & Marpole (Vision Roads)",
+    "country": "CA",
+    "type": "Vision Roads",
+    "path": "vancouver-roads/van-road-marpole.png",
+    "sizeKB": 54.2,
+    "rawSatKB": 127.9,
+    "width": 512,
+    "height": 512,
+    "zoom": 16,
+    "colors": 5,
+    "metersPerPx": 7.23,
+    "source": "Vision Road Model on DataBC 50cm Ortho (Open Gov BC)",
+    "bbox": [
+      -123.15894,
+      49.19588,
+      -123.10806,
+      49.22912
+    ],
+    "center": [
+      49.2125,
+      -123.1335
+    ]
+  },
+  {
+    "id": "van-road-yvr",
+    "code": "CA-BC",
+    "name": "YVR Airport & Richmond (Vision Roads)",
+    "country": "CA",
+    "type": "Vision Roads",
+    "path": "vancouver-roads/van-road-yvr.png",
+    "sizeKB": 31.8,
+    "rawSatKB": 97.4,
+    "width": 512,
+    "height": 512,
+    "zoom": 16,
+    "colors": 5,
+    "metersPerPx": 8.79,
+    "source": "Vision Road Model on DataBC 50cm Ortho (Open Gov BC)",
+    "bbox": [
+      -123.20993,
+      49.17429,
+      -123.14807,
+      49.21471
+    ],
+    "center": [
+      49.1945,
+      -123.179
+    ]
+  }
+]

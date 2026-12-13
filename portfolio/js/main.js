@@ -33,33 +33,35 @@
   window.addEventListener('scroll', updateHeaderOnScroll, { passive: true });
   updateHeaderOnScroll();
 
+  function setActiveNavLink(sectionId) {
+    if (!sectionId) return;
+    const targetHref = `#${sectionId}`;
+
+    sidebarLinks.forEach((link) => {
+      const matches = link.getAttribute('href') === targetHref;
+      link.classList.toggle('active', matches);
+      if (matches) {
+        link.setAttribute('aria-current', 'true');
+      } else {
+        link.removeAttribute('aria-current');
+      }
+    });
+
+    desktopLinks.forEach((link) => {
+      link.classList.toggle('active', link.getAttribute('href') === targetHref);
+    });
+
+    mobileLinks.forEach((link) => {
+      link.classList.toggle('active', link.getAttribute('href') === targetHref);
+    });
+  }
+
   if ('IntersectionObserver' in window) {
     const sectionObserver = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
-            const sectionId = entry.target.getAttribute('id');
-            const targetHref = `#${sectionId}`;
-
-            sidebarLinks.forEach((link) => {
-              const matches = link.getAttribute('href') === targetHref;
-              link.classList.toggle('active', matches);
-              if (matches) {
-                link.setAttribute('aria-current', 'true');
-              } else {
-                link.removeAttribute('aria-current');
-              }
-            });
-
-            desktopLinks.forEach((link) => {
-              const matches = link.getAttribute('href') === targetHref;
-              link.classList.toggle('active', matches);
-            });
-
-            mobileLinks.forEach((link) => {
-              const matches = link.getAttribute('href') === targetHref;
-              link.classList.toggle('active', matches);
-            });
+            setActiveNavLink(entry.target.getAttribute('id'));
           }
         });
       },
@@ -78,7 +80,7 @@
     const scrollPos = window.scrollY + Math.min(300, window.innerHeight * 0.35);
     let currentId = '';
 
-    // Check if at the bottom of the page
+    // Check if at the bottom or top of the page
     if ((window.innerHeight + window.scrollY) >= (document.documentElement.scrollHeight - 60)) {
       currentId = 'contact';
     } else if (window.scrollY < 80) {
@@ -93,18 +95,7 @@
       });
     }
 
-    if (currentId) {
-      const targetHref = `#${currentId}`;
-      sidebarLinks.forEach((link) => {
-        const matches = link.getAttribute('href') === targetHref;
-        link.classList.toggle('active', matches);
-        if (matches) {
-          link.setAttribute('aria-current', 'true');
-        } else {
-          link.removeAttribute('aria-current');
-        }
-      });
-    }
+    setActiveNavLink(currentId);
   }
 
   window.addEventListener('scroll', updateActiveOnScroll, { passive: true });

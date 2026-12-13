@@ -35,8 +35,9 @@ const liveWpm = document.getElementById('live-wpm');
 const liveAcc = document.getElementById('live-accuracy');
 const liveTime = document.getElementById('live-time');
 
-let selectedCategory = 'code';
+let selectedCategory = 'prose';
 let selectedLanguage = 'python';
+let isCodeSubmenuOpen = false;
 
 function syncCategoryMenuUI() {
   categoryButtons.forEach((btn) => {
@@ -44,12 +45,12 @@ function syncCategoryMenuUI() {
     btn.classList.toggle('active', isSelected);
     btn.setAttribute('aria-pressed', String(isSelected));
     if (btn.dataset.category === 'code') {
-      btn.setAttribute('aria-expanded', String(isSelected));
+      btn.setAttribute('aria-expanded', String(isCodeSubmenuOpen));
     }
   });
 
   if (languageSubmenu) {
-    languageSubmenu.hidden = selectedCategory !== 'code';
+    languageSubmenu.hidden = !isCodeSubmenuOpen;
   }
 
   languageButtons.forEach((btn) => {
@@ -82,6 +83,22 @@ document.addEventListener('DOMContentLoaded', () => {
     btn.addEventListener('click', () => {
       const nextCategory = btn.dataset.category;
       if (!nextCategory) return;
+
+      if (nextCategory === 'code') {
+        if (isCodeSubmenuOpen) {
+          isCodeSubmenuOpen = false;
+          syncCategoryMenuUI();
+          return;
+        }
+        isCodeSubmenuOpen = true;
+        if (selectedCategory === 'code') {
+          syncCategoryMenuUI();
+          return;
+        }
+      } else {
+        isCodeSubmenuOpen = false;
+      }
+
       selectedCategory = nextCategory;
       syncCategoryMenuUI();
       loadNewPassage();
@@ -93,6 +110,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const nextLanguage = btn.dataset.language;
       if (!nextLanguage) return;
       selectedCategory = 'code';
+      isCodeSubmenuOpen = true;
       selectedLanguage = nextLanguage;
       syncCategoryMenuUI();
       loadNewPassage();
@@ -126,6 +144,13 @@ function setupTabs() {
   document.querySelectorAll('.nav-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       if (btn.classList.contains('active')) return;
+
+      resetTestState();
+      if (currentPassage) {
+        renderPassageText(currentPassage.text);
+        focusHint.innerText = 'Click inside or start typing to begin test';
+      }
+      resetThoughtComposerTimer();
 
       document.querySelectorAll('.nav-btn').forEach(b => {
         b.classList.remove('active');
@@ -174,7 +199,6 @@ function setupTabs() {
       if (btn.dataset.tab === 'settings') {
         loadSettings();
         loadStats();
-        updateAppInfoBadges();
       }
     });
   });
@@ -218,7 +242,10 @@ function resetTestState() {
   startTime = null;
   keyEvents = [];
   typedChars = [];
-  if (liveInterval) clearInterval(liveInterval);
+  if (liveInterval) {
+    clearInterval(liveInterval);
+    liveInterval = null;
+  }
   liveWpm.innerText = '0';
   liveAcc.innerText = '100%';
   liveTime.innerText = '0.0s';
@@ -357,7 +384,10 @@ function finishTest() {
   if (isSubmitting) return;
   isSubmitting = true;
   updateLiveStats();
-  if (liveInterval) clearInterval(liveInterval);
+  if (liveInterval) {
+    clearInterval(liveInterval);
+    liveInterval = null;
+  }
   isTestActive = false;
 
   focusHint.innerText = 'Signing keystroke log with Ed25519...';
@@ -366,7 +396,7 @@ function finishTest() {
     const rawSubjectName = document.getElementById('setting-default-name')?.value?.trim();
     const result = engine.finishSession(currentSession, {
       events: keyEvents,
-      subject_name: rawSubjectName || 'Anonymous Typist'
+      subject_name: rawSubjectName || 'Anonymous'
     });
 
     liveWpm.innerText = Math.round(result.metrics.net_wpm);
@@ -577,21 +607,12 @@ function loadStats() {
   }
 }
 
-function updateAppInfoBadges() {
-  const regBadge = document.getElementById('registry-log-badge');
-  if (regBadge) {
-    const reg = engine.getLocalRegistryStatus();
-    regBadge.innerText = `RFC 6962 Transparency Log (${reg.tree_size} ${reg.tree_size === 1 ? 'entry' : 'entries'})`;
-  }
-}
-
 // --- Settings Tab ---
 function loadSettings() {
   try {
     const data = engine.getSettings();
     document.getElementById('setting-auto-publish').checked = Boolean(data.publish_to_registry);
-    document.getElementById('setting-default-name').value = data.default_cert_name || 'Anonymous Typist';
-    document.getElementById('setting-registry-url').value = data.registry_url || '';
+    document.getElementById('setting-default-name').value = data.default_cert_name || 'Anonymous';
   } catch (err) {
     console.error('Error loading settings', err);
   }
@@ -604,13 +625,11 @@ function setupSettings() {
   saveBtn.addEventListener('click', () => {
     const publish = document.getElementById('setting-auto-publish').checked;
     const name = document.getElementById('setting-default-name').value;
-    const registryUrl = document.getElementById('setting-registry-url').value;
 
     try {
       engine.updateSettings({
         publish_to_registry: publish,
-        default_cert_name: name,
-        registry_url: registryUrl
+        default_cert_name: name
       });
       statusLbl.style.color = 'var(--correct)';
       statusLbl.innerText = 'Settings saved successfully!';
@@ -853,20 +872,26 @@ function syncFileVaultUI() {
       if (heading) heading.innerText = status.has_legacy_data
         ? 'Upgrade & Protect Your File Vault'
         : 'Create Encrypted Vault';
-      if (desc) desc.innerText = status.has_legacy_data
-        ? 'Choose a passphrase (at least 8 characters) to re-encrypt your existing thoughts with a PBKDF2-HMAC-SHA256 derived AES-256-GCM key and remove the legacy key from browser storage.'
-        : 'Choose a password to derive the encryption key.';
+      if (desc) {
+        desc.hidden = false;
+        desc.innerText = status.has_legacy_data
+          ? 'Choose a passphrase (at least 8 characters) to re-encrypt your existing thoughts with a PBKDF2-HMAC-SHA256 derived AES-256-GCM key and remove the legacy key from browser storage.'
+          : 'Choose a password to derive the encryption key.';
+      }
       if (confirmInput) confirmInput.hidden = false;
       if (submitBtn) submitBtn.innerText = 'Create & Unlock Vault';
     } else {
-      if (heading) heading.innerText = 'Unlock Encrypted File Vault';
-      if (desc) desc.innerText = 'Enter your vault passphrase to derive your AES-256-GCM decryption key in memory.';
+      if (heading) heading.innerText = 'Unlock Encrypted Files';
+      if (desc) {
+        desc.innerText = '';
+        desc.hidden = true;
+      }
       if (confirmInput) confirmInput.hidden = true;
-      if (submitBtn) submitBtn.innerText = 'Unlock Vault';
+      if (submitBtn) submitBtn.innerText = 'Unlock Files';
     }
     if (tree) {
       const treeMessage = status.configured
-        ? 'Vault locked. Enter your passphrase to view encrypted thoughts.'
+        ? 'Files locked. Enter your password to view files.'
         : 'Vault missing. Type in a password to create a new vault.';
       tree.innerHTML = `<p class="muted-note note-sm">${treeMessage}</p>`;
     }
@@ -885,11 +910,6 @@ function loadFiles() {
 
     if (activeFolderId && !fileState.folders.some(f => f.id === activeFolderId)) {
       activeFolderId = null;
-    }
-
-    const badge = document.getElementById('data-encryption-badge');
-    if (badge && fileState.encryption) {
-      badge.innerText = `${fileState.encryption.algorithm}`;
     }
 
     renderFileExplorer();

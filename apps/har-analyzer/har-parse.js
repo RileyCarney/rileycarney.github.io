@@ -490,6 +490,7 @@
   return {
     parseHarText: parseHarText,
     parseHarObject: parseHarObject,
+    safeJsonParse: safeJsonParse,
     getApexDomain: getApexDomain,
     stripQueryFromUrl: stripQueryFromUrl,
     formatBytes: formatBytes,
