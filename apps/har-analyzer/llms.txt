@@ -1,0 +1,25 @@
+# apps/har-analyzer/ — .har Analyzer & Sanitizer
+
+> 100% client-side HTTP Archive (`.har`) analysis and sanitization tool, hosted at `https://carn.si/apps/har-analyzer/`.
+
+## Overview
+
+A browser-based utility for inspecting, diagnosing, and scrubbing sensitive data from `.har` network captures exported by Chrome, Edge, Firefox, or Safari. Everything is processed locally in the browser; no files or telemetry are uploaded.
+
+## Key Features
+
+- Parses `.har` files and summarizes status code distributions, resource types, top hosts, and slowest requests.
+- Flags common network issues and exports concise analysis summaries.
+- Configurable redaction rules to strip sensitive values (tokens, cookies, credentials, etc.) before sharing.
+- Built-in browser-specific instructions for capturing and exporting `.har` files.
+
+## Files
+
+- `index.html` — App layout and UI.
+- `style.css` — Visual styling.
+- `app.js` — UI orchestration and event handling.
+- `har-parse.js` — `.har` file parsing logic.
+- `analyze.js` — Metrics aggregation and issue detection.
+- `sanitize.js` — Configurable secret/PII redaction engine.
+- `export.js` — Export helpers for sanitized `.har` files and summaries.
+- `test/` — Test fixtures and checks.

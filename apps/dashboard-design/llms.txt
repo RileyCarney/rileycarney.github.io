@@ -1,0 +1,17 @@
+# apps/dashboard-design/ — Dashboard Design Explorer
+
+> Single-file explorer of 100 distinct dashboard design philosophies, hosted at `https://carn.si/apps/dashboard-design/100_dashboard_designs.html`.
+
+## Overview
+
+A self-contained HTML application that renders the same sample dataset (a fictional cryogenic photonic interconnect project) across 100 different visual design styles. Each design is paired with its own `SKILL.md` specification so AI agents and developers can reproduce the aesthetic consistently.
+
+## Key Features
+
+- 100 visual dashboard themes rendered over one unified dataset for direct comparison.
+- Agent-friendly `SKILL.md` definitions tied to each style.
+- Runs completely offline/client-side with no external backend.
+
+## Files
+
+- `100_dashboard_designs.html` — The complete explorer application.

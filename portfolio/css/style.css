@@ -16,6 +16,7 @@
   --d-muted: #555555;
   --d-accent: #b31b1b;
   --d-accent2: #1d4ed8;
+  --d-success: #15803d;
   --d-border: #cccccc;
   --d-font-head: 'EB Garamond', 'Georgia', serif;
   --d-font-body: 'EB Garamond', 'Georgia', serif;
@@ -582,6 +583,10 @@ th,
   color: var(--d-accent2);
 }
 
+.kpi-value.success {
+  color: var(--d-success);
+}
+
 .kpi-sub {
   font-family: var(--d-font-body);
   font-size: 12px;
@@ -1121,6 +1126,16 @@ th,
   justify-content: space-between;
   align-items: center;
   gap: 10px 20px;
+}
+
+.footer-copyright {
+  max-width: var(--journal-max);
+  margin: 14px auto 0;
+  padding: 0 32px;
+  text-align: center;
+  font-family: var(--d-font-body);
+  font-size: 13px;
+  color: var(--d-muted);
 }
 
 .footer-left {

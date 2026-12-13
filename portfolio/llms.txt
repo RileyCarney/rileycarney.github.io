@@ -1,0 +1,18 @@
+# portfolio/ — Riley Carney Portfolio & CV
+
+> Static, print-optimized curriculum vitae and professional portfolio for Riley Carney, hosted at `https://carn.si/portfolio/`.
+
+## Overview
+
+A single-page, ArXiv preprint-styled CV built with semantic HTML, CSS, and vanilla JavaScript (no frameworks or backend). It highlights 8+ years of experience as an IT Founder and Systems Engineer across workflow automation, backend systems engineering, data infrastructure, AI automation, architecture design, internal consulting, and white-glove IT support.
+
+## Contents
+
+- `index.html` — Full CV markup, Schema.org `Person` JSON-LD metadata, and sections: Masthead, Abstract & Career Metrics, Core Engineering Foundations, Professional Experience, Technical Projects, Technical Skills Matrix (Languages, Data Infrastructure, Tools, DevOps), Education & Certifications, and Footer (`#contact`) with public links (LinkedIn, GitHub, Discord, ORCID).
+- `css/style.css` — Preprint typography, layout, metrics styling, booktabs tables, and print styles.
+- `js/main.js` — Section scroll highlighting, mobile drawer navigation, scroll-to-top, and dynamic copyright year.
+
+## Notes
+
+- Personal email and phone number are intentionally not published on this page.
+- See the root [`/llms.txt`](https://carn.si/llms.txt) for the full site overview.
