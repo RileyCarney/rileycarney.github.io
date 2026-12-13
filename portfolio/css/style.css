@@ -539,7 +539,7 @@ th,
 /* Above-the-fold aligned KPI strip (compact academic readout) */
 .metrics-strip {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   border-top: 1px solid var(--d-border);
   border-bottom: 2px solid var(--d-text);
   margin-bottom: 28px;
@@ -1170,14 +1170,14 @@ th,
   }
 
   .metrics-strip {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(2, 1fr);
   }
 
-  .metric-cell:nth-child(3) {
+  .metric-cell:nth-child(2n) {
     border-right: none;
   }
 
-  .metric-cell:nth-child(-n+3) {
+  .metric-cell:nth-child(-n+2) {
     border-bottom: 1px solid var(--d-border);
   }
 
