@@ -121,17 +121,6 @@
     });
   });
 
-  const brandLink = document.querySelector('.brand-link');
-  if (brandLink) {
-    brandLink.addEventListener('click', (e) => {
-      e.preventDefault();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      if (history.pushState) {
-        history.pushState(null, '', '#hero');
-      }
-    });
-  }
-
   /* ------------------------------------------------------------
      3. MOBILE DRAWER NAVIGATION
      ------------------------------------------------------------ */
@@ -186,8 +175,19 @@
   }
 
   /* ------------------------------------------------------------
-     6. SCROLL TO TOP UTILITY
+     6. SCROLL TO TOP & EXPORT UTILITIES
      ------------------------------------------------------------ */
+  const exportBtn = document.getElementById('export-btn');
+  const mobileExportBtn = document.getElementById('mobile-export-btn');
+  [exportBtn, mobileExportBtn].forEach((btn) => {
+    if (btn) {
+      btn.addEventListener('click', () => {
+        closeMobileNav();
+        window.print();
+      });
+    }
+  });
+
   const scrollToTopBtn = document.getElementById('scroll-to-top');
   if (scrollToTopBtn) {
     scrollToTopBtn.addEventListener('click', () => {

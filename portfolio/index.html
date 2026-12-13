@@ -187,18 +187,14 @@
        ==================================================== -->
   <header id="site-header" class="site-header" role="banner">
     <div class="header-inner">
-      <a href="#hero" class="brand-link" aria-label="Riley Carney, Curriculum Vitae Home">
-        <span class="brand-name">Riley Carney</span>
-        <span class="brand-sep" aria-hidden="true">/</span>
-        <span class="brand-sub">Resume</span>
-      </a>
-
       <nav class="desktop-nav" aria-label="Section Navigation">
-        <a href="#summary" class="nav-link">&sect;1 Profile</a>
-        <a href="#experience" class="nav-link">&sect;2 Experience</a>
-        <a href="#projects" class="nav-link">&sect;3 Projects</a>
-        <a href="#skills" class="nav-link">&sect;4 Skills</a>
-        <a href="#education" class="nav-link">&sect;5 Credentials</a>
+        <a href="#experience" class="nav-link">&sect;1 Experience</a>
+        <a href="#projects" class="nav-link">&sect;2 Projects</a>
+        <a href="#skills" class="nav-link">&sect;3 Skills</a>
+        <a href="#education" class="nav-link">&sect;4 Credentials</a>
+        <button id="export-btn" class="nav-export-btn" type="button" aria-label="Export resume as PDF" title="Export as PDF">
+          <img src="assets/pdf-icon.svg" alt="" class="nav-export-icon" width="16" height="17" />
+        </button>
       </nav>
 
       <button id="mobile-menu-btn" class="mobile-menu-btn" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="mobile-nav">
@@ -212,11 +208,11 @@
     <nav id="mobile-nav" class="mobile-nav" aria-label="Mobile Navigation">
       <ul class="mobile-nav-menu">
         <li><a href="#hero" class="mobile-nav-link">0. Masthead &amp; Abstract</a></li>
-        <li><a href="#summary" class="mobile-nav-link">&sect;1 Profile</a></li>
-        <li><a href="#experience" class="mobile-nav-link">&sect;2 Experience</a></li>
-        <li><a href="#projects" class="mobile-nav-link">&sect;3 Projects</a></li>
-        <li><a href="#skills" class="mobile-nav-link">&sect;4 Skills</a></li>
-        <li><a href="#education" class="mobile-nav-link">&sect;5 Credentials</a></li>
+        <li><a href="#experience" class="mobile-nav-link">&sect;1 Experience</a></li>
+        <li><a href="#projects" class="mobile-nav-link">&sect;2 Projects</a></li>
+        <li><a href="#skills" class="mobile-nav-link">&sect;3 Skills</a></li>
+        <li><a href="#education" class="mobile-nav-link">&sect;4 Credentials</a></li>
+        <li><button id="mobile-export-btn" class="mobile-nav-link mobile-export-btn" type="button">Export</button></li>
       </ul>
     </nav>
   </header>
@@ -226,22 +222,13 @@
        ==================================================== -->
   <main id="main-content" class="arch-journal">
 
-    <!-- Top Preprint Metadata Line -->
-    <div class="preprint-meta-bar">
-      <div class="preprint-meta-right">
-        <span>Curriculum Vitae</span>
-        <span>Updated: 2026</span>
-        <span>Seattle, WA &middot; Remote</span>
-      </div>
-    </div>
-
     <!-- ====================================================
          CENTERED PAPER MASTHEAD
          ==================================================== -->
     <section id="hero" class="journal-header" aria-label="Curriculum Vitae Masthead">
       <h1 class="journal-title">Riley Carney</h1>
       <p class="journal-subtitle">
-        IT Systems Engineer <span class="role-sep" aria-hidden="true">|</span> Principal Product Support Engineer
+        AI Engineer and Educator
       </p>
       <p class="author-affil">
         <strong>Zoetis</strong>
@@ -273,82 +260,25 @@
         </figure>
         <div class="abstract-prose">
           <p>
-            IT Founder and Systems Engineer with over 8 years of experience in workflow automation, backend systems engineering, data infrastructure, and white-glove IT support. Demonstrated expertise in AI automation, architecture design, internal consulting, SQL, PowerShell, and API automation with a passion for data analytics and scalable system design.
+            IT Engineer with over eight years of experience in workflow automation, backend systems engineering, data infrastructure, and white-glove IT support. Demonstrated experience in AI research, architecture design, internal consulting, data science, and scalable workflow automation.
           </p>
           <p>
-            Experienced AI practitioner leading enterprise AI adoption and engineering agentic workflows that reduce SLAs and automate customer support pipelines. Proven ability to collaborate cross-functionally and deliver reliable solutions that improve efficiency, reliability, and user satisfaction.
+            Experienced AI practitioner leading enterprise AI adoption and agentic workflow design. Ability to utilize cross-functional collaboration to deliver solutions that improve efficiency, reliability, and user satisfaction.
           </p>
           <div class="abstract-keywords">
-            <strong>Index Terms:</strong>
-            <span>Systems Engineering; Data Infrastructure; SQL; PowerShell; Microsoft Azure; SailPoint IdentityIQ; Agentic Workflows; AI Adoption; CSPO.</span>
+            <strong>Keywords:</strong>
+            <span>Systems Engineering; Data Infrastructure; SQL; PowerShell; Microsoft Azure; SailPoint IdentityIQ; Agentic Workflows; AI Adoption.</span>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- Compact Aligned Metrics Strip (Above the Fold) -->
-    <div class="metrics-strip" role="region" aria-label="Reported Career Metrics">
-      <div class="metric-cell">
-        <span class="kpi-label">Experience</span>
-        <span class="kpi-value">8+ years</span>
-        <span class="kpi-sub">Systems &amp; data engineering</span>
-      </div>
-      <div class="metric-cell">
-        <span class="kpi-label">Ticket Turnaround Time</span>
-        <span class="kpi-value success">+100%</span>
-        <span class="kpi-sub">Workflow Automation</span>
-      </div>
-      <div class="metric-cell">
-        <span class="kpi-label">IAM Scale</span>
-        <span class="kpi-value">500,000+</span>
-        <span class="kpi-sub">Objects migrated</span>
-      </div>
-      <div class="metric-cell">
-        <span class="kpi-label">Data Hygiene</span>
-        <span class="kpi-value">5.0M</span>
-        <span class="kpi-sub">NPPES records cleaned</span>
-      </div>
-    </div>
-
     <!-- ====================================================
-         SECTION 1: PROFESSIONAL PROFILE & FOUNDATIONS
-         ==================================================== -->
-    <section id="summary" class="journal-section" aria-labelledby="summary-heading">
-      <h2 id="summary-heading" class="section-heading">
-        <span class="section-num">1.</span>
-        Core Engineering Foundations
-      </h2>
-
-      <div class="foundations-list">
-        <div class="foundation-item">
-          <span class="foundation-index">1.1</span>
-          <strong>Systems Architecture &amp; Reliability:</strong>
-          Bridging operational service desk discipline with resilient backend engineering, automated provisioning, and ecosystem monitoring.
-        </div>
-        <div class="foundation-item">
-          <span class="foundation-index">1.2</span>
-          <strong>AI &amp; Agentic Automation:</strong>
-          Leading IT infrastructure initiatives for enterprise AI adoption in laboratory and customer support environments to lower SLAs.
-        </div>
-        <div class="foundation-item">
-          <span class="foundation-index">1.3</span>
-          <strong>Applied Mathematical Foundations:</strong>
-          Holding a BS in Mathematics from the University of Washington, utilizing analytical rigor for complex algorithms, data modeling, and incident root cause analysis.
-        </div>
-        <div class="foundation-item">
-          <span class="foundation-index">1.4</span>
-          <strong>Enterprise Compliance &amp; IAM:</strong>
-          Extensive background executing large-scale identity governance (SailPoint IIQ) and HIPAA-compliant data transformations.
-        </div>
-      </div>
-    </section>
-
-    <!-- ====================================================
-         SECTION 2: PROFESSIONAL EXPERIENCE
+         SECTION 1: PROFESSIONAL EXPERIENCE
          ==================================================== -->
     <section id="experience" class="journal-section" aria-labelledby="experience-heading">
       <h2 id="experience-heading" class="section-heading">
-        <span class="section-num">2.</span>
+        <span class="section-num">1.</span>
         Professional Experience
       </h2>
 
@@ -413,7 +343,7 @@
         <article class="exp-entry" aria-label="Providence Health & Services — Sr. IAM Provisioning Manager">
           <div class="exp-aside">
             <span class="entry-period">February 2019 &ndash; July 2019</span>
-            <span class="entry-location">Renton, WA</span>
+            <span class="entry-location">Greater Seattle Area, WA</span>
           </div>
           <div class="exp-main">
             <div class="exp-header">
@@ -435,7 +365,7 @@
         <article class="exp-entry" aria-label="Soundpath Health — Data Analyst">
           <div class="exp-aside">
             <span class="entry-period">July 2018 &ndash; January 2019</span>
-            <span class="entry-location">Federal Way, WA</span>
+            <span class="entry-location">Greater Seattle Area, WA</span>
           </div>
           <div class="exp-main">
             <div class="exp-header">
@@ -457,11 +387,11 @@
     </section>
 
     <!-- ====================================================
-         SECTION 3: TECHNICAL PROJECTS & SYSTEMS ARCHITECTURE
+         SECTION 2: TECHNICAL PROJECTS & SYSTEMS ARCHITECTURE
          ==================================================== -->
     <section id="projects" class="journal-section" aria-labelledby="projects-heading">
       <h2 id="projects-heading" class="section-heading">
-        <span class="section-num">3.</span>
+        <span class="section-num">2.</span>
         Technical Projects &amp; Systems Architecture
       </h2>
 
@@ -470,13 +400,13 @@
         <!-- Project 1 -->
         <article class="project-entry">
           <div class="project-meta">
-            <span class="project-year">3.1 &middot; 2026</span>
+            <span class="project-year">2.1 &middot; 2026</span>
             <span>Enterprise AI / Infrastructure</span>
           </div>
           <h3 class="project-title">ZRL Infrastructure Project</h3>
           <p class="project-caption">IT Lead for AI Adoption &bull; Zoetis</p>
           <p class="project-body">
-            Served as IT Lead for AI adoption across multiple initiatives inside ZRL to decrease turn-around-time in diagnostic laboratories, reduce SLA time in technical support tickets, and provide robust customer support processes across the entire ZRL IT environment.
+            Serve as AI specialist within the company to promote workflow automation and business efficiency. Develops agentic workflows for documentation, telemetry, and reducing turn-around time.
           </p>
           <p class="inline-tags">
             AI Adoption &middot; Agentic Workflows &middot; SLA Optimization &middot; Laboratory IT
@@ -486,13 +416,13 @@
         <!-- Project 2 -->
         <article class="project-entry">
           <div class="project-meta">
-            <span class="project-year">3.2 &middot; 2023</span>
+            <span class="project-year">2.2 &middot; 2023</span>
             <span>Diagnostics &amp; Monitoring</span>
           </div>
           <h3 class="project-title">Internal Analytics Toolkit</h3>
           <p class="project-caption">Engineering Diagnostics &bull; Zoetis</p>
           <p class="project-body">
-            Designed custom SQL queries and PowerShell automation modules for proactive system monitoring and real-time operational data analysis. Reduced critical incident response and bug diagnosis turnaround time by 40%.
+            Created PowerShell automation modules alongside .SQL queries for proactive system monitoring and real-time analytics. Reduced multiple workflow processes time significantly.
           </p>
           <p class="inline-tags">
             SQL Server &middot; PowerShell Modules &middot; Proactive Triage &middot; Incident Response (&minus;40%)
@@ -502,13 +432,13 @@
         <!-- Project 3 -->
         <article class="project-entry">
           <div class="project-meta">
-            <span class="project-year">3.3 &middot; 2019</span>
+            <span class="project-year">2.3 &middot; 2019</span>
             <span>Identity &amp; Access Governance</span>
           </div>
           <h3 class="project-title">IAM Automation System</h3>
           <p class="project-caption">SailPoint Engineering &bull; Providence</p>
           <p class="project-body">
-            Built custom provisioning automation tools with Java and PowerShell for SailPoint IdentityIQ, improving account provisioning accuracy, hardening governance controls, and eliminating repetitive manual administration steps across 500,000+ objects.
+            Built custom provisioning tools within Java and PowerShell for SailPoint IdentityIQ. Strove to improve account provisioning accuracy, harden governance controls, and reduce repetitive steps across 500,000+ objects.
           </p>
           <p class="inline-tags">
             SailPoint IdentityIQ &middot; PowerShell &middot; Java &middot; IAM Automation
@@ -519,12 +449,12 @@
     </section>
 
     <!-- ====================================================
-         SECTION 4: TECHNICAL SKILLS MATRIX (BOOKTABS TABLE)
+         SECTION 3: TECHNICAL SKILLS MATRIX (BOOKTABS TABLE)
          ==================================================== -->
     <section id="skills" class="journal-section" aria-labelledby="skills-heading">
       <h2 id="skills-heading" class="section-heading">
-        <span class="section-num">4.</span>
-        Technical Skills Matrix
+        <span class="section-num">3.</span>
+        Engineering Skills Matrix
       </h2>
 
       <div class="table-wrap">
@@ -566,11 +496,11 @@
     </section>
 
     <!-- ====================================================
-         SECTION 5: EDUCATION & ACCREDITATIONS
+         SECTION 4: EDUCATION & ACCREDITATIONS
          ==================================================== -->
     <section id="education" class="journal-section" aria-labelledby="education-heading">
       <h2 id="education-heading" class="section-heading">
-        <span class="section-num">5.</span>
+        <span class="section-num">4.</span>
         Education &amp; Professional Accreditations
       </h2>
 
