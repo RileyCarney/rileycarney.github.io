@@ -1,0 +1,26 @@
+# apps/ — APPS.EXE Application Hub
+
+> Launcher and discovery hub for Riley Carney's self-contained, client-side web applications, hosted at `https://carn.si/apps/`.
+
+## Overview
+
+APPS.EXE presents a catalog of standalone browser-based utilities and interactive tools built with HTML, CSS, and vanilla JavaScript. Every application runs 100% client-side with no backend server or user data collection.
+
+## How It Works
+
+- Auto-discovers application folders under `/apps/` (using the GitHub Git Trees API with a same-origin fallback), excluding `apps/.Archive/`.
+- Displays each app's title, description, tags, payload size, and latency, and provides direct launch links.
+
+## Applications
+
+- [`dashboard-design/`](https://carn.si/apps/dashboard-design/100_dashboard_designs.html) — Interactive explorer of 100 dashboard design philosophies, each paired with a `SKILL.md` for AI agents.
+- [`har-analyzer/`](https://carn.si/apps/har-analyzer/) — Client-side HTTP Archive (`.har`) inspector, issue detector, and configurable sanitizer.
+- [`rc-travel/`](https://carn.si/apps/rc-travel/) — Offline-capable travel planning and map organizer for the US, Canada, and Mexico.
+- [`rc-typing/`](https://carn.si/apps/rc-typing/) — Typing practice app with WPM tracking, encrypted local vaults, and verifiable `.json` certificates.
+
+## Files
+
+- `index.html` — Hub UI and app grid container.
+- `apps.css` — Visual styling for the hub.
+- `apps.js` — App discovery, metadata rendering, and launch logic.
+- `arrive.js` — Arrival/transition script for the hub interface.

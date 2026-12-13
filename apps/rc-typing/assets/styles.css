@@ -1600,7 +1600,7 @@ body.thoughts-tab-active {
 .app-back-link {
   display: inline-flex;
   align-items: center;
-  gap: 0.6rem;
+  gap: 0.4rem;
   color: var(--text-main);
   text-decoration: none;
   border-radius: 10px;

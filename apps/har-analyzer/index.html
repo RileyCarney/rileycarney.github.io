@@ -15,9 +15,76 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@500;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" referrerpolicy="no-referrer" />
+  <link rel="stylesheet" href="../../css/loader.css" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+  <div id="site-loader" class="site-loader has-left-pane" role="status" aria-live="polite" aria-label="Loading HAR Analyzer">
+    <aside class="site-loader-pane" aria-label="HAR Analyzer modules loading summary">
+      <div class="site-loader-pane-header">
+        <div class="site-loader-pane-kicker">HAR Analyzer &middot; Local Only</div>
+        <h2 class="site-loader-pane-title">Loading .har Application</h2>
+        <p class="site-loader-pane-sub">Every module runs client-side in your browser with zero uploads.</p>
+      </div>
+      <ul class="site-loader-list">
+        <li class="site-loader-item is-active" data-loader-step="parse">
+          <span class="site-loader-dot" aria-hidden="true"></span>
+          <div>
+            <div class="site-loader-item-name">Parser<span class="site-loader-item-file">har-parse.js</span></div>
+            <div class="site-loader-item-desc">Validates HAR 1.2 JSON, checks nesting depth safely, and normalizes request entries and timings.</div>
+          </div>
+          <span class="site-loader-item-status">loading</span>
+        </li>
+        <li class="site-loader-item" data-loader-step="analyze">
+          <span class="site-loader-dot" aria-hidden="true"></span>
+          <div>
+            <div class="site-loader-item-name">Analyzer<span class="site-loader-item-file">analyze.js</span></div>
+            <div class="site-loader-item-desc">Computes KPIs, status/type distributions, host metrics, latency percentiles, and issue findings.</div>
+          </div>
+          <span class="site-loader-item-status">queued</span>
+        </li>
+        <li class="site-loader-item" data-loader-step="sanitize">
+          <span class="site-loader-dot" aria-hidden="true"></span>
+          <div>
+            <div class="site-loader-item-name">Sanitizer<span class="site-loader-item-file">sanitize.js</span></div>
+            <div class="site-loader-item-desc">Redacts auth headers, cookies, query params, bodies, tokens, and PII patterns before sharing.</div>
+          </div>
+          <span class="site-loader-item-status">queued</span>
+        </li>
+        <li class="site-loader-item" data-loader-step="export">
+          <span class="site-loader-dot" aria-hidden="true"></span>
+          <div>
+            <div class="site-loader-item-name">Exporter<span class="site-loader-item-file">export.js</span></div>
+            <div class="site-loader-item-desc">Generates concise Markdown, plain-text, and JSON diagnostic summaries for copy or download.</div>
+          </div>
+          <span class="site-loader-item-status">queued</span>
+        </li>
+        <li class="site-loader-item" data-loader-step="ui">
+          <span class="site-loader-dot" aria-hidden="true"></span>
+          <div>
+            <div class="site-loader-item-name">Workspace UI<span class="site-loader-item-file">app.js</span></div>
+            <div class="site-loader-item-desc">Wires Overview, virtualized Requests explorer, Findings filters, detail drawer, and browser guides.</div>
+          </div>
+          <span class="site-loader-item-status">queued</span>
+        </li>
+      </ul>
+      <div class="site-loader-status-line">Initializing client-side modules...</div>
+    </aside>
+    <div class="site-loader-center">
+      <div class="site-loader-icon-wrap">
+        <img src="../../assets/logo-pixel.png" alt="Loading" class="site-loader-icon" width="64" height="64" />
+      </div>
+      <div class="site-loader-bar" aria-hidden="true">
+        <span class="site-loader-bar-seg"></span>
+        <span class="site-loader-bar-seg"></span>
+        <span class="site-loader-bar-seg"></span>
+        <span class="site-loader-bar-seg"></span>
+        <span class="site-loader-bar-seg"></span>
+        <span class="site-loader-bar-seg"></span>
+      </div>
+      <div class="site-loader-label">Loading...</div>
+    </div>
+  </div>
   <a href="#main-content" class="skip-link">Skip to main content</a>
 
   <!-- Top Header -->
@@ -519,6 +586,7 @@
     </section>
   </main>
 
+  <script src="../../js/loader.js"></script>
   <script src="har-parse.js"></script>
   <script src="analyze.js"></script>
   <script src="sanitize.js"></script>

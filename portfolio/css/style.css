@@ -16,6 +16,7 @@
   --d-muted: #555555;
   --d-accent: #b31b1b;
   --d-accent2: #1d4ed8;
+  --d-success: #15803d;
   --d-border: #cccccc;
   --d-font-head: 'EB Garamond', 'Georgia', serif;
   --d-font-body: 'EB Garamond', 'Georgia', serif;
@@ -539,7 +540,7 @@ th,
 /* Above-the-fold aligned KPI strip (compact academic readout) */
 .metrics-strip {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   border-top: 1px solid var(--d-border);
   border-bottom: 2px solid var(--d-text);
   margin-bottom: 28px;
@@ -580,6 +581,10 @@ th,
 
 .kpi-value.accent2 {
   color: var(--d-accent2);
+}
+
+.kpi-value.success {
+  color: var(--d-success);
 }
 
 .kpi-sub {
@@ -1123,6 +1128,16 @@ th,
   gap: 10px 20px;
 }
 
+.footer-copyright {
+  max-width: var(--journal-max);
+  margin: 14px auto 0;
+  padding: 0 32px;
+  text-align: center;
+  font-family: var(--d-font-body);
+  font-size: 13px;
+  color: var(--d-muted);
+}
+
 .footer-left {
   font-family: var(--d-font-body);
   font-size: 13px;
@@ -1170,14 +1185,14 @@ th,
   }
 
   .metrics-strip {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(2, 1fr);
   }
 
-  .metric-cell:nth-child(3) {
+  .metric-cell:nth-child(2n) {
     border-right: none;
   }
 
-  .metric-cell:nth-child(-n+3) {
+  .metric-cell:nth-child(-n+2) {
     border-bottom: 1px solid var(--d-border);
   }
 

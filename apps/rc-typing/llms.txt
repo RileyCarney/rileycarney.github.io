@@ -1,0 +1,19 @@
+# apps/rc-typing/ — Typist (rc-typing)
+
+> Client-side typing practice app with performance tracking, encrypted vaults, and cryptographic certificates, hosted at `https://carn.si/apps/rc-typing/`.
+
+## Overview
+
+A standalone typing trainer built for speed and accuracy practice across multiple text categories, including code and symbol-heavy passages. All processing, storage, and cryptographic operations happen locally in the browser with no backend required.
+
+## Key Features
+
+- Measures WPM and accuracy across varied text categories (including code and symbols).
+- Tracks historical results with optional local persistence.
+- Creates password-protected encrypted file vaults.
+- Issues and verifies cryptographic `.json` completion/performance certificates.
+
+## Files
+
+- `index.html` — Complete typing trainer application.
+- `assets/` — Static assets used by the app.

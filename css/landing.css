@@ -388,11 +388,23 @@ body {
   transition: opacity 0.7s ease, transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* JS adds .js-animating on body to hide nav smoothly until curve completes */
+/* Hide nav before JS runs (when scripting is enabled) and while animating,
+   preventing a first-frame flash or fade-out transition before the curve completes */
+@media (scripting: enabled) {
+  .landing-nav:not(.is-visible) {
+    opacity: 0;
+    transform: translateY(10px);
+    pointer-events: none;
+    transition: none;
+  }
+}
+
+/* Fallback for browsers without @media (scripting: enabled) */
 body.js-animating .landing-nav:not(.is-visible) {
   opacity: 0;
   transform: translateY(10px);
   pointer-events: none;
+  transition: none;
 }
 
 .nav-primary-row {
@@ -684,6 +696,7 @@ body.is-returning-settling .hilbert-canvas {
 
 /* Reduced motion */
 @media (prefers-reduced-motion: reduce) {
+  .landing-nav:not(.is-visible),
   body.js-animating .landing-nav:not(.is-visible) {
     opacity: 1;
     transform: none;
