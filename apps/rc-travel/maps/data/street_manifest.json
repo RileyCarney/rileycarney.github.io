@@ -1,0 +1,777 @@
+[
+  {
+    "id": "us-nyc-manhattan",
+    "code": "NY",
+    "name": "New York City — Midtown & Central Park South",
+    "country": "US",
+    "type": "Street View",
+    "path": "street/us-nyc-manhattan.png",
+    "sizeKB": 118.1,
+    "width": 384,
+    "height": 384,
+    "zoom": 16,
+    "colors": 128,
+    "metersPerPx": 4.8,
+    "source": "USGS Imagery (Public Domain)",
+    "bbox": [
+      -73.9874,
+      40.7514,
+      -73.9655,
+      40.7681
+    ],
+    "center": [
+      40.7614,
+      -73.9776
+    ]
+  },
+  {
+    "id": "us-sf-downtown",
+    "code": "CA",
+    "name": "San Francisco — Downtown & Embarcadero",
+    "country": "US",
+    "type": "Street View",
+    "path": "street/us-sf-downtown.png",
+    "sizeKB": 114.5,
+    "width": 384,
+    "height": 384,
+    "zoom": 16,
+    "colors": 128,
+    "metersPerPx": 5.0,
+    "source": "USGS Imagery (Public Domain)",
+    "bbox": [
+      -122.4097,
+      37.7837,
+      -122.3877,
+      37.8011
+    ],
+    "center": [
+      37.7929,
+      -122.3971
+    ]
+  },
+  {
+    "id": "us-la-downtown",
+    "code": "CA",
+    "name": "Los Angeles — Downtown",
+    "country": "US",
+    "type": "Street View",
+    "path": "street/us-la-downtown.png",
+    "sizeKB": 122.7,
+    "width": 384,
+    "height": 384,
+    "zoom": 16,
+    "colors": 128,
+    "metersPerPx": 5.3,
+    "source": "USGS Imagery (Public Domain)",
+    "bbox": [
+      -118.2568,
+      34.0436,
+      -118.2349,
+      34.0618
+    ],
+    "center": [
+      34.0522,
+      -118.2437
+    ]
+  },
+  {
+    "id": "us-chicago-loop",
+    "code": "IL",
+    "name": "Chicago — The Loop & Millennium Park",
+    "country": "US",
+    "type": "Street View",
+    "path": "street/us-chicago-loop.png",
+    "sizeKB": 108.6,
+    "width": 384,
+    "height": 384,
+    "zoom": 16,
+    "colors": 128,
+    "metersPerPx": 4.7,
+    "source": "USGS Imagery (Public Domain)",
+    "bbox": [
+      -87.6324,
+      41.8737,
+      -87.6105,
+      41.89
+    ],
+    "center": [
+      41.8826,
+      -87.6226
+    ]
+  },
+  {
+    "id": "us-dc-mall",
+    "code": "DC",
+    "name": "Washington, D.C. — National Mall & Capitol",
+    "country": "US",
+    "type": "Street View",
+    "path": "street/us-dc-mall.png",
+    "sizeKB": 111.4,
+    "width": 384,
+    "height": 384,
+    "zoom": 16,
+    "colors": 128,
+    "metersPerPx": 5.0,
+    "source": "USGS Imagery (Public Domain)",
+    "bbox": [
+      -77.0471,
+      38.8825,
+      -77.0251,
+      38.8996
+    ],
+    "center": [
+      38.8895,
+      -77.0353
+    ]
+  },
+  {
+    "id": "us-seattle-dt",
+    "code": "WA",
+    "name": "Seattle — Downtown & Waterfront",
+    "country": "US",
+    "type": "Street View",
+    "path": "street/us-seattle-dt.png",
+    "sizeKB": 121.2,
+    "width": 384,
+    "height": 384,
+    "zoom": 16,
+    "colors": 128,
+    "metersPerPx": 4.3,
+    "source": "USGS Imagery (Public Domain)",
+    "bbox": [
+      -122.3438,
+      47.5988,
+      -122.3218,
+      47.6136
+    ],
+    "center": [
+      47.6062,
+      -122.3321
+    ]
+  },
+  {
+    "id": "us-boston-common",
+    "code": "MA",
+    "name": "Boston — Common & Back Bay",
+    "country": "US",
+    "type": "Street View",
+    "path": "street/us-boston-common.png",
+    "sizeKB": 117.7,
+    "width": 384,
+    "height": 384,
+    "zoom": 16,
+    "colors": 128,
+    "metersPerPx": 4.7,
+    "source": "USGS Imagery (Public Domain)",
+    "bbox": [
+      -71.076,
+      42.3464,
+      -71.0541,
+      42.3626
+    ],
+    "center": [
+      42.3551,
+      -71.0656
+    ]
+  },
+  {
+    "id": "us-miami-beach",
+    "code": "FL",
+    "name": "Miami Beach — South Beach",
+    "country": "US",
+    "type": "Street View",
+    "path": "street/us-miami-beach.png",
+    "sizeKB": 102.0,
+    "width": 384,
+    "height": 384,
+    "zoom": 16,
+    "colors": 128,
+    "metersPerPx": 5.7,
+    "source": "USGS Imagery (Public Domain)",
+    "bbox": [
+      -80.1453,
+      25.7702,
+      -80.1233,
+      25.79
+    ],
+    "center": [
+      25.7825,
+      -80.1324
+    ]
+  },
+  {
+    "id": "us-austin-dt",
+    "code": "TX",
+    "name": "Austin — Downtown & Congress Ave",
+    "country": "US",
+    "type": "Street View",
+    "path": "street/us-austin-dt.png",
+    "sizeKB": 119.8,
+    "width": 384,
+    "height": 384,
+    "zoom": 16,
+    "colors": 128,
+    "metersPerPx": 5.5,
+    "source": "USGS Imagery (Public Domain)",
+    "bbox": [
+      -97.7563,
+      30.2591,
+      -97.7344,
+      30.278
+    ],
+    "center": [
+      30.2672,
+      -97.7431
+    ]
+  },
+  {
+    "id": "us-denver-dt",
+    "code": "CO",
+    "name": "Denver — Downtown & LoDo",
+    "country": "US",
+    "type": "Street View",
+    "path": "street/us-denver-dt.png",
+    "sizeKB": 119.4,
+    "width": 384,
+    "height": 384,
+    "zoom": 16,
+    "colors": 128,
+    "metersPerPx": 4.9,
+    "source": "USGS Imagery (Public Domain)",
+    "bbox": [
+      -105.0073,
+      39.741,
+      -104.9854,
+      39.7579
+    ],
+    "center": [
+      39.7508,
+      -104.9966
+    ]
+  },
+  {
+    "id": "us-vegas-strip",
+    "code": "NV",
+    "name": "Las Vegas — The Strip",
+    "country": "US",
+    "type": "Street View",
+    "path": "street/us-vegas-strip.png",
+    "sizeKB": 115.0,
+    "width": 384,
+    "height": 384,
+    "zoom": 16,
+    "colors": 128,
+    "metersPerPx": 5.1,
+    "source": "USGS Imagery (Public Domain)",
+    "bbox": [
+      -115.1862,
+      36.1068,
+      -115.1642,
+      36.1246
+    ],
+    "center": [
+      36.1147,
+      -115.1728
+    ]
+  },
+  {
+    "id": "us-nola-fq",
+    "code": "LA",
+    "name": "New Orleans — French Quarter",
+    "country": "US",
+    "type": "Street View",
+    "path": "street/us-nola-fq.png",
+    "sizeKB": 116.0,
+    "width": 384,
+    "height": 384,
+    "zoom": 16,
+    "colors": 128,
+    "metersPerPx": 5.5,
+    "source": "USGS Imagery (Public Domain)",
+    "bbox": [
+      -90.0769,
+      29.9502,
+      -90.0549,
+      29.9692
+    ],
+    "center": [
+      29.9584,
+      -90.0644
+    ]
+  },
+  {
+    "id": "us-honolulu-waikiki",
+    "code": "HI",
+    "name": "Honolulu — Waikiki Beach",
+    "country": "US",
+    "type": "Street View",
+    "path": "street/us-honolulu-waikiki.png",
+    "sizeKB": 98.0,
+    "width": 384,
+    "height": 384,
+    "zoom": 16,
+    "colors": 128,
+    "metersPerPx": 5.9,
+    "source": "USGS Imagery (Public Domain)",
+    "bbox": [
+      -157.8406,
+      21.2689,
+      -157.8186,
+      21.2894
+    ],
+    "center": [
+      21.2793,
+      -157.8292
+    ]
+  },
+  {
+    "id": "us-anchorage-dt",
+    "code": "AK",
+    "name": "Anchorage — Downtown",
+    "country": "US",
+    "type": "Street View",
+    "path": "street/us-anchorage-dt.png",
+    "sizeKB": 105.1,
+    "width": 384,
+    "height": 384,
+    "zoom": 16,
+    "colors": 128,
+    "metersPerPx": 3.1,
+    "source": "USGS Imagery (Public Domain)",
+    "bbox": [
+      -149.9139,
+      61.2121,
+      -149.892,
+      61.2227
+    ],
+    "center": [
+      61.2181,
+      -149.9003
+    ]
+  },
+  {
+    "id": "us-sanjuan-old",
+    "code": "PR",
+    "name": "San Juan — Old San Juan",
+    "country": "US",
+    "type": "Street View",
+    "path": "street/us-sanjuan-old.png",
+    "sizeKB": 95.0,
+    "width": 384,
+    "height": 384,
+    "zoom": 16,
+    "colors": 128,
+    "metersPerPx": 6.0,
+    "source": "USGS Imagery (Public Domain)",
+    "bbox": [
+      -66.1157,
+      18.4536,
+      -66.0938,
+      18.4744
+    ],
+    "center": [
+      18.4655,
+      -66.1057
+    ]
+  },
+  {
+    "id": "ca-toronto-dt",
+    "code": "CA-ON",
+    "name": "Toronto — Downtown & Harbourfront",
+    "country": "CA",
+    "type": "Street View",
+    "path": "street/ca-toronto-dt.png",
+    "sizeKB": 82.1,
+    "width": 384,
+    "height": 384,
+    "zoom": 14,
+    "colors": 128,
+    "metersPerPx": 13.8,
+    "source": "Sentinel-2 Cloudless (CC BY 4.0)",
+    "bbox": [
+      -79.4092,
+      43.6122,
+      -79.3433,
+      43.6599
+    ],
+    "center": [
+      43.6426,
+      -79.3871
+    ]
+  },
+  {
+    "id": "ca-vancouver-dt",
+    "code": "CA-BC",
+    "name": "Vancouver — Downtown & Stanley Park",
+    "country": "CA",
+    "type": "Street View",
+    "path": "street/ca-vancouver-dt.png",
+    "sizeKB": 80.1,
+    "width": 384,
+    "height": 384,
+    "zoom": 14,
+    "colors": 128,
+    "metersPerPx": 12.5,
+    "source": "Sentinel-2 Cloudless (CC BY 4.0)",
+    "bbox": [
+      -123.1567,
+      49.2678,
+      -123.0908,
+      49.3108
+    ],
+    "center": [
+      49.2888,
+      -123.1338
+    ]
+  },
+  {
+    "id": "ca-montreal-old",
+    "code": "CA-QC",
+    "name": "Montréal — Old Port & Downtown",
+    "country": "CA",
+    "type": "Street View",
+    "path": "street/ca-montreal-old.png",
+    "sizeKB": 116.6,
+    "width": 384,
+    "height": 384,
+    "zoom": 14,
+    "colors": 128,
+    "metersPerPx": 13.4,
+    "source": "Sentinel-2 Cloudless (CC BY 4.0)",
+    "bbox": [
+      -73.6084,
+      45.4755,
+      -73.5425,
+      45.5217
+    ],
+    "center": [
+      45.5017,
+      -73.5673
+    ]
+  },
+  {
+    "id": "ca-ottawa-hill",
+    "code": "CA-ON",
+    "name": "Ottawa — Parliament Hill & Rideau Canal",
+    "country": "CA",
+    "type": "Street View",
+    "path": "street/ca-ottawa-hill.png",
+    "sizeKB": 111.3,
+    "width": 384,
+    "height": 384,
+    "zoom": 14,
+    "colors": 128,
+    "metersPerPx": 13.4,
+    "source": "Sentinel-2 Cloudless (CC BY 4.0)",
+    "bbox": [
+      -75.7397,
+      45.3984,
+      -75.6738,
+      45.4447
+    ],
+    "center": [
+      45.4236,
+      -75.7009
+    ]
+  },
+  {
+    "id": "ca-calgary-dt",
+    "code": "CA-AB",
+    "name": "Calgary — Downtown & Bow River",
+    "country": "CA",
+    "type": "Street View",
+    "path": "street/ca-calgary-dt.png",
+    "sizeKB": 117.1,
+    "width": 384,
+    "height": 384,
+    "zoom": 14,
+    "colors": 128,
+    "metersPerPx": 12.0,
+    "source": "Sentinel-2 Cloudless (CC BY 4.0)",
+    "bbox": [
+      -114.104,
+      51.0276,
+      -114.0381,
+      51.069
+    ],
+    "center": [
+      51.0447,
+      -114.0719
+    ]
+  },
+  {
+    "id": "ca-quebec-old",
+    "code": "CA-QC",
+    "name": "Québec City — Old Québec",
+    "country": "CA",
+    "type": "Street View",
+    "path": "street/ca-quebec-old.png",
+    "sizeKB": 90.9,
+    "width": 384,
+    "height": 384,
+    "zoom": 14,
+    "colors": 128,
+    "metersPerPx": 13.1,
+    "source": "Sentinel-2 Cloudless (CC BY 4.0)",
+    "bbox": [
+      -71.2354,
+      46.785,
+      -71.1694,
+      46.8301
+    ],
+    "center": [
+      46.8139,
+      -71.208
+    ]
+  },
+  {
+    "id": "ca-halifax-dt",
+    "code": "CA-NS",
+    "name": "Halifax — Harbour & Citadel",
+    "country": "CA",
+    "type": "Street View",
+    "path": "street/ca-halifax-dt.png",
+    "sizeKB": 91.9,
+    "width": 384,
+    "height": 384,
+    "zoom": 14,
+    "colors": 128,
+    "metersPerPx": 13.6,
+    "source": "Sentinel-2 Cloudless (CC BY 4.0)",
+    "bbox": [
+      -63.6108,
+      44.6218,
+      -63.5449,
+      44.6687
+    ],
+    "center": [
+      44.6488,
+      -63.5752
+    ]
+  },
+  {
+    "id": "ca-winnipeg-forks",
+    "code": "CA-MB",
+    "name": "Winnipeg — The Forks & Downtown",
+    "country": "CA",
+    "type": "Street View",
+    "path": "street/ca-winnipeg-forks.png",
+    "sizeKB": 116.5,
+    "width": 384,
+    "height": 384,
+    "zoom": 14,
+    "colors": 128,
+    "metersPerPx": 12.3,
+    "source": "Sentinel-2 Cloudless (CC BY 4.0)",
+    "bbox": [
+      -97.1631,
+      49.8663,
+      -97.0972,
+      49.9088
+    ],
+    "center": [
+      49.8879,
+      -97.1313
+    ]
+  },
+  {
+    "id": "mx-cdmx-zocalo",
+    "code": "MX-CDMX",
+    "name": "Ciudad de México — Zócalo & Alameda",
+    "country": "MX",
+    "type": "Street View",
+    "path": "street/mx-cdmx-zocalo.png",
+    "sizeKB": 125.1,
+    "width": 384,
+    "height": 384,
+    "zoom": 14,
+    "colors": 128,
+    "metersPerPx": 18.0,
+    "source": "Sentinel-2 Cloudless (CC BY 4.0)",
+    "bbox": [
+      -99.1626,
+      19.3941,
+      -99.0967,
+      19.4562
+    ],
+    "center": [
+      19.4326,
+      -99.1332
+    ]
+  },
+  {
+    "id": "mx-gdl-centro",
+    "code": "MX-JAL",
+    "name": "Guadalajara — Centro Histórico",
+    "country": "MX",
+    "type": "Street View",
+    "path": "street/mx-gdl-centro.png",
+    "sizeKB": 124.6,
+    "width": 384,
+    "height": 384,
+    "zoom": 14,
+    "colors": 128,
+    "metersPerPx": 17.9,
+    "source": "Sentinel-2 Cloudless (CC BY 4.0)",
+    "bbox": [
+      -103.3813,
+      20.6533,
+      -103.3154,
+      20.715
+    ],
+    "center": [
+      20.6767,
+      -103.3475
+    ]
+  },
+  {
+    "id": "mx-mty-macro",
+    "code": "MX-NLE",
+    "name": "Monterrey — Macroplaza & Fundidora",
+    "country": "MX",
+    "type": "Street View",
+    "path": "street/mx-mty-macro.png",
+    "sizeKB": 122.8,
+    "width": 384,
+    "height": 384,
+    "zoom": 14,
+    "colors": 128,
+    "metersPerPx": 17.2,
+    "source": "Sentinel-2 Cloudless (CC BY 4.0)",
+    "bbox": [
+      -100.3271,
+      25.6415,
+      -100.2612,
+      25.7009
+    ],
+    "center": [
+      25.6751,
+      -100.2896
+    ]
+  },
+  {
+    "id": "mx-cancun-hz",
+    "code": "MX-ROO",
+    "name": "Cancún — Zona Hotelera",
+    "country": "MX",
+    "type": "Street View",
+    "path": "street/mx-cancun-hz.png",
+    "sizeKB": 52.9,
+    "width": 384,
+    "height": 384,
+    "zoom": 14,
+    "colors": 128,
+    "metersPerPx": 17.8,
+    "source": "Sentinel-2 Cloudless (CC BY 4.0)",
+    "bbox": [
+      -86.792,
+      21.105,
+      -86.7261,
+      21.1665
+    ],
+    "center": [
+      21.1322,
+      -86.7484
+    ]
+  },
+  {
+    "id": "mx-oaxaca-centro",
+    "code": "MX-OAX",
+    "name": "Oaxaca — Centro Histórico",
+    "country": "MX",
+    "type": "Street View",
+    "path": "street/mx-oaxaca-centro.png",
+    "sizeKB": 122.0,
+    "width": 384,
+    "height": 384,
+    "zoom": 14,
+    "colors": 128,
+    "metersPerPx": 18.3,
+    "source": "Sentinel-2 Cloudless (CC BY 4.0)",
+    "bbox": [
+      -96.7676,
+      17.0358,
+      -96.7017,
+      17.0988
+    ],
+    "center": [
+      17.0608,
+      -96.7253
+    ]
+  },
+  {
+    "id": "mx-tijuana-centro",
+    "code": "MX-BCN",
+    "name": "Tijuana — Zona Río & Border",
+    "country": "MX",
+    "type": "Street View",
+    "path": "street/mx-tijuana-centro.png",
+    "sizeKB": 112.8,
+    "width": 384,
+    "height": 384,
+    "zoom": 14,
+    "colors": 128,
+    "metersPerPx": 16.1,
+    "source": "Sentinel-2 Cloudless (CC BY 4.0)",
+    "bbox": [
+      -117.0483,
+      32.5098,
+      -116.9824,
+      32.5653
+    ],
+    "center": [
+      32.5335,
+      -117.0195
+    ]
+  },
+  {
+    "id": "mx-cabo-marina",
+    "code": "MX-BCS",
+    "name": "Cabo San Lucas — Marina & El Arco",
+    "country": "MX",
+    "type": "Street View",
+    "path": "street/mx-cabo-marina.png",
+    "sizeKB": 91.9,
+    "width": 384,
+    "height": 384,
+    "zoom": 14,
+    "colors": 128,
+    "metersPerPx": 17.6,
+    "source": "Sentinel-2 Cloudless (CC BY 4.0)",
+    "bbox": [
+      -109.9292,
+      22.8572,
+      -109.8633,
+      22.9179
+    ],
+    "center": [
+      22.8805,
+      -109.9068
+    ]
+  },
+  {
+    "id": "mx-merida-centro",
+    "code": "MX-YUC",
+    "name": "Mérida — Centro Histórico",
+    "country": "MX",
+    "type": "Street View",
+    "path": "street/mx-merida-centro.png",
+    "sizeKB": 125.5,
+    "width": 384,
+    "height": 384,
+    "zoom": 14,
+    "colors": 128,
+    "metersPerPx": 17.8,
+    "source": "Sentinel-2 Cloudless (CC BY 4.0)",
+    "bbox": [
+      -89.6484,
+      20.9409,
+      -89.5825,
+      21.0025
+    ],
+    "center": [
+      20.9674,
+      -89.6237
+    ]
+  }
+]
