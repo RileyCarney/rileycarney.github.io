@@ -561,7 +561,32 @@ code, pre, .mono {
    CARDS & OVERVIEW
    ============================================================ */
 .kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px;
   margin-bottom: 0.5rem;
+}
+
+.kpi-grid .kpi-card {
+  min-width: 0;
+  padding: 0.85rem 0.9rem;
+}
+
+.kpi-grid .kpi-label {
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
+  overflow-wrap: break-word;
+}
+
+.kpi-grid .kpi-value {
+  font-size: clamp(1.1rem, 1.55vw, 1.5rem);
+  line-height: 1.1;
+  overflow-wrap: break-word;
+}
+
+.kpi-grid .kpi-sub {
+  font-size: 0.69rem;
+  overflow-wrap: break-word;
 }
 
 .kpi-card {
@@ -1436,6 +1461,9 @@ code, pre, .mono {
   .swiss-cols {
     grid-template-columns: repeat(2, 1fr);
   }
+  .kpi-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
   .feature-grid {
     grid-template-columns: repeat(2, 1fr);
   }
@@ -1463,6 +1491,7 @@ code, pre, .mono {
     padding: 0.75rem 16px;
   }
   .swiss-cols,
+  .kpi-grid,
   .feature-grid {
     grid-template-columns: 1fr;
   }

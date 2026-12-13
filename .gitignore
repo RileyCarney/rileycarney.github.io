@@ -40,3 +40,4 @@ scratch/
 !.env.example  # (Optional: allows committing a safe template file)
 *.pem
 secrets.json
+**/agy-history/**

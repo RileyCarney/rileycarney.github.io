@@ -163,6 +163,12 @@
     $('workspace-section').classList.remove('hidden');
     $('file-status-bar').classList.remove('hidden');
 
+    var backLink = document.querySelector('.brand-link');
+    if (backLink) {
+      backLink.setAttribute('href', 'index.html');
+      backLink.setAttribute('aria-label', 'Back to HAR Analyzer');
+    }
+
     updateTopbarStatus();
     populateFilterDropdowns();
     refreshAllViews();

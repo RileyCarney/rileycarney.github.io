@@ -14,6 +14,7 @@
     repo: 'rileycarney.github.io',
     branches: ['HEAD', 'main', 'website'],
     appsDir: 'apps',
+    excludedDirs: ['apps/.Archive'],
     cacheKey: 'carnsi_apps_hub_tree_v1',
     cacheTtlMs: 5 * 60 * 1000
   };
@@ -22,7 +23,6 @@
   const APP_TAGS = {
     'dashboard-design': ['AI', 'UI'],
     'har-analyzer': ['Data Science', 'IT'],
-    'is-it-true': ['Education', 'Quiz', 'Programming'],
     'rc-travel': ['Application', 'Organization'],
     'rc-typing': ['Application']
   };
@@ -31,7 +31,6 @@
   const OFFLINE_FALLBACK_APPS = [
     { slug: 'dashboard-design', entry: '100_dashboard_designs.html', source: 'FALLBACK' },
     { slug: 'har-analyzer', entry: 'index.html', source: 'FALLBACK' },
-    { slug: 'is-it-true', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'rc-travel', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'rc-typing', entry: 'index.html', source: 'FALLBACK' }
   ];
@@ -181,10 +180,24 @@
      Tier 1: GitHub Git Trees API Dynamic Discovery
      -------------------------------------------------------------------------- */
 
+  function isExcludedDir(path) {
+    if (typeof path !== 'string' || !path) return false;
+    const normalized = path.replace(/\\/g, '/').replace(/^\/+|\/+$/g, '').toLowerCase();
+    for (let i = 0; i < REPO_CONFIG.excludedDirs.length; i++) {
+      const excluded = REPO_CONFIG.excludedDirs[i].replace(/\\/g, '/').replace(/^\/+|\/+$/g, '').toLowerCase();
+      if (!excluded) continue;
+      if (normalized === excluded || normalized.startsWith(excluded + '/')) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   function isSafeSlug(slug) {
     if (typeof slug !== 'string' || !slug || slug.length > 128) return false;
     if (slug === '.' || slug === '..' || slug.includes('..')) return false;
     if (slug.startsWith('.') || slug.startsWith('_')) return false;
+    if (isExcludedDir(REPO_CONFIG.appsDir + '/' + slug)) return false;
     if (/[\\/?#\x00-\x1f\s]/.test(slug)) return false;
     return /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(slug);
   }
@@ -211,6 +224,7 @@
     for (let i = 0; i < treeItems.length; i++) {
       const item = treeItems[i];
       if (!item || item.type !== 'blob' || typeof item.path !== 'string') continue;
+      if (isExcludedDir(item.path)) continue;
       if (!item.path.startsWith(prefix)) continue;
 
       const rest = item.path.slice(prefix.length);

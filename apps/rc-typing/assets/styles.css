@@ -326,14 +326,21 @@ h3 {
   display: none;
 }
 
+.category-sidebar-header {
+  display: flex;
+  align-items: center;
+  padding-block-end: 0.65rem;
+  margin-block-end: 0.65rem;
+  border-bottom: 1.5px dashed var(--border-soft);
+}
+
 .category-sidebar-title {
   font-family: var(--font-hand);
   font-size: 1.45rem;
   font-weight: 700;
   color: var(--text-main);
-  padding-block-end: 0.5rem;
-  margin-block-end: 0.7rem;
-  border-bottom: 1.5px dashed var(--border-soft);
+  line-height: 1.1;
+  margin-block-end: 0.55rem;
 }
 
 .submenu-chevron {
@@ -454,7 +461,27 @@ h3 {
   display: flex;
   justify-content: flex-end;
   align-items: center;
-  margin-block-end: 1rem;
+  padding-top: 0.7rem;
+  margin-block-end: 0.9rem;
+}
+
+.new-test-wrap {
+  position: relative;
+  display: inline-flex;
+  margin-right: 0.5rem;
+}
+
+#new-passage-btn {
+  background: var(--accent);
+  color: #fbf7ec;
+  border: 1.5px solid var(--accent-hover);
+  padding: 0.38rem 0.9rem;
+  font-size: 0.93rem;
+  box-shadow: 1.5px 2px 0 rgba(38, 34, 29, 0.24);
+}
+
+#new-passage-btn:hover {
+  background: var(--accent-hover);
 }
 
 label {
@@ -506,6 +533,108 @@ input[type="checkbox"] {
 
 .btn:active {
   transform: translateY(1px);
+}
+
+.btn-with-shortcut {
+  position: relative;
+  display: inline-flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75em;
+  padding: 0.38em 0.5em 0.55em 1.2em;
+}
+
+.btn-with-shortcut .btn-label {
+  padding-top: 0.65em;
+  padding-right: 0.15em;
+  line-height: 1.05;
+  white-space: nowrap;
+}
+
+.btn-with-shortcut .btn-shortcut {
+  align-self: flex-start;
+  gap: 0.2em;
+  font-size: 0.45em;
+  color: rgba(251, 247, 236, 0.82);
+}
+
+.btn-with-shortcut .keycap {
+  min-width: 1.35em;
+  height: 1.45em;
+  padding: 0 0.3em;
+  color: #fbf7ec;
+  background: rgba(251, 247, 236, 0.14);
+  border: 1px solid rgba(251, 247, 236, 0.48);
+  border-bottom-width: 1.5px;
+  border-radius: 3px;
+  box-shadow: none;
+}
+
+.btn-with-shortcut .keycap-icon {
+  padding: 0 0.2em;
+}
+
+.btn-with-shortcut .keycap-icon svg {
+  width: 0.95em;
+  height: 0.95em;
+}
+
+.btn-with-shortcut .keycap-plus {
+  font-size: 0.9em;
+  color: rgba(251, 247, 236, 0.72);
+}
+
+.btn-shortcut {
+  position: absolute;
+  top: -0.78rem;
+  right: -0.6rem;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.18rem;
+  padding: 0.36rem 0.68rem;
+  background: var(--bg-primary);
+  border: 1.5px solid var(--border);
+  border-radius: 50%;
+  box-shadow: 1.5px 2px 0 rgba(38, 34, 29, 0.2);
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--text-main);
+  pointer-events: none;
+  white-space: nowrap;
+  transform: scale(0.75);
+  transform-origin: top right;
+}
+
+.keycap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.45em;
+  height: 1.55em;
+  padding: 0 0.34em;
+  font-family: var(--font-mono);
+  font-size: inherit;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--text-main);
+  background: var(--bg-card);
+  border: 1.2px solid var(--border);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+}
+
+.keycap-icon {
+  padding: 0 0.22em;
+}
+
+.keycap-plus {
+  font-size: 0.7rem;
+  line-height: 1;
+  color: var(--text-muted);
 }
 
 .btn-secondary {
@@ -658,40 +787,6 @@ input[type="checkbox"] {
   border: 0;
   border-top: 1.5px dashed var(--border-soft);
   margin-bottom: 1.5rem;
-}
-
-/* Application Information inside Settings */
-.app-info-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-  gap: 0.9rem;
-  margin-top: 1rem;
-}
-
-.app-info-item {
-  background: rgba(255, 254, 249, 0.72);
-  border: 1.5px solid var(--border-soft);
-  border-radius: 14px 4px 12px 5px / 5px 12px 4px 14px;
-  padding: 0.75rem 0.95rem;
-}
-
-.app-info-label {
-  font-family: var(--font-hand);
-  font-size: 1.1rem;
-  font-weight: 700;
-  color: var(--text-muted);
-  margin-bottom: 0.2rem;
-}
-
-.app-info-value {
-  font-family: var(--font-mono);
-  font-size: 0.88rem;
-  font-weight: 600;
-  color: var(--text-main);
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.45rem;
 }
 
 /* Modal */
@@ -1499,6 +1594,70 @@ body.thoughts-tab-active {
     width: calc(100% - 0.7rem);
     border-radius: 22px 22px 0 0;
     padding: 0.65rem max(0.75rem, env(safe-area-inset-right, 0px)) max(0.65rem, env(safe-area-inset-bottom, 0px)) max(0.75rem, env(safe-area-inset-left, 0px));
+  }
+}
+
+.app-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--text-main);
+  text-decoration: none;
+  border-radius: 10px;
+}
+
+.app-back-link:focus-visible {
+  outline: 2px solid var(--border);
+  outline-offset: 3px;
+}
+
+.app-back-arrow {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  font-family: var(--font-hand);
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--text-main);
+  background: var(--bg-primary);
+  border: 1.8px solid var(--border);
+  border-radius: 14px 8px 16px 9px / 9px 15px 8px 14px;
+  box-shadow: 2px 3px 0 rgba(58, 51, 42, 0.16);
+}
+
+.app-back-text {
+  font-family: var(--font-hand);
+  font-size: 1.35rem;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--text-main);
+}
+
+.app-back-link:hover .app-back-arrow,
+.app-back-link:focus-visible .app-back-arrow {
+  color: var(--accent-hover);
+  background: #fffdf6;
+  box-shadow: 3px 4px 0 rgba(58, 51, 42, 0.22);
+  transform: translate(-1px, -1px);
+}
+
+.app-back-link:hover .app-back-text,
+.app-back-link:focus-visible .app-back-text {
+  color: var(--accent-hover);
+}
+
+.app-back-link:active .app-back-arrow {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 rgba(58, 51, 42, 0.16);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .app-back-arrow {
+    transition: transform 0.14s ease, box-shadow 0.14s ease, background-color 0.14s ease;
   }
 }
 
