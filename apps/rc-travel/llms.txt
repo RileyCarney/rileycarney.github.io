@@ -1,0 +1,18 @@
+# apps/rc-travel/ — Travel Planner (RC Travel)
+
+> Offline-capable travel planning and map organization web app for North America, hosted at `https://carn.si/apps/rc-travel/`.
+
+## Overview
+
+A client-side travel planner focused on the United States, Canada, and Mexico. It bundles regional vector/map data locally so itineraries and geography can be explored in the browser without depending on external map APIs.
+
+## Key Features
+
+- Local bundled map layers covering overview, US, Canada, Mexico, Pacific Northwest, Vancouver, and street/road views.
+- Travel planning and organization interface running directly in the browser.
+- Self-contained with local manifests under `maps/`.
+
+## Files
+
+- `index.html` — Main travel planner interface and application logic.
+- `maps/` — Bundled regional map datasets, manifests, and helper scripts.

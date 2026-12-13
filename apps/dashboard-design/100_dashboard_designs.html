@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'unsafe-inline'; img-src 'none'; connect-src 'none'; object-src 'none'; media-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none';" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'none'; object-src 'none'; media-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none';" />
   <meta name="referrer" content="no-referrer" />
   <title>Dashboard UI Design — 100 Dashboard Design Philosophies Explorer</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -1243,8 +1243,25 @@
       }
     }
   </style>
+  <link rel="stylesheet" href="../../css/loader.css" />
 </head>
 <body class="auto-fit-active">
+  <div id="site-loader" class="site-loader" role="status" aria-live="polite" aria-label="Loading page">
+    <div class="site-loader-center">
+      <div class="site-loader-icon-wrap">
+        <img src="../../assets/logo-pixel.png" alt="Loading" class="site-loader-icon" width="64" height="64" />
+      </div>
+      <div class="site-loader-bar" aria-hidden="true">
+        <span class="site-loader-bar-seg"></span>
+        <span class="site-loader-bar-seg"></span>
+        <span class="site-loader-bar-seg"></span>
+        <span class="site-loader-bar-seg"></span>
+        <span class="site-loader-bar-seg"></span>
+        <span class="site-loader-bar-seg"></span>
+      </div>
+      <div class="site-loader-label">Loading...</div>
+    </div>
+  </div>
 
   <!-- ========================================================================
        TOP QUICK PICKER & PHILOSOPHY INSPECTOR
@@ -1308,9 +1325,9 @@
   <div id="gallery-modal" role="dialog" aria-modal="true" aria-label="Browse All 100 Dashboard Styles">
     <div class="gallery-inner">
       <div class="gallery-header">
-        <strong style="font-size:15px;">Browse All 100 Dashboard Philosophies</strong>
+        <strong style="font-size:15px;">Browse All Dashboards</strong>
         <input type="text" id="gallery-search" class="gallery-search" placeholder="Search by name, archetype (e.g. tufte, swiss, bloomberg), or philosophy..." />
-        <button class="chrome-btn chrome-btn-export" id="btn-download-all-skill" title="Download all 100 dashboard designs as a single master SKILL.md">⬇ Download All as Skill</button>
+        <button class="chrome-btn chrome-btn-export" id="btn-download-all-skill" title="Download all 100 dashboard designs as a .zip of per-dashboard SKILL.md folders">⬇ Download All as Skill</button>
         <button class="chrome-btn" id="btn-close-gallery">✕ Close <span class="chrome-kbd">Esc</span></button>
       </div>
       <div class="gallery-cats" id="gallery-cats"></div>
@@ -3292,8 +3309,7 @@ ${categorySections}
       }, 2600);
     }
 
-    function downloadMarkdownFile(filename, content) {
-      const blob = new Blob([content], { type: 'text/markdown;charset=utf-8' });
+    function downloadBlobFile(filename, blob, toastMessage) {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -3302,7 +3318,109 @@ ${categorySections}
       a.click();
       document.body.removeChild(a);
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-      showExportToast(`Downloaded ${filename}`);
+      showExportToast(toastMessage || `Downloaded ${filename}`);
+    }
+
+    function downloadMarkdownFile(filename, content) {
+      const blob = new Blob([content], { type: 'text/markdown;charset=utf-8' });
+      downloadBlobFile(filename, blob);
+    }
+
+    const CRC32_TABLE = (() => {
+      const table = new Uint32Array(256);
+      for (let i = 0; i < 256; i++) {
+        let c = i;
+        for (let j = 0; j < 8; j++) {
+          c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+        }
+        table[i] = c >>> 0;
+      }
+      return table;
+    })();
+
+    function crc32(bytes) {
+      let crc = 0xFFFFFFFF;
+      for (let i = 0; i < bytes.length; i++) {
+        crc = CRC32_TABLE[(crc ^ bytes[i]) & 0xFF] ^ (crc >>> 8);
+      }
+      return (crc ^ 0xFFFFFFFF) >>> 0;
+    }
+
+    /**
+     * Minimal zero-dependency ZIP builder (STORE method, UTF-8 filenames)
+     * so "Download All as Skill" works offline and on file:// URLs.
+     */
+    function buildZipBlob(entries) {
+      const encoder = new TextEncoder();
+      const now = new Date();
+      const dosTime = ((now.getHours() & 0x1F) << 11) | ((now.getMinutes() & 0x3F) << 5) | ((now.getSeconds() >> 1) & 0x1F);
+      const dosDate = (((Math.max(1980, now.getFullYear()) - 1980) & 0x7F) << 9) | (((now.getMonth() + 1) & 0x0F) << 5) | (now.getDate() & 0x1F);
+
+      const localParts = [];
+      const centralParts = [];
+      let offset = 0;
+
+      for (const entry of entries) {
+        const nameBytes = encoder.encode(entry.path);
+        const dataBytes = encoder.encode(entry.content);
+        const checksum = crc32(dataBytes);
+
+        const localHeader = new Uint8Array(30 + nameBytes.length);
+        const lv = new DataView(localHeader.buffer);
+        lv.setUint32(0, 0x04034b50, true); // Local file header signature
+        lv.setUint16(4, 20, true);         // Version needed (2.0)
+        lv.setUint16(6, 0x0800, true);     // UTF-8 filename flag
+        lv.setUint16(8, 0, true);          // Compression method: STORE
+        lv.setUint16(10, dosTime, true);
+        lv.setUint16(12, dosDate, true);
+        lv.setUint32(14, checksum, true);
+        lv.setUint32(18, dataBytes.length, true);
+        lv.setUint32(22, dataBytes.length, true);
+        lv.setUint16(26, nameBytes.length, true);
+        lv.setUint16(28, 0, true);         // Extra field length
+        localHeader.set(nameBytes, 30);
+
+        const centralHeader = new Uint8Array(46 + nameBytes.length);
+        const cv = new DataView(centralHeader.buffer);
+        cv.setUint32(0, 0x02014b50, true); // Central file header signature
+        cv.setUint16(4, 20, true);         // Version made by
+        cv.setUint16(6, 20, true);         // Version needed
+        cv.setUint16(8, 0x0800, true);     // UTF-8 filename flag
+        cv.setUint16(10, 0, true);         // Compression method: STORE
+        cv.setUint16(12, dosTime, true);
+        cv.setUint16(14, dosDate, true);
+        cv.setUint32(16, checksum, true);
+        cv.setUint32(20, dataBytes.length, true);
+        cv.setUint32(24, dataBytes.length, true);
+        cv.setUint16(28, nameBytes.length, true);
+        cv.setUint16(30, 0, true);         // Extra field length
+        cv.setUint16(32, 0, true);         // Comment length
+        cv.setUint16(34, 0, true);         // Disk number start
+        cv.setUint16(36, 0, true);         // Internal file attributes
+        cv.setUint32(38, 0, true);         // External file attributes
+        cv.setUint32(42, offset, true);    // Relative offset of local header
+        centralHeader.set(nameBytes, 46);
+
+        localParts.push(localHeader, dataBytes);
+        centralParts.push(centralHeader);
+        offset += localHeader.length + dataBytes.length;
+      }
+
+      let centralSize = 0;
+      for (const part of centralParts) centralSize += part.length;
+
+      const eocd = new Uint8Array(22);
+      const ev = new DataView(eocd.buffer);
+      ev.setUint32(0, 0x06054b50, true); // End of central directory signature
+      ev.setUint16(4, 0, true);          // Disk number
+      ev.setUint16(6, 0, true);          // Disk where CD starts
+      ev.setUint16(8, entries.length, true);
+      ev.setUint16(10, entries.length, true);
+      ev.setUint32(12, centralSize, true);
+      ev.setUint32(16, offset, true);
+      ev.setUint16(20, 0, true);         // Comment length
+
+      return new Blob([...localParts, ...centralParts, eocd], { type: 'application/zip' });
     }
 
     function exportPresetSkill(index) {
@@ -3312,7 +3430,13 @@ ${categorySections}
     }
 
     function exportAllPresetsSkill() {
-      downloadMarkdownFile('100-dashboard-designs-SKILL.md', buildAllDesignsSkillMarkdown());
+      const entries = PRESETS.map(preset => ({
+        path: `${slugifyDesignName(preset.name)}/SKILL.md`,
+        content: buildDesignSkillMarkdown(preset)
+      }));
+      const zipBlob = buildZipBlob(entries);
+      const filename = '100-dashboard-designs-skills.zip';
+      downloadBlobFile(filename, zipBlob, `Downloaded ${filename} (${entries.length} folders)`);
     }
 
     // Render 100-Style Gallery Modal
@@ -3523,5 +3647,6 @@ ${categorySections}
     });
     })();
   </script>
+  <script src="../../js/loader.js" defer></script>
 </body>
 </html>

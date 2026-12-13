@@ -100,6 +100,9 @@
     inspectorSlug: document.getElementById('inspector-slug'),
     inspectorTbody: document.getElementById('inspector-tbody'),
     discoveryLog: document.getElementById('discovery-log'),
+    copyLogBtn: document.getElementById('btn-copy-log'),
+    copyTelemetryBtn: document.getElementById('btn-copy-telemetry'),
+    copyConfigBtn: document.getElementById('btn-copy-config'),
     statusMain: document.getElementById('status-main'),
     statusScanTime: document.getElementById('status-scan-time'),
     statusMem: document.getElementById('status-mem')
@@ -1277,6 +1280,134 @@
      Export Helpers (CSV / DB / JSON / MD)
      -------------------------------------------------------------------------- */
 
+  function flashCopyButton(btn, success) {
+    if (!btn) return;
+    if (!btn.dataset.defaultTitle) {
+      btn.dataset.defaultTitle = btn.getAttribute('title') || '';
+    }
+    if (!btn.dataset.defaultLabel) {
+      btn.dataset.defaultLabel = btn.getAttribute('aria-label') || '';
+    }
+    if (btn._copyTimer) {
+      clearTimeout(btn._copyTimer);
+    }
+    if (success) {
+      btn.classList.add('is-copied');
+      btn.setAttribute('title', 'Copied!');
+      btn.setAttribute('aria-label', 'Copied!');
+    }
+    btn._copyTimer = setTimeout(function () {
+      btn.classList.remove('is-copied');
+      btn.setAttribute('title', btn.dataset.defaultTitle);
+      btn.setAttribute('aria-label', btn.dataset.defaultLabel);
+      btn._copyTimer = null;
+    }, 1500);
+  }
+
+  function copyTextToClipboard(text, btn, onDone) {
+    const fallbackCopy = function () {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      let ok = false;
+      try {
+        ok = document.execCommand('copy');
+      } catch (_err) {
+        ok = false;
+      }
+      document.body.removeChild(ta);
+      return ok;
+    };
+
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      navigator.clipboard.writeText(text).then(function () {
+        flashCopyButton(btn, true);
+        if (onDone) onDone(true);
+      }).catch(function () {
+        const ok = fallbackCopy();
+        flashCopyButton(btn, ok);
+        if (onDone) onDone(ok);
+      });
+    } else {
+      const ok = fallbackCopy();
+      flashCopyButton(btn, ok);
+      if (onDone) onDone(ok);
+    }
+  }
+
+  function getSelectedAppConfig() {
+    const app = state.apps.find(function (a) { return a.slug === state.selectedSlug; });
+    if (!app) return null;
+    return {
+      slug: app.slug,
+      name: app.title,
+      tags: app.tags || [],
+      file: './' + app.slug + '/' + app.entry,
+      payload: app.entryBytes != null ? formatBytes(app.entryBytes) : null,
+      payloadBytes: app.entryBytes != null ? app.entryBytes : null,
+      files: app.fileCount != null
+        ? app.fileCount
+        : (app.scriptCount != null ? app.scriptCount + ' script tag(s)' : null),
+      size: app.folderBytes != null ? formatBytes(app.folderBytes) : null,
+      folderBytes: app.folderBytes != null ? app.folderBytes : null,
+      security: app.cspNote,
+      status: app.httpStatus != null ? 'HTTP ' + app.httpStatus : null,
+      httpStatus: app.httpStatus != null ? app.httpStatus : null,
+      latencyMs: app.latencyMs != null ? app.latencyMs : null,
+      discovery: app.sourceDetail
+    };
+  }
+
+  function getTelemetryStats() {
+    const total = state.apps.length;
+    const okApps = state.apps.filter(function (a) { return a.ok; });
+    const latencies = state.apps
+      .map(function (a) { return a.latencyMs; })
+      .filter(function (v) { return typeof v === 'number' && isFinite(v); });
+    const payloadBytes = state.apps.reduce(function (sum, a) {
+      return sum + (typeof a.entryBytes === 'number' ? a.entryBytes : 0);
+    }, 0);
+    const totalFiles = state.apps.reduce(function (sum, a) {
+      return sum + (typeof a.fileCount === 'number' ? a.fileCount : 0);
+    }, 0);
+    const meanLatencyMs = latencies.length > 0
+      ? Math.round((latencies.reduce(function (s, v) { return s + v; }, 0) / latencies.length) * 100) / 100
+      : null;
+
+    return {
+      generatedAt: new Date().toISOString(),
+      summary: {
+        mountedApplications: total,
+        healthyApplications: okApps.length,
+        reachablePct: total > 0 ? Math.round((okApps.length / total) * 100) : 0,
+        discoverySources: state.discoverySources.slice(),
+        meanLatencyMs: meanLatencyMs,
+        minLatencyMs: latencies.length > 0 ? Math.round(Math.min.apply(null, latencies) * 100) / 100 : null,
+        maxLatencyMs: latencies.length > 0 ? Math.round(Math.max.apply(null, latencies) * 100) / 100 : null,
+        totalPayloadBytes: payloadBytes,
+        meanPayloadBytes: total > 0 ? Math.round(payloadBytes / total) : 0,
+        totalFiles: totalFiles
+      },
+      applications: state.apps.map(function (a) {
+        return {
+          slug: a.slug,
+          name: a.title,
+          ok: Boolean(a.ok),
+          httpStatus: a.httpStatus != null ? a.httpStatus : null,
+          payloadBytes: typeof a.entryBytes === 'number' ? a.entryBytes : null,
+          payloadKB: typeof a.entryBytes === 'number' ? Math.round((a.entryBytes / 1024) * 100) / 100 : null,
+          folderBytes: typeof a.folderBytes === 'number' ? a.folderBytes : null,
+          fileCount: typeof a.fileCount === 'number' ? a.fileCount : null,
+          latencyMs: typeof a.latencyMs === 'number' ? Math.round(a.latencyMs * 100) / 100 : null
+        };
+      })
+    };
+  }
+
   function downloadFile(filename, content, mimeType) {
     const blob = new Blob([content], { type: mimeType });
     const url = URL.createObjectURL(blob);
@@ -1844,6 +1975,30 @@
     });
 
     dom.runnerClose.addEventListener('click', unmountApp);
+
+    // Copy buttons for LOG and Application Configuration
+    if (dom.copyLogBtn) {
+      dom.copyLogBtn.addEventListener('click', function () {
+        const text = dom.discoveryLog ? dom.discoveryLog.textContent : '';
+        if (!text) return;
+        copyTextToClipboard(text, dom.copyLogBtn);
+      });
+    }
+
+    if (dom.copyTelemetryBtn) {
+      dom.copyTelemetryBtn.addEventListener('click', function () {
+        const stats = getTelemetryStats();
+        copyTextToClipboard(JSON.stringify(stats, null, 2), dom.copyTelemetryBtn);
+      });
+    }
+
+    if (dom.copyConfigBtn) {
+      dom.copyConfigBtn.addEventListener('click', function () {
+        const config = getSelectedAppConfig();
+        if (!config) return;
+        copyTextToClipboard(JSON.stringify(config, null, 2), dom.copyConfigBtn);
+      });
+    }
 
     // Keyboard shortcuts: "/" focuses filter, "Escape" closes menus and modal
     document.addEventListener('keydown', function (e) {

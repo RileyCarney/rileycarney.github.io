@@ -1,16 +1,10 @@
 /* ============================================================
    RILEY CARNEY — Official Portfolio & Engineering Resume
-   main.js — Clean Executive Utilities
-   Navigation, Clipboard & Print Controls
+   main.js — ArXiv Preprint Monograph Navigation & Utilities
    ============================================================ */
 
 (function () {
   'use strict';
-
-  // Clear any legacy theme preference to ensure dark profile permanence
-  try {
-    localStorage.removeItem('rileycarney_theme_preference');
-  } catch (err) {}
 
   /* ------------------------------------------------------------
      2. NAVIGATION SCROLL & ACTIVE SECTION HIGHLIGHT

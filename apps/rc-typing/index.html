@@ -10,9 +10,26 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" referrerpolicy="no-referrer" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;500;700&family=Patrick+Hand&family=Press+Start+2P&display=swap">
+  <link rel="stylesheet" href="../../css/loader.css">
   <link rel="stylesheet" href="./assets/styles.css">
 </head>
 <body class="test-tab-active">
+  <div id="site-loader" class="site-loader" role="status" aria-live="polite" aria-label="Loading page">
+    <div class="site-loader-center">
+      <div class="site-loader-icon-wrap">
+        <img src="../../assets/logo-pixel.png" alt="Loading" class="site-loader-icon" width="64" height="64" />
+      </div>
+      <div class="site-loader-bar" aria-hidden="true">
+        <span class="site-loader-bar-seg"></span>
+        <span class="site-loader-bar-seg"></span>
+        <span class="site-loader-bar-seg"></span>
+        <span class="site-loader-bar-seg"></span>
+        <span class="site-loader-bar-seg"></span>
+        <span class="site-loader-bar-seg"></span>
+      </div>
+      <div class="site-loader-label">Loading...</div>
+    </div>
+  </div>
 
   <!-- Shared SVG filter for graphite pencil stroke texture -->
   <svg class="svg-defs" width="0" height="0" aria-hidden="true" focusable="false">
@@ -26,9 +43,9 @@
 
   <aside id="category-sidebar" class="category-sidebar" aria-labelledby="category-sidebar-title">
     <div class="category-sidebar-header">
-      <a href="../index.html" class="app-back-link" title="Go Back">
+      <a href="../index.html" class="app-back-link" title="Go Back" aria-label="Go Back">
         <span class="app-back-arrow" aria-hidden="true">&lt;</span>
-        <span class="app-back-text">Go Back</span>
+        <span class="app-back-text" aria-hidden="true">/</span>
       </a>
     </div>
 
@@ -375,6 +392,7 @@
     </div>
   </div>
 
+  <script src="../../js/loader.js"></script>
   <script src="./assets/corpus.js"></script>
   <script src="./assets/crypto.js"></script>
   <script src="./assets/engine.js"></script>
