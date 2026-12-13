@@ -49,7 +49,6 @@
   const telemetryCoords = document.getElementById('telemetry-coords');
   const btn1D = document.getElementById('btn-1d');
   const btn2D = document.getElementById('btn-2d');
-  const replayBtn = document.getElementById('replay-btn');
   const enterAppsBtn = document.getElementById('enter-apps-btn');
   const discordLink = document.getElementById('discord-link');
   const pageTransition = document.getElementById('page-transition');
@@ -1156,7 +1155,6 @@
     if (hasRevealedNav) return;
     hasRevealedNav = true;
     if (landingNav) landingNav.classList.add('is-visible');
-    if (replayBtn) replayBtn.classList.add('is-visible');
     if (telemetry) {
       telemetry.classList.add('is-active');
       telemetry.classList.add('is-settled');
@@ -1327,7 +1325,6 @@
 
     if (brandLink) brandLink.classList.remove('is-complete');
     if (landingNav) landingNav.classList.remove('is-visible');
-    if (replayBtn) replayBtn.classList.remove('is-visible');
     if (telemetry) {
       telemetry.classList.add('is-active');
       telemetry.classList.remove('is-settled');
@@ -1473,12 +1470,6 @@
           default:
             break;
         }
-      });
-    }
-
-    if (replayBtn) {
-      replayBtn.addEventListener('click', () => {
-        startAnimation();
       });
     }
 

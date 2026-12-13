@@ -21,15 +21,23 @@
 
   // Optional display name overrides per application slug
   const APP_TITLES = {
-    'dashboard-design': 'UI Skill Markdowns - Dashboards',
+    'dashboard-design': 'Dashboard Design',
     'har-analyzer': '.har Analyzer',
     'rc-travel': 'Travel Planner',
     'rc-typing': 'Typist (WPM)'
   };
 
+  // Optional display description overrides per application slug
+  const APP_DESCRIPTIONS = {
+    'dashboard-design': 'A .HTML displaying dashboards, with each having their own SKILL.md file.',
+    'har-analyzer': 'An application that takes an imported .har file and displays it neatly within an .HTML form.',
+    'rc-travel': 'An organizational tool for travel planning.',
+    'rc-typing': 'An application where users can practice their typing and encrypt documents.'
+  };
+
   // Category tags per application slug
   const APP_TAGS = {
-    'dashboard-design': ['AI', 'UI'],
+    'dashboard-design': ['AI', 'UI', 'skill.md'],
     'har-analyzer': ['Data Science', 'IT'],
     'rc-travel': ['Application', 'Organization'],
     'rc-typing': ['Application']
@@ -92,7 +100,6 @@
     inspectorSlug: document.getElementById('inspector-slug'),
     inspectorTbody: document.getElementById('inspector-tbody'),
     discoveryLog: document.getElementById('discovery-log'),
-    menuLaunch: document.getElementById('menu-launch'),
     statusMain: document.getElementById('status-main'),
     statusScanTime: document.getElementById('status-scan-time'),
     statusMem: document.getElementById('status-mem')
@@ -481,7 +488,7 @@
       entry: seed.entry,
       url: relUrl,
       title: APP_TITLES[seed.slug] || seed.linkLabel || slugToTitle(seed.slug),
-      description: '',
+      description: APP_DESCRIPTIONS[seed.slug] || '',
       fileCount: typeof seed.fileCount === 'number' ? seed.fileCount : null,
       folderBytes: typeof seed.folderBytes === 'number' ? seed.folderBytes : null,
       entryBytes: null,
@@ -499,7 +506,7 @@
     if (window.location.protocol === 'file:') {
       record.httpStatus = 'FILE://';
       record.ok = true;
-      record.description = 'Local file mode — open directly or serve over HTTP for live metadata probe.';
+      record.description = APP_DESCRIPTIONS[seed.slug] || 'Local file mode — open directly or serve over HTTP for live metadata probe.';
       return record;
     }
 
@@ -526,17 +533,21 @@
           }
         }
 
-        const metaDesc = doc.querySelector('meta[name="description"]');
-        if (metaDesc && metaDesc.getAttribute('content')) {
-          record.description = metaDesc.getAttribute('content').replace(/\s+/g, ' ').trim();
+        if (APP_DESCRIPTIONS[seed.slug]) {
+          record.description = APP_DESCRIPTIONS[seed.slug];
         } else {
-          // Synthesize clean description from primary non-sidebar heading when meta description is absent
-          const heading = doc.querySelector('main h1, header h1, h1');
-          const headingText = heading ? heading.textContent.replace(/\s+/g, ' ').trim() : '';
-          if (headingText && headingText.length >= 16 && headingText.toLowerCase() !== record.title.toLowerCase()) {
-            record.description = headingText;
+          const metaDesc = doc.querySelector('meta[name="description"]');
+          if (metaDesc && metaDesc.getAttribute('content')) {
+            record.description = metaDesc.getAttribute('content').replace(/\s+/g, ' ').trim();
           } else {
-            record.description = 'Self-contained web application located at ./' + seed.slug + '/' + seed.entry;
+            // Synthesize clean description from primary non-sidebar heading when meta description is absent
+            const heading = doc.querySelector('main h1, header h1, h1');
+            const headingText = heading ? heading.textContent.replace(/\s+/g, ' ').trim() : '';
+            if (headingText && headingText.length >= 16 && headingText.toLowerCase() !== record.title.toLowerCase()) {
+              record.description = headingText;
+            } else {
+              record.description = 'Self-contained web application located at ./' + seed.slug + '/' + seed.entry;
+            }
           }
         }
 
@@ -578,8 +589,8 @@
         const mResp = await fetch('./' + seed.slug + '/app.json', { cache: 'no-cache' });
         if (mResp.ok) {
           const manifest = await mResp.json();
-          if (manifest.name) record.title = String(manifest.name);
-          if (manifest.description) record.description = String(manifest.description);
+          if (manifest.name && !APP_TITLES[seed.slug]) record.title = String(manifest.name);
+          if (manifest.description && !APP_DESCRIPTIONS[seed.slug]) record.description = String(manifest.description);
           if (Array.isArray(manifest.tags) && manifest.tags.length > 0) {
             record.tags = manifest.tags.map(String);
           } else if (manifest.tag) {
@@ -731,7 +742,6 @@
   function renderAll() {
     renderKpis();
     renderTable();
-    renderLaunchMenu();
     renderInspector();
     renderSteppedTelemetryChart();
   }
@@ -912,28 +922,6 @@
       tr.appendChild(tdActions);
 
       dom.tbody.appendChild(tr);
-    });
-  }
-
-  function renderLaunchMenu() {
-    if (!dom.menuLaunch) return;
-    dom.menuLaunch.textContent = '';
-    if (state.apps.length === 0) {
-      const span = document.createElement('span');
-      span.className = 'menu-empty';
-      span.textContent = 'No apps discovered';
-      dom.menuLaunch.appendChild(span);
-      return;
-    }
-
-    state.apps.forEach(function (app) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'menu-action';
-      btn.setAttribute('role', 'menuitem');
-      btn.setAttribute('data-launch-slug', app.slug);
-      btn.textContent = app.title;
-      dom.menuLaunch.appendChild(btn);
     });
   }
 
@@ -1396,14 +1384,6 @@
         const action = actionBtn.getAttribute('data-action');
         closeAllMenus();
         handleMenuAction(action);
-        return;
-      }
-
-      const launchBtn = e.target.closest('[data-launch-slug]');
-      if (launchBtn) {
-        const slug = launchBtn.getAttribute('data-launch-slug');
-        closeAllMenus();
-        mountApp(slug, true);
       }
     });
 
@@ -1558,48 +1538,12 @@
       case 'export-csv':
         exportCsv();
         break;
-      case 'focus-filter':
-        dom.filterInput.focus();
-        dom.filterInput.select();
-        break;
-      case 'reset-filters':
-        state.filterText = '';
-        state.sortKey = 'name';
-        state.sortDir = 'asc';
-        dom.filterInput.value = '';
-        dom.sortSelect.value = 'name';
-        renderTable();
-        renderSteppedTelemetryChart();
-        break;
-      case 'copy-url': {
-        const app = state.apps.find(function (a) { return a.slug === state.selectedSlug; });
-        if (app && navigator.clipboard) {
-          const fullUrl = new URL(app.url, window.location.href).href;
-          navigator.clipboard.writeText(fullUrl).then(function () {
-            setStatus('Copied URL: ' + fullUrl);
-            addLog('Copied URL to clipboard: ' + fullUrl);
-          }).catch(function () {
-            setStatus('Clipboard write blocked by browser.');
-          });
-        }
-        break;
-      }
       case 'toggle-telemetry': {
         const nextHidden = !dom.telemetrySection.hidden;
         dom.telemetrySection.hidden = nextHidden;
         if (dom.kpiSection) dom.kpiSection.hidden = nextHidden;
         break;
       }
-      case 'toggle-runner-size':
-        if (!dom.runnerSection.hidden) {
-          dom.runnerHeight.click();
-        }
-        break;
-      case 'close-runner':
-        if (!dom.runnerSection.hidden) {
-          unmountApp();
-        }
-        break;
       case 'toggle-about':
         setAboutOpen(dom.aboutPanel.hidden);
         break;

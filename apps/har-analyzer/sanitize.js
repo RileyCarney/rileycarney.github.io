@@ -67,42 +67,8 @@
     return key === '__proto__' || key === 'constructor' || key === 'prototype';
   }
 
-  function checkJsonDepth(jsonText, maxDepth) {
-    var depth = 0;
-    var inString = false;
-    var escaped = false;
-    for (var i = 0; i < jsonText.length; i++) {
-      var ch = jsonText.charCodeAt(i);
-      if (inString) {
-        if (escaped) {
-          escaped = false;
-        } else if (ch === 92) {
-          escaped = true;
-        } else if (ch === 34) {
-          inString = false;
-        }
-      } else {
-        if (ch === 34) {
-          inString = true;
-        } else if (ch === 123 || ch === 91) {
-          depth++;
-          if (depth > maxDepth) {
-            throw new Error('JSON nesting depth exceeds maximum allowed (' + maxDepth + ').');
-          }
-        } else if (ch === 125 || ch === 93) {
-          if (depth > 0) depth--;
-        }
-      }
-    }
-  }
-
   function safeJsonParse(jsonText, maxDepth) {
-    var limit = typeof maxDepth === 'number' && maxDepth > 0 ? maxDepth : MAX_JSON_DEPTH;
-    checkJsonDepth(jsonText, limit);
-    return JSON.parse(jsonText, function (key, value) {
-      if (key && isUnsafeKey(key)) return undefined;
-      return value;
-    });
+    return HarParse.safeJsonParse(jsonText, maxDepth || MAX_JSON_DEPTH);
   }
 
   function safeJsonClone(obj) {
