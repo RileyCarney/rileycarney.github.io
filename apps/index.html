@@ -75,12 +75,26 @@
                 <u>F</u>ile
               </button>
               <div id="menu-file" class="menu-dropdown" role="menu" hidden>
-                <button type="button" class="menu-action" role="menuitem" data-action="rescan">Refresh</button>
-                <button type="button" class="menu-action" role="menuitem" data-action="rescan-fresh">Refresh --Force</button>
-                <hr class="menu-sep" />
-                <button type="button" class="menu-action" role="menuitem" data-action="export-json">.json Export</button>
-                <button type="button" class="menu-action" role="menuitem" data-action="export-csv">.csv Export</button>
-                <hr class="menu-sep" />
+                <button type="button" class="menu-action" role="menuitem" data-action="rescan-fresh">Force Refresh</button>
+                <div class="menu-submenu-wrap">
+                  <button
+                    type="button"
+                    class="menu-action menu-submenu-trigger"
+                    role="menuitem"
+                    aria-haspopup="true"
+                    aria-expanded="false"
+                    aria-controls="submenu-export"
+                  >
+                    <span>Export</span>
+                    <span class="menu-arrow" aria-hidden="true">&#9656;</span>
+                  </button>
+                  <div id="submenu-export" class="menu-dropdown menu-submenu" role="menu" hidden>
+                    <button type="button" class="menu-action" role="menuitem" data-action="export-csv">.csv</button>
+                    <button type="button" class="menu-action" role="menuitem" data-action="export-db">.db</button>
+                    <button type="button" class="menu-action" role="menuitem" data-action="export-json">.json</button>
+                    <button type="button" class="menu-action" role="menuitem" data-action="export-md">.md</button>
+                  </div>
+                </div>
                 <a class="menu-action" role="menuitem" href="../index.html">Exit</a>
               </div>
             </div>
@@ -96,11 +110,11 @@
 
             <div class="menu-item-wrap">
               <button type="button" class="menu-trigger" data-menu="help" aria-haspopup="true" aria-expanded="false">
-                <u>A</u>bout
+                <u>H</u>elp
               </button>
               <div id="menu-help" class="menu-dropdown" role="menu" hidden>
                 <button type="button" class="menu-action" role="menuitem" data-action="toggle-about">About</button>
-                <a class="menu-action" role="menuitem" href="../portfolio/index.html">RC-Portfolio</a>
+                <a class="menu-action" role="menuitem" href="../portfolio/index.html">Resume</a>
                 <a class="menu-action" role="menuitem" href="https://github.com/RileyCarney/rileycarney.github.io/tree/main/apps" target="_blank" rel="noopener noreferrer">GitHub: /apps/</a>
               </div>
             </div>
