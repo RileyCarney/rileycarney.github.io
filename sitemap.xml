@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <sitemap>
+    <loc>https://carn.si/sitemap-root.xml</loc>
+    <lastmod>2026-12-13</lastmod>
+  </sitemap>
+  <sitemap>
+    <loc>https://carn.si/portfolio/sitemap.xml</loc>
+    <lastmod>2026-12-13</lastmod>
+  </sitemap>
+  <sitemap>
+    <loc>https://carn.si/apps/sitemap.xml</loc>
+    <lastmod>2026-12-13</lastmod>
+  </sitemap>
+  <sitemap>
+    <loc>https://carn.si/apps/dashboard-design/sitemap.xml</loc>
+    <lastmod>2026-12-13</lastmod>
+  </sitemap>
+  <sitemap>
+    <loc>https://carn.si/apps/har-analyzer/sitemap.xml</loc>
+    <lastmod>2026-12-13</lastmod>
+  </sitemap>
+  <sitemap>
+    <loc>https://carn.si/apps/rc-travel/sitemap.xml</loc>
+    <lastmod>2026-12-13</lastmod>
+  </sitemap>
+  <sitemap>
+    <loc>https://carn.si/apps/rc-travel/maps/sitemap.xml</loc>
+    <lastmod>2026-12-13</lastmod>
+  </sitemap>
+  <sitemap>
+    <loc>https://carn.si/apps/rc-typing/sitemap.xml</loc>
+    <lastmod>2026-12-13</lastmod>
+  </sitemap>
+</sitemapindex>
