@@ -544,11 +544,12 @@ body.is-closing-to-landing #retro-win-frame {
   padding: 0 3px;
 }
 
-/* KPI Strip */
+/* KPI Stack */
 .retro-kpi-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
+  grid-template-columns: 1fr;
+  grid-template-rows: repeat(4, minmax(0, 1fr));
+  gap: 8px;
 }
 
 .retro-kpi-grid[hidden] {
@@ -557,6 +558,9 @@ body.is-closing-to-landing #retro-win-frame {
 
 .kpi-cell {
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
 
 .kpi-label {
@@ -609,6 +613,15 @@ body.is-closing-to-landing #retro-win-frame {
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+.toolbar-menu-wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.toolbar-menu-dropdown {
+  min-width: 196px;
 }
 
 .toolbar-label {
@@ -671,6 +684,16 @@ body.is-closing-to-landing #retro-win-frame {
   color: var(--d-accent);
 }
 
+.retro-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.retro-btn:disabled:hover {
+  background: var(--d-surface2);
+  color: var(--d-text);
+}
+
 .retro-btn:active,
 .retro-btn[aria-pressed="true"] {
   border-top: 2px solid var(--d-border);
@@ -714,7 +737,7 @@ body.is-closing-to-landing #retro-win-frame {
 }
 
 /* ==========================================================================
-   1996 Raw HTML Table (Centerpiece)
+   Discovered Applications Card Grid
    ========================================================================== */
 
 .table-scroll {
@@ -723,89 +746,68 @@ body.is-closing-to-landing #retro-win-frame {
   -webkit-overflow-scrolling: touch;
 }
 
-.raw-html-table {
-  width: 100%;
-  border-collapse: collapse;
+.apps-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+}
+
+.apps-empty {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 20px 10px;
   background: var(--d-surface);
-  border: 2px outset var(--d-border);
-  font-size: 13px;
-}
-
-.raw-html-table th,
-.raw-html-table td {
   border: 1px solid var(--d-border);
-  padding: 5px 8px;
-  vertical-align: top;
-  text-align: left;
+  color: var(--d-muted);
+  font-size: 12px;
 }
 
-.raw-html-table thead th {
-  background: var(--d-surface2);
+.app-card {
+  display: flex;
+  flex-direction: column;
+  background: var(--d-surface);
   border-top: 2px solid #ffffff;
   border-left: 2px solid #ffffff;
-  border-right: 1px solid var(--d-border);
+  border-right: 2px solid var(--d-border);
   border-bottom: 2px solid var(--d-border);
-  font-family: var(--d-font-mono);
-  font-size: 11.5px;
-  font-weight: 700;
-  white-space: nowrap;
-  padding: 4px 7px;
-}
-
-.raw-html-table th.num,
-.raw-html-table td.num {
-  text-align: right;
-  white-space: nowrap;
-}
-
-.col-source {
-  white-space: nowrap;
-}
-
-.th-sort {
-  background: transparent;
-  border: 0;
-  padding: 0;
-  color: var(--d-text);
-  font: inherit;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.th-sort:hover {
-  color: var(--d-accent);
-  text-decoration: underline;
-}
-
-.raw-html-table tbody tr {
+  outline: 1px solid var(--d-border);
   cursor: pointer;
 }
 
-.raw-html-table tbody tr:nth-child(even) {
-  background: #fafafa;
-}
-
-.raw-html-table tbody tr:hover {
+.app-card:hover {
   background: var(--d-surface2);
 }
 
-.raw-html-table tbody tr.is-selected {
+.app-card.is-selected {
   outline: 2px solid var(--d-accent);
-  outline-offset: -2px;
+  outline-offset: -1px;
   background: var(--d-surface2);
 }
 
-.raw-html-table tbody tr.is-mounted td:first-child {
-  border-left: 4px solid var(--d-accent);
+.app-card.is-mounted {
+  border-top: 3px solid var(--d-accent);
 }
 
-.col-idx {
-  width: 44px;
-  font-family: var(--d-font-mono);
-  font-size: 11.5px;
-  color: var(--d-muted);
+.app-card-media {
+  aspect-ratio: 16 / 10;
+  background: var(--d-surface2);
+  border-bottom: 1px solid var(--d-border);
+  overflow: hidden;
+}
+
+.app-card-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.app-card-body {
+  padding: 8px 9px 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
 }
 
 .app-title-link {
@@ -824,7 +826,8 @@ body.is-closing-to-landing #retro-win-frame {
 }
 
 .app-flags {
-  margin-top: 3px;
+  margin-top: auto;
+  padding-top: 4px;
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
@@ -888,23 +891,6 @@ button.retro-tag-btn.is-active {
 .probe-warn {
   color: var(--d-accent2);
   font-weight: 700;
-}
-
-.actions-cell {
-  white-space: nowrap;
-}
-
-.actions-stack {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.table-empty-cell {
-  text-align: center;
-  padding: 16px 10px;
-  color: var(--d-muted);
-  font-size: 12px;
 }
 
 /* ==========================================================================
@@ -987,8 +973,9 @@ button.retro-tag-btn.is-active {
 
 .retro-main-grid {
   display: grid;
-  grid-template-columns: 1.3fr 1fr;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(190px, 230px);
   gap: 12px;
+  align-items: stretch;
 }
 
 .retro-main-grid > * {
@@ -1145,10 +1132,6 @@ button.retro-tag-btn.is-active {
    ========================================================================== */
 
 @media (max-width: 980px) {
-  .retro-kpi-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
   .retro-main-grid {
     grid-template-columns: 1fr;
   }
@@ -1187,6 +1170,14 @@ button.retro-tag-btn.is-active {
 
   .toolbar-group {
     width: 100%;
+  }
+
+  .toolbar-menu-wrap {
+    max-width: 100%;
+  }
+
+  .apps-grid {
+    grid-template-columns: 1fr;
   }
 
   .retro-input,

@@ -44,7 +44,7 @@
       <div class="site-loader-label">Loading...</div>
     </div>
   </div>
-  <a href="#apps-table" class="skip-link">Skip to applications table</a>
+  <a href="#apps-grid" class="skip-link">Skip to applications</a>
 
   <main id="dashboard-stage" class="arch-retro tabular">
     <div id="retro-win-frame" class="retro-win-frame">
@@ -77,7 +77,7 @@
             <a
               id="win-close"
               class="win-ctrl-btn"
-              href="../index.html"
+              href="../"
               title="Close and return to carn.si"
               aria-label="Close and return to carn.si home"
             >X</a>
@@ -112,7 +112,7 @@
                     <button type="button" class="menu-action" role="menuitem" data-action="export-md">.md</button>
                   </div>
                 </div>
-                <a class="menu-action" role="menuitem" href="../index.html">Exit</a>
+                <a class="menu-action" role="menuitem" href="../">Exit</a>
               </div>
             </div>
 
@@ -131,14 +131,14 @@
               </button>
               <div id="menu-help" class="menu-dropdown" role="menu" hidden>
                 <button type="button" class="menu-action" role="menuitem" data-action="toggle-about">About</button>
-                <a class="menu-action" role="menuitem" href="../portfolio/index.html">Resume</a>
+                <a class="menu-action" role="menuitem" href="../portfolio/">Resume</a>
                 <a class="menu-action" role="menuitem" href="https://github.com/RileyCarney/rileycarney.github.io/tree/main/apps" target="_blank" rel="noopener noreferrer">GitHub: /apps/</a>
               </div>
             </div>
           </div>
 
           <div class="menubar-crumbs" aria-label="Breadcrumb">
-            <a href="../index.html">carn.si</a>
+            <a href="../">carn.si</a>
             <span aria-hidden="true">/</span>
             <span class="crumb-current">apps/</span>
           </div>
@@ -170,8 +170,8 @@
             </div>
           </section>
 
-          <!-- 1996 Raw HTML Directory Table -->
-          <section class="retro-inset table-section" aria-label="Discovered Applications Table">
+          <!-- Discovered Applications Toolbar & Card Grid -->
+          <section class="retro-inset table-section" aria-label="Discovered Applications">
             <!-- Filter & Directory Control Toolbar -->
             <section class="retro-toolbar" aria-label="Directory Filter Controls">
               <div class="toolbar-group">
@@ -198,33 +198,34 @@
                   aria-label="Toggle sort direction"
                   title="Sort direction: Ascending (click to toggle)"
                 >▲ Asc</button>
+                <div class="toolbar-menu-wrap">
+                  <button
+                    id="btn-app-actions"
+                    class="retro-btn"
+                    type="button"
+                    aria-haspopup="true"
+                    aria-expanded="false"
+                    aria-controls="menu-app-actions"
+                    disabled
+                  >Actions &#9662;</button>
+                  <div id="menu-app-actions" class="menu-dropdown toolbar-menu-dropdown" role="menu" hidden>
+                    <div id="actions-menu-target" class="menu-empty mono">No application selected</div>
+                    <hr class="menu-sep" />
+                    <button id="action-load-here" type="button" class="menu-action" role="menuitem">Load Here</button>
+                    <a id="action-open-tab" class="menu-action" role="menuitem" href="#" target="_blank" rel="noopener noreferrer">Open &#8599;</a>
+                    <a id="action-open-git" class="menu-action" role="menuitem" href="#" target="_blank" rel="noopener noreferrer">Open Git &#8599;</a>
+                  </div>
+                </div>
               </div>
               <div class="toolbar-group toolbar-actions">
-                <span id="filter-count" class="toolbar-meta mono">0 / 0 rows</span>
+                <span id="filter-count" class="toolbar-meta mono">0 / 0 apps</span>
                 <button id="btn-rescan" class="retro-btn" type="button">Refresh</button>
               </div>
             </section>
-            <div class="table-scroll">
-              <table id="apps-table" class="raw-html-table" border="1" cellpadding="4" cellspacing="0">
-                <thead>
-                  <tr>
-                    <th scope="col" class="col-idx">
-                      <button type="button" class="th-sort" data-sort-key="idx">ID</button>
-                    </th>
-                    <th scope="col" class="col-app">
-                      <button type="button" class="th-sort" data-sort-key="name">Application <span class="sort-ind" aria-hidden="true"></span></button>
-                    </th>
-                    <th scope="col" class="col-actions">Actions</th>
-                  </tr>
-                </thead>
-                <tbody id="apps-tbody">
-                  <tr>
-                    <td colspan="3" class="table-empty-cell mono">
-                      Probing ./apps/ directory and inspecting application entry points...
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
+            <div id="apps-grid" class="apps-grid" role="listbox" aria-label="Discovered Applications">
+              <div class="apps-empty mono">
+                Probing ./apps/ directory and inspecting application entry points...
+              </div>
             </div>
           </section>
 
@@ -325,30 +326,30 @@
                 </table>
               </div>
             </div>
-          </section>
 
-          <!-- High-Density 4-KPI Inset Telemetry Strip -->
-          <section id="kpi-section" class="retro-kpi-grid" aria-label="Directory Summary Metrics">
-            <div class="retro-inset kpi-cell">
-              <div class="kpi-label">MOUNTED APPLICATIONS</div>
-              <div id="kpi-count" class="kpi-value mono">--</div>
-              <div id="kpi-count-delta" class="kpi-delta">Scanning ./apps/...</div>
-            </div>
-            <div class="retro-inset kpi-cell">
-              <div class="kpi-label">HEALTH</div>
-              <div id="kpi-health" class="kpi-value mono">--</div>
-              <div id="kpi-health-delta" class="kpi-delta">Awaiting response</div>
-            </div>
-            <div class="retro-inset kpi-cell">
-              <div class="kpi-label">MEAN LATENCY</div>
-              <div id="kpi-latency" class="kpi-value mono">-- ms</div>
-              <div id="kpi-latency-delta" class="kpi-delta">Min / Max pending</div>
-            </div>
-            <div class="retro-inset kpi-cell">
-              <div class="kpi-label">PAYLOAD</div>
-              <div id="kpi-payload" class="kpi-value mono">-- KB</div>
-              <div id="kpi-payload-delta" class="kpi-delta">Entry HTML aggregate</div>
-            </div>
+            <!-- High-Density 4-KPI Stacked Telemetry Column -->
+            <section id="kpi-section" class="retro-kpi-grid" aria-label="Directory Summary Metrics">
+              <div class="retro-inset kpi-cell">
+                <div class="kpi-label">MOUNTED APPLICATIONS</div>
+                <div id="kpi-count" class="kpi-value mono">--</div>
+                <div id="kpi-count-delta" class="kpi-delta">Scanning ./apps/...</div>
+              </div>
+              <div class="retro-inset kpi-cell">
+                <div class="kpi-label">HEALTH</div>
+                <div id="kpi-health" class="kpi-value mono">--</div>
+                <div id="kpi-health-delta" class="kpi-delta">Awaiting response</div>
+              </div>
+              <div class="retro-inset kpi-cell">
+                <div class="kpi-label">MEAN LATENCY</div>
+                <div id="kpi-latency" class="kpi-value mono">-- ms</div>
+                <div id="kpi-latency-delta" class="kpi-delta">Min / Max pending</div>
+              </div>
+              <div class="retro-inset kpi-cell">
+                <div class="kpi-label">PAYLOAD</div>
+                <div id="kpi-payload" class="kpi-value mono">-- KB</div>
+                <div id="kpi-payload-delta" class="kpi-delta">Entry HTML aggregate</div>
+              </div>
+            </section>
           </section>
         </div>
 
@@ -448,11 +449,11 @@
               <p>JavaScript is disabled, so live <code>./apps/</code> directory discovery cannot execute. Direct links to known applications:</p>
               <ul>
                 <li><a href="./dashboard-design/100_dashboard_designs.html">Dashboard Design (./dashboard-design/100_dashboard_designs.html)</a></li>
-                <li><a href="./har-analyzer/index.html">.har Analyzer (./har-analyzer/index.html)</a></li>
-                <li><a href="./rc-travel/index.html">Travel Planner (./rc-travel/index.html)</a></li>
-                <li><a href="./rc-typing/index.html">Typist (WPM) (./rc-typing/index.html)</a></li>
+                <li><a href="./har-analyzer/">.har Analyzer (./har-analyzer/)</a></li>
+                <li><a href="./rc-travel/">Travel Planner (./rc-travel/)</a></li>
+                <li><a href="./rc-typing/">Typist (WPM) (./rc-typing/)</a></li>
               </ul>
-              <p><a href="../index.html">&larr; Return to carn.si</a></p>
+              <p><a href="../">&larr; Return to carn.si</a></p>
             </div>
           </div>
         </div>

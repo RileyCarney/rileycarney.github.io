@@ -165,7 +165,7 @@
 
     var backLink = document.querySelector('.brand-link');
     if (backLink) {
-      backLink.setAttribute('href', 'index.html');
+      backLink.setAttribute('href', window.location.protocol === 'file:' ? './index.html' : './');
       backLink.setAttribute('aria-label', 'Back to HAR Analyzer');
     }
 

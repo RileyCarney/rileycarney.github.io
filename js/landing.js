@@ -1495,7 +1495,7 @@
 
         e.preventDefault();
         isNavigatingToApps = true;
-        const targetHref = enterAppsBtn.getAttribute('href') || 'apps/index.html';
+        const targetHref = enterAppsBtn.getAttribute('href') || 'apps/';
         let didNavigate = false;
 
         const onTransitionEnd = (te) => {
@@ -1534,7 +1534,10 @@
           } catch (_err) {
             // Ignore storage errors
           }
-          window.location.href = targetHref;
+          window.location.href =
+            window.location.protocol === 'file:' && targetHref.endsWith('/')
+              ? targetHref + 'index.html'
+              : targetHref;
         };
 
         document.body.classList.add('is-exiting-to-apps');

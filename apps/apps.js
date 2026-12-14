@@ -43,6 +43,17 @@
     'rc-typing': ['Application']
   };
 
+  const APP_PREVIEWS = {
+    'dashboard-design': './previews/dashboard-design.svg',
+    'har-analyzer': './previews/har-analyzer.svg',
+    'rc-travel': './previews/rc-travel.svg',
+    'rc-typing': './previews/rc-typing.svg'
+  };
+
+  function getAppPreviewUrl(slug) {
+    return APP_PREVIEWS[slug] || './previews/default.svg';
+  }
+
   // Used only if all live discovery mechanisms return zero apps (e.g. offline file://)
   const OFFLINE_FALLBACK_APPS = [
     { slug: 'dashboard-design', entry: '100_dashboard_designs.html', source: 'FALLBACK' },
@@ -84,7 +95,13 @@
     sortDirBtn: document.getElementById('app-sort-dir'),
     filterCount: document.getElementById('filter-count'),
     rescanBtn: document.getElementById('btn-rescan'),
-    tbody: document.getElementById('apps-tbody'),
+    appsGrid: document.getElementById('apps-grid'),
+    appActionsBtn: document.getElementById('btn-app-actions'),
+    appActionsMenu: document.getElementById('menu-app-actions'),
+    actionsMenuTarget: document.getElementById('actions-menu-target'),
+    actionLoadHere: document.getElementById('action-load-here'),
+    actionOpenTab: document.getElementById('action-open-tab'),
+    actionOpenGit: document.getElementById('action-open-git'),
     runnerSection: document.getElementById('runner-section'),
     runnerTitle: document.getElementById('runner-title'),
     runnerUrl: document.getElementById('runner-url'),
@@ -485,7 +502,11 @@
      -------------------------------------------------------------------------- */
 
   async function introspectApp(seed) {
-    const relUrl = './' + seed.slug + '/' + seed.entry;
+    const isFileProtocol = window.location.protocol === 'file:';
+    const cleanEntry = !isFileProtocol && /(?:^|\/)index\.html$/i.test(seed.entry)
+      ? seed.entry.replace(/index\.html$/i, '')
+      : seed.entry;
+    const relUrl = './' + seed.slug + '/' + cleanEntry;
     const record = {
       slug: seed.slug,
       entry: seed.entry,
@@ -796,21 +817,32 @@
     }
   }
 
+  function renderActionsMenu() {
+    if (!dom.appActionsBtn || !dom.appActionsMenu) return;
+    const app = state.apps.find(function (a) { return a.slug === state.selectedSlug; });
+    if (!app) {
+      dom.appActionsBtn.disabled = true;
+      dom.appActionsBtn.setAttribute('aria-expanded', 'false');
+      dom.appActionsMenu.hidden = true;
+      if (dom.actionsMenuTarget) dom.actionsMenuTarget.textContent = 'No application selected';
+      if (dom.actionLoadHere) dom.actionLoadHere.textContent = 'Load Here';
+      if (dom.actionOpenTab) dom.actionOpenTab.href = '#';
+      if (dom.actionOpenGit) dom.actionOpenGit.href = '#';
+      return;
+    }
+
+    dom.appActionsBtn.disabled = false;
+    if (dom.actionsMenuTarget) dom.actionsMenuTarget.textContent = app.title;
+    if (dom.actionLoadHere) {
+      dom.actionLoadHere.textContent = app.slug === state.mountedSlug ? 'Reload' : 'Load Here';
+    }
+    if (dom.actionOpenTab) dom.actionOpenTab.href = app.url;
+    if (dom.actionOpenGit) dom.actionOpenGit.href = getAppGitHubUrl(app);
+  }
+
   function renderTable() {
     const visible = getVisibleApps();
-    dom.filterCount.textContent = visible.length + ' / ' + state.apps.length + ' rows';
-
-    // Update header sort indicators
-    document.querySelectorAll('.th-sort').forEach(function (btn) {
-      const key = btn.getAttribute('data-sort-key');
-      const ind = btn.querySelector('.sort-ind');
-      if (!ind) return;
-      if (key === state.sortKey) {
-        ind.textContent = state.sortDir === 'asc' ? '▲' : '▼';
-      } else {
-        ind.textContent = '';
-      }
-    });
+    dom.filterCount.textContent = visible.length + ' / ' + state.apps.length + ' apps';
 
     // Sync toolbar sort controls
     if (dom.sortSelect && ['name', 'size', 'slug', 'latency'].indexOf(state.sortKey) !== -1) {
@@ -825,46 +857,56 @@
         : 'Sort direction: Descending (click to toggle)';
     }
 
-    dom.tbody.textContent = '';
+    dom.appsGrid.textContent = '';
 
     if (visible.length === 0) {
-      const tr = document.createElement('tr');
-      const td = document.createElement('td');
-      td.colSpan = 3;
-      td.className = 'table-empty-cell mono';
-      td.textContent = state.apps.length === 0
+      const empty = document.createElement('div');
+      empty.className = 'apps-empty mono';
+      empty.textContent = state.apps.length === 0
         ? 'No applications discovered under ./apps/.'
         : 'No applications match filter "' + state.filterText + '".';
-      tr.appendChild(td);
-      dom.tbody.appendChild(tr);
+      dom.appsGrid.appendChild(empty);
+      renderActionsMenu();
       return;
     }
 
-    visible.forEach(function (app, index) {
-      const tr = document.createElement('tr');
-      tr.setAttribute('data-slug', app.slug);
-      if (app.slug === state.selectedSlug) tr.classList.add('is-selected');
-      if (app.slug === state.mountedSlug) tr.classList.add('is-mounted');
+    visible.forEach(function (app) {
+      const card = document.createElement('article');
+      const isSelected = app.slug === state.selectedSlug;
+      card.className = 'app-card';
+      card.setAttribute('data-slug', app.slug);
+      card.setAttribute('role', 'option');
+      card.setAttribute('tabindex', '0');
+      card.setAttribute('aria-selected', isSelected ? 'true' : 'false');
+      if (isSelected) card.classList.add('is-selected');
+      if (app.slug === state.mountedSlug) card.classList.add('is-mounted');
 
-      // ID
-      const tdIdx = document.createElement('td');
-      tdIdx.className = 'col-idx';
-      tdIdx.textContent = String(index + 1).padStart(2, '0');
-      tr.appendChild(tdIdx);
+      // Application preview image
+      const media = document.createElement('div');
+      media.className = 'app-card-media';
+      const img = document.createElement('img');
+      img.className = 'app-card-img';
+      img.src = getAppPreviewUrl(app.slug);
+      img.alt = app.title + ' preview';
+      img.loading = 'lazy';
+      media.appendChild(img);
+      card.appendChild(media);
 
-      // Application Title + Description + Tags
-      const tdApp = document.createElement('td');
+      // Application Title + Description + Tags beneath preview
+      const body = document.createElement('div');
+      body.className = 'app-card-body';
+
       const titleLink = document.createElement('a');
       titleLink.href = app.url;
       titleLink.className = 'app-title-link';
       titleLink.textContent = app.title;
-      tdApp.appendChild(titleLink);
+      body.appendChild(titleLink);
 
       if (app.description) {
         const desc = document.createElement('div');
         desc.className = 'app-desc';
         desc.textContent = app.description;
-        tdApp.appendChild(desc);
+        body.appendChild(desc);
       }
 
       const flags = document.createElement('div');
@@ -889,43 +931,12 @@
         flags.appendChild(mountedTag);
       }
 
-      tdApp.appendChild(flags);
-      tr.appendChild(tdApp);
-
-      // Actions
-      const tdActions = document.createElement('td');
-      tdActions.className = 'actions-cell';
-      const stack = document.createElement('div');
-      stack.className = 'actions-stack';
-
-      const loadBtn = document.createElement('button');
-      loadBtn.type = 'button';
-      loadBtn.className = 'retro-btn retro-btn-sm retro-btn-primary';
-      loadBtn.setAttribute('data-load-slug', app.slug);
-      loadBtn.textContent = app.slug === state.mountedSlug ? 'Reload' : 'Load Here';
-      stack.appendChild(loadBtn);
-
-      const openLink = document.createElement('a');
-      openLink.href = app.url;
-      openLink.target = '_blank';
-      openLink.rel = 'noopener noreferrer';
-      openLink.className = 'retro-btn retro-btn-sm';
-      openLink.textContent = 'Open ↗';
-      stack.appendChild(openLink);
-
-      const gitLink = document.createElement('a');
-      gitLink.href = getAppGitHubUrl(app);
-      gitLink.target = '_blank';
-      gitLink.rel = 'noopener noreferrer';
-      gitLink.className = 'retro-btn retro-btn-sm';
-      gitLink.textContent = 'Open Git ↗';
-      stack.appendChild(gitLink);
-
-      tdActions.appendChild(stack);
-      tr.appendChild(tdActions);
-
-      dom.tbody.appendChild(tr);
+      body.appendChild(flags);
+      card.appendChild(body);
+      dom.appsGrid.appendChild(card);
     });
+
+    renderActionsMenu();
   }
 
   function renderInspector() {
@@ -1233,7 +1244,7 @@
     state.mountedSlug = app.slug;
 
     dom.runnerTitle.textContent = app.title;
-    dom.runnerUrl.textContent = './' + app.slug + '/' + app.entry;
+    dom.runnerUrl.textContent = app.url;
     dom.runnerOpenTab.href = app.url;
     dom.runnerIframe.title = app.title + ' — Embedded Application';
     dom.runnerIframe.src = app.url;
@@ -1789,6 +1800,9 @@
     document.querySelectorAll('.menu-dropdown').forEach(function (menu) {
       menu.hidden = true;
     });
+    if (dom.appActionsBtn) {
+      dom.appActionsBtn.setAttribute('aria-expanded', 'false');
+    }
   }
 
   function setAboutOpen(isOpen) {
@@ -1829,7 +1843,7 @@
     });
 
     document.addEventListener('click', function (e) {
-      if (!e.target.closest('.menu-item-wrap')) {
+      if (!e.target.closest('.menu-item-wrap, .toolbar-menu-wrap')) {
         closeAllMenus();
       }
     });
@@ -1901,23 +1915,43 @@
       scanApplications(true);
     });
 
-    // Sortable table headers
-    document.querySelectorAll('.th-sort').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        const key = btn.getAttribute('data-sort-key');
-        if (state.sortKey === key) {
-          state.sortDir = state.sortDir === 'asc' ? 'desc' : 'asc';
-        } else {
-          state.sortKey = key;
-          state.sortDir = key === 'size' ? 'desc' : 'asc';
+    // Single toolbar Actions menu for selected application
+    if (dom.appActionsBtn && dom.appActionsMenu) {
+      dom.appActionsBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        if (dom.appActionsBtn.disabled) return;
+        const wasOpen = !dom.appActionsMenu.hidden;
+        closeAllMenus();
+        if (!wasOpen) {
+          dom.appActionsMenu.hidden = false;
+          dom.appActionsBtn.setAttribute('aria-expanded', 'true');
         }
-        renderTable();
-        renderSteppedTelemetryChart();
       });
-    });
+    }
 
-    // Table row selection, tag filter & Load Here buttons
-    dom.tbody.addEventListener('click', function (e) {
+    if (dom.actionLoadHere) {
+      dom.actionLoadHere.addEventListener('click', function () {
+        closeAllMenus();
+        if (state.selectedSlug) {
+          mountApp(state.selectedSlug, true);
+        }
+      });
+    }
+
+    if (dom.actionOpenTab) {
+      dom.actionOpenTab.addEventListener('click', function () {
+        closeAllMenus();
+      });
+    }
+
+    if (dom.actionOpenGit) {
+      dom.actionOpenGit.addEventListener('click', function () {
+        closeAllMenus();
+      });
+    }
+
+    // Card selection, tag filter & double-click / keyboard mount
+    dom.appsGrid.addEventListener('click', function (e) {
       const tagBtn = e.target.closest('[data-filter-tag]');
       if (tagBtn) {
         e.stopPropagation();
@@ -1932,31 +1966,35 @@
         return;
       }
 
-      const loadBtn = e.target.closest('[data-load-slug]');
-      if (loadBtn) {
-        e.stopPropagation();
-        mountApp(loadBtn.getAttribute('data-load-slug'), true);
-        return;
-      }
-
       // Let direct anchor clicks navigate normally
       if (e.target.closest('a')) return;
 
-      const row = e.target.closest('tr[data-slug]');
-      if (!row) return;
+      const card = e.target.closest('.app-card[data-slug]');
+      if (!card) return;
 
-      state.selectedSlug = row.getAttribute('data-slug');
+      state.selectedSlug = card.getAttribute('data-slug');
       renderTable();
       renderInspector();
       renderSteppedTelemetryChart();
     });
 
-    // Double-click any row to load app in viewport
-    dom.tbody.addEventListener('dblclick', function (e) {
+    dom.appsGrid.addEventListener('dblclick', function (e) {
       if (e.target.closest('a, button')) return;
-      const row = e.target.closest('tr[data-slug]');
-      if (!row) return;
-      mountApp(row.getAttribute('data-slug'), true);
+      const card = e.target.closest('.app-card[data-slug]');
+      if (!card) return;
+      mountApp(card.getAttribute('data-slug'), true);
+    });
+
+    dom.appsGrid.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      if (e.target.closest('a, button')) return;
+      const card = e.target.closest('.app-card[data-slug]');
+      if (!card) return;
+      e.preventDefault();
+      state.selectedSlug = card.getAttribute('data-slug');
+      renderTable();
+      renderInspector();
+      renderSteppedTelemetryChart();
     });
 
     // Runner bar buttons
@@ -2076,7 +2114,7 @@
     let isClosingToLanding = false;
     let fallbackTimer = null;
 
-    document.querySelectorAll('a[href="../index.html"]').forEach(function (link) {
+    document.querySelectorAll('a[href="../"], a[href="../index.html"]').forEach(function (link) {
       link.addEventListener('click', function (e) {
         if (
           isClosingToLanding ||
@@ -2095,7 +2133,7 @@
         isClosingToLanding = true;
         closeAllMenus();
 
-        const targetHref = link.getAttribute('href') || '../index.html';
+        const targetHref = link.getAttribute('href') || '../';
         let didNavigate = false;
 
         const onTransitionEnd = function (te) {
@@ -2123,7 +2161,10 @@
           } catch (_err) {
             // Ignore storage errors
           }
-          window.location.href = targetHref;
+          window.location.href =
+            window.location.protocol === 'file:' && targetHref.endsWith('/')
+              ? targetHref + 'index.html'
+              : targetHref;
         };
 
         if (aperture) {
