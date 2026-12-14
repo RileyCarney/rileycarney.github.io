@@ -76,10 +76,17 @@ h1,h2,h3,h4,th,.kl,.bt,.ntab,.btn,.bg,.ring-in span{text-transform:uppercase;let
 .map-hud .kb{width:68px;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;border:1.5px solid var(--d-border);box-shadow:2px 2px 0 rgba(0,0,0,.6);background:rgba(12,12,12,.88);padding:4px 5px}
 .map-hud .kb .kv{font-family:var(--d-font-mono);font-size:.78rem;font-weight:700;line-height:1.1;margin:0;color:#f2f2f2;white-space:nowrap}
 .map-hud .kb .kl{font-size:.46rem;font-family:var(--d-font-mono);font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--d-muted);margin-top:2px;line-height:1.1;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.dash-right{display:flex;flex-direction:column;align-items:flex-end;gap:.45rem}
+.dash-hdr{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:.65rem;padding:.55rem .85rem;margin-bottom:.9rem}
+.dash-info{display:flex;flex-direction:column;justify-content:center;min-width:0}
+.dash-mid{display:flex;align-items:center;justify-content:center;gap:.45rem;flex-wrap:wrap}
+.dash-right{display:flex;align-items:center;justify-content:flex-end;justify-self:end;flex-shrink:0}
+@media(max-width:860px){.dash-hdr{display:flex;flex-wrap:wrap;justify-content:space-between}}
 .dash-right .ring{width:68px;height:68px;font-size:1rem;box-shadow:3px 3px 0 var(--d-border)}
 .dash-right .ring-in{width:50px;height:50px}
 .dash-right .ring-in span{font-size:.46rem}
+.trips-sh{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:.5rem}
+.trips-sh>:last-child{justify-self:end}
+@media(max-width:860px){.trips-sh{display:flex;flex-wrap:wrap;justify-content:space-between}}
 .map-left{position:absolute;left:8px;top:8px;bottom:8px;z-index:7;display:flex;flex-direction:column;align-items:flex-start;gap:5px;pointer-events:none;max-width:calc(100% - 92px)}
 .map-lpanel{width:176px;max-width:100%;flex-shrink:0;background:rgba(12,12,12,.9);border:1.5px solid var(--d-border);box-shadow:2px 2px 0 rgba(0,0,0,.6);pointer-events:auto}
 .map-ltabs{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1.5px solid var(--d-border)}
@@ -112,6 +119,67 @@ h1,h2,h3,h4,th,.kl,.bt,.ntab,.btn,.bg,.ring-in span{text-transform:uppercase;let
 .kb-card.dragging{opacity:.45}
 .kb-card.ov{border-color:var(--dg)}
 .kb-card-meta{display:flex;align-items:center;justify-content:space-between;gap:.3rem;flex-wrap:wrap}
+.wk-vscroll{max-height:440px;overflow:auto;border:2px solid var(--d-border);background:var(--d-surface2)}
+.wk-grid{display:grid;grid-template-columns:56px repeat(7,minmax(112px,1fr));min-width:840px;position:relative}
+.wk-hdr-cell{position:sticky;top:0;z-index:12;border-right:1.5px solid var(--d-border);border-bottom:2px solid var(--d-border);background:var(--d-surface2);padding:.3rem .36rem;display:flex;align-items:center;justify-content:space-between;gap:.2rem}
+.wk-hdr-cell:last-of-type{border-right:0}
+.wk-hdr-cell.in-trip{background:var(--d-accent);color:var(--af)}
+.wk-hdr-cell.in-trip .mu{color:var(--af);opacity:.88}
+.wk-hdr-cell.out-trip{opacity:.55}
+.wk-hdr-corner{position:sticky;left:0;top:0;z-index:14;justify-content:center;font-family:var(--d-font-mono);font-size:.6rem;font-weight:700;text-transform:uppercase;color:var(--d-muted)}
+.wk-dow{font-size:.62rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;line-height:1.1}
+.wk-dt{font-family:var(--d-font-mono);font-size:.72rem;font-weight:700;line-height:1.1}
+.wk-time-col{position:sticky;left:0;z-index:8;background:var(--d-surface);border-right:2px solid var(--d-border)}
+.wk-time-lbl{height:22px;box-sizing:border-box;padding:2px 4px 0;font-family:var(--d-font-mono);font-size:.58rem;line-height:1;color:var(--d-muted);text-align:right;border-top:1px solid var(--d-border);user-select:none}
+.wk-time-lbl.half{border-top:1px dashed rgba(140,140,140,.28);font-size:.52rem;opacity:.65}
+.wk-col{position:relative;border-right:1.5px solid var(--d-border);background:var(--d-surface2);min-width:0}
+.wk-col:last-child{border-right:0}
+.wk-col.in-trip{background:var(--d-surface)}
+.wk-col.out-trip{opacity:.45}
+.wk-slot{height:22px;box-sizing:border-box;border-top:1px solid rgba(140,140,140,.28);position:relative;cursor:pointer}
+.wk-slot.half{border-top:1px dashed rgba(140,140,140,.18)}
+.wk-col.in-trip .wk-slot:hover{background:rgba(140,140,140,.12)}
+.wk-slot.drag-over{background:var(--d-accent)!important;outline:2px solid var(--d-accent2);outline-offset:-2px;z-index:5}
+.wk-slot.drag-over::after{content:attr(data-t);position:absolute;left:3px;top:2px;font-family:var(--d-font-mono);font-size:.58rem;font-weight:700;color:var(--af);pointer-events:none}
+.wk-ev-layer{position:absolute;inset:0;pointer-events:none;z-index:4}
+.wk-ev-abs{position:absolute;box-sizing:border-box;pointer-events:auto;border:1.5px solid var(--d-border);border-left:4px solid var(--d-accent);background:var(--d-surface2);padding:2px 4px;display:flex;flex-direction:column;gap:1px;overflow:hidden;cursor:grab;text-align:left;color:var(--d-text);font:inherit;box-shadow:2px 2px 0 rgba(0,0,0,.35)}
+.wk-ev-abs:active{cursor:grabbing}
+.wk-ev-abs:hover{border-color:var(--d-accent);z-index:6}
+.wk-ev-abs.dragging{opacity:.35}
+.wk-grid.wk-dragging .wk-ev-abs{pointer-events:none}
+.wk-ev-abs.blk-morning{border-left-color:#facc15}
+.wk-ev-abs.blk-afternoon{border-left-color:#38bdf8}
+.wk-ev-abs.blk-evening{border-left-color:#a78bfa}
+.wk-ev-top{display:flex;align-items:center;justify-content:space-between;gap:2px;font-family:var(--d-font-mono);font-size:.56rem;color:var(--d-muted);white-space:nowrap;overflow:hidden}
+.wk-ev-name{font-size:.69rem;font-weight:700;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wk-ev-tags{display:flex;flex-wrap:wrap;gap:2px;margin-top:1px}
+.wk-ev-tags .bg{font-size:.54rem;padding:0 .2rem;line-height:1.2}
+.ov-cal{border:2px solid var(--d-border);background:var(--d-surface2);overflow-x:auto}
+.ov-cal-in{min-width:640px}
+.ov-dow-row{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-bottom:2px solid var(--d-border);background:var(--d-surface2)}
+.ov-dow{padding:.28rem .35rem;font-family:var(--d-font-mono);font-size:.66rem;font-weight:700;text-transform:uppercase;text-align:center;color:var(--d-muted);border-right:1px solid var(--d-border)}
+.ov-dow:last-child{border-right:0}
+.ov-wk{position:relative;border-bottom:1.5px solid var(--d-border)}
+.ov-wk:last-child{border-bottom:0}
+.ov-wk-bg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));min-height:82px}
+.ov-cell{border-right:1px solid var(--d-border);background:var(--d-surface);padding:3px 4px;min-height:82px;box-sizing:border-box;position:relative}
+.ov-cell:last-child{border-right:0}
+.ov-cell.out-mo{background:var(--d-surface2);opacity:.55}
+.ov-cell.is-today{outline:2px solid var(--d-accent);outline-offset:-2px}
+.ov-cell.drag-over{background:var(--d-accent)!important;opacity:1!important}
+.ov-cell.drag-over .ov-day-num{color:var(--af)!important}
+.ov-day-num{font-family:var(--d-font-mono);font-size:.66rem;font-weight:700;color:var(--d-muted);line-height:1.1;user-select:none}
+.ov-cell.is-today .ov-day-num{color:var(--d-accent)}
+.ov-lanes{position:absolute;left:0;right:0;top:21px;pointer-events:none;display:flex;flex-direction:column;gap:3px;padding:0 2px;z-index:4}
+.ov-lane{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
+.ov-appt{pointer-events:auto;display:flex;align-items:center;gap:4px;min-width:0;height:22px;padding:0 5px;border:1.5px solid var(--d-border);border-left:4px solid var(--d-accent);background:var(--d-surface2);color:var(--d-text);font-size:.7rem;font-weight:700;cursor:grab;user-select:none;box-shadow:2px 2px 0 rgba(0,0,0,.35);overflow:hidden}
+.ov-appt:active{cursor:grabbing}
+.ov-appt:hover{border-color:var(--d-accent);background:var(--d-surface)}
+.ov-appt.sel{border-color:var(--d-accent2);box-shadow:2px 2px 0 var(--d-accent2)}
+.ov-appt.dragging{opacity:.35}
+.ov-cal.ov-dragging .ov-appt{pointer-events:none}
+.ov-appt-lbl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}
+.ov-appt-ed{border:0;background:transparent;box-shadow:none;padding:1px;min-height:0;color:var(--d-text);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0}
 @media(max-width:760px){.map-split{grid-template-columns:1fr}.map-split .map-wrap{flex:none;height:320px;min-height:320px}}
 .map-ov{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .mpin{position:absolute;width:14px;height:14px;padding:0;border:2px solid #fff;outline:2px solid #0c0c0c;border-radius:50%;transform:translate(-50%,-50%);cursor:pointer;pointer-events:auto;box-shadow:0 1px 4px rgba(0,0,0,.75);z-index:2}
@@ -374,7 +442,7 @@ const SC={
  luhn(d){if(!/^\d{13,19}$/.test(d))return false;let s=0,a=false;for(let i=d.length-1;i>=0;i--){let n=d.charCodeAt(i)-48;if(a&&(n*=2)>9)n-=9;s+=n;a=!a}return s%10===0},
  pii(t){if(typeof t!=='string'||!t)return[];const o=[];if(/\b\d{3}-\d{2}-\d{4}\b/.test(t))o.push('Possible SSN');for(const c of(t.match(/(?:\d[\s-]?){13,19}/g)||[]))if(this.luhn(c.replace(/\D/g,''))){o.push('Possible payment card');break}if(/\b(?:passport|driver'?s?\s*licen[cs]e|dl|id|ssn|cvv|pin)\s*(?:#|no\.?|num(?:ber)?|:)[\s:]*[A-Z0-9-]{4,}/i.test(t))o.push('Possible ID/PIN number');return o},
  band:hi=>hi<=5?'cold':hi<=15?'cool':hi<=24?'mild':hi<=31?'warm':'hot',
- sStop(st){const s=st&&typeof st==='object'?st:{},la=s.lat===''||s.lat==null?null:clamp(s.lat,-90,90,null),ln=s.lng===''||s.lng==null?null:clamp(s.lng,-180,180,null);return{id:idO(s,'st'),name:cln(s.name,120),block:pick(s.block,['morning','afternoon','evening'],'morning'),minutes:rC(s.minutes,5,720,60),lat:FIN(la)?la:null,lng:FIN(ln)?ln:null,open:pHM(s.open)!==null?s.open.trim():'',close:pHM(s.close)!==null?s.close.trim():'',closedDates:cln(s.closedDates,120),booking:!!s.booking,outdoor:!!s.outdoor,dogFriendly:!!s.dogFriendly,transitMin:s.transitMin===''||s.transitMin==null?null:rC(s.transitMin,0,600,0),locationId:cleanId(s.locationId,48)||''}},
+ sStop(st){const s=st&&typeof st==='object'?st:{},la=s.lat===''||s.lat==null?null:clamp(s.lat,-90,90,null),ln=s.lng===''||s.lng==null?null:clamp(s.lng,-180,180,null),sm=typeof s.startMin==='boolean'||s.startMin===''||s.startMin==null||!FIN(+s.startMin)?null:rC(s.startMin,0,1410,0);return{id:idO(s,'st'),name:cln(s.name,120),block:pick(s.block,['morning','afternoon','evening'],'morning'),startMin:sm,minutes:rC(s.minutes,5,720,60),lat:FIN(la)?la:null,lng:FIN(ln)?ln:null,open:pHM(s.open)!==null?s.open.trim():'',close:pHM(s.close)!==null?s.close.trim():'',closedDates:cln(s.closedDates,120),booking:!!s.booking,outdoor:!!s.outdoor,dogFriendly:!!s.dogFriendly,transitMin:s.transitMin===''||s.transitMin==null?null:rC(s.transitMin,0,600,0),locationId:cleanId(s.locationId,48)||''}},
  sAsset(raw){
   if(!raw||typeof raw!=='object')return null;
   const type=pick(raw.type,['image','note','doc'],'note'),id=idO(raw,'ast'),addedAt=cln(raw.addedAt,40)||new Date().toISOString();
@@ -555,8 +623,47 @@ const RL={
   const ev=(uid,f)=>{ls.push('BEGIN:VEVENT');for(const[k,v]of[['UID',this.icsEsc(uid)+'@rctravel.offline'],['DTSTAMP',st],...f])ls.push(this.icsFold(`${k}:${v}`));ls.push('END:VEVENT')};
   const loc=t.states.map(x=>RF.sm[x]?.name||x).join(', ')+(t.cityNotes?' — '+t.cityNotes:'');
   ev('trip-'+t.id,[['DTSTART;VALUE=DATE',c(t.start)],['DTEND;VALUE=DATE',c(aD(t.end,1))],['SUMMARY',this.icsEsc(t.name)],['LOCATION',this.icsEsc(loc)],['DESCRIPTION',this.icsEsc(`${t.transport}, party ${t.party}, pace ${t.pace}`)]]);
-  for(const d of t.days)for(const s of d.stops){const bk=RF.blks.find(b=>b.id===s.block)||RF.blks[0],om=pHM(s.open),sM=om!==null&&om>=bk.s&&om<bk.e?om:bk.s+60,eM=M.min(1435,sM+(s.minutes||60)),hm=m=>p2(M.floor(m/60))+p2(m%60)+'00';ev(`st-${t.id}-${d.date}-${s.id}`,[['DTSTART',`${c(d.date)}T${hm(sM)}`],['DTEND',`${c(d.date)}T${hm(eM)}`],['SUMMARY',this.icsEsc(`${s.name} (${t.name})`)],['DESCRIPTION',this.icsEsc([bk.l,s.booking&&'Booking',s.outdoor&&'Outdoor',s.dogFriendly&&'Dog Friendly',s.open&&`${s.open}-${s.close}`].filter(Boolean).join(' | '))]])}
+  for(const d of t.days)for(const s of d.stops){const bk=RF.blks.find(b=>b.id===s.block)||RF.blks[0],om=pHM(s.open),sM=FIN(s.startMin)?s.startMin:(om!==null&&om>=bk.s&&om<bk.e?om:bk.s+60),eM=M.min(1435,sM+(s.minutes||60)),hm=m=>p2(M.floor(m/60))+p2(m%60)+'00';ev(`st-${t.id}-${d.date}-${s.id}`,[['DTSTART',`${c(d.date)}T${hm(sM)}`],['DTEND',`${c(d.date)}T${hm(eM)}`],['SUMMARY',this.icsEsc(`${s.name} (${t.name})`)],['DESCRIPTION',this.icsEsc([bk.l,s.booking&&'Booking',s.outdoor&&'Outdoor',s.dogFriendly&&'Dog Friendly',s.open&&`${s.open}-${s.close}`].filter(Boolean).join(' | '))]])}
   for(const x of t.checklist.filter(i=>i.critical&&!i.done)){const due=aD(t.start,x.dueOffsetDays||0);ev(`ck-${t.id}-${x.id}`,[['DTSTART;VALUE=DATE',c(due)],['DTEND;VALUE=DATE',c(aD(due,1))],['SUMMARY',this.icsEsc(`[Prep] ${x.title} (${t.name})`)]])}
+  ls.push('END:VCALENDAR');return ls.join('\r\n')+'\r\n';
+ },
+ buildCalData(trips,u='imperial'){
+  const blkOrd=O.fromEntries(RF.blks.map((b,i)=>[b.id,i])),blkDef={morning:480,afternoon:720,evening:1050};
+  const list=(trips||[]).slice().sort((a,b)=>a.start.localeCompare(b.start)).map(t=>{
+   let totalStops=0,totalPlannedMin=0;
+   const days=(t.days||[]).map((d,di)=>{
+    const cur={morning:480,afternoon:720,evening:1050};
+    const stops=(d.stops||[]).map((s,oi)=>{
+     let sm;
+     if(FIN(s.startMin))sm=s.startMin;
+     else{const b=s.block in blkDef?s.block:'morning';sm=cur[b];cur[b]+=M.max(30,M.ceil((s.minutes||60)/30)*30)}
+     const mins=rC(s.minutes,5,720,60),em=M.min(1439,sm+mins);
+     totalStops++;totalPlannedMin+=mins;
+     return{id:s.id,name:s.name,block:s.block,startMin:sm,endMin:em,startTime:fT(sm,u),endTime:fT(em,u),minutes:mins,open:s.open||'',close:s.close||'',booking:!!s.booking,outdoor:!!s.outdoor,dogFriendly:!!s.dogFriendly,transitMin:s.transitMin??null,closedDates:s.closedDates||'',oi};
+    }).sort((a,b)=>a.startMin-b.startMin||(blkOrd[a.block]??9)-(blkOrd[b.block]??9)||a.oi-b.oi).map(({oi,...rest})=>rest);
+    const plannedMin=stops.reduce((acc,s)=>acc+s.minutes,0);
+    return{dayNumber:di+1,date:d.date,plannedMin,stops};
+   });
+   return{id:t.id,name:t.name,start:t.start,end:t.end,daysCount:(dD(t.start,t.end)||0)+1,transport:t.transport,address:t.cityNotes||'',destinations:(t.states||[]).slice(),totalStops,totalPlannedMin,days};
+  });
+  return{schema:1,exportedAt:new Date().toISOString(),tripCount:list.length,trips:list};
+ },
+ buildMultiICS(trips,u='imperial'){
+  const data=this.buildCalData(trips,u),c=s=>s.replace(/-/g,''),st=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z',hm=m=>p2(M.floor(m/60))+p2(m%60)+'00';
+  const ls=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//RC Travel//Offline North America//EN','CALSCALE:GREGORIAN','METHOD:PUBLISH','X-WR-CALNAME:RC Travel Trips'];
+  const ev=(uid,f)=>{ls.push('BEGIN:VEVENT');for(const[k,v]of[['UID',this.icsEsc(uid)+'@rctravel.offline'],['DTSTAMP',st],...f])ls.push(this.icsFold(`${k}:${v}`));ls.push('END:VEVENT')};
+  for(const t of data.trips){
+   const loc=t.destinations.map(x=>RF.sm[x]?.name||x).join(', ')+(t.address?' — '+t.address:'');
+   const bd=t.days.map(d=>{
+    const stL=d.stops.length?d.stops.map(s=>`  • ${s.startTime}–${s.endTime} (${s.minutes}m) ${s.name} [${cap(s.block)}]${s.booking?' [Booking]':''}`).join('\n'):'  • Flexible day';
+    return`Day ${d.dayNumber} (${d.date}, ${d.plannedMin}m):\n${stL}`;
+   }).join('\n');
+   ev('ov-trip-'+t.id,[['DTSTART;VALUE=DATE',c(t.start)],['DTEND;VALUE=DATE',c(aD(t.end,1))],['SUMMARY',this.icsEsc(`${t.name} (${t.daysCount}d · ${t.transport})`)],['LOCATION',this.icsEsc(loc)],['DESCRIPTION',this.icsEsc(`Itinerary (${t.totalStops} stops, ${t.totalPlannedMin}m total):\n${bd}`)]]);
+   for(const d of t.days)for(const s of d.stops){
+    const desc=[cap(s.block),`${s.minutes}m`,s.open&&s.close&&`Open ${s.open}-${s.close}`,s.booking&&'Booking',s.outdoor&&'Outdoor',s.dogFriendly&&'Dog Friendly',s.transitMin!=null&&`Transit +${s.transitMin}m`,s.closedDates&&`Closed ${s.closedDates}`].filter(Boolean).join(' | ');
+    ev(`ov-st-${t.id}-${d.date}-${s.id}`,[['DTSTART',`${c(d.date)}T${hm(s.startMin)}`],['DTEND',`${c(d.date)}T${hm(s.endMin)}`],['SUMMARY',this.icsEsc(`${s.name} (${t.name})`)],['LOCATION',this.icsEsc(loc)],['DESCRIPTION',this.icsEsc(desc)]]);
+   }
+  }
   ls.push('END:VCALENDAR');return ls.join('\r\n')+'\r\n';
  }
 };
@@ -782,7 +889,7 @@ const mc=t=>MC[t?.transport]||MC.fly;
 // Nav
 const TABS=[['dashboard','Dashboard'],['trips','Trips'],['plan','Planner'],['locations','Locations'],['documents','Documents'],['atlas','Atlas']];
 const PLAN_TABS=[['itinerary','Itinerary'],['packing','Packing'],['money','Money'],['timeline','Timeline'],['prep','Prep']];
-const ui={tab:'trips',planTab:'itinerary',prevTab:'dashboard',tf:'active',edId:null,newTrip:false,pf:'all',packCat:'all',tlf:'all',nbI:null,tests:false,locCat:'all',locReg:'all',locQ:'',edLocId:null,newLoc:false,hnTab:'meds',kbCat:'all'};
+const ui={tab:'trips',planTab:'itinerary',prevTab:'dashboard',tf:'active',tfSet:{active:true,template:false,archived:false},tfOpen:false,edId:null,newTrip:false,pf:'all',packCat:'all',tlf:'all',nbI:null,tests:false,locCat:'all',locReg:'all',locQ:'',edLocId:null,newLoc:false,hnTab:'meds',kbCat:'all',calWk:0,calTripId:'',calScroll:null,ovYM:''};
 function goTab(id){
  if(id==='itinerary'||id==='packing'||id==='money'||id==='timeline'){ui.tab='plan';ui.planTab=id;render();return}
  if(id==='tech'||id==='local'||id==='prep'){ui.tab='plan';ui.planTab='prep';render();return}
@@ -801,7 +908,7 @@ function rHd(){
 }
 
 // Trips
-function delTrip(t){cf('Delete Trip',`Delete "${t.name}" permanently?`,'Delete',()=>{S.trips=rm(S.trips,t.id);if(S.settings.activeTripId===t.id)S.settings.activeTripId=(S.trips.find(x=>x.status==='active')||S.trips[0])?.id||'';tst('Deleted trip.');go()})}
+function delTrip(t){cf('Delete Trip',`Delete "${t.name}" permanently?`,'Delete',()=>{const sx=window.scrollX,sy=window.scrollY;S.trips=rm(S.trips,t.id);if(S.settings.activeTripId===t.id)S.settings.activeTripId=(S.trips.find(x=>x.status==='active')||S.trips[0])?.id||'';tst('Deleted trip.');go();window.scrollTo({left:sx,top:sy,behavior:'instant'});requestAnimationFrame(()=>window.scrollTo({left:sx,top:sy,behavior:'instant'}))})}
 function tripForm(trip,isNew){
  const u=un(),tl=im(u)?'°F':'°C',d={name:trip?.name||'',states:trip?trip.states.slice():['CA'],city:trip?.cityNotes||'',start:trip?.start||aD(tdy(),21),end:trip?.end||aD(tdy(),25),tr:trip?.transport||'fly',party:trip?.party||2,lodg:trip?.lodging||'hotel',pace:trip?.pace||'balanced',laun:!!trip?.laundry,vibe:trip?trip.vibe.slice():['food','culture'],lo:trip?trip.climate.lowC:10,hi:trip?trip.climate.highC:22,rn:trip?trip.climate.rainPct:20,bnd:trip?.climate.band||'mild'};
  const nIn=h('input',{type:'text',placeholder:'Trip Name','aria-label':'Trip Name',value:d.name,maxLength:'100',required:true}),cIn=ti('Cities / regions',d.city,200),sIn=di(d.start,{required:true}),eIn=di(d.end,{required:true});
@@ -835,19 +942,215 @@ function dupTrip(src,tpl=false){
  c.checklist.forEach(x=>{x.id=uid('ck');x.done=false});c.packing.forEach(x=>{x.id=uid('pk');x.packed=false});c.needs.forEach(x=>{x.id=uid('nd');x.done=false});
  S.trips.push(c);if(!tpl)S.settings.activeTripId=c.id;tst(`${tpl?'Saved template':'Duplicated'} "${c.name}".`);go();
 }
-function closeMenus(except=null){document.querySelectorAll('.menu-pop:not([hidden])').forEach(p=>{if(p!==except){p.hidden=true;p.previousElementSibling?.setAttribute('aria-expanded','false')}})}
+function closeMenus(except=null){document.querySelectorAll('.menu-pop:not([hidden])').forEach(p=>{if(p!==except){p.hidden=true;const tr=p.previousElementSibling;tr?.setAttribute('aria-expanded','false');if(p.classList.contains('tf-pop')){ui.tfOpen=false;if(tr)tr.textContent='Filter >'}}})}
 function tripMenu(t){
  const pop=h('div.menu-pop',{role:'menu',hidden:true});
- const trg=btn('⋮',e=>{e.stopPropagation();const open=pop.hidden;closeMenus(open?pop:null);pop.hidden=!open;trg.setAttribute('aria-expanded',String(open))},'bgh bsm',{'aria-label':'Trip actions','aria-haspopup':'menu','aria-expanded':'false'});
+ const trg=btn('⋮',e=>{e.preventDefault();e.stopPropagation();const open=pop.hidden;closeMenus(open?pop:null);pop.hidden=!open;trg.setAttribute('aria-expanded',String(open))},'bgh bsm',{'aria-label':'Trip actions','aria-haspopup':'menu','aria-expanded':'false'});
+ const keepScroll=fn=>e=>{e.preventDefault();e.stopPropagation();const sx=window.scrollX,sy=window.scrollY;closeMenus();fn();window.scrollTo({left:sx,top:sy,behavior:'instant'});requestAnimationFrame(()=>window.scrollTo({left:sx,top:sy,behavior:'instant'}))};
  pop.append(
-  h('button.menu-item',{type:'button',role:'menuitem',on:{click:()=>{closeMenus();S.settings.activeTripId=t.id;tst(`Selected "${t.name}".`);go()}}},'Select'),
-  h('button.menu-item',{type:'button',role:'menuitem',on:{click:()=>{closeMenus();ui.edId=t.id;ui.newTrip=false;render()}}},'Edit'),
-  h('button.menu-item',{type:'button',role:'menuitem',on:{click:()=>{closeMenus();dupTrip(t,false)}}},'Copy'),
-  h('button.menu-item',{type:'button',role:'menuitem',on:{click:()=>{closeMenus();dupTrip(t,true)}}},'Add as Template'),
-  h('button.menu-item',{type:'button',role:'menuitem',on:{click:()=>{closeMenus();t.status=t.status==='archived'?'active':'archived';go()}}},t.status==='archived'?'Restore':'Archive'),
-  h('button.menu-item',{type:'button',role:'menuitem',style:{color:'var(--dg)'},on:{click:()=>{closeMenus();delTrip(t)}}},'Delete')
+  h('button.menu-item',{type:'button',role:'menuitem',on:{click:keepScroll(()=>{S.settings.activeTripId=t.id;tst(`Selected "${t.name}".`);go()})}},'Select'),
+  h('button.menu-item',{type:'button',role:'menuitem',on:{click:keepScroll(()=>{ui.edId=t.id;ui.newTrip=false;render()})}},'Edit'),
+  h('button.menu-item',{type:'button',role:'menuitem',on:{click:keepScroll(()=>dupTrip(t,false))}},'Copy'),
+  h('button.menu-item',{type:'button',role:'menuitem',on:{click:keepScroll(()=>dupTrip(t,true))}},'Add as Template'),
+  h('button.menu-item',{type:'button',role:'menuitem',on:{click:keepScroll(()=>{t.status=t.status==='archived'?'active':'archived';go()})}},t.status==='archived'?'Restore':'Archive'),
+  h('button.menu-item',{type:'button',role:'menuitem',style:{color:'var(--dg)'},on:{click:keepScroll(()=>delTrip(t))}},'Delete')
  );
  return dv('menu-wrap',trg,pop);
+}
+function fmtMoCd(startYMD,now=new Date()){
+ const p=pYMD(startYMD);if(!p)return'';
+ const tgt=new Date(p.y,p.m-1,p.d,0,0,0,0);
+ if(now>=tgt)return'';
+ const sec=M.max(0,M.floor((tgt-now)/1000)),dd=M.min(999,M.floor(sec/86400)),hh=M.floor((sec%86400)/3600),mm=M.floor((sec%3600)/60),ss=sec%60;
+ return `${dd>=100?dd:p2(dd)}d ${p2(hh)}h ${p2(mm)}m ${p2(ss)}s`;
+}
+function openExportCalDlg(act,u){
+ const calObj=RL.buildCalData(act,u);
+ const totalStops=calObj.trips.reduce((a,t)=>a+t.totalStops,0),totalMin=calObj.trips.reduce((a,t)=>a+t.totalPlannedMin,0);
+ const fmtDur=m=>m>=60?`${M.floor(m/60)}h ${m%60}m`:`${m}m`;
+ const list=dv('st',{style:{maxHeight:'380px',overflowY:'auto',gap:'.6rem',paddingRight:'2px'}},...calObj.trips.map(t=>
+  crd({style:{marginBottom:0,padding:'.65rem .75rem'}},
+   rb(
+    rw(modeIcon(t.transport,14),str(t.name),bdg(`${fD(t.start,u)} → ${fD(t.end,u)}`,'accent')),
+    rw(bdg(`${t.daysCount}d`,'muted'),bdg(`${t.totalStops} stop${t.totalStops===1?'':'s'} · ${fmtDur(t.totalPlannedMin)}`,'info'))
+   ),
+   t.address?dv('sm.mu',`Address: ${t.address}`):null,
+   dv('st',{style:{gap:'.35rem'}},...t.days.map(d=>
+    dv('sub.st',{style:{gap:'.25rem',padding:'.4rem .55rem'}},
+     rb(h('strong.sm',`Day ${d.dayNumber} — ${fDN(d.date,u)}`),h('span.sm.mn.mu',`${d.stops.length} stop${d.stops.length===1?'':'s'} · ${fmtDur(d.plannedMin)}`)),
+     ...(d.stops.length?d.stops.map(s=>
+      rw(
+       bdg(`${s.startTime}–${s.endTime}`,'accent'),
+       str(s.name),
+       bdg(`${s.minutes}m`,'muted'),
+       bdg(cap(s.block),'muted'),
+       s.open&&s.close?bdg(`Open ${s.open}–${s.close}`,'info'):null,
+       s.booking?bdg('Booking','warn'):null,
+       s.outdoor?bdg('Outdoor','ok'):null,
+       s.dogFriendly?bdg('Dog','accent'):null,
+       s.transitMin!=null?h('span.sm.mu',`(+${s.transitMin}m transit)`):null
+      )
+     ):[h('span.sm.mu','Flexible day — no scheduled stops.')])
+    )
+   ))
+  )
+ ));
+ dlg('Export Calendar & Itinerary Breakdown',[
+  dv('sm.mu',`${calObj.tripCount} trip(s) · ${totalStops} itinerary stop(s) · ${fmtDur(totalMin)} total planned time`),
+  list
+ ],[
+  {l:'Close'},
+  {l:'Export .json',fn:()=>{dl(J.stringify(calObj,null,2),SC.fname('rc-travel-calendar-'+tdy(),'json'),'application/json');tst('Exported calendar object (.json).');return false}},
+  {l:'Export .ics',c:'bp',fn:()=>{dl(RL.buildMultiICS(act,u),SC.fname('rc-travel-trips-'+tdy(),'ics'),'text/calendar');tst('Exported calendar (.ics).');return false}}
+ ],true);
+}
+function buildTripFilter(){
+ const cnt={active:0,template:0,archived:0};
+ for(const t of S.trips)if(t.status in cnt)cnt[t.status]++;
+ const allOn=!!(ui.tfSet.active&&ui.tfSet.template&&ui.tfSet.archived);
+ const pop=h('div.menu-pop.tf-pop',{role:'menu',hidden:!ui.tfOpen,style:{left:'0',right:'auto',minWidth:'175px',padding:'.35rem .45rem',gap:'.25rem'},on:{click:e=>e.stopPropagation()}});
+ const trg=btn(ui.tfOpen?'Filter v':'Filter >',e=>{
+  e.preventDefault();e.stopPropagation();
+  const open=pop.hidden;
+  closeMenus(open?pop:null);
+  pop.hidden=!open;ui.tfOpen=open;
+  trg.textContent=open?'Filter v':'Filter >';
+  trg.setAttribute('aria-expanded',String(open));
+ },'bsm',{'aria-haspopup':'menu','aria-expanded':String(ui.tfOpen)});
+ const apply=()=>{
+  const sx=window.scrollX,sy=window.scrollY;
+  ui.tfOpen=true;render();
+  window.scrollTo({left:sx,top:sy,behavior:'instant'});
+  requestAnimationFrame(()=>window.scrollTo({left:sx,top:sy,behavior:'instant'}));
+ };
+ const row=(lbl,checked,fn)=>{
+  const c=chk(checked,lbl,fn);
+  c.style.padding='.18rem .2rem';c.style.width='100%';c.style.cursor='pointer';
+  return c;
+ };
+ pop.append(
+  row(`Active (${cnt.active})`,ui.tfSet.active,v=>{ui.tfSet.active=v;apply()}),
+  row(`Templates (${cnt.template})`,ui.tfSet.template,v=>{ui.tfSet.template=v;apply()}),
+  row(`Archived (${cnt.archived})`,ui.tfSet.archived,v=>{ui.tfSet.archived=v;apply()}),
+  row(`All (${S.trips.length})`,allOn,v=>{ui.tfSet.active=v;ui.tfSet.template=v;ui.tfSet.archived=v;apply()})
+ );
+ return dv('menu-wrap',trg,pop);
+}
+function buildTripOvCal(act,ovs,u,filterMenu=null){
+ let y,m;
+ const pm=/^(\d{4})-(\d{2})$/.exec(ui.ovYM||'');
+ if(pm){y=+pm[1];m=+pm[2]}
+ else{
+  const defT=act.find(t=>t.id===S.settings.activeTripId)||act.find(t=>dD(tdy(),t.end)>=0)||act[0];
+  const p=pYMD(defT?defT.start:tdy())||{y:new Date().getFullYear(),m:new Date().getMonth()+1};
+  y=p.y;m=p.m;ui.ovYM=`${y}-${p2(m)}`;
+ }
+ const firstMo=fYMD(y,m,1),daysInMo=new Date(y,m,0).getDate(),lastMo=fYMD(y,m,daysInMo);
+ const gridStart=aD(firstMo,-dow(firstMo)),gridEnd=aD(lastMo,6-dow(lastMo)),td=tdy();
+ const cols=['#38bdf8','#4ade80','#facc15','#a78bfa','#fb923c','#f472b6'];
+ const colMap=O.create(null);act.forEach((t,i)=>{colMap[t.id]=cols[i%cols.length]});
+ let dragTr=null;
+ const calIn=dv('ov-cal-in'),calEl=dv('ov-cal',calIn);
+ calIn.appendChild(dv('ov-dow-row',...DAYS.map(d=>dv('ov-dow',d))));
+ const clearHi=()=>calIn.querySelectorAll('.ov-cell.drag-over').forEach(el=>el.classList.remove('drag-over'));
+ const hiRange=dropYmd=>{
+  clearHi();if(!dragTr)return;
+  const ns=aD(dropYmd,-dragTr.grabOff),ne=aD(ns,dragTr.span);
+  calIn.querySelectorAll('.ov-cell').forEach(el=>{const dt=el.getAttribute('data-date');if(dt&&dt>=ns&&dt<=ne)el.classList.add('drag-over')});
+ };
+ const navMo=delta=>{
+  const sx=window.scrollX,sy=window.scrollY;
+  const tot=y*12+(m-1)+delta,ny=M.floor(tot/12),nm=(tot%12)+1;
+  ui.ovYM=`${ny}-${p2(nm)}`;render();
+  window.scrollTo({left:sx,top:sy,behavior:'instant'});
+ };
+ const goDefMo=()=>{
+  const sx=window.scrollX,sy=window.scrollY;
+  ui.ovYM='';render();
+  window.scrollTo({left:sx,top:sy,behavior:'instant'});
+ };
+ const moveTrip=(trip,newStart)=>{
+  const span=M.max(0,dD(trip.start,trip.end)||0),newEnd=aD(newStart,span);
+  if(newStart===trip.start)return;
+  const sx=window.scrollX,sy=window.scrollY;
+  const shifted=O.create(null);
+  trip.days.forEach((d,i)=>{const nd=aD(newStart,i);shifted[nd]={...d,date:nd}});
+  trip.start=newStart;trip.end=newEnd;trip.days=SC.syncDays(newStart,newEnd,shifted);
+  tst(`Moved "${trip.name}" to ${fD(newStart,u)} → ${fD(newEnd,u)}.`);
+  go();
+  window.scrollTo({left:sx,top:sy,behavior:'instant'});
+  requestAnimationFrame(()=>window.scrollTo({left:sx,top:sy,behavior:'instant'}));
+ };
+ const wkTotal=M.floor(dD(gridStart,gridEnd)/7)+1;
+ for(let w=0;w<wkTotal;w++){
+  const wkStart=aD(gridStart,w*7),wkEnd=aD(wkStart,6);
+  const wkTrips=act.filter(t=>t.start<=wkEnd&&t.end>=wkStart).map(t=>{
+   const c0=t.start<=wkStart?0:dD(wkStart,t.start),c1=t.end>=wkEnd?6:dD(wkStart,t.end);
+   return{t,c0,c1,span:M.max(0,dD(t.start,t.end)||0)};
+  }).sort((a,b)=>a.c0-b.c0||(b.c1-b.c0)-(a.c1-a.c0));
+  const lanes=[],laneEnd=[];
+  for(const item of wkTrips){
+   let li=laneEnd.findIndex(e=>e<item.c0);
+   if(li<0){li=lanes.length;lanes.push([]);laneEnd.push(-1)}
+   lanes[li].push(item);laneEnd[li]=item.c1;
+  }
+  const minH=M.max(82,26+lanes.length*25);
+  const bgRow=dv('ov-wk-bg');bgRow.style.minHeight=minH+'px';
+  for(let d=0;d<7;d++){
+   const ymd=aD(wkStart,d),p=pYMD(ymd),inMo=p&&p.y===y&&p.m===m,isTd=ymd===td;
+   const lbl=p?(p.d===1?`${MONS[p.m-1]} 1`:String(p.d)):ymd;
+   const cell=h('div',{className:'ov-cell'+(inMo?'':' out-mo')+(isTd?' is-today':''),'data-date':ymd,style:{minHeight:minH+'px'},on:{
+    dragover:e=>{if(!dragTr)return;e.preventDefault();if(e.dataTransfer)e.dataTransfer.dropEffect='move';hiRange(ymd)},
+    drop:e=>{e.preventDefault();clearHi();calEl.classList.remove('ov-dragging');if(dragTr){const ns=aD(ymd,-dragTr.grabOff);moveTrip(dragTr.trip,ns)}dragTr=null}
+   }},dv('ov-day-num',lbl));
+   bgRow.appendChild(cell);
+  }
+  const laneWrap=dv('ov-lanes');
+  for(const lane of lanes){
+   const laneEl=dv('ov-lane');
+   for(const item of lane){
+    const t=item.t,isA=t.id===S.settings.activeTripId,ov=ovs.some(o=>o.a.id===t.id||o.b.id===t.id),cd=fmtMoCd(t.start)||tbg(t).cd;
+    const bar=h('div',{
+     role:'button',tabIndex:'0',draggable:'true',
+     className:'ov-appt'+(isA?' sel':''),
+     title:`${t.name} · ${fD(t.start,u)} → ${fD(t.end,u)}${cd?` · ${cd}`:''} — Drag to reschedule or click to select`,
+     style:{gridColumn:`${item.c0+1} / ${item.c1+2}`,borderLeftColor:colMap[t.id]||'var(--d-accent)'},
+     on:{
+      click:e=>{e.stopPropagation();const sx=window.scrollX,sy=window.scrollY;S.settings.activeTripId=t.id;tst(`Selected "${t.name}".`);go();window.scrollTo({left:sx,top:sy,behavior:'instant'});requestAnimationFrame(()=>window.scrollTo({left:sx,top:sy,behavior:'instant'}))},
+      keydown:e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();const sx=window.scrollX,sy=window.scrollY;S.settings.activeTripId=t.id;tst(`Selected "${t.name}".`);go();window.scrollTo({left:sx,top:sy,behavior:'instant'})}},
+      dragstart:e=>{
+       e.stopPropagation();
+       const rect=bar.getBoundingClientRect(),visDays=item.c1-item.c0+1;
+       const inOff=rect.width>0?M.max(0,M.min(visDays-1,M.floor(((e.clientX-rect.left)/rect.width)*visDays))):0;
+       const grabOff=M.max(0,M.min(item.span,dD(t.start,aD(wkStart,item.c0))+inOff));
+       dragTr={trip:t,span:item.span,grabOff};
+       bar.classList.add('dragging');
+       if(e.dataTransfer){e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',t.id)}catch(_){}}
+       requestAnimationFrame(()=>calEl.classList.add('ov-dragging'));
+      },
+      dragend:()=>{dragTr=null;clearHi();calEl.classList.remove('ov-dragging');calIn.querySelectorAll('.ov-appt.dragging').forEach(x=>x.classList.remove('dragging'))}
+     }
+    },
+     modeIcon(t.transport,12),
+     h('span.ov-appt-lbl',t.name),
+     ov&&item.c1-item.c0>=1?bdg('Overlap','warn',{fontSize:'.56rem',padding:'0 .22rem'}):null,
+     h('button',{type:'button',className:'ov-appt-ed','aria-label':`Edit ${t.name}`,title:`Edit ${t.name}`,on:{click:e=>{e.preventDefault();e.stopPropagation();const sx=window.scrollX,sy=window.scrollY;ui.edId=t.id;ui.newTrip=false;render();window.scrollTo({left:sx,top:sy,behavior:'instant'})}}},pencilIcon(12))
+    );
+    laneEl.appendChild(bar);
+   }
+   laneWrap.appendChild(laneEl);
+  }
+  calIn.appendChild(dv('ov-wk',bgRow,laneWrap));
+ }
+ return crd(
+  dv('trips-sh',
+   rw(calIcon(15),h('h3.m0','Trip Overview'),filterMenu),
+   bdg(`${MONS_L[m-1]} ${y}`,'accent'),
+   rw(btn('←',e=>{e.preventDefault();e.stopPropagation();navMo(-1)},'bsm',{title:'Previous month','aria-label':'Previous month'}),btn('Trip Month',e=>{e.preventDefault();e.stopPropagation();goDefMo()},'bsm'),btn('→',e=>{e.preventDefault();e.stopPropagation();navMo(1)},'bsm',{title:'Next month','aria-label':'Next month'}),btn('Export Calendar',e=>{e.preventDefault();e.stopPropagation();openExportCalDlg(act,u)},'bsm bp',{disabled:!act.length}))
+  ),
+  calEl,
+  dv('sm.mu',{style:{fontSize:'.68rem'}},'Grab and drop any trip bar onto a date to adjust dates · Click a trip to select · Click pencil to edit')
+ );
 }
 function renderTrips(m){
  const u=un(),ovs=RL.overlaps(S.trips),edT=!ui.newTrip&&ui.edId?S.trips.find(x=>x.id===ui.edId):null;
@@ -855,17 +1158,16 @@ function renderTrips(m){
  if(ui.newTrip)m.appendChild(tripForm(null,true));else if(edT)m.appendChild(tripForm(edT,false));
  if(!edT){
   const act=S.trips.filter(t=>t.status==='active').sort((a,b)=>a.start.localeCompare(b.start));
-  if(act.length)m.appendChild(sec('Trip Overview',tbl(['Dates','Trip','Destinations','Mode','Status'],act.map(t=>{const b=tbg(t),ov=ovs.some(o=>o.a.id===t.id||o.b.id===t.id);return h('tr',h('td.mn',`${fD(t.start,u)}–${fD(t.end,u)}`),h('td',str(t.name),ov?bdg('Overlap','warn',{marginLeft:'.35rem'}):null),h('td',t.states.join(', ')),h('td',t.transport),h('td',bdg(b.cd,b.c)))}))));
-  m.appendChild(chp([['active','Active'],['template','Templates'],['archived','Archived'],['all','All']].map(([id,l])=>[id,`${l} (${id==='all'?S.trips.length:S.trips.filter(t=>t.status===id).length})`]),ui.tf,id=>{ui.tf=id;render()}));
- const vis=S.trips.filter(t=>ui.tf==='all'||t.status===ui.tf).sort((a,b)=>a.start.localeCompare(b.start));
+  m.appendChild(buildTripOvCal(act,ovs,u,buildTripFilter()));
+ const vis=S.trips.filter(t=>!!ui.tfSet[t.status]).sort((a,b)=>a.start.localeCompare(b.start));
  if(!vis.length)m.appendChild(sec('No matching trips',h('p.mu','Click "+ New Trip" or "Load Trip(s)" to begin.')));
  else m.appendChild(g2(...vis.map(t=>{
-  const isA=t.id===S.settings.activeTripId,bg=tbg(t),r=RL.readiness(S,t),isLive=t.status==='active'&&dD(tdy(),t.end)>=0,stIcon=h('span',{title:isLive?'Future / Active trip':'Past or inactive trip','aria-label':isLive?'Future / Active trip':'Past or inactive trip',style:{display:'inline-block',width:'12px',height:'12px',flexShrink:'0',background:isLive?'var(--ok)':'var(--dg)',border:'2px solid var(--d-border)'}});
-  const cn=t.cityNotes||'',bm=cn.match(/(?:\b(?:Base|Address):\s*)(.+)$/i),addr=bm?bm[1].split(/\s*(?:·|\||;|→|\n)\s*/)[0].trim():'';
+  const isA=t.id===S.settings.activeTripId,r=RL.readiness(S,t),isLive=t.status==='active'&&dD(tdy(),t.end)>=0,stIcon=h('span',{title:isLive?'Future / Active trip':'Past or inactive trip','aria-label':isLive?'Future / Active trip':'Past or inactive trip',style:{display:'inline-block',width:'12px',height:'12px',flexShrink:'0',background:isLive?'var(--ok)':'var(--dg)',border:'2px solid var(--d-border)'}});
+  const cn=(t.cityNotes||'').trim(),bm=cn.match(/(?:\b(?:Base|Address):\s*)(.+)$/i),addr=(bm?bm[1]:cn).split(/\s*(?:·|\||;|→|\n)\s*/)[0].trim();
   const s0=RF.sm[t.states[0]]||RF.states[0],city=t.name.split(',')[0].trim(),stCode=s0.code.includes('-')?s0.code.split('-')[1]:s0.code,ctyName=s0.country==='CA'?'Canada':s0.country==='MX'?'Mexico':'USA';
   const fullAddr=addr?[addr,city,stCode,ctyName].filter((x,i)=>x&&(i===0||!new RegExp('\\b'+x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b','i').test(addr))).join(', '):'';
   return h('article.card.st',{style:isA?{borderColor:'var(--d-accent2)',boxShadow:'6px 6px 0 var(--d-accent2)'}:null},
-   rb(h('div',{style:{minWidth:'0',flex:'1'}},h('div',{style:{display:'flex',alignItems:'center',gap:'.25rem .5rem',flexWrap:'wrap',minWidth:'0'}},h('div',{style:{display:'flex',alignItems:'center',gap:'.35rem',minWidth:'0',maxWidth:'100%'}},modeIcon(t.transport,16),h('h3',{style:{margin:0,minWidth:0,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}},t.name)),h('span.sm.mn.mu',{style:{display:'inline-flex',alignItems:'center',gap:'.25rem',whiteSpace:'nowrap',flexShrink:'0'}},calIcon(13),`${fD(t.start,u)} → ${fD(t.end,u)}`)),fullAddr?h('div.sm.mu',{style:{display:'flex',alignItems:'center',gap:'.35rem',flexWrap:'wrap'}},h('span',fullAddr),h('button',{type:'button',className:'btn bsm','aria-label':'Copy address',title:'Copy address',style:{padding:'.12rem .22rem',minHeight:'20px',display:'inline-flex',alignItems:'center',justifyContent:'center',flexShrink:'0'},on:{click:()=>copyTxt(fullAddr)}},copyIcon())):null),h('div.row',{style:{flexWrap:'nowrap',flexShrink:'0'}},isA?bdg('Selected','accent'):null,bdg(bg.cd,'muted',{flexShrink:'0'}),tripMenu(t),stIcon)),
+   rb(h('div',{style:{minWidth:'0',flex:'1'}},h('div',{style:{display:'flex',alignItems:'center',gap:'.25rem .5rem',flexWrap:'wrap',minWidth:'0'}},h('div',{style:{display:'flex',alignItems:'center',gap:'.35rem',minWidth:'0',maxWidth:'100%'}},modeIcon(t.transport,16),h('h3',{style:{margin:0,minWidth:0,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}},t.name)),h('span.sm.mn.mu',{style:{display:'inline-flex',alignItems:'center',whiteSpace:'nowrap',flexShrink:'0'}},`${fD(t.start,u)} → ${fD(t.end,u)}`)),fullAddr?h('div.sm.mu',{style:{display:'flex',alignItems:'center',gap:'.35rem',flexWrap:'wrap'}},h('span',fullAddr),h('button',{type:'button','aria-label':'Copy address',title:'Copy address',style:{border:'0',background:'transparent',boxShadow:'none',padding:'2px',minHeight:'0',color:'var(--d-text)',display:'inline-flex',alignItems:'center',justifyContent:'center',flexShrink:'0',cursor:'pointer'},on:{click:()=>copyTxt(fullAddr)}},copyIcon())):null),h('div.row',{style:{flexWrap:'nowrap',flexShrink:'0'}},isA?bdg('Selected','accent'):null,tripMenu(t),stIcon)),
    h('div',{style:{display:'flex',alignItems:'flex-end',gap:'.5rem'}},
     h('div.st.f1',{style:{gap:'.18rem'}},dv('rb.sm',h('span.mu','Readiness'),h('strong.mn',r.score+'%')),prog(r.score,r.score>=80?'ok':r.score<45?'warn':'')),
     btn('→',()=>{S.settings.activeTripId=t.id;ST.save();goTab('dashboard')},'bsm'+(isA?' bp':''),{title:'Open trip','aria-label':`Open ${t.name}`})
@@ -874,7 +1176,7 @@ function renderTrips(m){
   );
  })));
  }
- if(ovs.length)m.appendChild(h('section.card.st',{role:'alert'},h('h3','Overlapping Trips'),tbl(['Trip A','Trip B','Overlap'],ovs.map(o=>{const d=(dD(o.start,o.end)||0)+1;return h('tr',h('td',str(o.a.name),dv('sm.mu',`${fD(o.a.start,u)}–${fD(o.a.end,u)}`)),h('td',str(o.b.name),dv('sm.mu',`${fD(o.b.start,u)}–${fD(o.b.end,u)}`)),h('td.mn',{style:{color:'var(--dg)',background:'var(--ds)',fontWeight:'700'}},`${fD(o.start,u)}–${fD(o.end,u)} (${d}d)`))}))));
+ if(edT&&ovs.length)m.appendChild(h('section.card.st',{role:'alert'},h('h3','Overlapping Trips'),tbl(['Trip A','Trip B','Overlap'],ovs.map(o=>{const d=(dD(o.start,o.end)||0)+1;return h('tr',h('td',str(o.a.name),dv('sm.mu',`${fD(o.a.start,u)}–${fD(o.a.end,u)}`)),h('td',str(o.b.name),dv('sm.mu',`${fD(o.b.start,u)}–${fD(o.b.end,u)}`)),h('td.mn',{style:{color:'var(--dg)',background:'var(--ds)',fontWeight:'700'}},`${fD(o.start,u)}–${fD(o.end,u)} (${d}d)`))}))));
 }
 
 // Dashboard
@@ -1320,6 +1622,147 @@ function copyTxt(txt){
  const fb=()=>{const ta=h('textarea',{value:txt,style:{position:'fixed',left:'-9999px'}});document.body.appendChild(ta);ta.select();try{document.execCommand('copy');tst('Copied address.')}catch(_){tst('Copy failed.')}ta.remove()};
  if(navigator.clipboard?.writeText)navigator.clipboard.writeText(txt).then(()=>tst('Copied address.'),fb);else fb();
 }
+const blkForMin=m=>m<720?'morning':m<1050?'afternoon':'evening';
+const minToHM=m=>FIN(m)?`${p2(M.floor(m/60))}:${p2(m%60)}`:'';
+function buildWeekCal(t,u,s0,td){
+ if(ui.calTripId!==t.id){ui.calTripId=t.id;ui.calWk=0;ui.calScroll=null}
+ const CAL_START=360,CAL_END=1380,SLOT_MIN=30,SLOT_H=22,SLOTS=(CAL_END-CAL_START)/SLOT_MIN;
+ const firstSun=aD(t.start,-dow(t.start)),lastSun=aD(t.end,-dow(t.end));
+ const totalWeeks=M.max(1,M.floor(dD(firstSun,lastSun)/7)+1);
+ const weekSun=aD(firstSun,ui.calWk*7),weekEnd=aD(weekSun,6);
+ const dayMap=O.create(null);t.days.forEach((d,i)=>{dayMap[d.date]={day:d,idx:i}});
+ const blkOrd=O.fromEntries(RF.blks.map((b,i)=>[b.id,i]));
+ const blkDef={morning:480,afternoon:720,evening:1050};
+ const resolveDayEvs=day=>{
+  const cur={morning:480,afternoon:720,evening:1050};
+  const list=day.stops.map((s,oi)=>{
+   let start;
+   if(FIN(s.startMin))start=s.startMin;
+   else{const b=s.block in blkDef?s.block:'morning';start=cur[b];cur[b]+=M.max(30,M.ceil((s.minutes||60)/30)*30)}
+   const dur=M.max(30,s.minutes||60);
+   return{s,oi,start,end:start+dur};
+  }).sort((a,b)=>a.start-b.start||(b.end-b.start)-(a.end-a.start)||a.oi-b.oi);
+  for(let i=0;i<list.length;){
+   let j=i+1,maxE=list[i].end;
+   while(j<list.length&&list[j].start<maxE){maxE=M.max(maxE,list[j].end);j++}
+   const cols=[];
+   for(let k=i;k<j;k++){
+    let placed=-1;
+    for(let c=0;c<cols.length;c++)if(cols[c]<=list[k].start){placed=c;cols[c]=list[k].end;break}
+    if(placed<0){placed=cols.length;cols.push(list[k].end)}
+    list[k].colIdx=placed;
+   }
+   for(let k=i;k<j;k++)list[k].colTotal=cols.length;
+   i=j;
+  }
+  return list;
+ };
+ let dragEv=null,vscroll=null;
+ const grid=dv('wk-grid');
+ const navWk=nextWk=>{
+  const sx=window.scrollX,sy=window.scrollY;
+  if(vscroll)ui.calScroll=vscroll.scrollTop;
+  ui.calWk=nextWk;render();
+  window.scrollTo({left:sx,top:sy,behavior:'instant'});
+ };
+ const moveEv=(stop,fromDay,toDay,targetMin)=>{
+  const sx=window.scrollX,sy=window.scrollY;
+  if(vscroll)ui.calScroll=vscroll.scrollTop;
+  if(fromDay!==toDay){fromDay.stops=rm(fromDay.stops,stop.id);toDay.stops.push(stop)}
+  stop.startMin=targetMin;stop.block=blkForMin(targetMin);
+  toDay.stops.sort((a,b)=>(FIN(a.startMin)?a.startMin:blkDef[a.block]??9999)-(FIN(b.startMin)?b.startMin:blkDef[b.block]??9999)||(blkOrd[a.block]??9)-(blkOrd[b.block]??9));
+  go();
+  window.scrollTo({left:sx,top:sy,behavior:'instant'});
+ };
+ grid.appendChild(dv('wk-hdr-cell.wk-hdr-corner','30m'));
+ const colsInfo=[];
+ for(let i=0;i<7;i++){
+  const ymd=aD(weekSun,i),p=pYMD(ymd),entry=dayMap[ymd],inTrip=!!entry,isToday=ymd===td;
+  const dtLbl=p?`${MONS[p.m-1]} ${p.d}`:ymd;
+  const an=inTrip?RL.dayAn(entry.day,t,s0):null;
+  const warns=inTrip?[...an.hol.map(x=>x.name),...an.cls.map(x=>'Closed: '+x.name)].join(' · '):'';
+  colsInfo.push({i,ymd,entry,inTrip,isToday,an});
+  grid.appendChild(h('div',{className:'wk-hdr-cell '+(inTrip?'in-trip':'out-trip'),title:warns||(inTrip&&an.sun&&!an.sun.polar?`Sun ${fT(an.sun.sr,u)}–${fT(an.sun.ss,u)}`:'')},
+   h('div',dv('wk-dow',DAYS[i]),dv('wk-dt',dtLbl)),
+   inTrip?rw(bdg(`D${entry.idx+1}`,'muted'),isToday?bdg('Today','ok'):null,btn('+',e=>{e.preventDefault();e.stopPropagation();stopDlg(t,entry.day,null)},'bgh bsm',{title:`Add stop on Day ${entry.idx+1}`,'aria-label':`Add stop on ${ymd}`,style:{padding:'.04rem .26rem',minHeight:'18px',fontSize:'.72rem'}})):(isToday?bdg('Today','ok'):null)
+  ));
+ }
+ const timeCol=dv('wk-time-col');
+ for(let si=0;si<SLOTS;si++){
+  const min=CAL_START+si*SLOT_MIN,isHalf=min%60!==0;
+  timeCol.appendChild(dv('wk-time-lbl'+(isHalf?'.half':''),isHalf?':30':fT(min,u).replace(':00','')));
+ }
+ grid.appendChild(timeCol);
+ for(const info of colsInfo){
+  const col=h('div',{className:'wk-col '+(info.inTrip?'in-trip':'out-trip')});
+  for(let si=0;si<SLOTS;si++){
+   const min=CAL_START+si*SLOT_MIN,isHalf=min%60!==0,tLbl=fT(min,u);
+   const slot=h('div',{className:'wk-slot'+(isHalf?' half':''),'data-t':tLbl,title:info.inTrip?`Click to add at ${tLbl}`:'Outside trip dates',on:info.inTrip?{
+    dragover:e=>{if(!dragEv)return;e.preventDefault();if(e.dataTransfer)e.dataTransfer.dropEffect='move';slot.classList.add('drag-over')},
+    dragleave:()=>slot.classList.remove('drag-over'),
+    drop:e=>{e.preventDefault();slot.classList.remove('drag-over');grid.classList.remove('wk-dragging');if(dragEv)moveEv(dragEv.stop,dragEv.fromDay,info.entry.day,min);dragEv=null},
+    click:()=>{if(vscroll)ui.calScroll=vscroll.scrollTop;stopDlg(t,info.entry.day,null,blkForMin(min),min)}
+   }:{
+    dragover:e=>{if(dragEv)e.preventDefault()},
+    drop:e=>{e.preventDefault();grid.classList.remove('wk-dragging');dragEv=null;tst('Drop on a highlighted trip day.')}
+   }});
+   col.appendChild(slot);
+  }
+  if(info.inTrip){
+   const layer=dv('wk-ev-layer'),day=info.entry.day,evs=resolveDayEvs(day);
+   for(const ev of evs){
+    const s=ev.s,dispS=M.max(CAL_START,M.min(CAL_END-SLOT_MIN,ev.start));
+    const topPx=((dispS-CAL_START)/SLOT_MIN)*SLOT_H;
+    const hPx=M.max(SLOT_H,((ev.end-ev.start)/SLOT_MIN)*SLOT_H)-2;
+    const wPct=100/ev.colTotal,lPct=ev.colIdx*wPct;
+    const tags=[];
+    if(hPx>=42){
+     if(s.booking)tags.push(bdg('Booking','warn'));
+     if(s.outdoor)tags.push(bdg('Outdoor','ok'));
+     if(s.dogFriendly)tags.push(bdg('Dog','accent'));
+     if(s.transitMin!=null)tags.push(bdg(`+${s.transitMin}m`,'muted'));
+    }
+    const evBtn=h('button',{
+     type:'button',
+     draggable:'true',
+     className:'wk-ev-abs blk-'+s.block,
+     title:`${s.name} · ${fT(ev.start,u)}–${fT(ev.end,u)} (${s.minutes}m)${s.open&&s.close?` · Open ${s.open}–${s.close}`:''}${s.closedDates?` · Closed: ${s.closedDates}`:''} — Drag to move or click to edit`,
+     style:{top:topPx+'px',height:hPx+'px',left:lPct+'%',width:`calc(${wPct}% - 2px)`},
+     on:{
+      click:e=>{e.stopPropagation();if(vscroll)ui.calScroll=vscroll.scrollTop;stopDlg(t,day,s)},
+      dragstart:e=>{
+       e.stopPropagation();dragEv={stop:s,fromDay:day};evBtn.classList.add('dragging');
+       if(e.dataTransfer){e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',s.id)}catch(_){}}
+       requestAnimationFrame(()=>grid.classList.add('wk-dragging'));
+      },
+      dragend:()=>{
+       dragEv=null;evBtn.classList.remove('dragging');grid.classList.remove('wk-dragging');
+       grid.querySelectorAll('.wk-slot.drag-over').forEach(x=>x.classList.remove('drag-over'));
+      }
+     }
+    },
+     dv('wk-ev-top',h('span',`${fT(ev.start,u)} (${s.minutes}m)`),s.open&&s.close?h('span',`${s.open}–${s.close}`):null),
+     dv('wk-ev-name',s.name),
+     tags.length?dv('wk-ev-tags',...tags):null
+    );
+    layer.appendChild(evBtn);
+   }
+   col.appendChild(layer);
+  }
+  grid.appendChild(col);
+ }
+ vscroll=dv('wk-vscroll',grid);
+ on(vscroll,'scroll',()=>{ui.calScroll=vscroll.scrollTop});
+ requestAnimationFrame(()=>{vscroll.scrollTop=ui.calScroll!=null?ui.calScroll:((450-CAL_START)/SLOT_MIN)*SLOT_H});
+ return crd(
+  rb(
+   rw(calIcon(15),h('h3.m0','Weekly Calendar'),h('span.sm.mn.mu',`${fD(weekSun,u)} – ${fD(weekEnd,u)}`),totalWeeks>1&&ui.calWk>=0&&ui.calWk<totalWeeks?bdg(`Week ${ui.calWk+1} of ${totalWeeks}`,'accent'):null),
+   rw(btn('←',e=>{e.preventDefault();e.stopPropagation();navWk(ui.calWk-1)},'bsm',{title:'Previous week','aria-label':'Previous week'}),ui.calWk!==0?btn('Trip Start',e=>{e.preventDefault();e.stopPropagation();navWk(0)},'bsm'):null,btn('→',e=>{e.preventDefault();e.stopPropagation();navWk(ui.calWk+1)},'bsm',{title:'Next week','aria-label':'Next week'}),btn('Planner →',()=>goTab('itinerary'),'bsm'))
+  ),
+  vscroll,
+  dv('sm.mu',{style:{fontSize:'.68rem'}},'Drag activities across dates & 30-minute time slots · Click any 30-min slot to add · Click an activity to edit')
+ );
+}
 function renderDash(m){
  const t=ndT(m);if(!t)return;
  const u=un(),r=RL.readiness(S,t),b=tbg(t),s0=RF.sm[t.states[0]]||RF.states[0],tz=RL.tzShifts(t.states,t.start),pkD=t.packing.filter(p=>p.packed).length,col=r.score>=80?'var(--ok)':r.score>=45?'var(--ac)':'var(--wn)',gs=RL.gas(t.drive,t.party);
@@ -1327,7 +1770,7 @@ function renderDash(m){
  const pad2=n=>String(n).padStart(2,'0'),fmtCd=()=>{const sec=M.floor(M.max(0,tgt-Date.now())/1000);return `${pad2(M.floor(sec/86400))}d:${pad2(M.floor((sec%86400)/3600))}:${pad2(M.floor((sec%3600)/60))}:${pad2(sec%60)}`};
  const cdTxt=isUp?fmtCd():b.cd,cdBdg=h('span.btn.bsm.mn',{style:{cursor:'default',pointerEvents:'none'}},cdTxt);
  if(isUp)dashTm=setInterval(()=>{cdBdg.textContent=fmtCd()},1000);
- const cn=t.cityNotes||'',bm=cn.match(/^(.*?)(?:\b(?:Base|Address):\s*)(.+)$/i),rawAddr=bm?bm[2].split(/\s*(?:·|\||;|→|\n)\s*/)[0].trim():'',addrShort=rawAddr?rawAddr.split(',')[0].trim():'';
+ const cn=(t.cityNotes||'').trim(),bm=cn.match(/^(.*?)(?:\b(?:Base|Address):\s*)(.+)$/i),rawAddr=(bm?bm[2]:cn).split(/\s*(?:·|\||;|→|\n)\s*/)[0].trim(),addrShort=rawAddr?rawAddr.split(',')[0].trim():'';
  let addrCopy=rawAddr;
  if(addrShort){
   const srcs=[...LOCS.map(l=>l.notes||''),...t.notes.map(n=>n.body||'')];
@@ -1356,8 +1799,8 @@ function renderDash(m){
   }}]);
  };
  const dashSub=[
-  h('span',{style:{display:'block'}},`${fDL(t.start)} → ${fDL(t.end)}`,h('button',{type:'button',className:'btn bsm','aria-label':'Edit trip dates',title:'Edit trip dates',style:{padding:'.15rem .25rem',minHeight:'22px',marginLeft:'.4rem',verticalAlign:'middle',display:'inline-flex',alignItems:'center',justifyContent:'center'},on:{click:openDateEdit}},pencilIcon())),
-  addrShort?h('span',{style:{display:'block'}},`Address: ${addrShort}`,h('button',{type:'button',className:'btn bsm','aria-label':'Copy address',title:`Copy ${addrCopy}`,style:{padding:'.15rem .25rem',minHeight:'22px',marginLeft:'.4rem',verticalAlign:'middle',display:'inline-flex',alignItems:'center',justifyContent:'center'},on:{click:()=>copyTxt(addrCopy)}},copyIcon())):null
+  h('span',{style:{display:'block'}},`${fDL(t.start)} → ${fDL(t.end)}`,h('button',{type:'button','aria-label':'Edit trip dates',title:'Edit trip dates',style:{border:'0',background:'transparent',boxShadow:'none',padding:'2px',minHeight:'0',color:'var(--d-text)',marginLeft:'.35rem',verticalAlign:'middle',display:'inline-flex',alignItems:'center',justifyContent:'center',cursor:'pointer'},on:{click:openDateEdit}},pencilIcon())),
+  addrShort?h('span',{style:{display:'block'}},`Address: ${addrShort}`,h('button',{type:'button','aria-label':'Copy address',title:`Copy ${addrCopy}`,style:{border:'0',background:'transparent',boxShadow:'none',padding:'2px',minHeight:'0',color:'var(--d-text)',marginLeft:'.35rem',verticalAlign:'middle',display:'inline-flex',alignItems:'center',justifyContent:'center',cursor:'pointer'},on:{click:()=>copyTxt(addrCopy)}},copyIcon())):null
  ];
  const priceLbl=im(u)?`${U.usd2(U.pTo(t.drive.pricePerL,u))}/gal`:`${U.usd2(U.pTo(t.drive.pricePerL,u))}/L`;
  const taxPctStr=(str)=>{const s=String(str||'');if(/\bno\b.*tax/i.test(s))return'0%';const rng=s.match(/(\d+(?:\.\d+)?)\s*[–-]\s*(\d+(?:\.\d+)?)\s*%/);if(rng)return`${rng[1]}–${rng[2]}%`;const ms=[...s.matchAll(/(\d+(?:\.\d+)?)\s*%/g)].map(m=>+m[1]);if(!ms.length)return'Varies';const sum=ms.reduce((a,b)=>a+b,0);return`${+sum.toFixed(3)}%`};
@@ -1464,9 +1907,14 @@ function renderDash(m){
   return colEl;
  });
  apn(m,
-  sh(dashTitle,dashSub,dv('dash-right',prepRing,rw(h('span',{className:'btn bsm'+(b.t==='Upcoming'?' bok-btn':''),style:{cursor:'default',pointerEvents:'none'}},b.t),cdBdg,btn('.pdf',()=>{dl(buildPdf(t),SC.fname(t.name,'pdf'),'application/pdf');tst('Exported .pdf')},'bsm')))),
+  h('div.card.dash-hdr',
+   dv('dash-info',h('h2',dashTitle),h('p.mu.sm.m0',dashSub)),
+   dv('dash-mid',h('span',{className:'btn bsm'+(b.t==='Upcoming'?' bok-btn':''),style:{cursor:'default',pointerEvents:'none'}},b.t),cdBdg,btn('.pdf',()=>{dl(buildPdf(t),SC.fname(t.name,'pdf'),'application/pdf');tst('Exported .pdf')},'bsm')),
+   dv('dash-right',prepRing)
+  ),
   pwB([t.name,t.cityNotes]),
   pixelEarthCard(t,tz,u,progressPanel,mapHud,leftPanel),
+  buildWeekCal(t,u,s0,td),
   sec('Trip Items Board',chp([['all',`All (${kbItems.length})`],...areas.map(([k,l])=>[k,`${l} (${kbItems.filter(it=>it.cat===k).length})`])],ui.kbCat,c=>{ui.kbCat=c;render()}),dv('kb-board',...kbCols))
  );
 }
@@ -1821,17 +2269,18 @@ function renderLocal(m){
 }
 
 // Itinerary
-function stopDlg(t,day,st,defBlock='morning'){
- const ed=!!st,s=st||{name:'',block:defBlock,minutes:60,lat:'',lng:'',open:'',close:'',closedDates:'',booking:false,outdoor:false,dogFriendly:false,transitMin:'',locationId:''};
+function stopDlg(t,day,st,defBlock='morning',defStartMin=null){
+ const ed=!!st,s=st||{name:'',block:defBlock,startMin:defStartMin,minutes:60,lat:'',lng:'',open:'',close:'',closedDates:'',booking:false,outdoor:false,dogFriendly:false,transitMin:'',locationId:''};
  let locId=s.locationId||'';
- const nm=ti('Stop name',s.name,120,true),bk=sel(RF.blks.map(b=>[b.id,b.l]),s.block,()=>{}),mn=ni(s.minutes||60,5,720,5),tr=ni(s.transitMin??'',0,600,null,'Auto'),op=h('input',{type:'time',value:s.open||''}),cl=h('input',{type:'time',value:s.close||''}),cd=ti('Mon, Tue, 2026-12-25',s.closedDates||'',120),la=ni(FIN(s.lat)?s.lat:'',-90,90,.0001,'39.7392'),ln=ni(FIN(s.lng)?s.lng:'',-180,180,.0001,'-104.9903'),bo=cbx(s.booking),ou=cbx(s.outdoor),df=cbx(s.dogFriendly);
+ const initHM=FIN(s.startMin)?minToHM(s.startMin):(FIN(defStartMin)?minToHM(defStartMin):'');
+ const nm=ti('Stop name',s.name,120,true),bk=sel(RF.blks.map(b=>[b.id,b.l]),s.block,()=>{}),stT=h('input',{type:'time',step:'1800',value:initHM}),mn=ni(s.minutes||60,5,720,5),tr=ni(s.transitMin??'',0,600,null,'Auto'),op=h('input',{type:'time',value:s.open||''}),cl=h('input',{type:'time',value:s.close||''}),cd=ti('Mon, Tue, 2026-12-25',s.closedDates||'',120),la=ni(FIN(s.lat)?s.lat:'',-90,90,.0001,'39.7392'),ln=ni(FIN(s.lng)?s.lng:'',-180,180,.0001,'-104.9903'),bo=cbx(s.booking),ou=cbx(s.outdoor),df=cbx(s.dogFriendly);
  const locPick=LOCS.length?fld('Fill from Locations DB',sel([['','— Custom / Manual —'],...LOCS.map(l=>[l.id,`${l.name}${l.city?' ('+l.city+')':''}`])],locId,id=>{
   locId=id;const l=LDB.get(id);if(!l)return;
   nm.value=l.name;mn.value=String(l.minutes||60);op.value=l.open||'';cl.value=l.close||'';cd.value=l.closedDates||'';
   la.value=FIN(l.lat)?String(l.lat):'';ln.value=FIN(l.lng)?String(l.lng):'';
   bo.checked=!!l.booking;ou.checked=!!l.outdoor;df.checked=!!l.dogFriendly;
  })):null;
- dlg(`${ed?'Edit':'Add'} Stop — ${day.date}`,[locPick,g2(fld('Name',nm),fld('Block',bk),fld('Duration (m)',mn),fld('Transit (m)',tr),fld('Opens',op),fld('Closes',cl),fld('Lat',la),fld('Lng',ln)),fld('Closed Weekdays / Dates',cd),rw(h('label.cki',bo,'Booking required'),h('label.cki',ou,'Outdoor (daylight check)'),h('label.cki',df,'Dog friendly'))],[{l:'Cancel'},{l:ed?'Save':'Add',c:'bp',fn:()=>{const name=cln(nm.value,120);if(!name){tst('Enter stop name.');return false}const c=SC.sStop({id:ed?st.id:uid('st'),name,block:bk.value,minutes:+mn.value,transitMin:tr.value===''?null:+tr.value,open:op.value,close:cl.value,closedDates:cd.value,lat:la.value===''?null:+la.value,lng:ln.value===''?null:+ln.value,booking:bo.checked,outdoor:ou.checked,dogFriendly:df.checked,locationId:locId});if(ed){const i=day.stops.findIndex(x=>x.id===st.id);if(i>=0)day.stops[i]=c}else day.stops.push(c);go()}}]);
+ dlg(`${ed?'Edit':'Add'} Stop — ${day.date}`,[locPick,g2(fld('Name',nm),fld('Block',bk),fld('Start Time',stT),fld('Duration (m)',mn),fld('Transit (m)',tr),fld('Opens',op),fld('Closes',cl),fld('Lat',la),fld('Lng',ln)),fld('Closed Weekdays / Dates',cd),rw(h('label.cki',bo,'Booking required'),h('label.cki',ou,'Outdoor (daylight check)'),h('label.cki',df,'Dog friendly'))],[{l:'Cancel'},{l:ed?'Save':'Add',c:'bp',fn:()=>{const name=cln(nm.value,120);if(!name){tst('Enter stop name.');return false}const sm=pHM(stT.value);const c=SC.sStop({id:ed?st.id:uid('st'),name,block:sm!==null?blkForMin(sm):bk.value,startMin:sm,minutes:+mn.value,transitMin:tr.value===''?null:+tr.value,open:op.value,close:cl.value,closedDates:cd.value,lat:la.value===''?null:+la.value,lng:ln.value===''?null:+ln.value,booking:bo.checked,outdoor:ou.checked,dogFriendly:df.checked,locationId:locId});if(ed){const i=day.stops.findIndex(x=>x.id===st.id);if(i>=0)day.stops[i]=c}else day.stops.push(c);go()}}]);
 }
 function renderItin(m){
  const t=ndT(m);if(!t)return;
@@ -1852,7 +2301,7 @@ function renderItin(m){
   for(const blk of RF.blks){
    const sts=day.stops.filter(s=>s.block===blk.id);
    body.appendChild(dv('bb',dv('bt',h('span',`${blk.l} (${fT(blk.s,u)}–${fT(blk.e,u)})`),btn('+ Add',()=>stopDlg(t,day,null,blk.id),'bgh bsm',{style:{fontSize:'.71rem',minHeight:'24px',padding:'.1rem .4rem'}})),
-    ...(sts.length?sts.map(s=>{const gi=day.stops.indexOf(s),loc=s.locationId?LDB.get(s.locationId):LOCS.find(l=>l.name.toLowerCase()===s.name.toLowerCase());return dv('srw',dv('f1',rw(str(s.name),bdg(s.minutes+'m'),s.open&&s.close?bdg(`${s.open}–${s.close}`,'info'):null,s.booking?bdg('Booking','warn'):null,s.outdoor?bdg('Outdoor','ok'):null,s.dogFriendly?bdg('Dog Friendly','accent'):null,loc&&loc.assets.length?btn(`Assets (${loc.assets.length})`,()=>openLocAssetsDlg(loc),'bsm'):null,s.transitMin!=null?h('span.sm.mu',`(${s.transitMin}m)`):null),s.closedDates||FIN(s.lat)?dv('sm.mu',[s.closedDates&&`Closed: ${s.closedDates}`,FIN(s.lat)&&`${s.lat.toFixed(4)}, ${s.lng.toFixed(4)}`].filter(Boolean).join(' · ')):null),rw(gi>0?btn('↑',()=>{[day.stops[gi-1],day.stops[gi]]=[day.stops[gi],day.stops[gi-1]];go()},'bgh bsm',{'aria-label':'Move up'}):null,gi<day.stops.length-1?btn('↓',()=>{[day.stops[gi+1],day.stops[gi]]=[day.stops[gi],day.stops[gi+1]];go()},'bgh bsm',{'aria-label':'Move down'}):null,btn('Edit',()=>stopDlg(t,day,s),'bsm'),xb(()=>{day.stops=rm(day.stops,s.id);go()},s.name)))}):[dv('sm.mu','Open block.')])));
+    ...(sts.length?sts.map(s=>{const gi=day.stops.indexOf(s),loc=s.locationId?LDB.get(s.locationId):LOCS.find(l=>l.name.toLowerCase()===s.name.toLowerCase());return dv('srw',dv('f1',rw(str(s.name),FIN(s.startMin)?bdg(fT(s.startMin,u),'accent'):null,bdg(s.minutes+'m'),s.open&&s.close?bdg(`${s.open}–${s.close}`,'info'):null,s.booking?bdg('Booking','warn'):null,s.outdoor?bdg('Outdoor','ok'):null,s.dogFriendly?bdg('Dog Friendly','accent'):null,loc&&loc.assets.length?btn(`Assets (${loc.assets.length})`,()=>openLocAssetsDlg(loc),'bsm'):null,s.transitMin!=null?h('span.sm.mu',`(${s.transitMin}m)`):null),s.closedDates||FIN(s.lat)?dv('sm.mu',[s.closedDates&&`Closed: ${s.closedDates}`,FIN(s.lat)&&`${s.lat.toFixed(4)}, ${s.lng.toFixed(4)}`].filter(Boolean).join(' · ')):null),rw(gi>0?btn('↑',()=>{[day.stops[gi-1],day.stops[gi]]=[day.stops[gi],day.stops[gi-1]];go()},'bgh bsm',{'aria-label':'Move up'}):null,gi<day.stops.length-1?btn('↓',()=>{[day.stops[gi+1],day.stops[gi]]=[day.stops[gi],day.stops[gi+1]];go()},'bgh bsm',{'aria-label':'Move down'}):null,btn('Edit',()=>stopDlg(t,day,s),'bsm'),xb(()=>{day.stops=rm(day.stops,s.id);go()},s.name)))}):[dv('sm.mu','Open block.')])));
   }
   m.appendChild(h('article.dc',dv('dh',h('div',str(`Day ${di+1} — ${fDN(day.date,u)}`),dv('row.sm',an.sun&&!an.sun.polar?h('span.mu',`Sun ${fT(an.sun.sr,u)}–${fT(an.sun.ss,u)} (${M.floor(an.sun.len/60)}h ${an.sun.len%60}m)`):null,...an.hol.map(x=>bdg(x.name,'warn')),...an.cls.map(x=>bdg('Closed: '+x.name,'danger')))),
    dv('row.sm',bdg(`${day.stops.length} stops · ${an.pMin}m${an.tMin?`+${an.tMin}m`:''}`,an.ov?'warn':'muted'),km>0?bdg(U.fD(km,u),'info'):null,h('label.row.sm.mu','Flex(m):',inp('number',day.bufferMin||0,v=>{day.bufferMin=rC(v,0,480,60);go()},{min:'0',max:'480',step:'15','aria-label':`Flex Day ${di+1}`,style:{width:'66px',minHeight:'28px',padding:'.12rem .3rem'}})),cc>=3?btn('Optimize Route',()=>{const r=RL.optRoute(day.stops);day.stops=r.ordered;tst(r.changed?`Saved ~${U.fD(M.max(0,r.before-r.after),u)}`:'Already optimal.');go()},'bsm'):null,btn('+ Stop',()=>stopDlg(t,day,null),'bsm bp'))),body));
@@ -1884,7 +2333,7 @@ function renderData(m){
  const fIn=h('input',{type:'file',accept:'.json,application/json',on:{change:e=>{const f=e.target.files?.[0];if(!f)return;if(f.size>MAXB){tst('Rejected: > 2 MB limit.');e.target.value='';return}const r=new FileReader();r.onload=()=>doImport(String(r.result||''));r.onerror=()=>tst('Read failed.');r.readAsText(f);e.target.value=''}}});
  const lfIn=h('input',{type:'file',accept:'.json,application/json',on:{change:e=>{const f=e.target.files?.[0];if(!f)return;if(f.size>MAX_LOC_JSON){tst('Rejected: > 50 MB limit.');e.target.value='';return}const r=new FileReader();r.onload=()=>doImportLocs(String(r.result||''));r.onerror=()=>tst('Read failed.');r.readAsText(f);e.target.value=''}}});
  m.append(
-  sh('Data, Export & Privacy',`localStorage: ${kb} KB · Locations IndexedDB: ${ls.count} loc(s), ${ls.images} image(s) (${fmtBytes(ls.bytes)})${t?` · Active: ${t.name} (${mCfg.l})`:''}. Zero network requests.`),
+  sh('Data and Privacy',`localStorage: ${kb} KB · Locations IndexedDB: ${ls.count} loc(s), ${ls.images} image(s) (${fmtBytes(ls.bytes)})${t?` · Active: ${t.name} (${mCfg.l})`:''}. Zero network requests.`),
   crd({style:{borderLeft:'4px solid var(--ac)'}},h('h3','Privacy, Security & Disclaimer'),h('p.sm',str('Never store ID numbers, SSNs, or card numbers. '),'Trip data is saved in localStorage and location assets (base64 images) in IndexedDB. Store only expiry dates, nicknames & notes.'),h('p.sm.mu.m0','Disclaimer: TSA/border rules, REAL ID & passport checks, public holidays, sun times & driving notes are guidance only — verify with official sources.')),
   g2(
    sec('Export & Print',rw(btn('Export All Trips (JSON)',()=>{dl(J.stringify(S,null,2),SC.fname('rc-travel-'+tdy(),'json'),'application/json');tst('Exported backup.')},'bp'),btn('Export Locations DB (JSON)',()=>{dl(J.stringify({schema:1,locations:LOCS},null,2),SC.fname('rc-travel-locations-'+tdy(),'json'),'application/json');tst('Exported locations DB.')},'',{disabled:!LOCS.length}),btn('Export Active Trip',()=>{if(t){dl(J.stringify({schema:1,singleTrip:true,trip:t},null,2),SC.fname(t.name,'json'),'application/json');tst('Exported trip.')}},'',{disabled:!t}),btn('Export Calendar (.ics)',()=>{if(t){dl(RL.buildICS(t),SC.fname(t.name,'ics'),'text/calendar');tst('Exported .ics')}},'',{disabled:!t}),btn('Print Trip Dossier',()=>{if(t){rPr(t);window.print()}},'',{disabled:!t}))),
