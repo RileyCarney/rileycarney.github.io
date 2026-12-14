@@ -230,7 +230,7 @@
           </section>
 
           <!-- Discovery Log & Client Info Row -->
-          <section class="retro-log-grid" aria-label="Discovery Log and Client Information">
+          <section id="log-client-section" class="retro-log-grid" aria-label="Discovery Log and Client Information" hidden>
             <section id="log-section" class="retro-inset log-panel" aria-label="Discovery Log">
               <div class="panel-header-row">
                 <div class="panel-header-actions">
@@ -259,6 +259,21 @@
               <div class="panel-header-row">
                 <div class="panel-header-actions">
                   <strong>Client</strong>
+                  <button
+                    id="btn-copy-client"
+                    class="retro-btn retro-btn-sm retro-icon-btn"
+                    type="button"
+                    title="Copy client information as JSON"
+                    aria-label="Copy client information as JSON"
+                  >
+                    <svg class="icon-copy" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="miter">
+                      <rect x="5" y="5" width="9" height="9" />
+                      <path d="M11 5V2H2v9h3" />
+                    </svg>
+                    <svg class="icon-check" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter">
+                      <path d="M2.5 8.5l3.5 3.5 7.5-7.5" />
+                    </svg>
+                  </button>
                 </div>
                 <span class="mono muted-note">Click IP to toggle</span>
               </div>
@@ -290,7 +305,7 @@
           </section>
 
           <!-- Secondary Retro Main Grid: Stepped Bitmap Telemetry Chart + Inspector -->
-          <section id="telemetry-section" class="retro-main-grid" aria-label="Benchmark Telemetry and Discovery Inspector">
+          <section id="telemetry-section" class="retro-main-grid" aria-label="Benchmark Telemetry and Discovery Inspector" hidden>
             <div class="retro-inset telemetry-panel">
               <div class="panel-header-row">
                 <div class="panel-header-actions">
@@ -363,7 +378,7 @@
             </div>
 
             <!-- High-Density 4-KPI Stacked Telemetry Column -->
-            <section id="kpi-section" class="retro-kpi-grid" aria-label="Directory Summary Metrics">
+            <section id="kpi-section" class="retro-kpi-grid" aria-label="Directory Summary Metrics" hidden>
               <div class="retro-inset kpi-cell">
                 <div class="kpi-label">MOUNTED APPLICATIONS</div>
                 <div id="kpi-count" class="kpi-value mono">--</div>

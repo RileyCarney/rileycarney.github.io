@@ -137,6 +137,7 @@
     runnerHeight: document.getElementById('runner-height'),
     runnerOpenTab: document.getElementById('runner-open-tab'),
     runnerClose: document.getElementById('runner-close'),
+    logClientSection: document.getElementById('log-client-section'),
     telemetrySection: document.getElementById('telemetry-section'),
     kpiSection: document.getElementById('kpi-section'),
     chartWrap: document.getElementById('telemetry-chart-wrap'),
@@ -152,6 +153,7 @@
     clientNetwork: document.getElementById('client-network'),
     clientUa: document.getElementById('client-ua'),
     copyLogBtn: document.getElementById('btn-copy-log'),
+    copyClientBtn: document.getElementById('btn-copy-client'),
     copyTelemetryBtn: document.getElementById('btn-copy-telemetry'),
     copyConfigBtn: document.getElementById('btn-copy-config'),
     statusMain: document.getElementById('status-main'),
@@ -2236,6 +2238,12 @@
       });
     }
 
+    if (dom.copyClientBtn) {
+      dom.copyClientBtn.addEventListener('click', function () {
+        copyTextToClipboard(JSON.stringify(getClientInfoPayload(), null, 2), dom.copyClientBtn);
+      });
+    }
+
     window.addEventListener('resize', function () {
       updateAllPreviewScales();
       renderClientBrowserInfo();
@@ -2302,6 +2310,7 @@
         break;
       case 'toggle-telemetry': {
         const nextHidden = !dom.telemetrySection.hidden;
+        if (dom.logClientSection) dom.logClientSection.hidden = nextHidden;
         dom.telemetrySection.hidden = nextHidden;
         if (dom.kpiSection) dom.kpiSection.hidden = nextHidden;
         break;
@@ -2326,93 +2335,122 @@
     const aperture = closeTransition.querySelector('.close-transition-aperture');
     const prefersReducedMotion =
       window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let isClosingToLanding = false;
+    let isClosing = false;
     let fallbackTimer = null;
+
+    const markReturnTransition = function () {
+      try {
+        sessionStorage.setItem(
+          'carnsi_return_transition',
+          JSON.stringify({ ts: Date.now() })
+        );
+      } catch (_err) {
+        // Ignore storage errors
+      }
+      try {
+        window.name = 'carnsi_return_transition:' + Date.now();
+      } catch (_err) {
+        // Ignore window.name errors
+      }
+    };
+
+    const startCloseTransition = function (e, targetHref, isReturnToLanding) {
+      if (
+        isClosing ||
+        !targetHref ||
+        e.defaultPrevented ||
+        e.button !== 0 ||
+        e.metaKey ||
+        e.ctrlKey ||
+        e.shiftKey ||
+        e.altKey
+      ) {
+        return;
+      }
+
+      if (prefersReducedMotion) {
+        if (isReturnToLanding) {
+          markReturnTransition();
+        }
+        return;
+      }
+
+      e.preventDefault();
+      isClosing = true;
+      closeAllMenus();
+
+      let didNavigate = false;
+
+      const onTransitionEnd = function (te) {
+        if (te.target !== aperture) return;
+        if (te.propertyName === 'transform') {
+          navigateNow();
+        }
+      };
+
+      const navigateNow = function () {
+        if (didNavigate) return;
+        didNavigate = true;
+        if (fallbackTimer !== null) {
+          clearTimeout(fallbackTimer);
+          fallbackTimer = null;
+        }
+        if (aperture) {
+          aperture.removeEventListener('transitionend', onTransitionEnd);
+        }
+        if (isReturnToLanding) {
+          markReturnTransition();
+        }
+        window.location.href =
+          window.location.protocol === 'file:' && targetHref.endsWith('/')
+            ? targetHref + 'index.html'
+            : targetHref;
+      };
+
+      if (aperture) {
+        const rect = winFrame.getBoundingClientRect();
+        aperture.style.left = rect.left + rect.width / 2 + 'px';
+        aperture.style.top = rect.top + 'px';
+        aperture.style.width = rect.width + 'px';
+        aperture.style.height = rect.height + 'px';
+        void aperture.offsetWidth;
+        aperture.addEventListener('transitionend', onTransitionEnd);
+      }
+
+      document.body.classList.add('is-closing-to-landing');
+      closeTransition.classList.add('is-active');
+
+      requestAnimationFrame(function () {
+        requestAnimationFrame(function () {
+          if (aperture) {
+            aperture.style.removeProperty('left');
+            aperture.style.removeProperty('top');
+            aperture.style.removeProperty('width');
+            aperture.style.removeProperty('height');
+          }
+          closeTransition.classList.add('is-closing');
+        });
+      });
+
+      fallbackTimer = window.setTimeout(navigateNow, 760);
+    };
 
     document.querySelectorAll('a[href="../"], a[href="../index.html"]').forEach(function (link) {
       link.addEventListener('click', function (e) {
-        if (
-          isClosingToLanding ||
-          prefersReducedMotion ||
-          e.defaultPrevented ||
-          e.button !== 0 ||
-          e.metaKey ||
-          e.ctrlKey ||
-          e.shiftKey ||
-          e.altKey
-        ) {
-          return;
-        }
-
-        e.preventDefault();
-        isClosingToLanding = true;
-        closeAllMenus();
-
-        const targetHref = link.getAttribute('href') || '../';
-        let didNavigate = false;
-
-        const onTransitionEnd = function (te) {
-          if (te.target !== aperture) return;
-          if (te.propertyName === 'transform') {
-            navigateNow();
-          }
-        };
-
-        const navigateNow = function () {
-          if (didNavigate) return;
-          didNavigate = true;
-          if (fallbackTimer !== null) {
-            clearTimeout(fallbackTimer);
-            fallbackTimer = null;
-          }
-          if (aperture) {
-            aperture.removeEventListener('transitionend', onTransitionEnd);
-          }
-          try {
-            sessionStorage.setItem(
-              'carnsi_return_transition',
-              JSON.stringify({ ts: Date.now() })
-            );
-          } catch (_err) {
-            // Ignore storage errors
-          }
-          window.location.href =
-            window.location.protocol === 'file:' && targetHref.endsWith('/')
-              ? targetHref + 'index.html'
-              : targetHref;
-        };
-
-        if (aperture) {
-          const rect = winFrame.getBoundingClientRect();
-          aperture.style.left = rect.left + rect.width / 2 + 'px';
-          aperture.style.top = rect.top + 'px';
-          aperture.style.width = rect.width + 'px';
-          aperture.style.height = rect.height + 'px';
-          void aperture.offsetWidth;
-          aperture.addEventListener('transitionend', onTransitionEnd);
-        }
-
-        document.body.classList.add('is-closing-to-landing');
-        closeTransition.classList.add('is-active');
-
-        requestAnimationFrame(function () {
-          requestAnimationFrame(function () {
-            if (aperture) {
-              aperture.style.removeProperty('left');
-              aperture.style.removeProperty('top');
-              aperture.style.removeProperty('width');
-              aperture.style.removeProperty('height');
-            }
-            closeTransition.classList.add('is-closing');
-          });
-        });
-
-        fallbackTimer = window.setTimeout(navigateNow, 760);
+        startCloseTransition(e, link.getAttribute('href') || '../', true);
       });
     });
 
+    if (dom.appsGrid) {
+      dom.appsGrid.addEventListener('click', function (e) {
+        const link = e.target.closest('a.app-title-link[href]');
+        if (!link || link.target === '_blank') return;
+        startCloseTransition(e, link.getAttribute('href'), false);
+      });
+    }
+
     window.addEventListener('pageshow', function () {
-      isClosingToLanding = false;
+      isClosing = false;
       if (fallbackTimer !== null) {
         clearTimeout(fallbackTimer);
         fallbackTimer = null;
@@ -2575,6 +2613,19 @@
     if (dom.clientUa) {
       dom.clientUa.textContent = ua || '--';
     }
+  }
+
+  function getClientInfoPayload() {
+    return {
+      ipAddress: dom.toggleIpBtn ? dom.toggleIpBtn.textContent : '***.***.***.***',
+      ipRevealed: Boolean(state.clientIpRevealed),
+      browser: dom.clientBrowser ? dom.clientBrowser.textContent : '--',
+      platform: dom.clientPlatform ? dom.clientPlatform.textContent : '--',
+      display: dom.clientDisplay ? dom.clientDisplay.textContent : '--',
+      locale: dom.clientLocale ? dom.clientLocale.textContent : '--',
+      network: dom.clientNetwork ? dom.clientNetwork.textContent : '--',
+      userAgent: dom.clientUa ? dom.clientUa.textContent : '--'
+    };
   }
 
   function renderClientIp() {

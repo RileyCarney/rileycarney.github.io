@@ -1482,7 +1482,6 @@
       enterAppsBtn.addEventListener('click', (e) => {
         if (
           isNavigatingToApps ||
-          prefersReducedMotion ||
           e.defaultPrevented ||
           e.button !== 0 ||
           e.metaKey ||
@@ -1490,6 +1489,23 @@
           e.shiftKey ||
           e.altKey
         ) {
+          return;
+        }
+
+        if (prefersReducedMotion) {
+          try {
+            sessionStorage.setItem(
+              'carnsi_enter_transition',
+              JSON.stringify({ ts: Date.now() })
+            );
+          } catch (_err) {
+            // Ignore storage errors
+          }
+          try {
+            window.name = 'carnsi_enter_transition:' + Date.now();
+          } catch (_err) {
+            // Ignore window.name errors
+          }
           return;
         }
 
@@ -1533,6 +1549,11 @@
             );
           } catch (_err) {
             // Ignore storage errors
+          }
+          try {
+            window.name = 'carnsi_enter_transition:' + Date.now();
+          } catch (_err) {
+            // Ignore window.name errors
           }
           window.location.href =
             window.location.protocol === 'file:' && targetHref.endsWith('/')

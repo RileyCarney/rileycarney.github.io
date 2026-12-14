@@ -1114,6 +1114,10 @@ button.retro-tag-btn.is-active {
   min-width: 0;
 }
 
+.retro-log-grid[hidden] {
+  display: none;
+}
+
 .log-panel {
   display: flex;
   flex-direction: column;
