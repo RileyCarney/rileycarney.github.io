@@ -64,7 +64,11 @@ async function serviceWorkerRegister() {
 		return;
 	}
 
-	if (!window.isSecureContext || !("serviceWorker" in navigator)) {
+	if (
+		!window.isSecureContext ||
+		!("serviceWorker" in navigator) ||
+		(window.location.protocol !== "https:" && window.location.protocol !== "http:")
+	) {
 		return;
 	}
 
