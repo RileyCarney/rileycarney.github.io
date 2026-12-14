@@ -1,0 +1,756 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<title>WASM Linux VM — CheerpX Browser</title>
+	<script src="./coi-serviceworker.js"></script>
+	<link
+		rel="stylesheet"
+		href="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/css/xterm.css"
+		crossorigin="anonymous"
+	/>
+	<script
+		src="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/lib/xterm.js"
+		crossorigin="anonymous"
+	></script>
+	<script
+		src="https://cdn.jsdelivr.net/npm/@xterm/addon-fit@0.10.0/lib/addon-fit.js"
+		crossorigin="anonymous"
+	></script>
+	<style>
+		:root {
+			--bg: #0b0e14;
+			--surface: #121722;
+			--surface-alt: #181f2e;
+			--border: #263044;
+			--text: #e6edf3;
+			--muted: #8b98ad;
+			--accent: #4c8dff;
+			--accent-hover: #6aa1ff;
+			--ok: #2ecc71;
+			--warn: #f5a623;
+			--err: #ff5c5c;
+			--radius: 8px;
+		}
+
+		* {
+			box-sizing: border-box;
+		}
+
+		html,
+		body {
+			margin: 0;
+			padding: 0;
+			height: 100%;
+			background: var(--bg);
+			color: var(--text);
+			font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+			font-size: 14px;
+			overflow: hidden;
+		}
+
+		.app {
+			display: flex;
+			flex-direction: column;
+			height: 100%;
+		}
+
+		.toolbar {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			justify-content: space-between;
+			gap: 10px;
+			padding: 8px 14px;
+			background: var(--surface);
+			border-bottom: 1px solid var(--border);
+			flex-shrink: 0;
+		}
+
+		.toolbar-group {
+			display: flex;
+			align-items: center;
+			gap: 8px;
+			flex-wrap: wrap;
+		}
+
+		.brand {
+			display: flex;
+			align-items: center;
+			gap: 8px;
+			font-weight: 600;
+			letter-spacing: -0.01em;
+		}
+
+		.badge {
+			font-size: 11px;
+			font-weight: 600;
+			padding: 2px 7px;
+			border-radius: 999px;
+			background: rgba(76, 141, 255, 0.16);
+			color: #8cb6ff;
+			border: 1px solid rgba(76, 141, 255, 0.35);
+		}
+
+		select,
+		button {
+			font: inherit;
+			font-size: 13px;
+			color: var(--text);
+			background: var(--surface-alt);
+			border: 1px solid var(--border);
+			border-radius: 6px;
+			padding: 5px 10px;
+			cursor: pointer;
+			transition: background 0.15s ease, border-color 0.15s ease;
+		}
+
+		select:hover:not(:disabled),
+		button:hover:not(:disabled) {
+			background: #20293d;
+			border-color: #3a4966;
+		}
+
+		button:disabled,
+		select:disabled {
+			opacity: 0.5;
+			cursor: not-allowed;
+		}
+
+		button.primary {
+			background: var(--accent);
+			border-color: var(--accent);
+			color: #fff;
+			font-weight: 600;
+		}
+
+		button.primary:hover:not(:disabled) {
+			background: var(--accent-hover);
+			border-color: var(--accent-hover);
+		}
+
+		button.danger {
+			color: #ff9c9c;
+		}
+
+		.segmented {
+			display: inline-flex;
+			border: 1px solid var(--border);
+			border-radius: 6px;
+			overflow: hidden;
+			background: var(--surface-alt);
+		}
+
+		.segmented button {
+			border: none;
+			border-radius: 0;
+			border-right: 1px solid var(--border);
+			padding: 5px 10px;
+			background: transparent;
+		}
+
+		.segmented button:last-child {
+			border-right: none;
+		}
+
+		.segmented button.active {
+			background: rgba(76, 141, 255, 0.22);
+			color: #a8c7ff;
+			font-weight: 600;
+		}
+
+		.status-pills {
+			display: flex;
+			align-items: center;
+			gap: 8px;
+			flex-wrap: wrap;
+		}
+
+		.pill {
+			display: inline-flex;
+			align-items: center;
+			gap: 6px;
+			font-size: 12px;
+			color: var(--muted);
+			background: var(--surface-alt);
+			border: 1px solid var(--border);
+			border-radius: 999px;
+			padding: 3px 9px;
+		}
+
+		.dot {
+			width: 8px;
+			height: 8px;
+			border-radius: 50%;
+			background: #4b5565;
+			transition: background 0.12s ease, box-shadow 0.12s ease;
+		}
+
+		.dot.ok {
+			background: var(--ok);
+			box-shadow: 0 0 6px rgba(46, 204, 113, 0.6);
+		}
+
+		.dot.warn {
+			background: var(--warn);
+			box-shadow: 0 0 6px rgba(245, 166, 35, 0.6);
+		}
+
+		.dot.active {
+			background: var(--accent);
+			box-shadow: 0 0 8px rgba(76, 141, 255, 0.8);
+		}
+
+		.viewport {
+			position: relative;
+			flex: 1;
+			min-height: 0;
+			display: flex;
+			background: #000;
+		}
+
+		.pane {
+			position: relative;
+			min-width: 0;
+			min-height: 0;
+			display: none;
+		}
+
+		.pane.visible {
+			display: flex;
+		}
+
+		#display-pane {
+			flex: 1.25;
+			align-items: center;
+			justify-content: center;
+			background: #05070a;
+			border-right: 1px solid var(--border);
+			overflow: hidden;
+		}
+
+		#display {
+			width: 100%;
+			height: 100%;
+			display: block;
+			object-fit: contain;
+			outline: none;
+		}
+
+		#console-pane {
+			flex: 1;
+			background: #000;
+			padding: 6px;
+		}
+
+		#console {
+			width: 100%;
+			height: 100%;
+		}
+
+		.viewport[data-view="display"] #display-pane {
+			border-right: none;
+		}
+
+		.overlay {
+			position: absolute;
+			inset: 0;
+			z-index: 20;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			padding: 20px;
+			background: rgba(9, 12, 18, 0.88);
+			backdrop-filter: blur(6px);
+		}
+
+		.overlay.hidden {
+			display: none;
+		}
+
+		.card {
+			max-width: 560px;
+			width: 100%;
+			background: var(--surface);
+			border: 1px solid var(--border);
+			border-radius: 12px;
+			padding: 24px;
+			box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+		}
+
+		.card h1 {
+			margin: 0 0 10px;
+			font-size: 20px;
+			letter-spacing: -0.02em;
+		}
+
+		.card p {
+			margin: 0 0 12px;
+			line-height: 1.55;
+			color: #c2ccd9;
+		}
+
+		.note {
+			font-size: 13px;
+			padding: 10px 12px;
+			border-radius: var(--radius);
+			background: rgba(76, 141, 255, 0.08);
+			border: 1px solid rgba(76, 141, 255, 0.25);
+			color: #b7c9e6;
+			margin-bottom: 14px;
+		}
+
+		.banner-warn {
+			font-size: 13px;
+			padding: 11px 12px;
+			border-radius: var(--radius);
+			background: rgba(245, 166, 35, 0.12);
+			border: 1px solid rgba(245, 166, 35, 0.4);
+			color: #ffd58c;
+			margin-bottom: 14px;
+			line-height: 1.5;
+		}
+
+		.banner-warn code {
+			background: rgba(0, 0, 0, 0.35);
+			padding: 1px 5px;
+			border-radius: 4px;
+		}
+
+		.card-actions {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 12px;
+			margin-top: 16px;
+		}
+
+		.status-line {
+			font-size: 12px;
+			color: var(--muted);
+		}
+	</style>
+</head>
+<body>
+	<div class="app">
+		<header class="toolbar">
+			<div class="toolbar-group">
+				<div class="brand">
+					<span>WASM Linux VM</span>
+					<span class="badge">CheerpX 1.2.8</span>
+				</div>
+				<select id="profile-select" aria-label="VM Profile">
+					<option value="alpine">Alpine Linux Desktop (X11 / i3)</option>
+					<option value="debian">Debian Bookworm (CLI)</option>
+				</select>
+				<div class="segmented" id="view-controls" role="group" aria-label="View mode">
+					<button type="button" data-view="display">Display</button>
+					<button type="button" data-view="console">Console</button>
+					<button type="button" data-view="split">Split</button>
+				</div>
+			</div>
+
+			<div class="toolbar-group">
+				<div class="status-pills">
+					<span class="pill" id="coi-pill">
+						<span class="dot" id="coi-dot"></span>
+						<span id="coi-text">COI: Checking</span>
+					</span>
+					<span class="pill" title="Virtual CPU activity">
+						<span class="dot" id="cpu-dot"></span>
+						<span>CPU</span>
+					</span>
+					<span class="pill" title="Virtual disk I/O and block latency">
+						<span class="dot" id="disk-dot"></span>
+						<span id="disk-text">Disk: —</span>
+					</span>
+				</div>
+				<button type="button" id="boot-btn" class="primary">Boot VM</button>
+				<button type="button" id="reset-btn" class="danger" title="Clear IndexedDB disk overlay and reload">Reset Disk</button>
+			</div>
+		</header>
+
+		<main class="viewport" id="viewport" data-view="console">
+			<section class="pane" id="display-pane">
+				<canvas id="display" tabindex="0"></canvas>
+			</section>
+			<section class="pane visible" id="console-pane">
+				<div id="console"></div>
+			</section>
+
+			<div class="overlay" id="boot-overlay">
+				<div class="card">
+					<h1>Client-Side x86 Linux in WebAssembly</h1>
+					<p>
+						This app boots a real x86 Linux virtual machine inside your browser tab using
+						<strong>CheerpX</strong>, streaming root filesystem blocks on demand from
+						<code>disks.webvm.io</code> and persisting local changes in IndexedDB.
+					</p>
+					<div class="note">
+						Full graphical Chromium is too heavy to run inside an emulated x86 WebAssembly VM,
+						but lightweight Linux browsers, CLI utilities, and X11 desktop apps run directly
+						inside the tab.
+					</div>
+					<div class="banner-warn" id="coi-banner" style="display: none;">
+						<strong>Cross-Origin Isolation is not active.</strong>
+						<code>SharedArrayBuffer</code> requires HTTPS (such as GitHub Pages) or
+						<code>http://localhost</code> (for example <code>python3 -m http.server 8000</code>)
+						so <code>coi-serviceworker.js</code> can inject COOP/COEP headers.
+					</div>
+					<div class="card-actions">
+						<span class="status-line" id="overlay-status">Ready to boot on user action.</span>
+						<button type="button" id="overlay-boot-btn" class="primary">Boot VM</button>
+					</div>
+				</div>
+			</div>
+		</main>
+	</div>
+
+	<script type="module">
+		const PROFILES = {
+			alpine: {
+				label: "Alpine Linux Desktop (X11 / i3)",
+				diskImageUrl: "wss://disks.webvm.io/alpine_20251007.ext2",
+				cmd: "/sbin/init",
+				args: [],
+				opts: { uid: 0, gid: 0 },
+				needsDisplay: true,
+				cacheId: "wasm-browser-alpine-v1",
+			},
+			debian: {
+				label: "Debian Bookworm (CLI)",
+				diskImageUrl: "wss://disks.webvm.io/debian_bookworm_10122026.ext2",
+				cmd: "/bin/bash",
+				args: ["--login"],
+				opts: {
+					env: [
+						"HOME=/home/user",
+						"TERM=xterm",
+						"USER=user",
+						"SHELL=/bin/bash",
+						"EDITOR=vim",
+						"LANG=en_US.UTF-8",
+						"LC_ALL=C",
+					],
+					cwd: "/home/user",
+					uid: 1000,
+					gid: 1000,
+				},
+				needsDisplay: false,
+				cacheId: "wasm-browser-debian-v1",
+			},
+		};
+
+		const CHEERPX_ESM_URL = "https://cxrtnc.leaningtech.com/1.2.8/cx.esm.js";
+
+		const profileSelect = document.getElementById("profile-select");
+		const viewControls = document.getElementById("view-controls");
+		const viewButtons = Array.from(viewControls.querySelectorAll("button[data-view]"));
+		const viewport = document.getElementById("viewport");
+		const displayPane = document.getElementById("display-pane");
+		const consolePane = document.getElementById("console-pane");
+		const displayCanvas = document.getElementById("display");
+		const consoleEl = document.getElementById("console");
+		const bootBtn = document.getElementById("boot-btn");
+		const overlayBootBtn = document.getElementById("overlay-boot-btn");
+		const resetBtn = document.getElementById("reset-btn");
+		const bootOverlay = document.getElementById("boot-overlay");
+		const overlayStatus = document.getElementById("overlay-status");
+		const coiBanner = document.getElementById("coi-banner");
+		const coiDot = document.getElementById("coi-dot");
+		const coiText = document.getElementById("coi-text");
+		const cpuDot = document.getElementById("cpu-dot");
+		const diskDot = document.getElementById("disk-dot");
+		const diskText = document.getElementById("disk-text");
+
+		let term = null;
+		let fitAddon = null;
+		let cx = null;
+		let blockCache = null;
+		let cxReadFunc = null;
+		let booted = false;
+		let booting = false;
+		let activeView = "console";
+		let diskLatencies = [];
+		let curInnerWidth = window.innerWidth;
+		let curInnerHeight = window.innerHeight;
+
+		function updateCoiStatus() {
+			const isolated = Boolean(window.crossOriginIsolated);
+			coiDot.className = "dot " + (isolated ? "ok" : "warn");
+			coiText.textContent = isolated ? "COI: Ready" : "COI: Required";
+			coiBanner.style.display = isolated ? "none" : "block";
+			bootBtn.disabled = !isolated;
+			overlayBootBtn.disabled = !isolated;
+			if (!isolated) {
+				overlayStatus.textContent = "Enable Cross-Origin Isolation to boot.";
+			}
+			return isolated;
+		}
+
+		function initTerminal() {
+			if (term) {
+				return;
+			}
+			const TerminalCtor = window.Terminal;
+			const FitAddonCtor = window.FitAddon && window.FitAddon.FitAddon;
+			if (!TerminalCtor || !FitAddonCtor) {
+				throw new Error("xterm.js failed to load.");
+			}
+			term = new TerminalCtor({
+				cursorBlink: true,
+				convertEol: true,
+				fontFamily: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
+				fontSize: 13,
+				theme: {
+					background: "#000000",
+					foreground: "#e6edf3",
+				},
+			});
+			fitAddon = new FitAddonCtor();
+			term.loadAddon(fitAddon);
+			term.open(consoleEl);
+			fitAddon.fit();
+			term.onData((str) => {
+				if (!cxReadFunc) {
+					return;
+				}
+				for (let i = 0; i < str.length; i++) {
+					cxReadFunc(str.charCodeAt(i));
+				}
+			});
+		}
+
+		function writeTerminalLine(text) {
+			if (term) {
+				term.writeln(text);
+			}
+		}
+
+		function setScreenSize() {
+			if (!cx || !displayCanvas) {
+				return;
+			}
+			const displayWidth = displayCanvas.offsetWidth || 1024;
+			const displayHeight = displayCanvas.offsetHeight || 768;
+			let internalMult = 1.0;
+			const minWidth = 1024;
+			const minHeight = 768;
+			if (displayWidth < minWidth) {
+				internalMult = minWidth / displayWidth;
+			}
+			if (displayHeight < minHeight) {
+				internalMult = Math.max(internalMult, minHeight / displayHeight);
+			}
+			const internalWidth = Math.floor(displayWidth * internalMult);
+			const internalHeight = Math.floor(displayHeight * internalMult);
+			cx.setKmsCanvas(displayCanvas, internalWidth, internalHeight);
+		}
+
+		function switchView(view) {
+			const profile = PROFILES[profileSelect.value];
+			if (!profile.needsDisplay && view !== "console") {
+				view = "console";
+			}
+			activeView = view;
+			viewport.dataset.view = view;
+
+			const showDisplay = profile.needsDisplay && (view === "display" || view === "split");
+			const showConsole = view === "console" || view === "split";
+			displayPane.classList.toggle("visible", showDisplay);
+			consolePane.classList.toggle("visible", showConsole);
+
+			for (const btn of viewButtons) {
+				const btnView = btn.dataset.view;
+				btn.classList.toggle("active", btnView === view);
+				if (!profile.needsDisplay && btnView !== "console") {
+					btn.disabled = true;
+				} else {
+					btn.disabled = false;
+				}
+			}
+
+			if (showConsole && fitAddon) {
+				requestAnimationFrame(() => {
+					fitAddon.fit();
+					if (term) {
+						term.focus();
+					}
+				});
+			}
+			if (showDisplay && cx && profile.needsDisplay) {
+				requestAnimationFrame(() => setScreenSize());
+			}
+		}
+
+		function handleResize() {
+			if (curInnerWidth === window.innerWidth && curInnerHeight === window.innerHeight) {
+				return;
+			}
+			curInnerWidth = window.innerWidth;
+			curInnerHeight = window.innerHeight;
+			if (fitAddon) {
+				fitAddon.fit();
+			}
+			const profile = PROFILES[profileSelect.value];
+			if (cx && profile.needsDisplay) {
+				setScreenSize();
+			}
+		}
+
+		function writeData(buf, vt) {
+			if (vt !== 1 || !term) {
+				return;
+			}
+			term.write(new Uint8Array(buf));
+		}
+
+		function cpuCallback(state) {
+			cpuDot.classList.toggle("active", state !== "ready");
+		}
+
+		function diskCallback(state) {
+			diskDot.classList.toggle("active", state !== "ready");
+		}
+
+		function latencyCallback(latency) {
+			diskLatencies.push(latency);
+			if (diskLatencies.length > 30) {
+				diskLatencies.shift();
+			}
+			const sum = diskLatencies.reduce((acc, v) => acc + v, 0);
+			const avg = Math.ceil(sum / diskLatencies.length);
+			diskText.textContent = `Disk: ${avg}ms`;
+		}
+
+		async function createCloudDeviceWithFallback(CheerpX, url) {
+			try {
+				return await CheerpX.CloudDevice.create(url);
+			} catch (err) {
+				if (url.startsWith("wss:")) {
+					writeTerminalLine("[vm] WebSocket disk stream failed, falling back to HTTPS...");
+					return await CheerpX.CloudDevice.create("https:" + url.slice("wss:".length));
+				}
+				throw err;
+			}
+		}
+
+		async function bootVm() {
+			if (booting) {
+				return;
+			}
+			if (booted) {
+				window.location.reload();
+				return;
+			}
+			if (!window.crossOriginIsolated) {
+				updateCoiStatus();
+				return;
+			}
+
+			booting = true;
+			profileSelect.disabled = true;
+			bootBtn.disabled = true;
+			overlayBootBtn.disabled = true;
+			overlayStatus.textContent = "Loading CheerpX runtime and disk image...";
+
+			try {
+				initTerminal();
+				const profile = PROFILES[profileSelect.value];
+				switchView("console");
+				bootOverlay.classList.add("hidden");
+				writeTerminalLine(`[vm] Loading CheerpX 1.2.8 for ${profile.label}...`);
+
+				const CheerpX = await import(CHEERPX_ESM_URL);
+
+				writeTerminalLine(`[vm] Connecting disk image: ${profile.diskImageUrl}`);
+				const cloudDevice = await createCloudDeviceWithFallback(CheerpX, profile.diskImageUrl);
+				blockCache = await CheerpX.IDBDevice.create(profile.cacheId);
+				const overlayDevice = await CheerpX.OverlayDevice.create(cloudDevice, blockCache);
+
+				const mounts = [
+					{ type: "ext2", dev: overlayDevice, path: "/" },
+					{ type: "devs", path: "/dev" },
+					{ type: "devpts", path: "/dev/pts" },
+					{ type: "proc", path: "/proc" },
+					{ type: "sys", path: "/sys" },
+				];
+
+				writeTerminalLine("[vm] Initializing Linux kernel & virtual filesystem...");
+				cx = await CheerpX.Linux.create({ mounts });
+
+				cx.registerCallback("cpuActivity", cpuCallback);
+				cx.registerCallback("diskActivity", diskCallback);
+				cx.registerCallback("diskLatency", latencyCallback);
+
+				cxReadFunc = cx.setCustomConsole(writeData, term.cols, term.rows);
+
+				if (profile.needsDisplay) {
+					setScreenSize();
+					cx.setActivateConsole((vt) => {
+						if (vt === 7) {
+							switchView("display");
+						}
+					});
+				}
+
+				booted = true;
+				booting = false;
+				bootBtn.textContent = "Reboot";
+				bootBtn.disabled = false;
+				writeTerminalLine(`[vm] Executing ${profile.cmd}...`);
+
+				while (true) {
+					await cx.run(profile.cmd, profile.args, profile.opts);
+				}
+			} catch (err) {
+				booting = false;
+				bootBtn.disabled = false;
+				overlayBootBtn.disabled = false;
+				profileSelect.disabled = false;
+				const msg = err && err.message ? err.message : String(err);
+				overlayStatus.textContent = `Boot failed: ${msg}`;
+				writeTerminalLine(`\r\n[vm] Error: ${msg}`);
+			}
+		}
+
+		async function resetDisk() {
+			resetBtn.disabled = true;
+			try {
+				if (blockCache) {
+					await blockCache.reset();
+				} else {
+					const profile = PROFILES[profileSelect.value];
+					const CheerpX = await import(CHEERPX_ESM_URL);
+					const cache = await CheerpX.IDBDevice.create(profile.cacheId);
+					await cache.reset();
+				}
+				window.location.reload();
+			} catch (err) {
+				const msg = err && err.message ? err.message : String(err);
+				writeTerminalLine(`\r\n[vm] Disk reset failed: ${msg}`);
+				overlayStatus.textContent = `Disk reset failed: ${msg}`;
+				resetBtn.disabled = false;
+			}
+		}
+
+		profileSelect.addEventListener("change", () => {
+			const profile = PROFILES[profileSelect.value];
+			switchView(profile.needsDisplay ? "split" : "console");
+		});
+
+		for (const btn of viewButtons) {
+			btn.addEventListener("click", () => switchView(btn.dataset.view));
+		}
+
+		bootBtn.addEventListener("click", bootVm);
+		overlayBootBtn.addEventListener("click", bootVm);
+		resetBtn.addEventListener("click", resetDisk);
+		window.addEventListener("resize", handleResize);
+
+		updateCoiStatus();
+		switchView(PROFILES[profileSelect.value].needsDisplay ? "split" : "console");
+	</script>
+</body>
+</html>
