@@ -240,7 +240,9 @@ body.is-closing-to-landing #retro-win-frame {
   .close-transition,
   .close-transition-backdrop,
   .close-transition-aperture,
-  body.is-closing-to-landing #retro-win-frame {
+  body.is-closing-to-landing #retro-win-frame,
+  .app-preview-placeholder,
+  .app-preview-iframe {
     transition: none;
   }
 }
@@ -774,6 +776,10 @@ body.is-closing-to-landing #retro-win-frame {
   cursor: pointer;
 }
 
+.app-card[hidden] {
+  display: none;
+}
+
 .app-card:hover {
   background: var(--d-surface2);
 }
@@ -789,17 +795,46 @@ body.is-closing-to-landing #retro-win-frame {
 }
 
 .app-card-media {
+  position: relative;
   aspect-ratio: 16 / 10;
   background: var(--d-surface2);
   border-bottom: 1px solid var(--d-border);
   overflow: hidden;
 }
 
-.app-card-img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+.app-preview-placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  color: var(--d-muted);
+  background: var(--d-surface2);
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+
+.app-card-media.is-ready .app-preview-placeholder {
+  opacity: 0;
+}
+
+.app-preview-iframe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1280px;
+  height: 800px;
+  border: 0;
+  background: #ffffff;
+  transform-origin: top left;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.22s ease;
+}
+
+.app-card-media.is-ready .app-preview-iframe {
+  opacity: 1;
 }
 
 .app-card-body {
@@ -1068,10 +1103,73 @@ button.retro-tag-btn.is-active {
   word-break: break-word;
 }
 
+.retro-log-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 12px;
+  align-items: stretch;
+}
+
+.retro-log-grid > * {
+  min-width: 0;
+}
+
 .log-panel {
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+
+.log-panel .discovery-log {
+  flex: 1;
+  min-height: 124px;
+}
+
+.client-panel {
+  display: flex;
+  flex-direction: column;
+}
+
+.client-table {
+  margin-bottom: 0;
+}
+
+.client-ua-cell {
+  font-size: 10.5px;
+  color: var(--d-muted);
+  word-break: break-all;
+}
+
+.ip-reveal-btn {
+  display: inline-block;
+  background: var(--d-surface2);
+  color: var(--d-text);
+  border-top: 2px solid #ffffff;
+  border-left: 2px solid #ffffff;
+  border-right: 2px solid var(--d-border);
+  border-bottom: 2px solid var(--d-border);
+  outline: 1px solid var(--d-border);
+  padding: 1px 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  line-height: 1.3;
+}
+
+.ip-reveal-btn:hover,
+.ip-reveal-btn:focus-visible {
+  background: var(--d-surface);
+  color: var(--d-accent);
+  outline: 1px solid var(--d-accent);
+}
+
+.ip-reveal-btn[aria-pressed="true"] {
+  border-top: 2px solid var(--d-border);
+  border-left: 2px solid var(--d-border);
+  border-right: 2px solid #ffffff;
+  border-bottom: 2px solid #ffffff;
+  background: var(--d-surface);
+  color: var(--d-accent);
 }
 
 .log-heading {
@@ -1132,6 +1230,7 @@ button.retro-tag-btn.is-active {
    ========================================================================== */
 
 @media (max-width: 980px) {
+  .retro-log-grid,
   .retro-main-grid {
     grid-template-columns: 1fr;
   }

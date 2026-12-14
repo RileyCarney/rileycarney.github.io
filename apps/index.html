@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta
     http-equiv="Content-Security-Policy"
-    content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self'; connect-src 'self' https://api.github.com; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none';"
+    content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self'; connect-src 'self' https://api.github.com https://api.ipify.org https://api64.ipify.org; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none';"
   />
   <meta name="referrer" content="no-referrer" />
 
@@ -229,29 +229,64 @@
             </div>
           </section>
 
-          <!-- Discovery Log Window -->
-          <section id="log-section" class="retro-inset log-panel" aria-label="Discovery Log">
-            <div class="panel-header-row">
-              <div class="panel-header-actions">
-                <strong>Log</strong>
-                <button
-                  id="btn-copy-log"
-                  class="retro-btn retro-btn-sm retro-icon-btn"
-                  type="button"
-                  title="Copy log to clipboard"
-                  aria-label="Copy log to clipboard"
-                >
-                  <svg class="icon-copy" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="miter">
-                    <rect x="5" y="5" width="9" height="9" />
-                    <path d="M11 5V2H2v9h3" />
-                  </svg>
-                  <svg class="icon-check" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter">
-                    <path d="M2.5 8.5l3.5 3.5 7.5-7.5" />
-                  </svg>
-                </button>
+          <!-- Discovery Log & Client Info Row -->
+          <section class="retro-log-grid" aria-label="Discovery Log and Client Information">
+            <section id="log-section" class="retro-inset log-panel" aria-label="Discovery Log">
+              <div class="panel-header-row">
+                <div class="panel-header-actions">
+                  <strong>Log</strong>
+                  <button
+                    id="btn-copy-log"
+                    class="retro-btn retro-btn-sm retro-icon-btn"
+                    type="button"
+                    title="Copy log to clipboard"
+                    aria-label="Copy log to clipboard"
+                  >
+                    <svg class="icon-copy" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="miter">
+                      <rect x="5" y="5" width="9" height="9" />
+                      <path d="M11 5V2H2v9h3" />
+                    </svg>
+                    <svg class="icon-check" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter">
+                      <path d="M2.5 8.5l3.5 3.5 7.5-7.5" />
+                    </svg>
+                  </button>
+                </div>
               </div>
-            </div>
-            <pre id="discovery-log" class="discovery-log mono" aria-live="polite"></pre>
+              <pre id="discovery-log" class="discovery-log mono" aria-live="polite"></pre>
+            </section>
+
+            <section id="client-section" class="retro-inset client-panel" aria-label="Client Connection Information">
+              <div class="panel-header-row">
+                <div class="panel-header-actions">
+                  <strong>Client</strong>
+                </div>
+                <span class="mono muted-note">Click IP to toggle</span>
+              </div>
+              <div class="table-scroll">
+                <table class="inspector-table client-table" border="1" cellpadding="3" cellspacing="0">
+                  <tbody>
+                    <tr>
+                      <th>IP Address</th>
+                      <td class="mono">
+                        <button
+                          id="btn-toggle-ip"
+                          class="ip-reveal-btn mono"
+                          type="button"
+                          aria-pressed="false"
+                          title="Click to reveal IP address"
+                        >***.***.***.***</button>
+                      </td>
+                    </tr>
+                    <tr><th>Browser</th><td id="client-browser" class="mono">--</td></tr>
+                    <tr><th>Platform</th><td id="client-platform" class="mono">--</td></tr>
+                    <tr><th>Display</th><td id="client-display" class="mono">--</td></tr>
+                    <tr><th>Locale</th><td id="client-locale" class="mono">--</td></tr>
+                    <tr><th>Network</th><td id="client-network" class="mono">--</td></tr>
+                    <tr><th>User-Agent</th><td id="client-ua" class="mono client-ua-cell">--</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
           </section>
 
           <!-- Secondary Retro Main Grid: Stepped Bitmap Telemetry Chart + Inspector -->
