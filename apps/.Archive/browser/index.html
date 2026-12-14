@@ -3,13 +3,18 @@
 <head>
 	<meta charset="utf-8" />
 	<meta name="viewport" content="width=device-width, initial-scale=1" />
-	<title>WASM Linux VM — CheerpX Browser</title>
+	<title>WASM Linux VM — Local Browser Edition</title>
+	<link rel="icon" href="data:," />
 	<script src="./coi-serviceworker.js"></script>
 	<link
 		rel="stylesheet"
 		href="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/css/xterm.css"
 		crossorigin="anonymous"
 	/>
+	<script
+		src="https://cdn.jsdelivr.net/npm/v86@0.5.494/build/libv86.js"
+		crossorigin="anonymous"
+	></script>
 	<script
 		src="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/lib/xterm.js"
 		crossorigin="anonymous"
@@ -94,7 +99,8 @@
 		}
 
 		select,
-		button {
+		button,
+		input[type="file"] {
 			font: inherit;
 			font-size: 13px;
 			color: var(--text);
@@ -132,6 +138,10 @@
 
 		button.danger {
 			color: #ff9c9c;
+		}
+
+		.hidden {
+			display: none !important;
 		}
 
 		.segmented {
@@ -221,6 +231,37 @@
 			display: flex;
 		}
 
+		#v86-pane {
+			flex: 1;
+			align-items: center;
+			justify-content: center;
+			background: #05070a;
+			overflow: auto;
+			padding: 12px;
+			cursor: text;
+		}
+
+		#v86-screen {
+			display: inline-block;
+			background: #000;
+			border: 1px solid var(--border);
+			border-radius: 4px;
+			padding: 8px;
+			box-shadow: 0 12px 36px rgba(0, 0, 0, 0.6);
+		}
+
+		#v86-screen > div {
+			color: #e6edf3;
+			user-select: text;
+		}
+
+		#v86-screen > canvas {
+			display: block;
+			max-width: 100%;
+			height: auto;
+			image-rendering: pixelated;
+		}
+
 		#display-pane {
 			flex: 1.25;
 			align-items: center;
@@ -265,12 +306,8 @@
 			backdrop-filter: blur(6px);
 		}
 
-		.overlay.hidden {
-			display: none;
-		}
-
 		.card {
-			max-width: 560px;
+			max-width: 580px;
 			width: 100%;
 			background: var(--surface);
 			border: 1px solid var(--border);
@@ -299,6 +336,7 @@
 			border: 1px solid rgba(76, 141, 255, 0.25);
 			color: #b7c9e6;
 			margin-bottom: 14px;
+			line-height: 1.5;
 		}
 
 		.banner-warn {
@@ -312,10 +350,28 @@
 			line-height: 1.5;
 		}
 
-		.banner-warn code {
+		.banner-warn code,
+		.note code {
 			background: rgba(0, 0, 0, 0.35);
 			padding: 1px 5px;
 			border-radius: 4px;
+		}
+
+		.file-picker {
+			margin: 12px 0;
+			padding: 12px;
+			border: 1px dashed var(--border);
+			border-radius: var(--radius);
+			background: var(--surface-alt);
+			display: flex;
+			flex-direction: column;
+			gap: 8px;
+		}
+
+		.file-picker label {
+			font-size: 13px;
+			color: var(--text);
+			font-weight: 500;
 		}
 
 		.card-actions {
@@ -338,68 +394,93 @@
 			<div class="toolbar-group">
 				<div class="brand">
 					<span>WASM Linux VM</span>
-					<span class="badge">CheerpX 1.2.8</span>
+					<span class="badge" id="engine-badge">v86 0.5.494</span>
 				</div>
 				<select id="profile-select" aria-label="VM Profile">
-					<option value="alpine">Alpine Linux Desktop (X11 / i3)</option>
-					<option value="debian">Debian Bookworm (CLI)</option>
+					<option value="v86-linux">Linux (Buildroot · v86 — Works Local)</option>
+					<option value="v86-kolibri">KolibriOS Desktop (Graphical GUI · v86 — Works Local)</option>
+					<option value="v86-custom">Custom Local .ISO / .IMG File (v86)</option>
+					<option value="cheerpx-alpine">Alpine Linux Desktop (X11 / i3 · CheerpX — HTTPS/localhost)</option>
+					<option value="cheerpx-debian">Debian Bookworm (CLI · CheerpX — HTTPS/localhost)</option>
 				</select>
-				<div class="segmented" id="view-controls" role="group" aria-label="View mode">
+				<div class="segmented hidden" id="view-controls" role="group" aria-label="View mode">
 					<button type="button" data-view="display">Display</button>
 					<button type="button" data-view="console">Console</button>
 					<button type="button" data-view="split">Split</button>
+				</div>
+				<div class="toolbar-group" id="v86-controls">
+					<button type="button" id="capture-mouse-btn" disabled title="Lock mouse pointer inside graphical VM">Capture Mouse</button>
+					<button type="button" id="cad-btn" disabled title="Send Ctrl+Alt+Del to VM">Ctrl+Alt+Del</button>
+					<button type="button" id="stop-btn" class="hidden" title="Stop running v86 VM">Stop</button>
 				</div>
 			</div>
 
 			<div class="toolbar-group">
 				<div class="status-pills">
-					<span class="pill" id="coi-pill">
-						<span class="dot" id="coi-dot"></span>
-						<span id="coi-text">COI: Checking</span>
+					<span class="pill" id="vm-state-pill">
+						<span class="dot" id="vm-dot"></span>
+						<span id="vm-state-text">Idle</span>
 					</span>
-					<span class="pill" title="Virtual CPU activity">
+					<span class="pill" id="coi-pill" title="Cross-Origin Isolation (required only for CheerpX)">
+						<span class="dot" id="coi-dot"></span>
+						<span id="coi-text">COI: Local</span>
+					</span>
+					<span class="pill hidden" id="cpu-pill" title="Virtual CPU activity">
 						<span class="dot" id="cpu-dot"></span>
 						<span>CPU</span>
 					</span>
-					<span class="pill" title="Virtual disk I/O and block latency">
+					<span class="pill hidden" id="disk-pill" title="Virtual disk I/O and block latency">
 						<span class="dot" id="disk-dot"></span>
 						<span id="disk-text">Disk: —</span>
 					</span>
 				</div>
 				<button type="button" id="boot-btn" class="primary">Boot VM</button>
-				<button type="button" id="reset-btn" class="danger" title="Clear IndexedDB disk overlay and reload">Reset Disk</button>
+				<button type="button" id="reset-btn" class="danger hidden" title="Clear IndexedDB disk overlay and reload">Reset Disk</button>
 			</div>
 		</header>
 
-		<main class="viewport" id="viewport" data-view="console">
+		<main class="viewport" id="viewport" data-view="v86">
+			<section class="pane visible" id="v86-pane">
+				<div id="v86-screen" tabindex="0">
+					<div style="white-space: pre; font: 14px/14px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;"></div>
+					<canvas style="display: none;"></canvas>
+				</div>
+			</section>
 			<section class="pane" id="display-pane">
 				<canvas id="display" tabindex="0"></canvas>
 			</section>
-			<section class="pane visible" id="console-pane">
+			<section class="pane" id="console-pane">
 				<div id="console"></div>
 			</section>
 
 			<div class="overlay" id="boot-overlay">
 				<div class="card">
-					<h1>Client-Side x86 Linux in WebAssembly</h1>
+					<h1>Client-Side x86 VM in Your Browser</h1>
 					<p>
-						This app boots a real x86 Linux virtual machine inside your browser tab using
-						<strong>CheerpX</strong>, streaming root filesystem blocks on demand from
-						<code>disks.webvm.io</code> and persisting local changes in IndexedDB.
+						Run a real x86 operating system entirely in JavaScript &amp; WebAssembly.
+						<strong>v86</strong> runs single-threaded with zero server or header requirements —
+						just open this <code>.html</code> file locally and boot Linux, KolibriOS, or your own
+						<code>.iso</code> / <code>.img</code> disk image.
 					</p>
 					<div class="note">
-						Full graphical Chromium is too heavy to run inside an emulated x86 WebAssembly VM,
-						but lightweight Linux browsers, CLI utilities, and X11 desktop apps run directly
-						inside the tab.
+						<strong>CheerpX profiles</strong> (Alpine X11 / Debian Bookworm) require
+						<code>SharedArrayBuffer</code> via HTTPS (GitHub Pages) or <code>http://localhost</code>
+						with <code>coi-serviceworker.js</code>. Use any <strong>v86</strong> profile when opening
+						directly from disk (<code>file://</code>).
 					</div>
-					<div class="banner-warn" id="coi-banner" style="display: none;">
-						<strong>Cross-Origin Isolation is not active.</strong>
-						<code>SharedArrayBuffer</code> requires HTTPS (such as GitHub Pages) or
-						<code>http://localhost</code> (for example <code>python3 -m http.server 8000</code>)
-						so <code>coi-serviceworker.js</code> can inject COOP/COEP headers.
+					<div class="banner-warn hidden" id="coi-banner">
+						<strong>Cross-Origin Isolation is required for CheerpX profiles.</strong>
+						<code>SharedArrayBuffer</code> is disabled on <code>file://</code>. Switch to a
+						<strong>v86</strong> profile above to run directly from this local HTML file, or serve this
+						folder over HTTP (e.g. <code>python3 -m http.server 8000</code> and open
+						<code>http://localhost:8000</code>).
+					</div>
+					<div class="file-picker hidden" id="custom-file-picker">
+						<label for="custom-image-input">Select a local x86 disk image (.iso, .img, .bin, .dsk):</label>
+						<input type="file" id="custom-image-input" accept=".iso,.img,.bin,.dsk" />
 					</div>
 					<div class="card-actions">
-						<span class="status-line" id="overlay-status">Ready to boot on user action.</span>
+						<span class="status-line" id="overlay-status">Ready to boot locally.</span>
 						<button type="button" id="overlay-boot-btn" class="primary">Boot VM</button>
 					</div>
 				</div>
@@ -407,9 +488,39 @@
 		</main>
 	</div>
 
-	<script type="module">
+	<script>
+		"use strict";
+
+		const V86_WASM_URL = "https://cdn.jsdelivr.net/npm/v86@0.5.494/build/v86.wasm";
+		const V86_SEABIOS_URL = "https://cdn.jsdelivr.net/gh/copy/v86@master/bios/seabios.bin";
+		const V86_VGABIOS_URL = "https://cdn.jsdelivr.net/gh/copy/v86@master/bios/vgabios.bin";
+		const CHEERPX_ESM_URL = "https://cxrtnc.leaningtech.com/1.2.8/cx.esm.js";
+		const MAX_FLOPPY_BYTES = Math.floor(2.88 * 1024 * 1024);
+
 		const PROFILES = {
-			alpine: {
+			"v86-linux": {
+				engine: "v86",
+				label: "Linux (Buildroot · v86)",
+				memory_size: 64 * 1024 * 1024,
+				vga_memory_size: 8 * 1024 * 1024,
+				cdrom: { url: "https://cdn.jsdelivr.net/gh/copy/images@master/linux.iso" },
+			},
+			"v86-kolibri": {
+				engine: "v86",
+				label: "KolibriOS Desktop (Graphical GUI · v86)",
+				memory_size: 64 * 1024 * 1024,
+				vga_memory_size: 8 * 1024 * 1024,
+				fda: { url: "https://cdn.jsdelivr.net/gh/copy/images@master/kolibri.img" },
+			},
+			"v86-custom": {
+				engine: "v86",
+				label: "Custom Local .ISO / .IMG File (v86)",
+				memory_size: 128 * 1024 * 1024,
+				vga_memory_size: 8 * 1024 * 1024,
+				custom: true,
+			},
+			"cheerpx-alpine": {
+				engine: "cheerpx",
 				label: "Alpine Linux Desktop (X11 / i3)",
 				diskImageUrl: "wss://disks.webvm.io/alpine_20251007.ext2",
 				cmd: "/sbin/init",
@@ -418,7 +529,8 @@
 				needsDisplay: true,
 				cacheId: "wasm-browser-alpine-v1",
 			},
-			debian: {
+			"cheerpx-debian": {
+				engine: "cheerpx",
 				label: "Debian Bookworm (CLI)",
 				diskImageUrl: "wss://disks.webvm.io/debian_bookworm_10122026.ext2",
 				cmd: "/bin/bash",
@@ -442,12 +554,17 @@
 			},
 		};
 
-		const CHEERPX_ESM_URL = "https://cxrtnc.leaningtech.com/1.2.8/cx.esm.js";
-
 		const profileSelect = document.getElementById("profile-select");
+		const engineBadge = document.getElementById("engine-badge");
 		const viewControls = document.getElementById("view-controls");
 		const viewButtons = Array.from(viewControls.querySelectorAll("button[data-view]"));
+		const v86Controls = document.getElementById("v86-controls");
+		const captureMouseBtn = document.getElementById("capture-mouse-btn");
+		const cadBtn = document.getElementById("cad-btn");
+		const stopBtn = document.getElementById("stop-btn");
 		const viewport = document.getElementById("viewport");
+		const v86Pane = document.getElementById("v86-pane");
+		const v86Screen = document.getElementById("v86-screen");
 		const displayPane = document.getElementById("display-pane");
 		const consolePane = document.getElementById("console-pane");
 		const displayCanvas = document.getElementById("display");
@@ -458,35 +575,245 @@
 		const bootOverlay = document.getElementById("boot-overlay");
 		const overlayStatus = document.getElementById("overlay-status");
 		const coiBanner = document.getElementById("coi-banner");
+		const customFilePicker = document.getElementById("custom-file-picker");
+		const customImageInput = document.getElementById("custom-image-input");
+		const vmDot = document.getElementById("vm-dot");
+		const vmStateText = document.getElementById("vm-state-text");
 		const coiDot = document.getElementById("coi-dot");
 		const coiText = document.getElementById("coi-text");
+		const cpuPill = document.getElementById("cpu-pill");
+		const diskPill = document.getElementById("disk-pill");
 		const cpuDot = document.getElementById("cpu-dot");
 		const diskDot = document.getElementById("disk-dot");
 		const diskText = document.getElementById("disk-text");
 
+		let v86Emulator = null;
 		let term = null;
 		let fitAddon = null;
 		let cx = null;
 		let blockCache = null;
 		let cxReadFunc = null;
-		let booted = false;
+		let cheerpxBooted = false;
 		let booting = false;
-		let activeView = "console";
 		let diskLatencies = [];
 		let curInnerWidth = window.innerWidth;
 		let curInnerHeight = window.innerHeight;
 
-		function updateCoiStatus() {
+		function setVmState(text, dotClass) {
+			vmStateText.textContent = text;
+			vmDot.className = "dot" + (dotClass ? " " + dotClass : "");
+		}
+
+		function currentProfile() {
+			return PROFILES[profileSelect.value];
+		}
+
+		function updateUiForProfile() {
+			const profile = currentProfile();
+			const isV86 = profile.engine === "v86";
 			const isolated = Boolean(window.crossOriginIsolated);
-			coiDot.className = "dot " + (isolated ? "ok" : "warn");
-			coiText.textContent = isolated ? "COI: Ready" : "COI: Required";
-			coiBanner.style.display = isolated ? "none" : "block";
-			bootBtn.disabled = !isolated;
-			overlayBootBtn.disabled = !isolated;
-			if (!isolated) {
-				overlayStatus.textContent = "Enable Cross-Origin Isolation to boot.";
+
+			engineBadge.textContent = isV86 ? "v86 0.5.494" : "CheerpX 1.2.8";
+			v86Controls.classList.toggle("hidden", !isV86);
+			viewControls.classList.toggle("hidden", isV86);
+			cpuPill.classList.toggle("hidden", isV86);
+			diskPill.classList.toggle("hidden", isV86);
+			resetBtn.classList.toggle("hidden", isV86);
+			customFilePicker.classList.toggle("hidden", !profile.custom);
+
+			if (isolated) {
+				coiDot.className = "dot ok";
+				coiText.textContent = "COI: Ready";
+			} else {
+				coiDot.className = isV86 ? "dot ok" : "dot warn";
+				coiText.textContent = isV86 ? "COI: Not Needed" : "COI: Required";
 			}
-			return isolated;
+
+			const blockedByCoi = !isV86 && !isolated;
+			coiBanner.classList.toggle("hidden", !blockedByCoi);
+			bootBtn.disabled = blockedByCoi || booting;
+			overlayBootBtn.disabled = blockedByCoi || booting;
+
+			if (blockedByCoi) {
+				overlayStatus.textContent = "CheerpX requires HTTP/HTTPS cross-origin isolation.";
+			} else if (profile.custom) {
+				const f = customImageInput.files && customImageInput.files[0];
+				overlayStatus.textContent = f ? `Selected: ${f.name}` : "Choose an .iso or .img file, then click Boot VM.";
+			} else if (!v86Emulator && !cheerpxBooted && !booting) {
+				overlayStatus.textContent = isV86
+					? "Ready to boot locally (works on file:// and HTTP)."
+					: "Ready to boot CheerpX.";
+			}
+
+			if (isV86) {
+				showV86Pane();
+			} else {
+				switchCheerpXView(profile.needsDisplay ? "split" : "console");
+			}
+		}
+
+		function showV86Pane() {
+			viewport.dataset.view = "v86";
+			v86Pane.classList.add("visible");
+			displayPane.classList.remove("visible");
+			consolePane.classList.remove("visible");
+		}
+
+		function switchCheerpXView(view) {
+			const profile = currentProfile();
+			if (profile.engine !== "cheerpx") {
+				return;
+			}
+			if (!profile.needsDisplay && view !== "console") {
+				view = "console";
+			}
+			viewport.dataset.view = view;
+			v86Pane.classList.remove("visible");
+
+			const showDisplay = profile.needsDisplay && (view === "display" || view === "split");
+			const showConsole = view === "console" || view === "split";
+			displayPane.classList.toggle("visible", showDisplay);
+			consolePane.classList.toggle("visible", showConsole);
+
+			for (const btn of viewButtons) {
+				const btnView = btn.dataset.view;
+				btn.classList.toggle("active", btnView === view);
+				btn.disabled = !profile.needsDisplay && btnView !== "console";
+			}
+
+			if (showConsole && fitAddon) {
+				requestAnimationFrame(() => {
+					fitAddon.fit();
+					if (term) {
+						term.focus();
+					}
+				});
+			}
+			if (showDisplay && cx && profile.needsDisplay) {
+				requestAnimationFrame(() => setScreenSize());
+			}
+		}
+
+		function resetV86ScreenDom() {
+			const textLayer = v86Screen.querySelector("div");
+			const canvasLayer = v86Screen.querySelector("canvas");
+			if (textLayer) {
+				textLayer.textContent = "";
+				textLayer.style.display = "";
+			}
+			if (canvasLayer) {
+				canvasLayer.style.display = "none";
+				canvasLayer.width = 0;
+				canvasLayer.height = 0;
+			}
+		}
+
+		async function destroyV86() {
+			if (!v86Emulator) {
+				return;
+			}
+			const emu = v86Emulator;
+			v86Emulator = null;
+			captureMouseBtn.disabled = true;
+			cadBtn.disabled = true;
+			stopBtn.classList.add("hidden");
+			try {
+				await emu.destroy();
+			} catch (err) {
+				console.warn("v86 destroy warning:", err);
+			}
+			resetV86ScreenDom();
+		}
+
+		async function bootV86(profile) {
+			if (typeof window.V86 !== "function") {
+				throw new Error("v86 library failed to load from CDN.");
+			}
+
+			await destroyV86();
+
+			const config = {
+				wasm_path: V86_WASM_URL,
+				memory_size: profile.memory_size,
+				vga_memory_size: profile.vga_memory_size,
+				screen_container: v86Screen,
+				bios: { url: V86_SEABIOS_URL },
+				vga_bios: { url: V86_VGABIOS_URL },
+				disable_speaker: window.location.protocol === "file:",
+				autostart: true,
+			};
+
+			if (profile.custom) {
+				const file = customImageInput.files && customImageInput.files[0];
+				if (!file) {
+					bootOverlay.classList.remove("hidden");
+					overlayStatus.textContent = "Please choose an .iso or .img file first.";
+					throw new Error("No custom disk image selected.");
+				}
+				setVmState("Reading file...", "warn");
+				overlayStatus.textContent = `Reading ${file.name}...`;
+				const buffer = await file.arrayBuffer();
+				if (file.name.toLowerCase().endsWith(".iso")) {
+					config.cdrom = { buffer };
+				} else if (buffer.byteLength <= MAX_FLOPPY_BYTES) {
+					config.fda = { buffer };
+				} else {
+					config.hda = { buffer };
+				}
+			} else if (profile.cdrom) {
+				config.cdrom = { url: profile.cdrom.url };
+			} else if (profile.fda) {
+				config.fda = { url: profile.fda.url };
+			}
+
+			showV86Pane();
+			bootOverlay.classList.add("hidden");
+			setVmState("Loading v86...", "warn");
+			bootBtn.textContent = "Reboot";
+
+			const emulator = new window.V86(config);
+			v86Emulator = emulator;
+
+			emulator.add_listener("download-progress", (e) => {
+				if (v86Emulator !== emulator) {
+					return;
+				}
+				const name = (e.file_name || "asset").split("/").pop();
+				if (e.lengthComputable && e.total > 0) {
+					const pct = Math.min(100, Math.round((e.loaded / e.total) * 100));
+					setVmState(`Downloading ${name} (${pct}%)`, "warn");
+				} else {
+					setVmState(`Downloading ${name}...`, "warn");
+				}
+			});
+
+			emulator.add_listener("download-error", (e) => {
+				if (v86Emulator !== emulator) {
+					return;
+				}
+				const file = (e && e.file_name) || "disk image";
+				setVmState(`Download failed: ${file}`, "warn");
+				overlayStatus.textContent = `Failed to download ${file}.`;
+				bootOverlay.classList.remove("hidden");
+			});
+
+			emulator.add_listener("emulator-ready", () => {
+				if (v86Emulator !== emulator) {
+					return;
+				}
+				setVmState("Booting...", "active");
+			});
+
+			emulator.add_listener("emulator-started", () => {
+				if (v86Emulator !== emulator) {
+					return;
+				}
+				setVmState("Running (v86)", "ok");
+				captureMouseBtn.disabled = false;
+				cadBtn.disabled = false;
+				stopBtn.classList.remove("hidden");
+				v86Screen.focus();
+			});
 		}
 
 		function initTerminal() {
@@ -548,57 +875,6 @@
 			cx.setKmsCanvas(displayCanvas, internalWidth, internalHeight);
 		}
 
-		function switchView(view) {
-			const profile = PROFILES[profileSelect.value];
-			if (!profile.needsDisplay && view !== "console") {
-				view = "console";
-			}
-			activeView = view;
-			viewport.dataset.view = view;
-
-			const showDisplay = profile.needsDisplay && (view === "display" || view === "split");
-			const showConsole = view === "console" || view === "split";
-			displayPane.classList.toggle("visible", showDisplay);
-			consolePane.classList.toggle("visible", showConsole);
-
-			for (const btn of viewButtons) {
-				const btnView = btn.dataset.view;
-				btn.classList.toggle("active", btnView === view);
-				if (!profile.needsDisplay && btnView !== "console") {
-					btn.disabled = true;
-				} else {
-					btn.disabled = false;
-				}
-			}
-
-			if (showConsole && fitAddon) {
-				requestAnimationFrame(() => {
-					fitAddon.fit();
-					if (term) {
-						term.focus();
-					}
-				});
-			}
-			if (showDisplay && cx && profile.needsDisplay) {
-				requestAnimationFrame(() => setScreenSize());
-			}
-		}
-
-		function handleResize() {
-			if (curInnerWidth === window.innerWidth && curInnerHeight === window.innerHeight) {
-				return;
-			}
-			curInnerWidth = window.innerWidth;
-			curInnerHeight = window.innerHeight;
-			if (fitAddon) {
-				fitAddon.fit();
-			}
-			const profile = PROFILES[profileSelect.value];
-			if (cx && profile.needsDisplay) {
-				setScreenSize();
-			}
-		}
-
 		function writeData(buf, vt) {
 			if (vt !== 1 || !term) {
 				return;
@@ -636,97 +912,124 @@
 			}
 		}
 
+		async function bootCheerpX(profile) {
+			if (!window.crossOriginIsolated) {
+				updateUiForProfile();
+				throw new Error("Cross-Origin Isolation is required for CheerpX.");
+			}
+
+			await destroyV86();
+			initTerminal();
+			switchCheerpXView("console");
+			bootOverlay.classList.add("hidden");
+			setVmState("Loading CheerpX...", "warn");
+			writeTerminalLine(`[vm] Loading CheerpX 1.2.8 for ${profile.label}...`);
+
+			const CheerpX = await import(CHEERPX_ESM_URL);
+
+			writeTerminalLine(`[vm] Connecting disk image: ${profile.diskImageUrl}`);
+			const cloudDevice = await createCloudDeviceWithFallback(CheerpX, profile.diskImageUrl);
+			blockCache = await CheerpX.IDBDevice.create(profile.cacheId);
+			const overlayDevice = await CheerpX.OverlayDevice.create(cloudDevice, blockCache);
+
+			const mounts = [
+				{ type: "ext2", dev: overlayDevice, path: "/" },
+				{ type: "devs", path: "/dev" },
+				{ type: "devpts", path: "/dev/pts" },
+				{ type: "proc", path: "/proc" },
+				{ type: "sys", path: "/sys" },
+			];
+
+			writeTerminalLine("[vm] Initializing Linux kernel & virtual filesystem...");
+			cx = await CheerpX.Linux.create({ mounts });
+
+			cx.registerCallback("cpuActivity", cpuCallback);
+			cx.registerCallback("diskActivity", diskCallback);
+			cx.registerCallback("diskLatency", latencyCallback);
+
+			cxReadFunc = cx.setCustomConsole(writeData, term.cols, term.rows);
+
+			if (profile.needsDisplay) {
+				setScreenSize();
+				cx.setActivateConsole((vt) => {
+					if (vt === 7) {
+						switchCheerpXView("display");
+					}
+				});
+			}
+
+			cheerpxBooted = true;
+			bootBtn.textContent = "Reboot";
+			setVmState("Running (CheerpX)", "ok");
+			writeTerminalLine(`[vm] Executing ${profile.cmd}...`);
+
+			// Run loop outside the caller's await chain so booting completes cleanly
+			(async () => {
+				try {
+					while (true) {
+						await cx.run(profile.cmd, profile.args, profile.opts);
+					}
+				} catch (err) {
+					const msg = err && err.message ? err.message : String(err);
+					setVmState("Stopped", "warn");
+					writeTerminalLine(`\r\n[vm] Process exited with error: ${msg}`);
+				}
+			})();
+		}
+
 		async function bootVm() {
 			if (booting) {
 				return;
 			}
-			if (booted) {
+			if (cheerpxBooted) {
 				window.location.reload();
 				return;
 			}
-			if (!window.crossOriginIsolated) {
-				updateCoiStatus();
-				return;
-			}
 
+			const profile = currentProfile();
 			booting = true;
-			profileSelect.disabled = true;
 			bootBtn.disabled = true;
 			overlayBootBtn.disabled = true;
-			overlayStatus.textContent = "Loading CheerpX runtime and disk image...";
 
 			try {
-				initTerminal();
-				const profile = PROFILES[profileSelect.value];
-				switchView("console");
-				bootOverlay.classList.add("hidden");
-				writeTerminalLine(`[vm] Loading CheerpX 1.2.8 for ${profile.label}...`);
-
-				const CheerpX = await import(CHEERPX_ESM_URL);
-
-				writeTerminalLine(`[vm] Connecting disk image: ${profile.diskImageUrl}`);
-				const cloudDevice = await createCloudDeviceWithFallback(CheerpX, profile.diskImageUrl);
-				blockCache = await CheerpX.IDBDevice.create(profile.cacheId);
-				const overlayDevice = await CheerpX.OverlayDevice.create(cloudDevice, blockCache);
-
-				const mounts = [
-					{ type: "ext2", dev: overlayDevice, path: "/" },
-					{ type: "devs", path: "/dev" },
-					{ type: "devpts", path: "/dev/pts" },
-					{ type: "proc", path: "/proc" },
-					{ type: "sys", path: "/sys" },
-				];
-
-				writeTerminalLine("[vm] Initializing Linux kernel & virtual filesystem...");
-				cx = await CheerpX.Linux.create({ mounts });
-
-				cx.registerCallback("cpuActivity", cpuCallback);
-				cx.registerCallback("diskActivity", diskCallback);
-				cx.registerCallback("diskLatency", latencyCallback);
-
-				cxReadFunc = cx.setCustomConsole(writeData, term.cols, term.rows);
-
-				if (profile.needsDisplay) {
-					setScreenSize();
-					cx.setActivateConsole((vt) => {
-						if (vt === 7) {
-							switchView("display");
-						}
-					});
-				}
-
-				booted = true;
-				booting = false;
-				bootBtn.textContent = "Reboot";
-				bootBtn.disabled = false;
-				writeTerminalLine(`[vm] Executing ${profile.cmd}...`);
-
-				while (true) {
-					await cx.run(profile.cmd, profile.args, profile.opts);
+				if (profile.engine === "v86") {
+					await bootV86(profile);
+				} else {
+					await bootCheerpX(profile);
 				}
 			} catch (err) {
-				booting = false;
-				bootBtn.disabled = false;
-				overlayBootBtn.disabled = false;
-				profileSelect.disabled = false;
 				const msg = err && err.message ? err.message : String(err);
+				setVmState("Error", "warn");
 				overlayStatus.textContent = `Boot failed: ${msg}`;
 				writeTerminalLine(`\r\n[vm] Error: ${msg}`);
+			} finally {
+				booting = false;
+				updateUiForProfile();
 			}
+		}
+
+		async function stopVm() {
+			await destroyV86();
+			setVmState("Stopped", "");
+			bootBtn.textContent = "Boot VM";
+			bootOverlay.classList.remove("hidden");
+			updateUiForProfile();
 		}
 
 		async function resetDisk() {
 			resetBtn.disabled = true;
 			try {
-				if (blockCache) {
-					await blockCache.reset();
-				} else {
-					const profile = PROFILES[profileSelect.value];
-					const CheerpX = await import(CHEERPX_ESM_URL);
-					const cache = await CheerpX.IDBDevice.create(profile.cacheId);
-					await cache.reset();
+				const profile = currentProfile();
+				if (profile.engine === "cheerpx") {
+					if (blockCache) {
+						await blockCache.reset();
+					} else {
+						const CheerpX = await import(CHEERPX_ESM_URL);
+						const cache = await CheerpX.IDBDevice.create(profile.cacheId);
+						await cache.reset();
+					}
+					window.location.reload();
 				}
-				window.location.reload();
 			} catch (err) {
 				const msg = err && err.message ? err.message : String(err);
 				writeTerminalLine(`\r\n[vm] Disk reset failed: ${msg}`);
@@ -735,22 +1038,71 @@
 			}
 		}
 
+		function handleResize() {
+			if (curInnerWidth === window.innerWidth && curInnerHeight === window.innerHeight) {
+				return;
+			}
+			curInnerWidth = window.innerWidth;
+			curInnerHeight = window.innerHeight;
+			if (fitAddon) {
+				fitAddon.fit();
+			}
+			const profile = currentProfile();
+			if (cx && profile.engine === "cheerpx" && profile.needsDisplay) {
+				setScreenSize();
+			}
+		}
+
 		profileSelect.addEventListener("change", () => {
-			const profile = PROFILES[profileSelect.value];
-			switchView(profile.needsDisplay ? "split" : "console");
+			if (cheerpxBooted) {
+				return;
+			}
+			if (v86Emulator) {
+				destroyV86().then(() => {
+					setVmState("Idle", "");
+					bootBtn.textContent = "Boot VM";
+					bootOverlay.classList.remove("hidden");
+					updateUiForProfile();
+				});
+				return;
+			}
+			bootOverlay.classList.remove("hidden");
+			updateUiForProfile();
+		});
+
+		customImageInput.addEventListener("change", () => {
+			updateUiForProfile();
 		});
 
 		for (const btn of viewButtons) {
-			btn.addEventListener("click", () => switchView(btn.dataset.view));
+			btn.addEventListener("click", () => switchCheerpXView(btn.dataset.view));
 		}
 
+		v86Pane.addEventListener("click", () => {
+			v86Screen.focus();
+		});
+
+		captureMouseBtn.addEventListener("click", () => {
+			if (v86Emulator) {
+				v86Emulator.lock_mouse();
+				v86Screen.focus();
+			}
+		});
+
+		cadBtn.addEventListener("click", () => {
+			if (v86Emulator) {
+				v86Emulator.keyboard_send_scancodes([0x1d, 0x38, 0x53, 0x9d, 0xb8, 0xd3]);
+				v86Screen.focus();
+			}
+		});
+
+		stopBtn.addEventListener("click", stopVm);
 		bootBtn.addEventListener("click", bootVm);
 		overlayBootBtn.addEventListener("click", bootVm);
 		resetBtn.addEventListener("click", resetDisk);
 		window.addEventListener("resize", handleResize);
 
-		updateCoiStatus();
-		switchView(PROFILES[profileSelect.value].needsDisplay ? "split" : "console");
+		updateUiForProfile();
 	</script>
 </body>
 </html>
