@@ -63,7 +63,10 @@
     sortDir: 'asc',
     discoverySources: [],
     lastScanDate: null,
-    logLines: []
+    logLines: [],
+    clientIp: null,
+    clientIpError: false,
+    clientIpRevealed: false
   };
 
   const cardRegistry = new Map();
@@ -141,6 +144,13 @@
     inspectorSlug: document.getElementById('inspector-slug'),
     inspectorTbody: document.getElementById('inspector-tbody'),
     discoveryLog: document.getElementById('discovery-log'),
+    toggleIpBtn: document.getElementById('btn-toggle-ip'),
+    clientBrowser: document.getElementById('client-browser'),
+    clientPlatform: document.getElementById('client-platform'),
+    clientDisplay: document.getElementById('client-display'),
+    clientLocale: document.getElementById('client-locale'),
+    clientNetwork: document.getElementById('client-network'),
+    clientUa: document.getElementById('client-ua'),
     copyLogBtn: document.getElementById('btn-copy-log'),
     copyTelemetryBtn: document.getElementById('btn-copy-telemetry'),
     copyConfigBtn: document.getElementById('btn-copy-config'),
@@ -2226,7 +2236,22 @@
       });
     }
 
-    window.addEventListener('resize', updateAllPreviewScales);
+    window.addEventListener('resize', function () {
+      updateAllPreviewScales();
+      renderClientBrowserInfo();
+    });
+    window.addEventListener('online', renderClientBrowserInfo);
+    window.addEventListener('offline', renderClientBrowserInfo);
+
+    if (dom.toggleIpBtn) {
+      dom.toggleIpBtn.addEventListener('click', function () {
+        state.clientIpRevealed = !state.clientIpRevealed;
+        if (state.clientIpRevealed && !state.clientIp && state.clientIpError) {
+          fetchClientIp();
+        }
+        renderClientIp();
+      });
+    }
 
     // Keyboard shortcuts: "/" focuses filter, "Escape" closes menus and modal
     document.addEventListener('keydown', function (e) {
@@ -2469,8 +2494,141 @@
     });
   }
 
+  /* --------------------------------------------------------------------------
+     Client Connection & Browser Telemetry
+     -------------------------------------------------------------------------- */
+
+  function parseBrowserName(ua) {
+    if (navigator.userAgentData && Array.isArray(navigator.userAgentData.brands)) {
+      const meaningful = navigator.userAgentData.brands.find(function (b) {
+        return b && b.brand && !/Not[ _-]?A/i.test(b.brand) && b.brand !== 'Chromium';
+      }) || navigator.userAgentData.brands.find(function (b) {
+        return b && b.brand && !/Not[ _-]?A/i.test(b.brand);
+      });
+      if (meaningful) {
+        return meaningful.brand + (meaningful.version ? ' ' + meaningful.version : '');
+      }
+    }
+    const rules = [
+      { name: 'Edge', re: /Edg(?:A|iOS)?\/([\d.]+)/ },
+      { name: 'Opera', re: /(?:OPR|Opera)\/([\d.]+)/ },
+      { name: 'Firefox', re: /Firefox\/([\d.]+)/ },
+      { name: 'Chrome', re: /(?:Chrome|CriOS)\/([\d.]+)/ },
+      { name: 'Safari', re: /Version\/([\d.]+).*Safari\// }
+    ];
+    for (let i = 0; i < rules.length; i++) {
+      const m = ua.match(rules[i].re);
+      if (m) return rules[i].name + ' ' + m[1];
+    }
+    return 'Unknown';
+  }
+
+  function parseOsName(ua) {
+    if (navigator.userAgentData && navigator.userAgentData.platform) {
+      const arch = navigator.platform ? ' (' + navigator.platform + ')' : '';
+      return navigator.userAgentData.platform + arch;
+    }
+    if (/Windows NT 10\.0/i.test(ua)) return 'Windows 10/11';
+    if (/Windows NT/i.test(ua)) return 'Windows';
+    if (/Android ([\d.]+)/i.test(ua)) return 'Android ' + ua.match(/Android ([\d.]+)/i)[1];
+    if (/iPhone|iPad|iPod/i.test(ua)) return 'iOS';
+    if (/Mac OS X ([\d_]+)/i.test(ua)) return 'macOS ' + ua.match(/Mac OS X ([\d_]+)/i)[1].replace(/_/g, '.');
+    if (/Linux/i.test(ua)) return 'Linux';
+    return navigator.platform || 'Unknown';
+  }
+
+  function renderClientBrowserInfo() {
+    const ua = navigator.userAgent || '';
+    if (dom.clientBrowser) {
+      dom.clientBrowser.textContent = parseBrowserName(ua);
+    }
+    if (dom.clientPlatform) {
+      dom.clientPlatform.textContent = parseOsName(ua);
+    }
+    if (dom.clientDisplay) {
+      const dpr = window.devicePixelRatio ? '@' + Number(window.devicePixelRatio.toFixed(2)) + 'x' : '';
+      const vp = window.innerWidth + 'x' + window.innerHeight;
+      const scr = window.screen ? window.screen.width + 'x' + window.screen.height : '--';
+      dom.clientDisplay.textContent = vp + ' (screen ' + scr + (dpr ? ' ' + dpr : '') + ')';
+    }
+    if (dom.clientLocale) {
+      let tz = '';
+      try {
+        tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+      } catch (_err) {
+        tz = '';
+      }
+      const lang = navigator.language || '--';
+      dom.clientLocale.textContent = tz ? lang + ' / ' + tz : lang;
+    }
+    if (dom.clientNetwork) {
+      const parts = [navigator.onLine ? 'Online' : 'Offline'];
+      const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+      if (conn && conn.effectiveType) {
+        parts.push(String(conn.effectiveType).toUpperCase());
+      }
+      if (typeof navigator.hardwareConcurrency === 'number') {
+        parts.push(navigator.hardwareConcurrency + ' cores');
+      }
+      dom.clientNetwork.textContent = parts.join(' | ');
+    }
+    if (dom.clientUa) {
+      dom.clientUa.textContent = ua || '--';
+    }
+  }
+
+  function renderClientIp() {
+    if (!dom.toggleIpBtn) return;
+    if (!state.clientIpRevealed) {
+      dom.toggleIpBtn.textContent = '***.***.***.***';
+      dom.toggleIpBtn.setAttribute('aria-pressed', 'false');
+      dom.toggleIpBtn.title = 'Click to reveal IP address';
+      return;
+    }
+    dom.toggleIpBtn.setAttribute('aria-pressed', 'true');
+    dom.toggleIpBtn.title = 'Click to hide IP address';
+    if (state.clientIp) {
+      dom.toggleIpBtn.textContent = state.clientIp;
+    } else if (state.clientIpError) {
+      dom.toggleIpBtn.textContent = 'Unavailable';
+    } else {
+      dom.toggleIpBtn.textContent = 'Fetching...';
+    }
+  }
+
+  async function fetchClientIp() {
+    state.clientIpError = false;
+    const endpoints = [
+      'https://api.ipify.org?format=json',
+      'https://api64.ipify.org?format=json'
+    ];
+    for (let i = 0; i < endpoints.length; i++) {
+      try {
+        const resp = await fetch(endpoints[i], {
+          cache: 'no-store',
+          referrerPolicy: 'no-referrer'
+        });
+        if (!resp.ok) continue;
+        const data = await resp.json();
+        if (data && typeof data.ip === 'string' && data.ip.trim()) {
+          state.clientIp = data.ip.trim();
+          state.clientIpError = false;
+          renderClientIp();
+          return;
+        }
+      } catch (_err) {
+        // Try fallback endpoint
+      }
+    }
+    state.clientIpError = true;
+    renderClientIp();
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     wireEvents();
+    renderClientBrowserInfo();
+    renderClientIp();
+    fetchClientIp();
     addLog('APPS.EXE initialized on ' + (window.location.origin || 'local'));
     const scanPromise = scanApplications(false);
     runLandingArrivalHandoff(scanPromise);

@@ -43,13 +43,9 @@
 
   <aside id="category-sidebar" class="category-sidebar" aria-labelledby="category-sidebar-title">
     <div class="category-sidebar-header">
-      <a href="../" class="app-back-link" title="Go Back" aria-label="Go Back">
-        <span class="app-back-arrow" aria-hidden="true">&lt;</span>
-        <span class="app-back-text" aria-hidden="true">/</span>
-      </a>
+      <a href="../" class="app-back-link" title="Back to Apps" aria-label="Back to Apps">&lt;/</a>
+      <h2 id="category-sidebar-title" class="category-sidebar-title">Category</h2>
     </div>
-
-    <h2 id="category-sidebar-title" class="category-sidebar-title">Category</h2>
 
     <ul id="category-list" class="category-list" aria-label="Category">
       <li class="category-list-item">
@@ -105,7 +101,10 @@
   </aside>
 
   <aside id="file-explorer-sidebar" class="file-explorer-sidebar" aria-label="File Explorer" hidden>
-    <h2>File Explorer</h2>
+    <div class="file-explorer-header">
+      <a href="../" class="app-back-link" title="Back to Apps" aria-label="Back to Apps">&lt;/</a>
+      <h2>File Explorer</h2>
+    </div>
     <p class="muted-note file-explorer-note">
       Encrypted <code>.md</code> files. Drag files onto any folder in the tree to organize.
     </p>
@@ -119,6 +118,13 @@
 
     <div class="files-sidebar-title">Folders &amp; Files</div>
     <div id="files-explorer-tree" class="folder-tree" aria-label="File folder structure explorer"></div>
+  </aside>
+
+  <aside id="settings-sidebar" class="settings-sidebar" aria-label="Settings Navigation" hidden>
+    <div class="settings-sidebar-header">
+      <a href="../" class="app-back-link" title="Back to Apps" aria-label="Back to Apps">&lt;/</a>
+      <h2 class="settings-sidebar-title">Settings</h2>
+    </div>
   </aside>
 
   <div class="notebook-desk">
@@ -259,7 +265,7 @@
 
               <div>
                 <label for="setting-default-name" class="field-label-tight">Name</label>
-                <input type="text" id="setting-default-name" class="input-full" placeholder="e.g. Satoshi Typist">
+                <input type="text" id="setting-default-name" class="input-full" placeholder="Anonymous">
               </div>
 
               <div>

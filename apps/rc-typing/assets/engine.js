@@ -559,6 +559,9 @@
           default_cert_name: 'Anonymous',
           registry_url: ''
         });
+      } else if (settings.default_cert_name === 'Anonymous Typist') {
+        settings.default_cert_name = 'Anonymous';
+        this.storage.setJson(STORAGE_KEYS.SETTINGS, settings);
       }
       const data = this.storage.getJson(STORAGE_KEYS.DATA, null);
       if (!data) {
@@ -1006,11 +1009,15 @@
     }
 
     getSettings() {
-      return this.storage.getJson(STORAGE_KEYS.SETTINGS, {
+      const settings = this.storage.getJson(STORAGE_KEYS.SETTINGS, {
         publish_to_registry: true,
         default_cert_name: 'Anonymous',
         registry_url: ''
       });
+      if (settings && settings.default_cert_name === 'Anonymous Typist') {
+        settings.default_cert_name = 'Anonymous';
+      }
+      return settings;
     }
 
     updateSettings({ publish_to_registry, default_cert_name, registry_url } = {}) {
