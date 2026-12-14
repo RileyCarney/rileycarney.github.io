@@ -165,10 +165,10 @@ th,
 }
 
 .header-inner {
-  max-width: none;
+  max-width: var(--journal-max);
   height: 100%;
-  margin: 0;
-  padding: 0 20px 0 32px;
+  margin: 0 auto;
+  padding: 0 32px;
   display: flex;
   align-items: center;
   justify-content: flex-end;
@@ -1261,81 +1261,6 @@ th,
    13. RESPONSIVE BREAKPOINTS
    ------------------------------------------------------------ */
 @media (max-width: 900px) {
-  .desktop-nav,
-  .header-inner {
-    display: none;
-  }
-
-  .abstract-portrait {
-    display: none;
-  }
-
-  .abstract-layout {
-    grid-template-columns: 1fr;
-  }
-
-  .site-header {
-    height: 0;
-    border-bottom: none;
-  }
-
-  /* Floating bottom bar: 1 2 3 4 5 + PDF icon */
-  .mobile-nav,
-  .mobile-nav.open {
-    display: block;
-    position: fixed;
-    left: 50%;
-    bottom: 14px;
-    transform: translateX(-50%);
-    z-index: 1100;
-    width: auto;
-    max-width: calc(100vw - 24px);
-    background-color: var(--d-bg);
-    border: 1.5px solid var(--d-text);
-    box-shadow: 3px 3px 0 var(--d-text);
-  }
-
-  .mobile-nav-menu {
-    display: flex;
-    align-items: stretch;
-    gap: 0;
-    padding: 0;
-    margin: 0;
-    list-style: none;
-  }
-
-  .mobile-nav-menu li {
-    display: flex;
-  }
-
-  .mobile-nav-link {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 40px;
-    height: 40px;
-    padding: 0 10px;
-    font-size: 14px;
-    border-bottom: none;
-    border-right: 1px solid var(--d-border);
-  }
-
-  .mobile-nav-menu li:last-child .mobile-nav-link {
-    border-right: none;
-  }
-
-  .mobile-export-btn {
-    width: auto;
-    background: none;
-    border: none;
-    border-left: 1px solid var(--d-border);
-    cursor: pointer;
-  }
-
-  body {
-    padding-bottom: 72px;
-  }
-
   .metrics-strip {
     grid-template-columns: repeat(2, 1fr);
   }
@@ -1381,13 +1306,99 @@ th,
     gap: 6px;
   }
 
+  .brand-sub,
+  .brand-sep {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  html {
+    scroll-padding-top: 54px;
+  }
+
+  .journal-section {
+    scroll-margin-top: 54px;
+  }
+
+  .desktop-nav,
+  .header-inner {
+    display: none;
+  }
+
+  .abstract-portrait {
+    display: none;
+  }
+
   .abstract-layout {
     grid-template-columns: 1fr;
   }
 
-  .brand-sub,
-  .brand-sep {
-    display: none;
+  .site-header {
+    height: 0;
+    border-bottom: none;
+  }
+
+  .arch-journal {
+    padding-top: 64px;
+  }
+
+  /* Full-width top bar: 1 2 3 4 5 + PDF icon */
+  .mobile-nav,
+  .mobile-nav.open {
+    display: block;
+    position: fixed;
+    top: 0;
+    bottom: auto;
+    left: 0;
+    right: 0;
+    transform: none;
+    z-index: 1100;
+    width: 100%;
+    max-width: none;
+    background-color: var(--d-bg);
+    border: none;
+    border-bottom: 2px solid var(--d-text);
+    box-shadow: none;
+  }
+
+  .mobile-nav-menu {
+    display: flex;
+    align-items: stretch;
+    width: 100%;
+    max-width: none;
+    gap: 0;
+    padding: 0;
+    margin: 0;
+    list-style: none;
+  }
+
+  .mobile-nav-menu li {
+    flex: 1 1 0;
+    display: flex;
+  }
+
+  .mobile-nav-link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 44px;
+    padding: 0 8px;
+    font-size: 14px;
+    border-bottom: none;
+    border-right: 1px solid var(--d-border);
+  }
+
+  .mobile-nav-menu li:last-child .mobile-nav-link {
+    border-right: none;
+  }
+
+  .mobile-export-btn {
+    width: 100%;
+    background: none;
+    border: none;
+    cursor: pointer;
   }
 }
 

@@ -32,13 +32,13 @@ body{margin:0;font:13.5px/1.45 var(--d-font-body);background:var(--d-bg);color:v
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 :focus-visible{outline:3px solid var(--d-accent2);outline-offset:2px}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
-.nav,.card,.dc,.tpnl,.ci,.fi,.btn,.ch,dialog.modal,.ring-in{background:var(--d-surface)}
+.nav,.card,.dc,.ci,.fi,.btn,.ch,dialog.modal,.ring-in{background:var(--d-surface)}
 .seg,.sub,.kb,.ncnt,.pt,.dh,th,.ci.done,.bg-muted{background:var(--d-surface2)}
-.card,.dc,.tpnl,dialog.modal{border:3px solid var(--d-border);box-shadow:6px 6px 0 var(--d-border)}
+.card,.dc,dialog.modal{border:3px solid var(--d-border);box-shadow:6px 6px 0 var(--d-border)}
 .sub,.kb,.seg,.pt,.ci,.fi,.srw{border:2px solid var(--d-border)}
-.skip,.seg,.bn,.sub,.kb,.btn,.ci,.fi,.srw,.toast,input,select,textarea,.card,.dc,.tpnl,dialog.modal,.ncnt,.bg,.ch,.pt,.pf,.ring,.ring-in{border-radius:var(--d-radius)}
+.skip,.seg,.bn,.sub,.kb,.btn,.ci,.fi,.srw,.toast,input,select,textarea,.card,.dc,dialog.modal,.ncnt,.bg,.ch,.pt,.pf,.ring,.ring-in{border-radius:var(--d-radius)}
 .skip,.seg button,.ntab,label.fld,.btn,.ch,.ct,.toast,.ring-in span{font-weight:700}
-.ncnt,.bg,.kl,.bt,.kv,.t-ok,.t-no,h1,h2,h3,h4,th{font-weight:700}
+.ncnt,.bg,.kl,.bt,.kv,h1,h2,h3,h4,th{font-weight:700}
 h1,h2,h3,h4,th,.kl,.bt,.ntab,.btn,.bg,.ring-in span{text-transform:uppercase;letter-spacing:.04em}
 .mu,.seg button,.ncnt,label.fld,.bgh,.ring-in span,.kl,.bt,th,.bg-muted{color:var(--d-muted)}
 .mn,.ncnt,.ring,.kv,.bg,table,th,td{font-family:var(--d-font-mono);font-variant-numeric:tabular-nums}
@@ -132,10 +132,10 @@ dialog.modal{color:var(--d-text);max-width:500px;width:calc(100% - 2rem);padding
 .loc-strip{display:flex;gap:.35rem;flex-wrap:wrap;align-items:center}
 .loc-strip img{width:58px;height:44px;object-fit:cover;border:1.5px solid var(--d-border);cursor:pointer;background:#0c0c0c}
 .loc-lb-img{max-width:100%;max-height:62vh;object-fit:contain;display:block;margin:0 auto;border:2px solid var(--d-border);background:#0c0c0c}
-.tpnl{max-width:1320px;width:calc(100% - 2rem);margin:0 auto 1.2rem;border:3px solid var(--d-border);padding:.88rem}.t-ok{color:var(--ok)}.t-no{color:var(--dg)}
+.tbdg{position:fixed;right:.75rem;bottom:.75rem;z-index:50;width:24px;height:24px;display:block;user-select:none}.tbdg[hidden]{display:none}
 .toast{position:fixed;right:1rem;bottom:1rem;z-index:60;background:var(--d-accent);color:var(--af);border:2px solid var(--d-border);box-shadow:4px 4px 0 var(--d-accent2);padding:.5rem .85rem;font-size:.8rem;max-width:340px}
 .pr-only{display:none}
-@media print{body{background:#fff;color:#000;font-size:10.5pt}.hdr,.nav,.tpnl,.toast,#storage-banner,main,dialog{display:none!important}.pr-only{display:block!important}.pr-s{break-inside:avoid;margin-bottom:10pt;border:1px solid #bbb;padding:8pt;border-radius:4pt}.pr-s h2{font-size:12pt;border-bottom:1px solid #999;padding-bottom:3pt;margin-bottom:5pt}.pr-b{display:inline-block;width:9pt;height:9pt;border:1px solid #333;margin-right:4pt;vertical-align:middle;text-align:center;line-height:8.5pt;font-size:8pt}table{font-size:9pt}th,td{border-color:#bbb;padding:3pt 5pt}}
+@media print{body{background:#fff;color:#000;font-size:10.5pt}.hdr,.nav,.tbdg,.toast,#storage-banner,main,dialog{display:none!important}.pr-only{display:block!important}.pr-s{break-inside:avoid;margin-bottom:10pt;border:1px solid #bbb;padding:8pt;border-radius:4pt}.pr-s h2{font-size:12pt;border-bottom:1px solid #999;padding-bottom:3pt;margin-bottom:5pt}.pr-b{display:inline-block;width:9pt;height:9pt;border:1px solid #333;margin-right:4pt;vertical-align:middle;text-align:center;line-height:8.5pt;font-size:8pt}table{font-size:9pt}th,td{border-color:#bbb;padding:3pt 5pt}}
 </style>
 <link rel="stylesheet" href="../../css/loader.css" />
 </head>
@@ -171,7 +171,7 @@ dialog.modal{color:var(--d-text);max-width:500px;width:calc(100% - 2rem);padding
 <div id="storage-banner" class="bn bn-w" hidden role="alert"></div>
 <main id="app-main" tabindex="-1"></main>
 <section id="print-dossier" class="pr-only" aria-hidden="true"></section>
-<section id="test-panel" class="tpnl" hidden aria-label="Offline self-test diagnostics"></section>
+<img id="test-badge" class="tbdg" hidden width="24" height="24" alt="All self-tests passed" title="All self-tests passed" />
 <dialog id="app-dialog" class="modal" aria-modal="true"></dialog>
 <div id="toast-box" class="toast" hidden role="status" aria-live="polite"></div>
 <script>
@@ -706,7 +706,16 @@ function pwB(arr){const hits=[];for(const t of arr)for(const x of SC.pii(t))if(!
 function tbg(t){if(t.status==='archived')return{t:'Archived',c:'muted',cd:'Archived'};if(t.status==='template')return{t:'Template',c:'accent',cd:'Template'};const td=tdy(),s=dD(td,t.start),e=dD(td,t.end),n=(dD(t.start,t.end)||0)+1;return s>0?{t:'Upcoming',c:'info',cd:s===1?'Tomorrow':`In ${s}d`}:e>=0?{t:'In Progress',c:'ok',cd:`Day ${M.abs(s)+1}/${n}`}:{t:'Past',c:'muted',cd:`${M.abs(e)}d ago`}}
 function dl(data,name,mime){const u=URL.createObjectURL(new Blob([data],{type:mime})),a=h('a',{href:u,download:name});document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000)}
 function loadSample(){const s=smp();S.trips.push(s);S.settings.activeTripId=s.id;ui.tab='dashboard';ui.newTrip=false;tst('Loaded sample trip: '+s.name);go()}
-function ndT(m){const t=ST.trip();if(t)return t;m.appendChild(dv('card.st',h('h2','No Active Trip Selected'),h('p.mu','Create a trip (US, Canada, or Mexico) or load the sample trip to start offline.'),rw(btn('+ Create New Trip',()=>{ui.tab='trips';ui.newTrip=true;render()},'bp'),btn('Load Sample Trip',loadSample))));return null}
+let _tripFileIn=null;
+function pickTripsFile(){
+ if(!_tripFileIn){
+  _tripFileIn=h('input',{type:'file',accept:'.json,application/json',style:{display:'none'},on:{change:e=>{const f=e.target.files?.[0];if(!f)return;if(f.size>MAXB){tst('Rejected: > 2 MB limit.');e.target.value='';return}const r=new FileReader();r.onload=()=>doImport(String(r.result||''));r.onerror=()=>tst('Read failed.');r.readAsText(f);e.target.value=''}}});
+  document.body.appendChild(_tripFileIn);
+ }
+ _tripFileIn.value='';
+ _tripFileIn.click();
+}
+function ndT(m){const t=ST.trip();if(t)return t;m.appendChild(dv('card.st',h('h2','No Active Trip Selected'),h('p.mu','Create a trip (US, Canada, or Mexico) or load trip(s) from a JSON file to start offline.'),rw(btn('+ Create New Trip',()=>{ui.tab='trips';ui.newTrip=true;render()},'bp'),btn('Load Trip(s)',pickTripsFile))));return null}
 const MC={
  fly:{l:'Fly (Air)',bag:'Carry-On',altBag:'Checked',bagNote:'Carry-on only (never check)',ess:'Carry-On Essentials',essDesc:'Never pack in checked bags: ID, meds, cards, cash, lithium power banks, confirmations.',packTitle:'Packing & TSA Liquids Check',packTip:'Tip: Packing cubes, daypack & TSA-approved locks.',techTitle:'FAA Lithium Battery Rule: ',techDesc:'Spare power banks must travel in carry-on baggage only (never checked), typically <= 100 Wh.',itinSub:'Daylight, bookings, hours & carry-on check.',itinEss:'All carry-on packed!',links:[['dashboard','Dashboard'],['documents','ID & REAL ID'],['money','Trip Protection'],['packing','TSA & Carry-On'],['tech','FAA Batteries'],['local','Airport Transit'],['itinerary','Schedule'],['timeline','Pre-Flight'],['data','Export & Print']]},
  drive:{l:'Drive (Road Trip)',bag:'Cabin',altBag:'Trunk',bagNote:'Keep in cabin / glovebox (not trunk)',ess:'Glovebox & Cabin Essentials',essDesc:'Keep in vehicle cabin or glovebox (not buried in trunk): license, registration, insurance, meds, cards, cash.',packTitle:'Packing & Vehicle Loadout',packTip:'Tip: Pack cabin essentials up front and heavy/emergency gear accessible in the trunk.',techTitle:'Vehicle Power & Offline Navigation: ',techDesc:'Keep phone mount, 12V/USB-C car charger & offline maps ready for dead zones; no FAA battery limits apply.',itinSub:'Daylight, bookings, route & cabin check.',itinEss:'All cabin items packed!',links:[['dashboard','Dashboard'],['documents','Documents'],['money','Gas & Auto Cover'],['packing','Cabin & Trunk'],['tech','Car Power & Maps'],['local','Parking & Tolls'],['itinerary','Route & Stops'],['timeline','Pre-Drive'],['data','Export & Print']]},
@@ -717,7 +726,7 @@ const mc=t=>MC[t?.transport]||MC.fly;
 // Nav
 const TABS=[['trips','Trips'],['dashboard','Dashboard'],['locations','Locations'],['documents','Documents'],['plan','Plan']];
 const PLAN_TABS=[['itinerary','Itinerary'],['packing','Packing'],['money','Money'],['timeline','Timeline'],['prep','Prep']];
-const ui={tab:'trips',planTab:'itinerary',prevTab:'dashboard',tf:'active',edId:null,newTrip:false,pf:'all',packCat:'all',tlf:'all',nbI:null,tests:false,locCat:'all',locReg:'all',locQ:'',edLocId:null,newLoc:false};
+const ui={tab:'trips',planTab:'itinerary',prevTab:'dashboard',tf:'active',edId:null,newTrip:false,pf:'all',packCat:'all',tlf:'all',nbI:null,locCat:'all',locReg:'all',locQ:'',edLocId:null,newLoc:false};
 function goTab(id){
  if(id==='itinerary'||id==='packing'||id==='money'||id==='timeline'){ui.tab='plan';ui.planTab=id;render();return}
  if(id==='tech'||id==='local'||id==='prep'){ui.tab='plan';ui.planTab='prep';render();return}
@@ -796,12 +805,12 @@ function tripMenu(t){
 }
 function renderTrips(m){
  const u=un(),ovs=RL.overlaps(S.trips),edT=!ui.newTrip&&ui.edId?S.trips.find(x=>x.id===ui.edId):null;
- m.appendChild(sh('My Trips','',rw(btn('+ New Trip',()=>{ui.newTrip=true;ui.edId=null;render()},'bp'),btn('Load Sample Trip',loadSample))));
+ m.appendChild(sh('My Trips','',rw(btn('+ New Trip',()=>{ui.newTrip=true;ui.edId=null;render()},'bp'),btn('Load Trip(s)',pickTripsFile))));
  if(ui.newTrip)m.appendChild(tripForm(null,true));else if(edT)m.appendChild(tripForm(edT,false));
  if(!edT){
   m.appendChild(chp([['active','Active'],['template','Templates'],['archived','Archived'],['all','All']].map(([id,l])=>[id,`${l} (${id==='all'?S.trips.length:S.trips.filter(t=>t.status===id).length})`]),ui.tf,id=>{ui.tf=id;render()}));
  const vis=S.trips.filter(t=>ui.tf==='all'||t.status===ui.tf).sort((a,b)=>a.start.localeCompare(b.start));
- if(!vis.length)m.appendChild(sec('No matching trips',h('p.mu','Click "+ New Trip" or "Load Sample Trip" to begin.')));
+ if(!vis.length)m.appendChild(sec('No matching trips',h('p.mu','Click "+ New Trip" or "Load Trip(s)" to begin.')));
  else m.appendChild(g2(...vis.map(t=>{
   const isA=t.id===S.settings.activeTripId,bg=tbg(t),r=RL.readiness(S,t),d=(dD(t.start,t.end)||0)+1,isLive=t.status==='active'&&dD(tdy(),t.end)>=0,stIcon=h('span',{title:isLive?'Future / Active trip':'Past or inactive trip','aria-label':isLive?'Future / Active trip':'Past or inactive trip',style:{display:'inline-block',width:'12px',height:'12px',flexShrink:'0',background:isLive?'var(--ok)':'var(--dg)',border:'2px solid var(--d-border)'}});
   return h('article.card.st',{style:isA?{borderColor:'var(--d-accent2)',boxShadow:'6px 6px 0 var(--d-accent2)'}:null},
@@ -1572,7 +1581,7 @@ function renderData(m){
    sec('Export & Print',rw(btn('Export All Trips (JSON)',()=>{dl(J.stringify(S,null,2),SC.fname('rc-travel-'+tdy(),'json'),'application/json');tst('Exported backup.')},'bp'),btn('Export Locations DB (JSON)',()=>{dl(J.stringify({schema:1,locations:LOCS},null,2),SC.fname('rc-travel-locations-'+tdy(),'json'),'application/json');tst('Exported locations DB.')},'',{disabled:!LOCS.length}),btn('Export Active Trip',()=>{if(t){dl(J.stringify({schema:1,singleTrip:true,trip:t},null,2),SC.fname(t.name,'json'),'application/json');tst('Exported trip.')}},'',{disabled:!t}),btn('Export Calendar (.ics)',()=>{if(t){dl(RL.buildICS(t),SC.fname(t.name,'ics'),'text/calendar');tst('Exported .ics')}},'',{disabled:!t}),btn('Print Trip Dossier',()=>{if(t){rPr(t);window.print()}},'',{disabled:!t}))),
    sec('Import JSON Backups',fld('Trips Backup JSON (max 2 MB)',fIn),fld('Paste Trips JSON',pa),rw(btn('Validate & Import Pasted',()=>pa.value.trim()?doImport(pa.value):tst('Paste JSON first.'),'bp bsm')),fld('Locations DB JSON (max 50 MB)',lfIn))
   ),
-  crd({style:{borderColor:'var(--dg)'}},h('h3',{style:{color:'var(--dg)'}},'Danger Zone & Diagnostics'),rw(t?btn(`Delete "${t.name}"`,()=>delTrip(t),'bdg-btn'):null,LOCS.length?btn('Wipe Locations DB',()=>cf('Wipe Locations DB',`Remove ALL ${LOCS.length} location(s) and their image assets from IndexedDB?`,'Wipe Locations',async()=>{await LDB.clear();tst('Locations DB wiped.');render()}),'bdg-btn'):null,btn('Wipe All Trips',()=>cf('Wipe All Data','Remove ALL trips, templates, traveler metadata & settings from this browser?','Wipe All',()=>{try{localStorage.removeItem(SKEY)}catch(_){}S=SC.sState({trips:[]});ui.tab='trips';tst('All trip data wiped.');go()}),'bdg-btn'),btn('Run Self-Tests (#test)',()=>{ui.tests=!ui.tests;rTs()})))
+  crd({style:{borderColor:'var(--dg)'}},h('h3',{style:{color:'var(--dg)'}},'Danger Zone'),rw(t?btn(`Delete "${t.name}"`,()=>delTrip(t),'bdg-btn'):null,LOCS.length?btn('Delete Location .db',()=>cf('Wipe Locations DB',`Remove ALL ${LOCS.length} location(s) and their image assets from IndexedDB?`,'Wipe Locations',async()=>{await LDB.clear();tst('Locations DB wiped.');render()}),'bdg-btn'):null,btn('Delete Trip .db',()=>cf('Wipe All Data','Remove ALL trips, templates, traveler metadata & settings from this browser?','Wipe All',()=>{try{localStorage.removeItem(SKEY)}catch(_){}S=SC.sState({trips:[]});ui.tab='trips';tst('All trip data wiped.');go()}),'bdg-btn')))
  );
 }
 
@@ -1649,11 +1658,12 @@ function runTests(){
  });
  return out;
 }
+const TEST_OK_ICON='data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0Ij48cmVjdCB4PSIxIiB5PSIxIiB3aWR0aD0iMjIiIGhlaWdodD0iMjIiIGZpbGw9IiMxMTJiMWEiIHN0cm9rZT0iIzRhZGU4MCIgc3Ryb2tlLXdpZHRoPSIyIi8+PHBvbHlsaW5lIHBvaW50cz0iNiAxMi41IDEwLjIgMTYuNyAxOCA3LjgiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzRhZGU4MCIgc3Ryb2tlLXdpZHRoPSIyLjgiIHN0cm9rZS1saW5lY2FwPSJzcXVhcmUiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiLz48L3N2Zz4=';
 function rTs(){
- const p=$('test-panel');clr(p);if(!ui.tests){p.hidden=true;return}
- p.hidden=false;const r=runTests(),ok=r.filter(x=>x.p).length;
- p.append(dv('rb.mb',h('div',h('h3.m0',`Offline Self-Test Suite — ${ok}/${r.length} Passed`),h('span.sm.mu','Rules, dates/DST, unit round-trips, JSON & security.')),rw(btn('Re-run',rTs,'bsm'),btn('Close',()=>{ui.tests=false;if(location.hash==='#test')history.replaceState(null,'','#');rTs()},'bsm'))),
-  h('div.st',{style:{gap:'.25rem'}},...r.map(x=>h('div.rb.sub',{style:{padding:'.35rem .58rem'}},h('span.sm',x.n),h('span',{className:'sm mn '+(x.p?'t-ok':'t-no')},x.p?'PASS':'FAIL: '+x.d)))));
+ const b=$('test-badge');if(!b)return;
+ const r=runTests(),ok=r.filter(x=>x.p).length;
+ if(r.length&&ok===r.length){b.src=TEST_OK_ICON;b.title=`All ${r.length} self-tests passed`;b.hidden=false}
+ else{b.hidden=true;b.removeAttribute('src')}
 }
 
 // Plan (merged sub-tabs)
@@ -1676,7 +1686,7 @@ function renderPlan(m){
 
 // Init
 const R={trips:renderTrips,dashboard:renderDash,locations:renderLocs,documents:renderDocs,plan:renderPlan,data:renderData};
-function render(){if(dashTm){clearInterval(dashTm);dashTm=null}if(dashRaf){cancelAnimationFrame(dashRaf);dashRaf=null}rHd();const m=$('app-main');clr(m);(R[ui.tab]||renderTrips)(m);if(ui.tests)rTs()}
+function render(){if(dashTm){clearInterval(dashTm);dashTm=null}if(dashRaf){cancelAnimationFrame(dashRaf);dashRaf=null}rHd();const m=$('app-main');clr(m);(R[ui.tab]||renderTrips)(m)}
 function init(){
  ST.load();LDB.init();buildTabs();if(S.trips.length)ui.tab='dashboard';
  on($('hdr-trip-select'),'change',e=>{S.settings.activeTripId=e.target.value;ui.nbI=null;go()});
@@ -1687,8 +1697,7 @@ function init(){
  on(document,'click',e=>{if(!e.target.closest('.menu-wrap'))closeMenus()});
  on(document,'keydown',e=>{if(e.key==='Escape')closeMenus()});
  on(window,'beforeprint',()=>{const t=ST.trip();if(t)rPr(t)});
- const chkH=()=>{if(location.hash==='#test'){ui.tests=true;rTs()}};
- on(window,'hashchange',chkH);chkH();render();
+ render();rTs();
 }
 init();
 })();
