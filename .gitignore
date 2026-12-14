@@ -28,6 +28,7 @@ desktop.ini
 **/.deepcode/**
 **/.agents/**
 **/.cache/**
+**/.scripts/**
 
 # Node / Scratch / Temp
 node_modules/

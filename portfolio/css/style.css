@@ -171,7 +171,7 @@ th,
   padding: 0 32px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 16px;
 }
 
@@ -182,11 +182,6 @@ th,
   color: var(--d-text);
   border-bottom: none;
   white-space: nowrap;
-}
-
-.brand-link:hover {
-  color: var(--d-accent);
-  border-bottom: none;
 }
 
 .brand-tag {
@@ -244,6 +239,70 @@ th,
   color: var(--d-accent);
   font-weight: 600;
   border-bottom-color: var(--d-accent);
+}
+
+.nav-export-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: none;
+  border: none;
+  border-bottom: 1.5px solid transparent;
+  padding: 3px 0;
+  margin-left: 6px;
+  font-family: var(--d-font-mono);
+  font-size: 11.5px;
+  font-weight: 400;
+  color: var(--d-muted);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 120ms ease, border-color 120ms ease;
+}
+
+.nav-export-btn:hover {
+  color: var(--d-text);
+  border-bottom-color: var(--d-border);
+}
+
+.nav-export-icon {
+  width: 16px;
+  height: 17px;
+  display: block;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.copy-btn {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  margin-left: 10px;
+  padding: 2px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  line-height: 0;
+}
+
+.copy-btn:hover {
+  opacity: 0.7;
+}
+
+.copy-btn-icon {
+  width: 14px;
+  height: 14px;
+  display: block;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.mobile-export-btn {
+  width: 100%;
+  background: none;
+  border: none;
+  border-bottom: 1px solid var(--d-surface2);
+  text-align: left;
+  cursor: pointer;
 }
 
 /* Mobile menu button */
@@ -421,6 +480,35 @@ th,
   font-size: 11.5px;
 }
 
+.icon-link {
+  display: inline-flex;
+  align-items: center;
+  color: var(--d-text);
+  border-bottom: none;
+  padding: 2px;
+}
+
+.icon-link:hover {
+  color: var(--d-accent);
+  border-bottom: none;
+}
+
+.icon-link-svg {
+  width: 22px;
+  height: 22px;
+  display: block;
+}
+
+.icon-link-text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
 .bracket-link {
   color: var(--d-accent);
   font-weight: 500;
@@ -452,12 +540,9 @@ th,
    5. RULED ABSTRACT BOX & KEY METRICS STRIP
    ------------------------------------------------------------ */
 .abstract-box {
-  background-color: var(--d-surface2);
-  border-top: 1px solid var(--d-text);
-  border-bottom: 1px solid var(--d-text);
-  border-left: 1px solid var(--d-border);
-  border-right: 1px solid var(--d-border);
-  padding: 18px 22px 16px;
+  background-color: transparent;
+  border: none;
+  padding: 0;
   margin-bottom: 24px;
   border-radius: var(--d-radius);
   box-shadow: var(--d-shadow);
@@ -1176,14 +1261,6 @@ th,
    13. RESPONSIVE BREAKPOINTS
    ------------------------------------------------------------ */
 @media (max-width: 900px) {
-  .desktop-nav {
-    display: none;
-  }
-
-  .mobile-menu-btn {
-    display: inline-flex;
-  }
-
   .metrics-strip {
     grid-template-columns: repeat(2, 1fr);
   }
@@ -1229,24 +1306,99 @@ th,
     gap: 6px;
   }
 
+  .brand-sub,
+  .brand-sep {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  html {
+    scroll-padding-top: 54px;
+  }
+
+  .journal-section {
+    scroll-margin-top: 54px;
+  }
+
+  .desktop-nav,
+  .header-inner {
+    display: none;
+  }
+
+  .abstract-portrait {
+    display: none;
+  }
+
   .abstract-layout {
     grid-template-columns: 1fr;
   }
 
-  .abstract-portrait {
+  .site-header {
+    height: 0;
+    border-bottom: none;
+  }
+
+  .arch-journal {
+    padding-top: 64px;
+  }
+
+  /* Full-width top bar: 1 2 3 4 5 + PDF icon */
+  .mobile-nav,
+  .mobile-nav.open {
+    display: block;
+    position: fixed;
+    top: 0;
+    bottom: auto;
+    left: 0;
+    right: 0;
+    transform: none;
+    z-index: 1100;
+    width: 100%;
+    max-width: none;
+    background-color: var(--d-bg);
+    border: none;
+    border-bottom: 2px solid var(--d-text);
+    box-shadow: none;
+  }
+
+  .mobile-nav-menu {
+    display: flex;
+    align-items: stretch;
+    width: 100%;
+    max-width: none;
+    gap: 0;
+    padding: 0;
+    margin: 0;
+    list-style: none;
+  }
+
+  .mobile-nav-menu li {
+    flex: 1 1 0;
+    display: flex;
+  }
+
+  .mobile-nav-link {
     display: flex;
     align-items: center;
-    gap: 12px;
+    justify-content: center;
+    width: 100%;
+    height: 44px;
+    padding: 0 8px;
+    font-size: 14px;
+    border-bottom: none;
+    border-right: 1px solid var(--d-border);
   }
 
-  .portrait-img {
-    width: 84px;
-    height: 84px;
+  .mobile-nav-menu li:last-child .mobile-nav-link {
+    border-right: none;
   }
 
-  .brand-sub,
-  .brand-sep {
-    display: none;
+  .mobile-export-btn {
+    width: 100%;
+    background: none;
+    border: none;
+    cursor: pointer;
   }
 }
 
