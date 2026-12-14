@@ -1,34 +1,73 @@
-# Riley Carney — Official Professional Portfolio & Curriculum Vitae
+# carn.si — Riley Carney
 
 > Source code for [carn.si](https://carn.si) (`rileycarney.github.io`)
 
-Official curriculum vitae and engineering portfolio for **Riley Carney** — IT Systems Engineer & Principal Product Support Engineer based in Seattle, WA.
+Personal website, ArXiv preprint-styled curriculum vitae, and client-side web application hub by **Riley Carney** — AI Engineer & Educator and Principal Product Support Engineer based in Seattle, WA.
+
+- **Zero-Framework Static Architecture**: Engineered with semantic HTML5, modern CSS, and vanilla JavaScript. No frameworks, no build step, no backend server, and no user data collection.
+- **Security & Privacy**: Enforces strict Content Security Policy (`Content-Security-Policy`) headers across pages; all web applications execute 100% client-side in the browser.
+- **Agent-Ready Discovery**: Exposes structured `llms.txt` manifests at the root, portfolio, hub, and application levels for AI agents and crawlers.
 
 ---
 
-## Overview
+## Site Architecture
 
-A high-performance, accessible, and minimalist single-page static site engineered with semantic HTML5, modern CSS custom properties, and vanilla JavaScript. Built to provide an authoritative, executive-grade presentation of career history, technical implementations, architecture projects, and credentials.
+### `/` — Interactive Landing Page
 
-- **Theme**: Minimalist Executive & Systems Engineering aesthetic (zero emojis, high-contrast typography, strict layout alignment).
-- **Color Mode**: Dark profile (Executive Slate Obsidian).
-- **Performance & Accessibility**: 100% vanilla, zero external JavaScript libraries, WCAG AAA compliant contrast, keyboard operable, responsive from 320px to ultrawide displays.
-- **Print Optimization**: Native `@media print` rules allowing the page to be printed directly as an official executive curriculum vitae dossier (`window.print()`).
+Entry stage (`index.html`, `css/landing.css`, `js/landing.js`, `css/loader.css`, `js/loader.js`) serving as the front door to `carn.si`:
+
+- **Dark-Theme Visual Stage**: Renders a monochrome white emblem background (`assets/LogoReduced.jpg`) paired with a full-viewport 1D to 2D Hilbert curve transformation spelling out `carn.si`.
+- **Interactive Telemetry Control Strip**: Provides `1D` and `2D` endpoint controls alongside a scrubbable progress slider to inspect or control the curve transformation.
+- **Navigation & Transition**: Reveals an animated window-aperture transition into `/apps/` along with a public Discord link.
 
 ---
 
-## Page Sections
+### `/portfolio/` — Portfolio & Curriculum Vitae
 
-1. **Top Masthead**: Sticky navigation with brand identity and semantic section links.
-2. **Executive Dossier (Hero)**: Professional headshot (`assets/profile.jpg`), official title, location, direct contact links, executive summary, and primary call-to-action buttons.
-3. **Key Impact Metrics**: Quantitative career metrics (8+ years experience, 40% incident acceleration, 500k+ IAM objects managed).
-4. **Professional Profile**: Executive narrative and four foundational pillars of systems engineering.
-5. **Professional Experience**: Chronological history detailing roles at **Zoetis**, **Direct Technology**, **Providence Health & Services**, and **Soundpath Health**.
-6. **Technical Projects**: Flagship enterprise initiatives (**ZRL Infrastructure Project 2026**, **Internal Analytics Toolkit 2023**, **IAM Automation System 2019**).
-7. **Technical Skills Matrix**: Categorical grid covering Languages & Scripting, Data & Infrastructure, Tools & Platforms, and Engineering Practices.
-8. **Education & Certifications**: Academic degrees (**University of Washington** BS Mathematics, **Bellevue College** Mathematics DTA) and professional credentials (**Snowflake**, **Microsoft**, **Atlassian**, **Scrum Alliance CSPO**, and **The Walt Disney Company** certifications).
-9. **Direct Contact**: Fast communication channels (Email with one-click clipboard copy, Telephone, LinkedIn, and GitHub).
-10. **Site Footer**: Formal copyright and back-to-top navigation.
+Official curriculum vitae (`portfolio/index.html`, `portfolio/css/style.css`, `portfolio/css/print.css`, `portfolio/js/main.js`) presented in a light-theme **ArXiv Preprint Monograph** aesthetic:
+
+- **Typography & Metadata**: Typeset with `EB Garamond` and `IBM Plex Mono`, booktabs-style data tables, and embedded Schema.org `Person` JSON-LD metadata.
+- **Print & PDF Export**: Dedicated print stylesheet (`portfolio/css/print.css`) and a one-click **PDF Export** button (`window.print()`) in both desktop and mobile navigation bars.
+- **Structured Clipboard Utilities**: One-click **Copy as JSON** actions on Professional Experience, Engineering Skills Matrix, and Education & Professional Accreditations, plus **Copy to Clipboard** on Keywords.
+
+#### Page Sections
+
+1. **Running Preprint Header**: Sticky desktop and mobile section navigation (`§1 Experience` through `§5 Keywords`) with PDF export control.
+2. **Masthead & Abstract**: Official title, affiliation (**Zoetis**, Seattle, WA), public links (LinkedIn, GitHub — personal email and phone number are intentionally omitted), portrait (`assets/profile.jpg`), and executive abstract.
+3. **§1 Professional Experience**: Chronological roles at **Zoetis**, **Direct Technology**, **Providence Health & Services**, and **Soundpath Health**.
+4. **§2 Technical Projects & Systems Architecture**: Flagship initiatives including **ZRL Infrastructure Project** (2026), **Internal Analytics Toolkit** (2023), and **IAM Automation System** (2019).
+5. **§3 Engineering Skills Matrix** (*Table 1*): Categorized breakdown across Languages, Data Infrastructure, Tools, and DevOps.
+6. **§4 Education & Professional Accreditations** (*Tables 2 & 3*): Academic degrees from the **University of Washington** (BS Mathematics) and **Bellevue College** (Mathematics DTA), plus 9 professional certifications from **Snowflake**, **Atlassian**, **Scrum Alliance** (CSPO), **Microsoft**, and **The Walt Disney Company**.
+7. **§5 Keywords**: Indexed domain and technology tags.
+8. **Preprint Footer**: Public links, back-to-top navigation, and dynamic copyright year.
+
+---
+
+### `/apps/` — APPS.EXE Application Hub
+
+Dynamic launcher (`apps/index.html`, `apps/apps.css`, `apps/apps.js`, `apps/arrive.js`) hosted at `https://carn.si/apps/`:
+
+- Auto-discovers application folders under `/apps/` via the GitHub Git Trees API (with a same-origin fallback), excluding `apps/.Archive/`.
+- Displays each application's title, description, tags, payload size, and latency, and launches directly into each standalone tool.
+
+#### Applications
+
+All applications run 100% client-side in the browser with no backend server:
+
+- **Dashboard Design Explorer** ([`apps/dashboard-design/100_dashboard_designs.html`](https://carn.si/apps/dashboard-design/100_dashboard_designs.html)) — Single-file explorer rendering one unified sample dataset across 100 distinct dashboard design philosophies, each paired with its own `SKILL.md` specification for AI agents.
+- **.har Analyzer & Sanitizer** ([`apps/har-analyzer/`](https://carn.si/apps/har-analyzer/)) — Client-side HTTP Archive (`.har`) inspector, issue detector, summary exporter, and configurable secret/PII sanitizer with browser export guides (includes unit tests in `apps/har-analyzer/test/har-analyzer.test.js`).
+- **Travel Planner (RC Travel)** ([`apps/rc-travel/`](https://carn.si/apps/rc-travel/)) — Offline-capable North America (US, Canada, Mexico) travel planner and map organizer bundling regional pixel/street maps and local manifests under `maps/`.
+- **Typist (rc-typing)** ([`apps/rc-typing/`](https://carn.si/apps/rc-typing/)) — Typing practice and WPM benchmark across prose, code, and symbol categories, featuring local run history, password-protected encrypted file vaults, and verifiable cryptographic `.json` completion certificates.
+
+---
+
+### LLM & Agent Discovery (`llms.txt`)
+
+Structured `llms.txt` manifests provide concise, machine-readable context for AI agents and crawlers across the site:
+
+- Root index: [`llms.txt`](llms.txt)
+- Section indexes: [`portfolio/llms.txt`](portfolio/llms.txt) and [`apps/llms.txt`](apps/llms.txt)
+- Per-application manifests: `apps/dashboard-design/llms.txt`, `apps/har-analyzer/llms.txt`, `apps/rc-travel/llms.txt`, and `apps/rc-typing/llms.txt`
 
 ---
 
@@ -36,39 +75,54 @@ A high-performance, accessible, and minimalist single-page static site engineere
 
 ```text
 rileycarney.github.io/
-├── .git/
 ├── CNAME                                    # Custom domain (carn.si)
-├── index.html                               # Root landing page (white logo bg + Hilbert curve "carn.si")
+├── LICENSE                                  # CC BY 4.0 license
+├── README.md                                # Repository documentation
+├── llms.txt                                 # Root LLM/agent discovery manifest
+├── index.html                               # Interactive 1D -> 2D Hilbert curve landing page
+├── websiteAnimation.gif                     # Site animation preview asset
 ├── css/
-│   └── landing.css                          # Landing page styles
+│   ├── landing.css                          # Landing stage styles
+│   └── loader.css                           # Shared page-loader styles
 ├── js/
-│   └── landing.js                           # White logo processor & 1D -> 2D Hilbert curve animation
+│   ├── landing.js                           # Logo processor, Hilbert curve renderer & controls
+│   └── loader.js                            # Shared page-loader controller
 ├── assets/
-│   ├── LogoReduced.jpg                      # Emblem rendered in monochrome white on landing page
-│   ├── profile.jpg                          # Official portrait photograph
-│   └── AGY-CLI-Blog---Wide.png              # Footer banner image
+│   ├── AGY-CLI-Blog---Wide.png              # Banner asset
+│   ├── LogoReduced.jpg                      # Emblem rendered in monochrome on landing page
+│   ├── apps-icon.png                        # Window transition icon for /apps/
+│   ├── logo-pixel.png                       # Loader emblem
+│   └── profile.jpg                          # Portrait photograph
 ├── portfolio/
-│   ├── index.html                           # Official CV & portfolio (Schema.org JSON-LD)
-│   ├── css/style.css                        # Complete design system & print stylesheet
-│   └── js/main.js                           # Navigation controller & utilities
-├── apps/
-│   ├── index.html                           # Dynamic application hub (APPS.EXE)
-│   ├── apps.css                             # Application hub styles
-│   ├── apps.js                              # GitHub tree discovery & runner engine
-│   ├── arrive.js                            # Pre-paint landing transition handoff
-│   ├── .Archive/is-it-true/                 # Archived code truthiness quiz
-│   ├── dashboard-design/                    # 100 Dashboard Designs
-│   ├── har-analyzer/                        # Client-side HAR Analyzer & Sanitizer
-│   ├── rc-travel/                           # Travel Planner
-│   └── rc-typing/                           # WPM typing benchmark
-└── README.md                                # Documentation
+│   ├── index.html                           # ArXiv preprint CV (Schema.org Person JSON-LD)
+│   ├── llms.txt                             # Portfolio LLM/agent manifest
+│   ├── assets/
+│   │   ├── check-icon.svg                   # Copy confirmation glyph
+│   │   ├── copy-icon.svg                    # JSON/clipboard copy glyph
+│   │   └── pdf-icon.svg                     # PDF export button glyph
+│   ├── css/
+│   │   ├── print.css                        # Print / PDF export stylesheet
+│   │   └── style.css                        # ArXiv preprint design system
+│   └── js/
+│       └── main.js                          # Scroll tracking, PDF export & JSON copy utilities
+└── apps/
+    ├── index.html                           # APPS.EXE dynamic application hub
+    ├── llms.txt                             # Application hub LLM/agent manifest
+    ├── apps.css                             # Application hub stylesheet
+    ├── apps.js                              # GitHub Git Trees discovery & launcher engine
+    ├── arrive.js                            # Pre-paint landing transition handoff
+    ├── .Archive/is-it-true/                 # Archived truthiness quiz (excluded from hub)
+    ├── dashboard-design/                    # 100 Dashboard Designs explorer + llms.txt
+    ├── har-analyzer/                        # Client-side .har Analyzer & Sanitizer + tests
+    ├── rc-travel/                           # Offline-capable North America Travel Planner
+    └── rc-typing/                           # Typing benchmark, encrypted vaults & .json certs
 ```
 
 ---
 
 ## Local Development & Preview
 
-No build step or node package installation required. Simply serve the directory with any local static server:
+No build step or package installation is required. Serve the repository root with any static HTTP server:
 
 ```powershell
 # Using Python
@@ -81,17 +135,24 @@ npx serve .
 Start-Process index.html
 ```
 
+To run the client-side `.har` Analyzer & Sanitizer unit tests (requires Node.js):
+
+```powershell
+node --test apps/har-analyzer/test/har-analyzer.test.js
+```
+
 ---
 
 ## Deployment
 
 Configured for continuous deployment via **GitHub Pages**:
+
 - **Branch**: `main`
-- **Folder**: `/ (root)`
-- **URL**: `https://carn.si` (`https://carn.si/portfolio/`, `https://carn.si/apps/...`)
+- **Source Folder**: `/ (root)`
+- **URLs**: `https://carn.si`, `https://carn.si/portfolio/`, `https://carn.si/apps/`
 
 ---
 
 ## License
 
-&copy; Riley Carney. All rights reserved.
+Licensed under the **Creative Commons Attribution 4.0 International** license ([`LICENSE`](LICENSE)). &copy; Riley Carney.
