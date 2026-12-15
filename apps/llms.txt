@@ -14,6 +14,7 @@ APPS.EXE presents a catalog of standalone browser-based utilities and interactiv
 ## Applications
 
 - [`dashboard-design/`](https://carn.si/apps/dashboard-design/100_dashboard_designs.html) — Interactive explorer of 100 dashboard design philosophies, each paired with a `SKILL.md` for AI agents.
+- [`website-design/`](https://carn.si/apps/website-design/100_website_designs.html) — Interactive explorer of 100 website design philosophies, each paired with a `SKILL.md` for AI agents.
 - [`har-analyzer/`](https://carn.si/apps/har-analyzer/) — Client-side HTTP Archive (`.har`) inspector, issue detector, and configurable sanitizer.
 - [`rc-travel/`](https://carn.si/apps/rc-travel/) — Offline-capable travel planning and map organizer for the US, Canada, and Mexico.
 - [`rc-typing/`](https://carn.si/apps/rc-typing/) — Typing practice app with WPM tracking, encrypted local vaults, and verifiable `.json` certificates.

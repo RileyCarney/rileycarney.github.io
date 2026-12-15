@@ -256,6 +256,102 @@ dialog.modal{color:var(--d-text);max-width:500px;width:calc(100% - 2rem);padding
 .loc-lb-img{max-width:100%;max-height:62vh;object-fit:contain;display:block;margin:0 auto;border:2px solid var(--d-border);background:#0c0c0c}
 .tbdg{position:fixed;right:.75rem;bottom:.75rem;z-index:50;width:24px;height:24px;display:block;user-select:none}.tbdg[hidden]{display:none}
 .toast{position:fixed;right:1rem;bottom:1rem;z-index:60;background:var(--d-accent);color:var(--af);border:2px solid var(--d-border);box-shadow:4px 4px 0 var(--d-accent2);padding:.5rem .85rem;font-size:.8rem;max-width:340px}
+.theme-pick{min-width:130px}
+.card.is-active{border-color:var(--d-accent2);box-shadow:6px 6px 0 var(--d-accent2)}
+.atlas-frame{border:3px solid var(--d-border);box-shadow:6px 6px 0 var(--d-border);background:#141414}
+html[data-ui="gartner"]{
+  --d-bg:#f5f7fa;
+  --d-surface:#ffffff;
+  --d-surface2:#eef2f7;
+  --d-text:#0f172a;
+  --d-muted:#475569;
+  --d-accent:#002856;
+  --d-accent2:#0072ce;
+  --d-border:#cbd5e1;
+  --d-font-head:'Inter',-apple-system,sans-serif;
+  --d-font-body:'Inter',-apple-system,sans-serif;
+  --d-font-mono:'IBM Plex Mono',monospace;
+  --d-radius:4px;
+  --d-shadow:none;
+  --ah:#001d40;--as:#e2eaf4;--af:#ffffff;
+  --ok:#15803d;--os:#ecfdf5;--wn:#b45309;--ws:#fffbeb;--dg:#b91c1c;--ds:#fef2f2;--in:#0072ce;--is:#eff6ff;
+}
+html[data-ui="gartner"] body{font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+html[data-ui="gartner"] h1,html[data-ui="gartner"] h2,html[data-ui="gartner"] h3,html[data-ui="gartner"] h4{text-transform:none;letter-spacing:-0.015em;color:var(--d-accent)}
+html[data-ui="gartner"] .ntab,html[data-ui="gartner"] .stab,html[data-ui="gartner"] .btn,html[data-ui="gartner"] .ch,html[data-ui="gartner"] .menu-item,html[data-ui="gartner"] .bg,html[data-ui="gartner"] .hn-tab,html[data-ui="gartner"] .seg button,html[data-ui="gartner"] .ring-in span{text-transform:none;letter-spacing:0}
+html[data-ui="gartner"] .kl,html[data-ui="gartner"] .bt,html[data-ui="gartner"] th,html[data-ui="gartner"] label.fld{text-transform:uppercase;letter-spacing:.05em}
+html[data-ui="gartner"] .hdr{background:var(--d-accent);color:#ffffff;border-bottom:3px solid var(--d-accent2)}
+html[data-ui="gartner"] .hdr .tpick,html[data-ui="gartner"] .hdr .seg,html[data-ui="gartner"] .hdr .btn{background:rgba(255,255,255,.12);color:#ffffff;border:1px solid rgba(255,255,255,.28);box-shadow:none}
+html[data-ui="gartner"] .hdr select option,html[data-ui="gartner"] .hdr select optgroup{background:var(--d-surface);color:var(--d-text)}
+html[data-ui="gartner"] .hdr .seg button{color:rgba(255,255,255,.8)}
+html[data-ui="gartner"] .hdr .seg button[aria-pressed="true"],html[data-ui="gartner"] .hdr .data-btn[aria-pressed="true"]{background:#ffffff;color:var(--d-accent);border-color:#ffffff}
+html[data-ui="gartner"] .hdr .back-lnk:hover,html[data-ui="gartner"] .hdr .btn:hover{background:var(--d-accent2);color:#ffffff;border-color:var(--d-accent2)}
+html[data-ui="gartner"] .nav{border-bottom:1px solid var(--d-border)}
+html[data-ui="gartner"] .ntab{color:var(--d-muted);font-weight:600;border-bottom:3px solid transparent}
+html[data-ui="gartner"] .ntab:hover{background:var(--d-surface2);color:var(--d-accent)}
+html[data-ui="gartner"] .ntab[aria-selected="true"]{background:transparent;color:var(--d-accent);border-bottom-color:var(--d-accent2);font-weight:700}
+html[data-ui="gartner"] .ncnt{border:1px solid var(--d-border);border-radius:3px}
+html[data-ui="gartner"] .subnav{border-bottom:1px solid var(--d-border);gap:.35rem;padding-bottom:.5rem}
+html[data-ui="gartner"] .stab{border:1px solid var(--d-border);box-shadow:none;border-radius:var(--d-radius);font-weight:600}
+html[data-ui="gartner"] .stab[aria-selected="true"]{background:var(--d-accent);color:#ffffff;border-color:var(--d-accent);box-shadow:none}
+html[data-ui="gartner"] .card,html[data-ui="gartner"] .dc,html[data-ui="gartner"] dialog.modal,html[data-ui="gartner"] .sub,html[data-ui="gartner"] .kb,html[data-ui="gartner"] .btn,html[data-ui="gartner"] .ch,html[data-ui="gartner"] .bn,html[data-ui="gartner"] .ring,html[data-ui="gartner"] .toast,html[data-ui="gartner"] .menu-pop,html[data-ui="gartner"] .map-dd,html[data-ui="gartner"] .wk-ev-abs,html[data-ui="gartner"] .ov-appt,html[data-ui="gartner"] .atlas-frame{box-shadow:none}
+html[data-ui="gartner"] .card,html[data-ui="gartner"] .dc,html[data-ui="gartner"] dialog.modal{border:1px solid var(--d-border);border-top:4px solid var(--d-accent)}
+html[data-ui="gartner"] .card.is-active{border-color:var(--d-accent2);border-top:4px solid var(--d-accent2);box-shadow:none}
+html[data-ui="gartner"] .sub,html[data-ui="gartner"] .seg,html[data-ui="gartner"] .ci,html[data-ui="gartner"] .fi,html[data-ui="gartner"] .srw,html[data-ui="gartner"] .bn,html[data-ui="gartner"] .menu-pop,html[data-ui="gartner"] .map-dd,html[data-ui="gartner"] .tw,html[data-ui="gartner"] .loc-thumb,html[data-ui="gartner"] .loc-strip img,html[data-ui="gartner"] .loc-lb-img,html[data-ui="gartner"] .hn-tabs{border:1px solid var(--d-border)}
+html[data-ui="gartner"] .kb{border:1px solid var(--d-border);border-top:3px solid var(--d-accent2);background:var(--d-surface)}
+html[data-ui="gartner"] .sh{border-bottom:3px solid var(--d-accent);padding-bottom:.6rem}
+html[data-ui="gartner"] .dh{border-bottom:1px solid var(--d-border)}
+html[data-ui="gartner"] .btn{font-weight:600;border:1px solid var(--d-border)}
+html[data-ui="gartner"] .btn:hover{border-color:var(--d-accent2);color:var(--d-accent)}
+html[data-ui="gartner"] .btn:active:not(:disabled){transform:none;box-shadow:none}
+html[data-ui="gartner"] .bp{background:var(--d-accent);color:#ffffff;border-color:var(--d-accent)}
+html[data-ui="gartner"] .bp:hover{background:var(--d-accent2);border-color:var(--d-accent2);color:#ffffff}
+html[data-ui="gartner"] .bgh{border-color:transparent}
+html[data-ui="gartner"] input,html[data-ui="gartner"] select,html[data-ui="gartner"] textarea{background:var(--d-surface);border:1px solid var(--d-border)}
+html[data-ui="gartner"] .ch{border:1px solid var(--d-border);font-weight:600}
+html[data-ui="gartner"] .ch[aria-pressed="true"],html[data-ui="gartner"] .ch.on{background:var(--d-accent);border-color:var(--d-accent);color:#ffffff}
+html[data-ui="gartner"] .pt{height:8px;border:1px solid var(--d-border)}
+html[data-ui="gartner"] .ring,html[data-ui="gartner"] .ring-in{border-radius:50%;border:1px solid var(--d-border)}
+html[data-ui="gartner"] .bg{border:1px solid var(--d-border)}
+html[data-ui="gartner"] th{background:var(--d-surface2);color:var(--d-accent);border-bottom:2px solid var(--d-accent);border-right:1px solid var(--d-border);font-weight:600}
+html[data-ui="gartner"] td{border-bottom:1px solid var(--d-border);border-right:1px solid var(--d-border)}
+html[data-ui="gartner"] th:last-child,html[data-ui="gartner"] td:last-child{border-right:0}
+html[data-ui="gartner"] tr:last-child td{border-bottom:0}
+html[data-ui="gartner"] .map-wrap{border:1px solid var(--d-border);border-radius:var(--d-radius)}
+html[data-ui="gartner"] .map-hud .kb,html[data-ui="gartner"] .map-lpanel,html[data-ui="gartner"] .map-gal,html[data-ui="gartner"] .map-ctrls,html[data-ui="gartner"] .map-tip,html[data-ui="gartner"] .map-scale,html[data-ui="gartner"] .map-layer,html[data-ui="gartner"] .map-pins{background:rgba(255,255,255,.94);color:var(--d-text);border:1px solid var(--d-border);box-shadow:none;border-radius:var(--d-radius)}
+html[data-ui="gartner"] .map-hud .kb{border-top:2px solid var(--d-accent2)}
+html[data-ui="gartner"] .map-hud .kb .kv,html[data-ui="gartner"] .map-lbody .lval{color:var(--d-accent)}
+html[data-ui="gartner"] .map-lbody{color:var(--d-text)}
+html[data-ui="gartner"] .map-ltabs,html[data-ui="gartner"] .map-gal-hdr{border-bottom:1px solid var(--d-border)}
+html[data-ui="gartner"] .map-ltab{border-right:1px solid var(--d-border)}
+html[data-ui="gartner"] .map-ltab:last-child{border-right:0}
+html[data-ui="gartner"] .map-ltab.act{background:var(--d-accent);color:#ffffff}
+html[data-ui="gartner"] .map-gal-item{background:var(--d-surface);border:1px solid var(--d-border);border-radius:var(--d-radius)}
+html[data-ui="gartner"] .map-gal-cap{color:var(--d-text)}
+html[data-ui="gartner"] .map-scale-bar{border-color:var(--d-accent)}
+html[data-ui="gartner"] .mpin-lbl{background:rgba(255,255,255,.94);color:var(--d-text);border:1px solid var(--d-border);box-shadow:none;border-radius:var(--d-radius)}
+html[data-ui="gartner"] .map-ctrls .btn{background:var(--d-surface2);color:var(--d-text);border-width:1px}
+html[data-ui="gartner"] .map-ctrls .btn:hover,html[data-ui="gartner"] .map-ctrls .btn.bp{background:var(--d-accent);color:#ffffff;border-color:var(--d-accent)}
+html[data-ui="gartner"] .hn-tab{border-right:1px solid var(--d-border);font-weight:600}
+html[data-ui="gartner"] .hn-tab:last-child{border-right:0}
+html[data-ui="gartner"] .hn-tab.act{background:var(--d-accent);color:#ffffff}
+html[data-ui="gartner"] .kb-col{border:1px solid var(--d-border);border-top:3px solid var(--d-accent);border-radius:var(--d-radius)}
+html[data-ui="gartner"] .kb-col.drag-over{border-color:var(--d-accent2);box-shadow:none}
+html[data-ui="gartner"] .kb-col-hdr{border-bottom:1px solid var(--d-border);color:var(--d-accent)}
+html[data-ui="gartner"] .kb-card{border:1px solid var(--d-border);border-radius:var(--d-radius)}
+html[data-ui="gartner"] .wk-vscroll,html[data-ui="gartner"] .ov-cal{border:1px solid var(--d-border);border-radius:var(--d-radius)}
+html[data-ui="gartner"] .wk-hdr-cell{border-right:1px solid var(--d-border);border-bottom:1px solid var(--d-border)}
+html[data-ui="gartner"] .wk-time-col{border-right:1px solid var(--d-border)}
+html[data-ui="gartner"] .wk-col{border-right:1px solid var(--d-border)}
+html[data-ui="gartner"] .wk-ev-abs,html[data-ui="gartner"] .ov-appt{background:var(--d-surface);border:1px solid var(--d-border);border-left:3px solid var(--d-accent2);border-radius:3px}
+html[data-ui="gartner"] .wk-ev-abs.blk-morning{border-left-color:#b45309}
+html[data-ui="gartner"] .wk-ev-abs.blk-afternoon{border-left-color:#0072ce}
+html[data-ui="gartner"] .wk-ev-abs.blk-evening{border-left-color:#002856}
+html[data-ui="gartner"] .ov-appt.sel{border-color:var(--d-accent2);box-shadow:none}
+html[data-ui="gartner"] .ov-dow-row{border-bottom:1px solid var(--d-border)}
+html[data-ui="gartner"] .ov-wk{border-bottom:1px solid var(--d-border)}
+html[data-ui="gartner"] .atlas-frame{border:1px solid var(--d-border);border-radius:var(--d-radius);background:var(--d-surface)}
+html[data-ui="gartner"] .toast{background:var(--d-accent);color:#ffffff;border:1px solid var(--d-accent2)}
 .pr-only{display:none}
 @media print{body{background:#fff;color:#000;font-size:10.5pt}.hdr,.nav,.tbdg,.toast,#storage-banner,main,dialog{display:none!important}.pr-only{display:block!important}.pr-s{break-inside:avoid;margin-bottom:10pt;border:1px solid #bbb;padding:8pt;border-radius:4pt}.pr-s h2{font-size:12pt;border-bottom:1px solid #999;padding-bottom:3pt;margin-bottom:5pt}.pr-b{display:inline-block;width:9pt;height:9pt;border:1px solid #333;margin-right:4pt;vertical-align:middle;text-align:center;line-height:8.5pt;font-size:8pt}table{font-size:9pt}th,td{border-color:#bbb;padding:3pt 5pt}}
 </style>
@@ -286,6 +382,13 @@ dialog.modal{color:var(--d-text);max-width:500px;width:calc(100% - 2rem);padding
   <select id="hdr-trip-select" class="tpick" aria-label="Select active trip"></select>
   <div class="seg" role="group" aria-label="Measurement units"><button type="button" id="unit-imperial" aria-pressed="true" title="Fahrenheit, fl oz, miles, mpg">Imperial</button><button type="button" id="unit-metric" aria-pressed="false" title="Celsius, ml, km, L/100km">Metric</button></div>
   <button type="button" id="btn-data" class="btn data-btn" aria-pressed="false" title="Data, export, import &amp; privacy">Data</button>
+ </div>
+ <div class="hctl hdr-right">
+  <label class="sr" for="hdr-theme-select">UI Style</label>
+  <select id="hdr-theme-select" class="tpick theme-pick" aria-label="Select UI style" title="Switch application UI style">
+   <option value="dark">Dark</option>
+   <option value="gartner">Gartner Analyst Report</option>
+  </select>
  </div>
 </div></header>
 <nav class="nav" aria-label="Primary travel planner sections"><div id="nav-tabs" class="nl" role="tablist"></div></nav>
@@ -471,7 +574,7 @@ const SC={
   if(Array.isArray(r.days))for(const d of r.days.slice(0,90))if(d&&isYMD(d.date))dm[d.date]=d;
   return{id:cleanId(r.id,48)||uid('trp'),name:cln(r.name,100)||'Untitled Trip',status:pick(r.status,['active','archived','template'],'active'),states,cityNotes:cln(r.cityNotes,200),start,end,transport:pick(r.transport,['fly','drive','train'],'fly'),party:rC(r.party,1,20,1),vibe:Array.isArray(r.vibe)?[...new Set(r.vibe.filter(v=>RF.vibes.includes(v)))]:['food','culture'],pace:pick(r.pace,['relaxed','balanced','packed'],'balanced'),laundry:!!r.laundry,lodging:pick(r.lodging,RF.lodg,'hotel'),climate:{band:pick(cm.band,['cold','cool','mild','warm','hot'],this.band(highC)),lowC,highC,rainPct:rC(cm.rainPct,0,100,dc.rainPct)},money:{dailyBudget:clamp(mo.dailyBudget,0,1e5,150),cashPct:rC(mo.cashPct,0,100,15),prepaidCost:clamp(mo.prepaidCost,0,5e5,0),healthInNetwork:mo.healthInNetwork!==false,rentalCar:!!mo.rentalCar,ownAutoCoversRental:!!mo.ownAutoCoversRental,cardHasCDW:!!mo.cardHasCDW},drive:{km:clamp(dr.km,0,5e4,400),kmPerL:clamp(dr.kmPerL,1,100,11.9),pricePerL:clamp(dr.pricePerL,0,20,.95)},needs:sArr(r.needs,80,n=>({id:idO(n,'nd'),type:cln(n?.type,60)||'Item',note:cln(n?.note,200),done:!!n?.done,status:pick(n?.status,['todo','doing','done'],n?.done?'done':'todo')})),docs:sArr(r.docs,80,d=>({id:idO(d,'dc'),name:cln(d?.name,100),digital:!!d?.digital,separate:!!d?.separate,carryOn:!!d?.carryOn})).filter(d=>d.name),checklist:sArr(r.checklist,200,c=>({id:idO(c,'ck'),category:pick(c?.category,['docs','money','packing','tech','offline','local','timeline'],'timeline'),title:cln(c?.title,160),dueOffsetDays:rC(c?.dueOffsetDays,-365,90,-1),done:!!c?.done,status:pick(c?.status,['todo','doing','done'],c?.done?'done':'todo'),critical:!!c?.critical})).filter(c=>c.title),packing:sArr(r.packing,300,p=>({id:idO(p,'pk'),name:cln(p?.name,100),qty:rC(p?.qty,1,99,1),category:pick(p?.category,['clothing','toiletries','tech','essentials','driving','organization','gear'],'essentials'),carryOnOnly:!!p?.carryOnOnly,bag:pick(p?.bag,[CO,'checked'],CO),ml:clamp(p?.ml,0,5000,0),packed:!!p?.packed,generated:!!p?.generated})).filter(p=>p.name),notes:sArr(r.notes,60,n=>({id:idO(n,'nt'),title:cln(n?.title,100)||'Note',body:sBody(n?.body,2000)})),closures:sArr(r.closures,60,c=>({id:idO(c,'cl'),date:isYMD(c?.date)?c.date:'',name:cln(c?.name,100)})).filter(c=>c.date&&c.name),days:this.syncDays(start,end,dm)}
  },
- sState(raw){const s=raw&&typeof raw==='object'?raw:{},g=s.settings||{},trips=sArr(s.trips,100,t=>this.sTrip(t));let aid=cleanId(g.activeTripId,48);if(!trips.some(t=>t.id===aid))aid=(trips.find(t=>t.status==='active')||trips[0])?.id||'';return{schema:1,settings:{units:pick(g.units,['imperial','metric'],U.def()),theme:pick(g.theme,['auto','light','dark'],'auto'),activeTripId:aid},traveler:this.sTrav(s.traveler),trips}}
+ sState(raw){const s=raw&&typeof raw==='object'?raw:{},g=s.settings||{},trips=sArr(s.trips,100,t=>this.sTrip(t));let aid=cleanId(g.activeTripId,48);if(!trips.some(t=>t.id===aid))aid=(trips.find(t=>t.status==='active')||trips[0])?.id||'';return{schema:1,settings:{units:pick(g.units,['imperial','metric'],U.def()),theme:pick(g.theme,['dark','gartner'],'dark'),activeTripId:aid},traveler:this.sTrav(s.traveler),trips}}
 };
 
 // Rules
@@ -840,7 +943,7 @@ function h(s,mp,...rest){
  const add=c=>{if(c==null||typeof c==='boolean')return;if(Array.isArray(c))c.forEach(add);else el.appendChild(c instanceof Node?c:document.createTextNode(String(c)))};
  kids.forEach(add);return el;
 }
-const clr=el=>{while(el.firstChild)el.removeChild(el.firstChild)},apn=(el,...k)=>el.append(...k.filter(c=>c!=null&&typeof c!=='boolean')),$=id=>document.getElementById(id),un=()=>S.settings.units,go=()=>{ST.save();render()};
+const clr=el=>{while(el.firstChild)el.removeChild(el.firstChild)},apn=(el,...k)=>el.append(...k.filter(c=>c!=null&&typeof c!=='boolean')),$=id=>document.getElementById(id),un=()=>S.settings.units,applyTheme=th=>{document.documentElement.dataset.ui=th==='gartner'?'gartner':'dark'},go=()=>{ST.save();render()};
 const on=(el,e,f)=>el.addEventListener(e,f),rm=(a,id)=>a.filter(x=>x.id!==id),cap=s=>s[0].toUpperCase()+s.slice(1);
 const dv=(c,...k)=>h('div.'+c,...k),str=(...k)=>h('strong',...k),btn=(l,fn,c='',x={})=>h('button',{type:'button',className:'btn '+c,on:{click:fn},...x},l);
 const sb=l=>h('button.btn.bp.bsm',{type:'submit'},l),fld=(l,el)=>h('label.fld',l,el),bdg=(t,c='muted',st=null)=>h('span',{className:'bg bg-'+c,style:st},t);
@@ -899,6 +1002,7 @@ function goTab(id){
 function buildTabs(){const n=$('nav-tabs');clr(n);for(const[id,l]of TABS)n.appendChild(h('button.ntab',{type:'button',role:'tab',id:'tab-'+id,'aria-selected':'false','aria-controls':'app-main',on:{click:()=>goTab(id)}},h('span',{id:'tl-'+id},l),h('span.ncnt',{id:'tc-'+id,hidden:true})))}
 function rHd(){
  const u=un();$('unit-imperial').setAttribute('aria-pressed',String(im(u)));$('unit-metric').setAttribute('aria-pressed',String(u==='metric'));
+ const tsEl=$('hdr-theme-select');if(tsEl)tsEl.value=S.settings.theme||'dark';
  const db=$('btn-data');if(db)db.setAttribute('aria-pressed',String(ui.tab==='data'));
  const s=$('hdr-trip-select');clr(s);const ts=S.trips.slice().sort((a,b)=>a.start.localeCompare(b.start));
  if(!ts.length){s.appendChild(h('option',{value:''},'No trips yet'));s.disabled=true}
@@ -952,6 +1056,7 @@ function tripMenu(t){
   h('button.menu-item',{type:'button',role:'menuitem',on:{click:keepScroll(()=>{ui.edId=t.id;ui.newTrip=false;render()})}},'Edit'),
   h('button.menu-item',{type:'button',role:'menuitem',on:{click:keepScroll(()=>dupTrip(t,false))}},'Copy'),
   h('button.menu-item',{type:'button',role:'menuitem',on:{click:keepScroll(()=>dupTrip(t,true))}},'Add as Template'),
+  h('button.menu-item',{type:'button',role:'menuitem',on:{click:keepScroll(()=>exportTripPresentation(t))}},'Export Presentation (.pdf)'),
   h('button.menu-item',{type:'button',role:'menuitem',on:{click:keepScroll(()=>{t.status=t.status==='archived'?'active':'archived';go()})}},t.status==='archived'?'Restore':'Archive'),
   h('button.menu-item',{type:'button',role:'menuitem',style:{color:'var(--dg)'},on:{click:keepScroll(()=>delTrip(t))}},'Delete')
  );
@@ -1166,7 +1271,7 @@ function renderTrips(m){
   const cn=(t.cityNotes||'').trim(),bm=cn.match(/(?:\b(?:Base|Address):\s*)(.+)$/i),addr=(bm?bm[1]:cn).split(/\s*(?:·|\||;|→|\n)\s*/)[0].trim();
   const s0=RF.sm[t.states[0]]||RF.states[0],city=t.name.split(',')[0].trim(),stCode=s0.code.includes('-')?s0.code.split('-')[1]:s0.code,ctyName=s0.country==='CA'?'Canada':s0.country==='MX'?'Mexico':'USA';
   const fullAddr=addr?[addr,city,stCode,ctyName].filter((x,i)=>x&&(i===0||!new RegExp('\\b'+x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b','i').test(addr))).join(', '):'';
-  return h('article.card.st',{style:isA?{borderColor:'var(--d-accent2)',boxShadow:'6px 6px 0 var(--d-accent2)'}:null},
+  return h('article.card.st'+(isA?'.is-active':''),
    rb(h('div',{style:{minWidth:'0',flex:'1'}},h('div',{style:{display:'flex',alignItems:'center',gap:'.25rem .5rem',flexWrap:'wrap',minWidth:'0'}},h('div',{style:{display:'flex',alignItems:'center',gap:'.35rem',minWidth:'0',maxWidth:'100%'}},modeIcon(t.transport,16),h('h3',{style:{margin:0,minWidth:0,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}},t.name)),h('span.sm.mn.mu',{style:{display:'inline-flex',alignItems:'center',whiteSpace:'nowrap',flexShrink:'0'}},`${fD(t.start,u)} → ${fD(t.end,u)}`)),fullAddr?h('div.sm.mu',{style:{display:'flex',alignItems:'center',gap:'.35rem',flexWrap:'wrap'}},h('span',fullAddr),h('button',{type:'button','aria-label':'Copy address',title:'Copy address',style:{border:'0',background:'transparent',boxShadow:'none',padding:'2px',minHeight:'0',color:'var(--d-text)',display:'inline-flex',alignItems:'center',justifyContent:'center',flexShrink:'0',cursor:'pointer'},on:{click:()=>copyTxt(fullAddr)}},copyIcon())):null),h('div.row',{style:{flexWrap:'nowrap',flexShrink:'0'}},isA?bdg('Selected','accent'):null,tripMenu(t),stIcon)),
    h('div',{style:{display:'flex',alignItems:'flex-end',gap:'.5rem'}},
     h('div.st.f1',{style:{gap:'.18rem'}},dv('rb.sm',h('span.mu','Readiness'),h('strong.mn',r.score+'%')),prog(r.score,r.score>=80?'ok':r.score<45?'warn':'')),
@@ -1823,7 +1928,7 @@ function renderDash(m){
  on(leftPanel,'pointerdown',e=>e.stopPropagation());
  on(leftPanel,'dblclick',e=>e.stopPropagation());
  on(leftPanel,'wheel',e=>e.stopPropagation());
- const areas=[['docs','Documents','#38bdf8'],['money','Money','#4ade80'],['packing','Packing Prep','#facc15'],['tech','Tech Gear','#a78bfa'],['offline','Offline Downloads','#fb923c'],['local','Home & Local','#f472b6'],['timeline','Timeline','#2dd4bf']];
+  const areas=S.settings.theme==='gartner'?[['docs','Documents','#002856'],['money','Money','#0072ce'],['packing','Packing Prep','#15803d'],['tech','Tech Gear','#b45309'],['offline','Offline Downloads','#475569'],['local','Home & Local','#0284c7'],['timeline','Timeline','#64748b']]:[['docs','Documents','#38bdf8'],['money','Money','#4ade80'],['packing','Packing Prep','#facc15'],['tech','Tech Gear','#a78bfa'],['offline','Offline Downloads','#fb923c'],['local','Home & Local','#f472b6'],['timeline','Timeline','#2dd4bf']];
  const areaLbl=O.fromEntries(areas);
  const NS='http://www.w3.org/2000/svg',pieSvg=document.createElementNS(NS,'svg');
  pieSvg.setAttribute('viewBox','0 0 180 180');pieSvg.setAttribute('width','108');pieSvg.setAttribute('height','108');
@@ -2374,6 +2479,524 @@ function buildPdf(t){
  for(let i=1;i<offs.length;i++)pdf+=String(offs[i]).padStart(10,'0')+' 00000 n \n';
  return pdf+`trailer\n<< /Size ${objs.length+1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
 }
+
+// Trip Presentation PDF (6-slide 16:9 deck)
+function buildPresData(t){
+ const u=un(),mCfg=mc(t),s0=RF.sm[t.states[0]]||RF.states[0],days=M.max(1,(dD(t.start,t.end)||0)+1),party=M.max(1,t.party||1);
+ const cn=(t.cityNotes||'').trim(),bm=cn.match(/(?:\b(?:Base|Address):\s*)(.+)$/i),addr=(bm?bm[1]:cn).split(/\s*(?:·|\||;|→|\n)\s*/)[0].trim();
+ const cityName=(t.name.split(',')[0]||s0.name).trim(),stCode=s0.code.includes('-')?s0.code.split('-')[1]:s0.code,ctyName=s0.country==='CA'?'Canada':s0.country==='MX'?'Mexico':'USA';
+ const fullAddr=addr?[addr,cityName,stCode,ctyName].filter((x,i)=>x&&(i===0||!new RegExp('\\b'+x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b','i').test(addr))).join(', '):'';
+ const regionLabel=(t.states||[]).map(c=>RF.sm[c]?.name||c).join(' | ');
+ const lodgingType=cap(String(t.lodging||'hotel').replace(/-/g,' & '));
+
+ // Gather stops and matching Locations DB records
+ const tripLocs=[],locSeen=new Set(),stopEntries=[];
+ const addLoc=l=>{if(!l)return;const k=l.name.toLowerCase();if(!locSeen.has(k)){locSeen.add(k);tripLocs.push(l)}};
+ (t.days||[]).forEach((d,di)=>{
+  for(const s of(d.stops||[])){
+   const loc=s.locationId?LDB.get(s.locationId):LOCS.find(l=>l.name.toLowerCase()===s.name.toLowerCase());
+   if(loc)addLoc(loc);
+   stopEntries.push({dayNum:di+1,date:d.date,stop:s,loc:loc||null});
+  }
+ });
+ const stSet=new Set(t.states||[]),cityLow=cityName.toLowerCase(),cnLow=cn.toLowerCase();
+ for(const l of LOCS){
+  const lc=(l.city||'').toLowerCase(),lcBase=lc.split(',')[0].trim();
+  if(stSet.has(l.stateCode)||(lc&&((cityLow&&lc.includes(cityLow))||(lcBase&&cnLow&&cnLow.includes(lcBase)))))addLoc(l);
+ }
+
+ const lodgLoc=tripLocs.find(l=>l.category==='lodging')||LOCS.find(l=>l.category==='lodging'&&stSet.has(l.stateCode));
+ const stayName=lodgLoc?lodgLoc.name:(addr?addr:`${t.name} (${lodgingType})`);
+
+ // Collect distinct saved images prioritizing city/scenic categories
+ const catRank={landmark:0,nature:1,culture:2,lodging:3,food:4,transit:5,other:6};
+ const imgPool=[],imgSeen=new Set();
+ const rankedLocs=tripLocs.slice().sort((a,b)=>(catRank[a.category]??9)-(catRank[b.category]??9));
+ for(const l of rankedLocs){
+  for(const a of(l.assets||[])){
+   if(a.type==='image'&&a.dataUrl&&!imgSeen.has(a.dataUrl)){
+    imgSeen.add(a.dataUrl);
+    imgPool.push({dataUrl:a.dataUrl,caption:a.caption||`${l.name}${l.city?' - '+l.city:''}`,locName:l.name});
+   }
+  }
+ }
+ const pic1=imgPool[0]||null,pic2=imgPool[1]||null;
+
+ const vibes=(t.vibe&&t.vibe.length?t.vibe:['culture','food']).map(v=>cap(v));
+ const paceInfo=RF.paces[t.pace]||RF.paces.balanced;
+ const weather=`${U.fmtT(t.climate.lowC,u)} to ${U.fmtT(t.climate.highC,u)} | ${t.climate.rainPct}% rain (${cap(t.climate.band)})`;
+ const dates=`${fDN(t.start,u)} to ${fDN(t.end,u)} (${days} day${days===1?'':'s'})`;
+
+ // Slide 2 description & highlights
+ const locCats=[...new Set(tripLocs.filter(l=>l.category!=='lodging').map(l=>cap(l.category)))];
+ const descParts=[
+  `${cityName} (${regionLabel}) sets the backdrop for this ${days}-day ${mCfg.l.toLowerCase()} trip for ${party} traveler${party===1?'':'s'} at a ${paceInfo.l.toLowerCase()} pace, focused on ${vibes.join(', ')}.`,
+  `Seasonal conditions are expected around ${U.fmtT(t.climate.lowC,u)} to ${U.fmtT(t.climate.highC,u)} with ${t.climate.rainPct}% rain probability.`,
+  tripLocs.length?`Includes ${tripLocs.length} curated local spot${tripLocs.length===1?'':'s'} spanning ${locCats.length?locCats.join(', '):'regional highlights'}.`:(cn?`Local base & notes: ${cn}.`:`Regional guidance: ${s0.drive}.`)
+ ];
+ if(t.notes&&t.notes.length&&t.notes[0].body)descParts.push(`${t.notes[0].title}: ${t.notes[0].body.slice(0,180)}`);
+
+ const vibeActs={
+  food:'Sample neighborhood bakeries, local lunch spots, and evening dining.',
+  outdoors:'Explore scenic trails, city parks, and golden-hour viewpoints.',
+  culture:'Visit landmark museums, historic districts, and local architecture.',
+  nightlife:'Catch live music, evening districts, and late-night cafes.',
+  adventure:'Plan active day excursions, overlooks, and regional routes.',
+  family:'Include interactive parks, casual markets, and flexible blocks.',
+  business:'Balance walkable dining and transit-friendly meeting hubs.'
+ };
+ const highlights=[];
+ for(const l of tripLocs){
+  if(highlights.length>=4)break;
+  if(l.category==='lodging'&&tripLocs.length>2)continue;
+  const noteSnip=l.notes?l.notes.split(/[.!?]/)[0].trim().slice(0,85):'';
+  highlights.push(`${l.name} (${cap(l.category)})${noteSnip?': '+noteSnip:''}`);
+ }
+ for(const v of (t.vibe||['food','culture','outdoors'])){
+  if(highlights.length>=5)break;
+  if(vibeActs[v])highlights.push(`${cap(v)}: ${vibeActs[v]}`);
+ }
+ if(highlights.length<4)highlights.push(`Local pace: up to ${paceInfo.ms} planned stops/day (${M.round(paceInfo.mm/60)}h active).`);
+
+ // Slides 3-5 activities across the city
+ const activities=[],actSeen=new Set();
+ const pushAct=it=>{const k=it.name.toLowerCase();if(!actSeen.has(k)){actSeen.add(k);activities.push(it)}};
+ for(const e of stopEntries){
+  const s=e.stop,l=e.loc,img=l?.assets?.find(a=>a.type==='image')?.dataUrl||'';
+  const flags=[s.open&&s.close&&`Open ${s.open}-${s.close}`,s.booking&&'Booking',s.outdoor&&'Outdoor',s.dogFriendly&&'Dog Friendly'].filter(Boolean);
+  const desc=l?.notes?l.notes.slice(0,175):(l?.city?`Located in ${l.city}.`:`${cap(s.block)} itinerary stop in ${cityName}.`);
+  pushAct({name:s.name,meta:`Day ${e.dayNum} | ${cap(s.block)} | ${s.minutes}m`,badges:flags,desc,imgDataUrl:img});
+ }
+ for(const l of tripLocs){
+  if(activities.length>=12)break;
+  if(l.category==='lodging'&&tripLocs.length>3)continue;
+  const img=l.assets?.find(a=>a.type==='image')?.dataUrl||'';
+  const flags=[l.open&&l.close&&`Open ${l.open}-${l.close}`,l.booking&&'Booking',l.outdoor&&'Outdoor',l.dogFriendly&&'Dog Friendly'].filter(Boolean);
+  const desc=l.notes?l.notes.slice(0,175):(l.tags?.length?`Highlights: ${l.tags.slice(0,4).join(', ')}.`:`Saved ${l.category} spot near ${l.city||cityName}.`);
+  pushAct({name:l.name,meta:`${cap(l.category)}${l.city?' | '+l.city:''} | ~${l.minutes||60}m`,badges:flags,desc,imgDataUrl:img});
+ }
+ const sugsList=[
+  [`${cityName} Morning Coffee & Bakery Walk`,'Morning | ~45m',['Food','Walkable'],`Start the day at a local roastery and bakery near ${stayName}.`],
+  [`${cityName} Historic & Cultural Landmarks`,'Morning | ~90m',['Culture','Outdoor'],`Tour key historic blocks, plazas, and architectural highlights in ${cityName}.`],
+  [`Local Market & Regional Lunch`,'Afternoon | ~60m',['Food','Local'],`Browse neighborhood market stalls and sample regional specialties.`],
+  [`Featured Museum or Gallery District`,'Afternoon | ~120m',['Culture','Indoor'],`Explore top galleries and regional exhibits during peak afternoon hours.`],
+  [`Scenic Park & Sunset Overlook`,'Evening | ~60m',['Outdoor','Scenic'],`Unwind along trails, waterfronts, or elevated viewpoints before dusk.`],
+  [`Evening Dining & Live Arts`,'Evening | ~90m',['Dining','Nightlife'],`Reserve dinner in a lively district followed by local music or theater.`]
+ ];
+ for(const[nm,mt,bd,ds]of sugsList){
+  if(activities.length>=6)break;
+  pushAct({name:nm,meta:mt,badges:bd,desc:ds,imgDataUrl:''});
+ }
+ const capped=activities.slice(0,12),perSlide=M.max(2,M.ceil(capped.length/3)),slides3to5=[];
+ for(let i=0;i<3;i++){
+  const startIdx=i*perSlide,chunk=capped.slice(startIdx,startIdx+perSlide);
+  const items=chunk.length?chunk:capped.slice(M.max(0,capped.length-2));
+  slides3to5.push({title:`Around ${cityName}: Locations & Activities`,subtitle:`Part ${i+1} of 3 | Curated itinerary stops & local picks`,items});
+ }
+
+ // Slide 6 cost summary
+ const sp=RL.moneySplit(t.money,days,party),gs=RL.gas(t.drive,party);
+ const prepaid=M.max(0,t.money.prepaidCost||0),dailyTotal=sp.tot,fuelIncluded=(t.transport==='drive'||t.money.rentalCar)?gs.cost:0;
+ const grandTotal=prepaid+dailyTotal+fuelIncluded,perPerson=grandTotal/party,perDay=grandTotal/days;
+ const cashPct=t.money.cashPct??15,cardPct=100-cashPct;
+ const rows=[
+  {label:'Prepaid Lodging & Transit',detail:`${lodgingType} & ${mCfg.l} reservations`,amt:prepaid},
+  {label:`Daily Spending (${days}d x ${party} @ ${U.usd(t.money.dailyBudget)}/day)`,detail:`Card ${U.usd(sp.card)} (${cardPct}%) | Cash ${U.usd(sp.cash)} (${cashPct}%)`,amt:dailyTotal},
+  {label:fuelIncluded>0?'Estimated Driving / Fuel':'Fuel (Excluded - No Car/Rental)',detail:fuelIncluded>0?`${U.fD(t.drive.km,u)} (${U.fmtF(gs.L,u)})`:`Optional estimate: ${U.usd2(gs.cost)}`,amt:fuelIncluded}
+ ];
+ const totalForPct=grandTotal>0?grandTotal:1;
+ const shares=[
+  {label:'Prepaid',amt:prepaid,pct:M.round(prepaid/totalForPct*100),rgb:'0.15 0.39 0.92'},
+  {label:'Daily Budget',amt:dailyTotal,pct:M.round(dailyTotal/totalForPct*100),rgb:'0.06 0.46 0.43'},
+  {label:'Fuel',amt:fuelIncluded,pct:M.max(0,100-M.round(prepaid/totalForPct*100)-M.round(dailyTotal/totalForPct*100)),rgb:'0.85 0.47 0.02'}
+ ];
+ const cov=RL.coverage(t).slice(0,3).map(c=>`[${c.sev.toUpperCase()}] ${c.t}`);
+ const ctys=RL.countries(t);
+ const currencyNote=[s0.tax,ctys.includes('CA')&&'Canada: CAD (C$)',ctys.includes('MX')&&'Mexico: MXN (MX$)'].filter(Boolean).join(' | ');
+
+ return{
+  tripName:t.name,cityName,regionLabel,dates,days,party,s0,
+  slide1:{stayName,tripName:t.name,lodgingType,fullAddr:fullAddr||lodgLoc?.city||regionLabel,cityName,regionLabel,dates,days,transport:mCfg.l,party,weather,picDataUrl:pic1?.dataUrl||'',picCaption:pic1?.caption||`${cityName} - Destination Overview`},
+  slide2:{cityName,regionLabel,picDataUrl:pic2?.dataUrl||'',picCaption:pic2?.caption||`${cityName} - Local Map & Highlights`,description:descParts.join(' '),highlights,facts:[`Dates: ${dates}`,`Transport: ${mCfg.l} | Lodging: ${lodgingType}`,`Weather: ${weather}`,`Tax / Advisory: ${s0.tax}`]},
+  slides3to5,
+  slide6:{days,party,prepaid,dailyTotal,fuelIncluded,grandTotal,perPerson,perDay,cashPct,cardPct,cashAmt:sp.cash,cardAmt:sp.card,rows,shares,cov,currencyNote}
+ };
+}
+
+function b64ToBytes(b64){
+ const bin=atob(b64),out=new Uint8Array(bin.length);
+ for(let i=0;i<bin.length;i++)out[i]=bin.charCodeAt(i);
+ return out;
+}
+function canvasToJpeg(cv){
+ const du=cv.toDataURL('image/jpeg',0.86),b64=du.split(',')[1]||'';
+ return{bytes:b64ToBytes(b64),w:cv.width,h:cv.height};
+}
+function dataUrlToJpeg(dataUrl,tw,th){
+ return new Promise(res=>{
+  if(!dataUrl)return res(null);
+  const img=new Image();
+  img.onerror=()=>res(null);
+  img.onload=()=>{
+   try{
+    const iw=img.naturalWidth||img.width||tw,ih=img.naturalHeight||img.height||th;
+    const cv=document.createElement('canvas');cv.width=tw;cv.height=th;
+    const ctx=cv.getContext('2d');if(!ctx)return res(null);
+    ctx.fillStyle='#0f172a';ctx.fillRect(0,0,tw,th);
+    const sc=M.max(tw/iw,th/ih),dw=iw*sc,dh=ih*sc;
+    ctx.drawImage(img,(tw-dw)/2,(th-dh)/2,dw,dh);
+    res(canvasToJpeg(cv));
+   }catch(_){res(null)}
+  };
+  img.src=dataUrl;
+ });
+}
+function renderCitySkylineJpeg(cityName,regionLabel,climate,tw=920,th=740){
+ try{
+  const cv=document.createElement('canvas');cv.width=tw;cv.height=th;
+  const ctx=cv.getContext('2d');if(!ctx)return null;
+  let h=2166136261;for(let i=0;i<cityName.length;i++){h^=cityName.charCodeAt(i);h=M.imul(h,16777619)}
+  const rnd=()=>{h^=h<<13;h^=h>>>17;h^=h<<5;return(h>>>0)/4294967296};
+  const warm=climate?.band==='hot'||climate?.band==='warm';
+  const g=ctx.createLinearGradient(0,0,0,th);
+  g.addColorStop(0,'#090d16');g.addColorStop(0.55,warm?'#1e293b':'#13203b');g.addColorStop(1,warm?'#7c2d12':'#1d4ed8');
+  ctx.fillStyle=g;ctx.fillRect(0,0,tw,th);
+  // Stars & atmospheric sun/moon glow
+  for(let i=0;i<55;i++){ctx.fillStyle=`rgba(255,255,255,${0.25+rnd()*0.65})`;ctx.fillRect(rnd()*tw,rnd()*th*0.48,2,2)}
+  const sx=tw*(0.65+rnd()*0.2),sy=th*0.28,rg=ctx.createRadialGradient(sx,sy,12,sx,sy,160);
+  rg.addColorStop(0,warm?'rgba(251,191,36,0.9)':'rgba(191,219,254,0.85)');rg.addColorStop(1,'rgba(255,255,255,0)');
+  ctx.fillStyle=rg;ctx.beginPath();ctx.arc(sx,sy,160,0,M.PI*2);ctx.fill();
+  // Distant mountain ridges
+  ctx.fillStyle='#172033';ctx.beginPath();ctx.moveTo(0,th*0.64);
+  for(let x=0;x<=tw;x+=80)ctx.lineTo(x,th*(0.52+rnd()*0.1));
+  ctx.lineTo(tw,th);ctx.lineTo(0,th);ctx.closePath();ctx.fill();
+  // City skyline silhouette + lit windows
+  const base=th*0.76;let bx=18;
+  while(bx<tw-20){
+   const bw=38+M.floor(rnd()*46),bh=90+M.floor(rnd()*210),by=base-bh;
+   ctx.fillStyle='#0b1220';ctx.fillRect(bx,by,bw,bh);
+   ctx.fillStyle='rgba(253,224,71,0.55)';
+   for(let wy=by+12;wy<base-16;wy+=16)for(let wx=bx+8;wx<bx+bw-10;wx+=12)if(rnd()>0.42)ctx.fillRect(wx,wy,5,7);
+   bx+=bw+6;
+  }
+  // Foreground waterfront & label strip
+  const fg=ctx.createLinearGradient(0,base,0,th);
+  fg.addColorStop(0,'#0f172a');fg.addColorStop(1,'#020617');
+  ctx.fillStyle=fg;ctx.fillRect(0,base,tw,th-base);
+  ctx.fillStyle='rgba(255,255,255,0.08)';ctx.fillRect(0,base,tw,2);
+  ctx.fillStyle='rgba(2,6,23,0.78)';ctx.fillRect(0,th-92,tw,92);
+  ctx.fillStyle='#f8fafc';ctx.font='bold 30px sans-serif';ctx.fillText(cityName.slice(0,32),28,th-48);
+  ctx.fillStyle='#94a3b8';ctx.font='16px monospace';ctx.fillText(regionLabel.slice(0,48),28,th-22);
+  return canvasToJpeg(cv);
+ }catch(_){return null}
+}
+function renderCityMapJpeg(data,tripLocs,tw=800,th=640){
+ try{
+  const cv=document.createElement('canvas');cv.width=tw;cv.height=th;
+  const ctx=cv.getContext('2d');if(!ctx)return null;
+  const s0=data.s0;
+  ctx.fillStyle='#0f172a';ctx.fillRect(0,0,tw,th);
+  // Subtle map grid
+  ctx.strokeStyle='rgba(148,163,184,0.14)';ctx.lineWidth=1;
+  for(let x=40;x<tw;x+=56){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,th);ctx.stroke()}
+  for(let y=40;y<th;y+=56){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(tw,y);ctx.stroke()}
+  // Stylized river & arterial avenues
+  ctx.strokeStyle='rgba(56,189,248,0.28)';ctx.lineWidth=18;ctx.beginPath();
+  ctx.moveTo(0,th*0.72);ctx.bezierCurveTo(tw*0.32,th*0.48,tw*0.62,th*0.82,tw,th*0.36);ctx.stroke();
+  ctx.strokeStyle='rgba(248,250,252,0.16)';ctx.lineWidth=2.5;
+  for(const[x1,y1,x2,y2]of[[0,th*0.34,tw,th*0.42],[tw*0.26,0,tw*0.36,th],[tw*0.68,0,tw*0.58,th]]){
+   ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+  }
+  // Center city marker
+  const cx=tw/2,cy=th/2-18;
+  const rg=ctx.createRadialGradient(cx,cy,6,cx,cy,130);
+  rg.addColorStop(0,'rgba(59,130,246,0.45)');rg.addColorStop(1,'rgba(59,130,246,0)');
+  ctx.fillStyle=rg;ctx.beginPath();ctx.arc(cx,cy,130,0,M.PI*2);ctx.fill();
+  ctx.fillStyle='#3b82f6';ctx.strokeStyle='#f8fafc';ctx.lineWidth=3;
+  ctx.beginPath();ctx.arc(cx,cy,10,0,M.PI*2);ctx.fill();ctx.stroke();
+  // Location pins
+  const pins=(tripLocs||[]).slice(0,6);
+  pins.forEach((l,i)=>{
+   const ang=i*(M.PI*2/M.max(1,pins.length))-0.4,px=FIN(l.lng)?M.max(60,M.min(tw-60,cx+(l.lng-s0.lng)*180)):cx+M.cos(ang)*140;
+   const py=FIN(l.lat)?M.max(60,M.min(th-100,cy-(l.lat-s0.lat)*180)):cy+M.sin(ang)*95;
+   ctx.fillStyle='#f59e0b';ctx.beginPath();ctx.arc(px,py,6,0,M.PI*2);ctx.fill();
+   ctx.fillStyle='#e2e8f0';ctx.font='bold 12px sans-serif';ctx.fillText(l.name.slice(0,22),px+10,py+4);
+  });
+  // Compass & coordinate footer
+  ctx.strokeStyle='rgba(248,250,252,0.5)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(tw-52,52,20,0,M.PI*2);ctx.stroke();
+  ctx.fillStyle='#f8fafc';ctx.font='bold 13px monospace';ctx.fillText('N',tw-57,46);
+  ctx.fillStyle='rgba(2,6,23,0.84)';ctx.fillRect(0,th-76,tw,76);
+  ctx.fillStyle='#f8fafc';ctx.font='bold 22px sans-serif';ctx.fillText(`${data.cityName} Area Map`,24,th-42);
+  ctx.fillStyle='#94a3b8';ctx.font='14px monospace';ctx.fillText(`${s0.lat.toFixed(2)}, ${s0.lng.toFixed(2)} | ${s0.name}`,24,th-18);
+  return canvasToJpeg(cv);
+ }catch(_){return null}
+}
+
+function assemblePresPdf(data,imgs={}){
+ const W=960,H=540,enc=new TextEncoder();
+ const clean=s=>String(s??'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/→/g,'->').replace(/[–—]/g,'-').replace(/[·•]/g,'|').replace(/×/g,'x').replace(/✓/g,'[x]').replace(/°/g,' deg ').replace(/[^\x20-\x7E]/g,' ').replace(/\s+/g,' ').trim();
+ const esc=s=>clean(s).replace(/\\/g,'\\\\').replace(/\(/g,'\\(').replace(/\)/g,'\\)');
+ const wrap=(txt,max,maxL=99)=>{
+  const ws=clean(txt).split(' ').filter(Boolean),ls=[];let cur='';
+  for(const w of ws){if(cur&&(cur.length+1+w.length)>max){ls.push(cur);cur=w}else cur=cur?cur+' '+w:w}
+  if(cur)ls.push(cur);
+  if(ls.length>maxL){ls.length=maxL;ls[maxL-1]=ls[maxL-1].slice(0,M.max(1,max-3))+'...'}
+  return ls.length?ls:[''];
+ };
+
+ // Binary PDF object builder preserving exact byte offsets for xref
+ const objs=['<< /Type /Catalog /Pages 2 0 R >>','','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Oblique >>'];
+ const imgMap=new Map(),imgEntries=[];
+ const regImg=img=>{
+  if(!img||!img.bytes||!img.bytes.length)return null;
+  if(imgMap.has(img))return imgMap.get(img);
+  const alias='Im'+(imgEntries.length+1),id=objs.length+1;
+  const head=enc.encode(`<< /Type /XObject /Subtype /Image /Width ${img.w} /Height ${img.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${img.bytes.length} >>\nstream\n`);
+  const tail=enc.encode('\nendstream');
+  const full=new Uint8Array(head.length+img.bytes.length+tail.length);
+  full.set(head,0);full.set(img.bytes,head.length);full.set(tail,head.length+img.bytes.length);
+  objs.push(full);
+  const info={alias,id};imgMap.set(img,info);imgEntries.push(info);
+  return info;
+ };
+
+ const pages=[];
+ const mkPage=()=>{
+  const ops=[],usedImgs=new Set();
+  const rect=(x,y,w,h,fill,stroke,lw=1)=>{
+   const py=H-y-h;let s='';
+   if(fill)s+=`${fill} rg `;
+   if(stroke)s+=`${stroke} RG ${lw} w `;
+   s+=`${x} ${py} ${w} ${h} re ${fill&&stroke?'B':fill?'f':'S'}`;
+   ops.push(s);
+  };
+  const txt=(str,x,y,font='F1',sz=12,rgb='0.06 0.09 0.16')=>{
+   if(!str)return;
+   ops.push(`BT /${font} ${sz} Tf ${rgb} rg 1 0 0 1 ${x} ${H-y} Tm (${esc(str)}) Tj ET`);
+  };
+  const txtBlock=(str,x,y,maxC,ld=16,font='F1',sz=11,rgb='0.2 0.25 0.33',maxL=6)=>{
+   const ls=wrap(str,maxC,maxL);
+   ls.forEach((l,i)=>txt(l,x,y+i*ld,font,sz,rgb));
+   return ls.length;
+  };
+  const drawImg=(img,x,y,w,h)=>{
+   const info=regImg(img);if(!info)return false;
+   usedImgs.add(info);
+   ops.push(`q ${w} 0 0 ${h} ${x} ${H-y-h} cm /${info.alias} Do Q`);
+   return true;
+  };
+  const header=(title,sub,num)=>{
+   rect(0,0,W,74,'0.06 0.09 0.16');
+   rect(0,74,W,3,'0.15 0.39 0.92');
+   txt(title,42,34,'F2',20,'0.97 0.98 0.99');
+   txt(sub,42,56,'F1',11,'0.58 0.64 0.72');
+   txt(`SLIDE ${num} / 6`,W-118,46,'F2',10,'0.38 0.65 0.98');
+  };
+  const footer=(num)=>{
+   rect(42,H-30,W-84,0.8,'0.8 0.84 0.88');
+   txt(`${data.tripName}  |  ${data.dates}`,42,H-14,'F1',9,'0.39 0.45 0.55');
+   txt(`${num} / 6`,W-68,H-14,'F2',9,'0.39 0.45 0.55');
+  };
+  return{ops,usedImgs,rect,txt,txtBlock,drawImg,header,footer};
+ };
+
+ // Slide 1: Place Staying + City Picture 1
+ {
+  const p=mkPage(),s1=data.slide1;
+  p.rect(0,0,W,H,'0.06 0.09 0.16');
+  p.rect(42,46,72,4,'0.23 0.51 0.96');
+  p.txt('TRIP PRESENTATION  |  ACCOMMODATION & DESTINATION',42,74,'F2',10,'0.58 0.76 0.99');
+  const titleLines=p.txtBlock(s1.stayName,42,126,24,36,'F2',29,'0.98 0.98 0.99',3);
+  const afterTitle=126+titleLines*36+8;
+  p.txt(`${s1.cityName}  (${s1.regionLabel})`,42,afterTitle,'F2',14,'0.38 0.65 0.98');
+  p.txtBlock(`Staying: ${s1.lodgingType} - ${s1.fullAddr}`,42,afterTitle+28,46,16,'F1',11,'0.8 0.84 0.89',2);
+  p.rect(42,350,410,126,'0.11 0.16 0.25','0.2 0.27 0.38',1);
+  p.txt('TRIP SNAPSHOT',60,374,'F2',10,'0.58 0.76 0.99');
+  p.txt(`Trip: ${clean(s1.tripName).slice(0,44)}`,60,398,'F2',11,'0.95 0.96 0.98');
+  p.txt(`Dates: ${s1.dates}`,60,418,'F1',10.5,'0.82 0.86 0.92');
+  p.txt(`Mode: ${s1.transport}  |  Party: ${s1.party}`,60,438,'F1',10.5,'0.82 0.86 0.92');
+  p.txt(`Climate: ${s1.weather}`,60,458,'F1',10.5,'0.82 0.86 0.92');
+
+  p.rect(476,46,442,430,'0.12 0.17 0.26','0.25 0.34 0.48',1.5);
+  if(!p.drawImg(imgs.slide1,484,54,426,380)){
+   p.rect(484,54,426,380,'0.15 0.22 0.34');
+   p.txt(s1.cityName,520,240,'F2',24,'0.95 0.97 0.99');
+  }
+  p.rect(484,434,426,34,'0.08 0.11 0.18');
+  p.txt(clean(s1.picCaption).slice(0,56),496,455,'F3',10,'0.8 0.85 0.9');
+  p.txt('1 / 6',W-68,H-16,'F2',9,'0.58 0.64 0.72');
+  pages.push(p);
+ }
+
+ // Slide 2: Second City Picture + What to Do Description
+ {
+  const p=mkPage(),s2=data.slide2;
+  p.rect(0,0,W,H,'0.97 0.98 0.99');
+  p.header(`Discover ${s2.cityName}`,`${s2.regionLabel}  |  City Guide & What to Do`,2);
+  p.rect(42,98,396,356,'1 1 1','0.84 0.88 0.92',1);
+  if(!p.drawImg(imgs.slide2,50,106,380,308)){
+   p.rect(50,106,380,308,'0.12 0.18 0.28');
+   p.txt(s2.cityName,150,260,'F2',20,'0.95 0.97 0.99');
+  }
+  p.txt(clean(s2.picCaption).slice(0,52),54,436,'F3',10,'0.35 0.42 0.52');
+
+  p.rect(458,98,460,136,'1 1 1','0.84 0.88 0.92',1);
+  p.txt('CITY OVERVIEW',476,120,'F2',10,'0.15 0.39 0.92');
+  p.txtBlock(s2.description,476,140,62,15,'F1',10.5,'0.15 0.2 0.28',6);
+
+  p.rect(458,248,460,206,'1 1 1','0.84 0.88 0.92',1);
+  p.txt(`WHAT TO DO IN ${clean(s2.cityName).toUpperCase().slice(0,26)}`,476,270,'F2',10,'0.15 0.39 0.92');
+  let hy=292;
+  for(const hl of s2.highlights.slice(0,5)){
+   p.rect(476,hy-7,6,6,'0.15 0.39 0.92');
+   const n=p.txtBlock(hl,490,hy,60,14,'F1',10,'0.15 0.2 0.28',2);
+   hy+=n*14+8;
+   if(hy>442)break;
+  }
+  p.rect(42,468,876,30,'0.93 0.95 0.98','0.84 0.88 0.92',0.8);
+  p.txt(s2.facts.slice(0,3).join('   |   ').slice(0,118),54,487,'F1',9.5,'0.25 0.32 0.42');
+  p.footer(2);
+  pages.push(p);
+ }
+
+ // Slides 3-5: Locations & Activities Around the City
+ data.slides3to5.forEach((sl,idx)=>{
+  const p=mkPage(),slideNum=3+idx;
+  p.rect(0,0,W,H,'0.97 0.98 0.99');
+  p.header(sl.title,sl.subtitle,slideNum);
+  const items=sl.items.slice(0,4),count=items.length,topY=96,gap=14,availH=H-44-topY,cardH=M.floor((availH-gap*(count-1))/count);
+  items.forEach((it,ci)=>{
+   const cy=topY+ci*(cardH+gap);
+   p.rect(42,cy,W-84,cardH,'1 1 1','0.82 0.86 0.91',1);
+   p.rect(42,cy,6,cardH,ci%2===0?'0.15 0.39 0.92':'0.06 0.46 0.43');
+   const thumb=it.imgDataUrl?imgs.thumbs?.[it.imgDataUrl]:null;
+   const hasThumb=thumb&&cardH>=82;
+   const textX=hasThumb?196:64,textMax=hasThumb?98:116;
+   if(hasThumb){
+    const tw=118,th=M.min(cardH-18,86);
+    p.drawImg(thumb,62,cy+M.floor((cardH-th)/2),tw,th);
+   }
+   p.txt(clean(it.name).slice(0,56),textX,cy+24,'F2',13.5,'0.06 0.09 0.16');
+   p.txt(clean([it.meta,it.badges?.join(' | ')].filter(Boolean).join('  -  ')).slice(0,95),textX,cy+42,'F2',9.5,'0.15 0.39 0.92');
+   const maxDescL=cardH>=110?3:2;
+   p.txtBlock(it.desc,textX,cy+60,textMax,14,'F1',10,'0.24 0.3 0.39',maxDescL);
+  });
+  p.footer(slideNum);
+  pages.push(p);
+ });
+
+ // Slide 6: Summary of Trip Cost Based on Estimates
+ {
+  const p=mkPage(),s6=data.slide6;
+  p.rect(0,0,W,H,'0.97 0.98 0.99');
+  p.header('Trip Cost Estimate Summary',`${data.cityName}  |  ${s6.days} day${s6.days===1?'':'s'} for ${s6.party} traveler${s6.party===1?'':'s'} (USD Estimates)`,6);
+
+  // 4 KPI Cards
+  const kpis=[
+   ['ESTIMATED GRAND TOTAL',U.usd2(s6.grandTotal),`${s6.days}d x ${s6.party} traveler${s6.party===1?'':'s'}`,'0.15 0.39 0.92'],
+   ['PER TRAVELER',U.usd2(s6.perPerson),'Total / party size','0.06 0.46 0.43'],
+   ['AVERAGE PER DAY',U.usd2(s6.perDay),'Grand total / trip days','0.39 0.4 0.95'],
+   ['CARD / CASH SPLIT',`${s6.cardPct}% / ${s6.cashPct}%`,`${U.usd(s6.cardAmt)} card | ${U.usd(s6.cashAmt)} cash`,'0.85 0.47 0.02']
+  ];
+  kpis.forEach((k,i)=>{
+   const kx=42+i*222;
+   p.rect(kx,96,210,82,'1 1 1','0.82 0.86 0.91',1);
+   p.rect(kx,96,210,4,k[3]);
+   p.txt(k[0],kx+14,118,'F2',9,'0.39 0.45 0.55');
+   p.txt(k[1],kx+14,146,'F2',19,'0.06 0.09 0.16');
+   p.txt(k[2],kx+14,166,'F1',9.5,'0.35 0.42 0.52');
+  });
+
+  // Left: Itemized Estimate Breakdown
+  p.rect(42,196,544,234,'1 1 1','0.82 0.86 0.91',1);
+  p.txt('ESTIMATED COST BREAKDOWN',60,220,'F2',10.5,'0.15 0.39 0.92');
+  p.rect(60,232,508,24,'0.93 0.95 0.98');
+  p.txt('CATEGORY',68,248,'F2',9,'0.25 0.32 0.42');
+  p.txt('ESTIMATE',492,248,'F2',9,'0.25 0.32 0.42');
+  s6.rows.forEach((r,i)=>{
+   const ry=262+i*42;
+   p.txt(clean(r.label).slice(0,56),68,ry+14,'F2',10.5,'0.08 0.12 0.2');
+   p.txt(clean(r.detail).slice(0,60),68,ry+29,'F1',9,'0.39 0.45 0.55');
+   p.txt(U.usd2(r.amt),492,ry+18,'F2',11,'0.08 0.12 0.2');
+   p.rect(60,ry+38,508,0.6,'0.88 0.91 0.94');
+  });
+  p.rect(60,392,508,28,'0.06 0.09 0.16');
+  p.txt('TOTAL ESTIMATED TRIP COST',70,410,'F2',10.5,'0.97 0.98 0.99');
+  p.txt(U.usd2(s6.grandTotal),486,410,'F2',12,'0.38 0.65 0.98');
+
+  // Right: Share Allocation Bar + Coverage & Currency Notes
+  p.rect(604,196,314,234,'1 1 1','0.82 0.86 0.91',1);
+  p.txt('COST ALLOCATION & NOTES',622,220,'F2',10.5,'0.15 0.39 0.92');
+  let bx=622;const barW=278;
+  s6.shares.forEach((sh,i)=>{
+   const sw=i===s6.shares.length-1?M.max(0,622+barW-bx):M.round(barW*sh.pct/100);
+   if(sw>0){p.rect(bx,236,sw,18,sh.rgb);bx+=sw}
+  });
+  let sy=274;
+  for(const sh of s6.shares){
+   p.rect(622,sy-8,8,8,sh.rgb);
+   p.txt(`${sh.label}: ${sh.pct}% (${U.usd(sh.amt)})`,636,sy,'F1',9.5,'0.15 0.2 0.28');
+   sy+=16;
+  }
+  p.rect(622,326,278,0.8,'0.88 0.91 0.94');
+  p.txt('COVERAGE & LOCAL TAX NOTES',622,344,'F2',9,'0.39 0.45 0.55');
+  let ny=360;
+  for(const c of s6.cov){
+   const n=p.txtBlock(c,622,ny,42,12,'F1',8.5,'0.25 0.32 0.42',2);
+   ny+=n*12+4;if(ny>415)break;
+  }
+  p.rect(42,442,876,54,'0.93 0.95 0.98','0.82 0.86 0.91',0.8);
+  p.txtBlock(`Tax & Currency Guidance: ${s6.currencyNote||'Verify local taxes, lodging resort fees, and payment card foreign transaction terms.'}`,56,462,122,14,'F1',9.5,'0.2 0.25 0.33',2);
+  p.footer(6);
+  pages.push(p);
+ }
+
+ const kids=[];
+ for(const pg of pages){
+  const st=pg.ops.join('\n'),sid=objs.length+1,pid=sid+1;
+  objs.push(`<< /Length ${st.length} >>\nstream\n${st}\nendstream`);
+  const xDict=pg.usedImgs.size?` /XObject << ${[...pg.usedImgs].map(i=>`/${i.alias} ${i.id} 0 R`).join(' ')} >>`:'';
+  objs.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >>${xDict} >> /Contents ${sid} 0 R >>`);
+  kids.push(`${pid} 0 R`);
+ }
+ objs[1]=`<< /Type /Pages /Kids [${kids.join(' ')}] /Count ${kids.length} >>`;
+
+ const chunks=[new Uint8Array([0x25,0x50,0x44,0x46,0x2D,0x31,0x2E,0x34,0x0A,0x25,0xE2,0xE3,0xCF,0xD3,0x0A])],offs=[0];
+ let totalLen=chunks[0].length;
+ const pushStr=s=>{const b=enc.encode(s);chunks.push(b);totalLen+=b.length};
+ objs.forEach((o,i)=>{
+  offs.push(totalLen);
+  pushStr(`${i+1} 0 obj\n`);
+  if(o instanceof Uint8Array){chunks.push(o);totalLen+=o.length;pushStr('\nendobj\n')}
+  else pushStr(`${o}\nendobj\n`);
+ });
+ const xref=totalLen;
+ let tail=`xref\n0 ${objs.length+1}\n0000000000 65535 f \n`;
+ for(let i=1;i<offs.length;i++)tail+=String(offs[i]).padStart(10,'0')+' 00000 n \n';
+ tail+=`trailer\n<< /Size ${objs.length+1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+ pushStr(tail);
+
+ const out=new Uint8Array(totalLen);let pos=0;
+ for(const c of chunks){out.set(c,pos);pos+=c.length}
+ return out;
+}
+
+async function exportTripPresentation(t){
+ try{
+  tst('Generating presentation .pdf…');
+  const data=buildPresData(t);
+  const s1Img=await dataUrlToJpeg(data.slide1.picDataUrl,920,740)||renderCitySkylineJpeg(data.cityName,data.regionLabel,t.climate);
+  const s2Img=await dataUrlToJpeg(data.slide2.picDataUrl,800,640)||renderCityMapJpeg(data,LOCS.filter(l=>(t.states||[]).includes(l.stateCode)||(l.city||'').toLowerCase().includes(data.cityName.toLowerCase())));
+  const thumbs=O.create(null);
+  const thumbUrls=[...new Set(data.slides3to5.flatMap(sl=>sl.items.map(it=>it.imgDataUrl)).filter(Boolean))];
+  for(const du of thumbUrls){const jp=await dataUrlToJpeg(du,320,240);if(jp)thumbs[du]=jp}
+  const pdfBytes=assemblePresPdf(data,{slide1:s1Img,slide2:s2Img,thumbs});
+  dl(pdfBytes,SC.fname(`${t.name}-presentation`,'pdf'),'application/pdf');
+  tst('Exported presentation .pdf');
+ }catch(e){
+  tst('Failed to export presentation .pdf');
+ }
+}
 // Print
 function rPr(t){
  const b=$('print-dossier');clr(b);if(!t)return;
@@ -2414,6 +3037,19 @@ function runTests(){
   ok(!badSvg&&!badJs&&loc.lat===90&&loc.lng===-180&&loc.tags.length===2&&loc.assets.length===3,'LocSan');
   ok(rt.assets.filter(a=>a.type==='image').length===2&&rt.assets[0].dataUrl===p1&&rt.assets[1].dataUrl===p2&&rt.assets[2].type==='note','LocImgRT');
  });
+ t('UI theme state sanitization',()=>{const g=SC.sState({settings:{theme:'gartner'}}),d=SC.sState({settings:{theme:'auto'}}),bad=SC.sState({settings:{theme:'neon'}});ok(g.settings.theme==='gartner'&&d.settings.theme==='dark'&&bad.settings.theme==='dark','Theme')});
+ t('Trip presentation PDF (6 slides & cost summary)',()=>{
+  const tr=smp(),minTr=mkT({name:'Empty Stop City',start:'2026-06-01',end:'2026-06-03',transport:'drive'});
+  const pd=buildPresData(tr),mp=buildPresData(minTr);
+  const dummyJpg={bytes:new Uint8Array([0xFF,0xD8,0xFF,0xE0,0x00,0x10,0x4A,0x46,0x49,0x46,0x00,0x01,0xFF,0xD9]),w:16,h:12};
+  const pdf=assemblePresPdf(pd,{slide1:dummyJpg,slide2:dummyJpg,thumbs:{}});
+  const txt=new TextDecoder('latin1').decode(pdf);
+  const days=(dD(tr.start,tr.end)||0)+1,sp=RL.moneySplit(tr.money,days,tr.party),gs=RL.gas(tr.drive,tr.party);
+  const expTot=(tr.money.prepaidCost||0)+sp.tot+((tr.transport==='drive'||tr.money.rentalCar)?gs.cost:0);
+  ok(pd.slides3to5.length===3&&pd.slides3to5.every(s=>s.items.length>=2)&&mp.slides3to5.length===3&&mp.slides3to5.every(s=>s.items.length>=2),'PresSlides');
+  ap(pd.slide6.grandTotal,expTot,0.01,'PresCost');
+  ok(txt.startsWith('%PDF-1.4')&&txt.trimEnd().endsWith('%%EOF')&&txt.includes('/Count 6')&&(txt.match(/\/Type \/Page\b/g)||[]).length===6&&txt.includes('/MediaBox [0 0 960 540]')&&txt.includes('/Subtype /Image')&&txt.includes('/DCTDecode')&&txt.includes('xref')&&txt.includes('startxref'),'PresPdf');
+ });
  return out;
 }
 const TEST_OK_ICON='data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0Ij48cmVjdCB4PSIxIiB5PSIxIiB3aWR0aD0iMjIiIGhlaWdodD0iMjIiIGZpbGw9IiMxMTJiMWEiIHN0cm9rZT0iIzRhZGU4MCIgc3Ryb2tlLXdpZHRoPSIyIi8+PHBvbHlsaW5lIHBvaW50cz0iNiAxMi41IDEwLjIgMTYuNyAxOCA3LjgiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzRhZGU4MCIgc3Ryb2tlLXdpZHRoPSIyLjgiIHN0cm9rZS1saW5lY2FwPSJzcXVhcmUiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiLz48L3N2Zz4=';
@@ -2447,7 +3083,7 @@ function renderAtlas(m){
  const src=window.location.protocol==='file:'?'./maps/index.html':'./maps/';
  apn(m,
   sh('Pixel Map Atlas','Offline North America pixel maps — regions, streets & vision roads.',rw(h('a.btn.bsm',{href:src,target:'_blank',rel:'noopener',style:{textDecoration:'none'}},'Open Full Page ↗'))),
-  h('iframe',{src,title:'North America Pixel Map Atlas',style:{width:'100%',height:'calc(100vh - 210px)',minHeight:'540px',border:'3px solid var(--d-border)',boxShadow:'6px 6px 0 var(--d-border)',background:'#141414',display:'block'}})
+  h('iframe.atlas-frame',{src,title:'North America Pixel Map Atlas',style:{width:'100%',height:'calc(100vh - 210px)',minHeight:'540px',display:'block'}})
  );
 }
 
@@ -2455,8 +3091,9 @@ function renderAtlas(m){
 const R={trips:renderTrips,dashboard:renderDash,locations:renderLocs,documents:renderDocs,plan:renderPlan,atlas:renderAtlas,data:renderData};
 function render(){if(dashTm){clearInterval(dashTm);dashTm=null}if(dashRaf){cancelAnimationFrame(dashRaf);dashRaf=null}rHd();const m=$('app-main');clr(m);(R[ui.tab]||renderTrips)(m)}
 function init(){
- ST.load();LDB.init();buildTabs();if(S.trips.length)ui.tab='dashboard';
+ ST.load();applyTheme(S.settings.theme);LDB.init();buildTabs();if(S.trips.length)ui.tab='dashboard';
  on($('hdr-trip-select'),'change',e=>{S.settings.activeTripId=e.target.value;ui.nbI=null;go()});
+ on($('hdr-theme-select'),'change',e=>{S.settings.theme=e.target.value==='gartner'?'gartner':'dark';applyTheme(S.settings.theme);tst('UI style: '+(S.settings.theme==='gartner'?'Gartner Analyst Report':'Dark'));go()});
  on($('unit-imperial'),'click',()=>{if(un()!=='imperial'){S.settings.units='imperial';tst('Imperial (°F, fl oz, mi, mpg)');go()}});
  on($('unit-metric'),'click',()=>{if(un()!=='metric'){S.settings.units='metric';tst('Metric (°C, ml, km, L/100km)');go()}});
  on($('btn-data'),'click',()=>{if(ui.tab==='data'){ui.tab=ui.prevTab&&ui.prevTab!=='data'?ui.prevTab:(S.trips.length?'dashboard':'trips');render()}else goTab('data')});
