@@ -157,6 +157,7 @@ h1,h2,h3,h4,th,.kl,.bt,.ntab,.btn,.bg,.ring-in span{text-transform:uppercase;let
 .wk-vscroll.itin-vscroll{max-height:640px}
 .wk-ev-del{border:0;background:transparent;color:var(--d-muted);cursor:pointer;padding:0 3px;line-height:1;font-size:.78rem;font-weight:700;min-height:0;flex-shrink:0}.wk-ev-del:hover{color:var(--dg)}
 .wk-slot.blk-sep{border-top:1.5px solid var(--d-accent2)}
+.wk-ev-abs.is-short{flex-direction:row;align-items:center;justify-content:space-between;padding:0 4px;gap:2px}.wk-ev-abs.is-short .wk-ev-name{flex:1;min-width:0}
 .ov-cal{border:2px solid var(--d-border);background:var(--d-surface2);overflow-x:auto}
 .ov-cal-in{min-width:640px}
 .ov-dow-row{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-bottom:2px solid var(--d-border);background:var(--d-surface2)}
@@ -2887,6 +2888,7 @@ function buildPlannerHourlyGrid(t,u,s0,td){
    const s=ev.s,dispS=M.max(CAL_START,M.min(CAL_END-SLOT_MIN,ev.start));
    const topPx=((dispS-CAL_START)/SLOT_MIN)*SLOT_H;
    const hPx=M.max(SLOT_H,((ev.end-ev.start)/SLOT_MIN)*SLOT_H)-2;
+   const isShort=(ev.end-ev.start)<=30;
    const wPct=100/ev.colTotal,lPct=ev.colIdx*wPct;
    const loc=s.locationId?LDB.get(s.locationId):LOCS.find(l=>l.name.toLowerCase()===s.name.toLowerCase());
    const tags=[];
@@ -2897,11 +2899,12 @@ function buildPlannerHourlyGrid(t,u,s0,td){
     if(s.transitMin!=null)tags.push(bdg(`+${s.transitMin}m`,'muted'));
     if(loc&&loc.assets.length)tags.push(bdg(`Assets (${loc.assets.length})`,'info'));
    }
+   const delBtn=h('button',{type:'button',className:'wk-ev-del',title:`Remove ${s.name}`,'aria-label':`Remove ${s.name}`,on:{click:e=>{e.stopPropagation();if(vscroll)ui.itinScroll=vscroll.scrollTop;day.stops=rm(day.stops,s.id);go()}}},'×');
    const evCard=h('div',{
     role:'button',
     tabindex:'0',
     draggable:'true',
-    className:'wk-ev-abs blk-'+s.block,
+    className:'wk-ev-abs blk-'+s.block+(isShort?' is-short':''),
     title:`${s.name} · ${fT(ev.start,u)}–${fT(ev.end,u)} (${s.minutes}m)${s.open&&s.close?` · Open ${s.open}–${s.close}`:''}${s.closedDates?` · Closed: ${s.closedDates}`:''} — Drag to move or click to edit`,
     style:{top:topPx+'px',height:hPx+'px',left:lPct+'%',width:`calc(${wPct}% - 2px)`},
     on:{
@@ -2918,9 +2921,9 @@ function buildPlannerHourlyGrid(t,u,s0,td){
      }
     }
    },
-    dv('wk-ev-top',h('span',`${fT(ev.start,u)}–${fT(ev.end,u)} (${s.minutes}m)`),h('button',{type:'button',className:'wk-ev-del',title:`Remove ${s.name}`,'aria-label':`Remove ${s.name}`,on:{click:e=>{e.stopPropagation();if(vscroll)ui.itinScroll=vscroll.scrollTop;day.stops=rm(day.stops,s.id);go()}}},'×')),
-    dv('wk-ev-name',s.name+(s.open&&s.close?` · ${s.open}–${s.close}`:'')),
-    tags.length?dv('wk-ev-tags',...tags):null
+    ...(isShort
+     ?[dv('wk-ev-name',s.name),delBtn]
+     :[dv('wk-ev-top',h('span',`${fT(ev.start,u)}–${fT(ev.end,u)} (${s.minutes}m)`),delBtn),dv('wk-ev-name',s.name+(s.open&&s.close?` · ${s.open}–${s.close}`:'')),tags.length?dv('wk-ev-tags',...tags):null])
    );
    layer.appendChild(evCard);
   }
