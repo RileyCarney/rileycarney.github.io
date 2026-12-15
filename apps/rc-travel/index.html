@@ -268,7 +268,14 @@ dialog.modal{color:var(--d-text);max-width:500px;width:calc(100% - 2rem);padding
 .loc-vid-url{font-size:.72rem;color:var(--d-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tbdg{position:fixed;right:.75rem;bottom:.75rem;z-index:50;width:24px;height:24px;display:block;user-select:none}.tbdg[hidden]{display:none}
 .toast{position:fixed;right:1rem;bottom:1rem;z-index:60;background:var(--d-accent);color:var(--af);border:2px solid var(--d-border);box-shadow:4px 4px 0 var(--d-accent2);padding:.5rem .85rem;font-size:.8rem;max-width:340px}
-.theme-pick{min-width:130px}
+.ui-dd-wrap{display:flex;flex-direction:column;gap:.45rem}
+.ui-dd-btn{display:flex;align-items:center;justify-content:space-between;gap:.6rem;width:100%;text-align:left;padding:.48rem .65rem}
+.ui-dd-panel{border:2px solid var(--d-border);background:var(--d-surface);padding:.6rem;box-shadow:4px 4px 0 var(--d-border);display:flex;flex-direction:column;gap:.55rem}
+.ui-dd-panel[hidden]{display:none}
+.ui-dd-bar{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem}
+.ui-sw-row{display:inline-flex;align-items:center;gap:3px;flex-shrink:0}
+.ui-sw{width:12px;height:12px;border:1px solid var(--d-border);display:inline-block;flex-shrink:0}
+.ui-row{cursor:pointer}.ui-row:hover td{background:var(--d-surface2)}.ui-row.is-sel td{background:var(--as)}
 .card.is-active{border-color:var(--d-accent2);box-shadow:6px 6px 0 var(--d-accent2)}
 .atlas-frame{border:3px solid var(--d-border);box-shadow:6px 6px 0 var(--d-border);background:#141414}
 html[data-ui="gartner"]{
@@ -363,8 +370,14 @@ html[data-ui="gartner"] .ov-appt.sel{border-color:var(--d-accent2);box-shadow:no
 html[data-ui="gartner"] .ov-dow-row{border-bottom:1px solid var(--d-border)}
 html[data-ui="gartner"] .ov-wk{border-bottom:1px solid var(--d-border)}
 html[data-ui="gartner"] .atlas-frame{border:1px solid var(--d-border);border-radius:var(--d-radius);background:var(--d-surface)}
+html[data-ui="gartner"] .ui-dd-panel{border:1px solid var(--d-border);border-radius:var(--d-radius);box-shadow:none}
+html[data-ui="gartner"] .ui-sw{border-radius:2px}
 html[data-ui="gartner"] .toast{background:var(--d-accent);color:#ffffff;border:1px solid var(--d-accent2)}
 .pr-only{display:none}
+@media(max-width:760px){
+ .hdr .hctl{width:100%;justify-content:space-between}
+ .hdr .tpick{order:-1;flex:1 0 100%;width:100%;min-width:0}
+}
 @media print{body{background:#fff;color:#000;font-size:10.5pt}.hdr,.nav,.tbdg,.toast,#storage-banner,main,dialog{display:none!important}.pr-only{display:block!important}.pr-s{break-inside:avoid;margin-bottom:10pt;border:1px solid #bbb;padding:8pt;border-radius:4pt}.pr-s h2{font-size:12pt;border-bottom:1px solid #999;padding-bottom:3pt;margin-bottom:5pt}.pr-b{display:inline-block;width:9pt;height:9pt;border:1px solid #333;margin-right:4pt;vertical-align:middle;text-align:center;line-height:8.5pt;font-size:8pt}table{font-size:9pt}th,td{border-color:#bbb;padding:3pt 5pt}}
 </style>
 <link rel="stylesheet" href="../../css/loader.css" />
@@ -376,15 +389,7 @@ html[data-ui="gartner"] .toast{background:var(--d-accent);color:#ffffff;border:1
   <a href="../" class="btn back-lnk" aria-label="Back to apps" title="Back to apps"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg></a>
   <label class="sr" for="hdr-trip-select">Active trip</label>
   <select id="hdr-trip-select" class="tpick" aria-label="Select active trip"></select>
-  <div class="seg" role="group" aria-label="Measurement units"><button type="button" id="unit-imperial" aria-pressed="true" title="Fahrenheit, fl oz, miles, mpg">Imperial</button><button type="button" id="unit-metric" aria-pressed="false" title="Celsius, ml, km, L/100km">Metric</button></div>
-  <button type="button" id="btn-data" class="btn data-btn" aria-pressed="false" title="Data, export, import &amp; privacy">Data</button>
- </div>
- <div class="hctl hdr-right">
-  <label class="sr" for="hdr-theme-select">UI Style</label>
-  <select id="hdr-theme-select" class="tpick theme-pick" aria-label="Select UI style" title="Switch application UI style">
-   <option value="dark">Dark</option>
-   <option value="gartner">Gartner Analyst Report</option>
-  </select>
+  <button type="button" id="btn-data" class="btn data-btn" aria-pressed="false" title="Settings, preferences, export, import &amp; privacy">Settings</button>
  </div>
 </div></header>
 <nav class="nav" aria-label="Primary travel planner sections"><div id="nav-tabs" class="nl" role="tablist"></div></nav>
@@ -1012,7 +1017,11 @@ const mc=t=>MC[t?.transport]||MC.fly;
 // Nav
 const TABS=[['dashboard','Dashboard'],['trips','Trips'],['plan','Planner'],['locations','Locations'],['documents','Documents'],['atlas','Atlas']];
 const PLAN_TABS=[['itinerary','Itinerary'],['packing','Packing'],['money','Money'],['timeline','Timeline'],['prep','Prep']];
-const ui={tab:'trips',planTab:'itinerary',prevTab:'dashboard',tf:'active',tfSet:{active:true,template:false,archived:false},tfOpen:false,edId:null,newTrip:false,pf:'all',packCat:'all',tlf:'all',nbI:null,tests:false,locCat:'all',locReg:'all',locQ:'',edLocId:null,newLoc:false,hnTab:'meds',kbCat:'all',calWk:0,calTripId:'',calScroll:null,ovYM:''};
+const UI_THEMES=[
+ {id:'dark',name:'Dark',category:'Brutalist / Mono',typography:'JetBrains Mono (uppercase headings)',palette:'Charcoal, Off-White, Purple',swatches:['#141414','#1f1f1f','#f2f2f2','#6b21a8'],description:'High-contrast dark monospace interface with sharp 0px corners, bold borders, and hard offset shadows.'},
+ {id:'gartner',name:'Gartner Analyst Report',category:'Editorial / Light',typography:'Inter + IBM Plex Mono',palette:'Cool Gray, Navy, Cobalt',swatches:['#f5f7fa','#ffffff','#002856','#0072ce'],description:'Light executive research-report layout with navy header bar, top-accented cards, flat borders, and subtle 4px rounding.'}
+];
+const ui={tab:'trips',planTab:'itinerary',prevTab:'dashboard',tf:'active',tfSet:{active:true,template:false,archived:false},tfOpen:false,edId:null,newTrip:false,pf:'all',packCat:'all',tlf:'all',nbI:null,tests:false,locCat:'all',locReg:'all',locQ:'',edLocId:null,newLoc:false,hnTab:'meds',kbCat:'all',calWk:0,calTripId:'',calScroll:null,ovYM:'',uiDdOpen:false,uiQ:''};
 function goTab(id){
  if(id==='itinerary'||id==='packing'||id==='money'||id==='timeline'){ui.tab='plan';ui.planTab=id;render();return}
  if(id==='tech'||id==='local'||id==='prep'){ui.tab='plan';ui.planTab='prep';render();return}
@@ -1021,8 +1030,6 @@ function goTab(id){
 }
 function buildTabs(){const n=$('nav-tabs');clr(n);for(const[id,l]of TABS)n.appendChild(h('button.ntab',{type:'button',role:'tab',id:'tab-'+id,'aria-selected':'false','aria-controls':'app-main',on:{click:()=>goTab(id)}},h('span',{id:'tl-'+id},l),h('span.ncnt',{id:'tc-'+id,hidden:true})))}
 function rHd(){
- const u=un();$('unit-imperial').setAttribute('aria-pressed',String(im(u)));$('unit-metric').setAttribute('aria-pressed',String(u==='metric'));
- const tsEl=$('hdr-theme-select');if(tsEl)tsEl.value=S.settings.theme||'dark';
  const db=$('btn-data');if(db)db.setAttribute('aria-pressed',String(ui.tab==='data'));
  const s=$('hdr-trip-select');clr(s);const ts=S.trips.slice().sort((a,b)=>a.start.localeCompare(b.start));
  if(!ts.length){s.appendChild(h('option',{value:''},'No trips yet'));s.disabled=true}
@@ -2615,10 +2622,53 @@ function doImport(txt){
 }
 function renderData(m){
  const t=ST.trip(),mCfg=t?mc(t):null,kb=(J.stringify(S).length/1024).toFixed(1),ls=LDB.stats(),pa=h('textarea',{placeholder:'Or paste exported JSON here…'});
+ const u=un(),curThemeId=S.settings.theme==='gartner'?'gartner':'dark',curTheme=UI_THEMES.find(x=>x.id===curThemeId)||UI_THEMES[0];
+ const swRow=sws=>h('span.ui-sw-row',...sws.map(c=>h('span.ui-sw',{style:{background:c},title:c,'aria-hidden':'true'})));
+ const unitSeg=h('div.seg',{role:'group','aria-label':'Measurement units'},
+  h('button',{type:'button',id:'unit-imperial','aria-pressed':String(im(u)),title:'Fahrenheit, fl oz, miles, mpg',on:{click:()=>{if(un()!=='imperial'){S.settings.units='imperial';tst('Imperial (°F, fl oz, mi, mpg)');go()}}}},'Imperial'),
+  h('button',{type:'button',id:'unit-metric','aria-pressed':String(u==='metric'),title:'Celsius, ml, km, L/100km',on:{click:()=>{if(un()!=='metric'){S.settings.units='metric';tst('Metric (°C, ml, km, L/100km)');go()}}}},'Metric')
+ );
+ const unitRow=rw(unitSeg,h('span.sm.mu',im(u)?'°F · fl oz · mi · mpg':'°C · ml · km · L/100km'));
+ const uiCaret=h('span.sm.mu',ui.uiDdOpen?'▲':'▼');
+ const uiBtn=h('button',{type:'button',id:'ui-style-trigger',className:'btn ui-dd-btn','aria-expanded':String(ui.uiDdOpen),'aria-controls':'ui-style-panel'},
+  rw(swRow(curTheme.swatches),str(curTheme.name),bdg(curTheme.category,'info')),
+  rw(h('span.sm.mu',curTheme.palette),uiCaret)
+ );
+ const uiSearch=h('input',{type:'search',value:ui.uiQ,placeholder:'Search UI styles by name, category, typography, palette, or description…','aria-label':'Search UI styles'});
+ const uiCnt=h('span.sm.mu');
+ const uiTbody=h('tbody');
+ const uiPanel=h('div',{id:'ui-style-panel',className:'ui-dd-panel',hidden:!ui.uiDdOpen},
+  dv('ui-dd-bar',dv('f1',uiSearch),uiCnt),
+  dv('tw',h('table',h('thead',h('tr',h('th','UI Style'),h('th','Category'),h('th','Typography & Palette'),h('th','Description'),h('th','Action'))),uiTbody))
+ );
+ const setUiTheme=item=>{S.settings.theme=item.id;applyTheme(item.id);ui.uiDdOpen=false;tst('UI style: '+item.name);go()};
+ const drawUiRows=()=>{
+  const q=ui.uiQ.trim().toLowerCase();
+  const list=q?UI_THEMES.filter(x=>`${x.name} ${x.category} ${x.typography} ${x.palette} ${x.description}`.toLowerCase().includes(q)):UI_THEMES;
+  uiCnt.textContent=`Showing ${list.length} of ${UI_THEMES.length}`;
+  clr(uiTbody);
+  if(!list.length){uiTbody.appendChild(h('tr',h('td',{colspan:'5',className:'sm mu'},`No UI styles match "${ui.uiQ}".`)));return}
+  for(const item of list){
+   const isSel=item.id===curThemeId;
+   uiTbody.appendChild(h('tr',{className:'ui-row'+(isSel?' is-sel':''),on:{click:e=>{if(!e.target.closest('button'))setUiTheme(item)}}},
+    h('td',rw(swRow(item.swatches),str(item.name),isSel?bdg('Active','ok'):null)),
+    h('td',bdg(item.category,isSel?'accent':'muted')),
+    h('td',h('div.sm',item.typography),h('div.sm.mu',item.palette)),
+    h('td',h('span.sm',item.description)),
+    h('td',btn(isSel?'Active':'Select',()=>setUiTheme(item),isSel?'bsm bok-btn':'bsm bp',{'aria-pressed':String(isSel)}))
+   ));
+  }
+ };
+ drawUiRows();
+ on(uiBtn,'click',()=>{ui.uiDdOpen=!ui.uiDdOpen;uiPanel.hidden=!ui.uiDdOpen;uiBtn.setAttribute('aria-expanded',String(ui.uiDdOpen));uiCaret.textContent=ui.uiDdOpen?'▲':'▼';if(ui.uiDdOpen)uiSearch.focus()});
+ on(uiSearch,'input',e=>{ui.uiQ=e.target.value;drawUiRows()});
+ on(uiPanel,'keydown',e=>{if(e.key==='Escape'){e.stopPropagation();ui.uiDdOpen=false;uiPanel.hidden=true;uiBtn.setAttribute('aria-expanded','false');uiCaret.textContent='▼';uiBtn.focus()}});
+ const uiDdWrap=dv('ui-dd-wrap',uiBtn,uiPanel);
  const fIn=h('input',{type:'file',accept:'.json,application/json',on:{change:e=>{const f=e.target.files?.[0];if(!f)return;if(f.size>MAXB){tst('Rejected: > 2 MB limit.');e.target.value='';return}const r=new FileReader();r.onload=()=>doImport(String(r.result||''));r.onerror=()=>tst('Read failed.');r.readAsText(f);e.target.value=''}}});
  const lfIn=h('input',{type:'file',accept:'.json,application/json',on:{change:e=>{const f=e.target.files?.[0];if(!f)return;if(f.size>MAX_LOC_JSON){tst('Rejected: > 50 MB limit.');e.target.value='';return}const r=new FileReader();r.onload=()=>doImportLocs(String(r.result||''));r.onerror=()=>tst('Read failed.');r.readAsText(f);e.target.value=''}}});
  m.append(
-  sh('Data and Privacy',`localStorage: ${kb} KB · Locations IndexedDB: ${ls.count} loc(s), ${ls.images} image(s) (${fmtBytes(ls.bytes)})${t?` · Active: ${t.name} (${mCfg.l})`:''}. Zero network requests.`),
+  sh('Settings and Privacy',`localStorage: ${kb} KB · Locations IndexedDB: ${ls.count} loc(s), ${ls.images} image(s) (${fmtBytes(ls.bytes)})${t?` · Active: ${t.name} (${mCfg.l})`:''}. Zero network requests.`),
+  sec('Preferences',fld('Measurement Units',unitRow),dv('st',{style:{gap:'.22rem'}},h('label.fld',{for:'ui-style-trigger'},'UI Style Directory'),uiDdWrap)),
   crd({style:{borderLeft:'4px solid var(--ac)'}},h('h3','Privacy, Security & Disclaimer'),h('p.sm',str('Never store ID numbers, SSNs, or card numbers. '),'Trip data is saved in localStorage and location assets (base64 images) in IndexedDB. Store only expiry dates, nicknames & notes.'),h('p.sm.mu.m0','Disclaimer: TSA/border rules, REAL ID & passport checks, public holidays, sun times & driving notes are guidance only — verify with official sources.')),
   g2(
    sec('Export & Print',rw(btn('Export All Trips (JSON)',()=>{dl(J.stringify(S,null,2),SC.fname('rc-travel-'+tdy(),'json'),'application/json');tst('Exported backup.')},'bp'),btn('Export Locations DB (JSON)',()=>{dl(J.stringify({schema:1,locations:LOCS},null,2),SC.fname('rc-travel-locations-'+tdy(),'json'),'application/json');tst('Exported locations DB.')},'',{disabled:!LOCS.length}),btn('Export Active Trip',()=>{if(t){dl(J.stringify({schema:1,singleTrip:true,trip:t},null,2),SC.fname(t.name,'json'),'application/json');tst('Exported trip.')}},'',{disabled:!t}),btn('Export Calendar (.ics)',()=>{if(t){dl(RL.buildICS(t),SC.fname(t.name,'ics'),'text/calendar');tst('Exported .ics')}},'',{disabled:!t}),btn('Print Trip Dossier',()=>{if(t){rPr(t);window.print()}},'',{disabled:!t}))),
@@ -3275,9 +3325,6 @@ function render(){if(dashTm){clearInterval(dashTm);dashTm=null}if(dashRaf){cance
 function init(){
  ST.load();applyTheme(S.settings.theme);LDB.init();buildTabs();if(S.trips.length)ui.tab='dashboard';
  on($('hdr-trip-select'),'change',e=>{S.settings.activeTripId=e.target.value;ui.nbI=null;go()});
- on($('hdr-theme-select'),'change',e=>{S.settings.theme=e.target.value==='gartner'?'gartner':'dark';applyTheme(S.settings.theme);tst('UI style: '+(S.settings.theme==='gartner'?'Gartner Analyst Report':'Dark'));go()});
- on($('unit-imperial'),'click',()=>{if(un()!=='imperial'){S.settings.units='imperial';tst('Imperial (°F, fl oz, mi, mpg)');go()}});
- on($('unit-metric'),'click',()=>{if(un()!=='metric'){S.settings.units='metric';tst('Metric (°C, ml, km, L/100km)');go()}});
  on($('btn-data'),'click',()=>{if(ui.tab==='data'){ui.tab=ui.prevTab&&ui.prevTab!=='data'?ui.prevTab:(S.trips.length?'dashboard':'trips');render()}else goTab('data')});
  on($('nav-tabs'),'keydown',e=>{if(!['ArrowRight','ArrowLeft','Home','End'].includes(e.key))return;const i=TABS.findIndex(t=>t[0]===ui.tab),n=e.key==='ArrowRight'?(i+1)%TABS.length:e.key==='ArrowLeft'?(i-1+TABS.length)%TABS.length:e.key==='Home'?0:TABS.length-1;e.preventDefault();goTab(TABS[n][0]);$('tab-'+TABS[n][0])?.focus()});
  on(document,'click',e=>{if(!e.target.closest('.menu-wrap'))closeMenus()});
