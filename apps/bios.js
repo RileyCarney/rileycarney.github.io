@@ -155,6 +155,9 @@
 
     var proto = (window.location && window.location.protocol) || 'https:';
     var platform = (navigator && navigator.platform) || 'Web';
+    var ua = (navigator && navigator.userAgent) || '';
+    var osName = /Windows/i.test(ua) ? 'Windows' : /Android/i.test(ua) ? 'Android' : /iPhone|iPad|iPod/i.test(ua) ? 'iOS' : /Mac/i.test(ua) ? 'macOS' : /Linux|X11/i.test(ua) ? 'Linux' : platform;
+    var okEnv = window.innerWidth > 0 && window.innerHeight > 0;
     var viewport = window.innerWidth + 'x' + window.innerHeight;
 
     var steps = [
@@ -164,14 +167,14 @@
       { delay: 265, label: 'SECURITY       : ', value: 'CSP Enforced, Primarily Client-Side', tag: '' },
       { delay: 325, label: 'DISCOVERY      : ', value: '/portfolio/, /apps/', tag: '' },
       { delay: 445, type: 'mem' },
-      { delay: 780, label: 'MOUNT /apps/   : ', value: 'dashboard-design — 100 Dashboard Philosophies', tag: '[OK]' },
-      { delay: 840, label: 'MOUNT /apps/   : ', value: 'general-design — Multi-Discipline Design Specs', tag: '[OK]' },
-      { delay: 900, label: 'MOUNT /apps/   : ', value: 'website-design — 100 Website Design Archetypes', tag: '[OK]' },
-      { delay: 960, label: 'MOUNT /apps/   : ', value: 'har-analyzer — HTTP Archive Inspector & Sanitizer', tag: '[OK]' },
-      { delay: 1020, label: 'MOUNT /apps/   : ', value: 'rc-travel — Offline North America Trip Planner', tag: '[OK]' },
-      { delay: 1080, label: 'MOUNT /apps/   : ', value: 'rc-typing — WPM Benchmark & Signed Certificates', tag: '[OK]' },
-      { delay: 1140, label: 'MOUNT /apps/   : ', value: 'to-do-list — Encrypted Folder Task Organizer', tag: '[OK]' },
-      { delay: 1210, label: 'CLIENT ENV     : ', value: platform + ' | ' + viewport + ' | ' + proto.replace(':', ''), tag: '[OK]' },
+      { delay: 780, label: 'MOUNT /apps/   : ', value: 'dashboard-design | 100 Dashboard Philosophies', tag: '[OK]' },
+      { delay: 840, label: 'MOUNT /apps/   : ', value: 'general-design | Multi-Discipline Design Specs', tag: '[OK]' },
+      { delay: 900, label: 'MOUNT /apps/   : ', value: 'website-design | 100 Website Design Archetypes', tag: '[OK]' },
+      { delay: 960, label: 'MOUNT /apps/   : ', value: 'har-analyzer | HTTP Archive Inspector & Sanitizer', tag: '[OK]' },
+      { delay: 1020, label: 'MOUNT /apps/   : ', value: 'rc-travel | Offline North America Trip Planner', tag: '[OK]' },
+      { delay: 1080, label: 'MOUNT /apps/   : ', value: 'rc-typing | WPM Benchmark & Signed Certificates', tag: '[OK]' },
+      { delay: 1140, label: 'MOUNT /apps/   : ', value: 'to-do-list | Encrypted Folder Task Organizer', tag: '[OK]' },
+      { delay: 1210, label: 'CLIENT ENV     : ', value: osName + ', ' + viewport + ', ' + proto.replace(':', ''), tag: okEnv ? '[OK]' : '[FAIL]', tagKind: okEnv ? '' : 'warn' },
       { delay: 1290, label: 'APPS.EXE       : ', value: 'Initializing desktop environment...', tag: '[READY]' }
     ];
 

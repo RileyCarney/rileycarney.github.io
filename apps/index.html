@@ -24,14 +24,12 @@
     rel="stylesheet"
   />
   <link rel="stylesheet" href="apps.css" />
+  <link rel="stylesheet" href="calendar/calendar.css" />
   <script src="bios.js"></script>
 </head>
 <body>
   <div id="bios-boot-screen" class="bios-boot-screen" role="status" aria-live="polite" aria-label="System BIOS boot sequence" aria-hidden="true">
     <div class="bios-boot-inner">
-      <div class="bios-header">
-        <span class="bios-brand">BIOS v2.6</span>
-      </div>
       <div id="bios-log" class="bios-log"></div>
       <div class="bios-footer">
         <span id="bios-status" class="bios-status">RUNNING DIAGNOSTICS...<span class="bios-cursor" aria-hidden="true">_</span></span>
@@ -554,13 +552,13 @@
         aria-label="Open Shell Menu"
       >
         <svg class="pixel-shell-icon" viewBox="0 0 16 16" width="16" height="16" shape-rendering="crispEdges" aria-hidden="true">
-          <rect x="1" y="2" width="14" height="12" fill="var(--d-border)" />
-          <rect x="2" y="3" width="12" height="2" fill="var(--d-accent)" />
-          <rect x="2" y="5" width="12" height="8" fill="#111111" />
-          <rect x="4" y="7" width="1" height="1" fill="#33ff66" />
-          <rect x="5" y="8" width="1" height="1" fill="#33ff66" />
-          <rect x="4" y="9" width="1" height="1" fill="#33ff66" />
-          <rect x="7" y="9" width="3" height="1" fill="#33ff66" />
+          <rect x="3" y="2" width="2" height="2" fill="currentColor" />
+          <rect x="5" y="4" width="2" height="2" fill="currentColor" />
+          <rect x="7" y="6" width="2" height="2" fill="currentColor" />
+          <rect x="9" y="8" width="2" height="2" fill="currentColor" />
+          <rect x="7" y="10" width="2" height="2" fill="currentColor" />
+          <rect x="5" y="12" width="2" height="2" fill="currentColor" />
+          <rect x="3" y="14" width="2" height="2" fill="currentColor" />
         </svg>
       </button>
       <div id="taskbar-shell-menu" class="menu-dropdown taskbar-shell-menu" role="menu" hidden>
@@ -765,15 +763,7 @@
 
   <script src="../js/loader.js" defer></script>
   <script src="apps.js" defer></script>
-  <div id="logout-overlay" style="display:none;position:fixed;inset:0;z-index:100000;background:#0d0d10;color:#f4f4f5;font-family:'JetBrains Mono',ui-monospace,Consolas,monospace;align-items:center;justify-content:center;flex-direction:column;gap:12px" role="status" aria-live="polite"><div style="font-size:1.1rem">Logging out...</div><div style="width:96px;height:6px;border:1px solid #3f3f46;background:#232329"><div style="width:100%;height:100%;background:#f4f4f5"></div></div></div>
-  <script>
-    document.addEventListener('click', function (e) {
-      var a = e.target.closest && e.target.closest('a.menu-action');
-      if (!a || a.textContent.trim() !== 'Logout') return;
-      e.preventDefault();
-      document.getElementById('logout-overlay').style.display = 'flex';
-      setTimeout(function () { window.location.href = a.href; }, 500);
-    });
-  </script>
+  <script src="calendar/calendar-data.js"></script>
+<script src="ui-extras.js"></script>
 </body>
 </html>

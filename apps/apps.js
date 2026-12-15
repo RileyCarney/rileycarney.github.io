@@ -2185,6 +2185,7 @@
       animateWindowMaximizeFlip(
         frame,
         function () {
+          winRecord.prevRect = null;
           winRecord.isMaximized = frame.classList.toggle('is-maximized');
           maxBtn.setAttribute('aria-pressed', String(winRecord.isMaximized));
         },
@@ -2290,6 +2291,30 @@
     titlebar.addEventListener('dblclick', function (e) {
       if (e.target.closest('.win-ctrl-btn, button, a')) return;
       focusWindow(windowKey);
+      const wasFilled = Boolean(winRecord.isMaximized || winRecord.prevRect);
+      if (wasFilled) {
+        const prev = winRecord.prevRect;
+        animateWindowMaximizeFlip(
+          frame,
+          function () {
+            winRecord.isMaximized = false;
+            frame.classList.remove('is-maximized');
+            maxBtn.setAttribute('aria-pressed', 'false');
+            if (prev) {
+              frame.style.left = prev.left + 'px';
+              frame.style.top = prev.top + 'px';
+              frame.style.width = prev.width + 'px';
+              frame.style.height = prev.height + 'px';
+            }
+            winRecord.prevRect = null;
+          },
+          function () { return winRecord.cancelMaximizeAnim; },
+          function (fn) { winRecord.cancelMaximizeAnim = fn; }
+        );
+        return;
+      }
+      const before = frame.getBoundingClientRect();
+      winRecord.prevRect = { left: before.left, top: before.top, width: before.width, height: before.height };
       animateWindowMaximizeFlip(
         frame,
         function () {

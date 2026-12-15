@@ -2355,3 +2355,15 @@ html.is-bios-booting .bios-boot-screen::after { display: none; }
 .bios-footer { border-top: 0; margin-top: 12px; padding-top: 0; font-size: inherit; }
 .bios-log { gap: 0; }
 .bios-header { justify-content: center; text-align: center; }
+
+.bios-boot-inner { width: 78ch; max-width: 100%; }
+
+.logout-overlay { display: none; position: fixed; inset: 0; z-index: 100000; background: #000; color: #fff; font-family: 'Perfect DOS VGA 437','Lucida Console','Courier New',Consolas,monospace; font-size: 15px; line-height: 1.3; padding: 16px 20px; flex-direction: column; align-items: center; }
+.logout-overlay.is-on { display: flex; }
+.logout-wrap { width: 78ch; max-width: 100%; white-space: pre; }
+
+.taskbar-shell-btn .pixel-shell-icon { transition: transform 0.12s steps(2, end); }
+.taskbar-shell-btn[aria-expanded="true"] .pixel-shell-icon { transform: rotate(-90deg); }
+
+.taskbar-shell-btn .pixel-shell-icon { transform: translateY(-2px); }
+.taskbar-shell-btn[aria-expanded="true"] .pixel-shell-icon { transform: translateY(-2px) rotate(-90deg); }

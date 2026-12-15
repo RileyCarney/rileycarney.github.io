@@ -4435,14 +4435,16 @@ function init(){
  on(document,'keydown',e=>{if(e.key==='Escape')closeMenus()});
  on(window,'beforeprint',()=>{const t=ST.trip();if(t)rPr(t)});
  render();rTs();
- ldbP.finally(()=>{
-  const ld=$('app-loader');
-  if(!ld)return;
-  setTimeout(()=>{
-   ld.classList.add('is-done');
-   setTimeout(()=>{ld.hidden=true;ld.remove()},260);
-  },500);
- });
+  const hideLoader=()=>{
+   const ld=$('app-loader');
+   if(!ld||ld.dataset.closing)return;
+   ld.dataset.closing='1';
+   setTimeout(()=>{
+    ld.classList.add('is-done');
+    setTimeout(()=>{ld.hidden=true;ld.remove()},260);
+   },1500);
+  };
+  Promise.race([Promise.resolve(ldbP).catch(()=>{}),new Promise(r=>setTimeout(r,4000))]).then(hideLoader,hideLoader);
 }
 init();
 })();

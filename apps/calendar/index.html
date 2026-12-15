@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none';" />
+  <title>Calendar | Day Breakdown</title>
+  <link rel="stylesheet" href="calendar.css" />
+</head>
+<body class="cal-day-body">
+  <header class="cal-day-head">
+    <button id="day-prev" type="button" aria-label="Previous day">&#9664;</button>
+    <h1 id="day-title">Calendar</h1>
+    <button id="day-next" type="button" aria-label="Next day">&#9654;</button>
+  </header>
+  <p id="day-sub" class="cal-day-sub"></p>
+  <main id="day-list" class="cal-day-list"></main>
+  <script src="calendar-data.js"></script>
+  <script src="calendar-day.js"></script>
+</body>
+</html>
