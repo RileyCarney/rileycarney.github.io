@@ -55,6 +55,13 @@ function reloadOnce() {
 }
 
 async function serviceWorkerRegister() {
+	if (
+		window.self !== window.top ||
+		/(?:^|[?&])mode=cli(?:&|$)/.test(window.location.search || "")
+	) {
+		return;
+	}
+
 	if (window.crossOriginIsolated) {
 		try {
 			sessionStorage.removeItem(RELOAD_FLAG);

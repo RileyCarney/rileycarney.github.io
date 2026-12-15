@@ -36,4 +36,8 @@
     <loc>https://carn.si/apps/rc-typing/sitemap.xml</loc>
     <lastmod>2026-12-13</lastmod>
   </sitemap>
+  <sitemap>
+    <loc>https://carn.si/apps/to-do-list/sitemap.xml</loc>
+    <lastmod>2026-12-15</lastmod>
+  </sitemap>
 </sitemapindex>

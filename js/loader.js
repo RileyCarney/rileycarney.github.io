@@ -1,8 +1,11 @@
-/* Shared /apps/ back-transition and file:// directory-link helper */
+/* Shared sub-app exit BIOS trigger and file:// directory-link helper */
 (function () {
   'use strict';
 
-  var isAppsTopPage = /\/apps\/[^/]+\/(?:[^/]+\.html)?$/i.test(window.location.pathname || '');
+  var isAppsTopPage =
+    window === window.top &&
+    /\/apps\/[^/]+\/(?:[^/]+\.html)?$/i.test(window.location.pathname || '');
+
   if (isAppsTopPage) {
     var isBackToAppsHref = function (rawHref) {
       if (!rawHref) return false;
@@ -16,72 +19,8 @@
       }
     };
 
-    var buildAppsOpenTransition = function () {
-      var existing = document.getElementById('apps-open-transition');
-      if (existing) return existing;
-
-      var overlay = document.createElement('div');
-      overlay.id = 'apps-open-transition';
-      overlay.className = 'apps-open-transition';
-      overlay.setAttribute('aria-hidden', 'true');
-
-      var backdrop = document.createElement('div');
-      backdrop.className = 'apps-open-transition-backdrop';
-
-      var aperture = document.createElement('div');
-      aperture.className = 'apps-open-transition-aperture';
-
-      var win = document.createElement('div');
-      win.className = 'apps-open-transition-win';
-
-      var bar = document.createElement('div');
-      bar.className = 'apps-open-transition-bar';
-
-      var barLeft = document.createElement('div');
-      barLeft.className = 'apps-open-transition-bar-left';
-
-      var glyph = document.createElement('img');
-      glyph.className = 'apps-open-transition-glyph';
-      glyph.src = '../../assets/apps-icon.png';
-      glyph.alt = '';
-      glyph.width = 12;
-      glyph.height = 12;
-      glyph.setAttribute('aria-hidden', 'true');
-
-      var title = document.createElement('span');
-      title.className = 'apps-open-transition-title';
-      title.textContent = 'carn.si/apps';
-
-      barLeft.appendChild(glyph);
-      barLeft.appendChild(title);
-
-      var controls = document.createElement('div');
-      controls.className = 'apps-open-transition-controls';
-
-      ['-', '\u25A1', 'X'].forEach(function (sym) {
-        var ctrl = document.createElement('span');
-        ctrl.className = 'apps-open-transition-ctrl';
-        ctrl.textContent = sym;
-        controls.appendChild(ctrl);
-      });
-
-      bar.appendChild(barLeft);
-      bar.appendChild(controls);
-      win.appendChild(bar);
-      aperture.appendChild(win);
-      overlay.appendChild(backdrop);
-      overlay.appendChild(aperture);
-
-      document.body.appendChild(overlay);
-      return overlay;
-    };
-
-    var isNavigatingBackToApps = false;
-    var backFallbackTimer = null;
-
     document.addEventListener('click', function (e) {
       if (
-        isNavigatingBackToApps ||
         e.defaultPrevented ||
         e.button !== 0 ||
         e.metaKey ||
@@ -98,102 +37,16 @@
       var rawHref = (link.getAttribute('href') || '').trim();
       if (!isBackToAppsHref(rawHref)) return;
 
-      var prefersReducedMotion =
-        window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-      if (prefersReducedMotion) {
-        var rmPayload = { ts: Date.now() };
-        try {
-          sessionStorage.setItem('carnsi_enter_transition', JSON.stringify(rmPayload));
-        } catch (_err) {
-          // Ignore storage errors
-        }
-        try {
-          window.name = 'carnsi_enter_transition:' + JSON.stringify(rmPayload);
-        } catch (_err2) {
-          // Ignore window.name errors
-        }
-        return;
+      var ts = String(Date.now());
+      try {
+        sessionStorage.setItem('carnsi_bios_boot', ts);
+      } catch (_errStorage) {
+        // Ignore storage errors
       }
-
-      e.preventDefault();
-      isNavigatingBackToApps = true;
-
-      var overlay = buildAppsOpenTransition();
-      var aperture = overlay.querySelector('.apps-open-transition-aperture');
-      var didNavigate = false;
-
-      var onTransitionEnd = function (te) {
-        if (te.target !== aperture) return;
-        if (te.propertyName === 'width' || te.propertyName === 'height' || te.propertyName === 'top') {
-          navigateNow();
-        }
-      };
-
-      var navigateNow = function () {
-        if (didNavigate) return;
-        didNavigate = true;
-        if (backFallbackTimer !== null) {
-          clearTimeout(backFallbackTimer);
-          backFallbackTimer = null;
-        }
-        if (aperture) {
-          aperture.removeEventListener('transitionend', onTransitionEnd);
-        }
-        var rect = aperture ? aperture.getBoundingClientRect() : null;
-        var payload = {
-          ts: Date.now(),
-          rect: rect
-            ? {
-                left: rect.left,
-                top: rect.top,
-                width: rect.width,
-                height: rect.height
-              }
-            : null
-        };
-        var encoded = JSON.stringify(payload);
-        try {
-          sessionStorage.setItem('carnsi_enter_transition', encoded);
-        } catch (_err3) {
-          // Ignore storage errors
-        }
-        try {
-          window.name = 'carnsi_enter_transition:' + encoded;
-        } catch (_err4) {
-          // Ignore window.name errors
-        }
-        window.location.href =
-          window.location.protocol === 'file:' && rawHref.endsWith('/')
-            ? rawHref + 'index.html'
-            : rawHref;
-      };
-
-      if (aperture) {
-        aperture.addEventListener('transitionend', onTransitionEnd);
-      }
-
-      void overlay.offsetWidth;
-      overlay.classList.add('is-active');
-
-      requestAnimationFrame(function () {
-        requestAnimationFrame(function () {
-          overlay.classList.add('is-expanding');
-        });
-      });
-
-      backFallbackTimer = window.setTimeout(navigateNow, 760);
-    });
-
-    window.addEventListener('pageshow', function () {
-      isNavigatingBackToApps = false;
-      if (backFallbackTimer !== null) {
-        clearTimeout(backFallbackTimer);
-        backFallbackTimer = null;
-      }
-      var overlay = document.getElementById('apps-open-transition');
-      if (overlay) {
-        overlay.classList.remove('is-active', 'is-expanding');
+      try {
+        window.name = 'carnsi_bios_boot:' + ts;
+      } catch (_errName) {
+        // Ignore window.name errors
       }
     });
   }

@@ -223,7 +223,9 @@ function loadNewPassage() {
     passageLicense.innerText = `License: ${currentPassage.license} | ${currentPassage.source}`;
 
     renderPassageText(currentPassage.text);
-    typingViewport.focus();
+    if (window.self === window.top || document.hasFocus()) {
+      typingViewport.focus({ preventScroll: true });
+    }
   } catch (err) {
     passageTitle.innerText = 'Error loading passage';
     console.error(err);

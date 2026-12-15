@@ -1,0 +1,125 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: #000000;
+  color: #e6edf3;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  font-size: 13px;
+  line-height: 1.42;
+}
+
+.term-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 10px 12px;
+  overflow-y: auto;
+  cursor: text;
+}
+
+.term-shell::-webkit-scrollbar {
+  width: 9px;
+}
+
+.term-shell::-webkit-scrollbar-track {
+  background: #0b0e14;
+}
+
+.term-shell::-webkit-scrollbar-thumb {
+  background: #2b3446;
+}
+
+.term-output {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.term-line {
+  margin: 0;
+}
+
+.term-line.is-cmd {
+  color: #ffffff;
+}
+
+.term-line.is-muted {
+  color: #8b98ad;
+}
+
+.term-line.is-ok {
+  color: #33ff66;
+}
+
+.term-line.is-err {
+  color: #ff6b6b;
+}
+
+.term-line.is-warn {
+  color: #f5b942;
+}
+
+.term-ls-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 2px 0 4px;
+}
+
+.term-entry-dir {
+  color: #6cb6ff;
+  font-weight: 700;
+}
+
+.term-entry-html {
+  color: #33ff66;
+}
+
+.term-entry-code {
+  color: #d2a8ff;
+}
+
+.term-entry-asset {
+  color: #f5b942;
+}
+
+.term-entry-file {
+  color: #e6edf3;
+}
+
+.term-input-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  flex-shrink: 0;
+}
+
+.term-prompt {
+  color: #33ff66;
+  font-weight: 700;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.term-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  background: transparent;
+  border: 0;
+  outline: none;
+  color: #ffffff;
+  font: inherit;
+  padding: 0;
+  caret-color: #33ff66;
+}

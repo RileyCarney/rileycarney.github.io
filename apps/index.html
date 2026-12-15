@@ -24,16 +24,70 @@
     rel="stylesheet"
   />
   <link rel="stylesheet" href="apps.css" />
-  <script src="arrive.js"></script>
+  <script src="bios.js"></script>
 </head>
 <body>
+  <div id="bios-boot-screen" class="bios-boot-screen" role="status" aria-live="polite" aria-label="System BIOS boot sequence" aria-hidden="true">
+    <div class="bios-boot-inner">
+      <div class="bios-header">
+        <span class="bios-brand">CARN.SI // SYSTEM BIOS POST</span>
+        <span class="bios-rev">REV 2.6 · SEATTLE, WA</span>
+      </div>
+      <div id="bios-log" class="bios-log"></div>
+      <div class="bios-footer">
+        <span id="bios-status" class="bios-status">RUNNING DIAGNOSTICS...<span class="bios-cursor" aria-hidden="true">_</span></span>
+        <span class="bios-skip">PRESS ANY KEY OR CLICK TO SKIP</span>
+      </div>
+    </div>
+  </div>
+
   <a href="#apps-grid" class="skip-link">Skip to applications</a>
 
+  <div class="desktop-icons" aria-label="Desktop Shortcuts">
+    <button
+      id="desktop-icon-apps"
+      class="desktop-icon"
+      type="button"
+      title="Open carn.si/apps"
+      aria-label="Open carn.si/apps"
+    >
+      <span class="desktop-icon-art" aria-hidden="true">
+        <img class="desktop-icon-img" src="../assets/logo-pixel-art.png" alt="" width="32" height="32" />
+      </span>
+      <span class="desktop-icon-label">apps</span>
+    </button>
+    <a
+      id="desktop-icon-messaging"
+      class="desktop-icon"
+      href="https://discord.com/invite/GhMc5qKvJ9"
+      target="_blank"
+      rel="noopener noreferrer"
+      title="Open Messaging (Discord)"
+    >
+      <span class="desktop-icon-art" aria-hidden="true">
+        <svg viewBox="0 0 16 16" width="32" height="32" shape-rendering="crispEdges">
+          <rect x="2" y="2" width="12" height="9" fill="var(--d-text)" />
+          <rect x="3" y="3" width="10" height="7" fill="var(--d-surface)" />
+          <rect x="4" y="11" width="4" height="1" fill="var(--d-text)" />
+          <rect x="4" y="12" width="3" height="1" fill="var(--d-text)" />
+          <rect x="4" y="13" width="2" height="1" fill="var(--d-text)" />
+          <rect x="5" y="11" width="2" height="1" fill="var(--d-surface)" />
+          <rect x="5" y="12" width="1" height="1" fill="var(--d-surface)" />
+          <rect x="5" y="6" width="1" height="1" fill="var(--d-accent)" />
+          <rect x="7" y="6" width="2" height="1" fill="var(--d-accent)" />
+          <rect x="10" y="6" width="1" height="1" fill="var(--d-accent)" />
+        </svg>
+      </span>
+      <span class="desktop-icon-label">Messaging</span>
+    </a>
+  </div>
+  <div id="desktop-app-icons" class="desktop-icons desktop-icons-bottom-right" aria-label="Desktop Applications"></div>
+
   <main id="dashboard-stage" class="arch-retro tabular">
-    <div id="retro-win-frame" class="retro-win-frame">
+    <div id="retro-win-frame" class="retro-win-frame is-closed">
       <div id="retro-win" class="retro-win" role="region" aria-label="carn.si Applications Hub Window">
         <!-- Classic 1990s Window Titlebar -->
-        <header class="retro-titlebar">
+        <header id="main-win-titlebar" class="retro-titlebar" title="Drag to move window (double-click to fill free space)">
           <div class="retro-titlebar-left">
             <img class="titlebar-glyph" src="../assets/apps-icon.png" alt="" width="12" height="12" aria-hidden="true" />
             <h1 class="retro-titlebar-title">
@@ -45,8 +99,8 @@
               id="win-minimize"
               class="win-ctrl-btn"
               type="button"
-              title="Minimize / restore window body"
-              aria-label="Minimize or restore window body"
+              title="Minimize window to taskbar"
+              aria-label="Minimize window to taskbar"
               aria-pressed="false"
             >-</button>
             <button
@@ -57,13 +111,13 @@
               aria-label="Toggle full viewport width"
               aria-pressed="false"
             >&#9633;</button>
-            <a
+            <button
               id="win-close"
               class="win-ctrl-btn"
-              href="../"
-              title="Close and return to carn.si"
-              aria-label="Close and return to carn.si home"
-            >X</a>
+              type="button"
+              title="Close window"
+              aria-label="Close carn.si/apps window"
+            >X</button>
           </div>
         </header>
 
@@ -105,6 +159,7 @@
               </button>
               <div id="menu-view" class="menu-dropdown" role="menu" hidden>
                 <button type="button" class="menu-action" role="menuitem" data-action="toggle-telemetry">Toggle Statistics</button>
+                <button type="button" class="menu-action" role="menuitem" data-action="toggle-palette">Custom Palette...</button>
               </div>
             </div>
 
@@ -118,12 +173,6 @@
                 <a class="menu-action" role="menuitem" href="https://github.com/RileyCarney/rileycarney.github.io/tree/main/apps" target="_blank" rel="noopener noreferrer">GitHub: /apps/</a>
               </div>
             </div>
-          </div>
-
-          <div class="menubar-crumbs" aria-label="Breadcrumb">
-            <a href="../">carn.si</a>
-            <span aria-hidden="true">/</span>
-            <span class="crumb-current">apps/</span>
           </div>
         </nav>
 
@@ -158,45 +207,54 @@
             <!-- Filter & Directory Control Toolbar -->
             <section class="retro-toolbar" aria-label="Directory Filter Controls">
               <div class="toolbar-group">
-                <label for="app-filter" class="toolbar-label">Filter:</label>
-                <input
-                  id="app-filter"
-                  class="retro-input"
-                  type="search"
-                  placeholder="name, tag, folder, description..."
-                  autocomplete="off"
-                  spellcheck="false"
-                />
-                <label for="app-sort" class="toolbar-label">Sort:</label>
-                <select id="app-sort" class="retro-select">
-                  <option value="name">Name</option>
-                  <option value="size">Size</option>
-                  <option value="slug">Slug</option>
-                  <option value="latency">Latency</option>
-                </select>
-                <button
-                  id="app-sort-dir"
-                  class="retro-btn"
-                  type="button"
-                  aria-label="Toggle sort direction"
-                  title="Sort direction: Ascending (click to toggle)"
-                >▲ Asc</button>
-                <div class="toolbar-menu-wrap">
-                  <button
-                    id="btn-app-actions"
-                    class="retro-btn"
-                    type="button"
-                    aria-haspopup="true"
-                    aria-expanded="false"
-                    aria-controls="menu-app-actions"
-                    disabled
-                  >Actions &#9662;</button>
-                  <div id="menu-app-actions" class="menu-dropdown toolbar-menu-dropdown" role="menu" hidden>
-                    <div id="actions-menu-target" class="menu-empty mono">No application selected</div>
-                    <hr class="menu-sep" />
-                    <button id="action-load-here" type="button" class="menu-action" role="menuitem">Load Here</button>
-                    <a id="action-open-tab" class="menu-action" role="menuitem" href="#" target="_blank" rel="noopener noreferrer">Open &#8599;</a>
-                    <a id="action-open-git" class="menu-action" role="menuitem" href="#" target="_blank" rel="noopener noreferrer">Open Git &#8599;</a>
+                <div class="toolbar-filter-group">
+                  <label for="app-filter" class="toolbar-label">Filter:</label>
+                  <input
+                    id="app-filter"
+                    class="retro-input"
+                    type="search"
+                    placeholder="name, tag, folder, description..."
+                    autocomplete="off"
+                    spellcheck="false"
+                  />
+                </div>
+                <div class="toolbar-menus-group">
+                  <div class="toolbar-menu-wrap">
+                    <button
+                      id="btn-app-sort"
+                      class="retro-btn"
+                      type="button"
+                      aria-haspopup="true"
+                      aria-expanded="false"
+                      aria-controls="menu-app-sort"
+                    >Sort &#9662;</button>
+                    <div id="menu-app-sort" class="menu-dropdown toolbar-menu-dropdown" role="menu" hidden>
+                      <button type="button" class="menu-action" role="menuitemradio" data-sort-key="name" aria-checked="true">Name</button>
+                      <button type="button" class="menu-action" role="menuitemradio" data-sort-key="size" aria-checked="false">Size</button>
+                      <button type="button" class="menu-action" role="menuitemradio" data-sort-key="slug" aria-checked="false">Slug</button>
+                      <button type="button" class="menu-action" role="menuitemradio" data-sort-key="latency" aria-checked="false">Latency</button>
+                      <hr class="menu-sep" />
+                      <button type="button" class="menu-action" role="menuitemradio" data-sort-dir="asc" aria-checked="true">▲ Ascending</button>
+                      <button type="button" class="menu-action" role="menuitemradio" data-sort-dir="desc" aria-checked="false">▼ Descending</button>
+                    </div>
+                  </div>
+                  <div class="toolbar-menu-wrap">
+                    <button
+                      id="btn-app-actions"
+                      class="retro-btn"
+                      type="button"
+                      aria-haspopup="true"
+                      aria-expanded="false"
+                      aria-controls="menu-app-actions"
+                      disabled
+                    >Actions &#9662;</button>
+                    <div id="menu-app-actions" class="menu-dropdown toolbar-menu-dropdown" role="menu" hidden>
+                      <div id="actions-menu-target" class="menu-empty mono">No application selected</div>
+                      <hr class="menu-sep" />
+                      <button id="action-load-here" type="button" class="menu-action" role="menuitem">Load Here</button>
+                      <a id="action-open-tab" class="menu-action" role="menuitem" href="#" target="_blank" rel="noopener noreferrer">Open &#8599;</a>
+                      <a id="action-open-git" class="menu-action" role="menuitem" href="#" target="_blank" rel="noopener noreferrer">Open Git &#8599;</a>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -393,8 +451,167 @@
           <div class="status-cell mono" id="status-mem">MEM: --</div>
         </footer>
       </div>
+      <div class="win-resize-handle win-resize-e" data-resize="e" aria-hidden="true"></div>
+      <div class="win-resize-handle win-resize-w" data-resize="w" aria-hidden="true"></div>
+      <div class="win-resize-handle win-resize-s" data-resize="s" aria-hidden="true"></div>
+      <div class="win-resize-handle win-resize-nw" data-resize="nw" aria-hidden="true" title="Drag to resize window"></div>
+      <div class="win-resize-handle win-resize-ne" data-resize="ne" aria-hidden="true" title="Drag to resize window"></div>
+      <div class="win-resize-handle win-resize-sw" data-resize="sw" aria-hidden="true" title="Drag to resize window"></div>
+      <div class="win-resize-handle win-resize-se" data-resize="se" aria-hidden="true" title="Drag to resize window"></div>
     </div>
   </main>
+
+  <div id="desktop-windows-layer" class="desktop-windows-layer" aria-label="Open Application Windows"></div>
+
+  <!-- Mobile App Launcher Screen (visible <= 640px) -->
+  <section id="mobile-app-screen" class="mobile-app-screen" aria-label="Applications Home Screen">
+    <header class="mobile-status-bar">
+      <div class="mobile-status-left">
+        <img class="titlebar-glyph" src="../assets/apps-icon.png" alt="" width="12" height="12" aria-hidden="true" />
+        <span class="mobile-status-title">carn.si/apps</span>
+      </div>
+      <span id="mobile-clock" class="mobile-clock mono">--:--</span>
+    </header>
+
+    <div id="mobile-apps-grid" class="mobile-apps-grid" role="list" aria-label="Applications"></div>
+
+    <nav class="mobile-dock" aria-label="Mobile Dock">
+      <div class="mobile-dock-shell-wrap">
+        <button
+          id="mobile-shell-btn"
+          class="mobile-dock-btn"
+          type="button"
+          aria-haspopup="true"
+          aria-expanded="false"
+          aria-controls="mobile-shell-menu"
+        >
+          <svg class="pixel-shell-icon" viewBox="0 0 16 16" width="16" height="16" shape-rendering="crispEdges" aria-hidden="true">
+            <rect x="1" y="2" width="14" height="12" fill="var(--d-border)" />
+            <rect x="2" y="3" width="12" height="2" fill="var(--d-accent)" />
+            <rect x="2" y="5" width="12" height="8" fill="#111111" />
+            <rect x="4" y="7" width="1" height="1" fill="#33ff66" />
+            <rect x="5" y="8" width="1" height="1" fill="#33ff66" />
+            <rect x="4" y="9" width="1" height="1" fill="#33ff66" />
+            <rect x="7" y="9" width="3" height="1" fill="#33ff66" />
+          </svg>
+          <span>Shell</span>
+        </button>
+        <div id="mobile-shell-menu" class="menu-dropdown mobile-shell-menu" role="menu" hidden>
+          <div class="menu-empty mono">carn.si/shell</div>
+          <hr class="menu-sep" />
+          <button type="button" class="menu-action" role="menuitem" data-action="rescan-fresh">Force Refresh</button>
+          <button type="button" class="menu-action" role="menuitem" data-action="toggle-palette">Custom Palette...</button>
+          <button type="button" class="menu-action" role="menuitem" data-action="toggle-about">About</button>
+          <hr class="menu-sep" />
+          <a class="menu-action" role="menuitem" href="../">Exit to carn.si</a>
+        </div>
+      </div>
+
+      <button id="mobile-palette-btn" class="mobile-dock-btn" type="button">
+        <svg viewBox="0 0 16 16" width="16" height="16" shape-rendering="crispEdges" aria-hidden="true">
+          <rect x="2" y="2" width="12" height="12" fill="var(--d-border)" />
+          <rect x="3" y="3" width="10" height="10" fill="var(--d-surface)" />
+          <rect x="4" y="4" width="3" height="3" fill="var(--d-accent)" />
+          <rect x="9" y="4" width="3" height="3" fill="var(--d-accent2)" />
+          <rect x="4" y="9" width="3" height="3" fill="#008080" />
+          <rect x="9" y="9" width="3" height="3" fill="var(--d-text)" />
+        </svg>
+        <span>Palette</span>
+      </button>
+
+      <button id="mobile-about-btn" class="mobile-dock-btn" type="button">
+        <svg viewBox="0 0 16 16" width="16" height="16" shape-rendering="crispEdges" aria-hidden="true">
+          <rect x="2" y="2" width="12" height="12" fill="var(--d-border)" />
+          <rect x="3" y="3" width="10" height="10" fill="var(--d-surface2)" />
+          <rect x="7" y="4" width="2" height="2" fill="var(--d-accent)" />
+          <rect x="7" y="7" width="2" height="5" fill="var(--d-accent)" />
+        </svg>
+        <span>About</span>
+      </button>
+
+      <a class="mobile-dock-btn" href="../">
+        <svg viewBox="0 0 16 16" width="16" height="16" shape-rendering="crispEdges" aria-hidden="true">
+          <rect x="7" y="2" width="2" height="2" fill="var(--d-accent)" />
+          <rect x="5" y="4" width="6" height="2" fill="var(--d-accent)" />
+          <rect x="3" y="6" width="10" height="2" fill="var(--d-accent)" />
+          <rect x="4" y="8" width="8" height="6" fill="var(--d-border)" />
+          <rect x="7" y="10" width="2" height="4" fill="var(--d-surface)" />
+        </svg>
+        <span>Home</span>
+      </a>
+    </nav>
+  </section>
+
+  <!-- Desktop Retro Taskbar -->
+  <div id="retro-taskbar" class="retro-taskbar" role="toolbar" aria-label="Application Taskbar">
+    <div class="taskbar-start-wrap">
+      <button
+        id="taskbar-shell-btn"
+        class="taskbar-btn taskbar-shell-btn"
+        type="button"
+        aria-haspopup="true"
+        aria-expanded="false"
+        aria-controls="taskbar-shell-menu"
+        title="Shell Menu"
+        aria-label="Open Shell Menu"
+      >
+        <svg class="pixel-shell-icon" viewBox="0 0 16 16" width="16" height="16" shape-rendering="crispEdges" aria-hidden="true">
+          <rect x="1" y="2" width="14" height="12" fill="var(--d-border)" />
+          <rect x="2" y="3" width="12" height="2" fill="var(--d-accent)" />
+          <rect x="2" y="5" width="12" height="8" fill="#111111" />
+          <rect x="4" y="7" width="1" height="1" fill="#33ff66" />
+          <rect x="5" y="8" width="1" height="1" fill="#33ff66" />
+          <rect x="4" y="9" width="1" height="1" fill="#33ff66" />
+          <rect x="7" y="9" width="3" height="1" fill="#33ff66" />
+        </svg>
+      </button>
+      <div id="taskbar-shell-menu" class="menu-dropdown taskbar-shell-menu" role="menu" hidden>
+        <button type="button" id="taskbar-open-shell" class="menu-action" role="menuitem">Shell</button>
+        <hr class="menu-sep" />
+        <a class="menu-action" role="menuitem" href="../">Logout</a>
+      </div>
+    </div>
+
+    <span class="taskbar-divider" aria-hidden="true"></span>
+
+    <div id="taskbar-windows" class="taskbar-windows" role="group" aria-label="Open Windows">
+      <button
+        id="taskbar-win-apps"
+        class="taskbar-btn taskbar-win-btn"
+        type="button"
+        title="carn.si/apps"
+        aria-label="carn.si/apps"
+        aria-pressed="false"
+        hidden
+      >
+        <img class="titlebar-glyph" src="../assets/apps-icon.png" alt="" width="12" height="12" aria-hidden="true" />
+        <span class="taskbar-win-label">carn.si/apps</span>
+      </button>
+      <button
+        id="taskbar-win-palette"
+        class="taskbar-btn taskbar-win-btn"
+        type="button"
+        title="Custom Palette"
+        aria-label="Custom Palette"
+        aria-pressed="false"
+        hidden
+      >
+        <svg viewBox="0 0 16 16" width="12" height="12" shape-rendering="crispEdges" aria-hidden="true">
+          <rect x="2" y="2" width="12" height="12" fill="var(--d-border)" />
+          <rect x="3" y="3" width="10" height="10" fill="var(--d-surface)" />
+          <rect x="4" y="4" width="3" height="3" fill="var(--d-accent)" />
+          <rect x="9" y="4" width="3" height="3" fill="var(--d-accent2)" />
+          <rect x="4" y="9" width="3" height="3" fill="#008080" />
+          <rect x="9" y="9" width="3" height="3" fill="var(--d-text)" />
+        </svg>
+        <span class="taskbar-win-label">Custom Palette</span>
+      </button>
+    </div>
+
+    <div class="taskbar-tray">
+      <span id="taskbar-clock" class="taskbar-clock mono">--:--</span>
+    </div>
+  </div>
 
   <!-- About Popup Window -->
   <div id="about-panel" class="about-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="about-dialog-title" hidden>
@@ -427,39 +644,92 @@
     </div>
   </div>
 
-  <div id="arrival-frame" class="arrival-frame" aria-hidden="true">
-    <div class="arrival-win">
-      <div class="retro-titlebar">
-        <div class="retro-titlebar-left">
-          <img class="titlebar-glyph" src="../assets/apps-icon.png" alt="" width="12" height="12" aria-hidden="true" />
-          <span class="retro-titlebar-title">
-            carn.si/apps
-          </span>
-        </div>
-        <div class="retro-win-controls">
-          <span class="win-ctrl-btn">-</span>
-          <span class="win-ctrl-btn">&#9633;</span>
-          <span class="win-ctrl-btn">X</span>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <div id="close-transition" class="close-transition" aria-hidden="true">
-    <div class="close-transition-backdrop"></div>
-    <div class="close-transition-aperture">
-      <div class="arrival-win">
-        <div class="retro-titlebar">
+  <!-- Custom Palette Popup Window -->
+  <div id="palette-panel" class="about-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="palette-dialog-title" hidden>
+    <div id="palette-win-frame" class="retro-win-frame palette-modal-frame">
+      <div class="retro-win">
+        <header id="palette-titlebar" class="retro-titlebar" title="Drag to move window (double-click to reset)">
           <div class="retro-titlebar-left">
             <img class="titlebar-glyph" src="../assets/apps-icon.png" alt="" width="12" height="12" aria-hidden="true" />
-            <span class="retro-titlebar-title">
-              carn.si/apps
-            </span>
+            <h2 id="palette-dialog-title" class="retro-titlebar-title">
+              Custom Palette
+            </h2>
           </div>
-          <div class="retro-win-controls">
-            <span class="win-ctrl-btn">-</span>
-            <span class="win-ctrl-btn">&#9633;</span>
-            <span class="win-ctrl-btn">X</span>
+          <div class="retro-win-controls" role="group" aria-label="Dialog controls">
+            <button
+              id="close-palette-btn"
+              class="win-ctrl-btn"
+              type="button"
+              title="Close window"
+              aria-label="Close Custom Palette window"
+            >X</button>
+          </div>
+        </header>
+        <div class="retro-body">
+          <div class="palette-presets" role="group" aria-label="Palette presets">
+            <button type="button" class="retro-btn retro-btn-sm" data-palette-preset="classic">1996 Classic</button>
+            <button type="button" class="retro-btn retro-btn-sm" data-palette-preset="midnight">Midnight Slate</button>
+            <button type="button" class="retro-btn retro-btn-sm" data-palette-preset="emerald">Obsidian Emerald</button>
+            <button type="button" class="retro-btn retro-btn-sm" data-palette-preset="editorial">Warm Editorial</button>
+            <button id="btn-palette-reset" type="button" class="retro-btn retro-btn-sm">Reset Default</button>
+          </div>
+          <div class="palette-grid">
+            <label class="palette-field">
+              <span class="palette-field-label">Background</span>
+              <span class="palette-field-ctrl">
+                <input type="color" class="palette-color-input" data-palette-var="--d-bg" value="#ffffff" aria-label="Background color" />
+                <span class="palette-hex mono">#ffffff</span>
+              </span>
+            </label>
+            <label class="palette-field">
+              <span class="palette-field-label">Surface</span>
+              <span class="palette-field-ctrl">
+                <input type="color" class="palette-color-input" data-palette-var="--d-surface" value="#ffffff" aria-label="Surface color" />
+                <span class="palette-hex mono">#ffffff</span>
+              </span>
+            </label>
+            <label class="palette-field">
+              <span class="palette-field-label">Surface 2</span>
+              <span class="palette-field-ctrl">
+                <input type="color" class="palette-color-input" data-palette-var="--d-surface2" value="#f0f0f0" aria-label="Secondary surface color" />
+                <span class="palette-hex mono">#f0f0f0</span>
+              </span>
+            </label>
+            <label class="palette-field">
+              <span class="palette-field-label">Text</span>
+              <span class="palette-field-ctrl">
+                <input type="color" class="palette-color-input" data-palette-var="--d-text" value="#000000" aria-label="Text color" />
+                <span class="palette-hex mono">#000000</span>
+              </span>
+            </label>
+            <label class="palette-field">
+              <span class="palette-field-label">Muted</span>
+              <span class="palette-field-ctrl">
+                <input type="color" class="palette-color-input" data-palette-var="--d-muted" value="#555555" aria-label="Muted text color" />
+                <span class="palette-hex mono">#555555</span>
+              </span>
+            </label>
+            <label class="palette-field">
+              <span class="palette-field-label">Accent</span>
+              <span class="palette-field-ctrl">
+                <input type="color" class="palette-color-input" data-palette-var="--d-accent" value="#0000ee" aria-label="Accent color" />
+                <span class="palette-hex mono">#0000ee</span>
+              </span>
+            </label>
+            <label class="palette-field">
+              <span class="palette-field-label">Accent 2</span>
+              <span class="palette-field-ctrl">
+                <input type="color" class="palette-color-input" data-palette-var="--d-accent2" value="#800080" aria-label="Secondary accent color" />
+                <span class="palette-hex mono">#800080</span>
+              </span>
+            </label>
+            <label class="palette-field">
+              <span class="palette-field-label">Border</span>
+              <span class="palette-field-ctrl">
+                <input type="color" class="palette-color-input" data-palette-var="--d-border" value="#808080" aria-label="Border color" />
+                <span class="palette-hex mono">#808080</span>
+              </span>
+            </label>
           </div>
         </div>
       </div>
@@ -485,6 +755,7 @@
                 <li><a href="./har-analyzer/">.har Analyzer (./har-analyzer/)</a></li>
                 <li><a href="./rc-travel/">Travel Planner (./rc-travel/)</a></li>
                 <li><a href="./rc-typing/">Typist (WPM) (./rc-typing/)</a></li>
+                <li><a href="./to-do-list/">To do list (./to-do-list/)</a></li>
               </ul>
               <p><a href="../">&larr; Return to carn.si</a></p>
             </div>

@@ -1,0 +1,18 @@
+# apps/to-do-list/ — To do list
+
+> Simple client-side scrollable to-do list with folder organization and optional password-protected encryption, hosted at `https://carn.si/apps/to-do-list/`.
+
+## Overview
+
+A standalone, zero-backend to-do list application featuring a scrollable task list with quick add (`+`), bulk/item delete (trash icon), and right-aligned checkmarks, paired with a hierarchical File Explorer and optional AES-256-GCM encryption.
+
+## Key Features
+
+- Scrollable to-do list with `+` button, trash icon, and right-aligned completion checkmarks.
+- Folder-based File Explorer with `/ (Root)`, nested folders, drag-and-drop organization, and `.zip` Markdown export.
+- Custom Settings toggle to encrypt all to-do and folder data locally using PBKDF2-HMAC-SHA256 and AES-256-GCM, requiring a password to decrypt.
+
+## Files
+
+- `index.html` — Complete to-do list application.
+- `assets/` — Static assets (`app.js`, `engine.js`, `crypto.js`, `styles.css`, `favicon.svg`).

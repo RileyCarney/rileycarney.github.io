@@ -19,6 +19,7 @@ APPS.EXE presents a catalog of standalone browser-based utilities and interactiv
 - [`har-analyzer/`](https://carn.si/apps/har-analyzer/) — Client-side HTTP Archive (`.har`) inspector, issue detector, and configurable sanitizer.
 - [`rc-travel/`](https://carn.si/apps/rc-travel/) — Offline-capable travel planning and map organizer for the US, Canada, and Mexico.
 - [`rc-typing/`](https://carn.si/apps/rc-typing/) — Typing practice app with WPM tracking, encrypted local vaults, and verifiable `.json` certificates.
+- [`to-do-list/`](https://carn.si/apps/to-do-list/) — Simple scrollable to-do list with folder organization and optional password-protected encryption.
 
 ## Files
 

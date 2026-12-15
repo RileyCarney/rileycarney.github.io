@@ -26,7 +26,8 @@
     'general-design': 'General Design',
     'har-analyzer': '.har Analyzer',
     'rc-travel': 'Travel Planner',
-    'rc-typing': 'Typist (WPM)'
+    'rc-typing': 'Typist (WPM)',
+    'to-do-list': 'To do list'
   };
 
   // Optional display description overrides per application slug
@@ -36,7 +37,8 @@
     'general-design': 'A .HTML displaying design styles across many disciplines, with each having their own SKILL.md file.',
     'har-analyzer': 'An application that takes an imported .har file and displays it neatly within an .HTML form.',
     'rc-travel': 'An organizational tool for travel planning.',
-    'rc-typing': 'An application where users can practice their typing and encrypt documents.'
+    'rc-typing': 'An application where users can practice their typing and encrypt documents.',
+    'to-do-list': 'A simple scrollable to-do list with folder organization and optional password-protected encryption.'
   };
 
   // Category tags per application slug
@@ -46,7 +48,8 @@
     'general-design': ['AI', 'UI', 'skill.md'],
     'har-analyzer': ['Data Science', 'IT'],
     'rc-travel': ['Application', 'Organization'],
-    'rc-typing': ['Application']
+    'rc-typing': ['Application'],
+    'to-do-list': ['Application', 'Organization']
   };
 
   const PREVIEW_VIEWPORT_W = 1280;
@@ -59,7 +62,8 @@
     { slug: 'general-design', entry: 'general_designs.html', source: 'FALLBACK' },
     { slug: 'har-analyzer', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'rc-travel', entry: 'index.html', source: 'FALLBACK' },
-    { slug: 'rc-typing', entry: 'index.html', source: 'FALLBACK' }
+    { slug: 'rc-typing', entry: 'index.html', source: 'FALLBACK' },
+    { slug: 'to-do-list', entry: 'index.html', source: 'FALLBACK' }
   ];
 
   const state = {
@@ -112,11 +116,21 @@
   // DOM References
   const dom = {
     stage: document.getElementById('dashboard-stage'),
+    winFrame: document.getElementById('retro-win-frame'),
+    mainTitlebar: document.getElementById('main-win-titlebar'),
     winBody: document.getElementById('retro-win-body'),
     winMinimize: document.getElementById('win-minimize'),
     winMaximize: document.getElementById('win-maximize'),
+    winClose: document.getElementById('win-close'),
+    desktopIconApps: document.getElementById('desktop-icon-apps'),
+    desktopAppIcons: document.getElementById('desktop-app-icons'),
     aboutPanel: document.getElementById('about-panel'),
     closeAboutBtn: document.getElementById('close-about-btn'),
+    palettePanel: document.getElementById('palette-panel'),
+    paletteWinFrame: document.getElementById('palette-win-frame'),
+    paletteTitlebar: document.getElementById('palette-titlebar'),
+    closePaletteBtn: document.getElementById('close-palette-btn'),
+    paletteResetBtn: document.getElementById('btn-palette-reset'),
     kpiCount: document.getElementById('kpi-count'),
     kpiCountDelta: document.getElementById('kpi-count-delta'),
     kpiHealth: document.getElementById('kpi-health'),
@@ -126,8 +140,8 @@
     kpiPayload: document.getElementById('kpi-payload'),
     kpiPayloadDelta: document.getElementById('kpi-payload-delta'),
     filterInput: document.getElementById('app-filter'),
-    sortSelect: document.getElementById('app-sort'),
-    sortDirBtn: document.getElementById('app-sort-dir'),
+    appSortBtn: document.getElementById('btn-app-sort'),
+    appSortMenu: document.getElementById('menu-app-sort'),
     filterCount: document.getElementById('filter-count'),
     rescanBtn: document.getElementById('btn-rescan'),
     appsGrid: document.getElementById('apps-grid'),
@@ -166,7 +180,21 @@
     copyConfigBtn: document.getElementById('btn-copy-config'),
     statusMain: document.getElementById('status-main'),
     statusScanTime: document.getElementById('status-scan-time'),
-    statusMem: document.getElementById('status-mem')
+    statusMem: document.getElementById('status-mem'),
+    desktopWindowsLayer: document.getElementById('desktop-windows-layer'),
+    taskbarShellBtn: document.getElementById('taskbar-shell-btn'),
+    taskbarShellMenu: document.getElementById('taskbar-shell-menu'),
+    taskbarOpenShell: document.getElementById('taskbar-open-shell'),
+    taskbarWindows: document.getElementById('taskbar-windows'),
+    taskbarWinApps: document.getElementById('taskbar-win-apps'),
+    taskbarWinPalette: document.getElementById('taskbar-win-palette'),
+    taskbarClock: document.getElementById('taskbar-clock'),
+    mobileAppsGrid: document.getElementById('mobile-apps-grid'),
+    mobileClock: document.getElementById('mobile-clock'),
+    mobileShellBtn: document.getElementById('mobile-shell-btn'),
+    mobileShellMenu: document.getElementById('mobile-shell-menu'),
+    mobilePaletteBtn: document.getElementById('mobile-palette-btn'),
+    mobileAboutBtn: document.getElementById('mobile-about-btn')
   };
 
   /* --------------------------------------------------------------------------
@@ -747,13 +775,13 @@
     setStatus('Ready');
     addLog('Scan complete: ' + state.apps.length + ' apps ready.');
 
-    // Auto-mount if ?app=<slug> is present in query string
+    // Auto-open if ?app=<slug> is present in query string
     const params = new URLSearchParams(window.location.search);
     const requestedSlug = params.get('app');
-    if (requestedSlug && !state.mountedSlug) {
+    if (requestedSlug) {
       const target = state.apps.find(function (a) { return a.slug === requestedSlug; });
       if (target) {
-        mountApp(target.slug, false);
+        openAppWindow(target.slug);
       }
     }
   }
@@ -812,6 +840,8 @@
     renderTable(forceReloadPreviews);
     renderInspector();
     renderSteppedTelemetryChart();
+    renderMobileAppScreen();
+    renderDesktopAppIcons();
   }
 
   function renderKpis() {
@@ -894,7 +924,19 @@
     return gridEmptyEl;
   }
 
+  function isMainWindowReadyForPreviews() {
+    if (!dom.winFrame) return false;
+    return (
+      !document.documentElement.classList.contains('is-bios-booting') &&
+      !dom.winFrame.classList.contains('is-closed') &&
+      !dom.winFrame.classList.contains('is-minimized') &&
+      !dom.winFrame.classList.contains('is-restoring-hidden') &&
+      !dom.winFrame.classList.contains('is-maximizing-anim')
+    );
+  }
+
   function armPreviewLoad(entry, url) {
+    entry.pendingUrl = url;
     if (entry.safetyTimer !== null) {
       clearTimeout(entry.safetyTimer);
       entry.safetyTimer = null;
@@ -907,7 +949,19 @@
     entry.loadSeq += 1;
     const seq = entry.loadSeq;
     entry.media.classList.remove('is-ready');
+
+    if (!isMainWindowReadyForPreviews()) {
+      entry.url = null;
+      if (entry.placeholder) {
+        entry.placeholder.textContent = 'Capturing preview...';
+      }
+      return;
+    }
+
     entry.url = url;
+    if (entry.placeholder) {
+      entry.placeholder.textContent = 'Capturing preview...';
+    }
 
     entry.safetyTimer = window.setTimeout(function () {
       if (entry.loadSeq !== seq) return;
@@ -917,6 +971,63 @@
     }, 4000);
 
     entry.iframe.src = url;
+  }
+
+  let pendingPreviewRaf1 = null;
+  let pendingPreviewRaf2 = null;
+
+  function cancelScheduledPreviewLoad() {
+    if (pendingPreviewRaf1 !== null) {
+      cancelAnimationFrame(pendingPreviewRaf1);
+      pendingPreviewRaf1 = null;
+    }
+    if (pendingPreviewRaf2 !== null) {
+      cancelAnimationFrame(pendingPreviewRaf2);
+      pendingPreviewRaf2 = null;
+    }
+  }
+
+  function loadPendingPreviewsIfReady() {
+    if (!isMainWindowReadyForPreviews()) return;
+    cardRegistry.forEach(function (entry) {
+      if (entry.pendingUrl && entry.url !== entry.pendingUrl) {
+        armPreviewLoad(entry, entry.pendingUrl);
+      }
+    });
+  }
+
+  function schedulePendingPreviewsAfterPaint() {
+    cancelScheduledPreviewLoad();
+    pendingPreviewRaf1 = requestAnimationFrame(function () {
+      pendingPreviewRaf1 = null;
+      pendingPreviewRaf2 = requestAnimationFrame(function () {
+        pendingPreviewRaf2 = null;
+        loadPendingPreviewsIfReady();
+      });
+    });
+  }
+
+  function unloadAllPreviews() {
+    cancelScheduledPreviewLoad();
+    cardRegistry.forEach(function (entry) {
+      if (entry.safetyTimer !== null) {
+        clearTimeout(entry.safetyTimer);
+        entry.safetyTimer = null;
+      }
+      if (entry.settleTimer !== null) {
+        clearTimeout(entry.settleTimer);
+        entry.settleTimer = null;
+      }
+      entry.loadSeq += 1;
+      entry.url = null;
+      entry.media.classList.remove('is-ready');
+      if (entry.placeholder) {
+        entry.placeholder.textContent = 'Capturing preview...';
+      }
+      if (entry.iframe && entry.iframe.hasAttribute('src')) {
+        entry.iframe.removeAttribute('src');
+      }
+    });
   }
 
   function createAppCard(app) {
@@ -973,11 +1084,13 @@
     const entry = {
       card: card,
       media: media,
+      placeholder: placeholder,
       iframe: iframe,
       titleLink: titleLink,
       descEl: descEl,
       flagsEl: flagsEl,
       url: null,
+      pendingUrl: null,
       loadSeq: 0,
       settleTimer: null,
       safetyTimer: null
@@ -1074,23 +1187,25 @@
     }
   }
 
+  function renderSortMenu() {
+    if (!dom.appSortBtn || !dom.appSortMenu) return;
+    const keyLabels = { name: 'Name', size: 'Size', slug: 'Slug', latency: 'Latency' };
+    const isAsc = state.sortDir !== 'desc';
+    dom.appSortMenu.querySelectorAll('[data-sort-key]').forEach(function (btn) {
+      btn.setAttribute('aria-checked', String(btn.getAttribute('data-sort-key') === state.sortKey));
+    });
+    dom.appSortMenu.querySelectorAll('[data-sort-dir]').forEach(function (btn) {
+      btn.setAttribute('aria-checked', String(btn.getAttribute('data-sort-dir') === (isAsc ? 'asc' : 'desc')));
+    });
+    dom.appSortBtn.title = 'Sort: ' + (keyLabels[state.sortKey] || 'Name') + ' (' + (isAsc ? 'Asc' : 'Desc') + ')';
+  }
+
   function renderTable(forceReloadPreviews) {
     const emptyEl = ensureGridEmptyEl();
     const visible = getVisibleApps();
     dom.filterCount.textContent = visible.length + ' / ' + state.apps.length + ' apps';
 
-    // Sync toolbar sort controls
-    if (dom.sortSelect && ['name', 'size', 'slug', 'latency'].indexOf(state.sortKey) !== -1) {
-      dom.sortSelect.value = state.sortKey;
-    }
-    if (dom.sortDirBtn) {
-      const isAsc = state.sortDir !== 'desc';
-      dom.sortDirBtn.textContent = isAsc ? '▲ Asc' : '▼ Desc';
-      dom.sortDirBtn.setAttribute('aria-pressed', isAsc ? 'false' : 'true');
-      dom.sortDirBtn.title = isAsc
-        ? 'Sort direction: Ascending (click to toggle)'
-        : 'Sort direction: Descending (click to toggle)';
-    }
+    renderSortMenu();
 
     const activeSlugs = new Set(state.apps.map(function (a) { return a.slug; }));
     Array.from(cardRegistry.keys()).forEach(function (slug) {
@@ -1141,6 +1256,2254 @@
 
     requestAnimationFrame(updateAllPreviewScales);
     renderActionsMenu();
+  }
+
+  function createAppIconSvg(slug, size) {
+    const px = size || 28;
+    const svg = createSvgEl('svg', {
+      viewBox: '0 0 16 16',
+      width: px,
+      height: px,
+      'shape-rendering': 'crispEdges',
+      'aria-hidden': 'true'
+    });
+
+    switch (slug) {
+      case 'dashboard-design':
+        svg.appendChild(createSvgEl('rect', { x: 1, y: 1, width: 14, height: 14, fill: 'var(--d-border)' }));
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 2, width: 12, height: 12, fill: 'var(--d-surface2)' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 9, width: 2, height: 4, fill: 'var(--d-accent)' }));
+        svg.appendChild(createSvgEl('rect', { x: 7, y: 6, width: 2, height: 7, fill: 'var(--d-accent2)' }));
+        svg.appendChild(createSvgEl('rect', { x: 11, y: 4, width: 2, height: 9, fill: 'var(--d-accent)' }));
+        break;
+      case 'website-design':
+        svg.appendChild(createSvgEl('rect', { x: 1, y: 2, width: 14, height: 12, fill: 'var(--d-border)' }));
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 3, width: 12, height: 2, fill: 'var(--d-accent)' }));
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 5, width: 12, height: 8, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 6, width: 4, height: 6, fill: 'var(--d-surface2)' }));
+        svg.appendChild(createSvgEl('rect', { x: 8, y: 6, width: 5, height: 2, fill: 'var(--d-accent2)' }));
+        svg.appendChild(createSvgEl('rect', { x: 8, y: 9, width: 5, height: 3, fill: 'var(--d-border)' }));
+        break;
+      case 'general-design':
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 2, width: 6, height: 6, fill: 'var(--d-accent)' }));
+        svg.appendChild(createSvgEl('rect', { x: 8, y: 2, width: 6, height: 6, fill: 'var(--d-accent2)' }));
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 8, width: 6, height: 6, fill: 'var(--d-border)' }));
+        svg.appendChild(createSvgEl('rect', { x: 8, y: 8, width: 6, height: 6, fill: 'var(--d-text)' }));
+        break;
+      case 'har-analyzer':
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 2, width: 8, height: 8, fill: 'var(--d-border)' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 3, width: 6, height: 6, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 5, width: 4, height: 1, fill: 'var(--d-accent)' }));
+        svg.appendChild(createSvgEl('rect', { x: 9, y: 9, width: 2, height: 2, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 11, y: 11, width: 2, height: 2, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 13, y: 13, width: 2, height: 2, fill: 'var(--d-text)' }));
+        break;
+      case 'rc-travel':
+        svg.appendChild(createSvgEl('rect', { x: 1, y: 2, width: 14, height: 12, fill: 'var(--d-border)' }));
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 3, width: 4, height: 10, fill: '#d9ead3' }));
+        svg.appendChild(createSvgEl('rect', { x: 6, y: 3, width: 4, height: 10, fill: '#cfe2f3' }));
+        svg.appendChild(createSvgEl('rect', { x: 10, y: 3, width: 4, height: 10, fill: '#d9ead3' }));
+        svg.appendChild(createSvgEl('rect', { x: 7, y: 5, width: 2, height: 3, fill: 'var(--d-accent2)' }));
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 9, width: 7, height: 1, fill: 'var(--d-accent)' }));
+        break;
+      case 'rc-typing':
+        svg.appendChild(createSvgEl('rect', { x: 1, y: 4, width: 14, height: 8, fill: 'var(--d-border)' }));
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 5, width: 12, height: 6, fill: 'var(--d-surface2)' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 6, width: 2, height: 1, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 6, y: 6, width: 2, height: 1, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 9, y: 6, width: 2, height: 1, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 12, y: 6, width: 1, height: 1, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 9, width: 8, height: 1, fill: 'var(--d-accent)' }));
+        break;
+      case 'to-do-list':
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 1, width: 12, height: 14, fill: 'var(--d-border)' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 2, width: 10, height: 12, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 4, width: 2, height: 2, fill: 'var(--d-accent)' }));
+        svg.appendChild(createSvgEl('rect', { x: 7, y: 4, width: 5, height: 1, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 8, width: 2, height: 2, fill: 'var(--d-accent)' }));
+        svg.appendChild(createSvgEl('rect', { x: 7, y: 8, width: 5, height: 1, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 11, width: 2, height: 2, fill: 'var(--d-border)' }));
+        svg.appendChild(createSvgEl('rect', { x: 7, y: 12, width: 4, height: 1, fill: 'var(--d-muted)' }));
+        break;
+      case 'linux-shell':
+        svg.appendChild(createSvgEl('rect', { x: 1, y: 2, width: 14, height: 12, fill: 'var(--d-border)' }));
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 3, width: 12, height: 2, fill: 'var(--d-accent)' }));
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 5, width: 12, height: 8, fill: '#111111' }));
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 7, width: 1, height: 1, fill: '#33ff66' }));
+        svg.appendChild(createSvgEl('rect', { x: 5, y: 8, width: 1, height: 1, fill: '#33ff66' }));
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 9, width: 1, height: 1, fill: '#33ff66' }));
+        svg.appendChild(createSvgEl('rect', { x: 7, y: 9, width: 3, height: 1, fill: '#33ff66' }));
+        break;
+      case 'messaging':
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 2, width: 12, height: 9, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 3, width: 10, height: 7, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 11, width: 4, height: 1, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 12, width: 3, height: 1, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 13, width: 2, height: 1, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 5, y: 11, width: 2, height: 1, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 5, y: 12, width: 1, height: 1, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 5, y: 6, width: 1, height: 1, fill: 'var(--d-accent)' }));
+        svg.appendChild(createSvgEl('rect', { x: 7, y: 6, width: 2, height: 1, fill: 'var(--d-accent)' }));
+        svg.appendChild(createSvgEl('rect', { x: 10, y: 6, width: 1, height: 1, fill: 'var(--d-accent)' }));
+        break;
+      case 'code':
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 1, width: 12, height: 14, fill: 'var(--d-border)' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 2, width: 10, height: 12, fill: '#111111' }));
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 7, width: 1, height: 2, fill: '#33ff66' }));
+        svg.appendChild(createSvgEl('rect', { x: 5, y: 6, width: 1, height: 1, fill: '#33ff66' }));
+        svg.appendChild(createSvgEl('rect', { x: 5, y: 9, width: 1, height: 1, fill: '#33ff66' }));
+        svg.appendChild(createSvgEl('rect', { x: 7, y: 6, width: 2, height: 4, fill: '#6cb6ff' }));
+        svg.appendChild(createSvgEl('rect', { x: 11, y: 7, width: 1, height: 2, fill: '#33ff66' }));
+        svg.appendChild(createSvgEl('rect', { x: 10, y: 6, width: 1, height: 1, fill: '#33ff66' }));
+        svg.appendChild(createSvgEl('rect', { x: 10, y: 9, width: 1, height: 1, fill: '#33ff66' }));
+        break;
+      case 'preview':
+        svg.appendChild(createSvgEl('rect', { x: 1, y: 2, width: 14, height: 12, fill: 'var(--d-border)' }));
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 3, width: 12, height: 2, fill: 'var(--d-accent)' }));
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 5, width: 12, height: 8, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 5, y: 7, width: 6, height: 4, fill: 'var(--d-accent2)' }));
+        svg.appendChild(createSvgEl('rect', { x: 7, y: 8, width: 2, height: 2, fill: '#ffffff' }));
+        break;
+      default:
+        svg.appendChild(createSvgEl('rect', { x: 1, y: 2, width: 14, height: 12, fill: 'var(--d-border)' }));
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 3, width: 12, height: 2, fill: 'var(--d-accent)' }));
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 5, width: 12, height: 8, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 5, y: 7, width: 6, height: 4, fill: 'var(--d-surface2)' }));
+        break;
+    }
+
+    return svg;
+  }
+
+  function renderMobileAppScreen() {
+    if (!dom.mobileAppsGrid) return;
+    dom.mobileAppsGrid.textContent = '';
+    const apps = state.apps.slice().sort(function (a, b) {
+      return a.title.localeCompare(b.title);
+    });
+    if (apps.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'apps-empty mono';
+      empty.textContent = 'Loading applications...';
+      dom.mobileAppsGrid.appendChild(empty);
+      return;
+    }
+    apps.forEach(function (app) {
+      const tile = document.createElement('a');
+      tile.className = 'mobile-app-tile';
+      tile.setAttribute('role', 'listitem');
+      tile.href = app.url;
+
+      const iconBox = document.createElement('span');
+      iconBox.className = 'mobile-app-icon';
+      iconBox.appendChild(createAppIconSvg(app.slug, 28));
+
+      const label = document.createElement('span');
+      label.className = 'mobile-app-label';
+      label.textContent = app.title;
+
+      tile.appendChild(iconBox);
+      tile.appendChild(label);
+      dom.mobileAppsGrid.appendChild(tile);
+    });
+
+    const msgTile = document.createElement('a');
+    msgTile.className = 'mobile-app-tile';
+    msgTile.setAttribute('role', 'listitem');
+    msgTile.href = 'https://discord.com/invite/GhMc5qKvJ9';
+    msgTile.target = '_blank';
+    msgTile.rel = 'noopener noreferrer';
+
+    const msgIconBox = document.createElement('span');
+    msgIconBox.className = 'mobile-app-icon';
+    msgIconBox.appendChild(createAppIconSvg('messaging', 28));
+
+    const msgLabel = document.createElement('span');
+    msgLabel.className = 'mobile-app-label';
+    msgLabel.textContent = 'Messaging';
+
+    msgTile.appendChild(msgIconBox);
+    msgTile.appendChild(msgLabel);
+    dom.mobileAppsGrid.appendChild(msgTile);
+  }
+
+  function renderDesktopAppIcons() {
+    if (!dom.desktopAppIcons) return;
+    const apps = state.apps.slice().sort(function (a, b) {
+      return a.title.localeCompare(b.title);
+    });
+    const sig = apps.map(function (a) { return a.slug + ':' + a.title; }).join('|');
+    if (dom.desktopAppIcons.dataset.renderedSig === sig) return;
+    dom.desktopAppIcons.dataset.renderedSig = sig;
+    dom.desktopAppIcons.textContent = '';
+
+    apps.forEach(function (app) {
+      const btn = document.createElement('button');
+      btn.id = 'desktop-icon-app-' + app.slug;
+      btn.type = 'button';
+      btn.className = 'desktop-icon';
+      btn.setAttribute('data-app-slug', app.slug);
+      btn.title = 'Open ' + app.title;
+      btn.setAttribute('aria-label', 'Open ' + app.title);
+
+      const art = document.createElement('span');
+      art.className = 'desktop-icon-art';
+      art.setAttribute('aria-hidden', 'true');
+      art.appendChild(createAppIconSvg(app.slug, 32));
+
+      const label = document.createElement('span');
+      label.className = 'desktop-icon-label';
+      label.textContent = app.title;
+
+      btn.appendChild(art);
+      btn.appendChild(label);
+
+      btn.addEventListener('click', function (e) {
+        if (e.defaultPrevented || Date.now() < Number(btn.dataset.suppressClickUntil || 0)) {
+          e.preventDefault();
+          return;
+        }
+        openAppWindow(app.slug, { pushUpFrom: btn, use10PctPadding: true });
+      });
+
+      dom.desktopAppIcons.appendChild(btn);
+      if (typeof bindDesktopIconDrag === 'function') {
+        bindDesktopIconDrag(btn);
+      }
+    });
+  }
+
+  const openAppWindows = new Map();
+  let topWindowZ = 60;
+  let activeWindowKey = null;
+  let cascadeStep = 0;
+  let shellProcessSeq = 0;
+
+  function nextWindowZ() {
+    if (topWindowZ >= 700) {
+      const entries = [];
+      if (dom.winFrame) {
+        entries.push({ frame: dom.winFrame, z: Number(dom.winFrame.style.zIndex) || 50 });
+      }
+      openAppWindows.forEach(function (win) {
+        entries.push({ frame: win.frame, z: win.zIndex || 60 });
+      });
+      entries.sort(function (a, b) { return a.z - b.z; });
+      topWindowZ = 60;
+      entries.forEach(function (item) {
+        topWindowZ += 1;
+        item.frame.style.zIndex = String(topWindowZ);
+      });
+      openAppWindows.forEach(function (win) {
+        win.zIndex = Number(win.frame.style.zIndex) || 60;
+      });
+    }
+    topWindowZ += 1;
+    return topWindowZ;
+  }
+
+  function updateTaskbarCompaction() {
+    if (!dom.taskbarWindows) return;
+    const btns = dom.taskbarWindows.querySelectorAll('.taskbar-win-btn');
+    let visibleCount = 0;
+    for (let i = 0; i < btns.length; i++) {
+      if (!btns[i].hidden) visibleCount += 1;
+    }
+    const avail = dom.taskbarWindows.clientWidth;
+    if (avail <= 0) {
+      dom.taskbarWindows.classList.remove('is-compact');
+      return;
+    }
+    const needed = visibleCount * 138 + Math.max(0, visibleCount - 1) * 6;
+    dom.taskbarWindows.classList.toggle('is-compact', needed > avail);
+  }
+
+  function focusWindow(key) {
+    activeWindowKey = key;
+    const z = nextWindowZ();
+
+    if (dom.winFrame) {
+      if (key === 'apps') {
+        dom.winFrame.style.zIndex = String(z);
+        dom.winFrame.classList.remove('is-inactive');
+      } else {
+        dom.winFrame.classList.add('is-inactive');
+      }
+    }
+
+    openAppWindows.forEach(function (win, slug) {
+      if (slug === key) {
+        win.zIndex = z;
+        win.frame.style.zIndex = String(z);
+        win.frame.classList.remove('is-inactive');
+        if (win.autoFocusIframe && win.iframe && !win.isMinimized) {
+          try {
+            win.iframe.focus();
+          } catch (_err) {
+            // Ignore focus restrictions
+          }
+        }
+      } else {
+        win.frame.classList.add('is-inactive');
+      }
+    });
+
+    syncTaskbarWindows();
+  }
+
+  function syncTaskbarWindows() {
+    const mainClosed = Boolean(dom.winFrame && dom.winFrame.classList.contains('is-closed'));
+    const mainMinimized = Boolean(dom.winFrame && dom.winFrame.classList.contains('is-minimized'));
+    const paletteVisible = Boolean(dom.palettePanel && !dom.palettePanel.hidden);
+
+    if (dom.taskbarWinApps) {
+      const appsActive = !mainClosed && !mainMinimized && !paletteVisible && activeWindowKey === 'apps';
+      dom.taskbarWinApps.hidden = mainClosed;
+      dom.taskbarWinApps.classList.toggle('is-active', appsActive);
+      dom.taskbarWinApps.classList.toggle('is-minimized', mainMinimized);
+      dom.taskbarWinApps.setAttribute('aria-pressed', String(appsActive));
+    }
+
+    if (dom.taskbarWinPalette) {
+      dom.taskbarWinPalette.hidden = !paletteVisible;
+      dom.taskbarWinPalette.classList.toggle('is-active', paletteVisible);
+      dom.taskbarWinPalette.setAttribute('aria-pressed', String(paletteVisible));
+    }
+
+    openAppWindows.forEach(function (win, slug) {
+      const isActive = !win.isMinimized && !paletteVisible && activeWindowKey === slug;
+      win.taskbarBtn.classList.toggle('is-active', isActive);
+      win.taskbarBtn.classList.toggle('is-minimized', win.isMinimized);
+      win.taskbarBtn.setAttribute('aria-pressed', String(isActive));
+    });
+
+    updateTaskbarCompaction();
+  }
+
+  function createWindowGhost(titleText, iconNode) {
+    const ghost = document.createElement('div');
+    ghost.className = 'win-minimize-ghost';
+    ghost.setAttribute('aria-hidden', 'true');
+
+    const win = document.createElement('div');
+    win.className = 'arrival-win';
+
+    const bar = document.createElement('div');
+    bar.className = 'retro-titlebar';
+
+    const left = document.createElement('div');
+    left.className = 'retro-titlebar-left';
+    if (iconNode) {
+      left.appendChild(iconNode.cloneNode(true));
+    }
+
+    const title = document.createElement('span');
+    title.className = 'retro-titlebar-title';
+    title.textContent = titleText;
+    left.appendChild(title);
+
+    const ctrls = document.createElement('div');
+    ctrls.className = 'retro-win-controls';
+    ['-', '\u25A1', 'X'].forEach(function (sym) {
+      const btn = document.createElement('span');
+      btn.className = 'win-ctrl-btn';
+      btn.textContent = sym;
+      ctrls.appendChild(btn);
+    });
+
+    bar.appendChild(left);
+    bar.appendChild(ctrls);
+    win.appendChild(bar);
+    ghost.appendChild(win);
+    document.body.appendChild(ghost);
+    return ghost;
+  }
+
+  function getTaskbarBtnRect(targetBtn) {
+    if (targetBtn) {
+      const r = targetBtn.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) return r;
+    }
+    return {
+      left: 56,
+      top: window.innerHeight - 30,
+      width: 140,
+      height: 24
+    };
+  }
+
+  function animateWindowMinimize(opts) {
+    const frame = opts.frame;
+    const fromRect = frame.getBoundingClientRect();
+    const toRect = getTaskbarBtnRect(opts.targetBtn);
+    const prefersReducedMotion =
+      window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    frame.classList.remove('is-restoring-hidden');
+    frame.classList.add('is-minimized');
+    if (opts.onHidden) opts.onHidden();
+
+    if (prefersReducedMotion || fromRect.width <= 0 || fromRect.height <= 0) {
+      return;
+    }
+
+    const ghost = createWindowGhost(opts.titleText, opts.iconNode);
+    ghost.style.left = fromRect.left + 'px';
+    ghost.style.top = fromRect.top + 'px';
+    ghost.style.width = fromRect.width + 'px';
+    ghost.style.height = fromRect.height + 'px';
+    ghost.style.transform = 'translate3d(0, 0, 0) scale(1, 1)';
+    ghost.style.opacity = '1';
+
+    let done = false;
+    let timerId = null;
+    const finish = function () {
+      if (done) return;
+      done = true;
+      if (timerId !== null) clearTimeout(timerId);
+      ghost.removeEventListener('transitionend', onEnd);
+      ghost.remove();
+      opts.clearCancel(finish);
+    };
+    const onEnd = function (te) {
+      if (te.target === ghost && te.propertyName === 'transform') finish();
+    };
+
+    opts.setCancel(finish);
+    ghost.addEventListener('transitionend', onEnd);
+    void ghost.offsetWidth;
+
+    const dx = toRect.left - fromRect.left;
+    const dy = toRect.top - fromRect.top;
+    const sx = Math.max(0.05, toRect.width / fromRect.width);
+    const sy = Math.max(0.04, toRect.height / fromRect.height);
+
+    ghost.style.transform = 'translate3d(' + dx + 'px, ' + dy + 'px, 0) scale(' + sx + ', ' + sy + ')';
+    ghost.style.opacity = '0.15';
+    timerId = window.setTimeout(finish, 500);
+  }
+
+  function animateWindowRestore(opts) {
+    const frame = opts.frame;
+    const prefersReducedMotion =
+      window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (prefersReducedMotion) {
+      frame.classList.remove('is-minimized', 'is-restoring-hidden');
+      if (opts.onRevealed) opts.onRevealed();
+      return;
+    }
+
+    frame.classList.remove('is-minimized');
+    frame.classList.add('is-restoring-hidden');
+    if (opts.onPrepare) opts.onPrepare();
+
+    const toRect = frame.getBoundingClientRect();
+    const fromRect = getTaskbarBtnRect(opts.targetBtn);
+
+    if (toRect.width <= 0 || toRect.height <= 0) {
+      frame.classList.remove('is-restoring-hidden');
+      if (opts.onRevealed) opts.onRevealed();
+      return;
+    }
+
+    const ghost = createWindowGhost(opts.titleText, opts.iconNode);
+    const dx = fromRect.left - toRect.left;
+    const dy = fromRect.top - toRect.top;
+    const sx = Math.max(0.05, fromRect.width / toRect.width);
+    const sy = Math.max(0.04, fromRect.height / toRect.height);
+
+    ghost.style.transition = 'none';
+    ghost.style.left = toRect.left + 'px';
+    ghost.style.top = toRect.top + 'px';
+    ghost.style.width = toRect.width + 'px';
+    ghost.style.height = toRect.height + 'px';
+    ghost.style.transform = 'translate3d(' + dx + 'px, ' + dy + 'px, 0) scale(' + sx + ', ' + sy + ')';
+    ghost.style.opacity = '0.2';
+
+    let done = false;
+    let timerId = null;
+    const finish = function (cancelled) {
+      if (done) return;
+      done = true;
+      if (timerId !== null) clearTimeout(timerId);
+      ghost.removeEventListener('transitionend', onEnd);
+      ghost.remove();
+      frame.classList.remove('is-restoring-hidden');
+      if (!cancelled && opts.onRevealed) opts.onRevealed();
+      opts.clearCancel(cancelFn);
+    };
+    const cancelFn = function () {
+      finish(true);
+    };
+    const onEnd = function (te) {
+      if (te.target === ghost && te.propertyName === 'transform') finish(false);
+    };
+
+    opts.setCancel(cancelFn);
+    ghost.addEventListener('transitionend', onEnd);
+    void ghost.offsetWidth;
+
+    ghost.style.removeProperty('transition');
+    ghost.style.transform = 'translate3d(0, 0, 0) scale(1, 1)';
+    ghost.style.opacity = '1';
+    timerId = window.setTimeout(function () {
+      finish(false);
+    }, 500);
+  }
+
+  function animateWindowMaximizeFlip(frame, toggleFn, getCancel, setCancel, onDone) {
+    const existing = getCancel();
+    if (existing) {
+      existing();
+      setCancel(null);
+    }
+
+    const prefersReducedMotion =
+      window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const fromRect = frame.getBoundingClientRect();
+
+    toggleFn();
+
+    if (prefersReducedMotion || fromRect.width <= 0 || fromRect.height <= 0) {
+      if (onDone) onDone();
+      return;
+    }
+
+    const toRect = frame.getBoundingClientRect();
+    if (toRect.width <= 0 || toRect.height <= 0) {
+      if (onDone) onDone();
+      return;
+    }
+
+    const dx = fromRect.left - toRect.left;
+    const dy = fromRect.top - toRect.top;
+    const sx = fromRect.width / toRect.width;
+    const sy = fromRect.height / toRect.height;
+
+    frame.style.transition = 'none';
+    frame.style.transformOrigin = 'top left';
+    frame.style.transform = 'translate3d(' + dx + 'px, ' + dy + 'px, 0) scale(' + sx + ', ' + sy + ')';
+    void frame.offsetWidth;
+
+    let done = false;
+    let timerId = null;
+    const finish = function () {
+      if (done) return;
+      done = true;
+      if (timerId !== null) clearTimeout(timerId);
+      frame.removeEventListener('transitionend', onEnd);
+      frame.classList.remove('is-maximizing-anim');
+      frame.style.removeProperty('transition');
+      frame.style.removeProperty('transform');
+      frame.style.removeProperty('transform-origin');
+      if (onDone) onDone();
+      if (getCancel() === finish) setCancel(null);
+    };
+    const onEnd = function (te) {
+      if (te.target === frame && te.propertyName === 'transform') finish();
+    };
+
+    setCancel(finish);
+    frame.addEventListener('transitionend', onEnd);
+    frame.classList.add('is-maximizing-anim');
+    frame.style.removeProperty('transition');
+    frame.style.transform = 'translate3d(0, 0, 0) scale(1, 1)';
+    timerId = window.setTimeout(finish, 460);
+  }
+
+  function getCenteredPaddedWindowRect() {
+    const availW = window.innerWidth;
+    const availH = Math.max(260, window.innerHeight - 36);
+    const padX = Math.round(availW * 0.1);
+    const padY = Math.round(availH * 0.1);
+    const winW = Math.min(availW - 16, Math.max(360, availW - padX * 2));
+    const winH = Math.min(availH - 16, Math.max(260, availH - padY * 2));
+    const left = Math.max(0, Math.round((availW - winW) / 2));
+    const top = Math.max(0, Math.round((availH - winH) / 2));
+    return { left: left, top: top, width: winW, height: winH };
+  }
+
+  function getAvailableFreeSpaceRect(targetFrame) {
+    const taskbarEl = document.getElementById('retro-taskbar');
+    const taskbarRect = taskbarEl ? taskbarEl.getBoundingClientRect() : null;
+    const taskbarH = taskbarRect && taskbarRect.height > 0 ? Math.round(taskbarRect.height) : 36;
+    const workLeft = 0;
+    const workTop = 0;
+    const workRight = window.innerWidth;
+    const workBottom = Math.max(260, window.innerHeight - taskbarH);
+    const fullW = Math.max(340, workRight - workLeft);
+    const fullH = Math.max(240, workBottom - workTop);
+
+    const obstacles = [];
+    const addObstacle = function (el) {
+      if (!el || el === targetFrame) return;
+      if (
+        el.classList.contains('is-closed') ||
+        el.classList.contains('is-minimized') ||
+        el.classList.contains('is-restoring-hidden')
+      ) {
+        return;
+      }
+      const r = el.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) {
+        obstacles.push({ left: r.left, top: r.top, right: r.right, bottom: r.bottom });
+      }
+    };
+
+    addObstacle(dom.winFrame);
+    openAppWindows.forEach(function (win) {
+      if (!win.isMinimized) {
+        addObstacle(win.frame);
+      }
+    });
+    if (dom.palettePanel && !dom.palettePanel.hidden) {
+      addObstacle(dom.paletteWinFrame);
+    }
+
+    if (obstacles.length === 0) {
+      return { left: workLeft, top: workTop, width: fullW, height: fullH, isFullWorkspace: true };
+    }
+
+    const raw = targetFrame ? targetFrame.getBoundingClientRect() : { left: 0, top: 0, right: fullW, bottom: fullH };
+    const curLeft = Math.max(workLeft, Math.min(workRight - 1, raw.left));
+    const curTop = Math.max(workTop, Math.min(workBottom - 1, raw.top));
+    const curRight = Math.max(curLeft + 1, Math.min(workRight, raw.right));
+    const curBottom = Math.max(curTop + 1, Math.min(workBottom, raw.bottom));
+    const cx = (curLeft + curRight) / 2;
+    const cy = (curTop + curBottom) / 2;
+
+    const expandX = function (top, bottom) {
+      let l = workLeft;
+      let r = workRight;
+      for (let i = 0; i < obstacles.length; i++) {
+        const ob = obstacles[i];
+        if (ob.bottom <= top || ob.top >= bottom) continue;
+        if (ob.right <= cx) {
+          l = Math.max(l, ob.right);
+        } else if (ob.left >= cx) {
+          r = Math.min(r, ob.left);
+        } else if (cx - ob.left <= ob.right - cx) {
+          r = Math.min(r, ob.left);
+        } else {
+          l = Math.max(l, ob.right);
+        }
+      }
+      return { left: l, right: r };
+    };
+
+    const expandY = function (left, right) {
+      let t = workTop;
+      let b = workBottom;
+      for (let i = 0; i < obstacles.length; i++) {
+        const ob = obstacles[i];
+        if (ob.right <= left || ob.left >= right) continue;
+        if (ob.bottom <= cy) {
+          t = Math.max(t, ob.bottom);
+        } else if (ob.top >= cy) {
+          b = Math.min(b, ob.top);
+        } else if (cy - ob.top <= ob.bottom - cy) {
+          b = Math.min(b, ob.top);
+        } else {
+          t = Math.max(t, ob.bottom);
+        }
+      }
+      return { top: t, bottom: b };
+    };
+
+    const x1 = expandX(curTop, curBottom);
+    const y1 = expandY(x1.left, x1.right);
+    const candH = {
+      left: Math.round(x1.left),
+      top: Math.round(y1.top),
+      width: Math.round(x1.right - x1.left),
+      height: Math.round(y1.bottom - y1.top)
+    };
+
+    const y2 = expandY(curLeft, curRight);
+    const x2 = expandX(y2.top, y2.bottom);
+    const candV = {
+      left: Math.round(x2.left),
+      top: Math.round(y2.top),
+      width: Math.round(x2.right - x2.left),
+      height: Math.round(y2.bottom - y2.top)
+    };
+
+    const validH = candH.width >= 340 && candH.height >= 240;
+    const validV = candV.width >= 340 && candV.height >= 240;
+    let best = null;
+    if (validH && validV) {
+      best = candH.width * candH.height >= candV.width * candV.height ? candH : candV;
+    } else if (validH) {
+      best = candH;
+    } else if (validV) {
+      best = candV;
+    }
+
+    if (!best) {
+      return { left: workLeft, top: workTop, width: fullW, height: fullH, isFullWorkspace: true };
+    }
+
+    const isFullWorkspace = best.width >= fullW - 2 && best.height >= fullH - 2;
+    return {
+      left: best.left,
+      top: best.top,
+      width: best.width,
+      height: best.height,
+      isFullWorkspace: isFullWorkspace
+    };
+  }
+
+  function openDesktopWindow(app, windowKey, options) {
+    if (!app || !dom.desktopWindowsLayer) return;
+    const opts = options || {};
+
+    const existing = openAppWindows.get(windowKey);
+    if (existing) {
+      if (typeof existing.onReopen === 'function') {
+        existing.onReopen(opts);
+      }
+      if (existing.isMinimized) {
+        existing.setMinimized(false);
+      }
+      focusWindow(windowKey);
+      return;
+    }
+
+    const frame = document.createElement('div');
+    frame.className = 'retro-win-frame app-win-frame';
+    frame.setAttribute('data-app-window', windowKey);
+    frame.setAttribute('data-app-slug', app.slug);
+    frame.setAttribute('role', 'region');
+    frame.setAttribute('aria-label', app.title + ' Window');
+
+    const winEl = document.createElement('div');
+    winEl.className = 'retro-win';
+
+    const titlebar = document.createElement('header');
+    titlebar.className = 'retro-titlebar is-draggable-titlebar';
+    titlebar.title = 'Drag to move window (double-click to fill free space)';
+
+    const tbLeft = document.createElement('div');
+    tbLeft.className = 'retro-titlebar-left';
+    const titleIcon = createAppIconSvg(app.slug, 14);
+    const tbTitle = document.createElement('h2');
+    tbTitle.className = 'retro-titlebar-title';
+    tbTitle.textContent = app.title;
+    tbLeft.appendChild(titleIcon);
+    tbLeft.appendChild(tbTitle);
+
+    const tbCtrls = document.createElement('div');
+    tbCtrls.className = 'retro-win-controls';
+    tbCtrls.setAttribute('role', 'group');
+    tbCtrls.setAttribute('aria-label', app.title + ' window controls');
+
+    const openTabLink = document.createElement('a');
+    openTabLink.className = 'win-ctrl-btn';
+    openTabLink.href = app.url;
+    openTabLink.target = '_blank';
+    openTabLink.rel = 'noopener noreferrer';
+    openTabLink.title = 'Open in new tab';
+    openTabLink.setAttribute('aria-label', 'Open ' + app.title + ' in new tab');
+    openTabLink.textContent = '\u2197';
+
+    const minBtn = document.createElement('button');
+    minBtn.className = 'win-ctrl-btn';
+    minBtn.type = 'button';
+    minBtn.title = 'Minimize window to taskbar';
+    minBtn.setAttribute('aria-label', 'Minimize ' + app.title + ' to taskbar');
+    minBtn.setAttribute('aria-pressed', 'false');
+    minBtn.textContent = '-';
+
+    const maxBtn = document.createElement('button');
+    maxBtn.className = 'win-ctrl-btn';
+    maxBtn.type = 'button';
+    maxBtn.title = 'Maximize / restore window';
+    maxBtn.setAttribute('aria-label', 'Maximize or restore ' + app.title);
+    maxBtn.setAttribute('aria-pressed', 'false');
+    maxBtn.textContent = '\u25A1';
+
+    const closeBtn = document.createElement('button');
+    closeBtn.className = 'win-ctrl-btn';
+    closeBtn.type = 'button';
+    closeBtn.title = 'Close window';
+    closeBtn.setAttribute('aria-label', 'Close ' + app.title);
+    closeBtn.textContent = 'X';
+
+    if (app.url && !opts.hideOpenTab) {
+      tbCtrls.appendChild(openTabLink);
+    }
+    tbCtrls.appendChild(minBtn);
+    tbCtrls.appendChild(maxBtn);
+    tbCtrls.appendChild(closeBtn);
+    titlebar.appendChild(tbLeft);
+    titlebar.appendChild(tbCtrls);
+
+    const body = document.createElement('div');
+    body.className = 'retro-body';
+    let iframe = null;
+    if (typeof opts.buildBody === 'function') {
+      opts.buildBody(body);
+    } else {
+      const well = document.createElement('div');
+      well.className = 'app-win-frame-well';
+      iframe = document.createElement('iframe');
+      iframe.className = 'app-win-iframe';
+      iframe.title = app.title;
+      iframe.loading = 'eager';
+      if (!opts.pushUpFrom) {
+        iframe.src = app.url;
+      }
+      well.appendChild(iframe);
+      body.appendChild(well);
+    }
+
+    winEl.appendChild(titlebar);
+    winEl.appendChild(body);
+    frame.appendChild(winEl);
+
+    ['e', 'w', 's', 'nw', 'ne', 'sw', 'se'].forEach(function (dir) {
+      const handle = document.createElement('div');
+      handle.className = 'win-resize-handle win-resize-' + dir;
+      handle.setAttribute('data-resize', dir);
+      handle.setAttribute('aria-hidden', 'true');
+      frame.appendChild(handle);
+    });
+
+    let initLeft;
+    let initTop;
+    let winW;
+    let winH;
+    if (opts.use10PctPadding) {
+      const paddedRect = getCenteredPaddedWindowRect();
+      initLeft = paddedRect.left;
+      initTop = paddedRect.top;
+      winW = paddedRect.width;
+      winH = paddedRect.height;
+    } else {
+      const maxUsableW = Math.max(360, window.innerWidth - 24);
+      const maxUsableH = Math.max(260, window.innerHeight - 52);
+      winW = Math.min(opts.width || 920, maxUsableW);
+      winH = Math.min(opts.height || 620, maxUsableH);
+      const offset = (cascadeStep % 6) * 26;
+      cascadeStep += 1;
+      initLeft = opts.alignBottomLeft
+        ? Math.min(Math.max(12, 18 + offset), Math.max(12, window.innerWidth - winW - 12))
+        : Math.min(Math.max(12, 48 + offset), Math.max(12, window.innerWidth - winW - 12));
+      initTop = opts.alignBottomLeft
+        ? Math.max(12, window.innerHeight - winH - 46 - offset)
+        : Math.min(Math.max(12, 34 + offset), Math.max(12, window.innerHeight - winH - 44));
+    }
+
+    frame.style.left = initLeft + 'px';
+    frame.style.top = initTop + 'px';
+    frame.style.width = winW + 'px';
+    frame.style.height = winH + 'px';
+
+    const taskbarBtn = document.createElement('button');
+    taskbarBtn.className = 'taskbar-btn taskbar-win-btn';
+    taskbarBtn.type = 'button';
+    taskbarBtn.setAttribute('data-win-key', windowKey);
+    taskbarBtn.title = app.title;
+    taskbarBtn.setAttribute('aria-label', app.title);
+    taskbarBtn.setAttribute('aria-pressed', 'true');
+    const tbIcon = createAppIconSvg(app.slug, 14);
+    const tbLabel = document.createElement('span');
+    tbLabel.className = 'taskbar-win-label';
+    tbLabel.textContent = app.title;
+    taskbarBtn.appendChild(tbIcon);
+    taskbarBtn.appendChild(tbLabel);
+
+    const winRecord = {
+      app: app,
+      frame: frame,
+      iframe: iframe,
+      taskbarBtn: taskbarBtn,
+      autoFocusIframe: Boolean(opts.autoFocusIframe),
+      onReopen: typeof opts.onReopen === 'function' ? opts.onReopen : null,
+      closeWindow: null,
+      isMinimized: false,
+      isMaximized: false,
+      cancelMinimizeAnim: null,
+      cancelMaximizeAnim: null,
+      zIndex: 60
+    };
+
+    winRecord.setMinimized = function (collapsed) {
+      if (winRecord.cancelMinimizeAnim) {
+        winRecord.cancelMinimizeAnim();
+        winRecord.cancelMinimizeAnim = null;
+      }
+      if (collapsed) {
+        if (winRecord.isMinimized) return;
+        winRecord.isMinimized = true;
+        minBtn.setAttribute('aria-pressed', 'true');
+        closeAllMenus();
+        animateWindowMinimize({
+          frame: frame,
+          targetBtn: taskbarBtn,
+          titleText: app.title,
+          iconNode: titleIcon,
+          setCancel: function (fn) { winRecord.cancelMinimizeAnim = fn; },
+          clearCancel: function (fn) { if (winRecord.cancelMinimizeAnim === fn) winRecord.cancelMinimizeAnim = null; },
+          onHidden: function () {
+            if (activeWindowKey === windowKey) {
+              activeWindowKey = 'apps';
+              if (dom.winFrame) dom.winFrame.classList.remove('is-inactive');
+            }
+            syncTaskbarWindows();
+          }
+        });
+      } else {
+        if (!winRecord.isMinimized) return;
+        winRecord.isMinimized = false;
+        minBtn.setAttribute('aria-pressed', 'false');
+        animateWindowRestore({
+          frame: frame,
+          targetBtn: taskbarBtn,
+          titleText: app.title,
+          iconNode: titleIcon,
+          setCancel: function (fn) { winRecord.cancelMinimizeAnim = fn; },
+          clearCancel: function (fn) { if (winRecord.cancelMinimizeAnim === fn) winRecord.cancelMinimizeAnim = null; },
+          onPrepare: function () { focusWindow(windowKey); },
+          onRevealed: function () {
+          focusWindow(windowKey);
+          requestAnimationFrame(function () {
+            requestAnimationFrame(function () {
+              if (!openAppWindows.has(windowKey) || winRecord.isMinimized) return;
+              if (iframe && !iframe.getAttribute('src')) {
+                iframe.src = app.url;
+              }
+            });
+          });
+        }
+        });
+      }
+    };
+
+    const toggleMaximize = function () {
+      animateWindowMaximizeFlip(
+        frame,
+        function () {
+          winRecord.isMaximized = frame.classList.toggle('is-maximized');
+          maxBtn.setAttribute('aria-pressed', String(winRecord.isMaximized));
+        },
+        function () { return winRecord.cancelMaximizeAnim; },
+        function (fn) { winRecord.cancelMaximizeAnim = fn; }
+      );
+    };
+
+    const closeAppWindow = function () {
+      if (winRecord.cancelMinimizeAnim) winRecord.cancelMinimizeAnim();
+      if (winRecord.cancelMaximizeAnim) winRecord.cancelMaximizeAnim();
+      if (iframe) iframe.src = 'about:blank';
+      frame.remove();
+      taskbarBtn.remove();
+      openAppWindows.delete(windowKey);
+      if (activeWindowKey === windowKey) {
+        activeWindowKey = 'apps';
+        if (dom.winFrame) dom.winFrame.classList.remove('is-inactive');
+      }
+      syncTaskbarWindows();
+      if (typeof opts.onClose === 'function') {
+        opts.onClose();
+      }
+      addLog('Closed ' + app.title + ' window');
+    };
+    winRecord.closeWindow = closeAppWindow;
+
+    frame.addEventListener('pointerdown', function () {
+      focusWindow(windowKey);
+    });
+
+    minBtn.addEventListener('click', function () {
+      winRecord.setMinimized(true);
+    });
+
+    maxBtn.addEventListener('click', function () {
+      focusWindow(windowKey);
+      toggleMaximize();
+    });
+
+    closeBtn.addEventListener('click', closeAppWindow);
+
+    taskbarBtn.addEventListener('click', function () {
+      if (winRecord.isMinimized) {
+        if (dom.palettePanel && !dom.palettePanel.hidden) setPaletteOpen(false);
+        winRecord.setMinimized(false);
+        return;
+      }
+      if (dom.palettePanel && !dom.palettePanel.hidden) {
+        setPaletteOpen(false);
+        focusWindow(windowKey);
+        return;
+      }
+      if (activeWindowKey !== windowKey) {
+        focusWindow(windowKey);
+        return;
+      }
+      winRecord.setMinimized(true);
+    });
+
+    let dragState = null;
+    titlebar.addEventListener('pointerdown', function (e) {
+      if (e.button !== 0 && e.pointerType === 'mouse') return;
+      if (e.target.closest('.win-ctrl-btn, button, a')) return;
+      focusWindow(windowKey);
+      if (winRecord.isMaximized) return;
+      const rect = frame.getBoundingClientRect();
+      document.body.classList.add('is-window-interacting');
+      titlebar.classList.add('is-dragging');
+      titlebar.setPointerCapture(e.pointerId);
+      dragState = {
+        pointerId: e.pointerId,
+        offsetX: e.clientX - rect.left,
+        offsetY: e.clientY - rect.top,
+        width: rect.width
+      };
+    });
+
+    titlebar.addEventListener('pointermove', function (e) {
+      if (!dragState || e.pointerId !== dragState.pointerId) return;
+      const minLeft = Math.min(8, -(dragState.width - 120));
+      const maxLeft = Math.max(8, window.innerWidth - 120);
+      const maxTop = Math.max(4, window.innerHeight - 68);
+      const nextLeft = Math.min(Math.max(minLeft, e.clientX - dragState.offsetX), maxLeft);
+      const nextTop = Math.min(Math.max(4, e.clientY - dragState.offsetY), maxTop);
+      frame.style.left = nextLeft + 'px';
+      frame.style.top = nextTop + 'px';
+    });
+
+    const endDrag = function (e) {
+      if (!dragState || e.pointerId !== dragState.pointerId) return;
+      document.body.classList.remove('is-window-interacting');
+      titlebar.classList.remove('is-dragging');
+      if (titlebar.hasPointerCapture(e.pointerId)) {
+        titlebar.releasePointerCapture(e.pointerId);
+      }
+      dragState = null;
+    };
+
+    titlebar.addEventListener('pointerup', endDrag);
+    titlebar.addEventListener('pointercancel', endDrag);
+
+    titlebar.addEventListener('dblclick', function (e) {
+      if (e.target.closest('.win-ctrl-btn, button, a')) return;
+      focusWindow(windowKey);
+      animateWindowMaximizeFlip(
+        frame,
+        function () {
+          const rect = getAvailableFreeSpaceRect(frame);
+          winRecord.isMaximized = rect.isFullWorkspace;
+          frame.classList.toggle('is-maximized', rect.isFullWorkspace);
+          maxBtn.setAttribute('aria-pressed', String(rect.isFullWorkspace));
+          if (!rect.isFullWorkspace) {
+            frame.style.left = rect.left + 'px';
+            frame.style.top = rect.top + 'px';
+            frame.style.width = rect.width + 'px';
+            frame.style.height = rect.height + 'px';
+          }
+        },
+        function () { return winRecord.cancelMaximizeAnim; },
+        function (fn) { winRecord.cancelMaximizeAnim = fn; }
+      );
+    });
+
+    let resizeState = null;
+    frame.querySelectorAll('.win-resize-handle[data-resize]').forEach(function (handle) {
+      handle.addEventListener('pointerdown', function (e) {
+        if (e.button !== 0 && e.pointerType === 'mouse') return;
+        if (winRecord.isMaximized) return;
+        e.preventDefault();
+        e.stopPropagation();
+        focusWindow(windowKey);
+        const rect = frame.getBoundingClientRect();
+        document.body.classList.add('is-window-interacting');
+        handle.setPointerCapture(e.pointerId);
+        resizeState = {
+          pointerId: e.pointerId,
+          dir: handle.getAttribute('data-resize') || '',
+          startX: e.clientX,
+          startY: e.clientY,
+          startLeft: rect.left,
+          startTop: rect.top,
+          startWidth: rect.width,
+          startHeight: rect.height
+        };
+      });
+
+      handle.addEventListener('pointermove', function (e) {
+        if (!resizeState || e.pointerId !== resizeState.pointerId) return;
+        const MIN_W = 340;
+        const MIN_H = 240;
+        const dx = e.clientX - resizeState.startX;
+        const dy = e.clientY - resizeState.startY;
+        const dir = resizeState.dir;
+
+        if (dir.indexOf('e') !== -1) {
+          frame.style.width = Math.max(MIN_W, resizeState.startWidth + dx) + 'px';
+        }
+        if (dir.indexOf('w') !== -1) {
+          const nextW = Math.max(MIN_W, resizeState.startWidth - dx);
+          frame.style.width = nextW + 'px';
+          frame.style.left = (resizeState.startLeft + (resizeState.startWidth - nextW)) + 'px';
+        }
+        if (dir.indexOf('s') !== -1) {
+          const maxH = Math.max(MIN_H, window.innerHeight - resizeState.startTop - 40);
+          frame.style.height = Math.min(maxH, Math.max(MIN_H, resizeState.startHeight + dy)) + 'px';
+        }
+        if (dir.indexOf('n') !== -1) {
+          const maxGrowUp = Math.max(0, resizeState.startTop - 4);
+          const nextH = Math.min(resizeState.startHeight + maxGrowUp, Math.max(MIN_H, resizeState.startHeight - dy));
+          frame.style.height = nextH + 'px';
+          frame.style.top = (resizeState.startTop + (resizeState.startHeight - nextH)) + 'px';
+        }
+      });
+
+      const endResize = function (e) {
+        if (!resizeState || e.pointerId !== resizeState.pointerId) return;
+        document.body.classList.remove('is-window-interacting');
+        if (handle.hasPointerCapture(e.pointerId)) {
+          handle.releasePointerCapture(e.pointerId);
+        }
+        resizeState = null;
+      };
+
+      handle.addEventListener('pointerup', endResize);
+      handle.addEventListener('pointercancel', endResize);
+    });
+
+    openAppWindows.set(windowKey, winRecord);
+    dom.desktopWindowsLayer.appendChild(frame);
+    if (dom.taskbarWindows) {
+      dom.taskbarWindows.appendChild(taskbarBtn);
+    }
+
+    focusWindow(windowKey);
+    if (opts.pushUpFrom) {
+      animateWindowRestore({
+        frame: frame,
+        targetBtn: opts.pushUpFrom,
+        titleText: app.title,
+        iconNode: titleIcon,
+        setCancel: function (fn) { winRecord.cancelMinimizeAnim = fn; },
+        clearCancel: function (fn) { if (winRecord.cancelMinimizeAnim === fn) winRecord.cancelMinimizeAnim = null; },
+        onRevealed: function () {
+          focusWindow(windowKey);
+          requestAnimationFrame(function () {
+            requestAnimationFrame(function () {
+              if (!openAppWindows.has(windowKey) || winRecord.isMinimized) return;
+              if (iframe && !iframe.getAttribute('src')) {
+                iframe.src = app.url;
+              }
+            });
+          });
+        }
+      });
+    }
+    addLog('Opened ' + app.title + ' window');
+  }
+
+  function openAppWindow(slug, options) {
+    const app = state.apps.find(function (a) { return a.slug === slug; });
+    if (!app) return;
+    state.selectedSlug = app.slug;
+    renderTable();
+    renderInspector();
+    openDesktopWindow(app, app.slug, options);
+  }
+
+  function sanitizeSitePath(rawPath) {
+    if (typeof rawPath !== 'string') return null;
+    const cleaned = rawPath.replace(/\\/g, '/').replace(/^\/+/, '').trim();
+    if (!cleaned || cleaned.length > 300) return null;
+    if (cleaned.includes('..') || /[?#\x00-\x1f]/.test(cleaned) || /^[a-z][a-z0-9+.-]*:/i.test(cleaned)) {
+      return null;
+    }
+    return cleaned;
+  }
+
+  function openPreviewWindow(rawPath) {
+    const cleanPath = sanitizeSitePath(rawPath);
+    if (!cleanPath) return;
+    openDesktopWindow(
+      {
+        slug: 'preview',
+        title: 'Preview: /' + cleanPath,
+        url: '../' + cleanPath
+      },
+      'preview:' + cleanPath,
+      {
+        width: 920,
+        height: 620
+      }
+    );
+  }
+
+  function detectCodeLanguage(filePath) {
+    const clean = (filePath || '').toLowerCase();
+    const base = clean.split('/').pop() || '';
+    if (base === '.gitignore') return { id: 'gitignore', label: 'GITIGNORE' };
+    if (/\.js$/i.test(base)) return { id: 'js', label: 'JS' };
+    if (/\.html?$/i.test(base)) return { id: 'html', label: 'HTML' };
+    if (/\.xml$/i.test(base)) return { id: 'xml', label: 'XML' };
+    if (/\.svg$/i.test(base)) return { id: 'svg', label: 'SVG' };
+    if (/\.css$/i.test(base)) return { id: 'css', label: 'CSS' };
+    if (/\.json$/i.test(base)) return { id: 'json', label: 'JSON' };
+    if (/\.py$/i.test(base)) return { id: 'py', label: 'PYTHON' };
+    if (/\.md$/i.test(base)) return { id: 'md', label: 'MARKDOWN' };
+    return { id: 'plain', label: 'TEXT' };
+  }
+
+  function appendCodeToken(parent, text, tokClass) {
+    if (!text) return;
+    if (!tokClass) {
+      parent.appendChild(document.createTextNode(text));
+      return;
+    }
+    const span = document.createElement('span');
+    span.className = tokClass;
+    span.textContent = text;
+    parent.appendChild(span);
+  }
+
+  const JS_KEYWORDS = new Set([
+    'async', 'await', 'break', 'case', 'catch', 'class', 'const', 'continue', 'debugger',
+    'default', 'delete', 'do', 'else', 'export', 'extends', 'finally', 'for', 'from',
+    'function', 'if', 'import', 'in', 'instanceof', 'let', 'new', 'of', 'return',
+    'static', 'super', 'switch', 'this', 'throw', 'try', 'typeof', 'var', 'void',
+    'while', 'with', 'yield'
+  ]);
+  const JS_BOOLEANS = new Set(['true', 'false', 'null', 'undefined', 'NaN', 'Infinity']);
+  const PY_KEYWORDS = new Set([
+    'and', 'as', 'assert', 'async', 'await', 'break', 'class', 'continue', 'def',
+    'del', 'elif', 'else', 'except', 'finally', 'for', 'from', 'global', 'if',
+    'import', 'in', 'is', 'lambda', 'nonlocal', 'not', 'or', 'pass', 'raise',
+    'return', 'try', 'while', 'with', 'yield'
+  ]);
+  const PY_BOOLEANS = new Set(['True', 'False', 'None']);
+
+  function scanQuotedToken(line, start) {
+    const q = line[start];
+    let i = start + 1;
+    while (i < line.length) {
+      if (line[i] === '\\' && i + 1 < line.length) {
+        i += 2;
+      } else if (line[i] === q) {
+        i += 1;
+        break;
+      } else {
+        i += 1;
+      }
+    }
+    return i;
+  }
+
+  function highlightCStyleLine(parent, line, langId, state) {
+    let i = 0;
+    const isCss = langId === 'css';
+    while (i < line.length) {
+      if (state.inBlockComment) {
+        const end = line.indexOf('*/', i);
+        if (end === -1) {
+          appendCodeToken(parent, line.slice(i), 'tok-comment');
+          return;
+        }
+        appendCodeToken(parent, line.slice(i, end + 2), 'tok-comment');
+        state.inBlockComment = false;
+        i = end + 2;
+        continue;
+      }
+
+      if (line[i] === '/' && line[i + 1] === '*') {
+        const end = line.indexOf('*/', i + 2);
+        if (end === -1) {
+          appendCodeToken(parent, line.slice(i), 'tok-comment');
+          state.inBlockComment = true;
+          return;
+        }
+        appendCodeToken(parent, line.slice(i, end + 2), 'tok-comment');
+        i = end + 2;
+        continue;
+      }
+
+      if (!isCss && line[i] === '/' && line[i + 1] === '/') {
+        appendCodeToken(parent, line.slice(i), 'tok-comment');
+        return;
+      }
+
+      if (line[i] === '"' || line[i] === "'" || (!isCss && line[i] === '`')) {
+        const end = scanQuotedToken(line, i);
+        appendCodeToken(parent, line.slice(i, end), 'tok-string');
+        i = end;
+        continue;
+      }
+
+      if (isCss && line[i] === '@' && /[A-Za-z-]/.test(line[i + 1] || '')) {
+        const m = line.slice(i).match(/^@[A-Za-z0-9_-]+/);
+        if (m) {
+          appendCodeToken(parent, m[0], 'tok-keyword');
+          i += m[0].length;
+          continue;
+        }
+      }
+
+      if (isCss && line[i] === '#' && /[0-9a-fA-F]{3,8}\b/.test(line.slice(i + 1))) {
+        const m = line.slice(i).match(/^#[0-9a-fA-F]{3,8}\b/);
+        if (m) {
+          appendCodeToken(parent, m[0], 'tok-number');
+          i += m[0].length;
+          continue;
+        }
+      }
+
+      if (/[0-9]/.test(line[i])) {
+        const numRe = isCss
+          ? /^(?:0x[0-9a-fA-F]+|\d+(?:\.\d+)?(?:px|rem|em|vh|vw|dvh|dvw|%|s|ms|deg|fr)?)/
+          : /^(?:0x[0-9a-fA-F]+|\d+(?:\.\d+)?)/;
+        const m = line.slice(i).match(numRe);
+        if (m) {
+          appendCodeToken(parent, m[0], 'tok-number');
+          i += m[0].length;
+          continue;
+        }
+      }
+
+      if (isCss && line[i] === '!' && /^!important\b/.test(line.slice(i))) {
+        appendCodeToken(parent, '!important', 'tok-keyword');
+        i += 10;
+        continue;
+      }
+
+      if (/[A-Za-z_$]/.test(line[i]) || (isCss && line[i] === '-' && line[i + 1] === '-')) {
+        const idRe = isCss ? /^(?:--[A-Za-z0-9_-]+|[A-Za-z_$-][A-Za-z0-9_-]*)/ : /^[A-Za-z_$][A-Za-z0-9_$]*/;
+        const m = line.slice(i).match(idRe);
+        if (m) {
+          const word = m[0];
+          const after = line.slice(i + word.length);
+          let cls = null;
+          if (isCss) {
+            if (word.startsWith('--')) cls = 'tok-attr';
+            else if (/^\s*:/.test(after)) cls = 'tok-attr';
+            else if (/^\s*\(/.test(after)) cls = 'tok-fn';
+          } else {
+            if (JS_KEYWORDS.has(word)) cls = 'tok-keyword';
+            else if (JS_BOOLEANS.has(word)) cls = 'tok-bool';
+            else if (/^\s*\(/.test(after)) cls = 'tok-fn';
+          }
+          appendCodeToken(parent, word, cls);
+          i += word.length;
+          continue;
+        }
+      }
+
+      appendCodeToken(parent, line[i], null);
+      i += 1;
+    }
+  }
+
+  function highlightPythonLine(parent, line, state) {
+    let i = 0;
+    while (i < line.length) {
+      if (state.pyQuote) {
+        const end = line.indexOf(state.pyQuote, i);
+        if (end === -1) {
+          appendCodeToken(parent, line.slice(i), 'tok-string');
+          return;
+        }
+        appendCodeToken(parent, line.slice(i, end + 3), 'tok-string');
+        state.pyQuote = null;
+        i = end + 3;
+        continue;
+      }
+
+      if (line[i] === '#') {
+        appendCodeToken(parent, line.slice(i), 'tok-comment');
+        return;
+      }
+
+      if (line.slice(i, i + 3) === '"""' || line.slice(i, i + 3) === "'''") {
+        const triple = line.slice(i, i + 3);
+        const end = line.indexOf(triple, i + 3);
+        if (end === -1) {
+          appendCodeToken(parent, line.slice(i), 'tok-string');
+          state.pyQuote = triple;
+          return;
+        }
+        appendCodeToken(parent, line.slice(i, end + 3), 'tok-string');
+        i = end + 3;
+        continue;
+      }
+
+      if (line[i] === '"' || line[i] === "'") {
+        const end = scanQuotedToken(line, i);
+        appendCodeToken(parent, line.slice(i, end), 'tok-string');
+        i = end;
+        continue;
+      }
+
+      if (line[i] === '@' && /[A-Za-z_]/.test(line[i + 1] || '')) {
+        const m = line.slice(i).match(/^@[A-Za-z_][A-Za-z0-9_.]*/);
+        if (m) {
+          appendCodeToken(parent, m[0], 'tok-fn');
+          i += m[0].length;
+          continue;
+        }
+      }
+
+      if (/[0-9]/.test(line[i])) {
+        const m = line.slice(i).match(/^(?:0x[0-9a-fA-F]+|\d+(?:\.\d+)?)/);
+        if (m) {
+          appendCodeToken(parent, m[0], 'tok-number');
+          i += m[0].length;
+          continue;
+        }
+      }
+
+      if (/[A-Za-z_]/.test(line[i])) {
+        const m = line.slice(i).match(/^[A-Za-z_][A-Za-z0-9_]*/);
+        if (m) {
+          const word = m[0];
+          const after = line.slice(i + word.length);
+          let cls = null;
+          if (PY_KEYWORDS.has(word)) cls = 'tok-keyword';
+          else if (PY_BOOLEANS.has(word)) cls = 'tok-bool';
+          else if (/^\s*\(/.test(after)) cls = 'tok-fn';
+          appendCodeToken(parent, word, cls);
+          i += word.length;
+          continue;
+        }
+      }
+
+      appendCodeToken(parent, line[i], null);
+      i += 1;
+    }
+  }
+
+  function highlightMarkupLine(parent, line, state) {
+    let i = 0;
+    while (i < line.length) {
+      if (state.inHtmlComment) {
+        const end = line.indexOf('-->', i);
+        if (end === -1) {
+          appendCodeToken(parent, line.slice(i), 'tok-comment');
+          return;
+        }
+        appendCodeToken(parent, line.slice(i, end + 3), 'tok-comment');
+        state.inHtmlComment = false;
+        i = end + 3;
+        continue;
+      }
+
+      if (line.slice(i, i + 4) === '<!--') {
+        const end = line.indexOf('-->', i + 4);
+        if (end === -1) {
+          appendCodeToken(parent, line.slice(i), 'tok-comment');
+          state.inHtmlComment = true;
+          return;
+        }
+        appendCodeToken(parent, line.slice(i, end + 3), 'tok-comment');
+        i = end + 3;
+        continue;
+      }
+
+      if (line[i] === '<') {
+        const tagClose = line.indexOf('>', i + 1);
+        const slice = tagClose === -1 ? line.slice(i) : line.slice(i, tagClose + 1);
+        if (/^<![A-Za-z]/.test(slice)) {
+          appendCodeToken(parent, slice, 'tok-keyword');
+          i += slice.length;
+          continue;
+        }
+        const m = slice.match(/^<\/?[A-Za-z0-9:_-]+/);
+        if (m) {
+          appendCodeToken(parent, m[0], 'tok-tag');
+          let j = m[0].length;
+          while (j < slice.length) {
+            if (slice[j] === '"' || slice[j] === "'") {
+              const endQ = scanQuotedToken(slice, j);
+              appendCodeToken(parent, slice.slice(j, endQ), 'tok-string');
+              j = endQ;
+            } else if (/[A-Za-z_:]/.test(slice[j])) {
+              const am = slice.slice(j).match(/^[A-Za-z_:][A-Za-z0-9_.:-]*/);
+              if (am) {
+                appendCodeToken(parent, am[0], 'tok-attr');
+                j += am[0].length;
+              } else {
+                appendCodeToken(parent, slice[j], null);
+                j += 1;
+              }
+            } else if (slice.slice(j) === '/>' || slice.slice(j) === '>') {
+              appendCodeToken(parent, slice.slice(j), 'tok-tag');
+              j = slice.length;
+            } else {
+              appendCodeToken(parent, slice[j], null);
+              j += 1;
+            }
+          }
+          i += slice.length;
+          continue;
+        }
+      }
+
+      const nextLt = line.indexOf('<', i + 1);
+      if (nextLt === -1) {
+        appendCodeToken(parent, line.slice(i), null);
+        return;
+      }
+      appendCodeToken(parent, line.slice(i, nextLt), null);
+      i = nextLt;
+    }
+  }
+
+  function highlightJsonLine(parent, line) {
+    let i = 0;
+    while (i < line.length) {
+      if (line[i] === '"') {
+        const end = scanQuotedToken(line, i);
+        const after = line.slice(end);
+        const cls = /^\s*:/.test(after) ? 'tok-attr' : 'tok-string';
+        appendCodeToken(parent, line.slice(i, end), cls);
+        i = end;
+        continue;
+      }
+      if (/^-?\d/.test(line.slice(i))) {
+        const m = line.slice(i).match(/^-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/);
+        if (m) {
+          appendCodeToken(parent, m[0], 'tok-number');
+          i += m[0].length;
+          continue;
+        }
+      }
+      if (/^(?:true|false|null)\b/.test(line.slice(i))) {
+        const m = line.slice(i).match(/^(?:true|false|null)\b/);
+        appendCodeToken(parent, m[0], 'tok-bool');
+        i += m[0].length;
+        continue;
+      }
+      appendCodeToken(parent, line[i], null);
+      i += 1;
+    }
+  }
+
+  function highlightMarkdownLine(parent, line, state) {
+    if (/^\s*```/.test(line)) {
+      state.inMdFence = !state.inMdFence;
+      appendCodeToken(parent, line, 'tok-keyword');
+      return;
+    }
+    if (state.inMdFence) {
+      appendCodeToken(parent, line, 'tok-string');
+      return;
+    }
+    if (/^\s{0,3}#{1,6}\s/.test(line)) {
+      appendCodeToken(parent, line, 'tok-tag');
+      return;
+    }
+    if (/^\s*>/.test(line)) {
+      appendCodeToken(parent, line, 'tok-comment');
+      return;
+    }
+    let i = 0;
+    while (i < line.length) {
+      if (line[i] === '`') {
+        const end = line.indexOf('`', i + 1);
+        if (end !== -1) {
+          appendCodeToken(parent, line.slice(i, end + 1), 'tok-string');
+          i = end + 1;
+          continue;
+        }
+      }
+      if (line.slice(i, i + 2) === '**') {
+        const end = line.indexOf('**', i + 2);
+        if (end !== -1) {
+          appendCodeToken(parent, line.slice(i, end + 2), 'tok-keyword');
+          i = end + 2;
+          continue;
+        }
+      }
+      if (line[i] === '[') {
+        const m = line.slice(i).match(/^\[[^\]]+\]\([^)]+\)/);
+        if (m) {
+          appendCodeToken(parent, m[0], 'tok-attr');
+          i += m[0].length;
+          continue;
+        }
+      }
+      appendCodeToken(parent, line[i], null);
+      i += 1;
+    }
+  }
+
+  function highlightCodeLine(parent, line, langId, state) {
+    switch (langId) {
+      case 'js':
+      case 'css':
+        highlightCStyleLine(parent, line, langId, state);
+        break;
+      case 'py':
+        highlightPythonLine(parent, line, state);
+        break;
+      case 'html':
+      case 'xml':
+      case 'svg':
+        highlightMarkupLine(parent, line, state);
+        break;
+      case 'json':
+        highlightJsonLine(parent, line);
+        break;
+      case 'md':
+        highlightMarkdownLine(parent, line, state);
+        break;
+      case 'gitignore':
+        if (/^\s*#/.test(line)) {
+          appendCodeToken(parent, line, 'tok-comment');
+        } else if (line.trim()) {
+          appendCodeToken(parent, line, 'tok-attr');
+        } else {
+          appendCodeToken(parent, line, null);
+        }
+        break;
+      default:
+        appendCodeToken(parent, line, null);
+        break;
+    }
+  }
+
+  function openCodeWindow(rawPath, initialContent) {
+    const cleanPath = sanitizeSitePath(rawPath);
+    if (!cleanPath) return;
+
+    const lang = detectCodeLanguage(cleanPath);
+    let currentText = typeof initialContent === 'string' ? initialContent : '';
+    let metaEl = null;
+    let preEl = null;
+
+    const renderLines = function (text) {
+      currentText = typeof text === 'string' ? text : '';
+      const lines = currentText.split(/\r?\n/);
+      if (metaEl) {
+        const bytes = new TextEncoder().encode(currentText).length;
+        metaEl.textContent =
+          '/' + cleanPath + ' [' + lang.label + '] \u2014 ' + lines.length + ' lines (' + formatBytes(bytes) + ')';
+      }
+      if (!preEl) return;
+      preEl.textContent = '';
+      const frag = document.createDocumentFragment();
+      const hlState = { inBlockComment: false, inHtmlComment: false, pyQuote: null, inMdFence: false };
+      for (let i = 0; i < lines.length; i++) {
+        const row = document.createElement('div');
+        row.className = 'code-win-line';
+        const ln = document.createElement('span');
+        ln.className = 'code-win-ln';
+        ln.textContent = String(i + 1);
+        const codeSpan = document.createElement('span');
+        codeSpan.className = 'code-win-text';
+        highlightCodeLine(codeSpan, lines[i], lang.id, hlState);
+        row.appendChild(ln);
+        row.appendChild(codeSpan);
+        frag.appendChild(row);
+      }
+      preEl.appendChild(frag);
+    };
+
+    const isPreviewable = /\.(html?|svg|png|jpe?g|gif|webp|txt|xml|json|md)$/i.test(cleanPath);
+
+    openDesktopWindow(
+      {
+        slug: 'code',
+        title: 'Code: /' + cleanPath,
+        url: '../' + cleanPath
+      },
+      'code:' + cleanPath,
+      {
+        width: 820,
+        height: 560,
+        hideOpenTab: true,
+        onReopen: function (nextOpts) {
+          if (nextOpts && typeof nextOpts.nextContent === 'string') {
+            renderLines(nextOpts.nextContent);
+          }
+        },
+        nextContent: currentText,
+        buildBody: function (body) {
+          const toolbar = document.createElement('div');
+          toolbar.className = 'code-win-toolbar';
+
+          metaEl = document.createElement('span');
+          metaEl.className = 'code-win-meta mono';
+
+          const actions = document.createElement('div');
+          actions.className = 'code-win-actions';
+
+          const copyBtn = document.createElement('button');
+          copyBtn.type = 'button';
+          copyBtn.className = 'retro-btn retro-btn-sm';
+          copyBtn.textContent = 'Copy';
+          copyBtn.addEventListener('click', function () {
+            copyTextToClipboard(currentText, copyBtn);
+          });
+          actions.appendChild(copyBtn);
+
+          if (isPreviewable) {
+            const previewBtn = document.createElement('button');
+            previewBtn.type = 'button';
+            previewBtn.className = 'retro-btn retro-btn-sm retro-btn-primary';
+            previewBtn.textContent = 'Preview';
+            previewBtn.addEventListener('click', function () {
+              openPreviewWindow(cleanPath);
+            });
+            actions.appendChild(previewBtn);
+          }
+
+          toolbar.appendChild(metaEl);
+          toolbar.appendChild(actions);
+
+          const well = document.createElement('div');
+          well.className = 'code-win-well';
+          preEl = document.createElement('pre');
+          preEl.className = 'code-win-pre';
+          well.appendChild(preEl);
+
+          body.appendChild(toolbar);
+          body.appendChild(well);
+          renderLines(currentText);
+        }
+      }
+    );
+  }
+
+  const SITE_VM_DB = 'carnsi_site_db';
+  const SITE_VM_STORE = 'vms';
+  const SITE_VM_FALLBACK_KEY = 'carnsi_site_db_vms_fallback_v1';
+  const pendingVmStops = new Map();
+  const deletingVmIds = new Set();
+
+  function openSiteVmDb() {
+    return new Promise(function (resolve, reject) {
+      if (typeof indexedDB === 'undefined') {
+        reject(new Error('IndexedDB unavailable'));
+        return;
+      }
+      const req = indexedDB.open(SITE_VM_DB, 1);
+      req.onupgradeneeded = function () {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(SITE_VM_STORE)) {
+          const store = db.createObjectStore(SITE_VM_STORE, { keyPath: 'id' });
+          store.createIndex('name', 'name', { unique: true });
+        }
+      };
+      req.onsuccess = function () { resolve(req.result); };
+      req.onerror = function () { reject(req.error || new Error('Failed to open site VM database')); };
+    });
+  }
+
+  function readFallbackVmList() {
+    try {
+      const raw = localStorage.getItem(SITE_VM_FALLBACK_KEY);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (_err) {
+      return [];
+    }
+  }
+
+  function writeFallbackVmList(list) {
+    try {
+      localStorage.setItem(SITE_VM_FALLBACK_KEY, JSON.stringify(list));
+    } catch (_err) {
+      // Ignore storage quota errors
+    }
+  }
+
+  async function listVmRecords() {
+    try {
+      const db = await openSiteVmDb();
+      return await new Promise(function (resolve, reject) {
+        const tx = db.transaction(SITE_VM_STORE, 'readonly');
+        const req = tx.objectStore(SITE_VM_STORE).getAll();
+        req.onsuccess = function () {
+          db.close();
+          const rows = Array.isArray(req.result) ? req.result : [];
+          rows.sort(function (a, b) { return String(a.name).localeCompare(String(b.name)); });
+          resolve(rows);
+        };
+        req.onerror = function () {
+          db.close();
+          reject(req.error || new Error('Read failed'));
+        };
+      });
+    } catch (_err) {
+      return readFallbackVmList();
+    }
+  }
+
+  async function putVmRecord(record) {
+    try {
+      const db = await openSiteVmDb();
+      await new Promise(function (resolve, reject) {
+        const tx = db.transaction(SITE_VM_STORE, 'readwrite');
+        tx.objectStore(SITE_VM_STORE).put(record);
+        tx.oncomplete = function () { db.close(); resolve(); };
+        tx.onerror = function () { db.close(); reject(tx.error || new Error('Write failed')); };
+      });
+    } catch (_err) {
+      const list = readFallbackVmList().filter(function (v) { return v.id !== record.id; });
+      list.push(record);
+      writeFallbackVmList(list);
+    }
+  }
+
+  async function deleteVmRecord(id) {
+    try {
+      const db = await openSiteVmDb();
+      await new Promise(function (resolve, reject) {
+        const tx = db.transaction(SITE_VM_STORE, 'readwrite');
+        tx.objectStore(SITE_VM_STORE).delete(id);
+        tx.oncomplete = function () { db.close(); resolve(); };
+        tx.onerror = function () { db.close(); reject(tx.error || new Error('Delete failed')); };
+      });
+    } catch (_err) {
+      const list = readFallbackVmList().filter(function (v) { return v.id !== id; });
+      writeFallbackVmList(list);
+    }
+  }
+
+  async function getVmRecordByNameOrId(query) {
+    if (!query) return null;
+    const needle = String(query).trim().toLowerCase();
+    const list = await listVmRecords();
+    return list.find(function (v) {
+      return v.name.toLowerCase() === needle || v.id.toLowerCase() === needle;
+    }) || null;
+  }
+
+  function provisionVmDatabase(dbName, meta) {
+    return new Promise(function (resolve) {
+      if (typeof indexedDB === 'undefined') {
+        resolve(false);
+        return;
+      }
+      const req = indexedDB.open(dbName, 1);
+      req.onupgradeneeded = function () {
+        const db = req.result;
+        if (!db.objectStoreNames.contains('kv')) {
+          db.createObjectStore('kv');
+        }
+      };
+      req.onsuccess = function () {
+        const db = req.result;
+        try {
+          const tx = db.transaction('kv', 'readwrite');
+          tx.objectStore('kv').put(meta, 'meta');
+          tx.oncomplete = function () { db.close(); resolve(true); };
+          tx.onerror = function () { db.close(); resolve(false); };
+        } catch (_err) {
+          db.close();
+          resolve(false);
+        }
+      };
+      req.onerror = function () { resolve(false); };
+    });
+  }
+
+  function getVmDatabaseStateBytes(dbName) {
+    return new Promise(function (resolve) {
+      if (typeof indexedDB === 'undefined') {
+        resolve(0);
+        return;
+      }
+      const req = indexedDB.open(dbName, 1);
+      req.onupgradeneeded = function () {
+        const db = req.result;
+        if (!db.objectStoreNames.contains('kv')) {
+          db.createObjectStore('kv');
+        }
+      };
+      req.onsuccess = function () {
+        const db = req.result;
+        try {
+          const tx = db.transaction('kv', 'readonly');
+          const gReq = tx.objectStore('kv').get('state');
+          gReq.onsuccess = function () {
+            const val = gReq.result;
+            db.close();
+            if (val && typeof val.byteLength === 'number') {
+              resolve(val.byteLength);
+            } else {
+              resolve(0);
+            }
+          };
+          gReq.onerror = function () { db.close(); resolve(0); };
+        } catch (_err) {
+          db.close();
+          resolve(0);
+        }
+      };
+      req.onerror = function () { resolve(0); };
+    });
+  }
+
+  function deleteVmDatabase(dbName) {
+    return new Promise(function (resolve) {
+      if (typeof indexedDB === 'undefined') {
+        resolve();
+        return;
+      }
+      try {
+        const req = indexedDB.deleteDatabase(dbName);
+        req.onsuccess = function () { resolve(); };
+        req.onerror = function () { resolve(); };
+        req.onblocked = function () { resolve(); };
+      } catch (_err) {
+        resolve();
+      }
+    });
+  }
+
+  async function openVmWindow(vm) {
+    const windowKey = 'vm:' + vm.id;
+    const url =
+      './.Archive/browser/index.html?mode=cli' +
+      '&vmId=' + encodeURIComponent(vm.id) +
+      '&vmDb=' + encodeURIComponent(vm.dbName) +
+      '&vmName=' + encodeURIComponent(vm.name) +
+      '&profile=' + encodeURIComponent(vm.profile || 'v86-linux');
+
+    const wasOpen = openAppWindows.has(windowKey);
+    vm.status = 'running';
+    vm.lastStartedAt = new Date().toISOString();
+    await putVmRecord(vm);
+
+    openDesktopWindow(
+      {
+        slug: 'linux-shell',
+        title: 'VM: ' + vm.name,
+        url: url
+      },
+      windowKey,
+      {
+        width: 740,
+        height: 460,
+        alignBottomLeft: true,
+        pushUpFrom: wasOpen ? null : dom.taskbarShellBtn,
+        autoFocusIframe: true,
+        onClose: function () {
+          if (deletingVmIds.has(vm.id)) return;
+          listVmRecords().then(function (rows) {
+            if (deletingVmIds.has(vm.id)) return;
+            const rec = rows.find(function (r) { return r.id === vm.id; });
+            if (!rec) return;
+            rec.status = 'stopped';
+            rec.lastStoppedAt = new Date().toISOString();
+            getVmDatabaseStateBytes(rec.dbName).then(function (bytes) {
+              if (deletingVmIds.has(vm.id)) return;
+              rec.stateBytes = bytes;
+              putVmRecord(rec);
+            });
+          });
+        }
+      }
+    );
+  }
+
+  async function stopVmWindow(vm) {
+    const windowKey = 'vm:' + vm.id;
+    const win = openAppWindows.get(windowKey);
+    let savedBytes = vm.stateBytes || 0;
+
+    if (win) {
+      if (win.iframe && win.iframe.contentWindow) {
+        savedBytes = await new Promise(function (resolve) {
+          const timer = window.setTimeout(function () {
+            pendingVmStops.delete(vm.id);
+            resolve(savedBytes);
+          }, 2500);
+          pendingVmStops.set(vm.id, function (bytes) {
+            clearTimeout(timer);
+            pendingVmStops.delete(vm.id);
+            resolve(typeof bytes === 'number' ? bytes : savedBytes);
+          });
+          try {
+            win.iframe.contentWindow.postMessage(
+              { type: 'carnsi-vm-control', cmd: 'save-and-stop', vmId: vm.id },
+              '*'
+            );
+          } catch (_err) {
+            clearTimeout(timer);
+            pendingVmStops.delete(vm.id);
+            resolve(savedBytes);
+          }
+        });
+      }
+      if (typeof win.closeWindow === 'function') {
+        win.closeWindow();
+      }
+    }
+
+    const latestBytes = await getVmDatabaseStateBytes(vm.dbName);
+    vm.status = 'stopped';
+    vm.lastStoppedAt = new Date().toISOString();
+    vm.stateBytes = latestBytes || savedBytes;
+    await putVmRecord(vm);
+    return vm;
+  }
+
+  async function handleVmCommand(subcmdRaw, args) {
+    const subcmd = (subcmdRaw || 'help').toLowerCase();
+    const listArgs = Array.isArray(args) ? args : [];
+
+    switch (subcmd) {
+      case 'list':
+      case 'ls': {
+        const vms = await listVmRecords();
+        if (vms.length === 0) {
+          return {
+            ok: true,
+            lines: [
+              'No VMs registered in site database (' + SITE_VM_DB + ').',
+              'Create one with: vm add <name>'
+            ]
+          };
+        }
+        const lines = [
+          'NAME              STATUS    PROFILE     DATABASE              SAVED STATE',
+          '----------------  --------  ----------  --------------------  -----------'
+        ];
+        for (let i = 0; i < vms.length; i++) {
+          const vm = vms[i];
+          const isOpen = openAppWindows.has('vm:' + vm.id);
+          const status = isOpen ? 'running' : 'stopped';
+          if (vm.status !== status) {
+            vm.status = status;
+            await putVmRecord(vm);
+          }
+          const bytes = await getVmDatabaseStateBytes(vm.dbName);
+          const stateText = bytes > 0 ? formatBytes(bytes) : 'fresh';
+          lines.push(
+            vm.name.padEnd(18, ' ') +
+            status.padEnd(10, ' ') +
+            (vm.profile || 'v86-linux').padEnd(12, ' ') +
+            vm.dbName.padEnd(22, ' ') +
+            stateText
+          );
+        }
+        return { ok: true, lines: lines };
+      }
+
+      case 'add':
+      case 'create': {
+        const rawName = (listArgs[0] || '').trim();
+        if (!rawName || !/^[A-Za-z0-9][A-Za-z0-9_-]{0,31}$/.test(rawName)) {
+          return {
+            ok: false,
+            lines: ['usage: vm add <name> [v86-linux|v86-kolibri]  (name: 1-32 chars, letters/digits/-/_)']
+          };
+        }
+        const existing = await getVmRecordByNameOrId(rawName);
+        if (existing) {
+          return { ok: false, lines: ['vm add: VM "' + existing.name + '" already exists.'] };
+        }
+        const rawProfile = (listArgs[1] || 'v86-linux').trim();
+        const profile = rawProfile === 'v86-kolibri' ? 'v86-kolibri' : 'v86-linux';
+        const safeSlug = rawName.toLowerCase().replace(/[^a-z0-9_-]/g, '_');
+        const id = safeSlug + '-' + Date.now().toString(36);
+        const dbName = 'carnsi_vm_' + safeSlug;
+        const record = {
+          id: id,
+          name: rawName,
+          profile: profile,
+          dbName: dbName,
+          status: 'stopped',
+          stateBytes: 0,
+          createdAt: new Date().toISOString()
+        };
+        await provisionVmDatabase(dbName, {
+          id: id,
+          name: rawName,
+          profile: profile,
+          createdAt: record.createdAt,
+          bootCount: 0
+        });
+        await putVmRecord(record);
+        addLog('Created VM "' + rawName + '" (DB: ' + dbName + ')');
+        return {
+          ok: true,
+          lines: [
+            'Created VM "' + rawName + '" (' + profile + ')',
+            '  site DB : ' + SITE_VM_DB,
+            '  vm DB   : ' + dbName,
+            'Run "vm start ' + rawName + '" or "vm open ' + rawName + '" to launch.'
+          ]
+        };
+      }
+
+      case 'delete':
+      case 'rm':
+      case 'del': {
+        const targetName = listArgs[0];
+        if (!targetName) {
+          return { ok: false, lines: ['usage: vm delete <name>'] };
+        }
+        const vm = await getVmRecordByNameOrId(targetName);
+        if (!vm) {
+          return { ok: false, lines: ['vm delete: VM "' + targetName + '" not found.'] };
+        }
+        deletingVmIds.add(vm.id);
+        try {
+          if (openAppWindows.has('vm:' + vm.id)) {
+            const win = openAppWindows.get('vm:' + vm.id);
+            if (win && typeof win.closeWindow === 'function') {
+              win.closeWindow();
+            }
+          }
+          await deleteVmRecord(vm.id);
+          await deleteVmDatabase(vm.dbName);
+        } finally {
+          deletingVmIds.delete(vm.id);
+        }
+        addLog('Deleted VM "' + vm.name + '" and database ' + vm.dbName);
+        return {
+          ok: true,
+          lines: ['Deleted VM "' + vm.name + '" and removed database "' + vm.dbName + '".']
+        };
+      }
+
+      case 'start': {
+        const targetName = listArgs[0];
+        if (!targetName) {
+          return { ok: false, lines: ['usage: vm start <name>'] };
+        }
+        const vm = await getVmRecordByNameOrId(targetName);
+        if (!vm) {
+          return { ok: false, lines: ['vm start: VM "' + targetName + '" not found. Run "vm add ' + targetName + '" first.'] };
+        }
+        const alreadyRunning = openAppWindows.has('vm:' + vm.id);
+        await openVmWindow(vm);
+        return {
+          ok: true,
+          lines: [
+            alreadyRunning
+              ? 'VM "' + vm.name + '" is already running (focused window).'
+              : 'Started VM "' + vm.name + '" using database "' + vm.dbName + '".'
+          ]
+        };
+      }
+
+      case 'open': {
+        const targetName = listArgs[0];
+        if (!targetName) {
+          return { ok: false, lines: ['usage: vm open <name>'] };
+        }
+        const vm = await getVmRecordByNameOrId(targetName);
+        if (!vm) {
+          return { ok: false, lines: ['vm open: VM "' + targetName + '" not found. Run "vm add ' + targetName + '" first.'] };
+        }
+        const wasRunning = openAppWindows.has('vm:' + vm.id);
+        await openVmWindow(vm);
+        return {
+          ok: true,
+          lines: [
+            wasRunning
+              ? 'Opened running VM "' + vm.name + '" window.'
+              : 'Started and opened VM "' + vm.name + '" (' + vm.dbName + ').'
+          ]
+        };
+      }
+
+      case 'stop': {
+        const targetName = listArgs[0];
+        if (!targetName) {
+          return { ok: false, lines: ['usage: vm stop <name>'] };
+        }
+        const vm = await getVmRecordByNameOrId(targetName);
+        if (!vm) {
+          return { ok: false, lines: ['vm stop: VM "' + targetName + '" not found.'] };
+        }
+        if (!openAppWindows.has('vm:' + vm.id) && vm.status !== 'running') {
+          return { ok: true, lines: ['VM "' + vm.name + '" is already stopped.'] };
+        }
+        const updated = await stopVmWindow(vm);
+        const savedMsg = updated.stateBytes > 0
+          ? ' (saved ' + formatBytes(updated.stateBytes) + ' snapshot to ' + vm.dbName + ')'
+          : '';
+        return {
+          ok: true,
+          lines: ['Stopped VM "' + vm.name + '"' + savedMsg + '.']
+        };
+      }
+
+      case 'help':
+      case '-h':
+      case '--help':
+      default:
+        return {
+          ok: subcmd === 'help' || subcmd === '-h' || subcmd === '--help',
+          lines: [
+            'usage: vm <command> [args]',
+            '  vm list                  list VMs & per-VM databases in ' + SITE_VM_DB,
+            '  vm add <name> [profile]  create a new VM with its own IndexedDB database',
+            '  vm delete <name>         delete a VM and its dedicated database',
+            '  vm open <name>           open/focus a VM window (starts it if stopped)',
+            '  vm start <name>          boot a stopped VM (restores saved state if present)',
+            '  vm stop <name>           save snapshot to VM database and stop the VM'
+          ]
+        };
+    }
+  }
+
+  function spawnLinuxVmWindow() {
+    shellProcessSeq += 1;
+    const windowKey = 'linux-vm-' + shellProcessSeq;
+    openDesktopWindow(
+      {
+        slug: 'linux-shell',
+        title: 'Linux VM (v86)',
+        url: './.Archive/browser/index.html?mode=cli'
+      },
+      windowKey,
+      {
+        width: 720,
+        height: 440,
+        alignBottomLeft: true,
+        pushUpFrom: dom.taskbarShellBtn,
+        autoFocusIframe: true
+      }
+    );
+  }
+
+  function spawnShellWindow() {
+    shellProcessSeq += 1;
+    const windowKey = 'linux-shell-' + shellProcessSeq;
+    openDesktopWindow(
+      {
+        slug: 'linux-shell',
+        title: shellProcessSeq === 1 ? 'carn.si Shell' : 'carn.si Shell #' + shellProcessSeq,
+        url: './.Archive/shell/index.html'
+      },
+      windowKey,
+      {
+        width: 720,
+        height: 440,
+        alignBottomLeft: true,
+        pushUpFrom: dom.taskbarShellBtn,
+        autoFocusIframe: true
+      }
+    );
+  }
+
+  function initTaskbarClock() {
+    const updateClock = function () {
+      const d = new Date();
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mm = String(d.getMinutes()).padStart(2, '0');
+      const label = hh + ':' + mm;
+      if (dom.taskbarClock) dom.taskbarClock.textContent = label;
+      if (dom.mobileClock) dom.mobileClock.textContent = label;
+    };
+    updateClock();
+    window.setInterval(updateClock, 15000);
   }
 
   function renderInspector() {
@@ -1991,6 +4354,357 @@
   }
 
   /* --------------------------------------------------------------------------
+     Custom Palette Controller
+     -------------------------------------------------------------------------- */
+
+  const PALETTE_STORAGE_KEY = 'carnsi_apps_custom_palette_v1';
+  const DEFAULT_PALETTE = {
+    '--d-bg': '#ffffff',
+    '--d-surface': '#ffffff',
+    '--d-surface2': '#f0f0f0',
+    '--d-text': '#000000',
+    '--d-muted': '#555555',
+    '--d-accent': '#0000ee',
+    '--d-accent2': '#800080',
+    '--d-border': '#808080'
+  };
+  const PALETTE_PRESETS = {
+    classic: DEFAULT_PALETTE,
+    midnight: {
+      '--d-bg': '#0b1020',
+      '--d-surface': '#131a2e',
+      '--d-surface2': '#1c2640',
+      '--d-text': '#e2e8f0',
+      '--d-muted': '#94a3b8',
+      '--d-accent': '#38bdf8',
+      '--d-accent2': '#818cf8',
+      '--d-border': '#2a3654'
+    },
+    emerald: {
+      '--d-bg': '#090d0b',
+      '--d-surface': '#111815',
+      '--d-surface2': '#19241f',
+      '--d-text': '#ecfdf5',
+      '--d-muted': '#86a799',
+      '--d-accent': '#10b981',
+      '--d-accent2': '#34d399',
+      '--d-border': '#24382f'
+    },
+    editorial: {
+      '--d-bg': '#faf6f0',
+      '--d-surface': '#fffdf9',
+      '--d-surface2': '#f2ebe0',
+      '--d-text': '#1f1b18',
+      '--d-muted': '#6e645b',
+      '--d-accent': '#b45309',
+      '--d-accent2': '#0f766e',
+      '--d-border': '#ddd3c5'
+    }
+  };
+
+  function syncPaletteInputs(palette) {
+    document.querySelectorAll('.palette-color-input[data-palette-var]').forEach(function (inp) {
+      const cssVar = inp.getAttribute('data-palette-var');
+      const val = palette[cssVar] || DEFAULT_PALETTE[cssVar];
+      if (!val) return;
+      inp.value = val;
+      const field = inp.closest('.palette-field');
+      const hexEl = field ? field.querySelector('.palette-hex') : null;
+      if (hexEl) hexEl.textContent = val;
+    });
+  }
+
+  function applyPalette(palette, persist) {
+    const merged = Object.assign({}, DEFAULT_PALETTE, palette || {});
+    const rootStyle = document.documentElement.style;
+    Object.keys(DEFAULT_PALETTE).forEach(function (cssVar) {
+      const val = merged[cssVar];
+      if (/^#[0-9a-f]{6}$/i.test(val)) {
+        rootStyle.setProperty(cssVar, val);
+      }
+    });
+    syncPaletteInputs(merged);
+    if (persist) {
+      try {
+        localStorage.setItem(PALETTE_STORAGE_KEY, JSON.stringify(merged));
+      } catch (_err) {
+        // Ignore storage errors
+      }
+    }
+  }
+
+  function resetPalette() {
+    const rootStyle = document.documentElement.style;
+    Object.keys(DEFAULT_PALETTE).forEach(function (cssVar) {
+      rootStyle.removeProperty(cssVar);
+    });
+    syncPaletteInputs(DEFAULT_PALETTE);
+    try {
+      localStorage.removeItem(PALETTE_STORAGE_KEY);
+    } catch (_err) {
+      // Ignore storage errors
+    }
+  }
+
+  function loadSavedPalette() {
+    try {
+      const raw = localStorage.getItem(PALETTE_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          applyPalette(parsed, false);
+          return;
+        }
+      }
+    } catch (_err) {
+      // Ignore storage/parse errors
+    }
+    syncPaletteInputs(DEFAULT_PALETTE);
+  }
+
+  function getActivePalette() {
+    const out = {};
+    document.querySelectorAll('.palette-color-input[data-palette-var]').forEach(function (inp) {
+      out[inp.getAttribute('data-palette-var')] = inp.value;
+    });
+    return Object.assign({}, DEFAULT_PALETTE, out);
+  }
+
+  function setPaletteOpen(isOpen) {
+    if (!dom.palettePanel) return;
+    dom.palettePanel.hidden = !isOpen;
+    if (isOpen && dom.closePaletteBtn) {
+      dom.closePaletteBtn.focus();
+    }
+    syncTaskbarWindows();
+  }
+
+  function initPaletteWindowDrag() {
+    if (!dom.paletteWinFrame || !dom.paletteTitlebar) return;
+    const frame = dom.paletteWinFrame;
+    const titlebar = dom.paletteTitlebar;
+    titlebar.classList.add('is-draggable-titlebar');
+
+    let dragState = null;
+
+    function clampPosition() {
+      if (!frame.classList.contains('is-floating')) return;
+      const rect = frame.getBoundingClientRect();
+      const maxX = Math.max(8, window.innerWidth - rect.width - 8);
+      const maxY = Math.max(8, window.innerHeight - 40);
+      const nextX = Math.min(Math.max(8, rect.left), maxX);
+      const nextY = Math.min(Math.max(8, rect.top), maxY);
+      frame.style.left = nextX + 'px';
+      frame.style.top = nextY + 'px';
+    }
+
+    titlebar.addEventListener('pointerdown', function (e) {
+      if (e.button !== 0 && e.pointerType === 'mouse') return;
+      if (e.target.closest('.win-ctrl-btn, button, a')) return;
+      const rect = frame.getBoundingClientRect();
+      frame.classList.add('is-floating');
+      frame.style.left = rect.left + 'px';
+      frame.style.top = rect.top + 'px';
+      frame.style.width = rect.width + 'px';
+      document.body.classList.add('is-window-interacting');
+      titlebar.classList.add('is-dragging');
+      titlebar.setPointerCapture(e.pointerId);
+      dragState = {
+        pointerId: e.pointerId,
+        offsetX: e.clientX - rect.left,
+        offsetY: e.clientY - rect.top,
+        width: rect.width
+      };
+    });
+
+    titlebar.addEventListener('pointermove', function (e) {
+      if (!dragState || e.pointerId !== dragState.pointerId) return;
+      const maxX = Math.max(8, window.innerWidth - dragState.width - 8);
+      const maxY = Math.max(8, window.innerHeight - 40);
+      const nextX = Math.min(Math.max(8, e.clientX - dragState.offsetX), maxX);
+      const nextY = Math.min(Math.max(8, e.clientY - dragState.offsetY), maxY);
+      frame.style.left = nextX + 'px';
+      frame.style.top = nextY + 'px';
+    });
+
+    const endDrag = function (e) {
+      if (!dragState || e.pointerId !== dragState.pointerId) return;
+      document.body.classList.remove('is-window-interacting');
+      titlebar.classList.remove('is-dragging');
+      if (titlebar.hasPointerCapture(e.pointerId)) {
+        titlebar.releasePointerCapture(e.pointerId);
+      }
+      dragState = null;
+    };
+
+    titlebar.addEventListener('pointerup', endDrag);
+    titlebar.addEventListener('pointercancel', endDrag);
+
+    titlebar.addEventListener('dblclick', function (e) {
+      if (e.target.closest('.win-ctrl-btn, button, a')) return;
+      frame.classList.remove('is-floating');
+      frame.style.removeProperty('left');
+      frame.style.removeProperty('top');
+      frame.style.removeProperty('width');
+    });
+
+    window.addEventListener('resize', clampPosition);
+  }
+
+  function initMainWindowDragAndResize() {
+    if (!dom.winFrame || !dom.mainTitlebar) return;
+    const frame = dom.winFrame;
+    const titlebar = dom.mainTitlebar;
+    titlebar.classList.add('is-draggable-titlebar');
+
+    let dragState = null;
+    let resizeState = null;
+
+    function floatAtCurrentRect() {
+      if (frame.classList.contains('is-floating')) return;
+      const rect = frame.getBoundingClientRect();
+      frame.classList.add('is-floating');
+      frame.style.left = rect.left + 'px';
+      frame.style.top = rect.top + 'px';
+      frame.style.width = rect.width + 'px';
+    }
+
+    function resetGeometry() {
+      frame.classList.remove('is-floating', 'is-resized');
+      frame.style.removeProperty('left');
+      frame.style.removeProperty('top');
+      frame.style.removeProperty('width');
+      frame.style.removeProperty('height');
+      requestAnimationFrame(updateAllPreviewScales);
+    }
+
+    titlebar.addEventListener('pointerdown', function (e) {
+      if (e.button !== 0 && e.pointerType === 'mouse') return;
+      if (e.target.closest('.win-ctrl-btn, button, a')) return;
+      if (dom.stage.classList.contains('is-maximized')) return;
+      floatAtCurrentRect();
+      const rect = frame.getBoundingClientRect();
+      document.body.classList.add('is-window-interacting');
+      titlebar.classList.add('is-dragging');
+      titlebar.setPointerCapture(e.pointerId);
+      dragState = {
+        pointerId: e.pointerId,
+        offsetX: e.clientX - rect.left,
+        offsetY: e.clientY - rect.top,
+        width: rect.width
+      };
+    });
+
+    titlebar.addEventListener('pointermove', function (e) {
+      if (!dragState || e.pointerId !== dragState.pointerId) return;
+      const minLeft = Math.min(8, -(dragState.width - 120));
+      const maxLeft = Math.max(8, window.innerWidth - 120);
+      const nextLeft = Math.min(Math.max(minLeft, e.clientX - dragState.offsetX), maxLeft);
+      const maxTop = Math.max(4, window.innerHeight - 64);
+      const nextTop = Math.min(Math.max(4, e.clientY - dragState.offsetY), maxTop);
+      frame.style.left = nextLeft + 'px';
+      frame.style.top = nextTop + 'px';
+    });
+
+    const endDrag = function (e) {
+      if (!dragState || e.pointerId !== dragState.pointerId) return;
+      document.body.classList.remove('is-window-interacting');
+      titlebar.classList.remove('is-dragging');
+      if (titlebar.hasPointerCapture(e.pointerId)) {
+        titlebar.releasePointerCapture(e.pointerId);
+      }
+      dragState = null;
+    };
+
+    titlebar.addEventListener('pointerup', endDrag);
+    titlebar.addEventListener('pointercancel', endDrag);
+
+    frame.querySelectorAll('.win-resize-handle[data-resize]').forEach(function (handle) {
+      handle.addEventListener('pointerdown', function (e) {
+        if (e.button !== 0 && e.pointerType === 'mouse') return;
+        if (dom.stage.classList.contains('is-maximized')) return;
+        if (dom.winBody.hidden) return;
+        e.preventDefault();
+        e.stopPropagation();
+        floatAtCurrentRect();
+        const rect = frame.getBoundingClientRect();
+        document.body.classList.add('is-window-interacting');
+        handle.setPointerCapture(e.pointerId);
+        resizeState = {
+          pointerId: e.pointerId,
+          handle: handle,
+          dir: handle.getAttribute('data-resize') || '',
+          startX: e.clientX,
+          startY: e.clientY,
+          startLeft: rect.left,
+          startTop: rect.top,
+          startWidth: rect.width,
+          startHeight: rect.height
+        };
+      });
+
+      handle.addEventListener('pointermove', function (e) {
+        if (!resizeState || e.pointerId !== resizeState.pointerId) return;
+        const MIN_W = 360;
+        const MIN_H = 260;
+        const dx = e.clientX - resizeState.startX;
+        const dy = e.clientY - resizeState.startY;
+        const dir = resizeState.dir;
+
+        if (dir.indexOf('e') !== -1) {
+          const nextW = Math.max(MIN_W, resizeState.startWidth + dx);
+          frame.style.width = nextW + 'px';
+        }
+        if (dir.indexOf('w') !== -1) {
+          const nextW = Math.max(MIN_W, resizeState.startWidth - dx);
+          const nextLeft = resizeState.startLeft + (resizeState.startWidth - nextW);
+          frame.style.width = nextW + 'px';
+          frame.style.left = nextLeft + 'px';
+        }
+        if (dir.indexOf('s') !== -1) {
+          const nextH = Math.max(MIN_H, resizeState.startHeight + dy);
+          frame.classList.add('is-resized');
+          frame.style.height = nextH + 'px';
+        }
+        if (dir.indexOf('n') !== -1) {
+          const maxGrowUp = Math.max(0, resizeState.startTop - 4);
+          const nextH = Math.min(resizeState.startHeight + maxGrowUp, Math.max(MIN_H, resizeState.startHeight - dy));
+          const nextTop = resizeState.startTop + (resizeState.startHeight - nextH);
+          frame.classList.add('is-resized');
+          frame.style.height = nextH + 'px';
+          frame.style.top = nextTop + 'px';
+        }
+        updateAllPreviewScales();
+      });
+
+      const endResize = function (e) {
+        if (!resizeState || e.pointerId !== resizeState.pointerId) return;
+        document.body.classList.remove('is-window-interacting');
+        if (handle.hasPointerCapture(e.pointerId)) {
+          handle.releasePointerCapture(e.pointerId);
+        }
+        resizeState = null;
+        requestAnimationFrame(updateAllPreviewScales);
+      };
+
+      handle.addEventListener('pointerup', endResize);
+      handle.addEventListener('pointercancel', endResize);
+    });
+
+    return {
+      onMinimizeToggle: function (collapsed) {
+        frame.classList.toggle('is-minimized', collapsed);
+      },
+      onMaximizeToggle: function (maximized) {
+        if (maximized) {
+          resetGeometry();
+        }
+        requestAnimationFrame(updateAllPreviewScales);
+      }
+    };
+  }
+
+  /* --------------------------------------------------------------------------
      Menu Bar & Event Wiring
      -------------------------------------------------------------------------- */
 
@@ -2004,8 +4718,23 @@
     document.querySelectorAll('.menu-dropdown').forEach(function (menu) {
       menu.hidden = true;
     });
+    if (dom.appSortBtn) {
+      dom.appSortBtn.setAttribute('aria-expanded', 'false');
+    }
     if (dom.appActionsBtn) {
       dom.appActionsBtn.setAttribute('aria-expanded', 'false');
+    }
+    if (dom.taskbarShellBtn) {
+      dom.taskbarShellBtn.setAttribute('aria-expanded', 'false');
+    }
+    if (dom.taskbarShellMenu) {
+      dom.taskbarShellMenu.hidden = true;
+    }
+    if (dom.mobileShellBtn) {
+      dom.mobileShellBtn.setAttribute('aria-expanded', 'false');
+    }
+    if (dom.mobileShellMenu) {
+      dom.mobileShellMenu.hidden = true;
     }
   }
 
@@ -2016,20 +4745,540 @@
     }
   }
 
-  function wireEvents() {
-    // Window controls
-    dom.winMinimize.addEventListener('click', function () {
-      const collapsed = !dom.winBody.hidden;
-      dom.winBody.hidden = collapsed;
-      dom.winMinimize.setAttribute('aria-pressed', String(collapsed));
+  let bindDesktopIconDrag = null;
+
+  function initDesktopIconDrag() {
+    const STORAGE_KEY = 'carnsi_desktop_icon_pos_v2';
+    try {
+      localStorage.removeItem('carnsi_desktop_icon_pos_v1');
+    } catch (_err) {
+      // Ignore storage errors
+    }
+
+    let savedPositions = {};
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') savedPositions = parsed;
+      }
+    } catch (_err) {
+      savedPositions = {};
+    }
+
+    const persistPositions = function () {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(savedPositions));
+      } catch (_err) {
+        // Ignore storage errors
+      }
+    };
+
+    const clampIconPos = function (icon, left, top) {
+      const rect = icon.getBoundingClientRect();
+      const w = rect.width || 74;
+      const h = rect.height || 66;
+      const maxX = Math.max(8, window.innerWidth - w - 8);
+      const maxY = Math.max(8, window.innerHeight - h - 44);
+      return {
+        left: Math.min(Math.max(8, left), maxX),
+        top: Math.min(Math.max(8, top), maxY)
+      };
+    };
+
+    document.addEventListener('click', function (e) {
+      const icon = e.target && e.target.closest ? e.target.closest('.desktop-icon[id]') : null;
+      if (!icon) return;
+      if (Date.now() < Number(icon.dataset.suppressClickUntil || 0)) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        icon.dataset.suppressClickUntil = '0';
+      }
+    }, true);
+
+    const attachIcon = function (icon) {
+      if (!icon || icon.dataset.dragBound === '1') return;
+      icon.dataset.dragBound = '1';
+
+      icon.setAttribute('draggable', 'false');
+      icon.querySelectorAll('img').forEach(function (img) {
+        img.setAttribute('draggable', 'false');
+      });
+      icon.addEventListener('dragstart', function (e) {
+        e.preventDefault();
+      });
+
+      const saved = savedPositions[icon.id];
+      if (saved && typeof saved.left === 'number' && typeof saved.top === 'number') {
+        icon.classList.add('is-positioned');
+        const clamped = clampIconPos(icon, saved.left, saved.top);
+        icon.style.left = clamped.left + 'px';
+        icon.style.top = clamped.top + 'px';
+      }
+
+      let dragState = null;
+
+      icon.addEventListener('click', function (e) {
+        if (Date.now() < Number(icon.dataset.suppressClickUntil || 0)) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          icon.dataset.suppressClickUntil = '0';
+        }
+      }, true);
+
+      const onPointerMove = function (e) {
+        if (!dragState || e.pointerId !== dragState.pointerId) return;
+        const dx = e.clientX - dragState.startX;
+        const dy = e.clientY - dragState.startY;
+        if (!dragState.moved && Math.hypot(dx, dy) < 3) return;
+
+        if (!dragState.moved) {
+          dragState.moved = true;
+          icon.dataset.suppressClickUntil = String(Date.now() + 800);
+          icon.classList.add('is-positioned', 'is-dragging');
+          document.body.classList.add('is-window-interacting');
+        }
+
+        const clamped = clampIconPos(icon, dragState.originLeft + dx, dragState.originTop + dy);
+        icon.style.left = clamped.left + 'px';
+        icon.style.top = clamped.top + 'px';
+      };
+
+      const endDrag = function (e) {
+        if (!dragState || e.pointerId !== dragState.pointerId) return;
+        const wasMoved = dragState.moved;
+        dragState = null;
+        window.removeEventListener('pointermove', onPointerMove);
+        window.removeEventListener('pointerup', endDrag);
+        window.removeEventListener('pointercancel', endDrag);
+        icon.classList.remove('is-dragging');
+        document.body.classList.remove('is-window-interacting');
+        try {
+          if (icon.hasPointerCapture && icon.hasPointerCapture(e.pointerId)) {
+            icon.releasePointerCapture(e.pointerId);
+          }
+        } catch (_err) {
+          // Ignore pointer capture release errors
+        }
+        if (wasMoved) {
+          icon.dataset.suppressClickUntil = String(Date.now() + 800);
+          const rect = icon.getBoundingClientRect();
+          savedPositions[icon.id] = { left: rect.left, top: rect.top };
+          persistPositions();
+        }
+      };
+
+      icon.addEventListener('lostpointercapture', function () {
+        if (dragState && dragState.moved) {
+          icon.dataset.suppressClickUntil = String(Date.now() + 800);
+        }
+      });
+
+      icon.addEventListener('pointerdown', function (e) {
+        if (e.button !== 0 && e.pointerType === 'mouse') return;
+        const rect = icon.getBoundingClientRect();
+        icon.dataset.suppressClickUntil = '0';
+        try {
+          icon.setPointerCapture(e.pointerId);
+        } catch (_err) {
+          // Fallback to window pointer tracking when pointer capture is unavailable
+        }
+        dragState = {
+          pointerId: e.pointerId,
+          startX: e.clientX,
+          startY: e.clientY,
+          originLeft: rect.left,
+          originTop: rect.top,
+          moved: false
+        };
+        window.addEventListener('pointermove', onPointerMove);
+        window.addEventListener('pointerup', endDrag);
+        window.addEventListener('pointercancel', endDrag);
+      });
+    };
+
+    bindDesktopIconDrag = attachIcon;
+    document.querySelectorAll('.desktop-icon[id]').forEach(attachIcon);
+
+    window.addEventListener('resize', function () {
+      document.querySelectorAll('.desktop-icon[id]').forEach(function (icon) {
+        if (!icon.classList.contains('is-positioned')) return;
+        const rect = icon.getBoundingClientRect();
+        if (rect.width <= 0) return;
+        const clamped = clampIconPos(icon, rect.left, rect.top);
+        icon.style.left = clamped.left + 'px';
+        icon.style.top = clamped.top + 'px';
+      });
     });
+  }
+
+  function wireEvents() {
+    initDesktopIconDrag();
+    initPaletteWindowDrag();
+    const mainWinCtrl = initMainWindowDragAndResize();
+
+    // Window controls
+    let cancelMinimizeAnim = null;
+    let cancelMaximizeAnim = null;
+    const appsTitleGlyph = dom.mainTitlebar ? dom.mainTitlebar.querySelector('.titlebar-glyph') : null;
+
+    if (dom.winFrame) {
+      dom.winFrame.addEventListener('pointerdown', function () {
+        focusWindow('apps');
+      });
+    }
+
+    window.addEventListener('blur', function () {
+      const active = document.activeElement;
+      if (active && active.classList && active.classList.contains('app-win-iframe')) {
+        const frame = active.closest('.app-win-frame[data-app-window]');
+        const slug = frame ? frame.getAttribute('data-app-window') : null;
+        if (slug && openAppWindows.has(slug)) {
+          focusWindow(slug);
+        }
+      }
+    });
+
+    const setMainMinimized = function (collapsed) {
+      if (!dom.winFrame) return;
+
+      if (cancelMinimizeAnim) {
+        cancelMinimizeAnim();
+        cancelMinimizeAnim = null;
+      }
+
+      if (collapsed) {
+        cancelScheduledPreviewLoad();
+        dom.winMinimize.setAttribute('aria-pressed', 'true');
+        closeAllMenus();
+        animateWindowMinimize({
+          frame: dom.winFrame,
+          targetBtn: dom.taskbarWinApps,
+          titleText: 'carn.si/apps',
+          iconNode: appsTitleGlyph,
+          setCancel: function (fn) { cancelMinimizeAnim = fn; },
+          clearCancel: function (fn) { if (cancelMinimizeAnim === fn) cancelMinimizeAnim = null; },
+          onHidden: function () {
+            if (activeWindowKey === 'apps') {
+              activeWindowKey = null;
+            }
+            syncTaskbarWindows();
+          }
+        });
+        return;
+      }
+
+      dom.winMinimize.setAttribute('aria-pressed', 'false');
+      animateWindowRestore({
+        frame: dom.winFrame,
+        targetBtn: dom.taskbarWinApps,
+        titleText: 'carn.si/apps',
+        iconNode: appsTitleGlyph,
+        setCancel: function (fn) { cancelMinimizeAnim = fn; },
+        clearCancel: function (fn) { if (cancelMinimizeAnim === fn) cancelMinimizeAnim = null; },
+        onPrepare: function () { focusWindow('apps'); },
+        onRevealed: function () {
+          focusWindow('apps');
+          schedulePendingPreviewsAfterPaint();
+          requestAnimationFrame(updateAllPreviewScales);
+        }
+      });
+    };
+
+    dom.winMinimize.addEventListener('click', function () {
+      setMainMinimized(true);
+    });
+
+    if (dom.winClose) {
+      dom.winClose.addEventListener('click', function () {
+        if (!dom.winFrame) return;
+        if (cancelMinimizeAnim) {
+          cancelMinimizeAnim();
+          cancelMinimizeAnim = null;
+        }
+        if (cancelMaximizeAnim) {
+          cancelMaximizeAnim();
+          cancelMaximizeAnim = null;
+        }
+        closeAllMenus();
+        unloadAllPreviews();
+        dom.winFrame.classList.remove('is-minimized', 'is-restoring-hidden');
+        dom.winFrame.classList.add('is-closed');
+        dom.winMinimize.setAttribute('aria-pressed', 'false');
+        if (activeWindowKey === 'apps') {
+          activeWindowKey = null;
+        }
+        syncTaskbarWindows();
+      });
+    }
+
+    const centerMainWindowWithPadding = function () {
+      if (!dom.winFrame || !dom.stage) return;
+      dom.stage.classList.remove('is-maximized');
+      if (dom.winMaximize) {
+        dom.winMaximize.setAttribute('aria-pressed', 'false');
+      }
+      const paddedRect = getCenteredPaddedWindowRect();
+
+      dom.winFrame.classList.add('is-floating', 'is-resized');
+      dom.winFrame.style.left = paddedRect.left + 'px';
+      dom.winFrame.style.top = paddedRect.top + 'px';
+      dom.winFrame.style.width = paddedRect.width + 'px';
+      dom.winFrame.style.height = paddedRect.height + 'px';
+    };
+
+    if (dom.desktopIconApps) {
+      dom.desktopIconApps.addEventListener('click', function (e) {
+        if (e.defaultPrevented || Date.now() < Number(dom.desktopIconApps.dataset.suppressClickUntil || 0)) {
+          e.preventDefault();
+          return;
+        }
+        if (!dom.winFrame) return;
+        if (dom.palettePanel && !dom.palettePanel.hidden) {
+          setPaletteOpen(false);
+        }
+        if (dom.winFrame.classList.contains('is-closed')) {
+          if (cancelMinimizeAnim) {
+            cancelMinimizeAnim();
+            cancelMinimizeAnim = null;
+          }
+          dom.winFrame.classList.remove('is-closed', 'is-minimized', 'is-restoring-hidden');
+          dom.winMinimize.setAttribute('aria-pressed', 'false');
+          centerMainWindowWithPadding();
+          animateWindowRestore({
+            frame: dom.winFrame,
+            targetBtn: dom.desktopIconApps,
+            titleText: 'carn.si/apps',
+            iconNode: appsTitleGlyph,
+            setCancel: function (fn) { cancelMinimizeAnim = fn; },
+            clearCancel: function (fn) { if (cancelMinimizeAnim === fn) cancelMinimizeAnim = null; },
+            onPrepare: function () {
+              focusWindow('apps');
+              syncTaskbarWindows();
+            },
+            onRevealed: function () {
+              focusWindow('apps');
+              syncTaskbarWindows();
+              schedulePendingPreviewsAfterPaint();
+              requestAnimationFrame(updateAllPreviewScales);
+            }
+          });
+          return;
+        }
+        if (dom.winFrame.classList.contains('is-minimized')) {
+          centerMainWindowWithPadding();
+          setMainMinimized(false);
+          return;
+        }
+        centerMainWindowWithPadding();
+        focusWindow('apps');
+        requestAnimationFrame(updateAllPreviewScales);
+      });
+    }
+
+    if (dom.taskbarShellBtn && dom.taskbarShellMenu) {
+      dom.taskbarShellBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        const wasOpen = !dom.taskbarShellMenu.hidden;
+        closeAllMenus();
+        if (!wasOpen) {
+          dom.taskbarShellMenu.hidden = false;
+          dom.taskbarShellBtn.setAttribute('aria-expanded', 'true');
+        }
+      });
+    }
+
+    if (dom.taskbarOpenShell) {
+      dom.taskbarOpenShell.addEventListener('click', function () {
+        closeAllMenus();
+        spawnShellWindow();
+      });
+    }
+
+    window.addEventListener('message', function (e) {
+      const data = e && e.data;
+      if (!data) return;
+
+      let sourceWin = null;
+      openAppWindows.forEach(function (win) {
+        if (win.iframe && win.iframe.contentWindow === e.source) {
+          sourceWin = win;
+        }
+      });
+      if (!sourceWin) return;
+
+      if (data.type === 'carnsi-vm-saved' && data.vmId) {
+        const resolver = pendingVmStops.get(data.vmId);
+        if (resolver) {
+          resolver(data.stateBytes);
+        }
+        return;
+      }
+
+      if (data.type !== 'carnsi-shell-action') return;
+
+      switch (data.action) {
+        case 'code':
+          openCodeWindow(data.path, data.content);
+          break;
+        case 'preview':
+          openPreviewWindow(data.path);
+          break;
+        case 'vm':
+          spawnLinuxVmWindow();
+          break;
+        case 'vm-cmd':
+          handleVmCommand(data.subcmd, data.args)
+            .then(function (res) {
+              if (e.source && typeof e.source.postMessage === 'function') {
+                e.source.postMessage(
+                  { type: 'carnsi-shell-reply', reqId: data.reqId, ok: res.ok, lines: res.lines },
+                  '*'
+                );
+              }
+            })
+            .catch(function (err) {
+              if (e.source && typeof e.source.postMessage === 'function') {
+                e.source.postMessage(
+                  {
+                    type: 'carnsi-shell-reply',
+                    reqId: data.reqId,
+                    ok: false,
+                    lines: [err && err.message ? err.message : String(err)]
+                  },
+                  '*'
+                );
+              }
+            });
+          break;
+        case 'exit':
+          if (typeof sourceWin.closeWindow === 'function') {
+            sourceWin.closeWindow();
+          }
+          break;
+        default:
+          break;
+      }
+    });
+
+    if (dom.taskbarWinApps) {
+      dom.taskbarWinApps.addEventListener('click', function () {
+        const isMinimized = Boolean(dom.winFrame && dom.winFrame.classList.contains('is-minimized'));
+        if (isMinimized) {
+          if (dom.palettePanel && !dom.palettePanel.hidden) setPaletteOpen(false);
+          setMainMinimized(false);
+          return;
+        }
+        if (dom.palettePanel && !dom.palettePanel.hidden) {
+          setPaletteOpen(false);
+          focusWindow('apps');
+          return;
+        }
+        if (activeWindowKey !== 'apps') {
+          focusWindow('apps');
+          return;
+        }
+        setMainMinimized(true);
+      });
+    }
+
+    if (dom.taskbarWinPalette) {
+      dom.taskbarWinPalette.addEventListener('click', function () {
+        if (dom.palettePanel && dom.palettePanel.hidden) {
+          setPaletteOpen(true);
+        } else if (dom.closePaletteBtn) {
+          dom.closePaletteBtn.focus();
+        }
+      });
+    }
+
+    if (dom.mobileShellBtn && dom.mobileShellMenu) {
+      dom.mobileShellBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        const wasOpen = !dom.mobileShellMenu.hidden;
+        closeAllMenus();
+        if (!wasOpen) {
+          dom.mobileShellMenu.hidden = false;
+          dom.mobileShellBtn.setAttribute('aria-expanded', 'true');
+        }
+      });
+
+      dom.mobileShellMenu.addEventListener('click', function (e) {
+        const actionBtn = e.target.closest('[data-action]');
+        if (actionBtn) {
+          const action = actionBtn.getAttribute('data-action');
+          closeAllMenus();
+          handleMenuAction(action);
+        }
+      });
+    }
+
+    if (dom.mobilePaletteBtn) {
+      dom.mobilePaletteBtn.addEventListener('click', function () {
+        closeAllMenus();
+        setPaletteOpen(true);
+      });
+    }
+
+    if (dom.mobileAboutBtn) {
+      dom.mobileAboutBtn.addEventListener('click', function () {
+        closeAllMenus();
+        setAboutOpen(true);
+      });
+    }
 
     dom.winMaximize.addEventListener('click', function () {
-      const maximized = dom.stage.classList.toggle('is-maximized');
-      dom.winMaximize.setAttribute('aria-pressed', String(maximized));
+      focusWindow('apps');
+      animateWindowMaximizeFlip(
+        dom.winFrame,
+        function () {
+          const maximized = dom.stage.classList.toggle('is-maximized');
+          dom.winMaximize.setAttribute('aria-pressed', String(maximized));
+          if (mainWinCtrl) mainWinCtrl.onMaximizeToggle(maximized);
+        },
+        function () { return cancelMaximizeAnim; },
+        function (fn) { cancelMaximizeAnim = fn; },
+        function () {
+          schedulePendingPreviewsAfterPaint();
+          requestAnimationFrame(updateAllPreviewScales);
+        }
+      );
     });
 
-    initCloseTransition();
+    if (dom.mainTitlebar) {
+      dom.mainTitlebar.addEventListener('dblclick', function (e) {
+        if (e.target.closest('.win-ctrl-btn, button, a')) return;
+        if (!dom.winFrame || !dom.stage) return;
+        focusWindow('apps');
+        animateWindowMaximizeFlip(
+          dom.winFrame,
+          function () {
+            const rect = getAvailableFreeSpaceRect(dom.winFrame);
+            if (rect.isFullWorkspace) {
+              dom.stage.classList.add('is-maximized');
+              dom.winMaximize.setAttribute('aria-pressed', 'true');
+              if (mainWinCtrl) mainWinCtrl.onMaximizeToggle(true);
+            } else {
+              dom.stage.classList.remove('is-maximized');
+              dom.winMaximize.setAttribute('aria-pressed', 'false');
+              dom.winFrame.classList.add('is-floating', 'is-resized');
+              dom.winFrame.style.left = rect.left + 'px';
+              dom.winFrame.style.top = rect.top + 'px';
+              dom.winFrame.style.width = rect.width + 'px';
+              dom.winFrame.style.height = rect.height + 'px';
+            }
+          },
+          function () { return cancelMaximizeAnim; },
+          function (fn) { cancelMaximizeAnim = fn; },
+          function () {
+            schedulePendingPreviewsAfterPaint();
+            requestAnimationFrame(updateAllPreviewScales);
+          }
+        );
+      });
+    }
+
+    initAppGridTitleLinks();
 
     // Menu bar triggers
     document.querySelectorAll('.menu-trigger').forEach(function (trigger) {
@@ -2047,7 +5296,7 @@
     });
 
     document.addEventListener('click', function (e) {
-      if (!e.target.closest('.menu-item-wrap, .toolbar-menu-wrap')) {
+      if (!e.target.closest('.menu-item-wrap, .toolbar-menu-wrap, .taskbar-start-wrap, .mobile-dock-shell-wrap')) {
         closeAllMenus();
       }
     });
@@ -2094,6 +5343,37 @@
       }
     });
 
+    if (dom.closePaletteBtn && dom.palettePanel) {
+      dom.closePaletteBtn.addEventListener('click', function () {
+        setPaletteOpen(false);
+      });
+      dom.palettePanel.addEventListener('click', function (e) {
+        if (e.target === dom.palettePanel) {
+          setPaletteOpen(false);
+        }
+      });
+    }
+
+    document.querySelectorAll('.palette-color-input[data-palette-var]').forEach(function (inp) {
+      inp.addEventListener('input', function () {
+        applyPalette(getActivePalette(), true);
+      });
+    });
+
+    document.querySelectorAll('[data-palette-preset]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const presetKey = btn.getAttribute('data-palette-preset');
+        const preset = PALETTE_PRESETS[presetKey];
+        if (preset) {
+          applyPalette(preset, true);
+        }
+      });
+    });
+
+    if (dom.paletteResetBtn) {
+      dom.paletteResetBtn.addEventListener('click', resetPalette);
+    }
+
     // Filter & sort controls
     dom.filterInput.addEventListener('input', function () {
       state.filterText = dom.filterInput.value;
@@ -2101,17 +5381,33 @@
       renderSteppedTelemetryChart();
     });
 
-    dom.sortSelect.addEventListener('change', function () {
-      state.sortKey = dom.sortSelect.value || 'name';
-      renderTable();
-      renderSteppedTelemetryChart();
-    });
+    if (dom.appSortBtn && dom.appSortMenu) {
+      dom.appSortBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        const wasOpen = !dom.appSortMenu.hidden;
+        closeAllMenus();
+        if (!wasOpen) {
+          dom.appSortMenu.hidden = false;
+          dom.appSortBtn.setAttribute('aria-expanded', 'true');
+        }
+      });
 
-    if (dom.sortDirBtn) {
-      dom.sortDirBtn.addEventListener('click', function () {
-        state.sortDir = state.sortDir === 'asc' ? 'desc' : 'asc';
-        renderTable();
-        renderSteppedTelemetryChart();
+      dom.appSortMenu.addEventListener('click', function (e) {
+        const keyBtn = e.target.closest('[data-sort-key]');
+        if (keyBtn) {
+          state.sortKey = keyBtn.getAttribute('data-sort-key') || 'name';
+          closeAllMenus();
+          renderTable();
+          renderSteppedTelemetryChart();
+          return;
+        }
+        const dirBtn = e.target.closest('[data-sort-dir]');
+        if (dirBtn) {
+          state.sortDir = dirBtn.getAttribute('data-sort-dir') === 'desc' ? 'desc' : 'asc';
+          closeAllMenus();
+          renderTable();
+          renderSteppedTelemetryChart();
+        }
       });
     }
 
@@ -2137,7 +5433,7 @@
       dom.actionLoadHere.addEventListener('click', function () {
         closeAllMenus();
         if (state.selectedSlug) {
-          mountApp(state.selectedSlug, true);
+          openAppWindow(state.selectedSlug);
         }
       });
     }
@@ -2186,7 +5482,7 @@
       if (e.target.closest('a, button')) return;
       const card = e.target.closest('.app-card[data-slug]');
       if (!card) return;
-      mountApp(card.getAttribute('data-slug'), true);
+      openAppWindow(card.getAttribute('data-slug'));
     });
 
     dom.appsGrid.addEventListener('keydown', function (e) {
@@ -2251,7 +5547,11 @@
     window.addEventListener('resize', function () {
       updateAllPreviewScales();
       renderClientBrowserInfo();
+      updateTaskbarCompaction();
     });
+    if (typeof ResizeObserver === 'function' && dom.taskbarWindows) {
+      new ResizeObserver(updateTaskbarCompaction).observe(dom.taskbarWindows);
+    }
     window.addEventListener('online', renderClientBrowserInfo);
     window.addEventListener('offline', renderClientBrowserInfo);
 
@@ -2265,16 +5565,136 @@
       });
     }
 
-    // Keyboard shortcuts: "/" focuses filter, "Escape" closes menus and modal
+    const getTaskbarWindowKeys = function () {
+      if (!dom.taskbarWindows) return [];
+      const keys = [];
+      dom.taskbarWindows.querySelectorAll('.taskbar-win-btn').forEach(function (btn) {
+        if (btn.hidden) return;
+        if (btn === dom.taskbarWinApps) {
+          keys.push('apps');
+        } else if (btn === dom.taskbarWinPalette) {
+          keys.push('palette');
+        } else {
+          const key = btn.getAttribute('data-win-key');
+          if (key) keys.push(key);
+        }
+      });
+      return keys;
+    };
+
+    const activateTaskbarWindow = function (key) {
+      closeAllMenus();
+      if (key === 'palette') {
+        setPaletteOpen(true);
+        return;
+      }
+      if (dom.palettePanel && !dom.palettePanel.hidden) {
+        setPaletteOpen(false);
+      }
+      if (key === 'apps') {
+        const isMin = Boolean(dom.winFrame && dom.winFrame.classList.contains('is-minimized'));
+        if (isMin) {
+          setMainMinimized(false);
+        } else {
+          focusWindow('apps');
+        }
+        return;
+      }
+      const win = openAppWindows.get(key);
+      if (!win) return;
+      if (win.isMinimized) {
+        win.setMinimized(false);
+      } else {
+        focusWindow(key);
+      }
+    };
+
+    const openTaskbarShellMenu = function () {
+      if (!dom.taskbarShellMenu || !dom.taskbarShellBtn) return;
+      closeAllMenus();
+      dom.taskbarShellMenu.hidden = false;
+      dom.taskbarShellBtn.setAttribute('aria-expanded', 'true');
+      const focusTarget = dom.taskbarOpenShell || dom.taskbarShellBtn;
+      if (focusTarget && typeof focusTarget.focus === 'function') {
+        focusTarget.focus();
+      }
+    };
+
+    // Keyboard shortcuts: "Tab" cycles taskbar windows / shell menu, "/" focuses filter, "Escape" closes menus and modals
     document.addEventListener('keydown', function (e) {
+      if (e.key === 'Tab' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        const isMobile = window.matchMedia && window.matchMedia('(max-width: 640px)').matches;
+        const activeEl = document.activeElement;
+        const tag = activeEl && activeEl.tagName ? activeEl.tagName : '';
+        const isTypingField =
+          tag === 'INPUT' ||
+          tag === 'TEXTAREA' ||
+          tag === 'SELECT' ||
+          Boolean(activeEl && activeEl.isContentEditable);
+
+        if (isMobile || (dom.aboutPanel && !dom.aboutPanel.hidden) || isTypingField) {
+          return;
+        }
+
+        e.preventDefault();
+        const keys = getTaskbarWindowKeys();
+        if (keys.length === 0) {
+          openTaskbarShellMenu();
+          return;
+        }
+
+        const shellOpen = Boolean(dom.taskbarShellMenu && !dom.taskbarShellMenu.hidden);
+        const paletteOpen = Boolean(dom.palettePanel && !dom.palettePanel.hidden);
+        let currentKey = null;
+        if (paletteOpen && keys.indexOf('palette') !== -1) {
+          currentKey = 'palette';
+        } else if (activeWindowKey && keys.indexOf(activeWindowKey) !== -1) {
+          if (activeWindowKey === 'apps') {
+            if (!dom.winFrame || !dom.winFrame.classList.contains('is-minimized')) {
+              currentKey = 'apps';
+            }
+          } else {
+            const win = openAppWindows.get(activeWindowKey);
+            if (win && !win.isMinimized) {
+              currentKey = activeWindowKey;
+            }
+          }
+        }
+
+        const idx = currentKey !== null ? keys.indexOf(currentKey) : -1;
+
+        if (!e.shiftKey) {
+          if (shellOpen) {
+            activateTaskbarWindow(keys[0]);
+          } else if (idx >= 0 && idx === keys.length - 1) {
+            openTaskbarShellMenu();
+          } else {
+            activateTaskbarWindow(keys[idx + 1]);
+          }
+        } else {
+          if (shellOpen) {
+            activateTaskbarWindow(keys[keys.length - 1]);
+          } else if (idx === 0) {
+            openTaskbarShellMenu();
+          } else {
+            activateTaskbarWindow(keys[idx > 0 ? idx - 1 : keys.length - 1]);
+          }
+        }
+        return;
+      }
+
       if (e.key === 'Escape') {
         closeAllMenus();
         if (!dom.aboutPanel.hidden) {
           setAboutOpen(false);
         }
+        if (dom.palettePanel && !dom.palettePanel.hidden) {
+          setPaletteOpen(false);
+        }
       } else if (
         e.key === '/' &&
         dom.aboutPanel.hidden &&
+        (!dom.palettePanel || dom.palettePanel.hidden) &&
         document.activeElement !== dom.filterInput &&
         !e.ctrlKey &&
         !e.metaKey &&
@@ -2322,6 +5742,9 @@
       case 'toggle-about':
         setAboutOpen(dom.aboutPanel.hidden);
         break;
+      case 'toggle-palette':
+        setPaletteOpen(dom.palettePanel ? dom.palettePanel.hidden : false);
+        break;
       default:
         break;
     }
@@ -2331,208 +5754,19 @@
      Bootstrap
      -------------------------------------------------------------------------- */
 
-  function initCloseTransition() {
-    const closeTransition = document.getElementById('close-transition');
-    const winFrame = document.getElementById('retro-win-frame');
-    if (!closeTransition || !winFrame) return;
-
-    const aperture = closeTransition.querySelector('.close-transition-aperture');
-    const prefersReducedMotion =
-      window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let isClosing = false;
-    let fallbackTimer = null;
-
-    const markReturnTransition = function () {
-      try {
-        sessionStorage.setItem(
-          'carnsi_return_transition',
-          JSON.stringify({ ts: Date.now() })
-        );
-      } catch (_err) {
-        // Ignore storage errors
-      }
-      try {
-        window.name = 'carnsi_return_transition:' + Date.now();
-      } catch (_err) {
-        // Ignore window.name errors
-      }
-    };
-
-    const startCloseTransition = function (e, targetHref, isReturnToLanding) {
-      if (
-        isClosing ||
-        !targetHref ||
-        e.defaultPrevented ||
-        e.button !== 0 ||
-        e.metaKey ||
-        e.ctrlKey ||
-        e.shiftKey ||
-        e.altKey
-      ) {
+  function initAppGridTitleLinks() {
+    if (!dom.appsGrid) return;
+    dom.appsGrid.addEventListener('click', function (e) {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
         return;
       }
-
-      if (prefersReducedMotion) {
-        if (isReturnToLanding) {
-          markReturnTransition();
-        }
-        return;
-      }
-
+      const link = e.target.closest('a.app-title-link[href]');
+      if (!link || link.target === '_blank') return;
+      const card = link.closest('.app-card[data-slug]');
+      const slug = card ? card.getAttribute('data-slug') : null;
+      if (!slug) return;
       e.preventDefault();
-      isClosing = true;
-      closeAllMenus();
-
-      let didNavigate = false;
-
-      const onTransitionEnd = function (te) {
-        if (te.target !== aperture) return;
-        if (te.propertyName === 'transform') {
-          navigateNow();
-        }
-      };
-
-      const navigateNow = function () {
-        if (didNavigate) return;
-        didNavigate = true;
-        if (fallbackTimer !== null) {
-          clearTimeout(fallbackTimer);
-          fallbackTimer = null;
-        }
-        if (aperture) {
-          aperture.removeEventListener('transitionend', onTransitionEnd);
-        }
-        if (isReturnToLanding) {
-          markReturnTransition();
-        }
-        window.location.href =
-          window.location.protocol === 'file:' && targetHref.endsWith('/')
-            ? targetHref + 'index.html'
-            : targetHref;
-      };
-
-      if (aperture) {
-        const rect = winFrame.getBoundingClientRect();
-        aperture.style.left = rect.left + rect.width / 2 + 'px';
-        aperture.style.top = rect.top + 'px';
-        aperture.style.width = rect.width + 'px';
-        aperture.style.height = rect.height + 'px';
-        void aperture.offsetWidth;
-        aperture.addEventListener('transitionend', onTransitionEnd);
-      }
-
-      document.body.classList.add('is-closing-to-landing');
-      closeTransition.classList.add('is-active');
-
-      requestAnimationFrame(function () {
-        requestAnimationFrame(function () {
-          if (aperture) {
-            aperture.style.removeProperty('left');
-            aperture.style.removeProperty('top');
-            aperture.style.removeProperty('width');
-            aperture.style.removeProperty('height');
-          }
-          closeTransition.classList.add('is-closing');
-        });
-      });
-
-      fallbackTimer = window.setTimeout(navigateNow, 760);
-    };
-
-    document.querySelectorAll('a[href="../"], a[href="../index.html"]').forEach(function (link) {
-      link.addEventListener('click', function (e) {
-        startCloseTransition(e, link.getAttribute('href') || '../', true);
-      });
-    });
-
-    if (dom.appsGrid) {
-      dom.appsGrid.addEventListener('click', function (e) {
-        const link = e.target.closest('a.app-title-link[href]');
-        if (!link || link.target === '_blank') return;
-        startCloseTransition(e, link.getAttribute('href'), false);
-      });
-    }
-
-    window.addEventListener('pageshow', function () {
-      isClosing = false;
-      if (fallbackTimer !== null) {
-        clearTimeout(fallbackTimer);
-        fallbackTimer = null;
-      }
-      document.body.classList.remove('is-closing-to-landing');
-      closeTransition.classList.remove('is-active', 'is-closing');
-      if (aperture) {
-        aperture.style.removeProperty('left');
-        aperture.style.removeProperty('top');
-        aperture.style.removeProperty('width');
-        aperture.style.removeProperty('height');
-      }
-    });
-  }
-
-  function runLandingArrivalHandoff(scanPromise) {
-    const root = document.documentElement;
-    if (!root.classList.contains('is-arriving-from-landing')) return;
-
-    const arrivalFrame = document.getElementById('arrival-frame');
-    const winFrame = document.getElementById('retro-win-frame');
-
-    try {
-      sessionStorage.removeItem('carnsi_enter_transition');
-    } catch (_err) {
-      // Ignore storage errors
-    }
-
-    if (!arrivalFrame || !winFrame) {
-      root.classList.remove('is-arriving-from-landing');
-      return;
-    }
-
-    let cleanedUp = false;
-    let resizeObserver = null;
-    const syncToWinFrame = function () {
-      const targetRect = winFrame.getBoundingClientRect();
-      arrivalFrame.style.left = targetRect.left + 'px';
-      arrivalFrame.style.top = targetRect.top + 'px';
-      arrivalFrame.style.width = targetRect.width + 'px';
-      arrivalFrame.style.height = targetRect.height + 'px';
-    };
-
-    const cleanup = function () {
-      if (cleanedUp) return;
-      cleanedUp = true;
-      if (resizeObserver) {
-        resizeObserver.disconnect();
-        resizeObserver = null;
-      }
-      root.classList.remove('is-arriving-from-landing');
-      root.classList.remove('is-arriving-settling');
-      root.style.removeProperty('--arrive-left');
-      root.style.removeProperty('--arrive-top');
-      root.style.removeProperty('--arrive-width');
-      root.style.removeProperty('--arrive-height');
-      arrivalFrame.style.removeProperty('left');
-      arrivalFrame.style.removeProperty('top');
-      arrivalFrame.style.removeProperty('width');
-      arrivalFrame.style.removeProperty('height');
-    };
-
-    const maxWait = new Promise(function (resolve) {
-      window.setTimeout(resolve, 180);
-    });
-
-    Promise.race([scanPromise.catch(function () {}), maxWait]).then(function () {
-      if (cleanedUp) return;
-      requestAnimationFrame(function () {
-        if (cleanedUp) return;
-        syncToWinFrame();
-        if (typeof ResizeObserver === 'function') {
-          resizeObserver = new ResizeObserver(syncToWinFrame);
-          resizeObserver.observe(winFrame);
-        }
-        root.classList.add('is-arriving-settling');
-        window.setTimeout(cleanup, 400);
-      });
+      openAppWindow(slug);
     });
   }
 
@@ -2679,13 +5913,208 @@
     renderClientIp();
   }
 
+  function initTopScrollGuard() {
+    if (window.location.hash) return;
+
+    try {
+      window.scrollTo(0, 0);
+    } catch (_err) {
+      // Ignore
+    }
+
+    let guardActive = true;
+    let userInteracted = false;
+    let guardTimer = null;
+    const interactionEvents = ['touchstart', 'touchmove', 'wheel', 'pointerdown', 'keydown'];
+
+    function disengageGuard() {
+      if (!guardActive && guardTimer === null) return;
+      guardActive = false;
+      userInteracted = true;
+      if (guardTimer !== null) {
+        clearTimeout(guardTimer);
+        guardTimer = null;
+      }
+      window.removeEventListener('scroll', onGuardScroll);
+      interactionEvents.forEach(function (evt) {
+        window.removeEventListener(evt, disengageGuard, true);
+      });
+    }
+
+    function onGuardScroll() {
+      if (!guardActive || window.location.hash) return;
+      if (window.scrollY > 0 || window.scrollX > 0) {
+        if (
+          document.activeElement &&
+          document.activeElement.classList &&
+          document.activeElement.classList.contains('app-preview-iframe')
+        ) {
+          document.activeElement.blur();
+        }
+        window.scrollTo(0, 0);
+      }
+    }
+
+    window.addEventListener('scroll', onGuardScroll, { passive: true });
+    interactionEvents.forEach(function (evt) {
+      window.addEventListener(evt, disengageGuard, { passive: true, capture: true });
+    });
+
+    guardTimer = window.setTimeout(disengageGuard, 5000);
+
+    window.addEventListener('pageshow', function () {
+      if (window.location.hash) return;
+      userInteracted = false;
+      window.scrollTo(0, 0);
+      requestAnimationFrame(function () {
+        if (!userInteracted) {
+          window.scrollTo(0, 0);
+        }
+      });
+    });
+  }
+
+  function playInitialTabHopAnimation() {
+    const prefersReducedMotion =
+      window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const isMobile =
+      window.matchMedia && window.matchMedia('(max-width: 640px)').matches;
+    if (prefersReducedMotion || isMobile || !dom.taskbarShellBtn || !dom.taskbarWinApps) {
+      return;
+    }
+
+    const startDelay = 320;
+
+    window.setTimeout(function () {
+      if (
+        !dom.taskbarShellBtn ||
+        !dom.taskbarWinApps ||
+        dom.taskbarWinApps.hidden
+      ) {
+        return;
+      }
+      const shellRect = dom.taskbarShellBtn.getBoundingClientRect();
+      const appsBtnRect = dom.taskbarWinApps.getBoundingClientRect();
+      if (shellRect.width <= 0 || appsBtnRect.width <= 0) {
+        return;
+      }
+
+      const spriteW = 42;
+      const spriteH = 24;
+      const startX = shellRect.left + shellRect.width / 2 - spriteW / 2;
+      const startY = shellRect.top - spriteH + 4;
+      const endX = appsBtnRect.left + appsBtnRect.width / 2 - spriteW / 2;
+      const endY = appsBtnRect.top - spriteH + 4;
+
+      const sprite = document.createElement('div');
+      sprite.className = 'tab-hop-sprite';
+      sprite.setAttribute('aria-hidden', 'true');
+
+      const svg = createSvgEl('svg', {
+        viewBox: '0 0 28 16',
+        width: spriteW,
+        height: spriteH,
+        'shape-rendering': 'crispEdges'
+      });
+      // Outer dark pixel border + retro keycap bevel + "TAB" pixel glyph
+      svg.appendChild(createSvgEl('rect', { x: 0, y: 0, width: 28, height: 16, fill: 'var(--d-text)' }));
+      svg.appendChild(createSvgEl('rect', { x: 1, y: 1, width: 26, height: 14, fill: 'var(--d-border)' }));
+      svg.appendChild(createSvgEl('rect', { x: 1, y: 1, width: 25, height: 13, fill: '#ffffff' }));
+      svg.appendChild(createSvgEl('rect', { x: 2, y: 2, width: 24, height: 12, fill: 'var(--d-surface2)' }));
+      // T
+      svg.appendChild(createSvgEl('rect', { x: 4, y: 5, width: 5, height: 1, fill: 'var(--d-accent)' }));
+      svg.appendChild(createSvgEl('rect', { x: 6, y: 6, width: 1, height: 5, fill: 'var(--d-accent)' }));
+      // A
+      svg.appendChild(createSvgEl('rect', { x: 12, y: 5, width: 3, height: 1, fill: 'var(--d-accent)' }));
+      svg.appendChild(createSvgEl('rect', { x: 11, y: 6, width: 1, height: 5, fill: 'var(--d-accent)' }));
+      svg.appendChild(createSvgEl('rect', { x: 15, y: 6, width: 1, height: 5, fill: 'var(--d-accent)' }));
+      svg.appendChild(createSvgEl('rect', { x: 12, y: 8, width: 3, height: 1, fill: 'var(--d-accent)' }));
+      // B
+      svg.appendChild(createSvgEl('rect', { x: 18, y: 5, width: 1, height: 6, fill: 'var(--d-accent)' }));
+      svg.appendChild(createSvgEl('rect', { x: 19, y: 5, width: 3, height: 1, fill: 'var(--d-accent)' }));
+      svg.appendChild(createSvgEl('rect', { x: 19, y: 8, width: 3, height: 1, fill: 'var(--d-accent)' }));
+      svg.appendChild(createSvgEl('rect', { x: 19, y: 10, width: 3, height: 1, fill: 'var(--d-accent)' }));
+      svg.appendChild(createSvgEl('rect', { x: 22, y: 6, width: 1, height: 2, fill: 'var(--d-accent)' }));
+      svg.appendChild(createSvgEl('rect', { x: 22, y: 9, width: 1, height: 1, fill: 'var(--d-accent)' }));
+      sprite.appendChild(svg);
+      document.body.appendChild(sprite);
+
+      const easeInOut = function (t) {
+        return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+      };
+
+      const setSpritePos = function (x, y, sx, sy) {
+        sprite.style.transform =
+          'translate3d(' + Math.round(x) + 'px, ' + Math.round(y) + 'px, 0) scale(' + sx + ', ' + sy + ')';
+      };
+
+      setSpritePos(startX, startY, 1, 1);
+      dom.taskbarShellBtn.classList.add('is-tab-hint-hit');
+      requestAnimationFrame(function () {
+        sprite.classList.add('is-visible');
+      });
+
+      const takeoffDur = 140;
+      const hopDur = 620;
+      const landDur = 280;
+      const totalDur = takeoffDur + hopDur + landDur;
+      let tStart = null;
+      let hitAppsBtn = false;
+
+      const cleanup = function () {
+        dom.taskbarShellBtn.classList.remove('is-tab-hint-hit');
+        dom.taskbarWinApps.classList.remove('is-tab-hint-hit');
+        sprite.remove();
+      };
+
+      const tick = function (now) {
+        if (tStart === null) tStart = now;
+        const elapsed = now - tStart;
+
+        if (elapsed < takeoffDur) {
+          const tp = elapsed / takeoffDur;
+          const squash = 1 - Math.sin(Math.PI * tp) * 0.14;
+          setSpritePos(startX, startY + (1 - squash) * 5, 1 + (1 - squash) * 0.35, squash);
+        } else if (elapsed < takeoffDur + hopDur) {
+          dom.taskbarShellBtn.classList.remove('is-tab-hint-hit');
+          const raw = (elapsed - takeoffDur) / hopDur;
+          const p = easeInOut(raw);
+          const x = startX + (endX - startX) * p;
+          const arc = Math.sin(Math.PI * raw) * 46;
+          const y = startY + (endY - startY) * p - arc;
+          setSpritePos(x, y, 1, 1);
+        } else if (elapsed < totalDur) {
+          if (!hitAppsBtn) {
+            hitAppsBtn = true;
+            dom.taskbarWinApps.classList.add('is-tab-hint-hit');
+          }
+          const lp = (elapsed - takeoffDur - hopDur) / landDur;
+          const squash = 1 - Math.sin(Math.PI * lp) * 0.16;
+          setSpritePos(endX, endY + (1 - squash) * 6, 1 + (1 - squash) * 0.4, squash);
+        } else {
+          sprite.classList.remove('is-visible');
+          window.setTimeout(cleanup, 200);
+          return;
+        }
+
+        requestAnimationFrame(tick);
+      };
+
+      requestAnimationFrame(tick);
+    }, startDelay);
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
+    initTopScrollGuard();
+    loadSavedPalette();
     wireEvents();
+    syncTaskbarWindows();
+    initTaskbarClock();
     renderClientBrowserInfo();
     renderClientIp();
     fetchClientIp();
     addLog('APPS.EXE initialized on ' + (window.location.origin || 'local'));
-    const scanPromise = scanApplications(false);
-    runLandingArrivalHandoff(scanPromise);
+    scanApplications(false);
+    playInitialTabHopAnimation();
   });
 })();
