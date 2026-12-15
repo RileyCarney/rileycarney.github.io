@@ -938,7 +938,5 @@
   printLine('Commands: "ls", "cd", "cat", "code <file>", "preview <path>", or "vm" (type "help").', 'is-ok');
   termInput.focus();
 
-  loadSiteTree().then(function () {
-    printLine('[tree] indexed ' + fsFiles.size + ' files from ' + treeSource, 'is-muted');
-  });
+  loadSiteTree();
 })();

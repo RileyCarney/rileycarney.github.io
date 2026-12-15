@@ -114,7 +114,6 @@
       finished = true;
       clearAllTimers();
       document.removeEventListener('keydown', onSkipKey);
-      screen.removeEventListener('click', onSkipClick);
 
       if (statusEl) {
         statusEl.textContent = 'DESKTOP READY';
@@ -132,7 +131,9 @@
     function tryFinishAfterSequence() {
       if (finished || !sequenceDone) return;
       if (pageLoaded || Date.now() - waitStart >= 1200) {
-        finishBoot();
+        if (statusEl) {
+          statusEl.textContent = 'PRESS ANY KEY TO CONTINUE';
+        }
         return;
       }
       if (statusEl) {
@@ -142,34 +143,26 @@
     }
 
     function onSkipKey(e) {
-      if (e.key === 'Escape' || e.key === ' ' || e.key === 'Enter') {
+      if (!e.metaKey && !e.ctrlKey && !e.altKey) {
         e.preventDefault();
         finishBoot();
       }
     }
 
-    function onSkipClick() {
-      finishBoot();
-    }
-
     document.addEventListener('keydown', onSkipKey);
-    screen.addEventListener('click', onSkipClick);
 
     // Overall safety cap so the screen never stalls
-    addTimer(finishBoot, 5000);
 
     var proto = (window.location && window.location.protocol) || 'https:';
     var platform = (navigator && navigator.platform) || 'Web';
     var viewport = window.innerWidth + 'x' + window.innerHeight;
 
     var steps = [
-      { delay: 40, label: 'CARN.SI BIOS v2.6 ', value: '— Riley Carney (Seattle, WA)', tag: '[POST]' },
-      { delay: 95, label: 'ARCHITECTURE   : ', value: 'Zero-Framework Static HTML5 / CSS3 / Vanilla JS', tag: '[OK]' },
-      { delay: 150, label: 'HOST           : ', value: 'carn.si  (rileycarney.github.io)', tag: '' },
-      { delay: 205, label: 'AUTHOR         : ', value: 'Riley Carney — AI Engineer & Principal Support Engineer', tag: '' },
-      { delay: 265, label: 'SECURITY       : ', value: 'CSP Enforced | Referrer: no-referrer | 100% Client-Side', tag: '[OK]' },
-      { delay: 325, label: 'DISCOVERY      : ', value: 'llms.txt Agent Manifests (/ , /portfolio/ , /apps/)', tag: '[OK]' },
-      { delay: 385, label: 'SITE ROUTES    : ', value: '/ Hilbert Stage | /portfolio/ ArXiv CV | /apps/ Hub', tag: '' },
+      { delay: 40, label: 'HOST           : ', value: 'CARN.SI', tag: '' },
+      { delay: 95, label: 'ARCHITECTURE   : ', value: 'HTML5, CSS3, Vanilla JS', tag: '' },
+      { delay: 205, label: 'AUTHOR         : ', value: 'Riley Carney', tag: '' },
+      { delay: 265, label: 'SECURITY       : ', value: 'CSP Enforced, Primarily Client-Side', tag: '' },
+      { delay: 325, label: 'DISCOVERY      : ', value: '/portfolio/, /apps/', tag: '' },
       { delay: 445, type: 'mem' },
       { delay: 780, label: 'MOUNT /apps/   : ', value: 'dashboard-design — 100 Dashboard Philosophies', tag: '[OK]' },
       { delay: 840, label: 'MOUNT /apps/   : ', value: 'general-design — Multi-Discipline Design Specs', tag: '[OK]' },
