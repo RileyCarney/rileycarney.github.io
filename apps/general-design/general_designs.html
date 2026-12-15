@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none';" />
+  <meta name="referrer" content="no-referrer" />
+  <title>General Design — Styles &amp; Formats Across Disciplines</title>
+  <meta name="description" content="A searchable catalog of design styles and formats across graphic, product, interior, fashion, architecture, typography, motion, game and other disciplines, each with a description." />
+  <style>
+    :root { --bg:#0a0a0a; --surface:#121212; --border:#3a3a3a; --text:#f5f5f5; --muted:#9e9e9e; }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin:0; font-family:-apple-system,'Inter',system-ui,sans-serif; background:linear-gradient(180deg,#000,#141414) fixed; color:var(--text); }
+    header { padding:32px 24px 8px; max-width:1200px; margin:0 auto; }
+    h1 { margin:0 0 6px; font-size:2rem; letter-spacing:-.02em; }
+    header p { margin:0; color:var(--muted); }
+    .controls { position:sticky; top:0; background:#000d; backdrop-filter:blur(6px); padding:14px 24px; border-bottom:1px solid var(--border); z-index:5; }
+    .controls-inner { max-width:1200px; margin:0 auto; display:flex; flex-direction:column; gap:10px; }
+    input { width:100%; padding:10px 12px; background:var(--surface); color:var(--text); border:1px solid var(--border); font-size:1rem; }
+    .chips { display:flex; flex-wrap:wrap; gap:6px; }
+    button { background:var(--surface); color:var(--muted); border:1px solid var(--border); padding:5px 10px; cursor:pointer; font-size:.8rem; }
+    button.on, button:hover { color:#000; background:#fff; }
+    main { max-width:1200px; margin:0 auto; padding:16px 24px 64px; }
+    section h2 { margin:28px 0 12px; font-size:1.1rem; text-transform:uppercase; letter-spacing:.08em; border-bottom:1px solid var(--border); padding-bottom:6px; }
+    section h2 small { color:var(--muted); font-weight:400; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:12px; }
+    .card { background:var(--surface); border:1px solid var(--border); padding:14px; }
+    .card h3 { margin:0 0 4px; font-size:1rem; }
+    .card .era { color:var(--muted); font-size:.75rem; margin-bottom:8px; }
+    .card p { margin:0; font-size:.88rem; line-height:1.45; color:#d6d6d6; }
+    #count { color:var(--muted); font-size:.8rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>General Design</h1>
+    <p>Styles and formats of design across many disciplines, each with a short description.</p>
+  </header>
+  <div class="controls"><div class="controls-inner">
+    <input id="q" type="search" placeholder="Search styles, eras or descriptions…" aria-label="Search" />
+    <div class="chips" id="chips"></div>
+    <div id="count"></div>
+  </div></div>
+  <main id="out"></main>
+<script>
+// [name, era/origin, description]
+const DATA = {
+"Graphic Design": [
+ ["Swiss / International Style","1950s","Grid-based layouts, sans-serif type, flush-left ragged-right text and objective photography for maximum clarity."],
+ ["Art Deco","1920s","Geometric symmetry, gold and black palettes, sunbursts and luxurious ornamentation."],
+ ["Bauhaus","1919–1933","Form follows function; primary colors, basic shapes and unified art-and-industry thinking."],
+ ["Art Nouveau","1890–1910","Flowing organic lines, floral motifs and hand-lettered type inspired by nature."],
+ ["Brutalist Graphic","2010s","Raw, deliberately unpolished layouts with default fonts, harsh contrast and exposed structure."],
+ ["Memphis","1980s","Playful clashing patterns, squiggles and bright pastels that rebel against minimalism."],
+ ["Psychedelic","1960s","Swirling saturated colors, distorted lettering and optical vibration."],
+ ["Constructivism","1910s–1930s","Diagonal compositions, bold red/black palette, photomontage and heavy sans type."],
+ ["Vaporwave","2010s","Pink/cyan gradients, Greek busts, glitches and nostalgic 80s–90s digital artifacts."],
+ ["Flat Design","2010s","Two-dimensional shapes, bright solid colors and no gradients or shadows."],
+ ["Minimalism","1960s–present","Reduction to essentials with generous whitespace and restrained palettes."],
+ ["Maximalism","Present","Dense layering of pattern, color and type; more is more."]
+],
+"Web & UI Design": [
+ ["Skeuomorphism","2000s","Interfaces that imitate real-world textures, materials and shadows."],
+ ["Neumorphism","2020","Soft extruded surfaces using paired light and dark shadows on a single-tone background."],
+ ["Glassmorphism","2020s","Frosted translucent panels with background blur and subtle borders."],
+ ["Material Design","2014","Google's system of layered surfaces, elevation, bold color and purposeful motion."],
+ ["Dark Mode","2018–present","Light text on dark surfaces for reduced glare and an immersive feel."],
+ ["Neo-Brutalist UI","2020s","Thick outlines, hard offset shadows and saturated flat color blocks."],
+ ["Bento Grid","2020s","Modular rounded tiles of varied sizes, like a bento box, presenting features at a glance."],
+ ["Responsive Design","2010","Fluid grids and breakpoints so a single layout adapts to any screen."],
+ ["Single-Page / Scrollytelling","2010s","A long scroll narrative with animations triggered by scroll position."],
+ ["Command-Line / Terminal UI","Present","Monospace, text-first interfaces with keyboard-driven interaction."],
+ ["Card-Based Layout","2010s","Self-contained content cards arranged in grids or feeds."],
+ ["Accessible / Inclusive Design","Ongoing","High contrast, clear focus states, semantic structure and flexible input to serve all users."]
+],
+"Product & Industrial Design": [
+ ["Dieter Rams / Functionalist","1960s","'Less, but better': unobtrusive, honest, long-lasting products."],
+ ["Mid-Century Modern","1945–1969","Organic curves, tapered legs, plywood and plastic mass-production."],
+ ["Streamline Moderne","1930s","Aerodynamic curves and horizontal lines suggesting speed and progress."],
+ ["Scandinavian Design","1950s–present","Light woods, simple forms, warmth and everyday practicality."],
+ ["Japanese Wabi-Sabi","Traditional","Beauty in imperfection, age and natural, handmade materials."],
+ ["Biomimicry","Present","Forms and structures borrowed from nature to solve engineering problems."],
+ ["Modular Design","Present","Interchangeable components that can be repaired, upgraded or reconfigured."],
+ ["Sustainable / Circular Design","Present","Products designed for reuse, recycling and low environmental impact."],
+ ["Retro-Futurism","1950s–present","Past visions of the future: chrome, rounded edges and space-age optimism."],
+ ["Universal Design","1970s–present","Products usable by the widest range of people without adaptation."]
+],
+"Architecture": [
+ ["Gothic","12th–16th c.","Pointed arches, ribbed vaults and flying buttresses allowing tall, light-filled structures."],
+ ["Baroque","17th c.","Dramatic curves, rich ornament and theatrical use of light."],
+ ["Modernism","1920s–1960s","Steel, glass and concrete with unadorned, functional geometry."],
+ ["Brutalism","1950s–1970s","Monumental raw concrete (béton brut) and massive blocky forms."],
+ ["Postmodernism","1970s–1990s","Playful, ironic references to historic styles and bold color."],
+ ["Deconstructivism","1980s–present","Fragmented, skewed shapes that appear unstable and non-rectilinear."],
+ ["Parametric Design","2000s–present","Algorithmically generated, flowing forms driven by computational rules."],
+ ["Prairie Style","1900s","Horizontal lines, low roofs and integration with the landscape (Frank Lloyd Wright)."],
+ ["Passive House / Green","Present","Super-insulated, energy-efficient buildings with minimal operational carbon."],
+ ["Vernacular","Traditional","Local materials and methods shaped by climate and culture."]
+],
+"Interior Design": [
+ ["Industrial","Present","Exposed brick, ductwork, metal and reclaimed wood in loft-like spaces."],
+ ["Japandi","2010s–present","Fusion of Japanese minimalism and Scandinavian warmth."],
+ ["Bohemian","Present","Layered textiles, plants, global patterns and eclectic collected objects."],
+ ["Farmhouse","Present","Rustic wood, shiplap, neutral palettes and cozy practicality."],
+ ["Hollywood Regency","1930s–1940s","Glamorous mirrored surfaces, lacquer and bold contrast."],
+ ["Coastal","Present","Airy whites and blues, natural fibers and relaxed seaside feeling."],
+ ["Traditional","Classic","Symmetry, rich woods, carved details and muted formal palettes."],
+ ["Maximalist Eclectic","Present","Bold color, layered collections and mixed eras in one room."],
+ ["Biophilic","Present","Plants, daylight and natural materials to connect occupants with nature."]
+],
+"Typography": [
+ ["Serif (Old Style)","15th c.","Bracketed serifs and moderate contrast, highly readable in long text."],
+ ["Transitional / Didone","18th c.","High stroke contrast and thin hairline serifs for elegance."],
+ ["Slab Serif","19th c.","Heavy, blocky serifs with a sturdy, attention-grabbing voice."],
+ ["Grotesque Sans","19th c.","Early sans-serifs with slight stroke contrast and a utilitarian tone."],
+ ["Geometric Sans","1920s","Circles, squares and triangles as letter foundations (e.g. Futura)."],
+ ["Humanist Sans","Present","Calligraphic proportions that feel friendly and legible."],
+ ["Monospace","Present","Fixed-width characters for code and a technical aesthetic."],
+ ["Blackletter","Medieval","Dense, angular calligraphic forms with a historic or gritty feel."],
+ ["Script / Handwritten","Present","Flowing or casual letterforms evoking personal touch."],
+ ["Variable Fonts","2016","Single font files with continuous axes of weight, width and slant."],
+ ["Kinetic Typography","Present","Animated text that conveys rhythm, emotion and emphasis."]
+],
+"Fashion Design": [
+ ["Haute Couture","1850s","Made-to-measure, handcrafted garments of the highest craftsmanship."],
+ ["Streetwear","1980s–present","Casual, graphic, hype-driven clothing rooted in skate and hip-hop culture."],
+ ["Minimalist","1990s","Clean cuts, neutral colors and an emphasis on quality fabric and fit."],
+ ["Avant-Garde","Ongoing","Experimental silhouettes and concepts that challenge convention."],
+ ["Bohemian","1960s–present","Flowing fabrics, earthy prints and artisanal details."],
+ ["Preppy","1950s","Tailored classics: blazers, oxfords and collegiate stripes."],
+ ["Punk","1970s","DIY aesthetics, leather, safety pins and deliberate rebellion."],
+ ["Athleisure","2010s","Performance fabrics merged with everyday wear."],
+ ["Sustainable / Slow Fashion","Present","Ethical sourcing, durable garments and low waste."]
+],
+"Motion & Film Design": [
+ ["Motion Graphics","Present","Animated graphic elements for titles, explainers and branding."],
+ ["Stop Motion","Traditional","Physical objects photographed frame by frame for tactile charm."],
+ ["Cel / Hand-drawn Animation","Traditional","Frame-by-frame drawings with expressive, organic movement."],
+ ["3D / CGI","1990s–present","Digitally modeled and rendered scenes and characters."],
+ ["Isometric Illustration","Present","Angled, depth-free 3D view popular in explainers and games."],
+ ["Film Noir","1940s","High-contrast lighting, deep shadows and moral ambiguity."],
+ ["Saul Bass Title Design","1950s–60s","Bold cut-paper shapes and kinetic type in film title sequences."],
+ ["Microinteractions","Present","Small animated responses to user actions that add feedback and delight."]
+],
+"Game & Illustration": [
+ ["Pixel Art","1980s–present","Low-resolution sprites with hand-placed pixels and limited palettes."],
+ ["Low Poly","Present","3D models of few polygons giving a faceted, stylized look."],
+ ["Cel Shading","2000s","3D rendering that mimics flat cartoon shading with hard outlines."],
+ ["Voxel Art","Present","3D worlds built from cubic volumetric pixels."],
+ ["Vector Illustration","Present","Clean scalable shapes defined by paths rather than pixels."],
+ ["Watercolor / Painterly","Traditional","Soft washes and visible brushwork evoking handmade art."],
+ ["Cyberpunk","1980s–present","Neon-drenched dystopian cities, high tech and low life."],
+ ["Solarpunk","Present","Optimistic eco-futurism with greenery woven into technology."],
+ ["Isometric Game Art","Present","Angled top-down perspective for strategy and simulation games."]
+],
+"Landscape & Urban Design": [
+ ["Japanese Garden","Traditional","Carefully composed stone, water and plants symbolizing natural landscapes."],
+ ["English Landscape Garden","18th c.","Naturalistic rolling lawns and picturesque vistas."],
+ ["French Formal Garden","17th c.","Strict geometry, axial symmetry and clipped hedges."],
+ ["New Urbanism","1980s","Walkable, mixed-use, human-scale neighborhoods."],
+ ["Xeriscaping","Present","Drought-tolerant planting that minimizes irrigation."],
+ ["Complete Streets","Present","Roads designed for pedestrians, cyclists, transit and cars alike."],
+ ["Tactical Urbanism","Present","Low-cost, temporary interventions to test urban improvements."]
+],
+"Experience & Service Design": [
+ ["Human-Centered Design","1980s–present","Iterating on solutions based on direct research with real users."],
+ ["Design Thinking","1990s–present","Empathize, define, ideate, prototype, test — a repeatable problem-solving loop."],
+ ["Service Blueprinting","1980s","Mapping customer actions and the backstage processes supporting them."],
+ ["Journey Mapping","Present","Visualizing a user's steps, emotions and pain points over time."],
+ ["Inclusive Design","Present","Designing with, not for, people of diverse abilities and backgrounds."],
+ ["Speculative Design","Present","Provocative futures artifacts that spark debate on what could be."],
+ ["Lean / Rapid Prototyping","Present","Fast, cheap prototypes to validate ideas before committing resources."]
+]
+};
+const out = document.getElementById('out'), chips = document.getElementById('chips'), q = document.getElementById('q'), count = document.getElementById('count');
+let cat = 'All';
+function esc(s){ return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function render(){
+  const t = q.value.trim().toLowerCase(); let n = 0, html = '';
+  for (const [c, items] of Object.entries(DATA)) {
+    if (cat !== 'All' && cat !== c) continue;
+    const m = items.filter(i => !t || (c+' '+i.join(' ')).toLowerCase().includes(t));
+    if (!m.length) continue; n += m.length;
+    html += `<section><h2>${esc(c)} <small>(${m.length})</small></h2><div class="grid">` +
+      m.map(i => `<article class="card"><h3>${esc(i[0])}</h3><div class="era">${esc(i[1])}</div><p>${esc(i[2])}</p></article>`).join('') + '</div></section>';
+  }
+  out.innerHTML = html || '<p>No matches.</p>'; count.textContent = n + ' styles shown';
+}
+['All', ...Object.keys(DATA)].forEach(c => {
+  const b = document.createElement('button'); b.textContent = c; if (c === 'All') b.className = 'on';
+  b.onclick = () => { cat = c; [...chips.children].forEach(x => x.classList.toggle('on', x === b)); render(); };
+  chips.appendChild(b);
+});
+q.addEventListener('input', render); render();
+</script>
+</body>
+</html>

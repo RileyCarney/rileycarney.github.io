@@ -1,0 +1,16 @@
+# apps/general-design/ — General Design Catalog
+
+> Searchable catalog of design styles and formats across many disciplines, hosted at `https://carn.si/apps/general-design/general_designs.html`.
+
+## Overview
+
+A self-contained HTML page listing design styles with era and description, grouped by discipline: graphic, web/UI, product, architecture, interior, typography, fashion, motion, game/illustration, landscape/urban, and experience/service design.
+
+## Key Features
+
+- Category filter and free-text search.
+- Runs completely offline/client-side with no external backend.
+
+## Files
+
+- `general_designs.html` — The complete catalog application.

@@ -23,6 +23,7 @@
   const APP_TITLES = {
     'dashboard-design': 'Dashboard Design',
     'website-design': 'Website Design',
+    'general-design': 'General Design',
     'har-analyzer': '.har Analyzer',
     'rc-travel': 'Travel Planner',
     'rc-typing': 'Typist (WPM)'
@@ -32,6 +33,7 @@
   const APP_DESCRIPTIONS = {
     'dashboard-design': 'A .HTML displaying dashboards, with each having their own SKILL.md file.',
     'website-design': 'A .HTML displaying websites, with each having their own SKILL.md file.',
+    'general-design': 'A .HTML cataloging design styles and formats across many disciplines, with descriptions.',
     'har-analyzer': 'An application that takes an imported .har file and displays it neatly within an .HTML form.',
     'rc-travel': 'An organizational tool for travel planning.',
     'rc-typing': 'An application where users can practice their typing and encrypt documents.'
@@ -41,6 +43,7 @@
   const APP_TAGS = {
     'dashboard-design': ['AI', 'UI', 'skill.md'],
     'website-design': ['AI', 'UI', 'skill.md'],
+    'general-design': ['Design', 'Reference'],
     'har-analyzer': ['Data Science', 'IT'],
     'rc-travel': ['Application', 'Organization'],
     'rc-typing': ['Application']
@@ -53,6 +56,7 @@
   const OFFLINE_FALLBACK_APPS = [
     { slug: 'dashboard-design', entry: '100_dashboard_designs.html', source: 'FALLBACK' },
     { slug: 'website-design', entry: '100_website_designs.html', source: 'FALLBACK' },
+    { slug: 'general-design', entry: 'general_designs.html', source: 'FALLBACK' },
     { slug: 'har-analyzer', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'rc-travel', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'rc-typing', entry: 'index.html', source: 'FALLBACK' }
