@@ -462,8 +462,118 @@ h3 {
   display: flex;
   justify-content: flex-end;
   align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
   padding-top: 0.7rem;
   margin-block-end: 0.9rem;
+}
+
+.category-dropdown {
+  position: relative;
+  display: inline-block;
+}
+
+.category-dropdown-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: rgba(255, 254, 249, 0.92);
+  color: var(--text-main);
+  border: 1.5px solid var(--border);
+  border-radius: 12px 4px 10px 4px / 4px 10px 4px 12px;
+  padding: 0.38rem 0.75rem;
+  font-family: var(--font-sans);
+  font-size: 0.92rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 1.5px 2px 0 rgba(38, 34, 29, 0.16);
+  transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+
+.category-dropdown-btn:hover,
+.category-dropdown-btn[aria-expanded="true"] {
+  background: #fffdf6;
+  border-color: var(--accent-hover);
+}
+
+.category-dropdown-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.category-dropdown-prefix {
+  color: var(--text-muted);
+  font-size: 0.84rem;
+}
+
+.category-dropdown-caret {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  margin-left: 0.15rem;
+}
+
+.category-dropdown-panel {
+  position: absolute;
+  top: calc(100% + 0.35rem);
+  left: 0;
+  z-index: 40;
+  width: min(270px, 85vw);
+  background: var(--bg-primary);
+  border: 1.8px solid var(--border);
+  border-radius: 14px 6px 12px 6px / 6px 12px 6px 14px;
+  box-shadow: 3px 4px 0 rgba(38, 34, 29, 0.24);
+  padding: 0.45rem;
+}
+
+.category-search-wrap {
+  margin-bottom: 0.35rem;
+}
+
+.category-search-input {
+  width: 100%;
+  padding: 0.36rem 0.58rem;
+  font-size: 0.88rem;
+}
+
+.category-dropdown-list {
+  list-style: none;
+  max-height: 240px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.category-dropdown-option {
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: 1.2px solid transparent;
+  border-radius: 7px 3px 7px 3px;
+  padding: 0.34rem 0.55rem;
+  color: var(--text-main);
+  font-family: var(--font-sans);
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.category-dropdown-option:hover,
+.category-dropdown-option:focus-visible {
+  background: rgba(38, 34, 29, 0.08);
+  outline: none;
+}
+
+.category-dropdown-option.active {
+  background: rgba(38, 34, 29, 0.14);
+  border-color: var(--border-soft);
+  font-weight: 700;
+}
+
+.category-dropdown-empty {
+  padding: 0.45rem 0.5rem;
+  font-size: 0.84rem;
+  color: var(--text-muted);
+  text-align: center;
 }
 
 .new-test-wrap {

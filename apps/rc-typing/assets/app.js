@@ -21,12 +21,14 @@ function escapeHtml(val) {
 }
 
 // DOM Elements
-const categorySidebar = document.getElementById('category-sidebar');
 const fileExplorerSidebar = document.getElementById('file-explorer-sidebar');
-const settingsSidebar = document.getElementById('settings-sidebar');
-const categoryButtons = Array.from(document.querySelectorAll('#category-list .category-item'));
-const languageSubmenu = document.getElementById('code-language-submenu');
-const languageButtons = Array.from(document.querySelectorAll('#code-language-submenu .submenu-item'));
+const categoryDropdown = document.getElementById('category-dropdown');
+const categoryDropdownBtn = document.getElementById('category-dropdown-btn');
+const categoryDropdownLabel = document.getElementById('category-dropdown-label');
+const categoryDropdownPanel = document.getElementById('category-dropdown-panel');
+const categorySearchInput = document.getElementById('category-search-input');
+const categoryDropdownList = document.getElementById('category-dropdown-list');
+const categoryDropdownEmpty = document.getElementById('category-dropdown-empty');
 const newPassageBtn = document.getElementById('new-passage-btn');
 const typingViewport = document.getElementById('typing-viewport');
 const passageTitle = document.getElementById('passage-title');
@@ -36,29 +38,99 @@ const liveWpm = document.getElementById('live-wpm');
 const liveAcc = document.getElementById('live-accuracy');
 const liveTime = document.getElementById('live-time');
 
+const CATEGORY_OPTIONS = [
+  { category: 'conversational', language: null, label: 'Conversation', keywords: 'chat dialogue' },
+  { category: 'reading', language: null, label: 'Encyclopedia', keywords: 'reading articles wiki' },
+  { category: 'formal', language: null, label: 'Legal', keywords: 'formal law contract' },
+  { category: 'prose', language: null, label: 'Literature', keywords: 'prose fiction novel' },
+  { category: 'code', language: 'python', label: 'Programming · Python', keywords: 'code py' },
+  { category: 'code', language: 'powershell', label: 'Programming · PowerShell', keywords: 'code ps1 shell' },
+  { category: 'code', language: 'cpp', label: 'Programming · C++', keywords: 'code cpp' },
+  { category: 'code', language: 'csharp', label: 'Programming · C#', keywords: 'code csharp cs dotnet' },
+  { category: 'code', language: 'javascript', label: 'Programming · JavaScript', keywords: 'code js' },
+  { category: 'code', language: 'typescript', label: 'Programming · TypeScript', keywords: 'code ts' },
+  { category: 'code', language: 'sql', label: 'Programming · SQL', keywords: 'code database query' },
+  { category: 'technical', language: null, label: 'Scientific', keywords: 'technical stem science' }
+];
+
 let selectedCategory = 'prose';
 let selectedLanguage = 'python';
-let isCodeSubmenuOpen = false;
+let isCategoryDropdownOpen = false;
+let filteredCategoryOptions = CATEGORY_OPTIONS.slice();
+
+function isSelectedCategoryOption(opt) {
+  if (opt.category !== selectedCategory) return false;
+  return opt.category === 'code' ? opt.language === selectedLanguage : true;
+}
+
+function getSelectedCategoryLabel() {
+  const match = CATEGORY_OPTIONS.find(isSelectedCategoryOption);
+  return match ? match.label : 'Literature';
+}
+
+function renderCategoryOptions(query = '') {
+  if (!categoryDropdownList || !categoryDropdownEmpty) return;
+  const q = String(query || '').trim().toLowerCase();
+  filteredCategoryOptions = CATEGORY_OPTIONS.filter((opt) => {
+    if (!q) return true;
+    return opt.label.toLowerCase().includes(q)
+      || opt.category.toLowerCase().includes(q)
+      || (opt.language && opt.language.toLowerCase().includes(q))
+      || (opt.keywords && opt.keywords.toLowerCase().includes(q));
+  });
+
+  categoryDropdownList.innerHTML = '';
+  categoryDropdownEmpty.hidden = filteredCategoryOptions.length > 0;
+
+  filteredCategoryOptions.forEach((opt) => {
+    const li = document.createElement('li');
+    const active = isSelectedCategoryOption(opt);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'category-dropdown-option' + (active ? ' active' : '');
+    btn.setAttribute('role', 'option');
+    btn.setAttribute('aria-selected', String(active));
+    btn.textContent = opt.label;
+    btn.addEventListener('click', () => selectCategoryOption(opt));
+    li.appendChild(btn);
+    categoryDropdownList.appendChild(li);
+  });
+}
 
 function syncCategoryMenuUI() {
-  categoryButtons.forEach((btn) => {
-    const isSelected = btn.dataset.category === selectedCategory;
-    btn.classList.toggle('active', isSelected);
-    btn.setAttribute('aria-pressed', String(isSelected));
-    if (btn.dataset.category === 'code') {
-      btn.setAttribute('aria-expanded', String(isCodeSubmenuOpen));
-    }
-  });
-
-  if (languageSubmenu) {
-    languageSubmenu.hidden = !isCodeSubmenuOpen;
+  if (categoryDropdownLabel) {
+    categoryDropdownLabel.textContent = getSelectedCategoryLabel();
   }
+  if (categoryDropdownBtn) {
+    categoryDropdownBtn.setAttribute('aria-expanded', String(isCategoryDropdownOpen));
+  }
+  if (categoryDropdownPanel) {
+    categoryDropdownPanel.hidden = !isCategoryDropdownOpen;
+  }
+}
 
-  languageButtons.forEach((btn) => {
-    const isSelected = btn.dataset.language === selectedLanguage;
-    btn.classList.toggle('active', isSelected);
-    btn.setAttribute('aria-pressed', String(isSelected));
-  });
+function openCategoryDropdown() {
+  isCategoryDropdownOpen = true;
+  if (categorySearchInput) categorySearchInput.value = '';
+  renderCategoryOptions('');
+  syncCategoryMenuUI();
+  if (categorySearchInput) categorySearchInput.focus();
+}
+
+function closeCategoryDropdown() {
+  if (!isCategoryDropdownOpen) return;
+  isCategoryDropdownOpen = false;
+  syncCategoryMenuUI();
+}
+
+function selectCategoryOption(opt) {
+  selectedCategory = opt.category;
+  if (opt.category === 'code' && opt.language) {
+    selectedLanguage = opt.language;
+  }
+  closeCategoryDropdown();
+  syncCategoryMenuUI();
+  loadNewPassage();
 }
 
 // Modal Elements
@@ -77,45 +149,45 @@ document.addEventListener('DOMContentLoaded', () => {
   setupSettings();
   loadSettings();
   setupTypingThoughts();
+  renderCategoryOptions('');
   syncCategoryMenuUI();
   loadNewPassage();
 
-  categoryButtons.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const nextCategory = btn.dataset.category;
-      if (!nextCategory) return;
-
-      if (nextCategory === 'code') {
-        if (isCodeSubmenuOpen) {
-          isCodeSubmenuOpen = false;
-          syncCategoryMenuUI();
-          return;
-        }
-        isCodeSubmenuOpen = true;
-        if (selectedCategory === 'code') {
-          syncCategoryMenuUI();
-          return;
-        }
-      } else {
-        isCodeSubmenuOpen = false;
-      }
-
-      selectedCategory = nextCategory;
-      syncCategoryMenuUI();
-      loadNewPassage();
+  if (categoryDropdownBtn) {
+    categoryDropdownBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (isCategoryDropdownOpen) closeCategoryDropdown();
+      else openCategoryDropdown();
     });
+  }
+
+  if (categorySearchInput) {
+    categorySearchInput.addEventListener('input', () => {
+      renderCategoryOptions(categorySearchInput.value);
+    });
+    categorySearchInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        closeCategoryDropdown();
+        categoryDropdownBtn?.focus();
+      } else if (e.key === 'Enter' && filteredCategoryOptions.length > 0) {
+        e.preventDefault();
+        selectCategoryOption(filteredCategoryOptions[0]);
+      }
+    });
+  }
+
+  document.addEventListener('click', (e) => {
+    if (isCategoryDropdownOpen && categoryDropdown && !categoryDropdown.contains(e.target)) {
+      closeCategoryDropdown();
+    }
   });
 
-  languageButtons.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const nextLanguage = btn.dataset.language;
-      if (!nextLanguage) return;
-      selectedCategory = 'code';
-      isCodeSubmenuOpen = true;
-      selectedLanguage = nextLanguage;
-      syncCategoryMenuUI();
-      loadNewPassage();
-    });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && isCategoryDropdownOpen) {
+      closeCategoryDropdown();
+      categoryDropdownBtn?.focus();
+    }
   });
 
   newPassageBtn.addEventListener('click', loadNewPassage);
@@ -165,9 +237,7 @@ function setupTabs() {
       document.getElementById(tabId).classList.add('active');
 
       const isTest = btn.dataset.tab === 'test';
-      if (categorySidebar) {
-        categorySidebar.hidden = !isTest;
-      }
+      if (!isTest) closeCategoryDropdown();
       const testDock = document.getElementById('test-stats-dock');
       if (testDock) {
         testDock.classList.toggle('active', isTest);
@@ -179,9 +249,6 @@ function setupTabs() {
       const isThoughts = btn.dataset.tab === 'thoughts';
       if (fileExplorerSidebar) {
         fileExplorerSidebar.hidden = !isThoughts;
-      }
-      if (settingsSidebar) {
-        settingsSidebar.hidden = btn.dataset.tab !== 'settings';
       }
       const thoughtsDock = document.getElementById('thoughts-stats-dock');
       if (thoughtsDock) {

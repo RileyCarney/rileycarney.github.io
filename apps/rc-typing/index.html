@@ -9,7 +9,7 @@
   <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" referrerpolicy="no-referrer" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;500;700&family=Patrick+Hand&family=Press+Start+2P&display=swap">
+  <link rel="stylesheet" referrerpolicy="no-referrer" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=JetBrains+Mono:wght@400;500;700&family=Patrick+Hand&family=Press+Start+2P&display=swap">
   <link rel="stylesheet" href="../../css/loader.css">
   <link rel="stylesheet" href="./assets/styles.css">
 </head>
@@ -24,65 +24,6 @@
       </filter>
     </defs>
   </svg>
-
-  <aside id="category-sidebar" class="category-sidebar" aria-labelledby="category-sidebar-title">
-    <div class="category-sidebar-header">
-      <a href="../" class="app-back-link" title="Back to Apps" aria-label="Back to Apps">&lt;/</a>
-      <h2 id="category-sidebar-title" class="category-sidebar-title">Category</h2>
-    </div>
-
-    <ul id="category-list" class="category-list" aria-label="Category">
-      <li class="category-list-item">
-        <button type="button" class="category-item" data-category="conversational" data-label="Conversation" aria-pressed="false">
-          <span class="category-item-label">Conversation</span>
-        </button>
-      </li>
-      <li class="category-list-item">
-        <button type="button" class="category-item" data-category="reading" data-label="Encyclopedia" aria-pressed="false">
-          <span class="category-item-label">Encyclopedia</span>
-        </button>
-      </li>
-      <li class="category-list-item">
-        <button type="button" class="category-item" data-category="formal" data-label="Legal" aria-pressed="false">
-          <span class="category-item-label">Legal</span>
-        </button>
-      </li>
-      <li class="category-list-item">
-        <button type="button" class="category-item active" data-category="prose" data-label="Literature" aria-pressed="true">
-          <span class="category-item-label">Literature</span>
-        </button>
-      </li>
-      <li class="category-list-item has-submenu">
-        <button
-          type="button"
-          class="category-item"
-          data-category="code"
-          data-label="Programming"
-          aria-pressed="false"
-          aria-expanded="false"
-          aria-controls="code-language-submenu"
-        >
-          <span class="category-item-label">Programming</span>
-          <span class="submenu-chevron" aria-hidden="true">&#9662;</span>
-        </button>
-
-        <ul id="code-language-submenu" class="language-submenu" aria-label="Programming Language" hidden>
-          <li><button type="button" class="submenu-item active" data-language="python" data-label="Python" aria-pressed="true">Python</button></li>
-          <li><button type="button" class="submenu-item" data-language="powershell" data-label="PowerShell" aria-pressed="false">PowerShell</button></li>
-          <li><button type="button" class="submenu-item" data-language="cpp" data-label="C++" aria-pressed="false">C++</button></li>
-          <li><button type="button" class="submenu-item" data-language="csharp" data-label="C#" aria-pressed="false">C#</button></li>
-          <li><button type="button" class="submenu-item" data-language="javascript" data-label="JavaScript" aria-pressed="false">JavaScript</button></li>
-          <li><button type="button" class="submenu-item" data-language="typescript" data-label="TypeScript" aria-pressed="false">TypeScript</button></li>
-          <li><button type="button" class="submenu-item" data-language="sql" data-label="SQL" aria-pressed="false">SQL</button></li>
-        </ul>
-      </li>
-      <li class="category-list-item">
-        <button type="button" class="category-item" data-category="technical" data-label="Scientific" aria-pressed="false">
-          <span class="category-item-label">Scientific</span>
-        </button>
-      </li>
-    </ul>
-  </aside>
 
   <aside id="file-explorer-sidebar" class="file-explorer-sidebar" aria-label="File Explorer" hidden>
     <div class="file-explorer-header">
@@ -102,13 +43,6 @@
 
     <div class="files-sidebar-title">Folders &amp; Files</div>
     <div id="files-explorer-tree" class="folder-tree" aria-label="File folder structure explorer"></div>
-  </aside>
-
-  <aside id="settings-sidebar" class="settings-sidebar" aria-label="Settings Navigation" hidden>
-    <div class="settings-sidebar-header">
-      <a href="../" class="app-back-link" title="Back to Apps" aria-label="Back to Apps">&lt;/</a>
-      <h2 class="settings-sidebar-title">Settings</h2>
-    </div>
   </aside>
 
   <div class="notebook-desk">
@@ -150,6 +84,34 @@
           <div class="test-layout">
             <div class="test-main">
               <div class="test-toolbar">
+                <div class="category-dropdown" id="category-dropdown">
+                  <button
+                    type="button"
+                    id="category-dropdown-btn"
+                    class="category-dropdown-btn"
+                    aria-haspopup="listbox"
+                    aria-expanded="false"
+                    aria-controls="category-dropdown-panel"
+                  >
+                    <span class="category-dropdown-prefix">Category:</span>
+                    <span id="category-dropdown-label">Literature</span>
+                    <span class="category-dropdown-caret" aria-hidden="true">&#9662;</span>
+                  </button>
+                  <div id="category-dropdown-panel" class="category-dropdown-panel" hidden>
+                    <div class="category-search-wrap">
+                      <input
+                        type="text"
+                        id="category-search-input"
+                        class="category-search-input"
+                        placeholder="Search category..."
+                        aria-label="Search categories"
+                        autocomplete="off"
+                      >
+                    </div>
+                    <ul id="category-dropdown-list" class="category-dropdown-list" role="listbox" aria-label="Category options"></ul>
+                    <div id="category-dropdown-empty" class="category-dropdown-empty" hidden>No matching categories</div>
+                  </div>
+                </div>
                 <div class="new-test-wrap">
                   <button type="button" id="new-passage-btn" class="btn">New Test</button>
                   <span class="btn-shortcut" aria-label="Ctrl + Enter">

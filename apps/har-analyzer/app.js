@@ -265,6 +265,16 @@
   // ============================================================
   // TAB NAVIGATION
   // ============================================================
+  function syncTabNavArrows() {
+    var prevBtn = $('tab-nav-prev');
+    var nextBtn = $('tab-nav-next');
+    if (!prevBtn || !nextBtn) return;
+    var buttons = Array.prototype.slice.call(document.querySelectorAll('.tab-btn'));
+    var idx = buttons.findIndex(function (b) { return b.dataset.tab === state.activeTab; });
+    prevBtn.disabled = idx <= 0;
+    nextBtn.disabled = idx < 0 || idx >= buttons.length - 1;
+  }
+
   function switchTab(tabName) {
     state.activeTab = tabName;
     var buttons = document.querySelectorAll('.tab-btn');
@@ -281,6 +291,7 @@
       panel.classList.toggle('active', show);
       panel.hidden = !show;
     }
+    syncTabNavArrows();
     if (tabName === 'requests') {
       renderVirtualRows();
     } else if (tabName === 'sanitize' && !state.sanitizeResult) {
@@ -1375,8 +1386,46 @@
       }
     });
 
-    // Primary tabs (click + ArrowLeft/ArrowRight)
+    // Compact stacked-window buttons (<= 960px)
+    document.querySelectorAll('.compact-panel-bar').forEach(function (bar) {
+      var btns = Array.prototype.slice.call(bar.querySelectorAll('.compact-panel-btn'));
+      var section = bar.closest('section, .tab-panel');
+      var targets = btns.map(function (b) { return b.getAttribute('data-compact-target'); });
+      btns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var targetId = btn.getAttribute('data-compact-target');
+          btns.forEach(function (b) {
+            var active = b === btn;
+            b.classList.toggle('active', active);
+            b.setAttribute('aria-pressed', active ? 'true' : 'false');
+          });
+          if (section) {
+            targets.forEach(function (tid) {
+              var panel = section.querySelector('[data-compact-panel="' + tid + '"]');
+              if (panel) panel.classList.toggle('is-compact-active', tid === targetId);
+            });
+          }
+        });
+      });
+    });
+
+    // Primary tabs (click + ArrowLeft/ArrowRight + compact < / > buttons)
     var tabButtons = Array.prototype.slice.call(document.querySelectorAll('.tab-btn'));
+    var tabPrevBtn = $('tab-nav-prev');
+    var tabNextBtn = $('tab-nav-next');
+    if (tabPrevBtn) {
+      tabPrevBtn.addEventListener('click', function () {
+        var idx = tabButtons.findIndex(function (b) { return b.dataset.tab === state.activeTab; });
+        if (idx > 0) switchTab(tabButtons[idx - 1].dataset.tab);
+      });
+    }
+    if (tabNextBtn) {
+      tabNextBtn.addEventListener('click', function () {
+        var idx = tabButtons.findIndex(function (b) { return b.dataset.tab === state.activeTab; });
+        if (idx >= 0 && idx < tabButtons.length - 1) switchTab(tabButtons[idx + 1].dataset.tab);
+      });
+    }
+    syncTabNavArrows();
     tabButtons.forEach(function (btn, idx) {
       btn.addEventListener('click', function () { switchTab(btn.dataset.tab); });
       btn.addEventListener('keydown', function (ev) {

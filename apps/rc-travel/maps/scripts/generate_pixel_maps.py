@@ -455,7 +455,7 @@ def main():
     print(f"Found {len(ca)} CA regions, {len(us)} US regions, {len(mx)} MX regions (total {len(ca)+len(us)+len(mx)})")
 
     manifest = {
-        "title": "North America Pixel Map Atlas (Canada, United States & Mexico)",
+        "title": "North America Pixel Maps (Canada, United States & Mexico)",
         "sources": [
             {
                 "name": "NASA GIBS Blue Marble: Shaded Relief & Bathymetry (500m, EPSG:4326)",
