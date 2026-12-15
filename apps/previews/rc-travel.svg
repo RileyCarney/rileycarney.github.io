@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" width="320" height="200">
+  <rect width="320" height="200" fill="#f0f0f0"/>
+  <!-- Outer frame -->
+  <rect x="8" y="8" width="304" height="184" fill="#ffffff" stroke="#000000" stroke-width="2"/>
+  <rect x="10" y="10" width="300" height="20" fill="#003399"/>
+  <rect x="16" y="16" width="58" height="8" fill="#ffffff"/>
+  <rect x="82" y="16" width="32" height="8" fill="#f0f0f0"/>
+  <rect x="120" y="16" width="32" height="8" fill="#f0f0f0"/>
+  <!-- Left itinerary & checklist -->
+  <rect x="16" y="38" width="128" height="146" fill="#f0f0f0" stroke="#000000" stroke-width="1"/>
+  <rect x="24" y="46" width="68" height="7" fill="#000000"/>
+  <!-- Itinerary blocks -->
+  <rect x="24" y="60" width="112" height="28" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+  <rect x="30" y="66" width="14" height="14" fill="#003399"/>
+  <rect x="50" y="66" width="64" height="5" fill="#000000"/>
+  <rect x="50" y="75" width="48" height="4" fill="#4a4a4a"/>
+
+  <rect x="24" y="94" width="112" height="28" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+  <rect x="30" y="100" width="14" height="14" fill="#cc3300"/>
+  <rect x="50" y="100" width="72" height="5" fill="#000000"/>
+  <rect x="50" y="109" width="42" height="4" fill="#4a4a4a"/>
+
+  <!-- Checklist -->
+  <rect x="24" y="130" width="10" height="10" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+  <polyline points="26,135 29,138 33,132" fill="none" stroke="#003399" stroke-width="2"/>
+  <rect x="40" y="133" width="62" height="4" fill="#4a4a4a"/>
+  <rect x="24" y="146" width="10" height="10" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+  <polyline points="26,151 29,154 33,148" fill="none" stroke="#003399" stroke-width="2"/>
+  <rect x="40" y="149" width="52" height="4" fill="#4a4a4a"/>
+  <rect x="24" y="162" width="10" height="10" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+  <rect x="40" y="165" width="70" height="4" fill="#4a4a4a"/>
+
+  <!-- Right pixel map inset -->
+  <rect x="152" y="38" width="152" height="146" fill="#ffffff" stroke="#000000" stroke-width="2"/>
+  <rect x="156" y="42" width="144" height="138" fill="#003399"/>
+  <!-- Pixelated North America landmass -->
+  <path d="M174 54 H210 V62 H234 V70 H252 V82 H268 V96 H254 V110 H242 V126 H226 V134 H216 V148 H204 V162 H190 V146 H182 V126 H172 V102 H166 V74 Z" fill="#f0f0f0" stroke="#000000" stroke-width="2"/>
+  <!-- Route & pins -->
+  <polyline points="184,96 212,86 244,102 220,136" fill="none" stroke="#cc3300" stroke-width="2.5" stroke-dasharray="4 3"/>
+  <rect x="180" y="92" width="8" height="8" fill="#cc3300" stroke="#000000" stroke-width="1"/>
+  <rect x="208" y="82" width="8" height="8" fill="#003399" stroke="#000000" stroke-width="1"/>
+  <rect x="240" y="98" width="8" height="8" fill="#cc3300" stroke="#000000" stroke-width="1"/>
+  <rect x="216" y="132" width="8" height="8" fill="#003399" stroke="#000000" stroke-width="1"/>
+</svg>

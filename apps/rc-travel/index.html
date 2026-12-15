@@ -281,7 +281,7 @@ dialog.modal{color:var(--d-text);max-width:500px;width:calc(100% - 2rem);padding
 <a href="#app-main" class="skip">Skip to main content</a>
 <header class="hdr"><div class="hin">
  <div class="hctl">
-  <a href="../index.html" class="btn back-lnk" aria-label="Back to apps" title="Back to apps"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg></a>
+  <a href="../" class="btn back-lnk" aria-label="Back to apps" title="Back to apps"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg></a>
   <label class="sr" for="hdr-trip-select">Active trip</label>
   <select id="hdr-trip-select" class="tpick" aria-label="Select active trip"></select>
   <div class="seg" role="group" aria-label="Measurement units"><button type="button" id="unit-imperial" aria-pressed="true" title="Fahrenheit, fl oz, miles, mpg">Imperial</button><button type="button" id="unit-metric" aria-pressed="false" title="Celsius, ml, km, L/100km">Metric</button></div>
@@ -2444,7 +2444,7 @@ function renderPlan(m){
 
 // Atlas
 function renderAtlas(m){
- const src='./maps/index.html';
+ const src=window.location.protocol==='file:'?'./maps/index.html':'./maps/';
  apn(m,
   sh('Pixel Map Atlas','Offline North America pixel maps — regions, streets & vision roads.',rw(h('a.btn.bsm',{href:src,target:'_blank',rel:'noopener',style:{textDecoration:'none'}},'Open Full Page ↗'))),
   h('iframe',{src,title:'North America Pixel Map Atlas',style:{width:'100%',height:'calc(100vh - 210px)',minHeight:'540px',border:'3px solid var(--d-border)',boxShadow:'6px 6px 0 var(--d-border)',background:'#141414',display:'block'}})

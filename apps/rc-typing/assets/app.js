@@ -23,6 +23,7 @@ function escapeHtml(val) {
 // DOM Elements
 const categorySidebar = document.getElementById('category-sidebar');
 const fileExplorerSidebar = document.getElementById('file-explorer-sidebar');
+const settingsSidebar = document.getElementById('settings-sidebar');
 const categoryButtons = Array.from(document.querySelectorAll('#category-list .category-item'));
 const languageSubmenu = document.getElementById('code-language-submenu');
 const languageButtons = Array.from(document.querySelectorAll('#code-language-submenu .submenu-item'));
@@ -178,6 +179,9 @@ function setupTabs() {
       const isThoughts = btn.dataset.tab === 'thoughts';
       if (fileExplorerSidebar) {
         fileExplorerSidebar.hidden = !isThoughts;
+      }
+      if (settingsSidebar) {
+        settingsSidebar.hidden = btn.dataset.tab !== 'settings';
       }
       const thoughtsDock = document.getElementById('thoughts-stats-dock');
       if (thoughtsDock) {

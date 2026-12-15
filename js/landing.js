@@ -1482,7 +1482,6 @@
       enterAppsBtn.addEventListener('click', (e) => {
         if (
           isNavigatingToApps ||
-          prefersReducedMotion ||
           e.defaultPrevented ||
           e.button !== 0 ||
           e.metaKey ||
@@ -1493,9 +1492,26 @@
           return;
         }
 
+        if (prefersReducedMotion) {
+          try {
+            sessionStorage.setItem(
+              'carnsi_enter_transition',
+              JSON.stringify({ ts: Date.now() })
+            );
+          } catch (_err) {
+            // Ignore storage errors
+          }
+          try {
+            window.name = 'carnsi_enter_transition:' + Date.now();
+          } catch (_err) {
+            // Ignore window.name errors
+          }
+          return;
+        }
+
         e.preventDefault();
         isNavigatingToApps = true;
-        const targetHref = enterAppsBtn.getAttribute('href') || 'apps/index.html';
+        const targetHref = enterAppsBtn.getAttribute('href') || 'apps/';
         let didNavigate = false;
 
         const onTransitionEnd = (te) => {
@@ -1534,7 +1550,15 @@
           } catch (_err) {
             // Ignore storage errors
           }
-          window.location.href = targetHref;
+          try {
+            window.name = 'carnsi_enter_transition:' + Date.now();
+          } catch (_err) {
+            // Ignore window.name errors
+          }
+          window.location.href =
+            window.location.protocol === 'file:' && targetHref.endsWith('/')
+              ? targetHref + 'index.html'
+              : targetHref;
         };
 
         document.body.classList.add('is-exiting-to-apps');
