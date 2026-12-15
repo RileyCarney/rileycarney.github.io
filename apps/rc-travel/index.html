@@ -158,6 +158,9 @@ h1,h2,h3,h4,th,.kl,.bt,.ntab,.btn,.bg,.ring-in span{text-transform:uppercase;let
 .wk-ev-del{border:0;background:transparent;color:var(--d-muted);cursor:pointer;padding:0 3px;line-height:1;font-size:.78rem;font-weight:700;min-height:0;flex-shrink:0}.wk-ev-del:hover{color:var(--dg)}
 .wk-slot.blk-sep{border-top:1.5px solid var(--d-accent2)}
 .wk-ev-abs.is-short{flex-direction:row;align-items:center;justify-content:space-between;padding:0 4px;gap:2px}.wk-ev-abs.is-short .wk-ev-name{flex:1;min-width:0}
+.wk-stay-row{border-right:1.5px solid var(--d-border);border-bottom:2px solid var(--d-border);background:var(--d-surface);padding:.22rem .34rem;display:flex;align-items:center;justify-content:space-between;gap:.25rem;font-size:.66rem;min-width:0}
+.wk-stay-row:last-of-type{border-right:0}
+.wk-stay-btn{border:0;background:transparent;color:var(--d-text);font:inherit;text-align:left;cursor:pointer;padding:0;min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wk-stay-btn:hover{text-decoration:underline}.wk-stay-btn.empty{color:var(--d-muted)}
 .ov-cal{border:2px solid var(--d-border);background:var(--d-surface2);overflow-x:auto}
 .ov-cal-in{min-width:640px}
 .ov-dow-row{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-bottom:2px solid var(--d-border);background:var(--d-surface2)}
@@ -609,7 +612,7 @@ const SC={
   const tags=Array.isArray(r.tags)?[...new Set(r.tags.map(t=>cln(t,40)).filter(Boolean))].slice(0,15):[];
   return{id:cleanId(r.id,48)||uid('loc'),name:cln(r.name,120)||'Unnamed Location',category:pick(r.category,LOC_CATS,'landmark'),stateCode:typeof r.stateCode==='string'&&RF.sm[r.stateCode]?r.stateCode:'',city:cln(r.city,120),lat:FIN(la)?la:null,lng:FIN(ln)?ln:null,open:pHM(r.open)!==null?r.open.trim():'',close:pHM(r.close)!==null?r.close.trim():'',closedDates:cln(r.closedDates,120),minutes:rC(r.minutes,5,720,60),booking:!!r.booking,outdoor:!!r.outdoor,dogFriendly:!!r.dogFriendly,tags,notes:sBody(r.notes||'',4000),assets:sArr(r.assets,60,x=>this.sAsset(x)).filter(Boolean),instagram:this.sVideos(r.instagram??r.Instagram),youtube:this.sVideos(r.youtube??r.youTube??r.YouTube),createdAt:cln(r.createdAt,40)||now,updatedAt:cln(r.updatedAt,40)||now};
  },
- syncDays(s,e,map){const sp=M.max(0,M.min(89,dD(s,e)||0)),o=[];for(let i=0;i<=sp;i++){const date=aD(s,i),p=map?.[date];o.push({date,bufferMin:rC(p?.bufferMin,0,480,60),stops:sArr(p?.stops,30,x=>this.sStop(x)).filter(x=>x.name)})}return o},
+ syncDays(s,e,map){const sp=M.max(0,M.min(89,dD(s,e)||0)),o=[];for(let i=0;i<=sp;i++){const date=aD(s,i),p=map?.[date];o.push({date,bufferMin:rC(p?.bufferMin,0,480,60),lodging:cln(p?.lodging,120),lodgingAddr:cln(p?.lodgingAddr,200),lodgingLocId:cleanId(p?.lodgingLocId,48),stops:sArr(p?.stops,30,x=>this.sStop(x)).filter(x=>x.name)})}return o},
  sTrav(raw){const t=raw&&typeof raw==='object'?raw:{};return{idType:pick(t.idType,['drivers-license','state-id','passport','passport-card','military-dhs'],'drivers-license'),idExpiry:isYMD(t.idExpiry)?t.idExpiry:'',realId:!!t.realId,hasPassport:!!t.hasPassport,healthNote:sBody(t.healthNote||'',600),ins:{provider:cln(t.ins?.provider,100),plan:cln(t.ins?.plan,100),phone:cln(t.ins?.phone,40),notes:sBody(t.ins?.notes||'',600)},meds:sArr(t.meds,60,m=>({id:idO(m,'med'),name:cln(m?.name,100),note:cln(m?.note,160),carryOn:m?m.carryOn!==false:true})).filter(m=>m.name),cards:sArr(t.cards,20,c=>({id:idO(c,'crd'),label:cln(c?.label,80),role:pick(c?.role,['primary','backup','debit'],'primary')})).filter(c=>c.label)}},
  sBooking(raw){
   if(!raw||typeof raw!=='object')return null;
@@ -2499,6 +2502,26 @@ function openLocFormDlg(loc,isNew=false){
 // Hotel for a given trip day + distance/direction from it
 function hotelForDay(t,date){
  if(!t||!date)return null;
+ const nrm=x=>String(x||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+ const findLoc=(name,addr,locId)=>{
+  const bn=nrm(name),ba=nrm(addr).split(' ').slice(0,3).join(' ');
+  let hit=locId?LDB.get(locId):null;
+  if(hit&&(!FIN(hit.lat)||!FIN(hit.lng)))hit=null;
+  if(!hit&&bn)hit=LOCS.find(l=>FIN(l.lat)&&FIN(l.lng)&&l.category==='lodging'&&(nrm(l.name).includes(bn)||bn.includes(nrm(l.name))));
+  if(!hit&&(bn||ba))hit=LOCS.find(l=>FIN(l.lat)&&FIN(l.lng)&&(nrm(l.name)===bn||(nrm(l.name).length>=5&&(bn.includes(nrm(l.name))||nrm(l.name).includes(bn)))||(ba.length>=5&&nrm(l.city).includes(ba))));
+  if(!hit&&bn){
+   for(const d of(t.days||[])){
+    hit=(d.stops||[]).find(s=>FIN(s.lat)&&FIN(s.lng)&&(nrm(s.name).includes(bn)||bn.includes(nrm(s.name))));
+    if(hit)break;
+   }
+  }
+  return hit;
+ };
+ const day=(t.days||[]).find(d=>d.date===date);
+ if(day?.lodging){
+  const hit=findLoc(day.lodging,day.lodgingAddr,day.lodgingLocId);
+  return{name:day.lodging,address:day.lodgingAddr||hit?.city||'',locId:hit?.id||day.lodgingLocId||'',lat:hit?.lat,lng:hit?.lng,ok:!!hit,source:'day'};
+ }
  const all=(t.bookings||[]).filter(b=>b.category==='lodging');
  const bk=all.filter(b=>b.date).sort((a,b)=>a.date.localeCompare(b.date));
  let cur=null;
@@ -2515,16 +2538,17 @@ function hotelForDay(t,date){
  }
  if(!cur)cur=all.find(b=>!b.date)||null;
  if(!cur)return null;
- const nrm=x=>String(x||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim(),bn=nrm(cur.name),ba=nrm(cur.address).split(' ').slice(0,3).join(' ');
- let hit=LOCS.find(l=>FIN(l.lat)&&FIN(l.lng)&&l.category==='lodging'&&(nrm(l.name).includes(bn)||bn.includes(nrm(l.name))));
- if(!hit)hit=LOCS.find(l=>FIN(l.lat)&&FIN(l.lng)&&(nrm(l.name)===bn||(nrm(l.name).length>=5&&(bn.includes(nrm(l.name))||nrm(l.name).includes(bn)))||(ba.length>=5&&nrm(l.city).includes(ba))));
- if(!hit){
-  for(const d of(t.days||[])){
-   hit=(d.stops||[]).find(s=>FIN(s.lat)&&FIN(s.lng)&&(nrm(s.name).includes(bn)||bn.includes(nrm(s.name))));
-   if(hit)break;
-  }
+ const hit=findLoc(cur.name,cur.address,'');
+ return{name:cur.name,address:cur.address||hit?.city||'',locId:hit?.id||'',lat:hit?.lat,lng:hit?.lng,ok:!!hit,source:'booking'};
+}
+function dayLodging(t,day){
+ if(!t||!day)return null;
+ if(day.lodging){
+  const loc=day.lodgingLocId?LDB.get(day.lodgingLocId):LOCS.find(l=>l.name.toLowerCase()===day.lodging.toLowerCase());
+  return{name:day.lodging,address:day.lodgingAddr||loc?.city||'',locationId:day.lodgingLocId||loc?.id||'',source:'day'};
  }
- return{name:cur.name,lat:hit?.lat,lng:hit?.lng,ok:!!hit};
+ const h=hotelForDay(t,day.date);
+ return h?{name:h.name,address:h.address||'',locationId:h.locId||'',source:'booking'}:null;
 }
 function locDayFor(t,loc){
  if(!t||!loc)return null;
@@ -2799,6 +2823,53 @@ function stopDlg(t,day,st,defBlock='morning',defStartMin=null){
  })();
  dlg(`${ed?'Edit':'Add'} Stop — ${day.date}`,[locPick,g2(fld('Name',nm),fld('Block',bk),fld('Start Time',stT),fld('Duration (m)',mn),fld('Transit (m)',tr),fld('Opens',op),fld('Closes',cl),fld('Lat',la),fld('Lng',ln)),fld('Closed Weekdays / Dates',cd),rw(h('label.cki',bo,'Booking required'),h('label.cki',ou,'Outdoor (daylight check)'),h('label.cki',df,'Dog friendly'))],[{l:'Cancel'},{l:ed?'Save':'Add',c:'bp',fn:()=>{const name=cln(nm.value,120);if(!name){tst('Enter stop name.');return false}const sm=pHM(stT.value);const c=SC.sStop({id:ed?st.id:uid('st'),name,block:sm!==null?blkForMin(sm):bk.value,startMin:sm,minutes:+mn.value,transitMin:tr.value===''?null:+tr.value,open:op.value,close:cl.value,closedDates:cd.value,lat:la.value===''?null:+la.value,lng:ln.value===''?null:+ln.value,booking:bo.checked,outdoor:ou.checked,dogFriendly:df.checked,locationId:locId});if(ed){const i=day.stops.findIndex(x=>x.id===st.id);if(i>=0)day.stops[i]=c}else day.stops.push(c);go()}}]);
 }
+function lodgingDlg(t,day,di){
+ const u=un(),opts=[['','— Custom / Select saved lodging —']],cands=[];
+ const seen=new Set();
+ for(const b of(t.bookings||[])){
+  if(b.category!=='lodging'||!b.name)continue;
+  const k=b.name.toLowerCase();if(seen.has(k))continue;seen.add(k);
+  const idx=cands.length;cands.push({name:b.name,address:b.address||'',locId:''});
+  opts.push([String(idx),`Booking: ${b.name}${b.address?' ('+b.address+')':''}`]);
+ }
+ for(const l of LOCS){
+  if(l.category!=='lodging')continue;
+  const k=l.name.toLowerCase();if(seen.has(k))continue;seen.add(k);
+  const idx=cands.length;cands.push({name:l.name,address:l.city||'',locId:l.id});
+  opts.push([String(idx),`Location: ${l.name}${l.city?' ('+l.city+')':''}`]);
+ }
+ for(const d of(t.days||[])){
+  if(!d.lodging)continue;
+  const k=d.lodging.toLowerCase();if(seen.has(k))continue;seen.add(k);
+  const idx=cands.length;cands.push({name:d.lodging,address:d.lodgingAddr||'',locId:d.lodgingLocId||''});
+  opts.push([String(idx),`Trip stay: ${d.lodging}${d.lodgingAddr?' ('+d.lodgingAddr+')':''}`]);
+ }
+ let locId=day.lodgingLocId||'';
+ const cur=dayLodging(t,day);
+ const nm=ti('e.g. Pinnacle Hotel at the Pier',day.lodging||cur?.name||'',120),ad=ti('Street address or neighborhood',day.lodgingAddr||cur?.address||'',200),allC=cbx(false);
+ const pickS=opts.length>1?fld('Quick Pick (Bookings / Saved Lodging)',sel(opts,'',v=>{
+  if(v==='')return;
+  const c=cands[+v];if(!c)return;
+  nm.value=c.name;ad.value=c.address;locId=c.locId||'';
+ })):null;
+ dlg(`Night ${di+1} Lodging — ${fD(day.date,u)}`,[
+  pickS,
+  fld('Hotel / Lodging Name',nm),
+  fld('Address / Area',ad),
+  rw(h('label.cki',allC,'Apply to all nights of this trip'))
+ ],[
+  {l:'Cancel'},
+  ...(day.lodging?[{l:'Clear',c:'bdg-btn',fn:()=>{day.lodging='';day.lodgingAddr='';day.lodgingLocId='';tst(`Cleared Day ${di+1} lodging override.`);go()}}]:[]),
+  {l:'Save Lodging',c:'bp',fn:()=>{
+   const name=cln(nm.value,120);if(!name){tst('Enter a lodging name.');return false}
+   const addr=cln(ad.value,200);
+   const list=allC.checked?(t.days||[]):[day];
+   for(const d of list){d.lodging=name;d.lodgingAddr=addr;d.lodgingLocId=locId}
+   tst(allC.checked?`Saved "${name}" for all ${list.length} nights.`:`Saved lodging for Night ${di+1}.`);
+   go();
+  }}
+ ]);
+}
 function buildPlannerHourlyGrid(t,u,s0,td){
  if(!t.days.length)return crd(pmu('No days in this trip.'));
  if(ui.itinDay!=='all'&&!t.days[+ui.itinDay])ui.itinDay='all';
@@ -2865,6 +2936,13 @@ function buildPlannerHourlyGrid(t,u,s0,td){
   ));
   return{day,di,an};
  });
+ grid.appendChild(h('div',{className:'wk-stay-row',style:{position:'sticky',left:'0',zIndex:'10',justifyContent:'center',fontFamily:'var(--d-font-mono)',fontSize:'.56rem',fontWeight:'700',textTransform:'uppercase',color:'var(--d-muted)'}},'Stay'));
+ for(const info of colsInfo){
+  const dl=dayLodging(t,info.day);
+  grid.appendChild(dv('wk-stay-row',
+   h('button',{type:'button',className:'wk-stay-btn'+(dl?'':' empty'),title:dl?`${dl.name}${dl.address?' · '+dl.address:''} (${dl.source==='booking'?'from Bookings':'night stay'}) — Click to change`:`Set lodging for Night ${info.di+1}`,on:{click:e=>{e.preventDefault();e.stopPropagation();if(vscroll)ui.itinScroll=vscroll.scrollTop;lodgingDlg(t,info.day,info.di)}}},dl?`🏨 ${dl.name}`:'+ Set lodging')
+  ));
+ }
  const timeCol=dv('wk-time-col');
  for(let si=0;si<SLOTS;si++){
   const min=CAL_START+si*SLOT_MIN,isHalf=min%60!==0;
@@ -2970,6 +3048,11 @@ function renderItin(m){
    body.appendChild(dv('bb',dv('bt',h('span',`${blk.l} (${fT(blk.s,u)}–${fT(blk.e,u)})`),btn('+ Add',()=>stopDlg(t,day,null,blk.id),'bgh bsm',{style:{fontSize:'.71rem',minHeight:'24px',padding:'.1rem .4rem'}})),
     ...(sts.length?sts.map(s=>{const gi=day.stops.indexOf(s),loc=s.locationId?LDB.get(s.locationId):LOCS.find(l=>l.name.toLowerCase()===s.name.toLowerCase());return dv('srw',dv('f1',rw(str(s.name),FIN(s.startMin)?bdg(fT(s.startMin,u),'accent'):null,bdg(s.minutes+'m'),s.open&&s.close?bdg(`${s.open}–${s.close}`,'info'):null,s.booking?bdg('Booking','warn'):null,s.outdoor?bdg('Outdoor','ok'):null,s.dogFriendly?bdg('Dog Friendly','accent'):null,loc&&loc.assets.length?btn(`Assets (${loc.assets.length})`,()=>openLocAssetsDlg(loc),'bsm'):null,s.transitMin!=null?h('span.sm.mu',`(${s.transitMin}m)`):null),s.closedDates||FIN(s.lat)?dv('sm.mu',[s.closedDates&&`Closed: ${s.closedDates}`,FIN(s.lat)&&`${s.lat.toFixed(4)}, ${s.lng.toFixed(4)}`].filter(Boolean).join(' · ')):null),rw(gi>0?btn('↑',()=>{[day.stops[gi-1],day.stops[gi]]=[day.stops[gi],day.stops[gi-1]];go()},'bgh bsm',{'aria-label':'Move up'}):null,gi<day.stops.length-1?btn('↓',()=>{[day.stops[gi+1],day.stops[gi]]=[day.stops[gi],day.stops[gi+1]];go()},'bgh bsm',{'aria-label':'Move down'}):null,btn('Edit',()=>stopDlg(t,day,s),'bsm'),xb(()=>{day.stops=rm(day.stops,s.id);go()},s.name)))}):[dv('sm.mu','Open block.')])));
   }
+  const dl=dayLodging(t,day);
+  body.appendChild(dv('bb',
+   dv('bt',h('span','Night Lodging'),btn(dl?'Change':'+ Set Lodging',()=>lodgingDlg(t,day,di),'bgh bsm',{style:{fontSize:'.71rem',minHeight:'24px',padding:'.1rem .4rem'}})),
+   dl?dv('srw',dv('f1',rw(str(dl.name),dl.source==='booking'?bdg('From Booking','info'):bdg('Night Stay','accent')),dl.address?dv('sm.mu',dl.address):null)):dv('sm.mu','No lodging set for this night.')
+  ));
   m.appendChild(h('article.dc',dv('dh',h('div',str(`Day ${di+1} — ${fDN(day.date,u)}`),dv('row.sm',an.sun&&!an.sun.polar?h('span.mu',`Sun ${fT(an.sun.sr,u)}–${fT(an.sun.ss,u)} (${M.floor(an.sun.len/60)}h ${an.sun.len%60}m)`):null,...an.hol.map(x=>bdg(x.name,'warn')),...an.cls.map(x=>bdg('Closed: '+x.name,'danger')))),
    dv('row.sm',bdg(`${day.stops.length} stops · ${an.pMin}m${an.tMin?`+${an.tMin}m`:''}`,an.ov?'warn':'muted'),km>0?bdg(U.fD(km,u),'info'):null,h('label.row.sm.mu','Flex(m):',inp('number',day.bufferMin||0,v=>{day.bufferMin=rC(v,0,480,60);go()},{min:'0',max:'480',step:'15','aria-label':`Flex Day ${di+1}`,style:{width:'66px',minHeight:'28px',padding:'.12rem .3rem'}})),cc>=3?btn('Optimize Route',()=>{const r=RL.optRoute(day.stops);day.stops=r.ordered;tst(r.changed?`Saved ~${U.fD(M.max(0,r.before-r.after),u)}`:'Already optimal.');go()},'bsm'):null,btn('+ Stop',()=>stopDlg(t,day,null),'bsm bp'))),body));
  });
@@ -3068,7 +3151,7 @@ function buildPdf(t){
  gap(8);
  if(r.flags.length){add('RISK FLAGS','F2',11,16,80);for(const f of r.flags)add(`[${f.sev.toUpperCase()}] ${f.t}: ${f.why}`);gap(8)}
  add('ITINERARY','F2',11,16,80);
- t.days.forEach((d,i)=>{const an=RL.dayAn(d,t,s0);add(`Day ${i+1}: ${fDN(d.date,u)}${an.sun&&!an.sun.polar?` (Sun ${fT(an.sun.sr,u)}-${fT(an.sun.ss,u)})`:''}`,'F2',10,14,86);if(d.stops.length)for(const s of d.stops){const n=[s.open&&s.close&&`${s.open}-${s.close}`,s.booking&&'Booking',s.outdoor&&'Outdoor',s.dogFriendly&&'Dog Friendly'].filter(Boolean).join(' | ');add(`  - [${s.block}] ${s.name} (${s.minutes}m)${n?' - '+n:''}`)}else add('  Flexible day.');gap(4)});
+ t.days.forEach((d,i)=>{const an=RL.dayAn(d,t,s0),dl=dayLodging(t,d);add(`Day ${i+1}: ${fDN(d.date,u)}${an.sun&&!an.sun.polar?` (Sun ${fT(an.sun.sr,u)}-${fT(an.sun.ss,u)})`:''}`,'F2',10,14,86);if(d.stops.length)for(const s of d.stops){const n=[s.open&&s.close&&`${s.open}-${s.close}`,s.booking&&'Booking',s.outdoor&&'Outdoor',s.dogFriendly&&'Dog Friendly'].filter(Boolean).join(' | ');add(`  - [${s.block}] ${s.name} (${s.minutes}m)${n?' - '+n:''}`)}else add('  Flexible day.');add(`  Night Lodging: ${dl?dl.name+(dl.address?' ('+dl.address+')':''):'Not set'}`);gap(4)});
  gap(6);add('PACKING LIST','F2',11,16,80);
  for(const p of t.packing)add(`${p.packed?'[x]':'[ ]'} ${p.name}${p.qty>1?` x${p.qty}`:''}${p.ml>0?` (${U.fmtV(p.ml,u)}, ${p.bag==='checked'?mCfg.altBag:mCfg.bag})`:''}`);
  gap(8);add('CHECKLIST & NOTES','F2',11,16,80);
@@ -3679,10 +3762,12 @@ function buildPptx(t){
   ]));
   sps.push(rectSp(id++,'Divider',762000,3280000,2400000,55000,'0072CE'));
   sps.push(rectSp(id++,'SummaryCard',762000,3750000,10668000,2200000,'001D40','1E4976',12700,25000));
-  const partyLbl=`${pd.party} traveler${pd.party===1?'':'s'}`;
+  const partyLbl=`${pd.party} traveler${pd.party===1?'':'s'}`,nightStays=[],seenSt=new Set();
+  for(const d of(t.days||[])){const dl=dayLodging(t,d);if(dl&&!seenSt.has(dl.name.toLowerCase())){seenSt.add(dl.name.toLowerCase());nightStays.push(dl)}}
+  const stayDisp=nightStays.length?(nightStays.length===1?`${nightStays[0].name}${nightStays[0].address?' ('+nightStays[0].address+')':''}`:nightStays.map(x=>x.name).join(' · ')):`${pd.slide1.stayName} (${pd.slide1.fullAddr})`;
   sps.push(txtSp(id++,'SummaryText',980000,3920000,10232000,1860000,[
    {runs:[{text:'Dates:  ',size:1300,bold:true,color:'60A5FA'},{text:pd.dates,size:1300,color:'F8FAFC'}],spaceAfter:95},
-   {runs:[{text:'Base / Lodging:  ',size:1300,bold:true,color:'60A5FA'},{text:`${pd.slide1.stayName} (${pd.slide1.fullAddr})`,size:1300,color:'F8FAFC'}],spaceAfter:95},
+   {runs:[{text:'Base / Lodging:  ',size:1300,bold:true,color:'60A5FA'},{text:stayDisp,size:1300,color:'F8FAFC'}],spaceAfter:95},
    {runs:[{text:'Travel Mode & Party:  ',size:1300,bold:true,color:'60A5FA'},{text:`${mCfg.l}  ·  ${partyLbl}  ·  ${pd.slide1.lodgingType}`,size:1300,color:'F8FAFC'}],spaceAfter:95},
    {runs:[{text:'Expected Weather:  ',size:1300,bold:true,color:'60A5FA'},{text:pd.slide1.weather,size:1300,color:'F8FAFC'}],spaceAfter:0}
   ]));
@@ -3766,16 +3851,21 @@ function buildPptx(t){
     {text:sunStr,size:1150,color:'E2E8F0',align:'r',spaceAfter:0}
    ],{anchor:'ctr',tIns:0,bIns:0}));
 
+   const dl=dayLodging(t,rawDay);
+   sps.push(rectSp(id++,'LodgBar',550000,1070000,11092000,330000,'FFFFFF','CBD5E1',12700,14000));
+   sps.push(rectSp(id++,'LodgAccent',550000,1070000,105000,330000,'0072CE'));
+   sps.push(txtSp(id++,'LodgTxt',720000,1070000,10800000,330000,[{runs:[{text:'Night Lodging:  ',size:1100,bold:true,color:'0072CE'},{text:dl?`${dl.name}${dl.address?'  ·  '+dl.address:''}`:'Not set',size:1100,bold:!!dl,color:dl?'0F172A':'475569'}],spaceAfter:0}],{anchor:'ctr',tIns:0,bIns:0}));
+
    if(!chunk.length){
-    sps.push(rectSp(id++,'OpenCard',550000,1450000,11092000,4500000,'FFFFFF','CBD5E1',12700,20000));
-    sps.push(rectSp(id++,'OpenAccent',550000,1450000,110000,4500000,'0072CE'));
-    sps.push(txtSp(id++,'OpenTxt',860000,1750000,10400000,3800000,[
+    sps.push(rectSp(id++,'OpenCard',550000,1520000,11092000,4420000,'FFFFFF','CBD5E1',12700,20000));
+    sps.push(rectSp(id++,'OpenAccent',550000,1520000,110000,4420000,'0072CE'));
+    sps.push(txtSp(id++,'OpenTxt',860000,1800000,10400000,3720000,[
      {text:'Flexible / Open Day',size:2200,bold:true,color:'002856',spaceAfter:120},
      {text:`No fixed activities are scheduled for Day ${d.dayNumber} (${fDN(d.date,u)}).`,size:1350,color:'334155',spaceAfter:100},
      {text:`Daylight window: ${sunStr}  ·  Trip pace: ${(RF.paces[t.pace]||RF.paces.balanced).l}  ·  Weather expectation: ${pd.slide1.weather}`,size:1200,color:'475569',spaceAfter:0}
     ]));
    }else{
-    const topY=1200000,availH=5060000,gap=110000,n=chunk.length;
+    const topY=1490000,availH=4770000,gap=110000,n=chunk.length;
     const rowH=M.min(900000,M.floor((availH-gap*(n-1))/n));
     const tSz=n>=6?1150:1300,subSz=n>=6?950:1050;
     chunk.forEach((s,idx)=>{
@@ -3913,6 +4003,17 @@ function runTests(){
    const sN=distDir(d1,nLoc,'metric'),sE=distDir(d1,eLoc,'imperial'),sSame=distDir(d1,same,'metric');
    ok(sN.includes(' km N of Alpha Hotel')&&sE.includes(' mi E of Alpha Hotel')&&sSame==='Booked hotel (Alpha Hotel)','DistDir');
   }finally{LOCS=prevLocs}
+ });
+ t('Nightly lodging: planner persistence, PDF & PPTX export',()=>{
+  const tr=mkT({name:'Lodging Deck Test',start:'2026-09-01',end:'2026-09-02'});
+  tr.days[0].lodging='Cedar Inn';tr.days[0].lodgingAddr='10 Pine St';
+  tr.days[1].lodging='Harbor Lodge';tr.days[1].lodgingAddr='20 Bay Rd';
+  const rt=SC.sTrip(SC.parse(J.stringify(tr)));
+  const dl0=dayLodging(rt,rt.days[0]),dl1=dayLodging(rt,rt.days[1]);
+  const pdf=buildPdf(rt),pptx=new TextDecoder('utf-8').decode(buildPptx(rt));
+  ok(dl0?.name==='Cedar Inn'&&dl1?.name==='Harbor Lodge','DayLodgRT');
+  ok(pdf.includes('Night Lodging: Cedar Inn \\(10 Pine St\\)')&&pdf.includes('Night Lodging: Harbor Lodge \\(20 Bay Rd\\)'),'PdfLodg');
+  ok(pptx.includes('Night Lodging:')&&pptx.includes('Cedar Inn')&&pptx.includes('Harbor Lodge'),'PptxLodg');
  });
  return out;
 }
