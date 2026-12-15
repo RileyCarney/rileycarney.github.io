@@ -254,6 +254,14 @@ dialog.modal{color:var(--d-text);max-width:500px;width:calc(100% - 2rem);padding
 .loc-strip{display:flex;gap:.45rem;flex-wrap:wrap;align-items:center}
 .loc-strip img{width:132px;height:96px;object-fit:cover;border:1.5px solid var(--d-border);cursor:pointer;background:#0c0c0c}
 .loc-lb-img{max-width:100%;max-height:62vh;object-fit:contain;display:block;margin:0 auto;border:2px solid var(--d-border);background:#0c0c0c}
+.loc-vid-btn{display:inline-flex;align-items:center;gap:.25rem;padding:.24rem .45rem}
+.loc-vid-btn.is-empty{opacity:.35;filter:grayscale(1);color:var(--d-muted);cursor:default;pointer-events:none}
+.loc-vid-list{display:flex;flex-direction:column;gap:.5rem;max-height:58vh;overflow:auto}
+.loc-vid-item{display:flex;gap:.65rem;align-items:center;padding:.45rem;border:1.5px solid var(--d-border);background:var(--d-bg);text-decoration:none;color:var(--d-text)}
+.loc-vid-item:hover{border-color:var(--d-accent2);background:var(--d-surface2)}
+.loc-vid-thumb{width:96px;height:64px;flex-shrink:0;object-fit:cover;border:1.5px solid var(--d-border);background:#0c0c0c;display:flex;align-items:center;justify-content:center;color:var(--d-muted)}
+.loc-vid-meta{min-width:0;flex:1;display:flex;flex-direction:column;gap:.15rem}
+.loc-vid-url{font-size:.72rem;color:var(--d-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tbdg{position:fixed;right:.75rem;bottom:.75rem;z-index:50;width:24px;height:24px;display:block;user-select:none}.tbdg[hidden]{display:none}
 .toast{position:fixed;right:1rem;bottom:1rem;z-index:60;background:var(--d-accent);color:var(--af);border:2px solid var(--d-border);box-shadow:4px 4px 0 var(--d-accent2);padding:.5rem .85rem;font-size:.8rem;max-width:340px}
 .theme-pick{min-width:130px}
@@ -297,7 +305,7 @@ html[data-ui="gartner"] .stab[aria-selected="true"]{background:var(--d-accent);c
 html[data-ui="gartner"] .card,html[data-ui="gartner"] .dc,html[data-ui="gartner"] dialog.modal,html[data-ui="gartner"] .sub,html[data-ui="gartner"] .kb,html[data-ui="gartner"] .btn,html[data-ui="gartner"] .ch,html[data-ui="gartner"] .bn,html[data-ui="gartner"] .ring,html[data-ui="gartner"] .toast,html[data-ui="gartner"] .menu-pop,html[data-ui="gartner"] .map-dd,html[data-ui="gartner"] .wk-ev-abs,html[data-ui="gartner"] .ov-appt,html[data-ui="gartner"] .atlas-frame{box-shadow:none}
 html[data-ui="gartner"] .card,html[data-ui="gartner"] .dc,html[data-ui="gartner"] dialog.modal{border:1px solid var(--d-border);border-top:4px solid var(--d-accent)}
 html[data-ui="gartner"] .card.is-active{border-color:var(--d-accent2);border-top:4px solid var(--d-accent2);box-shadow:none}
-html[data-ui="gartner"] .sub,html[data-ui="gartner"] .seg,html[data-ui="gartner"] .ci,html[data-ui="gartner"] .fi,html[data-ui="gartner"] .srw,html[data-ui="gartner"] .bn,html[data-ui="gartner"] .menu-pop,html[data-ui="gartner"] .map-dd,html[data-ui="gartner"] .tw,html[data-ui="gartner"] .loc-thumb,html[data-ui="gartner"] .loc-strip img,html[data-ui="gartner"] .loc-lb-img,html[data-ui="gartner"] .hn-tabs{border:1px solid var(--d-border)}
+html[data-ui="gartner"] .sub,html[data-ui="gartner"] .seg,html[data-ui="gartner"] .ci,html[data-ui="gartner"] .fi,html[data-ui="gartner"] .srw,html[data-ui="gartner"] .bn,html[data-ui="gartner"] .menu-pop,html[data-ui="gartner"] .map-dd,html[data-ui="gartner"] .tw,html[data-ui="gartner"] .loc-thumb,html[data-ui="gartner"] .loc-strip img,html[data-ui="gartner"] .loc-lb-img,html[data-ui="gartner"] .loc-vid-item,html[data-ui="gartner"] .loc-vid-thumb,html[data-ui="gartner"] .hn-tabs{border:1px solid var(--d-border)}
 html[data-ui="gartner"] .kb{border:1px solid var(--d-border);border-top:3px solid var(--d-accent2);background:var(--d-surface)}
 html[data-ui="gartner"] .sh{border-bottom:3px solid var(--d-accent);padding-bottom:.6rem}
 html[data-ui="gartner"] .dh{border-bottom:1px solid var(--d-border)}
@@ -530,6 +538,26 @@ const SC={
  pii(t){if(typeof t!=='string'||!t)return[];const o=[];if(/\b\d{3}-\d{2}-\d{4}\b/.test(t))o.push('Possible SSN');for(const c of(t.match(/(?:\d[\s-]?){13,19}/g)||[]))if(this.luhn(c.replace(/\D/g,''))){o.push('Possible payment card');break}if(/\b(?:passport|driver'?s?\s*licen[cs]e|dl|id|ssn|cvv|pin)\s*(?:#|no\.?|num(?:ber)?|:)[\s:]*[A-Z0-9-]{4,}/i.test(t))o.push('Possible ID/PIN number');return o},
  band:hi=>hi<=5?'cold':hi<=15?'cool':hi<=24?'mild':hi<=31?'warm':'hot',
  sStop(st){const s=st&&typeof st==='object'?st:{},la=s.lat===''||s.lat==null?null:clamp(s.lat,-90,90,null),ln=s.lng===''||s.lng==null?null:clamp(s.lng,-180,180,null),sm=typeof s.startMin==='boolean'||s.startMin===''||s.startMin==null||!FIN(+s.startMin)?null:rC(s.startMin,0,1410,0);return{id:idO(s,'st'),name:cln(s.name,120),block:pick(s.block,['morning','afternoon','evening'],'morning'),startMin:sm,minutes:rC(s.minutes,5,720,60),lat:FIN(la)?la:null,lng:FIN(ln)?ln:null,open:pHM(s.open)!==null?s.open.trim():'',close:pHM(s.close)!==null?s.close.trim():'',closedDates:cln(s.closedDates,120),booking:!!s.booking,outdoor:!!s.outdoor,dogFriendly:!!s.dogFriendly,transitMin:s.transitMin===''||s.transitMin==null?null:rC(s.transitMin,0,600,0),locationId:cleanId(s.locationId,48)||''}},
+ sUrl(raw){
+  const s=typeof raw==='string'?raw.trim().slice(0,600):'';
+  if(!s)return'';
+  const c=/^[a-z][a-z0-9+.-]*:/i.test(s)?s:`https://${s.replace(/^\/+/,'')}`;
+  try{const u=new URL(c);return(u.protocol==='https:'||u.protocol==='http:')&&u.hostname?u.href:''}catch(_){return''}
+ },
+ sVideo(raw){
+  if(typeof raw==='string')raw={url:raw};
+  if(!raw||typeof raw!=='object')return null;
+  const url=this.sUrl(raw.url||raw.link||raw.href);
+  if(!url)return null;
+  const tbRaw=typeof raw.thumbnail==='string'?raw.thumbnail.trim():typeof raw.thumb==='string'?raw.thumb.trim():typeof raw.dataUrl==='string'?raw.dataUrl.trim():'';
+  const thumbnail=tbRaw&&tbRaw.length<=MAX_IMG_B64&&IMG_DATA_RE.test(tbRaw)?tbRaw:'';
+  return{id:idO(raw,'vid'),title:cln(raw.title||raw.name||'',140),url,thumbnail,addedAt:cln(raw.addedAt,40)||new Date().toISOString()};
+ },
+ sVideos(val){
+  if(Array.isArray(val))return sArr(val,30,x=>this.sVideo(x)).filter(Boolean);
+  if(typeof val==='string'){const v=this.sVideo(val);return v?[v]:[]}
+  return[];
+ },
  sAsset(raw){
   if(!raw||typeof raw!=='object')return null;
   const type=pick(raw.type,['image','note','doc'],'note'),id=idO(raw,'ast'),addedAt=cln(raw.addedAt,40)||new Date().toISOString();
@@ -546,7 +574,7 @@ const SC={
  sLoc(raw){
   const r=raw&&typeof raw==='object'?raw:{},la=r.lat===''||r.lat==null?null:clamp(r.lat,-90,90,null),ln=r.lng===''||r.lng==null?null:clamp(r.lng,-180,180,null),now=new Date().toISOString();
   const tags=Array.isArray(r.tags)?[...new Set(r.tags.map(t=>cln(t,40)).filter(Boolean))].slice(0,15):[];
-  return{id:cleanId(r.id,48)||uid('loc'),name:cln(r.name,120)||'Unnamed Location',category:pick(r.category,LOC_CATS,'landmark'),stateCode:typeof r.stateCode==='string'&&RF.sm[r.stateCode]?r.stateCode:'',city:cln(r.city,120),lat:FIN(la)?la:null,lng:FIN(ln)?ln:null,open:pHM(r.open)!==null?r.open.trim():'',close:pHM(r.close)!==null?r.close.trim():'',closedDates:cln(r.closedDates,120),minutes:rC(r.minutes,5,720,60),booking:!!r.booking,outdoor:!!r.outdoor,dogFriendly:!!r.dogFriendly,tags,notes:sBody(r.notes||'',4000),assets:sArr(r.assets,60,x=>this.sAsset(x)).filter(Boolean),createdAt:cln(r.createdAt,40)||now,updatedAt:cln(r.updatedAt,40)||now};
+  return{id:cleanId(r.id,48)||uid('loc'),name:cln(r.name,120)||'Unnamed Location',category:pick(r.category,LOC_CATS,'landmark'),stateCode:typeof r.stateCode==='string'&&RF.sm[r.stateCode]?r.stateCode:'',city:cln(r.city,120),lat:FIN(la)?la:null,lng:FIN(ln)?ln:null,open:pHM(r.open)!==null?r.open.trim():'',close:pHM(r.close)!==null?r.close.trim():'',closedDates:cln(r.closedDates,120),minutes:rC(r.minutes,5,720,60),booking:!!r.booking,outdoor:!!r.outdoor,dogFriendly:!!r.dogFriendly,tags,notes:sBody(r.notes||'',4000),assets:sArr(r.assets,60,x=>this.sAsset(x)).filter(Boolean),instagram:this.sVideos(r.instagram??r.Instagram),youtube:this.sVideos(r.youtube??r.youTube??r.YouTube),createdAt:cln(r.createdAt,40)||now,updatedAt:cln(r.updatedAt,40)||now};
  },
  syncDays(s,e,map){const sp=M.max(0,M.min(89,dD(s,e)||0)),o=[];for(let i=0;i<=sp;i++){const date=aD(s,i),p=map?.[date];o.push({date,bufferMin:rC(p?.bufferMin,0,480,60),stops:sArr(p?.stops,30,x=>this.sStop(x)).filter(x=>x.name)})}return o},
  sTrav(raw){const t=raw&&typeof raw==='object'?raw:{};return{idType:pick(t.idType,['drivers-license','state-id','passport','passport-card','military-dhs'],'drivers-license'),idExpiry:isYMD(t.idExpiry)?t.idExpiry:'',realId:!!t.realId,hasPassport:!!t.hasPassport,healthNote:sBody(t.healthNote||'',600),ins:{provider:cln(t.ins?.provider,100),plan:cln(t.ins?.plan,100),phone:cln(t.ins?.phone,40),notes:sBody(t.ins?.notes||'',600)},meds:sArr(t.meds,60,m=>({id:idO(m,'med'),name:cln(m?.name,100),note:cln(m?.note,160),carryOn:m?m.carryOn!==false:true})).filter(m=>m.name),cards:sArr(t.cards,20,c=>({id:idO(c,'crd'),label:cln(c?.label,80),role:pick(c?.role,['primary','backup','debit'],'primary')})).filter(c=>c.label)}},
@@ -851,7 +879,11 @@ const LDB={
  },
  stats(){
   let assets=0,images=0,bytes=0;
-  for(const l of LOCS){assets+=l.assets.length;for(const a of l.assets){if(a.type==='image'){images++;bytes+=a.size||a.dataUrl.length*0.75}else bytes+=(a.body?.length||0)+(a.name?.length||0)}}
+  for(const l of LOCS){
+   assets+=l.assets.length;
+   for(const a of l.assets){if(a.type==='image'){images++;bytes+=a.size||a.dataUrl.length*0.75}else bytes+=(a.body?.length||0)+(a.name?.length||0)}
+   for(const v of[...(l.instagram||[]),...(l.youtube||[])])if(v.thumbnail)bytes+=v.thumbnail.length*0.75;
+  }
   return{count:LOCS.length,assets,images,bytes:M.round(bytes)};
  }
 };
@@ -1681,6 +1713,38 @@ const pencilIcon=(sz=14)=>pxSvg([[11,2,2,1],[10,3,4,1],[9,4,4,1],[8,5,3,1],[7,6,
 const copyIcon=()=>pxSvg([[3,1,7,1],[10,2,1,3],[11,3,1,1],[10,4,3,1],[3,2,1,12],[3,14,10,1],[12,4,1,10],[5,5,4,1],[5,8,5,1],[5,11,5,1]],14);
 const spinIcon=()=>pxSvg([[7,1,2,4],[4,5,3,1],[9,5,3,1],[2,6,2,1],[12,6,2,1],[1,7,1,2],[14,7,1,1],[2,9,2,1],[4,10,7,1],[10,8,3,1],[11,9,2,1],[12,9,1,3],[7,12,2,3]],14);
 const roadIcon=()=>pxSvg([[4,1,2,3],[3,4,2,4],[2,8,2,4],[1,12,2,3],[10,1,2,3],[11,4,2,4],[12,8,2,4],[13,12,2,3],[7,1,2,2],[7,5,2,3],[7,10,2,5]],14);
+const igIcon=(sz=16)=>pxSvg([[3,1,10,1],[3,14,10,1],[1,3,1,10],[14,3,1,10],[2,2,1,1],[13,2,1,1],[2,13,1,1],[13,13,1,1],[11,4,2,2],[6,5,4,1],[6,10,4,1],[5,6,1,4],[10,6,1,4]],sz);
+const ytIcon=(sz=16)=>pxSvg([[2,3,12,1],[2,12,12,1],[1,4,1,8],[14,4,1,8],[6,5,1,6],[7,6,1,4],[8,6,1,4],[9,7,1,2],[10,7,1,2]],sz);
+function ytThumbFromUrl(url){
+ try{
+  const u=new URL(url),host=u.hostname.replace(/^www\./,'');
+  let vid='';
+  if(host==='youtu.be')vid=u.pathname.slice(1).split('/')[0];
+  else if(host==='youtube.com'||host==='m.youtube.com'){
+   if(u.pathname==='/watch')vid=u.searchParams.get('v')||'';
+   else{const m=u.pathname.match(/^\/(?:shorts|embed|live)\/([^/?#]+)/);if(m)vid=m[1]}
+  }
+  if(!/^[A-Za-z0-9_-]{6,20}$/.test(vid))return Promise.resolve('');
+  return new Promise(res=>{
+   let settled=false;
+   const done=v=>{if(!settled){settled=true;res(v||'')}};
+   const tm=setTimeout(()=>done(''),2500);
+   const img=new Image();
+   img.crossOrigin='anonymous';
+   img.onload=()=>{
+    clearTimeout(tm);
+    try{
+     const c=document.createElement('canvas'),w=M.min(320,img.naturalWidth||320),h2=M.max(1,M.round((img.naturalHeight||180)*(w/(img.naturalWidth||320))));
+     c.width=w;c.height=h2;c.getContext('2d').drawImage(img,0,0,w,h2);
+     const du=c.toDataURL('image/jpeg',.82);
+     done(IMG_DATA_RE.test(du)?du:'');
+    }catch(_){done('')}
+   };
+   img.onerror=()=>{clearTimeout(tm);done('')};
+   img.src=`https://img.youtube.com/vi/${vid}/mqdefault.jpg`;
+  });
+ }catch(_){return Promise.resolve('')}
+}
 function countryFlag(cty){
  const NS='http://www.w3.org/2000/svg',s=document.createElementNS(NS,'svg');
  const add=(tag,attrs)=>{const el=document.createElementNS(NS,tag);for(const[k,v]of O.entries(attrs))el.setAttribute(k,String(v));s.appendChild(el)};
@@ -2029,6 +2093,23 @@ function openImgLightbox(loc,assetId){
  draw();
  dlg(`${loc.name} — Image Asset`,[wrap],[{l:'Close',c:'bp'}],true);
 }
+function openLocVideosDlg(loc,platform){
+ if(!loc)return;
+ const isIg=platform==='instagram',label=isIg?'Instagram':'YouTube',list=loc[platform]||[];
+ if(!list.length)return;
+ dlg(`${loc.name} — ${label} (${list.length})`,[
+  dv('loc-vid-list',...list.map(v=>h('a.loc-vid-item',{href:v.url,target:'_blank',rel:'noopener noreferrer'},
+   v.thumbnail?h('img.loc-vid-thumb',{src:v.thumbnail,alt:v.title||label}):dv('loc-vid-thumb',isIg?igIcon(22):ytIcon(22)),
+   dv('loc-vid-meta',str(v.title||v.url),v.title?dv('loc-vid-url',v.url):null)
+  )))
+ ],[{l:'Edit in Locations',fn:()=>{ui.tab='locations';ui.edLocId=loc.id;ui.newLoc=false;render()}},{l:'Close',c:'bp'}]);
+}
+function locVidBtns(loc){
+ return rw(...[['instagram','Instagram',igIcon],['youtube','YouTube',ytIcon]].map(([key,lbl,ico])=>{
+  const list=loc[key]||[],has=list.length>0;
+  return h('button',{type:'button',className:'btn bsm loc-vid-btn'+(has?'':' is-empty'),disabled:!has,'aria-label':has?`View ${lbl} videos (${list.length})`:`No ${lbl} videos`,title:has?`${lbl} (${list.length} video${list.length===1?'':'s'})`:`No ${lbl} videos`,on:has?{click:()=>openLocVideosDlg(loc,key)}:{}},ico(15),has?h('span.sm.mn',String(list.length)):null);
+ }));
+}
 function openLocAssetsDlg(loc){
  if(!loc)return;
  const imgs=loc.assets.filter(a=>a.type==='image'),notes=loc.assets.filter(a=>a.type!=='image'),tags=loc.tags||[],cnt=loc.assets.length+(tags.length?1:0);
@@ -2036,7 +2117,8 @@ function openLocAssetsDlg(loc){
   loc.notes?dv('sub.sm',loc.notes):null,
   imgs.length?dv('loc-grid',...imgs.map(a=>dv('loc-thumb',h('img',{src:a.dataUrl,alt:a.name,on:{click:()=>openImgLightbox(loc,a.id)}}),dv('sm',{style:{padding:'.3rem .4rem'}},dv('ct',{style:{fontSize:'.76rem'}},a.name),a.caption?dv('sm.mu',a.caption):null)))):pmu('No image assets.'),
   ...(notes.length?notes.map(n=>dv('sub.st',{style:{gap:'.2rem'}},rb(str(n.name),bdg(n.type,'info')),h('p.sm.m0',n.body))):[]),
-  tags.length?dv('sub.st',{style:{gap:'.25rem'}},rb(str('Tags'),bdg('tags','info')),rw(...tags.map(t=>bdg('#'+t,'muted')))):null
+  tags.length?dv('sub.st',{style:{gap:'.25rem'}},rb(str('Tags'),bdg('tags','info')),rw(...tags.map(t=>bdg('#'+t,'muted')))):null,
+  locVidBtns(loc)
  ],[{l:'Edit in Locations',fn:()=>{ui.tab='locations';ui.edLocId=loc.id;ui.newLoc=false;render()}},{l:'Close',c:'bp'}],true);
 }
 function addLocToItinDlg(loc){
@@ -2054,11 +2136,18 @@ function addLocToItinDlg(loc){
 }
 function doImportLocs(txt){
  let p;try{p=SC.parseLoc(txt)}catch(_){return tst('Import failed: invalid or oversized JSON (50 MB max).')}
- const raw=Array.isArray(p)?p:Array.isArray(p?.locations)?p.locations:null;
+ const raw=Array.isArray(p)?p:Array.isArray(p?.locations)?p.locations:Array.isArray(p?.data?.locations)?p.data.locations:null;
  if(!raw)return tst('Import failed: expected locations array.');
- const locs=raw.slice(0,500).map(x=>SC.sLoc(x));
+ const slice=raw.slice(0,500);
+ const locs=slice.map(x=>SC.sLoc(x));
  const imgCnt=locs.reduce((s,l)=>s+l.assets.filter(a=>a.type==='image').length,0);
- dlg('Import Locations DB',[h('p',`Validated ${locs.length} location(s) with ${imgCnt} base64 image(s).`),h('p.sm.mu','Merge with existing locations or replace the local database.')],[
+ const vidCnt=locs.reduce((s,l)=>s+l.instagram.length+l.youtube.length,0);
+ const legacyCnt=slice.filter(x=>x&&typeof x==='object'&&!('instagram' in x)&&!('Instagram' in x)&&!('youtube' in x)&&!('youTube' in x)&&!('YouTube' in x)).length;
+ dlg('Import Locations DB',[
+  h('p',`Validated ${locs.length} location(s) with ${imgCnt} base64 image(s)${vidCnt?` and ${vidCnt} video link(s)`:''}.`),
+  legacyCnt?h('p.sm.mu',`${legacyCnt} historic location record(s) without Instagram/YouTube fields will be migrated automatically.`):null,
+  h('p.sm.mu','Merge with existing locations or replace the local database.')
+ ],[
   {l:'Cancel'},
   {l:'Merge',fn:async()=>{const n=await LDB.merge(locs);tst(`Merged ${n} location(s).`);render()}},
   {l:'Replace All',c:'bdg-btn',fn:async()=>{const n=await LDB.replace(locs);tst(`Restored ${n} location(s).`);render()}}
@@ -2066,7 +2155,7 @@ function doImportLocs(txt){
 }
 function locForm(loc,isNew){
  const d=loc?SC.sLoc(loc):SC.sLoc({name:'',category:'landmark',minutes:60,assets:[]});
- const assets=d.assets.slice();
+ const assets=d.assets.slice(),igVids=d.instagram.slice(),ytVids=d.youtube.slice();
  const nm=ti('e.g. Red Rocks Amphitheatre',d.name,120,true),ct=sel(LOC_CATS.map(c=>[c,cap(c)]),d.category,()=>{}),stS=h('select',h('option',{value:''},'None / Unassigned'),...RF.states.map(s=>h('option',{value:s.code,selected:d.stateCode===s.code},`${s.code} — ${s.name}`)));
  const cy=ti('City / Area',d.city,120),mn=ni(d.minutes,5,720,5),op=h('input',{type:'time',value:d.open}),cl=h('input',{type:'time',value:d.close}),cd=ti('Mon, 2026-12-25',d.closedDates,120);
  const la=ni(FIN(d.lat)?d.lat:'',-90,90,.0001,'39.6654'),ln=ni(FIN(d.lng)?d.lng:'',-180,180,.0001,'-105.2057'),tg=ti('sunset, trail, parking',d.tags.join(', '),200);
@@ -2121,10 +2210,46 @@ function locForm(loc,isNew){
  on(drop,'dragleave',()=>drop.classList.remove('over'));
  on(drop,'drop',e=>{e.preventDefault();drop.classList.remove('over');addFiles(e.dataTransfer?.files)});
  const nNm=ti('Asset title (e.g. Parking info)','',120),nTp=sel([['note','Note'],['doc','Document']],'note',()=>{}),nBd=h('textarea',{placeholder:'Asset text / reference details…',maxLength:'4000',style:{minHeight:'48px'}});
+ const vList=dv('st');
+ let pendingThumb='';
+ const vPl=sel([['instagram','Instagram'],['youtube','YouTube']],'instagram',()=>{});
+ const vUrl=ti('https://www.instagram.com/reel/... or https://youtube.com/...','',600);
+ const vTt=ti('Optional video title','',140);
+ const vThStat=h('span.sm.mu','No thumbnail selected');
+ const vThIn=h('input',{type:'file',accept:'image/png,image/jpeg,image/webp,image/gif,image/avif,image/bmp',style:{display:'none'},on:{change:async e=>{
+  const f=e.target.files?.[0];e.target.value='';if(!f)return;
+  try{const img=await readImgFile(f,true);pendingThumb=img.dataUrl;vThStat.textContent=`Thumbnail ready (${fmtBytes(img.size)})`}catch(_){tst('Could not read thumbnail image.')}
+ }}});
+ const pickVidThumb=(vid)=>{
+  const ti2=h('input',{type:'file',accept:'image/png,image/jpeg,image/webp,image/gif,image/avif,image/bmp',style:{display:'none'},on:{change:async e=>{
+   const f=e.target.files?.[0];ti2.remove();if(!f)return;
+   try{const img=await readImgFile(f,true);vid.thumbnail=img.dataUrl;drawVideos();tst('Updated video thumbnail.')}catch(_){tst('Could not read thumbnail image.')}
+  }}});
+  document.body.appendChild(ti2);ti2.click();
+ };
+ const drawVideos=()=>{
+  clr(vList);
+  const all=[...igVids.map((v,i)=>({p:'instagram',lbl:'Instagram',ico:igIcon,arr:igVids,i,v})),...ytVids.map((v,i)=>({p:'youtube',lbl:'YouTube',ico:ytIcon,arr:ytVids,i,v}))];
+  if(!all.length){vList.appendChild(pmu('No Instagram or YouTube videos linked yet.'));return}
+  for(const item of all){
+   const v=item.v;
+   vList.appendChild(dv('sub.rb',
+    rw(
+     v.thumbnail?h('img',{src:v.thumbnail,alt:v.title||item.lbl,style:{width:'48px',height:'32px',objectFit:'cover',border:'1px solid var(--d-border)',flexShrink:'0'}}):dv('',{style:{width:'48px',height:'32px',border:'1px solid var(--d-border)',display:'flex',alignItems:'center',justifyContent:'center',color:'var(--d-muted)',flexShrink:'0'}},item.ico(16)),
+     dv('f1',{style:{minWidth:'0'}},rw(item.ico(13),bdg(item.lbl,'info'),str(v.title||v.url)),v.title?dv('loc-vid-url',v.url):null)
+    ),
+    rw(
+     btn('Thumb',()=>pickVidThumb(v),'bsm'),
+     xb(()=>{item.arr.splice(item.i,1);drawVideos()},v.title||item.lbl)
+    )
+   ));
+  }
+ };
+ drawVideos();
  const cancel=()=>{ui.newLoc=false;ui.edLocId=null;render()};
  return frm('card.st',async()=>{
   const name=cln(nm.value,120);if(!name){tst('Enter a location name.');return nm.focus()}
-  const saved=await LDB.put({id:isNew?uid('loc'):d.id,name,category:ct.value,stateCode:stS.value,city:cln(cy.value,120),minutes:+mn.value,open:op.value,close:cl.value,closedDates:cd.value,lat:la.value===''?null:+la.value,lng:ln.value===''?null:+ln.value,tags:tg.value.split(',').map(x=>cln(x,40)).filter(Boolean),booking:bo.checked,outdoor:ou.checked,dogFriendly:df.checked,notes:nt.value,assets,createdAt:d.createdAt});
+  const saved=await LDB.put({id:isNew?uid('loc'):d.id,name,category:ct.value,stateCode:stS.value,city:cln(cy.value,120),minutes:+mn.value,open:op.value,close:cl.value,closedDates:cd.value,lat:la.value===''?null:+la.value,lng:ln.value===''?null:+ln.value,tags:tg.value.split(',').map(x=>cln(x,40)).filter(Boolean),booking:bo.checked,outdoor:ou.checked,dogFriendly:df.checked,notes:nt.value,assets,instagram:igVids,youtube:ytVids,createdAt:d.createdAt});
   ui.newLoc=false;ui.edLocId=null;tst(`Saved "${saved.name}" (${saved.assets.filter(a=>a.type==='image').length} image(s)).`);render();
  },
   rb(h('h3',isNew?'New Location & Assets':`Edit Location — ${d.name}`),btn('Cancel',cancel,'bsm')),
@@ -2151,6 +2276,36 @@ function locForm(loc,isNew){
     rw(dv('f1',nNm),h('div',{style:{width:'120px'}},nTp),btn('+ Add Asset',()=>{const a=SC.sAsset({type:nTp.value,name:nNm.value,body:nBd.value});if(!a)return tst('Enter asset title or text.');assets.push(a);nNm.value='';nBd.value='';drawAssets()},'bsm')),
     nBd
    )
+  ),
+  dv('sub.st',
+   rb(h('h4.m0','Social Videos (Instagram & YouTube)'),h('span.sm.mu','Thumbnails stored as Base64 in JSON')),
+   g2(fld('Platform',vPl),fld('Video Title (optional)',vTt)),
+   fld('Video URL',vUrl),
+   rw(
+    vThIn,
+    btn('Upload Thumbnail',()=>vThIn.click(),'bsm'),
+    btn('Paste Base64 Thumb',()=>{
+     const pDu=h('textarea',{placeholder:'data:image/png;base64,...',style:{minHeight:'72px'}});
+     dlg('Paste Base64 Thumbnail',[fld('Base64 Data URL',pDu)],[{l:'Cancel'},{l:'Set Thumbnail',c:'bp',fn:()=>{
+      const du=pDu.value.trim();
+      if(!du||du.length>MAX_IMG_B64||!IMG_DATA_RE.test(du)){tst('Invalid base64 image data URL.');return false}
+      pendingThumb=du;vThStat.textContent='Base64 thumbnail ready';
+     }}]);
+    },'bsm'),
+    vThStat,
+    btn('+ Add Video',async()=>{
+     const plat=vPl.value==='youtube'?'youtube':'instagram',targetArr=plat==='youtube'?ytVids:igVids;
+     if(targetArr.length>=30)return tst(`Reached 30-video limit for ${plat}.`);
+     const url=SC.sUrl(vUrl.value);
+     if(!url)return tst('Enter a valid http(s) video URL.');
+     let thumb=pendingThumb;
+     if(!thumb&&plat==='youtube')thumb=await ytThumbFromUrl(url);
+     const vid=SC.sVideo({title:vTt.value,url,thumbnail:thumb});
+     if(!vid)return tst('Invalid video link.');
+     targetArr.push(vid);vUrl.value='';vTt.value='';pendingThumb='';vThStat.textContent='No thumbnail selected';drawVideos();
+    },'bsm bp')
+   ),
+   vList
   ),
   rw(h('button.btn.bp',{type:'submit'},isNew?'Save Location':'Save Changes'),btn('Cancel',cancel))
  );
@@ -2182,7 +2337,7 @@ function renderLocs(m){
  const drawList=()=>{
   clr(listWrap);
   const q=ui.locQ.trim().toLowerCase();
-  const vis=LOCS.filter(l=>(ui.locCat==='all'||l.category===ui.locCat)&&(ui.locReg==='all'||l.stateCode===ui.locReg)&&(!q||[l.name,l.city,l.notes,l.stateCode,...l.tags].join(' ').toLowerCase().includes(q)));
+  const vis=LOCS.filter(l=>(ui.locCat==='all'||l.category===ui.locCat)&&(ui.locReg==='all'||l.stateCode===ui.locReg)&&(!q||[l.name,l.city,l.notes,l.stateCode,...l.tags,...(l.instagram||[]).map(v=>v.title),...(l.youtube||[]).map(v=>v.title)].join(' ').toLowerCase().includes(q)));
   if(!vis.length){
    listWrap.appendChild(sec(LOCS.length?'No matching locations':'Locations Database is Empty',h('p.mu',LOCS.length?'Try clearing your search or category filter.':'Add saved places with multiple base64 photos, trail maps, hours, and offline notes — then insert them into any trip itinerary.'),!LOCS.length?rw(btn('+ New Location',()=>{ui.newLoc=true;render()},'bp'),btn('Load Sample Locations',async()=>{await LDB.merge(smpLocs());tst('Loaded sample locations.');render()})):null));
    return;
@@ -2196,11 +2351,14 @@ function renderLocs(m){
     rw(bdg(l.minutes+'m'),l.open&&l.close?bdg(`${l.open}–${l.close}`,'info'):null,l.outdoor?bdg('Outdoor','ok'):null,l.dogFriendly?bdg('Dog Friendly','accent'):null,l.booking?bdg('Booking','warn'):null,FIN(l.lat)?h('span.sm.mn.mu',`${l.lat.toFixed(4)}, ${l.lng.toFixed(4)}`):null),
     l.notes?h('p.sm.m0',l.notes.length>180?l.notes.slice(0,180)+'…':l.notes):null,
     notes.length?dv('sm.mu',`${notes.length} note/doc asset(s): ${notes.map(n=>n.name).join(', ')}`):null,
-    rw(
-     imgs.length||notes.length||l.tags.length?btn('View',()=>openLocAssetsDlg(l),'bsm'):null,
-     btn('Edit',()=>{ui.edLocId=l.id;ui.newLoc=false;render()},'bsm bp'),
-     ST.trip()?btn('+ To Plan',()=>addLocToItinDlg(l),'bsm'):null,
-     btn('Delete',()=>cf('Delete Location',`Delete "${l.name}" and its ${l.assets.length} asset(s)?`,'Delete',async()=>{await LDB.del(l.id);tst('Deleted location.');render()}),'bsm bdg-btn')
+    rb(
+     rw(
+      imgs.length||notes.length||l.tags.length?btn('View',()=>openLocAssetsDlg(l),'bsm'):null,
+      btn('Edit',()=>{ui.edLocId=l.id;ui.newLoc=false;render()},'bsm bp'),
+      ST.trip()?btn('+ To Plan',()=>addLocToItinDlg(l),'bsm'):null,
+      btn('Delete',()=>cf('Delete Location',`Delete "${l.name}" and its ${l.assets.length} asset(s)?`,'Delete',async()=>{await LDB.del(l.id);tst('Deleted location.');render()}),'bsm bdg-btn')
+     ),
+     locVidBtns(l)
     )
    );
   })));
@@ -3012,14 +3170,16 @@ function runTests(){
  t('Security: PII detection & ICS injection escaping',()=>{const rawT=mkT({name:'Trip\r\nSUMMARY:Injected;Evil,Name',start:'2026-06-01',end:'2026-06-02'});rawT.id='bad\r\nSUMMARY:UidInjected';const ics=RL.buildICS(rawT),sBad=SC.sTrip({id:'bad\r\nSUMMARY:UidInjected',name:'Trip',start:'2026-06-01',end:'2026-06-02'});ok(SC.pii('SSN 123-45-6789').length&&SC.pii('Card 4111 1111 1111 1111').length&&SC.pii('Passport #: AB123456').length&&!SC.pii('Visa Travel').length&&!ics.includes('\r\nSUMMARY:Injected')&&!ics.includes('\r\nSUMMARY:UidInjected')&&ics.includes('Injected\\;Evil\\,Name')&&!/[\r\n]/.test(sBad.id),'PII/ICS')});
  t('Security: DOM helper PROPS/BLK case-insensitive guard',()=>{const el=h('div',{INNERHTML:'<svg>',SrcDoc:'<b>x</b>',ed:'attr'});ok(!el.innerHTML&&!el.hasAttribute('INNERHTML')&&!el.hasAttribute('SrcDoc')&&el.getAttribute('ed')==='attr'&&h('button',{disabled:true}).disabled===true,'PROPS/BLK')});
  t('International: Canada & Mexico destinations, ID, holidays & coverage',()=>{const ca=mkT({states:['CAN','CA-BC'],start:'2026-07-01',end:'2026-07-05',transport:'fly'}),mx=mkT({states:['MEX','MX-QROO'],start:'2026-09-16',end:'2026-09-20',transport:'drive'});ok(RF.sm['CAN'].country==='CA'&&RF.sm['CA-BC'].intl&&RF.sm['MEX'].country==='MX'&&RF.sm['MX-QROO'].intl&&!RF.sm['CA'].intl,'Dest');const fAir=RL.evalID({idType:'passport-card',idExpiry:'2028-01-01',realId:true,hasPassport:false},ca),fOk=RL.evalID({idType:'passport',idExpiry:'2028-01-01',realId:true,hasPassport:true},ca),fLand=RL.evalID({idType:'passport-card',idExpiry:'2028-01-01',realId:false,hasPassport:false},mx);ok(fAir.some(x=>x.sev==='danger'&&x.t.includes('Passport Book'))&&!fOk.some(x=>x.sev==='danger')&&!fLand.some(x=>x.sev==='danger'),'IntlID');ok(RL.holOn('2026-07-01',['CA']).some(h=>h.name.includes('Canada Day'))&&RL.holOn('2026-09-16',['MX']).some(h=>h.name.includes('Independencia')),'IntlHol');ok(ca.packing.some(p=>p.name.includes('Passport'))&&RL.coverage(mx).some(x=>x.sev==='danger'&&x.t.includes('Mexican auto liability')),'IntlCov')});
- t('Locations DB: multi-image base64 assets, validation & security',()=>{
+ t('Locations DB: multi-image base64 assets, videos, validation & security',()=>{
   const p1='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',p2='data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=';
   const badSvg=SC.sAsset({type:'image',name:'evil.svg',dataUrl:'data:image/svg+xml;base64,PHN2Zz48c2NyaXB0PmFsZXJ0KDEpPC9zY3JpcHQ+PC9zdmc+'});
   const badJs=SC.sAsset({type:'image',name:'js',dataUrl:'javascript:alert(1)'});
-  const loc=SC.sLoc({name:'Test Peak',category:'nature',stateCode:'CO',lat:120,lng:-200,tags:['hike','hike','views'],assets:[{type:'image',name:'A.png',dataUrl:p1,caption:'Cap 1'},{type:'image',name:'B.jpg',dataUrl:p2},{type:'note',name:'Parking',body:'Lot B'},{type:'image',name:'bad.svg',dataUrl:'data:image/svg+xml;base64,AA=='}]});
+  const loc=SC.sLoc({name:'Test Peak',category:'nature',stateCode:'CO',lat:120,lng:-200,tags:['hike','hike','views'],assets:[{type:'image',name:'A.png',dataUrl:p1,caption:'Cap 1'},{type:'image',name:'B.jpg',dataUrl:p2},{type:'note',name:'Parking',body:'Lot B'},{type:'image',name:'bad.svg',dataUrl:'data:image/svg+xml;base64,AA=='}],instagram:[{title:'Reel',url:'https://instagram.com/reel/abc',thumbnail:p1},{url:'javascript:alert(1)'}],youtube:[{title:'Trail',url:'youtu.be/dQw4w9WgXcQ',thumbnail:'data:image/svg+xml;base64,AA=='}]});
+  const legacy=SC.sLoc({name:'Historic Spot',category:'landmark',assets:[]});
   const rt=SC.sLoc(SC.parseLoc(J.stringify(loc)));
   ok(!badSvg&&!badJs&&loc.lat===90&&loc.lng===-180&&loc.tags.length===2&&loc.assets.length===3,'LocSan');
   ok(rt.assets.filter(a=>a.type==='image').length===2&&rt.assets[0].dataUrl===p1&&rt.assets[1].dataUrl===p2&&rt.assets[2].type==='note','LocImgRT');
+  ok(rt.instagram.length===1&&rt.instagram[0].thumbnail===p1&&rt.youtube.length===1&&rt.youtube[0].url==='https://youtu.be/dQw4w9WgXcQ'&&rt.youtube[0].thumbnail===''&&legacy.instagram.length===0&&legacy.youtube.length===0,'LocVidRT');
  });
  t('UI theme state sanitization',()=>{const g=SC.sState({settings:{theme:'gartner'}}),d=SC.sState({settings:{theme:'auto'}}),bad=SC.sState({settings:{theme:'neon'}});ok(g.settings.theme==='gartner'&&d.settings.theme==='dark'&&bad.settings.theme==='dark','Theme')});
  t('Trip presentation PDF (6 slides & cost summary)',()=>{
