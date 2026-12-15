@@ -251,8 +251,8 @@ dialog.modal{color:var(--d-text);max-width:500px;width:calc(100% - 2rem);padding
 .loc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:.55rem}
 .loc-thumb{border:2px solid var(--d-border);background:var(--d-bg);display:flex;flex-direction:column;overflow:hidden}
 .loc-thumb img{width:100%;height:96px;object-fit:cover;display:block;cursor:pointer;background:#0c0c0c;border-bottom:1.5px solid var(--d-border)}
-.loc-strip{display:flex;gap:.35rem;flex-wrap:wrap;align-items:center}
-.loc-strip img{width:58px;height:44px;object-fit:cover;border:1.5px solid var(--d-border);cursor:pointer;background:#0c0c0c}
+.loc-strip{display:flex;gap:.45rem;flex-wrap:wrap;align-items:center}
+.loc-strip img{width:132px;height:96px;object-fit:cover;border:1.5px solid var(--d-border);cursor:pointer;background:#0c0c0c}
 .loc-lb-img{max-width:100%;max-height:62vh;object-fit:contain;display:block;margin:0 auto;border:2px solid var(--d-border);background:#0c0c0c}
 .tbdg{position:fixed;right:.75rem;bottom:.75rem;z-index:50;width:24px;height:24px;display:block;user-select:none}.tbdg[hidden]{display:none}
 .toast{position:fixed;right:1rem;bottom:1rem;z-index:60;background:var(--d-accent);color:var(--af);border:2px solid var(--d-border);box-shadow:4px 4px 0 var(--d-accent2);padding:.5rem .85rem;font-size:.8rem;max-width:340px}
@@ -358,22 +358,6 @@ html[data-ui="gartner"] .toast{background:var(--d-accent);color:#ffffff;border:1
 <link rel="stylesheet" href="../../css/loader.css" />
 </head>
 <body>
-<div id="site-loader" class="site-loader" role="status" aria-live="polite" aria-label="Loading page">
-  <div class="site-loader-center">
-    <div class="site-loader-icon-wrap">
-      <img src="../../assets/logo-pixel.png" alt="Loading" class="site-loader-icon" width="64" height="64" />
-    </div>
-    <div class="site-loader-bar" aria-hidden="true">
-      <span class="site-loader-bar-seg"></span>
-      <span class="site-loader-bar-seg"></span>
-      <span class="site-loader-bar-seg"></span>
-      <span class="site-loader-bar-seg"></span>
-      <span class="site-loader-bar-seg"></span>
-      <span class="site-loader-bar-seg"></span>
-    </div>
-    <div class="site-loader-label">Loading...</div>
-  </div>
-</div>
 <a href="#app-main" class="skip">Skip to main content</a>
 <header class="hdr"><div class="hin">
  <div class="hctl">
@@ -2047,11 +2031,12 @@ function openImgLightbox(loc,assetId){
 }
 function openLocAssetsDlg(loc){
  if(!loc)return;
- const imgs=loc.assets.filter(a=>a.type==='image'),notes=loc.assets.filter(a=>a.type!=='image');
- dlg(`${loc.name} — Assets (${loc.assets.length})`,[
+ const imgs=loc.assets.filter(a=>a.type==='image'),notes=loc.assets.filter(a=>a.type!=='image'),tags=loc.tags||[],cnt=loc.assets.length+(tags.length?1:0);
+ dlg(`${loc.name} — Assets (${cnt})`,[
   loc.notes?dv('sub.sm',loc.notes):null,
   imgs.length?dv('loc-grid',...imgs.map(a=>dv('loc-thumb',h('img',{src:a.dataUrl,alt:a.name,on:{click:()=>openImgLightbox(loc,a.id)}}),dv('sm',{style:{padding:'.3rem .4rem'}},dv('ct',{style:{fontSize:'.76rem'}},a.name),a.caption?dv('sm.mu',a.caption):null)))):pmu('No image assets.'),
-  ...(notes.length?notes.map(n=>dv('sub.st',{style:{gap:'.2rem'}},rb(str(n.name),bdg(n.type,'info')),h('p.sm.m0',n.body))):[])
+  ...(notes.length?notes.map(n=>dv('sub.st',{style:{gap:'.2rem'}},rb(str(n.name),bdg(n.type,'info')),h('p.sm.m0',n.body))):[]),
+  tags.length?dv('sub.st',{style:{gap:'.25rem'}},rb(str('Tags'),bdg('tags','info')),rw(...tags.map(t=>bdg('#'+t,'muted')))):null
  ],[{l:'Edit in Locations',fn:()=>{ui.tab='locations';ui.edLocId=loc.id;ui.newLoc=false;render()}},{l:'Close',c:'bp'}],true);
 }
 function addLocToItinDlg(loc){
@@ -2206,16 +2191,15 @@ function renderLocs(m){
    const imgs=l.assets.filter(a=>a.type==='image'),notes=l.assets.filter(a=>a.type!=='image');
    return h('article.card.st',
     rb(h('div',h('h3',l.name),dv('sm.mu',[l.city,l.stateCode&&RF.sm[l.stateCode]?.name].filter(Boolean).join(' · ')||'No region set')),rw(bdg(cap(l.category),'accent'),bdg(`${imgs.length} img${imgs.length===1?'':'s'}`,imgs.length?'ok':'muted'))),
+    imgs.length?dv('loc-strip',...imgs.slice(0,5).map(a=>h('img',{src:a.dataUrl,alt:a.name,title:a.name,on:{click:()=>openImgLightbox(l,a.id)}})),imgs.length>5?bdg(`+${imgs.length-5} more`,'info'):null):null,
     pwB([l.name,l.notes,...l.assets.map(a=>(a.name||'')+' '+(a.caption||a.body||''))]),
     rw(bdg(l.minutes+'m'),l.open&&l.close?bdg(`${l.open}–${l.close}`,'info'):null,l.outdoor?bdg('Outdoor','ok'):null,l.dogFriendly?bdg('Dog Friendly','accent'):null,l.booking?bdg('Booking','warn'):null,FIN(l.lat)?h('span.sm.mn.mu',`${l.lat.toFixed(4)}, ${l.lng.toFixed(4)}`):null),
-    l.tags.length?rw(...l.tags.map(t=>bdg('#'+t,'muted'))):null,
     l.notes?h('p.sm.m0',l.notes.length>180?l.notes.slice(0,180)+'…':l.notes):null,
-    imgs.length?dv('loc-strip',...imgs.slice(0,5).map(a=>h('img',{src:a.dataUrl,alt:a.name,title:a.name,on:{click:()=>openImgLightbox(l,a.id)}})),imgs.length>5?bdg(`+${imgs.length-5} more`,'info'):null):null,
     notes.length?dv('sm.mu',`${notes.length} note/doc asset(s): ${notes.map(n=>n.name).join(', ')}`):null,
     rw(
-     btn('Edit & Assets',()=>{ui.edLocId=l.id;ui.newLoc=false;render()},'bsm bp'),
-     imgs.length||notes.length?btn('View Assets',()=>openLocAssetsDlg(l),'bsm'):null,
-     ST.trip()?btn('+ To Itinerary',()=>addLocToItinDlg(l),'bsm'):null,
+     imgs.length||notes.length||l.tags.length?btn('View',()=>openLocAssetsDlg(l),'bsm'):null,
+     btn('Edit',()=>{ui.edLocId=l.id;ui.newLoc=false;render()},'bsm bp'),
+     ST.trip()?btn('+ To Plan',()=>addLocToItinDlg(l),'bsm'):null,
      btn('Delete',()=>cf('Delete Location',`Delete "${l.name}" and its ${l.assets.length} asset(s)?`,'Delete',async()=>{await LDB.del(l.id);tst('Deleted location.');render()}),'bsm bdg-btn')
     )
    );

@@ -14,7 +14,7 @@ Personal website, ArXiv preprint-styled curriculum vitae, and client-side web ap
 
 ### `/` — Interactive Landing Page
 
-Entry stage (`index.html`, `css/landing.css`, `js/landing.js`, `css/loader.css`, `js/loader.js`) serving as the front door to `carn.si`:
+Entry stage (`index.html`, `css/landing.css`, `js/landing.js`, `js/loader.js`) serving as the front door to `carn.si`:
 
 - **Dark-Theme Visual Stage**: Renders a monochrome white emblem background (`assets/LogoReduced.jpg`) paired with a full-viewport 1D to 2D Hilbert curve transformation spelling out `carn.si`.
 - **Interactive Telemetry Control Strip**: Provides `1D` and `2D` endpoint controls alongside a scrubbable progress slider to inspect or control the curve transformation.
@@ -84,15 +84,14 @@ rileycarney.github.io/
 ├── websiteAnimation.gif                     # Site animation preview asset
 ├── css/
 │   ├── landing.css                          # Landing stage styles
-│   └── loader.css                           # Shared page-loader styles
+│   └── loader.css                           # Shared /apps/ back-navigation transition styles
 ├── js/
 │   ├── landing.js                           # Logo processor, Hilbert curve renderer & controls
-│   └── loader.js                            # Shared page-loader controller
+│   └── loader.js                            # Shared /apps/ back-transition & file:// link helper
 ├── assets/
 │   ├── AGY-CLI-Blog---Wide.png              # Banner asset
 │   ├── LogoReduced.jpg                      # Emblem rendered in monochrome on landing page
 │   ├── apps-icon.png                        # Window transition icon for /apps/
-│   ├── logo-pixel.png                       # Loader emblem
 │   └── profile.jpg                          # Portrait photograph
 ├── portfolio/
 │   ├── index.html                           # ArXiv preprint CV (Schema.org Person JSON-LD)

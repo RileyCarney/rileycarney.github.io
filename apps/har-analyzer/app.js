@@ -1293,18 +1293,7 @@
   // ============================================================
   // EVENT WIRING
   // ============================================================
-  function syncHarLoaderStatus() {
-    if (!window.SiteLoader) return;
-    window.SiteLoader.setStepState('parse', window.HarParse ? 'done' : 'active', window.HarParse ? 'ready' : 'loading');
-    window.SiteLoader.setStepState('analyze', window.HarAnalyze ? 'done' : 'active', window.HarAnalyze ? 'ready' : 'loading');
-    window.SiteLoader.setStepState('sanitize', window.HarSanitize ? 'done' : 'active', window.HarSanitize ? 'ready' : 'loading');
-    window.SiteLoader.setStepState('export', window.HarExport ? 'done' : 'active', window.HarExport ? 'ready' : 'loading');
-    window.SiteLoader.setStepState('ui', 'done', 'ready');
-    window.SiteLoader.setStatusLine('All 5 local .har modules ready.');
-  }
-
   function init() {
-    syncHarLoaderStatus();
     var fileInput = $('har-file-input');
     var dropzone = $('dropzone');
     var browserGuideSelect = $('browser-guide-select');

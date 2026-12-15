@@ -991,10 +991,6 @@
       }
 
       try {
-        const cw = iframe.contentWindow;
-        if (cw && cw.SiteLoader && typeof cw.SiteLoader.hide === 'function') {
-          cw.SiteLoader.hide();
-        }
         const doc = iframe.contentDocument;
         if (doc) {
           if (doc.documentElement) doc.documentElement.style.overflow = 'hidden';
