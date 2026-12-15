@@ -51,15 +51,10 @@ h1,h2,h3,h4,th,.kl,.bt,.ntab,.btn,.bg,.ring-in span{text-transform:uppercase;let
 .hin,.sh,.dh,.fin,.rb,.bt{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.45rem}
 .hctl,.row{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem}
 .hdr{background:#0c0c0c;color:var(--d-text);border:0;border-bottom:2px solid var(--d-surface2);position:sticky;top:0;z-index:40}.hin{padding:.65rem 1rem}
-.hdr-right{display:flex;align-items:center;gap:.45rem;margin-left:auto;min-width:0;max-width:calc(100% - 48px)}
-.hdr .tpick,.hdr .btn,.seg{background:var(--d-surface2);color:var(--d-text);border:2px solid var(--d-border);box-shadow:3px 3px 0 var(--d-accent2)}
-.hdr .tpick{min-height:36px;height:36px;width:auto;min-width:120px;max-width:260px}
-.seg{display:inline-flex;align-items:center;background:var(--d-surface2);border:2px solid var(--d-border);box-shadow:3px 3px 0 var(--d-border)}
-.seg button{border:0;background:transparent;color:var(--d-muted);padding:.36rem .75rem;min-height:34px;font-size:.76rem;text-transform:uppercase;letter-spacing:.04em}
-.seg button[aria-pressed="true"],.hdr .data-btn[aria-pressed="true"]{background:var(--d-accent);color:var(--af)}
-.back-lnk{text-decoration:none;justify-content:center;padding:.36rem .55rem;min-height:36px;height:36px;flex-shrink:0}.hdr .back-lnk:hover{background:var(--d-accent);color:var(--af)}
-.data-btn{min-height:36px;height:36px;padding:.36rem .65rem;flex-shrink:0}
-@media(max-width:640px){.hin{flex-wrap:nowrap;gap:.45rem}.hdr-right{max-width:calc(100% - 46px)}.hdr .tpick{flex:1 1 auto;min-width:0;max-width:190px;font-size:.76rem}}
+.hdr .tpick,.hdr .seg,.hdr .btn{background:var(--d-surface2);color:var(--d-text);border:2px solid var(--d-border);box-shadow:3px 3px 0 var(--d-accent2)}
+.back-lnk{text-decoration:none;justify-content:center;padding:.36rem .55rem;min-height:36px}.hdr .back-lnk:hover{background:var(--d-accent);color:var(--af)}
+.hdr .seg button{color:var(--d-muted)}.hdr .seg button[aria-pressed="true"],.hdr .data-btn[aria-pressed="true"]{background:var(--d-accent);color:var(--af)}
+.data-btn{min-height:36px;padding:.36rem .65rem}
 .subnav{display:flex;flex-wrap:wrap;gap:.25rem;margin-bottom:.85rem;border-bottom:2px solid var(--d-border);padding-bottom:.4rem}
 .stab{display:inline-flex;align-items:center;gap:.3rem;border:2px solid var(--d-border);background:var(--d-surface);color:var(--d-text);font:inherit;font-size:.74rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;padding:.32rem .65rem;cursor:pointer;box-shadow:2px 2px 0 var(--d-border)}
 .stab:hover{background:var(--d-surface2)}.stab[aria-selected="true"]{background:var(--d-accent);color:var(--af);box-shadow:2px 2px 0 var(--d-accent2)}.stab[aria-selected="true"] .ncnt{background:var(--d-accent2);color:#fff;border-color:var(--d-accent2)}
@@ -81,13 +76,11 @@ h1,h2,h3,h4,th,.kl,.bt,.ntab,.btn,.bg,.ring-in span{text-transform:uppercase;let
 .map-hud .kb{width:68px;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;border:1.5px solid var(--d-border);box-shadow:2px 2px 0 rgba(0,0,0,.6);background:rgba(12,12,12,.88);padding:4px 5px}
 .map-hud .kb .kv{font-family:var(--d-font-mono);font-size:.78rem;font-weight:700;line-height:1.1;margin:0;color:#f2f2f2;white-space:nowrap}
 .map-hud .kb .kl{font-size:.46rem;font-family:var(--d-font-mono);font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--d-muted);margin-top:2px;line-height:1.1;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.dash-hdr{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,1.25fr) minmax(0,1fr);align-items:center;gap:.65rem;padding:.55rem .85rem;margin-bottom:.9rem}
+.dash-hdr{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:.65rem;padding:.55rem .85rem;margin-bottom:.9rem}
 .dash-info{display:flex;flex-direction:column;justify-content:center;min-width:0}
-.dash-mid{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.35rem;min-width:0;text-align:center}
-.dash-desc{font-size:.73rem;line-height:1.35;max-width:46ch;color:var(--d-muted);margin:0}
-.dash-mid-acts{display:flex;align-items:center;justify-content:center;gap:.45rem;flex-wrap:wrap}
+.dash-mid{display:flex;align-items:center;justify-content:center;gap:.45rem;flex-wrap:wrap}
 .dash-right{display:flex;align-items:center;justify-content:flex-end;justify-self:end;flex-shrink:0}
-@media(max-width:860px){.dash-hdr{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:.55rem .65rem}.dash-info{grid-column:1;grid-row:1}.dash-right{grid-column:2;grid-row:1;align-self:start;justify-self:end}.dash-mid{grid-column:1 / -1;grid-row:2;width:100%}}
+@media(max-width:860px){.dash-hdr{display:flex;flex-wrap:wrap;justify-content:space-between}}
 .dash-right .ring{width:68px;height:68px;font-size:1rem;box-shadow:3px 3px 0 var(--d-border)}
 .dash-right .ring-in{width:50px;height:50px}
 .dash-right .ring-in span{font-size:.46rem}
@@ -115,8 +108,6 @@ h1,h2,h3,h4,th,.kl,.bt,.ntab,.btn,.bg,.ring-in span{text-transform:uppercase;let
 .hn-tab{display:flex;align-items:center;justify-content:center;gap:.35rem;padding:.4rem .5rem;border:0;border-right:2px solid var(--d-border);background:var(--d-surface2);color:var(--d-text);cursor:pointer;font-size:.74rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
 .hn-tab:last-child{border-right:0}
 .hn-tab:hover,.hn-tab.act{background:var(--d-accent);color:var(--af)}
-.hn-body{min-height:290px}
-.loc-size-exp{font-family:var(--d-font-mono);font-size:.58em;font-weight:700;color:var(--d-muted);margin-left:.28rem;vertical-align:super;line-height:0;letter-spacing:.02em}
 .kb-board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.65rem;align-items:start}
 @media(max-width:760px){.kb-board{grid-template-columns:1fr}}
 .kb-col{border:2px solid var(--d-border);background:var(--d-surface2);padding:.5rem;display:flex;flex-direction:column;gap:.45rem;min-height:140px}
@@ -128,22 +119,6 @@ h1,h2,h3,h4,th,.kl,.bt,.ntab,.btn,.bg,.ring-in span{text-transform:uppercase;let
 .kb-card.dragging{opacity:.45}
 .kb-card.ov{border-color:var(--dg)}
 .kb-card-meta{display:flex;align-items:center;justify-content:space-between;gap:.3rem;flex-wrap:wrap}
-.atlas-globe .map-wrap{height:460px;min-height:360px}
-.trip-card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:.45rem}
-.trip-card-ctrls{display:flex;align-items:center;gap:.45rem;flex-wrap:nowrap;flex-shrink:0;align-self:flex-start}
-.trip-addr{display:flex;align-items:center;gap:.35rem;flex-wrap:wrap;font-size:.79rem;font-weight:700;color:var(--d-text);margin-top:.14rem}
-.ov-day-list{display:flex;flex-direction:column;gap:.55rem;padding:.6rem}
-.ov-day-stop{display:flex;flex-direction:column;gap:2px;font-size:.66rem;line-height:1.25;padding:3px 5px;border-left:2px solid var(--d-accent);background:var(--d-surface2);color:var(--d-text);white-space:normal;word-break:break-word;margin-top:3px}
-.ov-day-stop-time{font-family:var(--d-font-mono);font-size:.6rem;font-weight:700;color:var(--d-accent);line-height:1.2}
-.ov-day-stop-title{line-height:1.2}
-.ov-day-event{display:flex;align-items:flex-start;gap:.65rem;padding:.45rem .55rem;border:1.5px solid var(--d-border);border-left:3px solid var(--d-accent);background:var(--d-surface);margin-top:.35rem}
-.ov-day-thumb{width:88px;height:66px;flex-shrink:0;border:1.5px solid var(--d-border);background:#0c0c0c;overflow:hidden;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
-.ov-day-thumb img{width:100%;height:100%;object-fit:cover;display:block}
-.ov-day-thumb-ph{width:88px;height:66px;flex-shrink:0;border:1.5px dashed var(--d-border);background:var(--d-surface2);color:var(--d-muted);display:flex;align-items:center;justify-content:center;font-family:var(--d-font-mono);font-size:.6rem;text-align:center;padding:4px}
-.ov-day-ev-body{display:flex;flex-direction:column;gap:.2rem;flex:1;min-width:0}
-.ov-day-ev-hdr{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap}
-.ov-day-ev-name{font-size:.82rem;font-weight:700;color:var(--d-text);line-height:1.25}
-.ov-day-copy{padding:.14rem .42rem;min-height:22px;font-size:.66rem;gap:.25rem}
 .wk-vscroll{max-height:440px;overflow:auto;border:2px solid var(--d-border);background:var(--d-surface2)}
 .wk-grid{display:grid;grid-template-columns:56px repeat(7,minmax(112px,1fr));min-width:840px;position:relative}
 .wk-hdr-cell{position:sticky;top:0;z-index:12;border-right:1.5px solid var(--d-border);border-bottom:2px solid var(--d-border);background:var(--d-surface2);padding:.3rem .36rem;display:flex;align-items:center;justify-content:space-between;gap:.2rem}
@@ -206,15 +181,13 @@ h1,h2,h3,h4,th,.kl,.bt,.ntab,.btn,.bg,.ring-in span{text-transform:uppercase;let
 .ov-cell.is-today.hi-today .ov-day-num{background:var(--in);color:#ffffff;padding:1px 4px;display:inline-block;border-radius:var(--d-radius)}
 .ov-lanes{position:absolute;left:0;right:0;top:21px;pointer-events:none;display:flex;flex-direction:column;gap:3px;padding:0 2px;z-index:4}
 .ov-lane{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
-.ov-appt{pointer-events:auto;display:flex;align-items:flex-start;gap:5px;min-width:0;min-height:46px;height:auto;padding:4px 6px;border:1.5px solid var(--d-border);border-left:4px solid var(--d-accent);background:var(--d-surface2);color:var(--d-text);font-size:.7rem;font-weight:700;cursor:grab;user-select:none;box-shadow:2px 2px 0 rgba(0,0,0,.35);overflow:hidden}
+.ov-appt{pointer-events:auto;display:flex;align-items:center;gap:4px;min-width:0;height:22px;padding:0 5px;border:1.5px solid var(--d-border);border-left:4px solid var(--d-accent);background:var(--d-surface2);color:var(--d-text);font-size:.7rem;font-weight:700;cursor:grab;user-select:none;box-shadow:2px 2px 0 rgba(0,0,0,.35);overflow:hidden}
 .ov-appt:active{cursor:grabbing}
 .ov-appt:hover{border-color:var(--d-accent);background:var(--d-surface)}
 .ov-appt.sel{border-color:var(--d-accent2);box-shadow:2px 2px 0 var(--d-accent2)}
 .ov-appt.dragging{opacity:.35}
 .ov-cal.ov-dragging .ov-appt{pointer-events:none}
-.ov-appt-body{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
-.ov-appt-lbl{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:normal;line-height:1.2;word-break:break-word}
-.ov-appt-time{font-family:var(--d-font-mono);font-size:.6rem;font-weight:600;color:var(--d-muted);line-height:1.2;white-space:normal;word-break:break-word}
+.ov-appt-lbl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}
 .ov-appt-ed{border:0;background:transparent;box-shadow:none;padding:1px;min-height:0;color:var(--d-text);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0}
 .ov-cal-in.is-day{min-width:0}
 .ov-day-view{padding:.75rem;background:var(--d-surface);display:flex;flex-direction:column;gap:.65rem;min-height:180px}
@@ -240,8 +213,6 @@ h1,h2,h3,h4,th,.kl,.bt,.ntab,.btn,.bg,.ring-in span{text-transform:uppercase;let
 .map-ctrls .btn:hover{background:var(--d-accent);color:var(--af)}
 .map-ctrls .btn.bp{background:var(--d-accent);color:var(--af)}
 .map-ctrls .btn:active:not(:disabled){transform:none;box-shadow:none}
-.map-dossier-copy{display:none}
-.trip-area-desc{font-size:.74rem;line-height:1.38;margin-top:.15rem}
 .map-jump{position:relative;flex:1;min-width:0}
 .map-dd{position:absolute;left:0;right:0;top:calc(100% + 2px);z-index:40;max-height:220px;overflow-y:auto;background:var(--d-surface);border:2px solid var(--d-border);box-shadow:4px 4px 0 var(--d-border)}
 .map-dd[hidden]{display:none}
@@ -253,23 +224,10 @@ h1,h2,h3,h4,th,.kl,.bt,.ntab,.btn,.bg,.ring-in span{text-transform:uppercase;let
 .map-dd-empty{padding:.45rem .55rem;font-size:.74rem;color:var(--d-muted)}
 .tpick{width:auto;min-width:150px;max-width:100%}.seg{display:inline-flex;padding:2px;flex-shrink:0}
 .seg button{border:0;background:0;padding:.24rem .55rem;font-size:.75rem;text-transform:uppercase}.seg button[aria-pressed="true"]{background:var(--d-accent);color:var(--af)}
-.nav{border-bottom:3px solid var(--d-border);overflow:hidden}
-.nav-bar{max-width:1320px;margin:0 auto;display:flex;align-items:stretch}
-.nl{flex:1;min-width:0;padding:0 .75rem;display:flex;align-items:flex-end;gap:.2rem;overflow-x:auto;scrollbar-width:none;-ms-overflow-style:none}
-.nl::-webkit-scrollbar{display:none}
-.nav-arrow{flex:none;display:inline-flex;align-items:center;justify-content:center;width:30px;border:0;border-right:2px solid var(--d-border);background:var(--d-surface2);color:var(--d-text);font-family:var(--d-font-mono);font-size:.88rem;font-weight:700;cursor:pointer;padding:0;line-height:1}
-.nav-arrow:last-child{border-right:0;border-left:2px solid var(--d-border)}
-.nav-arrow:hover:not(:disabled){background:var(--d-accent);color:var(--af)}
-.nav-arrow:disabled{opacity:.35;cursor:not-allowed}
-.nav-arrow[hidden]{display:none}
-.ntab{border:0;border-bottom:3px solid transparent;background:0;padding:.6rem .75rem;font-size:.78rem;gap:.35rem;white-space:nowrap;color:var(--d-text);flex-shrink:0}.ntab:hover,.bgh:hover{background:var(--d-surface2);color:var(--d-text)}.ntab[aria-selected="true"]{background:var(--d-accent);color:var(--af);border-bottom-color:var(--d-accent2)}
+.nav{border-bottom:3px solid var(--d-border);overflow-x:auto}.nl{padding:0 .75rem;display:flex;gap:.2rem;min-width:max-content}
+.ntab{border:0;border-bottom:3px solid transparent;background:0;padding:.6rem .75rem;font-size:.78rem;gap:.35rem;white-space:nowrap;color:var(--d-text)}.ntab:hover,.bgh:hover{background:var(--d-surface2);color:var(--d-text)}.ntab[aria-selected="true"]{background:var(--d-accent);color:var(--af);border-bottom-color:var(--d-accent2)}
 .ncnt{font-size:.68rem;padding:.05rem .35rem;border:1.5px solid var(--d-border)}.ncnt.al,.bg-danger{background:var(--ds);color:var(--dg);border-color:var(--dg)}
 .ntab[aria-selected="true"] .ncnt{background:var(--d-accent2);color:#fff;border-color:var(--d-accent2)}
-.nav-bar.is-compact .nl{padding:0 .25rem;gap:.16rem}
-.nav-bar.is-compact .ntab{font-size:.64rem;padding:.36rem .44rem;gap:.22rem}
-.nav-bar.is-compact .ntab .ncnt{font-size:.58rem;padding:.02rem .24rem}
-.nav-bar.is-compact .ntab[aria-selected="true"]{font-size:.82rem;padding:.56rem .78rem;gap:.35rem}
-.nav-bar.is-compact .ntab[aria-selected="true"] .ncnt{font-size:.68rem;padding:.05rem .35rem}
 main{width:100%;padding:1rem 1rem 2rem;flex:1}
 .bn{margin-top:.6rem;padding:.55rem .85rem;font-size:.82rem;border:2px solid var(--d-border);box-shadow:4px 4px 0 var(--d-border)}.bn-w{background:var(--ws);color:var(--wn);border-color:var(--wn)}.bn-d{background:var(--ds);color:var(--dg);border-color:var(--dg)}.bn-i{background:var(--is);color:var(--in);border-color:var(--in)}.bn0{margin:0 0 .85rem}
 h2{font-size:1.15rem;margin:0 0 .25rem}h3{font-size:.94rem;margin:0 0 .4rem}h4{font-size:.84rem;margin:0 0 .25rem}p{margin:0 0 .5rem}
@@ -457,14 +415,14 @@ html[data-ui="gartner"] .toast{background:var(--d-accent);color:#ffffff;border:1
 </div>
 <a href="#app-main" class="skip">Skip to main content</a>
 <header class="hdr"><div class="hin">
- <a href="../" class="btn back-lnk" aria-label="Back to apps" title="Back to apps"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg></a>
- <div class="hdr-right">
+ <div class="hctl">
+  <a href="../" class="btn back-lnk" aria-label="Back to apps" title="Back to apps"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg></a>
   <label class="sr" for="hdr-trip-select">Active trip</label>
   <select id="hdr-trip-select" class="tpick" aria-label="Select active trip"></select>
   <button type="button" id="btn-data" class="btn data-btn" aria-pressed="false" title="Settings, preferences, export, import &amp; privacy">Settings</button>
  </div>
 </div></header>
-<nav class="nav" aria-label="Primary travel planner sections"><div id="nav-bar" class="nav-bar"><button type="button" id="nav-prev" class="nav-arrow" aria-label="Previous tab" title="Previous tab" hidden>&lt;</button><div id="nav-tabs" class="nl" role="tablist"></div><button type="button" id="nav-next" class="nav-arrow" aria-label="Next tab" title="Next tab" hidden>&gt;</button></div></nav>
+<nav class="nav" aria-label="Primary travel planner sections"><div id="nav-tabs" class="nl" role="tablist"></div></nav>
 <div id="status-region" class="sr" aria-live="polite" aria-atomic="true"></div>
 <div id="storage-banner" class="bn bn-w" hidden role="alert"></div>
 <main id="app-main" tabindex="-1"></main>
@@ -1084,7 +1042,7 @@ const ti=(ph,v='',m=100,req=false)=>h('input',{type:'text',placeholder:ph,value:
 const ni=(v,min,max,step,ph)=>h('input',{type:'number',value:v==null?'':String(v),min:min==null?undefined:String(min),max:max==null?undefined:String(max),step:step==null?undefined:String(step),placeholder:ph});
 const sel=(opts,v,fn,x={})=>h('select',{on:{change:e=>fn(e.target.value)},...x},...opts.map(([a,b])=>h('option',{value:a,selected:v===a},b)));
 const frm=(cls,fn,...k)=>h('form.'+cls,{on:{submit:e=>{e.preventDefault();fn()}}},...k);
-const crd=(...k)=>h('section.card.st',...k),sec=(t,...k)=>crd(h('h3',t),...k),sh=(t,sub,...a)=>dv('sh',h('div',h('h2',t),sub?h('p.mu.sm',sub):null),...a);
+const crd=(...k)=>h('section.card.st',...k),sec=(t,...k)=>crd(h('h3',t),...k),sh=(t,sub,...a)=>dv('sh',h('div',h('h2',t),h('p.mu.sm',sub)),...a);
 const g2=(...k)=>dv('g2',...k),g3=(...k)=>dv('g3',...k),g4=(...k)=>dv('g4',...k),rw=(...k)=>dv('row',...k),rb=(...k)=>dv('rb',...k);
 const tbl=(hd,rows)=>dv('tw',h('table',h('thead',h('tr',...hd.map(x=>h('th',x)))),h('tbody',...rows)));
 const chp=(items,cur,fn)=>dv('row.mb',...items.map(([id,l])=>h('button.ch',{type:'button','aria-pressed':String(cur===id),on:{click:()=>fn(id)}},l)));
@@ -1117,41 +1075,27 @@ const MC={
 const mc=t=>MC[t?.transport]||MC.fly;
 
 // Nav
-const TABS=[['dashboard','Dashboard'],['trips','Trips'],['calendar','Calendar'],['kanban','Kanban'],['plan','Planner'],['locations','Locations'],['documents','Documents'],['atlas','Pixel Maps']];
+const TABS=[['dashboard','Dashboard'],['trips','Trips'],['plan','Planner'],['bookings','Bookings'],['locations','Locations'],['documents','Documents'],['atlas','Atlas']];
 const PLAN_TABS=[['itinerary','Itinerary'],['packing','Packing'],['money','Money'],['timeline','Timeline'],['prep','Prep']];
-const ui={tab:'trips',planTab:'itinerary',prevTab:'dashboard',tf:'active',tfSet:{active:true,template:false,archived:false},tfOpen:false,edId:null,newTrip:false,pf:'all',packCat:'all',tlf:'all',nbI:null,tests:false,locCat:'all',locReg:'all',locQ:'',edLocId:null,newLoc:false,hnTab:'meds',hnMinH:290,kbCat:'all',atlasTab:'globe',ovView:'month',ovDate:'',calWk:0,calTripId:'',calScroll:null,ovYM:''};
+const UI_THEMES=[
+ {id:'dark',name:'Dark',category:'Brutalist / Mono',typography:'JetBrains Mono (uppercase headings)',palette:'Charcoal, Off-White, Purple',swatches:['#141414','#1f1f1f','#f2f2f2','#6b21a8'],description:'High-contrast dark monospace interface with sharp 0px corners, bold borders, and hard offset shadows.'},
+ {id:'gartner',name:'Gartner Analyst Report',category:'Editorial / Light',typography:'Inter + IBM Plex Mono',palette:'Cool Gray, Navy, Cobalt',swatches:['#f5f7fa','#ffffff','#002856','#0072ce'],description:'Light executive research-report layout with navy header bar, top-accented cards, flat borders, and subtle 4px rounding.'}
+];
+const ui={tab:'trips',planTab:'itinerary',prevTab:'dashboard',tf:'active',tfSet:{active:true,template:false,archived:false},tfOpen:false,edId:null,newTrip:false,pf:'all',packCat:'all',tlf:'all',nbI:null,tests:false,locCat:'all',locReg:'all',locQ:'',locDay:'auto',edLocId:null,newLoc:false,hnTab:'meds',kbCat:'all',calWk:0,calTripId:'',calScroll:null,itinView:'hourly',itinDay:'all',itinScroll:null,ovYM:'',ovView:'month',ovDate:'',ovTodayHi:false,uiDdOpen:false,uiQ:'',bkEdId:null,bkNew:false,bkCat:'all',bkCmpId:'',bkSiteQ:''};
 function goTab(id){
  if(id==='itinerary'||id==='packing'||id==='money'||id==='timeline'){ui.tab='plan';ui.planTab=id;render();return}
  if(id==='tech'||id==='local'||id==='prep'){ui.tab='plan';ui.planTab='prep';render();return}
  if(id==='data'){if(ui.tab!=='data')ui.prevTab=ui.tab;ui.tab='data';render();return}
- if(id==='atlas'){ui.atlasTab='globe';ui.tab='atlas';render();return}
  if(TABS.some(t=>t[0]===id)){ui.tab=id;render()}
 }
 function buildTabs(){const n=$('nav-tabs');clr(n);for(const[id,l]of TABS)n.appendChild(h('button.ntab',{type:'button',role:'tab',id:'tab-'+id,'aria-selected':'false','aria-controls':'app-main',on:{click:()=>goTab(id)}},h('span',{id:'tl-'+id},l),h('span.ncnt',{id:'tc-'+id,hidden:true})))}
-function syncNavArrows(){
- const nb=$('nav-bar'),nl=$('nav-tabs'),pv=$('nav-prev'),nx=$('nav-next');
- if(!nb||!nl||!pv||!nx)return;
- const compact=nl.scrollWidth>nl.clientWidth+2||window.innerWidth<=760;
- nb.classList.toggle('is-compact',compact);
- pv.hidden=!compact;
- nx.hidden=!compact;
- const idx=TABS.findIndex(t=>t[0]===ui.tab);
- pv.disabled=idx<=0;
- nx.disabled=idx<0||idx>=TABS.length-1;
- if(compact&&idx>=0){
-  const activeEl=$('tab-'+TABS[idx][0]);
-  if(activeEl)nl.scrollLeft=M.max(0,activeEl.offsetLeft-(nl.clientWidth-activeEl.offsetWidth)/2);
- }
-}
 function rHd(){
- const u=un();$('unit-imperial')?.setAttribute('aria-pressed',String(im(u)));$('unit-metric')?.setAttribute('aria-pressed',String(u==='metric'));
  const db=$('btn-data');if(db)db.setAttribute('aria-pressed',String(ui.tab==='data'));
  const s=$('hdr-trip-select');clr(s);const ts=S.trips.slice().sort((a,b)=>a.start.localeCompare(b.start));
  if(!ts.length){s.appendChild(h('option',{value:''},'No trips yet'));s.disabled=true}
  else{s.disabled=false;for(const[l,st]of[['Active Trips','active'],['Templates','template'],['Archived','archived']]){const g=ts.filter(t=>t.status===st);if(g.length)s.appendChild(h('optgroup',{label:l},...g.map(t=>h('option',{value:t.id,selected:t.id===S.settings.activeTripId},`${t.name} (${t.states.join('/')})`))))}}
  const act=ST.trip(),rdy=act?RL.readiness(S,act):null,dng=rdy?rdy.flags.filter(f=>f.sev==='danger').length:0,aCnt=S.trips.filter(x=>x.status==='active').length;
- for(const[id,defL]of TABS){$('tab-'+id)?.setAttribute('aria-selected',String(ui.tab===id));const tl=$('tl-'+id);if(tl)tl.textContent=defL;const c=$('tc-'+id);if(!c)continue;let v='',al=false;if(id==='trips'&&aCnt)v=String(aCnt);else if(id==='locations'&&LOCS.length)v=String(LOCS.length);else if(id==='dashboard'&&dng){v=String(dng);al=true}else if(id==='plan'&&rdy?.ovCnt){v=String(rdy.ovCnt);al=true}c.textContent=v;c.hidden=!v;c.className='ncnt'+(al?' al':'')}
- syncNavArrows();
+ for(const[id,defL]of TABS){$('tab-'+id)?.setAttribute('aria-selected',String(ui.tab===id));const tl=$('tl-'+id);if(tl)tl.textContent=defL;const c=$('tc-'+id);if(!c)continue;let v='',al=false;if(id==='trips'&&aCnt)v=String(aCnt);else if(id==='bookings'&&act?.bookings?.length)v=String(act.bookings.length);else if(id==='locations'&&LOCS.length)v=String(LOCS.length);else if(id==='dashboard'&&dng){v=String(dng);al=true}else if(id==='plan'&&rdy?.ovCnt){v=String(rdy.ovCnt);al=true}c.textContent=v;c.hidden=!v;c.className='ncnt'+(al?' al':'')}
 }
 
 // Trips
@@ -1262,9 +1206,9 @@ function openExportCalDlg(act,u){
  ],true);
 }
 function buildTripFilter(){
- const cnt={active:0,archived:0};
+ const cnt={active:0,template:0,archived:0};
  for(const t of S.trips)if(t.status in cnt)cnt[t.status]++;
- const allOn=!!(ui.tfSet.active&&ui.tfSet.archived);
+ const allOn=!!(ui.tfSet.active&&ui.tfSet.template&&ui.tfSet.archived);
  const pop=h('div.menu-pop.tf-pop',{role:'menu',hidden:!ui.tfOpen,style:{left:'0',right:'auto',minWidth:'175px',padding:'.35rem .45rem',gap:'.25rem'},on:{click:e=>e.stopPropagation()}});
  const trg=btn(ui.tfOpen?'Filter v':'Filter >',e=>{
   e.preventDefault();e.stopPropagation();
@@ -1287,15 +1231,15 @@ function buildTripFilter(){
  };
  pop.append(
   row(`Active (${cnt.active})`,ui.tfSet.active,v=>{ui.tfSet.active=v;apply()}),
+  row(`Templates (${cnt.template})`,ui.tfSet.template,v=>{ui.tfSet.template=v;apply()}),
   row(`Archived (${cnt.archived})`,ui.tfSet.archived,v=>{ui.tfSet.archived=v;apply()}),
-  row(`All (${cnt.active+cnt.archived})`,allOn,v=>{ui.tfSet.active=v;ui.tfSet.archived=v;apply()})
+  row(`All (${S.trips.length})`,allOn,v=>{ui.tfSet.active=v;ui.tfSet.template=v;ui.tfSet.archived=v;apply()})
  );
  return dv('menu-wrap',trg,pop);
 }
 function buildTripOvCal(act,ovs,u,filterMenu=null){
- const v=ui.ovView==='week'||ui.ovView==='day'?ui.ovView:'month';
- const defT=act.find(t=>t.id===S.settings.activeTripId)||act.find(t=>dD(tdy(),t.end)>=0)||act[0];
- let curDate=isYMD(ui.ovDate)?ui.ovDate:(defT?defT.start:tdy());
+ const td=tdy(),view=['month','week','day'].includes(ui.ovView)?ui.ovView:'month';
+ ui.ovView=view;
  let y,m;
  const pm=/^(\d{4})-(\d{2})$/.exec(ui.ovYM||'');
  if(pm){y=+pm[1];m=+pm[2]}
@@ -1327,8 +1271,6 @@ function buildTripOvCal(act,ovs,u,filterMenu=null){
   calIn.querySelectorAll('.ov-cell').forEach(el=>{const dt=el.getAttribute('data-date');if(dt&&dt>=ns&&dt<=ne)el.classList.add('drag-over')});
  };
  const navStep=delta=>{
- const calIn=dv('ov-cal-in'),calEl=dv('ov-cal',calIn);
- const keepOv=(fn)=>{
   const sx=window.scrollX,sy=window.scrollY;
   if(view==='month'){
    const tot=y*12+(m-1)+delta,ny=M.floor(tot/12),nm=(tot%12)+1;
@@ -1338,9 +1280,7 @@ function buildTripOvCal(act,ovs,u,filterMenu=null){
    ui.ovDate=nd;if(np)ui.ovYM=`${np.y}-${p2(np.m)}`;
   }
   ui.ovTodayHi=false;render();
-  fn();
   window.scrollTo({left:sx,top:sy,behavior:'instant'});
-  requestAnimationFrame(()=>window.scrollTo({left:sx,top:sy,behavior:'instant'}));
  };
  const cycleView=()=>{
   const sx=window.scrollX,sy=window.scrollY;
@@ -1479,108 +1419,6 @@ function buildTripOvCal(act,ovs,u,filterMenu=null){
   for(const lane of lanes){
    const laneEl=dv('ov-lane');
    for(const item of lane)laneEl.appendChild(makeTripBar(item.t,item.c0,item.c1,wkStart,item.span));
-  keepOv(()=>{
-   const shifted=O.create(null);
-   trip.days.forEach((d,i)=>{const nd=aD(newStart,i);shifted[nd]={...d,date:nd}});
-   trip.start=newStart;trip.end=newEnd;trip.days=SC.syncDays(newStart,newEnd,shifted);
-   tst(`Moved "${trip.name}" to ${fD(newStart,u)} → ${fD(newEnd,u)}.`);
-   go();
-  });
- };
- const clearHi=()=>calIn.querySelectorAll('.ov-cell.drag-over').forEach(el=>el.classList.remove('drag-over'));
- const hiRange=dropYmd=>{
-  clearHi();if(!dragTr)return;
-  const ns=aD(dropYmd,-dragTr.grabOff),ne=aD(ns,dragTr.span);
-  calIn.querySelectorAll('.ov-cell').forEach(el=>{const dt=el.getAttribute('data-date');if(dt&&dt>=ns&&dt<=ne)el.classList.add('drag-over')});
- };
- const stopTimeStr=(stp,units)=>{
-  const blk=RF.blks.find(b=>b.id===stp.block);
-  const sMin=FIN(stp.startMin)?stp.startMin:(blk?blk.s:540);
-  const eMin=M.min(1439,sMin+(stp.minutes||60));
-  return`${fT(sMin,units)}–${fT(eMin,units)}`;
- };
- const tripTimeStr=(t,units,rStart,rEnd)=>{
-  const stopsIn=[];
-  for(const d of t.days){
-   if(d.date>=rStart&&d.date<=rEnd&&d.stops)for(const stp of d.stops)stopsIn.push(stp);
-  }
-  const list=stopsIn.length?stopsIn:t.days.flatMap(d=>d.stops||[]);
-  if(!list.length)return`All day · ${fD(t.start,units)}–${fD(t.end,units)}`;
-  let minS=1440,maxE=0;
-  for(const stp of list){
-   const blk=RF.blks.find(b=>b.id===stp.block);
-   const sMin=FIN(stp.startMin)?stp.startMin:(blk?blk.s:540);
-   const eMin=M.min(1439,sMin+(stp.minutes||60));
-   if(sMin<minS)minS=sMin;
-   if(eMin>maxE)maxE=eMin;
-  }
-  return`${fT(minS,units)}–${fT(maxE,units)}${stopsIn.length?` · ${stopsIn.length} stop${stopsIn.length===1?'':'s'}`:''}`;
- };
- const renderWeekRow=(wkStart,showStops=false)=>{
-  const wkEnd=aD(wkStart,6);
-  const wkTrips=act.filter(t=>t.start<=wkEnd&&t.end>=wkStart).map(t=>{
-   const c0=t.start<=wkStart?0:dD(wkStart,t.start),c1=t.end>=wkEnd?6:dD(wkStart,t.end);
-   return{t,c0,c1,span:M.max(0,dD(t.start,t.end)||0)};
-  }).sort((a,b)=>a.c0-b.c0||(b.c1-b.c0)-(a.c1-a.c0));
-  const lanes=[],laneEnd=[];
-  for(const item of wkTrips){
-   let li=laneEnd.findIndex(e=>e<item.c0);
-   if(li<0){li=lanes.length;lanes.push([]);laneEnd.push(-1)}
-   lanes[li].push(item);laneEnd[li]=item.c1;
-  }
-  const laneH=56;
-  const minH=showStops?M.max(176,38+lanes.length*laneH):M.max(96,28+lanes.length*laneH);
-  const bgRow=dv('ov-wk-bg');bgRow.style.minHeight=minH+'px';
-  for(let d=0;d<7;d++){
-   const ymd=aD(wkStart,d),p=pYMD(ymd),inMo=p&&p.y===y&&p.m===m,isTd=ymd===td;
-   const lbl=p?(v==='week'||p.d===1?`${MONS[p.m-1]} ${p.d}`:String(p.d)):ymd;
-   const dayStops=[];
-   if(showStops){
-    for(const trp of act){
-     const dy=trp.days.find(x=>x.date===ymd);
-     if(dy&&dy.stops)for(const stp of dy.stops)dayStops.push({trp,stp});
-    }
-   }
-   const stopStack=showStops&&dayStops.length?h('div',{style:{marginTop:(lanes.length*laneH+4)+'px'}},...dayStops.map(({stp})=>dv('ov-day-stop',h('span.ov-day-stop-time',stopTimeStr(stp,u)),h('span.ov-day-stop-title',stp.name)))):null;
-   const cell=h('div',{className:'ov-cell'+(v==='week'||inMo?'':' out-mo')+(isTd?' is-today':''),'data-date':ymd,style:{minHeight:minH+'px'},on:{
-    dragover:e=>{if(!dragTr)return;e.preventDefault();if(e.dataTransfer)e.dataTransfer.dropEffect='move';hiRange(ymd)},
-    drop:e=>{e.preventDefault();clearHi();calEl.classList.remove('ov-dragging');if(dragTr){const ns=aD(ymd,-dragTr.grabOff);moveTrip(dragTr.trip,ns)}dragTr=null}
-   }},dv('ov-day-num',lbl),stopStack);
-   bgRow.appendChild(cell);
-  }
-  const laneWrap=dv('ov-lanes');
-  for(const lane of lanes){
-   const laneEl=dv('ov-lane');
-   for(const item of lane){
-    const t=item.t,isA=t.id===S.settings.activeTripId,ov=ovs.some(o=>o.a.id===t.id||o.b.id===t.id),cd=fmtMoCd(t.start)||tbg(t).cd,tmLbl=tripTimeStr(t,u,wkStart,wkEnd);
-    const bar=h('div',{
-     role:'button',tabIndex:'0',draggable:'true',
-     className:'ov-appt'+(isA?' sel':''),
-     title:`${t.name} · ${tmLbl} · ${fD(t.start,u)} → ${fD(t.end,u)}${cd?` · ${cd}`:''} — Drag to reschedule or click to select`,
-     style:{gridColumn:`${item.c0+1} / ${item.c1+2}`,borderLeftColor:colMap[t.id]||'var(--d-accent)'},
-     on:{
-      click:e=>{e.stopPropagation();keepOv(()=>{S.settings.activeTripId=t.id;tst(`Selected "${t.name}".`);go()})},
-      keydown:e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();keepOv(()=>{S.settings.activeTripId=t.id;tst(`Selected "${t.name}".`);go()})}},
-      dragstart:e=>{
-       e.stopPropagation();
-       const rect=bar.getBoundingClientRect(),visDays=item.c1-item.c0+1;
-       const inOff=rect.width>0?M.max(0,M.min(visDays-1,M.floor(((e.clientX-rect.left)/rect.width)*visDays))):0;
-       const grabOff=M.max(0,M.min(item.span,dD(t.start,aD(wkStart,item.c0))+inOff));
-       dragTr={trip:t,span:item.span,grabOff};
-       bar.classList.add('dragging');
-       if(e.dataTransfer){e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',t.id)}catch(_){}}
-       requestAnimationFrame(()=>calEl.classList.add('ov-dragging'));
-      },
-      dragend:()=>{dragTr=null;clearHi();calEl.classList.remove('ov-dragging');calIn.querySelectorAll('.ov-appt.dragging').forEach(x=>x.classList.remove('dragging'))}
-     }
-    },
-     modeIcon(t.transport,12),
-     dv('ov-appt-body',h('span.ov-appt-lbl',t.name),h('span.ov-appt-time',tmLbl)),
-     ov&&item.c1-item.c0>=1?bdg('Overlap','warn',{fontSize:'.56rem',padding:'0 .22rem'}):null,
-     h('button',{type:'button',className:'ov-appt-ed','aria-label':`Edit ${t.name}`,title:`Edit ${t.name}`,on:{click:e=>{e.preventDefault();e.stopPropagation();keepOv(()=>{ui.edId=t.id;ui.newTrip=false;ui.tab='trips';render()})}}},pencilIcon(12))
-    );
-    laneEl.appendChild(bar);
-   }
    laneWrap.appendChild(laneEl);
   }
   calIn.appendChild(dv('ov-wk',bgRow,laneWrap));
@@ -1620,129 +1458,22 @@ function buildTripOvCal(act,ovs,u,filterMenu=null){
  const viewLbl=view==='month'?'Month':view==='week'?'Week':'Day';
  const stepTitle=view==='month'?'month':view==='week'?'week':'day';
  const hintTxt=view==='day'?'Click Select to activate trip · Edit to open form · Click Day to cycle views':'Grab and drop any trip bar onto a date to adjust dates · Click a trip to select · Click pencil to edit';
- };
- let periodLbl=`${MONS_L[m-1]} ${y}`;
- if(v==='month'){
-  const firstMo=fYMD(y,m,1),daysInMo=new Date(y,m,0).getDate(),lastMo=fYMD(y,m,daysInMo);
-  const gridStart=aD(firstMo,-dow(firstMo)),gridEnd=aD(lastMo,6-dow(lastMo));
-  calIn.appendChild(dv('ov-dow-row',...DAYS.map(d=>dv('ov-dow',d))));
-  const wkTotal=M.floor(dD(gridStart,gridEnd)/7)+1;
-  for(let w=0;w<wkTotal;w++)renderWeekRow(aD(gridStart,w*7),false);
- }else if(v==='week'){
-  const wkStart=aD(curDate,-dow(curDate)),wkEnd=aD(wkStart,6);
-  periodLbl=`${fD(wkStart,u)} → ${fD(wkEnd,u)}`;
-  calIn.appendChild(dv('ov-dow-row',...DAYS.map(d=>dv('ov-dow',d))));
-  renderWeekRow(wkStart,true);
- }else{
-  periodLbl=fDN(curDate,u);
-  const findStopLoc=s=>{
-   if(s.locationId){const byId=LDB.get(s.locationId);if(byId)return byId}
-   const ql=(s.name||'').trim().toLowerCase();
-   return LOCS.find(l=>l.name.toLowerCase()===ql)||LOCS.find(l=>ql&&l.name.toLowerCase().includes(ql))||null;
-  };
-  const resolveStopAddr=(s,loc,t)=>{
-   if(loc){
-    const m=String(loc.notes||'').match(/\b(?:Address|Addr|Base)\s*:\s*([^\n]+)/i);
-    if(m)return m[1].trim();
-    const parts=[loc.city,loc.stateCode&&RF.sm[loc.stateCode]?.name].filter(Boolean);
-    if(parts.length)return parts.join(', ');
-   }
-   const cn=(t.cityNotes||'').trim(),bm=cn.match(/^(?:.*?)(?:\b(?:Base|Address|Addr)\s*:\s*)(.+)$/i);
-   const base=(bm?bm[1]:cn).split(/\r?\n/)[0].trim();
-   if(base)return base;
-   if(FIN(s.lat)&&FIN(s.lng))return`${s.lat.toFixed(4)}, ${s.lng.toFixed(4)}`;
-   return`${s.name}, ${t.name}`;
-  };
-  const dayTrips=act.filter(t=>t.start<=curDate&&t.end>=curDate);
-  const list=dv('ov-day-list');
-  if(!dayTrips.length){
-   list.appendChild(h('p.sm.mu.m0','No trips or stops scheduled for this day.'));
-  }else{
-   for(const t of dayTrips){
-    const dy=t.days.find(x=>x.date===curDate),stops=dy?.stops||[],isA=t.id===S.settings.activeTripId,tmLbl=tripTimeStr(t,u,curDate,curDate);
-    const cn=(t.cityNotes||'').trim(),bm=cn.match(/^(?:.*?)(?:\b(?:Base|Address|Addr)\s*:\s*)(.+)$/i),tripAddr=(bm?bm[1]:cn).split(/\r?\n/)[0].trim();
-    list.appendChild(dv('sub.st',{style:{gap:'.35rem',borderLeft:`4px solid ${colMap[t.id]||'var(--d-accent)'}`,paddingLeft:'.65rem'}},
-     rb(
-      rw(modeIcon(t.transport,14),dv('st',{style:{gap:'1px'}},rw(str(t.name),tripAddr?btn([copyIcon(),'Copy'],e=>{e.stopPropagation();copyTxt(tripAddr)},'bsm ov-day-copy',{title:`Copy ${tripAddr}`,'aria-label':`Copy address for ${t.name}`}):null),h('span.sm.mn.mu',`${tmLbl} · ${fD(t.start,u)} → ${fD(t.end,u)}`)),isA?bdg('Selected','accent'):null),
-      rw(btn('Select',()=>{keepOv(()=>{S.settings.activeTripId=t.id;tst(`Selected "${t.name}".`);go()})},'bsm'+(isA?' bp':'')),btn('Edit',()=>{keepOv(()=>{ui.edId=t.id;ui.newTrip=false;ui.tab='trips';render()})},'bsm'))
-     ),
-     stops.length?dv('st',{style:{gap:'4px'}},...stops.map(s=>{
-      const loc=findStopLoc(s),imgA=(loc?.assets||[]).find(a=>a.type==='image'&&a.dataUrl),addr=resolveStopAddr(s,loc,t);
-      const thumb=imgA
-       ?h('button.ov-day-thumb',{type:'button',title:`View ${s.name} photo`,'aria-label':`View ${s.name} photo`,on:{click:()=>openImgLightbox(loc,imgA.id)}},h('img',{src:imgA.dataUrl,alt:s.name}))
-       :dv('ov-day-thumb-ph','No photo');
-      return dv('ov-day-event',
-       thumb,
-       dv('ov-day-ev-body',
-        dv('ov-day-ev-hdr',
-         h('strong.ov-day-ev-name',s.name),
-         btn([copyIcon(),'Copy'],e=>{e.stopPropagation();copyTxt(addr)},'bsm ov-day-copy',{title:`Copy ${addr}`,'aria-label':`Copy address for ${s.name}`})
-        ),
-        h('span.ov-day-stop-time',`${stopTimeStr(s,u)}${s.minutes?` · ${s.minutes}m`:''}`),
-        addr?h('span.sm.mu',addr):null
-       )
-      );
-     })):h('p.sm.mu.m0','No stops planned for this date.')
-    ));
-   }
-  }
-  calEl.appendChild(list);
- }
  return crd(
   dv('trips-sh',
    rw(calIcon(15),h('h3.m0','Trip Overview'),filterMenu),
    bdg(badgeLbl,'accent'),
    rw(btn('←',e=>{e.preventDefault();e.stopPropagation();navStep(-1)},'bsm',{title:`Previous ${stepTitle}`,'aria-label':`Previous ${stepTitle}`}),btn(viewLbl,e=>{e.preventDefault();e.stopPropagation();cycleView()},'bsm',{title:'Switch view (Month / Week / Day)'}),btn('Today',e=>{e.preventDefault();e.stopPropagation();goToday()},'bsm'+(ui.ovTodayHi?' bp':''),{title:'Jump to current date'}),btn('→',e=>{e.preventDefault();e.stopPropagation();navStep(1)},'bsm',{title:`Next ${stepTitle}`,'aria-label':`Next ${stepTitle}`}),btn('Export Calendar',e=>{e.preventDefault();e.stopPropagation();openExportCalDlg(act,u)},'bsm bp',{disabled:!act.length}))
-   bdg(periodLbl,'accent'),
-   rw(
-    btn('←',e=>{e.preventDefault();e.stopPropagation();navStep(-1)},'bsm',{title:`Previous ${v}`,'aria-label':`Previous ${v}`}),
-    btn('Month',e=>{e.preventDefault();e.stopPropagation();setView('month')},'bsm'+(v==='month'?' bp':''),{'aria-pressed':String(v==='month')}),
-    btn('Week',e=>{e.preventDefault();e.stopPropagation();setView('week')},'bsm'+(v==='week'?' bp':''),{'aria-pressed':String(v==='week')}),
-    btn('Day',e=>{e.preventDefault();e.stopPropagation();setView('day')},'bsm'+(v==='day'?' bp':''),{'aria-pressed':String(v==='day')}),
-    btn('→',e=>{e.preventDefault();e.stopPropagation();navStep(1)},'bsm',{title:`Next ${v}`,'aria-label':`Next ${v}`}),
-    btn('Export Calendar',e=>{e.preventDefault();e.stopPropagation();openExportCalDlg(act,u)},'bsm bp',{disabled:!act.length})
-   )
   ),
   calEl,
   dv('sm.mu',{style:{fontSize:'.68rem'}},hintTxt)
  );
 }
-function tripAreaDesc(t,s0){
- const hay=`${t.name||''} ${t.cityNotes||''}`.toLowerCase();
- if(/north vancouver|lillooet/.test(hay))return'Coastal mountain community across Burrard Inlet from downtown Vancouver with rainforest canyon trails (Lynn Canyon & Capilano), Grouse and Seymour slopes, and Lonsdale Quay.';
- if(/hot springs|north bonneville|cascade dr/.test(hay))return'Scenic Columbia River Gorge getaway near Bonneville Dam and Beacon Rock featuring geothermal mineral pools, basalt canyon hikes, waterfalls, and Bridge of the Gods access.';
- if(/carson|st\.?\s*martins/.test(hay))return'Quiet Wind River Valley town bordering Gifford Pinchot National Forest and the Columbia River Gorge, known for historic mineral hot springs, forest trails, and craft breweries.';
- if(/ellensburg/.test(hay))return'Historic Kittitas Valley hub in central Washington east of Snoqualmie Pass, home to Central Washington University, a brick downtown district, Yakima River canyon views, and sunny high-desert trails.';
- const cty=s0?.country==='CA'?'Canada':s0?.country==='MX'?'Mexico':'USA';
- const note=s0?.note?` ${s0.note}.`:'';
- return`${s0?.name||t.name}, ${cty}.${note}`;
-}
-function renderCalendar(m){
- const u=un(),ovs=RL.overlaps(S.trips),act=S.trips.filter(t=>t.status==='active').sort((a,b)=>a.start.localeCompare(b.start));
- m.appendChild(sh('Calendar','Multi-trip overview and schedule timeline.',rw(btn('+ New Trip',()=>{ui.tab='trips';ui.newTrip=true;ui.edId=null;render()},'bp'))));
- m.appendChild(buildTripOvCal(act,ovs,u,null));
-}
-function tripAreaDesc(t,s0){
- const hay=`${t.name||''} ${t.cityNotes||''}`.toLowerCase();
- if(/north vancouver|lillooet/.test(hay))return'Coastal mountain community across Burrard Inlet from downtown Vancouver with rainforest canyon trails (Lynn Canyon & Capilano), Grouse and Seymour slopes, and Lonsdale Quay.';
- if(/hot springs|north bonneville|cascade dr/.test(hay))return'Scenic Columbia River Gorge getaway near Bonneville Dam and Beacon Rock featuring geothermal mineral pools, basalt canyon hikes, waterfalls, and Bridge of the Gods access.';
- if(/carson|st\.?\s*martins/.test(hay))return'Quiet Wind River Valley town bordering Gifford Pinchot National Forest and the Columbia River Gorge, known for historic mineral hot springs, forest trails, and craft breweries.';
- if(/ellensburg/.test(hay))return'Historic Kittitas Valley hub in central Washington east of Snoqualmie Pass, home to Central Washington University, a brick downtown district, Yakima River canyon views, and sunny high-desert trails.';
- const cty=s0?.country==='CA'?'Canada':s0?.country==='MX'?'Mexico':'USA';
- const note=s0?.note?` ${s0.note}.`:'';
- return`${s0?.name||t.name}, ${cty}.${note}`;
-}
-function renderCalendar(m){
- const u=un(),ovs=RL.overlaps(S.trips),act=S.trips.filter(t=>t.status==='active').sort((a,b)=>a.start.localeCompare(b.start));
- m.appendChild(sh('Calendar','Multi-trip overview and schedule timeline.',rw(btn('+ New Trip',()=>{ui.tab='trips';ui.newTrip=true;ui.edId=null;render()},'bp'))));
- m.appendChild(buildTripOvCal(act,ovs,u,null));
-}
 function renderTrips(m){
- const u=un(),ovs=RL.overlaps(S.trips),edT=!ui.newTrip&&ui.edId?S.trips.find(x=>x.id===ui.edId):null;
- m.appendChild(sh('My Trips','',rw(buildTripFilter(),btn('+ New Trip',()=>{ui.newTrip=true;ui.edId=null;render()},'bp'),btn('Load Trip(s)',pickTripsFile))));
- if(ui.newTrip)m.appendChild(tripForm(null,true));else if(edT)m.appendChild(tripForm(edT,false));
- if(!edT){
- const vis=S.trips.filter(t=>t.status!=='template'&&!!ui.tfSet[t.status]).sort((a,b)=>a.start.localeCompare(b.start));
+ const u=un(),ovs=RL.overlaps(S.trips);
+ m.appendChild(sh('My Trips','',rw(btn('+ New Trip',()=>openTripFormDlg(null,true),'bp'),btn('Load Trip(s)',pickTripsFile))));
+ const act=S.trips.filter(t=>t.status==='active').sort((a,b)=>a.start.localeCompare(b.start));
+ m.appendChild(buildTripOvCal(act,ovs,u,buildTripFilter()));
+ const vis=S.trips.filter(t=>!!ui.tfSet[t.status]).sort((a,b)=>a.start.localeCompare(b.start));
  if(!vis.length)m.appendChild(sec('No matching trips',h('p.mu','Click "+ New Trip" or "Load Trip(s)" to begin.')));
  else m.appendChild(g2(...vis.map(t=>{
   const isA=t.id===S.settings.activeTripId,r=RL.readiness(S,t),isLive=t.status==='active'&&dD(tdy(),t.end)>=0,stIcon=h('span',{title:isLive?'Future / Active trip':'Past or inactive trip','aria-label':isLive?'Future / Active trip':'Past or inactive trip',style:{display:'inline-block',width:'12px',height:'12px',flexShrink:'0',background:isLive?'var(--ok)':'var(--dg)',border:'2px solid var(--d-border)'}});
@@ -1752,9 +1483,6 @@ function renderTrips(m){
   return h('article.card.st'+(isA?'.is-active':''),
    rb(h('div',{style:{minWidth:'0',flex:'1'}},h('div',{style:{display:'flex',alignItems:'center',gap:'.25rem .5rem',flexWrap:'wrap',minWidth:'0'}},h('div',{style:{display:'flex',alignItems:'center',gap:'.35rem',minWidth:'0',maxWidth:'100%'}},modeIcon(t.transport,16),h('h3',{style:{margin:0,minWidth:0,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}},t.name)),h('span.sm.mn.mu',{style:{display:'inline-flex',alignItems:'center',whiteSpace:'nowrap',flexShrink:'0'}},`${fD(t.start,u)} → ${fD(t.end,u)}`)),fullAddr?h('div.sm.mu',{style:{display:'flex',alignItems:'center',gap:'.35rem',flexWrap:'wrap'}},h('span',fullAddr),h('button',{type:'button','aria-label':'Copy address',title:'Copy address',style:{border:'0',background:'transparent',boxShadow:'none',padding:'2px',minHeight:'0',color:'var(--d-text)',display:'inline-flex',alignItems:'center',justifyContent:'center',flexShrink:'0',cursor:'pointer'},on:{click:()=>copyTxt(fullAddr)}},copyIcon())):null),h('div.row',{style:{flexWrap:'nowrap',flexShrink:'0'}},isA?bdg('Selected','accent'):null,tripMenu(t),stIcon)),
    h('textarea',{value:t.description||'',placeholder:'Add a trip description…','aria-label':`Description for ${t.name}`,maxLength:'1000',style:{minHeight:'48px'},on:{change:e=>{t.description=sBody(e.target.value,1000);ST.save()}}}),
-  const areaDesc=tripAreaDesc(t,s0);
-  return h('article.card.st',{style:isA?{borderColor:'var(--d-accent2)',boxShadow:'6px 6px 0 var(--d-accent2)'}:null},
-   dv('trip-card-top',h('div',{style:{minWidth:'0',flex:'1'}},h('div',{style:{display:'flex',alignItems:'center',gap:'.25rem .5rem',flexWrap:'wrap',minWidth:'0'}},h('div',{style:{display:'flex',alignItems:'center',gap:'.35rem',minWidth:'0',maxWidth:'100%'}},modeIcon(t.transport,16),h('h3',{style:{margin:0,minWidth:0,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}},t.name)),h('span.sm.mn.mu',{style:{display:'inline-flex',alignItems:'center',whiteSpace:'nowrap',flexShrink:'0'}},`${fD(t.start,u)} → ${fD(t.end,u)}`)),fullAddr?h('div.trip-addr',h('span',fullAddr),h('button',{type:'button','aria-label':'Copy address',title:'Copy address',style:{border:'0',background:'transparent',boxShadow:'none',padding:'2px',minHeight:'0',color:'var(--d-text)',display:'inline-flex',alignItems:'center',justifyContent:'center',flexShrink:'0',cursor:'pointer'},on:{click:()=>copyTxt(fullAddr)}},copyIcon())):null,areaDesc?h('p.sm.mu.m0.trip-area-desc',areaDesc):null),h('div.trip-card-ctrls',isA?bdg('Selected','accent'):null,tripMenu(t),stIcon)),
    h('div',{style:{display:'flex',alignItems:'flex-end',gap:'.5rem'}},
     h('div.st.f1',{style:{gap:'.18rem'}},dv('rb.sm',h('span.mu','Readiness'),h('strong.mn',r.score+'%')),prog(r.score,r.score>=80?'ok':r.score<45?'warn':'')),
     btn('→',()=>{S.settings.activeTripId=t.id;ST.save();goTab('dashboard')},'bsm'+(isA?' bp':''),{title:'Open trip','aria-label':`Open ${t.name}`})
@@ -1906,17 +1634,15 @@ function pixelEarthCard(t,tz,u,sideEl,hudEl,leftEl){
   tip.hidden=false;
  };
  const setInfo=i=>{selIdx=i;if(i>=0)customSel=false;updateTip()};
- const isCompactMap=()=>window.matchMedia&&window.matchMedia('(max-width:760px)').matches;
  const updatePins=()=>{
   const cw=wrap.clientWidth,ch=wrap.clientHeight;
-  const compact=isCompactMap();
   const actIdx=hovIdx>=0?hovIdx:selIdx;
   const placed=[];
-  const showAll=!compact&&zoom>=2.5;
+  const showAll=zoom>=2.5;
   const order=pinEls.map((_,i)=>i).sort((a,b)=>(a===actIdx?-1:b===actIdx?1:0));
   for(const i of order){
    const pe=pinEls[i];
-   if(!pe.vis||(compact&&(customSel||i!==selIdx))){pe.el.hidden=true;continue}
+   if(!pe.vis){pe.el.hidden=true;continue}
    pe.el.hidden=false;
    pe.el.style.left=pe.x.toFixed(1)+'px';
    pe.el.style.top=pe.y.toFixed(1)+'px';
@@ -2031,7 +1757,7 @@ function pixelEarthCard(t,tz,u,sideEl,hudEl,leftEl){
   if(need)draw();
   dashRaf=requestAnimationFrame(tick);
  };
- on(cv,'pointerdown',e=>{if(e.pointerType==='touch'&&isCompactMap())return;cv.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,la:camLat,ln:camLng};cv.style.cursor='grabbing'});
+ on(cv,'pointerdown',e=>{cv.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,la:camLat,ln:camLng};cv.style.cursor='grabbing'});
  on(cv,'pointermove',e=>{
   if(!drag)return;
   const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
@@ -2043,61 +1769,8 @@ function pixelEarthCard(t,tz,u,sideEl,hudEl,leftEl){
   draw();
  });
  on(cv,'pointerup',()=>{drag=null;cv.style.cursor='grab'});
- let tPinch=null,tTap=null,tLastTap=0,tLastX=0,tLastY=0,tSawMulti=false;
- cv.addEventListener('touchstart',e=>{
-  if(e.touches.length===2){
-   e.preventDefault();
-   tSawMulti=true;tTap=null;
-   const a=e.touches[0],b=e.touches[1];
-   tPinch={mx:(a.clientX+b.clientX)/2,my:(a.clientY+b.clientY)/2,dist:M.max(8,M.hypot(b.clientX-a.clientX,b.clientY-a.clientY)),la:camLat,ln:camLng,z:zoom};
-  }else if(e.touches.length===1){
-   tSawMulti=false;
-   const a=e.touches[0];
-   tTap={x:a.clientX,y:a.clientY,moved:false};
-  }
- },{passive:false});
- cv.addEventListener('touchmove',e=>{
-  if(e.touches.length===2&&tPinch){
-   e.preventDefault();
-   const a=e.touches[0],b=e.touches[1];
-   const mx=(a.clientX+b.clientX)/2,my=(a.clientY+b.clientY)/2;
-   const dist=M.max(8,M.hypot(b.clientX-a.clientX,b.clientY-a.clientY));
-   const nextZoom=clamp(tPinch.z*(dist/tPinch.dist),MIN_ZOOM,MAX_ZOOM,1);
-   const dx=mx-tPinch.mx,dy=my-tPinch.my;
-   const cw=wrap.clientWidth||W,ch=wrap.clientHeight||H,sc=M.min(cw/W,ch/H);
-   const Rscr=M.max(12,R_BASE*nextZoom*sc),cosL=M.max(0.2,M.cos(tPinch.la*M.PI/180));
-   const dlng=(-(dx/Rscr)/cosL)*180/M.PI,dlat=(dy/Rscr)*180/M.PI;
-   zoom=nextZoom;
-   camLng=((tPinch.ln+dlng+180)%360+360)%360-180;
-   camLat=clamp(tPinch.la+dlat,-82,82,39);
-   draw();
-  }else if(e.touches.length===1&&tTap){
-   const a=e.touches[0];
-   if(M.hypot(a.clientX-tTap.x,a.clientY-tTap.y)>16)tTap.moved=true;
-  }
- },{passive:false});
- on(cv,'touchend',e=>{
-  if(e.touches.length<2)tPinch=null;
-  if(e.touches.length===0&&tTap&&!tTap.moved&&!tSawMulti){
-   const now=Date.now();
-   if(now-tLastTap<350&&M.hypot(tTap.x-tLastX,tTap.y-tLastY)<44){
-    e.preventDefault();
-    tLastTap=0;
-    const tp=(customSel&&customPin)?customPin:pins[selIdx>=0?selIdx:0];
-    if(tp)zoomToWalk(tp.lat,tp.lng);
-   }else{
-    tLastTap=now;tLastX=tTap.x;tLastY=tTap.y;
-   }
-  }
-  if(e.touches.length===0){tTap=null;tSawMulti=false}
- });
- on(cv,'touchcancel',()=>{tPinch=null;tTap=null;tSawMulti=false});
  on(cv,'wheel',e=>{e.preventDefault();zoom=clamp(zoom*(e.deltaY<0?1.3:0.77),MIN_ZOOM,MAX_ZOOM,1);draw()},{passive:false});
  on(cv,'dblclick',e=>{
-  if(isCompactMap()){
-   const tp=(customSel&&customPin)?customPin:pins[selIdx>=0?selIdx:0];
-   if(tp){zoomToWalk(tp.lat,tp.lng);return}
-  }
   const rect=wrap.getBoundingClientRect(),cw=wrap.clientWidth||W,ch=wrap.clientHeight||H;
   const sc=M.min(cw/W,ch/H),ox=(cw-W*sc)/2,oy=(ch-H*sc)/2;
   const px=(e.clientX-rect.left-ox)/sc,py=(e.clientY-rect.top-oy)/sc;
@@ -2109,48 +1782,9 @@ function pixelEarthCard(t,tz,u,sideEl,hudEl,leftEl){
   const lng=(((camLng+M.atan2(nx,z1)*180/M.PI)+180)%360+360)%360-180;
   zoomToWalk(lat,lng);
  });
- const buildLocationDossier=()=>{
-  const p=(customSel&&customPin)?customPin:pins[selIdx>=0?selIdx:0];
-  if(!p)return null;
-  const loc=p.loc||LOCS.find(l=>l.name.toLowerCase()===p.name.toLowerCase())||null;
-  const stCode=loc?.stateCode||(t.states&&t.states[0])||null;
-  const stInfo=stCode&&RF.sm[stCode]?RF.sm[stCode]:null;
-  const matchingStops=[];
-  for(const d of t.days)for(const s of d.stops){
-   if(s.locationId&&loc&&s.locationId===loc.id||s.name.toLowerCase()===p.name.toLowerCase()){
-    matchingStops.push({date:d.date,block:s.block,minutes:s.minutes,open:s.open||null,close:s.close||null,booking:!!s.booking,outdoor:!!s.outdoor,dogFriendly:!!s.dogFriendly});
-   }
-  }
-  return{
-   trip:{id:t.id,name:t.name,start:t.start,end:t.end,transport:t.transport,address:t.cityNotes||''},
-   location:{
-    name:p.name,
-    kind:p.kind,
-    address:p.addr||locAddr(loc)||'',
-    coordinates:{lat:+p.lat.toFixed(5),lng:+p.lng.toFixed(5)},
-    category:loc?.category||null,
-    city:loc?.city||null,
-    stateCode:stCode,
-    region:stInfo?stInfo.name:null,
-    country:stInfo?stInfo.country:null,
-    timezone:stInfo&&TZ[stInfo.tz]?TZ[stInfo.tz]:null,
-    hours:loc?.open||loc?.close?`${loc.open||''}-${loc.close||''}`:null,
-    durationMinutes:loc?.minutes??null,
-    bookingRequired:loc?!!loc.booking:null,
-    outdoor:loc?!!loc.outdoor:null,
-    dogFriendly:loc?!!loc.dogFriendly:null,
-    tags:loc?.tags||[],
-    notes:loc?.notes||'',
-    regionNotes:stInfo?.note||''
-   },
-   scheduledStops:matchingStops,
-   exportedAt:new Date().toISOString()
-  };
- };
- const copyDossierB=h('button',{type:'button',className:'btn bsm map-dossier-copy','aria-label':'Copy selected location JSON dossier',title:'Copy selected location dossier (.json)',on:{pointerdown:e=>e.stopPropagation(),dblclick:e=>e.stopPropagation(),click:e=>{e.stopPropagation();const d=buildLocationDossier();if(d)copyTxt(J.stringify(d,null,2),`Copied ${d.location.name} JSON dossier.`);else tst('No location selected.')}}},copyIcon(),' Copy');
  const spinB=h('button',{type:'button',className:'btn bsm','aria-label':'Toggle globe spin',title:'Toggle globe spin',style:{display:'inline-flex',alignItems:'center',justifyContent:'center',padding:'.1rem .28rem'},on:{click:()=>{spin=!spin;spinB.className='btn bsm'+(spin?' bp':'');draw()}}},spinIcon());
  const roadB=h('button',{type:'button',className:'btn bsm','aria-label':'Toggle road maps',title:'Toggle 5-color Vision Road pixel maps (low data)',style:{display:'inline-flex',alignItems:'center',justifyContent:'center',padding:'.1rem .28rem'},on:{click:()=>{roadMode=!roadMode;roadB.className='btn bsm'+(roadMode?' bp':'');draw()}}},roadIcon());
- const zCtrls=dv('map-ctrls',copyDossierB,roadB,spinB,zLbl,btn('+',()=>{zoom=M.min(MAX_ZOOM,zoom*1.4);draw()},'bsm',{title:'Zoom in','aria-label':'Zoom in'}),btn('−',()=>{zoom=M.max(MIN_ZOOM,zoom/1.4);draw()},'bsm',{title:'Zoom out','aria-label':'Zoom out'}),btn('Reset',()=>{camLat=clamp(defLat,-75,75,39);camLng=defLng;zoom=1;spin=false;spinB.className='btn bsm';customPin=null;customSel=false;setInfo(pins.length?0:-1);draw()},'bsm',{title:'Reset view'}));
+ const zCtrls=dv('map-ctrls',roadB,spinB,zLbl,btn('+',()=>{zoom=M.min(MAX_ZOOM,zoom*1.4);draw()},'bsm',{title:'Zoom in','aria-label':'Zoom in'}),btn('−',()=>{zoom=M.max(MIN_ZOOM,zoom/1.4);draw()},'bsm',{title:'Zoom out','aria-label':'Zoom out'}),btn('Reset',()=>{camLat=clamp(defLat,-75,75,39);camLng=defLng;zoom=1;spin=false;spinB.className='btn bsm';customPin=null;customSel=false;setInfo(pins.length?0:-1);draw()},'bsm',{title:'Reset view'}));
  wrap.appendChild(zCtrls);
  if(hudEl)wrap.appendChild(hudEl);
  const ddItems=[],ddSeen=new Set();
@@ -2329,9 +1963,9 @@ function countryFlag(cty){
  }
  return s;
 }
-function copyTxt(txt,msg='Copied address.'){
- const fb=()=>{const ta=h('textarea',{value:txt,style:{position:'fixed',left:'-9999px'}});document.body.appendChild(ta);ta.select();try{document.execCommand('copy');tst(msg)}catch(_){tst('Copy failed.')}ta.remove()};
- if(navigator.clipboard?.writeText)navigator.clipboard.writeText(txt).then(()=>tst(msg),fb);else fb();
+function copyTxt(txt){
+ const fb=()=>{const ta=h('textarea',{value:txt,style:{position:'fixed',left:'-9999px'}});document.body.appendChild(ta);ta.select();try{document.execCommand('copy');tst('Copied address.')}catch(_){tst('Copy failed.')}ta.remove()};
+ if(navigator.clipboard?.writeText)navigator.clipboard.writeText(txt).then(()=>tst('Copied address.'),fb);else fb();
 }
 const blkForMin=m=>m<720?'morning':m<1050?'afternoon':'evening';
 const minToHM=m=>FIN(m)?`${p2(M.floor(m/60))}:${p2(m%60)}`:'';
@@ -2474,38 +2108,9 @@ function buildWeekCal(t,u,s0,td){
   dv('sm.mu',{style:{fontSize:'.68rem'}},'Drag activities across dates & 30-minute time slots · Click any 30-min slot to add · Click an activity to edit')
  );
 }
-const KB_AREAS=[['docs','Documents','#38bdf8'],['money','Money','#4ade80'],['packing','Packing Prep','#facc15'],['tech','Tech Gear','#a78bfa'],['offline','Offline Downloads','#fb923c'],['local','Home & Local','#f472b6'],['timeline','Timeline','#2dd4bf']];
-function tripEntailsDesc(t,s0){
- const days=M.max(1,(dD(t.start,t.end)||0)+1),mode=t.transport==='drive'?'road trip':t.transport==='train'?'rail trip':'flight trip',stops=t.days.flatMap(d=>d.stops||[]).filter(x=>x&&x.name).length,area=tripAreaDesc(t,s0);
- return`${days}-day ${mode} for ${t.party}${stops?` · ${stops} stop${stops===1?'':'s'}`:''}. ${area}`;
-}
-function buildMapOverlays(t,u,s0,tz){
- const pkD=t.packing.filter(p=>p.packed).length,gs=RL.gas(t.drive,t.party);
- const priceLbl=im(u)?`${U.usd2(U.pTo(t.drive.pricePerL,u))}/gal`:`${U.usd2(U.pTo(t.drive.pricePerL,u))}/L`;
- const taxPctStr=(str)=>{const s=String(str||'');if(/\bno\b.*tax/i.test(s))return'0%';const rng=s.match(/(\d+(?:\.\d+)?)\s*[–-]\s*(\d+(?:\.\d+)?)\s*%/);if(rng)return`${rng[1]}–${rng[2]}%`;const ms=[...s.matchAll(/(\d+(?:\.\d+)?)\s*%/g)].map(m=>+m[1]);if(!ms.length)return'Varies';const sum=ms.reduce((a,b)=>a+b,0);return`${+sum.toFixed(3)}%`};
- const taxCard=dv('kb',dv('kv',taxPctStr(s0.tax)),dv('kl','TAX'));
- const tz0=tz.zones.find(x=>x.code===s0.code)||tz.zones[0],utcLbl=tz0?tz0.label:(()=>{const h=RL.tzOff(new Date(),s0.tz)/60;return`UTC${h>=0?'+':''}${h}`})(),utcCity=s0.tz.split('/').pop().replace(/_/g,' ');
- const utcCard=dv('kb',dv('kv',utcLbl),dv('kl',utcCity));
- const mapHud=dv('map-hud',utcCard,taxCard);
- const lpBody=dv('map-lbody');
- const lpData=[
-  {l:'Weather',ico:cloudIcon(16),nodes:[dv('lval',`${U.fmtT(t.climate.lowC,u)}–${U.fmtT(t.climate.highC,u)}`),dv('lsub',`${t.climate.rainPct}% rain`),dv('lsub',cap(t.climate.band))]},
-  {l:'Packed',ico:pkIcon(16),nodes:[dv('lval',`Packed ${pkD}/${t.packing.length}`)]},
-  {l:'Fuel',ico:carIcon(16),nodes:[dv('lval',`${U.usd2(gs.cost)}`),dv('lsub',`(${priceLbl} * ${U.fD(t.drive.km,u)})`)]}
- ];
- let lpIdx=0;
- const lpBtns=lpData.map((tab,i)=>h('button',{type:'button',className:'map-ltab'+(i===0?' act':''),'aria-label':tab.l,title:tab.l,'aria-selected':String(i===0),on:{click:()=>{lpIdx=i;showLP()}}},tab.ico));
- function showLP(){lpBtns.forEach((b,i)=>{b.classList.toggle('act',i===lpIdx);b.setAttribute('aria-selected',String(i===lpIdx))});clr(lpBody);lpBody.append(...lpData[lpIdx].nodes)}
- showLP();
- const leftPanel=dv('map-lpanel',h('div.map-ltabs',{role:'tablist','aria-label':'Trip metrics'},...lpBtns),lpBody);
- on(leftPanel,'pointerdown',e=>e.stopPropagation());
- on(leftPanel,'dblclick',e=>e.stopPropagation());
- on(leftPanel,'wheel',e=>e.stopPropagation());
- return{mapHud,leftPanel};
-}
 function renderDash(m){
  const t=ndT(m);if(!t)return;
- const u=un(),r=RL.readiness(S,t),b=tbg(t),s0=RF.sm[t.states[0]]||RF.states[0],col=r.score>=80?'var(--ok)':r.score>=45?'var(--ac)':'var(--wn)';
+ const u=un(),r=RL.readiness(S,t),b=tbg(t),s0=RF.sm[t.states[0]]||RF.states[0],tz=RL.tzShifts(t.states,t.start),pkD=t.packing.filter(p=>p.packed).length,col=r.score>=80?'var(--ok)':r.score>=45?'var(--ac)':'var(--wn)',gs=RL.gas(t.drive,t.party);
  const isUp=t.status==='active'&&dD(tdy(),t.start)>0,p=isUp?pYMD(t.start):null,tgt=p?new Date(p.y,p.m-1,p.d,0,0,0,0).getTime():0;
  const pad2=n=>String(n).padStart(2,'0'),fmtCd=()=>{const sec=M.floor(M.max(0,tgt-Date.now())/1000);return `${pad2(M.floor(sec/86400))}d:${pad2(M.floor((sec%86400)/3600))}:${pad2(M.floor((sec%3600)/60))}:${pad2(sec%60)}`};
  const cdTxt=isUp?fmtCd():b.cd,cdBdg=h('span.btn.bsm.mn',{style:{cursor:'default',pointerEvents:'none'}},cdTxt);
@@ -2542,6 +2147,12 @@ function renderDash(m){
   h('span',{style:{display:'block'}},`${fDL(t.start)} → ${fDL(t.end)}`,h('button',{type:'button','aria-label':'Edit trip dates',title:'Edit trip dates',style:{border:'0',background:'transparent',boxShadow:'none',padding:'2px',minHeight:'0',color:'var(--d-text)',marginLeft:'.35rem',verticalAlign:'middle',display:'inline-flex',alignItems:'center',justifyContent:'center',cursor:'pointer'},on:{click:openDateEdit}},pencilIcon())),
   addrShort?h('span',{style:{display:'block'}},`Address: ${addrShort}`,h('button',{type:'button','aria-label':'Copy address',title:`Copy ${addrCopy}`,style:{border:'0',background:'transparent',boxShadow:'none',padding:'2px',minHeight:'0',color:'var(--d-text)',marginLeft:'.35rem',verticalAlign:'middle',display:'inline-flex',alignItems:'center',justifyContent:'center',cursor:'pointer'},on:{click:()=>copyTxt(addrCopy)}},copyIcon())):null
  ];
+ const priceLbl=im(u)?`${U.usd2(U.pTo(t.drive.pricePerL,u))}/gal`:`${U.usd2(U.pTo(t.drive.pricePerL,u))}/L`;
+ const taxPctStr=(str)=>{const s=String(str||'');if(/\bno\b.*tax/i.test(s))return'0%';const rng=s.match(/(\d+(?:\.\d+)?)\s*[–-]\s*(\d+(?:\.\d+)?)\s*%/);if(rng)return`${rng[1]}–${rng[2]}%`;const ms=[...s.matchAll(/(\d+(?:\.\d+)?)\s*%/g)].map(m=>+m[1]);if(!ms.length)return'Varies';const sum=ms.reduce((a,b)=>a+b,0);return`${+sum.toFixed(3)}%`};
+ const taxCard=dv('kb',dv('kv',taxPctStr(s0.tax)),dv('kl','TAX'));
+ const tz0=tz.zones.find(x=>x.code===s0.code)||tz.zones[0],utcLbl=tz0?tz0.label:(()=>{const h=RL.tzOff(new Date(),s0.tz)/60;return`UTC${h>=0?'+':''}${h}`})(),utcCity=s0.tz.split('/').pop().replace(/_/g,' ');
+ const utcCard=dv('kb',dv('kv',utcLbl),dv('kl',utcCity));
+ const mapHud=dv('map-hud',utcCard,taxCard);
  const prepRing=h('div.ring',{style:{background:`conic-gradient(${col} ${r.score*3.6}deg, var(--s2) 0deg)`},role:'img','aria-label':`Prepared ${r.score} of 100`},dv('ring-in',String(r.score),h('span','PREPARED')));
  const lpBody=dv('map-lbody');
  const lpData=[
@@ -2564,8 +2175,8 @@ function renderDash(m){
  pieSvg.setAttribute('role','img');pieSvg.setAttribute('aria-label','Progress by Area pie chart');
  const mkSvg=(tag,attrs)=>{const el=document.createElementNS(NS,tag);for(const[ak,av]of O.entries(attrs))el.setAttribute(ak,String(av));return el};
  const pt=(rad,ang)=>[90+rad*M.cos(ang),90+rad*M.sin(ang)];
- const step=(2*M.PI)/KB_AREAS.length;
- KB_AREAS.forEach(([k,l,colHex],idx)=>{
+ const step=(2*M.PI)/areas.length;
+ areas.forEach(([k,l,colHex],idx)=>{
   const c=r.cats[k]||{d:0,t:0},pc=c.t?M.round(c.d/c.t*100):100,a0=-M.PI/2+idx*step,a1=a0+step;
   const g=mkSvg('g',{style:'cursor:pointer'});
   const tt=document.createElementNS(NS,'title');tt.textContent=`${l}: ${c.d}/${c.t} (${pc}%)`;g.appendChild(tt);
@@ -2577,17 +2188,17 @@ function renderDash(m){
    const fr=M.max(6,76*(pc/100)),[fx0,fy0]=pt(fr,a0),[fx1,fy1]=pt(fr,a1);
    g.appendChild(mkSvg('path',{d:`M 90 90 L ${fx0.toFixed(2)} ${fy0.toFixed(2)} A ${fr.toFixed(2)} ${fr.toFixed(2)} 0 0 1 ${fx1.toFixed(2)} ${fy1.toFixed(2)} Z`,fill:colHex,'fill-opacity':'0.88'}));
   }
-  on(g,'click',()=>{ui.kbCat=k;goTab('kanban')});
+  on(g,'click',()=>{ui.kbCat=ui.kbCat===k?'all':k;render()});
   pieSvg.appendChild(g);
  });
- const dashPanels=g2(
-  crd(
+ const progressPanel=dv('map-side',
+  dv('kb.st',{style:{gap:'.35rem',padding:'.5rem .65rem',justifyContent:'center'}},
    h('h3.m0',{style:{fontSize:'.84rem',textAlign:'center'}},'Progress by Area'),
    dv('pie-row',
     dv('pie-wrap',pieSvg),
-    dv('pie-leg',...KB_AREAS.map(([k,l,colHex])=>{
+    dv('pie-leg',...areas.map(([k,l,colHex])=>{
      const c=r.cats[k]||{d:0,t:0},pc=c.t?M.round(c.d/c.t*100):100;
-     return h('div.pie-leg-it',{title:`${l}: ${c.d}/${c.t} (${pc}%)`,style:ui.kbCat===k?{background:'var(--d-surface2)',outline:'1px solid var(--d-accent)'}:null,on:{click:()=>{ui.kbCat=k;goTab('kanban')}}},
+     return h('div.pie-leg-it',{title:`${l}: ${c.d}/${c.t} (${pc}%)`,style:ui.kbCat===k?{background:'var(--d-surface2)',outline:'1px solid var(--d-accent)'}:null,on:{click:()=>{ui.kbCat=ui.kbCat===k?'all':k;render()}}},
       h('span.pie-sw',{style:{background:colHex}}),
       h('span',{style:{overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap',flex:'1'}},l),
       h('span.mn.mu',`${pc}%`)
@@ -2595,23 +2206,11 @@ function renderDash(m){
     }))
    )
   ),
-  crd(
+  dv('kb.st',{style:{gap:'.35rem',padding:'.5rem .65rem'}},
    h('h3.m0',{style:{fontSize:'.84rem',textAlign:'center'}},'Data todo')
   )
  );
- apn(m,
-  h('div.card.dash-hdr',
-   dv('dash-info',h('h2',dashTitle),h('p.mu.sm.m0',dashSub)),
-   dv('dash-mid',h('p.dash-desc',tripEntailsDesc(t,s0)),dv('dash-mid-acts',h('span',{className:'btn bsm'+(b.t==='Upcoming'?' bok-btn':''),style:{cursor:'default',pointerEvents:'none'}},b.t),cdBdg,btn('.pdf',()=>{dl(buildPdf(t),SC.fname(t.name,'pdf'),'application/pdf');tst('Exported .pdf')},'bsm'))),
-   dv('dash-right',prepRing)
-  ),
-  pwB([t.name,t.cityNotes]),
-  dashPanels
- );
-}
-function renderKanban(m){
- const t=ndT(m);if(!t)return;
- const u=un(),td=tdy(),areaLbl=O.fromEntries(KB_AREAS);
+ const td=tdy();
  const kbItems=[
   ...t.checklist.map(c=>{const due=aD(t.start,c.dueOffsetDays||0),ov=!c.done&&dD(td,due)<0;return{src:c,kind:'Task',id:'c:'+c.id,title:c.title,cat:c.category||'timeline',due,ov,crit:!!c.critical,st:c.done?'done':(c.status==='doing'?'doing':'todo')}}),
   ...t.needs.map(n=>({src:n,kind:'Doc',id:'n:'+n.id,title:n.type,note:n.note||'',cat:'docs',due:'',ov:false,crit:false,st:n.done?'done':(n.status==='doing'?'doing':'todo')}))
@@ -2652,7 +2251,17 @@ function renderKanban(m){
   );
   return colEl;
  });
- apn(m,sec('Trip Items Board',chp([['all',`All (${kbItems.length})`],...KB_AREAS.map(([k,l])=>[k,`${l} (${kbItems.filter(it=>it.cat===k).length})`])],ui.kbCat,c=>{ui.kbCat=c;render()}),dv('kb-board',...kbCols)));
+ apn(m,
+  h('div.card.dash-hdr',
+   dv('dash-info',h('h2',dashTitle),h('p.mu.sm.m0',dashSub)),
+   dv('dash-mid',h('span',{className:'btn bsm'+(b.t==='Upcoming'?' bok-btn':''),style:{cursor:'default',pointerEvents:'none'}},b.t),cdBdg,btn('.pdf',()=>{dl(buildPdf(t),SC.fname(t.name,'pdf'),'application/pdf');tst('Exported .pdf')},'bsm'),btn('.pptx',()=>{dl(buildPptx(t),SC.fname(t.name,'pptx'),'application/vnd.openxmlformats-officedocument.presentationml.presentation');tst('Exported .pptx')},'bsm',{title:'Export trip PowerPoint (.pptx)'})),
+   dv('dash-right',prepRing)
+  ),
+  pwB([t.name,t.cityNotes]),
+  pixelEarthCard(t,tz,u,progressPanel,mapHud,leftPanel),
+  buildWeekCal(t,u,s0,td),
+  sec('Trip Items Board',chp([['all',`All (${kbItems.length})`],...areas.map(([k,l])=>[k,`${l} (${kbItems.filter(it=>it.cat===k).length})`])],ui.kbCat,c=>{ui.kbCat=c;render()}),dv('kb-board',...kbCols))
+ );
 }
 
 // Locations DB
@@ -2987,8 +2596,8 @@ function renderLocs(m){
   h('button.menu-item',{type:'button',role:'menuitem',disabled:!LOCS.length,on:{click:()=>{closeMenus();dl(J.stringify({schema:1,locations:LOCS},null,2),SC.fname('rc-travel-locations-'+tdy(),'json'),'application/json');tst('Exported locations DB.')}}},'Export JSON'),
   h('button.menu-item',{type:'button',role:'menuitem',on:{click:()=>{closeMenus();fIn.click()}}},'Import JSON')
  );
- m.appendChild(sh(['Locations Database',h('sup.loc-size-exp',fmtBytes(st.bytes))],'',rw(
-  btn('+ New Location',()=>{ui.newLoc=true;ui.edLocId=null;render()},'bp'),
+ m.appendChild(sh('Locations Database',`${st.count} locations · ${st.images} base64 images · ${fmtBytes(st.bytes)}.`,rw(
+  btn('+ New Location',()=>{openLocFormDlg(null,true)},'bp'),
   dv('menu-wrap',lTrg,lPop),
   fIn
  )));
@@ -3048,19 +2657,8 @@ function renderDocs(m){
  const pw=pwB([tr.healthNote,tr.ins.provider,tr.ins.plan,tr.ins.notes,...tr.meds.map(x=>x.name+' '+x.note),...t.needs.map(x=>x.type+' '+x.note),...t.docs.map(x=>x.name)]);
  const nT=ti('Permit / reservation','',60),nN=ti('Note','',200),mN=ti('Medication','',100),mD=ti('Supply Note','',160);
  const insP=ti('Provider / Carrier',tr.ins.provider,100),insPl=ti('Plan / Group',tr.ins.plan,100),insPh=ti('Member Services Phone',tr.ins.phone,40);
- const hnBody=dv('st.hn-body',{style:{minHeight:(ui.hnMinH||290)+'px'}});
- const keepScroll=(fn)=>{
-  const sx=window.scrollX,sy=window.scrollY;
-  ui.hnMinH=M.max(ui.hnMinH||290,hnBody.offsetHeight||0);
-  fn();
-  window.scrollTo({left:sx,top:sy,behavior:'instant'});
-  requestAnimationFrame(()=>window.scrollTo({left:sx,top:sy,behavior:'instant'}));
- };
- on(insP,'change',e=>{keepScroll(()=>{tr.ins.provider=cln(e.target.value,100);go()})});
- on(insPl,'change',e=>{keepScroll(()=>{tr.ins.plan=cln(e.target.value,100);go()})});
- on(insPh,'change',e=>{keepScroll(()=>{tr.ins.phone=cln(e.target.value,40);go()})});
- const insN=h('textarea',{value:tr.ins.notes,placeholder:'Policy notes, urgent care, out-of-network info…',on:{change:e=>{keepScroll(()=>{tr.ins.notes=sBody(e.target.value,600);go()})}}});
- const hN=h('textarea',{value:tr.healthNote,placeholder:'Allergies, vaccines, pharmacy…',on:{change:e=>{keepScroll(()=>{tr.healthNote=sBody(e.target.value,600);go()})}}});
+ const insN=h('textarea',{value:tr.ins.notes,placeholder:'Policy notes, urgent care, out-of-network info…',on:{change:e=>{tr.ins.notes=sBody(e.target.value,600);go()}}});
+ const hN=h('textarea',{value:tr.healthNote,placeholder:'Allergies, vaccines, pharmacy…',on:{change:e=>{tr.healthNote=sBody(e.target.value,600);go()}}});
  const coAll=[...t.docs.filter(d=>d.carryOn).map(d=>d.name),...tr.meds.filter(x=>x.carryOn).map(x=>'Med: '+x.name),...t.packing.filter(p=>p.carryOnOnly).map(p=>p.name)];
  const addTripDoc=(type,note)=>{
   const ttl=cln(type,100),nt=cln(note,200),body=sBody(note||'',2000);
@@ -3068,63 +2666,53 @@ function renderDocs(m){
   t.needs.push({id:uid('nd'),type:cln(type,60),note:nt,done:false});
   const ex=t.notes.find(x=>x.title===ttl);
   if(ex)ex.body=body;else t.notes.push({id:uid('nt'),title:ttl,body});
-  tst('Added to trip documentation.');keepScroll(()=>go());
+  tst('Added to trip documentation.');go();
  };
  const hnTabs=[
   ['meds','Medication',pillIcon(16)],
   ['ins','Insurance Notes',dollarIcon(16)],
   ['notes','Health Notes',docIcon(16)]
  ];
- const drawHN=()=>{
-  clr(hnBody);
-  if(ui.hnTab==='ins'){
-   hnBody.append(
-    str('Insurance Notes'),
-    g2(fld('Provider / Carrier',insP),fld('Plan / Group',insPl)),
-    fld('Member Services Phone',insPh),
-    fld('Insurance Notes',insN),
-    rw(btn('+ Add to Trip Docs',()=>{
-     const parts=[tr.ins.provider&&`Provider: ${tr.ins.provider}`,tr.ins.plan&&`Plan: ${tr.ins.plan}`,tr.ins.phone&&`Phone: ${tr.ins.phone}`,tr.ins.notes].filter(Boolean);
-     if(!parts.length)return tst('Enter insurance details first.');
-     addTripDoc('Health Insurance',parts.join(' · '));
-    },'bp bsm'))
-   );
-  }else if(ui.hnTab==='notes'){
-   hnBody.append(
-    fld('Health Notes',hN),
-    rw(btn('+ Add to Trip Docs',()=>{
-     if(!tr.healthNote.trim())return tst('Enter health notes first.');
-     addTripDoc('Health Notes',tr.healthNote);
-    },'bp bsm'))
-   );
-  }else{
-   hnBody.append(
-    frm('row',()=>{const v=cln(mN.value,100);if(v)keepScroll(()=>{tr.meds.push({id:uid('med'),name:v,note:cln(mD.value,160),carryOn:true});go()})},dv('f1',mN),dv('f1',mD),sb('+ Add')),
-    h('p.sm.mu.m0','Keep prescriptions in labeled containers'),
-    ...(tr.meds.map(x=>dv('ci',dv('f1',rw(str(x.name),x.carryOn?bdg(mcCfg.bag,'accent'):null),x.note?dv('sm.mu',x.note):null),btn('+ Trip Doc',()=>addTripDoc('Medication: '+x.name,x.note||'Keep in labeled container'),'bsm'),xb(()=>{keepScroll(()=>{tr.meds=rm(tr.meds,x.id);go()})},x.name))))
-   );
-  }
- };
- drawHN();
- const hnBtns=hnTabs.map(([id,lbl,ico])=>h('button',{type:'button',role:'tab',className:'hn-tab'+(ui.hnTab===id?' act':''),'aria-label':lbl,title:lbl,'aria-selected':String(ui.hnTab===id),on:{click:()=>{
-  const sx=window.scrollX,sy=window.scrollY;
-  ui.hnMinH=M.max(ui.hnMinH||290,hnBody.offsetHeight||0);
-  hnBody.style.minHeight=ui.hnMinH+'px';
-  ui.hnTab=id;
-  hnBtns.forEach((b,idx)=>{const act=hnTabs[idx][0]===id;b.classList.toggle('act',act);b.setAttribute('aria-selected',String(act))});
-  drawHN();
-  window.scrollTo({left:sx,top:sy,behavior:'instant'});
-  requestAnimationFrame(()=>window.scrollTo({left:sx,top:sy,behavior:'instant'}));
- }}},ico));
+ const hnBody=dv('st');
+ if(ui.hnTab==='ins'){
+  on(insP,'change',e=>{tr.ins.provider=cln(e.target.value,100);go()});
+  on(insPl,'change',e=>{tr.ins.plan=cln(e.target.value,100);go()});
+  on(insPh,'change',e=>{tr.ins.phone=cln(e.target.value,40);go()});
+  hnBody.append(
+   str('Insurance Notes'),
+   g2(fld('Provider / Carrier',insP),fld('Plan / Group',insPl)),
+   fld('Member Services Phone',insPh),
+   fld('Insurance Notes',insN),
+   rw(btn('+ Add to Trip Docs',()=>{
+    const parts=[tr.ins.provider&&`Provider: ${tr.ins.provider}`,tr.ins.plan&&`Plan: ${tr.ins.plan}`,tr.ins.phone&&`Phone: ${tr.ins.phone}`,tr.ins.notes].filter(Boolean);
+    if(!parts.length)return tst('Enter insurance details first.');
+    addTripDoc('Health Insurance',parts.join(' · '));
+   },'bp bsm'))
+  );
+ }else if(ui.hnTab==='notes'){
+  hnBody.append(
+   fld('Health Notes',hN),
+   rw(btn('+ Add to Trip Docs',()=>{
+    if(!tr.healthNote.trim())return tst('Enter health notes first.');
+    addTripDoc('Health Notes',tr.healthNote);
+   },'bp bsm'))
+  );
+ }else{
+  hnBody.append(
+   frm('row',()=>{const v=cln(mN.value,100);if(v){tr.meds.push({id:uid('med'),name:v,note:cln(mD.value,160),carryOn:true});go()}},dv('f1',mN),dv('f1',mD),sb('+ Add')),
+   h('p.sm.mu.m0','Keep prescriptions in labeled containers'),
+   ...(tr.meds.map(x=>dv('ci',dv('f1',rw(str(x.name),x.carryOn?bdg(mcCfg.bag,'accent'):null),x.note?dv('sm.mu',x.note):null),btn('+ Trip Doc',()=>addTripDoc('Medication: '+x.name,x.note||'Keep in labeled container'),'bsm'),xb(()=>{tr.meds=rm(tr.meds,x.id);go()},x.name))))
+  );
+ }
  apn(m,pw,
-  crd(h('h3','ID Documents'),
+  crd(rb(h('h3','ID Documents'),bdg('Metadata Only — No ID Numbers','info')),
    g2(fld('Primary ID Type',sel([['drivers-license',"US Driver's License"],['state-id','US State ID'],['passport','Passport Book'],['passport-card','Passport Card'],['military-dhs','Military / DHS ID']],tr.idType,v=>{tr.idType=v;go()})),fld('ID Expiry Date',inp('date',tr.idExpiry,v=>{tr.idExpiry=isYMD(v)?v:'';go()}))),
    rw(t.transport==='fly'?chk(tr.realId,'REAL ID compliant (star-marked)',v=>{tr.realId=v;go()}):null,chk(tr.hasPassport,'Carrying valid Passport Book',v=>{tr.hasPassport=v;go()})),
    ...(idF.length?idF.map(f=>fi(f.sev,str(f.t),pm(f.why))):[dv('fi.ok',str('ID check passed'),pm(`Valid through ${t.end} for ${mcCfg.l}.`))])),
   sec('Trip Document Requirements',frm('row',()=>{const v=cln(nT.value,60);if(v){t.needs.push({id:uid('nd'),type:v,note:cln(nN.value,200),done:false});go()}},dv('f1',nT),dv('f1',nN),sb('+ Add')),
    ...t.needs.map(n=>h('div',{className:'ci'+(n.done?' done':'')},cb(n.done,n.type,v=>{n.done=v;go()}),dv('f1',dv('ct',n.type),n.note?dv('sm.mu',n.note):null),xb(()=>{t.needs=rm(t.needs,n.id);go()},n.type)))),
   g2(
-   sec('Health Notes',h('div.hn-tabs',{role:'tablist','aria-label':'Health Notes Sections'},...hnBtns),hnBody),
+   sec('Health Notes',h('div.hn-tabs',{role:'tablist','aria-label':'Health Notes Sections'},...hnTabs.map(([id,lbl,ico])=>h('button',{type:'button',role:'tab',className:'hn-tab'+(ui.hnTab===id?' act':''),'aria-label':lbl,title:lbl,'aria-selected':String(ui.hnTab===id),on:{click:()=>{ui.hnTab=id;render()}}},ico))),hnBody),
    sec(`${mcCfg.ess} (${coAll.length})`,h('p.sm.mu',mcCfg.essDesc),rw(...coAll.map(x=>bdg(x,'info'))),rw(btn(`Manage in Packing →`,()=>goTab('packing'),'bsm'),btn(`Check Coverage in Money →`,()=>goTab('money'),'bsm')))
   )
  );
@@ -3557,32 +3145,8 @@ function renderData(m){
  const bkIn=h('input',{type:'file',accept:'.json,application/json',disabled:!t,on:{change:e=>{const f=e.target.files?.[0];if(!f)return;if(f.size>MAXB){tst('Rejected: > 2 MB limit.');e.target.value='';return}const r=new FileReader();r.onload=()=>doImportBookings(String(r.result||''),t);r.onerror=()=>tst('Read failed.');r.readAsText(f);e.target.value=''}}});
  const lfIn=h('input',{type:'file',accept:'.json,application/json',on:{change:e=>{const f=e.target.files?.[0];if(!f)return;if(f.size>MAX_LOC_JSON){tst('Rejected: > 50 MB limit.');e.target.value='';return}const r=new FileReader();r.onload=()=>doImportLocs(String(r.result||''));r.onerror=()=>tst('Read failed.');r.readAsText(f);e.target.value=''}}});
  m.append(
-  sh('Settings',`localStorage: ${kb} KB · Locations IndexedDB: ${ls.count} loc(s), ${ls.images} image(s) (${fmtBytes(ls.bytes)})${t?` · Active: ${t.name} (${mCfg.l})`:''}. Zero network requests.`),
-  sec('Measurement Units',
-   rw(
-    h('div.seg',{role:'group','aria-label':'Measurement units'},
-     h('button',{type:'button',id:'unit-imperial','aria-pressed':String(im(u)),title:'Fahrenheit, fl oz, miles, mpg',on:{click:()=>{if(un()!=='imperial'){S.settings.units='imperial';tst('Imperial (°F, fl oz, mi, mpg)');go()}}}},'Imperial'),
-     h('button',{type:'button',id:'unit-metric','aria-pressed':String(u==='metric'),title:'Celsius, ml, km, L/100km',on:{click:()=>{if(un()!=='metric'){S.settings.units='metric';tst('Metric (°C, ml, km, L/100km)');go()}}}},'Metric')
-    ),
-    h('span.sm.mu',im(u)?'Currently: °F, fl oz, mi, mpg':'Currently: °C, ml, km, L/100km')
-   )
-  ),
-  sec('Trip Templates',
-   rw(
-    t?btn('+ Save Active Trip as Template',()=>dupTrip(t,true),'bp bsm'):null,
-    h('span.sm.mu',`${tpls.length} saved template(s)`)
-   ),
-   tpls.length?dv('st',tpls.map(tp=>
-    dv('sub.rb',
-     h('div',{style:{minWidth:'0'}},str(tp.name),dv('sm.mu',`${tp.states.join('/')} · ${fD(tp.start,u)} → ${fD(tp.end,u)}`)),
-     rw(
-      btn('Use Template',()=>{dupTrip(tp,false);ui.tab='dashboard';render()},'bsm bp'),
-      btn('Edit',()=>{ui.tab='trips';ui.edId=tp.id;ui.newTrip=false;render()},'bsm'),
-      btn('Delete',()=>delTrip(tp),'bsm bdg-btn')
-     )
-    )
-   )):pmu('No trip templates saved yet. Save the active trip or use a trip card menu ("Add as Template").')
-  ),
+  sh('Settings and Privacy',`localStorage: ${kb} KB · Locations IndexedDB: ${ls.count} loc(s), ${ls.images} image(s) (${fmtBytes(ls.bytes)})${t?` · Active: ${t.name} (${mCfg.l})`:''}. Zero network requests.`),
+  sec('Preferences',fld('Measurement Units',unitRow),dv('st',{style:{gap:'.22rem'}},h('label.fld',{for:'ui-style-trigger'},'UI Style Directory'),uiDdWrap)),
   crd({style:{borderLeft:'4px solid var(--ac)'}},h('h3','Privacy, Security & Disclaimer'),h('p.sm',str('Never store ID numbers, SSNs, or card numbers. '),'Trip data is saved in localStorage and location assets (base64 images) in IndexedDB. Store only expiry dates, nicknames & notes.'),h('p.sm.mu.m0','Disclaimer: TSA/border rules, REAL ID & passport checks, public holidays, sun times & driving notes are guidance only — verify with official sources.')),
   g2(
    sec('Export & Print',rw(btn('Export All Trips (JSON)',()=>{dl(J.stringify(S,null,2),SC.fname('rc-travel-'+tdy(),'json'),'application/json');tst('Exported backup.')},'bp'),btn('Export Locations DB (JSON)',()=>{dl(J.stringify({schema:1,locations:LOCS},null,2),SC.fname('rc-travel-locations-'+tdy(),'json'),'application/json');tst('Exported locations DB.')},'',{disabled:!LOCS.length}),btn('Export Active Trip',()=>{if(t){dl(J.stringify({schema:1,singleTrip:true,trip:t},null,2),SC.fname(t.name,'json'),'application/json');tst('Exported trip.')}},'',{disabled:!t}),btn('Export Bookings (JSON)',()=>{if(t)exportBookingsJson(t)},'',{disabled:!t||!(t.bookings&&t.bookings.length)}),btn('Export Calendar (.ics)',()=>{if(t){dl(RL.buildICS(t),SC.fname(t.name,'ics'),'text/calendar');tst('Exported .ics')}},'',{disabled:!t}),btn('Print Trip Dossier',()=>{if(t){rPr(t);window.print()}},'',{disabled:!t}))),
@@ -4850,266 +4414,22 @@ function renderBookings(m){
  m.appendChild(sec('Compare Travel Sites',cmpChildren));
 }
 
-// Bookings
-function exportBookingsJson(t){
- if(!t)return;
- const list=Array.isArray(t.bookings)?t.bookings:[];
- dl(J.stringify({schema:1,tripName:t.name,exportedAt:new Date().toISOString(),bookings:list},null,2),SC.fname(`${t.name}-bookings`,'json'),'application/json');
- tst(`Exported ${list.length} booking(s) (.json).`);
-}
-function parseBookingsJson(txt){
- let p;try{p=SC.parse(txt)}catch(_){return null}
- const raw=Array.isArray(p)?p:(p&&typeof p==='object'&&Array.isArray(p.bookings)?p.bookings:(p&&typeof p==='object'&&typeof p.name==='string'?[p]:null));
- if(!raw)return null;
- return raw.slice(0,100).map(x=>SC.sBooking(x)).filter(Boolean);
-}
-function doImportBookings(txt,t){
- if(!t)return tst('Select an active trip first.');
- const list=parseBookingsJson(txt);
- if(!list)return tst('Import failed: expected bookings JSON array or {bookings:[…]}.');
- if(!list.length)return tst('No valid bookings found in JSON.');
- if(!Array.isArray(t.bookings))t.bookings=[];
- dlg('Import Bookings JSON',[h('p',`Validated ${list.length} booking(s) for "${t.name}".`),h('p.sm.mu','Merge alongside existing bookings or replace all bookings for this trip.')],[
-  {l:'Cancel'},
-  {l:'Merge',fn:()=>{
-   for(const b of list){if(t.bookings.some(x=>x.id===b.id))b.id=uid('bk');t.bookings.push(b)}
-   ui.bkCmpId=list[0].id;tst(`Merged ${list.length} booking(s).`);go();
-  }},
-  {l:'Replace All',c:'bdg-btn',fn:()=>{
-   t.bookings=list;ui.bkEdId=null;ui.bkNew=false;ui.bkCmpId=list[0].id;tst(`Replaced with ${list.length} booking(s).`);go();
-  }}
- ]);
-}
-let _bkFileIn=null,_bkTarget=null;
-function pickBookingsFile(t){
- _bkTarget=t;
- if(!_bkFileIn){
-  _bkFileIn=h('input',{type:'file',accept:'.json,application/json',style:{display:'none'},on:{change:e=>{const f=e.target.files?.[0];if(!f)return;if(f.size>MAXB){tst('Rejected: > 2 MB limit.');e.target.value='';return}const r=new FileReader();r.onload=()=>doImportBookings(String(r.result||''),_bkTarget||ST.trip());r.onerror=()=>tst('Read failed.');r.readAsText(f);e.target.value=''}}});
-  document.body.appendChild(_bkFileIn);
- }
- _bkFileIn.value='';
- _bkFileIn.click();
-}
-function renderBookings(m){
- const t=ndT(m);if(!t)return;
- if(!Array.isArray(t.bookings))t.bookings=[];
- const u=un(),bks=t.bookings;
- const existingKeys=new Set(bks.map(b=>`${b.name.toLowerCase()}|${b.date}`));
- const stopCands=[];
- for(const d of(t.days||[])){
-  for(const s of(d.stops||[])){
-   if(!s.booking)continue;
-   const k=`${s.name.toLowerCase()}|${d.date}`;
-   if(!existingKeys.has(k)){existingKeys.add(k);stopCands.push({day:d,stop:s})}
-  }
- }
- const importBookedStops=()=>{
-  for(const c of stopCands){
-   const loc=c.stop.locationId?LDB.get(c.stop.locationId):LOCS.find(l=>l.name.toLowerCase()===c.stop.name.toLowerCase());
-   const hm=FIN(c.stop.startMin)?minToHM(c.stop.startMin):(c.stop.open||'');
-   t.bookings.push(SC.sBooking({name:c.stop.name,category:loc?.category==='lodging'?'lodging':loc?.category==='food'?'dining':'activity',cost:0,address:loc?.city||t.cityNotes||'',date:c.day.date,time:hm,site:'Direct (Hotel / Airline)',status:'confirmed',notes:c.stop.open&&c.stop.close?`Hours ${c.stop.open}–${c.stop.close}`:''}));
-  }
-  tst(`Imported ${stopCands.length} booked stop(s).`);go();
- };
-
- m.appendChild(sh('Bookings',`${t.name} · ${bks.length} place${bks.length===1?'':'s'} tracked with cost, address, date/time & travel-site comparison.`,rw(
-  stopCands.length?btn(`Import Booked Stops (${stopCands.length})`,importBookedStops,'bsm'):null,
-  btn('Export .json',()=>exportBookingsJson(t),'bsm',{disabled:!bks.length,title:'Export bookings as JSON'}),
-  btn('Import .json',()=>pickBookingsFile(t),'bsm',{title:'Import bookings from JSON'}),
-  btn(ui.bkNew?'Close Form':'+ Add Booking',()=>{ui.bkNew=!ui.bkNew;ui.bkEdId=null;render()},'bp bsm')
- )));
- const pw=pwB(bks.flatMap(b=>[b.name,b.confCode,b.notes]));if(pw)m.appendChild(pw);
-
- const liveBks=bks.filter(b=>b.status!=='cancelled');
- const totalCost=liveBks.reduce((s,b)=>s+(b.cost||0),0);
- const perPerson=totalCost/M.max(1,t.party||1);
- let quoteSav=0,withQuotes=0;
- for(const b of liveBks){
-  if(b.quotes?.length){
-   withQuotes++;
-   const bestQ=M.min(...b.quotes.map(q=>(q.price||0)+(q.fees||0)));
-   if(b.cost>bestQ)quoteSav+=(b.cost-bestQ);
-  }
- }
- m.appendChild(g4(
-  kpi('Booked Places',String(liveBks.length),`${bks.filter(b=>b.status==='confirmed').length} confirmed`),
-  kpi('Total Cost',U.usd2(totalCost),`${bks.filter(b=>b.status==='pending').length} pending`),
-  kpi('Per Traveler',U.usd2(perPerson),`Party of ${t.party||1}`),
-  kpi('Site Quote Savings',quoteSav>0?U.usd2(quoteSav):`${withQuotes} compared`,quoteSav>0?'Lower quotes found':'Add quotes below')
- ));
-
- const edB=!ui.bkNew&&ui.bkEdId?bks.find(x=>x.id===ui.bkEdId):null;
- if(ui.bkNew||edB){
-  const cur=edB||{name:'',category:'lodging',cost:'',address:'',date:t.start,time:'15:00',site:'Direct (Hotel / Airline)',status:'confirmed',confCode:'',notes:'',quotes:[]};
-  const dlId='bk-site-dl';
-  const siteDl=h('datalist',{id:dlId},...TRAVEL_SITES.map(s=>h('option',{value:s.site})));
-  const nmIn=ti('Place or reservation name',cur.name,120,true);
-  const catS=sel(BK_CATS.map(c=>[c,BK_CAT_L[c]]),cur.category,()=>{});
-  const costIn=ni(cur.cost===''?'':cur.cost,0,1e6,.01,'0.00');
-  const addrIn=ti('Street address, city, terminal or station',cur.address,200);
-  const dtIn=di(cur.date||t.start);
-  const tmIn=h('input',{type:'time',value:cur.time||''});
-  const siteIn=h('input',{type:'text',list:dlId,value:cur.site||'Direct (Hotel / Airline)',placeholder:'Booking.com, Expedia, Direct…',maxLength:'80'});
-  const stS=sel([['confirmed','Confirmed'],['pending','Pending'],['cancelled','Cancelled']],cur.status||'confirmed',()=>{});
-  const refIn=ti('Confirmation code (optional, no card/ID #s)',cur.confCode||'',60);
-  const ntIn=h('textarea',{placeholder:'Check-in details, cancellation deadline, notes…',value:cur.notes||'',maxLength:'600'});
-  m.appendChild(frm('card.st',()=>{
-   const nm=cln(nmIn.value,120);if(!nm)return tst('Enter a place name.');
-   const entry=SC.sBooking({id:edB?.id,name:nm,category:catS.value,cost:+costIn.value||0,address:addrIn.value,date:dtIn.value,time:tmIn.value,site:siteIn.value||'Direct',status:stS.value,confCode:refIn.value,notes:ntIn.value,quotes:edB?.quotes||[]});
-   if(edB){const idx=t.bookings.indexOf(edB);if(idx>=0)t.bookings[idx]=entry}
-   else t.bookings.push(entry);
-   ui.bkNew=false;ui.bkEdId=null;ui.bkCmpId=entry.id;
-   tst(`${edB?'Updated':'Added'} booking "${entry.name}".`);go();
-  },
-   rb(h('h3',edB?`Edit Booking: ${edB.name}`:'Add Booking'),btn('Cancel',()=>{ui.bkNew=false;ui.bkEdId=null;render()},'bgh bsm')),
-   siteDl,
-   g3(fld('Place Name *',nmIn),fld('Category',catS),fld('Total Cost ($)',costIn)),
-   g3(fld('Booking Date',dtIn),fld('Booking Time',tmIn),fld('Travel Site',siteIn)),
-   g2(fld('Address',addrIn),g2(fld('Status',stS),fld('Confirmation Ref',refIn))),
-   fld('Notes',ntIn),
-   rw(sb(edB?'Save Changes':'Add Booking'))
-  ));
- }
-
- // Booked Places Table
- const vis=bks.filter(b=>ui.bkCat==='all'||b.category===ui.bkCat).slice().sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999')||(a.time||'99:99').localeCompare(b.time||'99:99')||a.name.localeCompare(b.name));
- const bkChips=chp([['all',`All (${bks.length})`],...BK_CATS.map(c=>[c,`${BK_CAT_L[c]} (${bks.filter(b=>b.category===c).length})`])],ui.bkCat,c=>{ui.bkCat=c;render()});
- const bkRows=vis.map(b=>{
-  const tmMin=pHM(b.time),dtStr=[b.date?fD(b.date,u):'—',tmMin!==null?fT(tmMin,u):''].filter(Boolean).join(' · ');
-  const stC=b.status==='confirmed'?'ok':b.status==='pending'?'warn':'muted';
-  const bestQ=b.quotes?.length?M.min(...b.quotes.map(q=>(q.price||0)+(q.fees||0))):null;
-  const diff=bestQ!==null?b.cost-bestQ:0;
-  return h('tr',
-   h('td',rw(str(b.name),bdg(BK_CAT_L[b.category]||cap(b.category),'muted'),bdg(cap(b.status),stC)),b.confCode?dv('sm.mn.mu',`Ref: ${b.confCode}`):null,b.notes?dv('sm.mu',b.notes):null),
-   h('td.mn',{style:{whiteSpace:'nowrap'}},dtStr),
-   h('td',b.address?rw(h('span.sm',b.address),btn(copyIcon(),()=>copyTxt(b.address),'bgh bsm',{title:'Copy address','aria-label':`Copy ${b.name} address`,style:{padding:'2px',minHeight:'22px'}})):h('span.sm.mu','—')),
-   h('td',h('div.sm',b.site||'Direct'),b.quotes?.length?dv('sm.mu',`${b.quotes.length} quote${b.quotes.length===1?'':'s'}`):null),
-   h('td.mn',{style:{whiteSpace:'nowrap'}},str(U.usd2(b.cost)),bestQ!==null?(diff>0.01?dv('',bdg(`-${U.usd2(diff)} avail`,'ok')):dv('',bdg('Best rate','accent'))):null),
-   h('td',rw(btn('Compare',()=>{ui.bkCmpId=b.id;render()},'bsm'+(ui.bkCmpId===b.id?' bp':'')),btn('Edit',()=>{ui.bkEdId=b.id;ui.bkNew=false;render()},'bsm'),xb(()=>{t.bookings=rm(t.bookings,b.id);if(ui.bkCmpId===b.id)ui.bkCmpId='';tst(`Removed "${b.name}".`);go()},b.name)))
-  );
- });
- m.appendChild(sec('Booked Places',bkChips,vis.length?tbl(['Place','Date & Time','Address','Travel Site','Cost','Actions'],bkRows):pmu(bks.length?'No bookings in this category.':'No bookings yet — click "+ Add Booking" or import booked itinerary stops.')));
-
- // Travel Site Comparison (Per-Booking Quotes + Site Comparison Guide)
- const cmpChildren=[];
- if(bks.length){
-  const cmpTarget=bks.find(b=>b.id===ui.bkCmpId)||bks[0];
-  ui.bkCmpId=cmpTarget.id;
-  const cmpSel=sel(bks.map(b=>[b.id,`${b.name} (${U.usd2(b.cost)} · ${b.site})`]),cmpTarget.id,v=>{ui.bkCmpId=v;render()},{'aria-label':'Select booking to compare'});
-  const qDlId='bk-qsite-dl';
-  const qDl=h('datalist',{id:qDlId},...TRAVEL_SITES.map(s=>h('option',{value:s.site})));
-  const qSiteIn=h('input',{type:'text',list:qDlId,placeholder:'Travel site (e.g. Booking.com)',maxLength:'80',required:true});
-  const qPriceIn=ni('',0,1e6,.01,'Base $');
-  const qFeeIn=ni('',0,1e6,.01,'Fees/Tax $');
-  const qRefCb=cbx(true);
-  const qPerksIn=ti('Perks / notes (e.g. Free breakfast, 10% off)', '',160);
-  const qForm=frm('sub.st',()=>{
-   const st=cln(qSiteIn.value,80);if(!st)return tst('Enter a travel site name.');
-   cmpTarget.quotes.push({id:uid('qt'),site:st,price:clamp(qPriceIn.value,0,1e6,0),fees:clamp(qFeeIn.value,0,1e6,0),refundable:!!qRefCb.checked,perks:cln(qPerksIn.value,160)});
-   tst(`Added ${st} quote for "${cmpTarget.name}".`);go();
-  },
-   qDl,
-   rw(str('Add Quote to Compare'),h('span.sm.mu',`${cmpTarget.name} · Currently ${U.usd2(cmpTarget.cost)} on ${cmpTarget.site}`)),
-   g4(fld('Travel Site *',qSiteIn),fld('Base Price ($)',qPriceIn),fld('Taxes & Fees ($)',qFeeIn),fld('Perks / Terms',qPerksIn)),
-   rw(h('label.cki',qRefCb,'Free cancellation'),sb('+ Add Quote'))
-  );
-
-  const entries=[
-   {isBooked:true,site:cmpTarget.site||'Direct',price:cmpTarget.cost,fees:0,total:cmpTarget.cost,refundable:true,perks:cmpTarget.notes||'Current booked rate',id:'booked'},
-   ...(cmpTarget.quotes||[]).map(q=>({isBooked:false,id:q.id,site:q.site,price:q.price,fees:q.fees,total:(q.price||0)+(q.fees||0),refundable:q.refundable,perks:q.perks}))
-  ].sort((a,b)=>a.total-b.total);
-  const minTotal=entries[0]?.total??0;
-  const cmpRows=entries.map(e=>{
-   const delta=e.total-cmpTarget.cost,isBest=M.abs(e.total-minTotal)<0.005;
-   const deltaStr=e.isBooked?'Booked':(delta<-0.005?`Save ${U.usd2(M.abs(delta))}`:delta>0.005?`+${U.usd2(delta)}`:'Same');
-   const deltaCls=e.isBooked?'accent':(delta<-0.005?'ok':delta>0.005?'warn':'muted');
-   return h('tr',
-    h('td',rw(str(e.site),e.isBooked?bdg('Current','accent'):null,isBest?bdg('Best Price','ok'):null)),
-    h('td.mn',U.usd2(e.price)),
-    h('td.mn',U.usd2(e.fees)),
-    h('td.mn',str(U.usd2(e.total))),
-    h('td',bdg(deltaStr,deltaCls)),
-    h('td',bdg(e.refundable?'Free Cancel':'Non-Ref',e.refundable?'ok':'warn')),
-    h('td',h('span.sm',e.perks||'—')),
-    h('td',e.isBooked?h('span.sm.mu','Active'):rw(btn('Switch to Site',()=>{cmpTarget.site=e.site;cmpTarget.cost=e.total;tst(`Switched "${cmpTarget.name}" to ${e.site} (${U.usd2(e.total)}).`);go()},'bsm bp'),xb(()=>{cmpTarget.quotes=rm(cmpTarget.quotes,e.id);tst('Removed quote.');go()},e.site)))
-   );
-  });
-  cmpChildren.push(
-   fld('Compare Quotes For',cmpSel),
-   tbl(['Travel Site','Base Price','Taxes & Fees','Total','vs. Booked','Cancellation','Perks','Action'],cmpRows),
-   qForm
-  );
- }else{
-  cmpChildren.push(pmu('Add a booking above to compare side-by-side price quotes across travel sites.'));
- }
-
- const siteSearch=h('input',{type:'search',value:ui.bkSiteQ,placeholder:'Search travel sites by name, best for, fees, cancellation, or perks…','aria-label':'Search travel sites'});
- const siteCnt=h('span.sm.mu');
- const siteTbody=h('tbody');
- const drawSites=()=>{
-  const q=ui.bkSiteQ.trim().toLowerCase();
-  const list=q?TRAVEL_SITES.filter(s=>`${s.site} ${s.bestFor} ${s.fees} ${s.cancel} ${s.perks} ${s.notes}`.toLowerCase().includes(q)):TRAVEL_SITES;
-  siteCnt.textContent=`Showing ${list.length} of ${TRAVEL_SITES.length} sites`;
-  clr(siteTbody);
-  if(!list.length){siteTbody.appendChild(h('tr',h('td',{colspan:'6',className:'sm mu'},`No travel sites match "${ui.bkSiteQ}".`)));return}
-  for(const s of list){
-   siteTbody.appendChild(h('tr',
-    h('td',str(s.site)),
-    h('td',h('span.sm',s.bestFor)),
-    h('td',h('span.sm',s.fees)),
-    h('td',h('span.sm',s.cancel)),
-    h('td',h('span.sm',s.perks)),
-    h('td',h('span.sm.mu',s.notes))
-   ));
-  }
- };
- drawSites();
- on(siteSearch,'input',e=>{ui.bkSiteQ=e.target.value;drawSites()});
- cmpChildren.push(
-  h('div',{style:{marginTop:'.4rem'}},
-   rb(h('h4.m0','Travel Sites Comparison Guide'),siteCnt),
-   dv('mb',{style:{marginTop:'.35rem'}},siteSearch),
-   dv('tw',h('table',h('thead',h('tr',h('th','Travel Site'),h('th','Best For'),h('th','Fee Transparency'),h('th','Cancellation'),h('th','Loyalty & Perks'),h('th','Notes / Watchouts'))),siteTbody))
-  )
- );
- m.appendChild(sec('Compare Travel Sites',cmpChildren));
-}
-
-// Pixel Maps
+// Atlas
 function renderAtlas(m){
  const src=window.location.protocol==='file:'?'./maps/index.html':'./maps/';
- const ATABS=[['globe','Globe'],['maps','Pixel Maps']];
- const cur=ui.atlasTab==='maps'?'maps':'globe';
- const bar=h('div.subnav',{role:'tablist','aria-label':'Pixel Maps sections'});
- for(const[id,l]of ATABS){
-  bar.appendChild(h('button.stab',{type:'button',role:'tab',id:'atab-'+id,'aria-selected':String(cur===id),on:{click:()=>{ui.atlasTab=id;render()}}},l));
- }
- m.appendChild(bar);
- if(cur==='maps'){
-  apn(m,
-   sh('Pixel Maps','Offline North America pixel maps — regions, streets & vision roads.',rw(h('a.btn.bsm',{href:src,target:'_blank',rel:'noopener',style:{textDecoration:'none'}},'Open Full Page ↗'))),
-   h('iframe',{src,title:'North America Pixel Maps',style:{width:'100%',height:'calc(100vh - 210px)',minHeight:'540px',border:'3px solid var(--d-border)',boxShadow:'6px 6px 0 var(--d-border)',background:'#141414',display:'block'}})
-  );
-  return;
- }
- const t=ST.trip()||{name:'World Globe',start:tdy(),end:tdy(),states:[],days:[],cityNotes:'',drive:{km:0,kmPerL:11.9,pricePerL:0.95},party:1,climate:{lowC:10,highC:20,rainPct:20,band:'mild'},packing:[]};
- const u=un(),s0=RF.sm[t.states?.[0]]||RF.states[0],tz=t.states?.length?RL.tzShifts(t.states,t.start):{shifts:[],zones:[]};
- const overlays=ST.trip()?buildMapOverlays(t,u,s0,tz):null;
- const globeCard=pixelEarthCard(t,tz,u,null,overlays?.mapHud||null,overlays?.leftPanel||null);
- globeCard.classList.add('atlas-globe');
- apn(m,globeCard);
+ apn(m,
+  sh('Pixel Map Atlas','Offline North America pixel maps — regions, streets & vision roads.',rw(h('a.btn.bsm',{href:src,target:'_blank',rel:'noopener',style:{textDecoration:'none'}},'Open Full Page ↗'))),
+  h('iframe.atlas-frame',{src,title:'North America Pixel Map Atlas',style:{width:'100%',height:'calc(100vh - 210px)',minHeight:'540px',display:'block'}})
+ );
 }
 
 // Init
-const R={trips:renderTrips,calendar:renderCalendar,kanban:renderKanban,dashboard:renderDash,locations:renderLocs,documents:renderDocs,plan:renderPlan,atlas:renderAtlas,data:renderData};
+const R={trips:renderTrips,dashboard:renderDash,bookings:renderBookings,locations:renderLocs,documents:renderDocs,plan:renderPlan,atlas:renderAtlas,data:renderData};
 function render(){if(dashTm){clearInterval(dashTm);dashTm=null}if(dashRaf){cancelAnimationFrame(dashRaf);dashRaf=null}rHd();const m=$('app-main');clr(m);(R[ui.tab]||renderTrips)(m)}
 function init(){
  ST.load();applyTheme(S.settings.theme);const ldbP=LDB.init();buildTabs();if(S.trips.length)ui.tab='dashboard';
  on($('hdr-trip-select'),'change',e=>{S.settings.activeTripId=e.target.value;ui.nbI=null;go()});
  on($('btn-data'),'click',()=>{if(ui.tab==='data'){ui.tab=ui.prevTab&&ui.prevTab!=='data'?ui.prevTab:(S.trips.length?'dashboard':'trips');render()}else goTab('data')});
- on($('nav-prev'),'click',()=>{const i=TABS.findIndex(t=>t[0]===ui.tab);if(i>0)goTab(TABS[i-1][0])});
- on($('nav-next'),'click',()=>{const i=TABS.findIndex(t=>t[0]===ui.tab);if(i>=0&&i<TABS.length-1)goTab(TABS[i+1][0])});
- on(window,'resize',syncNavArrows);
  on($('nav-tabs'),'keydown',e=>{if(!['ArrowRight','ArrowLeft','Home','End'].includes(e.key))return;const i=TABS.findIndex(t=>t[0]===ui.tab),n=e.key==='ArrowRight'?(i+1)%TABS.length:e.key==='ArrowLeft'?(i-1+TABS.length)%TABS.length:e.key==='Home'?0:TABS.length-1;e.preventDefault();goTab(TABS[n][0]);$('tab-'+TABS[n][0])?.focus()});
  on(document,'click',e=>{if(!e.target.closest('.menu-wrap'))closeMenus()});
  on(document,'keydown',e=>{if(e.key==='Escape')closeMenus()});
