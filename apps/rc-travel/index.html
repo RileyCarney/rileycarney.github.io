@@ -2275,7 +2275,7 @@ function locVidBtns(loc,showAtt=true){
  return dv('loc-vid-col',
   ...[['instagram','Instagram',igIcon],['youtube','YouTube',ytIcon]].map(([key,lbl,ico])=>{
    const list=loc[key]||[],has=list.length>0;
-   return h('button',{type:'button',className:'btn bsm loc-vid-btn'+(has?'':' is-empty'),disabled:!has,'aria-label':has?`View ${lbl} videos (${list.length})`:`No ${lbl} videos`,title:has?`${lbl} (${list.length} video${list.length===1?'':'s'})`:`No ${lbl} videos`,on:has?{click:()=>openLocVideosDlg(loc,key)}:{}},ico(15),has?h('span.sm.mn',String(list.length)):null);
+   return h('button',{type:'button',className:'btn bsm loc-vid-btn'+(has?'':' is-empty'),disabled:!has,'aria-label':has?`View ${lbl} videos (${list.length})`:`No ${lbl} videos`,title:has?`${lbl} (${list.length} video${list.length===1?'':'s'})`:`No ${lbl} videos`,on:has?{click:()=>openLocVideosDlg(loc,key)}:{}},ico(15),has?h('span.loc-att-cnt',String(list.length)):null);
   }),
   showAtt?h('button',{type:'button',className:'btn bsm loc-vid-btn'+(hasAtt?'':' is-empty'),disabled:!hasAtt,'aria-label':hasAtt?`${attCnt} attachment${attCnt===1?'':'s'}`:'No attachments',title:hasAtt?`${attCnt} attachment${attCnt===1?'':'s'}`:'No attachments',on:hasAtt?{click:()=>openLocAssetsDlg(loc)}:{}},docIcon(15),hasAtt?h('span.loc-att-cnt',String(attCnt)):null):null
  );
