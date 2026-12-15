@@ -1,6 +1,6 @@
 # apps/general-design/ — General Design Catalog
 
-> Searchable catalog of design styles and formats across many disciplines, hosted at `https://carn.si/apps/general-design/general_designs.html`.
+> Single-file explorer of design styles and formats across many disciplines, with the same picker, gallery and SKILL.md export as dashboard-design, hosted at `https://carn.si/apps/general-design/general_designs.html`.
 
 ## Overview
 
@@ -8,7 +8,9 @@ A self-contained HTML page listing design styles with era and description, group
 
 ## Key Features
 
-- Category filter and free-text search.
+- Style picker, prev/next, random, undo, auto-fit, and a searchable gallery filtered by discipline.
+- Per-style `SKILL.md` download and a zip of all of them.
+- Keyboard shortcuts: arrows, R, Z, A, E, F, Esc.
 - Runs completely offline/client-side with no external backend.
 
 ## Files

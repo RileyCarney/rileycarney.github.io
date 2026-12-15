@@ -3,48 +3,688 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none';" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'none'; object-src 'none'; media-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none';" />
   <meta name="referrer" content="no-referrer" />
-  <title>General Design — Styles &amp; Formats Across Disciplines</title>
-  <meta name="description" content="A searchable catalog of design styles and formats across graphic, product, interior, fashion, architecture, typography, motion, game and other disciplines, each with a description." />
+  <title>General Design — Design Styles Across Disciplines Explorer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,700;1,400&family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Playfair+Display:ital,wght@0,600;0,800;1,500&family=Space+Grotesk:wght@500;700&family=Space+Mono:wght@400;700&family=VT323&display=swap" rel="stylesheet" />
   <style>
-    :root { --bg:#0a0a0a; --surface:#121212; --border:#3a3a3a; --text:#f5f5f5; --muted:#9e9e9e; }
+    /* ==========================================================================
+       1. RESET & EXPLORER CHROME (DARK MONOCHROME WHITE-BLACK GRADIENT)
+       ========================================================================== */
+    :root {
+      --d-bg: #0a0a0a;
+      --d-surface: #121212;
+      --d-surface2: #1e1e1e;
+      --d-text: #f5f5f5;
+      --d-muted: #9e9e9e;
+      --d-accent: #ffffff;
+      --d-accent2: #cfcfcf;
+      --d-border: #3a3a3a;
+      --d-font-head: 'Space Grotesk', 'Inter', sans-serif;
+      --d-font-body: 'Inter', -apple-system, sans-serif;
+      --d-font-mono: 'IBM Plex Mono', monospace;
+      --d-radius: 0px;
+      --d-shadow: none;
+    }
     *, *::before, *::after { box-sizing: border-box; }
-    body { margin:0; font-family:-apple-system,'Inter',system-ui,sans-serif; background:linear-gradient(180deg,#000,#141414) fixed; color:var(--text); }
-    header { padding:32px 24px 8px; max-width:1200px; margin:0 auto; }
-    h1 { margin:0 0 6px; font-size:2rem; letter-spacing:-.02em; }
-    header p { margin:0; color:var(--muted); }
-    .controls { position:sticky; top:0; background:#000d; backdrop-filter:blur(6px); padding:14px 24px; border-bottom:1px solid var(--border); z-index:5; }
-    .controls-inner { max-width:1200px; margin:0 auto; display:flex; flex-direction:column; gap:10px; }
-    input { width:100%; padding:10px 12px; background:var(--surface); color:var(--text); border:1px solid var(--border); font-size:1rem; }
-    .chips { display:flex; flex-wrap:wrap; gap:6px; }
-    button { background:var(--surface); color:var(--muted); border:1px solid var(--border); padding:5px 10px; cursor:pointer; font-size:.8rem; }
-    button.on, button:hover { color:#000; background:#fff; }
-    main { max-width:1200px; margin:0 auto; padding:16px 24px 64px; }
-    section h2 { margin:28px 0 12px; font-size:1.1rem; text-transform:uppercase; letter-spacing:.08em; border-bottom:1px solid var(--border); padding-bottom:6px; }
-    section h2 small { color:var(--muted); font-weight:400; }
-    .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:12px; }
-    .card { background:var(--surface); border:1px solid var(--border); padding:14px; }
-    .card h3 { margin:0 0 4px; font-size:1rem; }
-    .card .era { color:var(--muted); font-size:.75rem; margin-bottom:8px; }
-    .card p { margin:0; font-size:.88rem; line-height:1.45; color:#d6d6d6; }
-    #count { color:var(--muted); font-size:.8rem; }
+    html, body { margin: 0; padding: 0; min-height: 100%; }
+    html:has(body.auto-fit-active), body.auto-fit-active {
+      height: 100%;
+      overflow: hidden;
+    }
+    body {
+      font-family: var(--d-font-body);
+      background-color: #000000;
+      background-image:
+        radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 0),
+        linear-gradient(180deg, #000000 0%, #141414 100%);
+      background-size: 16px 16px, 100% 100%;
+      color: var(--d-text);
+      overflow-x: hidden;
+    }
+    body.auto-fit-active {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      height: 100dvh;
+    }
+    body.auto-fit-active #explorer-chrome {
+      flex-shrink: 0;
+    }
+
+    /* Sticky Top Toolbar */
+    #explorer-chrome {
+      position: sticky;
+      top: 0;
+      z-index: 9000;
+      background-color: #080808;
+      background-image:
+        radial-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 0),
+        linear-gradient(180deg, #000000 0%, #161616 100%);
+      background-size: 16px 16px, 100% 100%;
+      border-bottom: 6px solid #3a3a3a;
+      border-image: linear-gradient(90deg, #ffffff 0%, #7a7a7a 55%, #1c1c1c 100%) 1;
+      color: var(--d-text);
+      font-family: var(--d-font-body);
+      font-size: 13px;
+    }
+    #explorer-chrome.hidden-bar {
+      display: none;
+    }
+    .chrome-row {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 24px 12px;
+      max-width: 1360px;
+      margin: 0 auto;
+    }
+    .chrome-brand {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      padding-bottom: 8px;
+      border-bottom: 1.5px solid var(--d-border);
+      font-family: var(--d-font-head);
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      font-size: 15px;
+      color: var(--d-text);
+      white-space: nowrap;
+    }
+    .chrome-brand .dot {
+      width: 11px; height: 11px; border-radius: var(--d-radius);
+      background: linear-gradient(135deg, #ffffff 0%, #4a4a4a 100%);
+      box-shadow: var(--d-shadow);
+      flex-shrink: 0;
+    }
+    .chrome-back {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--d-muted);
+      text-decoration: none;
+      transition: color 120ms ease;
+    }
+    .chrome-back:hover,
+    .chrome-back:focus-visible {
+      color: var(--d-accent);
+      outline: none;
+    }
+    .chrome-back:focus-visible {
+      box-shadow: 0 0 0 1.5px var(--d-accent);
+    }
+    .chrome-back-sep {
+      color: var(--d-muted);
+      font-weight: 400;
+      user-select: none;
+    }
+    .chrome-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px 16px;
+      width: 100%;
+    }
+    .chrome-picker-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex: 1 1 260px;
+      min-width: 220px;
+      max-width: 460px;
+      overflow: hidden;
+    }
+    .chrome-meta-table {
+      border-collapse: separate;
+      border-spacing: 0;
+      background: linear-gradient(180deg, #1e1e1e 0%, #121212 100%);
+      border: 1.5px solid #4a4a4a;
+      border-radius: var(--d-radius);
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .chrome-meta-table td {
+      padding: 5px 12px;
+      font-size: 12px;
+      line-height: 1.3;
+      white-space: nowrap;
+      vertical-align: middle;
+    }
+    .chrome-meta-table td + td {
+      border-left: 1.5px solid #4a4a4a;
+    }
+    .chrome-meta-table .meta-label {
+      color: var(--d-muted);
+      font-family: var(--d-font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-right: 6px;
+    }
+    .chrome-meta-table .meta-value {
+      font-family: var(--d-font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+    .chrome-meta-table .meta-style {
+      color: #ffffff;
+    }
+    .chrome-meta-table .meta-density {
+      color: #d0d0d0;
+    }
+    .chrome-select {
+      flex: 1 1 auto;
+      min-width: 0;
+      width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      background: linear-gradient(180deg, #161616 0%, #0d0d0d 100%);
+      color: var(--d-text);
+      border: 1.5px solid #4a4a4a;
+      border-radius: var(--d-radius);
+      padding: 6px 10px;
+      font-family: var(--d-font-body);
+      font-size: 13px;
+      font-weight: 600;
+      outline: none;
+      cursor: pointer;
+    }
+    .chrome-select option,
+    .chrome-select optgroup {
+      background: #121212;
+      color: #f5f5f5;
+    }
+    .chrome-select:focus { border-color: #ffffff; }
+    .chrome-btn {
+      background: linear-gradient(180deg, #1f1f1f 0%, #111111 100%);
+      color: #f0f0f0;
+      border: 1.5px solid #4a4a4a;
+      border-radius: var(--d-radius);
+      padding: 6px 10px;
+      font-family: var(--d-font-mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+    }
+    .chrome-btn:hover {
+      background: linear-gradient(180deg, #2e2e2e 0%, #1a1a1a 100%);
+      border-color: #ffffff;
+      color: #ffffff;
+    }
+    .chrome-btn:disabled {
+      opacity: 0.38;
+      cursor: not-allowed;
+    }
+    .chrome-btn:disabled:hover {
+      background: linear-gradient(180deg, #1f1f1f 0%, #111111 100%);
+      border-color: #4a4a4a;
+      color: #f0f0f0;
+    }
+    .chrome-btn.active {
+      background: linear-gradient(180deg, #ffffff 0%, #d4d4d4 100%);
+      border-color: #ffffff;
+      color: #050505;
+    }
+    .chrome-btn.active:hover {
+      background: linear-gradient(180deg, #e5e5e5 0%, #bdbdbd 100%);
+      border-color: #ffffff;
+      color: #000000;
+    }
+    .chrome-btn-export {
+      background: linear-gradient(180deg, #ffffff 0%, #cfcfcf 100%);
+      border-color: #ffffff;
+      color: #050505;
+    }
+    .chrome-btn-export:hover {
+      background: linear-gradient(180deg, #2b2b2b 0%, #121212 100%);
+      border-color: #ffffff;
+      color: #ffffff;
+    }
+    .chrome-kbd {
+      font-family: var(--d-font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 10px;
+      padding: 1px 4px;
+      border-radius: var(--d-radius);
+      background: transparent;
+      border: 1px solid currentColor;
+      opacity: 0.72;
+      color: inherit;
+    }
+
+    /* Floating Action Console */
+    #floating-console {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 9400;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 12px;
+      max-width: calc(100vw - 24px);
+      background-color: #0c0c0c;
+      background-image:
+        radial-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 0),
+        linear-gradient(180deg, #161616 0%, #050505 100%);
+      background-size: 16px 16px, 100% 100%;
+      border: 1.5px solid #525252;
+      border-top: 5px solid #ffffff;
+      border-radius: var(--d-radius);
+      box-shadow: var(--d-shadow);
+      color: var(--d-text);
+      font-family: var(--d-font-body);
+    }
+    #floating-console.dragging {
+      border-color: #ffffff;
+      border-top-color: #ffffff;
+      box-shadow: var(--d-shadow);
+      user-select: none;
+    }
+    #floating-console.hidden-bar {
+      display: none;
+    }
+    .console-handle {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      padding: 6px 9px 6px 4px;
+      cursor: grab;
+      opacity: 0.75;
+      flex-shrink: 0;
+      border-right: 1.5px solid var(--d-border);
+      transition: opacity 0.15s;
+      touch-action: none;
+    }
+    .console-handle:hover {
+      opacity: 1;
+    }
+    #floating-console.dragging .console-handle {
+      cursor: grabbing;
+    }
+    .console-handle span {
+      display: block;
+      width: 12px;
+      height: 2px;
+      border-radius: var(--d-radius);
+      background: #d4d4d4;
+    }
+    .console-handle:hover span {
+      background: #ffffff;
+    }
+    .console-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    /* Floating Restore Chrome Button */
+    #restore-chrome-btn {
+      position: fixed;
+      bottom: 16px;
+      right: 16px;
+      z-index: 9500;
+      display: none;
+      background: linear-gradient(180deg, #1f1f1f 0%, #0a0a0a 100%);
+      color: #ffffff;
+      border: 1.5px solid #ffffff;
+      border-radius: var(--d-radius);
+      padding: 9px 14px;
+      font-family: var(--d-font-mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      box-shadow: var(--d-shadow);
+    }
+    #restore-chrome-btn:hover {
+      background: linear-gradient(180deg, #ffffff 0%, #cccccc 100%);
+      border-color: #ffffff;
+      color: #050505;
+    }
+    #restore-chrome-btn.visible { display: inline-flex; align-items: center; gap: 6px; }
+
+    /* Gallery Modal */
+    #gallery-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: rgba(0, 0, 0, 0.84);
+      display: none;
+      flex-direction: column;
+      padding: 20px;
+    }
+    #gallery-modal.open { display: flex; }
+    .gallery-inner {
+      background-color: #0a0a0a;
+      background-image:
+        radial-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 0),
+        linear-gradient(180deg, #141414 0%, #050505 100%);
+      background-size: 16px 16px, 100% 100%;
+      border: 1.5px solid #525252;
+      border-top: 6px solid #ffffff;
+      border-radius: var(--d-radius);
+      max-width: 1360px;
+      width: 100%;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      max-height: 92vh;
+      overflow: hidden;
+      box-shadow: var(--d-shadow);
+      color: var(--d-text);
+    }
+    .gallery-header {
+      padding: 14px 20px;
+      border-bottom: 1.5px solid var(--d-border);
+      background: linear-gradient(180deg, #181818 0%, #101010 100%);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+    .gallery-header strong {
+      font-family: var(--d-font-head);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+      color: #ffffff;
+    }
+    .gallery-search {
+      flex: 1;
+      min-width: 220px;
+      background: #0b0b0b;
+      border: 1.5px solid #4a4a4a;
+      border-radius: var(--d-radius);
+      padding: 8px 12px;
+      color: #f5f5f5;
+      font-family: var(--d-font-body);
+      font-size: 13px;
+      outline: none;
+    }
+    .gallery-search::placeholder { color: var(--d-muted); }
+    .gallery-search:focus {
+      border-color: #ffffff;
+      background: #141414;
+    }
+    .gallery-cats {
+      padding: 10px 20px;
+      border-bottom: 1.5px solid var(--d-border);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      background: #0e0e0e;
+    }
+    .cat-pill {
+      background: linear-gradient(180deg, #1e1e1e 0%, #121212 100%);
+      color: #e5e5e5;
+      border: 1.5px solid #404040;
+      border-radius: var(--d-radius);
+      padding: 4px 11px;
+      font-family: var(--d-font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      transition: background 0.14s, border-color 0.14s, color 0.14s;
+    }
+    .cat-pill:hover {
+      border-color: #ffffff;
+      color: #ffffff;
+    }
+    .cat-pill.active {
+      background: linear-gradient(180deg, #ffffff 0%, #d4d4d4 100%);
+      color: #050505;
+      border-color: #ffffff;
+    }
+    .gallery-grid {
+      padding: 18px 20px;
+      overflow-y: auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
+      gap: 16px;
+    }
+    .swatch-card {
+      background: linear-gradient(180deg, #161616 0%, #0d0d0d 100%);
+      border: 1.5px solid #383838;
+      border-radius: var(--d-radius);
+      padding: 12px;
+      cursor: pointer;
+      transition: background 0.14s, border-color 0.14s;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .swatch-card:hover {
+      background: linear-gradient(180deg, #222222 0%, #141414 100%);
+      border-color: #ffffff;
+    }
+    .swatch-card.current {
+      border: 2px solid #ffffff;
+      background: linear-gradient(180deg, #262626 0%, #161616 100%);
+      box-shadow: var(--d-shadow);
+    }
+    .swatch-preview {
+      height: 44px;
+      border-radius: var(--d-radius);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 8px;
+      border: 1.5px solid #4a4a4a;
+      overflow: hidden;
+    }
+    .swatch-bars { display: flex; gap: 4px; align-items: flex-end; height: 24px; }
+    .swatch-bar { width: 6px; border-radius: var(--d-radius); }
+    .swatch-title {
+      font-family: var(--d-font-head);
+      font-size: 13px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--d-text);
+    }
+    .swatch-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: auto;
+    }
+    .swatch-meta {
+      font-family: var(--d-font-mono);
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      color: var(--d-muted);
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      min-width: 0;
+      overflow: hidden;
+    }
+    .swatch-export-btn {
+      background: linear-gradient(180deg, #202020 0%, #121212 100%);
+      color: #f0f0f0;
+      border: 1.5px solid #4a4a4a;
+      border-radius: var(--d-radius);
+      padding: 3px 8px;
+      font-family: var(--d-font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+    }
+    .swatch-export-btn:hover {
+      background: linear-gradient(180deg, #ffffff 0%, #d4d4d4 100%);
+      border-color: #ffffff;
+      color: #050505;
+    }
+
+    /* Export Toast Notification */
+    #export-toast {
+      position: fixed;
+      bottom: 76px;
+      left: 20px;
+      z-index: 10050;
+      background: linear-gradient(180deg, #1c1c1c 0%, #0a0a0a 100%);
+      color: #ffffff;
+      border: 1.5px solid #ffffff;
+      border-radius: var(--d-radius);
+      padding: 10px 14px;
+      font-family: var(--d-font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      box-shadow: var(--d-shadow);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    #export-toast.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+
+    /* ==========================================================================
+       2. DESIGN STAGE (SPEC SHEET)
+       ========================================================================== */
+    #dashboard-stage { min-height: calc(100vh - 52px); background: var(--d-bg); color: var(--d-text); font-family: var(--d-font-body); transition: background-color .2s ease, color .2s ease; position: relative; overflow-x: hidden; }
+    #dashboard-stage.auto-fit { flex: 1 1 auto; min-height: 0; height: auto; overflow: hidden; }
+    #dashboard-stage:not(.auto-fit) { padding-bottom: 76px; }
+    #dashboard-scale-frame { position: relative; width: 100%; }
+    #dashboard-stage.auto-fit #dashboard-scale-frame { height: 100%; overflow: hidden; }
+    #dashboard-content { width: 100%; transform-origin: top center; }
+    .gd-sheet { max-width: 1100px; margin: 0 auto; padding: 48px 40px 56px; }
+    .gd-kicker { font-family: var(--d-font-mono); font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--d-muted); border-bottom: 2px solid var(--d-accent); padding-bottom: 10px; }
+    .gd-title { font-family: var(--d-font-head); font-size: 64px; line-height: 1.05; margin: 28px 0 18px; letter-spacing: -.02em; }
+    .gd-desc { font-size: 22px; line-height: 1.5; max-width: 820px; margin: 0 0 32px; }
+    .gd-grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 24px; }
+    .gd-panel { background: var(--d-surface); border: 1px solid var(--d-border); border-radius: var(--d-radius); padding: 18px; box-shadow: var(--d-shadow); }
+    .gd-panel h2 { margin: 0 0 12px; font-family: var(--d-font-mono); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--d-muted); font-weight: 600; }
+    .gd-swatches { display: flex; gap: 10px; }
+    .gd-sw { flex: 1; height: 84px; border: 1px solid var(--d-border); border-radius: var(--d-radius); display: flex; align-items: flex-end; padding: 6px; font-family: var(--d-font-mono); font-size: 11px; }
+    .gd-type-head { font-family: var(--d-font-head); font-size: 40px; line-height: 1.1; }
+    .gd-type-body { font-family: var(--d-font-body); font-size: 15px; color: var(--d-muted); margin-top: 6px; }
+    .gd-related { margin-top: 24px; }
+    .gd-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+    .gd-pill { font: 600 13px var(--d-font-body); color: var(--d-text); background: transparent; border: 1px solid var(--d-border); border-radius: var(--d-radius); padding: 6px 12px; cursor: pointer; }
+    .gd-pill:hover, .gd-pill.cur { background: var(--d-accent); color: var(--d-bg); border-color: var(--d-accent); }
   </style>
+  <link rel="stylesheet" href="../../css/loader.css" />
 </head>
-<body>
-  <header>
-    <h1>General Design</h1>
-    <p>Styles and formats of design across many disciplines, each with a short description.</p>
+<body class="auto-fit-active">
+
+  <!-- ========================================================================
+       TOP QUICK PICKER & PHILOSOPHY INSPECTOR
+       ======================================================================== -->
+  <header id="explorer-chrome">
+    <div class="chrome-row">
+      <div class="chrome-brand">
+        <a href="../" class="chrome-back" aria-label="Back to apps" title="Back to apps">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+        </a>
+        <span class="chrome-back-sep" aria-hidden="true">/</span>
+        <span class="dot"></span>
+        <span>General Design</span>
+      </div>
+
+      <div class="chrome-controls">
+        <div class="chrome-picker-wrap">
+          <button class="chrome-btn" id="btn-prev" title="Previous Style (Left Arrow)">◀</button>
+          <select id="style-select" class="chrome-select" aria-label="Select Design Style"></select>
+          <button class="chrome-btn" id="btn-next" title="Next Style (Right Arrow)">▶</button>
+        </div>
+
+        <table class="chrome-meta-table" aria-label="Current Discipline and Era">
+          <tbody>
+            <tr>
+              <td id="cell-style" title="Design Discipline">
+                <span class="meta-label">Discipline:</span><span class="meta-value meta-style" id="badge-arch">DISCIPLINE</span>
+              </td>
+              <td id="cell-density" title="Era / Origin">
+                <span class="meta-label">Era:</span><span class="meta-value meta-density" id="badge-density">ERA</span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
   </header>
-  <div class="controls"><div class="controls-inner">
-    <input id="q" type="search" placeholder="Search styles, eras or descriptions…" aria-label="Search" />
-    <div class="chips" id="chips"></div>
-    <div id="count"></div>
-  </div></div>
-  <main id="out"></main>
-<script>
-// [name, era/origin, description]
-const DATA = {
+
+  <aside id="floating-console" role="region" aria-label="Design Actions Console">
+    <div class="console-handle" id="console-handle" title="Drag to move console (double-click to reset)" aria-hidden="true">
+      <span></span><span></span><span></span>
+    </div>
+    <div class="console-actions">
+      <button class="chrome-btn" id="btn-random" title="Random Style (R)">🎲 <span class="chrome-kbd">R</span></button>
+      <button class="chrome-btn" id="btn-undo" title="Undo to Previous Viewed Style (Z)" disabled>↩ <span class="chrome-kbd">Z</span></button>
+      <button class="chrome-btn" id="btn-gallery" title="Browse All Styles (A)">∀ <span class="chrome-kbd">A</span></button>
+      <button class="chrome-btn chrome-btn-export" id="btn-export-skill" title="Download current design as SKILL.md (E)">⬇ SKILL.md <span class="chrome-kbd">E</span></button>
+      <button class="chrome-btn active" id="btn-fit" title="Auto-Scale Document to Fit Browser Viewport (F)">⛶ <span class="chrome-kbd">F</span></button>
+      <button class="chrome-btn" id="btn-hide" title="Hide Toolbar & Console">✕</button>
+    </div>
+  </aside>
+
+  <button id="restore-chrome-btn" title="Show Controls">▲</button>
+  <div id="export-toast" role="status" aria-live="polite"></div>
+
+  <!-- ========================================================================
+       BROWSE ALL MODAL
+       ======================================================================== -->
+  <div id="gallery-modal" role="dialog" aria-modal="true" aria-label="Browse All Design Styles">
+    <div class="gallery-inner">
+      <div class="gallery-header">
+        <strong style="font-size:15px;">Browse All Designs</strong>
+        <input type="text" id="gallery-search" class="gallery-search" placeholder="Search by name, discipline, era, or description..." />
+        <button class="chrome-btn chrome-btn-export" id="btn-download-all-skill" title="Download all designs as a .zip of per-style SKILL.md folders">⬇ Download All as Skill</button>
+        <button class="chrome-btn" id="btn-close-gallery">✕ Close <span class="chrome-kbd">Esc</span></button>
+      </div>
+      <div class="gallery-cats" id="gallery-cats"></div>
+      <div class="gallery-grid" id="gallery-grid"></div>
+    </div>
+  </div>
+
+
+  <main id="dashboard-stage" class="auto-fit">
+    <div id="dashboard-scale-frame">
+      <div id="dashboard-content"></div>
+    </div>
+  </main>
+
+  <script>
+    (() => {
+    const DATA = {
 "Graphic Design": [
  ["Swiss / International Style","1950s","Grid-based layouts, sans-serif type, flush-left ragged-right text and objective photography for maximum clarity."],
  ["Art Deco","1920s","Geometric symmetry, gold and black palettes, sunbursts and luxurious ornamentation."],
@@ -172,26 +812,396 @@ const DATA = {
  ["Lean / Rapid Prototyping","Present","Fast, cheap prototypes to validate ideas before committing resources."]
 ]
 };
-const out = document.getElementById('out'), chips = document.getElementById('chips'), q = document.getElementById('q'), count = document.getElementById('count');
-let cat = 'All';
-function esc(s){ return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
-function render(){
-  const t = q.value.trim().toLowerCase(); let n = 0, html = '';
-  for (const [c, items] of Object.entries(DATA)) {
-    if (cat !== 'All' && cat !== c) continue;
-    const m = items.filter(i => !t || (c+' '+i.join(' ')).toLowerCase().includes(t));
-    if (!m.length) continue; n += m.length;
-    html += `<section><h2>${esc(c)} <small>(${m.length})</small></h2><div class="grid">` +
-      m.map(i => `<article class="card"><h3>${esc(i[0])}</h3><div class="era">${esc(i[1])}</div><p>${esc(i[2])}</p></article>`).join('') + '</div></section>';
-  }
-  out.innerHTML = html || '<p>No matches.</p>'; count.textContent = n + ' styles shown';
-}
-['All', ...Object.keys(DATA)].forEach(c => {
-  const b = document.createElement('button'); b.textContent = c; if (c === 'All') b.className = 'on';
-  b.onclick = () => { cat = c; [...chips.children].forEach(x => x.classList.toggle('on', x === b)); render(); };
-  chips.appendChild(b);
-});
-q.addEventListener('input', render); render();
-</script>
+
+    // Discipline base themes: [bg, surface, text, muted, border, fontHead, fontBody, radius, shadow]
+    const BASE = {
+      'Graphic Design': ['#0a0a0a','#151515','#f5f5f5','#9e9e9e','#3a3a3a',"'Space Grotesk', sans-serif","'Inter', sans-serif",'0px','none'],
+      'Web & UI Design': ['#0f1117','#171a23','#eef1f7','#8b93a7','#2b3040',"'Inter', sans-serif","'Inter', sans-serif",'12px','0 8px 24px rgba(0,0,0,.35)'],
+      'Product & Industrial Design': ['#f3f1ec','#ffffff','#1c1c1c','#6b6b66','#d4d0c6',"'Space Grotesk', sans-serif","'Inter', sans-serif",'4px','none'],
+      'Architecture': ['#e9e7e2','#f7f6f3','#1b1b1b','#65625b','#bdb9ae',"'Libre Baskerville', serif","'Inter', sans-serif",'0px','none'],
+      'Interior Design': ['#f6efe6','#fffaf3','#2e2620','#7b6d5f','#dccfbf',"'Playfair Display', serif","'Inter', sans-serif",'6px','0 4px 14px rgba(60,40,20,.08)'],
+      'Typography': ['#ffffff','#f5f5f5','#111111','#6a6a6a','#cfcfcf',"'EB Garamond', serif","'EB Garamond', serif",'0px','none'],
+      'Fashion Design': ['#111010','#1b1919','#f4efe9','#a39a90','#3a3532',"'Cormorant Garamond', serif","'Inter', sans-serif",'0px','none'],
+      'Motion & Film Design': ['#050505','#121212','#f0f0f0','#8a8a8a','#2a2a2a',"'Space Grotesk', sans-serif","'Inter', sans-serif",'2px','none'],
+      'Game & Illustration': ['#10131f','#1a1f33','#e8ecff','#8b94c4','#2f3658',"'VT323', monospace","'IBM Plex Mono', monospace",'0px','4px 4px 0 rgba(0,0,0,.4)'],
+      'Landscape & Urban Design': ['#eef3ea','#fafcf7','#1f2a1c','#667561','#c9d4c3',"'Playfair Display', serif","'Inter', sans-serif",'8px','none'],
+      'Experience & Service Design': ['#fbfbfd','#ffffff','#14161f','#666b7d','#dcdfea',"'Inter', sans-serif","'Inter', sans-serif",'10px','0 6px 20px rgba(20,22,31,.06)']
+    };
+
+    const PRESETS = [];
+    Object.entries(DATA).forEach(([category, items]) => items.forEach(([name, era, desc]) => {
+      const idx = PRESETS.length;
+      const b = BASE[category];
+      const dark = parseInt(b[0].slice(1, 3), 16) < 128;
+      const h = (idx * 47) % 360;
+      PRESETS.push({
+        id: idx + 1, code: String(idx + 1).padStart(3, '0'), name, category, era, desc,
+        theme: {
+          bg: b[0], surface: b[1], text: b[2], muted: b[3], border: b[4],
+          fontHead: b[5], fontBody: b[6], fontMono: "'IBM Plex Mono', monospace", radius: b[7], shadow: b[8],
+          accent: `hsl(${h}, ${dark ? 80 : 65}%, ${dark ? 62 : 42}%)`,
+          accent2: `hsl(${(h + 40) % 360}, ${dark ? 60 : 50}%, ${dark ? 48 : 58}%)`
+        }
+      });
+    }));
+
+    function escapeHtml(s) {
+      return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    let currentIndex = 0, hasRenderedInitial = false, activeGalleryCat = 'All', autoFit = true;
+    const viewHistory = [], MAX_VIEW_HISTORY = 100;
+
+    const stage = document.getElementById('dashboard-stage');
+    const scaleFrame = document.getElementById('dashboard-scale-frame');
+    const contentEl = document.getElementById('dashboard-content');
+    const selectEl = document.getElementById('style-select');
+    const fitBtn = document.getElementById('btn-fit');
+    const undoBtn = document.getElementById('btn-undo');
+    const galleryModal = document.getElementById('gallery-modal');
+    const galleryGrid = document.getElementById('gallery-grid');
+    const galleryCats = document.getElementById('gallery-cats');
+    const gallerySearch = document.getElementById('gallery-search');
+    const explorerChrome = document.getElementById('explorer-chrome');
+    const floatingConsole = document.getElementById('floating-console');
+    const consoleHandle = document.getElementById('console-handle');
+    const restoreBtn = document.getElementById('restore-chrome-btn');
+
+    function renderSheet(p) {
+      const t = p.theme;
+      const siblings = PRESETS.filter(x => x.category === p.category);
+      const swatches = [['Background', t.bg], ['Surface', t.surface], ['Text', t.text], ['Accent', t.accent], ['Accent 2', t.accent2]];
+      return `<div class="gd-sheet">
+        <div class="gd-kicker">${escapeHtml(p.code)} · ${escapeHtml(p.category)} · ${escapeHtml(p.era)}</div>
+        <h1 class="gd-title">${escapeHtml(p.name)}</h1>
+        <p class="gd-desc">${escapeHtml(p.desc)}</p>
+        <div class="gd-grid">
+          <div class="gd-panel"><h2>Representative Palette</h2><div class="gd-swatches">${swatches.map(s =>
+            `<div class="gd-sw" style="background:${escapeHtml(s[1])};color:${s[0] === 'Text' ? t.bg : t.text}">${escapeHtml(s[0])}</div>`).join('')}</div></div>
+          <div class="gd-panel"><h2>Representative Type</h2><div class="gd-type-head">${escapeHtml(p.name.split(' ')[0])} Aa</div><div class="gd-type-body">Body copy sample — the quick brown fox jumps over the lazy dog.</div></div>
+        </div>
+        <div class="gd-related gd-panel"><h2>More in ${escapeHtml(p.category)}</h2><div class="gd-pills">${siblings.map(s =>
+          `<button type="button" class="gd-pill ${s.id === p.id ? 'cur' : ''}" data-idx="${s.id - 1}">${escapeHtml(s.name)}</button>`).join('')}</div></div>
+      </div>`;
+    }
+
+    let fitRaf = null;
+    function scheduleFit() {
+      if (fitRaf) cancelAnimationFrame(fitRaf);
+      fitRaf = requestAnimationFrame(() => { fitRaf = null; fitDashboard(); });
+    }
+
+    function fitDashboard() {
+      const chromeH = explorerChrome.classList.contains('hidden-bar') ? 0 : Math.ceil(explorerChrome.getBoundingClientRect().height);
+      if (!autoFit) {
+        document.body.classList.remove('auto-fit-active');
+        stage.classList.remove('auto-fit');
+        stage.style.minHeight = `${Math.max(200, window.innerHeight - chromeH)}px`;
+        scaleFrame.style.height = '';
+        Object.assign(contentEl.style, { position: '', left: '', top: '', width: '100%', transform: '' });
+        fitBtn.classList.remove('active');
+        fitBtn.innerHTML = '⛶ 100% <span class="chrome-kbd">F</span>';
+        return;
+      }
+      document.body.classList.add('auto-fit-active');
+      stage.classList.add('auto-fit');
+      stage.style.minHeight = '';
+      fitBtn.classList.add('active');
+      const r = stage.getBoundingClientRect();
+      const availW = Math.max(240, Math.floor(r.width) || document.documentElement.clientWidth);
+      const availH = Math.max(200, Math.floor(r.height) || (window.innerHeight - chromeH));
+      const designW = Math.max(availW, 1100);
+      Object.assign(contentEl.style, { position: 'absolute', top: '0', left: '50%', width: `${designW}px`, transform: 'translateX(-50%) scale(1)' });
+      const naturalH = Math.max(1, contentEl.scrollHeight);
+      const scale = Math.min(availW / designW, availH / naturalH, 1.5);
+      const offsetY = Math.max(0, Math.floor((availH - naturalH * scale) / 2));
+      contentEl.style.top = `${offsetY}px`;
+      contentEl.style.transform = `translateX(-50%) scale(${scale.toFixed(4)})`;
+      scaleFrame.style.height = `${availH}px`;
+      fitBtn.innerHTML = `⛶ ${Math.round(scale * 100)}% <span class="chrome-kbd">F</span>`;
+    }
+
+    function initDropdown() {
+      [...new Set(PRESETS.map(p => p.category))].forEach(cat => {
+        const grp = document.createElement('optgroup');
+        grp.label = cat;
+        PRESETS.filter(p => p.category === cat).forEach(p => {
+          const opt = document.createElement('option');
+          opt.value = p.id - 1;
+          opt.textContent = `${p.code} — ${p.name}`;
+          grp.appendChild(opt);
+        });
+        selectEl.appendChild(grp);
+      });
+    }
+
+    function updateUndoButton() {
+      if (!viewHistory.length) { undoBtn.disabled = true; undoBtn.title = 'Undo to Previous Viewed Style (Z)'; return; }
+      const prev = PRESETS[viewHistory[viewHistory.length - 1]];
+      undoBtn.disabled = false;
+      undoBtn.title = `Undo to ${prev.code} — ${prev.name} (Z)`;
+    }
+    function undoLastView() { if (viewHistory.length) renderPreset(viewHistory.pop(), false); }
+
+    function renderPreset(index, recordHistory = true) {
+      const nextIndex = (index + PRESETS.length) % PRESETS.length;
+      if (hasRenderedInitial && recordHistory && nextIndex !== currentIndex) {
+        viewHistory.push(currentIndex);
+        if (viewHistory.length > MAX_VIEW_HISTORY) viewHistory.shift();
+      }
+      hasRenderedInitial = true;
+      currentIndex = nextIndex;
+      const p = PRESETS[currentIndex], t = p.theme;
+      stage.className = autoFit ? 'auto-fit' : '';
+      const vars = { bg: t.bg, surface: t.surface, surface2: t.surface, text: t.text, muted: t.muted, accent: t.accent, accent2: t.accent2, border: t.border, 'font-head': t.fontHead, 'font-body': t.fontBody, 'font-mono': t.fontMono, radius: t.radius, shadow: t.shadow };
+      Object.entries(vars).forEach(([k, v]) => stage.style.setProperty(`--d-${k}`, v));
+      contentEl.innerHTML = renderSheet(p);
+      contentEl.querySelectorAll('.gd-pill').forEach(b => b.addEventListener('click', () => renderPreset(Number(b.dataset.idx))));
+      selectEl.value = currentIndex;
+      document.getElementById('badge-arch').textContent = p.category.toUpperCase();
+      document.getElementById('badge-density').textContent = p.era.toUpperCase();
+      document.getElementById('btn-export-skill').title = `Download ${getSkillFilename(p)} (E)`;
+      updateUndoButton();
+      scheduleFit();
+    }
+
+    /* SKILL.md exporter */
+    function slugify(name) { return name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''); }
+    function getSkillFilename(p) { return `${slugify(p.name)}-SKILL.md`; }
+    function yamlQuote(s) { return `"${String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`; }
+    function buildSkillMarkdown(p) {
+      const t = p.theme;
+      return `---
+name: ${slugify(p.name)}-design
+description: ${yamlQuote(`Apply the "${p.name}" (${p.category}) design style. ${p.desc}`)}
+---
+
+# ${p.name}
+
+- **Discipline:** ${p.category}
+- **Era / Origin:** ${p.era}
+
+## Description
+
+${p.desc}
+
+## Representative Tokens
+
+| Token | Value |
+| --- | --- |
+| Background | \`${t.bg}\` |
+| Surface | \`${t.surface}\` |
+| Text | \`${t.text}\` |
+| Muted | \`${t.muted}\` |
+| Accent | \`${t.accent}\` |
+| Accent 2 | \`${t.accent2}\` |
+| Border | \`${t.border}\` |
+| Heading font | \`${t.fontHead}\` |
+| Body font | \`${t.fontBody}\` |
+| Radius | \`${t.radius}\` |
+| Shadow | \`${t.shadow}\` |
+
+## Guidance
+
+- Stay faithful to the defining traits above; treat the tokens as a starting point, not a rule.
+- Keep the whole piece consistent with this one style rather than mixing in others.
+`;
+    }
+
+    let toastTimer = null;
+    function showExportToast(msg) {
+      const toast = document.getElementById('export-toast');
+      toast.textContent = `✓ ${msg}`;
+      toast.classList.add('visible');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('visible'), 2600);
+    }
+    function downloadBlobFile(filename, blob, msg) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showExportToast(msg || `Downloaded ${filename}`);
+    }
+    const CRC_TABLE = (() => {
+      const t = new Uint32Array(256);
+      for (let i = 0; i < 256; i++) { let c = i; for (let j = 0; j < 8; j++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1); t[i] = c >>> 0; }
+      return t;
+    })();
+    function crc32(bytes) {
+      let c = 0xFFFFFFFF;
+      for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+      return (c ^ 0xFFFFFFFF) >>> 0;
+    }
+    // Minimal zero-dependency ZIP builder (STORE method, UTF-8 names)
+    function buildZipBlob(entries) {
+      const enc = new TextEncoder(), now = new Date();
+      const dosTime = ((now.getHours() & 0x1F) << 11) | ((now.getMinutes() & 0x3F) << 5) | ((now.getSeconds() >> 1) & 0x1F);
+      const dosDate = (((Math.max(1980, now.getFullYear()) - 1980) & 0x7F) << 9) | (((now.getMonth() + 1) & 0x0F) << 5) | (now.getDate() & 0x1F);
+      const local = [], central = [];
+      let offset = 0;
+      for (const e of entries) {
+        const name = enc.encode(e.path), data = enc.encode(e.content), crc = crc32(data);
+        const lh = new Uint8Array(30 + name.length), lv = new DataView(lh.buffer);
+        lv.setUint32(0, 0x04034b50, true); lv.setUint16(4, 20, true); lv.setUint16(6, 0x0800, true); lv.setUint16(8, 0, true);
+        lv.setUint16(10, dosTime, true); lv.setUint16(12, dosDate, true); lv.setUint32(14, crc, true);
+        lv.setUint32(18, data.length, true); lv.setUint32(22, data.length, true); lv.setUint16(26, name.length, true);
+        lh.set(name, 30);
+        const ch = new Uint8Array(46 + name.length), cv = new DataView(ch.buffer);
+        cv.setUint32(0, 0x02014b50, true); cv.setUint16(4, 20, true); cv.setUint16(6, 20, true); cv.setUint16(8, 0x0800, true);
+        cv.setUint16(12, dosTime, true); cv.setUint16(14, dosDate, true); cv.setUint32(16, crc, true);
+        cv.setUint32(20, data.length, true); cv.setUint32(24, data.length, true); cv.setUint16(28, name.length, true);
+        cv.setUint32(42, offset, true);
+        ch.set(name, 46);
+        local.push(lh, data); central.push(ch);
+        offset += lh.length + data.length;
+      }
+      const size = central.reduce((n, p) => n + p.length, 0);
+      const eocd = new Uint8Array(22), ev = new DataView(eocd.buffer);
+      ev.setUint32(0, 0x06054b50, true); ev.setUint16(8, entries.length, true); ev.setUint16(10, entries.length, true);
+      ev.setUint32(12, size, true); ev.setUint32(16, offset, true);
+      return new Blob([...local, ...central, eocd], { type: 'application/zip' });
+    }
+    function exportPresetSkill(i) {
+      const p = PRESETS[(i + PRESETS.length) % PRESETS.length];
+      downloadBlobFile(getSkillFilename(p), new Blob([buildSkillMarkdown(p)], { type: 'text/markdown;charset=utf-8' }));
+    }
+    function exportAllPresetsSkill() {
+      const entries = PRESETS.map(p => ({ path: `${slugify(p.name)}/SKILL.md`, content: buildSkillMarkdown(p) }));
+      const filename = 'general-designs-skills.zip';
+      downloadBlobFile(filename, buildZipBlob(entries), `Downloaded ${filename} (${entries.length} folders)`);
+    }
+
+    function renderGallery() {
+      const q = gallerySearch.value.trim().toLowerCase();
+      const filtered = PRESETS.filter(p =>
+        (activeGalleryCat === 'All' || p.category === activeGalleryCat) &&
+        (!q || [p.name, p.code, p.category, p.era, p.desc].some(s => s.toLowerCase().includes(q))));
+      galleryGrid.innerHTML = filtered.map(p => {
+        const t = p.theme;
+        return `<div class="swatch-card ${(p.id - 1) === currentIndex ? 'current' : ''}" data-idx="${p.id - 1}">
+          <div class="swatch-preview" style="background:${escapeHtml(t.bg)};border-color:${escapeHtml(t.border)};">
+            <span style="font-family:${escapeHtml(t.fontHead)};color:${escapeHtml(t.text)};font-weight:800;font-size:15px;">Aa</span>
+            <div class="swatch-bars">
+              <div class="swatch-bar" style="height:10px;background:${escapeHtml(t.muted)};"></div>
+              <div class="swatch-bar" style="height:16px;background:${escapeHtml(t.accent2)};"></div>
+              <div class="swatch-bar" style="height:24px;background:${escapeHtml(t.accent)};"></div>
+            </div>
+          </div>
+          <div class="swatch-title">${escapeHtml(p.code)} · ${escapeHtml(p.name)}</div>
+          <div class="swatch-footer">
+            <div class="swatch-meta"><span>${escapeHtml(p.category)}</span><span>·</span><span>${escapeHtml(p.era)}</span></div>
+            <button type="button" class="swatch-export-btn" data-export-idx="${p.id - 1}" title="Download ${escapeHtml(getSkillFilename(p))}">⬇ SKILL.md</button>
+          </div>
+        </div>`;
+      }).join('');
+      galleryGrid.querySelectorAll('.swatch-card').forEach(c => c.addEventListener('click', () => {
+        renderPreset(Number(c.dataset.idx));
+        galleryModal.classList.remove('open');
+      }));
+      galleryGrid.querySelectorAll('.swatch-export-btn').forEach(b => b.addEventListener('click', e => {
+        e.stopPropagation();
+        exportPresetSkill(Number(b.dataset.exportIdx));
+      }));
+    }
+    function initGalleryCats() {
+      const cats = ['All', ...new Set(PRESETS.map(p => p.category))];
+      galleryCats.innerHTML = cats.map(c => `<button class="cat-pill ${c === 'All' ? 'active' : ''}" data-cat="${escapeHtml(c)}">${escapeHtml(c)}</button>`).join('');
+      galleryCats.querySelectorAll('.cat-pill').forEach(btn => btn.addEventListener('click', () => {
+        activeGalleryCat = btn.dataset.cat;
+        galleryCats.querySelectorAll('.cat-pill').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        renderGallery();
+      }));
+    }
+
+    selectEl.addEventListener('change', e => renderPreset(Number(e.target.value)));
+    document.getElementById('btn-prev').addEventListener('click', () => renderPreset(currentIndex - 1));
+    document.getElementById('btn-next').addEventListener('click', () => renderPreset(currentIndex + 1));
+    document.getElementById('btn-random').addEventListener('click', () => {
+      let r = Math.floor(Math.random() * PRESETS.length);
+      if (r === currentIndex) r = (r + 1) % PRESETS.length;
+      renderPreset(r);
+    });
+    undoBtn.addEventListener('click', undoLastView);
+    fitBtn.addEventListener('click', () => { autoFit = !autoFit; scheduleFit(); });
+    document.getElementById('btn-gallery').addEventListener('click', () => { galleryModal.classList.add('open'); renderGallery(); gallerySearch.focus(); });
+    document.getElementById('btn-export-skill').addEventListener('click', () => exportPresetSkill(currentIndex));
+    document.getElementById('btn-download-all-skill').addEventListener('click', exportAllPresetsSkill);
+    document.getElementById('btn-close-gallery').addEventListener('click', () => galleryModal.classList.remove('open'));
+    galleryModal.addEventListener('click', e => { if (e.target === galleryModal) galleryModal.classList.remove('open'); });
+    gallerySearch.addEventListener('input', renderGallery);
+    document.getElementById('btn-hide').addEventListener('click', () => {
+      explorerChrome.classList.add('hidden-bar'); floatingConsole.classList.add('hidden-bar'); restoreBtn.classList.add('visible'); scheduleFit();
+    });
+    restoreBtn.addEventListener('click', () => {
+      explorerChrome.classList.remove('hidden-bar'); floatingConsole.classList.remove('hidden-bar'); restoreBtn.classList.remove('visible'); scheduleFit();
+    });
+
+    // Draggable floating console
+    let consoleCustomPos = false;
+    function clampFloatingConsole() {
+      if (!consoleCustomPos || floatingConsole.classList.contains('hidden-bar')) return;
+      const r = floatingConsole.getBoundingClientRect();
+      floatingConsole.style.left = `${Math.min(Math.max(8, r.left), Math.max(8, window.innerWidth - r.width - 8))}px`;
+      floatingConsole.style.top = `${Math.min(Math.max(8, r.top), Math.max(8, window.innerHeight - r.height - 8))}px`;
+    }
+    let dragState = null;
+    consoleHandle.addEventListener('pointerdown', e => {
+      if (e.button !== 0 && e.pointerType === 'mouse') return;
+      const r = floatingConsole.getBoundingClientRect();
+      consoleCustomPos = true;
+      Object.assign(floatingConsole.style, { left: `${r.left}px`, top: `${r.top}px`, bottom: 'auto', transform: 'none' });
+      floatingConsole.classList.add('dragging');
+      consoleHandle.setPointerCapture(e.pointerId);
+      dragState = { id: e.pointerId, ox: e.clientX - r.left, oy: e.clientY - r.top, w: r.width, h: r.height };
+    });
+    consoleHandle.addEventListener('pointermove', e => {
+      if (!dragState || e.pointerId !== dragState.id) return;
+      floatingConsole.style.left = `${Math.min(Math.max(8, e.clientX - dragState.ox), Math.max(8, window.innerWidth - dragState.w - 8))}px`;
+      floatingConsole.style.top = `${Math.min(Math.max(8, e.clientY - dragState.oy), Math.max(8, window.innerHeight - dragState.h - 8))}px`;
+    });
+    const endDrag = e => {
+      if (!dragState || e.pointerId !== dragState.id) return;
+      floatingConsole.classList.remove('dragging');
+      if (consoleHandle.hasPointerCapture(e.pointerId)) consoleHandle.releasePointerCapture(e.pointerId);
+      dragState = null;
+    };
+    consoleHandle.addEventListener('pointerup', endDrag);
+    consoleHandle.addEventListener('pointercancel', endDrag);
+    consoleHandle.addEventListener('dblclick', () => {
+      consoleCustomPos = false;
+      Object.assign(floatingConsole.style, { left: '', top: '', bottom: '', transform: '' });
+    });
+
+    window.addEventListener('resize', () => { clampFloatingConsole(); scheduleFit(); });
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(scheduleFit).observe(explorerChrome);
+
+    document.addEventListener('keydown', e => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') {
+        if (e.key === 'Escape') galleryModal.classList.remove('open');
+        return;
+      }
+      const k = e.key.toLowerCase();
+      if (e.key === 'ArrowRight') renderPreset(currentIndex + 1);
+      else if (e.key === 'ArrowLeft') renderPreset(currentIndex - 1);
+      else if (k === 'r') document.getElementById('btn-random').click();
+      else if (k === 'z') undoLastView();
+      else if (k === 'a') document.getElementById('btn-gallery').click();
+      else if (k === 'e') exportPresetSkill(currentIndex);
+      else if (k === 'f') fitBtn.click();
+      else if (e.key === 'Escape') galleryModal.classList.remove('open');
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      initDropdown();
+      initGalleryCats();
+      renderPreset(0);
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(scheduleFit);
+    });
+    })();
+  </script>
+  <script src="../../js/loader.js" defer></script>
 </body>
 </html>

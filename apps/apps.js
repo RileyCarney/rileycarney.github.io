@@ -33,7 +33,7 @@
   const APP_DESCRIPTIONS = {
     'dashboard-design': 'A .HTML displaying dashboards, with each having their own SKILL.md file.',
     'website-design': 'A .HTML displaying websites, with each having their own SKILL.md file.',
-    'general-design': 'A .HTML cataloging design styles and formats across many disciplines, with descriptions.',
+    'general-design': 'A .HTML displaying design styles across many disciplines, with each having their own SKILL.md file.',
     'har-analyzer': 'An application that takes an imported .har file and displays it neatly within an .HTML form.',
     'rc-travel': 'An organizational tool for travel planning.',
     'rc-typing': 'An application where users can practice their typing and encrypt documents.'
@@ -43,7 +43,7 @@
   const APP_TAGS = {
     'dashboard-design': ['AI', 'UI', 'skill.md'],
     'website-design': ['AI', 'UI', 'skill.md'],
-    'general-design': ['Design', 'Reference'],
+    'general-design': ['AI', 'UI', 'skill.md'],
     'har-analyzer': ['Data Science', 'IT'],
     'rc-travel': ['Application', 'Organization'],
     'rc-typing': ['Application']
