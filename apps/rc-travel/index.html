@@ -2352,9 +2352,9 @@ function renderLocs(m){
    return;
   }
   listWrap.appendChild(g2(...vis.map(l=>{
-   const imgs=l.assets.filter(a=>a.type==='image');
+   const imgs=l.assets.filter(a=>a.type==='image'),addr=[l.city,l.stateCode&&RF.sm[l.stateCode]?.name].filter(Boolean).join(' · '),addrCopy=[l.city,l.stateCode&&RF.sm[l.stateCode]?.name].filter(Boolean).join(', ');
    return h('article.card.st',
-    rb(h('div',h('h3',l.name),dv('sm.mu',[l.city,l.stateCode&&RF.sm[l.stateCode]?.name].filter(Boolean).join(' · ')||'No region set')),rw(bdg(cap(l.category),'accent'),bdg(`${imgs.length} img${imgs.length===1?'':'s'}`,imgs.length?'ok':'muted'))),
+    rb(h('div',h('h3',l.name),addr?h('div.sm.mu',{style:{display:'flex',alignItems:'center',gap:'.35rem',flexWrap:'wrap'}},h('span',addr),h('button',{type:'button','aria-label':'Copy address',title:`Copy ${addrCopy}`,style:{border:'0',background:'transparent',boxShadow:'none',padding:'2px',minHeight:'0',color:'var(--d-text)',display:'inline-flex',alignItems:'center',justifyContent:'center',flexShrink:'0',cursor:'pointer'},on:{click:()=>copyTxt(addrCopy)}},copyIcon())):dv('sm.mu','No region set')),rw(bdg(cap(l.category),'accent'),bdg(`${imgs.length} img${imgs.length===1?'':'s'}`,imgs.length?'ok':'muted'))),
     dv('loc-body',
      imgs.length?dv('loc-strip',...imgs.slice(0,5).map(a=>h('img',{src:a.dataUrl,alt:a.name,title:a.name,on:{click:()=>openImgLightbox(l,a.id)}})),imgs.length>5?bdg(`+${imgs.length-5} more`,'info'):null):null,
      locVidBtns(l),
@@ -2528,12 +2528,43 @@ function stopDlg(t,day,st,defBlock='morning',defStartMin=null){
  let locId=s.locationId||'';
  const initHM=FIN(s.startMin)?minToHM(s.startMin):(FIN(defStartMin)?minToHM(defStartMin):'');
  const nm=ti('Stop name',s.name,120,true),bk=sel(RF.blks.map(b=>[b.id,b.l]),s.block,()=>{}),stT=h('input',{type:'time',step:'1800',value:initHM}),mn=ni(s.minutes||60,5,720,5),tr=ni(s.transitMin??'',0,600,null,'Auto'),op=h('input',{type:'time',value:s.open||''}),cl=h('input',{type:'time',value:s.close||''}),cd=ti('Mon, Tue, 2026-12-25',s.closedDates||'',120),la=ni(FIN(s.lat)?s.lat:'',-90,90,.0001,'39.7392'),ln=ni(FIN(s.lng)?s.lng:'',-180,180,.0001,'-104.9903'),bo=cbx(s.booking),ou=cbx(s.outdoor),df=cbx(s.dogFriendly);
- const locPick=LOCS.length?fld('Fill from Locations DB',sel([['','— Custom / Manual —'],...LOCS.map(l=>[l.id,`${l.name}${l.city?' ('+l.city+')':''}`])],locId,id=>{
-  locId=id;const l=LDB.get(id);if(!l)return;
-  nm.value=l.name;mn.value=String(l.minutes||60);op.value=l.open||'';cl.value=l.close||'';cd.value=l.closedDates||'';
-  la.value=FIN(l.lat)?String(l.lat):'';ln.value=FIN(l.lng)?String(l.lng):'';
-  bo.checked=!!l.booking;ou.checked=!!l.outdoor;df.checked=!!l.dogFriendly;
- })):null;
+ const locPick=(()=>{
+  if(!LOCS.length)return null;
+  const initL=locId?LDB.get(locId):null;
+  const lIn=h('input',{type:'text',autocomplete:'off',role:'combobox','aria-autocomplete':'list','aria-expanded':'false',placeholder:'Search for location...',value:initL?`${initL.name}${initL.city?' ('+initL.city+')':''}`:'',maxLength:'120'});
+  const lDd=h('div.map-dd',{role:'listbox',hidden:true});
+  let picked=!!initL,act=-1,matches=[];
+  const close=()=>{lDd.hidden=true;act=-1;lIn.setAttribute('aria-expanded','false')};
+  const syncAct=()=>{const bs=lDd.querySelectorAll('.map-dd-item');bs.forEach((b,i)=>b.classList.toggle('act',i===act));if(act>=0&&bs[act])bs[act].scrollIntoView({block:'nearest'})};
+  const applyLoc=l=>{
+   if(!l){locId='';lIn.value='';picked=false;close();return}
+   locId=l.id;lIn.value=`${l.name}${l.city?' ('+l.city+')':''}`;picked=true;close();
+   nm.value=l.name;mn.value=String(l.minutes||60);op.value=l.open||'';cl.value=l.close||'';cd.value=l.closedDates||'';
+   la.value=FIN(l.lat)?String(l.lat):'';ln.value=FIN(l.lng)?String(l.lng):'';
+   bo.checked=!!l.booking;ou.checked=!!l.outdoor;df.checked=!!l.dogFriendly;
+  };
+  const drawDD=()=>{
+   const q=lIn.value.trim().toLowerCase();
+   matches=(q?LOCS.filter(l=>[l.name,l.city,l.stateCode,...l.tags].join(' ').toLowerCase().includes(q)):LOCS).slice(0,40);
+   clr(lDd);act=-1;
+   if(!q)lDd.appendChild(h('button.map-dd-item',{type:'button',role:'option',on:{mousedown:e=>{e.preventDefault();applyLoc(null)}}},h('span','— Custom / Manual —')));
+   if(!matches.length){lDd.appendChild(dv('map-dd-empty','No matching locations.'))}
+   else matches.forEach(l=>lDd.appendChild(h('button.map-dd-item',{type:'button',role:'option',on:{mousedown:e=>{e.preventDefault();applyLoc(l)}}},h('span',{style:{overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}},l.name),l.city?h('span.map-dd-sub',l.city):null)));
+   lDd.hidden=false;lIn.setAttribute('aria-expanded','true');
+  };
+  const open=()=>{if(picked){lIn.value='';picked=false}drawDD()};
+  on(lIn,'focus',open);on(lIn,'click',open);
+  on(lIn,'input',()=>{picked=false;if(!lIn.value.trim())locId='';drawDD()});
+  on(lIn,'blur',()=>setTimeout(close,120));
+  on(lIn,'keydown',e=>{
+   const bs=lDd.querySelectorAll('.map-dd-item');
+   if(e.key==='ArrowDown'){e.preventDefault();if(lDd.hidden)drawDD();else if(bs.length){act=(act+1)%bs.length;syncAct()}}
+   else if(e.key==='ArrowUp'){e.preventDefault();if(!lDd.hidden&&bs.length){act=(act-1+bs.length)%bs.length;syncAct()}}
+   else if(e.key==='Enter'&&!lDd.hidden&&act>=0&&bs[act]){e.preventDefault();bs[act].dispatchEvent(new MouseEvent('mousedown'))}
+   else if(e.key==='Escape'&&!lDd.hidden){e.preventDefault();e.stopPropagation();close()}
+  });
+  return fld('Search for location...',dv('map-jump',lIn,lDd));
+ })();
  dlg(`${ed?'Edit':'Add'} Stop — ${day.date}`,[locPick,g2(fld('Name',nm),fld('Block',bk),fld('Start Time',stT),fld('Duration (m)',mn),fld('Transit (m)',tr),fld('Opens',op),fld('Closes',cl),fld('Lat',la),fld('Lng',ln)),fld('Closed Weekdays / Dates',cd),rw(h('label.cki',bo,'Booking required'),h('label.cki',ou,'Outdoor (daylight check)'),h('label.cki',df,'Dog friendly'))],[{l:'Cancel'},{l:ed?'Save':'Add',c:'bp',fn:()=>{const name=cln(nm.value,120);if(!name){tst('Enter stop name.');return false}const sm=pHM(stT.value);const c=SC.sStop({id:ed?st.id:uid('st'),name,block:sm!==null?blkForMin(sm):bk.value,startMin:sm,minutes:+mn.value,transitMin:tr.value===''?null:+tr.value,open:op.value,close:cl.value,closedDates:cd.value,lat:la.value===''?null:+la.value,lng:ln.value===''?null:+ln.value,booking:bo.checked,outdoor:ou.checked,dogFriendly:df.checked,locationId:locId});if(ed){const i=day.stops.findIndex(x=>x.id===st.id);if(i>=0)day.stops[i]=c}else day.stops.push(c);go()}}]);
 }
 function renderItin(m){
