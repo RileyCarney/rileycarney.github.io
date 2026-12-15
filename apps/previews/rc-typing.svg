@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" width="320" height="200">
+  <rect width="320" height="200" fill="#f0f0f0"/>
+  <!-- Outer frame -->
+  <rect x="8" y="8" width="304" height="184" fill="#ffffff" stroke="#000000" stroke-width="2"/>
+  <!-- Header bar -->
+  <rect x="10" y="10" width="300" height="20" fill="#003399"/>
+  <rect x="16" y="16" width="52" height="8" fill="#ffffff"/>
+  <!-- WPM badge -->
+  <rect x="242" y="13" width="60" height="14" fill="#ffffff" stroke="#000000" stroke-width="1"/>
+  <rect x="248" y="17" width="22" height="6" fill="#003399"/>
+  <rect x="274" y="17" width="22" height="6" fill="#cc3300"/>
+  <!-- Prompt box -->
+  <rect x="20" y="40" width="280" height="64" fill="#f0f0f0" stroke="#000000" stroke-width="1"/>
+  <!-- Typed text bars -->
+  <rect x="30" y="52" width="46" height="8" fill="#000000"/>
+  <rect x="82" y="52" width="58" height="8" fill="#000000"/>
+  <rect x="146" y="52" width="38" height="8" fill="#003399"/>
+  <!-- Active caret -->
+  <rect x="188" y="49" width="3" height="14" fill="#cc3300"/>
+  <!-- Remaining text bars -->
+  <rect x="195" y="52" width="54" height="8" fill="#9a9a9a"/>
+  <rect x="255" y="52" width="32" height="8" fill="#9a9a9a"/>
+  <rect x="30" y="70" width="72" height="8" fill="#9a9a9a"/>
+  <rect x="108" y="70" width="44" height="8" fill="#9a9a9a"/>
+  <rect x="158" y="70" width="66" height="8" fill="#9a9a9a"/>
+  <rect x="230" y="70" width="48" height="8" fill="#9a9a9a"/>
+  <rect x="30" y="88" width="54" height="8" fill="#9a9a9a"/>
+  <rect x="90" y="88" width="84" height="8" fill="#9a9a9a"/>
+  <!-- Keycap rows -->
+  <rect x="24" y="116" width="28" height="22" fill="#f0f0f0" stroke="#000000" stroke-width="1.5"/>
+  <rect x="56" y="116" width="28" height="22" fill="#f0f0f0" stroke="#000000" stroke-width="1.5"/>
+  <rect x="88" y="116" width="28" height="22" fill="#003399" stroke="#000000" stroke-width="1.5"/>
+  <rect x="120" y="116" width="28" height="22" fill="#f0f0f0" stroke="#000000" stroke-width="1.5"/>
+  <rect x="152" y="116" width="28" height="22" fill="#f0f0f0" stroke="#000000" stroke-width="1.5"/>
+  <rect x="184" y="116" width="28" height="22" fill="#cc3300" stroke="#000000" stroke-width="1.5"/>
+  <rect x="216" y="116" width="28" height="22" fill="#f0f0f0" stroke="#000000" stroke-width="1.5"/>
+  <rect x="248" y="116" width="48" height="22" fill="#f0f0f0" stroke="#000000" stroke-width="1.5"/>
+  <!-- Spacebar row -->
+  <rect x="24" y="144" width="44" height="22" fill="#f0f0f0" stroke="#000000" stroke-width="1.5"/>
+  <rect x="74" y="144" width="160" height="22" fill="#ffffff" stroke="#000000" stroke-width="1.5"/>
+  <rect x="240" y="144" width="56" height="22" fill="#f0f0f0" stroke="#000000" stroke-width="1.5"/>
+  <!-- Bottom status strip -->
+  <rect x="20" y="174" width="80" height="6" fill="#003399"/>
+  <rect x="108" y="174" width="60" height="6" fill="#4a4a4a"/>
+  <rect x="176" y="174" width="40" height="6" fill="#cc3300"/>
+</svg>
