@@ -8,7 +8,6 @@
   );
   var hasFreshEnter = false;
   var parsed = null;
-  var skipLoader = false;
 
   try {
     var winName = window.name || '';
@@ -24,7 +23,6 @@
         winTs = Number(winRaw);
       }
       if (winTs && Date.now() - winTs < 5000) {
-        skipLoader = true;
         if (winParsed) {
           parsed = winParsed;
           hasFreshEnter = true;
@@ -43,31 +41,12 @@
       if (ts && Date.now() - ts < 5000) {
         parsed = sessionParsed;
         hasFreshEnter = true;
-        skipLoader = true;
       } else {
         sessionStorage.removeItem('carnsi_enter_transition');
       }
     }
   } catch (_err2) {
     // Ignore storage/parse errors
-  }
-
-  if (!skipLoader && document.referrer) {
-    try {
-      var ref = new URL(document.referrer);
-      if (
-        ref.origin === window.location.origin &&
-        (/^\/(?:index\.html)?$/i.test(ref.pathname) || /\/apps\/[^/]+\//i.test(ref.pathname))
-      ) {
-        skipLoader = true;
-      }
-    } catch (_err3) {
-      // Ignore invalid referrer URLs
-    }
-  }
-
-  if (skipLoader) {
-    root.classList.add('skip-site-loader');
   }
 
   if (reducedMotion) {

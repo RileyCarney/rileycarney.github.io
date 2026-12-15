@@ -14,7 +14,7 @@ Personal website, ArXiv preprint-styled curriculum vitae, and client-side web ap
 
 ### `/` — Interactive Landing Page
 
-Entry stage (`index.html`, `css/landing.css`, `js/landing.js`, `css/loader.css`, `js/loader.js`) serving as the front door to `carn.si`:
+Entry stage (`index.html`, `css/landing.css`, `js/landing.js`, `js/loader.js`) serving as the front door to `carn.si`:
 
 - **Dark-Theme Visual Stage**: Renders a monochrome white emblem background (`assets/LogoReduced.jpg`) paired with a full-viewport 1D to 2D Hilbert curve transformation spelling out `carn.si`.
 - **Interactive Telemetry Control Strip**: Provides `1D` and `2D` endpoint controls alongside a scrubbable progress slider to inspect or control the curve transformation.
@@ -55,6 +55,7 @@ Dynamic launcher (`apps/index.html`, `apps/apps.css`, `apps/apps.js`, `apps/arri
 All applications run 100% client-side in the browser with no backend server:
 
 - **Dashboard Design Explorer** ([`apps/dashboard-design/100_dashboard_designs.html`](https://carn.si/apps/dashboard-design/100_dashboard_designs.html)) — Single-file explorer rendering one unified sample dataset across 100 distinct dashboard design philosophies, each paired with its own `SKILL.md` specification for AI agents.
+- **Website Design Explorer** ([`apps/website-design/100_website_designs.html`](https://carn.si/apps/website-design/100_website_designs.html)) — Single-file explorer rendering one unified sample brand website across 100 distinct website design philosophies and 14 layout archetypes, each paired with its own `SKILL.md` specification for AI agents.
 - **.har Analyzer & Sanitizer** ([`apps/har-analyzer/`](https://carn.si/apps/har-analyzer/)) — Client-side HTTP Archive (`.har`) inspector, issue detector, summary exporter, and configurable secret/PII sanitizer with browser export guides (includes unit tests in `apps/har-analyzer/test/har-analyzer.test.js`).
 - **Travel Planner (RC Travel)** ([`apps/rc-travel/`](https://carn.si/apps/rc-travel/)) — Offline-capable North America (US, Canada, Mexico) travel planner and map organizer bundling regional pixel/street maps and local manifests under `maps/`.
 - **Typist (rc-typing)** ([`apps/rc-typing/`](https://carn.si/apps/rc-typing/)) — Typing practice and WPM benchmark across prose, code, and symbol categories, featuring local run history, password-protected encrypted file vaults, and verifiable cryptographic `.json` completion certificates.
@@ -67,7 +68,7 @@ Structured `llms.txt` manifests provide concise, machine-readable context for AI
 
 - Root index: [`llms.txt`](llms.txt)
 - Section indexes: [`portfolio/llms.txt`](portfolio/llms.txt) and [`apps/llms.txt`](apps/llms.txt)
-- Per-application manifests: `apps/dashboard-design/llms.txt`, `apps/har-analyzer/llms.txt`, `apps/rc-travel/llms.txt`, and `apps/rc-typing/llms.txt`
+- Per-application manifests: `apps/dashboard-design/llms.txt`, `apps/website-design/llms.txt`, `apps/har-analyzer/llms.txt`, `apps/rc-travel/llms.txt`, and `apps/rc-typing/llms.txt`
 
 ---
 
@@ -83,15 +84,14 @@ rileycarney.github.io/
 ├── websiteAnimation.gif                     # Site animation preview asset
 ├── css/
 │   ├── landing.css                          # Landing stage styles
-│   └── loader.css                           # Shared page-loader styles
+│   └── loader.css                           # Shared /apps/ back-navigation transition styles
 ├── js/
 │   ├── landing.js                           # Logo processor, Hilbert curve renderer & controls
-│   └── loader.js                            # Shared page-loader controller
+│   └── loader.js                            # Shared /apps/ back-transition & file:// link helper
 ├── assets/
 │   ├── AGY-CLI-Blog---Wide.png              # Banner asset
 │   ├── LogoReduced.jpg                      # Emblem rendered in monochrome on landing page
 │   ├── apps-icon.png                        # Window transition icon for /apps/
-│   ├── logo-pixel.png                       # Loader emblem
 │   └── profile.jpg                          # Portrait photograph
 ├── portfolio/
 │   ├── index.html                           # ArXiv preprint CV (Schema.org Person JSON-LD)
@@ -113,6 +113,7 @@ rileycarney.github.io/
     ├── arrive.js                            # Pre-paint landing transition handoff
     ├── .Archive/is-it-true/                 # Archived truthiness quiz (excluded from hub)
     ├── dashboard-design/                    # 100 Dashboard Designs explorer + llms.txt
+    ├── website-design/                      # 100 Website Designs explorer + llms.txt
     ├── har-analyzer/                        # Client-side .har Analyzer & Sanitizer + tests
     ├── rc-travel/                           # Offline-capable North America Travel Planner
     └── rc-typing/                           # Typing benchmark, encrypted vaults & .json certs

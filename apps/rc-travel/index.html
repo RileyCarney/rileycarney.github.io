@@ -166,10 +166,12 @@ h1,h2,h3,h4,th,.kl,.bt,.ntab,.btn,.bg,.ring-in span{text-transform:uppercase;let
 .ov-cell:last-child{border-right:0}
 .ov-cell.out-mo{background:var(--d-surface2);opacity:.55}
 .ov-cell.is-today{outline:2px solid var(--d-accent);outline-offset:-2px}
+.ov-cell.is-today.hi-today{background:var(--is);outline:2.5px solid var(--in);outline-offset:-2.5px}
 .ov-cell.drag-over{background:var(--d-accent)!important;opacity:1!important}
 .ov-cell.drag-over .ov-day-num{color:var(--af)!important}
 .ov-day-num{font-family:var(--d-font-mono);font-size:.66rem;font-weight:700;color:var(--d-muted);line-height:1.1;user-select:none}
 .ov-cell.is-today .ov-day-num{color:var(--d-accent)}
+.ov-cell.is-today.hi-today .ov-day-num{background:var(--in);color:#ffffff;padding:1px 4px;display:inline-block;border-radius:var(--d-radius)}
 .ov-lanes{position:absolute;left:0;right:0;top:21px;pointer-events:none;display:flex;flex-direction:column;gap:3px;padding:0 2px;z-index:4}
 .ov-lane{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
 .ov-appt{pointer-events:auto;display:flex;align-items:center;gap:4px;min-width:0;height:22px;padding:0 5px;border:1.5px solid var(--d-border);border-left:4px solid var(--d-accent);background:var(--d-surface2);color:var(--d-text);font-size:.7rem;font-weight:700;cursor:grab;user-select:none;box-shadow:2px 2px 0 rgba(0,0,0,.35);overflow:hidden}
@@ -180,6 +182,13 @@ h1,h2,h3,h4,th,.kl,.bt,.ntab,.btn,.bg,.ring-in span{text-transform:uppercase;let
 .ov-cal.ov-dragging .ov-appt{pointer-events:none}
 .ov-appt-lbl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}
 .ov-appt-ed{border:0;background:transparent;box-shadow:none;padding:1px;min-height:0;color:var(--d-text);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0}
+.ov-cal-in.is-day{min-width:0}
+.ov-day-view{padding:.75rem;background:var(--d-surface);display:flex;flex-direction:column;gap:.65rem;min-height:180px}
+.ov-day-view.is-today{outline:2px solid var(--d-accent);outline-offset:-2px}
+.ov-day-view.is-today.hi-today{background:var(--is);outline:2.5px solid var(--in);outline-offset:-2.5px}
+.ov-wk-stops{display:flex;flex-direction:column;gap:3px;font-size:.64rem;line-height:1.25}
+.ov-wk-stop{padding:2px 4px;border-left:3px solid var(--d-accent2);background:var(--d-surface2);color:var(--d-text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ov-day-stop{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem;padding:.38rem .55rem;border:1.5px solid var(--d-border);border-left:4px solid var(--d-accent2);background:var(--d-surface2);font-size:.76rem}
 @media(max-width:760px){.map-split{grid-template-columns:1fr}.map-split .map-wrap{flex:none;height:320px;min-height:320px}}
 .map-ov{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .mpin{position:absolute;width:14px;height:14px;padding:0;border:2px solid #fff;outline:2px solid #0c0c0c;border-radius:50%;transform:translate(-50%,-50%);cursor:pointer;pointer-events:auto;box-shadow:0 1px 4px rgba(0,0,0,.75);z-index:2}
@@ -251,41 +260,146 @@ dialog.modal{color:var(--d-text);max-width:500px;width:calc(100% - 2rem);padding
 .loc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:.55rem}
 .loc-thumb{border:2px solid var(--d-border);background:var(--d-bg);display:flex;flex-direction:column;overflow:hidden}
 .loc-thumb img{width:100%;height:96px;object-fit:cover;display:block;cursor:pointer;background:#0c0c0c;border-bottom:1.5px solid var(--d-border)}
-.loc-strip{display:flex;gap:.35rem;flex-wrap:wrap;align-items:center}
-.loc-strip img{width:58px;height:44px;object-fit:cover;border:1.5px solid var(--d-border);cursor:pointer;background:#0c0c0c}
+.loc-strip{display:flex;gap:.45rem;flex-wrap:wrap;align-items:center;flex-shrink:0}
+.loc-strip img{width:176px;height:128px;object-fit:cover;border:1.5px solid var(--d-border);cursor:pointer;background:#0c0c0c}
 .loc-lb-img{max-width:100%;max-height:62vh;object-fit:contain;display:block;margin:0 auto;border:2px solid var(--d-border);background:#0c0c0c}
+.loc-body{display:flex;gap:.65rem;align-items:flex-start;flex-wrap:wrap}
+.loc-desc{flex:1;min-width:140px;margin:0}
+.loc-vid-col{display:flex;flex-direction:column;gap:.3rem;align-items:stretch;flex-shrink:0}
+.loc-vid-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:.25rem;padding:.24rem .45rem}
+.loc-vid-btn.is-empty{opacity:.35;filter:grayscale(1);color:var(--d-muted);cursor:default;pointer-events:none}
+.loc-att-cnt{position:absolute;top:-5px;right:-5px;min-width:15px;height:15px;padding:0 3px;font-size:.62rem;line-height:13px;text-align:center;font-family:var(--d-font-mono);font-weight:700;background:var(--d-accent);color:var(--af);border:1.5px solid var(--d-border);border-radius:var(--d-radius);pointer-events:none}
+.loc-vid-list{display:flex;flex-direction:column;gap:.5rem;max-height:58vh;overflow:auto}
+.loc-vid-item{display:flex;gap:.65rem;align-items:center;padding:.45rem;border:1.5px solid var(--d-border);background:var(--d-bg);text-decoration:none;color:var(--d-text)}
+.loc-vid-item:hover{border-color:var(--d-accent2);background:var(--d-surface2)}
+.loc-vid-thumb{width:96px;height:64px;flex-shrink:0;object-fit:cover;border:1.5px solid var(--d-border);background:#0c0c0c;display:flex;align-items:center;justify-content:center;color:var(--d-muted)}
+.loc-vid-meta{min-width:0;flex:1;display:flex;flex-direction:column;gap:.15rem}
+.loc-vid-url{font-size:.72rem;color:var(--d-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tbdg{position:fixed;right:.75rem;bottom:.75rem;z-index:50;width:24px;height:24px;display:block;user-select:none}.tbdg[hidden]{display:none}
 .toast{position:fixed;right:1rem;bottom:1rem;z-index:60;background:var(--d-accent);color:var(--af);border:2px solid var(--d-border);box-shadow:4px 4px 0 var(--d-accent2);padding:.5rem .85rem;font-size:.8rem;max-width:340px}
+.ui-dd-wrap{display:flex;flex-direction:column;gap:.45rem}
+.ui-dd-btn{display:flex;align-items:center;justify-content:space-between;gap:.6rem;width:100%;text-align:left;padding:.48rem .65rem}
+.ui-dd-panel{border:2px solid var(--d-border);background:var(--d-surface);padding:.6rem;box-shadow:4px 4px 0 var(--d-border);display:flex;flex-direction:column;gap:.55rem}
+.ui-dd-panel[hidden]{display:none}
+.ui-dd-bar{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem}
+.ui-sw-row{display:inline-flex;align-items:center;gap:3px;flex-shrink:0}
+.ui-sw{width:12px;height:12px;border:1px solid var(--d-border);display:inline-block;flex-shrink:0}
+.ui-row{cursor:pointer}.ui-row:hover td{background:var(--d-surface2)}.ui-row.is-sel td{background:var(--as)}
+.card.is-active{border-color:var(--d-accent2);box-shadow:6px 6px 0 var(--d-accent2)}
+.atlas-frame{border:3px solid var(--d-border);box-shadow:6px 6px 0 var(--d-border);background:#141414}
+html[data-ui="gartner"]{
+  --d-bg:#f5f7fa;
+  --d-surface:#ffffff;
+  --d-surface2:#eef2f7;
+  --d-text:#0f172a;
+  --d-muted:#475569;
+  --d-accent:#002856;
+  --d-accent2:#0072ce;
+  --d-border:#cbd5e1;
+  --d-font-head:'Inter',-apple-system,sans-serif;
+  --d-font-body:'Inter',-apple-system,sans-serif;
+  --d-font-mono:'IBM Plex Mono',monospace;
+  --d-radius:4px;
+  --d-shadow:none;
+  --ah:#001d40;--as:#e2eaf4;--af:#ffffff;
+  --ok:#15803d;--os:#ecfdf5;--wn:#b45309;--ws:#fffbeb;--dg:#b91c1c;--ds:#fef2f2;--in:#0072ce;--is:#eff6ff;
+}
+html[data-ui="gartner"] body{font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+html[data-ui="gartner"] h1,html[data-ui="gartner"] h2,html[data-ui="gartner"] h3,html[data-ui="gartner"] h4{text-transform:none;letter-spacing:-0.015em;color:var(--d-accent)}
+html[data-ui="gartner"] .ntab,html[data-ui="gartner"] .stab,html[data-ui="gartner"] .btn,html[data-ui="gartner"] .ch,html[data-ui="gartner"] .menu-item,html[data-ui="gartner"] .bg,html[data-ui="gartner"] .hn-tab,html[data-ui="gartner"] .seg button,html[data-ui="gartner"] .ring-in span{text-transform:none;letter-spacing:0}
+html[data-ui="gartner"] .kl,html[data-ui="gartner"] .bt,html[data-ui="gartner"] th,html[data-ui="gartner"] label.fld{text-transform:uppercase;letter-spacing:.05em}
+html[data-ui="gartner"] .hdr{background:var(--d-accent);color:#ffffff;border-bottom:3px solid var(--d-accent2)}
+html[data-ui="gartner"] .hdr .tpick,html[data-ui="gartner"] .hdr .seg,html[data-ui="gartner"] .hdr .btn{background:rgba(255,255,255,.12);color:#ffffff;border:1px solid rgba(255,255,255,.28);box-shadow:none}
+html[data-ui="gartner"] .hdr select option,html[data-ui="gartner"] .hdr select optgroup{background:var(--d-surface);color:var(--d-text)}
+html[data-ui="gartner"] .hdr .seg button{color:rgba(255,255,255,.8)}
+html[data-ui="gartner"] .hdr .seg button[aria-pressed="true"],html[data-ui="gartner"] .hdr .data-btn[aria-pressed="true"]{background:#ffffff;color:var(--d-accent);border-color:#ffffff}
+html[data-ui="gartner"] .hdr .back-lnk:hover,html[data-ui="gartner"] .hdr .btn:hover{background:var(--d-accent2);color:#ffffff;border-color:var(--d-accent2)}
+html[data-ui="gartner"] .nav{border-bottom:1px solid var(--d-border)}
+html[data-ui="gartner"] .ntab{color:var(--d-muted);font-weight:600;border-bottom:3px solid transparent}
+html[data-ui="gartner"] .ntab:hover{background:var(--d-surface2);color:var(--d-accent)}
+html[data-ui="gartner"] .ntab[aria-selected="true"]{background:transparent;color:var(--d-accent);border-bottom-color:var(--d-accent2);font-weight:700}
+html[data-ui="gartner"] .ncnt{border:1px solid var(--d-border);border-radius:3px}
+html[data-ui="gartner"] .subnav{border-bottom:1px solid var(--d-border);gap:.35rem;padding-bottom:.5rem}
+html[data-ui="gartner"] .stab{border:1px solid var(--d-border);box-shadow:none;border-radius:var(--d-radius);font-weight:600}
+html[data-ui="gartner"] .stab[aria-selected="true"]{background:var(--d-accent);color:#ffffff;border-color:var(--d-accent);box-shadow:none}
+html[data-ui="gartner"] .card,html[data-ui="gartner"] .dc,html[data-ui="gartner"] dialog.modal,html[data-ui="gartner"] .sub,html[data-ui="gartner"] .kb,html[data-ui="gartner"] .btn,html[data-ui="gartner"] .ch,html[data-ui="gartner"] .bn,html[data-ui="gartner"] .ring,html[data-ui="gartner"] .toast,html[data-ui="gartner"] .menu-pop,html[data-ui="gartner"] .map-dd,html[data-ui="gartner"] .wk-ev-abs,html[data-ui="gartner"] .ov-appt,html[data-ui="gartner"] .atlas-frame{box-shadow:none}
+html[data-ui="gartner"] .card,html[data-ui="gartner"] .dc,html[data-ui="gartner"] dialog.modal{border:1px solid var(--d-border);border-top:4px solid var(--d-accent)}
+html[data-ui="gartner"] .card.is-active{border-color:var(--d-accent2);border-top:4px solid var(--d-accent2);box-shadow:none}
+html[data-ui="gartner"] .sub,html[data-ui="gartner"] .seg,html[data-ui="gartner"] .ci,html[data-ui="gartner"] .fi,html[data-ui="gartner"] .srw,html[data-ui="gartner"] .bn,html[data-ui="gartner"] .menu-pop,html[data-ui="gartner"] .map-dd,html[data-ui="gartner"] .tw,html[data-ui="gartner"] .loc-thumb,html[data-ui="gartner"] .loc-strip img,html[data-ui="gartner"] .loc-lb-img,html[data-ui="gartner"] .loc-vid-item,html[data-ui="gartner"] .loc-vid-thumb,html[data-ui="gartner"] .hn-tabs{border:1px solid var(--d-border)}
+html[data-ui="gartner"] .kb{border:1px solid var(--d-border);border-top:3px solid var(--d-accent2);background:var(--d-surface)}
+html[data-ui="gartner"] .sh{border-bottom:3px solid var(--d-accent);padding-bottom:.6rem}
+html[data-ui="gartner"] .dh{border-bottom:1px solid var(--d-border)}
+html[data-ui="gartner"] .btn{font-weight:600;border:1px solid var(--d-border)}
+html[data-ui="gartner"] .btn:hover{border-color:var(--d-accent2);color:var(--d-accent)}
+html[data-ui="gartner"] .btn:active:not(:disabled){transform:none;box-shadow:none}
+html[data-ui="gartner"] .bp{background:var(--d-accent);color:#ffffff;border-color:var(--d-accent)}
+html[data-ui="gartner"] .bp:hover{background:var(--d-accent2);border-color:var(--d-accent2);color:#ffffff}
+html[data-ui="gartner"] .bgh{border-color:transparent}
+html[data-ui="gartner"] input,html[data-ui="gartner"] select,html[data-ui="gartner"] textarea{background:var(--d-surface);border:1px solid var(--d-border)}
+html[data-ui="gartner"] .ch{border:1px solid var(--d-border);font-weight:600}
+html[data-ui="gartner"] .ch[aria-pressed="true"],html[data-ui="gartner"] .ch.on{background:var(--d-accent);border-color:var(--d-accent);color:#ffffff}
+html[data-ui="gartner"] .pt{height:8px;border:1px solid var(--d-border)}
+html[data-ui="gartner"] .ring,html[data-ui="gartner"] .ring-in{border-radius:50%;border:1px solid var(--d-border)}
+html[data-ui="gartner"] .bg{border:1px solid var(--d-border)}
+html[data-ui="gartner"] th{background:var(--d-surface2);color:var(--d-accent);border-bottom:2px solid var(--d-accent);border-right:1px solid var(--d-border);font-weight:600}
+html[data-ui="gartner"] td{border-bottom:1px solid var(--d-border);border-right:1px solid var(--d-border)}
+html[data-ui="gartner"] th:last-child,html[data-ui="gartner"] td:last-child{border-right:0}
+html[data-ui="gartner"] tr:last-child td{border-bottom:0}
+html[data-ui="gartner"] .map-wrap{border:1px solid var(--d-border);border-radius:var(--d-radius)}
+html[data-ui="gartner"] .map-hud .kb,html[data-ui="gartner"] .map-lpanel,html[data-ui="gartner"] .map-gal,html[data-ui="gartner"] .map-ctrls,html[data-ui="gartner"] .map-tip,html[data-ui="gartner"] .map-scale,html[data-ui="gartner"] .map-layer,html[data-ui="gartner"] .map-pins{background:rgba(255,255,255,.94);color:var(--d-text);border:1px solid var(--d-border);box-shadow:none;border-radius:var(--d-radius)}
+html[data-ui="gartner"] .map-hud .kb{border-top:2px solid var(--d-accent2)}
+html[data-ui="gartner"] .map-hud .kb .kv,html[data-ui="gartner"] .map-lbody .lval{color:var(--d-accent)}
+html[data-ui="gartner"] .map-lbody{color:var(--d-text)}
+html[data-ui="gartner"] .map-ltabs,html[data-ui="gartner"] .map-gal-hdr{border-bottom:1px solid var(--d-border)}
+html[data-ui="gartner"] .map-ltab{border-right:1px solid var(--d-border)}
+html[data-ui="gartner"] .map-ltab:last-child{border-right:0}
+html[data-ui="gartner"] .map-ltab.act{background:var(--d-accent);color:#ffffff}
+html[data-ui="gartner"] .map-gal-item{background:var(--d-surface);border:1px solid var(--d-border);border-radius:var(--d-radius)}
+html[data-ui="gartner"] .map-gal-cap{color:var(--d-text)}
+html[data-ui="gartner"] .map-scale-bar{border-color:var(--d-accent)}
+html[data-ui="gartner"] .mpin-lbl{background:rgba(255,255,255,.94);color:var(--d-text);border:1px solid var(--d-border);box-shadow:none;border-radius:var(--d-radius)}
+html[data-ui="gartner"] .map-ctrls .btn{background:var(--d-surface2);color:var(--d-text);border-width:1px}
+html[data-ui="gartner"] .map-ctrls .btn:hover,html[data-ui="gartner"] .map-ctrls .btn.bp{background:var(--d-accent);color:#ffffff;border-color:var(--d-accent)}
+html[data-ui="gartner"] .hn-tab{border-right:1px solid var(--d-border);font-weight:600}
+html[data-ui="gartner"] .hn-tab:last-child{border-right:0}
+html[data-ui="gartner"] .hn-tab.act{background:var(--d-accent);color:#ffffff}
+html[data-ui="gartner"] .kb-col{border:1px solid var(--d-border);border-top:3px solid var(--d-accent);border-radius:var(--d-radius)}
+html[data-ui="gartner"] .kb-col.drag-over{border-color:var(--d-accent2);box-shadow:none}
+html[data-ui="gartner"] .kb-col-hdr{border-bottom:1px solid var(--d-border);color:var(--d-accent)}
+html[data-ui="gartner"] .kb-card{border:1px solid var(--d-border);border-radius:var(--d-radius)}
+html[data-ui="gartner"] .wk-vscroll,html[data-ui="gartner"] .ov-cal{border:1px solid var(--d-border);border-radius:var(--d-radius)}
+html[data-ui="gartner"] .wk-hdr-cell{border-right:1px solid var(--d-border);border-bottom:1px solid var(--d-border)}
+html[data-ui="gartner"] .wk-time-col{border-right:1px solid var(--d-border)}
+html[data-ui="gartner"] .wk-col{border-right:1px solid var(--d-border)}
+html[data-ui="gartner"] .wk-ev-abs,html[data-ui="gartner"] .ov-appt{background:var(--d-surface);border:1px solid var(--d-border);border-left:3px solid var(--d-accent2);border-radius:3px}
+html[data-ui="gartner"] .wk-ev-abs.blk-morning{border-left-color:#b45309}
+html[data-ui="gartner"] .wk-ev-abs.blk-afternoon{border-left-color:#0072ce}
+html[data-ui="gartner"] .wk-ev-abs.blk-evening{border-left-color:#002856}
+html[data-ui="gartner"] .ov-appt.sel{border-color:var(--d-accent2);box-shadow:none}
+html[data-ui="gartner"] .ov-dow-row{border-bottom:1px solid var(--d-border)}
+html[data-ui="gartner"] .ov-wk{border-bottom:1px solid var(--d-border)}
+html[data-ui="gartner"] .ov-day-stop{border:1px solid var(--d-border);border-left:3px solid var(--d-accent2);background:var(--d-surface);border-radius:3px}
+html[data-ui="gartner"] .atlas-frame{border:1px solid var(--d-border);border-radius:var(--d-radius);background:var(--d-surface)}
+html[data-ui="gartner"] .ui-dd-panel{border:1px solid var(--d-border);border-radius:var(--d-radius);box-shadow:none}
+html[data-ui="gartner"] .ui-sw{border-radius:2px}
+html[data-ui="gartner"] .toast{background:var(--d-accent);color:#ffffff;border:1px solid var(--d-accent2)}
 .pr-only{display:none}
+@media(max-width:760px){
+ .hdr .hctl{width:100%;justify-content:space-between}
+ .hdr .tpick{order:-1;flex:1 0 100%;width:100%;min-width:0}
+}
 @media print{body{background:#fff;color:#000;font-size:10.5pt}.hdr,.nav,.tbdg,.toast,#storage-banner,main,dialog{display:none!important}.pr-only{display:block!important}.pr-s{break-inside:avoid;margin-bottom:10pt;border:1px solid #bbb;padding:8pt;border-radius:4pt}.pr-s h2{font-size:12pt;border-bottom:1px solid #999;padding-bottom:3pt;margin-bottom:5pt}.pr-b{display:inline-block;width:9pt;height:9pt;border:1px solid #333;margin-right:4pt;vertical-align:middle;text-align:center;line-height:8.5pt;font-size:8pt}table{font-size:9pt}th,td{border-color:#bbb;padding:3pt 5pt}}
 </style>
 <link rel="stylesheet" href="../../css/loader.css" />
 </head>
 <body>
-<div id="site-loader" class="site-loader" role="status" aria-live="polite" aria-label="Loading page">
-  <div class="site-loader-center">
-    <div class="site-loader-icon-wrap">
-      <img src="../../assets/logo-pixel.png" alt="Loading" class="site-loader-icon" width="64" height="64" />
-    </div>
-    <div class="site-loader-bar" aria-hidden="true">
-      <span class="site-loader-bar-seg"></span>
-      <span class="site-loader-bar-seg"></span>
-      <span class="site-loader-bar-seg"></span>
-      <span class="site-loader-bar-seg"></span>
-      <span class="site-loader-bar-seg"></span>
-      <span class="site-loader-bar-seg"></span>
-    </div>
-    <div class="site-loader-label">Loading...</div>
-  </div>
-</div>
 <a href="#app-main" class="skip">Skip to main content</a>
 <header class="hdr"><div class="hin">
  <div class="hctl">
   <a href="../" class="btn back-lnk" aria-label="Back to apps" title="Back to apps"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg></a>
   <label class="sr" for="hdr-trip-select">Active trip</label>
   <select id="hdr-trip-select" class="tpick" aria-label="Select active trip"></select>
-  <div class="seg" role="group" aria-label="Measurement units"><button type="button" id="unit-imperial" aria-pressed="true" title="Fahrenheit, fl oz, miles, mpg">Imperial</button><button type="button" id="unit-metric" aria-pressed="false" title="Celsius, ml, km, L/100km">Metric</button></div>
-  <button type="button" id="btn-data" class="btn data-btn" aria-pressed="false" title="Data, export, import &amp; privacy">Data</button>
+  <button type="button" id="btn-data" class="btn data-btn" aria-pressed="false" title="Settings, preferences, export, import &amp; privacy">Settings</button>
  </div>
 </div></header>
 <nav class="nav" aria-label="Primary travel planner sections"><div id="nav-tabs" class="nl" role="tablist"></div></nav>
@@ -429,7 +543,17 @@ const U={
  usd:n=>FIN(n)?'$'+M.round(n).toLocaleString('en-US'):'$0',usd2:n=>FIN(n)?'$'+n.toFixed(2):'$0.00'
 };
 // Security
-const SKEY='rc_travel_v1',MAXB=2*1024*1024,MAX_IMG_B64=6*1024*1024,MAX_LOC_JSON=50*1024*1024,LOC_CATS=['landmark','food','lodging','nature','culture','transit','other'],IMG_DATA_RE=/^data:image\/(png|jpeg|jpg|gif|webp|avif|bmp);base64,[A-Za-z0-9+/=]+$/i;
+const SKEY='rc_travel_v1',MAXB=2*1024*1024,MAX_IMG_B64=6*1024*1024,MAX_LOC_JSON=50*1024*1024,LOC_CATS=['landmark','food','lodging','nature','culture','transit','other'],BK_CATS=['lodging','flight','car','rail','activity','dining','other'],BK_CAT_L={lodging:'Lodging',flight:'Flight',car:'Car Rental',rail:'Rail / Transit',activity:'Activity',dining:'Dining',other:'Other'},TRAVEL_SITES=[
+ {site:'Direct (Hotel / Airline)',bestFor:'Loyalty status, upgrades & direct support',fees:'Low — no OTA markup',cancel:'Flexible direct rate tiers',perks:'Points, free Wi-Fi, priority rebooking',notes:'Often matches OTA rates; easiest to modify or cancel directly.'},
+ {site:'Booking.com',bestFor:'Hotels, apartments & wide global inventory',fees:'Taxes often shown at checkout',cancel:'Strong free-cancellation filter',perks:'Genius tier discounts (10–20%)',notes:'Check if resort/local fees are included before comparing total.'},
+ {site:'Expedia',bestFor:'Flight + hotel bundles & package savings',fees:'Resort/bag fees vary by partner',cancel:'24h free cancel on most packages',perks:'One Key Cash across Expedia/Hotels/Vrbo',notes:'Bundles can undercut standalone prices; verify seat selection.'},
+ {site:'Hotels.com',bestFor:'Frequent hotel stays & straightforward rewards',fees:'Taxes & resort fees at checkout',cancel:'Free cancellation on refundable rates',perks:'One Key Cash + VIP Access perks',notes:'Watch Member Price vs. non-refundable teaser rates.'},
+ {site:'Airbnb',bestFor:'Multi-room stays, cabins & kitchens',fees:'Service + cleaning fees added before tax',cancel:'Host-set (Flexible / Moderate / Strict)',perks:'Long-stay weekly/monthly discounts',notes:'Always compare total with cleaning & service fees included.'},
+ {site:'Google Travel',bestFor:'Fast price baseline & calendar tracking',fees:'Links out to airlines & OTAs',cancel:'Depends on selected booking partner',perks:'Price history & "typical price" gauge',notes:'Great starting benchmark before booking direct or via OTA.'},
+ {site:'Kayak',bestFor:'Multi-site meta-search for flights & rental cars',fees:'Shows estimated carry-on/bag fees',cancel:'Depends on underlying provider',perks:'Hacker Fares & price drop alerts',notes:'Verify baggage & seat fees on low-cost carrier redirects.'},
+ {site:'Priceline',bestFor:'Last-minute hotel & rental car deals',fees:'Taxes + Express Deal fees at checkout',cancel:'Standard rates flexible; Express non-refundable',perks:'VIP tiers & Express Deal discounts',notes:'Express Deals hide exact property/agency until paid.'},
+ {site:'Tripadvisor',bestFor:'Tours, timed tickets & attraction reviews',fees:'Includes Viator partner fees',cancel:'Many tours free cancel up to 24h prior',perks:'Verified traveler photos & timing tips',notes:'Compare attraction tickets against venue direct box office.'}
+],IMG_DATA_RE=/^data:image\/(png|jpeg|jpg|gif|webp|avif|bmp);base64,[A-Za-z0-9+/=]+$/i;
 const cln=(v,m=160)=>typeof v==='string'?v.replace(CTL,'').trim().slice(0,m):'';
 const sBody=(v,m=2000)=>typeof v==='string'?v.replace(CTL,'').slice(0,m):'';
 const clamp=(v,lo,hi,fb)=>{const n=+v;return FIN(n)?M.min(hi,M.max(lo,n)):fb},rC=(v,lo,hi,fb)=>M.round(clamp(v,lo,hi,fb));
@@ -443,6 +567,26 @@ const SC={
  pii(t){if(typeof t!=='string'||!t)return[];const o=[];if(/\b\d{3}-\d{2}-\d{4}\b/.test(t))o.push('Possible SSN');for(const c of(t.match(/(?:\d[\s-]?){13,19}/g)||[]))if(this.luhn(c.replace(/\D/g,''))){o.push('Possible payment card');break}if(/\b(?:passport|driver'?s?\s*licen[cs]e|dl|id|ssn|cvv|pin)\s*(?:#|no\.?|num(?:ber)?|:)[\s:]*[A-Z0-9-]{4,}/i.test(t))o.push('Possible ID/PIN number');return o},
  band:hi=>hi<=5?'cold':hi<=15?'cool':hi<=24?'mild':hi<=31?'warm':'hot',
  sStop(st){const s=st&&typeof st==='object'?st:{},la=s.lat===''||s.lat==null?null:clamp(s.lat,-90,90,null),ln=s.lng===''||s.lng==null?null:clamp(s.lng,-180,180,null),sm=typeof s.startMin==='boolean'||s.startMin===''||s.startMin==null||!FIN(+s.startMin)?null:rC(s.startMin,0,1410,0);return{id:idO(s,'st'),name:cln(s.name,120),block:pick(s.block,['morning','afternoon','evening'],'morning'),startMin:sm,minutes:rC(s.minutes,5,720,60),lat:FIN(la)?la:null,lng:FIN(ln)?ln:null,open:pHM(s.open)!==null?s.open.trim():'',close:pHM(s.close)!==null?s.close.trim():'',closedDates:cln(s.closedDates,120),booking:!!s.booking,outdoor:!!s.outdoor,dogFriendly:!!s.dogFriendly,transitMin:s.transitMin===''||s.transitMin==null?null:rC(s.transitMin,0,600,0),locationId:cleanId(s.locationId,48)||''}},
+ sUrl(raw){
+  const s=typeof raw==='string'?raw.trim().slice(0,600):'';
+  if(!s)return'';
+  const c=/^[a-z][a-z0-9+.-]*:/i.test(s)?s:`https://${s.replace(/^\/+/,'')}`;
+  try{const u=new URL(c);return(u.protocol==='https:'||u.protocol==='http:')&&u.hostname?u.href:''}catch(_){return''}
+ },
+ sVideo(raw){
+  if(typeof raw==='string')raw={url:raw};
+  if(!raw||typeof raw!=='object')return null;
+  const url=this.sUrl(raw.url||raw.link||raw.href);
+  if(!url)return null;
+  const tbRaw=typeof raw.thumbnail==='string'?raw.thumbnail.trim():typeof raw.thumb==='string'?raw.thumb.trim():typeof raw.dataUrl==='string'?raw.dataUrl.trim():'';
+  const thumbnail=tbRaw&&tbRaw.length<=MAX_IMG_B64&&IMG_DATA_RE.test(tbRaw)?tbRaw:'';
+  return{id:idO(raw,'vid'),title:cln(raw.title||raw.name||'',140),url,thumbnail,addedAt:cln(raw.addedAt,40)||new Date().toISOString()};
+ },
+ sVideos(val){
+  if(Array.isArray(val))return sArr(val,30,x=>this.sVideo(x)).filter(Boolean);
+  if(typeof val==='string'){const v=this.sVideo(val);return v?[v]:[]}
+  return[];
+ },
  sAsset(raw){
   if(!raw||typeof raw!=='object')return null;
   const type=pick(raw.type,['image','note','doc'],'note'),id=idO(raw,'ast'),addedAt=cln(raw.addedAt,40)||new Date().toISOString();
@@ -459,19 +603,28 @@ const SC={
  sLoc(raw){
   const r=raw&&typeof raw==='object'?raw:{},la=r.lat===''||r.lat==null?null:clamp(r.lat,-90,90,null),ln=r.lng===''||r.lng==null?null:clamp(r.lng,-180,180,null),now=new Date().toISOString();
   const tags=Array.isArray(r.tags)?[...new Set(r.tags.map(t=>cln(t,40)).filter(Boolean))].slice(0,15):[];
-  return{id:cleanId(r.id,48)||uid('loc'),name:cln(r.name,120)||'Unnamed Location',category:pick(r.category,LOC_CATS,'landmark'),stateCode:typeof r.stateCode==='string'&&RF.sm[r.stateCode]?r.stateCode:'',city:cln(r.city,120),lat:FIN(la)?la:null,lng:FIN(ln)?ln:null,open:pHM(r.open)!==null?r.open.trim():'',close:pHM(r.close)!==null?r.close.trim():'',closedDates:cln(r.closedDates,120),minutes:rC(r.minutes,5,720,60),booking:!!r.booking,outdoor:!!r.outdoor,dogFriendly:!!r.dogFriendly,tags,notes:sBody(r.notes||'',4000),assets:sArr(r.assets,60,x=>this.sAsset(x)).filter(Boolean),createdAt:cln(r.createdAt,40)||now,updatedAt:cln(r.updatedAt,40)||now};
+  return{id:cleanId(r.id,48)||uid('loc'),name:cln(r.name,120)||'Unnamed Location',category:pick(r.category,LOC_CATS,'landmark'),stateCode:typeof r.stateCode==='string'&&RF.sm[r.stateCode]?r.stateCode:'',city:cln(r.city,120),lat:FIN(la)?la:null,lng:FIN(ln)?ln:null,open:pHM(r.open)!==null?r.open.trim():'',close:pHM(r.close)!==null?r.close.trim():'',closedDates:cln(r.closedDates,120),minutes:rC(r.minutes,5,720,60),booking:!!r.booking,outdoor:!!r.outdoor,dogFriendly:!!r.dogFriendly,tags,notes:sBody(r.notes||'',4000),assets:sArr(r.assets,60,x=>this.sAsset(x)).filter(Boolean),instagram:this.sVideos(r.instagram??r.Instagram),youtube:this.sVideos(r.youtube??r.youTube??r.YouTube),createdAt:cln(r.createdAt,40)||now,updatedAt:cln(r.updatedAt,40)||now};
  },
  syncDays(s,e,map){const sp=M.max(0,M.min(89,dD(s,e)||0)),o=[];for(let i=0;i<=sp;i++){const date=aD(s,i),p=map?.[date];o.push({date,bufferMin:rC(p?.bufferMin,0,480,60),stops:sArr(p?.stops,30,x=>this.sStop(x)).filter(x=>x.name)})}return o},
  sTrav(raw){const t=raw&&typeof raw==='object'?raw:{};return{idType:pick(t.idType,['drivers-license','state-id','passport','passport-card','military-dhs'],'drivers-license'),idExpiry:isYMD(t.idExpiry)?t.idExpiry:'',realId:!!t.realId,hasPassport:!!t.hasPassport,healthNote:sBody(t.healthNote||'',600),ins:{provider:cln(t.ins?.provider,100),plan:cln(t.ins?.plan,100),phone:cln(t.ins?.phone,40),notes:sBody(t.ins?.notes||'',600)},meds:sArr(t.meds,60,m=>({id:idO(m,'med'),name:cln(m?.name,100),note:cln(m?.note,160),carryOn:m?m.carryOn!==false:true})).filter(m=>m.name),cards:sArr(t.cards,20,c=>({id:idO(c,'crd'),label:cln(c?.label,80),role:pick(c?.role,['primary','backup','debit'],'primary')})).filter(c=>c.label)}},
+ sBooking(raw){
+  if(!raw||typeof raw!=='object')return null;
+  const quotes=sArr(raw.quotes,20,q=>{
+   if(!q||typeof q!=='object')return null;
+   const site=cln(q.site,80);if(!site)return null;
+   return{id:idO(q,'qt'),site,price:clamp(q.price,0,1e6,0),fees:clamp(q.fees,0,1e6,0),refundable:q.refundable!==false,perks:cln(q.perks,160)};
+  }).filter(Boolean);
+  return{id:idO(raw,'bk'),name:cln(raw.name,120)||'Unnamed Booking',category:pick(raw.category,BK_CATS,'lodging'),cost:clamp(raw.cost,0,1e6,0),address:cln(raw.address,200),date:isYMD(raw.date)?raw.date:'',time:pHM(raw.time)!==null?raw.time.trim():'',site:cln(raw.site,80)||'Direct',status:pick(raw.status,['confirmed','pending','cancelled'],'confirmed'),confCode:cln(raw.confCode,60),notes:sBody(raw.notes||'',600),quotes};
+ },
  sTrip(raw){
   const r=raw&&typeof raw==='object'?raw:{},start=isYMD(r.start)?r.start:aD(tdy(),21);
   let end=isYMD(r.end)?r.end:aD(start,4);if(dD(start,end)<0)end=start;if(dD(start,end)>89)end=aD(start,89);
   const states=Array.isArray(r.states)?[...new Set(r.states.filter(s=>typeof s==='string'&&RF.sm[s]))].slice(0,15):['CA'];if(!states.length)states.push('CA');
   const dc=RF.sm[states[0]].climate[sea(start)],cm=r.climate||{},dr=r.drive||{},mo=r.money||{},lowC=clamp(cm.lowC,-50,55,dc.lowC),highC=M.max(lowC,clamp(cm.highC,-45,60,dc.highC)),dm=O.create(null);
   if(Array.isArray(r.days))for(const d of r.days.slice(0,90))if(d&&isYMD(d.date))dm[d.date]=d;
-  return{id:cleanId(r.id,48)||uid('trp'),name:cln(r.name,100)||'Untitled Trip',status:pick(r.status,['active','archived','template'],'active'),states,cityNotes:cln(r.cityNotes,200),start,end,transport:pick(r.transport,['fly','drive','train'],'fly'),party:rC(r.party,1,20,1),vibe:Array.isArray(r.vibe)?[...new Set(r.vibe.filter(v=>RF.vibes.includes(v)))]:['food','culture'],pace:pick(r.pace,['relaxed','balanced','packed'],'balanced'),laundry:!!r.laundry,lodging:pick(r.lodging,RF.lodg,'hotel'),climate:{band:pick(cm.band,['cold','cool','mild','warm','hot'],this.band(highC)),lowC,highC,rainPct:rC(cm.rainPct,0,100,dc.rainPct)},money:{dailyBudget:clamp(mo.dailyBudget,0,1e5,150),cashPct:rC(mo.cashPct,0,100,15),prepaidCost:clamp(mo.prepaidCost,0,5e5,0),healthInNetwork:mo.healthInNetwork!==false,rentalCar:!!mo.rentalCar,ownAutoCoversRental:!!mo.ownAutoCoversRental,cardHasCDW:!!mo.cardHasCDW},drive:{km:clamp(dr.km,0,5e4,400),kmPerL:clamp(dr.kmPerL,1,100,11.9),pricePerL:clamp(dr.pricePerL,0,20,.95)},needs:sArr(r.needs,80,n=>({id:idO(n,'nd'),type:cln(n?.type,60)||'Item',note:cln(n?.note,200),done:!!n?.done,status:pick(n?.status,['todo','doing','done'],n?.done?'done':'todo')})),docs:sArr(r.docs,80,d=>({id:idO(d,'dc'),name:cln(d?.name,100),digital:!!d?.digital,separate:!!d?.separate,carryOn:!!d?.carryOn})).filter(d=>d.name),checklist:sArr(r.checklist,200,c=>({id:idO(c,'ck'),category:pick(c?.category,['docs','money','packing','tech','offline','local','timeline'],'timeline'),title:cln(c?.title,160),dueOffsetDays:rC(c?.dueOffsetDays,-365,90,-1),done:!!c?.done,status:pick(c?.status,['todo','doing','done'],c?.done?'done':'todo'),critical:!!c?.critical})).filter(c=>c.title),packing:sArr(r.packing,300,p=>({id:idO(p,'pk'),name:cln(p?.name,100),qty:rC(p?.qty,1,99,1),category:pick(p?.category,['clothing','toiletries','tech','essentials','driving','organization','gear'],'essentials'),carryOnOnly:!!p?.carryOnOnly,bag:pick(p?.bag,[CO,'checked'],CO),ml:clamp(p?.ml,0,5000,0),packed:!!p?.packed,generated:!!p?.generated})).filter(p=>p.name),notes:sArr(r.notes,60,n=>({id:idO(n,'nt'),title:cln(n?.title,100)||'Note',body:sBody(n?.body,2000)})),closures:sArr(r.closures,60,c=>({id:idO(c,'cl'),date:isYMD(c?.date)?c.date:'',name:cln(c?.name,100)})).filter(c=>c.date&&c.name),days:this.syncDays(start,end,dm)}
+  return{id:cleanId(r.id,48)||uid('trp'),name:cln(r.name,100)||'Untitled Trip',status:pick(r.status,['active','archived','template'],'active'),states,cityNotes:cln(r.cityNotes,200),start,end,transport:pick(r.transport,['fly','drive','train'],'fly'),party:rC(r.party,1,20,1),vibe:Array.isArray(r.vibe)?[...new Set(r.vibe.filter(v=>RF.vibes.includes(v)))]:['food','culture'],pace:pick(r.pace,['relaxed','balanced','packed'],'balanced'),laundry:!!r.laundry,lodging:pick(r.lodging,RF.lodg,'hotel'),climate:{band:pick(cm.band,['cold','cool','mild','warm','hot'],this.band(highC)),lowC,highC,rainPct:rC(cm.rainPct,0,100,dc.rainPct)},money:{dailyBudget:clamp(mo.dailyBudget,0,1e5,150),cashPct:rC(mo.cashPct,0,100,15),prepaidCost:clamp(mo.prepaidCost,0,5e5,0),healthInNetwork:mo.healthInNetwork!==false,rentalCar:!!mo.rentalCar,ownAutoCoversRental:!!mo.ownAutoCoversRental,cardHasCDW:!!mo.cardHasCDW},drive:{km:clamp(dr.km,0,5e4,400),kmPerL:clamp(dr.kmPerL,1,100,11.9),pricePerL:clamp(dr.pricePerL,0,20,.95)},needs:sArr(r.needs,80,n=>({id:idO(n,'nd'),type:cln(n?.type,60)||'Item',note:cln(n?.note,200),done:!!n?.done,status:pick(n?.status,['todo','doing','done'],n?.done?'done':'todo')})),docs:sArr(r.docs,80,d=>({id:idO(d,'dc'),name:cln(d?.name,100),digital:!!d?.digital,separate:!!d?.separate,carryOn:!!d?.carryOn})).filter(d=>d.name),checklist:sArr(r.checklist,200,c=>({id:idO(c,'ck'),category:pick(c?.category,['docs','money','packing','tech','offline','local','timeline'],'timeline'),title:cln(c?.title,160),dueOffsetDays:rC(c?.dueOffsetDays,-365,90,-1),done:!!c?.done,status:pick(c?.status,['todo','doing','done'],c?.done?'done':'todo'),critical:!!c?.critical})).filter(c=>c.title),packing:sArr(r.packing,300,p=>({id:idO(p,'pk'),name:cln(p?.name,100),qty:rC(p?.qty,1,99,1),category:pick(p?.category,['clothing','toiletries','tech','essentials','driving','organization','gear'],'essentials'),carryOnOnly:!!p?.carryOnOnly,bag:pick(p?.bag,[CO,'checked'],CO),ml:clamp(p?.ml,0,5000,0),packed:!!p?.packed,generated:!!p?.generated})).filter(p=>p.name),notes:sArr(r.notes,60,n=>({id:idO(n,'nt'),title:cln(n?.title,100)||'Note',body:sBody(n?.body,2000)})),closures:sArr(r.closures,60,c=>({id:idO(c,'cl'),date:isYMD(c?.date)?c.date:'',name:cln(c?.name,100)})).filter(c=>c.date&&c.name),bookings:sArr(r.bookings,100,x=>this.sBooking(x)).filter(Boolean),days:this.syncDays(start,end,dm)}
  },
- sState(raw){const s=raw&&typeof raw==='object'?raw:{},g=s.settings||{},trips=sArr(s.trips,100,t=>this.sTrip(t));let aid=cleanId(g.activeTripId,48);if(!trips.some(t=>t.id===aid))aid=(trips.find(t=>t.status==='active')||trips[0])?.id||'';return{schema:1,settings:{units:pick(g.units,['imperial','metric'],U.def()),theme:pick(g.theme,['auto','light','dark'],'auto'),activeTripId:aid},traveler:this.sTrav(s.traveler),trips}}
+ sState(raw){const s=raw&&typeof raw==='object'?raw:{},g=s.settings||{},trips=sArr(s.trips,100,t=>this.sTrip(t));let aid=cleanId(g.activeTripId,48);if(!trips.some(t=>t.id===aid))aid=(trips.find(t=>t.status==='active')||trips[0])?.id||'';return{schema:1,settings:{units:pick(g.units,['imperial','metric'],U.def()),theme:pick(g.theme,['dark','gartner'],'dark'),activeTripId:aid},traveler:this.sTrav(s.traveler),trips}}
 };
 
 // Rules
@@ -680,13 +833,24 @@ function mkT(o={}){
  for(const c of ctys)for(const[title,body]of(RF.intlTpls[c]||[]))notes.push({id:uid('nt'),title,body});
  const baseIdDoc=tr==='drive'?"Driver's License, Registration & Insurance":tr==='train'?'Government ID & Rail Tickets':'Primary Government ID / REAL ID';
  const docs=(intl?['Valid Passport Book / Card','Health & Travel Medical Insurance','Lodging & Transport Confirmations']:[baseIdDoc,'Health Insurance Card','Lodging & Transport Confirmations']).map(name=>({name,carryOn:true}));
- const b=SC.sTrip({id:uid('trp'),name:o.name||`${st.name} Trip`,status:o.status||'active',states,cityNotes:o.cityNotes||'',start,end,transport:tr,party:o.party||2,vibe:o.vibe||['food','outdoors','culture'],pace:o.pace||'balanced',laundry:!!o.laundry,lodging:o.lodging||'hotel',climate:{band:SC.band(cl.highC),lowC:cl.lowC,highC:cl.highC,rainPct:cl.rainPct},money:o.money||{dailyBudget:160,cashPct:15,prepaidCost:850,healthInNetwork:!intl,rentalCar:tr==='fly',ownAutoCoversRental:false,cardHasCDW:false},drive:o.drive||{km:550,kmPerL:11.9,pricePerL:.95},needs:defNeeds(tr),docs,checklist:chk,notes,closures:[]});
+ const b=SC.sTrip({id:uid('trp'),name:o.name||`${st.name} Trip`,status:o.status||'active',states,cityNotes:o.cityNotes||'',start,end,transport:tr,party:o.party||2,vibe:o.vibe||['food','outdoors','culture'],pace:o.pace||'balanced',laundry:!!o.laundry,lodging:o.lodging||'hotel',climate:{band:SC.band(cl.highC),lowC:cl.lowC,highC:cl.highC,rainPct:cl.rainPct},money:o.money||{dailyBudget:160,cashPct:15,prepaidCost:850,healthInNetwork:!intl,rentalCar:tr==='fly',ownAutoCoversRental:false,cardHasCDW:false},drive:o.drive||{km:550,kmPerL:11.9,pricePerL:.95},needs:defNeeds(tr),docs,checklist:chk,notes,closures:[],bookings:o.bookings||[]});
  b.packing=RL.genPack(b);return b;
 }
 function smp(){
  const s=aD(tdy(),18),t=mkT({name:'Colorado Front Range & Rockies',states:['CO','UT'],cityNotes:'Denver, Boulder & Moab',start:s,end:aD(s,3),transport:'fly',party:2});
  if(t.days[0])t.days[0].stops=[SC.sStop({name:'Union Station Coffee & Walk',block:'morning',minutes:60,lat:39.7531,lng:-105.0002,open:'07:00',close:'15:00'}),SC.sStop({name:'Denver Art Museum',block:'afternoon',minutes:120,lat:39.7372,lng:-104.9893,open:'10:00',close:'17:00',booking:1}),SC.sStop({name:'Red Rocks Sunset Overlook',block:'evening',minutes:75,lat:39.6654,lng:-105.2057,open:'06:00',close:'22:00',outdoor:1})];
  if(t.days[1])t.days[1].stops=[SC.sStop({name:'Chautauqua Trailhead Hike',block:'morning',minutes:150,lat:39.9988,lng:-105.2815,open:'06:00',close:'21:00',outdoor:1,dogFriendly:1}),SC.sStop({name:'Pearl Street Lunch & Shops',block:'afternoon',minutes:90,lat:40.018,lng:-105.2793,open:'11:00',close:'20:00',outdoor:1})];
+ t.bookings=[
+  SC.sBooking({name:'The Crawford Hotel — Union Station',category:'lodging',cost:642,address:'1701 Wynkoop St, Denver, CO 80202',date:s,time:'15:00',site:'Direct (Hotel / Airline)',status:'confirmed',confCode:'DEN-CRW-409',notes:'3 nights · check-in 3:00 PM',quotes:[
+   {site:'Booking.com',price:589,fees:78,refundable:true,perks:'Genius 10% · Free cancel 48h prior'},
+   {site:'Expedia',price:575,fees:82,refundable:true,perks:'One Key Cash +$12'},
+   {site:'Hotels.com',price:610,fees:74,refundable:false,perks:'VIP property credit'}
+  ]}),
+  SC.sBooking({name:'Denver Art Museum (Timed Entry)',category:'activity',cost:44,address:'100 W 14th Ave Pkwy, Denver, CO 80204',date:s,time:'13:00',site:'Direct (Hotel / Airline)',status:'confirmed',confCode:'DAM-2218',notes:'2 adult general admission tickets',quotes:[
+   {site:'Tripadvisor',price:48,fees:6,refundable:true,perks:'Free cancel up to 24h prior'},
+   {site:'Expedia',price:46,fees:5,refundable:false,perks:'Mobile ticket bundle'}
+  ]})
+ ];
  return t;
 }
 let S;
@@ -764,7 +928,11 @@ const LDB={
  },
  stats(){
   let assets=0,images=0,bytes=0;
-  for(const l of LOCS){assets+=l.assets.length;for(const a of l.assets){if(a.type==='image'){images++;bytes+=a.size||a.dataUrl.length*0.75}else bytes+=(a.body?.length||0)+(a.name?.length||0)}}
+  for(const l of LOCS){
+   assets+=l.assets.length;
+   for(const a of l.assets){if(a.type==='image'){images++;bytes+=a.size||a.dataUrl.length*0.75}else bytes+=(a.body?.length||0)+(a.name?.length||0)}
+   for(const v of[...(l.instagram||[]),...(l.youtube||[])])if(v.thumbnail)bytes+=v.thumbnail.length*0.75;
+  }
   return{count:LOCS.length,assets,images,bytes:M.round(bytes)};
  }
 };
@@ -840,7 +1008,7 @@ function h(s,mp,...rest){
  const add=c=>{if(c==null||typeof c==='boolean')return;if(Array.isArray(c))c.forEach(add);else el.appendChild(c instanceof Node?c:document.createTextNode(String(c)))};
  kids.forEach(add);return el;
 }
-const clr=el=>{while(el.firstChild)el.removeChild(el.firstChild)},apn=(el,...k)=>el.append(...k.filter(c=>c!=null&&typeof c!=='boolean')),$=id=>document.getElementById(id),un=()=>S.settings.units,go=()=>{ST.save();render()};
+const clr=el=>{while(el.firstChild)el.removeChild(el.firstChild)},apn=(el,...k)=>el.append(...k.filter(c=>c!=null&&typeof c!=='boolean')),$=id=>document.getElementById(id),un=()=>S.settings.units,applyTheme=th=>{document.documentElement.dataset.ui=th==='gartner'?'gartner':'dark'},go=()=>{ST.save();render()};
 const on=(el,e,f)=>el.addEventListener(e,f),rm=(a,id)=>a.filter(x=>x.id!==id),cap=s=>s[0].toUpperCase()+s.slice(1);
 const dv=(c,...k)=>h('div.'+c,...k),str=(...k)=>h('strong',...k),btn=(l,fn,c='',x={})=>h('button',{type:'button',className:'btn '+c,on:{click:fn},...x},l);
 const sb=l=>h('button.btn.bp.bsm',{type:'submit'},l),fld=(l,el)=>h('label.fld',l,el),bdg=(t,c='muted',st=null)=>h('span',{className:'bg bg-'+c,style:st},t);
@@ -887,9 +1055,13 @@ const MC={
 const mc=t=>MC[t?.transport]||MC.fly;
 
 // Nav
-const TABS=[['dashboard','Dashboard'],['trips','Trips'],['plan','Planner'],['locations','Locations'],['documents','Documents'],['atlas','Atlas']];
+const TABS=[['dashboard','Dashboard'],['trips','Trips'],['plan','Planner'],['bookings','Bookings'],['locations','Locations'],['documents','Documents'],['atlas','Atlas']];
 const PLAN_TABS=[['itinerary','Itinerary'],['packing','Packing'],['money','Money'],['timeline','Timeline'],['prep','Prep']];
-const ui={tab:'trips',planTab:'itinerary',prevTab:'dashboard',tf:'active',tfSet:{active:true,template:false,archived:false},tfOpen:false,edId:null,newTrip:false,pf:'all',packCat:'all',tlf:'all',nbI:null,tests:false,locCat:'all',locReg:'all',locQ:'',edLocId:null,newLoc:false,hnTab:'meds',kbCat:'all',calWk:0,calTripId:'',calScroll:null,ovYM:''};
+const UI_THEMES=[
+ {id:'dark',name:'Dark',category:'Brutalist / Mono',typography:'JetBrains Mono (uppercase headings)',palette:'Charcoal, Off-White, Purple',swatches:['#141414','#1f1f1f','#f2f2f2','#6b21a8'],description:'High-contrast dark monospace interface with sharp 0px corners, bold borders, and hard offset shadows.'},
+ {id:'gartner',name:'Gartner Analyst Report',category:'Editorial / Light',typography:'Inter + IBM Plex Mono',palette:'Cool Gray, Navy, Cobalt',swatches:['#f5f7fa','#ffffff','#002856','#0072ce'],description:'Light executive research-report layout with navy header bar, top-accented cards, flat borders, and subtle 4px rounding.'}
+];
+const ui={tab:'trips',planTab:'itinerary',prevTab:'dashboard',tf:'active',tfSet:{active:true,template:false,archived:false},tfOpen:false,edId:null,newTrip:false,pf:'all',packCat:'all',tlf:'all',nbI:null,tests:false,locCat:'all',locReg:'all',locQ:'',edLocId:null,newLoc:false,hnTab:'meds',kbCat:'all',calWk:0,calTripId:'',calScroll:null,ovYM:'',ovView:'month',ovDate:'',ovTodayHi:false,uiDdOpen:false,uiQ:'',bkEdId:null,bkNew:false,bkCat:'all',bkCmpId:'',bkSiteQ:''};
 function goTab(id){
  if(id==='itinerary'||id==='packing'||id==='money'||id==='timeline'){ui.tab='plan';ui.planTab=id;render();return}
  if(id==='tech'||id==='local'||id==='prep'){ui.tab='plan';ui.planTab='prep';render();return}
@@ -898,13 +1070,12 @@ function goTab(id){
 }
 function buildTabs(){const n=$('nav-tabs');clr(n);for(const[id,l]of TABS)n.appendChild(h('button.ntab',{type:'button',role:'tab',id:'tab-'+id,'aria-selected':'false','aria-controls':'app-main',on:{click:()=>goTab(id)}},h('span',{id:'tl-'+id},l),h('span.ncnt',{id:'tc-'+id,hidden:true})))}
 function rHd(){
- const u=un();$('unit-imperial').setAttribute('aria-pressed',String(im(u)));$('unit-metric').setAttribute('aria-pressed',String(u==='metric'));
  const db=$('btn-data');if(db)db.setAttribute('aria-pressed',String(ui.tab==='data'));
  const s=$('hdr-trip-select');clr(s);const ts=S.trips.slice().sort((a,b)=>a.start.localeCompare(b.start));
  if(!ts.length){s.appendChild(h('option',{value:''},'No trips yet'));s.disabled=true}
  else{s.disabled=false;for(const[l,st]of[['Active Trips','active'],['Templates','template'],['Archived','archived']]){const g=ts.filter(t=>t.status===st);if(g.length)s.appendChild(h('optgroup',{label:l},...g.map(t=>h('option',{value:t.id,selected:t.id===S.settings.activeTripId},`${t.name} (${t.states.join('/')})`))))}}
  const act=ST.trip(),rdy=act?RL.readiness(S,act):null,dng=rdy?rdy.flags.filter(f=>f.sev==='danger').length:0,aCnt=S.trips.filter(x=>x.status==='active').length;
- for(const[id,defL]of TABS){$('tab-'+id)?.setAttribute('aria-selected',String(ui.tab===id));const tl=$('tl-'+id);if(tl)tl.textContent=defL;const c=$('tc-'+id);if(!c)continue;let v='',al=false;if(id==='trips'&&aCnt)v=String(aCnt);else if(id==='locations'&&LOCS.length)v=String(LOCS.length);else if(id==='dashboard'&&dng){v=String(dng);al=true}else if(id==='plan'&&rdy?.ovCnt){v=String(rdy.ovCnt);al=true}c.textContent=v;c.hidden=!v;c.className='ncnt'+(al?' al':'')}
+ for(const[id,defL]of TABS){$('tab-'+id)?.setAttribute('aria-selected',String(ui.tab===id));const tl=$('tl-'+id);if(tl)tl.textContent=defL;const c=$('tc-'+id);if(!c)continue;let v='',al=false;if(id==='trips'&&aCnt)v=String(aCnt);else if(id==='bookings'&&act?.bookings?.length)v=String(act.bookings.length);else if(id==='locations'&&LOCS.length)v=String(LOCS.length);else if(id==='dashboard'&&dng){v=String(dng);al=true}else if(id==='plan'&&rdy?.ovCnt){v=String(rdy.ovCnt);al=true}c.textContent=v;c.hidden=!v;c.className='ncnt'+(al?' al':'')}
 }
 
 // Trips
@@ -952,6 +1123,7 @@ function tripMenu(t){
   h('button.menu-item',{type:'button',role:'menuitem',on:{click:keepScroll(()=>{ui.edId=t.id;ui.newTrip=false;render()})}},'Edit'),
   h('button.menu-item',{type:'button',role:'menuitem',on:{click:keepScroll(()=>dupTrip(t,false))}},'Copy'),
   h('button.menu-item',{type:'button',role:'menuitem',on:{click:keepScroll(()=>dupTrip(t,true))}},'Add as Template'),
+  h('button.menu-item',{type:'button',role:'menuitem',on:{click:keepScroll(()=>exportTripPresentation(t))}},'Export Presentation (.pdf)'),
   h('button.menu-item',{type:'button',role:'menuitem',on:{click:keepScroll(()=>{t.status=t.status==='archived'?'active':'archived';go()})}},t.status==='archived'?'Restore':'Archive'),
   h('button.menu-item',{type:'button',role:'menuitem',style:{color:'var(--dg)'},on:{click:keepScroll(()=>delTrip(t))}},'Delete')
  );
@@ -1037,36 +1209,65 @@ function buildTripFilter(){
  return dv('menu-wrap',trg,pop);
 }
 function buildTripOvCal(act,ovs,u,filterMenu=null){
+ const td=tdy(),view=['month','week','day'].includes(ui.ovView)?ui.ovView:'month';
+ ui.ovView=view;
  let y,m;
  const pm=/^(\d{4})-(\d{2})$/.exec(ui.ovYM||'');
  if(pm){y=+pm[1];m=+pm[2]}
  else{
-  const defT=act.find(t=>t.id===S.settings.activeTripId)||act.find(t=>dD(tdy(),t.end)>=0)||act[0];
-  const p=pYMD(defT?defT.start:tdy())||{y:new Date().getFullYear(),m:new Date().getMonth()+1};
+  const defT=act.find(t=>t.id===S.settings.activeTripId)||act.find(t=>dD(td,t.end)>=0)||act[0];
+  const p=pYMD(defT?defT.start:td)||{y:new Date().getFullYear(),m:new Date().getMonth()+1};
   y=p.y;m=p.m;ui.ovYM=`${y}-${p2(m)}`;
  }
- const firstMo=fYMD(y,m,1),daysInMo=new Date(y,m,0).getDate(),lastMo=fYMD(y,m,daysInMo);
- const gridStart=aD(firstMo,-dow(firstMo)),gridEnd=aD(lastMo,6-dow(lastMo)),td=tdy();
+ let anchorDate=isYMD(ui.ovDate)?ui.ovDate:'';
+ if(!anchorDate){
+  const ym=`${y}-${p2(m)}`;
+  if(td.startsWith(ym))anchorDate=td;
+  else{
+   const moT=act.find(t=>t.start<=fYMD(y,m,new Date(y,m,0).getDate())&&t.end>=fYMD(y,m,1));
+   anchorDate=moT?(moT.start.startsWith(ym)?moT.start:fYMD(y,m,1)):fYMD(y,m,1);
+  }
+ }
+ if(view!=='month'){const ap=pYMD(anchorDate);if(ap){y=ap.y;m=ap.m;ui.ovYM=`${y}-${p2(m)}`}}
+ ui.ovDate=anchorDate;
+
  const cols=['#38bdf8','#4ade80','#facc15','#a78bfa','#fb923c','#f472b6'];
  const colMap=O.create(null);act.forEach((t,i)=>{colMap[t.id]=cols[i%cols.length]});
  let dragTr=null;
- const calIn=dv('ov-cal-in'),calEl=dv('ov-cal',calIn);
- calIn.appendChild(dv('ov-dow-row',...DAYS.map(d=>dv('ov-dow',d))));
+ const calIn=dv('ov-cal-in'+(view==='day'?' is-day':'')),calEl=dv('ov-cal',calIn);
  const clearHi=()=>calIn.querySelectorAll('.ov-cell.drag-over').forEach(el=>el.classList.remove('drag-over'));
  const hiRange=dropYmd=>{
   clearHi();if(!dragTr)return;
   const ns=aD(dropYmd,-dragTr.grabOff),ne=aD(ns,dragTr.span);
   calIn.querySelectorAll('.ov-cell').forEach(el=>{const dt=el.getAttribute('data-date');if(dt&&dt>=ns&&dt<=ne)el.classList.add('drag-over')});
  };
- const navMo=delta=>{
+ const navStep=delta=>{
   const sx=window.scrollX,sy=window.scrollY;
-  const tot=y*12+(m-1)+delta,ny=M.floor(tot/12),nm=(tot%12)+1;
-  ui.ovYM=`${ny}-${p2(nm)}`;render();
+  if(view==='month'){
+   const tot=y*12+(m-1)+delta,ny=M.floor(tot/12),nm=(tot%12)+1;
+   ui.ovYM=`${ny}-${p2(nm)}`;ui.ovDate=fYMD(ny,nm,1);
+  }else{
+   const nd=aD(anchorDate,view==='week'?delta*7:delta),np=pYMD(nd);
+   ui.ovDate=nd;if(np)ui.ovYM=`${np.y}-${p2(np.m)}`;
+  }
+  ui.ovTodayHi=false;render();
   window.scrollTo({left:sx,top:sy,behavior:'instant'});
  };
- const goDefMo=()=>{
+ const cycleView=()=>{
   const sx=window.scrollX,sy=window.scrollY;
-  ui.ovYM='';render();
+  const order=['month','week','day'];
+  ui.ovView=order[(order.indexOf(view)+1)%order.length];
+  if(ui.ovView!=='month'&&(!isYMD(ui.ovDate)||!ui.ovDate.startsWith(`${y}-${p2(m)}`))){
+   const ym=`${y}-${p2(m)}`,moT=act.find(t=>t.start<=fYMD(y,m,new Date(y,m,0).getDate())&&t.end>=fYMD(y,m,1));
+   ui.ovDate=td.startsWith(ym)?td:(moT?(moT.start.startsWith(ym)?moT.start:fYMD(y,m,1)):fYMD(y,m,1));
+  }
+  render();
+  window.scrollTo({left:sx,top:sy,behavior:'instant'});
+ };
+ const goToday=()=>{
+  const sx=window.scrollX,sy=window.scrollY;
+  const p=pYMD(td)||{y:new Date().getFullYear(),m:new Date().getMonth()+1};
+  ui.ovYM=`${p.y}-${p2(p.m)}`;ui.ovDate=td;ui.ovTodayHi=true;render();
   window.scrollTo({left:sx,top:sy,behavior:'instant'});
  };
  const moveTrip=(trip,newStart)=>{
@@ -1081,9 +1282,81 @@ function buildTripOvCal(act,ovs,u,filterMenu=null){
   window.scrollTo({left:sx,top:sy,behavior:'instant'});
   requestAnimationFrame(()=>window.scrollTo({left:sx,top:sy,behavior:'instant'}));
  };
- const wkTotal=M.floor(dD(gridStart,gridEnd)/7)+1;
- for(let w=0;w<wkTotal;w++){
-  const wkStart=aD(gridStart,w*7),wkEnd=aD(wkStart,6);
+ const makeTripBar=(t,c0,c1,wkStart,span)=>{
+  const isA=t.id===S.settings.activeTripId,ov=ovs.some(o=>o.a.id===t.id||o.b.id===t.id),cd=fmtMoCd(t.start)||tbg(t).cd;
+  const bar=h('div',{
+   role:'button',tabIndex:'0',draggable:'true',
+   className:'ov-appt'+(isA?' sel':''),
+   title:`${t.name} · ${fD(t.start,u)} → ${fD(t.end,u)}${cd?` · ${cd}`:''} — Drag to reschedule or click to select`,
+   style:{gridColumn:`${c0+1} / ${c1+2}`,borderLeftColor:colMap[t.id]||'var(--d-accent)'},
+   on:{
+    click:e=>{e.stopPropagation();const sx=window.scrollX,sy=window.scrollY;S.settings.activeTripId=t.id;tst(`Selected "${t.name}".`);go();window.scrollTo({left:sx,top:sy,behavior:'instant'});requestAnimationFrame(()=>window.scrollTo({left:sx,top:sy,behavior:'instant'}))},
+    keydown:e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();const sx=window.scrollX,sy=window.scrollY;S.settings.activeTripId=t.id;tst(`Selected "${t.name}".`);go();window.scrollTo({left:sx,top:sy,behavior:'instant'})}},
+    dragstart:e=>{
+     e.stopPropagation();
+     const rect=bar.getBoundingClientRect(),visDays=c1-c0+1;
+     const inOff=rect.width>0?M.max(0,M.min(visDays-1,M.floor(((e.clientX-rect.left)/rect.width)*visDays))):0;
+     const grabOff=M.max(0,M.min(span,dD(t.start,aD(wkStart,c0))+inOff));
+     dragTr={trip:t,span,grabOff};
+     bar.classList.add('dragging');
+     if(e.dataTransfer){e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',t.id)}catch(_){}}
+     requestAnimationFrame(()=>calEl.classList.add('ov-dragging'));
+    },
+    dragend:()=>{dragTr=null;clearHi();calEl.classList.remove('ov-dragging');calIn.querySelectorAll('.ov-appt.dragging').forEach(x=>x.classList.remove('dragging'))}
+   }
+  },
+   modeIcon(t.transport,12),
+   h('span.ov-appt-lbl',t.name),
+   ov&&c1-c0>=1?bdg('Overlap','warn',{fontSize:'.56rem',padding:'0 .22rem'}):null,
+   h('button',{type:'button',className:'ov-appt-ed','aria-label':`Edit ${t.name}`,title:`Edit ${t.name}`,on:{click:e=>{e.preventDefault();e.stopPropagation();const sx=window.scrollX,sy=window.scrollY;ui.edId=t.id;ui.newTrip=false;render();window.scrollTo({left:sx,top:sy,behavior:'instant'})}}},pencilIcon(12))
+  );
+  return bar;
+ };
+
+ let badgeLbl='';
+ if(view==='month'){
+  badgeLbl=`${MONS_L[m-1]} ${y}`;
+  const firstMo=fYMD(y,m,1),daysInMo=new Date(y,m,0).getDate(),lastMo=fYMD(y,m,daysInMo);
+  const gridStart=aD(firstMo,-dow(firstMo)),gridEnd=aD(lastMo,6-dow(lastMo));
+  calIn.appendChild(dv('ov-dow-row',...DAYS.map(d=>dv('ov-dow',d))));
+  const wkTotal=M.floor(dD(gridStart,gridEnd)/7)+1;
+  for(let w=0;w<wkTotal;w++){
+   const wkStart=aD(gridStart,w*7),wkEnd=aD(wkStart,6);
+   const wkTrips=act.filter(t=>t.start<=wkEnd&&t.end>=wkStart).map(t=>{
+    const c0=t.start<=wkStart?0:dD(wkStart,t.start),c1=t.end>=wkEnd?6:dD(wkStart,t.end);
+    return{t,c0,c1,span:M.max(0,dD(t.start,t.end)||0)};
+   }).sort((a,b)=>a.c0-b.c0||(b.c1-b.c0)-(a.c1-a.c0));
+   const lanes=[],laneEnd=[];
+   for(const item of wkTrips){
+    let li=laneEnd.findIndex(e=>e<item.c0);
+    if(li<0){li=lanes.length;lanes.push([]);laneEnd.push(-1)}
+    lanes[li].push(item);laneEnd[li]=item.c1;
+   }
+   const minH=M.max(82,26+lanes.length*25);
+   const bgRow=dv('ov-wk-bg');bgRow.style.minHeight=minH+'px';
+   for(let d=0;d<7;d++){
+    const ymd=aD(wkStart,d),p=pYMD(ymd),inMo=p&&p.y===y&&p.m===m,isTd=ymd===td;
+    const lbl=p?(p.d===1?`${MONS[p.m-1]} 1`:String(p.d)):ymd;
+    const cell=h('div',{className:'ov-cell'+(inMo?'':' out-mo')+(isTd?' is-today':'')+(isTd&&ui.ovTodayHi?' hi-today':''),'data-date':ymd,style:{minHeight:minH+'px'},on:{
+     dragover:e=>{if(!dragTr)return;e.preventDefault();if(e.dataTransfer)e.dataTransfer.dropEffect='move';hiRange(ymd)},
+     drop:e=>{e.preventDefault();clearHi();calEl.classList.remove('ov-dragging');if(dragTr){const ns=aD(ymd,-dragTr.grabOff);moveTrip(dragTr.trip,ns)}dragTr=null}
+    }},dv('ov-day-num',lbl));
+    bgRow.appendChild(cell);
+   }
+   const laneWrap=dv('ov-lanes');
+   for(const lane of lanes){
+    const laneEl=dv('ov-lane');
+    for(const item of lane)laneEl.appendChild(makeTripBar(item.t,item.c0,item.c1,wkStart,item.span));
+    laneWrap.appendChild(laneEl);
+   }
+   calIn.appendChild(dv('ov-wk',bgRow,laneWrap));
+  }
+ }else if(view==='week'){
+  const wkStart=aD(anchorDate,-dow(anchorDate)),wkEnd=aD(wkStart,6);
+  const ps=pYMD(wkStart),pe=pYMD(wkEnd);
+  badgeLbl=ps&&pe?`${MONS[ps.m-1]} ${ps.d} – ${MONS[pe.m-1]} ${pe.d}, ${pe.y}`:`${wkStart} – ${wkEnd}`;
+  const calData=RL.buildCalData(act,u).trips;
+  calIn.appendChild(dv('ov-dow-row',...DAYS.map((d,i)=>{const dp=pYMD(aD(wkStart,i));return dv('ov-dow',dp?`${d} ${MONS[dp.m-1]} ${dp.d}`:d)})));
   const wkTrips=act.filter(t=>t.start<=wkEnd&&t.end>=wkStart).map(t=>{
    const c0=t.start<=wkStart?0:dD(wkStart,t.start),c1=t.end>=wkEnd?6:dD(wkStart,t.end);
    return{t,c0,c1,span:M.max(0,dD(t.start,t.end)||0)};
@@ -1094,62 +1367,76 @@ function buildTripOvCal(act,ovs,u,filterMenu=null){
    if(li<0){li=lanes.length;lanes.push([]);laneEnd.push(-1)}
    lanes[li].push(item);laneEnd[li]=item.c1;
   }
-  const minH=M.max(82,26+lanes.length*25);
+  const minH=M.max(185,48+lanes.length*26);
   const bgRow=dv('ov-wk-bg');bgRow.style.minHeight=minH+'px';
+  const laneOff=lanes.length?lanes.length*25+8:4;
   for(let d=0;d<7;d++){
-   const ymd=aD(wkStart,d),p=pYMD(ymd),inMo=p&&p.y===y&&p.m===m,isTd=ymd===td;
-   const lbl=p?(p.d===1?`${MONS[p.m-1]} 1`:String(p.d)):ymd;
-   const cell=h('div',{className:'ov-cell'+(inMo?'':' out-mo')+(isTd?' is-today':''),'data-date':ymd,style:{minHeight:minH+'px'},on:{
+   const ymd=aD(wkStart,d),p=pYMD(ymd),isTd=ymd===td;
+   const lbl=p?`${MONS[p.m-1]} ${p.d}`:ymd;
+   const dayStops=[];
+   for(const ct of calData){
+    const cd=ct.days.find(x=>x.date===ymd);
+    if(cd)for(const st of cd.stops)dayStops.push({st,col:colMap[ct.id]||'var(--d-accent2)',tripName:ct.name});
+   }
+   dayStops.sort((a,b)=>a.st.startMin-b.st.startMin);
+   const stopList=dayStops.length?h('div.ov-wk-stops',{style:{marginTop:laneOff+'px'}},...dayStops.slice(0,6).map(x=>h('div.ov-wk-stop',{style:{borderLeftColor:x.col},title:`${x.tripName}: ${x.st.startTime}–${x.st.endTime} ${x.st.name}`},`${x.st.startTime} ${x.st.name}`)),dayStops.length>6?h('div.sm.mu',{style:{fontSize:'.6rem'}},`+${dayStops.length-6} more`):null):null;
+   const cell=h('div',{className:'ov-cell'+(isTd?' is-today':'')+(isTd&&ui.ovTodayHi?' hi-today':''),'data-date':ymd,style:{minHeight:minH+'px'},on:{
     dragover:e=>{if(!dragTr)return;e.preventDefault();if(e.dataTransfer)e.dataTransfer.dropEffect='move';hiRange(ymd)},
     drop:e=>{e.preventDefault();clearHi();calEl.classList.remove('ov-dragging');if(dragTr){const ns=aD(ymd,-dragTr.grabOff);moveTrip(dragTr.trip,ns)}dragTr=null}
-   }},dv('ov-day-num',lbl));
+   }},dv('ov-day-num',lbl),stopList);
    bgRow.appendChild(cell);
   }
   const laneWrap=dv('ov-lanes');
   for(const lane of lanes){
    const laneEl=dv('ov-lane');
-   for(const item of lane){
-    const t=item.t,isA=t.id===S.settings.activeTripId,ov=ovs.some(o=>o.a.id===t.id||o.b.id===t.id),cd=fmtMoCd(t.start)||tbg(t).cd;
-    const bar=h('div',{
-     role:'button',tabIndex:'0',draggable:'true',
-     className:'ov-appt'+(isA?' sel':''),
-     title:`${t.name} · ${fD(t.start,u)} → ${fD(t.end,u)}${cd?` · ${cd}`:''} — Drag to reschedule or click to select`,
-     style:{gridColumn:`${item.c0+1} / ${item.c1+2}`,borderLeftColor:colMap[t.id]||'var(--d-accent)'},
-     on:{
-      click:e=>{e.stopPropagation();const sx=window.scrollX,sy=window.scrollY;S.settings.activeTripId=t.id;tst(`Selected "${t.name}".`);go();window.scrollTo({left:sx,top:sy,behavior:'instant'});requestAnimationFrame(()=>window.scrollTo({left:sx,top:sy,behavior:'instant'}))},
-      keydown:e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();const sx=window.scrollX,sy=window.scrollY;S.settings.activeTripId=t.id;tst(`Selected "${t.name}".`);go();window.scrollTo({left:sx,top:sy,behavior:'instant'})}},
-      dragstart:e=>{
-       e.stopPropagation();
-       const rect=bar.getBoundingClientRect(),visDays=item.c1-item.c0+1;
-       const inOff=rect.width>0?M.max(0,M.min(visDays-1,M.floor(((e.clientX-rect.left)/rect.width)*visDays))):0;
-       const grabOff=M.max(0,M.min(item.span,dD(t.start,aD(wkStart,item.c0))+inOff));
-       dragTr={trip:t,span:item.span,grabOff};
-       bar.classList.add('dragging');
-       if(e.dataTransfer){e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',t.id)}catch(_){}}
-       requestAnimationFrame(()=>calEl.classList.add('ov-dragging'));
-      },
-      dragend:()=>{dragTr=null;clearHi();calEl.classList.remove('ov-dragging');calIn.querySelectorAll('.ov-appt.dragging').forEach(x=>x.classList.remove('dragging'))}
-     }
-    },
-     modeIcon(t.transport,12),
-     h('span.ov-appt-lbl',t.name),
-     ov&&item.c1-item.c0>=1?bdg('Overlap','warn',{fontSize:'.56rem',padding:'0 .22rem'}):null,
-     h('button',{type:'button',className:'ov-appt-ed','aria-label':`Edit ${t.name}`,title:`Edit ${t.name}`,on:{click:e=>{e.preventDefault();e.stopPropagation();const sx=window.scrollX,sy=window.scrollY;ui.edId=t.id;ui.newTrip=false;render();window.scrollTo({left:sx,top:sy,behavior:'instant'})}}},pencilIcon(12))
-    );
-    laneEl.appendChild(bar);
-   }
+   for(const item of lane)laneEl.appendChild(makeTripBar(item.t,item.c0,item.c1,wkStart,item.span));
    laneWrap.appendChild(laneEl);
   }
   calIn.appendChild(dv('ov-wk',bgRow,laneWrap));
+ }else{
+  const pa=pYMD(anchorDate),isTd=anchorDate===td;
+  badgeLbl=pa?`${DAYS[dow(anchorDate)]}, ${MONS_L[pa.m-1]} ${pa.d}, ${pa.y}`:anchorDate;
+  const calData=RL.buildCalData(act,u).trips;
+  const dayTrips=act.filter(t=>t.start<=anchorDate&&t.end>=anchorDate);
+  const dvWrap=h('div',{className:'ov-day-view'+(isTd?' is-today':'')+(isTd&&ui.ovTodayHi?' hi-today':'')});
+  dvWrap.appendChild(rb(h('div.ov-day-num',{style:{fontSize:'.8rem'}},badgeLbl),isTd?bdg('Today','info'):null));
+  if(!dayTrips.length){
+   dvWrap.appendChild(pmu('No active trips scheduled on this date. Use ← / → or Today to browse other dates.'));
+  }else{
+   for(const t of dayTrips){
+    const isA=t.id===S.settings.activeTripId,ov=ovs.some(o=>o.a.id===t.id||o.b.id===t.id);
+    const ct=calData.find(x=>x.id===t.id),cd=ct?.days.find(x=>x.date===anchorDate);
+    const hdrRow=rb(
+     rw(modeIcon(t.transport,14),str(t.name),cd?bdg(`Day ${cd.dayNumber}/${ct.daysCount}`,'accent'):null,isA?bdg('Selected','ok'):null,ov?bdg('Overlap','warn'):null),
+     rw(btn(isA?'Selected':'Select',()=>{const sx=window.scrollX,sy=window.scrollY;S.settings.activeTripId=t.id;tst(`Selected "${t.name}".`);go();window.scrollTo({left:sx,top:sy,behavior:'instant'})},'bsm'+(isA?' bok-btn':'')),btn('Edit',()=>{const sx=window.scrollX,sy=window.scrollY;ui.edId=t.id;ui.newTrip=false;render();window.scrollTo({left:sx,top:sy,behavior:'instant'})},'bsm'))
+    );
+    const stops=cd?.stops||[];
+    const stopNodes=stops.length?stops.map(s=>{
+     const fl=[s.open&&s.close&&`Open ${s.open}–${s.close}`,s.booking&&'Booking',s.outdoor&&'Outdoor',s.dogFriendly&&'Dog Friendly'].filter(Boolean);
+     return h('div.ov-day-stop',{style:{borderLeftColor:colMap[t.id]||'var(--d-accent2)'}},
+      bdg(`${s.startTime}–${s.endTime}`,'accent'),
+      str(s.name),
+      bdg(`${s.minutes}m · ${cap(s.block)}`,'muted'),
+      fl.length?h('span.sm.mu',fl.join(' · ')):null
+     );
+    }):[pmu('Flexible day — no timed activities scheduled.')];
+    dvWrap.appendChild(dv('sub.st',{style:{borderLeft:`4px solid ${colMap[t.id]||'var(--d-accent)'}`}},hdrRow,...stopNodes));
+   }
+  }
+  calIn.appendChild(dvWrap);
  }
+
+ const viewLbl=view==='month'?'Month':view==='week'?'Week':'Day';
+ const stepTitle=view==='month'?'month':view==='week'?'week':'day';
+ const hintTxt=view==='day'?'Click Select to activate trip · Edit to open form · Click Day to cycle views':'Grab and drop any trip bar onto a date to adjust dates · Click a trip to select · Click pencil to edit';
  return crd(
   dv('trips-sh',
    rw(calIcon(15),h('h3.m0','Trip Overview'),filterMenu),
-   bdg(`${MONS_L[m-1]} ${y}`,'accent'),
-   rw(btn('←',e=>{e.preventDefault();e.stopPropagation();navMo(-1)},'bsm',{title:'Previous month','aria-label':'Previous month'}),btn('Trip Month',e=>{e.preventDefault();e.stopPropagation();goDefMo()},'bsm'),btn('→',e=>{e.preventDefault();e.stopPropagation();navMo(1)},'bsm',{title:'Next month','aria-label':'Next month'}),btn('Export Calendar',e=>{e.preventDefault();e.stopPropagation();openExportCalDlg(act,u)},'bsm bp',{disabled:!act.length}))
+   bdg(badgeLbl,'accent'),
+   rw(btn('←',e=>{e.preventDefault();e.stopPropagation();navStep(-1)},'bsm',{title:`Previous ${stepTitle}`,'aria-label':`Previous ${stepTitle}`}),btn(viewLbl,e=>{e.preventDefault();e.stopPropagation();cycleView()},'bsm',{title:'Switch view (Month / Week / Day)'}),btn('Today',e=>{e.preventDefault();e.stopPropagation();goToday()},'bsm'+(ui.ovTodayHi?' bp':''),{title:'Jump to current date'}),btn('→',e=>{e.preventDefault();e.stopPropagation();navStep(1)},'bsm',{title:`Next ${stepTitle}`,'aria-label':`Next ${stepTitle}`}),btn('Export Calendar',e=>{e.preventDefault();e.stopPropagation();openExportCalDlg(act,u)},'bsm bp',{disabled:!act.length}))
   ),
   calEl,
-  dv('sm.mu',{style:{fontSize:'.68rem'}},'Grab and drop any trip bar onto a date to adjust dates · Click a trip to select · Click pencil to edit')
+  dv('sm.mu',{style:{fontSize:'.68rem'}},hintTxt)
  );
 }
 function renderTrips(m){
@@ -1166,7 +1453,7 @@ function renderTrips(m){
   const cn=(t.cityNotes||'').trim(),bm=cn.match(/(?:\b(?:Base|Address):\s*)(.+)$/i),addr=(bm?bm[1]:cn).split(/\s*(?:·|\||;|→|\n)\s*/)[0].trim();
   const s0=RF.sm[t.states[0]]||RF.states[0],city=t.name.split(',')[0].trim(),stCode=s0.code.includes('-')?s0.code.split('-')[1]:s0.code,ctyName=s0.country==='CA'?'Canada':s0.country==='MX'?'Mexico':'USA';
   const fullAddr=addr?[addr,city,stCode,ctyName].filter((x,i)=>x&&(i===0||!new RegExp('\\b'+x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b','i').test(addr))).join(', '):'';
-  return h('article.card.st',{style:isA?{borderColor:'var(--d-accent2)',boxShadow:'6px 6px 0 var(--d-accent2)'}:null},
+  return h('article.card.st'+(isA?'.is-active':''),
    rb(h('div',{style:{minWidth:'0',flex:'1'}},h('div',{style:{display:'flex',alignItems:'center',gap:'.25rem .5rem',flexWrap:'wrap',minWidth:'0'}},h('div',{style:{display:'flex',alignItems:'center',gap:'.35rem',minWidth:'0',maxWidth:'100%'}},modeIcon(t.transport,16),h('h3',{style:{margin:0,minWidth:0,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}},t.name)),h('span.sm.mn.mu',{style:{display:'inline-flex',alignItems:'center',whiteSpace:'nowrap',flexShrink:'0'}},`${fD(t.start,u)} → ${fD(t.end,u)}`)),fullAddr?h('div.sm.mu',{style:{display:'flex',alignItems:'center',gap:'.35rem',flexWrap:'wrap'}},h('span',fullAddr),h('button',{type:'button','aria-label':'Copy address',title:'Copy address',style:{border:'0',background:'transparent',boxShadow:'none',padding:'2px',minHeight:'0',color:'var(--d-text)',display:'inline-flex',alignItems:'center',justifyContent:'center',flexShrink:'0',cursor:'pointer'},on:{click:()=>copyTxt(fullAddr)}},copyIcon())):null),h('div.row',{style:{flexWrap:'nowrap',flexShrink:'0'}},isA?bdg('Selected','accent'):null,tripMenu(t),stIcon)),
    h('div',{style:{display:'flex',alignItems:'flex-end',gap:'.5rem'}},
     h('div.st.f1',{style:{gap:'.18rem'}},dv('rb.sm',h('span.mu','Readiness'),h('strong.mn',r.score+'%')),prog(r.score,r.score>=80?'ok':r.score<45?'warn':'')),
@@ -1592,6 +1879,38 @@ const pencilIcon=(sz=14)=>pxSvg([[11,2,2,1],[10,3,4,1],[9,4,4,1],[8,5,3,1],[7,6,
 const copyIcon=()=>pxSvg([[3,1,7,1],[10,2,1,3],[11,3,1,1],[10,4,3,1],[3,2,1,12],[3,14,10,1],[12,4,1,10],[5,5,4,1],[5,8,5,1],[5,11,5,1]],14);
 const spinIcon=()=>pxSvg([[7,1,2,4],[4,5,3,1],[9,5,3,1],[2,6,2,1],[12,6,2,1],[1,7,1,2],[14,7,1,1],[2,9,2,1],[4,10,7,1],[10,8,3,1],[11,9,2,1],[12,9,1,3],[7,12,2,3]],14);
 const roadIcon=()=>pxSvg([[4,1,2,3],[3,4,2,4],[2,8,2,4],[1,12,2,3],[10,1,2,3],[11,4,2,4],[12,8,2,4],[13,12,2,3],[7,1,2,2],[7,5,2,3],[7,10,2,5]],14);
+const igIcon=(sz=16)=>pxSvg([[3,1,10,1],[3,14,10,1],[1,3,1,10],[14,3,1,10],[2,2,1,1],[13,2,1,1],[2,13,1,1],[13,13,1,1],[11,4,2,2],[6,5,4,1],[6,10,4,1],[5,6,1,4],[10,6,1,4]],sz);
+const ytIcon=(sz=16)=>pxSvg([[2,3,12,1],[2,12,12,1],[1,4,1,8],[14,4,1,8],[6,5,1,6],[7,6,1,4],[8,6,1,4],[9,7,1,2],[10,7,1,2]],sz);
+function ytThumbFromUrl(url){
+ try{
+  const u=new URL(url),host=u.hostname.replace(/^www\./,'');
+  let vid='';
+  if(host==='youtu.be')vid=u.pathname.slice(1).split('/')[0];
+  else if(host==='youtube.com'||host==='m.youtube.com'){
+   if(u.pathname==='/watch')vid=u.searchParams.get('v')||'';
+   else{const m=u.pathname.match(/^\/(?:shorts|embed|live)\/([^/?#]+)/);if(m)vid=m[1]}
+  }
+  if(!/^[A-Za-z0-9_-]{6,20}$/.test(vid))return Promise.resolve('');
+  return new Promise(res=>{
+   let settled=false;
+   const done=v=>{if(!settled){settled=true;res(v||'')}};
+   const tm=setTimeout(()=>done(''),2500);
+   const img=new Image();
+   img.crossOrigin='anonymous';
+   img.onload=()=>{
+    clearTimeout(tm);
+    try{
+     const c=document.createElement('canvas'),w=M.min(320,img.naturalWidth||320),h2=M.max(1,M.round((img.naturalHeight||180)*(w/(img.naturalWidth||320))));
+     c.width=w;c.height=h2;c.getContext('2d').drawImage(img,0,0,w,h2);
+     const du=c.toDataURL('image/jpeg',.82);
+     done(IMG_DATA_RE.test(du)?du:'');
+    }catch(_){done('')}
+   };
+   img.onerror=()=>{clearTimeout(tm);done('')};
+   img.src=`https://img.youtube.com/vi/${vid}/mqdefault.jpg`;
+  });
+ }catch(_){return Promise.resolve('')}
+}
 function countryFlag(cty){
  const NS='http://www.w3.org/2000/svg',s=document.createElementNS(NS,'svg');
  const add=(tag,attrs)=>{const el=document.createElementNS(NS,tag);for(const[k,v]of O.entries(attrs))el.setAttribute(k,String(v));s.appendChild(el)};
@@ -1823,7 +2142,7 @@ function renderDash(m){
  on(leftPanel,'pointerdown',e=>e.stopPropagation());
  on(leftPanel,'dblclick',e=>e.stopPropagation());
  on(leftPanel,'wheel',e=>e.stopPropagation());
- const areas=[['docs','Documents','#38bdf8'],['money','Money','#4ade80'],['packing','Packing Prep','#facc15'],['tech','Tech Gear','#a78bfa'],['offline','Offline Downloads','#fb923c'],['local','Home & Local','#f472b6'],['timeline','Timeline','#2dd4bf']];
+  const areas=S.settings.theme==='gartner'?[['docs','Documents','#002856'],['money','Money','#0072ce'],['packing','Packing Prep','#15803d'],['tech','Tech Gear','#b45309'],['offline','Offline Downloads','#475569'],['local','Home & Local','#0284c7'],['timeline','Timeline','#64748b']]:[['docs','Documents','#38bdf8'],['money','Money','#4ade80'],['packing','Packing Prep','#facc15'],['tech','Tech Gear','#a78bfa'],['offline','Offline Downloads','#fb923c'],['local','Home & Local','#f472b6'],['timeline','Timeline','#2dd4bf']];
  const areaLbl=O.fromEntries(areas);
  const NS='http://www.w3.org/2000/svg',pieSvg=document.createElementNS(NS,'svg');
  pieSvg.setAttribute('viewBox','0 0 180 180');pieSvg.setAttribute('width','108');pieSvg.setAttribute('height','108');
@@ -1909,7 +2228,7 @@ function renderDash(m){
  apn(m,
   h('div.card.dash-hdr',
    dv('dash-info',h('h2',dashTitle),h('p.mu.sm.m0',dashSub)),
-   dv('dash-mid',h('span',{className:'btn bsm'+(b.t==='Upcoming'?' bok-btn':''),style:{cursor:'default',pointerEvents:'none'}},b.t),cdBdg,btn('.pdf',()=>{dl(buildPdf(t),SC.fname(t.name,'pdf'),'application/pdf');tst('Exported .pdf')},'bsm')),
+   dv('dash-mid',h('span',{className:'btn bsm'+(b.t==='Upcoming'?' bok-btn':''),style:{cursor:'default',pointerEvents:'none'}},b.t),cdBdg,btn('.pdf',()=>{dl(buildPdf(t),SC.fname(t.name,'pdf'),'application/pdf');tst('Exported .pdf')},'bsm'),btn('.pptx',()=>{dl(buildPptx(t),SC.fname(t.name,'pptx'),'application/vnd.openxmlformats-officedocument.presentationml.presentation');tst('Exported .pptx')},'bsm',{title:'Export trip PowerPoint (.pptx)'})),
    dv('dash-right',prepRing)
   ),
   pwB([t.name,t.cityNotes]),
@@ -1940,35 +2259,69 @@ function openImgLightbox(loc,assetId){
  draw();
  dlg(`${loc.name} — Image Asset`,[wrap],[{l:'Close',c:'bp'}],true);
 }
+function openLocVideosDlg(loc,platform){
+ if(!loc)return;
+ const isIg=platform==='instagram',label=isIg?'Instagram':'YouTube',list=loc[platform]||[];
+ if(!list.length)return;
+ dlg(`${loc.name} — ${label} (${list.length})`,[
+  dv('loc-vid-list',...list.map(v=>h('a.loc-vid-item',{href:v.url,target:'_blank',rel:'noopener noreferrer'},
+   v.thumbnail?h('img.loc-vid-thumb',{src:v.thumbnail,alt:v.title||label}):dv('loc-vid-thumb',isIg?igIcon(22):ytIcon(22)),
+   dv('loc-vid-meta',str(v.title||v.url),v.title?dv('loc-vid-url',v.url):null)
+  )))
+ ],[{l:'Edit in Locations',fn:()=>{ui.tab='locations';ui.edLocId=loc.id;ui.newLoc=false;render()}},{l:'Close',c:'bp'}]);
+}
+function locVidBtns(loc,showAtt=true){
+ const attCnt=(loc.assets||[]).filter(a=>a.type!=='image').length,hasAtt=attCnt>0;
+ return dv('loc-vid-col',
+  ...[['instagram','Instagram',igIcon],['youtube','YouTube',ytIcon]].map(([key,lbl,ico])=>{
+   const list=loc[key]||[],has=list.length>0;
+   return h('button',{type:'button',className:'btn bsm loc-vid-btn'+(has?'':' is-empty'),disabled:!has,'aria-label':has?`View ${lbl} videos (${list.length})`:`No ${lbl} videos`,title:has?`${lbl} (${list.length} video${list.length===1?'':'s'})`:`No ${lbl} videos`,on:has?{click:()=>openLocVideosDlg(loc,key)}:{}},ico(15),has?h('span.sm.mn',String(list.length)):null);
+  }),
+  showAtt?h('button',{type:'button',className:'btn bsm loc-vid-btn'+(hasAtt?'':' is-empty'),disabled:!hasAtt,'aria-label':hasAtt?`${attCnt} attachment${attCnt===1?'':'s'}`:'No attachments',title:hasAtt?`${attCnt} attachment${attCnt===1?'':'s'}`:'No attachments',on:hasAtt?{click:()=>openLocAssetsDlg(loc)}:{}},docIcon(15),hasAtt?h('span.loc-att-cnt',String(attCnt)):null):null
+ );
+}
 function openLocAssetsDlg(loc){
  if(!loc)return;
- const imgs=loc.assets.filter(a=>a.type==='image'),notes=loc.assets.filter(a=>a.type!=='image');
- dlg(`${loc.name} — Assets (${loc.assets.length})`,[
-  loc.notes?dv('sub.sm',loc.notes):null,
-  imgs.length?dv('loc-grid',...imgs.map(a=>dv('loc-thumb',h('img',{src:a.dataUrl,alt:a.name,on:{click:()=>openImgLightbox(loc,a.id)}}),dv('sm',{style:{padding:'.3rem .4rem'}},dv('ct',{style:{fontSize:'.76rem'}},a.name),a.caption?dv('sm.mu',a.caption):null)))):pmu('No image assets.'),
-  ...(notes.length?notes.map(n=>dv('sub.st',{style:{gap:'.2rem'}},rb(str(n.name),bdg(n.type,'info')),h('p.sm.m0',n.body))):[])
+ const imgs=loc.assets.filter(a=>a.type==='image'),notes=loc.assets.filter(a=>a.type!=='image'),tags=loc.tags||[],cnt=loc.assets.length+(tags.length?1:0);
+ const vBtns=locVidBtns(loc,false);vBtns.style.alignSelf='start';vBtns.style.justifySelf='start';
+ dlg(`${loc.name} — Assets (${cnt})`,[
+  rw(bdg(loc.minutes+'m'),loc.open&&loc.close?bdg(`${loc.open}–${loc.close}`,'info'):null,loc.outdoor?bdg('Outdoor','ok'):null,loc.dogFriendly?bdg('Dog Friendly','accent'):null,loc.booking?bdg('Booking','warn'):null,FIN(loc.lat)?h('span.sm.mn.mu',`${loc.lat.toFixed(4)}, ${loc.lng.toFixed(4)}`):null),
+  (loc.notes||notes.length)?dv('sub.st',{style:{gap:'.45rem'}},
+   str('Description'),
+   loc.notes?h('p.sm.m0',loc.notes):null,
+   ...notes.map((n,i)=>dv('st',{style:{gap:'.2rem',paddingTop:(loc.notes||i>0)?'.45rem':'0',borderTop:(loc.notes||i>0)?'1px solid var(--d-border)':'none'}},rb(str(n.name),bdg(n.type,'info')),h('p.sm.m0',n.body)))
+  ):null,
+  imgs.length?dv('loc-grid',...imgs.map(a=>dv('loc-thumb',h('img',{src:a.dataUrl,alt:a.name,on:{click:()=>openImgLightbox(loc,a.id)}}),dv('sm',{style:{padding:'.3rem .4rem'}},dv('ct',{style:{fontSize:'.76rem'}},a.name),a.caption?dv('sm.mu',a.caption):null))),vBtns):rb(pmu('No image assets.'),vBtns),
+  tags.length?dv('sub.st',{style:{gap:'.25rem'}},rb(str('Tags'),bdg('tags','info')),rw(...tags.map(t=>bdg('#'+t,'muted')))):null
  ],[{l:'Edit in Locations',fn:()=>{ui.tab='locations';ui.edLocId=loc.id;ui.newLoc=false;render()}},{l:'Close',c:'bp'}],true);
 }
 function addLocToItinDlg(loc){
  const t=ST.trip();
  if(!t||!t.days.length)return tst('Select or create an active trip with days first.');
- const u=un(),dayS=sel(t.days.map((d,i)=>[String(i),`Day ${i+1}: ${fD(d.date,u)}`]),'0',()=>{}),blkS=sel(RF.blks.map(b=>[b.id,b.l]),'morning',()=>{});
+ const u=un(),dayS=sel(t.days.map((d,i)=>[String(i),`Day ${i+1}: ${fD(d.date,u)}`]),'0',()=>{}),tmIn=h('input',{type:'time',value:loc.open||'09:00'});
  dlg(`Add "${loc.name}" to ${t.name}`,[
-  g2(fld('Day',dayS),fld('Time Block',blkS)),
+  g2(fld('Day',dayS),fld('Time',tmIn)),
   h('p.sm.mu','Copies hours, coordinates, duration, flags, and links this location\'s assets.')
  ],[{l:'Cancel'},{l:'Add Stop',c:'bp',fn:()=>{
-  const d=t.days[+dayS.value]||t.days[0];
-  d.stops.push(SC.sStop({name:loc.name,block:blkS.value,minutes:loc.minutes,lat:loc.lat,lng:loc.lng,open:loc.open,close:loc.close,closedDates:loc.closedDates,booking:loc.booking,outdoor:loc.outdoor,dogFriendly:loc.dogFriendly,locationId:loc.id}));
-  tst(`Added "${loc.name}" to Day ${(+dayS.value)+1}.`);go();
+  const d=t.days[+dayS.value]||t.days[0],sm=pHM(tmIn.value);
+  d.stops.push(SC.sStop({name:loc.name,block:sm!==null?blkForMin(sm):'morning',startMin:sm,minutes:loc.minutes,lat:loc.lat,lng:loc.lng,open:loc.open,close:loc.close,closedDates:loc.closedDates,booking:loc.booking,outdoor:loc.outdoor,dogFriendly:loc.dogFriendly,locationId:loc.id}));
+  tst(`Added "${loc.name}" to Day ${(+dayS.value)+1}${sm!==null?` at ${fT(sm,u)}`:''}.`);go();
  }}]);
 }
 function doImportLocs(txt){
  let p;try{p=SC.parseLoc(txt)}catch(_){return tst('Import failed: invalid or oversized JSON (50 MB max).')}
- const raw=Array.isArray(p)?p:Array.isArray(p?.locations)?p.locations:null;
+ const raw=Array.isArray(p)?p:Array.isArray(p?.locations)?p.locations:Array.isArray(p?.data?.locations)?p.data.locations:null;
  if(!raw)return tst('Import failed: expected locations array.');
- const locs=raw.slice(0,500).map(x=>SC.sLoc(x));
+ const slice=raw.slice(0,500);
+ const locs=slice.map(x=>SC.sLoc(x));
  const imgCnt=locs.reduce((s,l)=>s+l.assets.filter(a=>a.type==='image').length,0);
- dlg('Import Locations DB',[h('p',`Validated ${locs.length} location(s) with ${imgCnt} base64 image(s).`),h('p.sm.mu','Merge with existing locations or replace the local database.')],[
+ const vidCnt=locs.reduce((s,l)=>s+l.instagram.length+l.youtube.length,0);
+ const legacyCnt=slice.filter(x=>x&&typeof x==='object'&&!('instagram' in x)&&!('Instagram' in x)&&!('youtube' in x)&&!('youTube' in x)&&!('YouTube' in x)).length;
+ dlg('Import Locations DB',[
+  h('p',`Validated ${locs.length} location(s) with ${imgCnt} base64 image(s)${vidCnt?` and ${vidCnt} video link(s)`:''}.`),
+  legacyCnt?h('p.sm.mu',`${legacyCnt} historic location record(s) without Instagram/YouTube fields will be migrated automatically.`):null,
+  h('p.sm.mu','Merge with existing locations or replace the local database.')
+ ],[
   {l:'Cancel'},
   {l:'Merge',fn:async()=>{const n=await LDB.merge(locs);tst(`Merged ${n} location(s).`);render()}},
   {l:'Replace All',c:'bdg-btn',fn:async()=>{const n=await LDB.replace(locs);tst(`Restored ${n} location(s).`);render()}}
@@ -1976,7 +2329,7 @@ function doImportLocs(txt){
 }
 function locForm(loc,isNew){
  const d=loc?SC.sLoc(loc):SC.sLoc({name:'',category:'landmark',minutes:60,assets:[]});
- const assets=d.assets.slice();
+ const assets=d.assets.slice(),igVids=d.instagram.slice(),ytVids=d.youtube.slice();
  const nm=ti('e.g. Red Rocks Amphitheatre',d.name,120,true),ct=sel(LOC_CATS.map(c=>[c,cap(c)]),d.category,()=>{}),stS=h('select',h('option',{value:''},'None / Unassigned'),...RF.states.map(s=>h('option',{value:s.code,selected:d.stateCode===s.code},`${s.code} — ${s.name}`)));
  const cy=ti('City / Area',d.city,120),mn=ni(d.minutes,5,720,5),op=h('input',{type:'time',value:d.open}),cl=h('input',{type:'time',value:d.close}),cd=ti('Mon, 2026-12-25',d.closedDates,120);
  const la=ni(FIN(d.lat)?d.lat:'',-90,90,.0001,'39.6654'),ln=ni(FIN(d.lng)?d.lng:'',-180,180,.0001,'-105.2057'),tg=ti('sunset, trail, parking',d.tags.join(', '),200);
@@ -2031,10 +2384,46 @@ function locForm(loc,isNew){
  on(drop,'dragleave',()=>drop.classList.remove('over'));
  on(drop,'drop',e=>{e.preventDefault();drop.classList.remove('over');addFiles(e.dataTransfer?.files)});
  const nNm=ti('Asset title (e.g. Parking info)','',120),nTp=sel([['note','Note'],['doc','Document']],'note',()=>{}),nBd=h('textarea',{placeholder:'Asset text / reference details…',maxLength:'4000',style:{minHeight:'48px'}});
+ const vList=dv('st');
+ let pendingThumb='';
+ const vPl=sel([['instagram','Instagram'],['youtube','YouTube']],'instagram',()=>{});
+ const vUrl=ti('https://www.instagram.com/reel/... or https://youtube.com/...','',600);
+ const vTt=ti('Optional video title','',140);
+ const vThStat=h('span.sm.mu','No thumbnail selected');
+ const vThIn=h('input',{type:'file',accept:'image/png,image/jpeg,image/webp,image/gif,image/avif,image/bmp',style:{display:'none'},on:{change:async e=>{
+  const f=e.target.files?.[0];e.target.value='';if(!f)return;
+  try{const img=await readImgFile(f,true);pendingThumb=img.dataUrl;vThStat.textContent=`Thumbnail ready (${fmtBytes(img.size)})`}catch(_){tst('Could not read thumbnail image.')}
+ }}});
+ const pickVidThumb=(vid)=>{
+  const ti2=h('input',{type:'file',accept:'image/png,image/jpeg,image/webp,image/gif,image/avif,image/bmp',style:{display:'none'},on:{change:async e=>{
+   const f=e.target.files?.[0];ti2.remove();if(!f)return;
+   try{const img=await readImgFile(f,true);vid.thumbnail=img.dataUrl;drawVideos();tst('Updated video thumbnail.')}catch(_){tst('Could not read thumbnail image.')}
+  }}});
+  document.body.appendChild(ti2);ti2.click();
+ };
+ const drawVideos=()=>{
+  clr(vList);
+  const all=[...igVids.map((v,i)=>({p:'instagram',lbl:'Instagram',ico:igIcon,arr:igVids,i,v})),...ytVids.map((v,i)=>({p:'youtube',lbl:'YouTube',ico:ytIcon,arr:ytVids,i,v}))];
+  if(!all.length){vList.appendChild(pmu('No Instagram or YouTube videos linked yet.'));return}
+  for(const item of all){
+   const v=item.v;
+   vList.appendChild(dv('sub.rb',
+    rw(
+     v.thumbnail?h('img',{src:v.thumbnail,alt:v.title||item.lbl,style:{width:'48px',height:'32px',objectFit:'cover',border:'1px solid var(--d-border)',flexShrink:'0'}}):dv('',{style:{width:'48px',height:'32px',border:'1px solid var(--d-border)',display:'flex',alignItems:'center',justifyContent:'center',color:'var(--d-muted)',flexShrink:'0'}},item.ico(16)),
+     dv('f1',{style:{minWidth:'0'}},rw(item.ico(13),bdg(item.lbl,'info'),str(v.title||v.url)),v.title?dv('loc-vid-url',v.url):null)
+    ),
+    rw(
+     btn('Thumb',()=>pickVidThumb(v),'bsm'),
+     xb(()=>{item.arr.splice(item.i,1);drawVideos()},v.title||item.lbl)
+    )
+   ));
+  }
+ };
+ drawVideos();
  const cancel=()=>{ui.newLoc=false;ui.edLocId=null;render()};
  return frm('card.st',async()=>{
   const name=cln(nm.value,120);if(!name){tst('Enter a location name.');return nm.focus()}
-  const saved=await LDB.put({id:isNew?uid('loc'):d.id,name,category:ct.value,stateCode:stS.value,city:cln(cy.value,120),minutes:+mn.value,open:op.value,close:cl.value,closedDates:cd.value,lat:la.value===''?null:+la.value,lng:ln.value===''?null:+ln.value,tags:tg.value.split(',').map(x=>cln(x,40)).filter(Boolean),booking:bo.checked,outdoor:ou.checked,dogFriendly:df.checked,notes:nt.value,assets,createdAt:d.createdAt});
+  const saved=await LDB.put({id:isNew?uid('loc'):d.id,name,category:ct.value,stateCode:stS.value,city:cln(cy.value,120),minutes:+mn.value,open:op.value,close:cl.value,closedDates:cd.value,lat:la.value===''?null:+la.value,lng:ln.value===''?null:+ln.value,tags:tg.value.split(',').map(x=>cln(x,40)).filter(Boolean),booking:bo.checked,outdoor:ou.checked,dogFriendly:df.checked,notes:nt.value,assets,instagram:igVids,youtube:ytVids,createdAt:d.createdAt});
   ui.newLoc=false;ui.edLocId=null;tst(`Saved "${saved.name}" (${saved.assets.filter(a=>a.type==='image').length} image(s)).`);render();
  },
   rb(h('h3',isNew?'New Location & Assets':`Edit Location — ${d.name}`),btn('Cancel',cancel,'bsm')),
@@ -2061,6 +2450,36 @@ function locForm(loc,isNew){
     rw(dv('f1',nNm),h('div',{style:{width:'120px'}},nTp),btn('+ Add Asset',()=>{const a=SC.sAsset({type:nTp.value,name:nNm.value,body:nBd.value});if(!a)return tst('Enter asset title or text.');assets.push(a);nNm.value='';nBd.value='';drawAssets()},'bsm')),
     nBd
    )
+  ),
+  dv('sub.st',
+   rb(h('h4.m0','Social Videos (Instagram & YouTube)'),h('span.sm.mu','Thumbnails stored as Base64 in JSON')),
+   g2(fld('Platform',vPl),fld('Video Title (optional)',vTt)),
+   fld('Video URL',vUrl),
+   rw(
+    vThIn,
+    btn('Upload Thumbnail',()=>vThIn.click(),'bsm'),
+    btn('Paste Base64 Thumb',()=>{
+     const pDu=h('textarea',{placeholder:'data:image/png;base64,...',style:{minHeight:'72px'}});
+     dlg('Paste Base64 Thumbnail',[fld('Base64 Data URL',pDu)],[{l:'Cancel'},{l:'Set Thumbnail',c:'bp',fn:()=>{
+      const du=pDu.value.trim();
+      if(!du||du.length>MAX_IMG_B64||!IMG_DATA_RE.test(du)){tst('Invalid base64 image data URL.');return false}
+      pendingThumb=du;vThStat.textContent='Base64 thumbnail ready';
+     }}]);
+    },'bsm'),
+    vThStat,
+    btn('+ Add Video',async()=>{
+     const plat=vPl.value==='youtube'?'youtube':'instagram',targetArr=plat==='youtube'?ytVids:igVids;
+     if(targetArr.length>=30)return tst(`Reached 30-video limit for ${plat}.`);
+     const url=SC.sUrl(vUrl.value);
+     if(!url)return tst('Enter a valid http(s) video URL.');
+     let thumb=pendingThumb;
+     if(!thumb&&plat==='youtube')thumb=await ytThumbFromUrl(url);
+     const vid=SC.sVideo({title:vTt.value,url,thumbnail:thumb});
+     if(!vid)return tst('Invalid video link.');
+     targetArr.push(vid);vUrl.value='';vTt.value='';pendingThumb='';vThStat.textContent='No thumbnail selected';drawVideos();
+    },'bsm bp')
+   ),
+   vList
   ),
   rw(h('button.btn.bp',{type:'submit'},isNew?'Save Location':'Save Changes'),btn('Cancel',cancel))
  );
@@ -2092,25 +2511,25 @@ function renderLocs(m){
  const drawList=()=>{
   clr(listWrap);
   const q=ui.locQ.trim().toLowerCase();
-  const vis=LOCS.filter(l=>(ui.locCat==='all'||l.category===ui.locCat)&&(ui.locReg==='all'||l.stateCode===ui.locReg)&&(!q||[l.name,l.city,l.notes,l.stateCode,...l.tags].join(' ').toLowerCase().includes(q)));
+  const vis=LOCS.filter(l=>(ui.locCat==='all'||l.category===ui.locCat)&&(ui.locReg==='all'||l.stateCode===ui.locReg)&&(!q||[l.name,l.city,l.notes,l.stateCode,...l.tags,...(l.instagram||[]).map(v=>v.title),...(l.youtube||[]).map(v=>v.title)].join(' ').toLowerCase().includes(q)));
   if(!vis.length){
    listWrap.appendChild(sec(LOCS.length?'No matching locations':'Locations Database is Empty',h('p.mu',LOCS.length?'Try clearing your search or category filter.':'Add saved places with multiple base64 photos, trail maps, hours, and offline notes — then insert them into any trip itinerary.'),!LOCS.length?rw(btn('+ New Location',()=>{ui.newLoc=true;render()},'bp'),btn('Load Sample Locations',async()=>{await LDB.merge(smpLocs());tst('Loaded sample locations.');render()})):null));
    return;
   }
   listWrap.appendChild(g2(...vis.map(l=>{
-   const imgs=l.assets.filter(a=>a.type==='image'),notes=l.assets.filter(a=>a.type!=='image');
+   const imgs=l.assets.filter(a=>a.type==='image'),addr=[l.city,l.stateCode&&RF.sm[l.stateCode]?.name].filter(Boolean).join(' · '),addrCopy=[l.city,l.stateCode&&RF.sm[l.stateCode]?.name].filter(Boolean).join(', ');
    return h('article.card.st',
-    rb(h('div',h('h3',l.name),dv('sm.mu',[l.city,l.stateCode&&RF.sm[l.stateCode]?.name].filter(Boolean).join(' · ')||'No region set')),rw(bdg(cap(l.category),'accent'),bdg(`${imgs.length} img${imgs.length===1?'':'s'}`,imgs.length?'ok':'muted'))),
+    rb(h('div',h('h3',l.name),addr?h('div.sm.mu',{style:{display:'flex',alignItems:'center',gap:'.35rem',flexWrap:'wrap'}},h('span',addr),h('button',{type:'button','aria-label':'Copy address',title:`Copy ${addrCopy}`,style:{border:'0',background:'transparent',boxShadow:'none',padding:'2px',minHeight:'0',color:'var(--d-text)',display:'inline-flex',alignItems:'center',justifyContent:'center',flexShrink:'0',cursor:'pointer'},on:{click:()=>copyTxt(addrCopy)}},copyIcon())):dv('sm.mu','No region set')),rw(bdg(cap(l.category),'accent'),bdg(`${imgs.length} img${imgs.length===1?'':'s'}`,imgs.length?'ok':'muted'))),
+    dv('loc-body',
+     imgs.length?dv('loc-strip',...imgs.slice(0,5).map(a=>h('img',{src:a.dataUrl,alt:a.name,title:a.name,on:{click:()=>openImgLightbox(l,a.id)}})),imgs.length>5?bdg(`+${imgs.length-5} more`,'info'):null):null,
+     locVidBtns(l),
+     l.notes?h('p.sm.loc-desc',l.notes.length>180?l.notes.slice(0,180)+'…':l.notes):null
+    ),
     pwB([l.name,l.notes,...l.assets.map(a=>(a.name||'')+' '+(a.caption||a.body||''))]),
-    rw(bdg(l.minutes+'m'),l.open&&l.close?bdg(`${l.open}–${l.close}`,'info'):null,l.outdoor?bdg('Outdoor','ok'):null,l.dogFriendly?bdg('Dog Friendly','accent'):null,l.booking?bdg('Booking','warn'):null,FIN(l.lat)?h('span.sm.mn.mu',`${l.lat.toFixed(4)}, ${l.lng.toFixed(4)}`):null),
-    l.tags.length?rw(...l.tags.map(t=>bdg('#'+t,'muted'))):null,
-    l.notes?h('p.sm.m0',l.notes.length>180?l.notes.slice(0,180)+'…':l.notes):null,
-    imgs.length?dv('loc-strip',...imgs.slice(0,5).map(a=>h('img',{src:a.dataUrl,alt:a.name,title:a.name,on:{click:()=>openImgLightbox(l,a.id)}})),imgs.length>5?bdg(`+${imgs.length-5} more`,'info'):null):null,
-    notes.length?dv('sm.mu',`${notes.length} note/doc asset(s): ${notes.map(n=>n.name).join(', ')}`):null,
     rw(
-     btn('Edit & Assets',()=>{ui.edLocId=l.id;ui.newLoc=false;render()},'bsm bp'),
-     imgs.length||notes.length?btn('View Assets',()=>openLocAssetsDlg(l),'bsm'):null,
-     ST.trip()?btn('+ To Itinerary',()=>addLocToItinDlg(l),'bsm'):null,
+     btn('View',()=>openLocAssetsDlg(l),'bsm'),
+     btn('Edit',()=>{ui.edLocId=l.id;ui.newLoc=false;render()},'bsm bp'),
+     ST.trip()?btn('+ To Plan',()=>addLocToItinDlg(l),'bsm'):null,
      btn('Delete',()=>cf('Delete Location',`Delete "${l.name}" and its ${l.assets.length} asset(s)?`,'Delete',async()=>{await LDB.del(l.id);tst('Deleted location.');render()}),'bsm bdg-btn')
     )
    );
@@ -2274,12 +2693,43 @@ function stopDlg(t,day,st,defBlock='morning',defStartMin=null){
  let locId=s.locationId||'';
  const initHM=FIN(s.startMin)?minToHM(s.startMin):(FIN(defStartMin)?minToHM(defStartMin):'');
  const nm=ti('Stop name',s.name,120,true),bk=sel(RF.blks.map(b=>[b.id,b.l]),s.block,()=>{}),stT=h('input',{type:'time',step:'1800',value:initHM}),mn=ni(s.minutes||60,5,720,5),tr=ni(s.transitMin??'',0,600,null,'Auto'),op=h('input',{type:'time',value:s.open||''}),cl=h('input',{type:'time',value:s.close||''}),cd=ti('Mon, Tue, 2026-12-25',s.closedDates||'',120),la=ni(FIN(s.lat)?s.lat:'',-90,90,.0001,'39.7392'),ln=ni(FIN(s.lng)?s.lng:'',-180,180,.0001,'-104.9903'),bo=cbx(s.booking),ou=cbx(s.outdoor),df=cbx(s.dogFriendly);
- const locPick=LOCS.length?fld('Fill from Locations DB',sel([['','— Custom / Manual —'],...LOCS.map(l=>[l.id,`${l.name}${l.city?' ('+l.city+')':''}`])],locId,id=>{
-  locId=id;const l=LDB.get(id);if(!l)return;
-  nm.value=l.name;mn.value=String(l.minutes||60);op.value=l.open||'';cl.value=l.close||'';cd.value=l.closedDates||'';
-  la.value=FIN(l.lat)?String(l.lat):'';ln.value=FIN(l.lng)?String(l.lng):'';
-  bo.checked=!!l.booking;ou.checked=!!l.outdoor;df.checked=!!l.dogFriendly;
- })):null;
+ const locPick=(()=>{
+  if(!LOCS.length)return null;
+  const initL=locId?LDB.get(locId):null;
+  const lIn=h('input',{type:'text',autocomplete:'off',role:'combobox','aria-autocomplete':'list','aria-expanded':'false',placeholder:'Search for location...',value:initL?`${initL.name}${initL.city?' ('+initL.city+')':''}`:'',maxLength:'120'});
+  const lDd=h('div.map-dd',{role:'listbox',hidden:true});
+  let picked=!!initL,act=-1,matches=[];
+  const close=()=>{lDd.hidden=true;act=-1;lIn.setAttribute('aria-expanded','false')};
+  const syncAct=()=>{const bs=lDd.querySelectorAll('.map-dd-item');bs.forEach((b,i)=>b.classList.toggle('act',i===act));if(act>=0&&bs[act])bs[act].scrollIntoView({block:'nearest'})};
+  const applyLoc=l=>{
+   if(!l){locId='';lIn.value='';picked=false;close();return}
+   locId=l.id;lIn.value=`${l.name}${l.city?' ('+l.city+')':''}`;picked=true;close();
+   nm.value=l.name;mn.value=String(l.minutes||60);op.value=l.open||'';cl.value=l.close||'';cd.value=l.closedDates||'';
+   la.value=FIN(l.lat)?String(l.lat):'';ln.value=FIN(l.lng)?String(l.lng):'';
+   bo.checked=!!l.booking;ou.checked=!!l.outdoor;df.checked=!!l.dogFriendly;
+  };
+  const drawDD=()=>{
+   const q=lIn.value.trim().toLowerCase();
+   matches=(q?LOCS.filter(l=>[l.name,l.city,l.stateCode,...l.tags].join(' ').toLowerCase().includes(q)):LOCS).slice(0,40);
+   clr(lDd);act=-1;
+   if(!q)lDd.appendChild(h('button.map-dd-item',{type:'button',role:'option',on:{mousedown:e=>{e.preventDefault();applyLoc(null)}}},h('span','— Custom / Manual —')));
+   if(!matches.length){lDd.appendChild(dv('map-dd-empty','No matching locations.'))}
+   else matches.forEach(l=>lDd.appendChild(h('button.map-dd-item',{type:'button',role:'option',on:{mousedown:e=>{e.preventDefault();applyLoc(l)}}},h('span',{style:{overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}},l.name),l.city?h('span.map-dd-sub',l.city):null)));
+   lDd.hidden=false;lIn.setAttribute('aria-expanded','true');
+  };
+  const open=()=>{if(picked){lIn.value='';picked=false}drawDD()};
+  on(lIn,'focus',open);on(lIn,'click',open);
+  on(lIn,'input',()=>{picked=false;if(!lIn.value.trim())locId='';drawDD()});
+  on(lIn,'blur',()=>setTimeout(close,120));
+  on(lIn,'keydown',e=>{
+   const bs=lDd.querySelectorAll('.map-dd-item');
+   if(e.key==='ArrowDown'){e.preventDefault();if(lDd.hidden)drawDD();else if(bs.length){act=(act+1)%bs.length;syncAct()}}
+   else if(e.key==='ArrowUp'){e.preventDefault();if(!lDd.hidden&&bs.length){act=(act-1+bs.length)%bs.length;syncAct()}}
+   else if(e.key==='Enter'&&!lDd.hidden&&act>=0&&bs[act]){e.preventDefault();bs[act].dispatchEvent(new MouseEvent('mousedown'))}
+   else if(e.key==='Escape'&&!lDd.hidden){e.preventDefault();e.stopPropagation();close()}
+  });
+  return fld('Search for location...',dv('map-jump',lIn,lDd));
+ })();
  dlg(`${ed?'Edit':'Add'} Stop — ${day.date}`,[locPick,g2(fld('Name',nm),fld('Block',bk),fld('Start Time',stT),fld('Duration (m)',mn),fld('Transit (m)',tr),fld('Opens',op),fld('Closes',cl),fld('Lat',la),fld('Lng',ln)),fld('Closed Weekdays / Dates',cd),rw(h('label.cki',bo,'Booking required'),h('label.cki',ou,'Outdoor (daylight check)'),h('label.cki',df,'Dog friendly'))],[{l:'Cancel'},{l:ed?'Save':'Add',c:'bp',fn:()=>{const name=cln(nm.value,120);if(!name){tst('Enter stop name.');return false}const sm=pHM(stT.value);const c=SC.sStop({id:ed?st.id:uid('st'),name,block:sm!==null?blkForMin(sm):bk.value,startMin:sm,minutes:+mn.value,transitMin:tr.value===''?null:+tr.value,open:op.value,close:cl.value,closedDates:cd.value,lat:la.value===''?null:+la.value,lng:ln.value===''?null:+ln.value,booking:bo.checked,outdoor:ou.checked,dogFriendly:df.checked,locationId:locId});if(ed){const i=day.stops.findIndex(x=>x.id===st.id);if(i>=0)day.stops[i]=c}else day.stops.push(c);go()}}]);
 }
 function renderItin(m){
@@ -2330,14 +2780,58 @@ function doImport(txt){
 }
 function renderData(m){
  const t=ST.trip(),mCfg=t?mc(t):null,kb=(J.stringify(S).length/1024).toFixed(1),ls=LDB.stats(),pa=h('textarea',{placeholder:'Or paste exported JSON here…'});
+ const u=un(),curThemeId=S.settings.theme==='gartner'?'gartner':'dark',curTheme=UI_THEMES.find(x=>x.id===curThemeId)||UI_THEMES[0];
+ const swRow=sws=>h('span.ui-sw-row',...sws.map(c=>h('span.ui-sw',{style:{background:c},title:c,'aria-hidden':'true'})));
+ const unitSeg=h('div.seg',{role:'group','aria-label':'Measurement units'},
+  h('button',{type:'button',id:'unit-imperial','aria-pressed':String(im(u)),title:'Fahrenheit, fl oz, miles, mpg',on:{click:()=>{if(un()!=='imperial'){S.settings.units='imperial';tst('Imperial (°F, fl oz, mi, mpg)');go()}}}},'Imperial'),
+  h('button',{type:'button',id:'unit-metric','aria-pressed':String(u==='metric'),title:'Celsius, ml, km, L/100km',on:{click:()=>{if(un()!=='metric'){S.settings.units='metric';tst('Metric (°C, ml, km, L/100km)');go()}}}},'Metric')
+ );
+ const unitRow=rw(unitSeg,h('span.sm.mu',im(u)?'°F · fl oz · mi · mpg':'°C · ml · km · L/100km'));
+ const uiCaret=h('span.sm.mu',ui.uiDdOpen?'▲':'▼');
+ const uiBtn=h('button',{type:'button',id:'ui-style-trigger',className:'btn ui-dd-btn','aria-expanded':String(ui.uiDdOpen),'aria-controls':'ui-style-panel'},
+  rw(swRow(curTheme.swatches),str(curTheme.name),bdg(curTheme.category,'info')),
+  rw(h('span.sm.mu',curTheme.palette),uiCaret)
+ );
+ const uiSearch=h('input',{type:'search',value:ui.uiQ,placeholder:'Search UI styles by name, category, typography, palette, or description…','aria-label':'Search UI styles'});
+ const uiCnt=h('span.sm.mu');
+ const uiTbody=h('tbody');
+ const uiPanel=h('div',{id:'ui-style-panel',className:'ui-dd-panel',hidden:!ui.uiDdOpen},
+  dv('ui-dd-bar',dv('f1',uiSearch),uiCnt),
+  dv('tw',h('table',h('thead',h('tr',h('th','UI Style'),h('th','Category'),h('th','Typography & Palette'),h('th','Description'),h('th','Action'))),uiTbody))
+ );
+ const setUiTheme=item=>{S.settings.theme=item.id;applyTheme(item.id);ui.uiDdOpen=false;tst('UI style: '+item.name);go()};
+ const drawUiRows=()=>{
+  const q=ui.uiQ.trim().toLowerCase();
+  const list=q?UI_THEMES.filter(x=>`${x.name} ${x.category} ${x.typography} ${x.palette} ${x.description}`.toLowerCase().includes(q)):UI_THEMES;
+  uiCnt.textContent=`Showing ${list.length} of ${UI_THEMES.length}`;
+  clr(uiTbody);
+  if(!list.length){uiTbody.appendChild(h('tr',h('td',{colspan:'5',className:'sm mu'},`No UI styles match "${ui.uiQ}".`)));return}
+  for(const item of list){
+   const isSel=item.id===curThemeId;
+   uiTbody.appendChild(h('tr',{className:'ui-row'+(isSel?' is-sel':''),on:{click:e=>{if(!e.target.closest('button'))setUiTheme(item)}}},
+    h('td',rw(swRow(item.swatches),str(item.name),isSel?bdg('Active','ok'):null)),
+    h('td',bdg(item.category,isSel?'accent':'muted')),
+    h('td',h('div.sm',item.typography),h('div.sm.mu',item.palette)),
+    h('td',h('span.sm',item.description)),
+    h('td',btn(isSel?'Active':'Select',()=>setUiTheme(item),isSel?'bsm bok-btn':'bsm bp',{'aria-pressed':String(isSel)}))
+   ));
+  }
+ };
+ drawUiRows();
+ on(uiBtn,'click',()=>{ui.uiDdOpen=!ui.uiDdOpen;uiPanel.hidden=!ui.uiDdOpen;uiBtn.setAttribute('aria-expanded',String(ui.uiDdOpen));uiCaret.textContent=ui.uiDdOpen?'▲':'▼';if(ui.uiDdOpen)uiSearch.focus()});
+ on(uiSearch,'input',e=>{ui.uiQ=e.target.value;drawUiRows()});
+ on(uiPanel,'keydown',e=>{if(e.key==='Escape'){e.stopPropagation();ui.uiDdOpen=false;uiPanel.hidden=true;uiBtn.setAttribute('aria-expanded','false');uiCaret.textContent='▼';uiBtn.focus()}});
+ const uiDdWrap=dv('ui-dd-wrap',uiBtn,uiPanel);
  const fIn=h('input',{type:'file',accept:'.json,application/json',on:{change:e=>{const f=e.target.files?.[0];if(!f)return;if(f.size>MAXB){tst('Rejected: > 2 MB limit.');e.target.value='';return}const r=new FileReader();r.onload=()=>doImport(String(r.result||''));r.onerror=()=>tst('Read failed.');r.readAsText(f);e.target.value=''}}});
+ const bkIn=h('input',{type:'file',accept:'.json,application/json',disabled:!t,on:{change:e=>{const f=e.target.files?.[0];if(!f)return;if(f.size>MAXB){tst('Rejected: > 2 MB limit.');e.target.value='';return}const r=new FileReader();r.onload=()=>doImportBookings(String(r.result||''),t);r.onerror=()=>tst('Read failed.');r.readAsText(f);e.target.value=''}}});
  const lfIn=h('input',{type:'file',accept:'.json,application/json',on:{change:e=>{const f=e.target.files?.[0];if(!f)return;if(f.size>MAX_LOC_JSON){tst('Rejected: > 50 MB limit.');e.target.value='';return}const r=new FileReader();r.onload=()=>doImportLocs(String(r.result||''));r.onerror=()=>tst('Read failed.');r.readAsText(f);e.target.value=''}}});
  m.append(
-  sh('Data and Privacy',`localStorage: ${kb} KB · Locations IndexedDB: ${ls.count} loc(s), ${ls.images} image(s) (${fmtBytes(ls.bytes)})${t?` · Active: ${t.name} (${mCfg.l})`:''}. Zero network requests.`),
+  sh('Settings and Privacy',`localStorage: ${kb} KB · Locations IndexedDB: ${ls.count} loc(s), ${ls.images} image(s) (${fmtBytes(ls.bytes)})${t?` · Active: ${t.name} (${mCfg.l})`:''}. Zero network requests.`),
+  sec('Preferences',fld('Measurement Units',unitRow),dv('st',{style:{gap:'.22rem'}},h('label.fld',{for:'ui-style-trigger'},'UI Style Directory'),uiDdWrap)),
   crd({style:{borderLeft:'4px solid var(--ac)'}},h('h3','Privacy, Security & Disclaimer'),h('p.sm',str('Never store ID numbers, SSNs, or card numbers. '),'Trip data is saved in localStorage and location assets (base64 images) in IndexedDB. Store only expiry dates, nicknames & notes.'),h('p.sm.mu.m0','Disclaimer: TSA/border rules, REAL ID & passport checks, public holidays, sun times & driving notes are guidance only — verify with official sources.')),
   g2(
-   sec('Export & Print',rw(btn('Export All Trips (JSON)',()=>{dl(J.stringify(S,null,2),SC.fname('rc-travel-'+tdy(),'json'),'application/json');tst('Exported backup.')},'bp'),btn('Export Locations DB (JSON)',()=>{dl(J.stringify({schema:1,locations:LOCS},null,2),SC.fname('rc-travel-locations-'+tdy(),'json'),'application/json');tst('Exported locations DB.')},'',{disabled:!LOCS.length}),btn('Export Active Trip',()=>{if(t){dl(J.stringify({schema:1,singleTrip:true,trip:t},null,2),SC.fname(t.name,'json'),'application/json');tst('Exported trip.')}},'',{disabled:!t}),btn('Export Calendar (.ics)',()=>{if(t){dl(RL.buildICS(t),SC.fname(t.name,'ics'),'text/calendar');tst('Exported .ics')}},'',{disabled:!t}),btn('Print Trip Dossier',()=>{if(t){rPr(t);window.print()}},'',{disabled:!t}))),
-   sec('Import JSON Backups',fld('Trips Backup JSON (max 2 MB)',fIn),fld('Paste Trips JSON',pa),rw(btn('Validate & Import Pasted',()=>pa.value.trim()?doImport(pa.value):tst('Paste JSON first.'),'bp bsm')),fld('Locations DB JSON (max 50 MB)',lfIn))
+   sec('Export & Print',rw(btn('Export All Trips (JSON)',()=>{dl(J.stringify(S,null,2),SC.fname('rc-travel-'+tdy(),'json'),'application/json');tst('Exported backup.')},'bp'),btn('Export Locations DB (JSON)',()=>{dl(J.stringify({schema:1,locations:LOCS},null,2),SC.fname('rc-travel-locations-'+tdy(),'json'),'application/json');tst('Exported locations DB.')},'',{disabled:!LOCS.length}),btn('Export Active Trip',()=>{if(t){dl(J.stringify({schema:1,singleTrip:true,trip:t},null,2),SC.fname(t.name,'json'),'application/json');tst('Exported trip.')}},'',{disabled:!t}),btn('Export Bookings (JSON)',()=>{if(t)exportBookingsJson(t)},'',{disabled:!t||!(t.bookings&&t.bookings.length)}),btn('Export Calendar (.ics)',()=>{if(t){dl(RL.buildICS(t),SC.fname(t.name,'ics'),'text/calendar');tst('Exported .ics')}},'',{disabled:!t}),btn('Print Trip Dossier',()=>{if(t){rPr(t);window.print()}},'',{disabled:!t}))),
+   sec('Import JSON Backups',fld('Trips Backup JSON (max 2 MB)',fIn),fld('Paste Trips JSON',pa),rw(btn('Validate & Import Pasted',()=>pa.value.trim()?doImport(pa.value):tst('Paste JSON first.'),'bp bsm')),fld('Bookings JSON (max 2 MB)',bkIn),fld('Locations DB JSON (max 50 MB)',lfIn))
   ),
   crd({style:{borderColor:'var(--dg)'}},h('h3',{style:{color:'var(--dg)'}},'Danger Zone'),rw(t?btn(`Delete "${t.name}"`,()=>delTrip(t),'bdg-btn'):null,LOCS.length?btn('Delete Location .db',()=>cf('Wipe Locations DB',`Remove ALL ${LOCS.length} location(s) and their image assets from IndexedDB?`,'Wipe Locations',async()=>{await LDB.clear();tst('Locations DB wiped.');render()}),'bdg-btn'):null,btn('Delete Trip .db',()=>cf('Wipe All Data','Remove ALL trips, templates, traveler metadata & settings from this browser?','Wipe All',()=>{try{localStorage.removeItem(SKEY)}catch(_){}S=SC.sState({trips:[]});ui.tab='trips';tst('All trip data wiped.');go()}),'bdg-btn')))
  );
@@ -2374,6 +2868,744 @@ function buildPdf(t){
  for(let i=1;i<offs.length;i++)pdf+=String(offs[i]).padStart(10,'0')+' 00000 n \n';
  return pdf+`trailer\n<< /Size ${objs.length+1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
 }
+
+// Trip Presentation PDF (6-slide 16:9 deck)
+function buildPresData(t){
+ const u=un(),mCfg=mc(t),s0=RF.sm[t.states[0]]||RF.states[0],days=M.max(1,(dD(t.start,t.end)||0)+1),party=M.max(1,t.party||1);
+ const cn=(t.cityNotes||'').trim(),bm=cn.match(/(?:\b(?:Base|Address):\s*)(.+)$/i),addr=(bm?bm[1]:cn).split(/\s*(?:·|\||;|→|\n)\s*/)[0].trim();
+ const cityName=(t.name.split(',')[0]||s0.name).trim(),stCode=s0.code.includes('-')?s0.code.split('-')[1]:s0.code,ctyName=s0.country==='CA'?'Canada':s0.country==='MX'?'Mexico':'USA';
+ const fullAddr=addr?[addr,cityName,stCode,ctyName].filter((x,i)=>x&&(i===0||!new RegExp('\\b'+x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b','i').test(addr))).join(', '):'';
+ const regionLabel=(t.states||[]).map(c=>RF.sm[c]?.name||c).join(' | ');
+ const lodgingType=cap(String(t.lodging||'hotel').replace(/-/g,' & '));
+
+ // Gather stops and matching Locations DB records
+ const tripLocs=[],locSeen=new Set(),stopEntries=[];
+ const addLoc=l=>{if(!l)return;const k=l.name.toLowerCase();if(!locSeen.has(k)){locSeen.add(k);tripLocs.push(l)}};
+ (t.days||[]).forEach((d,di)=>{
+  for(const s of(d.stops||[])){
+   const loc=s.locationId?LDB.get(s.locationId):LOCS.find(l=>l.name.toLowerCase()===s.name.toLowerCase());
+   if(loc)addLoc(loc);
+   stopEntries.push({dayNum:di+1,date:d.date,stop:s,loc:loc||null});
+  }
+ });
+ const stSet=new Set(t.states||[]),cityLow=cityName.toLowerCase(),cnLow=cn.toLowerCase();
+ for(const l of LOCS){
+  const lc=(l.city||'').toLowerCase(),lcBase=lc.split(',')[0].trim();
+  if(stSet.has(l.stateCode)||(lc&&((cityLow&&lc.includes(cityLow))||(lcBase&&cnLow&&cnLow.includes(lcBase)))))addLoc(l);
+ }
+
+ const lodgLoc=tripLocs.find(l=>l.category==='lodging')||LOCS.find(l=>l.category==='lodging'&&stSet.has(l.stateCode));
+ const stayName=lodgLoc?lodgLoc.name:(addr?addr:`${t.name} (${lodgingType})`);
+
+ // Collect distinct saved images prioritizing city/scenic categories
+ const catRank={landmark:0,nature:1,culture:2,lodging:3,food:4,transit:5,other:6};
+ const imgPool=[],imgSeen=new Set();
+ const rankedLocs=tripLocs.slice().sort((a,b)=>(catRank[a.category]??9)-(catRank[b.category]??9));
+ for(const l of rankedLocs){
+  for(const a of(l.assets||[])){
+   if(a.type==='image'&&a.dataUrl&&!imgSeen.has(a.dataUrl)){
+    imgSeen.add(a.dataUrl);
+    imgPool.push({dataUrl:a.dataUrl,caption:a.caption||`${l.name}${l.city?' - '+l.city:''}`,locName:l.name});
+   }
+  }
+ }
+ const pic1=imgPool[0]||null,pic2=imgPool[1]||null;
+
+ const vibes=(t.vibe&&t.vibe.length?t.vibe:['culture','food']).map(v=>cap(v));
+ const paceInfo=RF.paces[t.pace]||RF.paces.balanced;
+ const weather=`${U.fmtT(t.climate.lowC,u)} to ${U.fmtT(t.climate.highC,u)} | ${t.climate.rainPct}% rain (${cap(t.climate.band)})`;
+ const dates=`${fDN(t.start,u)} to ${fDN(t.end,u)} (${days} day${days===1?'':'s'})`;
+
+ // Slide 2 description & highlights
+ const locCats=[...new Set(tripLocs.filter(l=>l.category!=='lodging').map(l=>cap(l.category)))];
+ const descParts=[
+  `${cityName} (${regionLabel}) sets the backdrop for this ${days}-day ${mCfg.l.toLowerCase()} trip for ${party} traveler${party===1?'':'s'} at a ${paceInfo.l.toLowerCase()} pace, focused on ${vibes.join(', ')}.`,
+  `Seasonal conditions are expected around ${U.fmtT(t.climate.lowC,u)} to ${U.fmtT(t.climate.highC,u)} with ${t.climate.rainPct}% rain probability.`,
+  tripLocs.length?`Includes ${tripLocs.length} curated local spot${tripLocs.length===1?'':'s'} spanning ${locCats.length?locCats.join(', '):'regional highlights'}.`:(cn?`Local base & notes: ${cn}.`:`Regional guidance: ${s0.drive}.`)
+ ];
+ if(t.notes&&t.notes.length&&t.notes[0].body)descParts.push(`${t.notes[0].title}: ${t.notes[0].body.slice(0,180)}`);
+
+ const vibeActs={
+  food:'Sample neighborhood bakeries, local lunch spots, and evening dining.',
+  outdoors:'Explore scenic trails, city parks, and golden-hour viewpoints.',
+  culture:'Visit landmark museums, historic districts, and local architecture.',
+  nightlife:'Catch live music, evening districts, and late-night cafes.',
+  adventure:'Plan active day excursions, overlooks, and regional routes.',
+  family:'Include interactive parks, casual markets, and flexible blocks.',
+  business:'Balance walkable dining and transit-friendly meeting hubs.'
+ };
+ const highlights=[];
+ for(const l of tripLocs){
+  if(highlights.length>=4)break;
+  if(l.category==='lodging'&&tripLocs.length>2)continue;
+  const noteSnip=l.notes?l.notes.split(/[.!?]/)[0].trim().slice(0,85):'';
+  highlights.push(`${l.name} (${cap(l.category)})${noteSnip?': '+noteSnip:''}`);
+ }
+ for(const v of (t.vibe||['food','culture','outdoors'])){
+  if(highlights.length>=5)break;
+  if(vibeActs[v])highlights.push(`${cap(v)}: ${vibeActs[v]}`);
+ }
+ if(highlights.length<4)highlights.push(`Local pace: up to ${paceInfo.ms} planned stops/day (${M.round(paceInfo.mm/60)}h active).`);
+
+ // Slides 3-5 activities across the city
+ const activities=[],actSeen=new Set();
+ const pushAct=it=>{const k=it.name.toLowerCase();if(!actSeen.has(k)){actSeen.add(k);activities.push(it)}};
+ for(const e of stopEntries){
+  const s=e.stop,l=e.loc,img=l?.assets?.find(a=>a.type==='image')?.dataUrl||'';
+  const flags=[s.open&&s.close&&`Open ${s.open}-${s.close}`,s.booking&&'Booking',s.outdoor&&'Outdoor',s.dogFriendly&&'Dog Friendly'].filter(Boolean);
+  const desc=l?.notes?l.notes.slice(0,175):(l?.city?`Located in ${l.city}.`:`${cap(s.block)} itinerary stop in ${cityName}.`);
+  pushAct({name:s.name,meta:`Day ${e.dayNum} | ${cap(s.block)} | ${s.minutes}m`,badges:flags,desc,imgDataUrl:img});
+ }
+ for(const l of tripLocs){
+  if(activities.length>=12)break;
+  if(l.category==='lodging'&&tripLocs.length>3)continue;
+  const img=l.assets?.find(a=>a.type==='image')?.dataUrl||'';
+  const flags=[l.open&&l.close&&`Open ${l.open}-${l.close}`,l.booking&&'Booking',l.outdoor&&'Outdoor',l.dogFriendly&&'Dog Friendly'].filter(Boolean);
+  const desc=l.notes?l.notes.slice(0,175):(l.tags?.length?`Highlights: ${l.tags.slice(0,4).join(', ')}.`:`Saved ${l.category} spot near ${l.city||cityName}.`);
+  pushAct({name:l.name,meta:`${cap(l.category)}${l.city?' | '+l.city:''} | ~${l.minutes||60}m`,badges:flags,desc,imgDataUrl:img});
+ }
+ const sugsList=[
+  [`${cityName} Morning Coffee & Bakery Walk`,'Morning | ~45m',['Food','Walkable'],`Start the day at a local roastery and bakery near ${stayName}.`],
+  [`${cityName} Historic & Cultural Landmarks`,'Morning | ~90m',['Culture','Outdoor'],`Tour key historic blocks, plazas, and architectural highlights in ${cityName}.`],
+  [`Local Market & Regional Lunch`,'Afternoon | ~60m',['Food','Local'],`Browse neighborhood market stalls and sample regional specialties.`],
+  [`Featured Museum or Gallery District`,'Afternoon | ~120m',['Culture','Indoor'],`Explore top galleries and regional exhibits during peak afternoon hours.`],
+  [`Scenic Park & Sunset Overlook`,'Evening | ~60m',['Outdoor','Scenic'],`Unwind along trails, waterfronts, or elevated viewpoints before dusk.`],
+  [`Evening Dining & Live Arts`,'Evening | ~90m',['Dining','Nightlife'],`Reserve dinner in a lively district followed by local music or theater.`]
+ ];
+ for(const[nm,mt,bd,ds]of sugsList){
+  if(activities.length>=6)break;
+  pushAct({name:nm,meta:mt,badges:bd,desc:ds,imgDataUrl:''});
+ }
+ const capped=activities.slice(0,12),perSlide=M.max(2,M.ceil(capped.length/3)),slides3to5=[];
+ for(let i=0;i<3;i++){
+  const startIdx=i*perSlide,chunk=capped.slice(startIdx,startIdx+perSlide);
+  const items=chunk.length?chunk:capped.slice(M.max(0,capped.length-2));
+  slides3to5.push({title:`Around ${cityName}: Locations & Activities`,subtitle:`Part ${i+1} of 3 | Curated itinerary stops & local picks`,items});
+ }
+
+ // Slide 6 cost summary
+ const sp=RL.moneySplit(t.money,days,party),gs=RL.gas(t.drive,party);
+ const prepaid=M.max(0,t.money.prepaidCost||0),dailyTotal=sp.tot,fuelIncluded=(t.transport==='drive'||t.money.rentalCar)?gs.cost:0;
+ const grandTotal=prepaid+dailyTotal+fuelIncluded,perPerson=grandTotal/party,perDay=grandTotal/days;
+ const cashPct=t.money.cashPct??15,cardPct=100-cashPct;
+ const rows=[
+  {label:'Prepaid Lodging & Transit',detail:`${lodgingType} & ${mCfg.l} reservations`,amt:prepaid},
+  {label:`Daily Spending (${days}d x ${party} @ ${U.usd(t.money.dailyBudget)}/day)`,detail:`Card ${U.usd(sp.card)} (${cardPct}%) | Cash ${U.usd(sp.cash)} (${cashPct}%)`,amt:dailyTotal},
+  {label:fuelIncluded>0?'Estimated Driving / Fuel':'Fuel (Excluded - No Car/Rental)',detail:fuelIncluded>0?`${U.fD(t.drive.km,u)} (${U.fmtF(gs.L,u)})`:`Optional estimate: ${U.usd2(gs.cost)}`,amt:fuelIncluded}
+ ];
+ const totalForPct=grandTotal>0?grandTotal:1;
+ const shares=[
+  {label:'Prepaid',amt:prepaid,pct:M.round(prepaid/totalForPct*100),rgb:'0.15 0.39 0.92'},
+  {label:'Daily Budget',amt:dailyTotal,pct:M.round(dailyTotal/totalForPct*100),rgb:'0.06 0.46 0.43'},
+  {label:'Fuel',amt:fuelIncluded,pct:M.max(0,100-M.round(prepaid/totalForPct*100)-M.round(dailyTotal/totalForPct*100)),rgb:'0.85 0.47 0.02'}
+ ];
+ const cov=RL.coverage(t).slice(0,3).map(c=>`[${c.sev.toUpperCase()}] ${c.t}`);
+ const ctys=RL.countries(t);
+ const currencyNote=[s0.tax,ctys.includes('CA')&&'Canada: CAD (C$)',ctys.includes('MX')&&'Mexico: MXN (MX$)'].filter(Boolean).join(' | ');
+
+ return{
+  tripName:t.name,cityName,regionLabel,dates,days,party,s0,
+  slide1:{stayName,tripName:t.name,lodgingType,fullAddr:fullAddr||lodgLoc?.city||regionLabel,cityName,regionLabel,dates,days,transport:mCfg.l,party,weather,picDataUrl:pic1?.dataUrl||'',picCaption:pic1?.caption||`${cityName} - Destination Overview`},
+  slide2:{cityName,regionLabel,picDataUrl:pic2?.dataUrl||'',picCaption:pic2?.caption||`${cityName} - Local Map & Highlights`,description:descParts.join(' '),highlights,facts:[`Dates: ${dates}`,`Transport: ${mCfg.l} | Lodging: ${lodgingType}`,`Weather: ${weather}`,`Tax / Advisory: ${s0.tax}`]},
+  slides3to5,
+  slide6:{days,party,prepaid,dailyTotal,fuelIncluded,grandTotal,perPerson,perDay,cashPct,cardPct,cashAmt:sp.cash,cardAmt:sp.card,rows,shares,cov,currencyNote}
+ };
+}
+
+function b64ToBytes(b64){
+ const bin=atob(b64),out=new Uint8Array(bin.length);
+ for(let i=0;i<bin.length;i++)out[i]=bin.charCodeAt(i);
+ return out;
+}
+function canvasToJpeg(cv){
+ const du=cv.toDataURL('image/jpeg',0.86),b64=du.split(',')[1]||'';
+ return{bytes:b64ToBytes(b64),w:cv.width,h:cv.height};
+}
+function dataUrlToJpeg(dataUrl,tw,th){
+ return new Promise(res=>{
+  if(!dataUrl)return res(null);
+  const img=new Image();
+  img.onerror=()=>res(null);
+  img.onload=()=>{
+   try{
+    const iw=img.naturalWidth||img.width||tw,ih=img.naturalHeight||img.height||th;
+    const cv=document.createElement('canvas');cv.width=tw;cv.height=th;
+    const ctx=cv.getContext('2d');if(!ctx)return res(null);
+    ctx.fillStyle='#0f172a';ctx.fillRect(0,0,tw,th);
+    const sc=M.max(tw/iw,th/ih),dw=iw*sc,dh=ih*sc;
+    ctx.drawImage(img,(tw-dw)/2,(th-dh)/2,dw,dh);
+    res(canvasToJpeg(cv));
+   }catch(_){res(null)}
+  };
+  img.src=dataUrl;
+ });
+}
+function renderCitySkylineJpeg(cityName,regionLabel,climate,tw=920,th=740){
+ try{
+  const cv=document.createElement('canvas');cv.width=tw;cv.height=th;
+  const ctx=cv.getContext('2d');if(!ctx)return null;
+  let h=2166136261;for(let i=0;i<cityName.length;i++){h^=cityName.charCodeAt(i);h=M.imul(h,16777619)}
+  const rnd=()=>{h^=h<<13;h^=h>>>17;h^=h<<5;return(h>>>0)/4294967296};
+  const warm=climate?.band==='hot'||climate?.band==='warm';
+  const g=ctx.createLinearGradient(0,0,0,th);
+  g.addColorStop(0,'#090d16');g.addColorStop(0.55,warm?'#1e293b':'#13203b');g.addColorStop(1,warm?'#7c2d12':'#1d4ed8');
+  ctx.fillStyle=g;ctx.fillRect(0,0,tw,th);
+  // Stars & atmospheric sun/moon glow
+  for(let i=0;i<55;i++){ctx.fillStyle=`rgba(255,255,255,${0.25+rnd()*0.65})`;ctx.fillRect(rnd()*tw,rnd()*th*0.48,2,2)}
+  const sx=tw*(0.65+rnd()*0.2),sy=th*0.28,rg=ctx.createRadialGradient(sx,sy,12,sx,sy,160);
+  rg.addColorStop(0,warm?'rgba(251,191,36,0.9)':'rgba(191,219,254,0.85)');rg.addColorStop(1,'rgba(255,255,255,0)');
+  ctx.fillStyle=rg;ctx.beginPath();ctx.arc(sx,sy,160,0,M.PI*2);ctx.fill();
+  // Distant mountain ridges
+  ctx.fillStyle='#172033';ctx.beginPath();ctx.moveTo(0,th*0.64);
+  for(let x=0;x<=tw;x+=80)ctx.lineTo(x,th*(0.52+rnd()*0.1));
+  ctx.lineTo(tw,th);ctx.lineTo(0,th);ctx.closePath();ctx.fill();
+  // City skyline silhouette + lit windows
+  const base=th*0.76;let bx=18;
+  while(bx<tw-20){
+   const bw=38+M.floor(rnd()*46),bh=90+M.floor(rnd()*210),by=base-bh;
+   ctx.fillStyle='#0b1220';ctx.fillRect(bx,by,bw,bh);
+   ctx.fillStyle='rgba(253,224,71,0.55)';
+   for(let wy=by+12;wy<base-16;wy+=16)for(let wx=bx+8;wx<bx+bw-10;wx+=12)if(rnd()>0.42)ctx.fillRect(wx,wy,5,7);
+   bx+=bw+6;
+  }
+  // Foreground waterfront & label strip
+  const fg=ctx.createLinearGradient(0,base,0,th);
+  fg.addColorStop(0,'#0f172a');fg.addColorStop(1,'#020617');
+  ctx.fillStyle=fg;ctx.fillRect(0,base,tw,th-base);
+  ctx.fillStyle='rgba(255,255,255,0.08)';ctx.fillRect(0,base,tw,2);
+  ctx.fillStyle='rgba(2,6,23,0.78)';ctx.fillRect(0,th-92,tw,92);
+  ctx.fillStyle='#f8fafc';ctx.font='bold 30px sans-serif';ctx.fillText(cityName.slice(0,32),28,th-48);
+  ctx.fillStyle='#94a3b8';ctx.font='16px monospace';ctx.fillText(regionLabel.slice(0,48),28,th-22);
+  return canvasToJpeg(cv);
+ }catch(_){return null}
+}
+function renderCityMapJpeg(data,tripLocs,tw=800,th=640){
+ try{
+  const cv=document.createElement('canvas');cv.width=tw;cv.height=th;
+  const ctx=cv.getContext('2d');if(!ctx)return null;
+  const s0=data.s0;
+  ctx.fillStyle='#0f172a';ctx.fillRect(0,0,tw,th);
+  // Subtle map grid
+  ctx.strokeStyle='rgba(148,163,184,0.14)';ctx.lineWidth=1;
+  for(let x=40;x<tw;x+=56){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,th);ctx.stroke()}
+  for(let y=40;y<th;y+=56){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(tw,y);ctx.stroke()}
+  // Stylized river & arterial avenues
+  ctx.strokeStyle='rgba(56,189,248,0.28)';ctx.lineWidth=18;ctx.beginPath();
+  ctx.moveTo(0,th*0.72);ctx.bezierCurveTo(tw*0.32,th*0.48,tw*0.62,th*0.82,tw,th*0.36);ctx.stroke();
+  ctx.strokeStyle='rgba(248,250,252,0.16)';ctx.lineWidth=2.5;
+  for(const[x1,y1,x2,y2]of[[0,th*0.34,tw,th*0.42],[tw*0.26,0,tw*0.36,th],[tw*0.68,0,tw*0.58,th]]){
+   ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+  }
+  // Center city marker
+  const cx=tw/2,cy=th/2-18;
+  const rg=ctx.createRadialGradient(cx,cy,6,cx,cy,130);
+  rg.addColorStop(0,'rgba(59,130,246,0.45)');rg.addColorStop(1,'rgba(59,130,246,0)');
+  ctx.fillStyle=rg;ctx.beginPath();ctx.arc(cx,cy,130,0,M.PI*2);ctx.fill();
+  ctx.fillStyle='#3b82f6';ctx.strokeStyle='#f8fafc';ctx.lineWidth=3;
+  ctx.beginPath();ctx.arc(cx,cy,10,0,M.PI*2);ctx.fill();ctx.stroke();
+  // Location pins
+  const pins=(tripLocs||[]).slice(0,6);
+  pins.forEach((l,i)=>{
+   const ang=i*(M.PI*2/M.max(1,pins.length))-0.4,px=FIN(l.lng)?M.max(60,M.min(tw-60,cx+(l.lng-s0.lng)*180)):cx+M.cos(ang)*140;
+   const py=FIN(l.lat)?M.max(60,M.min(th-100,cy-(l.lat-s0.lat)*180)):cy+M.sin(ang)*95;
+   ctx.fillStyle='#f59e0b';ctx.beginPath();ctx.arc(px,py,6,0,M.PI*2);ctx.fill();
+   ctx.fillStyle='#e2e8f0';ctx.font='bold 12px sans-serif';ctx.fillText(l.name.slice(0,22),px+10,py+4);
+  });
+  // Compass & coordinate footer
+  ctx.strokeStyle='rgba(248,250,252,0.5)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(tw-52,52,20,0,M.PI*2);ctx.stroke();
+  ctx.fillStyle='#f8fafc';ctx.font='bold 13px monospace';ctx.fillText('N',tw-57,46);
+  ctx.fillStyle='rgba(2,6,23,0.84)';ctx.fillRect(0,th-76,tw,76);
+  ctx.fillStyle='#f8fafc';ctx.font='bold 22px sans-serif';ctx.fillText(`${data.cityName} Area Map`,24,th-42);
+  ctx.fillStyle='#94a3b8';ctx.font='14px monospace';ctx.fillText(`${s0.lat.toFixed(2)}, ${s0.lng.toFixed(2)} | ${s0.name}`,24,th-18);
+  return canvasToJpeg(cv);
+ }catch(_){return null}
+}
+
+function assemblePresPdf(data,imgs={}){
+ const W=960,H=540,enc=new TextEncoder();
+ const clean=s=>String(s??'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/→/g,'->').replace(/[–—]/g,'-').replace(/[·•]/g,'|').replace(/×/g,'x').replace(/✓/g,'[x]').replace(/°/g,' deg ').replace(/[^\x20-\x7E]/g,' ').replace(/\s+/g,' ').trim();
+ const esc=s=>clean(s).replace(/\\/g,'\\\\').replace(/\(/g,'\\(').replace(/\)/g,'\\)');
+ const wrap=(txt,max,maxL=99)=>{
+  const ws=clean(txt).split(' ').filter(Boolean),ls=[];let cur='';
+  for(const w of ws){if(cur&&(cur.length+1+w.length)>max){ls.push(cur);cur=w}else cur=cur?cur+' '+w:w}
+  if(cur)ls.push(cur);
+  if(ls.length>maxL){ls.length=maxL;ls[maxL-1]=ls[maxL-1].slice(0,M.max(1,max-3))+'...'}
+  return ls.length?ls:[''];
+ };
+
+ // Binary PDF object builder preserving exact byte offsets for xref
+ const objs=['<< /Type /Catalog /Pages 2 0 R >>','','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Oblique >>'];
+ const imgMap=new Map(),imgEntries=[];
+ const regImg=img=>{
+  if(!img||!img.bytes||!img.bytes.length)return null;
+  if(imgMap.has(img))return imgMap.get(img);
+  const alias='Im'+(imgEntries.length+1),id=objs.length+1;
+  const head=enc.encode(`<< /Type /XObject /Subtype /Image /Width ${img.w} /Height ${img.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${img.bytes.length} >>\nstream\n`);
+  const tail=enc.encode('\nendstream');
+  const full=new Uint8Array(head.length+img.bytes.length+tail.length);
+  full.set(head,0);full.set(img.bytes,head.length);full.set(tail,head.length+img.bytes.length);
+  objs.push(full);
+  const info={alias,id};imgMap.set(img,info);imgEntries.push(info);
+  return info;
+ };
+
+ const pages=[];
+ const mkPage=()=>{
+  const ops=[],usedImgs=new Set();
+  const rect=(x,y,w,h,fill,stroke,lw=1)=>{
+   const py=H-y-h;let s='';
+   if(fill)s+=`${fill} rg `;
+   if(stroke)s+=`${stroke} RG ${lw} w `;
+   s+=`${x} ${py} ${w} ${h} re ${fill&&stroke?'B':fill?'f':'S'}`;
+   ops.push(s);
+  };
+  const txt=(str,x,y,font='F1',sz=12,rgb='0.06 0.09 0.16')=>{
+   if(!str)return;
+   ops.push(`BT /${font} ${sz} Tf ${rgb} rg 1 0 0 1 ${x} ${H-y} Tm (${esc(str)}) Tj ET`);
+  };
+  const txtBlock=(str,x,y,maxC,ld=16,font='F1',sz=11,rgb='0.2 0.25 0.33',maxL=6)=>{
+   const ls=wrap(str,maxC,maxL);
+   ls.forEach((l,i)=>txt(l,x,y+i*ld,font,sz,rgb));
+   return ls.length;
+  };
+  const drawImg=(img,x,y,w,h)=>{
+   const info=regImg(img);if(!info)return false;
+   usedImgs.add(info);
+   ops.push(`q ${w} 0 0 ${h} ${x} ${H-y-h} cm /${info.alias} Do Q`);
+   return true;
+  };
+  const header=(title,sub,num)=>{
+   rect(0,0,W,74,'0.06 0.09 0.16');
+   rect(0,74,W,3,'0.15 0.39 0.92');
+   txt(title,42,34,'F2',20,'0.97 0.98 0.99');
+   txt(sub,42,56,'F1',11,'0.58 0.64 0.72');
+   txt(`SLIDE ${num} / 6`,W-118,46,'F2',10,'0.38 0.65 0.98');
+  };
+  const footer=(num)=>{
+   rect(42,H-30,W-84,0.8,'0.8 0.84 0.88');
+   txt(`${data.tripName}  |  ${data.dates}`,42,H-14,'F1',9,'0.39 0.45 0.55');
+   txt(`${num} / 6`,W-68,H-14,'F2',9,'0.39 0.45 0.55');
+  };
+  return{ops,usedImgs,rect,txt,txtBlock,drawImg,header,footer};
+ };
+
+ // Slide 1: Place Staying + City Picture 1
+ {
+  const p=mkPage(),s1=data.slide1;
+  p.rect(0,0,W,H,'0.06 0.09 0.16');
+  p.rect(42,46,72,4,'0.23 0.51 0.96');
+  p.txt('TRIP PRESENTATION  |  ACCOMMODATION & DESTINATION',42,74,'F2',10,'0.58 0.76 0.99');
+  const titleLines=p.txtBlock(s1.stayName,42,126,24,36,'F2',29,'0.98 0.98 0.99',3);
+  const afterTitle=126+titleLines*36+8;
+  p.txt(`${s1.cityName}  (${s1.regionLabel})`,42,afterTitle,'F2',14,'0.38 0.65 0.98');
+  p.txtBlock(`Staying: ${s1.lodgingType} - ${s1.fullAddr}`,42,afterTitle+28,46,16,'F1',11,'0.8 0.84 0.89',2);
+  p.rect(42,350,410,126,'0.11 0.16 0.25','0.2 0.27 0.38',1);
+  p.txt('TRIP SNAPSHOT',60,374,'F2',10,'0.58 0.76 0.99');
+  p.txt(`Trip: ${clean(s1.tripName).slice(0,44)}`,60,398,'F2',11,'0.95 0.96 0.98');
+  p.txt(`Dates: ${s1.dates}`,60,418,'F1',10.5,'0.82 0.86 0.92');
+  p.txt(`Mode: ${s1.transport}  |  Party: ${s1.party}`,60,438,'F1',10.5,'0.82 0.86 0.92');
+  p.txt(`Climate: ${s1.weather}`,60,458,'F1',10.5,'0.82 0.86 0.92');
+
+  p.rect(476,46,442,430,'0.12 0.17 0.26','0.25 0.34 0.48',1.5);
+  if(!p.drawImg(imgs.slide1,484,54,426,380)){
+   p.rect(484,54,426,380,'0.15 0.22 0.34');
+   p.txt(s1.cityName,520,240,'F2',24,'0.95 0.97 0.99');
+  }
+  p.rect(484,434,426,34,'0.08 0.11 0.18');
+  p.txt(clean(s1.picCaption).slice(0,56),496,455,'F3',10,'0.8 0.85 0.9');
+  p.txt('1 / 6',W-68,H-16,'F2',9,'0.58 0.64 0.72');
+  pages.push(p);
+ }
+
+ // Slide 2: Second City Picture + What to Do Description
+ {
+  const p=mkPage(),s2=data.slide2;
+  p.rect(0,0,W,H,'0.97 0.98 0.99');
+  p.header(`Discover ${s2.cityName}`,`${s2.regionLabel}  |  City Guide & What to Do`,2);
+  p.rect(42,98,396,356,'1 1 1','0.84 0.88 0.92',1);
+  if(!p.drawImg(imgs.slide2,50,106,380,308)){
+   p.rect(50,106,380,308,'0.12 0.18 0.28');
+   p.txt(s2.cityName,150,260,'F2',20,'0.95 0.97 0.99');
+  }
+  p.txt(clean(s2.picCaption).slice(0,52),54,436,'F3',10,'0.35 0.42 0.52');
+
+  p.rect(458,98,460,136,'1 1 1','0.84 0.88 0.92',1);
+  p.txt('CITY OVERVIEW',476,120,'F2',10,'0.15 0.39 0.92');
+  p.txtBlock(s2.description,476,140,62,15,'F1',10.5,'0.15 0.2 0.28',6);
+
+  p.rect(458,248,460,206,'1 1 1','0.84 0.88 0.92',1);
+  p.txt(`WHAT TO DO IN ${clean(s2.cityName).toUpperCase().slice(0,26)}`,476,270,'F2',10,'0.15 0.39 0.92');
+  let hy=292;
+  for(const hl of s2.highlights.slice(0,5)){
+   p.rect(476,hy-7,6,6,'0.15 0.39 0.92');
+   const n=p.txtBlock(hl,490,hy,60,14,'F1',10,'0.15 0.2 0.28',2);
+   hy+=n*14+8;
+   if(hy>442)break;
+  }
+  p.rect(42,468,876,30,'0.93 0.95 0.98','0.84 0.88 0.92',0.8);
+  p.txt(s2.facts.slice(0,3).join('   |   ').slice(0,118),54,487,'F1',9.5,'0.25 0.32 0.42');
+  p.footer(2);
+  pages.push(p);
+ }
+
+ // Slides 3-5: Locations & Activities Around the City
+ data.slides3to5.forEach((sl,idx)=>{
+  const p=mkPage(),slideNum=3+idx;
+  p.rect(0,0,W,H,'0.97 0.98 0.99');
+  p.header(sl.title,sl.subtitle,slideNum);
+  const items=sl.items.slice(0,4),count=items.length,topY=96,gap=14,availH=H-44-topY,cardH=M.floor((availH-gap*(count-1))/count);
+  items.forEach((it,ci)=>{
+   const cy=topY+ci*(cardH+gap);
+   p.rect(42,cy,W-84,cardH,'1 1 1','0.82 0.86 0.91',1);
+   p.rect(42,cy,6,cardH,ci%2===0?'0.15 0.39 0.92':'0.06 0.46 0.43');
+   const thumb=it.imgDataUrl?imgs.thumbs?.[it.imgDataUrl]:null;
+   const hasThumb=thumb&&cardH>=82;
+   const textX=hasThumb?196:64,textMax=hasThumb?98:116;
+   if(hasThumb){
+    const tw=118,th=M.min(cardH-18,86);
+    p.drawImg(thumb,62,cy+M.floor((cardH-th)/2),tw,th);
+   }
+   p.txt(clean(it.name).slice(0,56),textX,cy+24,'F2',13.5,'0.06 0.09 0.16');
+   p.txt(clean([it.meta,it.badges?.join(' | ')].filter(Boolean).join('  -  ')).slice(0,95),textX,cy+42,'F2',9.5,'0.15 0.39 0.92');
+   const maxDescL=cardH>=110?3:2;
+   p.txtBlock(it.desc,textX,cy+60,textMax,14,'F1',10,'0.24 0.3 0.39',maxDescL);
+  });
+  p.footer(slideNum);
+  pages.push(p);
+ });
+
+ // Slide 6: Summary of Trip Cost Based on Estimates
+ {
+  const p=mkPage(),s6=data.slide6;
+  p.rect(0,0,W,H,'0.97 0.98 0.99');
+  p.header('Trip Cost Estimate Summary',`${data.cityName}  |  ${s6.days} day${s6.days===1?'':'s'} for ${s6.party} traveler${s6.party===1?'':'s'} (USD Estimates)`,6);
+
+  // 4 KPI Cards
+  const kpis=[
+   ['ESTIMATED GRAND TOTAL',U.usd2(s6.grandTotal),`${s6.days}d x ${s6.party} traveler${s6.party===1?'':'s'}`,'0.15 0.39 0.92'],
+   ['PER TRAVELER',U.usd2(s6.perPerson),'Total / party size','0.06 0.46 0.43'],
+   ['AVERAGE PER DAY',U.usd2(s6.perDay),'Grand total / trip days','0.39 0.4 0.95'],
+   ['CARD / CASH SPLIT',`${s6.cardPct}% / ${s6.cashPct}%`,`${U.usd(s6.cardAmt)} card | ${U.usd(s6.cashAmt)} cash`,'0.85 0.47 0.02']
+  ];
+  kpis.forEach((k,i)=>{
+   const kx=42+i*222;
+   p.rect(kx,96,210,82,'1 1 1','0.82 0.86 0.91',1);
+   p.rect(kx,96,210,4,k[3]);
+   p.txt(k[0],kx+14,118,'F2',9,'0.39 0.45 0.55');
+   p.txt(k[1],kx+14,146,'F2',19,'0.06 0.09 0.16');
+   p.txt(k[2],kx+14,166,'F1',9.5,'0.35 0.42 0.52');
+  });
+
+  // Left: Itemized Estimate Breakdown
+  p.rect(42,196,544,234,'1 1 1','0.82 0.86 0.91',1);
+  p.txt('ESTIMATED COST BREAKDOWN',60,220,'F2',10.5,'0.15 0.39 0.92');
+  p.rect(60,232,508,24,'0.93 0.95 0.98');
+  p.txt('CATEGORY',68,248,'F2',9,'0.25 0.32 0.42');
+  p.txt('ESTIMATE',492,248,'F2',9,'0.25 0.32 0.42');
+  s6.rows.forEach((r,i)=>{
+   const ry=262+i*42;
+   p.txt(clean(r.label).slice(0,56),68,ry+14,'F2',10.5,'0.08 0.12 0.2');
+   p.txt(clean(r.detail).slice(0,60),68,ry+29,'F1',9,'0.39 0.45 0.55');
+   p.txt(U.usd2(r.amt),492,ry+18,'F2',11,'0.08 0.12 0.2');
+   p.rect(60,ry+38,508,0.6,'0.88 0.91 0.94');
+  });
+  p.rect(60,392,508,28,'0.06 0.09 0.16');
+  p.txt('TOTAL ESTIMATED TRIP COST',70,410,'F2',10.5,'0.97 0.98 0.99');
+  p.txt(U.usd2(s6.grandTotal),486,410,'F2',12,'0.38 0.65 0.98');
+
+  // Right: Share Allocation Bar + Coverage & Currency Notes
+  p.rect(604,196,314,234,'1 1 1','0.82 0.86 0.91',1);
+  p.txt('COST ALLOCATION & NOTES',622,220,'F2',10.5,'0.15 0.39 0.92');
+  let bx=622;const barW=278;
+  s6.shares.forEach((sh,i)=>{
+   const sw=i===s6.shares.length-1?M.max(0,622+barW-bx):M.round(barW*sh.pct/100);
+   if(sw>0){p.rect(bx,236,sw,18,sh.rgb);bx+=sw}
+  });
+  let sy=274;
+  for(const sh of s6.shares){
+   p.rect(622,sy-8,8,8,sh.rgb);
+   p.txt(`${sh.label}: ${sh.pct}% (${U.usd(sh.amt)})`,636,sy,'F1',9.5,'0.15 0.2 0.28');
+   sy+=16;
+  }
+  p.rect(622,326,278,0.8,'0.88 0.91 0.94');
+  p.txt('COVERAGE & LOCAL TAX NOTES',622,344,'F2',9,'0.39 0.45 0.55');
+  let ny=360;
+  for(const c of s6.cov){
+   const n=p.txtBlock(c,622,ny,42,12,'F1',8.5,'0.25 0.32 0.42',2);
+   ny+=n*12+4;if(ny>415)break;
+  }
+  p.rect(42,442,876,54,'0.93 0.95 0.98','0.82 0.86 0.91',0.8);
+  p.txtBlock(`Tax & Currency Guidance: ${s6.currencyNote||'Verify local taxes, lodging resort fees, and payment card foreign transaction terms.'}`,56,462,122,14,'F1',9.5,'0.2 0.25 0.33',2);
+  p.footer(6);
+  pages.push(p);
+ }
+
+ const kids=[];
+ for(const pg of pages){
+  const st=pg.ops.join('\n'),sid=objs.length+1,pid=sid+1;
+  objs.push(`<< /Length ${st.length} >>\nstream\n${st}\nendstream`);
+  const xDict=pg.usedImgs.size?` /XObject << ${[...pg.usedImgs].map(i=>`/${i.alias} ${i.id} 0 R`).join(' ')} >>`:'';
+  objs.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >>${xDict} >> /Contents ${sid} 0 R >>`);
+  kids.push(`${pid} 0 R`);
+ }
+ objs[1]=`<< /Type /Pages /Kids [${kids.join(' ')}] /Count ${kids.length} >>`;
+
+ const chunks=[new Uint8Array([0x25,0x50,0x44,0x46,0x2D,0x31,0x2E,0x34,0x0A,0x25,0xE2,0xE3,0xCF,0xD3,0x0A])],offs=[0];
+ let totalLen=chunks[0].length;
+ const pushStr=s=>{const b=enc.encode(s);chunks.push(b);totalLen+=b.length};
+ objs.forEach((o,i)=>{
+  offs.push(totalLen);
+  pushStr(`${i+1} 0 obj\n`);
+  if(o instanceof Uint8Array){chunks.push(o);totalLen+=o.length;pushStr('\nendobj\n')}
+  else pushStr(`${o}\nendobj\n`);
+ });
+ const xref=totalLen;
+ let tail=`xref\n0 ${objs.length+1}\n0000000000 65535 f \n`;
+ for(let i=1;i<offs.length;i++)tail+=String(offs[i]).padStart(10,'0')+' 00000 n \n';
+ tail+=`trailer\n<< /Size ${objs.length+1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+ pushStr(tail);
+
+ const out=new Uint8Array(totalLen);let pos=0;
+ for(const c of chunks){out.set(c,pos);pos+=c.length}
+ return out;
+}
+
+async function exportTripPresentation(t){
+ try{
+  tst('Generating presentation .pdf…');
+  const data=buildPresData(t);
+  const s1Img=await dataUrlToJpeg(data.slide1.picDataUrl,920,740)||renderCitySkylineJpeg(data.cityName,data.regionLabel,t.climate);
+  const s2Img=await dataUrlToJpeg(data.slide2.picDataUrl,800,640)||renderCityMapJpeg(data,LOCS.filter(l=>(t.states||[]).includes(l.stateCode)||(l.city||'').toLowerCase().includes(data.cityName.toLowerCase())));
+  const thumbs=O.create(null);
+  const thumbUrls=[...new Set(data.slides3to5.flatMap(sl=>sl.items.map(it=>it.imgDataUrl)).filter(Boolean))];
+  for(const du of thumbUrls){const jp=await dataUrlToJpeg(du,320,240);if(jp)thumbs[du]=jp}
+  const pdfBytes=assemblePresPdf(data,{slide1:s1Img,slide2:s2Img,thumbs});
+  dl(pdfBytes,SC.fname(`${t.name}-presentation`,'pdf'),'application/pdf');
+  tst('Exported presentation .pdf');
+ }catch(e){
+  tst('Failed to export presentation .pdf');
+ }
+}
+
+// Trip PowerPoint (.pptx) Export
+let _crcTbl=null;
+function crc32(u8){
+ if(!_crcTbl){_crcTbl=new Uint32Array(256);for(let i=0;i<256;i++){let c=i;for(let k=0;k<8;k++)c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1);_crcTbl[i]=c>>>0}}
+ let crc=0xFFFFFFFF;
+ for(let i=0;i<u8.length;i++)crc=_crcTbl[(crc^u8[i])&0xFF]^(crc>>>8);
+ return (crc^0xFFFFFFFF)>>>0;
+}
+function buildZip(entries){
+ const enc=new TextEncoder(),lfhs=[],cds=[];
+ let off=0,cdSize=0;
+ const now=new Date(),dosTime=((now.getHours()&31)<<11)|((now.getMinutes()&63)<<5)|((now.getSeconds()>>1)&31);
+ const dosDate=(((M.max(1980,now.getFullYear())-1980)&127)<<9)|(((now.getMonth()+1)&15)<<5)|(now.getDate()&31);
+ const w16=(dv,p,v)=>dv.setUint16(p,v,true),w32=(dv,p,v)=>dv.setUint32(p,v>>>0,true);
+ for(const e of entries){
+  const nm=enc.encode(e.name),dt=typeof e.data==='string'?enc.encode(e.data):e.data,cr=crc32(dt),sz=dt.length;
+  const lh=new Uint8Array(30+nm.length),ldv=new DataView(lh.buffer);
+  w32(ldv,0,0x04034B50);w16(ldv,4,20);w16(ldv,6,0x0800);w16(ldv,8,0);w16(ldv,10,dosTime);w16(ldv,12,dosDate);
+  w32(ldv,14,cr);w32(ldv,18,sz);w32(ldv,22,sz);w16(ldv,26,nm.length);w16(ldv,28,0);lh.set(nm,30);
+  lfhs.push(lh,dt);
+  const cd=new Uint8Array(46+nm.length),cdv=new DataView(cd.buffer);
+  w32(cdv,0,0x02014B50);w16(cdv,4,20);w16(cdv,6,20);w16(cdv,8,0x0800);w16(cdv,10,0);w16(cdv,12,dosTime);w16(cdv,14,dosDate);
+  w32(cdv,16,cr);w32(cdv,20,sz);w32(cdv,24,sz);w16(cdv,28,nm.length);w16(cdv,30,0);w16(cdv,32,0);w16(cdv,34,0);w16(cdv,36,0);w32(cdv,38,0);w32(cdv,42,off);
+  cd.set(nm,46);cds.push(cd);off+=lh.length+sz;cdSize+=cd.length;
+ }
+ const eocd=new Uint8Array(22),edv=new DataView(eocd.buffer);
+ w32(edv,0,0x06054B50);w16(edv,4,0);w16(edv,6,0);w16(edv,8,entries.length);w16(edv,10,entries.length);w32(edv,12,cdSize);w32(edv,16,off);w16(edv,20,0);
+ const out=new Uint8Array(off+cdSize+22);let p=0;
+ for(const b of lfhs){out.set(b,p);p+=b.length}
+ for(const b of cds){out.set(b,p);p+=b.length}
+ out.set(eocd,p);
+ return out;
+}
+function buildPptx(t){
+ const u=un(),pd=buildPresData(t),cal=RL.buildCalData([t],u).trips[0],mCfg=mc(t);
+ const xmlEsc=s=>String(s??'').replace(CTL,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;');
+ const rectSp=(id,nm,x,y,cx,cy,fill,line=null,lw=12700,rnd=0)=>{
+  const geom=rnd?'roundRect':'rect',av=rnd?`<a:avLst><a:gd name="adj" fmla="val ${rnd}"/></a:avLst>`:'<a:avLst/>';
+  const fl=fill?`<a:solidFill><a:srgbClr val="${fill}"/></a:solidFill>`:'<a:noFill/>';
+  const ln=line?`<a:ln w="${lw}"><a:solidFill><a:srgbClr val="${line}"/></a:solidFill></a:ln>`:'<a:ln><a:noFill/></a:ln>';
+  return `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="${xmlEsc(nm)}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="${x}" y="${y}"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="${geom}">${av}</a:prstGeom>${fl}${ln}</p:spPr></p:sp>`;
+ };
+ const txtSp=(id,nm,x,y,cx,cy,paras,opts={})=>{
+  const anchor=opts.anchor||'t',lI=opts.lIns??72000,rI=opts.rIns??72000,tI=opts.tIns??45000,bI=opts.bIns??45000;
+  const body=paras.map(p=>{
+   const sz=p.size||1200,al=p.align||'l',sa=p.spaceAfter??80,col=p.color||'0F172A',bld=p.bold?' b="1"':'',it=p.italic?' i="1"':'';
+   const runs=Array.isArray(p.runs)?p.runs:[{text:p.text??'',size:sz,color:col,bold:p.bold,italic:p.italic}];
+   const rXml=runs.map(r=>{
+    const rSz=r.size||sz,rCol=r.color||col,rB=r.bold?' b="1"':'',rI2=r.italic?' i="1"':'';
+    return `<a:r><a:rPr lang="en-US" sz="${rSz}"${rB}${rI2} dirty="0"><a:solidFill><a:srgbClr val="${rCol}"/></a:solidFill><a:latin typeface="Calibri"/><a:ea typeface="Calibri"/><a:cs typeface="Calibri"/></a:rPr><a:t>${xmlEsc(r.text)}</a:t></a:r>`;
+   }).join('');
+   return `<a:p><a:pPr algn="${al}"><a:spcAft><a:spcPts val="${sa*10}"/></a:spcAft><a:buNone/></a:pPr>${rXml}<a:endParaRPr lang="en-US" sz="${sz}"${bld}${it}/></a:p>`;
+  }).join('');
+  return `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="${xmlEsc(nm)}"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="${x}" y="${y}"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/><a:ln><a:noFill/></a:ln></p:spPr><p:txBody><a:bodyPr wrap="square" lIns="${lI}" tIns="${tI}" rIns="${rI}" bIns="${bI}" anchor="${anchor}"/><a:lstStyle/>${body}</p:txBody></p:sp>`;
+ };
+ const wrapSld=(bg,sps)=>`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<p:sld xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"><p:cSld><p:bg><p:bgPr><a:solidFill><a:srgbClr val="${bg}"/></a:solidFill><a:effectLst/></p:bgPr></p:bg><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>${sps.join('')}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>`;
+
+ const slides=[];
+ // Slide 1: Title of Location
+ {
+  const sps=[];let id=2;
+  sps.push(rectSp(id++,'AccentBar',0,0,12192000,150000,'0072CE'));
+  sps.push(rectSp(id++,'BottomBar',0,6680000,12192000,178000,'001D40'));
+  sps.push(txtSp(id++,'Eyebrow',762000,900000,10668000,380000,[{text:'RC TRAVEL  ·  TRIP PRESENTATION',size:1200,bold:true,color:'60A5FA',spaceAfter:0}]));
+  sps.push(txtSp(id++,'LocationTitle',762000,1450000,10668000,1500000,[
+   {text:t.name,size:4000,bold:true,color:'FFFFFF',spaceAfter:120},
+   {text:pd.regionLabel,size:2000,bold:false,color:'CBD5E1',spaceAfter:0}
+  ]));
+  sps.push(rectSp(id++,'Divider',762000,3280000,2400000,55000,'0072CE'));
+  sps.push(rectSp(id++,'SummaryCard',762000,3750000,10668000,2200000,'001D40','1E4976',12700,25000));
+  const partyLbl=`${pd.party} traveler${pd.party===1?'':'s'}`;
+  sps.push(txtSp(id++,'SummaryText',980000,3920000,10232000,1860000,[
+   {runs:[{text:'Dates:  ',size:1300,bold:true,color:'60A5FA'},{text:pd.dates,size:1300,color:'F8FAFC'}],spaceAfter:95},
+   {runs:[{text:'Base / Lodging:  ',size:1300,bold:true,color:'60A5FA'},{text:`${pd.slide1.stayName} (${pd.slide1.fullAddr})`,size:1300,color:'F8FAFC'}],spaceAfter:95},
+   {runs:[{text:'Travel Mode & Party:  ',size:1300,bold:true,color:'60A5FA'},{text:`${mCfg.l}  ·  ${partyLbl}  ·  ${pd.slide1.lodgingType}`,size:1300,color:'F8FAFC'}],spaceAfter:95},
+   {runs:[{text:'Expected Weather:  ',size:1300,bold:true,color:'60A5FA'},{text:pd.slide1.weather,size:1300,color:'F8FAFC'}],spaceAfter:0}
+  ]));
+  sps.push(txtSp(id++,'Footer',762000,6680000,10668000,178000,[{text:`Offline North America Trip Planner  ·  Slide 1`,size:950,color:'94A3B8',spaceAfter:0}],{anchor:'ctr',tIns:0,bIns:0}));
+  slides.push(wrapSld('002856',sps));
+ }
+
+ // Slide 2: Description of Location & Description of Area
+ {
+  const sps=[];let id=2;
+  sps.push(rectSp(id++,'HeaderBar',0,0,12192000,960000,'002856'));
+  sps.push(rectSp(id++,'HeaderLine',0,960000,12192000,55000,'0072CE'));
+  sps.push(txtSp(id++,'HeaderTitle',550000,140000,11092000,720000,[
+   {text:'Location & Area Overview',size:2400,bold:true,color:'FFFFFF',spaceAfter:30},
+   {text:`${pd.cityName}  ·  ${pd.regionLabel}  ·  ${pd.dates}`,size:1200,color:'CBD5E1',spaceAfter:0}
+  ],{anchor:'ctr',tIns:0,bIns:0}));
+
+  // Left card: Description of the location
+  sps.push(rectSp(id++,'LocCard',550000,1260000,5396000,4980000,'FFFFFF','CBD5E1',12700,20000));
+  sps.push(rectSp(id++,'LocCardTop',550000,1260000,5396000,75000,'002856'));
+  const locParas=[
+   {text:`About ${pd.cityName}`,size:1600,bold:true,color:'002856',spaceAfter:90},
+   {text:pd.slide2.description,size:1150,color:'1E293B',spaceAfter:120},
+   {text:'Location Highlights',size:1300,bold:true,color:'0072CE',spaceAfter:60}
+  ];
+  for(const hl of pd.slide2.highlights.slice(0,5))locParas.push({text:`•  ${hl}`,size:1050,color:'334155',spaceAfter:55});
+  sps.push(txtSp(id++,'LocBody',730000,1450000,5036000,4620000,locParas));
+
+  // Right card: Description of the area
+  const stObjs=(t.states||[]).map(c=>RF.sm[c]).filter(Boolean);
+  const stList=stObjs.length?stObjs:[pd.s0];
+  const tzLines=[...new Set(stList.map(s=>`${s.name}: ${s.tz}${s.tzNote?' ('+s.tzNote+')':''}`))];
+  const driveLines=[...new Set(stList.map(s=>stList.length>1?`${s.name}: ${s.drive}`:s.drive))];
+  const taxLines=[...new Set(stList.map(s=>stList.length>1?`${s.name}: ${s.tax}`:s.tax))];
+  const ctys=[...new Set(stList.map(s=>s.country==='CA'?'Canada':s.country==='MX'?'Mexico':'United States'))];
+  const areaLocs=LOCS.filter(l=>(t.states||[]).includes(l.stateCode)||(l.city||'').toLowerCase().includes(pd.cityName.toLowerCase())).slice(0,4);
+  const areaSummary=`${pd.regionLabel} (${ctys.join(', ')}) spans ${stList.length} destination region${stList.length===1?'':'s'}. Seasonal profile is ${cap(t.climate.band)} (${U.fmtT(t.climate.lowC,u)} to ${U.fmtT(t.climate.highC,u)}, ${t.climate.rainPct}% rain chance).`;
+
+  sps.push(rectSp(id++,'AreaCard',6246000,1260000,5396000,4980000,'FFFFFF','CBD5E1',12700,20000));
+  sps.push(rectSp(id++,'AreaCardTop',6246000,1260000,5396000,75000,'0072CE'));
+  const areaParas=[
+   {text:`About the Area (${pd.regionLabel})`,size:1600,bold:true,color:'002856',spaceAfter:90},
+   {text:areaSummary,size:1150,color:'1E293B',spaceAfter:110},
+   {runs:[{text:'Driving & Transit:  ',size:1100,bold:true,color:'002856'},{text:driveLines.join(' · '),size:1100,color:'334155'}],spaceAfter:75},
+   {runs:[{text:'Time Zone & DST:  ',size:1100,bold:true,color:'002856'},{text:tzLines.join(' · '),size:1100,color:'334155'}],spaceAfter:75},
+   {runs:[{text:'Local Tax / Norms:  ',size:1100,bold:true,color:'002856'},{text:taxLines.join(' · '),size:1100,color:'334155'}],spaceAfter:95}
+  ];
+  if(areaLocs.length){
+   areaParas.push({text:'Saved Area Spots',size:1200,bold:true,color:'0072CE',spaceAfter:55});
+   for(const l of areaLocs)areaParas.push({text:`•  ${l.name} (${cap(l.category)}${l.city?', '+l.city:''})`,size:1050,color:'334155',spaceAfter:45});
+  }
+  sps.push(txtSp(id++,'AreaBody',6426000,1450000,5036000,4620000,areaParas));
+  sps.push(txtSp(id++,'Footer2',550000,6360000,11092000,320000,[{text:`${t.name}  ·  Location & Area Overview  ·  Slide 2`,size:950,color:'475569',spaceAfter:0}]));
+  slides.push(wrapSld('F5F7FA',sps));
+ }
+
+ // Slides 3+: One slide per day with timing schedule and each activity
+ const blkCols={morning:'B45309',afternoon:'0072CE',evening:'002856'};
+ const s0=pd.s0,perPage=7;
+ (cal?.days||[]).forEach((d,di)=>{
+  const rawDay=t.days?.[di]||{date:d.date,stops:[]};
+  const an=RL.dayAn(rawDay,t,s0);
+  const sunStr=an.sun&&!an.sun.polar?`Sun ${fT(an.sun.sr,u)}–${fT(an.sun.ss,u)}`:(an.sun?.polar==='day'?'24h Daylight':'Polar Night');
+  const stops=d.stops||[];
+  const chunks=[];
+  if(!stops.length)chunks.push([]);
+  else for(let i=0;i<stops.length;i+=perPage)chunks.push(stops.slice(i,i+perPage));
+
+  chunks.forEach((chunk,ci)=>{
+   const sps=[];let id=2;
+   const slideNum=slides.length+1;
+   const cont=chunks.length>1?` (Part ${ci+1}/${chunks.length})`:'';
+   sps.push(rectSp(id++,'DayHeader',0,0,12192000,960000,'002856'));
+   sps.push(rectSp(id++,'DayLine',0,960000,12192000,55000,'0072CE'));
+   sps.push(txtSp(id++,'DayTitle',550000,130000,7200000,720000,[
+    {text:`Day ${d.dayNumber} — ${fDN(d.date,u)}${cont}`,size:2300,bold:true,color:'FFFFFF',spaceAfter:30},
+    {text:`${t.name}  ·  ${pd.regionLabel}`,size:1150,color:'CBD5E1',spaceAfter:0}
+   ],{anchor:'ctr',tIns:0,bIns:0}));
+   sps.push(txtSp(id++,'DayMeta',7750000,130000,3892000,720000,[
+    {text:`${stops.length} activit${stops.length===1?'y':'ies'}  ·  ${d.plannedMin}m planned`,size:1300,bold:true,color:'60A5FA',align:'r',spaceAfter:30},
+    {text:sunStr,size:1150,color:'E2E8F0',align:'r',spaceAfter:0}
+   ],{anchor:'ctr',tIns:0,bIns:0}));
+
+   if(!chunk.length){
+    sps.push(rectSp(id++,'OpenCard',550000,1450000,11092000,4500000,'FFFFFF','CBD5E1',12700,20000));
+    sps.push(rectSp(id++,'OpenAccent',550000,1450000,110000,4500000,'0072CE'));
+    sps.push(txtSp(id++,'OpenTxt',860000,1750000,10400000,3800000,[
+     {text:'Flexible / Open Day',size:2200,bold:true,color:'002856',spaceAfter:120},
+     {text:`No fixed activities are scheduled for Day ${d.dayNumber} (${fDN(d.date,u)}).`,size:1350,color:'334155',spaceAfter:100},
+     {text:`Daylight window: ${sunStr}  ·  Trip pace: ${(RF.paces[t.pace]||RF.paces.balanced).l}  ·  Weather expectation: ${pd.slide1.weather}`,size:1200,color:'475569',spaceAfter:0}
+    ]));
+   }else{
+    const topY=1200000,availH=5060000,gap=110000,n=chunk.length;
+    const rowH=M.min(900000,M.floor((availH-gap*(n-1))/n));
+    const tSz=n>=6?1150:1300,subSz=n>=6?950:1050;
+    chunk.forEach((s,idx)=>{
+     const ry=topY+idx*(rowH+gap),col=blkCols[s.block]||'0072CE';
+     const rawStop=(rawDay.stops||[]).find(x=>x.id===s.id)||s;
+     const loc=rawStop.locationId?LDB.get(rawStop.locationId):LOCS.find(l=>l.name.toLowerCase()===s.name.toLowerCase());
+     const flags=[s.open&&s.close&&`Open ${s.open}–${s.close}`,s.booking&&'Booking req.',s.outdoor&&'Outdoor',s.dogFriendly&&'Dog friendly',s.transitMin!=null&&`Transit +${s.transitMin}m`,s.closedDates&&`Closed ${s.closedDates}`].filter(Boolean);
+     const noteSnip=loc?.notes?loc.notes.replace(CTL,' ').trim().slice(0,115):'';
+
+     sps.push(rectSp(id++,'RowBg'+idx,550000,ry,11092000,rowH,'FFFFFF','CBD5E1',12700,14000));
+     sps.push(rectSp(id++,'RowAccent'+idx,550000,ry,105000,rowH,col));
+     sps.push(rectSp(id++,'TimeBox'+idx,655000,ry,2650000,rowH,'EEF2F7','CBD5E1',10000));
+     sps.push(txtSp(id++,'TimeTxt'+idx,730000,ry+25000,2500000,rowH-50000,[
+      {text:`${s.startTime} – ${s.endTime}`,size:tSz,bold:true,color:'002856',spaceAfter:30},
+      {text:`${s.minutes}m  ·  ${cap(s.block)}`,size:subSz,bold:true,color:col,spaceAfter:0}
+     ],{anchor:'ctr',lIns:40000,rIns:40000,tIns:20000,bIns:20000}));
+
+     const actParas=[{text:s.name,size:tSz+50,bold:true,color:'0F172A',spaceAfter:flags.length||noteSnip?35:0}];
+     if(flags.length)actParas.push({text:flags.join('  ·  '),size:subSz,bold:true,color:'0072CE',spaceAfter:noteSnip?25:0});
+     if(noteSnip&&n<=6)actParas.push({text:noteSnip,size:subSz-50,color:'475569',spaceAfter:0});
+     sps.push(txtSp(id++,'ActTxt'+idx,3420000,ry+25000,8100000,rowH-50000,actParas,{anchor:'ctr',lIns:60000,rIns:60000,tIns:20000,bIns:20000}));
+    });
+   }
+   sps.push(txtSp(id++,'Footer'+slideNum,550000,6380000,11092000,300000,[{text:`${t.name}  ·  Day ${d.dayNumber} Schedule  ·  Slide ${slideNum}`,size:950,color:'475569',spaceAfter:0}]));
+   slides.push(wrapSld('F5F7FA',sps));
+  });
+ });
+
+ const ovSlides=slides.map((_,i)=>`<Override PartName="/ppt/slides/slide${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/>`).join('\n ');
+ const sldRelEntries=slides.map((_,i)=>`<Relationship Id="rId${i+3}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide${i+1}.xml"/>`).join('\n ');
+ const sldIds=slides.map((_,i)=>`<p:sldId id="${256+i}" r:id="rId${i+3}"/>`).join('');
+
+ const files=[
+  {name:'[Content_Types].xml',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">\n <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>\n <Default Extension="xml" ContentType="application/xml"/>\n <Override PartName="/ppt/presentation.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"/>\n <Override PartName="/ppt/slideMasters/slideMaster1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideMaster+xml"/>\n <Override PartName="/ppt/slideLayouts/slideLayout1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideLayout+xml"/>\n <Override PartName="/ppt/theme/theme1.xml" ContentType="application/vnd.openxmlformats-officedocument.theme+xml"/>\n <Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>\n <Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/>\n ${ovSlides}\n</Types>`},
+  {name:'_rels/.rels',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">\n <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="ppt/presentation.xml"/>\n <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/>\n <Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/extended-properties" Target="docProps/app.xml"/>\n</Relationships>`},
+  {name:'docProps/core.xml',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">\n <dc:title>${xmlEsc(t.name)}</dc:title>\n <dc:creator>RC Travel</dc:creator>\n</cp:coreProperties>`},
+  {name:'docProps/app.xml',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties" xmlns:vt="http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes">\n <Application>RC Travel</Application>\n <Slides>${slides.length}</Slides>\n</Properties>`},
+  {name:'ppt/presentation.xml',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<p:presentation xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" saveSubsetFonts="1">\n <p:sldMasterIdLst><p:sldMasterId id="2147483648" r:id="rId1"/></p:sldMasterIdLst>\n <p:sldIdLst>${sldIds}</p:sldIdLst>\n <p:sldSz cx="12192000" cy="6858000"/>\n <p:notesSz cx="6858000" cy="9144000"/>\n</p:presentation>`},
+  {name:'ppt/_rels/presentation.xml.rels',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">\n <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideMaster" Target="slideMasters/slideMaster1.xml"/>\n <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/theme" Target="theme/theme1.xml"/>\n ${sldRelEntries}\n</Relationships>`},
+  {name:'ppt/theme/theme1.xml',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="RC Travel Theme"><a:themeElements><a:clrScheme name="RC Travel"><a:dk1><a:srgbClr val="0F172A"/></a:dk1><a:lt1><a:srgbClr val="FFFFFF"/></a:lt1><a:dk2><a:srgbClr val="002856"/></a:dk2><a:lt2><a:srgbClr val="F5F7FA"/></a:lt2><a:accent1><a:srgbClr val="0072CE"/></a:accent1><a:accent2><a:srgbClr val="B45309"/></a:accent2><a:accent3><a:srgbClr val="15803D"/></a:accent3><a:accent4><a:srgbClr val="475569"/></a:accent4><a:accent5><a:srgbClr val="60A5FA"/></a:accent5><a:accent6><a:srgbClr val="CBD5E1"/></a:accent6><a:hlink><a:srgbClr val="0072CE"/></a:hlink><a:folHlink><a:srgbClr val="002856"/></a:folHlink></a:clrScheme><a:fontScheme name="RC Travel Fonts"><a:majorFont><a:latin typeface="Calibri"/><a:ea typeface=""/><a:cs typeface=""/></a:majorFont><a:minorFont><a:latin typeface="Calibri"/><a:ea typeface=""/><a:cs typeface=""/></a:minorFont></a:fontScheme><a:fmtScheme name="RC Travel Format"><a:fillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:fillStyleLst><a:lnStyleLst><a:ln w="9525"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln><a:ln w="19050"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln><a:ln w="25400"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln></a:lnStyleLst><a:effectStyleLst><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle></a:effectStyleLst><a:bgFillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:bgFillStyleLst></a:fmtScheme></a:themeElements></a:theme>`},
+  {name:'ppt/slideMasters/slideMaster1.xml',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<p:sldMaster xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"><p:cSld><p:bg><p:bgRef idx="1001"><a:schemeClr val="bg1"/></p:bgRef></p:bg><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr></p:spTree></p:cSld><p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"/><p:sldLayoutIdLst><p:sldLayoutId id="2147483649" r:id="rId1"/></p:sldLayoutIdLst><p:txStyles><p:titleStyle/><p:bodyStyle/><p:otherStyle/></p:txStyles></p:sldMaster>`},
+  {name:'ppt/slideMasters/_rels/slideMaster1.xml.rels',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">\n <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout" Target="../slideLayouts/slideLayout1.xml"/>\n <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/theme" Target="../theme/theme1.xml"/>\n</Relationships>`},
+  {name:'ppt/slideLayouts/slideLayout1.xml',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<p:sldLayout xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" type="blank" preserve="1"><p:cSld name="Blank"><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr></p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sldLayout>`},
+  {name:'ppt/slideLayouts/_rels/slideLayout1.xml.rels',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">\n <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideMaster" Target="../slideMasters/slideMaster1.xml"/>\n</Relationships>`}
+ ];
+ slides.forEach((sXml,i)=>{
+  const n=i+1;
+  files.push({name:`ppt/slides/slide${n}.xml`,data:sXml});
+  files.push({name:`ppt/slides/_rels/slide${n}.xml.rels`,data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">\n <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout" Target="../slideLayouts/slideLayout1.xml"/>\n</Relationships>`});
+ });
+ return buildZip(files);
+}
 // Print
 function rPr(t){
  const b=$('print-dossier');clr(b);if(!t)return;
@@ -2405,14 +3637,42 @@ function runTests(){
  t('Security: PII detection & ICS injection escaping',()=>{const rawT=mkT({name:'Trip\r\nSUMMARY:Injected;Evil,Name',start:'2026-06-01',end:'2026-06-02'});rawT.id='bad\r\nSUMMARY:UidInjected';const ics=RL.buildICS(rawT),sBad=SC.sTrip({id:'bad\r\nSUMMARY:UidInjected',name:'Trip',start:'2026-06-01',end:'2026-06-02'});ok(SC.pii('SSN 123-45-6789').length&&SC.pii('Card 4111 1111 1111 1111').length&&SC.pii('Passport #: AB123456').length&&!SC.pii('Visa Travel').length&&!ics.includes('\r\nSUMMARY:Injected')&&!ics.includes('\r\nSUMMARY:UidInjected')&&ics.includes('Injected\\;Evil\\,Name')&&!/[\r\n]/.test(sBad.id),'PII/ICS')});
  t('Security: DOM helper PROPS/BLK case-insensitive guard',()=>{const el=h('div',{INNERHTML:'<svg>',SrcDoc:'<b>x</b>',ed:'attr'});ok(!el.innerHTML&&!el.hasAttribute('INNERHTML')&&!el.hasAttribute('SrcDoc')&&el.getAttribute('ed')==='attr'&&h('button',{disabled:true}).disabled===true,'PROPS/BLK')});
  t('International: Canada & Mexico destinations, ID, holidays & coverage',()=>{const ca=mkT({states:['CAN','CA-BC'],start:'2026-07-01',end:'2026-07-05',transport:'fly'}),mx=mkT({states:['MEX','MX-QROO'],start:'2026-09-16',end:'2026-09-20',transport:'drive'});ok(RF.sm['CAN'].country==='CA'&&RF.sm['CA-BC'].intl&&RF.sm['MEX'].country==='MX'&&RF.sm['MX-QROO'].intl&&!RF.sm['CA'].intl,'Dest');const fAir=RL.evalID({idType:'passport-card',idExpiry:'2028-01-01',realId:true,hasPassport:false},ca),fOk=RL.evalID({idType:'passport',idExpiry:'2028-01-01',realId:true,hasPassport:true},ca),fLand=RL.evalID({idType:'passport-card',idExpiry:'2028-01-01',realId:false,hasPassport:false},mx);ok(fAir.some(x=>x.sev==='danger'&&x.t.includes('Passport Book'))&&!fOk.some(x=>x.sev==='danger')&&!fLand.some(x=>x.sev==='danger'),'IntlID');ok(RL.holOn('2026-07-01',['CA']).some(h=>h.name.includes('Canada Day'))&&RL.holOn('2026-09-16',['MX']).some(h=>h.name.includes('Independencia')),'IntlHol');ok(ca.packing.some(p=>p.name.includes('Passport'))&&RL.coverage(mx).some(x=>x.sev==='danger'&&x.t.includes('Mexican auto liability')),'IntlCov')});
- t('Locations DB: multi-image base64 assets, validation & security',()=>{
+ t('Locations DB: multi-image base64 assets, videos, validation & security',()=>{
   const p1='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',p2='data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=';
   const badSvg=SC.sAsset({type:'image',name:'evil.svg',dataUrl:'data:image/svg+xml;base64,PHN2Zz48c2NyaXB0PmFsZXJ0KDEpPC9zY3JpcHQ+PC9zdmc+'});
   const badJs=SC.sAsset({type:'image',name:'js',dataUrl:'javascript:alert(1)'});
-  const loc=SC.sLoc({name:'Test Peak',category:'nature',stateCode:'CO',lat:120,lng:-200,tags:['hike','hike','views'],assets:[{type:'image',name:'A.png',dataUrl:p1,caption:'Cap 1'},{type:'image',name:'B.jpg',dataUrl:p2},{type:'note',name:'Parking',body:'Lot B'},{type:'image',name:'bad.svg',dataUrl:'data:image/svg+xml;base64,AA=='}]});
+  const loc=SC.sLoc({name:'Test Peak',category:'nature',stateCode:'CO',lat:120,lng:-200,tags:['hike','hike','views'],assets:[{type:'image',name:'A.png',dataUrl:p1,caption:'Cap 1'},{type:'image',name:'B.jpg',dataUrl:p2},{type:'note',name:'Parking',body:'Lot B'},{type:'image',name:'bad.svg',dataUrl:'data:image/svg+xml;base64,AA=='}],instagram:[{title:'Reel',url:'https://instagram.com/reel/abc',thumbnail:p1},{url:'javascript:alert(1)'}],youtube:[{title:'Trail',url:'youtu.be/dQw4w9WgXcQ',thumbnail:'data:image/svg+xml;base64,AA=='}]});
+  const legacy=SC.sLoc({name:'Historic Spot',category:'landmark',assets:[]});
   const rt=SC.sLoc(SC.parseLoc(J.stringify(loc)));
   ok(!badSvg&&!badJs&&loc.lat===90&&loc.lng===-180&&loc.tags.length===2&&loc.assets.length===3,'LocSan');
   ok(rt.assets.filter(a=>a.type==='image').length===2&&rt.assets[0].dataUrl===p1&&rt.assets[1].dataUrl===p2&&rt.assets[2].type==='note','LocImgRT');
+  ok(rt.instagram.length===1&&rt.instagram[0].thumbnail===p1&&rt.youtube.length===1&&rt.youtube[0].url==='https://youtu.be/dQw4w9WgXcQ'&&rt.youtube[0].thumbnail===''&&legacy.instagram.length===0&&legacy.youtube.length===0,'LocVidRT');
+ });
+ t('UI theme state sanitization',()=>{const g=SC.sState({settings:{theme:'gartner'}}),d=SC.sState({settings:{theme:'auto'}}),bad=SC.sState({settings:{theme:'neon'}});ok(g.settings.theme==='gartner'&&d.settings.theme==='dark'&&bad.settings.theme==='dark','Theme')});
+ t('Trip presentation PDF (6 slides & cost summary)',()=>{
+  const tr=smp(),minTr=mkT({name:'Empty Stop City',start:'2026-06-01',end:'2026-06-03',transport:'drive'});
+  const pd=buildPresData(tr),mp=buildPresData(minTr);
+  const dummyJpg={bytes:new Uint8Array([0xFF,0xD8,0xFF,0xE0,0x00,0x10,0x4A,0x46,0x49,0x46,0x00,0x01,0xFF,0xD9]),w:16,h:12};
+  const pdf=assemblePresPdf(pd,{slide1:dummyJpg,slide2:dummyJpg,thumbs:{}});
+  const txt=new TextDecoder('latin1').decode(pdf);
+  const days=(dD(tr.start,tr.end)||0)+1,sp=RL.moneySplit(tr.money,days,tr.party),gs=RL.gas(tr.drive,tr.party);
+  const expTot=(tr.money.prepaidCost||0)+sp.tot+((tr.transport==='drive'||tr.money.rentalCar)?gs.cost:0);
+  ok(pd.slides3to5.length===3&&pd.slides3to5.every(s=>s.items.length>=2)&&mp.slides3to5.length===3&&mp.slides3to5.every(s=>s.items.length>=2),'PresSlides');
+  ap(pd.slide6.grandTotal,expTot,0.01,'PresCost');
+  ok(txt.startsWith('%PDF-1.4')&&txt.trimEnd().endsWith('%%EOF')&&txt.includes('/Count 6')&&(txt.match(/\/Type \/Page\b/g)||[]).length===6&&txt.includes('/MediaBox [0 0 960 540]')&&txt.includes('/Subtype /Image')&&txt.includes('/DCTDecode')&&txt.includes('xref')&&txt.includes('startxref'),'PresPdf');
+ });
+ t('Trip PowerPoint (.pptx) export',()=>{
+  const tr=smp(),pptx=buildPptx(tr),dec=new TextDecoder('utf-8').decode(pptx);
+  ok(pptx instanceof Uint8Array&&pptx[0]===0x50&&pptx[1]===0x4B&&pptx[2]===0x03&&pptx[3]===0x04,'ZipSig');
+  ok(dec.includes('[Content_Types].xml')&&dec.includes('ppt/presentation.xml')&&dec.includes(`ppt/slides/slide${2+tr.days.length}.xml`),'PptxParts');
+  ok(dec.includes(tr.name.replace(/&/g,'&amp;'))&&dec.includes('Location &amp; Area Overview')&&dec.includes('Union Station Coffee &amp; Walk'),'PptxContent');
+ });
+ t('Bookings schema, sanitization & site quote comparison',()=>{
+  const b=SC.sBooking({name:'Test Hotel',category:'lodging',cost:320.5,address:'123 Main St',date:'2026-07-01',time:'15:00',site:'Booking.com',status:'confirmed',quotes:[{site:'Expedia',price:280,fees:25,refundable:true,perks:'Cashback'},{site:'',price:100}]});
+  const tr=mkT({bookings:[b]}),rt=SC.sTrip(SC.parse(J.stringify(tr)));
+  const ex=parseBookingsJson(J.stringify({schema:1,bookings:[b]})),arr=parseBookingsJson(J.stringify([b]));
+  ok(b.cost===320.5&&b.quotes.length===1&&b.quotes[0].site==='Expedia'&&rt.bookings.length===1&&rt.bookings[0].address==='123 Main St'&&rt.bookings[0].time==='15:00','BkRT');
+  ok(ex&&ex.length===1&&ex[0].name==='Test Hotel'&&arr&&arr.length===1&&arr[0].quotes.length===1,'BkJSON');
  });
  return out;
 }
@@ -2442,23 +3702,246 @@ function renderPlan(m){
  (PR[ui.planTab]||renderItin)(m);
 }
 
+// Bookings
+function exportBookingsJson(t){
+ if(!t)return;
+ const list=Array.isArray(t.bookings)?t.bookings:[];
+ dl(J.stringify({schema:1,tripName:t.name,exportedAt:new Date().toISOString(),bookings:list},null,2),SC.fname(`${t.name}-bookings`,'json'),'application/json');
+ tst(`Exported ${list.length} booking(s) (.json).`);
+}
+function parseBookingsJson(txt){
+ let p;try{p=SC.parse(txt)}catch(_){return null}
+ const raw=Array.isArray(p)?p:(p&&typeof p==='object'&&Array.isArray(p.bookings)?p.bookings:(p&&typeof p==='object'&&typeof p.name==='string'?[p]:null));
+ if(!raw)return null;
+ return raw.slice(0,100).map(x=>SC.sBooking(x)).filter(Boolean);
+}
+function doImportBookings(txt,t){
+ if(!t)return tst('Select an active trip first.');
+ const list=parseBookingsJson(txt);
+ if(!list)return tst('Import failed: expected bookings JSON array or {bookings:[…]}.');
+ if(!list.length)return tst('No valid bookings found in JSON.');
+ if(!Array.isArray(t.bookings))t.bookings=[];
+ dlg('Import Bookings JSON',[h('p',`Validated ${list.length} booking(s) for "${t.name}".`),h('p.sm.mu','Merge alongside existing bookings or replace all bookings for this trip.')],[
+  {l:'Cancel'},
+  {l:'Merge',fn:()=>{
+   for(const b of list){if(t.bookings.some(x=>x.id===b.id))b.id=uid('bk');t.bookings.push(b)}
+   ui.bkCmpId=list[0].id;tst(`Merged ${list.length} booking(s).`);go();
+  }},
+  {l:'Replace All',c:'bdg-btn',fn:()=>{
+   t.bookings=list;ui.bkEdId=null;ui.bkNew=false;ui.bkCmpId=list[0].id;tst(`Replaced with ${list.length} booking(s).`);go();
+  }}
+ ]);
+}
+let _bkFileIn=null,_bkTarget=null;
+function pickBookingsFile(t){
+ _bkTarget=t;
+ if(!_bkFileIn){
+  _bkFileIn=h('input',{type:'file',accept:'.json,application/json',style:{display:'none'},on:{change:e=>{const f=e.target.files?.[0];if(!f)return;if(f.size>MAXB){tst('Rejected: > 2 MB limit.');e.target.value='';return}const r=new FileReader();r.onload=()=>doImportBookings(String(r.result||''),_bkTarget||ST.trip());r.onerror=()=>tst('Read failed.');r.readAsText(f);e.target.value=''}}});
+  document.body.appendChild(_bkFileIn);
+ }
+ _bkFileIn.value='';
+ _bkFileIn.click();
+}
+function renderBookings(m){
+ const t=ndT(m);if(!t)return;
+ if(!Array.isArray(t.bookings))t.bookings=[];
+ const u=un(),bks=t.bookings;
+ const existingKeys=new Set(bks.map(b=>`${b.name.toLowerCase()}|${b.date}`));
+ const stopCands=[];
+ for(const d of(t.days||[])){
+  for(const s of(d.stops||[])){
+   if(!s.booking)continue;
+   const k=`${s.name.toLowerCase()}|${d.date}`;
+   if(!existingKeys.has(k)){existingKeys.add(k);stopCands.push({day:d,stop:s})}
+  }
+ }
+ const importBookedStops=()=>{
+  for(const c of stopCands){
+   const loc=c.stop.locationId?LDB.get(c.stop.locationId):LOCS.find(l=>l.name.toLowerCase()===c.stop.name.toLowerCase());
+   const hm=FIN(c.stop.startMin)?minToHM(c.stop.startMin):(c.stop.open||'');
+   t.bookings.push(SC.sBooking({name:c.stop.name,category:loc?.category==='lodging'?'lodging':loc?.category==='food'?'dining':'activity',cost:0,address:loc?.city||t.cityNotes||'',date:c.day.date,time:hm,site:'Direct (Hotel / Airline)',status:'confirmed',notes:c.stop.open&&c.stop.close?`Hours ${c.stop.open}–${c.stop.close}`:''}));
+  }
+  tst(`Imported ${stopCands.length} booked stop(s).`);go();
+ };
+
+ m.appendChild(sh('Bookings',`${t.name} · ${bks.length} place${bks.length===1?'':'s'} tracked with cost, address, date/time & travel-site comparison.`,rw(
+  stopCands.length?btn(`Import Booked Stops (${stopCands.length})`,importBookedStops,'bsm'):null,
+  btn('Export .json',()=>exportBookingsJson(t),'bsm',{disabled:!bks.length,title:'Export bookings as JSON'}),
+  btn('Import .json',()=>pickBookingsFile(t),'bsm',{title:'Import bookings from JSON'}),
+  btn(ui.bkNew?'Close Form':'+ Add Booking',()=>{ui.bkNew=!ui.bkNew;ui.bkEdId=null;render()},'bp bsm')
+ )));
+ const pw=pwB(bks.flatMap(b=>[b.name,b.confCode,b.notes]));if(pw)m.appendChild(pw);
+
+ const liveBks=bks.filter(b=>b.status!=='cancelled');
+ const totalCost=liveBks.reduce((s,b)=>s+(b.cost||0),0);
+ const perPerson=totalCost/M.max(1,t.party||1);
+ let quoteSav=0,withQuotes=0;
+ for(const b of liveBks){
+  if(b.quotes?.length){
+   withQuotes++;
+   const bestQ=M.min(...b.quotes.map(q=>(q.price||0)+(q.fees||0)));
+   if(b.cost>bestQ)quoteSav+=(b.cost-bestQ);
+  }
+ }
+ m.appendChild(g4(
+  kpi('Booked Places',String(liveBks.length),`${bks.filter(b=>b.status==='confirmed').length} confirmed`),
+  kpi('Total Cost',U.usd2(totalCost),`${bks.filter(b=>b.status==='pending').length} pending`),
+  kpi('Per Traveler',U.usd2(perPerson),`Party of ${t.party||1}`),
+  kpi('Site Quote Savings',quoteSav>0?U.usd2(quoteSav):`${withQuotes} compared`,quoteSav>0?'Lower quotes found':'Add quotes below')
+ ));
+
+ const edB=!ui.bkNew&&ui.bkEdId?bks.find(x=>x.id===ui.bkEdId):null;
+ if(ui.bkNew||edB){
+  const cur=edB||{name:'',category:'lodging',cost:'',address:'',date:t.start,time:'15:00',site:'Direct (Hotel / Airline)',status:'confirmed',confCode:'',notes:'',quotes:[]};
+  const dlId='bk-site-dl';
+  const siteDl=h('datalist',{id:dlId},...TRAVEL_SITES.map(s=>h('option',{value:s.site})));
+  const nmIn=ti('Place or reservation name',cur.name,120,true);
+  const catS=sel(BK_CATS.map(c=>[c,BK_CAT_L[c]]),cur.category,()=>{});
+  const costIn=ni(cur.cost===''?'':cur.cost,0,1e6,.01,'0.00');
+  const addrIn=ti('Street address, city, terminal or station',cur.address,200);
+  const dtIn=di(cur.date||t.start);
+  const tmIn=h('input',{type:'time',value:cur.time||''});
+  const siteIn=h('input',{type:'text',list:dlId,value:cur.site||'Direct (Hotel / Airline)',placeholder:'Booking.com, Expedia, Direct…',maxLength:'80'});
+  const stS=sel([['confirmed','Confirmed'],['pending','Pending'],['cancelled','Cancelled']],cur.status||'confirmed',()=>{});
+  const refIn=ti('Confirmation code (optional, no card/ID #s)',cur.confCode||'',60);
+  const ntIn=h('textarea',{placeholder:'Check-in details, cancellation deadline, notes…',value:cur.notes||'',maxLength:'600'});
+  m.appendChild(frm('card.st',()=>{
+   const nm=cln(nmIn.value,120);if(!nm)return tst('Enter a place name.');
+   const entry=SC.sBooking({id:edB?.id,name:nm,category:catS.value,cost:+costIn.value||0,address:addrIn.value,date:dtIn.value,time:tmIn.value,site:siteIn.value||'Direct',status:stS.value,confCode:refIn.value,notes:ntIn.value,quotes:edB?.quotes||[]});
+   if(edB){const idx=t.bookings.indexOf(edB);if(idx>=0)t.bookings[idx]=entry}
+   else t.bookings.push(entry);
+   ui.bkNew=false;ui.bkEdId=null;ui.bkCmpId=entry.id;
+   tst(`${edB?'Updated':'Added'} booking "${entry.name}".`);go();
+  },
+   rb(h('h3',edB?`Edit Booking: ${edB.name}`:'Add Booking'),btn('Cancel',()=>{ui.bkNew=false;ui.bkEdId=null;render()},'bgh bsm')),
+   siteDl,
+   g3(fld('Place Name *',nmIn),fld('Category',catS),fld('Total Cost ($)',costIn)),
+   g3(fld('Booking Date',dtIn),fld('Booking Time',tmIn),fld('Travel Site',siteIn)),
+   g2(fld('Address',addrIn),g2(fld('Status',stS),fld('Confirmation Ref',refIn))),
+   fld('Notes',ntIn),
+   rw(sb(edB?'Save Changes':'Add Booking'))
+  ));
+ }
+
+ // Booked Places Table
+ const vis=bks.filter(b=>ui.bkCat==='all'||b.category===ui.bkCat).slice().sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999')||(a.time||'99:99').localeCompare(b.time||'99:99')||a.name.localeCompare(b.name));
+ const bkChips=chp([['all',`All (${bks.length})`],...BK_CATS.map(c=>[c,`${BK_CAT_L[c]} (${bks.filter(b=>b.category===c).length})`])],ui.bkCat,c=>{ui.bkCat=c;render()});
+ const bkRows=vis.map(b=>{
+  const tmMin=pHM(b.time),dtStr=[b.date?fD(b.date,u):'—',tmMin!==null?fT(tmMin,u):''].filter(Boolean).join(' · ');
+  const stC=b.status==='confirmed'?'ok':b.status==='pending'?'warn':'muted';
+  const bestQ=b.quotes?.length?M.min(...b.quotes.map(q=>(q.price||0)+(q.fees||0))):null;
+  const diff=bestQ!==null?b.cost-bestQ:0;
+  return h('tr',
+   h('td',rw(str(b.name),bdg(BK_CAT_L[b.category]||cap(b.category),'muted'),bdg(cap(b.status),stC)),b.confCode?dv('sm.mn.mu',`Ref: ${b.confCode}`):null,b.notes?dv('sm.mu',b.notes):null),
+   h('td.mn',{style:{whiteSpace:'nowrap'}},dtStr),
+   h('td',b.address?rw(h('span.sm',b.address),btn(copyIcon(),()=>copyTxt(b.address),'bgh bsm',{title:'Copy address','aria-label':`Copy ${b.name} address`,style:{padding:'2px',minHeight:'22px'}})):h('span.sm.mu','—')),
+   h('td',h('div.sm',b.site||'Direct'),b.quotes?.length?dv('sm.mu',`${b.quotes.length} quote${b.quotes.length===1?'':'s'}`):null),
+   h('td.mn',{style:{whiteSpace:'nowrap'}},str(U.usd2(b.cost)),bestQ!==null?(diff>0.01?dv('',bdg(`-${U.usd2(diff)} avail`,'ok')):dv('',bdg('Best rate','accent'))):null),
+   h('td',rw(btn('Compare',()=>{ui.bkCmpId=b.id;render()},'bsm'+(ui.bkCmpId===b.id?' bp':'')),btn('Edit',()=>{ui.bkEdId=b.id;ui.bkNew=false;render()},'bsm'),xb(()=>{t.bookings=rm(t.bookings,b.id);if(ui.bkCmpId===b.id)ui.bkCmpId='';tst(`Removed "${b.name}".`);go()},b.name)))
+  );
+ });
+ m.appendChild(sec('Booked Places',bkChips,vis.length?tbl(['Place','Date & Time','Address','Travel Site','Cost','Actions'],bkRows):pmu(bks.length?'No bookings in this category.':'No bookings yet — click "+ Add Booking" or import booked itinerary stops.')));
+
+ // Travel Site Comparison (Per-Booking Quotes + Site Comparison Guide)
+ const cmpChildren=[];
+ if(bks.length){
+  const cmpTarget=bks.find(b=>b.id===ui.bkCmpId)||bks[0];
+  ui.bkCmpId=cmpTarget.id;
+  const cmpSel=sel(bks.map(b=>[b.id,`${b.name} (${U.usd2(b.cost)} · ${b.site})`]),cmpTarget.id,v=>{ui.bkCmpId=v;render()},{'aria-label':'Select booking to compare'});
+  const qDlId='bk-qsite-dl';
+  const qDl=h('datalist',{id:qDlId},...TRAVEL_SITES.map(s=>h('option',{value:s.site})));
+  const qSiteIn=h('input',{type:'text',list:qDlId,placeholder:'Travel site (e.g. Booking.com)',maxLength:'80',required:true});
+  const qPriceIn=ni('',0,1e6,.01,'Base $');
+  const qFeeIn=ni('',0,1e6,.01,'Fees/Tax $');
+  const qRefCb=cbx(true);
+  const qPerksIn=ti('Perks / notes (e.g. Free breakfast, 10% off)', '',160);
+  const qForm=frm('sub.st',()=>{
+   const st=cln(qSiteIn.value,80);if(!st)return tst('Enter a travel site name.');
+   cmpTarget.quotes.push({id:uid('qt'),site:st,price:clamp(qPriceIn.value,0,1e6,0),fees:clamp(qFeeIn.value,0,1e6,0),refundable:!!qRefCb.checked,perks:cln(qPerksIn.value,160)});
+   tst(`Added ${st} quote for "${cmpTarget.name}".`);go();
+  },
+   qDl,
+   rw(str('Add Quote to Compare'),h('span.sm.mu',`${cmpTarget.name} · Currently ${U.usd2(cmpTarget.cost)} on ${cmpTarget.site}`)),
+   g4(fld('Travel Site *',qSiteIn),fld('Base Price ($)',qPriceIn),fld('Taxes & Fees ($)',qFeeIn),fld('Perks / Terms',qPerksIn)),
+   rw(h('label.cki',qRefCb,'Free cancellation'),sb('+ Add Quote'))
+  );
+
+  const entries=[
+   {isBooked:true,site:cmpTarget.site||'Direct',price:cmpTarget.cost,fees:0,total:cmpTarget.cost,refundable:true,perks:cmpTarget.notes||'Current booked rate',id:'booked'},
+   ...(cmpTarget.quotes||[]).map(q=>({isBooked:false,id:q.id,site:q.site,price:q.price,fees:q.fees,total:(q.price||0)+(q.fees||0),refundable:q.refundable,perks:q.perks}))
+  ].sort((a,b)=>a.total-b.total);
+  const minTotal=entries[0]?.total??0;
+  const cmpRows=entries.map(e=>{
+   const delta=e.total-cmpTarget.cost,isBest=M.abs(e.total-minTotal)<0.005;
+   const deltaStr=e.isBooked?'Booked':(delta<-0.005?`Save ${U.usd2(M.abs(delta))}`:delta>0.005?`+${U.usd2(delta)}`:'Same');
+   const deltaCls=e.isBooked?'accent':(delta<-0.005?'ok':delta>0.005?'warn':'muted');
+   return h('tr',
+    h('td',rw(str(e.site),e.isBooked?bdg('Current','accent'):null,isBest?bdg('Best Price','ok'):null)),
+    h('td.mn',U.usd2(e.price)),
+    h('td.mn',U.usd2(e.fees)),
+    h('td.mn',str(U.usd2(e.total))),
+    h('td',bdg(deltaStr,deltaCls)),
+    h('td',bdg(e.refundable?'Free Cancel':'Non-Ref',e.refundable?'ok':'warn')),
+    h('td',h('span.sm',e.perks||'—')),
+    h('td',e.isBooked?h('span.sm.mu','Active'):rw(btn('Switch to Site',()=>{cmpTarget.site=e.site;cmpTarget.cost=e.total;tst(`Switched "${cmpTarget.name}" to ${e.site} (${U.usd2(e.total)}).`);go()},'bsm bp'),xb(()=>{cmpTarget.quotes=rm(cmpTarget.quotes,e.id);tst('Removed quote.');go()},e.site)))
+   );
+  });
+  cmpChildren.push(
+   fld('Compare Quotes For',cmpSel),
+   tbl(['Travel Site','Base Price','Taxes & Fees','Total','vs. Booked','Cancellation','Perks','Action'],cmpRows),
+   qForm
+  );
+ }else{
+  cmpChildren.push(pmu('Add a booking above to compare side-by-side price quotes across travel sites.'));
+ }
+
+ const siteSearch=h('input',{type:'search',value:ui.bkSiteQ,placeholder:'Search travel sites by name, best for, fees, cancellation, or perks…','aria-label':'Search travel sites'});
+ const siteCnt=h('span.sm.mu');
+ const siteTbody=h('tbody');
+ const drawSites=()=>{
+  const q=ui.bkSiteQ.trim().toLowerCase();
+  const list=q?TRAVEL_SITES.filter(s=>`${s.site} ${s.bestFor} ${s.fees} ${s.cancel} ${s.perks} ${s.notes}`.toLowerCase().includes(q)):TRAVEL_SITES;
+  siteCnt.textContent=`Showing ${list.length} of ${TRAVEL_SITES.length} sites`;
+  clr(siteTbody);
+  if(!list.length){siteTbody.appendChild(h('tr',h('td',{colspan:'6',className:'sm mu'},`No travel sites match "${ui.bkSiteQ}".`)));return}
+  for(const s of list){
+   siteTbody.appendChild(h('tr',
+    h('td',str(s.site)),
+    h('td',h('span.sm',s.bestFor)),
+    h('td',h('span.sm',s.fees)),
+    h('td',h('span.sm',s.cancel)),
+    h('td',h('span.sm',s.perks)),
+    h('td',h('span.sm.mu',s.notes))
+   ));
+  }
+ };
+ drawSites();
+ on(siteSearch,'input',e=>{ui.bkSiteQ=e.target.value;drawSites()});
+ cmpChildren.push(
+  h('div',{style:{marginTop:'.4rem'}},
+   rb(h('h4.m0','Travel Sites Comparison Guide'),siteCnt),
+   dv('mb',{style:{marginTop:'.35rem'}},siteSearch),
+   dv('tw',h('table',h('thead',h('tr',h('th','Travel Site'),h('th','Best For'),h('th','Fee Transparency'),h('th','Cancellation'),h('th','Loyalty & Perks'),h('th','Notes / Watchouts'))),siteTbody))
+  )
+ );
+ m.appendChild(sec('Compare Travel Sites',cmpChildren));
+}
+
 // Atlas
 function renderAtlas(m){
  const src=window.location.protocol==='file:'?'./maps/index.html':'./maps/';
  apn(m,
   sh('Pixel Map Atlas','Offline North America pixel maps — regions, streets & vision roads.',rw(h('a.btn.bsm',{href:src,target:'_blank',rel:'noopener',style:{textDecoration:'none'}},'Open Full Page ↗'))),
-  h('iframe',{src,title:'North America Pixel Map Atlas',style:{width:'100%',height:'calc(100vh - 210px)',minHeight:'540px',border:'3px solid var(--d-border)',boxShadow:'6px 6px 0 var(--d-border)',background:'#141414',display:'block'}})
+  h('iframe.atlas-frame',{src,title:'North America Pixel Map Atlas',style:{width:'100%',height:'calc(100vh - 210px)',minHeight:'540px',display:'block'}})
  );
 }
 
 // Init
-const R={trips:renderTrips,dashboard:renderDash,locations:renderLocs,documents:renderDocs,plan:renderPlan,atlas:renderAtlas,data:renderData};
+const R={trips:renderTrips,dashboard:renderDash,bookings:renderBookings,locations:renderLocs,documents:renderDocs,plan:renderPlan,atlas:renderAtlas,data:renderData};
 function render(){if(dashTm){clearInterval(dashTm);dashTm=null}if(dashRaf){cancelAnimationFrame(dashRaf);dashRaf=null}rHd();const m=$('app-main');clr(m);(R[ui.tab]||renderTrips)(m)}
 function init(){
- ST.load();LDB.init();buildTabs();if(S.trips.length)ui.tab='dashboard';
+ ST.load();applyTheme(S.settings.theme);LDB.init();buildTabs();if(S.trips.length)ui.tab='dashboard';
  on($('hdr-trip-select'),'change',e=>{S.settings.activeTripId=e.target.value;ui.nbI=null;go()});
- on($('unit-imperial'),'click',()=>{if(un()!=='imperial'){S.settings.units='imperial';tst('Imperial (°F, fl oz, mi, mpg)');go()}});
- on($('unit-metric'),'click',()=>{if(un()!=='metric'){S.settings.units='metric';tst('Metric (°C, ml, km, L/100km)');go()}});
  on($('btn-data'),'click',()=>{if(ui.tab==='data'){ui.tab=ui.prevTab&&ui.prevTab!=='data'?ui.prevTab:(S.trips.length?'dashboard':'trips');render()}else goTab('data')});
  on($('nav-tabs'),'keydown',e=>{if(!['ArrowRight','ArrowLeft','Home','End'].includes(e.key))return;const i=TABS.findIndex(t=>t[0]===ui.tab),n=e.key==='ArrowRight'?(i+1)%TABS.length:e.key==='ArrowLeft'?(i-1+TABS.length)%TABS.length:e.key==='Home'?0:TABS.length-1;e.preventDefault();goTab(TABS[n][0]);$('tab-'+TABS[n][0])?.focus()});
  on(document,'click',e=>{if(!e.target.closest('.menu-wrap'))closeMenus()});
