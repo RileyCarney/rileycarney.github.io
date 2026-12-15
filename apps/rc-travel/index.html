@@ -543,7 +543,17 @@ const U={
  usd:n=>FIN(n)?'$'+M.round(n).toLocaleString('en-US'):'$0',usd2:n=>FIN(n)?'$'+n.toFixed(2):'$0.00'
 };
 // Security
-const SKEY='rc_travel_v1',MAXB=2*1024*1024,MAX_IMG_B64=6*1024*1024,MAX_LOC_JSON=50*1024*1024,LOC_CATS=['landmark','food','lodging','nature','culture','transit','other'],IMG_DATA_RE=/^data:image\/(png|jpeg|jpg|gif|webp|avif|bmp);base64,[A-Za-z0-9+/=]+$/i;
+const SKEY='rc_travel_v1',MAXB=2*1024*1024,MAX_IMG_B64=6*1024*1024,MAX_LOC_JSON=50*1024*1024,LOC_CATS=['landmark','food','lodging','nature','culture','transit','other'],BK_CATS=['lodging','flight','car','rail','activity','dining','other'],BK_CAT_L={lodging:'Lodging',flight:'Flight',car:'Car Rental',rail:'Rail / Transit',activity:'Activity',dining:'Dining',other:'Other'},TRAVEL_SITES=[
+ {site:'Direct (Hotel / Airline)',bestFor:'Loyalty status, upgrades & direct support',fees:'Low — no OTA markup',cancel:'Flexible direct rate tiers',perks:'Points, free Wi-Fi, priority rebooking',notes:'Often matches OTA rates; easiest to modify or cancel directly.'},
+ {site:'Booking.com',bestFor:'Hotels, apartments & wide global inventory',fees:'Taxes often shown at checkout',cancel:'Strong free-cancellation filter',perks:'Genius tier discounts (10–20%)',notes:'Check if resort/local fees are included before comparing total.'},
+ {site:'Expedia',bestFor:'Flight + hotel bundles & package savings',fees:'Resort/bag fees vary by partner',cancel:'24h free cancel on most packages',perks:'One Key Cash across Expedia/Hotels/Vrbo',notes:'Bundles can undercut standalone prices; verify seat selection.'},
+ {site:'Hotels.com',bestFor:'Frequent hotel stays & straightforward rewards',fees:'Taxes & resort fees at checkout',cancel:'Free cancellation on refundable rates',perks:'One Key Cash + VIP Access perks',notes:'Watch Member Price vs. non-refundable teaser rates.'},
+ {site:'Airbnb',bestFor:'Multi-room stays, cabins & kitchens',fees:'Service + cleaning fees added before tax',cancel:'Host-set (Flexible / Moderate / Strict)',perks:'Long-stay weekly/monthly discounts',notes:'Always compare total with cleaning & service fees included.'},
+ {site:'Google Travel',bestFor:'Fast price baseline & calendar tracking',fees:'Links out to airlines & OTAs',cancel:'Depends on selected booking partner',perks:'Price history & "typical price" gauge',notes:'Great starting benchmark before booking direct or via OTA.'},
+ {site:'Kayak',bestFor:'Multi-site meta-search for flights & rental cars',fees:'Shows estimated carry-on/bag fees',cancel:'Depends on underlying provider',perks:'Hacker Fares & price drop alerts',notes:'Verify baggage & seat fees on low-cost carrier redirects.'},
+ {site:'Priceline',bestFor:'Last-minute hotel & rental car deals',fees:'Taxes + Express Deal fees at checkout',cancel:'Standard rates flexible; Express non-refundable',perks:'VIP tiers & Express Deal discounts',notes:'Express Deals hide exact property/agency until paid.'},
+ {site:'Tripadvisor',bestFor:'Tours, timed tickets & attraction reviews',fees:'Includes Viator partner fees',cancel:'Many tours free cancel up to 24h prior',perks:'Verified traveler photos & timing tips',notes:'Compare attraction tickets against venue direct box office.'}
+],IMG_DATA_RE=/^data:image\/(png|jpeg|jpg|gif|webp|avif|bmp);base64,[A-Za-z0-9+/=]+$/i;
 const cln=(v,m=160)=>typeof v==='string'?v.replace(CTL,'').trim().slice(0,m):'';
 const sBody=(v,m=2000)=>typeof v==='string'?v.replace(CTL,'').slice(0,m):'';
 const clamp=(v,lo,hi,fb)=>{const n=+v;return FIN(n)?M.min(hi,M.max(lo,n)):fb},rC=(v,lo,hi,fb)=>M.round(clamp(v,lo,hi,fb));
@@ -597,13 +607,22 @@ const SC={
  },
  syncDays(s,e,map){const sp=M.max(0,M.min(89,dD(s,e)||0)),o=[];for(let i=0;i<=sp;i++){const date=aD(s,i),p=map?.[date];o.push({date,bufferMin:rC(p?.bufferMin,0,480,60),stops:sArr(p?.stops,30,x=>this.sStop(x)).filter(x=>x.name)})}return o},
  sTrav(raw){const t=raw&&typeof raw==='object'?raw:{};return{idType:pick(t.idType,['drivers-license','state-id','passport','passport-card','military-dhs'],'drivers-license'),idExpiry:isYMD(t.idExpiry)?t.idExpiry:'',realId:!!t.realId,hasPassport:!!t.hasPassport,healthNote:sBody(t.healthNote||'',600),ins:{provider:cln(t.ins?.provider,100),plan:cln(t.ins?.plan,100),phone:cln(t.ins?.phone,40),notes:sBody(t.ins?.notes||'',600)},meds:sArr(t.meds,60,m=>({id:idO(m,'med'),name:cln(m?.name,100),note:cln(m?.note,160),carryOn:m?m.carryOn!==false:true})).filter(m=>m.name),cards:sArr(t.cards,20,c=>({id:idO(c,'crd'),label:cln(c?.label,80),role:pick(c?.role,['primary','backup','debit'],'primary')})).filter(c=>c.label)}},
+ sBooking(raw){
+  if(!raw||typeof raw!=='object')return null;
+  const quotes=sArr(raw.quotes,20,q=>{
+   if(!q||typeof q!=='object')return null;
+   const site=cln(q.site,80);if(!site)return null;
+   return{id:idO(q,'qt'),site,price:clamp(q.price,0,1e6,0),fees:clamp(q.fees,0,1e6,0),refundable:q.refundable!==false,perks:cln(q.perks,160)};
+  }).filter(Boolean);
+  return{id:idO(raw,'bk'),name:cln(raw.name,120)||'Unnamed Booking',category:pick(raw.category,BK_CATS,'lodging'),cost:clamp(raw.cost,0,1e6,0),address:cln(raw.address,200),date:isYMD(raw.date)?raw.date:'',time:pHM(raw.time)!==null?raw.time.trim():'',site:cln(raw.site,80)||'Direct',status:pick(raw.status,['confirmed','pending','cancelled'],'confirmed'),confCode:cln(raw.confCode,60),notes:sBody(raw.notes||'',600),quotes};
+ },
  sTrip(raw){
   const r=raw&&typeof raw==='object'?raw:{},start=isYMD(r.start)?r.start:aD(tdy(),21);
   let end=isYMD(r.end)?r.end:aD(start,4);if(dD(start,end)<0)end=start;if(dD(start,end)>89)end=aD(start,89);
   const states=Array.isArray(r.states)?[...new Set(r.states.filter(s=>typeof s==='string'&&RF.sm[s]))].slice(0,15):['CA'];if(!states.length)states.push('CA');
   const dc=RF.sm[states[0]].climate[sea(start)],cm=r.climate||{},dr=r.drive||{},mo=r.money||{},lowC=clamp(cm.lowC,-50,55,dc.lowC),highC=M.max(lowC,clamp(cm.highC,-45,60,dc.highC)),dm=O.create(null);
   if(Array.isArray(r.days))for(const d of r.days.slice(0,90))if(d&&isYMD(d.date))dm[d.date]=d;
-  return{id:cleanId(r.id,48)||uid('trp'),name:cln(r.name,100)||'Untitled Trip',status:pick(r.status,['active','archived','template'],'active'),states,cityNotes:cln(r.cityNotes,200),start,end,transport:pick(r.transport,['fly','drive','train'],'fly'),party:rC(r.party,1,20,1),vibe:Array.isArray(r.vibe)?[...new Set(r.vibe.filter(v=>RF.vibes.includes(v)))]:['food','culture'],pace:pick(r.pace,['relaxed','balanced','packed'],'balanced'),laundry:!!r.laundry,lodging:pick(r.lodging,RF.lodg,'hotel'),climate:{band:pick(cm.band,['cold','cool','mild','warm','hot'],this.band(highC)),lowC,highC,rainPct:rC(cm.rainPct,0,100,dc.rainPct)},money:{dailyBudget:clamp(mo.dailyBudget,0,1e5,150),cashPct:rC(mo.cashPct,0,100,15),prepaidCost:clamp(mo.prepaidCost,0,5e5,0),healthInNetwork:mo.healthInNetwork!==false,rentalCar:!!mo.rentalCar,ownAutoCoversRental:!!mo.ownAutoCoversRental,cardHasCDW:!!mo.cardHasCDW},drive:{km:clamp(dr.km,0,5e4,400),kmPerL:clamp(dr.kmPerL,1,100,11.9),pricePerL:clamp(dr.pricePerL,0,20,.95)},needs:sArr(r.needs,80,n=>({id:idO(n,'nd'),type:cln(n?.type,60)||'Item',note:cln(n?.note,200),done:!!n?.done,status:pick(n?.status,['todo','doing','done'],n?.done?'done':'todo')})),docs:sArr(r.docs,80,d=>({id:idO(d,'dc'),name:cln(d?.name,100),digital:!!d?.digital,separate:!!d?.separate,carryOn:!!d?.carryOn})).filter(d=>d.name),checklist:sArr(r.checklist,200,c=>({id:idO(c,'ck'),category:pick(c?.category,['docs','money','packing','tech','offline','local','timeline'],'timeline'),title:cln(c?.title,160),dueOffsetDays:rC(c?.dueOffsetDays,-365,90,-1),done:!!c?.done,status:pick(c?.status,['todo','doing','done'],c?.done?'done':'todo'),critical:!!c?.critical})).filter(c=>c.title),packing:sArr(r.packing,300,p=>({id:idO(p,'pk'),name:cln(p?.name,100),qty:rC(p?.qty,1,99,1),category:pick(p?.category,['clothing','toiletries','tech','essentials','driving','organization','gear'],'essentials'),carryOnOnly:!!p?.carryOnOnly,bag:pick(p?.bag,[CO,'checked'],CO),ml:clamp(p?.ml,0,5000,0),packed:!!p?.packed,generated:!!p?.generated})).filter(p=>p.name),notes:sArr(r.notes,60,n=>({id:idO(n,'nt'),title:cln(n?.title,100)||'Note',body:sBody(n?.body,2000)})),closures:sArr(r.closures,60,c=>({id:idO(c,'cl'),date:isYMD(c?.date)?c.date:'',name:cln(c?.name,100)})).filter(c=>c.date&&c.name),days:this.syncDays(start,end,dm)}
+  return{id:cleanId(r.id,48)||uid('trp'),name:cln(r.name,100)||'Untitled Trip',status:pick(r.status,['active','archived','template'],'active'),states,cityNotes:cln(r.cityNotes,200),start,end,transport:pick(r.transport,['fly','drive','train'],'fly'),party:rC(r.party,1,20,1),vibe:Array.isArray(r.vibe)?[...new Set(r.vibe.filter(v=>RF.vibes.includes(v)))]:['food','culture'],pace:pick(r.pace,['relaxed','balanced','packed'],'balanced'),laundry:!!r.laundry,lodging:pick(r.lodging,RF.lodg,'hotel'),climate:{band:pick(cm.band,['cold','cool','mild','warm','hot'],this.band(highC)),lowC,highC,rainPct:rC(cm.rainPct,0,100,dc.rainPct)},money:{dailyBudget:clamp(mo.dailyBudget,0,1e5,150),cashPct:rC(mo.cashPct,0,100,15),prepaidCost:clamp(mo.prepaidCost,0,5e5,0),healthInNetwork:mo.healthInNetwork!==false,rentalCar:!!mo.rentalCar,ownAutoCoversRental:!!mo.ownAutoCoversRental,cardHasCDW:!!mo.cardHasCDW},drive:{km:clamp(dr.km,0,5e4,400),kmPerL:clamp(dr.kmPerL,1,100,11.9),pricePerL:clamp(dr.pricePerL,0,20,.95)},needs:sArr(r.needs,80,n=>({id:idO(n,'nd'),type:cln(n?.type,60)||'Item',note:cln(n?.note,200),done:!!n?.done,status:pick(n?.status,['todo','doing','done'],n?.done?'done':'todo')})),docs:sArr(r.docs,80,d=>({id:idO(d,'dc'),name:cln(d?.name,100),digital:!!d?.digital,separate:!!d?.separate,carryOn:!!d?.carryOn})).filter(d=>d.name),checklist:sArr(r.checklist,200,c=>({id:idO(c,'ck'),category:pick(c?.category,['docs','money','packing','tech','offline','local','timeline'],'timeline'),title:cln(c?.title,160),dueOffsetDays:rC(c?.dueOffsetDays,-365,90,-1),done:!!c?.done,status:pick(c?.status,['todo','doing','done'],c?.done?'done':'todo'),critical:!!c?.critical})).filter(c=>c.title),packing:sArr(r.packing,300,p=>({id:idO(p,'pk'),name:cln(p?.name,100),qty:rC(p?.qty,1,99,1),category:pick(p?.category,['clothing','toiletries','tech','essentials','driving','organization','gear'],'essentials'),carryOnOnly:!!p?.carryOnOnly,bag:pick(p?.bag,[CO,'checked'],CO),ml:clamp(p?.ml,0,5000,0),packed:!!p?.packed,generated:!!p?.generated})).filter(p=>p.name),notes:sArr(r.notes,60,n=>({id:idO(n,'nt'),title:cln(n?.title,100)||'Note',body:sBody(n?.body,2000)})),closures:sArr(r.closures,60,c=>({id:idO(c,'cl'),date:isYMD(c?.date)?c.date:'',name:cln(c?.name,100)})).filter(c=>c.date&&c.name),bookings:sArr(r.bookings,100,x=>this.sBooking(x)).filter(Boolean),days:this.syncDays(start,end,dm)}
  },
  sState(raw){const s=raw&&typeof raw==='object'?raw:{},g=s.settings||{},trips=sArr(s.trips,100,t=>this.sTrip(t));let aid=cleanId(g.activeTripId,48);if(!trips.some(t=>t.id===aid))aid=(trips.find(t=>t.status==='active')||trips[0])?.id||'';return{schema:1,settings:{units:pick(g.units,['imperial','metric'],U.def()),theme:pick(g.theme,['dark','gartner'],'dark'),activeTripId:aid},traveler:this.sTrav(s.traveler),trips}}
 };
@@ -814,13 +833,24 @@ function mkT(o={}){
  for(const c of ctys)for(const[title,body]of(RF.intlTpls[c]||[]))notes.push({id:uid('nt'),title,body});
  const baseIdDoc=tr==='drive'?"Driver's License, Registration & Insurance":tr==='train'?'Government ID & Rail Tickets':'Primary Government ID / REAL ID';
  const docs=(intl?['Valid Passport Book / Card','Health & Travel Medical Insurance','Lodging & Transport Confirmations']:[baseIdDoc,'Health Insurance Card','Lodging & Transport Confirmations']).map(name=>({name,carryOn:true}));
- const b=SC.sTrip({id:uid('trp'),name:o.name||`${st.name} Trip`,status:o.status||'active',states,cityNotes:o.cityNotes||'',start,end,transport:tr,party:o.party||2,vibe:o.vibe||['food','outdoors','culture'],pace:o.pace||'balanced',laundry:!!o.laundry,lodging:o.lodging||'hotel',climate:{band:SC.band(cl.highC),lowC:cl.lowC,highC:cl.highC,rainPct:cl.rainPct},money:o.money||{dailyBudget:160,cashPct:15,prepaidCost:850,healthInNetwork:!intl,rentalCar:tr==='fly',ownAutoCoversRental:false,cardHasCDW:false},drive:o.drive||{km:550,kmPerL:11.9,pricePerL:.95},needs:defNeeds(tr),docs,checklist:chk,notes,closures:[]});
+ const b=SC.sTrip({id:uid('trp'),name:o.name||`${st.name} Trip`,status:o.status||'active',states,cityNotes:o.cityNotes||'',start,end,transport:tr,party:o.party||2,vibe:o.vibe||['food','outdoors','culture'],pace:o.pace||'balanced',laundry:!!o.laundry,lodging:o.lodging||'hotel',climate:{band:SC.band(cl.highC),lowC:cl.lowC,highC:cl.highC,rainPct:cl.rainPct},money:o.money||{dailyBudget:160,cashPct:15,prepaidCost:850,healthInNetwork:!intl,rentalCar:tr==='fly',ownAutoCoversRental:false,cardHasCDW:false},drive:o.drive||{km:550,kmPerL:11.9,pricePerL:.95},needs:defNeeds(tr),docs,checklist:chk,notes,closures:[],bookings:o.bookings||[]});
  b.packing=RL.genPack(b);return b;
 }
 function smp(){
  const s=aD(tdy(),18),t=mkT({name:'Colorado Front Range & Rockies',states:['CO','UT'],cityNotes:'Denver, Boulder & Moab',start:s,end:aD(s,3),transport:'fly',party:2});
  if(t.days[0])t.days[0].stops=[SC.sStop({name:'Union Station Coffee & Walk',block:'morning',minutes:60,lat:39.7531,lng:-105.0002,open:'07:00',close:'15:00'}),SC.sStop({name:'Denver Art Museum',block:'afternoon',minutes:120,lat:39.7372,lng:-104.9893,open:'10:00',close:'17:00',booking:1}),SC.sStop({name:'Red Rocks Sunset Overlook',block:'evening',minutes:75,lat:39.6654,lng:-105.2057,open:'06:00',close:'22:00',outdoor:1})];
  if(t.days[1])t.days[1].stops=[SC.sStop({name:'Chautauqua Trailhead Hike',block:'morning',minutes:150,lat:39.9988,lng:-105.2815,open:'06:00',close:'21:00',outdoor:1,dogFriendly:1}),SC.sStop({name:'Pearl Street Lunch & Shops',block:'afternoon',minutes:90,lat:40.018,lng:-105.2793,open:'11:00',close:'20:00',outdoor:1})];
+ t.bookings=[
+  SC.sBooking({name:'The Crawford Hotel — Union Station',category:'lodging',cost:642,address:'1701 Wynkoop St, Denver, CO 80202',date:s,time:'15:00',site:'Direct (Hotel / Airline)',status:'confirmed',confCode:'DEN-CRW-409',notes:'3 nights · check-in 3:00 PM',quotes:[
+   {site:'Booking.com',price:589,fees:78,refundable:true,perks:'Genius 10% · Free cancel 48h prior'},
+   {site:'Expedia',price:575,fees:82,refundable:true,perks:'One Key Cash +$12'},
+   {site:'Hotels.com',price:610,fees:74,refundable:false,perks:'VIP property credit'}
+  ]}),
+  SC.sBooking({name:'Denver Art Museum (Timed Entry)',category:'activity',cost:44,address:'100 W 14th Ave Pkwy, Denver, CO 80204',date:s,time:'13:00',site:'Direct (Hotel / Airline)',status:'confirmed',confCode:'DAM-2218',notes:'2 adult general admission tickets',quotes:[
+   {site:'Tripadvisor',price:48,fees:6,refundable:true,perks:'Free cancel up to 24h prior'},
+   {site:'Expedia',price:46,fees:5,refundable:false,perks:'Mobile ticket bundle'}
+  ]})
+ ];
  return t;
 }
 let S;
@@ -1025,13 +1055,13 @@ const MC={
 const mc=t=>MC[t?.transport]||MC.fly;
 
 // Nav
-const TABS=[['dashboard','Dashboard'],['trips','Trips'],['plan','Planner'],['locations','Locations'],['documents','Documents'],['atlas','Atlas']];
+const TABS=[['dashboard','Dashboard'],['trips','Trips'],['plan','Planner'],['bookings','Bookings'],['locations','Locations'],['documents','Documents'],['atlas','Atlas']];
 const PLAN_TABS=[['itinerary','Itinerary'],['packing','Packing'],['money','Money'],['timeline','Timeline'],['prep','Prep']];
 const UI_THEMES=[
  {id:'dark',name:'Dark',category:'Brutalist / Mono',typography:'JetBrains Mono (uppercase headings)',palette:'Charcoal, Off-White, Purple',swatches:['#141414','#1f1f1f','#f2f2f2','#6b21a8'],description:'High-contrast dark monospace interface with sharp 0px corners, bold borders, and hard offset shadows.'},
  {id:'gartner',name:'Gartner Analyst Report',category:'Editorial / Light',typography:'Inter + IBM Plex Mono',palette:'Cool Gray, Navy, Cobalt',swatches:['#f5f7fa','#ffffff','#002856','#0072ce'],description:'Light executive research-report layout with navy header bar, top-accented cards, flat borders, and subtle 4px rounding.'}
 ];
-const ui={tab:'trips',planTab:'itinerary',prevTab:'dashboard',tf:'active',tfSet:{active:true,template:false,archived:false},tfOpen:false,edId:null,newTrip:false,pf:'all',packCat:'all',tlf:'all',nbI:null,tests:false,locCat:'all',locReg:'all',locQ:'',edLocId:null,newLoc:false,hnTab:'meds',kbCat:'all',calWk:0,calTripId:'',calScroll:null,ovYM:'',ovView:'month',ovDate:'',ovTodayHi:false,uiDdOpen:false,uiQ:''};
+const ui={tab:'trips',planTab:'itinerary',prevTab:'dashboard',tf:'active',tfSet:{active:true,template:false,archived:false},tfOpen:false,edId:null,newTrip:false,pf:'all',packCat:'all',tlf:'all',nbI:null,tests:false,locCat:'all',locReg:'all',locQ:'',edLocId:null,newLoc:false,hnTab:'meds',kbCat:'all',calWk:0,calTripId:'',calScroll:null,ovYM:'',ovView:'month',ovDate:'',ovTodayHi:false,uiDdOpen:false,uiQ:'',bkEdId:null,bkNew:false,bkCat:'all',bkCmpId:'',bkSiteQ:''};
 function goTab(id){
  if(id==='itinerary'||id==='packing'||id==='money'||id==='timeline'){ui.tab='plan';ui.planTab=id;render();return}
  if(id==='tech'||id==='local'||id==='prep'){ui.tab='plan';ui.planTab='prep';render();return}
@@ -1045,7 +1075,7 @@ function rHd(){
  if(!ts.length){s.appendChild(h('option',{value:''},'No trips yet'));s.disabled=true}
  else{s.disabled=false;for(const[l,st]of[['Active Trips','active'],['Templates','template'],['Archived','archived']]){const g=ts.filter(t=>t.status===st);if(g.length)s.appendChild(h('optgroup',{label:l},...g.map(t=>h('option',{value:t.id,selected:t.id===S.settings.activeTripId},`${t.name} (${t.states.join('/')})`))))}}
  const act=ST.trip(),rdy=act?RL.readiness(S,act):null,dng=rdy?rdy.flags.filter(f=>f.sev==='danger').length:0,aCnt=S.trips.filter(x=>x.status==='active').length;
- for(const[id,defL]of TABS){$('tab-'+id)?.setAttribute('aria-selected',String(ui.tab===id));const tl=$('tl-'+id);if(tl)tl.textContent=defL;const c=$('tc-'+id);if(!c)continue;let v='',al=false;if(id==='trips'&&aCnt)v=String(aCnt);else if(id==='locations'&&LOCS.length)v=String(LOCS.length);else if(id==='dashboard'&&dng){v=String(dng);al=true}else if(id==='plan'&&rdy?.ovCnt){v=String(rdy.ovCnt);al=true}c.textContent=v;c.hidden=!v;c.className='ncnt'+(al?' al':'')}
+ for(const[id,defL]of TABS){$('tab-'+id)?.setAttribute('aria-selected',String(ui.tab===id));const tl=$('tl-'+id);if(tl)tl.textContent=defL;const c=$('tc-'+id);if(!c)continue;let v='',al=false;if(id==='trips'&&aCnt)v=String(aCnt);else if(id==='bookings'&&act?.bookings?.length)v=String(act.bookings.length);else if(id==='locations'&&LOCS.length)v=String(LOCS.length);else if(id==='dashboard'&&dng){v=String(dng);al=true}else if(id==='plan'&&rdy?.ovCnt){v=String(rdy.ovCnt);al=true}c.textContent=v;c.hidden=!v;c.className='ncnt'+(al?' al':'')}
 }
 
 // Trips
@@ -2793,14 +2823,15 @@ function renderData(m){
  on(uiPanel,'keydown',e=>{if(e.key==='Escape'){e.stopPropagation();ui.uiDdOpen=false;uiPanel.hidden=true;uiBtn.setAttribute('aria-expanded','false');uiCaret.textContent='▼';uiBtn.focus()}});
  const uiDdWrap=dv('ui-dd-wrap',uiBtn,uiPanel);
  const fIn=h('input',{type:'file',accept:'.json,application/json',on:{change:e=>{const f=e.target.files?.[0];if(!f)return;if(f.size>MAXB){tst('Rejected: > 2 MB limit.');e.target.value='';return}const r=new FileReader();r.onload=()=>doImport(String(r.result||''));r.onerror=()=>tst('Read failed.');r.readAsText(f);e.target.value=''}}});
+ const bkIn=h('input',{type:'file',accept:'.json,application/json',disabled:!t,on:{change:e=>{const f=e.target.files?.[0];if(!f)return;if(f.size>MAXB){tst('Rejected: > 2 MB limit.');e.target.value='';return}const r=new FileReader();r.onload=()=>doImportBookings(String(r.result||''),t);r.onerror=()=>tst('Read failed.');r.readAsText(f);e.target.value=''}}});
  const lfIn=h('input',{type:'file',accept:'.json,application/json',on:{change:e=>{const f=e.target.files?.[0];if(!f)return;if(f.size>MAX_LOC_JSON){tst('Rejected: > 50 MB limit.');e.target.value='';return}const r=new FileReader();r.onload=()=>doImportLocs(String(r.result||''));r.onerror=()=>tst('Read failed.');r.readAsText(f);e.target.value=''}}});
  m.append(
   sh('Settings and Privacy',`localStorage: ${kb} KB · Locations IndexedDB: ${ls.count} loc(s), ${ls.images} image(s) (${fmtBytes(ls.bytes)})${t?` · Active: ${t.name} (${mCfg.l})`:''}. Zero network requests.`),
   sec('Preferences',fld('Measurement Units',unitRow),dv('st',{style:{gap:'.22rem'}},h('label.fld',{for:'ui-style-trigger'},'UI Style Directory'),uiDdWrap)),
   crd({style:{borderLeft:'4px solid var(--ac)'}},h('h3','Privacy, Security & Disclaimer'),h('p.sm',str('Never store ID numbers, SSNs, or card numbers. '),'Trip data is saved in localStorage and location assets (base64 images) in IndexedDB. Store only expiry dates, nicknames & notes.'),h('p.sm.mu.m0','Disclaimer: TSA/border rules, REAL ID & passport checks, public holidays, sun times & driving notes are guidance only — verify with official sources.')),
   g2(
-   sec('Export & Print',rw(btn('Export All Trips (JSON)',()=>{dl(J.stringify(S,null,2),SC.fname('rc-travel-'+tdy(),'json'),'application/json');tst('Exported backup.')},'bp'),btn('Export Locations DB (JSON)',()=>{dl(J.stringify({schema:1,locations:LOCS},null,2),SC.fname('rc-travel-locations-'+tdy(),'json'),'application/json');tst('Exported locations DB.')},'',{disabled:!LOCS.length}),btn('Export Active Trip',()=>{if(t){dl(J.stringify({schema:1,singleTrip:true,trip:t},null,2),SC.fname(t.name,'json'),'application/json');tst('Exported trip.')}},'',{disabled:!t}),btn('Export Calendar (.ics)',()=>{if(t){dl(RL.buildICS(t),SC.fname(t.name,'ics'),'text/calendar');tst('Exported .ics')}},'',{disabled:!t}),btn('Print Trip Dossier',()=>{if(t){rPr(t);window.print()}},'',{disabled:!t}))),
-   sec('Import JSON Backups',fld('Trips Backup JSON (max 2 MB)',fIn),fld('Paste Trips JSON',pa),rw(btn('Validate & Import Pasted',()=>pa.value.trim()?doImport(pa.value):tst('Paste JSON first.'),'bp bsm')),fld('Locations DB JSON (max 50 MB)',lfIn))
+   sec('Export & Print',rw(btn('Export All Trips (JSON)',()=>{dl(J.stringify(S,null,2),SC.fname('rc-travel-'+tdy(),'json'),'application/json');tst('Exported backup.')},'bp'),btn('Export Locations DB (JSON)',()=>{dl(J.stringify({schema:1,locations:LOCS},null,2),SC.fname('rc-travel-locations-'+tdy(),'json'),'application/json');tst('Exported locations DB.')},'',{disabled:!LOCS.length}),btn('Export Active Trip',()=>{if(t){dl(J.stringify({schema:1,singleTrip:true,trip:t},null,2),SC.fname(t.name,'json'),'application/json');tst('Exported trip.')}},'',{disabled:!t}),btn('Export Bookings (JSON)',()=>{if(t)exportBookingsJson(t)},'',{disabled:!t||!(t.bookings&&t.bookings.length)}),btn('Export Calendar (.ics)',()=>{if(t){dl(RL.buildICS(t),SC.fname(t.name,'ics'),'text/calendar');tst('Exported .ics')}},'',{disabled:!t}),btn('Print Trip Dossier',()=>{if(t){rPr(t);window.print()}},'',{disabled:!t}))),
+   sec('Import JSON Backups',fld('Trips Backup JSON (max 2 MB)',fIn),fld('Paste Trips JSON',pa),rw(btn('Validate & Import Pasted',()=>pa.value.trim()?doImport(pa.value):tst('Paste JSON first.'),'bp bsm')),fld('Bookings JSON (max 2 MB)',bkIn),fld('Locations DB JSON (max 50 MB)',lfIn))
   ),
   crd({style:{borderColor:'var(--dg)'}},h('h3',{style:{color:'var(--dg)'}},'Danger Zone'),rw(t?btn(`Delete "${t.name}"`,()=>delTrip(t),'bdg-btn'):null,LOCS.length?btn('Delete Location .db',()=>cf('Wipe Locations DB',`Remove ALL ${LOCS.length} location(s) and their image assets from IndexedDB?`,'Wipe Locations',async()=>{await LDB.clear();tst('Locations DB wiped.');render()}),'bdg-btn'):null,btn('Delete Trip .db',()=>cf('Wipe All Data','Remove ALL trips, templates, traveler metadata & settings from this browser?','Wipe All',()=>{try{localStorage.removeItem(SKEY)}catch(_){}S=SC.sState({trips:[]});ui.tab='trips';tst('All trip data wiped.');go()}),'bdg-btn')))
  );
@@ -3636,6 +3667,13 @@ function runTests(){
   ok(dec.includes('[Content_Types].xml')&&dec.includes('ppt/presentation.xml')&&dec.includes(`ppt/slides/slide${2+tr.days.length}.xml`),'PptxParts');
   ok(dec.includes(tr.name.replace(/&/g,'&amp;'))&&dec.includes('Location &amp; Area Overview')&&dec.includes('Union Station Coffee &amp; Walk'),'PptxContent');
  });
+ t('Bookings schema, sanitization & site quote comparison',()=>{
+  const b=SC.sBooking({name:'Test Hotel',category:'lodging',cost:320.5,address:'123 Main St',date:'2026-07-01',time:'15:00',site:'Booking.com',status:'confirmed',quotes:[{site:'Expedia',price:280,fees:25,refundable:true,perks:'Cashback'},{site:'',price:100}]});
+  const tr=mkT({bookings:[b]}),rt=SC.sTrip(SC.parse(J.stringify(tr)));
+  const ex=parseBookingsJson(J.stringify({schema:1,bookings:[b]})),arr=parseBookingsJson(J.stringify([b]));
+  ok(b.cost===320.5&&b.quotes.length===1&&b.quotes[0].site==='Expedia'&&rt.bookings.length===1&&rt.bookings[0].address==='123 Main St'&&rt.bookings[0].time==='15:00','BkRT');
+  ok(ex&&ex.length===1&&ex[0].name==='Test Hotel'&&arr&&arr.length===1&&arr[0].quotes.length===1,'BkJSON');
+ });
  return out;
 }
 const TEST_OK_ICON='data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0Ij48cmVjdCB4PSIxIiB5PSIxIiB3aWR0aD0iMjIiIGhlaWdodD0iMjIiIGZpbGw9IiMxMTJiMWEiIHN0cm9rZT0iIzRhZGU4MCIgc3Ryb2tlLXdpZHRoPSIyIi8+PHBvbHlsaW5lIHBvaW50cz0iNiAxMi41IDEwLjIgMTYuNyAxOCA3LjgiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzRhZGU4MCIgc3Ryb2tlLXdpZHRoPSIyLjgiIHN0cm9rZS1saW5lY2FwPSJzcXVhcmUiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiLz48L3N2Zz4=';
@@ -3664,6 +3702,231 @@ function renderPlan(m){
  (PR[ui.planTab]||renderItin)(m);
 }
 
+// Bookings
+function exportBookingsJson(t){
+ if(!t)return;
+ const list=Array.isArray(t.bookings)?t.bookings:[];
+ dl(J.stringify({schema:1,tripName:t.name,exportedAt:new Date().toISOString(),bookings:list},null,2),SC.fname(`${t.name}-bookings`,'json'),'application/json');
+ tst(`Exported ${list.length} booking(s) (.json).`);
+}
+function parseBookingsJson(txt){
+ let p;try{p=SC.parse(txt)}catch(_){return null}
+ const raw=Array.isArray(p)?p:(p&&typeof p==='object'&&Array.isArray(p.bookings)?p.bookings:(p&&typeof p==='object'&&typeof p.name==='string'?[p]:null));
+ if(!raw)return null;
+ return raw.slice(0,100).map(x=>SC.sBooking(x)).filter(Boolean);
+}
+function doImportBookings(txt,t){
+ if(!t)return tst('Select an active trip first.');
+ const list=parseBookingsJson(txt);
+ if(!list)return tst('Import failed: expected bookings JSON array or {bookings:[…]}.');
+ if(!list.length)return tst('No valid bookings found in JSON.');
+ if(!Array.isArray(t.bookings))t.bookings=[];
+ dlg('Import Bookings JSON',[h('p',`Validated ${list.length} booking(s) for "${t.name}".`),h('p.sm.mu','Merge alongside existing bookings or replace all bookings for this trip.')],[
+  {l:'Cancel'},
+  {l:'Merge',fn:()=>{
+   for(const b of list){if(t.bookings.some(x=>x.id===b.id))b.id=uid('bk');t.bookings.push(b)}
+   ui.bkCmpId=list[0].id;tst(`Merged ${list.length} booking(s).`);go();
+  }},
+  {l:'Replace All',c:'bdg-btn',fn:()=>{
+   t.bookings=list;ui.bkEdId=null;ui.bkNew=false;ui.bkCmpId=list[0].id;tst(`Replaced with ${list.length} booking(s).`);go();
+  }}
+ ]);
+}
+let _bkFileIn=null,_bkTarget=null;
+function pickBookingsFile(t){
+ _bkTarget=t;
+ if(!_bkFileIn){
+  _bkFileIn=h('input',{type:'file',accept:'.json,application/json',style:{display:'none'},on:{change:e=>{const f=e.target.files?.[0];if(!f)return;if(f.size>MAXB){tst('Rejected: > 2 MB limit.');e.target.value='';return}const r=new FileReader();r.onload=()=>doImportBookings(String(r.result||''),_bkTarget||ST.trip());r.onerror=()=>tst('Read failed.');r.readAsText(f);e.target.value=''}}});
+  document.body.appendChild(_bkFileIn);
+ }
+ _bkFileIn.value='';
+ _bkFileIn.click();
+}
+function renderBookings(m){
+ const t=ndT(m);if(!t)return;
+ if(!Array.isArray(t.bookings))t.bookings=[];
+ const u=un(),bks=t.bookings;
+ const existingKeys=new Set(bks.map(b=>`${b.name.toLowerCase()}|${b.date}`));
+ const stopCands=[];
+ for(const d of(t.days||[])){
+  for(const s of(d.stops||[])){
+   if(!s.booking)continue;
+   const k=`${s.name.toLowerCase()}|${d.date}`;
+   if(!existingKeys.has(k)){existingKeys.add(k);stopCands.push({day:d,stop:s})}
+  }
+ }
+ const importBookedStops=()=>{
+  for(const c of stopCands){
+   const loc=c.stop.locationId?LDB.get(c.stop.locationId):LOCS.find(l=>l.name.toLowerCase()===c.stop.name.toLowerCase());
+   const hm=FIN(c.stop.startMin)?minToHM(c.stop.startMin):(c.stop.open||'');
+   t.bookings.push(SC.sBooking({name:c.stop.name,category:loc?.category==='lodging'?'lodging':loc?.category==='food'?'dining':'activity',cost:0,address:loc?.city||t.cityNotes||'',date:c.day.date,time:hm,site:'Direct (Hotel / Airline)',status:'confirmed',notes:c.stop.open&&c.stop.close?`Hours ${c.stop.open}–${c.stop.close}`:''}));
+  }
+  tst(`Imported ${stopCands.length} booked stop(s).`);go();
+ };
+
+ m.appendChild(sh('Bookings',`${t.name} · ${bks.length} place${bks.length===1?'':'s'} tracked with cost, address, date/time & travel-site comparison.`,rw(
+  stopCands.length?btn(`Import Booked Stops (${stopCands.length})`,importBookedStops,'bsm'):null,
+  btn('Export .json',()=>exportBookingsJson(t),'bsm',{disabled:!bks.length,title:'Export bookings as JSON'}),
+  btn('Import .json',()=>pickBookingsFile(t),'bsm',{title:'Import bookings from JSON'}),
+  btn(ui.bkNew?'Close Form':'+ Add Booking',()=>{ui.bkNew=!ui.bkNew;ui.bkEdId=null;render()},'bp bsm')
+ )));
+ const pw=pwB(bks.flatMap(b=>[b.name,b.confCode,b.notes]));if(pw)m.appendChild(pw);
+
+ const liveBks=bks.filter(b=>b.status!=='cancelled');
+ const totalCost=liveBks.reduce((s,b)=>s+(b.cost||0),0);
+ const perPerson=totalCost/M.max(1,t.party||1);
+ let quoteSav=0,withQuotes=0;
+ for(const b of liveBks){
+  if(b.quotes?.length){
+   withQuotes++;
+   const bestQ=M.min(...b.quotes.map(q=>(q.price||0)+(q.fees||0)));
+   if(b.cost>bestQ)quoteSav+=(b.cost-bestQ);
+  }
+ }
+ m.appendChild(g4(
+  kpi('Booked Places',String(liveBks.length),`${bks.filter(b=>b.status==='confirmed').length} confirmed`),
+  kpi('Total Cost',U.usd2(totalCost),`${bks.filter(b=>b.status==='pending').length} pending`),
+  kpi('Per Traveler',U.usd2(perPerson),`Party of ${t.party||1}`),
+  kpi('Site Quote Savings',quoteSav>0?U.usd2(quoteSav):`${withQuotes} compared`,quoteSav>0?'Lower quotes found':'Add quotes below')
+ ));
+
+ const edB=!ui.bkNew&&ui.bkEdId?bks.find(x=>x.id===ui.bkEdId):null;
+ if(ui.bkNew||edB){
+  const cur=edB||{name:'',category:'lodging',cost:'',address:'',date:t.start,time:'15:00',site:'Direct (Hotel / Airline)',status:'confirmed',confCode:'',notes:'',quotes:[]};
+  const dlId='bk-site-dl';
+  const siteDl=h('datalist',{id:dlId},...TRAVEL_SITES.map(s=>h('option',{value:s.site})));
+  const nmIn=ti('Place or reservation name',cur.name,120,true);
+  const catS=sel(BK_CATS.map(c=>[c,BK_CAT_L[c]]),cur.category,()=>{});
+  const costIn=ni(cur.cost===''?'':cur.cost,0,1e6,.01,'0.00');
+  const addrIn=ti('Street address, city, terminal or station',cur.address,200);
+  const dtIn=di(cur.date||t.start);
+  const tmIn=h('input',{type:'time',value:cur.time||''});
+  const siteIn=h('input',{type:'text',list:dlId,value:cur.site||'Direct (Hotel / Airline)',placeholder:'Booking.com, Expedia, Direct…',maxLength:'80'});
+  const stS=sel([['confirmed','Confirmed'],['pending','Pending'],['cancelled','Cancelled']],cur.status||'confirmed',()=>{});
+  const refIn=ti('Confirmation code (optional, no card/ID #s)',cur.confCode||'',60);
+  const ntIn=h('textarea',{placeholder:'Check-in details, cancellation deadline, notes…',value:cur.notes||'',maxLength:'600'});
+  m.appendChild(frm('card.st',()=>{
+   const nm=cln(nmIn.value,120);if(!nm)return tst('Enter a place name.');
+   const entry=SC.sBooking({id:edB?.id,name:nm,category:catS.value,cost:+costIn.value||0,address:addrIn.value,date:dtIn.value,time:tmIn.value,site:siteIn.value||'Direct',status:stS.value,confCode:refIn.value,notes:ntIn.value,quotes:edB?.quotes||[]});
+   if(edB){const idx=t.bookings.indexOf(edB);if(idx>=0)t.bookings[idx]=entry}
+   else t.bookings.push(entry);
+   ui.bkNew=false;ui.bkEdId=null;ui.bkCmpId=entry.id;
+   tst(`${edB?'Updated':'Added'} booking "${entry.name}".`);go();
+  },
+   rb(h('h3',edB?`Edit Booking: ${edB.name}`:'Add Booking'),btn('Cancel',()=>{ui.bkNew=false;ui.bkEdId=null;render()},'bgh bsm')),
+   siteDl,
+   g3(fld('Place Name *',nmIn),fld('Category',catS),fld('Total Cost ($)',costIn)),
+   g3(fld('Booking Date',dtIn),fld('Booking Time',tmIn),fld('Travel Site',siteIn)),
+   g2(fld('Address',addrIn),g2(fld('Status',stS),fld('Confirmation Ref',refIn))),
+   fld('Notes',ntIn),
+   rw(sb(edB?'Save Changes':'Add Booking'))
+  ));
+ }
+
+ // Booked Places Table
+ const vis=bks.filter(b=>ui.bkCat==='all'||b.category===ui.bkCat).slice().sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999')||(a.time||'99:99').localeCompare(b.time||'99:99')||a.name.localeCompare(b.name));
+ const bkChips=chp([['all',`All (${bks.length})`],...BK_CATS.map(c=>[c,`${BK_CAT_L[c]} (${bks.filter(b=>b.category===c).length})`])],ui.bkCat,c=>{ui.bkCat=c;render()});
+ const bkRows=vis.map(b=>{
+  const tmMin=pHM(b.time),dtStr=[b.date?fD(b.date,u):'—',tmMin!==null?fT(tmMin,u):''].filter(Boolean).join(' · ');
+  const stC=b.status==='confirmed'?'ok':b.status==='pending'?'warn':'muted';
+  const bestQ=b.quotes?.length?M.min(...b.quotes.map(q=>(q.price||0)+(q.fees||0))):null;
+  const diff=bestQ!==null?b.cost-bestQ:0;
+  return h('tr',
+   h('td',rw(str(b.name),bdg(BK_CAT_L[b.category]||cap(b.category),'muted'),bdg(cap(b.status),stC)),b.confCode?dv('sm.mn.mu',`Ref: ${b.confCode}`):null,b.notes?dv('sm.mu',b.notes):null),
+   h('td.mn',{style:{whiteSpace:'nowrap'}},dtStr),
+   h('td',b.address?rw(h('span.sm',b.address),btn(copyIcon(),()=>copyTxt(b.address),'bgh bsm',{title:'Copy address','aria-label':`Copy ${b.name} address`,style:{padding:'2px',minHeight:'22px'}})):h('span.sm.mu','—')),
+   h('td',h('div.sm',b.site||'Direct'),b.quotes?.length?dv('sm.mu',`${b.quotes.length} quote${b.quotes.length===1?'':'s'}`):null),
+   h('td.mn',{style:{whiteSpace:'nowrap'}},str(U.usd2(b.cost)),bestQ!==null?(diff>0.01?dv('',bdg(`-${U.usd2(diff)} avail`,'ok')):dv('',bdg('Best rate','accent'))):null),
+   h('td',rw(btn('Compare',()=>{ui.bkCmpId=b.id;render()},'bsm'+(ui.bkCmpId===b.id?' bp':'')),btn('Edit',()=>{ui.bkEdId=b.id;ui.bkNew=false;render()},'bsm'),xb(()=>{t.bookings=rm(t.bookings,b.id);if(ui.bkCmpId===b.id)ui.bkCmpId='';tst(`Removed "${b.name}".`);go()},b.name)))
+  );
+ });
+ m.appendChild(sec('Booked Places',bkChips,vis.length?tbl(['Place','Date & Time','Address','Travel Site','Cost','Actions'],bkRows):pmu(bks.length?'No bookings in this category.':'No bookings yet — click "+ Add Booking" or import booked itinerary stops.')));
+
+ // Travel Site Comparison (Per-Booking Quotes + Site Comparison Guide)
+ const cmpChildren=[];
+ if(bks.length){
+  const cmpTarget=bks.find(b=>b.id===ui.bkCmpId)||bks[0];
+  ui.bkCmpId=cmpTarget.id;
+  const cmpSel=sel(bks.map(b=>[b.id,`${b.name} (${U.usd2(b.cost)} · ${b.site})`]),cmpTarget.id,v=>{ui.bkCmpId=v;render()},{'aria-label':'Select booking to compare'});
+  const qDlId='bk-qsite-dl';
+  const qDl=h('datalist',{id:qDlId},...TRAVEL_SITES.map(s=>h('option',{value:s.site})));
+  const qSiteIn=h('input',{type:'text',list:qDlId,placeholder:'Travel site (e.g. Booking.com)',maxLength:'80',required:true});
+  const qPriceIn=ni('',0,1e6,.01,'Base $');
+  const qFeeIn=ni('',0,1e6,.01,'Fees/Tax $');
+  const qRefCb=cbx(true);
+  const qPerksIn=ti('Perks / notes (e.g. Free breakfast, 10% off)', '',160);
+  const qForm=frm('sub.st',()=>{
+   const st=cln(qSiteIn.value,80);if(!st)return tst('Enter a travel site name.');
+   cmpTarget.quotes.push({id:uid('qt'),site:st,price:clamp(qPriceIn.value,0,1e6,0),fees:clamp(qFeeIn.value,0,1e6,0),refundable:!!qRefCb.checked,perks:cln(qPerksIn.value,160)});
+   tst(`Added ${st} quote for "${cmpTarget.name}".`);go();
+  },
+   qDl,
+   rw(str('Add Quote to Compare'),h('span.sm.mu',`${cmpTarget.name} · Currently ${U.usd2(cmpTarget.cost)} on ${cmpTarget.site}`)),
+   g4(fld('Travel Site *',qSiteIn),fld('Base Price ($)',qPriceIn),fld('Taxes & Fees ($)',qFeeIn),fld('Perks / Terms',qPerksIn)),
+   rw(h('label.cki',qRefCb,'Free cancellation'),sb('+ Add Quote'))
+  );
+
+  const entries=[
+   {isBooked:true,site:cmpTarget.site||'Direct',price:cmpTarget.cost,fees:0,total:cmpTarget.cost,refundable:true,perks:cmpTarget.notes||'Current booked rate',id:'booked'},
+   ...(cmpTarget.quotes||[]).map(q=>({isBooked:false,id:q.id,site:q.site,price:q.price,fees:q.fees,total:(q.price||0)+(q.fees||0),refundable:q.refundable,perks:q.perks}))
+  ].sort((a,b)=>a.total-b.total);
+  const minTotal=entries[0]?.total??0;
+  const cmpRows=entries.map(e=>{
+   const delta=e.total-cmpTarget.cost,isBest=M.abs(e.total-minTotal)<0.005;
+   const deltaStr=e.isBooked?'Booked':(delta<-0.005?`Save ${U.usd2(M.abs(delta))}`:delta>0.005?`+${U.usd2(delta)}`:'Same');
+   const deltaCls=e.isBooked?'accent':(delta<-0.005?'ok':delta>0.005?'warn':'muted');
+   return h('tr',
+    h('td',rw(str(e.site),e.isBooked?bdg('Current','accent'):null,isBest?bdg('Best Price','ok'):null)),
+    h('td.mn',U.usd2(e.price)),
+    h('td.mn',U.usd2(e.fees)),
+    h('td.mn',str(U.usd2(e.total))),
+    h('td',bdg(deltaStr,deltaCls)),
+    h('td',bdg(e.refundable?'Free Cancel':'Non-Ref',e.refundable?'ok':'warn')),
+    h('td',h('span.sm',e.perks||'—')),
+    h('td',e.isBooked?h('span.sm.mu','Active'):rw(btn('Switch to Site',()=>{cmpTarget.site=e.site;cmpTarget.cost=e.total;tst(`Switched "${cmpTarget.name}" to ${e.site} (${U.usd2(e.total)}).`);go()},'bsm bp'),xb(()=>{cmpTarget.quotes=rm(cmpTarget.quotes,e.id);tst('Removed quote.');go()},e.site)))
+   );
+  });
+  cmpChildren.push(
+   fld('Compare Quotes For',cmpSel),
+   tbl(['Travel Site','Base Price','Taxes & Fees','Total','vs. Booked','Cancellation','Perks','Action'],cmpRows),
+   qForm
+  );
+ }else{
+  cmpChildren.push(pmu('Add a booking above to compare side-by-side price quotes across travel sites.'));
+ }
+
+ const siteSearch=h('input',{type:'search',value:ui.bkSiteQ,placeholder:'Search travel sites by name, best for, fees, cancellation, or perks…','aria-label':'Search travel sites'});
+ const siteCnt=h('span.sm.mu');
+ const siteTbody=h('tbody');
+ const drawSites=()=>{
+  const q=ui.bkSiteQ.trim().toLowerCase();
+  const list=q?TRAVEL_SITES.filter(s=>`${s.site} ${s.bestFor} ${s.fees} ${s.cancel} ${s.perks} ${s.notes}`.toLowerCase().includes(q)):TRAVEL_SITES;
+  siteCnt.textContent=`Showing ${list.length} of ${TRAVEL_SITES.length} sites`;
+  clr(siteTbody);
+  if(!list.length){siteTbody.appendChild(h('tr',h('td',{colspan:'6',className:'sm mu'},`No travel sites match "${ui.bkSiteQ}".`)));return}
+  for(const s of list){
+   siteTbody.appendChild(h('tr',
+    h('td',str(s.site)),
+    h('td',h('span.sm',s.bestFor)),
+    h('td',h('span.sm',s.fees)),
+    h('td',h('span.sm',s.cancel)),
+    h('td',h('span.sm',s.perks)),
+    h('td',h('span.sm.mu',s.notes))
+   ));
+  }
+ };
+ drawSites();
+ on(siteSearch,'input',e=>{ui.bkSiteQ=e.target.value;drawSites()});
+ cmpChildren.push(
+  h('div',{style:{marginTop:'.4rem'}},
+   rb(h('h4.m0','Travel Sites Comparison Guide'),siteCnt),
+   dv('mb',{style:{marginTop:'.35rem'}},siteSearch),
+   dv('tw',h('table',h('thead',h('tr',h('th','Travel Site'),h('th','Best For'),h('th','Fee Transparency'),h('th','Cancellation'),h('th','Loyalty & Perks'),h('th','Notes / Watchouts'))),siteTbody))
+  )
+ );
+ m.appendChild(sec('Compare Travel Sites',cmpChildren));
+}
+
 // Atlas
 function renderAtlas(m){
  const src=window.location.protocol==='file:'?'./maps/index.html':'./maps/';
@@ -3674,7 +3937,7 @@ function renderAtlas(m){
 }
 
 // Init
-const R={trips:renderTrips,dashboard:renderDash,locations:renderLocs,documents:renderDocs,plan:renderPlan,atlas:renderAtlas,data:renderData};
+const R={trips:renderTrips,dashboard:renderDash,bookings:renderBookings,locations:renderLocs,documents:renderDocs,plan:renderPlan,atlas:renderAtlas,data:renderData};
 function render(){if(dashTm){clearInterval(dashTm);dashTm=null}if(dashRaf){cancelAnimationFrame(dashRaf);dashRaf=null}rHd();const m=$('app-main');clr(m);(R[ui.tab]||renderTrips)(m)}
 function init(){
  ST.load();applyTheme(S.settings.theme);LDB.init();buildTabs();if(S.trips.length)ui.tab='dashboard';
