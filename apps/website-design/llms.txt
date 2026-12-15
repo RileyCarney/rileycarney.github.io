@@ -1,0 +1,17 @@
+# apps/website-design/ — Website Design Explorer
+
+> Single-file explorer of 100 distinct website design philosophies, hosted at `https://carn.si/apps/website-design/100_website_designs.html`.
+
+## Overview
+
+A self-contained HTML application that renders one unified sample brand website across 100 different visual design styles and 14 structural layout archetypes. Each design is paired with its own `SKILL.md` specification so AI agents and developers can reproduce the aesthetic consistently.
+
+## Key Features
+
+- 100 visual website themes rendered over one unified site dataset for direct comparison.
+- Agent-friendly `SKILL.md` definitions tied to each style.
+- Runs completely offline/client-side with no external backend.
+
+## Files
+
+- `100_website_designs.html` — The complete explorer application.
