@@ -251,10 +251,12 @@ dialog.modal{color:var(--d-text);max-width:500px;width:calc(100% - 2rem);padding
 .loc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:.55rem}
 .loc-thumb{border:2px solid var(--d-border);background:var(--d-bg);display:flex;flex-direction:column;overflow:hidden}
 .loc-thumb img{width:100%;height:96px;object-fit:cover;display:block;cursor:pointer;background:#0c0c0c;border-bottom:1.5px solid var(--d-border)}
-.loc-strip{display:flex;gap:.45rem;flex-wrap:wrap;align-items:center}
-.loc-strip img{width:132px;height:96px;object-fit:cover;border:1.5px solid var(--d-border);cursor:pointer;background:#0c0c0c}
+.loc-strip{display:flex;gap:.45rem;flex-wrap:wrap;align-items:center;flex-shrink:0}
+.loc-strip img{width:176px;height:128px;object-fit:cover;border:1.5px solid var(--d-border);cursor:pointer;background:#0c0c0c}
 .loc-lb-img{max-width:100%;max-height:62vh;object-fit:contain;display:block;margin:0 auto;border:2px solid var(--d-border);background:#0c0c0c}
-.loc-vid-col{display:flex;flex-direction:column;gap:.3rem;align-items:stretch}
+.loc-body{display:flex;gap:.65rem;align-items:flex-start;flex-wrap:wrap}
+.loc-desc{flex:1;min-width:140px;margin:0}
+.loc-vid-col{display:flex;flex-direction:column;gap:.3rem;align-items:stretch;flex-shrink:0}
 .loc-vid-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:.25rem;padding:.24rem .45rem}
 .loc-vid-btn.is-empty{opacity:.35;filter:grayscale(1);color:var(--d-muted);cursor:default;pointer-events:none}
 .loc-att-cnt{position:absolute;top:-5px;right:-5px;min-width:15px;height:15px;padding:0 3px;font-size:.62rem;line-height:13px;text-align:center;font-family:var(--d-font-mono);font-weight:700;background:var(--d-accent);color:var(--af);border:1.5px solid var(--d-border);border-radius:var(--d-radius);pointer-events:none}
@@ -2131,14 +2133,14 @@ function openLocAssetsDlg(loc){
 function addLocToItinDlg(loc){
  const t=ST.trip();
  if(!t||!t.days.length)return tst('Select or create an active trip with days first.');
- const u=un(),dayS=sel(t.days.map((d,i)=>[String(i),`Day ${i+1}: ${fD(d.date,u)}`]),'0',()=>{}),blkS=sel(RF.blks.map(b=>[b.id,b.l]),'morning',()=>{});
+ const u=un(),dayS=sel(t.days.map((d,i)=>[String(i),`Day ${i+1}: ${fD(d.date,u)}`]),'0',()=>{}),tmIn=h('input',{type:'time',value:loc.open||'09:00'});
  dlg(`Add "${loc.name}" to ${t.name}`,[
-  g2(fld('Day',dayS),fld('Time Block',blkS)),
+  g2(fld('Day',dayS),fld('Time',tmIn)),
   h('p.sm.mu','Copies hours, coordinates, duration, flags, and links this location\'s assets.')
  ],[{l:'Cancel'},{l:'Add Stop',c:'bp',fn:()=>{
-  const d=t.days[+dayS.value]||t.days[0];
-  d.stops.push(SC.sStop({name:loc.name,block:blkS.value,minutes:loc.minutes,lat:loc.lat,lng:loc.lng,open:loc.open,close:loc.close,closedDates:loc.closedDates,booking:loc.booking,outdoor:loc.outdoor,dogFriendly:loc.dogFriendly,locationId:loc.id}));
-  tst(`Added "${loc.name}" to Day ${(+dayS.value)+1}.`);go();
+  const d=t.days[+dayS.value]||t.days[0],sm=pHM(tmIn.value);
+  d.stops.push(SC.sStop({name:loc.name,block:sm!==null?blkForMin(sm):'morning',startMin:sm,minutes:loc.minutes,lat:loc.lat,lng:loc.lng,open:loc.open,close:loc.close,closedDates:loc.closedDates,booking:loc.booking,outdoor:loc.outdoor,dogFriendly:loc.dogFriendly,locationId:loc.id}));
+  tst(`Added "${loc.name}" to Day ${(+dayS.value)+1}${sm!==null?` at ${fT(sm,u)}`:''}.`);go();
  }}]);
 }
 function doImportLocs(txt){
@@ -2353,9 +2355,12 @@ function renderLocs(m){
    const imgs=l.assets.filter(a=>a.type==='image');
    return h('article.card.st',
     rb(h('div',h('h3',l.name),dv('sm.mu',[l.city,l.stateCode&&RF.sm[l.stateCode]?.name].filter(Boolean).join(' · ')||'No region set')),rw(bdg(cap(l.category),'accent'),bdg(`${imgs.length} img${imgs.length===1?'':'s'}`,imgs.length?'ok':'muted'))),
-    rw(imgs.length?dv('loc-strip',...imgs.slice(0,5).map(a=>h('img',{src:a.dataUrl,alt:a.name,title:a.name,on:{click:()=>openImgLightbox(l,a.id)}})),imgs.length>5?bdg(`+${imgs.length-5} more`,'info'):null):null,locVidBtns(l)),
+    dv('loc-body',
+     imgs.length?dv('loc-strip',...imgs.slice(0,5).map(a=>h('img',{src:a.dataUrl,alt:a.name,title:a.name,on:{click:()=>openImgLightbox(l,a.id)}})),imgs.length>5?bdg(`+${imgs.length-5} more`,'info'):null):null,
+     locVidBtns(l),
+     l.notes?h('p.sm.loc-desc',l.notes.length>180?l.notes.slice(0,180)+'…':l.notes):null
+    ),
     pwB([l.name,l.notes,...l.assets.map(a=>(a.name||'')+' '+(a.caption||a.body||''))]),
-    l.notes?h('p.sm.m0',l.notes.length>180?l.notes.slice(0,180)+'…':l.notes):null,
     rw(
      btn('View',()=>openLocAssetsDlg(l),'bsm'),
      btn('Edit',()=>{ui.edLocId=l.id;ui.newLoc=false;render()},'bsm bp'),
