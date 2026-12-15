@@ -2,11 +2,18 @@
 (function () {
   'use strict';
 
-  var isAppsSubpage = /\/apps\/[^/]+\//i.test(window.location.pathname || '');
-  if (isAppsSubpage) {
+  var isAppsTopPage = /\/apps\/[^/]+\/(?:[^/]+\.html)?$/i.test(window.location.pathname || '');
+  if (isAppsTopPage) {
     var isBackToAppsHref = function (rawHref) {
       if (!rawHref) return false;
-      return /^(?:\.\.\/(?:index\.html)?|\/apps\/(?:index\.html)?)$/i.test(rawHref.trim());
+      var trimmed = rawHref.trim();
+      if (!/^(?:\.\.\/(?:index\.html)?|\/apps\/(?:index\.html)?)$/i.test(trimmed)) return false;
+      try {
+        var resolved = new URL(trimmed, window.location.href);
+        return /\/apps\/(?:index\.html)?$/i.test(resolved.pathname || '');
+      } catch (_err) {
+        return false;
+      }
     };
 
     var buildAppsOpenTransition = function () {

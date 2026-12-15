@@ -3158,8 +3158,8 @@ function buildPdf(t){
  for(const c of t.checklist)add(`${c.done?'[x]':'[ ]'} [${fD(aD(t.start,c.dueOffsetDays||0),u)}] ${c.title}`);
  for(const n of t.notes)add(`${n.title}: ${n.body}`);
  const pages=[];let cur=[],y=748;
- const PG='0.933 0.953 0.918 rg 0 0 612 792 re f 0.349 0.694 0.145 rg 0 780 612 12 re f';
- for(const it of lines){if(y-it.ld<46){pages.push(cur);cur=[];y=748}if(it.l)cur.push(`${it.f==='F2'&&it.sz===11?'0.349 0.694 0.145':'0.122 0.165 0.110'} rg BT /${it.f} ${it.sz} Tf 48 ${y} Td (${esc(it.l)}) Tj ET`);y-=it.ld}
+ const PG='0.933 0.953 0.918 rg 0 0 612 792 re f 0.693 0.611 0.147 rg 0 780 612 12 re f 0.573 0.790 0.370 rg 0 777 612 3 re f';
+ for(const it of lines){if(y-it.ld<46){pages.push(cur);cur=[];y=748}if(it.l)cur.push(`${it.f==='F2'&&it.sz===11?'0.693 0.611 0.147':'0.122 0.165 0.110'} rg BT /${it.f} ${it.sz} Tf 48 ${y} Td (${esc(it.l)}) Tj ET`);y-=it.ld}
  if(cur.length||!pages.length)pages.push(cur);
  const objs=['<< /Type /Catalog /Pages 2 0 R >>','','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>','<< /Type /Font /Subtype /Type1 /BaseFont /Times-Bold >>'],kids=[];
  for(const pg of pages){const st=PG+'\n'+pg.join('\n'),sid=objs.length+1,pid=sid+1;objs.push(`<< /Length ${st.length} >>\nstream\n${st}\nendstream`);objs.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${sid} 0 R >>`);kids.push(`${pid} 0 R`)}
@@ -3689,8 +3689,8 @@ async function exportTripPresentation(t){
  }
 }
 
-// Xeriscaping style (xeriscaping-SKILL.md) palette/fonts for .pptx
-const XP={'002856':'1F2A1C','001D40':'2E3D2A','0072CE':'59B125','60A5FA':'5EC97E','1E4976':'4A6044','0F172A':'1F2A1C','1E293B':'1F2A1C','334155':'1F2A1C','475569':'667561','94A3B8':'A9B8A3','CBD5E1':'C9D4C3','E2E8F0':'C9D4C3','EEF2F7':'EEF3EA','F5F7FA':'EEF3EA','F8FAFC':'FAFCF7','FFFFFF':'FAFCF7'},xc=c=>XP[c]||c;
+// New Urbanism style (new-urbanism-SKILL.md) palette/fonts for .pptx
+const XP={'002856':'1F2A1C','001D40':'2E3D2A','0072CE':'B19C25','60A5FA':'92C95E','B45309':'B19C25','1E4976':'4A6044','0F172A':'1F2A1C','1E293B':'1F2A1C','334155':'1F2A1C','475569':'667561','94A3B8':'A9B8A3','CBD5E1':'C9D4C3','E2E8F0':'C9D4C3','EEF2F7':'EEF3EA','F5F7FA':'EEF3EA','F8FAFC':'FAFCF7','FFFFFF':'FAFCF7'},xc=c=>XP[c]||c;
 const xf=sz=>sz>=1600?'Playfair Display':'Inter';
 // Trip PowerPoint (.pptx) Export
 let _crcTbl=null;
@@ -3747,32 +3747,54 @@ function buildPptx(t){
   }).join('');
   return `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="${xmlEsc(nm)}"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="${x}" y="${y}"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/><a:ln><a:noFill/></a:ln></p:spPr><p:txBody><a:bodyPr wrap="square" lIns="${lI}" tIns="${tI}" rIns="${rI}" bIns="${bI}" anchor="${anchor}"/><a:lstStyle/>${body}</p:txBody></p:sp>`;
  };
+ const media=[],mediaMap=new Map(),usedExts=new Map();
+ const mimeMap={jpeg:'jpg',jpg:'jpg',png:'png',gif:'gif',webp:'webp',bmp:'bmp'};
+ const mimeTypeMap={jpg:'image/jpeg',png:'image/png',gif:'image/gif',webp:'image/webp',bmp:'image/bmp'};
+ const addImg=du=>{
+  if(!du||typeof du!=='string')return null;
+  if(mediaMap.has(du))return mediaMap.get(du);
+  const m=du.match(/^data:image\/(jpeg|jpg|png|gif|webp|bmp);base64,([A-Za-z0-9+/=\s]+)$/i);
+  if(!m)return null;
+  const ext=mimeMap[m[1].toLowerCase()];
+  if(!ext)return null;
+  try{
+   const raw=atob(m[2].replace(/\s+/g,'')),bytes=new Uint8Array(raw.length);
+   for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+   const file=`image${media.length+1}.${ext}`;
+   media.push({file,bytes});
+   mediaMap.set(du,file);
+   usedExts.set(ext,mimeTypeMap[ext]);
+   return file;
+  }catch(_){return null}
+ };
+ const picSp=(id,nm,x,y,cx,cy,rId)=>`<p:pic><p:nvPicPr><p:cNvPr id="${id}" name="${xmlEsc(nm)}"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="${rId}"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr><a:xfrm><a:off x="${x}" y="${y}"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="roundRect"><a:avLst><a:gd name="adj" fmla="val 6000"/></a:avLst></a:prstGeom><a:ln w="12700"><a:solidFill><a:srgbClr val="${xc('CBD5E1')}"/></a:solidFill></a:ln></p:spPr></p:pic>`;
  const wrapSld=(bg,sps)=>`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<p:sld xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"><p:cSld><p:bg><p:bgPr><a:solidFill><a:srgbClr val="${xc(bg)}"/></a:solidFill><a:effectLst/></p:bgPr></p:bg><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>${sps.join('')}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>`;
 
  const slides=[];
  // Slide 1: Title of Location
  {
   const sps=[];let id=2;
+  const tSz=t.name.length>38?2800:(t.name.length>28?3200:4000);
   sps.push(rectSp(id++,'AccentBar',0,0,12192000,150000,'0072CE'));
   sps.push(rectSp(id++,'BottomBar',0,6680000,12192000,178000,'001D40'));
-  sps.push(txtSp(id++,'Eyebrow',762000,900000,10668000,380000,[{text:'RC TRAVEL  ·  TRIP PRESENTATION',size:1200,bold:true,color:'60A5FA',spaceAfter:0}]));
-  sps.push(txtSp(id++,'LocationTitle',762000,1450000,10668000,1500000,[
-   {text:t.name,size:4000,bold:true,color:'FFFFFF',spaceAfter:120},
+  sps.push(txtSp(id++,'Eyebrow',762000,820000,10668000,380000,[{text:'RC TRAVEL  ·  TRIP PRESENTATION',size:1200,bold:true,color:'60A5FA',spaceAfter:0}]));
+  sps.push(txtSp(id++,'LocationTitle',762000,1300000,10668000,1750000,[
+   {text:t.name,size:tSz,bold:true,color:'FFFFFF',spaceAfter:120},
    {text:pd.regionLabel,size:2000,bold:false,color:'CBD5E1',spaceAfter:0}
   ]));
-  sps.push(rectSp(id++,'Divider',762000,3280000,2400000,55000,'0072CE'));
-  sps.push(rectSp(id++,'SummaryCard',762000,3750000,10668000,2200000,'001D40','1E4976',12700,25000));
+  sps.push(rectSp(id++,'Divider',762000,3220000,2400000,55000,'0072CE'));
+  sps.push(rectSp(id++,'SummaryCard',762000,3550000,10668000,2650000,'001D40','1E4976',12700,25000));
   const partyLbl=`${pd.party} traveler${pd.party===1?'':'s'}`,nightStays=[],seenSt=new Set();
   for(const d of(t.days||[])){const dl=dayLodging(t,d);if(dl&&!seenSt.has(dl.name.toLowerCase())){seenSt.add(dl.name.toLowerCase());nightStays.push(dl)}}
   const stayDisp=nightStays.length?(nightStays.length===1?`${nightStays[0].name}${nightStays[0].address?' ('+nightStays[0].address+')':''}`:nightStays.map(x=>x.name).join(' · ')):`${pd.slide1.stayName} (${pd.slide1.fullAddr})`;
-  sps.push(txtSp(id++,'SummaryText',980000,3920000,10232000,1860000,[
+  sps.push(txtSp(id++,'SummaryText',980000,3700000,10232000,2350000,[
    {runs:[{text:'Dates:  ',size:1300,bold:true,color:'60A5FA'},{text:pd.dates,size:1300,color:'F8FAFC'}],spaceAfter:95},
    {runs:[{text:'Base / Lodging:  ',size:1300,bold:true,color:'60A5FA'},{text:stayDisp,size:1300,color:'F8FAFC'}],spaceAfter:95},
    {runs:[{text:'Travel Mode & Party:  ',size:1300,bold:true,color:'60A5FA'},{text:`${mCfg.l}  ·  ${partyLbl}  ·  ${pd.slide1.lodgingType}`,size:1300,color:'F8FAFC'}],spaceAfter:95},
    {runs:[{text:'Expected Weather:  ',size:1300,bold:true,color:'60A5FA'},{text:pd.slide1.weather,size:1300,color:'F8FAFC'}],spaceAfter:0}
-  ]));
+  ],{anchor:'ctr'}));
   sps.push(txtSp(id++,'Footer',762000,6680000,10668000,178000,[{text:`Offline North America Trip Planner  ·  Slide 1`,size:950,color:'94A3B8',spaceAfter:0}],{anchor:'ctr',tIns:0,bIns:0}));
-  slides.push(wrapSld('002856',sps));
+  slides.push({xml:wrapSld('002856',sps),rels:[]});
  }
 
  // Slide 2: Description of Location & Description of Area
@@ -3821,23 +3843,38 @@ function buildPptx(t){
   }
   sps.push(txtSp(id++,'AreaBody',6426000,1450000,5036000,4620000,areaParas));
   sps.push(txtSp(id++,'Footer2',550000,6360000,11092000,320000,[{text:`${t.name}  ·  Location & Area Overview  ·  Slide 2`,size:950,color:'475569',spaceAfter:0}]));
-  slides.push(wrapSld('F5F7FA',sps));
+  slides.push({xml:wrapSld('F5F7FA',sps),rels:[]});
  }
 
- // Slides 3+: One slide per day with timing schedule and each activity
+ // Slides 3+: One or more slides per day with timing schedule, each activity & stop photos
  const blkCols={morning:'B45309',afternoon:'0072CE',evening:'002856'};
- const s0=pd.s0,perPage=7;
+ const s0=pd.s0,topY=1490000,availH=4770000,gap=100000,PHOTO_MIN_H=1220000,TEXT_MIN_H=820000;
  (cal?.days||[]).forEach((d,di)=>{
   const rawDay=t.days?.[di]||{date:d.date,stops:[]};
   const an=RL.dayAn(rawDay,t,s0);
   const sunStr=an.sun&&!an.sun.polar?`Sun ${fT(an.sun.sr,u)}–${fT(an.sun.ss,u)}`:(an.sun?.polar==='day'?'24h Daylight':'Polar Night');
   const stops=d.stops||[];
+  const items=stops.map(s=>{
+   const rawStop=(rawDay.stops||[]).find(x=>x.id===s.id)||s;
+   const loc=rawStop.locationId?LDB.get(rawStop.locationId):LOCS.find(l=>l.name.toLowerCase()===s.name.toLowerCase());
+   const imgAsset=(loc?.assets||[]).find(a=>a.type==='image'&&a.dataUrl);
+   const mediaFile=imgAsset?addImg(imgAsset.dataUrl):null;
+   return{s,loc,mediaFile,needH:mediaFile?PHOTO_MIN_H:TEXT_MIN_H};
+  });
   const chunks=[];
-  if(!stops.length)chunks.push([]);
-  else for(let i=0;i<stops.length;i+=perPage)chunks.push(stops.slice(i,i+perPage));
+  if(!items.length)chunks.push([]);
+  else{
+   let cur=[],usedH=0;
+   for(const it of items){
+    const addH=(cur.length?gap:0)+it.needH;
+    if(cur.length&&usedH+addH>availH){chunks.push(cur);cur=[it];usedH=it.needH}
+    else{usedH+=addH;cur.push(it)}
+   }
+   if(cur.length)chunks.push(cur);
+  }
 
   chunks.forEach((chunk,ci)=>{
-   const sps=[];let id=2;
+   const sps=[],slideRels=[];let id=2,relId=2;
    const slideNum=slides.length+1;
    const cont=chunks.length>1?` (Part ${ci+1}/${chunks.length})`:'';
    sps.push(rectSp(id++,'DayHeader',0,0,12192000,960000,'002856'));
@@ -3865,57 +3902,69 @@ function buildPptx(t){
      {text:`Daylight window: ${sunStr}  ·  Trip pace: ${(RF.paces[t.pace]||RF.paces.balanced).l}  ·  Weather expectation: ${pd.slide1.weather}`,size:1200,color:'475569',spaceAfter:0}
     ]));
    }else{
-    const topY=1490000,availH=4770000,gap=110000,n=chunk.length;
-    const rowH=M.min(900000,M.floor((availH-gap*(n-1))/n));
-    const tSz=n>=6?1150:1300,subSz=n>=6?950:1050;
-    chunk.forEach((s,idx)=>{
-     const ry=topY+idx*(rowH+gap),col=blkCols[s.block]||'0072CE';
-     const rawStop=(rawDay.stops||[]).find(x=>x.id===s.id)||s;
-     const loc=rawStop.locationId?LDB.get(rawStop.locationId):LOCS.find(l=>l.name.toLowerCase()===s.name.toLowerCase());
+    const n=chunk.length,baseTot=chunk.reduce((a,x)=>a+x.needH,0)+gap*(n-1),extra=M.max(0,availH-baseTot),pad=M.floor(extra/n);
+    const tSz=n>=5?1150:1280,subSz=n>=5?950:1040;
+    let ry=topY;
+    chunk.forEach((it,idx)=>{
+     const s=it.s,loc=it.loc,col=blkCols[s.block]||'0072CE';
+     const maxH=it.mediaFile?1450000:960000,rowH=M.min(maxH,it.needH+pad);
      const flags=[s.open&&s.close&&`Open ${s.open}–${s.close}`,s.booking&&'Booking req.',s.outdoor&&'Outdoor',s.dogFriendly&&'Dog friendly',s.transitMin!=null&&`Transit +${s.transitMin}m`,s.closedDates&&`Closed ${s.closedDates}`].filter(Boolean);
-     const noteSnip=loc?.notes?loc.notes.replace(CTL,' ').trim().slice(0,115):'';
+     const noteSnip=loc?.notes?loc.notes.replace(CTL,' ').trim().slice(0,it.mediaFile?140:115):'';
 
      sps.push(rectSp(id++,'RowBg'+idx,550000,ry,11092000,rowH,'FFFFFF','CBD5E1',12700,14000));
      sps.push(rectSp(id++,'RowAccent'+idx,550000,ry,105000,rowH,col));
-     sps.push(rectSp(id++,'TimeBox'+idx,655000,ry,2650000,rowH,'EEF2F7','CBD5E1',10000));
-     sps.push(txtSp(id++,'TimeTxt'+idx,730000,ry+25000,2500000,rowH-50000,[
+     sps.push(rectSp(id++,'TimeBox'+idx,655000,ry,2450000,rowH,'EEF2F7','CBD5E1',10000));
+     sps.push(txtSp(id++,'TimeTxt'+idx,720000,ry+25000,2320000,rowH-50000,[
       {text:`${s.startTime} – ${s.endTime}`,size:tSz,bold:true,color:'002856',spaceAfter:30},
       {text:`${s.minutes}m  ·  ${cap(s.block)}`,size:subSz,bold:true,color:col,spaceAfter:0}
-     ],{anchor:'ctr',lIns:40000,rIns:40000,tIns:20000,bIns:20000}));
+     ],{anchor:'ctr',lIns:35000,rIns:35000,tIns:20000,bIns:20000}));
+
+     let actW=8320000;
+     if(it.mediaFile){
+      const rId='rId'+(relId++);
+      slideRels.push({rId,target:'../media/'+it.mediaFile});
+      const picH=rowH-140000,picW=M.min(2200000,M.round(picH*1.48)),picX=11642000-picW-90000,picY=ry+70000;
+      sps.push(picSp(id++,'StopPic'+idx,picX,picY,picW,picH,rId));
+      actW=picX-3200000-100000;
+     }
 
      const actParas=[{text:s.name,size:tSz+50,bold:true,color:'0F172A',spaceAfter:flags.length||noteSnip?35:0}];
      if(flags.length)actParas.push({text:flags.join('  ·  '),size:subSz,bold:true,color:'0072CE',spaceAfter:noteSnip?25:0});
-     if(noteSnip&&n<=6)actParas.push({text:noteSnip,size:subSz-50,color:'475569',spaceAfter:0});
-     sps.push(txtSp(id++,'ActTxt'+idx,3420000,ry+25000,8100000,rowH-50000,actParas,{anchor:'ctr',lIns:60000,rIns:60000,tIns:20000,bIns:20000}));
+     if(noteSnip&&(n<=5||it.mediaFile))actParas.push({text:noteSnip,size:subSz-50,color:'475569',spaceAfter:0});
+     sps.push(txtSp(id++,'ActTxt'+idx,3200000,ry+25000,actW,rowH-50000,actParas,{anchor:'ctr',lIns:60000,rIns:60000,tIns:20000,bIns:20000}));
+     ry+=rowH+gap;
     });
    }
-   sps.push(txtSp(id++,'Footer'+slideNum,550000,6380000,11092000,300000,[{text:`${t.name}  ·  Day ${d.dayNumber} Schedule  ·  Slide ${slideNum}`,size:950,color:'475569',spaceAfter:0}]));
-   slides.push(wrapSld('F5F7FA',sps));
+   sps.push(txtSp(id++,'Footer'+slideNum,550000,6380000,11092000,300000,[{text:`${t.name}  ·  Day ${d.dayNumber} Schedule${cont}  ·  Slide ${slideNum}`,size:950,color:'475569',spaceAfter:0}]));
+   slides.push({xml:wrapSld('F5F7FA',sps),rels:slideRels});
   });
  });
 
  const ovSlides=slides.map((_,i)=>`<Override PartName="/ppt/slides/slide${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/>`).join('\n ');
+ const extDefaults=[...usedExts.entries()].map(([ext,mime])=>`<Default Extension="${ext}" ContentType="${mime}"/>`).join('\n ');
  const sldRelEntries=slides.map((_,i)=>`<Relationship Id="rId${i+3}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide${i+1}.xml"/>`).join('\n ');
  const sldIds=slides.map((_,i)=>`<p:sldId id="${256+i}" r:id="rId${i+3}"/>`).join('');
 
  const files=[
-  {name:'[Content_Types].xml',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">\n <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>\n <Default Extension="xml" ContentType="application/xml"/>\n <Override PartName="/ppt/presentation.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"/>\n <Override PartName="/ppt/slideMasters/slideMaster1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideMaster+xml"/>\n <Override PartName="/ppt/slideLayouts/slideLayout1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideLayout+xml"/>\n <Override PartName="/ppt/theme/theme1.xml" ContentType="application/vnd.openxmlformats-officedocument.theme+xml"/>\n <Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>\n <Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/>\n ${ovSlides}\n</Types>`},
+  {name:'[Content_Types].xml',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">\n <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>\n <Default Extension="xml" ContentType="application/xml"/>${extDefaults?'\n '+extDefaults:''}\n <Override PartName="/ppt/presentation.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"/>\n <Override PartName="/ppt/slideMasters/slideMaster1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideMaster+xml"/>\n <Override PartName="/ppt/slideLayouts/slideLayout1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideLayout+xml"/>\n <Override PartName="/ppt/theme/theme1.xml" ContentType="application/vnd.openxmlformats-officedocument.theme+xml"/>\n <Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>\n <Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/>\n ${ovSlides}\n</Types>`},
   {name:'_rels/.rels',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">\n <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="ppt/presentation.xml"/>\n <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/>\n <Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/extended-properties" Target="docProps/app.xml"/>\n</Relationships>`},
   {name:'docProps/core.xml',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">\n <dc:title>${xmlEsc(t.name)}</dc:title>\n <dc:creator>RC Travel</dc:creator>\n</cp:coreProperties>`},
   {name:'docProps/app.xml',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties" xmlns:vt="http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes">\n <Application>RC Travel</Application>\n <Slides>${slides.length}</Slides>\n</Properties>`},
   {name:'ppt/presentation.xml',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<p:presentation xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" saveSubsetFonts="1">\n <p:sldMasterIdLst><p:sldMasterId id="2147483648" r:id="rId1"/></p:sldMasterIdLst>\n <p:sldIdLst>${sldIds}</p:sldIdLst>\n <p:sldSz cx="12192000" cy="6858000"/>\n <p:notesSz cx="6858000" cy="9144000"/>\n</p:presentation>`},
   {name:'ppt/_rels/presentation.xml.rels',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">\n <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideMaster" Target="slideMasters/slideMaster1.xml"/>\n <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/theme" Target="theme/theme1.xml"/>\n ${sldRelEntries}\n</Relationships>`},
-  {name:'ppt/theme/theme1.xml',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="RC Travel Theme"><a:themeElements><a:clrScheme name="RC Travel"><a:dk1><a:srgbClr val="0F172A"/></a:dk1><a:lt1><a:srgbClr val="FFFFFF"/></a:lt1><a:dk2><a:srgbClr val="002856"/></a:dk2><a:lt2><a:srgbClr val="F5F7FA"/></a:lt2><a:accent1><a:srgbClr val="0072CE"/></a:accent1><a:accent2><a:srgbClr val="B45309"/></a:accent2><a:accent3><a:srgbClr val="15803D"/></a:accent3><a:accent4><a:srgbClr val="475569"/></a:accent4><a:accent5><a:srgbClr val="60A5FA"/></a:accent5><a:accent6><a:srgbClr val="CBD5E1"/></a:accent6><a:hlink><a:srgbClr val="0072CE"/></a:hlink><a:folHlink><a:srgbClr val="002856"/></a:folHlink></a:clrScheme><a:fontScheme name="RC Travel Fonts"><a:majorFont><a:latin typeface="Calibri"/><a:ea typeface=""/><a:cs typeface=""/></a:majorFont><a:minorFont><a:latin typeface="Calibri"/><a:ea typeface=""/><a:cs typeface=""/></a:minorFont></a:fontScheme><a:fmtScheme name="RC Travel Format"><a:fillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:fillStyleLst><a:lnStyleLst><a:ln w="9525"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln><a:ln w="19050"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln><a:ln w="25400"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln></a:lnStyleLst><a:effectStyleLst><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle></a:effectStyleLst><a:bgFillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:bgFillStyleLst></a:fmtScheme></a:themeElements></a:theme>`},
+  {name:'ppt/theme/theme1.xml',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="New Urbanism Theme"><a:themeElements><a:clrScheme name="New Urbanism"><a:dk1><a:srgbClr val="1F2A1C"/></a:dk1><a:lt1><a:srgbClr val="FAFCF7"/></a:lt1><a:dk2><a:srgbClr val="2E3D2A"/></a:dk2><a:lt2><a:srgbClr val="EEF3EA"/></a:lt2><a:accent1><a:srgbClr val="B19C25"/></a:accent1><a:accent2><a:srgbClr val="92C95E"/></a:accent2><a:accent3><a:srgbClr val="4A6044"/></a:accent3><a:accent4><a:srgbClr val="667561"/></a:accent4><a:accent5><a:srgbClr val="92C95E"/></a:accent5><a:accent6><a:srgbClr val="C9D4C3"/></a:accent6><a:hlink><a:srgbClr val="B19C25"/></a:hlink><a:folHlink><a:srgbClr val="1F2A1C"/></a:folHlink></a:clrScheme><a:fontScheme name="New Urbanism Fonts"><a:majorFont><a:latin typeface="Playfair Display"/><a:ea typeface=""/><a:cs typeface=""/></a:majorFont><a:minorFont><a:latin typeface="Inter"/><a:ea typeface=""/><a:cs typeface=""/></a:minorFont></a:fontScheme><a:fmtScheme name="RC Travel Format"><a:fillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:fillStyleLst><a:lnStyleLst><a:ln w="9525"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln><a:ln w="19050"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln><a:ln w="25400"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln></a:lnStyleLst><a:effectStyleLst><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle></a:effectStyleLst><a:bgFillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:bgFillStyleLst></a:fmtScheme></a:themeElements></a:theme>`},
   {name:'ppt/slideMasters/slideMaster1.xml',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<p:sldMaster xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"><p:cSld><p:bg><p:bgRef idx="1001"><a:schemeClr val="bg1"/></p:bgRef></p:bg><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr></p:spTree></p:cSld><p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"/><p:sldLayoutIdLst><p:sldLayoutId id="2147483649" r:id="rId1"/></p:sldLayoutIdLst><p:txStyles><p:titleStyle/><p:bodyStyle/><p:otherStyle/></p:txStyles></p:sldMaster>`},
   {name:'ppt/slideMasters/_rels/slideMaster1.xml.rels',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">\n <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout" Target="../slideLayouts/slideLayout1.xml"/>\n <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/theme" Target="../theme/theme1.xml"/>\n</Relationships>`},
   {name:'ppt/slideLayouts/slideLayout1.xml',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<p:sldLayout xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" type="blank" preserve="1"><p:cSld name="Blank"><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr></p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sldLayout>`},
   {name:'ppt/slideLayouts/_rels/slideLayout1.xml.rels',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">\n <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideMaster" Target="../slideMasters/slideMaster1.xml"/>\n</Relationships>`}
  ];
- slides.forEach((sXml,i)=>{
+ slides.forEach((sObj,i)=>{
   const n=i+1;
-  files.push({name:`ppt/slides/slide${n}.xml`,data:sXml});
-  files.push({name:`ppt/slides/_rels/slide${n}.xml.rels`,data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">\n <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout" Target="../slideLayouts/slideLayout1.xml"/>\n</Relationships>`});
+  files.push({name:`ppt/slides/slide${n}.xml`,data:sObj.xml});
+  const imgRels=sObj.rels.map(r=>`\n <Relationship Id="${r.rId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="${r.target}"/>`).join('');
+  files.push({name:`ppt/slides/_rels/slide${n}.xml.rels`,data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">\n <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout" Target="../slideLayouts/slideLayout1.xml"/>${imgRels}\n</Relationships>`});
  });
+ for(const m of media)files.push({name:`ppt/media/${m.file}`,data:m.bytes});
  return buildZip(files);
 }
 // Print
@@ -4014,6 +4063,18 @@ function runTests(){
   ok(dl0?.name==='Cedar Inn'&&dl1?.name==='Harbor Lodge','DayLodgRT');
   ok(pdf.includes('Night Lodging: Cedar Inn \\(10 Pine St\\)')&&pdf.includes('Night Lodging: Harbor Lodge \\(20 Bay Rd\\)'),'PdfLodg');
   ok(pptx.includes('Night Lodging:')&&pptx.includes('Cedar Inn')&&pptx.includes('Harbor Lodge'),'PptxLodg');
+ });
+ t('Trip PowerPoint (.pptx): stop photos & slide overflow',()=>{
+  const prevLocs=LOCS;
+  try{
+   const png='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+   LOCS=[1,2,3,4,5].map(i=>SC.sLoc({id:`p${i}`,name:`Photo Spot ${i}`,category:'landmark',lat:49+i*.01,lng:-123,assets:[{type:'image',name:`spot${i}.png`,dataUrl:png}]}));
+   const tr=mkT({name:'Photo Overflow Trip With A Longer Descriptive Title',start:'2026-10-01',end:'2026-10-01'});
+   tr.days[0].stops=[1,2,3,4,5].map(i=>SC.sStop({name:`Photo Spot ${i}`,block:'morning',minutes:60,locationId:`p${i}`}));
+   const dec=new TextDecoder('utf-8').decode(buildPptx(tr));
+   ok(dec.includes('ppt/media/image1.png')&&dec.includes('Extension="png"')&&dec.includes('<p:pic>')&&dec.includes('relationships/image'),'PptxPics');
+   ok(dec.includes('ppt/slides/slide4.xml')&&dec.includes('(Part 2/2)'),'PptxOverflow');
+  }finally{LOCS=prevLocs}
  });
  return out;
 }
