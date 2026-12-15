@@ -254,8 +254,10 @@ dialog.modal{color:var(--d-text);max-width:500px;width:calc(100% - 2rem);padding
 .loc-strip{display:flex;gap:.45rem;flex-wrap:wrap;align-items:center}
 .loc-strip img{width:132px;height:96px;object-fit:cover;border:1.5px solid var(--d-border);cursor:pointer;background:#0c0c0c}
 .loc-lb-img{max-width:100%;max-height:62vh;object-fit:contain;display:block;margin:0 auto;border:2px solid var(--d-border);background:#0c0c0c}
-.loc-vid-btn{display:inline-flex;align-items:center;gap:.25rem;padding:.24rem .45rem}
+.loc-vid-col{display:flex;flex-direction:column;gap:.3rem;align-items:stretch}
+.loc-vid-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:.25rem;padding:.24rem .45rem}
 .loc-vid-btn.is-empty{opacity:.35;filter:grayscale(1);color:var(--d-muted);cursor:default;pointer-events:none}
+.loc-att-cnt{position:absolute;top:-5px;right:-5px;min-width:15px;height:15px;padding:0 3px;font-size:.62rem;line-height:13px;text-align:center;font-family:var(--d-font-mono);font-weight:700;background:var(--d-accent);color:var(--af);border:1.5px solid var(--d-border);border-radius:var(--d-radius);pointer-events:none}
 .loc-vid-list{display:flex;flex-direction:column;gap:.5rem;max-height:58vh;overflow:auto}
 .loc-vid-item{display:flex;gap:.65rem;align-items:center;padding:.45rem;border:1.5px solid var(--d-border);background:var(--d-bg);text-decoration:none;color:var(--d-text)}
 .loc-vid-item:hover{border-color:var(--d-accent2);background:var(--d-surface2)}
@@ -2104,21 +2106,26 @@ function openLocVideosDlg(loc,platform){
   )))
  ],[{l:'Edit in Locations',fn:()=>{ui.tab='locations';ui.edLocId=loc.id;ui.newLoc=false;render()}},{l:'Close',c:'bp'}]);
 }
-function locVidBtns(loc){
- return rw(...[['instagram','Instagram',igIcon],['youtube','YouTube',ytIcon]].map(([key,lbl,ico])=>{
-  const list=loc[key]||[],has=list.length>0;
-  return h('button',{type:'button',className:'btn bsm loc-vid-btn'+(has?'':' is-empty'),disabled:!has,'aria-label':has?`View ${lbl} videos (${list.length})`:`No ${lbl} videos`,title:has?`${lbl} (${list.length} video${list.length===1?'':'s'})`:`No ${lbl} videos`,on:has?{click:()=>openLocVideosDlg(loc,key)}:{}},ico(15),has?h('span.sm.mn',String(list.length)):null);
- }));
+function locVidBtns(loc,showAtt=true){
+ const attCnt=(loc.assets||[]).filter(a=>a.type!=='image').length,hasAtt=attCnt>0;
+ return dv('loc-vid-col',
+  ...[['instagram','Instagram',igIcon],['youtube','YouTube',ytIcon]].map(([key,lbl,ico])=>{
+   const list=loc[key]||[],has=list.length>0;
+   return h('button',{type:'button',className:'btn bsm loc-vid-btn'+(has?'':' is-empty'),disabled:!has,'aria-label':has?`View ${lbl} videos (${list.length})`:`No ${lbl} videos`,title:has?`${lbl} (${list.length} video${list.length===1?'':'s'})`:`No ${lbl} videos`,on:has?{click:()=>openLocVideosDlg(loc,key)}:{}},ico(15),has?h('span.sm.mn',String(list.length)):null);
+  }),
+  showAtt?h('button',{type:'button',className:'btn bsm loc-vid-btn'+(hasAtt?'':' is-empty'),disabled:!hasAtt,'aria-label':hasAtt?`${attCnt} attachment${attCnt===1?'':'s'}`:'No attachments',title:hasAtt?`${attCnt} attachment${attCnt===1?'':'s'}`:'No attachments',on:hasAtt?{click:()=>openLocAssetsDlg(loc)}:{}},docIcon(15),hasAtt?h('span.loc-att-cnt',String(attCnt)):null):null
+ );
 }
 function openLocAssetsDlg(loc){
  if(!loc)return;
  const imgs=loc.assets.filter(a=>a.type==='image'),notes=loc.assets.filter(a=>a.type!=='image'),tags=loc.tags||[],cnt=loc.assets.length+(tags.length?1:0);
  dlg(`${loc.name} — Assets (${cnt})`,[
+  rw(bdg(loc.minutes+'m'),loc.open&&loc.close?bdg(`${loc.open}–${loc.close}`,'info'):null,loc.outdoor?bdg('Outdoor','ok'):null,loc.dogFriendly?bdg('Dog Friendly','accent'):null,loc.booking?bdg('Booking','warn'):null,FIN(loc.lat)?h('span.sm.mn.mu',`${loc.lat.toFixed(4)}, ${loc.lng.toFixed(4)}`):null),
   loc.notes?dv('sub.sm',loc.notes):null,
   imgs.length?dv('loc-grid',...imgs.map(a=>dv('loc-thumb',h('img',{src:a.dataUrl,alt:a.name,on:{click:()=>openImgLightbox(loc,a.id)}}),dv('sm',{style:{padding:'.3rem .4rem'}},dv('ct',{style:{fontSize:'.76rem'}},a.name),a.caption?dv('sm.mu',a.caption):null)))):pmu('No image assets.'),
   ...(notes.length?notes.map(n=>dv('sub.st',{style:{gap:'.2rem'}},rb(str(n.name),bdg(n.type,'info')),h('p.sm.m0',n.body))):[]),
   tags.length?dv('sub.st',{style:{gap:'.25rem'}},rb(str('Tags'),bdg('tags','info')),rw(...tags.map(t=>bdg('#'+t,'muted')))):null,
-  locVidBtns(loc)
+  locVidBtns(loc,false)
  ],[{l:'Edit in Locations',fn:()=>{ui.tab='locations';ui.edLocId=loc.id;ui.newLoc=false;render()}},{l:'Close',c:'bp'}],true);
 }
 function addLocToItinDlg(loc){
@@ -2343,22 +2350,17 @@ function renderLocs(m){
    return;
   }
   listWrap.appendChild(g2(...vis.map(l=>{
-   const imgs=l.assets.filter(a=>a.type==='image'),notes=l.assets.filter(a=>a.type!=='image');
+   const imgs=l.assets.filter(a=>a.type==='image');
    return h('article.card.st',
     rb(h('div',h('h3',l.name),dv('sm.mu',[l.city,l.stateCode&&RF.sm[l.stateCode]?.name].filter(Boolean).join(' · ')||'No region set')),rw(bdg(cap(l.category),'accent'),bdg(`${imgs.length} img${imgs.length===1?'':'s'}`,imgs.length?'ok':'muted'))),
-    imgs.length?dv('loc-strip',...imgs.slice(0,5).map(a=>h('img',{src:a.dataUrl,alt:a.name,title:a.name,on:{click:()=>openImgLightbox(l,a.id)}})),imgs.length>5?bdg(`+${imgs.length-5} more`,'info'):null):null,
+    rw(imgs.length?dv('loc-strip',...imgs.slice(0,5).map(a=>h('img',{src:a.dataUrl,alt:a.name,title:a.name,on:{click:()=>openImgLightbox(l,a.id)}})),imgs.length>5?bdg(`+${imgs.length-5} more`,'info'):null):null,locVidBtns(l)),
     pwB([l.name,l.notes,...l.assets.map(a=>(a.name||'')+' '+(a.caption||a.body||''))]),
-    rw(bdg(l.minutes+'m'),l.open&&l.close?bdg(`${l.open}–${l.close}`,'info'):null,l.outdoor?bdg('Outdoor','ok'):null,l.dogFriendly?bdg('Dog Friendly','accent'):null,l.booking?bdg('Booking','warn'):null,FIN(l.lat)?h('span.sm.mn.mu',`${l.lat.toFixed(4)}, ${l.lng.toFixed(4)}`):null),
     l.notes?h('p.sm.m0',l.notes.length>180?l.notes.slice(0,180)+'…':l.notes):null,
-    notes.length?dv('sm.mu',`${notes.length} note/doc asset(s): ${notes.map(n=>n.name).join(', ')}`):null,
-    rb(
-     rw(
-      imgs.length||notes.length||l.tags.length?btn('View',()=>openLocAssetsDlg(l),'bsm'):null,
-      btn('Edit',()=>{ui.edLocId=l.id;ui.newLoc=false;render()},'bsm bp'),
-      ST.trip()?btn('+ To Plan',()=>addLocToItinDlg(l),'bsm'):null,
-      btn('Delete',()=>cf('Delete Location',`Delete "${l.name}" and its ${l.assets.length} asset(s)?`,'Delete',async()=>{await LDB.del(l.id);tst('Deleted location.');render()}),'bsm bdg-btn')
-     ),
-     locVidBtns(l)
+    rw(
+     btn('View',()=>openLocAssetsDlg(l),'bsm'),
+     btn('Edit',()=>{ui.edLocId=l.id;ui.newLoc=false;render()},'bsm bp'),
+     ST.trip()?btn('+ To Plan',()=>addLocToItinDlg(l),'bsm'):null,
+     btn('Delete',()=>cf('Delete Location',`Delete "${l.name}" and its ${l.assets.length} asset(s)?`,'Delete',async()=>{await LDB.del(l.id);tst('Deleted location.');render()}),'bsm bdg-btn')
     )
    );
   })));
