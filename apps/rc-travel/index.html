@@ -1008,7 +1008,7 @@ function h(s,mp,...rest){
  const add=c=>{if(c==null||typeof c==='boolean')return;if(Array.isArray(c))c.forEach(add);else el.appendChild(c instanceof Node?c:document.createTextNode(String(c)))};
  kids.forEach(add);return el;
 }
-const clr=el=>{while(el.firstChild)el.removeChild(el.firstChild)},apn=(el,...k)=>el.append(...k.filter(c=>c!=null&&typeof c!=='boolean')),$=id=>document.getElementById(id),un=()=>S.settings.units,applyTheme=th=>{document.documentElement.dataset.ui=th==='gartner'?'gartner':'dark'},go=()=>{ST.save();render()};
+const clr=el=>{while(el.firstChild)el.removeChild(el.firstChild)},apn=(el,...k)=>el.append(...k.filter(c=>c!=null&&typeof c!=='boolean')),$=id=>document.getElementById(id),un=()=>S.settings.units,applyTheme=th=>{document.documentElement.dataset.ui=th==='gartner'?'gartner':'dark'},go=()=>{ST.save();const m=$('app-main'),y=window.scrollY,mt=m?m.scrollTop:0;render();window.scrollTo(0,y);const m2=$('app-main');if(m2)m2.scrollTop=mt};
 const on=(el,e,f)=>el.addEventListener(e,f),rm=(a,id)=>a.filter(x=>x.id!==id),cap=s=>s[0].toUpperCase()+s.slice(1);
 const dv=(c,...k)=>h('div.'+c,...k),str=(...k)=>h('strong',...k),btn=(l,fn,c='',x={})=>h('button',{type:'button',className:'btn '+c,on:{click:fn},...x},l);
 const sb=l=>h('button.btn.bp.bsm',{type:'submit'},l),fld=(l,el)=>h('label.fld',l,el),bdg=(t,c='muted',st=null)=>h('span',{className:'bg bg-'+c,style:st},t);
@@ -2857,10 +2857,11 @@ function buildPdf(t){
  for(const c of t.checklist)add(`${c.done?'[x]':'[ ]'} [${fD(aD(t.start,c.dueOffsetDays||0),u)}] ${c.title}`);
  for(const n of t.notes)add(`${n.title}: ${n.body}`);
  const pages=[];let cur=[],y=748;
- for(const it of lines){if(y-it.ld<46){pages.push(cur);cur=[];y=748}if(it.l)cur.push(`BT /${it.f} ${it.sz} Tf 48 ${y} Td (${esc(it.l)}) Tj ET`);y-=it.ld}
+ const PG='0.933 0.953 0.918 rg 0 0 612 792 re f 0.349 0.694 0.145 rg 0 780 612 12 re f';
+ for(const it of lines){if(y-it.ld<46){pages.push(cur);cur=[];y=748}if(it.l)cur.push(`${it.f==='F2'&&it.sz===11?'0.349 0.694 0.145':'0.122 0.165 0.110'} rg BT /${it.f} ${it.sz} Tf 48 ${y} Td (${esc(it.l)}) Tj ET`);y-=it.ld}
  if(cur.length||!pages.length)pages.push(cur);
- const objs=['<< /Type /Catalog /Pages 2 0 R >>','','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>'],kids=[];
- for(const pg of pages){const st=pg.join('\n'),sid=objs.length+1,pid=sid+1;objs.push(`<< /Length ${st.length} >>\nstream\n${st}\nendstream`);objs.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${sid} 0 R >>`);kids.push(`${pid} 0 R`)}
+ const objs=['<< /Type /Catalog /Pages 2 0 R >>','','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>','<< /Type /Font /Subtype /Type1 /BaseFont /Times-Bold >>'],kids=[];
+ for(const pg of pages){const st=PG+'\n'+pg.join('\n'),sid=objs.length+1,pid=sid+1;objs.push(`<< /Length ${st.length} >>\nstream\n${st}\nendstream`);objs.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${sid} 0 R >>`);kids.push(`${pid} 0 R`)}
  objs[1]=`<< /Type /Pages /Kids [${kids.join(' ')}] /Count ${kids.length} >>`;
  let pdf='%PDF-1.4\n';const offs=[0];
  objs.forEach((o,i)=>{offs.push(pdf.length);pdf+=`${i+1} 0 obj\n${o}\nendobj\n`});
@@ -3387,6 +3388,9 @@ async function exportTripPresentation(t){
  }
 }
 
+// Xeriscaping style (xeriscaping-SKILL.md) palette/fonts for .pptx
+const XP={'002856':'1F2A1C','001D40':'2E3D2A','0072CE':'59B125','60A5FA':'5EC97E','1E4976':'4A6044','0F172A':'1F2A1C','1E293B':'1F2A1C','334155':'1F2A1C','475569':'667561','94A3B8':'A9B8A3','CBD5E1':'C9D4C3','E2E8F0':'C9D4C3','EEF2F7':'EEF3EA','F5F7FA':'EEF3EA','F8FAFC':'FAFCF7','FFFFFF':'FAFCF7'},xc=c=>XP[c]||c;
+const xf=sz=>sz>=1600?'Playfair Display':'Inter';
 // Trip PowerPoint (.pptx) Export
 let _crcTbl=null;
 function crc32(u8){
@@ -3425,8 +3429,8 @@ function buildPptx(t){
  const xmlEsc=s=>String(s??'').replace(CTL,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;');
  const rectSp=(id,nm,x,y,cx,cy,fill,line=null,lw=12700,rnd=0)=>{
   const geom=rnd?'roundRect':'rect',av=rnd?`<a:avLst><a:gd name="adj" fmla="val ${rnd}"/></a:avLst>`:'<a:avLst/>';
-  const fl=fill?`<a:solidFill><a:srgbClr val="${fill}"/></a:solidFill>`:'<a:noFill/>';
-  const ln=line?`<a:ln w="${lw}"><a:solidFill><a:srgbClr val="${line}"/></a:solidFill></a:ln>`:'<a:ln><a:noFill/></a:ln>';
+  const fl=fill?`<a:solidFill><a:srgbClr val="${xc(fill)}"/></a:solidFill>`:'<a:noFill/>';
+  const ln=line?`<a:ln w="${lw}"><a:solidFill><a:srgbClr val="${xc(line)}"/></a:solidFill></a:ln>`:'<a:ln><a:noFill/></a:ln>';
   return `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="${xmlEsc(nm)}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="${x}" y="${y}"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="${geom}">${av}</a:prstGeom>${fl}${ln}</p:spPr></p:sp>`;
  };
  const txtSp=(id,nm,x,y,cx,cy,paras,opts={})=>{
@@ -3436,13 +3440,13 @@ function buildPptx(t){
    const runs=Array.isArray(p.runs)?p.runs:[{text:p.text??'',size:sz,color:col,bold:p.bold,italic:p.italic}];
    const rXml=runs.map(r=>{
     const rSz=r.size||sz,rCol=r.color||col,rB=r.bold?' b="1"':'',rI2=r.italic?' i="1"':'';
-    return `<a:r><a:rPr lang="en-US" sz="${rSz}"${rB}${rI2} dirty="0"><a:solidFill><a:srgbClr val="${rCol}"/></a:solidFill><a:latin typeface="Calibri"/><a:ea typeface="Calibri"/><a:cs typeface="Calibri"/></a:rPr><a:t>${xmlEsc(r.text)}</a:t></a:r>`;
+    return `<a:r><a:rPr lang="en-US" sz="${rSz}"${rB}${rI2} dirty="0"><a:solidFill><a:srgbClr val="${xc(rCol)}"/></a:solidFill><a:latin typeface="${xf(rSz)}"/><a:ea typeface="${xf(rSz)}"/><a:cs typeface="${xf(rSz)}"/></a:rPr><a:t>${xmlEsc(r.text)}</a:t></a:r>`;
    }).join('');
    return `<a:p><a:pPr algn="${al}"><a:spcAft><a:spcPts val="${sa*10}"/></a:spcAft><a:buNone/></a:pPr>${rXml}<a:endParaRPr lang="en-US" sz="${sz}"${bld}${it}/></a:p>`;
   }).join('');
   return `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="${xmlEsc(nm)}"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="${x}" y="${y}"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/><a:ln><a:noFill/></a:ln></p:spPr><p:txBody><a:bodyPr wrap="square" lIns="${lI}" tIns="${tI}" rIns="${rI}" bIns="${bI}" anchor="${anchor}"/><a:lstStyle/>${body}</p:txBody></p:sp>`;
  };
- const wrapSld=(bg,sps)=>`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<p:sld xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"><p:cSld><p:bg><p:bgPr><a:solidFill><a:srgbClr val="${bg}"/></a:solidFill><a:effectLst/></p:bgPr></p:bg><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>${sps.join('')}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>`;
+ const wrapSld=(bg,sps)=>`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<p:sld xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"><p:cSld><p:bg><p:bgPr><a:solidFill><a:srgbClr val="${xc(bg)}"/></a:solidFill><a:effectLst/></p:bgPr></p:bg><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>${sps.join('')}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>`;
 
  const slides=[];
  // Slide 1: Title of Location
