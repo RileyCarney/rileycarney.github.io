@@ -2253,13 +2253,16 @@ function locVidBtns(loc,showAtt=true){
 function openLocAssetsDlg(loc){
  if(!loc)return;
  const imgs=loc.assets.filter(a=>a.type==='image'),notes=loc.assets.filter(a=>a.type!=='image'),tags=loc.tags||[],cnt=loc.assets.length+(tags.length?1:0);
+ const vBtns=locVidBtns(loc,false);vBtns.style.alignSelf='start';vBtns.style.justifySelf='start';
  dlg(`${loc.name} — Assets (${cnt})`,[
   rw(bdg(loc.minutes+'m'),loc.open&&loc.close?bdg(`${loc.open}–${loc.close}`,'info'):null,loc.outdoor?bdg('Outdoor','ok'):null,loc.dogFriendly?bdg('Dog Friendly','accent'):null,loc.booking?bdg('Booking','warn'):null,FIN(loc.lat)?h('span.sm.mn.mu',`${loc.lat.toFixed(4)}, ${loc.lng.toFixed(4)}`):null),
-  loc.notes?dv('sub.sm',loc.notes):null,
-  imgs.length?dv('loc-grid',...imgs.map(a=>dv('loc-thumb',h('img',{src:a.dataUrl,alt:a.name,on:{click:()=>openImgLightbox(loc,a.id)}}),dv('sm',{style:{padding:'.3rem .4rem'}},dv('ct',{style:{fontSize:'.76rem'}},a.name),a.caption?dv('sm.mu',a.caption):null)))):pmu('No image assets.'),
-  ...(notes.length?notes.map(n=>dv('sub.st',{style:{gap:'.2rem'}},rb(str(n.name),bdg(n.type,'info')),h('p.sm.m0',n.body))):[]),
-  tags.length?dv('sub.st',{style:{gap:'.25rem'}},rb(str('Tags'),bdg('tags','info')),rw(...tags.map(t=>bdg('#'+t,'muted')))):null,
-  locVidBtns(loc,false)
+  (loc.notes||notes.length)?dv('sub.st',{style:{gap:'.45rem'}},
+   str('Description'),
+   loc.notes?h('p.sm.m0',loc.notes):null,
+   ...notes.map((n,i)=>dv('st',{style:{gap:'.2rem',paddingTop:(loc.notes||i>0)?'.45rem':'0',borderTop:(loc.notes||i>0)?'1px solid var(--d-border)':'none'}},rb(str(n.name),bdg(n.type,'info')),h('p.sm.m0',n.body)))
+  ):null,
+  imgs.length?dv('loc-grid',...imgs.map(a=>dv('loc-thumb',h('img',{src:a.dataUrl,alt:a.name,on:{click:()=>openImgLightbox(loc,a.id)}}),dv('sm',{style:{padding:'.3rem .4rem'}},dv('ct',{style:{fontSize:'.76rem'}},a.name),a.caption?dv('sm.mu',a.caption):null))),vBtns):rb(pmu('No image assets.'),vBtns),
+  tags.length?dv('sub.st',{style:{gap:'.25rem'}},rb(str('Tags'),bdg('tags','info')),rw(...tags.map(t=>bdg('#'+t,'muted')))):null
  ],[{l:'Edit in Locations',fn:()=>{ui.tab='locations';ui.edLocId=loc.id;ui.newLoc=false;render()}},{l:'Close',c:'bp'}],true);
 }
 function addLocToItinDlg(loc){
