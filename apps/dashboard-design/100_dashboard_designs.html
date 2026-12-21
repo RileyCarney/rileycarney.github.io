@@ -1450,12 +1450,193 @@
         padding-top: 16px;
       }
     }
+    /* Mobile Top Actions Bar (shown only on small/mobile viewports) */
+    .mobile-top-actions {
+      display: none;
+      width: 100%;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .mobile-top-btn {
+      flex: 1 1 0;
+      min-width: 0;
+      min-height: 44px;
+      padding: 8px 6px;
+      justify-content: center;
+      font-size: 18px;
+      line-height: 1;
+    }
+    .mobile-top-btn svg {
+      width: 19px;
+      height: 19px;
+      flex-shrink: 0;
+    }
+
     @media (max-width: 640px) {
-      #dashboard-stage:not(.auto-fit) .few-bullet-row {
-        grid-template-columns: 1fr auto;
+      /* Hide all desktop chrome & floating controls on mobile */
+      .chrome-brand,
+      .chrome-controls,
+      #floating-console,
+      #restore-chrome-btn {
+        display: none !important;
       }
-      #dashboard-stage:not(.auto-fit) .few-bullet-row > :last-child {
-        grid-column: 1 / -1;
+      #explorer-chrome {
+        border-bottom-width: 2px;
+      }
+      .chrome-row {
+        padding: 6px 8px;
+        gap: 0;
+      }
+      .mobile-top-actions {
+        display: flex;
+      }
+
+      /* Mobile natural vertical scroll layout for dashboard stage */
+      html:has(body.auto-fit-active),
+      body.auto-fit-active {
+        height: auto;
+        overflow-y: auto;
+        overflow-x: hidden;
+      }
+      body.auto-fit-active {
+        display: block;
+      }
+      #dashboard-stage,
+      #dashboard-stage.auto-fit {
+        min-height: calc(100dvh - 58px);
+        height: auto;
+        overflow-x: hidden;
+        overflow-y: visible;
+        padding-bottom: 24px;
+      }
+      #dashboard-stage.auto-fit #dashboard-scale-frame,
+      #dashboard-scale-frame {
+        height: auto !important;
+      }
+      #dashboard-content {
+        position: static !important;
+        left: auto !important;
+        top: auto !important;
+        width: 100% !important;
+        transform: none !important;
+      }
+
+      /* Collapse every dashboard archetype into single-column mobile design */
+      #dashboard-stage .tufte-grid,
+      #dashboard-stage .f500-main,
+      #dashboard-stage .f500-sowhat,
+      #dashboard-stage .slop-grid-2,
+      #dashboard-stage .bb-grid,
+      #dashboard-stage .few-grid,
+      #dashboard-stage .swiss-hero,
+      #dashboard-stage .swiss-cols,
+      #dashboard-stage .journal-2col,
+      #dashboard-stage .bs-grid,
+      #dashboard-stage .bento-grid,
+      #dashboard-stage .mc-main-grid,
+      #dashboard-stage .brut-main-grid,
+      #dashboard-stage .hw-main-grid,
+      #dashboard-stage .retro-main-grid,
+      #dashboard-stage .bp-main-grid,
+      #dashboard-stage .bp-titleblock,
+      #dashboard-stage .few-bullet-row {
+        grid-template-columns: 1fr !important;
+        gap: 12px !important;
+      }
+      #dashboard-stage .bento-span-2,
+      #dashboard-stage .bento-span-4,
+      #dashboard-stage .swiss-span-2,
+      #dashboard-stage .few-bullet-row > :last-child {
+        grid-column: span 1 !important;
+      }
+      #dashboard-stage .bs-col-rule {
+        border-left: 0 !important;
+        padding-left: 0 !important;
+        border-top: 1px solid var(--d-border);
+        padding-top: 14px;
+      }
+      #dashboard-stage .arch-tufte,
+      #dashboard-stage .arch-f500,
+      #dashboard-stage .arch-slop,
+      #dashboard-stage .arch-bb,
+      #dashboard-stage .arch-few,
+      #dashboard-stage .arch-swiss,
+      #dashboard-stage .arch-journal,
+      #dashboard-stage .arch-mc,
+      #dashboard-stage .arch-bs,
+      #dashboard-stage .arch-bento,
+      #dashboard-stage .arch-brut,
+      #dashboard-stage .arch-hw,
+      #dashboard-stage .arch-retro,
+      #dashboard-stage .arch-bp {
+        padding: 14px 12px !important;
+      }
+      #dashboard-stage h1 {
+        font-size: clamp(20px, 6.2vw, 28px) !important;
+        line-height: 1.15 !important;
+        overflow-wrap: anywhere;
+      }
+      #dashboard-stage h2 {
+        font-size: clamp(16px, 4.6vw, 20px) !important;
+        overflow-wrap: anywhere;
+      }
+      #dashboard-stage .mc-annunciators,
+      #dashboard-stage .tufte-kpi-row,
+      #dashboard-stage .bb-ticker-row,
+      #dashboard-stage .slop-kpis {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 8px !important;
+      }
+      #dashboard-stage header,
+      #dashboard-stage .f500-header,
+      #dashboard-stage .bb-header,
+      #dashboard-stage .few-header,
+      #dashboard-stage .mc-header,
+      #dashboard-stage .bs-masthead,
+      #dashboard-stage .bento-header,
+      #dashboard-stage .brut-header,
+      #dashboard-stage .hw-header,
+      #dashboard-stage .retro-titlebar {
+        flex-wrap: wrap !important;
+        gap: 8px !important;
+      }
+      #dashboard-stage svg {
+        max-width: 100%;
+        height: auto;
+      }
+
+      /* Mobile-friendly modals and toast */
+      #gallery-modal {
+        padding: 8px;
+      }
+      .gallery-inner {
+        max-height: 96dvh;
+      }
+      .gallery-header,
+      .gallery-color-bar {
+        padding: 10px 12px;
+      }
+      .gallery-color-actions {
+        margin-left: 0;
+        width: 100%;
+      }
+      .gallery-grid {
+        padding: 10px 12px;
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+      #palette-modal {
+        padding: 10px;
+      }
+      .palette-inner {
+        max-height: 94dvh;
+      }
+      #export-toast {
+        left: 10px;
+        right: 10px;
+        bottom: 14px;
+        justify-content: center;
       }
     }
   </style>
@@ -1501,6 +1682,16 @@
 
         <div class="chrome-palette" id="chrome-palette" role="group" aria-label="Component Color Palette"></div>
       </div>
+
+      <nav class="mobile-top-actions" aria-label="Mobile Dashboard Actions">
+        <button type="button" class="chrome-btn mobile-top-btn" id="btn-mobile-random" title="Random Style" aria-label="Random Style">🎲</button>
+        <button type="button" class="chrome-btn mobile-top-btn" id="btn-mobile-undo" title="Undo to Previous Viewed Style" aria-label="Undo to Previous Viewed Style" disabled>↩</button>
+        <button type="button" class="chrome-btn mobile-top-btn" id="btn-mobile-gallery" title="Browse All 100 Styles" aria-label="Browse All 100 Styles">∀</button>
+        <button type="button" class="chrome-btn chrome-btn-export mobile-top-btn" id="btn-mobile-export" title="Download current design as SKILL.md" aria-label="Download SKILL.md">⬇</button>
+        <button type="button" class="chrome-btn mobile-top-btn" id="btn-mobile-palette" title="Customize Dashboard Colors" aria-label="Customize Dashboard Colors">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"></circle><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"></circle><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"></circle><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"></circle><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"></path></svg>
+        </button>
+      </nav>
     </div>
   </header>
 
@@ -2868,6 +3059,13 @@
     const selectEl = document.getElementById('style-select');
     const fitBtn = document.getElementById('btn-fit');
     const undoBtn = document.getElementById('btn-undo');
+    const mobileUndoBtn = document.getElementById('btn-mobile-undo');
+    const mobileExportBtn = document.getElementById('btn-mobile-export');
+    const mobilePaletteBtn = document.getElementById('btn-mobile-palette');
+    const mobileMediaQuery = window.matchMedia('(max-width: 640px)');
+    function isMobileViewport() {
+      return mobileMediaQuery.matches;
+    }
     const galleryModal = document.getElementById('gallery-modal');
     const galleryGrid = document.getElementById('gallery-grid');
     const galleryCats = document.getElementById('gallery-cats');
@@ -3012,12 +3210,17 @@
     }
 
     function syncChromePalette() {
+      const customized = isPresetCustomized(currentIndex);
+      const titleText = customized
+        ? 'Customize Dashboard Colors (modified)'
+        : 'Customize Dashboard Colors';
       if (chromePaletteBtn) {
-        const customized = isPresetCustomized(currentIndex);
         chromePaletteBtn.classList.toggle('active', customized);
-        chromePaletteBtn.title = customized
-          ? 'Customize Dashboard Colors (modified)'
-          : 'Customize Dashboard Colors';
+        chromePaletteBtn.title = titleText;
+      }
+      if (mobilePaletteBtn) {
+        mobilePaletteBtn.classList.toggle('active', customized);
+        mobilePaletteBtn.title = titleText;
       }
     }
 
@@ -3033,7 +3236,7 @@
     function fitDashboard() {
       const chromeH = explorerChrome.classList.contains('hidden-bar') ? 0 : Math.ceil(explorerChrome.getBoundingClientRect().height);
 
-      if (!autoFit) {
+      if (!autoFit || isMobileViewport()) {
         document.body.classList.remove('auto-fit-active');
         stage.classList.remove('auto-fit');
         stage.style.minHeight = `${Math.max(200, window.innerHeight - chromeH)}px`;
@@ -3043,8 +3246,10 @@
         contentEl.style.top = '';
         contentEl.style.width = '100%';
         contentEl.style.transform = '';
-        fitBtn.classList.remove('active');
-        fitBtn.innerHTML = '⛶ 100% <span class="chrome-kbd">F</span>';
+        if (!isMobileViewport()) {
+          fitBtn.classList.remove('active');
+          fitBtn.innerHTML = '⛶ 100% <span class="chrome-kbd">F</span>';
+        }
         return;
       }
 
@@ -3118,14 +3323,17 @@
     }
 
     function updateUndoButton() {
-      if (!undoBtn) return;
-      if (viewHistory.length === 0) {
-        undoBtn.disabled = true;
-        undoBtn.title = 'Undo to Previous Viewed Style (Z)';
-      } else {
-        const prevPreset = PRESETS[viewHistory[viewHistory.length - 1]];
-        undoBtn.disabled = false;
-        undoBtn.title = `Undo to ${prevPreset.code} — ${prevPreset.name} (Z)`;
+      const isEmpty = viewHistory.length === 0;
+      const title = isEmpty
+        ? 'Undo to Previous Viewed Style (Z)'
+        : `Undo to ${PRESETS[viewHistory[viewHistory.length - 1]].code} — ${PRESETS[viewHistory[viewHistory.length - 1]].name} (Z)`;
+      if (undoBtn) {
+        undoBtn.disabled = isEmpty;
+        undoBtn.title = title;
+      }
+      if (mobileUndoBtn) {
+        mobileUndoBtn.disabled = isEmpty;
+        mobileUndoBtn.title = title;
       }
     }
 
@@ -3191,6 +3399,9 @@
       const exportBtn = document.getElementById('btn-export-skill');
       if (exportBtn) {
         exportBtn.title = `Download ${getSkillFilename(p)} (E)`;
+      }
+      if (mobileExportBtn) {
+        mobileExportBtn.title = `Download ${getSkillFilename(p)}`;
       }
       syncChromePalette();
       updateUndoButton();
@@ -4092,6 +4303,11 @@ ${categorySections}
       gallerySearch.focus();
     });
     document.getElementById('btn-export-skill').addEventListener('click', () => exportPresetSkill(currentIndex));
+    document.getElementById('btn-mobile-random').addEventListener('click', () => document.getElementById('btn-random').click());
+    if (mobileUndoBtn) mobileUndoBtn.addEventListener('click', undoLastView);
+    document.getElementById('btn-mobile-gallery').addEventListener('click', () => document.getElementById('btn-gallery').click());
+    if (mobileExportBtn) mobileExportBtn.addEventListener('click', () => exportPresetSkill(currentIndex));
+    if (mobilePaletteBtn) mobilePaletteBtn.addEventListener('click', openPaletteModal);
     document.getElementById('btn-download-all-skill').addEventListener('click', exportAllPresetsSkill);
     document.getElementById('btn-close-gallery').addEventListener('click', () => galleryModal.classList.remove('open'));
     galleryModal.addEventListener('click', e => { if (e.target === galleryModal) galleryModal.classList.remove('open'); });
