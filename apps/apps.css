@@ -478,13 +478,82 @@ body.is-window-interacting iframe {
   min-height: 0;
   height: 100%;
   overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.mobile-apps-pager {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  overflow: hidden;
+  position: relative;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.mobile-apps-pager.is-swipeable {
+  cursor: grab;
+}
+
+.mobile-apps-pager.is-dragging {
+  cursor: grabbing;
+}
+
+.mobile-apps-track {
+  display: flex;
+  flex-direction: row;
+  width: 100%;
+  height: 100%;
+  will-change: transform;
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mobile-apps-pager.is-dragging .mobile-apps-track {
+  transition: none;
+}
+
+.mobile-apps-page {
+  flex: 0 0 100%;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
   display: grid;
-  grid-template-columns: repeat(var(--mobile-cols, 3), minmax(0, 1fr));
-  grid-template-rows: repeat(var(--mobile-rows, 1), minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(3, minmax(0, 1fr));
   gap: var(--mobile-gap-y, 12px) var(--mobile-gap-x, 10px);
   align-items: center;
   justify-items: center;
   padding: 2px;
+}
+
+.mobile-page-dots {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 2px 0;
+}
+
+.mobile-page-dots[hidden] {
+  display: none;
+}
+
+.mobile-page-dot {
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border: 1px solid var(--d-border);
+  background: var(--d-surface);
+  cursor: pointer;
+}
+
+.mobile-page-dot.is-active {
+  background: var(--d-accent);
+  border-color: var(--d-accent);
 }
 
 .phone-sim-screen .mobile-app-tile,
@@ -2446,13 +2515,9 @@ button.retro-tag-btn.is-active {
     flex: 1;
     min-height: 0;
     overflow: hidden;
-    display: grid;
-    grid-template-columns: repeat(var(--mobile-cols, 3), minmax(0, 1fr));
-    grid-template-rows: repeat(var(--mobile-rows, 1), minmax(0, 1fr));
-    gap: var(--mobile-gap-y, 12px) var(--mobile-gap-x, 10px);
-    align-items: center;
-    justify-items: center;
-    padding: 2px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
   }
 
   .mobile-app-tile,

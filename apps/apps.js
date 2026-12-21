@@ -1411,85 +1411,62 @@
     return svg;
   }
 
-  function computeMobileGridMetrics(count, availW, availH) {
-    if (!count || count <= 0 || availW <= 0 || availH <= 0) return null;
+  function computeMobileGridMetrics(availW, availH) {
+    if (availW <= 0 || availH <= 0) return null;
+    const cols = 3;
+    const rows = 3;
     const gapX = Math.max(4, Math.min(14, Math.round(availW * 0.025)));
     const gapY = Math.max(4, Math.min(14, Math.round(availH * 0.025)));
     const pad = 4;
-    const minCols = availW >= 140 && count >= 2 ? 2 : 1;
-    let best = null;
-    let fallback = null;
+    const cellW = (availW - pad - gapX * 2) / 3;
+    const cellH = (availH - pad - gapY * 2) / 3;
+    if (cellW <= 0 || cellH <= 0) return null;
 
-    for (let cols = minCols; cols <= count; cols++) {
-      const rows = Math.ceil(count / cols);
-      const cellW = (availW - pad - gapX * (cols - 1)) / cols;
-      const cellH = (availH - pad - gapY * (rows - 1)) / rows;
-      if (cellW <= 0 || cellH <= 0) continue;
+    let tilePad = cellH < 72 ? 1 : (cellH < 96 ? 2 : 4);
+    let tileGap = cellH < 72 ? 2 : (cellH < 96 ? 4 : 6);
+    let labelLines = cellH < 76 ? 1 : 2;
+    let fontSize = Math.max(9, Math.min(13, Math.round(Math.min(cellW * 0.14, cellH * 0.14))));
+    let labelMaxH = Math.ceil(labelLines * fontSize * 1.18) + 4;
+    let maxIconFromH = Math.floor(cellH - tilePad * 2 - tileGap - labelMaxH - 2);
+    let maxIconFromW = Math.floor(cellW - tilePad * 2 - 4);
+    let iconSize = Math.min(64, maxIconFromH, maxIconFromW);
 
-      let tilePad = cellH < 72 ? 1 : (cellH < 96 ? 2 : 4);
-      let tileGap = cellH < 72 ? 2 : (cellH < 96 ? 4 : 6);
-      let labelLines = cellH < 76 ? 1 : 2;
-      let fontSize = Math.max(9, Math.min(13, Math.round(Math.min(cellW * 0.14, cellH * 0.14))));
-      let labelMaxH = Math.ceil(labelLines * fontSize * 1.18) + 4;
-      let maxIconFromH = Math.floor(cellH - tilePad * 2 - tileGap - labelMaxH - 2);
-      let maxIconFromW = Math.floor(cellW - tilePad * 2 - 4);
-      let iconSize = Math.min(64, maxIconFromH, maxIconFromW);
-
-      if (iconSize < 20 && labelLines === 2) {
-        labelLines = 1;
-        tilePad = 1;
-        tileGap = 2;
-        fontSize = Math.max(9, Math.min(11, fontSize));
-        labelMaxH = Math.ceil(labelLines * fontSize * 1.18) + 4;
-        maxIconFromH = Math.floor(cellH - tilePad * 2 - tileGap - labelMaxH - 2);
-        maxIconFromW = Math.floor(cellW - tilePad * 2 - 4);
-        iconSize = Math.min(64, maxIconFromH, maxIconFromW);
-      }
-
-      const squareness = Math.min(cellW, cellH) / Math.max(cellW, cellH);
-      const portraitBonus = availW >= 240 && cols >= 3 && cellW >= 72 ? 5 : 0;
-      const score = iconSize * 100 + squareness * 20 + portraitBonus;
-      const candidate = {
-        cols: cols,
-        rows: rows,
-        gapX: gapX,
-        gapY: gapY,
-        tilePad: tilePad,
-        tileGap: tileGap,
-        labelLines: labelLines,
-        fontSize: fontSize,
-        iconSize: iconSize,
-        svgSize: Math.max(12, Math.min(34, Math.round(Math.max(18, iconSize) * 0.52))),
-        score: score
-      };
-
-      if (!fallback || candidate.score > fallback.score) {
-        fallback = candidate;
-      }
-      if (cellW < 36 || cellH < 40) continue;
-      if (!best || candidate.score > best.score) {
-        best = candidate;
-      }
+    if (iconSize < 20 && labelLines === 2) {
+      labelLines = 1;
+      tilePad = 1;
+      tileGap = 2;
+      fontSize = Math.max(9, Math.min(11, fontSize));
+      labelMaxH = Math.ceil(labelLines * fontSize * 1.18) + 4;
+      maxIconFromH = Math.floor(cellH - tilePad * 2 - tileGap - labelMaxH - 2);
+      maxIconFromW = Math.floor(cellW - tilePad * 2 - 4);
+      iconSize = Math.min(64, maxIconFromH, maxIconFromW);
     }
 
-    const chosen = best || fallback;
-    if (!chosen) return null;
-    chosen.iconSize = Math.max(18, chosen.iconSize);
-    chosen.svgSize = Math.max(12, Math.min(34, Math.round(chosen.iconSize * 0.52)));
-    return chosen;
+    iconSize = Math.max(18, iconSize);
+    const svgSize = Math.max(12, Math.min(34, Math.round(iconSize * 0.52)));
+    return {
+      cols: cols,
+      rows: rows,
+      gapX: gapX,
+      gapY: gapY,
+      tilePad: tilePad,
+      tileGap: tileGap,
+      labelLines: labelLines,
+      fontSize: fontSize,
+      iconSize: iconSize,
+      svgSize: svgSize
+    };
   }
 
   function fitMobileAppGrid(gridEl, containerEl) {
     if (!gridEl) return;
-    const host = containerEl || gridEl;
-    const tiles = gridEl.querySelectorAll('.mobile-app-tile');
-    const count = tiles.length;
-    if (count === 0) return;
+    const pagerEl = gridEl.querySelector('.mobile-apps-pager');
+    const host = pagerEl || containerEl || gridEl;
     const availW = host.clientWidth;
     const availH = host.clientHeight;
     if (availW <= 0 || availH <= 0) return;
 
-    const metrics = computeMobileGridMetrics(count, availW, availH);
+    const metrics = computeMobileGridMetrics(availW, availH);
     if (!metrics) return;
 
     gridEl.style.setProperty('--mobile-cols', String(metrics.cols));
@@ -1504,19 +1481,202 @@
     gridEl.style.setProperty('--mobile-tile-gap', metrics.tileGap + 'px');
   }
 
+  function createMobilePagerController(gridEl) {
+    const PAGE_SIZE = 9;
+    let pageIndex = 0;
+    let pageCount = 1;
+    let pagerEl = null;
+    let trackEl = null;
+    let dotsEl = null;
+    let dragState = null;
+    let suppressClickUntil = 0;
+
+    const detachDragListeners = function () {
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerEnd);
+      window.removeEventListener('pointercancel', onPointerEnd);
+    };
+
+    const goToPage = function (nextIndex) {
+      pageIndex = Math.max(0, Math.min(pageCount - 1, nextIndex));
+      if (trackEl) {
+        trackEl.style.transform = 'translate3d(' + (-pageIndex * 100) + '%, 0, 0)';
+      }
+      if (dotsEl) {
+        const dots = dotsEl.querySelectorAll('.mobile-page-dot');
+        dots.forEach(function (dot, idx) {
+          const active = idx === pageIndex;
+          dot.classList.toggle('is-active', active);
+          if (active) {
+            dot.setAttribute('aria-current', 'page');
+          } else {
+            dot.removeAttribute('aria-current');
+          }
+        });
+      }
+    };
+
+    const onPointerMove = function (e) {
+      if (!dragState || e.pointerId !== dragState.pointerId || !pagerEl || !trackEl) return;
+      const rawDx = e.clientX - dragState.startX;
+      if (!dragState.isDragging) {
+        if (Math.abs(rawDx) < 8) return;
+        dragState.isDragging = true;
+        pagerEl.classList.add('is-dragging');
+      }
+      let dx = rawDx;
+      if ((pageIndex === 0 && rawDx > 0) || (pageIndex === pageCount - 1 && rawDx < 0)) {
+        dx = rawDx * 0.3;
+      }
+      dragState.dx = dx;
+      trackEl.style.transform = 'translate3d(calc(' + (-pageIndex * 100) + '% + ' + Math.round(dx) + 'px), 0, 0)';
+    };
+
+    const onPointerEnd = function (e) {
+      if (!dragState || e.pointerId !== dragState.pointerId) return;
+      const stateSnapshot = dragState;
+      dragState = null;
+      detachDragListeners();
+      if (pagerEl) {
+        pagerEl.classList.remove('is-dragging');
+      }
+      if (stateSnapshot.isDragging) {
+        suppressClickUntil = Date.now() + 300;
+        const dt = Math.max(1, Date.now() - stateSnapshot.startTime);
+        const dx = stateSnapshot.dx;
+        const width = (pagerEl && pagerEl.clientWidth) || 300;
+        const threshold = Math.min(72, width * 0.2);
+        const isFastFlick = Math.abs(dx) >= 24 && dt < 260;
+        if (dx < 0 && (Math.abs(dx) >= threshold || isFastFlick) && pageIndex < pageCount - 1) {
+          goToPage(pageIndex + 1);
+        } else if (dx > 0 && (Math.abs(dx) >= threshold || isFastFlick) && pageIndex > 0) {
+          goToPage(pageIndex - 1);
+        } else {
+          goToPage(pageIndex);
+        }
+      }
+    };
+
+    const onPointerDown = function (e) {
+      if (pageCount <= 1) return;
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      detachDragListeners();
+      dragState = {
+        pointerId: e.pointerId,
+        startX: e.clientX,
+        startY: e.clientY,
+        dx: 0,
+        startTime: Date.now(),
+        isDragging: false
+      };
+      window.addEventListener('pointermove', onPointerMove);
+      window.addEventListener('pointerup', onPointerEnd);
+      window.addEventListener('pointercancel', onPointerEnd);
+    };
+
+    const fit = function () {
+      fitMobileAppGrid(gridEl, pagerEl || gridEl);
+    };
+
+    const render = function (tiles) {
+      detachDragListeners();
+      dragState = null;
+      gridEl.textContent = '';
+      if (!tiles || tiles.length === 0) {
+        pagerEl = null;
+        trackEl = null;
+        dotsEl = null;
+        pageCount = 1;
+        pageIndex = 0;
+        return;
+      }
+
+      pageCount = Math.ceil(tiles.length / PAGE_SIZE);
+      pagerEl = document.createElement('div');
+      pagerEl.className = 'mobile-apps-pager' + (pageCount > 1 ? ' is-swipeable' : '');
+
+      trackEl = document.createElement('div');
+      trackEl.className = 'mobile-apps-track';
+
+      for (let p = 0; p < pageCount; p++) {
+        const pageEl = document.createElement('div');
+        pageEl.className = 'mobile-apps-page';
+        pageEl.setAttribute('role', 'group');
+        pageEl.setAttribute('aria-label', 'Page ' + (p + 1) + ' of ' + pageCount);
+        const slice = tiles.slice(p * PAGE_SIZE, (p + 1) * PAGE_SIZE);
+        slice.forEach(function (tile) {
+          tile.draggable = false;
+          pageEl.appendChild(tile);
+        });
+        trackEl.appendChild(pageEl);
+      }
+
+      pagerEl.appendChild(trackEl);
+      pagerEl.addEventListener('pointerdown', onPointerDown);
+      pagerEl.addEventListener('dragstart', function (e) {
+        e.preventDefault();
+      });
+      pagerEl.addEventListener('click', function (e) {
+        if (Date.now() < suppressClickUntil) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      }, true);
+
+      dotsEl = document.createElement('div');
+      dotsEl.className = 'mobile-page-dots';
+      dotsEl.setAttribute('role', 'navigation');
+      dotsEl.setAttribute('aria-label', 'Application pages');
+      dotsEl.hidden = pageCount <= 1;
+
+      for (let p = 0; p < pageCount; p++) {
+        const dot = document.createElement('button');
+        dot.type = 'button';
+        dot.className = 'mobile-page-dot';
+        dot.setAttribute('aria-label', 'Go to page ' + (p + 1));
+        dot.addEventListener('click', function () {
+          goToPage(p);
+        });
+        dotsEl.appendChild(dot);
+      }
+
+      gridEl.appendChild(pagerEl);
+      gridEl.appendChild(dotsEl);
+
+      goToPage(pageIndex);
+      fit();
+      requestAnimationFrame(fit);
+    };
+
+    const destroy = function () {
+      detachDragListeners();
+      dragState = null;
+    };
+
+    return {
+      render: render,
+      fit: fit,
+      goToPage: goToPage,
+      destroy: destroy
+    };
+  }
+
+  let mainMobilePager = null;
+
   function renderMobileAppScreen() {
     if (!dom.mobileAppsGrid) return;
-    dom.mobileAppsGrid.textContent = '';
     const apps = state.apps.slice().sort(function (a, b) {
       return a.title.localeCompare(b.title);
     });
     if (apps.length === 0) {
+      dom.mobileAppsGrid.textContent = '';
       const empty = document.createElement('div');
       empty.className = 'apps-empty mono';
       empty.textContent = 'Loading applications...';
       dom.mobileAppsGrid.appendChild(empty);
       return;
     }
+    const tiles = [];
     apps.forEach(function (app) {
       const tile = document.createElement('a');
       tile.className = 'mobile-app-tile';
@@ -1533,7 +1693,7 @@
 
       tile.appendChild(iconBox);
       tile.appendChild(label);
-      dom.mobileAppsGrid.appendChild(tile);
+      tiles.push(tile);
     });
 
     const msgTile = document.createElement('a');
@@ -1553,12 +1713,12 @@
 
     msgTile.appendChild(msgIconBox);
     msgTile.appendChild(msgLabel);
-    dom.mobileAppsGrid.appendChild(msgTile);
+    tiles.push(msgTile);
 
-    fitMobileAppGrid(dom.mobileAppsGrid, dom.mobileAppsGrid);
-    requestAnimationFrame(function () {
-      fitMobileAppGrid(dom.mobileAppsGrid, dom.mobileAppsGrid);
-    });
+    if (!mainMobilePager) {
+      mainMobilePager = createMobilePagerController(dom.mobileAppsGrid);
+    }
+    mainMobilePager.render(tiles);
 
     if (typeof mobileSimRefreshGrid === 'function') {
       mobileSimRefreshGrid();
@@ -3819,6 +3979,7 @@
     let simSettingsBtn = null;
     let simSettingsMenu = null;
     let simResizeObserver = null;
+    let simPager = null;
 
     const showHome = function () {
       if (simIframe) simIframe.src = 'about:blank';
@@ -3827,23 +3988,24 @@
       if (simStatusTitle) simStatusTitle.textContent = 'carn.si/apps';
       if (simHomeBtn) simHomeBtn.hidden = true;
       requestAnimationFrame(function () {
-        fitMobileAppGrid(simGrid, simHomeView);
+        if (simPager) simPager.fit();
       });
     };
 
     const populateSimGrid = function () {
       if (!simGrid) return;
-      simGrid.textContent = '';
       const apps = state.apps.slice().sort(function (a, b) {
         return a.title.localeCompare(b.title);
       });
       if (apps.length === 0) {
+        simGrid.textContent = '';
         const empty = document.createElement('div');
         empty.className = 'apps-empty mono';
         empty.textContent = 'Loading applications...';
         simGrid.appendChild(empty);
         return;
       }
+      const tiles = [];
       apps.forEach(function (app) {
         const tile = document.createElement('button');
         tile.type = 'button';
@@ -3872,7 +4034,7 @@
           if (simStatusTitle) simStatusTitle.textContent = app.title;
           if (simHomeBtn) simHomeBtn.hidden = false;
         });
-        simGrid.appendChild(tile);
+        tiles.push(tile);
       });
 
       const msgTile = document.createElement('a');
@@ -3892,12 +4054,11 @@
 
       msgTile.appendChild(msgIconBox);
       msgTile.appendChild(msgLabel);
-      simGrid.appendChild(msgTile);
+      tiles.push(msgTile);
 
-      fitMobileAppGrid(simGrid, simHomeView);
-      requestAnimationFrame(function () {
-        fitMobileAppGrid(simGrid, simHomeView);
-      });
+      if (simPager) {
+        simPager.render(tiles);
+      }
     };
 
     const syncSimClock = function () {
@@ -3920,13 +4081,17 @@
           populateSimGrid();
           syncSimClock();
           requestAnimationFrame(function () {
-            fitMobileAppGrid(simGrid, simHomeView);
+            if (simPager) simPager.fit();
           });
         },
         onClose: function () {
           if (simResizeObserver) {
             simResizeObserver.disconnect();
             simResizeObserver = null;
+          }
+          if (simPager) {
+            simPager.destroy();
+            simPager = null;
           }
           mobileSimRefreshGrid = null;
           if (simIframe) simIframe.src = 'about:blank';
@@ -3968,6 +4133,7 @@
           simGrid.setAttribute('role', 'list');
           simGrid.setAttribute('aria-label', 'Applications');
           simHomeView.appendChild(simGrid);
+          simPager = createMobilePagerController(simGrid);
 
           simFrameWrap = document.createElement('div');
           simFrameWrap.className = 'phone-sim-iframe-wrap';
@@ -4072,7 +4238,7 @@
 
           if (typeof ResizeObserver === 'function') {
             simResizeObserver = new ResizeObserver(function () {
-              fitMobileAppGrid(simGrid, simHomeView);
+              if (simPager) simPager.fit();
             });
             simResizeObserver.observe(simHomeView);
           }
@@ -6364,14 +6530,22 @@
         winRecord.frame.style.width = mobileRect.width + 'px';
         winRecord.frame.style.height = mobileRect.height + 'px';
       });
-      fitMobileAppGrid(dom.mobileAppsGrid, dom.mobileAppsGrid);
+      if (mainMobilePager) {
+        mainMobilePager.fit();
+      } else {
+        fitMobileAppGrid(dom.mobileAppsGrid, dom.mobileAppsGrid);
+      }
     });
     if (typeof ResizeObserver === 'function' && dom.taskbarWindows) {
       new ResizeObserver(updateTaskbarCompaction).observe(dom.taskbarWindows);
     }
     if (typeof ResizeObserver === 'function' && dom.mobileAppsGrid) {
       new ResizeObserver(function () {
-        fitMobileAppGrid(dom.mobileAppsGrid, dom.mobileAppsGrid);
+        if (mainMobilePager) {
+          mainMobilePager.fit();
+        } else {
+          fitMobileAppGrid(dom.mobileAppsGrid, dom.mobileAppsGrid);
+        }
       }).observe(dom.mobileAppsGrid);
     }
     window.addEventListener('online', renderClientBrowserInfo);
