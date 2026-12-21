@@ -6883,6 +6883,13 @@
         return;
       }
 
+      if (data.type === 'carnsi-vm-exit') {
+        if (typeof sourceWin.closeWindow === 'function') {
+          sourceWin.closeWindow();
+        }
+        return;
+      }
+
       if (data.type !== 'carnsi-shell-action') return;
 
       switch (data.action) {

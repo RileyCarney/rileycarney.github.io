@@ -762,6 +762,9 @@
 		let cxReadFunc = null;
 		let cheerpxBooted = false;
 		let booting = false;
+		let exitingVm = false;
+		let cliLineBuffer = "";
+		let cliLineDirty = false;
 		let diskLatencies = [];
 		let curInnerWidth = window.innerWidth;
 		let curInnerHeight = window.innerHeight;
@@ -1193,6 +1196,11 @@
 				try {
 					while (true) {
 						await cx.run(profile.cmd, profile.args, profile.opts);
+						if (CLI_MODE) {
+							setVmState("Stopped", "");
+							notifyParentVmExit(0);
+							break;
+						}
 					}
 				} catch (err) {
 					const msg = err && err.message ? err.message : String(err);
@@ -1333,11 +1341,7 @@
 			}
 		});
 
-		window.addEventListener("message", async (e) => {
-			const data = e && e.data;
-			if (!data || data.type !== "carnsi-vm-control" || data.cmd !== "save-and-stop") {
-				return;
-			}
+		async function saveAndStopV86() {
 			let stateBytes = 0;
 			if (CLI_VM_DB && v86Emulator && typeof v86Emulator.save_state === "function") {
 				try {
@@ -1351,6 +1355,130 @@
 				}
 			}
 			await destroyV86();
+			return stateBytes;
+		}
+
+		function notifyParentVmExit(stateBytes) {
+			if (window.parent && window.parent !== window) {
+				window.parent.postMessage(
+					{ type: "carnsi-vm-exit", vmId: CLI_VM_ID, stateBytes: stateBytes || 0 },
+					"*"
+				);
+			} else {
+				window.close();
+				window.setTimeout(() => {
+					if (!window.closed) {
+						setCliStatus("$ VM shut down. Close this tab when ready.", false);
+					}
+				}, 100);
+			}
+		}
+
+		function screenLineIsExitCommand() {
+			const textLayer = v86Screen && v86Screen.querySelector("div");
+			if (!textLayer) {
+				return false;
+			}
+			const lines = (textLayer.textContent || "").split(/\r?\n/);
+			for (let i = lines.length - 1; i >= 0; i--) {
+				const line = lines[i].trimEnd();
+				if (!line.trim()) {
+					continue;
+				}
+				return /(?:^|[$#%>]\s+)exit$/.test(line);
+			}
+			return false;
+		}
+
+		async function exitAndShutdownVm() {
+			if (exitingVm) {
+				return;
+			}
+			exitingVm = true;
+			setVmState("Shutting down...", "warn");
+			setCliStatus(
+				CLI_VM_NAME
+					? `$ exiting and shutting down ${CLI_VM_NAME}...`
+					: "$ exiting and shutting down VM...",
+				false
+			);
+			if (CLI_VM_DB && v86Emulator && typeof v86Emulator.keyboard_send_scancodes === "function") {
+				try {
+					// Clear the typed "exit" command so a restored snapshot starts at a clean prompt.
+					v86Emulator.keyboard_send_scancodes([0x1d, 0x16, 0x96, 0x9d]);
+					await new Promise((resolve) => window.setTimeout(resolve, 60));
+				} catch (_err) {
+					// Ignore keyboard reset errors during shutdown
+				}
+			}
+			const stateBytes = await saveAndStopV86();
+			setVmState("Stopped", "");
+			notifyParentVmExit(stateBytes);
+		}
+
+		if (CLI_MODE) {
+			window.addEventListener(
+				"keydown",
+				(e) => {
+					if (!v86Emulator || exitingVm) {
+						return;
+					}
+					if (e.key === "Enter") {
+						const shouldExit = cliLineDirty
+							? screenLineIsExitCommand()
+							: cliLineBuffer.trim() === "exit";
+						cliLineBuffer = "";
+						cliLineDirty = false;
+						if (shouldExit) {
+							e.preventDefault();
+							e.stopPropagation();
+							e.stopImmediatePropagation();
+							exitAndShutdownVm();
+						}
+						return;
+					}
+					if (e.ctrlKey || e.metaKey || e.altKey) {
+						const k = e.key.toLowerCase();
+						if (e.ctrlKey && (k === "c" || k === "u" || k === "d")) {
+							cliLineBuffer = "";
+							cliLineDirty = false;
+						} else if (k === "w" || k === "k" || k === "a" || k === "e") {
+							cliLineDirty = true;
+						}
+						return;
+					}
+					if (e.key === "Backspace") {
+						if (!cliLineDirty) {
+							cliLineBuffer = cliLineBuffer.slice(0, -1);
+						}
+						return;
+					}
+					if (
+						e.key === "ArrowUp" ||
+						e.key === "ArrowDown" ||
+						e.key === "ArrowLeft" ||
+						e.key === "ArrowRight" ||
+						e.key === "Tab" ||
+						e.key === "Home" ||
+						e.key === "End"
+					) {
+						cliLineDirty = true;
+						return;
+					}
+					if (e.key.length === 1 && !cliLineDirty) {
+						cliLineBuffer += e.key;
+					}
+				},
+				true
+			);
+		}
+
+		window.addEventListener("message", async (e) => {
+			const data = e && e.data;
+			if (!data || data.type !== "carnsi-vm-control" || data.cmd !== "save-and-stop") {
+				return;
+			}
+			const stateBytes = await saveAndStopV86();
 			if (window.parent && window.parent !== window) {
 				window.parent.postMessage(
 					{ type: "carnsi-vm-saved", vmId: CLI_VM_ID, stateBytes },
