@@ -223,11 +223,8 @@
   function syncBoardHeaderVisibility() {
     const header = document.getElementById('todo-board-header');
     const heading = document.getElementById('active-folder-heading');
-    const lockBtn = document.getElementById('lock-vault-btn');
     if (!header) return;
-    const hasHeading = Boolean(heading && !heading.hidden);
-    const hasLock = Boolean(lockBtn && !lockBtn.hidden);
-    header.hidden = !(hasHeading || hasLock);
+    header.hidden = !(heading && !heading.hidden);
   }
 
   function syncVaultAndSettingsUI() {
