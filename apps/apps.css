@@ -2167,6 +2167,14 @@ button.retro-tag-btn.is-active {
 .taskbar-shell-btn[aria-expanded="true"] .pixel-shell-icon { transform: translateY(-2px) rotate(-90deg); }
 
 /* Centered Background App Loading Indicator */
+body.is-apps-loading .desktop-icons,
+body.is-apps-loading .desktop-icon,
+body.is-apps-loading .mobile-apps-grid {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
 .apps-loading-overlay {
   position: fixed;
   inset: 0 0 36px 0;

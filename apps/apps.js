@@ -719,11 +719,13 @@
     }
     if (isLoading) {
       dom.appsLoadingOverlay.hidden = false;
+      document.body.classList.add('is-apps-loading');
       return;
     }
     appsLoadingHideTimer = window.setTimeout(function () {
       appsLoadingHideTimer = null;
       dom.appsLoadingOverlay.hidden = true;
+      document.body.classList.remove('is-apps-loading');
     }, APPS_LOADING_EXTRA_MS);
   }
 
