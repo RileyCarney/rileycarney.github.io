@@ -1879,20 +1879,37 @@
 
   let mobileSimRefreshGrid = null;
 
+  let staticDesktopIconEntries = null;
+
+  function getStaticDesktopIconEntries() {
+    if (staticDesktopIconEntries) return staticDesktopIconEntries;
+    const topBar = document.querySelector('.desktop-icons:not(#desktop-app-icons)');
+    if (!topBar) return [];
+    staticDesktopIconEntries = Array.from(topBar.querySelectorAll('.desktop-icon[id]')).map(function (el) {
+      const labelEl = el.querySelector('.desktop-icon-label');
+      const title = labelEl ? labelEl.textContent.trim() : el.id;
+      const slug = el.id.replace(/^desktop-icon-/, '');
+      return {
+        el: el,
+        slug: slug,
+        title: title,
+        source: 'system',
+        folderBytes: null,
+        entryBytes: null,
+        latencyMs: null,
+        isStatic: true
+      };
+    });
+    return staticDesktopIconEntries;
+  }
+
   function arrangeDesktopAppIcons() {
     if (!dom.desktopAppIcons) return;
+    getStaticDesktopIconEntries();
     if (typeof clearDesktopAppIconPositions === 'function') {
       clearDesktopAppIconPositions();
     }
-    const topBar = document.querySelector('.desktop-icons:not(#desktop-app-icons)');
-    let topOffset = 118;
-    if (topBar) {
-      const rect = topBar.getBoundingClientRect();
-      if (rect.height > 0 && rect.bottom > 0) {
-        topOffset = Math.max(topOffset, Math.ceil(rect.bottom + 18));
-      }
-    }
-    dom.desktopAppIcons.style.top = topOffset + 'px';
+    dom.desktopAppIcons.style.top = '18px';
     dom.desktopAppIcons.classList.add('is-sorted-grid');
     delete dom.desktopAppIcons.dataset.renderedSig;
     renderDesktopAppIcons();
@@ -1900,13 +1917,34 @@
 
   function renderDesktopAppIcons() {
     if (!dom.desktopAppIcons) return;
-    const apps = sortApps(state.apps.slice());
-    const sig = state.sortKey + ':' + state.sortDir + '|' + apps.map(function (a) { return a.slug + ':' + a.title; }).join('|');
+    const isSortedGrid = dom.desktopAppIcons.classList.contains('is-sorted-grid');
+    const staticEntries = isSortedGrid ? getStaticDesktopIconEntries() : [];
+    const items = isSortedGrid
+      ? sortApps(state.apps.slice().concat(staticEntries))
+      : sortApps(state.apps.slice());
+    const sig =
+      (isSortedGrid ? 'grid:' : 'dock:') +
+      state.sortKey + ':' + state.sortDir + '|' +
+      items.map(function (a) { return a.slug + ':' + a.title; }).join('|');
     if (dom.desktopAppIcons.dataset.renderedSig === sig) return;
     dom.desktopAppIcons.dataset.renderedSig = sig;
-    dom.desktopAppIcons.textContent = '';
 
-    apps.forEach(function (app) {
+    const staticSet = new Set();
+    staticEntries.forEach(function (entry) {
+      staticSet.add(entry.el);
+    });
+    Array.from(dom.desktopAppIcons.children).forEach(function (child) {
+      if (!staticSet.has(child)) {
+        dom.desktopAppIcons.removeChild(child);
+      }
+    });
+
+    items.forEach(function (app) {
+      if (app.isStatic && app.el) {
+        dom.desktopAppIcons.appendChild(app.el);
+        return;
+      }
+
       const btn = document.createElement('button');
       btn.id = 'desktop-icon-app-' + app.slug;
       btn.type = 'button';
@@ -8678,7 +8716,7 @@
     clearDesktopAppIconPositions = function () {
       let changed = false;
       Object.keys(savedPositions).forEach(function (id) {
-        if (id.indexOf('desktop-icon-app-') === 0) {
+        if (id.indexOf('desktop-icon-') === 0) {
           delete savedPositions[id];
           changed = true;
         }
@@ -8686,13 +8724,11 @@
       if (changed) {
         persistPositions();
       }
-      if (dom.desktopAppIcons) {
-        dom.desktopAppIcons.querySelectorAll('.desktop-icon').forEach(function (icon) {
-          icon.classList.remove('is-positioned');
-          icon.style.left = '';
-          icon.style.top = '';
-        });
-      }
+      getDesktopIcons().forEach(function (icon) {
+        icon.classList.remove('is-positioned');
+        icon.style.left = '';
+        icon.style.top = '';
+      });
     };
     document.querySelectorAll('.desktop-icon[id]').forEach(attachIcon);
 
