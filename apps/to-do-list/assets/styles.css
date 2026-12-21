@@ -381,24 +381,6 @@ input[type="checkbox"] {
   font-size: 0.78rem;
 }
 
-#select-all-btn {
-  font-family: var(--font-heading);
-  font-size: 1.15rem;
-  font-weight: 600;
-  line-height: 1;
-}
-
-#select-all-btn:disabled {
-  opacity: 0.35;
-  cursor: not-allowed;
-}
-
-#select-all-btn[aria-pressed="true"] {
-  border-color: var(--accent);
-  background: rgba(194, 81, 236, 0.14);
-  color: var(--text);
-}
-
 .icon-btn {
   flex: none;
   display: inline-flex;

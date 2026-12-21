@@ -333,7 +333,6 @@
     const listEl = document.getElementById('todo-list');
     const emptyEl = document.getElementById('todo-empty-state');
     const newInput = document.getElementById('new-todo-input');
-    const selectAllBtn = document.getElementById('select-all-btn');
 
     if (!listEl) return;
     listEl.textContent = '';
@@ -415,22 +414,6 @@
         wrap.appendChild(metric.icon);
         countsEl.appendChild(wrap);
       });
-    }
-
-    const selectedVisibleFoldersCount = visibleFolders.filter(f => selectedFolderIds.has(f.id)).length;
-    const totalSelectable = visibleFolders.length + visibleTodos.length;
-
-    if (selectAllBtn) {
-      const allSelected =
-        totalSelectable > 0 &&
-        selectedVisibleFoldersCount === visibleFolders.length &&
-        doneCount === visibleTodos.length;
-      const actionLabel = allSelected ? 'Deselect all' : 'Select all';
-      selectAllBtn.disabled = totalSelectable === 0;
-      selectAllBtn.setAttribute('aria-pressed', String(allSelected));
-      selectAllBtn.setAttribute('aria-label', actionLabel);
-      selectAllBtn.title = actionLabel;
-      selectAllBtn.textContent = '\u2200';
     }
 
     if (folderListEl) {
@@ -712,7 +695,6 @@
     const addForm = document.getElementById('add-todo-form');
     const newInput = document.getElementById('new-todo-input');
     const addBtn = document.getElementById('add-todo-btn');
-    const selectAllBtn = document.getElementById('select-all-btn');
     const trashBtn = document.getElementById('trash-todos-btn');
     const hotkeysBtn = document.getElementById('hotkeys-btn');
     const hotkeysModal = document.getElementById('hotkeys-modal');
@@ -821,7 +803,7 @@
       }
     };
 
-    selectAllBtn?.addEventListener('click', () => {
+    const toggleSelectAll = () => {
       const visibleFolders = appState.folders.filter(f => (f.parent_id || null) === activeFolderId);
       const visibleTodos = appState.todos.filter(t => (t.folder_id || null) === activeFolderId);
       if (visibleFolders.length === 0 && visibleTodos.length === 0) return;
@@ -864,7 +846,7 @@
       } catch (err) {
         setStatusLine('todo-status-line', err.message, 'error');
       }
-    });
+    };
 
     toggleFolderBtn?.addEventListener('click', () => {
       setFolderFormOpen(Boolean(addFolderForm?.hidden));
@@ -979,9 +961,7 @@
 
       if ((e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey && e.key.toLowerCase() === 'a') {
         e.preventDefault();
-        if (selectAllBtn && !selectAllBtn.disabled) {
-          selectAllBtn.click();
-        }
+        toggleSelectAll();
         return;
       }
 
