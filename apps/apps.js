@@ -14,7 +14,7 @@
     repo: 'rileycarney.github.io',
     branches: ['HEAD', 'main', 'website'],
     appsDir: 'apps',
-    excludedDirs: ['apps/.Archive'],
+    excludedDirs: ['apps/.Archive', 'apps/system'],
     cacheKey: 'carnsi_apps_hub_tree_v1',
     cacheTtlMs: 5 * 60 * 1000
   };
@@ -123,6 +123,7 @@
     winMaximize: document.getElementById('win-maximize'),
     winClose: document.getElementById('win-close'),
     desktopIconApps: document.getElementById('desktop-icon-apps'),
+    desktopIconMobile: document.getElementById('desktop-icon-mobile'),
     desktopAppIcons: document.getElementById('desktop-app-icons'),
     aboutPanel: document.getElementById('about-panel'),
     closeAboutBtn: document.getElementById('close-about-btn'),
@@ -1388,6 +1389,17 @@
         svg.appendChild(createSvgEl('rect', { x: 5, y: 7, width: 6, height: 4, fill: 'var(--d-accent2)' }));
         svg.appendChild(createSvgEl('rect', { x: 7, y: 8, width: 2, height: 2, fill: '#ffffff' }));
         break;
+      case 'mobile':
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 1, width: 8, height: 14, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 5, y: 2, width: 6, height: 12, fill: 'var(--d-border)' }));
+        svg.appendChild(createSvgEl('rect', { x: 5, y: 3, width: 6, height: 9, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 7, y: 2, width: 2, height: 1, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 6, y: 4, width: 2, height: 2, fill: 'var(--d-accent)' }));
+        svg.appendChild(createSvgEl('rect', { x: 9, y: 4, width: 1, height: 2, fill: 'var(--d-accent2)' }));
+        svg.appendChild(createSvgEl('rect', { x: 6, y: 7, width: 1, height: 2, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 8, y: 7, width: 2, height: 2, fill: 'var(--d-accent)' }));
+        svg.appendChild(createSvgEl('rect', { x: 7, y: 13, width: 2, height: 1, fill: 'var(--d-text)' }));
+        break;
       default:
         svg.appendChild(createSvgEl('rect', { x: 1, y: 2, width: 14, height: 12, fill: 'var(--d-border)' }));
         svg.appendChild(createSvgEl('rect', { x: 2, y: 3, width: 12, height: 2, fill: 'var(--d-accent)' }));
@@ -1397,6 +1409,99 @@
     }
 
     return svg;
+  }
+
+  function computeMobileGridMetrics(count, availW, availH) {
+    if (!count || count <= 0 || availW <= 0 || availH <= 0) return null;
+    const gapX = Math.max(4, Math.min(14, Math.round(availW * 0.025)));
+    const gapY = Math.max(4, Math.min(14, Math.round(availH * 0.025)));
+    const pad = 4;
+    const minCols = availW >= 140 && count >= 2 ? 2 : 1;
+    let best = null;
+    let fallback = null;
+
+    for (let cols = minCols; cols <= count; cols++) {
+      const rows = Math.ceil(count / cols);
+      const cellW = (availW - pad - gapX * (cols - 1)) / cols;
+      const cellH = (availH - pad - gapY * (rows - 1)) / rows;
+      if (cellW <= 0 || cellH <= 0) continue;
+
+      let tilePad = cellH < 72 ? 1 : (cellH < 96 ? 2 : 4);
+      let tileGap = cellH < 72 ? 2 : (cellH < 96 ? 4 : 6);
+      let labelLines = cellH < 76 ? 1 : 2;
+      let fontSize = Math.max(9, Math.min(13, Math.round(Math.min(cellW * 0.14, cellH * 0.14))));
+      let labelMaxH = Math.ceil(labelLines * fontSize * 1.18) + 4;
+      let maxIconFromH = Math.floor(cellH - tilePad * 2 - tileGap - labelMaxH - 2);
+      let maxIconFromW = Math.floor(cellW - tilePad * 2 - 4);
+      let iconSize = Math.min(64, maxIconFromH, maxIconFromW);
+
+      if (iconSize < 20 && labelLines === 2) {
+        labelLines = 1;
+        tilePad = 1;
+        tileGap = 2;
+        fontSize = Math.max(9, Math.min(11, fontSize));
+        labelMaxH = Math.ceil(labelLines * fontSize * 1.18) + 4;
+        maxIconFromH = Math.floor(cellH - tilePad * 2 - tileGap - labelMaxH - 2);
+        maxIconFromW = Math.floor(cellW - tilePad * 2 - 4);
+        iconSize = Math.min(64, maxIconFromH, maxIconFromW);
+      }
+
+      const squareness = Math.min(cellW, cellH) / Math.max(cellW, cellH);
+      const portraitBonus = availW >= 240 && cols >= 3 && cellW >= 72 ? 5 : 0;
+      const score = iconSize * 100 + squareness * 20 + portraitBonus;
+      const candidate = {
+        cols: cols,
+        rows: rows,
+        gapX: gapX,
+        gapY: gapY,
+        tilePad: tilePad,
+        tileGap: tileGap,
+        labelLines: labelLines,
+        fontSize: fontSize,
+        iconSize: iconSize,
+        svgSize: Math.max(12, Math.min(34, Math.round(Math.max(18, iconSize) * 0.52))),
+        score: score
+      };
+
+      if (!fallback || candidate.score > fallback.score) {
+        fallback = candidate;
+      }
+      if (cellW < 36 || cellH < 40) continue;
+      if (!best || candidate.score > best.score) {
+        best = candidate;
+      }
+    }
+
+    const chosen = best || fallback;
+    if (!chosen) return null;
+    chosen.iconSize = Math.max(18, chosen.iconSize);
+    chosen.svgSize = Math.max(12, Math.min(34, Math.round(chosen.iconSize * 0.52)));
+    return chosen;
+  }
+
+  function fitMobileAppGrid(gridEl, containerEl) {
+    if (!gridEl) return;
+    const host = containerEl || gridEl;
+    const tiles = gridEl.querySelectorAll('.mobile-app-tile');
+    const count = tiles.length;
+    if (count === 0) return;
+    const availW = host.clientWidth;
+    const availH = host.clientHeight;
+    if (availW <= 0 || availH <= 0) return;
+
+    const metrics = computeMobileGridMetrics(count, availW, availH);
+    if (!metrics) return;
+
+    gridEl.style.setProperty('--mobile-cols', String(metrics.cols));
+    gridEl.style.setProperty('--mobile-rows', String(metrics.rows));
+    gridEl.style.setProperty('--mobile-icon-size', metrics.iconSize + 'px');
+    gridEl.style.setProperty('--mobile-svg-size', metrics.svgSize + 'px');
+    gridEl.style.setProperty('--mobile-label-size', metrics.fontSize + 'px');
+    gridEl.style.setProperty('--mobile-label-lines', String(metrics.labelLines));
+    gridEl.style.setProperty('--mobile-gap-x', metrics.gapX + 'px');
+    gridEl.style.setProperty('--mobile-gap-y', metrics.gapY + 'px');
+    gridEl.style.setProperty('--mobile-tile-pad', metrics.tilePad + 'px');
+    gridEl.style.setProperty('--mobile-tile-gap', metrics.tileGap + 'px');
   }
 
   function renderMobileAppScreen() {
@@ -1449,7 +1554,18 @@
     msgTile.appendChild(msgIconBox);
     msgTile.appendChild(msgLabel);
     dom.mobileAppsGrid.appendChild(msgTile);
+
+    fitMobileAppGrid(dom.mobileAppsGrid, dom.mobileAppsGrid);
+    requestAnimationFrame(function () {
+      fitMobileAppGrid(dom.mobileAppsGrid, dom.mobileAppsGrid);
+    });
+
+    if (typeof mobileSimRefreshGrid === 'function') {
+      mobileSimRefreshGrid();
+    }
   }
+
+  let mobileSimRefreshGrid = null;
 
   function renderDesktopAppIcons() {
     if (!dom.desktopAppIcons) return;
@@ -2147,7 +2263,14 @@
     let initTop;
     let winW;
     let winH;
-    if (opts.use10PctPadding) {
+    if (opts.mobileOnly) {
+      const mobileRect = getMobileWindowRect();
+      winW = mobileRect.width;
+      winH = mobileRect.height;
+      initLeft = mobileRect.left;
+      initTop = mobileRect.top;
+      frame.classList.add('is-mobile-view');
+    } else if (opts.use10PctPadding) {
       const paddedRect = getCenteredPaddedWindowRect();
       initLeft = paddedRect.left;
       initTop = paddedRect.top;
@@ -2197,7 +2320,7 @@
       closeWindow: null,
       isMinimized: false,
       isMaximized: false,
-      isMobileView: false,
+      isMobileView: Boolean(opts.mobileOnly),
       desktopRect: null,
       setMobileView: null,
       cancelMinimizeAnim: null,
@@ -2206,6 +2329,7 @@
     };
 
     winRecord.setMobileView = function (enabled) {
+      if (opts.mobileOnly) return;
       const next = Boolean(enabled);
       if (next === winRecord.isMobileView) return;
       if (next) {
@@ -2223,12 +2347,13 @@
           frame.classList.remove('is-maximized');
           maxBtn.setAttribute('aria-pressed', 'false');
         }
-        const mobileW = Math.min(414, Math.max(340, window.innerWidth - 36));
-        const mobileH = Math.min(760, Math.max(520, window.innerHeight - 64));
         const centerX = cur.left + cur.width / 2;
         const centerY = cur.top + cur.height / 2;
-        const nextLeft = Math.min(Math.max(16, Math.round(centerX - mobileW / 2)), Math.max(16, window.innerWidth - mobileW - 16));
-        const nextTop = Math.min(Math.max(10, Math.round(centerY - mobileH / 2)), Math.max(10, window.innerHeight - mobileH - 46));
+        const mobileRect = getMobileWindowRect(centerX, centerY);
+        const mobileW = mobileRect.width;
+        const mobileH = mobileRect.height;
+        const nextLeft = mobileRect.left;
+        const nextTop = mobileRect.top;
         winRecord.isMobileView = true;
         frame.classList.add('is-mobile-view');
         if (mobileViewBtn) mobileViewBtn.setAttribute('aria-checked', 'true');
@@ -3340,7 +3465,7 @@
   async function openVmWindow(vm) {
     const windowKey = 'vm:' + vm.id;
     const url =
-      './.Archive/browser/index.html?mode=cli' +
+      './system/browser/index.html?mode=cli' +
       '&vmId=' + encodeURIComponent(vm.id) +
       '&vmDb=' + encodeURIComponent(vm.dbName) +
       '&vmName=' + encodeURIComponent(vm.name) +
@@ -3635,7 +3760,7 @@
       {
         slug: 'linux-shell',
         title: 'Linux VM (v86)',
-        url: './.Archive/browser/index.html?mode=cli'
+        url: './system/browser/index.html?mode=cli'
       },
       windowKey,
       {
@@ -3655,7 +3780,7 @@
       {
         slug: 'linux-shell',
         title: shellProcessSeq === 1 ? 'carn.si Shell' : 'carn.si Shell #' + shellProcessSeq,
-        url: './.Archive/shell/index.html'
+        url: './system/shell/index.html'
       },
       windowKey,
       {
@@ -3668,6 +3793,295 @@
     );
   }
 
+  function getMobileWindowRect(centerX, centerY) {
+    const width = Math.min(414, Math.max(260, window.innerWidth - 24));
+    const height = Math.min(760, Math.max(280, window.innerHeight - 52));
+    const targetCx = typeof centerX === 'number' ? centerX : window.innerWidth / 2;
+    const targetCy = typeof centerY === 'number' ? centerY : (window.innerHeight - 36) / 2;
+    const maxLeft = Math.max(8, window.innerWidth - width - 8);
+    const maxTop = Math.max(8, window.innerHeight - height - 44);
+    const left = Math.min(Math.max(8, Math.round(targetCx - width / 2)), maxLeft);
+    const top = Math.min(Math.max(8, Math.round(targetCy - height / 2)), maxTop);
+    return { left: left, top: top, width: width, height: height };
+  }
+
+  function openMobileWindow(pushUpFrom) {
+    let simGrid = null;
+    let simClock = null;
+    let simHomeView = null;
+    let simFrameWrap = null;
+    let simIframe = null;
+    let simStatusTitle = null;
+    let simHomeBtn = null;
+    let simSettingsBtn = null;
+    let simSettingsMenu = null;
+    let simResizeObserver = null;
+
+    const showHome = function () {
+      if (simIframe) simIframe.src = 'about:blank';
+      if (simFrameWrap) simFrameWrap.hidden = true;
+      if (simHomeView) simHomeView.hidden = false;
+      if (simStatusTitle) simStatusTitle.textContent = 'carn.si/apps';
+      if (simHomeBtn) simHomeBtn.hidden = true;
+      requestAnimationFrame(function () {
+        fitMobileAppGrid(simGrid, simHomeView);
+      });
+    };
+
+    const populateSimGrid = function () {
+      if (!simGrid) return;
+      simGrid.textContent = '';
+      const apps = state.apps.slice().sort(function (a, b) {
+        return a.title.localeCompare(b.title);
+      });
+      if (apps.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'apps-empty mono';
+        empty.textContent = 'Loading applications...';
+        simGrid.appendChild(empty);
+        return;
+      }
+      apps.forEach(function (app) {
+        const tile = document.createElement('button');
+        tile.type = 'button';
+        tile.className = 'mobile-app-tile phone-sim-tile';
+        tile.setAttribute('role', 'listitem');
+        tile.title = 'Open ' + app.title;
+
+        const iconBox = document.createElement('span');
+        iconBox.className = 'mobile-app-icon';
+        iconBox.appendChild(createAppIconSvg(app.slug, 28));
+
+        const label = document.createElement('span');
+        label.className = 'mobile-app-label';
+        label.textContent = app.title;
+
+        tile.appendChild(iconBox);
+        tile.appendChild(label);
+        tile.addEventListener('click', function () {
+          if (simSettingsMenu) {
+            simSettingsMenu.hidden = true;
+            if (simSettingsBtn) simSettingsBtn.setAttribute('aria-expanded', 'false');
+          }
+          if (simIframe) simIframe.src = app.url;
+          if (simHomeView) simHomeView.hidden = true;
+          if (simFrameWrap) simFrameWrap.hidden = false;
+          if (simStatusTitle) simStatusTitle.textContent = app.title;
+          if (simHomeBtn) simHomeBtn.hidden = false;
+        });
+        simGrid.appendChild(tile);
+      });
+
+      const msgTile = document.createElement('a');
+      msgTile.className = 'mobile-app-tile';
+      msgTile.setAttribute('role', 'listitem');
+      msgTile.href = 'https://discord.com/invite/GhMc5qKvJ9';
+      msgTile.target = '_blank';
+      msgTile.rel = 'noopener noreferrer';
+
+      const msgIconBox = document.createElement('span');
+      msgIconBox.className = 'mobile-app-icon';
+      msgIconBox.appendChild(createAppIconSvg('messaging', 28));
+
+      const msgLabel = document.createElement('span');
+      msgLabel.className = 'mobile-app-label';
+      msgLabel.textContent = 'Messaging';
+
+      msgTile.appendChild(msgIconBox);
+      msgTile.appendChild(msgLabel);
+      simGrid.appendChild(msgTile);
+
+      fitMobileAppGrid(simGrid, simHomeView);
+      requestAnimationFrame(function () {
+        fitMobileAppGrid(simGrid, simHomeView);
+      });
+    };
+
+    const syncSimClock = function () {
+      if (!simClock) return;
+      const d = new Date();
+      simClock.textContent = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    };
+
+    openDesktopWindow(
+      {
+        slug: 'mobile',
+        title: 'Mobile'
+      },
+      'mobile',
+      {
+        mobileOnly: true,
+        hideOpenTab: true,
+        pushUpFrom: pushUpFrom || null,
+        onReopen: function () {
+          populateSimGrid();
+          syncSimClock();
+          requestAnimationFrame(function () {
+            fitMobileAppGrid(simGrid, simHomeView);
+          });
+        },
+        onClose: function () {
+          if (simResizeObserver) {
+            simResizeObserver.disconnect();
+            simResizeObserver = null;
+          }
+          mobileSimRefreshGrid = null;
+          if (simIframe) simIframe.src = 'about:blank';
+        },
+        buildBody: function (body) {
+          const well = document.createElement('div');
+          well.className = 'app-win-frame-well phone-sim-well';
+
+          const screen = document.createElement('div');
+          screen.className = 'phone-sim-screen';
+
+          const statusBar = document.createElement('header');
+          statusBar.className = 'mobile-status-bar phone-sim-status-bar';
+          const statusLeft = document.createElement('div');
+          statusLeft.className = 'mobile-status-left';
+          const glyph = document.createElement('img');
+          glyph.className = 'titlebar-glyph';
+          glyph.src = '../assets/apps-icon.png';
+          glyph.alt = '';
+          glyph.width = 12;
+          glyph.height = 12;
+          glyph.setAttribute('aria-hidden', 'true');
+          simStatusTitle = document.createElement('span');
+          simStatusTitle.className = 'mobile-status-title';
+          simStatusTitle.textContent = 'carn.si/apps';
+          statusLeft.appendChild(glyph);
+          statusLeft.appendChild(simStatusTitle);
+
+          simClock = document.createElement('span');
+          simClock.className = 'mobile-clock mono';
+          simClock.textContent = '--:--';
+          statusBar.appendChild(statusLeft);
+          statusBar.appendChild(simClock);
+
+          simHomeView = document.createElement('div');
+          simHomeView.className = 'phone-sim-home';
+          simGrid = document.createElement('div');
+          simGrid.className = 'mobile-apps-grid phone-sim-grid';
+          simGrid.setAttribute('role', 'list');
+          simGrid.setAttribute('aria-label', 'Applications');
+          simHomeView.appendChild(simGrid);
+
+          simFrameWrap = document.createElement('div');
+          simFrameWrap.className = 'phone-sim-iframe-wrap';
+          simFrameWrap.hidden = true;
+          simIframe = document.createElement('iframe');
+          simIframe.className = 'app-win-iframe phone-sim-iframe';
+          simIframe.title = 'Mobile application viewport';
+          simIframe.loading = 'eager';
+          simFrameWrap.appendChild(simIframe);
+
+          const dock = document.createElement('nav');
+          dock.className = 'mobile-dock phone-sim-dock';
+          dock.setAttribute('aria-label', 'Mobile Dock');
+
+          simHomeBtn = document.createElement('button');
+          simHomeBtn.type = 'button';
+          simHomeBtn.className = 'mobile-dock-btn';
+          simHomeBtn.hidden = true;
+          simHomeBtn.textContent = 'Home';
+          simHomeBtn.addEventListener('click', showHome);
+
+          const settingsWrap = document.createElement('div');
+          settingsWrap.className = 'mobile-dock-settings-wrap';
+
+          simSettingsBtn = document.createElement('button');
+          simSettingsBtn.type = 'button';
+          simSettingsBtn.className = 'mobile-dock-btn';
+          simSettingsBtn.setAttribute('aria-haspopup', 'true');
+          simSettingsBtn.setAttribute('aria-expanded', 'false');
+          const gear = createSvgEl('svg', { viewBox: '0 0 16 16', width: 16, height: 16, 'shape-rendering': 'crispEdges', 'aria-hidden': 'true' });
+          [
+            { x: 6, y: 1, w: 4, h: 2 },
+            { x: 6, y: 13, w: 4, h: 2 },
+            { x: 1, y: 6, w: 2, h: 4 },
+            { x: 13, y: 6, w: 2, h: 4 },
+            { x: 3, y: 3, w: 2, h: 2 },
+            { x: 11, y: 3, w: 2, h: 2 },
+            { x: 3, y: 11, w: 2, h: 2 },
+            { x: 11, y: 11, w: 2, h: 2 },
+            { x: 4, y: 3, w: 8, h: 10 },
+            { x: 3, y: 4, w: 10, h: 8 }
+          ].forEach(function (r) {
+            gear.appendChild(createSvgEl('rect', { x: r.x, y: r.y, width: r.w, height: r.h, fill: 'currentColor' }));
+          });
+          gear.appendChild(createSvgEl('rect', { x: 6, y: 6, width: 4, height: 4, fill: 'var(--d-surface)' }));
+          const settingsLabel = document.createElement('span');
+          settingsLabel.textContent = 'Settings';
+          simSettingsBtn.appendChild(gear);
+          simSettingsBtn.appendChild(settingsLabel);
+
+          simSettingsMenu = document.createElement('div');
+          simSettingsMenu.className = 'menu-dropdown mobile-settings-menu phone-sim-settings-menu';
+          simSettingsMenu.setAttribute('role', 'menu');
+          simSettingsMenu.hidden = true;
+
+          const menuActions = [
+            { label: 'Force Refresh', action: 'rescan-fresh' },
+            { label: 'Styles', action: 'toggle-palette' },
+            { label: 'About', action: 'toggle-about' }
+          ];
+          menuActions.forEach(function (item) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'menu-action';
+            btn.setAttribute('role', 'menuitem');
+            btn.setAttribute('data-action', item.action);
+            btn.textContent = item.label;
+            btn.addEventListener('click', function () {
+              simSettingsMenu.hidden = true;
+              simSettingsBtn.setAttribute('aria-expanded', 'false');
+              closeAllMenus();
+              handleMenuAction(item.action);
+            });
+            simSettingsMenu.appendChild(btn);
+          });
+
+          simSettingsBtn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            const open = simSettingsMenu.hidden;
+            simSettingsMenu.hidden = !open;
+            simSettingsBtn.setAttribute('aria-expanded', String(open));
+          });
+
+          screen.addEventListener('click', function (e) {
+            if (!simSettingsMenu.hidden && !settingsWrap.contains(e.target)) {
+              simSettingsMenu.hidden = true;
+              simSettingsBtn.setAttribute('aria-expanded', 'false');
+            }
+          });
+
+          settingsWrap.appendChild(simSettingsBtn);
+          settingsWrap.appendChild(simSettingsMenu);
+          dock.appendChild(simHomeBtn);
+          dock.appendChild(settingsWrap);
+
+          screen.appendChild(statusBar);
+          screen.appendChild(simHomeView);
+          screen.appendChild(simFrameWrap);
+          screen.appendChild(dock);
+          well.appendChild(screen);
+          body.appendChild(well);
+
+          if (typeof ResizeObserver === 'function') {
+            simResizeObserver = new ResizeObserver(function () {
+              fitMobileAppGrid(simGrid, simHomeView);
+            });
+            simResizeObserver.observe(simHomeView);
+          }
+
+          mobileSimRefreshGrid = populateSimGrid;
+          populateSimGrid();
+          syncSimClock();
+        }
+      }
+    );
+  }
+
   function initTaskbarClock() {
     const updateClock = function () {
       const d = new Date();
@@ -3676,6 +4090,9 @@
       const label = hh + ':' + mm;
       if (dom.taskbarClock) dom.taskbarClock.textContent = label;
       if (dom.mobileClock) dom.mobileClock.textContent = label;
+      document.querySelectorAll('.phone-sim-screen .mobile-clock').forEach(function (el) {
+        el.textContent = label;
+      });
     };
     updateClock();
     window.setInterval(updateClock, 15000);
@@ -5297,6 +5714,16 @@
       });
     }
 
+    if (dom.desktopIconMobile) {
+      dom.desktopIconMobile.addEventListener('click', function (e) {
+        if (e.defaultPrevented || Date.now() < Number(dom.desktopIconMobile.dataset.suppressClickUntil || 0)) {
+          e.preventDefault();
+          return;
+        }
+        openMobileWindow(dom.desktopIconMobile);
+      });
+    }
+
     if (dom.taskbarShellBtn && dom.taskbarShellMenu) {
       dom.taskbarShellBtn.addEventListener('click', function (e) {
         e.stopPropagation();
@@ -5757,9 +6184,24 @@
       updateAllPreviewScales();
       renderClientBrowserInfo();
       updateTaskbarCompaction();
+      openAppWindows.forEach(function (winRecord) {
+        if (!winRecord || !winRecord.isMobileView || winRecord.isMinimized || !winRecord.frame) return;
+        const cur = winRecord.frame.getBoundingClientRect();
+        const mobileRect = getMobileWindowRect(cur.left + cur.width / 2, cur.top + cur.height / 2);
+        winRecord.frame.style.left = mobileRect.left + 'px';
+        winRecord.frame.style.top = mobileRect.top + 'px';
+        winRecord.frame.style.width = mobileRect.width + 'px';
+        winRecord.frame.style.height = mobileRect.height + 'px';
+      });
+      fitMobileAppGrid(dom.mobileAppsGrid, dom.mobileAppsGrid);
     });
     if (typeof ResizeObserver === 'function' && dom.taskbarWindows) {
       new ResizeObserver(updateTaskbarCompaction).observe(dom.taskbarWindows);
+    }
+    if (typeof ResizeObserver === 'function' && dom.mobileAppsGrid) {
+      new ResizeObserver(function () {
+        fitMobileAppGrid(dom.mobileAppsGrid, dom.mobileAppsGrid);
+      }).observe(dom.mobileAppsGrid);
     }
     window.addEventListener('online', renderClientBrowserInfo);
     window.addEventListener('offline', renderClientBrowserInfo);
