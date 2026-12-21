@@ -4245,6 +4245,7 @@
 
           const screen = document.createElement('div');
           screen.className = 'phone-sim-screen';
+          applyMobileStyleToElement(screen, activeMobileStyle, activeMobilePalette);
 
           const statusBar = document.createElement('header');
           statusBar.className = 'mobile-status-bar phone-sim-status-bar';
@@ -4348,7 +4349,7 @@
               simSettingsMenu.hidden = true;
               simSettingsBtn.setAttribute('aria-expanded', 'false');
               closeAllMenus();
-              handleMenuAction(item.action);
+              handleMenuAction(item.action, 'mobile');
             });
             simSettingsMenu.appendChild(btn);
           });
@@ -5264,6 +5265,7 @@
      -------------------------------------------------------------------------- */
 
   const PALETTE_STORAGE_KEY = 'carnsi_apps_custom_palette_v1';
+  const MOBILE_PALETTE_STORAGE_KEY = 'carnsi_apps_mobile_palette_v1';
   const CUSTOM_STYLES_STORAGE_KEY = 'carnsi_apps_custom_styles_v1';
   const VALID_APP_STYLES = ['classic', 'blueprint', 'minimalism', 'editorial'];
   const BUILTIN_STYLE_META = {
@@ -5285,6 +5287,8 @@
   const customStyles = new Map();
   let websiteDesignCatalog = null;
   let activeAppStyle = 'classic';
+  let activeMobileStyle = 'classic';
+  let paletteTarget = 'desktop';
   const DEFAULT_PALETTE = {
     '--d-bg': '#ffffff',
     '--d-surface': '#ffffff',
@@ -5295,6 +5299,8 @@
     '--d-accent2': '#800080',
     '--d-border': '#808080'
   };
+  let activeDesktopPalette = Object.assign({}, DEFAULT_PALETTE);
+  let activeMobilePalette = Object.assign({}, DEFAULT_PALETTE);
   const PALETTE_PRESETS = {
     classic: DEFAULT_PALETTE,
     blueprint: {
@@ -5392,6 +5398,13 @@
     return 'classic';
   }
 
+  function syncPalettePresetButtons(styleKey) {
+    document.querySelectorAll('[data-palette-preset]').forEach(function (btn) {
+      const isMatch = btn.getAttribute('data-palette-preset') === styleKey;
+      btn.setAttribute('aria-pressed', String(isMatch));
+    });
+  }
+
   function applyAppStyle(styleKey) {
     activeAppStyle = normalizeStyleKey(styleKey);
     const root = document.documentElement;
@@ -5416,10 +5429,116 @@
         root.removeAttribute('data-app-fx');
       }
     }
-    document.querySelectorAll('[data-palette-preset]').forEach(function (btn) {
-      const isMatch = btn.getAttribute('data-palette-preset') === activeAppStyle;
-      btn.setAttribute('aria-pressed', String(isMatch));
+    if (paletteTarget === 'desktop') {
+      syncPalettePresetButtons(activeAppStyle);
+    }
+  }
+
+  function getMobileStyleContainers() {
+    return document.querySelectorAll('#mobile-app-screen, .phone-sim-screen');
+  }
+
+  function applyMobileStyleToElement(el, styleKey, palette) {
+    if (!el) return;
+    const nextStyle = normalizeStyleKey(styleKey);
+    const merged = Object.assign({}, DEFAULT_PALETTE, palette || {});
+    const elStyle = el.style;
+
+    if (VALID_APP_STYLES.indexOf(nextStyle) !== -1) {
+      CUSTOM_STYLE_TOKEN_VARS.forEach(function (cssVar) {
+        elStyle.removeProperty(cssVar);
+      });
+      el.removeAttribute('data-mobile-fx');
+      el.setAttribute('data-mobile-style', nextStyle);
+    } else {
+      const custom = customStyles.get(nextStyle);
+      el.setAttribute('data-mobile-style', 'custom');
+      const tokens = (custom && custom.tokens) || {};
+      CUSTOM_STYLE_TOKEN_VARS.forEach(function (cssVar) {
+        if (tokens[cssVar]) {
+          elStyle.setProperty(cssVar, tokens[cssVar]);
+        } else {
+          elStyle.removeProperty(cssVar);
+        }
+      });
+      if (custom && custom.extra) {
+        el.setAttribute('data-mobile-fx', custom.extra);
+      } else {
+        el.removeAttribute('data-mobile-fx');
+      }
+    }
+
+    Object.keys(DEFAULT_PALETTE).forEach(function (cssVar) {
+      const val = merged[cssVar];
+      if (/^#[0-9a-f]{6}$/i.test(val)) {
+        elStyle.setProperty(cssVar, val);
+      }
     });
+  }
+
+  function applyMobilePalette(palette, persist, styleKey) {
+    const merged = Object.assign({}, DEFAULT_PALETTE, palette || {});
+    activeMobileStyle = normalizeStyleKey(styleKey || (palette && palette.style) || activeMobileStyle);
+    activeMobilePalette = Object.assign({}, DEFAULT_PALETTE);
+    Object.keys(DEFAULT_PALETTE).forEach(function (cssVar) {
+      if (/^#[0-9a-f]{6}$/i.test(merged[cssVar])) {
+        activeMobilePalette[cssVar] = merged[cssVar];
+      }
+    });
+    getMobileStyleContainers().forEach(function (el) {
+      applyMobileStyleToElement(el, activeMobileStyle, activeMobilePalette);
+    });
+    if (paletteTarget === 'mobile') {
+      syncPalettePresetButtons(activeMobileStyle);
+      syncPaletteInputs(activeMobilePalette);
+    }
+    if (persist) {
+      try {
+        const payload = { style: activeMobileStyle };
+        Object.keys(DEFAULT_PALETTE).forEach(function (cssVar) {
+          payload[cssVar] = activeMobilePalette[cssVar];
+        });
+        localStorage.setItem(MOBILE_PALETTE_STORAGE_KEY, JSON.stringify(payload));
+      } catch (_err) {
+        // Ignore storage errors
+      }
+    }
+  }
+
+  function resetMobilePalette() {
+    activeMobileStyle = 'classic';
+    activeMobilePalette = Object.assign({}, DEFAULT_PALETTE);
+    getMobileStyleContainers().forEach(function (el) {
+      applyMobileStyleToElement(el, 'classic', DEFAULT_PALETTE);
+    });
+    if (paletteTarget === 'mobile') {
+      syncPalettePresetButtons('classic');
+      syncPaletteInputs(DEFAULT_PALETTE);
+    }
+    try {
+      localStorage.removeItem(MOBILE_PALETTE_STORAGE_KEY);
+    } catch (_err) {
+      // Ignore storage errors
+    }
+  }
+
+  function loadSavedMobilePalette() {
+    try {
+      const raw = localStorage.getItem(MOBILE_PALETTE_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          const savedStyle = parsed.style
+            ? normalizeStyleKey(parsed.style)
+            : inferStyleFromColors(parsed);
+          applyMobilePalette(parsed, false, savedStyle);
+          return;
+        }
+      }
+    } catch (_err) {
+      // Ignore storage/parse errors
+    }
+    applyMobilePalette(DEFAULT_PALETTE, false, 'classic');
   }
 
   function resolveColorToHex(cssColor, bgHex) {
@@ -5464,7 +5583,7 @@
       btn.className = 'retro-btn retro-btn-sm';
       btn.setAttribute('data-palette-preset', style.key);
       btn.setAttribute('data-custom-style', 'true');
-      btn.setAttribute('aria-pressed', String(activeAppStyle === style.key));
+      btn.setAttribute('aria-pressed', String((paletteTarget === 'mobile' ? activeMobileStyle : activeAppStyle) === style.key));
       btn.textContent = style.name;
       if (resetBtn) {
         container.insertBefore(btn, resetBtn);
@@ -5940,21 +6059,27 @@
   function applyPalette(palette, persist, styleKey) {
     const merged = Object.assign({}, DEFAULT_PALETTE, palette || {});
     const nextStyle = normalizeStyleKey(styleKey || (palette && palette.style) || activeAppStyle);
+    activeDesktopPalette = Object.assign({}, DEFAULT_PALETTE);
+    Object.keys(DEFAULT_PALETTE).forEach(function (cssVar) {
+      if (/^#[0-9a-f]{6}$/i.test(merged[cssVar])) {
+        activeDesktopPalette[cssVar] = merged[cssVar];
+      }
+    });
     applyAppStyle(nextStyle);
     const rootStyle = document.documentElement.style;
     Object.keys(DEFAULT_PALETTE).forEach(function (cssVar) {
-      const val = merged[cssVar];
-      if (/^#[0-9a-f]{6}$/i.test(val)) {
-        rootStyle.setProperty(cssVar, val);
-      }
+      const val = activeDesktopPalette[cssVar];
+      rootStyle.setProperty(cssVar, val);
     });
-    syncBackgroundImageColors(merged, nextStyle);
-    syncPaletteInputs(merged);
+    syncBackgroundImageColors(activeDesktopPalette, nextStyle);
+    if (paletteTarget === 'desktop') {
+      syncPaletteInputs(activeDesktopPalette);
+    }
     if (persist) {
       try {
         const payload = { style: nextStyle };
         Object.keys(DEFAULT_PALETTE).forEach(function (cssVar) {
-          payload[cssVar] = merged[cssVar];
+          payload[cssVar] = activeDesktopPalette[cssVar];
         });
         localStorage.setItem(PALETTE_STORAGE_KEY, JSON.stringify(payload));
       } catch (_err) {
@@ -5972,8 +6097,11 @@
     rootStyle.removeProperty('--d-bg-blend');
     rootStyle.removeProperty('--d-bg-opacity');
     clearCustomStyleTokens();
+    activeDesktopPalette = Object.assign({}, DEFAULT_PALETTE);
     applyAppStyle('classic');
-    syncPaletteInputs(DEFAULT_PALETTE);
+    if (paletteTarget === 'desktop') {
+      syncPaletteInputs(DEFAULT_PALETTE);
+    }
     try {
       localStorage.removeItem(PALETTE_STORAGE_KEY);
     } catch (_err) {
@@ -5997,8 +6125,11 @@
     } catch (_err) {
       // Ignore storage/parse errors
     }
+    activeDesktopPalette = Object.assign({}, DEFAULT_PALETTE);
     applyAppStyle('classic');
-    syncPaletteInputs(DEFAULT_PALETTE);
+    if (paletteTarget === 'desktop') {
+      syncPaletteInputs(DEFAULT_PALETTE);
+    }
   }
 
   function getActivePalette() {
@@ -6009,8 +6140,24 @@
     return Object.assign({}, DEFAULT_PALETTE, out);
   }
 
-  function setPaletteOpen(isOpen) {
+  function setPaletteOpen(isOpen, target) {
     if (!dom.palettePanel) return;
+    if (isOpen) {
+      if (target === 'mobile' || target === 'desktop') {
+        paletteTarget = target;
+      }
+      const titleEl = document.getElementById('palette-dialog-title');
+      if (titleEl) {
+        titleEl.textContent = paletteTarget === 'mobile' ? 'Mobile Styles' : 'Styles';
+      }
+      if (paletteTarget === 'mobile') {
+        syncPalettePresetButtons(activeMobileStyle);
+        syncPaletteInputs(activeMobilePalette);
+      } else {
+        syncPalettePresetButtons(activeAppStyle);
+        syncPaletteInputs(activeDesktopPalette);
+      }
+    }
     dom.palettePanel.hidden = !isOpen;
     if (isOpen && dom.closePaletteBtn) {
       dom.closePaletteBtn.focus();
@@ -7007,7 +7154,7 @@
         if (actionBtn) {
           const action = actionBtn.getAttribute('data-action');
           closeAllMenus();
-          handleMenuAction(action);
+          handleMenuAction(action, 'mobile');
         }
       });
     }
@@ -7143,7 +7290,11 @@
 
     document.querySelectorAll('.palette-color-input[data-palette-var]').forEach(function (inp) {
       inp.addEventListener('input', function () {
-        applyPalette(getActivePalette(), true, activeAppStyle);
+        if (paletteTarget === 'mobile') {
+          applyMobilePalette(getActivePalette(), true, activeMobileStyle);
+        } else {
+          applyPalette(getActivePalette(), true, activeAppStyle);
+        }
       });
     });
 
@@ -7155,13 +7306,23 @@
         const presetKey = btn.getAttribute('data-palette-preset');
         const preset = getStylePalette(presetKey);
         if (preset) {
-          applyPalette(preset, true, presetKey);
+          if (paletteTarget === 'mobile') {
+            applyMobilePalette(preset, true, presetKey);
+          } else {
+            applyPalette(preset, true, presetKey);
+          }
         }
       });
     }
 
     if (dom.paletteResetBtn) {
-      dom.paletteResetBtn.addEventListener('click', resetPalette);
+      dom.paletteResetBtn.addEventListener('click', function () {
+        if (paletteTarget === 'mobile') {
+          resetMobilePalette();
+        } else {
+          resetPalette();
+        }
+      });
     }
 
     // Filter & sort controls
@@ -7568,7 +7729,7 @@
     });
   }
 
-  function handleMenuAction(action) {
+  function handleMenuAction(action, source) {
     switch (action) {
       case 'rescan':
         scanApplications(false);
@@ -7603,9 +7764,12 @@
       case 'toggle-about':
         setAboutOpen(dom.aboutPanel.hidden);
         break;
-      case 'toggle-palette':
-        setPaletteOpen(dom.palettePanel ? dom.palettePanel.hidden : false);
+      case 'toggle-palette': {
+        const nextTarget = source === 'mobile' ? 'mobile' : 'desktop';
+        const shouldOpen = dom.palettePanel ? (dom.palettePanel.hidden || paletteTarget !== nextTarget) : false;
+        setPaletteOpen(shouldOpen, nextTarget);
         break;
+      }
       default:
         break;
     }
@@ -8018,6 +8182,7 @@
     initTopScrollGuard();
     loadCustomStyles();
     loadSavedPalette();
+    loadSavedMobilePalette();
     loadAppUses();
     wireEvents();
     syncTaskbarWindows();
