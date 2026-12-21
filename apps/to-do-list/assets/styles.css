@@ -223,9 +223,8 @@ input[type="checkbox"] {
   justify-content: space-between;
   gap: 1rem;
   flex-wrap: wrap;
-  padding-bottom: 1.25rem;
-  margin-bottom: 1.5rem;
-  border-bottom: 1px solid var(--border);
+  padding-bottom: 0;
+  margin-bottom: 1.25rem;
 }
 
 .todo-header-left {
@@ -754,8 +753,6 @@ input[type="checkbox"] {
   display: flex;
   justify-content: flex-end;
   align-items: center;
-  padding-top: 1rem;
-  border-top: 1px solid var(--border-subtle);
 }
 
 .app-footer .encryption-subpanel {

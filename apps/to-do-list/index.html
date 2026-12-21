@@ -17,10 +17,10 @@
 <body>
 
   <div class="app-shell">
-    <header class="todo-board-header">
+    <header id="todo-board-header" class="todo-board-header" hidden>
       <div class="todo-header-left">
         <div class="todo-folder-meta">
-          <h1 id="active-folder-heading" class="todo-folder-title">To do list</h1>
+          <h1 id="active-folder-heading" class="todo-folder-title" hidden></h1>
         </div>
       </div>
       <div class="todo-header-controls">
@@ -136,9 +136,9 @@
     <footer class="app-footer">
       <!-- Inline Enable Encryption Form -->
       <form id="enable-encryption-form" class="encryption-subpanel" hidden>
-        <h3>Set Encryption Password</h3>
+        <h3>Set Password</h3>
         <p class="muted-note">
-          Choose a password of at least 8 characters. Keep it safe — there is no password recovery without resetting your data.
+          Choose a password, please note if you forget you'll need to reset your data.
         </p>
         <div class="vault-form-row mt-sm">
           <input type="password" id="enable-passphrase" placeholder="New password (min 8 chars)..." autocomplete="new-password" aria-label="New encryption password">

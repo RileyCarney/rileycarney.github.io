@@ -170,6 +170,16 @@
     renderTodoList();
   }
 
+  function syncBoardHeaderVisibility() {
+    const header = document.getElementById('todo-board-header');
+    const heading = document.getElementById('active-folder-heading');
+    const lockBtn = document.getElementById('lock-vault-btn');
+    if (!header) return;
+    const hasHeading = Boolean(heading && !heading.hidden);
+    const hasLock = Boolean(lockBtn && !lockBtn.hidden);
+    header.hidden = !(hasHeading || hasLock);
+  }
+
   function syncVaultAndSettingsUI() {
     const status = appState.status;
     const isEncrypted = status.encryption_enabled;
@@ -205,6 +215,8 @@
     } else {
       if (enableForm) enableForm.hidden = true;
     }
+
+    syncBoardHeaderVisibility();
   }
 
   // --- To-Do List & Folder Rendering ---
@@ -215,16 +227,20 @@
     heading.textContent = '';
 
     if (activeFolderId === null) {
-      heading.textContent = 'To do list';
+      heading.hidden = true;
+      syncBoardHeaderVisibility();
       return;
     }
 
     const trail = getFolderBreadcrumb(activeFolderId);
     if (trail.length === 0) {
       activeFolderId = null;
-      heading.textContent = 'To do list';
+      heading.hidden = true;
+      syncBoardHeaderVisibility();
       return;
     }
+
+    heading.hidden = false;
 
     const rootBtn = document.createElement('button');
     rootBtn.type = 'button';
@@ -257,6 +273,8 @@
         heading.appendChild(btn);
       }
     });
+
+    syncBoardHeaderVisibility();
   }
 
   function renderTodoList() {
@@ -273,7 +291,11 @@
 
     if (!appState.status.unlocked) {
       const heading = document.getElementById('active-folder-heading');
-      if (heading) heading.textContent = 'To do list';
+      if (heading) {
+        heading.textContent = '';
+        heading.hidden = true;
+      }
+      syncBoardHeaderVisibility();
       if (emptyEl) emptyEl.hidden = true;
       if (folderListEl) folderListEl.hidden = true;
       return;
