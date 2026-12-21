@@ -7526,7 +7526,7 @@
     if (!target || typeof target.closest !== 'function') return false;
     return !target.closest(
       '.desktop-icon, #retro-win-frame, .app-win-frame, .retro-taskbar, ' +
-      '.menu-dropdown, .about-modal-backdrop, .cal-popup, .cal-win, ' +
+      '.menu-dropdown, .about-modal-backdrop, .cal-popup, .cal-day-popup, .cal-win, ' +
       'button, a, input, textarea, select, label'
     );
   }

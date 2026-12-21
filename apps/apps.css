@@ -3147,7 +3147,8 @@ html[data-app-style="blueprint"] body {
 
 html[data-app-style="blueprint"] .retro-win-frame:not(.is-mobile-view),
 html[data-app-style="blueprint"] .cal-win,
-html[data-app-style="blueprint"] .cal-popup {
+html[data-app-style="blueprint"] .cal-popup,
+html[data-app-style="blueprint"] .cal-day-popup {
   padding: 0;
   border: 2px solid var(--d-border);
   border-radius: 0px;
@@ -3324,7 +3325,8 @@ html[data-app-style="minimalism"] {
 
 html[data-app-style="minimalism"] .retro-win-frame:not(.is-mobile-view),
 html[data-app-style="minimalism"] .cal-win,
-html[data-app-style="minimalism"] .cal-popup {
+html[data-app-style="minimalism"] .cal-popup,
+html[data-app-style="minimalism"] .cal-day-popup {
   padding: 0;
   border: 1px solid var(--d-border);
   border-radius: 0px;
@@ -3487,7 +3489,8 @@ html[data-app-style="editorial"] {
 }
 html[data-app-style="editorial"] .retro-win-frame:not(.is-mobile-view),
 html[data-app-style="editorial"] .cal-win,
-html[data-app-style="editorial"] .cal-popup {
+html[data-app-style="editorial"] .cal-popup,
+html[data-app-style="editorial"] .cal-day-popup {
   padding: 0;
   border: 2px solid var(--d-text);
   border-radius: 6px;
@@ -3648,7 +3651,8 @@ html[data-app-style="custom"] {
 
 html[data-app-style="custom"] .retro-win-frame:not(.is-mobile-view),
 html[data-app-style="custom"] .cal-win,
-html[data-app-style="custom"] .cal-popup {
+html[data-app-style="custom"] .cal-popup,
+html[data-app-style="custom"] .cal-day-popup {
   padding: 0;
   border: var(--d-border-w) solid var(--d-border);
   border-radius: var(--d-radius);
