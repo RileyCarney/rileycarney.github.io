@@ -1,4 +1,4 @@
-# North America Pixel Map Atlas
+# North America Pixel Maps
 
 Pixel maps of every province, territory, state, federal district, and major US territory across **Canada (13)**, the **United States (56)**, and **Mexico (32)** — **101 high-resolution regional maps (384 px)**, **4 overviews (768 px)**, **1 global texture (1024×512)**, and **31 street-level aerial pixel maps (384×384 px)**.
 

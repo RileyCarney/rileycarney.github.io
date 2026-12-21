@@ -59,6 +59,7 @@ All applications run 100% client-side in the browser with no backend server:
 - **.har Analyzer & Sanitizer** ([`apps/har-analyzer/`](https://carn.si/apps/har-analyzer/)) — Client-side HTTP Archive (`.har`) inspector, issue detector, summary exporter, and configurable secret/PII sanitizer with browser export guides (includes unit tests in `apps/har-analyzer/test/har-analyzer.test.js`).
 - **Travel Planner (RC Travel)** ([`apps/rc-travel/`](https://carn.si/apps/rc-travel/)) — Offline-capable North America (US, Canada, Mexico) travel planner and map organizer bundling regional pixel/street maps and local manifests under `maps/`.
 - **Typist (rc-typing)** ([`apps/rc-typing/`](https://carn.si/apps/rc-typing/)) — Typing practice and WPM benchmark across prose, code, and symbol categories, featuring local run history, password-protected encrypted file vaults, and verifiable cryptographic `.json` completion certificates.
+- **To do list** ([`apps/to-do-list/`](https://carn.si/apps/to-do-list/)) — Simple scrollable to-do list featuring folder organization, drag-and-drop File Explorer, Markdown ZIP export, and optional AES-256-GCM password-protected encryption.
 
 ---
 
@@ -68,7 +69,7 @@ Structured `llms.txt` manifests provide concise, machine-readable context for AI
 
 - Root index: [`llms.txt`](llms.txt)
 - Section indexes: [`portfolio/llms.txt`](portfolio/llms.txt) and [`apps/llms.txt`](apps/llms.txt)
-- Per-application manifests: `apps/dashboard-design/llms.txt`, `apps/website-design/llms.txt`, `apps/har-analyzer/llms.txt`, `apps/rc-travel/llms.txt`, and `apps/rc-typing/llms.txt`
+- Per-application manifests: `apps/dashboard-design/llms.txt`, `apps/website-design/llms.txt`, `apps/har-analyzer/llms.txt`, `apps/rc-travel/llms.txt`, `apps/rc-typing/llms.txt`, and `apps/to-do-list/llms.txt`
 
 ---
 
@@ -116,7 +117,8 @@ rileycarney.github.io/
     ├── website-design/                      # 100 Website Designs explorer + llms.txt
     ├── har-analyzer/                        # Client-side .har Analyzer & Sanitizer + tests
     ├── rc-travel/                           # Offline-capable North America Travel Planner
-    └── rc-typing/                           # Typing benchmark, encrypted vaults & .json certs
+    ├── rc-typing/                           # Typing benchmark, encrypted vaults & .json certs
+    └── to-do-list/                          # Scrollable to-do list, folder explorer & encryption
 ```
 
 ---
