@@ -97,7 +97,7 @@
   const BINARY_EXT_RE = /\.(png|jpe?g|gif|webp|ico|woff2?|ttf|eot|wasm|iso|img|bin|dsk|zip|pdf|db)$/i;
   const HTML_EXT_RE = /\.html?$/i;
   const CODE_EXT_RE = /\.(js|css|json|xml|md|txt|svg|py|sh|yml|yaml)$/i;
-  const PREVIEWABLE_EXT_RE = /\.(html?|svg|png|jpe?g|gif|webp|txt|xml|json|md)$/i;
+  const PREVIEWABLE_EXT_RE = /\.(html?|svg|png|jpe?g|gif|webp|ico|bmp|avif|pdf|mp3|wav|ogg|m4a|flac|mp4|webm|mov|txt|xml|json|md|markdown|csv|tsv|css|js|mjs|cjs|ts|tsx|jsx|py|sh|ya?ml|toml|ini|gitignore)$/i;
 
   const termShell = document.getElementById('term-shell');
   const termOutput = document.getElementById('term-output');
