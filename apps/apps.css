@@ -257,25 +257,43 @@ body.is-window-interacting iframe {
   background: var(--d-surface);
 }
 
-/* App Window Top-Right File Dropdown */
+/* App Window Titlebar Dropdown */
 .app-file-menu-wrap {
   position: relative;
   display: inline-flex;
   align-items: center;
+  flex-shrink: 0;
 }
 
 .app-file-menu-btn {
-  width: auto;
-  padding: 0 7px;
-  gap: 3px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  color: inherit;
+  border: 0;
+  padding: 1px 4px;
+  margin: 0;
   font-family: var(--d-font-body);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.app-file-menu-btn:hover,
+.app-file-menu-btn[aria-expanded="true"] {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.app-file-menu-btn:focus-visible {
+  outline: 1px dotted currentColor;
+  outline-offset: 1px;
 }
 
 .app-file-menu-dropdown {
-  left: auto;
-  right: 0;
+  left: 0;
+  right: auto;
   top: calc(100% + 3px);
   min-width: 170px;
   z-index: 600;
@@ -355,6 +373,10 @@ body.is-window-interacting iframe {
 
 .app-win-frame.is-mobile-view .app-win-iframe {
   border-radius: 25px;
+}
+
+.app-win-frame.is-mobile-view .app-file-menu-btn {
+  border-radius: 4px;
 }
 
 .app-win-frame.is-mobile-view .app-file-menu-dropdown {
