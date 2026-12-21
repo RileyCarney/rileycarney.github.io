@@ -361,36 +361,11 @@ input[type="checkbox"] {
   gap: 0.65rem;
 }
 
-.todo-input-wrap {
-  position: relative;
-  flex: 1 1 auto;
-  min-width: 0;
-  display: flex;
-}
-
 .todo-input {
   flex: 1 1 auto;
   min-width: 0;
   height: 2.75rem;
   background: var(--surface);
-}
-
-.todo-input-placeholder {
-  position: absolute;
-  left: 0.85rem;
-  top: 50%;
-  transform: translateY(-50%);
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  color: var(--text-muted);
-  pointer-events: none;
-  user-select: none;
-  transition: opacity 0.12s ease;
-}
-
-.todo-input:not(:placeholder-shown) + .todo-input-placeholder {
-  opacity: 0;
 }
 
 .toolbar-btn {
