@@ -56,6 +56,26 @@
 
   const prefersReducedMotion = window.matchMedia &&
     window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const isFileProtocol = window.location.protocol === 'file:';
+  const mobileMediaQuery = window.matchMedia ? window.matchMedia('(max-width: 640px)') : null;
+
+  function isMobileView() {
+    if (mobileMediaQuery) return mobileMediaQuery.matches;
+    return window.innerWidth <= 640;
+  }
+
+  function getEnterHref() {
+    if (isMobileView()) {
+      return isFileProtocol ? 'apps/index.html' : 'apps/';
+    }
+    return isFileProtocol ? 'start-up/index.html' : 'start-up/';
+  }
+
+  function syncEnterLink() {
+    if (enterAppsBtn) {
+      enterAppsBtn.setAttribute('href', getEnterHref());
+    }
+  }
 
   function clamp01(v) {
     return v < 0 ? 0 : (v > 1 ? 1 : v);
@@ -732,8 +752,8 @@
 
     const textPadX = anchorRect.width * 0.03;
     const textPadY = anchorRect.height * 0.06;
-    const textDrawW = Math.max(120, anchorRect.width - textPadX * 2);
-    const textDrawH = Math.max(60, anchorRect.height - textPadY * 2);
+    const textDrawW = Math.max(1, anchorRect.width - textPadX * 2);
+    const textDrawH = Math.max(1, anchorRect.height - textPadY * 2);
 
     textCenterX = anchorRect.left + textPadX + textDrawW * 0.5;
     textCenterY = anchorRect.top + textPadY + textDrawH * 0.52;
@@ -1498,16 +1518,28 @@
       });
     }
 
-    // Signal /start-up/ to run the BIOS POST bootup sequence when opened from landing
+    // Keep Enter link target synced: mobile bypasses /start-up/ and goes directly to /apps/
     if (enterAppsBtn) {
+      syncEnterLink();
+      if (mobileMediaQuery) {
+        if (typeof mobileMediaQuery.addEventListener === 'function') {
+          mobileMediaQuery.addEventListener('change', syncEnterLink);
+        } else if (typeof mobileMediaQuery.addListener === 'function') {
+          mobileMediaQuery.addListener(syncEnterLink);
+        }
+      }
+
+      // Signal /start-up/ to run the BIOS POST bootup sequence when opened from landing (desktop only)
       enterAppsBtn.addEventListener('click', (e) => {
+        syncEnterLink();
         if (
           e.defaultPrevented ||
           e.button !== 0 ||
           e.metaKey ||
           e.ctrlKey ||
           e.shiftKey ||
-          e.altKey
+          e.altKey ||
+          isMobileView()
         ) {
           return;
         }
@@ -1561,6 +1593,7 @@
 
   let resizeTimer = null;
   window.addEventListener('resize', () => {
+    syncEnterLink();
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => {
       renderLogoBackground();
