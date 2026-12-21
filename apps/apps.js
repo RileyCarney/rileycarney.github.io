@@ -126,6 +126,7 @@
     desktopIconApps: document.getElementById('desktop-icon-apps'),
     desktopIconMobile: document.getElementById('desktop-icon-mobile'),
     desktopIconFiles: document.getElementById('desktop-icon-files'),
+    desktopIconStatistics: document.getElementById('desktop-icon-statistics'),
     desktopAppIcons: document.getElementById('desktop-app-icons'),
     aboutPanel: document.getElementById('about-panel'),
     closeAboutBtn: document.getElementById('close-about-btn'),
@@ -910,6 +911,9 @@
       Object.keys(loaded).forEach(function (slug) {
         const current = getAppUses(slug);
         state.appUses[slug] = Math.max(current, loaded[slug]);
+        if (typeof syncStatOpensFromUses === 'function') {
+          syncStatOpensFromUses(slug, state.appUses[slug]);
+        }
       });
       if (state.apps.length > 0) {
         renderTable();
@@ -925,6 +929,7 @@
     state.appUses[slug] = nextCount;
     const record = { slug: slug, count: nextCount, lastOpened: Date.now() };
     writeFallbackAppUses(state.appUses);
+    recordStatOpen(slug, record.lastOpened);
 
     openAppUsesDb().then(function (db) {
       try {
@@ -938,6 +943,379 @@
     }).catch(function () {
       // Fallback already persisted to localStorage
     });
+  }
+
+  /* --------------------------------------------------------------------------
+     User Statistics Tracker (Opens, Time Spent, Clicks, Keystrokes)
+     -------------------------------------------------------------------------- */
+
+  const APP_STATS_STORAGE_KEY = 'carnsi_apps_stats_v1';
+  const BUILTIN_APP_TITLES = {
+    apps: 'carn.si/apps',
+    files: 'Files',
+    mobile: 'Mobile',
+    statistics: 'Statistics',
+    'linux-shell': 'Shell'
+  };
+  const appStats = Object.create(null);
+  const statsListeners = new Set();
+  let appStatsDirty = false;
+  let activeStatTickAt = Date.now();
+  let appStatsStarted = false;
+  let mobileStatsOpen = false;
+  let simStatsOpen = false;
+  let simActiveAppSlug = null;
+
+  function getAppStatTitle(slug) {
+    if (!slug) return 'Unknown';
+    const found = state.apps.find(function (a) { return a.slug === slug; });
+    if (found && found.title) return found.title;
+    if (BUILTIN_APP_TITLES[slug]) return BUILTIN_APP_TITLES[slug];
+    if (appStats[slug] && appStats[slug].title) return appStats[slug].title;
+    return slug;
+  }
+
+  function ensureAppStat(slug) {
+    if (!slug) return null;
+    if (!appStats[slug]) {
+      appStats[slug] = {
+        slug: slug,
+        title: getAppStatTitle(slug),
+        opens: 0,
+        timeMs: 0,
+        clicks: 0,
+        keystrokes: 0,
+        lastOpened: 0
+      };
+    } else {
+      const title = getAppStatTitle(slug);
+      if (title && title !== slug) appStats[slug].title = title;
+    }
+    return appStats[slug];
+  }
+
+  function loadAppStats() {
+    try {
+      const raw = localStorage.getItem(APP_STATS_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+          Object.keys(parsed).forEach(function (slug) {
+            const row = parsed[slug];
+            if (!row || typeof row !== 'object') return;
+            const entry = ensureAppStat(slug);
+            entry.title = typeof row.title === 'string' && row.title ? row.title : getAppStatTitle(slug);
+            entry.opens = Math.max(0, Math.floor(Number(row.opens) || 0));
+            entry.timeMs = Math.max(0, Math.floor(Number(row.timeMs) || 0));
+            entry.clicks = Math.max(0, Math.floor(Number(row.clicks) || 0));
+            entry.keystrokes = Math.max(0, Math.floor(Number(row.keystrokes) || 0));
+            entry.lastOpened = Math.max(0, Math.floor(Number(row.lastOpened) || 0));
+          });
+        }
+      }
+    } catch (_err) {
+      // Ignore malformed/blocked localStorage
+    }
+    Object.keys(state.appUses).forEach(function (slug) {
+      syncStatOpensFromUses(slug, getAppUses(slug));
+    });
+  }
+
+  function saveAppStats() {
+    try {
+      const plain = {};
+      Object.keys(appStats).forEach(function (slug) {
+        const r = appStats[slug];
+        plain[slug] = {
+          title: getAppStatTitle(slug),
+          opens: r.opens,
+          timeMs: Math.round(r.timeMs),
+          clicks: r.clicks,
+          keystrokes: r.keystrokes,
+          lastOpened: r.lastOpened
+        };
+      });
+      localStorage.setItem(APP_STATS_STORAGE_KEY, JSON.stringify(plain));
+      appStatsDirty = false;
+    } catch (_err) {
+      // Ignore quota/storage errors
+    }
+  }
+
+  function notifyStatsChanged() {
+    statsListeners.forEach(function (fn) {
+      try {
+        fn();
+      } catch (_err) {
+        // Ignore listener errors
+      }
+    });
+  }
+
+  function syncStatOpensFromUses(slug, count) {
+    if (!slug || !Number.isFinite(count) || count <= 0) return;
+    const entry = ensureAppStat(slug);
+    if (count > entry.opens) {
+      entry.opens = Math.floor(count);
+      appStatsDirty = true;
+    }
+  }
+
+  function recordStatOpen(slug, timestamp) {
+    const entry = ensureAppStat(slug);
+    if (!entry) return;
+    entry.opens += 1;
+    entry.lastOpened = timestamp || Date.now();
+    appStatsDirty = true;
+    saveAppStats();
+    notifyStatsChanged();
+  }
+
+  function recordStatClick(slug) {
+    const entry = ensureAppStat(slug);
+    if (!entry) return;
+    entry.clicks += 1;
+    appStatsDirty = true;
+  }
+
+  function recordStatKeystroke(slug) {
+    const entry = ensureAppStat(slug);
+    if (!entry) return;
+    entry.keystrokes += 1;
+    appStatsDirty = true;
+  }
+
+  function recordStatTime(slug, deltaMs) {
+    if (!slug || !Number.isFinite(deltaMs) || deltaMs <= 0) return;
+    const clamped = Math.min(5000, Math.round(deltaMs));
+    const entry = ensureAppStat(slug);
+    if (!entry) return;
+    entry.timeMs += clamped;
+    appStatsDirty = true;
+  }
+
+  function getActiveStatSlug() {
+    if (document.visibilityState !== 'visible') return null;
+    if (window.matchMedia && window.matchMedia('(max-width: 640px)').matches) {
+      return mobileStatsOpen ? 'statistics' : 'apps';
+    }
+    if (activeWindowKey === 'mobile') {
+      if (simStatsOpen) return 'statistics';
+      if (simActiveAppSlug) return simActiveAppSlug;
+      return 'mobile';
+    }
+    if (activeWindowKey && openAppWindows.has(activeWindowKey)) {
+      const w = openAppWindows.get(activeWindowKey);
+      if (w && !w.isMinimized && w.app && w.app.slug) {
+        return w.app.slug;
+      }
+      return null;
+    }
+    if (state.mountedSlug) return state.mountedSlug;
+    if (
+      dom.winFrame &&
+      !dom.winFrame.classList.contains('is-closed') &&
+      !dom.winFrame.classList.contains('is-minimized')
+    ) {
+      return 'apps';
+    }
+    return null;
+  }
+
+  function flushActiveAppTime(shouldNotify) {
+    const now = Date.now();
+    const delta = Math.max(0, now - activeStatTickAt);
+    activeStatTickAt = now;
+    const slug = getActiveStatSlug();
+    if (slug && delta > 0) {
+      recordStatTime(slug, delta);
+    }
+    if (appStatsDirty) {
+      saveAppStats();
+      if (shouldNotify) notifyStatsChanged();
+    }
+  }
+
+  function bindIframeStatsListeners(iframe, getSlug) {
+    if (!iframe || typeof getSlug !== 'function') return;
+    const attach = function () {
+      let doc = null;
+      try {
+        doc = iframe.contentDocument || (iframe.contentWindow && iframe.contentWindow.document);
+      } catch (_err) {
+        return;
+      }
+      if (!doc || doc.__carnsiStatsBound) return;
+      doc.__carnsiStatsBound = true;
+      doc.addEventListener('click', function () {
+        const s = getSlug();
+        if (s) recordStatClick(s);
+      }, true);
+      doc.addEventListener('keydown', function (e) {
+        if (e && e.repeat) return;
+        const s = getSlug();
+        if (s) recordStatKeystroke(s);
+      }, true);
+    };
+    iframe.addEventListener('load', attach);
+    attach();
+  }
+
+  function startAppStatsTracking() {
+    if (appStatsStarted) return;
+    appStatsStarted = true;
+    activeStatTickAt = Date.now();
+
+    if (dom.winFrame) {
+      dom.winFrame.addEventListener('click', function () {
+        recordStatClick(state.mountedSlug || 'apps');
+      }, true);
+      dom.winFrame.addEventListener('keydown', function (e) {
+        if (e && e.repeat) return;
+        recordStatKeystroke(state.mountedSlug || 'apps');
+      }, true);
+    }
+
+    const mobileScreen = document.getElementById('mobile-app-screen');
+    if (mobileScreen) {
+      mobileScreen.addEventListener('click', function () {
+        recordStatClick(mobileStatsOpen ? 'statistics' : 'apps');
+      }, true);
+      mobileScreen.addEventListener('keydown', function (e) {
+        if (e && e.repeat) return;
+        recordStatKeystroke(mobileStatsOpen ? 'statistics' : 'apps');
+      }, true);
+    }
+
+    if (dom.runnerIframe) {
+      bindIframeStatsListeners(dom.runnerIframe, function () {
+        return state.mountedSlug;
+      });
+    }
+
+    window.setInterval(function () {
+      flushActiveAppTime(true);
+    }, 1000);
+
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'hidden') {
+        flushActiveAppTime(false);
+      } else {
+        activeStatTickAt = Date.now();
+      }
+    });
+
+    window.addEventListener('pagehide', function () {
+      flushActiveAppTime(false);
+    });
+    window.addEventListener('beforeunload', function () {
+      flushActiveAppTime(false);
+    });
+  }
+
+  function formatStatDuration(ms) {
+    const totalSec = Math.max(0, Math.floor((Number(ms) || 0) / 1000));
+    if (totalSec < 60) return totalSec + 's';
+    const hrs = Math.floor(totalSec / 3600);
+    const mins = Math.floor((totalSec % 3600) / 60);
+    const secs = totalSec % 60;
+    if (hrs > 0) {
+      return hrs + 'h ' + String(mins).padStart(2, '0') + 'm ' + String(secs).padStart(2, '0') + 's';
+    }
+    return mins + 'm ' + String(secs).padStart(2, '0') + 's';
+  }
+
+  function getStatsReportRows() {
+    const bySlug = Object.create(null);
+    Object.keys(appStats).forEach(function (slug) {
+      const r = appStats[slug];
+      bySlug[slug] = {
+        slug: slug,
+        title: getAppStatTitle(slug),
+        opens: Math.max(r.opens || 0, getAppUses(slug)),
+        timeMs: r.timeMs || 0,
+        clicks: r.clicks || 0,
+        keystrokes: r.keystrokes || 0,
+        lastOpened: r.lastOpened || 0
+      };
+    });
+    state.apps.forEach(function (app) {
+      if (!bySlug[app.slug]) {
+        bySlug[app.slug] = {
+          slug: app.slug,
+          title: app.title,
+          opens: getAppUses(app.slug),
+          timeMs: 0,
+          clicks: 0,
+          keystrokes: 0,
+          lastOpened: 0
+        };
+      }
+    });
+    return Object.keys(bySlug).map(function (k) { return bySlug[k]; });
+  }
+
+  function exportAppStatsJson() {
+    flushActiveAppTime(false);
+    const rows = getStatsReportRows().sort(function (a, b) {
+      return (b.timeMs - a.timeMs) || (b.opens - a.opens) || a.title.localeCompare(b.title);
+    });
+    const totals = rows.reduce(function (acc, r) {
+      acc.opens += r.opens;
+      acc.timeMs += r.timeMs;
+      acc.clicks += r.clicks;
+      acc.keystrokes += r.keystrokes;
+      return acc;
+    }, { appsWithActivity: rows.filter(function (r) { return r.opens > 0 || r.timeMs > 0 || r.clicks > 0 || r.keystrokes > 0; }).length, opens: 0, timeMs: 0, clicks: 0, keystrokes: 0 });
+    const payload = {
+      generatedAt: new Date().toISOString(),
+      totals: totals,
+      applications: rows
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'carnsi-statistics.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    addLog('Exported user statistics JSON');
+  }
+
+  function resetAppStats() {
+    Object.keys(appStats).forEach(function (slug) {
+      delete appStats[slug];
+    });
+    Object.keys(state.appUses).forEach(function (slug) {
+      delete state.appUses[slug];
+    });
+    appStatsDirty = false;
+    activeStatTickAt = Date.now();
+    try {
+      localStorage.removeItem(APP_STATS_STORAGE_KEY);
+      localStorage.removeItem(APP_USES_FALLBACK_KEY);
+    } catch (_err) {
+      // Ignore storage errors
+    }
+    openAppUsesDb().then(function (db) {
+      try {
+        const tx = db.transaction(APP_USES_STORE, 'readwrite');
+        tx.objectStore(APP_USES_STORE).clear();
+        tx.oncomplete = function () { db.close(); };
+        tx.onerror = function () { db.close(); };
+      } catch (_err) {
+        db.close();
+      }
+    }).catch(function () {
+      // Ignore IndexedDB errors
+    });
+    renderTable();
+    renderInspector();
+    renderDesktopAppIcons();
+    notifyStatsChanged();
+    addLog('Cleared user statistics');
   }
 
   function sortApps(list) {
@@ -1538,6 +1916,15 @@
         svg.appendChild(createSvgEl('rect', { x: 2, y: 6, width: 12, height: 1, fill: '#fff0b3' }));
         svg.appendChild(createSvgEl('rect', { x: 2, y: 12, width: 12, height: 1, fill: '#c9972c' }));
         break;
+      case 'statistics':
+        svg.appendChild(createSvgEl('rect', { x: 1, y: 1, width: 14, height: 14, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 2, width: 12, height: 12, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 9, width: 2, height: 4, fill: 'var(--d-accent)' }));
+        svg.appendChild(createSvgEl('rect', { x: 6, y: 6, width: 2, height: 7, fill: 'var(--d-accent2)' }));
+        svg.appendChild(createSvgEl('rect', { x: 9, y: 4, width: 2, height: 9, fill: 'var(--d-accent)' }));
+        svg.appendChild(createSvgEl('rect', { x: 12, y: 7, width: 1, height: 6, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 12, width: 10, height: 1, fill: 'var(--d-border)' }));
+        break;
       case 'mobile':
         svg.appendChild(createSvgEl('rect', { x: 4, y: 1, width: 8, height: 14, fill: 'var(--d-text)' }));
         svg.appendChild(createSvgEl('rect', { x: 5, y: 2, width: 6, height: 12, fill: 'var(--d-border)' }));
@@ -1866,6 +2253,28 @@
     msgTile.appendChild(msgIconBox);
     msgTile.appendChild(msgLabel);
     tiles.push(msgTile);
+
+    const statsTile = document.createElement('button');
+    statsTile.type = 'button';
+    statsTile.className = 'mobile-app-tile phone-sim-tile';
+    statsTile.setAttribute('role', 'listitem');
+    statsTile.title = 'Open Statistics';
+    statsTile.setAttribute('aria-label', 'Open Statistics');
+
+    const statsIconBox = document.createElement('span');
+    statsIconBox.className = 'mobile-app-icon';
+    statsIconBox.appendChild(createAppIconSvg('statistics', 28));
+
+    const statsLabel = document.createElement('span');
+    statsLabel.className = 'mobile-app-label';
+    statsLabel.textContent = 'Statistics';
+
+    statsTile.appendChild(statsIconBox);
+    statsTile.appendChild(statsLabel);
+    statsTile.addEventListener('click', function () {
+      openMobileStatisticsOverlay();
+    });
+    tiles.push(statsTile);
 
     if (!mainMobilePager) {
       mainMobilePager = createMobilePagerController(dom.mobileAppsGrid);
@@ -2593,6 +3002,15 @@
     let iframe = null;
     if (typeof opts.buildBody === 'function') {
       opts.buildBody(body);
+      frame.addEventListener('click', function () {
+        if (windowKey === 'mobile' && (simStatsOpen || simActiveAppSlug)) return;
+        recordStatClick(app.slug);
+      }, true);
+      frame.addEventListener('keydown', function (e) {
+        if (e && e.repeat) return;
+        if (windowKey === 'mobile' && (simStatsOpen || simActiveAppSlug)) return;
+        recordStatKeystroke(app.slug);
+      }, true);
     } else {
       const well = document.createElement('div');
       well.className = 'app-win-frame-well';
@@ -2600,6 +3018,7 @@
       iframe.className = 'app-win-iframe';
       iframe.title = app.title;
       iframe.loading = 'eager';
+      bindIframeStatsListeners(iframe, function () { return app.slug; });
       if (!opts.pushUpFrom) {
         iframe.src = app.url;
       }
@@ -5036,6 +5455,7 @@
   }
 
   function openFilesWindow(pushUpFrom) {
+    recordAppUse('files');
     const initialIndex = buildFilesTreeIndex(FILES_FALLBACK_PATHS);
     const stateFiles = {
       dirs: initialIndex.dirs,
@@ -6021,10 +6441,13 @@
   }
 
   function openMobileWindow(pushUpFrom) {
+    recordAppUse('mobile');
     let simGrid = null;
     let simClock = null;
     let simHomeView = null;
     let simFrameWrap = null;
+    let simStatsWrap = null;
+    let simStatsCtrl = null;
     let simIframe = null;
     let simStatusTitle = null;
     let simHomeBtn = null;
@@ -6034,8 +6457,18 @@
     let simPager = null;
 
     const showHome = function () {
+      simActiveAppSlug = null;
+      simStatsOpen = false;
       if (simIframe) simIframe.src = 'about:blank';
       if (simFrameWrap) simFrameWrap.hidden = true;
+      if (simStatsWrap) {
+        simStatsWrap.hidden = true;
+        if (simStatsCtrl) {
+          simStatsCtrl.destroy();
+          simStatsCtrl = null;
+        }
+        simStatsWrap.textContent = '';
+      }
       if (simHomeView) simHomeView.hidden = false;
       if (simStatusTitle) simStatusTitle.textContent = 'carn.si/apps';
       if (simHomeBtn) simHomeBtn.hidden = true;
@@ -6080,6 +6513,17 @@
             simSettingsMenu.hidden = true;
             if (simSettingsBtn) simSettingsBtn.setAttribute('aria-expanded', 'false');
           }
+          recordAppUse(app.slug);
+          simActiveAppSlug = app.slug;
+          simStatsOpen = false;
+          if (simStatsWrap) {
+            simStatsWrap.hidden = true;
+            if (simStatsCtrl) {
+              simStatsCtrl.destroy();
+              simStatsCtrl = null;
+            }
+            simStatsWrap.textContent = '';
+          }
           if (simIframe) simIframe.src = app.url;
           if (simHomeView) simHomeView.hidden = true;
           if (simFrameWrap) simFrameWrap.hidden = false;
@@ -6107,6 +6551,46 @@
       msgTile.appendChild(msgIconBox);
       msgTile.appendChild(msgLabel);
       tiles.push(msgTile);
+
+      const statsTile = document.createElement('button');
+      statsTile.type = 'button';
+      statsTile.className = 'mobile-app-tile phone-sim-tile';
+      statsTile.setAttribute('role', 'listitem');
+      statsTile.title = 'Open Statistics';
+      statsTile.setAttribute('aria-label', 'Open Statistics');
+
+      const statsIconBox = document.createElement('span');
+      statsIconBox.className = 'mobile-app-icon';
+      statsIconBox.appendChild(createAppIconSvg('statistics', 28));
+
+      const statsLabel = document.createElement('span');
+      statsLabel.className = 'mobile-app-label';
+      statsLabel.textContent = 'Statistics';
+
+      statsTile.appendChild(statsIconBox);
+      statsTile.appendChild(statsLabel);
+      statsTile.addEventListener('click', function () {
+        if (simSettingsMenu) {
+          simSettingsMenu.hidden = true;
+          if (simSettingsBtn) simSettingsBtn.setAttribute('aria-expanded', 'false');
+        }
+        recordAppUse('statistics');
+        simActiveAppSlug = null;
+        simStatsOpen = true;
+        if (simIframe) simIframe.src = 'about:blank';
+        if (simFrameWrap) simFrameWrap.hidden = true;
+        if (simHomeView) simHomeView.hidden = true;
+        if (simStatsWrap) {
+          simStatsWrap.textContent = '';
+          if (simStatsCtrl) simStatsCtrl.destroy();
+          simStatsCtrl = buildStatisticsView({ compact: true });
+          simStatsWrap.appendChild(simStatsCtrl.el);
+          simStatsWrap.hidden = false;
+        }
+        if (simStatusTitle) simStatusTitle.textContent = 'Statistics';
+        if (simHomeBtn) simHomeBtn.hidden = false;
+      });
+      tiles.push(statsTile);
 
       if (simPager) {
         simPager.render(tiles);
@@ -6146,6 +6630,12 @@
             simPager = null;
           }
           mobileSimRefreshGrid = null;
+          simActiveAppSlug = null;
+          simStatsOpen = false;
+          if (simStatsCtrl) {
+            simStatsCtrl.destroy();
+            simStatsCtrl = null;
+          }
           if (simIframe) simIframe.src = 'about:blank';
         },
         buildBody: function (body) {
@@ -6195,7 +6685,12 @@
           simIframe.className = 'app-win-iframe phone-sim-iframe';
           simIframe.title = 'Mobile application viewport';
           simIframe.loading = 'eager';
+          bindIframeStatsListeners(simIframe, function () { return simActiveAppSlug; });
           simFrameWrap.appendChild(simIframe);
+
+          simStatsWrap = document.createElement('div');
+          simStatsWrap.className = 'phone-sim-stats-wrap';
+          simStatsWrap.hidden = true;
 
           const dock = document.createElement('nav');
           dock.className = 'mobile-dock phone-sim-dock';
@@ -6285,6 +6780,7 @@
           screen.appendChild(statusBar);
           screen.appendChild(simHomeView);
           screen.appendChild(simFrameWrap);
+          screen.appendChild(simStatsWrap);
           screen.appendChild(dock);
           well.appendChild(screen);
           body.appendChild(well);
@@ -6302,6 +6798,372 @@
         }
       }
     );
+  }
+
+  function buildStatisticsView(options) {
+    const opts = options || {};
+    const isCompact = Boolean(opts.compact);
+    const root = document.createElement('div');
+    root.className = 'stats-view' + (isCompact ? ' is-compact' : '');
+
+    let sortKey = 'timeMs';
+    let sortDir = 'desc';
+    let filterText = '';
+
+    const kpiGrid = document.createElement('div');
+    kpiGrid.className = 'stats-kpis';
+
+    const makeKpi = function (labelText) {
+      const cell = document.createElement('div');
+      cell.className = 'stats-kpi';
+      const lbl = document.createElement('div');
+      lbl.className = 'stats-kpi-label';
+      lbl.textContent = labelText;
+      const val = document.createElement('div');
+      val.className = 'stats-kpi-value mono';
+      val.textContent = '0';
+      cell.appendChild(lbl);
+      cell.appendChild(val);
+      kpiGrid.appendChild(cell);
+      return val;
+    };
+
+    const kpiOpensEl = makeKpi('Apps Opened');
+    const kpiTimeEl = makeKpi('Total Time');
+    const kpiClicksEl = makeKpi('Mouse Clicks');
+    const kpiKeysEl = makeKpi('Keys Typed');
+
+    const toolbar = document.createElement('div');
+    toolbar.className = 'stats-toolbar';
+
+    const filterInput = document.createElement('input');
+    filterInput.type = 'search';
+    filterInput.className = 'retro-input stats-filter-input';
+    filterInput.placeholder = 'Filter applications...';
+    filterInput.autocomplete = 'off';
+    filterInput.spellcheck = false;
+    filterInput.setAttribute('aria-label', 'Filter applications in statistics report');
+
+    const btnGroup = document.createElement('div');
+    btnGroup.className = 'stats-toolbar-btns';
+
+    const refreshBtn = document.createElement('button');
+    refreshBtn.type = 'button';
+    refreshBtn.className = 'retro-btn retro-btn-sm';
+    refreshBtn.textContent = 'Refresh';
+
+    const exportBtn = document.createElement('button');
+    exportBtn.type = 'button';
+    exportBtn.className = 'retro-btn retro-btn-sm';
+    exportBtn.textContent = 'Export JSON';
+
+    const resetBtn = document.createElement('button');
+    resetBtn.type = 'button';
+    resetBtn.className = 'retro-btn retro-btn-sm';
+    resetBtn.textContent = 'Reset';
+
+    btnGroup.appendChild(refreshBtn);
+    btnGroup.appendChild(exportBtn);
+    btnGroup.appendChild(resetBtn);
+    toolbar.appendChild(filterInput);
+    toolbar.appendChild(btnGroup);
+
+    const tableWrap = document.createElement('div');
+    tableWrap.className = 'stats-table-wrap';
+
+    const table = document.createElement('table');
+    table.className = 'stats-table';
+    table.setAttribute('aria-label', 'Application usage statistics');
+
+    const thead = document.createElement('thead');
+    const headRow = document.createElement('tr');
+    const cols = [
+      { key: 'title', label: 'Application' },
+      { key: 'opens', label: 'Opened' },
+      { key: 'timeMs', label: 'Time Spent' },
+      { key: 'clicks', label: 'Clicks' },
+      { key: 'keystrokes', label: 'Typed' }
+    ];
+    const thButtons = [];
+    cols.forEach(function (col) {
+      const th = document.createElement('th');
+      th.className = 'stats-th-' + col.key;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'stats-sort-btn';
+      btn.setAttribute('data-sort-key', col.key);
+      btn.addEventListener('click', function () {
+        if (sortKey === col.key) {
+          sortDir = sortDir === 'desc' ? 'asc' : 'desc';
+        } else {
+          sortKey = col.key;
+          sortDir = col.key === 'title' ? 'asc' : 'desc';
+        }
+        render();
+      });
+      th.appendChild(btn);
+      headRow.appendChild(th);
+      thButtons.push({ key: col.key, label: col.label, btn: btn });
+    });
+    thead.appendChild(headRow);
+    table.appendChild(thead);
+
+    const tbody = document.createElement('tbody');
+    table.appendChild(tbody);
+    tableWrap.appendChild(table);
+
+    const statusBar = document.createElement('div');
+    statusBar.className = 'stats-statusbar mono';
+    const statusLeft = document.createElement('span');
+    const statusRight = document.createElement('span');
+    statusRight.textContent = 'Stored locally in browser';
+    statusBar.appendChild(statusLeft);
+    statusBar.appendChild(statusRight);
+
+    root.appendChild(kpiGrid);
+    root.appendChild(toolbar);
+    root.appendChild(tableWrap);
+    root.appendChild(statusBar);
+
+    const render = function () {
+      const rows = getStatsReportRows();
+      const totalOpens = rows.reduce(function (s, r) { return s + r.opens; }, 0);
+      const totalTimeMs = rows.reduce(function (s, r) { return s + r.timeMs; }, 0);
+      const totalClicks = rows.reduce(function (s, r) { return s + r.clicks; }, 0);
+      const totalKeys = rows.reduce(function (s, r) { return s + r.keystrokes; }, 0);
+      const maxTime = rows.reduce(function (m, r) { return Math.max(m, r.timeMs); }, 0);
+
+      kpiOpensEl.textContent = totalOpens.toLocaleString();
+      kpiTimeEl.textContent = formatStatDuration(totalTimeMs);
+      kpiClicksEl.textContent = totalClicks.toLocaleString();
+      kpiKeysEl.textContent = totalKeys.toLocaleString();
+
+      thButtons.forEach(function (item) {
+        const active = item.key === sortKey;
+        const arrow = active ? (sortDir === 'desc' ? ' ▼' : ' ▲') : '';
+        item.btn.textContent = item.label + arrow;
+        item.btn.classList.toggle('is-active', active);
+      });
+
+      const q = filterText.trim().toLowerCase();
+      const filtered = rows.filter(function (r) {
+        if (!q) return true;
+        return r.title.toLowerCase().includes(q) || r.slug.toLowerCase().includes(q);
+      });
+
+      const dir = sortDir === 'desc' ? -1 : 1;
+      filtered.sort(function (a, b) {
+        if (sortKey === 'title') {
+          return a.title.localeCompare(b.title) * dir;
+        }
+        if (a[sortKey] !== b[sortKey]) return (a[sortKey] - b[sortKey]) * dir;
+        if (b.opens !== a.opens) return b.opens - a.opens;
+        return a.title.localeCompare(b.title);
+      });
+
+      tbody.textContent = '';
+      if (filtered.length === 0) {
+        const emptyRow = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = 5;
+        td.className = 'stats-empty mono';
+        td.textContent = q ? 'No matching applications.' : 'No application activity recorded yet.';
+        emptyRow.appendChild(td);
+        tbody.appendChild(emptyRow);
+      } else {
+        filtered.forEach(function (r) {
+          const tr = document.createElement('tr');
+
+          const tdApp = document.createElement('td');
+          tdApp.className = 'stats-cell-app';
+          const appWrap = document.createElement('div');
+          appWrap.className = 'stats-app-cell-inner';
+          const icon = createAppIconSvg(r.slug, 14);
+          const name = document.createElement('span');
+          name.className = 'stats-app-name';
+          name.textContent = r.title;
+          appWrap.appendChild(icon);
+          appWrap.appendChild(name);
+          tdApp.appendChild(appWrap);
+
+          const tdOpens = document.createElement('td');
+          tdOpens.className = 'stats-cell-num mono';
+          tdOpens.textContent = r.opens.toLocaleString();
+
+          const tdTime = document.createElement('td');
+          tdTime.className = 'stats-cell-time mono';
+          const timeText = document.createElement('span');
+          timeText.textContent = formatStatDuration(r.timeMs);
+          tdTime.appendChild(timeText);
+          if (maxTime > 0 && r.timeMs > 0) {
+            const barTrack = document.createElement('span');
+            barTrack.className = 'stats-bar-track';
+            barTrack.setAttribute('aria-hidden', 'true');
+            const barFill = document.createElement('span');
+            barFill.className = 'stats-bar-fill';
+            const pct = Math.max(4, Math.round((r.timeMs / maxTime) * 100));
+            barFill.style.width = pct + '%';
+            barTrack.appendChild(barFill);
+            tdTime.appendChild(barTrack);
+          }
+
+          const tdClicks = document.createElement('td');
+          tdClicks.className = 'stats-cell-num mono';
+          tdClicks.textContent = r.clicks.toLocaleString();
+
+          const tdKeys = document.createElement('td');
+          tdKeys.className = 'stats-cell-num mono';
+          tdKeys.textContent = r.keystrokes.toLocaleString();
+
+          tr.appendChild(tdApp);
+          tr.appendChild(tdOpens);
+          tr.appendChild(tdTime);
+          tr.appendChild(tdClicks);
+          tr.appendChild(tdKeys);
+          tbody.appendChild(tr);
+        });
+      }
+
+      const d = new Date();
+      const stamp =
+        String(d.getHours()).padStart(2, '0') + ':' +
+        String(d.getMinutes()).padStart(2, '0') + ':' +
+        String(d.getSeconds()).padStart(2, '0');
+      statusLeft.textContent = filtered.length + ' apps | Updated ' + stamp;
+    };
+
+    filterInput.addEventListener('input', function () {
+      filterText = filterInput.value || '';
+      render();
+    });
+
+    refreshBtn.addEventListener('click', function () {
+      flushActiveAppTime(false);
+      render();
+    });
+
+    exportBtn.addEventListener('click', function () {
+      exportAppStatsJson();
+    });
+
+    resetBtn.addEventListener('click', function () {
+      if (window.confirm('Reset all recorded application statistics?')) {
+        resetAppStats();
+        render();
+      }
+    });
+
+    statsListeners.add(render);
+    render();
+
+    return {
+      el: root,
+      refresh: render,
+      destroy: function () {
+        statsListeners.delete(render);
+      }
+    };
+  }
+
+  function openStatisticsWindow(pushUpFrom) {
+    recordAppUse('statistics');
+    let viewCtrl = null;
+
+    openDesktopWindow(
+      {
+        slug: 'statistics',
+        title: 'Statistics'
+      },
+      'statistics',
+      {
+        width: 760,
+        height: 500,
+        hideOpenTab: true,
+        pushUpFrom: pushUpFrom || null,
+        onReopen: function () {
+          flushActiveAppTime(false);
+          if (viewCtrl) viewCtrl.refresh();
+        },
+        onClose: function () {
+          if (viewCtrl) {
+            viewCtrl.destroy();
+            viewCtrl = null;
+          }
+        },
+        buildBody: function (body) {
+          viewCtrl = buildStatisticsView({ compact: false });
+          body.classList.add('stats-win-body');
+          body.appendChild(viewCtrl.el);
+        }
+      }
+    );
+  }
+
+  let mobileStatsOverlayEl = null;
+  let mobileStatsViewCtrl = null;
+
+  function closeMobileStatisticsOverlay() {
+    mobileStatsOpen = false;
+    if (mobileStatsViewCtrl) {
+      mobileStatsViewCtrl.destroy();
+      mobileStatsViewCtrl = null;
+    }
+    if (mobileStatsOverlayEl) {
+      mobileStatsOverlayEl.hidden = true;
+      const body = mobileStatsOverlayEl.querySelector('.mobile-stats-body');
+      if (body) body.textContent = '';
+    }
+  }
+
+  function openMobileStatisticsOverlay() {
+    recordAppUse('statistics');
+    mobileStatsOpen = true;
+    const screen = document.getElementById('mobile-app-screen');
+    if (!screen) return;
+
+    if (!mobileStatsOverlayEl) {
+      mobileStatsOverlayEl = document.createElement('div');
+      mobileStatsOverlayEl.id = 'mobile-stats-overlay';
+      mobileStatsOverlayEl.className = 'mobile-stats-overlay';
+      mobileStatsOverlayEl.setAttribute('role', 'dialog');
+      mobileStatsOverlayEl.setAttribute('aria-label', 'Statistics');
+
+      const header = document.createElement('header');
+      header.className = 'mobile-status-bar mobile-stats-header';
+
+      const left = document.createElement('div');
+      left.className = 'mobile-status-left';
+      left.appendChild(createAppIconSvg('statistics', 14));
+      const title = document.createElement('span');
+      title.className = 'mobile-status-title';
+      title.textContent = 'Statistics';
+      left.appendChild(title);
+
+      const backBtn = document.createElement('button');
+      backBtn.type = 'button';
+      backBtn.className = 'mobile-dock-btn mobile-stats-back-btn';
+      backBtn.textContent = 'Home';
+      backBtn.addEventListener('click', closeMobileStatisticsOverlay);
+
+      header.appendChild(left);
+      header.appendChild(backBtn);
+
+      const body = document.createElement('div');
+      body.className = 'mobile-stats-body';
+
+      mobileStatsOverlayEl.appendChild(header);
+      mobileStatsOverlayEl.appendChild(body);
+      screen.appendChild(mobileStatsOverlayEl);
+    }
+
+    const body = mobileStatsOverlayEl.querySelector('.mobile-stats-body');
+    if (body) {
+      body.textContent = '';
+      if (mobileStatsViewCtrl) mobileStatsViewCtrl.destroy();
+      mobileStatsViewCtrl = buildStatisticsView({ compact: true });
+      body.appendChild(mobileStatsViewCtrl.el);
+    }
+    mobileStatsOverlayEl.hidden = false;
   }
 
   function initTaskbarClock() {
@@ -8387,6 +9249,8 @@
         openMobileWindow(icon);
       } else if (icon === dom.desktopIconFiles) {
         openFilesWindow(icon);
+      } else if (icon === dom.desktopIconStatistics) {
+        openStatisticsWindow(icon);
       } else if (icon.hasAttribute('data-app-slug')) {
         const slug = icon.getAttribute('data-app-slug');
         openAppWindow(slug, { pushUpFrom: icon, use10PctPadding: useSingleLayout });
@@ -8931,6 +9795,16 @@
           return;
         }
         openFilesWindow(dom.desktopIconFiles);
+      });
+    }
+
+    if (dom.desktopIconStatistics) {
+      dom.desktopIconStatistics.addEventListener('click', function (e) {
+        if (e.defaultPrevented || Date.now() < Number(dom.desktopIconStatistics.dataset.suppressClickUntil || 0)) {
+          e.preventDefault();
+          return;
+        }
+        openStatisticsWindow(dom.desktopIconStatistics);
       });
     }
 
@@ -10128,8 +11002,10 @@
     loadCustomStyles();
     loadSavedPalette();
     loadSavedMobilePalette();
+    loadAppStats();
     loadAppUses();
     wireEvents();
+    startAppStatsTracking();
     syncTaskbarWindows();
     initTaskbarClock();
     renderClientBrowserInfo();

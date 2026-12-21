@@ -662,17 +662,17 @@ function loadStats() {
       rows += `
         <tr>
           <td><strong>${escapeHtml(catLabel)}</strong></td>
-          <td>${escapeHtml(s.tests_completed)}</td>
-          <td><span class="stats-best-wpm">${escapeHtml(s.best_net_wpm)} WPM</span></td>
-          <td>${escapeHtml(s.avg_net_wpm)} WPM</td>
-          <td>${escapeHtml((s.avg_accuracy * 100).toFixed(1))}%</td>
+          <td data-label="Tests">${escapeHtml(s.tests_completed)}</td>
+          <td data-label="Personal Best"><span class="stats-best-wpm">${escapeHtml(s.best_net_wpm)} WPM</span></td>
+          <td data-label="Avg Speed">${escapeHtml(s.avg_net_wpm)} WPM</td>
+          <td data-label="Avg Accuracy">${escapeHtml((s.avg_accuracy * 100).toFixed(1))}%</td>
         </tr>
       `;
     }
 
     container.innerHTML = `
       <div class="mb-md"><strong>Total Verified Certificates:</strong> ${escapeHtml(data.total_certificates)}</div>
-      <table>
+      <table class="stats-table">
         <thead>
           <tr>
             <th>Category of Thought</th>
