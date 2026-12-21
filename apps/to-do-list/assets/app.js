@@ -318,6 +318,12 @@
     if (toggle) {
       toggle.checked = isEncrypted;
       toggle.disabled = isEncrypted && !isUnlocked;
+      const toggleLabel = toggle.closest('.encrypt-toggle-label');
+      if (toggleLabel) {
+        toggleLabel.title = (isEncrypted && status.kem === 'ML-KEM-512')
+          ? 'Encrypted with ML-KEM-512 + AES-256-GCM'
+          : 'Encrypt my information';
+      }
     }
 
     if (!isUnlocked) {
