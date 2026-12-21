@@ -848,6 +848,12 @@ input[type="checkbox"] {
   border: 1px solid var(--border-subtle);
 }
 
+.inline-return-icon {
+  display: inline-block;
+  vertical-align: -0.15em;
+  margin: 0 0.12rem;
+}
+
 /* Encryption Controls */
 .checkbox-input {
   width: 1rem;

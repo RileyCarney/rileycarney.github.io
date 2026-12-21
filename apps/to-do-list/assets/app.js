@@ -99,6 +99,19 @@
     );
   }
 
+  function createReturnArrowSvg() {
+    return createSvgIcon(
+      '0 0 24 24',
+      14,
+      14,
+      [
+        { d: 'M9 10l-5 5 5 5', strokeWidth: '2' },
+        { d: 'M20 4v7a4 4 0 0 1-4 4H4', strokeWidth: '2' }
+      ],
+      'inline-return-icon'
+    );
+  }
+
   function createCountCheckSvg() {
     return createSvgIcon(
       '0 0 24 24',
@@ -180,7 +193,7 @@
     if (input && input.value !== searchQuery) input.value = searchQuery;
     if (modalInput && modalInput.value !== searchQuery) modalInput.value = searchQuery;
     if (clearBtn) clearBtn.hidden = !hasText;
-    if (modalClearBtn) modalClearBtn.hidden = !hasText;
+    if (modalClearBtn) modalClearBtn.hidden = false;
     if (mobileSearchBtn) mobileSearchBtn.classList.toggle('has-query', hasActiveQuery);
   }
 
@@ -564,13 +577,18 @@
       emptyEl.hidden = visibleFolders.length > 0 || visibleTodos.length > 0;
       if (!emptyEl.hidden) {
         const isMobile = window.matchMedia('(max-width: 760px)').matches;
-        emptyEl.textContent = isSearching
-          ? `No matches for "${searchQuery.trim()}".`
-          : currentFolder
-            ? `No items in "${currentFolder.name}" yet. Add a to-do above or create a subfolder.`
-            : isMobile
-              ? 'No items yet, type and click + to add one'
-              : 'No items yet, type above and click + to add one';
+        emptyEl.textContent = '';
+        if (isSearching) {
+          emptyEl.textContent = `No matches for "${searchQuery.trim()}".`;
+        } else if (currentFolder) {
+          emptyEl.textContent = `No items in "${currentFolder.name}" yet. Add a to-do above or create a subfolder.`;
+        } else if (isMobile) {
+          emptyEl.append('No items yet, type and click +, or press ');
+          emptyEl.appendChild(createReturnArrowSvg());
+          emptyEl.append(' to add one');
+        } else {
+          emptyEl.textContent = 'No items yet, type above and click + to add one';
+        }
       }
     }
 
