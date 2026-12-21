@@ -506,9 +506,12 @@
     if (emptyEl) {
       emptyEl.hidden = visibleFolders.length > 0 || visibleTodos.length > 0;
       if (!emptyEl.hidden) {
+        const isMobile = window.matchMedia('(max-width: 760px)').matches;
         emptyEl.textContent = currentFolder
           ? `No items in "${currentFolder.name}" yet. Add a to-do above or create a subfolder.`
-          : 'No items yet, type above and click + to add one';
+          : isMobile
+            ? 'No items yet, type and click + to add one'
+            : 'No items yet, type above and click + to add one';
       }
     }
 
@@ -1214,6 +1217,7 @@
       } else if (encryptLabel.parentElement !== footerRow) {
         footerRow.appendChild(encryptLabel);
       }
+      renderTodoList();
     };
 
     syncPosition();
