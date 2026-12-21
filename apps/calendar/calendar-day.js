@@ -241,6 +241,11 @@
     return { top: top, height: boxH, totalH: totalH, viewH: viewH, maxScroll: maxScroll };
   }
 
+  function cssVar(name, fallback) {
+    var val = window.getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    return val || fallback;
+  }
+
   function drawMinimap() {
     mmRaf = 0;
     if (!minimap || !mmCtx) return;
@@ -253,17 +258,25 @@
       minimap.height = Math.round(h * dpr);
     }
 
+    var cSurface = cssVar('--d-surface', '#1c1c1c');
+    var cSurface2 = cssVar('--d-surface2', '#262626');
+    var cBorder = cssVar('--d-border', '#555555');
+    var cMuted = cssVar('--d-muted', '#8a8a8a');
+    var cAccent = cssVar('--d-accent', '#4aa3ff');
+    var cAccent2 = cssVar('--d-accent2', '#f0c040');
+    var cEvent = '#4cd97b';
+
     mmCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
     mmCtx.clearRect(0, 0, w, h);
 
     // Base background
-    mmCtx.fillStyle = '#121212';
+    mmCtx.fillStyle = cSurface;
     mmCtx.fillRect(0, 0, w, h);
 
     var gutterW = w >= 68 ? 19 : 14;
-    mmCtx.fillStyle = '#171717';
+    mmCtx.fillStyle = cSurface2;
     mmCtx.fillRect(0, 0, gutterW, h);
-    mmCtx.fillStyle = '#2b2b2b';
+    mmCtx.fillStyle = cBorder;
     mmCtx.fillRect(gutterW, 0, 1, h);
 
     var totalH = Math.max(1, list.scrollHeight);
@@ -287,12 +300,15 @@
       var isHour = startMin % 60 === 0;
 
       // Grid line
-      mmCtx.fillStyle = isHour ? '#353535' : '#202020';
+      mmCtx.save();
+      mmCtx.globalAlpha = isHour ? 0.65 : 0.25;
+      mmCtx.fillStyle = cBorder;
       mmCtx.fillRect(0, Math.round(y), w, 1);
+      mmCtx.restore();
 
       // Subtle hour label in gutter
       if (isHour && (startMin % 180 === 0) && y - lastLabelY >= 11 && y + 8 < h) {
-        mmCtx.fillStyle = '#8a8a8a';
+        mmCtx.fillStyle = cMuted;
         mmCtx.fillText(CC.p2(Math.floor(startMin / 60)), gutterW - 2, Math.max(1, y + 1));
         lastLabelY = y;
       }
@@ -316,33 +332,44 @@
             ch = Math.max(2, innerH);
           }
           var isStop = card.classList.contains('cal-stop');
-          mmCtx.fillStyle = isStop ? 'rgba(74, 163, 255, 0.36)' : 'rgba(76, 217, 123, 0.38)';
+          var isTrip = card.classList.contains('cal-trip');
+          var evColor = isStop ? cAccent : (isTrip ? cAccent2 : cEvent);
+          mmCtx.save();
+          mmCtx.globalAlpha = 0.28;
+          mmCtx.fillStyle = evColor;
           mmCtx.fillRect(contentX, cy, contentW, ch);
-          mmCtx.fillStyle = isStop ? '#4aa3ff' : '#4cd97b';
+          mmCtx.restore();
+          mmCtx.fillStyle = evColor;
           mmCtx.fillRect(contentX, cy, 2, ch);
 
           // Tiny miniature text bars to suggest filled content
           if (ch >= 4 && contentW > 8) {
-            mmCtx.fillStyle = isStop ? 'rgba(170, 215, 255, 0.55)' : 'rgba(180, 240, 200, 0.58)';
+            mmCtx.save();
+            mmCtx.globalAlpha = 0.65;
+            mmCtx.fillStyle = evColor;
             mmCtx.fillRect(contentX + 4, cy + 1.5, Math.min(contentW - 6, Math.max(6, contentW * 0.72)), 1);
             if (ch >= 7) {
-              mmCtx.fillStyle = isStop ? 'rgba(150, 195, 240, 0.35)' : 'rgba(160, 220, 180, 0.38)';
+              mmCtx.globalAlpha = 0.4;
               mmCtx.fillRect(contentX + 4, cy + 3.5, Math.min(contentW - 6, Math.max(4, contentW * 0.48)), 1);
             }
+            mmCtx.restore();
           }
         }
       }
     }
 
     // Bottom edge cap for 23:59
-    mmCtx.fillStyle = '#353535';
+    mmCtx.fillStyle = cBorder;
     mmCtx.fillRect(0, h - 1, w, 1);
 
     // Viewport lens highlight
     var vp = getMinimapViewport(h);
-    mmCtx.fillStyle = 'rgba(96, 165, 250, 0.16)';
+    mmCtx.save();
+    mmCtx.globalAlpha = 0.16;
+    mmCtx.fillStyle = cAccent;
     mmCtx.fillRect(0, vp.top, w, vp.height);
-    mmCtx.strokeStyle = '#60a5fa';
+    mmCtx.restore();
+    mmCtx.strokeStyle = cAccent;
     mmCtx.lineWidth = 1.5;
     mmCtx.strokeRect(0.75, vp.top + 0.75, Math.max(1, w - 1.5), Math.max(1, vp.height - 1.5));
 
@@ -413,6 +440,10 @@
       var ro = new window.ResizeObserver(scheduleMinimap);
       ro.observe(list);
       ro.observe(minimap);
+    }
+    if (window.MutationObserver) {
+      var mo = new window.MutationObserver(scheduleMinimap);
+      mo.observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'data-app-style', 'data-app-fx'] });
     }
   }
 
