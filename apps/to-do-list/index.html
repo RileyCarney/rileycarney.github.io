@@ -23,15 +23,15 @@
           <h1 id="active-folder-heading" class="todo-folder-title" hidden></h1>
         </div>
       </div>
-      <div class="todo-header-controls">
-        <button type="button" id="lock-vault-btn" class="btn btn-secondary btn-xs" hidden>Lock</button>
-      </div>
     </header>
 
     <main>
       <!-- VAULT UNLOCK GATE (visible when encrypted & locked) -->
       <section id="vault-unlock-panel" class="passage-card card-mb" aria-labelledby="vault-unlock-heading" hidden>
-        <h2 id="vault-unlock-heading">Unlock To Do List</h2>
+        <div class="vault-unlock-header">
+          <a href="../" class="app-back-link" title="Back to Apps" aria-label="Back to Apps">&lt; /</a>
+          <h2 id="vault-unlock-heading">Unlock To Do List</h2>
+        </div>
         <form id="vault-unlock-form" class="vault-form-row mt-md">
           <input type="password" id="unlock-passphrase" placeholder="Enter password..." autocomplete="current-password" aria-label="Decryption password">
           <button
@@ -66,26 +66,15 @@
         <form id="add-todo-form" class="todo-toolbar">
           <div class="todo-input-group">
             <a href="../" class="app-back-link" title="Back to Apps" aria-label="Back to Apps">&lt; /</a>
-            <div class="todo-input-wrap">
-              <input
-                type="text"
-                id="new-todo-input"
-                class="todo-input"
-                placeholder=" "
-                aria-label="New to-do item"
-                autocomplete="off"
-                enterkeyhint="enter"
-              >
-              <span class="todo-input-placeholder" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square">
-                  <path d="M12 5v14M5 12h14" />
-                </svg>
-                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter">
-                  <path d="M6 3h8l4 4v14H6V3z" />
-                  <path d="M14 3v4h4" />
-                </svg>
-              </span>
-            </div>
+            <input
+              type="text"
+              id="new-todo-input"
+              class="todo-input"
+              placeholder="+ file name"
+              aria-label="New to-do item"
+              autocomplete="off"
+              enterkeyhint="enter"
+            >
           </div>
           <button
             type="submit"
@@ -100,14 +89,6 @@
           </button>
           <button
             type="button"
-            id="select-all-btn"
-            class="icon-btn btn-secondary"
-            aria-pressed="false"
-            aria-label="Select all"
-            title="Select all"
-          >&forall;</button>
-          <button
-            type="button"
             id="toggle-folder-form-btn"
             class="btn btn-secondary toolbar-btn"
             title="Create a new folder"
@@ -118,6 +99,34 @@
             <span aria-hidden="true">+</span>
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
               <path d="M3 6h6l2 2h10v11H3V6z" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            id="lock-vault-btn"
+            class="icon-btn btn-secondary"
+            title="Lock"
+            aria-label="Lock"
+            hidden
+          >
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+              <path d="M5 11h14v10H5V11z" />
+              <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            id="hotkeys-btn"
+            class="icon-btn icon-btn-muted"
+            title="Keyboard shortcuts"
+            aria-label="Keyboard shortcuts"
+            aria-haspopup="dialog"
+            aria-controls="hotkeys-modal"
+          >
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+              <path d="M2 6h20v12H2V6z" />
+              <path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01" />
+              <path d="M7 14h10" />
             </svg>
           </button>
           <button
@@ -230,14 +239,34 @@
 
       <!-- Inline Disable Encryption Form -->
       <form id="disable-encryption-form" class="encryption-subpanel" hidden>
-        <h3>Disable Encryption</h3>
+        <h3>Remove Password</h3>
         <p class="muted-note">
-          Enter your current password to decrypt your data and return to unencrypted local storage.
+          Enter password to decrypt your data
         </p>
         <div class="vault-form-row mt-sm">
           <input type="password" id="disable-current-pass" placeholder="Current password..." autocomplete="current-password" aria-label="Current password to disable encryption">
-          <button type="submit" class="btn btn-danger-outline">Decrypt &amp; Disable</button>
-          <button type="button" id="cancel-disable-encryption-btn" class="btn btn-secondary">Cancel</button>
+          <button
+            type="submit"
+            class="icon-btn icon-btn-danger"
+            title="Remove Password"
+            aria-label="Remove Password"
+          >
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+              <path d="M5 11h14v10H5V11z" />
+              <path d="M8 11V7a4 4 0 0 1 7.6-1.7" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            id="cancel-disable-encryption-btn"
+            class="icon-btn btn-secondary"
+            title="Cancel"
+            aria-label="Cancel"
+          >
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          </button>
         </div>
       </form>
 
@@ -291,6 +320,82 @@
         <button type="button" id="confirm-reset-vault-btn" class="btn btn-danger-outline">Delete</button>
         <button type="button" id="cancel-reset-vault-btn" class="btn btn-secondary">Cancel</button>
       </div>
+    </div>
+  </div>
+
+  <div
+    id="hotkeys-modal"
+    class="modal-backdrop"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="hotkeys-modal-title"
+    hidden
+  >
+    <div class="modal-box hotkeys-modal-box">
+      <div class="hotkeys-modal-header">
+        <h2 id="hotkeys-modal-title" class="hotkeys-modal-title">Hotkeys</h2>
+        <button
+          type="button"
+          id="close-hotkeys-modal-btn"
+          class="icon-btn icon-btn-muted hotkeys-close-btn"
+          aria-label="Close hotkeys"
+          title="Close"
+        >
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18" />
+          </svg>
+        </button>
+      </div>
+      <ul class="hotkeys-list">
+        <li class="hotkey-row">
+          <span class="hotkey-keys">
+            <kbd>ctrl</kbd><span aria-hidden="true">+</span><kbd>shift</kbd><span aria-hidden="true">+</span><kbd>a</kbd><span aria-hidden="true">:</span>
+          </span>
+          <span class="hotkey-action" aria-label="Select all folders and files">
+            <span class="hotkey-math-icon" aria-hidden="true">&forall;</span>
+            <svg class="hotkey-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+              <path d="M3 6h6l2 2h10v11H3V6z" />
+            </svg>
+            <svg class="hotkey-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+              <path d="M6 3h8l4 4v14H6V3z" />
+              <path d="M14 3v4h4" />
+            </svg>
+          </span>
+        </li>
+        <li class="hotkey-row">
+          <span class="hotkey-keys">
+            <kbd>ctrl</kbd><span aria-hidden="true">+</span><kbd>a</kbd><span aria-hidden="true">:</span>
+          </span>
+          <span class="hotkey-action" aria-label="Select all folders and files">
+            <span class="hotkey-math-icon" aria-hidden="true">&forall;</span>
+            <svg class="hotkey-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+              <path d="M3 6h6l2 2h10v11H3V6z" />
+            </svg>
+            <svg class="hotkey-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+              <path d="M6 3h8l4 4v14H6V3z" />
+              <path d="M14 3v4h4" />
+            </svg>
+          </span>
+        </li>
+        <li class="hotkey-row">
+          <span class="hotkey-keys">
+            <kbd>del</kbd><span aria-hidden="true">:</span>
+          </span>
+          <span class="hotkey-action" aria-label="Delete selected folders or files">
+            <svg class="hotkey-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+              <path d="M5 12h14" />
+            </svg>
+            <svg class="hotkey-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+              <path d="M3 6h6l2 2h10v11H3V6z" />
+            </svg>
+            <span class="hotkey-sep" aria-hidden="true">/</span>
+            <svg class="hotkey-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+              <path d="M6 3h8l4 4v14H6V3z" />
+              <path d="M14 3v4h4" />
+            </svg>
+          </span>
+        </li>
+      </ul>
     </div>
   </div>
 
