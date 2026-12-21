@@ -239,6 +239,7 @@
                     <div id="menu-app-sort" class="menu-dropdown toolbar-menu-dropdown" role="menu" hidden>
                       <button type="button" class="menu-action" role="menuitemradio" data-sort-key="name" aria-checked="true">Name</button>
                       <button type="button" class="menu-action" role="menuitemradio" data-sort-key="size" aria-checked="false">Size</button>
+                      <button type="button" class="menu-action" role="menuitemradio" data-sort-key="uses" aria-checked="false">Uses</button>
                       <button type="button" class="menu-action" role="menuitemradio" data-sort-key="slug" aria-checked="false">Slug</button>
                       <button type="button" class="menu-action" role="menuitemradio" data-sort-key="latency" aria-checked="false">Latency</button>
                       <hr class="menu-sep" />
@@ -603,6 +604,28 @@
 
     <div class="taskbar-tray">
       <span id="taskbar-clock" class="taskbar-clock mono">--:--</span>
+    </div>
+  </div>
+
+  <!-- Right-Click Context Menu -->
+  <div id="context-menu" class="menu-dropdown context-menu" role="menu" aria-label="Page Context Menu" hidden>
+    <div class="menu-submenu-wrap">
+      <button
+        type="button"
+        class="menu-action menu-submenu-trigger"
+        role="menuitem"
+        aria-haspopup="true"
+        aria-expanded="false"
+        aria-controls="context-submenu-sort"
+      >
+        <span>Sort by</span>
+        <span class="menu-arrow" aria-hidden="true">&#9656;</span>
+      </button>
+      <div id="context-submenu-sort" class="menu-dropdown menu-submenu" role="menu" hidden>
+        <button type="button" class="menu-action" role="menuitemradio" data-context-sort-key="name" aria-checked="true">Name</button>
+        <button type="button" class="menu-action" role="menuitemradio" data-context-sort-key="size" aria-checked="false">Size</button>
+        <button type="button" class="menu-action" role="menuitemradio" data-context-sort-key="uses" aria-checked="false">Uses</button>
+      </div>
     </div>
   </div>
 

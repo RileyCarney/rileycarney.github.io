@@ -1161,6 +1161,24 @@ body.is-window-interacting iframe {
   min-width: 120px;
 }
 
+.context-menu {
+  position: fixed;
+  top: 0;
+  left: 0;
+  min-width: 150px;
+  z-index: 950;
+}
+
+.context-menu.is-flip-x .menu-submenu {
+  left: auto;
+  right: 100%;
+}
+
+.context-menu.is-flip-y .menu-submenu {
+  top: auto;
+  bottom: -2px;
+}
+
 .menu-sep {
   border: 0;
   border-top: 1px solid var(--d-border);
