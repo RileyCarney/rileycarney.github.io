@@ -50,83 +50,85 @@
       <div class="notebook-holes" aria-hidden="true"></div>
       <div class="notebook-margin-line" aria-hidden="true"></div>
 
-      <header class="notebook-header">
-        <nav class="pencil-nav" aria-label="Main Menu">
-          <button type="button" class="nav-btn active" data-tab="test" aria-current="page">
-            <span class="nav-label">Typing Test</span>
-            <svg class="pencil-circle" viewBox="0 0 220 76" preserveAspectRatio="none" aria-hidden="true">
-              <path class="pencil-circle-path" pathLength="1" vector-effect="non-scaling-stroke"
-                    d="M 186 22 C 152 7, 46 8, 19 27 C 4 38, 13 62, 64 67 C 122 72, 194 63, 208 42 C 216 28, 194 15, 150 16" />
-            </svg>
-          </button>
-
-          <button type="button" class="nav-btn" data-tab="thoughts">
-            <span class="nav-label">Typing Thoughts</span>
-            <svg class="pencil-circle" viewBox="0 0 220 76" preserveAspectRatio="none" aria-hidden="true">
-              <path class="pencil-circle-path" pathLength="1" vector-effect="non-scaling-stroke"
-                    d="M 34 20 C 78 6, 178 9, 203 28 C 217 40, 202 63, 148 68 C 90 73, 20 62, 11 41 C 5 26, 28 15, 76 15" />
-            </svg>
-          </button>
-
-          <button type="button" class="nav-btn" data-tab="settings">
-            <span class="nav-label">Settings</span>
-            <svg class="pencil-circle" viewBox="0 0 220 76" preserveAspectRatio="none" aria-hidden="true">
-              <path class="pencil-circle-path" pathLength="1" vector-effect="non-scaling-stroke"
-                    d="M 38 19 C 88 6, 182 10, 205 29 C 218 41, 198 64, 144 68 C 84 72, 18 60, 12 39 C 8 24, 34 14, 84 14" />
-            </svg>
-          </button>
-        </nav>
-      </header>
-
       <main>
+        <div class="test-toolbar">
+          <button
+            type="button"
+            class="toolbar-icon-btn"
+            data-tab="thoughts"
+            aria-label="Typing Thoughts"
+            aria-pressed="false"
+            title="Typing Thoughts"
+          >
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+              <path d="M7 16.5a4 4 0 0 1-1.3-7.78 4.5 4.5 0 0 1 8.5-1.56 3.8 3.8 0 0 1 4.88 3.12A3.5 3.5 0 0 1 17.5 17H8.5c-.5 0-1-.18-1.5-.5Z" />
+              <circle cx="6.2" cy="19.6" r="1.2" />
+              <circle cx="3.8" cy="21.4" r="0.7" />
+            </svg>
+          </button>
+
+          <div class="category-dropdown" id="category-dropdown">
+            <button
+              type="button"
+              id="category-dropdown-btn"
+              class="category-dropdown-btn"
+              aria-haspopup="listbox"
+              aria-expanded="false"
+              aria-controls="category-dropdown-panel"
+            >
+              <span class="category-dropdown-prefix">Category:</span>
+              <span id="category-dropdown-label">Literature</span>
+              <span class="category-dropdown-caret" aria-hidden="true">&#9662;</span>
+            </button>
+            <div id="category-dropdown-panel" class="category-dropdown-panel" hidden>
+              <div class="category-search-wrap">
+                <input
+                  type="text"
+                  id="category-search-input"
+                  class="category-search-input"
+                  placeholder="Search category..."
+                  aria-label="Search categories"
+                  autocomplete="off"
+                >
+              </div>
+              <ul id="category-dropdown-list" class="category-dropdown-list" role="listbox" aria-label="Category options"></ul>
+              <div id="category-dropdown-empty" class="category-dropdown-empty" hidden>No matching categories</div>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            class="toolbar-icon-btn"
+            data-tab="settings"
+            aria-label="Settings"
+            aria-pressed="false"
+            title="Settings"
+          >
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 .99-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51.99H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
+            </svg>
+          </button>
+
+          <div class="new-test-wrap" id="new-test-wrap">
+            <button type="button" id="new-passage-btn" class="btn">New Test</button>
+            <span class="btn-shortcut" aria-label="Ctrl + Enter">
+              <kbd class="keycap">Ctrl</kbd>
+              <span class="keycap-plus" aria-hidden="true">+</span>
+              <kbd class="keycap keycap-icon" aria-hidden="true">
+                <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                  <path d="M13 3v6a2 2 0 0 1-2 2H3" />
+                  <path d="M6 8l-3 3 3 3" />
+                </svg>
+              </kbd>
+            </span>
+          </div>
+        </div>
+
         <!-- TAB 1: TYPING TEST -->
         <section id="tab-test" class="tab-content active">
           <div class="test-layout">
             <div class="test-main">
-              <div class="test-toolbar">
-                <div class="category-dropdown" id="category-dropdown">
-                  <button
-                    type="button"
-                    id="category-dropdown-btn"
-                    class="category-dropdown-btn"
-                    aria-haspopup="listbox"
-                    aria-expanded="false"
-                    aria-controls="category-dropdown-panel"
-                  >
-                    <span class="category-dropdown-prefix">Category:</span>
-                    <span id="category-dropdown-label">Literature</span>
-                    <span class="category-dropdown-caret" aria-hidden="true">&#9662;</span>
-                  </button>
-                  <div id="category-dropdown-panel" class="category-dropdown-panel" hidden>
-                    <div class="category-search-wrap">
-                      <input
-                        type="text"
-                        id="category-search-input"
-                        class="category-search-input"
-                        placeholder="Search category..."
-                        aria-label="Search categories"
-                        autocomplete="off"
-                      >
-                    </div>
-                    <ul id="category-dropdown-list" class="category-dropdown-list" role="listbox" aria-label="Category options"></ul>
-                    <div id="category-dropdown-empty" class="category-dropdown-empty" hidden>No matching categories</div>
-                  </div>
-                </div>
-                <div class="new-test-wrap">
-                  <button type="button" id="new-passage-btn" class="btn">New Test</button>
-                  <span class="btn-shortcut" aria-label="Ctrl + Enter">
-                    <kbd class="keycap">Ctrl</kbd>
-                    <span class="keycap-plus" aria-hidden="true">+</span>
-                    <kbd class="keycap keycap-icon" aria-hidden="true">
-                      <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
-                        <path d="M13 3v6a2 2 0 0 1-2 2H3" />
-                        <path d="M6 8l-3 3 3 3" />
-                      </svg>
-                    </kbd>
-                  </span>
-                </div>
-              </div>
-
               <!-- Passage Viewport -->
               <div class="passage-card" id="passage-container">
                 <div class="passage-meta">

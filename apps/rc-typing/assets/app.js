@@ -213,64 +213,74 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 // --- Tab Navigation ---
+function switchTab(targetTab) {
+  resetTestState();
+  if (currentPassage) {
+    renderPassageText(currentPassage.text);
+    focusHint.innerText = 'Click inside or start typing to begin test';
+  }
+  resetThoughtComposerTimer();
+
+  document.querySelectorAll('.toolbar-icon-btn[data-tab]').forEach(b => {
+    const isActive = b.dataset.tab === targetTab;
+    b.classList.toggle('active', isActive);
+    b.setAttribute('aria-pressed', String(isActive));
+    if (isActive) {
+      b.setAttribute('aria-current', 'page');
+    } else {
+      b.removeAttribute('aria-current');
+    }
+  });
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+
+  document.getElementById(`tab-${targetTab}`)?.classList.add('active');
+
+  const isTest = targetTab === 'test';
+  if (!isTest) closeCategoryDropdown();
+  if (categoryDropdown) categoryDropdown.hidden = !isTest;
+  const newTestWrap = document.getElementById('new-test-wrap');
+  if (newTestWrap) newTestWrap.hidden = !isTest;
+
+  const testDock = document.getElementById('test-stats-dock');
+  if (testDock) {
+    testDock.classList.toggle('active', isTest);
+    testDock.hidden = !isTest;
+  }
+  document.documentElement.classList.toggle('test-tab-active', isTest);
+  document.body.classList.toggle('test-tab-active', isTest);
+
+  const isThoughts = targetTab === 'thoughts';
+  if (fileExplorerSidebar) {
+    fileExplorerSidebar.hidden = !isThoughts;
+  }
+  const thoughtsDock = document.getElementById('thoughts-stats-dock');
+  if (thoughtsDock) {
+    thoughtsDock.classList.toggle('active', isThoughts);
+    thoughtsDock.hidden = !isThoughts;
+  }
+  document.documentElement.classList.toggle('thoughts-tab-active', isThoughts);
+  document.body.classList.toggle('thoughts-tab-active', isThoughts);
+
+  if (isThoughts) {
+    loadFiles();
+    const vaultStatus = engine.getDataVaultStatus();
+    if (vaultStatus.unlocked) {
+      document.getElementById('thought-input')?.focus();
+    } else {
+      document.getElementById('file-vault-passphrase')?.focus();
+    }
+  }
+  if (targetTab === 'settings') {
+    loadSettings();
+    loadStats();
+  }
+}
+
 function setupTabs() {
-  document.querySelectorAll('.nav-btn').forEach(btn => {
+  document.querySelectorAll('.toolbar-icon-btn[data-tab]').forEach(btn => {
     btn.addEventListener('click', () => {
-      if (btn.classList.contains('active')) return;
-
-      resetTestState();
-      if (currentPassage) {
-        renderPassageText(currentPassage.text);
-        focusHint.innerText = 'Click inside or start typing to begin test';
-      }
-      resetThoughtComposerTimer();
-
-      document.querySelectorAll('.nav-btn').forEach(b => {
-        b.classList.remove('active');
-        b.removeAttribute('aria-current');
-      });
-      document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
-
-      btn.classList.add('active');
-      btn.setAttribute('aria-current', 'page');
-      const tabId = `tab-${btn.dataset.tab}`;
-      document.getElementById(tabId).classList.add('active');
-
-      const isTest = btn.dataset.tab === 'test';
-      if (!isTest) closeCategoryDropdown();
-      const testDock = document.getElementById('test-stats-dock');
-      if (testDock) {
-        testDock.classList.toggle('active', isTest);
-        testDock.hidden = !isTest;
-      }
-      document.documentElement.classList.toggle('test-tab-active', isTest);
-      document.body.classList.toggle('test-tab-active', isTest);
-
-      const isThoughts = btn.dataset.tab === 'thoughts';
-      if (fileExplorerSidebar) {
-        fileExplorerSidebar.hidden = !isThoughts;
-      }
-      const thoughtsDock = document.getElementById('thoughts-stats-dock');
-      if (thoughtsDock) {
-        thoughtsDock.classList.toggle('active', isThoughts);
-        thoughtsDock.hidden = !isThoughts;
-      }
-      document.documentElement.classList.toggle('thoughts-tab-active', isThoughts);
-      document.body.classList.toggle('thoughts-tab-active', isThoughts);
-
-      if (isThoughts) {
-        loadFiles();
-        const vaultStatus = engine.getDataVaultStatus();
-        if (vaultStatus.unlocked) {
-          document.getElementById('thought-input')?.focus();
-        } else {
-          document.getElementById('file-vault-passphrase')?.focus();
-        }
-      }
-      if (btn.dataset.tab === 'settings') {
-        loadSettings();
-        loadStats();
-      }
+      const nextTab = btn.classList.contains('active') ? 'test' : btn.dataset.tab;
+      switchTab(nextTab);
     });
   });
 }

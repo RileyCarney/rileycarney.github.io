@@ -473,6 +473,42 @@ h3 {
   display: inline-block;
 }
 
+.toolbar-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.2rem;
+  height: 2.2rem;
+  background: rgba(255, 254, 249, 0.92);
+  color: var(--text-main);
+  border: 1.5px solid var(--border);
+  border-radius: 12px 4px 10px 4px / 4px 10px 4px 12px;
+  padding: 0;
+  cursor: pointer;
+  box-shadow: 1.5px 2px 0 rgba(38, 34, 29, 0.16);
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+.toolbar-icon-btn:hover {
+  background: #fffdf6;
+  border-color: var(--accent-hover);
+}
+
+.toolbar-icon-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.toolbar-icon-btn.active {
+  background: var(--accent);
+  color: #fbf7ec;
+  border-color: var(--accent-hover);
+}
+
+.toolbar-icon-btn.active:hover {
+  background: var(--accent-hover);
+}
+
 .category-dropdown-btn {
   display: inline-flex;
   align-items: center;
