@@ -552,6 +552,9 @@
       gap: 4px;
       margin-left: auto;
     }
+    .chrome-palette-btn {
+      padding: 6px 9px;
+    }
     .color-chip {
       position: relative;
       display: inline-flex;
@@ -600,6 +603,121 @@
     .chrome-palette-reset {
       padding: 4px 8px;
       font-size: 10.5px;
+    }
+
+    /* Color Palette Modal */
+    #palette-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 10000;
+      background: rgba(0, 0, 0, 0.84);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    #palette-modal.open { display: flex; }
+    .palette-inner {
+      background-color: #0a0a0a;
+      background-image:
+        radial-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 0),
+        linear-gradient(180deg, #141414 0%, #050505 100%);
+      background-size: 16px 16px, 100% 100%;
+      border: 1.5px solid #525252;
+      border-top: 6px solid #ffffff;
+      border-radius: var(--d-radius);
+      max-width: 440px;
+      width: 100%;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: var(--d-shadow);
+      color: var(--d-text);
+    }
+    .palette-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 18px;
+      border-bottom: 1.5px solid var(--d-border);
+      background: #0d0d0d;
+    }
+    .palette-header strong {
+      font-family: var(--d-font-head);
+      font-size: 15px;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      color: #ffffff;
+    }
+    .palette-list {
+      list-style: none;
+      margin: 0;
+      padding: 12px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      overflow-y: auto;
+    }
+    .palette-row {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 12px;
+      background: linear-gradient(180deg, #1b1b1b 0%, #101010 100%);
+      border: 1.5px solid #3f3f3f;
+      border-radius: var(--d-radius);
+      cursor: pointer;
+      transition: border-color 0.14s, background 0.14s;
+    }
+    .palette-row:hover,
+    .palette-row:focus-within {
+      border-color: #ffffff;
+      background: linear-gradient(180deg, #272727 0%, #161616 100%);
+    }
+    .palette-row-name {
+      font-family: var(--d-font-body);
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #f5f5f5;
+    }
+    .palette-row-control {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .palette-row-hex {
+      font-family: var(--d-font-mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #cfcfcf;
+      text-transform: uppercase;
+      font-variant-numeric: tabular-nums;
+    }
+    .palette-row-dot {
+      width: 22px;
+      height: 22px;
+      border-radius: 2px;
+      border: 1.5px solid rgba(255, 255, 255, 0.45);
+      flex-shrink: 0;
+    }
+    .palette-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 18px;
+      border-top: 1.5px solid var(--d-border);
+      background: #0d0d0d;
+    }
+    .palette-action-btn {
+      padding: 8px 14px;
+      min-width: 44px;
+      justify-content: center;
     }
 
     /* Gallery Global Color Style Bar */
@@ -1402,6 +1520,32 @@
 
   <button id="restore-chrome-btn" title="Show Controls">▲</button>
   <div id="export-toast" role="status" aria-live="polite"></div>
+
+  <!-- ========================================================================
+       COLOR PALETTE MODAL
+       ======================================================================== -->
+  <div id="palette-modal" role="dialog" aria-modal="true" aria-label="Customize Dashboard Colors">
+    <div class="palette-inner">
+      <div class="palette-header">
+        <strong>Customize Colors</strong>
+        <button type="button" class="chrome-btn chrome-palette-reset" id="btn-palette-reset" title="Reset colors to default">↺ Reset</button>
+      </div>
+      <ul class="palette-list" id="palette-list"></ul>
+      <div class="palette-footer">
+        <button type="button" class="chrome-btn chrome-btn-export palette-action-btn" id="btn-palette-confirm" title="Confirm color changes" aria-label="Confirm color changes">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="20 6 9 17 4 12"></polyline>
+          </svg>
+        </button>
+        <button type="button" class="chrome-btn palette-action-btn" id="btn-palette-cancel" title="Cancel color changes" aria-label="Cancel color changes">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
 
   <!-- ========================================================================
        BROWSE ALL 100 MODAL
@@ -2733,72 +2877,102 @@
     const consoleHandle = document.getElementById('console-handle');
     const restoreBtn = document.getElementById('restore-chrome-btn');
     const chromePaletteEl = document.getElementById('chrome-palette');
+    const paletteModal = document.getElementById('palette-modal');
+    const paletteListEl = document.getElementById('palette-list');
+    const paletteResetBtn = document.getElementById('btn-palette-reset');
+    const paletteConfirmBtn = document.getElementById('btn-palette-confirm');
+    const paletteCancelBtn = document.getElementById('btn-palette-cancel');
     const galleryColorStyleEl = document.getElementById('gallery-color-style');
     const galleryColorSwatchesEl = document.getElementById('gallery-color-swatches');
 
-    const chromeColorControls = {};
-    let chromeResetBtn = null;
+    const paletteDraftControls = {};
+    let draftColors = {};
+    let chromePaletteBtn = null;
     let colorRenderRaf = null;
 
     function initChromePalette() {
       chromePaletteEl.innerHTML = '';
+      chromePaletteBtn = document.createElement('button');
+      chromePaletteBtn.type = 'button';
+      chromePaletteBtn.id = 'btn-open-palette';
+      chromePaletteBtn.className = 'chrome-btn chrome-palette-btn';
+      chromePaletteBtn.title = 'Customize Dashboard Colors';
+      chromePaletteBtn.setAttribute('aria-label', 'Customize Dashboard Colors');
+      chromePaletteBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"></circle><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"></circle><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"></circle><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"></circle><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"></path></svg>';
+      chromePaletteBtn.addEventListener('click', openPaletteModal);
+      chromePaletteEl.appendChild(chromePaletteBtn);
+
+      paletteListEl.innerHTML = '';
       COLOR_TOKENS.forEach(tok => {
+        const li = document.createElement('li');
         const label = document.createElement('label');
-        label.className = 'color-chip';
+        label.className = 'palette-row';
         label.title = `Click to customize ${tok.label} color`;
 
-        const dot = document.createElement('span');
-        dot.className = 'color-chip-dot';
+        const name = document.createElement('span');
+        name.className = 'palette-row-name';
+        name.textContent = tok.label;
 
-        const text = document.createElement('span');
-        text.className = 'color-chip-label';
-        text.textContent = tok.short;
+        const control = document.createElement('span');
+        control.className = 'palette-row-control';
+
+        const hexEl = document.createElement('span');
+        hexEl.className = 'palette-row-hex';
+
+        const dot = document.createElement('span');
+        dot.className = 'palette-row-dot';
 
         const input = document.createElement('input');
         input.type = 'color';
         input.className = 'color-chip-input';
         input.setAttribute('aria-label', `${tok.label} color`);
-        input.addEventListener('input', e => updateActivePresetColor(tok.key, e.target.value));
+        input.addEventListener('input', e => {
+          draftColors[tok.key] = e.target.value;
+          syncPaletteDraft();
+        });
 
-        label.append(dot, text, input);
-        chromePaletteEl.appendChild(label);
-        chromeColorControls[tok.key] = { label, dot, input, tok };
+        control.append(hexEl, dot);
+        label.append(name, control, input);
+        li.appendChild(label);
+        paletteListEl.appendChild(li);
+        paletteDraftControls[tok.key] = { label, dot, hexEl, input, tok };
       });
 
-      chromeResetBtn = document.createElement('button');
-      chromeResetBtn.type = 'button';
-      chromeResetBtn.id = 'btn-reset-colors';
-      chromeResetBtn.className = 'chrome-btn chrome-palette-reset';
-      chromeResetBtn.textContent = '↺';
-      chromeResetBtn.title = 'Reset current dashboard colors to default';
-      chromeResetBtn.addEventListener('click', () => {
-        resetPresetColors(currentIndex);
-        renderPreset(currentIndex, false);
-        showExportToast(`Reset colors for ${PRESETS[currentIndex].name}`);
+      paletteResetBtn.addEventListener('click', () => {
+        const orig = ORIGINAL_COLORS[currentIndex];
+        COLOR_TOKENS.forEach(tok => { draftColors[tok.key] = orig[tok.key]; });
+        syncPaletteDraft();
       });
-      chromePaletteEl.appendChild(chromeResetBtn);
+
+      paletteConfirmBtn.addEventListener('click', confirmPaletteModal);
+      paletteCancelBtn.addEventListener('click', closePaletteModal);
+      paletteModal.addEventListener('click', e => {
+        if (e.target === paletteModal) closePaletteModal();
+      });
     }
 
-    function syncChromePalette() {
+    function openPaletteModal() {
       const t = PRESETS[currentIndex].theme;
-      COLOR_TOKENS.forEach(tok => {
-        const ctrl = chromeColorControls[tok.key];
-        if (!ctrl) return;
-        const val = t[tok.key];
-        const hex = toHexColor(val);
-        ctrl.dot.style.background = val;
-        if (ctrl.input.value !== hex) ctrl.input.value = hex;
-        ctrl.label.title = `${tok.label}: ${val} (click to edit)`;
-      });
-      if (chromeResetBtn) chromeResetBtn.disabled = !isPresetCustomized(currentIndex);
+      draftColors = {};
+      COLOR_TOKENS.forEach(tok => { draftColors[tok.key] = t[tok.key]; });
+      syncPaletteDraft();
+      paletteModal.classList.add('open');
     }
 
-    function updateActivePresetColor(key, value) {
+    function closePaletteModal() {
+      paletteModal.classList.remove('open');
+    }
+
+    function confirmPaletteModal() {
       const p = PRESETS[currentIndex], t = p.theme;
-      t[key] = value;
-      const tok = COLOR_TOKENS.find(item => item.key === key);
-      if (tok) stage.style.setProperty(tok.cssVar, value);
-      if (key === 'border') stage.style.setProperty('--d-grid-line', value);
+      COLOR_TOKENS.forEach(tok => {
+        if (draftColors[tok.key] !== undefined) {
+          t[tok.key] = draftColors[tok.key];
+          stage.style.setProperty(tok.cssVar, t[tok.key]);
+          if (tok.key === 'border') stage.style.setProperty('--d-grid-line', t[tok.key]);
+        }
+      });
+      closePaletteModal();
       syncChromePalette();
 
       if (colorRenderRaf) cancelAnimationFrame(colorRenderRaf);
@@ -2817,6 +2991,34 @@
         });
         scheduleFit();
       });
+      showExportToast(`Updated colors for ${p.name}`);
+    }
+
+    function syncPaletteDraft() {
+      const orig = ORIGINAL_COLORS[currentIndex];
+      let hasDiff = false;
+      COLOR_TOKENS.forEach(tok => {
+        const ctrl = paletteDraftControls[tok.key];
+        if (!ctrl) return;
+        const val = draftColors[tok.key];
+        const hex = toHexColor(val);
+        if (val !== orig[tok.key]) hasDiff = true;
+        ctrl.dot.style.background = val;
+        ctrl.hexEl.textContent = hex;
+        if (ctrl.input.value !== hex) ctrl.input.value = hex;
+        ctrl.label.title = `${tok.label}: ${val} (click to edit)`;
+      });
+      if (paletteResetBtn) paletteResetBtn.disabled = !hasDiff;
+    }
+
+    function syncChromePalette() {
+      if (chromePaletteBtn) {
+        const customized = isPresetCustomized(currentIndex);
+        chromePaletteBtn.classList.toggle('active', customized);
+        chromePaletteBtn.title = customized
+          ? 'Customize Dashboard Colors (modified)'
+          : 'Customize Dashboard Colors';
+      }
     }
 
     let fitRaf = null;
@@ -3984,6 +4186,10 @@ ${categorySections}
 
     // Keyboard Shortcuts
     document.addEventListener('keydown', e => {
+      if (paletteModal.classList.contains('open')) {
+        if (e.key === 'Escape') closePaletteModal();
+        return;
+      }
       if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') {
         if (e.key === 'Escape') galleryModal.classList.remove('open');
         return;

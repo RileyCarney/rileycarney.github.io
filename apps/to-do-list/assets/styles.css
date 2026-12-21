@@ -867,6 +867,7 @@ input[type="checkbox"] {
 
   .todo-toolbar {
     flex-wrap: wrap;
+    justify-content: space-between;
   }
 
   .todo-input-group {
@@ -874,14 +875,10 @@ input[type="checkbox"] {
   }
 
   .todo-toolbar > button {
-    flex: 1 1 0;
-    width: auto;
-    min-width: 0;
+    flex: 0 0 2.75rem;
+    width: 2.75rem;
     height: 2.75rem;
-  }
-
-  .toolbar-btn {
-    padding: 0 0.5rem;
+    padding: 0;
   }
 
   .folder-create-bar {
@@ -894,7 +891,8 @@ input[type="checkbox"] {
 }
 
 @media (max-width: 760px), (hover: none) and (pointer: coarse) {
-  #hotkeys-btn {
+  #hotkeys-btn,
+  .app-back-link {
     display: none;
   }
 }
