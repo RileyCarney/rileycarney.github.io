@@ -2315,10 +2315,26 @@ button.retro-tag-btn.is-active {
 }
 
 .desktop-icon:hover .desktop-icon-label,
-.desktop-icon:focus-visible .desktop-icon-label {
+.desktop-icon:focus-visible .desktop-icon-label,
+.desktop-icon.is-selected .desktop-icon-label {
   background: var(--d-accent);
   color: #ffffff;
   border-color: var(--d-accent);
+}
+
+.desktop-icon.is-selected .desktop-icon-art {
+  outline: 2px solid var(--d-accent);
+  outline-offset: 2px;
+  background: var(--d-surface2);
+}
+
+.desktop-marquee {
+  position: fixed;
+  z-index: 9;
+  pointer-events: none;
+  border: 1px dashed var(--d-accent);
+  background: rgba(0, 0, 238, 0.14);
+  background: color-mix(in srgb, var(--d-accent) 18%, transparent);
 }
 
 .desktop-icon:active .desktop-icon-art {
@@ -2776,6 +2792,13 @@ html[data-app-style="midnight"] .desktop-icon:active .desktop-icon-art {
   background: var(--d-surface2);
 }
 
+html[data-app-style="midnight"] .desktop-icon.is-selected .desktop-icon-art {
+  border: 1px solid var(--d-accent);
+  box-shadow:
+    0 0 0 2px var(--d-accent),
+    0 6px 16px rgba(2, 6, 23, 0.45);
+}
+
 html[data-app-style="midnight"] .desktop-icon-label {
   border-radius: 999px;
   padding: 2px 7px;
@@ -2961,6 +2984,13 @@ html[data-app-style="emerald"] .desktop-icon-art {
 html[data-app-style="emerald"] .desktop-icon:active .desktop-icon-art {
   border: 1px solid var(--d-accent);
   background: var(--d-surface2);
+}
+
+html[data-app-style="emerald"] .desktop-icon.is-selected .desktop-icon-art {
+  border: 1px solid var(--d-accent);
+  box-shadow:
+    0 0 0 1px var(--d-accent),
+    0 0 14px rgba(16, 185, 129, 0.35);
 }
 
 html[data-app-style="emerald"] .desktop-icon-label {
@@ -3156,6 +3186,13 @@ html[data-app-style="editorial"] .desktop-icon:active .desktop-icon-art {
   border: 2px solid var(--d-accent);
   background: var(--d-surface2);
   box-shadow: 1px 1px 0 var(--d-border);
+}
+
+html[data-app-style="editorial"] .desktop-icon.is-selected .desktop-icon-art {
+  border: 2px solid var(--d-accent);
+  box-shadow:
+    0 0 0 2px var(--d-accent),
+    3px 3px 0 var(--d-border);
 }
 
 html[data-app-style="editorial"] .desktop-icon-label {

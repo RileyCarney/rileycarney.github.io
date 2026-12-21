@@ -1611,6 +1611,9 @@
         bindDesktopIconDrag(btn);
       }
     });
+    if (typeof syncDesktopIconSelectionDom === 'function') {
+      syncDesktopIconSelectionDom();
+    }
   }
 
   const openAppWindows = new Map();
@@ -5384,6 +5387,168 @@
   }
 
   let bindDesktopIconDrag = null;
+  let openAppsHubWindowFn = null;
+  const selectedDesktopIcons = new Set();
+
+  function getDesktopIcons() {
+    return Array.from(document.querySelectorAll('.desktop-icon[id]'));
+  }
+
+  function syncDesktopIconSelectionDom() {
+    getDesktopIcons().forEach(function (icon) {
+      icon.classList.toggle('is-selected', selectedDesktopIcons.has(icon.id));
+    });
+  }
+
+  function clearDesktopSelection() {
+    if (selectedDesktopIcons.size === 0) return;
+    selectedDesktopIcons.clear();
+    syncDesktopIconSelectionDom();
+  }
+
+  function setDesktopSelection(ids) {
+    selectedDesktopIcons.clear();
+    ids.forEach(function (id) {
+      selectedDesktopIcons.add(id);
+    });
+    syncDesktopIconSelectionDom();
+  }
+
+  function openSelectedDesktopIcons() {
+    const iconsToOpen = getDesktopIcons().filter(function (icon) {
+      return selectedDesktopIcons.has(icon.id);
+    });
+    if (iconsToOpen.length === 0) return;
+
+    const useSingleLayout = iconsToOpen.length === 1;
+    iconsToOpen.forEach(function (icon) {
+      if (icon === dom.desktopIconApps) {
+        if (typeof openAppsHubWindowFn === 'function') {
+          openAppsHubWindowFn(icon);
+        }
+      } else if (icon === dom.desktopIconMobile) {
+        openMobileWindow(icon);
+      } else if (icon.hasAttribute('data-app-slug')) {
+        const slug = icon.getAttribute('data-app-slug');
+        openAppWindow(slug, { pushUpFrom: icon, use10PctPadding: useSingleLayout });
+      } else if (icon.tagName === 'A' && icon.href) {
+        window.open(icon.href, '_blank', 'noopener,noreferrer');
+      }
+    });
+  }
+
+  function isDesktopBackgroundTarget(target) {
+    if (!target || typeof target.closest !== 'function') return false;
+    return !target.closest(
+      '.desktop-icon, #retro-win-frame, .app-win-frame, .retro-taskbar, ' +
+      '.menu-dropdown, .about-modal-backdrop, .cal-popup, .cal-win, ' +
+      'button, a, input, textarea, select, label'
+    );
+  }
+
+  function initDesktopMarqueeSelection() {
+    const marqueeEl = document.createElement('div');
+    marqueeEl.className = 'desktop-marquee';
+    marqueeEl.setAttribute('aria-hidden', 'true');
+    marqueeEl.hidden = true;
+    document.body.appendChild(marqueeEl);
+
+    let dragState = null;
+    let suppressDeselectClickUntil = 0;
+
+    const updateMarquee = function (clientX, clientY) {
+      if (!dragState) return;
+      const left = Math.min(dragState.startX, clientX);
+      const top = Math.min(dragState.startY, clientY);
+      const right = Math.max(dragState.startX, clientX);
+      const bottom = Math.max(dragState.startY, clientY);
+
+      marqueeEl.style.left = left + 'px';
+      marqueeEl.style.top = top + 'px';
+      marqueeEl.style.width = (right - left) + 'px';
+      marqueeEl.style.height = (bottom - top) + 'px';
+
+      const nextSelection = new Set(dragState.baseSelection);
+      getDesktopIcons().forEach(function (icon) {
+        const rect = icon.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return;
+        const intersects = !(
+          rect.right < left ||
+          rect.left > right ||
+          rect.bottom < top ||
+          rect.top > bottom
+        );
+        if (intersects) {
+          nextSelection.add(icon.id);
+        }
+      });
+      setDesktopSelection(nextSelection);
+    };
+
+    const onPointerMove = function (e) {
+      if (!dragState || e.pointerId !== dragState.pointerId) return;
+      const dx = e.clientX - dragState.startX;
+      const dy = e.clientY - dragState.startY;
+      if (!dragState.active && Math.hypot(dx, dy) < 4) return;
+
+      if (!dragState.active) {
+        dragState.active = true;
+        marqueeEl.hidden = false;
+        document.body.classList.add('is-window-interacting');
+      }
+      updateMarquee(e.clientX, e.clientY);
+    };
+
+    const endMarquee = function (e) {
+      if (!dragState) return;
+      if (e && typeof e.pointerId === 'number' && e.pointerId !== dragState.pointerId) return;
+      const wasActive = dragState.active;
+      dragState = null;
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', endMarquee);
+      window.removeEventListener('pointercancel', endMarquee);
+      marqueeEl.hidden = true;
+      if (wasActive) {
+        document.body.classList.remove('is-window-interacting');
+        suppressDeselectClickUntil = Date.now() + 250;
+      }
+    };
+
+    document.addEventListener('pointerdown', function (e) {
+      if (e.button !== 0 && e.pointerType === 'mouse') return;
+      if (document.body.classList.contains('is-apps-loading')) return;
+      if (window.matchMedia && window.matchMedia('(max-width: 640px)').matches) return;
+      if (!isDesktopBackgroundTarget(e.target)) return;
+
+      const additive = Boolean(e.shiftKey || e.ctrlKey || e.metaKey);
+      dragState = {
+        pointerId: e.pointerId,
+        startX: e.clientX,
+        startY: e.clientY,
+        active: false,
+        baseSelection: additive ? new Set(selectedDesktopIcons) : new Set()
+      };
+      window.addEventListener('pointermove', onPointerMove);
+      window.addEventListener('pointerup', endMarquee);
+      window.addEventListener('pointercancel', endMarquee);
+    });
+
+    window.addEventListener('blur', function () {
+      if (dragState) endMarquee();
+    });
+
+    // Clicking anywhere on the screen not on a desktop object deselects every object
+    document.addEventListener('click', function (e) {
+      if (Date.now() < suppressDeselectClickUntil) {
+        suppressDeselectClickUntil = 0;
+        return;
+      }
+      if (e.target && e.target.closest && e.target.closest('.desktop-icon')) {
+        return;
+      }
+      clearDesktopSelection();
+    }, true);
+  }
 
   function initDesktopIconDrag() {
     const STORAGE_KEY = 'carnsi_desktop_icon_pos_v2';
@@ -5552,6 +5717,7 @@
 
   function wireEvents() {
     initDesktopIconDrag();
+    initDesktopMarqueeSelection();
     initPaletteWindowDrag();
     const mainWinCtrl = initMainWindowDragAndResize();
 
@@ -5665,52 +5831,57 @@
       dom.winFrame.style.height = paddedRect.height + 'px';
     };
 
+    const openAppsHubWindow = function (sourceEl) {
+      if (!dom.winFrame) return;
+      if (dom.palettePanel && !dom.palettePanel.hidden) {
+        setPaletteOpen(false);
+      }
+      if (dom.winFrame.classList.contains('is-closed')) {
+        if (cancelMinimizeAnim) {
+          cancelMinimizeAnim();
+          cancelMinimizeAnim = null;
+        }
+        dom.winFrame.classList.remove('is-closed', 'is-minimized', 'is-restoring-hidden');
+        dom.winMinimize.setAttribute('aria-pressed', 'false');
+        centerMainWindowWithPadding();
+        animateWindowRestore({
+          frame: dom.winFrame,
+          targetBtn: sourceEl || dom.desktopIconApps,
+          titleText: 'carn.si/apps',
+          iconNode: appsTitleGlyph,
+          setCancel: function (fn) { cancelMinimizeAnim = fn; },
+          clearCancel: function (fn) { if (cancelMinimizeAnim === fn) cancelMinimizeAnim = null; },
+          onPrepare: function () {
+            focusWindow('apps');
+            syncTaskbarWindows();
+          },
+          onRevealed: function () {
+            focusWindow('apps');
+            syncTaskbarWindows();
+            schedulePendingPreviewsAfterPaint();
+            requestAnimationFrame(updateAllPreviewScales);
+          }
+        });
+        return;
+      }
+      if (dom.winFrame.classList.contains('is-minimized')) {
+        centerMainWindowWithPadding();
+        setMainMinimized(false);
+        return;
+      }
+      centerMainWindowWithPadding();
+      focusWindow('apps');
+      requestAnimationFrame(updateAllPreviewScales);
+    };
+    openAppsHubWindowFn = openAppsHubWindow;
+
     if (dom.desktopIconApps) {
       dom.desktopIconApps.addEventListener('click', function (e) {
         if (e.defaultPrevented || Date.now() < Number(dom.desktopIconApps.dataset.suppressClickUntil || 0)) {
           e.preventDefault();
           return;
         }
-        if (!dom.winFrame) return;
-        if (dom.palettePanel && !dom.palettePanel.hidden) {
-          setPaletteOpen(false);
-        }
-        if (dom.winFrame.classList.contains('is-closed')) {
-          if (cancelMinimizeAnim) {
-            cancelMinimizeAnim();
-            cancelMinimizeAnim = null;
-          }
-          dom.winFrame.classList.remove('is-closed', 'is-minimized', 'is-restoring-hidden');
-          dom.winMinimize.setAttribute('aria-pressed', 'false');
-          centerMainWindowWithPadding();
-          animateWindowRestore({
-            frame: dom.winFrame,
-            targetBtn: dom.desktopIconApps,
-            titleText: 'carn.si/apps',
-            iconNode: appsTitleGlyph,
-            setCancel: function (fn) { cancelMinimizeAnim = fn; },
-            clearCancel: function (fn) { if (cancelMinimizeAnim === fn) cancelMinimizeAnim = null; },
-            onPrepare: function () {
-              focusWindow('apps');
-              syncTaskbarWindows();
-            },
-            onRevealed: function () {
-              focusWindow('apps');
-              syncTaskbarWindows();
-              schedulePendingPreviewsAfterPaint();
-              requestAnimationFrame(updateAllPreviewScales);
-            }
-          });
-          return;
-        }
-        if (dom.winFrame.classList.contains('is-minimized')) {
-          centerMainWindowWithPadding();
-          setMainMinimized(false);
-          return;
-        }
-        centerMainWindowWithPadding();
-        focusWindow('apps');
-        requestAnimationFrame(updateAllPreviewScales);
+        openAppsHubWindow(dom.desktopIconApps);
       });
     }
 
@@ -6271,8 +6442,38 @@
       }
     };
 
-    // Keyboard shortcuts: "Tab" cycles taskbar windows / shell menu, "/" focuses filter, "Escape" closes menus and modals
+    // Keyboard shortcuts: "Tab" cycles taskbar windows / shell menu, "Enter" opens selected desktop objects, "/" focuses filter, "Escape" closes menus and modals
     document.addEventListener('keydown', function (e) {
+      if (
+        e.key === 'Enter' &&
+        !e.ctrlKey &&
+        !e.metaKey &&
+        !e.altKey &&
+        selectedDesktopIcons.size > 0
+      ) {
+        const isMobile = window.matchMedia && window.matchMedia('(max-width: 640px)').matches;
+        const activeEl = document.activeElement;
+        const tag = activeEl && activeEl.tagName ? activeEl.tagName : '';
+        const isTypingField =
+          tag === 'INPUT' ||
+          tag === 'TEXTAREA' ||
+          tag === 'SELECT' ||
+          Boolean(activeEl && activeEl.isContentEditable);
+        const modalOpen =
+          (dom.aboutPanel && !dom.aboutPanel.hidden) ||
+          (dom.palettePanel && !dom.palettePanel.hidden);
+        const hasOpenMenu = Boolean(
+          (dom.taskbarShellMenu && !dom.taskbarShellMenu.hidden) ||
+          document.querySelector('.menu-dropdown:not([hidden])')
+        );
+
+        if (!isMobile && !isTypingField && !modalOpen && !hasOpenMenu) {
+          e.preventDefault();
+          openSelectedDesktopIcons();
+          return;
+        }
+      }
+
       if (e.key === 'Tab' && !e.ctrlKey && !e.metaKey && !e.altKey) {
         const isMobile = window.matchMedia && window.matchMedia('(max-width: 640px)').matches;
         const activeEl = document.activeElement;
