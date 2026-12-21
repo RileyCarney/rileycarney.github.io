@@ -192,7 +192,8 @@
     mobileAppsGrid: document.getElementById('mobile-apps-grid'),
     mobileClock: document.getElementById('mobile-clock'),
     mobileSettingsBtn: document.getElementById('mobile-settings-btn'),
-    mobileSettingsMenu: document.getElementById('mobile-settings-menu')
+    mobileSettingsMenu: document.getElementById('mobile-settings-menu'),
+    appsLoadingOverlay: document.getElementById('apps-loading-overlay')
   };
 
   /* --------------------------------------------------------------------------
@@ -707,80 +708,90 @@
      Master Scan Pipeline
      -------------------------------------------------------------------------- */
 
+  function setAppsLoading(isLoading) {
+    if (!dom.appsLoadingOverlay) return;
+    dom.appsLoadingOverlay.hidden = !isLoading;
+  }
+
   async function scanApplications(bypassCache) {
     setStatus('Scanning ./apps/ directory...');
+    setAppsLoading(true);
     dom.rescanBtn.disabled = true;
 
-    const merged = new Map();
-    const activeSources = [];
+    try {
+      const merged = new Map();
+      const activeSources = [];
 
-    // Run GitHub Tree API and local site-link crawler in parallel
-    const [ghResult, crawlResult] = await Promise.all([
-      discoverFromGitHub(bypassCache),
-      discoverFromSiteLinks()
-    ]);
+      // Run GitHub Tree API and local site-link crawler in parallel
+      const [ghResult, crawlResult] = await Promise.all([
+        discoverFromGitHub(bypassCache),
+        discoverFromSiteLinks()
+      ]);
 
-    if (ghResult.apps.length > 0) {
-      activeSources.push(ghResult.label);
-      ghResult.apps.forEach(function (app) {
-        merged.set(app.slug, app);
-      });
-    }
-
-    if (crawlResult.apps.length > 0) {
-      activeSources.push(crawlResult.label);
-      crawlResult.apps.forEach(function (app) {
-        if (merged.has(app.slug)) {
-          // Enrich GitHub entry with linkLabel if present
-          const existing = merged.get(app.slug);
-          if (!existing.linkLabel && app.linkLabel) {
-            existing.linkLabel = app.linkLabel;
-          }
-        } else {
+      if (ghResult.apps.length > 0) {
+        activeSources.push(ghResult.label);
+        ghResult.apps.forEach(function (app) {
           merged.set(app.slug, app);
-        }
-      });
-    }
-
-    if (merged.size === 0) {
-      addLog('No live sources returned apps; engaging offline fallback seeds');
-      activeSources.push('Offline Fallback');
-      OFFLINE_FALLBACK_APPS.forEach(function (app) {
-        merged.set(app.slug, Object.assign({}, app, { sourceDetail: 'Offline Fallback Seed' }));
-      });
-    }
-
-    const candidates = Array.from(merged.values());
-    addLog('Introspecting ' + candidates.length + ' discovered application(s)...');
-
-    const probed = await Promise.all(candidates.map(introspectApp));
-    state.apps = probed;
-    state.discoverySources = activeSources;
-    state.lastScanDate = new Date();
-
-    if (!state.selectedSlug || !state.apps.some(function (a) { return a.slug === state.selectedSlug; })) {
-      const sorted = getVisibleApps();
-      state.selectedSlug = sorted.length > 0 ? sorted[0].slug : null;
-    }
-
-    dom.rescanBtn.disabled = false;
-    if (dom.statusScanTime) {
-      dom.statusScanTime.textContent = 'SCAN: ' + nowStamp();
-    }
-
-    renderAll(Boolean(bypassCache));
-
-    setStatus('Ready');
-    addLog('Scan complete: ' + state.apps.length + ' apps ready.');
-
-    // Auto-open if ?app=<slug> is present in query string
-    const params = new URLSearchParams(window.location.search);
-    const requestedSlug = params.get('app');
-    if (requestedSlug) {
-      const target = state.apps.find(function (a) { return a.slug === requestedSlug; });
-      if (target) {
-        openAppWindow(target.slug);
+        });
       }
+
+      if (crawlResult.apps.length > 0) {
+        activeSources.push(crawlResult.label);
+        crawlResult.apps.forEach(function (app) {
+          if (merged.has(app.slug)) {
+            // Enrich GitHub entry with linkLabel if present
+            const existing = merged.get(app.slug);
+            if (!existing.linkLabel && app.linkLabel) {
+              existing.linkLabel = app.linkLabel;
+            }
+          } else {
+            merged.set(app.slug, app);
+          }
+        });
+      }
+
+      if (merged.size === 0) {
+        addLog('No live sources returned apps; engaging offline fallback seeds');
+        activeSources.push('Offline Fallback');
+        OFFLINE_FALLBACK_APPS.forEach(function (app) {
+          merged.set(app.slug, Object.assign({}, app, { sourceDetail: 'Offline Fallback Seed' }));
+        });
+      }
+
+      const candidates = Array.from(merged.values());
+      addLog('Introspecting ' + candidates.length + ' discovered application(s)...');
+
+      const probed = await Promise.all(candidates.map(introspectApp));
+      state.apps = probed;
+      state.discoverySources = activeSources;
+      state.lastScanDate = new Date();
+
+      if (!state.selectedSlug || !state.apps.some(function (a) { return a.slug === state.selectedSlug; })) {
+        const sorted = getVisibleApps();
+        state.selectedSlug = sorted.length > 0 ? sorted[0].slug : null;
+      }
+
+      if (dom.statusScanTime) {
+        dom.statusScanTime.textContent = 'SCAN: ' + nowStamp();
+      }
+
+      renderAll(Boolean(bypassCache));
+
+      setStatus('Ready');
+      addLog('Scan complete: ' + state.apps.length + ' apps ready.');
+
+      // Auto-open if ?app=<slug> is present in query string
+      const params = new URLSearchParams(window.location.search);
+      const requestedSlug = params.get('app');
+      if (requestedSlug) {
+        const target = state.apps.find(function (a) { return a.slug === requestedSlug; });
+        if (target) {
+          openAppWindow(target.slug);
+        }
+      }
+    } finally {
+      dom.rescanBtn.disabled = false;
+      setAppsLoading(false);
     }
   }
 
