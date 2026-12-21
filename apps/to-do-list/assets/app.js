@@ -116,7 +116,7 @@
     try {
       const updated = engine.updateTodo(todoId, { folder_id: normalizedTarget });
       movingTodoId = null;
-      const destLabel = updated.folder_path ? `To do list/${updated.folder_path}` : 'To do list';
+      const destLabel = updated.folder_path ? `/${updated.folder_path}` : '/';
       setStatusLine('todo-status-line', `Moved to ${destLabel}.`, 'success');
       refreshState();
     } catch (err) {
@@ -245,17 +245,20 @@
     const rootBtn = document.createElement('button');
     rootBtn.type = 'button';
     rootBtn.className = 'breadcrumb-link';
-    rootBtn.textContent = 'To do list';
+    rootBtn.textContent = '/';
+    rootBtn.setAttribute('aria-label', 'Go to root folder');
     rootBtn.addEventListener('click', () => openFolder(null));
     attachDropTarget(rootBtn, null);
     heading.appendChild(rootBtn);
 
     trail.forEach((folder, idx) => {
-      const sep = document.createElement('span');
-      sep.className = 'breadcrumb-sep';
-      sep.textContent = '/';
-      sep.setAttribute('aria-hidden', 'true');
-      heading.appendChild(sep);
+      if (idx > 0) {
+        const sep = document.createElement('span');
+        sep.className = 'breadcrumb-sep';
+        sep.textContent = '/';
+        sep.setAttribute('aria-hidden', 'true');
+        heading.appendChild(sep);
+      }
 
       const isLast = idx === trail.length - 1;
       if (isLast) {
@@ -330,9 +333,12 @@
 
     if (selectAllBtn) {
       const allDone = visibleTodos.length > 0 && doneCount === visibleTodos.length;
+      const actionLabel = allDone ? 'Deselect all' : 'Select all';
       selectAllBtn.disabled = visibleTodos.length === 0;
       selectAllBtn.setAttribute('aria-pressed', String(allDone));
-      selectAllBtn.textContent = allDone ? 'Deselect all' : 'Select all';
+      selectAllBtn.setAttribute('aria-label', actionLabel);
+      selectAllBtn.title = actionLabel;
+      selectAllBtn.textContent = '\u2200';
     }
 
     if (folderListEl) {
@@ -371,7 +377,7 @@
         deleteBtn.addEventListener('click', (e) => {
           e.stopPropagation();
           if (directTodoCount > 0 || directSubfolderCount > 0) {
-            const parentLabel = currentFolder ? `To do list/${currentFolder.path}` : 'To do list';
+            const parentLabel = currentFolder ? `/${currentFolder.path}` : '/';
             const confirmed = window.confirm(
               `Delete folder "${folder.name}"? Its items and subfolders will be moved to ${parentLabel}.`
             );
@@ -489,13 +495,13 @@
 
           const rootOpt = document.createElement('option');
           rootOpt.value = 'root';
-          rootOpt.textContent = 'To do list';
+          rootOpt.textContent = '/';
           select.appendChild(rootOpt);
 
           for (const folder of appState.folders) {
             const opt = document.createElement('option');
             opt.value = folder.id;
-            opt.textContent = `To do list/${folder.path}`;
+            opt.textContent = `/${folder.path}`;
             select.appendChild(opt);
           }
 
