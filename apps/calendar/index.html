@@ -15,7 +15,12 @@
   </header>
   <p id="day-sub" class="cal-day-sub"></p>
   <section id="day-allday" class="cal-day-allday" aria-label="All-day and unscheduled events"></section>
-  <main id="day-list" class="cal-day-list" aria-label="Schedule from 00:00 to 23:59"></main>
+  <div class="cal-day-workspace">
+    <main id="day-list" class="cal-day-list" aria-label="Schedule from 00:00 to 23:59"></main>
+    <aside class="cal-minimap-wrap" aria-label="Full day overview">
+      <canvas id="day-minimap" class="cal-minimap" tabindex="0" role="slider" aria-label="Day overview minimap" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="1440" aria-valuenow="0"></canvas>
+    </aside>
+  </div>
 
   <div id="ev-modal" class="cal-modal" role="dialog" aria-modal="true" aria-labelledby="ev-modal-title" hidden>
     <div class="cal-modal-card">

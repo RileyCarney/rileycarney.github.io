@@ -9,6 +9,11 @@
   var sub = document.getElementById('day-sub');
   var alldayBox = document.getElementById('day-allday');
   var list = document.getElementById('day-list');
+  var minimap = document.getElementById('day-minimap');
+  var mmCtx = minimap && minimap.getContext ? minimap.getContext('2d') : null;
+  var mmRaf = 0;
+  var mmDragging = false;
+  var mmDragOffsetY = 0;
 
   var modal = document.getElementById('ev-modal');
   var modalTitle = document.getElementById('ev-modal-title');
@@ -222,6 +227,193 @@
     endCap.className = 'cal-slot-end';
     endCap.textContent = '23:59';
     list.appendChild(endCap);
+
+    scheduleMinimap();
+  }
+
+  function getMinimapViewport(cssH) {
+    var totalH = Math.max(1, list.scrollHeight);
+    var viewH = Math.max(0, list.clientHeight);
+    var rawH = (viewH / totalH) * cssH;
+    var boxH = totalH <= viewH ? cssH : Math.max(12, Math.min(cssH, rawH));
+    var maxScroll = Math.max(0, totalH - viewH);
+    var top = maxScroll > 0 ? (list.scrollTop / maxScroll) * (cssH - boxH) : 0;
+    return { top: top, height: boxH, totalH: totalH, viewH: viewH, maxScroll: maxScroll };
+  }
+
+  function drawMinimap() {
+    mmRaf = 0;
+    if (!minimap || !mmCtx) return;
+    var rect = minimap.getBoundingClientRect();
+    var w = Math.max(1, Math.round(rect.width));
+    var h = Math.max(1, Math.round(rect.height));
+    var dpr = window.devicePixelRatio || 1;
+    if (minimap.width !== Math.round(w * dpr) || minimap.height !== Math.round(h * dpr)) {
+      minimap.width = Math.round(w * dpr);
+      minimap.height = Math.round(h * dpr);
+    }
+
+    mmCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    mmCtx.clearRect(0, 0, w, h);
+
+    // Base background
+    mmCtx.fillStyle = '#121212';
+    mmCtx.fillRect(0, 0, w, h);
+
+    var gutterW = w >= 68 ? 19 : 14;
+    mmCtx.fillStyle = '#171717';
+    mmCtx.fillRect(0, 0, gutterW, h);
+    mmCtx.fillStyle = '#2b2b2b';
+    mmCtx.fillRect(gutterW, 0, 1, h);
+
+    var totalH = Math.max(1, list.scrollHeight);
+    var listRect = list.getBoundingClientRect();
+    var scrollTop = list.scrollTop;
+    var slots = list.querySelectorAll('.cal-slot');
+    var labelFont = w >= 68 ? '8px ui-monospace, Consolas, monospace' : '7px ui-monospace, Consolas, monospace';
+    mmCtx.font = labelFont;
+    mmCtx.textBaseline = 'top';
+    mmCtx.textAlign = 'right';
+
+    var lastLabelY = -99;
+    for (var i = 0; i < slots.length; i++) {
+      var slot = slots[i];
+      var sRect = slot.getBoundingClientRect();
+      var slotTopPx = sRect.top - listRect.top + scrollTop;
+      var slotH = sRect.height;
+      var y = (slotTopPx / totalH) * h;
+      var rh = Math.max(1, (slotH / totalH) * h);
+      var startMin = Number(slot.dataset.startMin || 0);
+      var isHour = startMin % 60 === 0;
+
+      // Grid line
+      mmCtx.fillStyle = isHour ? '#353535' : '#202020';
+      mmCtx.fillRect(0, Math.round(y), w, 1);
+
+      // Subtle hour label in gutter
+      if (isHour && (startMin % 180 === 0) && y - lastLabelY >= 11 && y + 8 < h) {
+        mmCtx.fillStyle = '#8a8a8a';
+        mmCtx.fillText(CC.p2(Math.floor(startMin / 60)), gutterW - 2, Math.max(1, y + 1));
+        lastLabelY = y;
+      }
+
+      // Draw filled events inside this slot
+      var cards = slot.querySelectorAll('.cal-slot-ev');
+      if (cards.length) {
+        var contentX = gutterW + 3;
+        var contentW = Math.max(4, w - contentX - 3);
+        var cardGap = cards.length > 1 ? 0.5 : 0;
+        var innerY = y + 1;
+        var innerH = Math.max(1.5, rh - 1.5);
+        for (var c = 0; c < cards.length; c++) {
+          var card = cards[c];
+          var cRect = card.getBoundingClientRect();
+          var cTopPx = cRect.top - listRect.top + scrollTop;
+          var cy = (cTopPx / totalH) * h;
+          var ch = Math.max(2, (cRect.height / totalH) * h - cardGap);
+          if (cards.length === 1 && ch < innerH) {
+            cy = innerY;
+            ch = Math.max(2, innerH);
+          }
+          var isStop = card.classList.contains('cal-stop');
+          mmCtx.fillStyle = isStop ? 'rgba(74, 163, 255, 0.36)' : 'rgba(76, 217, 123, 0.38)';
+          mmCtx.fillRect(contentX, cy, contentW, ch);
+          mmCtx.fillStyle = isStop ? '#4aa3ff' : '#4cd97b';
+          mmCtx.fillRect(contentX, cy, 2, ch);
+
+          // Tiny miniature text bars to suggest filled content
+          if (ch >= 4 && contentW > 8) {
+            mmCtx.fillStyle = isStop ? 'rgba(170, 215, 255, 0.55)' : 'rgba(180, 240, 200, 0.58)';
+            mmCtx.fillRect(contentX + 4, cy + 1.5, Math.min(contentW - 6, Math.max(6, contentW * 0.72)), 1);
+            if (ch >= 7) {
+              mmCtx.fillStyle = isStop ? 'rgba(150, 195, 240, 0.35)' : 'rgba(160, 220, 180, 0.38)';
+              mmCtx.fillRect(contentX + 4, cy + 3.5, Math.min(contentW - 6, Math.max(4, contentW * 0.48)), 1);
+            }
+          }
+        }
+      }
+    }
+
+    // Bottom edge cap for 23:59
+    mmCtx.fillStyle = '#353535';
+    mmCtx.fillRect(0, h - 1, w, 1);
+
+    // Viewport lens highlight
+    var vp = getMinimapViewport(h);
+    mmCtx.fillStyle = 'rgba(96, 165, 250, 0.16)';
+    mmCtx.fillRect(0, vp.top, w, vp.height);
+    mmCtx.strokeStyle = '#60a5fa';
+    mmCtx.lineWidth = 1.5;
+    mmCtx.strokeRect(0.75, vp.top + 0.75, Math.max(1, w - 1.5), Math.max(1, vp.height - 1.5));
+
+    // Sync ARIA value with approximate top minute of day
+    var approxMin = vp.totalH > 0 ? Math.round((list.scrollTop / vp.totalH) * 1440) : 0;
+    minimap.setAttribute('aria-valuenow', String(Math.max(0, Math.min(1440, approxMin))));
+  }
+
+  function scheduleMinimap() {
+    if (!mmRaf) mmRaf = window.requestAnimationFrame(drawMinimap);
+  }
+
+  function scrollFromMinimapY(clientY, useOffset) {
+    if (!minimap) return;
+    var rect = minimap.getBoundingClientRect();
+    if (rect.height <= 0) return;
+    var vp = getMinimapViewport(rect.height);
+    if (vp.maxScroll <= 0) return;
+    var localY = clientY - rect.top;
+    var targetTop = useOffset ? (localY - mmDragOffsetY) : (localY - vp.height / 2);
+    var trackH = Math.max(1, rect.height - vp.height);
+    var frac = Math.max(0, Math.min(1, targetTop / trackH));
+    list.scrollTop = frac * vp.maxScroll;
+    scheduleMinimap();
+  }
+
+  if (minimap) {
+    minimap.addEventListener('pointerdown', function (ev) {
+      if (ev.button !== 0 && ev.pointerType === 'mouse') return;
+      ev.preventDefault();
+      var rect = minimap.getBoundingClientRect();
+      var localY = ev.clientY - rect.top;
+      var vp = getMinimapViewport(rect.height);
+      mmDragging = true;
+      if (localY >= vp.top && localY <= vp.top + vp.height) {
+        mmDragOffsetY = localY - vp.top;
+      } else {
+        mmDragOffsetY = vp.height / 2;
+        scrollFromMinimapY(ev.clientY, false);
+      }
+      if (minimap.setPointerCapture) minimap.setPointerCapture(ev.pointerId);
+    });
+    minimap.addEventListener('pointermove', function (ev) {
+      if (!mmDragging) return;
+      scrollFromMinimapY(ev.clientY, true);
+    });
+    function stopDrag(ev) {
+      if (!mmDragging) return;
+      mmDragging = false;
+      if (minimap.releasePointerCapture && ev && ev.pointerId !== undefined) {
+        try { minimap.releasePointerCapture(ev.pointerId); } catch (_e) { /* ignore */ }
+      }
+    }
+    minimap.addEventListener('pointerup', stopDrag);
+    minimap.addEventListener('pointercancel', stopDrag);
+    minimap.addEventListener('keydown', function (ev) {
+      var step = Math.max(60, Math.round(list.clientHeight * 0.2));
+      if (ev.key === 'ArrowDown') { ev.preventDefault(); list.scrollTop += step; }
+      else if (ev.key === 'ArrowUp') { ev.preventDefault(); list.scrollTop -= step; }
+      else if (ev.key === 'PageDown') { ev.preventDefault(); list.scrollTop += list.clientHeight; }
+      else if (ev.key === 'PageUp') { ev.preventDefault(); list.scrollTop -= list.clientHeight; }
+      else if (ev.key === 'Home') { ev.preventDefault(); list.scrollTop = 0; }
+      else if (ev.key === 'End') { ev.preventDefault(); list.scrollTop = list.scrollHeight; }
+    });
+    list.addEventListener('scroll', scheduleMinimap, { passive: true });
+    window.addEventListener('resize', scheduleMinimap);
+    if (window.ResizeObserver) {
+      var ro = new window.ResizeObserver(scheduleMinimap);
+      ro.observe(list);
+      ro.observe(minimap);
+    }
   }
 
   fAllDay.addEventListener('change', syncAllDay);
