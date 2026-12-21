@@ -19,51 +19,16 @@
   <div class="app-shell">
     <header class="todo-board-header">
       <div class="todo-header-left">
-        <a href="../" class="app-back-link" title="Back to Apps" aria-label="Back to Apps">&lt; /</a>
         <div class="todo-folder-meta">
           <h1 id="active-folder-heading" class="todo-folder-title">To do list</h1>
-          <span id="todo-counts" class="muted-note todo-counts">0 items</span>
         </div>
       </div>
       <div class="todo-header-controls">
         <button type="button" id="lock-vault-btn" class="btn btn-secondary btn-xs" hidden>Lock</button>
-        <label class="encrypt-toggle-label">
-          <input type="checkbox" id="setting-encryption-toggle" class="checkbox-input">
-          <span>Encrypt my information</span>
-        </label>
       </div>
     </header>
 
     <main>
-      <!-- Inline Enable Encryption Form -->
-      <form id="enable-encryption-form" class="encryption-subpanel card-mb" hidden>
-        <h3>Set Encryption Password</h3>
-        <p class="muted-note">
-          Choose a password of at least 8 characters. Keep it safe — there is no password recovery without resetting your data.
-        </p>
-        <div class="vault-form-row mt-sm">
-          <input type="password" id="enable-passphrase" placeholder="New password (min 8 chars)..." autocomplete="new-password" aria-label="New encryption password">
-          <input type="password" id="enable-passphrase-confirm" placeholder="Confirm password..." autocomplete="new-password" aria-label="Confirm encryption password">
-          <button type="submit" id="enable-encryption-submit" class="btn">Enable Encryption</button>
-          <button type="button" id="cancel-enable-encryption-btn" class="btn btn-secondary">Cancel</button>
-        </div>
-      </form>
-
-      <!-- Inline Disable Encryption Form -->
-      <form id="disable-encryption-form" class="encryption-subpanel card-mb" hidden>
-        <h3>Disable Encryption</h3>
-        <p class="muted-note">
-          Enter your current password to decrypt your data and return to unencrypted local storage.
-        </p>
-        <div class="vault-form-row mt-sm">
-          <input type="password" id="disable-current-pass" placeholder="Current password..." autocomplete="current-password" aria-label="Current password to disable encryption">
-          <button type="submit" class="btn btn-danger-outline">Decrypt &amp; Disable</button>
-          <button type="button" id="cancel-disable-encryption-btn" class="btn btn-secondary">Cancel</button>
-        </div>
-      </form>
-
-      <div id="encryption-settings-status" class="status-line encryption-status" role="status" aria-live="polite"></div>
-
       <!-- VAULT UNLOCK GATE (visible when encrypted & locked) -->
       <section id="vault-unlock-panel" class="passage-card card-mb" aria-labelledby="vault-unlock-heading" hidden>
         <h2 id="vault-unlock-heading">Unlock Encrypted To-Do List</h2>
@@ -81,15 +46,18 @@
       <!-- TO DO LIST BOARD -->
       <div class="todo-board" id="todo-board">
         <form id="add-todo-form" class="todo-toolbar">
-          <input
-            type="text"
-            id="new-todo-input"
-            class="todo-input"
-            placeholder="Add a new to-do..."
-            aria-label="New to-do item"
-            autocomplete="off"
-            enterkeyhint="enter"
-          >
+          <div class="todo-input-group">
+            <a href="../" class="app-back-link" title="Back to Apps" aria-label="Back to Apps">&lt; /</a>
+            <input
+              type="text"
+              id="new-todo-input"
+              class="todo-input"
+              placeholder="Add a new to-do..."
+              aria-label="New to-do item"
+              autocomplete="off"
+              enterkeyhint="enter"
+            >
+          </div>
           <button
             type="submit"
             id="add-todo-btn"
@@ -113,9 +81,15 @@
             id="toggle-folder-form-btn"
             class="btn btn-secondary toolbar-btn"
             title="Create a new folder"
+            aria-label="Create a new folder"
             aria-expanded="false"
             aria-controls="add-folder-form"
-          >+ Folder</button>
+          >
+            <span aria-hidden="true">+</span>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+              <path d="M3 6h6l2 2h10v11H3V6z" />
+            </svg>
+          </button>
           <button
             type="button"
             id="trash-todos-btn"
@@ -131,6 +105,8 @@
             </svg>
           </button>
         </form>
+
+        <div id="todo-counts" class="muted-note todo-counts">0 items</div>
 
         <form id="add-folder-form" class="folder-create-bar" hidden>
           <input
@@ -156,6 +132,44 @@
         </div>
       </div>
     </main>
+
+    <footer class="app-footer">
+      <!-- Inline Enable Encryption Form -->
+      <form id="enable-encryption-form" class="encryption-subpanel" hidden>
+        <h3>Set Encryption Password</h3>
+        <p class="muted-note">
+          Choose a password of at least 8 characters. Keep it safe — there is no password recovery without resetting your data.
+        </p>
+        <div class="vault-form-row mt-sm">
+          <input type="password" id="enable-passphrase" placeholder="New password (min 8 chars)..." autocomplete="new-password" aria-label="New encryption password">
+          <input type="password" id="enable-passphrase-confirm" placeholder="Confirm password..." autocomplete="new-password" aria-label="Confirm encryption password">
+          <button type="submit" id="enable-encryption-submit" class="btn">Enable Encryption</button>
+          <button type="button" id="cancel-enable-encryption-btn" class="btn btn-secondary">Cancel</button>
+        </div>
+      </form>
+
+      <!-- Inline Disable Encryption Form -->
+      <form id="disable-encryption-form" class="encryption-subpanel" hidden>
+        <h3>Disable Encryption</h3>
+        <p class="muted-note">
+          Enter your current password to decrypt your data and return to unencrypted local storage.
+        </p>
+        <div class="vault-form-row mt-sm">
+          <input type="password" id="disable-current-pass" placeholder="Current password..." autocomplete="current-password" aria-label="Current password to disable encryption">
+          <button type="submit" class="btn btn-danger-outline">Decrypt &amp; Disable</button>
+          <button type="button" id="cancel-disable-encryption-btn" class="btn btn-secondary">Cancel</button>
+        </div>
+      </form>
+
+      <div id="encryption-settings-status" class="status-line encryption-status" role="status" aria-live="polite"></div>
+
+      <div class="app-footer-row">
+        <label class="encrypt-toggle-label">
+          <input type="checkbox" id="setting-encryption-toggle" class="checkbox-input">
+          <span>Encrypt my information</span>
+        </label>
+      </div>
+    </footer>
   </div>
 
   <script src="../../js/loader.js"></script>
