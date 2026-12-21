@@ -439,6 +439,17 @@ input[type="checkbox"] {
   border-color: var(--error);
 }
 
+.icon-btn-muted {
+  background: transparent;
+  color: var(--text-muted);
+}
+
+.icon-btn-muted:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+  border-color: var(--accent);
+}
+
 /* Inline Create Folder Bar */
 .folder-create-bar {
   display: flex;
@@ -937,6 +948,90 @@ input[type="checkbox"] {
   gap: 0.65rem;
   width: 100%;
   margin-top: 0.25rem;
+}
+
+/* Hotkeys Modal */
+.hotkeys-modal-box {
+  align-items: stretch;
+  text-align: left;
+  gap: 1rem;
+  padding: 1.5rem;
+}
+
+.hotkeys-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.hotkeys-modal-title {
+  font-size: 1.05rem;
+}
+
+.hotkeys-close-btn {
+  width: 2rem;
+  height: 2rem;
+}
+
+.hotkeys-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.hotkey-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.65rem 0.85rem;
+  background: var(--bg);
+  border: 1px solid var(--border-subtle);
+}
+
+.hotkey-keys {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.hotkey-keys kbd {
+  padding: 0.15rem 0.4rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+}
+
+.hotkey-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--text);
+}
+
+.hotkey-math-icon {
+  font-family: var(--font-heading);
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.hotkey-icon {
+  display: block;
+  flex: none;
+}
+
+.hotkey-sep {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  color: var(--text-muted);
 }
 
 [hidden] {

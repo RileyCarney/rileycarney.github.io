@@ -714,6 +714,31 @@
     const addBtn = document.getElementById('add-todo-btn');
     const selectAllBtn = document.getElementById('select-all-btn');
     const trashBtn = document.getElementById('trash-todos-btn');
+    const hotkeysBtn = document.getElementById('hotkeys-btn');
+    const hotkeysModal = document.getElementById('hotkeys-modal');
+    const closeHotkeysBtn = document.getElementById('close-hotkeys-modal-btn');
+
+    const closeHotkeysModal = () => {
+      if (!hotkeysModal || hotkeysModal.hidden) return;
+      hotkeysModal.hidden = true;
+      hotkeysBtn?.focus();
+    };
+
+    hotkeysBtn?.addEventListener('click', () => {
+      if (!hotkeysModal) return;
+      hotkeysModal.hidden = false;
+      closeHotkeysBtn?.focus();
+    });
+
+    closeHotkeysBtn?.addEventListener('click', () => {
+      closeHotkeysModal();
+    });
+
+    hotkeysModal?.addEventListener('click', (e) => {
+      if (e.target === hotkeysModal) {
+        closeHotkeysModal();
+      }
+    });
 
     const toggleFolderBtn = document.getElementById('toggle-folder-form-btn');
     const addFolderForm = document.getElementById('add-folder-form');
@@ -933,6 +958,13 @@
 
     document.addEventListener('keydown', (e) => {
       if (!appState.status.unlocked) return;
+      if (hotkeysModal && !hotkeysModal.hidden) {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          closeHotkeysModal();
+        }
+        return;
+      }
       const warningModal = document.getElementById('encryption-warning-modal');
       if (warningModal && !warningModal.hidden) return;
 
@@ -1016,6 +1048,8 @@
       editingTodoId = null;
       movingTodoId = null;
       selectedFolderIds.clear();
+      const hotkeysModal = document.getElementById('hotkeys-modal');
+      if (hotkeysModal) hotkeysModal.hidden = true;
       closeEnableForm();
       closeDisableForm();
       setStatusLine('unlock-status', '');
