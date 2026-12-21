@@ -191,10 +191,8 @@
     taskbarClock: document.getElementById('taskbar-clock'),
     mobileAppsGrid: document.getElementById('mobile-apps-grid'),
     mobileClock: document.getElementById('mobile-clock'),
-    mobileShellBtn: document.getElementById('mobile-shell-btn'),
-    mobileShellMenu: document.getElementById('mobile-shell-menu'),
-    mobilePaletteBtn: document.getElementById('mobile-palette-btn'),
-    mobileAboutBtn: document.getElementById('mobile-about-btn')
+    mobileSettingsBtn: document.getElementById('mobile-settings-btn'),
+    mobileSettingsMenu: document.getElementById('mobile-settings-menu')
   };
 
   /* --------------------------------------------------------------------------
@@ -4755,11 +4753,11 @@
     if (dom.taskbarShellMenu) {
       dom.taskbarShellMenu.hidden = true;
     }
-    if (dom.mobileShellBtn) {
-      dom.mobileShellBtn.setAttribute('aria-expanded', 'false');
+    if (dom.mobileSettingsBtn) {
+      dom.mobileSettingsBtn.setAttribute('aria-expanded', 'false');
     }
-    if (dom.mobileShellMenu) {
-      dom.mobileShellMenu.hidden = true;
+    if (dom.mobileSettingsMenu) {
+      dom.mobileSettingsMenu.hidden = true;
     }
   }
 
@@ -5217,38 +5215,24 @@
       });
     }
 
-    if (dom.mobileShellBtn && dom.mobileShellMenu) {
-      dom.mobileShellBtn.addEventListener('click', function (e) {
+    if (dom.mobileSettingsBtn && dom.mobileSettingsMenu) {
+      dom.mobileSettingsBtn.addEventListener('click', function (e) {
         e.stopPropagation();
-        const wasOpen = !dom.mobileShellMenu.hidden;
+        const wasOpen = !dom.mobileSettingsMenu.hidden;
         closeAllMenus();
         if (!wasOpen) {
-          dom.mobileShellMenu.hidden = false;
-          dom.mobileShellBtn.setAttribute('aria-expanded', 'true');
+          dom.mobileSettingsMenu.hidden = false;
+          dom.mobileSettingsBtn.setAttribute('aria-expanded', 'true');
         }
       });
 
-      dom.mobileShellMenu.addEventListener('click', function (e) {
+      dom.mobileSettingsMenu.addEventListener('click', function (e) {
         const actionBtn = e.target.closest('[data-action]');
         if (actionBtn) {
           const action = actionBtn.getAttribute('data-action');
           closeAllMenus();
           handleMenuAction(action);
         }
-      });
-    }
-
-    if (dom.mobilePaletteBtn) {
-      dom.mobilePaletteBtn.addEventListener('click', function () {
-        closeAllMenus();
-        setPaletteOpen(true);
-      });
-    }
-
-    if (dom.mobileAboutBtn) {
-      dom.mobileAboutBtn.addEventListener('click', function () {
-        closeAllMenus();
-        setAboutOpen(true);
       });
     }
 
@@ -5321,7 +5305,7 @@
     });
 
     document.addEventListener('click', function (e) {
-      if (!e.target.closest('.menu-item-wrap, .toolbar-menu-wrap, .taskbar-start-wrap, .mobile-dock-shell-wrap')) {
+      if (!e.target.closest('.menu-item-wrap, .toolbar-menu-wrap, .taskbar-start-wrap, .mobile-dock-settings-wrap')) {
         closeAllMenus();
       }
     });

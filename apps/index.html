@@ -472,69 +472,38 @@
     <div id="mobile-apps-grid" class="mobile-apps-grid" role="list" aria-label="Applications"></div>
 
     <nav class="mobile-dock" aria-label="Mobile Dock">
-      <div class="mobile-dock-shell-wrap">
+      <div class="mobile-dock-settings-wrap">
         <button
-          id="mobile-shell-btn"
+          id="mobile-settings-btn"
           class="mobile-dock-btn"
           type="button"
           aria-haspopup="true"
           aria-expanded="false"
-          aria-controls="mobile-shell-menu"
+          aria-controls="mobile-settings-menu"
         >
-          <svg class="pixel-shell-icon" viewBox="0 0 16 16" width="16" height="16" shape-rendering="crispEdges" aria-hidden="true">
-            <rect x="1" y="2" width="14" height="12" fill="var(--d-border)" />
-            <rect x="2" y="3" width="12" height="2" fill="var(--d-accent)" />
-            <rect x="2" y="5" width="12" height="8" fill="#111111" />
-            <rect x="4" y="7" width="1" height="1" fill="#33ff66" />
-            <rect x="5" y="8" width="1" height="1" fill="#33ff66" />
-            <rect x="4" y="9" width="1" height="1" fill="#33ff66" />
-            <rect x="7" y="9" width="3" height="1" fill="#33ff66" />
+          <svg viewBox="0 0 16 16" width="16" height="16" shape-rendering="crispEdges" aria-hidden="true">
+            <rect x="6" y="1" width="4" height="2" fill="currentColor" />
+            <rect x="6" y="13" width="4" height="2" fill="currentColor" />
+            <rect x="1" y="6" width="2" height="4" fill="currentColor" />
+            <rect x="13" y="6" width="2" height="4" fill="currentColor" />
+            <rect x="3" y="3" width="2" height="2" fill="currentColor" />
+            <rect x="11" y="3" width="2" height="2" fill="currentColor" />
+            <rect x="3" y="11" width="2" height="2" fill="currentColor" />
+            <rect x="11" y="11" width="2" height="2" fill="currentColor" />
+            <rect x="4" y="3" width="8" height="10" fill="currentColor" />
+            <rect x="3" y="4" width="10" height="8" fill="currentColor" />
+            <rect x="6" y="6" width="4" height="4" fill="var(--d-surface)" />
           </svg>
-          <span>Shell</span>
+          <span>Settings</span>
         </button>
-        <div id="mobile-shell-menu" class="menu-dropdown mobile-shell-menu" role="menu" hidden>
-          <div class="menu-empty mono">carn.si/shell</div>
-          <hr class="menu-sep" />
+        <div id="mobile-settings-menu" class="menu-dropdown mobile-settings-menu" role="menu" hidden>
           <button type="button" class="menu-action" role="menuitem" data-action="rescan-fresh">Force Refresh</button>
-          <button type="button" class="menu-action" role="menuitem" data-action="toggle-palette">Custom Palette...</button>
+          <button type="button" class="menu-action" role="menuitem" data-action="toggle-palette">Palette</button>
           <button type="button" class="menu-action" role="menuitem" data-action="toggle-about">About</button>
           <hr class="menu-sep" />
-          <a class="menu-action" role="menuitem" href="../">Exit to carn.si</a>
+          <a class="menu-action" role="menuitem" href="../">Exit</a>
         </div>
       </div>
-
-      <button id="mobile-palette-btn" class="mobile-dock-btn" type="button">
-        <svg viewBox="0 0 16 16" width="16" height="16" shape-rendering="crispEdges" aria-hidden="true">
-          <rect x="2" y="2" width="12" height="12" fill="var(--d-border)" />
-          <rect x="3" y="3" width="10" height="10" fill="var(--d-surface)" />
-          <rect x="4" y="4" width="3" height="3" fill="var(--d-accent)" />
-          <rect x="9" y="4" width="3" height="3" fill="var(--d-accent2)" />
-          <rect x="4" y="9" width="3" height="3" fill="#008080" />
-          <rect x="9" y="9" width="3" height="3" fill="var(--d-text)" />
-        </svg>
-        <span>Palette</span>
-      </button>
-
-      <button id="mobile-about-btn" class="mobile-dock-btn" type="button">
-        <svg viewBox="0 0 16 16" width="16" height="16" shape-rendering="crispEdges" aria-hidden="true">
-          <rect x="2" y="2" width="12" height="12" fill="var(--d-border)" />
-          <rect x="3" y="3" width="10" height="10" fill="var(--d-surface2)" />
-          <rect x="7" y="4" width="2" height="2" fill="var(--d-accent)" />
-          <rect x="7" y="7" width="2" height="5" fill="var(--d-accent)" />
-        </svg>
-        <span>About</span>
-      </button>
-
-      <a class="mobile-dock-btn" href="../">
-        <svg viewBox="0 0 16 16" width="16" height="16" shape-rendering="crispEdges" aria-hidden="true">
-          <rect x="7" y="2" width="2" height="2" fill="var(--d-accent)" />
-          <rect x="5" y="4" width="6" height="2" fill="var(--d-accent)" />
-          <rect x="3" y="6" width="10" height="2" fill="var(--d-accent)" />
-          <rect x="4" y="8" width="8" height="6" fill="var(--d-border)" />
-          <rect x="7" y="10" width="2" height="4" fill="var(--d-surface)" />
-        </svg>
-        <span>Home</span>
-      </a>
     </nav>
   </section>
 
