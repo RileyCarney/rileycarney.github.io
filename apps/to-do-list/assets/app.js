@@ -169,12 +169,24 @@
     return false;
   }
 
-  function clearSearch() {
-    searchQuery = '';
+  function syncSearchUI() {
     const input = document.getElementById('todo-search-input');
     const clearBtn = document.getElementById('todo-search-clear-btn');
-    if (input) input.value = '';
-    if (clearBtn) clearBtn.hidden = true;
+    const modalInput = document.getElementById('search-modal-input');
+    const modalClearBtn = document.getElementById('search-modal-clear-btn');
+    const mobileSearchBtn = document.getElementById('mobile-search-btn');
+    const hasText = searchQuery.length > 0;
+    const hasActiveQuery = searchQuery.trim().length > 0;
+    if (input && input.value !== searchQuery) input.value = searchQuery;
+    if (modalInput && modalInput.value !== searchQuery) modalInput.value = searchQuery;
+    if (clearBtn) clearBtn.hidden = !hasText;
+    if (modalClearBtn) modalClearBtn.hidden = !hasText;
+    if (mobileSearchBtn) mobileSearchBtn.classList.toggle('has-query', hasActiveQuery);
+  }
+
+  function clearSearch() {
+    searchQuery = '';
+    syncSearchUI();
   }
 
   function goUpOneFolder() {
@@ -260,11 +272,15 @@
     const todoBoard = document.getElementById('todo-board');
     const countsEl = document.getElementById('todo-counts');
     const searchWrap = document.getElementById('todo-search-wrap');
+    const mobileSearchBtn = document.getElementById('mobile-search-btn');
+    const searchModal = document.getElementById('search-modal');
     const mobileLockActions = document.getElementById('mobile-lock-actions');
     if (unlockPanel) unlockPanel.hidden = isUnlocked;
     if (todoBoard) todoBoard.hidden = !isUnlocked;
     if (countsEl) countsEl.hidden = !isUnlocked;
     if (searchWrap) searchWrap.hidden = !isUnlocked;
+    if (mobileSearchBtn) mobileSearchBtn.hidden = !isUnlocked;
+    if (searchModal && !isUnlocked) searchModal.hidden = true;
     if (mobileLockActions) mobileLockActions.hidden = !isUnlocked;
 
     // Lock control in header
@@ -1615,30 +1631,82 @@
   function initSearchControls() {
     const input = document.getElementById('todo-search-input');
     const clearBtn = document.getElementById('todo-search-clear-btn');
-    if (!input || !clearBtn) return;
+    const mobileBtn = document.getElementById('mobile-search-btn');
+    const modal = document.getElementById('search-modal');
+    const modalForm = document.getElementById('search-modal-form');
+    const modalInput = document.getElementById('search-modal-input');
+    const modalClearBtn = document.getElementById('search-modal-clear-btn');
 
-    input.addEventListener('input', () => {
-      searchQuery = input.value;
-      clearBtn.hidden = input.value.length === 0;
+    const closeModal = () => {
+      if (!modal || modal.hidden) return;
+      modal.hidden = true;
+      mobileBtn?.focus();
+    };
+
+    const openModal = () => {
+      if (!modal || !appState.status.unlocked) return;
+      syncSearchUI();
+      modal.hidden = false;
+      modalInput?.focus();
+      modalInput?.select();
+    };
+
+    if (input) {
+      input.addEventListener('input', () => {
+        searchQuery = input.value;
+        syncSearchUI();
+        renderTodoList();
+      });
+
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          if (input.value.length > 0) {
+            clearSearch();
+            renderTodoList();
+          } else {
+            input.blur();
+          }
+        }
+      });
+    }
+
+    clearBtn?.addEventListener('click', () => {
+      clearSearch();
+      renderTodoList();
+      input?.focus();
+    });
+
+    mobileBtn?.addEventListener('click', openModal);
+
+    modalInput?.addEventListener('input', () => {
+      searchQuery = modalInput.value;
+      syncSearchUI();
       renderTodoList();
     });
 
-    input.addEventListener('keydown', (e) => {
+    modalInput?.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         e.preventDefault();
-        if (input.value.length > 0) {
-          clearSearch();
-          renderTodoList();
-        } else {
-          input.blur();
-        }
+        closeModal();
       }
     });
 
-    clearBtn.addEventListener('click', () => {
+    modalClearBtn?.addEventListener('click', () => {
       clearSearch();
       renderTodoList();
-      input.focus();
+      modalInput?.focus();
+    });
+
+    modalForm?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      closeModal();
+    });
+
+    modal?.addEventListener('click', (e) => {
+      if (e.target === modal) {
+        closeModal();
+      }
     });
   }
 
@@ -1649,21 +1717,23 @@
     const toolbar = document.getElementById('add-todo-form');
     const countsEl = document.getElementById('todo-counts');
     const searchWrap = document.getElementById('todo-search-wrap');
+    const mobileSearchBtn = document.getElementById('mobile-search-btn');
+    const searchModal = document.getElementById('search-modal');
     const toggleFolderBtn = document.getElementById('toggle-folder-form-btn');
     const lockBtn = document.getElementById('lock-vault-btn');
     const downloadWrap = document.getElementById('download-menu-wrap');
     const trashBtn = document.getElementById('trash-todos-btn');
     const footerRow = document.querySelector('.app-footer-row');
     const encryptLabel = document.querySelector('.encrypt-toggle-label');
-    if (!mobileActions || !metaRow || !toolbar || !countsEl || !searchWrap || !toggleFolderBtn || !lockBtn || !downloadWrap || !trashBtn || !footerRow || !encryptLabel) return;
+    if (!mobileActions || !metaRow || !toolbar || !countsEl || !searchWrap || !mobileSearchBtn || !toggleFolderBtn || !lockBtn || !downloadWrap || !trashBtn || !footerRow || !encryptLabel) return;
 
     const syncPosition = () => {
       if (mq.matches) {
         if (countsEl.parentElement !== mobileActions) {
           mobileActions.prepend(countsEl);
         }
-        if (searchWrap.parentElement !== mobileActions) {
-          countsEl.after(searchWrap);
+        if (mobileSearchBtn.parentElement !== mobileActions) {
+          countsEl.after(mobileSearchBtn);
         }
         if (downloadWrap.parentElement !== mobileActions) {
           mobileActions.appendChild(downloadWrap);
@@ -1675,11 +1745,17 @@
           mobileActions.appendChild(encryptLabel);
         }
       } else {
+        if (searchModal && !searchModal.hidden) {
+          searchModal.hidden = true;
+        }
         if (countsEl.parentElement !== metaRow) {
           metaRow.prepend(countsEl);
         }
         if (searchWrap.parentElement !== metaRow) {
           countsEl.after(searchWrap);
+        }
+        if (mobileSearchBtn.parentElement !== metaRow) {
+          searchWrap.after(mobileSearchBtn);
         }
         if (lockBtn.parentElement !== toggleFolderBtn.parentElement) {
           toggleFolderBtn.after(lockBtn);

@@ -379,6 +379,16 @@ input[type="checkbox"] {
   outline: none;
 }
 
+.mobile-search-btn {
+  display: none;
+}
+
+.mobile-search-btn.has-query {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: rgba(194, 81, 236, 0.14);
+}
+
 .todo-folder-badge {
   flex: none;
   margin-left: 0.55rem;
@@ -1016,11 +1026,10 @@ input[type="checkbox"] {
   }
 
   .todo-meta-row {
-    order: 1;
-    margin: 0;
+    display: none;
   }
 
-  .todo-meta-row:empty {
+  .todo-search-wrap {
     display: none;
   }
 
@@ -1058,26 +1067,11 @@ input[type="checkbox"] {
   .mobile-lock-actions .todo-counts {
     order: 0;
     flex: none;
-    margin: 0;
+    margin: 0 auto 0 0;
   }
 
-  .mobile-lock-actions .todo-search-wrap {
-    flex: 1 1 auto;
-    min-width: 0;
-    max-width: none;
-    height: 2.75rem;
-  }
-
-  .mobile-lock-actions .todo-search-icon {
-    margin-left: 0.45rem;
-  }
-
-  .mobile-lock-actions .todo-search-input {
-    padding: 0 0.35rem;
-  }
-
-  .mobile-lock-actions .todo-search-clear-btn {
-    width: 1.75rem;
+  .mobile-lock-actions .mobile-search-btn {
+    display: inline-flex;
   }
 
   .mobile-lock-actions .icon-btn {
