@@ -99,6 +99,16 @@
     );
   }
 
+  function createPlusIconSvg() {
+    return createSvgIcon(
+      '0 0 24 24',
+      14,
+      14,
+      [{ d: 'M12 5v14M5 12h14', strokeWidth: '2.2' }],
+      'inline-return-icon'
+    );
+  }
+
   function createReturnArrowSvg() {
     return createSvgIcon(
       '0 0 24 24',
@@ -583,7 +593,11 @@
         } else if (currentFolder) {
           emptyEl.textContent = `No items in "${currentFolder.name}" yet. Add a to-do above or create a subfolder.`;
         } else if (isMobile) {
-          emptyEl.append('No items yet, type and click +, or press ');
+          emptyEl.append('No items yet.');
+          emptyEl.appendChild(document.createElement('br'));
+          emptyEl.append('Type and click ');
+          emptyEl.appendChild(createPlusIconSvg());
+          emptyEl.append(', or press ');
           emptyEl.appendChild(createReturnArrowSvg());
           emptyEl.append(' to add one');
         } else {

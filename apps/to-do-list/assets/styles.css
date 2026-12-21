@@ -329,6 +329,7 @@ input[type="checkbox"] {
   flex: 0 1 260px;
   min-width: 0;
   height: 2.1rem;
+  margin-left: auto;
   background: var(--surface);
   border: 1px solid var(--border);
   transition: border-color 0.15s ease;
@@ -379,7 +380,7 @@ input[type="checkbox"] {
   outline: none;
 }
 
-.mobile-search-btn {
+.icon-btn.mobile-search-btn {
   display: none;
 }
 
