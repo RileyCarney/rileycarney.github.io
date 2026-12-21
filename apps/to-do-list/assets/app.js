@@ -15,6 +15,7 @@
   let editingTodoId = null;
   let movingTodoId = null;
   let draggedTodoId = null;
+  let searchQuery = '';
   const selectedFolderIds = new Set();
 
   // --- SVG Icon Builders (CSP safe, no innerHTML) ---
@@ -154,6 +155,28 @@
     renderTodoList();
   }
 
+  function isFolderInSubtree(folderId, ancestorId) {
+    if (ancestorId === null) return true;
+    if (!folderId) return false;
+    const byId = new Map(appState.folders.map(f => [f.id, f]));
+    const seen = new Set();
+    let currId = folderId;
+    while (currId && byId.has(currId) && !seen.has(currId)) {
+      if (currId === ancestorId) return true;
+      seen.add(currId);
+      currId = byId.get(currId).parent_id || null;
+    }
+    return false;
+  }
+
+  function clearSearch() {
+    searchQuery = '';
+    const input = document.getElementById('todo-search-input');
+    const clearBtn = document.getElementById('todo-search-clear-btn');
+    if (input) input.value = '';
+    if (clearBtn) clearBtn.hidden = true;
+  }
+
   function goUpOneFolder() {
     if (activeFolderId === null) return false;
     const currentFolder = appState.folders.find(f => f.id === activeFolderId);
@@ -236,10 +259,12 @@
     const unlockPanel = document.getElementById('vault-unlock-panel');
     const todoBoard = document.getElementById('todo-board');
     const countsEl = document.getElementById('todo-counts');
+    const searchWrap = document.getElementById('todo-search-wrap');
     const mobileLockActions = document.getElementById('mobile-lock-actions');
     if (unlockPanel) unlockPanel.hidden = isUnlocked;
     if (todoBoard) todoBoard.hidden = !isUnlocked;
     if (countsEl) countsEl.hidden = !isUnlocked;
+    if (searchWrap) searchWrap.hidden = !isUnlocked;
     if (mobileLockActions) mobileLockActions.hidden = !isUnlocked;
 
     // Lock control in header
@@ -381,8 +406,22 @@
       );
     }
 
-    const visibleFolders = appState.folders.filter(f => (f.parent_id || null) === activeFolderId);
-    const visibleTodos = appState.todos.filter(t => (t.folder_id || null) === activeFolderId);
+    const normalizedQuery = searchQuery.trim().toLowerCase();
+    const isSearching = normalizedQuery.length > 0;
+
+    const visibleFolders = isSearching
+      ? appState.folders.filter(f =>
+          isFolderInSubtree(f.parent_id || null, activeFolderId) &&
+          String(f.name || '').toLowerCase().includes(normalizedQuery)
+        )
+      : appState.folders.filter(f => (f.parent_id || null) === activeFolderId);
+
+    const visibleTodos = isSearching
+      ? appState.todos.filter(t =>
+          isFolderInSubtree(t.folder_id || null, activeFolderId) &&
+          String(t.text || '').toLowerCase().includes(normalizedQuery)
+        )
+      : appState.todos.filter(t => (t.folder_id || null) === activeFolderId);
     const doneCount = visibleTodos.filter(t => t.completed).length;
 
     if (countsEl) {
@@ -509,11 +548,13 @@
       emptyEl.hidden = visibleFolders.length > 0 || visibleTodos.length > 0;
       if (!emptyEl.hidden) {
         const isMobile = window.matchMedia('(max-width: 760px)').matches;
-        emptyEl.textContent = currentFolder
-          ? `No items in "${currentFolder.name}" yet. Add a to-do above or create a subfolder.`
-          : isMobile
-            ? 'No items yet, type and click + to add one'
-            : 'No items yet, type above and click + to add one';
+        emptyEl.textContent = isSearching
+          ? `No matches for "${searchQuery.trim()}".`
+          : currentFolder
+            ? `No items in "${currentFolder.name}" yet. Add a to-do above or create a subfolder.`
+            : isMobile
+              ? 'No items yet, type and click + to add one'
+              : 'No items yet, type above and click + to add one';
       }
     }
 
@@ -591,6 +632,13 @@
           renderTodoList();
         });
         textWrap.appendChild(textSpan);
+        if (isSearching && (todo.folder_id || null) !== activeFolderId && todo.folder_path) {
+          const badge = document.createElement('span');
+          badge.className = 'todo-folder-badge';
+          badge.textContent = `/${todo.folder_path}`;
+          badge.title = `/${todo.folder_path}`;
+          textWrap.appendChild(badge);
+        }
       }
 
       const actions = document.createElement('div');
@@ -1045,6 +1093,7 @@
       editingTodoId = null;
       movingTodoId = null;
       selectedFolderIds.clear();
+      clearSearch();
       const hotkeysModal = document.getElementById('hotkeys-modal');
       if (hotkeysModal) hotkeysModal.hidden = true;
       const addFolderModal = document.getElementById('add-folder-modal');
@@ -1093,6 +1142,7 @@
       editingTodoId = null;
       movingTodoId = null;
       selectedFolderIds.clear();
+      clearSearch();
       closeEnableForm();
       closeDisableForm();
       if (unlockInput) unlockInput.value = '';
@@ -1562,23 +1612,58 @@
     }
   }
 
+  function initSearchControls() {
+    const input = document.getElementById('todo-search-input');
+    const clearBtn = document.getElementById('todo-search-clear-btn');
+    if (!input || !clearBtn) return;
+
+    input.addEventListener('input', () => {
+      searchQuery = input.value;
+      clearBtn.hidden = input.value.length === 0;
+      renderTodoList();
+    });
+
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        if (input.value.length > 0) {
+          clearSearch();
+          renderTodoList();
+        } else {
+          input.blur();
+        }
+      }
+    });
+
+    clearBtn.addEventListener('click', () => {
+      clearSearch();
+      renderTodoList();
+      input.focus();
+    });
+  }
+
   function initMobileLayout() {
     const mq = window.matchMedia('(max-width: 760px)');
     const mobileActions = document.getElementById('mobile-lock-actions');
+    const metaRow = document.getElementById('todo-meta-row');
     const toolbar = document.getElementById('add-todo-form');
     const countsEl = document.getElementById('todo-counts');
+    const searchWrap = document.getElementById('todo-search-wrap');
     const toggleFolderBtn = document.getElementById('toggle-folder-form-btn');
     const lockBtn = document.getElementById('lock-vault-btn');
     const downloadWrap = document.getElementById('download-menu-wrap');
     const trashBtn = document.getElementById('trash-todos-btn');
     const footerRow = document.querySelector('.app-footer-row');
     const encryptLabel = document.querySelector('.encrypt-toggle-label');
-    if (!mobileActions || !toolbar || !countsEl || !toggleFolderBtn || !lockBtn || !downloadWrap || !trashBtn || !footerRow || !encryptLabel) return;
+    if (!mobileActions || !metaRow || !toolbar || !countsEl || !searchWrap || !toggleFolderBtn || !lockBtn || !downloadWrap || !trashBtn || !footerRow || !encryptLabel) return;
 
     const syncPosition = () => {
       if (mq.matches) {
         if (countsEl.parentElement !== mobileActions) {
           mobileActions.prepend(countsEl);
+        }
+        if (searchWrap.parentElement !== mobileActions) {
+          countsEl.after(searchWrap);
         }
         if (downloadWrap.parentElement !== mobileActions) {
           mobileActions.appendChild(downloadWrap);
@@ -1590,8 +1675,11 @@
           mobileActions.appendChild(encryptLabel);
         }
       } else {
-        if (countsEl.parentElement !== toolbar.parentElement) {
-          toolbar.after(countsEl);
+        if (countsEl.parentElement !== metaRow) {
+          metaRow.prepend(countsEl);
+        }
+        if (searchWrap.parentElement !== metaRow) {
+          countsEl.after(searchWrap);
         }
         if (lockBtn.parentElement !== toggleFolderBtn.parentElement) {
           toggleFolderBtn.after(lockBtn);
@@ -1640,6 +1728,7 @@
     });
 
     initMobileLayout();
+    initSearchControls();
     initDownloadControls();
     initTodoControls();
     initVaultAndEncryptionControls();
