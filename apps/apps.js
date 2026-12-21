@@ -3119,17 +3119,59 @@
     container.appendChild(well);
   }
 
+  const NAMED_HTML_ENTITIES = {
+    copy: '\u00A9',
+    reg: '\u00AE',
+    trade: '\u2122',
+    nbsp: '\u00A0',
+    amp: '&',
+    lt: '<',
+    gt: '>',
+    quot: '"',
+    apos: '\'',
+    mdash: '\u2014',
+    ndash: '\u2013',
+    hellip: '\u2026',
+    lsquo: '\u2018',
+    rsquo: '\u2019',
+    ldquo: '\u201C',
+    rdquo: '\u201D',
+    bull: '\u2022',
+    middot: '\u00B7',
+    times: '\u00D7',
+    deg: '\u00B0'
+  };
+
+  function decodeHtmlEntities(str) {
+    if (!str || str.indexOf('&') === -1) return str;
+    return str.replace(/&(#x[0-9a-fA-F]+|#[0-9]+|[a-zA-Z]+);/g, function (match, entity) {
+      if (entity[0] === '#') {
+        const codePoint = entity[1] === 'x' || entity[1] === 'X'
+          ? parseInt(entity.slice(2), 16)
+          : parseInt(entity.slice(1), 10);
+        if (Number.isFinite(codePoint) && codePoint > 0 && codePoint <= 0x10FFFF) {
+          return String.fromCodePoint(codePoint);
+        }
+        return match;
+      }
+      const lower = entity.toLowerCase();
+      return Object.prototype.hasOwnProperty.call(NAMED_HTML_ENTITIES, lower)
+        ? NAMED_HTML_ENTITIES[lower]
+        : match;
+    });
+  }
+
   function appendInlineMarkdown(parent, text, filePath) {
     let remaining = text;
     const inlineRe = /(!\[([^\]]*)\]\(([^)]+)\)|\[([^\]]+)\]\(([^)]+)\)|`([^`]+)`|\*\*([^*]+)\*\*|__([^_]+)__|~~([^~]+)~~|\*([^*]+)\*|_([^_]+)_|(https?:\/\/[^\s<>)\]]+))/;
     while (remaining.length > 0) {
       const m = inlineRe.exec(remaining);
       if (!m) {
-        parent.appendChild(document.createTextNode(remaining));
+        parent.appendChild(document.createTextNode(decodeHtmlEntities(remaining)));
         break;
       }
       if (m.index > 0) {
-        parent.appendChild(document.createTextNode(remaining.slice(0, m.index)));
+        parent.appendChild(document.createTextNode(decodeHtmlEntities(remaining.slice(0, m.index))));
       }
       if (m[2] !== undefined || m[3] !== undefined) {
         const imgUrl = resolvePreviewUrl(filePath, m[3], true);
