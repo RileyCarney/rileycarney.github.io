@@ -224,8 +224,11 @@ h1,h2,h3,h4,th,.kl,.bt,.ntab,.btn,.bg,.ring-in span{text-transform:uppercase;let
 .map-dd-empty{padding:.45rem .55rem;font-size:.74rem;color:var(--d-muted)}
 .tpick{width:auto;min-width:150px;max-width:100%}.seg{display:inline-flex;padding:2px;flex-shrink:0}
 .seg button{border:0;background:0;padding:.24rem .55rem;font-size:.75rem;text-transform:uppercase}.seg button[aria-pressed="true"]{background:var(--d-accent);color:var(--af)}
-.nav{border-bottom:3px solid var(--d-border);overflow-x:auto}.nl{padding:0 .75rem;display:flex;gap:.2rem;min-width:max-content}
+.nav{border-bottom:3px solid var(--d-border);overflow-x:auto}.nav-vp{display:contents}.nl{padding:0 .75rem;display:flex;gap:.2rem;min-width:max-content}
+.nav-arrow{display:none;border:0;background:var(--d-surface);color:var(--d-text);cursor:pointer;padding:0;flex-shrink:0;align-items:center;justify-content:center;font-family:inherit}
+.nav-arrow:hover:not(:disabled){background:var(--d-surface2)}.nav-arrow:active:not(:disabled){background:var(--d-accent);color:var(--af)}.nav-arrow:disabled{opacity:.3;cursor:not-allowed}
 .ntab{border:0;border-bottom:3px solid transparent;background:0;padding:.6rem .75rem;font-size:.78rem;gap:.35rem;white-space:nowrap;color:var(--d-text)}.ntab:hover,.bgh:hover{background:var(--d-surface2);color:var(--d-text)}.ntab[aria-selected="true"]{background:var(--d-accent);color:var(--af);border-bottom-color:var(--d-accent2)}
+.ntab-ico{display:none;align-items:center;justify-content:center;flex-shrink:0}
 .ncnt{font-size:.68rem;padding:.05rem .35rem;border:1.5px solid var(--d-border)}.ncnt.al,.bg-danger{background:var(--ds);color:var(--dg);border-color:var(--dg)}
 .ntab[aria-selected="true"] .ncnt{background:var(--d-accent2);color:#fff;border-color:var(--d-accent2)}
 main{width:100%;padding:1rem 1rem 2rem;flex:1}
@@ -398,6 +401,19 @@ html[data-ui="gartner"] .toast{background:var(--d-accent);color:#ffffff;border:1
  .hdr .data-btn{flex-shrink:0;padding:.36rem .55rem;min-width:36px}
  .hdr .data-btn-lbl{display:none}
  .hdr .data-btn-icon{display:block}
+ .nav{display:flex;align-items:stretch;overflow:hidden}
+ .nav-vp{display:block;flex:1 1 auto;min-width:0;overflow:hidden}
+ .nl{padding:0;gap:0;min-width:0;width:100%;max-width:none;margin:0;transform:translateX(calc(var(--nav-off,0) * -100% / var(--nav-vis,4)));transition:transform .18s ease}
+ .nav-arrow{display:inline-flex;flex:0 0 38px;min-height:44px}
+ #nav-prev{border-right:2px solid var(--d-border)}
+ #nav-next{border-left:2px solid var(--d-border)}
+ html[data-ui="gartner"] #nav-prev{border-right:1px solid var(--d-border)}
+ html[data-ui="gartner"] #nav-next{border-left:1px solid var(--d-border)}
+ html[data-ui="gartner"] .nav-arrow{color:var(--d-accent)}
+ .ntab{flex:0 0 calc(100% / var(--nav-vis,4));min-width:0;justify-content:center;padding:.55rem .25rem;min-height:44px;position:relative}
+ .ntab-lbl{display:none}
+ .ntab-ico{display:inline-flex}
+ .ntab .ncnt{position:absolute;top:5px;right:calc(50% - 20px);font-size:.58rem;padding:0 .24rem;line-height:1.25;min-width:15px;text-align:center}
 }
 .app-loader{position:fixed;inset:0;z-index:9999;background:var(--d-bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.9rem;opacity:1;transition:opacity .24s ease}
 .app-loader.is-done{opacity:0;pointer-events:none}
@@ -426,7 +442,11 @@ html[data-ui="gartner"] .toast{background:var(--d-accent);color:#ffffff;border:1
   <button type="button" id="btn-data" class="btn data-btn" aria-pressed="false" aria-label="Settings" title="Settings, preferences, export, import &amp; privacy"><svg class="data-btn-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06-2.24 2.24-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21h-3.16v-.09A1.65 1.65 0 0 0 10 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06-2.24-2.24.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3v-3.16h.09A1.65 1.65 0 0 0 4.6 10a1.65 1.65 0 0 0-.33-1.82l-.06-.06 2.24-2.24.06.06a1.65 1.65 0 0 0 1.82.33H8.4a1.65 1.65 0 0 0 1-1.51V3h3.16v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06 2.24 2.24-.06.06a1.65 1.65 0 0 0-.33 1.82V8.4a1.65 1.65 0 0 0 1.51 1H21v3.16h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span class="data-btn-lbl">Settings</span></button>
  </div>
 </div></header>
-<nav class="nav" aria-label="Primary travel planner sections"><div id="nav-tabs" class="nl" role="tablist"></div></nav>
+<nav class="nav" aria-label="Primary travel planner sections">
+ <button type="button" id="nav-prev" class="nav-arrow" aria-label="Previous tabs" title="Show previous tabs"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg></button>
+ <div class="nav-vp"><div id="nav-tabs" class="nl" role="tablist"></div></div>
+ <button type="button" id="nav-next" class="nav-arrow" aria-label="Next tabs" title="Show next tabs"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg></button>
+</nav>
 <div id="status-region" class="sr" aria-live="polite" aria-atomic="true"></div>
 <div id="storage-banner" class="bn bn-w" hidden role="alert"></div>
 <main id="app-main" tabindex="-1"></main>
@@ -1085,21 +1105,46 @@ const UI_THEMES=[
  {id:'dark',name:'Dark',category:'Brutalist / Mono',typography:'JetBrains Mono (uppercase headings)',palette:'Charcoal, Off-White, Purple',swatches:['#141414','#1f1f1f','#f2f2f2','#6b21a8'],description:'High-contrast dark monospace interface with sharp 0px corners, bold borders, and hard offset shadows.'},
  {id:'gartner',name:'Gartner Analyst Report',category:'Editorial / Light',typography:'Inter + IBM Plex Mono',palette:'Cool Gray, Navy, Cobalt',swatches:['#f5f7fa','#ffffff','#002856','#0072ce'],description:'Light executive research-report layout with navy header bar, top-accented cards, flat borders, and subtle 4px rounding.'}
 ];
-const ui={tab:'trips',planTab:'itinerary',prevTab:'dashboard',tf:'active',tfSet:{active:true,template:false,archived:false},tfOpen:false,edId:null,newTrip:false,pf:'all',packCat:'all',tlf:'all',nbI:null,tests:false,locCat:'all',locReg:'all',locQ:'',locDay:'auto',edLocId:null,newLoc:false,hnTab:'meds',kbCat:'all',calWk:0,calTripId:'',calScroll:null,itinView:'hourly',itinDay:'all',itinScroll:null,ovYM:'',ovView:'month',ovDate:'',ovTodayHi:false,uiDdOpen:false,uiQ:'',bkEdId:null,bkNew:false,bkCat:'all',bkCmpId:'',bkSiteQ:''};
+const ui={tab:'trips',planTab:'itinerary',prevTab:'dashboard',navOff:0,tf:'active',tfSet:{active:true,template:false,archived:false},tfOpen:false,edId:null,newTrip:false,pf:'all',packCat:'all',tlf:'all',nbI:null,tests:false,locCat:'all',locReg:'all',locQ:'',locDay:'auto',edLocId:null,newLoc:false,hnTab:'meds',kbCat:'all',calWk:0,calTripId:'',calScroll:null,itinView:'hourly',itinDay:'all',itinScroll:null,ovYM:'',ovView:'month',ovDate:'',ovTodayHi:false,uiDdOpen:false,uiQ:'',bkEdId:null,bkNew:false,bkCat:'all',bkCmpId:'',bkSiteQ:''};
+function tabIcon(id){
+ switch(id){
+  case 'dashboard':return pxSvg([[1,1,6,6],[9,1,6,6],[1,9,6,6],[9,9,6,6]],18);
+  case 'trips':return pkIcon(18);
+  case 'plan':return calIcon(18);
+  case 'bookings':return pxSvg([[1,3,14,1],[1,12,14,1],[1,4,1,2],[14,4,1,2],[1,10,1,2],[14,10,1,2],[2,6,1,1],[13,6,1,1],[2,9,1,1],[13,9,1,1],[3,7,1,2],[12,7,1,2],[6,5,1,2],[6,9,1,2],[9,6,3,1],[9,9,3,1]],18);
+  case 'locations':return pxSvg([[5,1,6,1],[4,2,8,1],[3,3,3,1],[10,3,3,1],[3,4,2,2],[11,4,2,2],[3,6,3,1],[10,6,3,1],[4,7,8,1],[5,8,6,2],[6,10,4,2],[7,12,2,2],[7,14,2,1]],18);
+  case 'documents':return docIcon(18);
+  case 'atlas':return pxSvg([[5,1,6,1],[5,14,6,1],[3,2,2,1],[11,2,2,1],[3,13,2,1],[11,13,2,1],[2,3,1,2],[13,3,1,2],[2,11,1,2],[13,11,1,2],[1,5,1,6],[14,5,1,6],[2,7,12,2],[7,2,2,12],[4,4,1,8],[11,4,1,8]],18);
+  default:return docIcon(18);
+ }
+}
+const navVisCount=()=>window.innerWidth<=520?4:5;
+function syncNavView(ensureActive=false){
+ const n=$('nav-tabs'),pv=$('nav-prev'),nx=$('nav-next');if(!n)return;
+ if(window.innerWidth>760){n.style.removeProperty('--nav-vis');n.style.removeProperty('--nav-off');if(pv)pv.disabled=false;if(nx)nx.disabled=false;return}
+ const vis=navVisCount(),maxOff=M.max(0,TABS.length-vis);
+ if(ensureActive){const idx=TABS.findIndex(t=>t[0]===ui.tab);if(idx>=0){if(idx<ui.navOff)ui.navOff=idx;else if(idx>=ui.navOff+vis)ui.navOff=idx-vis+1}}
+ ui.navOff=clamp(ui.navOff,0,maxOff);
+ n.style.setProperty('--nav-vis',String(vis));
+ n.style.setProperty('--nav-off',String(ui.navOff));
+ if(pv)pv.disabled=ui.navOff<=0;
+ if(nx)nx.disabled=ui.navOff>=maxOff;
+}
 function goTab(id){
  if(id==='itinerary'||id==='packing'||id==='money'||id==='timeline'){ui.tab='plan';ui.planTab=id;render();return}
  if(id==='tech'||id==='local'||id==='prep'){ui.tab='plan';ui.planTab='prep';render();return}
  if(id==='data'){if(ui.tab!=='data')ui.prevTab=ui.tab;ui.tab='data';render();return}
  if(TABS.some(t=>t[0]===id)){ui.tab=id;render()}
 }
-function buildTabs(){const n=$('nav-tabs');clr(n);for(const[id,l]of TABS)n.appendChild(h('button.ntab',{type:'button',role:'tab',id:'tab-'+id,'aria-selected':'false','aria-controls':'app-main',on:{click:()=>goTab(id)}},h('span',{id:'tl-'+id},l),h('span.ncnt',{id:'tc-'+id,hidden:true})))}
+function buildTabs(){const n=$('nav-tabs');clr(n);for(const[id,l]of TABS)n.appendChild(h('button.ntab',{type:'button',role:'tab',id:'tab-'+id,'aria-selected':'false','aria-controls':'app-main','aria-label':l,title:l,on:{click:()=>goTab(id)}},h('span.ntab-ico',tabIcon(id)),h('span.ntab-lbl',{id:'tl-'+id},l),h('span.ncnt',{id:'tc-'+id,hidden:true})))}
 function rHd(){
  const db=$('btn-data');if(db)db.setAttribute('aria-pressed',String(ui.tab==='data'));
  const s=$('hdr-trip-select');clr(s);const ts=S.trips.slice().sort((a,b)=>a.start.localeCompare(b.start));
  if(!ts.length){s.appendChild(h('option',{value:''},'No trips yet'));s.disabled=true}
  else{s.disabled=false;for(const[l,st]of[['Active Trips','active'],['Templates','template'],['Archived','archived']]){const g=ts.filter(t=>t.status===st);if(g.length)s.appendChild(h('optgroup',{label:l},...g.map(t=>h('option',{value:t.id,selected:t.id===S.settings.activeTripId},`${t.name} (${t.states.join('/')})`))))}}
  const act=ST.trip(),rdy=act?RL.readiness(S,act):null,dng=rdy?rdy.flags.filter(f=>f.sev==='danger').length:0,aCnt=S.trips.filter(x=>x.status==='active').length;
- for(const[id,defL]of TABS){$('tab-'+id)?.setAttribute('aria-selected',String(ui.tab===id));const tl=$('tl-'+id);if(tl)tl.textContent=defL;const c=$('tc-'+id);if(!c)continue;let v='',al=false;if(id==='trips'&&aCnt)v=String(aCnt);else if(id==='bookings'&&act?.bookings?.length)v=String(act.bookings.length);else if(id==='locations'&&LOCS.length)v=String(LOCS.length);else if(id==='dashboard'&&dng){v=String(dng);al=true}else if(id==='plan'&&rdy?.ovCnt){v=String(rdy.ovCnt);al=true}c.textContent=v;c.hidden=!v;c.className='ncnt'+(al?' al':'')}
+ for(const[id,defL]of TABS){const tb=$('tab-'+id);tb?.setAttribute('aria-selected',String(ui.tab===id));const tl=$('tl-'+id);if(tl)tl.textContent=defL;const c=$('tc-'+id);if(!c)continue;let v='',al=false;if(id==='trips'&&aCnt)v=String(aCnt);else if(id==='bookings'&&act?.bookings?.length)v=String(act.bookings.length);else if(id==='locations'&&LOCS.length)v=String(LOCS.length);else if(id==='dashboard'&&dng){v=String(dng);al=true}else if(id==='plan'&&rdy?.ovCnt){v=String(rdy.ovCnt);al=true}c.textContent=v;c.hidden=!v;c.className='ncnt'+(al?' al':'');tb?.setAttribute('aria-label',v?`${defL} (${v})`:defL)}
+ syncNavView(true);
 }
 
 // Trips
@@ -4434,6 +4479,9 @@ function init(){
  ST.load();applyTheme(S.settings.theme);const ldbP=LDB.init();buildTabs();if(S.trips.length)ui.tab='dashboard';
  on($('hdr-trip-select'),'change',e=>{S.settings.activeTripId=e.target.value;ui.nbI=null;go()});
  on($('btn-data'),'click',()=>{if(ui.tab==='data'){ui.tab=ui.prevTab&&ui.prevTab!=='data'?ui.prevTab:(S.trips.length?'dashboard':'trips');render()}else goTab('data')});
+ on($('nav-prev'),'click',()=>{ui.navOff--;syncNavView(false)});
+ on($('nav-next'),'click',()=>{ui.navOff++;syncNavView(false)});
+ on(window,'resize',()=>syncNavView(false));
  on($('nav-tabs'),'keydown',e=>{if(!['ArrowRight','ArrowLeft','Home','End'].includes(e.key))return;const i=TABS.findIndex(t=>t[0]===ui.tab),n=e.key==='ArrowRight'?(i+1)%TABS.length:e.key==='ArrowLeft'?(i-1+TABS.length)%TABS.length:e.key==='Home'?0:TABS.length-1;e.preventDefault();goTab(TABS[n][0]);$('tab-'+TABS[n][0])?.focus()});
  on(document,'click',e=>{if(!e.target.closest('.menu-wrap'))closeMenus()});
  on(document,'keydown',e=>{if(e.key==='Escape')closeMenus()});
