@@ -885,6 +885,29 @@ input[type="checkbox"] {
     flex-wrap: wrap;
   }
 
+  .app-footer {
+    order: -1;
+    margin-top: 0;
+    margin-bottom: 0.75rem;
+  }
+
+  .encrypt-toggle-label {
+    height: 2.75rem;
+    padding: 0 0.75rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+  }
+
+  .encrypt-toggle-label:has(.checkbox-input:checked) {
+    border-color: var(--accent);
+    background: rgba(194, 81, 236, 0.14);
+  }
+
+  .encryption-status {
+    text-align: left;
+  }
+
   .passage-card {
     padding: 1.25rem;
   }
