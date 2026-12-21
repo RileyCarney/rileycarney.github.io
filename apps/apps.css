@@ -257,6 +257,137 @@ body.is-window-interacting iframe {
   background: var(--d-surface);
 }
 
+/* App Window Top-Right File Dropdown */
+.app-file-menu-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.app-file-menu-btn {
+  width: auto;
+  padding: 0 7px;
+  gap: 3px;
+  font-family: var(--d-font-body);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.app-file-menu-dropdown {
+  left: auto;
+  right: 0;
+  top: calc(100% + 3px);
+  min-width: 170px;
+  z-index: 600;
+}
+
+/* Generic Smartphone Mobile Simulation Mode */
+.phone-hw-btn {
+  display: none;
+}
+
+.app-win-frame.is-mobile-view {
+  border-radius: 36px;
+  border: 2px solid #3a3f4a;
+  background: linear-gradient(165deg, #262930 0%, #17191d 100%);
+  padding: 0;
+  box-shadow:
+    0 18px 40px rgba(0, 0, 0, 0.35),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  overflow: visible;
+}
+
+.app-win-frame.is-mobile-view .retro-win {
+  background: transparent;
+  border: 0;
+  border-radius: 34px;
+  overflow: visible;
+}
+
+.app-win-frame.is-mobile-view .retro-titlebar {
+  background: transparent;
+  color: #e5e7eb;
+  border-bottom: 0;
+  padding: 8px 16px 4px;
+  font-size: 12.5px;
+  border-radius: 34px 34px 0 0;
+}
+
+.app-win-frame.is-mobile-view.is-inactive .retro-titlebar {
+  background: transparent;
+  opacity: 0.78;
+}
+
+.app-win-frame.is-mobile-view .retro-titlebar-title {
+  font-size: 12.5px;
+  color: #e5e7eb;
+}
+
+.app-win-frame.is-mobile-view .win-ctrl-btn {
+  background: rgba(255, 255, 255, 0.1);
+  color: #f3f4f6;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 6px;
+}
+
+.app-win-frame.is-mobile-view .win-ctrl-btn:hover,
+.app-win-frame.is-mobile-view .win-ctrl-btn:active,
+.app-win-frame.is-mobile-view .win-ctrl-btn[aria-expanded="true"] {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.app-win-frame.is-mobile-view .win-ctrl-max,
+.app-win-frame.is-mobile-view .win-resize-handle {
+  display: none;
+}
+
+.app-win-frame.is-mobile-view .retro-body {
+  padding: 4px 10px 10px;
+}
+
+.app-win-frame.is-mobile-view .app-win-frame-well {
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  outline: none;
+  border-radius: 26px;
+  overflow: hidden;
+  background: var(--d-surface);
+}
+
+.app-win-frame.is-mobile-view .app-win-iframe {
+  border-radius: 25px;
+}
+
+.app-win-frame.is-mobile-view .app-file-menu-dropdown {
+  border-radius: 6px;
+  z-index: 650;
+}
+
+.app-win-frame.is-mobile-view .phone-hw-btn {
+  display: block;
+  position: absolute;
+  width: 4px;
+  background: linear-gradient(180deg, #4b5260 0%, #2b2f38 100%);
+  border: 1px solid #111317;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.app-win-frame.is-mobile-view .phone-hw-volume {
+  left: -5px;
+  top: 118px;
+  height: 72px;
+  border-right: 0;
+  border-radius: 3px 0 0 3px;
+}
+
+.app-win-frame.is-mobile-view .phone-hw-power {
+  right: -5px;
+  top: 148px;
+  height: 46px;
+  border-left: 0;
+  border-radius: 0 3px 3px 0;
+}
+
 .app-win-frame[data-app-slug="linux-shell"] .app-win-frame-well,
 .app-win-frame[data-app-slug="linux-shell"] .app-win-iframe {
   background: #000000;
@@ -2156,209 +2287,6 @@ button.retro-tag-btn.is-active {
   }
 }
 
-/* ==========================================================================
-   BIOS POST Bootup Screen (/ -> /apps/)
-   ========================================================================== */
-
-.bios-boot-screen {
-  display: none;
-}
-
-html.is-bios-booting .bios-boot-screen {
-  display: flex;
-  position: fixed;
-  inset: 0;
-  z-index: 99999;
-  align-items: center;
-  justify-content: center;
-  padding: 24px;
-  background: #050805;
-  color: #c8d6c8;
-  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 13px;
-  line-height: 1.55;
-  cursor: default;
-  opacity: 1;
-  transition: opacity 0.28s ease;
-}
-
-html.is-bios-booting .bios-boot-screen::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: repeating-linear-gradient(
-    to bottom,
-    rgba(255, 255, 255, 0.03) 0px,
-    rgba(255, 255, 255, 0.03) 1px,
-    transparent 1px,
-    transparent 3px
-  );
-}
-
-html.is-bios-booting.is-bios-fading .bios-boot-screen {
-  opacity: 0;
-  pointer-events: none;
-}
-
-.bios-boot-inner {
-  position: relative;
-  z-index: 1;
-  width: min(760px, 100%);
-  max-height: calc(100dvh - 48px);
-  display: flex;
-  flex-direction: column;
-  border: 1px solid #2b3d2b;
-  background: #080d08;
-  padding: 16px 20px;
-  box-shadow: 0 0 28px rgba(51, 255, 102, 0.08);
-}
-
-.bios-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  padding-bottom: 10px;
-  margin-bottom: 10px;
-  border-bottom: 1px solid #233323;
-  color: #f0c040;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-}
-
-.bios-rev {
-  color: #8ea58e;
-  font-size: 11.5px;
-  font-weight: 600;
-}
-
-.bios-log {
-  overflow-y: auto;
-  min-height: 220px;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.bios-line {
-  white-space: pre-wrap;
-  word-break: break-word;
-}
-
-.bios-label {
-  color: #8ea58e;
-  font-weight: 600;
-}
-
-.bios-val {
-  color: #e4efe4;
-}
-
-.bios-ok {
-  color: #33ff66;
-  font-weight: 700;
-}
-
-.bios-warn {
-  color: #f0c040;
-  font-weight: 700;
-}
-
-.bios-footer {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  margin-top: 12px;
-  padding-top: 10px;
-  border-top: 1px solid #233323;
-  font-size: 11.5px;
-}
-
-.bios-status {
-  color: #33ff66;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-}
-
-.bios-skip {
-  color: #7c927c;
-}
-
-.bios-cursor {
-  display: inline-block;
-  margin-left: 2px;
-  animation: biosBlink 0.8s steps(2, start) infinite;
-}
-
-@keyframes biosBlink {
-  0%, 49% { opacity: 1; }
-  50%, 100% { opacity: 0; }
-}
-
-@media (max-width: 640px) {
-  html.is-bios-booting .bios-boot-screen {
-    padding: 12px;
-    font-size: 11px;
-    line-height: 1.45;
-  }
-
-  .bios-boot-inner {
-    padding: 12px 14px;
-  }
-
-  .bios-header,
-  .bios-footer {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 4px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  html.is-bios-booting .bios-boot-screen {
-    display: none;
-  }
-
-  .bios-cursor {
-    animation: none;
-  }
-}
-
-/* Windows 9x-style boot override: black screen, all-white text */
-html.is-bios-booting .bios-boot-screen {
-  background: #000;
-  color: #fff;
-  align-items: flex-start;
-  justify-content: flex-start;
-  padding: 16px 20px;
-  font-family: 'Perfect DOS VGA 437', 'Lucida Console', 'Courier New', Consolas, monospace;
-  font-size: 15px;
-  line-height: 1.3;
-}
-html.is-bios-booting .bios-boot-screen::after { display: none; }
-.bios-boot-inner {
-  width: 100%;
-  max-height: none;
-  border: 0;
-  background: transparent;
-  box-shadow: none;
-  padding: 0;
-}
-.bios-header, .bios-rev, .bios-label, .bios-val, .bios-ok, .bios-warn,
-.bios-status, .bios-skip, .bios-cursor {
-  color: #fff;
-  font-weight: 400;
-  letter-spacing: 0;
-}
-.bios-header { border-bottom: 0; padding-bottom: 0; margin-bottom: 12px; }
-.bios-footer { border-top: 0; margin-top: 12px; padding-top: 0; font-size: inherit; }
-.bios-log { gap: 0; }
-.bios-header { justify-content: center; text-align: center; }
-
-.bios-boot-inner { width: 78ch; max-width: 100%; }
-
 .logout-overlay { display: none; position: fixed; inset: 0; z-index: 100000; background: #000; color: #fff; font-family: 'Perfect DOS VGA 437','Lucida Console','Courier New',Consolas,monospace; font-size: 15px; line-height: 1.3; padding: 16px 20px; flex-direction: column; align-items: center; }
 .logout-overlay.is-on { display: flex; }
 .logout-wrap { width: 78ch; max-width: 100%; white-space: pre; }
@@ -2368,3 +2296,71 @@ html.is-bios-booting .bios-boot-screen::after { display: none; }
 
 .taskbar-shell-btn .pixel-shell-icon { transform: translateY(-2px); }
 .taskbar-shell-btn[aria-expanded="true"] .pixel-shell-icon { transform: translateY(-2px) rotate(-90deg); }
+
+/* Centered Background App Loading Indicator */
+body.is-apps-loading .desktop-icons,
+body.is-apps-loading .desktop-icon,
+body.is-apps-loading .mobile-apps-grid {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.apps-loading-overlay {
+  position: fixed;
+  inset: 0 0 36px 0;
+  z-index: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  pointer-events: none;
+}
+
+.apps-loading-overlay[hidden] {
+  display: none;
+}
+
+.apps-loading-card {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 20px;
+  background: var(--d-surface);
+  color: var(--d-text);
+  border-top: 2px solid #ffffff;
+  border-left: 2px solid #ffffff;
+  border-right: 2px solid var(--d-border);
+  border-bottom: 2px solid var(--d-border);
+  outline: 1px solid var(--d-border);
+}
+
+.apps-loading-spinner {
+  display: block;
+  animation: appsSpin 0.8s steps(8, end) infinite;
+}
+
+.apps-loading-label {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: var(--d-text);
+}
+
+@keyframes appsSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@media (max-width: 640px) {
+  .apps-loading-overlay {
+    inset: 0 0 64px 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .apps-loading-spinner {
+    animation: none;
+  }
+}

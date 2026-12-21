@@ -223,11 +223,8 @@
   function syncBoardHeaderVisibility() {
     const header = document.getElementById('todo-board-header');
     const heading = document.getElementById('active-folder-heading');
-    const lockBtn = document.getElementById('lock-vault-btn');
     if (!header) return;
-    const hasHeading = Boolean(heading && !heading.hidden);
-    const hasLock = Boolean(lockBtn && !lockBtn.hidden);
-    header.hidden = !(hasHeading || hasLock);
+    header.hidden = !(heading && !heading.hidden);
   }
 
   function syncVaultAndSettingsUI() {
@@ -336,7 +333,6 @@
     const listEl = document.getElementById('todo-list');
     const emptyEl = document.getElementById('todo-empty-state');
     const newInput = document.getElementById('new-todo-input');
-    const selectAllBtn = document.getElementById('select-all-btn');
 
     if (!listEl) return;
     listEl.textContent = '';
@@ -418,22 +414,6 @@
         wrap.appendChild(metric.icon);
         countsEl.appendChild(wrap);
       });
-    }
-
-    const selectedVisibleFoldersCount = visibleFolders.filter(f => selectedFolderIds.has(f.id)).length;
-    const totalSelectable = visibleFolders.length + visibleTodos.length;
-
-    if (selectAllBtn) {
-      const allSelected =
-        totalSelectable > 0 &&
-        selectedVisibleFoldersCount === visibleFolders.length &&
-        doneCount === visibleTodos.length;
-      const actionLabel = allSelected ? 'Deselect all' : 'Select all';
-      selectAllBtn.disabled = totalSelectable === 0;
-      selectAllBtn.setAttribute('aria-pressed', String(allSelected));
-      selectAllBtn.setAttribute('aria-label', actionLabel);
-      selectAllBtn.title = actionLabel;
-      selectAllBtn.textContent = '\u2200';
     }
 
     if (folderListEl) {
@@ -715,8 +695,32 @@
     const addForm = document.getElementById('add-todo-form');
     const newInput = document.getElementById('new-todo-input');
     const addBtn = document.getElementById('add-todo-btn');
-    const selectAllBtn = document.getElementById('select-all-btn');
     const trashBtn = document.getElementById('trash-todos-btn');
+    const hotkeysBtn = document.getElementById('hotkeys-btn');
+    const hotkeysModal = document.getElementById('hotkeys-modal');
+    const closeHotkeysBtn = document.getElementById('close-hotkeys-modal-btn');
+
+    const closeHotkeysModal = () => {
+      if (!hotkeysModal || hotkeysModal.hidden) return;
+      hotkeysModal.hidden = true;
+      hotkeysBtn?.focus();
+    };
+
+    hotkeysBtn?.addEventListener('click', () => {
+      if (!hotkeysModal) return;
+      hotkeysModal.hidden = false;
+      closeHotkeysBtn?.focus();
+    });
+
+    closeHotkeysBtn?.addEventListener('click', () => {
+      closeHotkeysModal();
+    });
+
+    hotkeysModal?.addEventListener('click', (e) => {
+      if (e.target === hotkeysModal) {
+        closeHotkeysModal();
+      }
+    });
 
     const toggleFolderBtn = document.getElementById('toggle-folder-form-btn');
     const addFolderForm = document.getElementById('add-folder-form');
@@ -799,7 +803,7 @@
       }
     };
 
-    selectAllBtn?.addEventListener('click', () => {
+    const toggleSelectAll = () => {
       const visibleFolders = appState.folders.filter(f => (f.parent_id || null) === activeFolderId);
       const visibleTodos = appState.todos.filter(t => (t.folder_id || null) === activeFolderId);
       if (visibleFolders.length === 0 && visibleTodos.length === 0) return;
@@ -842,7 +846,7 @@
       } catch (err) {
         setStatusLine('todo-status-line', err.message, 'error');
       }
-    });
+    };
 
     toggleFolderBtn?.addEventListener('click', () => {
       setFolderFormOpen(Boolean(addFolderForm?.hidden));
@@ -936,6 +940,13 @@
 
     document.addEventListener('keydown', (e) => {
       if (!appState.status.unlocked) return;
+      if (hotkeysModal && !hotkeysModal.hidden) {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          closeHotkeysModal();
+        }
+        return;
+      }
       const warningModal = document.getElementById('encryption-warning-modal');
       if (warningModal && !warningModal.hidden) return;
 
@@ -950,9 +961,7 @@
 
       if ((e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey && e.key.toLowerCase() === 'a') {
         e.preventDefault();
-        if (selectAllBtn && !selectAllBtn.disabled) {
-          selectAllBtn.click();
-        }
+        toggleSelectAll();
         return;
       }
 
@@ -1019,6 +1028,8 @@
       editingTodoId = null;
       movingTodoId = null;
       selectedFolderIds.clear();
+      const hotkeysModal = document.getElementById('hotkeys-modal');
+      if (hotkeysModal) hotkeysModal.hidden = true;
       closeEnableForm();
       closeDisableForm();
       setStatusLine('unlock-status', '');

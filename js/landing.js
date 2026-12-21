@@ -1498,7 +1498,7 @@
       });
     }
 
-    // Signal /apps/ to run the BIOS POST bootup sequence when opened from landing
+    // Signal /start-up/ to run the BIOS POST bootup sequence when opened from landing
     if (enterAppsBtn) {
       enterAppsBtn.addEventListener('click', (e) => {
         if (

@@ -205,6 +205,12 @@ input[type="checkbox"] {
   padding: 2rem;
 }
 
+.vault-unlock-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
 /* To-do Board */
 .todo-board {
   display: flex;
@@ -361,13 +367,6 @@ input[type="checkbox"] {
   gap: 0.65rem;
 }
 
-.todo-input-wrap {
-  position: relative;
-  flex: 1 1 auto;
-  min-width: 0;
-  display: flex;
-}
-
 .todo-input {
   flex: 1 1 auto;
   min-width: 0;
@@ -375,47 +374,11 @@ input[type="checkbox"] {
   background: var(--surface);
 }
 
-.todo-input-placeholder {
-  position: absolute;
-  left: 0.85rem;
-  top: 50%;
-  transform: translateY(-50%);
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  color: var(--text-muted);
-  pointer-events: none;
-  user-select: none;
-  transition: opacity 0.12s ease;
-}
-
-.todo-input:not(:placeholder-shown) + .todo-input-placeholder {
-  opacity: 0;
-}
-
 .toolbar-btn {
   flex: none;
   height: 2.75rem;
   padding: 0 0.9rem;
   font-size: 0.78rem;
-}
-
-#select-all-btn {
-  font-family: var(--font-heading);
-  font-size: 1.15rem;
-  font-weight: 600;
-  line-height: 1;
-}
-
-#select-all-btn:disabled {
-  opacity: 0.35;
-  cursor: not-allowed;
-}
-
-#select-all-btn[aria-pressed="true"] {
-  border-color: var(--accent);
-  background: rgba(194, 81, 236, 0.14);
-  color: var(--text);
 }
 
 .icon-btn {
@@ -456,6 +419,17 @@ input[type="checkbox"] {
   background: var(--error-bg);
   color: var(--error);
   border-color: var(--error);
+}
+
+.icon-btn-muted {
+  background: transparent;
+  color: var(--text-muted);
+}
+
+.icon-btn-muted:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+  border-color: var(--accent);
 }
 
 /* Inline Create Folder Bar */
@@ -893,22 +867,56 @@ input[type="checkbox"] {
 
   .todo-toolbar {
     flex-wrap: wrap;
+    justify-content: space-between;
   }
 
   .todo-input-group {
     flex: 1 1 100%;
   }
 
-  .toolbar-btn {
-    flex: 1 1 auto;
+  .todo-toolbar > button {
+    flex: 0 0 2.75rem;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
   }
 
   .folder-create-bar {
     flex-wrap: wrap;
   }
 
+  .app-footer {
+    order: -1;
+    margin-top: 0;
+    margin-bottom: 0.75rem;
+  }
+
+  .encrypt-toggle-label {
+    height: 2.75rem;
+    padding: 0 0.75rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+  }
+
+  .encrypt-toggle-label:has(.checkbox-input:checked) {
+    border-color: var(--accent);
+    background: rgba(194, 81, 236, 0.14);
+  }
+
+  .encryption-status {
+    text-align: left;
+  }
+
   .passage-card {
     padding: 1.25rem;
+  }
+}
+
+@media (max-width: 760px), (hover: none) and (pointer: coarse) {
+  #hotkeys-btn,
+  .app-back-link {
+    display: none;
   }
 }
 
@@ -956,6 +964,90 @@ input[type="checkbox"] {
   gap: 0.65rem;
   width: 100%;
   margin-top: 0.25rem;
+}
+
+/* Hotkeys Modal */
+.hotkeys-modal-box {
+  align-items: stretch;
+  text-align: left;
+  gap: 1rem;
+  padding: 1.5rem;
+}
+
+.hotkeys-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.hotkeys-modal-title {
+  font-size: 1.05rem;
+}
+
+.hotkeys-close-btn {
+  width: 2rem;
+  height: 2rem;
+}
+
+.hotkeys-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.hotkey-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.65rem 0.85rem;
+  background: var(--bg);
+  border: 1px solid var(--border-subtle);
+}
+
+.hotkey-keys {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.hotkey-keys kbd {
+  padding: 0.15rem 0.4rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+}
+
+.hotkey-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--text);
+}
+
+.hotkey-math-icon {
+  font-family: var(--font-heading);
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.hotkey-icon {
+  display: block;
+  flex: none;
+}
+
+.hotkey-sep {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  color: var(--text-muted);
 }
 
 [hidden] {
