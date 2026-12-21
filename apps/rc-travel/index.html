@@ -80,7 +80,7 @@ h1,h2,h3,h4,th,.kl,.bt,.ntab,.btn,.bg,.ring-in span{text-transform:uppercase;let
 .dash-info{display:flex;flex-direction:column;justify-content:center;min-width:0}
 .dash-mid{display:flex;align-items:center;justify-content:center;gap:.45rem;flex-wrap:wrap}
 .dash-right{display:flex;align-items:center;justify-content:flex-end;justify-self:end;flex-shrink:0}
-@media(max-width:860px){.dash-hdr{display:flex;flex-wrap:wrap;justify-content:space-between}}
+@media(max-width:860px){.dash-hdr{grid-template-columns:minmax(0,1fr) auto;align-items:center}.dash-info{grid-column:1;grid-row:1}.dash-right{grid-column:2;grid-row:1;align-self:center}.dash-mid{grid-column:1/-1;grid-row:2;justify-content:flex-start}}
 .dash-right .ring{width:68px;height:68px;font-size:1rem;box-shadow:3px 3px 0 var(--d-border)}
 .dash-right .ring-in{width:50px;height:50px}
 .dash-right .ring-in span{font-size:.46rem}
