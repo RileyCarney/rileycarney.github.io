@@ -2099,7 +2099,7 @@ button.retro-tag-btn.is-active {
     bottom: 8px;
     z-index: 750;
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: 1fr;
     gap: 6px;
     padding: 6px;
     background: var(--d-surface2);
@@ -2110,7 +2110,7 @@ button.retro-tag-btn.is-active {
     outline: 1px solid var(--d-border);
   }
 
-  .mobile-dock-shell-wrap {
+  .mobile-dock-settings-wrap {
     position: relative;
     display: flex;
   }
@@ -2147,10 +2147,11 @@ button.retro-tag-btn.is-active {
     background: var(--d-surface2);
   }
 
-  .mobile-shell-menu {
+  .mobile-settings-menu {
     top: auto;
     bottom: calc(100% + 8px);
     left: 0;
+    right: 0;
     min-width: 205px;
   }
 }
