@@ -97,7 +97,7 @@
   const BINARY_EXT_RE = /\.(png|jpe?g|gif|webp|ico|woff2?|ttf|eot|wasm|iso|img|bin|dsk|zip|pdf|db)$/i;
   const HTML_EXT_RE = /\.html?$/i;
   const CODE_EXT_RE = /\.(js|css|json|xml|md|txt|svg|py|sh|yml|yaml)$/i;
-  const PREVIEWABLE_EXT_RE = /\.(html?|svg|png|jpe?g|gif|webp|txt|xml|json|md)$/i;
+  const PREVIEWABLE_EXT_RE = /\.(html?|svg|png|jpe?g|gif|webp|ico|bmp|avif|pdf|mp3|wav|ogg|m4a|flac|mp4|webm|mov|txt|xml|json|md|markdown|csv|tsv|css|js|mjs|cjs|ts|tsx|jsx|py|sh|ya?ml|toml|ini|gitignore)$/i;
 
   const termShell = document.getElementById('term-shell');
   const termOutput = document.getElementById('term-output');
@@ -272,7 +272,7 @@
 
   function requestParentAction(payload) {
     if (!window.parent || window.parent === window) {
-      return Promise.resolve({ ok: false, lines: ['Desktop VM manager unavailable outside carn.si/apps.'] });
+      return Promise.resolve({ ok: false, lines: ['Desktop manager unavailable outside carn.si/apps.'] });
     }
     shellReqSeq += 1;
     const reqId = 'req-' + shellReqSeq + '-' + Date.now();
@@ -719,6 +719,11 @@
       '  code <file>           open site source code in a Code Viewer window (aliases: view, edit)',
       '  preview [path]        preview a page or folder in a desktop window (alias: open)',
       '',
+      'Styles (changes carn.si desktop appearance):',
+      '  style | style list    list all available styles',
+      '  style use <style>     select and apply a style',
+      '  style add <name>      add a style from the website-design folder',
+      '',
       'Linux VMs (each saved with its own IndexedDB database):',
       '  vm list               list VMs and their saved databases',
       '  vm add <name>         create a new VM with its own database',
@@ -790,6 +795,24 @@
       case 'open':
         cmdPreview(args);
         break;
+      case 'style':
+      case 'styles': {
+        if (!window.parent || window.parent === window) {
+          printLine('Desktop style manager unavailable outside carn.si/apps.', 'is-err');
+          break;
+        }
+        const subcmd = args[0] || 'list';
+        const res = await requestParentAction({
+          action: 'style-cmd',
+          subcmd: subcmd,
+          args: args.slice(1)
+        });
+        const lines = Array.isArray(res.lines) ? res.lines : [];
+        lines.forEach(function (line) {
+          printLine(line, res.ok ? '' : 'is-err');
+        });
+        break;
+      }
       case 'vm':
       case 'linux': {
         if (!window.parent || window.parent === window) {
@@ -831,7 +854,12 @@
       case 'exit':
       case 'logout':
         if (!sendParentAction({ action: 'exit' })) {
-          printLine('Session closed.', 'is-muted');
+          window.close();
+          window.setTimeout(function () {
+            if (!window.closed) {
+              printLine('Session closed. Browser blocked closing this tab — please close it manually.', 'is-muted');
+            }
+          }, 100);
         }
         break;
       default:
@@ -843,7 +871,7 @@
   function handleAutocomplete() {
     const val = termInput.value;
     const parts = val.split(/\s+/);
-    const commands = ['help', 'ls', 'cd', 'pwd', 'tree', 'find', 'cat', 'head', 'tail', 'grep', 'code', 'preview', 'open', 'vm', 'clear', 'history', 'whoami', 'uname', 'exit'];
+    const commands = ['help', 'ls', 'cd', 'pwd', 'tree', 'find', 'cat', 'head', 'tail', 'grep', 'code', 'preview', 'open', 'style', 'vm', 'clear', 'history', 'whoami', 'uname', 'exit'];
 
     if (parts.length <= 1) {
       const prefix = parts[0] || '';
@@ -852,6 +880,19 @@
         termInput.value = matches[0] + ' ';
       } else if (matches.length > 1) {
         printLine(matches.join('  '), 'is-muted');
+      }
+      return;
+    }
+
+    if (parts.length === 2 && (parts[0] === 'style' || parts[0] === 'styles')) {
+      const styleSubcmds = ['list', 'use', 'add', 'help'];
+      const subPrefix = parts[1] || '';
+      const subMatches = styleSubcmds.filter(function (s) { return s.indexOf(subPrefix) === 0; });
+      if (subMatches.length === 1) {
+        parts[1] = subMatches[0];
+        termInput.value = parts.join(' ') + ' ';
+      } else if (subMatches.length > 1) {
+        printLine(subMatches.join('  '), 'is-muted');
       }
       return;
     }
@@ -935,7 +976,7 @@
 
   updatePrompt();
   buildTreeIndex(FALLBACK_PATHS);
-  printLine('Commands: "ls", "cd", "cat", "code <file>", "preview <path>", or "vm" (type "help").', 'is-ok');
+  printLine('Commands: "ls", "cd", "cat", "code <file>", "preview <path>", "style", or "vm" (type "help").', 'is-ok');
   termInput.focus();
 
   loadSiteTree();
