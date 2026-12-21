@@ -167,7 +167,6 @@
       this.rate = rate;
       this.domainByte = domainByte;
       this.state = new Uint32Array(50);
-      this.stateBytes = new Uint8Array(this.state.buffer);
       this.pos = 0;
       this.finalized = false;
     }
@@ -268,12 +267,22 @@
     }
     const iKeyPad = new Uint8Array(blockSize);
     const oKeyPad = new Uint8Array(blockSize);
-    for (let i = 0; i < blockSize; i++) {
-      iKeyPad[i] = k[i] ^ 0x36;
-      oKeyPad[i] = k[i] ^ 0x5c;
+    try {
+      for (let i = 0; i < blockSize; i++) {
+        iKeyPad[i] = k[i] ^ 0x36;
+        oKeyPad[i] = k[i] ^ 0x5c;
+      }
+      const inner = new KeccakSponge(136, 0x06).absorb(iKeyPad).absorb(msgBytes).squeeze(32);
+      try {
+        return new KeccakSponge(136, 0x06).absorb(oKeyPad).absorb(inner).squeeze(32);
+      } finally {
+        inner.fill(0);
+      }
+    } finally {
+      k.fill(0);
+      iKeyPad.fill(0);
+      oKeyPad.fill(0);
     }
-    const inner = new KeccakSponge(136, 0x06).absorb(iKeyPad).absorb(msgBytes).squeeze(32);
-    return new KeccakSponge(136, 0x06).absorb(oKeyPad).absorb(inner).squeeze(32);
   }
 
   // =========================================================================
@@ -685,25 +694,29 @@
   }
 
   function kpkeKeyGen(d) {
-    const dWithK = new Uint8Array(d.length + 1);
-    dWithK.set(d, 0);
-    dWithK[d.length] = K;
-    const [rho, sigma] = G(dWithK);
-    const aHat = kpkeGenMatrix(rho);
+    const digest = new KeccakSponge(72, 0x06).absorb(d).absorb(new Uint8Array([K])).squeeze(64);
+    const rho = digest.slice(0, 32);
+    const sigma = digest.slice(32, 64);
+    digest.fill(0);
+    try {
+      const aHat = kpkeGenMatrix(rho);
 
-    const s = new Array(K);
-    const e = new Array(K);
-    for (let i = 0; i < K; i++) {
-      s[i] = samplePolyCBD(ETA1, prf(ETA1, sigma, i));
-      e[i] = samplePolyCBD(ETA1, prf(ETA1, sigma, K + i));
+      const s = new Array(K);
+      const e = new Array(K);
+      for (let i = 0; i < K; i++) {
+        s[i] = samplePolyCBD(ETA1, prf(ETA1, sigma, i));
+        e[i] = samplePolyCBD(ETA1, prf(ETA1, sigma, K + i));
+      }
+      const sHat = nttVec(s);
+      const eHat = nttVec(e);
+      const tHat = polyVecAdd(matVecMulNTT(aHat, sHat), eHat);
+
+      const ekPke = concatBytes(byteEncodeVec(12, tHat), rho);
+      const dkPke = byteEncodeVec(12, sHat);
+      return [ekPke, dkPke];
+    } finally {
+      sigma.fill(0);
     }
-    const sHat = nttVec(s);
-    const eHat = nttVec(e);
-    const tHat = polyVecAdd(matVecMulNTT(aHat, sHat), eHat);
-
-    const ekPke = concatBytes(byteEncodeVec(12, tHat), rho);
-    const dkPke = byteEncodeVec(12, sHat);
-    return [ekPke, dkPke];
   }
 
   function kpkeEncrypt(ekPke, m, r) {
@@ -755,9 +768,16 @@
     if (!(m instanceof Uint8Array) || m.length !== 32) {
       throw new Error('Randomness m must be exactly 32 bytes');
     }
-    const [kShared, r] = G(concatBytes(m, H(ek)));
-    const ct = kpkeEncrypt(ek, m, r);
-    return { ss: kShared, ct };
+    const digest = new KeccakSponge(72, 0x06).absorb(m).absorb(H(ek)).squeeze(64);
+    const kShared = digest.slice(0, 32);
+    const r = digest.slice(32, 64);
+    digest.fill(0);
+    try {
+      const ct = kpkeEncrypt(ek, m, r);
+      return { ss: kShared, ct };
+    } finally {
+      r.fill(0);
+    }
   }
 
   function decapsInternal(dk, c) {
@@ -767,15 +787,27 @@
     const z = dk.subarray(768 * K + 64, 768 * K + 96);
 
     const mPrime = kpkeDecrypt(dkPke, c);
-    const [kPrime, rPrime] = G(concatBytes(mPrime, h));
-    const kBar = J(concatBytes(z, c));
-    const cPrime = kpkeEncrypt(ekPke, mPrime, rPrime);
+    const digest = new KeccakSponge(72, 0x06).absorb(mPrime).absorb(h).squeeze(64);
+    const kPrime = digest.slice(0, 32);
+    const rPrime = digest.slice(32, 64);
+    digest.fill(0);
+    const kBar = new KeccakSponge(136, 0x1f).absorb(z).absorb(c).squeeze(32);
 
-    const match = constantTimeEqual(c, cPrime);
-    const out = match ? kPrime : kBar;
-    const discard = match ? kBar : kPrime;
-    discard.fill(0);
-    return out;
+    try {
+      const cPrime = kpkeEncrypt(ekPke, mPrime, rPrime);
+      const mask = (-Number(constantTimeEqual(c, cPrime))) & 0xff;
+      const out = new Uint8Array(SS_SIZE);
+      const invMask = (~mask) & 0xff;
+      for (let i = 0; i < SS_SIZE; i++) {
+        out[i] = (kPrime[i] & mask) | (kBar[i] & invMask);
+      }
+      return out;
+    } finally {
+      mPrime.fill(0);
+      rPrime.fill(0);
+      kPrime.fill(0);
+      kBar.fill(0);
+    }
   }
 
   // --- FIPS 203 Section 7 Input Validation ---
@@ -858,11 +890,11 @@
   }
 
   function _deriveMacKey(sharedSecret, nonce) {
-    return shake256(concatBytes(DEM_MAC_LABEL, sharedSecret, nonce), 32);
+    return new KeccakSponge(136, 0x1f).absorb(DEM_MAC_LABEL).absorb(sharedSecret).absorb(nonce).squeeze(32);
   }
 
   function _deriveKeystream(sharedSecret, nonce, ptLen) {
-    return shake256(concatBytes(DEM_ENC_LABEL, sharedSecret, nonce), ptLen);
+    return new KeccakSponge(136, 0x1f).absorb(DEM_ENC_LABEL).absorb(sharedSecret).absorb(nonce).squeeze(ptLen);
   }
 
   function encryptBytes(ek, plaintext) {
