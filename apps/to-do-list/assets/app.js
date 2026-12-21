@@ -136,12 +136,27 @@
     return trail;
   }
 
-  function openFolder(folderId) {
-    activeFolderId = folderId || null;
+  function openFolder(folderId, { pushHistory = true } = {}) {
+    const nextFolderId = folderId || null;
+    if (pushHistory && nextFolderId !== activeFolderId) {
+      try {
+        window.history.pushState({ rctodoFolderId: nextFolderId }, '');
+      } catch {
+        // Ignore history restrictions in constrained contexts
+      }
+    }
+    activeFolderId = nextFolderId;
     editingTodoId = null;
     movingTodoId = null;
     setStatusLine('todo-status-line', '');
     renderTodoList();
+  }
+
+  function goUpOneFolder() {
+    if (activeFolderId === null) return false;
+    const currentFolder = appState.folders.find(f => f.id === activeFolderId);
+    openFolder(currentFolder ? (currentFolder.parent_id || null) : null);
+    return true;
   }
 
   function moveTodoToFolder(todoId, targetFolderId) {
@@ -346,6 +361,13 @@
     const currentFolder = activeFolderId
       ? appState.folders.find(f => f.id === activeFolderId) || null
       : null;
+
+    const backLink = document.querySelector('.app-back-link');
+    if (backLink) {
+      const backLabel = activeFolderId !== null ? 'Go up one folder' : 'Back to Apps';
+      backLink.title = backLabel;
+      backLink.setAttribute('aria-label', backLabel);
+    }
 
     if (newInput) {
       newInput.placeholder = currentFolder
@@ -978,6 +1000,32 @@
   // --- Bootstrap ---
 
   document.addEventListener('DOMContentLoaded', () => {
+    try {
+      window.history.replaceState({ rctodoFolderId: null }, '');
+    } catch {
+      // Ignore history restrictions in constrained contexts
+    }
+
+    const backLink = document.querySelector('.app-back-link');
+    backLink?.addEventListener('click', (e) => {
+      if (appState.status.unlocked && activeFolderId !== null) {
+        e.preventDefault();
+        goUpOneFolder();
+      }
+    });
+
+    window.addEventListener('popstate', (e) => {
+      if (!appState.status.unlocked) return;
+      if (e.state && Object.prototype.hasOwnProperty.call(e.state, 'rctodoFolderId')) {
+        const targetId = e.state.rctodoFolderId;
+        const exists = targetId && appState.folders.some(f => f.id === targetId);
+        openFolder(exists ? targetId : null, { pushHistory: false });
+      } else if (activeFolderId !== null) {
+        const currentFolder = appState.folders.find(f => f.id === activeFolderId);
+        openFolder(currentFolder ? (currentFolder.parent_id || null) : null, { pushHistory: false });
+      }
+    });
+
     initTodoControls();
     initVaultAndEncryptionControls();
     refreshState();
