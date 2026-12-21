@@ -1127,12 +1127,58 @@
       if (resetModal) resetModal.hidden = true;
     };
 
+    const syncEnablePasswordValidation = () => {
+      const p1 = enablePass?.value || '';
+      const p2 = enableConfirm?.value || '';
+      const hasConfirm = p2.length > 0;
+      const isMismatch = hasConfirm && p1 !== p2;
+      const isMatch = p1.length >= 8 && p1 === p2;
+
+      if (enableConfirm) {
+        enableConfirm.classList.toggle('is-invalid', isMismatch);
+        enableConfirm.classList.toggle('is-valid', isMatch);
+        if (isMismatch) {
+          enableConfirm.setAttribute('aria-invalid', 'true');
+        } else {
+          enableConfirm.removeAttribute('aria-invalid');
+        }
+      }
+
+      if (enableSubmitBtn) enableSubmitBtn.disabled = !isMatch;
+
+      if (isMismatch) {
+        setStatusLine('enable-encryption-status', 'Passwords do not match.', 'error');
+      } else if (isMatch) {
+        setStatusLine('enable-encryption-status', 'Passwords match.', 'success');
+      } else if (hasConfirm && p1.length < 8) {
+        setStatusLine('enable-encryption-status', 'Password must be at least 8 characters long.', 'error');
+      } else {
+        setStatusLine('enable-encryption-status', '');
+      }
+    };
+
+    const reportEnablePasswordError = () => {
+      const p1 = enablePass?.value || '';
+      const p2 = enableConfirm?.value || '';
+      if (p1.length < 8) {
+        setStatusLine('enable-encryption-status', 'Password must be at least 8 characters long.', 'error');
+        enablePass?.focus();
+        return false;
+      }
+      if (p1 !== p2) {
+        setStatusLine('enable-encryption-status', 'Passwords do not match.', 'error');
+        enableConfirm?.focus();
+        return false;
+      }
+      return true;
+    };
+
     const closeEnableForm = () => {
       closeWarningModal();
       if (enableModal) enableModal.hidden = true;
       if (enablePass) enablePass.value = '';
       if (enableConfirm) enableConfirm.value = '';
-      setStatusLine('enable-encryption-status', '');
+      syncEnablePasswordValidation();
     };
 
     const closeDisableForm = () => {
@@ -1225,7 +1271,7 @@
       if (!status.encryption_enabled) {
         closeDisableForm();
         if (enableModal) enableModal.hidden = !toggle.checked;
-        setStatusLine('enable-encryption-status', '');
+        syncEnablePasswordValidation();
         if (toggle.checked) enablePass?.focus();
       } else {
         // Keep checkbox checked until user confirms current password to disable encryption
@@ -1259,20 +1305,22 @@
       }
     });
 
+    syncEnablePasswordValidation();
+
+    [enablePass, enableConfirm].forEach((input) => {
+      input?.addEventListener('input', syncEnablePasswordValidation);
+      input?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && enableSubmitBtn?.disabled) {
+          e.preventDefault();
+          reportEnablePasswordError();
+        }
+      });
+    });
+
     enableForm?.addEventListener('submit', (e) => {
       e.preventDefault();
+      if (!reportEnablePasswordError()) return;
       const p1 = enablePass?.value || '';
-      const p2 = enableConfirm?.value || '';
-      if (p1.length < 8) {
-        setStatusLine('enable-encryption-status', 'Password must be at least 8 characters long.', 'error');
-        enablePass?.focus();
-        return;
-      }
-      if (p1 !== p2) {
-        setStatusLine('enable-encryption-status', 'Passwords do not match.', 'error');
-        enableConfirm?.focus();
-        return;
-      }
       setStatusLine('enable-encryption-status', '');
       pendingEncryptionPassphrase = p1;
       if (warningModal) {

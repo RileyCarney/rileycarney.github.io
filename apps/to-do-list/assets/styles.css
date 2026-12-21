@@ -137,6 +137,16 @@ input[type="password"]:focus {
   border-color: var(--accent);
 }
 
+input[type="password"].is-invalid,
+input[type="password"].is-invalid:focus {
+  border-color: var(--error);
+}
+
+input[type="password"].is-valid,
+input[type="password"].is-valid:focus {
+  border-color: var(--accent);
+}
+
 input[type="checkbox"] {
   accent-color: var(--accent);
 }
@@ -493,13 +503,18 @@ input[type="checkbox"] {
   outline-offset: 2px;
 }
 
+.icon-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
 .icon-btn-primary {
   background: var(--accent);
   color: #0a0a0a;
   border-color: var(--accent);
 }
 
-.icon-btn-primary:hover {
+.icon-btn-primary:hover:not(:disabled) {
   background: var(--accent-2);
   border-color: var(--accent-2);
   color: var(--text);
@@ -968,6 +983,17 @@ input[type="checkbox"] {
 .vault-form-row input[type="password"] {
   flex: 1 1 180px;
   min-width: 0;
+}
+
+#enable-encryption-form .vault-form-row {
+  flex-wrap: nowrap;
+  gap: 0.5rem;
+}
+
+#enable-encryption-form .vault-form-row input[type="password"] {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 0.6rem 0.7rem;
 }
 
 .status-line {

@@ -364,14 +364,15 @@
         Choose a password, please note if you forget you'll need to reset your data.
       </p>
       <div class="vault-form-row">
-        <input type="password" id="enable-passphrase" placeholder="New password (min 8 chars)..." autocomplete="new-password" aria-label="New encryption password">
-        <input type="password" id="enable-passphrase-confirm" placeholder="Confirm password..." autocomplete="new-password" aria-label="Confirm encryption password">
+        <input type="password" id="enable-passphrase" placeholder="8 Char" autocomplete="new-password" aria-label="New encryption password">
+        <input type="password" id="enable-passphrase-confirm" placeholder="Confirm" autocomplete="new-password" aria-label="Confirm encryption password">
         <button
           type="submit"
           id="enable-encryption-submit"
           class="icon-btn icon-btn-primary"
           title="Enable Encryption"
           aria-label="Enable Encryption"
+          disabled
         >
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
             <path d="M5 13l4 4L19 7" />
