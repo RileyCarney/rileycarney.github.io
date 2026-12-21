@@ -291,11 +291,29 @@ input[type="checkbox"] {
 }
 
 .todo-counts {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
   font-family: var(--font-mono);
   font-size: 0.78rem;
   color: var(--text-muted);
   white-space: nowrap;
   margin: 0 0 0.65rem 0;
+}
+
+.count-metric {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+}
+
+.count-sep {
+  margin-right: 0.55rem;
+}
+
+.count-icon {
+  display: block;
+  flex: none;
 }
 
 .todo-header-controls {

@@ -74,6 +74,39 @@
     ]);
   }
 
+  function createCountFolderSvg() {
+    return createSvgIcon(
+      '0 0 24 24',
+      13,
+      13,
+      [{ d: 'M3 6h6l2 2h10v11H3V6z', strokeWidth: '1.8' }],
+      'count-icon'
+    );
+  }
+
+  function createCountPageSvg() {
+    return createSvgIcon(
+      '0 0 24 24',
+      13,
+      13,
+      [
+        { d: 'M6 3h8l4 4v14H6V3z', strokeWidth: '1.8' },
+        { d: 'M14 3v4h4', strokeWidth: '1.8' }
+      ],
+      'count-icon'
+    );
+  }
+
+  function createCountCheckSvg() {
+    return createSvgIcon(
+      '0 0 24 24',
+      13,
+      13,
+      [{ d: 'M5 13l4 4L19 7', strokeWidth: '2.4' }],
+      'count-icon'
+    );
+  }
+
   // --- Status Helpers ---
 
   function setStatusLine(id, message, type = '') {
@@ -325,10 +358,36 @@
     const doneCount = visibleTodos.filter(t => t.completed).length;
 
     if (countsEl) {
-      const itemPart = `${visibleTodos.length} item${visibleTodos.length === 1 ? '' : 's'} \u00B7 ${doneCount} done`;
-      countsEl.textContent = visibleFolders.length > 0
-        ? `${visibleFolders.length} folder${visibleFolders.length === 1 ? '' : 's'} \u00B7 ${itemPart}`
-        : itemPart;
+      countsEl.textContent = '';
+      const folderLabel = `${visibleFolders.length} folder${visibleFolders.length === 1 ? '' : 's'}`;
+      const itemLabel = `${visibleTodos.length} item${visibleTodos.length === 1 ? '' : 's'}`;
+      const doneLabel = `${doneCount} done`;
+      const summaryLabel = `${folderLabel}, ${itemLabel}, ${doneLabel}`;
+      countsEl.setAttribute('aria-label', summaryLabel);
+      countsEl.title = summaryLabel;
+
+      const metrics = [
+        { count: visibleFolders.length, icon: createCountFolderSvg() },
+        { count: visibleTodos.length, icon: createCountPageSvg() },
+        { count: doneCount, icon: createCountCheckSvg() }
+      ];
+
+      metrics.forEach((metric, idx) => {
+        if (idx > 0) {
+          const sep = document.createElement('span');
+          sep.className = 'count-sep';
+          sep.textContent = ',';
+          sep.setAttribute('aria-hidden', 'true');
+          countsEl.appendChild(sep);
+        }
+        const wrap = document.createElement('span');
+        wrap.className = 'count-metric';
+        const num = document.createElement('span');
+        num.textContent = String(metric.count);
+        wrap.appendChild(num);
+        wrap.appendChild(metric.icon);
+        countsEl.appendChild(wrap);
+      });
     }
 
     if (selectAllBtn) {
