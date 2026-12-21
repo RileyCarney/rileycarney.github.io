@@ -886,6 +886,12 @@ input[type="checkbox"] {
   }
 }
 
+@media (max-width: 760px), (hover: none) and (pointer: coarse) {
+  #hotkeys-btn {
+    display: none;
+  }
+}
+
 /* Warning Confirmation Modal */
 .modal-backdrop {
   position: fixed;
