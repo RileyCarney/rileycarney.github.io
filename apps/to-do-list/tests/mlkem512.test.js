@@ -2,6 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
 const nodeCrypto = require('node:crypto');
 const { performance } = require('node:perf_hooks');
 
@@ -408,4 +409,79 @@ test('ML-KEM-512 performance baseline', () => {
 
   console.log(`ML-KEM-512 avg (${iters} iters): keyGen=${keyGenMs.toFixed(2)}ms encaps=${encapsMs.toFixed(2)}ms decaps=${decapsMs.toFixed(2)}ms`);
   assert.ok(keyGenMs < 50 && encapsMs < 50 && decapsMs < 50);
+});
+
+// =========================================================================
+// Official NIST ACVP FIPS 203 Vectors (ML-KEM-512)
+// =========================================================================
+
+test('NIST ACVP ML-KEM-512 keyGen & encapDecap FIPS 203 vectors', (t) => {
+  const keyGenPath = 'D:\\Programming\\RC-Quantum\\Test\\Vectors\\ML-KEM-keyGen-FIPS203.json';
+  const encapDecapPath = 'D:\\Programming\\RC-Quantum\\Test\\Vectors\\ML-KEM-encapDecap-FIPS203.json';
+  if (!fs.existsSync(keyGenPath) || !fs.existsSync(encapDecapPath)) {
+    t.skip('NIST ACVP vector files not present on disk');
+    return;
+  }
+
+  const fromHex = (h) => new Uint8Array(Buffer.from(h, 'hex'));
+
+  // 1. KeyGen AFT (25 vectors)
+  const kgJson = JSON.parse(fs.readFileSync(keyGenPath, 'utf8'));
+  let kgCount = 0;
+  for (const group of kgJson.testGroups) {
+    if (group.parameterSet !== 'ML-KEM-512') continue;
+    for (const tc of group.tests) {
+      const { ek, dk } = MLKEM512.keyGenInternal(fromHex(tc.d), fromHex(tc.z));
+      assert.equal(MLKEM512.bytesToHex(ek), tc.ek.toLowerCase(), `keyGen tc=${tc.tcId} ek`);
+      assert.equal(MLKEM512.bytesToHex(dk), tc.dk.toLowerCase(), `keyGen tc=${tc.tcId} dk`);
+      kgCount++;
+    }
+  }
+  assert.ok(kgCount > 0, 'Expected ML-KEM-512 keyGen vectors');
+
+  // 2. EncapDecap AFT & VAL (55 vectors across encapsulation, decapsulation, key checks)
+  const edJson = JSON.parse(fs.readFileSync(encapDecapPath, 'utf8'));
+  let encapCount = 0;
+  let decapCount = 0;
+  let dkCheckCount = 0;
+  let ekCheckCount = 0;
+
+  for (const group of edJson.testGroups) {
+    if (group.parameterSet !== 'ML-KEM-512') continue;
+    for (const tc of group.tests) {
+      if (group.function === 'encapsulation') {
+        const { ss, ct } = MLKEM512.encapsInternal(fromHex(tc.ek), fromHex(tc.m));
+        assert.equal(MLKEM512.bytesToHex(ss), tc.k.toLowerCase(), `encap tc=${tc.tcId} k`);
+        assert.equal(MLKEM512.bytesToHex(ct), tc.c.toLowerCase(), `encap tc=${tc.tcId} c`);
+        const dec = MLKEM512.decaps(fromHex(tc.dk), ct);
+        assert.equal(MLKEM512.bytesToHex(dec), tc.k.toLowerCase(), `encap-decaps tc=${tc.tcId} k`);
+        encapCount++;
+      } else if (group.function === 'decapsulation') {
+        const dec = MLKEM512.decaps(fromHex(tc.dk), fromHex(tc.c));
+        assert.equal(MLKEM512.bytesToHex(dec), tc.k.toLowerCase(), `decap tc=${tc.tcId} (${tc.reason || 'val'}) k`);
+        decapCount++;
+      } else if (group.function === 'decapsulationKeyCheck') {
+        assert.equal(
+          MLKEM512.checkDecapsKey(fromHex(tc.dk)),
+          tc.testPassed,
+          `dkCheck tc=${tc.tcId} (${tc.reason || 'val'})`
+        );
+        dkCheckCount++;
+      } else if (group.function === 'encapsulationKeyCheck') {
+        assert.equal(
+          MLKEM512.checkEncapsKey(fromHex(tc.ek)),
+          tc.testPassed,
+          `ekCheck tc=${tc.tcId} (${tc.reason || 'val'})`
+        );
+        ekCheckCount++;
+      }
+    }
+  }
+
+  console.log(`NIST ACVP ML-KEM-512 verified: keyGen=${kgCount}, encap=${encapCount}, decap=${decapCount}, dkCheck=${dkCheckCount}, ekCheck=${ekCheckCount}`);
+  assert.equal(kgCount, 25);
+  assert.equal(encapCount, 25);
+  assert.equal(decapCount, 10);
+  assert.equal(dkCheckCount, 10);
+  assert.equal(ekCheckCount, 10);
 });
