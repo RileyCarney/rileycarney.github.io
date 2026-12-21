@@ -3029,19 +3029,1062 @@
     return cleaned;
   }
 
-  function openPreviewWindow(rawPath) {
+  function detectPreviewMode(filePath) {
+    const clean = (filePath || '').toLowerCase();
+    const base = clean.split('/').pop() || '';
+    if (/\.html?$/i.test(base)) return { kind: 'html', label: 'HTML LIVE' };
+    if (/\.pdf$/i.test(base)) return { kind: 'pdf', label: 'PDF' };
+    if (/\.svg$/i.test(base)) return { kind: 'image', label: 'SVG IMAGE', isSvg: true };
+    if (/\.(png|jpe?g|gif|webp|ico|bmp|avif)$/i.test(base)) return { kind: 'image', label: 'IMAGE', isSvg: false };
+    if (/\.(mp3|wav|ogg|m4a|flac)$/i.test(base)) return { kind: 'audio', label: 'AUDIO' };
+    if (/\.(mp4|webm|mov)$/i.test(base)) return { kind: 'video', label: 'VIDEO' };
+    if (/\.(md|markdown)$/i.test(base) || base === 'llms.txt') return { kind: 'md', label: 'MARKDOWN' };
+    if (/\.json$/i.test(base)) return { kind: 'json', label: 'JSON TREE' };
+    if (/\.xml$/i.test(base)) return { kind: 'xml', label: 'XML TREE' };
+    if (/\.csv$/i.test(base)) return { kind: 'csv', label: 'CSV TABLE', delimiter: ',' };
+    if (/\.tsv$/i.test(base)) return { kind: 'csv', label: 'TSV TABLE', delimiter: '\t' };
+    if (/\.css$/i.test(base)) return { kind: 'css', label: 'CSS PREVIEW' };
+    if (/\.(js|mjs|cjs|ts|tsx|jsx|py|sh|ya?ml|toml|ini)$/i.test(base) || base === '.gitignore') {
+      return { kind: 'code', label: detectCodeLanguage(filePath).label + ' PREVIEW' };
+    }
+    return { kind: 'text', label: 'TEXT PREVIEW' };
+  }
+
+  function resolvePreviewUrl(basePath, rawHref, allowDataImage) {
+    if (!rawHref) return null;
+    const trimmed = String(rawHref).trim();
+    if (!trimmed) return null;
+    if (/^(javascript|vbscript|file):/i.test(trimmed)) return null;
+    if (/^data:/i.test(trimmed)) {
+      if (allowDataImage && /^data:image\/(png|jpe?g|gif|webp);base64,/i.test(trimmed)) {
+        return trimmed;
+      }
+      return null;
+    }
+    if (/^(https?:|mailto:|#)/i.test(trimmed)) return trimmed;
+    const parts = (basePath || '').split('/');
+    parts.pop();
+    const rel = trimmed.replace(/^\//, '');
+    const segments = (trimmed.startsWith('/') ? [] : parts).concat(rel.split('/'));
+    const resolved = [];
+    for (let i = 0; i < segments.length; i++) {
+      const seg = segments[i];
+      if (!seg || seg === '.') continue;
+      if (seg === '..') {
+        resolved.pop();
+      } else {
+        resolved.push(seg);
+      }
+    }
+    return '../' + resolved.join('/');
+  }
+
+  function makePreviewSectionHeader(text) {
+    const h = document.createElement('div');
+    h.className = 'preview-section-title mono';
+    h.textContent = text;
+    return h;
+  }
+
+  function makePreviewErrorBanner(message) {
+    const banner = document.createElement('div');
+    banner.className = 'preview-error-banner mono';
+    banner.textContent = message;
+    return banner;
+  }
+
+  function appendHighlightedCodeBlock(container, text, langId) {
+    const well = document.createElement('div');
+    well.className = 'preview-code-well';
+    const pre = document.createElement('pre');
+    pre.className = 'code-win-pre';
+    const lines = (typeof text === 'string' ? text : '').split(/\r?\n/);
+    const hlState = { inBlockComment: false, inHtmlComment: false, pyQuote: null, inMdFence: false };
+    const frag = document.createDocumentFragment();
+    for (let i = 0; i < lines.length; i++) {
+      const row = document.createElement('div');
+      row.className = 'code-win-line';
+      const ln = document.createElement('span');
+      ln.className = 'code-win-ln';
+      ln.textContent = String(i + 1);
+      const codeSpan = document.createElement('span');
+      codeSpan.className = 'code-win-text';
+      highlightCodeLine(codeSpan, lines[i], langId || 'plain', hlState);
+      row.appendChild(ln);
+      row.appendChild(codeSpan);
+      frag.appendChild(row);
+    }
+    pre.appendChild(frag);
+    well.appendChild(pre);
+    container.appendChild(well);
+  }
+
+  function appendInlineMarkdown(parent, text, filePath) {
+    let remaining = text;
+    const inlineRe = /(!\[([^\]]*)\]\(([^)]+)\)|\[([^\]]+)\]\(([^)]+)\)|`([^`]+)`|\*\*([^*]+)\*\*|__([^_]+)__|~~([^~]+)~~|\*([^*]+)\*|_([^_]+)_|(https?:\/\/[^\s<>)\]]+))/;
+    while (remaining.length > 0) {
+      const m = inlineRe.exec(remaining);
+      if (!m) {
+        parent.appendChild(document.createTextNode(remaining));
+        break;
+      }
+      if (m.index > 0) {
+        parent.appendChild(document.createTextNode(remaining.slice(0, m.index)));
+      }
+      if (m[2] !== undefined || m[3] !== undefined) {
+        const imgUrl = resolvePreviewUrl(filePath, m[3], true);
+        if (imgUrl) {
+          const img = document.createElement('img');
+          img.src = imgUrl;
+          img.alt = m[2] || '';
+          img.className = 'preview-md-img';
+          img.loading = 'lazy';
+          parent.appendChild(img);
+        } else {
+          parent.appendChild(document.createTextNode(m[0]));
+        }
+      } else if (m[4] !== undefined && m[5] !== undefined) {
+        const href = resolvePreviewUrl(filePath, m[5], false);
+        if (href) {
+          const a = document.createElement('a');
+          a.href = href;
+          if (/^https?:/i.test(href) || !href.startsWith('#')) {
+            a.target = '_blank';
+            a.rel = 'noopener noreferrer';
+          }
+          a.className = 'preview-md-link';
+          appendInlineMarkdown(a, m[4], filePath);
+          parent.appendChild(a);
+        } else {
+          parent.appendChild(document.createTextNode(m[4]));
+        }
+      } else if (m[6] !== undefined) {
+        const code = document.createElement('code');
+        code.className = 'preview-md-inline-code';
+        code.textContent = m[6];
+        parent.appendChild(code);
+      } else if (m[7] !== undefined || m[8] !== undefined) {
+        const strong = document.createElement('strong');
+        appendInlineMarkdown(strong, m[7] !== undefined ? m[7] : m[8], filePath);
+        parent.appendChild(strong);
+      } else if (m[9] !== undefined) {
+        const del = document.createElement('del');
+        appendInlineMarkdown(del, m[9], filePath);
+        parent.appendChild(del);
+      } else if (m[10] !== undefined || m[11] !== undefined) {
+        const em = document.createElement('em');
+        appendInlineMarkdown(em, m[10] !== undefined ? m[10] : m[11], filePath);
+        parent.appendChild(em);
+      } else if (m[12] !== undefined) {
+        const a = document.createElement('a');
+        a.href = m[12];
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        a.className = 'preview-md-link';
+        a.textContent = m[12];
+        parent.appendChild(a);
+      }
+      remaining = remaining.slice(m.index + m[0].length);
+    }
+  }
+
+  function renderMarkdownPreview(container, text, filePath) {
+    const doc = document.createElement('article');
+    doc.className = 'preview-md';
+    const lines = (typeof text === 'string' ? text : '').split(/\r?\n/);
+    let i = 0;
+
+    while (i < lines.length) {
+      const line = lines[i];
+
+      if (!line.trim()) {
+        i++;
+        continue;
+      }
+
+      // Fenced code block
+      const fenceMatch = /^(\s*)```([^\s`]*)\s*$/.exec(line);
+      if (fenceMatch) {
+        const fenceLang = fenceMatch[2] || 'plain';
+        const codeLines = [];
+        i++;
+        while (i < lines.length && !/^\s*```\s*$/.test(lines[i])) {
+          codeLines.push(lines[i]);
+          i++;
+        }
+        if (i < lines.length) i++;
+        const wrap = document.createElement('div');
+        wrap.className = 'preview-md-fence';
+        const badge = document.createElement('div');
+        badge.className = 'preview-md-fence-lang mono';
+        badge.textContent = fenceLang.toUpperCase();
+        wrap.appendChild(badge);
+        appendHighlightedCodeBlock(wrap, codeLines.join('\n'), fenceLang.toLowerCase());
+        doc.appendChild(wrap);
+        continue;
+      }
+
+      // Horizontal rule
+      if (/^\s*([-*_])\s*(\1\s*){2,}$/.test(line)) {
+        doc.appendChild(document.createElement('hr'));
+        i++;
+        continue;
+      }
+
+      // Heading
+      const headingMatch = /^(#{1,6})\s+(.*?)\s*#*$/.exec(line);
+      if (headingMatch) {
+        const level = headingMatch[1].length;
+        const h = document.createElement('h' + level);
+        h.className = 'preview-md-h' + level;
+        appendInlineMarkdown(h, headingMatch[2], filePath);
+        doc.appendChild(h);
+        i++;
+        continue;
+      }
+
+      // Blockquote
+      if (/^\s*>\s?/.test(line)) {
+        const quoteLines = [];
+        while (i < lines.length && /^\s*>\s?/.test(lines[i])) {
+          quoteLines.push(lines[i].replace(/^\s*>\s?/, ''));
+          i++;
+        }
+        const bq = document.createElement('blockquote');
+        bq.className = 'preview-md-quote';
+        renderMarkdownPreview(bq, quoteLines.join('\n'), filePath);
+        doc.appendChild(bq);
+        continue;
+      }
+
+      // Table
+      if (
+        line.indexOf('|') !== -1 &&
+        i + 1 < lines.length &&
+        /^\s*\|?[\s:-]+\|[\s|:-]+\|?\s*$/.test(lines[i + 1])
+      ) {
+        const parseRow = function (rowStr) {
+          return rowStr
+            .trim()
+            .replace(/^\|/, '')
+            .replace(/\|$/, '')
+            .split('|')
+            .map(function (c) { return c.trim(); });
+        };
+        const headers = parseRow(line);
+        i += 2;
+        const tableWrap = document.createElement('div');
+        tableWrap.className = 'preview-table-wrap';
+        const table = document.createElement('table');
+        table.className = 'preview-data-table';
+        const thead = document.createElement('thead');
+        const headTr = document.createElement('tr');
+        for (let c = 0; c < headers.length; c++) {
+          const th = document.createElement('th');
+          appendInlineMarkdown(th, headers[c], filePath);
+          headTr.appendChild(th);
+        }
+        thead.appendChild(headTr);
+        table.appendChild(thead);
+        const tbody = document.createElement('tbody');
+        while (i < lines.length && lines[i].trim() && lines[i].indexOf('|') !== -1) {
+          const cells = parseRow(lines[i]);
+          const tr = document.createElement('tr');
+          for (let c = 0; c < Math.max(headers.length, cells.length); c++) {
+            const td = document.createElement('td');
+            appendInlineMarkdown(td, cells[c] || '', filePath);
+            tr.appendChild(td);
+          }
+          tbody.appendChild(tr);
+          i++;
+        }
+        table.appendChild(tbody);
+        tableWrap.appendChild(table);
+        doc.appendChild(tableWrap);
+        continue;
+      }
+
+      // Lists (unordered / task / ordered)
+      const ulMatch = /^\s*[-*+]\s+(.*)$/.exec(line);
+      const olMatch = /^\s*\d+\.\s+(.*)$/.exec(line);
+      if (ulMatch || olMatch) {
+        const isOrdered = Boolean(olMatch);
+        const listEl = document.createElement(isOrdered ? 'ol' : 'ul');
+        listEl.className = 'preview-md-list';
+        const itemRe = isOrdered ? /^\s*\d+\.\s+(.*)$/ : /^\s*[-*+]\s+(.*)$/;
+        while (i < lines.length) {
+          const lm = itemRe.exec(lines[i]);
+          if (!lm) break;
+          const li = document.createElement('li');
+          const taskMatch = /^\[( |x|X)\]\s+(.*)$/.exec(lm[1]);
+          if (taskMatch) {
+            li.className = 'preview-md-task';
+            const cb = document.createElement('input');
+            cb.type = 'checkbox';
+            cb.checked = taskMatch[1].toLowerCase() === 'x';
+            cb.disabled = true;
+            li.appendChild(cb);
+            li.appendChild(document.createTextNode(' '));
+            appendInlineMarkdown(li, taskMatch[2], filePath);
+          } else {
+            appendInlineMarkdown(li, lm[1], filePath);
+          }
+          listEl.appendChild(li);
+          i++;
+        }
+        doc.appendChild(listEl);
+        continue;
+      }
+
+      // Paragraph
+      const pLines = [];
+      while (
+        i < lines.length &&
+        lines[i].trim() &&
+        !/^(#{1,6}\s+|>\s?|\s*[-*+]\s+|\s*\d+\.\s+|\s*```)/.test(lines[i]) &&
+        !/^\s*([-*_])\s*(\1\s*){2,}$/.test(lines[i])
+      ) {
+        pLines.push(lines[i].trim());
+        i++;
+      }
+      const p = document.createElement('p');
+      p.className = 'preview-md-p';
+      appendInlineMarkdown(p, pLines.join(' '), filePath);
+      doc.appendChild(p);
+    }
+
+    container.appendChild(doc);
+  }
+
+  function buildJsonTreeNode(keyName, value, depth) {
+    const isArr = Array.isArray(value);
+    const isObj = value !== null && typeof value === 'object';
+
+    if (!isObj) {
+      const row = document.createElement('div');
+      row.className = 'preview-tree-leaf mono';
+      if (keyName !== null) {
+        const k = document.createElement('span');
+        k.className = 'preview-tree-key';
+        k.textContent = JSON.stringify(keyName) + ': ';
+        row.appendChild(k);
+      }
+      const v = document.createElement('span');
+      if (typeof value === 'string') {
+        v.className = 'preview-tree-str';
+        v.textContent = JSON.stringify(value);
+      } else if (typeof value === 'number') {
+        v.className = 'preview-tree-num';
+        v.textContent = String(value);
+      } else if (typeof value === 'boolean') {
+        v.className = 'preview-tree-bool';
+        v.textContent = String(value);
+      } else {
+        v.className = 'preview-tree-null';
+        v.textContent = 'null';
+      }
+      row.appendChild(v);
+      return row;
+    }
+
+    const keys = isArr ? null : Object.keys(value);
+    const count = isArr ? value.length : keys.length;
+    const details = document.createElement('details');
+    details.className = 'preview-tree-branch';
+    details.open = depth < 2;
+
+    const summary = document.createElement('summary');
+    summary.className = 'preview-tree-summary mono';
+    if (keyName !== null) {
+      const k = document.createElement('span');
+      k.className = 'preview-tree-key';
+      k.textContent = JSON.stringify(keyName) + ': ';
+      summary.appendChild(k);
+    }
+    const typeSpan = document.createElement('span');
+    typeSpan.className = 'preview-tree-meta';
+    typeSpan.textContent = isArr
+      ? 'Array [' + count + (count === 1 ? ' item]' : ' items]')
+      : 'Object {' + count + (count === 1 ? ' key}' : ' keys}');
+    summary.appendChild(typeSpan);
+    details.appendChild(summary);
+
+    const childrenWrap = document.createElement('div');
+    childrenWrap.className = 'preview-tree-children';
+    if (count === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'preview-tree-leaf preview-tree-meta mono';
+      empty.textContent = isArr ? '[]' : '{}';
+      childrenWrap.appendChild(empty);
+    } else if (isArr) {
+      for (let i = 0; i < value.length; i++) {
+        childrenWrap.appendChild(buildJsonTreeNode(i, value[i], depth + 1));
+      }
+    } else {
+      for (let i = 0; i < keys.length; i++) {
+        childrenWrap.appendChild(buildJsonTreeNode(keys[i], value[keys[i]], depth + 1));
+      }
+    }
+    details.appendChild(childrenWrap);
+    return details;
+  }
+
+  function appendTreeExpandButtons(toolbarActions, treeRoot) {
+    if (!toolbarActions) return;
+    const expandBtn = document.createElement('button');
+    expandBtn.type = 'button';
+    expandBtn.className = 'retro-btn retro-btn-sm';
+    expandBtn.textContent = 'Expand';
+    expandBtn.addEventListener('click', function () {
+      const nodes = treeRoot.querySelectorAll('details.preview-tree-branch');
+      for (let i = 0; i < nodes.length; i++) nodes[i].open = true;
+    });
+
+    const collapseBtn = document.createElement('button');
+    collapseBtn.type = 'button';
+    collapseBtn.className = 'retro-btn retro-btn-sm';
+    collapseBtn.textContent = 'Collapse';
+    collapseBtn.addEventListener('click', function () {
+      const nodes = treeRoot.querySelectorAll('details.preview-tree-branch');
+      for (let i = 0; i < nodes.length; i++) nodes[i].open = false;
+    });
+
+    toolbarActions.appendChild(expandBtn);
+    toolbarActions.appendChild(collapseBtn);
+  }
+
+  function renderJsonPreview(container, text, toolbarActions) {
+    let parsed = null;
+    try {
+      parsed = JSON.parse(text);
+    } catch (err) {
+      container.appendChild(
+        makePreviewErrorBanner('Invalid JSON: ' + (err && err.message ? err.message : 'Parse error'))
+      );
+      appendHighlightedCodeBlock(container, text, 'json');
+      return;
+    }
+
+    const stats = document.createElement('div');
+    stats.className = 'preview-stats-bar mono';
+    const rootDesc = Array.isArray(parsed)
+      ? 'Root: Array (' + parsed.length + ' items)'
+      : parsed && typeof parsed === 'object'
+        ? 'Root: Object (' + Object.keys(parsed).length + ' keys)'
+        : 'Root: ' + typeof parsed;
+    stats.textContent = rootDesc + '  \u2022  Valid JSON';
+    container.appendChild(stats);
+
+    const treeWrap = document.createElement('div');
+    treeWrap.className = 'preview-tree-wrap';
+    treeWrap.appendChild(buildJsonTreeNode(null, parsed, 0));
+    container.appendChild(treeWrap);
+    appendTreeExpandButtons(toolbarActions, treeWrap);
+  }
+
+  function buildXmlTreeNode(node, depth) {
+    if (node.nodeType === 3) {
+      const txt = (node.nodeValue || '').trim();
+      if (!txt) return null;
+      const leaf = document.createElement('div');
+      leaf.className = 'preview-tree-leaf mono';
+      if (/^https?:\/\/\S+$/i.test(txt)) {
+        const a = document.createElement('a');
+        a.href = txt;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        a.className = 'preview-md-link';
+        a.textContent = txt;
+        leaf.appendChild(a);
+      } else {
+        const span = document.createElement('span');
+        span.className = 'preview-tree-str';
+        span.textContent = txt;
+        leaf.appendChild(span);
+      }
+      return leaf;
+    }
+    if (node.nodeType === 8) {
+      const c = document.createElement('div');
+      c.className = 'preview-tree-leaf tok-comment mono';
+      c.textContent = '<!-- ' + (node.nodeValue || '').trim() + ' -->';
+      return c;
+    }
+    if (node.nodeType !== 1) return null;
+
+    const attrs = node.attributes || [];
+    const childNodes = [];
+    for (let i = 0; i < node.childNodes.length; i++) {
+      const built = buildXmlTreeNode(node.childNodes[i], depth + 1);
+      if (built) childNodes.push(built);
+    }
+
+    const details = document.createElement('details');
+    details.className = 'preview-tree-branch';
+    details.open = depth < 2;
+
+    const summary = document.createElement('summary');
+    summary.className = 'preview-tree-summary mono';
+    const tagSpan = document.createElement('span');
+    tagSpan.className = 'tok-tag';
+    tagSpan.textContent = '<' + node.tagName;
+    summary.appendChild(tagSpan);
+
+    for (let i = 0; i < attrs.length; i++) {
+      summary.appendChild(document.createTextNode(' '));
+      const ak = document.createElement('span');
+      ak.className = 'tok-attr';
+      ak.textContent = attrs[i].name;
+      summary.appendChild(ak);
+      summary.appendChild(document.createTextNode('='));
+      const av = document.createElement('span');
+      av.className = 'preview-tree-str';
+      av.textContent = '"' + attrs[i].value + '"';
+      summary.appendChild(av);
+    }
+
+    const closeBracket = document.createElement('span');
+    closeBracket.className = 'tok-tag';
+    closeBracket.textContent = childNodes.length === 0 ? ' />' : '>';
+    summary.appendChild(closeBracket);
+
+    if (childNodes.length > 0) {
+      const meta = document.createElement('span');
+      meta.className = 'preview-tree-meta';
+      meta.textContent = '  (' + childNodes.length + ')';
+      summary.appendChild(meta);
+    }
+
+    details.appendChild(summary);
+    if (childNodes.length > 0) {
+      const childrenWrap = document.createElement('div');
+      childrenWrap.className = 'preview-tree-children';
+      for (let i = 0; i < childNodes.length; i++) {
+        childrenWrap.appendChild(childNodes[i]);
+      }
+      details.appendChild(childrenWrap);
+    }
+    return details;
+  }
+
+  function renderXmlPreview(container, text, toolbarActions) {
+    let xmlDoc = null;
+    try {
+      const parser = new DOMParser();
+      xmlDoc = parser.parseFromString(text, 'application/xml');
+    } catch (err) {
+      container.appendChild(
+        makePreviewErrorBanner('Invalid XML: ' + (err && err.message ? err.message : 'Parse error'))
+      );
+      appendHighlightedCodeBlock(container, text, 'xml');
+      return;
+    }
+
+    const parseErr = xmlDoc.querySelector('parsererror');
+    if (parseErr) {
+      container.appendChild(makePreviewErrorBanner('XML parse error: ' + (parseErr.textContent || '').trim().slice(0, 220)));
+      appendHighlightedCodeBlock(container, text, 'xml');
+      return;
+    }
+
+    const allElements = xmlDoc.getElementsByTagName('*').length;
+    const locNodes = xmlDoc.getElementsByTagName('loc').length;
+    const stats = document.createElement('div');
+    stats.className = 'preview-stats-bar mono';
+    stats.textContent =
+      'Root: <' + (xmlDoc.documentElement ? xmlDoc.documentElement.tagName : '?') + '>' +
+      '  \u2022  ' + allElements + ' elements' +
+      (locNodes > 0 ? '  \u2022  ' + locNodes + ' URLs' : '');
+    container.appendChild(stats);
+
+    const treeWrap = document.createElement('div');
+    treeWrap.className = 'preview-tree-wrap';
+    for (let i = 0; i < xmlDoc.childNodes.length; i++) {
+      const built = buildXmlTreeNode(xmlDoc.childNodes[i], 0);
+      if (built) treeWrap.appendChild(built);
+    }
+    container.appendChild(treeWrap);
+    appendTreeExpandButtons(toolbarActions, treeWrap);
+  }
+
+  function parseDelimitedText(text, delimiter) {
+    const rows = [];
+    let row = [];
+    let field = '';
+    let inQuotes = false;
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      if (inQuotes) {
+        if (ch === '"') {
+          if (text[i + 1] === '"') {
+            field += '"';
+            i++;
+          } else {
+            inQuotes = false;
+          }
+        } else {
+          field += ch;
+        }
+      } else if (ch === '"') {
+        inQuotes = true;
+      } else if (ch === delimiter) {
+        row.push(field);
+        field = '';
+      } else if (ch === '\r') {
+        if (text[i + 1] === '\n') i++;
+        row.push(field);
+        rows.push(row);
+        row = [];
+        field = '';
+      } else if (ch === '\n') {
+        row.push(field);
+        rows.push(row);
+        row = [];
+        field = '';
+      } else {
+        field += ch;
+      }
+    }
+    if (field.length > 0 || row.length > 0) {
+      row.push(field);
+      rows.push(row);
+    }
+    return rows;
+  }
+
+  function renderCsvPreview(container, text, delimiter) {
+    const rows = parseDelimitedText(text, delimiter || ',');
+    if (rows.length === 0) {
+      container.appendChild(makePreviewErrorBanner('Empty delimited file.'));
+      return;
+    }
+    const headers = rows[0];
+    const maxCols = rows.reduce(function (m, r) { return Math.max(m, r.length); }, headers.length);
+    const bodyRows = rows.slice(1);
+
+    const stats = document.createElement('div');
+    stats.className = 'preview-stats-bar mono';
+    stats.textContent = bodyRows.length + ' rows  \u2022  ' + maxCols + ' columns';
+    container.appendChild(stats);
+
+    const wrap = document.createElement('div');
+    wrap.className = 'preview-table-wrap';
+    const table = document.createElement('table');
+    table.className = 'preview-data-table';
+    const thead = document.createElement('thead');
+    const htr = document.createElement('tr');
+    const idxTh = document.createElement('th');
+    idxTh.className = 'preview-table-idx';
+    idxTh.textContent = '#';
+    htr.appendChild(idxTh);
+    for (let c = 0; c < maxCols; c++) {
+      const th = document.createElement('th');
+      th.textContent = headers[c] !== undefined ? headers[c] : 'Col ' + (c + 1);
+      htr.appendChild(th);
+    }
+    thead.appendChild(htr);
+    table.appendChild(thead);
+
+    const tbody = document.createElement('tbody');
+    const maxRender = Math.min(bodyRows.length, 500);
+    for (let r = 0; r < maxRender; r++) {
+      const tr = document.createElement('tr');
+      const numTd = document.createElement('td');
+      numTd.className = 'preview-table-idx';
+      numTd.textContent = String(r + 1);
+      tr.appendChild(numTd);
+      for (let c = 0; c < maxCols; c++) {
+        const td = document.createElement('td');
+        td.textContent = bodyRows[r][c] !== undefined ? bodyRows[r][c] : '';
+        tr.appendChild(td);
+      }
+      tbody.appendChild(tr);
+    }
+    table.appendChild(tbody);
+    wrap.appendChild(table);
+    container.appendChild(wrap);
+
+    if (bodyRows.length > maxRender) {
+      const note = document.createElement('div');
+      note.className = 'preview-stats-bar mono';
+      note.textContent = 'Showing first ' + maxRender + ' of ' + bodyRows.length + ' rows.';
+      container.appendChild(note);
+    }
+  }
+
+  function renderCssPreview(container, text) {
+    const colorRe = /#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})\b|rgba?\([^)]+\)|hsla?\([^)]+\)/g;
+    const varRe = /(--[a-zA-Z0-9_-]+)\s*:\s*([^;}\n]+)/g;
+    const mediaCount = (text.match(/@media\b/g) || []).length;
+    const keyframeCount = (text.match(/@keyframes\b/g) || []).length;
+    const ruleCount = (text.match(/\{/g) || []).length;
+
+    const colors = [];
+    const seenColors = new Set();
+    let cm;
+    while ((cm = colorRe.exec(text)) !== null) {
+      const val = cm[0].trim();
+      const key = val.toLowerCase();
+      if (!seenColors.has(key)) {
+        seenColors.add(key);
+        colors.push(val);
+      }
+      if (colors.length >= 64) break;
+    }
+
+    const vars = [];
+    const seenVars = new Set();
+    let vm;
+    while ((vm = varRe.exec(text)) !== null) {
+      const name = vm[1].trim();
+      const val = vm[2].trim();
+      if (!seenVars.has(name)) {
+        seenVars.add(name);
+        vars.push({ name: name, value: val });
+      }
+      if (vars.length >= 80) break;
+    }
+
+    const stats = document.createElement('div');
+    stats.className = 'preview-stats-bar mono';
+    stats.textContent =
+      ruleCount + ' rule blocks  \u2022  ' +
+      seenColors.size + ' unique colors  \u2022  ' +
+      vars.length + ' CSS variables  \u2022  ' +
+      mediaCount + ' @media  \u2022  ' +
+      keyframeCount + ' @keyframes';
+    container.appendChild(stats);
+
+    if (colors.length > 0) {
+      container.appendChild(makePreviewSectionHeader('Color Palette (' + colors.length + ')'));
+      const grid = document.createElement('div');
+      grid.className = 'preview-swatch-grid';
+      for (let i = 0; i < colors.length; i++) {
+        const card = document.createElement('div');
+        card.className = 'preview-swatch-card';
+        const chip = document.createElement('div');
+        chip.className = 'preview-swatch-chip';
+        chip.style.backgroundColor = colors[i];
+        const label = document.createElement('div');
+        label.className = 'preview-swatch-label mono';
+        label.textContent = colors[i];
+        card.appendChild(chip);
+        card.appendChild(label);
+        grid.appendChild(card);
+      }
+      container.appendChild(grid);
+    }
+
+    if (vars.length > 0) {
+      container.appendChild(makePreviewSectionHeader('Custom Properties (' + vars.length + ')'));
+      const wrap = document.createElement('div');
+      wrap.className = 'preview-table-wrap';
+      const table = document.createElement('table');
+      table.className = 'preview-data-table';
+      const tbody = document.createElement('tbody');
+      for (let i = 0; i < vars.length; i++) {
+        const tr = document.createElement('tr');
+        const tdName = document.createElement('td');
+        tdName.className = 'mono preview-tree-key';
+        tdName.textContent = vars[i].name;
+        const tdVal = document.createElement('td');
+        tdVal.className = 'mono';
+        if (/^(#[0-9a-fA-F]{3,8}|rgba?\(|hsla?\()/i.test(vars[i].value)) {
+          const dot = document.createElement('span');
+          dot.className = 'preview-inline-swatch';
+          dot.style.backgroundColor = vars[i].value;
+          tdVal.appendChild(dot);
+        }
+        tdVal.appendChild(document.createTextNode(vars[i].value));
+        tr.appendChild(tdName);
+        tr.appendChild(tdVal);
+        tbody.appendChild(tr);
+      }
+      table.appendChild(tbody);
+      wrap.appendChild(table);
+      container.appendChild(wrap);
+    }
+
+    container.appendChild(makePreviewSectionHeader('Formatted Stylesheet'));
+    appendHighlightedCodeBlock(container, text, 'css');
+  }
+
+  function extractCodeOutline(text, langId) {
+    const lines = text.split(/\r?\n/);
+    const symbols = [];
+    for (let i = 0; i < lines.length; i++) {
+      const ln = lines[i];
+      const trimmed = ln.trim();
+      if (!trimmed) continue;
+      let m = null;
+      if (langId === 'js' || langId === 'plain') {
+        if ((m = /^(?:export\s+)?(?:async\s+)?function\s+([A-Za-z_$][\w$]*)\s*\(/.exec(trimmed))) {
+          symbols.push({ kind: 'fn', name: m[1], line: i + 1 });
+        } else if ((m = /^(?:export\s+)?class\s+([A-Za-z_$][\w$]*)/.exec(trimmed))) {
+          symbols.push({ kind: 'class', name: m[1], line: i + 1 });
+        } else if ((m = /^(?:export\s+)?(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:async\s+)?(?:function\b|\([^)]*\)\s*=>)/.exec(trimmed))) {
+          symbols.push({ kind: 'fn', name: m[1], line: i + 1 });
+        } else if (/^import\b/.test(trimmed)) {
+          symbols.push({ kind: 'import', name: trimmed.slice(0, 72), line: i + 1 });
+        }
+      } else if (langId === 'py') {
+        if ((m = /^(?:async\s+)?def\s+([A-Za-z_]\w*)\s*\(/.exec(trimmed))) {
+          symbols.push({ kind: 'def', name: m[1], line: i + 1 });
+        } else if ((m = /^class\s+([A-Za-z_]\w*)/.exec(trimmed))) {
+          symbols.push({ kind: 'class', name: m[1], line: i + 1 });
+        }
+      } else if (langId === 'gitignore') {
+        if (!trimmed.startsWith('#')) {
+          symbols.push({ kind: trimmed.startsWith('!') ? 'allow' : 'ignore', name: trimmed, line: i + 1 });
+        }
+      } else if (/^[A-Za-z0-9_.-]+\s*:/.test(ln)) {
+        symbols.push({ kind: 'key', name: trimmed.slice(0, 64), line: i + 1 });
+      }
+      if (symbols.length >= 120) break;
+    }
+    return symbols;
+  }
+
+  function renderCodeOutlinePreview(container, text, lang) {
+    const lines = text.split(/\r?\n/);
+    const nonEmpty = lines.filter(function (l) { return l.trim().length > 0; }).length;
+    const symbols = extractCodeOutline(text, lang.id);
+
+    const stats = document.createElement('div');
+    stats.className = 'preview-stats-bar mono';
+    stats.textContent =
+      lang.label + '  \u2022  ' +
+      lines.length + ' lines  \u2022  ' +
+      nonEmpty + ' non-empty  \u2022  ' +
+      symbols.length + ' symbols';
+    container.appendChild(stats);
+
+    if (symbols.length > 0) {
+      container.appendChild(makePreviewSectionHeader('Outline (' + symbols.length + ')'));
+      const list = document.createElement('div');
+      list.className = 'preview-outline-grid';
+      for (let i = 0; i < symbols.length; i++) {
+        const item = document.createElement('div');
+        item.className = 'preview-outline-item mono';
+        const kind = document.createElement('span');
+        kind.className = 'preview-outline-kind';
+        kind.textContent = symbols[i].kind;
+        const name = document.createElement('span');
+        name.className = 'preview-outline-name';
+        name.textContent = symbols[i].name;
+        const lineNum = document.createElement('span');
+        lineNum.className = 'preview-outline-line';
+        lineNum.textContent = 'L' + symbols[i].line;
+        item.appendChild(kind);
+        item.appendChild(name);
+        item.appendChild(lineNum);
+        list.appendChild(item);
+      }
+      container.appendChild(list);
+    }
+
+    container.appendChild(makePreviewSectionHeader('Formatted Source'));
+    appendHighlightedCodeBlock(container, text, lang.id);
+  }
+
+  function renderPlainTextPreview(container, text, filePath) {
+    const trimmed = text.trim();
+    const lines = text.split(/\r?\n/);
+    const words = trimmed ? trimmed.split(/\s+/).length : 0;
+
+    const stats = document.createElement('div');
+    stats.className = 'preview-stats-bar mono';
+    stats.textContent =
+      lines.length + ' lines  \u2022  ' +
+      words + ' words  \u2022  ' +
+      text.length + ' chars';
+    container.appendChild(stats);
+
+    const prose = document.createElement('article');
+    prose.className = 'preview-text-prose';
+    const blocks = text.split(/\r?\n\s*\r?\n/);
+    for (let i = 0; i < blocks.length; i++) {
+      const b = blocks[i].trim();
+      if (!b) continue;
+      const p = document.createElement('p');
+      p.className = 'preview-text-p';
+      appendInlineMarkdown(p, b, filePath);
+      prose.appendChild(p);
+    }
+    container.appendChild(prose);
+  }
+
+  function renderImagePreview(container, filePath, url, isSvg) {
+    const stats = document.createElement('div');
+    stats.className = 'preview-stats-bar mono';
+    stats.textContent = (isSvg ? 'Vector SVG' : 'Raster Image') + '  \u2022  /' + filePath;
+    container.appendChild(stats);
+
+    const stage = document.createElement('div');
+    stage.className = 'preview-image-stage';
+    const img = document.createElement('img');
+    img.src = url;
+    img.alt = filePath;
+    img.className = 'preview-image-el';
+    img.addEventListener('load', function () {
+      const dims = img.naturalWidth && img.naturalHeight
+        ? img.naturalWidth + ' \u00d7 ' + img.naturalHeight + ' px'
+        : 'loaded';
+      stats.textContent = (isSvg ? 'Vector SVG' : 'Raster Image') + '  \u2022  ' + dims + '  \u2022  /' + filePath;
+    });
+    img.addEventListener('error', function () {
+      stats.textContent = 'Failed to load image: /' + filePath;
+    });
+    stage.appendChild(img);
+    container.appendChild(stage);
+  }
+
+  function renderMediaPreview(container, filePath, url, kind) {
+    const stats = document.createElement('div');
+    stats.className = 'preview-stats-bar mono';
+    stats.textContent = kind.toUpperCase() + '  \u2022  /' + filePath;
+    container.appendChild(stats);
+
+    const stage = document.createElement('div');
+    stage.className = 'preview-image-stage';
+    const el = document.createElement(kind === 'video' ? 'video' : 'audio');
+    el.src = url;
+    el.controls = true;
+    el.className = kind === 'video' ? 'preview-video-el' : 'preview-audio-el';
+    stage.appendChild(el);
+    container.appendChild(stage);
+  }
+
+  function openPreviewWindow(rawPath, contentOverride) {
     const cleanPath = sanitizeSitePath(rawPath);
     if (!cleanPath) return;
+
+    const mode = detectPreviewMode(cleanPath);
+    const fileUrl = '../' + cleanPath;
+
+    if (mode.kind === 'html' || mode.kind === 'pdf') {
+      openDesktopWindow(
+        {
+          slug: 'preview',
+          title: 'Preview: /' + cleanPath,
+          url: fileUrl
+        },
+        'preview:' + cleanPath,
+        {
+          width: 920,
+          height: 620
+        }
+      );
+      return;
+    }
+
+    let currentContent = typeof contentOverride === 'string' ? contentOverride : null;
+    let bodyWell = null;
+    let toolbarActions = null;
+    let metaEl = null;
+
+    const renderProcessed = function (text) {
+      if (!bodyWell) return;
+      bodyWell.textContent = '';
+      if (toolbarActions) toolbarActions.textContent = '';
+      if (metaEl) {
+        const suffix = typeof text === 'string' ? ' (' + formatBytes(new TextEncoder().encode(text).length) + ')' : '';
+        metaEl.textContent = '/' + cleanPath + ' [' + mode.label + ']' + suffix;
+      }
+
+      if (mode.kind === 'image') {
+        renderImagePreview(bodyWell, cleanPath, fileUrl, Boolean(mode.isSvg));
+        return;
+      }
+      if (mode.kind === 'audio' || mode.kind === 'video') {
+        renderMediaPreview(bodyWell, cleanPath, fileUrl, mode.kind);
+        return;
+      }
+      if (typeof text !== 'string') {
+        const loading = document.createElement('div');
+        loading.className = 'preview-stats-bar mono';
+        loading.textContent = 'Loading preview for /' + cleanPath + '...';
+        bodyWell.appendChild(loading);
+        fetch(fileUrl, { cache: 'no-store' })
+          .then(function (resp) {
+            if (!resp.ok) throw new Error('HTTP ' + resp.status);
+            return resp.text();
+          })
+          .then(function (fetchedText) {
+            currentContent = fetchedText;
+            renderProcessed(fetchedText);
+          })
+          .catch(function (err) {
+            bodyWell.textContent = '';
+            bodyWell.appendChild(
+              makePreviewErrorBanner('Unable to load /' + cleanPath + ': ' + (err && err.message ? err.message : 'Fetch error'))
+            );
+          });
+        return;
+      }
+
+      switch (mode.kind) {
+        case 'md':
+          renderMarkdownPreview(bodyWell, text, cleanPath);
+          break;
+        case 'json':
+          renderJsonPreview(bodyWell, text, toolbarActions);
+          break;
+        case 'xml':
+          renderXmlPreview(bodyWell, text, toolbarActions);
+          break;
+        case 'csv':
+          renderCsvPreview(bodyWell, text, mode.delimiter);
+          break;
+        case 'css':
+          renderCssPreview(bodyWell, text);
+          break;
+        case 'code':
+          renderCodeOutlinePreview(bodyWell, text, detectCodeLanguage(cleanPath));
+          break;
+        default:
+          renderPlainTextPreview(bodyWell, text, cleanPath);
+          break;
+      }
+    };
+
     openDesktopWindow(
       {
         slug: 'preview',
         title: 'Preview: /' + cleanPath,
-        url: '../' + cleanPath
+        url: fileUrl
       },
       'preview:' + cleanPath,
       {
         width: 920,
-        height: 620
+        height: 620,
+        onReopen: function (nextOpts) {
+          if (nextOpts && typeof nextOpts.nextContent === 'string') {
+            currentContent = nextOpts.nextContent;
+            renderProcessed(currentContent);
+          }
+        },
+        nextContent: currentContent,
+        buildBody: function (body) {
+          const toolbar = document.createElement('div');
+          toolbar.className = 'preview-win-toolbar';
+
+          metaEl = document.createElement('span');
+          metaEl.className = 'preview-win-meta mono';
+
+          toolbarActions = document.createElement('div');
+          toolbarActions.className = 'preview-win-actions';
+
+          toolbar.appendChild(metaEl);
+          toolbar.appendChild(toolbarActions);
+
+          bodyWell = document.createElement('div');
+          bodyWell.className = 'preview-win-well';
+
+          body.appendChild(toolbar);
+          body.appendChild(bodyWell);
+          renderProcessed(currentContent);
+        }
       }
     );
   }
@@ -3513,8 +4556,6 @@
       preEl.appendChild(frag);
     };
 
-    const isPreviewable = /\.(html?|svg|png|jpe?g|gif|webp|txt|xml|json|md)$/i.test(cleanPath);
-
     openDesktopWindow(
       {
         slug: 'code',
@@ -3551,16 +4592,14 @@
           });
           actions.appendChild(copyBtn);
 
-          if (isPreviewable) {
-            const previewBtn = document.createElement('button');
-            previewBtn.type = 'button';
-            previewBtn.className = 'retro-btn retro-btn-sm retro-btn-primary';
-            previewBtn.textContent = 'Preview';
-            previewBtn.addEventListener('click', function () {
-              openPreviewWindow(cleanPath);
-            });
-            actions.appendChild(previewBtn);
-          }
+          const previewBtn = document.createElement('button');
+          previewBtn.type = 'button';
+          previewBtn.className = 'retro-btn retro-btn-sm retro-btn-primary';
+          previewBtn.textContent = 'Preview';
+          previewBtn.addEventListener('click', function () {
+            openPreviewWindow(cleanPath, currentText);
+          });
+          actions.appendChild(previewBtn);
 
           toolbar.appendChild(metaEl);
           toolbar.appendChild(actions);

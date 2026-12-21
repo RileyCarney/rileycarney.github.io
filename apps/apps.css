@@ -2934,58 +2934,6 @@ html[data-app-style="blueprint"] .retro-taskbar {
   box-shadow: none;
 }
 
-html[data-app-style="blueprint"] .mobile-status-bar {
-  border: 2px solid var(--d-border);
-  outline: none;
-  border-radius: 0px;
-  box-shadow: none;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-
-html[data-app-style="blueprint"] .mobile-app-icon {
-  border: 1px solid var(--d-border);
-  outline: none;
-  border-radius: 0px;
-  background: var(--d-surface);
-  box-shadow: none;
-}
-
-html[data-app-style="blueprint"] .mobile-app-tile:active .mobile-app-icon {
-  border: 1px solid var(--d-accent);
-  background: var(--d-surface2);
-}
-
-html[data-app-style="blueprint"] .mobile-app-label {
-  border: 1px solid var(--d-border);
-  border-radius: 0px;
-  padding: 1px 6px;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-
-html[data-app-style="blueprint"] .mobile-dock {
-  border: 2px solid var(--d-border);
-  outline: none;
-  border-radius: 0px;
-  background: var(--d-surface2);
-  box-shadow: none;
-}
-
-html[data-app-style="blueprint"] .mobile-dock-btn,
-html[data-app-style="blueprint"] .mobile-dock-btn:visited {
-  border: 1px solid var(--d-border);
-  outline: none;
-  border-radius: 0px;
-}
-
-html[data-app-style="blueprint"] .mobile-dock-btn[aria-expanded="true"],
-html[data-app-style="blueprint"] .mobile-dock-btn:active {
-  border: 1px solid var(--d-accent);
-  background: var(--d-surface);
-  color: var(--d-accent);
-}
-
 /* Minimalism — Reduction to Essentials, Sharp Flat Geometry */
 html[data-app-style="minimalism"] {
   --d-font-head: 'Space Grotesk', sans-serif;
@@ -3153,53 +3101,6 @@ html[data-app-style="minimalism"] .retro-taskbar {
   box-shadow: none;
 }
 
-html[data-app-style="minimalism"] .mobile-status-bar {
-  border: 1px solid var(--d-border);
-  outline: none;
-  border-radius: 0px;
-  box-shadow: none;
-}
-
-html[data-app-style="minimalism"] .mobile-app-icon {
-  border: 1px solid var(--d-border);
-  outline: none;
-  border-radius: 0px;
-  background: var(--d-surface);
-  box-shadow: none;
-}
-
-html[data-app-style="minimalism"] .mobile-app-tile:active .mobile-app-icon {
-  border: 1px solid var(--d-accent);
-  background: var(--d-surface2);
-}
-
-html[data-app-style="minimalism"] .mobile-app-label {
-  border-radius: 0px;
-  padding: 2px 6px;
-}
-
-html[data-app-style="minimalism"] .mobile-dock {
-  border: 1px solid var(--d-border);
-  outline: none;
-  border-radius: 0px;
-  background: var(--d-surface);
-  box-shadow: none;
-}
-
-html[data-app-style="minimalism"] .mobile-dock-btn,
-html[data-app-style="minimalism"] .mobile-dock-btn:visited {
-  border: 1px solid var(--d-border);
-  outline: none;
-  border-radius: 0px;
-}
-
-html[data-app-style="minimalism"] .mobile-dock-btn[aria-expanded="true"],
-html[data-app-style="minimalism"] .mobile-dock-btn:active {
-  border: 1px solid var(--d-accent);
-  background: var(--d-surface2);
-  color: var(--d-accent);
-}
-
 /* Warm Editorial — Archival Paper / Offset Print & Circular Badges */
 html[data-app-style="editorial"] {
   --d-bg-filter: grayscale(1) sepia(0.9) hue-rotate(-12deg) saturate(2.8) brightness(0.9);
@@ -3357,56 +3258,6 @@ html[data-app-style="editorial"] .desktop-icon-label {
 html[data-app-style="editorial"] .retro-taskbar {
   border-top: 2px solid var(--d-text);
   outline: none;
-}
-
-html[data-app-style="editorial"] .mobile-status-bar {
-  border: 2px solid var(--d-text);
-  outline: none;
-  border-radius: 999px;
-  padding: 6px 14px;
-  box-shadow: 3px 3px 0 var(--d-border);
-}
-
-html[data-app-style="editorial"] .mobile-app-icon {
-  border: 2px solid var(--d-text);
-  outline: none;
-  border-radius: 50%;
-  box-shadow: 3px 3px 0 var(--d-border);
-}
-
-html[data-app-style="editorial"] .mobile-app-tile:active .mobile-app-icon {
-  border: 2px solid var(--d-accent);
-  background: var(--d-surface2);
-  box-shadow: 1px 1px 0 var(--d-border);
-}
-
-html[data-app-style="editorial"] .mobile-app-label {
-  border: 1.5px solid var(--d-text);
-  border-radius: 999px;
-  padding: 1px 8px;
-}
-
-html[data-app-style="editorial"] .mobile-dock {
-  border: 2px solid var(--d-text);
-  outline: none;
-  border-radius: 999px;
-  padding: 6px 12px;
-  box-shadow: 4px 4px 0 var(--d-border);
-}
-
-html[data-app-style="editorial"] .mobile-dock-btn,
-html[data-app-style="editorial"] .mobile-dock-btn:visited {
-  border: 1.5px solid var(--d-text);
-  outline: none;
-  border-radius: 999px;
-  box-shadow: 2px 2px 0 var(--d-border);
-}
-
-html[data-app-style="editorial"] .mobile-dock-btn[aria-expanded="true"],
-html[data-app-style="editorial"] .mobile-dock-btn:active {
-  border: 1.5px solid var(--d-accent);
-  background: var(--d-surface2);
-  box-shadow: 1px 1px 0 var(--d-accent);
 }
 
 /* Custom styles imported from website-design/100_website_designs.html */
@@ -3576,43 +3427,6 @@ html[data-app-style="custom"] .retro-taskbar {
   box-shadow: none;
 }
 
-html[data-app-style="custom"] .mobile-status-bar,
-html[data-app-style="custom"] .mobile-dock {
-  border: var(--d-border-w) solid var(--d-border);
-  outline: none;
-  border-radius: var(--d-ctrl-radius);
-  background: var(--d-surface2);
-  box-shadow: var(--d-shadow);
-}
-
-html[data-app-style="custom"] .mobile-app-icon {
-  border: var(--d-border-w) solid var(--d-border);
-  outline: none;
-  border-radius: var(--d-ctrl-radius);
-  background: var(--d-surface);
-  box-shadow: var(--d-shadow);
-}
-
-html[data-app-style="custom"] .mobile-app-label {
-  border: 1px solid var(--d-border);
-  border-radius: var(--d-ctrl-radius);
-  padding: 1px 6px;
-}
-
-html[data-app-style="custom"] .mobile-dock-btn,
-html[data-app-style="custom"] .mobile-dock-btn:visited {
-  border: var(--d-border-w) solid var(--d-border);
-  outline: none;
-  border-radius: var(--d-ctrl-radius);
-}
-
-html[data-app-style="custom"] .mobile-dock-btn[aria-expanded="true"],
-html[data-app-style="custom"] .mobile-dock-btn:active {
-  border-color: var(--d-accent);
-  background: var(--d-surface);
-  color: var(--d-accent);
-}
-
 /* Background surface effects from website-design/100_website_designs.html */
 html[data-app-fx="fx-grid-bg"] body {
   background-image:
@@ -3648,6 +3462,344 @@ html[data-app-fx="fx-glass-orbs"] body {
 }
 
 html[data-app-fx="fx-scanlines"] body {
+  background-image: repeating-linear-gradient(
+    0deg,
+    rgba(0, 0, 0, 0.16) 0px,
+    rgba(0, 0, 0, 0.16) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+}
+
+/* ==========================================================================
+   Scoped Mobile View Styles (#mobile-app-screen & .phone-sim-screen)
+   Kept independent from desktop html[data-app-style]
+   ========================================================================== */
+
+[data-mobile-style] {
+  background-color: var(--d-bg);
+  color: var(--d-text);
+  font-family: var(--d-font-body);
+}
+
+[data-mobile-style] .menu-dropdown {
+  background: var(--d-surface);
+  color: var(--d-text);
+  border-color: var(--d-border);
+}
+
+[data-mobile-style="classic"] {
+  --d-font-head: 'EB Garamond', 'Georgia', serif;
+  --d-font-body: 'EB Garamond', 'Georgia', serif;
+  --d-font-mono: 'JetBrains Mono', monospace;
+  --d-radius: 0px;
+  --d-shadow: none;
+  --d-border-w: 1px;
+  background-image: none;
+}
+
+[data-mobile-style="classic"] .menu-dropdown {
+  border-top: 2px solid #ffffff;
+  border-left: 2px solid #ffffff;
+  border-right: 2px solid var(--d-border);
+  border-bottom: 2px solid var(--d-border);
+  outline: 1px solid var(--d-border);
+  border-radius: 0px;
+  box-shadow: none;
+}
+
+/* Mobile: Architectural Cyan Blueprint */
+[data-mobile-style="blueprint"] {
+  --d-font-head: 'IBM Plex Mono', monospace;
+  --d-font-body: 'IBM Plex Mono', monospace;
+  --d-font-mono: 'IBM Plex Mono', monospace;
+  --d-radius: 0px;
+  --d-shadow: none;
+  background-color: var(--d-bg);
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.12) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.12) 1px, transparent 1px),
+    linear-gradient(to right, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+  background-size: 100px 100px, 100px 100px, 20px 20px, 20px 20px;
+}
+
+[data-mobile-style="blueprint"] .mobile-status-bar {
+  border: 2px solid var(--d-border);
+  outline: none;
+  border-radius: 0px;
+  box-shadow: none;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+[data-mobile-style="blueprint"] .mobile-app-icon {
+  border: 1px solid var(--d-border);
+  outline: none;
+  border-radius: 0px;
+  background: var(--d-surface);
+  box-shadow: none;
+}
+
+[data-mobile-style="blueprint"] .mobile-app-tile:active .mobile-app-icon {
+  border: 1px solid var(--d-accent);
+  background: var(--d-surface2);
+}
+
+[data-mobile-style="blueprint"] .mobile-app-label {
+  border: 1px solid var(--d-border);
+  border-radius: 0px;
+  padding: 1px 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+[data-mobile-style="blueprint"] .mobile-dock {
+  border: 2px solid var(--d-border);
+  outline: none;
+  border-radius: 0px;
+  background: var(--d-surface2);
+  box-shadow: none;
+}
+
+[data-mobile-style="blueprint"] .mobile-dock-btn,
+[data-mobile-style="blueprint"] .mobile-dock-btn:visited {
+  border: 1px solid var(--d-border);
+  outline: none;
+  border-radius: 0px;
+}
+
+[data-mobile-style="blueprint"] .mobile-dock-btn[aria-expanded="true"],
+[data-mobile-style="blueprint"] .mobile-dock-btn:active {
+  border: 1px solid var(--d-accent);
+  background: var(--d-surface);
+  color: var(--d-accent);
+}
+
+[data-mobile-style="blueprint"] .menu-dropdown {
+  border: 1px solid var(--d-border);
+  outline: none;
+  border-radius: 0px;
+  box-shadow: none;
+}
+
+/* Mobile: Minimalism */
+[data-mobile-style="minimalism"] {
+  --d-font-head: 'Space Grotesk', sans-serif;
+  --d-font-body: 'Inter', sans-serif;
+  --d-font-mono: 'JetBrains Mono', monospace;
+  --d-radius: 0px;
+  --d-shadow: none;
+  background-image: none;
+}
+
+[data-mobile-style="minimalism"] .mobile-status-bar {
+  border: 1px solid var(--d-border);
+  outline: none;
+  border-radius: 0px;
+  box-shadow: none;
+}
+
+[data-mobile-style="minimalism"] .mobile-app-icon {
+  border: 1px solid var(--d-border);
+  outline: none;
+  border-radius: 0px;
+  background: var(--d-surface);
+  box-shadow: none;
+}
+
+[data-mobile-style="minimalism"] .mobile-app-tile:active .mobile-app-icon {
+  border: 1px solid var(--d-accent);
+  background: var(--d-surface2);
+}
+
+[data-mobile-style="minimalism"] .mobile-app-label {
+  border-radius: 0px;
+  padding: 2px 6px;
+}
+
+[data-mobile-style="minimalism"] .mobile-dock {
+  border: 1px solid var(--d-border);
+  outline: none;
+  border-radius: 0px;
+  background: var(--d-surface);
+  box-shadow: none;
+}
+
+[data-mobile-style="minimalism"] .mobile-dock-btn,
+[data-mobile-style="minimalism"] .mobile-dock-btn:visited {
+  border: 1px solid var(--d-border);
+  outline: none;
+  border-radius: 0px;
+}
+
+[data-mobile-style="minimalism"] .mobile-dock-btn[aria-expanded="true"],
+[data-mobile-style="minimalism"] .mobile-dock-btn:active {
+  border: 1px solid var(--d-accent);
+  background: var(--d-surface2);
+  color: var(--d-accent);
+}
+
+[data-mobile-style="minimalism"] .menu-dropdown {
+  border: 1px solid var(--d-border);
+  outline: none;
+  border-radius: 0px;
+  box-shadow: none;
+}
+
+/* Mobile: Warm Editorial */
+[data-mobile-style="editorial"] {
+  --d-font-head: 'EB Garamond', 'Georgia', serif;
+  --d-font-body: 'EB Garamond', 'Georgia', serif;
+  --d-font-mono: 'JetBrains Mono', monospace;
+  --d-radius: 6px;
+  --d-shadow: 3px 3px 0 var(--d-border);
+  background-image: none;
+}
+
+[data-mobile-style="editorial"] .mobile-status-bar {
+  border: 2px solid var(--d-text);
+  outline: none;
+  border-radius: 999px;
+  padding: 6px 14px;
+  box-shadow: 3px 3px 0 var(--d-border);
+}
+
+[data-mobile-style="editorial"] .mobile-app-icon {
+  border: 2px solid var(--d-text);
+  outline: none;
+  border-radius: 50%;
+  box-shadow: 3px 3px 0 var(--d-border);
+}
+
+[data-mobile-style="editorial"] .mobile-app-tile:active .mobile-app-icon {
+  border: 2px solid var(--d-accent);
+  background: var(--d-surface2);
+  box-shadow: 1px 1px 0 var(--d-border);
+}
+
+[data-mobile-style="editorial"] .mobile-app-label {
+  border: 1.5px solid var(--d-text);
+  border-radius: 999px;
+  padding: 1px 8px;
+}
+
+[data-mobile-style="editorial"] .mobile-dock {
+  border: 2px solid var(--d-text);
+  outline: none;
+  border-radius: 999px;
+  padding: 6px 12px;
+  box-shadow: 4px 4px 0 var(--d-border);
+}
+
+[data-mobile-style="editorial"] .mobile-dock-btn,
+[data-mobile-style="editorial"] .mobile-dock-btn:visited {
+  border: 1.5px solid var(--d-text);
+  outline: none;
+  border-radius: 999px;
+  box-shadow: 2px 2px 0 var(--d-border);
+}
+
+[data-mobile-style="editorial"] .mobile-dock-btn[aria-expanded="true"],
+[data-mobile-style="editorial"] .mobile-dock-btn:active {
+  border: 1.5px solid var(--d-accent);
+  background: var(--d-surface2);
+  box-shadow: 1px 1px 0 var(--d-accent);
+}
+
+[data-mobile-style="editorial"] .menu-dropdown {
+  border: 1.5px solid var(--d-text);
+  outline: none;
+  border-radius: 6px;
+  box-shadow: 3px 3px 0 var(--d-border);
+}
+
+/* Mobile: Custom styles imported from website-design/100_website_designs.html */
+[data-mobile-style="custom"] {
+  --d-border-w: 1px;
+  --d-ctrl-radius: min(var(--d-radius, 0px), 8px);
+  background-image: none;
+}
+
+[data-mobile-style="custom"] .mobile-status-bar,
+[data-mobile-style="custom"] .mobile-dock {
+  border: var(--d-border-w) solid var(--d-border);
+  outline: none;
+  border-radius: var(--d-ctrl-radius);
+  background: var(--d-surface2);
+  box-shadow: var(--d-shadow);
+}
+
+[data-mobile-style="custom"] .mobile-app-icon {
+  border: var(--d-border-w) solid var(--d-border);
+  outline: none;
+  border-radius: var(--d-ctrl-radius);
+  background: var(--d-surface);
+  box-shadow: var(--d-shadow);
+}
+
+[data-mobile-style="custom"] .mobile-app-label {
+  border: 1px solid var(--d-border);
+  border-radius: var(--d-ctrl-radius);
+  padding: 1px 6px;
+}
+
+[data-mobile-style="custom"] .mobile-dock-btn,
+[data-mobile-style="custom"] .mobile-dock-btn:visited {
+  border: var(--d-border-w) solid var(--d-border);
+  outline: none;
+  border-radius: var(--d-ctrl-radius);
+}
+
+[data-mobile-style="custom"] .mobile-dock-btn[aria-expanded="true"],
+[data-mobile-style="custom"] .mobile-dock-btn:active {
+  border-color: var(--d-accent);
+  background: var(--d-surface);
+  color: var(--d-accent);
+}
+
+[data-mobile-style="custom"] .menu-dropdown {
+  border: var(--d-border-w) solid var(--d-border);
+  outline: none;
+  border-radius: var(--d-ctrl-radius);
+  box-shadow: none;
+}
+
+/* Mobile background surface effects */
+[data-mobile-fx="fx-grid-bg"] {
+  background-image:
+    linear-gradient(to right, rgba(128, 128, 128, 0.14) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(128, 128, 128, 0.14) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+[data-mobile-fx="fx-dot-bg"] {
+  background-image: radial-gradient(rgba(128, 128, 128, 0.28) 1.25px, transparent 1.25px);
+  background-size: 20px 20px;
+}
+
+[data-mobile-fx="fx-paper-grain"] {
+  background-image: radial-gradient(rgba(0, 0, 0, 0.05) 1px, transparent 0);
+  background-size: 14px 14px;
+}
+
+[data-mobile-fx="fx-blueprint"] {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.12) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.12) 1px, transparent 1px),
+    linear-gradient(to right, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+  background-size: 96px 96px, 96px 96px, 24px 24px, 24px 24px;
+}
+
+[data-mobile-fx="fx-glass-orbs"] {
+  background-image:
+    radial-gradient(circle at 14% 12%, color-mix(in srgb, var(--d-accent) 24%, transparent) 0%, transparent 38%),
+    radial-gradient(circle at 86% 24%, color-mix(in srgb, var(--d-accent2) 22%, transparent) 0%, transparent 40%),
+    radial-gradient(circle at 52% 90%, color-mix(in srgb, var(--d-accent) 16%, transparent) 0%, transparent 42%);
+}
+
+[data-mobile-fx="fx-scanlines"] {
   background-image: repeating-linear-gradient(
     0deg,
     rgba(0, 0, 0, 0.16) 0px,
