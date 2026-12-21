@@ -708,9 +708,23 @@
      Master Scan Pipeline
      -------------------------------------------------------------------------- */
 
+  let appsLoadingHideTimer = null;
+  const APPS_LOADING_EXTRA_MS = 500;
+
   function setAppsLoading(isLoading) {
     if (!dom.appsLoadingOverlay) return;
-    dom.appsLoadingOverlay.hidden = !isLoading;
+    if (appsLoadingHideTimer !== null) {
+      clearTimeout(appsLoadingHideTimer);
+      appsLoadingHideTimer = null;
+    }
+    if (isLoading) {
+      dom.appsLoadingOverlay.hidden = false;
+      return;
+    }
+    appsLoadingHideTimer = window.setTimeout(function () {
+      appsLoadingHideTimer = null;
+      dom.appsLoadingOverlay.hidden = true;
+    }, APPS_LOADING_EXTRA_MS);
   }
 
   async function scanApplications(bypassCache) {
