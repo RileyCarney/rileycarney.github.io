@@ -5119,7 +5119,7 @@
      -------------------------------------------------------------------------- */
 
   const PALETTE_STORAGE_KEY = 'carnsi_apps_custom_palette_v1';
-  const VALID_APP_STYLES = ['classic', 'midnight', 'emerald', 'editorial'];
+  const VALID_APP_STYLES = ['classic', 'blueprint', 'minimalism', 'editorial'];
   let activeAppStyle = 'classic';
   const DEFAULT_PALETTE = {
     '--d-bg': '#ffffff',
@@ -5133,25 +5133,25 @@
   };
   const PALETTE_PRESETS = {
     classic: DEFAULT_PALETTE,
-    midnight: {
-      '--d-bg': '#0b1020',
-      '--d-surface': '#131a2e',
-      '--d-surface2': '#1c2640',
-      '--d-text': '#e2e8f0',
-      '--d-muted': '#94a3b8',
+    blueprint: {
+      '--d-bg': '#0b3d6b',
+      '--d-surface': '#0e497e',
+      '--d-surface2': '#083259',
+      '--d-text': '#ffffff',
+      '--d-muted': '#b8d8f8',
       '--d-accent': '#38bdf8',
-      '--d-accent2': '#818cf8',
-      '--d-border': '#2a3654'
+      '--d-accent2': '#fde047',
+      '--d-border': '#7395b4'
     },
-    emerald: {
-      '--d-bg': '#090d0b',
-      '--d-surface': '#111815',
-      '--d-surface2': '#19241f',
-      '--d-text': '#ecfdf5',
-      '--d-muted': '#86a799',
-      '--d-accent': '#10b981',
-      '--d-accent2': '#34d399',
-      '--d-border': '#24382f'
+    minimalism: {
+      '--d-bg': '#0a0a0a',
+      '--d-surface': '#151515',
+      '--d-surface2': '#1e1e1e',
+      '--d-text': '#f5f5f5',
+      '--d-muted': '#9e9e9e',
+      '--d-accent': '#c251ec',
+      '--d-accent2': '#7a31c4',
+      '--d-border': '#3a3a3a'
     },
     editorial: {
       '--d-bg': '#faf6f0',
@@ -5210,6 +5210,78 @@
     });
   }
 
+  function parseHexRgb(hex) {
+    if (typeof hex !== 'string' || !/^#[0-9a-f]{6}$/i.test(hex)) return null;
+    return [
+      parseInt(hex.slice(1, 3), 16),
+      parseInt(hex.slice(3, 5), 16),
+      parseInt(hex.slice(5, 7), 16)
+    ];
+  }
+
+  function rgbToHsl(rgb) {
+    const r = rgb[0] / 255;
+    const g = rgb[1] / 255;
+    const b = rgb[2] / 255;
+    const max = Math.max(r, g, b);
+    const min = Math.min(r, g, b);
+    const l = (max + min) / 2;
+    const d = max - min;
+    if (d === 0) return { h: 0, s: 0, l: l };
+    const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    let h = 0;
+    if (max === r) h = ((g - b) / d) % 6;
+    else if (max === g) h = (b - r) / d + 2;
+    else h = (r - g) / d + 4;
+    return { h: (h * 60 + 360) % 360, s: s, l: l };
+  }
+
+  function palettesMatch(a, b) {
+    const vars = Object.keys(DEFAULT_PALETTE);
+    for (let i = 0; i < vars.length; i++) {
+      const cssVar = vars[i];
+      const av = typeof a[cssVar] === 'string' ? a[cssVar].toLowerCase() : '';
+      const bv = typeof b[cssVar] === 'string' ? b[cssVar].toLowerCase() : '';
+      if (av !== bv) return false;
+    }
+    return true;
+  }
+
+  function syncBackgroundImageColors(palette, styleKey) {
+    const rootStyle = document.documentElement.style;
+    const preset = PALETTE_PRESETS[styleKey];
+    if (preset && palettesMatch(palette, preset)) {
+      rootStyle.removeProperty('--d-bg-filter');
+      rootStyle.removeProperty('--d-bg-blend');
+      rootStyle.removeProperty('--d-bg-opacity');
+      return;
+    }
+
+    const bgRgb = parseHexRgb(palette['--d-bg']) || [255, 255, 255];
+    const accentRgb = parseHexRgb(palette['--d-accent']) || [0, 0, 238];
+    const bgL = (0.2126 * bgRgb[0] + 0.7152 * bgRgb[1] + 0.0722 * bgRgb[2]) / 255;
+    const accentHsl = rgbToHsl(accentRgb);
+    const hueShift = Math.round(accentHsl.h - 39);
+
+    if (bgL < 0.45) {
+      const sat = accentHsl.s < 0.08 ? 0 : Math.min(4.5, Math.max(1.5, accentHsl.s * 4.5));
+      rootStyle.setProperty(
+        '--d-bg-filter',
+        'grayscale(1) invert(1) sepia(1) saturate(' + sat.toFixed(2) + ') hue-rotate(' + hueShift + 'deg) brightness(2.2) contrast(1.35)'
+      );
+      rootStyle.setProperty('--d-bg-blend', 'screen');
+      rootStyle.setProperty('--d-bg-opacity', '0.42');
+    } else {
+      const sat = accentHsl.s < 0.08 ? 0 : Math.min(3.0, Math.max(1.2, accentHsl.s * 3.0));
+      rootStyle.setProperty(
+        '--d-bg-filter',
+        'grayscale(1) sepia(0.9) hue-rotate(' + hueShift + 'deg) saturate(' + sat.toFixed(2) + ') brightness(0.94)'
+      );
+      rootStyle.setProperty('--d-bg-blend', 'multiply');
+      rootStyle.setProperty('--d-bg-opacity', '0.45');
+    }
+  }
+
   function applyPalette(palette, persist, styleKey) {
     const merged = Object.assign({}, DEFAULT_PALETTE, palette || {});
     const nextStyle = normalizeStyleKey(styleKey || (palette && palette.style) || activeAppStyle);
@@ -5221,6 +5293,7 @@
         rootStyle.setProperty(cssVar, val);
       }
     });
+    syncBackgroundImageColors(merged, nextStyle);
     syncPaletteInputs(merged);
     if (persist) {
       try {
@@ -5240,6 +5313,9 @@
     Object.keys(DEFAULT_PALETTE).forEach(function (cssVar) {
       rootStyle.removeProperty(cssVar);
     });
+    rootStyle.removeProperty('--d-bg-filter');
+    rootStyle.removeProperty('--d-bg-blend');
+    rootStyle.removeProperty('--d-bg-opacity');
     applyAppStyle('classic');
     syncPaletteInputs(DEFAULT_PALETTE);
     try {
@@ -5555,6 +5631,7 @@
   let bindDesktopIconDrag = null;
   let openAppsHubWindowFn = null;
   const selectedDesktopIcons = new Set();
+  let suppressDesktopDeselectClickUntil = 0;
 
   function getDesktopIcons() {
     return Array.from(document.querySelectorAll('.desktop-icon[id]'));
@@ -5620,7 +5697,6 @@
     document.body.appendChild(marqueeEl);
 
     let dragState = null;
-    let suppressDeselectClickUntil = 0;
 
     const updateMarquee = function (clientX, clientY) {
       if (!dragState) return;
@@ -5676,7 +5752,7 @@
       marqueeEl.hidden = true;
       if (wasActive) {
         document.body.classList.remove('is-window-interacting');
-        suppressDeselectClickUntil = Date.now() + 250;
+        suppressDesktopDeselectClickUntil = Date.now() + 250;
       }
     };
 
@@ -5705,8 +5781,8 @@
 
     // Clicking anywhere on the screen not on a desktop object deselects every object
     document.addEventListener('click', function (e) {
-      if (Date.now() < suppressDeselectClickUntil) {
-        suppressDeselectClickUntil = 0;
+      if (Date.now() < suppressDesktopDeselectClickUntil) {
+        suppressDesktopDeselectClickUntil = 0;
         return;
       }
       if (e.target && e.target.closest && e.target.closest('.desktop-icon')) {
@@ -5743,16 +5819,34 @@
       }
     };
 
-    const clampIconPos = function (icon, left, top) {
-      const rect = icon.getBoundingClientRect();
+    const getDesktopBounds = function () {
+      const taskbarEl = document.getElementById('retro-taskbar');
+      const taskbarRect = taskbarEl ? taskbarEl.getBoundingClientRect() : null;
+      const bottom = taskbarRect && taskbarRect.height > 0 && taskbarRect.top > 0
+        ? taskbarRect.top
+        : Math.max(0, window.innerHeight - 36);
+      return {
+        left: 0,
+        top: 0,
+        right: window.innerWidth,
+        bottom: bottom
+      };
+    };
+
+    const clampToBounds = function (left, top, width, height, bounds) {
+      const maxX = Math.max(bounds.left, bounds.right - width);
+      const maxY = Math.max(bounds.top, bounds.bottom - height);
+      return {
+        left: Math.min(Math.max(bounds.left, left), maxX),
+        top: Math.min(Math.max(bounds.top, top), maxY)
+      };
+    };
+
+    const clampIconPos = function (icon, left, top, size) {
+      const rect = size || icon.getBoundingClientRect();
       const w = rect.width || 74;
       const h = rect.height || 66;
-      const maxX = Math.max(8, window.innerWidth - w - 8);
-      const maxY = Math.max(8, window.innerHeight - h - 44);
-      return {
-        left: Math.min(Math.max(8, left), maxX),
-        top: Math.min(Math.max(8, top), maxY)
-      };
+      return clampToBounds(left, top, w, h, getDesktopBounds());
     };
 
     document.addEventListener('click', function (e) {
@@ -5803,25 +5897,45 @@
 
         if (!dragState.moved) {
           dragState.moved = true;
-          icon.dataset.suppressClickUntil = String(Date.now() + 800);
-          icon.classList.add('is-positioned', 'is-dragging');
+          const suppressUntil = String(Date.now() + 800);
+          dragState.items.forEach(function (item) {
+            item.el.dataset.suppressClickUntil = suppressUntil;
+            item.el.classList.add('is-positioned', 'is-dragging');
+          });
           document.body.classList.add('is-window-interacting');
         }
 
-        const clamped = clampIconPos(icon, dragState.originLeft + dx, dragState.originTop + dy);
-        icon.style.left = clamped.left + 'px';
-        icon.style.top = clamped.top + 'px';
+        const bounds = getDesktopBounds();
+        dragState.items.forEach(function (item) {
+          const clamped = clampToBounds(
+            item.originLeft + dx,
+            item.originTop + dy,
+            item.width,
+            item.height,
+            bounds
+          );
+          item.el.style.left = clamped.left + 'px';
+          item.el.style.top = clamped.top + 'px';
+        });
       };
 
       const endDrag = function (e) {
         if (!dragState || e.pointerId !== dragState.pointerId) return;
-        const wasMoved = dragState.moved;
+        const finished = dragState;
         dragState = null;
         window.removeEventListener('pointermove', onPointerMove);
         window.removeEventListener('pointerup', endDrag);
         window.removeEventListener('pointercancel', endDrag);
-        icon.classList.remove('is-dragging');
         document.body.classList.remove('is-window-interacting');
+        const suppressUntil = String(Date.now() + 800);
+        finished.items.forEach(function (item) {
+          item.el.classList.remove('is-dragging');
+          if (finished.moved) {
+            item.el.dataset.suppressClickUntil = suppressUntil;
+            const rect = item.el.getBoundingClientRect();
+            savedPositions[item.el.id] = { left: rect.left, top: rect.top };
+          }
+        });
         try {
           if (icon.hasPointerCapture && icon.hasPointerCapture(e.pointerId)) {
             icon.releasePointerCapture(e.pointerId);
@@ -5829,23 +5943,37 @@
         } catch (_err) {
           // Ignore pointer capture release errors
         }
-        if (wasMoved) {
-          icon.dataset.suppressClickUntil = String(Date.now() + 800);
-          const rect = icon.getBoundingClientRect();
-          savedPositions[icon.id] = { left: rect.left, top: rect.top };
+        if (finished.moved) {
+          suppressDesktopDeselectClickUntil = Date.now() + 250;
           persistPositions();
         }
       };
 
       icon.addEventListener('lostpointercapture', function () {
         if (dragState && dragState.moved) {
-          icon.dataset.suppressClickUntil = String(Date.now() + 800);
+          const suppressUntil = String(Date.now() + 800);
+          dragState.items.forEach(function (item) {
+            item.el.dataset.suppressClickUntil = suppressUntil;
+          });
         }
       });
 
       icon.addEventListener('pointerdown', function (e) {
         if (e.button !== 0 && e.pointerType === 'mouse') return;
-        const rect = icon.getBoundingClientRect();
+        const isMultiSelected = selectedDesktopIcons.has(icon.id) && selectedDesktopIcons.size > 1;
+        const targets = isMultiSelected
+          ? getDesktopIcons().filter(function (el) { return selectedDesktopIcons.has(el.id); })
+          : [icon];
+        const items = targets.map(function (el) {
+          const r = el.getBoundingClientRect();
+          return {
+            el: el,
+            originLeft: r.left,
+            originTop: r.top,
+            width: r.width || 74,
+            height: r.height || 66
+          };
+        });
         icon.dataset.suppressClickUntil = '0';
         try {
           icon.setPointerCapture(e.pointerId);
@@ -5856,8 +5984,7 @@
           pointerId: e.pointerId,
           startX: e.clientX,
           startY: e.clientY,
-          originLeft: rect.left,
-          originTop: rect.top,
+          items: items,
           moved: false
         };
         window.addEventListener('pointermove', onPointerMove);

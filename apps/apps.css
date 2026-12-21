@@ -56,7 +56,9 @@ body::before {
   background-size: 144px 144px;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
-  opacity: 0.42;
+  filter: var(--d-bg-filter, none);
+  mix-blend-mode: var(--d-bg-blend, normal);
+  opacity: var(--d-bg-opacity, 0.42);
 }
 
 /* Classic 1996 default blue unvisited / purple visited links */
@@ -2729,395 +2731,463 @@ body.is-apps-loading .mobile-apps-grid {
    Style Box Formats (1996 Classic keeps default square 3D beveled format)
    ========================================================================== */
 
-/* Midnight Slate — Smooth Modern Rounded Card OS */
-html[data-app-style="midnight"] .retro-win-frame:not(.is-mobile-view),
-html[data-app-style="midnight"] .cal-win,
-html[data-app-style="midnight"] .cal-popup {
-  padding: 0;
-  border: 1px solid var(--d-border);
-  border-radius: 14px;
-  background: var(--d-surface);
-  box-shadow:
-    0 14px 36px rgba(2, 6, 23, 0.55),
-    0 0 0 1px rgba(56, 189, 248, 0.14);
+/* Architectural Cyan Blueprint — Cyanotype Drafting Sheet & Grid */
+html[data-app-style="blueprint"] {
+  --d-font-head: 'IBM Plex Mono', monospace;
+  --d-font-body: 'IBM Plex Mono', monospace;
+  --d-font-mono: 'IBM Plex Mono', monospace;
+  --d-radius: 0px;
+  --d-shadow: none;
+  --d-bg-filter: grayscale(1) invert(1) sepia(1) saturate(3.6) hue-rotate(165deg) brightness(2.3) contrast(1.35);
+  --d-bg-blend: screen;
+  --d-bg-opacity: 0.45;
 }
 
-html[data-app-style="midnight"] .retro-win-frame:not(.is-mobile-view) > .retro-win {
-  border: 0;
-  border-radius: inherit;
+html[data-app-style="blueprint"] body {
+  background-color: var(--d-bg);
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.12) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.12) 1px, transparent 1px),
+    linear-gradient(to right, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+  background-size: 100px 100px, 100px 100px, 20px 20px, 20px 20px;
+}
+
+html[data-app-style="blueprint"] .retro-win-frame:not(.is-mobile-view),
+html[data-app-style="blueprint"] .cal-win,
+html[data-app-style="blueprint"] .cal-popup {
+  padding: 0;
+  border: 2px solid var(--d-border);
+  border-radius: 0px;
+  background: var(--d-surface);
   box-shadow: none;
 }
 
-html[data-app-style="midnight"] .retro-win-frame:not(.is-mobile-view) .retro-titlebar,
-html[data-app-style="midnight"] .cal-win-bar {
-  border-radius: 13px 13px 0 0;
+html[data-app-style="blueprint"] .retro-win-frame:not(.is-mobile-view) > .retro-win {
+  border: 0;
+  border-radius: 0px;
+  box-shadow: none;
+}
+
+html[data-app-style="blueprint"] .retro-win-frame:not(.is-mobile-view) .retro-titlebar,
+html[data-app-style="blueprint"] .cal-win-bar {
+  background: var(--d-surface2);
+  color: var(--d-text);
+  border-bottom: 2px solid var(--d-border);
+  border-radius: 0px;
+  padding: 5px 10px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+html[data-app-style="blueprint"] .retro-win-frame:not(.is-mobile-view) .retro-statusbar {
+  background: var(--d-surface2);
+  border-top: 2px solid var(--d-border);
+  border-radius: 0px;
+  padding: 4px 10px;
+}
+
+html[data-app-style="blueprint"] .win-ctrl-btn,
+html[data-app-style="blueprint"] .win-ctrl-btn:visited {
+  border: 1px solid var(--d-border);
+  border-radius: 0px;
+  background: var(--d-surface);
+  color: var(--d-text);
+}
+
+html[data-app-style="blueprint"] .win-ctrl-btn:hover {
+  border-color: var(--d-accent);
+  color: var(--d-accent);
+}
+
+html[data-app-style="blueprint"] .win-ctrl-btn:active,
+html[data-app-style="blueprint"] .win-ctrl-btn[aria-pressed="true"] {
+  border: 1px solid var(--d-accent2);
+  background: var(--d-bg);
+  color: var(--d-accent2);
+}
+
+html[data-app-style="blueprint"] .retro-inset,
+html[data-app-style="blueprint"] .retro-toolbar,
+html[data-app-style="blueprint"] .app-card,
+html[data-app-style="blueprint"] .menu-dropdown,
+html[data-app-style="blueprint"] .code-win-toolbar,
+html[data-app-style="blueprint"] .apps-loading-card {
+  border: 1px solid var(--d-border);
+  outline: none;
+  border-radius: 0px;
+  box-shadow: none;
+}
+
+html[data-app-style="blueprint"] .app-card {
+  background: var(--d-surface);
+}
+
+html[data-app-style="blueprint"] .app-card.is-selected {
+  border-color: var(--d-accent);
+  outline: 2px solid var(--d-accent);
+  outline-offset: -2px;
+  box-shadow: none;
+}
+
+html[data-app-style="blueprint"] .app-card.is-mounted {
+  border-top: 3px solid var(--d-accent2);
+}
+
+html[data-app-style="blueprint"] .app-card-media {
+  border-radius: 0px;
+  border-bottom: 1px dashed var(--d-border);
+}
+
+html[data-app-style="blueprint"] .retro-btn,
+html[data-app-style="blueprint"] .retro-btn:visited,
+html[data-app-style="blueprint"] .retro-input,
+html[data-app-style="blueprint"] .retro-select,
+html[data-app-style="blueprint"] .ip-reveal-btn,
+html[data-app-style="blueprint"] .taskbar-btn,
+html[data-app-style="blueprint"] .palette-field,
+html[data-app-style="blueprint"] .status-cell,
+html[data-app-style="blueprint"] .runner-url,
+html[data-app-style="blueprint"] .taskbar-tray,
+html[data-app-style="blueprint"] .app-win-frame-well,
+html[data-app-style="blueprint"] .runner-frame-well,
+html[data-app-style="blueprint"] .code-win-well,
+html[data-app-style="blueprint"] .svg-wrap,
+html[data-app-style="blueprint"] .discovery-log {
+  border: 1px solid var(--d-border);
+  outline: none;
+  border-radius: 0px;
+  box-shadow: none;
+}
+
+html[data-app-style="blueprint"] .retro-btn:hover,
+html[data-app-style="blueprint"] .taskbar-btn:hover {
+  border-color: var(--d-accent);
+  color: var(--d-accent);
+}
+
+html[data-app-style="blueprint"] .retro-btn:active,
+html[data-app-style="blueprint"] .retro-btn[aria-pressed="true"],
+html[data-app-style="blueprint"] .taskbar-win-btn.is-active,
+html[data-app-style="blueprint"] .taskbar-shell-btn[aria-expanded="true"],
+html[data-app-style="blueprint"] .ip-reveal-btn[aria-pressed="true"] {
+  border: 1px solid var(--d-accent);
+  background: var(--d-surface2);
+  color: var(--d-accent);
+}
+
+html[data-app-style="blueprint"] .retro-tag {
+  border: 1px solid var(--d-border);
+  border-radius: 0px;
+  color: var(--d-accent2);
+  padding: 1px 6px;
+}
+
+html[data-app-style="blueprint"] .desktop-icon-art {
+  border: 1px solid var(--d-border);
+  outline: none;
+  border-radius: 0px;
+  background: var(--d-surface);
+  box-shadow: none;
+}
+
+html[data-app-style="blueprint"] .desktop-icon:active .desktop-icon-art {
+  border: 1px solid var(--d-accent);
+  background: var(--d-surface2);
+}
+
+html[data-app-style="blueprint"] .desktop-icon.is-selected .desktop-icon-art {
+  border: 2px solid var(--d-accent);
+  box-shadow: none;
+}
+
+html[data-app-style="blueprint"] .desktop-icon-label {
+  border: 1px solid var(--d-border);
+  border-radius: 0px;
+  padding: 1px 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+html[data-app-style="blueprint"] .retro-taskbar {
+  border-top: 2px solid var(--d-border);
+  outline: none;
+  background: var(--d-surface2);
+  box-shadow: none;
+}
+
+html[data-app-style="blueprint"] .mobile-status-bar {
+  border: 2px solid var(--d-border);
+  outline: none;
+  border-radius: 0px;
+  box-shadow: none;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+html[data-app-style="blueprint"] .mobile-app-icon {
+  border: 1px solid var(--d-border);
+  outline: none;
+  border-radius: 0px;
+  background: var(--d-surface);
+  box-shadow: none;
+}
+
+html[data-app-style="blueprint"] .mobile-app-tile:active .mobile-app-icon {
+  border: 1px solid var(--d-accent);
+  background: var(--d-surface2);
+}
+
+html[data-app-style="blueprint"] .mobile-app-label {
+  border: 1px solid var(--d-border);
+  border-radius: 0px;
+  padding: 1px 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+html[data-app-style="blueprint"] .mobile-dock {
+  border: 2px solid var(--d-border);
+  outline: none;
+  border-radius: 0px;
+  background: var(--d-surface2);
+  box-shadow: none;
+}
+
+html[data-app-style="blueprint"] .mobile-dock-btn,
+html[data-app-style="blueprint"] .mobile-dock-btn:visited {
+  border: 1px solid var(--d-border);
+  outline: none;
+  border-radius: 0px;
+}
+
+html[data-app-style="blueprint"] .mobile-dock-btn[aria-expanded="true"],
+html[data-app-style="blueprint"] .mobile-dock-btn:active {
+  border: 1px solid var(--d-accent);
+  background: var(--d-surface);
+  color: var(--d-accent);
+}
+
+/* Minimalism — Reduction to Essentials, Sharp Flat Geometry */
+html[data-app-style="minimalism"] {
+  --d-font-head: 'Space Grotesk', sans-serif;
+  --d-font-body: 'Inter', sans-serif;
+  --d-font-mono: 'JetBrains Mono', monospace;
+  --d-radius: 0px;
+  --d-shadow: none;
+  --d-bg-filter: grayscale(1) invert(1) sepia(1) saturate(4.2) hue-rotate(240deg) brightness(2.2) contrast(1.35);
+  --d-bg-blend: screen;
+  --d-bg-opacity: 0.4;
+}
+
+html[data-app-style="minimalism"] .retro-win-frame:not(.is-mobile-view),
+html[data-app-style="minimalism"] .cal-win,
+html[data-app-style="minimalism"] .cal-popup {
+  padding: 0;
+  border: 1px solid var(--d-border);
+  border-radius: 0px;
+  background: var(--d-surface);
+  box-shadow: none;
+}
+
+html[data-app-style="minimalism"] .retro-win-frame:not(.is-mobile-view) > .retro-win {
+  border: 0;
+  border-radius: 0px;
+  box-shadow: none;
+}
+
+html[data-app-style="minimalism"] .retro-win-frame:not(.is-mobile-view) .retro-titlebar,
+html[data-app-style="minimalism"] .cal-win-bar {
+  background: var(--d-surface);
+  color: var(--d-text);
+  border-bottom: 1px solid var(--d-border);
+  border-radius: 0px;
+  padding: 8px 14px;
+  font-family: var(--d-font-head);
+}
+
+html[data-app-style="minimalism"] .retro-win-frame:not(.is-mobile-view) .retro-statusbar {
+  background: var(--d-surface);
+  border-top: 1px solid var(--d-border);
+  border-radius: 0px;
   padding: 6px 12px;
 }
 
-html[data-app-style="midnight"] .retro-win-frame:not(.is-mobile-view) .retro-statusbar {
-  border-radius: 0 0 13px 13px;
-  padding: 6px 10px;
-}
-
-html[data-app-style="midnight"] .win-ctrl-btn,
-html[data-app-style="midnight"] .win-ctrl-btn:visited {
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.12);
-  color: #ffffff;
-}
-
-html[data-app-style="midnight"] .win-ctrl-btn:hover {
-  background: rgba(255, 255, 255, 0.22);
-}
-
-html[data-app-style="midnight"] .win-ctrl-btn:active,
-html[data-app-style="midnight"] .win-ctrl-btn[aria-pressed="true"] {
-  border: 1px solid rgba(255, 255, 255, 0.45);
-  background: rgba(255, 255, 255, 0.3);
-}
-
-html[data-app-style="midnight"] .retro-inset,
-html[data-app-style="midnight"] .retro-toolbar,
-html[data-app-style="midnight"] .app-card,
-html[data-app-style="midnight"] .menu-dropdown,
-html[data-app-style="midnight"] .code-win-toolbar,
-html[data-app-style="midnight"] .apps-loading-card {
+html[data-app-style="minimalism"] .win-ctrl-btn,
+html[data-app-style="minimalism"] .win-ctrl-btn:visited {
   border: 1px solid var(--d-border);
-  outline: none;
-  border-radius: 10px;
+  border-radius: 0px;
+  background: transparent;
+  color: var(--d-muted);
 }
 
-html[data-app-style="midnight"] .app-card,
-html[data-app-style="midnight"] .menu-dropdown,
-html[data-app-style="midnight"] .apps-loading-card {
-  box-shadow: 0 8px 22px rgba(2, 6, 23, 0.4);
+html[data-app-style="minimalism"] .win-ctrl-btn:hover {
+  border-color: var(--d-text);
+  color: var(--d-text);
 }
 
-html[data-app-style="midnight"] .app-card.is-selected {
-  border-color: var(--d-accent);
-  outline: none;
-  box-shadow:
-    0 0 0 2px var(--d-accent),
-    0 10px 24px rgba(2, 6, 23, 0.48);
-}
-
-html[data-app-style="midnight"] .app-card.is-mounted {
-  border-top: 3px solid var(--d-accent);
-}
-
-html[data-app-style="midnight"] .app-card-media {
-  border-radius: 9px 9px 0 0;
-}
-
-html[data-app-style="midnight"] .retro-btn,
-html[data-app-style="midnight"] .retro-btn:visited,
-html[data-app-style="midnight"] .retro-input,
-html[data-app-style="midnight"] .retro-select,
-html[data-app-style="midnight"] .ip-reveal-btn,
-html[data-app-style="midnight"] .taskbar-btn,
-html[data-app-style="midnight"] .palette-field,
-html[data-app-style="midnight"] .status-cell,
-html[data-app-style="midnight"] .runner-url,
-html[data-app-style="midnight"] .taskbar-tray,
-html[data-app-style="midnight"] .app-win-frame-well,
-html[data-app-style="midnight"] .runner-frame-well,
-html[data-app-style="midnight"] .code-win-well,
-html[data-app-style="midnight"] .svg-wrap,
-html[data-app-style="midnight"] .discovery-log {
-  border: 1px solid var(--d-border);
-  outline: none;
-  border-radius: 8px;
-}
-
-html[data-app-style="midnight"] .retro-btn:active,
-html[data-app-style="midnight"] .retro-btn[aria-pressed="true"],
-html[data-app-style="midnight"] .taskbar-win-btn.is-active,
-html[data-app-style="midnight"] .taskbar-shell-btn[aria-expanded="true"],
-html[data-app-style="midnight"] .ip-reveal-btn[aria-pressed="true"] {
+html[data-app-style="minimalism"] .win-ctrl-btn:active,
+html[data-app-style="minimalism"] .win-ctrl-btn[aria-pressed="true"] {
   border: 1px solid var(--d-accent);
-  background: var(--d-surface);
+  background: var(--d-surface2);
   color: var(--d-accent);
 }
 
-html[data-app-style="midnight"] .retro-tag {
-  border-radius: 999px;
-  padding: 1px 7px;
-}
-
-html[data-app-style="midnight"] .desktop-icon-art {
+html[data-app-style="minimalism"] .retro-inset,
+html[data-app-style="minimalism"] .retro-toolbar,
+html[data-app-style="minimalism"] .app-card,
+html[data-app-style="minimalism"] .menu-dropdown,
+html[data-app-style="minimalism"] .code-win-toolbar,
+html[data-app-style="minimalism"] .apps-loading-card {
   border: 1px solid var(--d-border);
   outline: none;
-  border-radius: 12px;
-  box-shadow: 0 6px 16px rgba(2, 6, 23, 0.4);
-}
-
-html[data-app-style="midnight"] .desktop-icon:active .desktop-icon-art {
-  border: 1px solid var(--d-accent);
-  background: var(--d-surface2);
-}
-
-html[data-app-style="midnight"] .desktop-icon.is-selected .desktop-icon-art {
-  border: 1px solid var(--d-accent);
-  box-shadow:
-    0 0 0 2px var(--d-accent),
-    0 6px 16px rgba(2, 6, 23, 0.45);
-}
-
-html[data-app-style="midnight"] .desktop-icon-label {
-  border-radius: 999px;
-  padding: 2px 7px;
-}
-
-html[data-app-style="midnight"] .retro-taskbar {
-  border-top: 1px solid var(--d-border);
-  outline: none;
-  box-shadow: 0 -6px 20px rgba(2, 6, 23, 0.45);
-}
-
-html[data-app-style="midnight"] .mobile-status-bar {
-  border: 1px solid var(--d-border);
-  outline: none;
-  border-radius: 14px;
-  box-shadow: 0 6px 18px rgba(2, 6, 23, 0.35);
-}
-
-html[data-app-style="midnight"] .mobile-app-icon {
-  border: 1px solid var(--d-border);
-  outline: none;
-  border-radius: 16px;
-  box-shadow: 0 6px 16px rgba(2, 6, 23, 0.4);
-}
-
-html[data-app-style="midnight"] .mobile-app-tile:active .mobile-app-icon {
-  border: 1px solid var(--d-accent);
-  background: var(--d-surface2);
-}
-
-html[data-app-style="midnight"] .mobile-app-label {
-  border-radius: 999px;
-  padding: 2px 8px;
-}
-
-html[data-app-style="midnight"] .mobile-dock {
-  border: 1px solid var(--d-border);
-  outline: none;
-  border-radius: 16px;
-  box-shadow: 0 8px 24px rgba(2, 6, 23, 0.5);
-}
-
-html[data-app-style="midnight"] .mobile-dock-btn,
-html[data-app-style="midnight"] .mobile-dock-btn:visited {
-  border: 1px solid var(--d-border);
-  outline: none;
-  border-radius: 11px;
-}
-
-html[data-app-style="midnight"] .mobile-dock-btn[aria-expanded="true"],
-html[data-app-style="midnight"] .mobile-dock-btn:active {
-  border: 1px solid var(--d-accent);
-  background: var(--d-surface2);
-}
-
-/* Obsidian Emerald — Asymmetric Diagonal Cut-Corner Cyber/HUD */
-html[data-app-style="emerald"] .retro-win-frame:not(.is-mobile-view),
-html[data-app-style="emerald"] .cal-win,
-html[data-app-style="emerald"] .cal-popup {
-  padding: 0;
-  border: 1px solid var(--d-border);
-  border-radius: 2px 16px 2px 16px;
-  background: var(--d-surface);
-  box-shadow:
-    0 0 0 1px rgba(16, 185, 129, 0.25),
-    0 10px 26px rgba(0, 0, 0, 0.55);
-}
-
-html[data-app-style="emerald"] .retro-win-frame:not(.is-mobile-view) > .retro-win {
-  border: 0;
-  border-radius: inherit;
+  border-radius: 0px;
   box-shadow: none;
 }
 
-html[data-app-style="emerald"] .retro-win-frame:not(.is-mobile-view) .retro-titlebar,
-html[data-app-style="emerald"] .cal-win-bar {
-  border-radius: 1px 15px 0 0;
-  padding: 5px 12px;
-}
-
-html[data-app-style="emerald"] .retro-win-frame:not(.is-mobile-view) .retro-statusbar {
-  border-radius: 0 0 1px 15px;
-  padding: 5px 10px;
-}
-
-html[data-app-style="emerald"] .win-ctrl-btn,
-html[data-app-style="emerald"] .win-ctrl-btn:visited {
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  border-radius: 2px 6px 2px 6px;
-  background: rgba(0, 0, 0, 0.25);
-  color: #ecfdf5;
-}
-
-html[data-app-style="emerald"] .win-ctrl-btn:active,
-html[data-app-style="emerald"] .win-ctrl-btn[aria-pressed="true"] {
-  border: 1px solid #ecfdf5;
-  background: rgba(0, 0, 0, 0.45);
-}
-
-html[data-app-style="emerald"] .retro-inset,
-html[data-app-style="emerald"] .retro-toolbar,
-html[data-app-style="emerald"] .app-card,
-html[data-app-style="emerald"] .menu-dropdown,
-html[data-app-style="emerald"] .code-win-toolbar,
-html[data-app-style="emerald"] .apps-loading-card {
-  border: 1px solid var(--d-border);
-  outline: none;
-  border-radius: 2px 12px 2px 12px;
-}
-
-html[data-app-style="emerald"] .apps-loading-card {
-  border-radius: 2px 16px 2px 16px;
-  box-shadow:
-    0 0 0 1px rgba(16, 185, 129, 0.25),
-    0 10px 26px rgba(0, 0, 0, 0.55);
-}
-
-html[data-app-style="emerald"] .menu-dropdown {
-  box-shadow:
-    0 0 0 1px rgba(16, 185, 129, 0.25),
-    0 10px 26px rgba(0, 0, 0, 0.55);
-}
-
-html[data-app-style="emerald"] .app-card.is-selected {
+html[data-app-style="minimalism"] .app-card.is-selected {
   border-color: var(--d-accent);
-  outline: none;
-  box-shadow:
-    0 0 0 1px var(--d-accent),
-    0 0 14px rgba(16, 185, 129, 0.28);
+  outline: 1px solid var(--d-accent);
+  outline-offset: -1px;
+  box-shadow: none;
 }
 
-html[data-app-style="emerald"] .app-card.is-mounted {
-  border-top: 3px solid var(--d-accent);
+html[data-app-style="minimalism"] .app-card.is-mounted {
+  border-top: 2px solid var(--d-accent);
 }
 
-html[data-app-style="emerald"] .app-card-media {
-  border-radius: 1px 11px 0 0;
+html[data-app-style="minimalism"] .app-card-media {
+  border-radius: 0px;
+  border-bottom: 1px solid var(--d-border);
 }
 
-html[data-app-style="emerald"] .retro-btn,
-html[data-app-style="emerald"] .retro-btn:visited,
-html[data-app-style="emerald"] .retro-input,
-html[data-app-style="emerald"] .retro-select,
-html[data-app-style="emerald"] .ip-reveal-btn,
-html[data-app-style="emerald"] .taskbar-btn,
-html[data-app-style="emerald"] .palette-field,
-html[data-app-style="emerald"] .status-cell,
-html[data-app-style="emerald"] .runner-url,
-html[data-app-style="emerald"] .taskbar-tray,
-html[data-app-style="emerald"] .app-win-frame-well,
-html[data-app-style="emerald"] .runner-frame-well,
-html[data-app-style="emerald"] .code-win-well,
-html[data-app-style="emerald"] .svg-wrap,
-html[data-app-style="emerald"] .discovery-log {
+html[data-app-style="minimalism"] .retro-btn,
+html[data-app-style="minimalism"] .retro-btn:visited,
+html[data-app-style="minimalism"] .retro-input,
+html[data-app-style="minimalism"] .retro-select,
+html[data-app-style="minimalism"] .ip-reveal-btn,
+html[data-app-style="minimalism"] .taskbar-btn,
+html[data-app-style="minimalism"] .palette-field,
+html[data-app-style="minimalism"] .status-cell,
+html[data-app-style="minimalism"] .runner-url,
+html[data-app-style="minimalism"] .taskbar-tray,
+html[data-app-style="minimalism"] .app-win-frame-well,
+html[data-app-style="minimalism"] .runner-frame-well,
+html[data-app-style="minimalism"] .code-win-well,
+html[data-app-style="minimalism"] .svg-wrap,
+html[data-app-style="minimalism"] .discovery-log {
   border: 1px solid var(--d-border);
   outline: none;
-  border-radius: 2px 8px 2px 8px;
+  border-radius: 0px;
+  box-shadow: none;
 }
 
-html[data-app-style="emerald"] .retro-btn:active,
-html[data-app-style="emerald"] .retro-btn[aria-pressed="true"],
-html[data-app-style="emerald"] .taskbar-win-btn.is-active,
-html[data-app-style="emerald"] .taskbar-shell-btn[aria-expanded="true"],
-html[data-app-style="emerald"] .ip-reveal-btn[aria-pressed="true"] {
+html[data-app-style="minimalism"] .retro-btn:hover,
+html[data-app-style="minimalism"] .taskbar-btn:hover {
+  border-color: var(--d-text);
+  color: var(--d-text);
+}
+
+html[data-app-style="minimalism"] .retro-btn:active,
+html[data-app-style="minimalism"] .retro-btn[aria-pressed="true"],
+html[data-app-style="minimalism"] .taskbar-win-btn.is-active,
+html[data-app-style="minimalism"] .taskbar-shell-btn[aria-expanded="true"],
+html[data-app-style="minimalism"] .ip-reveal-btn[aria-pressed="true"] {
   border: 1px solid var(--d-accent);
-  background: var(--d-surface);
+  background: var(--d-surface2);
   color: var(--d-accent);
-  box-shadow: 0 0 8px rgba(16, 185, 129, 0.28);
 }
 
-html[data-app-style="emerald"] .retro-tag {
-  border-radius: 2px 6px 2px 6px;
+html[data-app-style="minimalism"] .retro-tag {
+  border: 1px solid var(--d-border);
+  border-radius: 0px;
   padding: 1px 6px;
 }
 
-html[data-app-style="emerald"] .desktop-icon-art {
+html[data-app-style="minimalism"] .desktop-icon-art {
   border: 1px solid var(--d-border);
   outline: none;
-  border-radius: 2px 12px 2px 12px;
-  box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.22);
+  border-radius: 0px;
+  background: var(--d-surface);
+  box-shadow: none;
 }
 
-html[data-app-style="emerald"] .desktop-icon:active .desktop-icon-art {
+html[data-app-style="minimalism"] .desktop-icon:active .desktop-icon-art {
   border: 1px solid var(--d-accent);
   background: var(--d-surface2);
 }
 
-html[data-app-style="emerald"] .desktop-icon.is-selected .desktop-icon-art {
+html[data-app-style="minimalism"] .desktop-icon.is-selected .desktop-icon-art {
   border: 1px solid var(--d-accent);
-  box-shadow:
-    0 0 0 1px var(--d-accent),
-    0 0 14px rgba(16, 185, 129, 0.35);
+  box-shadow: none;
 }
 
-html[data-app-style="emerald"] .desktop-icon-label {
-  border-radius: 2px 6px 2px 6px;
-  padding: 1px 6px;
+html[data-app-style="minimalism"] .desktop-icon-label {
+  border: 1px solid transparent;
+  border-radius: 0px;
+  padding: 2px 6px;
 }
 
-html[data-app-style="emerald"] .retro-taskbar {
+html[data-app-style="minimalism"] .retro-taskbar {
   border-top: 1px solid var(--d-border);
   outline: none;
-  box-shadow: 0 -2px 18px rgba(16, 185, 129, 0.12);
+  background: var(--d-surface);
+  box-shadow: none;
 }
 
-html[data-app-style="emerald"] .mobile-status-bar {
+html[data-app-style="minimalism"] .mobile-status-bar {
   border: 1px solid var(--d-border);
   outline: none;
-  border-radius: 2px 12px 2px 12px;
-  box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.22);
+  border-radius: 0px;
+  box-shadow: none;
 }
 
-html[data-app-style="emerald"] .mobile-app-icon {
+html[data-app-style="minimalism"] .mobile-app-icon {
   border: 1px solid var(--d-border);
   outline: none;
-  border-radius: 2px 16px 2px 16px;
-  box-shadow:
-    0 0 0 1px rgba(16, 185, 129, 0.22),
-    0 8px 18px rgba(0, 0, 0, 0.45);
+  border-radius: 0px;
+  background: var(--d-surface);
+  box-shadow: none;
 }
 
-html[data-app-style="emerald"] .mobile-app-tile:active .mobile-app-icon {
+html[data-app-style="minimalism"] .mobile-app-tile:active .mobile-app-icon {
   border: 1px solid var(--d-accent);
   background: var(--d-surface2);
 }
 
-html[data-app-style="emerald"] .mobile-app-label {
-  border-radius: 2px 6px 2px 6px;
-  padding: 1px 6px;
+html[data-app-style="minimalism"] .mobile-app-label {
+  border-radius: 0px;
+  padding: 2px 6px;
 }
 
-html[data-app-style="emerald"] .mobile-dock {
+html[data-app-style="minimalism"] .mobile-dock {
   border: 1px solid var(--d-border);
   outline: none;
-  border-radius: 2px 16px 2px 16px;
-  box-shadow:
-    0 0 0 1px rgba(16, 185, 129, 0.25),
-    0 10px 26px rgba(0, 0, 0, 0.55);
+  border-radius: 0px;
+  background: var(--d-surface);
+  box-shadow: none;
 }
 
-html[data-app-style="emerald"] .mobile-dock-btn,
-html[data-app-style="emerald"] .mobile-dock-btn:visited {
+html[data-app-style="minimalism"] .mobile-dock-btn,
+html[data-app-style="minimalism"] .mobile-dock-btn:visited {
   border: 1px solid var(--d-border);
   outline: none;
-  border-radius: 2px 8px 2px 8px;
+  border-radius: 0px;
 }
 
-html[data-app-style="emerald"] .mobile-dock-btn[aria-expanded="true"],
-html[data-app-style="emerald"] .mobile-dock-btn:active {
+html[data-app-style="minimalism"] .mobile-dock-btn[aria-expanded="true"],
+html[data-app-style="minimalism"] .mobile-dock-btn:active {
   border: 1px solid var(--d-accent);
   background: var(--d-surface2);
+  color: var(--d-accent);
 }
 
 /* Warm Editorial — Archival Paper / Offset Print & Circular Badges */
+html[data-app-style="editorial"] {
+  --d-bg-filter: grayscale(1) sepia(0.9) hue-rotate(-12deg) saturate(2.8) brightness(0.9);
+  --d-bg-blend: multiply;
+  --d-bg-opacity: 0.48;
+}
 html[data-app-style="editorial"] .retro-win-frame:not(.is-mobile-view),
 html[data-app-style="editorial"] .cal-win,
 html[data-app-style="editorial"] .cal-popup {
