@@ -1083,12 +1083,12 @@ textarea:focus {
 /* Hovering Bottom Stats Docks (Typing Test & Typing Thoughts) */
 html.test-tab-active,
 html.thoughts-tab-active {
-  scroll-padding-bottom: calc(8.5rem + env(safe-area-inset-bottom, 0px));
+  scroll-padding-bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px));
 }
 
 body.test-tab-active,
 body.thoughts-tab-active {
-  padding-bottom: calc(8.5rem + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px));
 }
 
 .test-stats-dock,
@@ -1099,18 +1099,26 @@ body.thoughts-tab-active {
   left: 0;
   right: 0;
   margin-inline: auto;
-  width: min(920px, calc(100% - 1.5rem));
+  width: min(clamp(300px, 56vw, 620px), calc(100% - 1rem));
   z-index: 200;
   background: rgba(251, 247, 236, 0.94);
   backdrop-filter: blur(8px);
-  border: 2px solid var(--border);
+  border: 1.8px solid var(--border);
   border-bottom: none;
-  border-radius: 26px 26px 0 0;
+  border-radius: clamp(14px, 2vw, 20px) clamp(14px, 2vw, 20px) 0 0;
   box-shadow:
-    0 -8px 24px rgba(45, 36, 25, 0.18),
-    0 -2px 6px rgba(45, 36, 25, 0.12);
-  padding: 0.85rem max(1.15rem, env(safe-area-inset-right, 0px)) max(0.85rem, env(safe-area-inset-bottom, 0px)) max(1.15rem, env(safe-area-inset-left, 0px));
+    0 -6px 18px rgba(45, 36, 25, 0.16),
+    0 -2px 4px rgba(45, 36, 25, 0.1);
+  padding:
+    clamp(0.4rem, 0.9vw, 0.55rem)
+    max(clamp(0.5rem, 1.4vw, 0.85rem), env(safe-area-inset-right, 0px))
+    max(clamp(0.4rem, 0.9vw, 0.55rem), env(safe-area-inset-bottom, 0px))
+    max(clamp(0.5rem, 1.4vw, 0.85rem), env(safe-area-inset-left, 0px));
   container: stats-dock / inline-size;
+}
+
+.test-stats-dock {
+  width: min(clamp(280px, 46vw, 520px), calc(100% - 1rem));
 }
 
 .test-stats-dock[hidden],
@@ -1125,39 +1133,52 @@ body.thoughts-tab-active {
 
 .test-stats-dock .live-stats {
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.75rem;
+  gap: clamp(0.35rem, 1vw, 0.55rem);
   margin-bottom: 0;
 }
 
 .thoughts-stats-dock .live-stats {
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.75rem;
+  gap: clamp(0.35rem, 1vw, 0.55rem);
   margin-bottom: 0;
 }
 
 .test-stats-dock .stat-card,
 .thoughts-stats-dock .stat-card {
   min-width: 0;
-  padding: 0.55rem 0.75rem;
+  padding: clamp(0.28rem, 0.7vw, 0.4rem) clamp(0.35rem, 1vw, 0.55rem);
+  border-width: 1.5px;
+  border-radius: 14px 5px 12px 6px / 5px 12px 5px 14px;
+  box-shadow: 1.5px 2px 0 rgba(58, 51, 42, 0.12);
 }
 
-@container stats-dock (inline-size < 36rem) {
-  .test-stats-dock .live-stats {
-    gap: 0.55rem;
-  }
+.test-stats-dock .stat-value.pixel-stat-value,
+.thoughts-stats-dock .stat-value.pixel-stat-value {
+  font-size: clamp(0.78rem, 1.45vw, 1.05rem);
+  line-height: 1.25;
+  padding-block: 0.08rem;
+}
 
+.test-stats-dock .stat-label,
+.thoughts-stats-dock .stat-label {
+  font-size: clamp(0.6rem, 0.9vw, 0.7rem);
+  margin-top: 0.12rem;
+  letter-spacing: 0.05em;
+}
+
+.thoughts-stats-dock .thought-folder-stat {
+  font-size: clamp(0.85rem, 1.4vw, 1.05rem);
+  line-height: 1.25rem;
+}
+
+@container stats-dock (inline-size < 28rem) {
   .thoughts-stats-dock .live-stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.55rem;
-  }
-
-  .test-stats-dock .stat-card,
-  .thoughts-stats-dock .stat-card {
-    padding: 0.45rem 0.6rem;
+    gap: 0.35rem;
   }
 }
 
-@container stats-dock (inline-size < 22rem) {
+@container stats-dock (inline-size < 18rem) {
   .test-stats-dock .live-stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -1770,19 +1791,23 @@ body.thoughts-tab-active {
 
   html.test-tab-active,
   html.thoughts-tab-active {
-    scroll-padding-bottom: calc(12rem + env(safe-area-inset-bottom, 0px));
+    scroll-padding-bottom: calc(7.5rem + env(safe-area-inset-bottom, 0px));
   }
 
   body.test-tab-active,
   body.thoughts-tab-active {
-    padding-bottom: calc(12rem + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(7.5rem + env(safe-area-inset-bottom, 0px));
   }
 
   .test-stats-dock,
   .thoughts-stats-dock {
-    width: calc(100% - 0.7rem);
-    border-radius: 22px 22px 0 0;
-    padding: 0.65rem max(0.75rem, env(safe-area-inset-right, 0px)) max(0.65rem, env(safe-area-inset-bottom, 0px)) max(0.75rem, env(safe-area-inset-left, 0px));
+    width: min(clamp(280px, 88vw, 520px), calc(100% - 0.7rem));
+    border-radius: 14px 14px 0 0;
+    padding:
+      0.38rem
+      max(0.5rem, env(safe-area-inset-right, 0px))
+      max(0.38rem, env(safe-area-inset-bottom, 0px))
+      max(0.5rem, env(safe-area-inset-left, 0px));
   }
 }
 
