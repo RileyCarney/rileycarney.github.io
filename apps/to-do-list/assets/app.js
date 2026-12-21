@@ -370,9 +370,10 @@
     }
 
     if (newInput) {
-      newInput.placeholder = currentFolder
-        ? `Add a to-do in ${currentFolder.name}...`
-        : 'Add a new to-do...';
+      newInput.setAttribute(
+        'aria-label',
+        currentFolder ? `Add a to-do in ${currentFolder.name}` : 'Add a new to-do'
+      );
     }
 
     const visibleFolders = appState.folders.filter(f => (f.parent_id || null) === activeFolderId);
@@ -804,6 +805,34 @@
         }
       } catch (err) {
         setStatusLine('todo-status-line', err.message, 'error');
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (!appState.status.unlocked) return;
+      const warningModal = document.getElementById('encryption-warning-modal');
+      if (warningModal && !warningModal.hidden) return;
+
+      const el = document.activeElement;
+      const tag = el && el.tagName ? el.tagName.toUpperCase() : '';
+      const isEditable =
+        tag === 'TEXTAREA' ||
+        tag === 'SELECT' ||
+        Boolean(el && el.isContentEditable) ||
+        (tag === 'INPUT' && !['checkbox', 'radio', 'button', 'submit'].includes((el.type || '').toLowerCase()));
+      if (isEditable) return;
+
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'a') {
+        e.preventDefault();
+        if (selectAllBtn && !selectAllBtn.disabled) {
+          selectAllBtn.click();
+        }
+        return;
+      }
+
+      if (e.key === 'Delete' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault();
+        trashBtn?.click();
       }
     });
   }

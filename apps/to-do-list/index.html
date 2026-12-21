@@ -48,15 +48,26 @@
         <form id="add-todo-form" class="todo-toolbar">
           <div class="todo-input-group">
             <a href="../" class="app-back-link" title="Back to Apps" aria-label="Back to Apps">&lt; /</a>
-            <input
-              type="text"
-              id="new-todo-input"
-              class="todo-input"
-              placeholder="Add a new to-do..."
-              aria-label="New to-do item"
-              autocomplete="off"
-              enterkeyhint="enter"
-            >
+            <div class="todo-input-wrap">
+              <input
+                type="text"
+                id="new-todo-input"
+                class="todo-input"
+                placeholder=" "
+                aria-label="New to-do item"
+                autocomplete="off"
+                enterkeyhint="enter"
+              >
+              <span class="todo-input-placeholder" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square">
+                  <path d="M12 5v14M5 12h14" />
+                </svg>
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter">
+                  <path d="M6 3h8l4 4v14H6V3z" />
+                  <path d="M14 3v4h4" />
+                </svg>
+              </span>
+            </div>
           </div>
           <button
             type="submit"
