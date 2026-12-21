@@ -73,6 +73,7 @@
     filterText: '',
     sortKey: 'name',
     sortDir: 'asc',
+    appUses: Object.create(null),
     discoverySources: [],
     lastScanDate: null,
     logLines: [],
@@ -143,6 +144,8 @@
     filterInput: document.getElementById('app-filter'),
     appSortBtn: document.getElementById('btn-app-sort'),
     appSortMenu: document.getElementById('menu-app-sort'),
+    contextMenu: document.getElementById('context-menu'),
+    contextSubmenuSort: document.getElementById('context-submenu-sort'),
     filterCount: document.getElementById('filter-count'),
     rescanBtn: document.getElementById('btn-rescan'),
     appsGrid: document.getElementById('apps-grid'),
@@ -816,26 +819,141 @@
      Filtering & Sorting
      -------------------------------------------------------------------------- */
 
-  function getVisibleApps() {
-    const q = state.filterText.trim().toLowerCase();
-    let list = state.apps.slice();
+  const APP_USES_DB = 'carnsi_apps_usage_db';
+  const APP_USES_STORE = 'uses';
+  const APP_USES_FALLBACK_KEY = 'carnsi_apps_uses_fallback_v1';
 
-    if (q) {
-      list = list.filter(function (app) {
-        const hay = [app.title, app.slug, app.entry, app.description, app.source, app.cspNote, (app.tags || []).join(' ')]
-          .join(' ')
-          .toLowerCase();
-        return hay.indexOf(q) !== -1;
+  function openAppUsesDb() {
+    return new Promise(function (resolve, reject) {
+      if (typeof indexedDB === 'undefined') {
+        reject(new Error('IndexedDB unavailable'));
+        return;
+      }
+      const req = indexedDB.open(APP_USES_DB, 1);
+      req.onupgradeneeded = function () {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(APP_USES_STORE)) {
+          db.createObjectStore(APP_USES_STORE, { keyPath: 'slug' });
+        }
+      };
+      req.onsuccess = function () { resolve(req.result); };
+      req.onerror = function () { reject(req.error || new Error('Failed to open app usage database')); };
+    });
+  }
+
+  function readFallbackAppUses() {
+    try {
+      const raw = localStorage.getItem(APP_USES_FALLBACK_KEY);
+      if (!raw) return Object.create(null);
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        return Object.create(null);
+      }
+      const out = Object.create(null);
+      Object.keys(parsed).forEach(function (slug) {
+        const val = Number(parsed[slug]);
+        if (Number.isFinite(val) && val > 0) out[slug] = Math.floor(val);
       });
+      return out;
+    } catch (_err) {
+      return Object.create(null);
+    }
+  }
+
+  function writeFallbackAppUses(map) {
+    try {
+      const plain = {};
+      Object.keys(map).forEach(function (slug) {
+        if (map[slug] > 0) plain[slug] = map[slug];
+      });
+      localStorage.setItem(APP_USES_FALLBACK_KEY, JSON.stringify(plain));
+    } catch (_err) {
+      // Ignore storage quota errors
+    }
+  }
+
+  function getAppUses(slug) {
+    if (!slug) return 0;
+    const val = Number(state.appUses[slug]);
+    return Number.isFinite(val) && val > 0 ? Math.floor(val) : 0;
+  }
+
+  async function loadAppUses() {
+    let loaded = null;
+    try {
+      const db = await openAppUsesDb();
+      loaded = await new Promise(function (resolve, reject) {
+        const tx = db.transaction(APP_USES_STORE, 'readonly');
+        const req = tx.objectStore(APP_USES_STORE).getAll();
+        req.onsuccess = function () {
+          db.close();
+          const map = Object.create(null);
+          const rows = Array.isArray(req.result) ? req.result : [];
+          rows.forEach(function (row) {
+            if (row && row.slug && Number(row.count) > 0) {
+              map[row.slug] = Math.floor(Number(row.count));
+            }
+          });
+          resolve(map);
+        };
+        req.onerror = function () {
+          db.close();
+          reject(req.error || new Error('Read failed'));
+        };
+      });
+    } catch (_err) {
+      loaded = readFallbackAppUses();
     }
 
+    if (loaded) {
+      Object.keys(loaded).forEach(function (slug) {
+        const current = getAppUses(slug);
+        state.appUses[slug] = Math.max(current, loaded[slug]);
+      });
+      if (state.apps.length > 0) {
+        renderTable();
+        renderInspector();
+        renderDesktopAppIcons();
+      }
+    }
+  }
+
+  function recordAppUse(slug) {
+    if (!slug) return;
+    const nextCount = getAppUses(slug) + 1;
+    state.appUses[slug] = nextCount;
+    const record = { slug: slug, count: nextCount, lastOpened: Date.now() };
+    writeFallbackAppUses(state.appUses);
+
+    openAppUsesDb().then(function (db) {
+      try {
+        const tx = db.transaction(APP_USES_STORE, 'readwrite');
+        tx.objectStore(APP_USES_STORE).put(record);
+        tx.oncomplete = function () { db.close(); };
+        tx.onerror = function () { db.close(); };
+      } catch (_err) {
+        db.close();
+      }
+    }).catch(function () {
+      // Fallback already persisted to localStorage
+    });
+  }
+
+  function sortApps(list) {
     const dir = state.sortDir === 'desc' ? -1 : 1;
-    list.sort(function (a, b) {
+    return list.sort(function (a, b) {
       switch (state.sortKey) {
         case 'size': {
           const av = a.entryBytes != null ? a.entryBytes : -1;
           const bv = b.entryBytes != null ? b.entryBytes : -1;
-          return (av - bv) * dir;
+          if (av !== bv) return (av - bv) * dir;
+          return a.title.localeCompare(b.title);
+        }
+        case 'uses': {
+          const av = getAppUses(a.slug);
+          const bv = getAppUses(b.slug);
+          if (av !== bv) return (av - bv) * dir;
+          return a.title.localeCompare(b.title);
         }
         case 'latency': {
           const av = a.latencyMs != null ? a.latencyMs : Number.MAX_SAFE_INTEGER;
@@ -853,8 +971,22 @@
           return a.title.localeCompare(b.title) * dir;
       }
     });
+  }
 
-    return list;
+  function getVisibleApps() {
+    const q = state.filterText.trim().toLowerCase();
+    let list = state.apps.slice();
+
+    if (q) {
+      list = list.filter(function (app) {
+        const hay = [app.title, app.slug, app.entry, app.description, app.source, app.cspNote, (app.tags || []).join(' ')]
+          .join(' ')
+          .toLowerCase();
+        return hay.indexOf(q) !== -1;
+      });
+    }
+
+    return sortApps(list);
   }
 
   /* --------------------------------------------------------------------------
@@ -1213,16 +1345,24 @@
   }
 
   function renderSortMenu() {
-    if (!dom.appSortBtn || !dom.appSortMenu) return;
-    const keyLabels = { name: 'Name', size: 'Size', slug: 'Slug', latency: 'Latency' };
+    const keyLabels = { name: 'Name', size: 'Size', uses: 'Uses', slug: 'Slug', latency: 'Latency' };
     const isAsc = state.sortDir !== 'desc';
-    dom.appSortMenu.querySelectorAll('[data-sort-key]').forEach(function (btn) {
-      btn.setAttribute('aria-checked', String(btn.getAttribute('data-sort-key') === state.sortKey));
-    });
-    dom.appSortMenu.querySelectorAll('[data-sort-dir]').forEach(function (btn) {
-      btn.setAttribute('aria-checked', String(btn.getAttribute('data-sort-dir') === (isAsc ? 'asc' : 'desc')));
-    });
-    dom.appSortBtn.title = 'Sort: ' + (keyLabels[state.sortKey] || 'Name') + ' (' + (isAsc ? 'Asc' : 'Desc') + ')';
+    if (dom.appSortMenu) {
+      dom.appSortMenu.querySelectorAll('[data-sort-key]').forEach(function (btn) {
+        btn.setAttribute('aria-checked', String(btn.getAttribute('data-sort-key') === state.sortKey));
+      });
+      dom.appSortMenu.querySelectorAll('[data-sort-dir]').forEach(function (btn) {
+        btn.setAttribute('aria-checked', String(btn.getAttribute('data-sort-dir') === (isAsc ? 'asc' : 'desc')));
+      });
+    }
+    if (dom.contextMenu) {
+      dom.contextMenu.querySelectorAll('[data-context-sort-key]').forEach(function (btn) {
+        btn.setAttribute('aria-checked', String(btn.getAttribute('data-context-sort-key') === state.sortKey));
+      });
+    }
+    if (dom.appSortBtn) {
+      dom.appSortBtn.title = 'Sort: ' + (keyLabels[state.sortKey] || 'Name') + ' (' + (isAsc ? 'Asc' : 'Desc') + ')';
+    }
   }
 
   function renderTable(forceReloadPreviews) {
@@ -1411,85 +1551,62 @@
     return svg;
   }
 
-  function computeMobileGridMetrics(count, availW, availH) {
-    if (!count || count <= 0 || availW <= 0 || availH <= 0) return null;
+  function computeMobileGridMetrics(availW, availH) {
+    if (availW <= 0 || availH <= 0) return null;
+    const cols = 3;
+    const rows = 3;
     const gapX = Math.max(4, Math.min(14, Math.round(availW * 0.025)));
     const gapY = Math.max(4, Math.min(14, Math.round(availH * 0.025)));
     const pad = 4;
-    const minCols = availW >= 140 && count >= 2 ? 2 : 1;
-    let best = null;
-    let fallback = null;
+    const cellW = (availW - pad - gapX * 2) / 3;
+    const cellH = (availH - pad - gapY * 2) / 3;
+    if (cellW <= 0 || cellH <= 0) return null;
 
-    for (let cols = minCols; cols <= count; cols++) {
-      const rows = Math.ceil(count / cols);
-      const cellW = (availW - pad - gapX * (cols - 1)) / cols;
-      const cellH = (availH - pad - gapY * (rows - 1)) / rows;
-      if (cellW <= 0 || cellH <= 0) continue;
+    let tilePad = cellH < 72 ? 1 : (cellH < 96 ? 2 : 4);
+    let tileGap = cellH < 72 ? 2 : (cellH < 96 ? 4 : 6);
+    let labelLines = cellH < 76 ? 1 : 2;
+    let fontSize = Math.max(9, Math.min(13, Math.round(Math.min(cellW * 0.14, cellH * 0.14))));
+    let labelMaxH = Math.ceil(labelLines * fontSize * 1.18) + 4;
+    let maxIconFromH = Math.floor(cellH - tilePad * 2 - tileGap - labelMaxH - 2);
+    let maxIconFromW = Math.floor(cellW - tilePad * 2 - 4);
+    let iconSize = Math.min(64, maxIconFromH, maxIconFromW);
 
-      let tilePad = cellH < 72 ? 1 : (cellH < 96 ? 2 : 4);
-      let tileGap = cellH < 72 ? 2 : (cellH < 96 ? 4 : 6);
-      let labelLines = cellH < 76 ? 1 : 2;
-      let fontSize = Math.max(9, Math.min(13, Math.round(Math.min(cellW * 0.14, cellH * 0.14))));
-      let labelMaxH = Math.ceil(labelLines * fontSize * 1.18) + 4;
-      let maxIconFromH = Math.floor(cellH - tilePad * 2 - tileGap - labelMaxH - 2);
-      let maxIconFromW = Math.floor(cellW - tilePad * 2 - 4);
-      let iconSize = Math.min(64, maxIconFromH, maxIconFromW);
-
-      if (iconSize < 20 && labelLines === 2) {
-        labelLines = 1;
-        tilePad = 1;
-        tileGap = 2;
-        fontSize = Math.max(9, Math.min(11, fontSize));
-        labelMaxH = Math.ceil(labelLines * fontSize * 1.18) + 4;
-        maxIconFromH = Math.floor(cellH - tilePad * 2 - tileGap - labelMaxH - 2);
-        maxIconFromW = Math.floor(cellW - tilePad * 2 - 4);
-        iconSize = Math.min(64, maxIconFromH, maxIconFromW);
-      }
-
-      const squareness = Math.min(cellW, cellH) / Math.max(cellW, cellH);
-      const portraitBonus = availW >= 240 && cols >= 3 && cellW >= 72 ? 5 : 0;
-      const score = iconSize * 100 + squareness * 20 + portraitBonus;
-      const candidate = {
-        cols: cols,
-        rows: rows,
-        gapX: gapX,
-        gapY: gapY,
-        tilePad: tilePad,
-        tileGap: tileGap,
-        labelLines: labelLines,
-        fontSize: fontSize,
-        iconSize: iconSize,
-        svgSize: Math.max(12, Math.min(34, Math.round(Math.max(18, iconSize) * 0.52))),
-        score: score
-      };
-
-      if (!fallback || candidate.score > fallback.score) {
-        fallback = candidate;
-      }
-      if (cellW < 36 || cellH < 40) continue;
-      if (!best || candidate.score > best.score) {
-        best = candidate;
-      }
+    if (iconSize < 20 && labelLines === 2) {
+      labelLines = 1;
+      tilePad = 1;
+      tileGap = 2;
+      fontSize = Math.max(9, Math.min(11, fontSize));
+      labelMaxH = Math.ceil(labelLines * fontSize * 1.18) + 4;
+      maxIconFromH = Math.floor(cellH - tilePad * 2 - tileGap - labelMaxH - 2);
+      maxIconFromW = Math.floor(cellW - tilePad * 2 - 4);
+      iconSize = Math.min(64, maxIconFromH, maxIconFromW);
     }
 
-    const chosen = best || fallback;
-    if (!chosen) return null;
-    chosen.iconSize = Math.max(18, chosen.iconSize);
-    chosen.svgSize = Math.max(12, Math.min(34, Math.round(chosen.iconSize * 0.52)));
-    return chosen;
+    iconSize = Math.max(18, iconSize);
+    const svgSize = Math.max(12, Math.min(34, Math.round(iconSize * 0.52)));
+    return {
+      cols: cols,
+      rows: rows,
+      gapX: gapX,
+      gapY: gapY,
+      tilePad: tilePad,
+      tileGap: tileGap,
+      labelLines: labelLines,
+      fontSize: fontSize,
+      iconSize: iconSize,
+      svgSize: svgSize
+    };
   }
 
   function fitMobileAppGrid(gridEl, containerEl) {
     if (!gridEl) return;
-    const host = containerEl || gridEl;
-    const tiles = gridEl.querySelectorAll('.mobile-app-tile');
-    const count = tiles.length;
-    if (count === 0) return;
+    const pagerEl = gridEl.querySelector('.mobile-apps-pager');
+    const host = pagerEl || containerEl || gridEl;
     const availW = host.clientWidth;
     const availH = host.clientHeight;
     if (availW <= 0 || availH <= 0) return;
 
-    const metrics = computeMobileGridMetrics(count, availW, availH);
+    const metrics = computeMobileGridMetrics(availW, availH);
     if (!metrics) return;
 
     gridEl.style.setProperty('--mobile-cols', String(metrics.cols));
@@ -1504,24 +1621,210 @@
     gridEl.style.setProperty('--mobile-tile-gap', metrics.tileGap + 'px');
   }
 
+  function createMobilePagerController(gridEl) {
+    const PAGE_SIZE = 9;
+    let pageIndex = 0;
+    let pageCount = 1;
+    let pagerEl = null;
+    let trackEl = null;
+    let dotsEl = null;
+    let dragState = null;
+    let suppressClickUntil = 0;
+
+    const detachDragListeners = function () {
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerEnd);
+      window.removeEventListener('pointercancel', onPointerEnd);
+    };
+
+    const goToPage = function (nextIndex) {
+      pageIndex = Math.max(0, Math.min(pageCount - 1, nextIndex));
+      if (trackEl) {
+        trackEl.style.transform = 'translate3d(' + (-pageIndex * 100) + '%, 0, 0)';
+      }
+      if (dotsEl) {
+        const dots = dotsEl.querySelectorAll('.mobile-page-dot');
+        dots.forEach(function (dot, idx) {
+          const active = idx === pageIndex;
+          dot.classList.toggle('is-active', active);
+          if (active) {
+            dot.setAttribute('aria-current', 'page');
+          } else {
+            dot.removeAttribute('aria-current');
+          }
+        });
+      }
+    };
+
+    const onPointerMove = function (e) {
+      if (!dragState || e.pointerId !== dragState.pointerId || !pagerEl || !trackEl) return;
+      const rawDx = e.clientX - dragState.startX;
+      if (!dragState.isDragging) {
+        if (Math.abs(rawDx) < 8) return;
+        dragState.isDragging = true;
+        pagerEl.classList.add('is-dragging');
+      }
+      let dx = rawDx;
+      if ((pageIndex === 0 && rawDx > 0) || (pageIndex === pageCount - 1 && rawDx < 0)) {
+        dx = rawDx * 0.3;
+      }
+      dragState.dx = dx;
+      trackEl.style.transform = 'translate3d(calc(' + (-pageIndex * 100) + '% + ' + Math.round(dx) + 'px), 0, 0)';
+    };
+
+    const onPointerEnd = function (e) {
+      if (!dragState || e.pointerId !== dragState.pointerId) return;
+      const stateSnapshot = dragState;
+      dragState = null;
+      detachDragListeners();
+      if (pagerEl) {
+        pagerEl.classList.remove('is-dragging');
+      }
+      if (stateSnapshot.isDragging) {
+        suppressClickUntil = Date.now() + 300;
+        const dt = Math.max(1, Date.now() - stateSnapshot.startTime);
+        const dx = stateSnapshot.dx;
+        const width = (pagerEl && pagerEl.clientWidth) || 300;
+        const threshold = Math.min(72, width * 0.2);
+        const isFastFlick = Math.abs(dx) >= 24 && dt < 260;
+        if (dx < 0 && (Math.abs(dx) >= threshold || isFastFlick) && pageIndex < pageCount - 1) {
+          goToPage(pageIndex + 1);
+        } else if (dx > 0 && (Math.abs(dx) >= threshold || isFastFlick) && pageIndex > 0) {
+          goToPage(pageIndex - 1);
+        } else {
+          goToPage(pageIndex);
+        }
+      }
+    };
+
+    const onPointerDown = function (e) {
+      if (pageCount <= 1) return;
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      detachDragListeners();
+      dragState = {
+        pointerId: e.pointerId,
+        startX: e.clientX,
+        startY: e.clientY,
+        dx: 0,
+        startTime: Date.now(),
+        isDragging: false
+      };
+      window.addEventListener('pointermove', onPointerMove);
+      window.addEventListener('pointerup', onPointerEnd);
+      window.addEventListener('pointercancel', onPointerEnd);
+    };
+
+    const fit = function () {
+      fitMobileAppGrid(gridEl, pagerEl || gridEl);
+    };
+
+    const render = function (tiles) {
+      detachDragListeners();
+      dragState = null;
+      gridEl.textContent = '';
+      if (!tiles || tiles.length === 0) {
+        pagerEl = null;
+        trackEl = null;
+        dotsEl = null;
+        pageCount = 1;
+        pageIndex = 0;
+        return;
+      }
+
+      pageCount = Math.ceil(tiles.length / PAGE_SIZE);
+      pagerEl = document.createElement('div');
+      pagerEl.className = 'mobile-apps-pager' + (pageCount > 1 ? ' is-swipeable' : '');
+
+      trackEl = document.createElement('div');
+      trackEl.className = 'mobile-apps-track';
+
+      for (let p = 0; p < pageCount; p++) {
+        const pageEl = document.createElement('div');
+        pageEl.className = 'mobile-apps-page';
+        pageEl.setAttribute('role', 'group');
+        pageEl.setAttribute('aria-label', 'Page ' + (p + 1) + ' of ' + pageCount);
+        const slice = tiles.slice(p * PAGE_SIZE, (p + 1) * PAGE_SIZE);
+        slice.forEach(function (tile) {
+          tile.draggable = false;
+          pageEl.appendChild(tile);
+        });
+        trackEl.appendChild(pageEl);
+      }
+
+      pagerEl.appendChild(trackEl);
+      pagerEl.addEventListener('pointerdown', onPointerDown);
+      pagerEl.addEventListener('dragstart', function (e) {
+        e.preventDefault();
+      });
+      pagerEl.addEventListener('click', function (e) {
+        if (Date.now() < suppressClickUntil) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      }, true);
+
+      dotsEl = document.createElement('div');
+      dotsEl.className = 'mobile-page-dots';
+      dotsEl.setAttribute('role', 'navigation');
+      dotsEl.setAttribute('aria-label', 'Application pages');
+      dotsEl.hidden = pageCount <= 1;
+
+      for (let p = 0; p < pageCount; p++) {
+        const dot = document.createElement('button');
+        dot.type = 'button';
+        dot.className = 'mobile-page-dot';
+        dot.setAttribute('aria-label', 'Go to page ' + (p + 1));
+        dot.addEventListener('click', function () {
+          goToPage(p);
+        });
+        dotsEl.appendChild(dot);
+      }
+
+      gridEl.appendChild(pagerEl);
+      gridEl.appendChild(dotsEl);
+
+      goToPage(pageIndex);
+      fit();
+      requestAnimationFrame(fit);
+    };
+
+    const destroy = function () {
+      detachDragListeners();
+      dragState = null;
+    };
+
+    return {
+      render: render,
+      fit: fit,
+      goToPage: goToPage,
+      destroy: destroy
+    };
+  }
+
+  let mainMobilePager = null;
+
   function renderMobileAppScreen() {
     if (!dom.mobileAppsGrid) return;
-    dom.mobileAppsGrid.textContent = '';
     const apps = state.apps.slice().sort(function (a, b) {
       return a.title.localeCompare(b.title);
     });
     if (apps.length === 0) {
+      dom.mobileAppsGrid.textContent = '';
       const empty = document.createElement('div');
       empty.className = 'apps-empty mono';
       empty.textContent = 'Loading applications...';
       dom.mobileAppsGrid.appendChild(empty);
       return;
     }
+    const tiles = [];
     apps.forEach(function (app) {
       const tile = document.createElement('a');
       tile.className = 'mobile-app-tile';
       tile.setAttribute('role', 'listitem');
       tile.href = app.url;
+      tile.addEventListener('click', function () {
+        recordAppUse(app.slug);
+      });
 
       const iconBox = document.createElement('span');
       iconBox.className = 'mobile-app-icon';
@@ -1533,7 +1836,7 @@
 
       tile.appendChild(iconBox);
       tile.appendChild(label);
-      dom.mobileAppsGrid.appendChild(tile);
+      tiles.push(tile);
     });
 
     const msgTile = document.createElement('a');
@@ -1553,12 +1856,12 @@
 
     msgTile.appendChild(msgIconBox);
     msgTile.appendChild(msgLabel);
-    dom.mobileAppsGrid.appendChild(msgTile);
+    tiles.push(msgTile);
 
-    fitMobileAppGrid(dom.mobileAppsGrid, dom.mobileAppsGrid);
-    requestAnimationFrame(function () {
-      fitMobileAppGrid(dom.mobileAppsGrid, dom.mobileAppsGrid);
-    });
+    if (!mainMobilePager) {
+      mainMobilePager = createMobilePagerController(dom.mobileAppsGrid);
+    }
+    mainMobilePager.render(tiles);
 
     if (typeof mobileSimRefreshGrid === 'function') {
       mobileSimRefreshGrid();
@@ -1569,10 +1872,8 @@
 
   function renderDesktopAppIcons() {
     if (!dom.desktopAppIcons) return;
-    const apps = state.apps.slice().sort(function (a, b) {
-      return a.title.localeCompare(b.title);
-    });
-    const sig = apps.map(function (a) { return a.slug + ':' + a.title; }).join('|');
+    const apps = sortApps(state.apps.slice());
+    const sig = state.sortKey + ':' + state.sortDir + '|' + apps.map(function (a) { return a.slug + ':' + a.title; }).join('|');
     if (dom.desktopAppIcons.dataset.renderedSig === sig) return;
     dom.desktopAppIcons.dataset.renderedSig = sig;
     dom.desktopAppIcons.textContent = '';
@@ -1611,6 +1912,9 @@
         bindDesktopIconDrag(btn);
       }
     });
+    if (typeof syncDesktopIconSelectionDom === 'function') {
+      syncDesktopIconSelectionDom();
+    }
   }
 
   const openAppWindows = new Map();
@@ -2707,9 +3011,11 @@
   function openAppWindow(slug, options) {
     const app = state.apps.find(function (a) { return a.slug === slug; });
     if (!app) return;
+    recordAppUse(app.slug);
     state.selectedSlug = app.slug;
     renderTable();
     renderInspector();
+    renderDesktopAppIcons();
     openDesktopWindow(app, app.slug, options);
   }
 
@@ -2723,19 +3029,1104 @@
     return cleaned;
   }
 
-  function openPreviewWindow(rawPath) {
+  function detectPreviewMode(filePath) {
+    const clean = (filePath || '').toLowerCase();
+    const base = clean.split('/').pop() || '';
+    if (/\.html?$/i.test(base)) return { kind: 'html', label: 'HTML LIVE' };
+    if (/\.pdf$/i.test(base)) return { kind: 'pdf', label: 'PDF' };
+    if (/\.svg$/i.test(base)) return { kind: 'image', label: 'SVG IMAGE', isSvg: true };
+    if (/\.(png|jpe?g|gif|webp|ico|bmp|avif)$/i.test(base)) return { kind: 'image', label: 'IMAGE', isSvg: false };
+    if (/\.(mp3|wav|ogg|m4a|flac)$/i.test(base)) return { kind: 'audio', label: 'AUDIO' };
+    if (/\.(mp4|webm|mov)$/i.test(base)) return { kind: 'video', label: 'VIDEO' };
+    if (/\.(md|markdown)$/i.test(base) || base === 'llms.txt') return { kind: 'md', label: 'MARKDOWN' };
+    if (/\.json$/i.test(base)) return { kind: 'json', label: 'JSON TREE' };
+    if (/\.xml$/i.test(base)) return { kind: 'xml', label: 'XML TREE' };
+    if (/\.csv$/i.test(base)) return { kind: 'csv', label: 'CSV TABLE', delimiter: ',' };
+    if (/\.tsv$/i.test(base)) return { kind: 'csv', label: 'TSV TABLE', delimiter: '\t' };
+    if (/\.css$/i.test(base)) return { kind: 'css', label: 'CSS PREVIEW' };
+    if (/\.(js|mjs|cjs|ts|tsx|jsx|py|sh|ya?ml|toml|ini)$/i.test(base) || base === '.gitignore') {
+      return { kind: 'code', label: detectCodeLanguage(filePath).label + ' PREVIEW' };
+    }
+    return { kind: 'text', label: 'TEXT PREVIEW' };
+  }
+
+  function resolvePreviewUrl(basePath, rawHref, allowDataImage) {
+    if (!rawHref) return null;
+    const trimmed = String(rawHref).trim();
+    if (!trimmed) return null;
+    if (/^(javascript|vbscript|file):/i.test(trimmed)) return null;
+    if (/^data:/i.test(trimmed)) {
+      if (allowDataImage && /^data:image\/(png|jpe?g|gif|webp);base64,/i.test(trimmed)) {
+        return trimmed;
+      }
+      return null;
+    }
+    if (/^(https?:|mailto:|#)/i.test(trimmed)) return trimmed;
+    const parts = (basePath || '').split('/');
+    parts.pop();
+    const rel = trimmed.replace(/^\//, '');
+    const segments = (trimmed.startsWith('/') ? [] : parts).concat(rel.split('/'));
+    const resolved = [];
+    for (let i = 0; i < segments.length; i++) {
+      const seg = segments[i];
+      if (!seg || seg === '.') continue;
+      if (seg === '..') {
+        resolved.pop();
+      } else {
+        resolved.push(seg);
+      }
+    }
+    return '../' + resolved.join('/');
+  }
+
+  function makePreviewSectionHeader(text) {
+    const h = document.createElement('div');
+    h.className = 'preview-section-title mono';
+    h.textContent = text;
+    return h;
+  }
+
+  function makePreviewErrorBanner(message) {
+    const banner = document.createElement('div');
+    banner.className = 'preview-error-banner mono';
+    banner.textContent = message;
+    return banner;
+  }
+
+  function appendHighlightedCodeBlock(container, text, langId) {
+    const well = document.createElement('div');
+    well.className = 'preview-code-well';
+    const pre = document.createElement('pre');
+    pre.className = 'code-win-pre';
+    const lines = (typeof text === 'string' ? text : '').split(/\r?\n/);
+    const hlState = { inBlockComment: false, inHtmlComment: false, pyQuote: null, inMdFence: false };
+    const frag = document.createDocumentFragment();
+    for (let i = 0; i < lines.length; i++) {
+      const row = document.createElement('div');
+      row.className = 'code-win-line';
+      const ln = document.createElement('span');
+      ln.className = 'code-win-ln';
+      ln.textContent = String(i + 1);
+      const codeSpan = document.createElement('span');
+      codeSpan.className = 'code-win-text';
+      highlightCodeLine(codeSpan, lines[i], langId || 'plain', hlState);
+      row.appendChild(ln);
+      row.appendChild(codeSpan);
+      frag.appendChild(row);
+    }
+    pre.appendChild(frag);
+    well.appendChild(pre);
+    container.appendChild(well);
+  }
+
+  const NAMED_HTML_ENTITIES = {
+    copy: '\u00A9',
+    reg: '\u00AE',
+    trade: '\u2122',
+    nbsp: '\u00A0',
+    amp: '&',
+    lt: '<',
+    gt: '>',
+    quot: '"',
+    apos: '\'',
+    mdash: '\u2014',
+    ndash: '\u2013',
+    hellip: '\u2026',
+    lsquo: '\u2018',
+    rsquo: '\u2019',
+    ldquo: '\u201C',
+    rdquo: '\u201D',
+    bull: '\u2022',
+    middot: '\u00B7',
+    times: '\u00D7',
+    deg: '\u00B0'
+  };
+
+  function decodeHtmlEntities(str) {
+    if (!str || str.indexOf('&') === -1) return str;
+    return str.replace(/&(#x[0-9a-fA-F]+|#[0-9]+|[a-zA-Z]+);/g, function (match, entity) {
+      if (entity[0] === '#') {
+        const codePoint = entity[1] === 'x' || entity[1] === 'X'
+          ? parseInt(entity.slice(2), 16)
+          : parseInt(entity.slice(1), 10);
+        if (Number.isFinite(codePoint) && codePoint > 0 && codePoint <= 0x10FFFF) {
+          return String.fromCodePoint(codePoint);
+        }
+        return match;
+      }
+      const lower = entity.toLowerCase();
+      return Object.prototype.hasOwnProperty.call(NAMED_HTML_ENTITIES, lower)
+        ? NAMED_HTML_ENTITIES[lower]
+        : match;
+    });
+  }
+
+  function appendInlineMarkdown(parent, text, filePath) {
+    let remaining = text;
+    const inlineRe = /(!\[([^\]]*)\]\(([^)]+)\)|\[([^\]]+)\]\(([^)]+)\)|`([^`]+)`|\*\*([^*]+)\*\*|__([^_]+)__|~~([^~]+)~~|\*([^*]+)\*|_([^_]+)_|(https?:\/\/[^\s<>)\]]+))/;
+    while (remaining.length > 0) {
+      const m = inlineRe.exec(remaining);
+      if (!m) {
+        parent.appendChild(document.createTextNode(decodeHtmlEntities(remaining)));
+        break;
+      }
+      if (m.index > 0) {
+        parent.appendChild(document.createTextNode(decodeHtmlEntities(remaining.slice(0, m.index))));
+      }
+      if (m[2] !== undefined || m[3] !== undefined) {
+        const imgUrl = resolvePreviewUrl(filePath, m[3], true);
+        if (imgUrl) {
+          const img = document.createElement('img');
+          img.src = imgUrl;
+          img.alt = m[2] || '';
+          img.className = 'preview-md-img';
+          img.loading = 'lazy';
+          parent.appendChild(img);
+        } else {
+          parent.appendChild(document.createTextNode(m[0]));
+        }
+      } else if (m[4] !== undefined && m[5] !== undefined) {
+        const href = resolvePreviewUrl(filePath, m[5], false);
+        if (href) {
+          const a = document.createElement('a');
+          a.href = href;
+          if (/^https?:/i.test(href) || !href.startsWith('#')) {
+            a.target = '_blank';
+            a.rel = 'noopener noreferrer';
+          }
+          a.className = 'preview-md-link';
+          appendInlineMarkdown(a, m[4], filePath);
+          parent.appendChild(a);
+        } else {
+          parent.appendChild(document.createTextNode(m[4]));
+        }
+      } else if (m[6] !== undefined) {
+        const code = document.createElement('code');
+        code.className = 'preview-md-inline-code';
+        code.textContent = m[6];
+        parent.appendChild(code);
+      } else if (m[7] !== undefined || m[8] !== undefined) {
+        const strong = document.createElement('strong');
+        appendInlineMarkdown(strong, m[7] !== undefined ? m[7] : m[8], filePath);
+        parent.appendChild(strong);
+      } else if (m[9] !== undefined) {
+        const del = document.createElement('del');
+        appendInlineMarkdown(del, m[9], filePath);
+        parent.appendChild(del);
+      } else if (m[10] !== undefined || m[11] !== undefined) {
+        const em = document.createElement('em');
+        appendInlineMarkdown(em, m[10] !== undefined ? m[10] : m[11], filePath);
+        parent.appendChild(em);
+      } else if (m[12] !== undefined) {
+        const a = document.createElement('a');
+        a.href = m[12];
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        a.className = 'preview-md-link';
+        a.textContent = m[12];
+        parent.appendChild(a);
+      }
+      remaining = remaining.slice(m.index + m[0].length);
+    }
+  }
+
+  function renderMarkdownPreview(container, text, filePath) {
+    const doc = document.createElement('article');
+    doc.className = 'preview-md';
+    const lines = (typeof text === 'string' ? text : '').split(/\r?\n/);
+    let i = 0;
+
+    while (i < lines.length) {
+      const line = lines[i];
+
+      if (!line.trim()) {
+        i++;
+        continue;
+      }
+
+      // Fenced code block
+      const fenceMatch = /^(\s*)```([^\s`]*)\s*$/.exec(line);
+      if (fenceMatch) {
+        const fenceLang = fenceMatch[2] || 'plain';
+        const codeLines = [];
+        i++;
+        while (i < lines.length && !/^\s*```\s*$/.test(lines[i])) {
+          codeLines.push(lines[i]);
+          i++;
+        }
+        if (i < lines.length) i++;
+        const wrap = document.createElement('div');
+        wrap.className = 'preview-md-fence';
+        const badge = document.createElement('div');
+        badge.className = 'preview-md-fence-lang mono';
+        badge.textContent = fenceLang.toUpperCase();
+        wrap.appendChild(badge);
+        appendHighlightedCodeBlock(wrap, codeLines.join('\n'), fenceLang.toLowerCase());
+        doc.appendChild(wrap);
+        continue;
+      }
+
+      // Horizontal rule
+      if (/^\s*([-*_])\s*(\1\s*){2,}$/.test(line)) {
+        doc.appendChild(document.createElement('hr'));
+        i++;
+        continue;
+      }
+
+      // Heading
+      const headingMatch = /^(#{1,6})\s+(.*?)\s*#*$/.exec(line);
+      if (headingMatch) {
+        const level = headingMatch[1].length;
+        const h = document.createElement('h' + level);
+        h.className = 'preview-md-h' + level;
+        appendInlineMarkdown(h, headingMatch[2], filePath);
+        doc.appendChild(h);
+        i++;
+        continue;
+      }
+
+      // Blockquote
+      if (/^\s*>\s?/.test(line)) {
+        const quoteLines = [];
+        while (i < lines.length && /^\s*>\s?/.test(lines[i])) {
+          quoteLines.push(lines[i].replace(/^\s*>\s?/, ''));
+          i++;
+        }
+        const bq = document.createElement('blockquote');
+        bq.className = 'preview-md-quote';
+        renderMarkdownPreview(bq, quoteLines.join('\n'), filePath);
+        doc.appendChild(bq);
+        continue;
+      }
+
+      // Table
+      if (
+        line.indexOf('|') !== -1 &&
+        i + 1 < lines.length &&
+        /^\s*\|?[\s:-]+\|[\s|:-]+\|?\s*$/.test(lines[i + 1])
+      ) {
+        const parseRow = function (rowStr) {
+          return rowStr
+            .trim()
+            .replace(/^\|/, '')
+            .replace(/\|$/, '')
+            .split('|')
+            .map(function (c) { return c.trim(); });
+        };
+        const headers = parseRow(line);
+        i += 2;
+        const tableWrap = document.createElement('div');
+        tableWrap.className = 'preview-table-wrap';
+        const table = document.createElement('table');
+        table.className = 'preview-data-table';
+        const thead = document.createElement('thead');
+        const headTr = document.createElement('tr');
+        for (let c = 0; c < headers.length; c++) {
+          const th = document.createElement('th');
+          appendInlineMarkdown(th, headers[c], filePath);
+          headTr.appendChild(th);
+        }
+        thead.appendChild(headTr);
+        table.appendChild(thead);
+        const tbody = document.createElement('tbody');
+        while (i < lines.length && lines[i].trim() && lines[i].indexOf('|') !== -1) {
+          const cells = parseRow(lines[i]);
+          const tr = document.createElement('tr');
+          for (let c = 0; c < Math.max(headers.length, cells.length); c++) {
+            const td = document.createElement('td');
+            appendInlineMarkdown(td, cells[c] || '', filePath);
+            tr.appendChild(td);
+          }
+          tbody.appendChild(tr);
+          i++;
+        }
+        table.appendChild(tbody);
+        tableWrap.appendChild(table);
+        doc.appendChild(tableWrap);
+        continue;
+      }
+
+      // Lists (unordered / task / ordered)
+      const ulMatch = /^\s*[-*+]\s+(.*)$/.exec(line);
+      const olMatch = /^\s*\d+\.\s+(.*)$/.exec(line);
+      if (ulMatch || olMatch) {
+        const isOrdered = Boolean(olMatch);
+        const listEl = document.createElement(isOrdered ? 'ol' : 'ul');
+        listEl.className = 'preview-md-list';
+        const itemRe = isOrdered ? /^\s*\d+\.\s+(.*)$/ : /^\s*[-*+]\s+(.*)$/;
+        while (i < lines.length) {
+          const lm = itemRe.exec(lines[i]);
+          if (!lm) break;
+          const li = document.createElement('li');
+          const taskMatch = /^\[( |x|X)\]\s+(.*)$/.exec(lm[1]);
+          if (taskMatch) {
+            li.className = 'preview-md-task';
+            const cb = document.createElement('input');
+            cb.type = 'checkbox';
+            cb.checked = taskMatch[1].toLowerCase() === 'x';
+            cb.disabled = true;
+            li.appendChild(cb);
+            li.appendChild(document.createTextNode(' '));
+            appendInlineMarkdown(li, taskMatch[2], filePath);
+          } else {
+            appendInlineMarkdown(li, lm[1], filePath);
+          }
+          listEl.appendChild(li);
+          i++;
+        }
+        doc.appendChild(listEl);
+        continue;
+      }
+
+      // Paragraph
+      const pLines = [];
+      while (
+        i < lines.length &&
+        lines[i].trim() &&
+        !/^(#{1,6}\s+|>\s?|\s*[-*+]\s+|\s*\d+\.\s+|\s*```)/.test(lines[i]) &&
+        !/^\s*([-*_])\s*(\1\s*){2,}$/.test(lines[i])
+      ) {
+        pLines.push(lines[i].trim());
+        i++;
+      }
+      const p = document.createElement('p');
+      p.className = 'preview-md-p';
+      appendInlineMarkdown(p, pLines.join(' '), filePath);
+      doc.appendChild(p);
+    }
+
+    container.appendChild(doc);
+  }
+
+  function buildJsonTreeNode(keyName, value, depth) {
+    const isArr = Array.isArray(value);
+    const isObj = value !== null && typeof value === 'object';
+
+    if (!isObj) {
+      const row = document.createElement('div');
+      row.className = 'preview-tree-leaf mono';
+      if (keyName !== null) {
+        const k = document.createElement('span');
+        k.className = 'preview-tree-key';
+        k.textContent = JSON.stringify(keyName) + ': ';
+        row.appendChild(k);
+      }
+      const v = document.createElement('span');
+      if (typeof value === 'string') {
+        v.className = 'preview-tree-str';
+        v.textContent = JSON.stringify(value);
+      } else if (typeof value === 'number') {
+        v.className = 'preview-tree-num';
+        v.textContent = String(value);
+      } else if (typeof value === 'boolean') {
+        v.className = 'preview-tree-bool';
+        v.textContent = String(value);
+      } else {
+        v.className = 'preview-tree-null';
+        v.textContent = 'null';
+      }
+      row.appendChild(v);
+      return row;
+    }
+
+    const keys = isArr ? null : Object.keys(value);
+    const count = isArr ? value.length : keys.length;
+    const details = document.createElement('details');
+    details.className = 'preview-tree-branch';
+    details.open = depth < 2;
+
+    const summary = document.createElement('summary');
+    summary.className = 'preview-tree-summary mono';
+    if (keyName !== null) {
+      const k = document.createElement('span');
+      k.className = 'preview-tree-key';
+      k.textContent = JSON.stringify(keyName) + ': ';
+      summary.appendChild(k);
+    }
+    const typeSpan = document.createElement('span');
+    typeSpan.className = 'preview-tree-meta';
+    typeSpan.textContent = isArr
+      ? 'Array [' + count + (count === 1 ? ' item]' : ' items]')
+      : 'Object {' + count + (count === 1 ? ' key}' : ' keys}');
+    summary.appendChild(typeSpan);
+    details.appendChild(summary);
+
+    const childrenWrap = document.createElement('div');
+    childrenWrap.className = 'preview-tree-children';
+    if (count === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'preview-tree-leaf preview-tree-meta mono';
+      empty.textContent = isArr ? '[]' : '{}';
+      childrenWrap.appendChild(empty);
+    } else if (isArr) {
+      for (let i = 0; i < value.length; i++) {
+        childrenWrap.appendChild(buildJsonTreeNode(i, value[i], depth + 1));
+      }
+    } else {
+      for (let i = 0; i < keys.length; i++) {
+        childrenWrap.appendChild(buildJsonTreeNode(keys[i], value[keys[i]], depth + 1));
+      }
+    }
+    details.appendChild(childrenWrap);
+    return details;
+  }
+
+  function appendTreeExpandButtons(toolbarActions, treeRoot) {
+    if (!toolbarActions) return;
+    const expandBtn = document.createElement('button');
+    expandBtn.type = 'button';
+    expandBtn.className = 'retro-btn retro-btn-sm';
+    expandBtn.textContent = 'Expand';
+    expandBtn.addEventListener('click', function () {
+      const nodes = treeRoot.querySelectorAll('details.preview-tree-branch');
+      for (let i = 0; i < nodes.length; i++) nodes[i].open = true;
+    });
+
+    const collapseBtn = document.createElement('button');
+    collapseBtn.type = 'button';
+    collapseBtn.className = 'retro-btn retro-btn-sm';
+    collapseBtn.textContent = 'Collapse';
+    collapseBtn.addEventListener('click', function () {
+      const nodes = treeRoot.querySelectorAll('details.preview-tree-branch');
+      for (let i = 0; i < nodes.length; i++) nodes[i].open = false;
+    });
+
+    toolbarActions.appendChild(expandBtn);
+    toolbarActions.appendChild(collapseBtn);
+  }
+
+  function renderJsonPreview(container, text, toolbarActions) {
+    let parsed = null;
+    try {
+      parsed = JSON.parse(text);
+    } catch (err) {
+      container.appendChild(
+        makePreviewErrorBanner('Invalid JSON: ' + (err && err.message ? err.message : 'Parse error'))
+      );
+      appendHighlightedCodeBlock(container, text, 'json');
+      return;
+    }
+
+    const stats = document.createElement('div');
+    stats.className = 'preview-stats-bar mono';
+    const rootDesc = Array.isArray(parsed)
+      ? 'Root: Array (' + parsed.length + ' items)'
+      : parsed && typeof parsed === 'object'
+        ? 'Root: Object (' + Object.keys(parsed).length + ' keys)'
+        : 'Root: ' + typeof parsed;
+    stats.textContent = rootDesc + '  \u2022  Valid JSON';
+    container.appendChild(stats);
+
+    const treeWrap = document.createElement('div');
+    treeWrap.className = 'preview-tree-wrap';
+    treeWrap.appendChild(buildJsonTreeNode(null, parsed, 0));
+    container.appendChild(treeWrap);
+    appendTreeExpandButtons(toolbarActions, treeWrap);
+  }
+
+  function buildXmlTreeNode(node, depth) {
+    if (node.nodeType === 3) {
+      const txt = (node.nodeValue || '').trim();
+      if (!txt) return null;
+      const leaf = document.createElement('div');
+      leaf.className = 'preview-tree-leaf mono';
+      if (/^https?:\/\/\S+$/i.test(txt)) {
+        const a = document.createElement('a');
+        a.href = txt;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        a.className = 'preview-md-link';
+        a.textContent = txt;
+        leaf.appendChild(a);
+      } else {
+        const span = document.createElement('span');
+        span.className = 'preview-tree-str';
+        span.textContent = txt;
+        leaf.appendChild(span);
+      }
+      return leaf;
+    }
+    if (node.nodeType === 8) {
+      const c = document.createElement('div');
+      c.className = 'preview-tree-leaf tok-comment mono';
+      c.textContent = '<!-- ' + (node.nodeValue || '').trim() + ' -->';
+      return c;
+    }
+    if (node.nodeType !== 1) return null;
+
+    const attrs = node.attributes || [];
+    const childNodes = [];
+    for (let i = 0; i < node.childNodes.length; i++) {
+      const built = buildXmlTreeNode(node.childNodes[i], depth + 1);
+      if (built) childNodes.push(built);
+    }
+
+    const details = document.createElement('details');
+    details.className = 'preview-tree-branch';
+    details.open = depth < 2;
+
+    const summary = document.createElement('summary');
+    summary.className = 'preview-tree-summary mono';
+    const tagSpan = document.createElement('span');
+    tagSpan.className = 'tok-tag';
+    tagSpan.textContent = '<' + node.tagName;
+    summary.appendChild(tagSpan);
+
+    for (let i = 0; i < attrs.length; i++) {
+      summary.appendChild(document.createTextNode(' '));
+      const ak = document.createElement('span');
+      ak.className = 'tok-attr';
+      ak.textContent = attrs[i].name;
+      summary.appendChild(ak);
+      summary.appendChild(document.createTextNode('='));
+      const av = document.createElement('span');
+      av.className = 'preview-tree-str';
+      av.textContent = '"' + attrs[i].value + '"';
+      summary.appendChild(av);
+    }
+
+    const closeBracket = document.createElement('span');
+    closeBracket.className = 'tok-tag';
+    closeBracket.textContent = childNodes.length === 0 ? ' />' : '>';
+    summary.appendChild(closeBracket);
+
+    if (childNodes.length > 0) {
+      const meta = document.createElement('span');
+      meta.className = 'preview-tree-meta';
+      meta.textContent = '  (' + childNodes.length + ')';
+      summary.appendChild(meta);
+    }
+
+    details.appendChild(summary);
+    if (childNodes.length > 0) {
+      const childrenWrap = document.createElement('div');
+      childrenWrap.className = 'preview-tree-children';
+      for (let i = 0; i < childNodes.length; i++) {
+        childrenWrap.appendChild(childNodes[i]);
+      }
+      details.appendChild(childrenWrap);
+    }
+    return details;
+  }
+
+  function renderXmlPreview(container, text, toolbarActions) {
+    let xmlDoc = null;
+    try {
+      const parser = new DOMParser();
+      xmlDoc = parser.parseFromString(text, 'application/xml');
+    } catch (err) {
+      container.appendChild(
+        makePreviewErrorBanner('Invalid XML: ' + (err && err.message ? err.message : 'Parse error'))
+      );
+      appendHighlightedCodeBlock(container, text, 'xml');
+      return;
+    }
+
+    const parseErr = xmlDoc.querySelector('parsererror');
+    if (parseErr) {
+      container.appendChild(makePreviewErrorBanner('XML parse error: ' + (parseErr.textContent || '').trim().slice(0, 220)));
+      appendHighlightedCodeBlock(container, text, 'xml');
+      return;
+    }
+
+    const allElements = xmlDoc.getElementsByTagName('*').length;
+    const locNodes = xmlDoc.getElementsByTagName('loc').length;
+    const stats = document.createElement('div');
+    stats.className = 'preview-stats-bar mono';
+    stats.textContent =
+      'Root: <' + (xmlDoc.documentElement ? xmlDoc.documentElement.tagName : '?') + '>' +
+      '  \u2022  ' + allElements + ' elements' +
+      (locNodes > 0 ? '  \u2022  ' + locNodes + ' URLs' : '');
+    container.appendChild(stats);
+
+    const treeWrap = document.createElement('div');
+    treeWrap.className = 'preview-tree-wrap';
+    for (let i = 0; i < xmlDoc.childNodes.length; i++) {
+      const built = buildXmlTreeNode(xmlDoc.childNodes[i], 0);
+      if (built) treeWrap.appendChild(built);
+    }
+    container.appendChild(treeWrap);
+    appendTreeExpandButtons(toolbarActions, treeWrap);
+  }
+
+  function parseDelimitedText(text, delimiter) {
+    const rows = [];
+    let row = [];
+    let field = '';
+    let inQuotes = false;
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      if (inQuotes) {
+        if (ch === '"') {
+          if (text[i + 1] === '"') {
+            field += '"';
+            i++;
+          } else {
+            inQuotes = false;
+          }
+        } else {
+          field += ch;
+        }
+      } else if (ch === '"') {
+        inQuotes = true;
+      } else if (ch === delimiter) {
+        row.push(field);
+        field = '';
+      } else if (ch === '\r') {
+        if (text[i + 1] === '\n') i++;
+        row.push(field);
+        rows.push(row);
+        row = [];
+        field = '';
+      } else if (ch === '\n') {
+        row.push(field);
+        rows.push(row);
+        row = [];
+        field = '';
+      } else {
+        field += ch;
+      }
+    }
+    if (field.length > 0 || row.length > 0) {
+      row.push(field);
+      rows.push(row);
+    }
+    return rows;
+  }
+
+  function renderCsvPreview(container, text, delimiter) {
+    const rows = parseDelimitedText(text, delimiter || ',');
+    if (rows.length === 0) {
+      container.appendChild(makePreviewErrorBanner('Empty delimited file.'));
+      return;
+    }
+    const headers = rows[0];
+    const maxCols = rows.reduce(function (m, r) { return Math.max(m, r.length); }, headers.length);
+    const bodyRows = rows.slice(1);
+
+    const stats = document.createElement('div');
+    stats.className = 'preview-stats-bar mono';
+    stats.textContent = bodyRows.length + ' rows  \u2022  ' + maxCols + ' columns';
+    container.appendChild(stats);
+
+    const wrap = document.createElement('div');
+    wrap.className = 'preview-table-wrap';
+    const table = document.createElement('table');
+    table.className = 'preview-data-table';
+    const thead = document.createElement('thead');
+    const htr = document.createElement('tr');
+    const idxTh = document.createElement('th');
+    idxTh.className = 'preview-table-idx';
+    idxTh.textContent = '#';
+    htr.appendChild(idxTh);
+    for (let c = 0; c < maxCols; c++) {
+      const th = document.createElement('th');
+      th.textContent = headers[c] !== undefined ? headers[c] : 'Col ' + (c + 1);
+      htr.appendChild(th);
+    }
+    thead.appendChild(htr);
+    table.appendChild(thead);
+
+    const tbody = document.createElement('tbody');
+    const maxRender = Math.min(bodyRows.length, 500);
+    for (let r = 0; r < maxRender; r++) {
+      const tr = document.createElement('tr');
+      const numTd = document.createElement('td');
+      numTd.className = 'preview-table-idx';
+      numTd.textContent = String(r + 1);
+      tr.appendChild(numTd);
+      for (let c = 0; c < maxCols; c++) {
+        const td = document.createElement('td');
+        td.textContent = bodyRows[r][c] !== undefined ? bodyRows[r][c] : '';
+        tr.appendChild(td);
+      }
+      tbody.appendChild(tr);
+    }
+    table.appendChild(tbody);
+    wrap.appendChild(table);
+    container.appendChild(wrap);
+
+    if (bodyRows.length > maxRender) {
+      const note = document.createElement('div');
+      note.className = 'preview-stats-bar mono';
+      note.textContent = 'Showing first ' + maxRender + ' of ' + bodyRows.length + ' rows.';
+      container.appendChild(note);
+    }
+  }
+
+  function renderCssPreview(container, text) {
+    const colorRe = /#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})\b|rgba?\([^)]+\)|hsla?\([^)]+\)/g;
+    const varRe = /(--[a-zA-Z0-9_-]+)\s*:\s*([^;}\n]+)/g;
+    const mediaCount = (text.match(/@media\b/g) || []).length;
+    const keyframeCount = (text.match(/@keyframes\b/g) || []).length;
+    const ruleCount = (text.match(/\{/g) || []).length;
+
+    const colors = [];
+    const seenColors = new Set();
+    let cm;
+    while ((cm = colorRe.exec(text)) !== null) {
+      const val = cm[0].trim();
+      const key = val.toLowerCase();
+      if (!seenColors.has(key)) {
+        seenColors.add(key);
+        colors.push(val);
+      }
+      if (colors.length >= 64) break;
+    }
+
+    const vars = [];
+    const seenVars = new Set();
+    let vm;
+    while ((vm = varRe.exec(text)) !== null) {
+      const name = vm[1].trim();
+      const val = vm[2].trim();
+      if (!seenVars.has(name)) {
+        seenVars.add(name);
+        vars.push({ name: name, value: val });
+      }
+      if (vars.length >= 80) break;
+    }
+
+    const stats = document.createElement('div');
+    stats.className = 'preview-stats-bar mono';
+    stats.textContent =
+      ruleCount + ' rule blocks  \u2022  ' +
+      seenColors.size + ' unique colors  \u2022  ' +
+      vars.length + ' CSS variables  \u2022  ' +
+      mediaCount + ' @media  \u2022  ' +
+      keyframeCount + ' @keyframes';
+    container.appendChild(stats);
+
+    if (colors.length > 0) {
+      container.appendChild(makePreviewSectionHeader('Color Palette (' + colors.length + ')'));
+      const grid = document.createElement('div');
+      grid.className = 'preview-swatch-grid';
+      for (let i = 0; i < colors.length; i++) {
+        const card = document.createElement('div');
+        card.className = 'preview-swatch-card';
+        const chip = document.createElement('div');
+        chip.className = 'preview-swatch-chip';
+        chip.style.backgroundColor = colors[i];
+        const label = document.createElement('div');
+        label.className = 'preview-swatch-label mono';
+        label.textContent = colors[i];
+        card.appendChild(chip);
+        card.appendChild(label);
+        grid.appendChild(card);
+      }
+      container.appendChild(grid);
+    }
+
+    if (vars.length > 0) {
+      container.appendChild(makePreviewSectionHeader('Custom Properties (' + vars.length + ')'));
+      const wrap = document.createElement('div');
+      wrap.className = 'preview-table-wrap';
+      const table = document.createElement('table');
+      table.className = 'preview-data-table';
+      const tbody = document.createElement('tbody');
+      for (let i = 0; i < vars.length; i++) {
+        const tr = document.createElement('tr');
+        const tdName = document.createElement('td');
+        tdName.className = 'mono preview-tree-key';
+        tdName.textContent = vars[i].name;
+        const tdVal = document.createElement('td');
+        tdVal.className = 'mono';
+        if (/^(#[0-9a-fA-F]{3,8}|rgba?\(|hsla?\()/i.test(vars[i].value)) {
+          const dot = document.createElement('span');
+          dot.className = 'preview-inline-swatch';
+          dot.style.backgroundColor = vars[i].value;
+          tdVal.appendChild(dot);
+        }
+        tdVal.appendChild(document.createTextNode(vars[i].value));
+        tr.appendChild(tdName);
+        tr.appendChild(tdVal);
+        tbody.appendChild(tr);
+      }
+      table.appendChild(tbody);
+      wrap.appendChild(table);
+      container.appendChild(wrap);
+    }
+
+    container.appendChild(makePreviewSectionHeader('Formatted Stylesheet'));
+    appendHighlightedCodeBlock(container, text, 'css');
+  }
+
+  function extractCodeOutline(text, langId) {
+    const lines = text.split(/\r?\n/);
+    const symbols = [];
+    for (let i = 0; i < lines.length; i++) {
+      const ln = lines[i];
+      const trimmed = ln.trim();
+      if (!trimmed) continue;
+      let m = null;
+      if (langId === 'js' || langId === 'plain') {
+        if ((m = /^(?:export\s+)?(?:async\s+)?function\s+([A-Za-z_$][\w$]*)\s*\(/.exec(trimmed))) {
+          symbols.push({ kind: 'fn', name: m[1], line: i + 1 });
+        } else if ((m = /^(?:export\s+)?class\s+([A-Za-z_$][\w$]*)/.exec(trimmed))) {
+          symbols.push({ kind: 'class', name: m[1], line: i + 1 });
+        } else if ((m = /^(?:export\s+)?(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:async\s+)?(?:function\b|\([^)]*\)\s*=>)/.exec(trimmed))) {
+          symbols.push({ kind: 'fn', name: m[1], line: i + 1 });
+        } else if (/^import\b/.test(trimmed)) {
+          symbols.push({ kind: 'import', name: trimmed.slice(0, 72), line: i + 1 });
+        }
+      } else if (langId === 'py') {
+        if ((m = /^(?:async\s+)?def\s+([A-Za-z_]\w*)\s*\(/.exec(trimmed))) {
+          symbols.push({ kind: 'def', name: m[1], line: i + 1 });
+        } else if ((m = /^class\s+([A-Za-z_]\w*)/.exec(trimmed))) {
+          symbols.push({ kind: 'class', name: m[1], line: i + 1 });
+        }
+      } else if (langId === 'gitignore') {
+        if (!trimmed.startsWith('#')) {
+          symbols.push({ kind: trimmed.startsWith('!') ? 'allow' : 'ignore', name: trimmed, line: i + 1 });
+        }
+      } else if (/^[A-Za-z0-9_.-]+\s*:/.test(ln)) {
+        symbols.push({ kind: 'key', name: trimmed.slice(0, 64), line: i + 1 });
+      }
+      if (symbols.length >= 120) break;
+    }
+    return symbols;
+  }
+
+  function renderCodeOutlinePreview(container, text, lang) {
+    const lines = text.split(/\r?\n/);
+    const nonEmpty = lines.filter(function (l) { return l.trim().length > 0; }).length;
+    const symbols = extractCodeOutline(text, lang.id);
+
+    const stats = document.createElement('div');
+    stats.className = 'preview-stats-bar mono';
+    stats.textContent =
+      lang.label + '  \u2022  ' +
+      lines.length + ' lines  \u2022  ' +
+      nonEmpty + ' non-empty  \u2022  ' +
+      symbols.length + ' symbols';
+    container.appendChild(stats);
+
+    if (symbols.length > 0) {
+      container.appendChild(makePreviewSectionHeader('Outline (' + symbols.length + ')'));
+      const list = document.createElement('div');
+      list.className = 'preview-outline-grid';
+      for (let i = 0; i < symbols.length; i++) {
+        const item = document.createElement('div');
+        item.className = 'preview-outline-item mono';
+        const kind = document.createElement('span');
+        kind.className = 'preview-outline-kind';
+        kind.textContent = symbols[i].kind;
+        const name = document.createElement('span');
+        name.className = 'preview-outline-name';
+        name.textContent = symbols[i].name;
+        const lineNum = document.createElement('span');
+        lineNum.className = 'preview-outline-line';
+        lineNum.textContent = 'L' + symbols[i].line;
+        item.appendChild(kind);
+        item.appendChild(name);
+        item.appendChild(lineNum);
+        list.appendChild(item);
+      }
+      container.appendChild(list);
+    }
+
+    container.appendChild(makePreviewSectionHeader('Formatted Source'));
+    appendHighlightedCodeBlock(container, text, lang.id);
+  }
+
+  function renderPlainTextPreview(container, text, filePath) {
+    const trimmed = text.trim();
+    const lines = text.split(/\r?\n/);
+    const words = trimmed ? trimmed.split(/\s+/).length : 0;
+
+    const stats = document.createElement('div');
+    stats.className = 'preview-stats-bar mono';
+    stats.textContent =
+      lines.length + ' lines  \u2022  ' +
+      words + ' words  \u2022  ' +
+      text.length + ' chars';
+    container.appendChild(stats);
+
+    const prose = document.createElement('article');
+    prose.className = 'preview-text-prose';
+    const blocks = text.split(/\r?\n\s*\r?\n/);
+    for (let i = 0; i < blocks.length; i++) {
+      const b = blocks[i].trim();
+      if (!b) continue;
+      const p = document.createElement('p');
+      p.className = 'preview-text-p';
+      appendInlineMarkdown(p, b, filePath);
+      prose.appendChild(p);
+    }
+    container.appendChild(prose);
+  }
+
+  function renderImagePreview(container, filePath, url, isSvg) {
+    const stats = document.createElement('div');
+    stats.className = 'preview-stats-bar mono';
+    stats.textContent = (isSvg ? 'Vector SVG' : 'Raster Image') + '  \u2022  /' + filePath;
+    container.appendChild(stats);
+
+    const stage = document.createElement('div');
+    stage.className = 'preview-image-stage';
+    const img = document.createElement('img');
+    img.src = url;
+    img.alt = filePath;
+    img.className = 'preview-image-el';
+    img.addEventListener('load', function () {
+      const dims = img.naturalWidth && img.naturalHeight
+        ? img.naturalWidth + ' \u00d7 ' + img.naturalHeight + ' px'
+        : 'loaded';
+      stats.textContent = (isSvg ? 'Vector SVG' : 'Raster Image') + '  \u2022  ' + dims + '  \u2022  /' + filePath;
+    });
+    img.addEventListener('error', function () {
+      stats.textContent = 'Failed to load image: /' + filePath;
+    });
+    stage.appendChild(img);
+    container.appendChild(stage);
+  }
+
+  function renderMediaPreview(container, filePath, url, kind) {
+    const stats = document.createElement('div');
+    stats.className = 'preview-stats-bar mono';
+    stats.textContent = kind.toUpperCase() + '  \u2022  /' + filePath;
+    container.appendChild(stats);
+
+    const stage = document.createElement('div');
+    stage.className = 'preview-image-stage';
+    const el = document.createElement(kind === 'video' ? 'video' : 'audio');
+    el.src = url;
+    el.controls = true;
+    el.className = kind === 'video' ? 'preview-video-el' : 'preview-audio-el';
+    stage.appendChild(el);
+    container.appendChild(stage);
+  }
+
+  function openPreviewWindow(rawPath, contentOverride) {
     const cleanPath = sanitizeSitePath(rawPath);
     if (!cleanPath) return;
+
+    const mode = detectPreviewMode(cleanPath);
+    const fileUrl = '../' + cleanPath;
+
+    if (mode.kind === 'html' || mode.kind === 'pdf') {
+      openDesktopWindow(
+        {
+          slug: 'preview',
+          title: 'Preview: /' + cleanPath,
+          url: fileUrl
+        },
+        'preview:' + cleanPath,
+        {
+          width: 920,
+          height: 620
+        }
+      );
+      return;
+    }
+
+    let currentContent = typeof contentOverride === 'string' ? contentOverride : null;
+    let bodyWell = null;
+    let toolbarActions = null;
+    let metaEl = null;
+
+    const renderProcessed = function (text) {
+      if (!bodyWell) return;
+      bodyWell.textContent = '';
+      if (toolbarActions) toolbarActions.textContent = '';
+      if (metaEl) {
+        const suffix = typeof text === 'string' ? ' (' + formatBytes(new TextEncoder().encode(text).length) + ')' : '';
+        metaEl.textContent = '/' + cleanPath + ' [' + mode.label + ']' + suffix;
+      }
+
+      if (mode.kind === 'image') {
+        renderImagePreview(bodyWell, cleanPath, fileUrl, Boolean(mode.isSvg));
+        return;
+      }
+      if (mode.kind === 'audio' || mode.kind === 'video') {
+        renderMediaPreview(bodyWell, cleanPath, fileUrl, mode.kind);
+        return;
+      }
+      if (typeof text !== 'string') {
+        const loading = document.createElement('div');
+        loading.className = 'preview-stats-bar mono';
+        loading.textContent = 'Loading preview for /' + cleanPath + '...';
+        bodyWell.appendChild(loading);
+        fetch(fileUrl, { cache: 'no-store' })
+          .then(function (resp) {
+            if (!resp.ok) throw new Error('HTTP ' + resp.status);
+            return resp.text();
+          })
+          .then(function (fetchedText) {
+            currentContent = fetchedText;
+            renderProcessed(fetchedText);
+          })
+          .catch(function (err) {
+            bodyWell.textContent = '';
+            bodyWell.appendChild(
+              makePreviewErrorBanner('Unable to load /' + cleanPath + ': ' + (err && err.message ? err.message : 'Fetch error'))
+            );
+          });
+        return;
+      }
+
+      switch (mode.kind) {
+        case 'md':
+          renderMarkdownPreview(bodyWell, text, cleanPath);
+          break;
+        case 'json':
+          renderJsonPreview(bodyWell, text, toolbarActions);
+          break;
+        case 'xml':
+          renderXmlPreview(bodyWell, text, toolbarActions);
+          break;
+        case 'csv':
+          renderCsvPreview(bodyWell, text, mode.delimiter);
+          break;
+        case 'css':
+          renderCssPreview(bodyWell, text);
+          break;
+        case 'code':
+          renderCodeOutlinePreview(bodyWell, text, detectCodeLanguage(cleanPath));
+          break;
+        default:
+          renderPlainTextPreview(bodyWell, text, cleanPath);
+          break;
+      }
+    };
+
     openDesktopWindow(
       {
         slug: 'preview',
         title: 'Preview: /' + cleanPath,
-        url: '../' + cleanPath
+        url: fileUrl
       },
       'preview:' + cleanPath,
       {
         width: 920,
-        height: 620
+        height: 620,
+        onReopen: function (nextOpts) {
+          if (nextOpts && typeof nextOpts.nextContent === 'string') {
+            currentContent = nextOpts.nextContent;
+            renderProcessed(currentContent);
+          }
+        },
+        nextContent: currentContent,
+        buildBody: function (body) {
+          const toolbar = document.createElement('div');
+          toolbar.className = 'preview-win-toolbar';
+
+          metaEl = document.createElement('span');
+          metaEl.className = 'preview-win-meta mono';
+
+          toolbarActions = document.createElement('div');
+          toolbarActions.className = 'preview-win-actions';
+
+          toolbar.appendChild(metaEl);
+          toolbar.appendChild(toolbarActions);
+
+          bodyWell = document.createElement('div');
+          bodyWell.className = 'preview-win-well';
+
+          body.appendChild(toolbar);
+          body.appendChild(bodyWell);
+          renderProcessed(currentContent);
+        }
       }
     );
   }
@@ -3207,8 +4598,6 @@
       preEl.appendChild(frag);
     };
 
-    const isPreviewable = /\.(html?|svg|png|jpe?g|gif|webp|txt|xml|json|md)$/i.test(cleanPath);
-
     openDesktopWindow(
       {
         slug: 'code',
@@ -3245,16 +4634,14 @@
           });
           actions.appendChild(copyBtn);
 
-          if (isPreviewable) {
-            const previewBtn = document.createElement('button');
-            previewBtn.type = 'button';
-            previewBtn.className = 'retro-btn retro-btn-sm retro-btn-primary';
-            previewBtn.textContent = 'Preview';
-            previewBtn.addEventListener('click', function () {
-              openPreviewWindow(cleanPath);
-            });
-            actions.appendChild(previewBtn);
-          }
+          const previewBtn = document.createElement('button');
+          previewBtn.type = 'button';
+          previewBtn.className = 'retro-btn retro-btn-sm retro-btn-primary';
+          previewBtn.textContent = 'Preview';
+          previewBtn.addEventListener('click', function () {
+            openPreviewWindow(cleanPath, currentText);
+          });
+          actions.appendChild(previewBtn);
 
           toolbar.appendChild(metaEl);
           toolbar.appendChild(actions);
@@ -3816,6 +5203,7 @@
     let simSettingsBtn = null;
     let simSettingsMenu = null;
     let simResizeObserver = null;
+    let simPager = null;
 
     const showHome = function () {
       if (simIframe) simIframe.src = 'about:blank';
@@ -3824,23 +5212,24 @@
       if (simStatusTitle) simStatusTitle.textContent = 'carn.si/apps';
       if (simHomeBtn) simHomeBtn.hidden = true;
       requestAnimationFrame(function () {
-        fitMobileAppGrid(simGrid, simHomeView);
+        if (simPager) simPager.fit();
       });
     };
 
     const populateSimGrid = function () {
       if (!simGrid) return;
-      simGrid.textContent = '';
       const apps = state.apps.slice().sort(function (a, b) {
         return a.title.localeCompare(b.title);
       });
       if (apps.length === 0) {
+        simGrid.textContent = '';
         const empty = document.createElement('div');
         empty.className = 'apps-empty mono';
         empty.textContent = 'Loading applications...';
         simGrid.appendChild(empty);
         return;
       }
+      const tiles = [];
       apps.forEach(function (app) {
         const tile = document.createElement('button');
         tile.type = 'button';
@@ -3869,7 +5258,7 @@
           if (simStatusTitle) simStatusTitle.textContent = app.title;
           if (simHomeBtn) simHomeBtn.hidden = false;
         });
-        simGrid.appendChild(tile);
+        tiles.push(tile);
       });
 
       const msgTile = document.createElement('a');
@@ -3889,12 +5278,11 @@
 
       msgTile.appendChild(msgIconBox);
       msgTile.appendChild(msgLabel);
-      simGrid.appendChild(msgTile);
+      tiles.push(msgTile);
 
-      fitMobileAppGrid(simGrid, simHomeView);
-      requestAnimationFrame(function () {
-        fitMobileAppGrid(simGrid, simHomeView);
-      });
+      if (simPager) {
+        simPager.render(tiles);
+      }
     };
 
     const syncSimClock = function () {
@@ -3917,13 +5305,17 @@
           populateSimGrid();
           syncSimClock();
           requestAnimationFrame(function () {
-            fitMobileAppGrid(simGrid, simHomeView);
+            if (simPager) simPager.fit();
           });
         },
         onClose: function () {
           if (simResizeObserver) {
             simResizeObserver.disconnect();
             simResizeObserver = null;
+          }
+          if (simPager) {
+            simPager.destroy();
+            simPager = null;
           }
           mobileSimRefreshGrid = null;
           if (simIframe) simIframe.src = 'about:blank';
@@ -3934,6 +5326,7 @@
 
           const screen = document.createElement('div');
           screen.className = 'phone-sim-screen';
+          applyMobileStyleToElement(screen, activeMobileStyle, activeMobilePalette);
 
           const statusBar = document.createElement('header');
           statusBar.className = 'mobile-status-bar phone-sim-status-bar';
@@ -3965,6 +5358,7 @@
           simGrid.setAttribute('role', 'list');
           simGrid.setAttribute('aria-label', 'Applications');
           simHomeView.appendChild(simGrid);
+          simPager = createMobilePagerController(simGrid);
 
           simFrameWrap = document.createElement('div');
           simFrameWrap.className = 'phone-sim-iframe-wrap';
@@ -4036,7 +5430,7 @@
               simSettingsMenu.hidden = true;
               simSettingsBtn.setAttribute('aria-expanded', 'false');
               closeAllMenus();
-              handleMenuAction(item.action);
+              handleMenuAction(item.action, 'mobile');
             });
             simSettingsMenu.appendChild(btn);
           });
@@ -4069,7 +5463,7 @@
 
           if (typeof ResizeObserver === 'function') {
             simResizeObserver = new ResizeObserver(function () {
-              fitMobileAppGrid(simGrid, simHomeView);
+              if (simPager) simPager.fit();
             });
             simResizeObserver.observe(simHomeView);
           }
@@ -4118,6 +5512,7 @@
           : (app.scriptCount != null ? app.scriptCount + ' script tag(s)' : '--')
       ],
       ['Size', app.folderBytes != null ? formatBytes(app.folderBytes) : '--'],
+      ['Uses', String(getAppUses(app.slug))],
       ['Security', app.cspNote],
       [
         'Status',
@@ -4401,6 +5796,7 @@
 
     state.selectedSlug = app.slug;
     state.mountedSlug = app.slug;
+    recordAppUse(app.slug);
 
     dom.runnerTitle.textContent = app.title;
     dom.runnerUrl.textContent = app.url;
@@ -4950,8 +6346,30 @@
      -------------------------------------------------------------------------- */
 
   const PALETTE_STORAGE_KEY = 'carnsi_apps_custom_palette_v1';
-  const VALID_APP_STYLES = ['classic', 'midnight', 'emerald', 'editorial'];
+  const MOBILE_PALETTE_STORAGE_KEY = 'carnsi_apps_mobile_palette_v1';
+  const CUSTOM_STYLES_STORAGE_KEY = 'carnsi_apps_custom_styles_v1';
+  const VALID_APP_STYLES = ['classic', 'blueprint', 'minimalism', 'editorial'];
+  const BUILTIN_STYLE_META = {
+    classic: { name: '1996 Classic', aliases: ['1996-classic', 'classic', '1996 raw html directory'] },
+    blueprint: { name: 'Architectural Cyan Blueprint', aliases: ['architectural-cyan-blueprint', 'blueprint'] },
+    minimalism: { name: 'Minimalism', aliases: ['minimalism'] },
+    editorial: { name: 'Warm Editorial', aliases: ['warm-editorial', 'editorial'] }
+  };
+  const CUSTOM_STYLE_TOKEN_VARS = [
+    '--d-font-head',
+    '--d-font-body',
+    '--d-font-mono',
+    '--d-radius',
+    '--d-shadow',
+    '--d-border-w'
+  ];
+  const WEBSITE_DESIGN_PATH = './website-design/100_website_designs.html';
+  const WEBSITE_DESIGN_REPO_PATH = 'apps/website-design/100_website_designs.html';
+  const customStyles = new Map();
+  let websiteDesignCatalog = null;
   let activeAppStyle = 'classic';
+  let activeMobileStyle = 'classic';
+  let paletteTarget = 'desktop';
   const DEFAULT_PALETTE = {
     '--d-bg': '#ffffff',
     '--d-surface': '#ffffff',
@@ -4962,27 +6380,29 @@
     '--d-accent2': '#800080',
     '--d-border': '#808080'
   };
+  let activeDesktopPalette = Object.assign({}, DEFAULT_PALETTE);
+  let activeMobilePalette = Object.assign({}, DEFAULT_PALETTE);
   const PALETTE_PRESETS = {
     classic: DEFAULT_PALETTE,
-    midnight: {
-      '--d-bg': '#0b1020',
-      '--d-surface': '#131a2e',
-      '--d-surface2': '#1c2640',
-      '--d-text': '#e2e8f0',
-      '--d-muted': '#94a3b8',
+    blueprint: {
+      '--d-bg': '#0b3d6b',
+      '--d-surface': '#0e497e',
+      '--d-surface2': '#083259',
+      '--d-text': '#ffffff',
+      '--d-muted': '#b8d8f8',
       '--d-accent': '#38bdf8',
-      '--d-accent2': '#818cf8',
-      '--d-border': '#2a3654'
+      '--d-accent2': '#fde047',
+      '--d-border': '#7395b4'
     },
-    emerald: {
-      '--d-bg': '#090d0b',
-      '--d-surface': '#111815',
-      '--d-surface2': '#19241f',
-      '--d-text': '#ecfdf5',
-      '--d-muted': '#86a799',
-      '--d-accent': '#10b981',
-      '--d-accent2': '#34d399',
-      '--d-border': '#24382f'
+    minimalism: {
+      '--d-bg': '#0a0a0a',
+      '--d-surface': '#151515',
+      '--d-surface2': '#1e1e1e',
+      '--d-text': '#f5f5f5',
+      '--d-muted': '#9e9e9e',
+      '--d-accent': '#c251ec',
+      '--d-accent2': '#7a31c4',
+      '--d-border': '#3a3a3a'
     },
     editorial: {
       '--d-bg': '#faf6f0',
@@ -5008,16 +6428,43 @@
     });
   }
 
+  function slugifyStyleName(name) {
+    return String(name || '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '');
+  }
+
+  function isValidStyleKey(styleKey) {
+    return VALID_APP_STYLES.indexOf(styleKey) !== -1 || customStyles.has(styleKey);
+  }
+
+  function getStylePalette(styleKey) {
+    if (PALETTE_PRESETS[styleKey]) return PALETTE_PRESETS[styleKey];
+    const custom = customStyles.get(styleKey);
+    return custom ? custom.palette : null;
+  }
+
   function normalizeStyleKey(styleKey) {
-    return VALID_APP_STYLES.indexOf(styleKey) !== -1 ? styleKey : 'classic';
+    return isValidStyleKey(styleKey) ? styleKey : 'classic';
+  }
+
+  function clearCustomStyleTokens() {
+    const rootStyle = document.documentElement.style;
+    CUSTOM_STYLE_TOKEN_VARS.forEach(function (cssVar) {
+      rootStyle.removeProperty(cssVar);
+    });
+    document.documentElement.removeAttribute('data-app-fx');
   }
 
   function inferStyleFromColors(palette) {
     if (!palette || typeof palette !== 'object') return 'classic';
     const vars = Object.keys(DEFAULT_PALETTE);
-    for (let i = 0; i < VALID_APP_STYLES.length; i++) {
-      const key = VALID_APP_STYLES[i];
-      const preset = PALETTE_PRESETS[key];
+    const allKeys = VALID_APP_STYLES.concat(Array.from(customStyles.keys()));
+    for (let i = 0; i < allKeys.length; i++) {
+      const key = allKeys[i];
+      const preset = getStylePalette(key);
+      if (!preset) continue;
       let matches = true;
       for (let j = 0; j < vars.length; j++) {
         const cssVar = vars[j];
@@ -5032,32 +6479,688 @@
     return 'classic';
   }
 
-  function applyAppStyle(styleKey) {
-    activeAppStyle = normalizeStyleKey(styleKey);
-    document.documentElement.setAttribute('data-app-style', activeAppStyle);
+  function syncPalettePresetButtons(styleKey) {
     document.querySelectorAll('[data-palette-preset]').forEach(function (btn) {
-      const isMatch = btn.getAttribute('data-palette-preset') === activeAppStyle;
+      const isMatch = btn.getAttribute('data-palette-preset') === styleKey;
       btn.setAttribute('aria-pressed', String(isMatch));
     });
+  }
+
+  function applyAppStyle(styleKey) {
+    activeAppStyle = normalizeStyleKey(styleKey);
+    const root = document.documentElement;
+    if (VALID_APP_STYLES.indexOf(activeAppStyle) !== -1) {
+      clearCustomStyleTokens();
+      root.setAttribute('data-app-style', activeAppStyle);
+    } else {
+      const custom = customStyles.get(activeAppStyle);
+      root.setAttribute('data-app-style', 'custom');
+      const rootStyle = root.style;
+      const tokens = (custom && custom.tokens) || {};
+      CUSTOM_STYLE_TOKEN_VARS.forEach(function (cssVar) {
+        if (tokens[cssVar]) {
+          rootStyle.setProperty(cssVar, tokens[cssVar]);
+        } else {
+          rootStyle.removeProperty(cssVar);
+        }
+      });
+      if (custom && custom.extra) {
+        root.setAttribute('data-app-fx', custom.extra);
+      } else {
+        root.removeAttribute('data-app-fx');
+      }
+    }
+    if (paletteTarget === 'desktop') {
+      syncPalettePresetButtons(activeAppStyle);
+    }
+  }
+
+  function getMobileStyleContainers() {
+    return document.querySelectorAll('#mobile-app-screen, .phone-sim-screen');
+  }
+
+  function applyMobileStyleToElement(el, styleKey, palette) {
+    if (!el) return;
+    const nextStyle = normalizeStyleKey(styleKey);
+    const merged = Object.assign({}, DEFAULT_PALETTE, palette || {});
+    const elStyle = el.style;
+
+    if (VALID_APP_STYLES.indexOf(nextStyle) !== -1) {
+      CUSTOM_STYLE_TOKEN_VARS.forEach(function (cssVar) {
+        elStyle.removeProperty(cssVar);
+      });
+      el.removeAttribute('data-mobile-fx');
+      el.setAttribute('data-mobile-style', nextStyle);
+    } else {
+      const custom = customStyles.get(nextStyle);
+      el.setAttribute('data-mobile-style', 'custom');
+      const tokens = (custom && custom.tokens) || {};
+      CUSTOM_STYLE_TOKEN_VARS.forEach(function (cssVar) {
+        if (tokens[cssVar]) {
+          elStyle.setProperty(cssVar, tokens[cssVar]);
+        } else {
+          elStyle.removeProperty(cssVar);
+        }
+      });
+      if (custom && custom.extra) {
+        el.setAttribute('data-mobile-fx', custom.extra);
+      } else {
+        el.removeAttribute('data-mobile-fx');
+      }
+    }
+
+    Object.keys(DEFAULT_PALETTE).forEach(function (cssVar) {
+      const val = merged[cssVar];
+      if (/^#[0-9a-f]{6}$/i.test(val)) {
+        elStyle.setProperty(cssVar, val);
+      }
+    });
+  }
+
+  function applyMobilePalette(palette, persist, styleKey) {
+    const merged = Object.assign({}, DEFAULT_PALETTE, palette || {});
+    activeMobileStyle = normalizeStyleKey(styleKey || (palette && palette.style) || activeMobileStyle);
+    activeMobilePalette = Object.assign({}, DEFAULT_PALETTE);
+    Object.keys(DEFAULT_PALETTE).forEach(function (cssVar) {
+      if (/^#[0-9a-f]{6}$/i.test(merged[cssVar])) {
+        activeMobilePalette[cssVar] = merged[cssVar];
+      }
+    });
+    getMobileStyleContainers().forEach(function (el) {
+      applyMobileStyleToElement(el, activeMobileStyle, activeMobilePalette);
+    });
+    if (paletteTarget === 'mobile') {
+      syncPalettePresetButtons(activeMobileStyle);
+      syncPaletteInputs(activeMobilePalette);
+    }
+    if (persist) {
+      try {
+        const payload = { style: activeMobileStyle };
+        Object.keys(DEFAULT_PALETTE).forEach(function (cssVar) {
+          payload[cssVar] = activeMobilePalette[cssVar];
+        });
+        localStorage.setItem(MOBILE_PALETTE_STORAGE_KEY, JSON.stringify(payload));
+      } catch (_err) {
+        // Ignore storage errors
+      }
+    }
+  }
+
+  function resetMobilePalette() {
+    activeMobileStyle = 'classic';
+    activeMobilePalette = Object.assign({}, DEFAULT_PALETTE);
+    getMobileStyleContainers().forEach(function (el) {
+      applyMobileStyleToElement(el, 'classic', DEFAULT_PALETTE);
+    });
+    if (paletteTarget === 'mobile') {
+      syncPalettePresetButtons('classic');
+      syncPaletteInputs(DEFAULT_PALETTE);
+    }
+    try {
+      localStorage.removeItem(MOBILE_PALETTE_STORAGE_KEY);
+    } catch (_err) {
+      // Ignore storage errors
+    }
+  }
+
+  function loadSavedMobilePalette() {
+    try {
+      const raw = localStorage.getItem(MOBILE_PALETTE_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          const savedStyle = parsed.style
+            ? normalizeStyleKey(parsed.style)
+            : inferStyleFromColors(parsed);
+          applyMobilePalette(parsed, false, savedStyle);
+          return;
+        }
+      }
+    } catch (_err) {
+      // Ignore storage/parse errors
+    }
+    applyMobilePalette(DEFAULT_PALETTE, false, 'classic');
+  }
+
+  function resolveColorToHex(cssColor, bgHex) {
+    if (!cssColor) return '#000000';
+    const s = String(cssColor).trim();
+    const hexMatch = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(s);
+    if (hexMatch) {
+      let h = hexMatch[1].toLowerCase();
+      if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+      return '#' + h;
+    }
+    const rgbMatch = /^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*([\d.]+))?\s*\)/i.exec(s);
+    if (rgbMatch) {
+      const r = Number(rgbMatch[1]);
+      const g = Number(rgbMatch[2]);
+      const b = Number(rgbMatch[3]);
+      const a = rgbMatch[4] === undefined ? 1 : Math.max(0, Math.min(1, Number(rgbMatch[4])));
+      const bgRgb = parseHexRgb(bgHex) || [0, 0, 0];
+      const toHexByte = function (n) {
+        return Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, '0');
+      };
+      return (
+        '#' +
+        toHexByte(r * a + bgRgb[0] * (1 - a)) +
+        toHexByte(g * a + bgRgb[1] * (1 - a)) +
+        toHexByte(b * a + bgRgb[2] * (1 - a))
+      );
+    }
+    return '#000000';
+  }
+
+  function renderCustomStyleButtons() {
+    const container = document.querySelector('.palette-presets');
+    if (!container) return;
+    container.querySelectorAll('[data-custom-style="true"]').forEach(function (el) {
+      el.remove();
+    });
+    const resetBtn = dom.paletteResetBtn || container.querySelector('#btn-palette-reset');
+    customStyles.forEach(function (style) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'retro-btn retro-btn-sm';
+      btn.setAttribute('data-palette-preset', style.key);
+      btn.setAttribute('data-custom-style', 'true');
+      btn.setAttribute('aria-pressed', String((paletteTarget === 'mobile' ? activeMobileStyle : activeAppStyle) === style.key));
+      btn.textContent = style.name;
+      if (resetBtn) {
+        container.insertBefore(btn, resetBtn);
+      } else {
+        container.appendChild(btn);
+      }
+    });
+  }
+
+  function saveCustomStyles() {
+    try {
+      localStorage.setItem(CUSTOM_STYLES_STORAGE_KEY, JSON.stringify(Array.from(customStyles.values())));
+    } catch (_err) {
+      // Ignore storage errors
+    }
+  }
+
+  function loadCustomStyles() {
+    customStyles.clear();
+    try {
+      const raw = localStorage.getItem(CUSTOM_STYLES_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          parsed.forEach(function (entry) {
+            if (entry && typeof entry.key === 'string' && entry.palette && typeof entry.palette === 'object') {
+              if (VALID_APP_STYLES.indexOf(entry.key) === -1) {
+                customStyles.set(entry.key, entry);
+              }
+            }
+          });
+        }
+      }
+    } catch (_err) {
+      // Ignore storage/parse errors
+    }
+    renderCustomStyleButtons();
+  }
+
+  function parseWebsiteDesignCatalog(htmlText) {
+    const fonts = {};
+    const fontRe = /const\s+(FONT_[A-Z0-9_]+)\s*=\s*"([^"]+)";/g;
+    let m;
+    while ((m = fontRe.exec(htmlText)) !== null) {
+      fonts[m[1]] = m[2];
+    }
+
+    const start = htmlText.indexOf('const RAW_PRESETS = [');
+    if (start === -1) {
+      throw new Error('Could not find RAW_PRESETS in website-design/100_website_designs.html.');
+    }
+    const end = htmlText.indexOf('];', start);
+    if (end === -1) {
+      throw new Error('Could not parse end of RAW_PRESETS in website-design/100_website_designs.html.');
+    }
+    const lines = htmlText.slice(start, end + 2).split(/\r?\n/);
+    const catalog = [];
+
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      if (!/^\s*\[/.test(line)) continue;
+      const arrMatch = line.match(/^\s*(\[.*\])\s*,?\s*$/);
+      if (!arrMatch) continue;
+      const jsonExpr = arrMatch[1].replace(/\bFONT_[A-Z0-9_]+\b/g, function (tok) {
+        return JSON.stringify(fonts[tok] || tok);
+      });
+      let row;
+      try {
+        row = JSON.parse(jsonExpr);
+      } catch (_err) {
+        continue;
+      }
+      if (!Array.isArray(row) || row.length < 20) continue;
+
+      const bgHex = resolveColorToHex(row[4], '#000000');
+      const archetype = String(row[2] || '');
+      const heavyBorder =
+        archetype === 'brutalist' ||
+        archetype === 'swiss-grid' ||
+        archetype === 'blueprint-spec';
+
+      catalog.push({
+        key: slugifyStyleName(row[0]),
+        num: String(catalog.length + 1).padStart(3, '0'),
+        name: String(row[0]),
+        category: String(row[1]),
+        archetype: archetype,
+        density: String(row[3]),
+        source: 'website-design',
+        palette: {
+          '--d-bg': bgHex,
+          '--d-surface': resolveColorToHex(row[5], bgHex),
+          '--d-surface2': resolveColorToHex(row[6], bgHex),
+          '--d-text': resolveColorToHex(row[7], bgHex),
+          '--d-muted': resolveColorToHex(row[8], bgHex),
+          '--d-accent': resolveColorToHex(row[9], bgHex),
+          '--d-accent2': resolveColorToHex(row[10], bgHex),
+          '--d-border': resolveColorToHex(row[11], bgHex)
+        },
+        tokens: {
+          '--d-font-head': String(row[12] || ''),
+          '--d-font-body': String(row[13] || ''),
+          '--d-font-mono': String(row[14] || ''),
+          '--d-radius': String(row[15] || '0px'),
+          '--d-shadow': String(row[16] || 'none'),
+          '--d-border-w': heavyBorder ? '2px' : '1px'
+        },
+        extra: String(row[17] || ''),
+        philosophy: String(row[18] || ''),
+        bestFor: String(row[19] || '')
+      });
+    }
+
+    if (catalog.length === 0) {
+      throw new Error('No styles found in website-design/100_website_designs.html.');
+    }
+    return catalog;
+  }
+
+  async function loadWebsiteDesignCatalog() {
+    if (websiteDesignCatalog) return websiteDesignCatalog;
+
+    let htmlText = '';
+    if (window.location.protocol !== 'file:') {
+      try {
+        const localResp = await fetch(WEBSITE_DESIGN_PATH, { cache: 'no-cache' });
+        if (localResp.ok) {
+          htmlText = await localResp.text();
+        }
+      } catch (_err) {
+        // Fall through to GitHub API
+      }
+    }
+
+    if (!htmlText) {
+      const ghUrl =
+        'https://api.github.com/repos/RileyCarney/rileycarney.github.io/contents/' +
+        WEBSITE_DESIGN_REPO_PATH;
+      const ghResp = await fetch(ghUrl, {
+        headers: { Accept: 'application/vnd.github+json' },
+        referrerPolicy: 'no-referrer'
+      });
+      if (!ghResp.ok) {
+        throw new Error('Could not load ' + WEBSITE_DESIGN_REPO_PATH + ' (HTTP ' + ghResp.status + ')');
+      }
+      const data = await ghResp.json();
+      if (!data || typeof data.content !== 'string') {
+        throw new Error('Empty response for ' + WEBSITE_DESIGN_REPO_PATH);
+      }
+      const rawB64 = data.content.replace(/\s+/g, '');
+      const binStr = atob(rawB64);
+      const bytes = new Uint8Array(binStr.length);
+      for (let i = 0; i < binStr.length; i++) {
+        bytes[i] = binStr.charCodeAt(i);
+      }
+      htmlText = new TextDecoder('utf-8').decode(bytes);
+    }
+
+    websiteDesignCatalog = parseWebsiteDesignCatalog(htmlText);
+    return websiteDesignCatalog;
+  }
+
+  function findBuiltinKeyByQuery(query) {
+    const q = String(query || '').trim().toLowerCase();
+    const qSlug = slugifyStyleName(q);
+    for (let i = 0; i < VALID_APP_STYLES.length; i++) {
+      const key = VALID_APP_STYLES[i];
+      const meta = BUILTIN_STYLE_META[key];
+      if (key === q || key === qSlug) return key;
+      if (meta && meta.name.toLowerCase() === q) return key;
+      if (meta && meta.aliases.some(function (a) { return a === q || a === qSlug; })) return key;
+    }
+    return null;
+  }
+
+  function findAvailableStyleKey(query) {
+    const builtinKey = findBuiltinKeyByQuery(query);
+    if (builtinKey) return builtinKey;
+    const q = String(query || '').trim().toLowerCase();
+    const qSlug = slugifyStyleName(q);
+    const qNum = /^\d+$/.test(q) ? String(parseInt(q, 10)).padStart(3, '0') : null;
+    const keys = Array.from(customStyles.keys());
+    for (let i = 0; i < keys.length; i++) {
+      const style = customStyles.get(keys[i]);
+      if (!style) continue;
+      if (style.key === q || style.key === qSlug) return style.key;
+      if (style.name.toLowerCase() === q) return style.key;
+      if (qNum && style.num === qNum) return style.key;
+    }
+    return null;
+  }
+
+  async function handleStyleCommand(subcmdRaw, args) {
+    const subcmd = (subcmdRaw || 'list').toLowerCase();
+    const listArgs = Array.isArray(args) ? args : [];
+
+    switch (subcmd) {
+      case 'list':
+      case 'ls': {
+        const lines = [
+          '  STYLE KEY                       NAME                              SOURCE',
+          '  ------------------------------  --------------------------------  --------------'
+        ];
+        VALID_APP_STYLES.forEach(function (key) {
+          const mark = activeAppStyle === key ? '* ' : '  ';
+          const meta = BUILTIN_STYLE_META[key];
+          lines.push(
+            mark +
+            key.padEnd(32, ' ') +
+            (meta ? meta.name : key).padEnd(34, ' ') +
+            'builtin'
+          );
+        });
+        customStyles.forEach(function (style) {
+          const mark = activeAppStyle === style.key ? '* ' : '  ';
+          lines.push(
+            mark +
+            style.key.padEnd(32, ' ') +
+            style.name.padEnd(34, ' ') +
+            (style.source || 'website-design')
+          );
+        });
+        lines.push('');
+        lines.push('Active style: ' + activeAppStyle);
+        lines.push('Use "style use <style_definition>" or "style add <style_name>".');
+        return { ok: true, lines: lines };
+      }
+
+      case 'use':
+      case 'set':
+      case 'apply': {
+        const query = listArgs.join(' ').trim();
+        if (!query) {
+          return {
+            ok: false,
+            lines: [
+              'usage: style use <style_definition>',
+              'Run "style list" to see available styles.'
+            ]
+          };
+        }
+        const matchedKey = findAvailableStyleKey(query);
+        if (!matchedKey) {
+          const lines = ['style use: "' + query + '" is not in the available styles list.'];
+          try {
+            const catalog = await loadWebsiteDesignCatalog();
+            const q = query.toLowerCase();
+            const qSlug = slugifyStyleName(query);
+            const qNum = /^\d+$/.test(q) ? String(parseInt(q, 10)).padStart(3, '0') : null;
+            const catMatch = catalog.find(function (item) {
+              return item.key === qSlug || item.name.toLowerCase() === q || (qNum && item.num === qNum);
+            });
+            if (catMatch) {
+              lines.push('Found "' + catMatch.name + '" in website-design. Run "style add ' + catMatch.name + '" first.');
+            } else {
+              lines.push('Run "style list" to see available styles, or "style add <style_name>" to add from website-design.');
+            }
+          } catch (_err) {
+            lines.push('Run "style list" to see available styles.');
+          }
+          return { ok: false, lines: lines };
+        }
+        const palette = getStylePalette(matchedKey);
+        if (!palette) {
+          return { ok: false, lines: ['style use: palette missing for "' + matchedKey + '".'] };
+        }
+        applyPalette(palette, true, matchedKey);
+        const label = BUILTIN_STYLE_META[matchedKey]
+          ? BUILTIN_STYLE_META[matchedKey].name
+          : (customStyles.get(matchedKey) ? customStyles.get(matchedKey).name : matchedKey);
+        addLog('Applied style "' + label + '" (' + matchedKey + ')');
+        return {
+          ok: true,
+          lines: ['Applied style "' + label + '" (' + matchedKey + ').']
+        };
+      }
+
+      case 'add':
+      case 'import': {
+        const query = listArgs.join(' ').trim();
+        if (!query) {
+          return {
+            ok: false,
+            lines: [
+              'usage: style add <style_name>',
+              'Imports a style from apps/website-design/100_website_designs.html (name, slug, or #001-#100).',
+              'Example: style add Linear Precision Dark'
+            ]
+          };
+        }
+
+        const builtinExisting = findBuiltinKeyByQuery(query);
+        if (builtinExisting) {
+          const meta = BUILTIN_STYLE_META[builtinExisting];
+          return {
+            ok: true,
+            lines: [
+              'Style "' + (meta ? meta.name : builtinExisting) + '" is already built in as "' + builtinExisting + '".',
+              'Run "style use ' + builtinExisting + '" to apply it.'
+            ]
+          };
+        }
+
+        let catalog;
+        try {
+          catalog = await loadWebsiteDesignCatalog();
+        } catch (err) {
+          return {
+            ok: false,
+            lines: [err && err.message ? err.message : 'Failed to load styles from website-design.']
+          };
+        }
+
+        const q = query.toLowerCase();
+        const qSlug = slugifyStyleName(query);
+        const qNum = /^\d+$/.test(q) ? String(parseInt(q, 10)).padStart(3, '0') : null;
+
+        let match = catalog.find(function (item) {
+          return (
+            item.key === q ||
+            item.key === qSlug ||
+            item.name.toLowerCase() === q ||
+            (qNum && item.num === qNum)
+          );
+        });
+
+        if (!match) {
+          const partials = catalog.filter(function (item) {
+            return (
+              item.name.toLowerCase().indexOf(q) !== -1 ||
+              item.key.indexOf(qSlug) !== -1
+            );
+          });
+          if (partials.length === 1) {
+            match = partials[0];
+          } else if (partials.length > 1) {
+            const lines = ['style add: "' + query + '" matched ' + partials.length + ' styles in website-design:'];
+            partials.slice(0, 12).forEach(function (item) {
+              lines.push('  #' + item.num + '  ' + item.key.padEnd(32, ' ') + '  ' + item.name);
+            });
+            if (partials.length > 12) {
+              lines.push('  ... and ' + (partials.length - 12) + ' more. Be more specific.');
+            }
+            return { ok: false, lines: lines };
+          } else {
+            return {
+              ok: false,
+              lines: [
+                'style add: "' + query + '" not found in apps/website-design/100_website_designs.html.',
+                'Browse names with "preview apps/website-design" or pass a style number (001-100).'
+              ]
+            };
+          }
+        }
+
+        const builtinByMatch = findBuiltinKeyByQuery(match.name) || findBuiltinKeyByQuery(match.key);
+        if (builtinByMatch) {
+          const meta = BUILTIN_STYLE_META[builtinByMatch];
+          return {
+            ok: true,
+            lines: [
+              'Style "' + (meta ? meta.name : builtinByMatch) + '" is already built in as "' + builtinByMatch + '".',
+              'Run "style use ' + builtinByMatch + '" to apply it.'
+            ]
+          };
+        }
+
+        const alreadyAdded = customStyles.has(match.key);
+        customStyles.set(match.key, match);
+        saveCustomStyles();
+        renderCustomStyleButtons();
+        addLog((alreadyAdded ? 'Updated' : 'Added') + ' style "' + match.name + '" (' + match.key + ') from website-design');
+        return {
+          ok: true,
+          lines: [
+            (alreadyAdded ? 'Updated' : 'Added') + ' style "' + match.name + '" (#' + match.num + ')',
+            '  key      : ' + match.key,
+            '  category : ' + match.category,
+            '  archetype: ' + match.archetype,
+            'Run "style use ' + match.key + '" to apply it.'
+          ]
+        };
+      }
+
+      case 'help':
+      case '-h':
+      case '--help':
+      default:
+        return {
+          ok: subcmd === 'help' || subcmd === '-h' || subcmd === '--help',
+          lines: [
+            'usage: style <command> [args]',
+            '  style | style list           list all available styles',
+            '  style use <style_definition> select and apply an available style',
+            '  style add <style_name>       add a style from apps/website-design/'
+          ]
+        };
+    }
+  }
+
+  function parseHexRgb(hex) {
+    if (typeof hex !== 'string' || !/^#[0-9a-f]{6}$/i.test(hex)) return null;
+    return [
+      parseInt(hex.slice(1, 3), 16),
+      parseInt(hex.slice(3, 5), 16),
+      parseInt(hex.slice(5, 7), 16)
+    ];
+  }
+
+  function rgbToHsl(rgb) {
+    const r = rgb[0] / 255;
+    const g = rgb[1] / 255;
+    const b = rgb[2] / 255;
+    const max = Math.max(r, g, b);
+    const min = Math.min(r, g, b);
+    const l = (max + min) / 2;
+    const d = max - min;
+    if (d === 0) return { h: 0, s: 0, l: l };
+    const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    let h = 0;
+    if (max === r) h = ((g - b) / d) % 6;
+    else if (max === g) h = (b - r) / d + 2;
+    else h = (r - g) / d + 4;
+    return { h: (h * 60 + 360) % 360, s: s, l: l };
+  }
+
+  function palettesMatch(a, b) {
+    const vars = Object.keys(DEFAULT_PALETTE);
+    for (let i = 0; i < vars.length; i++) {
+      const cssVar = vars[i];
+      const av = typeof a[cssVar] === 'string' ? a[cssVar].toLowerCase() : '';
+      const bv = typeof b[cssVar] === 'string' ? b[cssVar].toLowerCase() : '';
+      if (av !== bv) return false;
+    }
+    return true;
+  }
+
+  function syncBackgroundImageColors(palette, styleKey) {
+    const rootStyle = document.documentElement.style;
+    const preset = PALETTE_PRESETS[styleKey];
+    if (preset && palettesMatch(palette, preset)) {
+      rootStyle.removeProperty('--d-bg-filter');
+      rootStyle.removeProperty('--d-bg-blend');
+      rootStyle.removeProperty('--d-bg-opacity');
+      return;
+    }
+
+    const bgRgb = parseHexRgb(palette['--d-bg']) || [255, 255, 255];
+    const accentRgb = parseHexRgb(palette['--d-accent']) || [0, 0, 238];
+    const bgL = (0.2126 * bgRgb[0] + 0.7152 * bgRgb[1] + 0.0722 * bgRgb[2]) / 255;
+    const accentHsl = rgbToHsl(accentRgb);
+    const hueShift = Math.round(accentHsl.h - 39);
+
+    if (bgL < 0.45) {
+      const sat = accentHsl.s < 0.08 ? 0 : Math.min(4.5, Math.max(1.5, accentHsl.s * 4.5));
+      rootStyle.setProperty(
+        '--d-bg-filter',
+        'grayscale(1) invert(1) sepia(1) saturate(' + sat.toFixed(2) + ') hue-rotate(' + hueShift + 'deg) brightness(2.2) contrast(1.35)'
+      );
+      rootStyle.setProperty('--d-bg-blend', 'screen');
+      rootStyle.setProperty('--d-bg-opacity', '0.42');
+    } else {
+      const sat = accentHsl.s < 0.08 ? 0 : Math.min(3.0, Math.max(1.2, accentHsl.s * 3.0));
+      rootStyle.setProperty(
+        '--d-bg-filter',
+        'grayscale(1) sepia(0.9) hue-rotate(' + hueShift + 'deg) saturate(' + sat.toFixed(2) + ') brightness(0.94)'
+      );
+      rootStyle.setProperty('--d-bg-blend', 'multiply');
+      rootStyle.setProperty('--d-bg-opacity', '0.45');
+    }
   }
 
   function applyPalette(palette, persist, styleKey) {
     const merged = Object.assign({}, DEFAULT_PALETTE, palette || {});
     const nextStyle = normalizeStyleKey(styleKey || (palette && palette.style) || activeAppStyle);
+    activeDesktopPalette = Object.assign({}, DEFAULT_PALETTE);
+    Object.keys(DEFAULT_PALETTE).forEach(function (cssVar) {
+      if (/^#[0-9a-f]{6}$/i.test(merged[cssVar])) {
+        activeDesktopPalette[cssVar] = merged[cssVar];
+      }
+    });
     applyAppStyle(nextStyle);
     const rootStyle = document.documentElement.style;
     Object.keys(DEFAULT_PALETTE).forEach(function (cssVar) {
-      const val = merged[cssVar];
-      if (/^#[0-9a-f]{6}$/i.test(val)) {
-        rootStyle.setProperty(cssVar, val);
-      }
+      const val = activeDesktopPalette[cssVar];
+      rootStyle.setProperty(cssVar, val);
     });
-    syncPaletteInputs(merged);
+    syncBackgroundImageColors(activeDesktopPalette, nextStyle);
+    if (paletteTarget === 'desktop') {
+      syncPaletteInputs(activeDesktopPalette);
+    }
     if (persist) {
       try {
         const payload = { style: nextStyle };
         Object.keys(DEFAULT_PALETTE).forEach(function (cssVar) {
-          payload[cssVar] = merged[cssVar];
+          payload[cssVar] = activeDesktopPalette[cssVar];
         });
         localStorage.setItem(PALETTE_STORAGE_KEY, JSON.stringify(payload));
       } catch (_err) {
@@ -5071,8 +7174,15 @@
     Object.keys(DEFAULT_PALETTE).forEach(function (cssVar) {
       rootStyle.removeProperty(cssVar);
     });
+    rootStyle.removeProperty('--d-bg-filter');
+    rootStyle.removeProperty('--d-bg-blend');
+    rootStyle.removeProperty('--d-bg-opacity');
+    clearCustomStyleTokens();
+    activeDesktopPalette = Object.assign({}, DEFAULT_PALETTE);
     applyAppStyle('classic');
-    syncPaletteInputs(DEFAULT_PALETTE);
+    if (paletteTarget === 'desktop') {
+      syncPaletteInputs(DEFAULT_PALETTE);
+    }
     try {
       localStorage.removeItem(PALETTE_STORAGE_KEY);
     } catch (_err) {
@@ -5096,8 +7206,11 @@
     } catch (_err) {
       // Ignore storage/parse errors
     }
+    activeDesktopPalette = Object.assign({}, DEFAULT_PALETTE);
     applyAppStyle('classic');
-    syncPaletteInputs(DEFAULT_PALETTE);
+    if (paletteTarget === 'desktop') {
+      syncPaletteInputs(DEFAULT_PALETTE);
+    }
   }
 
   function getActivePalette() {
@@ -5108,8 +7221,24 @@
     return Object.assign({}, DEFAULT_PALETTE, out);
   }
 
-  function setPaletteOpen(isOpen) {
+  function setPaletteOpen(isOpen, target) {
     if (!dom.palettePanel) return;
+    if (isOpen) {
+      if (target === 'mobile' || target === 'desktop') {
+        paletteTarget = target;
+      }
+      const titleEl = document.getElementById('palette-dialog-title');
+      if (titleEl) {
+        titleEl.textContent = paletteTarget === 'mobile' ? 'Mobile Styles' : 'Styles';
+      }
+      if (paletteTarget === 'mobile') {
+        syncPalettePresetButtons(activeMobileStyle);
+        syncPaletteInputs(activeMobilePalette);
+      } else {
+        syncPalettePresetButtons(activeAppStyle);
+        syncPaletteInputs(activeDesktopPalette);
+      }
+    }
     dom.palettePanel.hidden = !isOpen;
     if (isOpen && dom.closePaletteBtn) {
       dom.closePaletteBtn.focus();
@@ -5384,6 +7513,168 @@
   }
 
   let bindDesktopIconDrag = null;
+  let openAppsHubWindowFn = null;
+  const selectedDesktopIcons = new Set();
+  let suppressDesktopDeselectClickUntil = 0;
+
+  function getDesktopIcons() {
+    return Array.from(document.querySelectorAll('.desktop-icon[id]'));
+  }
+
+  function syncDesktopIconSelectionDom() {
+    getDesktopIcons().forEach(function (icon) {
+      icon.classList.toggle('is-selected', selectedDesktopIcons.has(icon.id));
+    });
+  }
+
+  function clearDesktopSelection() {
+    if (selectedDesktopIcons.size === 0) return;
+    selectedDesktopIcons.clear();
+    syncDesktopIconSelectionDom();
+  }
+
+  function setDesktopSelection(ids) {
+    selectedDesktopIcons.clear();
+    ids.forEach(function (id) {
+      selectedDesktopIcons.add(id);
+    });
+    syncDesktopIconSelectionDom();
+  }
+
+  function openSelectedDesktopIcons() {
+    const iconsToOpen = getDesktopIcons().filter(function (icon) {
+      return selectedDesktopIcons.has(icon.id);
+    });
+    if (iconsToOpen.length === 0) return;
+
+    const useSingleLayout = iconsToOpen.length === 1;
+    iconsToOpen.forEach(function (icon) {
+      if (icon === dom.desktopIconApps) {
+        if (typeof openAppsHubWindowFn === 'function') {
+          openAppsHubWindowFn(icon);
+        }
+      } else if (icon === dom.desktopIconMobile) {
+        openMobileWindow(icon);
+      } else if (icon.hasAttribute('data-app-slug')) {
+        const slug = icon.getAttribute('data-app-slug');
+        openAppWindow(slug, { pushUpFrom: icon, use10PctPadding: useSingleLayout });
+      } else if (icon.tagName === 'A' && icon.href) {
+        window.open(icon.href, '_blank', 'noopener,noreferrer');
+      }
+    });
+  }
+
+  function isDesktopBackgroundTarget(target) {
+    if (!target || typeof target.closest !== 'function') return false;
+    return !target.closest(
+      '.desktop-icon, #retro-win-frame, .app-win-frame, .retro-taskbar, ' +
+      '.menu-dropdown, .about-modal-backdrop, .cal-popup, .cal-day-popup, .cal-win, ' +
+      'button, a, input, textarea, select, label'
+    );
+  }
+
+  function initDesktopMarqueeSelection() {
+    const marqueeEl = document.createElement('div');
+    marqueeEl.className = 'desktop-marquee';
+    marqueeEl.setAttribute('aria-hidden', 'true');
+    marqueeEl.hidden = true;
+    document.body.appendChild(marqueeEl);
+
+    let dragState = null;
+
+    const updateMarquee = function (clientX, clientY) {
+      if (!dragState) return;
+      const left = Math.min(dragState.startX, clientX);
+      const top = Math.min(dragState.startY, clientY);
+      const right = Math.max(dragState.startX, clientX);
+      const bottom = Math.max(dragState.startY, clientY);
+
+      marqueeEl.style.left = left + 'px';
+      marqueeEl.style.top = top + 'px';
+      marqueeEl.style.width = (right - left) + 'px';
+      marqueeEl.style.height = (bottom - top) + 'px';
+
+      const nextSelection = new Set(dragState.baseSelection);
+      getDesktopIcons().forEach(function (icon) {
+        const rect = icon.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return;
+        const intersects = !(
+          rect.right < left ||
+          rect.left > right ||
+          rect.bottom < top ||
+          rect.top > bottom
+        );
+        if (intersects) {
+          nextSelection.add(icon.id);
+        }
+      });
+      setDesktopSelection(nextSelection);
+    };
+
+    const onPointerMove = function (e) {
+      if (!dragState || e.pointerId !== dragState.pointerId) return;
+      const dx = e.clientX - dragState.startX;
+      const dy = e.clientY - dragState.startY;
+      if (!dragState.active && Math.hypot(dx, dy) < 4) return;
+
+      if (!dragState.active) {
+        dragState.active = true;
+        marqueeEl.hidden = false;
+        document.body.classList.add('is-window-interacting');
+      }
+      updateMarquee(e.clientX, e.clientY);
+    };
+
+    const endMarquee = function (e) {
+      if (!dragState) return;
+      if (e && typeof e.pointerId === 'number' && e.pointerId !== dragState.pointerId) return;
+      const wasActive = dragState.active;
+      dragState = null;
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', endMarquee);
+      window.removeEventListener('pointercancel', endMarquee);
+      marqueeEl.hidden = true;
+      if (wasActive) {
+        document.body.classList.remove('is-window-interacting');
+        suppressDesktopDeselectClickUntil = Date.now() + 250;
+      }
+    };
+
+    document.addEventListener('pointerdown', function (e) {
+      if (e.button !== 0 && e.pointerType === 'mouse') return;
+      if (document.body.classList.contains('is-apps-loading')) return;
+      if (window.matchMedia && window.matchMedia('(max-width: 640px)').matches) return;
+      if (!isDesktopBackgroundTarget(e.target)) return;
+
+      const additive = Boolean(e.shiftKey || e.ctrlKey || e.metaKey);
+      dragState = {
+        pointerId: e.pointerId,
+        startX: e.clientX,
+        startY: e.clientY,
+        active: false,
+        baseSelection: additive ? new Set(selectedDesktopIcons) : new Set()
+      };
+      window.addEventListener('pointermove', onPointerMove);
+      window.addEventListener('pointerup', endMarquee);
+      window.addEventListener('pointercancel', endMarquee);
+    });
+
+    window.addEventListener('blur', function () {
+      if (dragState) endMarquee();
+    });
+
+    // Clicking anywhere on the screen not on a desktop object deselects every object
+    document.addEventListener('click', function (e) {
+      if (Date.now() < suppressDesktopDeselectClickUntil) {
+        suppressDesktopDeselectClickUntil = 0;
+        return;
+      }
+      if (e.target && e.target.closest && e.target.closest('.desktop-icon')) {
+        return;
+      }
+      clearDesktopSelection();
+    }, true);
+  }
 
   function initDesktopIconDrag() {
     const STORAGE_KEY = 'carnsi_desktop_icon_pos_v2';
@@ -5412,16 +7703,34 @@
       }
     };
 
-    const clampIconPos = function (icon, left, top) {
-      const rect = icon.getBoundingClientRect();
+    const getDesktopBounds = function () {
+      const taskbarEl = document.getElementById('retro-taskbar');
+      const taskbarRect = taskbarEl ? taskbarEl.getBoundingClientRect() : null;
+      const bottom = taskbarRect && taskbarRect.height > 0 && taskbarRect.top > 0
+        ? taskbarRect.top
+        : Math.max(0, window.innerHeight - 36);
+      return {
+        left: 0,
+        top: 0,
+        right: window.innerWidth,
+        bottom: bottom
+      };
+    };
+
+    const clampToBounds = function (left, top, width, height, bounds) {
+      const maxX = Math.max(bounds.left, bounds.right - width);
+      const maxY = Math.max(bounds.top, bounds.bottom - height);
+      return {
+        left: Math.min(Math.max(bounds.left, left), maxX),
+        top: Math.min(Math.max(bounds.top, top), maxY)
+      };
+    };
+
+    const clampIconPos = function (icon, left, top, size) {
+      const rect = size || icon.getBoundingClientRect();
       const w = rect.width || 74;
       const h = rect.height || 66;
-      const maxX = Math.max(8, window.innerWidth - w - 8);
-      const maxY = Math.max(8, window.innerHeight - h - 44);
-      return {
-        left: Math.min(Math.max(8, left), maxX),
-        top: Math.min(Math.max(8, top), maxY)
-      };
+      return clampToBounds(left, top, w, h, getDesktopBounds());
     };
 
     document.addEventListener('click', function (e) {
@@ -5472,25 +7781,45 @@
 
         if (!dragState.moved) {
           dragState.moved = true;
-          icon.dataset.suppressClickUntil = String(Date.now() + 800);
-          icon.classList.add('is-positioned', 'is-dragging');
+          const suppressUntil = String(Date.now() + 800);
+          dragState.items.forEach(function (item) {
+            item.el.dataset.suppressClickUntil = suppressUntil;
+            item.el.classList.add('is-positioned', 'is-dragging');
+          });
           document.body.classList.add('is-window-interacting');
         }
 
-        const clamped = clampIconPos(icon, dragState.originLeft + dx, dragState.originTop + dy);
-        icon.style.left = clamped.left + 'px';
-        icon.style.top = clamped.top + 'px';
+        const bounds = getDesktopBounds();
+        dragState.items.forEach(function (item) {
+          const clamped = clampToBounds(
+            item.originLeft + dx,
+            item.originTop + dy,
+            item.width,
+            item.height,
+            bounds
+          );
+          item.el.style.left = clamped.left + 'px';
+          item.el.style.top = clamped.top + 'px';
+        });
       };
 
       const endDrag = function (e) {
         if (!dragState || e.pointerId !== dragState.pointerId) return;
-        const wasMoved = dragState.moved;
+        const finished = dragState;
         dragState = null;
         window.removeEventListener('pointermove', onPointerMove);
         window.removeEventListener('pointerup', endDrag);
         window.removeEventListener('pointercancel', endDrag);
-        icon.classList.remove('is-dragging');
         document.body.classList.remove('is-window-interacting');
+        const suppressUntil = String(Date.now() + 800);
+        finished.items.forEach(function (item) {
+          item.el.classList.remove('is-dragging');
+          if (finished.moved) {
+            item.el.dataset.suppressClickUntil = suppressUntil;
+            const rect = item.el.getBoundingClientRect();
+            savedPositions[item.el.id] = { left: rect.left, top: rect.top };
+          }
+        });
         try {
           if (icon.hasPointerCapture && icon.hasPointerCapture(e.pointerId)) {
             icon.releasePointerCapture(e.pointerId);
@@ -5498,23 +7827,37 @@
         } catch (_err) {
           // Ignore pointer capture release errors
         }
-        if (wasMoved) {
-          icon.dataset.suppressClickUntil = String(Date.now() + 800);
-          const rect = icon.getBoundingClientRect();
-          savedPositions[icon.id] = { left: rect.left, top: rect.top };
+        if (finished.moved) {
+          suppressDesktopDeselectClickUntil = Date.now() + 250;
           persistPositions();
         }
       };
 
       icon.addEventListener('lostpointercapture', function () {
         if (dragState && dragState.moved) {
-          icon.dataset.suppressClickUntil = String(Date.now() + 800);
+          const suppressUntil = String(Date.now() + 800);
+          dragState.items.forEach(function (item) {
+            item.el.dataset.suppressClickUntil = suppressUntil;
+          });
         }
       });
 
       icon.addEventListener('pointerdown', function (e) {
         if (e.button !== 0 && e.pointerType === 'mouse') return;
-        const rect = icon.getBoundingClientRect();
+        const isMultiSelected = selectedDesktopIcons.has(icon.id) && selectedDesktopIcons.size > 1;
+        const targets = isMultiSelected
+          ? getDesktopIcons().filter(function (el) { return selectedDesktopIcons.has(el.id); })
+          : [icon];
+        const items = targets.map(function (el) {
+          const r = el.getBoundingClientRect();
+          return {
+            el: el,
+            originLeft: r.left,
+            originTop: r.top,
+            width: r.width || 74,
+            height: r.height || 66
+          };
+        });
         icon.dataset.suppressClickUntil = '0';
         try {
           icon.setPointerCapture(e.pointerId);
@@ -5525,8 +7868,7 @@
           pointerId: e.pointerId,
           startX: e.clientX,
           startY: e.clientY,
-          originLeft: rect.left,
-          originTop: rect.top,
+          items: items,
           moved: false
         };
         window.addEventListener('pointermove', onPointerMove);
@@ -5552,6 +7894,7 @@
 
   function wireEvents() {
     initDesktopIconDrag();
+    initDesktopMarqueeSelection();
     initPaletteWindowDrag();
     const mainWinCtrl = initMainWindowDragAndResize();
 
@@ -5665,52 +8008,57 @@
       dom.winFrame.style.height = paddedRect.height + 'px';
     };
 
+    const openAppsHubWindow = function (sourceEl) {
+      if (!dom.winFrame) return;
+      if (dom.palettePanel && !dom.palettePanel.hidden) {
+        setPaletteOpen(false);
+      }
+      if (dom.winFrame.classList.contains('is-closed')) {
+        if (cancelMinimizeAnim) {
+          cancelMinimizeAnim();
+          cancelMinimizeAnim = null;
+        }
+        dom.winFrame.classList.remove('is-closed', 'is-minimized', 'is-restoring-hidden');
+        dom.winMinimize.setAttribute('aria-pressed', 'false');
+        centerMainWindowWithPadding();
+        animateWindowRestore({
+          frame: dom.winFrame,
+          targetBtn: sourceEl || dom.desktopIconApps,
+          titleText: 'carn.si/apps',
+          iconNode: appsTitleGlyph,
+          setCancel: function (fn) { cancelMinimizeAnim = fn; },
+          clearCancel: function (fn) { if (cancelMinimizeAnim === fn) cancelMinimizeAnim = null; },
+          onPrepare: function () {
+            focusWindow('apps');
+            syncTaskbarWindows();
+          },
+          onRevealed: function () {
+            focusWindow('apps');
+            syncTaskbarWindows();
+            schedulePendingPreviewsAfterPaint();
+            requestAnimationFrame(updateAllPreviewScales);
+          }
+        });
+        return;
+      }
+      if (dom.winFrame.classList.contains('is-minimized')) {
+        centerMainWindowWithPadding();
+        setMainMinimized(false);
+        return;
+      }
+      centerMainWindowWithPadding();
+      focusWindow('apps');
+      requestAnimationFrame(updateAllPreviewScales);
+    };
+    openAppsHubWindowFn = openAppsHubWindow;
+
     if (dom.desktopIconApps) {
       dom.desktopIconApps.addEventListener('click', function (e) {
         if (e.defaultPrevented || Date.now() < Number(dom.desktopIconApps.dataset.suppressClickUntil || 0)) {
           e.preventDefault();
           return;
         }
-        if (!dom.winFrame) return;
-        if (dom.palettePanel && !dom.palettePanel.hidden) {
-          setPaletteOpen(false);
-        }
-        if (dom.winFrame.classList.contains('is-closed')) {
-          if (cancelMinimizeAnim) {
-            cancelMinimizeAnim();
-            cancelMinimizeAnim = null;
-          }
-          dom.winFrame.classList.remove('is-closed', 'is-minimized', 'is-restoring-hidden');
-          dom.winMinimize.setAttribute('aria-pressed', 'false');
-          centerMainWindowWithPadding();
-          animateWindowRestore({
-            frame: dom.winFrame,
-            targetBtn: dom.desktopIconApps,
-            titleText: 'carn.si/apps',
-            iconNode: appsTitleGlyph,
-            setCancel: function (fn) { cancelMinimizeAnim = fn; },
-            clearCancel: function (fn) { if (cancelMinimizeAnim === fn) cancelMinimizeAnim = null; },
-            onPrepare: function () {
-              focusWindow('apps');
-              syncTaskbarWindows();
-            },
-            onRevealed: function () {
-              focusWindow('apps');
-              syncTaskbarWindows();
-              schedulePendingPreviewsAfterPaint();
-              requestAnimationFrame(updateAllPreviewScales);
-            }
-          });
-          return;
-        }
-        if (dom.winFrame.classList.contains('is-minimized')) {
-          centerMainWindowWithPadding();
-          setMainMinimized(false);
-          return;
-        }
-        centerMainWindowWithPadding();
-        focusWindow('apps');
-        requestAnimationFrame(updateAllPreviewScales);
+        openAppsHubWindow(dom.desktopIconApps);
       });
     }
 
@@ -5763,6 +8111,13 @@
         return;
       }
 
+      if (data.type === 'carnsi-vm-exit') {
+        if (typeof sourceWin.closeWindow === 'function') {
+          sourceWin.closeWindow();
+        }
+        return;
+      }
+
       if (data.type !== 'carnsi-shell-action') return;
 
       switch (data.action) {
@@ -5774,6 +8129,30 @@
           break;
         case 'vm':
           spawnLinuxVmWindow();
+          break;
+        case 'style-cmd':
+          handleStyleCommand(data.subcmd, data.args)
+            .then(function (res) {
+              if (e.source && typeof e.source.postMessage === 'function') {
+                e.source.postMessage(
+                  { type: 'carnsi-shell-reply', reqId: data.reqId, ok: res.ok, lines: res.lines },
+                  '*'
+                );
+              }
+            })
+            .catch(function (err) {
+              if (e.source && typeof e.source.postMessage === 'function') {
+                e.source.postMessage(
+                  {
+                    type: 'carnsi-shell-reply',
+                    reqId: data.reqId,
+                    ok: false,
+                    lines: [err && err.message ? err.message : String(err)]
+                  },
+                  '*'
+                );
+              }
+            });
           break;
         case 'vm-cmd':
           handleVmCommand(data.subcmd, data.args)
@@ -5856,7 +8235,7 @@
         if (actionBtn) {
           const action = actionBtn.getAttribute('data-action');
           closeAllMenus();
-          handleMenuAction(action);
+          handleMenuAction(action, 'mobile');
         }
       });
     }
@@ -5992,22 +8371,39 @@
 
     document.querySelectorAll('.palette-color-input[data-palette-var]').forEach(function (inp) {
       inp.addEventListener('input', function () {
-        applyPalette(getActivePalette(), true, activeAppStyle);
-      });
-    });
-
-    document.querySelectorAll('[data-palette-preset]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        const presetKey = btn.getAttribute('data-palette-preset');
-        const preset = PALETTE_PRESETS[presetKey];
-        if (preset) {
-          applyPalette(preset, true, presetKey);
+        if (paletteTarget === 'mobile') {
+          applyMobilePalette(getActivePalette(), true, activeMobileStyle);
+        } else {
+          applyPalette(getActivePalette(), true, activeAppStyle);
         }
       });
     });
 
+    const palettePresetsEl = document.querySelector('.palette-presets');
+    if (palettePresetsEl) {
+      palettePresetsEl.addEventListener('click', function (e) {
+        const btn = e.target.closest('[data-palette-preset]');
+        if (!btn) return;
+        const presetKey = btn.getAttribute('data-palette-preset');
+        const preset = getStylePalette(presetKey);
+        if (preset) {
+          if (paletteTarget === 'mobile') {
+            applyMobilePalette(preset, true, presetKey);
+          } else {
+            applyPalette(preset, true, presetKey);
+          }
+        }
+      });
+    }
+
     if (dom.paletteResetBtn) {
-      dom.paletteResetBtn.addEventListener('click', resetPalette);
+      dom.paletteResetBtn.addEventListener('click', function () {
+        if (paletteTarget === 'mobile') {
+          resetMobilePalette();
+        } else {
+          resetPalette();
+        }
+      });
     }
 
     // Filter & sort controls
@@ -6035,6 +8431,7 @@
           closeAllMenus();
           renderTable();
           renderSteppedTelemetryChart();
+          renderDesktopAppIcons();
           return;
         }
         const dirBtn = e.target.closest('[data-sort-dir]');
@@ -6043,6 +8440,7 @@
           closeAllMenus();
           renderTable();
           renderSteppedTelemetryChart();
+          renderDesktopAppIcons();
         }
       });
     }
@@ -6076,6 +8474,11 @@
 
     if (dom.actionOpenTab) {
       dom.actionOpenTab.addEventListener('click', function () {
+        if (state.selectedSlug) {
+          recordAppUse(state.selectedSlug);
+          renderTable();
+          renderInspector();
+        }
         closeAllMenus();
       });
     }
@@ -6102,8 +8505,19 @@
         return;
       }
 
-      // Let direct anchor clicks navigate normally
-      if (e.target.closest('a')) return;
+      // Let direct anchor clicks navigate normally (and track app opens)
+      const directLink = e.target.closest('a');
+      if (directLink) {
+        if (directLink.classList.contains('app-title-link')) {
+          const linkCard = directLink.closest('.app-card[data-slug]');
+          if (linkCard) {
+            recordAppUse(linkCard.getAttribute('data-slug'));
+            renderTable();
+            renderInspector();
+          }
+        }
+        return;
+      }
 
       const card = e.target.closest('.app-card[data-slug]');
       if (!card) return;
@@ -6193,14 +8607,22 @@
         winRecord.frame.style.width = mobileRect.width + 'px';
         winRecord.frame.style.height = mobileRect.height + 'px';
       });
-      fitMobileAppGrid(dom.mobileAppsGrid, dom.mobileAppsGrid);
+      if (mainMobilePager) {
+        mainMobilePager.fit();
+      } else {
+        fitMobileAppGrid(dom.mobileAppsGrid, dom.mobileAppsGrid);
+      }
     });
     if (typeof ResizeObserver === 'function' && dom.taskbarWindows) {
       new ResizeObserver(updateTaskbarCompaction).observe(dom.taskbarWindows);
     }
     if (typeof ResizeObserver === 'function' && dom.mobileAppsGrid) {
       new ResizeObserver(function () {
-        fitMobileAppGrid(dom.mobileAppsGrid, dom.mobileAppsGrid);
+        if (mainMobilePager) {
+          mainMobilePager.fit();
+        } else {
+          fitMobileAppGrid(dom.mobileAppsGrid, dom.mobileAppsGrid);
+        }
       }).observe(dom.mobileAppsGrid);
     }
     window.addEventListener('online', renderClientBrowserInfo);
@@ -6271,8 +8693,38 @@
       }
     };
 
-    // Keyboard shortcuts: "Tab" cycles taskbar windows / shell menu, "/" focuses filter, "Escape" closes menus and modals
+    // Keyboard shortcuts: "Tab" cycles taskbar windows / shell menu, "Enter" opens selected desktop objects, "/" focuses filter, "Escape" closes menus and modals
     document.addEventListener('keydown', function (e) {
+      if (
+        e.key === 'Enter' &&
+        !e.ctrlKey &&
+        !e.metaKey &&
+        !e.altKey &&
+        selectedDesktopIcons.size > 0
+      ) {
+        const isMobile = window.matchMedia && window.matchMedia('(max-width: 640px)').matches;
+        const activeEl = document.activeElement;
+        const tag = activeEl && activeEl.tagName ? activeEl.tagName : '';
+        const isTypingField =
+          tag === 'INPUT' ||
+          tag === 'TEXTAREA' ||
+          tag === 'SELECT' ||
+          Boolean(activeEl && activeEl.isContentEditable);
+        const modalOpen =
+          (dom.aboutPanel && !dom.aboutPanel.hidden) ||
+          (dom.palettePanel && !dom.palettePanel.hidden);
+        const hasOpenMenu = Boolean(
+          (dom.taskbarShellMenu && !dom.taskbarShellMenu.hidden) ||
+          document.querySelector('.menu-dropdown:not([hidden])')
+        );
+
+        if (!isMobile && !isTypingField && !modalOpen && !hasOpenMenu) {
+          e.preventDefault();
+          openSelectedDesktopIcons();
+          return;
+        }
+      }
+
       if (e.key === 'Tab' && !e.ctrlKey && !e.metaKey && !e.altKey) {
         const isMobile = window.matchMedia && window.matchMedia('(max-width: 640px)').matches;
         const activeEl = document.activeElement;
@@ -6358,7 +8810,7 @@
     });
   }
 
-  function handleMenuAction(action) {
+  function handleMenuAction(action, source) {
     switch (action) {
       case 'rescan':
         scanApplications(false);
@@ -6393,9 +8845,12 @@
       case 'toggle-about':
         setAboutOpen(dom.aboutPanel.hidden);
         break;
-      case 'toggle-palette':
-        setPaletteOpen(dom.palettePanel ? dom.palettePanel.hidden : false);
+      case 'toggle-palette': {
+        const nextTarget = source === 'mobile' ? 'mobile' : 'desktop';
+        const shouldOpen = dom.palettePanel ? (dom.palettePanel.hidden || paletteTarget !== nextTarget) : false;
+        setPaletteOpen(shouldOpen, nextTarget);
         break;
+      }
       default:
         break;
     }
@@ -6756,8 +9211,60 @@
   }
 
   document.addEventListener('DOMContentLoaded', function () {
+    if (dom.contextMenu) {
+      document.addEventListener('contextmenu', function (e) {
+        if (e.target && e.target.closest && e.target.closest('input, textarea, [contenteditable="true"]')) {
+          return;
+        }
+        e.preventDefault();
+        closeAllMenus();
+        renderSortMenu();
+
+        dom.contextMenu.classList.remove('is-flip-x', 'is-flip-y');
+        dom.contextMenu.hidden = false;
+
+        const menuRect = dom.contextMenu.getBoundingClientRect();
+        const pad = 4;
+        const maxX = Math.max(pad, window.innerWidth - menuRect.width - pad);
+        const maxY = Math.max(pad, window.innerHeight - menuRect.height - pad);
+        const x = Math.min(Math.max(e.clientX, pad), maxX);
+        const y = Math.min(Math.max(e.clientY, pad), maxY);
+        dom.contextMenu.style.left = x + 'px';
+        dom.contextMenu.style.top = y + 'px';
+
+        // Flip submenu if it would overflow the right/bottom viewport edges
+        if (x + menuRect.width + 135 > window.innerWidth) {
+          dom.contextMenu.classList.add('is-flip-x');
+        }
+        if (y + 110 > window.innerHeight) {
+          dom.contextMenu.classList.add('is-flip-y');
+        }
+      });
+
+      dom.contextMenu.addEventListener('click', function (e) {
+        const keyBtn = e.target.closest('[data-context-sort-key]');
+        if (!keyBtn) return;
+        e.stopPropagation();
+        const nextKey = keyBtn.getAttribute('data-context-sort-key') || 'name';
+        if (state.sortKey === nextKey) {
+          state.sortDir = state.sortDir === 'desc' ? 'asc' : 'desc';
+        } else {
+          state.sortKey = nextKey;
+          state.sortDir = (nextKey === 'uses' || nextKey === 'size') ? 'desc' : 'asc';
+        }
+        closeAllMenus();
+        renderTable();
+        renderSteppedTelemetryChart();
+        renderDesktopAppIcons();
+        addLog('Sorted apps by ' + state.sortKey + ' (' + state.sortDir + ')');
+      });
+    }
+
     initTopScrollGuard();
+    loadCustomStyles();
     loadSavedPalette();
+    loadSavedMobilePalette();
+    loadAppUses();
     wireEvents();
     syncTaskbarWindows();
     initTaskbarClock();

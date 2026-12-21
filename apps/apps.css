@@ -56,7 +56,9 @@ body::before {
   background-size: 144px 144px;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
-  opacity: 0.42;
+  filter: var(--d-bg-filter, none);
+  mix-blend-mode: var(--d-bg-blend, normal);
+  opacity: var(--d-bg-opacity, 0.42);
 }
 
 /* Classic 1996 default blue unvisited / purple visited links */
@@ -478,13 +480,82 @@ body.is-window-interacting iframe {
   min-height: 0;
   height: 100%;
   overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.mobile-apps-pager {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  overflow: hidden;
+  position: relative;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.mobile-apps-pager.is-swipeable {
+  cursor: grab;
+}
+
+.mobile-apps-pager.is-dragging {
+  cursor: grabbing;
+}
+
+.mobile-apps-track {
+  display: flex;
+  flex-direction: row;
+  width: 100%;
+  height: 100%;
+  will-change: transform;
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mobile-apps-pager.is-dragging .mobile-apps-track {
+  transition: none;
+}
+
+.mobile-apps-page {
+  flex: 0 0 100%;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
   display: grid;
-  grid-template-columns: repeat(var(--mobile-cols, 3), minmax(0, 1fr));
-  grid-template-rows: repeat(var(--mobile-rows, 1), minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(3, minmax(0, 1fr));
   gap: var(--mobile-gap-y, 12px) var(--mobile-gap-x, 10px);
   align-items: center;
   justify-items: center;
   padding: 2px;
+}
+
+.mobile-page-dots {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 2px 0;
+}
+
+.mobile-page-dots[hidden] {
+  display: none;
+}
+
+.mobile-page-dot {
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border: 1px solid var(--d-border);
+  background: var(--d-surface);
+  cursor: pointer;
+}
+
+.mobile-page-dot.is-active {
+  background: var(--d-accent);
+  border-color: var(--d-accent);
 }
 
 .phone-sim-screen .mobile-app-tile,
@@ -644,7 +715,8 @@ body.is-window-interacting iframe {
   background: #000000;
 }
 
-.code-win-toolbar {
+.code-win-toolbar,
+.preview-win-toolbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -660,7 +732,8 @@ body.is-window-interacting iframe {
   outline: 1px solid var(--d-border);
 }
 
-.code-win-meta {
+.code-win-meta,
+.preview-win-meta {
   font-size: 11.5px;
   color: var(--d-text);
   overflow: hidden;
@@ -668,10 +741,382 @@ body.is-window-interacting iframe {
   white-space: nowrap;
 }
 
-.code-win-actions {
+.code-win-actions,
+.preview-win-actions {
   display: flex;
   align-items: center;
   gap: 6px;
+}
+
+.preview-win-well {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  background: var(--d-surface);
+  color: var(--d-text);
+  border-top: 2px solid var(--d-border);
+  border-left: 2px solid var(--d-border);
+  border-right: 2px solid #ffffff;
+  border-bottom: 2px solid #ffffff;
+  outline: 1px solid var(--d-border);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.preview-stats-bar {
+  font-size: 11px;
+  color: var(--d-muted);
+  padding: 5px 8px;
+  background: var(--d-surface2);
+  border: 1px solid var(--d-border);
+}
+
+.preview-section-title {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--d-muted);
+  margin-top: 4px;
+}
+
+.preview-error-banner {
+  font-size: 12px;
+  padding: 8px 10px;
+  background: rgba(200, 40, 40, 0.12);
+  color: #a40000;
+  border: 1px solid #a40000;
+}
+
+.preview-code-well {
+  overflow: auto;
+  background: #0b0e14;
+  color: #e6edf3;
+  border: 1px solid var(--d-border);
+  padding: 8px 0;
+}
+
+.preview-md {
+  max-width: 78ch;
+  line-height: 1.55;
+  font-size: 13.5px;
+  color: var(--d-text);
+}
+
+.preview-md h1,
+.preview-md h2,
+.preview-md h3,
+.preview-md h4,
+.preview-md h5,
+.preview-md h6 {
+  margin: 0.9em 0 0.4em;
+  line-height: 1.25;
+  font-weight: 700;
+}
+
+.preview-md h1 {
+  font-size: 1.55em;
+  border-bottom: 1px solid var(--d-border);
+  padding-bottom: 0.25em;
+}
+
+.preview-md h2 {
+  font-size: 1.3em;
+  border-bottom: 1px dashed var(--d-border);
+  padding-bottom: 0.2em;
+}
+
+.preview-md h3 { font-size: 1.12em; }
+.preview-md h4 { font-size: 1em; }
+.preview-md h5 { font-size: 0.92em; color: var(--d-muted); }
+.preview-md h6 { font-size: 0.85em; color: var(--d-muted); }
+
+.preview-md > :first-child {
+  margin-top: 0;
+}
+
+.preview-md-p,
+.preview-text-p {
+  margin: 0 0 0.75em;
+}
+
+.preview-text-prose {
+  max-width: 82ch;
+  line-height: 1.6;
+  font-size: 13.5px;
+  white-space: pre-wrap;
+}
+
+.preview-md-list {
+  margin: 0 0 0.85em 1.4em;
+  padding: 0;
+}
+
+.preview-md-list li {
+  margin-bottom: 0.25em;
+}
+
+.preview-md-task {
+  list-style: none;
+  margin-left: -1.2em;
+}
+
+.preview-md-quote {
+  margin: 0 0 0.85em;
+  padding: 6px 12px;
+  border-left: 3px solid var(--d-accent);
+  background: var(--d-surface2);
+  color: var(--d-text);
+}
+
+.preview-md-inline-code {
+  font-family: var(--d-font-mono);
+  font-size: 0.9em;
+  padding: 1px 4px;
+  background: var(--d-surface2);
+  border: 1px solid var(--d-border);
+}
+
+.preview-md-link {
+  color: var(--d-accent);
+  text-decoration: underline;
+  word-break: break-word;
+}
+
+.preview-md-img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+  margin: 6px 0;
+  border: 1px solid var(--d-border);
+}
+
+.preview-md-fence {
+  margin: 0 0 0.9em;
+  border: 1px solid var(--d-border);
+  overflow: hidden;
+}
+
+.preview-md-fence-lang {
+  font-size: 10px;
+  padding: 3px 8px;
+  background: #161b22;
+  color: #8b949e;
+  border-bottom: 1px solid #30363d;
+}
+
+.preview-md-fence .preview-code-well {
+  border: none;
+}
+
+.preview-md hr {
+  border: none;
+  border-top: 1px solid var(--d-border);
+  margin: 1em 0;
+}
+
+.preview-tree-wrap {
+  background: #0b0e14;
+  color: #e6edf3;
+  border: 1px solid var(--d-border);
+  padding: 10px 12px;
+  font-size: 12px;
+  line-height: 1.5;
+  overflow: auto;
+}
+
+.preview-tree-branch {
+  margin: 1px 0;
+}
+
+.preview-tree-summary {
+  cursor: pointer;
+  user-select: none;
+  list-style: disclosure-closed inside;
+}
+
+.preview-tree-branch[open] > .preview-tree-summary {
+  list-style-type: disclosure-open;
+}
+
+.preview-tree-children {
+  padding-left: 18px;
+  border-left: 1px dashed rgba(255, 255, 255, 0.14);
+  margin-left: 5px;
+}
+
+.preview-tree-leaf {
+  padding: 1px 0 1px 14px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.preview-tree-key { color: #79c0ff; }
+.preview-tree-str { color: #a5d6ff; }
+.preview-tree-num { color: #f2cc60; }
+.preview-tree-bool { color: #ff7b72; font-weight: 600; }
+.preview-tree-null { color: #8b949e; font-style: italic; }
+.preview-tree-meta { color: #8b949e; font-style: italic; }
+
+.preview-table-wrap {
+  overflow: auto;
+  border: 1px solid var(--d-border);
+}
+
+.preview-data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  text-align: left;
+}
+
+.preview-data-table th,
+.preview-data-table td {
+  padding: 5px 8px;
+  border-bottom: 1px solid var(--d-border);
+  border-right: 1px solid var(--d-border);
+  vertical-align: top;
+}
+
+.preview-data-table th {
+  position: sticky;
+  top: 0;
+  background: var(--d-surface2);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.preview-data-table tr:nth-child(even) td {
+  background: rgba(128, 128, 128, 0.06);
+}
+
+.preview-table-idx {
+  width: 36px;
+  text-align: right;
+  color: var(--d-muted);
+  font-family: var(--d-font-mono);
+  user-select: none;
+}
+
+.preview-swatch-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+  gap: 8px;
+}
+
+.preview-swatch-card {
+  border: 1px solid var(--d-border);
+  background: var(--d-surface2);
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.preview-swatch-chip {
+  height: 36px;
+  border: 1px solid rgba(0, 0, 0, 0.25);
+  background-image:
+    linear-gradient(45deg, rgba(128, 128, 128, 0.16) 25%, transparent 25%),
+    linear-gradient(-45deg, rgba(128, 128, 128, 0.16) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, rgba(128, 128, 128, 0.16) 75%),
+    linear-gradient(-45deg, transparent 75%, rgba(128, 128, 128, 0.16) 75%);
+  background-size: 12px 12px;
+  background-position: 0 0, 0 6px, 6px -6px, -6px 0;
+}
+
+.preview-swatch-label {
+  font-size: 10.5px;
+  color: var(--d-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.preview-inline-swatch {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  margin-right: 6px;
+  vertical-align: -1px;
+  border: 1px solid rgba(0, 0, 0, 0.35);
+}
+
+.preview-outline-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 4px;
+}
+
+.preview-outline-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  padding: 4px 6px;
+  background: var(--d-surface2);
+  border: 1px solid var(--d-border);
+  overflow: hidden;
+}
+
+.preview-outline-kind {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 1px 4px;
+  background: var(--d-accent);
+  color: #ffffff;
+  flex: 0 0 auto;
+}
+
+.preview-outline-name {
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.preview-outline-line {
+  flex: 0 0 auto;
+  color: var(--d-muted);
+  font-size: 10.5px;
+}
+
+.preview-image-stage {
+  flex: 1 1 auto;
+  min-height: 220px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  border: 1px solid var(--d-border);
+  background-color: #d8d8d8;
+  background-image:
+    linear-gradient(45deg, #c2c2c2 25%, transparent 25%),
+    linear-gradient(-45deg, #c2c2c2 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #c2c2c2 75%),
+    linear-gradient(-45deg, transparent 75%, #c2c2c2 75%);
+  background-size: 16px 16px;
+  background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+  overflow: auto;
+}
+
+.preview-image-el {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+}
+
+.preview-video-el {
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.preview-audio-el {
+  width: min(460px, 100%);
 }
 
 .code-win-well {
@@ -1088,6 +1533,24 @@ body.is-window-interacting iframe {
   top: -2px;
   left: 100%;
   min-width: 120px;
+}
+
+.context-menu {
+  position: fixed;
+  top: 0;
+  left: 0;
+  min-width: 150px;
+  z-index: 950;
+}
+
+.context-menu.is-flip-x .menu-submenu {
+  left: auto;
+  right: 100%;
+}
+
+.context-menu.is-flip-y .menu-submenu {
+  top: auto;
+  bottom: -2px;
 }
 
 .menu-sep {
@@ -2315,10 +2778,26 @@ button.retro-tag-btn.is-active {
 }
 
 .desktop-icon:hover .desktop-icon-label,
-.desktop-icon:focus-visible .desktop-icon-label {
+.desktop-icon:focus-visible .desktop-icon-label,
+.desktop-icon.is-selected .desktop-icon-label {
   background: var(--d-accent);
   color: #ffffff;
   border-color: var(--d-accent);
+}
+
+.desktop-icon.is-selected .desktop-icon-art {
+  outline: 2px solid var(--d-accent);
+  outline-offset: 2px;
+  background: var(--d-surface2);
+}
+
+.desktop-marquee {
+  position: fixed;
+  z-index: 9;
+  pointer-events: none;
+  border: 1px dashed var(--d-accent);
+  background: rgba(0, 0, 238, 0.14);
+  background: color-mix(in srgb, var(--d-accent) 18%, transparent);
 }
 
 .desktop-icon:active .desktop-icon-art {
@@ -2430,13 +2909,9 @@ button.retro-tag-btn.is-active {
     flex: 1;
     min-height: 0;
     overflow: hidden;
-    display: grid;
-    grid-template-columns: repeat(var(--mobile-cols, 3), minmax(0, 1fr));
-    grid-template-rows: repeat(var(--mobile-rows, 1), minmax(0, 1fr));
-    gap: var(--mobile-gap-y, 12px) var(--mobile-gap-x, 10px);
-    align-items: center;
-    justify-items: center;
-    padding: 2px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
   }
 
   .mobile-app-tile,
@@ -2648,384 +3123,374 @@ body.is-apps-loading .mobile-apps-grid {
    Style Box Formats (1996 Classic keeps default square 3D beveled format)
    ========================================================================== */
 
-/* Midnight Slate — Smooth Modern Rounded Card OS */
-html[data-app-style="midnight"] .retro-win-frame:not(.is-mobile-view),
-html[data-app-style="midnight"] .cal-win,
-html[data-app-style="midnight"] .cal-popup {
-  padding: 0;
-  border: 1px solid var(--d-border);
-  border-radius: 14px;
-  background: var(--d-surface);
-  box-shadow:
-    0 14px 36px rgba(2, 6, 23, 0.55),
-    0 0 0 1px rgba(56, 189, 248, 0.14);
+/* Architectural Cyan Blueprint — Cyanotype Drafting Sheet & Grid */
+html[data-app-style="blueprint"] {
+  --d-font-head: 'IBM Plex Mono', monospace;
+  --d-font-body: 'IBM Plex Mono', monospace;
+  --d-font-mono: 'IBM Plex Mono', monospace;
+  --d-radius: 0px;
+  --d-shadow: none;
+  --d-bg-filter: grayscale(1) invert(1) sepia(1) saturate(3.6) hue-rotate(165deg) brightness(2.3) contrast(1.35);
+  --d-bg-blend: screen;
+  --d-bg-opacity: 0.45;
 }
 
-html[data-app-style="midnight"] .retro-win-frame:not(.is-mobile-view) > .retro-win {
-  border: 0;
-  border-radius: inherit;
+html[data-app-style="blueprint"] body {
+  background-color: var(--d-bg);
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.12) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.12) 1px, transparent 1px),
+    linear-gradient(to right, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+  background-size: 100px 100px, 100px 100px, 20px 20px, 20px 20px;
+}
+
+html[data-app-style="blueprint"] .retro-win-frame:not(.is-mobile-view),
+html[data-app-style="blueprint"] .cal-win,
+html[data-app-style="blueprint"] .cal-popup,
+html[data-app-style="blueprint"] .cal-day-popup {
+  padding: 0;
+  border: 2px solid var(--d-border);
+  border-radius: 0px;
+  background: var(--d-surface);
   box-shadow: none;
 }
 
-html[data-app-style="midnight"] .retro-win-frame:not(.is-mobile-view) .retro-titlebar,
-html[data-app-style="midnight"] .cal-win-bar {
-  border-radius: 13px 13px 0 0;
+html[data-app-style="blueprint"] .retro-win-frame:not(.is-mobile-view) > .retro-win {
+  border: 0;
+  border-radius: 0px;
+  box-shadow: none;
+}
+
+html[data-app-style="blueprint"] .retro-win-frame:not(.is-mobile-view) .retro-titlebar,
+html[data-app-style="blueprint"] .cal-win-bar {
+  background: var(--d-surface2);
+  color: var(--d-text);
+  border-bottom: 2px solid var(--d-border);
+  border-radius: 0px;
+  padding: 5px 10px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+html[data-app-style="blueprint"] .retro-win-frame:not(.is-mobile-view) .retro-statusbar {
+  background: var(--d-surface2);
+  border-top: 2px solid var(--d-border);
+  border-radius: 0px;
+  padding: 4px 10px;
+}
+
+html[data-app-style="blueprint"] .win-ctrl-btn,
+html[data-app-style="blueprint"] .win-ctrl-btn:visited {
+  border: 1px solid var(--d-border);
+  border-radius: 0px;
+  background: var(--d-surface);
+  color: var(--d-text);
+}
+
+html[data-app-style="blueprint"] .win-ctrl-btn:hover {
+  border-color: var(--d-accent);
+  color: var(--d-accent);
+}
+
+html[data-app-style="blueprint"] .win-ctrl-btn:active,
+html[data-app-style="blueprint"] .win-ctrl-btn[aria-pressed="true"] {
+  border: 1px solid var(--d-accent2);
+  background: var(--d-bg);
+  color: var(--d-accent2);
+}
+
+html[data-app-style="blueprint"] .retro-inset,
+html[data-app-style="blueprint"] .retro-toolbar,
+html[data-app-style="blueprint"] .app-card,
+html[data-app-style="blueprint"] .menu-dropdown,
+html[data-app-style="blueprint"] .code-win-toolbar,
+html[data-app-style="blueprint"] .preview-win-toolbar,
+html[data-app-style="blueprint"] .apps-loading-card {
+  border: 1px solid var(--d-border);
+  outline: none;
+  border-radius: 0px;
+  box-shadow: none;
+}
+
+html[data-app-style="blueprint"] .app-card {
+  background: var(--d-surface);
+}
+
+html[data-app-style="blueprint"] .app-card.is-selected {
+  border-color: var(--d-accent);
+  outline: 2px solid var(--d-accent);
+  outline-offset: -2px;
+  box-shadow: none;
+}
+
+html[data-app-style="blueprint"] .app-card.is-mounted {
+  border-top: 3px solid var(--d-accent2);
+}
+
+html[data-app-style="blueprint"] .app-card-media {
+  border-radius: 0px;
+  border-bottom: 1px dashed var(--d-border);
+}
+
+html[data-app-style="blueprint"] .retro-btn,
+html[data-app-style="blueprint"] .retro-btn:visited,
+html[data-app-style="blueprint"] .retro-input,
+html[data-app-style="blueprint"] .retro-select,
+html[data-app-style="blueprint"] .ip-reveal-btn,
+html[data-app-style="blueprint"] .taskbar-btn,
+html[data-app-style="blueprint"] .palette-field,
+html[data-app-style="blueprint"] .status-cell,
+html[data-app-style="blueprint"] .runner-url,
+html[data-app-style="blueprint"] .taskbar-tray,
+html[data-app-style="blueprint"] .app-win-frame-well,
+html[data-app-style="blueprint"] .runner-frame-well,
+html[data-app-style="blueprint"] .code-win-well,
+html[data-app-style="blueprint"] .preview-win-well,
+html[data-app-style="blueprint"] .svg-wrap,
+html[data-app-style="blueprint"] .discovery-log {
+  border: 1px solid var(--d-border);
+  outline: none;
+  border-radius: 0px;
+  box-shadow: none;
+}
+
+html[data-app-style="blueprint"] .retro-btn:hover,
+html[data-app-style="blueprint"] .taskbar-btn:hover {
+  border-color: var(--d-accent);
+  color: var(--d-accent);
+}
+
+html[data-app-style="blueprint"] .retro-btn:active,
+html[data-app-style="blueprint"] .retro-btn[aria-pressed="true"],
+html[data-app-style="blueprint"] .taskbar-win-btn.is-active,
+html[data-app-style="blueprint"] .taskbar-shell-btn[aria-expanded="true"],
+html[data-app-style="blueprint"] .ip-reveal-btn[aria-pressed="true"] {
+  border: 1px solid var(--d-accent);
+  background: var(--d-surface2);
+  color: var(--d-accent);
+}
+
+html[data-app-style="blueprint"] .retro-tag {
+  border: 1px solid var(--d-border);
+  border-radius: 0px;
+  color: var(--d-accent2);
+  padding: 1px 6px;
+}
+
+html[data-app-style="blueprint"] .desktop-icon-art {
+  border: 1px solid var(--d-border);
+  outline: none;
+  border-radius: 0px;
+  background: var(--d-surface);
+  box-shadow: none;
+}
+
+html[data-app-style="blueprint"] .desktop-icon:active .desktop-icon-art {
+  border: 1px solid var(--d-accent);
+  background: var(--d-surface2);
+}
+
+html[data-app-style="blueprint"] .desktop-icon.is-selected .desktop-icon-art {
+  border: 2px solid var(--d-accent);
+  box-shadow: none;
+}
+
+html[data-app-style="blueprint"] .desktop-icon-label {
+  border: 1px solid var(--d-border);
+  border-radius: 0px;
+  padding: 1px 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+html[data-app-style="blueprint"] .retro-taskbar {
+  border-top: 2px solid var(--d-border);
+  outline: none;
+  background: var(--d-surface2);
+  box-shadow: none;
+}
+
+/* Minimalism — Reduction to Essentials, Sharp Flat Geometry */
+html[data-app-style="minimalism"] {
+  --d-font-head: 'Space Grotesk', sans-serif;
+  --d-font-body: 'Inter', sans-serif;
+  --d-font-mono: 'JetBrains Mono', monospace;
+  --d-radius: 0px;
+  --d-shadow: none;
+  --d-bg-filter: grayscale(1) invert(1) sepia(1) saturate(4.2) hue-rotate(240deg) brightness(2.2) contrast(1.35);
+  --d-bg-blend: screen;
+  --d-bg-opacity: 0.4;
+}
+
+html[data-app-style="minimalism"] .retro-win-frame:not(.is-mobile-view),
+html[data-app-style="minimalism"] .cal-win,
+html[data-app-style="minimalism"] .cal-popup,
+html[data-app-style="minimalism"] .cal-day-popup {
+  padding: 0;
+  border: 1px solid var(--d-border);
+  border-radius: 0px;
+  background: var(--d-surface);
+  box-shadow: none;
+}
+
+html[data-app-style="minimalism"] .retro-win-frame:not(.is-mobile-view) > .retro-win {
+  border: 0;
+  border-radius: 0px;
+  box-shadow: none;
+}
+
+html[data-app-style="minimalism"] .retro-win-frame:not(.is-mobile-view) .retro-titlebar,
+html[data-app-style="minimalism"] .cal-win-bar {
+  background: var(--d-surface);
+  color: var(--d-text);
+  border-bottom: 1px solid var(--d-border);
+  border-radius: 0px;
+  padding: 8px 14px;
+  font-family: var(--d-font-head);
+}
+
+html[data-app-style="minimalism"] .retro-win-frame:not(.is-mobile-view) .retro-statusbar {
+  background: var(--d-surface);
+  border-top: 1px solid var(--d-border);
+  border-radius: 0px;
   padding: 6px 12px;
 }
 
-html[data-app-style="midnight"] .retro-win-frame:not(.is-mobile-view) .retro-statusbar {
-  border-radius: 0 0 13px 13px;
-  padding: 6px 10px;
-}
-
-html[data-app-style="midnight"] .win-ctrl-btn,
-html[data-app-style="midnight"] .win-ctrl-btn:visited {
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.12);
-  color: #ffffff;
-}
-
-html[data-app-style="midnight"] .win-ctrl-btn:hover {
-  background: rgba(255, 255, 255, 0.22);
-}
-
-html[data-app-style="midnight"] .win-ctrl-btn:active,
-html[data-app-style="midnight"] .win-ctrl-btn[aria-pressed="true"] {
-  border: 1px solid rgba(255, 255, 255, 0.45);
-  background: rgba(255, 255, 255, 0.3);
-}
-
-html[data-app-style="midnight"] .retro-inset,
-html[data-app-style="midnight"] .retro-toolbar,
-html[data-app-style="midnight"] .app-card,
-html[data-app-style="midnight"] .menu-dropdown,
-html[data-app-style="midnight"] .code-win-toolbar,
-html[data-app-style="midnight"] .apps-loading-card {
+html[data-app-style="minimalism"] .win-ctrl-btn,
+html[data-app-style="minimalism"] .win-ctrl-btn:visited {
   border: 1px solid var(--d-border);
-  outline: none;
-  border-radius: 10px;
+  border-radius: 0px;
+  background: transparent;
+  color: var(--d-muted);
 }
 
-html[data-app-style="midnight"] .app-card,
-html[data-app-style="midnight"] .menu-dropdown,
-html[data-app-style="midnight"] .apps-loading-card {
-  box-shadow: 0 8px 22px rgba(2, 6, 23, 0.4);
+html[data-app-style="minimalism"] .win-ctrl-btn:hover {
+  border-color: var(--d-text);
+  color: var(--d-text);
 }
 
-html[data-app-style="midnight"] .app-card.is-selected {
-  border-color: var(--d-accent);
-  outline: none;
-  box-shadow:
-    0 0 0 2px var(--d-accent),
-    0 10px 24px rgba(2, 6, 23, 0.48);
-}
-
-html[data-app-style="midnight"] .app-card.is-mounted {
-  border-top: 3px solid var(--d-accent);
-}
-
-html[data-app-style="midnight"] .app-card-media {
-  border-radius: 9px 9px 0 0;
-}
-
-html[data-app-style="midnight"] .retro-btn,
-html[data-app-style="midnight"] .retro-btn:visited,
-html[data-app-style="midnight"] .retro-input,
-html[data-app-style="midnight"] .retro-select,
-html[data-app-style="midnight"] .ip-reveal-btn,
-html[data-app-style="midnight"] .taskbar-btn,
-html[data-app-style="midnight"] .palette-field,
-html[data-app-style="midnight"] .status-cell,
-html[data-app-style="midnight"] .runner-url,
-html[data-app-style="midnight"] .taskbar-tray,
-html[data-app-style="midnight"] .app-win-frame-well,
-html[data-app-style="midnight"] .runner-frame-well,
-html[data-app-style="midnight"] .code-win-well,
-html[data-app-style="midnight"] .svg-wrap,
-html[data-app-style="midnight"] .discovery-log {
-  border: 1px solid var(--d-border);
-  outline: none;
-  border-radius: 8px;
-}
-
-html[data-app-style="midnight"] .retro-btn:active,
-html[data-app-style="midnight"] .retro-btn[aria-pressed="true"],
-html[data-app-style="midnight"] .taskbar-win-btn.is-active,
-html[data-app-style="midnight"] .taskbar-shell-btn[aria-expanded="true"],
-html[data-app-style="midnight"] .ip-reveal-btn[aria-pressed="true"] {
+html[data-app-style="minimalism"] .win-ctrl-btn:active,
+html[data-app-style="minimalism"] .win-ctrl-btn[aria-pressed="true"] {
   border: 1px solid var(--d-accent);
-  background: var(--d-surface);
+  background: var(--d-surface2);
   color: var(--d-accent);
 }
 
-html[data-app-style="midnight"] .retro-tag {
-  border-radius: 999px;
-  padding: 1px 7px;
-}
-
-html[data-app-style="midnight"] .desktop-icon-art {
+html[data-app-style="minimalism"] .retro-inset,
+html[data-app-style="minimalism"] .retro-toolbar,
+html[data-app-style="minimalism"] .app-card,
+html[data-app-style="minimalism"] .menu-dropdown,
+html[data-app-style="minimalism"] .code-win-toolbar,
+html[data-app-style="minimalism"] .preview-win-toolbar,
+html[data-app-style="minimalism"] .apps-loading-card {
   border: 1px solid var(--d-border);
   outline: none;
-  border-radius: 12px;
-  box-shadow: 0 6px 16px rgba(2, 6, 23, 0.4);
-}
-
-html[data-app-style="midnight"] .desktop-icon:active .desktop-icon-art {
-  border: 1px solid var(--d-accent);
-  background: var(--d-surface2);
-}
-
-html[data-app-style="midnight"] .desktop-icon-label {
-  border-radius: 999px;
-  padding: 2px 7px;
-}
-
-html[data-app-style="midnight"] .retro-taskbar {
-  border-top: 1px solid var(--d-border);
-  outline: none;
-  box-shadow: 0 -6px 20px rgba(2, 6, 23, 0.45);
-}
-
-html[data-app-style="midnight"] .mobile-status-bar {
-  border: 1px solid var(--d-border);
-  outline: none;
-  border-radius: 14px;
-  box-shadow: 0 6px 18px rgba(2, 6, 23, 0.35);
-}
-
-html[data-app-style="midnight"] .mobile-app-icon {
-  border: 1px solid var(--d-border);
-  outline: none;
-  border-radius: 16px;
-  box-shadow: 0 6px 16px rgba(2, 6, 23, 0.4);
-}
-
-html[data-app-style="midnight"] .mobile-app-tile:active .mobile-app-icon {
-  border: 1px solid var(--d-accent);
-  background: var(--d-surface2);
-}
-
-html[data-app-style="midnight"] .mobile-app-label {
-  border-radius: 999px;
-  padding: 2px 8px;
-}
-
-html[data-app-style="midnight"] .mobile-dock {
-  border: 1px solid var(--d-border);
-  outline: none;
-  border-radius: 16px;
-  box-shadow: 0 8px 24px rgba(2, 6, 23, 0.5);
-}
-
-html[data-app-style="midnight"] .mobile-dock-btn,
-html[data-app-style="midnight"] .mobile-dock-btn:visited {
-  border: 1px solid var(--d-border);
-  outline: none;
-  border-radius: 11px;
-}
-
-html[data-app-style="midnight"] .mobile-dock-btn[aria-expanded="true"],
-html[data-app-style="midnight"] .mobile-dock-btn:active {
-  border: 1px solid var(--d-accent);
-  background: var(--d-surface2);
-}
-
-/* Obsidian Emerald — Asymmetric Diagonal Cut-Corner Cyber/HUD */
-html[data-app-style="emerald"] .retro-win-frame:not(.is-mobile-view),
-html[data-app-style="emerald"] .cal-win,
-html[data-app-style="emerald"] .cal-popup {
-  padding: 0;
-  border: 1px solid var(--d-border);
-  border-radius: 2px 16px 2px 16px;
-  background: var(--d-surface);
-  box-shadow:
-    0 0 0 1px rgba(16, 185, 129, 0.25),
-    0 10px 26px rgba(0, 0, 0, 0.55);
-}
-
-html[data-app-style="emerald"] .retro-win-frame:not(.is-mobile-view) > .retro-win {
-  border: 0;
-  border-radius: inherit;
+  border-radius: 0px;
   box-shadow: none;
 }
 
-html[data-app-style="emerald"] .retro-win-frame:not(.is-mobile-view) .retro-titlebar,
-html[data-app-style="emerald"] .cal-win-bar {
-  border-radius: 1px 15px 0 0;
-  padding: 5px 12px;
-}
-
-html[data-app-style="emerald"] .retro-win-frame:not(.is-mobile-view) .retro-statusbar {
-  border-radius: 0 0 1px 15px;
-  padding: 5px 10px;
-}
-
-html[data-app-style="emerald"] .win-ctrl-btn,
-html[data-app-style="emerald"] .win-ctrl-btn:visited {
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  border-radius: 2px 6px 2px 6px;
-  background: rgba(0, 0, 0, 0.25);
-  color: #ecfdf5;
-}
-
-html[data-app-style="emerald"] .win-ctrl-btn:active,
-html[data-app-style="emerald"] .win-ctrl-btn[aria-pressed="true"] {
-  border: 1px solid #ecfdf5;
-  background: rgba(0, 0, 0, 0.45);
-}
-
-html[data-app-style="emerald"] .retro-inset,
-html[data-app-style="emerald"] .retro-toolbar,
-html[data-app-style="emerald"] .app-card,
-html[data-app-style="emerald"] .menu-dropdown,
-html[data-app-style="emerald"] .code-win-toolbar,
-html[data-app-style="emerald"] .apps-loading-card {
-  border: 1px solid var(--d-border);
-  outline: none;
-  border-radius: 2px 12px 2px 12px;
-}
-
-html[data-app-style="emerald"] .apps-loading-card {
-  border-radius: 2px 16px 2px 16px;
-  box-shadow:
-    0 0 0 1px rgba(16, 185, 129, 0.25),
-    0 10px 26px rgba(0, 0, 0, 0.55);
-}
-
-html[data-app-style="emerald"] .menu-dropdown {
-  box-shadow:
-    0 0 0 1px rgba(16, 185, 129, 0.25),
-    0 10px 26px rgba(0, 0, 0, 0.55);
-}
-
-html[data-app-style="emerald"] .app-card.is-selected {
+html[data-app-style="minimalism"] .app-card.is-selected {
   border-color: var(--d-accent);
-  outline: none;
-  box-shadow:
-    0 0 0 1px var(--d-accent),
-    0 0 14px rgba(16, 185, 129, 0.28);
+  outline: 1px solid var(--d-accent);
+  outline-offset: -1px;
+  box-shadow: none;
 }
 
-html[data-app-style="emerald"] .app-card.is-mounted {
-  border-top: 3px solid var(--d-accent);
+html[data-app-style="minimalism"] .app-card.is-mounted {
+  border-top: 2px solid var(--d-accent);
 }
 
-html[data-app-style="emerald"] .app-card-media {
-  border-radius: 1px 11px 0 0;
+html[data-app-style="minimalism"] .app-card-media {
+  border-radius: 0px;
+  border-bottom: 1px solid var(--d-border);
 }
 
-html[data-app-style="emerald"] .retro-btn,
-html[data-app-style="emerald"] .retro-btn:visited,
-html[data-app-style="emerald"] .retro-input,
-html[data-app-style="emerald"] .retro-select,
-html[data-app-style="emerald"] .ip-reveal-btn,
-html[data-app-style="emerald"] .taskbar-btn,
-html[data-app-style="emerald"] .palette-field,
-html[data-app-style="emerald"] .status-cell,
-html[data-app-style="emerald"] .runner-url,
-html[data-app-style="emerald"] .taskbar-tray,
-html[data-app-style="emerald"] .app-win-frame-well,
-html[data-app-style="emerald"] .runner-frame-well,
-html[data-app-style="emerald"] .code-win-well,
-html[data-app-style="emerald"] .svg-wrap,
-html[data-app-style="emerald"] .discovery-log {
+html[data-app-style="minimalism"] .retro-btn,
+html[data-app-style="minimalism"] .retro-btn:visited,
+html[data-app-style="minimalism"] .retro-input,
+html[data-app-style="minimalism"] .retro-select,
+html[data-app-style="minimalism"] .ip-reveal-btn,
+html[data-app-style="minimalism"] .taskbar-btn,
+html[data-app-style="minimalism"] .palette-field,
+html[data-app-style="minimalism"] .status-cell,
+html[data-app-style="minimalism"] .runner-url,
+html[data-app-style="minimalism"] .taskbar-tray,
+html[data-app-style="minimalism"] .app-win-frame-well,
+html[data-app-style="minimalism"] .runner-frame-well,
+html[data-app-style="minimalism"] .code-win-well,
+html[data-app-style="minimalism"] .preview-win-well,
+html[data-app-style="minimalism"] .svg-wrap,
+html[data-app-style="minimalism"] .discovery-log {
   border: 1px solid var(--d-border);
   outline: none;
-  border-radius: 2px 8px 2px 8px;
+  border-radius: 0px;
+  box-shadow: none;
 }
 
-html[data-app-style="emerald"] .retro-btn:active,
-html[data-app-style="emerald"] .retro-btn[aria-pressed="true"],
-html[data-app-style="emerald"] .taskbar-win-btn.is-active,
-html[data-app-style="emerald"] .taskbar-shell-btn[aria-expanded="true"],
-html[data-app-style="emerald"] .ip-reveal-btn[aria-pressed="true"] {
+html[data-app-style="minimalism"] .retro-btn:hover,
+html[data-app-style="minimalism"] .taskbar-btn:hover {
+  border-color: var(--d-text);
+  color: var(--d-text);
+}
+
+html[data-app-style="minimalism"] .retro-btn:active,
+html[data-app-style="minimalism"] .retro-btn[aria-pressed="true"],
+html[data-app-style="minimalism"] .taskbar-win-btn.is-active,
+html[data-app-style="minimalism"] .taskbar-shell-btn[aria-expanded="true"],
+html[data-app-style="minimalism"] .ip-reveal-btn[aria-pressed="true"] {
   border: 1px solid var(--d-accent);
-  background: var(--d-surface);
+  background: var(--d-surface2);
   color: var(--d-accent);
-  box-shadow: 0 0 8px rgba(16, 185, 129, 0.28);
 }
 
-html[data-app-style="emerald"] .retro-tag {
-  border-radius: 2px 6px 2px 6px;
+html[data-app-style="minimalism"] .retro-tag {
+  border: 1px solid var(--d-border);
+  border-radius: 0px;
   padding: 1px 6px;
 }
 
-html[data-app-style="emerald"] .desktop-icon-art {
+html[data-app-style="minimalism"] .desktop-icon-art {
   border: 1px solid var(--d-border);
   outline: none;
-  border-radius: 2px 12px 2px 12px;
-  box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.22);
+  border-radius: 0px;
+  background: var(--d-surface);
+  box-shadow: none;
 }
 
-html[data-app-style="emerald"] .desktop-icon:active .desktop-icon-art {
+html[data-app-style="minimalism"] .desktop-icon:active .desktop-icon-art {
   border: 1px solid var(--d-accent);
   background: var(--d-surface2);
 }
 
-html[data-app-style="emerald"] .desktop-icon-label {
-  border-radius: 2px 6px 2px 6px;
-  padding: 1px 6px;
+html[data-app-style="minimalism"] .desktop-icon.is-selected .desktop-icon-art {
+  border: 1px solid var(--d-accent);
+  box-shadow: none;
 }
 
-html[data-app-style="emerald"] .retro-taskbar {
+html[data-app-style="minimalism"] .desktop-icon-label {
+  border: 1px solid transparent;
+  border-radius: 0px;
+  padding: 2px 6px;
+}
+
+html[data-app-style="minimalism"] .retro-taskbar {
   border-top: 1px solid var(--d-border);
   outline: none;
-  box-shadow: 0 -2px 18px rgba(16, 185, 129, 0.12);
-}
-
-html[data-app-style="emerald"] .mobile-status-bar {
-  border: 1px solid var(--d-border);
-  outline: none;
-  border-radius: 2px 12px 2px 12px;
-  box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.22);
-}
-
-html[data-app-style="emerald"] .mobile-app-icon {
-  border: 1px solid var(--d-border);
-  outline: none;
-  border-radius: 2px 16px 2px 16px;
-  box-shadow:
-    0 0 0 1px rgba(16, 185, 129, 0.22),
-    0 8px 18px rgba(0, 0, 0, 0.45);
-}
-
-html[data-app-style="emerald"] .mobile-app-tile:active .mobile-app-icon {
-  border: 1px solid var(--d-accent);
-  background: var(--d-surface2);
-}
-
-html[data-app-style="emerald"] .mobile-app-label {
-  border-radius: 2px 6px 2px 6px;
-  padding: 1px 6px;
-}
-
-html[data-app-style="emerald"] .mobile-dock {
-  border: 1px solid var(--d-border);
-  outline: none;
-  border-radius: 2px 16px 2px 16px;
-  box-shadow:
-    0 0 0 1px rgba(16, 185, 129, 0.25),
-    0 10px 26px rgba(0, 0, 0, 0.55);
-}
-
-html[data-app-style="emerald"] .mobile-dock-btn,
-html[data-app-style="emerald"] .mobile-dock-btn:visited {
-  border: 1px solid var(--d-border);
-  outline: none;
-  border-radius: 2px 8px 2px 8px;
-}
-
-html[data-app-style="emerald"] .mobile-dock-btn[aria-expanded="true"],
-html[data-app-style="emerald"] .mobile-dock-btn:active {
-  border: 1px solid var(--d-accent);
-  background: var(--d-surface2);
+  background: var(--d-surface);
+  box-shadow: none;
 }
 
 /* Warm Editorial — Archival Paper / Offset Print & Circular Badges */
+html[data-app-style="editorial"] {
+  --d-bg-filter: grayscale(1) sepia(0.9) hue-rotate(-12deg) saturate(2.8) brightness(0.9);
+  --d-bg-blend: multiply;
+  --d-bg-opacity: 0.48;
+}
 html[data-app-style="editorial"] .retro-win-frame:not(.is-mobile-view),
 html[data-app-style="editorial"] .cal-win,
-html[data-app-style="editorial"] .cal-popup {
+html[data-app-style="editorial"] .cal-popup,
+html[data-app-style="editorial"] .cal-day-popup {
   padding: 0;
   border: 2px solid var(--d-text);
   border-radius: 6px;
@@ -3072,6 +3537,7 @@ html[data-app-style="editorial"] .retro-toolbar,
 html[data-app-style="editorial"] .app-card,
 html[data-app-style="editorial"] .menu-dropdown,
 html[data-app-style="editorial"] .code-win-toolbar,
+html[data-app-style="editorial"] .preview-win-toolbar,
 html[data-app-style="editorial"] .apps-loading-card {
   border: 1.5px solid var(--d-text);
   outline: none;
@@ -3132,6 +3598,7 @@ html[data-app-style="editorial"] .taskbar-tray,
 html[data-app-style="editorial"] .app-win-frame-well,
 html[data-app-style="editorial"] .runner-frame-well,
 html[data-app-style="editorial"] .code-win-well,
+html[data-app-style="editorial"] .preview-win-well,
 html[data-app-style="editorial"] .svg-wrap,
 html[data-app-style="editorial"] .discovery-log {
   border: 1.5px solid var(--d-border);
@@ -3158,6 +3625,13 @@ html[data-app-style="editorial"] .desktop-icon:active .desktop-icon-art {
   box-shadow: 1px 1px 0 var(--d-border);
 }
 
+html[data-app-style="editorial"] .desktop-icon.is-selected .desktop-icon-art {
+  border: 2px solid var(--d-accent);
+  box-shadow:
+    0 0 0 2px var(--d-accent),
+    3px 3px 0 var(--d-border);
+}
+
 html[data-app-style="editorial"] .desktop-icon-label {
   border: 1.5px solid var(--d-text);
   border-radius: 999px;
@@ -3169,7 +3643,407 @@ html[data-app-style="editorial"] .retro-taskbar {
   outline: none;
 }
 
-html[data-app-style="editorial"] .mobile-status-bar {
+/* Custom styles imported from website-design/100_website_designs.html */
+html[data-app-style="custom"] {
+  --d-border-w: 1px;
+  --d-ctrl-radius: min(var(--d-radius, 0px), 8px);
+}
+
+html[data-app-style="custom"] .retro-win-frame:not(.is-mobile-view),
+html[data-app-style="custom"] .cal-win,
+html[data-app-style="custom"] .cal-popup,
+html[data-app-style="custom"] .cal-day-popup {
+  padding: 0;
+  border: var(--d-border-w) solid var(--d-border);
+  border-radius: var(--d-radius);
+  background: var(--d-surface);
+  box-shadow: var(--d-shadow);
+  overflow: hidden;
+}
+
+html[data-app-style="custom"] .retro-win-frame:not(.is-mobile-view) > .retro-win {
+  border: 0;
+  border-radius: inherit;
+  box-shadow: none;
+}
+
+html[data-app-style="custom"] .retro-win-frame:not(.is-mobile-view) .retro-titlebar,
+html[data-app-style="custom"] .cal-win-bar {
+  background: var(--d-surface2);
+  color: var(--d-text);
+  border-bottom: var(--d-border-w) solid var(--d-border);
+  border-radius: 0px;
+  padding: 6px 12px;
+  font-family: var(--d-font-head);
+}
+
+html[data-app-style="custom"] .retro-win-frame:not(.is-mobile-view) .retro-statusbar {
+  background: var(--d-surface2);
+  border-top: var(--d-border-w) solid var(--d-border);
+  border-radius: 0px;
+  padding: 5px 12px;
+}
+
+html[data-app-style="custom"] .win-ctrl-btn,
+html[data-app-style="custom"] .win-ctrl-btn:visited {
+  border: var(--d-border-w) solid var(--d-border);
+  border-radius: var(--d-ctrl-radius);
+  background: var(--d-surface);
+  color: var(--d-text);
+}
+
+html[data-app-style="custom"] .win-ctrl-btn:hover {
+  border-color: var(--d-accent);
+  color: var(--d-accent);
+}
+
+html[data-app-style="custom"] .win-ctrl-btn:active,
+html[data-app-style="custom"] .win-ctrl-btn[aria-pressed="true"] {
+  border: var(--d-border-w) solid var(--d-accent);
+  background: var(--d-surface2);
+  color: var(--d-accent);
+}
+
+html[data-app-style="custom"] .retro-inset,
+html[data-app-style="custom"] .retro-toolbar,
+html[data-app-style="custom"] .app-card,
+html[data-app-style="custom"] .menu-dropdown,
+html[data-app-style="custom"] .code-win-toolbar,
+html[data-app-style="custom"] .preview-win-toolbar,
+html[data-app-style="custom"] .apps-loading-card {
+  border: var(--d-border-w) solid var(--d-border);
+  outline: none;
+  border-radius: var(--d-ctrl-radius);
+  box-shadow: none;
+}
+
+html[data-app-style="custom"] .app-card {
+  background: var(--d-surface);
+}
+
+html[data-app-style="custom"] .app-card.is-selected {
+  border-color: var(--d-accent);
+  outline: 1px solid var(--d-accent);
+  outline-offset: -1px;
+  box-shadow: none;
+}
+
+html[data-app-style="custom"] .app-card.is-mounted {
+  border-top: 2px solid var(--d-accent);
+}
+
+html[data-app-style="custom"] .app-card-media {
+  border-radius: 0px;
+  border-bottom: 1px solid var(--d-border);
+}
+
+html[data-app-style="custom"] .retro-btn,
+html[data-app-style="custom"] .retro-btn:visited,
+html[data-app-style="custom"] .retro-input,
+html[data-app-style="custom"] .retro-select,
+html[data-app-style="custom"] .ip-reveal-btn,
+html[data-app-style="custom"] .taskbar-btn,
+html[data-app-style="custom"] .palette-field,
+html[data-app-style="custom"] .status-cell,
+html[data-app-style="custom"] .runner-url,
+html[data-app-style="custom"] .taskbar-tray,
+html[data-app-style="custom"] .app-win-frame-well,
+html[data-app-style="custom"] .runner-frame-well,
+html[data-app-style="custom"] .code-win-well,
+html[data-app-style="custom"] .preview-win-well,
+html[data-app-style="custom"] .svg-wrap,
+html[data-app-style="custom"] .discovery-log {
+  border: var(--d-border-w) solid var(--d-border);
+  outline: none;
+  border-radius: var(--d-ctrl-radius);
+  box-shadow: none;
+}
+
+html[data-app-style="custom"] .retro-btn:hover,
+html[data-app-style="custom"] .taskbar-btn:hover {
+  border-color: var(--d-accent);
+  color: var(--d-accent);
+}
+
+html[data-app-style="custom"] .retro-btn:active,
+html[data-app-style="custom"] .retro-btn[aria-pressed="true"],
+html[data-app-style="custom"] .taskbar-win-btn.is-active,
+html[data-app-style="custom"] .taskbar-shell-btn[aria-expanded="true"],
+html[data-app-style="custom"] .ip-reveal-btn[aria-pressed="true"] {
+  border: var(--d-border-w) solid var(--d-accent);
+  background: var(--d-surface2);
+  color: var(--d-accent);
+}
+
+html[data-app-style="custom"] .retro-tag {
+  border: 1px solid var(--d-border);
+  border-radius: var(--d-ctrl-radius);
+  color: var(--d-accent2);
+  padding: 1px 6px;
+}
+
+html[data-app-style="custom"] .desktop-icon-art {
+  border: var(--d-border-w) solid var(--d-border);
+  outline: none;
+  border-radius: var(--d-ctrl-radius);
+  background: var(--d-surface);
+  box-shadow: var(--d-shadow);
+}
+
+html[data-app-style="custom"] .desktop-icon:active .desktop-icon-art {
+  border-color: var(--d-accent);
+  background: var(--d-surface2);
+}
+
+html[data-app-style="custom"] .desktop-icon.is-selected .desktop-icon-art {
+  border-color: var(--d-accent);
+  outline: 1px solid var(--d-accent);
+}
+
+html[data-app-style="custom"] .desktop-icon-label {
+  border: 1px solid var(--d-border);
+  border-radius: var(--d-ctrl-radius);
+  padding: 1px 6px;
+}
+
+html[data-app-style="custom"] .retro-taskbar {
+  border-top: var(--d-border-w) solid var(--d-border);
+  outline: none;
+  background: var(--d-surface2);
+  box-shadow: none;
+}
+
+/* Background surface effects from website-design/100_website_designs.html */
+html[data-app-fx="fx-grid-bg"] body {
+  background-image:
+    linear-gradient(to right, rgba(128, 128, 128, 0.14) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(128, 128, 128, 0.14) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+html[data-app-fx="fx-dot-bg"] body {
+  background-image: radial-gradient(rgba(128, 128, 128, 0.28) 1.25px, transparent 1.25px);
+  background-size: 20px 20px;
+}
+
+html[data-app-fx="fx-paper-grain"] body {
+  background-image: radial-gradient(rgba(0, 0, 0, 0.05) 1px, transparent 0);
+  background-size: 14px 14px;
+}
+
+html[data-app-fx="fx-blueprint"] body {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.12) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.12) 1px, transparent 1px),
+    linear-gradient(to right, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+  background-size: 96px 96px, 96px 96px, 24px 24px, 24px 24px;
+}
+
+html[data-app-fx="fx-glass-orbs"] body {
+  background-image:
+    radial-gradient(circle at 14% 12%, color-mix(in srgb, var(--d-accent) 24%, transparent) 0%, transparent 38%),
+    radial-gradient(circle at 86% 24%, color-mix(in srgb, var(--d-accent2) 22%, transparent) 0%, transparent 40%),
+    radial-gradient(circle at 52% 90%, color-mix(in srgb, var(--d-accent) 16%, transparent) 0%, transparent 42%);
+}
+
+html[data-app-fx="fx-scanlines"] body {
+  background-image: repeating-linear-gradient(
+    0deg,
+    rgba(0, 0, 0, 0.16) 0px,
+    rgba(0, 0, 0, 0.16) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+}
+
+/* ==========================================================================
+   Scoped Mobile View Styles (#mobile-app-screen & .phone-sim-screen)
+   Kept independent from desktop html[data-app-style]
+   ========================================================================== */
+
+[data-mobile-style] {
+  background-color: var(--d-bg);
+  color: var(--d-text);
+  font-family: var(--d-font-body);
+}
+
+[data-mobile-style] .menu-dropdown {
+  background: var(--d-surface);
+  color: var(--d-text);
+  border-color: var(--d-border);
+}
+
+[data-mobile-style="classic"] {
+  --d-font-head: 'EB Garamond', 'Georgia', serif;
+  --d-font-body: 'EB Garamond', 'Georgia', serif;
+  --d-font-mono: 'JetBrains Mono', monospace;
+  --d-radius: 0px;
+  --d-shadow: none;
+  --d-border-w: 1px;
+  background-image: none;
+}
+
+[data-mobile-style="classic"] .menu-dropdown {
+  border-top: 2px solid #ffffff;
+  border-left: 2px solid #ffffff;
+  border-right: 2px solid var(--d-border);
+  border-bottom: 2px solid var(--d-border);
+  outline: 1px solid var(--d-border);
+  border-radius: 0px;
+  box-shadow: none;
+}
+
+/* Mobile: Architectural Cyan Blueprint */
+[data-mobile-style="blueprint"] {
+  --d-font-head: 'IBM Plex Mono', monospace;
+  --d-font-body: 'IBM Plex Mono', monospace;
+  --d-font-mono: 'IBM Plex Mono', monospace;
+  --d-radius: 0px;
+  --d-shadow: none;
+  background-color: var(--d-bg);
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.12) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.12) 1px, transparent 1px),
+    linear-gradient(to right, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+  background-size: 100px 100px, 100px 100px, 20px 20px, 20px 20px;
+}
+
+[data-mobile-style="blueprint"] .mobile-status-bar {
+  border: 2px solid var(--d-border);
+  outline: none;
+  border-radius: 0px;
+  box-shadow: none;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+[data-mobile-style="blueprint"] .mobile-app-icon {
+  border: 1px solid var(--d-border);
+  outline: none;
+  border-radius: 0px;
+  background: var(--d-surface);
+  box-shadow: none;
+}
+
+[data-mobile-style="blueprint"] .mobile-app-tile:active .mobile-app-icon {
+  border: 1px solid var(--d-accent);
+  background: var(--d-surface2);
+}
+
+[data-mobile-style="blueprint"] .mobile-app-label {
+  border: 1px solid var(--d-border);
+  border-radius: 0px;
+  padding: 1px 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+[data-mobile-style="blueprint"] .mobile-dock {
+  border: 2px solid var(--d-border);
+  outline: none;
+  border-radius: 0px;
+  background: var(--d-surface2);
+  box-shadow: none;
+}
+
+[data-mobile-style="blueprint"] .mobile-dock-btn,
+[data-mobile-style="blueprint"] .mobile-dock-btn:visited {
+  border: 1px solid var(--d-border);
+  outline: none;
+  border-radius: 0px;
+}
+
+[data-mobile-style="blueprint"] .mobile-dock-btn[aria-expanded="true"],
+[data-mobile-style="blueprint"] .mobile-dock-btn:active {
+  border: 1px solid var(--d-accent);
+  background: var(--d-surface);
+  color: var(--d-accent);
+}
+
+[data-mobile-style="blueprint"] .menu-dropdown {
+  border: 1px solid var(--d-border);
+  outline: none;
+  border-radius: 0px;
+  box-shadow: none;
+}
+
+/* Mobile: Minimalism */
+[data-mobile-style="minimalism"] {
+  --d-font-head: 'Space Grotesk', sans-serif;
+  --d-font-body: 'Inter', sans-serif;
+  --d-font-mono: 'JetBrains Mono', monospace;
+  --d-radius: 0px;
+  --d-shadow: none;
+  background-image: none;
+}
+
+[data-mobile-style="minimalism"] .mobile-status-bar {
+  border: 1px solid var(--d-border);
+  outline: none;
+  border-radius: 0px;
+  box-shadow: none;
+}
+
+[data-mobile-style="minimalism"] .mobile-app-icon {
+  border: 1px solid var(--d-border);
+  outline: none;
+  border-radius: 0px;
+  background: var(--d-surface);
+  box-shadow: none;
+}
+
+[data-mobile-style="minimalism"] .mobile-app-tile:active .mobile-app-icon {
+  border: 1px solid var(--d-accent);
+  background: var(--d-surface2);
+}
+
+[data-mobile-style="minimalism"] .mobile-app-label {
+  border-radius: 0px;
+  padding: 2px 6px;
+}
+
+[data-mobile-style="minimalism"] .mobile-dock {
+  border: 1px solid var(--d-border);
+  outline: none;
+  border-radius: 0px;
+  background: var(--d-surface);
+  box-shadow: none;
+}
+
+[data-mobile-style="minimalism"] .mobile-dock-btn,
+[data-mobile-style="minimalism"] .mobile-dock-btn:visited {
+  border: 1px solid var(--d-border);
+  outline: none;
+  border-radius: 0px;
+}
+
+[data-mobile-style="minimalism"] .mobile-dock-btn[aria-expanded="true"],
+[data-mobile-style="minimalism"] .mobile-dock-btn:active {
+  border: 1px solid var(--d-accent);
+  background: var(--d-surface2);
+  color: var(--d-accent);
+}
+
+[data-mobile-style="minimalism"] .menu-dropdown {
+  border: 1px solid var(--d-border);
+  outline: none;
+  border-radius: 0px;
+  box-shadow: none;
+}
+
+/* Mobile: Warm Editorial */
+[data-mobile-style="editorial"] {
+  --d-font-head: 'EB Garamond', 'Georgia', serif;
+  --d-font-body: 'EB Garamond', 'Georgia', serif;
+  --d-font-mono: 'JetBrains Mono', monospace;
+  --d-radius: 6px;
+  --d-shadow: 3px 3px 0 var(--d-border);
+  background-image: none;
+}
+
+[data-mobile-style="editorial"] .mobile-status-bar {
   border: 2px solid var(--d-text);
   outline: none;
   border-radius: 999px;
@@ -3177,26 +4051,26 @@ html[data-app-style="editorial"] .mobile-status-bar {
   box-shadow: 3px 3px 0 var(--d-border);
 }
 
-html[data-app-style="editorial"] .mobile-app-icon {
+[data-mobile-style="editorial"] .mobile-app-icon {
   border: 2px solid var(--d-text);
   outline: none;
   border-radius: 50%;
   box-shadow: 3px 3px 0 var(--d-border);
 }
 
-html[data-app-style="editorial"] .mobile-app-tile:active .mobile-app-icon {
+[data-mobile-style="editorial"] .mobile-app-tile:active .mobile-app-icon {
   border: 2px solid var(--d-accent);
   background: var(--d-surface2);
   box-shadow: 1px 1px 0 var(--d-border);
 }
 
-html[data-app-style="editorial"] .mobile-app-label {
+[data-mobile-style="editorial"] .mobile-app-label {
   border: 1.5px solid var(--d-text);
   border-radius: 999px;
   padding: 1px 8px;
 }
 
-html[data-app-style="editorial"] .mobile-dock {
+[data-mobile-style="editorial"] .mobile-dock {
   border: 2px solid var(--d-text);
   outline: none;
   border-radius: 999px;
@@ -3204,17 +4078,119 @@ html[data-app-style="editorial"] .mobile-dock {
   box-shadow: 4px 4px 0 var(--d-border);
 }
 
-html[data-app-style="editorial"] .mobile-dock-btn,
-html[data-app-style="editorial"] .mobile-dock-btn:visited {
+[data-mobile-style="editorial"] .mobile-dock-btn,
+[data-mobile-style="editorial"] .mobile-dock-btn:visited {
   border: 1.5px solid var(--d-text);
   outline: none;
   border-radius: 999px;
   box-shadow: 2px 2px 0 var(--d-border);
 }
 
-html[data-app-style="editorial"] .mobile-dock-btn[aria-expanded="true"],
-html[data-app-style="editorial"] .mobile-dock-btn:active {
+[data-mobile-style="editorial"] .mobile-dock-btn[aria-expanded="true"],
+[data-mobile-style="editorial"] .mobile-dock-btn:active {
   border: 1.5px solid var(--d-accent);
   background: var(--d-surface2);
   box-shadow: 1px 1px 0 var(--d-accent);
+}
+
+[data-mobile-style="editorial"] .menu-dropdown {
+  border: 1.5px solid var(--d-text);
+  outline: none;
+  border-radius: 6px;
+  box-shadow: 3px 3px 0 var(--d-border);
+}
+
+/* Mobile: Custom styles imported from website-design/100_website_designs.html */
+[data-mobile-style="custom"] {
+  --d-border-w: 1px;
+  --d-ctrl-radius: min(var(--d-radius, 0px), 8px);
+  background-image: none;
+}
+
+[data-mobile-style="custom"] .mobile-status-bar,
+[data-mobile-style="custom"] .mobile-dock {
+  border: var(--d-border-w) solid var(--d-border);
+  outline: none;
+  border-radius: var(--d-ctrl-radius);
+  background: var(--d-surface2);
+  box-shadow: var(--d-shadow);
+}
+
+[data-mobile-style="custom"] .mobile-app-icon {
+  border: var(--d-border-w) solid var(--d-border);
+  outline: none;
+  border-radius: var(--d-ctrl-radius);
+  background: var(--d-surface);
+  box-shadow: var(--d-shadow);
+}
+
+[data-mobile-style="custom"] .mobile-app-label {
+  border: 1px solid var(--d-border);
+  border-radius: var(--d-ctrl-radius);
+  padding: 1px 6px;
+}
+
+[data-mobile-style="custom"] .mobile-dock-btn,
+[data-mobile-style="custom"] .mobile-dock-btn:visited {
+  border: var(--d-border-w) solid var(--d-border);
+  outline: none;
+  border-radius: var(--d-ctrl-radius);
+}
+
+[data-mobile-style="custom"] .mobile-dock-btn[aria-expanded="true"],
+[data-mobile-style="custom"] .mobile-dock-btn:active {
+  border-color: var(--d-accent);
+  background: var(--d-surface);
+  color: var(--d-accent);
+}
+
+[data-mobile-style="custom"] .menu-dropdown {
+  border: var(--d-border-w) solid var(--d-border);
+  outline: none;
+  border-radius: var(--d-ctrl-radius);
+  box-shadow: none;
+}
+
+/* Mobile background surface effects */
+[data-mobile-fx="fx-grid-bg"] {
+  background-image:
+    linear-gradient(to right, rgba(128, 128, 128, 0.14) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(128, 128, 128, 0.14) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+[data-mobile-fx="fx-dot-bg"] {
+  background-image: radial-gradient(rgba(128, 128, 128, 0.28) 1.25px, transparent 1.25px);
+  background-size: 20px 20px;
+}
+
+[data-mobile-fx="fx-paper-grain"] {
+  background-image: radial-gradient(rgba(0, 0, 0, 0.05) 1px, transparent 0);
+  background-size: 14px 14px;
+}
+
+[data-mobile-fx="fx-blueprint"] {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.12) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.12) 1px, transparent 1px),
+    linear-gradient(to right, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+  background-size: 96px 96px, 96px 96px, 24px 24px, 24px 24px;
+}
+
+[data-mobile-fx="fx-glass-orbs"] {
+  background-image:
+    radial-gradient(circle at 14% 12%, color-mix(in srgb, var(--d-accent) 24%, transparent) 0%, transparent 38%),
+    radial-gradient(circle at 86% 24%, color-mix(in srgb, var(--d-accent2) 22%, transparent) 0%, transparent 40%),
+    radial-gradient(circle at 52% 90%, color-mix(in srgb, var(--d-accent) 16%, transparent) 0%, transparent 42%);
+}
+
+[data-mobile-fx="fx-scanlines"] {
+  background-image: repeating-linear-gradient(
+    0deg,
+    rgba(0, 0, 0, 0.16) 0px,
+    rgba(0, 0, 0, 0.16) 1px,
+    transparent 1px,
+    transparent 3px
+  );
 }
