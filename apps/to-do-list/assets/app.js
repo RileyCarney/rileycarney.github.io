@@ -508,7 +508,7 @@
       if (!emptyEl.hidden) {
         emptyEl.textContent = currentFolder
           ? `No items in "${currentFolder.name}" yet. Add a to-do above or create a subfolder.`
-          : 'No to-do items yet. Type above and click + to add one, or create a folder.';
+          : 'No items yet, type above and click + to add one';
       }
     }
 
@@ -1198,6 +1198,28 @@
     });
   }
 
+  function initMobileLayout() {
+    const mq = window.matchMedia('(max-width: 760px)');
+    const toolbar = document.getElementById('add-todo-form');
+    const addBtn = document.getElementById('add-todo-btn');
+    const footerRow = document.querySelector('.app-footer-row');
+    const encryptLabel = document.querySelector('.encrypt-toggle-label');
+    if (!toolbar || !addBtn || !footerRow || !encryptLabel) return;
+
+    const syncPosition = () => {
+      if (mq.matches) {
+        if (encryptLabel.parentElement !== toolbar) {
+          addBtn.after(encryptLabel);
+        }
+      } else if (encryptLabel.parentElement !== footerRow) {
+        footerRow.appendChild(encryptLabel);
+      }
+    };
+
+    syncPosition();
+    mq.addEventListener('change', syncPosition);
+  }
+
   // --- Bootstrap ---
 
   document.addEventListener('DOMContentLoaded', () => {
@@ -1227,6 +1249,7 @@
       }
     });
 
+    initMobileLayout();
     initTodoControls();
     initVaultAndEncryptionControls();
     refreshState();

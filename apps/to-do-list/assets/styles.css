@@ -858,42 +858,90 @@ input[type="checkbox"] {
 
 @media (max-width: 760px) {
   body {
-    padding: 1.5rem 1rem 2.5rem;
+    padding: 1rem 1rem 1.25rem;
+  }
+
+  .app-shell {
+    min-height: calc(100dvh - 2.25rem);
+  }
+
+  main {
+    flex: 1 1 auto;
+  }
+
+  .todo-board {
+    flex: 1 1 auto;
   }
 
   .todo-board-header {
-    margin-bottom: 1.25rem;
+    margin-bottom: 1rem;
+  }
+
+  .todo-counts {
+    order: 1;
+  }
+
+  .folder-create-bar {
+    order: 2;
+    flex-wrap: wrap;
+  }
+
+  .todo-status-line {
+    order: 3;
+  }
+
+  .todo-list-scroll {
+    order: 4;
+    flex: 1 1 auto;
+    max-height: none;
+    margin-bottom: 0.75rem;
   }
 
   .todo-toolbar {
+    order: 5;
     flex-wrap: wrap;
     justify-content: space-between;
-  }
-
-  .todo-input-group {
-    flex: 1 1 100%;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: auto;
+    margin-bottom: 0;
   }
 
   .todo-toolbar > button {
+    order: 0;
     flex: 0 0 2.75rem;
     width: 2.75rem;
     height: 2.75rem;
     padding: 0;
   }
 
-  .folder-create-bar {
-    flex-wrap: wrap;
+  .todo-toolbar::before {
+    content: "";
+    order: 1;
+    flex: 0 0 100%;
+    height: 0;
+    margin-top: -0.5rem;
   }
 
-  .app-footer {
-    order: -1;
-    margin-top: 0;
-    margin-bottom: 0.75rem;
+  .todo-input-group {
+    order: 2;
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  #add-todo-btn {
+    order: 3;
+    flex: 0 0 2.75rem;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
   }
 
   .encrypt-toggle-label {
+    order: 4;
+    flex: 0 0 auto;
     height: 2.75rem;
-    padding: 0 0.75rem;
+    padding: 0 0.6rem;
     background: var(--surface);
     border: 1px solid var(--border);
     color: var(--text);
@@ -904,7 +952,20 @@ input[type="checkbox"] {
     background: rgba(194, 81, 236, 0.14);
   }
 
+  .app-footer {
+    margin-top: 0;
+  }
+
+  .app-footer-row:empty {
+    display: none;
+  }
+
+  .app-footer .encryption-subpanel {
+    margin-top: 0.75rem;
+  }
+
   .encryption-status {
+    margin-top: 0.5rem;
     text-align: left;
   }
 
