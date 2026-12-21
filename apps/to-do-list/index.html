@@ -28,7 +28,10 @@
     <main>
       <!-- VAULT UNLOCK GATE (visible when encrypted & locked) -->
       <section id="vault-unlock-panel" class="passage-card card-mb" aria-labelledby="vault-unlock-heading" hidden>
-        <h2 id="vault-unlock-heading">Unlock To Do List</h2>
+        <div class="vault-unlock-header">
+          <a href="../" class="app-back-link" title="Back to Apps" aria-label="Back to Apps">&lt; /</a>
+          <h2 id="vault-unlock-heading">Unlock To Do List</h2>
+        </div>
         <form id="vault-unlock-form" class="vault-form-row mt-md">
           <input type="password" id="unlock-passphrase" placeholder="Enter password..." autocomplete="current-password" aria-label="Decryption password">
           <button

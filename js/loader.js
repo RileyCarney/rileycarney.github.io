@@ -1,55 +1,6 @@
-/* Shared sub-app exit BIOS trigger and file:// directory-link helper */
+/* Shared file:// directory-link helper */
 (function () {
   'use strict';
-
-  var isAppsTopPage =
-    window === window.top &&
-    /\/apps\/[^/]+\/(?:[^/]+\.html)?$/i.test(window.location.pathname || '');
-
-  if (isAppsTopPage) {
-    var isBackToAppsHref = function (rawHref) {
-      if (!rawHref) return false;
-      var trimmed = rawHref.trim();
-      if (!/^(?:\.\.\/(?:index\.html)?|\/apps\/(?:index\.html)?)$/i.test(trimmed)) return false;
-      try {
-        var resolved = new URL(trimmed, window.location.href);
-        return /\/apps\/(?:index\.html)?$/i.test(resolved.pathname || '');
-      } catch (_err) {
-        return false;
-      }
-    };
-
-    document.addEventListener('click', function (e) {
-      if (
-        e.defaultPrevented ||
-        e.button !== 0 ||
-        e.metaKey ||
-        e.ctrlKey ||
-        e.shiftKey ||
-        e.altKey
-      ) {
-        return;
-      }
-
-      var link = e.target && e.target.closest ? e.target.closest('a[href]') : null;
-      if (!link || link.target === '_blank') return;
-
-      var rawHref = (link.getAttribute('href') || '').trim();
-      if (!isBackToAppsHref(rawHref)) return;
-
-      var ts = String(Date.now());
-      try {
-        sessionStorage.setItem('carnsi_bios_boot', ts);
-      } catch (_errStorage) {
-        // Ignore storage errors
-      }
-      try {
-        window.name = 'carnsi_bios_boot:' + ts;
-      } catch (_errName) {
-        // Ignore window.name errors
-      }
-    });
-  }
 
   if (window.location.protocol === 'file:') {
     var resolveFileDirHref = function (rawHref) {

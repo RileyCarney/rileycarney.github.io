@@ -936,7 +936,6 @@
   function isMainWindowReadyForPreviews() {
     if (!dom.winFrame) return false;
     return (
-      !document.documentElement.classList.contains('is-bios-booting') &&
       !dom.winFrame.classList.contains('is-closed') &&
       !dom.winFrame.classList.contains('is-minimized') &&
       !dom.winFrame.classList.contains('is-restoring-hidden') &&

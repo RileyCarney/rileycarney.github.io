@@ -1,10 +1,11 @@
-/* Pre-paint BIOS POST bootup sequence for /apps/ */
+/* Pre-paint BIOS POST bootup sequence (/ -> /start-up/ -> /apps/) */
 (function () {
   'use strict';
 
   var BOOT_KEY = 'carnsi_bios_boot';
   var NAME_PREFIX = BOOT_KEY + ':';
   var MAX_AGE_MS = 10000;
+  var appsUrl = window.location.protocol === 'file:' ? '../apps/index.html' : '../apps/';
   var bootTs = 0;
 
   try {
@@ -35,28 +36,19 @@
   );
 
   if (reducedMotion || !bootTs || Date.now() - bootTs > MAX_AGE_MS || Date.now() - bootTs < -5000) {
+    window.location.replace(appsUrl);
     return;
   }
 
   var root = document.documentElement;
   root.classList.add('is-bios-booting');
 
-  var pageLoaded = document.readyState === 'complete';
-  window.addEventListener(
-    'load',
-    function () {
-      pageLoaded = true;
-    },
-    { once: true }
-  );
-
   function startSequence() {
     var screen = document.getElementById('bios-boot-screen');
     var logEl = document.getElementById('bios-log');
     var statusEl = document.getElementById('bios-status');
     if (!screen || !logEl) {
-      root.classList.remove('is-bios-booting');
-      window.dispatchEvent(new CustomEvent('carnsi:bios-done'));
+      window.location.replace(appsUrl);
       return;
     }
 
@@ -64,8 +56,6 @@
 
     var timers = [];
     var finished = false;
-    var sequenceDone = false;
-    var waitStart = 0;
 
     function addTimer(fn, delay) {
       var id = window.setTimeout(fn, delay);
@@ -114,6 +104,7 @@
       finished = true;
       clearAllTimers();
       document.removeEventListener('keydown', onSkipKey);
+      screen.removeEventListener('click', onSkipClick);
 
       if (statusEl) {
         statusEl.textContent = 'DESKTOP READY';
@@ -121,25 +112,8 @@
 
       root.classList.add('is-bios-fading');
       window.setTimeout(function () {
-        root.classList.remove('is-bios-booting');
-        root.classList.remove('is-bios-fading');
-        screen.setAttribute('aria-hidden', 'true');
-        window.dispatchEvent(new CustomEvent('carnsi:bios-done'));
+        window.location.replace(appsUrl);
       }, 280);
-    }
-
-    function tryFinishAfterSequence() {
-      if (finished || !sequenceDone) return;
-      if (pageLoaded || Date.now() - waitStart >= 1200) {
-        if (statusEl) {
-          statusEl.textContent = 'PRESS ANY KEY TO CONTINUE';
-        }
-        return;
-      }
-      if (statusEl) {
-        statusEl.textContent = 'AWAITING PAGE ASSETS...';
-      }
-      addTimer(tryFinishAfterSequence, 50);
     }
 
     function onSkipKey(e) {
@@ -149,9 +123,12 @@
       }
     }
 
-    document.addEventListener('keydown', onSkipKey);
+    function onSkipClick() {
+      finishBoot();
+    }
 
-    // Overall safety cap so the screen never stalls
+    document.addEventListener('keydown', onSkipKey);
+    screen.addEventListener('click', onSkipClick);
 
     var proto = (window.location && window.location.protocol) || 'https:';
     var platform = (navigator && navigator.platform) || 'Web';
@@ -204,9 +181,12 @@
         appendLine(step.label, step.value, step.tag, step.tagKind);
 
         if (idx === steps.length - 1) {
-          sequenceDone = true;
-          waitStart = Date.now();
-          addTimer(tryFinishAfterSequence, 180);
+          addTimer(function () {
+            if (finished) return;
+            if (statusEl) {
+              statusEl.textContent = 'PRESS ANY KEY TO CONTINUE';
+            }
+          }, 180);
         }
       }, step.delay);
     });

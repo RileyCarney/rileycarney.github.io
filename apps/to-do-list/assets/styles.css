@@ -205,6 +205,12 @@ input[type="checkbox"] {
   padding: 2rem;
 }
 
+.vault-unlock-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
 /* To-do Board */
 .todo-board {
   display: flex;
