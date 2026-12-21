@@ -831,7 +831,12 @@
       case 'exit':
       case 'logout':
         if (!sendParentAction({ action: 'exit' })) {
-          printLine('Session closed.', 'is-muted');
+          window.close();
+          window.setTimeout(function () {
+            if (!window.closed) {
+              printLine('Session closed. Browser blocked closing this tab — please close it manually.', 'is-muted');
+            }
+          }, 100);
         }
         break;
       default:
