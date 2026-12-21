@@ -1,4 +1,4 @@
-# apps/to-do-list/ — To do list
+# apps/to-do-list/ — To do
 
 > Simple client-side scrollable to-do list with folder organization and optional password-protected encryption, hosted at `https://carn.si/apps/to-do-list/`.
 

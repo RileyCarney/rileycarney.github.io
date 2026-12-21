@@ -530,6 +530,11 @@ input[type="checkbox"] {
   border-color: var(--accent);
 }
 
+.folder-item.selected {
+  border-color: var(--accent);
+  background: rgba(194, 81, 236, 0.08);
+}
+
 .folder-item.drag-over {
   border-color: var(--accent);
   background: rgba(194, 81, 236, 0.1);
@@ -577,14 +582,21 @@ input[type="checkbox"] {
   color: var(--text-muted);
 }
 
+.folder-actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding-right: 0.65rem;
+}
+
 .folder-delete-btn {
   flex: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2.25rem;
-  height: 2.25rem;
-  margin-right: 0.45rem;
+  width: 2rem;
+  height: 2rem;
   background: transparent;
   border: 1px solid transparent;
   color: var(--text-muted);

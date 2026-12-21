@@ -27,7 +27,7 @@
     'har-analyzer': '.har Analyzer',
     'rc-travel': 'Travel Planner',
     'rc-typing': 'Typist (WPM)',
-    'to-do-list': 'To do list'
+    'to-do-list': 'To do'
   };
 
   // Optional display description overrides per application slug

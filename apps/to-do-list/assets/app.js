@@ -15,6 +15,7 @@
   let editingTodoId = null;
   let movingTodoId = null;
   let draggedTodoId = null;
+  const selectedFolderIds = new Set();
 
   // --- SVG Icon Builders (CSP safe, no innerHTML) ---
 
@@ -148,6 +149,7 @@
     activeFolderId = nextFolderId;
     editingTodoId = null;
     movingTodoId = null;
+    selectedFolderIds.clear();
     setStatusLine('todo-status-line', '');
     renderTodoList();
   }
@@ -356,6 +358,11 @@
       activeFolderId = null;
     }
 
+    const validFolderIds = new Set(appState.folders.map(f => f.id));
+    for (const id of selectedFolderIds) {
+      if (!validFolderIds.has(id)) selectedFolderIds.delete(id);
+    }
+
     renderHeadingBreadcrumb();
 
     const currentFolder = activeFolderId
@@ -413,11 +420,17 @@
       });
     }
 
+    const selectedVisibleFoldersCount = visibleFolders.filter(f => selectedFolderIds.has(f.id)).length;
+    const totalSelectable = visibleFolders.length + visibleTodos.length;
+
     if (selectAllBtn) {
-      const allDone = visibleTodos.length > 0 && doneCount === visibleTodos.length;
-      const actionLabel = allDone ? 'Deselect all' : 'Select all';
-      selectAllBtn.disabled = visibleTodos.length === 0;
-      selectAllBtn.setAttribute('aria-pressed', String(allDone));
+      const allSelected =
+        totalSelectable > 0 &&
+        selectedVisibleFoldersCount === visibleFolders.length &&
+        doneCount === visibleTodos.length;
+      const actionLabel = allSelected ? 'Deselect all' : 'Select all';
+      selectAllBtn.disabled = totalSelectable === 0;
+      selectAllBtn.setAttribute('aria-pressed', String(allSelected));
       selectAllBtn.setAttribute('aria-label', actionLabel);
       selectAllBtn.title = actionLabel;
       selectAllBtn.textContent = '\u2200';
@@ -428,9 +441,10 @@
       for (const folder of visibleFolders) {
         const directTodoCount = appState.todos.filter(t => t.folder_id === folder.id).length;
         const directSubfolderCount = appState.folders.filter(f => f.parent_id === folder.id).length;
+        const isSelected = selectedFolderIds.has(folder.id);
 
         const li = document.createElement('li');
-        li.className = 'folder-item';
+        li.className = `folder-item${isSelected ? ' selected' : ''}`;
         li.dataset.folderId = folder.id;
 
         const openBtn = document.createElement('button');
@@ -450,6 +464,9 @@
 
         openBtn.addEventListener('click', () => openFolder(folder.id));
 
+        const folderActions = document.createElement('div');
+        folderActions.className = 'folder-actions';
+
         const deleteBtn = document.createElement('button');
         deleteBtn.type = 'button';
         deleteBtn.className = 'folder-delete-btn';
@@ -467,6 +484,7 @@
           }
           try {
             engine.deleteFolder(folder.id);
+            selectedFolderIds.delete(folder.id);
             setStatusLine('todo-status-line', `Deleted folder "${folder.name}".`);
             refreshState();
           } catch (err) {
@@ -474,8 +492,32 @@
           }
         });
 
+        const checkBtn = document.createElement('button');
+        checkBtn.type = 'button';
+        checkBtn.className = 'todo-check-btn folder-check-btn';
+        checkBtn.setAttribute('aria-pressed', String(isSelected));
+        checkBtn.setAttribute(
+          'aria-label',
+          isSelected ? `Deselect folder "${folder.name}"` : `Select folder "${folder.name}"`
+        );
+        checkBtn.title = isSelected ? 'Selected' : 'Select folder';
+        checkBtn.appendChild(createCheckSvg());
+        checkBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (selectedFolderIds.has(folder.id)) {
+            selectedFolderIds.delete(folder.id);
+          } else {
+            selectedFolderIds.add(folder.id);
+          }
+          setStatusLine('todo-status-line', '');
+          renderTodoList();
+        });
+
+        folderActions.appendChild(deleteBtn);
+        folderActions.appendChild(checkBtn);
+
         li.appendChild(openBtn);
-        li.appendChild(deleteBtn);
+        li.appendChild(folderActions);
         attachDropTarget(li, folder.id);
         folderListEl.appendChild(li);
       }
@@ -736,7 +778,7 @@
       submitNewTodo();
     });
 
-    selectAllBtn?.addEventListener('click', () => {
+    const toggleSelectFilesOnly = () => {
       const visibleTodos = appState.todos.filter(t => (t.folder_id || null) === activeFolderId);
       if (visibleTodos.length === 0) return;
       const allDone = visibleTodos.every(t => t.completed);
@@ -750,6 +792,51 @@
           'todo-status-line',
           `${label} ${res.updated_count} item${res.updated_count === 1 ? '' : 's'}.`,
           'success'
+        );
+        refreshState();
+      } catch (err) {
+        setStatusLine('todo-status-line', err.message, 'error');
+      }
+    };
+
+    selectAllBtn?.addEventListener('click', () => {
+      const visibleFolders = appState.folders.filter(f => (f.parent_id || null) === activeFolderId);
+      const visibleTodos = appState.todos.filter(t => (t.folder_id || null) === activeFolderId);
+      if (visibleFolders.length === 0 && visibleTodos.length === 0) return;
+
+      const allFoldersSelected = visibleFolders.every(f => selectedFolderIds.has(f.id));
+      const allTodosDone = visibleTodos.every(t => t.completed);
+      const nextSelected = !(allFoldersSelected && allTodosDone);
+
+      try {
+        let updatedFolders = 0;
+        for (const folder of visibleFolders) {
+          if (nextSelected && !selectedFolderIds.has(folder.id)) {
+            selectedFolderIds.add(folder.id);
+            updatedFolders += 1;
+          } else if (!nextSelected && selectedFolderIds.has(folder.id)) {
+            selectedFolderIds.delete(folder.id);
+            updatedFolders += 1;
+          }
+        }
+
+        const res = engine.setAllCompleted({
+          folder_id: activeFolderId || 'root',
+          completed: nextSelected
+        });
+
+        const parts = [];
+        if (updatedFolders > 0) {
+          parts.push(`${updatedFolders} folder${updatedFolders === 1 ? '' : 's'}`);
+        }
+        if (res.updated_count > 0) {
+          parts.push(`${res.updated_count} item${res.updated_count === 1 ? '' : 's'}`);
+        }
+        const label = nextSelected ? 'Selected' : 'Deselected';
+        setStatusLine(
+          'todo-status-line',
+          parts.length > 0 ? `${label} ${parts.join(' and ')}.` : '',
+          parts.length > 0 ? 'success' : ''
         );
         refreshState();
       } catch (err) {
@@ -791,18 +878,57 @@
     });
 
     trashBtn?.addEventListener('click', () => {
-      try {
-        const res = engine.deleteCompleted({ folder_id: activeFolderId || 'root' });
-        if (res.deleted_count > 0) {
-          setStatusLine(
-            'todo-status-line',
-            `Deleted ${res.deleted_count} completed item${res.deleted_count === 1 ? '' : 's'}.`,
-            'success'
+      const visibleFolders = appState.folders.filter(f => (f.parent_id || null) === activeFolderId);
+      const selectedVisibleFolders = visibleFolders.filter(f => selectedFolderIds.has(f.id));
+      const completedVisibleTodos = appState.todos.filter(
+        t => (t.folder_id || null) === activeFolderId && t.completed
+      );
+
+      if (selectedVisibleFolders.length === 0 && completedVisibleTodos.length === 0) {
+        setStatusLine('todo-status-line', 'No selected items to delete.');
+        return;
+      }
+
+      if (selectedVisibleFolders.length > 0) {
+        const nonEmptyFolders = selectedVisibleFolders.filter(folder =>
+          appState.todos.some(t => t.folder_id === folder.id) ||
+          appState.folders.some(f => f.parent_id === folder.id)
+        );
+        if (nonEmptyFolders.length > 0) {
+          const currentFolder = activeFolderId
+            ? appState.folders.find(f => f.id === activeFolderId) || null
+            : null;
+          const parentLabel = currentFolder ? `/${currentFolder.path}` : '/';
+          const confirmed = window.confirm(
+            `Delete ${selectedVisibleFolders.length} selected folder${selectedVisibleFolders.length === 1 ? '' : 's'}? Any items and subfolders inside will be moved to ${parentLabel}.`
           );
-          refreshState();
-        } else {
-          setStatusLine('todo-status-line', 'No completed items to delete.');
+          if (!confirmed) return;
         }
+      }
+
+      try {
+        // Delete completed todos first so promoted children from deleted folders aren't swept up
+        const res = engine.deleteCompleted({ folder_id: activeFolderId || 'root' });
+        let deletedFolders = 0;
+        for (const folder of selectedVisibleFolders) {
+          engine.deleteFolder(folder.id);
+          selectedFolderIds.delete(folder.id);
+          deletedFolders += 1;
+        }
+
+        const parts = [];
+        if (deletedFolders > 0) {
+          parts.push(`${deletedFolders} folder${deletedFolders === 1 ? '' : 's'}`);
+        }
+        if (res.deleted_count > 0) {
+          parts.push(`${res.deleted_count} item${res.deleted_count === 1 ? '' : 's'}`);
+        }
+        setStatusLine(
+          'todo-status-line',
+          `Deleted ${parts.join(' and ')}.`,
+          'success'
+        );
+        refreshState();
       } catch (err) {
         setStatusLine('todo-status-line', err.message, 'error');
       }
@@ -822,11 +948,17 @@
         (tag === 'INPUT' && !['checkbox', 'radio', 'button', 'submit'].includes((el.type || '').toLowerCase()));
       if (isEditable) return;
 
-      if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'a') {
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey && e.key.toLowerCase() === 'a') {
         e.preventDefault();
         if (selectAllBtn && !selectAllBtn.disabled) {
           selectAllBtn.click();
         }
+        return;
+      }
+
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'a') {
+        e.preventDefault();
+        toggleSelectFilesOnly();
         return;
       }
 
@@ -851,6 +983,9 @@
     const warningModal = document.getElementById('encryption-warning-modal');
     const confirmEnableBtn = document.getElementById('confirm-enable-encryption-btn');
     const cancelWarningBtn = document.getElementById('cancel-warning-modal-btn');
+    const resetModal = document.getElementById('reset-vault-modal');
+    const confirmResetBtn = document.getElementById('confirm-reset-vault-btn');
+    const cancelResetBtn = document.getElementById('cancel-reset-vault-btn');
     const disableForm = document.getElementById('disable-encryption-form');
     const disablePass = document.getElementById('disable-current-pass');
     const cancelDisableBtn = document.getElementById('cancel-disable-encryption-btn');
@@ -860,6 +995,10 @@
     const closeWarningModal = () => {
       pendingEncryptionPassphrase = null;
       if (warningModal) warningModal.hidden = true;
+    };
+
+    const closeResetModal = () => {
+      if (resetModal) resetModal.hidden = true;
     };
 
     const closeEnableForm = () => {
@@ -879,6 +1018,7 @@
       activeFolderId = null;
       editingTodoId = null;
       movingTodoId = null;
+      selectedFolderIds.clear();
       closeEnableForm();
       closeDisableForm();
       setStatusLine('unlock-status', '');
@@ -904,14 +1044,19 @@
     });
 
     resetBtn?.addEventListener('click', () => {
-      const confirmed = window.confirm(
-        'Resetting the encrypted vault will permanently delete all encrypted to-dos and folders and turn off encryption. Continue?'
-      );
-      if (!confirmed) return;
+      if (resetModal) {
+        resetModal.hidden = false;
+        confirmResetBtn?.focus();
+      }
+    });
+
+    confirmResetBtn?.addEventListener('click', () => {
+      closeResetModal();
       engine.resetEncryptedVault();
       activeFolderId = null;
       editingTodoId = null;
       movingTodoId = null;
+      selectedFolderIds.clear();
       closeEnableForm();
       closeDisableForm();
       if (unlockInput) unlockInput.value = '';
@@ -919,6 +1064,18 @@
       setStatusLine('encryption-settings-status', '');
       setStatusLine('todo-status-line', 'Vault reset. All encrypted data cleared.');
       refreshState();
+    });
+
+    cancelResetBtn?.addEventListener('click', () => {
+      closeResetModal();
+      resetBtn?.focus();
+    });
+
+    resetModal?.addEventListener('click', (e) => {
+      if (e.target === resetModal) {
+        closeResetModal();
+        resetBtn?.focus();
+      }
     });
 
     toggle?.addEventListener('change', () => {
@@ -983,7 +1140,7 @@
       try {
         engine.enableEncryption(passphrase);
         closeEnableForm();
-        setStatusLine('encryption-settings-status', 'Encryption enabled (AES-256-GCM).', 'success');
+        setStatusLine('encryption-settings-status', '');
         refreshState();
       } catch (err) {
         closeWarningModal();
@@ -1008,6 +1165,10 @@
         e.preventDefault();
         closeWarningModal();
         enableSubmitBtn?.focus();
+      } else if (e.key === 'Escape' && resetModal && !resetModal.hidden) {
+        e.preventDefault();
+        closeResetModal();
+        resetBtn?.focus();
       }
     });
 

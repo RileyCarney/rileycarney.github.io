@@ -6,7 +6,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none';">
   <meta name="referrer" content="no-referrer">
   <meta name="description" content="A simple scrollable to-do list with folder organization and optional password-protected encryption.">
-  <title>To do list</title>
+  <title>To do</title>
   <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -31,14 +31,32 @@
     <main>
       <!-- VAULT UNLOCK GATE (visible when encrypted & locked) -->
       <section id="vault-unlock-panel" class="passage-card card-mb" aria-labelledby="vault-unlock-heading" hidden>
-        <h2 id="vault-unlock-heading">Unlock Encrypted To-Do List</h2>
-        <p class="muted-note card-desc">
-          Your to-do list and folders are encrypted with AES-256-GCM. Enter your password to decrypt.
-        </p>
-        <form id="vault-unlock-form" class="vault-form-row">
+        <h2 id="vault-unlock-heading">Unlock To Do List</h2>
+        <form id="vault-unlock-form" class="vault-form-row mt-md">
           <input type="password" id="unlock-passphrase" placeholder="Enter password..." autocomplete="current-password" aria-label="Decryption password">
-          <button type="submit" id="unlock-submit-btn" class="btn">Decrypt</button>
-          <button type="button" id="reset-vault-btn" class="btn btn-secondary">Reset Vault</button>
+          <button
+            type="submit"
+            id="unlock-submit-btn"
+            class="icon-btn icon-btn-primary"
+            title="Unlock"
+            aria-label="Unlock"
+          >
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+              <path d="M5 11h14v10H5V11z" />
+              <path d="M8 11V7a4 4 0 0 1 7.6-1.7" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            id="reset-vault-btn"
+            class="icon-btn icon-btn-danger"
+            title="Reset Vault"
+            aria-label="Reset Vault"
+          >
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          </button>
         </form>
         <div class="status-line mt-sm" id="unlock-status" role="status" aria-live="polite"></div>
       </section>
@@ -248,6 +266,30 @@
       <div class="warning-modal-actions">
         <button type="button" id="confirm-enable-encryption-btn" class="btn">Continue</button>
         <button type="button" id="cancel-warning-modal-btn" class="btn btn-secondary">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div
+    id="reset-vault-modal"
+    class="modal-backdrop"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="reset-vault-warning-text"
+    hidden
+  >
+    <div class="modal-box">
+      <svg class="warning-modal-icon" viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+        <path d="M12 3L2 20h20L12 3z" />
+        <path d="M12 9v5" />
+        <path d="M12 17h.01" />
+      </svg>
+      <p id="reset-vault-warning-text" class="warning-modal-text">
+        Are you sure you'd like to delete your data?
+      </p>
+      <div class="warning-modal-actions">
+        <button type="button" id="confirm-reset-vault-btn" class="btn btn-danger-outline">Delete</button>
+        <button type="button" id="cancel-reset-vault-btn" class="btn btn-secondary">Cancel</button>
       </div>
     </div>
   </div>
