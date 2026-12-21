@@ -856,13 +856,48 @@
         enableConfirm?.focus();
         return;
       }
+      setStatusLine('encryption-settings-status', '');
+      pendingEncryptionPassphrase = p1;
+      if (warningModal) {
+        warningModal.hidden = false;
+        confirmEnableBtn?.focus();
+      }
+    });
+
+    confirmEnableBtn?.addEventListener('click', () => {
+      if (!pendingEncryptionPassphrase) {
+        closeWarningModal();
+        return;
+      }
+      const passphrase = pendingEncryptionPassphrase;
       try {
-        engine.enableEncryption(p1);
+        engine.enableEncryption(passphrase);
         closeEnableForm();
         setStatusLine('encryption-settings-status', 'Encryption enabled (AES-256-GCM).', 'success');
         refreshState();
       } catch (err) {
+        closeWarningModal();
         setStatusLine('encryption-settings-status', err.message, 'error');
+      }
+    });
+
+    cancelWarningBtn?.addEventListener('click', () => {
+      closeWarningModal();
+      enableSubmitBtn?.focus();
+    });
+
+    warningModal?.addEventListener('click', (e) => {
+      if (e.target === warningModal) {
+        closeWarningModal();
+        enableSubmitBtn?.focus();
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && warningModal && !warningModal.hidden) {
+        e.preventDefault();
+        closeWarningModal();
+        enableSubmitBtn?.focus();
       }
     });
 
