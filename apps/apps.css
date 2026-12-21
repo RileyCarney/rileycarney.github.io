@@ -257,6 +257,137 @@ body.is-window-interacting iframe {
   background: var(--d-surface);
 }
 
+/* App Window Top-Right File Dropdown */
+.app-file-menu-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.app-file-menu-btn {
+  width: auto;
+  padding: 0 7px;
+  gap: 3px;
+  font-family: var(--d-font-body);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.app-file-menu-dropdown {
+  left: auto;
+  right: 0;
+  top: calc(100% + 3px);
+  min-width: 170px;
+  z-index: 600;
+}
+
+/* Generic Smartphone Mobile Simulation Mode */
+.phone-hw-btn {
+  display: none;
+}
+
+.app-win-frame.is-mobile-view {
+  border-radius: 36px;
+  border: 2px solid #3a3f4a;
+  background: linear-gradient(165deg, #262930 0%, #17191d 100%);
+  padding: 0;
+  box-shadow:
+    0 18px 40px rgba(0, 0, 0, 0.35),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  overflow: visible;
+}
+
+.app-win-frame.is-mobile-view .retro-win {
+  background: transparent;
+  border: 0;
+  border-radius: 34px;
+  overflow: visible;
+}
+
+.app-win-frame.is-mobile-view .retro-titlebar {
+  background: transparent;
+  color: #e5e7eb;
+  border-bottom: 0;
+  padding: 8px 16px 4px;
+  font-size: 12.5px;
+  border-radius: 34px 34px 0 0;
+}
+
+.app-win-frame.is-mobile-view.is-inactive .retro-titlebar {
+  background: transparent;
+  opacity: 0.78;
+}
+
+.app-win-frame.is-mobile-view .retro-titlebar-title {
+  font-size: 12.5px;
+  color: #e5e7eb;
+}
+
+.app-win-frame.is-mobile-view .win-ctrl-btn {
+  background: rgba(255, 255, 255, 0.1);
+  color: #f3f4f6;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 6px;
+}
+
+.app-win-frame.is-mobile-view .win-ctrl-btn:hover,
+.app-win-frame.is-mobile-view .win-ctrl-btn:active,
+.app-win-frame.is-mobile-view .win-ctrl-btn[aria-expanded="true"] {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.app-win-frame.is-mobile-view .win-ctrl-max,
+.app-win-frame.is-mobile-view .win-resize-handle {
+  display: none;
+}
+
+.app-win-frame.is-mobile-view .retro-body {
+  padding: 4px 10px 10px;
+}
+
+.app-win-frame.is-mobile-view .app-win-frame-well {
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  outline: none;
+  border-radius: 26px;
+  overflow: hidden;
+  background: var(--d-surface);
+}
+
+.app-win-frame.is-mobile-view .app-win-iframe {
+  border-radius: 25px;
+}
+
+.app-win-frame.is-mobile-view .app-file-menu-dropdown {
+  border-radius: 6px;
+  z-index: 650;
+}
+
+.app-win-frame.is-mobile-view .phone-hw-btn {
+  display: block;
+  position: absolute;
+  width: 4px;
+  background: linear-gradient(180deg, #4b5260 0%, #2b2f38 100%);
+  border: 1px solid #111317;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.app-win-frame.is-mobile-view .phone-hw-volume {
+  left: -5px;
+  top: 118px;
+  height: 72px;
+  border-right: 0;
+  border-radius: 3px 0 0 3px;
+}
+
+.app-win-frame.is-mobile-view .phone-hw-power {
+  right: -5px;
+  top: 148px;
+  height: 46px;
+  border-left: 0;
+  border-radius: 0 3px 3px 0;
+}
+
 .app-win-frame[data-app-slug="linux-shell"] .app-win-frame-well,
 .app-win-frame[data-app-slug="linux-shell"] .app-win-iframe {
   background: #000000;

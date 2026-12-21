@@ -597,6 +597,124 @@
       padding: 4px 8px;
       font-size: 10.5px;
     }
+    .chrome-palette-btn {
+      padding: 6px 9px;
+    }
+
+    /* Color Palette Modal */
+    #palette-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 10000;
+      background: rgba(0, 0, 0, 0.84);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    #palette-modal.open { display: flex; }
+    .palette-inner {
+      background-color: #0a0a0a;
+      background-image:
+        radial-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 0),
+        linear-gradient(180deg, #141414 0%, #050505 100%);
+      background-size: 16px 16px, 100% 100%;
+      border: 1.5px solid #525252;
+      border-top: 6px solid #ffffff;
+      border-radius: var(--w-radius);
+      max-width: 440px;
+      width: 100%;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: var(--w-shadow);
+      color: var(--w-text);
+    }
+    .palette-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 18px;
+      border-bottom: 1.5px solid var(--w-border);
+      background: #0d0d0d;
+    }
+    .palette-header strong {
+      font-family: var(--w-font-head);
+      font-size: 15px;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      color: #ffffff;
+    }
+    .palette-list {
+      list-style: none;
+      margin: 0;
+      padding: 12px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      overflow-y: auto;
+    }
+    .palette-row {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 12px;
+      background: linear-gradient(180deg, #1b1b1b 0%, #101010 100%);
+      border: 1.5px solid #3f3f3f;
+      border-radius: var(--w-radius);
+      cursor: pointer;
+      transition: border-color 0.14s, background 0.14s;
+    }
+    .palette-row:hover,
+    .palette-row:focus-within {
+      border-color: #ffffff;
+      background: linear-gradient(180deg, #272727 0%, #161616 100%);
+    }
+    .palette-row-name {
+      font-family: var(--w-font-body);
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #f5f5f5;
+    }
+    .palette-row-control {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .palette-row-hex {
+      font-family: var(--w-font-mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #cfcfcf;
+      text-transform: uppercase;
+      font-variant-numeric: tabular-nums;
+    }
+    .palette-row-dot {
+      width: 22px;
+      height: 22px;
+      border-radius: 2px;
+      border: 1.5px solid rgba(255, 255, 255, 0.45);
+      flex-shrink: 0;
+    }
+    .palette-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 18px;
+      border-top: 1.5px solid var(--w-border);
+      background: #0d0d0d;
+    }
+    .palette-action-btn {
+      padding: 8px 14px;
+      min-width: 44px;
+      justify-content: center;
+    }
 
     /* Gallery Global Color Style Bar */
     .gallery-color-bar {
@@ -1625,13 +1743,169 @@
         display: none;
       }
     }
+    /* Mobile Top Actions Bar (shown only on small/mobile viewports) */
+    .mobile-top-actions {
+      display: none;
+      width: 100%;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .mobile-top-btn {
+      flex: 1 1 0;
+      min-width: 0;
+      min-height: 44px;
+      padding: 8px 6px;
+      justify-content: center;
+      font-size: 18px;
+      line-height: 1;
+    }
+    .mobile-top-btn svg {
+      width: 19px;
+      height: 19px;
+      flex-shrink: 0;
+    }
+
     @media (max-width: 640px) {
-      #website-stage:not(.auto-fit) .lux-nav {
-        grid-template-columns: 1fr;
+      .chrome-brand,
+      .chrome-controls,
+      #floating-console,
+      #restore-chrome-btn {
+        display: none !important;
+      }
+      #explorer-chrome {
+        border-bottom-width: 2px;
+      }
+      .chrome-row {
+        padding: 6px 8px;
+        gap: 0;
+      }
+      .mobile-top-actions {
+        display: flex;
+      }
+      html:has(body.auto-fit-active),
+      body.auto-fit-active {
+        height: auto;
+        overflow-y: auto;
+        overflow-x: hidden;
+      }
+      body.auto-fit-active {
+        display: block;
+      }
+      #website-stage,
+      #website-stage.auto-fit {
+        min-height: calc(100dvh - 58px);
+        height: auto;
+        overflow-x: hidden;
+        overflow-y: visible;
+        padding-bottom: 24px;
+      }
+      #website-stage.auto-fit #website-scale-frame,
+      #website-scale-frame {
+        height: auto !important;
+      }
+      #website-content {
+        position: static !important;
+        left: auto !important;
+        top: auto !important;
+        width: 100% !important;
+        transform: none !important;
+      }
+      #website-stage .saas-hero,
+      #website-stage .saas-feature-grid,
+      #website-stage .saas-bottom-grid,
+      #website-stage .saas-pricing-row,
+      #website-stage .ed-hero,
+      #website-stage .ed-body-grid,
+      #website-stage .ed-essay-grid,
+      #website-stage .ag-split-hero,
+      #website-stage .ag-works-grid,
+      #website-stage .bento-grid,
+      #website-stage .brut-grid-2,
+      #website-stage .brut-grid-3,
+      #website-stage .docs-shell,
+      #website-stage .mp-gallery,
+      #website-stage .mp-bottom,
+      #website-stage .swiss-hero,
+      #website-stage .swiss-cols,
+      #website-stage .swiss-lower,
+      #website-stage .slop-hero-grid,
+      #website-stage .slop-feat-grid,
+      #website-stage .bs-grid,
+      #website-stage .lux-showcase,
+      #website-stage .lux-pillars,
+      #website-stage .retro-body-grid,
+      #website-stage .term-grid,
+      #website-stage .term-pricing,
+      #website-stage .bp-main-grid,
+      #website-stage .bp-cap-grid,
+      #website-stage .bp-titleblock,
+      #website-stage .w-footer,
+      #website-stage .lux-nav {
+        grid-template-columns: 1fr !important;
+        gap: 14px !important;
+      }
+      #website-stage .bento-span-2,
+      #website-stage .bento-span-3,
+      #website-stage .bento-span-4 {
+        grid-column: span 1 !important;
+      }
+      #website-stage .bs-col-rule {
+        border-left: 0 !important;
+        padding-left: 0 !important;
+        border-top: 1px solid var(--w-border);
+        padding-top: 14px;
+      }
+      #website-stage .w-nav-links,
+      #website-stage .docs-search-pill {
+        display: none !important;
+      }
+      #website-stage .lux-nav {
         text-align: center;
       }
-      #website-stage:not(.auto-fit) .docs-search-pill {
-        display: none;
+      #website-stage h1 {
+        font-size: clamp(22px, 6.8vw, 32px) !important;
+        line-height: 1.15 !important;
+        overflow-wrap: anywhere;
+      }
+      #website-stage h2 {
+        font-size: clamp(17px, 5vw, 22px) !important;
+        overflow-wrap: anywhere;
+      }
+      #website-stage svg {
+        max-width: 100%;
+        height: auto;
+      }
+      #gallery-modal {
+        padding: 8px;
+      }
+      .gallery-inner {
+        max-height: 96dvh;
+      }
+      .gallery-header,
+      .gallery-color-bar {
+        padding: 10px 12px;
+      }
+      .gallery-color-actions {
+        margin-left: 0;
+        width: 100%;
+      }
+      .gallery-grid {
+        padding: 10px 12px;
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+      #palette-modal {
+        padding: 10px;
+      }
+      .palette-inner {
+        max-height: 94dvh;
+      }
+      #export-toast {
+        left: 10px;
+        right: 10px;
+        bottom: 14px;
+        justify-content: center;
       }
     }
   </style>
@@ -1677,6 +1951,16 @@
 
         <div class="chrome-palette" id="chrome-palette" role="group" aria-label="Component Color Palette"></div>
       </div>
+
+      <nav class="mobile-top-actions" aria-label="Mobile Website Actions">
+        <button type="button" class="chrome-btn mobile-top-btn" id="btn-mobile-random" title="Random Style" aria-label="Random Style">🎲</button>
+        <button type="button" class="chrome-btn mobile-top-btn" id="btn-mobile-undo" title="Undo to Previous Viewed Style" aria-label="Undo to Previous Viewed Style" disabled>↩</button>
+        <button type="button" class="chrome-btn mobile-top-btn" id="btn-mobile-gallery" title="Browse All 100 Styles" aria-label="Browse All 100 Styles">∀</button>
+        <button type="button" class="chrome-btn chrome-btn-export mobile-top-btn" id="btn-mobile-export" title="Download current design as SKILL.md" aria-label="Download SKILL.md">⬇</button>
+        <button type="button" class="chrome-btn mobile-top-btn" id="btn-mobile-palette" title="Customize Website Colors" aria-label="Customize Website Colors">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"></circle><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"></circle><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"></circle><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"></circle><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"></path></svg>
+        </button>
+      </nav>
     </div>
   </header>
 
@@ -1696,6 +1980,32 @@
 
   <button id="restore-chrome-btn" title="Show Controls">▲</button>
   <div id="export-toast" role="status" aria-live="polite"></div>
+
+  <!-- ========================================================================
+       COLOR PALETTE MODAL
+       ======================================================================== -->
+  <div id="palette-modal" role="dialog" aria-modal="true" aria-label="Customize Website Colors">
+    <div class="palette-inner">
+      <div class="palette-header">
+        <strong>Customize Colors</strong>
+        <button type="button" class="chrome-btn chrome-palette-reset" id="btn-palette-reset" title="Reset colors to default">↺ Reset</button>
+      </div>
+      <ul class="palette-list" id="palette-list"></ul>
+      <div class="palette-footer">
+        <button type="button" class="chrome-btn chrome-btn-export palette-action-btn" id="btn-palette-confirm" title="Confirm color changes" aria-label="Confirm color changes">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="20 6 9 17 4 12"></polyline>
+          </svg>
+        </button>
+        <button type="button" class="chrome-btn palette-action-btn" id="btn-palette-cancel" title="Cancel color changes" aria-label="Cancel color changes">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
 
   <!-- ========================================================================
        BROWSE ALL 100 MODAL
@@ -3377,6 +3687,13 @@ function resetAllPresetColors() {
     const selectEl = document.getElementById('style-select');
     const fitBtn = document.getElementById('btn-fit');
     const undoBtn = document.getElementById('btn-undo');
+    const mobileUndoBtn = document.getElementById('btn-mobile-undo');
+    const mobileExportBtn = document.getElementById('btn-mobile-export');
+    const mobilePaletteBtn = document.getElementById('btn-mobile-palette');
+    const mobileMediaQuery = window.matchMedia('(max-width: 640px)');
+    function isMobileViewport() {
+      return mobileMediaQuery.matches;
+    }
     const galleryModal = document.getElementById('gallery-modal');
     const galleryGrid = document.getElementById('gallery-grid');
     const galleryCats = document.getElementById('gallery-cats');
@@ -3386,72 +3703,102 @@ function resetAllPresetColors() {
     const consoleHandle = document.getElementById('console-handle');
     const restoreBtn = document.getElementById('restore-chrome-btn');
     const chromePaletteEl = document.getElementById('chrome-palette');
+    const paletteModal = document.getElementById('palette-modal');
+    const paletteListEl = document.getElementById('palette-list');
+    const paletteResetBtn = document.getElementById('btn-palette-reset');
+    const paletteConfirmBtn = document.getElementById('btn-palette-confirm');
+    const paletteCancelBtn = document.getElementById('btn-palette-cancel');
     const galleryColorStyleEl = document.getElementById('gallery-color-style');
     const galleryColorSwatchesEl = document.getElementById('gallery-color-swatches');
 
-    const chromeColorControls = {};
-    let chromeResetBtn = null;
+    const paletteDraftControls = {};
+    let draftColors = {};
+    let chromePaletteBtn = null;
     let colorRenderRaf = null;
 
     function initChromePalette() {
       chromePaletteEl.innerHTML = '';
+      chromePaletteBtn = document.createElement('button');
+      chromePaletteBtn.type = 'button';
+      chromePaletteBtn.id = 'btn-open-palette';
+      chromePaletteBtn.className = 'chrome-btn chrome-palette-btn';
+      chromePaletteBtn.title = 'Customize Website Colors';
+      chromePaletteBtn.setAttribute('aria-label', 'Customize Website Colors');
+      chromePaletteBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"></circle><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"></circle><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"></circle><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"></circle><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"></path></svg>';
+      chromePaletteBtn.addEventListener('click', openPaletteModal);
+      chromePaletteEl.appendChild(chromePaletteBtn);
+
+      paletteListEl.innerHTML = '';
       COLOR_TOKENS.forEach(tok => {
+        const li = document.createElement('li');
         const label = document.createElement('label');
-        label.className = 'color-chip';
+        label.className = 'palette-row';
         label.title = `Click to customize ${tok.label} color`;
 
-        const dot = document.createElement('span');
-        dot.className = 'color-chip-dot';
+        const name = document.createElement('span');
+        name.className = 'palette-row-name';
+        name.textContent = tok.label;
 
-        const text = document.createElement('span');
-        text.className = 'color-chip-label';
-        text.textContent = tok.short;
+        const control = document.createElement('span');
+        control.className = 'palette-row-control';
+
+        const hexEl = document.createElement('span');
+        hexEl.className = 'palette-row-hex';
+
+        const dot = document.createElement('span');
+        dot.className = 'palette-row-dot';
 
         const input = document.createElement('input');
         input.type = 'color';
         input.className = 'color-chip-input';
         input.setAttribute('aria-label', `${tok.label} color`);
-        input.addEventListener('input', e => updateActivePresetColor(tok.key, e.target.value));
+        input.addEventListener('input', e => {
+          draftColors[tok.key] = e.target.value;
+          syncPaletteDraft();
+        });
 
-        label.append(dot, text, input);
-        chromePaletteEl.appendChild(label);
-        chromeColorControls[tok.key] = { label, dot, input, tok };
+        control.append(hexEl, dot);
+        label.append(name, control, input);
+        li.appendChild(label);
+        paletteListEl.appendChild(li);
+        paletteDraftControls[tok.key] = { label, dot, hexEl, input, tok };
       });
 
-      chromeResetBtn = document.createElement('button');
-      chromeResetBtn.type = 'button';
-      chromeResetBtn.id = 'btn-reset-colors';
-      chromeResetBtn.className = 'chrome-btn chrome-palette-reset';
-      chromeResetBtn.textContent = '↺';
-      chromeResetBtn.title = 'Reset current website colors to default';
-      chromeResetBtn.addEventListener('click', () => {
-        resetPresetColors(currentIndex);
-        renderPreset(currentIndex, false);
-        showExportToast(`Reset colors for ${PRESETS[currentIndex].name}`);
+      paletteResetBtn.addEventListener('click', () => {
+        const orig = ORIGINAL_COLORS[currentIndex];
+        COLOR_TOKENS.forEach(tok => { draftColors[tok.key] = orig[tok.key]; });
+        syncPaletteDraft();
       });
-      chromePaletteEl.appendChild(chromeResetBtn);
+
+      paletteConfirmBtn.addEventListener('click', confirmPaletteModal);
+      paletteCancelBtn.addEventListener('click', closePaletteModal);
+      paletteModal.addEventListener('click', e => {
+        if (e.target === paletteModal) closePaletteModal();
+      });
     }
 
-    function syncChromePalette() {
+    function openPaletteModal() {
       const t = PRESETS[currentIndex].theme;
-      COLOR_TOKENS.forEach(tok => {
-        const ctrl = chromeColorControls[tok.key];
-        if (!ctrl) return;
-        const val = t[tok.key];
-        const hex = toHexColor(val);
-        ctrl.dot.style.background = val;
-        if (ctrl.input.value !== hex) ctrl.input.value = hex;
-        ctrl.label.title = `${tok.label}: ${val} (click to edit)`;
-      });
-      if (chromeResetBtn) chromeResetBtn.disabled = !isPresetCustomized(currentIndex);
+      draftColors = {};
+      COLOR_TOKENS.forEach(tok => { draftColors[tok.key] = t[tok.key]; });
+      syncPaletteDraft();
+      paletteModal.classList.add('open');
     }
 
-    function updateActivePresetColor(key, value) {
+    function closePaletteModal() {
+      paletteModal.classList.remove('open');
+    }
+
+    function confirmPaletteModal() {
       const p = PRESETS[currentIndex], t = p.theme;
-      t[key] = value;
-      const tok = COLOR_TOKENS.find(item => item.key === key);
-      if (tok) stage.style.setProperty(tok.cssVar, value);
-      if (key === 'border') stage.style.setProperty('--w-grid-line', value);
+      COLOR_TOKENS.forEach(tok => {
+        if (draftColors[tok.key] !== undefined) {
+          t[tok.key] = draftColors[tok.key];
+          stage.style.setProperty(tok.cssVar, t[tok.key]);
+          if (tok.key === 'border') stage.style.setProperty('--w-grid-line', t[tok.key]);
+        }
+      });
+      closePaletteModal();
       syncChromePalette();
 
       if (colorRenderRaf) cancelAnimationFrame(colorRenderRaf);
@@ -3470,6 +3817,39 @@ function resetAllPresetColors() {
         });
         scheduleFit();
       });
+      showExportToast(`Updated colors for ${p.name}`);
+    }
+
+    function syncPaletteDraft() {
+      const orig = ORIGINAL_COLORS[currentIndex];
+      let hasDiff = false;
+      COLOR_TOKENS.forEach(tok => {
+        const ctrl = paletteDraftControls[tok.key];
+        if (!ctrl) return;
+        const val = draftColors[tok.key];
+        const hex = toHexColor(val);
+        if (val !== orig[tok.key]) hasDiff = true;
+        ctrl.dot.style.background = val;
+        ctrl.hexEl.textContent = hex;
+        if (ctrl.input.value !== hex) ctrl.input.value = hex;
+        ctrl.label.title = `${tok.label}: ${val} (click to edit)`;
+      });
+      if (paletteResetBtn) paletteResetBtn.disabled = !hasDiff;
+    }
+
+    function syncChromePalette() {
+      const customized = isPresetCustomized(currentIndex);
+      const titleText = customized
+        ? 'Customize Website Colors (modified)'
+        : 'Customize Website Colors';
+      if (chromePaletteBtn) {
+        chromePaletteBtn.classList.toggle('active', customized);
+        chromePaletteBtn.title = titleText;
+      }
+      if (mobilePaletteBtn) {
+        mobilePaletteBtn.classList.toggle('active', customized);
+        mobilePaletteBtn.title = titleText;
+      }
     }
 
     let fitRaf = null;
@@ -3484,7 +3864,7 @@ function resetAllPresetColors() {
     function fitWebsite() {
       const chromeH = explorerChrome.classList.contains('hidden-bar') ? 0 : Math.ceil(explorerChrome.getBoundingClientRect().height);
 
-      if (!autoFit) {
+      if (!autoFit || isMobileViewport()) {
         document.body.classList.remove('auto-fit-active');
         stage.classList.remove('auto-fit');
         stage.style.minHeight = `${Math.max(200, window.innerHeight - chromeH)}px`;
@@ -3494,8 +3874,10 @@ function resetAllPresetColors() {
         contentEl.style.top = '';
         contentEl.style.width = '100%';
         contentEl.style.transform = '';
-        fitBtn.classList.remove('active');
-        fitBtn.innerHTML = '⛶ 100% <span class="chrome-kbd">F</span>';
+        if (!isMobileViewport()) {
+          fitBtn.classList.remove('active');
+          fitBtn.innerHTML = '⛶ 100% <span class="chrome-kbd">F</span>';
+        }
         return;
       }
 
@@ -3569,14 +3951,17 @@ function resetAllPresetColors() {
     }
 
     function updateUndoButton() {
-      if (!undoBtn) return;
-      if (viewHistory.length === 0) {
-        undoBtn.disabled = true;
-        undoBtn.title = 'Undo to Previous Viewed Style (Z)';
-      } else {
-        const prevPreset = PRESETS[viewHistory[viewHistory.length - 1]];
-        undoBtn.disabled = false;
-        undoBtn.title = `Undo to ${prevPreset.code} — ${prevPreset.name} (Z)`;
+      const isEmpty = viewHistory.length === 0;
+      const title = isEmpty
+        ? 'Undo to Previous Viewed Style (Z)'
+        : `Undo to ${PRESETS[viewHistory[viewHistory.length - 1]].code} — ${PRESETS[viewHistory[viewHistory.length - 1]].name} (Z)`;
+      if (undoBtn) {
+        undoBtn.disabled = isEmpty;
+        undoBtn.title = title;
+      }
+      if (mobileUndoBtn) {
+        mobileUndoBtn.disabled = isEmpty;
+        mobileUndoBtn.title = title;
       }
     }
 
@@ -3642,6 +4027,9 @@ function resetAllPresetColors() {
       const exportBtn = document.getElementById('btn-export-skill');
       if (exportBtn) {
         exportBtn.title = `Download ${getSkillFilename(p)} (E)`;
+      }
+      if (mobileExportBtn) {
+        mobileExportBtn.title = `Download ${getSkillFilename(p)}`;
       }
       syncChromePalette();
       updateUndoButton();
@@ -4693,6 +5081,11 @@ function exportAllPresetsSkill() {
       gallerySearch.focus();
     });
     document.getElementById('btn-export-skill').addEventListener('click', () => exportPresetSkill(currentIndex));
+    document.getElementById('btn-mobile-random').addEventListener('click', () => document.getElementById('btn-random').click());
+    if (mobileUndoBtn) mobileUndoBtn.addEventListener('click', undoLastView);
+    document.getElementById('btn-mobile-gallery').addEventListener('click', () => document.getElementById('btn-gallery').click());
+    if (mobileExportBtn) mobileExportBtn.addEventListener('click', () => exportPresetSkill(currentIndex));
+    if (mobilePaletteBtn) mobilePaletteBtn.addEventListener('click', openPaletteModal);
     document.getElementById('btn-download-all-skill').addEventListener('click', exportAllPresetsSkill);
     document.getElementById('btn-close-gallery').addEventListener('click', () => galleryModal.classList.remove('open'));
     galleryModal.addEventListener('click', e => { if (e.target === galleryModal) galleryModal.classList.remove('open'); });
@@ -4787,6 +5180,10 @@ function exportAllPresetsSkill() {
 
     // Keyboard Shortcuts
     document.addEventListener('keydown', e => {
+      if (paletteModal.classList.contains('open')) {
+        if (e.key === 'Escape') closePaletteModal();
+        return;
+      }
       if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') {
         if (e.key === 'Escape') galleryModal.classList.remove('open');
         return;

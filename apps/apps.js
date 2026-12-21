@@ -2022,14 +2022,53 @@
     tbCtrls.setAttribute('role', 'group');
     tbCtrls.setAttribute('aria-label', app.title + ' window controls');
 
-    const openTabLink = document.createElement('a');
-    openTabLink.className = 'win-ctrl-btn';
-    openTabLink.href = app.url;
-    openTabLink.target = '_blank';
-    openTabLink.rel = 'noopener noreferrer';
-    openTabLink.title = 'Open in new tab';
-    openTabLink.setAttribute('aria-label', 'Open ' + app.title + ' in new tab');
-    openTabLink.textContent = '\u2197';
+    let fileBtn = null;
+    let fileMenu = null;
+    let mobileViewBtn = null;
+    let fileMenuWrap = null;
+    if (app.url && !opts.hideOpenTab) {
+      fileMenuWrap = document.createElement('div');
+      fileMenuWrap.className = 'menu-item-wrap app-file-menu-wrap';
+
+      fileBtn = document.createElement('button');
+      fileBtn.className = 'win-ctrl-btn app-file-menu-btn';
+      fileBtn.type = 'button';
+      fileBtn.setAttribute('aria-haspopup', 'true');
+      fileBtn.setAttribute('aria-expanded', 'false');
+      fileBtn.title = 'File options';
+      fileBtn.setAttribute('aria-label', 'File options for ' + app.title);
+      fileBtn.textContent = 'File \u25BE';
+
+      fileMenu = document.createElement('div');
+      fileMenu.className = 'menu-dropdown app-file-menu-dropdown';
+      fileMenu.setAttribute('role', 'menu');
+      fileMenu.hidden = true;
+
+      const openTabItem = document.createElement('a');
+      openTabItem.className = 'menu-action';
+      openTabItem.setAttribute('role', 'menuitem');
+      openTabItem.href = app.url;
+      openTabItem.target = '_blank';
+      openTabItem.rel = 'noopener noreferrer';
+      openTabItem.textContent = 'Open in new tab';
+      openTabItem.addEventListener('click', function () {
+        closeAllMenus();
+      });
+      fileMenu.appendChild(openTabItem);
+
+      if (typeof opts.buildBody !== 'function') {
+        mobileViewBtn = document.createElement('button');
+        mobileViewBtn.className = 'menu-action';
+        mobileViewBtn.type = 'button';
+        mobileViewBtn.setAttribute('role', 'menuitemcheckbox');
+        mobileViewBtn.setAttribute('aria-checked', 'false');
+        mobileViewBtn.textContent = 'View as Mobile';
+        fileMenu.appendChild(mobileViewBtn);
+      }
+
+      fileMenuWrap.appendChild(fileBtn);
+      fileMenuWrap.appendChild(fileMenu);
+    }
 
     const minBtn = document.createElement('button');
     minBtn.className = 'win-ctrl-btn';
@@ -2040,7 +2079,7 @@
     minBtn.textContent = '-';
 
     const maxBtn = document.createElement('button');
-    maxBtn.className = 'win-ctrl-btn';
+    maxBtn.className = 'win-ctrl-btn win-ctrl-max';
     maxBtn.type = 'button';
     maxBtn.title = 'Maximize / restore window';
     maxBtn.setAttribute('aria-label', 'Maximize or restore ' + app.title);
@@ -2054,8 +2093,8 @@
     closeBtn.setAttribute('aria-label', 'Close ' + app.title);
     closeBtn.textContent = 'X';
 
-    if (app.url && !opts.hideOpenTab) {
-      tbCtrls.appendChild(openTabLink);
+    if (fileMenuWrap) {
+      tbCtrls.appendChild(fileMenuWrap);
     }
     tbCtrls.appendChild(minBtn);
     tbCtrls.appendChild(maxBtn);
@@ -2093,6 +2132,16 @@
       handle.setAttribute('aria-hidden', 'true');
       frame.appendChild(handle);
     });
+
+    const phoneVolumeBtn = document.createElement('div');
+    phoneVolumeBtn.className = 'phone-hw-btn phone-hw-volume';
+    phoneVolumeBtn.setAttribute('aria-hidden', 'true');
+    frame.appendChild(phoneVolumeBtn);
+
+    const phonePowerBtn = document.createElement('div');
+    phonePowerBtn.className = 'phone-hw-btn phone-hw-power';
+    phonePowerBtn.setAttribute('aria-hidden', 'true');
+    frame.appendChild(phonePowerBtn);
 
     let initLeft;
     let initTop;
@@ -2148,9 +2197,64 @@
       closeWindow: null,
       isMinimized: false,
       isMaximized: false,
+      isMobileView: false,
+      desktopRect: null,
+      setMobileView: null,
       cancelMinimizeAnim: null,
       cancelMaximizeAnim: null,
       zIndex: 60
+    };
+
+    winRecord.setMobileView = function (enabled) {
+      const next = Boolean(enabled);
+      if (next === winRecord.isMobileView) return;
+      if (next) {
+        const cur = frame.getBoundingClientRect();
+        winRecord.desktopRect = {
+          left: cur.left,
+          top: cur.top,
+          width: cur.width,
+          height: cur.height,
+          isMaximized: winRecord.isMaximized,
+          prevRect: winRecord.prevRect
+        };
+        if (winRecord.isMaximized) {
+          winRecord.isMaximized = false;
+          frame.classList.remove('is-maximized');
+          maxBtn.setAttribute('aria-pressed', 'false');
+        }
+        const mobileW = Math.min(414, Math.max(340, window.innerWidth - 36));
+        const mobileH = Math.min(760, Math.max(520, window.innerHeight - 64));
+        const centerX = cur.left + cur.width / 2;
+        const centerY = cur.top + cur.height / 2;
+        const nextLeft = Math.min(Math.max(16, Math.round(centerX - mobileW / 2)), Math.max(16, window.innerWidth - mobileW - 16));
+        const nextTop = Math.min(Math.max(10, Math.round(centerY - mobileH / 2)), Math.max(10, window.innerHeight - mobileH - 46));
+        winRecord.isMobileView = true;
+        frame.classList.add('is-mobile-view');
+        if (mobileViewBtn) mobileViewBtn.setAttribute('aria-checked', 'true');
+        frame.style.left = nextLeft + 'px';
+        frame.style.top = nextTop + 'px';
+        frame.style.width = mobileW + 'px';
+        frame.style.height = mobileH + 'px';
+      } else {
+        winRecord.isMobileView = false;
+        frame.classList.remove('is-mobile-view');
+        if (mobileViewBtn) mobileViewBtn.setAttribute('aria-checked', 'false');
+        const prev = winRecord.desktopRect;
+        winRecord.desktopRect = null;
+        if (prev) {
+          frame.style.left = prev.left + 'px';
+          frame.style.top = prev.top + 'px';
+          frame.style.width = prev.width + 'px';
+          frame.style.height = prev.height + 'px';
+          winRecord.prevRect = prev.prevRect || null;
+          if (prev.isMaximized) {
+            winRecord.isMaximized = true;
+            frame.classList.add('is-maximized');
+            maxBtn.setAttribute('aria-pressed', 'true');
+          }
+        }
+      }
     };
 
     winRecord.setMinimized = function (collapsed) {
@@ -2206,6 +2310,7 @@
     };
 
     const toggleMaximize = function () {
+      if (winRecord.isMobileView) return;
       animateWindowMaximizeFlip(
         frame,
         function () {
@@ -2241,6 +2346,26 @@
       focusWindow(windowKey);
     });
 
+    if (fileBtn && fileMenu) {
+      fileBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        focusWindow(windowKey);
+        const wasOpen = !fileMenu.hidden;
+        closeAllMenus();
+        if (!wasOpen) {
+          fileMenu.hidden = false;
+          fileBtn.setAttribute('aria-expanded', 'true');
+        }
+      });
+    }
+
+    if (mobileViewBtn) {
+      mobileViewBtn.addEventListener('click', function () {
+        winRecord.setMobileView(!winRecord.isMobileView);
+        closeAllMenus();
+      });
+    }
+
     minBtn.addEventListener('click', function () {
       winRecord.setMinimized(true);
     });
@@ -2273,7 +2398,7 @@
     let dragState = null;
     titlebar.addEventListener('pointerdown', function (e) {
       if (e.button !== 0 && e.pointerType === 'mouse') return;
-      if (e.target.closest('.win-ctrl-btn, button, a')) return;
+      if (e.target.closest('.win-ctrl-btn, .app-file-menu-wrap, button, a')) return;
       focusWindow(windowKey);
       if (winRecord.isMaximized) return;
       const rect = frame.getBoundingClientRect();
@@ -2313,7 +2438,8 @@
     titlebar.addEventListener('pointercancel', endDrag);
 
     titlebar.addEventListener('dblclick', function (e) {
-      if (e.target.closest('.win-ctrl-btn, button, a')) return;
+      if (e.target.closest('.win-ctrl-btn, .app-file-menu-wrap, button, a')) return;
+      if (winRecord.isMobileView) return;
       focusWindow(windowKey);
       const wasFilled = Boolean(winRecord.isMaximized || winRecord.prevRect);
       if (wasFilled) {
@@ -2362,7 +2488,7 @@
     frame.querySelectorAll('.win-resize-handle[data-resize]').forEach(function (handle) {
       handle.addEventListener('pointerdown', function (e) {
         if (e.button !== 0 && e.pointerType === 'mouse') return;
-        if (winRecord.isMaximized) return;
+        if (winRecord.isMaximized || winRecord.isMobileView) return;
         e.preventDefault();
         e.stopPropagation();
         focusWindow(windowKey);
@@ -4758,7 +4884,7 @@
      -------------------------------------------------------------------------- */
 
   function closeAllMenus() {
-    document.querySelectorAll('.menu-trigger').forEach(function (btn) {
+    document.querySelectorAll('.menu-trigger, .app-file-menu-btn').forEach(function (btn) {
       btn.setAttribute('aria-expanded', 'false');
     });
     document.querySelectorAll('.menu-submenu-trigger').forEach(function (btn) {
@@ -5335,6 +5461,8 @@
         closeAllMenus();
       }
     });
+
+    window.addEventListener('blur', closeAllMenus);
 
     // Menu actions & submenu behavior
     document.querySelectorAll('.menu-submenu-wrap').forEach(function (wrap) {
