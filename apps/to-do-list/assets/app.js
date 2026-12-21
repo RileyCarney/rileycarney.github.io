@@ -736,12 +736,24 @@
     const enableForm = document.getElementById('enable-encryption-form');
     const enablePass = document.getElementById('enable-passphrase');
     const enableConfirm = document.getElementById('enable-passphrase-confirm');
+    const enableSubmitBtn = document.getElementById('enable-encryption-submit');
     const cancelEnableBtn = document.getElementById('cancel-enable-encryption-btn');
+    const warningModal = document.getElementById('encryption-warning-modal');
+    const confirmEnableBtn = document.getElementById('confirm-enable-encryption-btn');
+    const cancelWarningBtn = document.getElementById('cancel-warning-modal-btn');
     const disableForm = document.getElementById('disable-encryption-form');
     const disablePass = document.getElementById('disable-current-pass');
     const cancelDisableBtn = document.getElementById('cancel-disable-encryption-btn');
 
+    let pendingEncryptionPassphrase = null;
+
+    const closeWarningModal = () => {
+      pendingEncryptionPassphrase = null;
+      if (warningModal) warningModal.hidden = true;
+    };
+
     const closeEnableForm = () => {
+      closeWarningModal();
       if (enableForm) enableForm.hidden = true;
       if (enablePass) enablePass.value = '';
       if (enableConfirm) enableConfirm.value = '';

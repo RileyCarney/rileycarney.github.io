@@ -171,8 +171,28 @@
         <div class="vault-form-row mt-sm">
           <input type="password" id="enable-passphrase" placeholder="New password (min 8 chars)..." autocomplete="new-password" aria-label="New encryption password">
           <input type="password" id="enable-passphrase-confirm" placeholder="Confirm password..." autocomplete="new-password" aria-label="Confirm encryption password">
-          <button type="submit" id="enable-encryption-submit" class="btn">Enable Encryption</button>
-          <button type="button" id="cancel-enable-encryption-btn" class="btn btn-secondary">Cancel</button>
+          <button
+            type="submit"
+            id="enable-encryption-submit"
+            class="icon-btn icon-btn-primary"
+            title="Enable Encryption"
+            aria-label="Enable Encryption"
+          >
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+              <path d="M5 13l4 4L19 7" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            id="cancel-enable-encryption-btn"
+            class="icon-btn btn-secondary"
+            title="Cancel"
+            aria-label="Cancel"
+          >
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          </button>
         </div>
       </form>
 
@@ -191,6 +211,31 @@
 
       <div id="encryption-settings-status" class="status-line encryption-status" role="status" aria-live="polite"></div>
     </footer>
+  </div>
+
+  <div
+    id="encryption-warning-modal"
+    class="modal-backdrop"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="encryption-warning-text"
+    hidden
+  >
+    <div class="modal-box">
+      <svg class="warning-modal-icon" viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+        <path d="M12 3L2 20h20L12 3z" />
+        <path d="M12 9v5" />
+        <path d="M12 17h.01" />
+      </svg>
+      <p id="encryption-warning-text" class="warning-modal-text">
+        Note, if you forget your password you'll need to reset your data.<br>
+        Are you sure you'd like to continue?
+      </p>
+      <div class="warning-modal-actions">
+        <button type="button" id="confirm-enable-encryption-btn" class="btn">Continue</button>
+        <button type="button" id="cancel-warning-modal-btn" class="btn btn-secondary">Cancel</button>
+      </div>
+    </div>
   </div>
 
   <script src="../../js/loader.js"></script>

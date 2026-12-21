@@ -757,7 +757,7 @@ input[type="checkbox"] {
 
 .app-footer-row {
   display: flex;
-  justify-content: flex-start;
+  justify-content: flex-end;
   align-items: center;
 }
 
@@ -767,7 +767,7 @@ input[type="checkbox"] {
 
 .encryption-status {
   margin-bottom: 0;
-  text-align: left;
+  text-align: right;
 }
 
 .encryption-status:empty {
@@ -855,6 +855,52 @@ input[type="checkbox"] {
   .passage-card {
     padding: 1.25rem;
   }
+}
+
+/* Warning Confirmation Modal */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  background: rgba(10, 10, 10, 0.82);
+}
+
+.modal-box {
+  width: 100%;
+  max-width: 420px;
+  padding: 1.75rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 1.15rem;
+}
+
+.warning-modal-icon {
+  color: var(--error);
+  display: block;
+  margin: 0 auto;
+}
+
+.warning-modal-text {
+  color: var(--text);
+  font-size: 0.95rem;
+  line-height: 1.55;
+}
+
+.warning-modal-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  width: 100%;
+  margin-top: 0.25rem;
 }
 
 [hidden] {
