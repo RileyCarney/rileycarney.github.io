@@ -49,26 +49,15 @@ body {
   flex-direction: column;
 }
 
-/* Header & Navigation */
-.app-header {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1.5rem;
-  padding-bottom: 1.25rem;
-  margin-bottom: 2.5rem;
-  border-bottom: 1px solid var(--border);
-}
-
+/* Back Link */
 .app-back-link {
   flex: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 2.4rem;
-  height: 2.2rem;
-  padding: 0 0.55rem;
+  min-width: 2.5rem;
+  height: 2.25rem;
+  padding: 0 0.6rem;
   font-family: var(--font-mono);
   font-size: 0.9rem;
   font-weight: 500;
@@ -77,6 +66,7 @@ body {
   text-decoration: none;
   background: transparent;
   border: 1px solid var(--border);
+  white-space: nowrap;
   transition: color 0.15s ease, border-color 0.15s ease;
 }
 
@@ -91,61 +81,12 @@ body {
   outline-offset: 2px;
 }
 
-.minimal-nav {
-  display: flex;
-  align-items: center;
-  gap: 2rem;
-}
-
-.nav-btn {
-  position: relative;
-  background: transparent;
-  border: none;
-  border-bottom: 2px solid transparent;
-  color: var(--text-muted);
-  padding: 0.45rem 0;
-  margin-bottom: -1px;
-  cursor: pointer;
-  font-family: var(--font-heading);
-  font-size: 0.95rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  transition: color 0.15s ease, border-color 0.15s ease;
-}
-
-.nav-btn:hover,
-.nav-btn:focus-visible {
-  color: var(--text);
-}
-
-.nav-btn:focus-visible {
-  outline: 1px solid var(--accent);
-  outline-offset: 4px;
-}
-
-.nav-btn.active {
-  color: var(--text);
-  border-bottom-color: var(--accent);
-}
-
 /* Main Content */
 main {
   flex: 1;
   width: 100%;
   display: flex;
   flex-direction: column;
-  min-height: 0;
-}
-
-.tab-content {
-  display: none;
-}
-
-.tab-content.active {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
   min-height: 0;
 }
 
@@ -279,21 +220,29 @@ input[type="checkbox"] {
   background: var(--bg);
 }
 
+/* Top Header Bar */
 .todo-board-header {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
   gap: 1rem;
   flex-wrap: wrap;
   padding-bottom: 1.25rem;
-  margin-bottom: 1.75rem;
+  margin-bottom: 1.5rem;
   border-bottom: 1px solid var(--border);
+}
+
+.todo-header-left {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  min-width: 0;
 }
 
 .todo-folder-meta {
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
+  gap: 0.25rem;
   min-width: 0;
 }
 
@@ -356,23 +305,33 @@ input[type="checkbox"] {
   white-space: nowrap;
 }
 
-.todo-header-status {
+.todo-header-controls {
   display: flex;
   align-items: center;
-  gap: 0.65rem;
+  gap: 0.85rem;
   flex-wrap: wrap;
+  margin-left: auto;
 }
 
-.badge-tag {
-  background: transparent;
-  color: var(--accent);
-  padding: 0.22rem 0.6rem;
-  font-size: 0.72rem;
-  font-weight: 500;
-  font-family: var(--font-mono);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  border: 1px solid var(--accent);
+.encrypt-toggle-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  user-select: none;
+  white-space: nowrap;
+  transition: color 0.15s ease;
+}
+
+.encrypt-toggle-label:hover {
+  color: var(--text);
+}
+
+.encrypt-toggle-label:has(.checkbox-input:disabled) {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 /* Toolbar */
@@ -755,68 +714,34 @@ input[type="checkbox"] {
   border: 1px solid var(--border-subtle);
 }
 
-/* Settings & Encryption UI */
-.settings-card-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  flex-wrap: wrap;
-}
-
-.status-badge {
-  display: inline-block;
-  padding: 0.25rem 0.6rem;
-  font-size: 0.75rem;
-  font-weight: 500;
-  font-family: var(--font-mono);
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-}
-
-.badge-muted {
-  background: transparent;
-  color: var(--text-muted);
-  border: 1px solid var(--border);
-}
-
-.badge-clean {
-  background: rgba(194, 81, 236, 0.12);
-  color: var(--accent);
-  border: 1px solid var(--accent);
-}
-
-.settings-stack {
-  margin-top: 1.5rem;
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-  max-width: 640px;
-}
-
-.checkbox-label {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  cursor: pointer;
-  color: var(--text);
-  font-size: 0.95rem;
-}
-
+/* Encryption Controls */
 .checkbox-input {
-  width: 1.1rem;
-  height: 1.1rem;
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--accent);
+  cursor: pointer;
 }
 
-.setting-help-indent {
-  font-size: 0.85rem;
-  margin: 0.35rem 0 0 1.85rem;
+.checkbox-input:disabled {
+  cursor: not-allowed;
 }
 
 .encryption-subpanel {
   padding: 1.25rem;
-  background: var(--bg);
+  background: var(--surface);
   border: 1px solid var(--border);
+}
+
+.encryption-subpanel h3 {
+  margin-bottom: 0.35rem;
+}
+
+.encryption-status {
+  margin-bottom: 1rem;
+}
+
+.encryption-status:empty {
+  display: none;
 }
 
 .vault-form-row {
@@ -829,12 +754,6 @@ input[type="checkbox"] {
 .vault-form-row input[type="password"] {
   flex: 1 1 180px;
   min-width: 0;
-}
-
-.active-encryption-actions {
-  display: flex;
-  gap: 0.6rem;
-  flex-wrap: wrap;
 }
 
 .status-line {
@@ -883,12 +802,8 @@ input[type="checkbox"] {
     padding: 1.5rem 1rem 2.5rem;
   }
 
-  .app-header {
-    margin-bottom: 1.75rem;
-  }
-
-  .minimal-nav {
-    gap: 1.25rem;
+  .todo-board-header {
+    margin-bottom: 1.25rem;
   }
 
   .todo-toolbar {

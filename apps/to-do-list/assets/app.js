@@ -11,7 +11,6 @@
     todos: []
   };
 
-  let activeTab = 'todos';
   let activeFolderId = null;
   let editingTodoId = null;
   let movingTodoId = null;
@@ -152,31 +151,6 @@
     });
   }
 
-  // --- Navigation ---
-
-  function switchTab(tab) {
-    activeTab = tab;
-    document.querySelectorAll('.nav-btn').forEach(btn => {
-      const isActive = btn.dataset.tab === tab;
-      btn.classList.toggle('active', isActive);
-      if (isActive) btn.setAttribute('aria-current', 'page');
-      else btn.removeAttribute('aria-current');
-    });
-
-    document.querySelectorAll('.tab-content').forEach(sec => {
-      sec.classList.toggle('active', sec.id === `tab-${tab}`);
-    });
-
-    document.body.classList.toggle('todos-tab-active', tab === 'todos');
-    document.body.classList.toggle('settings-tab-active', tab === 'settings');
-  }
-
-  function initNavigation() {
-    document.querySelectorAll('.nav-btn').forEach(btn => {
-      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
-    });
-  }
-
   // --- Refresh & Render ---
 
   function refreshState() {
@@ -204,46 +178,32 @@
     // Unlock panel & main todo board
     const unlockPanel = document.getElementById('vault-unlock-panel');
     const todoBoard = document.getElementById('todo-board');
+    const countsEl = document.getElementById('todo-counts');
     if (unlockPanel) unlockPanel.hidden = isUnlocked;
     if (todoBoard) todoBoard.hidden = !isUnlocked;
+    if (countsEl) countsEl.hidden = !isUnlocked;
 
-    // Lock control on board
+    // Lock control in header
     const lockBtn = document.getElementById('lock-vault-btn');
     if (lockBtn) lockBtn.hidden = !(isEncrypted && isUnlocked);
 
-    // Encryption pill on board
-    const encPill = document.getElementById('encryption-pill');
-    if (encPill) encPill.hidden = !isEncrypted;
-
-    // Settings tab controls
-    const badge = document.getElementById('settings-encryption-badge');
+    // Header encryption toggle & inline password forms
     const toggle = document.getElementById('setting-encryption-toggle');
     const enableForm = document.getElementById('enable-encryption-form');
-    const activeControls = document.getElementById('active-encryption-controls');
-    const lockedNotice = document.getElementById('locked-settings-notice');
-
-    if (badge) {
-      badge.textContent = isEncrypted ? 'Encrypted (AES-256-GCM)' : 'Unencrypted';
-      badge.className = `status-badge ${isEncrypted ? 'badge-clean' : 'badge-muted'}`;
-    }
+    const disableForm = document.getElementById('disable-encryption-form');
 
     if (toggle) {
       toggle.checked = isEncrypted;
       toggle.disabled = isEncrypted && !isUnlocked;
     }
 
-    if (!isEncrypted) {
-      if (activeControls) activeControls.hidden = true;
-      if (lockedNotice) lockedNotice.hidden = true;
-      if (enableForm && !toggle?.checked) enableForm.hidden = true;
-    } else if (!isUnlocked) {
+    if (!isUnlocked) {
       if (enableForm) enableForm.hidden = true;
-      if (activeControls) activeControls.hidden = true;
-      if (lockedNotice) lockedNotice.hidden = false;
+      if (disableForm) disableForm.hidden = true;
+    } else if (!isEncrypted) {
+      if (disableForm) disableForm.hidden = true;
     } else {
       if (enableForm) enableForm.hidden = true;
-      if (activeControls) activeControls.hidden = false;
-      if (lockedNotice) lockedNotice.hidden = true;
     }
   }
 
@@ -312,6 +272,8 @@
     if (folderListEl) folderListEl.textContent = '';
 
     if (!appState.status.unlocked) {
+      const heading = document.getElementById('active-folder-heading');
+      if (heading) heading.textContent = 'To do list';
       if (emptyEl) emptyEl.hidden = true;
       if (folderListEl) folderListEl.hidden = true;
       return;
@@ -742,13 +704,35 @@
     const unlockInput = document.getElementById('unlock-passphrase');
     const resetBtn = document.getElementById('reset-vault-btn');
     const lockBtn = document.getElementById('lock-vault-btn');
+    const toggle = document.getElementById('setting-encryption-toggle');
+    const enableForm = document.getElementById('enable-encryption-form');
+    const enablePass = document.getElementById('enable-passphrase');
+    const enableConfirm = document.getElementById('enable-passphrase-confirm');
+    const cancelEnableBtn = document.getElementById('cancel-enable-encryption-btn');
+    const disableForm = document.getElementById('disable-encryption-form');
+    const disablePass = document.getElementById('disable-current-pass');
+    const cancelDisableBtn = document.getElementById('cancel-disable-encryption-btn');
+
+    const closeEnableForm = () => {
+      if (enableForm) enableForm.hidden = true;
+      if (enablePass) enablePass.value = '';
+      if (enableConfirm) enableConfirm.value = '';
+    };
+
+    const closeDisableForm = () => {
+      if (disableForm) disableForm.hidden = true;
+      if (disablePass) disablePass.value = '';
+    };
 
     lockBtn?.addEventListener('click', () => {
       engine.lock();
       activeFolderId = null;
       editingTodoId = null;
       movingTodoId = null;
+      closeEnableForm();
+      closeDisableForm();
       setStatusLine('unlock-status', '');
+      setStatusLine('encryption-settings-status', '');
       refreshState();
       document.getElementById('unlock-passphrase')?.focus();
     });
@@ -778,36 +762,44 @@
       activeFolderId = null;
       editingTodoId = null;
       movingTodoId = null;
+      closeEnableForm();
+      closeDisableForm();
       if (unlockInput) unlockInput.value = '';
       setStatusLine('unlock-status', '');
+      setStatusLine('encryption-settings-status', '');
       setStatusLine('todo-status-line', 'Vault reset. All encrypted data cleared.');
       refreshState();
     });
-
-    // Settings Encryption Toggle & Forms
-    const toggle = document.getElementById('setting-encryption-toggle');
-    const enableForm = document.getElementById('enable-encryption-form');
-    const enablePass = document.getElementById('enable-passphrase');
-    const enableConfirm = document.getElementById('enable-passphrase-confirm');
-    const lockFromSettingsBtn = document.getElementById('settings-lock-btn');
-    const changeForm = document.getElementById('change-password-form');
-    const disableForm = document.getElementById('disable-encryption-form');
 
     toggle?.addEventListener('change', () => {
       const status = engine.getStatus();
       setStatusLine('encryption-settings-status', '');
 
       if (!status.encryption_enabled) {
+        closeDisableForm();
         if (enableForm) enableForm.hidden = !toggle.checked;
         if (toggle.checked) enablePass?.focus();
       } else {
         // Keep checkbox checked until user confirms current password to disable encryption
         toggle.checked = true;
+        closeEnableForm();
         if (status.unlocked) {
-          setStatusLine('encryption-settings-status', 'Enter your current password below to disable encryption.');
-          document.getElementById('disable-current-pass')?.focus();
+          if (disableForm) disableForm.hidden = false;
+          disablePass?.focus();
         }
       }
+    });
+
+    cancelEnableBtn?.addEventListener('click', () => {
+      closeEnableForm();
+      if (toggle) toggle.checked = false;
+      setStatusLine('encryption-settings-status', '');
+    });
+
+    cancelDisableBtn?.addEventListener('click', () => {
+      closeDisableForm();
+      if (toggle) toggle.checked = true;
+      setStatusLine('encryption-settings-status', '');
     });
 
     enableForm?.addEventListener('submit', (e) => {
@@ -826,52 +818,8 @@
       }
       try {
         engine.enableEncryption(p1);
-        if (enablePass) enablePass.value = '';
-        if (enableConfirm) enableConfirm.value = '';
-        setStatusLine('encryption-settings-status', 'Encryption enabled. Your to-do list is now encrypted with AES-256-GCM.', 'success');
-        refreshState();
-      } catch (err) {
-        setStatusLine('encryption-settings-status', err.message, 'error');
-      }
-    });
-
-    lockFromSettingsBtn?.addEventListener('click', () => {
-      engine.lock();
-      activeFolderId = null;
-      editingTodoId = null;
-      movingTodoId = null;
-      setStatusLine('unlock-status', '');
-      setStatusLine('encryption-settings-status', 'Vault locked.');
-      refreshState();
-      switchTab('todos');
-      document.getElementById('unlock-passphrase')?.focus();
-    });
-
-    changeForm?.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const curEl = document.getElementById('change-current-pass');
-      const newEl = document.getElementById('change-new-pass');
-      const confEl = document.getElementById('change-new-pass-confirm');
-      const cur = curEl?.value || '';
-      const next = newEl?.value || '';
-      const conf = confEl?.value || '';
-
-      if (next.length < 8) {
-        setStatusLine('encryption-settings-status', 'New password must be at least 8 characters long.', 'error');
-        newEl?.focus();
-        return;
-      }
-      if (next !== conf) {
-        setStatusLine('encryption-settings-status', 'New passwords do not match.', 'error');
-        confEl?.focus();
-        return;
-      }
-      try {
-        engine.changePassword(cur, next);
-        if (curEl) curEl.value = '';
-        if (newEl) newEl.value = '';
-        if (confEl) confEl.value = '';
-        setStatusLine('encryption-settings-status', 'Encryption password updated and data re-encrypted.', 'success');
+        closeEnableForm();
+        setStatusLine('encryption-settings-status', 'Encryption enabled (AES-256-GCM).', 'success');
         refreshState();
       } catch (err) {
         setStatusLine('encryption-settings-status', err.message, 'error');
@@ -880,16 +828,15 @@
 
     disableForm?.addEventListener('submit', (e) => {
       e.preventDefault();
-      const passEl = document.getElementById('disable-current-pass');
-      const pass = passEl?.value || '';
+      const pass = disablePass?.value || '';
       try {
         engine.disableEncryption(pass);
-        if (passEl) passEl.value = '';
+        closeDisableForm();
         setStatusLine('encryption-settings-status', 'Encryption disabled. Data decrypted to local storage.', 'success');
         refreshState();
       } catch (err) {
         setStatusLine('encryption-settings-status', err.message, 'error');
-        passEl?.select();
+        disablePass?.select();
       }
     });
   }
@@ -897,7 +844,6 @@
   // --- Bootstrap ---
 
   document.addEventListener('DOMContentLoaded', () => {
-    initNavigation();
     initTodoControls();
     initVaultAndEncryptionControls();
     refreshState();
