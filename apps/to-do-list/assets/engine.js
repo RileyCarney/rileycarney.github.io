@@ -581,6 +581,26 @@
       return { deleted_count: deletedCount };
     }
 
+    setAllCompleted({ folder_id = null, completed = true } = {}) {
+      const payload = this._loadPayload();
+      const targetId = folder_id && folder_id !== 'root' ? folder_id : null;
+      const nextCompleted = Boolean(completed);
+      const now = new Date().toISOString();
+      let updatedCount = 0;
+      for (const t of payload.todos) {
+        const itemFolder = t.folder_id || null;
+        if (itemFolder === targetId && Boolean(t.completed) !== nextCompleted) {
+          t.completed = nextCompleted;
+          t.updated_at = now;
+          updatedCount += 1;
+        }
+      }
+      if (updatedCount > 0) {
+        this._savePayload(payload);
+      }
+      return { updated_count: updatedCount };
+    }
+
     exportFilesZip() {
       const payload = this._loadPayload();
       const safeFolders = payload.folders.map(f => {

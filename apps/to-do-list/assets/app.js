@@ -12,7 +12,10 @@
   };
 
   let activeTab = 'todos';
+  let activeFolderId = null;
   let editingTodoId = null;
+  let movingTodoId = null;
+  let draggedTodoId = null;
 
   // --- SVG Icon Builders (CSP safe, no innerHTML) ---
 
@@ -23,24 +26,24 @@
     svg.setAttribute('height', String(height));
     svg.setAttribute('fill', 'none');
     svg.setAttribute('stroke', 'currentColor');
-    svg.setAttribute('stroke-linecap', 'round');
-    svg.setAttribute('stroke-linejoin', 'round');
+    svg.setAttribute('stroke-linecap', 'square');
+    svg.setAttribute('stroke-linejoin', 'miter');
     svg.setAttribute('aria-hidden', 'true');
     if (extraClass) svg.setAttribute('class', extraClass);
     for (const def of paths) {
       const path = document.createElementNS(SVG_NS, 'path');
       path.setAttribute('d', def.d);
-      path.setAttribute('stroke-width', def.strokeWidth || '2');
+      path.setAttribute('stroke-width', def.strokeWidth || '1.8');
       svg.appendChild(path);
     }
     return svg;
   }
 
   function createTrashSvg() {
-    return createSvgIcon('0 0 24 24', 16, 16, [
+    return createSvgIcon('0 0 24 24', 15, 15, [
       { d: 'M3 6h18' },
-      { d: 'M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2' },
-      { d: 'M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6' },
+      { d: 'M8 6V4h8v2' },
+      { d: 'M19 6l-1 14H6L5 6' },
       { d: 'M10 11v6M14 11v6' }
     ]);
   }
@@ -48,11 +51,28 @@
   function createCheckSvg() {
     return createSvgIcon(
       '0 0 24 24',
-      18,
-      18,
+      16,
+      16,
       [{ d: 'M5 13l4 4L19 7', strokeWidth: '2.6' }],
       'todo-check-icon'
     );
+  }
+
+  function createFolderSvg() {
+    return createSvgIcon(
+      '0 0 24 24',
+      18,
+      18,
+      [{ d: 'M3 6h6l2 2h10v11H3V6z', strokeWidth: '1.8' }],
+      'folder-icon'
+    );
+  }
+
+  function createMoveSvg() {
+    return createSvgIcon('0 0 24 24', 15, 15, [
+      { d: 'M3 6h6l2 2h10v11H3V6z' },
+      { d: 'M9 13h6M13 11l2 2-2 2' }
+    ]);
   }
 
   // --- Status Helpers ---
@@ -64,6 +84,72 @@
     el.classList.remove('is-error', 'is-success');
     if (type === 'error') el.classList.add('is-error');
     if (type === 'success') el.classList.add('is-success');
+  }
+
+  // --- Folder Helpers ---
+
+  function getFolderBreadcrumb(folderId) {
+    if (!folderId) return [];
+    const byId = new Map(appState.folders.map(f => [f.id, f]));
+    const trail = [];
+    const seen = new Set();
+    let currId = folderId;
+    while (currId && byId.has(currId) && !seen.has(currId)) {
+      seen.add(currId);
+      const folder = byId.get(currId);
+      trail.push(folder);
+      currId = folder.parent_id || null;
+    }
+    trail.reverse();
+    return trail;
+  }
+
+  function openFolder(folderId) {
+    activeFolderId = folderId || null;
+    editingTodoId = null;
+    movingTodoId = null;
+    setStatusLine('todo-status-line', '');
+    renderTodoList();
+  }
+
+  function moveTodoToFolder(todoId, targetFolderId) {
+    const normalizedTarget = targetFolderId && targetFolderId !== 'root' ? targetFolderId : 'root';
+    try {
+      const updated = engine.updateTodo(todoId, { folder_id: normalizedTarget });
+      movingTodoId = null;
+      const destLabel = updated.folder_path ? `To do list/${updated.folder_path}` : 'To do list';
+      setStatusLine('todo-status-line', `Moved to ${destLabel}.`, 'success');
+      refreshState();
+    } catch (err) {
+      movingTodoId = null;
+      setStatusLine('todo-status-line', err.message, 'error');
+      renderTodoList();
+    }
+  }
+
+  function attachDropTarget(el, targetFolderId) {
+    el.addEventListener('dragover', (e) => {
+      if (!draggedTodoId) return;
+      e.preventDefault();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+      el.classList.add('drag-over');
+    });
+    el.addEventListener('dragleave', (e) => {
+      if (el.contains(e.relatedTarget)) return;
+      el.classList.remove('drag-over');
+    });
+    el.addEventListener('drop', (e) => {
+      e.preventDefault();
+      el.classList.remove('drag-over');
+      const todoId = (e.dataTransfer && e.dataTransfer.getData('text/plain')) || draggedTodoId;
+      draggedTodoId = null;
+      if (!todoId) return;
+      const todo = appState.todos.find(t => t.id === todoId);
+      const currentFolder = todo ? (todo.folder_id || null) : null;
+      const nextFolder = targetFolderId || null;
+      if (todo && currentFolder === nextFolder) return;
+      moveTodoToFolder(todoId, nextFolder || 'root');
+    });
   }
 
   // --- Navigation ---
@@ -161,41 +247,198 @@
     }
   }
 
-  // --- To-Do List Rendering & Interactions ---
+  // --- To-Do List & Folder Rendering ---
 
-  function renderTodoList() {
+  function renderHeadingBreadcrumb() {
     const heading = document.getElementById('active-folder-heading');
-    const countsEl = document.getElementById('todo-counts');
-    const listEl = document.getElementById('todo-list');
-    const emptyEl = document.getElementById('todo-empty-state');
+    if (!heading) return;
+    heading.textContent = '';
 
-    if (!listEl) return;
-    listEl.innerHTML = '';
-
-    if (!appState.status.unlocked) {
-      if (emptyEl) emptyEl.hidden = true;
+    if (activeFolderId === null) {
+      heading.textContent = 'To do list';
       return;
     }
 
-    if (heading) {
+    const trail = getFolderBreadcrumb(activeFolderId);
+    if (trail.length === 0) {
+      activeFolderId = null;
       heading.textContent = 'To do list';
+      return;
     }
 
-    const visibleTodos = appState.todos;
+    const rootBtn = document.createElement('button');
+    rootBtn.type = 'button';
+    rootBtn.className = 'breadcrumb-link';
+    rootBtn.textContent = 'To do list';
+    rootBtn.addEventListener('click', () => openFolder(null));
+    attachDropTarget(rootBtn, null);
+    heading.appendChild(rootBtn);
+
+    trail.forEach((folder, idx) => {
+      const sep = document.createElement('span');
+      sep.className = 'breadcrumb-sep';
+      sep.textContent = '/';
+      sep.setAttribute('aria-hidden', 'true');
+      heading.appendChild(sep);
+
+      const isLast = idx === trail.length - 1;
+      if (isLast) {
+        const current = document.createElement('span');
+        current.className = 'breadcrumb-current';
+        current.textContent = folder.name;
+        heading.appendChild(current);
+      } else {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'breadcrumb-link';
+        btn.textContent = folder.name;
+        btn.addEventListener('click', () => openFolder(folder.id));
+        attachDropTarget(btn, folder.id);
+        heading.appendChild(btn);
+      }
+    });
+  }
+
+  function renderTodoList() {
+    const countsEl = document.getElementById('todo-counts');
+    const folderListEl = document.getElementById('folder-list');
+    const listEl = document.getElementById('todo-list');
+    const emptyEl = document.getElementById('todo-empty-state');
+    const newInput = document.getElementById('new-todo-input');
+    const selectAllBtn = document.getElementById('select-all-btn');
+
+    if (!listEl) return;
+    listEl.textContent = '';
+    if (folderListEl) folderListEl.textContent = '';
+
+    if (!appState.status.unlocked) {
+      if (emptyEl) emptyEl.hidden = true;
+      if (folderListEl) folderListEl.hidden = true;
+      return;
+    }
+
+    if (activeFolderId !== null && !appState.folders.some(f => f.id === activeFolderId)) {
+      activeFolderId = null;
+    }
+
+    renderHeadingBreadcrumb();
+
+    const currentFolder = activeFolderId
+      ? appState.folders.find(f => f.id === activeFolderId) || null
+      : null;
+
+    if (newInput) {
+      newInput.placeholder = currentFolder
+        ? `Add a to-do in ${currentFolder.name}...`
+        : 'Add a new to-do...';
+    }
+
+    const visibleFolders = appState.folders.filter(f => (f.parent_id || null) === activeFolderId);
+    const visibleTodos = appState.todos.filter(t => (t.folder_id || null) === activeFolderId);
     const doneCount = visibleTodos.filter(t => t.completed).length;
 
     if (countsEl) {
-      countsEl.textContent = `${visibleTodos.length} item${visibleTodos.length === 1 ? '' : 's'} \u00B7 ${doneCount} done`;
+      const itemPart = `${visibleTodos.length} item${visibleTodos.length === 1 ? '' : 's'} \u00B7 ${doneCount} done`;
+      countsEl.textContent = visibleFolders.length > 0
+        ? `${visibleFolders.length} folder${visibleFolders.length === 1 ? '' : 's'} \u00B7 ${itemPart}`
+        : itemPart;
+    }
+
+    if (selectAllBtn) {
+      const allDone = visibleTodos.length > 0 && doneCount === visibleTodos.length;
+      selectAllBtn.disabled = visibleTodos.length === 0;
+      selectAllBtn.setAttribute('aria-pressed', String(allDone));
+      selectAllBtn.textContent = allDone ? 'Deselect all' : 'Select all';
+    }
+
+    if (folderListEl) {
+      folderListEl.hidden = visibleFolders.length === 0;
+      for (const folder of visibleFolders) {
+        const directTodoCount = appState.todos.filter(t => t.folder_id === folder.id).length;
+        const directSubfolderCount = appState.folders.filter(f => f.parent_id === folder.id).length;
+
+        const li = document.createElement('li');
+        li.className = 'folder-item';
+        li.dataset.folderId = folder.id;
+
+        const openBtn = document.createElement('button');
+        openBtn.type = 'button';
+        openBtn.className = 'folder-open-btn';
+        openBtn.appendChild(createFolderSvg());
+
+        const nameSpan = document.createElement('span');
+        nameSpan.className = 'folder-name';
+        nameSpan.textContent = folder.name;
+        openBtn.appendChild(nameSpan);
+
+        const countSpan = document.createElement('span');
+        countSpan.className = 'folder-count';
+        countSpan.textContent = `${directTodoCount} item${directTodoCount === 1 ? '' : 's'}`;
+        openBtn.appendChild(countSpan);
+
+        openBtn.addEventListener('click', () => openFolder(folder.id));
+
+        const deleteBtn = document.createElement('button');
+        deleteBtn.type = 'button';
+        deleteBtn.className = 'folder-delete-btn';
+        deleteBtn.title = `Delete folder "${folder.name}"`;
+        deleteBtn.setAttribute('aria-label', `Delete folder "${folder.name}"`);
+        deleteBtn.appendChild(createTrashSvg());
+        deleteBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (directTodoCount > 0 || directSubfolderCount > 0) {
+            const parentLabel = currentFolder ? `To do list/${currentFolder.path}` : 'To do list';
+            const confirmed = window.confirm(
+              `Delete folder "${folder.name}"? Its items and subfolders will be moved to ${parentLabel}.`
+            );
+            if (!confirmed) return;
+          }
+          try {
+            engine.deleteFolder(folder.id);
+            setStatusLine('todo-status-line', `Deleted folder "${folder.name}".`);
+            refreshState();
+          } catch (err) {
+            setStatusLine('todo-status-line', err.message, 'error');
+          }
+        });
+
+        li.appendChild(openBtn);
+        li.appendChild(deleteBtn);
+        attachDropTarget(li, folder.id);
+        folderListEl.appendChild(li);
+      }
     }
 
     if (emptyEl) {
-      emptyEl.hidden = visibleTodos.length > 0;
+      emptyEl.hidden = visibleFolders.length > 0 || visibleTodos.length > 0;
+      if (!emptyEl.hidden) {
+        emptyEl.textContent = currentFolder
+          ? `No items in "${currentFolder.name}" yet. Add a to-do above or create a subfolder.`
+          : 'No to-do items yet. Type above and click + to add one, or create a folder.';
+      }
     }
 
     for (const todo of visibleTodos) {
       const li = document.createElement('li');
       li.className = `todo-item${todo.completed ? ' completed' : ''}`;
       li.dataset.todoId = todo.id;
+
+      if (editingTodoId !== todo.id) {
+        li.draggable = true;
+        li.addEventListener('dragstart', (e) => {
+          draggedTodoId = todo.id;
+          li.classList.add('dragging');
+          if (e.dataTransfer) {
+            e.dataTransfer.setData('text/plain', todo.id);
+            e.dataTransfer.effectAllowed = 'move';
+          }
+        });
+        li.addEventListener('dragend', () => {
+          draggedTodoId = null;
+          li.classList.remove('dragging');
+          document.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
+        });
+      }
 
       const textWrap = document.createElement('div');
       textWrap.className = 'todo-text-wrap';
@@ -254,6 +497,59 @@
       const actions = document.createElement('div');
       actions.className = 'todo-actions';
 
+      if (appState.folders.length > 0) {
+        if (movingTodoId === todo.id) {
+          const select = document.createElement('select');
+          select.className = 'todo-move-select';
+          select.setAttribute('aria-label', 'Move to folder');
+
+          const rootOpt = document.createElement('option');
+          rootOpt.value = 'root';
+          rootOpt.textContent = 'To do list';
+          select.appendChild(rootOpt);
+
+          for (const folder of appState.folders) {
+            const opt = document.createElement('option');
+            opt.value = folder.id;
+            opt.textContent = `To do list/${folder.path}`;
+            select.appendChild(opt);
+          }
+
+          select.value = todo.folder_id || 'root';
+
+          select.addEventListener('change', () => {
+            moveTodoToFolder(todo.id, select.value);
+          });
+          select.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+              movingTodoId = null;
+              renderTodoList();
+            }
+          });
+          select.addEventListener('blur', () => {
+            if (movingTodoId === todo.id) {
+              movingTodoId = null;
+              renderTodoList();
+            }
+          });
+
+          actions.appendChild(select);
+          setTimeout(() => select.focus(), 0);
+        } else {
+          const moveBtn = document.createElement('button');
+          moveBtn.type = 'button';
+          moveBtn.className = 'todo-move-btn';
+          moveBtn.title = 'Move to folder';
+          moveBtn.setAttribute('aria-label', `Move "${todo.text}" to folder`);
+          moveBtn.appendChild(createMoveSvg());
+          moveBtn.addEventListener('click', () => {
+            movingTodoId = todo.id;
+            renderTodoList();
+          });
+          actions.appendChild(moveBtn);
+        }
+      }
+
       const deleteBtn = document.createElement('button');
       deleteBtn.type = 'button';
       deleteBtn.className = 'todo-delete-btn';
@@ -305,7 +601,13 @@
     const addForm = document.getElementById('add-todo-form');
     const newInput = document.getElementById('new-todo-input');
     const addBtn = document.getElementById('add-todo-btn');
+    const selectAllBtn = document.getElementById('select-all-btn');
     const trashBtn = document.getElementById('trash-todos-btn');
+
+    const toggleFolderBtn = document.getElementById('toggle-folder-form-btn');
+    const addFolderForm = document.getElementById('add-folder-form');
+    const newFolderInput = document.getElementById('new-folder-input');
+    const cancelFolderBtn = document.getElementById('cancel-folder-btn');
 
     const focusNewTodoInput = () => {
       if (!newInput) return;
@@ -317,6 +619,16 @@
       });
     };
 
+    const setFolderFormOpen = (open) => {
+      if (!addFolderForm || !toggleFolderBtn) return;
+      addFolderForm.hidden = !open;
+      toggleFolderBtn.setAttribute('aria-expanded', String(open));
+      if (open && newFolderInput) {
+        newFolderInput.value = '';
+        newFolderInput.focus();
+      }
+    };
+
     const submitNewTodo = () => {
       if (!newInput) return;
       const text = newInput.value.trim();
@@ -326,7 +638,7 @@
         return;
       }
       try {
-        engine.addTodo({ text });
+        engine.addTodo({ text, folder_id: activeFolderId });
         newInput.value = '';
         setStatusLine('todo-status-line', '');
         refreshState();
@@ -352,9 +664,63 @@
       submitNewTodo();
     });
 
+    selectAllBtn?.addEventListener('click', () => {
+      const visibleTodos = appState.todos.filter(t => (t.folder_id || null) === activeFolderId);
+      if (visibleTodos.length === 0) return;
+      const allDone = visibleTodos.every(t => t.completed);
+      try {
+        const res = engine.setAllCompleted({
+          folder_id: activeFolderId || 'root',
+          completed: !allDone
+        });
+        const label = !allDone ? 'Selected' : 'Deselected';
+        setStatusLine(
+          'todo-status-line',
+          `${label} ${res.updated_count} item${res.updated_count === 1 ? '' : 's'}.`,
+          'success'
+        );
+        refreshState();
+      } catch (err) {
+        setStatusLine('todo-status-line', err.message, 'error');
+      }
+    });
+
+    toggleFolderBtn?.addEventListener('click', () => {
+      setFolderFormOpen(Boolean(addFolderForm?.hidden));
+    });
+
+    cancelFolderBtn?.addEventListener('click', () => {
+      setFolderFormOpen(false);
+    });
+
+    newFolderInput?.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setFolderFormOpen(false);
+      }
+    });
+
+    addFolderForm?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = newFolderInput ? newFolderInput.value.trim() : '';
+      if (!name) {
+        setStatusLine('todo-status-line', 'Enter a folder name before creating.', 'error');
+        newFolderInput?.focus();
+        return;
+      }
+      try {
+        const created = engine.createFolder({ name, parent_id: activeFolderId });
+        setFolderFormOpen(false);
+        setStatusLine('todo-status-line', `Created folder "${created.name}".`, 'success');
+        refreshState();
+      } catch (err) {
+        setStatusLine('todo-status-line', err.message, 'error');
+      }
+    });
+
     trashBtn?.addEventListener('click', () => {
       try {
-        const res = engine.deleteCompleted();
+        const res = engine.deleteCompleted({ folder_id: activeFolderId || 'root' });
         if (res.deleted_count > 0) {
           setStatusLine(
             'todo-status-line',
@@ -379,7 +745,9 @@
 
     lockBtn?.addEventListener('click', () => {
       engine.lock();
+      activeFolderId = null;
       editingTodoId = null;
+      movingTodoId = null;
       setStatusLine('unlock-status', '');
       refreshState();
       document.getElementById('unlock-passphrase')?.focus();
@@ -407,6 +775,9 @@
       );
       if (!confirmed) return;
       engine.resetEncryptedVault();
+      activeFolderId = null;
+      editingTodoId = null;
+      movingTodoId = null;
       if (unlockInput) unlockInput.value = '';
       setStatusLine('unlock-status', '');
       setStatusLine('todo-status-line', 'Vault reset. All encrypted data cleared.');
@@ -466,7 +837,9 @@
 
     lockFromSettingsBtn?.addEventListener('click', () => {
       engine.lock();
+      activeFolderId = null;
       editingTodoId = null;
+      movingTodoId = null;
       setStatusLine('unlock-status', '');
       setStatusLine('encryption-settings-status', 'Vault locked.');
       refreshState();
