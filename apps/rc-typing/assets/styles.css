@@ -1820,8 +1820,9 @@ body.thoughts-tab-active {
     padding-top: 0.45rem;
   }
 
+  .file-explorer-header .app-back-link,
   .test-toolbar .app-back-link {
-    font-size: 1.25rem;
+    display: none;
   }
 
   .toolbar-icon-btn {
@@ -2077,10 +2078,6 @@ body.thoughts-tab-active {
 
   .test-toolbar {
     gap: 0.25rem;
-  }
-
-  .test-toolbar .app-back-link {
-    font-size: 1.1rem;
   }
 
   .toolbar-icon-btn {
