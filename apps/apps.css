@@ -3390,3 +3390,251 @@ html[data-app-style="editorial"] .mobile-dock-btn:active {
   background: var(--d-surface2);
   box-shadow: 1px 1px 0 var(--d-accent);
 }
+
+/* Custom styles imported from website-design/100_website_designs.html */
+html[data-app-style="custom"] {
+  --d-border-w: 1px;
+  --d-ctrl-radius: min(var(--d-radius, 0px), 8px);
+}
+
+html[data-app-style="custom"] .retro-win-frame:not(.is-mobile-view),
+html[data-app-style="custom"] .cal-win,
+html[data-app-style="custom"] .cal-popup {
+  padding: 0;
+  border: var(--d-border-w) solid var(--d-border);
+  border-radius: var(--d-radius);
+  background: var(--d-surface);
+  box-shadow: var(--d-shadow);
+  overflow: hidden;
+}
+
+html[data-app-style="custom"] .retro-win-frame:not(.is-mobile-view) > .retro-win {
+  border: 0;
+  border-radius: inherit;
+  box-shadow: none;
+}
+
+html[data-app-style="custom"] .retro-win-frame:not(.is-mobile-view) .retro-titlebar,
+html[data-app-style="custom"] .cal-win-bar {
+  background: var(--d-surface2);
+  color: var(--d-text);
+  border-bottom: var(--d-border-w) solid var(--d-border);
+  border-radius: 0px;
+  padding: 6px 12px;
+  font-family: var(--d-font-head);
+}
+
+html[data-app-style="custom"] .retro-win-frame:not(.is-mobile-view) .retro-statusbar {
+  background: var(--d-surface2);
+  border-top: var(--d-border-w) solid var(--d-border);
+  border-radius: 0px;
+  padding: 5px 12px;
+}
+
+html[data-app-style="custom"] .win-ctrl-btn,
+html[data-app-style="custom"] .win-ctrl-btn:visited {
+  border: var(--d-border-w) solid var(--d-border);
+  border-radius: var(--d-ctrl-radius);
+  background: var(--d-surface);
+  color: var(--d-text);
+}
+
+html[data-app-style="custom"] .win-ctrl-btn:hover {
+  border-color: var(--d-accent);
+  color: var(--d-accent);
+}
+
+html[data-app-style="custom"] .win-ctrl-btn:active,
+html[data-app-style="custom"] .win-ctrl-btn[aria-pressed="true"] {
+  border: var(--d-border-w) solid var(--d-accent);
+  background: var(--d-surface2);
+  color: var(--d-accent);
+}
+
+html[data-app-style="custom"] .retro-inset,
+html[data-app-style="custom"] .retro-toolbar,
+html[data-app-style="custom"] .app-card,
+html[data-app-style="custom"] .menu-dropdown,
+html[data-app-style="custom"] .code-win-toolbar,
+html[data-app-style="custom"] .apps-loading-card {
+  border: var(--d-border-w) solid var(--d-border);
+  outline: none;
+  border-radius: var(--d-ctrl-radius);
+  box-shadow: none;
+}
+
+html[data-app-style="custom"] .app-card {
+  background: var(--d-surface);
+}
+
+html[data-app-style="custom"] .app-card.is-selected {
+  border-color: var(--d-accent);
+  outline: 1px solid var(--d-accent);
+  outline-offset: -1px;
+  box-shadow: none;
+}
+
+html[data-app-style="custom"] .app-card.is-mounted {
+  border-top: 2px solid var(--d-accent);
+}
+
+html[data-app-style="custom"] .app-card-media {
+  border-radius: 0px;
+  border-bottom: 1px solid var(--d-border);
+}
+
+html[data-app-style="custom"] .retro-btn,
+html[data-app-style="custom"] .retro-btn:visited,
+html[data-app-style="custom"] .retro-input,
+html[data-app-style="custom"] .retro-select,
+html[data-app-style="custom"] .ip-reveal-btn,
+html[data-app-style="custom"] .taskbar-btn,
+html[data-app-style="custom"] .palette-field,
+html[data-app-style="custom"] .status-cell,
+html[data-app-style="custom"] .runner-url,
+html[data-app-style="custom"] .taskbar-tray,
+html[data-app-style="custom"] .app-win-frame-well,
+html[data-app-style="custom"] .runner-frame-well,
+html[data-app-style="custom"] .code-win-well,
+html[data-app-style="custom"] .svg-wrap,
+html[data-app-style="custom"] .discovery-log {
+  border: var(--d-border-w) solid var(--d-border);
+  outline: none;
+  border-radius: var(--d-ctrl-radius);
+  box-shadow: none;
+}
+
+html[data-app-style="custom"] .retro-btn:hover,
+html[data-app-style="custom"] .taskbar-btn:hover {
+  border-color: var(--d-accent);
+  color: var(--d-accent);
+}
+
+html[data-app-style="custom"] .retro-btn:active,
+html[data-app-style="custom"] .retro-btn[aria-pressed="true"],
+html[data-app-style="custom"] .taskbar-win-btn.is-active,
+html[data-app-style="custom"] .taskbar-shell-btn[aria-expanded="true"],
+html[data-app-style="custom"] .ip-reveal-btn[aria-pressed="true"] {
+  border: var(--d-border-w) solid var(--d-accent);
+  background: var(--d-surface2);
+  color: var(--d-accent);
+}
+
+html[data-app-style="custom"] .retro-tag {
+  border: 1px solid var(--d-border);
+  border-radius: var(--d-ctrl-radius);
+  color: var(--d-accent2);
+  padding: 1px 6px;
+}
+
+html[data-app-style="custom"] .desktop-icon-art {
+  border: var(--d-border-w) solid var(--d-border);
+  outline: none;
+  border-radius: var(--d-ctrl-radius);
+  background: var(--d-surface);
+  box-shadow: var(--d-shadow);
+}
+
+html[data-app-style="custom"] .desktop-icon:active .desktop-icon-art {
+  border-color: var(--d-accent);
+  background: var(--d-surface2);
+}
+
+html[data-app-style="custom"] .desktop-icon.is-selected .desktop-icon-art {
+  border-color: var(--d-accent);
+  outline: 1px solid var(--d-accent);
+}
+
+html[data-app-style="custom"] .desktop-icon-label {
+  border: 1px solid var(--d-border);
+  border-radius: var(--d-ctrl-radius);
+  padding: 1px 6px;
+}
+
+html[data-app-style="custom"] .retro-taskbar {
+  border-top: var(--d-border-w) solid var(--d-border);
+  outline: none;
+  background: var(--d-surface2);
+  box-shadow: none;
+}
+
+html[data-app-style="custom"] .mobile-status-bar,
+html[data-app-style="custom"] .mobile-dock {
+  border: var(--d-border-w) solid var(--d-border);
+  outline: none;
+  border-radius: var(--d-ctrl-radius);
+  background: var(--d-surface2);
+  box-shadow: var(--d-shadow);
+}
+
+html[data-app-style="custom"] .mobile-app-icon {
+  border: var(--d-border-w) solid var(--d-border);
+  outline: none;
+  border-radius: var(--d-ctrl-radius);
+  background: var(--d-surface);
+  box-shadow: var(--d-shadow);
+}
+
+html[data-app-style="custom"] .mobile-app-label {
+  border: 1px solid var(--d-border);
+  border-radius: var(--d-ctrl-radius);
+  padding: 1px 6px;
+}
+
+html[data-app-style="custom"] .mobile-dock-btn,
+html[data-app-style="custom"] .mobile-dock-btn:visited {
+  border: var(--d-border-w) solid var(--d-border);
+  outline: none;
+  border-radius: var(--d-ctrl-radius);
+}
+
+html[data-app-style="custom"] .mobile-dock-btn[aria-expanded="true"],
+html[data-app-style="custom"] .mobile-dock-btn:active {
+  border-color: var(--d-accent);
+  background: var(--d-surface);
+  color: var(--d-accent);
+}
+
+/* Background surface effects from website-design/100_website_designs.html */
+html[data-app-fx="fx-grid-bg"] body {
+  background-image:
+    linear-gradient(to right, rgba(128, 128, 128, 0.14) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(128, 128, 128, 0.14) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+html[data-app-fx="fx-dot-bg"] body {
+  background-image: radial-gradient(rgba(128, 128, 128, 0.28) 1.25px, transparent 1.25px);
+  background-size: 20px 20px;
+}
+
+html[data-app-fx="fx-paper-grain"] body {
+  background-image: radial-gradient(rgba(0, 0, 0, 0.05) 1px, transparent 0);
+  background-size: 14px 14px;
+}
+
+html[data-app-fx="fx-blueprint"] body {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.12) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.12) 1px, transparent 1px),
+    linear-gradient(to right, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+  background-size: 96px 96px, 96px 96px, 24px 24px, 24px 24px;
+}
+
+html[data-app-fx="fx-glass-orbs"] body {
+  background-image:
+    radial-gradient(circle at 14% 12%, color-mix(in srgb, var(--d-accent) 24%, transparent) 0%, transparent 38%),
+    radial-gradient(circle at 86% 24%, color-mix(in srgb, var(--d-accent2) 22%, transparent) 0%, transparent 40%),
+    radial-gradient(circle at 52% 90%, color-mix(in srgb, var(--d-accent) 16%, transparent) 0%, transparent 42%);
+}
+
+html[data-app-fx="fx-scanlines"] body {
+  background-image: repeating-linear-gradient(
+    0deg,
+    rgba(0, 0, 0, 0.16) 0px,
+    rgba(0, 0, 0, 0.16) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+}
