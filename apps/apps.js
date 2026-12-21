@@ -4533,6 +4533,8 @@
      -------------------------------------------------------------------------- */
 
   const PALETTE_STORAGE_KEY = 'carnsi_apps_custom_palette_v1';
+  const VALID_APP_STYLES = ['classic', 'midnight', 'emerald', 'editorial'];
+  let activeAppStyle = 'classic';
   const DEFAULT_PALETTE = {
     '--d-bg': '#ffffff',
     '--d-surface': '#ffffff',
@@ -4589,8 +4591,43 @@
     });
   }
 
-  function applyPalette(palette, persist) {
+  function normalizeStyleKey(styleKey) {
+    return VALID_APP_STYLES.indexOf(styleKey) !== -1 ? styleKey : 'classic';
+  }
+
+  function inferStyleFromColors(palette) {
+    if (!palette || typeof palette !== 'object') return 'classic';
+    const vars = Object.keys(DEFAULT_PALETTE);
+    for (let i = 0; i < VALID_APP_STYLES.length; i++) {
+      const key = VALID_APP_STYLES[i];
+      const preset = PALETTE_PRESETS[key];
+      let matches = true;
+      for (let j = 0; j < vars.length; j++) {
+        const cssVar = vars[j];
+        const savedVal = typeof palette[cssVar] === 'string' ? palette[cssVar].toLowerCase() : '';
+        if (savedVal !== preset[cssVar].toLowerCase()) {
+          matches = false;
+          break;
+        }
+      }
+      if (matches) return key;
+    }
+    return 'classic';
+  }
+
+  function applyAppStyle(styleKey) {
+    activeAppStyle = normalizeStyleKey(styleKey);
+    document.documentElement.setAttribute('data-app-style', activeAppStyle);
+    document.querySelectorAll('[data-palette-preset]').forEach(function (btn) {
+      const isMatch = btn.getAttribute('data-palette-preset') === activeAppStyle;
+      btn.setAttribute('aria-pressed', String(isMatch));
+    });
+  }
+
+  function applyPalette(palette, persist, styleKey) {
     const merged = Object.assign({}, DEFAULT_PALETTE, palette || {});
+    const nextStyle = normalizeStyleKey(styleKey || (palette && palette.style) || activeAppStyle);
+    applyAppStyle(nextStyle);
     const rootStyle = document.documentElement.style;
     Object.keys(DEFAULT_PALETTE).forEach(function (cssVar) {
       const val = merged[cssVar];
@@ -4601,7 +4638,11 @@
     syncPaletteInputs(merged);
     if (persist) {
       try {
-        localStorage.setItem(PALETTE_STORAGE_KEY, JSON.stringify(merged));
+        const payload = { style: nextStyle };
+        Object.keys(DEFAULT_PALETTE).forEach(function (cssVar) {
+          payload[cssVar] = merged[cssVar];
+        });
+        localStorage.setItem(PALETTE_STORAGE_KEY, JSON.stringify(payload));
       } catch (_err) {
         // Ignore storage errors
       }
@@ -4613,6 +4654,7 @@
     Object.keys(DEFAULT_PALETTE).forEach(function (cssVar) {
       rootStyle.removeProperty(cssVar);
     });
+    applyAppStyle('classic');
     syncPaletteInputs(DEFAULT_PALETTE);
     try {
       localStorage.removeItem(PALETTE_STORAGE_KEY);
@@ -4627,13 +4669,17 @@
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed && typeof parsed === 'object') {
-          applyPalette(parsed, false);
+          const savedStyle = parsed.style
+            ? normalizeStyleKey(parsed.style)
+            : inferStyleFromColors(parsed);
+          applyPalette(parsed, false, savedStyle);
           return;
         }
       }
     } catch (_err) {
       // Ignore storage/parse errors
     }
+    applyAppStyle('classic');
     syncPaletteInputs(DEFAULT_PALETTE);
   }
 
@@ -5519,7 +5565,7 @@
 
     document.querySelectorAll('.palette-color-input[data-palette-var]').forEach(function (inp) {
       inp.addEventListener('input', function () {
-        applyPalette(getActivePalette(), true);
+        applyPalette(getActivePalette(), true, activeAppStyle);
       });
     });
 
@@ -5528,7 +5574,7 @@
         const presetKey = btn.getAttribute('data-palette-preset');
         const preset = PALETTE_PRESETS[presetKey];
         if (preset) {
-          applyPalette(preset, true);
+          applyPalette(preset, true, presetKey);
         }
       });
     });

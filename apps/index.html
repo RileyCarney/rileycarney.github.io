@@ -145,7 +145,7 @@
               </button>
               <div id="menu-view" class="menu-dropdown" role="menu" hidden>
                 <button type="button" class="menu-action" role="menuitem" data-action="toggle-telemetry">Toggle Statistics</button>
-                <button type="button" class="menu-action" role="menuitem" data-action="toggle-palette">Custom Palette...</button>
+                <button type="button" class="menu-action" role="menuitem" data-action="toggle-palette">Styles...</button>
               </div>
             </div>
 
@@ -504,7 +504,7 @@
         </button>
         <div id="mobile-settings-menu" class="menu-dropdown mobile-settings-menu" role="menu" hidden>
           <button type="button" class="menu-action" role="menuitem" data-action="rescan-fresh">Force Refresh</button>
-          <button type="button" class="menu-action" role="menuitem" data-action="toggle-palette">Palette</button>
+          <button type="button" class="menu-action" role="menuitem" data-action="toggle-palette">Styles</button>
           <button type="button" class="menu-action" role="menuitem" data-action="toggle-about">About</button>
           <hr class="menu-sep" />
           <a class="menu-action" role="menuitem" href="../">Exit</a>
@@ -562,8 +562,8 @@
         id="taskbar-win-palette"
         class="taskbar-btn taskbar-win-btn"
         type="button"
-        title="Custom Palette"
-        aria-label="Custom Palette"
+        title="Styles"
+        aria-label="Styles"
         aria-pressed="false"
         hidden
       >
@@ -575,7 +575,7 @@
           <rect x="4" y="9" width="3" height="3" fill="#008080" />
           <rect x="9" y="9" width="3" height="3" fill="var(--d-text)" />
         </svg>
-        <span class="taskbar-win-label">Custom Palette</span>
+        <span class="taskbar-win-label">Styles</span>
       </button>
     </div>
 
@@ -623,7 +623,7 @@
           <div class="retro-titlebar-left">
             <img class="titlebar-glyph" src="../assets/apps-icon.png" alt="" width="12" height="12" aria-hidden="true" />
             <h2 id="palette-dialog-title" class="retro-titlebar-title">
-              Custom Palette
+              Styles
             </h2>
           </div>
           <div class="retro-win-controls" role="group" aria-label="Dialog controls">
@@ -632,16 +632,16 @@
               class="win-ctrl-btn"
               type="button"
               title="Close window"
-              aria-label="Close Custom Palette window"
+              aria-label="Close Styles window"
             >X</button>
           </div>
         </header>
         <div class="retro-body">
-          <div class="palette-presets" role="group" aria-label="Palette presets">
-            <button type="button" class="retro-btn retro-btn-sm" data-palette-preset="classic">1996 Classic</button>
-            <button type="button" class="retro-btn retro-btn-sm" data-palette-preset="midnight">Midnight Slate</button>
-            <button type="button" class="retro-btn retro-btn-sm" data-palette-preset="emerald">Obsidian Emerald</button>
-            <button type="button" class="retro-btn retro-btn-sm" data-palette-preset="editorial">Warm Editorial</button>
+          <div class="palette-presets" role="group" aria-label="Style presets">
+            <button type="button" class="retro-btn retro-btn-sm" data-palette-preset="classic" aria-pressed="false">1996 Classic</button>
+            <button type="button" class="retro-btn retro-btn-sm" data-palette-preset="midnight" aria-pressed="false">Midnight Slate</button>
+            <button type="button" class="retro-btn retro-btn-sm" data-palette-preset="emerald" aria-pressed="false">Obsidian Emerald</button>
+            <button type="button" class="retro-btn retro-btn-sm" data-palette-preset="editorial" aria-pressed="false">Warm Editorial</button>
             <button id="btn-palette-reset" type="button" class="retro-btn retro-btn-sm">Reset Default</button>
           </div>
           <div class="palette-grid">

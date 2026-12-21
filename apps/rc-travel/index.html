@@ -54,7 +54,7 @@ h1,h2,h3,h4,th,.kl,.bt,.ntab,.btn,.bg,.ring-in span{text-transform:uppercase;let
 .hdr .tpick,.hdr .seg,.hdr .btn{background:var(--d-surface2);color:var(--d-text);border:2px solid var(--d-border);box-shadow:3px 3px 0 var(--d-accent2)}
 .back-lnk{text-decoration:none;justify-content:center;padding:.36rem .55rem;min-height:36px}.hdr .back-lnk:hover{background:var(--d-accent);color:var(--af)}
 .hdr .seg button{color:var(--d-muted)}.hdr .seg button[aria-pressed="true"],.hdr .data-btn[aria-pressed="true"]{background:var(--d-accent);color:var(--af)}
-.data-btn{min-height:36px;padding:.36rem .65rem}
+.data-btn{min-height:36px;padding:.36rem .65rem;justify-content:center}.data-btn-icon{display:none;flex-shrink:0}
 .subnav{display:flex;flex-wrap:wrap;gap:.25rem;margin-bottom:.85rem;border-bottom:2px solid var(--d-border);padding-bottom:.4rem}
 .stab{display:inline-flex;align-items:center;gap:.3rem;border:2px solid var(--d-border);background:var(--d-surface);color:var(--d-text);font:inherit;font-size:.74rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;padding:.32rem .65rem;cursor:pointer;box-shadow:2px 2px 0 var(--d-border)}
 .stab:hover{background:var(--d-surface2)}.stab[aria-selected="true"]{background:var(--d-accent);color:var(--af);box-shadow:2px 2px 0 var(--d-accent2)}.stab[aria-selected="true"] .ncnt{background:var(--d-accent2);color:#fff;border-color:var(--d-accent2)}
@@ -392,8 +392,12 @@ html[data-ui="gartner"] .ui-sw{border-radius:2px}
 html[data-ui="gartner"] .toast{background:var(--d-accent);color:#ffffff;border:1px solid var(--d-accent2)}
 .pr-only{display:none}
 @media(max-width:760px){
- .hdr .hctl{width:100%;justify-content:space-between}
- .hdr .tpick{order:-1;flex:1 0 100%;width:100%;min-width:0}
+ .hdr .hctl{width:100%;flex-wrap:nowrap;justify-content:space-between}
+ .hdr .back-lnk{display:none}
+ .hdr .tpick{order:0;flex:1 1 auto;width:auto;min-width:0}
+ .hdr .data-btn{flex-shrink:0;padding:.36rem .55rem;min-width:36px}
+ .hdr .data-btn-lbl{display:none}
+ .hdr .data-btn-icon{display:block}
 }
 .app-loader{position:fixed;inset:0;z-index:9999;background:var(--d-bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.9rem;opacity:1;transition:opacity .24s ease}
 .app-loader.is-done{opacity:0;pointer-events:none}
@@ -419,7 +423,7 @@ html[data-ui="gartner"] .toast{background:var(--d-accent);color:#ffffff;border:1
   <a href="../" class="btn back-lnk" aria-label="Back to apps" title="Back to apps"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg></a>
   <label class="sr" for="hdr-trip-select">Active trip</label>
   <select id="hdr-trip-select" class="tpick" aria-label="Select active trip"></select>
-  <button type="button" id="btn-data" class="btn data-btn" aria-pressed="false" title="Settings, preferences, export, import &amp; privacy">Settings</button>
+  <button type="button" id="btn-data" class="btn data-btn" aria-pressed="false" aria-label="Settings" title="Settings, preferences, export, import &amp; privacy"><svg class="data-btn-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06-2.24 2.24-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21h-3.16v-.09A1.65 1.65 0 0 0 10 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06-2.24-2.24.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3v-3.16h.09A1.65 1.65 0 0 0 4.6 10a1.65 1.65 0 0 0-.33-1.82l-.06-.06 2.24-2.24.06.06a1.65 1.65 0 0 0 1.82.33H8.4a1.65 1.65 0 0 0 1-1.51V3h3.16v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06 2.24 2.24-.06.06a1.65 1.65 0 0 0-.33 1.82V8.4a1.65 1.65 0 0 0 1.51 1H21v3.16h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span class="data-btn-lbl">Settings</span></button>
  </div>
 </div></header>
 <nav class="nav" aria-label="Primary travel planner sections"><div id="nav-tabs" class="nl" role="tablist"></div></nav>
