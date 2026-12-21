@@ -73,6 +73,7 @@
     filterText: '',
     sortKey: 'name',
     sortDir: 'asc',
+    appUses: Object.create(null),
     discoverySources: [],
     lastScanDate: null,
     logLines: [],
@@ -143,6 +144,8 @@
     filterInput: document.getElementById('app-filter'),
     appSortBtn: document.getElementById('btn-app-sort'),
     appSortMenu: document.getElementById('menu-app-sort'),
+    contextMenu: document.getElementById('context-menu'),
+    contextSubmenuSort: document.getElementById('context-submenu-sort'),
     filterCount: document.getElementById('filter-count'),
     rescanBtn: document.getElementById('btn-rescan'),
     appsGrid: document.getElementById('apps-grid'),
@@ -816,26 +819,141 @@
      Filtering & Sorting
      -------------------------------------------------------------------------- */
 
-  function getVisibleApps() {
-    const q = state.filterText.trim().toLowerCase();
-    let list = state.apps.slice();
+  const APP_USES_DB = 'carnsi_apps_usage_db';
+  const APP_USES_STORE = 'uses';
+  const APP_USES_FALLBACK_KEY = 'carnsi_apps_uses_fallback_v1';
 
-    if (q) {
-      list = list.filter(function (app) {
-        const hay = [app.title, app.slug, app.entry, app.description, app.source, app.cspNote, (app.tags || []).join(' ')]
-          .join(' ')
-          .toLowerCase();
-        return hay.indexOf(q) !== -1;
+  function openAppUsesDb() {
+    return new Promise(function (resolve, reject) {
+      if (typeof indexedDB === 'undefined') {
+        reject(new Error('IndexedDB unavailable'));
+        return;
+      }
+      const req = indexedDB.open(APP_USES_DB, 1);
+      req.onupgradeneeded = function () {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(APP_USES_STORE)) {
+          db.createObjectStore(APP_USES_STORE, { keyPath: 'slug' });
+        }
+      };
+      req.onsuccess = function () { resolve(req.result); };
+      req.onerror = function () { reject(req.error || new Error('Failed to open app usage database')); };
+    });
+  }
+
+  function readFallbackAppUses() {
+    try {
+      const raw = localStorage.getItem(APP_USES_FALLBACK_KEY);
+      if (!raw) return Object.create(null);
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        return Object.create(null);
+      }
+      const out = Object.create(null);
+      Object.keys(parsed).forEach(function (slug) {
+        const val = Number(parsed[slug]);
+        if (Number.isFinite(val) && val > 0) out[slug] = Math.floor(val);
       });
+      return out;
+    } catch (_err) {
+      return Object.create(null);
+    }
+  }
+
+  function writeFallbackAppUses(map) {
+    try {
+      const plain = {};
+      Object.keys(map).forEach(function (slug) {
+        if (map[slug] > 0) plain[slug] = map[slug];
+      });
+      localStorage.setItem(APP_USES_FALLBACK_KEY, JSON.stringify(plain));
+    } catch (_err) {
+      // Ignore storage quota errors
+    }
+  }
+
+  function getAppUses(slug) {
+    if (!slug) return 0;
+    const val = Number(state.appUses[slug]);
+    return Number.isFinite(val) && val > 0 ? Math.floor(val) : 0;
+  }
+
+  async function loadAppUses() {
+    let loaded = null;
+    try {
+      const db = await openAppUsesDb();
+      loaded = await new Promise(function (resolve, reject) {
+        const tx = db.transaction(APP_USES_STORE, 'readonly');
+        const req = tx.objectStore(APP_USES_STORE).getAll();
+        req.onsuccess = function () {
+          db.close();
+          const map = Object.create(null);
+          const rows = Array.isArray(req.result) ? req.result : [];
+          rows.forEach(function (row) {
+            if (row && row.slug && Number(row.count) > 0) {
+              map[row.slug] = Math.floor(Number(row.count));
+            }
+          });
+          resolve(map);
+        };
+        req.onerror = function () {
+          db.close();
+          reject(req.error || new Error('Read failed'));
+        };
+      });
+    } catch (_err) {
+      loaded = readFallbackAppUses();
     }
 
+    if (loaded) {
+      Object.keys(loaded).forEach(function (slug) {
+        const current = getAppUses(slug);
+        state.appUses[slug] = Math.max(current, loaded[slug]);
+      });
+      if (state.apps.length > 0) {
+        renderTable();
+        renderInspector();
+        renderDesktopAppIcons();
+      }
+    }
+  }
+
+  function recordAppUse(slug) {
+    if (!slug) return;
+    const nextCount = getAppUses(slug) + 1;
+    state.appUses[slug] = nextCount;
+    const record = { slug: slug, count: nextCount, lastOpened: Date.now() };
+    writeFallbackAppUses(state.appUses);
+
+    openAppUsesDb().then(function (db) {
+      try {
+        const tx = db.transaction(APP_USES_STORE, 'readwrite');
+        tx.objectStore(APP_USES_STORE).put(record);
+        tx.oncomplete = function () { db.close(); };
+        tx.onerror = function () { db.close(); };
+      } catch (_err) {
+        db.close();
+      }
+    }).catch(function () {
+      // Fallback already persisted to localStorage
+    });
+  }
+
+  function sortApps(list) {
     const dir = state.sortDir === 'desc' ? -1 : 1;
-    list.sort(function (a, b) {
+    return list.sort(function (a, b) {
       switch (state.sortKey) {
         case 'size': {
           const av = a.entryBytes != null ? a.entryBytes : -1;
           const bv = b.entryBytes != null ? b.entryBytes : -1;
-          return (av - bv) * dir;
+          if (av !== bv) return (av - bv) * dir;
+          return a.title.localeCompare(b.title);
+        }
+        case 'uses': {
+          const av = getAppUses(a.slug);
+          const bv = getAppUses(b.slug);
+          if (av !== bv) return (av - bv) * dir;
+          return a.title.localeCompare(b.title);
         }
         case 'latency': {
           const av = a.latencyMs != null ? a.latencyMs : Number.MAX_SAFE_INTEGER;
@@ -853,8 +971,22 @@
           return a.title.localeCompare(b.title) * dir;
       }
     });
+  }
 
-    return list;
+  function getVisibleApps() {
+    const q = state.filterText.trim().toLowerCase();
+    let list = state.apps.slice();
+
+    if (q) {
+      list = list.filter(function (app) {
+        const hay = [app.title, app.slug, app.entry, app.description, app.source, app.cspNote, (app.tags || []).join(' ')]
+          .join(' ')
+          .toLowerCase();
+        return hay.indexOf(q) !== -1;
+      });
+    }
+
+    return sortApps(list);
   }
 
   /* --------------------------------------------------------------------------
@@ -1213,16 +1345,24 @@
   }
 
   function renderSortMenu() {
-    if (!dom.appSortBtn || !dom.appSortMenu) return;
-    const keyLabels = { name: 'Name', size: 'Size', slug: 'Slug', latency: 'Latency' };
+    const keyLabels = { name: 'Name', size: 'Size', uses: 'Uses', slug: 'Slug', latency: 'Latency' };
     const isAsc = state.sortDir !== 'desc';
-    dom.appSortMenu.querySelectorAll('[data-sort-key]').forEach(function (btn) {
-      btn.setAttribute('aria-checked', String(btn.getAttribute('data-sort-key') === state.sortKey));
-    });
-    dom.appSortMenu.querySelectorAll('[data-sort-dir]').forEach(function (btn) {
-      btn.setAttribute('aria-checked', String(btn.getAttribute('data-sort-dir') === (isAsc ? 'asc' : 'desc')));
-    });
-    dom.appSortBtn.title = 'Sort: ' + (keyLabels[state.sortKey] || 'Name') + ' (' + (isAsc ? 'Asc' : 'Desc') + ')';
+    if (dom.appSortMenu) {
+      dom.appSortMenu.querySelectorAll('[data-sort-key]').forEach(function (btn) {
+        btn.setAttribute('aria-checked', String(btn.getAttribute('data-sort-key') === state.sortKey));
+      });
+      dom.appSortMenu.querySelectorAll('[data-sort-dir]').forEach(function (btn) {
+        btn.setAttribute('aria-checked', String(btn.getAttribute('data-sort-dir') === (isAsc ? 'asc' : 'desc')));
+      });
+    }
+    if (dom.contextMenu) {
+      dom.contextMenu.querySelectorAll('[data-context-sort-key]').forEach(function (btn) {
+        btn.setAttribute('aria-checked', String(btn.getAttribute('data-context-sort-key') === state.sortKey));
+      });
+    }
+    if (dom.appSortBtn) {
+      dom.appSortBtn.title = 'Sort: ' + (keyLabels[state.sortKey] || 'Name') + ' (' + (isAsc ? 'Asc' : 'Desc') + ')';
+    }
   }
 
   function renderTable(forceReloadPreviews) {
@@ -1682,6 +1822,9 @@
       tile.className = 'mobile-app-tile';
       tile.setAttribute('role', 'listitem');
       tile.href = app.url;
+      tile.addEventListener('click', function () {
+        recordAppUse(app.slug);
+      });
 
       const iconBox = document.createElement('span');
       iconBox.className = 'mobile-app-icon';
@@ -1729,10 +1872,8 @@
 
   function renderDesktopAppIcons() {
     if (!dom.desktopAppIcons) return;
-    const apps = state.apps.slice().sort(function (a, b) {
-      return a.title.localeCompare(b.title);
-    });
-    const sig = apps.map(function (a) { return a.slug + ':' + a.title; }).join('|');
+    const apps = sortApps(state.apps.slice());
+    const sig = state.sortKey + ':' + state.sortDir + '|' + apps.map(function (a) { return a.slug + ':' + a.title; }).join('|');
     if (dom.desktopAppIcons.dataset.renderedSig === sig) return;
     dom.desktopAppIcons.dataset.renderedSig = sig;
     dom.desktopAppIcons.textContent = '';
@@ -2870,9 +3011,11 @@
   function openAppWindow(slug, options) {
     const app = state.apps.find(function (a) { return a.slug === slug; });
     if (!app) return;
+    recordAppUse(app.slug);
     state.selectedSlug = app.slug;
     renderTable();
     renderInspector();
+    renderDesktopAppIcons();
     openDesktopWindow(app, app.slug, options);
   }
 
@@ -4287,6 +4430,7 @@
           : (app.scriptCount != null ? app.scriptCount + ' script tag(s)' : '--')
       ],
       ['Size', app.folderBytes != null ? formatBytes(app.folderBytes) : '--'],
+      ['Uses', String(getAppUses(app.slug))],
       ['Security', app.cspNote],
       [
         'Status',
@@ -4570,6 +4714,7 @@
 
     state.selectedSlug = app.slug;
     state.mountedSlug = app.slug;
+    recordAppUse(app.slug);
 
     dom.runnerTitle.textContent = app.title;
     dom.runnerUrl.textContent = app.url;
@@ -7037,6 +7182,7 @@
           closeAllMenus();
           renderTable();
           renderSteppedTelemetryChart();
+          renderDesktopAppIcons();
           return;
         }
         const dirBtn = e.target.closest('[data-sort-dir]');
@@ -7045,6 +7191,7 @@
           closeAllMenus();
           renderTable();
           renderSteppedTelemetryChart();
+          renderDesktopAppIcons();
         }
       });
     }
@@ -7078,6 +7225,11 @@
 
     if (dom.actionOpenTab) {
       dom.actionOpenTab.addEventListener('click', function () {
+        if (state.selectedSlug) {
+          recordAppUse(state.selectedSlug);
+          renderTable();
+          renderInspector();
+        }
         closeAllMenus();
       });
     }
@@ -7104,8 +7256,19 @@
         return;
       }
 
-      // Let direct anchor clicks navigate normally
-      if (e.target.closest('a')) return;
+      // Let direct anchor clicks navigate normally (and track app opens)
+      const directLink = e.target.closest('a');
+      if (directLink) {
+        if (directLink.classList.contains('app-title-link')) {
+          const linkCard = directLink.closest('.app-card[data-slug]');
+          if (linkCard) {
+            recordAppUse(linkCard.getAttribute('data-slug'));
+            renderTable();
+            renderInspector();
+          }
+        }
+        return;
+      }
 
       const card = e.target.closest('.app-card[data-slug]');
       if (!card) return;
@@ -7796,9 +7959,59 @@
   }
 
   document.addEventListener('DOMContentLoaded', function () {
+    if (dom.contextMenu) {
+      document.addEventListener('contextmenu', function (e) {
+        if (e.target && e.target.closest && e.target.closest('input, textarea, [contenteditable="true"]')) {
+          return;
+        }
+        e.preventDefault();
+        closeAllMenus();
+        renderSortMenu();
+
+        dom.contextMenu.classList.remove('is-flip-x', 'is-flip-y');
+        dom.contextMenu.hidden = false;
+
+        const menuRect = dom.contextMenu.getBoundingClientRect();
+        const pad = 4;
+        const maxX = Math.max(pad, window.innerWidth - menuRect.width - pad);
+        const maxY = Math.max(pad, window.innerHeight - menuRect.height - pad);
+        const x = Math.min(Math.max(e.clientX, pad), maxX);
+        const y = Math.min(Math.max(e.clientY, pad), maxY);
+        dom.contextMenu.style.left = x + 'px';
+        dom.contextMenu.style.top = y + 'px';
+
+        // Flip submenu if it would overflow the right/bottom viewport edges
+        if (x + menuRect.width + 135 > window.innerWidth) {
+          dom.contextMenu.classList.add('is-flip-x');
+        }
+        if (y + 110 > window.innerHeight) {
+          dom.contextMenu.classList.add('is-flip-y');
+        }
+      });
+
+      dom.contextMenu.addEventListener('click', function (e) {
+        const keyBtn = e.target.closest('[data-context-sort-key]');
+        if (!keyBtn) return;
+        e.stopPropagation();
+        const nextKey = keyBtn.getAttribute('data-context-sort-key') || 'name';
+        if (state.sortKey === nextKey) {
+          state.sortDir = state.sortDir === 'desc' ? 'asc' : 'desc';
+        } else {
+          state.sortKey = nextKey;
+          state.sortDir = (nextKey === 'uses' || nextKey === 'size') ? 'desc' : 'asc';
+        }
+        closeAllMenus();
+        renderTable();
+        renderSteppedTelemetryChart();
+        renderDesktopAppIcons();
+        addLog('Sorted apps by ' + state.sortKey + ' (' + state.sortDir + ')');
+      });
+    }
+
     initTopScrollGuard();
     loadCustomStyles();
     loadSavedPalette();
+    loadAppUses();
     wireEvents();
     syncTaskbarWindows();
     initTaskbarClock();

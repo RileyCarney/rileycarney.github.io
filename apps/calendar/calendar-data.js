@@ -1,6 +1,7 @@
 /* Shared calendar data layer. Providers read each app's own saved data (same-origin localStorage). */
 (function (root) {
   'use strict';
+  var EVENTS_KEY = 'rc_calendar_events_v1';
   var providers = [];
 
   function p2(n) { return (n < 10 ? '0' : '') + n; }
@@ -8,6 +9,17 @@
   function fmtMin(min) {
     var h = Math.floor(min / 60), mm = min % 60, ap = h >= 12 ? 'PM' : 'AM';
     return ((h % 12) || 12) + ':' + p2(mm) + ' ' + ap;
+  }
+  function fmt24(min) {
+    var clamped = Math.max(0, Math.min(1439, Math.round(min)));
+    return p2(Math.floor(clamped / 60)) + ':' + p2(clamped % 60);
+  }
+  function parse24(str) {
+    var m = /^(\d{1,2}):(\d{2})$/.exec(str || '');
+    if (!m) return null;
+    var h = +m[1], mm = +m[2];
+    if (h < 0 || h > 23 || mm < 0 || mm > 59) return null;
+    return h * 60 + mm;
   }
   function eachDate(start, end, fn) {
     var s = start.split('-').map(Number), e = end.split('-').map(Number);
@@ -21,6 +33,90 @@
   function safeJSON(key) {
     try { var r = localStorage.getItem(key); return r ? JSON.parse(r) : null; } catch (_e) { return null; }
   }
+  function loadEvents() {
+    var list = safeJSON(EVENTS_KEY);
+    return Array.isArray(list) ? list : [];
+  }
+  function saveEvents(list) {
+    try { localStorage.setItem(EVENTS_KEY, JSON.stringify(list)); return true; } catch (_e) { return false; }
+  }
+  function makeId() {
+    return 'ev_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+  }
+  function addEvent(ev) {
+    var list = loadEvents();
+    var item = {
+      id: makeId(),
+      date: ev.date,
+      allDay: !!ev.allDay,
+      startMin: ev.allDay ? 0 : Math.max(0, Math.min(1439, ev.startMin)),
+      endMin: ev.allDay ? 1439 : Math.max(0, Math.min(1439, ev.endMin)),
+      title: String(ev.title || '').trim(),
+      location: String(ev.location || '').trim(),
+      detail: String(ev.detail || '').trim()
+    };
+    list.push(item);
+    saveEvents(list);
+    return item;
+  }
+  function updateEvent(id, patch) {
+    var list = loadEvents();
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].id === id) {
+        var cur = list[i];
+        var allDay = patch.allDay !== undefined ? !!patch.allDay : !!cur.allDay;
+        list[i] = {
+          id: cur.id,
+          date: patch.date !== undefined ? patch.date : cur.date,
+          allDay: allDay,
+          startMin: allDay ? 0 : Math.max(0, Math.min(1439, patch.startMin !== undefined ? patch.startMin : cur.startMin)),
+          endMin: allDay ? 1439 : Math.max(0, Math.min(1439, patch.endMin !== undefined ? patch.endMin : cur.endMin)),
+          title: patch.title !== undefined ? String(patch.title).trim() : cur.title,
+          location: patch.location !== undefined ? String(patch.location).trim() : cur.location,
+          detail: patch.detail !== undefined ? String(patch.detail).trim() : cur.detail
+        };
+        saveEvents(list);
+        return list[i];
+      }
+    }
+    return null;
+  }
+  function deleteEvent(id) {
+    var list = loadEvents();
+    var next = list.filter(function (x) { return x.id !== id; });
+    if (next.length === list.length) return false;
+    saveEvents(next);
+    return true;
+  }
+
+  /* Provider: Calendar app user events */
+  providers.push({
+    id: 'calendar',
+    name: 'Calendar',
+    url: 'index.html',
+    load: function () {
+      return loadEvents().filter(function (ev) { return ev && ev.date && ev.title; }).map(function (ev) {
+        var start = typeof ev.startMin === 'number' ? ev.startMin : 0;
+        var end = typeof ev.endMin === 'number' ? ev.endMin : Math.min(start + 30, 1439);
+        return {
+          id: ev.id,
+          date: ev.date,
+          source: 'Calendar',
+          kind: 'event',
+          editable: true,
+          allDay: !!ev.allDay,
+          startMin: ev.allDay ? null : start,
+          endMin: ev.allDay ? null : end,
+          sort: ev.allDay ? -2 : start,
+          title: ev.title,
+          time: ev.allDay ? 'All day' : fmt24(start) + '\u2013' + fmt24(end),
+          location: ev.location || '',
+          detail: [ev.location || '', ev.detail || ''].filter(Boolean).join(' \u00B7 '),
+          rawDetail: ev.detail || ''
+        };
+      });
+    }
+  });
 
   /* Provider: Travel Planner (apps/rc-travel) */
   providers.push({
@@ -39,6 +135,7 @@
           var day = (t.days || []).filter(function (x) { return x.date === d; })[0] || {};
           out.push({
             date: d, source: 'Travel Planner', kind: 'trip', sort: -1,
+            allDay: true, startMin: null, endMin: null,
             title: t.name || 'Trip', time: 'All day',
             detail: 'Day ' + n + ' of ' + total + (day.lodging ? ' · Lodging: ' + day.lodging : '')
           });
@@ -46,6 +143,8 @@
             var has = typeof st.startMin === 'number';
             out.push({
               date: d, source: 'Travel Planner', kind: 'stop', sort: has ? st.startMin : 9999,
+              allDay: false, startMin: has ? st.startMin : null,
+              endMin: has ? Math.min(st.startMin + (st.minutes || 30), 1439) : null,
               title: st.name, time: has ? fmtMin(st.startMin) : 'Unscheduled',
               detail: [t.name, st.minutes ? st.minutes + ' min' : '', st.address || st.addr || ''].filter(Boolean).join(' · ')
             });
@@ -74,6 +173,11 @@
       all().forEach(function (e) { (map[e.date] = map[e.date] || []).push(e); });
       return map;
     },
-    ymd: ymd, p2: p2
+    loadEvents: loadEvents,
+    saveEvents: saveEvents,
+    addEvent: addEvent,
+    updateEvent: updateEvent,
+    deleteEvent: deleteEvent,
+    ymd: ymd, p2: p2, fmt24: fmt24, parse24: parse24
   };
 })(window);

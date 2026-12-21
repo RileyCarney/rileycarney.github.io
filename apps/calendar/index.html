@@ -14,7 +14,57 @@
     <button id="day-next" type="button" aria-label="Next day">&#9654;</button>
   </header>
   <p id="day-sub" class="cal-day-sub"></p>
-  <main id="day-list" class="cal-day-list"></main>
+  <section id="day-allday" class="cal-day-allday" aria-label="All-day and unscheduled events"></section>
+  <main id="day-list" class="cal-day-list" aria-label="Schedule from 00:00 to 23:59"></main>
+
+  <div id="ev-modal" class="cal-modal" role="dialog" aria-modal="true" aria-labelledby="ev-modal-title" hidden>
+    <div class="cal-modal-card">
+      <div class="cal-modal-head">
+        <h2 id="ev-modal-title">New Event</h2>
+        <button id="ev-close" type="button" aria-label="Close event dialog">X</button>
+      </div>
+      <form id="ev-form" class="cal-modal-form" novalidate>
+        <label class="cal-field">
+          <span>Title</span>
+          <input id="ev-title" name="title" type="text" maxlength="120" required placeholder="Event title" />
+        </label>
+        <label class="cal-field">
+          <span>Date</span>
+          <input id="ev-date" name="date" type="date" required />
+        </label>
+        <label class="cal-check">
+          <input id="ev-allday" name="allDay" type="checkbox" />
+          <span>All day</span>
+        </label>
+        <div id="ev-time-row" class="cal-field-row">
+          <label class="cal-field">
+            <span>Start (24h)</span>
+            <input id="ev-start" name="start" type="time" min="00:00" max="23:59" required />
+          </label>
+          <label class="cal-field">
+            <span>End (24h)</span>
+            <input id="ev-end" name="end" type="time" min="00:00" max="23:59" required />
+          </label>
+        </div>
+        <label class="cal-field">
+          <span>Location</span>
+          <input id="ev-location" name="location" type="text" maxlength="120" placeholder="Optional" />
+        </label>
+        <label class="cal-field">
+          <span>Details</span>
+          <textarea id="ev-detail" name="detail" rows="3" maxlength="500" placeholder="Notes or details"></textarea>
+        </label>
+        <p id="ev-error" class="cal-error" role="alert" hidden></p>
+        <div class="cal-modal-actions">
+          <button id="ev-delete" type="button" class="cal-btn-danger" hidden>Delete</button>
+          <span class="cal-spacer"></span>
+          <button id="ev-cancel" type="button">Cancel</button>
+          <button type="submit" class="cal-btn-primary">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <script src="calendar-data.js"></script>
   <script src="calendar-day.js"></script>
 </body>
