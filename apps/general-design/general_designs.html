@@ -1516,13 +1516,13 @@
         <h1 class="gd-title">${escapeHtml(p.name)}</h1>
         <p class="gd-desc">${escapeHtml(p.desc)}</p>
         <div class="gd-grid">
-          <div class="gd-panel"><h2>Representative Palette (Click any swatch to edit)</h2><div class="gd-swatches">${COLOR_TOKENS.map(tok => {
+          <div class="gd-panel"><h2>Color Palette</h2><div class="gd-swatches">${COLOR_TOKENS.map(tok => {
             const val = t[tok.key];
             const hex = toHexColor(val);
             const fg = getContrastText(val);
             return `<label class="gd-sw" data-token="${escapeHtml(tok.key)}" style="background:${escapeHtml(val)};color:${fg}" title="Click to pick ${escapeHtml(tok.label)} color (${escapeHtml(val)})"><input type="color" class="gd-sw-input" data-token="${escapeHtml(tok.key)}" value="${escapeHtml(hex)}" aria-label="Edit ${escapeHtml(tok.label)} color" /><span class="gd-sw-name">${escapeHtml(tok.label)}</span><span class="gd-sw-hex">${escapeHtml(val)}</span></label>`;
           }).join('')}</div></div>
-          <div class="gd-panel"><h2>Representative Type</h2><div class="gd-type-head">${escapeHtml(p.name.split(' ')[0])} Aa</div><div class="gd-type-body">Body copy sample — the quick brown fox jumps over the lazy dog.</div></div>
+          <div class="gd-panel"><h2>Font Type</h2><div class="gd-type-head">${escapeHtml(p.name.split(' ')[0])} Aa</div><div class="gd-type-body">Body copy sample — the quick brown fox jumps over the lazy dog.</div></div>
         </div>
         <div class="gd-related gd-panel"><h2>More in ${escapeHtml(p.category)}</h2><div class="gd-pills">${siblings.map(s =>
           `<button type="button" class="gd-pill ${s.id === p.id ? 'cur' : ''}" data-idx="${s.id - 1}">${escapeHtml(s.name)}</button>`).join('')}</div></div>

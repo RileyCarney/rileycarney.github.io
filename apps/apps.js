@@ -2031,13 +2031,13 @@
       fileMenuWrap.className = 'menu-item-wrap app-file-menu-wrap';
 
       fileBtn = document.createElement('button');
-      fileBtn.className = 'win-ctrl-btn app-file-menu-btn';
+      fileBtn.className = 'app-file-menu-btn';
       fileBtn.type = 'button';
       fileBtn.setAttribute('aria-haspopup', 'true');
       fileBtn.setAttribute('aria-expanded', 'false');
-      fileBtn.title = 'File options';
-      fileBtn.setAttribute('aria-label', 'File options for ' + app.title);
-      fileBtn.textContent = 'File \u25BE';
+      fileBtn.title = 'Options';
+      fileBtn.setAttribute('aria-label', 'Options for ' + app.title);
+      fileBtn.textContent = '\u25BE';
 
       fileMenu = document.createElement('div');
       fileMenu.className = 'menu-dropdown app-file-menu-dropdown';
@@ -2094,7 +2094,7 @@
     closeBtn.textContent = 'X';
 
     if (fileMenuWrap) {
-      tbCtrls.appendChild(fileMenuWrap);
+      tbLeft.appendChild(fileMenuWrap);
     }
     tbCtrls.appendChild(minBtn);
     tbCtrls.appendChild(maxBtn);

@@ -15,6 +15,7 @@
   let editingTodoId = null;
   let movingTodoId = null;
   let draggedTodoId = null;
+  let searchQuery = '';
   const selectedFolderIds = new Set();
 
   // --- SVG Icon Builders (CSP safe, no innerHTML) ---
@@ -98,6 +99,29 @@
     );
   }
 
+  function createPlusIconSvg() {
+    return createSvgIcon(
+      '0 0 24 24',
+      14,
+      14,
+      [{ d: 'M12 5v14M5 12h14', strokeWidth: '2.2' }],
+      'inline-return-icon'
+    );
+  }
+
+  function createReturnArrowSvg() {
+    return createSvgIcon(
+      '0 0 24 24',
+      14,
+      14,
+      [
+        { d: 'M9 10l-5 5 5 5', strokeWidth: '2' },
+        { d: 'M20 4v7a4 4 0 0 1-4 4H4', strokeWidth: '2' }
+      ],
+      'inline-return-icon'
+    );
+  }
+
   function createCountCheckSvg() {
     return createSvgIcon(
       '0 0 24 24',
@@ -152,6 +176,40 @@
     selectedFolderIds.clear();
     setStatusLine('todo-status-line', '');
     renderTodoList();
+  }
+
+  function isFolderInSubtree(folderId, ancestorId) {
+    if (ancestorId === null) return true;
+    if (!folderId) return false;
+    const byId = new Map(appState.folders.map(f => [f.id, f]));
+    const seen = new Set();
+    let currId = folderId;
+    while (currId && byId.has(currId) && !seen.has(currId)) {
+      if (currId === ancestorId) return true;
+      seen.add(currId);
+      currId = byId.get(currId).parent_id || null;
+    }
+    return false;
+  }
+
+  function syncSearchUI() {
+    const input = document.getElementById('todo-search-input');
+    const clearBtn = document.getElementById('todo-search-clear-btn');
+    const modalInput = document.getElementById('search-modal-input');
+    const modalClearBtn = document.getElementById('search-modal-clear-btn');
+    const mobileSearchBtn = document.getElementById('mobile-search-btn');
+    const hasText = searchQuery.length > 0;
+    const hasActiveQuery = searchQuery.trim().length > 0;
+    if (input && input.value !== searchQuery) input.value = searchQuery;
+    if (modalInput && modalInput.value !== searchQuery) modalInput.value = searchQuery;
+    if (clearBtn) clearBtn.hidden = !hasText;
+    if (modalClearBtn) modalClearBtn.hidden = false;
+    if (mobileSearchBtn) mobileSearchBtn.classList.toggle('has-query', hasActiveQuery);
+  }
+
+  function clearSearch() {
+    searchQuery = '';
+    syncSearchUI();
   }
 
   function goUpOneFolder() {
@@ -236,9 +294,17 @@
     const unlockPanel = document.getElementById('vault-unlock-panel');
     const todoBoard = document.getElementById('todo-board');
     const countsEl = document.getElementById('todo-counts');
+    const searchWrap = document.getElementById('todo-search-wrap');
+    const mobileSearchBtn = document.getElementById('mobile-search-btn');
+    const searchModal = document.getElementById('search-modal');
+    const mobileLockActions = document.getElementById('mobile-lock-actions');
     if (unlockPanel) unlockPanel.hidden = isUnlocked;
     if (todoBoard) todoBoard.hidden = !isUnlocked;
     if (countsEl) countsEl.hidden = !isUnlocked;
+    if (searchWrap) searchWrap.hidden = !isUnlocked;
+    if (mobileSearchBtn) mobileSearchBtn.hidden = !isUnlocked;
+    if (searchModal && !isUnlocked) searchModal.hidden = true;
+    if (mobileLockActions) mobileLockActions.hidden = !isUnlocked;
 
     // Lock control in header
     const lockBtn = document.getElementById('lock-vault-btn');
@@ -246,21 +312,27 @@
 
     // Header encryption toggle & inline password forms
     const toggle = document.getElementById('setting-encryption-toggle');
-    const enableForm = document.getElementById('enable-encryption-form');
-    const disableForm = document.getElementById('disable-encryption-form');
+    const enableModal = document.getElementById('enable-encryption-modal');
+    const disableModal = document.getElementById('disable-encryption-modal');
 
     if (toggle) {
       toggle.checked = isEncrypted;
       toggle.disabled = isEncrypted && !isUnlocked;
+      const toggleLabel = toggle.closest('.encrypt-toggle-label');
+      if (toggleLabel) {
+        toggleLabel.title = (isEncrypted && status.kem === 'ML-KEM-512')
+          ? 'Encrypted with ML-KEM-512 + AES-256-GCM'
+          : 'Encrypt my information';
+      }
     }
 
     if (!isUnlocked) {
-      if (enableForm) enableForm.hidden = true;
-      if (disableForm) disableForm.hidden = true;
+      if (enableModal) enableModal.hidden = true;
+      if (disableModal) disableModal.hidden = true;
     } else if (!isEncrypted) {
-      if (disableForm) disableForm.hidden = true;
+      if (disableModal) disableModal.hidden = true;
     } else {
-      if (enableForm) enableForm.hidden = true;
+      if (enableModal) enableModal.hidden = true;
     }
 
     syncBoardHeaderVisibility();
@@ -379,8 +451,22 @@
       );
     }
 
-    const visibleFolders = appState.folders.filter(f => (f.parent_id || null) === activeFolderId);
-    const visibleTodos = appState.todos.filter(t => (t.folder_id || null) === activeFolderId);
+    const normalizedQuery = searchQuery.trim().toLowerCase();
+    const isSearching = normalizedQuery.length > 0;
+
+    const visibleFolders = isSearching
+      ? appState.folders.filter(f =>
+          isFolderInSubtree(f.parent_id || null, activeFolderId) &&
+          String(f.name || '').toLowerCase().includes(normalizedQuery)
+        )
+      : appState.folders.filter(f => (f.parent_id || null) === activeFolderId);
+
+    const visibleTodos = isSearching
+      ? appState.todos.filter(t =>
+          isFolderInSubtree(t.folder_id || null, activeFolderId) &&
+          String(t.text || '').toLowerCase().includes(normalizedQuery)
+        )
+      : appState.todos.filter(t => (t.folder_id || null) === activeFolderId);
     const doneCount = visibleTodos.filter(t => t.completed).length;
 
     if (countsEl) {
@@ -506,9 +592,23 @@
     if (emptyEl) {
       emptyEl.hidden = visibleFolders.length > 0 || visibleTodos.length > 0;
       if (!emptyEl.hidden) {
-        emptyEl.textContent = currentFolder
-          ? `No items in "${currentFolder.name}" yet. Add a to-do above or create a subfolder.`
-          : 'No to-do items yet. Type above and click + to add one, or create a folder.';
+        const isMobile = window.matchMedia('(max-width: 760px)').matches;
+        emptyEl.textContent = '';
+        if (isSearching) {
+          emptyEl.textContent = `No matches for "${searchQuery.trim()}".`;
+        } else if (currentFolder) {
+          emptyEl.textContent = `No items in "${currentFolder.name}" yet. Add a to-do above or create a subfolder.`;
+        } else if (isMobile) {
+          emptyEl.append('No items yet.');
+          emptyEl.appendChild(document.createElement('br'));
+          emptyEl.append('Type and click ');
+          emptyEl.appendChild(createPlusIconSvg());
+          emptyEl.append(', or press ');
+          emptyEl.appendChild(createReturnArrowSvg());
+          emptyEl.append(' to add one');
+        } else {
+          emptyEl.textContent = 'No items yet, type above and click + to add one';
+        }
       }
     }
 
@@ -586,6 +686,13 @@
           renderTodoList();
         });
         textWrap.appendChild(textSpan);
+        if (isSearching && (todo.folder_id || null) !== activeFolderId && todo.folder_path) {
+          const badge = document.createElement('span');
+          badge.className = 'todo-folder-badge';
+          badge.textContent = `/${todo.folder_path}`;
+          badge.title = `/${todo.folder_path}`;
+          textWrap.appendChild(badge);
+        }
       }
 
       const actions = document.createElement('div');
@@ -723,6 +830,7 @@
     });
 
     const toggleFolderBtn = document.getElementById('toggle-folder-form-btn');
+    const addFolderModal = document.getElementById('add-folder-modal');
     const addFolderForm = document.getElementById('add-folder-form');
     const newFolderInput = document.getElementById('new-folder-input');
     const cancelFolderBtn = document.getElementById('cancel-folder-btn');
@@ -738,9 +846,10 @@
     };
 
     const setFolderFormOpen = (open) => {
-      if (!addFolderForm || !toggleFolderBtn) return;
-      addFolderForm.hidden = !open;
+      if (!addFolderModal || !toggleFolderBtn) return;
+      addFolderModal.hidden = !open;
       toggleFolderBtn.setAttribute('aria-expanded', String(open));
+      setStatusLine('add-folder-status', '');
       if (open && newFolderInput) {
         newFolderInput.value = '';
         newFolderInput.focus();
@@ -849,11 +958,17 @@
     };
 
     toggleFolderBtn?.addEventListener('click', () => {
-      setFolderFormOpen(Boolean(addFolderForm?.hidden));
+      setFolderFormOpen(Boolean(addFolderModal?.hidden));
     });
 
     cancelFolderBtn?.addEventListener('click', () => {
       setFolderFormOpen(false);
+    });
+
+    addFolderModal?.addEventListener('click', (e) => {
+      if (e.target === addFolderModal) {
+        setFolderFormOpen(false);
+      }
     });
 
     newFolderInput?.addEventListener('keydown', (e) => {
@@ -867,7 +982,7 @@
       e.preventDefault();
       const name = newFolderInput ? newFolderInput.value.trim() : '';
       if (!name) {
-        setStatusLine('todo-status-line', 'Enter a folder name before creating.', 'error');
+        setStatusLine('add-folder-status', 'Enter a folder name before creating.', 'error');
         newFolderInput?.focus();
         return;
       }
@@ -877,7 +992,7 @@
         setStatusLine('todo-status-line', `Created folder "${created.name}".`, 'success');
         refreshState();
       } catch (err) {
-        setStatusLine('todo-status-line', err.message, 'error');
+        setStatusLine('add-folder-status', err.message, 'error');
       }
     });
 
@@ -984,6 +1099,7 @@
     const resetBtn = document.getElementById('reset-vault-btn');
     const lockBtn = document.getElementById('lock-vault-btn');
     const toggle = document.getElementById('setting-encryption-toggle');
+    const enableModal = document.getElementById('enable-encryption-modal');
     const enableForm = document.getElementById('enable-encryption-form');
     const enablePass = document.getElementById('enable-passphrase');
     const enableConfirm = document.getElementById('enable-passphrase-confirm');
@@ -995,6 +1111,7 @@
     const resetModal = document.getElementById('reset-vault-modal');
     const confirmResetBtn = document.getElementById('confirm-reset-vault-btn');
     const cancelResetBtn = document.getElementById('cancel-reset-vault-btn');
+    const disableModal = document.getElementById('disable-encryption-modal');
     const disableForm = document.getElementById('disable-encryption-form');
     const disablePass = document.getElementById('disable-current-pass');
     const cancelDisableBtn = document.getElementById('cancel-disable-encryption-btn');
@@ -1012,14 +1129,16 @@
 
     const closeEnableForm = () => {
       closeWarningModal();
-      if (enableForm) enableForm.hidden = true;
+      if (enableModal) enableModal.hidden = true;
       if (enablePass) enablePass.value = '';
       if (enableConfirm) enableConfirm.value = '';
+      setStatusLine('enable-encryption-status', '');
     };
 
     const closeDisableForm = () => {
-      if (disableForm) disableForm.hidden = true;
+      if (disableModal) disableModal.hidden = true;
       if (disablePass) disablePass.value = '';
+      setStatusLine('disable-encryption-status', '');
     };
 
     lockBtn?.addEventListener('click', () => {
@@ -1028,8 +1147,17 @@
       editingTodoId = null;
       movingTodoId = null;
       selectedFolderIds.clear();
+      clearSearch();
       const hotkeysModal = document.getElementById('hotkeys-modal');
       if (hotkeysModal) hotkeysModal.hidden = true;
+      const addFolderModal = document.getElementById('add-folder-modal');
+      if (addFolderModal) addFolderModal.hidden = true;
+      const toggleFolderBtn = document.getElementById('toggle-folder-form-btn');
+      if (toggleFolderBtn) toggleFolderBtn.setAttribute('aria-expanded', 'false');
+      const downloadMenu = document.getElementById('download-menu');
+      const downloadBtn = document.getElementById('download-menu-btn');
+      if (downloadMenu) downloadMenu.hidden = true;
+      if (downloadBtn) downloadBtn.setAttribute('aria-expanded', 'false');
       closeEnableForm();
       closeDisableForm();
       setStatusLine('unlock-status', '');
@@ -1068,6 +1196,7 @@
       editingTodoId = null;
       movingTodoId = null;
       selectedFolderIds.clear();
+      clearSearch();
       closeEnableForm();
       closeDisableForm();
       if (unlockInput) unlockInput.value = '';
@@ -1095,14 +1224,16 @@
 
       if (!status.encryption_enabled) {
         closeDisableForm();
-        if (enableForm) enableForm.hidden = !toggle.checked;
+        if (enableModal) enableModal.hidden = !toggle.checked;
+        setStatusLine('enable-encryption-status', '');
         if (toggle.checked) enablePass?.focus();
       } else {
         // Keep checkbox checked until user confirms current password to disable encryption
         toggle.checked = true;
         closeEnableForm();
         if (status.unlocked) {
-          if (disableForm) disableForm.hidden = false;
+          if (disableModal) disableModal.hidden = false;
+          setStatusLine('disable-encryption-status', '');
           disablePass?.focus();
         }
       }
@@ -1120,21 +1251,29 @@
       setStatusLine('encryption-settings-status', '');
     });
 
+    enableModal?.addEventListener('click', (e) => {
+      if (e.target === enableModal) {
+        closeEnableForm();
+        if (toggle) toggle.checked = false;
+        setStatusLine('encryption-settings-status', '');
+      }
+    });
+
     enableForm?.addEventListener('submit', (e) => {
       e.preventDefault();
       const p1 = enablePass?.value || '';
       const p2 = enableConfirm?.value || '';
       if (p1.length < 8) {
-        setStatusLine('encryption-settings-status', 'Password must be at least 8 characters long.', 'error');
+        setStatusLine('enable-encryption-status', 'Password must be at least 8 characters long.', 'error');
         enablePass?.focus();
         return;
       }
       if (p1 !== p2) {
-        setStatusLine('encryption-settings-status', 'Passwords do not match.', 'error');
+        setStatusLine('enable-encryption-status', 'Passwords do not match.', 'error');
         enableConfirm?.focus();
         return;
       }
-      setStatusLine('encryption-settings-status', '');
+      setStatusLine('enable-encryption-status', '');
       pendingEncryptionPassphrase = p1;
       if (warningModal) {
         warningModal.hidden = false;
@@ -1176,10 +1315,28 @@
         e.preventDefault();
         closeWarningModal();
         enableSubmitBtn?.focus();
+      } else if (e.key === 'Escape' && enableModal && !enableModal.hidden) {
+        e.preventDefault();
+        closeEnableForm();
+        if (toggle) toggle.checked = false;
+        setStatusLine('encryption-settings-status', '');
+      } else if (e.key === 'Escape' && disableModal && !disableModal.hidden) {
+        e.preventDefault();
+        closeDisableForm();
+        if (toggle) toggle.checked = true;
+        setStatusLine('encryption-settings-status', '');
       } else if (e.key === 'Escape' && resetModal && !resetModal.hidden) {
         e.preventDefault();
         closeResetModal();
         resetBtn?.focus();
+      }
+    });
+
+    disableModal?.addEventListener('click', (e) => {
+      if (e.target === disableModal) {
+        closeDisableForm();
+        if (toggle) toggle.checked = true;
+        setStatusLine('encryption-settings-status', '');
       }
     });
 
@@ -1192,10 +1349,467 @@
         setStatusLine('encryption-settings-status', 'Encryption disabled. Data decrypted to local storage.', 'success');
         refreshState();
       } catch (err) {
-        setStatusLine('encryption-settings-status', err.message, 'error');
+        setStatusLine('disable-encryption-status', err.message, 'error');
         disablePass?.select();
       }
     });
+  }
+
+  function initDownloadControls() {
+    const wrap = document.getElementById('download-menu-wrap');
+    const btn = document.getElementById('download-menu-btn');
+    const menu = document.getElementById('download-menu');
+    if (!wrap || !btn || !menu) return;
+
+    const closeMenu = () => {
+      menu.hidden = true;
+      btn.setAttribute('aria-expanded', 'false');
+    };
+
+    const toggleMenu = () => {
+      const nextOpen = menu.hidden;
+      menu.hidden = !nextOpen;
+      btn.setAttribute('aria-expanded', String(nextOpen));
+    };
+
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleMenu();
+    });
+
+    menu.addEventListener('click', (e) => {
+      const item = e.target.closest('.download-menu-item');
+      if (!item) return;
+      const format = item.getAttribute('data-format');
+      closeMenu();
+      if (!appState.status.unlocked) return;
+      try {
+        exportTodos(format);
+      } catch (err) {
+        setStatusLine('todo-status-line', err.message || 'Export failed.', 'error');
+      }
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!menu.hidden && !wrap.contains(e.target)) {
+        closeMenu();
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !menu.hidden) {
+        e.preventDefault();
+        closeMenu();
+        btn.focus();
+      }
+    });
+  }
+
+  function buildExportGroups() {
+    const folderPathById = new Map();
+    const getPath = (folderId) => {
+      if (!folderId) return '';
+      if (folderPathById.has(folderId)) return folderPathById.get(folderId);
+      const folder = appState.folders.find(f => f.id === folderId);
+      if (!folder) return '';
+      const parentPath = folder.parent_id ? getPath(folder.parent_id) : '';
+      const fullPath = parentPath ? `${parentPath} / ${folder.name}` : folder.name;
+      folderPathById.set(folderId, fullPath);
+      return fullPath;
+    };
+
+    const groups = new Map();
+    groups.set('', []);
+
+    for (const folder of appState.folders) {
+      const path = getPath(folder.id);
+      if (path && !groups.has(path)) {
+        groups.set(path, []);
+      }
+    }
+
+    for (const todo of appState.todos) {
+      const path = todo.folder_id ? getPath(todo.folder_id) : '';
+      if (!groups.has(path)) groups.set(path, []);
+      groups.get(path).push(todo);
+    }
+
+    const sortedKeys = Array.from(groups.keys()).sort((a, b) => {
+      if (a === '') return -1;
+      if (b === '') return 1;
+      return a.localeCompare(b);
+    });
+
+    return sortedKeys
+      .map(path => ({ path, items: groups.get(path) }))
+      .filter(group => group.path === '' ? group.items.length > 0 : true);
+  }
+
+  function triggerBlobDownload(content, filename, mimeType) {
+    const blob = content instanceof Blob ? content : new Blob([content], { type: mimeType });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function escapeCsvCell(value) {
+    const str = String(value ?? '');
+    if (/[",\r\n]/.test(str)) {
+      return `"${str.replace(/"/g, '""')}"`;
+    }
+    return str;
+  }
+
+  function sanitizePdfText(text) {
+    return String(text ?? '')
+      .replace(/[^\x20-\x7E]/g, (ch) => {
+        if (ch === '\u2013' || ch === '\u2014') return '-';
+        if (ch === '\u2018' || ch === '\u2019') return "'";
+        if (ch === '\u201C' || ch === '\u201D') return '"';
+        if (ch === '\u2026') return '...';
+        return '?';
+      })
+      .replace(/\\/g, '\\\\')
+      .replace(/\(/g, '\\(')
+      .replace(/\)/g, '\\)');
+  }
+
+  function wrapLine(text, maxChars) {
+    const str = String(text ?? '');
+    if (str.length <= maxChars) return [str];
+    const words = str.split(/\s+/);
+    const lines = [];
+    let current = '';
+    for (const word of words) {
+      if (!current) {
+        if (word.length <= maxChars) {
+          current = word;
+        } else {
+          let rest = word;
+          while (rest.length > maxChars) {
+            lines.push(rest.slice(0, maxChars));
+            rest = rest.slice(maxChars);
+          }
+          current = rest;
+        }
+      } else if (current.length + 1 + word.length <= maxChars) {
+        current += ` ${word}`;
+      } else {
+        lines.push(current);
+        current = word;
+      }
+    }
+    if (current) lines.push(current);
+    return lines;
+  }
+
+  function buildMinimalPdf(groups) {
+    const lines = [];
+    lines.push({ text: 'To Do', size: 18, bold: true, spaceAfter: 10 });
+
+    if (groups.length === 0) {
+      lines.push({ text: 'No to-do items.', size: 11, bold: false, spaceAfter: 6 });
+    } else {
+      for (const group of groups) {
+        if (group.path) {
+          lines.push({ text: '', size: 6, bold: false, spaceAfter: 4 });
+          for (const wrapped of wrapLine(group.path, 72)) {
+            lines.push({ text: wrapped, size: 13, bold: true, spaceAfter: 4 });
+          }
+        }
+        if (group.items.length === 0) {
+          lines.push({ text: '  (empty)', size: 10, bold: false, spaceAfter: 4 });
+        } else {
+          for (const item of group.items) {
+            const prefix = item.completed ? '[x] ' : '[ ] ';
+            const wrapped = wrapLine(prefix + item.text, 86);
+            wrapped.forEach((w, idx) => {
+              lines.push({
+                text: idx === 0 ? w : `    ${w}`,
+                size: 11,
+                bold: false,
+                spaceAfter: 4
+              });
+            });
+          }
+        }
+      }
+    }
+
+    const pageWidth = 612;
+    const pageHeight = 792;
+    const marginX = 50;
+    const marginTop = 56;
+    const marginBottom = 50;
+    const usableBottom = marginBottom;
+
+    const pages = [];
+    let currentOps = [];
+    let y = pageHeight - marginTop;
+
+    for (const line of lines) {
+      const step = line.size + line.spaceAfter;
+      if (y - line.size < usableBottom) {
+        pages.push(currentOps.join('\n'));
+        currentOps = [];
+        y = pageHeight - marginTop;
+      }
+      if (line.text) {
+        const fontRef = line.bold ? '/F2' : '/F1';
+        currentOps.push(
+          `BT ${fontRef} ${line.size} Tf 1 0 0 1 ${marginX} ${y.toFixed(1)} Tm (${sanitizePdfText(line.text)}) Tj ET`
+        );
+      }
+      y -= step;
+    }
+    if (currentOps.length > 0 || pages.length === 0) {
+      pages.push(currentOps.join('\n'));
+    }
+
+    // Object IDs: 1=Catalog, 2=Pages, 3=Helvetica, 4=Helvetica-Bold, then per page (content, page)
+    const objects = [];
+    objects.push('<< /Type /Catalog /Pages 2 0 R >>');
+    const pageObjIds = [];
+    const firstDynamicId = 5;
+    for (let i = 0; i < pages.length; i += 1) {
+      pageObjIds.push(firstDynamicId + i * 2 + 1);
+    }
+    objects.push(`<< /Type /Pages /Kids [${pageObjIds.map(id => `${id} 0 R`).join(' ')}] /Count ${pages.length} >>`);
+    objects.push('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>');
+    objects.push('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>');
+
+    for (let i = 0; i < pages.length; i += 1) {
+      const stream = pages[i];
+      const contentObjId = firstDynamicId + i * 2;
+      objects.push(`<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`);
+      objects.push(
+        `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageWidth} ${pageHeight}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${contentObjId} 0 R >>`
+      );
+    }
+
+    let pdf = '%PDF-1.4\n';
+    const offsets = [0];
+    for (let i = 0; i < objects.length; i += 1) {
+      offsets.push(pdf.length);
+      pdf += `${i + 1} 0 obj\n${objects[i]}\nendobj\n`;
+    }
+    const xrefOffset = pdf.length;
+    pdf += `xref\n0 ${objects.length + 1}\n`;
+    pdf += '0000000000 65535 f \n';
+    for (let i = 1; i <= objects.length; i += 1) {
+      pdf += `${String(offsets[i]).padStart(10, '0')} 00000 n \n`;
+    }
+    pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF\n`;
+    return new Blob([pdf], { type: 'application/pdf' });
+  }
+
+  function exportTodos(format) {
+    const groups = buildExportGroups();
+
+    if (format === 'md') {
+      const out = ['# To Do'];
+      for (const group of groups) {
+        if (group.path) {
+          out.push('', `## ${group.path}`);
+        } else {
+          out.push('');
+        }
+        for (const item of group.items) {
+          out.push(`- [${item.completed ? 'x' : ' '}] ${item.text}`);
+        }
+      }
+      triggerBlobDownload(`${out.join('\n')}\n`, 'todo-list.md', 'text/markdown;charset=utf-8');
+      setStatusLine('todo-status-line', 'Downloaded todo-list.md.', 'success');
+      return;
+    }
+
+    if (format === 'csv') {
+      const rows = ['folder,task,completed'];
+      for (const group of groups) {
+        for (const item of group.items) {
+          rows.push([
+            escapeCsvCell(group.path || '/'),
+            escapeCsvCell(item.text),
+            escapeCsvCell(item.completed ? 'true' : 'false')
+          ].join(','));
+        }
+      }
+      triggerBlobDownload(`${rows.join('\r\n')}\r\n`, 'todo-list.csv', 'text/csv;charset=utf-8');
+      setStatusLine('todo-status-line', 'Downloaded todo-list.csv.', 'success');
+      return;
+    }
+
+    if (format === 'pdf') {
+      triggerBlobDownload(buildMinimalPdf(groups), 'todo-list.pdf', 'application/pdf');
+      setStatusLine('todo-status-line', 'Downloaded todo-list.pdf.', 'success');
+      return;
+    }
+
+    if (format === 'apple-notes') {
+      const out = ['To Do'];
+      for (const group of groups) {
+        out.push('');
+        if (group.path) {
+          out.push(group.path);
+        }
+        for (const item of group.items) {
+          out.push(`${item.completed ? '\u2611' : '\u2610'} ${item.text}`);
+        }
+      }
+      triggerBlobDownload(`${out.join('\n')}\n`, 'todo-list-apple-notes.txt', 'text/plain;charset=utf-8');
+      setStatusLine('todo-status-line', 'Downloaded todo-list-apple-notes.txt.', 'success');
+    }
+  }
+
+  function initSearchControls() {
+    const input = document.getElementById('todo-search-input');
+    const clearBtn = document.getElementById('todo-search-clear-btn');
+    const mobileBtn = document.getElementById('mobile-search-btn');
+    const modal = document.getElementById('search-modal');
+    const modalForm = document.getElementById('search-modal-form');
+    const modalInput = document.getElementById('search-modal-input');
+    const modalClearBtn = document.getElementById('search-modal-clear-btn');
+
+    const closeModal = () => {
+      if (!modal || modal.hidden) return;
+      modal.hidden = true;
+      mobileBtn?.focus();
+    };
+
+    const openModal = () => {
+      if (!modal || !appState.status.unlocked) return;
+      syncSearchUI();
+      modal.hidden = false;
+      modalInput?.focus();
+      modalInput?.select();
+    };
+
+    if (input) {
+      input.addEventListener('input', () => {
+        searchQuery = input.value;
+        syncSearchUI();
+        renderTodoList();
+      });
+
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          if (input.value.length > 0) {
+            clearSearch();
+            renderTodoList();
+          } else {
+            input.blur();
+          }
+        }
+      });
+    }
+
+    clearBtn?.addEventListener('click', () => {
+      clearSearch();
+      renderTodoList();
+      input?.focus();
+    });
+
+    mobileBtn?.addEventListener('click', openModal);
+
+    modalInput?.addEventListener('input', () => {
+      searchQuery = modalInput.value;
+      syncSearchUI();
+      renderTodoList();
+    });
+
+    modalInput?.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        closeModal();
+      }
+    });
+
+    modalClearBtn?.addEventListener('click', () => {
+      clearSearch();
+      renderTodoList();
+      modalInput?.focus();
+    });
+
+    modalForm?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      closeModal();
+    });
+
+    modal?.addEventListener('click', (e) => {
+      if (e.target === modal) {
+        closeModal();
+      }
+    });
+  }
+
+  function initMobileLayout() {
+    const mq = window.matchMedia('(max-width: 760px)');
+    const mobileActions = document.getElementById('mobile-lock-actions');
+    const metaRow = document.getElementById('todo-meta-row');
+    const toolbar = document.getElementById('add-todo-form');
+    const countsEl = document.getElementById('todo-counts');
+    const searchWrap = document.getElementById('todo-search-wrap');
+    const mobileSearchBtn = document.getElementById('mobile-search-btn');
+    const searchModal = document.getElementById('search-modal');
+    const toggleFolderBtn = document.getElementById('toggle-folder-form-btn');
+    const lockBtn = document.getElementById('lock-vault-btn');
+    const downloadWrap = document.getElementById('download-menu-wrap');
+    const trashBtn = document.getElementById('trash-todos-btn');
+    const footerRow = document.querySelector('.app-footer-row');
+    const encryptLabel = document.querySelector('.encrypt-toggle-label');
+    if (!mobileActions || !metaRow || !toolbar || !countsEl || !searchWrap || !mobileSearchBtn || !toggleFolderBtn || !lockBtn || !downloadWrap || !trashBtn || !footerRow || !encryptLabel) return;
+
+    const syncPosition = () => {
+      if (mq.matches) {
+        if (countsEl.parentElement !== mobileActions) {
+          mobileActions.prepend(countsEl);
+        }
+        if (mobileSearchBtn.parentElement !== mobileActions) {
+          countsEl.after(mobileSearchBtn);
+        }
+        if (downloadWrap.parentElement !== mobileActions) {
+          mobileActions.appendChild(downloadWrap);
+        }
+        if (lockBtn.parentElement !== mobileActions) {
+          mobileActions.appendChild(lockBtn);
+        }
+        if (encryptLabel.parentElement !== mobileActions) {
+          mobileActions.appendChild(encryptLabel);
+        }
+      } else {
+        if (searchModal && !searchModal.hidden) {
+          searchModal.hidden = true;
+        }
+        if (countsEl.parentElement !== metaRow) {
+          metaRow.prepend(countsEl);
+        }
+        if (searchWrap.parentElement !== metaRow) {
+          countsEl.after(searchWrap);
+        }
+        if (mobileSearchBtn.parentElement !== metaRow) {
+          searchWrap.after(mobileSearchBtn);
+        }
+        if (lockBtn.parentElement !== toggleFolderBtn.parentElement) {
+          toggleFolderBtn.after(lockBtn);
+        }
+        if (downloadWrap.parentElement !== trashBtn.parentElement) {
+          trashBtn.before(downloadWrap);
+        }
+        if (encryptLabel.parentElement !== footerRow) {
+          footerRow.appendChild(encryptLabel);
+        }
+      }
+      renderTodoList();
+    };
+
+    syncPosition();
+    mq.addEventListener('change', syncPosition);
   }
 
   // --- Bootstrap ---
@@ -1227,6 +1841,9 @@
       }
     });
 
+    initMobileLayout();
+    initSearchControls();
+    initDownloadControls();
     initTodoControls();
     initVaultAndEncryptionControls();
     refreshState();

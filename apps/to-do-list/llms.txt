@@ -4,15 +4,15 @@
 
 ## Overview
 
-A standalone, zero-backend to-do list application featuring a scrollable task list with quick add (`+`), bulk/item delete (trash icon), and right-aligned checkmarks, paired with a hierarchical File Explorer and optional AES-256-GCM encryption.
+A standalone, zero-backend to-do list application featuring a scrollable task list with quick add (`+`), bulk/item delete (trash icon), and right-aligned checkmarks, paired with a hierarchical File Explorer and optional post-quantum ML-KEM-512 + PBKDF2-HMAC-SHA256 + AES-256-GCM encryption.
 
 ## Key Features
 
 - Scrollable to-do list with `+` button, trash icon, and right-aligned completion checkmarks.
 - Folder-based File Explorer with `/ (Root)`, nested folders, drag-and-drop organization, and `.zip` Markdown export.
-- Custom Settings toggle to encrypt all to-do and folder data locally using PBKDF2-HMAC-SHA256 and AES-256-GCM, requiring a password to decrypt.
+- Custom Settings toggle to encrypt all to-do and folder data locally using post-quantum ML-KEM-512 (NIST FIPS 203), PBKDF2-HMAC-SHA256, and AES-256-GCM, requiring a password to decrypt (with automatic Vault v1 → v2 migration).
 
 ## Files
 
 - `index.html` — Complete to-do list application.
-- `assets/` — Static assets (`app.js`, `engine.js`, `crypto.js`, `styles.css`, `favicon.svg`).
+- `assets/` — Static assets (`app.js`, `engine.js`, `mlkem512.js`, `crypto.js`, `styles.css`, `favicon.svg`).
