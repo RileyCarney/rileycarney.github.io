@@ -5,6 +5,11 @@
 	<meta name="viewport" content="width=device-width, initial-scale=1" />
 	<title>WASM Linux VM — Local Browser Edition</title>
 	<link rel="icon" href="data:," />
+	<script>
+		if (new URLSearchParams(window.location.search).get("mode") === "cli") {
+			document.documentElement.classList.add("cli-mode");
+		}
+	</script>
 	<script src="./coi-serviceworker.js"></script>
 	<link
 		rel="stylesheet"
@@ -386,6 +391,74 @@
 			font-size: 12px;
 			color: var(--muted);
 		}
+
+		html.cli-mode,
+		html.cli-mode body {
+			background: #000000;
+		}
+
+		html.cli-mode .toolbar,
+		html.cli-mode #boot-overlay {
+			display: none !important;
+		}
+
+		html.cli-mode .viewport {
+			background: #000000;
+		}
+
+		html.cli-mode #v86-pane {
+			flex-direction: column;
+			align-items: flex-start;
+			justify-content: flex-start;
+			padding: 10px 12px;
+			background: #000000;
+		}
+
+		html.cli-mode #v86-screen {
+			border: 0;
+			border-radius: 0;
+			padding: 0;
+			box-shadow: none;
+			background: #000000;
+			outline: none;
+		}
+
+		html.cli-mode #v86-screen > div {
+			font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+			font-size: 13.5px !important;
+			line-height: 1.28 !important;
+			color: #e6edf3;
+		}
+
+		.cli-boot-status {
+			display: flex;
+			align-items: center;
+			gap: 10px;
+			font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+			font-size: 13px;
+			line-height: 1.4;
+			color: #33ff66;
+			margin-bottom: 6px;
+		}
+
+		.cli-boot-status.is-error {
+			color: #ff5c5c;
+		}
+
+		.cli-retry-btn {
+			background: #141a24;
+			color: #e6edf3;
+			border: 1px solid #3c485e;
+			border-radius: 3px;
+			padding: 2px 8px;
+			font-family: inherit;
+			font-size: 12px;
+			cursor: pointer;
+		}
+
+		.cli-retry-btn:hover {
+			background: #1f2838;
+		}
 	</style>
 </head>
 <body>
@@ -441,6 +514,7 @@
 
 		<main class="viewport" id="viewport" data-view="v86">
 			<section class="pane visible" id="v86-pane">
+				<div id="cli-boot-status" class="cli-boot-status hidden" role="status" aria-live="polite"></div>
 				<div id="v86-screen" tabindex="0">
 					<div style="white-space: pre; font: 14px/14px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;"></div>
 					<canvas style="display: none;"></canvas>
@@ -586,6 +660,99 @@
 		const cpuDot = document.getElementById("cpu-dot");
 		const diskDot = document.getElementById("disk-dot");
 		const diskText = document.getElementById("disk-text");
+		const cliBootStatus = document.getElementById("cli-boot-status");
+		const CLI_MODE = document.documentElement.classList.contains("cli-mode");
+		const vmParams = new URLSearchParams(window.location.search);
+		const CLI_VM_ID = vmParams.get("vmId") || "";
+		const CLI_VM_DB = vmParams.get("vmDb") || "";
+		const CLI_VM_NAME = vmParams.get("vmName") || "";
+		const CLI_VM_PROFILE = vmParams.get("profile") || "v86-linux";
+
+		function openPerVmDb(dbName) {
+			return new Promise((resolve, reject) => {
+				if (!dbName || typeof indexedDB === "undefined") {
+					reject(new Error("IndexedDB unavailable"));
+					return;
+				}
+				const req = indexedDB.open(dbName, 1);
+				req.onupgradeneeded = () => {
+					const db = req.result;
+					if (!db.objectStoreNames.contains("kv")) {
+						db.createObjectStore("kv");
+					}
+				};
+				req.onsuccess = () => resolve(req.result);
+				req.onerror = () => reject(req.error || new Error("Failed to open VM DB"));
+			});
+		}
+
+		async function vmDbGet(dbName, key) {
+			try {
+				const db = await openPerVmDb(dbName);
+				return await new Promise((resolve) => {
+					const tx = db.transaction("kv", "readonly");
+					const req = tx.objectStore("kv").get(key);
+					req.onsuccess = () => {
+						db.close();
+						resolve(req.result);
+					};
+					req.onerror = () => {
+						db.close();
+						resolve(null);
+					};
+				});
+			} catch (_err) {
+				return null;
+			}
+		}
+
+		async function vmDbPut(dbName, key, value) {
+			try {
+				const db = await openPerVmDb(dbName);
+				return await new Promise((resolve) => {
+					const tx = db.transaction("kv", "readwrite");
+					tx.objectStore("kv").put(value, key);
+					tx.oncomplete = () => {
+						db.close();
+						resolve(true);
+					};
+					tx.onerror = () => {
+						db.close();
+						resolve(false);
+					};
+				});
+			} catch (_err) {
+				return false;
+			}
+		}
+
+		function setCliStatus(text, isError) {
+			if (!CLI_MODE || !cliBootStatus) {
+				return;
+			}
+			if (!text) {
+				cliBootStatus.textContent = "";
+				cliBootStatus.classList.add("hidden");
+				cliBootStatus.classList.remove("is-error");
+				return;
+			}
+			cliBootStatus.textContent = "";
+			cliBootStatus.classList.remove("hidden");
+			cliBootStatus.classList.toggle("is-error", Boolean(isError));
+			const span = document.createElement("span");
+			span.textContent = text;
+			cliBootStatus.appendChild(span);
+			if (isError) {
+				const retry = document.createElement("button");
+				retry.type = "button";
+				retry.className = "cli-retry-btn";
+				retry.textContent = "Retry";
+				retry.addEventListener("click", () => {
+					bootVm();
+				});
+				cliBootStatus.appendChild(retry);
+			}
+		}
 
 		let v86Emulator = null;
 		let term = null;
@@ -769,6 +936,31 @@
 			showV86Pane();
 			bootOverlay.classList.add("hidden");
 			setVmState("Loading v86...", "warn");
+
+			let restoredBuffer = null;
+			if (CLI_VM_DB) {
+				const savedState = await vmDbGet(CLI_VM_DB, "state");
+				if (savedState && savedState.byteLength > 0) {
+					restoredBuffer = savedState instanceof ArrayBuffer
+						? savedState
+						: savedState.buffer.slice(savedState.byteOffset, savedState.byteOffset + savedState.byteLength);
+					config.initial_state = { buffer: restoredBuffer };
+				}
+				const existingMeta = (await vmDbGet(CLI_VM_DB, "meta")) || {};
+				await vmDbPut(CLI_VM_DB, "meta", Object.assign({}, existingMeta, {
+					id: CLI_VM_ID || existingMeta.id,
+					name: CLI_VM_NAME || existingMeta.name,
+					bootCount: (Number(existingMeta.bootCount) || 0) + 1,
+					lastBootedAt: new Date().toISOString()
+				}));
+			}
+
+			setCliStatus(
+				restoredBuffer
+					? `$ restoring ${CLI_VM_NAME || "vm"} from ${CLI_VM_DB}...`
+					: "$ starting linux shell...",
+				false
+			);
 			bootBtn.textContent = "Reboot";
 
 			const emulator = new window.V86(config);
@@ -782,8 +974,10 @@
 				if (e.lengthComputable && e.total > 0) {
 					const pct = Math.min(100, Math.round((e.loaded / e.total) * 100));
 					setVmState(`Downloading ${name} (${pct}%)`, "warn");
+					setCliStatus(`$ downloading ${name} (${pct}%)...`, false);
 				} else {
 					setVmState(`Downloading ${name}...`, "warn");
+					setCliStatus(`$ downloading ${name}...`, false);
 				}
 			});
 
@@ -794,7 +988,11 @@
 				const file = (e && e.file_name) || "disk image";
 				setVmState(`Download failed: ${file}`, "warn");
 				overlayStatus.textContent = `Failed to download ${file}.`;
-				bootOverlay.classList.remove("hidden");
+				if (CLI_MODE) {
+					setCliStatus(`! failed to download ${file}.`, true);
+				} else {
+					bootOverlay.classList.remove("hidden");
+				}
 			});
 
 			emulator.add_listener("emulator-ready", () => {
@@ -802,6 +1000,7 @@
 					return;
 				}
 				setVmState("Booting...", "active");
+				setCliStatus("$ booting linux kernel...", false);
 			});
 
 			emulator.add_listener("emulator-started", () => {
@@ -813,6 +1012,32 @@
 				cadBtn.disabled = false;
 				stopBtn.classList.remove("hidden");
 				v86Screen.focus();
+				if (CLI_MODE) {
+					const textLayer = v86Screen.querySelector("div");
+					if (textLayer && textLayer.textContent.trim()) {
+						setCliStatus("", false);
+					} else if (textLayer && typeof MutationObserver === "function") {
+						const obs = new MutationObserver(() => {
+							if (v86Emulator !== emulator) {
+								obs.disconnect();
+								return;
+							}
+							if (textLayer.textContent.trim()) {
+								obs.disconnect();
+								setCliStatus("", false);
+							}
+						});
+						obs.observe(textLayer, { childList: true, characterData: true, subtree: true });
+						window.setTimeout(() => {
+							obs.disconnect();
+							if (v86Emulator === emulator) {
+								setCliStatus("", false);
+							}
+						}, 2200);
+					} else {
+						setCliStatus("", false);
+					}
+				}
 			});
 		}
 
@@ -1001,6 +1226,7 @@
 				const msg = err && err.message ? err.message : String(err);
 				setVmState("Error", "warn");
 				overlayStatus.textContent = `Boot failed: ${msg}`;
+				setCliStatus(`! shell boot failed: ${msg}`, true);
 				writeTerminalLine(`\r\n[vm] Error: ${msg}`);
 			} finally {
 				booting = false;
@@ -1101,8 +1327,46 @@
 		overlayBootBtn.addEventListener("click", bootVm);
 		resetBtn.addEventListener("click", resetDisk);
 		window.addEventListener("resize", handleResize);
+		window.addEventListener("focus", () => {
+			if (CLI_MODE && v86Screen) {
+				v86Screen.focus();
+			}
+		});
 
-		updateUiForProfile();
+		window.addEventListener("message", async (e) => {
+			const data = e && e.data;
+			if (!data || data.type !== "carnsi-vm-control" || data.cmd !== "save-and-stop") {
+				return;
+			}
+			let stateBytes = 0;
+			if (CLI_VM_DB && v86Emulator && typeof v86Emulator.save_state === "function") {
+				try {
+					const stateBuf = await v86Emulator.save_state();
+					if (stateBuf && typeof stateBuf.byteLength === "number") {
+						await vmDbPut(CLI_VM_DB, "state", stateBuf);
+						stateBytes = stateBuf.byteLength;
+					}
+				} catch (err) {
+					console.warn("VM save_state failed:", err);
+				}
+			}
+			await destroyV86();
+			if (window.parent && window.parent !== window) {
+				window.parent.postMessage(
+					{ type: "carnsi-vm-saved", vmId: CLI_VM_ID, stateBytes },
+					"*"
+				);
+			}
+		});
+
+		if (CLI_MODE) {
+			profileSelect.value = PROFILES[CLI_VM_PROFILE] ? CLI_VM_PROFILE : "v86-linux";
+			updateUiForProfile();
+			setCliStatus("$ starting linux shell...", false);
+			bootVm();
+		} else {
+			updateUiForProfile();
+		}
 	</script>
 </body>
 </html>

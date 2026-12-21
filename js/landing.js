@@ -29,7 +29,7 @@
   const FRACTAL_BASE_ORDER = 5;          // Seed morphs H_5 -> H_6 (4,096 verts)
   const FRACTAL_TILE_SIZE = 1024;        // Exact power-of-2 tile buffer (zero moire)
 
-  // Timing constants (ms) — 1.1x faster than prior (1.65x faster than original)
+  // Timing constants (ms)
   const DRAW_DURATION_MS = 636;
   const HOLD_DURATION_MS = 134;
   const MORPH_DURATION_MS = 2182;
@@ -51,7 +51,6 @@
   const btn2D = document.getElementById('btn-2d');
   const enterAppsBtn = document.getElementById('enter-apps-btn');
   const discordLink = document.getElementById('discord-link');
-  const pageTransition = document.getElementById('page-transition');
 
   if (!hilbertCanvas) return;
 
@@ -90,38 +89,35 @@
     const w = img.naturalWidth || img.width;
     const h = img.naturalHeight || img.height;
     if (!w || !h) return null;
-
     const off = document.createElement('canvas');
+
     off.width = w;
     off.height = h;
+
     const ctx = off.getContext('2d', { willReadFrequently: true });
     ctx.drawImage(img, 0, 0, w, h);
 
     let imgData;
-    try {
-      imgData = ctx.getImageData(0, 0, w, h);
-    } catch (err) {
-      return null;
-    }
+    try { imgData = ctx.getImageData(0, 0, w, h); } 
+    catch (err) { return null; }
 
     const data = imgData.data;
     const cx = w * 0.5;
     const cy = h * 0.5;
     const radius = Math.min(w, h) * 0.493;
-
-    // Reference interior backdrop color of LogoReduced.jpg: RGB(251, 245, 249)
     const bgR = 251;
     const bgG = 245;
     const bgB = 249;
 
     for (let y = 0; y < h; y++) {
+
       const dy = y - cy;
+
       for (let x = 0; x < w; x++) {
         const dx = x - cx;
         const rNorm = Math.hypot(dx, dy) / radius;
         const idx = (y * w + x) * 4;
 
-        // Strip baked-in transparency checkerboard outside circular badge
         if (rNorm > 1.0) {
           data[idx] = 255;
           data[idx + 1] = 255;
@@ -133,15 +129,14 @@
         const r = data[idx];
         const g = data[idx + 1];
         const b = data[idx + 2];
-
         const dr = r - bgR;
         const dg = g - bgG;
         const db = b - bgB;
         const colorDist = Math.sqrt(dr * dr + dg * dg + db * db);
         const sat = Math.max(r, g, b) - Math.min(r, g, b);
-
         const fromDist = smoothstep(9, 78, colorDist);
         const fromSat = smoothstep(9, 44, sat) * 0.92;
+
         let alpha = Math.max(fromDist, fromSat);
 
         const outerFade = 1 - smoothstep(0.90, 0.95, rNorm);
@@ -478,14 +473,13 @@
       mask[d] = pixels[(gy * GRID_W + gx) * 4 + 3] >= 92 ? 1 : 0;
     }
 
-    // Group adjacent inked segments into contiguous polylines for fast rendering
+    // Group contiguous masked cells into runs so boundary stubs can retract smoothly into H_7
     const runs = [];
     let runStart = -1;
-    for (let i = 1; i < TOTAL_POINTS; i++) {
-      const segInked = mask[i] === 1 || mask[i - 1] === 1;
-      if (segInked && runStart === -1) {
-        runStart = i - 1;
-      } else if (!segInked && runStart !== -1) {
+    for (let i = 0; i < TOTAL_POINTS; i++) {
+      if (mask[i] === 1 && runStart === -1) {
+        runStart = i;
+      } else if (mask[i] === 0 && runStart !== -1) {
         runs.push([runStart, i - 1]);
         runStart = -1;
       }
@@ -832,18 +826,44 @@
     }
   }
 
-  function buildInkPath(maxIdx) {
+  function buildInkPath(maxIdx, scaled) {
     ctx.beginPath();
     let hasAny = false;
-    for (let r = 0; r < inkRuns.length; r++) {
-      const start = inkRuns[r][0];
-      if (start >= maxIdx) break;
-      const end = Math.min(inkRuns[r][1], maxIdx);
-      if (end <= start) continue;
+    const retract = scaled > POLY_ORDER - 1 ? clamp01(scaled - (POLY_ORDER - 1)) : 0;
+    const f = retract > 0 ? retract * Math.min(0.95, 0.5 + 0.5 * (inkLineWidth / cellSize)) : 0;
 
-      ctx.moveTo(pxBuf[start], pyBuf[start]);
-      for (let i = start + 1; i <= end; i++) {
+    for (let r = 0; r < inkRuns.length; r++) {
+      const s = inkRuns[r][0];
+      const e = inkRuns[r][1];
+      const enterIdx = s > 0 ? s - 1 : 0;
+      if (enterIdx >= maxIdx) break;
+
+      const end = Math.min(e, maxIdx);
+      if (s > 0) {
+        if (f > 0) {
+          const sx = pxBuf[s - 1] + (pxBuf[s] - pxBuf[s - 1]) * f;
+          const sy = pyBuf[s - 1] + (pyBuf[s] - pyBuf[s - 1]) * f;
+          ctx.moveTo(sx, sy);
+        } else {
+          ctx.moveTo(pxBuf[s - 1], pyBuf[s - 1]);
+        }
+        ctx.lineTo(pxBuf[s], pyBuf[s]);
+      } else {
+        ctx.moveTo(pxBuf[0], pyBuf[0]);
+      }
+
+      for (let i = s + 1; i <= end; i++) {
         ctx.lineTo(pxBuf[i], pyBuf[i]);
+      }
+
+      if (end === e && e + 1 <= maxIdx) {
+        if (f > 0) {
+          const ex = pxBuf[e + 1] + (pxBuf[e] - pxBuf[e + 1]) * f;
+          const ey = pyBuf[e + 1] + (pyBuf[e] - pyBuf[e + 1]) * f;
+          ctx.lineTo(ex, ey);
+        } else {
+          ctx.lineTo(pxBuf[e + 1], pyBuf[e + 1]);
+        }
       }
       hasAny = true;
     }
@@ -968,9 +988,14 @@
 
       ctx.beginPath();
       if (k === 0) {
-        const denomBg = len - 1;
+        // Match orderX[1]'s per-tile parameterization so Pass 1 aligns with Pass 2
+        const tileVerts = len / TILES_X;
+        const step = (TILE_CELLS - 1) / (tileVerts - 1);
+        const denom = TOTAL_POINTS - 1;
         for (let i = 0; i < len; i++) {
-          const x0 = line1DStartX + (i / denomBg) * line1DWidth;
+          const tileIdx = i < tileVerts ? 0 : 1;
+          const d = tileIdx * TILE_CELLS + (i - tileIdx * tileVerts) * step;
+          const x0 = line1DStartX + (d / denom) * line1DWidth;
           const x1 = !isPortrait ? (curveX + bx[i] * cellSize) : (curveX + (GRID_H - by[i]) * cellSize);
           const y1 = !isPortrait ? (curveY + by[i] * cellSize) : (curveY + bx[i] * cellSize);
           const px = x0 + (x1 - x0) * alpha;
@@ -1014,7 +1039,7 @@
     }
 
     // Pass 2: Luminous white "carn.si" segments along the transforming curve (constant style)
-    if (buildInkPath(maxIdx)) {
+    if (buildInkPath(maxIdx, scaled)) {
       ctx.lineCap = 'square';
       ctx.lineJoin = 'miter';
       ctx.miterLimit = 2;
@@ -1473,15 +1498,10 @@
       });
     }
 
-    // Coordinated dark-to-white portal transition into /apps/ hub
-    if (enterAppsBtn && pageTransition) {
-      let isNavigatingToApps = false;
-      const aperture = pageTransition.querySelector('.page-transition-aperture');
-      let fallbackTimer = null;
-
+    // Signal /apps/ to run the BIOS POST bootup sequence when opened from landing
+    if (enterAppsBtn) {
       enterAppsBtn.addEventListener('click', (e) => {
         if (
-          isNavigatingToApps ||
           e.defaultPrevented ||
           e.button !== 0 ||
           e.metaKey ||
@@ -1491,100 +1511,17 @@
         ) {
           return;
         }
-
-        if (prefersReducedMotion) {
-          try {
-            sessionStorage.setItem(
-              'carnsi_enter_transition',
-              JSON.stringify({ ts: Date.now() })
-            );
-          } catch (_err) {
-            // Ignore storage errors
-          }
-          try {
-            window.name = 'carnsi_enter_transition:' + Date.now();
-          } catch (_err) {
-            // Ignore window.name errors
-          }
-          return;
+        const ts = String(Date.now());
+        try {
+          sessionStorage.setItem('carnsi_bios_boot', ts);
+        } catch (_err) {
+          // Ignore storage errors
         }
-
-        e.preventDefault();
-        isNavigatingToApps = true;
-        const targetHref = enterAppsBtn.getAttribute('href') || 'apps/';
-        let didNavigate = false;
-
-        const onTransitionEnd = (te) => {
-          if (te.target !== aperture) return;
-          if (te.propertyName === 'width' || te.propertyName === 'height' || te.propertyName === 'top') {
-            navigateNow();
-          }
-        };
-
-        const navigateNow = () => {
-          if (didNavigate) return;
-          didNavigate = true;
-          if (fallbackTimer !== null) {
-            clearTimeout(fallbackTimer);
-            fallbackTimer = null;
-          }
-          if (aperture) {
-            aperture.removeEventListener('transitionend', onTransitionEnd);
-          }
-          try {
-            const rect = aperture ? aperture.getBoundingClientRect() : null;
-            sessionStorage.setItem(
-              'carnsi_enter_transition',
-              JSON.stringify({
-                ts: Date.now(),
-                rect: rect
-                  ? {
-                      left: rect.left,
-                      top: rect.top,
-                      width: rect.width,
-                      height: rect.height
-                    }
-                  : null
-              })
-            );
-          } catch (_err) {
-            // Ignore storage errors
-          }
-          try {
-            window.name = 'carnsi_enter_transition:' + Date.now();
-          } catch (_err) {
-            // Ignore window.name errors
-          }
-          window.location.href =
-            window.location.protocol === 'file:' && targetHref.endsWith('/')
-              ? targetHref + 'index.html'
-              : targetHref;
-        };
-
-        document.body.classList.add('is-exiting-to-apps');
-        pageTransition.classList.add('is-active');
-
-        if (aperture) {
-          aperture.addEventListener('transitionend', onTransitionEnd);
+        try {
+          window.name = 'carnsi_bios_boot:' + ts;
+        } catch (_err) {
+          // Ignore window.name errors
         }
-
-        requestAnimationFrame(() => {
-          requestAnimationFrame(() => {
-            pageTransition.classList.add('is-expanding');
-          });
-        });
-
-        fallbackTimer = window.setTimeout(navigateNow, 760);
-      });
-
-      window.addEventListener('pageshow', () => {
-        isNavigatingToApps = false;
-        if (fallbackTimer !== null) {
-          clearTimeout(fallbackTimer);
-          fallbackTimer = null;
-        }
-        document.body.classList.remove('is-exiting-to-apps');
-        pageTransition.classList.remove('is-active', 'is-expanding');
       });
     }
 
@@ -1606,33 +1543,6 @@
   /* ------------------------------------------------------------
      9. BOOTSTRAP
      ------------------------------------------------------------ */
-  function consumeReturnTransition() {
-    if (prefersReducedMotion) {
-      try {
-        sessionStorage.removeItem('carnsi_return_transition');
-      } catch (_err) {
-        // Ignore storage errors
-      }
-      return false;
-    }
-
-    try {
-      const raw = sessionStorage.getItem('carnsi_return_transition');
-      if (!raw) return false;
-      sessionStorage.removeItem('carnsi_return_transition');
-      const parsed = JSON.parse(raw);
-      const ts = typeof parsed === 'number' ? parsed : (parsed && Number(parsed.ts));
-      return Boolean(ts && Date.now() - ts < 5000);
-    } catch (_err) {
-      return false;
-    }
-  }
-
-  const isReturningFromApps = consumeReturnTransition();
-  if (isReturningFromApps) {
-    document.body.classList.add('is-returning-from-apps');
-  }
-
   document.body.classList.add('js-animating');
   initLogoBackground();
   initInteractions();
@@ -1646,20 +1556,7 @@
 
   fontReady.then(() => {
     resizeHilbertCanvas();
-    if (isReturningFromApps) {
-      finishImmediately();
-      requestAnimationFrame(() => {
-        document.body.classList.add('is-returning-settling');
-        requestAnimationFrame(() => {
-          document.body.classList.remove('is-returning-from-apps');
-          window.setTimeout(() => {
-            document.body.classList.remove('is-returning-settling');
-          }, 460);
-        });
-      });
-    } else {
-      startAnimation();
-    }
+    startAnimation();
   });
 
   let resizeTimer = null;

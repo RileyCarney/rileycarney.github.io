@@ -154,6 +154,13 @@ h1,h2,h3,h4,th,.kl,.bt,.ntab,.btn,.bg,.ring-in span{text-transform:uppercase;let
 .wk-ev-name{font-size:.69rem;font-weight:700;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .wk-ev-tags{display:flex;flex-wrap:wrap;gap:2px;margin-top:1px}
 .wk-ev-tags .bg{font-size:.54rem;padding:0 .2rem;line-height:1.2}
+.wk-vscroll.itin-vscroll{max-height:640px}
+.wk-ev-del{border:0;background:transparent;color:var(--d-muted);cursor:pointer;padding:0 3px;line-height:1;font-size:.78rem;font-weight:700;min-height:0;flex-shrink:0}.wk-ev-del:hover{color:var(--dg)}
+.wk-slot.blk-sep{border-top:1.5px solid var(--d-accent2)}
+.wk-ev-abs.is-short{flex-direction:row;align-items:center;justify-content:space-between;padding:0 4px;gap:2px}.wk-ev-abs.is-short .wk-ev-name{flex:1;min-width:0}
+.wk-stay-row{border-right:1.5px solid var(--d-border);border-bottom:2px solid var(--d-border);background:var(--d-surface);padding:.22rem .34rem;display:flex;align-items:center;justify-content:space-between;gap:.25rem;font-size:.66rem;min-width:0}
+.wk-stay-row:last-of-type{border-right:0}
+.wk-stay-btn{border:0;background:transparent;color:var(--d-text);font:inherit;text-align:left;cursor:pointer;padding:0;min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wk-stay-btn:hover{text-decoration:underline}.wk-stay-btn.empty{color:var(--d-muted)}
 .ov-cal{border:2px solid var(--d-border);background:var(--d-surface2);overflow-x:auto}
 .ov-cal-in{min-width:640px}
 .ov-dow-row{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-bottom:2px solid var(--d-border);background:var(--d-surface2)}
@@ -254,7 +261,7 @@ input[type="file"]{padding:.3rem}textarea{min-height:66px;resize:vertical}input[
 .tw{overflow-x:auto;border:2px solid var(--d-border)}table{width:100%;border-collapse:collapse;font-size:.8rem}th,td{text-align:left;padding:.45rem .55rem;border-bottom:1.5px solid var(--d-border);border-right:1px solid var(--d-border);vertical-align:top}th:last-child,td:last-child{border-right:0}tr:last-child td{border-bottom:0}th{font-size:.7rem;border-bottom:2px solid var(--d-border)}
 .dh{padding:.62rem .88rem;border-bottom:2px solid var(--d-border)}.db{padding:.72rem .88rem}.bb{margin-bottom:.62rem}.bt{margin-bottom:.25rem}
 .srw{display:flex;flex-wrap:wrap;align-items:flex-start;gap:.4rem;padding:.42rem .58rem;background:var(--d-bg);margin-bottom:.34rem}
-dialog.modal{color:var(--d-text);max-width:500px;width:calc(100% - 2rem);padding:1rem}dialog.modal.modal-lg{max-width:780px}dialog.modal::backdrop{background:rgba(0,0,0,.65)}
+dialog.modal{color:var(--d-text);max-width:500px;width:calc(100% - 2rem);max-height:calc(100vh - 2rem);overflow-y:auto;padding:1rem}dialog.modal.modal-lg{max-width:780px}dialog.modal::backdrop{background:rgba(0,0,0,.65)}
 .loc-drop{border:2px dashed var(--d-border);padding:.85rem;text-align:center;background:var(--d-bg);cursor:pointer;transition:background .12s,border-color .12s}
 .loc-drop:hover,.loc-drop.over{border-color:var(--d-accent2);background:var(--d-surface2)}
 .loc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:.55rem}
@@ -275,7 +282,7 @@ dialog.modal{color:var(--d-text);max-width:500px;width:calc(100% - 2rem);padding
 .loc-vid-thumb{width:96px;height:64px;flex-shrink:0;object-fit:cover;border:1.5px solid var(--d-border);background:#0c0c0c;display:flex;align-items:center;justify-content:center;color:var(--d-muted)}
 .loc-vid-meta{min-width:0;flex:1;display:flex;flex-direction:column;gap:.15rem}
 .loc-vid-url{font-size:.72rem;color:var(--d-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tbdg{position:fixed;right:.75rem;bottom:.75rem;z-index:50;width:24px;height:24px;display:block;user-select:none}.tbdg[hidden]{display:none}
+.tbdg{width:24px;height:24px;display:block;user-select:none}.tbdg[hidden]{display:none}
 .toast{position:fixed;right:1rem;bottom:1rem;z-index:60;background:var(--d-accent);color:var(--af);border:2px solid var(--d-border);box-shadow:4px 4px 0 var(--d-accent2);padding:.5rem .85rem;font-size:.8rem;max-width:340px}
 .ui-dd-wrap{display:flex;flex-direction:column;gap:.45rem}
 .ui-dd-btn{display:flex;align-items:center;justify-content:space-between;gap:.6rem;width:100%;text-align:left;padding:.48rem .65rem}
@@ -388,11 +395,24 @@ html[data-ui="gartner"] .toast{background:var(--d-accent);color:#ffffff;border:1
  .hdr .hctl{width:100%;justify-content:space-between}
  .hdr .tpick{order:-1;flex:1 0 100%;width:100%;min-width:0}
 }
-@media print{body{background:#fff;color:#000;font-size:10.5pt}.hdr,.nav,.tbdg,.toast,#storage-banner,main,dialog{display:none!important}.pr-only{display:block!important}.pr-s{break-inside:avoid;margin-bottom:10pt;border:1px solid #bbb;padding:8pt;border-radius:4pt}.pr-s h2{font-size:12pt;border-bottom:1px solid #999;padding-bottom:3pt;margin-bottom:5pt}.pr-b{display:inline-block;width:9pt;height:9pt;border:1px solid #333;margin-right:4pt;vertical-align:middle;text-align:center;line-height:8.5pt;font-size:8pt}table{font-size:9pt}th,td{border-color:#bbb;padding:3pt 5pt}}
+.app-loader{position:fixed;inset:0;z-index:9999;background:var(--d-bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.9rem;opacity:1;transition:opacity .24s ease}
+.app-loader.is-done{opacity:0;pointer-events:none}
+.app-loader-ring{position:relative;width:104px;height:104px;border-radius:50%;display:grid;place-items:center}
+.app-loader-ring::before{content:'';position:absolute;inset:0;border-radius:50%;border:3px solid var(--d-surface2);border-top-color:var(--d-accent2);border-right-color:var(--d-accent);animation:rcSpin .9s linear infinite}
+.app-loader-logo{width:84px;height:84px;border-radius:50%;overflow:hidden;display:grid;place-items:center;animation:rcPulse 1.4s ease-in-out infinite}
+.app-loader-logo img{width:100%;height:100%;object-fit:cover;transform:scale(1.05);display:block}
+.app-loader-txt{font-family:var(--d-font-mono);font-size:.78rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--d-muted)}
+@keyframes rcSpin{to{transform:rotate(360deg)}}
+@keyframes rcPulse{0%,100%{transform:scale(1);opacity:.92}50%{transform:scale(1.04);opacity:1}}
+@media print{body{background:#fff;color:#000;font-size:10.5pt}.hdr,.nav,.tbdg,.toast,#storage-banner,#app-loader,main,dialog{display:none!important}.pr-only{display:block!important}.pr-s{break-inside:avoid;margin-bottom:10pt;border:1px solid #bbb;padding:8pt;border-radius:4pt}.pr-s h2{font-size:12pt;border-bottom:1px solid #999;padding-bottom:3pt;margin-bottom:5pt}.pr-b{display:inline-block;width:9pt;height:9pt;border:1px solid #333;margin-right:4pt;vertical-align:middle;text-align:center;line-height:8.5pt;font-size:8pt}table{font-size:9pt}th,td{border-color:#bbb;padding:3pt 5pt}}
 </style>
 <link rel="stylesheet" href="../../css/loader.css" />
 </head>
 <body>
+<div id="app-loader" class="app-loader" role="status" aria-live="polite" aria-label="Loading RC Travel">
+ <div class="app-loader-ring"><div class="app-loader-logo"><img src="../../assets/LogoReduced.jpg" alt="" width="84" height="84" decoding="async" /></div></div>
+ <span class="app-loader-txt">Loading…</span>
+</div>
 <a href="#app-main" class="skip">Skip to main content</a>
 <header class="hdr"><div class="hin">
  <div class="hctl">
@@ -407,7 +427,7 @@ html[data-ui="gartner"] .toast{background:var(--d-accent);color:#ffffff;border:1
 <div id="storage-banner" class="bn bn-w" hidden role="alert"></div>
 <main id="app-main" tabindex="-1"></main>
 <section id="print-dossier" class="pr-only" aria-hidden="true"></section>
-<img id="test-badge" class="tbdg" hidden width="24" height="24" alt="All self-tests passed" title="All self-tests passed" />
+<dialog id="loc-dialog" class="modal modal-lg" aria-modal="true"></dialog>
 <dialog id="app-dialog" class="modal" aria-modal="true"></dialog>
 <div id="toast-box" class="toast" hidden role="status" aria-live="polite"></div>
 <script>
@@ -605,7 +625,7 @@ const SC={
   const tags=Array.isArray(r.tags)?[...new Set(r.tags.map(t=>cln(t,40)).filter(Boolean))].slice(0,15):[];
   return{id:cleanId(r.id,48)||uid('loc'),name:cln(r.name,120)||'Unnamed Location',category:pick(r.category,LOC_CATS,'landmark'),stateCode:typeof r.stateCode==='string'&&RF.sm[r.stateCode]?r.stateCode:'',city:cln(r.city,120),lat:FIN(la)?la:null,lng:FIN(ln)?ln:null,open:pHM(r.open)!==null?r.open.trim():'',close:pHM(r.close)!==null?r.close.trim():'',closedDates:cln(r.closedDates,120),minutes:rC(r.minutes,5,720,60),booking:!!r.booking,outdoor:!!r.outdoor,dogFriendly:!!r.dogFriendly,tags,notes:sBody(r.notes||'',4000),assets:sArr(r.assets,60,x=>this.sAsset(x)).filter(Boolean),instagram:this.sVideos(r.instagram??r.Instagram),youtube:this.sVideos(r.youtube??r.youTube??r.YouTube),createdAt:cln(r.createdAt,40)||now,updatedAt:cln(r.updatedAt,40)||now};
  },
- syncDays(s,e,map){const sp=M.max(0,M.min(89,dD(s,e)||0)),o=[];for(let i=0;i<=sp;i++){const date=aD(s,i),p=map?.[date];o.push({date,bufferMin:rC(p?.bufferMin,0,480,60),stops:sArr(p?.stops,30,x=>this.sStop(x)).filter(x=>x.name)})}return o},
+ syncDays(s,e,map){const sp=M.max(0,M.min(89,dD(s,e)||0)),o=[];for(let i=0;i<=sp;i++){const date=aD(s,i),p=map?.[date];o.push({date,bufferMin:rC(p?.bufferMin,0,480,60),lodging:cln(p?.lodging,120),lodgingAddr:cln(p?.lodgingAddr,200),lodgingLocId:cleanId(p?.lodgingLocId,48),stops:sArr(p?.stops,30,x=>this.sStop(x)).filter(x=>x.name)})}return o},
  sTrav(raw){const t=raw&&typeof raw==='object'?raw:{};return{idType:pick(t.idType,['drivers-license','state-id','passport','passport-card','military-dhs'],'drivers-license'),idExpiry:isYMD(t.idExpiry)?t.idExpiry:'',realId:!!t.realId,hasPassport:!!t.hasPassport,healthNote:sBody(t.healthNote||'',600),ins:{provider:cln(t.ins?.provider,100),plan:cln(t.ins?.plan,100),phone:cln(t.ins?.phone,40),notes:sBody(t.ins?.notes||'',600)},meds:sArr(t.meds,60,m=>({id:idO(m,'med'),name:cln(m?.name,100),note:cln(m?.note,160),carryOn:m?m.carryOn!==false:true})).filter(m=>m.name),cards:sArr(t.cards,20,c=>({id:idO(c,'crd'),label:cln(c?.label,80),role:pick(c?.role,['primary','backup','debit'],'primary')})).filter(c=>c.label)}},
  sBooking(raw){
   if(!raw||typeof raw!=='object')return null;
@@ -622,7 +642,7 @@ const SC={
   const states=Array.isArray(r.states)?[...new Set(r.states.filter(s=>typeof s==='string'&&RF.sm[s]))].slice(0,15):['CA'];if(!states.length)states.push('CA');
   const dc=RF.sm[states[0]].climate[sea(start)],cm=r.climate||{},dr=r.drive||{},mo=r.money||{},lowC=clamp(cm.lowC,-50,55,dc.lowC),highC=M.max(lowC,clamp(cm.highC,-45,60,dc.highC)),dm=O.create(null);
   if(Array.isArray(r.days))for(const d of r.days.slice(0,90))if(d&&isYMD(d.date))dm[d.date]=d;
-  return{id:cleanId(r.id,48)||uid('trp'),name:cln(r.name,100)||'Untitled Trip',status:pick(r.status,['active','archived','template'],'active'),states,cityNotes:cln(r.cityNotes,200),start,end,transport:pick(r.transport,['fly','drive','train'],'fly'),party:rC(r.party,1,20,1),vibe:Array.isArray(r.vibe)?[...new Set(r.vibe.filter(v=>RF.vibes.includes(v)))]:['food','culture'],pace:pick(r.pace,['relaxed','balanced','packed'],'balanced'),laundry:!!r.laundry,lodging:pick(r.lodging,RF.lodg,'hotel'),climate:{band:pick(cm.band,['cold','cool','mild','warm','hot'],this.band(highC)),lowC,highC,rainPct:rC(cm.rainPct,0,100,dc.rainPct)},money:{dailyBudget:clamp(mo.dailyBudget,0,1e5,150),cashPct:rC(mo.cashPct,0,100,15),prepaidCost:clamp(mo.prepaidCost,0,5e5,0),healthInNetwork:mo.healthInNetwork!==false,rentalCar:!!mo.rentalCar,ownAutoCoversRental:!!mo.ownAutoCoversRental,cardHasCDW:!!mo.cardHasCDW},drive:{km:clamp(dr.km,0,5e4,400),kmPerL:clamp(dr.kmPerL,1,100,11.9),pricePerL:clamp(dr.pricePerL,0,20,.95)},needs:sArr(r.needs,80,n=>({id:idO(n,'nd'),type:cln(n?.type,60)||'Item',note:cln(n?.note,200),done:!!n?.done,status:pick(n?.status,['todo','doing','done'],n?.done?'done':'todo')})),docs:sArr(r.docs,80,d=>({id:idO(d,'dc'),name:cln(d?.name,100),digital:!!d?.digital,separate:!!d?.separate,carryOn:!!d?.carryOn})).filter(d=>d.name),checklist:sArr(r.checklist,200,c=>({id:idO(c,'ck'),category:pick(c?.category,['docs','money','packing','tech','offline','local','timeline'],'timeline'),title:cln(c?.title,160),dueOffsetDays:rC(c?.dueOffsetDays,-365,90,-1),done:!!c?.done,status:pick(c?.status,['todo','doing','done'],c?.done?'done':'todo'),critical:!!c?.critical})).filter(c=>c.title),packing:sArr(r.packing,300,p=>({id:idO(p,'pk'),name:cln(p?.name,100),qty:rC(p?.qty,1,99,1),category:pick(p?.category,['clothing','toiletries','tech','essentials','driving','organization','gear'],'essentials'),carryOnOnly:!!p?.carryOnOnly,bag:pick(p?.bag,[CO,'checked'],CO),ml:clamp(p?.ml,0,5000,0),packed:!!p?.packed,generated:!!p?.generated})).filter(p=>p.name),notes:sArr(r.notes,60,n=>({id:idO(n,'nt'),title:cln(n?.title,100)||'Note',body:sBody(n?.body,2000)})),closures:sArr(r.closures,60,c=>({id:idO(c,'cl'),date:isYMD(c?.date)?c.date:'',name:cln(c?.name,100)})).filter(c=>c.date&&c.name),bookings:sArr(r.bookings,100,x=>this.sBooking(x)).filter(Boolean),days:this.syncDays(start,end,dm)}
+  return{id:cleanId(r.id,48)||uid('trp'),name:cln(r.name,100)||'Untitled Trip',status:pick(r.status,['active','archived','template'],'active'),states,cityNotes:cln(r.cityNotes,200),description:sBody(r.description||'',1000),start,end,transport:pick(r.transport,['fly','drive','train'],'fly'),party:rC(r.party,1,20,1),vibe:Array.isArray(r.vibe)?[...new Set(r.vibe.filter(v=>RF.vibes.includes(v)))]:['food','culture'],pace:pick(r.pace,['relaxed','balanced','packed'],'balanced'),laundry:!!r.laundry,lodging:pick(r.lodging,RF.lodg,'hotel'),climate:{band:pick(cm.band,['cold','cool','mild','warm','hot'],this.band(highC)),lowC,highC,rainPct:rC(cm.rainPct,0,100,dc.rainPct)},money:{dailyBudget:clamp(mo.dailyBudget,0,1e5,150),cashPct:rC(mo.cashPct,0,100,15),prepaidCost:clamp(mo.prepaidCost,0,5e5,0),healthInNetwork:mo.healthInNetwork!==false,rentalCar:!!mo.rentalCar,ownAutoCoversRental:!!mo.ownAutoCoversRental,cardHasCDW:!!mo.cardHasCDW},drive:{km:clamp(dr.km,0,5e4,400),kmPerL:clamp(dr.kmPerL,1,100,11.9),pricePerL:clamp(dr.pricePerL,0,20,.95)},needs:sArr(r.needs,80,n=>({id:idO(n,'nd'),type:cln(n?.type,60)||'Item',note:cln(n?.note,200),done:!!n?.done,status:pick(n?.status,['todo','doing','done'],n?.done?'done':'todo')})),docs:sArr(r.docs,80,d=>({id:idO(d,'dc'),name:cln(d?.name,100),digital:!!d?.digital,separate:!!d?.separate,carryOn:!!d?.carryOn})).filter(d=>d.name),checklist:sArr(r.checklist,200,c=>({id:idO(c,'ck'),category:pick(c?.category,['docs','money','packing','tech','offline','local','timeline'],'timeline'),title:cln(c?.title,160),dueOffsetDays:rC(c?.dueOffsetDays,-365,90,-1),done:!!c?.done,status:pick(c?.status,['todo','doing','done'],c?.done?'done':'todo'),critical:!!c?.critical})).filter(c=>c.title),packing:sArr(r.packing,300,p=>({id:idO(p,'pk'),name:cln(p?.name,100),qty:rC(p?.qty,1,99,1),category:pick(p?.category,['clothing','toiletries','tech','essentials','driving','organization','gear'],'essentials'),carryOnOnly:!!p?.carryOnOnly,bag:pick(p?.bag,[CO,'checked'],CO),ml:clamp(p?.ml,0,5000,0),packed:!!p?.packed,generated:!!p?.generated})).filter(p=>p.name),notes:sArr(r.notes,60,n=>({id:idO(n,'nt'),title:cln(n?.title,100)||'Note',body:sBody(n?.body,2000)})),closures:sArr(r.closures,60,c=>({id:idO(c,'cl'),date:isYMD(c?.date)?c.date:'',name:cln(c?.name,100)})).filter(c=>c.date&&c.name),bookings:sArr(r.bookings,100,x=>this.sBooking(x)).filter(Boolean),days:this.syncDays(start,end,dm)}
  },
  sState(raw){const s=raw&&typeof raw==='object'?raw:{},g=s.settings||{},trips=sArr(s.trips,100,t=>this.sTrip(t));let aid=cleanId(g.activeTripId,48);if(!trips.some(t=>t.id===aid))aid=(trips.find(t=>t.status==='active')||trips[0])?.id||'';return{schema:1,settings:{units:pick(g.units,['imperial','metric'],U.def()),theme:pick(g.theme,['dark','gartner'],'dark'),activeTripId:aid},traveler:this.sTrav(s.traveler),trips}}
 };
@@ -833,11 +853,11 @@ function mkT(o={}){
  for(const c of ctys)for(const[title,body]of(RF.intlTpls[c]||[]))notes.push({id:uid('nt'),title,body});
  const baseIdDoc=tr==='drive'?"Driver's License, Registration & Insurance":tr==='train'?'Government ID & Rail Tickets':'Primary Government ID / REAL ID';
  const docs=(intl?['Valid Passport Book / Card','Health & Travel Medical Insurance','Lodging & Transport Confirmations']:[baseIdDoc,'Health Insurance Card','Lodging & Transport Confirmations']).map(name=>({name,carryOn:true}));
- const b=SC.sTrip({id:uid('trp'),name:o.name||`${st.name} Trip`,status:o.status||'active',states,cityNotes:o.cityNotes||'',start,end,transport:tr,party:o.party||2,vibe:o.vibe||['food','outdoors','culture'],pace:o.pace||'balanced',laundry:!!o.laundry,lodging:o.lodging||'hotel',climate:{band:SC.band(cl.highC),lowC:cl.lowC,highC:cl.highC,rainPct:cl.rainPct},money:o.money||{dailyBudget:160,cashPct:15,prepaidCost:850,healthInNetwork:!intl,rentalCar:tr==='fly',ownAutoCoversRental:false,cardHasCDW:false},drive:o.drive||{km:550,kmPerL:11.9,pricePerL:.95},needs:defNeeds(tr),docs,checklist:chk,notes,closures:[],bookings:o.bookings||[]});
+ const b=SC.sTrip({id:uid('trp'),name:o.name||`${st.name} Trip`,status:o.status||'active',states,cityNotes:o.cityNotes||'',description:o.description||'',start,end,transport:tr,party:o.party||2,vibe:o.vibe||['food','outdoors','culture'],pace:o.pace||'balanced',laundry:!!o.laundry,lodging:o.lodging||'hotel',climate:{band:SC.band(cl.highC),lowC:cl.lowC,highC:cl.highC,rainPct:cl.rainPct},money:o.money||{dailyBudget:160,cashPct:15,prepaidCost:850,healthInNetwork:!intl,rentalCar:tr==='fly',ownAutoCoversRental:false,cardHasCDW:false},drive:o.drive||{km:550,kmPerL:11.9,pricePerL:.95},needs:defNeeds(tr),docs,checklist:chk,notes,closures:[],bookings:o.bookings||[]});
  b.packing=RL.genPack(b);return b;
 }
 function smp(){
- const s=aD(tdy(),18),t=mkT({name:'Colorado Front Range & Rockies',states:['CO','UT'],cityNotes:'Denver, Boulder & Moab',start:s,end:aD(s,3),transport:'fly',party:2});
+ const s=aD(tdy(),18),t=mkT({name:'Colorado Front Range & Rockies',states:['CO','UT'],cityNotes:'Denver, Boulder & Moab',description:'Four-day Front Range & Rockies trip covering Denver, Boulder trails, and Moab red rocks.',start:s,end:aD(s,3),transport:'fly',party:2});
  if(t.days[0])t.days[0].stops=[SC.sStop({name:'Union Station Coffee & Walk',block:'morning',minutes:60,lat:39.7531,lng:-105.0002,open:'07:00',close:'15:00'}),SC.sStop({name:'Denver Art Museum',block:'afternoon',minutes:120,lat:39.7372,lng:-104.9893,open:'10:00',close:'17:00',booking:1}),SC.sStop({name:'Red Rocks Sunset Overlook',block:'evening',minutes:75,lat:39.6654,lng:-105.2057,open:'06:00',close:'22:00',outdoor:1})];
  if(t.days[1])t.days[1].stops=[SC.sStop({name:'Chautauqua Trailhead Hike',block:'morning',minutes:150,lat:39.9988,lng:-105.2815,open:'06:00',close:'21:00',outdoor:1,dogFriendly:1}),SC.sStop({name:'Pearl Street Lunch & Shops',block:'afternoon',minutes:90,lat:40.018,lng:-105.2793,open:'11:00',close:'20:00',outdoor:1})];
  t.bookings=[
@@ -1008,7 +1028,7 @@ function h(s,mp,...rest){
  const add=c=>{if(c==null||typeof c==='boolean')return;if(Array.isArray(c))c.forEach(add);else el.appendChild(c instanceof Node?c:document.createTextNode(String(c)))};
  kids.forEach(add);return el;
 }
-const clr=el=>{while(el.firstChild)el.removeChild(el.firstChild)},apn=(el,...k)=>el.append(...k.filter(c=>c!=null&&typeof c!=='boolean')),$=id=>document.getElementById(id),un=()=>S.settings.units,applyTheme=th=>{document.documentElement.dataset.ui=th==='gartner'?'gartner':'dark'},go=()=>{ST.save();render()};
+const clr=el=>{while(el.firstChild)el.removeChild(el.firstChild)},apn=(el,...k)=>el.append(...k.filter(c=>c!=null&&typeof c!=='boolean')),$=id=>document.getElementById(id),un=()=>S.settings.units,applyTheme=th=>{document.documentElement.dataset.ui=th==='gartner'?'gartner':'dark'},go=()=>{ST.save();const m=$('app-main'),y=window.scrollY,mt=m?m.scrollTop:0;render();window.scrollTo(0,y);const m2=$('app-main');if(m2)m2.scrollTop=mt};
 const on=(el,e,f)=>el.addEventListener(e,f),rm=(a,id)=>a.filter(x=>x.id!==id),cap=s=>s[0].toUpperCase()+s.slice(1);
 const dv=(c,...k)=>h('div.'+c,...k),str=(...k)=>h('strong',...k),btn=(l,fn,c='',x={})=>h('button',{type:'button',className:'btn '+c,on:{click:fn},...x},l);
 const sb=l=>h('button.btn.bp.bsm',{type:'submit'},l),fld=(l,el)=>h('label.fld',l,el),bdg=(t,c='muted',st=null)=>h('span',{className:'bg bg-'+c,style:st},t);
@@ -1046,7 +1066,7 @@ function pickTripsFile(){
  _tripFileIn.value='';
  _tripFileIn.click();
 }
-function ndT(m){const t=ST.trip();if(t)return t;m.appendChild(dv('card.st',h('h2','No Active Trip Selected'),h('p.mu','Create a trip (US, Canada, or Mexico) or load trip(s) from a JSON file to start offline.'),rw(btn('+ Create New Trip',()=>{ui.tab='trips';ui.newTrip=true;render()},'bp'),btn('Load Trip(s)',pickTripsFile))));return null}
+function ndT(m){const t=ST.trip();if(t)return t;m.appendChild(dv('card.st',h('h2','No Active Trip Selected'),h('p.mu','Create a trip (US, Canada, or Mexico) or load trip(s) from a JSON file to start offline.'),rw(btn('+ Create New Trip',()=>{ui.tab='trips';render();openTripFormDlg(null,true)},'bp'),btn('Load Trip(s)',pickTripsFile))));return null}
 const MC={
  fly:{l:'Fly (Air)',bag:'Carry-On',altBag:'Checked',bagNote:'Carry-on only (never check)',ess:'Carry-On Essentials',essDesc:'Never pack in checked bags: ID, meds, cards, cash, lithium power banks, confirmations.',packTitle:'Packing & TSA Liquids Check',packTip:'Tip: Packing cubes, daypack & TSA-approved locks.',techTitle:'FAA Lithium Battery Rule: ',techDesc:'Spare power banks must travel in carry-on baggage only (never checked), typically <= 100 Wh.',itinSub:'Daylight, bookings, hours & carry-on check.',itinEss:'All carry-on packed!',links:[['dashboard','Dashboard'],['documents','ID & REAL ID'],['money','Trip Protection'],['packing','TSA & Carry-On'],['tech','FAA Batteries'],['local','Airport Transit'],['itinerary','Schedule'],['timeline','Pre-Flight'],['data','Export & Print']]},
  drive:{l:'Drive (Road Trip)',bag:'Cabin',altBag:'Trunk',bagNote:'Keep in cabin / glovebox (not trunk)',ess:'Glovebox & Cabin Essentials',essDesc:'Keep in vehicle cabin or glovebox (not buried in trunk): license, registration, insurance, meds, cards, cash.',packTitle:'Packing & Vehicle Loadout',packTip:'Tip: Pack cabin essentials up front and heavy/emergency gear accessible in the trunk.',techTitle:'Vehicle Power & Offline Navigation: ',techDesc:'Keep phone mount, 12V/USB-C car charger & offline maps ready for dead zones; no FAA battery limits apply.',itinSub:'Daylight, bookings, route & cabin check.',itinEss:'All cabin items packed!',links:[['dashboard','Dashboard'],['documents','Documents'],['money','Gas & Auto Cover'],['packing','Cabin & Trunk'],['tech','Car Power & Maps'],['local','Parking & Tolls'],['itinerary','Route & Stops'],['timeline','Pre-Drive'],['data','Export & Print']]},
@@ -1061,7 +1081,7 @@ const UI_THEMES=[
  {id:'dark',name:'Dark',category:'Brutalist / Mono',typography:'JetBrains Mono (uppercase headings)',palette:'Charcoal, Off-White, Purple',swatches:['#141414','#1f1f1f','#f2f2f2','#6b21a8'],description:'High-contrast dark monospace interface with sharp 0px corners, bold borders, and hard offset shadows.'},
  {id:'gartner',name:'Gartner Analyst Report',category:'Editorial / Light',typography:'Inter + IBM Plex Mono',palette:'Cool Gray, Navy, Cobalt',swatches:['#f5f7fa','#ffffff','#002856','#0072ce'],description:'Light executive research-report layout with navy header bar, top-accented cards, flat borders, and subtle 4px rounding.'}
 ];
-const ui={tab:'trips',planTab:'itinerary',prevTab:'dashboard',tf:'active',tfSet:{active:true,template:false,archived:false},tfOpen:false,edId:null,newTrip:false,pf:'all',packCat:'all',tlf:'all',nbI:null,tests:false,locCat:'all',locReg:'all',locQ:'',edLocId:null,newLoc:false,hnTab:'meds',kbCat:'all',calWk:0,calTripId:'',calScroll:null,ovYM:'',ovView:'month',ovDate:'',ovTodayHi:false,uiDdOpen:false,uiQ:'',bkEdId:null,bkNew:false,bkCat:'all',bkCmpId:'',bkSiteQ:''};
+const ui={tab:'trips',planTab:'itinerary',prevTab:'dashboard',tf:'active',tfSet:{active:true,template:false,archived:false},tfOpen:false,edId:null,newTrip:false,pf:'all',packCat:'all',tlf:'all',nbI:null,tests:false,locCat:'all',locReg:'all',locQ:'',locDay:'auto',edLocId:null,newLoc:false,hnTab:'meds',kbCat:'all',calWk:0,calTripId:'',calScroll:null,itinView:'hourly',itinDay:'all',itinScroll:null,ovYM:'',ovView:'month',ovDate:'',ovTodayHi:false,uiDdOpen:false,uiQ:'',bkEdId:null,bkNew:false,bkCat:'all',bkCmpId:'',bkSiteQ:''};
 function goTab(id){
  if(id==='itinerary'||id==='packing'||id==='money'||id==='timeline'){ui.tab='plan';ui.planTab=id;render();return}
  if(id==='tech'||id==='local'||id==='prep'){ui.tab='plan';ui.planTab='prep';render();return}
@@ -1080,9 +1100,9 @@ function rHd(){
 
 // Trips
 function delTrip(t){cf('Delete Trip',`Delete "${t.name}" permanently?`,'Delete',()=>{const sx=window.scrollX,sy=window.scrollY;S.trips=rm(S.trips,t.id);if(S.settings.activeTripId===t.id)S.settings.activeTripId=(S.trips.find(x=>x.status==='active')||S.trips[0])?.id||'';tst('Deleted trip.');go();window.scrollTo({left:sx,top:sy,behavior:'instant'});requestAnimationFrame(()=>window.scrollTo({left:sx,top:sy,behavior:'instant'}))})}
-function tripForm(trip,isNew){
- const u=un(),tl=im(u)?'°F':'°C',d={name:trip?.name||'',states:trip?trip.states.slice():['CA'],city:trip?.cityNotes||'',start:trip?.start||aD(tdy(),21),end:trip?.end||aD(tdy(),25),tr:trip?.transport||'fly',party:trip?.party||2,lodg:trip?.lodging||'hotel',pace:trip?.pace||'balanced',laun:!!trip?.laundry,vibe:trip?trip.vibe.slice():['food','culture'],lo:trip?trip.climate.lowC:10,hi:trip?trip.climate.highC:22,rn:trip?trip.climate.rainPct:20,bnd:trip?.climate.band||'mild'};
- const nIn=h('input',{type:'text',placeholder:'Trip Name','aria-label':'Trip Name',value:d.name,maxLength:'100',required:true}),cIn=ti('Cities / regions',d.city,200),sIn=di(d.start,{required:true}),eIn=di(d.end,{required:true});
+function tripForm(trip,isNew,onClose=null){
+ const u=un(),tl=im(u)?'°F':'°C',d={name:trip?.name||'',states:trip?trip.states.slice():['CA'],city:trip?.cityNotes||'',desc:trip?.description||'',start:trip?.start||aD(tdy(),21),end:trip?.end||aD(tdy(),25),tr:trip?.transport||'fly',party:trip?.party||2,lodg:trip?.lodging||'hotel',pace:trip?.pace||'balanced',laun:!!trip?.laundry,vibe:trip?trip.vibe.slice():['food','culture'],lo:trip?trip.climate.lowC:10,hi:trip?trip.climate.highC:22,rn:trip?trip.climate.rainPct:20,bnd:trip?.climate.band||'mild'};
+ const nIn=h('input',{type:'text',placeholder:'Trip Name','aria-label':'Trip Name',value:d.name,maxLength:'100',required:true}),cIn=ti('Cities / regions',d.city,200),dIn=h('textarea',{value:d.desc,placeholder:'Trip overview, goals, or notes…',maxLength:'1000'}),sIn=di(d.start,{required:true}),eIn=di(d.end,{required:true});
  const trS=sel([['fly','Air'],['drive','Drive'],['train','Train']],d.tr,v=>{d.tr=v}),pIn=ni(d.party,1,20);
  const lS=sel(RF.lodg.map(x=>[x,x.replace('-',' & ').replace(/\b\w/g,c=>c.toUpperCase())]),d.lodg,v=>{d.lodg=v}),pcS=sel(O.entries(RF.paces).map(([k,v])=>[k,`${v.l} (<= ${v.ms} stops/day)`]),d.pace,v=>{d.pace=v});
  const lnC=cbx(d.laun),loI=ni(M.round(U.tTo(d.lo,u)),null,null,1),hiI=ni(M.round(U.tTo(d.hi,u)),null,null,1),rnI=ni(d.rn,0,100,5),bnS=sel(['cold','cool','mild','warm','hot'].map(b=>[b,cap(b)]),d.bnd,v=>{d.bnd=v});
@@ -1091,22 +1111,31 @@ function tripForm(trip,isNew){
  const drawS=()=>{clr(sCh);for(const c of d.states)sCh.appendChild(h('button.ch.on',{type:'button',on:{click:()=>{if(d.states.length<=1)return tst('Keep at least one destination.');d.states=d.states.filter(x=>x!==c);drawS()}}},`${c} · ${RF.sm[c]?.name||c} ×`))};
  drawS();on(sAd,'change',()=>{if(sAd.value&&!d.states.includes(sAd.value)&&d.states.length<15){d.states.push(sAd.value);drawS()}sAd.value=''});
  const vW=rw(),drawV=()=>{clr(vW);for(const v of RF.vibes)vW.appendChild(h('button.ch',{type:'button','aria-pressed':String(d.vibe.includes(v)),on:{click:()=>{d.vibe=d.vibe.includes(v)?d.vibe.filter(x=>x!==v):[...d.vibe,v];drawV()}}},cap(v)))};
- drawV();const cancel=()=>{ui.newTrip=false;ui.edId=null;render()};
- return frm('card.st',()=>{
+ drawV();const cancel=()=>{ui.newTrip=false;ui.edId=null;if(onClose)onClose();else render()};
+ return frm(onClose?'st':'card.st',()=>{
   const nm=cln(nIn.value,100);if(!nm){tst('Enter a trip name.');return nIn.focus()}
   const sY=sIn.value,eY=eIn.value;if(!isYMD(sY)||!isYMD(eY)||dD(sY,eY)<0)return tst('Return must be on/after depart.');if(dD(sY,eY)>89)return tst('Trips capped at 90 days.');
   const lowC=clamp(U.tFrom(+loI.value,u),-50,55,10),highC=M.max(lowC,clamp(U.tFrom(+hiI.value,u),-45,60,22)),climate={band:bnS.value||SC.band(highC),lowC,highC,rainPct:rC(rnI.value,0,100,20)};
-  if(isNew){const nt=mkT({name:nm,states:d.states,cityNotes:cln(cIn.value,200),start:sY,end:eY,transport:d.tr,party:rC(pIn.value,1,20,1),lodging:d.lodg,pace:d.pace,laundry:lnC.checked,vibe:d.vibe});nt.climate=climate;nt.packing=RL.genPack(nt);S.trips.push(nt);S.settings.activeTripId=nt.id;ui.newTrip=false;ui.tab='dashboard';tst('Created: '+nt.name)}
-  else{const prevTr=trip.transport,dm=O.create(null);for(const x of trip.days)dm[x.date]=x;O.assign(trip,{name:nm,states:d.states.slice(),cityNotes:cln(cIn.value,200),start:sY,end:eY,transport:d.tr,party:rC(pIn.value,1,20,1),lodging:d.lodg,pace:d.pace,laundry:lnC.checked,vibe:d.vibe.slice(),climate,days:SC.syncDays(sY,eY,dm)});if(prevTr!==d.tr){const cust=trip.packing.filter(p=>!p.generated);trip.packing=[...RL.genPack(trip),...cust]}ui.edId=null;tst('Saved trip setup.')}
+  if(isNew){const nt=mkT({name:nm,states:d.states,cityNotes:cln(cIn.value,200),description:sBody(dIn.value,1000),start:sY,end:eY,transport:d.tr,party:rC(pIn.value,1,20,1),lodging:d.lodg,pace:d.pace,laundry:lnC.checked,vibe:d.vibe});nt.climate=climate;nt.packing=RL.genPack(nt);S.trips.push(nt);S.settings.activeTripId=nt.id;ui.newTrip=false;ui.tab='dashboard';tst('Created: '+nt.name)}
+  else{const prevTr=trip.transport,dm=O.create(null);for(const x of trip.days)dm[x.date]=x;O.assign(trip,{name:nm,states:d.states.slice(),cityNotes:cln(cIn.value,200),description:sBody(dIn.value,1000),start:sY,end:eY,transport:d.tr,party:rC(pIn.value,1,20,1),lodging:d.lodg,pace:d.pace,laundry:lnC.checked,vibe:d.vibe.slice(),climate,days:SC.syncDays(sY,eY,dm)});if(prevTr!==d.tr){const cust=trip.packing.filter(p=>!p.generated);trip.packing=[...RL.genPack(trip),...cust]}ui.edId=null;tst('Saved trip setup.')}
+  if(onClose)onClose();
   go();
  },
-  rb(isNew?h('h3','Create New Trip'):h('h3',{style:{fontWeight:'400'}},'Edit: ',h('strong',{style:{fontWeight:'700'}},trip.name)),rw(sb('Save'),btn('Cancel',cancel,'bsm'))),
+  rb(isNew?h('h3',{id:'trip-dlg-t'},'Create New Trip'):h('h3',{id:'trip-dlg-t',style:{fontWeight:'400'}},'Edit: ',h('strong',{style:{fontWeight:'700'}},trip.name)),rw(sb('Save'),btn('Cancel',cancel,'bsm'))),
   g2(h('div',{style:{alignSelf:'end'}},nIn),fld('Address',cIn),fld('Departure',sIn),fld('Return',eIn),fld('Transport',trS),fld('Party Size',pIn),fld('Lodging',lS),fld('Daily Pace',pcS)),
+  fld('Description',dIn),
   dv('st',h('strong.sm.mu','Destinations:'),sCh,h('div',{style:{maxWidth:'300px'}},sAd)),
   dv('st',h('strong.sm.mu','Trip Vibe Tags'),vW),
   rw(h('label.cki',lnC,'Laundry access (caps clothing counts at 5 days)')),
   dv('sub.st',rb(h('strong.sm','Expected Weather / Climate (Editable)'),btn('Use Destination Seasonal Suggestion',()=>{const s=RF.sm[d.states[0]]||RF.states[0],sn=sea(sIn.value||d.start),c=s.climate[sn];loI.value=String(M.round(U.tTo(c.lowC,u)));hiI.value=String(M.round(U.tTo(c.highC,u)));rnI.value=String(c.rainPct);bnS.value=SC.band(c.highC);tst(`Applied ${s.name} ${sn} climate.`)},'bsm')),g4(fld(`Low (${tl})`,loI),fld(`High (${tl})`,hiI),fld('Rain (%)',rnI),fld('Band',bnS)))
  );
+}
+function openTripFormDlg(trip,isNew=false){
+ const d=$('app-dialog');if(!d)return;
+ d.className='modal modal-lg';clr(d);d.setAttribute('aria-labelledby','trip-dlg-t');
+ const close=()=>{if(d.open)d.close();clr(d)};
+ d.appendChild(tripForm(trip,isNew,close));
+ if(!d.open)d.showModal();
 }
 function dupTrip(src,tpl=false){
  const c=SC.sTrip(J.parse(J.stringify(src)));c.id=uid('trp');c.name=`${src.name} (${tpl?'Template':'Copy'})`;c.status=tpl?'template':'active';
@@ -1120,7 +1149,7 @@ function tripMenu(t){
  const keepScroll=fn=>e=>{e.preventDefault();e.stopPropagation();const sx=window.scrollX,sy=window.scrollY;closeMenus();fn();window.scrollTo({left:sx,top:sy,behavior:'instant'});requestAnimationFrame(()=>window.scrollTo({left:sx,top:sy,behavior:'instant'}))};
  pop.append(
   h('button.menu-item',{type:'button',role:'menuitem',on:{click:keepScroll(()=>{S.settings.activeTripId=t.id;tst(`Selected "${t.name}".`);go()})}},'Select'),
-  h('button.menu-item',{type:'button',role:'menuitem',on:{click:keepScroll(()=>{ui.edId=t.id;ui.newTrip=false;render()})}},'Edit'),
+  h('button.menu-item',{type:'button',role:'menuitem',on:{click:keepScroll(()=>openTripFormDlg(t,false))}},'Edit'),
   h('button.menu-item',{type:'button',role:'menuitem',on:{click:keepScroll(()=>dupTrip(t,false))}},'Copy'),
   h('button.menu-item',{type:'button',role:'menuitem',on:{click:keepScroll(()=>dupTrip(t,true))}},'Add as Template'),
   h('button.menu-item',{type:'button',role:'menuitem',on:{click:keepScroll(()=>exportTripPresentation(t))}},'Export Presentation (.pdf)'),
@@ -1308,7 +1337,7 @@ function buildTripOvCal(act,ovs,u,filterMenu=null){
    modeIcon(t.transport,12),
    h('span.ov-appt-lbl',t.name),
    ov&&c1-c0>=1?bdg('Overlap','warn',{fontSize:'.56rem',padding:'0 .22rem'}):null,
-   h('button',{type:'button',className:'ov-appt-ed','aria-label':`Edit ${t.name}`,title:`Edit ${t.name}`,on:{click:e=>{e.preventDefault();e.stopPropagation();const sx=window.scrollX,sy=window.scrollY;ui.edId=t.id;ui.newTrip=false;render();window.scrollTo({left:sx,top:sy,behavior:'instant'})}}},pencilIcon(12))
+   h('button',{type:'button',className:'ov-appt-ed','aria-label':`Edit ${t.name}`,title:`Edit ${t.name}`,on:{click:e=>{e.preventDefault();e.stopPropagation();openTripFormDlg(t,false)}}},pencilIcon(12))
   );
   return bar;
  };
@@ -1408,7 +1437,7 @@ function buildTripOvCal(act,ovs,u,filterMenu=null){
     const ct=calData.find(x=>x.id===t.id),cd=ct?.days.find(x=>x.date===anchorDate);
     const hdrRow=rb(
      rw(modeIcon(t.transport,14),str(t.name),cd?bdg(`Day ${cd.dayNumber}/${ct.daysCount}`,'accent'):null,isA?bdg('Selected','ok'):null,ov?bdg('Overlap','warn'):null),
-     rw(btn(isA?'Selected':'Select',()=>{const sx=window.scrollX,sy=window.scrollY;S.settings.activeTripId=t.id;tst(`Selected "${t.name}".`);go();window.scrollTo({left:sx,top:sy,behavior:'instant'})},'bsm'+(isA?' bok-btn':'')),btn('Edit',()=>{const sx=window.scrollX,sy=window.scrollY;ui.edId=t.id;ui.newTrip=false;render();window.scrollTo({left:sx,top:sy,behavior:'instant'})},'bsm'))
+     rw(btn(isA?'Selected':'Select',()=>{const sx=window.scrollX,sy=window.scrollY;S.settings.activeTripId=t.id;tst(`Selected "${t.name}".`);go();window.scrollTo({left:sx,top:sy,behavior:'instant'})},'bsm'+(isA?' bok-btn':'')),btn('Edit',()=>openTripFormDlg(t,false),'bsm'))
     );
     const stops=cd?.stops||[];
     const stopNodes=stops.length?stops.map(s=>{
@@ -1440,12 +1469,10 @@ function buildTripOvCal(act,ovs,u,filterMenu=null){
  );
 }
 function renderTrips(m){
- const u=un(),ovs=RL.overlaps(S.trips),edT=!ui.newTrip&&ui.edId?S.trips.find(x=>x.id===ui.edId):null;
- m.appendChild(sh('My Trips','',rw(btn('+ New Trip',()=>{ui.newTrip=true;ui.edId=null;render()},'bp'),btn('Load Trip(s)',pickTripsFile))));
- if(ui.newTrip)m.appendChild(tripForm(null,true));else if(edT)m.appendChild(tripForm(edT,false));
- if(!edT){
-  const act=S.trips.filter(t=>t.status==='active').sort((a,b)=>a.start.localeCompare(b.start));
-  m.appendChild(buildTripOvCal(act,ovs,u,buildTripFilter()));
+ const u=un(),ovs=RL.overlaps(S.trips);
+ m.appendChild(sh('My Trips','',rw(btn('+ New Trip',()=>openTripFormDlg(null,true),'bp'),btn('Load Trip(s)',pickTripsFile))));
+ const act=S.trips.filter(t=>t.status==='active').sort((a,b)=>a.start.localeCompare(b.start));
+ m.appendChild(buildTripOvCal(act,ovs,u,buildTripFilter()));
  const vis=S.trips.filter(t=>!!ui.tfSet[t.status]).sort((a,b)=>a.start.localeCompare(b.start));
  if(!vis.length)m.appendChild(sec('No matching trips',h('p.mu','Click "+ New Trip" or "Load Trip(s)" to begin.')));
  else m.appendChild(g2(...vis.map(t=>{
@@ -1455,6 +1482,7 @@ function renderTrips(m){
   const fullAddr=addr?[addr,city,stCode,ctyName].filter((x,i)=>x&&(i===0||!new RegExp('\\b'+x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b','i').test(addr))).join(', '):'';
   return h('article.card.st'+(isA?'.is-active':''),
    rb(h('div',{style:{minWidth:'0',flex:'1'}},h('div',{style:{display:'flex',alignItems:'center',gap:'.25rem .5rem',flexWrap:'wrap',minWidth:'0'}},h('div',{style:{display:'flex',alignItems:'center',gap:'.35rem',minWidth:'0',maxWidth:'100%'}},modeIcon(t.transport,16),h('h3',{style:{margin:0,minWidth:0,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}},t.name)),h('span.sm.mn.mu',{style:{display:'inline-flex',alignItems:'center',whiteSpace:'nowrap',flexShrink:'0'}},`${fD(t.start,u)} → ${fD(t.end,u)}`)),fullAddr?h('div.sm.mu',{style:{display:'flex',alignItems:'center',gap:'.35rem',flexWrap:'wrap'}},h('span',fullAddr),h('button',{type:'button','aria-label':'Copy address',title:'Copy address',style:{border:'0',background:'transparent',boxShadow:'none',padding:'2px',minHeight:'0',color:'var(--d-text)',display:'inline-flex',alignItems:'center',justifyContent:'center',flexShrink:'0',cursor:'pointer'},on:{click:()=>copyTxt(fullAddr)}},copyIcon())):null),h('div.row',{style:{flexWrap:'nowrap',flexShrink:'0'}},isA?bdg('Selected','accent'):null,tripMenu(t),stIcon)),
+   h('textarea',{value:t.description||'',placeholder:'Add a trip description…','aria-label':`Description for ${t.name}`,maxLength:'1000',style:{minHeight:'48px'},on:{change:e=>{t.description=sBody(e.target.value,1000);ST.save()}}}),
    h('div',{style:{display:'flex',alignItems:'flex-end',gap:'.5rem'}},
     h('div.st.f1',{style:{gap:'.18rem'}},dv('rb.sm',h('span.mu','Readiness'),h('strong.mn',r.score+'%')),prog(r.score,r.score>=80?'ok':r.score<45?'warn':'')),
     btn('→',()=>{S.settings.activeTripId=t.id;ST.save();goTab('dashboard')},'bsm'+(isA?' bp':''),{title:'Open trip','aria-label':`Open ${t.name}`})
@@ -1462,8 +1490,6 @@ function renderTrips(m){
    t.status==='template'?rw(btn('Use Template',()=>dupTrip(t,false),'bsm bp')):null
   );
  })));
- }
- if(edT&&ovs.length)m.appendChild(h('section.card.st',{role:'alert'},h('h3','Overlapping Trips'),tbl(['Trip A','Trip B','Overlap'],ovs.map(o=>{const d=(dD(o.start,o.end)||0)+1;return h('tr',h('td',str(o.a.name),dv('sm.mu',`${fD(o.a.start,u)}–${fD(o.a.end,u)}`)),h('td',str(o.b.name),dv('sm.mu',`${fD(o.b.start,u)}–${fD(o.b.end,u)}`)),h('td.mn',{style:{color:'var(--dg)',background:'var(--ds)',fontWeight:'700'}},`${fD(o.start,u)}–${fD(o.end,u)} (${d}d)`))}))));
 }
 
 // Dashboard
@@ -2268,14 +2294,14 @@ function openLocVideosDlg(loc,platform){
    v.thumbnail?h('img.loc-vid-thumb',{src:v.thumbnail,alt:v.title||label}):dv('loc-vid-thumb',isIg?igIcon(22):ytIcon(22)),
    dv('loc-vid-meta',str(v.title||v.url),v.title?dv('loc-vid-url',v.url):null)
   )))
- ],[{l:'Edit in Locations',fn:()=>{ui.tab='locations';ui.edLocId=loc.id;ui.newLoc=false;render()}},{l:'Close',c:'bp'}]);
+ ],[{l:'Edit',fn:()=>{openLocFormDlg(loc,false)}},{l:'Close',c:'bp'}]);
 }
 function locVidBtns(loc,showAtt=true){
  const attCnt=(loc.assets||[]).filter(a=>a.type!=='image').length,hasAtt=attCnt>0;
  return dv('loc-vid-col',
   ...[['instagram','Instagram',igIcon],['youtube','YouTube',ytIcon]].map(([key,lbl,ico])=>{
    const list=loc[key]||[],has=list.length>0;
-   return h('button',{type:'button',className:'btn bsm loc-vid-btn'+(has?'':' is-empty'),disabled:!has,'aria-label':has?`View ${lbl} videos (${list.length})`:`No ${lbl} videos`,title:has?`${lbl} (${list.length} video${list.length===1?'':'s'})`:`No ${lbl} videos`,on:has?{click:()=>openLocVideosDlg(loc,key)}:{}},ico(15),has?h('span.sm.mn',String(list.length)):null);
+   return h('button',{type:'button',className:'btn bsm loc-vid-btn'+(has?'':' is-empty'),disabled:!has,'aria-label':has?`View ${lbl} videos (${list.length})`:`No ${lbl} videos`,title:has?`${lbl} (${list.length} video${list.length===1?'':'s'})`:`No ${lbl} videos`,on:has?{click:()=>openLocVideosDlg(loc,key)}:{}},ico(15),has?h('span.loc-att-cnt',String(list.length)):null);
   }),
   showAtt?h('button',{type:'button',className:'btn bsm loc-vid-btn'+(hasAtt?'':' is-empty'),disabled:!hasAtt,'aria-label':hasAtt?`${attCnt} attachment${attCnt===1?'':'s'}`:'No attachments',title:hasAtt?`${attCnt} attachment${attCnt===1?'':'s'}`:'No attachments',on:hasAtt?{click:()=>openLocAssetsDlg(loc)}:{}},docIcon(15),hasAtt?h('span.loc-att-cnt',String(attCnt)):null):null
  );
@@ -2293,7 +2319,7 @@ function openLocAssetsDlg(loc){
   ):null,
   imgs.length?dv('loc-grid',...imgs.map(a=>dv('loc-thumb',h('img',{src:a.dataUrl,alt:a.name,on:{click:()=>openImgLightbox(loc,a.id)}}),dv('sm',{style:{padding:'.3rem .4rem'}},dv('ct',{style:{fontSize:'.76rem'}},a.name),a.caption?dv('sm.mu',a.caption):null))),vBtns):rb(pmu('No image assets.'),vBtns),
   tags.length?dv('sub.st',{style:{gap:'.25rem'}},rb(str('Tags'),bdg('tags','info')),rw(...tags.map(t=>bdg('#'+t,'muted')))):null
- ],[{l:'Edit in Locations',fn:()=>{ui.tab='locations';ui.edLocId=loc.id;ui.newLoc=false;render()}},{l:'Close',c:'bp'}],true);
+ ],[{l:'Edit',fn:()=>{openLocFormDlg(loc,false)}},{l:'Close',c:'bp'}],true);
 }
 function addLocToItinDlg(loc){
  const t=ST.trip();
@@ -2327,7 +2353,7 @@ function doImportLocs(txt){
   {l:'Replace All',c:'bdg-btn',fn:async()=>{const n=await LDB.replace(locs);tst(`Restored ${n} location(s).`);render()}}
  ]);
 }
-function locForm(loc,isNew){
+function locForm(loc,isNew,onClose=null){
  const d=loc?SC.sLoc(loc):SC.sLoc({name:'',category:'landmark',minutes:60,assets:[]});
  const assets=d.assets.slice(),igVids=d.instagram.slice(),ytVids=d.youtube.slice();
  const nm=ti('e.g. Red Rocks Amphitheatre',d.name,120,true),ct=sel(LOC_CATS.map(c=>[c,cap(c)]),d.category,()=>{}),stS=h('select',h('option',{value:''},'None / Unassigned'),...RF.states.map(s=>h('option',{value:s.code,selected:d.stateCode===s.code},`${s.code} — ${s.name}`)));
@@ -2420,11 +2446,12 @@ function locForm(loc,isNew){
   }
  };
  drawVideos();
- const cancel=()=>{ui.newLoc=false;ui.edLocId=null;render()};
- return frm('card.st',async()=>{
+ const cancel=()=>{ui.newLoc=false;ui.edLocId=null;if(onClose)onClose();else render()};
+ return frm(onClose?'st':'card.st',async()=>{
   const name=cln(nm.value,120);if(!name){tst('Enter a location name.');return nm.focus()}
   const saved=await LDB.put({id:isNew?uid('loc'):d.id,name,category:ct.value,stateCode:stS.value,city:cln(cy.value,120),minutes:+mn.value,open:op.value,close:cl.value,closedDates:cd.value,lat:la.value===''?null:+la.value,lng:ln.value===''?null:+ln.value,tags:tg.value.split(',').map(x=>cln(x,40)).filter(Boolean),booking:bo.checked,outdoor:ou.checked,dogFriendly:df.checked,notes:nt.value,assets,instagram:igVids,youtube:ytVids,createdAt:d.createdAt});
-  ui.newLoc=false;ui.edLocId=null;tst(`Saved "${saved.name}" (${saved.assets.filter(a=>a.type==='image').length} image(s)).`);render();
+  ui.newLoc=false;ui.edLocId=null;if(onClose)onClose();tst(`Saved "${saved.name}" (${saved.assets.filter(a=>a.type==='image').length} image(s)).`);
+  const sx=window.scrollX,sy=window.scrollY;render();window.scrollTo({left:sx,top:sy,behavior:'instant'});
  },
   rb(h('h3',isNew?'New Location & Assets':`Edit Location — ${d.name}`),btn('Cancel',cancel,'bsm')),
   g3(fld('Location Name',nm),fld('Category',ct),fld('Region / State',stS),fld('City / Area',cy),fld('Duration (min)',mn),fld('Tags (comma-separated)',tg)),
@@ -2484,6 +2511,81 @@ function locForm(loc,isNew){
   rw(h('button.btn.bp',{type:'submit'},isNew?'Save Location':'Save Changes'),btn('Cancel',cancel))
  );
 }
+function openLocFormDlg(loc,isNew=false){
+ const d=$('loc-dialog');if(!d)return;
+ clr(d);
+ const close=()=>{if(d.open)d.close();clr(d)};
+ d.appendChild(locForm(loc,isNew,close));
+ if(!d.open)d.showModal();
+}
+// Hotel for a given trip day + distance/direction from it
+function hotelForDay(t,date){
+ if(!t||!date)return null;
+ const nrm=x=>String(x||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+ const findLoc=(name,addr,locId)=>{
+  const bn=nrm(name),ba=nrm(addr).split(' ').slice(0,3).join(' ');
+  let hit=locId?LDB.get(locId):null;
+  if(hit&&(!FIN(hit.lat)||!FIN(hit.lng)))hit=null;
+  if(!hit&&bn)hit=LOCS.find(l=>FIN(l.lat)&&FIN(l.lng)&&l.category==='lodging'&&(nrm(l.name).includes(bn)||bn.includes(nrm(l.name))));
+  if(!hit&&(bn||ba))hit=LOCS.find(l=>FIN(l.lat)&&FIN(l.lng)&&(nrm(l.name)===bn||(nrm(l.name).length>=5&&(bn.includes(nrm(l.name))||nrm(l.name).includes(bn)))||(ba.length>=5&&nrm(l.city).includes(ba))));
+  if(!hit&&bn){
+   for(const d of(t.days||[])){
+    hit=(d.stops||[]).find(s=>FIN(s.lat)&&FIN(s.lng)&&(nrm(s.name).includes(bn)||bn.includes(nrm(s.name))));
+    if(hit)break;
+   }
+  }
+  return hit;
+ };
+ const day=(t.days||[]).find(d=>d.date===date);
+ if(day?.lodging){
+  const hit=findLoc(day.lodging,day.lodgingAddr,day.lodgingLocId);
+  return{name:day.lodging,address:day.lodgingAddr||hit?.city||'',locId:hit?.id||day.lodgingLocId||'',lat:hit?.lat,lng:hit?.lng,ok:!!hit,source:'day'};
+ }
+ const all=(t.bookings||[]).filter(b=>b.category==='lodging');
+ const bk=all.filter(b=>b.date).sort((a,b)=>a.date.localeCompare(b.date));
+ let cur=null;
+ for(let i=0;i<bk.length;i++){
+  const b=bk[i],nx=bk[i+1],nn=(String(b.notes||'').match(/(\d+)\s*night/i)||[])[1];
+  if(nx){
+   let end=nx.date;
+   if(nn&&aD(b.date,+nn)<end)end=aD(b.date,+nn);
+   if(b.date<=date&&date<end){cur=b;break}
+  }else{
+   const end=nn?aD(b.date,+nn):t.end;
+   if(b.date<=date&&date<=end){cur=b;break}
+  }
+ }
+ if(!cur)cur=all.find(b=>!b.date)||null;
+ if(!cur)return null;
+ const hit=findLoc(cur.name,cur.address,'');
+ return{name:cur.name,address:cur.address||hit?.city||'',locId:hit?.id||'',lat:hit?.lat,lng:hit?.lng,ok:!!hit,source:'booking'};
+}
+function dayLodging(t,day){
+ if(!t||!day)return null;
+ if(day.lodging){
+  const loc=day.lodgingLocId?LDB.get(day.lodgingLocId):LOCS.find(l=>l.name.toLowerCase()===day.lodging.toLowerCase());
+  return{name:day.lodging,address:day.lodgingAddr||loc?.city||'',locationId:day.lodgingLocId||loc?.id||'',source:'day'};
+ }
+ const h=hotelForDay(t,day.date);
+ return h?{name:h.name,address:h.address||'',locationId:h.locId||'',source:'booking'}:null;
+}
+function locDayFor(t,loc){
+ if(!t||!loc)return null;
+ const nm=String(loc.name||'').toLowerCase();
+ for(let i=0;i<(t.days||[]).length;i++){
+  const d=t.days[i];
+  if((d.stops||[]).some(s=>s.locationId===loc.id||(nm&&String(s.name||'').toLowerCase()===nm)))return{dayIndex:i,date:d.date};
+ }
+ return null;
+}
+function distDir(h,l,u){
+ if(!h||!h.ok||!FIN(l.lat)||!FIN(l.lng))return '';
+ const km=RL.hav(h.lat,h.lng,l.lat,l.lng),r=M.PI/180,y=M.sin((l.lng-h.lng)*r)*M.cos(l.lat*r),x=M.cos(h.lat*r)*M.sin(l.lat*r)-M.sin(h.lat*r)*M.cos(l.lat*r)*M.cos((l.lng-h.lng)*r),b=(M.atan2(y,x)/r+360)%360;
+ const idx=M.round(b/45)%8,dirs=['N','NE','E','SE','S','SW','W','NW'],arrows=['↑','↗','→','↘','↓','↙','←','↖'];
+ if(km<0.05)return `Booked hotel (${h.name})`;
+ const d=im(u)?(km/KM_MI):km,unit=im(u)?'mi':'km';
+ return `${arrows[idx]} ${d<10?d.toFixed(1):M.round(d)} ${unit} ${dirs[idx]} of ${h.name}`;
+}
 function renderLocs(m){
  const st=LDB.stats();
  const fIn=h('input',{type:'file',accept:'.json,application/json',style:{display:'none'},on:{change:e=>{const f=e.target.files?.[0];if(!f)return;if(f.size>MAX_LOC_JSON){tst('Rejected: > 50 MB limit.');e.target.value='';return}const r=new FileReader();r.onload=()=>doImportLocs(String(r.result||''));r.onerror=()=>tst('Read failed.');r.readAsText(f);e.target.value=''}}});
@@ -2495,40 +2597,48 @@ function renderLocs(m){
   h('button.menu-item',{type:'button',role:'menuitem',on:{click:()=>{closeMenus();fIn.click()}}},'Import JSON')
  );
  m.appendChild(sh('Locations Database',`${st.count} locations · ${st.images} base64 images · ${fmtBytes(st.bytes)}.`,rw(
-  btn('+ New Location',()=>{ui.newLoc=true;ui.edLocId=null;render()},'bp'),
+  btn('+ New Location',()=>{openLocFormDlg(null,true)},'bp'),
   dv('menu-wrap',lTrg,lPop),
   fIn
  )));
  if(ldbErr)m.appendChild(h('div.bn.bn-w.bn0',{role:'alert'},ldbErr));
  if(!ldbReady){m.appendChild(sec('Loading Local Database…',pmu('Opening IndexedDB…')));return}
- if(ui.newLoc)m.appendChild(locForm(null,true));
- else if(ui.edLocId){const l=LDB.get(ui.edLocId);if(l)m.appendChild(locForm(l,false))}
  const qIn=ti('Search name, city, tags, notes…',ui.locQ,100);
  const regs=[...new Set(LOCS.map(l=>l.stateCode).filter(Boolean))].sort();
+ const lt=ST.trip(),uu0=un();
+ if(lt&&ui.locDay!=='auto'&&ui.locDay!==''&&!(lt.days||[]).some(d=>d.date===ui.locDay))ui.locDay='auto';
+ const dSel=lt?sel([['auto','Stay day: Auto (by schedule / Day 1)'],['','Stay day: Off'],...(lt.days||[]).map((d,i)=>{const dh=hotelForDay(lt,d.date);return[d.date,`Day ${i+1} (${fD(d.date,uu0)})${dh?' — '+dh.name:''}`]})],ui.locDay,v=>{ui.locDay=v;drawList()}):null;
  const rSel=sel([['all','All Regions'],...regs.map(c=>[c,`${c} — ${RF.sm[c]?.name||c}`])],ui.locReg,v=>{ui.locReg=v;drawList()});
- m.appendChild(dv('card.st',rw(dv('f1',qIn),h('div',{style:{width:'220px'}},rSel)),chp([['all',`All (${LOCS.length})`],...LOC_CATS.map(c=>[c,`${cap(c)} (${LOCS.filter(l=>l.category===c).length})`])],ui.locCat,c=>{ui.locCat=c;render()})));
+ m.appendChild(dv('card.st',rw(dv('f1',qIn),h('div',{style:{width:'220px'}},rSel),dSel?h('div',{style:{width:'220px'}},dSel):null),chp([['all',`All (${LOCS.length})`],...LOC_CATS.map(c=>[c,`${cap(c)} (${LOCS.filter(l=>l.category===c).length})`])],ui.locCat,c=>{ui.locCat=c;render()})));
  const listWrap=dv('st');m.appendChild(listWrap);
  const drawList=()=>{
   clr(listWrap);
   const q=ui.locQ.trim().toLowerCase();
   const vis=LOCS.filter(l=>(ui.locCat==='all'||l.category===ui.locCat)&&(ui.locReg==='all'||l.stateCode===ui.locReg)&&(!q||[l.name,l.city,l.notes,l.stateCode,...l.tags,...(l.instagram||[]).map(v=>v.title),...(l.youtube||[]).map(v=>v.title)].join(' ').toLowerCase().includes(q)));
   if(!vis.length){
-   listWrap.appendChild(sec(LOCS.length?'No matching locations':'Locations Database is Empty',h('p.mu',LOCS.length?'Try clearing your search or category filter.':'Add saved places with multiple base64 photos, trail maps, hours, and offline notes — then insert them into any trip itinerary.'),!LOCS.length?rw(btn('+ New Location',()=>{ui.newLoc=true;render()},'bp'),btn('Load Sample Locations',async()=>{await LDB.merge(smpLocs());tst('Loaded sample locations.');render()})):null));
+   listWrap.appendChild(sec(LOCS.length?'No matching locations':'Locations Database is Empty',h('p.mu',LOCS.length?'Try clearing your search or category filter.':'Add saved places with multiple base64 photos, trail maps, hours, and offline notes — then insert them into any trip itinerary.'),!LOCS.length?rw(btn('+ New Location',()=>{openLocFormDlg(null,true)},'bp'),btn('Load Sample Locations',async()=>{await LDB.merge(smpLocs());tst('Loaded sample locations.');render()})):null));
    return;
+  }
+  const isAuto=ui.locDay==='auto',hot=lt&&ui.locDay?(isAuto?hotelForDay(lt,lt.days?.[0]?.date||lt.start):hotelForDay(lt,ui.locDay)):null,uu=un();
+  if(lt&&ui.locDay){
+   if(!isAuto&&!hot)listWrap.appendChild(h('div.bn.bn-w.bn0',{role:'status'},'No lodging booking covers that day. Add one under Bookings.'));
+   else if(hot&&!hot.ok)listWrap.appendChild(h('div.bn.bn-w.bn0',{role:'status'},`Can't place "${hot.name}" on the map: add it as a Locations entry (category Lodging) with coordinates.`));
   }
   listWrap.appendChild(g2(...vis.map(l=>{
    const imgs=l.assets.filter(a=>a.type==='image'),addr=[l.city,l.stateCode&&RF.sm[l.stateCode]?.name].filter(Boolean).join(' · '),addrCopy=[l.city,l.stateCode&&RF.sm[l.stateCode]?.name].filter(Boolean).join(', ');
+   const sched=lt&&isAuto?locDayFor(lt,l):null,hotL=isAuto?(sched?hotelForDay(lt,sched.date):hot):hot,dd=distDir(hotL,l,uu),lbl=dd?(sched?`Day ${sched.dayIndex+1} · ${dd}`:dd):'';
    return h('article.card.st',
     rb(h('div',h('h3',l.name),addr?h('div.sm.mu',{style:{display:'flex',alignItems:'center',gap:'.35rem',flexWrap:'wrap'}},h('span',addr),h('button',{type:'button','aria-label':'Copy address',title:`Copy ${addrCopy}`,style:{border:'0',background:'transparent',boxShadow:'none',padding:'2px',minHeight:'0',color:'var(--d-text)',display:'inline-flex',alignItems:'center',justifyContent:'center',flexShrink:'0',cursor:'pointer'},on:{click:()=>copyTxt(addrCopy)}},copyIcon())):dv('sm.mu','No region set')),rw(bdg(cap(l.category),'accent'),bdg(`${imgs.length} img${imgs.length===1?'':'s'}`,imgs.length?'ok':'muted'))),
     dv('loc-body',
      imgs.length?dv('loc-strip',...imgs.slice(0,5).map(a=>h('img',{src:a.dataUrl,alt:a.name,title:a.name,on:{click:()=>openImgLightbox(l,a.id)}})),imgs.length>5?bdg(`+${imgs.length-5} more`,'info'):null):null,
      locVidBtns(l),
+     lbl?h('div.sm.mn',{style:{fontWeight:'700'}},lbl):null,
      l.notes?h('p.sm.loc-desc',l.notes.length>180?l.notes.slice(0,180)+'…':l.notes):null
     ),
     pwB([l.name,l.notes,...l.assets.map(a=>(a.name||'')+' '+(a.caption||a.body||''))]),
     rw(
      btn('View',()=>openLocAssetsDlg(l),'bsm'),
-     btn('Edit',()=>{ui.edLocId=l.id;ui.newLoc=false;render()},'bsm bp'),
+     btn('Edit',()=>{openLocFormDlg(l,false)},'bsm bp'),
      ST.trip()?btn('+ To Plan',()=>addLocToItinDlg(l),'bsm'):null,
      btn('Delete',()=>cf('Delete Location',`Delete "${l.name}" and its ${l.assets.length} asset(s)?`,'Delete',async()=>{await LDB.del(l.id);tst('Deleted location.');render()}),'bsm bdg-btn')
     )
@@ -2718,7 +2828,7 @@ function stopDlg(t,day,st,defBlock='morning',defStartMin=null){
    lDd.hidden=false;lIn.setAttribute('aria-expanded','true');
   };
   const open=()=>{if(picked){lIn.value='';picked=false}drawDD()};
-  on(lIn,'focus',open);on(lIn,'click',open);
+  on(lIn,'click',open);
   on(lIn,'input',()=>{picked=false;if(!lIn.value.trim())locId='';drawDD()});
   on(lIn,'blur',()=>setTimeout(close,120));
   on(lIn,'keydown',e=>{
@@ -2732,10 +2842,210 @@ function stopDlg(t,day,st,defBlock='morning',defStartMin=null){
  })();
  dlg(`${ed?'Edit':'Add'} Stop — ${day.date}`,[locPick,g2(fld('Name',nm),fld('Block',bk),fld('Start Time',stT),fld('Duration (m)',mn),fld('Transit (m)',tr),fld('Opens',op),fld('Closes',cl),fld('Lat',la),fld('Lng',ln)),fld('Closed Weekdays / Dates',cd),rw(h('label.cki',bo,'Booking required'),h('label.cki',ou,'Outdoor (daylight check)'),h('label.cki',df,'Dog friendly'))],[{l:'Cancel'},{l:ed?'Save':'Add',c:'bp',fn:()=>{const name=cln(nm.value,120);if(!name){tst('Enter stop name.');return false}const sm=pHM(stT.value);const c=SC.sStop({id:ed?st.id:uid('st'),name,block:sm!==null?blkForMin(sm):bk.value,startMin:sm,minutes:+mn.value,transitMin:tr.value===''?null:+tr.value,open:op.value,close:cl.value,closedDates:cd.value,lat:la.value===''?null:+la.value,lng:ln.value===''?null:+ln.value,booking:bo.checked,outdoor:ou.checked,dogFriendly:df.checked,locationId:locId});if(ed){const i=day.stops.findIndex(x=>x.id===st.id);if(i>=0)day.stops[i]=c}else day.stops.push(c);go()}}]);
 }
+function lodgingDlg(t,day,di){
+ const u=un(),opts=[['','— Custom / Select saved lodging —']],cands=[];
+ const seen=new Set();
+ for(const b of(t.bookings||[])){
+  if(b.category!=='lodging'||!b.name)continue;
+  const k=b.name.toLowerCase();if(seen.has(k))continue;seen.add(k);
+  const idx=cands.length;cands.push({name:b.name,address:b.address||'',locId:''});
+  opts.push([String(idx),`Booking: ${b.name}${b.address?' ('+b.address+')':''}`]);
+ }
+ for(const l of LOCS){
+  if(l.category!=='lodging')continue;
+  const k=l.name.toLowerCase();if(seen.has(k))continue;seen.add(k);
+  const idx=cands.length;cands.push({name:l.name,address:l.city||'',locId:l.id});
+  opts.push([String(idx),`Location: ${l.name}${l.city?' ('+l.city+')':''}`]);
+ }
+ for(const d of(t.days||[])){
+  if(!d.lodging)continue;
+  const k=d.lodging.toLowerCase();if(seen.has(k))continue;seen.add(k);
+  const idx=cands.length;cands.push({name:d.lodging,address:d.lodgingAddr||'',locId:d.lodgingLocId||''});
+  opts.push([String(idx),`Trip stay: ${d.lodging}${d.lodgingAddr?' ('+d.lodgingAddr+')':''}`]);
+ }
+ let locId=day.lodgingLocId||'';
+ const cur=dayLodging(t,day);
+ const nm=ti('e.g. Pinnacle Hotel at the Pier',day.lodging||cur?.name||'',120),ad=ti('Street address or neighborhood',day.lodgingAddr||cur?.address||'',200),allC=cbx(false);
+ const pickS=opts.length>1?fld('Quick Pick (Bookings / Saved Lodging)',sel(opts,'',v=>{
+  if(v==='')return;
+  const c=cands[+v];if(!c)return;
+  nm.value=c.name;ad.value=c.address;locId=c.locId||'';
+ })):null;
+ dlg(`Night ${di+1} Lodging — ${fD(day.date,u)}`,[
+  pickS,
+  fld('Hotel / Lodging Name',nm),
+  fld('Address / Area',ad),
+  rw(h('label.cki',allC,'Apply to all nights of this trip'))
+ ],[
+  {l:'Cancel'},
+  ...(day.lodging?[{l:'Clear',c:'bdg-btn',fn:()=>{day.lodging='';day.lodgingAddr='';day.lodgingLocId='';tst(`Cleared Day ${di+1} lodging override.`);go()}}]:[]),
+  {l:'Save Lodging',c:'bp',fn:()=>{
+   const name=cln(nm.value,120);if(!name){tst('Enter a lodging name.');return false}
+   const addr=cln(ad.value,200);
+   const list=allC.checked?(t.days||[]):[day];
+   for(const d of list){d.lodging=name;d.lodgingAddr=addr;d.lodgingLocId=locId}
+   tst(allC.checked?`Saved "${name}" for all ${list.length} nights.`:`Saved lodging for Night ${di+1}.`);
+   go();
+  }}
+ ]);
+}
+function buildPlannerHourlyGrid(t,u,s0,td){
+ if(!t.days.length)return crd(pmu('No days in this trip.'));
+ if(ui.itinDay!=='all'&&!t.days[+ui.itinDay])ui.itinDay='all';
+ const CAL_START=360,CAL_END=1380,SLOT_MIN=30,SLOT_H=22,SLOTS=(CAL_END-CAL_START)/SLOT_MIN;
+ const blkOrd=O.fromEntries(RF.blks.map((b,i)=>[b.id,i]));
+ const blkDef={morning:480,afternoon:720,evening:1050};
+ const resolveDayEvs=day=>{
+  const cur={morning:480,afternoon:720,evening:1050};
+  const list=day.stops.map((s,oi)=>{
+   let start;
+   if(FIN(s.startMin))start=s.startMin;
+   else{const b=s.block in blkDef?s.block:'morning';start=cur[b];cur[b]+=M.max(30,M.ceil((s.minutes||60)/30)*30)}
+   const dur=M.max(30,s.minutes||60);
+   return{s,oi,start,end:start+dur};
+  }).sort((a,b)=>a.start-b.start||(b.end-b.start)-(a.end-a.start)||a.oi-b.oi);
+  for(let i=0;i<list.length;){
+   let j=i+1,maxE=list[i].end;
+   while(j<list.length&&list[j].start<maxE){maxE=M.max(maxE,list[j].end);j++}
+   const cols=[];
+   for(let k=i;k<j;k++){
+    let placed=-1;
+    for(let c=0;c<cols.length;c++)if(cols[c]<=list[k].start){placed=c;cols[c]=list[k].end;break}
+    if(placed<0){placed=cols.length;cols.push(list[k].end)}
+    list[k].colIdx=placed;
+   }
+   for(let k=i;k<j;k++)list[k].colTotal=cols.length;
+   i=j;
+  }
+  return list;
+ };
+ const entries=ui.itinDay==='all'?t.days.map((day,di)=>({day,di})):[{day:t.days[+ui.itinDay],di:+ui.itinDay}];
+ let dragEv=null,vscroll=null;
+ const grid=dv('wk-grid');
+ const colMinW=entries.length===1?320:185;
+ grid.style.gridTemplateColumns=`56px repeat(${entries.length},minmax(${colMinW}px,1fr))`;
+ grid.style.minWidth=`${56+entries.length*colMinW}px`;
+ const moveEv=(stop,fromDay,toDay,targetMin)=>{
+  if(vscroll)ui.itinScroll=vscroll.scrollTop;
+  if(fromDay!==toDay){fromDay.stops=rm(fromDay.stops,stop.id);toDay.stops.push(stop)}
+  stop.startMin=targetMin;stop.block=blkForMin(targetMin);
+  toDay.stops.sort((a,b)=>(FIN(a.startMin)?a.startMin:blkDef[a.block]??9999)-(FIN(b.startMin)?b.startMin:blkDef[b.block]??9999)||(blkOrd[a.block]??9)-(blkOrd[b.block]??9));
+  go();
+ };
+ grid.appendChild(dv('wk-hdr-cell.wk-hdr-corner','30m'));
+ const warns=[];
+ const colsInfo=entries.map(({day,di})=>{
+  const p=pYMD(day.date),dw=dow(day.date),dowLbl=dw>=0?DAYS[dw]:'',dtLbl=p?`${MONS[p.m-1]} ${p.d}`:day.date;
+  const an=RL.dayAn(day,t,s0),km=RL.routeKm(day.stops),cc=day.stops.filter(s=>FIN(s.lat)&&FIN(s.lng)).length,isToday=day.date===td;
+  for(const w of an.w)warns.push({di,w});
+  const tip=[an.sun&&!an.sun.polar?`Sun ${fT(an.sun.sr,u)}–${fT(an.sun.ss,u)}`:null,...an.hol.map(x=>x.name),...an.cls.map(x=>'Closed: '+x.name)].filter(Boolean).join(' · ');
+  grid.appendChild(h('div',{className:'wk-hdr-cell in-trip',title:tip},
+   h('div',{style:{minWidth:'0'}},
+    dv('wk-dow',`Day ${di+1}${dowLbl?' · '+dowLbl:''}`),
+    dv('wk-dt',dtLbl),
+    dv('sm.mu',{style:{fontSize:'.62rem',lineHeight:'1.15',marginTop:'1px'}},`${day.stops.length} · ${an.pMin}m${km>0?' · '+U.fD(km,u):''}`)
+   ),
+   rw(
+    isToday?bdg('Today','ok'):null,
+    an.hol.length?bdg('Hol','warn'):null,
+    an.cls.length?bdg('Cls','danger'):null,
+    cc>=3?btn('⚡',e=>{e.preventDefault();e.stopPropagation();if(vscroll)ui.itinScroll=vscroll.scrollTop;const r=RL.optRoute(day.stops);day.stops=r.ordered;tst(r.changed?`Saved ~${U.fD(M.max(0,r.before-r.after),u)}`:'Already optimal.');go()},'bgh bsm',{title:`Optimize Day ${di+1} route`,'aria-label':`Optimize Day ${di+1} route`,style:{padding:'.04rem .26rem',minHeight:'18px',fontSize:'.7rem'}}):null,
+    btn('+',e=>{e.preventDefault();e.stopPropagation();if(vscroll)ui.itinScroll=vscroll.scrollTop;stopDlg(t,day,null)},'bgh bsm',{title:`Add stop on Day ${di+1}`,'aria-label':`Add stop on ${day.date}`,style:{padding:'.04rem .26rem',minHeight:'18px',fontSize:'.72rem'}})
+   )
+  ));
+  return{day,di,an};
+ });
+ grid.appendChild(h('div',{className:'wk-stay-row',style:{position:'sticky',left:'0',zIndex:'10',justifyContent:'center',fontFamily:'var(--d-font-mono)',fontSize:'.56rem',fontWeight:'700',textTransform:'uppercase',color:'var(--d-muted)'}},'Stay'));
+ for(const info of colsInfo){
+  const dl=dayLodging(t,info.day);
+  grid.appendChild(dv('wk-stay-row',
+   h('button',{type:'button',className:'wk-stay-btn'+(dl?'':' empty'),title:dl?`${dl.name}${dl.address?' · '+dl.address:''} (${dl.source==='booking'?'from Bookings':'night stay'}) — Click to change`:`Set lodging for Night ${info.di+1}`,on:{click:e=>{e.preventDefault();e.stopPropagation();if(vscroll)ui.itinScroll=vscroll.scrollTop;lodgingDlg(t,info.day,info.di)}}},dl?`🏨 ${dl.name}`:'+ Set lodging')
+  ));
+ }
+ const timeCol=dv('wk-time-col');
+ for(let si=0;si<SLOTS;si++){
+  const min=CAL_START+si*SLOT_MIN,isHalf=min%60!==0;
+  timeCol.appendChild(dv('wk-time-lbl'+(isHalf?'.half':''),isHalf?':30':fT(min,u).replace(':00','')));
+ }
+ grid.appendChild(timeCol);
+ for(const info of colsInfo){
+  const col=dv('wk-col.in-trip'),day=info.day;
+  for(let si=0;si<SLOTS;si++){
+   const min=CAL_START+si*SLOT_MIN,isHalf=min%60!==0,isBlk=min===720||min===1050,tLbl=fT(min,u);
+   const slot=h('div',{className:'wk-slot'+(isHalf?' half':'')+(isBlk?' blk-sep':''),'data-t':tLbl,title:`Click to add at ${tLbl} on Day ${info.di+1}`,on:{
+    dragover:e=>{if(!dragEv)return;e.preventDefault();if(e.dataTransfer)e.dataTransfer.dropEffect='move';slot.classList.add('drag-over')},
+    dragleave:()=>slot.classList.remove('drag-over'),
+    drop:e=>{e.preventDefault();slot.classList.remove('drag-over');grid.classList.remove('wk-dragging');if(dragEv)moveEv(dragEv.stop,dragEv.fromDay,day,min);dragEv=null},
+    click:()=>{if(vscroll)ui.itinScroll=vscroll.scrollTop;stopDlg(t,day,null,blkForMin(min),min)}
+   }});
+   col.appendChild(slot);
+  }
+  const layer=dv('wk-ev-layer'),evs=resolveDayEvs(day);
+  for(const ev of evs){
+   const s=ev.s,dispS=M.max(CAL_START,M.min(CAL_END-SLOT_MIN,ev.start));
+   const topPx=((dispS-CAL_START)/SLOT_MIN)*SLOT_H;
+   const hPx=M.max(SLOT_H,((ev.end-ev.start)/SLOT_MIN)*SLOT_H)-2;
+   const isShort=(ev.end-ev.start)<=30;
+   const wPct=100/ev.colTotal,lPct=ev.colIdx*wPct;
+   const loc=s.locationId?LDB.get(s.locationId):LOCS.find(l=>l.name.toLowerCase()===s.name.toLowerCase());
+   const tags=[];
+   if(hPx>=42){
+    if(s.booking)tags.push(bdg('Booking','warn'));
+    if(s.outdoor)tags.push(bdg('Outdoor','ok'));
+    if(s.dogFriendly)tags.push(bdg('Dog','accent'));
+    if(s.transitMin!=null)tags.push(bdg(`+${s.transitMin}m`,'muted'));
+    if(loc&&loc.assets.length)tags.push(bdg(`Assets (${loc.assets.length})`,'info'));
+   }
+   const delBtn=h('button',{type:'button',className:'wk-ev-del',title:`Remove ${s.name}`,'aria-label':`Remove ${s.name}`,on:{click:e=>{e.stopPropagation();if(vscroll)ui.itinScroll=vscroll.scrollTop;day.stops=rm(day.stops,s.id);go()}}},'×');
+   const evCard=h('div',{
+    role:'button',
+    tabindex:'0',
+    draggable:'true',
+    className:'wk-ev-abs blk-'+s.block+(isShort?' is-short':''),
+    title:`${s.name} · ${fT(ev.start,u)}–${fT(ev.end,u)} (${s.minutes}m)${s.open&&s.close?` · Open ${s.open}–${s.close}`:''}${s.closedDates?` · Closed: ${s.closedDates}`:''} — Drag to move or click to edit`,
+    style:{top:topPx+'px',height:hPx+'px',left:lPct+'%',width:`calc(${wPct}% - 2px)`},
+    on:{
+     click:e=>{e.stopPropagation();if(vscroll)ui.itinScroll=vscroll.scrollTop;stopDlg(t,day,s)},
+     keydown:e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();if(vscroll)ui.itinScroll=vscroll.scrollTop;stopDlg(t,day,s)}},
+     dragstart:e=>{
+      e.stopPropagation();dragEv={stop:s,fromDay:day};evCard.classList.add('dragging');
+      if(e.dataTransfer){e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',s.id)}catch(_){}}
+      requestAnimationFrame(()=>grid.classList.add('wk-dragging'));
+     },
+     dragend:()=>{
+      dragEv=null;evCard.classList.remove('dragging');grid.classList.remove('wk-dragging');
+      grid.querySelectorAll('.wk-slot.drag-over').forEach(x=>x.classList.remove('drag-over'));
+     }
+    }
+   },
+    ...(isShort
+     ?[dv('wk-ev-name',s.name),delBtn]
+     :[dv('wk-ev-top',h('span',`${fT(ev.start,u)}–${fT(ev.end,u)} (${s.minutes}m)`),delBtn),dv('wk-ev-name',s.name+(s.open&&s.close?` · ${s.open}–${s.close}`:'')),tags.length?dv('wk-ev-tags',...tags):null])
+   );
+   layer.appendChild(evCard);
+  }
+  col.appendChild(layer);
+  grid.appendChild(col);
+ }
+ vscroll=dv('wk-vscroll.itin-vscroll',grid);
+ on(vscroll,'scroll',()=>{ui.itinScroll=vscroll.scrollTop});
+ requestAnimationFrame(()=>{vscroll.scrollTop=ui.itinScroll!=null?ui.itinScroll:((450-CAL_START)/SLOT_MIN)*SLOT_H});
+ const dayChips=chp([['all',`All Days (${t.days.length})`],...t.days.map((d,i)=>[String(i),`Day ${i+1} (${fD(d.date,u)})`])],ui.itinDay,v=>{if(vscroll)ui.itinScroll=vscroll.scrollTop;ui.itinDay=v;render()});
+ return crd(
+  rb(h('div',h('h3.m0','Day-by-Day Hourly Schedule'),h('span.sm.mu','30-minute time slots · Morning / Afternoon / Evening color-coded')),dayChips),
+  warns.length?dv('st',{style:{gap:'.28rem'}},...warns.slice(0,6).map(x=>h('div',{className:'fi '+x.w.sev,style:{padding:'.32rem .55rem',fontSize:'.78rem'}},`Day ${x.di+1}: ${x.w.text}`))):null,
+  vscroll,
+  dv('sm.mu',{style:{fontSize:'.68rem'}},'Hour-by-hour schedule (30-min slots) · Drag stops across days & times · Click any slot to add · Click a stop to edit')
+ );
+}
 function renderItin(m){
  const t=ndT(m);if(!t)return;
  const u=un(),mCfg=mc(t),s0=RF.sm[t.states[0]]||RF.states[0],tz=RL.tzShifts(t.states,t.start),pc=RF.paces[t.pace]||RF.paces.balanced;
- apn(m,sh('Itinerary Planner',`Pace: ${pc.l} (<= ${pc.ms} stops/${pc.mm}m) · Mode: ${mCfg.l} · Sun & public holidays offline for ${s0.name}.`,btn('Export .ics',()=>{dl(RL.buildICS(t),SC.fname(t.name,'ics'),'text/calendar');tst('Exported .ics')},'bsm')),tz.shifts.length?dv('bn.bn-i.bn0',str('Time-Zone Shift: '),tz.shifts.join(' · ')):null);
+ const viewSeg=h('div.seg',{role:'group','aria-label':'Itinerary view mode'},
+  h('button',{type:'button','aria-pressed':String(ui.itinView!=='blocks'),on:{click:()=>{if(ui.itinView==='blocks'){ui.itinView='hourly';render()}}}},'Hourly'),
+  h('button',{type:'button','aria-pressed':String(ui.itinView==='blocks'),on:{click:()=>{if(ui.itinView!=='blocks'){ui.itinView='blocks';render()}}}},'Blocks')
+ );
+ apn(m,sh('Itinerary Planner',`Pace: ${pc.l} (<= ${pc.ms} stops/${pc.mm}m) · Mode: ${mCfg.l} · Sun & public holidays offline for ${s0.name}.`,rw(viewSeg,btn('Export .ics',()=>{dl(RL.buildICS(t),SC.fname(t.name,'ics'),'text/calendar');tst('Exported .ics')},'bsm'))),tz.shifts.length?dv('bn.bn-i.bn0',str('Time-Zone Shift: '),tz.shifts.join(' · ')):null);
  if(t.days.length){
   const tm=aD(tdy(),1);let di=t.days.findIndex(d=>d.date===tm);if(di<0)di=0;
   const idx=ui.nbI!=null&&t.days[ui.nbI]?ui.nbI:di,day=t.days[idx],an=RL.dayAn(day,t,s0),bks=day.stops.filter(s=>s.booking),co=t.packing.filter(p=>p.carryOnOnly&&!p.packed);
@@ -2745,6 +3055,10 @@ function renderItin(m){
  }
  const cD=di(t.start,{min:t.start,max:t.end}),cN=ti('Local closure/event');
  m.appendChild(sec('Local Closures',frm('row',()=>{const nm=cln(cN.value,100);if(nm&&isYMD(cD.value)){t.closures.push({id:uid('cl'),date:cD.value,name:nm});go()}},h('div',{style:{width:'155px'}},cD),dv('f1',cN),sb('+ Closure')),t.closures.length?rw(...t.closures.map(c=>h('span.ch',`${fD(c.date,u)}: ${c.name}`,xb(()=>{t.closures=rm(t.closures,c.id);go()},c.name)))):h('span.sm.mu','Public holidays auto-flagged; add local closures here.')));
+ if(ui.itinView!=='blocks'){
+  m.appendChild(buildPlannerHourlyGrid(t,u,s0,tdy()));
+  return;
+ }
  t.days.forEach((day,di)=>{
   const an=RL.dayAn(day,t,s0),km=RL.routeKm(day.stops),cc=day.stops.filter(s=>FIN(s.lat)&&FIN(s.lng)).length,body=dv('db');
   if(an.w.length)body.appendChild(h('div.st.mb',{style:{gap:'.28rem'}},...an.w.map(x=>h('div',{className:'fi '+x.sev,style:{padding:'.35rem .58rem',fontSize:'.8rem'}},x.text))));
@@ -2753,6 +3067,11 @@ function renderItin(m){
    body.appendChild(dv('bb',dv('bt',h('span',`${blk.l} (${fT(blk.s,u)}–${fT(blk.e,u)})`),btn('+ Add',()=>stopDlg(t,day,null,blk.id),'bgh bsm',{style:{fontSize:'.71rem',minHeight:'24px',padding:'.1rem .4rem'}})),
     ...(sts.length?sts.map(s=>{const gi=day.stops.indexOf(s),loc=s.locationId?LDB.get(s.locationId):LOCS.find(l=>l.name.toLowerCase()===s.name.toLowerCase());return dv('srw',dv('f1',rw(str(s.name),FIN(s.startMin)?bdg(fT(s.startMin,u),'accent'):null,bdg(s.minutes+'m'),s.open&&s.close?bdg(`${s.open}–${s.close}`,'info'):null,s.booking?bdg('Booking','warn'):null,s.outdoor?bdg('Outdoor','ok'):null,s.dogFriendly?bdg('Dog Friendly','accent'):null,loc&&loc.assets.length?btn(`Assets (${loc.assets.length})`,()=>openLocAssetsDlg(loc),'bsm'):null,s.transitMin!=null?h('span.sm.mu',`(${s.transitMin}m)`):null),s.closedDates||FIN(s.lat)?dv('sm.mu',[s.closedDates&&`Closed: ${s.closedDates}`,FIN(s.lat)&&`${s.lat.toFixed(4)}, ${s.lng.toFixed(4)}`].filter(Boolean).join(' · ')):null),rw(gi>0?btn('↑',()=>{[day.stops[gi-1],day.stops[gi]]=[day.stops[gi],day.stops[gi-1]];go()},'bgh bsm',{'aria-label':'Move up'}):null,gi<day.stops.length-1?btn('↓',()=>{[day.stops[gi+1],day.stops[gi]]=[day.stops[gi],day.stops[gi+1]];go()},'bgh bsm',{'aria-label':'Move down'}):null,btn('Edit',()=>stopDlg(t,day,s),'bsm'),xb(()=>{day.stops=rm(day.stops,s.id);go()},s.name)))}):[dv('sm.mu','Open block.')])));
   }
+  const dl=dayLodging(t,day);
+  body.appendChild(dv('bb',
+   dv('bt',h('span','Night Lodging'),btn(dl?'Change':'+ Set Lodging',()=>lodgingDlg(t,day,di),'bgh bsm',{style:{fontSize:'.71rem',minHeight:'24px',padding:'.1rem .4rem'}})),
+   dl?dv('srw',dv('f1',rw(str(dl.name),dl.source==='booking'?bdg('From Booking','info'):bdg('Night Stay','accent')),dl.address?dv('sm.mu',dl.address):null)):dv('sm.mu','No lodging set for this night.')
+  ));
   m.appendChild(h('article.dc',dv('dh',h('div',str(`Day ${di+1} — ${fDN(day.date,u)}`),dv('row.sm',an.sun&&!an.sun.polar?h('span.mu',`Sun ${fT(an.sun.sr,u)}–${fT(an.sun.ss,u)} (${M.floor(an.sun.len/60)}h ${an.sun.len%60}m)`):null,...an.hol.map(x=>bdg(x.name,'warn')),...an.cls.map(x=>bdg('Closed: '+x.name,'danger')))),
    dv('row.sm',bdg(`${day.stops.length} stops · ${an.pMin}m${an.tMin?`+${an.tMin}m`:''}`,an.ov?'warn':'muted'),km>0?bdg(U.fD(km,u),'info'):null,h('label.row.sm.mu','Flex(m):',inp('number',day.bufferMin||0,v=>{day.bufferMin=rC(v,0,480,60);go()},{min:'0',max:'480',step:'15','aria-label':`Flex Day ${di+1}`,style:{width:'66px',minHeight:'28px',padding:'.12rem .3rem'}})),cc>=3?btn('Optimize Route',()=>{const r=RL.optRoute(day.stops);day.stops=r.ordered;tst(r.changed?`Saved ~${U.fD(M.max(0,r.before-r.after),u)}`:'Already optimal.');go()},'bsm'):null,btn('+ Stop',()=>stopDlg(t,day,null),'bsm bp'))),body));
  });
@@ -2833,7 +3152,8 @@ function renderData(m){
    sec('Export & Print',rw(btn('Export All Trips (JSON)',()=>{dl(J.stringify(S,null,2),SC.fname('rc-travel-'+tdy(),'json'),'application/json');tst('Exported backup.')},'bp'),btn('Export Locations DB (JSON)',()=>{dl(J.stringify({schema:1,locations:LOCS},null,2),SC.fname('rc-travel-locations-'+tdy(),'json'),'application/json');tst('Exported locations DB.')},'',{disabled:!LOCS.length}),btn('Export Active Trip',()=>{if(t){dl(J.stringify({schema:1,singleTrip:true,trip:t},null,2),SC.fname(t.name,'json'),'application/json');tst('Exported trip.')}},'',{disabled:!t}),btn('Export Bookings (JSON)',()=>{if(t)exportBookingsJson(t)},'',{disabled:!t||!(t.bookings&&t.bookings.length)}),btn('Export Calendar (.ics)',()=>{if(t){dl(RL.buildICS(t),SC.fname(t.name,'ics'),'text/calendar');tst('Exported .ics')}},'',{disabled:!t}),btn('Print Trip Dossier',()=>{if(t){rPr(t);window.print()}},'',{disabled:!t}))),
    sec('Import JSON Backups',fld('Trips Backup JSON (max 2 MB)',fIn),fld('Paste Trips JSON',pa),rw(btn('Validate & Import Pasted',()=>pa.value.trim()?doImport(pa.value):tst('Paste JSON first.'),'bp bsm')),fld('Bookings JSON (max 2 MB)',bkIn),fld('Locations DB JSON (max 50 MB)',lfIn))
   ),
-  crd({style:{borderColor:'var(--dg)'}},h('h3',{style:{color:'var(--dg)'}},'Danger Zone'),rw(t?btn(`Delete "${t.name}"`,()=>delTrip(t),'bdg-btn'):null,LOCS.length?btn('Delete Location .db',()=>cf('Wipe Locations DB',`Remove ALL ${LOCS.length} location(s) and their image assets from IndexedDB?`,'Wipe Locations',async()=>{await LDB.clear();tst('Locations DB wiped.');render()}),'bdg-btn'):null,btn('Delete Trip .db',()=>cf('Wipe All Data','Remove ALL trips, templates, traveler metadata & settings from this browser?','Wipe All',()=>{try{localStorage.removeItem(SKEY)}catch(_){}S=SC.sState({trips:[]});ui.tab='trips';tst('All trip data wiped.');go()}),'bdg-btn')))
+  crd({style:{borderColor:'var(--dg)'}},h('h3',{style:{color:'var(--dg)'}},'Danger Zone'),rw(t?btn(`Delete "${t.name}"`,()=>delTrip(t),'bdg-btn'):null,LOCS.length?btn('Delete Location .db',()=>cf('Wipe Locations DB',`Remove ALL ${LOCS.length} location(s) and their image assets from IndexedDB?`,'Wipe Locations',async()=>{await LDB.clear();tst('Locations DB wiped.');render()}),'bdg-btn'):null,btn('Delete Trip .db',()=>cf('Wipe All Data','Remove ALL trips, templates, traveler metadata & settings from this browser?','Wipe All',()=>{try{localStorage.removeItem(SKEY)}catch(_){}S=SC.sState({trips:[]});ui.tab='trips';tst('All trip data wiped.');go()}),'bdg-btn'))),
+  testOkTitle?h('div',{style:{display:'flex',justifyContent:'flex-end'}},h('img',{id:'test-badge',className:'tbdg',src:TEST_OK_ICON,width:'24',height:'24',alt:testOkTitle,title:testOkTitle})):null
  );
 }
 
@@ -2850,17 +3170,18 @@ function buildPdf(t){
  gap(8);
  if(r.flags.length){add('RISK FLAGS','F2',11,16,80);for(const f of r.flags)add(`[${f.sev.toUpperCase()}] ${f.t}: ${f.why}`);gap(8)}
  add('ITINERARY','F2',11,16,80);
- t.days.forEach((d,i)=>{const an=RL.dayAn(d,t,s0);add(`Day ${i+1}: ${fDN(d.date,u)}${an.sun&&!an.sun.polar?` (Sun ${fT(an.sun.sr,u)}-${fT(an.sun.ss,u)})`:''}`,'F2',10,14,86);if(d.stops.length)for(const s of d.stops){const n=[s.open&&s.close&&`${s.open}-${s.close}`,s.booking&&'Booking',s.outdoor&&'Outdoor',s.dogFriendly&&'Dog Friendly'].filter(Boolean).join(' | ');add(`  - [${s.block}] ${s.name} (${s.minutes}m)${n?' - '+n:''}`)}else add('  Flexible day.');gap(4)});
+ t.days.forEach((d,i)=>{const an=RL.dayAn(d,t,s0),dl=dayLodging(t,d);add(`Day ${i+1}: ${fDN(d.date,u)}${an.sun&&!an.sun.polar?` (Sun ${fT(an.sun.sr,u)}-${fT(an.sun.ss,u)})`:''}`,'F2',10,14,86);if(d.stops.length)for(const s of d.stops){const n=[s.open&&s.close&&`${s.open}-${s.close}`,s.booking&&'Booking',s.outdoor&&'Outdoor',s.dogFriendly&&'Dog Friendly'].filter(Boolean).join(' | ');add(`  - [${s.block}] ${s.name} (${s.minutes}m)${n?' - '+n:''}`)}else add('  Flexible day.');add(`  Night Lodging: ${dl?dl.name+(dl.address?' ('+dl.address+')':''):'Not set'}`);gap(4)});
  gap(6);add('PACKING LIST','F2',11,16,80);
  for(const p of t.packing)add(`${p.packed?'[x]':'[ ]'} ${p.name}${p.qty>1?` x${p.qty}`:''}${p.ml>0?` (${U.fmtV(p.ml,u)}, ${p.bag==='checked'?mCfg.altBag:mCfg.bag})`:''}`);
  gap(8);add('CHECKLIST & NOTES','F2',11,16,80);
  for(const c of t.checklist)add(`${c.done?'[x]':'[ ]'} [${fD(aD(t.start,c.dueOffsetDays||0),u)}] ${c.title}`);
  for(const n of t.notes)add(`${n.title}: ${n.body}`);
  const pages=[];let cur=[],y=748;
- for(const it of lines){if(y-it.ld<46){pages.push(cur);cur=[];y=748}if(it.l)cur.push(`BT /${it.f} ${it.sz} Tf 48 ${y} Td (${esc(it.l)}) Tj ET`);y-=it.ld}
+ const PG='0.933 0.953 0.918 rg 0 0 612 792 re f 0.693 0.611 0.147 rg 0 780 612 12 re f 0.573 0.790 0.370 rg 0 777 612 3 re f';
+ for(const it of lines){if(y-it.ld<46){pages.push(cur);cur=[];y=748}if(it.l)cur.push(`${it.f==='F2'&&it.sz===11?'0.693 0.611 0.147':'0.122 0.165 0.110'} rg BT /${it.f} ${it.sz} Tf 48 ${y} Td (${esc(it.l)}) Tj ET`);y-=it.ld}
  if(cur.length||!pages.length)pages.push(cur);
- const objs=['<< /Type /Catalog /Pages 2 0 R >>','','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>'],kids=[];
- for(const pg of pages){const st=pg.join('\n'),sid=objs.length+1,pid=sid+1;objs.push(`<< /Length ${st.length} >>\nstream\n${st}\nendstream`);objs.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${sid} 0 R >>`);kids.push(`${pid} 0 R`)}
+ const objs=['<< /Type /Catalog /Pages 2 0 R >>','','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>','<< /Type /Font /Subtype /Type1 /BaseFont /Times-Bold >>'],kids=[];
+ for(const pg of pages){const st=PG+'\n'+pg.join('\n'),sid=objs.length+1,pid=sid+1;objs.push(`<< /Length ${st.length} >>\nstream\n${st}\nendstream`);objs.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${sid} 0 R >>`);kids.push(`${pid} 0 R`)}
  objs[1]=`<< /Type /Pages /Kids [${kids.join(' ')}] /Count ${kids.length} >>`;
  let pdf='%PDF-1.4\n';const offs=[0];
  objs.forEach((o,i)=>{offs.push(pdf.length);pdf+=`${i+1} 0 obj\n${o}\nendobj\n`});
@@ -3387,6 +3708,9 @@ async function exportTripPresentation(t){
  }
 }
 
+// New Urbanism style (new-urbanism-SKILL.md) palette/fonts for .pptx
+const XP={'002856':'1F2A1C','001D40':'2E3D2A','0072CE':'B19C25','60A5FA':'92C95E','B45309':'B19C25','1E4976':'4A6044','0F172A':'1F2A1C','1E293B':'1F2A1C','334155':'1F2A1C','475569':'667561','94A3B8':'A9B8A3','CBD5E1':'C9D4C3','E2E8F0':'C9D4C3','EEF2F7':'EEF3EA','F5F7FA':'EEF3EA','F8FAFC':'FAFCF7','FFFFFF':'FAFCF7'},xc=c=>XP[c]||c;
+const xf=sz=>sz>=1600?'Playfair Display':'Inter';
 // Trip PowerPoint (.pptx) Export
 let _crcTbl=null;
 function crc32(u8){
@@ -3425,8 +3749,8 @@ function buildPptx(t){
  const xmlEsc=s=>String(s??'').replace(CTL,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;');
  const rectSp=(id,nm,x,y,cx,cy,fill,line=null,lw=12700,rnd=0)=>{
   const geom=rnd?'roundRect':'rect',av=rnd?`<a:avLst><a:gd name="adj" fmla="val ${rnd}"/></a:avLst>`:'<a:avLst/>';
-  const fl=fill?`<a:solidFill><a:srgbClr val="${fill}"/></a:solidFill>`:'<a:noFill/>';
-  const ln=line?`<a:ln w="${lw}"><a:solidFill><a:srgbClr val="${line}"/></a:solidFill></a:ln>`:'<a:ln><a:noFill/></a:ln>';
+  const fl=fill?`<a:solidFill><a:srgbClr val="${xc(fill)}"/></a:solidFill>`:'<a:noFill/>';
+  const ln=line?`<a:ln w="${lw}"><a:solidFill><a:srgbClr val="${xc(line)}"/></a:solidFill></a:ln>`:'<a:ln><a:noFill/></a:ln>';
   return `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="${xmlEsc(nm)}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="${x}" y="${y}"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="${geom}">${av}</a:prstGeom>${fl}${ln}</p:spPr></p:sp>`;
  };
  const txtSp=(id,nm,x,y,cx,cy,paras,opts={})=>{
@@ -3436,36 +3760,60 @@ function buildPptx(t){
    const runs=Array.isArray(p.runs)?p.runs:[{text:p.text??'',size:sz,color:col,bold:p.bold,italic:p.italic}];
    const rXml=runs.map(r=>{
     const rSz=r.size||sz,rCol=r.color||col,rB=r.bold?' b="1"':'',rI2=r.italic?' i="1"':'';
-    return `<a:r><a:rPr lang="en-US" sz="${rSz}"${rB}${rI2} dirty="0"><a:solidFill><a:srgbClr val="${rCol}"/></a:solidFill><a:latin typeface="Calibri"/><a:ea typeface="Calibri"/><a:cs typeface="Calibri"/></a:rPr><a:t>${xmlEsc(r.text)}</a:t></a:r>`;
+    return `<a:r><a:rPr lang="en-US" sz="${rSz}"${rB}${rI2} dirty="0"><a:solidFill><a:srgbClr val="${xc(rCol)}"/></a:solidFill><a:latin typeface="${xf(rSz)}"/><a:ea typeface="${xf(rSz)}"/><a:cs typeface="${xf(rSz)}"/></a:rPr><a:t>${xmlEsc(r.text)}</a:t></a:r>`;
    }).join('');
    return `<a:p><a:pPr algn="${al}"><a:spcAft><a:spcPts val="${sa*10}"/></a:spcAft><a:buNone/></a:pPr>${rXml}<a:endParaRPr lang="en-US" sz="${sz}"${bld}${it}/></a:p>`;
   }).join('');
   return `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="${xmlEsc(nm)}"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="${x}" y="${y}"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/><a:ln><a:noFill/></a:ln></p:spPr><p:txBody><a:bodyPr wrap="square" lIns="${lI}" tIns="${tI}" rIns="${rI}" bIns="${bI}" anchor="${anchor}"/><a:lstStyle/>${body}</p:txBody></p:sp>`;
  };
- const wrapSld=(bg,sps)=>`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<p:sld xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"><p:cSld><p:bg><p:bgPr><a:solidFill><a:srgbClr val="${bg}"/></a:solidFill><a:effectLst/></p:bgPr></p:bg><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>${sps.join('')}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>`;
+ const media=[],mediaMap=new Map(),usedExts=new Map();
+ const mimeMap={jpeg:'jpg',jpg:'jpg',png:'png',gif:'gif',webp:'webp',bmp:'bmp'};
+ const mimeTypeMap={jpg:'image/jpeg',png:'image/png',gif:'image/gif',webp:'image/webp',bmp:'image/bmp'};
+ const addImg=du=>{
+  if(!du||typeof du!=='string')return null;
+  if(mediaMap.has(du))return mediaMap.get(du);
+  const m=du.match(/^data:image\/(jpeg|jpg|png|gif|webp|bmp);base64,([A-Za-z0-9+/=\s]+)$/i);
+  if(!m)return null;
+  const ext=mimeMap[m[1].toLowerCase()];
+  if(!ext)return null;
+  try{
+   const raw=atob(m[2].replace(/\s+/g,'')),bytes=new Uint8Array(raw.length);
+   for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+   const file=`image${media.length+1}.${ext}`;
+   media.push({file,bytes});
+   mediaMap.set(du,file);
+   usedExts.set(ext,mimeTypeMap[ext]);
+   return file;
+  }catch(_){return null}
+ };
+ const picSp=(id,nm,x,y,cx,cy,rId)=>`<p:pic><p:nvPicPr><p:cNvPr id="${id}" name="${xmlEsc(nm)}"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="${rId}"/><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr><a:xfrm><a:off x="${x}" y="${y}"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="roundRect"><a:avLst><a:gd name="adj" fmla="val 6000"/></a:avLst></a:prstGeom><a:ln w="12700"><a:solidFill><a:srgbClr val="${xc('CBD5E1')}"/></a:solidFill></a:ln></p:spPr></p:pic>`;
+ const wrapSld=(bg,sps)=>`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<p:sld xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"><p:cSld><p:bg><p:bgPr><a:solidFill><a:srgbClr val="${xc(bg)}"/></a:solidFill><a:effectLst/></p:bgPr></p:bg><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>${sps.join('')}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>`;
 
  const slides=[];
  // Slide 1: Title of Location
  {
   const sps=[];let id=2;
+  const tSz=t.name.length>38?2800:(t.name.length>28?3200:4000);
   sps.push(rectSp(id++,'AccentBar',0,0,12192000,150000,'0072CE'));
   sps.push(rectSp(id++,'BottomBar',0,6680000,12192000,178000,'001D40'));
-  sps.push(txtSp(id++,'Eyebrow',762000,900000,10668000,380000,[{text:'RC TRAVEL  ·  TRIP PRESENTATION',size:1200,bold:true,color:'60A5FA',spaceAfter:0}]));
-  sps.push(txtSp(id++,'LocationTitle',762000,1450000,10668000,1500000,[
-   {text:t.name,size:4000,bold:true,color:'FFFFFF',spaceAfter:120},
+  sps.push(txtSp(id++,'Eyebrow',762000,820000,10668000,380000,[{text:'RC TRAVEL  ·  TRIP PRESENTATION',size:1200,bold:true,color:'60A5FA',spaceAfter:0}]));
+  sps.push(txtSp(id++,'LocationTitle',762000,1300000,10668000,1750000,[
+   {text:t.name,size:tSz,bold:true,color:'FFFFFF',spaceAfter:120},
    {text:pd.regionLabel,size:2000,bold:false,color:'CBD5E1',spaceAfter:0}
   ]));
-  sps.push(rectSp(id++,'Divider',762000,3280000,2400000,55000,'0072CE'));
-  sps.push(rectSp(id++,'SummaryCard',762000,3750000,10668000,2200000,'001D40','1E4976',12700,25000));
-  const partyLbl=`${pd.party} traveler${pd.party===1?'':'s'}`;
-  sps.push(txtSp(id++,'SummaryText',980000,3920000,10232000,1860000,[
+  sps.push(rectSp(id++,'Divider',762000,3220000,2400000,55000,'0072CE'));
+  sps.push(rectSp(id++,'SummaryCard',762000,3550000,10668000,2650000,'001D40','1E4976',12700,25000));
+  const partyLbl=`${pd.party} traveler${pd.party===1?'':'s'}`,nightStays=[],seenSt=new Set();
+  for(const d of(t.days||[])){const dl=dayLodging(t,d);if(dl&&!seenSt.has(dl.name.toLowerCase())){seenSt.add(dl.name.toLowerCase());nightStays.push(dl)}}
+  const stayDisp=nightStays.length?(nightStays.length===1?`${nightStays[0].name}${nightStays[0].address?' ('+nightStays[0].address+')':''}`:nightStays.map(x=>x.name).join(' · ')):`${pd.slide1.stayName} (${pd.slide1.fullAddr})`;
+  sps.push(txtSp(id++,'SummaryText',980000,3700000,10232000,2350000,[
    {runs:[{text:'Dates:  ',size:1300,bold:true,color:'60A5FA'},{text:pd.dates,size:1300,color:'F8FAFC'}],spaceAfter:95},
-   {runs:[{text:'Base / Lodging:  ',size:1300,bold:true,color:'60A5FA'},{text:`${pd.slide1.stayName} (${pd.slide1.fullAddr})`,size:1300,color:'F8FAFC'}],spaceAfter:95},
+   {runs:[{text:'Base / Lodging:  ',size:1300,bold:true,color:'60A5FA'},{text:stayDisp,size:1300,color:'F8FAFC'}],spaceAfter:95},
    {runs:[{text:'Travel Mode & Party:  ',size:1300,bold:true,color:'60A5FA'},{text:`${mCfg.l}  ·  ${partyLbl}  ·  ${pd.slide1.lodgingType}`,size:1300,color:'F8FAFC'}],spaceAfter:95},
    {runs:[{text:'Expected Weather:  ',size:1300,bold:true,color:'60A5FA'},{text:pd.slide1.weather,size:1300,color:'F8FAFC'}],spaceAfter:0}
-  ]));
+  ],{anchor:'ctr'}));
   sps.push(txtSp(id++,'Footer',762000,6680000,10668000,178000,[{text:`Offline North America Trip Planner  ·  Slide 1`,size:950,color:'94A3B8',spaceAfter:0}],{anchor:'ctr',tIns:0,bIns:0}));
-  slides.push(wrapSld('002856',sps));
+  slides.push({xml:wrapSld('002856',sps),rels:[]});
  }
 
  // Slide 2: Description of Location & Description of Area
@@ -3514,23 +3862,38 @@ function buildPptx(t){
   }
   sps.push(txtSp(id++,'AreaBody',6426000,1450000,5036000,4620000,areaParas));
   sps.push(txtSp(id++,'Footer2',550000,6360000,11092000,320000,[{text:`${t.name}  ·  Location & Area Overview  ·  Slide 2`,size:950,color:'475569',spaceAfter:0}]));
-  slides.push(wrapSld('F5F7FA',sps));
+  slides.push({xml:wrapSld('F5F7FA',sps),rels:[]});
  }
 
- // Slides 3+: One slide per day with timing schedule and each activity
+ // Slides 3+: One or more slides per day with timing schedule, each activity & stop photos
  const blkCols={morning:'B45309',afternoon:'0072CE',evening:'002856'};
- const s0=pd.s0,perPage=7;
+ const s0=pd.s0,topY=1490000,availH=4770000,gap=100000,PHOTO_MIN_H=1220000,TEXT_MIN_H=820000;
  (cal?.days||[]).forEach((d,di)=>{
   const rawDay=t.days?.[di]||{date:d.date,stops:[]};
   const an=RL.dayAn(rawDay,t,s0);
   const sunStr=an.sun&&!an.sun.polar?`Sun ${fT(an.sun.sr,u)}–${fT(an.sun.ss,u)}`:(an.sun?.polar==='day'?'24h Daylight':'Polar Night');
   const stops=d.stops||[];
+  const items=stops.map(s=>{
+   const rawStop=(rawDay.stops||[]).find(x=>x.id===s.id)||s;
+   const loc=rawStop.locationId?LDB.get(rawStop.locationId):LOCS.find(l=>l.name.toLowerCase()===s.name.toLowerCase());
+   const imgAsset=(loc?.assets||[]).find(a=>a.type==='image'&&a.dataUrl);
+   const mediaFile=imgAsset?addImg(imgAsset.dataUrl):null;
+   return{s,loc,mediaFile,needH:mediaFile?PHOTO_MIN_H:TEXT_MIN_H};
+  });
   const chunks=[];
-  if(!stops.length)chunks.push([]);
-  else for(let i=0;i<stops.length;i+=perPage)chunks.push(stops.slice(i,i+perPage));
+  if(!items.length)chunks.push([]);
+  else{
+   let cur=[],usedH=0;
+   for(const it of items){
+    const addH=(cur.length?gap:0)+it.needH;
+    if(cur.length&&usedH+addH>availH){chunks.push(cur);cur=[it];usedH=it.needH}
+    else{usedH+=addH;cur.push(it)}
+   }
+   if(cur.length)chunks.push(cur);
+  }
 
   chunks.forEach((chunk,ci)=>{
-   const sps=[];let id=2;
+   const sps=[],slideRels=[];let id=2,relId=2;
    const slideNum=slides.length+1;
    const cont=chunks.length>1?` (Part ${ci+1}/${chunks.length})`:'';
    sps.push(rectSp(id++,'DayHeader',0,0,12192000,960000,'002856'));
@@ -3544,66 +3907,145 @@ function buildPptx(t){
     {text:sunStr,size:1150,color:'E2E8F0',align:'r',spaceAfter:0}
    ],{anchor:'ctr',tIns:0,bIns:0}));
 
+   const dl=dayLodging(t,rawDay);
+   sps.push(rectSp(id++,'LodgBar',550000,1070000,11092000,330000,'FFFFFF','CBD5E1',12700,14000));
+   sps.push(rectSp(id++,'LodgAccent',550000,1070000,105000,330000,'0072CE'));
+   sps.push(txtSp(id++,'LodgTxt',720000,1070000,10800000,330000,[{runs:[{text:'Night Lodging:  ',size:1100,bold:true,color:'0072CE'},{text:dl?`${dl.name}${dl.address?'  ·  '+dl.address:''}`:'Not set',size:1100,bold:!!dl,color:dl?'0F172A':'475569'}],spaceAfter:0}],{anchor:'ctr',tIns:0,bIns:0}));
+
    if(!chunk.length){
-    sps.push(rectSp(id++,'OpenCard',550000,1450000,11092000,4500000,'FFFFFF','CBD5E1',12700,20000));
-    sps.push(rectSp(id++,'OpenAccent',550000,1450000,110000,4500000,'0072CE'));
-    sps.push(txtSp(id++,'OpenTxt',860000,1750000,10400000,3800000,[
-     {text:'Flexible / Open Day',size:2200,bold:true,color:'002856',spaceAfter:120},
-     {text:`No fixed activities are scheduled for Day ${d.dayNumber} (${fDN(d.date,u)}).`,size:1350,color:'334155',spaceAfter:100},
-     {text:`Daylight window: ${sunStr}  ·  Trip pace: ${(RF.paces[t.pace]||RF.paces.balanced).l}  ·  Weather expectation: ${pd.slide1.weather}`,size:1200,color:'475569',spaceAfter:0}
+    sps.push(rectSp(id++,'OpenCard',550000,1520000,11092000,4420000,'FFFFFF','CBD5E1',12700,20000));
+    sps.push(rectSp(id++,'OpenAccent',550000,1520000,110000,4420000,'0072CE'));
+    sps.push(txtSp(id++,'OpenTxt',860000,1800000,10400000,3720000,[
+     {text:`Day ${d.dayNumber} — ${fDN(d.date,u)}`,size:1250,bold:true,color:'0072CE',spaceAfter:50},
+     {text:'Flexible / Open Day',size:2200,bold:true,color:'002856',spaceAfter:100},
+     {text:`No fixed activities are scheduled for Day ${d.dayNumber} (${fDN(d.date,u)}).`,size:1350,color:'334155',spaceAfter:90},
+     {text:`Timing: Open schedule  ·  Daylight ${sunStr}  ·  Trip pace: ${(RF.paces[t.pace]||RF.paces.balanced).l}  ·  Weather: ${pd.slide1.weather}`,size:1200,color:'475569',spaceAfter:0}
     ]));
    }else{
-    const topY=1200000,availH=5060000,gap=110000,n=chunk.length;
-    const rowH=M.min(900000,M.floor((availH-gap*(n-1))/n));
-    const tSz=n>=6?1150:1300,subSz=n>=6?950:1050;
-    chunk.forEach((s,idx)=>{
-     const ry=topY+idx*(rowH+gap),col=blkCols[s.block]||'0072CE';
-     const rawStop=(rawDay.stops||[]).find(x=>x.id===s.id)||s;
-     const loc=rawStop.locationId?LDB.get(rawStop.locationId):LOCS.find(l=>l.name.toLowerCase()===s.name.toLowerCase());
+    const n=chunk.length,baseTot=chunk.reduce((a,x)=>a+x.needH,0)+gap*(n-1),extra=M.max(0,availH-baseTot),pad=M.floor(extra/n);
+    const tSz=n>=5?1150:1280,subSz=n>=5?950:1040;
+    let ry=topY;
+    chunk.forEach((it,idx)=>{
+     const s=it.s,loc=it.loc,col=blkCols[s.block]||'0072CE';
+     const maxH=it.mediaFile?1450000:960000,rowH=M.min(maxH,it.needH+pad);
      const flags=[s.open&&s.close&&`Open ${s.open}–${s.close}`,s.booking&&'Booking req.',s.outdoor&&'Outdoor',s.dogFriendly&&'Dog friendly',s.transitMin!=null&&`Transit +${s.transitMin}m`,s.closedDates&&`Closed ${s.closedDates}`].filter(Boolean);
-     const noteSnip=loc?.notes?loc.notes.replace(CTL,' ').trim().slice(0,115):'';
+     const details=[loc?.category&&cap(loc.category),...flags].filter(Boolean);
+     const noteSnip=loc?.notes?loc.notes.replace(CTL,' ').trim().slice(0,it.mediaFile?140:115):'';
+     const fallbackDesc=!details.length&&!noteSnip?`${cap(s.block)} activity (${s.minutes}m)`:'';
+     const showNotes=Boolean(noteSnip&&(n<=5||it.mediaFile));
 
      sps.push(rectSp(id++,'RowBg'+idx,550000,ry,11092000,rowH,'FFFFFF','CBD5E1',12700,14000));
      sps.push(rectSp(id++,'RowAccent'+idx,550000,ry,105000,rowH,col));
      sps.push(rectSp(id++,'TimeBox'+idx,655000,ry,2650000,rowH,'EEF2F7','CBD5E1',10000));
-     sps.push(txtSp(id++,'TimeTxt'+idx,730000,ry+25000,2500000,rowH-50000,[
-      {text:`${s.startTime} – ${s.endTime}`,size:tSz,bold:true,color:'002856',spaceAfter:30},
+     sps.push(txtSp(id++,'TimeTxt'+idx,715000,ry+25000,2530000,rowH-50000,[
+      {text:`Day ${d.dayNumber} · ${fDN(d.date,u)}`,size:subSz-50,bold:true,color:'475569',spaceAfter:25},
+      {text:`${s.startTime} – ${s.endTime}`,size:tSz,bold:true,color:'002856',spaceAfter:25},
       {text:`${s.minutes}m  ·  ${cap(s.block)}`,size:subSz,bold:true,color:col,spaceAfter:0}
-     ],{anchor:'ctr',lIns:40000,rIns:40000,tIns:20000,bIns:20000}));
+     ],{anchor:'ctr',lIns:35000,rIns:35000,tIns:20000,bIns:20000}));
 
-     const actParas=[{text:s.name,size:tSz+50,bold:true,color:'0F172A',spaceAfter:flags.length||noteSnip?35:0}];
-     if(flags.length)actParas.push({text:flags.join('  ·  '),size:subSz,bold:true,color:'0072CE',spaceAfter:noteSnip?25:0});
-     if(noteSnip&&n<=6)actParas.push({text:noteSnip,size:subSz-50,color:'475569',spaceAfter:0});
-     sps.push(txtSp(id++,'ActTxt'+idx,3420000,ry+25000,8100000,rowH-50000,actParas,{anchor:'ctr',lIns:60000,rIns:60000,tIns:20000,bIns:20000}));
+     let actW=8120000;
+     if(it.mediaFile){
+      const rId='rId'+(relId++);
+      slideRels.push({rId,target:'../media/'+it.mediaFile});
+      const picH=rowH-140000,picW=M.min(2200000,M.round(picH*1.48)),picX=11642000-picW-90000,picY=ry+70000;
+      sps.push(picSp(id++,'StopPic'+idx,picX,picY,picW,picH,rId));
+      actW=picX-3400000-100000;
+     }
+
+     const actParas=[{text:s.name,size:tSz+50,bold:true,color:'0F172A',spaceAfter:details.length||fallbackDesc||showNotes?35:0}];
+     if(details.length)actParas.push({text:details.join('  ·  '),size:subSz,bold:true,color:'0072CE',spaceAfter:showNotes?25:0});
+     else if(fallbackDesc)actParas.push({text:fallbackDesc,size:subSz,color:'475569',spaceAfter:0});
+     if(showNotes)actParas.push({text:noteSnip,size:subSz-50,color:'475569',spaceAfter:0});
+     sps.push(txtSp(id++,'ActTxt'+idx,3400000,ry+25000,actW,rowH-50000,actParas,{anchor:'ctr',lIns:60000,rIns:60000,tIns:20000,bIns:20000}));
+     ry+=rowH+gap;
     });
    }
-   sps.push(txtSp(id++,'Footer'+slideNum,550000,6380000,11092000,300000,[{text:`${t.name}  ·  Day ${d.dayNumber} Schedule  ·  Slide ${slideNum}`,size:950,color:'475569',spaceAfter:0}]));
-   slides.push(wrapSld('F5F7FA',sps));
+   sps.push(txtSp(id++,'Footer'+slideNum,550000,6380000,11092000,300000,[{text:`${t.name}  ·  Day ${d.dayNumber} Schedule${cont}  ·  Slide ${slideNum}`,size:950,color:'475569',spaceAfter:0}]));
+   slides.push({xml:wrapSld('F5F7FA',sps),rels:slideRels});
   });
  });
 
+ // Final Slide: What to Wear & Clothing Guide
+ {
+  const sps=[];let id=2;
+  const slideNum=slides.length+1;
+  sps.push(rectSp(id++,'HeaderBar',0,0,12192000,960000,'002856'));
+  sps.push(rectSp(id++,'HeaderLine',0,960000,12192000,55000,'0072CE'));
+  sps.push(txtSp(id++,'HeaderTitle',550000,140000,11092000,720000,[
+   {text:'What to Wear & Clothing Guide',size:2400,bold:true,color:'FFFFFF',spaceAfter:30},
+   {text:`${pd.cityName}  ·  ${pd.slide1.weather}  ·  ${pd.dates}`,size:1200,color:'CBD5E1',spaceAfter:0}
+  ],{anchor:'ctr',tIns:0,bIns:0}));
+
+  const rawCloth=(t.packing||[]).filter(p=>p.category==='clothing');
+  const clothList=rawCloth.length?rawCloth:RL.genPack(t).filter(p=>p.category==='clothing');
+  const maxShow=13,shownCloth=clothList.slice(0,maxShow),extraCloth=clothList.length-shownCloth.length;
+  const cSz=shownCloth.length>9?1000:1100,cGap=shownCloth.length>9?35:55;
+
+  sps.push(rectSp(id++,'WearListCard',550000,1260000,5396000,4980000,'FFFFFF','CBD5E1',12700,20000));
+  sps.push(rectSp(id++,'WearListTop',550000,1260000,5396000,75000,'002856'));
+  const clothParas=[
+   {text:`Clothing to Pack (${clothList.length} item${clothList.length===1?'':'s'})`,size:1550,bold:true,color:'002856',spaceAfter:80}
+  ];
+  for(const p of shownCloth){
+   clothParas.push({text:`•  ${p.name}${p.qty>1?'  ×'+p.qty:''}`,size:cSz,color:'1E293B',spaceAfter:cGap});
+  }
+  if(extraCloth>0){
+   clothParas.push({text:`+ ${extraCloth} more clothing item${extraCloth===1?'':'s'} in Packing list`,size:1000,italic:true,color:'475569',spaceAfter:0});
+  }
+  sps.push(txtSp(id++,'WearListBody',730000,1450000,5036000,4620000,clothParas));
+
+  const {lowC,highC,rainPct,band}=t.climate||{lowC:10,highC:22,rainPct:20,band:'mild'};
+  const vibes=new Set(t.vibe||[]);
+  const outdoorStops=(t.days||[]).reduce((acc,d)=>acc+(d.stops||[]).filter(s=>s.outdoor).length,0);
+  const recs=[];
+  if(lowC<=0)recs.push('Freezing lows: pack an insulated winter coat, thermal base layers, warm hat, gloves & scarf.');
+  else if(lowC<=10)recs.push('Chilly lows: bring a warm jacket or puffer plus sweater/fleece mid-layers and light gloves/beanie.');
+  else if(lowC<=18)recs.push('Cool mornings/evenings: pack a light jacket, cardigan, or packable layer.');
+  else recs.push('Mild-to-warm lows: lightweight breathable layers are comfortable day and night.');
+  if(highC>=26)recs.push('Warm daytime highs: include breathable warm-weather tops, sunglasses & a sun hat.');
+  if(rainPct>=30)recs.push(`Wet weather (${rainPct}% rain): pack a rain jacket or umbrella and water-resistant shoes with extra socks.`);
+  recs.push(outdoorStops>0?`Footwear: broken-in walking/trail shoes for ${outdoorStops} outdoor stop${outdoorStops===1?'':'s'}.`:'Footwear: broken-in walking shoes and comfortable socks for daily exploring.');
+  if(vibes.has('nightlife')||vibes.has('food'))recs.push('Dining & evening dress: pack at least one smart-casual outfit for restaurants or venues.');
+  if(vibes.has('business'))recs.push('Work / meetings: include business attire appropriate for scheduled meetings.');
+  if(vibes.has('outdoors')||vibes.has('adventure'))recs.push('Active stops: wear moisture-wicking layers suited for walking, trails & changing conditions.');
+
+  sps.push(rectSp(id++,'WearGuideCard',6246000,1260000,5396000,4980000,'FFFFFF','CBD5E1',12700,20000));
+  sps.push(rectSp(id++,'WearGuideTop',6246000,1260000,5396000,75000,'0072CE'));
+  const guideParas=[
+   {text:'Weather & Layering Guidance',size:1550,bold:true,color:'002856',spaceAfter:80},
+   {text:`Expected: ${U.fmtT(lowC,u)} to ${U.fmtT(highC,u)} (${cap(band)}) · ${rainPct}% rain chance${t.laundry?' · Laundry access (5-day cap)':''}.`,size:1100,bold:true,color:'0072CE',spaceAfter:100}
+  ];
+  for(const rec of recs)guideParas.push({text:`•  ${rec}`,size:1050,color:'334155',spaceAfter:65});
+  sps.push(txtSp(id++,'WearGuideBody',6426000,1450000,5036000,4620000,guideParas));
+  sps.push(txtSp(id++,'Footer'+slideNum,550000,6380000,11092000,300000,[{text:`${t.name}  ·  What to Wear & Clothing Guide  ·  Slide ${slideNum}`,size:950,color:'475569',spaceAfter:0}]));
+  slides.push({xml:wrapSld('F5F7FA',sps),rels:[]});
+ }
+
  const ovSlides=slides.map((_,i)=>`<Override PartName="/ppt/slides/slide${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/>`).join('\n ');
+ const extDefaults=[...usedExts.entries()].map(([ext,mime])=>`<Default Extension="${ext}" ContentType="${mime}"/>`).join('\n ');
  const sldRelEntries=slides.map((_,i)=>`<Relationship Id="rId${i+3}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide${i+1}.xml"/>`).join('\n ');
  const sldIds=slides.map((_,i)=>`<p:sldId id="${256+i}" r:id="rId${i+3}"/>`).join('');
 
  const files=[
-  {name:'[Content_Types].xml',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">\n <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>\n <Default Extension="xml" ContentType="application/xml"/>\n <Override PartName="/ppt/presentation.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"/>\n <Override PartName="/ppt/slideMasters/slideMaster1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideMaster+xml"/>\n <Override PartName="/ppt/slideLayouts/slideLayout1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideLayout+xml"/>\n <Override PartName="/ppt/theme/theme1.xml" ContentType="application/vnd.openxmlformats-officedocument.theme+xml"/>\n <Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>\n <Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/>\n ${ovSlides}\n</Types>`},
+  {name:'[Content_Types].xml',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">\n <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>\n <Default Extension="xml" ContentType="application/xml"/>${extDefaults?'\n '+extDefaults:''}\n <Override PartName="/ppt/presentation.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"/>\n <Override PartName="/ppt/slideMasters/slideMaster1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideMaster+xml"/>\n <Override PartName="/ppt/slideLayouts/slideLayout1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideLayout+xml"/>\n <Override PartName="/ppt/theme/theme1.xml" ContentType="application/vnd.openxmlformats-officedocument.theme+xml"/>\n <Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>\n <Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/>\n ${ovSlides}\n</Types>`},
   {name:'_rels/.rels',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">\n <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="ppt/presentation.xml"/>\n <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/>\n <Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/extended-properties" Target="docProps/app.xml"/>\n</Relationships>`},
   {name:'docProps/core.xml',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">\n <dc:title>${xmlEsc(t.name)}</dc:title>\n <dc:creator>RC Travel</dc:creator>\n</cp:coreProperties>`},
   {name:'docProps/app.xml',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties" xmlns:vt="http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes">\n <Application>RC Travel</Application>\n <Slides>${slides.length}</Slides>\n</Properties>`},
   {name:'ppt/presentation.xml',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<p:presentation xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" saveSubsetFonts="1">\n <p:sldMasterIdLst><p:sldMasterId id="2147483648" r:id="rId1"/></p:sldMasterIdLst>\n <p:sldIdLst>${sldIds}</p:sldIdLst>\n <p:sldSz cx="12192000" cy="6858000"/>\n <p:notesSz cx="6858000" cy="9144000"/>\n</p:presentation>`},
   {name:'ppt/_rels/presentation.xml.rels',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">\n <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideMaster" Target="slideMasters/slideMaster1.xml"/>\n <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/theme" Target="theme/theme1.xml"/>\n ${sldRelEntries}\n</Relationships>`},
-  {name:'ppt/theme/theme1.xml',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="RC Travel Theme"><a:themeElements><a:clrScheme name="RC Travel"><a:dk1><a:srgbClr val="0F172A"/></a:dk1><a:lt1><a:srgbClr val="FFFFFF"/></a:lt1><a:dk2><a:srgbClr val="002856"/></a:dk2><a:lt2><a:srgbClr val="F5F7FA"/></a:lt2><a:accent1><a:srgbClr val="0072CE"/></a:accent1><a:accent2><a:srgbClr val="B45309"/></a:accent2><a:accent3><a:srgbClr val="15803D"/></a:accent3><a:accent4><a:srgbClr val="475569"/></a:accent4><a:accent5><a:srgbClr val="60A5FA"/></a:accent5><a:accent6><a:srgbClr val="CBD5E1"/></a:accent6><a:hlink><a:srgbClr val="0072CE"/></a:hlink><a:folHlink><a:srgbClr val="002856"/></a:folHlink></a:clrScheme><a:fontScheme name="RC Travel Fonts"><a:majorFont><a:latin typeface="Calibri"/><a:ea typeface=""/><a:cs typeface=""/></a:majorFont><a:minorFont><a:latin typeface="Calibri"/><a:ea typeface=""/><a:cs typeface=""/></a:minorFont></a:fontScheme><a:fmtScheme name="RC Travel Format"><a:fillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:fillStyleLst><a:lnStyleLst><a:ln w="9525"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln><a:ln w="19050"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln><a:ln w="25400"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln></a:lnStyleLst><a:effectStyleLst><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle></a:effectStyleLst><a:bgFillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:bgFillStyleLst></a:fmtScheme></a:themeElements></a:theme>`},
+  {name:'ppt/theme/theme1.xml',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="New Urbanism Theme"><a:themeElements><a:clrScheme name="New Urbanism"><a:dk1><a:srgbClr val="1F2A1C"/></a:dk1><a:lt1><a:srgbClr val="FAFCF7"/></a:lt1><a:dk2><a:srgbClr val="2E3D2A"/></a:dk2><a:lt2><a:srgbClr val="EEF3EA"/></a:lt2><a:accent1><a:srgbClr val="B19C25"/></a:accent1><a:accent2><a:srgbClr val="92C95E"/></a:accent2><a:accent3><a:srgbClr val="4A6044"/></a:accent3><a:accent4><a:srgbClr val="667561"/></a:accent4><a:accent5><a:srgbClr val="92C95E"/></a:accent5><a:accent6><a:srgbClr val="C9D4C3"/></a:accent6><a:hlink><a:srgbClr val="B19C25"/></a:hlink><a:folHlink><a:srgbClr val="1F2A1C"/></a:folHlink></a:clrScheme><a:fontScheme name="New Urbanism Fonts"><a:majorFont><a:latin typeface="Playfair Display"/><a:ea typeface=""/><a:cs typeface=""/></a:majorFont><a:minorFont><a:latin typeface="Inter"/><a:ea typeface=""/><a:cs typeface=""/></a:minorFont></a:fontScheme><a:fmtScheme name="RC Travel Format"><a:fillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:fillStyleLst><a:lnStyleLst><a:ln w="9525"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln><a:ln w="19050"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln><a:ln w="25400"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln></a:lnStyleLst><a:effectStyleLst><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle><a:effectStyle><a:effectLst/></a:effectStyle></a:effectStyleLst><a:bgFillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:bgFillStyleLst></a:fmtScheme></a:themeElements></a:theme>`},
   {name:'ppt/slideMasters/slideMaster1.xml',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<p:sldMaster xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"><p:cSld><p:bg><p:bgRef idx="1001"><a:schemeClr val="bg1"/></p:bgRef></p:bg><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr></p:spTree></p:cSld><p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"/><p:sldLayoutIdLst><p:sldLayoutId id="2147483649" r:id="rId1"/></p:sldLayoutIdLst><p:txStyles><p:titleStyle/><p:bodyStyle/><p:otherStyle/></p:txStyles></p:sldMaster>`},
   {name:'ppt/slideMasters/_rels/slideMaster1.xml.rels',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">\n <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout" Target="../slideLayouts/slideLayout1.xml"/>\n <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/theme" Target="../theme/theme1.xml"/>\n</Relationships>`},
   {name:'ppt/slideLayouts/slideLayout1.xml',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<p:sldLayout xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" type="blank" preserve="1"><p:cSld name="Blank"><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr></p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sldLayout>`},
   {name:'ppt/slideLayouts/_rels/slideLayout1.xml.rels',data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">\n <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideMaster" Target="../slideMasters/slideMaster1.xml"/>\n</Relationships>`}
  ];
- slides.forEach((sXml,i)=>{
+ slides.forEach((sObj,i)=>{
   const n=i+1;
-  files.push({name:`ppt/slides/slide${n}.xml`,data:sXml});
-  files.push({name:`ppt/slides/_rels/slide${n}.xml.rels`,data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">\n <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout" Target="../slideLayouts/slideLayout1.xml"/>\n</Relationships>`});
+  files.push({name:`ppt/slides/slide${n}.xml`,data:sObj.xml});
+  const imgRels=sObj.rels.map(r=>`\n <Relationship Id="${r.rId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="${r.target}"/>`).join('');
+  files.push({name:`ppt/slides/_rels/slide${n}.xml.rels`,data:`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">\n <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout" Target="../slideLayouts/slideLayout1.xml"/>${imgRels}\n</Relationships>`});
  });
+ for(const m of media)files.push({name:`ppt/media/${m.file}`,data:m.bytes});
  return buildZip(files);
 }
 // Print
@@ -3631,7 +4073,7 @@ function runTests(){
  t('Packing laundry cap & driving kit',()=>{const a=mkT({start:'2026-09-01',end:'2026-09-10',laundry:false,transport:'drive'}),b=mkT({start:'2026-09-01',end:'2026-09-10',laundry:true,transport:'fly'});ok(a.packing.find(p=>p.name.includes('Tops')).qty===10&&b.packing.find(p=>p.name.includes('Tops')).qty===5&&a.packing.some(p=>p.category==='driving')&&!b.packing.some(p=>p.category==='driving'),'Pack');ok(!a.packing.some(p=>/carry-on|TSA/i.test(p.name))&&!a.checklist.some(c=>/carry-on|TSA|boarding/i.test(c.title)),'DriveMode')});
  t('Multi-trip isolation & overlap warning',()=>{const a=mkT({name:'A',start:'2026-07-10',end:'2026-07-15'}),b=mkT({name:'B',start:'2026-07-14',end:'2026-07-18'}),ov=RL.overlaps([a,b]);a.packing[0].packed=true;ok(ov.length===1&&ov[0].start==='2026-07-14'&&ov[0].end==='2026-07-15'&&!b.packing[0].packed,'Iso')});
  t('Nearest-neighbor route optimization',()=>{const r=RL.optRoute([SC.sStop({name:'SF',lat:37.77,lng:-122.42}),SC.sStop({name:'LA',lat:34.05,lng:-118.24}),SC.sStop({name:'SJ',lat:37.34,lng:-121.89})]);ok(r.changed&&r.after<r.before&&r.ordered[1].name==='SJ','Route')});
- t('JSON export/import round-trip',()=>{const st=SC.sState({trips:[smp()]}),rt=SC.sState(SC.parse(J.stringify(st)));ok(rt.trips.length===1&&rt.trips[0].name===st.trips[0].name&&rt.trips[0].days.length===st.trips[0].days.length&&rt.trips[0].days[1].stops[0].dogFriendly===true&&rt.trips[0].days[1].stops[1].dogFriendly===false,'RT')});
+ t('JSON export/import round-trip',()=>{const st=SC.sState({trips:[smp()]}),rt=SC.sState(SC.parse(J.stringify(st)));ok(rt.trips.length===1&&rt.trips[0].name===st.trips[0].name&&rt.trips[0].description===st.trips[0].description&&rt.trips[0].description.length>0&&rt.trips[0].days.length===st.trips[0].days.length&&rt.trips[0].days[1].stops[0].dogFriendly===true&&rt.trips[0].days[1].stops[1].dogFriendly===false,'RT')});
  t('Stop dog-friendly flag & ICS export',()=>{const d1=SC.sStop({name:'Trail',dogFriendly:true}),d2=SC.sStop({name:'Cafe'}),tr=mkT({start:'2026-06-01',end:'2026-06-02'});tr.days[0].stops=[d1,d2];const ics=RL.buildICS(tr);ok(d1.dogFriendly===true&&d2.dogFriendly===false&&ics.includes('Dog Friendly'),'Dog')});
  t('Security: Prototype pollution, XSS & bad JSON',()=>{const bad='{"schema":1,"__proto__":{"polluted":true},"constructor":{"prototype":{"pwn":1}},"trips":[{"name":"<script>alert(1)<\\/script>","start":"2026-06-01","end":"2026-06-03","states":["ZZ","CA"],"party":999}]}',cl=SC.sState(SC.parse(bad)),el=h('div',{onclick:'alert(1)',innerHTML:'<img src=x onerror=alert(1)>'},cl.trips[0].name);let th=0;try{SC.parse('{bad')}catch(_){th=1}ok(({}).polluted===undefined&&({}).pwn===undefined&&cl.trips[0].states.join()==='CA'&&cl.trips[0].party===20&&!el.querySelector('script,img')&&!el.hasAttribute('onclick')&&th,'Sec')});
  t('Security: PII detection & ICS injection escaping',()=>{const rawT=mkT({name:'Trip\r\nSUMMARY:Injected;Evil,Name',start:'2026-06-01',end:'2026-06-02'});rawT.id='bad\r\nSUMMARY:UidInjected';const ics=RL.buildICS(rawT),sBad=SC.sTrip({id:'bad\r\nSUMMARY:UidInjected',name:'Trip',start:'2026-06-01',end:'2026-06-02'});ok(SC.pii('SSN 123-45-6789').length&&SC.pii('Card 4111 1111 1111 1111').length&&SC.pii('Passport #: AB123456').length&&!SC.pii('Visa Travel').length&&!ics.includes('\r\nSUMMARY:Injected')&&!ics.includes('\r\nSUMMARY:UidInjected')&&ics.includes('Injected\\;Evil\\,Name')&&!/[\r\n]/.test(sBad.id),'PII/ICS')});
@@ -3666,6 +4108,8 @@ function runTests(){
   ok(pptx instanceof Uint8Array&&pptx[0]===0x50&&pptx[1]===0x4B&&pptx[2]===0x03&&pptx[3]===0x04,'ZipSig');
   ok(dec.includes('[Content_Types].xml')&&dec.includes('ppt/presentation.xml')&&dec.includes(`ppt/slides/slide${2+tr.days.length}.xml`),'PptxParts');
   ok(dec.includes(tr.name.replace(/&/g,'&amp;'))&&dec.includes('Location &amp; Area Overview')&&dec.includes('Union Station Coffee &amp; Walk'),'PptxContent');
+  ok(dec.includes('Day 1 · ')&&dec.includes('–'),'PptxPieceMeta');
+  ok(dec.includes(`ppt/slides/slide${3+tr.days.length}.xml`)&&dec.includes('What to Wear &amp; Clothing Guide')&&dec.includes('Broken-in walking shoes'),'PptxWear');
  });
  t('Bookings schema, sanitization & site quote comparison',()=>{
   const b=SC.sBooking({name:'Test Hotel',category:'lodging',cost:320.5,address:'123 Main St',date:'2026-07-01',time:'15:00',site:'Booking.com',status:'confirmed',quotes:[{site:'Expedia',price:280,fees:25,refundable:true,perks:'Cashback'},{site:'',price:100}]});
@@ -3674,13 +4118,56 @@ function runTests(){
   ok(b.cost===320.5&&b.quotes.length===1&&b.quotes[0].site==='Expedia'&&rt.bookings.length===1&&rt.bookings[0].address==='123 Main St'&&rt.bookings[0].time==='15:00','BkRT');
   ok(ex&&ex.length===1&&ex[0].name==='Test Hotel'&&arr&&arr.length===1&&arr[0].quotes.length===1,'BkJSON');
  });
+ t('Locations: hotel distance & compass direction',()=>{
+  const prevLocs=LOCS;
+  try{
+   LOCS=[
+    SC.sLoc({id:'h1',name:'Alpha Hotel',category:'lodging',city:'100 Main St',lat:49.0,lng:-123.0}),
+    SC.sLoc({id:'h2',name:'Beta Hotel',category:'lodging',city:'200 Oak St',lat:49.05,lng:-123.0})
+   ];
+   const tr=mkT({start:'2026-08-01',end:'2026-08-04',bookings:[
+    SC.sBooking({name:'Alpha Hotel',category:'lodging',date:'2026-08-01',notes:'2 nights'}),
+    SC.sBooking({name:'Beta Hotel',category:'lodging',date:'2026-08-03',notes:'1 night'})
+   ]});
+   const d1=hotelForDay(tr,'2026-08-01'),d3=hotelForDay(tr,'2026-08-03'),d4=hotelForDay(tr,'2026-08-04');
+   ok(d1?.ok&&d1.name==='Alpha Hotel'&&d3?.ok&&d3.name==='Beta Hotel'&&d4?.ok&&d4.name==='Beta Hotel','HotelDay');
+   const nLoc=SC.sLoc({name:'North',lat:49.09,lng:-123.0}),eLoc=SC.sLoc({name:'East',lat:49.0,lng:-122.9}),same=SC.sLoc({name:'Same',lat:49.0,lng:-123.0});
+   const sN=distDir(d1,nLoc,'metric'),sE=distDir(d1,eLoc,'imperial'),sSame=distDir(d1,same,'metric');
+   ok(sN.includes(' km N of Alpha Hotel')&&sE.includes(' mi E of Alpha Hotel')&&sSame==='Booked hotel (Alpha Hotel)','DistDir');
+  }finally{LOCS=prevLocs}
+ });
+ t('Nightly lodging: planner persistence, PDF & PPTX export',()=>{
+  const tr=mkT({name:'Lodging Deck Test',start:'2026-09-01',end:'2026-09-02'});
+  tr.days[0].lodging='Cedar Inn';tr.days[0].lodgingAddr='10 Pine St';
+  tr.days[1].lodging='Harbor Lodge';tr.days[1].lodgingAddr='20 Bay Rd';
+  const rt=SC.sTrip(SC.parse(J.stringify(tr)));
+  const dl0=dayLodging(rt,rt.days[0]),dl1=dayLodging(rt,rt.days[1]);
+  const pdf=buildPdf(rt),pptx=new TextDecoder('utf-8').decode(buildPptx(rt));
+  ok(dl0?.name==='Cedar Inn'&&dl1?.name==='Harbor Lodge','DayLodgRT');
+  ok(pdf.includes('Night Lodging: Cedar Inn \\(10 Pine St\\)')&&pdf.includes('Night Lodging: Harbor Lodge \\(20 Bay Rd\\)'),'PdfLodg');
+  ok(pptx.includes('Night Lodging:')&&pptx.includes('Cedar Inn')&&pptx.includes('Harbor Lodge'),'PptxLodg');
+ });
+ t('Trip PowerPoint (.pptx): stop photos & slide overflow',()=>{
+  const prevLocs=LOCS;
+  try{
+   const png='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+   LOCS=[1,2,3,4,5].map(i=>SC.sLoc({id:`p${i}`,name:`Photo Spot ${i}`,category:'landmark',lat:49+i*.01,lng:-123,assets:[{type:'image',name:`spot${i}.png`,dataUrl:png}]}));
+   const tr=mkT({name:'Photo Overflow Trip With A Longer Descriptive Title',start:'2026-10-01',end:'2026-10-01'});
+   tr.days[0].stops=[1,2,3,4,5].map(i=>SC.sStop({name:`Photo Spot ${i}`,block:'morning',minutes:60,locationId:`p${i}`}));
+   const dec=new TextDecoder('utf-8').decode(buildPptx(tr));
+   ok(dec.includes('ppt/media/image1.png')&&dec.includes('Extension="png"')&&dec.includes('<p:pic>')&&dec.includes('relationships/image'),'PptxPics');
+   ok(dec.includes('ppt/slides/slide4.xml')&&dec.includes('(Part 2/2)'),'PptxOverflow');
+  }finally{LOCS=prevLocs}
+ });
  return out;
 }
 const TEST_OK_ICON='data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0Ij48cmVjdCB4PSIxIiB5PSIxIiB3aWR0aD0iMjIiIGhlaWdodD0iMjIiIGZpbGw9IiMxMTJiMWEiIHN0cm9rZT0iIzRhZGU4MCIgc3Ryb2tlLXdpZHRoPSIyIi8+PHBvbHlsaW5lIHBvaW50cz0iNiAxMi41IDEwLjIgMTYuNyAxOCA3LjgiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzRhZGU4MCIgc3Ryb2tlLXdpZHRoPSIyLjgiIHN0cm9rZS1saW5lY2FwPSJzcXVhcmUiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiLz48L3N2Zz4=';
+let testOkTitle='';
 function rTs(){
- const b=$('test-badge');if(!b)return;
  const r=runTests(),ok=r.filter(x=>x.p).length;
- if(r.length&&ok===r.length){b.src=TEST_OK_ICON;b.title=`All ${r.length} self-tests passed`;b.hidden=false}
+ testOkTitle=(r.length&&ok===r.length)?`All ${r.length} self-tests passed`:'';
+ const b=$('test-badge');if(!b)return;
+ if(testOkTitle){b.src=TEST_OK_ICON;b.alt=testOkTitle;b.title=testOkTitle;b.hidden=false}
  else{b.hidden=true;b.removeAttribute('src')}
 }
 
@@ -3940,7 +4427,7 @@ function renderAtlas(m){
 const R={trips:renderTrips,dashboard:renderDash,bookings:renderBookings,locations:renderLocs,documents:renderDocs,plan:renderPlan,atlas:renderAtlas,data:renderData};
 function render(){if(dashTm){clearInterval(dashTm);dashTm=null}if(dashRaf){cancelAnimationFrame(dashRaf);dashRaf=null}rHd();const m=$('app-main');clr(m);(R[ui.tab]||renderTrips)(m)}
 function init(){
- ST.load();applyTheme(S.settings.theme);LDB.init();buildTabs();if(S.trips.length)ui.tab='dashboard';
+ ST.load();applyTheme(S.settings.theme);const ldbP=LDB.init();buildTabs();if(S.trips.length)ui.tab='dashboard';
  on($('hdr-trip-select'),'change',e=>{S.settings.activeTripId=e.target.value;ui.nbI=null;go()});
  on($('btn-data'),'click',()=>{if(ui.tab==='data'){ui.tab=ui.prevTab&&ui.prevTab!=='data'?ui.prevTab:(S.trips.length?'dashboard':'trips');render()}else goTab('data')});
  on($('nav-tabs'),'keydown',e=>{if(!['ArrowRight','ArrowLeft','Home','End'].includes(e.key))return;const i=TABS.findIndex(t=>t[0]===ui.tab),n=e.key==='ArrowRight'?(i+1)%TABS.length:e.key==='ArrowLeft'?(i-1+TABS.length)%TABS.length:e.key==='Home'?0:TABS.length-1;e.preventDefault();goTab(TABS[n][0]);$('tab-'+TABS[n][0])?.focus()});
@@ -3948,6 +4435,16 @@ function init(){
  on(document,'keydown',e=>{if(e.key==='Escape')closeMenus()});
  on(window,'beforeprint',()=>{const t=ST.trip();if(t)rPr(t)});
  render();rTs();
+  const hideLoader=()=>{
+   const ld=$('app-loader');
+   if(!ld||ld.dataset.closing)return;
+   ld.dataset.closing='1';
+   setTimeout(()=>{
+    ld.classList.add('is-done');
+    setTimeout(()=>{ld.hidden=true;ld.remove()},260);
+   },1500);
+  };
+  Promise.race([Promise.resolve(ldbP).catch(()=>{}),new Promise(r=>setTimeout(r,4000))]).then(hideLoader,hideLoader);
 }
 init();
 })();

@@ -14,7 +14,7 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@500;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" referrerpolicy="no-referrer" />
+  <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Inter:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@500;700&family=IBM+Plex+Mono:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" referrerpolicy="no-referrer" />
   <link rel="stylesheet" href="../../css/loader.css" />
   <link rel="stylesheet" href="style.css" />
 </head>
@@ -64,7 +64,12 @@
       </div>
       <div class="swiss-rule-heavy" aria-hidden="true"></div>
 
-      <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Drop a .har or .json file here, or press Enter to browse">
+      <div class="compact-panel-bar" data-compact-group="landing" role="group" aria-label="Upload sections">
+        <button type="button" class="compact-panel-btn active" data-compact-target="landing-upload" aria-pressed="true">Upload .har</button>
+        <button type="button" class="compact-panel-btn" data-compact-target="landing-guide" aria-pressed="false">Export Guide</button>
+      </div>
+
+      <div id="dropzone" class="dropzone is-compact-active" data-compact-panel="landing-upload" tabindex="0" role="button" aria-label="Drop a .har or .json file here, or press Enter to browse">
         <input type="file" id="har-file-input" class="visually-hidden" accept=".har,.json,application/json" />
         <div class="dropzone-icon" aria-hidden="true">
           <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
@@ -81,7 +86,7 @@
         </div>
       </div>
 
-      <section class="panel-card har-guide-card" aria-labelledby="heading-har-guide">
+      <section class="panel-card har-guide-card" data-compact-panel="landing-guide" aria-labelledby="heading-har-guide">
         <div class="card-header har-guide-header">
           <div>
             <h2 id="heading-har-guide">How to Export a <code>.har</code> File</h2>
@@ -104,23 +109,27 @@
     <!-- Active Analyzer Workspace -->
     <section id="workspace-section" class="workspace-section hidden" aria-label="HAR Analysis Workspace">
       <!-- Primary Tabs -->
-      <nav class="tab-bar" role="tablist" aria-label="Analyzer Views">
-        <button type="button" class="tab-btn active" role="tab" id="tab-overview" aria-selected="true" aria-controls="panel-overview" data-tab="overview">
-          Overview
-        </button>
-        <button type="button" class="tab-btn" role="tab" id="tab-requests" aria-selected="false" aria-controls="panel-requests" data-tab="requests">
-          Requests <span id="tab-count-requests" class="tab-count">0</span>
-        </button>
-        <button type="button" class="tab-btn" role="tab" id="tab-findings" aria-selected="false" aria-controls="panel-findings" data-tab="findings">
-          Findings <span id="tab-count-findings" class="tab-count">0</span>
-        </button>
-        <button type="button" class="tab-btn" role="tab" id="tab-sanitize" aria-selected="false" aria-controls="panel-sanitize" data-tab="sanitize">
-          Sanitize HAR
-        </button>
-        <button type="button" class="tab-btn" role="tab" id="tab-export" aria-selected="false" aria-controls="panel-export" data-tab="export">
-          Export Summary
-        </button>
-      </nav>
+      <div class="tab-nav-wrap">
+        <button type="button" id="tab-nav-prev" class="tab-nav-arrow" aria-label="Previous tab">&lt;</button>
+        <nav class="tab-bar" role="tablist" aria-label="Analyzer Views">
+          <button type="button" class="tab-btn active" role="tab" id="tab-overview" aria-selected="true" aria-controls="panel-overview" data-tab="overview">
+            Overview
+          </button>
+          <button type="button" class="tab-btn" role="tab" id="tab-requests" aria-selected="false" aria-controls="panel-requests" data-tab="requests">
+            Requests <span id="tab-count-requests" class="tab-count">0</span>
+          </button>
+          <button type="button" class="tab-btn" role="tab" id="tab-findings" aria-selected="false" aria-controls="panel-findings" data-tab="findings">
+            Findings <span id="tab-count-findings" class="tab-count">0</span>
+          </button>
+          <button type="button" class="tab-btn" role="tab" id="tab-sanitize" aria-selected="false" aria-controls="panel-sanitize" data-tab="sanitize">
+            Sanitize HAR
+          </button>
+          <button type="button" class="tab-btn" role="tab" id="tab-export" aria-selected="false" aria-controls="panel-export" data-tab="export">
+            Export Summary
+          </button>
+        </nav>
+        <button type="button" id="tab-nav-next" class="tab-nav-arrow" aria-label="Next tab">&gt;</button>
+      </div>
 
       <!-- ====================================================
            PANEL 1: OVERVIEW
@@ -129,15 +138,22 @@
         <div id="kpi-grid" class="kpi-grid swiss-cols"></div>
         <div class="swiss-rule-heavy" aria-hidden="true"></div>
 
+        <div class="compact-panel-bar" data-compact-group="overview" role="group" aria-label="Overview panels">
+          <button type="button" class="compact-panel-btn active" data-compact-target="overview-status" aria-pressed="true">Status Distribution</button>
+          <button type="button" class="compact-panel-btn" data-compact-target="overview-types" aria-pressed="false">Resource Types</button>
+          <button type="button" class="compact-panel-btn" data-compact-target="overview-hosts" aria-pressed="false">Top Hosts</button>
+          <button type="button" class="compact-panel-btn" data-compact-target="overview-slowest" aria-pressed="false">Slowest 10 Requests</button>
+        </div>
+
         <div class="overview-grid">
-          <section class="panel-card" aria-labelledby="heading-status-dist">
+          <section class="panel-card is-compact-active" data-compact-panel="overview-status" aria-labelledby="heading-status-dist">
             <div class="card-header">
               <h2 id="heading-status-dist">Status Distribution</h2>
             </div>
             <div id="status-dist-chart" class="bar-chart"></div>
           </section>
 
-          <section class="panel-card" aria-labelledby="heading-type-breakdown">
+          <section class="panel-card" data-compact-panel="overview-types" aria-labelledby="heading-type-breakdown">
             <div class="card-header">
               <h2 id="heading-type-breakdown">Resource Types</h2>
             </div>
@@ -146,7 +162,7 @@
         </div>
 
         <div class="overview-grid">
-          <section class="panel-card" aria-labelledby="heading-top-hosts">
+          <section class="panel-card" data-compact-panel="overview-hosts" aria-labelledby="heading-top-hosts">
             <div class="card-header">
               <h2 id="heading-top-hosts">Top Hosts</h2>
               <span class="card-hint">Click a host to filter requests</span>
@@ -167,7 +183,7 @@
             </div>
           </section>
 
-          <section class="panel-card" aria-labelledby="heading-slowest-list">
+          <section class="panel-card" data-compact-panel="overview-slowest" aria-labelledby="heading-slowest-list">
             <div class="card-header">
               <h2 id="heading-slowest-list">Slowest 10 Requests</h2>
               <span class="card-hint">Click a row to inspect</span>
@@ -330,8 +346,13 @@
           <strong>Best-Effort Automated Redaction:</strong> Sensitive tokens can appear in proprietary formats or non-standard fields. Always review the redaction report and spot-check the downloaded <code>.sanitized.har</code> before sharing externally.
         </div>
 
+        <div class="compact-panel-bar" data-compact-group="sanitize" role="group" aria-label="Sanitize panels">
+          <button type="button" class="compact-panel-btn active" data-compact-target="sanitize-rules" aria-pressed="true">Redaction Rules</button>
+          <button type="button" class="compact-panel-btn" data-compact-target="sanitize-preview" aria-pressed="false">Redaction Preview &amp; Download</button>
+        </div>
+
         <div class="sanitize-grid">
-          <section class="panel-card" aria-labelledby="heading-san-options">
+          <section class="panel-card is-compact-active" data-compact-panel="sanitize-rules" aria-labelledby="heading-san-options">
             <div class="card-header">
               <h2 id="heading-san-options">Redaction Rules</h2>
             </div>
@@ -458,7 +479,7 @@
             </div>
           </section>
 
-          <section class="panel-card" aria-labelledby="heading-san-report">
+          <section class="panel-card" data-compact-panel="sanitize-preview" aria-labelledby="heading-san-report">
             <div class="card-header">
               <h2 id="heading-san-report">Redaction Preview &amp; Download</h2>
             </div>
