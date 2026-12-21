@@ -900,7 +900,7 @@ input[type="checkbox"] {
   .todo-toolbar {
     order: 5;
     flex-wrap: wrap;
-    justify-content: space-between;
+    justify-content: flex-end;
     align-items: center;
     gap: 0.5rem;
     margin-top: auto;
@@ -923,22 +923,30 @@ input[type="checkbox"] {
     margin-top: -0.5rem;
   }
 
-  .todo-input-group {
+  #toggle-folder-form-btn {
     order: 2;
+  }
+
+  .todo-input-group {
+    order: 3;
     flex: 1 1 0;
     min-width: 0;
   }
 
   #add-todo-btn {
-    order: 3;
+    order: 4;
     flex: 0 0 2.75rem;
     width: 2.75rem;
     height: 2.75rem;
     padding: 0;
   }
 
+  #trash-todos-btn {
+    order: 5;
+  }
+
   .encrypt-toggle-label {
-    order: 4;
+    order: 0;
     flex: 0 0 auto;
     height: 2.75rem;
     padding: 0 0.6rem;
