@@ -125,6 +125,7 @@
     winClose: document.getElementById('win-close'),
     desktopIconApps: document.getElementById('desktop-icon-apps'),
     desktopIconMobile: document.getElementById('desktop-icon-mobile'),
+    desktopIconFiles: document.getElementById('desktop-icon-files'),
     desktopAppIcons: document.getElementById('desktop-app-icons'),
     aboutPanel: document.getElementById('about-panel'),
     closeAboutBtn: document.getElementById('close-about-btn'),
@@ -944,8 +945,8 @@
     return list.sort(function (a, b) {
       switch (state.sortKey) {
         case 'size': {
-          const av = a.entryBytes != null ? a.entryBytes : -1;
-          const bv = b.entryBytes != null ? b.entryBytes : -1;
+          const av = a.folderBytes != null ? a.folderBytes : (a.entryBytes != null ? a.entryBytes : -1);
+          const bv = b.folderBytes != null ? b.folderBytes : (b.entryBytes != null ? b.entryBytes : -1);
           if (av !== bv) return (av - bv) * dir;
           return a.title.localeCompare(b.title);
         }
@@ -1529,6 +1530,14 @@
         svg.appendChild(createSvgEl('rect', { x: 5, y: 7, width: 6, height: 4, fill: 'var(--d-accent2)' }));
         svg.appendChild(createSvgEl('rect', { x: 7, y: 8, width: 2, height: 2, fill: '#ffffff' }));
         break;
+      case 'files':
+        svg.appendChild(createSvgEl('rect', { x: 1, y: 3, width: 6, height: 2, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 4, width: 4, height: 2, fill: '#e6b84c' }));
+        svg.appendChild(createSvgEl('rect', { x: 1, y: 5, width: 14, height: 9, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 6, width: 12, height: 7, fill: '#f2cf66' }));
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 6, width: 12, height: 1, fill: '#fff0b3' }));
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 12, width: 12, height: 1, fill: '#c9972c' }));
+        break;
       case 'mobile':
         svg.appendChild(createSvgEl('rect', { x: 4, y: 1, width: 8, height: 14, fill: 'var(--d-text)' }));
         svg.appendChild(createSvgEl('rect', { x: 5, y: 2, width: 6, height: 12, fill: 'var(--d-border)' }));
@@ -1869,6 +1878,25 @@
   }
 
   let mobileSimRefreshGrid = null;
+
+  function arrangeDesktopAppIcons() {
+    if (!dom.desktopAppIcons) return;
+    if (typeof clearDesktopAppIconPositions === 'function') {
+      clearDesktopAppIconPositions();
+    }
+    const topBar = document.querySelector('.desktop-icons:not(#desktop-app-icons)');
+    let topOffset = 118;
+    if (topBar) {
+      const rect = topBar.getBoundingClientRect();
+      if (rect.height > 0 && rect.bottom > 0) {
+        topOffset = Math.max(topOffset, Math.ceil(rect.bottom + 18));
+      }
+    }
+    dom.desktopAppIcons.style.top = topOffset + 'px';
+    dom.desktopAppIcons.classList.add('is-sorted-grid');
+    delete dom.desktopAppIcons.dataset.renderedSig;
+    renderDesktopAppIcons();
+  }
 
   function renderDesktopAppIcons() {
     if (!dom.desktopAppIcons) return;
@@ -4655,6 +4683,768 @@
           body.appendChild(toolbar);
           body.appendChild(well);
           renderLines(currentText);
+        }
+      }
+    );
+  }
+
+  const FILES_TREE_CACHE_KEY = 'carnsi_files_tree_v1';
+  const FILES_SHELL_CACHE_KEY = 'carnsi_shell_tree_v1';
+  const FILES_TREE_CACHE_TTL_MS = 5 * 60 * 1000;
+  const FILES_BINARY_EXT_RE = /\.(png|jpe?g|gif|webp|ico|bmp|avif|woff2?|ttf|eot|wasm|iso|img|bin|dsk|zip|pdf|db|mp3|wav|ogg|m4a|flac|mp4|webm|mov)$/i;
+  const FILES_HTML_EXT_RE = /\.html?$/i;
+  const FILES_IMAGE_EXT_RE = /\.(png|jpe?g|gif|webp|ico|bmp|avif|svg)$/i;
+  const FILES_CODE_EXT_RE = /\.(js|mjs|cjs|ts|tsx|jsx|css|json|xml|py|sh|ya?ml|toml|ini|md|markdown|txt)$/i;
+  const FILES_FALLBACK_PATHS = [
+    '.gitignore',
+    'CNAME',
+    'LICENSE',
+    'README.md',
+    'index.html',
+    'llms.txt',
+    'sitemap-root.xml',
+    'sitemap.xml',
+    'assets/LogoReduced.jpg',
+    'assets/apps-icon.png',
+    'assets/logo-pixel-art.png',
+    'assets/profile.jpg',
+    'css/landing.css',
+    'css/loader.css',
+    'js/landing.js',
+    'js/loader.js',
+    'portfolio/index.html',
+    'portfolio/llms.txt',
+    'portfolio/sitemap.xml',
+    'portfolio/css/print.css',
+    'portfolio/css/style.css',
+    'portfolio/js/main.js',
+    'portfolio/assets/check-icon.svg',
+    'portfolio/assets/copy-icon.svg',
+    'portfolio/assets/pdf-icon.svg',
+    'start-up/index.html',
+    'start-up/start-up.css',
+    'start-up/start-up.js',
+    'apps/index.html',
+    'apps/apps.css',
+    'apps/apps.js',
+    'apps/ui-extras.js',
+    'apps/llms.txt',
+    'apps/sitemap.xml',
+    'apps/system/browser/coi-serviceworker.js',
+    'apps/system/browser/index.html',
+    'apps/system/shell/index.html',
+    'apps/system/shell/shell.css',
+    'apps/system/shell/shell.js',
+    'apps/calendar/calendar.css',
+    'apps/calendar/calendar-data.js',
+    'apps/dashboard-design/100_dashboard_designs.html',
+    'apps/dashboard-design/llms.txt',
+    'apps/dashboard-design/sitemap.xml',
+    'apps/general-design/general_designs.html',
+    'apps/general-design/llms.txt',
+    'apps/general-design/sitemap.xml',
+    'apps/har-analyzer/analyze.js',
+    'apps/har-analyzer/app.js',
+    'apps/har-analyzer/export.js',
+    'apps/har-analyzer/har-parse.js',
+    'apps/har-analyzer/index.html',
+    'apps/har-analyzer/llms.txt',
+    'apps/har-analyzer/sanitize.js',
+    'apps/har-analyzer/sitemap.xml',
+    'apps/har-analyzer/style.css',
+    'apps/rc-travel/index.html',
+    'apps/rc-travel/llms.txt',
+    'apps/rc-travel/sitemap.xml',
+    'apps/rc-typing/index.html',
+    'apps/rc-typing/llms.txt',
+    'apps/rc-typing/sitemap.xml',
+    'apps/to-do-list/index.html',
+    'apps/to-do-list/llms.txt',
+    'apps/to-do-list/sitemap.xml',
+    'apps/website-design/100_website_designs.html',
+    'apps/website-design/llms.txt',
+    'apps/website-design/sitemap.xml'
+  ];
+
+  function createFilesItemIconSvg(name, isDir, size) {
+    const px = size || 32;
+    const svg = createSvgEl('svg', {
+      viewBox: '0 0 16 16',
+      width: px,
+      height: px,
+      'shape-rendering': 'crispEdges',
+      'aria-hidden': 'true'
+    });
+
+    if (isDir) {
+      svg.appendChild(createSvgEl('rect', { x: 1, y: 3, width: 6, height: 2, fill: 'var(--d-text)' }));
+      svg.appendChild(createSvgEl('rect', { x: 2, y: 4, width: 4, height: 2, fill: '#e6b84c' }));
+      svg.appendChild(createSvgEl('rect', { x: 1, y: 5, width: 14, height: 9, fill: 'var(--d-text)' }));
+      svg.appendChild(createSvgEl('rect', { x: 2, y: 6, width: 12, height: 7, fill: '#f2cf66' }));
+      svg.appendChild(createSvgEl('rect', { x: 2, y: 6, width: 12, height: 1, fill: '#fff0b3' }));
+      svg.appendChild(createSvgEl('rect', { x: 2, y: 12, width: 12, height: 1, fill: '#c9972c' }));
+      return svg;
+    }
+
+    // Base document outline
+    svg.appendChild(createSvgEl('rect', { x: 2, y: 1, width: 10, height: 14, fill: 'var(--d-text)' }));
+    svg.appendChild(createSvgEl('rect', { x: 11, y: 2, width: 2, height: 13, fill: 'var(--d-text)' }));
+    svg.appendChild(createSvgEl('rect', { x: 12, y: 3, width: 2, height: 12, fill: 'var(--d-text)' }));
+    svg.appendChild(createSvgEl('rect', { x: 3, y: 2, width: 8, height: 12, fill: 'var(--d-surface)' }));
+    svg.appendChild(createSvgEl('rect', { x: 11, y: 4, width: 2, height: 10, fill: 'var(--d-surface)' }));
+    svg.appendChild(createSvgEl('rect', { x: 10, y: 2, width: 1, height: 2, fill: 'var(--d-border)' }));
+    svg.appendChild(createSvgEl('rect', { x: 10, y: 4, width: 3, height: 1, fill: 'var(--d-border)' }));
+
+    if (FILES_HTML_EXT_RE.test(name)) {
+      svg.appendChild(createSvgEl('rect', { x: 4, y: 7, width: 8, height: 5, fill: 'var(--d-accent)' }));
+      svg.appendChild(createSvgEl('rect', { x: 5, y: 8, width: 1, height: 1, fill: '#ffffff' }));
+      svg.appendChild(createSvgEl('rect', { x: 6, y: 9, width: 1, height: 1, fill: '#ffffff' }));
+      svg.appendChild(createSvgEl('rect', { x: 5, y: 10, width: 1, height: 1, fill: '#ffffff' }));
+      svg.appendChild(createSvgEl('rect', { x: 10, y: 8, width: 1, height: 1, fill: '#ffffff' }));
+      svg.appendChild(createSvgEl('rect', { x: 9, y: 9, width: 1, height: 1, fill: '#ffffff' }));
+      svg.appendChild(createSvgEl('rect', { x: 10, y: 10, width: 1, height: 1, fill: '#ffffff' }));
+    } else if (FILES_IMAGE_EXT_RE.test(name)) {
+      svg.appendChild(createSvgEl('rect', { x: 4, y: 6, width: 8, height: 6, fill: '#8ecae6' }));
+      svg.appendChild(createSvgEl('rect', { x: 5, y: 7, width: 2, height: 2, fill: '#ffd166' }));
+      svg.appendChild(createSvgEl('rect', { x: 4, y: 10, width: 3, height: 2, fill: '#2a9d8f' }));
+      svg.appendChild(createSvgEl('rect', { x: 7, y: 9, width: 5, height: 3, fill: '#264653' }));
+    } else if (FILES_CODE_EXT_RE.test(name)) {
+      svg.appendChild(createSvgEl('rect', { x: 4, y: 6, width: 5, height: 1, fill: 'var(--d-accent)' }));
+      svg.appendChild(createSvgEl('rect', { x: 5, y: 8, width: 6, height: 1, fill: 'var(--d-accent2)' }));
+      svg.appendChild(createSvgEl('rect', { x: 4, y: 10, width: 7, height: 1, fill: 'var(--d-text)' }));
+      svg.appendChild(createSvgEl('rect', { x: 5, y: 12, width: 4, height: 1, fill: 'var(--d-muted)' }));
+    } else {
+      svg.appendChild(createSvgEl('rect', { x: 4, y: 6, width: 6, height: 1, fill: 'var(--d-muted)' }));
+      svg.appendChild(createSvgEl('rect', { x: 4, y: 8, width: 7, height: 1, fill: 'var(--d-muted)' }));
+      svg.appendChild(createSvgEl('rect', { x: 4, y: 10, width: 5, height: 1, fill: 'var(--d-muted)' }));
+    }
+
+    return svg;
+  }
+
+  function buildFilesTreeIndex(items) {
+    const dirs = new Map();
+    const files = new Map();
+    dirs.set('/', new Set());
+
+    for (let i = 0; i < items.length; i++) {
+      const item = items[i];
+      const rel = typeof item === 'string' ? item : item && item.path;
+      if (!rel || typeof rel !== 'string') continue;
+      if (typeof item === 'object' && item.type && item.type !== 'blob') continue;
+      const clean = rel.replace(/^\/+|\/+$/g, '');
+      if (!clean) continue;
+      const parts = clean.split('/');
+
+      let parent = '/';
+      let invalid = false;
+      for (let j = 0; j < parts.length - 1; j++) {
+        const seg = parts[j];
+        if (!seg || seg === '.' || seg === '..') {
+          invalid = true;
+          break;
+        }
+        const dirPath = parent === '/' ? '/' + seg : parent + '/' + seg;
+        if (!dirs.has(parent)) dirs.set(parent, new Set());
+        dirs.get(parent).add(seg + '/');
+        if (!dirs.has(dirPath)) dirs.set(dirPath, new Set());
+        parent = dirPath;
+      }
+      if (invalid) continue;
+
+      const fileName = parts[parts.length - 1];
+      if (!fileName || fileName === '.' || fileName === '..') continue;
+      const fullPath = '/' + clean;
+      if (!dirs.has(parent)) dirs.set(parent, new Set());
+      dirs.get(parent).add(fileName);
+      files.set(fullPath, {
+        path: fullPath,
+        relPath: clean,
+        name: fileName,
+        size: typeof item === 'object' && typeof item.size === 'number' ? item.size : null
+      });
+    }
+
+    return { dirs: dirs, files: files };
+  }
+
+  async function loadFilesRepoTree(bypassCache) {
+    const repoInfo = getRepoIdentity();
+    const readCache = function (key) {
+      try {
+        const raw = sessionStorage.getItem(key);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (
+          parsed &&
+          parsed.ts &&
+          Date.now() - parsed.ts < FILES_TREE_CACHE_TTL_MS &&
+          Array.isArray(parsed.tree) &&
+          parsed.tree.length > 0
+        ) {
+          return {
+            items: parsed.tree,
+            branch: parsed.branch || 'main',
+            source: 'github-cache (' + (parsed.branch || 'main') + ')'
+          };
+        }
+      } catch (_err) {
+        // Ignore storage errors
+      }
+      return null;
+    };
+
+    if (!bypassCache) {
+      const cached = readCache(FILES_TREE_CACHE_KEY) || readCache(FILES_SHELL_CACHE_KEY);
+      if (cached) return cached;
+    }
+
+    const branches = ['main', 'HEAD', 'website'];
+    for (let i = 0; i < branches.length; i++) {
+      const branch = branches[i];
+      const url =
+        'https://api.github.com/repos/' +
+        encodeURIComponent(repoInfo.owner) +
+        '/' +
+        encodeURIComponent(repoInfo.repo) +
+        '/git/trees/' +
+        encodeURIComponent(branch) +
+        '?recursive=1';
+      try {
+        const resp = await fetch(url, {
+          headers: { Accept: 'application/vnd.github+json' },
+          cache: bypassCache ? 'no-store' : 'default',
+          referrerPolicy: 'no-referrer'
+        });
+        if (!resp.ok) continue;
+        const data = await resp.json();
+        if (data && Array.isArray(data.tree) && data.tree.length > 0) {
+          const blobs = data.tree
+            .filter(function (item) { return item && item.type === 'blob' && typeof item.path === 'string'; })
+            .map(function (b) { return { path: b.path, type: 'blob', size: b.size }; });
+          try {
+            sessionStorage.setItem(
+              FILES_TREE_CACHE_KEY,
+              JSON.stringify({ ts: Date.now(), branch: branch, tree: blobs })
+            );
+          } catch (_e) {
+            // Ignore quota errors
+          }
+          return {
+            items: blobs,
+            branch: branch,
+            source: 'github (' + branch + ')'
+          };
+        }
+      } catch (_err) {
+        // Fallback below
+      }
+    }
+
+    return {
+      items: FILES_FALLBACK_PATHS,
+      branch: 'main',
+      source: 'builtin'
+    };
+  }
+
+  async function fetchRepoFileText(relPath, branch, contentCache) {
+    if (contentCache.has(relPath)) return contentCache.get(relPath);
+
+    if (window.location.protocol !== 'file:') {
+      try {
+        const localResp = await fetch('../' + relPath, { cache: 'no-cache' });
+        if (localResp.ok) {
+          const text = await localResp.text();
+          contentCache.set(relPath, text);
+          return text;
+        }
+      } catch (_err) {
+        // Fallback to GitHub API
+      }
+    }
+
+    const repoInfo = getRepoIdentity();
+    const ghUrl =
+      'https://api.github.com/repos/' +
+      encodeURIComponent(repoInfo.owner) +
+      '/' +
+      encodeURIComponent(repoInfo.repo) +
+      '/contents/' +
+      relPath.split('/').map(encodeURIComponent).join('/') +
+      '?ref=' +
+      encodeURIComponent(branch || 'main');
+
+    const ghResp = await fetch(ghUrl, {
+      headers: { Accept: 'application/vnd.github+json' },
+      referrerPolicy: 'no-referrer'
+    });
+    if (!ghResp.ok) {
+      throw new Error('Could not read /' + relPath + ' (HTTP ' + ghResp.status + ')');
+    }
+    const data = await ghResp.json();
+    if (!data || typeof data.content !== 'string') {
+      throw new Error('Empty response for /' + relPath);
+    }
+    const rawB64 = data.content.replace(/\s+/g, '');
+    const binStr = atob(rawB64);
+    const bytes = new Uint8Array(binStr.length);
+    for (let i = 0; i < binStr.length; i++) {
+      bytes[i] = binStr.charCodeAt(i);
+    }
+    const decoded = new TextDecoder('utf-8').decode(bytes);
+    contentCache.set(relPath, decoded);
+    return decoded;
+  }
+
+  function openFilesWindow(pushUpFrom) {
+    const initialIndex = buildFilesTreeIndex(FILES_FALLBACK_PATHS);
+    const stateFiles = {
+      dirs: initialIndex.dirs,
+      files: initialIndex.files,
+      cwd: '/',
+      history: ['/'],
+      historyIdx: 0,
+      expanded: new Set(['/']),
+      selected: null,
+      filter: '',
+      branch: 'main',
+      source: 'loading...',
+      statusMsg: '',
+      contentCache: new Map()
+    };
+
+    let backBtn = null;
+    let upBtn = null;
+    let breadcrumbEl = null;
+    let filterInput = null;
+    let refreshBtn = null;
+    let treeEl = null;
+    let gridEl = null;
+    let statusLeftEl = null;
+    let statusRightEl = null;
+
+    const getSortedDirEntries = function (absDir) {
+      const set = stateFiles.dirs.get(absDir);
+      if (!set) return [];
+      const arr = Array.from(set);
+      arr.sort(function (a, b) {
+        const aDir = a.endsWith('/');
+        const bDir = b.endsWith('/');
+        if (aDir !== bDir) return aDir ? -1 : 1;
+        return a.localeCompare(b, undefined, { sensitivity: 'base' });
+      });
+      return arr;
+    };
+
+    const getSubdirs = function (absDir) {
+      return getSortedDirEntries(absDir)
+        .filter(function (e) { return e.endsWith('/'); })
+        .map(function (e) { return e.slice(0, -1); });
+    };
+
+    const expandParents = function (absDir) {
+      stateFiles.expanded.add('/');
+      if (absDir === '/') return;
+      const parts = absDir.split('/').filter(Boolean);
+      let cur = '';
+      for (let i = 0; i < parts.length; i++) {
+        cur += '/' + parts[i];
+        stateFiles.expanded.add(cur);
+      }
+    };
+
+    const updateStatusBar = function (visibleCount) {
+      if (statusLeftEl) {
+        if (stateFiles.statusMsg) {
+          statusLeftEl.textContent = stateFiles.statusMsg;
+        } else {
+          statusLeftEl.textContent = visibleCount + ' item' + (visibleCount === 1 ? '' : 's') + ' in ' + stateFiles.cwd;
+        }
+      }
+      if (statusRightEl) {
+        const totalDirs = Math.max(0, stateFiles.dirs.size - 1);
+        const totalFiles = stateFiles.files.size;
+        statusRightEl.textContent = totalDirs + ' folders, ' + totalFiles + ' files | ' + stateFiles.source;
+      }
+    };
+
+    const renderBreadcrumbs = function () {
+      if (!breadcrumbEl) return;
+      breadcrumbEl.textContent = '';
+
+      const rootBtn = document.createElement('button');
+      rootBtn.type = 'button';
+      rootBtn.className = 'files-crumb-btn' + (stateFiles.cwd === '/' ? ' is-current' : '');
+      rootBtn.textContent = '/';
+      rootBtn.addEventListener('click', function () {
+        navigateTo('/');
+      });
+      breadcrumbEl.appendChild(rootBtn);
+
+      if (stateFiles.cwd !== '/') {
+        const parts = stateFiles.cwd.split('/').filter(Boolean);
+        let acc = '';
+        for (let i = 0; i < parts.length; i++) {
+          const sep = document.createElement('span');
+          sep.className = 'files-crumb-sep';
+          sep.textContent = '>';
+          breadcrumbEl.appendChild(sep);
+
+          acc += '/' + parts[i];
+          const targetPath = acc;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'files-crumb-btn' + (i === parts.length - 1 ? ' is-current' : '');
+          btn.textContent = parts[i];
+          btn.addEventListener('click', function () {
+            navigateTo(targetPath);
+          });
+          breadcrumbEl.appendChild(btn);
+        }
+      }
+    };
+
+    const renderTree = function () {
+      if (!treeEl) return;
+      treeEl.textContent = '';
+
+      const renderNode = function (dirPath, label, depth) {
+        const subdirs = getSubdirs(dirPath);
+        const hasChildren = subdirs.length > 0;
+        const isExpanded = stateFiles.expanded.has(dirPath);
+
+        const row = document.createElement('div');
+        row.className = 'files-tree-row' + (stateFiles.cwd === dirPath ? ' is-active' : '');
+        row.style.paddingLeft = (6 + depth * 14) + 'px';
+
+        const toggleBtn = document.createElement('button');
+        toggleBtn.type = 'button';
+        toggleBtn.className = 'files-tree-toggle';
+        toggleBtn.tabIndex = -1;
+        toggleBtn.textContent = hasChildren ? (isExpanded ? '\u25BE' : '\u25B8') : '';
+        if (hasChildren) {
+          toggleBtn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            if (stateFiles.expanded.has(dirPath)) {
+              stateFiles.expanded.delete(dirPath);
+            } else {
+              stateFiles.expanded.add(dirPath);
+            }
+            renderTree();
+          });
+        }
+
+        const openBtn = document.createElement('button');
+        openBtn.type = 'button';
+        openBtn.className = 'files-tree-label';
+        openBtn.title = dirPath;
+        openBtn.appendChild(createFilesItemIconSvg(label, true, 14));
+        const textSpan = document.createElement('span');
+        textSpan.textContent = label;
+        openBtn.appendChild(textSpan);
+        openBtn.addEventListener('click', function () {
+          stateFiles.expanded.add(dirPath);
+          navigateTo(dirPath);
+        });
+
+        row.appendChild(toggleBtn);
+        row.appendChild(openBtn);
+        treeEl.appendChild(row);
+
+        if (hasChildren && isExpanded) {
+          for (let i = 0; i < subdirs.length; i++) {
+            const name = subdirs[i];
+            const childPath = dirPath === '/' ? '/' + name : dirPath + '/' + name;
+            renderNode(childPath, name, depth + 1);
+          }
+        }
+      };
+
+      renderNode('/', 'carn.si', 0);
+    };
+
+    const openFileInCode = async function (absPath) {
+      const file = stateFiles.files.get(absPath);
+      if (!file) return;
+
+      if (FILES_BINARY_EXT_RE.test(file.name)) {
+        const sizeNote = typeof file.size === 'number' ? ' (' + formatBytes(file.size) + ')' : '';
+        openCodeWindow(
+          file.relPath,
+          '// Binary asset: /' + file.relPath + sizeNote + '\n// Click "Preview" in the toolbar above to view this file.\n'
+        );
+        stateFiles.statusMsg = 'Opened /' + file.relPath + ' in Code';
+        updateStatusBar(gridEl ? gridEl.children.length : 0);
+        return;
+      }
+
+      stateFiles.statusMsg = 'Opening /' + file.relPath + ' in Code...';
+      updateStatusBar(gridEl ? gridEl.children.length : 0);
+      try {
+        const content = await fetchRepoFileText(file.relPath, stateFiles.branch, stateFiles.contentCache);
+        openCodeWindow(file.relPath, content);
+        stateFiles.statusMsg = '';
+        updateStatusBar(gridEl ? gridEl.children.length : 0);
+      } catch (err) {
+        const msg = err && err.message ? err.message : String(err);
+        stateFiles.statusMsg = msg;
+        openCodeWindow(file.relPath, '// Error loading /' + file.relPath + '\n// ' + msg + '\n');
+        updateStatusBar(gridEl ? gridEl.children.length : 0);
+      }
+    };
+
+    const activateEntry = function (entryPath, isDir) {
+      if (isDir) {
+        expandParents(entryPath);
+        navigateTo(entryPath);
+      } else {
+        openFileInCode(entryPath);
+      }
+    };
+
+    const renderGrid = function () {
+      if (!gridEl) return;
+      gridEl.textContent = '';
+
+      const rawEntries = getSortedDirEntries(stateFiles.cwd);
+      const q = stateFiles.filter.trim().toLowerCase();
+      const filtered = q
+        ? rawEntries.filter(function (entry) { return entry.toLowerCase().indexOf(q) !== -1; })
+        : rawEntries;
+
+      if (filtered.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'files-empty mono';
+        empty.textContent = q ? 'No items match "' + stateFiles.filter + '".' : 'This folder is empty.';
+        gridEl.appendChild(empty);
+        updateStatusBar(0);
+        return;
+      }
+
+      const frag = document.createDocumentFragment();
+      for (let i = 0; i < filtered.length; i++) {
+        const entry = filtered[i];
+        const isDir = entry.endsWith('/');
+        const cleanName = isDir ? entry.slice(0, -1) : entry;
+        const absPath = stateFiles.cwd === '/' ? '/' + cleanName : stateFiles.cwd + '/' + cleanName;
+        const fileMeta = isDir ? null : stateFiles.files.get(absPath);
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'files-item' + (stateFiles.selected === absPath ? ' is-selected' : '');
+        btn.setAttribute('data-files-path', absPath);
+        btn.setAttribute('data-files-dir', isDir ? '1' : '0');
+        btn.title = isDir
+          ? absPath + ' (double-click to open folder)'
+          : absPath + (fileMeta && typeof fileMeta.size === 'number' ? ' (' + formatBytes(fileMeta.size) + ')' : '') + ' (double-click to open in Code)';
+
+        const art = document.createElement('span');
+        art.className = 'files-item-art';
+        art.appendChild(createFilesItemIconSvg(cleanName, isDir, 32));
+
+        const lbl = document.createElement('span');
+        lbl.className = 'files-item-label';
+        lbl.textContent = cleanName;
+
+        btn.appendChild(art);
+        btn.appendChild(lbl);
+
+        btn.addEventListener('click', function () {
+          stateFiles.selected = absPath;
+          gridEl.querySelectorAll('.files-item.is-selected').forEach(function (el) {
+            el.classList.remove('is-selected');
+          });
+          btn.classList.add('is-selected');
+        });
+
+        btn.addEventListener('dblclick', function (e) {
+          e.preventDefault();
+          activateEntry(absPath, isDir);
+        });
+
+        frag.appendChild(btn);
+      }
+      gridEl.appendChild(frag);
+      updateStatusBar(filtered.length);
+    };
+
+    const syncNavButtons = function () {
+      if (backBtn) backBtn.disabled = stateFiles.historyIdx <= 0;
+      if (upBtn) upBtn.disabled = stateFiles.cwd === '/';
+    };
+
+    const navigateTo = function (absDir, skipHistory) {
+      if (!stateFiles.dirs.has(absDir)) return;
+      stateFiles.cwd = absDir;
+      stateFiles.selected = null;
+      stateFiles.statusMsg = '';
+      if (!skipHistory && stateFiles.history[stateFiles.historyIdx] !== absDir) {
+        stateFiles.history = stateFiles.history.slice(0, stateFiles.historyIdx + 1);
+        stateFiles.history.push(absDir);
+        stateFiles.historyIdx = stateFiles.history.length - 1;
+      }
+      expandParents(absDir);
+      syncNavButtons();
+      renderBreadcrumbs();
+      renderTree();
+      renderGrid();
+    };
+
+    const refreshTree = async function (bypassCache) {
+      stateFiles.statusMsg = 'Loading website file tree...';
+      if (refreshBtn) refreshBtn.disabled = true;
+      updateStatusBar(gridEl ? gridEl.querySelectorAll('.files-item').length : 0);
+
+      const res = await loadFilesRepoTree(Boolean(bypassCache));
+      const idx = buildFilesTreeIndex(res.items);
+      stateFiles.dirs = idx.dirs;
+      stateFiles.files = idx.files;
+      stateFiles.branch = res.branch || 'main';
+      stateFiles.source = res.source || 'builtin';
+      stateFiles.statusMsg = '';
+      if (!stateFiles.dirs.has(stateFiles.cwd)) {
+        stateFiles.cwd = '/';
+      }
+      if (refreshBtn) refreshBtn.disabled = false;
+      syncNavButtons();
+      renderBreadcrumbs();
+      renderTree();
+      renderGrid();
+    };
+
+    openDesktopWindow(
+      {
+        slug: 'files',
+        title: 'Files'
+      },
+      'files',
+      {
+        width: 820,
+        height: 560,
+        hideOpenTab: true,
+        pushUpFrom: pushUpFrom || null,
+        buildBody: function (body) {
+          const toolbar = document.createElement('div');
+          toolbar.className = 'files-toolbar';
+
+          const navBtns = document.createElement('div');
+          navBtns.className = 'files-nav-btns';
+
+          backBtn = document.createElement('button');
+          backBtn.type = 'button';
+          backBtn.className = 'retro-btn retro-btn-sm';
+          backBtn.title = 'Back';
+          backBtn.setAttribute('aria-label', 'Go back');
+          backBtn.textContent = '\u2190';
+          backBtn.addEventListener('click', function () {
+            if (stateFiles.historyIdx > 0) {
+              stateFiles.historyIdx -= 1;
+              navigateTo(stateFiles.history[stateFiles.historyIdx], true);
+            }
+          });
+
+          upBtn = document.createElement('button');
+          upBtn.type = 'button';
+          upBtn.className = 'retro-btn retro-btn-sm';
+          upBtn.title = 'Up one folder';
+          upBtn.setAttribute('aria-label', 'Go up one folder');
+          upBtn.textContent = '\u2191';
+          upBtn.addEventListener('click', function () {
+            if (stateFiles.cwd === '/') return;
+            const parts = stateFiles.cwd.split('/').filter(Boolean);
+            parts.pop();
+            navigateTo(parts.length ? '/' + parts.join('/') : '/');
+          });
+
+          navBtns.appendChild(backBtn);
+          navBtns.appendChild(upBtn);
+
+          breadcrumbEl = document.createElement('div');
+          breadcrumbEl.className = 'files-breadcrumb mono';
+          breadcrumbEl.setAttribute('aria-label', 'Current folder path');
+
+          filterInput = document.createElement('input');
+          filterInput.type = 'search';
+          filterInput.className = 'retro-input files-filter-input';
+          filterInput.placeholder = 'Filter...';
+          filterInput.setAttribute('aria-label', 'Filter files in current folder');
+          filterInput.addEventListener('input', function () {
+            stateFiles.filter = filterInput.value || '';
+            renderGrid();
+          });
+
+          refreshBtn = document.createElement('button');
+          refreshBtn.type = 'button';
+          refreshBtn.className = 'retro-btn retro-btn-sm';
+          refreshBtn.textContent = 'Refresh';
+          refreshBtn.addEventListener('click', function () {
+            refreshTree(true);
+          });
+
+          toolbar.appendChild(navBtns);
+          toolbar.appendChild(breadcrumbEl);
+          toolbar.appendChild(filterInput);
+          toolbar.appendChild(refreshBtn);
+
+          const split = document.createElement('div');
+          split.className = 'files-split';
+
+          treeEl = document.createElement('nav');
+          treeEl.className = 'files-tree';
+          treeEl.setAttribute('aria-label', 'Folder structure');
+
+          gridEl = document.createElement('div');
+          gridEl.className = 'files-grid';
+          gridEl.tabIndex = 0;
+          gridEl.setAttribute('role', 'region');
+          gridEl.setAttribute('aria-label', 'Folder contents (double-click a file to open in Code)');
+          gridEl.addEventListener('click', function (e) {
+            if (e.target === gridEl) {
+              stateFiles.selected = null;
+              gridEl.querySelectorAll('.files-item.is-selected').forEach(function (el) {
+                el.classList.remove('is-selected');
+              });
+            }
+          });
+          gridEl.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' && stateFiles.selected) {
+              const selectedEl = gridEl.querySelector('.files-item.is-selected');
+              if (selectedEl) {
+                e.preventDefault();
+                activateEntry(
+                  selectedEl.getAttribute('data-files-path'),
+                  selectedEl.getAttribute('data-files-dir') === '1'
+                );
+              }
+            } else if (e.key === 'Backspace' && stateFiles.cwd !== '/') {
+              e.preventDefault();
+              const parts = stateFiles.cwd.split('/').filter(Boolean);
+              parts.pop();
+              navigateTo(parts.length ? '/' + parts.join('/') : '/');
+            }
+          });
+
+          split.appendChild(treeEl);
+          split.appendChild(gridEl);
+
+          const statusBar = document.createElement('div');
+          statusBar.className = 'files-statusbar mono';
+          statusLeftEl = document.createElement('span');
+          statusRightEl = document.createElement('span');
+          statusBar.appendChild(statusLeftEl);
+          statusBar.appendChild(statusRightEl);
+
+          body.classList.add('files-win-body');
+          body.appendChild(toolbar);
+          body.appendChild(split);
+          body.appendChild(statusBar);
+
+          syncNavButtons();
+          renderBreadcrumbs();
+          renderTree();
+          renderGrid();
+          refreshTree(false);
         }
       }
     );
@@ -7513,6 +8303,8 @@
   }
 
   let bindDesktopIconDrag = null;
+  let clearDesktopAppIconPositions = null;
+  let desktopIconsSortedByContext = false;
   let openAppsHubWindowFn = null;
   const selectedDesktopIcons = new Set();
   let suppressDesktopDeselectClickUntil = 0;
@@ -7555,6 +8347,8 @@
         }
       } else if (icon === dom.desktopIconMobile) {
         openMobileWindow(icon);
+      } else if (icon === dom.desktopIconFiles) {
+        openFilesWindow(icon);
       } else if (icon.hasAttribute('data-app-slug')) {
         const slug = icon.getAttribute('data-app-slug');
         openAppWindow(slug, { pushUpFrom: icon, use10PctPadding: useSingleLayout });
@@ -7828,6 +8622,9 @@
           // Ignore pointer capture release errors
         }
         if (finished.moved) {
+          if (finished.items.some(function (item) { return item.el.id.indexOf('desktop-icon-app-') === 0; })) {
+            desktopIconsSortedByContext = false;
+          }
           suppressDesktopDeselectClickUntil = Date.now() + 250;
           persistPositions();
         }
@@ -7878,6 +8675,25 @@
     };
 
     bindDesktopIconDrag = attachIcon;
+    clearDesktopAppIconPositions = function () {
+      let changed = false;
+      Object.keys(savedPositions).forEach(function (id) {
+        if (id.indexOf('desktop-icon-app-') === 0) {
+          delete savedPositions[id];
+          changed = true;
+        }
+      });
+      if (changed) {
+        persistPositions();
+      }
+      if (dom.desktopAppIcons) {
+        dom.desktopAppIcons.querySelectorAll('.desktop-icon').forEach(function (icon) {
+          icon.classList.remove('is-positioned');
+          icon.style.left = '';
+          icon.style.top = '';
+        });
+      }
+    };
     document.querySelectorAll('.desktop-icon[id]').forEach(attachIcon);
 
     window.addEventListener('resize', function () {
@@ -8069,6 +8885,16 @@
           return;
         }
         openMobileWindow(dom.desktopIconMobile);
+      });
+    }
+
+    if (dom.desktopIconFiles) {
+      dom.desktopIconFiles.addEventListener('click', function (e) {
+        if (e.defaultPrevented || Date.now() < Number(dom.desktopIconFiles.dataset.suppressClickUntil || 0)) {
+          e.preventDefault();
+          return;
+        }
+        openFilesWindow(dom.desktopIconFiles);
       });
     }
 
@@ -9246,16 +10072,18 @@
         if (!keyBtn) return;
         e.stopPropagation();
         const nextKey = keyBtn.getAttribute('data-context-sort-key') || 'name';
-        if (state.sortKey === nextKey) {
-          state.sortDir = state.sortDir === 'desc' ? 'asc' : 'desc';
-        } else {
+        const isFreshApply = !desktopIconsSortedByContext || state.sortKey !== nextKey;
+        if (isFreshApply) {
           state.sortKey = nextKey;
           state.sortDir = (nextKey === 'uses' || nextKey === 'size') ? 'desc' : 'asc';
+          desktopIconsSortedByContext = true;
+        } else {
+          state.sortDir = state.sortDir === 'desc' ? 'asc' : 'desc';
         }
         closeAllMenus();
         renderTable();
         renderSteppedTelemetryChart();
-        renderDesktopAppIcons();
+        arrangeDesktopAppIcons();
         addLog('Sorted apps by ' + state.sortKey + ' (' + state.sortDir + ')');
       });
     }
