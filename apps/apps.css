@@ -1601,6 +1601,10 @@ body.is-window-interacting iframe {
   position: relative;
 }
 
+.menu-submenu-wrap[hidden] {
+  display: none;
+}
+
 .menu-submenu-trigger {
   display: flex;
   justify-content: space-between;
