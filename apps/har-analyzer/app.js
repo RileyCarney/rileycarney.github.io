@@ -279,11 +279,11 @@
   var mobileOverviewMedia = window.matchMedia('(max-width: 640px)');
 
   function closeOverviewModal() {
-    var openPanels = document.querySelectorAll('#panel-overview [data-compact-panel].is-modal-open');
+    var openPanels = document.querySelectorAll('[data-compact-panel].is-modal-open');
     for (var i = 0; i < openPanels.length; i++) {
       openPanels[i].classList.remove('is-modal-open');
     }
-    var activeBtns = document.querySelectorAll('#panel-overview .compact-panel-btn.is-modal-active');
+    var activeBtns = document.querySelectorAll('.compact-panel-btn.is-modal-active');
     for (var j = 0; j < activeBtns.length; j++) {
       activeBtns[j].classList.remove('is-modal-active');
     }
@@ -1464,7 +1464,8 @@
     }
 
     document.querySelectorAll('.compact-panel-bar').forEach(function (bar) {
-      var isOverviewBar = bar.getAttribute('data-compact-group') === 'overview';
+      var group = bar.getAttribute('data-compact-group');
+      var isModalGroup = group === 'overview' || group === 'sanitize';
       var btns = Array.prototype.slice.call(bar.querySelectorAll('.compact-panel-btn'));
       var section = bar.closest('section, .tab-panel');
       var targets = btns.map(function (b) { return b.getAttribute('data-compact-target'); });
@@ -1482,7 +1483,7 @@
               if (panel) panel.classList.toggle('is-compact-active', tid === targetId);
             });
           }
-          if (isOverviewBar && mobileOverviewMedia.matches && section) {
+          if (isModalGroup && mobileOverviewMedia.matches && section) {
             var targetPanel = section.querySelector('[data-compact-panel="' + targetId + '"]');
             var wasOpen = targetPanel && targetPanel.classList.contains('is-modal-open');
             closeOverviewModal();
