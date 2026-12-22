@@ -347,3 +347,58 @@ test('AppLoader.rewriteHtmlDocument rewrites local assets and injects CSP + runt
   assert.ok(out.includes('blob:img-2 2x'));
   assert.ok(out.includes('href="https://example.com"'));
 });
+
+test('AppLoader.buildRuntimeShim notifies parent on pagehide and window.close with sessionToken', () => {
+  const vm = require('vm');
+  const shim = AppLoader.buildRuntimeShim({}, 'index.html', 'tok-123');
+
+  function runShim() {
+    const messages = [];
+    const winListeners = {};
+    const docListeners = {};
+    const win = {
+      top: {},
+      parent: { postMessage(msg, target) { messages.push({ msg, target }); } },
+      addEventListener(ev, fn) { winListeners[ev] = fn; }
+    };
+    const doc = {
+      addEventListener(ev, fn) { docListeners[ev] = fn; }
+    };
+    vm.runInNewContext(shim, {
+      window: win,
+      document: doc,
+      setTimeout,
+      clearTimeout
+    });
+    return { win, messages, winListeners, docListeners };
+  }
+
+  // Case 1: pagehide notifies parent once
+  const c1 = runShim();
+  c1.winListeners.pagehide();
+  c1.winListeners.pagehide();
+  assert.equal(c1.messages.length, 1);
+  assert.equal(c1.messages[0].msg.type, 'carnsi:installed-app-unload');
+  assert.equal(c1.messages[0].msg.reason, 'pagehide');
+  assert.equal(c1.messages[0].msg.sessionToken, 'tok-123');
+
+  // Case 2: window.close() notifies parent
+  const c2 = runShim();
+  c2.win.close();
+  assert.equal(c2.messages.length, 1);
+  assert.equal(c2.messages[0].msg.type, 'carnsi:installed-app-unload');
+  assert.equal(c2.messages[0].msg.reason, 'close');
+  assert.equal(c2.messages[0].msg.sessionToken, 'tok-123');
+
+  // Case 3: internal blob: link click suppresses pagehide
+  const c3 = runShim();
+  const fakeLink = {
+    tagName: 'A',
+    parentElement: null,
+    hasAttribute(attr) { return false; },
+    getAttribute(attr) { return attr === 'href' ? 'blob:internal-page' : null; }
+  };
+  c3.docListeners.click({ target: fakeLink });
+  c3.winListeners.pagehide();
+  assert.equal(c3.messages.length, 0);
+});

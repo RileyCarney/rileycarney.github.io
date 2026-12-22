@@ -25,6 +25,8 @@
     const getApps = typeof options.getApps === 'function' ? options.getApps : function () { return []; };
     const getBuiltinSlugs = typeof options.getBuiltinSlugs === 'function' ? options.getBuiltinSlugs : function () { return []; };
     const launchApp = typeof options.launchApp === 'function' ? options.launchApp : function () {};
+    const isAppHidden = typeof options.isAppHidden === 'function' ? options.isAppHidden : function () { return false; };
+    const onToggleHidden = typeof options.onToggleHidden === 'function' ? options.onToggleHidden : async function () {};
     const onUninstallApp = typeof options.onUninstallApp === 'function' ? options.onUninstallApp : async function () {};
     const onUninstallAll = typeof options.onUninstallAll === 'function' ? options.onUninstallAll : async function () {};
     const notifyAppsChanged = typeof options.notifyAppsChanged === 'function' ? options.notifyAppsChanged : function () {};
@@ -124,11 +126,13 @@
       const apps = getApps().slice();
       const installedApps = apps.filter(function (a) { return a.source === 'INSTALLED'; });
       const builtinApps = apps.filter(function (a) { return a.source !== 'INSTALLED'; });
+      const hiddenCount = apps.filter(function (a) { return Boolean(isAppHidden(a.slug)); }).length;
 
       const summary = el('div', 'am-summary-row mono');
       summary.textContent =
         'Installed: ' + installedApps.length +
         '  |  Built-in: ' + builtinApps.length +
+        '  |  Hidden: ' + hiddenCount +
         '  |  Total: ' + apps.length;
       panel.appendChild(summary);
 
@@ -161,7 +165,9 @@
       const tbody = document.createElement('tbody');
       ordered.forEach(function (app) {
         const isInstalled = app.source === 'INSTALLED';
+        const hidden = Boolean(isAppHidden(app.slug));
         const tr = document.createElement('tr');
+        if (hidden) tr.classList.add('is-hidden');
 
         const nameCell = document.createElement('td');
         nameCell.appendChild(el('strong', 'am-app-name', app.title || app.slug));
@@ -183,6 +189,10 @@
           'retro-tag ' + (isInstalled ? 'am-badge-installed' : 'am-badge-builtin'),
           isInstalled ? 'Installed' : 'Built-in'
         ));
+        if (hidden) {
+          srcCell.appendChild(document.createTextNode(' '));
+          srcCell.appendChild(el('span', 'retro-tag am-badge-hidden', 'Hidden'));
+        }
         tr.appendChild(srcCell);
 
         const actCell = el('td', 'am-actions-cell');
@@ -192,6 +202,38 @@
           launchApp(app.slug);
         });
         actCell.appendChild(launchBtn);
+
+        const hideBtn = el(
+          'button',
+          'retro-btn retro-btn-sm am-hide-btn' + (hidden ? ' is-hidden' : ''),
+          hidden ? 'Unhide' : 'Hide'
+        );
+        hideBtn.type = 'button';
+        hideBtn.setAttribute('aria-pressed', hidden ? 'true' : 'false');
+        hideBtn.title = hidden
+          ? 'Show this app elsewhere on the system'
+          : 'Hide this app everywhere except App Manager and Statistics';
+        hideBtn.addEventListener('click', async function () {
+          hideBtn.disabled = true;
+          try {
+            const nextHidden = !Boolean(isAppHidden(app.slug));
+            await onToggleHidden(app.slug, nextHidden);
+            if (!destroyed) {
+              setBanner(
+                (nextHidden ? 'Hidden "' : 'Unhid "') + (app.title || app.slug) + '"' +
+                (nextHidden ? ' (still visible in App Manager and Statistics).' : '.'),
+                'info'
+              );
+              renderInstalled();
+            }
+          } catch (err) {
+            if (!destroyed) {
+              setBanner('Could not update visibility: ' + (err && err.message ? err.message : String(err)), 'error');
+              hideBtn.disabled = false;
+            }
+          }
+        });
+        actCell.appendChild(hideBtn);
 
         const removeBtn = el('button', 'retro-btn retro-btn-sm' + (isInstalled ? ' am-danger-btn' : ''), 'Uninstall');
         removeBtn.type = 'button';
@@ -547,7 +589,7 @@
       panel.appendChild(statsRow);
 
       if (summary.items.length === 0) {
-        panel.appendChild(el('div', 'apps-empty mono', 'No user-installed apps stored in IndexedDB.'));
+        panel.appendChild(el('div', 'apps-empty mono', 'No apps installed.'));
       } else {
         const tableWrap = el('div', 'table-scroll am-table-wrap');
         const table = document.createElement('table');
