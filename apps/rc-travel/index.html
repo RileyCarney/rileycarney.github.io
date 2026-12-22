@@ -62,11 +62,13 @@ h1,h2,h3,h4,th,.kl,.bt,.ntab,.btn,.bg,.ring-in span{text-transform:uppercase;let
 .map-split{display:grid;grid-template-columns:minmax(0,1fr) 296px;gap:.65rem;align-items:stretch}
 .map-col{display:flex;flex-direction:column;gap:.45rem;min-width:0}
 .map-split .map-wrap{flex:1;height:auto;min-height:360px}
+.map-mob-row{display:none;gap:.45rem;width:100%}
 .map-mob-btn{display:none;align-items:center;justify-content:center;width:100%;min-height:56px;padding:.75rem;border:2px solid var(--d-border);background:var(--d-surface2);color:var(--d-text);cursor:pointer;box-shadow:3px 3px 0 var(--d-border)}
 .map-mob-btn:hover,.map-mob-btn:focus-visible{background:var(--d-surface)}
 .map-mob-btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--d-border)}
 dialog.modal .map-col{display:flex!important}
 dialog.modal .map-wrap{height:58vh;min-height:300px;max-height:440px}
+dialog.modal .wk-vscroll{max-height:58vh}
 .map-side{display:flex;flex-direction:column;gap:.45rem;justify-content:flex-start;min-width:0}
 .map-side .kb{padding:.38rem .52rem}
 .map-side>.kb{flex:1;min-height:0}
@@ -206,7 +208,7 @@ dialog.modal .map-wrap{height:58vh;min-height:300px;max-height:440px}
 .ov-wk-stops{display:flex;flex-direction:column;gap:3px;font-size:.64rem;line-height:1.25}
 .ov-wk-stop{padding:2px 4px;border-left:3px solid var(--d-accent2);background:var(--d-surface2);color:var(--d-text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ov-day-stop{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem;padding:.38rem .55rem;border:1.5px solid var(--d-border);border-left:4px solid var(--d-accent2);background:var(--d-surface2);font-size:.76rem}
-@media(max-width:760px){.map-split{grid-template-columns:1fr}.map-split .map-wrap{flex:none;height:320px;min-height:320px}.map-split,.card>.map-col{display:none}.map-mob-btn{display:flex}}
+@media(max-width:760px){.map-split{grid-template-columns:1fr}.map-split .map-wrap{flex:none;height:320px;min-height:320px}.map-split,.card>.map-col,.wk-cal-inline,.kb-inline,.trips-ov-cal{display:none}.trips-list{grid-template-columns:1fr}.map-mob-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.45rem}.map-mob-btn{display:flex}}
 .map-ov{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .mpin{position:absolute;width:14px;height:14px;padding:0;border:2px solid #fff;outline:2px solid #0c0c0c;border-radius:50%;transform:translate(-50%,-50%);cursor:pointer;pointer-events:auto;box-shadow:0 1px 4px rgba(0,0,0,.75);z-index:2}
 .mpin:hover,.mpin:focus-visible,.mpin.sel{transform:translate(-50%,-50%) scale(1.25);z-index:5}
@@ -1555,7 +1557,7 @@ function buildTripOvCal(act,ovs,u,filterMenu=null){
  const viewLbl=view==='month'?'Month':view==='week'?'Week':'Day';
  const stepTitle=view==='month'?'month':view==='week'?'week':'day';
  const hintTxt=view==='day'?'Click Select to activate trip · Edit to open form · Click Day to cycle views':'Grab and drop any trip bar onto a date to adjust dates · Click a trip to select · Click pencil to edit';
- return crd(
+ const ovCard=crd(
   dv('trips-sh',
    rw(calIcon(15),h('h3.m0','Trip Overview'),filterMenu),
    bdg(badgeLbl,'accent'),
@@ -1564,6 +1566,8 @@ function buildTripOvCal(act,ovs,u,filterMenu=null){
   calEl,
   dv('sm.mu',{style:{fontSize:'.68rem'}},hintTxt)
  );
+ ovCard.classList.add('trips-ov-cal');
+ return ovCard;
 }
 function renderTrips(m){
  const u=un(),ovs=RL.overlaps(S.trips);
@@ -1572,7 +1576,7 @@ function renderTrips(m){
  m.appendChild(buildTripOvCal(act,ovs,u,buildTripFilter()));
  const vis=S.trips.filter(t=>!!ui.tfSet[t.status]).sort((a,b)=>a.start.localeCompare(b.start));
  if(!vis.length)m.appendChild(sec('No matching trips',h('p.mu','Click "+ New Trip" or "Load Trip(s)" to begin.')));
- else m.appendChild(g2(...vis.map(t=>{
+ else{const listEl=g2(...vis.map(t=>{
   const isA=t.id===S.settings.activeTripId,r=RL.readiness(S,t),isLive=t.status==='active'&&dD(tdy(),t.end)>=0,stIcon=h('span',{title:isLive?'Future / Active trip':'Past or inactive trip','aria-label':isLive?'Future / Active trip':'Past or inactive trip',style:{display:'inline-block',width:'12px',height:'12px',flexShrink:'0',background:isLive?'var(--ok)':'var(--dg)',border:'2px solid var(--d-border)'}});
   const cn=(t.cityNotes||'').trim(),bm=cn.match(/(?:\b(?:Base|Address):\s*)(.+)$/i),addr=(bm?bm[1]:cn).split(/\s*(?:·|\||;|→|\n)\s*/)[0].trim();
   const s0=RF.sm[t.states[0]]||RF.states[0],city=t.name.split(',')[0].trim(),stCode=s0.code.includes('-')?s0.code.split('-')[1]:s0.code,ctyName=s0.country==='CA'?'Canada':s0.country==='MX'?'Mexico':'USA';
@@ -1586,7 +1590,7 @@ function renderTrips(m){
    ),
    t.status==='template'?rw(btn('Use Template',()=>dupTrip(t,false),'bsm bp')):null
   );
- })));
+ }));listEl.classList.add('trips-list');m.appendChild(listEl)}
 }
 
 // Dashboard
@@ -1641,7 +1645,7 @@ function getLandMask(){
  for(let y=0;y<180;y++){const lat=89.5-y;for(let x=0;x<360;x++){const lng=x-179.5;for(const p of polys)if(pip(lng,lat,p)){EARTH_LAND[y*360+x]=1;break}}}
  return EARTH_LAND;
 }
-function pixelEarthCard(t,tz,u,sideEl,hudEl,leftEl){
+function pixelEarthCard(t,tz,u,sideEl,hudEl,leftEl,onOpenCal,onOpenKb){
  const pins=[],seen=new Set();
  const addP=(name,lat,lng,kind,col,addr='',loc=null)=>{const k=`${lat.toFixed(3)},${lng.toFixed(3)}`;if(!FIN(lat)||!FIN(lng)||seen.has(k))return;seen.add(k);pins.push({name,lat,lng,kind,col,addr,loc})};
  const locAddr=loc=>{
@@ -1985,8 +1989,10 @@ function pixelEarthCard(t,tz,u,sideEl,hudEl,leftEl){
   requestAnimationFrame(draw);
  };
  const mobGlobeBtn=h('button.map-mob-btn',{type:'button','aria-label':'Open globe',title:'Open globe',on:{click:openGlobeDlg}},globeSvg(28));
+ const mobCalBtn=onOpenCal?h('button.map-mob-btn',{type:'button','aria-label':'Open weekly calendar',title:'Open weekly calendar',on:{click:onOpenCal}},calIcon(28)):null;
+ const mobKbBtn=onOpenKb?h('button.map-mob-btn',{type:'button','aria-label':'Open trip items board',title:'Open trip items board',on:{click:onOpenKb}},kanbanIcon(28)):null;
  return crd(
-  mobGlobeBtn,
+  (mobCalBtn||mobKbBtn)?dv('map-mob-row',mobCalBtn,mobGlobeBtn,mobKbBtn):mobGlobeBtn,
   sideEl?dv('map-split',mapCol,sideEl):mapCol,
   tz.shifts.length?dv('bn.bn-i',{style:{marginTop:'.55rem'}},str('Time-Zone Shift: '),tz.shifts.join(' · ')):null
  );
@@ -2014,6 +2020,7 @@ const planeIcon=(sz=16)=>pxSvg([[7,1,2,2],[6,3,4,2],[4,5,8,1],[1,6,14,2],[6,8,4,
 const trainIcon=(sz=16)=>pxSvg([[5,1,6,1],[3,2,10,1],[3,3,2,4],[7,3,2,4],[11,3,2,4],[3,7,10,3],[3,10,2,1],[7,10,2,1],[11,10,2,1],[3,11,10,1],[4,12,2,1],[10,12,2,1],[2,13,3,2],[11,13,3,2]],sz);
 const modeIcon=(tr,sz=16)=>tr==='drive'?carIcon(sz):tr==='train'?trainIcon(sz):planeIcon(sz);
 const calIcon=(sz=14)=>pxSvg([[4,1,2,2],[10,1,2,2],[2,3,12,2],[2,5,1,9],[13,5,1,9],[2,14,12,1],[4,7,2,2],[7,7,2,2],[10,7,2,2],[4,10,2,2],[7,10,2,2]],sz);
+const kanbanIcon=(sz=16)=>pxSvg([[1,2,4,12],[6,2,4,8],[11,2,4,10]],sz);
 const cloudIcon=(sz=16)=>pxSvg([[4,4,5,1],[3,5,7,1],[2,6,11,1],[1,7,13,3],[2,10,11,1]],sz);
 const pillIcon=(sz=16)=>pxSvg([[6,2,4,1],[5,3,6,5],[5,8,1,5],[10,8,1,5],[6,13,4,1]],sz);
 const dollarIcon=(sz=16)=>pxSvg([[7,1,2,2],[5,3,6,2],[4,5,2,2],[5,7,6,2],[10,9,2,2],[5,11,6,2],[7,13,2,2]],sz);
@@ -2086,7 +2093,8 @@ function copyTxt(txt){
 }
 const blkForMin=m=>m<720?'morning':m<1050?'afternoon':'evening';
 const minToHM=m=>FIN(m)?`${p2(M.floor(m/60))}:${p2(m%60)}`:'';
-function buildWeekCal(t,u,s0,td){
+function buildWeekCal(t,u,s0,td,opts){
+ const inDlg=!!(opts&&opts.inDlg),onRefresh=opts&&opts.onRefresh,onClose=opts&&opts.onClose;
  if(ui.calTripId!==t.id){ui.calTripId=t.id;ui.calWk=0;ui.calScroll=null}
  const CAL_START=360,CAL_END=1380,SLOT_MIN=30,SLOT_H=22,SLOTS=(CAL_END-CAL_START)/SLOT_MIN;
  const firstSun=aD(t.start,-dow(t.start)),lastSun=aD(t.end,-dow(t.end));
@@ -2122,17 +2130,20 @@ function buildWeekCal(t,u,s0,td){
  let dragEv=null,vscroll=null;
  const grid=dv('wk-grid');
  const navWk=nextWk=>{
-  const sx=window.scrollX,sy=window.scrollY;
   if(vscroll)ui.calScroll=vscroll.scrollTop;
-  ui.calWk=nextWk;render();
+  ui.calWk=nextWk;
+  if(inDlg&&onRefresh){onRefresh();return}
+  const sx=window.scrollX,sy=window.scrollY;
+  render();
   window.scrollTo({left:sx,top:sy,behavior:'instant'});
  };
  const moveEv=(stop,fromDay,toDay,targetMin)=>{
-  const sx=window.scrollX,sy=window.scrollY;
   if(vscroll)ui.calScroll=vscroll.scrollTop;
   if(fromDay!==toDay){fromDay.stops=rm(fromDay.stops,stop.id);toDay.stops.push(stop)}
   stop.startMin=targetMin;stop.block=blkForMin(targetMin);
   toDay.stops.sort((a,b)=>(FIN(a.startMin)?a.startMin:blkDef[a.block]??9999)-(FIN(b.startMin)?b.startMin:blkDef[b.block]??9999)||(blkOrd[a.block]??9)-(blkOrd[b.block]??9));
+  if(inDlg&&onRefresh){go();onRefresh();return}
+  const sx=window.scrollX,sy=window.scrollY;
   go();
   window.scrollTo({left:sx,top:sy,behavior:'instant'});
  };
@@ -2216,14 +2227,15 @@ function buildWeekCal(t,u,s0,td){
  vscroll=dv('wk-vscroll',grid);
  on(vscroll,'scroll',()=>{ui.calScroll=vscroll.scrollTop});
  requestAnimationFrame(()=>{vscroll.scrollTop=ui.calScroll!=null?ui.calScroll:((450-CAL_START)/SLOT_MIN)*SLOT_H});
- return crd(
-  rb(
-   rw(calIcon(15),h('h3.m0','Weekly Calendar'),h('span.sm.mn.mu',`${fD(weekSun,u)} – ${fD(weekEnd,u)}`),totalWeeks>1&&ui.calWk>=0&&ui.calWk<totalWeeks?bdg(`Week ${ui.calWk+1} of ${totalWeeks}`,'accent'):null),
-   rw(btn('←',e=>{e.preventDefault();e.stopPropagation();navWk(ui.calWk-1)},'bsm',{title:'Previous week','aria-label':'Previous week'}),ui.calWk!==0?btn('Trip Start',e=>{e.preventDefault();e.stopPropagation();navWk(0)},'bsm'):null,btn('→',e=>{e.preventDefault();e.stopPropagation();navWk(ui.calWk+1)},'bsm',{title:'Next week','aria-label':'Next week'}),btn('Planner →',()=>goTab('itinerary'),'bsm'))
-  ),
-  vscroll,
-  dv('sm.mu',{style:{fontSize:'.68rem'}},'Drag activities across dates & 30-minute time slots · Click any 30-min slot to add · Click an activity to edit')
+ const hdrBar=rb(
+  rw(inDlg?null:calIcon(15),inDlg?null:h('h3.m0','Weekly Calendar'),h('span.sm.mn.mu',`${fD(weekSun,u)} – ${fD(weekEnd,u)}`),totalWeeks>1&&ui.calWk>=0&&ui.calWk<totalWeeks?bdg(`Week ${ui.calWk+1} of ${totalWeeks}`,'accent'):null),
+  rw(btn('←',e=>{e.preventDefault();e.stopPropagation();navWk(ui.calWk-1)},'bsm',{title:'Previous week','aria-label':'Previous week'}),ui.calWk!==0?btn('Trip Start',e=>{e.preventDefault();e.stopPropagation();navWk(0)},'bsm'):null,btn('→',e=>{e.preventDefault();e.stopPropagation();navWk(ui.calWk+1)},'bsm',{title:'Next week','aria-label':'Next week'}),btn('Planner →',()=>{if(onClose)onClose();goTab('itinerary')},'bsm'))
  );
+ const hint=dv('sm.mu',{style:{fontSize:'.68rem'}},'Drag activities across dates & 30-minute time slots · Click any 30-min slot to add · Click an activity to edit');
+ if(inDlg)return dv('st',hdrBar,vscroll,hint);
+ const card=crd(hdrBar,vscroll,hint);
+ card.classList.add('wk-cal-inline');
+ return card;
 }
 function renderDash(m){
  const t=ndT(m);if(!t)return;
@@ -2389,6 +2401,38 @@ function renderDash(m){
    bdg(String(cnt),stKey==='done'?'ok':stKey==='doing'?'info':'muted')
   );
  }));
+ const openCalDlg=()=>{
+  const body=dv('st');
+  const drawCalDlg=()=>{
+   clr(body);
+   body.appendChild(buildWeekCal(t,u,s0,td,{inDlg:true,onRefresh:drawCalDlg,onClose:()=>$('app-dialog').close()}));
+  };
+  drawCalDlg();
+  dlg('Weekly Calendar',[body],[{l:'Close',c:'bp'}],true);
+ };
+ const openKbBoardDlg=()=>{
+  let activeCol='todo';
+  const body=dv('st');
+  const drawKbDlg=()=>{
+   clr(body);
+   const vis=kbItems.filter(it=>ui.kbCat==='all'||it.cat===ui.kbCat);
+   const tabRow=h('div.hn-tabs',{role:'tablist','aria-label':'Board columns'},...[['todo','To Do'],['doing','In Progress'],['done','Done']].map(([k,lbl])=>{
+    const cnt=vis.filter(it=>it.st===k).length;
+    return h('button',{type:'button',role:'tab',className:'hn-tab'+(activeCol===k?' act':''),'aria-selected':String(activeCol===k),on:{click:()=>{activeCol=k;drawKbDlg()}}},`${lbl} (${cnt})`);
+   }));
+   const items=vis.filter(it=>it.st===activeCol);
+   const listEl=dv('kb-dlg-list',...(items.length?items.map(it=>mkKBCard(it,activeCol,drawKbDlg)):[h('p.sm.mu.m0',{style:{padding:'.35rem .2rem'}},'No items.')]));
+   body.append(
+    chp([['all',`All (${kbItems.length})`],...areas.map(([k,l])=>[k,`${l} (${kbItems.filter(it=>it.cat===k).length})`])],ui.kbCat,c=>{ui.kbCat=c;drawKbDlg()}),
+    tabRow,
+    listEl
+   );
+  };
+  drawKbDlg();
+  dlg('Trip Items Board',[body],[{l:'Close',c:'bp'}],true);
+ };
+ const kbSec=sec('Trip Items Board',chp([['all',`All (${kbItems.length})`],...areas.map(([k,l])=>[k,`${l} (${kbItems.filter(it=>it.cat===k).length})`])],ui.kbCat,c=>{ui.kbCat=c;render()}),dv('kb-board',...kbCols),kbMobBtns);
+ kbSec.classList.add('kb-inline');
  apn(m,
   h('div.card.dash-hdr',
    dv('dash-info',h('h2',dashTitle),h('p.mu.sm.m0',dashSub)),
@@ -2396,9 +2440,9 @@ function renderDash(m){
    dv('dash-right',prepRing)
   ),
   pwB([t.name,t.cityNotes]),
-  pixelEarthCard(t,tz,u,progressPanel,mapHud,leftPanel),
+  pixelEarthCard(t,tz,u,progressPanel,mapHud,leftPanel,openCalDlg,openKbBoardDlg),
   buildWeekCal(t,u,s0,td),
-  sec('Trip Items Board',chp([['all',`All (${kbItems.length})`],...areas.map(([k,l])=>[k,`${l} (${kbItems.filter(it=>it.cat===k).length})`])],ui.kbCat,c=>{ui.kbCat=c;render()}),dv('kb-board',...kbCols),kbMobBtns)
+  kbSec
  );
 }
 
