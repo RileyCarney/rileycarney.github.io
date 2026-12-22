@@ -11819,6 +11819,7 @@
       };
 
       wrap.addEventListener('mouseenter', function () {
+        if (wrap.hidden) return;
         setSubOpen(true);
       });
       wrap.addEventListener('mouseleave', function () {
@@ -11826,6 +11827,7 @@
       });
       subTrigger.addEventListener('click', function (e) {
         e.stopPropagation();
+        if (wrap.hidden) return;
         setSubOpen(subMenu.hidden);
       });
     });
@@ -12184,8 +12186,21 @@
       }
     };
 
-    // Keyboard shortcuts: "Ctrl/Cmd+A" selects all desktop icons, "Tab" cycles taskbar windows / shell menu, "Enter" opens selected desktop objects, "/" focuses filter, "Escape" closes menus and modals
+    // Keyboard shortcuts: "Cmd/Win+R" opens Shell, "Ctrl/Cmd+A" selects all desktop icons, "Tab" cycles taskbar windows / shell menu, "Enter" opens selected desktop objects, "/" focuses filter, "Escape" closes menus and modals
     document.addEventListener('keydown', function (e) {
+      if (
+        e.metaKey &&
+        !e.ctrlKey &&
+        !e.altKey &&
+        !e.shiftKey &&
+        String(e.key || '').toLowerCase() === 'r'
+      ) {
+        e.preventDefault();
+        closeAllMenus();
+        spawnShellWindow();
+        return;
+      }
+
       if (
         (e.ctrlKey || e.metaKey) &&
         !e.altKey &&
@@ -12825,6 +12840,9 @@
           if (dom.contextActionRename) dom.contextActionRename.hidden = true;
           if (dom.contextAppSep) dom.contextAppSep.hidden = true;
           if (dom.contextSortWrap) dom.contextSortWrap.hidden = true;
+          if (dom.contextSubmenuSort) dom.contextSubmenuSort.hidden = true;
+          const sortTrigger = dom.contextSortWrap ? dom.contextSortWrap.querySelector('.menu-submenu-trigger') : null;
+          if (sortTrigger) sortTrigger.setAttribute('aria-expanded', 'false');
         } else {
           if (dom.contextActionActivity) dom.contextActionActivity.hidden = true;
           if (dom.contextSortWrap) dom.contextSortWrap.hidden = false;
