@@ -11745,9 +11745,12 @@
         contextTargetSlug = hasApp ? candidateSlug : null;
         contextTargetEl = hasApp ? appEl : null;
 
-        if (dom.contextActionOpen) dom.contextActionOpen.hidden = !hasApp;
+        const hasSelection = selectedDesktopIcons.size > 0;
+        const canOpen = hasApp || hasSelection;
+
+        if (dom.contextActionOpen) dom.contextActionOpen.hidden = !canOpen;
         if (dom.contextActionRename) dom.contextActionRename.hidden = !hasApp;
-        if (dom.contextAppSep) dom.contextAppSep.hidden = !hasApp;
+        if (dom.contextAppSep) dom.contextAppSep.hidden = !canOpen;
 
         dom.contextMenu.classList.remove('is-flip-x', 'is-flip-y');
         dom.contextMenu.hidden = false;
@@ -11776,8 +11779,15 @@
           e.stopPropagation();
           const slug = contextTargetSlug;
           const targetEl = contextTargetEl;
+          const shouldOpenSelection = selectedDesktopIcons.size > 0 && (
+            !targetEl ||
+            (targetEl.classList.contains('desktop-icon') && selectedDesktopIcons.has(targetEl.id))
+          );
           closeAllMenus();
-          if (slug) {
+          if (shouldOpenSelection) {
+            openSelectedDesktopIcons();
+            clearDesktopSelection();
+          } else if (slug) {
             const opts = targetEl && targetEl.classList.contains('desktop-icon')
               ? { pushUpFrom: targetEl, use10PctPadding: true }
               : undefined;
