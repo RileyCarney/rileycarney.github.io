@@ -1038,6 +1038,23 @@ input[type="checkbox"] {
 }
 
 @media (max-width: 760px) {
+  *,
+  *::before,
+  *::after {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  *::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+
+  .todo-list-scroll {
+    scrollbar-gutter: auto;
+  }
+
   body {
     padding: 1rem 1rem 1.25rem;
   }
