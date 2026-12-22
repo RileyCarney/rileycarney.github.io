@@ -21,6 +21,7 @@
 
   // Optional display name overrides per application slug
   const APP_TITLES = {
+    'calendar': 'Calendar',
     'dashboard-design': 'Dashboard Design',
     'website-design': 'Website Design',
     'general-design': 'General Design',
@@ -32,6 +33,7 @@
 
   // Optional display description overrides per application slug
   const APP_DESCRIPTIONS = {
+    'calendar': 'A daily schedule and event breakdown calendar synced with your apps.',
     'dashboard-design': 'A .HTML displaying dashboards, with each having their own SKILL.md file.',
     'website-design': 'A .HTML displaying websites, with each having their own SKILL.md file.',
     'general-design': 'A .HTML displaying design styles across many disciplines, with each having their own SKILL.md file.',
@@ -43,6 +45,7 @@
 
   // Category tags per application slug
   const APP_TAGS = {
+    'calendar': ['Application', 'Organization'],
     'dashboard-design': ['AI', 'UI', 'skill.md'],
     'website-design': ['AI', 'UI', 'skill.md'],
     'general-design': ['AI', 'UI', 'skill.md'],
@@ -57,6 +60,7 @@
 
   // Used only if all live discovery mechanisms return zero apps (e.g. offline file://)
   const OFFLINE_FALLBACK_APPS = [
+    { slug: 'calendar', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'dashboard-design', entry: '100_dashboard_designs.html', source: 'FALLBACK' },
     { slug: 'website-design', entry: '100_website_designs.html', source: 'FALLBACK' },
     { slug: 'general-design', entry: 'general_designs.html', source: 'FALLBACK' },
@@ -3028,7 +3032,7 @@
       iframe.loading = 'eager';
       bindIframeStatsListeners(iframe, function () { return app.slug; });
       if (!opts.pushUpFrom) {
-        iframe.src = app.url;
+        iframe.src = opts.urlOverride || app.url;
       }
       well.appendChild(iframe);
       body.appendChild(well);
@@ -3225,7 +3229,7 @@
             requestAnimationFrame(function () {
               if (!openAppWindows.has(windowKey) || winRecord.isMinimized) return;
               if (iframe && !iframe.getAttribute('src')) {
-                iframe.src = app.url;
+                iframe.src = opts.urlOverride || app.url;
               }
             });
           });
@@ -3529,7 +3533,7 @@
             requestAnimationFrame(function () {
               if (!openAppWindows.has(windowKey) || winRecord.isMinimized) return;
               if (iframe && !iframe.getAttribute('src')) {
-                iframe.src = app.url;
+                iframe.src = opts.urlOverride || app.url;
               }
             });
           });
@@ -3548,6 +3552,47 @@
     renderInspector();
     renderDesktopAppIcons();
     openDesktopWindow(app, app.slug, options);
+  }
+
+  function openCalendarApp(dateKey) {
+    const validDate = (typeof dateKey === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dateKey)) ? dateKey : '';
+    const existing = openAppWindows.get('calendar');
+    if (existing) {
+      if (existing.isMinimized) {
+        existing.setMinimized(false);
+      }
+      focusWindow('calendar');
+      if (validDate && existing.iframe) {
+        const baseUrl = ((existing.app && existing.app.url) || './calendar/index.html').split('?')[0];
+        let isLoaded = false;
+        try {
+          isLoaded = Boolean(
+            existing.iframe.getAttribute('src') &&
+            existing.iframe.contentDocument &&
+            existing.iframe.contentDocument.readyState === 'complete' &&
+            existing.iframe.contentWindow
+          );
+        } catch (_err) {
+          isLoaded = false;
+        }
+        if (isLoaded) {
+          const targetOrigin = window.location.origin === 'null' ? '*' : window.location.origin;
+          existing.iframe.contentWindow.postMessage({ type: 'carnsi:calendar-set-date', date: validDate }, targetOrigin);
+        } else {
+          existing.iframe.src = baseUrl + '?date=' + encodeURIComponent(validDate);
+        }
+      }
+      return;
+    }
+
+    const app = state.apps.find(function (a) { return a.slug === 'calendar'; });
+    const baseUrl = ((app && app.url) || './calendar/index.html').split('?')[0];
+    const targetUrl = validDate ? baseUrl + '?date=' + encodeURIComponent(validDate) : baseUrl;
+    if (app) {
+      openAppWindow('calendar', { urlOverride: targetUrl });
+    } else {
+      openDesktopWindow({ slug: 'calendar', title: 'Calendar', url: baseUrl, entry: 'index.html' }, 'calendar', { urlOverride: targetUrl });
+    }
   }
 
   function sanitizeSitePath(rawPath) {
@@ -11506,6 +11551,13 @@
     loadAppStats();
     loadAppUses();
     wireEvents();
+    window.addEventListener('carnsi:open-calendar', function (ev) {
+      const detail = ev && ev.detail && typeof ev.detail === 'object' ? ev.detail : null;
+      openCalendarApp(detail ? detail.date : '');
+      if (detail) {
+        detail.handled = true;
+      }
+    });
     startAppStatsTracking();
     syncTaskbarWindows();
     initTaskbarClock();

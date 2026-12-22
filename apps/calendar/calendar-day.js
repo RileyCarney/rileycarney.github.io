@@ -605,6 +605,15 @@
 
   document.getElementById('day-prev').addEventListener('click', function () { cur.setDate(cur.getDate() - 1); render(); });
   document.getElementById('day-next').addEventListener('click', function () { cur.setDate(cur.getDate() + 1); render(); });
+  window.addEventListener('message', function (ev) {
+    if (window.location.origin !== 'null' && ev.origin !== window.location.origin) return;
+    if (!ev.data || ev.data.type !== 'carnsi:calendar-set-date') return;
+    var dm = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(ev.data.date || ''));
+    if (!dm) return;
+    cur = new Date(+dm[1], +dm[2] - 1, +dm[3]);
+    if (!modal.hidden) closeModal();
+    render();
+  });
   initThemeSync();
   render();
 })();

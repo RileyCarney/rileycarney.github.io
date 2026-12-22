@@ -286,82 +286,13 @@
       else if (pop.classList.contains('is-open')) setOpen(false);
     });
 
-    /* Separate Calendar application window for a single day */
-    var win = null, winFrame = null, winTitle = null, themeObserver = null;
-    var THEME_VARS = [
-      '--d-bg', '--d-surface', '--d-surface2', '--d-text', '--d-muted',
-      '--d-accent', '--d-accent2', '--d-border',
-      '--d-font-head', '--d-font-body', '--d-font-mono',
-      '--d-radius', '--d-shadow', '--d-border-w'
-    ];
-    function syncWinTheme() {
-      if (!winFrame) return;
-      var doc;
-      try { doc = winFrame.contentDocument; } catch (_e) { return; }
-      if (!doc || !doc.documentElement) return;
-      var src = document.documentElement;
-      var dst = doc.documentElement;
-      var cs = window.getComputedStyle(src);
-      THEME_VARS.forEach(function (name) {
-        var val = cs.getPropertyValue(name).trim();
-        if (val) dst.style.setProperty(name, val);
-        else dst.style.removeProperty(name);
-      });
-      var appStyle = src.getAttribute('data-app-style');
-      if (appStyle) dst.setAttribute('data-app-style', appStyle);
-      else dst.removeAttribute('data-app-style');
-      var appFx = src.getAttribute('data-app-fx');
-      if (appFx) dst.setAttribute('data-app-fx', appFx);
-      else dst.removeAttribute('data-app-fx');
-    }
+    /* Route "Open Calendar" to the main Calendar desktop app window (focus & update date if already open) */
     function openDay(key) {
-      var src = 'calendar/index.html?date=' + encodeURIComponent(key);
-      var label = parseKey(key).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
-      if (!win) {
-        win = el('div', 'cal-win');
-        win.setAttribute('role', 'dialog');
-        win.setAttribute('aria-label', 'Calendar');
-        var bar = el('div', 'cal-win-bar');
-        winTitle = el('span', '');
-        var close = el('button', '', 'X');
-        close.type = 'button';
-        close.setAttribute('aria-label', 'Close calendar');
-        close.addEventListener('click', function () { win.style.display = 'none'; winFrame.src = 'about:blank'; });
-        bar.appendChild(winTitle);
-        bar.appendChild(close);
-        winFrame = el('iframe', '');
-        winFrame.title = 'Calendar day breakdown';
-        winFrame.addEventListener('load', syncWinTheme);
-        win.appendChild(bar);
-        win.appendChild(winFrame);
-        document.body.appendChild(win);
-        if (window.MutationObserver && !themeObserver) {
-          themeObserver = new window.MutationObserver(syncWinTheme);
-          themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'data-app-style', 'data-app-fx'] });
-        }
-        var drag = null;
-        bar.addEventListener('pointerdown', function (e) {
-          if (e.target === close) return;
-          var r = win.getBoundingClientRect();
-          drag = { dx: e.clientX - r.left, dy: e.clientY - r.top, id: e.pointerId };
-          bar.setPointerCapture(e.pointerId);
-          winFrame.style.pointerEvents = 'none';
-        });
-        bar.addEventListener('pointermove', function (e) {
-          if (!drag) return;
-          win.style.left = Math.max(0, Math.min(window.innerWidth - 120, e.clientX - drag.dx)) + 'px';
-          win.style.top = Math.max(0, Math.min(window.innerHeight - 60, e.clientY - drag.dy)) + 'px';
-        });
-        function endDrag() { drag = null; winFrame.style.pointerEvents = ''; }
-        bar.addEventListener('pointerup', endDrag);
-        bar.addEventListener('pointercancel', endDrag);
-        win.style.left = Math.max(8, (window.innerWidth - 460) / 2) + 'px';
-        win.style.top = Math.max(8, (window.innerHeight - 440) / 2 - 20) + 'px';
+      var detail = { date: key, handled: false };
+      window.dispatchEvent(new CustomEvent('carnsi:open-calendar', { detail: detail }));
+      if (!detail.handled) {
+        window.open('calendar/index.html?date=' + encodeURIComponent(key), '_blank', 'noopener');
       }
-      winTitle.textContent = 'Calendar \u2014 ' + label;
-      win.style.display = 'flex';
-      winFrame.src = src;
-      syncWinTheme();
       setOpen(false);
     }
   })();
