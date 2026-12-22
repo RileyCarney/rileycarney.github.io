@@ -873,7 +873,7 @@
       const importCard = el('div', 'retro-inset am-profile-section');
       importCard.appendChild(el('h3', null, 'Import Profile'));
       importCard.appendChild(el('p', 'am-profile-note',
-        'Validates file integrity and checks the profile password before writing any data.'
+        'Validates integrity and password before importing the profile.'
       ));
 
       const fileInput = document.createElement('input');
