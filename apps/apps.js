@@ -6947,7 +6947,7 @@
         return {
           ok: verb === 'help' || verb === '-h' || verb === '--help',
           lines: [
-            'usage: manager [command] [args]',
+            'usage: manager [command] [args] (aliases: manage, mgr)',
             '  manager | manager list       list open shells and show the current shell',
             '  manager new [name]           open a new shell (alias: manage new [name])',
             '  manager remove <shell_id>    close an open shell by ID or name',

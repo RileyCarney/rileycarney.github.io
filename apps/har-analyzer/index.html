@@ -347,18 +347,45 @@
            ==================================================== -->
       <div id="panel-findings" class="tab-panel" role="tabpanel" aria-labelledby="tab-findings" hidden>
         <div class="findings-toolbar">
-          <div id="severity-filter-bar" class="pill-group" role="group" aria-label="Filter findings by severity">
-            <button type="button" class="pill-btn active" data-sev="all">All</button>
-            <button type="button" class="pill-btn" data-sev="high">High</button>
-            <button type="button" class="pill-btn" data-sev="medium">Medium</button>
-            <button type="button" class="pill-btn" data-sev="low">Low</button>
-            <button type="button" class="pill-btn" data-sev="info">Info</button>
-          </div>
-          <div class="filter-group">
-            <label for="filter-finding-cat" class="visually-hidden">Category</label>
-            <select id="filter-finding-cat" class="select">
-              <option value="">All Categories</option>
-            </select>
+          <div id="findings-filter-dropdown" class="findings-filter-dropdown">
+            <button
+              type="button"
+              id="findings-filter-trigger"
+              class="btn btn-secondary findings-filter-trigger"
+              aria-haspopup="true"
+              aria-expanded="false"
+              aria-controls="findings-filter-menu"
+            >
+              <span id="findings-filter-label">All (0)</span>
+              <span class="findings-filter-caret" aria-hidden="true">&#9662;</span>
+            </button>
+            <div id="findings-filter-menu" class="findings-filter-menu hidden" role="menu" aria-label="Filter findings">
+              <div id="severity-filter-list" class="findings-filter-section" role="group" aria-label="Filter by severity">
+                <button type="button" class="findings-filter-item" role="menuitemcheckbox" aria-checked="true" data-sev="all">
+                  <span class="filter-check" aria-hidden="true"></span>
+                  <span class="filter-item-label">All (0)</span>
+                </button>
+                <button type="button" class="findings-filter-item" role="menuitemcheckbox" aria-checked="false" data-sev="high">
+                  <span class="filter-check" aria-hidden="true"></span>
+                  <span class="filter-item-label">HIGH (0)</span>
+                </button>
+                <button type="button" class="findings-filter-item" role="menuitemcheckbox" aria-checked="false" data-sev="medium">
+                  <span class="filter-check" aria-hidden="true"></span>
+                  <span class="filter-item-label">MEDIUM (0)</span>
+                </button>
+                <button type="button" class="findings-filter-item" role="menuitemcheckbox" aria-checked="false" data-sev="low">
+                  <span class="filter-check" aria-hidden="true"></span>
+                  <span class="filter-item-label">LOW (0)</span>
+                </button>
+                <button type="button" class="findings-filter-item" role="menuitemcheckbox" aria-checked="false" data-sev="info">
+                  <span class="filter-check" aria-hidden="true"></span>
+                  <span class="filter-item-label">INFO (0)</span>
+                </button>
+              </div>
+              <div class="findings-filter-divider" role="separator"></div>
+              <div class="findings-filter-heading">Category</div>
+              <div id="findings-filter-cats" class="findings-filter-section" role="group" aria-label="Filter by category"></div>
+            </div>
           </div>
         </div>
         <div id="findings-list" class="findings-list"></div>

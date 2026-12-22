@@ -50,8 +50,8 @@
     drawerSubtab: 'headers',
 
     // Findings tab filters
-    findingSeverity: 'all',
-    findingCategory: '',
+    findingSeverities: new Set(),
+    findingCategories: new Set(),
 
     // Export format
     exportFormat: 'markdown',
@@ -236,8 +236,8 @@
       findingIndices: null
     };
     state.selectedEntryIndex = null;
-    state.findingSeverity = 'all';
-    state.findingCategory = '';
+    state.findingSeverities = new Set();
+    state.findingCategories = new Set();
 
     $('filter-search').value = '';
     $('filter-method').value = '';
@@ -245,7 +245,6 @@
     $('filter-type').value = '';
     $('filter-host').value = '';
     $('filter-issues-only').checked = false;
-    $('filter-finding-cat').value = '';
     $('request-drawer').classList.add('hidden');
     $('active-finding-chip').classList.add('hidden');
   }
@@ -344,9 +343,17 @@
     }
   }
 
+  function closeFindingsFilterMenu() {
+    var menu = $('findings-filter-menu');
+    var trigger = $('findings-filter-trigger');
+    if (menu) menu.classList.add('hidden');
+    if (trigger) trigger.setAttribute('aria-expanded', 'false');
+  }
+
   function switchTab(tabName) {
     closeOverviewModal();
     closeFiltersModal();
+    closeFindingsFilterMenu();
     state.activeTab = tabName;
     var buttons = document.querySelectorAll('.tab-btn');
     var panels = document.querySelectorAll('.tab-panel');
@@ -588,8 +595,34 @@
     fillSelect('filter-host', 'All Hosts', hosts);
 
     // Categories for Findings tab
-    var cats = new Set((state.analysis.findings || []).map(function (f) { return f.category; }));
-    fillSelect('filter-finding-cat', 'All Categories', cats);
+    var cats = Array.from(new Set((state.analysis.findings || []).map(function (f) { return f.category; }))).sort();
+    var catsContainer = $('findings-filter-cats');
+    if (catsContainer) {
+      clearEl(catsContainer);
+      var allCatBtn = el('button', 'findings-filter-item');
+      allCatBtn.type = 'button';
+      allCatBtn.setAttribute('role', 'menuitemcheckbox');
+      allCatBtn.setAttribute('aria-checked', state.findingCategories.size === 0 ? 'true' : 'false');
+      allCatBtn.dataset.cat = '';
+      var allCheck = el('span', 'filter-check');
+      allCheck.setAttribute('aria-hidden', 'true');
+      allCatBtn.appendChild(allCheck);
+      allCatBtn.appendChild(el('span', 'filter-item-label', 'All Categories'));
+      catsContainer.appendChild(allCatBtn);
+
+      cats.forEach(function (cat) {
+        var btn = el('button', 'findings-filter-item');
+        btn.type = 'button';
+        btn.setAttribute('role', 'menuitemcheckbox');
+        btn.setAttribute('aria-checked', state.findingCategories.has(cat) ? 'true' : 'false');
+        btn.dataset.cat = cat;
+        var chk = el('span', 'filter-check');
+        chk.setAttribute('aria-hidden', 'true');
+        btn.appendChild(chk);
+        btn.appendChild(el('span', 'filter-item-label', cat));
+        catsContainer.appendChild(btn);
+      });
+    }
   }
 
   function entryMatchesSearch(e, term) {
@@ -981,20 +1014,55 @@
   function renderFindings() {
     var findings = state.analysis.findings || [];
     var sevCounts = state.analysis.metrics.severityCounts;
+    var activeSevs = state.findingSeverities;
+    var activeCats = state.findingCategories;
 
-    // Update severity pill labels with live counts
-    var sevBtns = document.querySelectorAll('#severity-filter-bar .pill-btn');
+    // Update severity checkmark items with live counts
+    var sevBtns = document.querySelectorAll('#severity-filter-list .findings-filter-item');
     for (var i = 0; i < sevBtns.length; i++) {
       var b = sevBtns[i];
       var s = b.dataset.sev;
-      b.classList.toggle('active', s === state.findingSeverity);
-      if (s === 'all') b.textContent = 'All (' + findings.length + ')';
-      else b.textContent = severityLabel(s) + ' (' + (sevCounts[s] || 0) + ')';
+      var checked = s === 'all' ? activeSevs.size === 0 : activeSevs.has(s);
+      b.setAttribute('aria-checked', checked ? 'true' : 'false');
+      var lbl = b.querySelector('.filter-item-label');
+      if (lbl) {
+        if (s === 'all') lbl.textContent = 'All (' + findings.length + ')';
+        else lbl.textContent = severityLabel(s).toUpperCase() + ' (' + (sevCounts[s] || 0) + ')';
+      }
+    }
+
+    // Update category checkmark items
+    var catBtns = document.querySelectorAll('#findings-filter-cats .findings-filter-item');
+    for (var k = 0; k < catBtns.length; k++) {
+      var cb = catBtns[k];
+      var c = cb.dataset.cat;
+      var catChecked = c === '' ? activeCats.size === 0 : activeCats.has(c);
+      cb.setAttribute('aria-checked', catChecked ? 'true' : 'false');
+    }
+
+    // Update trigger label
+    var triggerLabel = $('findings-filter-label');
+    if (triggerLabel) {
+      var parts = [];
+      if (activeSevs.size === 0) {
+        parts.push('All (' + findings.length + ')');
+      } else if (activeSevs.size === 1) {
+        var onlySev = Array.from(activeSevs)[0];
+        parts.push(severityLabel(onlySev).toUpperCase() + ' (' + (sevCounts[onlySev] || 0) + ')');
+      } else {
+        parts.push(Array.from(activeSevs).map(function (sev) { return severityLabel(sev).toUpperCase(); }).join(', '));
+      }
+      if (activeCats.size === 1) {
+        parts.push(Array.from(activeCats)[0]);
+      } else if (activeCats.size > 1) {
+        parts.push(activeCats.size + ' categories');
+      }
+      triggerLabel.textContent = parts.join(' \u00b7 ');
     }
 
     var filtered = findings.filter(function (f) {
-      if (state.findingSeverity !== 'all' && f.severity !== state.findingSeverity) return false;
-      if (state.findingCategory && f.category !== state.findingCategory) return false;
+      if (activeSevs.size > 0 && !activeSevs.has(f.severity)) return false;
+      if (activeCats.size > 0 && !activeCats.has(f.category)) return false;
       return true;
     });
 
@@ -1650,17 +1718,62 @@
       });
     });
 
-    // Findings filters
-    document.querySelectorAll('#severity-filter-bar .pill-btn').forEach(function (btn) {
+    // Findings filter dropdown
+    var findingsTrigger = $('findings-filter-trigger');
+    var findingsMenu = $('findings-filter-menu');
+    var findingsDropdown = $('findings-filter-dropdown');
+    if (findingsTrigger && findingsMenu) {
+      findingsTrigger.addEventListener('click', function () {
+        var open = findingsMenu.classList.contains('hidden');
+        findingsMenu.classList.toggle('hidden', !open);
+        findingsTrigger.setAttribute('aria-expanded', open ? 'true' : 'false');
+      });
+      document.addEventListener('click', function (ev) {
+        if (findingsDropdown && !findingsDropdown.contains(ev.target)) {
+          closeFindingsFilterMenu();
+        }
+      });
+      document.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Escape' && !findingsMenu.classList.contains('hidden')) {
+          closeFindingsFilterMenu();
+          findingsTrigger.focus();
+        }
+      });
+    }
+    document.querySelectorAll('#severity-filter-list .findings-filter-item').forEach(function (btn) {
       btn.addEventListener('click', function () {
-        state.findingSeverity = btn.dataset.sev;
+        var sev = btn.dataset.sev;
+        if (sev === 'all') {
+          state.findingSeverities.clear();
+        } else {
+          if (state.findingSeverities.has(sev)) {
+            state.findingSeverities.delete(sev);
+          } else {
+            state.findingSeverities.add(sev);
+          }
+          if (state.findingSeverities.size === 4) {
+            state.findingSeverities.clear();
+          }
+        }
         renderFindings();
       });
     });
-    $('filter-finding-cat').addEventListener('change', function (ev) {
-      state.findingCategory = ev.target.value;
-      renderFindings();
-    });
+    var findingsCatsEl = $('findings-filter-cats');
+    if (findingsCatsEl) {
+      findingsCatsEl.addEventListener('click', function (ev) {
+        var btn = ev.target.closest('.findings-filter-item');
+        if (!btn) return;
+        var cat = btn.dataset.cat;
+        if (!cat) {
+          state.findingCategories.clear();
+        } else if (state.findingCategories.has(cat)) {
+          state.findingCategories.delete(cat);
+        } else {
+          state.findingCategories.add(cat);
+        }
+        renderFindings();
+      });
+    }
 
     // Sanitizer option listeners
     var sanOptIds = [
