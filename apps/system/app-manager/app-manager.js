@@ -762,7 +762,7 @@
       [
         { label: 'Username', value: user.username },
         { label: 'Created', value: user.createdAt ? user.createdAt.slice(0, 10) : '--' },
-        { label: 'KDF / Encryption', value: Number(user.iterations || 600000).toLocaleString() + ' PBKDF2 + ML-KEM-512' },
+        { label: 'Encryption', value: Number(user.iterations || 600000).toLocaleString() + ' PBKDF2 + ML-KEM-512' },
         { label: 'Last Export', value: user.lastExportAt ? user.lastExportAt.slice(0, 10) : 'Never' }
       ].forEach(function (s) {
         const c = el('div', 'retro-inset am-stat-card');
