@@ -4474,12 +4474,18 @@ html[data-app-fx="fx-scanlines"] body {
 }
 
 .files-grid {
+  position: relative;
   padding: 10px;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
   grid-auto-rows: max-content;
   align-content: start;
   gap: 8px;
+}
+
+.files-marquee {
+  position: absolute;
+  z-index: 2;
 }
 
 .files-grid:focus {
@@ -4981,6 +4987,84 @@ html[data-app-style="custom"] .files-statusbar {
   overflow: hidden;
   text-overflow: ellipsis;
   color: var(--d-muted);
+}
+
+.stats-kpi-btn {
+  display: block;
+  width: 100%;
+  margin-top: 2px;
+  padding: 2px 6px;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: left;
+  color: var(--d-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.hw-popup-frame {
+  width: min(440px, 100%);
+}
+
+.hw-spec-device {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  margin-bottom: 8px;
+  background: var(--d-surface2);
+  border: 1px solid var(--d-border);
+}
+
+.hw-spec-device-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--d-muted);
+}
+
+.hw-spec-device-value {
+  font-size: 14px;
+  color: var(--d-accent);
+}
+
+.hw-spec-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--d-border);
+  background: var(--d-surface);
+  max-height: min(60vh, 360px);
+  overflow-y: auto;
+}
+
+.hw-spec-item {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 5px 8px;
+  font-size: 12px;
+  border-bottom: 1px solid var(--d-border);
+}
+
+.hw-spec-item:last-child {
+  border-bottom: none;
+}
+
+.hw-spec-key {
+  color: var(--d-muted);
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+
+.hw-spec-val {
+  color: var(--d-text);
+  text-align: right;
+  word-break: break-word;
 }
 
 .stats-view.is-compact .stats-tab {

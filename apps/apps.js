@@ -5955,6 +5955,7 @@
       historyIdx: 0,
       expanded: new Set(['/']),
       selected: null,
+      selectedSet: new Set(),
       filter: '',
       branch: 'main',
       source: 'loading...',
@@ -5969,8 +5970,29 @@
     let refreshBtn = null;
     let treeEl = null;
     let gridEl = null;
+    let marqueeEl = null;
+    let suppressDeselectClickUntil = 0;
     let statusLeftEl = null;
     let statusRightEl = null;
+
+    const setFilesSelection = function (nextSet) {
+      stateFiles.selectedSet = nextSet;
+      stateFiles.selected = nextSet.size > 0 ? nextSet.values().next().value : null;
+      if (!gridEl) return;
+      gridEl.querySelectorAll('.files-item').forEach(function (el) {
+        el.classList.toggle('is-selected', nextSet.has(el.getAttribute('data-files-path')));
+      });
+    };
+
+    const selectAllFiles = function () {
+      if (!gridEl) return;
+      const allPaths = new Set();
+      gridEl.querySelectorAll('.files-item').forEach(function (el) {
+        const p = el.getAttribute('data-files-path');
+        if (p) allPaths.add(p);
+      });
+      setFilesSelection(allPaths);
+    };
 
     const getSortedDirEntries = function (absDir) {
       const set = stateFiles.dirs.get(absDir);
@@ -6180,7 +6202,7 @@
 
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = 'files-item' + (stateFiles.selected === absPath ? ' is-selected' : '');
+        btn.className = 'files-item' + (stateFiles.selectedSet.has(absPath) ? ' is-selected' : '');
         btn.setAttribute('data-files-path', absPath);
         btn.setAttribute('data-files-dir', isDir ? '1' : '0');
         btn.title = isDir
@@ -6198,12 +6220,18 @@
         btn.appendChild(art);
         btn.appendChild(lbl);
 
-        btn.addEventListener('click', function () {
-          stateFiles.selected = absPath;
-          gridEl.querySelectorAll('.files-item.is-selected').forEach(function (el) {
-            el.classList.remove('is-selected');
-          });
-          btn.classList.add('is-selected');
+        btn.addEventListener('click', function (e) {
+          if (e.shiftKey || e.ctrlKey || e.metaKey) {
+            const next = new Set(stateFiles.selectedSet);
+            if (next.has(absPath)) {
+              next.delete(absPath);
+            } else {
+              next.add(absPath);
+            }
+            setFilesSelection(next);
+          } else {
+            setFilesSelection(new Set([absPath]));
+          }
         });
 
         btn.addEventListener('dblclick', function (e) {
@@ -6214,6 +6242,7 @@
         frag.appendChild(btn);
       }
       gridEl.appendChild(frag);
+      if (marqueeEl) gridEl.appendChild(marqueeEl);
       updateStatusBar(filtered.length);
     };
 
@@ -6226,6 +6255,7 @@
       if (!stateFiles.dirs.has(absDir)) return;
       stateFiles.cwd = absDir;
       stateFiles.selected = null;
+      stateFiles.selectedSet = new Set();
       stateFiles.statusMsg = '';
       if (!skipHistory && stateFiles.history[stateFiles.historyIdx] !== absDir) {
         stateFiles.history = stateFiles.history.slice(0, stateFiles.historyIdx + 1);
@@ -6347,23 +6377,184 @@
           gridEl.tabIndex = 0;
           gridEl.setAttribute('role', 'region');
           gridEl.setAttribute('aria-label', 'Folder contents (double-click a file to open in Code)');
+
+          marqueeEl = document.createElement('div');
+          marqueeEl.className = 'desktop-marquee files-marquee';
+          marqueeEl.setAttribute('aria-hidden', 'true');
+          marqueeEl.hidden = true;
+          gridEl.appendChild(marqueeEl);
+
+          let dragState = null;
+
+          const updateMarquee = function (clientX, clientY) {
+            if (!dragState) return;
+            const left = Math.min(dragState.startX, clientX);
+            const top = Math.min(dragState.startY, clientY);
+            const right = Math.max(dragState.startX, clientX);
+            const bottom = Math.max(dragState.startY, clientY);
+
+            const gridRect = gridEl.getBoundingClientRect();
+            const relLeft = left - gridRect.left + gridEl.scrollLeft;
+            const relTop = top - gridRect.top + gridEl.scrollTop;
+            marqueeEl.style.left = relLeft + 'px';
+            marqueeEl.style.top = relTop + 'px';
+            marqueeEl.style.width = (right - left) + 'px';
+            marqueeEl.style.height = (bottom - top) + 'px';
+
+            const nextSelection = new Set(dragState.baseSelection);
+            gridEl.querySelectorAll('.files-item').forEach(function (item) {
+              const rect = item.getBoundingClientRect();
+              if (rect.width <= 0 || rect.height <= 0) return;
+              const intersects = !(
+                rect.right < left ||
+                rect.left > right ||
+                rect.bottom < top ||
+                rect.top > bottom
+              );
+              if (intersects) {
+                nextSelection.add(item.getAttribute('data-files-path'));
+              }
+            });
+            setFilesSelection(nextSelection);
+          };
+
+          const onMarqueeMove = function (e) {
+            if (!dragState || e.pointerId !== dragState.pointerId) return;
+            const dx = e.clientX - dragState.startX;
+            const dy = e.clientY - dragState.startY;
+            if (!dragState.active && Math.hypot(dx, dy) < 4) return;
+            if (!dragState.active) {
+              dragState.active = true;
+              marqueeEl.hidden = false;
+            }
+            updateMarquee(e.clientX, e.clientY);
+          };
+
+          const endMarquee = function (e) {
+            if (!dragState) return;
+            if (e && typeof e.pointerId === 'number' && e.pointerId !== dragState.pointerId) return;
+            const wasActive = dragState.active;
+            dragState = null;
+            window.removeEventListener('pointermove', onMarqueeMove);
+            window.removeEventListener('pointerup', endMarquee);
+            window.removeEventListener('pointercancel', endMarquee);
+            if (marqueeEl) marqueeEl.hidden = true;
+            if (wasActive) {
+              suppressDeselectClickUntil = Date.now() + 250;
+            }
+          };
+
+          gridEl.addEventListener('pointerdown', function (e) {
+            if (e.button !== 0 && e.pointerType === 'mouse') return;
+            if (e.target !== gridEl) return;
+            const additive = Boolean(e.shiftKey || e.ctrlKey || e.metaKey);
+            dragState = {
+              pointerId: e.pointerId,
+              startX: e.clientX,
+              startY: e.clientY,
+              active: false,
+              baseSelection: additive ? new Set(stateFiles.selectedSet) : new Set()
+            };
+            window.addEventListener('pointermove', onMarqueeMove);
+            window.addEventListener('pointerup', endMarquee);
+            window.addEventListener('pointercancel', endMarquee);
+          });
+
           gridEl.addEventListener('click', function (e) {
+            if (Date.now() < suppressDeselectClickUntil) {
+              suppressDeselectClickUntil = 0;
+              return;
+            }
             if (e.target === gridEl) {
-              stateFiles.selected = null;
-              gridEl.querySelectorAll('.files-item.is-selected').forEach(function (el) {
-                el.classList.remove('is-selected');
-              });
+              setFilesSelection(new Set());
             }
           });
           gridEl.addEventListener('keydown', function (e) {
-            if (e.key === 'Enter' && stateFiles.selected) {
-              const selectedEl = gridEl.querySelector('.files-item.is-selected');
-              if (selectedEl) {
+            if (e.key === 'Enter' && stateFiles.selectedSet.size > 0) {
+              const selectedEls = Array.from(gridEl.querySelectorAll('.files-item.is-selected'));
+              if (selectedEls.length > 0) {
                 e.preventDefault();
-                activateEntry(
-                  selectedEl.getAttribute('data-files-path'),
-                  selectedEl.getAttribute('data-files-dir') === '1'
-                );
+                if (selectedEls.length === 1) {
+                  activateEntry(
+                    selectedEls[0].getAttribute('data-files-path'),
+                    selectedEls[0].getAttribute('data-files-dir') === '1'
+                  );
+                } else {
+                  const filesToOpen = selectedEls.filter(function (el) {
+                    return el.getAttribute('data-files-dir') !== '1';
+                  });
+                  if (filesToOpen.length > 0) {
+                    filesToOpen.forEach(function (el) {
+                      activateEntry(el.getAttribute('data-files-path'), false);
+                    });
+                  } else {
+                    activateEntry(selectedEls[0].getAttribute('data-files-path'), true);
+                  }
+                }
+              }
+            } else if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'a') {
+              e.preventDefault();
+              e.stopPropagation();
+              selectAllFiles();
+            } else if (
+              !e.ctrlKey && !e.metaKey && !e.altKey &&
+              (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'ArrowUp' || e.key === 'ArrowDown')
+            ) {
+              const items = Array.from(gridEl.querySelectorAll('.files-item'));
+              if (items.length === 0) return;
+              e.preventDefault();
+              e.stopPropagation();
+
+              const activeItem = e.target && e.target.closest ? e.target.closest('.files-item') : null;
+              let idx = activeItem ? items.indexOf(activeItem) : -1;
+              if (idx < 0 && stateFiles.selected) {
+                idx = items.findIndex(function (el) {
+                  return el.getAttribute('data-files-path') === stateFiles.selected;
+                });
+              }
+
+              let nextIdx = idx;
+              if (idx < 0) {
+                nextIdx = (e.key === 'ArrowUp' || e.key === 'ArrowLeft') ? items.length - 1 : 0;
+              } else if (e.key === 'ArrowLeft') {
+                nextIdx = Math.max(0, idx - 1);
+              } else if (e.key === 'ArrowRight') {
+                nextIdx = Math.min(items.length - 1, idx + 1);
+              } else {
+                const curRect = items[idx].getBoundingClientRect();
+                const curCx = curRect.left + curRect.width / 2;
+                const goingDown = e.key === 'ArrowDown';
+                let targetRowTop = null;
+                for (let i = 0; i < items.length; i++) {
+                  const r = items[i].getBoundingClientRect();
+                  const delta = goingDown ? (r.top - curRect.top) : (curRect.top - r.top);
+                  if (delta > 4) {
+                    if (targetRowTop === null || (goingDown ? r.top < targetRowTop : r.top > targetRowTop)) {
+                      targetRowTop = r.top;
+                    }
+                  }
+                }
+                if (targetRowTop !== null) {
+                  let bestDist = Infinity;
+                  for (let i = 0; i < items.length; i++) {
+                    const r = items[i].getBoundingClientRect();
+                    if (Math.abs(r.top - targetRowTop) <= 4) {
+                      const dist = Math.abs((r.left + r.width / 2) - curCx);
+                      if (dist < bestDist) {
+                        bestDist = dist;
+                        nextIdx = i;
+                      }
+                    }
+                  }
+                }
+              }
+
+              const nextEl = items[nextIdx];
+              const nextPath = nextEl.getAttribute('data-files-path');
+              if (nextPath) {
+                setFilesSelection(new Set([nextPath]));
+                nextEl.focus({ preventScroll: true });
+                nextEl.scrollIntoView({ block: 'nearest' });
               }
             } else if (e.key === 'Backspace' && stateFiles.cwd !== '/') {
               e.preventDefault();
@@ -6396,6 +6587,11 @@
         }
       }
     );
+
+    const filesWin = openAppWindows.get('files');
+    if (filesWin) {
+      filesWin.selectAll = selectAllFiles;
+    }
   }
 
   const SITE_VM_DB = 'carnsi_site_db';
@@ -7880,6 +8076,153 @@
     });
   }
 
+  function getDeviceType() {
+    const ua = navigator.userAgent || '';
+    const touchPoints = typeof navigator.maxTouchPoints === 'number' ? navigator.maxTouchPoints : 0;
+    const isIpad = /iPad/i.test(ua) || (/Macintosh/i.test(ua) && touchPoints > 1);
+    const isTablet = isIpad || (/Android/i.test(ua) && !/Mobile/i.test(ua)) || /Tablet|PlayBook|Silk/i.test(ua);
+    if (isTablet) return 'Tablet';
+    const isMobileUaData = Boolean(navigator.userAgentData && navigator.userAgentData.mobile);
+    if (isMobileUaData || /iPhone|iPod|Android.*Mobile|Windows Phone|BlackBerry|IEMobile|Opera Mini/i.test(ua)) {
+      return 'Phone';
+    }
+    return 'Desktop / Laptop';
+  }
+
+  function openHardwareSpecsPopup(triggerEl) {
+    const existing = document.getElementById('hw-specs-popup');
+    if (existing) existing.remove();
+
+    const hw = getHardwareInfo();
+    const ua = navigator.userAgent || '';
+    const deviceType = getDeviceType();
+    const dpr = window.devicePixelRatio ? Number(window.devicePixelRatio.toFixed(2)) + 'x' : '1x';
+    const scr = window.screen ? (window.screen.width + ' × ' + window.screen.height + ' px (' + (window.screen.colorDepth || 24) + '-bit, ' + dpr + ' DPR)') : 'Not reported';
+    const vp = window.innerWidth + ' × ' + window.innerHeight + ' px';
+    const touchPoints = typeof navigator.maxTouchPoints === 'number' ? navigator.maxTouchPoints : 0;
+    const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+    const netParts = [navigator.onLine ? 'Online' : 'Offline'];
+    if (conn && conn.effectiveType) netParts.push(String(conn.effectiveType).toUpperCase());
+    let tz = '';
+    try {
+      tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+    } catch (_err) {
+      tz = '';
+    }
+
+    const specs = [
+      ['Device Type', deviceType],
+      ['Operating System', parseOsName(ua)],
+      ['Browser', parseBrowserName(ua)],
+      ['CPU', hw.cores ? hw.cores + ' logical cores' : 'Not reported'],
+      ['Memory', hw.deviceMemGb ? hw.deviceMemGb + ' GB (approx.)' : 'Not reported'],
+      ['GPU / Renderer', hw.gpu || 'Not reported'],
+      ['Screen', scr],
+      ['Viewport', vp],
+      ['Input', touchPoints > 0 ? 'Touch (' + touchPoints + ' pts)' : 'Pointer / Keyboard'],
+      ['Network', netParts.join(' · ')],
+      ['Language', navigator.language || 'Not reported'],
+      ['Timezone', tz || 'Not reported']
+    ];
+
+    const backdrop = document.createElement('div');
+    backdrop.id = 'hw-specs-popup';
+    backdrop.className = 'about-modal-backdrop';
+    backdrop.setAttribute('role', 'dialog');
+    backdrop.setAttribute('aria-modal', 'true');
+    backdrop.setAttribute('aria-labelledby', 'hw-specs-title');
+
+    const frame = document.createElement('div');
+    frame.className = 'retro-win-frame hw-popup-frame';
+
+    const win = document.createElement('div');
+    win.className = 'retro-win';
+
+    const header = document.createElement('header');
+    header.className = 'retro-titlebar';
+
+    const left = document.createElement('div');
+    left.className = 'retro-titlebar-left';
+    left.appendChild(createAppIconSvg('activity-monitor', 14));
+    const title = document.createElement('h2');
+    title.id = 'hw-specs-title';
+    title.className = 'retro-titlebar-title';
+    title.textContent = 'Hardware Specifications';
+    left.appendChild(title);
+
+    const ctrls = document.createElement('div');
+    ctrls.className = 'retro-win-controls';
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'win-ctrl-btn';
+    closeBtn.title = 'Close window';
+    closeBtn.setAttribute('aria-label', 'Close Hardware Specifications window');
+    closeBtn.textContent = 'X';
+    ctrls.appendChild(closeBtn);
+
+    header.appendChild(left);
+    header.appendChild(ctrls);
+
+    const body = document.createElement('div');
+    body.className = 'retro-body';
+
+    const deviceBanner = document.createElement('div');
+    deviceBanner.className = 'hw-spec-device';
+    const deviceLabel = document.createElement('span');
+    deviceLabel.className = 'hw-spec-device-label';
+    deviceLabel.textContent = 'Device Type';
+    const deviceVal = document.createElement('strong');
+    deviceVal.className = 'hw-spec-device-value mono';
+    deviceVal.textContent = deviceType;
+    deviceBanner.appendChild(deviceLabel);
+    deviceBanner.appendChild(deviceVal);
+
+    const list = document.createElement('ul');
+    list.className = 'hw-spec-list';
+    specs.forEach(function (pair) {
+      const li = document.createElement('li');
+      li.className = 'hw-spec-item';
+      const k = document.createElement('span');
+      k.className = 'hw-spec-key';
+      k.textContent = pair[0];
+      const v = document.createElement('span');
+      v.className = 'hw-spec-val mono';
+      v.textContent = pair[1];
+      li.appendChild(k);
+      li.appendChild(v);
+      list.appendChild(li);
+    });
+
+    body.appendChild(deviceBanner);
+    body.appendChild(list);
+    win.appendChild(header);
+    win.appendChild(body);
+    frame.appendChild(win);
+    backdrop.appendChild(frame);
+
+    const onKeyDown = function (e) {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        closePopup();
+      }
+    };
+
+    const closePopup = function () {
+      document.removeEventListener('keydown', onKeyDown, true);
+      backdrop.remove();
+      if (triggerEl && typeof triggerEl.focus === 'function') triggerEl.focus();
+    };
+
+    closeBtn.addEventListener('click', closePopup);
+    backdrop.addEventListener('click', function (e) {
+      if (e.target === backdrop) closePopup();
+    });
+    document.addEventListener('keydown', onKeyDown, true);
+
+    document.body.appendChild(backdrop);
+    closeBtn.focus();
+  }
+
   function buildActivityMonitorView() {
     const root = document.createElement('div');
     root.className = 'stats-view';
@@ -7909,7 +8252,22 @@
     const kpiAppsEl = makeKpi('Running Apps');
     const kpiMemEl = makeKpi('Memory Usage');
     const kpiCpuEl = makeKpi('CPU Load');
-    const kpiHwEl = makeKpi('Hardware');
+    const kpiHwCell = document.createElement('div');
+    kpiHwCell.className = 'stats-kpi';
+    const kpiHwLbl = document.createElement('div');
+    kpiHwLbl.className = 'stats-kpi-label';
+    kpiHwLbl.textContent = 'Hardware';
+    const kpiHwEl = document.createElement('button');
+    kpiHwEl.type = 'button';
+    kpiHwEl.className = 'retro-btn stats-kpi-btn mono';
+    kpiHwEl.setAttribute('aria-haspopup', 'dialog');
+    kpiHwEl.textContent = '--';
+    kpiHwEl.addEventListener('click', function () {
+      openHardwareSpecsPopup(kpiHwEl);
+    });
+    kpiHwCell.appendChild(kpiHwLbl);
+    kpiHwCell.appendChild(kpiHwEl);
+    kpiGrid.appendChild(kpiHwCell);
 
     const toolbar = document.createElement('div');
     toolbar.className = 'stats-toolbar';
@@ -8016,7 +8374,7 @@
       kpiMemEl.textContent = totalMem.toFixed(1) + ' MB' + (memMeasured ? '' : '*');
       kpiCpuEl.textContent = totalCpu.toFixed(1) + '%';
       kpiHwEl.textContent = hw.summary;
-      kpiHwEl.title = hw.summary;
+      kpiHwEl.title = hw.summary + ' — click for device type and specifications';
 
       thButtons.forEach(function (item) {
         const active = item.key === sortKey;
@@ -10998,6 +11356,49 @@
     );
   }
 
+  function findSpatialNeighborIndex(items, idx, key) {
+    if (!items.length || idx < 0 || idx >= items.length) return idx;
+    const curRect = items[idx].getBoundingClientRect();
+    const curCx = curRect.left + curRect.width / 2;
+    const curCy = curRect.top + curRect.height / 2;
+    let bestIdx = idx;
+    let bestScore = Infinity;
+    for (let i = 0; i < items.length; i++) {
+      if (i === idx) continue;
+      const r = items[i].getBoundingClientRect();
+      if (r.width <= 0 || r.height <= 0) continue;
+      const dx = (r.left + r.width / 2) - curCx;
+      const dy = (r.top + r.height / 2) - curCy;
+      let primary = 0;
+      let perp = 0;
+      if (key === 'ArrowLeft') {
+        if (dx >= -8) continue;
+        primary = -dx;
+        perp = Math.abs(dy);
+      } else if (key === 'ArrowRight') {
+        if (dx <= 8) continue;
+        primary = dx;
+        perp = Math.abs(dy);
+      } else if (key === 'ArrowUp') {
+        if (dy >= -8) continue;
+        primary = -dy;
+        perp = Math.abs(dx);
+      } else if (key === 'ArrowDown') {
+        if (dy <= 8) continue;
+        primary = dy;
+        perp = Math.abs(dx);
+      } else {
+        continue;
+      }
+      const score = primary + perp * 1.5;
+      if (score < bestScore) {
+        bestScore = score;
+        bestIdx = i;
+      }
+    }
+    return bestIdx;
+  }
+
   function initDesktopMarqueeSelection() {
     const marqueeEl = document.createElement('div');
     marqueeEl.className = 'desktop-marquee';
@@ -12315,10 +12716,66 @@
         );
 
         if (!isMobile && !isTypingField && !modalOpen && !hasOpenMenu) {
+          if (e.defaultPrevented) return;
+          if (activeWindowKey === 'files') {
+            const filesWin = openAppWindows.get('files');
+            if (filesWin && !filesWin.isMinimized && typeof filesWin.selectAll === 'function') {
+              e.preventDefault();
+              filesWin.selectAll();
+              return;
+            }
+          }
           e.preventDefault();
           const ids = getDesktopIcons().map(function (icon) { return icon.id; });
           setDesktopSelection(ids);
           return;
+        }
+      }
+
+      if (
+        !e.ctrlKey &&
+        !e.metaKey &&
+        !e.altKey &&
+        (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'ArrowUp' || e.key === 'ArrowDown') &&
+        selectedDesktopIcons.size > 0
+      ) {
+        const isMobile = window.matchMedia && window.matchMedia('(max-width: 640px)').matches;
+        const activeEl = document.activeElement;
+        const tag = activeEl && activeEl.tagName ? activeEl.tagName : '';
+        const isTypingField =
+          tag === 'INPUT' ||
+          tag === 'TEXTAREA' ||
+          tag === 'SELECT' ||
+          Boolean(activeEl && activeEl.isContentEditable);
+        const insideWin = Boolean(activeEl && activeEl.closest && activeEl.closest('.retro-win-frame:not(.is-closed)'));
+        const modalOpen =
+          (dom.aboutPanel && !dom.aboutPanel.hidden) ||
+          (dom.palettePanel && !dom.palettePanel.hidden);
+        const hasOpenMenu = Boolean(
+          (dom.taskbarShellMenu && !dom.taskbarShellMenu.hidden) ||
+          document.querySelector('.menu-dropdown:not([hidden])')
+        );
+
+        if (!isMobile && !isTypingField && !insideWin && !modalOpen && !hasOpenMenu && !e.defaultPrevented) {
+          const icons = getDesktopIcons().filter(function (el) {
+            const r = el.getBoundingClientRect();
+            return r.width > 0 && r.height > 0;
+          });
+          if (icons.length > 0) {
+            let idx = icons.indexOf(activeEl && activeEl.closest ? activeEl.closest('.desktop-icon') : null);
+            if (idx < 0) {
+              idx = icons.findIndex(function (el) { return selectedDesktopIcons.has(el.id); });
+            }
+            if (idx >= 0) {
+              e.preventDefault();
+              const nextEl = icons[findSpatialNeighborIndex(icons, idx, e.key)];
+              if (nextEl && nextEl.id) {
+                setDesktopSelection([nextEl.id]);
+                nextEl.focus({ preventScroll: true });
+              }
+              return;
+            }
+          }
         }
       }
 
