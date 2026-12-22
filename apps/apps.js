@@ -838,6 +838,7 @@
   const APP_USES_DB = 'carnsi_apps_usage_db';
   const APP_USES_STORE = 'uses';
   const APP_USES_FALLBACK_KEY = 'carnsi_apps_uses_fallback_v1';
+  const APP_STATS_STORE = 'stats';
 
   function openAppUsesDb() {
     return new Promise(function (resolve, reject) {
@@ -845,11 +846,14 @@
         reject(new Error('IndexedDB unavailable'));
         return;
       }
-      const req = indexedDB.open(APP_USES_DB, 1);
+      const req = indexedDB.open(APP_USES_DB, 2);
       req.onupgradeneeded = function () {
         const db = req.result;
         if (!db.objectStoreNames.contains(APP_USES_STORE)) {
           db.createObjectStore(APP_USES_STORE, { keyPath: 'slug' });
+        }
+        if (!db.objectStoreNames.contains(APP_STATS_STORE)) {
+          db.createObjectStore(APP_STATS_STORE, { keyPath: 'slug' });
         }
       };
       req.onsuccess = function () { resolve(req.result); };
@@ -974,6 +978,7 @@
   const appStats = Object.create(null);
   const statsListeners = new Set();
   let appStatsDirty = false;
+  let appStatsEpoch = 0;
   let activeStatTickAt = Date.now();
   let appStatsStarted = false;
   let mobileStatsOpen = false;
@@ -1008,6 +1013,28 @@
     return appStats[slug];
   }
 
+  function mergeAppStatRow(slug, row) {
+    if (!slug || !row || typeof row !== 'object') return false;
+    const entry = ensureAppStat(slug);
+    if (!entry) return false;
+    let changed = false;
+    if (typeof row.title === 'string' && row.title && (!entry.title || entry.title === slug)) {
+      entry.title = row.title;
+      changed = true;
+    }
+    const nextOpens = Math.max(0, Math.floor(Number(row.opens) || 0));
+    const nextTimeMs = Math.max(0, Math.floor(Number(row.timeMs) || 0));
+    const nextClicks = Math.max(0, Math.floor(Number(row.clicks) || 0));
+    const nextKeys = Math.max(0, Math.floor(Number(row.keystrokes) || 0));
+    const nextLast = Math.max(0, Math.floor(Number(row.lastOpened) || 0));
+    if (nextOpens > entry.opens) { entry.opens = nextOpens; changed = true; }
+    if (nextTimeMs > entry.timeMs) { entry.timeMs = nextTimeMs; changed = true; }
+    if (nextClicks > entry.clicks) { entry.clicks = nextClicks; changed = true; }
+    if (nextKeys > entry.keystrokes) { entry.keystrokes = nextKeys; changed = true; }
+    if (nextLast > entry.lastOpened) { entry.lastOpened = nextLast; changed = true; }
+    return changed;
+  }
+
   function loadAppStats() {
     try {
       const raw = localStorage.getItem(APP_STATS_STORAGE_KEY);
@@ -1015,15 +1042,7 @@
         const parsed = JSON.parse(raw);
         if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
           Object.keys(parsed).forEach(function (slug) {
-            const row = parsed[slug];
-            if (!row || typeof row !== 'object') return;
-            const entry = ensureAppStat(slug);
-            entry.title = typeof row.title === 'string' && row.title ? row.title : getAppStatTitle(slug);
-            entry.opens = Math.max(0, Math.floor(Number(row.opens) || 0));
-            entry.timeMs = Math.max(0, Math.floor(Number(row.timeMs) || 0));
-            entry.clicks = Math.max(0, Math.floor(Number(row.clicks) || 0));
-            entry.keystrokes = Math.max(0, Math.floor(Number(row.keystrokes) || 0));
-            entry.lastOpened = Math.max(0, Math.floor(Number(row.lastOpened) || 0));
+            mergeAppStatRow(slug, parsed[slug]);
           });
         }
       }
@@ -1033,27 +1052,102 @@
     Object.keys(state.appUses).forEach(function (slug) {
       syncStatOpensFromUses(slug, getAppUses(slug));
     });
+    loadAppStatsFromDb();
+  }
+
+  async function loadAppStatsFromDb() {
+    const startEpoch = appStatsEpoch;
+    try {
+      const db = await openAppUsesDb();
+      const rows = await new Promise(function (resolve, reject) {
+        if (!db.objectStoreNames.contains(APP_STATS_STORE)) {
+          db.close();
+          resolve([]);
+          return;
+        }
+        const tx = db.transaction(APP_STATS_STORE, 'readonly');
+        const req = tx.objectStore(APP_STATS_STORE).getAll();
+        req.onsuccess = function () {
+          db.close();
+          resolve(Array.isArray(req.result) ? req.result : []);
+        };
+        req.onerror = function () {
+          db.close();
+          reject(req.error || new Error('Read failed'));
+        };
+      });
+      if (startEpoch !== appStatsEpoch) return;
+      let changed = false;
+      const dbSlugs = new Set();
+      rows.forEach(function (row) {
+        if (!row || !row.slug) return;
+        dbSlugs.add(row.slug);
+        if (mergeAppStatRow(row.slug, row)) changed = true;
+      });
+      const needsDbBackfill = Object.keys(appStats).some(function (slug) {
+        return !dbSlugs.has(slug);
+      });
+      if (changed || needsDbBackfill) {
+        saveAppStats();
+        if (changed) notifyStatsChanged();
+      }
+    } catch (_err) {
+      // IndexedDB unavailable; localStorage copy remains active
+    }
   }
 
   function saveAppStats() {
-    try {
-      const plain = {};
-      Object.keys(appStats).forEach(function (slug) {
-        const r = appStats[slug];
-        plain[slug] = {
-          title: getAppStatTitle(slug),
-          opens: r.opens,
-          timeMs: Math.round(r.timeMs),
-          clicks: r.clicks,
-          keystrokes: r.keystrokes,
-          lastOpened: r.lastOpened
-        };
+    const plain = {};
+    const records = [];
+    Object.keys(appStats).forEach(function (slug) {
+      const r = appStats[slug];
+      const title = getAppStatTitle(slug);
+      const timeMs = Math.round(r.timeMs);
+      plain[slug] = {
+        title: title,
+        opens: r.opens,
+        timeMs: timeMs,
+        clicks: r.clicks,
+        keystrokes: r.keystrokes,
+        lastOpened: r.lastOpened
+      };
+      records.push({
+        slug: slug,
+        title: title,
+        opens: r.opens,
+        timeMs: timeMs,
+        clicks: r.clicks,
+        keystrokes: r.keystrokes,
+        lastOpened: r.lastOpened
       });
+    });
+    try {
       localStorage.setItem(APP_STATS_STORAGE_KEY, JSON.stringify(plain));
       appStatsDirty = false;
     } catch (_err) {
       // Ignore quota/storage errors
     }
+    if (records.length === 0) return;
+    openAppUsesDb().then(function (db) {
+      try {
+        if (!db.objectStoreNames.contains(APP_STATS_STORE)) {
+          db.close();
+          return;
+        }
+        const tx = db.transaction(APP_STATS_STORE, 'readwrite');
+        const store = tx.objectStore(APP_STATS_STORE);
+        records.forEach(function (rec) {
+          store.put(rec);
+        });
+        tx.oncomplete = function () { db.close(); };
+        tx.onerror = function () { db.close(); };
+        appStatsDirty = false;
+      } catch (_err) {
+        db.close();
+      }
+    }).catch(function () {
+      // Fallback already persisted to localStorage
+    });
   }
 
   function notifyStatsChanged() {
@@ -1179,6 +1273,11 @@
     if (appStatsStarted) return;
     appStatsStarted = true;
     activeStatTickAt = Date.now();
+    if (navigator.storage && typeof navigator.storage.persist === 'function') {
+      navigator.storage.persist().catch(function () {
+        // Ignore browsers that decline persistent storage
+      });
+    }
 
     if (dom.winFrame) {
       dom.winFrame.addEventListener('click', function () {
@@ -1299,6 +1398,7 @@
   }
 
   function resetAppStats() {
+    appStatsEpoch += 1;
     Object.keys(appStats).forEach(function (slug) {
       delete appStats[slug];
     });
@@ -1315,8 +1415,15 @@
     }
     openAppUsesDb().then(function (db) {
       try {
-        const tx = db.transaction(APP_USES_STORE, 'readwrite');
+        const stores = [APP_USES_STORE];
+        if (db.objectStoreNames.contains(APP_STATS_STORE)) {
+          stores.push(APP_STATS_STORE);
+        }
+        const tx = db.transaction(stores, 'readwrite');
         tx.objectStore(APP_USES_STORE).clear();
+        if (stores.length > 1) {
+          tx.objectStore(APP_STATS_STORE).clear();
+        }
         tx.oncomplete = function () { db.close(); };
         tx.onerror = function () { db.close(); };
       } catch (_err) {
@@ -7449,7 +7556,7 @@
     statusBar.className = 'stats-statusbar mono';
     const statusLeft = document.createElement('span');
     const statusRight = document.createElement('span');
-    statusRight.textContent = 'Stored locally in browser';
+    statusRight.textContent = 'Stored locally in browser (.db)';
     statusBar.appendChild(statusLeft);
     statusBar.appendChild(statusRight);
 
