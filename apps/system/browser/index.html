@@ -256,11 +256,23 @@
 			border-radius: 4px;
 			padding: 8px;
 			box-shadow: 0 12px 36px rgba(0, 0, 0, 0.6);
+			user-select: text;
+			-webkit-user-select: text;
+		}
+
+		#v86-screen > div,
+		#v86-screen > div * {
+			user-select: text;
+			-webkit-user-select: text;
 		}
 
 		#v86-screen > div {
 			color: #e6edf3;
-			user-select: text;
+		}
+
+		#v86-screen > div ::selection {
+			background: rgba(76, 141, 255, 0.45);
+			color: #ffffff;
 		}
 
 		#v86-screen > canvas {
@@ -1038,6 +1050,7 @@
 				bios: { url: V86_SEABIOS_URL },
 				vga_bios: { url: V86_VGABIOS_URL },
 				disable_speaker: window.location.protocol === "file:",
+				disable_mouse: CLI_MODE || !profile.custom,
 				autostart: true,
 			};
 
@@ -1139,7 +1152,7 @@
 					return;
 				}
 				setVmState("Running (v86)", "ok");
-				captureMouseBtn.disabled = false;
+				captureMouseBtn.disabled = Boolean(config.disable_mouse);
 				cadBtn.disabled = false;
 				stopBtn.classList.remove("hidden");
 				v86Screen.focus();
@@ -1443,6 +1456,10 @@
 		}
 
 		v86Pane.addEventListener("click", () => {
+			const sel = window.getSelection && window.getSelection();
+			if (sel && sel.toString().length > 0) {
+				return;
+			}
 			v86Screen.focus();
 		});
 
@@ -1624,6 +1641,21 @@
 			setVmState("Stopped", "");
 			notifyParentVmExit(stateBytes);
 		}
+
+		window.addEventListener(
+			"keydown",
+			(e) => {
+				if (!v86Emulator || !(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== "c") {
+					return;
+				}
+				const sel = window.getSelection && window.getSelection();
+				if (sel && sel.toString().length > 0) {
+					e.stopPropagation();
+					e.stopImmediatePropagation();
+				}
+			},
+			true
+		);
 
 		if (CLI_MODE) {
 			window.addEventListener(
