@@ -2901,7 +2901,7 @@
 
   function focusWindow(key) {
     activeWindowKey = key;
-    const z = nextWindowZ();
+    const z = key ? nextWindowZ() : topWindowZ;
 
     if (dom.winFrame) {
       if (key === 'apps') {
@@ -12193,6 +12193,10 @@
       if (window.matchMedia && window.matchMedia('(max-width: 640px)').matches) return;
       if (!isDesktopBackgroundTarget(e.target)) return;
 
+      if (activeWindowKey !== null) {
+        focusWindow(null);
+      }
+
       const additive = Boolean(e.shiftKey || e.ctrlKey || e.metaKey);
       dragState = {
         pointerId: e.pointerId,
@@ -12394,6 +12398,9 @@
 
       icon.addEventListener('pointerdown', function (e) {
         if (e.button !== 0 && e.pointerType === 'mouse') return;
+        if (activeWindowKey !== null) {
+          focusWindow(null);
+        }
         const isMultiSelected = selectedDesktopIcons.has(icon.id) && selectedDesktopIcons.size > 1;
         const targets = isMultiSelected
           ? getDesktopIcons().filter(function (el) { return selectedDesktopIcons.has(el.id); })
