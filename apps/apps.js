@@ -151,6 +151,9 @@
     appSortBtn: document.getElementById('btn-app-sort'),
     appSortMenu: document.getElementById('menu-app-sort'),
     contextMenu: document.getElementById('context-menu'),
+    contextActionOpen: document.getElementById('context-action-open'),
+    contextActionRename: document.getElementById('context-action-rename'),
+    contextAppSep: document.getElementById('context-app-sep'),
     contextSubmenuSort: document.getElementById('context-submenu-sort'),
     filterCount: document.getElementById('filter-count'),
     rescanBtn: document.getElementById('btn-rescan'),
@@ -788,6 +791,7 @@
       addLog('Introspecting ' + candidates.length + ' discovered application(s)...');
 
       const probed = await Promise.all(candidates.map(introspectApp));
+      applyAppCustomTitles(probed);
       state.apps = probed;
       state.discoverySources = activeSources;
       state.lastScanDate = new Date();
@@ -11537,8 +11541,83 @@
     }, startDelay);
   }
 
+  const APP_CUSTOM_TITLES_KEY = 'carnsi_app_titles_v1';
+
+  function loadAppCustomTitles() {
+    try {
+      const raw = localStorage.getItem(APP_CUSTOM_TITLES_KEY);
+      if (!raw) return {};
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+    } catch (_e) {
+      return {};
+    }
+  }
+
+  function saveAppCustomTitles(map) {
+    try {
+      localStorage.setItem(APP_CUSTOM_TITLES_KEY, JSON.stringify(map));
+    } catch (_e) {
+      // Ignore blocked/full localStorage
+    }
+  }
+
+  function applyAppCustomTitles(apps) {
+    const customTitles = loadAppCustomTitles();
+    apps.forEach(function (app) {
+      if (!app || !app.slug) return;
+      if (!app.defaultTitle) {
+        app.defaultTitle = app.title;
+      }
+      const custom = customTitles[app.slug];
+      if (typeof custom === 'string' && custom.trim()) {
+        app.title = custom.trim();
+      }
+    });
+  }
+
+  function renameApp(slug, rawTitle) {
+    const app = state.apps.find(function (a) { return a.slug === slug; });
+    if (!app) return;
+    const trimmed = typeof rawTitle === 'string' ? rawTitle.trim() : '';
+    const customTitles = loadAppCustomTitles();
+    const prevTitle = app.title;
+
+    if (!trimmed) {
+      delete customTitles[slug];
+      app.title = app.defaultTitle || app.title;
+    } else {
+      customTitles[slug] = trimmed;
+      app.title = trimmed;
+    }
+    saveAppCustomTitles(customTitles);
+
+    const openWin = openAppWindows.get(slug);
+    if (openWin) {
+      if (openWin.frame) {
+        const titleEl = openWin.frame.querySelector('.retro-titlebar-title');
+        if (titleEl) titleEl.textContent = app.title;
+      }
+      if (openWin.taskbarBtn) {
+        openWin.taskbarBtn.title = app.title;
+        openWin.taskbarBtn.setAttribute('aria-label', app.title);
+        const labelEl = openWin.taskbarBtn.querySelector('.taskbar-win-label');
+        if (labelEl) labelEl.textContent = app.title;
+      }
+    }
+    if (state.mountedSlug === slug && dom.runnerTitle) {
+      dom.runnerTitle.textContent = app.title;
+    }
+
+    renderAll(false);
+    addLog('Renamed "' + prevTitle + '" to "' + app.title + '"');
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     if (dom.contextMenu) {
+      let contextTargetSlug = null;
+      let contextTargetEl = null;
+
       document.addEventListener('contextmenu', function (e) {
         if (e.target && e.target.closest && e.target.closest('input, textarea, [contenteditable="true"]')) {
           return;
@@ -11546,6 +11625,22 @@
         e.preventDefault();
         closeAllMenus();
         renderSortMenu();
+
+        const appEl = e.target && e.target.closest
+          ? e.target.closest('[data-app-slug], .app-card[data-slug]')
+          : null;
+        const candidateSlug = appEl
+          ? (appEl.getAttribute('data-app-slug') || appEl.getAttribute('data-slug'))
+          : null;
+        const hasApp = Boolean(
+          candidateSlug && state.apps.some(function (a) { return a.slug === candidateSlug; })
+        );
+        contextTargetSlug = hasApp ? candidateSlug : null;
+        contextTargetEl = hasApp ? appEl : null;
+
+        if (dom.contextActionOpen) dom.contextActionOpen.hidden = !hasApp;
+        if (dom.contextActionRename) dom.contextActionRename.hidden = !hasApp;
+        if (dom.contextAppSep) dom.contextAppSep.hidden = !hasApp;
 
         dom.contextMenu.classList.remove('is-flip-x', 'is-flip-y');
         dom.contextMenu.hidden = false;
@@ -11569,6 +11664,36 @@
       });
 
       dom.contextMenu.addEventListener('click', function (e) {
+        const openBtn = e.target.closest('#context-action-open');
+        if (openBtn) {
+          e.stopPropagation();
+          const slug = contextTargetSlug;
+          const targetEl = contextTargetEl;
+          closeAllMenus();
+          if (slug) {
+            const opts = targetEl && targetEl.classList.contains('desktop-icon')
+              ? { pushUpFrom: targetEl, use10PctPadding: true }
+              : undefined;
+            openAppWindow(slug, opts);
+          }
+          return;
+        }
+
+        const renameBtn = e.target.closest('#context-action-rename');
+        if (renameBtn) {
+          e.stopPropagation();
+          const slug = contextTargetSlug;
+          closeAllMenus();
+          if (!slug) return;
+          const app = state.apps.find(function (a) { return a.slug === slug; });
+          if (!app) return;
+          const nextTitle = window.prompt('Rename application:', app.title);
+          if (nextTitle !== null) {
+            renameApp(slug, nextTitle);
+          }
+          return;
+        }
+
         const keyBtn = e.target.closest('[data-context-sort-key]');
         if (!keyBtn) return;
         e.stopPropagation();
