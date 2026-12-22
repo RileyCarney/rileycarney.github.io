@@ -5529,6 +5529,24 @@ html[data-app-style="custom"] .stats-statusbar {
   z-index: 881;
 }
 
+.left-apps-groups::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -6px;
+  width: 6px;
+}
+
+.left-apps-group-wrap::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: -6px;
+  width: 6px;
+}
+
 .left-apps-group-btn {
   display: flex;
   align-items: center;
