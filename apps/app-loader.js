@@ -15,7 +15,7 @@
   'use strict';
 
   const DEFAULT_SANDBOX_CSP =
-    "default-src blob: data:; script-src blob: 'unsafe-inline'; style-src blob: 'unsafe-inline'; img-src blob: data:; connect-src blob: data:; font-src blob: data:; object-src 'none';";
+    "default-src blob: data:; script-src blob: data: 'unsafe-inline'; style-src blob: data: 'unsafe-inline'; img-src blob: data:; connect-src blob: data:; font-src blob: data:; object-src 'none';";
 
   const SANDBOX_ATTR = 'allow-scripts allow-forms allow-modals allow-popups';
 
@@ -259,6 +259,42 @@
     return out;
   }
 
+  function shouldUseDataUrls() {
+    return (
+      typeof window !== 'undefined' &&
+      window.location &&
+      window.location.protocol === 'file:'
+    );
+  }
+
+  function bytesToBase64(bytes) {
+    let binary = '';
+    const chunkSize = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunkSize) {
+      binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+    }
+    return btoa(binary);
+  }
+
+  function textToDataUrl(text, mimeType) {
+    const mime = mimeType || 'text/plain; charset=utf-8';
+    if (typeof TextEncoder !== 'undefined' && typeof btoa === 'function') {
+      const bytes = new TextEncoder().encode(String(text || ''));
+      return 'data:' + mime + ';base64,' + bytesToBase64(bytes);
+    }
+    return 'data:' + mime + ',' + encodeURIComponent(String(text || ''));
+  }
+
+  async function blobToDataUrl(blob) {
+    if (blob && typeof blob.arrayBuffer === 'function' && typeof btoa === 'function') {
+      const buf = await blob.arrayBuffer();
+      const mime = (blob && blob.type) || 'application/octet-stream';
+      return 'data:' + mime + ';base64,' + bytesToBase64(new Uint8Array(buf));
+    }
+    const text = await readBlobText(blob);
+    return textToDataUrl(text, (blob && blob.type) || 'text/plain; charset=utf-8');
+  }
+
   function isExecutableScriptType(typeAttr) {
     const t = String(typeAttr || '').trim().toLowerCase();
     if (!t) return true;
@@ -272,7 +308,7 @@
     );
   }
 
-  function rewriteHtmlDocument(htmlText, htmlPath, urlMap, shimBlobUrl, cspContent, trackBlob) {
+  function rewriteHtmlDocument(htmlText, htmlPath, urlMap, shimBlobUrl, cspContent, makeTextResourceUrl) {
     const csp = cspContent || DEFAULT_SANDBOX_CSP;
     if (typeof DOMParser === 'undefined') {
       return rewriteHtmlDocumentRegex(htmlText, htmlPath, urlMap, shimBlobUrl, csp);
@@ -306,11 +342,11 @@
     doc.querySelectorAll('style').forEach(function (styleEl) {
       if (styleEl.textContent) {
         const rewrittenCss = rewriteCssUrls(styleEl.textContent, htmlPath, urlMap);
-        if (typeof trackBlob === 'function') {
-          const cssBlobUrl = trackBlob(new Blob([rewrittenCss], { type: 'text/css; charset=utf-8' }));
+        if (typeof makeTextResourceUrl === 'function') {
+          const cssUrl = makeTextResourceUrl(rewrittenCss, 'text/css; charset=utf-8');
           const linkEl = doc.createElement('link');
           linkEl.setAttribute('rel', 'stylesheet');
-          linkEl.setAttribute('href', cssBlobUrl);
+          linkEl.setAttribute('href', cssUrl);
           if (styleEl.hasAttribute('media')) {
             linkEl.setAttribute('media', styleEl.getAttribute('media'));
           }
@@ -321,9 +357,9 @@
       }
     });
 
-    if (typeof trackBlob === 'function') {
-      // Externalize inline executable <script> blocks into blob: URLs so they run
-      // under the host page's strict script-src 'self' blob: CSP (no 'unsafe-inline').
+    if (typeof makeTextResourceUrl === 'function') {
+      // Externalize inline executable <script> blocks into blob:/data: URLs so they run
+      // under the host page's strict script-src 'self' blob: data: CSP (no 'unsafe-inline').
       doc.querySelectorAll('script').forEach(function (scriptEl) {
         if (scriptEl.hasAttribute('src')) return;
         const typeAttr = scriptEl.getAttribute('type');
@@ -331,14 +367,14 @@
         const code = scriptEl.textContent;
         if (!code || !code.trim()) return;
         const rewrittenJs = rewriteJsImports(code, htmlPath, urlMap);
-        const jsBlobUrl = trackBlob(new Blob([rewrittenJs], { type: 'text/javascript; charset=utf-8' }));
+        const jsUrl = makeTextResourceUrl(rewrittenJs, 'text/javascript; charset=utf-8');
         const replacement = doc.createElement('script');
         Array.prototype.forEach.call(scriptEl.attributes, function (attr) {
           if (attr.name.toLowerCase() !== 'integrity' && attr.name.toLowerCase() !== 'nonce') {
             replacement.setAttribute(attr.name, attr.value);
           }
         });
-        replacement.setAttribute('src', jsBlobUrl);
+        replacement.setAttribute('src', jsUrl);
         scriptEl.parentNode.replaceChild(replacement, scriptEl);
       });
     }
@@ -389,10 +425,17 @@
     const createdUrls = [];
     const urlMap = Object.create(null);
 
+    const useDataUrls = shouldUseDataUrls();
     const trackBlob = function (blob) {
       const url = URL.createObjectURL(blob);
       createdUrls.push(url);
       return url;
+    };
+    const makeTextResourceUrl = function (text, mimeType) {
+      if (useDataUrls) {
+        return textToDataUrl(text, mimeType);
+      }
+      return trackBlob(new Blob([text], { type: mimeType }));
     };
 
     const assetFiles = [];
@@ -411,7 +454,7 @@
     // 1. Static assets (.png, .jpg, .svg, .json, .xml, .txt)
     for (let i = 0; i < assetFiles.length; i++) {
       const f = assetFiles[i];
-      urlMap[f.path] = trackBlob(f.blob);
+      urlMap[f.path] = useDataUrls ? await blobToDataUrl(f.blob) : trackBlob(f.blob);
     }
 
     // 2. CSS files (rewrite url() and @import referencing assets and sibling stylesheets)
@@ -431,7 +474,7 @@
         });
         if (depsReady || pass === cssFiles.length - 1) {
           const rewritten = rewriteCssUrls(cssTexts[i], f.path, urlMap);
-          urlMap[f.path] = trackBlob(new Blob([rewritten], { type: 'text/css; charset=utf-8' }));
+          urlMap[f.path] = makeTextResourceUrl(rewritten, 'text/css; charset=utf-8');
           cssDone[i] = true;
           progress = true;
         }
@@ -457,7 +500,7 @@
         });
         if (depsReady || pass === jsFiles.length - 1) {
           const rewritten = rewriteJsImports(jsTexts[i], f.path, urlMap);
-          urlMap[f.path] = trackBlob(new Blob([rewritten], { type: 'text/javascript; charset=utf-8' }));
+          urlMap[f.path] = makeTextResourceUrl(rewritten, 'text/javascript; charset=utf-8');
           jsDone[i] = true;
           progress = true;
         }
@@ -467,7 +510,7 @@
 
     // 4. Runtime shim (fetch / XHR interceptor)
     const shimCode = buildRuntimeShim(urlMap, 'index.html');
-    const shimBlobUrl = trackBlob(new Blob([shimCode], { type: 'text/javascript; charset=utf-8' }));
+    const shimBlobUrl = makeTextResourceUrl(shimCode, 'text/javascript; charset=utf-8');
 
     // 5. HTML files (non-index first so links resolve, then index.html)
     htmlFiles.sort(function (a, b) {
@@ -480,7 +523,7 @@
     for (let i = 0; i < htmlFiles.length; i++) {
       const f = htmlFiles[i];
       const htmlText = await readBlobText(f.blob);
-      const rewritten = rewriteHtmlDocument(htmlText, f.path, urlMap, shimBlobUrl, DEFAULT_SANDBOX_CSP, trackBlob);
+      const rewritten = rewriteHtmlDocument(htmlText, f.path, urlMap, shimBlobUrl, DEFAULT_SANDBOX_CSP, makeTextResourceUrl);
       const blobUrl = trackBlob(new Blob([rewritten], { type: 'text/html; charset=utf-8' }));
       urlMap[f.path] = blobUrl;
       if (f.path.toLowerCase() === 'index.html') {
