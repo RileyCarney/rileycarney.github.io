@@ -836,7 +836,7 @@ code, pre, .mono {
    ============================================================ */
 .filter-toolbar {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 0.55rem;
   align-items: center;
   margin-bottom: 0.75rem;
@@ -848,7 +848,78 @@ code, pre, .mono {
   max-width: 200px;
 }
 .filter-search {
-  flex: 1 1 200px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.filter-toggle-btn {
+  flex-shrink: 0;
+  padding: 0.48rem 0.7rem;
+  position: relative;
+}
+.filter-toggle-btn.has-active-filters {
+  border-color: var(--d-accent);
+  color: var(--d-accent);
+}
+.filter-count-badge {
+  font-family: var(--d-font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1;
+  background: var(--d-accent);
+  color: var(--d-bg);
+  padding: 0.14rem 0.34rem;
+}
+.requests-filter-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 190;
+  background: rgba(29, 53, 87, 0.45);
+}
+.requests-filter-modal {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(420px, calc(100vw - 32px));
+  max-height: 85vh;
+  display: flex;
+  flex-direction: column;
+  z-index: 200;
+  background: var(--d-surface);
+  border: 2px solid var(--d-border);
+  box-shadow: 0 18px 40px rgba(29, 53, 87, 0.25);
+}
+.filter-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.85rem 1rem;
+  border-bottom: 2px solid var(--d-border);
+  background: var(--d-surface2);
+}
+.filter-modal-header h2 {
+  font-size: 0.92rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.filter-modal-body {
+  padding: 1rem;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+.filter-modal-checkbox {
+  width: fit-content;
+}
+.filter-modal-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding: 0.85rem 1rem;
+  border-top: 2px solid var(--d-border);
+  background: var(--d-surface2);
 }
 .filter-actions {
   display: inline-flex;
@@ -1593,12 +1664,28 @@ code, pre, .mono {
   }
 }
 
+.overview-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 190;
+  background: rgba(29, 53, 87, 0.45);
+}
+
+.overview-modal-close {
+  display: none;
+  flex-shrink: 0;
+}
+
 @media (max-width: 640px) {
   .arch-swiss {
     padding: 16px 16px 40px;
   }
   .topbar-inner {
     padding: 0.75rem 16px;
+  }
+  body:has(#upload-section:not(.hidden)) .brand-link,
+  body:has(#upload-section:not(.hidden)) .brand-sep {
+    display: none;
   }
   #upload-section .swiss-hero,
   #upload-section .swiss-rule-heavy,
@@ -1610,10 +1697,64 @@ code, pre, .mono {
     display: block;
     margin-bottom: 0;
   }
+  #panel-overview .compact-panel-btn.active {
+    background: var(--d-surface);
+    border-color: var(--d-border);
+    color: var(--d-text);
+  }
+  #panel-overview .compact-panel-btn.is-modal-active {
+    background: var(--d-accent);
+    border-color: var(--d-accent);
+    color: var(--d-bg);
+  }
+  #panel-overview .overview-grid:not(:has([data-compact-panel].is-modal-open)) {
+    display: none;
+  }
+  #panel-overview .overview-grid:has([data-compact-panel].is-modal-open) {
+    display: block;
+  }
+  #panel-overview [data-compact-panel] {
+    display: none;
+  }
+  #panel-overview [data-compact-panel].is-modal-open {
+    display: block;
+    position: fixed;
+    left: 16px;
+    right: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+    max-height: 82vh;
+    overflow-y: auto;
+    z-index: 200;
+    border: 2px solid var(--d-border);
+    box-shadow: 0 18px 40px rgba(29, 53, 87, 0.25);
+  }
+  #panel-overview [data-compact-panel].is-modal-open .card-header {
+    align-items: center;
+  }
+  #panel-overview [data-compact-panel].is-modal-open .overview-modal-close {
+    display: inline-flex;
+  }
   .swiss-cols,
-  .kpi-grid,
   .feature-grid {
     grid-template-columns: 1fr;
+  }
+  .kpi-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .kpi-grid .kpi-card {
+    padding: 0.65rem 0.6rem;
+  }
+  .kpi-grid .kpi-label {
+    font-size: 0.62rem;
+    letter-spacing: 0.02em;
+  }
+  .kpi-grid .kpi-value {
+    font-size: 1rem;
+  }
+  .kpi-grid .kpi-sub {
+    font-size: 0.62rem;
   }
   .bar-row {
     grid-template-columns: 75px 1fr 88px;
