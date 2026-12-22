@@ -151,9 +151,11 @@
     appSortBtn: document.getElementById('btn-app-sort'),
     appSortMenu: document.getElementById('menu-app-sort'),
     contextMenu: document.getElementById('context-menu'),
+    contextActionActivity: document.getElementById('context-action-activity'),
     contextActionOpen: document.getElementById('context-action-open'),
     contextActionRename: document.getElementById('context-action-rename'),
     contextAppSep: document.getElementById('context-app-sep'),
+    contextSortWrap: document.getElementById('context-sort-wrap'),
     contextSubmenuSort: document.getElementById('context-submenu-sort'),
     filterCount: document.getElementById('filter-count'),
     rescanBtn: document.getElementById('btn-rescan'),
@@ -819,6 +821,8 @@
         } else {
           openStatisticsWindow();
         }
+      } else if (requestedSlug === 'activity-monitor') {
+        openActivityMonitorWindow();
       } else if (requestedSlug) {
         const target = state.apps.find(function (a) { return a.slug === requestedSlug; });
         if (target) {
@@ -839,6 +843,7 @@
   const APP_USES_STORE = 'uses';
   const APP_USES_FALLBACK_KEY = 'carnsi_apps_uses_fallback_v1';
   const APP_STATS_STORE = 'stats';
+  const APP_ACTIVITY_STORE = 'activity';
 
   function openAppUsesDb() {
     return new Promise(function (resolve, reject) {
@@ -846,7 +851,7 @@
         reject(new Error('IndexedDB unavailable'));
         return;
       }
-      const req = indexedDB.open(APP_USES_DB, 2);
+      const req = indexedDB.open(APP_USES_DB, 3);
       req.onupgradeneeded = function () {
         const db = req.result;
         if (!db.objectStoreNames.contains(APP_USES_STORE)) {
@@ -854,6 +859,9 @@
         }
         if (!db.objectStoreNames.contains(APP_STATS_STORE)) {
           db.createObjectStore(APP_STATS_STORE, { keyPath: 'slug' });
+        }
+        if (!db.objectStoreNames.contains(APP_ACTIVITY_STORE)) {
+          db.createObjectStore(APP_ACTIVITY_STORE, { keyPath: 'slug' });
         }
       };
       req.onsuccess = function () { resolve(req.result); };
@@ -973,6 +981,7 @@
     files: 'Files',
     mobile: 'Mobile',
     statistics: 'Statistics',
+    'activity-monitor': 'Activity Monitor',
     'linux-shell': 'Shell'
   };
   const appStats = Object.create(null);
@@ -2045,6 +2054,17 @@
         svg.appendChild(createSvgEl('rect', { x: 9, y: 4, width: 2, height: 9, fill: 'var(--d-accent)' }));
         svg.appendChild(createSvgEl('rect', { x: 12, y: 7, width: 1, height: 6, fill: 'var(--d-text)' }));
         svg.appendChild(createSvgEl('rect', { x: 3, y: 12, width: 10, height: 1, fill: 'var(--d-border)' }));
+        break;
+      case 'activity-monitor':
+        svg.appendChild(createSvgEl('rect', { x: 1, y: 2, width: 14, height: 12, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 3, width: 12, height: 10, fill: '#0b1912' }));
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 8, width: 3, height: 1, fill: '#33d17a' }));
+        svg.appendChild(createSvgEl('rect', { x: 5, y: 6, width: 1, height: 2, fill: '#33d17a' }));
+        svg.appendChild(createSvgEl('rect', { x: 6, y: 4, width: 1, height: 2, fill: '#33d17a' }));
+        svg.appendChild(createSvgEl('rect', { x: 7, y: 6, width: 1, height: 5, fill: '#33d17a' }));
+        svg.appendChild(createSvgEl('rect', { x: 8, y: 9, width: 1, height: 2, fill: '#33d17a' }));
+        svg.appendChild(createSvgEl('rect', { x: 9, y: 7, width: 1, height: 2, fill: '#33d17a' }));
+        svg.appendChild(createSvgEl('rect', { x: 10, y: 8, width: 4, height: 1, fill: '#33d17a' }));
         break;
       case 'mobile':
         svg.appendChild(createSvgEl('rect', { x: 4, y: 1, width: 8, height: 14, fill: 'var(--d-text)' }));
@@ -7440,6 +7460,749 @@
     );
   }
 
+  /* --------------------------------------------------------------------------
+     Activity Monitor (Real-time Running Apps, Memory, Hardware & Database)
+     -------------------------------------------------------------------------- */
+
+  const APP_ACTIVITY_FALLBACK_KEY = 'carnsi_apps_activity_v1';
+  const activityDb = Object.create(null);
+  const activityListeners = new Set();
+  const processStartTimes = new Map();
+  let activityDbEpoch = 0;
+  let activityIntervalId = null;
+  let activityLastTickAt = Date.now();
+  let activityLastSaveAt = 0;
+  let activityLastSnapshot = [];
+  let cachedGpuLabel = null;
+  let lastEventLoopLagMs = 0;
+  let activityRafProbeActive = false;
+
+  function getHardwareInfo() {
+    const cores = typeof navigator.hardwareConcurrency === 'number' && navigator.hardwareConcurrency > 0
+      ? navigator.hardwareConcurrency
+      : null;
+    const deviceMemGb = typeof navigator.deviceMemory === 'number' && navigator.deviceMemory > 0
+      ? navigator.deviceMemory
+      : null;
+    if (cachedGpuLabel === null) {
+      cachedGpuLabel = 'WebGL N/A';
+      try {
+        const canvas = document.createElement('canvas');
+        const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
+        if (gl) {
+          const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+          const raw = dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
+          if (raw) {
+            cachedGpuLabel = String(raw).replace(/^ANGLE\s*\([^,]*,\s*/i, '').replace(/,\s*OpenGL.*$/i, '').replace(/\)$/, '').trim().slice(0, 32);
+          } else {
+            cachedGpuLabel = 'WebGL';
+          }
+        }
+      } catch (_err) {
+        cachedGpuLabel = 'WebGL';
+      }
+    }
+    const parts = [];
+    if (cores) parts.push(cores + 'C');
+    if (deviceMemGb) parts.push(deviceMemGb + 'GB RAM');
+    if (cachedGpuLabel && cachedGpuLabel !== 'WebGL N/A') parts.push(cachedGpuLabel);
+    return {
+      cores: cores,
+      deviceMemGb: deviceMemGb,
+      gpu: cachedGpuLabel,
+      summary: parts.length ? parts.join(' / ') : 'Browser Runtime'
+    };
+  }
+
+  function startEventLoopProbe() {
+    if (activityRafProbeActive) return;
+    activityRafProbeActive = true;
+    let lastTs = performance.now();
+    const tick = function (now) {
+      const delta = now - lastTs;
+      lastTs = now;
+      // Smooth deviation above 16.67ms 60Hz frame budget
+      const lag = Math.max(0, delta - 16.67);
+      lastEventLoopLagMs = lastEventLoopLagMs * 0.7 + lag * 0.3;
+      if (document.visibilityState !== 'hidden') {
+        requestAnimationFrame(tick);
+      } else {
+        activityRafProbeActive = false;
+      }
+    };
+    requestAnimationFrame(tick);
+  }
+
+  function measureIframeDomNodes(iframe) {
+    if (!iframe) return 0;
+    try {
+      const doc = iframe.contentDocument;
+      if (doc && doc.getElementsByTagName) {
+        return doc.getElementsByTagName('*').length;
+      }
+    } catch (_err) {
+      // Cross-origin iframe
+    }
+    return 0;
+  }
+
+  function ensureActivityRow(slug, title) {
+    if (!slug) return null;
+    if (!activityDb[slug]) {
+      activityDb[slug] = {
+        slug: slug,
+        title: title || getAppStatTitle(slug),
+        samples: 0,
+        avgMemoryMb: 0,
+        peakMemoryMb: 0,
+        lastMemoryMb: 0,
+        avgCpuPct: 0,
+        peakCpuPct: 0,
+        lastCpuPct: 0,
+        totalUptimeMs: 0,
+        hardware: '',
+        lastSeen: 0,
+        lastStatus: 'Closed'
+      };
+    } else if (title && title !== slug) {
+      activityDb[slug].title = title;
+    }
+    return activityDb[slug];
+  }
+
+  function mergeActivityRow(slug, row) {
+    if (!slug || !row || typeof row !== 'object') return false;
+    const entry = ensureActivityRow(slug, typeof row.title === 'string' ? row.title : '');
+    if (!entry) return false;
+    const incomingSamples = Math.max(0, Math.floor(Number(row.samples) || 0));
+    if (incomingSamples > entry.samples) {
+      entry.samples = incomingSamples;
+      entry.avgMemoryMb = Math.max(0, Number(row.avgMemoryMb) || 0);
+      entry.avgCpuPct = Math.max(0, Number(row.avgCpuPct) || 0);
+      entry.lastMemoryMb = Math.max(0, Number(row.lastMemoryMb) || 0);
+      entry.lastCpuPct = Math.max(0, Number(row.lastCpuPct) || 0);
+      entry.lastSeen = Math.max(entry.lastSeen, Math.floor(Number(row.lastSeen) || 0));
+      entry.lastStatus = typeof row.lastStatus === 'string' ? row.lastStatus : entry.lastStatus;
+      entry.hardware = typeof row.hardware === 'string' ? row.hardware : entry.hardware;
+      entry.peakMemoryMb = Math.max(entry.peakMemoryMb, Number(row.peakMemoryMb) || 0);
+      entry.peakCpuPct = Math.max(entry.peakCpuPct, Number(row.peakCpuPct) || 0);
+      entry.totalUptimeMs = Math.max(entry.totalUptimeMs, Math.floor(Number(row.totalUptimeMs) || 0));
+      return true;
+    }
+    return false;
+  }
+
+  function loadActivityDb() {
+    try {
+      const raw = localStorage.getItem(APP_ACTIVITY_FALLBACK_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+          Object.keys(parsed).forEach(function (slug) {
+            mergeActivityRow(slug, parsed[slug]);
+          });
+        }
+      }
+    } catch (_err) {
+      // Ignore malformed/blocked localStorage
+    }
+    const startEpoch = activityDbEpoch;
+    openAppUsesDb().then(function (db) {
+      if (!db.objectStoreNames.contains(APP_ACTIVITY_STORE)) {
+        db.close();
+        return;
+      }
+      const tx = db.transaction(APP_ACTIVITY_STORE, 'readonly');
+      const req = tx.objectStore(APP_ACTIVITY_STORE).getAll();
+      req.onsuccess = function () {
+        db.close();
+        if (startEpoch !== activityDbEpoch) return;
+        const rows = Array.isArray(req.result) ? req.result : [];
+        let changed = false;
+        rows.forEach(function (row) {
+          if (row && row.slug && mergeActivityRow(row.slug, row)) changed = true;
+        });
+        if (changed) notifyActivityListeners();
+      };
+      req.onerror = function () { db.close(); };
+    }).catch(function () {
+      // IndexedDB unavailable; localStorage remains active
+    });
+  }
+
+  function saveActivityDb(force) {
+    const now = Date.now();
+    if (!force && now - activityLastSaveAt < 4000) return;
+    activityLastSaveAt = now;
+    const plain = {};
+    const records = [];
+    Object.keys(activityDb).forEach(function (slug) {
+      const r = activityDb[slug];
+      const rec = {
+        slug: slug,
+        title: r.title || getAppStatTitle(slug),
+        samples: r.samples,
+        avgMemoryMb: Number(r.avgMemoryMb.toFixed(2)),
+        peakMemoryMb: Number(r.peakMemoryMb.toFixed(2)),
+        lastMemoryMb: Number(r.lastMemoryMb.toFixed(2)),
+        avgCpuPct: Number(r.avgCpuPct.toFixed(2)),
+        peakCpuPct: Number(r.peakCpuPct.toFixed(2)),
+        lastCpuPct: Number(r.lastCpuPct.toFixed(2)),
+        totalUptimeMs: Math.round(r.totalUptimeMs),
+        hardware: r.hardware || '',
+        lastSeen: r.lastSeen,
+        lastStatus: r.lastStatus || 'Closed'
+      };
+      plain[slug] = rec;
+      records.push(rec);
+    });
+    try {
+      localStorage.setItem(APP_ACTIVITY_FALLBACK_KEY, JSON.stringify(plain));
+    } catch (_err) {
+      // Ignore quota/storage errors
+    }
+    if (records.length === 0) return;
+    openAppUsesDb().then(function (db) {
+      try {
+        if (!db.objectStoreNames.contains(APP_ACTIVITY_STORE)) {
+          db.close();
+          return;
+        }
+        const tx = db.transaction(APP_ACTIVITY_STORE, 'readwrite');
+        const store = tx.objectStore(APP_ACTIVITY_STORE);
+        records.forEach(function (rec) { store.put(rec); });
+        tx.oncomplete = function () { db.close(); };
+        tx.onerror = function () { db.close(); };
+      } catch (_err) {
+        db.close();
+      }
+    }).catch(function () {
+      // Fallback already persisted
+    });
+  }
+
+  function exportActivityDbJson() {
+    sampleActivityMetrics(true);
+    const rows = getActivityDbRows().sort(function (a, b) {
+      return (b.samples - a.samples) || a.title.localeCompare(b.title);
+    });
+    const payload = {
+      generatedAt: new Date().toISOString(),
+      hardware: getHardwareInfo(),
+      memoryApi: Boolean(performance && performance.memory),
+      applications: rows
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'carnsi-activity-monitor.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    addLog('Exported activity monitor database JSON');
+  }
+
+  function resetActivityDb() {
+    activityDbEpoch += 1;
+    Object.keys(activityDb).forEach(function (slug) {
+      delete activityDb[slug];
+    });
+    try {
+      localStorage.removeItem(APP_ACTIVITY_FALLBACK_KEY);
+    } catch (_err) {
+      // Ignore storage errors
+    }
+    openAppUsesDb().then(function (db) {
+      try {
+        if (!db.objectStoreNames.contains(APP_ACTIVITY_STORE)) {
+          db.close();
+          return;
+        }
+        const tx = db.transaction(APP_ACTIVITY_STORE, 'readwrite');
+        tx.objectStore(APP_ACTIVITY_STORE).clear();
+        tx.oncomplete = function () { db.close(); };
+        tx.onerror = function () { db.close(); };
+      } catch (_err) {
+        db.close();
+      }
+    }).catch(function () {
+      // Ignore IndexedDB errors
+    });
+    notifyActivityListeners();
+    addLog('Cleared activity monitor database');
+  }
+
+  function getActivityDbRows() {
+    return Object.keys(activityDb).map(function (slug) {
+      return Object.assign({}, activityDb[slug]);
+    });
+  }
+
+  function notifyActivityListeners() {
+    activityListeners.forEach(function (fn) {
+      try {
+        fn();
+      } catch (_err) {
+        // Ignore listener errors
+      }
+    });
+  }
+
+  function sampleActivityMetrics(forceSave) {
+    const now = Date.now();
+    const dtMs = Math.max(0, Math.min(15000, now - activityLastTickAt));
+    activityLastTickAt = now;
+
+    const hw = getHardwareInfo();
+    const memMeasured = Boolean(performance && performance.memory && performance.memory.usedJSHeapSize > 0);
+    const totalHeapMb = memMeasured
+      ? performance.memory.usedJSHeapSize / (1024 * 1024)
+      : null;
+
+    const runningKeys = new Set();
+    const procs = [];
+
+    // Main desktop shell process
+    if (!processStartTimes.has('apps')) processStartTimes.set('apps', now);
+    const mainDomNodes = document.getElementsByTagName('*').length;
+    runningKeys.add('apps');
+    procs.push({
+      key: 'apps',
+      slug: 'apps',
+      title: 'carn.si/apps',
+      status: (!activeWindowKey && dom.retroWinFrame && !dom.retroWinFrame.classList.contains('is-closed')) ? 'Active' : 'Running',
+      domNodes: mainDomNodes,
+      weight: 1.4,
+      closable: false,
+      closeFn: null,
+      uptimeMs: now - processStartTimes.get('apps'),
+      hwDetail: 'DOM ' + mainDomNodes + (hw.cores ? ' / ' + hw.cores + 'C' : '')
+    });
+
+    // All open desktop windows (apps, Statistics, Activity Monitor, Shell, VMs, Mobile sim)
+    openAppWindows.forEach(function (win, winKey) {
+      const slug = (win.app && win.app.slug) ? win.app.slug : winKey;
+      const title = (win.app && win.app.title) ? win.app.title : getAppStatTitle(slug);
+      if (!processStartTimes.has(winKey)) processStartTimes.set(winKey, now);
+      const status = win.isMinimized ? 'Minimized' : (activeWindowKey === winKey ? 'Active' : 'Running');
+      const iframeNodes = measureIframeDomNodes(win.iframe);
+      const weight = (status === 'Active' ? 2.2 : (status === 'Running' ? 1.1 : 0.35)) + (iframeNodes > 0 ? Math.min(2.5, iframeNodes / 600) : (win.iframe ? 0.8 : 0.25));
+      runningKeys.add(winKey);
+      procs.push({
+        key: winKey,
+        slug: slug,
+        title: title,
+        status: status,
+        domNodes: iframeNodes,
+        weight: weight,
+        closable: winKey !== 'activity-monitor' && typeof win.closeWindow === 'function',
+        closeFn: typeof win.closeWindow === 'function' ? win.closeWindow : null,
+        uptimeMs: now - processStartTimes.get(winKey),
+        hwDetail: iframeNodes > 0
+          ? 'DOM ' + iframeNodes + (win.iframe ? ' / iframe' : '')
+          : (win.iframe ? 'iframe / ' + hw.gpu : (hw.cores ? hw.cores + 'C thread' : 'DOM view'))
+      });
+    });
+
+    // Clear uptime tracking for closed processes
+    Array.from(processStartTimes.keys()).forEach(function (k) {
+      if (!runningKeys.has(k)) processStartTimes.delete(k);
+    });
+
+    const totalWeight = procs.reduce(function (s, p) { return s + p.weight; }, 0) || 1;
+    // shortcut: browser sandbox hides OS per-process CPU/RAM, so allocate measured heap/lag proportionally
+    const baseCpuTotal = Math.min(96, Math.max(1.2, 1.5 + procs.length * 0.9 + lastEventLoopLagMs * 1.4));
+    const effectiveTotalMemMb = totalHeapMb !== null
+      ? totalHeapMb
+      : (18 + procs.reduce(function (s, p) { return s + p.weight * 7.5; }, 0));
+
+    const liveSlugs = new Set();
+    procs.forEach(function (p) {
+      const share = p.weight / totalWeight;
+      p.memoryMb = Number((effectiveTotalMemMb * share).toFixed(1));
+      p.memoryEstimated = !memMeasured;
+      p.cpuPct = Number((baseCpuTotal * share).toFixed(1));
+      liveSlugs.add(p.slug);
+
+      const rec = ensureActivityRow(p.slug, p.title);
+      const n = rec.samples;
+      rec.samples = n + 1;
+      rec.avgMemoryMb = ((rec.avgMemoryMb * n) + p.memoryMb) / (n + 1);
+      rec.peakMemoryMb = Math.max(rec.peakMemoryMb, p.memoryMb);
+      rec.lastMemoryMb = p.memoryMb;
+      rec.avgCpuPct = ((rec.avgCpuPct * n) + p.cpuPct) / (n + 1);
+      rec.peakCpuPct = Math.max(rec.peakCpuPct, p.cpuPct);
+      rec.lastCpuPct = p.cpuPct;
+      rec.totalUptimeMs += dtMs;
+      rec.hardware = p.hwDetail;
+      rec.lastSeen = now;
+      rec.lastStatus = p.status;
+    });
+
+    Object.keys(activityDb).forEach(function (slug) {
+      if (!liveSlugs.has(slug) && activityDb[slug].lastStatus !== 'Closed') {
+        activityDb[slug].lastStatus = 'Closed';
+      }
+    });
+
+    activityLastSnapshot = procs;
+    saveActivityDb(Boolean(forceSave));
+    notifyActivityListeners();
+    return {
+      procs: procs,
+      hardware: hw,
+      totalMemoryMb: Number(effectiveTotalMemMb.toFixed(1)),
+      totalCpuPct: Number(baseCpuTotal.toFixed(1)),
+      memoryEstimated: !memMeasured
+    };
+  }
+
+  function startActivityMonitoring() {
+    if (activityIntervalId !== null) return;
+    startEventLoopProbe();
+    sampleActivityMetrics(false);
+    activityIntervalId = window.setInterval(function () {
+      if (document.visibilityState === 'hidden') return;
+      startEventLoopProbe();
+      sampleActivityMetrics(false);
+    }, 2000);
+    window.addEventListener('beforeunload', function () {
+      saveActivityDb(true);
+    });
+  }
+
+  function buildActivityMonitorView() {
+    const root = document.createElement('div');
+    root.className = 'stats-view';
+
+    let sortKey = 'memoryMb';
+    let sortDir = 'desc';
+    let filterText = '';
+    let paused = false;
+
+    const kpiGrid = document.createElement('div');
+    kpiGrid.className = 'stats-kpis';
+    const makeKpi = function (labelText) {
+      const cell = document.createElement('div');
+      cell.className = 'stats-kpi';
+      const lbl = document.createElement('div');
+      lbl.className = 'stats-kpi-label';
+      lbl.textContent = labelText;
+      const val = document.createElement('div');
+      val.className = 'stats-kpi-value mono';
+      val.textContent = '--';
+      cell.appendChild(lbl);
+      cell.appendChild(val);
+      kpiGrid.appendChild(cell);
+      return val;
+    };
+
+    const kpiAppsEl = makeKpi('Running Apps');
+    const kpiMemEl = makeKpi('Memory Usage');
+    const kpiCpuEl = makeKpi('CPU Load');
+    const kpiHwEl = makeKpi('Hardware');
+
+    const toolbar = document.createElement('div');
+    toolbar.className = 'stats-toolbar';
+
+    const filterInput = document.createElement('input');
+    filterInput.type = 'search';
+    filterInput.className = 'retro-input stats-filter-input';
+    filterInput.placeholder = 'Filter running apps...';
+    filterInput.autocomplete = 'off';
+    filterInput.spellcheck = false;
+    filterInput.setAttribute('aria-label', 'Filter running applications');
+
+    const btnGroup = document.createElement('div');
+    btnGroup.className = 'stats-toolbar-btns';
+
+    const pauseBtn = document.createElement('button');
+    pauseBtn.type = 'button';
+    pauseBtn.className = 'retro-btn retro-btn-sm';
+    pauseBtn.textContent = 'Pause';
+    pauseBtn.setAttribute('aria-pressed', 'false');
+
+    const refreshBtn = document.createElement('button');
+    refreshBtn.type = 'button';
+    refreshBtn.className = 'retro-btn retro-btn-sm';
+    refreshBtn.textContent = 'Refresh';
+
+    btnGroup.appendChild(pauseBtn);
+    btnGroup.appendChild(refreshBtn);
+    toolbar.appendChild(filterInput);
+    toolbar.appendChild(btnGroup);
+
+    const tableWrap = document.createElement('div');
+    tableWrap.className = 'stats-table-wrap';
+
+    const table = document.createElement('table');
+    table.className = 'stats-table';
+    table.setAttribute('aria-label', 'Running applications and resource usage');
+
+    const thead = document.createElement('thead');
+    const headRow = document.createElement('tr');
+    const cols = [
+      { key: 'title', label: 'Application' },
+      { key: 'cpuPct', label: 'CPU %' },
+      { key: 'memoryMb', label: 'Memory' },
+      { key: 'hwDetail', label: 'Hardware' },
+      { key: 'uptimeMs', label: 'Uptime' },
+      { key: 'action', label: 'Action', nosort: true }
+    ];
+    const thButtons = [];
+    cols.forEach(function (col) {
+      const th = document.createElement('th');
+      if (col.nosort) {
+        th.style.padding = '5px 8px';
+        th.style.fontSize = '11px';
+        th.textContent = col.label;
+      } else {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'stats-sort-btn';
+        btn.setAttribute('data-sort-key', col.key);
+        btn.addEventListener('click', function () {
+          if (sortKey === col.key) {
+            sortDir = sortDir === 'desc' ? 'asc' : 'desc';
+          } else {
+            sortKey = col.key;
+            sortDir = col.key === 'title' ? 'asc' : 'desc';
+          }
+          render(false);
+        });
+        th.appendChild(btn);
+        thButtons.push({ key: col.key, label: col.label, btn: btn });
+      }
+      headRow.appendChild(th);
+    });
+    thead.appendChild(headRow);
+    table.appendChild(thead);
+
+    const tbody = document.createElement('tbody');
+    table.appendChild(tbody);
+    tableWrap.appendChild(table);
+
+    const statusBar = document.createElement('div');
+    statusBar.className = 'stats-statusbar mono';
+    const statusLeft = document.createElement('span');
+    const statusRight = document.createElement('span');
+    statusBar.appendChild(statusLeft);
+    statusBar.appendChild(statusRight);
+
+    root.appendChild(kpiGrid);
+    root.appendChild(toolbar);
+    root.appendChild(tableWrap);
+    root.appendChild(statusBar);
+
+    const render = function (force) {
+      if (paused && !force) return;
+      const hw = getHardwareInfo();
+      const memMeasured = Boolean(performance && performance.memory && performance.memory.usedJSHeapSize > 0);
+      const procs = activityLastSnapshot.slice();
+      const totalMem = procs.reduce(function (s, p) { return s + (p.memoryMb || 0); }, 0);
+      const totalCpu = procs.reduce(function (s, p) { return s + (p.cpuPct || 0); }, 0);
+      const maxMem = procs.reduce(function (m, p) { return Math.max(m, p.memoryMb || 0); }, 0);
+
+      kpiAppsEl.textContent = String(procs.length);
+      kpiMemEl.textContent = totalMem.toFixed(1) + ' MB' + (memMeasured ? '' : '*');
+      kpiCpuEl.textContent = totalCpu.toFixed(1) + '%';
+      kpiHwEl.textContent = hw.summary;
+      kpiHwEl.title = hw.summary;
+
+      thButtons.forEach(function (item) {
+        const active = item.key === sortKey;
+        const arrow = active ? (sortDir === 'desc' ? ' ▼' : ' ▲') : '';
+        item.btn.textContent = item.label + arrow;
+        item.btn.classList.toggle('is-active', active);
+      });
+
+      const q = filterText.trim().toLowerCase();
+      const filtered = procs.filter(function (p) {
+        if (!q) return true;
+        return p.title.toLowerCase().includes(q) || p.slug.toLowerCase().includes(q) || p.status.toLowerCase().includes(q);
+      });
+
+      const dir = sortDir === 'desc' ? -1 : 1;
+      filtered.sort(function (a, b) {
+        if (sortKey === 'title' || sortKey === 'hwDetail') {
+          return String(a[sortKey] || '').localeCompare(String(b[sortKey] || '')) * dir;
+        }
+        return ((Number(a[sortKey]) || 0) - (Number(b[sortKey]) || 0)) * dir;
+      });
+
+      tbody.textContent = '';
+      if (filtered.length === 0) {
+        const emptyRow = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = 6;
+        td.className = 'stats-empty mono';
+        td.textContent = q ? 'No matching running apps.' : 'No running apps detected.';
+        emptyRow.appendChild(td);
+        tbody.appendChild(emptyRow);
+      } else {
+        filtered.forEach(function (p) {
+          const tr = document.createElement('tr');
+
+          const tdApp = document.createElement('td');
+          tdApp.className = 'stats-cell-app';
+          const wrap = document.createElement('div');
+          wrap.className = 'stats-app-cell-inner';
+          wrap.appendChild(createAppIconSvg(p.slug, 14));
+          const name = document.createElement('span');
+          name.className = 'stats-app-name';
+          name.textContent = p.title;
+          const badge = document.createElement('span');
+          badge.className = 'act-status-badge' + (p.status === 'Active' ? ' is-active' : '');
+          badge.textContent = p.status;
+          wrap.appendChild(name);
+          wrap.appendChild(badge);
+          tdApp.appendChild(wrap);
+
+          const tdCpu = document.createElement('td');
+          tdCpu.className = 'stats-cell-num mono';
+          tdCpu.textContent = p.cpuPct.toFixed(1) + '%';
+
+          const tdMem = document.createElement('td');
+          tdMem.className = 'stats-cell-time mono';
+          const memTxt = document.createElement('span');
+          memTxt.textContent = p.memoryMb.toFixed(1) + ' MB';
+          tdMem.appendChild(memTxt);
+          if (maxMem > 0) {
+            const track = document.createElement('span');
+            track.className = 'stats-bar-track';
+            track.setAttribute('aria-hidden', 'true');
+            const fill = document.createElement('span');
+            fill.className = 'stats-bar-fill';
+            fill.style.width = Math.max(4, Math.round((p.memoryMb / maxMem) * 100)) + '%';
+            track.appendChild(fill);
+            tdMem.appendChild(track);
+          }
+
+          const tdHw = document.createElement('td');
+          tdHw.className = 'act-hw-cell mono';
+          tdHw.textContent = p.hwDetail;
+          tdHw.title = p.hwDetail;
+
+          const tdUp = document.createElement('td');
+          tdUp.className = 'stats-cell-num mono';
+          tdUp.textContent = formatStatDuration(p.uptimeMs);
+
+          const tdAct = document.createElement('td');
+          tdAct.className = 'stats-cell-num';
+          if (p.closable && p.closeFn) {
+            const endBtn = document.createElement('button');
+            endBtn.type = 'button';
+            endBtn.className = 'retro-btn retro-btn-sm act-end-btn';
+            endBtn.textContent = 'End';
+            endBtn.addEventListener('click', function () {
+              p.closeFn();
+              sampleActivityMetrics(true);
+              render(true);
+            });
+            tdAct.appendChild(endBtn);
+          } else {
+            tdAct.textContent = '—';
+          }
+
+          tr.appendChild(tdApp);
+          tr.appendChild(tdCpu);
+          tr.appendChild(tdMem);
+          tr.appendChild(tdHw);
+          tr.appendChild(tdUp);
+          tr.appendChild(tdAct);
+          tbody.appendChild(tr);
+        });
+      }
+
+      const d = new Date();
+      const stamp =
+        String(d.getHours()).padStart(2, '0') + ':' +
+        String(d.getMinutes()).padStart(2, '0') + ':' +
+        String(d.getSeconds()).padStart(2, '0');
+      statusLeft.textContent = filtered.length + ' running | Updated ' + stamp + (paused ? ' (Paused)' : ' (Live)');
+      statusRight.textContent = memMeasured ? 'JS heap live | Saved to .db' : '*Est. RAM (browser sandbox) | Saved to .db';
+    };
+
+    filterInput.addEventListener('input', function () {
+      filterText = filterInput.value || '';
+      render(true);
+    });
+
+    pauseBtn.addEventListener('click', function () {
+      paused = !paused;
+      pauseBtn.textContent = paused ? 'Resume' : 'Pause';
+      pauseBtn.setAttribute('aria-pressed', String(paused));
+      render(true);
+    });
+
+    refreshBtn.addEventListener('click', function () {
+      sampleActivityMetrics(true);
+      render(true);
+    });
+
+    const onUpdate = function () { render(false); };
+    activityListeners.add(onUpdate);
+    sampleActivityMetrics(false);
+    render(true);
+
+    return {
+      el: root,
+      refresh: function () {
+        sampleActivityMetrics(false);
+        render(true);
+      },
+      destroy: function () {
+        activityListeners.delete(onUpdate);
+      }
+    };
+  }
+
+  function openActivityMonitorWindow(pushUpFrom) {
+    recordAppUse('activity-monitor');
+    let viewCtrl = null;
+    let url = '?app=activity-monitor';
+    try {
+      const resolved = new URL(window.location.href);
+      resolved.searchParams.set('app', 'activity-monitor');
+      url = resolved.toString();
+    } catch (_err) {
+      // Keep relative query
+    }
+
+    openDesktopWindow(
+      {
+        slug: 'activity-monitor',
+        title: 'Activity Monitor',
+        url: url
+      },
+      'activity-monitor',
+      {
+        width: 780,
+        height: 460,
+        pushUpFrom: pushUpFrom || null,
+        onForceRefresh: function () {
+          if (viewCtrl) viewCtrl.refresh();
+        },
+        onReopen: function () {
+          if (viewCtrl) viewCtrl.refresh();
+        },
+        onClose: function () {
+          if (viewCtrl) {
+            viewCtrl.destroy();
+            viewCtrl = null;
+          }
+        },
+        buildBody: function (body) {
+          body.classList.add('stats-win-body');
+          viewCtrl = buildActivityMonitorView();
+          body.appendChild(viewCtrl.el);
+        }
+      }
+    );
+  }
+
   function buildStatisticsView(options) {
     const opts = options || {};
     const isCompact = Boolean(opts.compact);
@@ -7449,11 +8212,45 @@
     let sortKey = 'timeMs';
     let sortDir = 'desc';
     let filterText = '';
+    let actSortKey = 'samples';
+    let actSortDir = 'desc';
+    let actFilterText = '';
+
+    // Tab bar: Usage | Activity Monitor
+    const tabBar = document.createElement('div');
+    tabBar.className = 'stats-tabs';
+    tabBar.setAttribute('role', 'tablist');
+
+    const usageTabBtn = document.createElement('button');
+    usageTabBtn.type = 'button';
+    usageTabBtn.className = 'stats-tab is-active';
+    usageTabBtn.setAttribute('role', 'tab');
+    usageTabBtn.setAttribute('aria-selected', 'true');
+    usageTabBtn.textContent = 'Usage';
+
+    const actTabBtn = document.createElement('button');
+    actTabBtn.type = 'button';
+    actTabBtn.className = 'stats-tab';
+    actTabBtn.setAttribute('role', 'tab');
+    actTabBtn.setAttribute('aria-selected', 'false');
+    actTabBtn.textContent = 'Activity Monitor';
+
+    tabBar.appendChild(usageTabBtn);
+    tabBar.appendChild(actTabBtn);
+
+    const usagePanel = document.createElement('div');
+    usagePanel.className = 'stats-tab-panel';
+    usagePanel.setAttribute('role', 'tabpanel');
+
+    const actPanel = document.createElement('div');
+    actPanel.className = 'stats-tab-panel';
+    actPanel.setAttribute('role', 'tabpanel');
+    actPanel.hidden = true;
 
     const kpiGrid = document.createElement('div');
     kpiGrid.className = 'stats-kpis';
 
-    const makeKpi = function (labelText) {
+    const makeKpi = function (parent, labelText) {
       const cell = document.createElement('div');
       cell.className = 'stats-kpi';
       const lbl = document.createElement('div');
@@ -7464,14 +8261,14 @@
       val.textContent = '0';
       cell.appendChild(lbl);
       cell.appendChild(val);
-      kpiGrid.appendChild(cell);
+      parent.appendChild(cell);
       return val;
     };
 
-    const kpiOpensEl = makeKpi('Apps Opened');
-    const kpiTimeEl = makeKpi('Total Time');
-    const kpiClicksEl = makeKpi('Mouse Clicks');
-    const kpiKeysEl = makeKpi('Keys Typed');
+    const kpiOpensEl = makeKpi(kpiGrid, 'Apps Opened');
+    const kpiTimeEl = makeKpi(kpiGrid, 'Total Time');
+    const kpiClicksEl = makeKpi(kpiGrid, 'Mouse Clicks');
+    const kpiKeysEl = makeKpi(kpiGrid, 'Keys Typed');
 
     const toolbar = document.createElement('div');
     toolbar.className = 'stats-toolbar';
@@ -7560,10 +8357,260 @@
     statusBar.appendChild(statusLeft);
     statusBar.appendChild(statusRight);
 
-    root.appendChild(kpiGrid);
-    root.appendChild(toolbar);
-    root.appendChild(tableWrap);
-    root.appendChild(statusBar);
+    usagePanel.appendChild(kpiGrid);
+    usagePanel.appendChild(toolbar);
+    usagePanel.appendChild(tableWrap);
+    usagePanel.appendChild(statusBar);
+
+    // --- Activity Monitor Database Tab ---
+    const actKpiGrid = document.createElement('div');
+    actKpiGrid.className = 'stats-kpis';
+    const actKpiAppsEl = makeKpi(actKpiGrid, 'Recorded Apps');
+    const actKpiSamplesEl = makeKpi(actKpiGrid, 'Total Samples');
+    const actKpiMemEl = makeKpi(actKpiGrid, 'Peak Memory');
+    const actKpiCpuEl = makeKpi(actKpiGrid, 'Peak CPU');
+
+    const actToolbar = document.createElement('div');
+    actToolbar.className = 'stats-toolbar';
+
+    const actFilterInput = document.createElement('input');
+    actFilterInput.type = 'search';
+    actFilterInput.className = 'retro-input stats-filter-input';
+    actFilterInput.placeholder = 'Filter recorded apps...';
+    actFilterInput.autocomplete = 'off';
+    actFilterInput.spellcheck = false;
+    actFilterInput.setAttribute('aria-label', 'Filter recorded activity monitor statistics');
+
+    const actBtnGroup = document.createElement('div');
+    actBtnGroup.className = 'stats-toolbar-btns';
+
+    const actRefreshBtn = document.createElement('button');
+    actRefreshBtn.type = 'button';
+    actRefreshBtn.className = 'retro-btn retro-btn-sm';
+    actRefreshBtn.textContent = 'Refresh';
+
+    const actExportBtn = document.createElement('button');
+    actExportBtn.type = 'button';
+    actExportBtn.className = 'retro-btn retro-btn-sm';
+    actExportBtn.textContent = 'Export JSON';
+
+    const actResetBtn = document.createElement('button');
+    actResetBtn.type = 'button';
+    actResetBtn.className = 'retro-btn retro-btn-sm';
+    actResetBtn.textContent = 'Reset';
+
+    actBtnGroup.appendChild(actRefreshBtn);
+    actBtnGroup.appendChild(actExportBtn);
+    actBtnGroup.appendChild(actResetBtn);
+    actToolbar.appendChild(actFilterInput);
+    actToolbar.appendChild(actBtnGroup);
+
+    const actTableWrap = document.createElement('div');
+    actTableWrap.className = 'stats-table-wrap';
+    const actTable = document.createElement('table');
+    actTable.className = 'stats-table';
+    actTable.setAttribute('aria-label', 'Activity Monitor recorded database statistics');
+
+    const actThead = document.createElement('thead');
+    const actHeadRow = document.createElement('tr');
+    const actCols = [
+      { key: 'title', label: 'Application' },
+      { key: 'samples', label: 'Samples' },
+      { key: 'avgMemoryMb', label: 'Avg RAM' },
+      { key: 'peakMemoryMb', label: 'Peak RAM' },
+      { key: 'avgCpuPct', label: 'Avg CPU' },
+      { key: 'peakCpuPct', label: 'Peak CPU' },
+      { key: 'totalUptimeMs', label: 'Uptime' },
+      { key: 'lastStatus', label: 'Status' }
+    ];
+    const actThButtons = [];
+    actCols.forEach(function (col) {
+      const th = document.createElement('th');
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'stats-sort-btn';
+      btn.addEventListener('click', function () {
+        if (actSortKey === col.key) {
+          actSortDir = actSortDir === 'desc' ? 'asc' : 'desc';
+        } else {
+          actSortKey = col.key;
+          actSortDir = (col.key === 'title' || col.key === 'lastStatus') ? 'asc' : 'desc';
+        }
+        renderActivityTab();
+      });
+      th.appendChild(btn);
+      actHeadRow.appendChild(th);
+      actThButtons.push({ key: col.key, label: col.label, btn: btn });
+    });
+    actThead.appendChild(actHeadRow);
+    actTable.appendChild(actThead);
+
+    const actTbody = document.createElement('tbody');
+    actTable.appendChild(actTbody);
+    actTableWrap.appendChild(actTable);
+
+    const actStatusBar = document.createElement('div');
+    actStatusBar.className = 'stats-statusbar mono';
+    const actStatusLeft = document.createElement('span');
+    const actStatusRight = document.createElement('span');
+    actStatusRight.textContent = 'Stored locally in browser (.db)';
+    actStatusBar.appendChild(actStatusLeft);
+    actStatusBar.appendChild(actStatusRight);
+
+    actPanel.appendChild(actKpiGrid);
+    actPanel.appendChild(actToolbar);
+    actPanel.appendChild(actTableWrap);
+    actPanel.appendChild(actStatusBar);
+
+    root.appendChild(tabBar);
+    root.appendChild(usagePanel);
+    root.appendChild(actPanel);
+
+    const setActiveTab = function (tab) {
+      const showActivity = tab === 'activity';
+      usagePanel.hidden = showActivity;
+      actPanel.hidden = !showActivity;
+      usageTabBtn.classList.toggle('is-active', !showActivity);
+      usageTabBtn.setAttribute('aria-selected', String(!showActivity));
+      actTabBtn.classList.toggle('is-active', showActivity);
+      actTabBtn.setAttribute('aria-selected', String(showActivity));
+      if (showActivity) {
+        sampleActivityMetrics(false);
+        renderActivityTab();
+      } else {
+        render();
+      }
+    };
+
+    usageTabBtn.addEventListener('click', function () { setActiveTab('usage'); });
+    actTabBtn.addEventListener('click', function () { setActiveTab('activity'); });
+
+    const renderActivityTab = function () {
+      const rows = getActivityDbRows();
+      const totalSamples = rows.reduce(function (s, r) { return s + (r.samples || 0); }, 0);
+      const peakMem = rows.reduce(function (m, r) { return Math.max(m, r.peakMemoryMb || 0); }, 0);
+      const peakCpu = rows.reduce(function (m, r) { return Math.max(m, r.peakCpuPct || 0); }, 0);
+
+      actKpiAppsEl.textContent = rows.length.toLocaleString();
+      actKpiSamplesEl.textContent = totalSamples.toLocaleString();
+      actKpiMemEl.textContent = peakMem.toFixed(1) + ' MB';
+      actKpiCpuEl.textContent = peakCpu.toFixed(1) + '%';
+
+      actThButtons.forEach(function (item) {
+        const active = item.key === actSortKey;
+        const arrow = active ? (actSortDir === 'desc' ? ' ▼' : ' ▲') : '';
+        item.btn.textContent = item.label + arrow;
+        item.btn.classList.toggle('is-active', active);
+      });
+
+      const q = actFilterText.trim().toLowerCase();
+      const filtered = rows.filter(function (r) {
+        if (!q) return true;
+        return r.title.toLowerCase().includes(q) || r.slug.toLowerCase().includes(q) || (r.lastStatus || '').toLowerCase().includes(q);
+      });
+
+      const dir = actSortDir === 'desc' ? -1 : 1;
+      filtered.sort(function (a, b) {
+        if (actSortKey === 'title' || actSortKey === 'lastStatus') {
+          return String(a[actSortKey] || '').localeCompare(String(b[actSortKey] || '')) * dir;
+        }
+        return ((Number(a[actSortKey]) || 0) - (Number(b[actSortKey]) || 0)) * dir;
+      });
+
+      actTbody.textContent = '';
+      if (filtered.length === 0) {
+        const emptyRow = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = 8;
+        td.className = 'stats-empty mono';
+        td.textContent = q ? 'No matching recorded apps.' : 'No activity monitor samples recorded yet.';
+        emptyRow.appendChild(td);
+        actTbody.appendChild(emptyRow);
+      } else {
+        filtered.forEach(function (r) {
+          const tr = document.createElement('tr');
+
+          const tdApp = document.createElement('td');
+          tdApp.className = 'stats-cell-app';
+          const appWrap = document.createElement('div');
+          appWrap.className = 'stats-app-cell-inner';
+          appWrap.appendChild(createAppIconSvg(r.slug, 14));
+          const name = document.createElement('span');
+          name.className = 'stats-app-name';
+          name.textContent = r.title;
+          appWrap.appendChild(name);
+          tdApp.appendChild(appWrap);
+
+          const tdSamples = document.createElement('td');
+          tdSamples.className = 'stats-cell-num mono';
+          tdSamples.textContent = (r.samples || 0).toLocaleString();
+
+          const tdAvgMem = document.createElement('td');
+          tdAvgMem.className = 'stats-cell-num mono';
+          tdAvgMem.textContent = (r.avgMemoryMb || 0).toFixed(1) + ' MB';
+
+          const tdPeakMem = document.createElement('td');
+          tdPeakMem.className = 'stats-cell-num mono';
+          tdPeakMem.textContent = (r.peakMemoryMb || 0).toFixed(1) + ' MB';
+
+          const tdAvgCpu = document.createElement('td');
+          tdAvgCpu.className = 'stats-cell-num mono';
+          tdAvgCpu.textContent = (r.avgCpuPct || 0).toFixed(1) + '%';
+
+          const tdPeakCpu = document.createElement('td');
+          tdPeakCpu.className = 'stats-cell-num mono';
+          tdPeakCpu.textContent = (r.peakCpuPct || 0).toFixed(1) + '%';
+
+          const tdUp = document.createElement('td');
+          tdUp.className = 'stats-cell-num mono';
+          tdUp.textContent = formatStatDuration(r.totalUptimeMs || 0);
+
+          const tdStatus = document.createElement('td');
+          const badge = document.createElement('span');
+          badge.className = 'act-status-badge' + (r.lastStatus === 'Active' ? ' is-active' : '');
+          badge.textContent = r.lastStatus || 'Closed';
+          tdStatus.appendChild(badge);
+
+          tr.appendChild(tdApp);
+          tr.appendChild(tdSamples);
+          tr.appendChild(tdAvgMem);
+          tr.appendChild(tdPeakMem);
+          tr.appendChild(tdAvgCpu);
+          tr.appendChild(tdPeakCpu);
+          tr.appendChild(tdUp);
+          tr.appendChild(tdStatus);
+          actTbody.appendChild(tr);
+        });
+      }
+
+      const d = new Date();
+      const stamp =
+        String(d.getHours()).padStart(2, '0') + ':' +
+        String(d.getMinutes()).padStart(2, '0') + ':' +
+        String(d.getSeconds()).padStart(2, '0');
+      actStatusLeft.textContent = filtered.length + ' apps | Updated ' + stamp;
+    };
+
+    actFilterInput.addEventListener('input', function () {
+      actFilterText = actFilterInput.value || '';
+      renderActivityTab();
+    });
+
+    actRefreshBtn.addEventListener('click', function () {
+      sampleActivityMetrics(true);
+      renderActivityTab();
+    });
+
+    actExportBtn.addEventListener('click', function () {
+      exportActivityDbJson();
+    });
+
+    actResetBtn.addEventListener('click', function () {
+      if (window.confirm('Reset all recorded Activity Monitor statistics?')) {
+        resetActivityDb();
+        renderActivityTab();
+      }
+    });
 
     const render = function () {
       const rows = getStatsReportRows();
@@ -7694,13 +8741,19 @@
     });
 
     statsListeners.add(render);
+    activityListeners.add(renderActivityTab);
     render();
+    renderActivityTab();
 
     return {
       el: root,
-      refresh: render,
+      refresh: function () {
+        render();
+        renderActivityTab();
+      },
       destroy: function () {
         statsListeners.delete(render);
+        activityListeners.delete(renderActivityTab);
       }
     };
   }
@@ -11763,24 +12816,37 @@
         closeAllMenus();
         renderSortMenu();
 
-        const appEl = e.target && e.target.closest
-          ? e.target.closest('[data-app-slug], .app-card[data-slug]')
-          : null;
-        const candidateSlug = appEl
-          ? (appEl.getAttribute('data-app-slug') || appEl.getAttribute('data-slug'))
-          : null;
-        const hasApp = Boolean(
-          candidateSlug && state.apps.some(function (a) { return a.slug === candidateSlug; })
-        );
-        contextTargetSlug = hasApp ? candidateSlug : null;
-        contextTargetEl = hasApp ? appEl : null;
+        const onTaskbar = Boolean(e.target && e.target.closest && e.target.closest('#retro-taskbar'));
+        if (onTaskbar) {
+          contextTargetSlug = null;
+          contextTargetEl = null;
+          if (dom.contextActionActivity) dom.contextActionActivity.hidden = false;
+          if (dom.contextActionOpen) dom.contextActionOpen.hidden = true;
+          if (dom.contextActionRename) dom.contextActionRename.hidden = true;
+          if (dom.contextAppSep) dom.contextAppSep.hidden = true;
+          if (dom.contextSortWrap) dom.contextSortWrap.hidden = true;
+        } else {
+          if (dom.contextActionActivity) dom.contextActionActivity.hidden = true;
+          if (dom.contextSortWrap) dom.contextSortWrap.hidden = false;
+          const appEl = e.target && e.target.closest
+            ? e.target.closest('[data-app-slug], .app-card[data-slug]')
+            : null;
+          const candidateSlug = appEl
+            ? (appEl.getAttribute('data-app-slug') || appEl.getAttribute('data-slug'))
+            : null;
+          const hasApp = Boolean(
+            candidateSlug && state.apps.some(function (a) { return a.slug === candidateSlug; })
+          );
+          contextTargetSlug = hasApp ? candidateSlug : null;
+          contextTargetEl = hasApp ? appEl : null;
 
-        const hasSelection = selectedDesktopIcons.size > 0;
-        const canOpen = hasApp || hasSelection;
+          const hasSelection = selectedDesktopIcons.size > 0;
+          const canOpen = hasApp || hasSelection;
 
-        if (dom.contextActionOpen) dom.contextActionOpen.hidden = !canOpen;
-        if (dom.contextActionRename) dom.contextActionRename.hidden = !hasApp;
-        if (dom.contextAppSep) dom.contextAppSep.hidden = !canOpen;
+          if (dom.contextActionOpen) dom.contextActionOpen.hidden = !canOpen;
+          if (dom.contextActionRename) dom.contextActionRename.hidden = !hasApp;
+          if (dom.contextAppSep) dom.contextAppSep.hidden = !canOpen;
+        }
 
         dom.contextMenu.classList.remove('is-flip-x', 'is-flip-y');
         dom.contextMenu.hidden = false;
@@ -11804,6 +12870,14 @@
       });
 
       dom.contextMenu.addEventListener('click', function (e) {
+        const actBtn = e.target.closest('#context-action-activity');
+        if (actBtn) {
+          e.stopPropagation();
+          closeAllMenus();
+          openActivityMonitorWindow(dom.taskbarWindows);
+          return;
+        }
+
         const openBtn = e.target.closest('#context-action-open');
         if (openBtn) {
           e.stopPropagation();
@@ -11866,6 +12940,7 @@
     loadSavedPalette();
     loadSavedMobilePalette();
     loadAppStats();
+    loadActivityDb();
     loadAppUses();
     wireEvents();
     window.addEventListener('carnsi:open-calendar', function (ev) {
@@ -11876,6 +12951,7 @@
       }
     });
     startAppStatsTracking();
+    startActivityMonitoring();
     syncTaskbarWindows();
     initTaskbarClock();
     renderClientBrowserInfo();
