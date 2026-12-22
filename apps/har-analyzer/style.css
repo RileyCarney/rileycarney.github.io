@@ -1600,6 +1600,16 @@ code, pre, .mono {
   .topbar-inner {
     padding: 0.75rem 16px;
   }
+  #upload-section .swiss-hero,
+  #upload-section .swiss-rule-heavy,
+  #upload-section .compact-panel-bar,
+  #upload-section .har-guide-card {
+    display: none;
+  }
+  #upload-section #dropzone {
+    display: block;
+    margin-bottom: 0;
+  }
   .swiss-cols,
   .kpi-grid,
   .feature-grid {
