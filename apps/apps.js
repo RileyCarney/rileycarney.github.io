@@ -152,6 +152,7 @@
     appSortMenu: document.getElementById('menu-app-sort'),
     contextMenu: document.getElementById('context-menu'),
     contextActionActivity: document.getElementById('context-action-activity'),
+    contextActionCloseAll: document.getElementById('context-action-close-all'),
     contextActionOpen: document.getElementById('context-action-open'),
     contextActionRename: document.getElementById('context-action-rename'),
     contextAppSep: document.getElementById('context-app-sep'),
@@ -13384,6 +13385,13 @@
           contextTargetSlug = null;
           contextTargetEl = null;
           if (dom.contextActionActivity) dom.contextActionActivity.hidden = false;
+          if (dom.contextActionCloseAll) {
+            const hasOpenWindows = openAppWindows.size > 0 ||
+              Boolean(dom.winFrame && !dom.winFrame.classList.contains('is-closed')) ||
+              Boolean(dom.palettePanel && !dom.palettePanel.hidden);
+            dom.contextActionCloseAll.hidden = false;
+            dom.contextActionCloseAll.disabled = !hasOpenWindows;
+          }
           if (dom.contextActionOpen) dom.contextActionOpen.hidden = true;
           if (dom.contextActionRename) dom.contextActionRename.hidden = true;
           if (dom.contextAppSep) dom.contextAppSep.hidden = true;
@@ -13393,6 +13401,7 @@
           if (sortTrigger) sortTrigger.setAttribute('aria-expanded', 'false');
         } else {
           if (dom.contextActionActivity) dom.contextActionActivity.hidden = true;
+          if (dom.contextActionCloseAll) dom.contextActionCloseAll.hidden = true;
           if (dom.contextSortWrap) dom.contextSortWrap.hidden = false;
           const appEl = e.target && e.target.closest
             ? e.target.closest('[data-app-slug], .app-card[data-slug]')
@@ -13441,6 +13450,24 @@
           e.stopPropagation();
           closeAllMenus();
           openActivityMonitorWindow(dom.taskbarWindows);
+          return;
+        }
+
+        const closeAllBtn = e.target.closest('#context-action-close-all');
+        if (closeAllBtn && !closeAllBtn.disabled) {
+          e.stopPropagation();
+          closeAllMenus();
+          Array.from(openAppWindows.values()).forEach(function (win) {
+            if (win && typeof win.closeWindow === 'function') {
+              win.closeWindow();
+            }
+          });
+          if (dom.winFrame && !dom.winFrame.classList.contains('is-closed') && dom.winClose) {
+            dom.winClose.click();
+          }
+          if (dom.palettePanel && !dom.palettePanel.hidden) {
+            setPaletteOpen(false);
+          }
           return;
         }
 
