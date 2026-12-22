@@ -809,7 +809,13 @@
       // Auto-open if ?app=<slug> is present in query string
       const params = new URLSearchParams(window.location.search);
       const requestedSlug = params.get('app');
-      if (requestedSlug) {
+      if (requestedSlug === 'statistics') {
+        if (isMobileViewport()) {
+          openMobileStatisticsOverlay();
+        } else {
+          openStatisticsWindow();
+        }
+      } else if (requestedSlug) {
         const target = state.apps.find(function (a) { return a.slug === requestedSlug; });
         if (target) {
           openAppWindow(target.slug);
@@ -2926,7 +2932,11 @@
     let forceRefreshBtn = null;
     let mobileViewBtn = null;
     let fileMenuWrap = null;
-    if (app.url && !opts.hideOpenTab) {
+    const hasOpenTab = Boolean(app.url && !opts.hideOpenTab);
+    const hasIframeActions = typeof opts.buildBody !== 'function';
+    const hasForceRefresh = hasIframeActions || typeof opts.onForceRefresh === 'function';
+    const hasMobileView = hasIframeActions || Boolean(opts.allowMobileView);
+    if (hasOpenTab || hasForceRefresh || hasMobileView) {
       fileMenuWrap = document.createElement('div');
       fileMenuWrap.className = 'menu-item-wrap app-file-menu-wrap';
 
@@ -2944,26 +2954,30 @@
       fileMenu.setAttribute('role', 'menu');
       fileMenu.hidden = true;
 
-      const openTabItem = document.createElement('a');
-      openTabItem.className = 'menu-action';
-      openTabItem.setAttribute('role', 'menuitem');
-      openTabItem.href = app.url;
-      openTabItem.target = '_blank';
-      openTabItem.rel = 'noopener noreferrer';
-      openTabItem.textContent = 'Open in new tab';
-      openTabItem.addEventListener('click', function () {
-        closeAllMenus();
-      });
-      fileMenu.appendChild(openTabItem);
+      if (hasOpenTab) {
+        const openTabItem = document.createElement('a');
+        openTabItem.className = 'menu-action';
+        openTabItem.setAttribute('role', 'menuitem');
+        openTabItem.href = app.url;
+        openTabItem.target = '_blank';
+        openTabItem.rel = 'noopener noreferrer';
+        openTabItem.textContent = 'Open in new tab';
+        openTabItem.addEventListener('click', function () {
+          closeAllMenus();
+        });
+        fileMenu.appendChild(openTabItem);
+      }
 
-      if (typeof opts.buildBody !== 'function') {
+      if (hasForceRefresh) {
         forceRefreshBtn = document.createElement('button');
         forceRefreshBtn.className = 'menu-action';
         forceRefreshBtn.type = 'button';
         forceRefreshBtn.setAttribute('role', 'menuitem');
         forceRefreshBtn.textContent = 'Force Refresh';
         fileMenu.appendChild(forceRefreshBtn);
+      }
 
+      if (hasMobileView) {
         mobileViewBtn = document.createElement('button');
         mobileViewBtn.className = 'menu-action';
         mobileViewBtn.type = 'button';
@@ -3161,6 +3175,7 @@
         winRecord.isMobileView = true;
         frame.classList.add('is-mobile-view');
         if (mobileViewBtn) mobileViewBtn.setAttribute('aria-checked', 'true');
+        if (typeof opts.onMobileViewChange === 'function') opts.onMobileViewChange(true);
         frame.style.left = nextLeft + 'px';
         frame.style.top = nextTop + 'px';
         frame.style.width = mobileW + 'px';
@@ -3169,6 +3184,7 @@
         winRecord.isMobileView = false;
         frame.classList.remove('is-mobile-view');
         if (mobileViewBtn) mobileViewBtn.setAttribute('aria-checked', 'false');
+        if (typeof opts.onMobileViewChange === 'function') opts.onMobileViewChange(false);
         const prev = winRecord.desktopRect;
         winRecord.desktopRect = null;
         if (prev) {
@@ -3291,6 +3307,11 @@
     if (forceRefreshBtn) {
       forceRefreshBtn.addEventListener('click', function () {
         closeAllMenus();
+        if (typeof opts.onForceRefresh === 'function') {
+          opts.onForceRefresh();
+          addLog('Force refreshed ' + app.title);
+          return;
+        }
         if (!iframe) return;
         let targetUrl = app.url;
         try {
@@ -7576,18 +7597,40 @@
   function openStatisticsWindow(pushUpFrom) {
     recordAppUse('statistics');
     let viewCtrl = null;
+    let bodyEl = null;
+    let statsUrl = '?app=statistics';
+    try {
+      const resolved = new URL(window.location.href);
+      resolved.searchParams.set('app', 'statistics');
+      statsUrl = resolved.toString();
+    } catch (_err) {
+      // Keep relative ?app=statistics
+    }
 
     openDesktopWindow(
       {
         slug: 'statistics',
-        title: 'Statistics'
+        title: 'Statistics',
+        url: statsUrl
       },
       'statistics',
       {
         width: 760,
         height: 500,
-        hideOpenTab: true,
+        allowMobileView: true,
         pushUpFrom: pushUpFrom || null,
+        onForceRefresh: function () {
+          flushActiveAppTime(false);
+          if (viewCtrl) viewCtrl.refresh();
+        },
+        onMobileViewChange: function (enabled) {
+          if (viewCtrl && viewCtrl.el) {
+            viewCtrl.el.classList.toggle('is-compact', Boolean(enabled));
+          }
+          if (bodyEl) {
+            bodyEl.style.overflowY = enabled ? 'auto' : 'hidden';
+          }
+        },
         onReopen: function () {
           flushActiveAppTime(false);
           if (viewCtrl) viewCtrl.refresh();
@@ -7597,8 +7640,10 @@
             viewCtrl.destroy();
             viewCtrl = null;
           }
+          bodyEl = null;
         },
         buildBody: function (body) {
+          bodyEl = body;
           viewCtrl = buildStatisticsView({ compact: false });
           body.classList.add('stats-win-body');
           body.appendChild(viewCtrl.el);
