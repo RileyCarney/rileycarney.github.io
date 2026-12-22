@@ -238,8 +238,10 @@
 
 		#v86-pane {
 			flex: 1;
-			align-items: center;
-			justify-content: center;
+			flex-direction: column;
+			align-items: stretch;
+			justify-content: flex-start;
+			gap: 10px;
 			background: #05070a;
 			overflow: auto;
 			padding: 12px;
@@ -248,11 +250,32 @@
 
 		#v86-screen {
 			display: inline-block;
+			align-self: center;
+			flex: 0 0 auto;
 			background: #000;
 			border: 1px solid var(--border);
 			border-radius: 4px;
 			padding: 8px;
 			box-shadow: 0 12px 36px rgba(0, 0, 0, 0.6);
+		}
+
+		#v86-serial-log {
+			flex: 0 0 auto;
+			width: 100%;
+			max-width: 960px;
+			height: 220px;
+			align-self: center;
+			margin: 0;
+			padding: 10px 12px;
+			overflow: auto;
+			background: #070a10;
+			color: #c9d1d9;
+			border: 1px solid var(--border);
+			border-radius: 4px;
+			font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+			white-space: pre-wrap;
+			word-break: break-word;
+			user-select: text;
 		}
 
 		#v86-screen > div {
@@ -603,6 +626,7 @@
 					<div style="white-space: pre; font: 14px/14px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;"></div>
 					<canvas style="display: none;"></canvas>
 				</div>
+				<pre id="v86-serial-log" aria-label="VM Serial Boot Log"></pre>
 				<div id="cli-help-panel" class="cli-help-panel hidden" role="dialog" aria-modal="true" aria-label="VM commands help">
 					<div class="cli-help-header">
 						<span id="cli-help-title">VM Commands</span>
@@ -1094,6 +1118,28 @@
 			const emulator = new window.V86(config);
 			v86Emulator = emulator;
 
+			const serialLogEl = document.getElementById("v86-serial-log");
+			let serialLogBuffer = "";
+			const SERIAL_LOG_MAX_CHARS = 250000;
+			if (serialLogEl) {
+				serialLogEl.textContent = "";
+			}
+			emulator.add_listener("serial0-output-byte", (byte) => {
+				if (v86Emulator !== emulator || !serialLogEl) {
+					return;
+				}
+				const ch = String.fromCharCode(byte);
+				if (ch === "\r") {
+					return;
+				}
+				serialLogBuffer += ch;
+				if (serialLogBuffer.length > SERIAL_LOG_MAX_CHARS) {
+					serialLogBuffer = serialLogBuffer.slice(serialLogBuffer.length - SERIAL_LOG_MAX_CHARS);
+				}
+				serialLogEl.textContent = serialLogBuffer;
+				serialLogEl.scrollTop = serialLogEl.scrollHeight;
+			});
+
 			emulator.add_listener("download-progress", (e) => {
 				if (v86Emulator !== emulator) {
 					return;
@@ -1181,6 +1227,7 @@
 			term = new TerminalCtor({
 				cursorBlink: true,
 				convertEol: true,
+				scrollback: 10000,
 				fontFamily: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
 				fontSize: 13,
 				theme: {
