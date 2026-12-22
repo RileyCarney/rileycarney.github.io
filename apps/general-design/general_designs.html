@@ -960,6 +960,90 @@
     .gd-pill { font: 600 13px var(--d-font-body); color: var(--d-text); background: transparent; border: 1px solid var(--d-border); border-radius: var(--d-radius); padding: 6px 12px; cursor: pointer; }
     .gd-pill:hover, .gd-pill.cur { background: var(--d-accent); color: var(--d-bg); border-color: var(--d-accent); }
 
+    /* Desktop & Mobile App Design Showcase */
+    .gd-platforms { margin-top: 24px; }
+    .gd-platforms-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+    .gd-platforms-head h2 { margin: 0; }
+    .gd-view-toggle { display: inline-flex; border: 1px solid var(--d-border); border-radius: var(--d-radius); overflow: hidden; }
+    .gd-view-btn { font: 600 11px var(--d-font-mono); letter-spacing: .04em; text-transform: uppercase; color: var(--d-muted); background: transparent; border: 0; border-right: 1px solid var(--d-border); padding: 5px 10px; cursor: pointer; }
+    .gd-view-btn:last-child { border-right: 0; }
+    .gd-view-btn.active, .gd-view-btn:hover { background: var(--d-accent); color: var(--d-bg); }
+    .gd-platform-grid { display: grid; grid-template-columns: minmax(0, 1.85fr) minmax(240px, 276px); gap: 18px; align-items: stretch; }
+    .gd-platform-grid.mode-desktop { grid-template-columns: minmax(0, 1fr); }
+    .gd-platform-grid.mode-desktop .gd-plat-card.is-mobile { display: none; }
+    .gd-platform-grid.mode-mobile { grid-template-columns: minmax(260px, 340px); justify-content: center; }
+    .gd-platform-grid.mode-mobile .gd-plat-card.is-desktop { display: none; }
+    .gd-plat-card { display: flex; flex-direction: column; gap: 10px; background: var(--d-bg); border: 1px solid var(--d-border); border-radius: var(--d-radius); padding: 12px; min-width: 0; }
+    .gd-plat-meta { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-family: var(--d-font-mono); font-size: 10.5px; color: var(--d-muted); text-transform: uppercase; letter-spacing: .06em; }
+    .gd-plat-meta strong { color: var(--d-text); font-size: 11px; }
+    .gd-plat-note { font-size: 11.5px; color: var(--d-muted); line-height: 1.4; }
+    .gd-desk-frame { flex: 1 1 auto; display: flex; flex-direction: column; border: 1.5px solid var(--d-border); border-radius: var(--d-radius); background: var(--d-surface); box-shadow: var(--d-shadow); overflow: hidden; min-height: 224px; }
+    .gd-desk-bar { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-bottom: 1px solid var(--d-border); background: var(--d-bg); font-family: var(--d-font-mono); font-size: 9.5px; color: var(--d-muted); }
+    .gd-desk-dots { display: inline-flex; gap: 4px; flex-shrink: 0; }
+    .gd-desk-dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--d-border); display: block; }
+    .gd-desk-dots i:first-child { background: var(--d-accent); }
+    .gd-desk-title { flex: 1; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--d-text); font-weight: 600; }
+    .gd-desk-body { flex: 1; display: grid; grid-template-columns: 112px minmax(0, 1fr) 118px; min-height: 0; }
+    .gd-desk-rail { border-right: 1px solid var(--d-border); padding: 8px; display: flex; flex-direction: column; gap: 5px; background: var(--d-bg); font-family: var(--d-font-mono); font-size: 9.5px; color: var(--d-muted); }
+    .gd-desk-nav-item { padding: 4px 6px; border-radius: var(--d-radius); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .gd-desk-nav-item.on { background: var(--d-accent); color: var(--d-bg); font-weight: 700; }
+    .gd-desk-canvas { padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+    .gd-desk-canvas-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-bottom: 1px solid var(--d-border); padding-bottom: 6px; }
+    .gd-desk-h { font-family: var(--d-font-head); font-size: 16px; line-height: 1.1; font-weight: 700; color: var(--d-text); }
+    .gd-desk-cta { font: 700 9.5px var(--d-font-mono); text-transform: uppercase; padding: 4px 8px; border-radius: var(--d-radius); background: var(--d-accent); color: var(--d-bg); border: 1px solid var(--d-accent); white-space: nowrap; }
+    .gd-desk-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+    .gd-desk-tile { border: 1px solid var(--d-border); border-radius: var(--d-radius); padding: 7px; background: var(--d-bg); display: flex; flex-direction: column; gap: 3px; }
+    .gd-desk-tile span { font-family: var(--d-font-mono); font-size: 8.5px; color: var(--d-muted); text-transform: uppercase; }
+    .gd-desk-tile strong { font-family: var(--d-font-head); font-size: 13px; color: var(--d-text); line-height: 1.15; }
+    .gd-desk-bars { display: flex; align-items: flex-end; gap: 4px; height: 42px; padding: 6px; border: 1px solid var(--d-border); border-radius: var(--d-radius); background: var(--d-bg); }
+    .gd-desk-bars i { flex: 1; background: var(--d-accent2); display: block; border-radius: var(--d-radius); opacity: 0.78; }
+    .gd-desk-bars i.hi { background: var(--d-accent); opacity: 1; }
+    .gd-desk-insp { border-left: 1px solid var(--d-border); padding: 8px; background: var(--d-bg); display: flex; flex-direction: column; gap: 6px; font-family: var(--d-font-mono); font-size: 9px; color: var(--d-muted); }
+    .gd-desk-insp-row { display: flex; justify-content: space-between; gap: 4px; border-bottom: 1px dashed var(--d-border); padding-bottom: 3px; }
+    .gd-desk-insp-row b { color: var(--d-text); font-weight: 600; }
+    .gd-desk-status { border-top: 1px solid var(--d-border); padding: 4px 10px; background: var(--d-bg); display: flex; justify-content: space-between; font-family: var(--d-font-mono); font-size: 9px; color: var(--d-muted); }
+    .gd-desk-frame.var-topbar .gd-desk-body { grid-template-columns: minmax(0, 1fr) 128px; }
+    .gd-desk-frame.var-topbar .gd-desk-rail { display: none; }
+    .gd-desk-topnav { display: none; align-items: center; gap: 10px; padding: 5px 12px; border-bottom: 1px solid var(--d-border); background: var(--d-surface); font-family: var(--d-font-mono); font-size: 9.5px; color: var(--d-muted); }
+    .gd-desk-frame.var-topbar .gd-desk-topnav { display: flex; }
+    .gd-desk-topnav .on { color: var(--d-accent); font-weight: 700; border-bottom: 2px solid var(--d-accent); padding-bottom: 1px; }
+    .gd-desk-frame.var-split .gd-desk-body { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); }
+    .gd-desk-frame.var-split .gd-desk-rail { display: none; }
+    .gd-desk-frame.var-split .gd-desk-insp { border-left: 1px solid var(--d-border); justify-content: center; gap: 8px; }
+    .gd-desk-frame.var-timeline .gd-desk-body { grid-template-columns: 96px minmax(0, 1fr); }
+    .gd-desk-frame.var-timeline .gd-desk-insp { display: none; }
+    .gd-desk-frame.var-timeline .gd-desk-bars { height: 58px; gap: 3px; }
+    .gd-desk-frame.var-timeline .gd-desk-status { border-top: 2px solid var(--d-accent); }
+
+    /* Mobile App Device Frame */
+    .gd-mob-frame { width: 100%; max-width: 248px; margin: 0 auto; display: flex; flex-direction: column; border: 2px solid var(--d-border); border-radius: calc(var(--d-radius) + 14px); background: var(--d-surface); box-shadow: var(--d-shadow); overflow: hidden; min-height: 224px; }
+    .gd-mob-status { display: flex; align-items: center; justify-content: space-between; padding: 5px 12px 4px; font-family: var(--d-font-mono); font-size: 8.5px; color: var(--d-muted); background: var(--d-bg); }
+    .gd-mob-notch { width: 38px; height: 5px; border-radius: 99px; background: var(--d-border); }
+    .gd-mob-header { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 7px 10px; border-bottom: 1px solid var(--d-border); background: var(--d-surface); }
+    .gd-mob-title { font-family: var(--d-font-head); font-size: 13px; font-weight: 700; color: var(--d-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .gd-mob-pill { font: 700 8px var(--d-font-mono); text-transform: uppercase; padding: 2px 6px; border: 1px solid var(--d-accent); border-radius: var(--d-radius); color: var(--d-accent); white-space: nowrap; }
+    .gd-mob-content { flex: 1; padding: 8px 10px; display: flex; flex-direction: column; gap: 7px; background: var(--d-bg); }
+    .gd-mob-hero { border: 1px solid var(--d-border); border-left: 3px solid var(--d-accent); border-radius: var(--d-radius); padding: 7px 8px; background: var(--d-surface); }
+    .gd-mob-hero span { display: block; font-family: var(--d-font-mono); font-size: 8px; text-transform: uppercase; color: var(--d-muted); }
+    .gd-mob-hero strong { display: block; font-family: var(--d-font-head); font-size: 13px; color: var(--d-text); margin-top: 2px; }
+    .gd-mob-chips { display: flex; gap: 4px; overflow: hidden; }
+    .gd-mob-chip { font: 600 8px var(--d-font-mono); padding: 3px 6px; border: 1px solid var(--d-border); border-radius: var(--d-radius); color: var(--d-muted); white-space: nowrap; background: var(--d-surface); }
+    .gd-mob-chip.on { background: var(--d-accent); color: var(--d-bg); border-color: var(--d-accent); }
+    .gd-mob-list { display: flex; flex-direction: column; gap: 4px; }
+    .gd-mob-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 5px 7px; border: 1px solid var(--d-border); border-radius: var(--d-radius); background: var(--d-surface); font-size: 9.5px; }
+    .gd-mob-row b { font-family: var(--d-font-mono); color: var(--d-accent2); font-size: 9px; }
+    .gd-mob-sheet-handle { width: 28px; height: 3px; border-radius: 99px; background: var(--d-border); margin: 0 auto 2px; }
+    .gd-mob-tabbar { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--d-border); background: var(--d-surface); }
+    .gd-mob-tab { padding: 6px 2px; text-align: center; font-family: var(--d-font-mono); font-size: 7.5px; color: var(--d-muted); text-transform: uppercase; border-top: 2px solid transparent; }
+    .gd-mob-tab.on { color: var(--d-accent); font-weight: 700; border-top-color: var(--d-accent); }
+    .gd-mob-frame.var-fab .gd-mob-content { position: relative; padding-bottom: 18px; }
+    .gd-mob-fab { display: none; position: absolute; right: 10px; bottom: 8px; width: 26px; height: 26px; border-radius: var(--d-radius); background: var(--d-accent); color: var(--d-bg); font: 700 15px/26px var(--d-font-mono); text-align: center; border: 1px solid var(--d-text); box-shadow: var(--d-shadow); }
+    .gd-mob-frame.var-fab .gd-mob-fab { display: block; }
+    .gd-mob-frame.var-sheet .gd-mob-content { justify-content: flex-end; }
+    .gd-mob-frame.var-sheet .gd-mob-list { border-top: 2px solid var(--d-accent); padding-top: 6px; background: var(--d-surface); margin: 0 -10px -8px; padding: 6px 10px 8px; }
+    .gd-mob-frame.var-cards .gd-mob-list { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    .gd-mob-frame.var-cards .gd-mob-row { flex-direction: column; align-items: flex-start; gap: 2px; }
+
     /* Mobile Top Actions Bar (shown only on small/mobile viewports) */
     .mobile-top-actions {
       display: none;
@@ -1071,6 +1155,21 @@
       }
       .gd-type-head {
         font-size: clamp(26px, 8vw, 36px) !important;
+      }
+      .gd-platform-grid,
+      .gd-platform-grid.mode-mobile {
+        grid-template-columns: 1fr !important;
+        gap: 12px !important;
+      }
+      .gd-desk-body {
+        grid-template-columns: 1fr !important;
+      }
+      .gd-desk-rail,
+      .gd-desk-insp {
+        display: none !important;
+      }
+      .gd-desk-tiles {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
       }
       .label-desktop { display: none; }
       .label-mobile { display: inline; }
@@ -1572,7 +1671,54 @@
       return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
 
-    let currentIndex = 0, hasRenderedInitial = false, activeGalleryCat = 'All', galleryPage = 0, autoFit = true;
+    let currentIndex = 0, hasRenderedInitial = false, activeGalleryCat = 'All', galleryPage = 0, autoFit = true, platformView = 'both';
+
+    const DISCIPLINE_PLATFORMS = {
+      'Graphic Design': {
+        desktop: { variant: 'split', width: '1280px', shell: 'Artboard Studio Window', nav: ['Poster', 'Grid', 'Type', 'Export'], kpis: [['Grid', '12 col'], ['Ratio', '1:1.41'], ['Ink', '2-Spot']], inspector: [['Scale', '100%'], ['Bleed', '3 mm'], ['Proof', 'CMYK']], status: 'PRINT READY · 300 DPI', cta: 'Export PDF', note: 'Dual-pane composition canvas with live typographic grid overlay and right-side print inspector.' },
+        mobile: { variant: 'cards', width: '390px', shell: 'Poster Deck Companion', hero: 'Active Specimen', chips: ['All', 'Poster', 'Grid', 'Color'], rows: [['Grid Spec', '12c'], ['Type Scale', '1.41'], ['Swatches', '7 tok'], ['Bleed', '3mm']], tabs: ['Deck', 'Grid', 'Type', 'Share'], pill: 'Spec', note: 'Card-deck specimen viewer with swipeable grid/type filter chips and 4-tab thumb dock.' }
+      },
+      'Web & UI Design': {
+        desktop: { variant: 'topbar', width: '1280px', shell: 'Web App Workspace', nav: ['Overview', 'Components', 'Tokens', 'Flows'], kpis: [['Latency', '42 ms'], ['Tasks', '18 open'], ['Score', '98/100']], inspector: [['Breakpoint', '1280px'], ['State', 'Active'], ['A11y', 'AA']], status: 'SYNCED · COMPONENT LIBRARY V4', cta: 'Publish', note: 'Persistent top navigation bar, wide multi-column workspace, and pinned properties inspector.' },
+        mobile: { variant: 'fab', width: '390px', shell: 'Native Mobile App Shell', hero: 'Today Queue', chips: ['All', 'Active', 'Review', 'Done'], rows: [['Nav Bar', 'Ready'], ['Auth Flow', 'QA'], ['Tokens', 'Synced'], ['Sheet', 'Draft']], tabs: ['Home', 'Flows', 'Tokens', 'More'], pill: 'App', note: 'Compact app header, filter chips, vertical task feed, bottom tab bar, and primary floating action button.' }
+      },
+      'Product & Industrial Design': {
+        desktop: { variant: 'rail', width: '1320px', shell: 'CAD & BOM Workbench', nav: ['Assembly', 'Materials', 'Tolerances', 'Spec'], kpis: [['Mass', '412 g'], ['Tol', '±0.05'], ['Parts', '14']], inspector: [['Finish', 'Anodized'], ['Grade', '6061-T6'], ['Rev', 'R3']], status: 'ASSEMBLY VALID · 0 INTERFERENCES', cta: 'Release CAD', note: 'Left assembly tree, center metric/chart viewport, and right material & tolerance schedule.' },
+        mobile: { variant: 'sheet', width: '390px', shell: 'Field Inspection Handheld', hero: 'Unit #04 Check', chips: ['Specs', 'Parts', 'QA', 'Notes'], rows: [['Mass', '412g'], ['Clearance', '0.05'], ['Anodize', 'Pass'], ['Torque', '1.8Nm']], tabs: ['Scan', 'Parts', 'QA', 'Log'], pill: 'Field', note: 'Bottom-sheet checklist rising over the active unit summary for one-handed bench inspections.' }
+      },
+      'Architecture': {
+        desktop: { variant: 'split', width: '1360px', shell: 'Drafting Sheet Console', nav: ['Plan', 'Section', 'Elevations', 'Schedule'], kpis: [['Area', '1,840 m²'], ['Span', '24 m'], ['Level', '+04.2']], inspector: [['Scale', '1:100'], ['North', '↑ 12°'], ['Sheet', 'A-204']], status: 'DRAWING SET · ISSUED FOR REVIEW', cta: 'Plot Set', note: 'Widescreen plan-and-schedule split with crisp title strip, sheet index, and revision metadata.' },
+        mobile: { variant: 'sheet', width: '390px', shell: 'Site Walk Sheet Viewer', hero: 'Sheet A-204', chips: ['Plan', 'Sec', 'Det', 'RFI'], rows: [['Grid B4', '+4.2m'], ['Glazing', 'Low-E'], ['Column', 'C-12'], ['RFI #19', 'Open']], tabs: ['Plan', 'Pins', 'RFI', 'Docs'], pill: 'Site', note: 'Touch-friendly site pin sheet docked at the bottom over quick plan/section toggles.' }
+      },
+      'Interior Design': {
+        desktop: { variant: 'topbar', width: '1280px', shell: 'Room Board & FF&E Suite', nav: ['Concept', 'Rooms', 'Materials', 'Budget'], kpis: [['Rooms', '6 zones'], ['Finish', '18 SKUs'], ['Budget', '84%']], inspector: [['Daylight', 'East'], ['Wood', 'White Oak'], ['Lead', '6 wks']], status: 'CLIENT PRESENTATION · REV 2', cta: 'Share Board', note: 'Horizontal room-phase navigation paired with material tiles and live finish schedule.' },
+        mobile: { variant: 'cards', width: '390px', shell: 'Lookbook & Swatch App', hero: 'Living Zone', chips: ['Oak', 'Linen', 'Stone', 'Brass'], rows: [['Sofa', '84 in'], ['Pendant', 'Brass'], ['Rug', '9×12'], ['Paint', 'Chalk']], tabs: ['Rooms', 'Swatches', 'Shop', 'Client'], pill: 'Look', note: 'Visual 2-up material card grid with horizontal room/finish chips for showroom walks.' }
+      },
+      'Typography': {
+        desktop: { variant: 'split', width: '1240px', shell: 'Specimen & OpenType Lab', nav: ['Glyphs', 'Waterfall', 'Optical', 'Kerning'], kpis: [['Glyphs', '842'], ['Axes', '3 var'], ['Pairs', '1,240']], inspector: [['Weight', '400–800'], ['Track', '-0.02em'], ['Size', '64 px']], status: 'OPENTYPE READY · WOFF2 SUBSET', cta: 'Export Font', note: 'Left live specimen waterfall beside a right OpenType feature and metric tuning column.' },
+        mobile: { variant: 'cards', width: '390px', shell: 'Pocket Type Tester', hero: 'Aa · Specimen', chips: ['400', '500', '700', 'Italic'], rows: [['Body', '16px'], ['Lead', '1.55'], ['Measure', '38ch'], ['Track', '0em']], tabs: ['Test', 'Glyphs', 'Pairs', 'Info'], pill: 'Aa', note: 'Thumb-reachable weight pills above compact reading-scale cards for phone legibility checks.' }
+      },
+      'Fashion Design': {
+        desktop: { variant: 'topbar', width: '1320px', shell: 'Atelier Line Sheet Studio', nav: ['Collection', 'Looks', 'Fabrics', 'Orders'], kpis: [['Looks', '28 pcs'], ['Fabric', '9 mills'], ['Season', 'AW 27']], inspector: [['Cut', 'Tailored'], ['Fiber', 'Wool'], ['Lead', '10 wks']], status: 'MAISON ARCHIVE · LOOKBOOK LIVE', cta: 'Book Buyer', note: 'Editorial top-bar workspace pairing lookbook grid overview with garment specification rail.' },
+        mobile: { variant: 'cards', width: '390px', shell: 'Clienteling Lookbook App', hero: 'Look 04 · Coat', chips: ['All', 'Outer', 'Knit', 'Trim'], rows: [['Fabric', 'Wool'], ['Size', '36–44'], ['Stock', '14 pcs'], ['Drop', 'Oct']], tabs: ['Looks', 'Bag', 'VIP', 'Notes'], pill: 'AW27', note: '2-up portrait look tiles with quick size/stock badges and concierge tab navigation.' }
+      },
+      'Motion & Film Design': {
+        desktop: { variant: 'timeline', width: '1360px', shell: 'NLE Timeline & Comms Deck', nav: ['Shots', 'Tracks', 'FX', 'Render'], kpis: [['FPS', '24.00'], ['Shots', '46 cuts'], ['Time', '02:14']], inspector: [['Codec', 'ProRes'], ['Color', 'ACES'], ['Audio', '48 kHz']], status: 'RENDER QUEUE · 3/4 COMPLETE', cta: 'Render', note: 'Wide horizontal frame/track timeline dominating the lower canvas with compact shot bin rail.' },
+        mobile: { variant: 'fab', width: '390px', shell: 'Dailies Review App', hero: 'Reel 02 · 00:48', chips: ['All', 'Note', 'Appr', 'VFX'], rows: [['Shot 12', 'Pass'], ['Shot 15', 'Note'], ['Shot 19', 'Fix'], ['Shot 22', 'Pass']], tabs: ['Reel', 'Notes', 'Cuts', 'Sync'], pill: '24fps', note: 'Vertical shot-approval feed with quick comment FAB and compact playback status header.' }
+      },
+      'Game & Illustration': {
+        desktop: { variant: 'rail', width: '1320px', shell: 'Sprite & Scene Editor', nav: ['Layers', 'Palette', 'Frames', 'Atlas'], kpis: [['Grid', '32×32'], ['Colors', '16 idx'], ['FPS', '12 anim']], inspector: [['Layer', 'FG-02'], ['Blend', 'Normal'], ['Scale', '4×']], status: 'ATLAS PACKED · 60 FPS TARGET', cta: 'Build Atlas', note: 'Tool rail, central canvas viewport with bar preview, and right layer/palette inspector.' },
+        mobile: { variant: 'fab', width: '390px', shell: 'Playtest HUD Companion', hero: 'Stage 04 · Live', chips: ['HUD', 'Map', 'Inv', 'Log'], rows: [['HP', '84/100'], ['Energy', '62%'], ['Items', '6/12'], ['FPS', '60']], tabs: ['Play', 'Pack', 'Map', 'Menu'], pill: 'HUD', note: 'Thumb-zone action dock with compact stat tiles and floating quick-action trigger.' }
+      },
+      'Landscape & Urban Design': {
+        desktop: { variant: 'topbar', width: '1320px', shell: 'GIS & Canopy Masterplan', nav: ['Map', 'Canopy', 'Transit', 'Stormwater'], kpis: [['Canopy', '42%'], ['Walk', '88 idx'], ['Runoff', '-36%']], inspector: [['Zone', 'Mixed'], ['Slope', '3.2%'], ['Native', '91%']], status: 'PARCEL AUDIT · LAYER ACTIVE', cta: 'Export GIS', note: 'Top layer switcher spanning full-width map KPIs and right parcel telemetry panel.' },
+        mobile: { variant: 'sheet', width: '390px', shell: 'Field Survey App', hero: 'Corridor B · Park', chips: ['Tree', 'Path', 'Drain', 'Note'], rows: [['Canopy', '42%'], ['Bench', '8 ok'], ['Drain', 'Clear'], ['Slope', '3.2%']], tabs: ['Map', 'Log', 'Photo', 'Sync'], pill: 'GPS', note: 'Slide-up field-log sheet anchoring site observations below compact corridor filter chips.' }
+      },
+      'Experience & Service Design': {
+        desktop: { variant: 'timeline', width: '1320px', shell: 'Service Blueprint Board', nav: ['Stages', 'Front', 'Back', 'Pain'], kpis: [['CSAT', '4.7/5'], ['Steps', '9 touch'], ['Drop', '-18%']], inspector: [['Persona', 'Lead'], ['SLA', '4 min'], ['Owner', 'Ops']], status: 'BLUEPRINT V3 · 12 EVIDENCE LINKS', cta: 'Share Map', note: 'Horizontal journey-stage swimlane matrix linking frontstage actions to backstage ops.' },
+        mobile: { variant: 'sheet', width: '390px', shell: 'Research Capture App', hero: 'Session #08', chips: ['Quote', 'Pain', 'Win', 'Tag'], rows: [['Step 2', 'Delay'], ['Step 4', 'Clear'], ['Step 6', 'Confuse'], ['Step 7', 'Delight']], tabs: ['Notes', 'Map', 'Clips', 'Sync'], pill: 'Live', note: 'Fast single-thumb tagging chips and bottom insight sheet for live user interviews.' }
+      }
+    };
     const GALLERY_PAGE_SIZE = 9;
     const viewHistory = [], MAX_VIEW_HISTORY = 100;
 
@@ -1748,6 +1894,71 @@
       syncChromePalette();
     }
 
+    function renderPlatformShowcase(p) {
+      const spec = DISCIPLINE_PLATFORMS[p.category] || DISCIPLINE_PLATFORMS['Web & UI Design'];
+      const d = spec.desktop;
+      const m = spec.mobile;
+      const barHeights = [36, 58, 46, 78, 62, 92, 72, 84];
+      return `<div class="gd-panel gd-platforms">
+        <div class="gd-platforms-head">
+          <h2>Distinct Platform Apps — Desktop &amp; Mobile</h2>
+          <div class="gd-view-toggle" role="group" aria-label="Platform preview mode">
+            <button type="button" class="gd-view-btn ${platformView === 'both' ? 'active' : ''}" data-view="both">Both</button>
+            <button type="button" class="gd-view-btn ${platformView === 'desktop' ? 'active' : ''}" data-view="desktop">Desktop</button>
+            <button type="button" class="gd-view-btn ${platformView === 'mobile' ? 'active' : ''}" data-view="mobile">Mobile</button>
+          </div>
+        </div>
+        <div class="gd-platform-grid mode-${escapeHtml(platformView)}">
+          <div class="gd-plat-card is-desktop">
+            <div class="gd-plat-meta"><strong>Desktop App · ${escapeHtml(d.shell)}</strong><span>${escapeHtml(d.width)}</span></div>
+            <div class="gd-desk-frame var-${escapeHtml(d.variant)}">
+              <div class="gd-desk-bar">
+                <span class="gd-desk-dots"><i></i><i></i><i></i></span>
+                <span class="gd-desk-title">${escapeHtml(p.name)} — ${escapeHtml(d.shell)}</span>
+                <span>${escapeHtml(p.code)}</span>
+              </div>
+              <div class="gd-desk-topnav">${d.nav.map((n, i) => `<span class="${i === 0 ? 'on' : ''}">${escapeHtml(n)}</span>`).join('')}</div>
+              <div class="gd-desk-body">
+                <aside class="gd-desk-rail">${d.nav.map((n, i) => `<div class="gd-desk-nav-item ${i === 0 ? 'on' : ''}">${escapeHtml(n)}</div>`).join('')}</aside>
+                <div class="gd-desk-canvas">
+                  <div class="gd-desk-canvas-head">
+                    <span class="gd-desk-h">${escapeHtml(p.name.split('/')[0].trim())}</span>
+                    <span class="gd-desk-cta">${escapeHtml(d.cta)}</span>
+                  </div>
+                  <div class="gd-desk-tiles">${d.kpis.map(([k, v]) => `<div class="gd-desk-tile"><span>${escapeHtml(k)}</span><strong>${escapeHtml(v)}</strong></div>`).join('')}</div>
+                  <div class="gd-desk-bars">${barHeights.map((h, i) => `<i class="${i === 5 ? 'hi' : ''}" style="height:${h}%"></i>`).join('')}</div>
+                </div>
+                <aside class="gd-desk-insp">${d.inspector.map(([k, v]) => `<div class="gd-desk-insp-row"><span>${escapeHtml(k)}</span><b>${escapeHtml(v)}</b></div>`).join('')}</aside>
+              </div>
+              <div class="gd-desk-status"><span>${escapeHtml(d.status)}</span><span>${escapeHtml(p.category)}</span></div>
+            </div>
+            <div class="gd-plat-note">${escapeHtml(d.note)}</div>
+          </div>
+          <div class="gd-plat-card is-mobile">
+            <div class="gd-plat-meta"><strong>Mobile App · ${escapeHtml(m.shell)}</strong><span>${escapeHtml(m.width)}</span></div>
+            <div class="gd-mob-frame var-${escapeHtml(m.variant)}">
+              <div class="gd-mob-status"><span>9:41</span><span class="gd-mob-notch"></span><span>5G</span></div>
+              <div class="gd-mob-header">
+                <span class="gd-mob-title">${escapeHtml(p.name.split('/')[0].trim())}</span>
+                <span class="gd-mob-pill">${escapeHtml(m.pill)}</span>
+              </div>
+              <div class="gd-mob-content">
+                <div class="gd-mob-hero"><span>${escapeHtml(p.category)}</span><strong>${escapeHtml(m.hero)}</strong></div>
+                <div class="gd-mob-chips">${m.chips.map((c, i) => `<span class="gd-mob-chip ${i === 0 ? 'on' : ''}">${escapeHtml(c)}</span>`).join('')}</div>
+                <div class="gd-mob-list">
+                  ${m.variant === 'sheet' ? '<div class="gd-mob-sheet-handle"></div>' : ''}
+                  ${m.rows.map(([k, v]) => `<div class="gd-mob-row"><span>${escapeHtml(k)}</span><b>${escapeHtml(v)}</b></div>`).join('')}
+                </div>
+                <span class="gd-mob-fab" aria-hidden="true">+</span>
+              </div>
+              <div class="gd-mob-tabbar">${m.tabs.map((tb, i) => `<span class="gd-mob-tab ${i === 0 ? 'on' : ''}">${escapeHtml(tb)}</span>`).join('')}</div>
+            </div>
+            <div class="gd-plat-note">${escapeHtml(m.note)}</div>
+          </div>
+        </div>
+      </div>`;
+    }
+
     function renderSheet(p) {
       const t = p.theme;
       const siblings = PRESETS.filter(x => x.category === p.category);
@@ -1755,7 +1966,8 @@
         <div class="gd-kicker">${escapeHtml(p.code)} · ${escapeHtml(p.category)} · ${escapeHtml(p.era)}</div>
         <h1 class="gd-title">${escapeHtml(p.name)}</h1>
         <p class="gd-desc">${escapeHtml(p.desc)}</p>
-        <div class="gd-grid">
+        ${renderPlatformShowcase(p)}
+        <div class="gd-grid" style="margin-top:24px;">
           <div class="gd-panel"><h2>Color Palette</h2><div class="gd-swatches">${COLOR_TOKENS.map(tok => {
             const val = t[tok.key];
             const hex = toHexColor(val);
@@ -1852,6 +2064,13 @@
       contentEl.innerHTML = renderSheet(p);
       contentEl.querySelectorAll('.gd-sw-input').forEach(inp => inp.addEventListener('input', e => updateActivePresetColor(inp.dataset.token, e.target.value)));
       contentEl.querySelectorAll('.gd-pill').forEach(b => b.addEventListener('click', () => renderPreset(Number(b.dataset.idx))));
+      contentEl.querySelectorAll('.gd-view-btn').forEach(b => b.addEventListener('click', () => {
+        platformView = b.dataset.view || 'both';
+        const grid = contentEl.querySelector('.gd-platform-grid');
+        if (grid) grid.className = `gd-platform-grid mode-${platformView}`;
+        contentEl.querySelectorAll('.gd-view-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.view === platformView));
+        scheduleFit();
+      }));
       selectEl.value = currentIndex;
       document.getElementById('badge-arch').textContent = p.category.toUpperCase();
       document.getElementById('badge-density').textContent = p.era.toUpperCase();
@@ -1868,9 +2087,12 @@
     function yamlQuote(s) { return `"${String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`; }
     function buildSkillMarkdown(p) {
       const t = p.theme;
+      const spec = DISCIPLINE_PLATFORMS[p.category] || DISCIPLINE_PLATFORMS['Web & UI Design'];
+      const d = spec.desktop;
+      const m = spec.mobile;
       return `---
 name: ${slugify(p.name)}-design
-description: ${yamlQuote(`Apply the "${p.name}" (${p.category}) design style. ${p.desc}`)}
+description: ${yamlQuote(`Apply the "${p.name}" (${p.category}) design style across both distinct Desktop App and Mobile App layouts. ${p.desc}`)}
 ---
 
 # ${p.name}
@@ -1898,9 +2120,47 @@ ${p.desc}
 | Radius | \`${t.radius}\` |
 | Shadow | \`${t.shadow}\` |
 
+## Desktop App Design — ${d.shell}
+
+- **Target Canvas:** \`${d.width}\`+ (widescreen desktop application shell)
+- **Layout Archetype:** \`${d.variant}\` — ${d.note}
+- **Navigation Pattern:** Persistent desktop navigation (${d.nav.join(' · ')}) with window titlebar and bottom status bar (\`${d.status}\`).
+- **Primary Modules:** KPI summary strip (${d.kpis.map(([k, v]) => `${k}: ${v}`).join(', ')}), main canvas with \`${d.cta}\` action, and pinned right inspector (${d.inspector.map(([k]) => k).join(', ')}).
+- **Interaction Model:** Pointer + keyboard shortcuts, multi-pane simultaneous visibility, hover affordances, and dense comparative scanning.
+
+\`\`\`css
+.desktop-app { display: grid; grid-template-rows: auto 1fr auto; min-height: 100vh; background: ${t.bg}; color: ${t.text}; }
+.desktop-body { display: grid; grid-template-columns: ${d.variant === 'topbar' ? 'minmax(0, 1fr) 260px' : d.variant === 'split' ? 'minmax(0, 1.1fr) minmax(0, 1fr)' : d.variant === 'timeline' ? '200px minmax(0, 1fr)' : '220px minmax(0, 1fr) 260px'}; gap: 0; }
+\`\`\`
+
+## Mobile App Design — ${m.shell}
+
+- **Target Canvas:** \`${m.width}\` (portrait handheld native app shell with safe-area insets)
+- **Layout Archetype:** \`${m.variant}\` — ${m.note}
+- **Navigation Pattern:** Compact top app header (\`${m.pill}\` badge) + thumb-zone 4-tab bottom navigation bar (${m.tabs.join(' · ')}).
+- **Primary Modules:** Single focused hero card (\`${m.hero}\`), horizontal filter chips (${m.chips.join(', ')}), and concise stacked rows (${m.rows.map(([k]) => k).join(', ')})${m.variant === 'fab' ? ' with a primary floating action button (+).' : m.variant === 'sheet' ? ' inside a draggable bottom sheet.' : m.variant === 'cards' ? ' arranged in a compact 2-column card deck.' : '.'}
+- **Interaction Model:** One-handed thumb reachability, \`>= 44px × 44px\` tap targets, swipe/scroll disclosure instead of hover tooltips, and zero horizontal page overflow.
+
+\`\`\`css
+.mobile-app { max-width: ${m.width}; margin: 0 auto; display: flex; flex-direction: column; min-height: 100dvh; background: ${t.bg}; color: ${t.text}; }
+.mobile-content { flex: 1; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+.mobile-tabbar { position: sticky; bottom: 0; display: grid; grid-template-columns: repeat(4, 1fr); min-height: 56px; border-top: 1px solid ${t.border}; background: ${t.surface}; }
+\`\`\`
+
+## Desktop vs. Mobile Distinctions (Same Style, Distinct Structure)
+
+| Dimension | Desktop App (\`${d.width}\`) | Mobile App (\`${m.width}\`) |
+| --- | --- | --- |
+| **Shell** | ${d.shell} | ${m.shell} |
+| **Navigation** | ${d.nav.join(' / ')} (${d.variant} chrome) | Bottom tab bar: ${m.tabs.join(' / ')} |
+| **Composition** | Multi-pane canvas + right inspector | Single-column focus + ${m.variant} pattern |
+| **Primary Control** | \`${d.cta}\` toolbar button | ${m.variant === 'fab' ? 'Thumb-zone FAB (+)' : m.variant === 'sheet' ? 'Bottom sheet + chips' : 'Header pill + filter chips'} |
+| **Status Chrome** | Persistent bottom status bar | Top OS status bar + safe-area bottom bar |
+
 ## Guidance
 
-- Stay faithful to the defining traits above; treat the tokens as a starting point, not a rule.
+- Keep **both** the Desktop App and Mobile App unmistakably faithful to **${p.name}** by sharing the exact color tokens, typography, border radius (\`${t.radius}\`), and shadow (\`${t.shadow}\`).
+- Do **not** merely shrink the desktop multi-pane layout onto a phone; adapt navigation, hierarchy, and disclosure to each platform's distinct pattern above.
 - Keep the whole piece consistent with this one style rather than mixing in others.
 `;
     }
