@@ -41,6 +41,10 @@
       }
     }
 
+    isPersistent() {
+      return Boolean(this._backend);
+    }
+
     getJson(key, fallback) {
       try {
         const raw = this._backend ? this._backend.getItem(key) : this._mem.get(key);
@@ -166,7 +170,7 @@
 
   // --- Keystroke Replay & Scoring (exact port of scoring.py) ---
 
-  function replayKeystrokes(events) {
+  function replayKeystrokes(events, maxLen = Infinity) {
     const buffer = [];
     for (const ev of events) {
       if (ev.type !== 'keydown') continue;
@@ -174,11 +178,13 @@
       if (key === 'Backspace') {
         if (buffer.length > 0) buffer.pop();
       } else if (key === 'Enter') {
-        buffer.push('\n');
+        if (buffer.length < maxLen) buffer.push('\n');
       } else if (key === 'Tab') {
-        buffer.push(' ', ' ', ' ', ' ');
+        for (let i = 0; i < 4 && buffer.length < maxLen; i++) {
+          buffer.push(' ');
+        }
       } else if (typeof key === 'string' && key.length === 1) {
-        buffer.push(key);
+        if (buffer.length < maxLen) buffer.push(key);
       }
     }
     return buffer.join('');
@@ -214,7 +220,7 @@
       : clientDuration;
     const durationMinutes = Math.max(1, durationMs) / 60000.0;
 
-    const reconstructed = replayKeystrokes(keydownEvents);
+    const reconstructed = replayKeystrokes(keydownEvents, targetText.length);
     const minLen = Math.min(reconstructed.length, targetText.length);
     let charsCorrect = 0;
     for (let i = 0; i < minLen; i++) {
@@ -621,7 +627,7 @@
         language: passage.language || null,
         passage_id: passage.id,
         nonce,
-        started_at_ms: Date.now(),
+        started_at_ms: (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now(),
         typing_started: false,
         status: 'in_progress'
       };
@@ -647,7 +653,7 @@
       const session = this._sessions.get(sessionId);
       if (!session || session.status !== 'in_progress') return null;
       if (!session.typing_started) {
-        session.started_at_ms = Date.now();
+        session.started_at_ms = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
         session.typing_started = true;
       }
       return { status: 'started' };
@@ -662,7 +668,8 @@
       session.status = 'completing';
 
       const finishedAt = new Date();
-      const serverDurationMs = Math.max(0, finishedAt.getTime() - session.started_at_ms);
+      const nowMono = (typeof performance !== 'undefined' && performance.now) ? performance.now() : finishedAt.getTime();
+      const serverDurationMs = Math.max(0, Math.round(nowMono - session.started_at_ms));
       const passage = this._byId.get(session.passage_id);
       if (!passage) throw new Error(`Passage '${session.passage_id}' missing from corpus`);
 

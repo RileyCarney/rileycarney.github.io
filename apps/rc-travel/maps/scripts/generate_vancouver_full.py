@@ -49,7 +49,7 @@ def download(url: str, dest: Path, retries: int = 3) -> Path:
                 data = r.read()
             if len(data) < 1000:
                 raise RuntimeError(f"Small response ({len(data)}B)")
-            tmp = dest.with_suffix(".tmp")
+            tmp = dest.with_name(dest.name + ".tmp")
             tmp.write_bytes(data)
             tmp.replace(dest)
             return dest

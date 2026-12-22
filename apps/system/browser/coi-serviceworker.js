@@ -87,7 +87,13 @@ async function serviceWorkerRegister() {
 	try {
 		const registration = await navigator.serviceWorker.register(scriptSrc);
 		registration.addEventListener("updatefound", () => {
-			reloadOnce();
+			const newWorker = registration.installing;
+			if (!newWorker) return;
+			newWorker.addEventListener("statechange", () => {
+				if (newWorker.state === "activated" || (newWorker.state === "installed" && navigator.serviceWorker.controller)) {
+					reloadOnce();
+				}
+			});
 		});
 		if (registration.active && !navigator.serviceWorker.controller) {
 			reloadOnce();

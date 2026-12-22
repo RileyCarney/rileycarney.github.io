@@ -18,7 +18,7 @@ Entry stage (`index.html`, `css/landing.css`, `js/landing.js`, `js/loader.js`) s
 
 ### `/apps/`: Application Hub
 
-Dynamic launcher (`apps/index.html`, `apps/apps.css`, `apps/apps.js`, `apps/arrive.js`) hosted at `https://carn.si/apps/`:
+Dynamic launcher (`apps/index.html`, `apps/apps.css`, `apps/apps.js`, `apps/ui-extras.js`) hosted at `https://carn.si/apps/`:
 
 - Auto-discovers application folders under `/apps/` via the GitHub Git Trees API (with a same-origin fallback), excluding `apps/.Archive/`.
 - Displays each application's title, description, tags, payload size, and latency, and launches directly into each standalone tool.
@@ -28,6 +28,7 @@ Dynamic launcher (`apps/index.html`, `apps/apps.css`, `apps/apps.js`, `apps/arri
 All applications run 100% client-side in the browser with no backend server:
 
 - **Dashboard Design Explorer** ([`apps/dashboard-design/100_dashboard_designs.html`](https://carn.si/apps/dashboard-design/100_dashboard_designs.html)) — Single-file explorer rendering one unified sample dataset across 100 distinct dashboard design philosophies, each paired with its own `SKILL.md` specification for AI agents.
+- **General Design Explorer** ([`apps/general-design/general_designs.html`](https://carn.si/apps/general-design/general_designs.html)) — Single-file explorer of design styles across many disciplines, each exportable as a `SKILL.md` specification for AI agents.
 - **Website Design Explorer** ([`apps/website-design/100_website_designs.html`](https://carn.si/apps/website-design/100_website_designs.html)) — Single-file explorer rendering one unified sample brand website across 100 distinct website design philosophies and 14 layout archetypes, each paired with its own `SKILL.md` specification for AI agents.
 - **.har Analyzer & Sanitizer** ([`apps/har-analyzer/`](https://carn.si/apps/har-analyzer/)) — Client-side HTTP Archive (`.har`) inspector, issue detector, summary exporter, and configurable secret/PII sanitizer with browser export guides (includes unit tests in `apps/har-analyzer/test/har-analyzer.test.js`).
 - **Travel Planner (RC Travel)** ([`apps/rc-travel/`](https://carn.si/apps/rc-travel/)) — Offline-capable North America (US, Canada, Mexico) travel planner and map organizer bundling regional pixel/street maps and local manifests under `maps/`.
@@ -42,7 +43,7 @@ Structured `llms.txt` manifests provide concise, machine-readable context for AI
 
 - Root index: [`llms.txt`](llms.txt)
 - Section indexes: [`portfolio/llms.txt`](portfolio/llms.txt) and [`apps/llms.txt`](apps/llms.txt)
-- Per-application manifests: `apps/dashboard-design/llms.txt`, `apps/website-design/llms.txt`, `apps/har-analyzer/llms.txt`, `apps/rc-travel/llms.txt`, `apps/rc-typing/llms.txt`, and `apps/to-do-list/llms.txt`
+- Per-application manifests: `apps/dashboard-design/llms.txt`, `apps/general-design/llms.txt`, `apps/website-design/llms.txt`, `apps/har-analyzer/llms.txt`, `apps/rc-travel/llms.txt`, `apps/rc-typing/llms.txt`, and `apps/to-do-list/llms.txt`
 
 ---
 
@@ -63,10 +64,11 @@ rileycarney.github.io/
 │   ├── landing.js                           # Logo processor, Hilbert curve renderer & controls
 │   └── loader.js                            # Shared /apps/ back-transition & file:// link helper
 ├── assets/
-│   ├── AGY-CLI-Blog---Wide.png              # Banner asset
 │   ├── LogoReduced.jpg                      # Emblem rendered in monochrome on landing page
 │   ├── apps-icon.png                        # Window transition icon for /apps/
+│   ├── logo-pixel-art.png                   # Pixel art logo asset
 │   └── profile.jpg                          # Portrait photograph
+├── start-up/                                # BIOS POST bootup transition (/ -> /start-up/ -> /apps/)
 ├── portfolio/
 │   ├── index.html                           # ArXiv preprint CV (Schema.org Person JSON-LD)
 │   ├── llms.txt                             # Portfolio LLM/agent manifest
@@ -84,9 +86,12 @@ rileycarney.github.io/
     ├── llms.txt                             # Application hub LLM/agent manifest
     ├── apps.css                             # Application hub stylesheet
     ├── apps.js                              # GitHub Git Trees discovery & launcher engine
-    ├── arrive.js                            # Pre-paint landing transition handoff
+    ├── ui-extras.js                         # Logout overlay, taskbar reorder & calendar popup
     ├── .Archive/is-it-true/                 # Archived truthiness quiz (excluded from hub)
+    ├── calendar/                            # Calendar app & shared event storage
+    ├── system/                              # Embedded shell & browser/VM runtime
     ├── dashboard-design/                    # 100 Dashboard Designs explorer + llms.txt
+    ├── general-design/                      # General Design explorer + llms.txt
     ├── website-design/                      # 100 Website Designs explorer + llms.txt
     ├── har-analyzer/                        # Client-side .har Analyzer & Sanitizer + tests
     ├── rc-travel/                           # Offline-capable North America Travel Planner
