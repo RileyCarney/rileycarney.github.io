@@ -792,6 +792,18 @@
         OFFLINE_FALLBACK_APPS.forEach(function (app) {
           merged.set(app.slug, Object.assign({}, app, { sourceDetail: 'Offline Fallback Seed' }));
         });
+      } else {
+        let localAdded = 0;
+        OFFLINE_FALLBACK_APPS.forEach(function (app) {
+          if (!merged.has(app.slug)) {
+            merged.set(app.slug, Object.assign({}, app, { sourceDetail: 'Local Registry Seed' }));
+            localAdded++;
+          }
+        });
+        if (localAdded > 0) {
+          activeSources.push('Local Registry');
+          addLog('Merged ' + localAdded + ' local registry app(s) not yet on remote tree');
+        }
       }
 
       const candidates = Array.from(merged.values());
