@@ -5323,6 +5323,21 @@ html[data-app-style="custom"] .stats-statusbar {
   color: var(--d-muted);
 }
 
+.am-badge-hidden {
+  background: var(--d-surface2);
+  color: var(--d-muted);
+  border-style: dashed;
+}
+
+.am-table tr.is-hidden td {
+  opacity: 0.65;
+}
+
+.am-hide-btn.is-hidden {
+  background: var(--d-surface2);
+  font-weight: 700;
+}
+
 .am-badge-error {
   background: #b71c1c;
   color: #ffffff;

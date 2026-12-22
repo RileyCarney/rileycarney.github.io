@@ -146,14 +146,23 @@
     return out;
   }
 
-  function buildRuntimeShim(urlMap, basePath) {
+  function createSessionToken() {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+      return crypto.randomUUID();
+    }
+    return Math.random().toString(36).slice(2) + '-' + Date.now().toString(36);
+  }
+
+  function buildRuntimeShim(urlMap, basePath, sessionToken) {
     const serializedMap = JSON.stringify(urlMap || {});
     const serializedBase = JSON.stringify(basePath || 'index.html');
+    const serializedToken = JSON.stringify(typeof sessionToken === 'string' ? sessionToken : '');
     return [
       '(function () {',
       '  "use strict";',
       '  var MAP = ' + serializedMap + ';',
       '  var BASE = ' + serializedBase + ';',
+      '  var SESSION_TOKEN = ' + serializedToken + ';',
       '  function resolveLocal(ref) {',
       '    if (typeof ref !== "string") return null;',
       '    var trimmed = ref.trim();',
@@ -203,6 +212,42 @@
       '      if (mapped) args[1] = mapped;',
       '      return origOpen.apply(this, args);',
       '    };',
+      '  }',
+      '  if (window !== window.top) {',
+      '    var closeNotified = false;',
+      '    var internalNavPending = false;',
+      '    var internalNavTimer = null;',
+      '    function notifyHostClose(reason) {',
+      '      if (closeNotified) return;',
+      '      closeNotified = true;',
+      '      try {',
+      '        window.parent.postMessage({',
+      '          type: "carnsi:installed-app-unload",',
+      '          reason: reason,',
+      '          sessionToken: SESSION_TOKEN',
+      '        }, "*");',
+      '      } catch (_e) {}',
+      '    }',
+      '    document.addEventListener("click", function (e) {',
+      '      var el = e.target;',
+      '      while (el && el.tagName !== "A") el = el.parentElement;',
+      '      if (!el || el.hasAttribute("download")) return;',
+      '      var target = (el.getAttribute("target") || "").toLowerCase();',
+      '      if (target && target !== "_self") return;',
+      '      var href = el.getAttribute("href") || "";',
+      '      if (/^blob:/i.test(href)) {',
+      '        internalNavPending = true;',
+      '        if (internalNavTimer) clearTimeout(internalNavTimer);',
+      '        internalNavTimer = setTimeout(function () { internalNavPending = false; }, 1500);',
+      '      }',
+      '    }, true);',
+      '    window.close = function () {',
+      '      notifyHostClose("close");',
+      '    };',
+      '    window.addEventListener("pagehide", function () {',
+      '      if (internalNavPending) return;',
+      '      notifyHostClose("pagehide");',
+      '    });',
       '  }',
       '})();'
     ].join('\n');
@@ -519,8 +564,9 @@
       if (!progress) break;
     }
 
-    // 4. Runtime shim (fetch / XHR interceptor)
-    const shimCode = buildRuntimeShim(urlMap, 'index.html');
+    // 4. Runtime shim (fetch / XHR interceptor + host close notification on unload)
+    const sessionToken = createSessionToken();
+    const shimCode = buildRuntimeShim(urlMap, 'index.html', sessionToken);
     const shimBlobUrl = makeTextResourceUrl(shimCode, 'text/javascript; charset=utf-8');
 
     // 5. HTML files (non-index first so links resolve, then index.html)
@@ -549,6 +595,7 @@
     let revoked = false;
     return {
       slug: slug,
+      token: sessionToken,
       entryUrl: entryUrl,
       revoke: function () {
         if (revoked) return;

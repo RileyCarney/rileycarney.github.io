@@ -1649,9 +1649,76 @@
     });
   }
 
+  const HIDDEN_APPS_STORAGE_KEY = 'carnsi_hidden_apps_v1';
+  const hiddenAppsSet = new Set();
+
+  function loadHiddenApps() {
+    hiddenAppsSet.clear();
+    try {
+      const raw = localStorage.getItem(HIDDEN_APPS_STORAGE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return;
+      parsed.forEach(function (slug) {
+        if (typeof slug === 'string' && slug.trim()) {
+          hiddenAppsSet.add(slug.trim());
+        }
+      });
+    } catch (_err) {
+      // Ignore malformed/blocked localStorage
+    }
+  }
+
+  function saveHiddenApps() {
+    try {
+      localStorage.setItem(HIDDEN_APPS_STORAGE_KEY, JSON.stringify(Array.from(hiddenAppsSet)));
+    } catch (_err) {
+      // Ignore blocked/full localStorage
+    }
+  }
+
+  function isAppHidden(slug) {
+    return typeof slug === 'string' && hiddenAppsSet.has(slug);
+  }
+
+  function getUnhiddenApps() {
+    return state.apps.filter(function (a) {
+      return a && !isAppHidden(a.slug);
+    });
+  }
+
+  function setAppHidden(slug, hidden) {
+    if (!slug) return;
+    const shouldHide = Boolean(hidden);
+    if (shouldHide) {
+      hiddenAppsSet.add(slug);
+      if (state.selectedSlug === slug) {
+        const next = getUnhiddenApps()[0];
+        state.selectedSlug = next ? next.slug : null;
+      }
+      if (openAppWindows.has(slug)) {
+        const win = openAppWindows.get(slug);
+        if (win && typeof win.closeWindow === 'function') {
+          win.closeWindow();
+        }
+      }
+      if (state.mountedSlug === slug) {
+        unmountApp();
+      }
+    } else {
+      hiddenAppsSet.delete(slug);
+    }
+    saveHiddenApps();
+    renderAll();
+    if (activeAppManagerCtrl && typeof activeAppManagerCtrl.refresh === 'function') {
+      activeAppManagerCtrl.refresh();
+    }
+    addLog((shouldHide ? 'Hidden app: ' : 'Unhidden app: ') + slug);
+  }
+
   function getVisibleApps() {
     const q = state.filterText.trim().toLowerCase();
-    let list = state.apps.slice();
+    let list = getUnhiddenApps();
 
     if (q) {
       list = list.filter(function (app) {
@@ -2057,8 +2124,9 @@
 
   function renderTable(forceReloadPreviews) {
     const emptyEl = ensureGridEmptyEl();
+    const unhiddenApps = getUnhiddenApps();
     const visible = getVisibleApps();
-    dom.filterCount.textContent = visible.length + ' / ' + state.apps.length + ' apps';
+    dom.filterCount.textContent = visible.length + ' / ' + unhiddenApps.length + ' apps';
 
     renderSortMenu();
 
@@ -2102,8 +2170,10 @@
     });
 
     if (visible.length === 0) {
-      emptyEl.textContent = state.apps.length === 0
-        ? 'No applications discovered under ./apps/.'
+      emptyEl.textContent = unhiddenApps.length === 0
+        ? (state.apps.length === 0
+          ? 'No applications discovered under ./apps/.'
+          : 'All applications are hidden. Unhide them in App Manager.')
         : 'No applications match filter "' + state.filterText + '".';
       emptyEl.hidden = false;
     } else {
@@ -2559,7 +2629,7 @@
 
   function renderMobileAppScreen() {
     if (!dom.mobileAppsGrid) return;
-    const apps = state.apps.slice().sort(function (a, b) {
+    const apps = getUnhiddenApps().sort(function (a, b) {
       return a.title.localeCompare(b.title);
     });
     if (apps.length === 0) {
@@ -2716,9 +2786,10 @@
     if (!dom.desktopAppIcons) return;
     const isSortedGrid = dom.desktopAppIcons.classList.contains('is-sorted-grid');
     const staticEntries = isSortedGrid ? getStaticDesktopIconEntries() : [];
+    const unhiddenApps = getUnhiddenApps();
     const items = isSortedGrid
-      ? sortApps(state.apps.slice().concat(staticEntries))
-      : sortApps(state.apps.slice());
+      ? sortApps(unhiddenApps.concat(staticEntries))
+      : sortApps(unhiddenApps);
     const sig =
       (isSortedGrid ? 'grid:' : 'dock:') +
       state.sortKey + ':' + state.sortDir + '|' +
@@ -3511,6 +3582,7 @@
       app: app,
       frame: frame,
       iframe: iframe,
+      sessionHolder: winSessionHolder,
       taskbarBtn: taskbarBtn,
       windowKey: windowKey,
       isShell: Boolean(opts.isShell),
@@ -7481,7 +7553,7 @@
       case '':
       case 'list':
       case 'ls': {
-        const apps = state.apps.slice();
+        const apps = getUnhiddenApps();
         if (apps.length === 0) {
           return { ok: true, lines: ['No apps found.'] };
         }
@@ -7762,7 +7834,7 @@
 
     const populateSimGrid = function () {
       if (!simGrid) return;
-      const apps = state.apps.slice().sort(function (a, b) {
+      const apps = getUnhiddenApps().sort(function (a, b) {
         return a.title.localeCompare(b.title);
       });
       if (apps.length === 0) {
@@ -9566,6 +9638,9 @@
     if (window.AppStore) {
       await window.AppStore.uninstall(slug);
     }
+    if (hiddenAppsSet.delete(slug)) {
+      saveHiddenApps();
+    }
     removeAppStats(slug);
     addLog('Uninstalled app: ' + slug);
     window.dispatchEvent(new CustomEvent('rc-apps-changed'));
@@ -9587,8 +9662,10 @@
       if (cardEntry) {
         revokeSessionHolder(cardEntry.sessionHolder);
       }
+      hiddenAppsSet.delete(app.slug);
       removeAppStats(app.slug);
     });
+    saveHiddenApps();
     if (window.AppLoader) {
       window.AppLoader.revokeAllIconUrls();
     }
@@ -9641,6 +9718,8 @@
           viewCtrl = window.AppManagerUI.buildView({
             getApps: function () { return state.apps.slice(); },
             getBuiltinSlugs: getBuiltinSlugs,
+            isAppHidden: isAppHidden,
+            onToggleHidden: setAppHidden,
             launchApp: function (slug) { openAppWindow(slug); },
             onUninstallApp: uninstallInstalledApp,
             onUninstallAll: uninstallAllInstalledApps,
@@ -12529,9 +12608,41 @@
     const trustedOrigin = isOpaqueOrigin ? '*' : window.location.origin;
 
     window.addEventListener('message', function (e) {
-      if (!isOpaqueOrigin && e.origin !== window.location.origin) return;
       const data = e && e.data;
       if (!data) return;
+
+      if (data.type === 'carnsi:installed-app-unload') {
+        const token = typeof data.sessionToken === 'string' ? data.sessionToken : '';
+        if (!token) return;
+        if (
+          dom.runnerIframe &&
+          dom.runnerIframe.contentWindow === e.source &&
+          runnerSessionHolder.session &&
+          runnerSessionHolder.session.token === token
+        ) {
+          unmountApp();
+          return;
+        }
+        let installedWin = null;
+        openAppWindows.forEach(function (win) {
+          if (win.iframe && win.iframe.contentWindow === e.source) {
+            installedWin = win;
+          }
+        });
+        if (
+          installedWin &&
+          isInstalledApp(installedWin.app) &&
+          installedWin.sessionHolder &&
+          installedWin.sessionHolder.session &&
+          installedWin.sessionHolder.session.token === token &&
+          typeof installedWin.closeWindow === 'function'
+        ) {
+          installedWin.closeWindow();
+        }
+        return;
+      }
+
+      if (!isOpaqueOrigin && e.origin !== window.location.origin) return;
 
       let sourceWin = null;
       openAppWindows.forEach(function (win) {
@@ -14010,7 +14121,7 @@
 
   function getAppGroupings() {
     const groupMap = new Map();
-    state.apps.forEach(function (app) {
+    getUnhiddenApps().forEach(function (app) {
       const tags = (Array.isArray(app.tags) && app.tags.length > 0) ? app.tags : ['App'];
       const seen = new Set();
       tags.forEach(function (rawTag) {
@@ -14516,6 +14627,7 @@
     loadAppStats();
     loadActivityDb();
     loadAppUses();
+    loadHiddenApps();
     wireEvents();
     wireLeftAppsLauncher();
     renderLeftAppsLauncher();
