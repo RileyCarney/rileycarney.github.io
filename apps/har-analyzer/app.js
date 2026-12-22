@@ -275,7 +275,63 @@
     nextBtn.disabled = idx < 0 || idx >= buttons.length - 1;
   }
 
+  var overviewModalBackdrop = null;
+  var mobileOverviewMedia = window.matchMedia('(max-width: 640px)');
+
+  function closeOverviewModal() {
+    var openPanels = document.querySelectorAll('#panel-overview [data-compact-panel].is-modal-open');
+    for (var i = 0; i < openPanels.length; i++) {
+      openPanels[i].classList.remove('is-modal-open');
+    }
+    var activeBtns = document.querySelectorAll('#panel-overview .compact-panel-btn.is-modal-active');
+    for (var j = 0; j < activeBtns.length; j++) {
+      activeBtns[j].classList.remove('is-modal-active');
+    }
+    if (overviewModalBackdrop) {
+      overviewModalBackdrop.classList.add('hidden');
+    }
+  }
+
+  function openFiltersModal() {
+    var modal = $('requests-filter-modal');
+    var backdrop = $('requests-filter-backdrop');
+    var trigger = $('btn-open-filters');
+    if (modal) modal.classList.remove('hidden');
+    if (backdrop) backdrop.classList.remove('hidden');
+    if (trigger) trigger.setAttribute('aria-expanded', 'true');
+  }
+
+  function closeFiltersModal() {
+    var modal = $('requests-filter-modal');
+    var backdrop = $('requests-filter-backdrop');
+    var trigger = $('btn-open-filters');
+    if (modal) modal.classList.add('hidden');
+    if (backdrop) backdrop.classList.add('hidden');
+    if (trigger) trigger.setAttribute('aria-expanded', 'false');
+  }
+
+  function updateFilterBadge() {
+    var f = state.filters;
+    var count = 0;
+    if (f.method) count++;
+    if (f.status) count++;
+    if (f.type) count++;
+    if (f.host) count++;
+    if (f.issuesOnly) count++;
+    var badge = $('active-filter-count');
+    var btn = $('btn-open-filters');
+    if (badge) {
+      badge.textContent = String(count);
+      badge.classList.toggle('hidden', count === 0);
+    }
+    if (btn) {
+      btn.classList.toggle('has-active-filters', count > 0);
+    }
+  }
+
   function switchTab(tabName) {
+    closeOverviewModal();
+    closeFiltersModal();
     state.activeTab = tabName;
     var buttons = document.querySelectorAll('.tab-btn');
     var panels = document.querySelectorAll('.tab-panel');
@@ -558,6 +614,7 @@
   }
 
   function applyRequestFiltersAndSort() {
+    updateFilterBadge();
     var all = state.parsed ? state.parsed.entries : [];
     var f = state.filters;
     var searchTerm = f.search.trim().toLowerCase();
@@ -1386,8 +1443,28 @@
       }
     });
 
-    // Compact stacked-window buttons (<= 960px)
+    // Compact stacked-window buttons (<= 960px; overview opens as modal on <= 640px)
+    overviewModalBackdrop = $('overview-modal-backdrop');
+    if (overviewModalBackdrop) {
+      overviewModalBackdrop.addEventListener('click', closeOverviewModal);
+    }
+    document.querySelectorAll('.overview-modal-close').forEach(function (closeBtn) {
+      closeBtn.addEventListener('click', closeOverviewModal);
+    });
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape') {
+        closeOverviewModal();
+        closeFiltersModal();
+      }
+    });
+    if (mobileOverviewMedia && mobileOverviewMedia.addEventListener) {
+      mobileOverviewMedia.addEventListener('change', function (ev) {
+        if (!ev.matches) closeOverviewModal();
+      });
+    }
+
     document.querySelectorAll('.compact-panel-bar').forEach(function (bar) {
+      var isOverviewBar = bar.getAttribute('data-compact-group') === 'overview';
       var btns = Array.prototype.slice.call(bar.querySelectorAll('.compact-panel-btn'));
       var section = bar.closest('section, .tab-panel');
       var targets = btns.map(function (b) { return b.getAttribute('data-compact-target'); });
@@ -1404,6 +1481,16 @@
               var panel = section.querySelector('[data-compact-panel="' + tid + '"]');
               if (panel) panel.classList.toggle('is-compact-active', tid === targetId);
             });
+          }
+          if (isOverviewBar && mobileOverviewMedia.matches && section) {
+            var targetPanel = section.querySelector('[data-compact-panel="' + targetId + '"]');
+            var wasOpen = targetPanel && targetPanel.classList.contains('is-modal-open');
+            closeOverviewModal();
+            if (targetPanel && !wasOpen) {
+              targetPanel.classList.add('is-modal-open');
+              btn.classList.add('is-modal-active');
+              if (overviewModalBackdrop) overviewModalBackdrop.classList.remove('hidden');
+            }
           }
         });
       });
@@ -1442,6 +1529,12 @@
         }
       });
     });
+
+    // Request filters modal
+    $('btn-open-filters').addEventListener('click', openFiltersModal);
+    $('btn-close-filters').addEventListener('click', closeFiltersModal);
+    $('btn-done-filters').addEventListener('click', closeFiltersModal);
+    $('requests-filter-backdrop').addEventListener('click', closeFiltersModal);
 
     // Request filters
     var searchTimer = null;

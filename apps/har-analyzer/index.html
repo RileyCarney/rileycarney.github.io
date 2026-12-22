@@ -149,6 +149,7 @@
           <section class="panel-card is-compact-active" data-compact-panel="overview-status" aria-labelledby="heading-status-dist">
             <div class="card-header">
               <h2 id="heading-status-dist">Status Distribution</h2>
+              <button type="button" class="icon-btn overview-modal-close" aria-label="Close Status Distribution">&times;</button>
             </div>
             <div id="status-dist-chart" class="bar-chart"></div>
           </section>
@@ -156,6 +157,7 @@
           <section class="panel-card" data-compact-panel="overview-types" aria-labelledby="heading-type-breakdown">
             <div class="card-header">
               <h2 id="heading-type-breakdown">Resource Types</h2>
+              <button type="button" class="icon-btn overview-modal-close" aria-label="Close Resource Types">&times;</button>
             </div>
             <div id="type-breakdown-chart" class="bar-chart"></div>
           </section>
@@ -164,8 +166,11 @@
         <div class="overview-grid">
           <section class="panel-card" data-compact-panel="overview-hosts" aria-labelledby="heading-top-hosts">
             <div class="card-header">
-              <h2 id="heading-top-hosts">Top Hosts</h2>
-              <span class="card-hint">Click a host to filter requests</span>
+              <div>
+                <h2 id="heading-top-hosts">Top Hosts</h2>
+                <span class="card-hint">Click a host to filter requests</span>
+              </div>
+              <button type="button" class="icon-btn overview-modal-close" aria-label="Close Top Hosts">&times;</button>
             </div>
             <div class="table-wrap compact-scroll">
               <table class="data-table">
@@ -185,8 +190,11 @@
 
           <section class="panel-card" data-compact-panel="overview-slowest" aria-labelledby="heading-slowest-list">
             <div class="card-header">
-              <h2 id="heading-slowest-list">Slowest 10 Requests</h2>
-              <span class="card-hint">Click a row to inspect</span>
+              <div>
+                <h2 id="heading-slowest-list">Slowest 10 Requests</h2>
+                <span class="card-hint">Click a row to inspect</span>
+              </div>
+              <button type="button" class="icon-btn overview-modal-close" aria-label="Close Slowest 10 Requests">&times;</button>
             </div>
             <div class="table-wrap compact-scroll">
               <table class="data-table">
@@ -215,41 +223,58 @@
             <label for="filter-search" class="visually-hidden">Search requests</label>
             <input type="search" id="filter-search" class="input" placeholder="Search URL, headers, or body..." autocomplete="off" />
           </div>
-          <div class="filter-group">
-            <label for="filter-method" class="visually-hidden">Method</label>
-            <select id="filter-method" class="select">
-              <option value="">All Methods</option>
-            </select>
+          <button type="button" id="btn-open-filters" class="btn btn-secondary filter-toggle-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="requests-filter-modal" aria-label="Filters" title="Filters">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+            </svg>
+            <span id="active-filter-count" class="filter-count-badge hidden" aria-hidden="true">0</span>
+          </button>
+        </div>
+
+        <div id="requests-filter-backdrop" class="requests-filter-backdrop hidden" aria-hidden="true"></div>
+        <div id="requests-filter-modal" class="requests-filter-modal hidden" role="dialog" aria-modal="true" aria-labelledby="requests-filter-modal-title">
+          <div class="filter-modal-header">
+            <h2 id="requests-filter-modal-title">Filters</h2>
+            <button type="button" id="btn-close-filters" class="icon-btn" aria-label="Close filters">&times;</button>
           </div>
-          <div class="filter-group">
-            <label for="filter-status" class="visually-hidden">Status Class</label>
-            <select id="filter-status" class="select">
-              <option value="">All Statuses</option>
-              <option value="2xx">2xx Success</option>
-              <option value="3xx">3xx Redirect</option>
-              <option value="4xx">4xx Client Error</option>
-              <option value="5xx">5xx Server Error</option>
-              <option value="failed">Failed / Status 0</option>
-            </select>
-          </div>
-          <div class="filter-group">
-            <label for="filter-type" class="visually-hidden">Resource Type</label>
-            <select id="filter-type" class="select">
-              <option value="">All Types</option>
-            </select>
-          </div>
-          <div class="filter-group">
-            <label for="filter-host" class="visually-hidden">Host</label>
-            <select id="filter-host" class="select">
-              <option value="">All Hosts</option>
-            </select>
-          </div>
-          <div class="filter-actions">
-            <label class="checkbox-inline">
+          <div class="filter-modal-body">
+            <div class="field-block">
+              <label for="filter-method" class="field-label">Method</label>
+              <select id="filter-method" class="select">
+                <option value="">All Methods</option>
+              </select>
+            </div>
+            <div class="field-block">
+              <label for="filter-status" class="field-label">Status</label>
+              <select id="filter-status" class="select">
+                <option value="">All Statuses</option>
+                <option value="2xx">2xx Success</option>
+                <option value="3xx">3xx Redirect</option>
+                <option value="4xx">4xx Client Error</option>
+                <option value="5xx">5xx Server Error</option>
+                <option value="failed">Failed / Status 0</option>
+              </select>
+            </div>
+            <div class="field-block">
+              <label for="filter-type" class="field-label">Type</label>
+              <select id="filter-type" class="select">
+                <option value="">All Types</option>
+              </select>
+            </div>
+            <div class="field-block">
+              <label for="filter-host" class="field-label">Host</label>
+              <select id="filter-host" class="select">
+                <option value="">All Hosts</option>
+              </select>
+            </div>
+            <label class="checkbox-inline filter-modal-checkbox">
               <input type="checkbox" id="filter-issues-only" />
               <span>Has issues</span>
             </label>
-            <button type="button" id="btn-clear-filters" class="btn btn-secondary btn-sm">Clear</button>
+          </div>
+          <div class="filter-modal-footer">
+            <button type="button" id="btn-clear-filters" class="btn btn-secondary">Clear</button>
+            <button type="button" id="btn-done-filters" class="btn btn-primary">Done</button>
           </div>
         </div>
 
@@ -540,6 +565,8 @@
       </div>
     </section>
   </main>
+
+  <div id="overview-modal-backdrop" class="overview-modal-backdrop hidden" aria-hidden="true"></div>
 
   <script src="../../js/loader.js"></script>
   <script src="har-parse.js"></script>
