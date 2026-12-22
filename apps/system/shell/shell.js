@@ -771,7 +771,7 @@
       '  vm start <name>       start a VM (restores saved snapshot if available)',
       '  vm stop <name>        save snapshot to VM database and stop VM',
       '',
-      'Shell manager:',
+      'Shell manager (aliases: manage, mgr):',
       '  manager | manager list    list open shells and show the current shell',
       '  manager new [name]        open a new shell (alias: manage new [name])',
       '  manager remove <shell_id> close an open shell by ID or name',
@@ -816,6 +816,7 @@
       }
       case 'ls':
       case 'll':
+      case 'list':
         cmdLs(cmd === 'll' ? ['-la'].concat(args) : args);
         break;
       case 'tree':
@@ -878,7 +879,8 @@
         break;
       }
       case 'manager':
-      case 'manage': {
+      case 'manage':
+      case 'mgr': {
         if (!window.parent || window.parent === window) {
           printLine('Desktop shell manager unavailable outside carn.si/apps.', 'is-err');
           break;
@@ -941,7 +943,7 @@
   function handleAutocomplete() {
     const val = termInput.value;
     const parts = val.split(/\s+/);
-    const commands = ['help', 'ls', 'cd', 'pwd', 'tree', 'find', 'cat', 'head', 'tail', 'grep', 'code', 'preview', 'open', 'style', 'vm', 'manager', 'manage', 'clear', 'history', 'whoami', 'uname', 'exit'];
+    const commands = ['help', 'ls', 'list', 'cd', 'pwd', 'tree', 'find', 'cat', 'head', 'tail', 'grep', 'code', 'preview', 'open', 'style', 'vm', 'manager', 'manage', 'mgr', 'clear', 'history', 'whoami', 'uname', 'exit'];
 
     if (parts.length <= 1) {
       const prefix = parts[0] || '';
@@ -980,7 +982,7 @@
       return;
     }
 
-    if (parts.length === 2 && (parts[0] === 'manager' || parts[0] === 'manage')) {
+    if (parts.length === 2 && (parts[0] === 'manager' || parts[0] === 'manage' || parts[0] === 'mgr')) {
       const mgrSubcmds = ['list', 'new', 'remove', 'get', 'help'];
       const subPrefix = parts[1] || '';
       const subMatches = mgrSubcmds.filter(function (s) { return s.indexOf(subPrefix) === 0; });
