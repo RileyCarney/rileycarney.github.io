@@ -5516,3 +5516,176 @@ html[data-app-style="custom"] .stats-statusbar {
   object-fit: contain;
   image-rendering: pixelated;
 }
+
+/* --------------------------------------------------------------------------
+   Left-Side Dynamic Grouped Apps Launcher
+   -------------------------------------------------------------------------- */
+
+.left-apps-launcher {
+  position: fixed;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 840;
+  display: flex;
+  align-items: center;
+}
+
+body.is-apps-loading .left-apps-launcher {
+  visibility: hidden;
+}
+
+.left-apps-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 9px 7px 10px;
+  background: var(--d-surface);
+  color: var(--d-text);
+  border-top: 2px solid #ffffff;
+  border-right: 2px solid var(--d-border);
+  border-bottom: 2px solid var(--d-border);
+  border-left: 0;
+  outline: 1px solid var(--d-border);
+  font-family: var(--d-font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  user-select: none;
+}
+
+.left-apps-toggle:hover,
+.left-apps-toggle:focus-visible,
+.left-apps-toggle[aria-expanded="true"] {
+  background: var(--d-accent);
+  color: #ffffff;
+  outline-color: var(--d-accent);
+}
+
+.left-apps-toggle:hover .left-apps-toggle-icon rect:last-child,
+.left-apps-toggle:focus-visible .left-apps-toggle-icon rect:last-child,
+.left-apps-toggle[aria-expanded="true"] .left-apps-toggle-icon rect:last-child {
+  fill: #ffffff;
+}
+
+.left-apps-toggle-icon {
+  display: block;
+  flex-shrink: 0;
+}
+
+.left-apps-toggle-label {
+  letter-spacing: 0.02em;
+}
+
+.left-apps-toggle-arrow {
+  font-size: 10px;
+  line-height: 1;
+  transition: transform 0.12s ease;
+}
+
+.left-apps-toggle[aria-expanded="true"] .left-apps-toggle-arrow {
+  transform: rotate(90deg);
+}
+
+.left-apps-groups {
+  top: 50%;
+  left: calc(100% + 2px);
+  transform: translateY(-50%);
+  min-width: 190px;
+  z-index: 841;
+}
+
+.left-apps-group-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  white-space: nowrap;
+}
+
+.left-apps-group-name {
+  font-weight: 600;
+}
+
+.left-apps-group-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.left-apps-group-count {
+  font-size: 11px;
+  color: var(--d-muted);
+}
+
+.left-apps-group-btn:hover .left-apps-group-count,
+.left-apps-group-btn:focus-visible .left-apps-group-count,
+.left-apps-group-btn[aria-expanded="true"] .left-apps-group-count {
+  color: #ffffff;
+}
+
+.left-apps-items {
+  top: -2px;
+  left: calc(100% + 2px);
+  min-width: 220px;
+  max-height: min(65vh, 420px);
+  overflow-y: auto;
+  z-index: 842;
+}
+
+.left-apps-items.is-flip-y {
+  top: auto;
+  bottom: -2px;
+}
+
+.left-apps-item-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.left-apps-item-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.left-apps-item-img {
+  display: block;
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+.left-apps-item-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+html[data-app-style="minimalism"] .left-apps-toggle,
+html[data-app-style="editorial"] .left-apps-toggle {
+  border-width: 1px;
+  border-left: 0;
+  border-color: var(--d-border);
+  outline: none;
+}
+
+html[data-app-style="blueprint"] .left-apps-toggle {
+  border-width: 1px;
+  border-left: 0;
+  border-color: var(--d-border);
+  outline: none;
+}
+
+@media (max-width: 640px) {
+  .left-apps-launcher {
+    display: none;
+  }
+}
