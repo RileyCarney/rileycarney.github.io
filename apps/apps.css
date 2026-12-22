@@ -2877,6 +2877,11 @@ button.retro-tag-btn.is-active {
   opacity: 0.92;
 }
 
+.desktop-icon:focus,
+.desktop-icon:focus-visible {
+  outline: none;
+}
+
 .desktop-icon:hover .desktop-icon-label,
 .desktop-icon:focus-visible .desktop-icon-label,
 .desktop-icon.is-selected .desktop-icon-label {
@@ -4512,6 +4517,11 @@ html[data-app-fx="fx-scanlines"] body {
 .files-item:hover {
   background: var(--d-surface2);
   border-color: var(--d-border);
+}
+
+.files-item:focus,
+.files-item:focus-visible {
+  outline: none;
 }
 
 .files-item.is-selected {
