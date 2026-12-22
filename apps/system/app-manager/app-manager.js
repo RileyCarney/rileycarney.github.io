@@ -809,7 +809,7 @@
       const exportCard = el('div', 'retro-inset am-profile-section');
       exportCard.appendChild(el('h3', null, 'Export Profile / Download Recovery File'));
       exportCard.appendChild(el('p', 'am-profile-note',
-        'Exports your encrypted vault and all encrypted records into a single .rcprofile file. ' +
+        'Exports your encrypted vault and all encrypted records into a single .profile file. ' +
         'No plaintext leaves the browser. Re-enter your password to confirm identity.'
       ));
       const expRow = el('div', 'am-profile-row');
@@ -819,7 +819,7 @@
       expPw.placeholder = 'Confirm password';
       expPw.autocomplete = 'current-password';
       expPw.setAttribute('aria-label', 'Confirm password for profile export');
-      const expBtn = el('button', 'retro-btn', 'Export Profile (.rcprofile)');
+      const expBtn = el('button', 'retro-btn', 'Export Profile (.profile)');
       expBtn.type = 'button';
       const expRecBtn = el('button', 'retro-btn', 'Download Recovery File');
       expRecBtn.type = 'button';
@@ -878,8 +878,8 @@
 
       const fileInput = document.createElement('input');
       fileInput.type = 'file';
-      fileInput.accept = '.rcprofile,.json,application/json';
-      fileInput.setAttribute('aria-label', 'Select .rcprofile file to import');
+      fileInput.accept = '.profile,.json,application/json';
+      fileInput.setAttribute('aria-label', 'Select .profile file to import');
 
       const impPw = document.createElement('input');
       impPw.type = 'password';
@@ -917,7 +917,7 @@
       impBtn.addEventListener('click', async function () {
         const file = fileInput.files && fileInput.files[0];
         if (!file) {
-          setBanner('Choose a .rcprofile file first.', 'error');
+          setBanner('Choose a .profile file first.', 'error');
           return;
         }
         if (!impPw.value) {

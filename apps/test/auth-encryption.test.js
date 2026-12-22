@@ -218,7 +218,7 @@ test('RCSecureStore guest isolation, plaintext canary scan, migration, and To-Do
   assert.equal(RCSecureStore.localStorage.getItem('rc_calendar_events_v1'), null);
 });
 
-test('Export/Import .rcprofile round-trip, tamper/wrong-password/unsafe-key/version rejection', async () => {
+test('Export/Import .profile round-trip, tamper/wrong-password/unsafe-key/version rejection', async () => {
   const srcRaw = createMockRawStorage();
   RCSecureStore.setRawLocalStorage(srcRaw);
   RCSecureStore.lock();
