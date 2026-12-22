@@ -1066,6 +1066,13 @@ code, pre, .mono {
 /* ============================================================
    REQUEST DETAIL DRAWER
    ============================================================ */
+.request-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 190;
+  background: rgba(29, 53, 87, 0.45);
+}
+
 .request-drawer {
   width: 440px;
   flex: 0 0 440px;
@@ -1077,6 +1084,19 @@ code, pre, .mono {
   border: 2px solid var(--d-border);
   border-radius: var(--d-radius);
   overflow: hidden;
+}
+
+.request-drawer.is-popout {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(640px, calc(100vw - 32px));
+  flex: none;
+  max-height: 85vh;
+  min-height: 0;
+  z-index: 200;
+  box-shadow: 0 18px 40px rgba(29, 53, 87, 0.25);
 }
 
 .drawer-header {
