@@ -11089,7 +11089,7 @@
         suppressDesktopDeselectClickUntil = 0;
         return;
       }
-      if (e.target && e.target.closest && e.target.closest('.desktop-icon')) {
+      if (e.target && e.target.closest && e.target.closest('.desktop-icon, #context-menu')) {
         return;
       }
       clearDesktopSelection();
@@ -11566,11 +11566,13 @@
       });
       if (!sourceWin) return;
 
-      const isVmWin = typeof sourceWin.windowKey === 'string' && sourceWin.windowKey.indexOf('vm:') === 0;
+      const isVmWin =
+        typeof sourceWin.windowKey === 'string' &&
+        (sourceWin.windowKey.indexOf('vm:') === 0 || sourceWin.windowKey.indexOf('linux-vm-') === 0);
       const isShellWin = Boolean(sourceWin.app && sourceWin.app.slug === 'linux-shell');
 
       if (data.type === 'carnsi-vm-saved' && data.vmId) {
-        if (!isVmWin || sourceWin.windowKey !== 'vm:' + data.vmId) return;
+        if (sourceWin.windowKey !== 'vm:' + data.vmId) return;
         const resolver = pendingVmStops.get(data.vmId);
         if (resolver) {
           resolver(data.stateBytes);
