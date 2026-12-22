@@ -355,7 +355,6 @@
         avatar.setAttribute('aria-hidden', 'true');
         const meta = el('div', 'rc-auth-selected-meta');
         meta.appendChild(el('div', 'rc-auth-selected-name', prof.username));
-        meta.appendChild(el('div', 'rc-auth-selected-scheme', 'PBKDF2 ' + Number(prof.iterations).toLocaleString() + ' + ML-KEM-512'));
         userCard.appendChild(avatar);
         userCard.appendChild(meta);
         form.appendChild(userCard);
