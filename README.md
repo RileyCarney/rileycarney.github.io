@@ -29,6 +29,7 @@ All applications run 100% client-side in the browser with no backend server:
 
 - **Dashboard Design Explorer** ([`apps/dashboard-design/100_dashboard_designs.html`](https://carn.si/apps/dashboard-design/100_dashboard_designs.html)) — Single-file explorer rendering one unified sample dataset across 100 distinct dashboard design philosophies, each paired with its own `SKILL.md` specification for AI agents.
 - **General Design Explorer** ([`apps/general-design/general_designs.html`](https://carn.si/apps/general-design/general_designs.html)) — Single-file explorer of design styles across many disciplines, each exportable as a `SKILL.md` specification for AI agents.
+- **Icon Design Explorer** ([`apps/icon-design/100_icon_designs.html`](https://carn.si/apps/icon-design/100_icon_designs.html)) — Single-file explorer of 100 distinct icon design styles across 10 categories and 16 interactive subjects/topics, with live SVG rendering, Desktop & Mobile showcases, and per-style `SKILL.md` export.
 - **Website Design Explorer** ([`apps/website-design/100_website_designs.html`](https://carn.si/apps/website-design/100_website_designs.html)) — Single-file explorer rendering one unified sample brand website across 100 distinct website design philosophies and 14 layout archetypes, each paired with its own `SKILL.md` specification for AI agents.
 - **.har Analyzer & Sanitizer** ([`apps/har-analyzer/`](https://carn.si/apps/har-analyzer/)) — Client-side HTTP Archive (`.har`) inspector, issue detector, summary exporter, and configurable secret/PII sanitizer with browser export guides (includes unit tests in `apps/har-analyzer/test/har-analyzer.test.js`).
 - **Travel Planner (RC Travel)** ([`apps/rc-travel/`](https://carn.si/apps/rc-travel/)) — Offline-capable North America (US, Canada, Mexico) travel planner and map organizer bundling regional pixel/street maps and local manifests under `maps/`.
@@ -43,7 +44,7 @@ Structured `llms.txt` manifests provide concise, machine-readable context for AI
 
 - Root index: [`llms.txt`](llms.txt)
 - Section indexes: [`portfolio/llms.txt`](portfolio/llms.txt) and [`apps/llms.txt`](apps/llms.txt)
-- Per-application manifests: `apps/dashboard-design/llms.txt`, `apps/general-design/llms.txt`, `apps/website-design/llms.txt`, `apps/har-analyzer/llms.txt`, `apps/rc-travel/llms.txt`, `apps/rc-typing/llms.txt`, and `apps/to-do-list/llms.txt`
+- Per-application manifests: `apps/dashboard-design/llms.txt`, `apps/general-design/llms.txt`, `apps/icon-design/llms.txt`, `apps/website-design/llms.txt`, `apps/har-analyzer/llms.txt`, `apps/rc-travel/llms.txt`, `apps/rc-typing/llms.txt`, and `apps/to-do-list/llms.txt`
 
 ---
 
@@ -92,6 +93,7 @@ rileycarney.github.io/
     ├── system/                              # Embedded shell & browser/VM runtime
     ├── dashboard-design/                    # 100 Dashboard Designs explorer + llms.txt
     ├── general-design/                      # General Design explorer + llms.txt
+    ├── icon-design/                         # 100 Icon Designs explorer + llms.txt
     ├── website-design/                      # 100 Website Designs explorer + llms.txt
     ├── har-analyzer/                        # Client-side .har Analyzer & Sanitizer + tests
     ├── rc-travel/                           # Offline-capable North America Travel Planner

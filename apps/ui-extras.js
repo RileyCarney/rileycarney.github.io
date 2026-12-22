@@ -45,6 +45,7 @@
     'UNMOUNT /apps/   : rc-travel [OK]',
     'UNMOUNT /apps/   : har-analyzer [OK]',
     'UNMOUNT /apps/   : website-design [OK]',
+    'UNMOUNT /apps/   : icon-design [OK]',
     'UNMOUNT /apps/   : general-design [OK]',
     'UNMOUNT /apps/   : dashboard-design [OK]',
     'MEM RELEASE      : 0K [OK]',
