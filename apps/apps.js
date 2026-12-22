@@ -6788,26 +6788,11 @@
         if (shells.length === 0) {
           return { ok: true, lines: ['No open shells.'] };
         }
-        const idWidth = Math.max(2, shells.reduce(function (m, w) {
-          return Math.max(m, String(w.shellId).length);
-        }, 0));
-        const nameWidth = Math.max(4, shells.reduce(function (m, w) {
-          return Math.max(m, w.app.title.length);
-        }, 0));
-        const lines = [
-          'Open shells (' + shells.length + '):',
-          '  ' + 'ID'.padEnd(idWidth) + '  ' + 'NAME'.padEnd(nameWidth) + '  STATUS'
-        ];
+        const lines = ['ID | Shell Name | Selected'];
         shells.forEach(function (win) {
           const isCurrent = win === sourceWin;
-          const status = (win.isMinimized ? 'minimized' : 'open') + (isCurrent ? ' * (current)' : '');
-          lines.push('  ' + String(win.shellId).padEnd(idWidth) + '  ' + win.app.title.padEnd(nameWidth) + '  ' + status);
+          lines.push(String(win.shellId) + ' | ' + win.app.title + (isCurrent ? ' | *' : ' |'));
         });
-        if (sourceWin && sourceWin.isShell) {
-          lines.push('Running on: shell ' + sourceWin.shellId + ' (' + sourceWin.app.title + ')');
-        } else {
-          lines.push('Running on: unknown shell');
-        }
         return { ok: true, lines: lines };
       }
 
