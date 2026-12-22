@@ -8129,7 +8129,7 @@
         String(d.getMinutes()).padStart(2, '0') + ':' +
         String(d.getSeconds()).padStart(2, '0');
       statusLeft.textContent = filtered.length + ' running | Updated ' + stamp + (paused ? ' (Paused)' : ' (Live)');
-      statusRight.textContent = memMeasured ? 'JS heap live | Saved to .db' : '*Est. RAM (browser sandbox) | Saved to .db';
+      statusRight.textContent = memMeasured ? '' : '*Est. RAM (browser sandbox)';
     };
 
     filterInput.addEventListener('input', function () {
