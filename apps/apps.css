@@ -4903,6 +4903,87 @@ html[data-app-style="custom"] .files-statusbar {
   outline: 1px solid var(--d-border);
 }
 
+.stats-tabs {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  flex: 0 0 auto;
+  border-bottom: 1px solid var(--d-border);
+  padding: 0 2px;
+}
+
+.stats-tab {
+  padding: 4px 10px;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--d-muted);
+  background: var(--d-surface2);
+  border-top: 2px solid #ffffff;
+  border-left: 2px solid #ffffff;
+  border-right: 2px solid var(--d-border);
+  border-bottom: none;
+  cursor: pointer;
+}
+
+.stats-tab:hover {
+  color: var(--d-text);
+}
+
+.stats-tab.is-active {
+  color: var(--d-text);
+  background: var(--d-surface);
+  margin-bottom: -1px;
+  padding-bottom: 5px;
+}
+
+.stats-tab-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.stats-tab-panel[hidden] {
+  display: none;
+}
+
+.act-status-badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 4px;
+  font-size: 9px;
+  line-height: 14px;
+  border: 1px solid var(--d-border);
+  background: var(--d-surface2);
+  color: var(--d-muted);
+  flex: 0 0 auto;
+}
+
+.act-status-badge.is-active {
+  border-color: var(--d-accent);
+  color: var(--d-accent);
+}
+
+.act-end-btn {
+  padding: 1px 6px;
+  font-size: 10px;
+}
+
+.act-hw-cell {
+  max-width: 170px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--d-muted);
+}
+
+.stats-view.is-compact .stats-tab {
+  padding: 3px 7px;
+  font-size: 10px;
+}
+
 .phone-sim-stats-wrap {
   flex: 1 1 auto;
   min-height: 0;
