@@ -639,7 +639,7 @@
     if (!user) return requireAuthModal({ appTitle: 'Change Password' });
 
     return new Promise(function (resolve) {
-      const shell = buildAuthShell('Change Password — ' + user.username, true, function () {
+      const shell = buildAuthShell('Change Password', true, function () {
         cleanup(false);
       });
       const untrap = attachFocusTrap(shell.backdrop, shell.win, function () { cleanup(false); });
@@ -650,9 +650,6 @@
       }
 
       const form = el('form', 'rc-auth-form');
-      form.appendChild(el('p', 'rc-auth-subtitle',
-        'Re-wraps your ML-KEM-512 decapsulation key with a new password. Existing encrypted records do not need to be re-encrypted.'
-      ));
 
       function makePwField(id, text, ac) {
         const f = el('div', 'rc-auth-field');
