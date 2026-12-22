@@ -773,6 +773,11 @@
       '  code <file>           open site source code in a Code Viewer window (aliases: view, edit)',
       '  preview [path]        preview a page or folder in a desktop window (alias: open)',
       '',
+      'Apps (lists, opens, and uninstalls carn.si apps):',
+      '  app | app list              list built-in and user-installed apps',
+      '  app open <app_name>         open an app in a desktop window',
+      '  app uninstall <app_name>    uninstall a user-installed app',
+      '',
       'Styles (changes carn.si desktop appearance):',
       '  style | style list    list all available styles',
       '  style use <style>     select and apply a style',
@@ -857,6 +862,24 @@
       case 'open':
         cmdPreview(args);
         break;
+      case 'app':
+      case 'apps': {
+        if (!window.parent || window.parent === window) {
+          printLine('Desktop app manager unavailable outside carn.si/apps.', 'is-err');
+          break;
+        }
+        const subcmd = args[0] || 'list';
+        const res = await requestParentAction({
+          action: 'app-cmd',
+          subcmd: subcmd,
+          args: args.slice(1)
+        });
+        const lines = Array.isArray(res.lines) ? res.lines : [];
+        lines.forEach(function (line) {
+          printLine(line, res.ok ? '' : 'is-err');
+        });
+        break;
+      }
       case 'style':
       case 'styles': {
         if (!window.parent || window.parent === window) {
@@ -958,7 +981,7 @@
   function handleAutocomplete() {
     const val = termInput.value;
     const parts = val.split(/\s+/);
-    const commands = ['help', 'ls', 'list', 'cd', 'pwd', 'tree', 'find', 'cat', 'head', 'tail', 'grep', 'code', 'preview', 'open', 'style', 'vm', 'manager', 'manage', 'mgr', 'clear', 'history', 'whoami', 'uname', 'exit'];
+    const commands = ['help', 'ls', 'list', 'cd', 'pwd', 'tree', 'find', 'cat', 'head', 'tail', 'grep', 'code', 'preview', 'open', 'app', 'style', 'vm', 'manager', 'manage', 'mgr', 'clear', 'history', 'whoami', 'uname', 'exit'];
 
     if (parts.length <= 1) {
       const prefix = parts[0] || '';
@@ -967,6 +990,19 @@
         termInput.value = matches[0] + ' ';
       } else if (matches.length > 1) {
         printLine(matches.join('  '), 'is-muted');
+      }
+      return;
+    }
+
+    if (parts.length === 2 && (parts[0] === 'app' || parts[0] === 'apps')) {
+      const appSubcmds = ['list', 'open', 'uninstall', 'help'];
+      const subPrefix = parts[1] || '';
+      const subMatches = appSubcmds.filter(function (s) { return s.indexOf(subPrefix) === 0; });
+      if (subMatches.length === 1) {
+        parts[1] = subMatches[0];
+        termInput.value = parts.join(' ') + ' ';
+      } else if (subMatches.length > 1) {
+        printLine(subMatches.join('  '), 'is-muted');
       }
       return;
     }
@@ -1077,7 +1113,7 @@
 
   updatePrompt();
   buildTreeIndex(FALLBACK_PATHS);
-  printLine('Commands: "ls", "cd", "cat", "code <file>", "preview <path>", "style", "vm", or "manager" (type "help").', 'is-ok');
+  printLine('Commands: "ls", "cd", "cat", "code <file>", "preview <path>", "app", "style", "vm", or "manager" (type "help").', 'is-ok');
   lastOutputSnapshot = { command: null, lines: extractOutputLines(0) };
   termInput.focus();
 
