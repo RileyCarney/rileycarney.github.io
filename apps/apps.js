@@ -12202,8 +12202,47 @@
       }
     };
 
-    // Keyboard shortcuts: "Cmd/Win+R" opens Shell, "Ctrl+R" force refreshes all apps, "Ctrl/Cmd+A" selects all desktop icons, "Tab" cycles taskbar windows / shell menu, "Enter" opens selected desktop objects, "/" focuses filter, "Escape" closes menus and modals
+    let metaShellTimer = null;
+    const cancelMetaShellTimer = function () {
+      if (metaShellTimer !== null) {
+        window.clearTimeout(metaShellTimer);
+        metaShellTimer = null;
+      }
+    };
+    const isMetaKeyEvent = function (e) {
+      return (
+        e.key === 'Meta' ||
+        e.key === 'OS' ||
+        e.code === 'MetaLeft' ||
+        e.code === 'MetaRight' ||
+        e.code === 'OSLeft' ||
+        e.code === 'OSRight'
+      );
+    };
+
+    window.addEventListener('blur', cancelMetaShellTimer);
+    document.addEventListener('pointerdown', cancelMetaShellTimer);
+
+    // Keyboard shortcuts: "Cmd/Win" (alone for 500ms) opens Shell menu, "Cmd/Win+R" opens Shell, "Ctrl+R" force refreshes all apps, "Ctrl/Cmd+A" selects all desktop icons, "Tab" cycles taskbar windows / shell menu, "Enter" opens selected desktop objects, "/" focuses filter, "Escape" closes menus and modals
     document.addEventListener('keydown', function (e) {
+      if (isMetaKeyEvent(e)) {
+        if (!e.repeat && !e.ctrlKey && !e.altKey && !e.shiftKey) {
+          const isMobile = window.matchMedia && window.matchMedia('(max-width: 640px)').matches;
+          if (!isMobile) {
+            cancelMetaShellTimer();
+            metaShellTimer = window.setTimeout(function () {
+              metaShellTimer = null;
+              const stillMobile = window.matchMedia && window.matchMedia('(max-width: 640px)').matches;
+              if (!stillMobile) {
+                openTaskbarShellMenu();
+              }
+            }, 500);
+          }
+        }
+        return;
+      }
+
+      cancelMetaShellTimer();
       if (
         e.ctrlKey &&
         !e.metaKey &&
