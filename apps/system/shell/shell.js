@@ -113,6 +113,7 @@
   let activeBranch = 'main';
   const cmdHistory = [];
   let historyIdx = -1;
+  let lastOutputSnapshot = { command: null, lines: [] };
 
   function buildTreeIndex(items) {
     fsDirs.clear();
@@ -193,6 +194,28 @@
     }
   }
 
+  function extractOutputLines(startIndex) {
+    const lines = [];
+    const children = termOutput.children;
+    for (let i = Math.max(0, startIndex); i < children.length; i++) {
+      const el = children[i];
+      if (el.classList && el.classList.contains('term-ls-grid')) {
+        const items = [];
+        for (let j = 0; j < el.children.length; j++) {
+          items.push(el.children[j].textContent || '');
+        }
+        lines.push(items.join('  '));
+      } else {
+        const text = el.textContent || '';
+        const parts = text.split('\n');
+        for (let j = 0; j < parts.length; j++) {
+          lines.push(parts[j]);
+        }
+      }
+    }
+    return lines;
+  }
+
   function printLine(text, cls) {
     const div = document.createElement('div');
     div.className = 'term-line' + (cls ? ' ' + cls : '');
@@ -254,7 +277,23 @@
 
   window.addEventListener('message', function (e) {
     const data = e && e.data;
-    if (!data || data.type !== 'carnsi-shell-reply' || !data.reqId) return;
+    if (!data) return;
+    if (data.type === 'carnsi-shell-get-output' && data.reqId) {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage(
+          {
+            type: 'carnsi-shell-output-reply',
+            reqId: data.reqId,
+            cwd: cwd,
+            command: lastOutputSnapshot.command,
+            lines: lastOutputSnapshot.lines.slice()
+          },
+          '*'
+        );
+      }
+      return;
+    }
+    if (data.type !== 'carnsi-shell-reply' || !data.reqId) return;
     const resolver = pendingShellReplies.get(data.reqId);
     if (resolver) {
       pendingShellReplies.delete(data.reqId);
@@ -279,7 +318,7 @@
     return new Promise(function (resolve) {
       const timer = window.setTimeout(function () {
         pendingShellReplies.delete(reqId);
-        resolve({ ok: false, lines: ['Timed out waiting for VM manager response.'] });
+        resolve({ ok: false, lines: ['Timed out waiting for desktop manager response.'] });
       }, 6000);
       pendingShellReplies.set(reqId, function (res) {
         clearTimeout(timer);
@@ -732,6 +771,12 @@
       '  vm start <name>       start a VM (restores saved snapshot if available)',
       '  vm stop <name>        save snapshot to VM database and stop VM',
       '',
+      'Shell manager:',
+      '  manager | manager list    list open shells and show the current shell',
+      '  manager new [name]        open a new shell (alias: manage new [name])',
+      '  manager remove <shell_id> close an open shell by ID or name',
+      '  manager get <shell_id>    get the latest output from a shell',
+      '',
       'Other:',
       '  clear | history | whoami | uname [-a] | exit'
     ];
@@ -749,6 +794,7 @@
     const tokens = tokenizeCommand(trimmed);
     const cmd = (tokens[0] || '').toLowerCase();
     const args = tokens.slice(1);
+    const outputStartIdx = termOutput.children.length;
 
     switch (cmd) {
       case 'help':
@@ -831,6 +877,24 @@
         });
         break;
       }
+      case 'manager':
+      case 'manage': {
+        if (!window.parent || window.parent === window) {
+          printLine('Desktop shell manager unavailable outside carn.si/apps.', 'is-err');
+          break;
+        }
+        const subcmd = args[0] || 'list';
+        const res = await requestParentAction({
+          action: 'manager-cmd',
+          subcmd: subcmd,
+          args: args.slice(1)
+        });
+        const lines = Array.isArray(res.lines) ? res.lines : [];
+        lines.forEach(function (line) {
+          printLine(line, res.ok ? '' : 'is-err');
+        });
+        break;
+      }
       case 'clear':
       case 'cls':
         termOutput.textContent = '';
@@ -866,12 +930,18 @@
         printLine(cmd + ': command not found (type "help" for commands)', 'is-err');
         break;
     }
+
+    if (cmd === 'clear' || cmd === 'cls') {
+      lastOutputSnapshot = { command: trimmed, lines: [] };
+    } else {
+      lastOutputSnapshot = { command: trimmed, lines: extractOutputLines(outputStartIdx) };
+    }
   }
 
   function handleAutocomplete() {
     const val = termInput.value;
     const parts = val.split(/\s+/);
-    const commands = ['help', 'ls', 'cd', 'pwd', 'tree', 'find', 'cat', 'head', 'tail', 'grep', 'code', 'preview', 'open', 'style', 'vm', 'clear', 'history', 'whoami', 'uname', 'exit'];
+    const commands = ['help', 'ls', 'cd', 'pwd', 'tree', 'find', 'cat', 'head', 'tail', 'grep', 'code', 'preview', 'open', 'style', 'vm', 'manager', 'manage', 'clear', 'history', 'whoami', 'uname', 'exit'];
 
     if (parts.length <= 1) {
       const prefix = parts[0] || '';
@@ -901,6 +971,19 @@
       const subcmds = ['list', 'add', 'delete', 'open', 'start', 'stop', 'help'];
       const subPrefix = parts[1] || '';
       const subMatches = subcmds.filter(function (s) { return s.indexOf(subPrefix) === 0; });
+      if (subMatches.length === 1) {
+        parts[1] = subMatches[0];
+        termInput.value = parts.join(' ') + ' ';
+      } else if (subMatches.length > 1) {
+        printLine(subMatches.join('  '), 'is-muted');
+      }
+      return;
+    }
+
+    if (parts.length === 2 && (parts[0] === 'manager' || parts[0] === 'manage')) {
+      const mgrSubcmds = ['list', 'new', 'remove', 'get', 'help'];
+      const subPrefix = parts[1] || '';
+      const subMatches = mgrSubcmds.filter(function (s) { return s.indexOf(subPrefix) === 0; });
       if (subMatches.length === 1) {
         parts[1] = subMatches[0];
         termInput.value = parts.join(' ') + ' ';
@@ -956,6 +1039,7 @@
     } else if (e.ctrlKey && !e.metaKey && !e.altKey && e.key.toLowerCase() === 'l') {
       e.preventDefault();
       termOutput.textContent = '';
+      lastOutputSnapshot = { command: null, lines: [] };
     } else if (e.ctrlKey && !e.metaKey && !e.altKey && e.key.toLowerCase() === 'c') {
       e.preventDefault();
       printLine(termPrompt.textContent + ' ' + termInput.value + '^C', 'is-muted');
@@ -976,7 +1060,8 @@
 
   updatePrompt();
   buildTreeIndex(FALLBACK_PATHS);
-  printLine('Commands: "ls", "cd", "cat", "code <file>", "preview <path>", "style", or "vm" (type "help").', 'is-ok');
+  printLine('Commands: "ls", "cd", "cat", "code <file>", "preview <path>", "style", "vm", or "manager" (type "help").', 'is-ok');
+  lastOutputSnapshot = { command: null, lines: extractOutputLines(0) };
   termInput.focus();
 
   loadSiteTree();

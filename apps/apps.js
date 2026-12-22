@@ -3112,6 +3112,9 @@
       frame: frame,
       iframe: iframe,
       taskbarBtn: taskbarBtn,
+      windowKey: windowKey,
+      isShell: Boolean(opts.isShell),
+      shellId: typeof opts.shellId === 'number' ? opts.shellId : null,
       autoFocusIframe: Boolean(opts.autoFocusIframe),
       onReopen: typeof opts.onReopen === 'function' ? opts.onReopen : null,
       closeWindow: null,
@@ -5089,6 +5092,55 @@
     }
   }
 
+  const CODE_MINIMAP_COLORS = {
+    'tok-comment': '#8b949e',
+    'tok-keyword': '#ff7b72',
+    'tok-string': '#a5d6ff',
+    'tok-number': '#79c0ff',
+    'tok-bool': '#79c0ff',
+    'tok-tag': '#7ee787',
+    'tok-attr': '#79c0ff',
+    'tok-fn': '#d2a8ff'
+  };
+  const CODE_MINIMAP_DEFAULT_COLOR = '#c9d1d9';
+  const CODE_MINIMAP_BG = '#0b0e14';
+  const CODE_MINIMAP_PAD_Y = 6;
+  const CODE_MINIMAP_PAD_X = 6;
+
+  function extractMinimapLineRuns(codeSpan) {
+    const runs = [];
+    let col = 0;
+    const nodes = codeSpan.childNodes;
+    for (let i = 0; i < nodes.length; i++) {
+      const node = nodes[i];
+      const raw = node.textContent || '';
+      if (!raw) continue;
+      const expanded = raw.indexOf('\t') !== -1 ? raw.replace(/\t/g, '  ') : raw;
+      const cls = node.nodeType === 1 ? node.className : '';
+      const color = (cls && CODE_MINIMAP_COLORS[cls]) || CODE_MINIMAP_DEFAULT_COLOR;
+      const isHeading = cls === 'tok-tag';
+      // Skip leading/trailing whitespace so ink blocks align cleanly with visible code
+      let j = 0;
+      while (j < expanded.length) {
+        while (j < expanded.length && expanded[j] === ' ') {
+          j += 1;
+          col += 1;
+        }
+        const start = col;
+        let len = 0;
+        while (j < expanded.length && expanded[j] !== ' ') {
+          j += 1;
+          len += 1;
+          col += 1;
+        }
+        if (len > 0) {
+          runs.push([start, len, color, isHeading]);
+        }
+      }
+    }
+    return { runs: runs, cols: col };
+  }
+
   function openCodeWindow(rawPath, initialContent) {
     const cleanPath = sanitizeSitePath(rawPath);
     if (!cleanPath) return;
@@ -5096,7 +5148,112 @@
     const lang = detectCodeLanguage(cleanPath);
     let currentText = typeof initialContent === 'string' ? initialContent : '';
     let metaEl = null;
+    let scrollerEl = null;
     let preEl = null;
+    let minimapEl = null;
+    let minimapCanvas = null;
+    let minimapViewport = null;
+    let minimapLines = [];
+    let minimapMaxCols = 80;
+    let mapMetrics = { padTop: CODE_MINIMAP_PAD_Y, contentH: 1, vpH: 18 };
+    let resizeObserver = null;
+    let isDraggingMinimap = false;
+
+    const updateMinimapViewport = function () {
+      if (!scrollerEl || !minimapEl || !minimapViewport) return;
+      const scrollHeight = scrollerEl.scrollHeight;
+      const clientHeight = scrollerEl.clientHeight;
+      const scrollTop = scrollerEl.scrollTop;
+      const maxScroll = Math.max(0, scrollHeight - clientHeight);
+      const contentH = mapMetrics.contentH;
+      const padTop = mapMetrics.padTop;
+
+      if (maxScroll <= 0) {
+        minimapEl.dataset.scrollable = '0';
+        mapMetrics.vpH = contentH;
+        minimapViewport.style.top = padTop + 'px';
+        minimapViewport.style.height = Math.max(12, contentH) + 'px';
+        minimapEl.setAttribute('aria-valuenow', '0');
+        return;
+      }
+
+      minimapEl.dataset.scrollable = '1';
+      const visibleRatio = clientHeight / scrollHeight;
+      const vpH = Math.min(contentH, Math.max(18, contentH * visibleRatio));
+      const frac = Math.max(0, Math.min(1, scrollTop / maxScroll));
+      const vpTop = padTop + frac * Math.max(0, contentH - vpH);
+      mapMetrics.vpH = vpH;
+      minimapViewport.style.top = vpTop + 'px';
+      minimapViewport.style.height = vpH + 'px';
+      minimapEl.setAttribute('aria-valuenow', String(Math.round(frac * 100)));
+    };
+
+    const drawMinimap = function () {
+      if (!minimapEl || !minimapCanvas) return;
+      if (resizeObserver && !minimapEl.isConnected) {
+        resizeObserver.disconnect();
+        resizeObserver = null;
+        return;
+      }
+      const mapW = minimapEl.clientWidth;
+      const mapH = minimapEl.clientHeight;
+      if (mapW <= 0 || mapH <= 0) return;
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const targetW = Math.round(mapW * dpr);
+      const targetH = Math.round(mapH * dpr);
+      if (minimapCanvas.width !== targetW || minimapCanvas.height !== targetH) {
+        minimapCanvas.width = targetW;
+        minimapCanvas.height = targetH;
+      }
+      const ctx = minimapCanvas.getContext('2d');
+      if (!ctx) return;
+
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.fillStyle = CODE_MINIMAP_BG;
+      ctx.fillRect(0, 0, mapW, mapH);
+
+      const totalLines = Math.max(1, minimapLines.length);
+      const availH = Math.max(1, mapH - CODE_MINIMAP_PAD_Y * 2);
+      const lineStep = Math.min(3.5, availH / totalLines);
+      const barH = Math.max(0.9, lineStep * 0.68);
+      const contentH = Math.min(availH, totalLines * lineStep);
+      const availW = Math.max(1, mapW - CODE_MINIMAP_PAD_X * 2);
+      const colScale = availW / Math.max(80, Math.min(minimapMaxCols, 140));
+
+      mapMetrics.padTop = CODE_MINIMAP_PAD_Y;
+      mapMetrics.contentH = Math.max(1, contentH);
+
+      for (let i = 0; i < minimapLines.length; i++) {
+        const runs = minimapLines[i];
+        if (!runs || runs.length === 0) continue;
+        const y = CODE_MINIMAP_PAD_Y + i * lineStep;
+        if (y > mapH - CODE_MINIMAP_PAD_Y) break;
+        for (let r = 0; r < runs.length; r++) {
+          const run = runs[r];
+          const x = CODE_MINIMAP_PAD_X + run[0] * colScale;
+          if (x >= mapW - CODE_MINIMAP_PAD_X) break;
+          const w = Math.max(1.2, Math.min(run[1] * colScale, mapW - CODE_MINIMAP_PAD_X - x));
+          const isHeading = run[3];
+          ctx.fillStyle = run[2];
+          ctx.globalAlpha = isHeading ? 0.95 : 0.78;
+          ctx.fillRect(x, y, w, isHeading ? Math.min(lineStep, barH * 1.25) : barH);
+        }
+      }
+      ctx.globalAlpha = 1;
+      updateMinimapViewport();
+    };
+
+    const scrollToMinimapY = function (clientY) {
+      if (!scrollerEl || !minimapEl) return;
+      const maxScroll = Math.max(0, scrollerEl.scrollHeight - scrollerEl.clientHeight);
+      if (maxScroll <= 0) return;
+      const rect = minimapEl.getBoundingClientRect();
+      const y = clientY - rect.top;
+      const travel = Math.max(1, mapMetrics.contentH - mapMetrics.vpH);
+      const frac = Math.max(0, Math.min(1, (y - mapMetrics.vpH / 2 - mapMetrics.padTop) / travel));
+      scrollerEl.scrollTop = frac * maxScroll;
+    };
 
     const renderLines = function (text) {
       currentText = typeof text === 'string' ? text : '';
@@ -5108,6 +5265,8 @@
       }
       if (!preEl) return;
       preEl.textContent = '';
+      minimapLines = new Array(lines.length);
+      let maxCols = 80;
       const frag = document.createDocumentFragment();
       const hlState = { inBlockComment: false, inHtmlComment: false, pyQuote: null, inMdFence: false };
       for (let i = 0; i < lines.length; i++) {
@@ -5119,11 +5278,16 @@
         const codeSpan = document.createElement('span');
         codeSpan.className = 'code-win-text';
         highlightCodeLine(codeSpan, lines[i], lang.id, hlState);
+        const extracted = extractMinimapLineRuns(codeSpan);
+        minimapLines[i] = extracted.runs;
+        if (extracted.cols > maxCols) maxCols = extracted.cols;
         row.appendChild(ln);
         row.appendChild(codeSpan);
         frag.appendChild(row);
       }
+      minimapMaxCols = maxCols;
       preEl.appendChild(frag);
+      window.requestAnimationFrame(drawMinimap);
     };
 
     openDesktopWindow(
@@ -5176,13 +5340,92 @@
 
           const well = document.createElement('div');
           well.className = 'code-win-well';
+
+          scrollerEl = document.createElement('div');
+          scrollerEl.className = 'code-win-scroller';
           preEl = document.createElement('pre');
           preEl.className = 'code-win-pre';
-          well.appendChild(preEl);
+          scrollerEl.appendChild(preEl);
+
+          minimapEl = document.createElement('div');
+          minimapEl.className = 'code-win-minimap';
+          minimapEl.setAttribute('role', 'scrollbar');
+          minimapEl.setAttribute('aria-orientation', 'vertical');
+          minimapEl.setAttribute('aria-valuemin', '0');
+          minimapEl.setAttribute('aria-valuemax', '100');
+          minimapEl.setAttribute('aria-valuenow', '0');
+          minimapEl.setAttribute('aria-label', 'File minimap');
+          minimapEl.title = 'Click or drag to scroll';
+
+          minimapCanvas = document.createElement('canvas');
+          minimapCanvas.className = 'code-win-minimap-canvas';
+          minimapCanvas.setAttribute('aria-hidden', 'true');
+
+          minimapViewport = document.createElement('div');
+          minimapViewport.className = 'code-win-minimap-viewport';
+
+          minimapEl.appendChild(minimapCanvas);
+          minimapEl.appendChild(minimapViewport);
+
+          scrollerEl.addEventListener('scroll', updateMinimapViewport, { passive: true });
+
+          minimapEl.addEventListener('pointerdown', function (e) {
+            if (e.button !== 0 && e.pointerType === 'mouse') return;
+            e.preventDefault();
+            isDraggingMinimap = true;
+            minimapEl.classList.add('is-dragging');
+            try {
+              minimapEl.setPointerCapture(e.pointerId);
+            } catch (_) {
+              // ignore
+            }
+            scrollToMinimapY(e.clientY);
+          });
+
+          minimapEl.addEventListener('pointermove', function (e) {
+            if (!isDraggingMinimap) return;
+            scrollToMinimapY(e.clientY);
+          });
+
+          const endDrag = function (e) {
+            if (!isDraggingMinimap) return;
+            isDraggingMinimap = false;
+            minimapEl.classList.remove('is-dragging');
+            try {
+              if (e && typeof e.pointerId === 'number') {
+                minimapEl.releasePointerCapture(e.pointerId);
+              }
+            } catch (_) {
+              // ignore
+            }
+          };
+          minimapEl.addEventListener('pointerup', endDrag);
+          minimapEl.addEventListener('pointercancel', endDrag);
+
+          minimapEl.addEventListener(
+            'wheel',
+            function (e) {
+              if (!scrollerEl) return;
+              scrollerEl.scrollTop += e.deltaY;
+              e.preventDefault();
+            },
+            { passive: false }
+          );
+
+          well.appendChild(scrollerEl);
+          well.appendChild(minimapEl);
 
           body.appendChild(toolbar);
           body.appendChild(well);
           renderLines(currentText);
+
+          if (typeof ResizeObserver === 'function') {
+            resizeObserver = new ResizeObserver(function () {
+              drawMinimap();
+            });
+            resizeObserver.observe(well);
+            resizeObserver.observe(scrollerEl);
+          }
         }
       }
     );
@@ -6451,13 +6694,19 @@
     );
   }
 
-  function spawnShellWindow() {
+  const pendingShellOutputRequests = new Map();
+  let shellOutputReqSeq = 0;
+
+  function spawnShellWindow(customName) {
     shellProcessSeq += 1;
-    const windowKey = 'linux-shell-' + shellProcessSeq;
+    const shellId = shellProcessSeq;
+    const windowKey = 'linux-shell-' + shellId;
+    const trimmedName = typeof customName === 'string' ? customName.trim() : '';
+    const title = trimmedName || (shellId === 1 ? 'carn.si Shell' : 'carn.si Shell #' + shellId);
     openDesktopWindow(
       {
         slug: 'linux-shell',
-        title: shellProcessSeq === 1 ? 'carn.si Shell' : 'carn.si Shell #' + shellProcessSeq,
+        title: title,
         url: './system/shell/index.html'
       },
       windowKey,
@@ -6466,9 +6715,195 @@
         height: 440,
         alignBottomLeft: true,
         pushUpFrom: dom.taskbarShellBtn,
-        autoFocusIframe: true
+        autoFocusIframe: true,
+        isShell: true,
+        shellId: shellId
       }
     );
+    return { shellId: shellId, windowKey: windowKey, title: title };
+  }
+
+  function getOpenShellWindows() {
+    const shells = [];
+    openAppWindows.forEach(function (win) {
+      if (win && win.isShell === true) {
+        shells.push(win);
+      }
+    });
+    shells.sort(function (a, b) {
+      return (a.shellId || 0) - (b.shellId || 0);
+    });
+    return shells;
+  }
+
+  function findOpenShellByIdOrName(query) {
+    const raw = typeof query === 'string' ? query.trim() : '';
+    if (!raw) return null;
+    const shells = getOpenShellWindows();
+    const normalizedId = raw.replace(/^(?:#|linux-shell-|shell-)/i, '');
+    const exactIdMatch = shells.find(function (win) {
+      return String(win.shellId) === normalizedId || win.windowKey === raw;
+    });
+    if (exactIdMatch) return exactIdMatch;
+    const lower = raw.toLowerCase();
+    return shells.find(function (win) {
+      return String(win.app.title || '').toLowerCase() === lower;
+    }) || null;
+  }
+
+  function requestShellLatestOutput(targetWin) {
+    if (!targetWin || !targetWin.iframe || !targetWin.iframe.contentWindow) {
+      return Promise.resolve({ ok: false, error: 'Shell iframe is not available.' });
+    }
+    shellOutputReqSeq += 1;
+    const reqId = 'shell-out-' + shellOutputReqSeq + '-' + Date.now();
+    return new Promise(function (resolve) {
+      const timer = window.setTimeout(function () {
+        pendingShellOutputRequests.delete(reqId);
+        resolve({
+          ok: false,
+          error: 'Shell ' + targetWin.shellId + ' ("' + targetWin.app.title + '") did not respond (it may still be loading).'
+        });
+      }, 3000);
+      pendingShellOutputRequests.set(reqId, function (res) {
+        clearTimeout(timer);
+        resolve(res);
+      });
+      targetWin.iframe.contentWindow.postMessage(
+        { type: 'carnsi-shell-get-output', reqId: reqId },
+        '*'
+      );
+    });
+  }
+
+  async function handleShellManagerCommand(subcmd, args, sourceWin) {
+    const verb = String(subcmd || 'list').toLowerCase();
+    const listArgs = Array.isArray(args) ? args : [];
+
+    switch (verb) {
+      case '':
+      case 'list':
+      case 'ls': {
+        const shells = getOpenShellWindows();
+        if (shells.length === 0) {
+          return { ok: true, lines: ['No open shells.'] };
+        }
+        const idWidth = Math.max(2, shells.reduce(function (m, w) {
+          return Math.max(m, String(w.shellId).length);
+        }, 0));
+        const nameWidth = Math.max(4, shells.reduce(function (m, w) {
+          return Math.max(m, w.app.title.length);
+        }, 0));
+        const lines = [
+          'Open shells (' + shells.length + '):',
+          '  ' + 'ID'.padEnd(idWidth) + '  ' + 'NAME'.padEnd(nameWidth) + '  STATUS'
+        ];
+        shells.forEach(function (win) {
+          const isCurrent = win === sourceWin;
+          const status = (win.isMinimized ? 'minimized' : 'open') + (isCurrent ? ' * (current)' : '');
+          lines.push('  ' + String(win.shellId).padEnd(idWidth) + '  ' + win.app.title.padEnd(nameWidth) + '  ' + status);
+        });
+        if (sourceWin && sourceWin.isShell) {
+          lines.push('Running on: shell ' + sourceWin.shellId + ' (' + sourceWin.app.title + ')');
+        } else {
+          lines.push('Running on: unknown shell');
+        }
+        return { ok: true, lines: lines };
+      }
+
+      case 'new':
+      case 'open':
+      case 'add': {
+        const customName = listArgs.join(' ').trim();
+        const created = spawnShellWindow(customName);
+        return {
+          ok: true,
+          lines: ['Opened shell ' + created.shellId + ' ("' + created.title + '").']
+        };
+      }
+
+      case 'remove':
+      case 'rm':
+      case 'close':
+      case 'delete':
+      case 'del': {
+        const targetRef = listArgs.join(' ').trim();
+        if (!targetRef) {
+          return { ok: false, lines: ['usage: manager remove <shell_id>'] };
+        }
+        const targetWin = findOpenShellByIdOrName(targetRef);
+        if (!targetWin) {
+          return {
+            ok: false,
+            lines: ['manager remove: shell "' + targetRef + '" not found. Run "manager list" to see open shells.']
+          };
+        }
+        const msg = 'Closed shell ' + targetWin.shellId + ' ("' + targetWin.app.title + '").';
+        if (targetWin === sourceWin) {
+          window.setTimeout(function () {
+            if (typeof targetWin.closeWindow === 'function') {
+              targetWin.closeWindow();
+            }
+          }, 0);
+        } else if (typeof targetWin.closeWindow === 'function') {
+          targetWin.closeWindow();
+        }
+        return { ok: true, lines: [msg] };
+      }
+
+      case 'get': {
+        const targetRef = listArgs.join(' ').trim();
+        if (!targetRef) {
+          return { ok: false, lines: ['usage: manager get <shell_id>'] };
+        }
+        const targetWin = findOpenShellByIdOrName(targetRef);
+        if (!targetWin) {
+          return {
+            ok: false,
+            lines: ['manager get: shell "' + targetRef + '" not found. Run "manager list" to see open shells.']
+          };
+        }
+        const reply = await requestShellLatestOutput(targetWin);
+        if (!reply.ok) {
+          return { ok: false, lines: [reply.error || 'Could not retrieve shell output.'] };
+        }
+        const header =
+          'Latest output from shell ' +
+          targetWin.shellId +
+          ' (' +
+          targetWin.app.title +
+          ')' +
+          (reply.cwd ? ' [' + reply.cwd + ']' : '') +
+          ':';
+        const lines = [header];
+        if (reply.command) {
+          lines.push('  $ ' + reply.command);
+        }
+        if (Array.isArray(reply.lines) && reply.lines.length > 0) {
+          reply.lines.forEach(function (line) {
+            lines.push(line);
+          });
+        } else {
+          lines.push('(no output)');
+        }
+        return { ok: true, lines: lines };
+      }
+
+      case 'help':
+      case '-h':
+      case '--help':
+      default:
+        return {
+          ok: verb === 'help' || verb === '-h' || verb === '--help',
+          lines: [
+            'usage: manager [command] [args]',
+            '  manager | manager list       list open shells and show the current shell',
+            '  manager new [name]           open a new shell (alias: manage new [name])',
+            '  manager remove <shell_id>    close an open shell by ID or name',
+            '  manager get <shell_id>       get the latest output from a shell'
+          ]
+        };
+    }
   }
 
   function getMobileWindowRect(centerX, centerY) {
@@ -9897,6 +10332,20 @@
         return;
       }
 
+      if (data.type === 'carnsi-shell-output-reply' && data.reqId) {
+        const resolver = pendingShellOutputRequests.get(data.reqId);
+        if (resolver) {
+          pendingShellOutputRequests.delete(data.reqId);
+          resolver({
+            ok: true,
+            cwd: typeof data.cwd === 'string' ? data.cwd : '/',
+            command: typeof data.command === 'string' ? data.command : null,
+            lines: Array.isArray(data.lines) ? data.lines : []
+          });
+        }
+        return;
+      }
+
       if (data.type !== 'carnsi-shell-action') return;
 
       switch (data.action) {
@@ -9935,6 +10384,30 @@
           break;
         case 'vm-cmd':
           handleVmCommand(data.subcmd, data.args)
+            .then(function (res) {
+              if (e.source && typeof e.source.postMessage === 'function') {
+                e.source.postMessage(
+                  { type: 'carnsi-shell-reply', reqId: data.reqId, ok: res.ok, lines: res.lines },
+                  '*'
+                );
+              }
+            })
+            .catch(function (err) {
+              if (e.source && typeof e.source.postMessage === 'function') {
+                e.source.postMessage(
+                  {
+                    type: 'carnsi-shell-reply',
+                    reqId: data.reqId,
+                    ok: false,
+                    lines: [err && err.message ? err.message : String(err)]
+                  },
+                  '*'
+                );
+              }
+            });
+          break;
+        case 'manager-cmd':
+          handleShellManagerCommand(data.subcmd, data.args, sourceWin)
             .then(function (res) {
               if (e.source && typeof e.source.postMessage === 'function') {
                 e.source.postMessage(
