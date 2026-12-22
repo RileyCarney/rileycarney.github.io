@@ -558,11 +558,7 @@
 					<span class="badge" id="engine-badge">v86 0.5.494</span>
 				</div>
 				<select id="profile-select" aria-label="VM Profile">
-					<option value="v86-linux">Linux (Buildroot · v86 — Works Local)</option>
-					<option value="v86-kolibri">KolibriOS Desktop (Graphical GUI · v86 — Works Local)</option>
-					<option value="v86-custom">Custom Local .ISO / .IMG File (v86)</option>
-					<option value="cheerpx-alpine">Alpine Linux Desktop (X11 / i3 · CheerpX — HTTPS/localhost)</option>
-					<option value="cheerpx-debian">Debian Bookworm (CLI · CheerpX — HTTPS/localhost)</option>
+					<option value="v86-linux">Linux (Buildroot · BusyBox 1.36.1 · v86)</option>
 				</select>
 				<div class="segmented hidden" id="view-controls" role="group" aria-label="View mode">
 					<button type="button" data-view="display">Display</button>
@@ -675,53 +671,6 @@
 				vga_memory_size: 8 * 1024 * 1024,
 				cdrom: { url: "./linux.iso" },
 			},
-			"v86-kolibri": {
-				engine: "v86",
-				label: "KolibriOS Desktop (Graphical GUI · v86)",
-				memory_size: 64 * 1024 * 1024,
-				vga_memory_size: 8 * 1024 * 1024,
-				fda: { url: "https://cdn.jsdelivr.net/gh/copy/images@master/kolibri.img" },
-			},
-			"v86-custom": {
-				engine: "v86",
-				label: "Custom Local .ISO / .IMG File (v86)",
-				memory_size: 128 * 1024 * 1024,
-				vga_memory_size: 8 * 1024 * 1024,
-				custom: true,
-			},
-			"cheerpx-alpine": {
-				engine: "cheerpx",
-				label: "Alpine Linux Desktop (X11 / i3)",
-				diskImageUrl: "wss://disks.webvm.io/alpine_20251007.ext2",
-				cmd: "/sbin/init",
-				args: [],
-				opts: { uid: 0, gid: 0 },
-				needsDisplay: true,
-				cacheId: "wasm-browser-alpine-v1",
-			},
-			"cheerpx-debian": {
-				engine: "cheerpx",
-				label: "Debian Bookworm (CLI)",
-				diskImageUrl: "wss://disks.webvm.io/debian_bookworm_10122026.ext2",
-				cmd: "/bin/bash",
-				args: ["--login"],
-				opts: {
-					env: [
-						"HOME=/home/user",
-						"TERM=xterm",
-						"USER=user",
-						"SHELL=/bin/bash",
-						"EDITOR=vim",
-						"LANG=en_US.UTF-8",
-						"LC_ALL=C",
-					],
-					cwd: "/home/user",
-					uid: 1000,
-					gid: 1000,
-				},
-				needsDisplay: false,
-				cacheId: "wasm-browser-debian-v1",
-			},
 		};
 
 		const profileSelect = document.getElementById("profile-select");
@@ -831,81 +780,6 @@
 						["help", "Show this list of commands"],
 						["clear", "Clear the terminal screen"],
 						["exit", "Save VM snapshot to DB and shut down"],
-					],
-				},
-			],
-			"v86-kolibri": [
-				{
-					title: "Shell & Utilities (inside KolibriOS)",
-					items: [
-						["SHELL", "Open KolibriOS interactive command shell"],
-						["help", "Show KolibriOS shell commands (inside SHELL)"],
-						["ls / dir", "List files in current directory"],
-						["cd <dir>", "Change directory"],
-						["mkdir / rmdir", "Create or remove directory"],
-						["rm <file>", "Delete a file"],
-						["cp / mv", "Copy or move a file"],
-						["cat <file>", "Display text file contents"],
-						["echo <text>", "Print text to console"],
-						["ps", "List running threads/processes"],
-					],
-				},
-				{
-					title: "Built-in GUI Apps",
-					items: [
-						["KFM / Eolite", "File manager"],
-						["TINYPAD", "Text editor"],
-						["CPU / Task Manager", "Process and CPU monitor"],
-						["CALC", "Calculator"],
-						["SYSPANEL", "System settings and panel"],
-					],
-				},
-				{
-					title: "VM Controls",
-					items: [
-						["help", "Show this list of commands"],
-						["exit", "Save VM snapshot to DB and shut down"],
-					],
-				},
-			],
-			"v86-custom": [
-				{
-					title: "Custom Disk Image",
-					items: [
-						["help", "Show this list of commands (or guest OS help)"],
-						["ls / dir", "List directory contents (OS-dependent)"],
-						["cd <dir>", "Change directory (OS-dependent)"],
-						["cat / type <file>", "Print file contents (OS-dependent)"],
-						["exit", "Save VM snapshot to DB and shut down"],
-					],
-				},
-			],
-			"cheerpx-alpine": [
-				{
-					title: "Alpine Linux (BusyBox / apk)",
-					items: [
-						["ls / cd / pwd", "Navigate the filesystem"],
-						["cat / less / vi", "View and edit files"],
-						["apk update && add", "Install Alpine packages"],
-						["ps / top / kill", "Manage running processes"],
-						["df -h / free -m", "Check disk and memory usage"],
-						["help", "Show this list of commands"],
-						["exit", "Exit the shell / stop VM"],
-					],
-				},
-			],
-			"cheerpx-debian": [
-				{
-					title: "Debian Bookworm (bash / apt)",
-					items: [
-						["ls / cd / pwd", "Navigate the filesystem"],
-						["cat / less / vim", "View and edit files"],
-						["apt update && install", "Install Debian packages"],
-						["ps / top / kill", "Manage running processes"],
-						["df -h / free -m", "Check disk and memory usage"],
-						["man <cmd>", "Open manual page for a command"],
-						["help", "Show bash built-in or VM commands"],
-						["exit", "Exit the shell / stop VM"],
 					],
 				},
 			],
