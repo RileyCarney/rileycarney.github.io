@@ -2919,6 +2919,7 @@
 
     let fileBtn = null;
     let fileMenu = null;
+    let forceRefreshBtn = null;
     let mobileViewBtn = null;
     let fileMenuWrap = null;
     if (app.url && !opts.hideOpenTab) {
@@ -2952,6 +2953,13 @@
       fileMenu.appendChild(openTabItem);
 
       if (typeof opts.buildBody !== 'function') {
+        forceRefreshBtn = document.createElement('button');
+        forceRefreshBtn.className = 'menu-action';
+        forceRefreshBtn.type = 'button';
+        forceRefreshBtn.setAttribute('role', 'menuitem');
+        forceRefreshBtn.textContent = 'Force Refresh';
+        fileMenu.appendChild(forceRefreshBtn);
+
         mobileViewBtn = document.createElement('button');
         mobileViewBtn.className = 'menu-action';
         mobileViewBtn.type = 'button';
@@ -3270,6 +3278,41 @@
           fileMenu.hidden = false;
           fileBtn.setAttribute('aria-expanded', 'true');
         }
+      });
+    }
+
+    if (forceRefreshBtn) {
+      forceRefreshBtn.addEventListener('click', function () {
+        closeAllMenus();
+        if (!iframe) return;
+        let targetUrl = app.url;
+        try {
+          const href = iframe.contentWindow && iframe.contentWindow.location && iframe.contentWindow.location.href;
+          if (href && href !== 'about:blank') {
+            targetUrl = href;
+          }
+        } catch (_err) {
+          // Cross-origin or file:// access blocked; fall back to app.url
+        }
+        let nextSrc = targetUrl;
+        try {
+          const resolved = new URL(targetUrl, window.location.href);
+          if (resolved.protocol === 'http:' || resolved.protocol === 'https:') {
+            resolved.searchParams.set('_refresh', String(Date.now()));
+            nextSrc = resolved.toString();
+          }
+        } catch (_err) {
+          // Keep targetUrl as-is
+        }
+        if (nextSrc !== targetUrl) {
+          iframe.src = nextSrc;
+        } else {
+          iframe.src = 'about:blank';
+          window.setTimeout(function () {
+            iframe.src = nextSrc;
+          }, 0);
+        }
+        addLog('Force refreshed ' + app.title);
       });
     }
 
