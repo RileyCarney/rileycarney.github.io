@@ -152,15 +152,6 @@
       const apps = getApps().slice();
       const installedApps = apps.filter(function (a) { return a.source === 'INSTALLED'; });
       const builtinApps = apps.filter(function (a) { return a.source !== 'INSTALLED'; });
-      const hiddenCount = apps.filter(function (a) { return Boolean(isAppHidden(a.slug)); }).length;
-
-      const summary = el('div', 'am-summary-row mono');
-      summary.textContent =
-        'Installed: ' + installedApps.length +
-        '  |  Built-in: ' + builtinApps.length +
-        '  |  Hidden: ' + hiddenCount +
-        '  |  Total: ' + apps.length;
-      panel.appendChild(summary);
 
       const ordered = installedApps.sort(function (a, b) {
         return String(a.title || a.slug).localeCompare(String(b.title || b.slug));
@@ -252,8 +243,9 @@
             await onToggleHidden(app.slug, nextHidden);
             if (!destroyed) {
               setBanner(
-                (nextHidden ? 'Hidden "' : 'Unhid "') + (app.title || app.slug) + '"' +
-                (nextHidden ? ' (still visible in App Manager and Statistics).' : '.'),
+                nextHidden
+                  ? 'Hidden "' + (app.title || app.slug) + '"'
+                  : (app.title || app.slug) + ' made visible',
                 'info'
               );
               renderInstalled();

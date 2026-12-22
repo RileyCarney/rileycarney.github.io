@@ -348,21 +348,25 @@ test('AppLoader.rewriteHtmlDocument rewrites local assets and injects CSP + runt
   assert.ok(out.includes('href="https://example.com"'));
 });
 
-test('AppLoader.buildRuntimeShim notifies parent on pagehide and window.close with sessionToken', () => {
+test('AppLoader.buildRuntimeShim notifies parent on pagehide, beforeunload, back link click, and window.close with sessionToken', () => {
   const vm = require('vm');
-  const shim = AppLoader.buildRuntimeShim({}, 'index.html', 'tok-123');
+  const shim = AppLoader.buildRuntimeShim({ 'about.html': 'blob:about-page' }, 'index.html', 'tok-123');
 
   function runShim() {
     const messages = [];
     const winListeners = {};
-    const docListeners = {};
+    const docCaptureListeners = {};
+    const docBubbleListeners = {};
     const win = {
       top: {},
       parent: { postMessage(msg, target) { messages.push({ msg, target }); } },
       addEventListener(ev, fn) { winListeners[ev] = fn; }
     };
     const doc = {
-      addEventListener(ev, fn) { docListeners[ev] = fn; }
+      addEventListener(ev, fn, capture) {
+        if (capture) docCaptureListeners[ev] = fn;
+        else docBubbleListeners[ev] = fn;
+      }
     };
     vm.runInNewContext(shim, {
       window: win,
@@ -370,7 +374,7 @@ test('AppLoader.buildRuntimeShim notifies parent on pagehide and window.close wi
       setTimeout,
       clearTimeout
     });
-    return { win, messages, winListeners, docListeners };
+    return { win, messages, winListeners, docCaptureListeners, docBubbleListeners };
   }
 
   // Case 1: pagehide notifies parent once
@@ -382,23 +386,68 @@ test('AppLoader.buildRuntimeShim notifies parent on pagehide and window.close wi
   assert.equal(c1.messages[0].msg.reason, 'pagehide');
   assert.equal(c1.messages[0].msg.sessionToken, 'tok-123');
 
-  // Case 2: window.close() notifies parent
+  // Case 2: beforeunload notifies parent once
   const c2 = runShim();
-  c2.win.close();
+  c2.winListeners.beforeunload();
+  c2.winListeners.pagehide();
   assert.equal(c2.messages.length, 1);
   assert.equal(c2.messages[0].msg.type, 'carnsi:installed-app-unload');
-  assert.equal(c2.messages[0].msg.reason, 'close');
+  assert.equal(c2.messages[0].msg.reason, 'beforeunload');
   assert.equal(c2.messages[0].msg.sessionToken, 'tok-123');
 
-  // Case 3: internal blob: link click suppresses pagehide
+  // Case 3: window.close() notifies parent
   const c3 = runShim();
-  const fakeLink = {
+  c3.win.close();
+  assert.equal(c3.messages.length, 1);
+  assert.equal(c3.messages[0].msg.type, 'carnsi:installed-app-unload');
+  assert.equal(c3.messages[0].msg.reason, 'close');
+  assert.equal(c3.messages[0].msg.sessionToken, 'tok-123');
+
+  // Case 4: internal blob: link click suppresses pagehide and beforeunload
+  const c4 = runShim();
+  const fakeBlobLink = {
     tagName: 'A',
     parentElement: null,
-    hasAttribute(attr) { return false; },
+    hasAttribute(attr) { return attr === 'href'; },
     getAttribute(attr) { return attr === 'href' ? 'blob:internal-page' : null; }
   };
-  c3.docListeners.click({ target: fakeLink });
-  c3.winListeners.pagehide();
-  assert.equal(c3.messages.length, 0);
+  c4.docCaptureListeners.click({ target: fakeBlobLink });
+  c4.winListeners.beforeunload();
+  c4.winListeners.pagehide();
+  assert.equal(c4.messages.length, 0);
+
+  // Case 5: relative exit/back link (e.g. ../ inside SVG child) prevents navigation and notifies parent
+  const c5 = runShim();
+  let prevented = false;
+  const fakeBackLink = {
+    tagName: 'A',
+    parentElement: null,
+    hasAttribute(attr) { return attr === 'href'; },
+    getAttribute(attr) { return attr === 'href' ? '../' : null; }
+  };
+  const fakeSvg = { tagName: 'svg', parentElement: fakeBackLink };
+  const fakePolyline = { tagName: 'polyline', parentElement: fakeSvg };
+  const backEvent = { target: fakePolyline, button: 0, preventDefault() { prevented = true; } };
+  c5.docCaptureListeners.click(backEvent);
+  c5.docBubbleListeners.click(backEvent);
+  assert.equal(prevented, true);
+  assert.equal(c5.messages.length, 1);
+  assert.equal(c5.messages[0].msg.type, 'carnsi:installed-app-unload');
+  assert.equal(c5.messages[0].msg.reason, 'link');
+  assert.equal(c5.messages[0].msg.sessionToken, 'tok-123');
+
+  // Case 6: unrewritten internal link present in MAP does not close window
+  const c6 = runShim();
+  let preventedInternal = false;
+  const fakeMapLink = {
+    tagName: 'A',
+    parentElement: null,
+    hasAttribute(attr) { return attr === 'href'; },
+    getAttribute(attr) { return attr === 'href' ? 'about.html' : null; }
+  };
+  const mapEvent = { target: fakeMapLink, button: 0, preventDefault() { preventedInternal = true; } };
+  c6.docCaptureListeners.click(mapEvent);
+  c6.docBubbleListeners.click(mapEvent);
+  assert.equal(preventedInternal, false);
+  assert.equal(c6.messages.length, 0);
 });

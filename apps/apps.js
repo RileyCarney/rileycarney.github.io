@@ -12614,9 +12614,10 @@
       if (data.type === 'carnsi:installed-app-unload') {
         const token = typeof data.sessionToken === 'string' ? data.sessionToken : '';
         if (!token) return;
+        const sourceDetached = e.source == null;
         if (
           dom.runnerIframe &&
-          dom.runnerIframe.contentWindow === e.source &&
+          (dom.runnerIframe.contentWindow === e.source || sourceDetached) &&
           runnerSessionHolder.session &&
           runnerSessionHolder.session.token === token
         ) {
@@ -12625,16 +12626,19 @@
         }
         let installedWin = null;
         openAppWindows.forEach(function (win) {
-          if (win.iframe && win.iframe.contentWindow === e.source) {
+          if (
+            win.iframe &&
+            (win.iframe.contentWindow === e.source || sourceDetached) &&
+            win.sessionHolder &&
+            win.sessionHolder.session &&
+            win.sessionHolder.session.token === token
+          ) {
             installedWin = win;
           }
         });
         if (
           installedWin &&
           isInstalledApp(installedWin.app) &&
-          installedWin.sessionHolder &&
-          installedWin.sessionHolder.session &&
-          installedWin.sessionHolder.session.token === token &&
           typeof installedWin.closeWindow === 'function'
         ) {
           installedWin.closeWindow();
