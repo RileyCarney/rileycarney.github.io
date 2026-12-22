@@ -151,6 +151,9 @@
     appSortBtn: document.getElementById('btn-app-sort'),
     appSortMenu: document.getElementById('menu-app-sort'),
     contextMenu: document.getElementById('context-menu'),
+    contextActionOpen: document.getElementById('context-action-open'),
+    contextActionRename: document.getElementById('context-action-rename'),
+    contextAppSep: document.getElementById('context-app-sep'),
     contextSubmenuSort: document.getElementById('context-submenu-sort'),
     filterCount: document.getElementById('filter-count'),
     rescanBtn: document.getElementById('btn-rescan'),
@@ -788,6 +791,7 @@
       addLog('Introspecting ' + candidates.length + ' discovered application(s)...');
 
       const probed = await Promise.all(candidates.map(introspectApp));
+      applyAppCustomTitles(probed);
       state.apps = probed;
       state.discoverySources = activeSources;
       state.lastScanDate = new Date();
@@ -834,6 +838,7 @@
   const APP_USES_DB = 'carnsi_apps_usage_db';
   const APP_USES_STORE = 'uses';
   const APP_USES_FALLBACK_KEY = 'carnsi_apps_uses_fallback_v1';
+  const APP_STATS_STORE = 'stats';
 
   function openAppUsesDb() {
     return new Promise(function (resolve, reject) {
@@ -841,11 +846,14 @@
         reject(new Error('IndexedDB unavailable'));
         return;
       }
-      const req = indexedDB.open(APP_USES_DB, 1);
+      const req = indexedDB.open(APP_USES_DB, 2);
       req.onupgradeneeded = function () {
         const db = req.result;
         if (!db.objectStoreNames.contains(APP_USES_STORE)) {
           db.createObjectStore(APP_USES_STORE, { keyPath: 'slug' });
+        }
+        if (!db.objectStoreNames.contains(APP_STATS_STORE)) {
+          db.createObjectStore(APP_STATS_STORE, { keyPath: 'slug' });
         }
       };
       req.onsuccess = function () { resolve(req.result); };
@@ -970,6 +978,7 @@
   const appStats = Object.create(null);
   const statsListeners = new Set();
   let appStatsDirty = false;
+  let appStatsEpoch = 0;
   let activeStatTickAt = Date.now();
   let appStatsStarted = false;
   let mobileStatsOpen = false;
@@ -1004,6 +1013,28 @@
     return appStats[slug];
   }
 
+  function mergeAppStatRow(slug, row) {
+    if (!slug || !row || typeof row !== 'object') return false;
+    const entry = ensureAppStat(slug);
+    if (!entry) return false;
+    let changed = false;
+    if (typeof row.title === 'string' && row.title && (!entry.title || entry.title === slug)) {
+      entry.title = row.title;
+      changed = true;
+    }
+    const nextOpens = Math.max(0, Math.floor(Number(row.opens) || 0));
+    const nextTimeMs = Math.max(0, Math.floor(Number(row.timeMs) || 0));
+    const nextClicks = Math.max(0, Math.floor(Number(row.clicks) || 0));
+    const nextKeys = Math.max(0, Math.floor(Number(row.keystrokes) || 0));
+    const nextLast = Math.max(0, Math.floor(Number(row.lastOpened) || 0));
+    if (nextOpens > entry.opens) { entry.opens = nextOpens; changed = true; }
+    if (nextTimeMs > entry.timeMs) { entry.timeMs = nextTimeMs; changed = true; }
+    if (nextClicks > entry.clicks) { entry.clicks = nextClicks; changed = true; }
+    if (nextKeys > entry.keystrokes) { entry.keystrokes = nextKeys; changed = true; }
+    if (nextLast > entry.lastOpened) { entry.lastOpened = nextLast; changed = true; }
+    return changed;
+  }
+
   function loadAppStats() {
     try {
       const raw = localStorage.getItem(APP_STATS_STORAGE_KEY);
@@ -1011,15 +1042,7 @@
         const parsed = JSON.parse(raw);
         if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
           Object.keys(parsed).forEach(function (slug) {
-            const row = parsed[slug];
-            if (!row || typeof row !== 'object') return;
-            const entry = ensureAppStat(slug);
-            entry.title = typeof row.title === 'string' && row.title ? row.title : getAppStatTitle(slug);
-            entry.opens = Math.max(0, Math.floor(Number(row.opens) || 0));
-            entry.timeMs = Math.max(0, Math.floor(Number(row.timeMs) || 0));
-            entry.clicks = Math.max(0, Math.floor(Number(row.clicks) || 0));
-            entry.keystrokes = Math.max(0, Math.floor(Number(row.keystrokes) || 0));
-            entry.lastOpened = Math.max(0, Math.floor(Number(row.lastOpened) || 0));
+            mergeAppStatRow(slug, parsed[slug]);
           });
         }
       }
@@ -1029,27 +1052,102 @@
     Object.keys(state.appUses).forEach(function (slug) {
       syncStatOpensFromUses(slug, getAppUses(slug));
     });
+    loadAppStatsFromDb();
+  }
+
+  async function loadAppStatsFromDb() {
+    const startEpoch = appStatsEpoch;
+    try {
+      const db = await openAppUsesDb();
+      const rows = await new Promise(function (resolve, reject) {
+        if (!db.objectStoreNames.contains(APP_STATS_STORE)) {
+          db.close();
+          resolve([]);
+          return;
+        }
+        const tx = db.transaction(APP_STATS_STORE, 'readonly');
+        const req = tx.objectStore(APP_STATS_STORE).getAll();
+        req.onsuccess = function () {
+          db.close();
+          resolve(Array.isArray(req.result) ? req.result : []);
+        };
+        req.onerror = function () {
+          db.close();
+          reject(req.error || new Error('Read failed'));
+        };
+      });
+      if (startEpoch !== appStatsEpoch) return;
+      let changed = false;
+      const dbSlugs = new Set();
+      rows.forEach(function (row) {
+        if (!row || !row.slug) return;
+        dbSlugs.add(row.slug);
+        if (mergeAppStatRow(row.slug, row)) changed = true;
+      });
+      const needsDbBackfill = Object.keys(appStats).some(function (slug) {
+        return !dbSlugs.has(slug);
+      });
+      if (changed || needsDbBackfill) {
+        saveAppStats();
+        if (changed) notifyStatsChanged();
+      }
+    } catch (_err) {
+      // IndexedDB unavailable; localStorage copy remains active
+    }
   }
 
   function saveAppStats() {
-    try {
-      const plain = {};
-      Object.keys(appStats).forEach(function (slug) {
-        const r = appStats[slug];
-        plain[slug] = {
-          title: getAppStatTitle(slug),
-          opens: r.opens,
-          timeMs: Math.round(r.timeMs),
-          clicks: r.clicks,
-          keystrokes: r.keystrokes,
-          lastOpened: r.lastOpened
-        };
+    const plain = {};
+    const records = [];
+    Object.keys(appStats).forEach(function (slug) {
+      const r = appStats[slug];
+      const title = getAppStatTitle(slug);
+      const timeMs = Math.round(r.timeMs);
+      plain[slug] = {
+        title: title,
+        opens: r.opens,
+        timeMs: timeMs,
+        clicks: r.clicks,
+        keystrokes: r.keystrokes,
+        lastOpened: r.lastOpened
+      };
+      records.push({
+        slug: slug,
+        title: title,
+        opens: r.opens,
+        timeMs: timeMs,
+        clicks: r.clicks,
+        keystrokes: r.keystrokes,
+        lastOpened: r.lastOpened
       });
+    });
+    try {
       localStorage.setItem(APP_STATS_STORAGE_KEY, JSON.stringify(plain));
       appStatsDirty = false;
     } catch (_err) {
       // Ignore quota/storage errors
     }
+    if (records.length === 0) return;
+    openAppUsesDb().then(function (db) {
+      try {
+        if (!db.objectStoreNames.contains(APP_STATS_STORE)) {
+          db.close();
+          return;
+        }
+        const tx = db.transaction(APP_STATS_STORE, 'readwrite');
+        const store = tx.objectStore(APP_STATS_STORE);
+        records.forEach(function (rec) {
+          store.put(rec);
+        });
+        tx.oncomplete = function () { db.close(); };
+        tx.onerror = function () { db.close(); };
+        appStatsDirty = false;
+      } catch (_err) {
+        db.close();
+      }
+    }).catch(function () {
+      // Fallback already persisted to localStorage
+    });
   }
 
   function notifyStatsChanged() {
@@ -1175,6 +1273,11 @@
     if (appStatsStarted) return;
     appStatsStarted = true;
     activeStatTickAt = Date.now();
+    if (navigator.storage && typeof navigator.storage.persist === 'function') {
+      navigator.storage.persist().catch(function () {
+        // Ignore browsers that decline persistent storage
+      });
+    }
 
     if (dom.winFrame) {
       dom.winFrame.addEventListener('click', function () {
@@ -1295,6 +1398,7 @@
   }
 
   function resetAppStats() {
+    appStatsEpoch += 1;
     Object.keys(appStats).forEach(function (slug) {
       delete appStats[slug];
     });
@@ -1311,8 +1415,15 @@
     }
     openAppUsesDb().then(function (db) {
       try {
-        const tx = db.transaction(APP_USES_STORE, 'readwrite');
+        const stores = [APP_USES_STORE];
+        if (db.objectStoreNames.contains(APP_STATS_STORE)) {
+          stores.push(APP_STATS_STORE);
+        }
+        const tx = db.transaction(stores, 'readwrite');
         tx.objectStore(APP_USES_STORE).clear();
+        if (stores.length > 1) {
+          tx.objectStore(APP_STATS_STORE).clear();
+        }
         tx.oncomplete = function () { db.close(); };
         tx.onerror = function () { db.close(); };
       } catch (_err) {
@@ -6947,7 +7058,7 @@
         return {
           ok: verb === 'help' || verb === '-h' || verb === '--help',
           lines: [
-            'usage: manager [command] [args]',
+            'usage: manager [command] [args] (aliases: manage, mgr)',
             '  manager | manager list       list open shells and show the current shell',
             '  manager new [name]           open a new shell (alias: manage new [name])',
             '  manager remove <shell_id>    close an open shell by ID or name',
@@ -7445,7 +7556,7 @@
     statusBar.className = 'stats-statusbar mono';
     const statusLeft = document.createElement('span');
     const statusRight = document.createElement('span');
-    statusRight.textContent = 'Stored locally in browser';
+    statusRight.textContent = 'Stored locally in browser (.db)';
     statusBar.appendChild(statusLeft);
     statusBar.appendChild(statusRight);
 
@@ -11020,8 +11131,38 @@
       }
     };
 
-    // Keyboard shortcuts: "Tab" cycles taskbar windows / shell menu, "Enter" opens selected desktop objects, "/" focuses filter, "Escape" closes menus and modals
+    // Keyboard shortcuts: "Ctrl/Cmd+A" selects all desktop icons, "Tab" cycles taskbar windows / shell menu, "Enter" opens selected desktop objects, "/" focuses filter, "Escape" closes menus and modals
     document.addEventListener('keydown', function (e) {
+      if (
+        (e.ctrlKey || e.metaKey) &&
+        !e.altKey &&
+        !e.shiftKey &&
+        String(e.key || '').toLowerCase() === 'a'
+      ) {
+        const isMobile = window.matchMedia && window.matchMedia('(max-width: 640px)').matches;
+        const activeEl = document.activeElement;
+        const tag = activeEl && activeEl.tagName ? activeEl.tagName : '';
+        const isTypingField =
+          tag === 'INPUT' ||
+          tag === 'TEXTAREA' ||
+          tag === 'SELECT' ||
+          Boolean(activeEl && activeEl.isContentEditable);
+        const modalOpen =
+          (dom.aboutPanel && !dom.aboutPanel.hidden) ||
+          (dom.palettePanel && !dom.palettePanel.hidden);
+        const hasOpenMenu = Boolean(
+          (dom.taskbarShellMenu && !dom.taskbarShellMenu.hidden) ||
+          document.querySelector('.menu-dropdown:not([hidden])')
+        );
+
+        if (!isMobile && !isTypingField && !modalOpen && !hasOpenMenu) {
+          e.preventDefault();
+          const ids = getDesktopIcons().map(function (icon) { return icon.id; });
+          setDesktopSelection(ids);
+          return;
+        }
+      }
+
       if (
         e.key === 'Enter' &&
         !e.ctrlKey &&
@@ -11537,8 +11678,83 @@
     }, startDelay);
   }
 
+  const APP_CUSTOM_TITLES_KEY = 'carnsi_app_titles_v1';
+
+  function loadAppCustomTitles() {
+    try {
+      const raw = localStorage.getItem(APP_CUSTOM_TITLES_KEY);
+      if (!raw) return {};
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+    } catch (_e) {
+      return {};
+    }
+  }
+
+  function saveAppCustomTitles(map) {
+    try {
+      localStorage.setItem(APP_CUSTOM_TITLES_KEY, JSON.stringify(map));
+    } catch (_e) {
+      // Ignore blocked/full localStorage
+    }
+  }
+
+  function applyAppCustomTitles(apps) {
+    const customTitles = loadAppCustomTitles();
+    apps.forEach(function (app) {
+      if (!app || !app.slug) return;
+      if (!app.defaultTitle) {
+        app.defaultTitle = app.title;
+      }
+      const custom = customTitles[app.slug];
+      if (typeof custom === 'string' && custom.trim()) {
+        app.title = custom.trim();
+      }
+    });
+  }
+
+  function renameApp(slug, rawTitle) {
+    const app = state.apps.find(function (a) { return a.slug === slug; });
+    if (!app) return;
+    const trimmed = typeof rawTitle === 'string' ? rawTitle.trim() : '';
+    const customTitles = loadAppCustomTitles();
+    const prevTitle = app.title;
+
+    if (!trimmed) {
+      delete customTitles[slug];
+      app.title = app.defaultTitle || app.title;
+    } else {
+      customTitles[slug] = trimmed;
+      app.title = trimmed;
+    }
+    saveAppCustomTitles(customTitles);
+
+    const openWin = openAppWindows.get(slug);
+    if (openWin) {
+      if (openWin.frame) {
+        const titleEl = openWin.frame.querySelector('.retro-titlebar-title');
+        if (titleEl) titleEl.textContent = app.title;
+      }
+      if (openWin.taskbarBtn) {
+        openWin.taskbarBtn.title = app.title;
+        openWin.taskbarBtn.setAttribute('aria-label', app.title);
+        const labelEl = openWin.taskbarBtn.querySelector('.taskbar-win-label');
+        if (labelEl) labelEl.textContent = app.title;
+      }
+    }
+    if (state.mountedSlug === slug && dom.runnerTitle) {
+      dom.runnerTitle.textContent = app.title;
+    }
+
+    renderAll(false);
+    addLog('Renamed "' + prevTitle + '" to "' + app.title + '"');
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     if (dom.contextMenu) {
+      let contextTargetSlug = null;
+      let contextTargetEl = null;
+
       document.addEventListener('contextmenu', function (e) {
         if (e.target && e.target.closest && e.target.closest('input, textarea, [contenteditable="true"]')) {
           return;
@@ -11546,6 +11762,25 @@
         e.preventDefault();
         closeAllMenus();
         renderSortMenu();
+
+        const appEl = e.target && e.target.closest
+          ? e.target.closest('[data-app-slug], .app-card[data-slug]')
+          : null;
+        const candidateSlug = appEl
+          ? (appEl.getAttribute('data-app-slug') || appEl.getAttribute('data-slug'))
+          : null;
+        const hasApp = Boolean(
+          candidateSlug && state.apps.some(function (a) { return a.slug === candidateSlug; })
+        );
+        contextTargetSlug = hasApp ? candidateSlug : null;
+        contextTargetEl = hasApp ? appEl : null;
+
+        const hasSelection = selectedDesktopIcons.size > 0;
+        const canOpen = hasApp || hasSelection;
+
+        if (dom.contextActionOpen) dom.contextActionOpen.hidden = !canOpen;
+        if (dom.contextActionRename) dom.contextActionRename.hidden = !hasApp;
+        if (dom.contextAppSep) dom.contextAppSep.hidden = !canOpen;
 
         dom.contextMenu.classList.remove('is-flip-x', 'is-flip-y');
         dom.contextMenu.hidden = false;
@@ -11569,6 +11804,43 @@
       });
 
       dom.contextMenu.addEventListener('click', function (e) {
+        const openBtn = e.target.closest('#context-action-open');
+        if (openBtn) {
+          e.stopPropagation();
+          const slug = contextTargetSlug;
+          const targetEl = contextTargetEl;
+          const shouldOpenSelection = selectedDesktopIcons.size > 0 && (
+            !targetEl ||
+            (targetEl.classList.contains('desktop-icon') && selectedDesktopIcons.has(targetEl.id))
+          );
+          closeAllMenus();
+          if (shouldOpenSelection) {
+            openSelectedDesktopIcons();
+            clearDesktopSelection();
+          } else if (slug) {
+            const opts = targetEl && targetEl.classList.contains('desktop-icon')
+              ? { pushUpFrom: targetEl, use10PctPadding: true }
+              : undefined;
+            openAppWindow(slug, opts);
+          }
+          return;
+        }
+
+        const renameBtn = e.target.closest('#context-action-rename');
+        if (renameBtn) {
+          e.stopPropagation();
+          const slug = contextTargetSlug;
+          closeAllMenus();
+          if (!slug) return;
+          const app = state.apps.find(function (a) { return a.slug === slug; });
+          if (!app) return;
+          const nextTitle = window.prompt('Rename application:', app.title);
+          if (nextTitle !== null) {
+            renameApp(slug, nextTitle);
+          }
+          return;
+        }
+
         const keyBtn = e.target.closest('[data-context-sort-key]');
         if (!keyBtn) return;
         e.stopPropagation();
