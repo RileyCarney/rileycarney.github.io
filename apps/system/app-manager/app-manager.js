@@ -284,15 +284,17 @@
     dropzone.setAttribute('aria-label', 'Drop a .zip application file here or click to choose one');
 
     const dzTitle = el('div', 'am-dropzone-title', 'Drop a .zip application package here');
-    const dzHint = el(
-      'div',
-      'am-dropzone-hint mono',
-      'Required layout: <app-name>/index.html  |  Allowed: .js .html .xml .css .txt .svg .png .json .jpg'
-    );
-    const dzLimits = el(
-      'div',
-      'am-dropzone-hint mono',
-      'Max 25 MB .zip  |  50 MB uncompressed  |  1,000 files  |  Sandboxed (no network or host storage)'
+    const dzHintLines = [
+      'Required Layout: <app-name>/index.html',
+      'Allowed file extensions: .js, .html, .xml, .css, .txt, .svg, .png, .json, .jpg',
+      'Max File Size: 25 MB .zip, or 50 MB uncompressed',
+      'Max Files: 1,000'
+    ].map(function (line) {
+      return el('div', 'am-dropzone-hint mono', line);
+    });
+    const dzSandbox = el('div', 'am-dropzone-hint mono');
+    dzSandbox.appendChild(
+      el('em', '', 'The app is sandboxed so it has no network or host storage.')
     );
 
     const fileInput = document.createElement('input');
@@ -311,8 +313,10 @@
 
     dropzone.appendChild(dzTitle);
     dropzone.appendChild(chooseBtn);
-    dropzone.appendChild(dzHint);
-    dropzone.appendChild(dzLimits);
+    dzHintLines.forEach(function (node) {
+      dropzone.appendChild(node);
+    });
+    dropzone.appendChild(dzSandbox);
     dropzone.appendChild(fileInput);
 
     const reportContainer = el('div', 'am-report');
