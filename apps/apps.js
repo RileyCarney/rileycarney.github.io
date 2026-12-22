@@ -7437,6 +7437,163 @@
     });
   }
 
+  function findAppByRef(rawRef) {
+    const q = String(rawRef || '').trim().toLowerCase();
+    if (!q) return { app: null, error: null };
+
+    const exactSlug = state.apps.find(function (a) {
+      return a && String(a.slug || '').toLowerCase() === q;
+    });
+    if (exactSlug) return { app: exactSlug, error: null };
+
+    const exactTitle = state.apps.find(function (a) {
+      return a && String(a.title || '').toLowerCase() === q;
+    });
+    if (exactTitle) return { app: exactTitle, error: null };
+
+    const exactFolder = state.apps.find(function (a) {
+      return a && a.folderName && String(a.folderName).toLowerCase() === q;
+    });
+    if (exactFolder) return { app: exactFolder, error: null };
+
+    const partialMatches = state.apps.filter(function (a) {
+      if (!a) return false;
+      const slug = String(a.slug || '').toLowerCase();
+      const title = String(a.title || '').toLowerCase();
+      return slug.indexOf(q) !== -1 || title.indexOf(q) !== -1;
+    });
+    if (partialMatches.length === 1) return { app: partialMatches[0], error: null };
+    if (partialMatches.length > 1) {
+      const names = partialMatches.slice(0, 6).map(function (a) { return a.slug; }).join(', ');
+      return {
+        app: null,
+        error: 'Ambiguous app name "' + rawRef + '" (matches: ' + names + (partialMatches.length > 6 ? ', ...' : '') + ').'
+      };
+    }
+    return { app: null, error: null };
+  }
+
+  async function handleAppCommand(subcmdRaw, args) {
+    const subcmd = String(subcmdRaw || 'list').toLowerCase();
+    const listArgs = Array.isArray(args) ? args : [];
+
+    switch (subcmd) {
+      case '':
+      case 'list':
+      case 'ls': {
+        const apps = state.apps.slice();
+        if (apps.length === 0) {
+          return { ok: true, lines: ['No apps found.'] };
+        }
+        const installedApps = apps.filter(isInstalledApp).sort(function (a, b) {
+          return String(a.slug || '').localeCompare(String(b.slug || ''));
+        });
+        const builtinApps = apps.filter(function (a) { return !isInstalledApp(a); }).sort(function (a, b) {
+          return String(a.slug || '').localeCompare(String(b.slug || ''));
+        });
+        const ordered = builtinApps.concat(installedApps);
+
+        const lines = [
+          '  SLUG                        NAME                              SOURCE',
+          '  --------------------------  --------------------------------  ---------'
+        ];
+        ordered.forEach(function (app) {
+          const isUser = isInstalledApp(app);
+          lines.push(
+            '  ' +
+            String(app.slug || '').padEnd(28, ' ') +
+            String(app.title || app.slug || '').padEnd(34, ' ') +
+            (isUser ? 'installed' : 'builtin')
+          );
+        });
+        lines.push('');
+        lines.push(
+          'Total: ' + ordered.length + ' app' + (ordered.length === 1 ? '' : 's') +
+          ' (' + builtinApps.length + ' built-in, ' + installedApps.length + ' user-installed).'
+        );
+        lines.push('Use "app open <app_name>" to open or "app uninstall <app_name>" to uninstall a user-installed app.');
+        return { ok: true, lines: lines };
+      }
+
+      case 'open':
+      case 'launch':
+      case 'run': {
+        const query = listArgs.join(' ').trim();
+        if (!query) {
+          return { ok: false, lines: ['usage: app open <app_name>'] };
+        }
+        const match = findAppByRef(query);
+        if (match.error) {
+          return { ok: false, lines: ['app open: ' + match.error] };
+        }
+        if (!match.app) {
+          return {
+            ok: false,
+            lines: ['app open: app "' + query + '" not found. Run "app list" to see available apps.']
+          };
+        }
+        openAppWindow(match.app.slug);
+        return {
+          ok: true,
+          lines: ['Opened app "' + (match.app.title || match.app.slug) + '" (' + match.app.slug + ').']
+        };
+      }
+
+      case 'uninstall':
+      case 'remove':
+      case 'rm': {
+        const query = listArgs.join(' ').trim();
+        if (!query) {
+          return { ok: false, lines: ['usage: app uninstall <app_name>'] };
+        }
+        const match = findAppByRef(query);
+        if (match.error) {
+          return { ok: false, lines: ['app uninstall: ' + match.error] };
+        }
+        if (!match.app) {
+          return {
+            ok: false,
+            lines: ['app uninstall: app "' + query + '" not found. Run "app list" to see installed apps.']
+          };
+        }
+        if (!isInstalledApp(match.app)) {
+          return {
+            ok: false,
+            lines: [
+              'app uninstall: "' + (match.app.title || match.app.slug) + '" (' + match.app.slug + ') is a built-in app and cannot be uninstalled.'
+            ]
+          };
+        }
+        const label = match.app.title || match.app.slug;
+        const slug = match.app.slug;
+        await uninstallInstalledApp(slug);
+        return {
+          ok: true,
+          lines: ['Uninstalled app "' + label + '" (' + slug + ').']
+        };
+      }
+
+      case 'help':
+      case '?':
+        return {
+          ok: true,
+          lines: [
+            'usage:',
+            '  app                         list all apps (built-in and user-installed)',
+            '  app list                    list all apps (built-in and user-installed)',
+            '  app open <app_name>         open an app in a desktop window',
+            '  app uninstall <app_name>    uninstall a user-installed app'
+          ]
+        };
+
+      default:
+        return {
+          ok: false,
+          lines: ['app: unknown subcommand "' + subcmdRaw + '". Run "app help" for usage.']
+        };
+    }
+  }
+
   async function handleShellManagerCommand(subcmd, args, sourceWin) {
     const verb = String(subcmd || 'list').toLowerCase();
     const listArgs = Array.isArray(args) ? args : [];
@@ -12432,6 +12589,30 @@
           break;
         case 'vm':
           spawnLinuxVmWindow();
+          break;
+        case 'app-cmd':
+          handleAppCommand(data.subcmd, data.args)
+            .then(function (res) {
+              if (e.source && typeof e.source.postMessage === 'function') {
+                e.source.postMessage(
+                  { type: 'carnsi-shell-reply', reqId: data.reqId, ok: res.ok, lines: res.lines },
+                  trustedOrigin
+                );
+              }
+            })
+            .catch(function (err) {
+              if (e.source && typeof e.source.postMessage === 'function') {
+                e.source.postMessage(
+                  {
+                    type: 'carnsi-shell-reply',
+                    reqId: data.reqId,
+                    ok: false,
+                    lines: [err && err.message ? err.message : String(err)]
+                  },
+                  trustedOrigin
+                );
+              }
+            });
           break;
         case 'style-cmd':
           handleStyleCommand(data.subcmd, data.args)
