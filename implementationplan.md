@@ -253,7 +253,7 @@ Add a tab to the Manager, next to its existing tabs, requiring a signed-in sessi
 
 - **Export profile**
   - Re-asks for the password (this proves the user's identity and guards against walk-up export).
-  - Produces one file, `<username>-profile-<date>.rcprofile` (JSON envelope or ZIP, reusing `buildZipArchive` from `crypto.js`).
+  - Produces one file, `<username>-profile-<date>.profile` (JSON envelope or ZIP, reusing `buildZipArchive` from `crypto.js`).
   - Contents: format version, KDF parameters, salt, verifier, `ek`, `wrapped_dk`, and all of the user's records **kept in their encrypted form**. They are never decrypted for export.
   - Includes an integrity hash (`sha256`) over the canonical content (`canonicalJsonHash`).
   - Doubles as the **recovery file** (4.2). The tab includes a "Download recovery file" shortcut and shows the last export date.

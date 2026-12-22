@@ -2,7 +2,7 @@
    apps/system/auth/profiles.js
    Per-user profile registry (usernames, salts, verifiers, ML-KEM-512 ek,
    PBKDF2-wrapped dk), exponential backoff, password change, deletion, and
-   encrypted .rcprofile export/import bundle handling.
+   encrypted .profile export/import bundle handling.
    ========================================================================== */
 (function (root, factory) {
   'use strict';
@@ -412,7 +412,7 @@
     return { deleted: true, userId: userId };
   }
 
-  // Export encrypted profile bundle (.rcprofile) — zero plaintext leaves the browser.
+  // Export encrypted profile bundle (.profile) — zero plaintext leaves the browser.
   async function exportProfileBundle(params) {
     const p = params || {};
     const options = p.opts || {};
@@ -457,7 +457,7 @@
     updateLastExportAt(rec.username, exportedAt, options);
     const dateStamp = exportedAt.slice(0, 10);
     return {
-      filename: rec.username_lc + '-profile-' + dateStamp + '.rcprofile',
+      filename: rec.username_lc + '-profile-' + dateStamp + '.profile',
       text: text,
       bundle: bundle,
       exportedAt: exportedAt,
@@ -466,7 +466,7 @@
     };
   }
 
-  // Validate and import encrypted .rcprofile bundle.
+  // Validate and import encrypted .profile bundle.
   // Verifies structure, integrity hash, and password BEFORE writing anything.
   async function importProfileBundle(params) {
     const p = params || {};
