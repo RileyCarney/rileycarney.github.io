@@ -85,18 +85,43 @@
     rootEl.appendChild(banner);
     rootEl.appendChild(bodyWrap);
 
+    function capturePanelScroll(panel) {
+      const tableWrap = panel ? panel.querySelector('.am-table-wrap') : null;
+      return {
+        bodyTop: bodyWrap.scrollTop,
+        bodyLeft: bodyWrap.scrollLeft,
+        tableTop: tableWrap ? tableWrap.scrollTop : 0,
+        tableLeft: tableWrap ? tableWrap.scrollLeft : 0
+      };
+    }
+
+    function restorePanelScroll(panel, saved) {
+      if (!saved) return;
+      const tableWrap = panel ? panel.querySelector('.am-table-wrap') : null;
+      if (tableWrap) {
+        tableWrap.scrollTop = saved.tableTop;
+        tableWrap.scrollLeft = saved.tableLeft;
+      }
+      bodyWrap.scrollTop = saved.bodyTop;
+      bodyWrap.scrollLeft = saved.bodyLeft;
+    }
+
     function setBanner(text, kind) {
+      const activePanel = panels[activeTab];
+      const savedScroll = capturePanelScroll(activePanel);
       statusBannerText = text || '';
       statusBannerKind = kind || 'info';
       if (!statusBannerText) {
         banner.hidden = true;
         banner.textContent = '';
         banner.className = 'am-banner';
+        restorePanelScroll(activePanel, savedScroll);
         return;
       }
       banner.hidden = false;
       banner.className = 'am-banner am-banner-' + statusBannerKind;
       banner.textContent = statusBannerText;
+      restorePanelScroll(activePanel, savedScroll);
     }
 
     function setTab(id) {
@@ -121,6 +146,7 @@
 
     function renderInstalled() {
       const panel = panels.installed;
+      const savedScroll = capturePanelScroll(panel);
       panel.textContent = '';
 
       const apps = getApps().slice();
@@ -199,7 +225,12 @@
         const launchBtn = el('button', 'retro-btn retro-btn-sm', 'Launch');
         launchBtn.type = 'button';
         launchBtn.addEventListener('click', function () {
+          const savedScroll = capturePanelScroll(panels.installed);
           launchApp(app.slug);
+          restorePanelScroll(panels.installed, savedScroll);
+          requestAnimationFrame(function () {
+            if (!destroyed) restorePanelScroll(panels.installed, savedScroll);
+          });
         });
         actCell.appendChild(launchBtn);
 
@@ -214,6 +245,7 @@
           ? 'Show this app elsewhere on the system'
           : 'Hide this app everywhere except App Manager and Statistics';
         hideBtn.addEventListener('click', async function () {
+          const savedScroll = capturePanelScroll(panels.installed);
           hideBtn.disabled = true;
           try {
             const nextHidden = !Boolean(isAppHidden(app.slug));
@@ -225,11 +257,16 @@
                 'info'
               );
               renderInstalled();
+              restorePanelScroll(panels.installed, savedScroll);
+              requestAnimationFrame(function () {
+                if (!destroyed) restorePanelScroll(panels.installed, savedScroll);
+              });
             }
           } catch (err) {
             if (!destroyed) {
               setBanner('Could not update visibility: ' + (err && err.message ? err.message : String(err)), 'error');
               hideBtn.disabled = false;
+              restorePanelScroll(panels.installed, savedScroll);
             }
           }
         });
@@ -242,23 +279,32 @@
           removeBtn.title = 'Built-in applications cannot be uninstalled';
         } else {
           removeBtn.addEventListener('click', async function () {
+            const savedScroll = capturePanelScroll(panels.installed);
             const confirmed = window.confirm(
               'Uninstall "' + (app.title || app.slug) + '" (' + app.slug + ')?\n' +
               'This removes its stored files, closes its window, and clears its usage statistics.'
             );
-            if (!confirmed) return;
+            if (!confirmed) {
+              restorePanelScroll(panels.installed, savedScroll);
+              return;
+            }
             removeBtn.disabled = true;
             try {
               await onUninstallApp(app.slug);
               if (!destroyed) {
                 setBanner('Uninstalled "' + (app.title || app.slug) + '".', 'info');
                 renderInstalled();
+                restorePanelScroll(panels.installed, savedScroll);
                 if (activeTab === 'storage') renderStorage();
+                requestAnimationFrame(function () {
+                  if (!destroyed) restorePanelScroll(panels.installed, savedScroll);
+                });
               }
             } catch (err) {
               if (!destroyed) {
                 setBanner('Uninstall failed: ' + (err && err.message ? err.message : String(err)), 'error');
                 removeBtn.disabled = false;
+                restorePanelScroll(panels.installed, savedScroll);
               }
             }
           });
@@ -272,6 +318,7 @@
       table.appendChild(tbody);
       tableWrap.appendChild(table);
       panel.appendChild(tableWrap);
+      restorePanelScroll(panel, savedScroll);
     }
 
     /* ------------------------------------------------------------------------
