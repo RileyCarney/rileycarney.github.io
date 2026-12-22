@@ -221,7 +221,7 @@
       }
 
       const defaultTitle = isStartup
-        ? 'Sign In — carn.si/apps'
+        ? 'Sign In'
         : ('Sign In Required' + (appTitle ? ' — ' + appTitle : ''));
       const shell = buildAuthShell(defaultTitle, dismissible, function () { cleanup(false); });
       const untrap = attachFocusTrap(shell.backdrop, shell.win, dismissible ? function () { cleanup(false); } : null);
@@ -328,17 +328,16 @@
 
         shell.body.appendChild(strip);
 
-        const actions = el('div', 'rc-auth-actions');
-        actions.appendChild(el('span', 'rc-auth-selected-scheme', 'ML-KEM-512 + PBKDF2-600k + AES-256-GCM'));
-        const right = el('div', 'rc-auth-actions-right');
         if (dismissible) {
+          const actions = el('div', 'rc-auth-actions');
+          const right = el('div', 'rc-auth-actions-right');
           const guestBtn = el('button', 'retro-btn', isStartup ? 'Continue as Guest' : 'Cancel');
           guestBtn.type = 'button';
           guestBtn.addEventListener('click', function () { cleanup(false); });
           right.appendChild(guestBtn);
+          actions.appendChild(right);
+          shell.body.appendChild(actions);
         }
-        actions.appendChild(right);
-        shell.body.appendChild(actions);
 
         if (tileButtons.length > 0) tileButtons[0].focus();
       }
