@@ -265,7 +265,9 @@
     renderOverview();
     applyRequestFiltersAndSort();
     renderFindings();
-    computeSanitizePreview();
+    if (state.activeTab === 'sanitize') {
+      computeSanitizePreview();
+    }
     renderExportPreview();
   }
 

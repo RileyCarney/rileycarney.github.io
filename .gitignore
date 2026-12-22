@@ -29,6 +29,7 @@ desktop.ini
 **/.agents/**
 **/.cache/**
 **/.scripts/**
+**/__pycache__/**
 
 # Node / Scratch / Temp
 node_modules/

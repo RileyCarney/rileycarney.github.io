@@ -213,60 +213,76 @@ function render() {
   mainEl.innerHTML = '';
   visible = [];
 
-  if (filter === 'VR') {
-    const note = document.createElement('div');
-    note.className = 'note';
-    note.textContent = 'Lightweight 5-color semantic pixel maps extracted from 50cm/px DataBC orthophotos using our NumPy computer-vision road detector (spectral features + multi-scale directional line filters + morphological cleanup). Palette: Water, Parks/Trees, Urban Blocks, Minor Streets, Major Roads — ~45 KB city overview vs 278 KB satellite.';
-    mainEl.appendChild(note);
+  if (filter === 'VR' || (filter === 'ALL' && q)) {
+    const vrs = VROADS.filter(match).map(x => ({...x, isStreet: true, isVR: true}));
     const ov = {"id": "vancouver-full-roads", "name": "Vancouver, BC — Full Vision Road Map", "country": "CA", "path": "overview/vancouver-full-roads.png", "sizeKB": 45.0, "width": 768, "height": 512, "zoom": 15, "bbox": [-123.275, 49.185, -123.005, 49.335], "colors": 5, "isOverview": true};
-    const h0 = document.createElement('h2');
-    h0.className = 'sec-h';
-    h0.textContent = 'Full City Vision Road Overview (45 KB)';
-    mainEl.appendChild(h0);
-    const g0 = document.createElement('div');
-    g0.className = 'ov-grid';
-    const oidx = visible.push(ov) - 1;
-    g0.appendChild(cardEl(ov, oidx));
-    mainEl.appendChild(g0);
-    const h = document.createElement('h2');
-    h.className = 'sec-h';
-    h.textContent = '12 Specific Vancouver Locations (512×512 px, 5 Colors)';
-    mainEl.appendChild(h);
-    const g = document.createElement('div');
-    g.className = 'grid';
-    VROADS.filter(match).map(x => ({...x, isStreet: true, isVR: true})).forEach(item => {
-      const idx = visible.push(item) - 1;
-      g.appendChild(cardEl(item, idx));
-    });
-    mainEl.appendChild(g);
+    const showOv = match(ov);
+    if (filter === 'VR') {
+      const note = document.createElement('div');
+      note.className = 'note';
+      note.textContent = 'Lightweight 5-color semantic pixel maps extracted from 50cm/px DataBC orthophotos using our NumPy computer-vision road detector (spectral features + multi-scale directional line filters + morphological cleanup). Palette: Water, Parks/Trees, Urban Blocks, Minor Streets, Major Roads — ~45 KB city overview vs 278 KB satellite.';
+      mainEl.appendChild(note);
+    }
+    if (showOv) {
+      const h0 = document.createElement('h2');
+      h0.className = 'sec-h';
+      h0.textContent = 'Full City Vision Road Overview (45 KB)';
+      mainEl.appendChild(h0);
+      const g0 = document.createElement('div');
+      g0.className = 'ov-grid';
+      const oidx = visible.push(ov) - 1;
+      g0.appendChild(cardEl(ov, oidx));
+      mainEl.appendChild(g0);
+    }
+    if (vrs.length) {
+      const h = document.createElement('h2');
+      h.className = 'sec-h';
+      h.textContent = 'Specific Vancouver Locations (' + vrs.length + ', 512×512 px, 5 Colors)';
+      mainEl.appendChild(h);
+      const g = document.createElement('div');
+      g.className = 'grid';
+      vrs.forEach(item => {
+        const idx = visible.push(item) - 1;
+        g.appendChild(cardEl(item, idx));
+      });
+      mainEl.appendChild(g);
+    }
   }
 
-  if (filter === 'VAN') {
-    const note = document.createElement('div');
-    note.className = 'note';
-    note.textContent = 'Seamless 6×4 (24-tile, 3072×2048 px combined) mosaic covering 100% of the City of Vancouver, BC, Stanley Park, UBC, Burrard Inlet, Burnaby edge, and Richmond/YVR edge from Province of BC DataBC WMS (Open Government Licence – BC).';
-    mainEl.appendChild(note);
+  if (filter === 'VAN' || (filter === 'ALL' && q)) {
+    const vans = VAN.filter(match).map(x => ({...x, isStreet: true, isVAN: true}));
     const ov = {"id": "vancouver-full", "name": "Vancouver, BC — Full City Mosaic (6×4)", "country": "CA", "path": "overview/vancouver-full.png", "sizeKB": 278.1, "width": 768, "height": 512, "zoom": 15, "bbox": [-123.275, 49.185, -123.005, 49.335], "colors": 192, "isOverview": true};
-    const h0 = document.createElement('h2');
-    h0.className = 'sec-h';
-    h0.textContent = 'Full City Composite';
-    mainEl.appendChild(h0);
-    const g0 = document.createElement('div');
-    g0.className = 'ov-grid';
-    const oidx = visible.push(ov) - 1;
-    g0.appendChild(cardEl(ov, oidx));
-    mainEl.appendChild(g0);
-    const h = document.createElement('h2');
-    h.className = 'sec-h';
-    h.textContent = 'All 24 Seamless Grid Tiles (Row 1–4 × Col 1–6)';
-    mainEl.appendChild(h);
-    const g = document.createElement('div');
-    g.className = 'grid';
-    VAN.filter(match).map(x => ({...x, isStreet: true, isVAN: true})).forEach(item => {
-      const idx = visible.push(item) - 1;
-      g.appendChild(cardEl(item, idx));
-    });
-    mainEl.appendChild(g);
+    const showOv = match(ov);
+    if (filter === 'VAN') {
+      const note = document.createElement('div');
+      note.className = 'note';
+      note.textContent = 'Seamless 6×4 (24-tile, 3072×2048 px combined) mosaic covering 100% of the City of Vancouver, BC, Stanley Park, UBC, Burrard Inlet, Burnaby edge, and Richmond/YVR edge from Province of BC DataBC WMS (Open Government Licence – BC).';
+      mainEl.appendChild(note);
+    }
+    if (showOv) {
+      const h0 = document.createElement('h2');
+      h0.className = 'sec-h';
+      h0.textContent = 'Full City Composite';
+      mainEl.appendChild(h0);
+      const g0 = document.createElement('div');
+      g0.className = 'ov-grid';
+      const oidx = visible.push(ov) - 1;
+      g0.appendChild(cardEl(ov, oidx));
+      mainEl.appendChild(g0);
+    }
+    if (vans.length) {
+      const h = document.createElement('h2');
+      h.className = 'sec-h';
+      h.textContent = 'Vancouver Seamless Grid Tiles (' + vans.length + ', Row 1–4 × Col 1–6)';
+      mainEl.appendChild(h);
+      const g = document.createElement('div');
+      g.className = 'grid';
+      vans.forEach(item => {
+        const idx = visible.push(item) - 1;
+        g.appendChild(cardEl(item, idx));
+      });
+      mainEl.appendChild(g);
+    }
   }
 
   if (filter === 'PNW' || (filter === 'ALL' && q)) {
@@ -354,7 +370,7 @@ function applyZoom() {
     dImg.style.height = 'auto';
     dImg.style.maxWidth = '100%';
     dImg.style.maxHeight = '58vh';
-    dImg.style.minWidth = Math.min(item.width * 1.5, 520) + 'px';
+    dImg.style.minWidth = 'min(100%, ' + Math.min(item.width * 1.5, 520) + 'px)';
   } else {
     const sc = Number(zoomMode);
     dImg.style.maxWidth = 'none';
@@ -376,15 +392,26 @@ function openDlg(idx) {
   dl.href = item.path;
   dl.download = item.id + '.png';
   const [x0, y0, x1, y1] = item.bbox;
-  const parts = [
-    '<span>Grid: <strong>' + item.width + '×' + item.height + ' px</strong></span>',
-    item.metersPerPx ? '<span>Scale: <strong>~' + item.metersPerPx + ' m/px</strong></span>' : '<span>GIBS Zoom: <strong>z' + item.zoom + '</strong></span>',
-    '<span>Palette: <strong>' + item.colors + ' colors</strong></span>',
-    '<span>Size: <strong>' + item.sizeKB + ' KB</strong></span>',
-    '<span>Bounds: <strong>' + y0 + '°..' + y1 + '°N, ' + x0 + '°..' + x1 + '°E</strong></span>'
+  const fmtLat = v => Math.abs(v) + '°' + (v < 0 ? 'S' : 'N');
+  const fmtLon = v => Math.abs(v) + '°' + (v < 0 ? 'W' : 'E');
+  const metaRows = [
+    ['Grid: ', item.width + '×' + item.height + ' px'],
+    item.metersPerPx ? ['Scale: ', '~' + item.metersPerPx + ' m/px'] : ['GIBS Zoom: ', 'z' + item.zoom],
+    ['Palette: ', item.colors + ' colors'],
+    ['Size: ', item.sizeKB + ' KB'],
+    ['Bounds: ', fmtLat(y0) + '..' + fmtLat(y1) + ', ' + fmtLon(x0) + '..' + fmtLon(x1)]
   ];
-  if (item.source) parts.push('<span>Source: <strong>' + item.source + '</strong></span>');
-  document.getElementById('d-meta').innerHTML = parts.join('');
+  if (item.source) metaRows.push(['Source: ', item.source]);
+  const metaEl = document.getElementById('d-meta');
+  metaEl.textContent = '';
+  metaRows.forEach(([label, val]) => {
+    const sp = document.createElement('span');
+    sp.appendChild(document.createTextNode(label));
+    const st = document.createElement('strong');
+    st.textContent = val;
+    sp.appendChild(st);
+    metaEl.appendChild(sp);
+  });
   applyZoom();
   if (!dlg.open) dlg.showModal();
 }

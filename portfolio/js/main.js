@@ -292,31 +292,14 @@
   const copyBtn = document.getElementById('copy-keywords-btn');
   const keywordsList = document.querySelector('.keywords-list');
   if (copyBtn && keywordsList) {
-    const copyIcon = copyBtn.querySelector('img');
     copyBtn.addEventListener('click', async () => {
       const text = keywordsList.textContent
         .split('\u00b7')
         .map((s) => s.trim())
         .filter(Boolean)
         .join(', ');
-      try {
-        await navigator.clipboard.writeText(text);
-      } catch (err) {
-        const ta = document.createElement('textarea');
-        ta.value = text;
-        ta.style.position = 'fixed';
-        ta.style.opacity = '0';
-        document.body.appendChild(ta);
-        ta.select();
-        try { document.execCommand('copy'); } catch (e) { /* ignore */ }
-        document.body.removeChild(ta);
-      }
-      copyBtn.setAttribute('title', 'Copied!');
-      if (copyIcon) copyIcon.src = 'assets/check-icon.svg';
-      setTimeout(() => {
-        copyBtn.setAttribute('title', 'Copy keywords');
-        if (copyIcon) copyIcon.src = 'assets/copy-icon.svg';
-      }, 1500);
+      try { await copyToClipboard(text); } catch (e) { /* ignore */ }
+      flashCopied(copyBtn, 'Copy keywords');
     });
   }
 
