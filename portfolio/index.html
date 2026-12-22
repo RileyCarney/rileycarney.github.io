@@ -57,16 +57,32 @@
     "alumniOf": [
       {
         "@type": "EducationalOrganization",
-        "name": "University of Washington",
-        "credential": "Bachelor of Science, Mathematics"
+        "name": "University of Washington"
       },
       {
         "@type": "EducationalOrganization",
-        "name": "Bellevue College",
-        "credential": "Associate Degree, Mathematics DTA"
+        "name": "Bellevue College"
       }
     ],
     "hasCredential": [
+      {
+        "@type": "EducationalOccupationalCredential",
+        "name": "Bachelor of Science, Mathematics",
+        "credentialCategory": "degree",
+        "recognizedBy": {
+          "@type": "EducationalOrganization",
+          "name": "University of Washington"
+        }
+      },
+      {
+        "@type": "EducationalOccupationalCredential",
+        "name": "Associate Degree, Mathematics DTA",
+        "credentialCategory": "degree",
+        "recognizedBy": {
+          "@type": "EducationalOrganization",
+          "name": "Bellevue College"
+        }
+      },
       {
         "@type": "EducationalOccupationalCredential",
         "name": "Generative AI Professional Certificate by Snowflake",
@@ -435,9 +451,9 @@
         <table class="booktabs">
           <thead>
             <tr>
-              <th style="width: 24%;">Category</th>
-              <th style="width: 38%;">Core Skills</th>
-              <th style="width: 38%;">Experience</th>
+              <th scope="col" style="width: 24%;">Category</th>
+              <th scope="col" style="width: 38%;">Core Skills</th>
+              <th scope="col" style="width: 38%;">Experience</th>
             </tr>
           </thead>
           <tbody>
@@ -486,10 +502,10 @@
         <table class="booktabs">
           <thead>
             <tr>
-              <th style="width: 32%;">Degree</th>
-              <th style="width: 22%;">Institution</th>
-              <th style="width: 34%;">Fields of Interest</th>
-              <th class="num-col" style="width: 12%;">Graduated</th>
+              <th scope="col" style="width: 32%;">Degree</th>
+              <th scope="col" style="width: 22%;">Institution</th>
+              <th scope="col" style="width: 34%;">Fields of Interest</th>
+              <th scope="col" class="num-col" style="width: 12%;">Graduated</th>
             </tr>
           </thead>
           <tbody>
@@ -517,9 +533,9 @@
         <table class="booktabs">
           <thead>
             <tr>
-              <th style="width: 58%;">Certification &amp; Credential ID</th>
-              <th style="width: 24%;">Issuer</th>
-              <th class="num-col" style="width: 18%;">Issued / Status</th>
+              <th scope="col" style="width: 58%;">Certification &amp; Credential ID</th>
+              <th scope="col" style="width: 24%;">Issuer</th>
+              <th scope="col" class="num-col" style="width: 18%;">Issued / Status</th>
             </tr>
           </thead>
           <tbody>

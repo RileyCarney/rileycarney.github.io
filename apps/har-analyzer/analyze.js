@@ -291,29 +291,31 @@
       }
 
       if (loopEntries.length) {
+        var uniqueLoopIds = uniqueIndices(loopEntries);
         findings.push({
           id: 'redirect-loops',
           category: 'Redirects',
           severity: 'high',
-          title: 'Redirect loop detected (' + loopEntries.length + ' hops)',
+          title: 'Redirect loop detected (' + uniqueLoopIds.length + ' hops)',
           explanation: 'A circular redirect sequence points back to an already-visited URL, causing ERR_TOO_MANY_REDIRECTS or authentication bounce loops.',
           recommendation: 'Inspect proxy/CDN rules, trailing-slash canonicalization, and SSO/session cookie conditions causing the redirect cycle.',
-          entryIndices: uniqueIndices(loopEntries),
-          count: loopEntries.length,
+          entryIndices: uniqueLoopIds,
+          count: uniqueLoopIds.length,
           examples: uniqueExamples(loopEntries, 5)
         });
       }
 
       if (longChainEntries.length) {
+        var uniqueChainIds = uniqueIndices(longChainEntries);
         findings.push({
           id: 'redirect-chains',
           category: 'Redirects',
           severity: 'medium',
-          title: 'Multi-hop redirect chain (' + longChainEntries.length + ' redirect entries)',
+          title: 'Multi-hop redirect chain (' + uniqueChainIds.length + ' redirect entries)',
           explanation: 'Chains of ' + thresholds.redirectChainMinHops + '+ redirects add serial network round-trips before the browser can fetch the final resource.',
           recommendation: 'Collapse intermediate hops (e.g., HTTP → apex → www → trailing slash) into a single direct redirect to the canonical URL.',
-          entryIndices: uniqueIndices(longChainEntries),
-          count: longChainEntries.length,
+          entryIndices: uniqueChainIds,
+          count: uniqueChainIds.length,
           examples: uniqueExamples(longChainEntries, 5)
         });
       }
@@ -645,6 +647,7 @@
       var byEndpoint = new Map();
       for (var i = 0; i < entries.length; i++) {
         var e = entries[i];
+        if (!e.startedMs || e.startedMs <= 0) continue;
         var key = e.method + ' ' + e.urlNoQuery;
         if (!byEndpoint.has(key)) byEndpoint.set(key, []);
         byEndpoint.get(key).push(e);
@@ -685,6 +688,7 @@
       var byPattern = new Map();
       for (var i = 0; i < entries.length; i++) {
         var e = entries[i];
+        if (!e.startedMs || e.startedMs <= 0) continue;
         if (e.resourceType !== 'xhr' && e.mimeType.indexOf('json') === -1) continue;
         var normPath = normalizeApiPath(e.pathname);
         if (normPath === e.pathname) continue; // Only patterns with parameterized IDs
@@ -724,6 +728,7 @@
       var byEndpoint = new Map();
       for (var i = 0; i < entries.length; i++) {
         var e = entries[i];
+        if (!e.startedMs || e.startedMs <= 0) continue;
         if (e.status !== 0 && e.status < 400) continue;
         var key = e.method + ' ' + e.urlNoQuery;
         if (!byEndpoint.has(key)) byEndpoint.set(key, []);
@@ -1285,7 +1290,9 @@
 
     // Sort findings by severity (high -> info), then count desc
     findings.sort(function (a, b) {
-      var sDiff = (SEVERITY_ORDER[a.severity] || 9) - (SEVERITY_ORDER[b.severity] || 9);
+      var rankA = SEVERITY_ORDER[a.severity] !== undefined ? SEVERITY_ORDER[a.severity] : 9;
+      var rankB = SEVERITY_ORDER[b.severity] !== undefined ? SEVERITY_ORDER[b.severity] : 9;
+      var sDiff = rankA - rankB;
       if (sDiff !== 0) return sDiff;
       return (b.count || 0) - (a.count || 0);
     });

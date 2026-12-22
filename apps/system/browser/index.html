@@ -664,9 +664,11 @@
 		const CLI_MODE = document.documentElement.classList.contains("cli-mode");
 		const vmParams = new URLSearchParams(window.location.search);
 		const CLI_VM_ID = vmParams.get("vmId") || "";
-		const CLI_VM_DB = vmParams.get("vmDb") || "";
+		const rawVmDb = vmParams.get("vmDb") || "";
+		const CLI_VM_DB = /^carnsi_vm_[a-z0-9_-]+$/i.test(rawVmDb) ? rawVmDb : "";
 		const CLI_VM_NAME = vmParams.get("vmName") || "";
 		const CLI_VM_PROFILE = vmParams.get("profile") || "v86-linux";
+		const TRUSTED_ORIGIN = window.location.origin === "null" ? "*" : window.location.origin;
 
 		function openPerVmDb(dbName) {
 			return new Promise((resolve, reject) => {
@@ -1071,8 +1073,9 @@
 				if (!cxReadFunc) {
 					return;
 				}
-				for (let i = 0; i < str.length; i++) {
-					cxReadFunc(str.charCodeAt(i));
+				const bytes = new TextEncoder().encode(str);
+				for (let i = 0; i < bytes.length; i++) {
+					cxReadFunc(bytes[i]);
 				}
 			});
 		}
@@ -1362,7 +1365,7 @@
 			if (window.parent && window.parent !== window) {
 				window.parent.postMessage(
 					{ type: "carnsi-vm-exit", vmId: CLI_VM_ID, stateBytes: stateBytes || 0 },
-					"*"
+					TRUSTED_ORIGIN
 				);
 			} else {
 				window.close();
@@ -1474,6 +1477,12 @@
 		}
 
 		window.addEventListener("message", async (e) => {
+			if (e.source !== window.parent) {
+				return;
+			}
+			if (window.location.origin !== "null" && e.origin !== window.location.origin) {
+				return;
+			}
 			const data = e && e.data;
 			if (!data || data.type !== "carnsi-vm-control" || data.cmd !== "save-and-stop") {
 				return;
@@ -1482,7 +1491,7 @@
 			if (window.parent && window.parent !== window) {
 				window.parent.postMessage(
 					{ type: "carnsi-vm-saved", vmId: CLI_VM_ID, stateBytes },
-					"*"
+					TRUSTED_ORIGIN
 				);
 			}
 		});

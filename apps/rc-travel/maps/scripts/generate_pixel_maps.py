@@ -18,8 +18,7 @@ import argparse
 import concurrent.futures
 import json
 import math
-import os
-import sys
+import re
 import time
 import urllib.request
 from pathlib import Path
@@ -327,12 +326,13 @@ def render_pixel_map(
 
 
 def safe_slug(s: str) -> str:
-    return "".join(ch.lower() if ch.isalnum() else "-" for ch in s).strip("-").replace("--", "-")
+    return re.sub(r"-+", "-", "".join(ch.lower() if ch.isalnum() else "-" for ch in s)).strip("-")
 
 
 def collect_regions(ne_path: Path):
     """Collect Canada (13), United States (50 states + DC + PR + VI + GU + AS + MP), Mexico (31 states + CDMX)."""
-    data = json.load(open(ne_path, encoding="utf-8"))
+    with open(ne_path, encoding="utf-8") as f:
+        data = json.load(f)
     ca, us, mx = [], [], []
     vi_geoms, as_geoms, mp_geoms = [], [], []
 

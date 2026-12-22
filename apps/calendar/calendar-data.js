@@ -56,8 +56,7 @@
       detail: String(ev.detail || '').trim()
     };
     list.push(item);
-    saveEvents(list);
-    return item;
+    return saveEvents(list) ? item : null;
   }
   function updateEvent(id, patch) {
     var list = loadEvents();
@@ -75,8 +74,7 @@
           location: patch.location !== undefined ? String(patch.location).trim() : cur.location,
           detail: patch.detail !== undefined ? String(patch.detail).trim() : cur.detail
         };
-        saveEvents(list);
-        return list[i];
+        return saveEvents(list) ? list[i] : null;
       }
     }
     return null;
@@ -85,8 +83,7 @@
     var list = loadEvents();
     var next = list.filter(function (x) { return x.id !== id; });
     if (next.length === list.length) return false;
-    saveEvents(next);
-    return true;
+    return saveEvents(next);
   }
 
   /* Provider: Calendar app user events */

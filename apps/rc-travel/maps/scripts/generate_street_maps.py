@@ -97,7 +97,7 @@ def fetch_tile(cache_dir: Path, source: str, z: int, x: int, y: int) -> Path:
                 data = resp.read()
             if len(data) < 200:
                 raise RuntimeError(f"Small response ({len(data)}B)")
-            tmp = dest.with_suffix(".tmp")
+            tmp = dest.with_name(dest.name + ".tmp")
             tmp.write_bytes(data)
             tmp.replace(dest)
             return dest
