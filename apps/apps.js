@@ -5940,6 +5940,7 @@
     'apps/calendar/calendar.css',
     'apps/calendar/calendar-data.js',
     'apps/calendar/calendar-day.js',
+    'apps/calendar/calendar-theme.js',
     'apps/calendar/index.html',
     'apps/dashboard-design/100_dashboard_designs.html',
     'apps/dashboard-design/llms.txt',

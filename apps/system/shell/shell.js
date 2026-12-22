@@ -43,6 +43,7 @@
     'apps/sitemap.xml',
     'apps/calendar/calendar-data.js',
     'apps/calendar/calendar-day.js',
+    'apps/calendar/calendar-theme.js',
     'apps/calendar/calendar.css',
     'apps/calendar/index.html',
     'apps/system/browser/coi-serviceworker.js',
