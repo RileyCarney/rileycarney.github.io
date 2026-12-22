@@ -1,6 +1,7 @@
 /* ==========================================================================
-   apps/system/app-manager/app-manager.js — Built-in App Manager UI
-   Install, inspect, launch, and uninstall .zip applications.
+   apps/system/app-manager/app-manager.js — Built-in Manager UI
+   Install, inspect, launch, uninstall .zip applications, and manage
+   encrypted user profiles (Export / Recovery / Import).
    ========================================================================== */
 (function (root) {
   'use strict';
@@ -43,7 +44,7 @@
     /* -- Tab Bar -- */
     const tabList = el('div', 'am-tabs');
     tabList.setAttribute('role', 'tablist');
-    tabList.setAttribute('aria-label', 'App Manager Sections');
+    tabList.setAttribute('aria-label', 'Manager Sections');
 
     const tabs = {};
     const panels = {};
@@ -51,7 +52,8 @@
     [
       { id: 'installed', label: 'Installed' },
       { id: 'install', label: 'Install (.zip)' },
-      { id: 'storage', label: 'Storage' }
+      { id: 'storage', label: 'Storage' },
+      { id: 'profile', label: 'Profile' }
     ].forEach(function (def) {
       const btn = el('button', 'am-tab', def.label);
       btn.type = 'button';
@@ -80,6 +82,7 @@
     bodyWrap.appendChild(panels.installed);
     bodyWrap.appendChild(panels.install);
     bodyWrap.appendChild(panels.storage);
+    bodyWrap.appendChild(panels.profile);
 
     rootEl.appendChild(tabList);
     rootEl.appendChild(banner);
@@ -137,6 +140,8 @@
         renderStorage();
       } else if (id === 'installed') {
         renderInstalled();
+      } else if (id === 'profile') {
+        renderProfile();
       }
     }
 
@@ -234,7 +239,7 @@
         hideBtn.setAttribute('aria-pressed', hidden ? 'true' : 'false');
         hideBtn.title = hidden
           ? 'Show this app elsewhere on the system'
-          : 'Hide this app everywhere except App Manager and Statistics';
+          : 'Hide this app everywhere except Manager and Statistics';
         hideBtn.addEventListener('click', async function () {
           const savedScroll = capturePanelScroll(panels.installed);
           hideBtn.disabled = true;
@@ -712,6 +717,258 @@
       panel.appendChild(dangerRow);
     }
 
+    /* ------------------------------------------------------------------------
+       Tab 4: Profile (Export / Recovery / Import)
+       ------------------------------------------------------------------------ */
+
+    function renderProfile() {
+      const panel = panels.profile;
+      panel.textContent = '';
+
+      const session = root.RCSession;
+      const profilesApi = root.RCProfiles;
+      const secureStore = root.RCSecureStore;
+      const loginUI = root.RCLoginUI;
+
+      if (!session || !profilesApi) {
+        panel.appendChild(el('div', 'apps-empty mono', 'Profile module unavailable.'));
+        return;
+      }
+
+      const user = session.getCurrentUser();
+      if (!user) {
+        const box = el('div', 'retro-inset am-profile-section');
+        box.appendChild(el('h3', null, 'Profile'));
+        box.appendChild(el('p', 'am-profile-note', 'Sign in to export, import, or manage an encrypted user profile.'));
+        const row = el('div', 'am-profile-row');
+        const signBtn = el('button', 'retro-btn', 'Sign In...');
+        signBtn.type = 'button';
+        signBtn.addEventListener('click', async function () {
+          if (loginUI) {
+            const ok = await loginUI.requireAuthModal({ appTitle: 'Manager — Profile' });
+            if (ok && !destroyed) renderProfile();
+          }
+        });
+        row.appendChild(signBtn);
+        box.appendChild(row);
+        panel.appendChild(box);
+        return;
+      }
+
+      // Summary card
+      const infoCard = el('div', 'retro-inset am-profile-section');
+      infoCard.appendChild(el('h3', null, 'Active Profile'));
+      const stats = el('div', 'am-profile-grid');
+      [
+        { label: 'Username', value: user.username },
+        { label: 'Created', value: user.createdAt ? user.createdAt.slice(0, 10) : '--' },
+        { label: 'KDF / Encryption', value: Number(user.iterations || 600000).toLocaleString() + ' PBKDF2 + ML-KEM-512' },
+        { label: 'Last Export', value: user.lastExportAt ? user.lastExportAt.slice(0, 10) : 'Never' }
+      ].forEach(function (s) {
+        const c = el('div', 'retro-inset am-stat-card');
+        c.appendChild(el('div', 'kpi-label', s.label));
+        c.appendChild(el('div', 'kpi-value mono', s.value));
+        stats.appendChild(c);
+      });
+      infoCard.appendChild(stats);
+
+      const quickRow = el('div', 'am-profile-row');
+      const chpwBtn = el('button', 'retro-btn retro-btn-sm', 'Change Password');
+      chpwBtn.type = 'button';
+      chpwBtn.addEventListener('click', function () {
+        if (loginUI) loginUI.showChangePasswordModal();
+      });
+      const lockBtn = el('button', 'retro-btn retro-btn-sm', 'Lock');
+      lockBtn.type = 'button';
+      lockBtn.addEventListener('click', function () {
+        session.lock('manual');
+        if (!destroyed) renderProfile();
+      });
+      const logoutBtn = el('button', 'retro-btn retro-btn-sm', 'Sign Out');
+      logoutBtn.type = 'button';
+      logoutBtn.addEventListener('click', function () {
+        session.logout();
+        if (!destroyed) renderProfile();
+      });
+      const delBtn = el('button', 'retro-btn retro-btn-sm am-danger-btn', 'Delete Profile');
+      delBtn.type = 'button';
+      delBtn.addEventListener('click', async function () {
+        if (loginUI) {
+          const deleted = await loginUI.showDeleteProfileModal();
+          if (deleted && !destroyed) renderProfile();
+        }
+      });
+      quickRow.appendChild(chpwBtn);
+      quickRow.appendChild(lockBtn);
+      quickRow.appendChild(logoutBtn);
+      quickRow.appendChild(delBtn);
+      infoCard.appendChild(quickRow);
+      panel.appendChild(infoCard);
+
+      // Export / Recovery File section
+      const exportCard = el('div', 'retro-inset am-profile-section');
+      exportCard.appendChild(el('h3', null, 'Export Profile / Download Recovery File'));
+      exportCard.appendChild(el('p', 'am-profile-note',
+        'Exports your encrypted vault and all encrypted records into a single .rcprofile file. ' +
+        'No plaintext leaves the browser. Re-enter your password to confirm identity.'
+      ));
+      const expRow = el('div', 'am-profile-row');
+      const expPw = document.createElement('input');
+      expPw.type = 'password';
+      expPw.className = 'rc-auth-input';
+      expPw.placeholder = 'Confirm password';
+      expPw.autocomplete = 'current-password';
+      expPw.setAttribute('aria-label', 'Confirm password for profile export');
+      const expBtn = el('button', 'retro-btn', 'Export Profile (.rcprofile)');
+      expBtn.type = 'button';
+      const expRecBtn = el('button', 'retro-btn', 'Download Recovery File');
+      expRecBtn.type = 'button';
+
+      async function runExport(btn) {
+        if (!expPw.value) {
+          setBanner('Enter your password to export your profile.', 'error');
+          expPw.focus();
+          return;
+        }
+        btn.disabled = true;
+        try {
+          const res = await profilesApi.exportProfileBundle({
+            username: user.username,
+            password: expPw.value,
+            collectUserDataFn: function (uid) {
+              return secureStore ? secureStore.collectEncryptedUserData(uid) : Promise.resolve({ localStorage: {}, indexedDB: {} });
+            }
+          });
+          expPw.value = '';
+          if (loginUI && typeof loginUI.triggerDownload === 'function') {
+            loginUI.triggerDownload(res.filename, res.text);
+          } else {
+            const blob = new Blob([res.text], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url; a.download = res.filename;
+            document.body.appendChild(a); a.click(); a.remove();
+            setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+          }
+          session.refreshProfileMetadata();
+          setBanner('Exported ' + res.filename + ' (' + res.keyCount + ' key(s), ' + res.dbCount + ' DB(s)).', 'info');
+          if (!destroyed) renderProfile();
+        } catch (err) {
+          expPw.value = '';
+          setBanner('Export failed: ' + (err && err.message ? err.message : String(err)), 'error');
+        } finally {
+          btn.disabled = false;
+        }
+      }
+
+      expBtn.addEventListener('click', function () { runExport(expBtn); });
+      expRecBtn.addEventListener('click', function () { runExport(expRecBtn); });
+      expRow.appendChild(expPw);
+      expRow.appendChild(expBtn);
+      expRow.appendChild(expRecBtn);
+      exportCard.appendChild(expRow);
+      panel.appendChild(exportCard);
+
+      // Import section
+      const importCard = el('div', 'retro-inset am-profile-section');
+      importCard.appendChild(el('h3', null, 'Import Profile'));
+      importCard.appendChild(el('p', 'am-profile-note',
+        'Validates file integrity and checks the profile password before writing any data.'
+      ));
+
+      const fileInput = document.createElement('input');
+      fileInput.type = 'file';
+      fileInput.accept = '.rcprofile,.json,application/json';
+      fileInput.setAttribute('aria-label', 'Select .rcprofile file to import');
+
+      const impPw = document.createElement('input');
+      impPw.type = 'password';
+      impPw.className = 'rc-auth-input';
+      impPw.placeholder = 'Profile file password';
+      impPw.autocomplete = 'current-password';
+      impPw.setAttribute('aria-label', 'Password for imported profile file');
+
+      const modeSelect = document.createElement('select');
+      modeSelect.className = 'rc-auth-input';
+      modeSelect.setAttribute('aria-label', 'Conflict handling');
+      [
+        { value: 'create', label: 'Fail if username exists' },
+        { value: 'rename', label: 'Import as new name' },
+        { value: 'replace', label: 'Replace existing' }
+      ].forEach(function (o) {
+        const opt = document.createElement('option');
+        opt.value = o.value;
+        opt.textContent = o.label;
+        modeSelect.appendChild(opt);
+      });
+
+      const newNameInput = document.createElement('input');
+      newNameInput.type = 'text';
+      newNameInput.className = 'rc-auth-input';
+      newNameInput.placeholder = 'New username (if renaming)';
+      newNameInput.hidden = true;
+      modeSelect.addEventListener('change', function () {
+        newNameInput.hidden = modeSelect.value !== 'rename';
+      });
+
+      const impBtn = el('button', 'retro-btn', 'Import Profile');
+      impBtn.type = 'button';
+
+      impBtn.addEventListener('click', async function () {
+        const file = fileInput.files && fileInput.files[0];
+        if (!file) {
+          setBanner('Choose a .rcprofile file first.', 'error');
+          return;
+        }
+        if (!impPw.value) {
+          setBanner('Enter the password for the profile file.', 'error');
+          impPw.focus();
+          return;
+        }
+        const mode = modeSelect.value;
+        if (mode === 'replace' && !window.confirm('Replace the existing profile with data from this file?')) {
+          return;
+        }
+        impBtn.disabled = true;
+        try {
+          const text = await file.text();
+          const res = await profilesApi.importProfileBundle({
+            bundleText: text,
+            password: impPw.value,
+            mode: mode,
+            targetUsernameOverride: mode === 'rename' ? newNameInput.value : undefined,
+            writeUserDataFn: function (uid, data) {
+              return secureStore ? secureStore.writeEncryptedUserData(uid, data) : Promise.resolve({ importedKeys: 0, importedDbs: 0 });
+            }
+          });
+          impPw.value = '';
+          fileInput.value = '';
+          setBanner(
+            'Imported profile "' + res.profile.username + '" (' +
+            res.importedKeys + ' key(s), ' + res.importedDbs + ' DB(s)).',
+            'info'
+          );
+          if (!destroyed) renderProfile();
+        } catch (err) {
+          impPw.value = '';
+          setBanner('Import failed: ' + (err && err.message ? err.message : String(err)), 'error');
+        } finally {
+          impBtn.disabled = false;
+        }
+      });
+
+      const impRow1 = el('div', 'am-profile-row');
+      impRow1.appendChild(fileInput);
+      const impRow2 = el('div', 'am-profile-row');
+      impRow2.appendChild(impPw);
+      impRow2.appendChild(modeSelect);
+      impRow2.appendChild(newNameInput);
+      impRow2.appendChild(impBtn);
+      importCard.appendChild(impRow1);
+      importCard.appendChild(impRow2);
+      panel.appendChild(importCard);
+    }
+
     // Initial render
     setTab('installed');
 
@@ -721,6 +978,7 @@
         if (destroyed) return;
         if (activeTab === 'installed') renderInstalled();
         else if (activeTab === 'storage') renderStorage();
+        else if (activeTab === 'profile') renderProfile();
       },
       destroy: function () {
         destroyed = true;

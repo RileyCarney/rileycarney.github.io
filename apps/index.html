@@ -25,6 +25,7 @@
   />
   <link rel="stylesheet" href="apps.css?v=ctx1" />
   <link rel="stylesheet" href="calendar/calendar.css" />
+  <link rel="stylesheet" href="system/auth/login.css" />
 </head>
 <body class="is-apps-loading">
   <a href="#apps-grid" class="skip-link">Skip to applications</a>
@@ -131,8 +132,8 @@
       id="desktop-icon-app-manager"
       class="desktop-icon"
       type="button"
-      title="Open App Manager"
-      aria-label="Open App Manager"
+      title="Open Manager"
+      aria-label="Open Manager"
     >
       <span class="desktop-icon-art" aria-hidden="true">
         <svg viewBox="0 0 16 16" width="32" height="32" shape-rendering="crispEdges">
@@ -145,7 +146,7 @@
           <rect x="7" y="9" width="2" height="1" fill="var(--d-surface)" />
         </svg>
       </span>
-      <span class="desktop-icon-label">App Manager</span>
+      <span class="desktop-icon-label">Manager</span>
     </button>
   </div>
   <div id="desktop-app-icons" class="desktop-icons desktop-icons-bottom-right" aria-label="Desktop Applications"></div>
@@ -197,7 +198,7 @@
               </button>
               <div id="menu-file" class="menu-dropdown" role="menu" hidden>
                 <button type="button" class="menu-action" role="menuitem" data-action="rescan-fresh">Force Refresh</button>
-                <button type="button" class="menu-action" role="menuitem" data-action="open-app-manager">App Manager...</button>
+                <button type="button" class="menu-action" role="menuitem" data-action="open-app-manager">Manager...</button>
                 <div class="menu-submenu-wrap">
                   <button
                     type="button"
@@ -587,9 +588,13 @@
         </button>
         <div id="mobile-settings-menu" class="menu-dropdown mobile-settings-menu" role="menu" hidden>
           <button type="button" class="menu-action" role="menuitem" data-action="rescan-fresh">Force Refresh</button>
-          <button type="button" class="menu-action" role="menuitem" data-action="open-app-manager">App Manager</button>
+          <button type="button" class="menu-action" role="menuitem" data-action="open-app-manager">Manager</button>
           <button type="button" class="menu-action" role="menuitem" data-action="toggle-palette">Styles</button>
           <button type="button" class="menu-action" role="menuitem" data-action="toggle-about">About</button>
+          <hr class="menu-sep" />
+          <button type="button" id="mobile-auth-signin" class="menu-action" role="menuitem">Sign In...</button>
+          <button type="button" id="mobile-auth-lock" class="menu-action" role="menuitem" hidden>Lock Session</button>
+          <button type="button" id="mobile-auth-logout" class="menu-action" role="menuitem" hidden>Sign Out</button>
           <hr class="menu-sep" />
           <a class="menu-action" role="menuitem" href="../">Exit</a>
         </div>
@@ -621,7 +626,7 @@
         </svg>
       </button>
       <div id="taskbar-shell-menu" class="menu-dropdown taskbar-shell-menu" role="menu" hidden>
-        <button type="button" id="taskbar-open-app-manager" class="menu-action" role="menuitem">App Manager</button>
+        <button type="button" id="taskbar-open-app-manager" class="menu-action" role="menuitem">Manager</button>
         <div id="left-apps-launcher" class="menu-submenu-wrap left-apps-launcher">
           <button
             type="button"
@@ -638,6 +643,12 @@
           <div id="left-apps-groups" class="menu-dropdown menu-submenu left-apps-groups" role="menu" aria-label="Application groupings" hidden></div>
         </div>
         <button type="button" id="taskbar-open-shell" class="menu-action" role="menuitem">Shell</button>
+        <hr class="menu-sep" />
+        <div id="taskbar-auth-status" class="menu-empty mono">Guest</div>
+        <button type="button" id="taskbar-auth-signin" class="menu-action" role="menuitem">Sign In...</button>
+        <button type="button" id="taskbar-auth-chpw" class="menu-action" role="menuitem" hidden>Change Password...</button>
+        <button type="button" id="taskbar-auth-lock" class="menu-action" role="menuitem" hidden>Lock</button>
+        <button type="button" id="taskbar-auth-logout" class="menu-action" role="menuitem" hidden>Sign Out</button>
         <hr class="menu-sep" />
         <a class="menu-action" role="menuitem" href="../">Exit</a>
       </div>
@@ -867,12 +878,14 @@
     </div>
   </noscript>
 
-  <script src="../js/loader.js" defer></script>
-  <script src="app-store.js" defer></script>
-  <script src="app-loader.js" defer></script>
-  <script src="system/app-manager/app-manager.js" defer></script>
-  <script src="apps.js" defer></script>
-  <script src="calendar/calendar-data.js"></script>
-<script src="ui-extras.js"></script>
+  <script src="system/crypto/rccrypto.js" defer></script>
+  <script src="system/crypto/mlkem512.js" defer></script>
+  <script src="system/crypto/vault-core.js" defer></script>
+  <script src="system/auth/protected-apps.js" defer></script>
+  <script src="system/auth/secure-storage.js" defer></script>
+  <script src="system/auth/profiles.js" defer></script>
+  <script src="system/auth/session.js" defer></script>
+  <script src="system/auth/login-ui.js" defer></script>
+  <script src="system/auth/boot.js" defer></script>
 </body>
 </html>

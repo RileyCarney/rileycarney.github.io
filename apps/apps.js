@@ -1120,7 +1120,7 @@
     statistics: 'Statistics',
     'activity-monitor': 'Activity Monitor',
     'linux-shell': 'Shell',
-    'app-manager': 'App Manager'
+    'app-manager': 'Manager'
   };
   const appStats = Object.create(null);
   const statsListeners = new Set();
@@ -2173,7 +2173,7 @@
       emptyEl.textContent = unhiddenApps.length === 0
         ? (state.apps.length === 0
           ? 'No applications discovered under ./apps/.'
-          : 'All applications are hidden. Unhide them in App Manager.')
+          : 'All applications are hidden. Unhide them in Manager.')
         : 'No applications match filter "' + state.filterText + '".';
       emptyEl.hidden = false;
     } else {
@@ -2716,8 +2716,8 @@
     amTile.type = 'button';
     amTile.className = 'mobile-app-tile phone-sim-tile';
     amTile.setAttribute('role', 'listitem');
-    amTile.title = 'Open App Manager';
-    amTile.setAttribute('aria-label', 'Open App Manager');
+    amTile.title = 'Open Manager';
+    amTile.setAttribute('aria-label', 'Open Manager');
 
     const amIconBox = document.createElement('span');
     amIconBox.className = 'mobile-app-icon';
@@ -2725,7 +2725,7 @@
 
     const amLabel = document.createElement('span');
     amLabel.className = 'mobile-app-label';
-    amLabel.textContent = 'App Manager';
+    amLabel.textContent = 'Manager';
 
     amTile.appendChild(amIconBox);
     amTile.appendChild(amLabel);
@@ -4029,56 +4029,82 @@
     addLog('Opened ' + app.title + ' window');
   }
 
+  function isAppAuthRequired(slug) {
+    return Boolean(
+      window.RCProtectedApps &&
+      typeof window.RCProtectedApps.isProtectedApp === 'function' &&
+      window.RCProtectedApps.isProtectedApp(slug) &&
+      window.RCSession &&
+      !window.RCSession.isAuthenticated()
+    );
+  }
+
+  function promptAuthThen(slug, title, callback) {
+    if (!isAppAuthRequired(slug)) {
+      callback();
+      return;
+    }
+    if (window.RCLoginUI && typeof window.RCLoginUI.requireAuthModal === 'function') {
+      window.RCLoginUI.requireAuthModal({ appTitle: title || slug }).then(function (ok) {
+        if (ok) callback();
+      });
+    }
+  }
+
   function openAppWindow(slug, options) {
     const app = state.apps.find(function (a) { return a.slug === slug; });
     if (!app) return;
-    recordAppUse(app.slug);
-    state.selectedSlug = app.slug;
-    renderTable();
-    renderInspector();
-    renderDesktopAppIcons();
-    openDesktopWindow(app, app.slug, options);
+    promptAuthThen(app.slug, app.title || app.slug, function () {
+      recordAppUse(app.slug);
+      state.selectedSlug = app.slug;
+      renderTable();
+      renderInspector();
+      renderDesktopAppIcons();
+      openDesktopWindow(app, app.slug, options);
+    });
   }
 
   function openCalendarApp(dateKey) {
-    const validDate = (typeof dateKey === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dateKey)) ? dateKey : '';
-    const existing = openAppWindows.get('calendar');
-    if (existing) {
-      if (existing.isMinimized) {
-        existing.setMinimized(false);
-      }
-      focusWindow('calendar');
-      if (validDate && existing.iframe) {
-        const baseUrl = ((existing.app && existing.app.url) || './calendar/index.html').split('?')[0];
-        let isLoaded = false;
-        try {
-          isLoaded = Boolean(
-            existing.iframe.getAttribute('src') &&
-            existing.iframe.contentDocument &&
-            existing.iframe.contentDocument.readyState === 'complete' &&
-            existing.iframe.contentWindow
-          );
-        } catch (_err) {
-          isLoaded = false;
+    promptAuthThen('calendar', 'Calendar', function () {
+      const validDate = (typeof dateKey === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dateKey)) ? dateKey : '';
+      const existing = openAppWindows.get('calendar');
+      if (existing) {
+        if (existing.isMinimized) {
+          existing.setMinimized(false);
         }
-        if (isLoaded) {
-          const targetOrigin = (window.location.protocol === 'file:' || !window.location.origin || window.location.origin === 'null') ? '*' : window.location.origin;
-          existing.iframe.contentWindow.postMessage({ type: 'carnsi:calendar-set-date', date: validDate }, targetOrigin);
-        } else {
-          existing.iframe.src = baseUrl + '?date=' + encodeURIComponent(validDate);
+        focusWindow('calendar');
+        if (validDate && existing.iframe) {
+          const baseUrl = ((existing.app && existing.app.url) || './calendar/index.html').split('?')[0];
+          let isLoaded = false;
+          try {
+            isLoaded = Boolean(
+              existing.iframe.getAttribute('src') &&
+              existing.iframe.contentDocument &&
+              existing.iframe.contentDocument.readyState === 'complete' &&
+              existing.iframe.contentWindow
+            );
+          } catch (_err) {
+            isLoaded = false;
+          }
+          if (isLoaded) {
+            const targetOrigin = (window.location.protocol === 'file:' || !window.location.origin || window.location.origin === 'null') ? '*' : window.location.origin;
+            existing.iframe.contentWindow.postMessage({ type: 'carnsi:calendar-set-date', date: validDate }, targetOrigin);
+          } else {
+            existing.iframe.src = baseUrl + '?date=' + encodeURIComponent(validDate);
+          }
         }
+        return;
       }
-      return;
-    }
 
-    const app = state.apps.find(function (a) { return a.slug === 'calendar'; });
-    const baseUrl = ((app && app.url) || './calendar/index.html').split('?')[0];
-    const targetUrl = validDate ? baseUrl + '?date=' + encodeURIComponent(validDate) : baseUrl;
-    if (app) {
-      openAppWindow('calendar', { urlOverride: targetUrl });
-    } else {
-      openDesktopWindow({ slug: 'calendar', title: 'Calendar', url: baseUrl, entry: 'index.html' }, 'calendar', { urlOverride: targetUrl });
-    }
+      const app = state.apps.find(function (a) { return a.slug === 'calendar'; });
+      const baseUrl = ((app && app.url) || './calendar/index.html').split('?')[0];
+      const targetUrl = validDate ? baseUrl + '?date=' + encodeURIComponent(validDate) : baseUrl;
+      if (app) {
+        openAppWindow('calendar', { urlOverride: targetUrl });
+      } else {
+        openDesktopWindow({ slug: 'calendar', title: 'Calendar', url: baseUrl, entry: 'index.html' }, 'calendar', { urlOverride: targetUrl });
+      }
+    });
   }
 
   function sanitizeSitePath(rawPath) {
@@ -7118,6 +7144,10 @@
 
   async function openVmWindow(vm) {
     const windowKey = 'vm:' + vm.id;
+    if (isAppAuthRequired(windowKey)) {
+      const ok = window.RCLoginUI ? await window.RCLoginUI.requireAuthModal({ appTitle: 'VM: ' + vm.name }) : false;
+      if (!ok) return;
+    }
     const url =
       './system/browser/index.html?mode=cli' +
       '&vmId=' + encodeURIComponent(vm.id) +
@@ -9712,62 +9742,64 @@
   }
 
   function openMobileAppManagerOverlay() {
-    recordAppUse('app-manager');
-    const screen = document.getElementById('mobile-app-screen');
-    if (!screen) return;
+    promptAuthThen('app-manager', 'Manager', function () {
+      recordAppUse('app-manager');
+      const screen = document.getElementById('mobile-app-screen');
+      if (!screen) return;
 
-    if (!mobileAppManagerOverlayEl) {
-      mobileAppManagerOverlayEl = document.createElement('div');
-      mobileAppManagerOverlayEl.id = 'mobile-app-manager-overlay';
-      mobileAppManagerOverlayEl.className = 'mobile-stats-overlay';
-      mobileAppManagerOverlayEl.setAttribute('role', 'dialog');
-      mobileAppManagerOverlayEl.setAttribute('aria-label', 'App Manager');
+      if (!mobileAppManagerOverlayEl) {
+        mobileAppManagerOverlayEl = document.createElement('div');
+        mobileAppManagerOverlayEl.id = 'mobile-app-manager-overlay';
+        mobileAppManagerOverlayEl.className = 'mobile-stats-overlay';
+        mobileAppManagerOverlayEl.setAttribute('role', 'dialog');
+        mobileAppManagerOverlayEl.setAttribute('aria-label', 'Manager');
 
-      const header = document.createElement('header');
-      header.className = 'mobile-status-bar mobile-stats-header';
+        const header = document.createElement('header');
+        header.className = 'mobile-status-bar mobile-stats-header';
 
-      const left = document.createElement('div');
-      left.className = 'mobile-status-left';
-      left.appendChild(createAppIconSvg('app-manager', 14));
-      const title = document.createElement('span');
-      title.className = 'mobile-status-title';
-      title.textContent = 'App Manager';
-      left.appendChild(title);
+        const left = document.createElement('div');
+        left.className = 'mobile-status-left';
+        left.appendChild(createAppIconSvg('app-manager', 14));
+        const title = document.createElement('span');
+        title.className = 'mobile-status-title';
+        title.textContent = 'Manager';
+        left.appendChild(title);
 
-      const backBtn = document.createElement('button');
-      backBtn.type = 'button';
-      backBtn.className = 'mobile-dock-btn mobile-stats-back-btn';
-      backBtn.textContent = 'Home';
-      backBtn.addEventListener('click', closeMobileAppManagerOverlay);
+        const backBtn = document.createElement('button');
+        backBtn.type = 'button';
+        backBtn.className = 'mobile-dock-btn mobile-stats-back-btn';
+        backBtn.textContent = 'Home';
+        backBtn.addEventListener('click', closeMobileAppManagerOverlay);
 
-      header.appendChild(left);
-      header.appendChild(backBtn);
+        header.appendChild(left);
+        header.appendChild(backBtn);
 
-      const body = document.createElement('div');
-      body.className = 'mobile-stats-body app-manager-win-body';
+        const body = document.createElement('div');
+        body.className = 'mobile-stats-body app-manager-win-body';
 
-      mobileAppManagerOverlayEl.appendChild(header);
-      mobileAppManagerOverlayEl.appendChild(body);
-      screen.appendChild(mobileAppManagerOverlayEl);
-    }
-
-    const body = mobileAppManagerOverlayEl.querySelector('.mobile-stats-body');
-    if (body) {
-      body.textContent = '';
-      if (mobileAppManagerViewCtrl) mobileAppManagerViewCtrl.destroy();
-      const viewCtrl = buildAppManagerView();
-      if (!viewCtrl) {
-        const msg = document.createElement('div');
-        msg.className = 'apps-empty mono';
-        msg.textContent = 'App Manager UI module failed to load.';
-        body.appendChild(msg);
-      } else {
-        mobileAppManagerViewCtrl = viewCtrl;
-        activeAppManagerCtrl = viewCtrl;
-        body.appendChild(viewCtrl.el);
+        mobileAppManagerOverlayEl.appendChild(header);
+        mobileAppManagerOverlayEl.appendChild(body);
+        screen.appendChild(mobileAppManagerOverlayEl);
       }
-    }
-    mobileAppManagerOverlayEl.hidden = false;
+
+      const body = mobileAppManagerOverlayEl.querySelector('.mobile-stats-body');
+      if (body) {
+        body.textContent = '';
+        if (mobileAppManagerViewCtrl) mobileAppManagerViewCtrl.destroy();
+        const viewCtrl = buildAppManagerView();
+        if (!viewCtrl) {
+          const msg = document.createElement('div');
+          msg.className = 'apps-empty mono';
+          msg.textContent = 'Manager UI module failed to load.';
+          body.appendChild(msg);
+        } else {
+          mobileAppManagerViewCtrl = viewCtrl;
+          activeAppManagerCtrl = viewCtrl;
+          body.appendChild(viewCtrl.el);
+        }
+      }
+      mobileAppManagerOverlayEl.hidden = false;
+    });
   }
 
   function isMobileViewport() {
@@ -9779,52 +9811,54 @@
       openMobileAppManagerOverlay();
       return;
     }
-    recordAppUse('app-manager');
-    let viewCtrl = null;
+    promptAuthThen('app-manager', 'Manager', function () {
+      recordAppUse('app-manager');
+      let viewCtrl = null;
 
-    openDesktopWindow(
-      {
-        slug: 'app-manager',
-        title: 'App Manager'
-      },
-      'app-manager',
-      {
-        width: 780,
-        height: 560,
-        hideOpenTab: true,
-        pushUpFrom: pushUpFrom || null,
-        onForceRefresh: function () {
-          if (viewCtrl) viewCtrl.refresh();
+      openDesktopWindow(
+        {
+          slug: 'app-manager',
+          title: 'Manager'
         },
-        onReopen: function () {
-          if (viewCtrl) viewCtrl.refresh();
-        },
-        onClose: function () {
-          if (viewCtrl) {
-            viewCtrl.destroy();
-            if (activeAppManagerCtrl === viewCtrl) {
+        'app-manager',
+        {
+          width: 780,
+          height: 560,
+          hideOpenTab: true,
+          pushUpFrom: pushUpFrom || null,
+          onForceRefresh: function () {
+            if (viewCtrl) viewCtrl.refresh();
+          },
+          onReopen: function () {
+            if (viewCtrl) viewCtrl.refresh();
+          },
+          onClose: function () {
+            if (viewCtrl) {
+              viewCtrl.destroy();
+              if (activeAppManagerCtrl === viewCtrl) {
+                activeAppManagerCtrl = null;
+              }
+              viewCtrl = null;
+            } else {
               activeAppManagerCtrl = null;
             }
-            viewCtrl = null;
-          } else {
-            activeAppManagerCtrl = null;
+          },
+          buildBody: function (body) {
+            body.classList.add('app-manager-win-body');
+            viewCtrl = buildAppManagerView();
+            if (!viewCtrl) {
+              const msg = document.createElement('div');
+              msg.className = 'apps-empty mono';
+              msg.textContent = 'Manager UI module failed to load.';
+              body.appendChild(msg);
+              return;
+            }
+            activeAppManagerCtrl = viewCtrl;
+            body.appendChild(viewCtrl.el);
           }
-        },
-        buildBody: function (body) {
-          body.classList.add('app-manager-win-body');
-          viewCtrl = buildAppManagerView();
-          if (!viewCtrl) {
-            const msg = document.createElement('div');
-            msg.className = 'apps-empty mono';
-            msg.textContent = 'App Manager UI module failed to load.';
-            body.appendChild(msg);
-            return;
-          }
-          activeAppManagerCtrl = viewCtrl;
-          body.appendChild(viewCtrl.el);
         }
-      }
-    );
+      );
+    });
   }
 
   function openStatisticsWindow(pushUpFrom) {
@@ -14560,7 +14594,7 @@
     });
   }
 
-  document.addEventListener('DOMContentLoaded', function () {
+  function bootDesktopHub() {
     if (dom.contextMenu) {
       let contextTargetSlug = null;
       let contextTargetEl = null;
@@ -14746,6 +14780,93 @@
         if (activeAppManagerCtrl) activeAppManagerCtrl.refresh();
       });
     });
+
+    function syncAuthMenuUI() {
+      const user = window.RCSession ? window.RCSession.getCurrentUser() : null;
+      const statusEl = document.getElementById('taskbar-auth-status');
+      const tbSignIn = document.getElementById('taskbar-auth-signin');
+      const tbChpw = document.getElementById('taskbar-auth-chpw');
+      const tbLock = document.getElementById('taskbar-auth-lock');
+      const tbLogout = document.getElementById('taskbar-auth-logout');
+      const mbSignIn = document.getElementById('mobile-auth-signin');
+      const mbLock = document.getElementById('mobile-auth-lock');
+      const mbLogout = document.getElementById('mobile-auth-logout');
+      if (statusEl) statusEl.textContent = user ? ('Signed in: ' + user.username) : 'Guest';
+      if (tbSignIn) tbSignIn.hidden = Boolean(user);
+      if (tbChpw) tbChpw.hidden = !user;
+      if (tbLock) tbLock.hidden = !user;
+      if (tbLogout) tbLogout.hidden = !user;
+      if (mbSignIn) mbSignIn.hidden = Boolean(user);
+      if (mbLock) mbLock.hidden = !user;
+      if (mbLogout) mbLogout.hidden = !user;
+    }
+
+    function wireAuthButton(id, handler) {
+      const btn = document.getElementById(id);
+      if (btn) {
+        btn.addEventListener('click', function () {
+          closeAllMenus();
+          handler();
+        });
+      }
+    }
+    wireAuthButton('taskbar-auth-signin', function () {
+      if (window.RCLoginUI) window.RCLoginUI.requireAuthModal({ appTitle: 'carn.si/apps' });
+    });
+    wireAuthButton('taskbar-auth-chpw', function () {
+      if (window.RCLoginUI) window.RCLoginUI.showChangePasswordModal();
+    });
+    wireAuthButton('taskbar-auth-lock', function () {
+      if (window.RCSession) window.RCSession.lock('manual');
+    });
+    wireAuthButton('taskbar-auth-logout', function () {
+      if (window.RCSession) window.RCSession.logout();
+    });
+    wireAuthButton('mobile-auth-signin', function () {
+      if (window.RCLoginUI) window.RCLoginUI.requireAuthModal({ appTitle: 'carn.si/apps' });
+    });
+    wireAuthButton('mobile-auth-lock', function () {
+      if (window.RCSession) window.RCSession.lock('manual');
+    });
+    wireAuthButton('mobile-auth-logout', function () {
+      if (window.RCSession) window.RCSession.logout();
+    });
+
+    window.addEventListener('carnsi:auth-changed', function (ev) {
+      const detail = ev && ev.detail;
+      syncAuthMenuUI();
+      if (detail && detail.authenticated) {
+        loadCustomStyles();
+        loadSavedPalette();
+        loadSavedMobilePalette();
+        loadAppStats();
+        loadActivityDb();
+        loadAppUses();
+        loadHiddenApps();
+        renderTable();
+        renderDesktopAppIcons();
+        renderLeftAppsLauncher();
+        if (activeAppManagerCtrl) activeAppManagerCtrl.refresh();
+      } else {
+        // Close open protected app windows when locked or signed out
+        const toClose = [];
+        openAppWindows.forEach(function (win, key) {
+          const slug = (win && win.app && win.app.slug) || key;
+          if (
+            window.RCProtectedApps &&
+            (window.RCProtectedApps.isProtectedApp(slug) || window.RCProtectedApps.isProtectedApp(key))
+          ) {
+            toClose.push(win);
+          }
+        });
+        toClose.forEach(function (win) {
+          if (win && typeof win.closeWindow === 'function') win.closeWindow();
+        });
+        if (mobileAppManagerOverlayEl) mobileAppManagerOverlayEl.hidden = true;
+      }
+    });
+    syncAuthMenuUI();
+
     startAppStatsTracking();
     startActivityMonitoring();
     syncTaskbarWindows();
@@ -14756,5 +14877,11 @@
     addLog('APPS.EXE initialized on ' + (window.location.origin || 'local'));
     scanApplications(false);
     playInitialTabHopAnimation();
-  });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bootDesktopHub);
+  } else {
+    bootDesktopHub();
+  }
 })();

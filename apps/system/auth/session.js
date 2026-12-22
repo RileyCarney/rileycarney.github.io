@@ -1,0 +1,208 @@
+/* ==========================================================================
+   apps/system/auth/session.js
+   In-memory session manager. Holds ML-KEM-512 ek/dk strictly inside a
+   private closure — never exposed on window, storage, or DOM.
+   Zeroes key buffers on lock, logout, or pagehide, and enforces idle lock.
+   ========================================================================== */
+(function (root, factory) {
+  'use strict';
+  const vc = (root && root.RCVaultCore) || (typeof require === 'function' ? require('../crypto/vault-core.js') : null);
+  const pr = (root && root.RCProfiles) || (typeof require === 'function' ? require('./profiles.js') : null);
+  if (!vc || !pr) {
+    throw new Error('RCVaultCore and RCProfiles must load before session.js');
+  }
+  const api = factory(vc, pr, root);
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = api;
+  }
+  if (root) {
+    root.RCSession = api;
+  }
+})(typeof window !== 'undefined' ? window : globalThis, function (RCVaultCore, RCProfiles, root) {
+  'use strict';
+
+  const DEFAULT_IDLE_MINUTES = 15;
+  let _ek = null;
+  let _dk = null;
+  let _profile = null;
+  let _idleMinutes = DEFAULT_IDLE_MINUTES;
+  let _idleTimer = null;
+  let _activityBound = false;
+  const _listeners = new Set();
+
+  function cloneProfile() {
+    return _profile ? Object.assign({}, _profile) : null;
+  }
+
+  function emit(reason) {
+    const detail = {
+      authenticated: isAuthenticated(),
+      user: cloneProfile(),
+      reason: reason || 'change'
+    };
+    _listeners.forEach(function (fn) {
+      try { fn(detail); } catch (_e) { /* ignore listener errors */ }
+    });
+    if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
+      try {
+        window.dispatchEvent(new CustomEvent('carnsi:auth-changed', { detail: detail }));
+      } catch (_e) { /* ignore */ }
+    }
+  }
+
+  function clearIdleTimer() {
+    if (_idleTimer != null) {
+      clearTimeout(_idleTimer);
+      _idleTimer = null;
+    }
+  }
+
+  function resetIdleTimer() {
+    clearIdleTimer();
+    if (!isAuthenticated() || !_idleMinutes || _idleMinutes <= 0) return;
+    _idleTimer = setTimeout(function () {
+      if (isAuthenticated()) {
+        lock('idle');
+      }
+    }, _idleMinutes * 60 * 1000);
+  }
+
+  function onUserActivity() {
+    if (isAuthenticated()) resetIdleTimer();
+  }
+
+  function bindLifecycleListeners() {
+    if (_activityBound || typeof window === 'undefined') return;
+    _activityBound = true;
+    ['pointerdown', 'keydown', 'touchstart'].forEach(function (evt) {
+      window.addEventListener(evt, onUserActivity, { passive: true });
+    });
+    window.addEventListener('pagehide', function () {
+      zeroKeys();
+    });
+  }
+
+  function zeroKeys() {
+    if (_dk) { _dk.fill(0); _dk = null; }
+    if (_ek) { _ek.fill(0); _ek = null; }
+  }
+
+  function isAuthenticated() {
+    return Boolean(_profile && _ek && _dk);
+  }
+
+  function getCurrentUser() {
+    return cloneProfile();
+  }
+
+  function setIdleMinutes(minutes) {
+    const n = Number(minutes);
+    _idleMinutes = (Number.isFinite(n) && n >= 0) ? n : DEFAULT_IDLE_MINUTES;
+    resetIdleTimer();
+  }
+
+  function getIdleMinutes() {
+    return _idleMinutes;
+  }
+
+  function subscribe(fn) {
+    if (typeof fn !== 'function') return function () {};
+    _listeners.add(fn);
+    return function () { _listeners.delete(fn); };
+  }
+
+  // Crypto operations closed over private _ek / _dk so raw keys never escape.
+  function makeCryptoHandle(userId) {
+    return {
+      userId: userId,
+      encrypt: function (store, key, plaintext) {
+        if (!_ek) throw new Error('Session is locked.');
+        const aad = userId + '|' + store + '|' + key;
+        return RCVaultCore.encryptRecord(_ek, plaintext, aad);
+      },
+      decrypt: function (store, key, envelope, asBytes) {
+        if (!_dk) throw new Error('Session is locked.');
+        const aad = userId + '|' + store + '|' + key;
+        return RCVaultCore.decryptRecord(_dk, envelope, aad, asBytes);
+      },
+      encryptChunked: function (store, key, bytes, chunkSize) {
+        if (!_ek) throw new Error('Session is locked.');
+        const aad = userId + '|' + store + '|' + key;
+        return RCVaultCore.encryptChunkedBytes(_ek, bytes, aad, chunkSize);
+      },
+      decryptChunked: function (store, key, envelope) {
+        if (!_dk) throw new Error('Session is locked.');
+        const aad = userId + '|' + store + '|' + key;
+        return RCVaultCore.decryptChunkedBytes(_dk, envelope, aad);
+      }
+    };
+  }
+
+  function getCryptoHandle() {
+    if (!isAuthenticated()) return null;
+    return makeCryptoHandle(_profile.userId);
+  }
+
+  async function activateSession(authResult, reason, opts) {
+    zeroKeys();
+    _profile = Object.assign({}, authResult.profile);
+    _ek = authResult.ek;
+    _dk = authResult.dk;
+    bindLifecycleListeners();
+    resetIdleTimer();
+
+    const store = (opts && opts.secureStore) || (root && root.RCSecureStore);
+    if (store && typeof store.unlock === 'function') {
+      await store.unlock(makeCryptoHandle(_profile.userId), _profile.userId);
+    }
+    emit(reason || 'login');
+    return cloneProfile();
+  }
+
+  async function login(username, password, opts) {
+    const auth = await RCProfiles.authenticateProfile(username, password, opts);
+    return activateSession(auth, 'login', opts);
+  }
+
+  async function createAndLogin(username, password, opts) {
+    const auth = await RCProfiles.createProfile(username, password, opts);
+    return activateSession(auth, 'create', opts);
+  }
+
+  function lock(reason) {
+    clearIdleTimer();
+    const hadSession = isAuthenticated();
+    zeroKeys();
+    _profile = null;
+    const store = root && root.RCSecureStore;
+    if (store && typeof store.lock === 'function') {
+      store.lock();
+    }
+    if (hadSession) emit(reason || 'lock');
+  }
+
+  function logout() {
+    lock('logout');
+  }
+
+  function refreshProfileMetadata() {
+    if (!isAuthenticated()) return null;
+    const fresh = RCProfiles.getProfile(_profile.username);
+    if (fresh) _profile = Object.assign({}, fresh);
+    return cloneProfile();
+  }
+
+  return {
+    isAuthenticated,
+    getCurrentUser,
+    getCryptoHandle,
+    getIdleMinutes,
+    setIdleMinutes,
+    subscribe,
+    login,
+    createAndLogin,
+    lock,
+    logout,
+    refreshProfileMetadata
+  };
+});
