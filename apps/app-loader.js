@@ -1,0 +1,518 @@
+/* ==========================================================================
+   apps/app-loader.js — Blob-URL Rewrite Loader for Installed ZIP Apps
+   Zero external dependencies. Works in browser (window.AppLoader) and Node.js.
+   ========================================================================== */
+(function (root, factory) {
+  'use strict';
+  const api = factory();
+  if (typeof module === 'object' && module.exports) {
+    module.exports = api;
+  }
+  if (root) {
+    root.AppLoader = api;
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  const DEFAULT_SANDBOX_CSP =
+    "default-src blob: data:; script-src blob: 'unsafe-inline'; style-src blob: 'unsafe-inline'; img-src blob: data:; connect-src blob: data:; font-src blob: data:; object-src 'none';";
+
+  const SANDBOX_ATTR = 'allow-scripts allow-forms allow-modals allow-popups';
+
+  const iconUrlCache = new Map();
+
+  /* --------------------------------------------------------------------------
+     Path Resolution
+     -------------------------------------------------------------------------- */
+
+  function isExternalOrSpecialRef(ref) {
+    const trimmed = String(ref || '').trim();
+    if (!trimmed) return true;
+    if (trimmed.startsWith('#') || trimmed.startsWith('//')) return true;
+    return /^(?:https?|mailto|tel|data|blob|javascript|about):/i.test(trimmed);
+  }
+
+  function resolveRelativePath(baseFilePath, ref) {
+    if (typeof ref !== 'string') return null;
+    const trimmed = ref.trim();
+    if (isExternalOrSpecialRef(trimmed)) return null;
+
+    let pathPart = trimmed;
+    let suffix = '';
+    const qIdx = pathPart.indexOf('?');
+    const hIdx = pathPart.indexOf('#');
+    let splitIdx = -1;
+    if (qIdx >= 0 && hIdx >= 0) splitIdx = Math.min(qIdx, hIdx);
+    else if (qIdx >= 0) splitIdx = qIdx;
+    else if (hIdx >= 0) splitIdx = hIdx;
+    if (splitIdx >= 0) {
+      suffix = pathPart.slice(splitIdx);
+      pathPart = pathPart.slice(0, splitIdx);
+    }
+
+    if (!pathPart) return null;
+
+    try {
+      pathPart = decodeURIComponent(pathPart);
+    } catch (_ignore) {
+      // Keep original pathPart
+    }
+
+    const normalizedBase = String(baseFilePath || '').replace(/^\/+/, '');
+    const baseSlash = normalizedBase.lastIndexOf('/');
+    const baseDir = baseSlash >= 0 ? normalizedBase.slice(0, baseSlash) : '';
+
+    const rawSegments = pathPart.startsWith('/')
+      ? pathPart.slice(1).split('/')
+      : (baseDir ? baseDir.split('/') : []).concat(pathPart.split('/'));
+
+    const stack = [];
+    for (let i = 0; i < rawSegments.length; i++) {
+      const seg = rawSegments[i];
+      if (!seg || seg === '.') continue;
+      if (seg === '..') {
+        if (stack.length === 0) return null;
+        stack.pop();
+      } else {
+        stack.push(seg);
+      }
+    }
+
+    if (stack.length === 0) return null;
+    return { path: stack.join('/'), suffix: suffix };
+  }
+
+  function lookupUrl(urlMap, basePath, ref) {
+    const resolved = resolveRelativePath(basePath, ref);
+    if (!resolved) return null;
+    if (Object.prototype.hasOwnProperty.call(urlMap, resolved.path)) {
+      return urlMap[resolved.path] + resolved.suffix;
+    }
+    return null;
+  }
+
+  function getFileExt(path) {
+    const base = path.slice(path.lastIndexOf('/') + 1);
+    const dot = base.lastIndexOf('.');
+    return dot >= 0 ? base.slice(dot).toLowerCase() : '';
+  }
+
+  /* --------------------------------------------------------------------------
+     CSS, JS, HTML Rewriters
+     -------------------------------------------------------------------------- */
+
+  function rewriteCssUrls(cssText, cssPath, urlMap) {
+    if (!cssText) return '';
+    let out = cssText.replace(/url\(\s*(['"]?)([^'")]+)\1\s*\)/gi, function (match, quote, rawUrl) {
+      const mapped = lookupUrl(urlMap, cssPath, rawUrl);
+      if (!mapped) return match;
+      const q = quote || '"';
+      return 'url(' + q + mapped + q + ')';
+    });
+
+    out = out.replace(/@import\s+(['"])([^'"]+)\1/gi, function (match, quote, rawUrl) {
+      const mapped = lookupUrl(urlMap, cssPath, rawUrl);
+      if (!mapped) return match;
+      return '@import ' + quote + mapped + quote;
+    });
+
+    return out;
+  }
+
+  function rewriteJsImports(jsText, jsPath, urlMap) {
+    if (!jsText) return '';
+    // Static import/export ... from 'specifier'
+    let out = jsText.replace(
+      /(\b(?:import|export)\s+(?:[\s\S]*?\s+from\s+)?)(['"])([^'"]+)\2/g,
+      function (match, prefix, quote, spec) {
+        // Avoid rewriting bare words or statements where prefix doesn't actually end in from/import
+        const trimmedPrefix = prefix.trimEnd();
+        if (!/\bfrom$/.test(trimmedPrefix) && !/\bimport$/.test(trimmedPrefix)) {
+          return match;
+        }
+        const mapped = lookupUrl(urlMap, jsPath, spec);
+        if (!mapped) return match;
+        return prefix + quote + mapped + quote;
+      }
+    );
+
+    // Dynamic import('specifier')
+    out = out.replace(/(\bimport\s*\(\s*)(['"])([^'"]+)\2(\s*\))/g, function (match, open, quote, spec, close) {
+      const mapped = lookupUrl(urlMap, jsPath, spec);
+      if (!mapped) return match;
+      return open + quote + mapped + quote + close;
+    });
+
+    return out;
+  }
+
+  function buildRuntimeShim(urlMap, basePath) {
+    const serializedMap = JSON.stringify(urlMap || {});
+    const serializedBase = JSON.stringify(basePath || 'index.html');
+    return [
+      '(function () {',
+      '  "use strict";',
+      '  var MAP = ' + serializedMap + ';',
+      '  var BASE = ' + serializedBase + ';',
+      '  function resolveLocal(ref) {',
+      '    if (typeof ref !== "string") return null;',
+      '    var trimmed = ref.trim();',
+      '    if (!trimmed || trimmed.charAt(0) === "#" || trimmed.indexOf("//") === 0) return null;',
+      '    if (/^(?:https?|mailto|tel|data|blob|javascript|about):/i.test(trimmed)) return null;',
+      '    var pathPart = trimmed;',
+      '    var suffix = "";',
+      '    var qi = pathPart.indexOf("?");',
+      '    var hi = pathPart.indexOf("#");',
+      '    var si = (qi >= 0 && hi >= 0) ? Math.min(qi, hi) : (qi >= 0 ? qi : hi);',
+      '    if (si >= 0) { suffix = pathPart.slice(si); pathPart = pathPart.slice(0, si); }',
+      '    try { pathPart = decodeURIComponent(pathPart); } catch (_e) {}',
+      '    var bs = BASE.lastIndexOf("/");',
+      '    var bdir = bs >= 0 ? BASE.slice(0, bs) : "";',
+      '    var parts = pathPart.charAt(0) === "/" ? pathPart.slice(1).split("/") : (bdir ? bdir.split("/") : []).concat(pathPart.split("/"));',
+      '    var stack = [];',
+      '    for (var i = 0; i < parts.length; i++) {',
+      '      var s = parts[i];',
+      '      if (!s || s === ".") continue;',
+      '      if (s === "..") { if (!stack.length) return null; stack.pop(); }',
+      '      else stack.push(s);',
+      '    }',
+      '    var key = stack.join("/");',
+      '    return Object.prototype.hasOwnProperty.call(MAP, key) ? MAP[key] + suffix : null;',
+      '  }',
+      '  if (typeof window.fetch === "function") {',
+      '    var origFetch = window.fetch.bind(window);',
+      '    window.fetch = function (input, init) {',
+      '      if (typeof input === "string") {',
+      '        var mapped = resolveLocal(input);',
+      '        if (mapped) return origFetch(mapped, init);',
+      '      } else if (typeof URL !== "undefined" && input instanceof URL) {',
+      '        var mappedUrl = resolveLocal(input.pathname + input.search + input.hash);',
+      '        if (mappedUrl) return origFetch(mappedUrl, init);',
+      '      } else if (input && typeof input.url === "string") {',
+      '        var mappedReq = resolveLocal(input.url);',
+      '        if (mappedReq) return origFetch(mappedReq, init);',
+      '      }',
+      '      return origFetch(input, init);',
+      '    };',
+      '  }',
+      '  if (typeof XMLHttpRequest !== "undefined" && XMLHttpRequest.prototype && XMLHttpRequest.prototype.open) {',
+      '    var origOpen = XMLHttpRequest.prototype.open;',
+      '    XMLHttpRequest.prototype.open = function (method, url) {',
+      '      var mapped = typeof url === "string" ? resolveLocal(url) : null;',
+      '      var args = Array.prototype.slice.call(arguments);',
+      '      if (mapped) args[1] = mapped;',
+      '      return origOpen.apply(this, args);',
+      '    };',
+      '  }',
+      '})();'
+    ].join('\n');
+  }
+
+  function rewriteSrcset(srcsetValue, htmlPath, urlMap) {
+    if (!srcsetValue) return srcsetValue;
+    return srcsetValue.split(',').map(function (part) {
+      const trimmed = part.trim();
+      if (!trimmed) return part;
+      const match = trimmed.match(/^(\S+)([\s\S]*)$/);
+      if (!match) return part;
+      const mapped = lookupUrl(urlMap, htmlPath, match[1]);
+      return mapped ? mapped + match[2] : trimmed;
+    }).join(', ');
+  }
+
+  function escapeAttr(value) {
+    return String(value || '')
+      .replace(/&/g, '&amp;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function rewriteHtmlDocumentRegex(htmlText, htmlPath, urlMap, shimBlobUrl, csp) {
+    let out = htmlText.replace(
+      /\b(src|href|poster)\s*=\s*(["'])([^"']*)\2/gi,
+      function (match, attr, quote, val) {
+        const mapped = lookupUrl(urlMap, htmlPath, val);
+        if (!mapped) return match;
+        return attr + '=' + quote + mapped + quote;
+      }
+    );
+
+    out = out.replace(/\bsrcset\s*=\s*(["'])([^"']*)\1/gi, function (match, quote, val) {
+      return 'srcset=' + quote + rewriteSrcset(val, htmlPath, urlMap) + quote;
+    });
+
+    const inject =
+      '\n<meta http-equiv="Content-Security-Policy" content="' + escapeAttr(csp) + '">' +
+      (shimBlobUrl ? '\n<script src="' + escapeAttr(shimBlobUrl) + '"></script>' : '');
+
+    if (/<head[^>]*>/i.test(out)) {
+      out = out.replace(/<head[^>]*>/i, function (tag) {
+        return tag + inject;
+      });
+    } else if (/<html[^>]*>/i.test(out)) {
+      out = out.replace(/<html[^>]*>/i, function (tag) {
+        return tag + '<head>' + inject + '</head>';
+      });
+    } else {
+      out = inject + '\n' + out;
+    }
+
+    return out;
+  }
+
+  function rewriteHtmlDocument(htmlText, htmlPath, urlMap, shimBlobUrl, cspContent) {
+    const csp = cspContent || DEFAULT_SANDBOX_CSP;
+    if (typeof DOMParser === 'undefined') {
+      return rewriteHtmlDocumentRegex(htmlText, htmlPath, urlMap, shimBlobUrl, csp);
+    }
+
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(htmlText, 'text/html');
+
+    // Strip any author CSP meta tags so our strict sandbox CSP is authoritative
+    const oldCsps = doc.querySelectorAll('meta[http-equiv="Content-Security-Policy"]');
+    oldCsps.forEach(function (el) { el.remove(); });
+
+    ['src', 'href', 'poster'].forEach(function (attr) {
+      const nodes = doc.querySelectorAll('[' + attr + ']');
+      nodes.forEach(function (el) {
+        const raw = el.getAttribute(attr);
+        const mapped = lookupUrl(urlMap, htmlPath, raw);
+        if (mapped) {
+          el.setAttribute(attr, mapped);
+        }
+      });
+    });
+
+    doc.querySelectorAll('[srcset]').forEach(function (el) {
+      const raw = el.getAttribute('srcset');
+      if (raw) {
+        el.setAttribute('srcset', rewriteSrcset(raw, htmlPath, urlMap));
+      }
+    });
+
+    doc.querySelectorAll('style').forEach(function (styleEl) {
+      if (styleEl.textContent) {
+        styleEl.textContent = rewriteCssUrls(styleEl.textContent, htmlPath, urlMap);
+      }
+    });
+
+    doc.querySelectorAll('[style]').forEach(function (el) {
+      const inlineStyle = el.getAttribute('style');
+      if (inlineStyle && inlineStyle.indexOf('url(') !== -1) {
+        el.setAttribute('style', rewriteCssUrls(inlineStyle, htmlPath, urlMap));
+      }
+    });
+
+    let head = doc.head;
+    if (!head) {
+      head = doc.createElement('head');
+      if (doc.documentElement.firstChild) {
+        doc.documentElement.insertBefore(head, doc.documentElement.firstChild);
+      } else {
+        doc.documentElement.appendChild(head);
+      }
+    }
+
+    const cspMeta = doc.createElement('meta');
+    cspMeta.setAttribute('http-equiv', 'Content-Security-Policy');
+    cspMeta.setAttribute('content', csp);
+
+    if (shimBlobUrl) {
+      const shimScript = doc.createElement('script');
+      shimScript.setAttribute('src', shimBlobUrl);
+      head.insertBefore(shimScript, head.firstChild);
+    }
+    head.insertBefore(cspMeta, head.firstChild);
+
+    return '<!DOCTYPE html>\n' + doc.documentElement.outerHTML;
+  }
+
+  /* --------------------------------------------------------------------------
+     Session Lifecycle
+     -------------------------------------------------------------------------- */
+
+  async function readBlobText(blob) {
+    if (blob && typeof blob.text === 'function') {
+      return blob.text();
+    }
+    return String(blob || '');
+  }
+
+  async function createAppSession(slug, files) {
+    const createdUrls = [];
+    const urlMap = Object.create(null);
+
+    const trackBlob = function (blob) {
+      const url = URL.createObjectURL(blob);
+      createdUrls.push(url);
+      return url;
+    };
+
+    const assetFiles = [];
+    const cssFiles = [];
+    const jsFiles = [];
+    const htmlFiles = [];
+
+    (files || []).forEach(function (file) {
+      const ext = getFileExt(file.path);
+      if (ext === '.css') cssFiles.push(file);
+      else if (ext === '.js') jsFiles.push(file);
+      else if (ext === '.html') htmlFiles.push(file);
+      else assetFiles.push(file);
+    });
+
+    // 1. Static assets (.png, .jpg, .svg, .json, .xml, .txt)
+    for (let i = 0; i < assetFiles.length; i++) {
+      const f = assetFiles[i];
+      urlMap[f.path] = trackBlob(f.blob);
+    }
+
+    // 2. CSS files (rewrite url() and @import referencing assets and sibling stylesheets)
+    const cssTexts = [];
+    for (let i = 0; i < cssFiles.length; i++) {
+      cssTexts.push(await readBlobText(cssFiles[i].blob));
+    }
+    const cssDone = new Array(cssFiles.length).fill(false);
+    for (let pass = 0; pass < cssFiles.length; pass++) {
+      let progress = false;
+      for (let i = 0; i < cssFiles.length; i++) {
+        if (cssDone[i]) continue;
+        const f = cssFiles[i];
+        const depsReady = cssFiles.every(function (other, j) {
+          if (i === j || cssDone[j]) return true;
+          return cssTexts[i].indexOf(other.path.slice(other.path.lastIndexOf('/') + 1)) === -1;
+        });
+        if (depsReady || pass === cssFiles.length - 1) {
+          const rewritten = rewriteCssUrls(cssTexts[i], f.path, urlMap);
+          urlMap[f.path] = trackBlob(new Blob([rewritten], { type: 'text/css; charset=utf-8' }));
+          cssDone[i] = true;
+          progress = true;
+        }
+      }
+      if (!progress) break;
+    }
+
+    // 3. JS files (rewrite local static/dynamic imports, leaves first)
+    const jsTexts = [];
+    for (let i = 0; i < jsFiles.length; i++) {
+      jsTexts.push(await readBlobText(jsFiles[i].blob));
+    }
+    const jsDone = new Array(jsFiles.length).fill(false);
+    for (let pass = 0; pass < jsFiles.length; pass++) {
+      let progress = false;
+      for (let i = 0; i < jsFiles.length; i++) {
+        if (jsDone[i]) continue;
+        const f = jsFiles[i];
+        const depsReady = jsFiles.every(function (other, j) {
+          if (i === j || jsDone[j]) return true;
+          const base = other.path.slice(other.path.lastIndexOf('/') + 1);
+          return jsTexts[i].indexOf(base) === -1;
+        });
+        if (depsReady || pass === jsFiles.length - 1) {
+          const rewritten = rewriteJsImports(jsTexts[i], f.path, urlMap);
+          urlMap[f.path] = trackBlob(new Blob([rewritten], { type: 'text/javascript; charset=utf-8' }));
+          jsDone[i] = true;
+          progress = true;
+        }
+      }
+      if (!progress) break;
+    }
+
+    // 4. Runtime shim (fetch / XHR interceptor)
+    const shimCode = buildRuntimeShim(urlMap, 'index.html');
+    const shimBlobUrl = trackBlob(new Blob([shimCode], { type: 'text/javascript; charset=utf-8' }));
+
+    // 5. HTML files (non-index first so links resolve, then index.html)
+    htmlFiles.sort(function (a, b) {
+      const aIdx = a.path.toLowerCase() === 'index.html' ? 1 : 0;
+      const bIdx = b.path.toLowerCase() === 'index.html' ? 1 : 0;
+      return aIdx - bIdx;
+    });
+
+    let entryUrl = '';
+    for (let i = 0; i < htmlFiles.length; i++) {
+      const f = htmlFiles[i];
+      const htmlText = await readBlobText(f.blob);
+      const rewritten = rewriteHtmlDocument(htmlText, f.path, urlMap, shimBlobUrl, DEFAULT_SANDBOX_CSP);
+      const blobUrl = trackBlob(new Blob([rewritten], { type: 'text/html; charset=utf-8' }));
+      urlMap[f.path] = blobUrl;
+      if (f.path.toLowerCase() === 'index.html') {
+        entryUrl = blobUrl;
+      }
+    }
+
+    if (!entryUrl && htmlFiles.length > 0) {
+      entryUrl = urlMap[htmlFiles[0].path];
+    }
+
+    let revoked = false;
+    return {
+      slug: slug,
+      entryUrl: entryUrl,
+      revoke: function () {
+        if (revoked) return;
+        revoked = true;
+        for (let i = 0; i < createdUrls.length; i++) {
+          try { URL.revokeObjectURL(createdUrls[i]); } catch (_ignore) { /* ignore */ }
+        }
+        createdUrls.length = 0;
+      }
+    };
+  }
+
+  async function mountInstalledApp(slug) {
+    if (typeof window === 'undefined' || !window.AppStore) {
+      throw new Error('AppStore is not available.');
+    }
+    const files = await window.AppStore.getAppFiles(slug);
+    if (!files || files.length === 0) {
+      throw new Error('No files found for installed app "' + slug + '".');
+    }
+    return createAppSession(slug, files);
+  }
+
+  function cacheInstalledIcon(slug, iconBlob) {
+    if (!slug || !iconBlob) return null;
+    if (iconUrlCache.has(slug)) {
+      return iconUrlCache.get(slug);
+    }
+    const url = URL.createObjectURL(iconBlob);
+    iconUrlCache.set(slug, url);
+    return url;
+  }
+
+  function getInstalledIconUrl(slug) {
+    return iconUrlCache.get(slug) || null;
+  }
+
+  function revokeInstalledIconUrl(slug) {
+    const existing = iconUrlCache.get(slug);
+    if (existing) {
+      try { URL.revokeObjectURL(existing); } catch (_ignore) { /* ignore */ }
+      iconUrlCache.delete(slug);
+    }
+  }
+
+  function revokeAllIconUrls() {
+    iconUrlCache.forEach(function (url) {
+      try { URL.revokeObjectURL(url); } catch (_ignore) { /* ignore */ }
+    });
+    iconUrlCache.clear();
+  }
+
+  return {
+    DEFAULT_SANDBOX_CSP: DEFAULT_SANDBOX_CSP,
+    SANDBOX_ATTR: SANDBOX_ATTR,
+    resolveRelativePath: resolveRelativePath,
+    rewriteCssUrls: rewriteCssUrls,
+    rewriteJsImports: rewriteJsImports,
+    buildRuntimeShim: buildRuntimeShim,
+    rewriteHtmlDocument: rewriteHtmlDocument,
+    createAppSession: createAppSession,
+    mountInstalledApp: mountInstalledApp,
+    cacheInstalledIcon: cacheInstalledIcon,
+    getInstalledIconUrl: getInstalledIconUrl,
+    revokeInstalledIconUrl: revokeInstalledIconUrl,
+    revokeAllIconUrls: revokeAllIconUrls
+  };
+});

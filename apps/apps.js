@@ -12775,6 +12775,33 @@
         !e.ctrlKey &&
         !e.metaKey &&
         !e.altKey &&
+        (e.key === 'ArrowUp' || e.key === 'ArrowDown') &&
+        dom.taskbarShellMenu &&
+        !dom.taskbarShellMenu.hidden
+      ) {
+        const items = Array.from(
+          dom.taskbarShellMenu.querySelectorAll('.menu-action:not([hidden]):not([disabled])')
+        );
+        if (items.length > 0) {
+          e.preventDefault();
+          const currentIdx = items.indexOf(document.activeElement);
+          let nextIdx;
+          if (currentIdx < 0) {
+            nextIdx = e.key === 'ArrowDown' ? 0 : items.length - 1;
+          } else if (e.key === 'ArrowDown') {
+            nextIdx = (currentIdx + 1) % items.length;
+          } else {
+            nextIdx = (currentIdx - 1 + items.length) % items.length;
+          }
+          items[nextIdx].focus();
+          return;
+        }
+      }
+
+      if (
+        !e.ctrlKey &&
+        !e.metaKey &&
+        !e.altKey &&
         (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'ArrowUp' || e.key === 'ArrowDown') &&
         selectedDesktopIcons.size > 0
       ) {
