@@ -13820,6 +13820,8 @@
     addLog('Renamed "' + prevTitle + '" to "' + app.title + '"');
   }
 
+  const EXCLUDED_APP_GROUPS = new Set(['skill.md', 'data science', 'organization']);
+
   function getAppGroupings() {
     const groupMap = new Map();
     state.apps.forEach(function (app) {
@@ -13828,7 +13830,7 @@
       tags.forEach(function (rawTag) {
         const groupName = String(rawTag || '').trim() || 'App';
         const key = groupName.toLowerCase();
-        if (key === 'skill.md' || seen.has(key)) return;
+        if (EXCLUDED_APP_GROUPS.has(key) || seen.has(key)) return;
         seen.add(key);
         if (!groupMap.has(key)) {
           groupMap.set(key, { key: key, name: groupName, apps: [] });
