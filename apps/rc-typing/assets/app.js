@@ -10,6 +10,8 @@ let isSubmitting = false;
 let startTime = null;
 let liveInterval = null;
 let latestCertificate = null;
+let lastScrolledTargetY = null;
+let lastScrollTriggerTime = 0;
 
 function escapeHtml(val) {
   return String(val ?? '')
@@ -209,6 +211,12 @@ document.addEventListener('DOMContentLoaded', () => {
     handleNewPassageShortcut(e);
   });
 
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', () => {
+      if (isTestActive && !isSubmitting) scrollToCurrentUnderline();
+    });
+  }
+
   setupVerifierTab();
 });
 
@@ -332,6 +340,8 @@ function resetTestState() {
   liveWpm.innerText = '0';
   liveAcc.innerText = '100%';
   liveTime.innerText = '0.0s';
+  lastScrolledTargetY = null;
+  lastScrollTriggerTime = 0;
 }
 
 function renderPassageText(text) {
@@ -343,6 +353,38 @@ function renderPassageText(text) {
     if (i === 0) span.classList.add('current');
     typingViewport.appendChild(span);
   }
+}
+
+function scrollToCurrentUnderline() {
+  if (!isTestActive || isSubmitting || !currentPassage) return;
+  if (typedChars.length === 0 || typedChars.length >= currentPassage.text.length) return;
+
+  const currentChar = typingViewport.querySelector('.char.current');
+  if (!currentChar) return;
+
+  const rect = currentChar.getBoundingClientRect();
+  const dock = document.getElementById('test-stats-dock');
+  const dockHeight = dock && !dock.hidden ? dock.getBoundingClientRect().height : 0;
+  const viewportHeight = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+  const usableHeight = Math.max(120, viewportHeight - dockHeight);
+
+  const charCenterDocY = window.scrollY + rect.top + rect.height / 2;
+  const maxScrollY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+  const desiredScrollY = Math.max(0, Math.min(maxScrollY, charCenterDocY - usableHeight / 2));
+
+  if (Math.abs(desiredScrollY - window.scrollY) < 4) return;
+  const now = performance.now();
+  if (lastScrolledTargetY !== null && Math.abs(desiredScrollY - lastScrolledTargetY) < 4 && (now - lastScrollTriggerTime) < 500) {
+    return;
+  }
+
+  lastScrolledTargetY = desiredScrollY;
+  lastScrollTriggerTime = now;
+  const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  window.scrollTo({
+    top: desiredScrollY,
+    behavior: prefersReducedMotion ? 'auto' : 'smooth'
+  });
 }
 
 // --- Keystroke Handling ---
@@ -390,6 +432,7 @@ function handleKeyDown(e) {
       typedChars.pop();
       charElements[idx].className = 'char current';
       if (idx + 1 < charElements.length) charElements[idx + 1].classList.remove('current');
+      scrollToCurrentUnderline();
     }
     return;
   }
@@ -421,6 +464,9 @@ function handleKeyDown(e) {
           charElements[idx + 1].classList.add('current');
         }
       }
+    }
+    if (typedChars.length < targetText.length) {
+      scrollToCurrentUnderline();
     }
   }
 

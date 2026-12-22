@@ -21,6 +21,7 @@
 
   // Optional display name overrides per application slug
   const APP_TITLES = {
+    'calendar': 'Calendar',
     'dashboard-design': 'Dashboard Design',
     'website-design': 'Website Design',
     'general-design': 'General Design',
@@ -32,6 +33,7 @@
 
   // Optional display description overrides per application slug
   const APP_DESCRIPTIONS = {
+    'calendar': 'A daily schedule and event breakdown calendar synced with your apps.',
     'dashboard-design': 'A .HTML displaying dashboards, with each having their own SKILL.md file.',
     'website-design': 'A .HTML displaying websites, with each having their own SKILL.md file.',
     'general-design': 'A .HTML displaying design styles across many disciplines, with each having their own SKILL.md file.',
@@ -43,6 +45,7 @@
 
   // Category tags per application slug
   const APP_TAGS = {
+    'calendar': ['Application', 'Organization'],
     'dashboard-design': ['AI', 'UI', 'skill.md'],
     'website-design': ['AI', 'UI', 'skill.md'],
     'general-design': ['AI', 'UI', 'skill.md'],
@@ -57,6 +60,7 @@
 
   // Used only if all live discovery mechanisms return zero apps (e.g. offline file://)
   const OFFLINE_FALLBACK_APPS = [
+    { slug: 'calendar', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'dashboard-design', entry: '100_dashboard_designs.html', source: 'FALLBACK' },
     { slug: 'website-design', entry: '100_website_designs.html', source: 'FALLBACK' },
     { slug: 'general-design', entry: 'general_designs.html', source: 'FALLBACK' },
@@ -805,7 +809,13 @@
       // Auto-open if ?app=<slug> is present in query string
       const params = new URLSearchParams(window.location.search);
       const requestedSlug = params.get('app');
-      if (requestedSlug) {
+      if (requestedSlug === 'statistics') {
+        if (isMobileViewport()) {
+          openMobileStatisticsOverlay();
+        } else {
+          openStatisticsWindow();
+        }
+      } else if (requestedSlug) {
         const target = state.apps.find(function (a) { return a.slug === requestedSlug; });
         if (target) {
           openAppWindow(target.slug);
@@ -2922,7 +2932,11 @@
     let forceRefreshBtn = null;
     let mobileViewBtn = null;
     let fileMenuWrap = null;
-    if (app.url && !opts.hideOpenTab) {
+    const hasOpenTab = Boolean(app.url && !opts.hideOpenTab);
+    const hasIframeActions = typeof opts.buildBody !== 'function';
+    const hasForceRefresh = hasIframeActions || typeof opts.onForceRefresh === 'function';
+    const hasMobileView = hasIframeActions || Boolean(opts.allowMobileView);
+    if (hasOpenTab || hasForceRefresh || hasMobileView) {
       fileMenuWrap = document.createElement('div');
       fileMenuWrap.className = 'menu-item-wrap app-file-menu-wrap';
 
@@ -2940,26 +2954,30 @@
       fileMenu.setAttribute('role', 'menu');
       fileMenu.hidden = true;
 
-      const openTabItem = document.createElement('a');
-      openTabItem.className = 'menu-action';
-      openTabItem.setAttribute('role', 'menuitem');
-      openTabItem.href = app.url;
-      openTabItem.target = '_blank';
-      openTabItem.rel = 'noopener noreferrer';
-      openTabItem.textContent = 'Open in new tab';
-      openTabItem.addEventListener('click', function () {
-        closeAllMenus();
-      });
-      fileMenu.appendChild(openTabItem);
+      if (hasOpenTab) {
+        const openTabItem = document.createElement('a');
+        openTabItem.className = 'menu-action';
+        openTabItem.setAttribute('role', 'menuitem');
+        openTabItem.href = app.url;
+        openTabItem.target = '_blank';
+        openTabItem.rel = 'noopener noreferrer';
+        openTabItem.textContent = 'Open in new tab';
+        openTabItem.addEventListener('click', function () {
+          closeAllMenus();
+        });
+        fileMenu.appendChild(openTabItem);
+      }
 
-      if (typeof opts.buildBody !== 'function') {
+      if (hasForceRefresh) {
         forceRefreshBtn = document.createElement('button');
         forceRefreshBtn.className = 'menu-action';
         forceRefreshBtn.type = 'button';
         forceRefreshBtn.setAttribute('role', 'menuitem');
         forceRefreshBtn.textContent = 'Force Refresh';
         fileMenu.appendChild(forceRefreshBtn);
+      }
 
+      if (hasMobileView) {
         mobileViewBtn = document.createElement('button');
         mobileViewBtn.className = 'menu-action';
         mobileViewBtn.type = 'button';
@@ -3028,7 +3046,7 @@
       iframe.loading = 'eager';
       bindIframeStatsListeners(iframe, function () { return app.slug; });
       if (!opts.pushUpFrom) {
-        iframe.src = app.url;
+        iframe.src = opts.urlOverride || app.url;
       }
       well.appendChild(iframe);
       body.appendChild(well);
@@ -3157,6 +3175,7 @@
         winRecord.isMobileView = true;
         frame.classList.add('is-mobile-view');
         if (mobileViewBtn) mobileViewBtn.setAttribute('aria-checked', 'true');
+        if (typeof opts.onMobileViewChange === 'function') opts.onMobileViewChange(true);
         frame.style.left = nextLeft + 'px';
         frame.style.top = nextTop + 'px';
         frame.style.width = mobileW + 'px';
@@ -3165,6 +3184,7 @@
         winRecord.isMobileView = false;
         frame.classList.remove('is-mobile-view');
         if (mobileViewBtn) mobileViewBtn.setAttribute('aria-checked', 'false');
+        if (typeof opts.onMobileViewChange === 'function') opts.onMobileViewChange(false);
         const prev = winRecord.desktopRect;
         winRecord.desktopRect = null;
         if (prev) {
@@ -3225,7 +3245,7 @@
             requestAnimationFrame(function () {
               if (!openAppWindows.has(windowKey) || winRecord.isMinimized) return;
               if (iframe && !iframe.getAttribute('src')) {
-                iframe.src = app.url;
+                iframe.src = opts.urlOverride || app.url;
               }
             });
           });
@@ -3287,6 +3307,11 @@
     if (forceRefreshBtn) {
       forceRefreshBtn.addEventListener('click', function () {
         closeAllMenus();
+        if (typeof opts.onForceRefresh === 'function') {
+          opts.onForceRefresh();
+          addLog('Force refreshed ' + app.title);
+          return;
+        }
         if (!iframe) return;
         let targetUrl = app.url;
         try {
@@ -3529,7 +3554,7 @@
             requestAnimationFrame(function () {
               if (!openAppWindows.has(windowKey) || winRecord.isMinimized) return;
               if (iframe && !iframe.getAttribute('src')) {
-                iframe.src = app.url;
+                iframe.src = opts.urlOverride || app.url;
               }
             });
           });
@@ -3548,6 +3573,47 @@
     renderInspector();
     renderDesktopAppIcons();
     openDesktopWindow(app, app.slug, options);
+  }
+
+  function openCalendarApp(dateKey) {
+    const validDate = (typeof dateKey === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dateKey)) ? dateKey : '';
+    const existing = openAppWindows.get('calendar');
+    if (existing) {
+      if (existing.isMinimized) {
+        existing.setMinimized(false);
+      }
+      focusWindow('calendar');
+      if (validDate && existing.iframe) {
+        const baseUrl = ((existing.app && existing.app.url) || './calendar/index.html').split('?')[0];
+        let isLoaded = false;
+        try {
+          isLoaded = Boolean(
+            existing.iframe.getAttribute('src') &&
+            existing.iframe.contentDocument &&
+            existing.iframe.contentDocument.readyState === 'complete' &&
+            existing.iframe.contentWindow
+          );
+        } catch (_err) {
+          isLoaded = false;
+        }
+        if (isLoaded) {
+          const targetOrigin = window.location.origin === 'null' ? '*' : window.location.origin;
+          existing.iframe.contentWindow.postMessage({ type: 'carnsi:calendar-set-date', date: validDate }, targetOrigin);
+        } else {
+          existing.iframe.src = baseUrl + '?date=' + encodeURIComponent(validDate);
+        }
+      }
+      return;
+    }
+
+    const app = state.apps.find(function (a) { return a.slug === 'calendar'; });
+    const baseUrl = ((app && app.url) || './calendar/index.html').split('?')[0];
+    const targetUrl = validDate ? baseUrl + '?date=' + encodeURIComponent(validDate) : baseUrl;
+    if (app) {
+      openAppWindow('calendar', { urlOverride: targetUrl });
+    } else {
+      openDesktopWindow({ slug: 'calendar', title: 'Calendar', url: baseUrl, entry: 'index.html' }, 'calendar', { urlOverride: targetUrl });
+    }
   }
 
   function sanitizeSitePath(rawPath) {
@@ -6788,26 +6854,11 @@
         if (shells.length === 0) {
           return { ok: true, lines: ['No open shells.'] };
         }
-        const idWidth = Math.max(2, shells.reduce(function (m, w) {
-          return Math.max(m, String(w.shellId).length);
-        }, 0));
-        const nameWidth = Math.max(4, shells.reduce(function (m, w) {
-          return Math.max(m, w.app.title.length);
-        }, 0));
-        const lines = [
-          'Open shells (' + shells.length + '):',
-          '  ' + 'ID'.padEnd(idWidth) + '  ' + 'NAME'.padEnd(nameWidth) + '  STATUS'
-        ];
+        const lines = ['ID | Shell Name | Selected'];
         shells.forEach(function (win) {
           const isCurrent = win === sourceWin;
-          const status = (win.isMinimized ? 'minimized' : 'open') + (isCurrent ? ' * (current)' : '');
-          lines.push('  ' + String(win.shellId).padEnd(idWidth) + '  ' + win.app.title.padEnd(nameWidth) + '  ' + status);
+          lines.push(String(win.shellId) + ' | ' + win.app.title + (isCurrent ? ' | *' : ' |'));
         });
-        if (sourceWin && sourceWin.isShell) {
-          lines.push('Running on: shell ' + sourceWin.shellId + ' (' + sourceWin.app.title + ')');
-        } else {
-          lines.push('Running on: unknown shell');
-        }
         return { ok: true, lines: lines };
       }
 
@@ -7546,18 +7597,40 @@
   function openStatisticsWindow(pushUpFrom) {
     recordAppUse('statistics');
     let viewCtrl = null;
+    let bodyEl = null;
+    let statsUrl = '?app=statistics';
+    try {
+      const resolved = new URL(window.location.href);
+      resolved.searchParams.set('app', 'statistics');
+      statsUrl = resolved.toString();
+    } catch (_err) {
+      // Keep relative ?app=statistics
+    }
 
     openDesktopWindow(
       {
         slug: 'statistics',
-        title: 'Statistics'
+        title: 'Statistics',
+        url: statsUrl
       },
       'statistics',
       {
         width: 760,
         height: 500,
-        hideOpenTab: true,
+        allowMobileView: true,
         pushUpFrom: pushUpFrom || null,
+        onForceRefresh: function () {
+          flushActiveAppTime(false);
+          if (viewCtrl) viewCtrl.refresh();
+        },
+        onMobileViewChange: function (enabled) {
+          if (viewCtrl && viewCtrl.el) {
+            viewCtrl.el.classList.toggle('is-compact', Boolean(enabled));
+          }
+          if (bodyEl) {
+            bodyEl.style.overflowY = enabled ? 'auto' : 'hidden';
+          }
+        },
         onReopen: function () {
           flushActiveAppTime(false);
           if (viewCtrl) viewCtrl.refresh();
@@ -7567,8 +7640,10 @@
             viewCtrl.destroy();
             viewCtrl = null;
           }
+          bodyEl = null;
         },
         buildBody: function (body) {
+          bodyEl = body;
           viewCtrl = buildStatisticsView({ compact: false });
           body.classList.add('stats-win-body');
           body.appendChild(viewCtrl.el);
@@ -11521,6 +11596,13 @@
     loadAppStats();
     loadAppUses();
     wireEvents();
+    window.addEventListener('carnsi:open-calendar', function (ev) {
+      const detail = ev && ev.detail && typeof ev.detail === 'object' ? ev.detail : null;
+      openCalendarApp(detail ? detail.date : '');
+      if (detail) {
+        detail.handled = true;
+      }
+    });
     startAppStatsTracking();
     syncTaskbarWindows();
     initTaskbarClock();
