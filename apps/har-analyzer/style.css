@@ -511,7 +511,8 @@ code, pre, .mono {
 /* ============================================================
    TABS
    ============================================================ */
-.tab-nav-arrow {
+.tab-nav-arrow,
+.tab-nav-progress {
   display: none;
 }
 
@@ -1677,7 +1678,29 @@ code, pre, .mono {
     flex: 1;
     justify-content: center;
     border-bottom: 2px solid var(--d-accent);
-    padding: 0.48rem 0.75rem;
+    padding: 0.48rem 0.5rem;
+  }
+  .tab-nav-progress {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 0 0.25rem;
+    flex-shrink: 0;
+  }
+  .tab-nav-slot {
+    width: 2px;
+    height: 12px;
+    background: var(--d-border);
+    opacity: 0.35;
+    transition: width 120ms ease, height 120ms ease, background-color 120ms ease, opacity 120ms ease;
+  }
+  .tab-nav-slot.active {
+    width: 6px;
+    height: 6px;
+    background: var(--d-accent);
+    border-radius: 999px;
+    opacity: 1;
   }
 }
 

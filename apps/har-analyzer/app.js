@@ -268,11 +268,26 @@
   function syncTabNavArrows() {
     var prevBtn = $('tab-nav-prev');
     var nextBtn = $('tab-nav-next');
-    if (!prevBtn || !nextBtn) return;
+    var progressEl = $('tab-nav-progress');
     var buttons = Array.prototype.slice.call(document.querySelectorAll('.tab-btn'));
     var idx = buttons.findIndex(function (b) { return b.dataset.tab === state.activeTab; });
-    prevBtn.disabled = idx <= 0;
-    nextBtn.disabled = idx < 0 || idx >= buttons.length - 1;
+    if (prevBtn && nextBtn) {
+      prevBtn.disabled = idx <= 0;
+      nextBtn.disabled = idx < 0 || idx >= buttons.length - 1;
+    }
+    if (progressEl) {
+      if (progressEl.children.length !== buttons.length) {
+        progressEl.innerHTML = '';
+        for (var i = 0; i < buttons.length; i++) {
+          var slot = document.createElement('span');
+          slot.className = 'tab-nav-slot';
+          progressEl.appendChild(slot);
+        }
+      }
+      for (var j = 0; j < progressEl.children.length; j++) {
+        progressEl.children[j].classList.toggle('active', j === idx);
+      }
+    }
   }
 
   var overviewModalBackdrop = null;
