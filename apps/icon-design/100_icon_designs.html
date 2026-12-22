@@ -3115,8 +3115,6 @@ ${p.desc}
       let r = Math.floor(Math.random() * PRESETS.length);
       if (r === currentIndex) r = (r + 1) % PRESETS.length;
       renderPreset(r);
-      stage.scrollTop = 0;
-      window.scrollTo(0, 0);
     });
     undoBtn.addEventListener('click', undoLastView);
     fitBtn.addEventListener('click', () => { autoFit = !autoFit; scheduleFit(); });
