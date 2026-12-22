@@ -12223,20 +12223,25 @@
     window.addEventListener('blur', cancelMetaShellTimer);
     document.addEventListener('pointerdown', cancelMetaShellTimer);
 
-    // Keyboard shortcuts: "Cmd/Win" (alone for 500ms) opens Shell menu, "Cmd/Win+R" opens Shell, "Ctrl+R" force refreshes all apps, "Ctrl/Cmd+A" selects all desktop icons, "Tab" cycles taskbar windows / shell menu, "Enter" opens selected desktop objects, "/" focuses filter, "Escape" closes menus and modals
+    // Keyboard shortcuts: "Cmd/Win" (alone for 0.33s) toggles Shell menu, "Cmd/Win+R" opens Shell, "Ctrl+R" force refreshes all apps, "Ctrl/Cmd+A" selects all desktop icons, "Tab" cycles taskbar windows / shell menu, "Enter" opens selected desktop objects, "/" focuses filter, "Escape" closes menus and modals
     document.addEventListener('keydown', function (e) {
       if (isMetaKeyEvent(e)) {
         if (!e.repeat && !e.ctrlKey && !e.altKey && !e.shiftKey) {
           const isMobile = window.matchMedia && window.matchMedia('(max-width: 640px)').matches;
           if (!isMobile) {
+            const shouldClose = Boolean(dom.taskbarShellMenu && !dom.taskbarShellMenu.hidden);
             cancelMetaShellTimer();
             metaShellTimer = window.setTimeout(function () {
               metaShellTimer = null;
               const stillMobile = window.matchMedia && window.matchMedia('(max-width: 640px)').matches;
               if (!stillMobile) {
-                openTaskbarShellMenu();
+                if (shouldClose) {
+                  closeAllMenus();
+                } else {
+                  openTaskbarShellMenu();
+                }
               }
-            }, 500);
+            }, 330);
           }
         }
         return;
