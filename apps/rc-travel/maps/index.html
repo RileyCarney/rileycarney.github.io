@@ -55,6 +55,10 @@ dialog::backdrop{background:rgba(0,0,0,.78)}
 .kv strong{color:var(--tx)}
 .ftr{border-top:2px solid var(--s2);background:#0c0c0c;color:var(--mu);font-size:.72rem;padding:.75rem 1rem}
 .ftr-in{max-width:1360px;margin:0 auto;display:flex;flex-wrap:wrap;justify-content:space-between;gap:.5rem}
+@media(max-width:760px){
+  html,body,*{scrollbar-width:none;-ms-overflow-style:none}
+  html::-webkit-scrollbar,body::-webkit-scrollbar,*::-webkit-scrollbar{display:none;width:0;height:0}
+}
 </style>
 </head>
 <body>

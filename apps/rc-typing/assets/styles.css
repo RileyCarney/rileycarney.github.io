@@ -26,6 +26,28 @@
   box-sizing: border-box;
   margin: 0;
   padding: 0;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+*::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+html,
+body {
+  overflow-x: clip;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 body {
@@ -1344,7 +1366,6 @@ body.thoughts-tab-active {
   flex: 1 1 auto;
   min-block-size: 140px;
   overflow-y: auto;
-  scrollbar-gutter: stable;
   overscroll-behavior: contain;
 }
 
@@ -1799,8 +1820,9 @@ body.thoughts-tab-active {
     padding-top: 0.45rem;
   }
 
+  .file-explorer-header .app-back-link,
   .test-toolbar .app-back-link {
-    font-size: 1.25rem;
+    display: none;
   }
 
   .toolbar-icon-btn {
@@ -2056,10 +2078,6 @@ body.thoughts-tab-active {
 
   .test-toolbar {
     gap: 0.25rem;
-  }
-
-  .test-toolbar .app-back-link {
-    font-size: 1.1rem;
   }
 
   .toolbar-icon-btn {

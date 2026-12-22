@@ -287,7 +287,33 @@
     });
 
     /* Separate Calendar application window for a single day */
-    var win = null, winFrame = null, winTitle = null;
+    var win = null, winFrame = null, winTitle = null, themeObserver = null;
+    var THEME_VARS = [
+      '--d-bg', '--d-surface', '--d-surface2', '--d-text', '--d-muted',
+      '--d-accent', '--d-accent2', '--d-border',
+      '--d-font-head', '--d-font-body', '--d-font-mono',
+      '--d-radius', '--d-shadow', '--d-border-w'
+    ];
+    function syncWinTheme() {
+      if (!winFrame) return;
+      var doc;
+      try { doc = winFrame.contentDocument; } catch (_e) { return; }
+      if (!doc || !doc.documentElement) return;
+      var src = document.documentElement;
+      var dst = doc.documentElement;
+      var cs = window.getComputedStyle(src);
+      THEME_VARS.forEach(function (name) {
+        var val = cs.getPropertyValue(name).trim();
+        if (val) dst.style.setProperty(name, val);
+        else dst.style.removeProperty(name);
+      });
+      var appStyle = src.getAttribute('data-app-style');
+      if (appStyle) dst.setAttribute('data-app-style', appStyle);
+      else dst.removeAttribute('data-app-style');
+      var appFx = src.getAttribute('data-app-fx');
+      if (appFx) dst.setAttribute('data-app-fx', appFx);
+      else dst.removeAttribute('data-app-fx');
+    }
     function openDay(key) {
       var src = 'calendar/index.html?date=' + encodeURIComponent(key);
       var label = parseKey(key).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
@@ -305,9 +331,14 @@
         bar.appendChild(close);
         winFrame = el('iframe', '');
         winFrame.title = 'Calendar day breakdown';
+        winFrame.addEventListener('load', syncWinTheme);
         win.appendChild(bar);
         win.appendChild(winFrame);
         document.body.appendChild(win);
+        if (window.MutationObserver && !themeObserver) {
+          themeObserver = new window.MutationObserver(syncWinTheme);
+          themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'data-app-style', 'data-app-fx'] });
+        }
         var drag = null;
         bar.addEventListener('pointerdown', function (e) {
           if (e.target === close) return;
@@ -330,6 +361,7 @@
       winTitle.textContent = 'Calendar \u2014 ' + label;
       win.style.display = 'flex';
       winFrame.src = src;
+      syncWinTheme();
       setOpen(false);
     }
   })();
