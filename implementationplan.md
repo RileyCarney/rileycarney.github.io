@@ -8,7 +8,7 @@ Target: [apps/index.html](apps/index.html) (the APPS.EXE desktop hub). The site 
 2. Each user has a **profile**: `username` + `password`. Multiple profiles can exist on one browser.
 3. **All data files and databases under `apps/`** are encrypted with a key derived from that user's password, and are unreadable while logged out.
 4. Encryption reuses the **To-Do app scheme** (hybrid standard + post-quantum). It does not introduce a new scheme:
-   - **Standard:** PBKDF2-HMAC-SHA256 (100,000 iterations, 16-byte salt) → AES-256-GCM
+   - **Standard:** PBKDF2-HMAC-SHA256 (**600,000 iterations for profiles**, a deliberate increase over To-Do's 100,000; 16-byte salt) → AES-256-GCM
    - **Quantum:** ML-KEM-512 (NIST FIPS 203)
    - **Reference implementation:** `apps/to-do-list/assets/crypto.js` (`RCCrypto`), `mlkem512.js` (`MLKEM512`), and the vault logic in `engine.js` (Vault v2).
 
@@ -55,7 +55,7 @@ apps/system/
 ### 3.2 Key hierarchy (per user)
 
 ```
-password ──PBKDF2(salt_u, 100k)──► KEK_u
+password ──PBKDF2(salt_u, 600k)──► KEK_u
 KEK_u ──AES-256-GCM──► unwraps  dk_u (ML-KEM-512 decapsulation key)
 ek_u (public, stored plain)  ── used to encrypt every record via encaps()
 record = { kem_ct, AES-256-GCM(ss, data, aad = "user|store|key") }
@@ -104,7 +104,7 @@ Details:
 3. **Create profile:** the username is 3–32 characters, `[A-Za-z0-9._-]`, case-insensitive and unique. The password is at least 8 characters (same rule as To-Do), with a strength meter and confirm field.
    - Show a **no-recovery warning** and require an explicit checkbox. A lost password means lost data.
    - Offer to download a recovery backup, which is an encrypted export.
-4. **Login:** PBKDF2 at 100k iterations in pure JS takes a noticeable moment, so show a progress state and run it off the main thread (Web Worker) if blocking exceeds about 300 ms.
+4. **Login:** PBKDF2 at 600k iterations in pure JS can take several seconds, so run it in a **Web Worker** (required, not optional) with a progress state. Phase 0 benchmarks it on a low-end device. If it exceeds about 3 s, tune the count, but never below 600,000. The count is stored per profile, so it can be raised later and upgraded transparently at the next login.
    - Rate limiting: exponential delay after failed attempts (1s, 2s, 4s… capped at 60s), persisted per username.
    - Error messages stay generic ("Invalid username or password").
 5. **Session:**
@@ -160,7 +160,7 @@ A script (`apps/system/auth/inventory.js`, dev-only) greps every `localStorage`/
 - Threat model, stated honestly in the UI and README:
   - Protects data at rest in the browser profile from other users and local snooping.
   - Does **not** protect against malware, XSS, or a compromised page while the user is logged in.
-  - Does **not** stop offline brute force of weak passwords. PBKDF2 at 100k iterations is the To-Do baseline, so consider a higher iteration count for profiles. `_deriveKek` accepts 100k–5M, so this stays compatible.
+  - Does **not** stop offline brute force of weak passwords. Profiles therefore use 600,000 PBKDF2 iterations (decision 4), six times the To-Do baseline. `_deriveKek` accepts 100k–5M, so this stays compatible.
   - ML-KEM-512 protects the per-record secret against future quantum attackers. The password KEK path remains symmetric-strength, which is quantum-tolerant for AES-256 but still bounded by password entropy.
 
 ## 8. Phased delivery
@@ -172,7 +172,7 @@ A script (`apps/system/auth/inventory.js`, dev-only) greps every `localStorage`/
 | 2 | `profiles.js` + `session.js`: create, login, lock, logout, change password, delete; unit tests (Node, as To-Do tests do) | Tests cover wrong password, tampered verifier, rate limiting, wipe |
 | 3 | `boot.js` + login UI; defer app scripts until unlock | No app script runs, and no stored data is read, before login |
 | 4 | `secure-storage.js`: localStorage shim and IndexedDB wrapper; chunked blob encryption | Round-trip tests, plus a check that raw storage contains no plaintext |
-| 5 | Migration of legacy data (section 6); wire App Manager, Calendar, RC Typing, To-Do | Manual migration test on a copy of real data |
+| 5 | Migration of legacy data (section 6); wire Manager, Calendar, RC Typing, To-Do | Manual migration test on a copy of real data |
 | 6 | Hardening: idle lock, backoff, memory zeroing, Worker for PBKDF2, a11y (focus trap, keyboard, screen-reader labels) | Checklist in section 9 |
 | 7 | Docs: update `apps/llms.txt`, `sitemap.xml` as needed, add a README threat-model note | Reviewed |
 
@@ -192,11 +192,83 @@ A script (`apps/system/auth/inventory.js`, dev-only) greps every `localStorage`/
   - Two profiles with isolated data.
   - Migration path.
   - Delete profile.
-- **Regression:** the desktop, app launcher, App Manager, VMs, and every app in `apps/` work after login.
+- **Regression:** the desktop, app launcher, Manager, VMs, and every app in `apps/` work after login.
 
-## 10. Open questions
-1. **Multi-user on one browser:** should the login screen list existing usernames, or require typing the username? Listing is more convenient but leaks names.
-2. **Password recovery:** none by design. Is an exported encrypted recovery file acceptable as the only fallback?
-3. **Per-app scope:** should every app (including public tools such as har-analyzer) require login, or only apps that store personal data?
-4. **KDF strength:** keep 100k iterations for parity with To-Do, or raise it for profiles (slower login)?
-5. **Cross-device:** data lives in one browser only. Is an encrypted export/import between devices needed?
+## 10. Decisions (resolved open questions)
+
+| # | Question | Decision | Where applied |
+|---|---|---|---|
+| 1 | Login screen user list | Show existing profiles as **scrollable box tiles** (username in each). With no profiles, show one **blank tile with a "+"** in the middle to create the first profile. | 4.1 |
+| 2 | Password recovery | An **exported recovery file is sufficient**. There is no password reset. | 4.2, 11 |
+| 3 | Which apps require login | **Only apps that store personal data**, and they trigger a **login pop-up window** when opened. Other apps open freely. | 4.3, 5.4 |
+| 4 | KDF strength | **Higher count: 600,000** PBKDF2-HMAC-SHA256 iterations. | 1, 3.2, 4, 7 |
+| 5 | Cross-device | Data may move between devices later. **Export** and **Import** for the user profile, in a **new tab in the Manager**. "App Manager" is renamed **"Manager"**. | 11 |
+
+### 4.1 Login screen: profile tiles (supersedes the username text field in section 4)
+- Each profile appears as a square **box tile** with the username (and an initial or generated avatar).
+- Tiles sit in a **scrollable** container (horizontal on desktop, wrapping vertically on narrow screens). It supports mouse wheel, touch, and keyboard (arrow keys move focus, Enter selects).
+- Selecting a tile opens a password field for that profile. A "Back" control returns to the tiles.
+- The last tile is always a **"+" tile** for adding another profile.
+- **With no profiles**, the screen shows only a **blank tile with a centered "+"**. Clicking it opens the create-profile form (username, password, confirm, no-recovery warning).
+- Trade-off, accepted: usernames are visible to anyone with access to the browser (they were already stored in the plaintext registry).
+- Accessibility: tiles are `button`s with `aria-label="Sign in as <username>"`, the container has `role="list"`, and the "+" tile is labelled "Create a new profile".
+
+### 4.2 Recovery file
+- At profile creation (and any time from the Manager), the user can **download a recovery file**. It is the same artifact as the profile Export in section 11, so there is one format to build and test.
+- The file holds the profile record (salt, iteration count, verifier, `ek`, `wrapped_dk`) plus the encrypted data. **It is useless without the password**, and it does not weaken the password.
+- Restoring uses Import (section 11). A lost password with no recovery file still means lost data. The UI says so.
+
+### 4.3 Login only for personal-data apps (changes the startup flow)
+The desktop is **not** gated by a full-screen login. Revised flow:
+1. Boot splash and crypto self-test run as before, then the **desktop loads in guest mode**. The tile login screen (4.1) is offered at startup. The user can sign in there or dismiss it to continue as a guest. *(Assumption to confirm: this keeps your original "login at startup" goal while honoring decision 3.)*
+2. Launching a **protected app** while not signed in opens a **modal login pop-up window** with the same tiles and password field. On success the app opens. On cancel it does not open.
+3. **Guest mode** uses no encrypted storage. Guest settings are kept in memory for the session only, and nothing personal is written in plaintext.
+4. Signing in once covers every protected app until logout, lock, or idle timeout.
+5. This replaces the earlier rule that no app script runs before login. Now **no protected-app script or data store loads before login**. Shared desktop scripts (`apps.js` and others) load at boot in guest mode and read per-user settings only after sign-in.
+
+### 5.4 App classification (replaces the encrypt-everything scope in 5.2/5.3; finalise in Phase 0)
+
+| App or area | Stores personal data? | Login required |
+|---|---|---|
+| To-Do (`to-do-list`) | Yes | **Yes** |
+| Calendar (`calendar`) | Yes | **Yes** |
+| RC Typing (`rc-typing`) | Yes (stats, history) | **Yes** |
+| Manager (installed apps DB `rc-installed-apps`, VMs) | Yes | **Yes** |
+| HAR Analyzer (`har-analyzer`) | Possibly (HARs can hold tokens and cookies). Confirm whether it persists anything. | Only if it persists data |
+| RC Travel, dashboard-design, general-design, icon-design, website-design | No, no per-user storage found | No |
+| Desktop preferences (`carnsi_*`: palette, titles, icon positions, stats, hidden apps) | Per-user preference. Encrypted when signed in, in-memory when guest. | No (guest allowed) |
+
+- The classification lives in one registry file (`apps/system/auth/protected-apps.js`). The launcher reads it, so adding an app to the protected list is a one-line change.
+- Any new app that touches `localStorage` or `indexedDB` must be added to the registry (a Phase 0 audit and a unit test enforce this).
+
+## 11. Manager: rename and Export/Import tab
+
+### 11.1 Rename "App Manager" → "Manager"
+- Change the visible name everywhere: window title, desktop and start menu entries, headings and button labels in `system/app-manager/app-manager.js`, `index.html`, `apps.js`, `llms.txt`, docs, and this plan.
+- Keep file and folder paths (`system/app-manager/`) and any stored identifiers unchanged initially, so saved layouts and links don't break. Rename paths only if wanted, as a separate step.
+- Search for every `App Manager`, `app-manager` and `apps-manager` string, and list the label-only changes versus identifier changes in the Phase 0 audit.
+
+### 11.2 New "Profile" tab (Export / Import)
+Add a tab to the Manager, next to its existing tabs, requiring a signed-in session (otherwise the login pop-up appears).
+
+- **Export profile**
+  - Re-asks for the password (this proves the user's identity and guards against walk-up export).
+  - Produces one file, `<username>-profile-<date>.rcprofile` (JSON envelope or ZIP, reusing `buildZipArchive` from `crypto.js`).
+  - Contents: format version, KDF parameters, salt, verifier, `ek`, `wrapped_dk`, and all of the user's records **kept in their encrypted form**. They are never decrypted for export.
+  - Includes an integrity hash (`sha256`) over the canonical content (`canonicalJsonHash`).
+  - Doubles as the **recovery file** (4.2). The tab includes a "Download recovery file" shortcut and shows the last export date.
+- **Import profile**
+  - Choose a file, then validate the format version, size limit, hash and structure. Reject unsafe keys (`hasUnsafeKeys`).
+  - Enter the profile's password to prove it unlocks (verifier check) **before anything is written**.
+  - If the username already exists: choose **Replace** (confirm, and back up the existing profile first), **Import as new name**, or **Cancel**.
+  - Records are written under the user's namespace. A summary reports counts imported and any skipped.
+- **Compatibility:** the file keeps its own iteration count, so a profile exported at 600k imports at 600k. The module accepts older counts down to the To-Do 100k minimum and offers to upgrade at next login.
+- **Security notes:** no plaintext ever leaves the browser, and files are handled locally with no network calls. The CSP already blocks external uploads (`connect-src` is restricted).
+- **Tests:** export → import on a fresh profile store yields identical decrypted data. A wrong password, a tampered file, and a version mismatch are each rejected. Import creates no partial writes on failure (stage, then commit).
+
+### 11.3 Phase additions
+| Phase | Addition | Done when |
+|---|---|---|
+| 0 | Add the app classification (5.4) and the rename audit (11.1) | Both lists finalised |
+| 3 | Tile login screen (4.1) and modal login pop-up for protected apps (4.3) | Blank "+" tile on a fresh browser, scrollable tiles with several profiles, pop-up shown only for protected apps |
+| 5b | Manager rename (11.1) and Profile tab with Export/Import (11.2) | Round-trip export/import test passes |
