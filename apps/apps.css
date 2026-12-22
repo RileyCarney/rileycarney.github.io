@@ -2777,8 +2777,7 @@ button.retro-tag-btn.is-active {
   bottom: calc(100% + 4px);
   left: 0;
   min-width: 164px;
-  max-height: min(70vh, 420px);
-  overflow-y: auto;
+  overflow: visible;
 }
 
 .pixel-shell-icon {
@@ -5518,82 +5517,16 @@ html[data-app-style="custom"] .stats-statusbar {
 }
 
 /* --------------------------------------------------------------------------
-   Left-Side Dynamic Grouped Apps Launcher
+   Taskbar Shell Menu — Dynamic Grouped Apps Submenu
    -------------------------------------------------------------------------- */
 
-.left-apps-launcher {
-  position: fixed;
-  left: 0;
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: 840;
-  display: flex;
-  align-items: center;
-}
-
-body.is-apps-loading .left-apps-launcher {
-  visibility: hidden;
-}
-
-.left-apps-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 7px 9px 7px 10px;
-  background: var(--d-surface);
-  color: var(--d-text);
-  border-top: 2px solid #ffffff;
-  border-right: 2px solid var(--d-border);
-  border-bottom: 2px solid var(--d-border);
-  border-left: 0;
-  outline: 1px solid var(--d-border);
-  font-family: var(--d-font-mono);
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 1;
-  cursor: pointer;
-  user-select: none;
-}
-
-.left-apps-toggle:hover,
-.left-apps-toggle:focus-visible,
-.left-apps-toggle[aria-expanded="true"] {
-  background: var(--d-accent);
-  color: #ffffff;
-  outline-color: var(--d-accent);
-}
-
-.left-apps-toggle:hover .left-apps-toggle-icon rect:last-child,
-.left-apps-toggle:focus-visible .left-apps-toggle-icon rect:last-child,
-.left-apps-toggle[aria-expanded="true"] .left-apps-toggle-icon rect:last-child {
-  fill: #ffffff;
-}
-
-.left-apps-toggle-icon {
-  display: block;
-  flex-shrink: 0;
-}
-
-.left-apps-toggle-label {
-  letter-spacing: 0.02em;
-}
-
-.left-apps-toggle-arrow {
-  font-size: 10px;
-  line-height: 1;
-  transition: transform 0.12s ease;
-}
-
-.left-apps-toggle[aria-expanded="true"] .left-apps-toggle-arrow {
-  transform: rotate(90deg);
-}
-
 .left-apps-groups {
-  top: 50%;
+  top: auto;
+  bottom: -2px;
   left: calc(100% + 2px);
-  transform: translateY(-50%);
   min-width: 190px;
-  z-index: 841;
+  overflow: visible;
+  z-index: 881;
 }
 
 .left-apps-group-btn {
@@ -5627,17 +5560,18 @@ body.is-apps-loading .left-apps-launcher {
 }
 
 .left-apps-items {
-  top: -2px;
+  top: auto;
+  bottom: -2px;
   left: calc(100% + 2px);
   min-width: 220px;
   max-height: min(65vh, 420px);
   overflow-y: auto;
-  z-index: 842;
+  z-index: 882;
 }
 
-.left-apps-items.is-flip-y {
-  top: auto;
-  bottom: -2px;
+.left-apps-items.is-flip-down {
+  top: -2px;
+  bottom: auto;
 }
 
 .left-apps-item-btn {
@@ -5667,25 +5601,4 @@ body.is-apps-loading .left-apps-launcher {
 .left-apps-item-title {
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-html[data-app-style="minimalism"] .left-apps-toggle,
-html[data-app-style="editorial"] .left-apps-toggle {
-  border-width: 1px;
-  border-left: 0;
-  border-color: var(--d-border);
-  outline: none;
-}
-
-html[data-app-style="blueprint"] .left-apps-toggle {
-  border-width: 1px;
-  border-left: 0;
-  border-color: var(--d-border);
-  outline: none;
-}
-
-@media (max-width: 640px) {
-  .left-apps-launcher {
-    display: none;
-  }
 }

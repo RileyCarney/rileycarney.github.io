@@ -150,29 +150,6 @@
   </div>
   <div id="desktop-app-icons" class="desktop-icons desktop-icons-bottom-right" aria-label="Desktop Applications"></div>
 
-  <aside id="left-apps-launcher" class="left-apps-launcher" aria-label="Grouped Applications Menu">
-    <button
-      id="left-apps-toggle"
-      class="left-apps-toggle"
-      type="button"
-      aria-haspopup="true"
-      aria-expanded="false"
-      aria-controls="left-apps-groups"
-      title="Browse apps by grouping"
-      aria-label="Open grouped apps menu"
-    >
-      <svg class="left-apps-toggle-icon" viewBox="0 0 16 16" width="14" height="14" shape-rendering="crispEdges" aria-hidden="true">
-        <rect x="2" y="2" width="4" height="4" fill="currentColor" />
-        <rect x="10" y="2" width="4" height="4" fill="currentColor" />
-        <rect x="2" y="10" width="4" height="4" fill="currentColor" />
-        <rect x="10" y="10" width="4" height="4" fill="var(--d-accent)" />
-      </svg>
-      <span class="left-apps-toggle-label">apps</span>
-      <span class="left-apps-toggle-arrow" aria-hidden="true">&#9656;</span>
-    </button>
-    <div id="left-apps-groups" class="menu-dropdown left-apps-groups" role="menu" aria-label="Application groupings" hidden></div>
-  </aside>
-
   <main id="dashboard-stage" class="arch-retro tabular">
     <div id="retro-win-frame" class="retro-win-frame is-closed">
       <div id="retro-win" class="retro-win" role="region" aria-label="carn.si Applications Hub Window">
@@ -644,10 +621,25 @@
         </svg>
       </button>
       <div id="taskbar-shell-menu" class="menu-dropdown taskbar-shell-menu" role="menu" hidden>
-        <button type="button" id="taskbar-open-shell" class="menu-action" role="menuitem">Shell</button>
         <button type="button" id="taskbar-open-app-manager" class="menu-action" role="menuitem">App Manager</button>
+        <div id="left-apps-launcher" class="menu-submenu-wrap left-apps-launcher">
+          <button
+            type="button"
+            id="left-apps-toggle"
+            class="menu-action menu-submenu-trigger left-apps-toggle"
+            role="menuitem"
+            aria-haspopup="true"
+            aria-expanded="false"
+            aria-controls="left-apps-groups"
+          >
+            <span>Apps</span>
+            <span class="menu-arrow" aria-hidden="true">&#9656;</span>
+          </button>
+          <div id="left-apps-groups" class="menu-dropdown menu-submenu left-apps-groups" role="menu" aria-label="Application groupings" hidden></div>
+        </div>
+        <button type="button" id="taskbar-open-shell" class="menu-action" role="menuitem">Shell</button>
         <hr class="menu-sep" />
-        <a class="menu-action" role="menuitem" href="../">Logout</a>
+        <a class="menu-action" role="menuitem" href="../">Exit</a>
       </div>
     </div>
 

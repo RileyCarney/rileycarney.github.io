@@ -11663,7 +11663,7 @@
       });
       dom.leftAppsGroups.querySelectorAll('.left-apps-items').forEach(function (menu) {
         menu.hidden = true;
-        menu.classList.remove('is-flip-y');
+        menu.classList.remove('is-flip-down');
       });
     }
   }
@@ -12347,6 +12347,7 @@
         const wasOpen = !dom.taskbarShellMenu.hidden;
         closeAllMenus();
         if (!wasOpen) {
+          renderLeftAppsLauncher();
           dom.taskbarShellMenu.hidden = false;
           dom.taskbarShellBtn.setAttribute('aria-expanded', 'true');
         }
@@ -13856,7 +13857,7 @@
       if (btn) btn.setAttribute('aria-expanded', 'false');
       if (menu) {
         menu.hidden = true;
-        menu.classList.remove('is-flip-y');
+        menu.classList.remove('is-flip-down');
       }
     });
   }
@@ -13879,11 +13880,10 @@
     closeLeftAppsSubmenus(wrap);
     btn.setAttribute('aria-expanded', 'true');
     menu.hidden = false;
-    menu.classList.remove('is-flip-y');
+    menu.classList.remove('is-flip-down');
     const rect = menu.getBoundingClientRect();
-    const maxBottom = window.innerHeight - 44;
-    if (rect.bottom > maxBottom) {
-      menu.classList.add('is-flip-y');
+    if (rect.top < 8) {
+      menu.classList.add('is-flip-down');
     }
     if (focusFirstItem) {
       const firstItem = menu.querySelector('.left-apps-item-btn');
@@ -13989,8 +13989,7 @@
   function wireLeftAppsLauncher() {
     if (!dom.leftAppsLauncher || !dom.leftAppsToggle || !dom.leftAppsGroups) return;
 
-    function openRootMenu(focusFirstGroup) {
-      closeAllMenus();
+    function openGroupsMenu(focusFirstGroup) {
       renderLeftAppsLauncher();
       dom.leftAppsGroups.hidden = false;
       dom.leftAppsToggle.setAttribute('aria-expanded', 'true');
@@ -14006,16 +14005,18 @@
       if (isOpen) {
         closeLeftAppsMenu();
       } else {
-        openRootMenu(false);
+        openGroupsMenu(false);
       }
     });
 
     dom.leftAppsToggle.addEventListener('keydown', function (e) {
-      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+      if (e.key === 'ArrowRight') {
         e.preventDefault();
-        openRootMenu(true);
+        e.stopPropagation();
+        openGroupsMenu(true);
       } else if (e.key === 'Escape' && !dom.leftAppsGroups.hidden) {
         e.preventDefault();
+        e.stopPropagation();
         closeLeftAppsMenu();
       }
     });
@@ -14025,9 +14026,9 @@
       if (appBtn) {
         e.stopPropagation();
         const slug = appBtn.getAttribute('data-app-slug');
-        closeLeftAppsMenu();
+        closeAllMenus();
         if (slug) {
-          openAppWindow(slug, { pushUpFrom: dom.leftAppsToggle, use10PctPadding: true });
+          openAppWindow(slug, { pushUpFrom: dom.taskbarShellBtn || dom.leftAppsToggle, use10PctPadding: true });
         }
         return;
       }
