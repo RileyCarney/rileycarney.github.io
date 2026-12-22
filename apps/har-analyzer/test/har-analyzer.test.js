@@ -697,3 +697,84 @@ test('export summary neutralizes Markdown injection and sanitizes download filen
   assert.equal(safeSumName.startsWith('.'), false);
   assert.equal(safeSumName, 'hidden.summary.md');
 });
+
+test('analyzeHar sorts high severity findings before medium, low, and info', () => {
+  const har = wrapHar([
+    makeEntry({
+      request: { method: 'GET', url: 'http://example.com/a' },
+      response: { status: 301, redirectURL: 'https://example.com/a' }
+    }),
+    makeEntry({
+      request: { method: 'GET', url: 'https://example.com/fail' },
+      response: { status: 500, statusText: 'Internal Server Error' }
+    }),
+    makeEntry({
+      request: { method: 'GET', url: 'https://example.com/ok' },
+      response: { status: 200, headers: [{ name: 'Cache-Control', value: 'no-store' }] }
+    })
+  ]);
+  const analysis = HarAnalyze.analyzeHar(HarParse.parseHarObject(har, 'sort.har'));
+  const order = { high: 0, medium: 1, low: 2, info: 3 };
+  assert.ok(analysis.findings.some((f) => f.severity === 'high'));
+  for (let i = 1; i < analysis.findings.length; i++) {
+    assert.ok(
+      order[analysis.findings[i - 1].severity] <= order[analysis.findings[i].severity],
+      `Expected ${analysis.findings[i - 1].severity} before ${analysis.findings[i].severity}`
+    );
+  }
+});
+
+test('parseHarObject skips null entries in queryString and ignores missing timestamps for burst rules', () => {
+  const entries = Array.from({ length: 6 }, (_, i) => ({
+    startedDateTime: '',
+    time: 10,
+    request: {
+      method: 'GET',
+      url: 'https://api.example.com/poll',
+      queryString: i === 0 ? [null, { name: 'a', value: '1' }] : []
+    },
+    response: { status: 500, headers: [], content: { size: 0, mimeType: 'text/plain' } }
+  }));
+  const parsed = HarParse.parseHarObject(wrapHar(entries), 'null-qs.har');
+  assert.deepEqual(parsed.entries[0].queryParams, [{ name: 'a', value: '1' }]);
+  const analysis = HarAnalyze.analyzeHar(parsed);
+  assert.equal(analysis.findings.some((f) => f.id === 'polling-burst-pattern'), false);
+  assert.equal(analysis.findings.some((f) => f.id === 'retry-storms'), false);
+});
+
+test('sanitizeHar scrubs _webSocketMessages, camelCase keys, and case-insensitive custom patterns', () => {
+  const har = wrapHar([
+    Object.assign(
+      makeEntry({
+        request: {
+          method: 'GET',
+          url: 'https://api.example.com/ws?csrfToken=CSRFCANARY123&userPassword=PWDCANARY456'
+        },
+        response: {
+          status: 101,
+          headers: [{ name: 'Content-Type', value: 'application/json' }],
+          content: {
+            size: 100,
+            mimeType: 'application/json',
+            text: JSON.stringify({ webhook_secret: 'WHCANARY789', note: 'INTERNAL-CORP.EXAMPLE.COM' })
+          }
+        }
+      }),
+      {
+        _webSocketMessages: [
+          { type: 'send', time: 1, opcode: 1, data: '{"token":"WSCANARY999"}' }
+        ]
+      }
+    )
+  ]);
+
+  const { sanitizedHar } = HarSanitize.sanitizeHar(har, {
+    customPatterns: 'internal-corp.example.com'
+  });
+  const dump = JSON.stringify(sanitizedHar);
+  assert.equal(dump.includes('CSRFCANARY123'), false);
+  assert.equal(dump.includes('PWDCANARY456'), false);
+  assert.equal(dump.includes('WHCANARY789'), false);
+  assert.equal(dump.includes('WSCANARY999'), false);
+  assert.equal(dump.includes('INTERNAL-CORP.EXAMPLE.COM'), false);
+});

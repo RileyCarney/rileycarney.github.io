@@ -26,4 +26,6 @@ APPS.EXE presents a catalog of standalone browser-based utilities and interactiv
 - `index.html` — Hub UI and app grid container.
 - `apps.css` — Visual styling for the hub.
 - `apps.js` — App discovery, metadata rendering, and launch logic.
-- `arrive.js` — Arrival/transition script for the hub interface.
+- `ui-extras.js` — Logout transition, taskbar drag reorder, and taskbar calendar popup.
+- `calendar/` — Calendar day view and shared event storage.
+- `system/` — Embedded shell and browser/VM runtime.

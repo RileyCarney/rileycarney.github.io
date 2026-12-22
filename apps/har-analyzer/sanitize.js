@@ -55,9 +55,9 @@
 
   var USER_AGENT_HEADER_RE = /^(?:user-agent|sec-ch-ua.*)$/i;
 
-  var SENSITIVE_PARAM_RE = /(?:^|[_-])(token|access_?token|refresh_?token|id_?token|auth|auth_?token|key|api_?key|apikey|secret|client_?secret|password|passwd|pwd|sig|signature|code|session|session_?id|sid|jwt|bearer|credential|private_?key|sas|x-amz-signature|x-amz-credential|x-amz-security-token|ssn|credit_?card|card_?number|cvv|cvc|pin|passphrase|email)(?:$|[_-])/i;
+  var SENSITIVE_PARAM_RE = /(?:(?:^|[_-])(token|access_?token|refresh_?token|id_?token|auth|auth_?token|key|api_?key|apikey|secret|client_?secret|password|passwd|pwd|sig|signature|code|session|session_?id|sid|jwt|bearer|credential|private_?key|sas|x-amz-signature|x-amz-credential|x-amz-security-token|ssn|credit_?card|card_?number|cvv|cvc|pin|passphrase|email)(?:$|[_-]))|(?:Token|Secret|Password|Passwd|ApiKey|AuthToken|SessionId|PrivateKey|Signature|Email)$/i;
 
-  var SENSITIVE_JSON_KEY_RE = /^(?:passwords?|passwd|pwd|passphrase|secrets?|client_?secrets?|api_?keys?|apikeys?|tokens?|access_?tokens?|refresh_?tokens?|id_?tokens?|auth_?tokens?|authorization|bearer|jwt|cookies?|sessions?|session_?id|sid|private_?keys?|credentials?|ssn|social_?security|credit_?card|card_?number|cardNumber|cvv|cvc|security_?code|pin|otp|mfa_?code|recovery_?code)$/i;
+  var SENSITIVE_JSON_KEY_RE = /^(?:passwords?|passwd|pwd|passphrase|secrets?|client_?secrets?|webhook_?secrets?|signing_?secrets?|api_?secrets?|access_?keys?|secret_?keys?|secret_?access_?keys?|api_?keys?|apikeys?|tokens?|access_?tokens?|refresh_?tokens?|id_?tokens?|auth_?tokens?|csrf_?tokens?|xsrf_?tokens?|session_?tokens?|auth|authorization|bearer|jwt|cookies?|sessions?|session_?id|sid|private_?keys?|credentials?|sig|signature|sas|key|code|ssn|social_?security|credit_?card|card_?number|cardNumber|cvv|cvc|security_?code|pin|otp|mfa_?code|recovery_?code)$/i;
 
   var TEXT_MIME_RE = /^(?:text\/|image\/svg\+xml\b|application\/(?:json|.*\+json|xml|.*\+xml|javascript|x-javascript|ecmascript|x-www-form-urlencoded|graphql))/i;
 
@@ -261,7 +261,7 @@
     var customParamSet = new Set(parseListOption(options.customParams).map(function (p) { return p.toLowerCase(); }));
     var customLiterals = parseListOption(options.customPatterns);
     var customLiteralRegexes = customLiterals.map(function (lit) {
-      return new RegExp(escapeRegex(lit), 'g');
+      return new RegExp(escapeRegex(lit), 'gi');
     });
 
     // Deep clone — never mutate the caller's object
@@ -904,42 +904,64 @@
         if (stripVendorFromObject(entry, entryNum, urlNoQuery)) {
           entryChanged = true;
         }
-      } else if (entry._initiator && typeof entry._initiator === 'object') {
-        var scrubInitiatorNode = function (node) {
-          if (Array.isArray(node)) {
-            for (var ii = 0; ii < node.length; ii++) {
-              scrubInitiatorNode(node[ii]);
-            }
-            return;
-          }
-          if (!node || typeof node !== 'object') return;
-          var ikeys = Object.keys(node);
-          for (var ik = 0; ik < ikeys.length; ik++) {
-            var ikey = ikeys[ik];
-            if (isUnsafeKey(ikey) || !Object.prototype.hasOwnProperty.call(node, ikey)) continue;
-            var ival = node[ikey];
-            if (typeof ival === 'string' && ival) {
-              if (/^(?:https?|wss?):\/\//i.test(ival) || ikey === 'url') {
-                var iUrlRes = scrubUrl(ival);
-                if (iUrlRes.count > 0) {
-                  record('queryParams', entryNum, urlNoQuery, 'entry._initiator.' + ikey, ival, iUrlRes.url, iUrlRes.count);
-                  node[ikey] = iUrlRes.url;
-                  entryChanged = true;
-                }
-              } else {
-                var iTxtRes = scrubTextPatterns(ival);
-                if (iTxtRes.count > 0) {
-                  record('piiPatterns', entryNum, urlNoQuery, 'entry._initiator.' + ikey, ival, iTxtRes.text, iTxtRes.count);
-                  node[ikey] = iTxtRes.text;
-                  entryChanged = true;
-                }
+      } else {
+        if (entry._initiator && typeof entry._initiator === 'object') {
+          var scrubInitiatorNode = function (node) {
+            if (Array.isArray(node)) {
+              for (var ii = 0; ii < node.length; ii++) {
+                scrubInitiatorNode(node[ii]);
               }
-            } else if (ival && typeof ival === 'object') {
-              scrubInitiatorNode(ival);
+              return;
+            }
+            if (!node || typeof node !== 'object') return;
+            var ikeys = Object.keys(node);
+            for (var ik = 0; ik < ikeys.length; ik++) {
+              var ikey = ikeys[ik];
+              if (isUnsafeKey(ikey) || !Object.prototype.hasOwnProperty.call(node, ikey)) continue;
+              var ival = node[ikey];
+              if (typeof ival === 'string' && ival) {
+                if (/^(?:https?|wss?):\/\//i.test(ival) || ikey === 'url') {
+                  var iUrlRes = scrubUrl(ival);
+                  if (iUrlRes.count > 0) {
+                    record('queryParams', entryNum, urlNoQuery, 'entry._initiator.' + ikey, ival, iUrlRes.url, iUrlRes.count);
+                    node[ikey] = iUrlRes.url;
+                    entryChanged = true;
+                  }
+                } else {
+                  var iTxtRes = scrubTextPatterns(ival);
+                  if (iTxtRes.count > 0) {
+                    record('piiPatterns', entryNum, urlNoQuery, 'entry._initiator.' + ikey, ival, iTxtRes.text, iTxtRes.count);
+                    node[ikey] = iTxtRes.text;
+                    entryChanged = true;
+                  }
+                }
+              } else if (ival && typeof ival === 'object') {
+                scrubInitiatorNode(ival);
+              }
+            }
+          };
+          scrubInitiatorNode(entry._initiator);
+        }
+
+        if (Array.isArray(entry._webSocketMessages)) {
+          for (var wm = 0; wm < entry._webSocketMessages.length; wm++) {
+            var msg = entry._webSocketMessages[wm];
+            if (!msg || typeof msg !== 'object' || typeof msg.data !== 'string' || !msg.data) continue;
+            if (options.dropResponseBodies || options.redactRequestBodies) {
+              var prevWs = msg.data;
+              msg.data = '[REDACTED:websocket-message]';
+              record('responseBodies', entryNum, urlNoQuery, 'entry._webSocketMessages[' + wm + '].data', prevWs, msg.data, 1);
+              entryChanged = true;
+            } else {
+              var wsRes = scrubBodyText(msg.data, '');
+              if (wsRes.count > 0) {
+                record('responseBodies', entryNum, urlNoQuery, 'entry._webSocketMessages[' + wm + '].data', msg.data, wsRes.text, wsRes.count);
+                msg.data = wsRes.text;
+                entryChanged = true;
+              }
             }
           }
-        };
-        scrubInitiatorNode(entry._initiator);
+        }
       }
 
       if (entryChanged) {

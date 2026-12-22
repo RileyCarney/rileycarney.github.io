@@ -564,7 +564,10 @@
 
   btnDelete.addEventListener('click', function () {
     if (!editingId) return;
-    CC.deleteEvent(editingId);
+    if (!CC.deleteEvent(editingId)) {
+      showError('Could not delete event (storage full or blocked).');
+      return;
+    }
     closeModal();
     render();
   });
@@ -575,6 +578,13 @@
     var evDate = fDate.value;
     if (!evTitle) { showError('Please enter an event title.'); fTitle.focus(); return; }
     if (!/^\d{4}-\d{2}-\d{2}$/.test(evDate)) { showError('Please choose a valid date.'); fDate.focus(); return; }
+    var parts = evDate.split('-').map(Number);
+    var parsedDate = new Date(parts[0], parts[1] - 1, parts[2]);
+    if (parsedDate.getFullYear() !== parts[0] || parsedDate.getMonth() !== parts[1] - 1 || parsedDate.getDate() !== parts[2]) {
+      showError('Please choose a valid calendar date.');
+      fDate.focus();
+      return;
+    }
 
     var allDay = !!fAllDay.checked;
     var sMin = 0, eMin = 1439;
@@ -594,11 +604,13 @@
       location: fLocation.value.trim(),
       detail: fDetail.value.trim()
     };
-    if (editingId) CC.updateEvent(editingId, payload);
-    else CC.addEvent(payload);
+    var saved = editingId ? CC.updateEvent(editingId, payload) : CC.addEvent(payload);
+    if (!saved) {
+      showError('Could not save event (storage full or blocked).');
+      return;
+    }
 
-    var parts = evDate.split('-').map(Number);
-    cur = new Date(parts[0], parts[1] - 1, parts[2]);
+    cur = parsedDate;
     closeModal();
     render();
   });
@@ -606,6 +618,7 @@
   document.getElementById('day-prev').addEventListener('click', function () { cur.setDate(cur.getDate() - 1); render(); });
   document.getElementById('day-next').addEventListener('click', function () { cur.setDate(cur.getDate() + 1); render(); });
   window.addEventListener('message', function (ev) {
+    if (ev.source !== window.parent) return;
     if (window.location.origin !== 'null' && ev.origin !== window.location.origin) return;
     if (!ev.data || ev.data.type !== 'carnsi:calendar-set-date') return;
     var dm = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(ev.data.date || ''));

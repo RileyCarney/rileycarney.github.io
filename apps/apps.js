@@ -5682,6 +5682,8 @@
     'apps/system/shell/shell.js',
     'apps/calendar/calendar.css',
     'apps/calendar/calendar-data.js',
+    'apps/calendar/calendar-day.js',
+    'apps/calendar/index.html',
     'apps/dashboard-design/100_dashboard_designs.html',
     'apps/dashboard-design/llms.txt',
     'apps/dashboard-design/sitemap.xml',
@@ -11549,7 +11551,10 @@
       });
     }
 
+    const trustedOrigin = window.location.origin === 'null' ? '*' : window.location.origin;
+
     window.addEventListener('message', function (e) {
+      if (window.location.origin !== 'null' && e.origin !== window.location.origin) return;
       const data = e && e.data;
       if (!data) return;
 
@@ -11561,7 +11566,11 @@
       });
       if (!sourceWin) return;
 
+      const isVmWin = typeof sourceWin.windowKey === 'string' && sourceWin.windowKey.indexOf('vm:') === 0;
+      const isShellWin = Boolean(sourceWin.app && sourceWin.app.slug === 'linux-shell');
+
       if (data.type === 'carnsi-vm-saved' && data.vmId) {
+        if (!isVmWin || sourceWin.windowKey !== 'vm:' + data.vmId) return;
         const resolver = pendingVmStops.get(data.vmId);
         if (resolver) {
           resolver(data.stateBytes);
@@ -11570,6 +11579,7 @@
       }
 
       if (data.type === 'carnsi-vm-exit') {
+        if (!isVmWin) return;
         if (typeof sourceWin.closeWindow === 'function') {
           sourceWin.closeWindow();
         }
@@ -11577,6 +11587,7 @@
       }
 
       if (data.type === 'carnsi-shell-output-reply' && data.reqId) {
+        if (!isShellWin) return;
         const resolver = pendingShellOutputRequests.get(data.reqId);
         if (resolver) {
           pendingShellOutputRequests.delete(data.reqId);
@@ -11590,7 +11601,7 @@
         return;
       }
 
-      if (data.type !== 'carnsi-shell-action') return;
+      if (data.type !== 'carnsi-shell-action' || !isShellWin) return;
 
       switch (data.action) {
         case 'code':
@@ -11608,7 +11619,7 @@
               if (e.source && typeof e.source.postMessage === 'function') {
                 e.source.postMessage(
                   { type: 'carnsi-shell-reply', reqId: data.reqId, ok: res.ok, lines: res.lines },
-                  '*'
+                  trustedOrigin
                 );
               }
             })
@@ -11621,7 +11632,7 @@
                     ok: false,
                     lines: [err && err.message ? err.message : String(err)]
                   },
-                  '*'
+                  trustedOrigin
                 );
               }
             });
@@ -11632,7 +11643,7 @@
               if (e.source && typeof e.source.postMessage === 'function') {
                 e.source.postMessage(
                   { type: 'carnsi-shell-reply', reqId: data.reqId, ok: res.ok, lines: res.lines },
-                  '*'
+                  trustedOrigin
                 );
               }
             })
@@ -11645,7 +11656,7 @@
                     ok: false,
                     lines: [err && err.message ? err.message : String(err)]
                   },
-                  '*'
+                  trustedOrigin
                 );
               }
             });
@@ -11656,7 +11667,7 @@
               if (e.source && typeof e.source.postMessage === 'function') {
                 e.source.postMessage(
                   { type: 'carnsi-shell-reply', reqId: data.reqId, ok: res.ok, lines: res.lines },
-                  '*'
+                  trustedOrigin
                 );
               }
             })
@@ -11669,7 +11680,7 @@
                     ok: false,
                     lines: [err && err.message ? err.message : String(err)]
                   },
-                  '*'
+                  trustedOrigin
                 );
               }
             });

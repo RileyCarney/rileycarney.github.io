@@ -44,6 +44,10 @@
       }
     }
 
+    isPersistent() {
+      return Boolean(this._backend);
+    }
+
     getJson(key, fallback) {
       try {
         const raw = this._backend ? this._backend.getItem(key) : this._mem.get(key);
@@ -387,9 +391,22 @@
         const vaultRecord = this._createVaultV2Record(passphrase, ek, dk);
         const dataRecord = this._encryptPayloadV2(ek, payload);
 
-        this.storage.setJson(STORAGE_KEYS.VAULT, vaultRecord);
-        this.storage.setJson(STORAGE_KEYS.DATA, dataRecord);
-        this.storage.setJson(STORAGE_KEYS.SETTINGS, { encryption_enabled: true });
+        const prevVault = this.storage.getJson(STORAGE_KEYS.VAULT, undefined);
+        const prevData = this.storage.getJson(STORAGE_KEYS.DATA, undefined);
+        const prevSettings = this.storage.getJson(STORAGE_KEYS.SETTINGS, undefined);
+        try {
+          this.storage.setJson(STORAGE_KEYS.DATA, dataRecord);
+          this.storage.setJson(STORAGE_KEYS.VAULT, vaultRecord);
+          this.storage.setJson(STORAGE_KEYS.SETTINGS, { encryption_enabled: true });
+        } catch (writeErr) {
+          if (prevData === undefined) this.storage.remove(STORAGE_KEYS.DATA);
+          else this.storage.setJson(STORAGE_KEYS.DATA, prevData);
+          if (prevVault === undefined) this.storage.remove(STORAGE_KEYS.VAULT);
+          else this.storage.setJson(STORAGE_KEYS.VAULT, prevVault);
+          if (prevSettings === undefined) this.storage.remove(STORAGE_KEYS.SETTINGS);
+          else this.storage.setJson(STORAGE_KEYS.SETTINGS, prevSettings);
+          throw writeErr;
+        }
 
         this._clearKeys();
         this._vaultKeys = { ek, dk };
@@ -440,9 +457,22 @@
       try {
         const vaultV2 = this._createVaultV2Record(passphrase, ek, dk);
         const dataV2 = this._encryptPayloadV2(ek, payload);
-        this.storage.setJson(STORAGE_KEYS.VAULT, vaultV2);
-        this.storage.setJson(STORAGE_KEYS.DATA, dataV2);
-        this.storage.setJson(STORAGE_KEYS.SETTINGS, { encryption_enabled: true });
+        const prevVault = this.storage.getJson(STORAGE_KEYS.VAULT, undefined);
+        const prevData = this.storage.getJson(STORAGE_KEYS.DATA, undefined);
+        const prevSettings = this.storage.getJson(STORAGE_KEYS.SETTINGS, undefined);
+        try {
+          this.storage.setJson(STORAGE_KEYS.DATA, dataV2);
+          this.storage.setJson(STORAGE_KEYS.VAULT, vaultV2);
+          this.storage.setJson(STORAGE_KEYS.SETTINGS, { encryption_enabled: true });
+        } catch (writeErr) {
+          if (prevData === undefined) this.storage.remove(STORAGE_KEYS.DATA);
+          else this.storage.setJson(STORAGE_KEYS.DATA, prevData);
+          if (prevVault === undefined) this.storage.remove(STORAGE_KEYS.VAULT);
+          else this.storage.setJson(STORAGE_KEYS.VAULT, prevVault);
+          if (prevSettings === undefined) this.storage.remove(STORAGE_KEYS.SETTINGS);
+          else this.storage.setJson(STORAGE_KEYS.SETTINGS, prevSettings);
+          throw writeErr;
+        }
 
         this._clearKeys();
         this._vaultKeys = { ek, dk };
@@ -550,9 +580,22 @@
         const newVault = this._createVaultV2Record(newPassphrase, ek, dk);
         const newData = this._encryptPayloadV2(ek, payload);
 
-        this.storage.setJson(STORAGE_KEYS.VAULT, newVault);
-        this.storage.setJson(STORAGE_KEYS.DATA, newData);
-        this.storage.setJson(STORAGE_KEYS.SETTINGS, { encryption_enabled: true });
+        const prevVault = this.storage.getJson(STORAGE_KEYS.VAULT, undefined);
+        const prevData = this.storage.getJson(STORAGE_KEYS.DATA, undefined);
+        const prevSettings = this.storage.getJson(STORAGE_KEYS.SETTINGS, undefined);
+        try {
+          this.storage.setJson(STORAGE_KEYS.DATA, newData);
+          this.storage.setJson(STORAGE_KEYS.VAULT, newVault);
+          this.storage.setJson(STORAGE_KEYS.SETTINGS, { encryption_enabled: true });
+        } catch (writeErr) {
+          if (prevData === undefined) this.storage.remove(STORAGE_KEYS.DATA);
+          else this.storage.setJson(STORAGE_KEYS.DATA, prevData);
+          if (prevVault === undefined) this.storage.remove(STORAGE_KEYS.VAULT);
+          else this.storage.setJson(STORAGE_KEYS.VAULT, prevVault);
+          if (prevSettings === undefined) this.storage.remove(STORAGE_KEYS.SETTINGS);
+          else this.storage.setJson(STORAGE_KEYS.SETTINGS, prevSettings);
+          throw writeErr;
+        }
 
         this._clearKeys();
         this._vaultKeys = { ek, dk };
@@ -810,7 +853,9 @@
       }
 
       const rootTodos = payload.todos.filter(t => !t.folder_id || !foldersById.has(t.folder_id));
+      const usedPaths = new Set();
       if (rootTodos.length > 0 || safeFolders.length === 0) {
+        usedPaths.add('todos.md');
         entries.push({
           path: 'todos.md',
           content: buildFolderMarkdown({ folder_path: '/', todos: rootTodos, exported_at: exportedAt }),
@@ -823,8 +868,15 @@
         const fpath = resolveFolderPath(f.id, foldersById);
         if (!fpath) continue;
         const folderTodos = payload.todos.filter(t => t.folder_id === f.id);
+        let zipPath = `${fpath}/todos.md`;
+        let suffix = 2;
+        while (usedPaths.has(zipPath)) {
+          zipPath = `${fpath}/todos-${suffix}.md`;
+          suffix += 1;
+        }
+        usedPaths.add(zipPath);
         entries.push({
-          path: `${fpath}/todos.md`,
+          path: zipPath,
           content: buildFolderMarkdown({ folder_path: fpath, todos: folderTodos, exported_at: exportedAt }),
           isDir: false,
           mtime: new Date(f.created_at || exportedAt)

@@ -312,6 +312,8 @@ function loadNewPassage() {
       typingViewport.focus({ preventScroll: true });
     }
   } catch (err) {
+    currentSession = null;
+    currentPassage = null;
     passageTitle.innerText = 'Error loading passage';
     console.error(err);
   }
@@ -946,7 +948,7 @@ function pushCurrentThought() {
 
   const durationMs = thoughtStartTime ? Math.max(1, Math.round(performance.now() - thoughtStartTime)) : 500;
   const minutes = durationMs / 60000;
-  const wpm = Math.round(((content.length / 5) / minutes) * 10) / 10;
+  const wpm = durationMs < 250 ? 0 : Math.round(((content.length / 5) / minutes) * 10) / 10;
   const customFilename = filenameInput ? filenameInput.value.trim() : '';
 
   try {

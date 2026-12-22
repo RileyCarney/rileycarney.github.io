@@ -1064,6 +1064,7 @@
       }
       const warningModal = document.getElementById('encryption-warning-modal');
       if (warningModal && !warningModal.hidden) return;
+      if (document.querySelector('.modal-backdrop:not([hidden])')) return;
 
       const el = document.activeElement;
       const tag = el && el.tagName ? el.tagName.toUpperCase() : '';
@@ -1506,7 +1507,10 @@
   }
 
   function escapeCsvCell(value) {
-    const str = String(value ?? '');
+    let str = String(value ?? '');
+    if (/^[=+\-@\t\r]/.test(str)) {
+      str = `'${str}`;
+    }
     if (/[",\r\n]/.test(str)) {
       return `"${str.replace(/"/g, '""')}"`;
     }
@@ -1549,7 +1553,16 @@
         current += ` ${word}`;
       } else {
         lines.push(current);
-        current = word;
+        if (word.length <= maxChars) {
+          current = word;
+        } else {
+          let rest = word;
+          while (rest.length > maxChars) {
+            lines.push(rest.slice(0, maxChars));
+            rest = rest.slice(maxChars);
+          }
+          current = rest;
+        }
       }
     }
     if (current) lines.push(current);

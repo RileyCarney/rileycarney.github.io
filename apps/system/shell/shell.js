@@ -21,9 +21,11 @@
     'assets/profile.jpg',
     'css/landing.css',
     'css/loader.css',
-    'js/arrive-landing.js',
     'js/landing.js',
     'js/loader.js',
+    'start-up/index.html',
+    'start-up/start-up.css',
+    'start-up/start-up.js',
     'portfolio/index.html',
     'portfolio/llms.txt',
     'portfolio/sitemap.xml',
@@ -36,9 +38,13 @@
     'apps/index.html',
     'apps/apps.css',
     'apps/apps.js',
-    'apps/arrive.js',
+    'apps/ui-extras.js',
     'apps/llms.txt',
     'apps/sitemap.xml',
+    'apps/calendar/calendar-data.js',
+    'apps/calendar/calendar-day.js',
+    'apps/calendar/calendar.css',
+    'apps/calendar/index.html',
     'apps/system/browser/coi-serviceworker.js',
     'apps/system/browser/index.html',
     'apps/.Archive/is-it-true/index.html',
@@ -275,7 +281,11 @@
   const pendingShellReplies = new Map();
   let shellReqSeq = 0;
 
+  const TRUSTED_ORIGIN = window.location.origin === 'null' ? '*' : window.location.origin;
+
   window.addEventListener('message', function (e) {
+    if (e.source !== window.parent) return;
+    if (window.location.origin !== 'null' && e.origin !== window.location.origin) return;
     const data = e && e.data;
     if (!data) return;
     if (data.type === 'carnsi-shell-get-output' && data.reqId) {
@@ -288,7 +298,7 @@
             command: lastOutputSnapshot.command,
             lines: lastOutputSnapshot.lines.slice()
           },
-          '*'
+          TRUSTED_ORIGIN
         );
       }
       return;
@@ -303,7 +313,7 @@
 
   function sendParentAction(payload) {
     if (window.parent && window.parent !== window) {
-      window.parent.postMessage(Object.assign({ type: 'carnsi-shell-action' }, payload), '*');
+      window.parent.postMessage(Object.assign({ type: 'carnsi-shell-action' }, payload), TRUSTED_ORIGIN);
       return true;
     }
     return false;
@@ -324,7 +334,7 @@
         clearTimeout(timer);
         resolve(res);
       });
-      window.parent.postMessage(Object.assign({ type: 'carnsi-shell-action', reqId: reqId }, payload), '*');
+      window.parent.postMessage(Object.assign({ type: 'carnsi-shell-action', reqId: reqId }, payload), TRUSTED_ORIGIN);
     });
   }
 

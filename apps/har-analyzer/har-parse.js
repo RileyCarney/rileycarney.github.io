@@ -302,7 +302,9 @@
       }
 
       var queryParams = Array.isArray(req.queryString) && req.queryString.length > 0
-        ? req.queryString.map(function (q) {
+        ? req.queryString.filter(function (q) {
+            return q && typeof q === 'object';
+          }).map(function (q) {
             return { name: String(q.name || ''), value: q.value != null ? String(q.value) : '' };
           })
         : urlParams;

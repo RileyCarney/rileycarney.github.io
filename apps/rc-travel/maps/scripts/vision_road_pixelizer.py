@@ -79,7 +79,7 @@ def download(url: str, dest: Path, retries: int = 3) -> Path:
                 data = r.read()
             if len(data) < 1000:
                 raise RuntimeError(f"Small response ({len(data)}B)")
-            tmp = dest.with_suffix(".tmp")
+            tmp = dest.with_name(dest.name + ".tmp")
             tmp.write_bytes(data)
             tmp.replace(dest)
             return dest
@@ -91,12 +91,12 @@ def download(url: str, dest: Path, retries: int = 3) -> Path:
 
 def box_mean(arr: np.ndarray, k: int) -> np.ndarray:
     """Fast separable box blur using cumulative sums (zero scipy dependency)."""
+    assert k % 2 == 1, f"box_mean kernel size must be odd, got {k}"
     p = k // 2
     padded = np.pad(arr, ((p, p), (p, p)), mode="edge")
     cs = np.cumsum(padded, axis=0)
     v = (cs[k - 1:, :] - np.vstack([np.zeros((1, padded.shape[1])), cs[:-(k), :]])) / k
     # Correct horizontal pass
-    p2 = k // 2
     cs2 = np.cumsum(v, axis=1)
     h = (cs2[:, k - 1:] - np.hstack([np.zeros((v.shape[0], 1)), cs2[:, :-(k)]])) / k
     return h
