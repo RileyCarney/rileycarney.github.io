@@ -11131,8 +11131,38 @@
       }
     };
 
-    // Keyboard shortcuts: "Tab" cycles taskbar windows / shell menu, "Enter" opens selected desktop objects, "/" focuses filter, "Escape" closes menus and modals
+    // Keyboard shortcuts: "Ctrl/Cmd+A" selects all desktop icons, "Tab" cycles taskbar windows / shell menu, "Enter" opens selected desktop objects, "/" focuses filter, "Escape" closes menus and modals
     document.addEventListener('keydown', function (e) {
+      if (
+        (e.ctrlKey || e.metaKey) &&
+        !e.altKey &&
+        !e.shiftKey &&
+        String(e.key || '').toLowerCase() === 'a'
+      ) {
+        const isMobile = window.matchMedia && window.matchMedia('(max-width: 640px)').matches;
+        const activeEl = document.activeElement;
+        const tag = activeEl && activeEl.tagName ? activeEl.tagName : '';
+        const isTypingField =
+          tag === 'INPUT' ||
+          tag === 'TEXTAREA' ||
+          tag === 'SELECT' ||
+          Boolean(activeEl && activeEl.isContentEditable);
+        const modalOpen =
+          (dom.aboutPanel && !dom.aboutPanel.hidden) ||
+          (dom.palettePanel && !dom.palettePanel.hidden);
+        const hasOpenMenu = Boolean(
+          (dom.taskbarShellMenu && !dom.taskbarShellMenu.hidden) ||
+          document.querySelector('.menu-dropdown:not([hidden])')
+        );
+
+        if (!isMobile && !isTypingField && !modalOpen && !hasOpenMenu) {
+          e.preventDefault();
+          const ids = getDesktopIcons().map(function (icon) { return icon.id; });
+          setDesktopSelection(ids);
+          return;
+        }
+      }
+
       if (
         e.key === 'Enter' &&
         !e.ctrlKey &&
