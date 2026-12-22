@@ -3435,43 +3435,48 @@
       });
     }
 
+    const runForceRefresh = function () {
+      if (typeof opts.onForceRefresh === 'function') {
+        opts.onForceRefresh();
+        addLog('Force refreshed ' + app.title);
+        return;
+      }
+      if (!iframe) return;
+      let targetUrl = app.url;
+      try {
+        const href = iframe.contentWindow && iframe.contentWindow.location && iframe.contentWindow.location.href;
+        if (href && href !== 'about:blank') {
+          targetUrl = href;
+        }
+      } catch (_err) {
+        // Cross-origin or file:// access blocked; fall back to app.url
+      }
+      let nextSrc = targetUrl;
+      try {
+        const resolved = new URL(targetUrl, window.location.href);
+        if (resolved.protocol === 'http:' || resolved.protocol === 'https:') {
+          resolved.searchParams.set('_refresh', String(Date.now()));
+          nextSrc = resolved.toString();
+        }
+      } catch (_err) {
+        // Keep targetUrl as-is
+      }
+      if (nextSrc !== targetUrl) {
+        iframe.src = nextSrc;
+      } else {
+        iframe.src = 'about:blank';
+        window.setTimeout(function () {
+          iframe.src = nextSrc;
+        }, 0);
+      }
+      addLog('Force refreshed ' + app.title);
+    };
+    winRecord.forceRefresh = runForceRefresh;
+
     if (forceRefreshBtn) {
       forceRefreshBtn.addEventListener('click', function () {
         closeAllMenus();
-        if (typeof opts.onForceRefresh === 'function') {
-          opts.onForceRefresh();
-          addLog('Force refreshed ' + app.title);
-          return;
-        }
-        if (!iframe) return;
-        let targetUrl = app.url;
-        try {
-          const href = iframe.contentWindow && iframe.contentWindow.location && iframe.contentWindow.location.href;
-          if (href && href !== 'about:blank') {
-            targetUrl = href;
-          }
-        } catch (_err) {
-          // Cross-origin or file:// access blocked; fall back to app.url
-        }
-        let nextSrc = targetUrl;
-        try {
-          const resolved = new URL(targetUrl, window.location.href);
-          if (resolved.protocol === 'http:' || resolved.protocol === 'https:') {
-            resolved.searchParams.set('_refresh', String(Date.now()));
-            nextSrc = resolved.toString();
-          }
-        } catch (_err) {
-          // Keep targetUrl as-is
-        }
-        if (nextSrc !== targetUrl) {
-          iframe.src = nextSrc;
-        } else {
-          iframe.src = 'about:blank';
-          window.setTimeout(function () {
-            iframe.src = nextSrc;
-          }, 0);
-        }
-        addLog('Force refreshed ' + app.title);
+        runForceRefresh();
       });
     }
 
@@ -12186,8 +12191,32 @@
       }
     };
 
-    // Keyboard shortcuts: "Cmd/Win+R" opens Shell, "Ctrl/Cmd+A" selects all desktop icons, "Tab" cycles taskbar windows / shell menu, "Enter" opens selected desktop objects, "/" focuses filter, "Escape" closes menus and modals
+    // Keyboard shortcuts: "Cmd/Win+R" opens Shell, "Ctrl+R" force refreshes all apps, "Ctrl/Cmd+A" selects all desktop icons, "Tab" cycles taskbar windows / shell menu, "Enter" opens selected desktop objects, "/" focuses filter, "Escape" closes menus and modals
     document.addEventListener('keydown', function (e) {
+      if (
+        e.ctrlKey &&
+        !e.metaKey &&
+        !e.altKey &&
+        !e.shiftKey &&
+        String(e.key || '').toLowerCase() === 'r'
+      ) {
+        e.preventDefault();
+        closeAllMenus();
+        handleMenuAction('rescan-fresh');
+        openAppWindows.forEach(function (win) {
+          if (typeof win.forceRefresh === 'function') {
+            win.forceRefresh();
+          }
+        });
+        if (state.mountedSlug && dom.runnerIframe && dom.runnerIframe.src && dom.runnerIframe.src !== 'about:blank') {
+          const src = dom.runnerIframe.src;
+          dom.runnerIframe.src = 'about:blank';
+          window.setTimeout(function () { dom.runnerIframe.src = src; }, 0);
+        }
+        addLog('Force refreshed all open apps (Ctrl+R)');
+        return;
+      }
+
       if (
         e.metaKey &&
         !e.ctrlKey &&
