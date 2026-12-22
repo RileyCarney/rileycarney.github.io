@@ -2632,7 +2632,7 @@
     const apps = getUnhiddenApps().sort(function (a, b) {
       return a.title.localeCompare(b.title);
     });
-    if (apps.length === 0) {
+    if (state.apps.length === 0) {
       dom.mobileAppsGrid.textContent = '';
       const empty = document.createElement('div');
       empty.className = 'apps-empty mono';
@@ -9769,6 +9769,10 @@
       }
     }
     mobileAppManagerOverlayEl.hidden = false;
+  }
+
+  function isMobileViewport() {
+    return Boolean(window.matchMedia && window.matchMedia('(max-width: 640px)').matches);
   }
 
   function openAppManagerWindow(pushUpFrom) {
