@@ -1239,11 +1239,28 @@ code, pre, .mono {
    ============================================================ */
 .findings-toolbar {
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-start;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 0.75rem;
+  flex-wrap: nowrap;
+  gap: 0.5rem;
   margin-bottom: 1rem;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.findings-toolbar .pill-group {
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+}
+
+.findings-toolbar .pill-btn {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.findings-toolbar .filter-group {
+  flex-shrink: 0;
+  min-width: 140px;
 }
 
 .pill-group {
