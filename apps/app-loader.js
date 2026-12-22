@@ -328,6 +328,17 @@
         const mapped = lookupUrl(urlMap, htmlPath, raw);
         if (mapped) {
           el.setAttribute(attr, mapped);
+        } else if (
+          raw &&
+          !isExternalOrSpecialRef(raw) &&
+          (
+            (attr === 'src' && el.tagName === 'SCRIPT') ||
+            (attr === 'href' && el.tagName === 'LINK' && /\bstylesheet\b/i.test(el.getAttribute('rel') || ''))
+          )
+        ) {
+          // Drop unresolvable local script/stylesheet references (e.g. ../../js/loader.js)
+          // so missing parent-site resources do not stall DOMContentLoaded in blob: iframes.
+          if (el.parentNode) el.parentNode.removeChild(el);
         }
       });
     });

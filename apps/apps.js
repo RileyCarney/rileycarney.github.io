@@ -12645,6 +12645,7 @@
 
     // Menu actions & submenu behavior
     document.querySelectorAll('.menu-submenu-wrap').forEach(function (wrap) {
+      if (wrap.id === 'left-apps-launcher') return;
       const subTrigger = wrap.querySelector('.menu-submenu-trigger');
       const subMenu = wrap.querySelector('.menu-submenu');
       if (!subTrigger || !subMenu) return;
@@ -13160,13 +13161,17 @@
         !e.ctrlKey &&
         !e.metaKey &&
         !e.altKey &&
+        !e.defaultPrevented &&
         (e.key === 'ArrowUp' || e.key === 'ArrowDown') &&
         dom.taskbarShellMenu &&
-        !dom.taskbarShellMenu.hidden
+        !dom.taskbarShellMenu.hidden &&
+        !(dom.leftAppsGroups && !dom.leftAppsGroups.hidden && dom.leftAppsGroups.contains(document.activeElement))
       ) {
         const items = Array.from(
           dom.taskbarShellMenu.querySelectorAll('.menu-action:not([hidden]):not([disabled])')
-        );
+        ).filter(function (el) {
+          return el.closest('[role="menu"]') === dom.taskbarShellMenu;
+        });
         if (items.length > 0) {
           e.preventDefault();
           const currentIdx = items.indexOf(document.activeElement);
@@ -14001,6 +14006,35 @@
       }
     }
 
+    const HOVER_BUFFER_PX = 20;
+
+    function isPointInRectWithBuffer(x, y, rect, buffer) {
+      return (
+        x >= rect.left - buffer &&
+        x <= rect.right + buffer &&
+        y >= rect.top - buffer &&
+        y <= rect.bottom + buffer
+      );
+    }
+
+    function isPointerInAppsMenuBuffer(x, y, target) {
+      if (dom.taskbarShellMenu && dom.taskbarShellMenu.contains(target)) {
+        if (!dom.leftAppsLauncher.contains(target)) {
+          return false;
+        }
+      }
+      const rects = [dom.leftAppsToggle.getBoundingClientRect()];
+      if (!dom.leftAppsGroups.hidden) {
+        rects.push(dom.leftAppsGroups.getBoundingClientRect());
+        dom.leftAppsGroups.querySelectorAll('.left-apps-items:not([hidden])').forEach(function (menu) {
+          rects.push(menu.getBoundingClientRect());
+        });
+      }
+      return rects.some(function (rect) {
+        return isPointInRectWithBuffer(x, y, rect, HOVER_BUFFER_PX);
+      });
+    }
+
     dom.leftAppsToggle.addEventListener('click', function (e) {
       e.stopPropagation();
       const isOpen = !dom.leftAppsGroups.hidden;
@@ -14012,11 +14046,15 @@
     });
 
     dom.leftAppsLauncher.addEventListener('mouseenter', function () {
-      renderLeftAppsLauncher();
+      openGroupsMenu(false);
     });
 
-    dom.leftAppsLauncher.addEventListener('mouseleave', function () {
-      closeLeftAppsSubmenus(null);
+    document.addEventListener('mousemove', function (e) {
+      if (dom.leftAppsGroups.hidden) return;
+      if (dom.leftAppsLauncher.contains(e.target)) return;
+      if (!isPointerInAppsMenuBuffer(e.clientX, e.clientY, e.target)) {
+        closeLeftAppsMenu();
+      }
     });
 
     dom.leftAppsGroups.addEventListener('mouseover', function (e) {
@@ -14078,9 +14116,11 @@
         const idx = items.indexOf(activeEl);
         if (e.key === 'ArrowDown') {
           e.preventDefault();
+          e.stopPropagation();
           if (items.length) items[(idx + 1) % items.length].focus();
         } else if (e.key === 'ArrowUp') {
           e.preventDefault();
+          e.stopPropagation();
           if (items.length) items[(idx - 1 + items.length) % items.length].focus();
         } else if (e.key === 'ArrowLeft' || e.key === 'Escape') {
           e.preventDefault();
@@ -14098,12 +14138,15 @@
         const idx = groupBtns.indexOf(activeEl);
         if (e.key === 'ArrowDown') {
           e.preventDefault();
+          e.stopPropagation();
           if (groupBtns.length) groupBtns[(idx + 1) % groupBtns.length].focus();
         } else if (e.key === 'ArrowUp') {
           e.preventDefault();
+          e.stopPropagation();
           if (groupBtns.length) groupBtns[(idx - 1 + groupBtns.length) % groupBtns.length].focus();
         } else if (e.key === 'ArrowRight') {
           e.preventDefault();
+          e.stopPropagation();
           openLeftAppsGroup(activeEl.closest('.left-apps-group-wrap'), true);
         } else if (e.key === 'ArrowLeft' || e.key === 'Escape') {
           e.preventDefault();
