@@ -7,10 +7,12 @@
 (function (root) {
   'use strict';
 
-  const RCCrypto = root.RCCrypto || (typeof require === 'function' ? require('./crypto.js') : null);
+  const RCCrypto = root.RCCrypto || (typeof require === 'function' ? require('../../system/crypto/rccrypto.js') : null);
   if (!RCCrypto) throw new Error('RCCrypto must be loaded before engine.js');
-  const MLKEM512 = root.MLKEM512 || (typeof require === 'function' ? require('./mlkem512.js') : null);
+  const MLKEM512 = root.MLKEM512 || (typeof require === 'function' ? require('../../system/crypto/mlkem512.js') : null);
   if (!MLKEM512) throw new Error('MLKEM512 must be loaded before engine.js');
+  const RCVaultCore = root.RCVaultCore || (typeof require === 'function' ? require('../../system/crypto/vault-core.js') : null);
+  if (!RCVaultCore) throw new Error('RCVaultCore must be loaded before engine.js');
 
   const STORAGE_KEYS = {
     SETTINGS: 'rctodo_v1_settings',
@@ -20,9 +22,9 @@
 
   const DATA_VAULT_SENTINEL = 'rctodo-data-vault-v1';
   const DATA_VAULT_SENTINEL_V2 = 'rctodo-data-vault-v2';
-  const VAULT_SCHEME_V2 = 'ML-KEM-512+PBKDF2-HMAC-SHA256+AES-256-GCM';
-  const VAULT_ALG_V2 = 'ML-KEM-512+AES-256-GCM';
-  const KDF_ITERATIONS = 100000;
+  const VAULT_SCHEME_V2 = RCVaultCore.VAULT_SCHEME_V2;
+  const VAULT_ALG_V2 = RCVaultCore.VAULT_ALG_V2;
+  const KDF_ITERATIONS = RCVaultCore.DEFAULT_TODO_ITERATIONS;
 
   // --- Safe Storage Adapter (localStorage with in-memory fallback) ---
 
@@ -228,93 +230,30 @@
     }
 
     _verifyAndUnwrapV2(passphrase, vault) {
-      const kek = this._deriveKek(passphrase, vault);
-      let dk = null;
-      let ek = null;
-      try {
-        let decryptedSentinel;
-        try {
-          decryptedSentinel = RCCrypto.decryptText(kek, vault.verifier);
-        } catch {
-          throw new Error('Incorrect password.');
-        }
-        if (decryptedSentinel !== DATA_VAULT_SENTINEL_V2) {
-          throw new Error('Incorrect password.');
-        }
-        if (typeof vault.ek !== 'string' || typeof vault.wrapped_dk !== 'string') {
-          throw new Error('Vault v2 key material is missing or corrupted.');
-        }
-        let dkB64;
-        try {
-          dkB64 = RCCrypto.decryptText(kek, vault.wrapped_dk);
-          dk = RCCrypto.b64urlDecode(dkB64);
-          ek = RCCrypto.b64urlDecode(vault.ek);
-        } catch {
-          throw new Error('Failed to unwrap ML-KEM-512 vault keys.');
-        }
-        if (!MLKEM512.checkEncapsKey(ek) || !MLKEM512.checkDecapsKey(dk)) {
-          throw new Error('ML-KEM-512 vault keys failed FIPS 203 validation.');
-        }
-        const keys = { ek, dk };
-        ek = null;
-        dk = null;
-        return keys;
-      } finally {
-        kek.fill(0);
-        if (dk) dk.fill(0);
-        if (ek) ek.fill(0);
-      }
+      return RCVaultCore.verifyAndUnwrapVault({
+        password: passphrase,
+        vault,
+        sentinel: DATA_VAULT_SENTINEL_V2
+      });
     }
 
     _createVaultV2Record(passphrase, ek, dk) {
-      const salt = RCCrypto.randomBytes(16);
-      const kek = RCCrypto.pbkdf2Sha256(passphrase, salt, KDF_ITERATIONS, 32);
-      try {
-        const verifier = RCCrypto.encryptText(kek, DATA_VAULT_SENTINEL_V2);
-        const wrapped_dk = RCCrypto.encryptText(kek, RCCrypto.b64urlEncode(dk));
-        return {
-          version: 2,
-          scheme: VAULT_SCHEME_V2,
-          kdf: 'PBKDF2-HMAC-SHA256',
-          iterations: KDF_ITERATIONS,
-          salt: RCCrypto.b64urlEncode(salt),
-          ek: RCCrypto.b64urlEncode(ek),
-          wrapped_dk,
-          verifier
-        };
-      } finally {
-        kek.fill(0);
-      }
+      return RCVaultCore.createVaultRecord({
+        password: passphrase,
+        ek,
+        dk,
+        sentinel: DATA_VAULT_SENTINEL_V2,
+        iterations: KDF_ITERATIONS
+      });
     }
 
     _encryptPayloadV2(ek, payload) {
-      const { ss, ct } = MLKEM512.encaps(ek);
-      try {
-        const ciphertext = RCCrypto.encryptText(ss, JSON.stringify(payload));
-        return {
-          encrypted: true,
-          version: 2,
-          alg: VAULT_ALG_V2,
-          kem_ct: RCCrypto.b64urlEncode(ct),
-          ciphertext
-        };
-      } finally {
-        ss.fill(0);
-      }
+      return RCVaultCore.encryptRecord(ek, JSON.stringify(payload));
     }
 
     _decryptPayloadV2(dk, stored) {
-      if (typeof stored.kem_ct !== 'string' || typeof stored.ciphertext !== 'string') {
-        throw new Error('Encrypted Vault v2 payload is malformed.');
-      }
-      const kemCt = RCCrypto.b64urlDecode(stored.kem_ct);
-      const ss = MLKEM512.decaps(dk, kemCt);
-      try {
-        const plaintext = RCCrypto.decryptText(ss, stored.ciphertext);
-        return normalizePayload(JSON.parse(plaintext));
-      } finally {
-        ss.fill(0);
-      }
+      const plaintext = RCVaultCore.decryptRecord(dk, stored);
+      return normalizePayload(JSON.parse(plaintext));
     }
 
     _loadPayload() {

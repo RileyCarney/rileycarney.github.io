@@ -6,8 +6,8 @@ const fs = require('node:fs');
 const nodeCrypto = require('node:crypto');
 const { performance } = require('node:perf_hooks');
 
-const RCCrypto = require('../assets/crypto.js');
-const MLKEM512 = require('../assets/mlkem512.js');
+const RCCrypto = require('../../system/crypto/rccrypto.js');
+const MLKEM512 = require('../../system/crypto/mlkem512.js');
 const { RCTodoEngine, STORAGE_KEYS } = require('../assets/engine.js');
 
 function createMockStorage() {
