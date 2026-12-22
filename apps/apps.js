@@ -137,6 +137,9 @@
     desktopIconStatistics: document.getElementById('desktop-icon-statistics'),
     desktopIconAppManager: document.getElementById('desktop-icon-app-manager'),
     desktopAppIcons: document.getElementById('desktop-app-icons'),
+    leftAppsLauncher: document.getElementById('left-apps-launcher'),
+    leftAppsToggle: document.getElementById('left-apps-toggle'),
+    leftAppsGroups: document.getElementById('left-apps-groups'),
     aboutPanel: document.getElementById('about-panel'),
     closeAboutBtn: document.getElementById('close-about-btn'),
     palettePanel: document.getElementById('palette-panel'),
@@ -1673,6 +1676,7 @@
     renderSteppedTelemetryChart();
     renderMobileAppScreen();
     renderDesktopAppIcons();
+    renderLeftAppsLauncher();
   }
 
   function renderKpis() {
@@ -11648,6 +11652,19 @@
     if (dom.mobileSettingsMenu) {
       dom.mobileSettingsMenu.hidden = true;
     }
+    if (dom.leftAppsToggle) {
+      dom.leftAppsToggle.setAttribute('aria-expanded', 'false');
+    }
+    if (dom.leftAppsGroups) {
+      dom.leftAppsGroups.hidden = true;
+      dom.leftAppsGroups.querySelectorAll('.left-apps-group-btn').forEach(function (btn) {
+        btn.setAttribute('aria-expanded', 'false');
+      });
+      dom.leftAppsGroups.querySelectorAll('.left-apps-items').forEach(function (menu) {
+        menu.hidden = true;
+        menu.classList.remove('is-flip-y');
+      });
+    }
   }
 
   function setAboutOpen(isOpen) {
@@ -11725,7 +11742,7 @@
   function isDesktopBackgroundTarget(target) {
     if (!target || typeof target.closest !== 'function') return false;
     return !target.closest(
-      '.desktop-icon, #retro-win-frame, .app-win-frame, .retro-taskbar, ' +
+      '.desktop-icon, .left-apps-launcher, #retro-win-frame, .app-win-frame, .retro-taskbar, ' +
       '.menu-dropdown, .about-modal-backdrop, .cal-popup, .cal-day-popup, .cal-win, ' +
       'button, a, input, textarea, select, label'
     );
@@ -13801,6 +13818,289 @@
     addLog('Renamed "' + prevTitle + '" to "' + app.title + '"');
   }
 
+  function getAppGroupings() {
+    const groupMap = new Map();
+    state.apps.forEach(function (app) {
+      const tags = (Array.isArray(app.tags) && app.tags.length > 0) ? app.tags : ['App'];
+      const seen = new Set();
+      tags.forEach(function (rawTag) {
+        const groupName = String(rawTag || '').trim() || 'App';
+        const key = groupName.toLowerCase();
+        if (seen.has(key)) return;
+        seen.add(key);
+        if (!groupMap.has(key)) {
+          groupMap.set(key, { key: key, name: groupName, apps: [] });
+        }
+        groupMap.get(key).apps.push(app);
+      });
+    });
+    const groups = Array.from(groupMap.values());
+    groups.sort(function (a, b) {
+      return a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
+    });
+    groups.forEach(function (group) {
+      group.apps.sort(function (a, b) {
+        return String(a.title || a.slug).localeCompare(String(b.title || b.slug), undefined, { sensitivity: 'base' });
+      });
+    });
+    return groups;
+  }
+
+  function closeLeftAppsSubmenus(exceptWrap) {
+    if (!dom.leftAppsGroups) return;
+    dom.leftAppsGroups.querySelectorAll('.left-apps-group-wrap').forEach(function (wrap) {
+      if (wrap === exceptWrap) return;
+      const btn = wrap.querySelector('.left-apps-group-btn');
+      const menu = wrap.querySelector('.left-apps-items');
+      if (btn) btn.setAttribute('aria-expanded', 'false');
+      if (menu) {
+        menu.hidden = true;
+        menu.classList.remove('is-flip-y');
+      }
+    });
+  }
+
+  function closeLeftAppsMenu() {
+    if (dom.leftAppsToggle) {
+      dom.leftAppsToggle.setAttribute('aria-expanded', 'false');
+    }
+    if (dom.leftAppsGroups) {
+      dom.leftAppsGroups.hidden = true;
+      closeLeftAppsSubmenus(null);
+    }
+  }
+
+  function openLeftAppsGroup(wrap, focusFirstItem) {
+    if (!wrap) return;
+    const btn = wrap.querySelector('.left-apps-group-btn');
+    const menu = wrap.querySelector('.left-apps-items');
+    if (!btn || !menu) return;
+    closeLeftAppsSubmenus(wrap);
+    btn.setAttribute('aria-expanded', 'true');
+    menu.hidden = false;
+    menu.classList.remove('is-flip-y');
+    const rect = menu.getBoundingClientRect();
+    const maxBottom = window.innerHeight - 44;
+    if (rect.bottom > maxBottom) {
+      menu.classList.add('is-flip-y');
+    }
+    if (focusFirstItem) {
+      const firstItem = menu.querySelector('.left-apps-item-btn');
+      if (firstItem) firstItem.focus();
+    }
+  }
+
+  function renderLeftAppsLauncher() {
+    if (!dom.leftAppsGroups) return;
+    const groups = getAppGroupings();
+    const activeBtn = dom.leftAppsGroups.querySelector('.left-apps-group-btn[aria-expanded="true"]');
+    const activeGroupKey = activeBtn ? activeBtn.getAttribute('data-group-key') : null;
+    const sig = groups.map(function (g) {
+      return g.key + ':' + g.name + '[' + g.apps.map(function (a) {
+        const iconTag = (window.AppLoader && window.AppLoader.getInstalledIconUrl(a.slug)) ? 'i' : '';
+        return a.slug + ':' + a.title + ':' + iconTag;
+      }).join(',') + ']';
+    }).join('|');
+    if (dom.leftAppsGroups.dataset.renderedSig === sig) return;
+    dom.leftAppsGroups.dataset.renderedSig = sig;
+
+    dom.leftAppsGroups.textContent = '';
+
+    if (groups.length === 0) {
+      const emptyEl = document.createElement('div');
+      emptyEl.className = 'menu-empty mono';
+      emptyEl.textContent = 'No apps loaded yet';
+      dom.leftAppsGroups.appendChild(emptyEl);
+      return;
+    }
+
+    groups.forEach(function (group, idx) {
+      const wrap = document.createElement('div');
+      wrap.className = 'menu-submenu-wrap left-apps-group-wrap';
+
+      const submenuId = 'left-apps-group-menu-' + idx;
+      const groupBtn = document.createElement('button');
+      groupBtn.type = 'button';
+      groupBtn.className = 'menu-action menu-submenu-trigger left-apps-group-btn';
+      groupBtn.setAttribute('role', 'menuitem');
+      groupBtn.setAttribute('aria-haspopup', 'true');
+      groupBtn.setAttribute('aria-expanded', 'false');
+      groupBtn.setAttribute('aria-controls', submenuId);
+      groupBtn.setAttribute('data-group-key', group.key);
+
+      const nameEl = document.createElement('span');
+      nameEl.className = 'left-apps-group-name';
+      nameEl.textContent = group.name;
+
+      const metaEl = document.createElement('span');
+      metaEl.className = 'left-apps-group-meta';
+      const countEl = document.createElement('span');
+      countEl.className = 'left-apps-group-count mono';
+      countEl.textContent = String(group.apps.length);
+      const arrowEl = document.createElement('span');
+      arrowEl.className = 'menu-arrow';
+      arrowEl.setAttribute('aria-hidden', 'true');
+      arrowEl.textContent = '\u25B8';
+      metaEl.appendChild(countEl);
+      metaEl.appendChild(arrowEl);
+
+      groupBtn.appendChild(nameEl);
+      groupBtn.appendChild(metaEl);
+
+      const submenu = document.createElement('div');
+      submenu.id = submenuId;
+      submenu.className = 'menu-dropdown menu-submenu left-apps-items';
+      submenu.setAttribute('role', 'menu');
+      submenu.setAttribute('aria-label', group.name + ' apps');
+      submenu.hidden = true;
+
+      group.apps.forEach(function (app) {
+        const itemBtn = document.createElement('button');
+        itemBtn.type = 'button';
+        itemBtn.className = 'menu-action left-apps-item-btn';
+        itemBtn.setAttribute('role', 'menuitem');
+        itemBtn.setAttribute('data-app-slug', app.slug);
+
+        const iconWrap = document.createElement('span');
+        iconWrap.className = 'left-apps-item-icon';
+        iconWrap.setAttribute('aria-hidden', 'true');
+        iconWrap.appendChild(createAppIconVisual(app, 16, 'left-apps-item-img'));
+
+        const titleEl = document.createElement('span');
+        titleEl.className = 'left-apps-item-title';
+        titleEl.textContent = app.title;
+
+        itemBtn.appendChild(iconWrap);
+        itemBtn.appendChild(titleEl);
+        submenu.appendChild(itemBtn);
+      });
+
+      wrap.appendChild(groupBtn);
+      wrap.appendChild(submenu);
+      dom.leftAppsGroups.appendChild(wrap);
+
+      if (activeGroupKey && group.key === activeGroupKey && !dom.leftAppsGroups.hidden) {
+        openLeftAppsGroup(wrap, false);
+      }
+    });
+  }
+
+  function wireLeftAppsLauncher() {
+    if (!dom.leftAppsLauncher || !dom.leftAppsToggle || !dom.leftAppsGroups) return;
+
+    function openRootMenu(focusFirstGroup) {
+      closeAllMenus();
+      renderLeftAppsLauncher();
+      dom.leftAppsGroups.hidden = false;
+      dom.leftAppsToggle.setAttribute('aria-expanded', 'true');
+      if (focusFirstGroup) {
+        const firstGroup = dom.leftAppsGroups.querySelector('.left-apps-group-btn');
+        if (firstGroup) firstGroup.focus();
+      }
+    }
+
+    dom.leftAppsToggle.addEventListener('click', function (e) {
+      e.stopPropagation();
+      const isOpen = !dom.leftAppsGroups.hidden;
+      if (isOpen) {
+        closeLeftAppsMenu();
+      } else {
+        openRootMenu(false);
+      }
+    });
+
+    dom.leftAppsToggle.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+        e.preventDefault();
+        openRootMenu(true);
+      } else if (e.key === 'Escape' && !dom.leftAppsGroups.hidden) {
+        e.preventDefault();
+        closeLeftAppsMenu();
+      }
+    });
+
+    dom.leftAppsGroups.addEventListener('click', function (e) {
+      const appBtn = e.target.closest('.left-apps-item-btn');
+      if (appBtn) {
+        e.stopPropagation();
+        const slug = appBtn.getAttribute('data-app-slug');
+        closeLeftAppsMenu();
+        if (slug) {
+          openAppWindow(slug, { pushUpFrom: dom.leftAppsToggle, use10PctPadding: true });
+        }
+        return;
+      }
+
+      const groupBtn = e.target.closest('.left-apps-group-btn');
+      if (groupBtn) {
+        e.stopPropagation();
+        const wrap = groupBtn.closest('.left-apps-group-wrap');
+        const menu = wrap ? wrap.querySelector('.left-apps-items') : null;
+        if (!wrap || !menu) return;
+        const isGroupOpen = !menu.hidden;
+        if (isGroupOpen) {
+          closeLeftAppsSubmenus(null);
+        } else {
+          openLeftAppsGroup(wrap, false);
+        }
+      }
+    });
+
+    dom.leftAppsGroups.addEventListener('keydown', function (e) {
+      const activeEl = document.activeElement;
+      const inItems = activeEl && activeEl.classList.contains('left-apps-item-btn');
+      const inGroups = activeEl && activeEl.classList.contains('left-apps-group-btn');
+
+      if (inItems) {
+        const menu = activeEl.closest('.left-apps-items');
+        const items = menu ? Array.from(menu.querySelectorAll('.left-apps-item-btn')) : [];
+        const idx = items.indexOf(activeEl);
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          if (items.length) items[(idx + 1) % items.length].focus();
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          if (items.length) items[(idx - 1 + items.length) % items.length].focus();
+        } else if (e.key === 'ArrowLeft' || e.key === 'Escape') {
+          e.preventDefault();
+          e.stopPropagation();
+          const wrap = activeEl.closest('.left-apps-group-wrap');
+          closeLeftAppsSubmenus(null);
+          const groupBtn = wrap ? wrap.querySelector('.left-apps-group-btn') : null;
+          if (groupBtn) groupBtn.focus();
+        }
+        return;
+      }
+
+      if (inGroups) {
+        const groupBtns = Array.from(dom.leftAppsGroups.querySelectorAll('.left-apps-group-btn'));
+        const idx = groupBtns.indexOf(activeEl);
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          if (groupBtns.length) groupBtns[(idx + 1) % groupBtns.length].focus();
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          if (groupBtns.length) groupBtns[(idx - 1 + groupBtns.length) % groupBtns.length].focus();
+        } else if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          openLeftAppsGroup(activeEl.closest('.left-apps-group-wrap'), true);
+        } else if (e.key === 'ArrowLeft' || e.key === 'Escape') {
+          e.preventDefault();
+          e.stopPropagation();
+          closeLeftAppsMenu();
+          dom.leftAppsToggle.focus();
+        }
+      }
+    });
+
+    document.addEventListener('click', function (e) {
+      if (dom.leftAppsGroups.hidden) return;
+      if (!dom.leftAppsLauncher.contains(e.target)) {
+        closeLeftAppsMenu();
+      }
+    });
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     if (dom.contextMenu) {
       let contextTargetSlug = null;
@@ -13972,6 +14272,8 @@
     loadActivityDb();
     loadAppUses();
     wireEvents();
+    wireLeftAppsLauncher();
+    renderLeftAppsLauncher();
     window.addEventListener('carnsi:open-calendar', function (ev) {
       const detail = ev && ev.detail && typeof ev.detail === 'object' ? ev.detail : null;
       openCalendarApp(detail ? detail.date : '');

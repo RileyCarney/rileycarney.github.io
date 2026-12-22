@@ -150,6 +150,29 @@
   </div>
   <div id="desktop-app-icons" class="desktop-icons desktop-icons-bottom-right" aria-label="Desktop Applications"></div>
 
+  <aside id="left-apps-launcher" class="left-apps-launcher" aria-label="Grouped Applications Menu">
+    <button
+      id="left-apps-toggle"
+      class="left-apps-toggle"
+      type="button"
+      aria-haspopup="true"
+      aria-expanded="false"
+      aria-controls="left-apps-groups"
+      title="Browse apps by grouping"
+      aria-label="Open grouped apps menu"
+    >
+      <svg class="left-apps-toggle-icon" viewBox="0 0 16 16" width="14" height="14" shape-rendering="crispEdges" aria-hidden="true">
+        <rect x="2" y="2" width="4" height="4" fill="currentColor" />
+        <rect x="10" y="2" width="4" height="4" fill="currentColor" />
+        <rect x="2" y="10" width="4" height="4" fill="currentColor" />
+        <rect x="10" y="10" width="4" height="4" fill="var(--d-accent)" />
+      </svg>
+      <span class="left-apps-toggle-label">apps</span>
+      <span class="left-apps-toggle-arrow" aria-hidden="true">&#9656;</span>
+    </button>
+    <div id="left-apps-groups" class="menu-dropdown left-apps-groups" role="menu" aria-label="Application groupings" hidden></div>
+  </aside>
+
   <main id="dashboard-stage" class="arch-retro tabular">
     <div id="retro-win-frame" class="retro-win-frame is-closed">
       <div id="retro-win" class="retro-win" role="region" aria-label="carn.si Applications Hub Window">
