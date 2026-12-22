@@ -1197,23 +1197,6 @@ body.thoughts-tab-active {
   line-height: 1.25rem;
 }
 
-@container stats-dock (inline-size < 28rem) {
-  .thoughts-stats-dock .live-stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.35rem;
-  }
-}
-
-@container stats-dock (inline-size < 18rem) {
-  .test-stats-dock .live-stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .test-stats-dock .stat-card:last-child {
-    grid-column: 1 / -1;
-  }
-}
-
 .thought-folder-stat {
   font-size: 1.35rem;
   line-height: 1.8rem;
@@ -1878,17 +1861,17 @@ body.thoughts-tab-active {
 
   html.test-tab-active,
   html.thoughts-tab-active {
-    scroll-padding-bottom: calc(7.5rem + env(safe-area-inset-bottom, 0px));
+    scroll-padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
   }
 
   body.test-tab-active,
   body.thoughts-tab-active {
-    padding-bottom: calc(7.5rem + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
   }
 
   .test-stats-dock,
   .thoughts-stats-dock {
-    width: min(clamp(280px, 88vw, 520px), calc(100% - 0.7rem));
+    width: min(520px, calc(100% - 0.7rem));
     border-radius: 14px 14px 0 0;
     padding:
       0.38rem
@@ -2117,6 +2100,41 @@ body.thoughts-tab-active {
   #tab-settings .stats-table tr {
     padding: 0.6rem 0.65rem;
     gap: 0.4rem 0.6rem;
+  }
+
+  .test-stats-dock,
+  .thoughts-stats-dock {
+    padding:
+      0.3rem
+      max(0.35rem, env(safe-area-inset-right, 0px))
+      max(0.3rem, env(safe-area-inset-bottom, 0px))
+      max(0.35rem, env(safe-area-inset-left, 0px));
+  }
+
+  .test-stats-dock .live-stats,
+  .thoughts-stats-dock .live-stats {
+    gap: 0.25rem;
+  }
+
+  .test-stats-dock .stat-card,
+  .thoughts-stats-dock .stat-card {
+    padding: 0.24rem 0.2rem;
+  }
+
+  .test-stats-dock .stat-value.pixel-stat-value,
+  .thoughts-stats-dock .stat-value.pixel-stat-value {
+    font-size: clamp(0.62rem, 3vw, 0.85rem);
+    white-space: nowrap;
+  }
+
+  .test-stats-dock .stat-label,
+  .thoughts-stats-dock .stat-label {
+    font-size: clamp(0.5rem, 2.2vw, 0.64rem);
+    letter-spacing: 0.03em;
+  }
+
+  .thoughts-stats-dock .thought-folder-stat {
+    font-size: clamp(0.68rem, 2.8vw, 0.85rem);
   }
 }
 
