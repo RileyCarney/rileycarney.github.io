@@ -1,14 +1,8 @@
-# carn.si — Riley Carney
+# carn.si
 
 > Source code for [carn.si](https://carn.si) (`rileycarney.github.io`)
 
-Personal website, ArXiv preprint-styled curriculum vitae, and client-side web application hub by **Riley Carney** — AI Engineer & Educator and Principal Product Support Engineer based in Seattle, WA.
-
-- **Zero-Framework Static Architecture**: Engineered with semantic HTML5, modern CSS, and vanilla JavaScript. No frameworks, no build step, no backend server, and no user data collection.
-- **Security & Privacy**: Enforces strict Content Security Policy (`Content-Security-Policy`) headers across pages; all web applications execute 100% client-side in the browser.
-- **Agent-Ready Discovery**: Exposes structured `llms.txt` manifests at the root, portfolio, hub, and application levels for AI agents and crawlers.
-
----
+Personal website designed by **Riley Carney**, an IT engineer based out of Seattle, WA.
 
 ## Site Architecture
 
@@ -16,34 +10,13 @@ Personal website, ArXiv preprint-styled curriculum vitae, and client-side web ap
 
 Entry stage (`index.html`, `css/landing.css`, `js/landing.js`, `js/loader.js`) serving as the front door to `carn.si`:
 
-- **Dark-Theme Visual Stage**: Renders a monochrome white emblem background (`assets/LogoReduced.jpg`) paired with a full-viewport 1D to 2D Hilbert curve transformation spelling out `carn.si`.
-- **Interactive Telemetry Control Strip**: Provides `1D` and `2D` endpoint controls alongside a scrubbable progress slider to inspect or control the curve transformation.
-- **Navigation & Transition**: Reveals an animated window-aperture transition into `/apps/` along with a public Discord link.
+- **Visual Animation**: Renders a 1D to 2D Hilbert curve transformation spelling out `carn.si`.
+- **Interactive Controls**: Provides `1D` and `2D` endpoint controls alongside a progress slider to inspect/control the curve transformation.
+- **Navigation**: Reveals an enter button to navigate into `/apps/` along with a public Discord link.
 
 ---
 
-### `/portfolio/` — Portfolio & Curriculum Vitae
-
-Official curriculum vitae (`portfolio/index.html`, `portfolio/css/style.css`, `portfolio/css/print.css`, `portfolio/js/main.js`) presented in a light-theme **ArXiv Preprint Monograph** aesthetic:
-
-- **Typography & Metadata**: Typeset with `EB Garamond` and `IBM Plex Mono`, booktabs-style data tables, and embedded Schema.org `Person` JSON-LD metadata.
-- **Print & PDF Export**: Dedicated print stylesheet (`portfolio/css/print.css`) and a one-click **PDF Export** button (`window.print()`) in both desktop and mobile navigation bars.
-- **Structured Clipboard Utilities**: One-click **Copy as JSON** actions on Professional Experience, Engineering Skills Matrix, and Education & Professional Accreditations, plus **Copy to Clipboard** on Keywords.
-
-#### Page Sections
-
-1. **Running Preprint Header**: Sticky desktop and mobile section navigation (`§1 Experience` through `§5 Keywords`) with PDF export control.
-2. **Masthead & Abstract**: Official title, affiliation (**Zoetis**, Seattle, WA), public links (LinkedIn, GitHub — personal email and phone number are intentionally omitted), portrait (`assets/profile.jpg`), and executive abstract.
-3. **§1 Professional Experience**: Chronological roles at **Zoetis**, **Direct Technology**, **Providence Health & Services**, and **Soundpath Health**.
-4. **§2 Technical Projects & Systems Architecture**: Flagship initiatives including **ZRL Infrastructure Project** (2026), **Internal Analytics Toolkit** (2023), and **IAM Automation System** (2019).
-5. **§3 Engineering Skills Matrix** (*Table 1*): Categorized breakdown across Languages, Data Infrastructure, Tools, and DevOps.
-6. **§4 Education & Professional Accreditations** (*Tables 2 & 3*): Academic degrees from the **University of Washington** (BS Mathematics) and **Bellevue College** (Mathematics DTA), plus 9 professional certifications from **Snowflake**, **Atlassian**, **Scrum Alliance** (CSPO), **Microsoft**, and **The Walt Disney Company**.
-7. **§5 Keywords**: Indexed domain and technology tags.
-8. **Preprint Footer**: Public links, back-to-top navigation, and dynamic copyright year.
-
----
-
-### `/apps/` — APPS.EXE Application Hub
+### `/apps/`: Application Hub
 
 Dynamic launcher (`apps/index.html`, `apps/apps.css`, `apps/apps.js`, `apps/arrive.js`) hosted at `https://carn.si/apps/`:
 
@@ -153,6 +126,27 @@ Configured for continuous deployment via **GitHub Pages**:
 - **Branch**: `main`
 - **Source Folder**: `/ (root)`
 - **URLs**: `https://carn.si`, `https://carn.si/portfolio/`, `https://carn.si/apps/`
+
+---
+
+### `/portfolio/`: Portfolio
+
+Official curriculum vitae (`portfolio/index.html`, `portfolio/css/style.css`, `portfolio/css/print.css`, `portfolio/js/main.js`) presented in a light-theme **ArXiv Preprint Monograph** style:
+
+- **Typography & Metadata**: Typeset with `EB Garamond` and `IBM Plex Mono`, booktabs-style data tables, and embedded Schema.org `Person` JSON-LD metadata.
+- **Data Export**: Contains print stylesheet (`portfolio/css/print.css`) and a one-click **PDF Export** button (`window.print()`).
+- **Clipboard Utilities**: One-click **Copy as JSON** actions on Professional Experience, Engineering Skills Matrix, and Education & Professional Accreditations, plus **Copy to Clipboard** on Keywords.
+
+#### Page Sections
+
+1. **Running Header**: Sticky desktop and mobile section navigation (`§1 Experience` through `§5 Keywords`) with PDF export control.
+2. **Overview**: Official title, affiliation (**Zoetis**, Seattle, WA), public links (LinkedIn, GitHub), portrait (`assets/profile.jpg`), and an abstract.
+3. **§1 Professional Experience**: Roles at **Zoetis**, **Direct Technology**, **Providence Health & Services**, and **Soundpath Health**.
+4. **§2 Technical Projects**: Project initiatives including **ZRL Infrastructure Project** (2026), **Internal Analytics Toolkit** (2023), and **IAM Automation System** (2019).
+5. **§3 Engineering Skills Matrix** (*Table 1*): Categorized breakdown across Languages, Data Infrastructure, Tools, and DevOps.
+6. **§4 Education & Professional Accreditations** (*Tables 2 & 3*): Academic degrees from the **University of Washington** (BS Mathematics) and **Bellevue College** (Mathematics DTA), plus 9 professional certifications from **Snowflake**, **Atlassian**, **Scrum Alliance** (CSPO), **Microsoft**, and **The Walt Disney Company**.
+7. **§5 Keywords**: Indexed tags.
+8. **Preprint Footer**: Public links, back-to-top navigation, and dynamic copyright year.
 
 ---
 
