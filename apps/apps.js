@@ -792,6 +792,18 @@
         OFFLINE_FALLBACK_APPS.forEach(function (app) {
           merged.set(app.slug, Object.assign({}, app, { sourceDetail: 'Offline Fallback Seed' }));
         });
+      } else {
+        let localAdded = 0;
+        OFFLINE_FALLBACK_APPS.forEach(function (app) {
+          if (!merged.has(app.slug)) {
+            merged.set(app.slug, Object.assign({}, app, { sourceDetail: 'Local Registry Seed' }));
+            localAdded++;
+          }
+        });
+        if (localAdded > 0) {
+          activeSources.push('Local Registry');
+          addLog('Merged ' + localAdded + ' local registry app(s) not yet on remote tree');
+        }
       }
 
       const candidates = Array.from(merged.values());
@@ -12634,24 +12646,37 @@
         metaShellTimer = null;
       }
     };
+    const isMacPlatform = /Mac|iPhone|iPad|iPod/i.test(
+      (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || ''
+    );
+    // Mac: Command key. Everything else (Windows/Linux): Alt key.
     const isMetaKeyEvent = function (e) {
-      return (
-        e.key === 'Meta' ||
-        e.key === 'OS' ||
-        e.code === 'MetaLeft' ||
-        e.code === 'MetaRight' ||
-        e.code === 'OSLeft' ||
-        e.code === 'OSRight'
-      );
+      if (isMacPlatform) {
+        return (
+          e.key === 'Meta' ||
+          e.key === 'OS' ||
+          e.code === 'MetaLeft' ||
+          e.code === 'MetaRight' ||
+          e.code === 'OSLeft' ||
+          e.code === 'OSRight'
+        );
+      }
+      return e.key === 'Alt' || e.code === 'AltLeft' || e.code === 'AltRight';
+    };
+    const isShellModifierHeld = function (e) {
+      return isMacPlatform
+        ? e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey
+        : e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey;
     };
 
     window.addEventListener('blur', cancelMetaShellTimer);
     document.addEventListener('pointerdown', cancelMetaShellTimer);
 
-    // Keyboard shortcuts: "Cmd/Win" (alone for 0.33s) toggles Shell menu, "Cmd/Win+R" opens Shell, "Ctrl+R" force refreshes all apps, "Ctrl/Cmd+A" selects all desktop icons, "Tab" cycles taskbar windows / shell menu, "Enter" opens selected desktop objects, "/" focuses filter, "Escape" closes menus and modals
+    // Keyboard shortcuts: "Cmd" on Mac / "Alt" elsewhere (alone for 0.33s) toggles Shell menu, "Cmd+R" / "Alt+R" opens Shell, "Ctrl+R" force refreshes all apps, "Ctrl/Cmd+A" selects all desktop icons, "Tab" cycles taskbar windows / shell menu, "Enter" opens selected desktop objects, "/" focuses filter, "Escape" closes menus and modals
     document.addEventListener('keydown', function (e) {
       if (isMetaKeyEvent(e)) {
-        if (!e.repeat && !e.ctrlKey && !e.altKey && !e.shiftKey) {
+        if (!isMacPlatform) e.preventDefault();
+        if (!e.repeat && !e.ctrlKey && !e.shiftKey && (isMacPlatform ? !e.altKey : !e.metaKey)) {
           const isMobile = window.matchMedia && window.matchMedia('(max-width: 640px)').matches;
           if (!isMobile) {
             const shouldClose = Boolean(dom.taskbarShellMenu && !dom.taskbarShellMenu.hidden);
@@ -12698,11 +12723,8 @@
       }
 
       if (
-        e.metaKey &&
-        !e.ctrlKey &&
-        !e.altKey &&
-        !e.shiftKey &&
-        String(e.key || '').toLowerCase() === 'r'
+        isShellModifierHeld(e) &&
+        (e.code === 'KeyR' || String(e.key || '').toLowerCase() === 'r')
       ) {
         e.preventDefault();
         closeAllMenus();
@@ -12745,6 +12767,33 @@
           e.preventDefault();
           const ids = getDesktopIcons().map(function (icon) { return icon.id; });
           setDesktopSelection(ids);
+          return;
+        }
+      }
+
+      if (
+        !e.ctrlKey &&
+        !e.metaKey &&
+        !e.altKey &&
+        (e.key === 'ArrowUp' || e.key === 'ArrowDown') &&
+        dom.taskbarShellMenu &&
+        !dom.taskbarShellMenu.hidden
+      ) {
+        const items = Array.from(
+          dom.taskbarShellMenu.querySelectorAll('.menu-action:not([hidden]):not([disabled])')
+        );
+        if (items.length > 0) {
+          e.preventDefault();
+          const currentIdx = items.indexOf(document.activeElement);
+          let nextIdx;
+          if (currentIdx < 0) {
+            nextIdx = e.key === 'ArrowDown' ? 0 : items.length - 1;
+          } else if (e.key === 'ArrowDown') {
+            nextIdx = (currentIdx + 1) % items.length;
+          } else {
+            nextIdx = (currentIdx - 1 + items.length) % items.length;
+          }
+          items[nextIdx].focus();
           return;
         }
       }

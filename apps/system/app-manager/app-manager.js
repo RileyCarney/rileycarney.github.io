@@ -1,0 +1,649 @@
+/* ==========================================================================
+   apps/system/app-manager/app-manager.js — Built-in App Manager UI
+   Install, inspect, launch, and uninstall .zip applications.
+   ========================================================================== */
+(function (root) {
+  'use strict';
+
+  function defaultFormatBytes(bytes) {
+    const n = Number(bytes) || 0;
+    if (n < 1024) return n + ' B';
+    if (n < 1024 * 1024) return (n / 1024).toFixed(1) + ' KB';
+    return (n / (1024 * 1024)).toFixed(2) + ' MB';
+  }
+
+  function el(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  function buildView(ctx) {
+    const options = ctx || {};
+    const formatBytes = typeof options.formatBytes === 'function' ? options.formatBytes : defaultFormatBytes;
+    const getApps = typeof options.getApps === 'function' ? options.getApps : function () { return []; };
+    const getBuiltinSlugs = typeof options.getBuiltinSlugs === 'function' ? options.getBuiltinSlugs : function () { return []; };
+    const launchApp = typeof options.launchApp === 'function' ? options.launchApp : function () {};
+    const onUninstallApp = typeof options.onUninstallApp === 'function' ? options.onUninstallApp : async function () {};
+    const onUninstallAll = typeof options.onUninstallAll === 'function' ? options.onUninstallAll : async function () {};
+    const notifyAppsChanged = typeof options.notifyAppsChanged === 'function' ? options.notifyAppsChanged : function () {};
+
+    let activeTab = 'installed';
+    let currentInspection = null;
+    let statusBannerText = '';
+    let statusBannerKind = 'info';
+    let destroyed = false;
+    let inspecting = false;
+
+    const rootEl = el('div', 'app-manager-view');
+
+    /* -- Tab Bar -- */
+    const tabList = el('div', 'am-tabs');
+    tabList.setAttribute('role', 'tablist');
+    tabList.setAttribute('aria-label', 'App Manager Sections');
+
+    const tabs = {};
+    const panels = {};
+
+    [
+      { id: 'installed', label: 'Installed' },
+      { id: 'install', label: 'Install (.zip)' },
+      { id: 'storage', label: 'Storage' }
+    ].forEach(function (def) {
+      const btn = el('button', 'am-tab', def.label);
+      btn.type = 'button';
+      btn.setAttribute('role', 'tab');
+      btn.setAttribute('data-am-tab', def.id);
+      btn.setAttribute('aria-selected', def.id === activeTab ? 'true' : 'false');
+      btn.addEventListener('click', function () {
+        setTab(def.id);
+      });
+      tabs[def.id] = btn;
+      tabList.appendChild(btn);
+
+      const panel = el('div', 'am-panel');
+      panel.setAttribute('role', 'tabpanel');
+      panel.setAttribute('data-am-panel', def.id);
+      panel.hidden = def.id !== activeTab;
+      panels[def.id] = panel;
+    });
+
+    const banner = el('div', 'am-banner');
+    banner.hidden = true;
+    banner.setAttribute('role', 'status');
+    banner.setAttribute('aria-live', 'polite');
+
+    const bodyWrap = el('div', 'am-panels');
+    bodyWrap.appendChild(panels.installed);
+    bodyWrap.appendChild(panels.install);
+    bodyWrap.appendChild(panels.storage);
+
+    rootEl.appendChild(tabList);
+    rootEl.appendChild(banner);
+    rootEl.appendChild(bodyWrap);
+
+    function setBanner(text, kind) {
+      statusBannerText = text || '';
+      statusBannerKind = kind || 'info';
+      if (!statusBannerText) {
+        banner.hidden = true;
+        banner.textContent = '';
+        banner.className = 'am-banner';
+        return;
+      }
+      banner.hidden = false;
+      banner.className = 'am-banner am-banner-' + statusBannerKind;
+      banner.textContent = statusBannerText;
+    }
+
+    function setTab(id) {
+      if (!panels[id]) return;
+      activeTab = id;
+      Object.keys(tabs).forEach(function (k) {
+        const selected = k === id;
+        tabs[k].setAttribute('aria-selected', selected ? 'true' : 'false');
+        tabs[k].classList.toggle('is-active', selected);
+        panels[k].hidden = !selected;
+      });
+      if (id === 'storage') {
+        renderStorage();
+      } else if (id === 'installed') {
+        renderInstalled();
+      }
+    }
+
+    /* ------------------------------------------------------------------------
+       Tab 1: Installed
+       ------------------------------------------------------------------------ */
+
+    function renderInstalled() {
+      const panel = panels.installed;
+      panel.textContent = '';
+
+      const apps = getApps().slice();
+      const installedApps = apps.filter(function (a) { return a.source === 'INSTALLED'; });
+      const builtinApps = apps.filter(function (a) { return a.source !== 'INSTALLED'; });
+
+      const summary = el('div', 'am-summary-row mono');
+      summary.textContent =
+        'Installed: ' + installedApps.length +
+        '  |  Built-in: ' + builtinApps.length +
+        '  |  Total: ' + apps.length;
+      panel.appendChild(summary);
+
+      const ordered = installedApps.sort(function (a, b) {
+        return String(a.title || a.slug).localeCompare(String(b.title || b.slug));
+      }).concat(builtinApps.sort(function (a, b) {
+        return String(a.title || a.slug).localeCompare(String(b.title || b.slug));
+      }));
+
+      if (ordered.length === 0) {
+        panel.appendChild(el('div', 'apps-empty mono', 'No applications registered.'));
+        return;
+      }
+
+      const tableWrap = el('div', 'table-scroll am-table-wrap');
+      const table = document.createElement('table');
+      table.className = 'inspector-table am-table';
+      table.setAttribute('border', '1');
+      table.setAttribute('cellpadding', '4');
+      table.setAttribute('cellspacing', '0');
+
+      const thead = document.createElement('thead');
+      const hr = document.createElement('tr');
+      ['Application', 'Version', 'Size', 'Source', 'Actions'].forEach(function (label) {
+        hr.appendChild(el('th', null, label));
+      });
+      thead.appendChild(hr);
+      table.appendChild(thead);
+
+      const tbody = document.createElement('tbody');
+      ordered.forEach(function (app) {
+        const isInstalled = app.source === 'INSTALLED';
+        const tr = document.createElement('tr');
+
+        const nameCell = document.createElement('td');
+        nameCell.appendChild(el('strong', 'am-app-name', app.title || app.slug));
+        nameCell.appendChild(document.createTextNode(' '));
+        nameCell.appendChild(el('code', 'am-app-slug mono', app.slug));
+        tr.appendChild(nameCell);
+
+        const verCell = el('td', 'mono', isInstalled ? (app.version || '1.0.0') : 'Built-in');
+        tr.appendChild(verCell);
+
+        const sizeVal = typeof app.folderBytes === 'number'
+          ? formatBytes(app.folderBytes)
+          : (typeof app.entryBytes === 'number' ? formatBytes(app.entryBytes) : '--');
+        tr.appendChild(el('td', 'mono', sizeVal));
+
+        const srcCell = document.createElement('td');
+        srcCell.appendChild(el(
+          'span',
+          'retro-tag ' + (isInstalled ? 'am-badge-installed' : 'am-badge-builtin'),
+          isInstalled ? 'Installed' : 'Built-in'
+        ));
+        tr.appendChild(srcCell);
+
+        const actCell = el('td', 'am-actions-cell');
+        const launchBtn = el('button', 'retro-btn retro-btn-sm', 'Launch');
+        launchBtn.type = 'button';
+        launchBtn.addEventListener('click', function () {
+          launchApp(app.slug);
+        });
+        actCell.appendChild(launchBtn);
+
+        const removeBtn = el('button', 'retro-btn retro-btn-sm' + (isInstalled ? ' am-danger-btn' : ''), 'Uninstall');
+        removeBtn.type = 'button';
+        if (!isInstalled) {
+          removeBtn.disabled = true;
+          removeBtn.title = 'Built-in applications cannot be uninstalled';
+        } else {
+          removeBtn.addEventListener('click', async function () {
+            const confirmed = window.confirm(
+              'Uninstall "' + (app.title || app.slug) + '" (' + app.slug + ')?\n' +
+              'This removes its stored files, closes its window, and clears its usage statistics.'
+            );
+            if (!confirmed) return;
+            removeBtn.disabled = true;
+            try {
+              await onUninstallApp(app.slug);
+              if (!destroyed) {
+                setBanner('Uninstalled "' + (app.title || app.slug) + '".', 'info');
+                renderInstalled();
+                if (activeTab === 'storage') renderStorage();
+              }
+            } catch (err) {
+              if (!destroyed) {
+                setBanner('Uninstall failed: ' + (err && err.message ? err.message : String(err)), 'error');
+                removeBtn.disabled = false;
+              }
+            }
+          });
+        }
+        actCell.appendChild(removeBtn);
+
+        tr.appendChild(actCell);
+        tbody.appendChild(tr);
+      });
+
+      table.appendChild(tbody);
+      tableWrap.appendChild(table);
+      panel.appendChild(tableWrap);
+    }
+
+    /* ------------------------------------------------------------------------
+       Tab 2: Install (.zip)
+       ------------------------------------------------------------------------ */
+
+    const dropzone = el('div', 'am-dropzone');
+    dropzone.setAttribute('tabindex', '0');
+    dropzone.setAttribute('role', 'button');
+    dropzone.setAttribute('aria-label', 'Drop a .zip application file here or click to choose one');
+
+    const dzTitle = el('div', 'am-dropzone-title', 'Drop a .zip application package here');
+    const dzHint = el(
+      'div',
+      'am-dropzone-hint mono',
+      'Required layout: <app-name>/index.html  |  Allowed: .js .html .xml .css .txt .svg .png .json .jpg'
+    );
+    const dzLimits = el(
+      'div',
+      'am-dropzone-hint mono',
+      'Max 25 MB .zip  |  50 MB uncompressed  |  1,000 files  |  Sandboxed (no network or host storage)'
+    );
+
+    const fileInput = document.createElement('input');
+    fileInput.type = 'file';
+    fileInput.accept = '.zip,application/zip';
+    fileInput.className = 'am-file-input';
+    fileInput.hidden = true;
+
+    const chooseBtn = el('button', 'retro-btn', 'Choose .zip File...');
+    chooseBtn.type = 'button';
+    chooseBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      fileInput.value = '';
+      fileInput.click();
+    });
+
+    dropzone.appendChild(dzTitle);
+    dropzone.appendChild(chooseBtn);
+    dropzone.appendChild(dzHint);
+    dropzone.appendChild(dzLimits);
+    dropzone.appendChild(fileInput);
+
+    const reportContainer = el('div', 'am-report');
+    reportContainer.hidden = true;
+
+    panels.install.appendChild(dropzone);
+    panels.install.appendChild(reportContainer);
+
+    function clearReport() {
+      currentInspection = null;
+      reportContainer.textContent = '';
+      reportContainer.hidden = true;
+      fileInput.value = '';
+    }
+
+    function renderFileList(title, items, fmtFn, cssClass) {
+      if (!items || items.length === 0) return null;
+      const box = el('div', 'am-report-section ' + (cssClass || ''));
+      const hdr = el('div', 'am-report-section-title mono', title + ' (' + items.length + ')');
+      box.appendChild(hdr);
+      const ul = el('ul', 'am-file-list mono');
+      const limit = 200;
+      items.slice(0, limit).forEach(function (item) {
+        ul.appendChild(el('li', null, fmtFn(item)));
+      });
+      if (items.length > limit) {
+        ul.appendChild(el('li', 'am-muted', '... and ' + (items.length - limit) + ' more'));
+      }
+      box.appendChild(ul);
+      return box;
+    }
+
+    function renderInspectionReport(report, fileName) {
+      reportContainer.textContent = '';
+      reportContainer.hidden = false;
+
+      const header = el('div', 'am-report-header');
+      header.appendChild(el('strong', null, 'Validation Report: ' + fileName));
+      header.appendChild(el(
+        'span',
+        'retro-tag ' + (report.ok ? 'am-badge-installed' : 'am-badge-error'),
+        report.ok ? (report.alreadyInstalled ? 'Ready (Replace)' : 'Valid Package') : 'Rejected'
+      ));
+      reportContainer.appendChild(header);
+
+      if (report.errors && report.errors.length > 0) {
+        const errBox = el('div', 'am-error-box');
+        errBox.appendChild(el('strong', null, 'Cannot install this package:'));
+        const errList = el('ul');
+        report.errors.forEach(function (msg) {
+          errList.appendChild(el('li', null, msg));
+        });
+        errBox.appendChild(errList);
+        reportContainer.appendChild(errBox);
+      }
+
+      if (report.slug) {
+        const metaTable = document.createElement('table');
+        metaTable.className = 'inspector-table am-meta-table';
+        metaTable.setAttribute('border', '1');
+        metaTable.setAttribute('cellpadding', '3');
+        metaTable.setAttribute('cellspacing', '0');
+        const tbody = document.createElement('tbody');
+        [
+          ['Name', report.name || report.slug],
+          ['Slug', report.slug],
+          ['Version', report.version || '1.0.0'],
+          ['Entry', report.entry || 'index.html'],
+          ['Files', String(report.fileCount)],
+          ['Size', formatBytes(report.totalBytes)],
+          ['Icon', report.iconPath || 'Default'],
+          ['Description', report.description || '--']
+        ].forEach(function (pair) {
+          const tr = document.createElement('tr');
+          tr.appendChild(el('th', null, pair[0]));
+          tr.appendChild(el('td', 'mono', pair[1]));
+          tbody.appendChild(tr);
+        });
+        metaTable.appendChild(tbody);
+        reportContainer.appendChild(metaTable);
+      }
+
+      if (report.ok) {
+        const warn = el(
+          'div',
+          'am-security-note',
+          'Security notice: JavaScript inside this package will run inside a sandboxed iframe ' +
+          '(allow-scripts allow-forms allow-modals allow-popups, no allow-same-origin, no outbound network access).'
+        );
+        reportContainer.appendChild(warn);
+      }
+
+      const listsWrap = el('div', 'am-report-lists');
+      const rejectedList = renderFileList(
+        'Rejected Files',
+        report.rejected,
+        function (item) { return item.path + ' — ' + item.reason; },
+        'is-rejected'
+      );
+      const skippedList = renderFileList(
+        'Skipped Files',
+        report.skipped,
+        function (item) { return item.path + ' — ' + item.reason; },
+        'is-skipped'
+      );
+      const acceptedList = renderFileList(
+        'Accepted Files',
+        report.accepted,
+        function (item) { return item.path + ' (' + formatBytes(item.sizeBytes) + ')'; },
+        'is-accepted'
+      );
+      if (rejectedList) listsWrap.appendChild(rejectedList);
+      if (skippedList) listsWrap.appendChild(skippedList);
+      if (acceptedList) listsWrap.appendChild(acceptedList);
+      reportContainer.appendChild(listsWrap);
+
+      const actions = el('div', 'am-report-actions');
+      const installBtn = el(
+        'button',
+        'retro-btn am-primary-btn',
+        report.alreadyInstalled ? 'Replace Installed App' : 'Install App'
+      );
+      installBtn.type = 'button';
+      installBtn.disabled = !report.ok;
+      installBtn.addEventListener('click', async function () {
+        if (!currentInspection || !currentInspection.ok) return;
+        installBtn.disabled = true;
+        cancelBtn.disabled = true;
+        installBtn.textContent = 'Installing...';
+        try {
+          const rec = await root.AppStore.installFromInspection(currentInspection);
+          if (destroyed) return;
+          clearReport();
+          notifyAppsChanged();
+          setBanner('Installed "' + (rec.name || rec.slug) + '" (' + rec.fileCount + ' files, ' + formatBytes(rec.sizeBytes) + ').', 'success');
+          setTab('installed');
+        } catch (err) {
+          if (destroyed) return;
+          setBanner('Install failed: ' + (err && err.message ? err.message : String(err)), 'error');
+          installBtn.disabled = false;
+          cancelBtn.disabled = false;
+          installBtn.textContent = report.alreadyInstalled ? 'Replace Installed App' : 'Install App';
+        }
+      });
+
+      const cancelBtn = el('button', 'retro-btn', 'Cancel');
+      cancelBtn.type = 'button';
+      cancelBtn.addEventListener('click', function () {
+        clearReport();
+        setBanner('', 'info');
+      });
+
+      actions.appendChild(installBtn);
+      actions.appendChild(cancelBtn);
+      reportContainer.appendChild(actions);
+    }
+
+    async function handleZipFile(file) {
+      if (!file || inspecting) return;
+      if (!root.AppStore) {
+        setBanner('AppStore module is not loaded.', 'error');
+        return;
+      }
+      if (!/\.zip$/i.test(file.name || '')) {
+        clearReport();
+        setBanner('Please select a .zip archive file.', 'error');
+        return;
+      }
+
+      inspecting = true;
+      setBanner('Inspecting "' + file.name + '"...', 'info');
+      reportContainer.hidden = true;
+      reportContainer.textContent = '';
+
+      try {
+        const installedApps = getApps().filter(function (a) { return a.source === 'INSTALLED'; });
+        const installedSlugs = installedApps.map(function (a) { return a.slug; });
+        const report = await root.AppStore.inspectZip(file, {
+          builtinSlugs: getBuiltinSlugs(),
+          installedSlugs: installedSlugs
+        });
+        if (destroyed) return;
+        currentInspection = report;
+        setBanner('', 'info');
+        renderInspectionReport(report, file.name);
+      } catch (err) {
+        if (destroyed) return;
+        currentInspection = null;
+        setBanner('Could not read archive: ' + (err && err.message ? err.message : String(err)), 'error');
+      } finally {
+        inspecting = false;
+      }
+    }
+
+    fileInput.addEventListener('change', function () {
+      const f = fileInput.files && fileInput.files[0];
+      if (f) handleZipFile(f);
+    });
+
+    dropzone.addEventListener('click', function () {
+      fileInput.value = '';
+      fileInput.click();
+    });
+
+    dropzone.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        fileInput.value = '';
+        fileInput.click();
+      }
+    });
+
+    ['dragenter', 'dragover'].forEach(function (evName) {
+      dropzone.addEventListener(evName, function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        dropzone.classList.add('is-dragover');
+      });
+    });
+
+    ['dragleave', 'drop'].forEach(function (evName) {
+      dropzone.addEventListener(evName, function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        dropzone.classList.remove('is-dragover');
+      });
+    });
+
+    dropzone.addEventListener('drop', function (e) {
+      const dt = e.dataTransfer;
+      const f = dt && dt.files && dt.files[0];
+      if (f) handleZipFile(f);
+    });
+
+    /* ------------------------------------------------------------------------
+       Tab 3: Storage
+       ------------------------------------------------------------------------ */
+
+    async function renderStorage() {
+      const panel = panels.storage;
+      panel.textContent = '';
+      panel.appendChild(el('div', 'apps-empty mono', 'Calculating IndexedDB usage...'));
+
+      if (!root.AppStore) {
+        panel.textContent = '';
+        panel.appendChild(el('div', 'am-error-box', 'AppStore module is not loaded.'));
+        return;
+      }
+
+      let summary;
+      try {
+        summary = await root.AppStore.getStorageSummary();
+      } catch (err) {
+        if (destroyed) return;
+        panel.textContent = '';
+        panel.appendChild(el('div', 'am-error-box', 'Storage error: ' + (err && err.message ? err.message : String(err))));
+        return;
+      }
+      if (destroyed) return;
+
+      panel.textContent = '';
+
+      const statsRow = el('div', 'am-storage-stats');
+      [
+        { label: 'Installed Apps', value: String(summary.appCount) },
+        { label: 'Stored Files', value: String(summary.totalFiles) },
+        { label: 'Total Size', value: formatBytes(summary.totalBytes) }
+      ].forEach(function (s) {
+        const card = el('div', 'retro-inset am-stat-card');
+        card.appendChild(el('div', 'kpi-label', s.label));
+        card.appendChild(el('div', 'kpi-value mono', s.value));
+        statsRow.appendChild(card);
+      });
+      panel.appendChild(statsRow);
+
+      if (summary.items.length === 0) {
+        panel.appendChild(el('div', 'apps-empty mono', 'No user-installed apps stored in IndexedDB.'));
+      } else {
+        const tableWrap = el('div', 'table-scroll am-table-wrap');
+        const table = document.createElement('table');
+        table.className = 'inspector-table am-table';
+        table.setAttribute('border', '1');
+        table.setAttribute('cellpadding', '4');
+        table.setAttribute('cellspacing', '0');
+
+        const thead = document.createElement('thead');
+        const hr = document.createElement('tr');
+        ['Application', 'Files', 'Size', 'Share'].forEach(function (label) {
+          hr.appendChild(el('th', null, label));
+        });
+        thead.appendChild(hr);
+        table.appendChild(thead);
+
+        const tbody = document.createElement('tbody');
+        summary.items
+          .slice()
+          .sort(function (a, b) { return b.sizeBytes - a.sizeBytes; })
+          .forEach(function (item) {
+            const pct = summary.totalBytes > 0 ? Math.round((item.sizeBytes / summary.totalBytes) * 100) : 0;
+            const tr = document.createElement('tr');
+
+            const nameCell = document.createElement('td');
+            nameCell.appendChild(el('strong', null, item.name));
+            nameCell.appendChild(document.createTextNode(' '));
+            nameCell.appendChild(el('code', 'am-app-slug mono', item.slug));
+            tr.appendChild(nameCell);
+
+            tr.appendChild(el('td', 'mono', String(item.fileCount)));
+            tr.appendChild(el('td', 'mono', formatBytes(item.sizeBytes)));
+
+            const shareCell = document.createElement('td');
+            const bar = el('div', 'am-storage-bar');
+            const fill = el('div', 'am-storage-bar-fill');
+            fill.style.width = Math.max(2, pct) + '%';
+            bar.appendChild(fill);
+            shareCell.appendChild(bar);
+            shareCell.appendChild(el('span', 'mono am-storage-pct', pct + '%'));
+            tr.appendChild(shareCell);
+
+            tbody.appendChild(tr);
+          });
+
+        table.appendChild(tbody);
+        tableWrap.appendChild(table);
+        panel.appendChild(tableWrap);
+      }
+
+      const dangerRow = el('div', 'am-storage-actions');
+      const clearAllBtn = el('button', 'retro-btn am-danger-btn', 'Remove All Installed Apps');
+      clearAllBtn.type = 'button';
+      clearAllBtn.disabled = summary.appCount === 0;
+      clearAllBtn.addEventListener('click', async function () {
+        const confirmed = window.confirm(
+          'Remove ALL ' + summary.appCount + ' installed application(s) and their stored files?\n' +
+          'Built-in applications will not be affected.'
+        );
+        if (!confirmed) return;
+        clearAllBtn.disabled = true;
+        try {
+          await onUninstallAll();
+          if (!destroyed) {
+            setBanner('Removed all installed applications.', 'info');
+            renderStorage();
+            renderInstalled();
+          }
+        } catch (err) {
+          if (!destroyed) {
+            setBanner('Failed to clear storage: ' + (err && err.message ? err.message : String(err)), 'error');
+            clearAllBtn.disabled = false;
+          }
+        }
+      });
+      dangerRow.appendChild(clearAllBtn);
+      panel.appendChild(dangerRow);
+    }
+
+    // Initial render
+    setTab('installed');
+
+    return {
+      el: rootEl,
+      refresh: function () {
+        if (destroyed) return;
+        if (activeTab === 'installed') renderInstalled();
+        else if (activeTab === 'storage') renderStorage();
+      },
+      destroy: function () {
+        destroyed = true;
+      }
+    };
+  }
+
+  root.AppManagerUI = {
+    buildView: buildView
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
