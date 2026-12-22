@@ -10964,23 +10964,28 @@
     if (iconsToOpen.length === 0) return;
 
     const useSingleLayout = iconsToOpen.length === 1;
+    const externalLinks = [];
     iconsToOpen.forEach(function (icon) {
-      if (icon === dom.desktopIconApps) {
+      const liveIcon = document.getElementById(icon.id) || icon;
+      if (liveIcon === dom.desktopIconApps) {
         if (typeof openAppsHubWindowFn === 'function') {
-          openAppsHubWindowFn(icon);
+          openAppsHubWindowFn(liveIcon);
         }
-      } else if (icon === dom.desktopIconMobile) {
-        openMobileWindow(icon);
-      } else if (icon === dom.desktopIconFiles) {
-        openFilesWindow(icon);
-      } else if (icon === dom.desktopIconStatistics) {
-        openStatisticsWindow(icon);
-      } else if (icon.hasAttribute('data-app-slug')) {
-        const slug = icon.getAttribute('data-app-slug');
-        openAppWindow(slug, { pushUpFrom: icon, use10PctPadding: useSingleLayout });
-      } else if (icon.tagName === 'A' && icon.href) {
-        window.open(icon.href, '_blank', 'noopener,noreferrer');
+      } else if (liveIcon === dom.desktopIconMobile) {
+        openMobileWindow(liveIcon);
+      } else if (liveIcon === dom.desktopIconFiles) {
+        openFilesWindow(liveIcon);
+      } else if (liveIcon === dom.desktopIconStatistics) {
+        openStatisticsWindow(liveIcon);
+      } else if (liveIcon.hasAttribute('data-app-slug')) {
+        const slug = liveIcon.getAttribute('data-app-slug');
+        openAppWindow(slug, { pushUpFrom: liveIcon, use10PctPadding: useSingleLayout });
+      } else if (liveIcon.tagName === 'A' && liveIcon.href) {
+        externalLinks.push(liveIcon.href);
       }
+    });
+    externalLinks.forEach(function (href) {
+      window.open(href, '_blank', 'noopener,noreferrer');
     });
   }
 
@@ -12987,9 +12992,11 @@
           e.stopPropagation();
           const slug = contextTargetSlug;
           const targetEl = contextTargetEl;
-          const shouldOpenSelection = selectedDesktopIcons.size > 0 && (
-            !targetEl ||
-            (targetEl.classList.contains('desktop-icon') && selectedDesktopIcons.has(targetEl.id))
+          const shouldOpenSelection = selectedDesktopIcons.size > 1 || (
+            selectedDesktopIcons.size === 1 && (
+              !targetEl ||
+              (targetEl.classList.contains('desktop-icon') && selectedDesktopIcons.has(targetEl.id))
+            )
           );
           closeAllMenus();
           if (shouldOpenSelection) {
