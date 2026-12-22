@@ -418,6 +418,69 @@
       color: #ffffff;
       margin-right: auto;
     }
+    .label-mobile { display: none; }
+    .gallery-cat-select { display: none; }
+    #gallery-cat-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 10010;
+      background: rgba(0, 0, 0, 0.86);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 8px;
+    }
+    #gallery-cat-modal.open { display: flex; }
+    .gallery-cat-inner {
+      background-color: #0a0a0a;
+      background-image:
+        radial-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 0),
+        linear-gradient(180deg, #141414 0%, #050505 100%);
+      background-size: 16px 16px, 100% 100%;
+      border: 2px solid #525252;
+      border-top: 6px solid #ffffff;
+      border-radius: 20px;
+      width: 100%;
+      max-width: 100%;
+      max-height: 92dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.78), var(--d-shadow);
+      color: var(--d-text);
+    }
+    .gallery-cat-header {
+      padding: 12px 14px;
+      border-bottom: 1.5px solid var(--d-border);
+      background: linear-gradient(180deg, #181818 0%, #101010 100%);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .gallery-cat-header strong {
+      font-family: var(--d-font-head);
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+      color: #ffffff;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .gallery-cat-grid {
+      padding: 10px 11px;
+      overflow-y: auto;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      align-content: start;
+      flex: 1 1 auto;
+      min-height: 0;
+    }
     .gallery-header .chrome-btn {
       padding: 5px 8px;
       font-size: 11px;
@@ -1697,21 +1760,82 @@
       }
 
       /* Mobile-friendly modals and toast */
+      .label-desktop { display: none; }
+      .label-mobile { display: inline; }
       #gallery-modal {
         padding: 8px;
       }
       .gallery-inner {
+        max-width: 100%;
+        width: 100%;
         max-height: 94dvh;
         border-radius: 20px;
       }
-      .gallery-header,
-      .gallery-color-bar {
-        padding: 9px 11px;
+      .gallery-header {
+        padding: 12px 14px;
+        flex-wrap: nowrap;
       }
-      .gallery-grid {
-        padding: 10px 11px;
+      .gallery-header .gallery-title,
+      .gallery-search,
+      .gallery-color-label,
+      .gallery-color-select,
+      .gallery-grid,
+      .gallery-pager,
+      .gallery-cats .cat-pill {
+        display: none;
+      }
+      #btn-download-all-skill {
+        flex: 1 1 auto;
+        justify-content: center;
+      }
+      #btn-close-gallery {
+        flex-shrink: 0;
+        min-width: 36px;
+        justify-content: center;
+      }
+      .gallery-color-bar {
+        padding: 12px 14px;
+        gap: 10px;
+      }
+      .gallery-color-swatches {
+        display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 8px;
+        gap: 6px;
+        width: 100%;
+      }
+      .gallery-color-swatches .color-chip {
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        text-align: center;
+        gap: 5px;
+        padding: 10px 6px;
+        min-height: 58px;
+        border: 1.5px solid #4a4a4a;
+        border-radius: 10px;
+        font-size: 9.5px;
+        line-height: 1.15;
+      }
+      .gallery-color-swatches .color-chip-dot {
+        width: 20px;
+        height: 20px;
+        border-radius: 4px;
+      }
+      .gallery-color-swatches .color-chip-label {
+        text-transform: none;
+        letter-spacing: 0.01em;
+        white-space: normal;
+        word-break: break-word;
+      }
+      .gallery-cats {
+        padding: 12px 14px;
+        border-bottom: 0;
+      }
+      .gallery-cat-select {
+        display: block;
+        width: 100%;
+        padding: 8px 10px;
+        font-size: 13px;
       }
       .swatch-card {
         padding: 6px;
@@ -1835,10 +1959,10 @@
   <div id="gallery-modal" role="dialog" aria-modal="true" aria-label="Browse All 100 Dashboard Styles">
     <div class="gallery-inner">
       <div class="gallery-header">
-        <strong style="font-size:15px;">Browse All Dashboards</strong>
+        <strong class="gallery-title" style="font-size:15px;">Browse All Dashboards</strong>
         <input type="text" id="gallery-search" class="gallery-search" placeholder="Search by name, archetype (e.g. tufte, swiss, bloomberg), or philosophy..." />
-        <button class="chrome-btn chrome-btn-export" id="btn-download-all-skill" title="Download all 100 dashboard designs as a .zip of per-dashboard SKILL.md folders">⬇ Download All as Skill</button>
-        <button class="chrome-btn" id="btn-close-gallery">✕ Close <span class="chrome-kbd">Esc</span></button>
+        <button class="chrome-btn chrome-btn-export" id="btn-download-all-skill" title="Download all 100 dashboard designs as a .zip of per-dashboard SKILL.md folders"><span class="label-desktop">⬇ Download All as Skill</span><span class="label-mobile">⬇ Download skill.md</span></button>
+        <button class="chrome-btn" id="btn-close-gallery"><span class="label-desktop">✕ Close <span class="chrome-kbd">Esc</span></span><span class="label-mobile">✕</span></button>
       </div>
       <div class="gallery-color-bar" id="gallery-color-bar">
         <span class="gallery-color-label">Color Style for All:</span>
@@ -1857,6 +1981,16 @@
         <span class="gallery-pager-info" id="gallery-pager-info">1 / 1</span>
         <button type="button" class="chrome-btn gallery-pager-btn" id="btn-gallery-next" aria-label="Next page">Next ›</button>
       </div>
+    </div>
+  </div>
+
+  <div id="gallery-cat-modal" role="dialog" aria-modal="true" aria-label="Category Dashboard Styles">
+    <div class="gallery-cat-inner">
+      <div class="gallery-cat-header">
+        <strong id="gallery-cat-title">Category</strong>
+        <button type="button" class="chrome-btn" id="btn-close-cat-modal" aria-label="Close">✕</button>
+      </div>
+      <div class="gallery-cat-grid" id="gallery-cat-grid"></div>
     </div>
   </div>
 
@@ -4295,11 +4429,69 @@ ${categorySections}
       });
     }
 
+    function openCategoryPopup(cat) {
+      const catModal = document.getElementById('gallery-cat-modal');
+      const catTitle = document.getElementById('gallery-cat-title');
+      const catGrid = document.getElementById('gallery-cat-grid');
+      if (!catModal || !catTitle || !catGrid) return;
+      const items = cat === "All" ? PRESETS : PRESETS.filter(p => p.category === cat);
+      catTitle.textContent = `${cat} (${items.length})`;
+      if (!items.length) {
+        catGrid.innerHTML = `<div class="gallery-empty">No matching styles found.</div>`;
+      } else {
+        catGrid.innerHTML = items.map(p => {
+          const t = p.theme;
+          const isCurr = (p.id - 1) === currentIndex;
+          return `
+          <div class="swatch-card ${isCurr ? 'current' : ''}" data-idx="${p.id - 1}">
+            <div class="swatch-preview" style="background:${escapeHtml(t.bg)};border-color:${escapeHtml(t.border)};">
+              <span style="font-family:${escapeHtml(t.fontHead)};color:${escapeHtml(t.text)};font-weight:800;font-size:15px;">4.82</span>
+              <div class="swatch-bars">
+                <div class="swatch-bar" style="height:10px;background:${escapeHtml(t.muted)};"></div>
+                <div class="swatch-bar" style="height:16px;background:${escapeHtml(t.accent2)};"></div>
+                <div class="swatch-bar" style="height:24px;background:${escapeHtml(t.accent)};"></div>
+              </div>
+            </div>
+            <div class="swatch-title">${escapeHtml(p.code)} · ${escapeHtml(p.name)}</div>
+            <div class="swatch-footer">
+              <button type="button" class="swatch-export-btn" data-export-idx="${p.id - 1}" title="Download ${escapeHtml(getSkillFilename(p))}" aria-label="Download ${escapeHtml(getSkillFilename(p))}">⬇ SKILL</button>
+            </div>
+          </div>`;
+        }).join('');
+        catGrid.scrollTop = 0;
+        catGrid.querySelectorAll('.swatch-card').forEach(card => {
+          card.addEventListener('click', () => {
+            renderPreset(Number(card.dataset.idx));
+            closeCategoryPopup();
+            galleryModal.classList.remove('open');
+          });
+        });
+        catGrid.querySelectorAll('.swatch-export-btn').forEach(btn => {
+          btn.addEventListener('click', e => {
+            e.stopPropagation();
+            exportPresetSkill(Number(btn.dataset.exportIdx));
+          });
+        });
+      }
+      catModal.classList.add('open');
+    }
+
+    function closeCategoryPopup() {
+      const catModal = document.getElementById('gallery-cat-modal');
+      if (catModal) catModal.classList.remove('open');
+      const catSel = document.getElementById('gallery-cat-select');
+      if (catSel) catSel.value = '';
+    }
+
     function initGalleryCats() {
       const cats = ["All", ...new Set(PRESETS.map(p => p.category))];
       galleryCats.innerHTML = cats.map(c =>
         `<button class="cat-pill ${c==='All'?'active':''}" data-cat="${escapeHtml(c)}">${escapeHtml(c)}</button>`
-      ).join('');
+      ).join('') +
+      `<select id="gallery-cat-select" class="chrome-select gallery-cat-select" aria-label="Select category to browse designs">` +
+      `<option value="" selected disabled>Select Category...</option>` +
+      cats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('') +
+      `</select>`;
       galleryCats.querySelectorAll('.cat-pill').forEach(btn => {
         btn.addEventListener('click', () => {
           activeGalleryCat = btn.dataset.cat;
@@ -4309,6 +4501,16 @@ ${categorySections}
           renderGallery();
         });
       });
+      const catSel = document.getElementById('gallery-cat-select');
+      if (catSel) {
+        catSel.addEventListener('change', () => {
+          if (catSel.value) openCategoryPopup(catSel.value);
+        });
+      }
+      const closeCatBtn = document.getElementById('btn-close-cat-modal');
+      if (closeCatBtn) closeCatBtn.addEventListener('click', closeCategoryPopup);
+      const catModal = document.getElementById('gallery-cat-modal');
+      if (catModal) catModal.addEventListener('click', e => { if (e.target === catModal) closeCategoryPopup(); });
     }
 
     let draftGlobalColors = { ...COLOR_STYLES[0].colors };
@@ -4359,8 +4561,12 @@ ${categorySections}
         dot.className = 'color-chip-dot';
 
         const text = document.createElement('span');
-        text.className = 'color-chip-label';
+        text.className = 'color-chip-label label-desktop';
         text.textContent = tok.short;
+
+        const fullText = document.createElement('span');
+        fullText.className = 'color-chip-label label-mobile';
+        fullText.textContent = tok.label;
 
         const input = document.createElement('input');
         input.type = 'color';
@@ -4372,7 +4578,7 @@ ${categorySections}
           syncGalleryColorSwatches();
         });
 
-        label.append(dot, text, input);
+        label.append(dot, text, fullText, input);
         galleryColorSwatchesEl.appendChild(label);
         galleryColorInputs[tok.key] = { label, dot, input };
       });
@@ -4549,8 +4755,13 @@ ${categorySections}
         if (e.key === 'Escape') closePaletteModal();
         return;
       }
+      const catModal = document.getElementById('gallery-cat-modal');
+      if (catModal && catModal.classList.contains('open')) {
+        if (e.key === 'Escape') closeCategoryPopup();
+        return;
+      }
       if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') {
-        if (e.key === 'Escape') galleryModal.classList.remove('open');
+        if (e.key === 'Escape') { closeCategoryPopup(); galleryModal.classList.remove('open'); }
         return;
       }
       if (e.key === 'ArrowRight') renderPreset(currentIndex + 1);
