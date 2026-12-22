@@ -25,6 +25,7 @@
     'dashboard-design': 'Dashboard Design',
     'website-design': 'Website Design',
     'general-design': 'General Design',
+    'icon-design': 'Icon Design',
     'har-analyzer': '.har Analyzer',
     'rc-travel': 'Travel Planner',
     'rc-typing': 'Typist (WPM)',
@@ -37,6 +38,7 @@
     'dashboard-design': 'A .HTML displaying dashboards, with each having their own SKILL.md file.',
     'website-design': 'A .HTML displaying websites, with each having their own SKILL.md file.',
     'general-design': 'A .HTML displaying design styles across many disciplines, with each having their own SKILL.md file.',
+    'icon-design': 'A .HTML displaying 100 icon design styles across subjects and topics, with each having their own SKILL.md file.',
     'har-analyzer': 'An application that takes an imported .har file and displays it neatly within an .HTML form.',
     'rc-travel': 'An organizational tool for travel planning.',
     'rc-typing': 'An application where users can practice their typing and encrypt documents.',
@@ -49,6 +51,7 @@
     'dashboard-design': ['AI', 'UI', 'skill.md'],
     'website-design': ['AI', 'UI', 'skill.md'],
     'general-design': ['AI', 'UI', 'skill.md'],
+    'icon-design': ['AI', 'UI', 'skill.md'],
     'har-analyzer': ['Data Science', 'IT'],
     'rc-travel': ['Application', 'Organization'],
     'rc-typing': ['Application'],
@@ -64,6 +67,7 @@
     { slug: 'dashboard-design', entry: '100_dashboard_designs.html', source: 'FALLBACK' },
     { slug: 'website-design', entry: '100_website_designs.html', source: 'FALLBACK' },
     { slug: 'general-design', entry: 'general_designs.html', source: 'FALLBACK' },
+    { slug: 'icon-design', entry: '100_icon_designs.html', source: 'FALLBACK' },
     { slug: 'har-analyzer', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'rc-travel', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'rc-typing', entry: 'index.html', source: 'FALLBACK' },
@@ -1965,6 +1969,14 @@
         svg.appendChild(createSvgEl('rect', { x: 2, y: 8, width: 6, height: 6, fill: 'var(--d-border)' }));
         svg.appendChild(createSvgEl('rect', { x: 8, y: 8, width: 6, height: 6, fill: 'var(--d-text)' }));
         break;
+      case 'icon-design':
+        svg.appendChild(createSvgEl('rect', { x: 1, y: 1, width: 14, height: 14, fill: 'var(--d-border)' }));
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 2, width: 12, height: 12, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 7, y: 3, width: 2, height: 10, fill: 'var(--d-accent)' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 7, width: 10, height: 2, fill: 'var(--d-accent)' }));
+        svg.appendChild(createSvgEl('rect', { x: 5, y: 5, width: 6, height: 6, fill: 'var(--d-accent2)' }));
+        svg.appendChild(createSvgEl('rect', { x: 7, y: 7, width: 2, height: 2, fill: 'var(--d-text)' }));
+        break;
       case 'har-analyzer':
         svg.appendChild(createSvgEl('rect', { x: 2, y: 2, width: 8, height: 8, fill: 'var(--d-border)' }));
         svg.appendChild(createSvgEl('rect', { x: 3, y: 3, width: 6, height: 6, fill: 'var(--d-surface)' }));
@@ -3734,7 +3746,7 @@
           isLoaded = false;
         }
         if (isLoaded) {
-          const targetOrigin = window.location.origin === 'null' ? '*' : window.location.origin;
+          const targetOrigin = (window.location.protocol === 'file:' || !window.location.origin || window.location.origin === 'null') ? '*' : window.location.origin;
           existing.iframe.contentWindow.postMessage({ type: 'carnsi:calendar-set-date', date: validDate }, targetOrigin);
         } else {
           existing.iframe.src = baseUrl + '?date=' + encodeURIComponent(validDate);
@@ -5691,6 +5703,9 @@
     'apps/general-design/general_designs.html',
     'apps/general-design/llms.txt',
     'apps/general-design/sitemap.xml',
+    'apps/icon-design/100_icon_designs.html',
+    'apps/icon-design/llms.txt',
+    'apps/icon-design/sitemap.xml',
     'apps/har-analyzer/analyze.js',
     'apps/har-analyzer/app.js',
     'apps/har-analyzer/export.js',
@@ -11958,10 +11973,11 @@
       });
     }
 
-    const trustedOrigin = window.location.origin === 'null' ? '*' : window.location.origin;
+    const isOpaqueOrigin = window.location.protocol === 'file:' || !window.location.origin || window.location.origin === 'null';
+    const trustedOrigin = isOpaqueOrigin ? '*' : window.location.origin;
 
     window.addEventListener('message', function (e) {
-      if (window.location.origin !== 'null' && e.origin !== window.location.origin) return;
+      if (!isOpaqueOrigin && e.origin !== window.location.origin) return;
       const data = e && e.data;
       if (!data) return;
 
