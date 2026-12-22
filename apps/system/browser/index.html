@@ -668,7 +668,8 @@
 		const CLI_VM_DB = /^carnsi_vm_[a-z0-9_-]+$/i.test(rawVmDb) ? rawVmDb : "";
 		const CLI_VM_NAME = vmParams.get("vmName") || "";
 		const CLI_VM_PROFILE = vmParams.get("profile") || "v86-linux";
-		const TRUSTED_ORIGIN = window.location.origin === "null" ? "*" : window.location.origin;
+		const IS_OPAQUE_ORIGIN = window.location.protocol === "file:" || !window.location.origin || window.location.origin === "null";
+		const TRUSTED_ORIGIN = IS_OPAQUE_ORIGIN ? "*" : window.location.origin;
 
 		function openPerVmDb(dbName) {
 			return new Promise((resolve, reject) => {
@@ -1480,7 +1481,7 @@
 			if (e.source !== window.parent) {
 				return;
 			}
-			if (window.location.origin !== "null" && e.origin !== window.location.origin) {
+			if (!IS_OPAQUE_ORIGIN && e.origin !== window.location.origin) {
 				return;
 			}
 			const data = e && e.data;

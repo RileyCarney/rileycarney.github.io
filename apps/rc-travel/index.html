@@ -133,7 +133,9 @@ dialog.modal .wk-vscroll{max-height:58vh}
 .kb-card:active{cursor:grabbing}
 .kb-card.dragging{opacity:.45}
 .kb-card.ov{border-color:var(--dg)}
-.kb-card-meta{display:flex;align-items:center;justify-content:space-between;gap:.3rem;flex-wrap:wrap}
+.kb-card-meta{display:flex;align-items:flex-start;justify-content:space-between;gap:.3rem;flex-wrap:nowrap}
+.kb-card-meta>.row:first-child{flex:1 1 auto;min-width:0;gap:.25rem}
+.kb-card-meta>.row:last-child{flex-wrap:nowrap;flex-shrink:0;gap:.25rem}
 .wk-vscroll{max-height:440px;overflow:auto;border:2px solid var(--d-border);background:var(--d-surface2)}
 .wk-grid{display:grid;grid-template-columns:56px repeat(7,minmax(112px,1fr));min-width:840px;position:relative}
 .wk-hdr-cell{position:sticky;top:0;z-index:12;border-right:1.5px solid var(--d-border);border-bottom:2px solid var(--d-border);background:var(--d-surface2);padding:.3rem .36rem;display:flex;align-items:center;justify-content:space-between;gap:.2rem}
@@ -279,7 +281,7 @@ input[type="file"]{padding:.3rem}textarea{min-height:66px;resize:vertical}input[
 .tw{overflow-x:auto;border:2px solid var(--d-border)}table{width:100%;border-collapse:collapse;font-size:.8rem}th,td{text-align:left;padding:.45rem .55rem;border-bottom:1.5px solid var(--d-border);border-right:1px solid var(--d-border);vertical-align:top}th:last-child,td:last-child{border-right:0}tr:last-child td{border-bottom:0}th{font-size:.7rem;border-bottom:2px solid var(--d-border)}
 .dh{padding:.62rem .88rem;border-bottom:2px solid var(--d-border)}.db{padding:.72rem .88rem}.bb{margin-bottom:.62rem}.bt{margin-bottom:.25rem}
 .srw{display:flex;flex-wrap:wrap;align-items:flex-start;gap:.4rem;padding:.42rem .58rem;background:var(--d-bg);margin-bottom:.34rem}
-dialog.modal{color:var(--d-text);max-width:500px;width:calc(100% - 2rem);max-height:calc(100vh - 2rem);overflow-y:auto;padding:1rem}dialog.modal.modal-lg{max-width:780px}dialog.modal::backdrop{background:rgba(0,0,0,.65)}
+dialog.modal{color:var(--d-text);max-width:500px;width:calc(100% - 2rem);max-height:calc(100vh - 2rem);overflow-y:auto;padding:1rem}dialog.modal.modal-lg{max-width:780px}dialog.modal.map-search-dlg{overflow:visible}dialog.modal.map-search-dlg .map-dd{max-height:240px}dialog.modal::backdrop{background:rgba(0,0,0,.65)}
 .loc-drop{border:2px dashed var(--d-border);padding:.85rem;text-align:center;background:var(--d-bg);cursor:pointer;transition:background .12s,border-color .12s}
 .loc-drop:hover,.loc-drop.over{border-color:var(--d-accent2);background:var(--d-surface2)}
 .loc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:.55rem}
@@ -506,6 +508,7 @@ html[data-ui="gartner"] .toast{background:var(--d-accent);color:#ffffff;border:1
 <section id="print-dossier" class="pr-only" aria-hidden="true"></section>
 <dialog id="loc-dialog" class="modal modal-lg" aria-modal="true"></dialog>
 <dialog id="app-dialog" class="modal" aria-modal="true"></dialog>
+<dialog id="map-search-dialog" class="modal map-search-dlg" aria-modal="true"></dialog>
 <div id="toast-box" class="toast" hidden role="status" aria-live="polite"></div>
 <script>
 (()=>{
@@ -1886,9 +1889,10 @@ function pixelEarthCard(t,tz,u,sideEl,hudEl,leftEl,onOpenCal,onOpenKb){
   const lng=(((camLng+M.atan2(nx,z1)*180/M.PI)+180)%360+360)%360-180;
   zoomToWalk(lat,lng);
  });
+ const searchB=h('button',{type:'button',className:'btn bsm','aria-label':'Search location','aria-haspopup':'dialog','aria-expanded':'false',title:'Search location',style:{display:'inline-flex',alignItems:'center',justifyContent:'center',padding:'.1rem .28rem'}},searchIcon());
  const spinB=h('button',{type:'button',className:'btn bsm','aria-label':'Toggle globe spin',title:'Toggle globe spin',style:{display:'inline-flex',alignItems:'center',justifyContent:'center',padding:'.1rem .28rem'},on:{click:()=>{spin=!spin;spinB.className='btn bsm'+(spin?' bp':'');draw()}}},spinIcon());
  const roadB=h('button',{type:'button',className:'btn bsm','aria-label':'Toggle road maps',title:'Toggle 5-color Vision Road pixel maps (low data)',style:{display:'inline-flex',alignItems:'center',justifyContent:'center',padding:'.1rem .28rem'},on:{click:()=>{roadMode=!roadMode;roadB.className='btn bsm'+(roadMode?' bp':'');draw()}}},roadIcon());
- const zCtrls=dv('map-ctrls',roadB,spinB,zLbl,btn('+',()=>{zoom=M.min(MAX_ZOOM,zoom*1.4);draw()},'bsm',{title:'Zoom in','aria-label':'Zoom in'}),btn('−',()=>{zoom=M.max(MIN_ZOOM,zoom/1.4);draw()},'bsm',{title:'Zoom out','aria-label':'Zoom out'}),btn('Reset',()=>{camLat=clamp(defLat,-75,75,39);camLng=defLng;zoom=1;spin=false;spinB.className='btn bsm';customPin=null;customSel=false;setInfo(pins.length?0:-1);draw()},'bsm',{title:'Reset view'}));
+ const zCtrls=dv('map-ctrls',searchB,roadB,spinB,zLbl,btn('+',()=>{zoom=M.min(MAX_ZOOM,zoom*1.4);draw()},'bsm',{title:'Zoom in','aria-label':'Zoom in'}),btn('−',()=>{zoom=M.max(MIN_ZOOM,zoom/1.4);draw()},'bsm',{title:'Zoom out','aria-label':'Zoom out'}),btn('Reset',()=>{camLat=clamp(defLat,-75,75,39);camLng=defLng;zoom=1;spin=false;spinB.className='btn bsm';customPin=null;customSel=false;setInfo(pins.length?0:-1);draw()},'bsm',{title:'Reset view'}));
  wrap.appendChild(zCtrls);
  if(hudEl)wrap.appendChild(hudEl);
  const ddItems=[],ddSeen=new Set();
@@ -1896,6 +1900,7 @@ function pixelEarthCard(t,tz,u,sideEl,hudEl,leftEl,onOpenCal,onOpenKb){
  for(const c of t.states){const s=RF.sm[c];if(s&&!ddSeen.has(s.name.toLowerCase())){ddSeen.add(s.name.toLowerCase());ddItems.push({idx:-1,st:s,name:s.name,kind:'Region',addr:s.country||'US'})}}
  const jIn=h('input',{type:'text',autocomplete:'off',role:'combobox','aria-autocomplete':'list','aria-expanded':'false',placeholder:'Search location...','aria-label':'Jump to location on map',maxLength:'120',style:{minWidth:'0'}});
  const dd=h('div.map-dd',{role:'listbox',hidden:true});
+ const closeSearchDlg=()=>{const sDlg=$('map-search-dialog');if(sDlg&&sDlg.open)sDlg.close()};
  let ddMatches=[],ddAct=-1,ddPicked=false;
  const closeDD=()=>{dd.hidden=true;ddAct=-1;jIn.setAttribute('aria-expanded','false')};
  const syncDDAct=()=>{
@@ -1905,11 +1910,12 @@ function pixelEarthCard(t,tz,u,sideEl,hudEl,leftEl,onOpenCal,onOpenKb){
  };
  const pickDD=it=>{
   jIn.value=it.name;ddPicked=true;closeDD();
-  if(it.idx>=0){customSel=false;setInfo(it.idx);zoomToWalk(pins[it.idx].lat,pins[it.idx].lng);return}
+  if(it.idx>=0){customSel=false;setInfo(it.idx);zoomToWalk(pins[it.idx].lat,pins[it.idx].lng);closeSearchDlg();return}
   if(it.st){
    customPin={name:it.st.name,lat:it.st.lat,lng:it.st.lng,kind:'Region',col:'#facc15',addr:`${it.st.name}, ${it.st.country||'US'}`};
    customSel=true;selIdx=-1;spin=false;spinB.className='btn bsm';
    camLat=clamp(it.st.lat,-82,82,39);camLng=it.st.lng;zoom=M.max(zoom,5);draw();
+   closeSearchDlg();
    tst(`Centered on ${it.st.name}`);
   }
  };
@@ -1953,26 +1959,45 @@ function pixelEarthCard(t,tz,u,sideEl,hudEl,leftEl,onOpenCal,onOpenKb){
    if(FIN(la)&&FIN(ln)&&la>=-90&&la<=90&&ln>=-180&&ln<=180){
     customPin={name:`${la.toFixed(3)}, ${ln.toFixed(3)}`,lat:la,lng:ln,kind:'Custom',col:'#38bdf8',addr:''};
     customSel=true;selIdx=-1;zoomToWalk(la,ln);
+    closeSearchDlg();
     tst(`Centered on ${la.toFixed(3)}, ${ln.toFixed(3)}`);return;
    }
   }
   const ql=q.toLowerCase();
   let idx=pins.findIndex(p=>p.name.toLowerCase()===ql);
   if(idx<0)idx=pins.findIndex(p=>p.name.toLowerCase().includes(ql)||p.kind.toLowerCase()===ql);
-  if(idx>=0){customSel=false;setInfo(idx);zoomToWalk(pins[idx].lat,pins[idx].lng);return}
+  if(idx>=0){customSel=false;setInfo(idx);zoomToWalk(pins[idx].lat,pins[idx].lng);closeSearchDlg();return}
   const st=RF.states.find(s=>s.code.toLowerCase()===ql||s.name.toLowerCase()===ql)||RF.states.find(s=>s.name.toLowerCase().includes(ql));
   if(st){
    customPin={name:st.name,lat:st.lat,lng:st.lng,kind:'Region',col:'#facc15',addr:`${st.name}, ${st.country||'US'}`};
    customSel=true;selIdx=-1;spin=false;spinB.className='btn bsm';
    camLat=clamp(st.lat,-82,82,39);camLng=st.lng;zoom=M.max(zoom,5);draw();
+   closeSearchDlg();
    tst(`Centered on ${st.name}`);return;
   }
   tst('No matching location — try a pin name or lat, lng.');
  };
  const jWrap=dv('map-jump',jIn,dd);
  const jFrm=frm('row',()=>{closeDD();jumpLoc()},jWrap,h('button.btn.bp.bsm',{type:'submit'},'Go'));
+ const openSearchDlg=()=>{
+  const sDlg=$('map-search-dialog');if(!sDlg)return;
+  clr(sDlg);sDlg.setAttribute('aria-labelledby','map-search-dlg-t');
+  sDlg.appendChild(dv('st',
+   h('div.sh',{style:{marginBottom:'.35rem',paddingBottom:'.4rem'}},
+    h('h3',{id:'map-search-dlg-t',style:{margin:0}},'Search Location'),
+    btn('Close',()=>sDlg.close(),'bsm',{'aria-label':'Close search dialog'})
+   ),
+   jFrm
+  ));
+  sDlg.onclick=e=>{if(e.target===sDlg)sDlg.close()};
+  sDlg.addEventListener('close',()=>{closeDD();searchB.setAttribute('aria-expanded','false')},{once:true});
+  searchB.setAttribute('aria-expanded','true');
+  sDlg.showModal();
+  requestAnimationFrame(()=>jIn.focus());
+ };
+ on(searchB,'click',openSearchDlg);
  ensureEarthTex(draw);draw();tick();
- const mapCol=dv('map-col',wrap,jFrm);
+ const mapCol=dv('map-col',wrap);
  const globeSvg=(sz=28)=>{
   const NS='http://www.w3.org/2000/svg',s=document.createElementNS(NS,'svg');
   s.setAttribute('viewBox','0 0 24 24');s.setAttribute('width',String(sz));s.setAttribute('height',String(sz));
@@ -2030,6 +2055,7 @@ const dollarIcon=(sz=16)=>pxSvg([[7,1,2,2],[5,3,6,2],[4,5,2,2],[5,7,6,2],[10,9,2
 const docIcon=(sz=16)=>pxSvg([[3,1,7,1],[10,2,1,3],[11,3,1,1],[10,4,3,1],[3,2,1,12],[3,14,10,1],[12,4,1,10],[5,6,5,1],[5,9,6,1],[5,11,4,1]],sz);
 const pencilIcon=(sz=14)=>pxSvg([[11,2,2,1],[10,3,4,1],[9,4,4,1],[8,5,3,1],[7,6,3,1],[6,7,3,1],[5,8,3,1],[4,9,3,1],[3,10,3,1],[2,11,3,1],[2,12,2,1],[2,13,1,1]],sz);
 const copyIcon=()=>pxSvg([[3,1,7,1],[10,2,1,3],[11,3,1,1],[10,4,3,1],[3,2,1,12],[3,14,10,1],[12,4,1,10],[5,5,4,1],[5,8,5,1],[5,11,5,1]],14);
+const searchIcon=()=>pxSvg([[4,1,5,2],[2,3,2,2],[9,3,2,2],[1,5,2,4],[11,5,2,4],[2,9,2,2],[9,9,2,2],[4,11,5,2],[10,11,2,2],[11,12,2,2],[12,13,2,2],[13,14,2,1]],14);
 const spinIcon=()=>pxSvg([[7,1,2,4],[4,5,3,1],[9,5,3,1],[2,6,2,1],[12,6,2,1],[1,7,1,2],[14,7,1,1],[2,9,2,1],[4,10,7,1],[10,8,3,1],[11,9,2,1],[12,9,1,3],[7,12,2,3]],14);
 const roadIcon=()=>pxSvg([[4,1,2,3],[3,4,2,4],[2,8,2,4],[1,12,2,3],[10,1,2,3],[11,4,2,4],[12,8,2,4],[13,12,2,3],[7,1,2,2],[7,5,2,3],[7,10,2,5]],14);
 const igIcon=(sz=16)=>pxSvg([[3,1,10,1],[3,14,10,1],[1,3,1,10],[14,3,1,10],[2,2,1,1],[13,2,1,1],[2,13,1,1],[13,13,1,1],[11,4,2,2],[6,5,4,1],[6,10,4,1],[5,6,1,4],[10,6,1,4]],sz);

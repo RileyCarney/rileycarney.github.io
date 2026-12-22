@@ -146,6 +146,7 @@
       { delay: 445, type: 'mem' },
       { delay: 780, label: 'MOUNT /apps/   : ', value: 'dashboard-design | 100 Dashboard Philosophies', tag: '[OK]' },
       { delay: 840, label: 'MOUNT /apps/   : ', value: 'general-design | Multi-Discipline Design Specs', tag: '[OK]' },
+      { delay: 870, label: 'MOUNT /apps/   : ', value: 'icon-design | 100 Icon Design Styles & Subjects', tag: '[OK]' },
       { delay: 900, label: 'MOUNT /apps/   : ', value: 'website-design | 100 Website Design Archetypes', tag: '[OK]' },
       { delay: 960, label: 'MOUNT /apps/   : ', value: 'har-analyzer | HTTP Archive Inspector & Sanitizer', tag: '[OK]' },
       { delay: 1020, label: 'MOUNT /apps/   : ', value: 'rc-travel | Offline North America Trip Planner', tag: '[OK]' },

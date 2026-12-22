@@ -57,6 +57,9 @@
     'apps/general-design/general_designs.html',
     'apps/general-design/llms.txt',
     'apps/general-design/sitemap.xml',
+    'apps/icon-design/100_icon_designs.html',
+    'apps/icon-design/llms.txt',
+    'apps/icon-design/sitemap.xml',
     'apps/har-analyzer/analyze.js',
     'apps/har-analyzer/app.js',
     'apps/har-analyzer/export.js',
@@ -281,11 +284,12 @@
   const pendingShellReplies = new Map();
   let shellReqSeq = 0;
 
-  const TRUSTED_ORIGIN = window.location.origin === 'null' ? '*' : window.location.origin;
+  const IS_OPAQUE_ORIGIN = window.location.protocol === 'file:' || !window.location.origin || window.location.origin === 'null';
+  const TRUSTED_ORIGIN = IS_OPAQUE_ORIGIN ? '*' : window.location.origin;
 
   window.addEventListener('message', function (e) {
     if (e.source !== window.parent) return;
-    if (window.location.origin !== 'null' && e.origin !== window.location.origin) return;
+    if (!IS_OPAQUE_ORIGIN && e.origin !== window.location.origin) return;
     const data = e && e.data;
     if (!data) return;
     if (data.type === 'carnsi-shell-get-output' && data.reqId) {
