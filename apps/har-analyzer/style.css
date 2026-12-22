@@ -1704,6 +1704,10 @@ code, pre, .mono {
   body:has(#upload-section:not(.hidden)) .brand-sep {
     display: none;
   }
+  #file-meta-text,
+  #btn-load-another {
+    display: none;
+  }
   #upload-section .swiss-hero,
   #upload-section .swiss-rule-heavy,
   #upload-section .compact-panel-bar,
@@ -1714,26 +1718,31 @@ code, pre, .mono {
     display: block;
     margin-bottom: 0;
   }
-  #panel-overview .compact-panel-btn.active {
+  #panel-sanitize .notice-banner {
+    display: none;
+  }
+  :is(#panel-overview, #panel-sanitize) .compact-panel-btn.active {
     background: var(--d-surface);
     border-color: var(--d-border);
     color: var(--d-text);
   }
-  #panel-overview .compact-panel-btn.is-modal-active {
+  :is(#panel-overview, #panel-sanitize) .compact-panel-btn.is-modal-active {
     background: var(--d-accent);
     border-color: var(--d-accent);
     color: var(--d-bg);
   }
-  #panel-overview .overview-grid:not(:has([data-compact-panel].is-modal-open)) {
+  #panel-overview .overview-grid:not(:has([data-compact-panel].is-modal-open)),
+  #panel-sanitize .sanitize-grid:not(:has([data-compact-panel].is-modal-open)) {
     display: none;
   }
-  #panel-overview .overview-grid:has([data-compact-panel].is-modal-open) {
+  #panel-overview .overview-grid:has([data-compact-panel].is-modal-open),
+  #panel-sanitize .sanitize-grid:has([data-compact-panel].is-modal-open) {
     display: block;
   }
-  #panel-overview [data-compact-panel] {
+  :is(#panel-overview, #panel-sanitize) [data-compact-panel] {
     display: none;
   }
-  #panel-overview [data-compact-panel].is-modal-open {
+  :is(#panel-overview, #panel-sanitize) [data-compact-panel].is-modal-open {
     display: block;
     position: fixed;
     left: 16px;
@@ -1746,10 +1755,10 @@ code, pre, .mono {
     border: 2px solid var(--d-border);
     box-shadow: 0 18px 40px rgba(29, 53, 87, 0.25);
   }
-  #panel-overview [data-compact-panel].is-modal-open .card-header {
+  :is(#panel-overview, #panel-sanitize) [data-compact-panel].is-modal-open .card-header {
     align-items: center;
   }
-  #panel-overview [data-compact-panel].is-modal-open .overview-modal-close {
+  :is(#panel-overview, #panel-sanitize) [data-compact-panel].is-modal-open .overview-modal-close {
     display: inline-flex;
   }
   .swiss-cols,
