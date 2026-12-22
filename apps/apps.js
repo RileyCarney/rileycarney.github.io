@@ -7252,15 +7252,14 @@
         if (!rawName || !/^[A-Za-z0-9][A-Za-z0-9_-]{0,31}$/.test(rawName)) {
           return {
             ok: false,
-            lines: ['usage: vm add <name> [v86-linux|v86-kolibri]  (name: 1-32 chars, letters/digits/-/_)']
+            lines: ['usage: vm add <name> [v86-linux]  (name: 1-32 chars, letters/digits/-/_)']
           };
         }
         const existing = await getVmRecordByNameOrId(rawName);
         if (existing) {
           return { ok: false, lines: ['vm add: VM "' + existing.name + '" already exists.'] };
         }
-        const rawProfile = (listArgs[1] || 'v86-linux').trim();
-        const profile = rawProfile === 'v86-kolibri' ? 'v86-kolibri' : 'v86-linux';
+        const profile = 'v86-linux';
         const safeSlug = rawName.toLowerCase().replace(/[^a-z0-9_-]/g, '_');
         const id = safeSlug + '-' + Date.now().toString(36);
         const dbName = 'carnsi_vm_' + safeSlug;
