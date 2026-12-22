@@ -4978,6 +4978,17 @@ html[data-app-style="custom"] .stats-statusbar {
 }
 
 @media (max-width: 640px) {
+  *,
+  *::before,
+  *::after {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  *::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+  }
   .stats-kpis {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

@@ -1839,6 +1839,17 @@
     }
 
     @media (max-width: 640px) {
+      *,
+      *::before,
+      *::after {
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+      }
+      *::-webkit-scrollbar {
+        display: none;
+        width: 0;
+        height: 0;
+      }
       .chrome-brand,
       .chrome-controls,
       #floating-console,
@@ -5183,6 +5194,8 @@ function exportAllPresetsSkill() {
       let r = Math.floor(Math.random() * PRESETS.length);
       if (r === currentIndex) r = (r + 1) % PRESETS.length;
       renderPreset(r);
+      stage.scrollTop = 0;
+      window.scrollTo(0, 0);
     });
     undoBtn.addEventListener('click', undoLastView);
     fitBtn.addEventListener('click', () => {
