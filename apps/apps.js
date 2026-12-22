@@ -13828,7 +13828,7 @@
       tags.forEach(function (rawTag) {
         const groupName = String(rawTag || '').trim() || 'App';
         const key = groupName.toLowerCase();
-        if (seen.has(key)) return;
+        if (key === 'skill.md' || seen.has(key)) return;
         seen.add(key);
         if (!groupMap.has(key)) {
           groupMap.set(key, { key: key, name: groupName, apps: [] });
@@ -14006,6 +14006,23 @@
         closeLeftAppsMenu();
       } else {
         openGroupsMenu(false);
+      }
+    });
+
+    dom.leftAppsLauncher.addEventListener('mouseenter', function () {
+      renderLeftAppsLauncher();
+    });
+
+    dom.leftAppsLauncher.addEventListener('mouseleave', function () {
+      closeLeftAppsSubmenus(null);
+    });
+
+    dom.leftAppsGroups.addEventListener('mouseover', function (e) {
+      const wrap = e.target.closest('.left-apps-group-wrap');
+      if (!wrap || !dom.leftAppsGroups.contains(wrap)) return;
+      const menu = wrap.querySelector('.left-apps-items');
+      if (menu && menu.hidden) {
+        openLeftAppsGroup(wrap, false);
       }
     });
 
