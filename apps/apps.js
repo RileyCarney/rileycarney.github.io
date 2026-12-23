@@ -14670,6 +14670,7 @@
 
     document.addEventListener('mousemove', function (e) {
       if (dom.leftAppsGroups.hidden) return;
+      if (dom.contextMenu && !dom.contextMenu.hidden) return;
       if (dom.leftAppsLauncher.contains(e.target)) return;
       if (!isPointerInAppsMenuBuffer(e.clientX, e.clientY, e.target)) {
         closeLeftAppsMenu();
@@ -14794,13 +14795,17 @@
           return;
         }
         e.preventDefault();
-        closeAllMenus();
-        renderSortMenu();
 
         const leftAppsItemBtn = e.target && e.target.closest
           ? e.target.closest('.left-apps-item-btn[data-app-slug]')
           : null;
         const onTaskbar = !leftAppsItemBtn && Boolean(e.target && e.target.closest && e.target.closest('#retro-taskbar'));
+
+        // Only close open taskbar/dropdown menus when right-clicking outside the taskbar (on the desktop)
+        if (!leftAppsItemBtn && !onTaskbar) {
+          closeAllMenus();
+        }
+        renderSortMenu();
         if (leftAppsItemBtn) {
           const candidateSlug = leftAppsItemBtn.getAttribute('data-app-slug');
           const hasApp = Boolean(
