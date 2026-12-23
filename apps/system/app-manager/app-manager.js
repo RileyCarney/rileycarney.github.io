@@ -762,7 +762,12 @@
       [
         { label: 'Username', value: user.username },
         { label: 'Created', value: user.createdAt ? user.createdAt.slice(0, 10) : '--' },
-        { label: 'Encryption', value: Number(user.iterations || 600000).toLocaleString() + ' PBKDF2 + ML-KEM-512' },
+        {
+          label: 'Encryption',
+          value: (user.kdf === 'Argon2id' && user.argon2)
+            ? ('Argon2id (' + Math.round(user.argon2.m / 1024) + ' MiB, t=' + user.argon2.t + ') + ML-KEM-512')
+            : (Number(user.iterations || 600000).toLocaleString() + ' PBKDF2 + ML-KEM-512')
+        },
         { label: 'Last Export', value: user.lastExportAt ? user.lastExportAt.slice(0, 10) : 'Never' }
       ].forEach(function (s) {
         const c = el('div', 'retro-inset am-stat-card');
