@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="dark" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none';" />
+  <meta name="referrer" content="no-referrer" />
+
+  <title>Paint — carn.si</title>
+  <meta name="description" content="Client-side layered paint and image editor. Draw with brush, shapes, fill, and text; open PNG, JPG, WebP, GIF, BMP, AVIF, and SVG; save layered .paint.json projects or export PNG, JPEG, and WebP." />
+  <meta name="author" content="Riley Carney" />
+  <meta name="app-tags" content="Application,Design" />
+  <link rel="canonical" href="https://carn.si/apps/paint/" />
+  <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" referrerpolicy="no-referrer" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" />
+  <link rel="stylesheet" href="../../css/loader.css" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app-loader" class="app-loader" data-auto-loader="300" role="status" aria-live="polite" aria-label="Loading Paint">
+    <div class="app-loader-ring">
+      <div class="app-loader-logo">
+        <img src="../../assets/LogoReduced.jpg" alt="" width="84" height="84" decoding="async" />
+      </div>
+    </div>
+    <span class="app-loader-txt">Loading…</span>
+  </div>
+
+  <a href="#viewport-stage" class="skip-link">Skip to canvas</a>
+
+  <div class="paint-shell">
+    <!-- Top Bar -->
+    <header class="topbar" role="banner">
+      <div class="topbar-left">
+        <a href="../" class="icon-link" aria-label="Back to apps" title="Back to apps">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+        </a>
+        <span class="brand-sep" aria-hidden="true">/</span>
+        <span class="brand-title">Paint</span>
+        <span id="doc-dirty-dot" class="dirty-dot" title="Unsaved changes" aria-label="Unsaved changes" hidden></span>
+
+        <nav class="menubar" aria-label="Application menus">
+          <div class="menu-wrap">
+            <button type="button" class="menu-btn" data-menu="file" aria-haspopup="true" aria-expanded="false">File</button>
+            <div id="menu-file" class="menu-dropdown" role="menu" hidden>
+              <button type="button" class="menu-item" role="menuitem" data-action="new-doc"><span>New…</span><kbd>Ctrl+N</kbd></button>
+              <button type="button" class="menu-item" role="menuitem" data-action="open-image"><span>Open Image…</span><kbd>Ctrl+O</kbd></button>
+              <button type="button" class="menu-item" role="menuitem" data-action="place-image"><span>Place Image as Layer…</span></button>
+              <hr class="menu-sep" />
+              <button type="button" class="menu-item" role="menuitem" data-action="open-project"><span>Open Project (.paint.json)…</span></button>
+              <button type="button" class="menu-item" role="menuitem" data-action="save-project"><span>Save Project (.paint.json)</span><kbd>Ctrl+S</kbd></button>
+              <hr class="menu-sep" />
+              <button type="button" class="menu-item" role="menuitem" data-action="export-image"><span>Export Image…</span><kbd>Ctrl+Shift+E</kbd></button>
+            </div>
+          </div>
+
+          <div class="menu-wrap">
+            <button type="button" class="menu-btn" data-menu="edit" aria-haspopup="true" aria-expanded="false">Edit</button>
+            <div id="menu-edit" class="menu-dropdown" role="menu" hidden>
+              <button type="button" class="menu-item" role="menuitem" data-action="undo" id="menu-undo"><span>Undo</span><kbd>Ctrl+Z</kbd></button>
+              <button type="button" class="menu-item" role="menuitem" data-action="redo" id="menu-redo"><span>Redo</span><kbd>Ctrl+Shift+Z</kbd></button>
+              <hr class="menu-sep" />
+              <button type="button" class="menu-item" role="menuitem" data-action="cut"><span>Cut</span><kbd>Ctrl+X</kbd></button>
+              <button type="button" class="menu-item" role="menuitem" data-action="copy"><span>Copy</span><kbd>Ctrl+C</kbd></button>
+              <button type="button" class="menu-item" role="menuitem" data-action="paste"><span>Paste</span><kbd>Ctrl+V</kbd></button>
+              <hr class="menu-sep" />
+              <button type="button" class="menu-item" role="menuitem" data-action="select-all"><span>Select All</span><kbd>Ctrl+A</kbd></button>
+              <button type="button" class="menu-item" role="menuitem" data-action="deselect"><span>Deselect</span><kbd>Ctrl+D</kbd></button>
+              <button type="button" class="menu-item" role="menuitem" data-action="clear-layer"><span>Clear Layer</span></button>
+            </div>
+          </div>
+
+          <div class="menu-wrap">
+            <button type="button" class="menu-btn" data-menu="image" aria-haspopup="true" aria-expanded="false">Image</button>
+            <div id="menu-image" class="menu-dropdown" role="menu" hidden>
+              <button type="button" class="menu-item" role="menuitem" data-action="resize-canvas"><span>Resize Canvas…</span></button>
+              <button type="button" class="menu-item" role="menuitem" data-action="crop-selection" id="menu-crop"><span>Crop to Selection</span></button>
+              <hr class="menu-sep" />
+              <button type="button" class="menu-item" role="menuitem" data-action="flip-h"><span>Flip Horizontal</span></button>
+              <button type="button" class="menu-item" role="menuitem" data-action="flip-v"><span>Flip Vertical</span></button>
+              <button type="button" class="menu-item" role="menuitem" data-action="rotate-cw"><span>Rotate 90° CW</span></button>
+              <button type="button" class="menu-item" role="menuitem" data-action="rotate-ccw"><span>Rotate 90° CCW</span></button>
+            </div>
+          </div>
+        </nav>
+      </div>
+
+      <div class="topbar-right">
+        <div class="quick-undo" role="group" aria-label="History controls">
+          <button type="button" id="btn-undo" class="tb-btn" title="Undo (Ctrl+Z)" aria-label="Undo" disabled>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="9 14 4 9 9 4"></polyline>
+              <path d="M20 20v-7a4 4 0 0 0-4-4H4"></path>
+            </svg>
+          </button>
+          <button type="button" id="btn-redo" class="tb-btn" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" disabled>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="15 14 20 9 15 4"></polyline>
+              <path d="M4 20v-7a4 4 0 0 1 4-4h12"></path>
+            </svg>
+          </button>
+        </div>
+
+        <div class="zoom-controls" role="group" aria-label="Zoom controls">
+          <button type="button" id="btn-zoom-out" class="tb-btn" title="Zoom out" aria-label="Zoom out">−</button>
+          <span id="zoom-readout" class="zoom-readout" aria-live="polite">100%</span>
+          <button type="button" id="btn-zoom-in" class="tb-btn" title="Zoom in" aria-label="Zoom in">+</button>
+          <button type="button" id="btn-zoom-fit" class="tb-btn tb-btn-text" title="Fit to screen (Ctrl+0)" aria-label="Fit canvas to screen">Fit</button>
+        </div>
+
+        <button type="button" id="btn-toggle-inspector" class="tb-btn tb-btn-text inspector-toggle" aria-label="Toggle inspector panel" aria-expanded="false">Panels</button>
+      </div>
+    </header>
+
+    <!-- Alert / Toast Banner -->
+    <div id="alert-banner" class="alert-banner" role="alert" aria-live="polite" hidden>
+      <span id="alert-text"></span>
+      <button type="button" id="alert-close" class="alert-close" aria-label="Dismiss notification">&times;</button>
+    </div>
+
+    <!-- Main Workspace -->
+    <div class="workspace">
+      <!-- Left Tool Rail -->
+      <aside class="tool-rail" aria-label="Drawing tools">
+        <div class="tool-group" role="toolbar" aria-label="Tools">
+          <button type="button" class="tool-btn is-active" data-tool="brush" title="Brush (B)" aria-label="Brush" aria-pressed="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 3a3 3 0 0 1 3 3L11 16l-4 1 1-4Z"/><path d="M7 17c-2 0-3 1.5-3 3 1.5 0 4 0 4-2"/></svg>
+          </button>
+          <button type="button" class="tool-btn" data-tool="eraser" title="Eraser (E)" aria-label="Eraser" aria-pressed="false">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/></svg>
+          </button>
+          <button type="button" class="tool-btn" data-tool="line" title="Line (L)" aria-label="Line" aria-pressed="false">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="5" y1="19" x2="19" y2="5"/></svg>
+          </button>
+          <button type="button" class="tool-btn" data-tool="rect" title="Rectangle (R)" aria-label="Rectangle" aria-pressed="false">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="6" width="16" height="12" rx="1"/></svg>
+          </button>
+          <button type="button" class="tool-btn" data-tool="ellipse" title="Ellipse (O)" aria-label="Ellipse" aria-pressed="false">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><ellipse cx="12" cy="12" rx="8" ry="6"/></svg>
+          </button>
+          <button type="button" class="tool-btn" data-tool="fill" title="Fill Bucket (G)" aria-label="Fill bucket" aria-pressed="false">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m19 11-8-8-8.6 8.6a2 2 0 0 0 0 2.8l5.2 5.2c.8.8 2 .8 2.8 0L19 11Z"/><path d="m5 2 5 5"/><path d="M2 13h15"/><path d="M22 20a2 2 0 1 1-4 0c0-1.6 1.7-2.4 2-4 .3 1.6 2 2.4 2 4Z"/></svg>
+          </button>
+          <button type="button" class="tool-btn" data-tool="eyedropper" title="Eyedropper (I / Alt+Click)" aria-label="Eyedropper" aria-pressed="false">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 22 1-1h3l9-9"/><path d="M3 21v-3l9-9"/><path d="m15 6 3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.4.4a2.1 2.1 0 1 1-3 3l-3.8-3.8a2.1 2.1 0 1 1 3-3l.4.4Z"/></svg>
+          </button>
+          <button type="button" class="tool-btn" data-tool="text" title="Text (T)" aria-label="Text" aria-pressed="false">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>
+          </button>
+          <button type="button" class="tool-btn" data-tool="select" title="Rectangular Select (M)" aria-label="Rectangular select" aria-pressed="false">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 3" stroke-linecap="square" aria-hidden="true"><rect x="4" y="4" width="16" height="16"/></svg>
+          </button>
+          <button type="button" class="tool-btn" data-tool="move" title="Move Selection / Layer (V)" aria-label="Move" aria-pressed="false">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="5 9 2 12 5 15"/><polyline points="9 5 12 2 15 5"/><polyline points="15 19 12 22 9 19"/><polyline points="19 9 22 12 19 15"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="12" y1="2" x2="12" y2="22"/></svg>
+          </button>
+          <button type="button" class="tool-btn" data-tool="hand" title="Hand / Pan (H or Space)" aria-label="Hand pan" aria-pressed="false">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 11V6a2 2 0 0 0-4 0v4"/><path d="M14 10V4a2 2 0 0 0-4 0v6"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>
+          </button>
+          <button type="button" class="tool-btn" data-tool="zoom" title="Zoom (Z)" aria-label="Zoom" aria-pressed="false">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+          </button>
+        </div>
+      </aside>
+
+      <!-- Center Viewport -->
+      <main id="viewport-stage" class="viewport-stage" tabindex="0" aria-label="Canvas viewport">
+        <div id="canvas-transform" class="canvas-transform">
+          <div id="canvas-frame" class="canvas-frame">
+            <canvas id="display-canvas" width="1280" height="720" aria-label="Composite drawing canvas"></canvas>
+            <canvas id="overlay-canvas" width="1280" height="720" aria-hidden="true"></canvas>
+          </div>
+        </div>
+
+        <!-- Inline Text Editor Overlay -->
+        <div id="text-editor-wrap" class="text-editor-wrap" hidden>
+          <textarea id="text-editor-input" class="text-editor-input" rows="2" placeholder="Type text…" aria-label="Text tool input"></textarea>
+          <div class="text-editor-actions">
+            <button type="button" id="text-commit-btn" class="btn btn-primary btn-xs">Apply (Ctrl+Enter)</button>
+            <button type="button" id="text-cancel-btn" class="btn btn-secondary btn-xs">Cancel</button>
+          </div>
+        </div>
+
+        <!-- Drag & Drop Overlay -->
+        <div id="drop-overlay" class="drop-overlay" hidden>
+          <div class="drop-card">
+            <p class="drop-title">Drop image or .paint.json project</p>
+            <p class="drop-sub">PNG, JPG, WebP, GIF, BMP, AVIF, SVG, ICO</p>
+          </div>
+        </div>
+      </main>
+
+      <!-- Right Inspector Panel -->
+      <aside id="inspector-panel" class="inspector-panel" aria-label="Inspector">
+        <!-- Color Section -->
+        <section class="panel-section" aria-labelledby="heading-color">
+          <h2 id="heading-color" class="panel-heading">Color</h2>
+          <div class="color-row">
+            <input type="color" id="color-picker" class="color-picker" value="#c4a7e7" aria-label="Primary color picker" />
+            <input type="text" id="color-hex" class="text-input mono" value="#c4a7e7" maxlength="7" aria-label="Hex color value" spellcheck="false" />
+          </div>
+          <div id="swatch-palette" class="swatch-grid" role="group" aria-label="Color palette"></div>
+          <div class="sub-label">Recent</div>
+          <div id="recent-colors" class="swatch-grid" role="group" aria-label="Recent colors"></div>
+        </section>
+
+        <!-- Tool Options Section -->
+        <section class="panel-section" aria-labelledby="heading-options">
+          <h2 id="heading-options" class="panel-heading">Tool Options</h2>
+          <div class="opt-row" data-opt="size">
+            <label for="opt-size" class="opt-label">Size <span id="opt-size-val" class="mono">8px</span></label>
+            <input type="range" id="opt-size" min="1" max="200" value="8" />
+          </div>
+          <div class="opt-row" data-opt="opacity">
+            <label for="opt-opacity" class="opt-label">Opacity <span id="opt-opacity-val" class="mono">100%</span></label>
+            <input type="range" id="opt-opacity" min="5" max="100" value="100" />
+          </div>
+          <div class="opt-row" data-opt="hardness">
+            <label for="opt-hardness" class="opt-label">Hardness <span id="opt-hardness-val" class="mono">90%</span></label>
+            <input type="range" id="opt-hardness" min="0" max="100" value="90" />
+          </div>
+          <div class="opt-row opt-check" data-opt="pressure">
+            <label class="checkbox-label"><input type="checkbox" id="opt-pressure" checked /> Pen pressure</label>
+          </div>
+          <div class="opt-row" data-opt="tolerance" hidden>
+            <label for="opt-tolerance" class="opt-label">Tolerance <span id="opt-tolerance-val" class="mono">24</span></label>
+            <input type="range" id="opt-tolerance" min="0" max="255" value="24" />
+          </div>
+          <div class="opt-row" data-opt="shape-mode" hidden>
+            <label for="opt-shape-mode" class="opt-label">Shape Style</label>
+            <select id="opt-shape-mode" class="select-input">
+              <option value="stroke">Stroke</option>
+              <option value="fill">Fill</option>
+              <option value="both">Stroke + Fill</option>
+            </select>
+          </div>
+          <div class="opt-row" data-opt="font" hidden>
+            <label for="opt-font-family" class="opt-label">Font</label>
+            <select id="opt-font-family" class="select-input">
+              <option value="Inter, sans-serif">Inter</option>
+              <option value="'JetBrains Mono', monospace">JetBrains Mono</option>
+              <option value="Georgia, serif">Georgia</option>
+              <option value="Arial, sans-serif">Arial</option>
+            </select>
+            <label for="opt-font-size" class="opt-label">Font Size <span id="opt-font-size-val" class="mono">36px</span></label>
+            <input type="range" id="opt-font-size" min="8" max="240" value="36" />
+          </div>
+        </section>
+
+        <!-- Layers Section -->
+        <section class="panel-section panel-layers" aria-labelledby="heading-layers">
+          <div class="panel-heading-row">
+            <h2 id="heading-layers" class="panel-heading">Layers</h2>
+            <span id="layer-count-badge" class="mono muted-xs">1 / 16</span>
+          </div>
+
+          <div class="layer-props">
+            <div class="opt-row">
+              <label for="layer-blend" class="opt-label">Blend</label>
+              <select id="layer-blend" class="select-input" aria-label="Active layer blend mode">
+                <option value="source-over">Normal</option>
+                <option value="multiply">Multiply</option>
+                <option value="screen">Screen</option>
+                <option value="overlay">Overlay</option>
+                <option value="darken">Darken</option>
+                <option value="lighten">Lighten</option>
+                <option value="difference">Difference</option>
+              </select>
+            </div>
+            <div class="opt-row">
+              <label for="layer-opacity" class="opt-label">Layer Opacity <span id="layer-opacity-val" class="mono">100%</span></label>
+              <input type="range" id="layer-opacity" min="0" max="100" value="100" aria-label="Active layer opacity" />
+            </div>
+          </div>
+
+          <ul id="layer-list" class="layer-list" role="listbox" aria-label="Document layers"></ul>
+
+          <div class="layer-actions" role="group" aria-label="Layer actions">
+            <button type="button" id="btn-layer-add" class="tb-btn" title="New Layer" aria-label="Add new layer">+</button>
+            <button type="button" id="btn-layer-dup" class="tb-btn" title="Duplicate Layer" aria-label="Duplicate active layer">Dup</button>
+            <button type="button" id="btn-layer-merge" class="tb-btn" title="Merge Down" aria-label="Merge active layer down">Merge</button>
+            <button type="button" id="btn-layer-up" class="tb-btn" title="Move Layer Up" aria-label="Move layer up">↑</button>
+            <button type="button" id="btn-layer-down" class="tb-btn" title="Move Layer Down" aria-label="Move layer down">↓</button>
+            <button type="button" id="btn-layer-del" class="tb-btn tb-btn-danger" title="Delete Layer" aria-label="Delete active layer">Del</button>
+          </div>
+        </section>
+      </aside>
+    </div>
+
+    <!-- Bottom Status Bar -->
+    <footer class="statusbar" role="contentinfo">
+      <span id="status-coords" class="status-cell mono">—, —</span>
+      <span id="status-size" class="status-cell mono">1280 × 720</span>
+      <span id="status-layer" class="status-cell">Layer: Background</span>
+      <span id="status-mem" class="status-cell mono status-right">0.0 MB</span>
+      <span id="status-zoom" class="status-cell mono">100%</span>
+    </footer>
+  </div>
+
+  <!-- Hidden file inputs -->
+  <input type="file" id="input-open-image" accept="image/*,.png,.jpg,.jpeg,.webp,.gif,.bmp,.avif,.svg,.ico" hidden />
+  <input type="file" id="input-place-image" accept="image/*,.png,.jpg,.jpeg,.webp,.gif,.bmp,.avif,.svg,.ico" hidden />
+  <input type="file" id="input-open-project" accept=".paint.json,.json,application/json" hidden />
+
+  <!-- Modal Backdrop -->
+  <div id="modal-backdrop" class="modal-backdrop" hidden>
+    <!-- New Document Modal -->
+    <div id="modal-new" class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="modal-new-title" hidden>
+      <div class="modal-head">
+        <h2 id="modal-new-title">New Document</h2>
+        <button type="button" class="modal-close" data-close-modal aria-label="Close dialog">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-grid">
+          <label class="form-field"><span>Width (px)</span><input type="number" id="new-width" class="text-input mono" min="1" max="8192" value="1280" /></label>
+          <label class="form-field"><span>Height (px)</span><input type="number" id="new-height" class="text-input mono" min="1" max="8192" value="720" /></label>
+        </div>
+        <div class="preset-row">
+          <button type="button" class="btn btn-secondary btn-xs" data-preset="1280x720">1280×720</button>
+          <button type="button" class="btn btn-secondary btn-xs" data-preset="1920x1080">1920×1080</button>
+          <button type="button" class="btn btn-secondary btn-xs" data-preset="1080x1080">1080×1080</button>
+          <button type="button" class="btn btn-secondary btn-xs" data-preset="3840x2160">4K</button>
+          <button type="button" class="btn btn-secondary btn-xs" data-preset="2160x3840">4K Portrait</button>
+        </div>
+        <label class="form-field">
+          <span>Background</span>
+          <select id="new-bg" class="select-input">
+            <option value="#ffffff">White</option>
+            <option value="transparent">Transparent</option>
+            <option value="#0d0d10">Dark (#0d0d10)</option>
+            <option value="custom">Custom Color</option>
+          </select>
+        </label>
+        <input type="color" id="new-bg-color" class="color-picker" value="#1e1e2e" aria-label="Custom background color" hidden />
+        <p class="form-hint">Max area: 4K UHD (3840×2160 = 8,294,400 px). Portrait orientations allowed.</p>
+        <p id="new-error" class="form-error" role="alert" hidden></p>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-secondary" data-close-modal>Cancel</button>
+        <button type="button" id="btn-confirm-new" class="btn btn-primary">Create</button>
+      </div>
+    </div>
+
+    <!-- Resize Canvas Modal -->
+    <div id="modal-resize" class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="modal-resize-title" hidden>
+      <div class="modal-head">
+        <h2 id="modal-resize-title">Resize Canvas</h2>
+        <button type="button" class="modal-close" data-close-modal aria-label="Close dialog">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-grid">
+          <label class="form-field"><span>Width (px)</span><input type="number" id="resize-width" class="text-input mono" min="1" max="8192" /></label>
+          <label class="form-field"><span>Height (px)</span><input type="number" id="resize-height" class="text-input mono" min="1" max="8192" /></label>
+        </div>
+        <label class="form-field">
+          <span>Mode</span>
+          <select id="resize-mode" class="select-input">
+            <option value="canvas">Resize canvas (anchor pixels)</option>
+            <option value="scale">Scale image content</option>
+          </select>
+        </label>
+        <label class="form-field" id="resize-anchor-field">
+          <span>Anchor</span>
+          <select id="resize-anchor" class="select-input">
+            <option value="c">Center</option>
+            <option value="tl">Top Left</option>
+            <option value="t">Top</option>
+            <option value="tr">Top Right</option>
+            <option value="l">Left</option>
+            <option value="r">Right</option>
+            <option value="bl">Bottom Left</option>
+            <option value="b">Bottom</option>
+            <option value="br">Bottom Right</option>
+          </select>
+        </label>
+        <p id="resize-error" class="form-error" role="alert" hidden></p>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-secondary" data-close-modal>Cancel</button>
+        <button type="button" id="btn-confirm-resize" class="btn btn-primary">Apply</button>
+      </div>
+    </div>
+
+    <!-- Export Image Modal -->
+    <div id="modal-export" class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="modal-export-title" hidden>
+      <div class="modal-head">
+        <h2 id="modal-export-title">Export Image</h2>
+        <button type="button" class="modal-close" data-close-modal aria-label="Close dialog">&times;</button>
+      </div>
+      <div class="modal-body">
+        <label class="form-field"><span>File name</span><input type="text" id="export-filename" class="text-input" value="painting" /></label>
+        <label class="form-field">
+          <span>Format</span>
+          <select id="export-format" class="select-input">
+            <option value="png">PNG (lossless, transparency)</option>
+            <option value="jpeg">JPEG (flattened, no transparency)</option>
+            <option value="webp">WebP (lossy/modern, transparency)</option>
+          </select>
+        </label>
+        <div id="export-quality-row" class="form-field" hidden>
+          <label for="export-quality" class="opt-label">Quality <span id="export-quality-val" class="mono">92%</span></label>
+          <input type="range" id="export-quality" min="10" max="100" value="92" />
+        </div>
+        <div id="export-bg-row" class="form-field" hidden>
+          <label for="export-bg-color" class="opt-label">JPEG Background</label>
+          <input type="color" id="export-bg-color" class="color-picker" value="#ffffff" />
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-secondary" data-close-modal>Cancel</button>
+        <button type="button" id="btn-confirm-export" class="btn btn-primary">Export</button>
+      </div>
+    </div>
+
+    <!-- Generic Confirmation / Prompt Modal -->
+    <div id="modal-confirm" class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="modal-confirm-title" hidden>
+      <div class="modal-head">
+        <h2 id="modal-confirm-title">Confirm</h2>
+        <button type="button" class="modal-close" data-close-modal aria-label="Close dialog">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p id="modal-confirm-message" class="modal-copy"></p>
+      </div>
+      <div id="modal-confirm-actions" class="modal-foot"></div>
+    </div>
+  </div>
+
+  <script src="../../js/loader.js"></script>
+  <script src="canvas-engine.js"></script>
+  <script src="history.js"></script>
+  <script src="tools.js"></script>
+  <script src="file-io.js"></script>
+  <script src="ui.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
