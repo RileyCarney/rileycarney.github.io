@@ -16,6 +16,7 @@
     appsDir: 'apps',
     excludedDirs: ['apps/.Archive', 'apps/system'],
     cacheKey: 'carnsi_apps_hub_tree_v2',
+    cacheKey: 'carnsi_apps_hub_tree_v2',
     cacheTtlMs: 5 * 60 * 1000
   };
 
@@ -2844,6 +2845,7 @@
     const apps = getUnhiddenApps().sort(function (a, b) {
       return a.title.localeCompare(b.title);
     });
+    if (state.apps.length === 0) {
     if (state.apps.length === 0) {
       dom.mobileAppsGrid.textContent = '';
       const empty = document.createElement('div');
@@ -10138,64 +10140,62 @@
   }
 
   function openMobileAppManagerOverlay() {
-    promptAuthThen('app-manager', 'Manager', function () {
-      recordAppUse('app-manager');
-      const screen = document.getElementById('mobile-app-screen');
-      if (!screen) return;
+    recordAppUse('app-manager');
+    const screen = document.getElementById('mobile-app-screen');
+    if (!screen) return;
 
-      if (!mobileAppManagerOverlayEl) {
-        mobileAppManagerOverlayEl = document.createElement('div');
-        mobileAppManagerOverlayEl.id = 'mobile-app-manager-overlay';
-        mobileAppManagerOverlayEl.className = 'mobile-stats-overlay';
-        mobileAppManagerOverlayEl.setAttribute('role', 'dialog');
-        mobileAppManagerOverlayEl.setAttribute('aria-label', 'Manager');
+    if (!mobileAppManagerOverlayEl) {
+      mobileAppManagerOverlayEl = document.createElement('div');
+      mobileAppManagerOverlayEl.id = 'mobile-app-manager-overlay';
+      mobileAppManagerOverlayEl.className = 'mobile-stats-overlay';
+      mobileAppManagerOverlayEl.setAttribute('role', 'dialog');
+      mobileAppManagerOverlayEl.setAttribute('aria-label', 'App Manager');
 
-        const header = document.createElement('header');
-        header.className = 'mobile-status-bar mobile-stats-header';
+      const header = document.createElement('header');
+      header.className = 'mobile-status-bar mobile-stats-header';
 
-        const left = document.createElement('div');
-        left.className = 'mobile-status-left';
-        left.appendChild(createAppIconSvg('app-manager', 14));
-        const title = document.createElement('span');
-        title.className = 'mobile-status-title';
-        title.textContent = 'Manager';
-        left.appendChild(title);
+      const left = document.createElement('div');
+      left.className = 'mobile-status-left';
+      left.appendChild(createAppIconSvg('app-manager', 14));
+      const title = document.createElement('span');
+      title.className = 'mobile-status-title';
+      title.textContent = 'App Manager';
+      left.appendChild(title);
 
-        const backBtn = document.createElement('button');
-        backBtn.type = 'button';
-        backBtn.className = 'mobile-dock-btn mobile-stats-back-btn';
-        backBtn.textContent = 'Home';
-        backBtn.addEventListener('click', closeMobileAppManagerOverlay);
+      const backBtn = document.createElement('button');
+      backBtn.type = 'button';
+      backBtn.className = 'mobile-dock-btn mobile-stats-back-btn';
+      backBtn.textContent = 'Home';
+      backBtn.addEventListener('click', closeMobileAppManagerOverlay);
 
-        header.appendChild(left);
-        header.appendChild(backBtn);
+      header.appendChild(left);
+      header.appendChild(backBtn);
 
-        const body = document.createElement('div');
-        body.className = 'mobile-stats-body app-manager-win-body';
+      const body = document.createElement('div');
+      body.className = 'mobile-stats-body app-manager-win-body';
 
-        mobileAppManagerOverlayEl.appendChild(header);
-        mobileAppManagerOverlayEl.appendChild(body);
-        screen.appendChild(mobileAppManagerOverlayEl);
+      mobileAppManagerOverlayEl.appendChild(header);
+      mobileAppManagerOverlayEl.appendChild(body);
+      screen.appendChild(mobileAppManagerOverlayEl);
+    }
+
+    const body = mobileAppManagerOverlayEl.querySelector('.mobile-stats-body');
+    if (body) {
+      body.textContent = '';
+      if (mobileAppManagerViewCtrl) mobileAppManagerViewCtrl.destroy();
+      const viewCtrl = buildAppManagerView();
+      if (!viewCtrl) {
+        const msg = document.createElement('div');
+        msg.className = 'apps-empty mono';
+        msg.textContent = 'App Manager UI module failed to load.';
+        body.appendChild(msg);
+      } else {
+        mobileAppManagerViewCtrl = viewCtrl;
+        activeAppManagerCtrl = viewCtrl;
+        body.appendChild(viewCtrl.el);
       }
-
-      const body = mobileAppManagerOverlayEl.querySelector('.mobile-stats-body');
-      if (body) {
-        body.textContent = '';
-        if (mobileAppManagerViewCtrl) mobileAppManagerViewCtrl.destroy();
-        const viewCtrl = buildAppManagerView();
-        if (!viewCtrl) {
-          const msg = document.createElement('div');
-          msg.className = 'apps-empty mono';
-          msg.textContent = 'Manager UI module failed to load.';
-          body.appendChild(msg);
-        } else {
-          mobileAppManagerViewCtrl = viewCtrl;
-          activeAppManagerCtrl = viewCtrl;
-          body.appendChild(viewCtrl.el);
-        }
-      }
-      mobileAppManagerOverlayEl.hidden = false;
-    });
+    }
+    mobileAppManagerOverlayEl.hidden = false;
   }
 
   function isMobileViewport() {
@@ -10207,54 +10207,52 @@
       openMobileAppManagerOverlay();
       return;
     }
-    promptAuthThen('app-manager', 'Manager', function () {
-      recordAppUse('app-manager');
-      let viewCtrl = null;
+    recordAppUse('app-manager');
+    let viewCtrl = null;
 
-      openDesktopWindow(
-        {
-          slug: 'app-manager',
-          title: 'Manager'
+    openDesktopWindow(
+      {
+        slug: 'app-manager',
+        title: 'App Manager'
+      },
+      'app-manager',
+      {
+        width: 780,
+        height: 560,
+        hideOpenTab: true,
+        pushUpFrom: pushUpFrom || null,
+        onForceRefresh: function () {
+          if (viewCtrl) viewCtrl.refresh();
         },
-        'app-manager',
-        {
-          width: 780,
-          height: 560,
-          hideOpenTab: true,
-          pushUpFrom: pushUpFrom || null,
-          onForceRefresh: function () {
-            if (viewCtrl) viewCtrl.refresh();
-          },
-          onReopen: function () {
-            if (viewCtrl) viewCtrl.refresh();
-          },
-          onClose: function () {
-            if (viewCtrl) {
-              viewCtrl.destroy();
-              if (activeAppManagerCtrl === viewCtrl) {
-                activeAppManagerCtrl = null;
-              }
-              viewCtrl = null;
-            } else {
+        onReopen: function () {
+          if (viewCtrl) viewCtrl.refresh();
+        },
+        onClose: function () {
+          if (viewCtrl) {
+            viewCtrl.destroy();
+            if (activeAppManagerCtrl === viewCtrl) {
               activeAppManagerCtrl = null;
             }
-          },
-          buildBody: function (body) {
-            body.classList.add('app-manager-win-body');
-            viewCtrl = buildAppManagerView();
-            if (!viewCtrl) {
-              const msg = document.createElement('div');
-              msg.className = 'apps-empty mono';
-              msg.textContent = 'Manager UI module failed to load.';
-              body.appendChild(msg);
-              return;
-            }
-            activeAppManagerCtrl = viewCtrl;
-            body.appendChild(viewCtrl.el);
+            viewCtrl = null;
+          } else {
+            activeAppManagerCtrl = null;
           }
+        },
+        buildBody: function (body) {
+          body.classList.add('app-manager-win-body');
+          viewCtrl = buildAppManagerView();
+          if (!viewCtrl) {
+            const msg = document.createElement('div');
+            msg.className = 'apps-empty mono';
+            msg.textContent = 'App Manager UI module failed to load.';
+            body.appendChild(msg);
+            return;
+          }
+          activeAppManagerCtrl = viewCtrl;
+          body.appendChild(viewCtrl.el);
         }
-      );
-    });
+      }
+    );
   }
 
   function openStatisticsWindow(pushUpFrom) {
