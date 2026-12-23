@@ -551,6 +551,12 @@ body {
   opacity: 0;
 }
 
+.draw-underlay-card {
+  position: fixed;
+  pointer-events: none;
+  z-index: 0;
+}
+
 .draw-flight {
   position: fixed;
   top: 0;

@@ -363,7 +363,34 @@
     }
   }
 
-  function animateDrawCards(refs, drawnCardIds) {
+  function captureWasteSnapshot(refs) {
+    if (!refs || !refs.waste) return [];
+    const cards = refs.waste.querySelectorAll('.card');
+    const snapshots = [];
+    for (let i = 0; i < cards.length; i += 1) {
+      const cardEl = cards[i];
+      const rect = cardEl.getBoundingClientRect();
+      const clone = cardEl.cloneNode(true);
+      clone.removeAttribute('tabindex');
+      clone.removeAttribute('role');
+      clone.removeAttribute('data-card-id');
+      clone.removeAttribute('data-zone');
+      clone.removeAttribute('data-pile-index');
+      clone.removeAttribute('data-card-index');
+      clone.removeAttribute('data-fan');
+      clone.classList.remove('card-interactive', 'shake', 'is-draw-pending');
+      clone.classList.add('draw-underlay-card');
+      clone.style.transform = 'none';
+      clone.style.left = rect.left + 'px';
+      clone.style.top = rect.top + 'px';
+      clone.style.width = rect.width + 'px';
+      clone.style.height = rect.height + 'px';
+      snapshots.push(clone);
+    }
+    return snapshots;
+  }
+
+  function animateDrawCards(refs, drawnCardIds, previousWasteSnapshots) {
     clearDrawAnimations(refs);
     if (!refs || !refs.animLayer || !refs.stock || !refs.waste) return;
     if (!Array.isArray(drawnCardIds) || drawnCardIds.length === 0) return;
@@ -377,24 +404,38 @@
     }
 
     const stockRect = refs.stock.getBoundingClientRect();
+    const hasUnderlay = Array.isArray(previousWasteSnapshots) && previousWasteSnapshots.length > 0;
     const pendingEls = [];
     let lastFlight = null;
     let maxDelay = 0;
 
+    if (hasUnderlay) {
+      for (let u = 0; u < previousWasteSnapshots.length; u += 1) {
+        refs.animLayer.appendChild(previousWasteSnapshots[u]);
+      }
+      const wasteCards = refs.waste.querySelectorAll('.card');
+      for (let w = 0; w < wasteCards.length; w += 1) {
+        wasteCards[w].classList.add('is-draw-pending');
+        pendingEls.push(wasteCards[w]);
+      }
+    }
+
+    let flightCount = 0;
     for (let i = 0; i < drawnCardIds.length; i += 1) {
       const cardId = drawnCardIds[i];
       const targetEl = refs.waste.querySelector('.card[data-card-id="' + cardId + '"]');
       if (!targetEl) continue;
 
       const targetRect = targetEl.getBoundingClientRect();
-      const delay = pendingEls.length * DRAW_ANIM_STAGGER_MS;
+      const delay = flightCount * DRAW_ANIM_STAGGER_MS;
       maxDelay = delay;
+      flightCount += 1;
 
       const flight = document.createElement('div');
       flight.className = 'draw-flight';
       flight.style.width = targetRect.width + 'px';
       flight.style.height = targetRect.height + 'px';
-      flight.style.zIndex = String(pendingEls.length + 1);
+      flight.style.zIndex = String(flightCount);
       flight.style.setProperty('--from-x', stockRect.left + 'px');
       flight.style.setProperty('--from-y', stockRect.top + 'px');
       flight.style.setProperty('--to-x', targetRect.left + 'px');
@@ -424,12 +465,17 @@
       flight.appendChild(flipper);
       refs.animLayer.appendChild(flight);
 
-      targetEl.classList.add('is-draw-pending');
-      pendingEls.push(targetEl);
+      if (!hasUnderlay) {
+        targetEl.classList.add('is-draw-pending');
+        pendingEls.push(targetEl);
+      }
       lastFlight = flight;
     }
 
-    if (pendingEls.length === 0) return;
+    if (flightCount === 0) {
+      clearDrawAnimations(refs);
+      return;
+    }
 
     let finished = false;
     function finish() {
@@ -452,6 +498,7 @@
     renderBoard: renderBoard,
     updateTableauLayout: updateTableauLayout,
     updateHud: updateHud,
+    captureWasteSnapshot: captureWasteSnapshot,
     animateDrawCards: animateDrawCards,
     clearDrawAnimations: clearDrawAnimations,
     announce: announce,
