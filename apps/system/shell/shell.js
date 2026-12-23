@@ -119,6 +119,7 @@
   const fsFiles = new Map();
   const fileContentCache = new Map();
   let cwd = '/';
+  let currentUser = resolveInitialUser();
   let treeSource = 'builtin';
   let activeBranch = 'main';
   const cmdHistory = [];
@@ -192,9 +193,20 @@
     return fsFiles.has(absPath);
   }
 
+  function resolveInitialUser() {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const paramUser = (params.get('user') || '').trim();
+      if (paramUser) return paramUser;
+    } catch (_err) {
+      // Ignore malformed query strings
+    }
+    return 'guest';
+  }
+
   function updatePrompt() {
     if (termPrompt) {
-      termPrompt.textContent = 'user@carn.si:' + cwd + '$';
+      termPrompt.textContent = currentUser + '@carn.si:' + cwd + '$';
     }
   }
 
@@ -293,6 +305,14 @@
     if (!IS_OPAQUE_ORIGIN && e.origin !== window.location.origin) return;
     const data = e && e.data;
     if (!data) return;
+    if (data.type === 'carnsi-shell-user' && typeof data.username === 'string') {
+      const nextUser = data.username.trim() || 'guest';
+      if (nextUser !== currentUser) {
+        currentUser = nextUser;
+        updatePrompt();
+      }
+      return;
+    }
     if (data.type === 'carnsi-shell-get-output' && data.reqId) {
       if (window.parent && window.parent !== window) {
         window.parent.postMessage(
@@ -945,7 +965,7 @@
         });
         break;
       case 'whoami':
-        printLine('user');
+        printLine(currentUser);
         break;
       case 'uname':
         printLine(args.indexOf('-a') !== -1
@@ -1116,6 +1136,18 @@
   printLine('Commands: "ls", "cd", "cat", "code <file>", "preview <path>", "app", "style", "vm", or "manager" (type "help").', 'is-ok');
   lastOutputSnapshot = { command: null, lines: extractOutputLines(0) };
   termInput.focus();
+
+  if (window.parent && window.parent !== window) {
+    requestParentAction({ action: 'get-user' }).then(function (res) {
+      if (res && res.ok && Array.isArray(res.lines) && typeof res.lines[0] === 'string') {
+        const nextUser = res.lines[0].trim() || 'guest';
+        if (nextUser !== currentUser) {
+          currentUser = nextUser;
+          updatePrompt();
+        }
+      }
+    });
+  }
 
   loadSiteTree();
 })();
