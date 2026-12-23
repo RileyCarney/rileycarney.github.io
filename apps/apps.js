@@ -171,6 +171,8 @@
     contextActionCloseAll: document.getElementById('context-action-close-all'),
     contextActionOpen: document.getElementById('context-action-open'),
     contextActionRename: document.getElementById('context-action-rename'),
+    contextActionAddIcon: document.getElementById('context-action-add-icon'),
+    contextActionRemoveIcon: document.getElementById('context-action-remove-icon'),
     contextAppSep: document.getElementById('context-app-sep'),
     contextSortWrap: document.getElementById('context-sort-wrap'),
     contextSubmenuSort: document.getElementById('context-submenu-sort'),
@@ -1739,6 +1741,54 @@
     addLog((shouldHide ? 'Hidden app: ' : 'Unhidden app: ') + slug);
   }
 
+  const HIDDEN_DESKTOP_ICONS_STORAGE_KEY = 'carnsi_hidden_desktop_icons_v1';
+  const hiddenDesktopIconsSet = new Set();
+
+  function loadHiddenDesktopIcons() {
+    hiddenDesktopIconsSet.clear();
+    try {
+      const raw = localStorage.getItem(HIDDEN_DESKTOP_ICONS_STORAGE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return;
+      parsed.forEach(function (slug) {
+        if (typeof slug === 'string' && slug.trim()) {
+          hiddenDesktopIconsSet.add(slug.trim());
+        }
+      });
+    } catch (_err) {
+      // Ignore malformed/blocked localStorage
+    }
+  }
+
+  function saveHiddenDesktopIcons() {
+    try {
+      localStorage.setItem(HIDDEN_DESKTOP_ICONS_STORAGE_KEY, JSON.stringify(Array.from(hiddenDesktopIconsSet)));
+    } catch (_err) {
+      // Ignore blocked/full localStorage
+    }
+  }
+
+  function isDesktopIconHidden(slug) {
+    return typeof slug === 'string' && hiddenDesktopIconsSet.has(slug);
+  }
+
+  function setDesktopIconHidden(slug, hidden) {
+    if (!slug) return;
+    const shouldHide = Boolean(hidden);
+    if (shouldHide) {
+      hiddenDesktopIconsSet.add(slug);
+      if (selectedDesktopIcons.delete('desktop-icon-app-' + slug)) {
+        syncDesktopIconSelectionDom();
+      }
+    } else {
+      hiddenDesktopIconsSet.delete(slug);
+    }
+    saveHiddenDesktopIcons();
+    renderDesktopAppIcons();
+    addLog((shouldHide ? 'Removed desktop icon: ' : 'Added desktop icon: ') + slug);
+  }
+
   function getVisibleApps() {
     const q = state.filterText.trim().toLowerCase();
     let list = getUnhiddenApps();
@@ -2147,7 +2197,9 @@
 
   function renderTable(forceReloadPreviews) {
     const emptyEl = ensureGridEmptyEl();
-    const unhiddenApps = getUnhiddenApps();
+    const unhiddenApps = getUnhiddenApps().filter(function (a) {
+      return !isDesktopIconHidden(a.slug);
+    });
     const visible = getVisibleApps();
     dom.filterCount.textContent = visible.length + ' / ' + unhiddenApps.length + ' apps';
 
@@ -2819,7 +2871,9 @@
     if (!dom.desktopAppIcons) return;
     const isSortedGrid = dom.desktopAppIcons.classList.contains('is-sorted-grid');
     const staticEntries = isSortedGrid ? getStaticDesktopIconEntries() : [];
-    const unhiddenApps = getUnhiddenApps();
+    const unhiddenApps = getUnhiddenApps().filter(function (a) {
+      return !isDesktopIconHidden(a.slug);
+    });
     const items = isSortedGrid
       ? sortApps(unhiddenApps.concat(staticEntries))
       : sortApps(unhiddenApps);
@@ -14696,8 +14750,31 @@
         closeAllMenus();
         renderSortMenu();
 
-        const onTaskbar = Boolean(e.target && e.target.closest && e.target.closest('#retro-taskbar'));
-        if (onTaskbar) {
+        const leftAppsItemBtn = e.target && e.target.closest
+          ? e.target.closest('.left-apps-item-btn[data-app-slug]')
+          : null;
+        const onTaskbar = !leftAppsItemBtn && Boolean(e.target && e.target.closest && e.target.closest('#retro-taskbar'));
+        if (leftAppsItemBtn) {
+          const candidateSlug = leftAppsItemBtn.getAttribute('data-app-slug');
+          const hasApp = Boolean(
+            candidateSlug && state.apps.some(function (a) { return a.slug === candidateSlug; })
+          );
+          contextTargetSlug = hasApp ? candidateSlug : null;
+          contextTargetEl = hasApp ? leftAppsItemBtn : null;
+          const iconHidden = hasApp && isDesktopIconHidden(candidateSlug);
+
+          if (dom.contextActionActivity) dom.contextActionActivity.hidden = true;
+          if (dom.contextActionCloseAll) dom.contextActionCloseAll.hidden = true;
+          if (dom.contextActionOpen) dom.contextActionOpen.hidden = !hasApp;
+          if (dom.contextActionRename) dom.contextActionRename.hidden = !hasApp;
+          if (dom.contextActionAddIcon) dom.contextActionAddIcon.hidden = !(hasApp && iconHidden);
+          if (dom.contextActionRemoveIcon) dom.contextActionRemoveIcon.hidden = !(hasApp && !iconHidden);
+          if (dom.contextAppSep) dom.contextAppSep.hidden = true;
+          if (dom.contextSortWrap) dom.contextSortWrap.hidden = true;
+          if (dom.contextSubmenuSort) dom.contextSubmenuSort.hidden = true;
+          const sortTrigger = dom.contextSortWrap ? dom.contextSortWrap.querySelector('.menu-submenu-trigger') : null;
+          if (sortTrigger) sortTrigger.setAttribute('aria-expanded', 'false');
+        } else if (onTaskbar) {
           contextTargetSlug = null;
           contextTargetEl = null;
           if (dom.contextActionActivity) dom.contextActionActivity.hidden = false;
@@ -14710,6 +14787,8 @@
           }
           if (dom.contextActionOpen) dom.contextActionOpen.hidden = true;
           if (dom.contextActionRename) dom.contextActionRename.hidden = true;
+          if (dom.contextActionAddIcon) dom.contextActionAddIcon.hidden = true;
+          if (dom.contextActionRemoveIcon) dom.contextActionRemoveIcon.hidden = true;
           if (dom.contextAppSep) dom.contextAppSep.hidden = true;
           if (dom.contextSortWrap) dom.contextSortWrap.hidden = true;
           if (dom.contextSubmenuSort) dom.contextSubmenuSort.hidden = true;
@@ -14733,9 +14812,12 @@
 
           const hasSelection = selectedDesktopIcons.size > 0;
           const canOpen = hasApp || hasSelection;
+          const iconHidden = hasApp && isDesktopIconHidden(candidateSlug);
 
           if (dom.contextActionOpen) dom.contextActionOpen.hidden = !canOpen;
           if (dom.contextActionRename) dom.contextActionRename.hidden = !hasApp;
+          if (dom.contextActionAddIcon) dom.contextActionAddIcon.hidden = !(hasApp && iconHidden);
+          if (dom.contextActionRemoveIcon) dom.contextActionRemoveIcon.hidden = !(hasApp && !iconHidden);
           if (dom.contextAppSep) dom.contextAppSep.hidden = !canOpen;
         }
 
@@ -14826,6 +14908,28 @@
           return;
         }
 
+        const addIconBtn = e.target.closest('#context-action-add-icon');
+        if (addIconBtn) {
+          e.stopPropagation();
+          const slug = contextTargetSlug;
+          closeAllMenus();
+          if (slug) {
+            setDesktopIconHidden(slug, false);
+          }
+          return;
+        }
+
+        const removeIconBtn = e.target.closest('#context-action-remove-icon');
+        if (removeIconBtn) {
+          e.stopPropagation();
+          const slug = contextTargetSlug;
+          closeAllMenus();
+          if (slug) {
+            setDesktopIconHidden(slug, true);
+          }
+          return;
+        }
+
         const keyBtn = e.target.closest('[data-context-sort-key]');
         if (!keyBtn) return;
         e.stopPropagation();
@@ -14854,6 +14958,7 @@
     loadActivityDb();
     loadAppUses();
     loadHiddenApps();
+    loadHiddenDesktopIcons();
     wireEvents();
     wireLeftAppsLauncher();
     renderLeftAppsLauncher();
@@ -14936,6 +15041,7 @@
         loadActivityDb();
         loadAppUses();
         loadHiddenApps();
+        loadHiddenDesktopIcons();
         renderTable();
         renderDesktopAppIcons();
         renderLeftAppsLauncher();
