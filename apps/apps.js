@@ -15,7 +15,7 @@
     branches: ['HEAD', 'main', 'website'],
     appsDir: 'apps',
     excludedDirs: ['apps/.Archive', 'apps/system'],
-    cacheKey: 'carnsi_apps_hub_tree_v1',
+    cacheKey: 'carnsi_apps_hub_tree_v2',
     cacheTtlMs: 5 * 60 * 1000
   };
 
@@ -661,11 +661,7 @@
      -------------------------------------------------------------------------- */
 
   async function introspectApp(seed) {
-    const isFileProtocol = window.location.protocol === 'file:';
-    const cleanEntry = !isFileProtocol && /(?:^|\/)index\.html$/i.test(seed.entry)
-      ? seed.entry.replace(/index\.html$/i, '')
-      : seed.entry;
-    const relUrl = './' + seed.slug + '/' + cleanEntry;
+    const relUrl = './' + seed.slug + '/' + seed.entry;
     const record = {
       slug: seed.slug,
       entry: seed.entry,
@@ -695,7 +691,18 @@
 
     const t0 = performance.now();
     try {
-      const resp = await fetch(relUrl, { cache: 'no-cache' });
+      let resp = await fetch(relUrl, { cache: 'no-cache' });
+      if (!resp.ok) {
+        const fallbackUrl = './' + seed.slug + '/index.html';
+        if (relUrl !== fallbackUrl) {
+          const fbResp = await fetch(fallbackUrl, { cache: 'no-cache' });
+          if (fbResp.ok) {
+            resp = fbResp;
+            record.entry = 'index.html';
+            record.url = fallbackUrl;
+          }
+        }
+      }
       const html = await resp.text();
       const t1 = performance.now();
 
@@ -862,10 +869,13 @@
         });
       } else {
         let localAdded = 0;
+        const isFileProtocol = window.location.protocol === 'file:';
         OFFLINE_FALLBACK_APPS.forEach(function (app) {
           if (!merged.has(app.slug)) {
             merged.set(app.slug, Object.assign({}, app, { sourceDetail: 'Local Registry Seed' }));
             localAdded++;
+          } else if (isFileProtocol) {
+            merged.get(app.slug).entry = app.entry;
           }
         });
         if (localAdded > 0) {
