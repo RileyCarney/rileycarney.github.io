@@ -133,7 +133,11 @@
       tableaus: Array.prototype.slice.call(document.querySelectorAll('.tableau-pile')),
       moves: document.getElementById('stat-moves'),
       timer: document.getElementById('stat-timer'),
-      btnDrawMode: document.getElementById('btn-draw-mode'),
+      btnSettings: document.getElementById('btn-settings'),
+      settingsModal: document.getElementById('settings-modal'),
+      btnSettingsClose: document.getElementById('btn-settings-close'),
+      btnDraw1: document.getElementById('btn-draw-1'),
+      btnDraw3: document.getElementById('btn-draw-3'),
       btnUndo: document.getElementById('btn-undo'),
       btnAutoComplete: document.getElementById('btn-auto-complete'),
       srStatus: document.getElementById('sr-status'),
@@ -272,9 +276,11 @@
     if (refs.timer) {
       refs.timer.textContent = formatTime(state.elapsedSec);
     }
-    if (refs.btnDrawMode) {
-      refs.btnDrawMode.textContent = 'Draw ' + state.drawCount;
-      refs.btnDrawMode.setAttribute('aria-pressed', state.drawCount === 3 ? 'true' : 'false');
+    if (refs.btnDraw1) {
+      refs.btnDraw1.setAttribute('aria-pressed', state.drawCount === 1 ? 'true' : 'false');
+    }
+    if (refs.btnDraw3) {
+      refs.btnDraw3.setAttribute('aria-pressed', state.drawCount === 3 ? 'true' : 'false');
     }
     if (refs.btnUndo) {
       refs.btnUndo.disabled = !state.history || state.history.length === 0;
@@ -327,6 +333,18 @@
     if (refs.winModal) refs.winModal.hidden = true;
   }
 
+  function openSettingsModal(refs) {
+    if (!refs.settingsModal) return;
+    refs.settingsModal.hidden = false;
+    if (refs.btnSettings) refs.btnSettings.setAttribute('aria-expanded', 'true');
+  }
+
+  function closeSettingsModal(refs) {
+    if (!refs.settingsModal) return;
+    refs.settingsModal.hidden = true;
+    if (refs.btnSettings) refs.btnSettings.setAttribute('aria-expanded', 'false');
+  }
+
   return {
     getRefs: getRefs,
     formatTime: formatTime,
@@ -335,6 +353,8 @@
     updateHud: updateHud,
     announce: announce,
     showWinModal: showWinModal,
-    hideWinModal: hideWinModal
+    hideWinModal: hideWinModal,
+    openSettingsModal: openSettingsModal,
+    closeSettingsModal: closeSettingsModal
   };
 });
