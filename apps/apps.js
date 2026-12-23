@@ -2464,13 +2464,17 @@
         svg.appendChild(createSvgEl('rect', { x: 6, y: 11, width: 4, height: 1, fill: 'var(--d-accent)' }));
         break;
       case 'app-manager':
-        svg.appendChild(createSvgEl('rect', { x: 2, y: 5, width: 12, height: 9, fill: 'var(--d-text)' }));
-        svg.appendChild(createSvgEl('rect', { x: 3, y: 6, width: 10, height: 7, fill: 'var(--d-surface)' }));
-        svg.appendChild(createSvgEl('rect', { x: 2, y: 4, width: 12, height: 2, fill: 'var(--d-accent)' }));
-        svg.appendChild(createSvgEl('rect', { x: 7, y: 1, width: 2, height: 5, fill: 'var(--d-accent2)' }));
-        svg.appendChild(createSvgEl('rect', { x: 5, y: 4, width: 6, height: 1, fill: 'var(--d-accent2)' }));
-        svg.appendChild(createSvgEl('rect', { x: 6, y: 8, width: 4, height: 3, fill: 'var(--d-accent)' }));
-        svg.appendChild(createSvgEl('rect', { x: 7, y: 9, width: 2, height: 1, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 0, y: 1, width: 16, height: 14, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 1, y: 2, width: 14, height: 2, fill: 'var(--d-accent)' }));
+        svg.appendChild(createSvgEl('rect', { x: 13, y: 2, width: 1, height: 1, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 1, y: 4, width: 14, height: 9, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 1, y: 13, width: 14, height: 1, fill: 'var(--d-surface2)' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 5, width: 2, height: 2, fill: 'var(--d-accent)' }));
+        svg.appendChild(createSvgEl('rect', { x: 7, y: 5, width: 2, height: 2, fill: 'var(--d-accent2)' }));
+        svg.appendChild(createSvgEl('rect', { x: 11, y: 5, width: 2, height: 2, fill: 'var(--d-border)' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 9, width: 2, height: 2, fill: 'var(--d-border)' }));
+        svg.appendChild(createSvgEl('rect', { x: 7, y: 9, width: 2, height: 2, fill: 'var(--d-accent)' }));
+        svg.appendChild(createSvgEl('rect', { x: 11, y: 9, width: 2, height: 2, fill: 'var(--d-accent2)' }));
         break;
       case 'activity-monitor':
         svg.appendChild(createSvgEl('rect', { x: 1, y: 2, width: 14, height: 12, fill: 'var(--d-text)' }));
@@ -7714,17 +7718,41 @@
   const pendingShellOutputRequests = new Map();
   let shellOutputReqSeq = 0;
 
+  function getCurrentShellUsername() {
+    const user = window.RCSession && typeof window.RCSession.getCurrentUser === 'function'
+      ? window.RCSession.getCurrentUser()
+      : null;
+    return (user && typeof user.username === 'string' && user.username.trim())
+      ? user.username.trim()
+      : 'guest';
+  }
+
+  function syncOpenShellUsers() {
+    const username = getCurrentShellUsername();
+    const isOpaque = window.location.protocol === 'file:' || !window.location.origin || window.location.origin === 'null';
+    const trustedOrigin = isOpaque ? '*' : window.location.origin;
+    getOpenShellWindows().forEach(function (win) {
+      if (win && win.iframe && win.iframe.contentWindow) {
+        win.iframe.contentWindow.postMessage(
+          { type: 'carnsi-shell-user', username: username },
+          trustedOrigin
+        );
+      }
+    });
+  }
+
   function spawnShellWindow(customName) {
     shellProcessSeq += 1;
     const shellId = shellProcessSeq;
     const windowKey = 'linux-shell-' + shellId;
     const trimmedName = typeof customName === 'string' ? customName.trim() : '';
     const title = trimmedName || (shellId === 1 ? 'carn.si Shell' : 'carn.si Shell #' + shellId);
+    const shellUser = getCurrentShellUsername();
     openDesktopWindow(
       {
         slug: 'linux-shell',
         title: title,
-        url: './system/shell/index.html'
+        url: './system/shell/index.html?user=' + encodeURIComponent(shellUser)
       },
       windowKey,
       {
@@ -13084,6 +13112,14 @@
       if (data.type !== 'carnsi-shell-action' || !isShellWin) return;
 
       switch (data.action) {
+        case 'get-user':
+          if (e.source && typeof e.source.postMessage === 'function') {
+            e.source.postMessage(
+              { type: 'carnsi-shell-reply', reqId: data.reqId, ok: true, lines: [getCurrentShellUsername()] },
+              trustedOrigin
+            );
+          }
+          break;
         case 'code':
           openCodeWindow(data.path, data.content);
           break;
@@ -15159,6 +15195,7 @@
     window.addEventListener('carnsi:auth-changed', function (ev) {
       const detail = ev && ev.detail;
       syncAuthMenuUI();
+      syncOpenShellUsers();
       if (detail && detail.authenticated) {
         loadCustomStyles();
         loadSavedPalette();
