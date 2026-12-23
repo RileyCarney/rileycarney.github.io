@@ -247,14 +247,17 @@ test('RCTodoEngine Vault v2 full lifecycle and ciphertext-at-rest', () => {
   const statusEnabled = engine.enableEncryption('correct horse battery staple');
   assert.equal(statusEnabled.encryption_enabled, true);
   assert.equal(statusEnabled.unlocked, true);
-  assert.equal(statusEnabled.version, 2);
+  assert.equal(statusEnabled.version, 3);
+  assert.equal(statusEnabled.kdf, 'Argon2id');
   assert.equal(statusEnabled.kem, 'ML-KEM-512');
 
   // Verify no plaintext leakage in storage
   const rawVault = JSON.parse(storage.getItem(STORAGE_KEYS.VAULT));
   const rawData = JSON.parse(storage.getItem(STORAGE_KEYS.DATA));
-  assert.equal(rawVault.version, 2);
-  assert.equal(rawVault.scheme, 'ML-KEM-512+PBKDF2-HMAC-SHA256+AES-256-GCM');
+  assert.equal(rawVault.version, 3);
+  assert.equal(rawVault.kdf, 'Argon2id');
+  assert.deepEqual(rawVault.argon2, { m: 65536, t: 3, p: 1, v: 19 });
+  assert.equal(rawVault.scheme, 'ML-KEM-512+Argon2id+AES-256-GCM');
   assert.equal(rawData.encrypted, true);
   assert.equal(rawData.version, 2);
   assert.equal(typeof rawData.kem_ct, 'string');
@@ -343,15 +346,17 @@ test('RCTodoEngine transparently migrates legacy Vault v1 to Vault v2 on unlock'
   assert.throws(() => engine.unlock('bad password'));
   assert.equal(JSON.parse(storage.getItem(STORAGE_KEYS.VAULT)).version, 1);
 
-  // Correct password decrypts and upgrades atomically to v2
+  // Correct password decrypts and upgrades atomically to v3 (Argon2id + ML-KEM-512)
   const unlockedStatus = engine.unlock(passphrase);
   assert.equal(unlockedStatus.unlocked, true);
-  assert.equal(unlockedStatus.version, 2);
+  assert.equal(unlockedStatus.version, 3);
+  assert.equal(unlockedStatus.kdf, 'Argon2id');
   assert.equal(unlockedStatus.kem, 'ML-KEM-512');
 
   const upgradedVault = JSON.parse(storage.getItem(STORAGE_KEYS.VAULT));
   const upgradedData = JSON.parse(storage.getItem(STORAGE_KEYS.DATA));
-  assert.equal(upgradedVault.version, 2);
+  assert.equal(upgradedVault.version, 3);
+  assert.equal(upgradedVault.kdf, 'Argon2id');
   assert.equal(upgradedData.version, 2);
   assert.equal(typeof upgradedData.kem_ct, 'string');
 
@@ -359,10 +364,43 @@ test('RCTodoEngine transparently migrates legacy Vault v1 to Vault v2 on unlock'
   assert.equal(state.folders[0].name, 'Migrated');
   assert.equal(state.todos[0].text, 'Keep me safe');
 
-  // Lock and unlock again on upgraded v2 vault
+  // Lock and unlock again on upgraded v3 vault
   engine.lock();
   engine.unlock(passphrase);
   assert.equal(engine.getState().todos[0].text, 'Keep me safe');
+});
+
+test('RCTodoEngine transparently migrates legacy Vault v2 (PBKDF2) to Vault v3 (Argon2id) on unlock', () => {
+  const RCVaultCore = require('../../system/crypto/vault-core.js');
+  const storage = createMockStorage();
+  const passphrase = 'legacy v2 pbkdf2 pass';
+  const { ek, dk } = MLKEM512.keyGen();
+  const v2Vault = RCVaultCore.createVaultRecord({
+    password: passphrase,
+    ek,
+    dk,
+    sentinel: 'rctodo-data-vault-v2',
+    kdf: 'PBKDF2-HMAC-SHA256',
+    iterations: 100000
+  });
+  const payload = {
+    folders: [],
+    todos: [{ id: 't2', text: 'From v2 vault', completed: false, folder_id: null, created_at: '2026-01-01T00:00:00.000Z', updated_at: '2026-01-01T00:00:00.000Z' }]
+  };
+  storage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify({ encryption_enabled: true }));
+  storage.setItem(STORAGE_KEYS.VAULT, JSON.stringify(v2Vault));
+  storage.setItem(STORAGE_KEYS.DATA, JSON.stringify(RCVaultCore.encryptRecord(ek, JSON.stringify(payload))));
+
+  const engine = new RCTodoEngine({ storage });
+  assert.equal(engine.getStatus().version, 2);
+  assert.equal(engine.getStatus().kdf, 'PBKDF2-HMAC-SHA256');
+
+  const unlocked = engine.unlock(passphrase);
+  assert.equal(unlocked.unlocked, true);
+  assert.equal(unlocked.version, 3);
+  assert.equal(unlocked.kdf, 'Argon2id');
+  assert.deepEqual(unlocked.argon2, { m: 65536, t: 3, p: 1, v: 19 });
+  assert.equal(engine.getState().todos[0].text, 'From v2 vault');
 });
 
 test('RCTodoEngine rejects tampered kem_ct and ciphertext in Vault v2', () => {

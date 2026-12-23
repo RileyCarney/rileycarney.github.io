@@ -14813,9 +14813,12 @@
           if (dom.contextActionActivity) dom.contextActionActivity.hidden = true;
           if (dom.contextActionCloseAll) dom.contextActionCloseAll.hidden = true;
           if (dom.contextActionOpen) dom.contextActionOpen.hidden = !hasApp;
-          if (dom.contextActionRename) dom.contextActionRename.hidden = !hasApp;
-          if (dom.contextActionAddIcon) dom.contextActionAddIcon.hidden = !(hasApp && iconHidden);
-          if (dom.contextActionRemoveIcon) dom.contextActionRemoveIcon.hidden = !(hasApp && !iconHidden);
+          if (dom.contextActionRename) dom.contextActionRename.hidden = true;
+          if (dom.contextActionAddIcon) {
+            dom.contextActionAddIcon.hidden = !hasApp;
+            dom.contextActionAddIcon.disabled = !iconHidden;
+          }
+          if (dom.contextActionRemoveIcon) dom.contextActionRemoveIcon.hidden = true;
           if (dom.contextAppSep) dom.contextAppSep.hidden = true;
           if (dom.contextSortWrap) dom.contextSortWrap.hidden = true;
           if (dom.contextSubmenuSort) dom.contextSubmenuSort.hidden = true;
@@ -14834,7 +14837,10 @@
           }
           if (dom.contextActionOpen) dom.contextActionOpen.hidden = true;
           if (dom.contextActionRename) dom.contextActionRename.hidden = true;
-          if (dom.contextActionAddIcon) dom.contextActionAddIcon.hidden = true;
+          if (dom.contextActionAddIcon) {
+            dom.contextActionAddIcon.hidden = true;
+            dom.contextActionAddIcon.disabled = false;
+          }
           if (dom.contextActionRemoveIcon) dom.contextActionRemoveIcon.hidden = true;
           if (dom.contextAppSep) dom.contextAppSep.hidden = true;
           if (dom.contextSortWrap) dom.contextSortWrap.hidden = true;
@@ -14863,7 +14869,10 @@
 
           if (dom.contextActionOpen) dom.contextActionOpen.hidden = !canOpen;
           if (dom.contextActionRename) dom.contextActionRename.hidden = !hasApp;
-          if (dom.contextActionAddIcon) dom.contextActionAddIcon.hidden = !(hasApp && iconHidden);
+          if (dom.contextActionAddIcon) {
+            dom.contextActionAddIcon.hidden = !(hasApp && iconHidden);
+            dom.contextActionAddIcon.disabled = false;
+          }
           if (dom.contextActionRemoveIcon) dom.contextActionRemoveIcon.hidden = !(hasApp && !iconHidden);
           if (dom.contextAppSep) dom.contextAppSep.hidden = !canOpen;
         }
@@ -14956,7 +14965,7 @@
         }
 
         const addIconBtn = e.target.closest('#context-action-add-icon');
-        if (addIconBtn) {
+        if (addIconBtn && !addIconBtn.disabled) {
           e.stopPropagation();
           const slug = contextTargetSlug;
           closeAllMenus();

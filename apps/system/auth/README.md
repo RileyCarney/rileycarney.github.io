@@ -2,7 +2,7 @@
 
 This directory implements the APPS.EXE startup POST sequence, scrollable profile-tile login screen, protected-app login modal, and per-user encrypted storage layer using the same hybrid scheme as `to-do-list`:
 
-- **Key Derivation:** PBKDF2-HMAC-SHA256 (**600,000 iterations** per profile; 16-byte random salt) via WebCrypto (with a same-origin Web Worker / pure-JS fallback).
+- **Key Derivation:** Argon2id (RFC 9106, in-repo pure-JS `apps/system/crypto/argon2id.js`, **64 MiB memory, t=3 passes, p=1 lane, v=19**; 16-byte random salt) via a same-origin Web Worker (`kdf-worker.js`). Legacy PBKDF2-HMAC-SHA256 records remain readable and are transparently upgraded to Argon2id on login.
 - **Post-Quantum KEM:** ML-KEM-512 (NIST FIPS 203), shared from `apps/system/crypto/mlkem512.js`.
 - **Authenticated Encryption:** AES-256-GCM with per-record fresh random 12-byte IVs, fresh ML-KEM encapsulation per record, and AAD binding (`userId|store|key`). Large binary blobs (>= 256 KB) use 1 MiB chunked encryption with per-chunk counter-derived IVs and chunk indices in AAD.
 
