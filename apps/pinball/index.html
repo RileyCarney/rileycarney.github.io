@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none';">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="Old-school pinball with a Space Cadet-style layout, flippers, bumpers, missions, and three selectable tables.">
+  <meta name="theme-color" content="#0a0a12">
+  <title>Pinball</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" referrerpolicy="no-referrer" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=VT323&display=swap">
+  <link rel="stylesheet" href="../../css/loader.css">
+  <link rel="stylesheet" href="./assets/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="pinball-bar" aria-label="Pinball navigation and utility controls">
+      <div class="bar-left">
+        <a href="../" class="app-back-link" title="Back to Apps" aria-label="Back to Apps">&lt; /</a>
+        <h1 class="app-title">Pinball</h1>
+        <span id="bar-table-name" class="bar-table-tag">Cosmic Cadet</span>
+      </div>
+      <div class="bar-actions">
+        <button type="button" id="btn-mute" class="ctrl-btn" title="Toggle Sound (M)" aria-label="Toggle sound" aria-pressed="false">SFX On</button>
+        <button type="button" id="btn-pause" class="ctrl-btn" title="Pause (P / Esc)" aria-label="Pause game" disabled>Pause</button>
+        <button type="button" id="btn-new-game" class="ctrl-btn ctrl-btn-primary" title="Choose Table / New Game (N)">New Game</button>
+      </div>
+    </header>
+
+    <main class="cabinet-wrap" aria-label="Pinball game cabinet">
+      <section class="table-stage" aria-label="Pinball playfield">
+        <div class="canvas-frame">
+          <canvas id="pinball-canvas" width="460" height="800" aria-label="Pinball playfield canvas" tabindex="0"></canvas>
+
+          <div id="attract-overlay" class="stage-overlay" role="dialog" aria-modal="false" aria-labelledby="attract-heading">
+            <div class="attract-card">
+              <div class="attract-eyebrow">Select Table</div>
+              <h2 id="attract-heading" class="attract-title">Arcade Pinball</h2>
+              <div id="table-selector" class="table-grid" role="radiogroup" aria-label="Choose a pinball table"></div>
+              <div class="attract-actions">
+                <button type="button" id="btn-start" class="ctrl-btn ctrl-btn-start">Insert Coin &amp; Play</button>
+              </div>
+              <p class="attract-hint">Press <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> to pick a table &middot; <kbd>Space</kbd> / <kbd>Enter</kbd> to start</p>
+            </div>
+          </div>
+
+          <div id="pause-overlay" class="stage-overlay" role="dialog" aria-modal="false" aria-labelledby="pause-heading" hidden>
+            <div class="modal-card">
+              <h2 id="pause-heading" class="modal-title">Paused</h2>
+              <p class="modal-sub">Press <kbd>P</kbd> or <kbd>Esc</kbd> to resume</p>
+              <div class="modal-actions">
+                <button type="button" id="btn-resume" class="ctrl-btn ctrl-btn-start">Resume</button>
+                <button type="button" id="btn-pause-title" class="ctrl-btn">Change Table</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="gameover-overlay" class="stage-overlay" role="dialog" aria-modal="false" aria-labelledby="gameover-heading" hidden>
+            <div class="modal-card">
+              <div class="attract-eyebrow" id="gameover-table-label">Cosmic Cadet</div>
+              <h2 id="gameover-heading" class="modal-title">Game Over</h2>
+              <div class="gameover-stats">
+                <div class="gameover-stat">
+                  <span class="stat-k">Score</span>
+                  <span id="gameover-score" class="stat-v">0</span>
+                </div>
+                <div class="gameover-stat">
+                  <span class="stat-k">High Score</span>
+                  <span id="gameover-high" class="stat-v">0</span>
+                </div>
+              </div>
+              <p id="gameover-record" class="record-banner" hidden>New High Score!</p>
+              <div class="modal-actions">
+                <button type="button" id="btn-play-again" class="ctrl-btn ctrl-btn-start">Play Again</button>
+                <button type="button" id="btn-choose-table" class="ctrl-btn">Choose Table</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="touch-controls" class="touch-controls" aria-label="Touch controls">
+          <button type="button" id="touch-left" class="touch-btn touch-flipper" aria-label="Left flipper">LEFT</button>
+          <button type="button" id="touch-plunger" class="touch-btn touch-plunger" aria-label="Hold and release plunger">LAUNCH</button>
+          <button type="button" id="touch-right" class="touch-btn touch-flipper" aria-label="Right flipper">RIGHT</button>
+        </div>
+      </section>
+
+      <aside class="side-panel" aria-label="Score and mission panel">
+        <div class="panel-box panel-art-box">
+          <div class="panel-art-wrap">
+            <canvas id="panel-title-art" width="320" height="190" aria-hidden="true"></canvas>
+            <div class="panel-title-overlay">
+              <span class="panel-subtitle">Retro Pinball</span>
+              <span id="panel-table-title" class="panel-table-title">Cosmic Cadet</span>
+            </div>
+            <div class="panel-ball-badge">
+              <span class="ball-label">BALL</span>
+              <span id="hud-ball" class="dmd-box-num">1</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-box panel-score-box">
+          <div class="score-row-main">
+            <span class="player-badge" aria-label="Player 1">1</span>
+            <span id="hud-score" class="dmd-score" aria-live="polite" aria-label="Score">000000</span>
+          </div>
+          <div class="score-row-meta">
+            <div class="meta-chip">
+              <span class="meta-label">HIGH</span>
+              <span id="hud-high" class="meta-value">0</span>
+            </div>
+            <div class="meta-chip">
+              <span class="meta-label">MULT</span>
+              <span id="hud-mult" class="meta-value">1x</span>
+            </div>
+            <div class="meta-chip">
+              <span class="meta-label">SAVE</span>
+              <span id="hud-save" class="meta-value meta-off">OFF</span>
+            </div>
+          </div>
+          <div id="hud-plunger-wrap" class="plunger-meter" aria-label="Plunger power">
+            <span class="meta-label">PWR</span>
+            <div class="plunger-track">
+              <div id="hud-plunger-fill" class="plunger-fill"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-box panel-status-box">
+          <div class="status-meta-row">
+            <span id="hud-difficulty" class="status-pill">EASY</span>
+            <span id="hud-special" class="status-special">MISSION: READY</span>
+          </div>
+        </div>
+
+        <div class="panel-box panel-ticker-box">
+          <div id="hud-ticker" class="dmd-ticker" role="status" aria-live="polite">
+            <div class="ticker-line">Select a table</div>
+            <div class="ticker-line">Cosmic, Saloon, or Manor</div>
+            <div class="ticker-line">Press Space to launch</div>
+          </div>
+        </div>
+
+        <div class="panel-box panel-keys-box" aria-label="Controls reference">
+          <div class="keys-grid">
+            <span><kbd>Z</kbd>/<kbd>&larr;</kbd> L Flipper</span>
+            <span><kbd>/</kbd>/<kbd>&rarr;</kbd> R Flipper</span>
+            <span><kbd>Space</kbd> Plunger</span>
+            <span><kbd>X</kbd>/<kbd>.</kbd>/<kbd>&uarr;</kbd> Nudge</span>
+            <span><kbd>P</kbd> Pause</span>
+            <span><kbd>M</kbd> Mute</span>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <div id="sr-status" class="sr-only" role="status" aria-live="polite"></div>
+  </div>
+
+  <script src="../../js/loader.js"></script>
+  <script type="module" src="./assets/js/main.js"></script>
+  <script src="../app-telemetry.js" defer></script>
+</body>
+</html>

@@ -149,7 +149,7 @@
     body.textContent = '';
 
     body.appendChild(el('p', 'rc-auth-subtitle',
-      'Profile "' + user.username + '" is ready and encrypted with ML-KEM-512 + PBKDF2-HMAC-SHA256 (600,000 iterations) + AES-256-GCM. ' +
+      'Profile "' + user.username + '" is ready and encrypted with ML-KEM-512 + Argon2id (64 MiB, t=3) + AES-256-GCM. ' +
       'Download an encrypted recovery file now in case you move devices or clear browser data.'
     ));
     body.appendChild(el('div', 'rc-auth-warning',
@@ -214,6 +214,9 @@
         if (countdownTimer) { clearInterval(countdownTimer); countdownTimer = null; }
         if (untrap) untrap();
         shell.backdrop.remove();
+        if (isStartup && !document.querySelector('.rc-auth-backdrop.is-fullscreen')) {
+          document.body.classList.remove('rc-auth-screen-open');
+        }
         if (prevFocus && typeof prevFocus.focus === 'function') {
           try { prevFocus.focus(); } catch (_e) { /* ignore */ }
         }
@@ -224,6 +227,10 @@
         ? 'Sign In'
         : ('Sign In Required — ' + appTitle);
       const shell = buildAuthShell(defaultTitle, dismissible, function () { cleanup(false); });
+      if (isStartup) {
+        shell.backdrop.classList.add('is-fullscreen');
+        document.body.classList.add('rc-auth-screen-open');
+      }
       const untrap = attachFocusTrap(shell.backdrop, shell.win, dismissible ? function () { cleanup(false); } : null);
 
       async function afterAuth(user, createdPassword) {
@@ -273,9 +280,11 @@
         const tileButtons = [];
 
         profiles.forEach(function (prof) {
+          const wrap = el('div', 'rc-profile-tile-wrap');
+          wrap.setAttribute('role', 'listitem');
+
           const btn = el('button', 'rc-profile-tile');
           btn.type = 'button';
-          btn.setAttribute('role', 'listitem');
           btn.setAttribute('aria-label', 'Sign in as ' + prof.username);
 
           const avatar = el('span', 'rc-profile-avatar', prof.username.charAt(0).toUpperCase());
@@ -287,8 +296,19 @@
           btn.addEventListener('click', function () {
             renderPasswordStep(prof);
           });
+
+          const removeBtn = el('button', 'rc-profile-tile-remove', '×');
+          removeBtn.type = 'button';
+          removeBtn.setAttribute('aria-label', 'Remove profile ' + prof.username);
+          removeBtn.title = 'Remove profile';
+          removeBtn.addEventListener('click', function () {
+            renderRemoveProfileStep(prof, 'tiles');
+          });
+
+          wrap.appendChild(btn);
+          wrap.appendChild(removeBtn);
           tileButtons.push(btn);
-          strip.appendChild(btn);
+          strip.appendChild(wrap);
         });
 
         // "+" tile — sole blank tile when empty, last tile when profiles exist
@@ -344,7 +364,7 @@
 
       function renderPasswordStep(prof) {
         if (countdownTimer) { clearInterval(countdownTimer); countdownTimer = null; }
-        shell.title.textContent = 'Sign In — ' + prof.username;
+        shell.title.textContent = 'Sign In';
         shell.body.textContent = '';
 
         const form = el('form', 'rc-auth-form');
@@ -357,6 +377,12 @@
         meta.appendChild(el('div', 'rc-auth-selected-name', prof.username));
         userCard.appendChild(avatar);
         userCard.appendChild(meta);
+        const removeBtn = el('button', 'retro-btn am-danger-btn rc-auth-selected-remove', 'Remove Profile');
+        removeBtn.type = 'button';
+        removeBtn.addEventListener('click', function () {
+          renderRemoveProfileStep(prof, 'password');
+        });
+        userCard.appendChild(removeBtn);
         form.appendChild(userCard);
 
         // Hidden username input for password managers
@@ -432,7 +458,7 @@
           submitBtn.disabled = true;
           backBtn.disabled = true;
           status.className = 'rc-auth-status';
-          status.textContent = 'Deriving key (PBKDF2-HMAC-SHA256)...';
+          status.textContent = 'Logging in...';
           try {
             const user = await root.RCSession.login(prof.username, pw);
             pwInput.value = '';
@@ -451,6 +477,80 @@
         shell.body.appendChild(form);
         updateBackoffCountdown();
         pwInput.focus();
+      }
+
+      function renderRemoveProfileStep(prof, returnTo) {
+        if (countdownTimer) { clearInterval(countdownTimer); countdownTimer = null; }
+        shell.title.textContent = 'Remove Profile';
+        shell.body.textContent = '';
+
+        const form = el('form', 'rc-auth-form');
+        form.noValidate = true;
+
+        const userCard = el('div', 'rc-auth-selected-user');
+        const avatar = el('span', 'rc-profile-avatar', prof.username.charAt(0).toUpperCase());
+        avatar.setAttribute('aria-hidden', 'true');
+        const meta = el('div', 'rc-auth-selected-meta');
+        meta.appendChild(el('div', 'rc-auth-selected-name', prof.username));
+        userCard.appendChild(avatar);
+        userCard.appendChild(meta);
+        form.appendChild(userCard);
+
+        form.appendChild(el('div', 'rc-auth-warning',
+          'Permanent action: this removes profile "' + prof.username + '" and wipes all encrypted data stored under its namespace without decrypting it.'
+        ));
+
+        const status = el('div', 'rc-auth-status');
+        status.setAttribute('aria-live', 'polite');
+        form.appendChild(status);
+
+        const actions = el('div', 'rc-auth-actions');
+        const backBtn = el('button', 'retro-btn', '← Back');
+        backBtn.type = 'button';
+        backBtn.addEventListener('click', function () {
+          if (returnTo === 'password') {
+            renderPasswordStep(prof);
+          } else {
+            renderTilePicker();
+          }
+        });
+
+        const right = el('div', 'rc-auth-actions-right');
+        const removeBtn = el('button', 'retro-btn am-danger-btn', 'Remove Profile');
+        removeBtn.type = 'submit';
+        right.appendChild(removeBtn);
+        actions.appendChild(backBtn);
+        actions.appendChild(right);
+        form.appendChild(actions);
+
+        form.addEventListener('submit', async function (ev) {
+          ev.preventDefault();
+          removeBtn.disabled = true;
+          backBtn.disabled = true;
+          status.className = 'rc-auth-status';
+          status.textContent = 'Removing profile and wiping encrypted data...';
+          try {
+            await root.RCProfiles.removeProfile(
+              prof.username,
+              function (uid) { return root.RCSecureStore.wipeUserData(uid); }
+            );
+            const currentUser = root.RCSession && typeof root.RCSession.getCurrentUser === 'function'
+              ? root.RCSession.getCurrentUser()
+              : null;
+            if (currentUser && currentUser.username_lc === prof.username_lc) {
+              root.RCSession.logout();
+            }
+            renderTilePicker();
+          } catch (err) {
+            removeBtn.disabled = false;
+            backBtn.disabled = false;
+            status.className = 'rc-auth-status is-error';
+            status.textContent = (err && err.message) ? err.message : String(err);
+          }
+        });
+
+        shell.body.appendChild(form);
+        backBtn.focus();
       }
 
       function renderCreateProfile() {
@@ -478,7 +578,7 @@
 
         // Password
         const pField = el('div', 'rc-auth-field');
-        const pLabel = el('label', null, 'Password (min 8 characters)');
+        const pLabel = el('label', null, 'Password (min 8 chars; 4+ random words or 16+ chars recommended)');
         const pInput = document.createElement('input');
         pInput.type = 'password';
         pInput.id = 'rc-create-password';
@@ -593,7 +693,7 @@
           createBtn.disabled = true;
           backBtn.disabled = true;
           status.className = 'rc-auth-status';
-          status.textContent = 'Generating ML-KEM-512 keypair & deriving 600k PBKDF2 key...';
+          status.textContent = 'Logging in...';
           try {
             const user = await root.RCSession.createAndLogin(uname, pw1);
             pInput.value = '';

@@ -117,13 +117,17 @@
     >
       <span class="desktop-icon-art" aria-hidden="true">
         <svg viewBox="0 0 16 16" width="32" height="32" shape-rendering="crispEdges">
-          <rect x="1" y="1" width="14" height="14" fill="var(--d-text)" />
-          <rect x="2" y="2" width="12" height="12" fill="var(--d-surface)" />
-          <rect x="3" y="9" width="2" height="4" fill="var(--d-accent)" />
-          <rect x="6" y="6" width="2" height="7" fill="var(--d-accent2)" />
-          <rect x="9" y="4" width="2" height="9" fill="var(--d-accent)" />
-          <rect x="12" y="7" width="1" height="6" fill="var(--d-text)" />
-          <rect x="3" y="12" width="10" height="1" fill="var(--d-border)" />
+          <rect x="5" y="1" width="6" height="14" fill="var(--d-text)" />
+          <rect x="3" y="2" width="10" height="12" fill="var(--d-text)" />
+          <rect x="2" y="3" width="12" height="10" fill="var(--d-text)" />
+          <rect x="1" y="5" width="14" height="6" fill="var(--d-text)" />
+          <rect x="5" y="2" width="6" height="12" fill="var(--d-surface)" />
+          <rect x="3" y="3" width="10" height="10" fill="var(--d-surface)" />
+          <rect x="2" y="5" width="12" height="6" fill="var(--d-surface)" />
+          <rect x="7" y="4" width="2" height="2" fill="var(--d-accent)" />
+          <rect x="6" y="7" width="3" height="1" fill="var(--d-accent)" />
+          <rect x="7" y="8" width="2" height="3" fill="var(--d-accent)" />
+          <rect x="6" y="11" width="4" height="1" fill="var(--d-accent)" />
         </svg>
       </span>
       <span class="desktop-icon-label">Statistics</span>
@@ -137,13 +141,17 @@
     >
       <span class="desktop-icon-art" aria-hidden="true">
         <svg viewBox="0 0 16 16" width="32" height="32" shape-rendering="crispEdges">
-          <rect x="2" y="5" width="12" height="9" fill="var(--d-text)" />
-          <rect x="3" y="6" width="10" height="7" fill="var(--d-surface)" />
-          <rect x="2" y="4" width="12" height="2" fill="var(--d-accent)" />
-          <rect x="7" y="1" width="2" height="5" fill="var(--d-accent2)" />
-          <rect x="5" y="4" width="6" height="1" fill="var(--d-accent2)" />
-          <rect x="6" y="8" width="4" height="3" fill="var(--d-accent)" />
-          <rect x="7" y="9" width="2" height="1" fill="var(--d-surface)" />
+          <rect x="0" y="1" width="16" height="14" fill="var(--d-text)" />
+          <rect x="1" y="2" width="14" height="2" fill="var(--d-accent)" />
+          <rect x="13" y="2" width="1" height="1" fill="var(--d-surface)" />
+          <rect x="1" y="4" width="14" height="9" fill="var(--d-surface)" />
+          <rect x="1" y="13" width="14" height="1" fill="var(--d-surface2)" />
+          <rect x="3" y="5" width="2" height="2" fill="var(--d-accent)" />
+          <rect x="7" y="5" width="2" height="2" fill="var(--d-accent2)" />
+          <rect x="11" y="5" width="2" height="2" fill="var(--d-border)" />
+          <rect x="3" y="9" width="2" height="2" fill="var(--d-border)" />
+          <rect x="7" y="9" width="2" height="2" fill="var(--d-accent)" />
+          <rect x="11" y="9" width="2" height="2" fill="var(--d-accent2)" />
         </svg>
       </span>
       <span class="desktop-icon-label">Manager</span>
@@ -701,6 +709,8 @@
     <button type="button" id="context-action-close-all" class="menu-action" role="menuitem" hidden>Close All</button>
     <button type="button" id="context-action-open" class="menu-action" role="menuitem" hidden>Open</button>
     <button type="button" id="context-action-rename" class="menu-action" role="menuitem" hidden>Rename</button>
+    <button type="button" id="context-action-add-icon" class="menu-action" role="menuitem" hidden>Add Icon</button>
+    <button type="button" id="context-action-remove-icon" class="menu-action" role="menuitem" hidden>Remove Icon</button>
     <hr id="context-app-sep" class="menu-sep" hidden />
     <div id="context-sort-wrap" class="menu-submenu-wrap">
       <button
@@ -860,15 +870,17 @@
             <div class="retro-inset">
               <p>JavaScript is disabled, so live <code>./apps/</code> directory discovery cannot execute. Direct links to known applications:</p>
               <ul>
+                <li><a href="./amazon-returns/">Amazon Returns (./amazon-returns/)</a></li>
                 <li><a href="./calendar/">Calendar (./calendar/)</a></li>
-                <li><a href="./dashboard-design/100_dashboard_designs.html">Dashboard Design (./dashboard-design/100_dashboard_designs.html)</a></li>
-                <li><a href="./general-design/general_designs.html">General Design (./general-design/general_designs.html)</a></li>
-                <li><a href="./icon-design/100_icon_designs.html">Icon Design (./icon-design/100_icon_designs.html)</a></li>
+                <li><a href="./dashboard-design/index.html">Dashboard Design (./dashboard-design/index.html)</a></li>
+                <li><a href="./general-design/index.html">General Design (./general-design/index.html)</a></li>
+                <li><a href="./icon-design/index.html">Icon Design (./icon-design/index.html)</a></li>
                 <li><a href="./har-analyzer/">.har Analyzer (./har-analyzer/)</a></li>
                 <li><a href="./rc-travel/">Travel Planner (./rc-travel/)</a></li>
                 <li><a href="./rc-typing/">Typist (WPM) (./rc-typing/)</a></li>
+                <li><a href="./solitaire/">Solitaire (./solitaire/)</a></li>
                 <li><a href="./to-do-list/">To do (./to-do-list/)</a></li>
-                <li><a href="./website-design/100_website_designs.html">Website Design (./website-design/100_website_designs.html)</a></li>
+                <li><a href="./website-design/index.html">Website Design (./website-design/index.html)</a></li>
               </ul>
               <p><a href="../">&larr; Return to carn.si</a></p>
             </div>
@@ -880,6 +892,7 @@
 
   <script src="system/crypto/rccrypto.js" defer></script>
   <script src="system/crypto/mlkem512.js" defer></script>
+  <script src="system/crypto/argon2id.js" defer></script>
   <script src="system/crypto/vault-core.js" defer></script>
   <script src="system/auth/protected-apps.js" defer></script>
   <script src="system/auth/secure-storage.js" defer></script>

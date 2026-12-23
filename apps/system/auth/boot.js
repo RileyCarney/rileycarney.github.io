@@ -3,13 +3,23 @@
    Startup POST sequence:
      1. Show BIOS-style splash log.
      2. Check localStorage, IndexedDB, WebCrypto.
-     3. Run ML-KEM-512 + AES-256-GCM + PBKDF2 self-test (halts on failure).
+     3. Run ML-KEM-512 + Argon2id + AES-256-GCM self-test (halts on failure).
      4. Install RCSecureStore guest-mode shim BEFORE desktop scripts run.
      5. Dynamically load desktop scripts sequentially.
      6. Present scrollable profile-tile login screen (dismissible -> guest mode).
    ========================================================================== */
 (function () {
   'use strict';
+
+  /* Back-to-hub links inside an embedded app window: close the window immediately
+     instead of running the POST/login overlay or booting the hub inside an iframe. */
+  if (window !== window.top) {
+    document.documentElement.style.display = 'none';
+    try {
+      window.parent.postMessage({ type: 'carnsi:close-embedded-app' }, '*');
+    } catch (_e) { /* ignore */ }
+    return;
+  }
 
   const DESKTOP_SCRIPTS = [
     '../js/loader.js',
@@ -100,13 +110,14 @@
       const hasSubtle = Boolean(window.crypto && window.crypto.subtle);
       splash.append('  localStorage : ' + (hasLs ? 'OK' : 'UNAVAILABLE'));
       splash.append('  IndexedDB    : ' + (hasIdb ? 'OK' : 'UNAVAILABLE'));
-      splash.append('  WebCrypto    : ' + (hasSubtle ? 'OK (native PBKDF2)' : 'FALLBACK (pure JS)'));
+      splash.append('  WebCrypto    : ' + (hasSubtle ? 'OK (AES-GCM / legacy PBKDF2)' : 'FALLBACK (pure JS)'));
+      splash.append('  KDF          : Argon2id (64 MiB, t=3, p=1, in-repo JS)');
 
-      if (!window.RCVaultCore || !window.RCCrypto || !window.MLKEM512) {
+      if (!window.RCVaultCore || !window.RCCrypto || !window.MLKEM512 || !window.Argon2id) {
         throw new Error('Crypto modules failed to load.');
       }
 
-      splash.append('Running ML-KEM-512 (FIPS 203) + AES-256-GCM self-test...');
+      splash.append('Running ML-KEM-512 (FIPS 203) + Argon2id + AES-256-GCM self-test...');
       await nextFrame();
       const kat = window.RCVaultCore.runCryptoSelfTest();
       splash.append('  Self-test    : OK (' + kat.scheme + ')');
