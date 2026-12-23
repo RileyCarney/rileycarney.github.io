@@ -142,7 +142,6 @@
       btnDraw1: document.getElementById('btn-draw-1'),
       btnDraw3: document.getElementById('btn-draw-3'),
       btnUndo: document.getElementById('btn-undo'),
-      btnAutoComplete: document.getElementById('btn-auto-complete'),
       srStatus: document.getElementById('sr-status'),
       winModal: document.getElementById('win-modal'),
       winMoves: document.getElementById('win-moves'),
@@ -288,9 +287,6 @@
     }
     if (refs.btnUndo) {
       refs.btnUndo.disabled = !state.history || state.history.length === 0;
-    }
-    if (refs.btnAutoComplete) {
-      refs.btnAutoComplete.hidden = !Game.canAutoComplete(state);
     }
   }
 

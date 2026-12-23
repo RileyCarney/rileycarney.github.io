@@ -12,7 +12,7 @@ A standalone, zero-dependency Klondike Solitaire application built with semantic
 - Unified Pointer Events drag-and-drop for mouse, touch, and pen, supporting single cards and face-up runs.
 - Tap/click or keyboard auto-move to valid foundation or tableau targets.
 - Draw 1 and Draw 3 modes with waste recycling when the stock is empty.
-- Undo history, move counter, timer, auto-finish when all cards are revealed, and local persistence.
+- Undo history, move counter, timer, and local persistence.
 - Responsive layout sized for desktop and mobile screens down to 320px width.
 
 ## Files

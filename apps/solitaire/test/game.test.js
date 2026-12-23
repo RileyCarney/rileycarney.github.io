@@ -194,28 +194,20 @@ test('undo restores exact board and moves', function () {
   assert.equal(Game.undo(undone), null);
 });
 
-test('canAutoComplete, stepAutoComplete, and isWon', function () {
-  let state = makeEmptyState(1);
-  for (let r = 13; r >= 1; r -= 1) {
-    state.tableau[0].push(card('S', r, true));
-    state.tableau[1].push(card('H', r, true));
-    state.tableau[2].push(card('D', r, true));
-    state.tableau[3].push(card('C', r, true));
-  }
-
-  assert.equal(Game.canAutoComplete(state), true);
+test('isWon returns true only when all four foundations have 13 cards', function () {
+  const state = makeEmptyState(1);
   assert.equal(Game.isWon(state), false);
 
-  let steps = 0;
-  while (!Game.isWon(state) && steps < 60) {
-    state = Game.stepAutoComplete(state);
-    assert.ok(state);
-    steps += 1;
+  for (let r = 1; r <= 13; r += 1) {
+    state.foundations[0].push(card('S', r, true));
+    state.foundations[1].push(card('H', r, true));
+    state.foundations[2].push(card('D', r, true));
+    if (r < 13) state.foundations[3].push(card('C', r, true));
   }
+  assert.equal(Game.isWon(state), false);
 
-  assert.equal(steps, 52);
+  state.foundations[3].push(card('C', 13, true));
   assert.equal(Game.isWon(state), true);
-  assert.equal(Game.canAutoComplete(state), false);
 });
 
 console.log('All Solitaire unit tests passed.');

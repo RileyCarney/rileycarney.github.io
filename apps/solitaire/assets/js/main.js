@@ -9,12 +9,9 @@
   const Render = Solitaire.Render;
   const Input = Solitaire.Input;
 
-  const AUTO_COMPLETE_INTERVAL_MS = 85;
-
   let state = null;
   let refs = null;
   let timerId = 0;
-  let autoCompleteId = 0;
   let resizeTimer = 0;
 
   function stopTimer() {
@@ -40,13 +37,6 @@
     }, 1000);
   }
 
-  function stopAutoComplete() {
-    if (autoCompleteId) {
-      clearInterval(autoCompleteId);
-      autoCompleteId = 0;
-    }
-  }
-
   function commitState(nextState, announcement) {
     if (!nextState) return false;
     Render.clearDrawAnimations(refs);
@@ -59,7 +49,6 @@
     }
 
     if (Game.isWon(state)) {
-      stopAutoComplete();
       stopTimer();
       const winResult = Storage.recordWin(state.drawCount, state.moves, state.elapsedSec);
       Render.showWinModal(refs, state, winResult);
@@ -71,7 +60,7 @@
   }
 
   function handleDraw() {
-    if (autoCompleteId || Game.isWon(state)) return;
+    if (Game.isWon(state)) return;
     const wasEmpty = state.stock.length === 0;
     const drawLimit = state.drawCount === 3 ? 3 : 1;
     const drawnCount = wasEmpty ? 0 : Math.min(drawLimit, state.stock.length);
@@ -88,14 +77,14 @@
   }
 
   function handleMove(source, target) {
-    if (autoCompleteId || Game.isWon(state)) return false;
+    if (Game.isWon(state)) return false;
     const next = Game.moveCards(state, source, target);
     if (!next) return false;
     return commitState(next, 'Card moved.');
   }
 
   function handleAutoMove(source) {
-    if (autoCompleteId || Game.isWon(state)) return false;
+    if (Game.isWon(state)) return false;
     const target = Game.findAutoMove(state, source);
     if (!target) return false;
     const next = Game.moveCards(state, source, target);
@@ -104,9 +93,6 @@
   }
 
   function handleUndo() {
-    if (autoCompleteId) {
-      stopAutoComplete();
-    }
     if (!state || Game.isWon(state)) return;
     const next = Game.undo(state);
     if (!next) return;
@@ -114,7 +100,6 @@
   }
 
   function startNewGame(drawCount) {
-    stopAutoComplete();
     stopTimer();
     Render.clearDrawAnimations(refs);
     Render.hideWinModal(refs);
@@ -173,23 +158,6 @@
     }
   }
 
-  function handleAutoComplete() {
-    if (autoCompleteId || !Game.canAutoComplete(state)) return;
-    if (refs.btnAutoComplete) refs.btnAutoComplete.hidden = true;
-    autoCompleteId = setInterval(function () {
-      const next = Game.stepAutoComplete(state);
-      if (!next) {
-        stopAutoComplete();
-        Render.updateHud(refs, state);
-        return;
-      }
-      commitState(next);
-      if (Game.isWon(state)) {
-        stopAutoComplete();
-      }
-    }, AUTO_COMPLETE_INTERVAL_MS);
-  }
-
   function boot() {
     refs = Render.getRefs();
     const saved = Storage.loadGame();
@@ -216,7 +184,7 @@
       onUndo: handleUndo,
       onNewGame: handleNewGameClick,
       isLocked: function () {
-        return Boolean(autoCompleteId) || Game.isWon(state) || isSettingsOpen();
+        return Game.isWon(state) || isSettingsOpen();
       },
       isModalOpen: function () {
         return isSettingsOpen();
@@ -253,9 +221,6 @@
     const btnNew = document.getElementById('btn-new-game');
     if (btnNew) {
       btnNew.addEventListener('click', handleNewGameClick);
-    }
-    if (refs.btnAutoComplete) {
-      refs.btnAutoComplete.addEventListener('click', handleAutoComplete);
     }
     const btnPlayAgain = document.getElementById('btn-play-again');
     if (btnPlayAgain) {

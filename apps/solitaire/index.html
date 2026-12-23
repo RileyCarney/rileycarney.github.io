@@ -35,8 +35,11 @@
       </div>
 
       <div class="bar-group bar-actions">
-        <button type="button" id="btn-undo" class="ctrl-btn" title="Undo last move (U)" disabled>
-          Undo
+        <button type="button" id="btn-undo" class="ctrl-btn icon-btn" title="Undo last move (U)" aria-label="Undo last move" disabled>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+            <path d="M9 14L4 9l5-5" />
+            <path d="M20 20v-7a4 4 0 0 0-4-4H4" />
+          </svg>
         </button>
         <button type="button" id="btn-new-game" class="ctrl-btn ctrl-btn-primary" title="Start a new game (N)">
           New
@@ -46,9 +49,6 @@
             <circle cx="12" cy="12" r="3" />
             <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06-2 2-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21h-2.8v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06-2-2 .06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3v-2.8h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06 2-2 .06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3h2.8v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06 2 2-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21v2.8h-.09a1.65 1.65 0 0 0-1.51 1z" />
           </svg>
-        </button>
-        <button type="button" id="btn-auto-complete" class="ctrl-btn ctrl-btn-accent" title="Move remaining cards to foundations" hidden>
-          Auto-finish
         </button>
       </div>
     </header>

@@ -340,46 +340,6 @@
     return true;
   }
 
-  function canAutoComplete(state) {
-    if (!state || isWon(state)) return false;
-    if (state.stock.length > 0 || state.waste.length > 0) return false;
-    for (let i = 0; i < TABLEAU_COUNT; i += 1) {
-      const pile = state.tableau[i];
-      for (let j = 0; j < pile.length; j += 1) {
-        if (!pile[j].faceUp) return false;
-      }
-    }
-    return true;
-  }
-
-  function stepAutoComplete(state) {
-    if (!state || isWon(state)) return null;
-    let bestSource = null;
-    let bestTarget = null;
-    let bestRank = Infinity;
-
-    for (let i = 0; i < TABLEAU_COUNT; i += 1) {
-      const pile = state.tableau[i];
-      if (pile.length === 0) continue;
-      const topIdx = pile.length - 1;
-      const topCard = pile[topIdx];
-      if (!topCard.faceUp) continue;
-      for (let f = 0; f < FOUNDATION_COUNT; f += 1) {
-        if (canMoveToFoundation(topCard, state.foundations[f])) {
-          if (topCard.rank < bestRank) {
-            bestRank = topCard.rank;
-            bestSource = { zone: 'tableau', pileIndex: i, cardIndex: topIdx };
-            bestTarget = { zone: 'foundation', pileIndex: f };
-          }
-          break;
-        }
-      }
-    }
-
-    if (!bestSource || !bestTarget) return null;
-    return moveCards(state, bestSource, bestTarget);
-  }
-
   function undo(state) {
     if (!state || !Array.isArray(state.history) || state.history.length === 0) {
       return null;
@@ -435,8 +395,6 @@
     draw: draw,
     moveCards: moveCards,
     findAutoMove: findAutoMove,
-    canAutoComplete: canAutoComplete,
-    stepAutoComplete: stepAutoComplete,
     undo: undo,
     isWon: isWon,
     setDrawCount: setDrawCount,

@@ -11,6 +11,16 @@
 (function () {
   'use strict';
 
+  /* Back-to-hub links inside an embedded app window: close the window immediately
+     instead of running the POST/login overlay or booting the hub inside an iframe. */
+  if (window !== window.top) {
+    document.documentElement.style.display = 'none';
+    try {
+      window.parent.postMessage({ type: 'carnsi:close-embedded-app' }, '*');
+    } catch (_e) { /* ignore */ }
+    return;
+  }
+
   const DESKTOP_SCRIPTS = [
     '../js/loader.js',
     'app-store.js',
