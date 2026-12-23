@@ -31,4 +31,4 @@ APPS.EXE presents a catalog of standalone browser-based utilities and interactiv
 - `apps.js` — App discovery, metadata rendering, auth-gated launch logic, and Manager integration.
 - `ui-extras.js` — Logout transition, taskbar drag reorder, and taskbar calendar popup.
 - `calendar/` — Calendar day view and shared event storage.
-- `system/` — Embedded shell, Manager (with encrypted Profile export/import tab), browser/VM runtime, shared crypto (`ML-KEM-512 + PBKDF2-HMAC-SHA256 + AES-256-GCM`), and per-user auth/storage layer.
+- `system/` — Embedded shell, Manager (with encrypted Profile export/import tab), browser/VM runtime, shared crypto (`ML-KEM-512 + Argon2id (64 MiB, t=3) + AES-256-GCM`, with legacy PBKDF2 upgrade), and per-user auth/storage layer.
