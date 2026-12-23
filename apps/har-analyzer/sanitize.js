@@ -50,7 +50,16 @@
     /^x-goog-api-key$/i,
     /^cf-access-/i,
     /^x-secret/i,
-    /^x-token/i
+    /^x-token/i,
+    /^www-authenticate$/i,
+    /^proxy-authenticate$/i,
+    /^x-amz-signature$/i,
+    /^x-github-signature/i,
+    /^x-hub-signature/i,
+    /^stripe-signature$/i,
+    /^x-webhook-signature$/i,
+    /^x-signature/i,
+    /^sec-websocket-key$/i
   ];
 
   var USER_AGENT_HEADER_RE = /^(?:user-agent|sec-ch-ua.*)$/i;
@@ -444,6 +453,12 @@
         return outPairs.join('&');
       }
 
+      // Strip URL userinfo credentials (e.g. https://user:pass@host/path) before pattern scrubbing
+      basePart = basePart.replace(/^([a-z][a-z0-9+.-]*:\/\/)([^/?#@]+)@/i, function (_m, scheme) {
+        changed++;
+        return scheme + makeToken(options, 'auth') + '@';
+      });
+
       // Scrub base URL path too for embedded emails/tokens/custom literals
       var baseRes = scrubTextPatterns(basePart);
       changed += baseRes.count;
@@ -799,6 +814,14 @@
         } else if (options.redactRequestBodies) {
           if (typeof req.postData.text === 'string' && req.postData.text) {
             var reqMime = req.postData.mimeType || '';
+            if (!reqMime && Array.isArray(req.headers)) {
+              for (var rhm = 0; rhm < req.headers.length; rhm++) {
+                if (req.headers[rhm] && /^content-type$/i.test(req.headers[rhm].name || '')) {
+                  reqMime = String(req.headers[rhm].value || '');
+                  break;
+                }
+              }
+            }
             if (String(req.postData.encoding || '').toLowerCase() === 'base64') {
               if (TEXT_MIME_RE.test(reqMime)) {
                 var decodedReq = decodeBase64Utf8(req.postData.text);
@@ -858,6 +881,14 @@
           }
         } else if (options.scrubResponseBodies) {
           var contentMime = res.content.mimeType || '';
+          if (!contentMime && Array.isArray(res.headers)) {
+            for (var shm = 0; shm < res.headers.length; shm++) {
+              if (res.headers[shm] && /^content-type$/i.test(res.headers[shm].name || '')) {
+                contentMime = String(res.headers[shm].value || '');
+                break;
+              }
+            }
+          }
           if (String(res.content.encoding || '').toLowerCase() === 'base64') {
             if (TEXT_MIME_RE.test(contentMime)) {
               var decoded = decodeBase64Utf8(res.content.text);
@@ -947,15 +978,14 @@
           for (var wm = 0; wm < entry._webSocketMessages.length; wm++) {
             var msg = entry._webSocketMessages[wm];
             if (!msg || typeof msg !== 'object' || typeof msg.data !== 'string' || !msg.data) continue;
-            if (options.dropResponseBodies || options.redactRequestBodies) {
+            if (options.dropResponseBodies || options.dropRequestBodies) {
               var prevWs = msg.data;
               msg.data = '[REDACTED:websocket-message]';
               record('responseBodies', entryNum, urlNoQuery, 'entry._webSocketMessages[' + wm + '].data', prevWs, msg.data, 1);
               entryChanged = true;
-            } else {
-              var wsRes = scrubBodyText(msg.data, '');
-              if (wsRes.count > 0) {
-                record('responseBodies', entryNum, urlNoQuery, 'entry._webSocketMessages[' + wm + '].data', msg.data, wsRes.text, wsRes.count);
+            } else if (options.scrubResponseBodies || options.redactRequestBodies || options.scrubPiiPatterns) {
+              var wsRes = scrubBodyText(msg.data, '', 'responseBodies', entryNum, urlNoQuery, false);
+              if (wsRes.modified) {
                 msg.data = wsRes.text;
                 entryChanged = true;
               }
