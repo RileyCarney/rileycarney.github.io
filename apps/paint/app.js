@@ -1776,7 +1776,7 @@
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
 
       const mod = e.ctrlKey || e.metaKey;
-      const key = e.key.toLowerCase();
+      const key = (e.key || '').toLowerCase();
 
       if (e.key === ' ' && !state.spaceDown) {
         e.preventDefault();

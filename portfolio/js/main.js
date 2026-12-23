@@ -210,7 +210,9 @@
     const icon = btn.querySelector('img');
     btn.setAttribute('title', 'Copied!');
     if (icon) icon.src = 'assets/check-icon.svg';
-    setTimeout(() => {
+    if (btn._copyTimer) clearTimeout(btn._copyTimer);
+    btn._copyTimer = setTimeout(() => {
+      btn._copyTimer = null;
       btn.setAttribute('title', idleTitle);
       if (icon) icon.src = 'assets/copy-icon.svg';
     }, 1500);
@@ -252,11 +254,8 @@
         const c = tr.querySelectorAll('td');
         const idEl = c[0].querySelector('.cert-id-string');
         const idText = text(idEl).replace(/^ID:\s*/i, '');
-        const issued = c[2].innerHTML
-          .replace(/<br\s*\/?>/gi, ' | ')
-          .replace(/<[^>]+>/g, '')
-          .replace(/&mdash;|\u2014/g, '')
-          .replace(/\s+/g, ' ')
+        const issued = text(c[2])
+          .replace(/—|\u2014/g, '')
           .trim();
         return {
           certification: text(c[0].querySelector('strong')),

@@ -359,8 +359,9 @@
   }
 
   function printText(filePath, text) {
-    const win = window.open('', '_blank', 'noopener,noreferrer,width=720,height=640');
+    const win = window.open('', '_blank', 'width=720,height=640');
     if (!win) return false;
+    win.opener = null;
     win.document.title = 'Print: ' + filePath;
     const pre = win.document.createElement('pre');
     pre.style.fontFamily = 'monospace';
