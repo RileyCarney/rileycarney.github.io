@@ -1,6 +1,6 @@
 # apps/general-design/ — General Design Catalog
 
-> Single-file explorer of design styles and formats across many disciplines, with the same picker, gallery and SKILL.md export as dashboard-design, hosted at `https://carn.si/apps/general-design/general_designs.html`.
+> Single-file explorer of design styles and formats across many disciplines, with the same picker, gallery and SKILL.md export as dashboard-design, hosted at `https://carn.si/apps/general-design/`.
 
 ## Overview
 
@@ -15,4 +15,4 @@ A self-contained HTML page listing design styles with era and description, group
 
 ## Files
 
-- `general_designs.html` — The complete catalog application.
+- `index.html` — The complete catalog application.

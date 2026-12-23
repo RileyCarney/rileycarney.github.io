@@ -1,6 +1,6 @@
 # apps/website-design/ — Website Design Explorer
 
-> Single-file explorer of 100 distinct website design philosophies, hosted at `https://carn.si/apps/website-design/100_website_designs.html`.
+> Single-file explorer of 100 distinct website design philosophies, hosted at `https://carn.si/apps/website-design/`.
 
 ## Overview
 
@@ -14,4 +14,4 @@ A self-contained HTML application that renders one unified sample brand website 
 
 ## Files
 
-- `100_website_designs.html` — The complete explorer application.
+- `index.html` — The complete explorer application.

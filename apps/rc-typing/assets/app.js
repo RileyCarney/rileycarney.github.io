@@ -33,6 +33,8 @@ const categoryDropdownList = document.getElementById('category-dropdown-list');
 const categoryDropdownEmpty = document.getElementById('category-dropdown-empty');
 const newPassageBtn = document.getElementById('new-passage-btn');
 const typingViewport = document.getElementById('typing-viewport');
+const passageContainer = document.getElementById('passage-container');
+const typingInput = document.getElementById('typing-mobile-input');
 const passageTitle = document.getElementById('passage-title');
 const passageLicense = document.getElementById('passage-license');
 const focusHint = document.getElementById('focus-hint');
@@ -194,10 +196,22 @@ document.addEventListener('DOMContentLoaded', () => {
 
   newPassageBtn.addEventListener('click', loadNewPassage);
 
-  typingViewport.addEventListener('keydown', handleKeyDown);
-  typingViewport.addEventListener('keyup', handleKeyUp);
-  typingViewport.addEventListener('focus', () => { focusHint.innerText = 'Listening for keystrokes...'; });
-  typingViewport.addEventListener('blur', () => { if (!isTestActive) focusHint.innerText = 'Click inside or start typing to begin test'; });
+  if (typingInput) {
+    passageContainer?.addEventListener('click', () => { focusTypingInput(); });
+    typingInput.addEventListener('keydown', handleKeyDown);
+    typingInput.addEventListener('keyup', handleKeyUp);
+    typingInput.addEventListener('input', handleMobileInput);
+    typingInput.addEventListener('focus', () => { focusHint.innerText = 'Listening for keystrokes...'; });
+    typingInput.addEventListener('blur', () => { if (!isTestActive) focusHint.innerText = 'Click inside or start typing to begin test'; });
+    typingViewport.addEventListener('focus', () => { focusTypingInput(); });
+  } else {
+    passageContainer?.addEventListener('click', () => { focusTypingInput(); });
+    typingViewport.addEventListener('click', () => { focusTypingInput(); });
+    typingViewport.addEventListener('keydown', handleKeyDown);
+    typingViewport.addEventListener('keyup', handleKeyUp);
+    typingViewport.addEventListener('focus', () => { focusHint.innerText = 'Listening for keystrokes...'; });
+    typingViewport.addEventListener('blur', () => { if (!isTestActive) focusHint.innerText = 'Click inside or start typing to begin test'; });
+  }
 
   closeModalBtn.addEventListener('click', () => certModal.classList.remove('open'));
   downloadCertBtn.addEventListener('click', downloadCurrentCertificate);
@@ -294,6 +308,12 @@ function setupTabs() {
 }
 
 // --- Session & Passage Loading ---
+function focusTypingInput() {
+  const target = typingInput || typingViewport;
+  if (!target) return;
+  target.focus({ preventScroll: true });
+}
+
 function loadNewPassage() {
   resetTestState();
   const category = selectedCategory;
@@ -309,7 +329,7 @@ function loadNewPassage() {
 
     renderPassageText(currentPassage.text);
     if (window.self === window.top || document.hasFocus()) {
-      typingViewport.focus({ preventScroll: true });
+      focusTypingInput();
     }
   } catch (err) {
     currentSession = null;
@@ -342,6 +362,7 @@ function resetTestState() {
   liveWpm.innerText = '0';
   liveAcc.innerText = '100%';
   liveTime.innerText = '0.0s';
+  if (typingInput) typingInput.value = '';
   lastScrolledTargetY = null;
   lastScrollTriggerTime = 0;
 }
@@ -390,21 +411,8 @@ function scrollToCurrentUnderline() {
 }
 
 // --- Keystroke Handling ---
-function handleKeyDown(e) {
+function processTypedKey(key, isTrusted) {
   if (!currentPassage || isSubmitting) return;
-
-  // Shortcut Ctrl + Enter for new passage
-  if (handleNewPassageShortcut(e)) {
-    return;
-  }
-
-  // Ignore IME composition, browser/OS modifier shortcuts, or modifier-only keys
-  if (e.isComposing || e.ctrlKey || e.metaKey || e.altKey) {
-    return;
-  }
-  if (['Shift', 'Control', 'Alt', 'Meta', 'CapsLock'].includes(e.key)) {
-    return;
-  }
 
   const now = performance.now();
   if (!isTestActive) {
@@ -419,16 +427,15 @@ function handleKeyDown(e) {
   const offsetMs = Math.round(now - startTime);
   keyEvents.push({
     t_ms: offsetMs,
-    key: e.key,
+    key: key,
     type: 'keydown',
-    is_trusted: e.isTrusted
+    is_trusted: isTrusted
   });
 
   const targetText = currentPassage.text;
   const charElements = typingViewport.querySelectorAll('.char');
 
-  if (e.key === 'Backspace') {
-    e.preventDefault();
+  if (key === 'Backspace') {
     if (typedChars.length > 0) {
       const idx = typedChars.length - 1;
       typedChars.pop();
@@ -441,17 +448,15 @@ function handleKeyDown(e) {
 
   // Handle character entry
   let charToAdd = null;
-  if (e.key === 'Enter') {
-    e.preventDefault();
+  if (key === 'Enter') {
     charToAdd = '\n';
-  } else if (e.key === 'Tab') {
+  } else if (key === 'Tab') {
     charToAdd = '    ';
-  } else if (e.key.length === 1) {
-    charToAdd = e.key;
+  } else if (key.length === 1) {
+    charToAdd = key;
   }
 
   if (charToAdd !== null) {
-    e.preventDefault();
     for (let c of charToAdd) {
       const idx = typedChars.length;
       if (idx < targetText.length) {
@@ -476,6 +481,54 @@ function handleKeyDown(e) {
   if (typedChars.length >= targetText.length) {
     finishTest();
   }
+}
+
+function handleKeyDown(e) {
+  if (!currentPassage || isSubmitting) return;
+
+  // Shortcut Ctrl + Enter for new passage
+  if (handleNewPassageShortcut(e)) {
+    return;
+  }
+
+  // Ignore browser/OS modifier shortcuts or modifier-only keys
+  if (e.ctrlKey || e.metaKey || e.altKey) {
+    return;
+  }
+  if (['Shift', 'Control', 'Alt', 'Meta', 'CapsLock'].includes(e.key)) {
+    return;
+  }
+
+  // Defer IME composition / mobile virtual keyboard events to the input handler
+  if (e.isComposing || e.key === 'Unidentified' || e.key === 'Process' || e.keyCode === 229) {
+    return;
+  }
+
+  if (e.key === 'Backspace' || e.key === 'Enter' || e.key === 'Tab' || e.key.length === 1) {
+    e.preventDefault();
+    processTypedKey(e.key, e.isTrusted);
+  }
+}
+
+function handleMobileInput(e) {
+  if (!typingInput) return;
+  if (!currentPassage || isSubmitting) {
+    typingInput.value = '';
+    return;
+  }
+
+  if (e.inputType === 'deleteContentBackward') {
+    processTypedKey('Backspace', e.isTrusted);
+  } else if (e.inputType === 'insertLineBreak' || e.inputType === 'insertParagraph') {
+    processTypedKey('Enter', e.isTrusted);
+  } else {
+    const raw = typingInput.value || e.data || '';
+    for (const ch of raw) {
+      processTypedKey(ch === '\n' ? 'Enter' : ch, e.isTrusted);
+    }
+  }
+
+  typingInput.value = '';
 }
 
 function handleKeyUp(e) {
@@ -792,12 +845,14 @@ function setupTypingThoughts() {
   const vaultSubmitBtn = document.getElementById('file-vault-submit-btn');
   if (!input || !pushBtn) return;
 
-  const submitVaultForm = () => {
+  const submitVaultForm = async () => {
     const statusEl = document.getElementById('file-vault-status');
     const status = engine.getDataVaultStatus();
     const pass = vaultPassInput ? vaultPassInput.value : '';
     const confirmPass = vaultConfirmInput ? vaultConfirmInput.value : '';
 
+    if (vaultSubmitBtn) vaultSubmitBtn.disabled = true;
+    if (statusEl) statusEl.innerText = 'Logging in...';
     try {
       if (!status.configured) {
         if (pass.length < 8) {
@@ -806,9 +861,9 @@ function setupTypingThoughts() {
         if (pass !== confirmPass) {
           throw new Error('Passphrases do not match.');
         }
-        engine.setupDataVault(pass);
+        await engine.setupDataVaultAsync(pass);
       } else {
-        engine.unlockDataVault(pass);
+        await engine.unlockDataVaultAsync(pass);
       }
       if (vaultPassInput) vaultPassInput.value = '';
       if (vaultConfirmInput) vaultConfirmInput.value = '';
@@ -817,6 +872,8 @@ function setupTypingThoughts() {
       input.focus();
     } catch (err) {
       if (statusEl) statusEl.innerText = err.message;
+    } finally {
+      if (vaultSubmitBtn) vaultSubmitBtn.disabled = false;
     }
   };
 
@@ -1006,7 +1063,7 @@ function syncFileVaultUI() {
       if (desc) {
         desc.hidden = false;
         desc.innerText = status.has_legacy_data
-          ? 'Choose a passphrase (at least 8 characters) to re-encrypt your existing thoughts with a PBKDF2-HMAC-SHA256 derived AES-256-GCM key and remove the legacy key from browser storage.'
+          ? 'Choose a passphrase (at least 8 characters) to re-encrypt your existing thoughts with an Argon2id-derived AES-256-GCM key and remove the legacy key from browser storage.'
           : 'Choose a password to derive the encryption key.';
       }
       if (confirmInput) confirmInput.hidden = false;

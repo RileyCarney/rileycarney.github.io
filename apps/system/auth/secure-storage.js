@@ -1,0 +1,923 @@
+/* ==========================================================================
+   apps/system/auth/secure-storage.js
+   Encrypted localStorage & IndexedDB layer using per-user namespaces
+   (u:<userId>:) and hybrid ML-KEM-512 + AES-256-GCM with AAD binding.
+   - In guest mode: managed keys live strictly in memory (zero plaintext writes).
+   - In authenticated mode: synchronous reads from decrypted cache; write-through
+     encryption to raw localStorage; transparent IDB record encryption with
+     chunked encryption for large binary blobs (>256 KB).
+   ========================================================================== */
+(function (root, factory) {
+  'use strict';
+  const rcc = (root && root.RCCrypto) || (typeof require === 'function' ? require('../crypto/rccrypto.js') : null);
+  const pa = (root && root.RCProtectedApps) || (typeof require === 'function' ? require('./protected-apps.js') : null);
+  if (!rcc || !pa) {
+    throw new Error('RCCrypto and RCProtectedApps must load before secure-storage.js');
+  }
+  const api = factory(rcc, pa, root);
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = api;
+  }
+  if (root) {
+    root.RCSecureStore = api;
+  }
+})(typeof window !== 'undefined' ? window : globalThis, function (RCCrypto, RCProtectedApps, root) {
+  'use strict';
+
+  const CHUNK_THRESHOLD_BYTES = 256 * 1024; // 256 KB
+  const CHUNK_SIZE = 1024 * 1024; // 1 MiB
+  const TODO_VAULT_KEYS = new Set(['rctodo_v1_vault', 'rctodo_v1_data', 'rctodo_v1_settings']);
+
+  // Capture native browser storage APIs before any shimming occurs.
+  const nativeStorageProto = (typeof Storage !== 'undefined' && Storage.prototype) ? Storage.prototype : null;
+  const nativeGetItem = nativeStorageProto ? nativeStorageProto.getItem : null;
+  const nativeSetItem = nativeStorageProto ? nativeStorageProto.setItem : null;
+  const nativeRemoveItem = nativeStorageProto ? nativeStorageProto.removeItem : null;
+  const nativeKey = nativeStorageProto ? nativeStorageProto.key : null;
+  const nativeLengthDesc = nativeStorageProto ? Object.getOwnPropertyDescriptor(nativeStorageProto, 'length') : null;
+
+  const nativeIdb = (root && root.indexedDB) ? root.indexedDB : null;
+  const nativeIdbOpen = (nativeIdb && typeof nativeIdb.open === 'function') ? nativeIdb.open.bind(nativeIdb) : null;
+  const nativeIdbDelete = (nativeIdb && typeof nativeIdb.deleteDatabase === 'function') ? nativeIdb.deleteDatabase.bind(nativeIdb) : null;
+  const nativeIdbDatabases = (nativeIdb && typeof nativeIdb.databases === 'function') ? nativeIdb.databases.bind(nativeIdb) : null;
+
+  function createDefaultRawStorage() {
+    if (root && root.localStorage && nativeGetItem && nativeSetItem && nativeRemoveItem) {
+      const ls = root.localStorage;
+      return {
+        getItem: function (k) { return nativeGetItem.call(ls, String(k)); },
+        setItem: function (k, v) { return nativeSetItem.call(ls, String(k), String(v)); },
+        removeItem: function (k) { return nativeRemoveItem.call(ls, String(k)); },
+        key: function (i) { return nativeKey ? nativeKey.call(ls, i) : null; },
+        get length() {
+          return nativeLengthDesc && nativeLengthDesc.get ? nativeLengthDesc.get.call(ls) : 0;
+        },
+        keys: function () {
+          const out = [];
+          const len = this.length;
+          for (let i = 0; i < len; i++) {
+            const k = this.key(i);
+            if (k != null) out.push(k);
+          }
+          return out;
+        }
+      };
+    }
+    const mem = new Map();
+    return {
+      getItem: function (k) { return mem.has(String(k)) ? mem.get(String(k)) : null; },
+      setItem: function (k, v) { mem.set(String(k), String(v)); },
+      removeItem: function (k) { mem.delete(String(k)); },
+      key: function (i) { return Array.from(mem.keys())[i] || null; },
+      get length() { return mem.size; },
+      keys: function () { return Array.from(mem.keys()); }
+    };
+  }
+
+  let _rawStorage = createDefaultRawStorage();
+  let _crypto = null; // closure handle from RCSession
+  let _userId = null;
+  let _cache = new Map(); // decrypted localStorage values for active user
+  let _guestMem = new Map(); // in-memory managed keys when logged out
+  let _shimmed = false;
+  let _inShim = false;
+
+  function lsPrefix(userId) {
+    return 'u:' + userId + ':ls:';
+  }
+
+  function namespacedLsKey(userId, key) {
+    return lsPrefix(userId) + key;
+  }
+
+  function namespacedDbName(userId, dbName) {
+    return 'u:' + userId + ':' + dbName;
+  }
+
+  function isUnlocked() {
+    return Boolean(_crypto && _userId);
+  }
+
+  function setRawLocalStorage(raw) {
+    _rawStorage = raw;
+  }
+
+  function getRawLocalStorage() {
+    return _rawStorage;
+  }
+
+  function listRawKeys() {
+    if (typeof _rawStorage.keys === 'function') return _rawStorage.keys();
+    const out = [];
+    const len = Number(_rawStorage.length) || 0;
+    for (let i = 0; i < len; i++) {
+      const k = _rawStorage.key(i);
+      if (k != null) out.push(k);
+    }
+    return out;
+  }
+
+  // --- Value Serialization (supports binary blobs via chunked PQ encryption) ---
+
+  function isPlainObject(v) {
+    if (!v || typeof v !== 'object') return false;
+    const proto = Object.getPrototypeOf(v);
+    return proto === Object.prototype || proto === null;
+  }
+
+  function encodeValueForEncryption(val, cryptoHandle, storeName, recordKey) {
+    if (val instanceof Uint8Array) {
+      if (val.byteLength >= CHUNK_THRESHOLD_BYTES) {
+        return {
+          __rc_t: 'u8_chunked',
+          env: cryptoHandle.encryptChunked(storeName, recordKey, val, CHUNK_SIZE)
+        };
+      }
+      return {
+        __rc_t: 'u8',
+        b: RCCrypto.b64urlEncode(val)
+      };
+    }
+    if (val instanceof ArrayBuffer) {
+      const view = new Uint8Array(val);
+      if (view.byteLength >= CHUNK_THRESHOLD_BYTES) {
+        return {
+          __rc_t: 'ab_chunked',
+          env: cryptoHandle.encryptChunked(storeName, recordKey, view, CHUNK_SIZE)
+        };
+      }
+      return {
+        __rc_t: 'ab',
+        b: RCCrypto.b64urlEncode(view)
+      };
+    }
+    if (Array.isArray(val)) {
+      return val.map(function (item, idx) {
+        return encodeValueForEncryption(item, cryptoHandle, storeName, recordKey + '[' + idx + ']');
+      });
+    }
+    if (isPlainObject(val)) {
+      const out = {};
+      const keys = Object.keys(val);
+      for (let i = 0; i < keys.length; i++) {
+        const k = keys[i];
+        out[k] = encodeValueForEncryption(val[k], cryptoHandle, storeName, recordKey + '.' + k);
+      }
+      return out;
+    }
+    return val;
+  }
+
+  function decodeValueAfterDecryption(val, cryptoHandle, storeName, recordKey) {
+    if (Array.isArray(val)) {
+      return val.map(function (item, idx) {
+        return decodeValueAfterDecryption(item, cryptoHandle, storeName, recordKey + '[' + idx + ']');
+      });
+    }
+    if (isPlainObject(val)) {
+      if (val.__rc_t === 'u8' && typeof val.b === 'string') {
+        return RCCrypto.b64urlDecode(val.b);
+      }
+      if (val.__rc_t === 'ab' && typeof val.b === 'string') {
+        const u8 = RCCrypto.b64urlDecode(val.b);
+        return u8.buffer.slice(u8.byteOffset, u8.byteOffset + u8.byteLength);
+      }
+      if (val.__rc_t === 'u8_chunked' && val.env) {
+        return cryptoHandle.decryptChunked(storeName, recordKey, val.env);
+      }
+      if (val.__rc_t === 'ab_chunked' && val.env) {
+        const u8 = cryptoHandle.decryptChunked(storeName, recordKey, val.env);
+        return u8.buffer.slice(u8.byteOffset, u8.byteOffset + u8.byteLength);
+      }
+      const out = {};
+      const keys = Object.keys(val);
+      for (let i = 0; i < keys.length; i++) {
+        const k = keys[i];
+        out[k] = decodeValueAfterDecryption(val[k], cryptoHandle, storeName, recordKey + '.' + k);
+      }
+      return out;
+    }
+    return val;
+  }
+
+  function extractKeyPaths(objectStore) {
+    const paths = new Set();
+    function addKp(kp) {
+      if (!kp) return;
+      if (typeof kp === 'string') paths.add(kp);
+      else if (Array.isArray(kp)) kp.forEach(function (p) { if (typeof p === 'string') paths.add(p); });
+    }
+    addKp(objectStore.keyPath);
+    if (objectStore.indexNames) {
+      for (let i = 0; i < objectStore.indexNames.length; i++) {
+        try {
+          const idx = objectStore.index(objectStore.indexNames[i]);
+          addKp(idx.keyPath);
+        } catch (_e) { /* ignore */ }
+      }
+    }
+    return paths;
+  }
+
+  function getDotPath(obj, dotPath) {
+    const parts = dotPath.split('.');
+    let cur = obj;
+    for (let i = 0; i < parts.length; i++) {
+      if (cur == null || typeof cur !== 'object') return undefined;
+      cur = cur[parts[i]];
+    }
+    return cur;
+  }
+
+  function setDotPath(obj, dotPath, value) {
+    const parts = dotPath.split('.');
+    let cur = obj;
+    for (let i = 0; i < parts.length - 1; i++) {
+      if (!cur[parts[i]] || typeof cur[parts[i]] !== 'object') cur[parts[i]] = {};
+      cur = cur[parts[i]];
+    }
+    cur[parts[parts.length - 1]] = value;
+  }
+
+  function computeRecordKeyId(value, key, keyPaths) {
+    if (key !== undefined && key !== null) {
+      return Array.isArray(key) ? key.join('/') : String(key);
+    }
+    const parts = [];
+    keyPaths.forEach(function (kp) {
+      const v = getDotPath(value, kp);
+      if (v !== undefined) parts.push(String(v));
+    });
+    return parts.join('/') || 'anon';
+  }
+
+  function encryptIdbRecord(storeName, value, key, keyPaths, cryptoHandle) {
+    if (!cryptoHandle) throw new Error('Secure storage is locked.');
+    if (value && typeof value === 'object' && value.__rc_enc) return value;
+
+    const recordKey = computeRecordKeyId(value, key, keyPaths);
+    const out = {};
+
+    // Preserve keyPath and index fields so IndexedDB lookups work.
+    if (isPlainObject(value)) {
+      keyPaths.forEach(function (kp) {
+        const v = getDotPath(value, kp);
+        if (v !== undefined) setDotPath(out, kp, v);
+      });
+    }
+
+    const encoded = encodeValueForEncryption(value, cryptoHandle, 'idb:' + storeName, recordKey);
+    out.__rc_enc = cryptoHandle.encrypt('idb:' + storeName, recordKey, JSON.stringify(encoded));
+    out.__rc_rk = recordKey;
+    return out;
+  }
+
+  function decryptIdbRecord(storeName, stored, cryptoHandle) {
+    if (!stored || typeof stored !== 'object' || !stored.__rc_enc) return stored;
+    if (!cryptoHandle) throw new Error('Secure storage is locked.');
+    const recordKey = stored.__rc_rk || 'anon';
+    const json = cryptoHandle.decrypt('idb:' + storeName, recordKey, stored.__rc_enc);
+    const parsed = JSON.parse(json);
+    return decodeValueAfterDecryption(parsed, cryptoHandle, 'idb:' + storeName, recordKey);
+  }
+
+  // --- Synchronous localStorage API (backed by decrypted cache when unlocked) ---
+
+  function lsGetItem(key) {
+    const k = String(key);
+    if (!RCProtectedApps.isManagedStorageKey(k)) {
+      return _rawStorage.getItem(k);
+    }
+    if (!isUnlocked()) {
+      return _guestMem.has(k) ? _guestMem.get(k) : null;
+    }
+    return _cache.has(k) ? _cache.get(k) : null;
+  }
+
+  function lsSetItem(key, value) {
+    const k = String(key);
+    const v = String(value);
+    if (!RCProtectedApps.isManagedStorageKey(k)) {
+      _rawStorage.setItem(k, v);
+      return;
+    }
+    if (!isUnlocked()) {
+      _guestMem.set(k, v);
+      return;
+    }
+    _cache.set(k, v);
+    const nsKey = namespacedLsKey(_userId, k);
+    // Keep To-Do's existing vault records without double-encrypting once To-Do vault is enabled.
+    const shouldSkipDoubleEncrypt =
+      TODO_VAULT_KEYS.has(k) &&
+      (k === 'rctodo_v1_vault' || _cache.has('rctodo_v1_vault') || _rawStorage.getItem(namespacedLsKey(_userId, 'rctodo_v1_vault')) != null);
+    if (shouldSkipDoubleEncrypt) {
+      _rawStorage.setItem(nsKey, JSON.stringify({ __rc_passthrough: true, raw: v }));
+      return;
+    }
+    const env = _crypto.encrypt('ls', k, v);
+    _rawStorage.setItem(nsKey, JSON.stringify(env));
+  }
+
+  function lsRemoveItem(key) {
+    const k = String(key);
+    if (!RCProtectedApps.isManagedStorageKey(k)) {
+      _rawStorage.removeItem(k);
+      return;
+    }
+    if (!isUnlocked()) {
+      _guestMem.delete(k);
+      return;
+    }
+    _cache.delete(k);
+    _rawStorage.removeItem(namespacedLsKey(_userId, k));
+  }
+
+  // --- Unlock / Lock ---
+
+  function unlock(cryptoHandle, userId) {
+    _crypto = cryptoHandle;
+    _userId = userId;
+    _cache = new Map();
+    const prefix = lsPrefix(userId);
+    const keys = listRawKeys();
+    for (let i = 0; i < keys.length; i++) {
+      const rawKey = keys[i];
+      if (!rawKey.startsWith(prefix)) continue;
+      const logicalKey = rawKey.slice(prefix.length);
+      const rawVal = _rawStorage.getItem(rawKey);
+      if (rawVal == null) continue;
+      try {
+        const parsed = JSON.parse(rawVal);
+        if (parsed && parsed.__rc_passthrough && typeof parsed.raw === 'string') {
+          _cache.set(logicalKey, parsed.raw);
+        } else if (parsed && parsed.encrypted) {
+          const dec = _crypto.decrypt('ls', logicalKey, parsed);
+          _cache.set(logicalKey, dec);
+        }
+      } catch (_e) {
+        // Leave unreadable/corrupted entry out of cache without crashing login
+      }
+    }
+    installShims();
+    return { loadedKeys: _cache.size };
+  }
+
+  function lock() {
+    _crypto = null;
+    _userId = null;
+    _cache.clear();
+    _guestMem.clear();
+    // Keep shims active in guest mode so no plaintext writes leak!
+  }
+
+  // --- Shimming native Storage.prototype and indexedDB.open ---
+
+  function wrapIdbRequest(req, transform) {
+    let userOnSuccess = null;
+    const desc = Object.getOwnPropertyDescriptor(IDBRequest.prototype, 'result');
+    let cachedResult;
+    let hasCached = false;
+
+    function getTransformed() {
+      if (hasCached) return cachedResult;
+      const raw = desc ? desc.get.call(req) : req.result;
+      cachedResult = transform(raw);
+      hasCached = true;
+      return cachedResult;
+    }
+
+    try {
+      Object.defineProperty(req, 'result', {
+        configurable: true,
+        get: getTransformed
+      });
+    } catch (_e) { /* ignore */ }
+
+    try {
+      const origAdd = req.addEventListener.bind(req);
+      req.addEventListener = function (type, listener, options) {
+        if (type === 'success' && typeof listener === 'function') {
+          return origAdd(type, function (ev) {
+            hasCached = false;
+            return listener.call(this, ev);
+          }, options);
+        }
+        return origAdd(type, listener, options);
+      };
+      Object.defineProperty(req, 'onsuccess', {
+        configurable: true,
+        get: function () { return userOnSuccess; },
+        set: function (fn) {
+          userOnSuccess = fn;
+          origAdd('success', function (ev) {
+            hasCached = false;
+            if (typeof userOnSuccess === 'function') {
+              return userOnSuccess.call(req, ev);
+            }
+          });
+        }
+      });
+    } catch (_e) { /* ignore */ }
+    return req;
+  }
+
+  function wrapObjectStore(store, storeName, cryptoHandle) {
+    if (!store || store.__rcWrapped) return store;
+    const keyPaths = extractKeyPaths(store);
+    const origPut = store.put.bind(store);
+    const origAdd = store.add.bind(store);
+    const origGet = store.get.bind(store);
+    const origGetAll = typeof store.getAll === 'function' ? store.getAll.bind(store) : null;
+    const origOpenCursor = typeof store.openCursor === 'function' ? store.openCursor.bind(store) : null;
+
+    store.put = function (value, key) {
+      const enc = encryptIdbRecord(storeName, value, key, keyPaths, cryptoHandle);
+      return key !== undefined ? origPut(enc, key) : origPut(enc);
+    };
+    store.add = function (value, key) {
+      const enc = encryptIdbRecord(storeName, value, key, keyPaths, cryptoHandle);
+      return key !== undefined ? origAdd(enc, key) : origAdd(enc);
+    };
+    store.get = function (query) {
+      const req = origGet(query);
+      return wrapIdbRequest(req, function (res) {
+        return res !== undefined ? decryptIdbRecord(storeName, res, cryptoHandle) : res;
+      });
+    };
+    if (origGetAll) {
+      store.getAll = function (query, count) {
+        const req = count !== undefined ? origGetAll(query, count) : (query !== undefined ? origGetAll(query) : origGetAll());
+        return wrapIdbRequest(req, function (arr) {
+          return Array.isArray(arr) ? arr.map(function (r) { return decryptIdbRecord(storeName, r, cryptoHandle); }) : arr;
+        });
+      };
+    }
+    if (origOpenCursor) {
+      store.openCursor = function (query, direction) {
+        const req = direction !== undefined ? origOpenCursor(query, direction) : (query !== undefined ? origOpenCursor(query) : origOpenCursor());
+        return wrapIdbRequest(req, function (cursor) {
+          if (!cursor) return cursor;
+          try {
+            const valDesc = Object.getOwnPropertyDescriptor(IDBCursorWithValue.prototype, 'value');
+            if (valDesc && valDesc.get) {
+              Object.defineProperty(cursor, 'value', {
+                configurable: true,
+                get: function () {
+                  return decryptIdbRecord(storeName, valDesc.get.call(cursor), cryptoHandle);
+                }
+              });
+            }
+          } catch (_e) { /* ignore */ }
+          return cursor;
+        });
+      };
+    }
+    try {
+      Object.defineProperty(store, '__rcWrapped', { value: true, enumerable: false });
+    } catch (_e) { /* ignore */ }
+    return store;
+  }
+
+  function wrapIdbTransaction(tx, cryptoHandle) {
+    if (!tx || tx.__rcWrapped) return tx;
+    const origOs = tx.objectStore.bind(tx);
+    tx.objectStore = function (name) {
+      return wrapObjectStore(origOs(name), name, cryptoHandle);
+    };
+    try {
+      Object.defineProperty(tx, '__rcWrapped', { value: true, enumerable: false });
+    } catch (_e) { /* ignore */ }
+    return tx;
+  }
+
+  function wrapIdbDatabase(db, cryptoHandle) {
+    if (!db || db.__rcWrapped) return db;
+    const origTx = db.transaction.bind(db);
+    db.transaction = function (storeNames, mode, options) {
+      const tx = options !== undefined ? origTx(storeNames, mode, options) : (mode !== undefined ? origTx(storeNames, mode) : origTx(storeNames));
+      return wrapIdbTransaction(tx, cryptoHandle);
+    };
+    try {
+      Object.defineProperty(db, '__rcWrapped', { value: true, enumerable: false });
+    } catch (_e) { /* ignore */ }
+    return db;
+  }
+
+  function makeLockedIdbError(message) {
+    const err = new Error(message || 'Sign in required to access encrypted database.');
+    err.name = 'SecurityError';
+    return err;
+  }
+
+  function openManagedIdb(name, version) {
+    if (!nativeIdbOpen) throw new Error('IndexedDB is unavailable.');
+    if (!RCProtectedApps.isManagedDbName(name)) {
+      return version !== undefined ? nativeIdbOpen(name, version) : nativeIdbOpen(name);
+    }
+    if (!isUnlocked()) {
+      throw makeLockedIdbError('Sign in required to open database "' + name + '".');
+    }
+    const cryptoHandle = _crypto;
+    const nsName = namespacedDbName(_userId, name);
+    const req = version !== undefined ? nativeIdbOpen(nsName, version) : nativeIdbOpen(nsName);
+    wrapIdbRequest(req, function (db) {
+      return db ? wrapIdbDatabase(db, cryptoHandle) : db;
+    });
+    return req;
+  }
+
+  function deleteManagedIdb(name) {
+    if (!nativeIdbDelete) throw new Error('IndexedDB is unavailable.');
+    if (!RCProtectedApps.isManagedDbName(name)) {
+      return nativeIdbDelete(name);
+    }
+    if (!isUnlocked()) {
+      throw makeLockedIdbError('Sign in required to delete database "' + name + '".');
+    }
+    return nativeIdbDelete(namespacedDbName(_userId, name));
+  }
+
+  function installShims() {
+    if (_shimmed || !root) return;
+    _shimmed = true;
+
+    if (nativeStorageProto && nativeGetItem && nativeSetItem && nativeRemoveItem) {
+      Storage.prototype.getItem = function (key) {
+        if (_inShim || this !== root.localStorage) return nativeGetItem.call(this, key);
+        _inShim = true;
+        try { return lsGetItem(key); } finally { _inShim = false; }
+      };
+      Storage.prototype.setItem = function (key, value) {
+        if (_inShim || this !== root.localStorage) return nativeSetItem.call(this, key, value);
+        _inShim = true;
+        try { return lsSetItem(key, value); } finally { _inShim = false; }
+      };
+      Storage.prototype.removeItem = function (key) {
+        if (_inShim || this !== root.localStorage) return nativeRemoveItem.call(this, key);
+        _inShim = true;
+        try { return lsRemoveItem(key); } finally { _inShim = false; }
+      };
+    }
+
+    if (nativeIdb && nativeIdbOpen) {
+      try {
+        nativeIdb.open = openManagedIdb;
+        if (nativeIdbDelete) nativeIdb.deleteDatabase = deleteManagedIdb;
+      } catch (_e) { /* read-only in some environments */ }
+    }
+  }
+
+  // --- Legacy Plaintext Detection & One-Time Migration ---
+
+  async function detectLegacyPlaintext() {
+    const keys = [];
+    for (let i = 0; i < RCProtectedApps.PROTECTED_LOCALSTORAGE_KEYS.length; i++) {
+      const k = RCProtectedApps.PROTECTED_LOCALSTORAGE_KEYS[i];
+      if (_rawStorage.getItem(k) != null) keys.push(k);
+    }
+    const dbs = [];
+    if (nativeIdbDatabases) {
+      try {
+        const list = await nativeIdbDatabases();
+        for (let i = 0; i < list.length; i++) {
+          const n = list[i] && list[i].name;
+          if (n && RCProtectedApps.isManagedDbName(n)) dbs.push(n);
+        }
+      } catch (_e) { /* databases() unsupported in Firefox/older browsers */ }
+    }
+    return {
+      keys: keys,
+      dbs: dbs,
+      hasLegacy: keys.length > 0 || dbs.length > 0
+    };
+  }
+
+  async function copyRawIdbToEncrypted(srcName, userId, cryptoHandle) {
+    if (!nativeIdbOpen) return { copied: 0 };
+    const srcDb = await new Promise(function (resolve, reject) {
+      const req = nativeIdbOpen(srcName);
+      req.onsuccess = function () { resolve(req.result); };
+      req.onerror = function () { reject(req.error || new Error('Failed to open legacy DB')); };
+    });
+    const storeNames = Array.from(srcDb.objectStoreNames || []);
+    if (storeNames.length === 0) {
+      srcDb.close();
+      return { copied: 0 };
+    }
+    // Dump schema + records from legacy DB
+    const snapshot = [];
+    for (const sn of storeNames) {
+      const tx = srcDb.transaction(sn, 'readonly');
+      const os = tx.objectStore(sn);
+      const schema = {
+        name: sn,
+        keyPath: os.keyPath,
+        autoIncrement: os.autoIncrement,
+        indexes: Array.from(os.indexNames || []).map(function (inName) {
+          const idx = os.index(inName);
+          return { name: inName, keyPath: idx.keyPath, unique: idx.unique, multiEntry: idx.multiEntry };
+        })
+      };
+      const records = await new Promise(function (resolve, reject) {
+        const out = [];
+        const cr = os.openCursor();
+        cr.onsuccess = function () {
+          const cur = cr.result;
+          if (!cur) { resolve(out); return; }
+          out.push({ key: os.keyPath ? undefined : cur.key, value: cur.value });
+          cur.continue();
+        };
+        cr.onerror = function () { reject(cr.error); };
+      });
+      snapshot.push({ schema: schema, records: records, keyPaths: extractKeyPaths(os) });
+    }
+    const version = srcDb.version;
+    srcDb.close();
+
+    // Write encrypted records to namespaced DB
+    const dstName = namespacedDbName(userId, srcName);
+    const dstDb = await new Promise(function (resolve, reject) {
+      const req = nativeIdbOpen(dstName, version);
+      req.onupgradeneeded = function () {
+        const db = req.result;
+        for (const s of snapshot) {
+          if (!db.objectStoreNames.contains(s.schema.name)) {
+            const os = db.createObjectStore(s.schema.name, {
+              keyPath: s.schema.keyPath || undefined,
+              autoIncrement: Boolean(s.schema.autoIncrement)
+            });
+            for (const ix of s.schema.indexes) {
+              os.createIndex(ix.name, ix.keyPath, { unique: ix.unique, multiEntry: ix.multiEntry });
+            }
+          }
+        }
+      };
+      req.onsuccess = function () { resolve(req.result); };
+      req.onerror = function () { reject(req.error); };
+    });
+
+    let copied = 0;
+    try {
+      for (const s of snapshot) {
+        await new Promise(function (resolve, reject) {
+          const tx = dstDb.transaction(s.schema.name, 'readwrite');
+          const os = tx.objectStore(s.schema.name);
+          for (const rec of s.records) {
+            const enc = encryptIdbRecord(s.schema.name, rec.value, rec.key, s.keyPaths, cryptoHandle);
+            if (rec.key !== undefined) os.put(enc, rec.key);
+            else os.put(enc);
+            copied++;
+          }
+          tx.oncomplete = resolve;
+          tx.onerror = function () { reject(tx.error); };
+        });
+      }
+    } finally {
+      dstDb.close();
+    }
+    return { copied: copied };
+  }
+
+  async function migrateLegacyData(cryptoHandle, userId) {
+    const legacy = await detectLegacyPlaintext();
+    const hasTodoVault = _rawStorage.getItem('rctodo_v1_vault') != null;
+    let migratedKeys = 0;
+    let migratedDbs = 0;
+
+    for (let i = 0; i < legacy.keys.length; i++) {
+      const k = legacy.keys[i];
+      const rawVal = _rawStorage.getItem(k);
+      if (rawVal == null) continue;
+      const nsKey = namespacedLsKey(userId, k);
+      const origHash = RCCrypto.sha256Hex(rawVal);
+
+      if (hasTodoVault && TODO_VAULT_KEYS.has(k)) {
+        // Do not double-encrypt To-Do vault protected by its own passphrase.
+        _rawStorage.setItem(nsKey, JSON.stringify({ __rc_passthrough: true, raw: rawVal }));
+        const verify = JSON.parse(_rawStorage.getItem(nsKey));
+        if (verify && verify.__rc_passthrough && RCCrypto.sha256Hex(verify.raw) === origHash) {
+          _rawStorage.removeItem(k);
+          migratedKeys++;
+        }
+      } else {
+        const env = cryptoHandle.encrypt('ls', k, rawVal);
+        _rawStorage.setItem(nsKey, JSON.stringify(env));
+        const verifyEnv = JSON.parse(_rawStorage.getItem(nsKey));
+        const dec = cryptoHandle.decrypt('ls', k, verifyEnv);
+        if (RCCrypto.sha256Hex(dec) === origHash) {
+          _rawStorage.removeItem(k);
+          migratedKeys++;
+        }
+      }
+    }
+
+    for (let i = 0; i < legacy.dbs.length; i++) {
+      const dbName = legacy.dbs[i];
+      try {
+        await copyRawIdbToEncrypted(dbName, userId, cryptoHandle);
+        if (nativeIdbDelete) {
+          await new Promise(function (resolve) {
+            const req = nativeIdbDelete(dbName);
+            req.onsuccess = resolve;
+            req.onerror = resolve;
+            req.onblocked = resolve;
+          });
+        }
+        migratedDbs++;
+      } catch (_e) {
+        // Leave original DB intact if migration failed
+      }
+    }
+
+    // Refresh cache after migration if this user is currently unlocked
+    if (_userId === userId && _crypto) {
+      unlock(_crypto, _userId);
+    }
+
+    return { migratedKeys: migratedKeys, migratedDbs: migratedDbs };
+  }
+
+  // --- Export / Import / Wipe raw encrypted user data (never decrypted) ---
+
+  async function collectEncryptedUserData(userId) {
+    const prefix = lsPrefix(userId);
+    const localStorageOut = {};
+    const keys = listRawKeys();
+    for (let i = 0; i < keys.length; i++) {
+      const k = keys[i];
+      if (!k.startsWith(prefix)) continue;
+      localStorageOut[k.slice(prefix.length)] = _rawStorage.getItem(k);
+    }
+
+    const indexedDBOut = {};
+    if (nativeIdbDatabases && nativeIdbOpen) {
+      const dbPrefix = 'u:' + userId + ':';
+      let list = [];
+      try { list = await nativeIdbDatabases(); } catch (_e) { list = []; }
+      for (const info of list) {
+        if (!info || !info.name || !info.name.startsWith(dbPrefix)) continue;
+        const logicalDb = info.name.slice(dbPrefix.length);
+        try {
+          const db = await new Promise(function (resolve, reject) {
+            const req = nativeIdbOpen(info.name);
+            req.onsuccess = function () { resolve(req.result); };
+            req.onerror = function () { reject(req.error); };
+          });
+          const stores = [];
+          for (const sn of Array.from(db.objectStoreNames || [])) {
+            const tx = db.transaction(sn, 'readonly');
+            const os = tx.objectStore(sn);
+            const schema = {
+              name: sn,
+              keyPath: os.keyPath,
+              autoIncrement: os.autoIncrement,
+              indexes: Array.from(os.indexNames || []).map(function (ixn) {
+                const ix = os.index(ixn);
+                return { name: ixn, keyPath: ix.keyPath, unique: ix.unique, multiEntry: ix.multiEntry };
+              })
+            };
+            const records = await new Promise(function (resolve, reject) {
+              const out = [];
+              const cr = os.openCursor();
+              cr.onsuccess = function () {
+                const cur = cr.result;
+                if (!cur) { resolve(out); return; }
+                out.push({ key: os.keyPath ? undefined : cur.key, value: cur.value });
+                cur.continue();
+              };
+              cr.onerror = function () { reject(cr.error); };
+            });
+            stores.push({ schema: schema, records: records });
+          }
+          indexedDBOut[logicalDb] = { version: db.version, stores: stores };
+          db.close();
+        } catch (_e) { /* skip unreadable DB */ }
+      }
+    }
+
+    return { localStorage: localStorageOut, indexedDB: indexedDBOut };
+  }
+
+  async function writeEncryptedUserData(userId, data) {
+    const lsData = (data && data.localStorage && typeof data.localStorage === 'object') ? data.localStorage : {};
+    const idbData = (data && data.indexedDB && typeof data.indexedDB === 'object') ? data.indexedDB : {};
+    let importedKeys = 0;
+    let importedDbs = 0;
+
+    for (const logicalKey of Object.keys(lsData)) {
+      const val = lsData[logicalKey];
+      if (typeof val !== 'string') continue;
+      _rawStorage.setItem(namespacedLsKey(userId, logicalKey), val);
+      importedKeys++;
+    }
+
+    if (nativeIdbOpen) {
+      for (const logicalDb of Object.keys(idbData)) {
+        const dump = idbData[logicalDb];
+        if (!dump || !Array.isArray(dump.stores)) continue;
+        const nsDb = namespacedDbName(userId, logicalDb);
+        if (nativeIdbDelete) {
+          await new Promise(function (resolve) {
+            const dr = nativeIdbDelete(nsDb);
+            dr.onsuccess = resolve; dr.onerror = resolve; dr.onblocked = resolve;
+          });
+        }
+        const db = await new Promise(function (resolve, reject) {
+          const req = nativeIdbOpen(nsDb, dump.version || 1);
+          req.onupgradeneeded = function () {
+            const d = req.result;
+            for (const s of dump.stores) {
+              if (!d.objectStoreNames.contains(s.schema.name)) {
+                const os = d.createObjectStore(s.schema.name, {
+                  keyPath: s.schema.keyPath || undefined,
+                  autoIncrement: Boolean(s.schema.autoIncrement)
+                });
+                for (const ix of (s.schema.indexes || [])) {
+                  os.createIndex(ix.name, ix.keyPath, { unique: ix.unique, multiEntry: ix.multiEntry });
+                }
+              }
+            }
+          };
+          req.onsuccess = function () { resolve(req.result); };
+          req.onerror = function () { reject(req.error); };
+        });
+        try {
+          for (const s of dump.stores) {
+            await new Promise(function (resolve, reject) {
+              const tx = db.transaction(s.schema.name, 'readwrite');
+              const os = tx.objectStore(s.schema.name);
+              for (const rec of (s.records || [])) {
+                if (rec.key !== undefined) os.put(rec.value, rec.key);
+                else os.put(rec.value);
+              }
+              tx.oncomplete = resolve;
+              tx.onerror = function () { reject(tx.error); };
+            });
+          }
+          importedDbs++;
+        } finally {
+          db.close();
+        }
+      }
+    }
+
+    if (_userId === userId && _crypto) unlock(_crypto, _userId);
+    return { importedKeys: importedKeys, importedDbs: importedDbs };
+  }
+
+  async function wipeUserData(userId) {
+    const prefix = lsPrefix(userId);
+    const keys = listRawKeys();
+    let deletedKeys = 0;
+    for (let i = 0; i < keys.length; i++) {
+      if (keys[i].startsWith(prefix)) {
+        _rawStorage.removeItem(keys[i]);
+        deletedKeys++;
+      }
+    }
+    let deletedDbs = 0;
+    if (nativeIdbDatabases && nativeIdbDelete) {
+      const dbPrefix = 'u:' + userId + ':';
+      try {
+        const list = await nativeIdbDatabases();
+        for (const info of list) {
+          if (info && info.name && info.name.startsWith(dbPrefix)) {
+            await new Promise(function (resolve) {
+              const req = nativeIdbDelete(info.name);
+              req.onsuccess = resolve; req.onerror = resolve; req.onblocked = resolve;
+            });
+            deletedDbs++;
+          }
+        }
+      } catch (_e) { /* ignore */ }
+    }
+    if (_userId === userId) {
+      _cache.clear();
+    }
+    return { deletedKeys: deletedKeys, deletedDbs: deletedDbs };
+  }
+
+  return {
+    localStorage: {
+      getItem: lsGetItem,
+      setItem: lsSetItem,
+      removeItem: lsRemoveItem
+    },
+    idb: {
+      open: openManagedIdb,
+      deleteDatabase: deleteManagedIdb
+    },
+    isUnlocked,
+    setRawLocalStorage,
+    getRawLocalStorage,
+    unlock,
+    lock,
+    installShims,
+    detectLegacyPlaintext,
+    migrateLegacyData,
+    collectEncryptedUserData,
+    writeEncryptedUserData,
+    wipeUserData
+  };
+});

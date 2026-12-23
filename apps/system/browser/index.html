@@ -10,7 +10,8 @@
 			document.documentElement.classList.add("cli-mode");
 		}
 	</script>
-	<script src="./coi-serviceworker.js"></script>
+	<script src="../../system/auth/storage-bridge.js"></script>
+<script src="./coi-serviceworker.js"></script>
 	<link
 		rel="stylesheet"
 		href="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/css/xterm.css"
@@ -238,8 +239,9 @@
 
 		#v86-pane {
 			flex: 1;
+			flex-direction: column;
 			align-items: center;
-			justify-content: center;
+			justify-content: flex-start;
 			background: #05070a;
 			overflow: auto;
 			padding: 12px;
@@ -248,16 +250,29 @@
 
 		#v86-screen {
 			display: inline-block;
+			flex: 0 0 auto;
 			background: #000;
 			border: 1px solid var(--border);
 			border-radius: 4px;
 			padding: 8px;
 			box-shadow: 0 12px 36px rgba(0, 0, 0, 0.6);
+			user-select: text;
+			-webkit-user-select: text;
+		}
+
+		#v86-screen > div,
+		#v86-screen > div * {
+			user-select: text;
+			-webkit-user-select: text;
 		}
 
 		#v86-screen > div {
 			color: #e6edf3;
-			user-select: text;
+		}
+
+		#v86-screen > div ::selection {
+			background: rgba(76, 141, 255, 0.45);
+			color: #ffffff;
 		}
 
 		#v86-screen > canvas {
@@ -547,6 +562,94 @@
 			color: #8b949e;
 			font-size: 11.5px;
 		}
+
+		.cli-help-panel {
+			position: fixed;
+			inset: 12px;
+			z-index: 30;
+			display: flex;
+			flex-direction: column;
+			background: rgba(8, 12, 16, 0.96);
+			border: 1px solid #2b4a35;
+			border-radius: 6px;
+			box-shadow: 0 12px 36px rgba(0, 0, 0, 0.65);
+			font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+			font-size: 12.5px;
+			line-height: 1.45;
+			color: #e6edf3;
+			overflow: hidden;
+		}
+
+		.cli-help-header {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 10px;
+			padding: 8px 12px;
+			background: #0d1512;
+			border-bottom: 1px solid #2b4a35;
+			color: #33ff66;
+			font-weight: 600;
+		}
+
+		.cli-help-close {
+			background: #141a24;
+			color: #e6edf3;
+			border: 1px solid #3c485e;
+			border-radius: 3px;
+			padding: 2px 8px;
+			font-family: inherit;
+			font-size: 11.5px;
+			cursor: pointer;
+		}
+
+		.cli-help-close:hover {
+			background: #1f2838;
+		}
+
+		.cli-help-body {
+			flex: 1;
+			overflow-y: auto;
+			padding: 10px 14px;
+			white-space: pre-wrap;
+		}
+
+		.cli-help-section {
+			margin-bottom: 10px;
+		}
+
+		.cli-help-section:last-child {
+			margin-bottom: 0;
+		}
+
+		.cli-help-section-title {
+			color: #33ff66;
+			font-weight: 600;
+			margin-bottom: 3px;
+		}
+
+		.cli-help-row {
+			display: flex;
+			gap: 12px;
+		}
+
+		.cli-help-cmd {
+			min-width: 185px;
+			color: #7ee787;
+			flex-shrink: 0;
+		}
+
+		.cli-help-desc {
+			color: #c9d1d9;
+		}
+
+		.cli-help-footer {
+			padding: 6px 12px;
+			background: #0d1512;
+			border-top: 1px solid #2b4a35;
+			color: #8b949e;
+			font-size: 11.5px;
+		}
 	</style>
 </head>
 <body>
@@ -558,11 +661,7 @@
 					<span class="badge" id="engine-badge">v86 0.5.494</span>
 				</div>
 				<select id="profile-select" aria-label="VM Profile">
-					<option value="v86-linux">Linux (Buildroot · v86 — Works Local)</option>
-					<option value="v86-kolibri">KolibriOS Desktop (Graphical GUI · v86 — Works Local)</option>
-					<option value="v86-custom">Custom Local .ISO / .IMG File (v86)</option>
-					<option value="cheerpx-alpine">Alpine Linux Desktop (X11 / i3 · CheerpX — HTTPS/localhost)</option>
-					<option value="cheerpx-debian">Debian Bookworm (CLI · CheerpX — HTTPS/localhost)</option>
+					<option value="v86-linux">Linux (Buildroot · BusyBox 1.36.1 · v86)</option>
 				</select>
 				<div class="segmented hidden" id="view-controls" role="group" aria-label="View mode">
 					<button type="button" data-view="display">Display</button>
@@ -670,57 +769,10 @@
 		const PROFILES = {
 			"v86-linux": {
 				engine: "v86",
-				label: "Linux (Buildroot · v86)",
-				memory_size: 64 * 1024 * 1024,
+				label: "Linux (Buildroot · BusyBox 1.36.1 · v86)",
+				memory_size: 256 * 1024 * 1024,
 				vga_memory_size: 8 * 1024 * 1024,
-				cdrom: { url: "https://cdn.jsdelivr.net/gh/copy/images@master/linux.iso" },
-			},
-			"v86-kolibri": {
-				engine: "v86",
-				label: "KolibriOS Desktop (Graphical GUI · v86)",
-				memory_size: 64 * 1024 * 1024,
-				vga_memory_size: 8 * 1024 * 1024,
-				fda: { url: "https://cdn.jsdelivr.net/gh/copy/images@master/kolibri.img" },
-			},
-			"v86-custom": {
-				engine: "v86",
-				label: "Custom Local .ISO / .IMG File (v86)",
-				memory_size: 128 * 1024 * 1024,
-				vga_memory_size: 8 * 1024 * 1024,
-				custom: true,
-			},
-			"cheerpx-alpine": {
-				engine: "cheerpx",
-				label: "Alpine Linux Desktop (X11 / i3)",
-				diskImageUrl: "wss://disks.webvm.io/alpine_20251007.ext2",
-				cmd: "/sbin/init",
-				args: [],
-				opts: { uid: 0, gid: 0 },
-				needsDisplay: true,
-				cacheId: "wasm-browser-alpine-v1",
-			},
-			"cheerpx-debian": {
-				engine: "cheerpx",
-				label: "Debian Bookworm (CLI)",
-				diskImageUrl: "wss://disks.webvm.io/debian_bookworm_10122026.ext2",
-				cmd: "/bin/bash",
-				args: ["--login"],
-				opts: {
-					env: [
-						"HOME=/home/user",
-						"TERM=xterm",
-						"USER=user",
-						"SHELL=/bin/bash",
-						"EDITOR=vim",
-						"LANG=en_US.UTF-8",
-						"LC_ALL=C",
-					],
-					cwd: "/home/user",
-					uid: 1000,
-					gid: 1000,
-				},
-				needsDisplay: false,
-				cacheId: "wasm-browser-debian-v1",
+				cdrom: { url: "./linux.iso" },
 			},
 		};
 
@@ -831,81 +883,6 @@
 						["help", "Show this list of commands"],
 						["clear", "Clear the terminal screen"],
 						["exit", "Save VM snapshot to DB and shut down"],
-					],
-				},
-			],
-			"v86-kolibri": [
-				{
-					title: "Shell & Utilities (inside KolibriOS)",
-					items: [
-						["SHELL", "Open KolibriOS interactive command shell"],
-						["help", "Show KolibriOS shell commands (inside SHELL)"],
-						["ls / dir", "List files in current directory"],
-						["cd <dir>", "Change directory"],
-						["mkdir / rmdir", "Create or remove directory"],
-						["rm <file>", "Delete a file"],
-						["cp / mv", "Copy or move a file"],
-						["cat <file>", "Display text file contents"],
-						["echo <text>", "Print text to console"],
-						["ps", "List running threads/processes"],
-					],
-				},
-				{
-					title: "Built-in GUI Apps",
-					items: [
-						["KFM / Eolite", "File manager"],
-						["TINYPAD", "Text editor"],
-						["CPU / Task Manager", "Process and CPU monitor"],
-						["CALC", "Calculator"],
-						["SYSPANEL", "System settings and panel"],
-					],
-				},
-				{
-					title: "VM Controls",
-					items: [
-						["help", "Show this list of commands"],
-						["exit", "Save VM snapshot to DB and shut down"],
-					],
-				},
-			],
-			"v86-custom": [
-				{
-					title: "Custom Disk Image",
-					items: [
-						["help", "Show this list of commands (or guest OS help)"],
-						["ls / dir", "List directory contents (OS-dependent)"],
-						["cd <dir>", "Change directory (OS-dependent)"],
-						["cat / type <file>", "Print file contents (OS-dependent)"],
-						["exit", "Save VM snapshot to DB and shut down"],
-					],
-				},
-			],
-			"cheerpx-alpine": [
-				{
-					title: "Alpine Linux (BusyBox / apk)",
-					items: [
-						["ls / cd / pwd", "Navigate the filesystem"],
-						["cat / less / vi", "View and edit files"],
-						["apk update && add", "Install Alpine packages"],
-						["ps / top / kill", "Manage running processes"],
-						["df -h / free -m", "Check disk and memory usage"],
-						["help", "Show this list of commands"],
-						["exit", "Exit the shell / stop VM"],
-					],
-				},
-			],
-			"cheerpx-debian": [
-				{
-					title: "Debian Bookworm (bash / apt)",
-					items: [
-						["ls / cd / pwd", "Navigate the filesystem"],
-						["cat / less / vim", "View and edit files"],
-						["apt update && install", "Install Debian packages"],
-						["ps / top / kill", "Manage running processes"],
-						["df -h / free -m", "Check disk and memory usage"],
-						["man <cmd>", "Open manual page for a command"],
-						["help", "Show bash built-in or VM commands"],
-						["exit", "Exit the shell / stop VM"],
 					],
 				},
 			],
@@ -1161,6 +1138,8 @@
 				bios: { url: V86_SEABIOS_URL },
 				vga_bios: { url: V86_VGABIOS_URL },
 				disable_speaker: window.location.protocol === "file:",
+				disable_mouse: CLI_MODE || !profile.custom,
+				network_relay_url: "fetch",
 				autostart: true,
 			};
 
@@ -1262,7 +1241,7 @@
 					return;
 				}
 				setVmState("Running (v86)", "ok");
-				captureMouseBtn.disabled = false;
+				captureMouseBtn.disabled = Boolean(config.disable_mouse);
 				cadBtn.disabled = false;
 				stopBtn.classList.remove("hidden");
 				v86Screen.focus();
@@ -1307,6 +1286,7 @@
 			term = new TerminalCtor({
 				cursorBlink: true,
 				convertEol: true,
+				scrollback: 10000,
 				fontFamily: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
 				fontSize: 13,
 				theme: {
@@ -1565,6 +1545,10 @@
 		}
 
 		v86Pane.addEventListener("click", () => {
+			const sel = window.getSelection && window.getSelection();
+			if (sel && sel.toString().length > 0) {
+				return;
+			}
 			v86Screen.focus();
 		});
 
@@ -1746,6 +1730,21 @@
 			setVmState("Stopped", "");
 			notifyParentVmExit(stateBytes);
 		}
+
+		window.addEventListener(
+			"keydown",
+			(e) => {
+				if (!v86Emulator || !(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== "c") {
+					return;
+				}
+				const sel = window.getSelection && window.getSelection();
+				if (sel && sel.toString().length > 0) {
+					e.stopPropagation();
+					e.stopImmediatePropagation();
+				}
+			},
+			true
+		);
 
 		if (CLI_MODE) {
 			window.addEventListener(

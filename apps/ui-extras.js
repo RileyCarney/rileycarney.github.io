@@ -58,6 +58,7 @@
     if (label !== 'Logout' && !(label === 'Exit' && a.closest('#taskbar-shell-menu'))) return;
     e.preventDefault();
     ov.classList.add('is-on');
+    document.body.classList.add('rc-auth-screen-open');
     log.textContent = '';
     lines.forEach(function (t, i) {
       setTimeout(function () {

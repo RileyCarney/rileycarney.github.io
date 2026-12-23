@@ -1,3 +1,8 @@
+:root {
+  --term-bg: #000000;
+  --term-fg: #e6edf3;
+}
+
 *,
 *::before,
 *::after {
@@ -9,8 +14,8 @@ body {
   margin: 0;
   padding: 0;
   height: 100%;
-  background: #000000;
-  color: #e6edf3;
+  background: var(--term-bg);
+  color: var(--term-fg);
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
   font-size: 13px;
   line-height: 1.42;
@@ -23,6 +28,8 @@ body {
   padding: 10px 12px;
   overflow-y: auto;
   cursor: text;
+  background: var(--term-bg);
+  color: var(--term-fg);
 }
 
 .term-shell::-webkit-scrollbar {
