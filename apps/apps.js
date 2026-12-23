@@ -3507,11 +3507,57 @@
       iframe.className = 'app-win-iframe';
       iframe.title = app.title;
       iframe.loading = 'eager';
+      const winLoader = document.createElement('div');
+      winLoader.className = 'app-win-loader';
+      winLoader.setAttribute('role', 'status');
+      winLoader.setAttribute('aria-live', 'polite');
+      winLoader.setAttribute('aria-label', 'Loading ' + app.title);
+      const winLoaderRing = document.createElement('div');
+      winLoaderRing.className = 'app-win-loader-ring';
+      const winLoaderLogo = document.createElement('div');
+      winLoaderLogo.className = 'app-win-loader-logo';
+      const winLoaderImg = document.createElement('img');
+      winLoaderImg.src = '../assets/LogoReduced.jpg';
+      winLoaderImg.alt = '';
+      winLoaderImg.width = 84;
+      winLoaderImg.height = 84;
+      winLoaderImg.decoding = 'async';
+      winLoaderLogo.appendChild(winLoaderImg);
+      winLoaderRing.appendChild(winLoaderLogo);
+      const winLoaderTxt = document.createElement('span');
+      winLoaderTxt.className = 'app-win-loader-txt';
+      winLoaderTxt.textContent = 'Loading…';
+      winLoader.appendChild(winLoaderRing);
+      winLoader.appendChild(winLoaderTxt);
+      let winLoaderClosed = false;
+      const hideWinLoader = function (delay) {
+        if (winLoaderClosed) return;
+        winLoaderClosed = true;
+        window.setTimeout(function () {
+          winLoader.classList.add('is-done');
+          window.setTimeout(function () {
+            if (winLoader.parentNode) winLoader.parentNode.removeChild(winLoader);
+          }, 260);
+        }, delay);
+      };
+      iframe.addEventListener('load', function () {
+        let hasInnerLoader = false;
+        try {
+          hasInnerLoader = Boolean(iframe.contentDocument && iframe.contentDocument.getElementById('app-loader'));
+        } catch (_ignore) {
+          hasInnerLoader = false;
+        }
+        hideWinLoader(hasInnerLoader ? 0 : 500);
+      }, { once: true });
+      window.setTimeout(function () {
+        hideWinLoader(0);
+      }, 4000);
       bindIframeStatsListeners(iframe, function () { return app.slug; });
       if (!opts.pushUpFrom) {
         mountIframeForApp(iframe, app, winSessionHolder, { urlOverride: opts.urlOverride });
       }
       well.appendChild(iframe);
+      well.appendChild(winLoader);
       body.appendChild(well);
     }
 
