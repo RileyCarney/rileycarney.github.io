@@ -1,29 +1,42 @@
 /* ==========================================================================
    apps/system/crypto/vault-core.js
-   Generic post-quantum hybrid Vault v2 core shared by To-Do and the
+   Generic post-quantum hybrid Vault core shared by To-Do and the
    desktop hub profile system:
-     ML-KEM-512 (NIST FIPS 203) + PBKDF2-HMAC-SHA256 + AES-256-GCM
+     Vault v3 (default): ML-KEM-512 (NIST FIPS 203) + Argon2id (64 MiB, t=3, p=1) + AES-256-GCM
+     Vault v2 (legacy read/upgrade): ML-KEM-512 + PBKDF2-HMAC-SHA256 + AES-256-GCM
    Single source of truth — do not fork crypto logic.
    ========================================================================== */
 (function (root, factory) {
   'use strict';
   const rcc = (root && root.RCCrypto) || (typeof require === 'function' ? require('./rccrypto.js') : null);
   const kem = (root && root.MLKEM512) || (typeof require === 'function' ? require('./mlkem512.js') : null);
+  const a2 = (root && root.Argon2id) || (typeof require === 'function' ? require('./argon2id.js') : null);
   if (!rcc) throw new Error('RCCrypto must be loaded before vault-core.js');
   if (!kem) throw new Error('MLKEM512 must be loaded before vault-core.js');
-  const api = factory(rcc, kem);
+  if (!a2) throw new Error('Argon2id must be loaded before vault-core.js');
+  const api = factory(rcc, kem, a2);
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = api;
   }
   if (root) {
     root.RCVaultCore = api;
   }
-})(typeof window !== 'undefined' ? window : globalThis, function (RCCrypto, MLKEM512) {
+})(typeof window !== 'undefined' ? window : globalThis, function (RCCrypto, MLKEM512, Argon2id) {
   'use strict';
 
+  const VAULT_SCHEME_V3 = 'ML-KEM-512+Argon2id+AES-256-GCM';
   const VAULT_SCHEME_V2 = 'ML-KEM-512+PBKDF2-HMAC-SHA256+AES-256-GCM';
   const VAULT_ALG_V2 = 'ML-KEM-512+AES-256-GCM';
   const VAULT_ALG_CHUNKED_V2 = 'ML-KEM-512+AES-256-GCM+CHUNKED';
+  const KDF_ARGON2ID = 'Argon2id';
+  const KDF_PBKDF2 = 'PBKDF2-HMAC-SHA256';
+  const DEFAULT_ARGON2_PARAMS = Object.freeze({ m: 65536, t: 3, p: 1, v: 19 });
+  const MIN_ARGON2_MEMORY = 19456; // 19 MiB (OWASP minimum)
+  const MAX_ARGON2_MEMORY = 262144; // 256 MiB
+  const MIN_ARGON2_TIME = 1;
+  const MAX_ARGON2_TIME = 10;
+  const MIN_ARGON2_PARALLELISM = 1;
+  const MAX_ARGON2_PARALLELISM = 4;
   const DEFAULT_TODO_ITERATIONS = 100000;
   const DEFAULT_PROFILE_ITERATIONS = 600000;
   const MIN_ITERATIONS = 100000;
@@ -54,6 +67,82 @@
     }
   }
 
+  function validateArgon2Params(params, requireVersion) {
+    if (!params || typeof params !== 'object') {
+      throw new Error('Vault Argon2id parameters are missing.');
+    }
+    const m = params.m;
+    const t = params.t;
+    const p = params.p;
+    const v = params.v != null ? params.v : (requireVersion ? undefined : 19);
+    if (!Number.isInteger(m) || m < MIN_ARGON2_MEMORY || m > MAX_ARGON2_MEMORY) {
+      throw new Error('Vault Argon2id memory parameter is out of bounds.');
+    }
+    if (!Number.isInteger(t) || t < MIN_ARGON2_TIME || t > MAX_ARGON2_TIME) {
+      throw new Error('Vault Argon2id time parameter is out of bounds.');
+    }
+    if (!Number.isInteger(p) || p < MIN_ARGON2_PARALLELISM || p > MAX_ARGON2_PARALLELISM) {
+      throw new Error('Vault Argon2id parallelism parameter is out of bounds.');
+    }
+    if (v !== 19) {
+      throw new Error('Vault Argon2id version is unsupported.');
+    }
+    return { m: m, t: t, p: p, v: 19 };
+  }
+
+  function validateVaultKdf(vault) {
+    if (!vault || typeof vault !== 'object') {
+      throw new Error('Encrypted vault is not configured.');
+    }
+    if (vault.kdf === KDF_ARGON2ID || vault.version === 3) {
+      if (vault.kdf !== KDF_ARGON2ID) {
+        throw new Error('Vault v3 KDF mismatch.');
+      }
+      return { kdf: KDF_ARGON2ID, argon2: validateArgon2Params(vault.argon2, true) };
+    }
+    if (vault.kdf === KDF_PBKDF2 || (!vault.kdf && vault.iterations != null)) {
+      validateIterations(vault.iterations);
+      return { kdf: KDF_PBKDF2, iterations: vault.iterations };
+    }
+    throw new Error('Unsupported vault KDF: ' + String(vault.kdf));
+  }
+
+  function needsKdfUpgrade(vault, targetParams) {
+    if (!vault || typeof vault !== 'object') return false;
+    const target = validateArgon2Params(targetParams || DEFAULT_ARGON2_PARAMS, false);
+    if (vault.kdf !== KDF_ARGON2ID || vault.version < 3) return true;
+    try {
+      const a = validateArgon2Params(vault.argon2, true);
+      return a.m < target.m || a.t < target.t;
+    } catch (_e) {
+      return true;
+    }
+  }
+
+  function normalizeKdfSpec(kdfOrIterations) {
+    if (typeof kdfOrIterations === 'number') {
+      validateIterations(kdfOrIterations);
+      return { kdf: KDF_PBKDF2, iterations: kdfOrIterations };
+    }
+    if (kdfOrIterations && typeof kdfOrIterations === 'object') {
+      if (kdfOrIterations.kdf === KDF_ARGON2ID) {
+        return { kdf: KDF_ARGON2ID, argon2: validateArgon2Params(kdfOrIterations.argon2 || DEFAULT_ARGON2_PARAMS, false) };
+      }
+      if (kdfOrIterations.kdf === KDF_PBKDF2) {
+        validateIterations(kdfOrIterations.iterations);
+        return { kdf: KDF_PBKDF2, iterations: kdfOrIterations.iterations };
+      }
+      throw new Error('Unsupported KDF specification.');
+    }
+    return { kdf: KDF_ARGON2ID, argon2: validateArgon2Params(DEFAULT_ARGON2_PARAMS, false) };
+  }
+
+  function makeVaultV3Aad(argon2, saltB64, field) {
+    return RCCrypto.utf8Encode(
+      'vault-v3|Argon2id|' + argon2.m + '|' + argon2.t + '|' + argon2.p + '|' + argon2.v + '|' + saltB64 + '|' + field
+    );
+  }
+
   function toAadBytes(aad) {
     if (aad == null) return new Uint8Array(0);
     if (aad instanceof Uint8Array) return aad;
@@ -65,31 +154,91 @@
     return RCCrypto.utf8Encode(String(input));
   }
 
-  function deriveKek(password, saltBytes, iterations) {
+  function deriveKekArgon2Sync(password, saltBytes, argon2, opts) {
+    const o = opts || {};
+    const nodeCrypto = getNodeCrypto();
+    if (!o.forcePureJs && nodeCrypto && typeof nodeCrypto.argon2Sync === 'function') {
+      const buf = nodeCrypto.argon2Sync('argon2id', {
+        message: password,
+        nonce: saltBytes,
+        memory: argon2.m,
+        passes: argon2.t,
+        parallelism: argon2.p,
+        tagLength: 32
+      });
+      return new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength).slice();
+    }
+    return Argon2id.hash({
+      password: password,
+      salt: saltBytes,
+      m: argon2.m,
+      t: argon2.t,
+      p: argon2.p,
+      tagLength: 32
+    });
+  }
+
+  function deriveKek(password, saltBytes, kdfOrIterations, options) {
     if (typeof password !== 'string' || !password) {
       throw new Error('Please enter your password.');
     }
-    validateIterations(iterations);
     if (!(saltBytes instanceof Uint8Array) || saltBytes.length !== 16) {
       throw new Error('Vault salt is invalid.');
     }
+    const spec = normalizeKdfSpec(kdfOrIterations);
+    if (spec.kdf === KDF_ARGON2ID) {
+      return deriveKekArgon2Sync(password, saltBytes, spec.argon2, options);
+    }
     const nodeCrypto = getNodeCrypto();
     if (nodeCrypto && typeof nodeCrypto.pbkdf2Sync === 'function') {
-      const buf = nodeCrypto.pbkdf2Sync(password, saltBytes, iterations, 32, 'sha256');
+      const buf = nodeCrypto.pbkdf2Sync(password, saltBytes, spec.iterations, 32, 'sha256');
       return new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength).slice();
     }
-    return RCCrypto.pbkdf2Sha256(password, saltBytes, iterations, 32);
+    return RCCrypto.pbkdf2Sha256(password, saltBytes, spec.iterations, 32);
   }
 
-  async function deriveKekAsync(password, saltBytes, iterations, options) {
+  async function deriveKekAsync(password, saltBytes, kdfOrIterations, options) {
     if (typeof password !== 'string' || !password) {
       throw new Error('Please enter your password.');
     }
-    validateIterations(iterations);
     if (!(saltBytes instanceof Uint8Array) || saltBytes.length !== 16) {
       throw new Error('Vault salt is invalid.');
     }
     const opts = options || {};
+    const spec = normalizeKdfSpec(kdfOrIterations);
+
+    if (spec.kdf === KDF_ARGON2ID) {
+      if (opts.workerUrl && typeof Worker !== 'undefined' && !opts.forcePureJs) {
+        try {
+          return await deriveKekViaWorker(password, saltBytes, spec, opts.workerUrl);
+        } catch (_e) {
+          // Fall through to Node native / pure JS
+        }
+      }
+      const nodeCrypto = getNodeCrypto();
+      if (!opts.forcePureJs && nodeCrypto && typeof nodeCrypto.argon2 === 'function') {
+        try {
+          const buf = await new Promise(function (resolve, reject) {
+            nodeCrypto.argon2('argon2id', {
+              message: password,
+              nonce: saltBytes,
+              memory: spec.argon2.m,
+              passes: spec.argon2.t,
+              parallelism: spec.argon2.p,
+              tagLength: 32
+            }, function (err, derivedKey) {
+              if (err) reject(err);
+              else resolve(derivedKey);
+            });
+          });
+          return new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength).slice();
+        } catch (_e) {
+          // Fall through to sync
+        }
+      }
+      return deriveKekArgon2Sync(password, saltBytes, spec.argon2, opts);
+    }
+
     const subtle = getSubtle();
     if (subtle && !opts.forceWorker && !opts.forcePureJs) {
       try {
@@ -101,7 +250,7 @@
           ['deriveBits']
         );
         const bits = await subtle.deriveBits(
-          { name: 'PBKDF2', salt: saltBytes, iterations: iterations, hash: 'SHA-256' },
+          { name: 'PBKDF2', salt: saltBytes, iterations: spec.iterations, hash: 'SHA-256' },
           keyMaterial,
           256
         );
@@ -112,15 +261,15 @@
     }
     if (opts.workerUrl && typeof Worker !== 'undefined' && !opts.forcePureJs) {
       try {
-        return await deriveKekViaWorker(password, saltBytes, iterations, opts.workerUrl);
+        return await deriveKekViaWorker(password, saltBytes, spec, opts.workerUrl);
       } catch (_e) {
         // Fall through to sync fallback
       }
     }
-    return deriveKek(password, saltBytes, iterations);
+    return deriveKek(password, saltBytes, spec, opts);
   }
 
-  function deriveKekViaWorker(password, saltBytes, iterations, workerUrl) {
+  function deriveKekViaWorker(password, saltBytes, spec, workerUrl) {
     return new Promise(function (resolve, reject) {
       let worker = null;
       try {
@@ -135,19 +284,25 @@
         if (data && data.ok && data.key) {
           resolve(new Uint8Array(data.key));
         } else {
-          reject(new Error((data && data.error) || 'PBKDF2 worker failed.'));
+          reject(new Error((data && data.error) || 'KDF worker failed.'));
         }
       };
       worker.onerror = function (err) {
         worker.terminate();
-        reject(err && err.message ? new Error(err.message) : new Error('PBKDF2 worker error.'));
+        reject(err && err.message ? new Error(err.message) : new Error('KDF worker error.'));
       };
-      worker.postMessage({
+      const payload = {
+        kdf: spec.kdf,
         password: password,
         salt: saltBytes.slice().buffer,
-        iterations: iterations,
         keyLen: 32
-      });
+      };
+      if (spec.kdf === KDF_ARGON2ID) {
+        payload.argon2 = { m: spec.argon2.m, t: spec.argon2.t, p: spec.argon2.p, v: spec.argon2.v };
+      } else {
+        payload.iterations = spec.iterations;
+      }
+      worker.postMessage(payload);
     });
   }
 
@@ -157,7 +312,7 @@
     return {
       version: 2,
       scheme: VAULT_SCHEME_V2,
-      kdf: 'PBKDF2-HMAC-SHA256',
+      kdf: KDF_PBKDF2,
       iterations: iterations,
       salt: RCCrypto.b64urlEncode(salt),
       ek: RCCrypto.b64urlEncode(ek),
@@ -166,16 +321,62 @@
     };
   }
 
+  function buildVaultRecordV3FromKek(kek, salt, argon2, ek, dk, sentinel) {
+    const saltB64 = RCCrypto.b64urlEncode(salt);
+    const vEnc = RCCrypto.aes256GcmEncrypt(
+      kek,
+      RCCrypto.utf8Encode(sentinel),
+      null,
+      makeVaultV3Aad(argon2, saltB64, 'verifier')
+    );
+    const dkEnc = RCCrypto.aes256GcmEncrypt(
+      kek,
+      RCCrypto.utf8Encode(RCCrypto.b64urlEncode(dk)),
+      null,
+      makeVaultV3Aad(argon2, saltB64, 'wrapped_dk')
+    );
+    return {
+      version: 3,
+      scheme: VAULT_SCHEME_V3,
+      kdf: KDF_ARGON2ID,
+      argon2: { m: argon2.m, t: argon2.t, p: argon2.p, v: 19 },
+      salt: saltB64,
+      ek: RCCrypto.b64urlEncode(ek),
+      wrapped_dk: {
+        iv: RCCrypto.b64urlEncode(dkEnc.iv),
+        tag: RCCrypto.b64urlEncode(dkEnc.tag),
+        ciphertext: RCCrypto.b64urlEncode(dkEnc.ciphertext)
+      },
+      verifier: {
+        iv: RCCrypto.b64urlEncode(vEnc.iv),
+        tag: RCCrypto.b64urlEncode(vEnc.tag),
+        ciphertext: RCCrypto.b64urlEncode(vEnc.ciphertext)
+      }
+    };
+  }
+
+  function resolveCreateSpec(p) {
+    if (p.kdf === KDF_PBKDF2) {
+      const iterations = p.iterations != null ? p.iterations : DEFAULT_PROFILE_ITERATIONS;
+      validateIterations(iterations);
+      return { kdf: KDF_PBKDF2, iterations: iterations };
+    }
+    const argon2 = validateArgon2Params(p.argon2 || DEFAULT_ARGON2_PARAMS, false);
+    return { kdf: KDF_ARGON2ID, argon2: argon2 };
+  }
+
   function createVaultRecord(params) {
     const p = params || {};
-    const iterations = p.iterations != null ? p.iterations : DEFAULT_PROFILE_ITERATIONS;
-    validateIterations(iterations);
+    const spec = resolveCreateSpec(p);
     const sentinel = String(p.sentinel || '');
     if (!sentinel) throw new Error('Vault sentinel is required.');
     const salt = p.salt instanceof Uint8Array ? p.salt : RCCrypto.randomBytes(16);
-    const kek = deriveKek(p.password, salt, iterations);
+    const kek = deriveKek(p.password, salt, spec, p.kdfOptions);
     try {
-      return buildVaultRecordFromKek(kek, salt, iterations, p.ek, p.dk, sentinel);
+      if (spec.kdf === KDF_ARGON2ID) {
+        return buildVaultRecordV3FromKek(kek, salt, spec.argon2, p.ek, p.dk, sentinel);
+      }
+      return buildVaultRecordFromKek(kek, salt, spec.iterations, p.ek, p.dk, sentinel);
     } finally {
       kek.fill(0);
     }
@@ -183,37 +384,88 @@
 
   async function createVaultRecordAsync(params) {
     const p = params || {};
-    const iterations = p.iterations != null ? p.iterations : DEFAULT_PROFILE_ITERATIONS;
-    validateIterations(iterations);
+    const spec = resolveCreateSpec(p);
     const sentinel = String(p.sentinel || '');
     if (!sentinel) throw new Error('Vault sentinel is required.');
     const salt = p.salt instanceof Uint8Array ? p.salt : RCCrypto.randomBytes(16);
-    const kek = await deriveKekAsync(p.password, salt, iterations, p.kdfOptions);
+    const kek = await deriveKekAsync(p.password, salt, spec, p.kdfOptions);
     try {
-      return buildVaultRecordFromKek(kek, salt, iterations, p.ek, p.dk, sentinel);
+      if (spec.kdf === KDF_ARGON2ID) {
+        return buildVaultRecordV3FromKek(kek, salt, spec.argon2, p.ek, p.dk, sentinel);
+      }
+      return buildVaultRecordFromKek(kek, salt, spec.iterations, p.ek, p.dk, sentinel);
     } finally {
       kek.fill(0);
     }
   }
 
+  function isGcmFieldObj(field) {
+    return Boolean(
+      field &&
+      typeof field === 'object' &&
+      typeof field.iv === 'string' &&
+      typeof field.tag === 'string' &&
+      typeof field.ciphertext === 'string'
+    );
+  }
+
   function unwrapWithKek(kek, vault, sentinel) {
     let dk = null;
     let ek = null;
+    const isV3 = vault.version === 3 || vault.kdf === KDF_ARGON2ID;
     try {
       let decryptedSentinel;
-      try {
-        decryptedSentinel = RCCrypto.decryptText(kek, vault.verifier);
-      } catch (_e) {
-        throw new Error('Incorrect password.');
+      if (isV3) {
+        if (!isGcmFieldObj(vault.verifier)) {
+          throw new Error('Vault v3 verifier is malformed.');
+        }
+        try {
+          const aad = makeVaultV3Aad(vault.argon2, vault.salt, 'verifier');
+          const pt = RCCrypto.aes256GcmDecrypt(
+            kek,
+            RCCrypto.b64urlDecode(vault.verifier.iv),
+            RCCrypto.b64urlDecode(vault.verifier.ciphertext),
+            RCCrypto.b64urlDecode(vault.verifier.tag),
+            aad
+          );
+          decryptedSentinel = RCCrypto.utf8Decode(pt);
+        } catch (_e) {
+          throw new Error('Incorrect password.');
+        }
+      } else {
+        try {
+          decryptedSentinel = RCCrypto.decryptText(kek, vault.verifier);
+        } catch (_e) {
+          throw new Error('Incorrect password.');
+        }
       }
       if (decryptedSentinel !== sentinel) {
         throw new Error('Incorrect password.');
       }
-      if (typeof vault.ek !== 'string' || typeof vault.wrapped_dk !== 'string') {
-        throw new Error('Vault v2 key material is missing or corrupted.');
+      if (typeof vault.ek !== 'string' || !vault.wrapped_dk) {
+        throw new Error('Vault key material is missing or corrupted.');
       }
       try {
-        const dkB64 = RCCrypto.decryptText(kek, vault.wrapped_dk);
+        let dkB64;
+        if (isV3) {
+          if (!isGcmFieldObj(vault.wrapped_dk)) {
+            throw new Error('Vault v3 wrapped key is malformed.');
+          }
+          const dkAad = makeVaultV3Aad(vault.argon2, vault.salt, 'wrapped_dk');
+          const dkPt = RCCrypto.aes256GcmDecrypt(
+            kek,
+            RCCrypto.b64urlDecode(vault.wrapped_dk.iv),
+            RCCrypto.b64urlDecode(vault.wrapped_dk.ciphertext),
+            RCCrypto.b64urlDecode(vault.wrapped_dk.tag),
+            dkAad
+          );
+          dkB64 = RCCrypto.utf8Decode(dkPt);
+        } else {
+          if (typeof vault.wrapped_dk !== 'string') {
+            throw new Error('Vault v2 key material is missing or corrupted.');
+          }
+          dkB64 = RCCrypto.decryptText(kek, vault.wrapped_dk);
+        }
         dk = RCCrypto.b64urlDecode(dkB64);
         ek = RCCrypto.b64urlDecode(vault.ek);
       } catch (_e) {
@@ -236,11 +488,12 @@
     const p = params || {};
     const vault = p.vault;
     const sentinel = String(p.sentinel || '');
-    if (!vault || !vault.salt || !vault.verifier || !vault.iterations) {
+    if (!vault || !vault.salt || !vault.verifier) {
       throw new Error('Encrypted vault is not configured.');
     }
+    const spec = validateVaultKdf(vault);
     const salt = RCCrypto.b64urlDecode(vault.salt);
-    const kek = deriveKek(p.password, salt, vault.iterations);
+    const kek = deriveKek(p.password, salt, spec, p.kdfOptions);
     try {
       return unwrapWithKek(kek, vault, sentinel);
     } finally {
@@ -252,11 +505,12 @@
     const p = params || {};
     const vault = p.vault;
     const sentinel = String(p.sentinel || '');
-    if (!vault || !vault.salt || !vault.verifier || !vault.iterations) {
+    if (!vault || !vault.salt || !vault.verifier) {
       throw new Error('Encrypted vault is not configured.');
     }
+    const spec = validateVaultKdf(vault);
     const salt = RCCrypto.b64urlDecode(vault.salt);
-    const kek = await deriveKekAsync(p.password, salt, vault.iterations, p.kdfOptions);
+    const kek = await deriveKekAsync(p.password, salt, spec, p.kdfOptions);
     try {
       return unwrapWithKek(kek, vault, sentinel);
     } finally {
@@ -271,7 +525,10 @@
       ek: p.ek,
       dk: p.dk,
       sentinel: p.sentinel,
-      iterations: p.iterations != null ? p.iterations : DEFAULT_PROFILE_ITERATIONS
+      kdf: p.kdf || KDF_ARGON2ID,
+      argon2: p.argon2,
+      iterations: p.iterations,
+      kdfOptions: p.kdfOptions
     });
   }
 
@@ -282,7 +539,9 @@
       ek: p.ek,
       dk: p.dk,
       sentinel: p.sentinel,
-      iterations: p.iterations != null ? p.iterations : DEFAULT_PROFILE_ITERATIONS,
+      kdf: p.kdf || KDF_ARGON2ID,
+      argon2: p.argon2,
+      iterations: p.iterations,
       kdfOptions: p.kdfOptions
     });
   }
@@ -468,25 +727,40 @@
       ek.fill(0);
       dk.fill(0);
     }
-    // 3. PBKDF2-HMAC-SHA256 sanity check
+    // 3. Argon2id RFC 9106 §5.3 self-test
+    Argon2id.runSelfTest();
+    // 4. Legacy PBKDF2-HMAC-SHA256 sanity check
     const dkCheck = RCCrypto.pbkdf2Sha256('password', new Uint8Array(16), 1, 32);
     if (!(dkCheck instanceof Uint8Array) || dkCheck.length !== 32) {
       throw new Error('PBKDF2 self-test failed.');
     }
     dkCheck.fill(0);
-    return { ok: true, scheme: VAULT_SCHEME_V2, kem: 'ML-KEM-512', kdf: 'PBKDF2-HMAC-SHA256' };
+    return { ok: true, scheme: VAULT_SCHEME_V3, kem: 'ML-KEM-512', kdf: KDF_ARGON2ID };
   }
 
   return {
+    VAULT_SCHEME_V3,
     VAULT_SCHEME_V2,
     VAULT_ALG_V2,
     VAULT_ALG_CHUNKED_V2,
+    KDF_ARGON2ID,
+    KDF_PBKDF2,
+    DEFAULT_ARGON2_PARAMS,
+    MIN_ARGON2_MEMORY,
+    MAX_ARGON2_MEMORY,
+    MIN_ARGON2_TIME,
+    MAX_ARGON2_TIME,
+    MIN_ARGON2_PARALLELISM,
+    MAX_ARGON2_PARALLELISM,
     DEFAULT_TODO_ITERATIONS,
     DEFAULT_PROFILE_ITERATIONS,
     MIN_ITERATIONS,
     MAX_ITERATIONS,
     DEFAULT_CHUNK_SIZE,
     validateIterations,
+    validateArgon2Params,
+    validateVaultKdf,
+    needsKdfUpgrade,
     deriveKek,
     deriveKekAsync,
     createVaultRecord,

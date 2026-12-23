@@ -1,8 +1,8 @@
 /* ==========================================================================
    apps/system/auth/profiles.js
    Per-user profile registry (usernames, salts, verifiers, ML-KEM-512 ek,
-   PBKDF2-wrapped dk), exponential backoff, password change, deletion, and
-   encrypted .profile export/import bundle handling.
+   Argon2id-wrapped dk; legacy PBKDF2-HMAC-SHA256 read/upgrade), exponential
+   backoff, password change, deletion, and encrypted .profile export/import.
    ========================================================================== */
 (function (root, factory) {
   'use strict';
@@ -32,7 +32,7 @@
   const USERNAME_RE = /^[A-Za-z0-9._-]{3,32}$/;
   const MIN_PASSWORD_LEN = 8;
   const MAX_BACKOFF_MS = 60 * 1000;
-  const WORKER_URL = 'system/crypto/pbkdf2-worker.js';
+  const WORKER_URL = 'system/crypto/kdf-worker.js';
 
   function getRawStorage(override) {
     if (override) return override;
@@ -121,6 +121,11 @@
 
   function sanitizeProfileSummary(rec) {
     if (!rec) return null;
+    const vault = rec.vault || {};
+    const kdf = vault.kdf || RCVaultCore.KDF_ARGON2ID;
+    const argon2 = (vault.argon2 && typeof vault.argon2 === 'object')
+      ? { m: vault.argon2.m, t: vault.argon2.t, p: vault.argon2.p, v: vault.argon2.v }
+      : null;
     return {
       userId: rec.userId,
       username: rec.username,
@@ -128,8 +133,11 @@
       createdAt: rec.createdAt || null,
       lastExportAt: rec.lastExportAt || null,
       migrated_v1: Boolean(rec.migrated_v1),
-      iterations: (rec.vault && rec.vault.iterations) || RCVaultCore.DEFAULT_PROFILE_ITERATIONS,
-      scheme: (rec.vault && rec.vault.scheme) || RCVaultCore.VAULT_SCHEME_V2
+      version: vault.version || 3,
+      kdf: kdf,
+      argon2: argon2,
+      iterations: kdf === RCVaultCore.KDF_PBKDF2 ? (vault.iterations || RCVaultCore.DEFAULT_PROFILE_ITERATIONS) : null,
+      scheme: vault.scheme || RCVaultCore.VAULT_SCHEME_V3
     };
   }
 
@@ -211,7 +219,7 @@
     if (reg.profiles[u.username_lc]) {
       throw new Error('A profile with that username already exists.');
     }
-    const iterations = options.iterations != null ? options.iterations : RCVaultCore.DEFAULT_PROFILE_ITERATIONS;
+    const kdf = options.kdf || RCVaultCore.KDF_ARGON2ID;
     const { ek, dk } = MLKEM512.keyGen();
     try {
       const vault = await RCVaultCore.createVaultRecordAsync({
@@ -219,7 +227,11 @@
         ek: ek,
         dk: dk,
         sentinel: PROFILE_SENTINEL,
-        iterations: iterations,
+        kdf: kdf,
+        argon2: options.argon2 || RCVaultCore.DEFAULT_ARGON2_PARAMS,
+        iterations: kdf === RCVaultCore.KDF_PBKDF2
+          ? (options.iterations != null ? options.iterations : RCVaultCore.DEFAULT_PROFILE_ITERATIONS)
+          : undefined,
         kdfOptions: kdfOpts(options)
       });
       const rec = makeProfileRecord(u.username, u.username_lc, vault);
@@ -243,7 +255,7 @@
     if (reg.profiles[u.username_lc]) {
       throw new Error('A profile with that username already exists.');
     }
-    const iterations = options.iterations != null ? options.iterations : RCVaultCore.DEFAULT_PROFILE_ITERATIONS;
+    const kdf = options.kdf || RCVaultCore.KDF_ARGON2ID;
     const { ek, dk } = MLKEM512.keyGen();
     try {
       const vault = RCVaultCore.createVaultRecord({
@@ -251,7 +263,12 @@
         ek: ek,
         dk: dk,
         sentinel: PROFILE_SENTINEL,
-        iterations: iterations
+        kdf: kdf,
+        argon2: options.argon2 || RCVaultCore.DEFAULT_ARGON2_PARAMS,
+        iterations: kdf === RCVaultCore.KDF_PBKDF2
+          ? (options.iterations != null ? options.iterations : RCVaultCore.DEFAULT_PROFILE_ITERATIONS)
+          : undefined,
+        kdfOptions: options.kdfOptions
       });
       const rec = makeProfileRecord(u.username, u.username_lc, vault);
       reg.profiles[u.username_lc] = rec;
@@ -299,15 +316,16 @@
 
     clearBackoff(reg, username_lc, options.rawStorage);
 
-    // Transparently upgrade older iteration counts below DEFAULT_PROFILE_ITERATIONS on login
-    if (options.autoUpgradeKdf !== false && rec.vault && rec.vault.iterations < RCVaultCore.DEFAULT_PROFILE_ITERATIONS) {
+    // Transparently upgrade legacy PBKDF2 or weaker Argon2id records to DEFAULT_ARGON2_PARAMS on login
+    if (options.autoUpgradeKdf !== false && rec.vault && RCVaultCore.needsKdfUpgrade(rec.vault)) {
       try {
         rec.vault = await RCVaultCore.rewrapVaultKeyAsync({
           newPassword: password,
           ek: keys.ek,
           dk: keys.dk,
           sentinel: PROFILE_SENTINEL,
-          iterations: RCVaultCore.DEFAULT_PROFILE_ITERATIONS,
+          kdf: RCVaultCore.KDF_ARGON2ID,
+          argon2: RCVaultCore.DEFAULT_ARGON2_PARAMS,
           kdfOptions: kdfOpts(options)
         });
         reg.profiles[username_lc] = rec;
@@ -375,13 +393,13 @@
     const options = opts || {};
     const auth = await authenticateProfile(username, currentPassword, Object.assign({}, options, { autoUpgradeKdf: false }));
     try {
-      const iterations = options.iterations != null ? options.iterations : RCVaultCore.DEFAULT_PROFILE_ITERATIONS;
       const newVault = await RCVaultCore.rewrapVaultKeyAsync({
         newPassword: newPassword,
         ek: auth.ek,
         dk: auth.dk,
         sentinel: PROFILE_SENTINEL,
-        iterations: iterations,
+        kdf: RCVaultCore.KDF_ARGON2ID,
+        argon2: options.argon2 || RCVaultCore.DEFAULT_ARGON2_PARAMS,
         kdfOptions: kdfOpts(options)
       });
       const reg = readRegistry(options.rawStorage);
@@ -520,7 +538,7 @@
     if (!srcProfile || !srcProfile.vault || typeof srcProfile.username !== 'string') {
       throw new Error('Profile record inside file is malformed.');
     }
-    RCVaultCore.validateIterations(srcProfile.vault.iterations);
+    RCVaultCore.validateVaultKdf(srcProfile.vault);
 
     // Verify password unlocks the bundle BEFORE writing anything
     const keys = await RCVaultCore.verifyAndUnwrapVaultAsync({

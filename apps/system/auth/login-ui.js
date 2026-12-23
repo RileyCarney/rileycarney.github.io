@@ -149,7 +149,7 @@
     body.textContent = '';
 
     body.appendChild(el('p', 'rc-auth-subtitle',
-      'Profile "' + user.username + '" is ready and encrypted with ML-KEM-512 + PBKDF2-HMAC-SHA256 (600,000 iterations) + AES-256-GCM. ' +
+      'Profile "' + user.username + '" is ready and encrypted with ML-KEM-512 + Argon2id (64 MiB, t=3) + AES-256-GCM. ' +
       'Download an encrypted recovery file now in case you move devices or clear browser data.'
     ));
     body.appendChild(el('div', 'rc-auth-warning',
@@ -458,7 +458,9 @@
           submitBtn.disabled = true;
           backBtn.disabled = true;
           status.className = 'rc-auth-status';
-          status.textContent = 'Deriving key (PBKDF2-HMAC-SHA256)...';
+          status.textContent = prof.kdf === 'Argon2id'
+            ? 'Deriving key (Argon2id 64 MiB, t=3)...'
+            : 'Deriving key (PBKDF2 → upgrading to Argon2id)...';
           try {
             const user = await root.RCSession.login(prof.username, pw);
             pwInput.value = '';
@@ -578,7 +580,7 @@
 
         // Password
         const pField = el('div', 'rc-auth-field');
-        const pLabel = el('label', null, 'Password (min 8 characters)');
+        const pLabel = el('label', null, 'Password (min 8 chars; 4+ random words or 16+ chars recommended)');
         const pInput = document.createElement('input');
         pInput.type = 'password';
         pInput.id = 'rc-create-password';
@@ -693,7 +695,7 @@
           createBtn.disabled = true;
           backBtn.disabled = true;
           status.className = 'rc-auth-status';
-          status.textContent = 'Generating ML-KEM-512 keypair & deriving 600k PBKDF2 key...';
+          status.textContent = 'Generating ML-KEM-512 keypair & deriving Argon2id key (64 MiB, t=3)...';
           try {
             const user = await root.RCSession.createAndLogin(uname, pw1);
             pInput.value = '';
