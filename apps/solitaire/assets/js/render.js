@@ -11,6 +11,9 @@
   'use strict';
 
   const FOUNDATION_SUIT_ORDER = ['S', 'H', 'D', 'C'];
+  const DRAW_ANIM_DURATION_MS = 280;
+  const DRAW_ANIM_STAGGER_MS = 55;
+  let drawAnimTimerId = 0;
 
   function formatTime(totalSeconds) {
     const sec = Math.max(0, Math.floor(totalSeconds || 0));
@@ -145,7 +148,8 @@
       winMoves: document.getElementById('win-moves'),
       winTime: document.getElementById('win-time'),
       winMode: document.getElementById('win-mode'),
-      winBest: document.getElementById('win-best')
+      winBest: document.getElementById('win-best'),
+      animLayer: document.getElementById('anim-layer')
     };
   }
 
@@ -345,12 +349,111 @@
     if (refs.btnSettings) refs.btnSettings.setAttribute('aria-expanded', 'false');
   }
 
+  function clearDrawAnimations(refs) {
+    if (drawAnimTimerId) {
+      clearTimeout(drawAnimTimerId);
+      drawAnimTimerId = 0;
+    }
+    if (refs && refs.animLayer) {
+      refs.animLayer.textContent = '';
+    }
+    const pending = document.querySelectorAll('.card.is-draw-pending');
+    for (let i = 0; i < pending.length; i += 1) {
+      pending[i].classList.remove('is-draw-pending');
+    }
+  }
+
+  function animateDrawCards(refs, drawnCardIds) {
+    clearDrawAnimations(refs);
+    if (!refs || !refs.animLayer || !refs.stock || !refs.waste) return;
+    if (!Array.isArray(drawnCardIds) || drawnCardIds.length === 0) return;
+
+    if (
+      typeof window !== 'undefined' &&
+      window.matchMedia &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      return;
+    }
+
+    const stockRect = refs.stock.getBoundingClientRect();
+    const pendingEls = [];
+    let lastFlight = null;
+    let maxDelay = 0;
+
+    for (let i = 0; i < drawnCardIds.length; i += 1) {
+      const cardId = drawnCardIds[i];
+      const targetEl = refs.waste.querySelector('.card[data-card-id="' + cardId + '"]');
+      if (!targetEl) continue;
+
+      const targetRect = targetEl.getBoundingClientRect();
+      const delay = pendingEls.length * DRAW_ANIM_STAGGER_MS;
+      maxDelay = delay;
+
+      const flight = document.createElement('div');
+      flight.className = 'draw-flight';
+      flight.style.width = targetRect.width + 'px';
+      flight.style.height = targetRect.height + 'px';
+      flight.style.zIndex = String(pendingEls.length + 1);
+      flight.style.setProperty('--from-x', stockRect.left + 'px');
+      flight.style.setProperty('--from-y', stockRect.top + 'px');
+      flight.style.setProperty('--to-x', targetRect.left + 'px');
+      flight.style.setProperty('--to-y', targetRect.top + 'px');
+      flight.style.setProperty('--draw-duration', DRAW_ANIM_DURATION_MS + 'ms');
+      flight.style.setProperty('--draw-delay', delay + 'ms');
+
+      const flipper = document.createElement('div');
+      flipper.className = 'draw-flipper';
+
+      const back = document.createElement('div');
+      back.className = 'card card-back draw-face-back';
+
+      const front = targetEl.cloneNode(true);
+      front.removeAttribute('tabindex');
+      front.removeAttribute('role');
+      front.removeAttribute('data-card-id');
+      front.removeAttribute('data-zone');
+      front.removeAttribute('data-pile-index');
+      front.removeAttribute('data-card-index');
+      front.removeAttribute('data-fan');
+      front.classList.remove('card-interactive', 'shake', 'is-draw-pending');
+      front.classList.add('draw-face-front');
+
+      flipper.appendChild(back);
+      flipper.appendChild(front);
+      flight.appendChild(flipper);
+      refs.animLayer.appendChild(flight);
+
+      targetEl.classList.add('is-draw-pending');
+      pendingEls.push(targetEl);
+      lastFlight = flight;
+    }
+
+    if (pendingEls.length === 0) return;
+
+    let finished = false;
+    function finish() {
+      if (finished) return;
+      finished = true;
+      clearDrawAnimations(refs);
+    }
+
+    if (lastFlight) {
+      lastFlight.addEventListener('animationend', function (event) {
+        if (event.target === lastFlight) finish();
+      });
+    }
+    drawAnimTimerId = setTimeout(finish, maxDelay + DRAW_ANIM_DURATION_MS + 40);
+  }
+
   return {
     getRefs: getRefs,
     formatTime: formatTime,
     renderBoard: renderBoard,
     updateTableauLayout: updateTableauLayout,
     updateHud: updateHud,
+    animateDrawCards: animateDrawCards,
+    clearDrawAnimations: clearDrawAnimations,
     announce: announce,
     showWinModal: showWinModal,
     hideWinModal: hideWinModal,

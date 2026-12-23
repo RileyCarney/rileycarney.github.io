@@ -49,6 +49,7 @@
 
   function commitState(nextState, announcement) {
     if (!nextState) return false;
+    Render.clearDrawAnimations(refs);
     state = nextState;
     Render.renderBoard(refs, state);
     Storage.saveGame(state);
@@ -72,9 +73,17 @@
   function handleDraw() {
     if (autoCompleteId || Game.isWon(state)) return;
     const wasEmpty = state.stock.length === 0;
+    const drawLimit = state.drawCount === 3 ? 3 : 1;
+    const drawnCount = wasEmpty ? 0 : Math.min(drawLimit, state.stock.length);
     const next = Game.draw(state);
     if (!next) return;
+    const drawnIds = drawnCount > 0
+      ? next.waste.slice(-drawnCount).map(function (c) { return c.id; })
+      : [];
     commitState(next, wasEmpty ? 'Waste pile recycled to stock.' : 'Drew cards from stock.');
+    if (drawnIds.length > 0) {
+      Render.animateDrawCards(refs, drawnIds);
+    }
   }
 
   function handleMove(source, target) {
@@ -106,6 +115,7 @@
   function startNewGame(drawCount) {
     stopAutoComplete();
     stopTimer();
+    Render.clearDrawAnimations(refs);
     Render.hideWinModal(refs);
     const mode = drawCount === 3 || drawCount === 1 ? drawCount : state.drawCount;
     state = Game.createGame(mode);
