@@ -90,7 +90,7 @@ rileycarney.github.io/
     ├── ui-extras.js                         # Logout overlay, taskbar reorder & calendar popup
     ├── .Archive/is-it-true/                 # Archived truthiness quiz (excluded from hub)
     ├── calendar/                            # Calendar app & shared event storage
-    ├── system/                              # Embedded shell & browser/VM runtime
+    ├── system/                              # Embedded Unix/Windows CMD shell & browser/VM runtime
     ├── dashboard-design/                    # 100 Dashboard Designs explorer + llms.txt
     ├── general-design/                      # General Design explorer + llms.txt
     ├── icon-design/                         # 100 Icon Designs explorer + llms.txt
