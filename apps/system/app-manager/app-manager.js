@@ -780,9 +780,13 @@
       });
       const lockBtn = el('button', 'retro-btn retro-btn-sm', 'Lock');
       lockBtn.type = 'button';
-      lockBtn.addEventListener('click', function () {
+      lockBtn.addEventListener('click', async function () {
         session.lock('manual');
         if (!destroyed) renderProfile();
+        if (loginUI) {
+          await loginUI.showStartupLogin();
+          if (!destroyed) renderProfile();
+        }
       });
       const logoutBtn = el('button', 'retro-btn retro-btn-sm', 'Sign Out');
       logoutBtn.type = 'button';

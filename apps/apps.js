@@ -14818,6 +14818,7 @@
     });
     wireAuthButton('taskbar-auth-lock', function () {
       if (window.RCSession) window.RCSession.lock('manual');
+      if (window.RCLoginUI) window.RCLoginUI.showStartupLogin();
     });
     wireAuthButton('taskbar-auth-logout', function () {
       if (window.RCSession) window.RCSession.logout();
@@ -14827,6 +14828,7 @@
     });
     wireAuthButton('mobile-auth-lock', function () {
       if (window.RCSession) window.RCSession.lock('manual');
+      if (window.RCLoginUI) window.RCLoginUI.showStartupLogin();
     });
     wireAuthButton('mobile-auth-logout', function () {
       if (window.RCSession) window.RCSession.logout();
