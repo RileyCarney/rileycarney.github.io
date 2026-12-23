@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; object-src 'none'; media-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none';" />
   <meta name="referrer" content="no-referrer" />
-  <title>Icon UI Design — 100 Icon Design Styles Explorer</title>
-  <meta name="description" content="Single-file explorer of 100 distinct icon design styles across 10 categories and 16 interactive subjects, with live SVG rendering, Desktop & Mobile previews, and SKILL.md export." />
+  <title>Icon UI Design — 200 Icon Design Styles Explorer</title>
+  <meta name="description" content="Single-file explorer of 200 distinct icon design styles across 20 categories and 16 interactive subjects, with live SVG rendering, Desktop & Mobile previews, and SKILL.md export." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,700;1,400&family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Playfair+Display:ital,wght@0,600;0,800;1,500&family=Space+Grotesk:wght@500;700&family=Space+Mono:wght@400;700&family=VT323&display=swap" rel="stylesheet" />
@@ -1233,9 +1233,9 @@
   <div id="gallery-modal" role="dialog" aria-modal="true" aria-label="Browse All Icon Design Styles">
     <div class="gallery-inner">
       <div class="gallery-header">
-        <strong class="gallery-title" style="font-size:15px;">Browse 100 Icon Styles</strong>
+        <strong class="gallery-title" style="font-size:15px;">Browse 200 Icon Styles</strong>
         <input type="text" id="gallery-search" class="gallery-search" placeholder="Search by name, category, look, or subject..." />
-        <button class="chrome-btn chrome-btn-export" id="btn-download-all-skill" title="Download all 100 designs as a .zip of per-style SKILL.md folders"><span class="label-desktop">⬇ Download All as Skill</span><span class="label-mobile">⬇ Download skill.md</span></button>
+        <button class="chrome-btn chrome-btn-export" id="btn-download-all-skill" title="Download all 200 designs as a .zip of per-style SKILL.md folders"><span class="label-desktop">⬇ Download All as Skill</span><span class="label-mobile">⬇ Download skill.md</span></button>
         <button class="chrome-btn" id="btn-close-gallery"><span class="label-desktop">✕ Close <span class="chrome-kbd">Esc</span></span><span class="label-mobile">✕</span></button>
       </div>
       <div class="gallery-color-bar" id="gallery-color-bar">
@@ -1243,9 +1243,9 @@
         <select id="gallery-color-style" class="chrome-select gallery-color-select" aria-label="Select Color Style for All Designs"></select>
         <div class="gallery-color-swatches" id="gallery-color-swatches" role="group" aria-label="Customize Global Color Style Tokens"></div>
         <div class="gallery-color-actions">
-          <button type="button" class="chrome-btn chrome-btn-export" id="btn-apply-all-colors" title="Apply this color style to all 100 designs and their SKILL.md exports">Apply to All</button>
+          <button type="button" class="chrome-btn chrome-btn-export" id="btn-apply-all-colors" title="Apply this color style to all 200 designs and their SKILL.md exports">Apply to All</button>
           <button type="button" class="chrome-btn" id="btn-copy-current-all" title="Load the currently viewed design's colors into the global style bar">Use Current</button>
-          <button type="button" class="chrome-btn" id="btn-reset-all-colors" title="Restore original colors for all 100 designs">↺ Reset All</button>
+          <button type="button" class="chrome-btn" id="btn-reset-all-colors" title="Restore original colors for all 200 designs">↺ Reset All</button>
         </div>
       </div>
       <div class="gallery-cats" id="gallery-cats"></div>
@@ -1603,7 +1603,7 @@
     const SUBJECT_KEYS = Object.keys(SUBJECTS);
 
     /* ========================================================================
-       100 ICON DESIGN STYLES ACROSS 10 CATEGORIES (10 STYLES EACH)
+       200 ICON DESIGN STYLES ACROSS 20 CATEGORIES (10 STYLES EACH)
        Tuple format:
        [name, look, subject, shape, treatment, strokeWidth, finish, desc, themeOverride?]
        ======================================================================== */
@@ -1647,6 +1647,46 @@
       'Playful, Kawaii & Experimental': {
         bg: '#fdf4f8', surface: '#ffffff', text: '#261425', muted: '#7d5a79', border: '#e9c8df',
         fontHead: "'Space Grotesk', sans-serif", fontBody: "'Inter', sans-serif", radius: '18px', shadow: '0 8px 20px rgba(120,40,90,.1)'
+      },
+      'Luxury, Foil & Heraldry': {
+        bg: '#100d0a', surface: '#1a1510', text: '#f8f0df', muted: '#b8a581', border: '#6e5834',
+        fontHead: "'Cormorant Garamond', serif", fontBody: "'EB Garamond', serif", radius: '8px', shadow: '0 10px 26px rgba(0,0,0,.42)'
+      },
+      'Medical, Science & Telemetry': {
+        bg: '#07131d', surface: '#0d2030', text: '#e6f6ff', muted: '#7fb0cc', border: '#1e4e6e',
+        fontHead: "'IBM Plex Mono', monospace", fontBody: "'IBM Plex Sans', sans-serif", radius: '4px', shadow: '0 0 20px rgba(34,211,238,.12)'
+      },
+      'Architecture, Stone & Industrial': {
+        bg: '#e5e2dc', surface: '#f0ede7', text: '#1e1f22', muted: '#60636a', border: '#9c9ea4',
+        fontHead: "'Space Grotesk', sans-serif", fontBody: "'IBM Plex Sans', sans-serif", radius: '2px', shadow: '0 6px 16px rgba(24,25,28,.1)'
+      },
+      'Print, Postal & Archival': {
+        bg: '#f4ecde', surface: '#fcf8ef', text: '#231f1a', muted: '#6f6557', border: '#b8a992',
+        fontHead: "'Libre Baskerville', serif", fontBody: "'EB Garamond', serif", radius: '3px', shadow: '0 4px 12px rgba(42,31,16,.08)'
+      },
+      'Signage, Transit & Wayfinding': {
+        bg: '#12161c', surface: '#1b222c', text: '#f4f7fb', muted: '#98a6b8', border: '#3c4859',
+        fontHead: "'Inter', sans-serif", fontBody: "'IBM Plex Mono', monospace", radius: '6px', shadow: '0 6px 18px rgba(0,0,0,.28)'
+      },
+      'Gradient, Aurora & Fluid': {
+        bg: '#0b0c18', surface: '#14162a', text: '#f4f6ff', muted: '#9da5d1', border: '#353a66',
+        fontHead: "'Space Grotesk', sans-serif", fontBody: "'Inter', sans-serif", radius: '16px', shadow: '0 10px 28px rgba(99,102,241,.2)'
+      },
+      'Gaming, RPG & Tabletop': {
+        bg: '#14111b', surface: '#201b2c', text: '#f6effd', muted: '#a396bc', border: '#4e4268',
+        fontHead: "'Space Grotesk', sans-serif", fontBody: "'IBM Plex Mono', monospace", radius: '6px', shadow: '0 8px 22px rgba(0,0,0,.38)'
+      },
+      'Cultural, Folk & Heritage': {
+        bg: '#f5efe4', surface: '#fffbf4', text: '#241c15', muted: '#756454', border: '#c4ae92',
+        fontHead: "'Playfair Display', serif", fontBody: "'EB Garamond', serif", radius: '10px', shadow: '0 5px 14px rgba(36,28,21,.08)'
+      },
+      'Typography, Swiss & Micro-UI': {
+        bg: '#f8f8f6', surface: '#ffffff', text: '#111111', muted: '#63635f', border: '#111111',
+        fontHead: "'Space Grotesk', sans-serif", fontBody: "'IBM Plex Mono', monospace", radius: '2px', shadow: 'none'
+      },
+      'Experimental, Glitch & Optical': {
+        bg: '#090910', surface: '#12121f', text: '#f2f3ff', muted: '#9295bd', border: '#3b3d63',
+        fontHead: "'Space Mono', monospace", fontBody: "'IBM Plex Mono', monospace", radius: '4px', shadow: '0 0 24px rgba(236,72,153,.14)'
       }
     };
 
@@ -1770,6 +1810,126 @@
         ['Isometric Candy Toy', 'Candy Toy', 'home', 'squircle', 'clay', 2.3, 'Vinyl Toy', 'Saturated rounded vinyl-toy proportions bathed in cheerful sunlit highlights and soft bouncy depth.', { accent: '#00bbf9', accent2: '#fee440', bg: '#f0f9ff', border: '#bae6fd' }],
         ['Patchwork Embroidered Crest', 'Embroidery', 'palette', 'badge', 'stitched', 2.2, 'Thread', 'Woven crest frame bordered by crisp contrasting running stitches evoking varsity and maker patches.', { accent: '#dc2626', accent2: '#facc15', bg: '#faf4eb', border: '#1e3a8a' }],
         ['Bauhaus Kinetic Spinner', 'Spinner', 'compass', 'circle', 'bauhaus', 2.2, 'Geometric', 'Dynamic rotating radial arc divisions echoing kinetic modernist exhibition posters.', { accent: '#2563eb', accent2: '#f43f5e', bg: '#fdfbf7', border: '#111111' }]
+      ],
+      'Luxury, Foil & Heraldry': [
+        ['Gold Foil Hot-Stamp', 'Gold Foil', 'shield', 'arch', 'embossed-foil', 1.8, 'Hot-Stamp', 'Burnished gold foil stamped onto deep espresso board with twin hairline heraldic borders.', { accent: '#d4af37', accent2: '#f5e1a4', bg: '#120e0a', border: '#a68128' }],
+        ['Sovereign Mint Coin', 'Mint Coin', 'compass', 'circle', 'engraved-coin', 2, 'Milled', 'Struck bullion medallion edged with a milled rim and concentric engraved relief rings.', { accent: '#d97706', accent2: '#fde68a', bg: '#1a140c', border: '#b45309' }],
+        ['Velvet Monogram Crest', 'Monogram', 'home', 'badge', 'embossed-foil', 1.9, 'Velvet', 'Plush burgundy heraldic shield accented by fine champagne foil linework and calm symmetry.', { accent: '#e7c98f', accent2: '#881337', bg: '#1f0b12', border: '#a47e3c' }],
+        ['Champagne Satin Brass', 'Satin Brass', 'camera', 'squircle', 'brass', 1.8, 'Brushed', 'Warm satin-brushed brass gradient framed by patinated bronze keylines for boutique hardware.', { accent: '#b45309', accent2: '#fef3c7', bg: '#17120c', border: '#78350f' }],
+        ['Obsidian Platinum Etch', 'Platinum', 'atom', 'octagon', 'embossed-foil', 1.6, 'Etched', 'Smoked obsidian octagon etched with crisp cool platinum geometry for haute horology.', { accent: '#cbd5e1', accent2: '#f8fafc', bg: '#090a0d', border: '#64748b' }],
+        ['Royal Signet Intaglio', 'Signet', 'heart', 'circle', 'wax', 2.2, 'Pressed', 'Deep imperial sapphire signet impression carrying a luminous crest rim and recessed center.', { accent: '#1e3a8a', accent2: '#fbbf24', bg: '#0d1326', border: '#d97706' }],
+        ['Guilloche Watch Dial', 'Guilloche', 'weather', 'circle', 'engraved-coin', 1.5, 'Engine-Turned', 'Fine concentric dial rings and precision milled edge inspired by Swiss dress chronographs.', { accent: '#94a3b8', accent2: '#e2e8f0', bg: '#11151d', border: '#64748b' }],
+        ['Emerald Cloisonne Jewel', 'Cloisonne', 'leaf', 'diamond', 'enamel', 2.4, 'Jewel', 'Deep emerald enamel pool bound in glistening gold wire evoking heirloom jewelry craft.', { accent: '#059669', accent2: '#fbbf24', bg: '#061a14', border: '#d97706' }],
+        ['Ivory Letterpress Deboss', 'Deboss', 'coffee', 'arch', 'letterpress', 1.8, 'Blind Press', 'Heavy cotton ivory card bearing a quiet recessed deboss and subtle shadow catch-light.', { accent: '#5c4b3b', accent2: '#a89279', bg: '#f3ede2', surface: '#faf6ee', text: '#261f18', muted: '#7a6c5d', border: '#c7b8a3' }],
+        ['Baroque Gilded Cartouche', 'Gilded', 'palette', 'badge', 'brass', 2, 'Ornamental', 'Warm museum-grade bronze plate echoing gilded picture frames and historic cartouches.', { accent: '#78350f', accent2: '#fde68a', bg: '#18100a', border: '#d97706' }]
+      ],
+      'Medical, Science & Telemetry': [
+        ['Clinical X-Ray Radiograph', 'X-Ray', 'heart', 'rounded', 'xray', 2, 'Radiograph', 'Translucent cyan radiographic silhouette emerging from a diagnostic slate-navy film sheet.', { accent: '#38bdf8', accent2: '#bae6fd', bg: '#05101c', border: '#0ea5e9' }],
+        ['Thermal Infrared Camera', 'Thermal', 'weather', 'squircle', 'thermal', 2, 'Infrared', 'False-color infrared spectrum mapping cool violet edges into incandescent white-hot cores.', { accent: '#facc15', accent2: '#ef4444', bg: '#140c24', border: '#9333ea' }],
+        ['Marine Sonar Radar', 'Sonar', 'compass', 'circle', 'radar', 1.9, 'Sweep', 'Circular navigation screen combining concentric distance rings, crosshairs, and glowing sweep.', { accent: '#22c55e', accent2: '#86efac', bg: '#03140b', border: '#15803d' }],
+        ['Oscilloscope Phosphor Trace', 'Oscilloscope', 'music', 'square', 'radar', 1.8, 'Waveform', 'Amber-gold laboratory CRT bezel measuring crisp harmonic vectors on calibrated reticles.', { accent: '#f59e0b', accent2: '#fde047', bg: '#140e04', border: '#b45309' }],
+        ['Molecular Lab Cleanroom', 'Cleanroom', 'atom', 'hexagon', 'xray', 1.7, 'Sterile', 'Cool clinical glass-blue wireframe calibrated for biotech interfaces and assay dashboards.', { accent: '#06b6d4', accent2: '#a5f3fc', bg: '#061820', border: '#0891b2' }],
+        ['Biohazard Safety Placard', 'Safety', 'shield', 'octagon', 'neobrutal', 2.6, 'Placard', 'High-visibility laboratory yellow and black warning framing engineered for instant triage.', { accent: '#facc15', accent2: '#ef4444', bg: '#141414', text: '#0a0a0a', border: '#000000' }],
+        ['MRI Cross-Section Slice', 'MRI Slice', 'camera', 'circle', 'xray', 1.6, 'Tomography', 'Diagnostic monochrome-cyan cross-section slice balancing high-contrast bone and soft edges.', { accent: '#67e8f9', accent2: '#818cf8', bg: '#040c16', border: '#334155' }],
+        ['Telemetry ECG Waveform', 'ECG Trace', 'rocket', 'pill', 'led-matrix', 2, 'Monitor', 'Bedside telemetry pill readout displaying luminous pulse-aligned icons on a dark dot grid.', { accent: '#34d399', accent2: '#22d3ee', bg: '#04120e', border: '#10b981' }],
+        ['Seismograph Needle Ink', 'Seismograph', 'chat', 'square', 'drafting', 1.6, 'Chart Paper', 'Archival graph-paper strip inked with fine scientific pen linework and calibration ticks.', { accent: '#1f2937', accent2: '#dc2626', bg: '#f5f1e8', surface: '#fffdf8', text: '#1f2937', muted: '#6b7280', border: '#9ca3af' }],
+        ['Cryogenic Frost Lab', 'Cryogenic', 'coffee', 'hexagon', 'glass', 1.8, 'Sub-Zero', 'Icy translucent frosted hex pane shimmering with pale cobalt refraction and clinical clarity.', { accent: '#38bdf8', accent2: '#e0f2fe', bg: '#0b1826', border: '#7dd3fc' }]
+      ],
+      'Architecture, Stone & Industrial': [
+        ['Brutalist Cast Concrete', 'Concrete', 'home', 'square', 'letterpress', 2.2, 'Board-Form', 'Raw matte concrete slab recessed with stark architectural shadows and honest brutalist mass.', { accent: '#3f3f46', accent2: '#71717a', bg: '#d6d3cd', surface: '#e2dfd9', text: '#18181b', muted: '#52525b', border: '#78716c' }],
+        ['Venetian Terrazzo Slab', 'Terrazzo', 'palette', 'rounded', 'terrazzo', 2, 'Aggregate', 'Cream polished stone speckled with colorful mineral aggregate chips under bold geometric ink.', { accent: '#0f766e', accent2: '#d97706', bg: '#f0ebe1', surface: '#f7f3eb', text: '#1f2937', muted: '#6b7280', border: '#b8b0a2' }],
+        ['Carbon Fiber Twill', 'Carbon', 'terminal', 'squircle', 'carbon', 2, 'Woven', 'Dark diagonal carbon-fiber weave bordered by a machined bevel and motorsport accent highlight.', { accent: '#ef4444', accent2: '#e5e7eb', bg: '#101114', border: '#3f3f46' }],
+        ['Oxidized Copper Patina', 'Patina', 'leaf', 'arch', 'mosaic-tile', 2, 'Verdigris', 'Aged architectural verdigris green tile framed with warm oxidized copper keylines.', { accent: '#0d9488', accent2: '#b45309', bg: '#12211e', border: '#5eead4' }],
+        ['Subway Ceramic Tile', 'Subway Tile', 'wallet', 'square', 'mosaic-tile', 2.1, 'Glazed', 'Crisp glossy ceramic masonry grid supporting high-contrast municipal emblem silhouettes.', { accent: '#1d4ed8', accent2: '#38bdf8', bg: '#eef2f6', surface: '#f8fafc', text: '#0f172a', muted: '#64748b', border: '#64748b' }],
+        ['Corrugated Corten Steel', 'Corten', 'rocket', 'square', 'brass', 2, 'Weathered', 'Warm rust-oxide weathering steel patina calibrated for contemporary civic monuments.', { accent: '#9a3412', accent2: '#fdba74', bg: '#26140d', border: '#7c2d12' }],
+        ['Carrara Marble Vein', 'Marble', 'heart', 'arch', 'terrazzo', 1.7, 'Honed', 'Luminous honed alabaster slab flecked with cool graphite specks and understated gilt trim.', { accent: '#334155', accent2: '#94a3b8', bg: '#f4f4f5', surface: '#fafafa', text: '#18181b', muted: '#71717a', border: '#a1a1aa' }],
+        ['Knurled Titanium Dial', 'Titanium', 'gamepad', 'octagon', 'carbon', 2, 'Machined', 'Industrial machined titanium bezel blending dark twill texture with crisp amber telemetry.', { accent: '#f59e0b', accent2: '#cbd5e1', bg: '#17191e', border: '#52525b' }],
+        ['Bauhaus Concrete Relief', 'Relief', 'compass', 'square', 'stacked-3d', 2.1, 'Cast', 'Stepped cast-plaster planes layering crisp orthogonal elevation shadows in muted architectural gray.', { accent: '#111827', accent2: '#ea580c', bg: '#e5e7eb', surface: '#f3f4f6', text: '#111827', muted: '#6b7280', border: '#374151' }],
+        ['Industrial Stencil Crate', 'Crate', 'music', 'square', 'stencil', 2.5, 'Freight', 'Weathered raw timber utility contrast stamped with crisp safety-orange shipping stencil ink.', { accent: '#ea580c', accent2: '#1f2937', bg: '#d6c3a5', surface: '#e5d5bc', text: '#1c1917', muted: '#57534e', border: '#57534e' }]
+      ],
+      'Print, Postal & Archival': [
+        ['Vintage Airmail Postmark', 'Postmark', 'rocket', 'circle', 'postmark', 2, 'Cancelled', 'Archival cream stamp edged with wavy postal cancellation ink lines and double ring marks.', { accent: '#b91c1c', accent2: '#1d4ed8', bg: '#f6efe2', surface: '#fdfaf3', text: '#1f2937', muted: '#6b655c', border: '#8c7a65' }],
+        ['Banknote Intaglio Line', 'Intaglio', 'wallet', 'pill', 'crosshatch', 1.6, 'Currency', 'Fine engraved federal green hatching across crisp banknote cream with symmetrical framing.', { accent: '#166534', accent2: '#4d7c0f', bg: '#eff2e6', surface: '#fafcf5', text: '#14532d', muted: '#5c6b54', border: '#3f6212' }],
+        ['Rubber Library Stamp', 'Ink Stamp', 'chat', 'rounded', 'postmark', 2.2, 'Stamped', 'Slightly distressed archival blue rubber-stamp ink framed for catalog cards and loan slips.', { accent: '#1e40af', accent2: '#dc2626', bg: '#f4eee2', surface: '#fcf8ef', text: '#1e293b', muted: '#6b655c', border: '#1e40af' }],
+        ['Misregistered CMYK Riso', 'CMYK Riso', 'palette', 'square', 'riso-misreg', 2.3, 'Overprint', 'Playfully offset cyan and fluorescent pink ink plates colliding on warm uncoated paper stock.', { accent: '#ff3b7f', accent2: '#00a6fb', bg: '#f7f2e7', surface: '#fffdf8', text: '#18181b', muted: '#71717a', border: '#27272a' }],
+        ['Letterpress Cotton Card', 'Letterpress', 'heart', 'rounded', 'letterpress', 1.9, 'Cotton', 'Thick blush cotton stationery carrying a calm deep-pressed monochrome charcoal emblem.', { accent: '#334155', accent2: '#be123c', bg: '#f8f0ee', surface: '#fffafa', text: '#1e293b', muted: '#7a6c6c', border: '#cbb5b2' }],
+        ['Broadsheet Newsprint Dot', 'Newsprint', 'camera', 'square', 'dither', 2.2, 'Press Dot', 'High-contrast vintage press dither on warm gray newsprint evoking classic morning broadsheets.', { accent: '#18181b', accent2: '#71717a', bg: '#e6e2d8', surface: '#f0ece2', text: '#18181b', muted: '#52525b', border: '#18181b' }],
+        ['Passport Visa Ink', 'Visa Stamp', 'compass', 'octagon', 'postmark', 2, 'Customs', 'Travel-worn magenta and slate octagonal entry stamp ready for customs ledgers and atlases.', { accent: '#9d174d', accent2: '#0f766e', bg: '#f5efe6', surface: '#fcf8f2', text: '#261b20', muted: '#73656c', border: '#9d174d' }],
+        ['Botanical Herbarium Label', 'Herbarium', 'leaf', 'arch', 'letterpress', 1.7, 'Specimen', 'Quiet pressed archival specimen tag framed in warm linen tones with hairline serif poise.', { accent: '#365314', accent2: '#854d0e', bg: '#f2efe4', surface: '#faf8f1', text: '#1f291c', muted: '#6b705c', border: '#8c9178' }],
+        ['Ex-Libris Bookplate', 'Bookplate', 'coffee', 'arch', 'engraved-coin', 1.9, 'Folio', 'Classic embossed library ownership plaque ringed in fine ornamental brass-brown lines.', { accent: '#7c2d12', accent2: '#d97706', bg: '#f3e9d8', surface: '#fbf5ea', text: '#2e1d12', muted: '#7a6250', border: '#9a6b3c' }],
+        ['Vinyl Record Sleeve', 'Vinyl', 'music', 'circle', 'stacked-3d', 2.2, 'LP Gatefold', 'Layered cardboard jacket shadow peeking behind a bold graphic disc emblem and center label.', { accent: '#18181b', accent2: '#e11d48', bg: '#f4ede1', surface: '#fffdf7', text: '#18181b', muted: '#6b655c', border: '#18181b' }]
+      ],
+      'Signage, Transit & Wayfinding': [
+        ['Airport Terminal Pictogram', 'Airport', 'rocket', 'square', 'solid-badge', 2.2, 'Signage', 'High-visibility international yellow-and-charcoal pictogram engineered for instant terminal clarity.', { accent: '#facc15', accent2: '#111827', bg: '#111827', text: '#0a0a0a', border: '#facc15' }],
+        ['Tokyo Metro Line Disc', 'Metro Disc', 'compass', 'circle', 'double-ring', 2.4, 'Transit', 'Saturated ring-framed circular station marker built for rapid map scanning and route badges.', { accent: '#0ea5e9', accent2: '#111827', bg: '#f8fafc', surface: '#ffffff', text: '#0f172a', muted: '#64748b', border: '#0ea5e9' }],
+        ['Highway Interstate Shield', 'Interstate', 'shield', 'badge', 'solid-badge', 2.3, 'Reflective', 'Bold reflective highway blue badge topped with crimson route contrast for clear road legibility.', { accent: '#1d4ed8', accent2: '#dc2626', bg: '#0c162b', border: '#ffffff' }],
+        ['Swiss Railway Enamel', 'SBB Enamel', 'home', 'square', 'enamel', 2.4, 'Porcelain', 'High-contrast scarlet and ivory station plaque gleaming with durable vitreous enamel shine.', { accent: '#dc2626', accent2: '#0f172a', bg: '#f1f5f9', surface: '#ffffff', text: '#0f172a', muted: '#475569', border: '#dc2626' }],
+        ['LED Departure Matrix', 'LED Board', 'terminal', 'pill', 'led-matrix', 2, 'Dot Matrix', 'Luminous amber dot-matrix split board evoking historic rail terminals and airport concourses.', { accent: '#fbbf24', accent2: '#f97316', bg: '#0a0a0c', border: '#78350f' }],
+        ['Caution Hazard Chevron', 'Hazard', 'atom', 'octagon', 'neobrutal', 2.8, 'Warning', 'Unmissable industrial black-and-amber octagonal sign built for critical alerts and stops.', { accent: '#f59e0b', accent2: '#000000', bg: '#111111', text: '#000000', border: '#000000' }],
+        ['National Park Trail Sign', 'Trail Sign', 'leaf', 'rounded', 'woodcut', 2.2, 'Routed', 'Forest-brown routed timber plaque stamped with crisp ivory outdoor recreation iconography.', { accent: '#f5efe6', accent2: '#84cc16', bg: '#2e2218', surface: '#453223', text: '#faf6ef', muted: '#c7b8a3', border: '#8c6d46' }],
+        ['Subway Mosaic Medallion', 'Mosaic', 'music', 'circle', 'mosaic-tile', 2.2, 'Ceramic', 'Grout-lined civic tilework medallion honoring historic underground transit station murals.', { accent: '#0284c7', accent2: '#eab308', bg: '#f3efe6', surface: '#faf8f2', text: '#0f172a', muted: '#64748b', border: '#334155' }],
+        ['Maritime Signal Flag', 'Maritime', 'weather', 'diamond', 'bauhaus', 2.4, 'Nautical', 'Crisp international nautical color blocking built for high-contrast visibility across open water.', { accent: '#dc2626', accent2: '#1d4ed8', bg: '#f8fafc', surface: '#ffffff', text: '#0f172a', muted: '#475569', border: '#0f172a' }],
+        ['Boarding Pass Barcode', 'Ticket', 'wallet', 'pill', 'dashed', 2, 'Perforated', 'Crisp perforated pill ticket stub blending high-contrast airline blue with clean dashed cuts.', { accent: '#2563eb', accent2: '#f97316', bg: '#f8fafc', surface: '#ffffff', text: '#0f172a', muted: '#64748b', border: '#94a3b8' }]
+      ],
+      'Gradient, Aurora & Fluid': [
+        ['Aurora Borealis Mesh', 'Aurora', 'weather', 'squircle', 'mesh', 1.8, 'Luminous', 'Soft polar emerald and violet light curtains drifting behind a crisp frosted white glyph.', { accent: '#10b981', accent2: '#8b5cf6', bg: '#07111a', border: '#34d399' }],
+        ['Sunset Peach Sorbet', 'Sorbet', 'coffee', 'circle', 'mesh', 1.9, 'Silky', 'Warm apricot-to-coral radial gradient clouds melting together in effortless summer softness.', { accent: '#fb7185', accent2: '#fbbf24', bg: '#1e1014', border: '#fda4af' }],
+        ['Liquid Oil Slick', 'Iridescent', 'atom', 'squircle', 'holo', 1.8, 'Oil Sheen', 'Dark petroleum base illuminated by shifting cyan, magenta, and gold thin-film interference.', { accent: '#06b6d4', accent2: '#ec4899', bg: '#09090b', border: '#22d3ee' }],
+        ['Biolume Coral Reef', 'Coral Glow', 'leaf', 'rounded', 'mesh', 1.9, 'Marine', 'Deep lagoon aqua and bright anemone pink blooms radiating softly beneath crisp vector forms.', { accent: '#06b6d4', accent2: '#f43f5e', bg: '#041720', border: '#22d3ee' }],
+        ['Lavender Cloud Silk', 'Cloud Silk', 'heart', 'pill', 'mesh', 1.8, 'Airy', 'Weightless lilac and periwinkle mesh gradients tuned for calm wellness and journaling apps.', { accent: '#a78bfa', accent2: '#f472b6', bg: '#151026', border: '#c4b5fd' }],
+        ['Solar Flare Corona', 'Solar Flare', 'rocket', 'circle', 'thermal', 2, 'Plasma', 'Radiant amber-gold core burning out into molten crimson atmospheric rims with bold energy.', { accent: '#f97316', accent2: '#fef08a', bg: '#140806', border: '#ea580c' }],
+        ['Frosted Opal Sheen', 'Opal', 'palette', 'arch', 'mesh', 1.8, 'Opalescent', 'Pearly seafoam, rose, and pale sky light orbs diffused gently under an arched milky bezel.', { accent: '#5eead4', accent2: '#f9a8d4', bg: '#121821', border: '#99f6e4' }],
+        ['Electric Cobalt Wave', 'Cobalt', 'music', 'squircle', 'mesh', 1.9, 'Fluid', 'Saturated ultramarine and electric sky blooms energizing audio apps and streaming docks.', { accent: '#2563eb', accent2: '#38bdf8', bg: '#070e24', border: '#60a5fa' }],
+        ['Tropical Mango Glass', 'Mango', 'camera', 'squircle', 'aqua', 2, 'Juicy', 'Sun-drenched citrus-to-berry gel gloss floating with crisp specular dome highlights.', { accent: '#f59e0b', accent2: '#ec4899', bg: '#1e1010', border: '#fbbf24' }],
+        ['Nebula Stardust Glow', 'Nebula', 'compass', 'circle', 'mesh', 1.9, 'Cosmic', 'Deep indigo cosmic dust swept with radiant magenta and turquoise stellar cloud gradients.', { accent: '#7c3aed', accent2: '#22d3ee', bg: '#090616', border: '#a78bfa' }]
+      ],
+      'Gaming, RPG & Tabletop': [
+        ['Fantasy RPG Inventory Slot', 'RPG Slot', 'shield', 'bevel', 'embossed-foil', 2.2, 'Beveled', 'Dark dungeon inventory frame rimmed in warm antique bronze for swords, shields, and loot.', { accent: '#d97706', accent2: '#fde68a', bg: '#16110d', border: '#92400e' }],
+        ['Isometric Dungeon Tile', 'Dungeon', 'home', 'diamond', 'stacked-3d', 2, 'Stone', 'Elevated slate-stone board tile casting stepped floor shadows suited for tactics campaigns.', { accent: '#64748b', accent2: '#38bdf8', bg: '#0f1218', border: '#475569' }],
+        ['Tabletop Wooden Meeple', 'Meeple', 'compass', 'rounded', 'clay', 2.3, 'Painted', 'Tactile satin-painted board-game token with warm rounded bevels and friendly shelf appeal.', { accent: '#e11d48', accent2: '#fde047', bg: '#f5efe6', surface: '#ffffff', text: '#1f2937', muted: '#6b7280', border: '#d6ccc0' }],
+        ['Arcade LED Marquee', 'Arcade LED', 'gamepad', 'pill', 'led-matrix', 2.1, 'Marquee', 'High-score cabinet pill marquee glowing with electric magenta pixels over a dark grid.', { accent: '#f43f5e', accent2: '#22d3ee', bg: '#0d0614', border: '#e11d48' }],
+        ['Sci-Fi Mech HUD Module', 'Mech HUD', 'rocket', 'octagon', 'carbon', 2, 'Armor', 'Tactical armored carbon module accented by hazard amber targeting strokes for cockpit UIs.', { accent: '#f59e0b', accent2: '#38bdf8', bg: '#0d1016', border: '#f59e0b' }],
+        ['Mana Potion Crystal', 'Potion', 'atom', 'diamond', 'aqua', 2, 'Alchemical', 'Luminous arcane sapphire flask sheen crowned with glossy glass highlight arcs.', { accent: '#3b82f6', accent2: '#c084fc', bg: '#0d0a1f', border: '#818cf8' }],
+        ['Dungeon D20 Facet', 'D20 Dice', 'heart', 'hexagon', 'origami', 2, 'Polyhedral', 'Crisp faceted tabletop die planes splitting sunlit crimson highlights from deep shadow sides.', { accent: '#dc2626', accent2: '#f97316', bg: '#160d0e', border: '#fca5a5' }],
+        ['Pixel Quest Health Relic', 'Relic', 'coffee', 'square', 'dither', 2.2, 'Retro Dither', 'Quantized checkerboard dithering celebrating 8-bit dungeon crawlers and handheld RPGs.', { accent: '#22c55e', accent2: '#facc15', bg: '#0e1410', border: '#4ade80' }],
+        ['Guild Banner Tapestry', 'Banner', 'palette', 'arch', 'stitched', 2.2, 'Woven', 'Royal cobalt stitched guild crest ringed in bright gold thread ready for faction rosters.', { accent: '#1e3a8a', accent2: '#facc15', bg: '#0e1320', border: '#d97706' }],
+        ['Cyber Deck Cartridge', 'Cartridge', 'terminal', 'square', 'stacked-3d', 2.2, 'Modular', 'Stepped matte-black console cartridge casting bold neon-green offset layers for cyberpunk play.', { accent: '#22c55e', accent2: '#a855f7', bg: '#080b0e', border: '#22c55e' }]
+      ],
+      'Cultural, Folk & Heritage': [
+        ['Portuguese Azulejo Tile', 'Azulejo', 'home', 'square', 'mosaic-tile', 2, 'Cobalt Glaze', 'Classic Lisbon cobalt-and-white glazed ceramic tilework echoing sunlit historic facades.', { accent: '#1e40af', accent2: '#60a5fa', bg: '#f4f7fb', surface: '#ffffff', text: '#0f172a', muted: '#475569', border: '#1e40af' }],
+        ['Japanese Hanko Seal', 'Hanko', 'heart', 'circle', 'postmark', 2.3, 'Vermilion', 'Crisp vermilion personal stamp pressed firmly onto warm translucent washi paper.', { accent: '#dc2626', accent2: '#991b1b', bg: '#f7f1e6', surface: '#fffdf7', text: '#1c1917', muted: '#78716c', border: '#dc2626' }],
+        ['Nordic Knit Fair Isle', 'Fair Isle', 'weather', 'rounded', 'dither', 2.2, 'Knitwear', 'Geometric winter sweater pixel weave pairing crisp cranberry wool with cream snow patterns.', { accent: '#991b1b', accent2: '#0f766e', bg: '#f4efe6', surface: '#fcf8f2', text: '#1f2937', muted: '#6b7280', border: '#991b1b' }],
+        ['Moroccan Zellige Star', 'Zellige', 'compass', 'octagon', 'mosaic-tile', 2, 'Terra Tile', 'Hand-cut jewel-teal and saffron geometric tiles assembled in rhythmic courtyard harmony.', { accent: '#0f766e', accent2: '#d97706', bg: '#f2ece1', surface: '#fbf8f2', text: '#1e293b', muted: '#64748b', border: '#0f766e' }],
+        ['Mexican Talavera Glaze', 'Talavera', 'coffee', 'arch', 'enamel', 2.4, 'Maiolica', 'Vibrant Puebla cobalt, marigold, and terracotta enamels shining inside dark ceramic rims.', { accent: '#1d4ed8', accent2: '#f59e0b', bg: '#fbf6ec', surface: '#ffffff', text: '#1e293b', muted: '#64748b', border: '#1d4ed8' }],
+        ['Celtic Knotwork Bronze', 'Celtic', 'shield', 'arch', 'brass', 2, 'Cast Bronze', 'Weathered antique bronze shield echoing hammered insular metalwork and carved stone crosses.', { accent: '#166534', accent2: '#fcd34d', bg: '#111610', border: '#b45309' }],
+        ['Indigo Shibori Dye', 'Shibori', 'leaf', 'circle', 'watercolor', 1.9, 'Resist Dye', 'Deep fermented indigo pigment blooms rippling organically across bleached cotton linen.', { accent: '#1e3a8a', accent2: '#60a5fa', bg: '#f2f4f8', surface: '#fafbfe', text: '#0f172a', muted: '#64748b', border: '#3b82f6' }],
+        ['Bauhaus Weaver Loom', 'Weaver', 'palette', 'square', 'terrazzo', 2.1, 'Tapestry', 'Earthy woven mineral tones inspired by Anni Albers textile studies and loom grids.', { accent: '#b45309', accent2: '#0f766e', bg: '#f1ebe0', surface: '#faf6ee', text: '#1f1b16', muted: '#6b6052', border: '#8c7a65' }],
+        ['Folk Art Cut-Paper', 'Cut-Paper', 'music', 'sticker', 'papercut', 2, 'Papel', 'Cheerful layered folk silhouettes celebrating vibrant paper-cutting traditions and festive shadow.', { accent: '#e11d48', accent2: '#f59e0b', bg: '#fff7ed', surface: '#ffffff', text: '#1c1917', muted: '#78716c', border: '#e11d48' }],
+        ['Persian Miniature Gold', 'Miniature', 'atom', 'arch', 'embossed-foil', 1.7, 'Illuminated', 'Lapis lazuli jewel ground elevated with radiant gold leaf framing and fine manuscript poise.', { accent: '#f59e0b', accent2: '#93c5fd', bg: '#0e1738', border: '#d97706' }]
+      ],
+      'Typography, Swiss & Micro-UI': [
+        ['Swiss Grid Index Pill', 'Index Pill', 'terminal', 'pill', 'flat', 2, 'Modular', 'Sharp horizontal pill badge built for numbered table rows, version tags, and UI indexes.', { accent: '#e11d48', accent2: '#111111', bg: '#f7f7f5', border: '#111111' }],
+        ['Dotted Matrix Micro-Glyph', 'Dot Matrix', 'chat', 'square', 'led-matrix', 1.8, 'Micro', 'Crisp dot-array indicator legible inside compact developer status bars and hardware readouts.', { accent: '#111827', accent2: '#6b7280', bg: '#0f172a', border: '#475569' }],
+        ['Stacked Card Layer UI', 'Card Stack', 'wallet', 'rounded', 'stacked-3d', 2, 'Layered', 'Stepped crisp card sheets communicating folders, collections, decks, and multi-tab depth.', { accent: '#2563eb', accent2: '#60a5fa', bg: '#f1f5f9', surface: '#ffffff', text: '#0f172a', muted: '#64748b', border: '#0f172a' }],
+        ['Hairline Bracket Badge', 'Bracket', 'compass', 'square', 'hud', 1.5, 'Editorial', 'Ultra-clean corner brackets framing a razor-thin minimalist symbol without heavy borders.', { accent: '#111111', accent2: '#e11d48', bg: '#ffffff', surface: '#fafafa', text: '#111111', muted: '#666666', border: '#d4d4d4' }],
+        ['Inverted Pill Tag', 'Inverted Pill', 'heart', 'pill', 'cutout', 2, 'Knockout', 'High-contrast solid capsule with crisp figure-ground symbol knockout for active nav states.', { accent: '#111111', accent2: '#ffffff', bg: '#f8fafc', border: '#111111' }],
+        ['Monospace Keycap Tactile', 'Keycap', 'gamepad', 'bevel', 'letterpress', 2, 'PBT Key', 'Concave mechanical keycap surface carrying a clean centered legend and tactile rim shade.', { accent: '#1f2937', accent2: '#ea580c', bg: '#e5e7eb', surface: '#f4f4f5', text: '#111827', muted: '#6b7280', border: '#9ca3af' }],
+        ['Swiss Red Crosshair', 'Crosshair', 'camera', 'circle', 'drafting', 1.6, 'Registered', 'Precision Swiss registration reticle balancing stark alabaster paper with vermilion ticks.', { accent: '#111111', accent2: '#dc2626', bg: '#fafafa', surface: '#ffffff', text: '#111111', muted: '#666666', border: '#d4d4d4' }],
+        ['Dual-Weight Editorial Line', 'Dual Weight', 'leaf', 'arch', 'duotone-line', 2, 'Paired', 'Fine arched frame enclosing a balanced mix of crisp outer ink and muted tonal inner fill.', { accent: '#18181b', accent2: '#a1a1aa', bg: '#fafaf9', surface: '#ffffff', text: '#18181b', muted: '#71717a', border: '#27272a' }],
+        ['Micro-Badge Status Dot', 'Status', 'weather', 'circle', 'stacked-3d', 2, 'Signal', 'Elevated emerald status disc layered above soft offset rings for live presence indicators.', { accent: '#10b981', accent2: '#059669', bg: '#f0fdf4', surface: '#ffffff', text: '#064e3b', muted: '#047857', border: '#10b981' }],
+        ['Minimal Arch Frame', 'Arch Frame', 'home', 'arch', 'outline', 1.6, 'Architectural', 'Serene rounded-top doorway frame lending gallery restraint to cultural and editorial UIs.', { accent: '#1c1917', accent2: '#b45309', bg: '#f8f6f1', surface: '#ffffff', text: '#1c1917', muted: '#78716c', border: '#292524' }]
+      ],
+      'Experimental, Glitch & Optical': [
+        ['Anaglyph 3D Red-Cyan', 'Anaglyph', 'camera', 'square', 'riso-misreg', 2.2, 'Stereo', 'Classic red-and-cyan stereoscopic offset channels leaping visually off an obsidian plate.', { accent: '#ef4444', accent2: '#06b6d4', bg: '#09090d', surface: '#12121a', text: '#ffffff', muted: '#a1a1aa', border: '#ef4444' }],
+        ['Bayer 2x2 Ordered Dither', 'Bayer Dither', 'gamepad', 'square', 'dither', 2, 'Quantized', 'Strict binary checkerboard halftone celebrating early workstation dithering algorithms.', { accent: '#22c55e', accent2: '#15803d', bg: '#040d07', border: '#4ade80' }],
+        ['Chromatic Aberration Lens', 'Chromatic', 'atom', 'circle', 'riso-misreg', 2, 'Fringe', 'Optically shifted magenta and aqua edge fringes framing a razor-sharp white lens glyph.', { accent: '#f472b6', accent2: '#38bdf8', bg: '#0b0a14', surface: '#141226', text: '#ffffff', muted: '#a5a3c2', border: '#38bdf8' }],
+        ['Thermal Night Vision', 'Night Vision', 'compass', 'octagon', 'thermal', 2, 'Heat Map', 'Electric infrared heat-spectrum badge built for experimental synth and sci-fi HUD art.', { accent: '#a3e635', accent2: '#22d3ee', bg: '#08100a', border: '#4ade80' }],
+        ['Moire Interference Wave', 'Moire', 'music', 'circle', 'opart', 1.9, 'Interference', 'High-contrast concentric optical grids sparking kinetic vibration across digital canvases.', { accent: '#000000', accent2: '#525252', bg: '#f4f4f5', border: '#000000' }],
+        ['Stacked Echo Isometric', 'Echo Stack', 'rocket', 'diamond', 'stacked-3d', 2, 'Echo', 'Cascading neon violet and cyan diamond ghosts projecting dynamic forward motion.', { accent: '#a855f7', accent2: '#22d3ee', bg: '#090714', border: '#a855f7' }],
+        ['Negative Radiograph Pulse', 'Neg Pulse', 'heart', 'squircle', 'xray', 2.1, 'Inverted', 'Inverted glowing crimson-and-ice pulse film echoing experimental medical poster typography.', { accent: '#fb7185', accent2: '#bae6fd', bg: '#160812', border: '#fb7185' }],
+        ['Radar Sweep Telemetry', 'Radar Pulse', 'weather', 'circle', 'radar', 1.9, 'Tracking', 'High-contrast cyan tracking sweep orbiting clean minimalist telemetry rings and ticks.', { accent: '#22d3ee', accent2: '#f472b6', bg: '#040e16', border: '#06b6d4' }],
+        ['Carbon Neon Circuit', 'Carbon Neon', 'terminal', 'hexagon', 'carbon', 2, 'Cyber', 'Matte dark carbon weave electrified by razor-thin neon lime circuitry and beveled corners.', { accent: '#a3e635', accent2: '#22d3ee', bg: '#0a0d0b', border: '#84cc16' }],
+        ['Prismatic Terrazzo Pop', 'Terrazzo Pop', 'palette', 'pill', 'terrazzo', 2.2, 'Confetti', 'Electric acid-pink and cobalt terrazzo flecks energized inside a bold playful capsule frame.', { accent: '#ec4899', accent2: '#2563eb', bg: '#fef08a', surface: '#ffffff', text: '#111111', muted: '#525252', border: '#111111' }]
       ]
     };
 
@@ -1816,10 +1976,10 @@
             treatment,
             strokeWidth,
             strokeDash: treatment === 'dashed' ? '4 3' : (treatment === 'stitched' ? '3 2.5' : 'none'),
-            gloss: ['aqua', 'glass', 'ceramic', 'kawaii', 'holo', 'enamel'].includes(treatment),
-            grid: ['blueprint', 'circuit', 'iso-wire', 'topo'].includes(treatment),
-            shadowStyle: ['clay', 'neumorphic', 'neobrutal', 'comic', 'sticker', 'neon'].includes(treatment) ? treatment : 'subtle',
-            badgeRadius: shape === 'circle' ? '50%' : shape === 'squircle' ? '26%' : shape === 'rounded' ? '18%' : shape === 'square' ? '4%' : shape,
+            gloss: ['aqua', 'glass', 'ceramic', 'kawaii', 'holo', 'enamel', 'embossed-foil', 'brass', 'mesh'].includes(treatment),
+            grid: ['blueprint', 'circuit', 'iso-wire', 'topo', 'radar', 'led-matrix', 'carbon', 'mosaic-tile'].includes(treatment),
+            shadowStyle: ['clay', 'neumorphic', 'neobrutal', 'comic', 'sticker', 'neon', 'stacked-3d', 'letterpress', 'engraved-coin'].includes(treatment) ? treatment : 'subtle',
+            badgeRadius: shape === 'circle' ? '50%' : shape === 'squircle' ? '26%' : shape === 'rounded' ? '18%' : shape === 'square' ? '4%' : shape === 'pill' ? '999px' : shape,
             finish
           }
         });
@@ -1900,6 +2060,12 @@
           return `<path d="M32 ${pad} L52 ${pad + 7} L57 28 L52 49 L32 ${64 - pad} L12 49 L7 28 L12 ${pad + 7} Z"`;
         case 'sticker':
           return `<rect x="${pad + 1}" y="${pad + 1}" width="${s - 2}" height="${s - 2}" rx="14"`;
+        case 'octagon':
+          return `<polygon points="20,${pad} 44,${pad} ${64 - pad},20 ${64 - pad},44 44,${64 - pad} 20,${64 - pad} ${pad},44 ${pad},20"`;
+        case 'arch':
+          return `<path d="M${pad} 30 A${32 - pad} ${32 - pad} 0 0 1 ${64 - pad} 30 L${64 - pad} ${64 - pad - 4} Q${64 - pad} ${64 - pad} ${64 - pad - 4} ${64 - pad} L${pad + 4} ${64 - pad} Q${pad} ${64 - pad} ${pad} ${64 - pad - 4} Z"`;
+        case 'pill':
+          return `<rect x="${pad}" y="${pad + 4}" width="${s}" height="${s - 8}" rx="${(s - 8) / 2}"`;
         default:
           return null;
       }
@@ -1945,6 +2111,8 @@
       defs.push(`<linearGradient id="${uid}_g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${shiftHex(acc, 38)}"/><stop offset="100%" stop-color="${shiftHex(acc, -32)}"/></linearGradient>`);
       defs.push(`<linearGradient id="${uid}_g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${acc}"/><stop offset="100%" stop-color="${acc2}"/></linearGradient>`);
       defs.push(`<linearGradient id="${uid}_metal" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f8fafc"/><stop offset="28%" stop-color="#94a3b8"/><stop offset="52%" stop-color="#ffffff"/><stop offset="76%" stop-color="#475569"/><stop offset="100%" stop-color="#cbd5e1"/></linearGradient>`);
+      defs.push(`<linearGradient id="${uid}_brass" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fef3c7"/><stop offset="28%" stop-color="#b45309"/><stop offset="52%" stop-color="#fde68a"/><stop offset="76%" stop-color="#78350f"/><stop offset="100%" stop-color="#d97706"/></linearGradient>`);
+      defs.push(`<linearGradient id="${uid}_thermal" x1="0" y1="1" x2="1" y2="0"><stop offset="0%" stop-color="#1e1b4b"/><stop offset="28%" stop-color="#9333ea"/><stop offset="55%" stop-color="#ef4444"/><stop offset="80%" stop-color="#facc15"/><stop offset="100%" stop-color="#fef9c3"/></linearGradient>`);
       defs.push(`<linearGradient id="${uid}_holo" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${acc}"/><stop offset="35%" stop-color="#f472b6"/><stop offset="68%" stop-color="#facc15"/><stop offset="100%" stop-color="${acc2}"/></linearGradient>`);
       defs.push(`<radialGradient id="${uid}_rad" cx="35%" cy="28%" r="72%"><stop offset="0%" stop-color="${shiftHex(acc, 55)}"/><stop offset="55%" stop-color="${acc}"/><stop offset="100%" stop-color="${shiftHex(acc2, -40)}"/></radialGradient>`);
       defs.push(`<linearGradient id="${uid}_gloss" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffffff" stop-opacity="0.72"/><stop offset="100%" stop-color="#ffffff" stop-opacity="0.02"/></linearGradient>`);
@@ -1953,7 +2121,7 @@
         defs.push(`<clipPath id="${uid}_clip">${geom} /></clipPath>`);
       }
 
-      if (tr === 'neon' || tr === 'crt' || tr === 'synthwave' || tr === 'plasma') {
+      if (tr === 'neon' || tr === 'crt' || tr === 'synthwave' || tr === 'plasma' || tr === 'xray' || tr === 'radar' || tr === 'led-matrix') {
         defs.push(`<filter id="${uid}_glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>`);
       }
       if (tr === 'clay' || tr === 'acrylic') {
@@ -1969,6 +2137,16 @@
         defs.push(`<pattern id="${uid}_pat" width="4" height="4" patternUnits="userSpaceOnUse"><line x1="0" y1="0" x2="4" y2="0" stroke="#000000" stroke-opacity="0.32" stroke-width="1.2"/></pattern>`);
       } else if (tr === 'topo' || tr === 'opart') {
         defs.push(`<pattern id="${uid}_pat" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r="5" fill="none" stroke="${acc}" stroke-opacity="0.22" stroke-width="0.9"/><circle cx="6" cy="6" r="2.2" fill="none" stroke="${acc}" stroke-opacity="0.22" stroke-width="0.9"/></pattern>`);
+      } else if (tr === 'mosaic-tile') {
+        defs.push(`<pattern id="${uid}_pat" width="10" height="10" patternUnits="userSpaceOnUse"><rect x="0.6" y="0.6" width="8.8" height="8.8" rx="1" fill="${acc2}" fill-opacity="0.16" stroke="${bdr}" stroke-opacity="0.45" stroke-width="0.8"/></pattern>`);
+      } else if (tr === 'carbon') {
+        defs.push(`<pattern id="${uid}_pat" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#14161a"/><path d="M0 3 L3 0 L6 3 L3 6 Z" fill="#2b2f38" fill-opacity="0.72"/><line x1="0" y1="0" x2="6" y2="6" stroke="#ffffff" stroke-opacity="0.06" stroke-width="0.7"/></pattern>`);
+      } else if (tr === 'led-matrix') {
+        defs.push(`<pattern id="${uid}_pat" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="2.5" cy="2.5" r="1.25" fill="${acc}" fill-opacity="0.28"/></pattern>`);
+      } else if (tr === 'dither') {
+        defs.push(`<pattern id="${uid}_pat" width="4" height="4" patternUnits="userSpaceOnUse"><rect x="0" y="0" width="2" height="2" fill="${acc2}" fill-opacity="0.32"/><rect x="2" y="2" width="2" height="2" fill="${acc2}" fill-opacity="0.32"/></pattern>`);
+      } else if (tr === 'terrazzo') {
+        defs.push(`<pattern id="${uid}_pat" width="16" height="16" patternUnits="userSpaceOnUse"><polygon points="2,3 6,1 5,6" fill="${acc}" fill-opacity="0.28"/><polygon points="10,4 14,5 12,9" fill="${acc2}" fill-opacity="0.32"/><circle cx="7" cy="12" r="1.6" fill="${txt}" fill-opacity="0.22"/><polygon points="1,13 4,11 5,15" fill="${acc2}" fill-opacity="0.22"/></pattern>`);
       }
 
       // Container styling per treatment
@@ -2314,6 +2492,93 @@
           backLayer = `<g transform="translate(-2.4 0)" opacity="0.82">${renderSubjectLayer(sub.primary, 'none', acc2, 2.2)}</g>`
             + `<g transform="translate(2.4 0)" opacity="0.82">${renderSubjectLayer(sub.primary, 'none', acc, 2.2)}</g>`;
           pFill = 'none'; pStroke = '#ffffff'; pStrokeW = 2.1; sFill = 'none'; sStroke = acc2; sStrokeW = 1.8; aFill = '#ffffff'; aStroke = acc;
+          break;
+        case 'embossed-foil':
+          containerFill = srf; containerStroke = acc; containerStrokeW = 2;
+          frameExtra = geom ? `${containerGeometry(spec.shape, 8)} fill="none" stroke="${acc2}" stroke-width="0.9" opacity="0.85"/>` : '';
+          patternOverlay = `<path d="M8 22 L40 4 L50 4 L12 34 Z" fill="${acc2}" fill-opacity="0.16" ${geom ? `clip-path="url(#${uid}_clip)"` : ''}/>`;
+          pFill = `url(#${uid}_brass)`; pStroke = acc2; pStrokeW = 1.1; sFill = acc; sStroke = acc2; sStrokeW = 0.8; aFill = acc2; aStroke = acc;
+          break;
+        case 'letterpress':
+          containerFill = srf; containerStroke = shiftHex(srf, -28); containerStrokeW = 1.8;
+          frameExtra = geom ? `<g transform="translate(-1 -1)" opacity="0.45">${shapeTagEnd(`fill="none" stroke="${shiftHex(srf, -52)}" stroke-width="1.4"`)}</g><g transform="translate(1 1)" opacity="0.65">${shapeTagEnd('fill="none" stroke="#ffffff" stroke-width="1.2"')}</g>` : '';
+          pFill = shiftHex(acc, -18); pStroke = shiftHex(srf, -44); pStrokeW = 1; sFill = acc2; sStroke = 'none'; aFill = bg; aStroke = shiftHex(acc, -30);
+          break;
+        case 'mosaic-tile':
+          containerFill = srf; containerStroke = bdr; containerStrokeW = 2.2;
+          patternOverlay = geom ? `<rect x="0" y="0" width="64" height="64" fill="url(#${uid}_pat)" clip-path="url(#${uid}_clip)"/>` : '';
+          pFill = acc; pStroke = '#111827'; pStrokeW = 1.8; sFill = acc2; sStroke = '#111827'; sStrokeW = 1.4; aFill = '#ffffff'; aStroke = '#111827';
+          break;
+        case 'engraved-coin':
+          containerFill = `url(#${uid}_brass)`; containerStroke = bdr; containerStrokeW = 2.2;
+          frameExtra = `<circle cx="32" cy="32" r="24" fill="none" stroke="${shiftHex(acc, -35)}" stroke-width="1.8" stroke-dasharray="2 2"/><circle cx="32" cy="32" r="20.5" fill="none" stroke="#ffffff" stroke-opacity="0.45" stroke-width="0.9"/>`;
+          pFill = shiftHex(acc, -28); pStroke = '#fef3c7'; pStrokeW = 1.1; sFill = acc2; sStroke = shiftHex(acc, -36); sStrokeW = 0.8; aFill = '#fef3c7'; aStroke = shiftHex(acc, -32);
+          break;
+        case 'radar':
+          containerFill = bg; containerStroke = acc; containerStrokeW = 2;
+          filterAttr = `filter="url(#${uid}_glow)"`;
+          frameExtra = `<g ${geom ? `clip-path="url(#${uid}_clip)"` : ''}><circle cx="32" cy="32" r="20" fill="none" stroke="${acc}" stroke-opacity="0.32" stroke-width="0.9"/><circle cx="32" cy="32" r="11" fill="none" stroke="${acc}" stroke-opacity="0.32" stroke-width="0.9"/><path d="M32 6 L32 58 M6 32 L58 32" stroke="${acc}" stroke-opacity="0.25" stroke-width="0.8"/><path d="M32 32 L56 16 A28 28 0 0 1 58 32 Z" fill="${acc}" fill-opacity="0.22"/></g>`;
+          pFill = 'none'; pStroke = acc; pStrokeW = 2; sFill = 'none'; sStroke = acc2; sStrokeW = 1.6; aFill = acc2; aStroke = acc2;
+          break;
+        case 'xray':
+          containerFill = bg; containerStroke = acc; containerStrokeW = 1.8;
+          filterAttr = `filter="url(#${uid}_glow)"`;
+          patternOverlay = geom ? `<g clip-path="url(#${uid}_clip)"><path d="M0 16 L64 16 M0 32 L64 32 M0 48 L64 48" stroke="${acc}" stroke-opacity="0.16" stroke-width="0.8"/></g>` : '';
+          pFill = 'rgba(186,230,253,0.22)'; pStroke = acc; pStrokeW = 1.9; sFill = 'rgba(255,255,255,0.18)'; sStroke = acc2; sStrokeW = 1.5; aFill = '#e0f2fe'; aStroke = acc;
+          break;
+        case 'thermal':
+          containerFill = `url(#${uid}_thermal)`; containerStroke = bdr; containerStrokeW = 2;
+          pFill = '#fef9c3'; pStroke = '#7c2d12'; pStrokeW = 1.4; sFill = '#facc15'; sStroke = '#9333ea'; sStrokeW = 1; aFill = '#ffffff'; aStroke = '#ef4444';
+          break;
+        case 'terrazzo':
+          containerFill = srf; containerStroke = bdr; containerStrokeW = 2;
+          patternOverlay = geom ? `<rect x="0" y="0" width="64" height="64" fill="url(#${uid}_pat)" clip-path="url(#${uid}_clip)"/>` : '';
+          pFill = acc; pStroke = txt; pStrokeW = 1.3; sFill = acc2; sStroke = txt; sStrokeW = 1; aFill = '#ffffff'; aStroke = txt;
+          break;
+        case 'riso-misreg':
+          containerFill = srf; containerStroke = bdr; containerStrokeW = 2;
+          backLayer = `<g transform="translate(-2.4 -1.4)" opacity="0.58">${renderSubjectLayer(sub.primary, acc2, 'none', 0)}</g>`
+            + `<g transform="translate(2.4 1.4)" opacity="0.58">${renderSubjectLayer(sub.primary, acc, 'none', 0)}</g>`;
+          pFill = 'none'; pStroke = txt; pStrokeW = 2.2; sFill = acc2; sStroke = txt; sStrokeW = 1.2; aFill = acc; aStroke = txt;
+          break;
+        case 'led-matrix':
+          shapeRendering = 'shape-rendering="crispEdges"';
+          containerFill = bg; containerStroke = bdr; containerStrokeW = 2.2;
+          patternOverlay = geom ? `<rect x="0" y="0" width="64" height="64" fill="url(#${uid}_pat)" clip-path="url(#${uid}_clip)"/>` : '';
+          filterAttr = `filter="url(#${uid}_glow)"`;
+          pFill = acc; pStroke = acc2; pStrokeW = 1; sFill = acc2; aFill = '#ffffff'; aStroke = acc;
+          break;
+        case 'carbon':
+          containerFill = srf; containerStroke = bdr; containerStrokeW = 2;
+          patternOverlay = geom ? `<rect x="0" y="0" width="64" height="64" fill="url(#${uid}_pat)" clip-path="url(#${uid}_clip)"/>` : '';
+          frameExtra = geom ? `${containerGeometry(spec.shape, 8)} fill="none" stroke="#ffffff" stroke-opacity="0.16" stroke-width="0.9"/>` : '';
+          pFill = acc; pStroke = '#09090b'; pStrokeW = 1.3; sFill = acc2; aFill = '#ffffff'; aStroke = '#09090b';
+          break;
+        case 'brass':
+          containerFill = `url(#${uid}_brass)`; containerStroke = bdr; containerStrokeW = 2.2;
+          frameExtra = `<path d="M8 20 L38 4 L48 4 L12 32 Z" fill="#ffffff" fill-opacity="0.22" ${geom ? `clip-path="url(#${uid}_clip)"` : ''}/>`;
+          pFill = bg; pStroke = '#fef3c7'; pStrokeW = 1.1; sFill = acc; sStroke = bg; sStrokeW = 0.8; aFill = '#fef3c7'; aStroke = bg;
+          break;
+        case 'mesh':
+          containerFill = bg; containerStroke = bdr; containerStrokeW = 1.6;
+          patternOverlay = geom ? `<g clip-path="url(#${uid}_clip)"><circle cx="16" cy="18" r="24" fill="${acc}" fill-opacity="0.78"/><circle cx="48" cy="46" r="24" fill="${acc2}" fill-opacity="0.76"/><circle cx="46" cy="16" r="18" fill="${shiftHex(acc, 45)}" fill-opacity="0.5"/></g>` : '';
+          pFill = '#ffffff'; pStroke = 'rgba(0,0,0,0.14)'; pStrokeW = 1; sFill = 'rgba(255,255,255,0.82)'; aFill = bg; aStroke = '#ffffff';
+          break;
+        case 'postmark':
+          containerFill = srf; containerStroke = bdr; containerStrokeW = 1.8; containerDash = '3 2';
+          frameExtra = `<circle cx="32" cy="32" r="23" fill="none" stroke="${acc}" stroke-width="1.3" stroke-opacity="0.75"/><path d="M36 22 Q44 19 52 22 M36 28 Q44 25 52 28 M36 34 Q44 31 52 34" fill="none" stroke="${acc2}" stroke-opacity="0.55" stroke-width="1.1"/>`;
+          pFill = 'none'; pStroke = acc; pStrokeW = 2.1; sFill = acc2; sStroke = acc; sStrokeW = 1; aFill = acc; aStroke = acc;
+          break;
+        case 'stacked-3d':
+          containerFill = srf; containerStroke = bdr; containerStrokeW = 2;
+          backLayer = geom ? `<g transform="translate(4 4)" opacity="0.5">${shapeTagEnd(`fill="${acc2}" stroke="${bdr}" stroke-width="1.2"`)}</g><g transform="translate(2 2)" opacity="0.82">${shapeTagEnd(`fill="${acc}" stroke="${bdr}" stroke-width="1.2"`)}</g>` : '';
+          pFill = acc; pStroke = txt; pStrokeW = 1.1; sFill = acc2; aFill = '#ffffff'; aStroke = txt;
+          break;
+        case 'dither':
+          shapeRendering = 'shape-rendering="crispEdges"';
+          containerFill = bg; containerStroke = acc; containerStrokeW = 2.4;
+          patternOverlay = geom ? `<rect x="0" y="0" width="64" height="64" fill="url(#${uid}_pat)" clip-path="url(#${uid}_clip)"/>` : '';
+          pFill = acc; pStroke = bg; pStrokeW = 1.4; sFill = acc2; sStroke = bg; sStrokeW = 1; aFill = '#ffffff'; aStroke = bg;
           break;
       }
 
@@ -2906,7 +3171,7 @@ ${p.desc}
     }
     function exportAllPresetsSkill() {
       const entries = PRESETS.map(p => ({ path: `${slugify(p.name)}/SKILL.md`, content: buildSkillMarkdown(p) }));
-      const filename = '100-icon-designs-skills.zip';
+      const filename = '200-icon-designs-skills.zip';
       downloadBlobFile(filename, buildZipBlob(entries), `Downloaded ${filename} (${entries.length} folders)`);
     }
 

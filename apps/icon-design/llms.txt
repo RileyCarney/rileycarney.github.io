@@ -1,19 +1,19 @@
 # apps/icon-design/ — Icon Design Styles Explorer
 
-> Single-file explorer of 100 distinct icon design styles across 10 categories and 16 interactive subjects/topics, with live SVG rendering, Desktop & Mobile app showcases, and per-style SKILL.md export, hosted at `https://carn.si/apps/icon-design/100_icon_designs.html`.
+> Single-file explorer of 200 distinct icon design styles across 20 categories and 16 interactive subjects/topics, with live SVG rendering, Desktop & Mobile app showcases, and per-style SKILL.md export, hosted at `https://carn.si/apps/icon-design/100_icon_designs.html`.
 
 ## Overview
 
-A self-contained HTML application matching the chrome, picker, gallery, and color palette editor of `dashboard-design`, `website-design`, and `general-design`. Each of the 100 styles applies a live multi-layer SVG treatment (flat, hairline, blueprint, claymorphism, aqua gloss, glassmorphism, neumorphism, pixel art, halftone, woodcut, neon glow, holographic, glitch, OS system styles, kawaii, and more) to any of 16 vector subjects/topics, with live previews in both Desktop App and Mobile App contexts.
+A self-contained HTML application matching the chrome, picker, gallery, and color palette editor of `dashboard-design`, `website-design`, and `general-design`. Each of the 200 styles applies a live multi-layer SVG treatment (flat, hairline, blueprint, claymorphism, aqua gloss, glassmorphism, neumorphism, pixel art, halftone, woodcut, neon glow, holographic, glitch, embossed foil, letterpress, mosaic tile, radar, x-ray, thermal, terrazzo, carbon weave, LED matrix, aurora mesh, and more) to any of 16 vector subjects/topics, with live previews in both Desktop App and Mobile App contexts.
 
 ## Key Features
 
-- 100 distinct icon design styles across 10 categories (10 styles per category).
+- 200 distinct icon design styles across 20 categories (10 styles per category).
 - 16 interactive subjects/topics (Camera, Rocket, Leaf, Music, Weather, Shield, Compass, Coffee, Heart, Terminal, Gamepad, Chat, Wallet, Atom, Home, Palette).
 - Live SVG hero preview, optical size scale (64px, 48px, 32px, 24px, 16px), wireframe comparison, and standalone `.svg` download.
 - Desktop App (`1280px`) and Mobile App (`390px`) icon context showcases with `Both | Desktop | Mobile` toggle.
 - Live 7-token color palette editor that updates CSS variables and re-renders all active SVG icons in real time.
-- Per-style `SKILL.md` export and a `100-icon-designs-skills.zip` bundle of all 100 specs.
+- Per-style `SKILL.md` export and a `200-icon-designs-skills.zip` bundle of all 200 specs.
 - Keyboard shortcuts: arrows, R, Z, A, E, F, Esc.
 - Runs completely offline/client-side with no external backend.
 
