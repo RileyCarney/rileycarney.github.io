@@ -43,26 +43,32 @@
 
   var autoLoader = document.querySelector('#app-loader[data-auto-loader]');
   if (autoLoader) {
-    var parsedDelay = parseInt(autoLoader.getAttribute('data-auto-loader'), 10);
-    var delayMs = Number.isFinite(parsedDelay) && parsedDelay >= 0 ? parsedDelay : 500;
-    var closing = false;
-    var closeAutoLoader = function () {
-      if (closing) return;
-      closing = true;
-      window.setTimeout(function () {
-        autoLoader.classList.add('is-done');
-        window.setTimeout(function () {
-          autoLoader.hidden = true;
-          if (autoLoader.parentNode) autoLoader.parentNode.removeChild(autoLoader);
-        }, 260);
-      }, delayMs);
-    };
-
-    if (document.readyState === 'complete') {
-      closeAutoLoader();
+    var isMobileView = Boolean(window.matchMedia && window.matchMedia('(max-width: 640px)').matches);
+    if (isMobileView) {
+      autoLoader.hidden = true;
+      if (autoLoader.parentNode) autoLoader.parentNode.removeChild(autoLoader);
     } else {
-      window.addEventListener('load', closeAutoLoader, { once: true });
-      window.setTimeout(closeAutoLoader, 4000);
+      var parsedDelay = parseInt(autoLoader.getAttribute('data-auto-loader'), 10);
+      var delayMs = Number.isFinite(parsedDelay) && parsedDelay >= 0 ? parsedDelay : 500;
+      var closing = false;
+      var closeAutoLoader = function () {
+        if (closing) return;
+        closing = true;
+        window.setTimeout(function () {
+          autoLoader.classList.add('is-done');
+          window.setTimeout(function () {
+            autoLoader.hidden = true;
+            if (autoLoader.parentNode) autoLoader.parentNode.removeChild(autoLoader);
+          }, 260);
+        }, delayMs);
+      };
+
+      if (document.readyState === 'complete') {
+        closeAutoLoader();
+      } else {
+        window.addEventListener('load', closeAutoLoader, { once: true });
+        window.setTimeout(closeAutoLoader, 4000);
+      }
     }
   }
 

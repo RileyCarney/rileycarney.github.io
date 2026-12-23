@@ -3214,7 +3214,13 @@ body.is-apps-loading .mobile-apps-grid {
 
 @media (max-width: 640px) {
   .apps-loading-overlay {
-    inset: 0 0 64px 0;
+    display: none !important;
+  }
+
+  body.is-apps-loading .mobile-apps-grid {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
   }
 }
 
@@ -5729,4 +5735,14 @@ html[data-app-style="custom"] .stats-statusbar {
     animation: none !important;
     transition: none !important;
   }
+}
+
+@media (max-width: 640px) {
+  .app-win-loader {
+    display: none !important;
+  }
+}
+
+.app-win-frame.is-mobile-view .app-win-loader {
+  display: none !important;
 }
