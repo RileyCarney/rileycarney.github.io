@@ -3073,6 +3073,7 @@
   let activeWindowKey = null;
   let cascadeStep = 0;
   let shellProcessSeq = 0;
+  let windowProcessSeq = 1000;
 
   function nextWindowZ() {
     if (topWindowZ >= 700) {
@@ -3843,6 +3844,7 @@
     taskbarBtn.appendChild(tbIcon);
     taskbarBtn.appendChild(tbLabel);
 
+    windowProcessSeq += 1;
     const winRecord = {
       app: app,
       frame: frame,
@@ -3850,11 +3852,13 @@
       sessionHolder: winSessionHolder,
       taskbarBtn: taskbarBtn,
       windowKey: windowKey,
+      pid: windowProcessSeq,
       isShell: Boolean(opts.isShell),
       shellId: typeof opts.shellId === 'number' ? opts.shellId : null,
       autoFocusIframe: Boolean(opts.autoFocusIframe),
       onReopen: typeof opts.onReopen === 'function' ? opts.onReopen : null,
       closeWindow: null,
+      setTitle: null,
       isMinimized: false,
       isMaximized: false,
       isMobileView: Boolean(opts.mobileOnly),
@@ -3863,6 +3867,17 @@
       cancelMinimizeAnim: null,
       cancelMaximizeAnim: null,
       zIndex: 60
+    };
+
+    winRecord.setTitle = function (nextTitle) {
+      const clean = String(nextTitle || '').trim().slice(0, 80);
+      if (!clean) return;
+      app.title = clean;
+      tbTitle.textContent = clean;
+      tbLabel.textContent = clean;
+      taskbarBtn.title = clean;
+      taskbarBtn.setAttribute('aria-label', clean);
+      frame.setAttribute('aria-label', clean + ' Window');
     };
 
     winRecord.setMobileView = function (enabled) {
@@ -7987,6 +8002,93 @@
           lines: ['app: unknown subcommand "' + subcmdRaw + '". Run "app help" for usage.']
         };
     }
+  }
+
+  async function handleTaskCommand(subcmd, args) {
+    const verb = String(subcmd || 'list').toLowerCase();
+    const listArgs = Array.isArray(args) ? args : [];
+
+    if (verb === 'list') {
+      const wins = [];
+      openAppWindows.forEach(function (win) {
+        if (win && win.app) wins.push(win);
+      });
+      if (wins.length === 0) {
+        return { ok: true, lines: ['INFO: No tasks are running.'] };
+      }
+      const lines = [
+        'Image Name                 PID Session Name    Window Title',
+        '========================= ==== ==============  =============================='
+      ];
+      wins.forEach(function (win) {
+        const img = String((win.app.slug || 'window') + '.exe').slice(0, 25).padEnd(25, ' ');
+        const pid = String(win.pid || 0).padStart(4, ' ');
+        const session = 'Desktop       ';
+        const title = String(win.app.title || '');
+        lines.push(img + ' ' + pid + ' ' + session + '  ' + title);
+      });
+      return { ok: true, lines: lines };
+    }
+
+    if (verb === 'openfiles') {
+      const openFiles = [];
+      openAppWindows.forEach(function (win) {
+        if (!win || !win.app) return;
+        const key = String(win.windowKey || '');
+        const slug = String(win.app.slug || '').toLowerCase();
+        if (key.indexOf('code:') === 0 || key.indexOf('preview:') === 0 || slug === 'code-viewer' || slug === 'preview') {
+          openFiles.push(String(win.pid || 0).padStart(5, ' ') + '  ' + (win.app.title || key));
+        }
+      });
+      if (openFiles.length === 0) {
+        return { ok: true, lines: ['INFO: No open Code Viewer or Preview files found.'] };
+      }
+      return { ok: true, lines: ['  PID  Open File / Window'].concat(openFiles) };
+    }
+
+    if (verb === 'kill') {
+      let targetPid = null;
+      let targetIm = null;
+      for (let i = 0; i < listArgs.length; i++) {
+        const lower = String(listArgs[i] || '').toLowerCase();
+        if (lower === '/pid' && i + 1 < listArgs.length) {
+          targetPid = parseInt(listArgs[i + 1], 10);
+          i += 1;
+        } else if (lower === '/im' && i + 1 < listArgs.length) {
+          targetIm = String(listArgs[i + 1] || '').toLowerCase().replace(/\.exe$/, '');
+          i += 1;
+        }
+      }
+      if (targetPid === null && !targetIm) {
+        return { ok: false, lines: ['ERROR: Invalid syntax. Specify /pid <id> or /im <name>.'] };
+      }
+      const matches = [];
+      openAppWindows.forEach(function (win) {
+        if (!win || !win.app) return;
+        if (targetPid !== null && win.pid === targetPid) {
+          matches.push(win);
+        } else if (targetIm) {
+          const slug = String(win.app.slug || '').toLowerCase();
+          const title = String(win.app.title || '').toLowerCase();
+          if (slug === targetIm || title === targetIm) {
+            matches.push(win);
+          }
+        }
+      });
+      if (matches.length === 0) {
+        return { ok: false, lines: ['ERROR: The process "' + (targetPid !== null ? targetPid : targetIm) + '" not found.'] };
+      }
+      const lines = [];
+      matches.forEach(function (win) {
+        if (typeof win.closeWindow === 'function') {
+          win.closeWindow();
+        }
+        lines.push('SUCCESS: Sent termination signal to the process "' + (win.app.slug || 'window') + '.exe" with PID ' + (win.pid || 0) + '.');
+      });
+      return { ok: true, lines: lines };
+    }
+
+    return { ok: false, lines: ['Unknown task command: ' + verb] };
   }
 
   async function handleShellManagerCommand(subcmd, args, sourceWin) {
@@ -13235,6 +13337,46 @@
                 );
               }
             });
+          break;
+        case 'title':
+          if (typeof sourceWin.setTitle === 'function' && typeof data.title === 'string') {
+            sourceWin.setTitle(data.title);
+          }
+          break;
+        case 'task-cmd':
+          handleTaskCommand(data.subcmd, data.args)
+            .then(function (res) {
+              if (e.source && typeof e.source.postMessage === 'function') {
+                e.source.postMessage(
+                  { type: 'carnsi-shell-reply', reqId: data.reqId, ok: res.ok, lines: res.lines },
+                  trustedOrigin
+                );
+              }
+            })
+            .catch(function (err) {
+              if (e.source && typeof e.source.postMessage === 'function') {
+                e.source.postMessage(
+                  {
+                    type: 'carnsi-shell-reply',
+                    reqId: data.reqId,
+                    ok: false,
+                    lines: [err && err.message ? err.message : String(err)]
+                  },
+                  trustedOrigin
+                );
+              }
+            });
+          break;
+        case 'shutdown':
+          if (data.mode === 'restart') {
+            window.location.reload();
+          } else if (data.mode === 'shutdown') {
+            Array.from(openAppWindows.values()).forEach(function (win) {
+              if (win && typeof win.closeWindow === 'function') win.closeWindow();
+            });
+          } else if (typeof sourceWin.closeWindow === 'function') {
+            sourceWin.closeWindow();
+          }
           break;
         case 'exit':
           if (typeof sourceWin.closeWindow === 'function') {

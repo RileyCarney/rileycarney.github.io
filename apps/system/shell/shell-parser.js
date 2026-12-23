@@ -562,8 +562,8 @@
       }];
     }
 
-    // Do not split IF or FOR top-level command lines — they manage their own bodies
-    if (/^(if|for)\s/i.test(leadStripped)) {
+    // Do not split IF, FOR, or SET /A top-level command lines — they manage their own operators
+    if (/^(if|for)\s/i.test(leadStripped) || /^set\s+\/a(\s|$)/i.test(leadStripped)) {
       return [{
         op: 'start',
         suppressEcho: raw.startsWith('@'),
