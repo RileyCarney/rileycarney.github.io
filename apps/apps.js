@@ -2298,9 +2298,17 @@
         svg.appendChild(createSvgEl('rect', { x: 7, y: 7, width: 2, height: 2, fill: 'var(--d-text)' }));
         break;
       case 'har-analyzer':
+        // Circular magnifying glass rim
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 1, width: 4, height: 10, fill: 'var(--d-border)' }));
         svg.appendChild(createSvgEl('rect', { x: 2, y: 2, width: 8, height: 8, fill: 'var(--d-border)' }));
+        svg.appendChild(createSvgEl('rect', { x: 1, y: 4, width: 10, height: 4, fill: 'var(--d-border)' }));
+        // Inner lens
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 2, width: 4, height: 8, fill: 'var(--d-surface)' }));
         svg.appendChild(createSvgEl('rect', { x: 3, y: 3, width: 6, height: 6, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 4, width: 8, height: 4, fill: 'var(--d-surface)' }));
+        // Lens accent line
         svg.appendChild(createSvgEl('rect', { x: 4, y: 5, width: 4, height: 1, fill: 'var(--d-accent)' }));
+        // Diagonal handle
         svg.appendChild(createSvgEl('rect', { x: 9, y: 9, width: 2, height: 2, fill: 'var(--d-text)' }));
         svg.appendChild(createSvgEl('rect', { x: 11, y: 11, width: 2, height: 2, fill: 'var(--d-text)' }));
         svg.appendChild(createSvgEl('rect', { x: 13, y: 13, width: 2, height: 2, fill: 'var(--d-text)' }));
