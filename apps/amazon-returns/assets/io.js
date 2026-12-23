@@ -152,10 +152,6 @@
       if (!isPlainObject(it)) {
         return { ok: false, error: `Invalid items[${i}]: expected an object.` };
       }
-      const name = normalizeName(it.name);
-      if (!name) {
-        return { ok: false, error: `Invalid items[${i}]: missing item name.` };
-      }
       if (typeof it.needsLabel !== 'boolean') {
         return { ok: false, error: `Invalid items[${i}]: "needsLabel" must be a boolean.` };
       }
@@ -168,7 +164,6 @@
       items.push({
         id: typeof it.id === 'number' && Number.isFinite(it.id) ? it.id : undefined,
         uid: typeof it.uid === 'string' && it.uid.trim() ? it.uid.trim() : generateUid(),
-        name,
         imageDataUrl: typeof it.imageDataUrl === 'string' ? it.imageDataUrl : null,
         imageType: typeof it.imageType === 'string' ? it.imageType : null,
         returnTypeId: typeof it.returnTypeId === 'number' && Number.isFinite(it.returnTypeId) ? it.returnTypeId : null,
@@ -214,7 +209,6 @@
       return {
         id: it.id,
         uid: it.uid || generateUid(),
-        name: it.name,
         imageDataUrl: typeof it.imageDataUrl === 'string' ? it.imageDataUrl : null,
         imageType: it.imageType || null,
         returnTypeId: it.returnTypeId ?? null,
@@ -343,7 +337,6 @@
 
       newItems.push({
         uid,
-        name: normalizeName(it.name),
         imageDataUrl: typeof it.imageDataUrl === 'string' ? it.imageDataUrl : null,
         imageType: it.imageType || null,
         returnTypeTarget: typeTarget,
