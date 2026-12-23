@@ -1,0 +1,24 @@
+# apps/solitaire/ — Solitaire
+
+> Classic client-side Klondike Solitaire game with drag-and-drop cards, Draw 1/3 modes, undo, and mobile-friendly controls, hosted at `https://carn.si/apps/solitaire/`.
+
+## Overview
+
+A standalone, zero-dependency Klondike Solitaire application built with semantic HTML, CSS, and vanilla JavaScript. Runs entirely in the browser with no backend and saves active progress to `localStorage`.
+
+## Key Features
+
+- Classic Klondike rules: 7 tableau piles, 4 foundations, stock, and waste.
+- Unified Pointer Events drag-and-drop for mouse, touch, and pen, supporting single cards and face-up runs.
+- Tap/click or keyboard auto-move to valid foundation or tableau targets.
+- Draw 1 and Draw 3 modes with waste recycling when the stock is empty.
+- Undo history, move counter, timer, auto-finish when all cards are revealed, and local persistence.
+- Responsive layout sized for desktop and mobile screens down to 320px width.
+
+## Files
+
+- `index.html` — Main Solitaire application shell and UI.
+- `assets/styles.css` — Dark theme styling, responsive card layout, and animations.
+- `assets/favicon.svg` — Application favicon.
+- `assets/js/` — Modular scripts (`deck.js`, `game.js`, `storage.js`, `render.js`, `input.js`, `main.js`).
+- `test/game.test.js` — Node.js unit tests for pure game rules.

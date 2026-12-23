@@ -8,6 +8,8 @@
 
   const RCCrypto = root.RCCrypto || (typeof require === 'function' ? require('./crypto.js') : null);
   if (!RCCrypto) throw new Error('RCCrypto must be loaded before engine.js');
+  const Argon2id = root.Argon2id || (typeof require === 'function' ? require('../../system/crypto/argon2id.js') : null);
+  if (!Argon2id) throw new Error('Argon2id must be loaded before engine.js');
 
   const STORAGE_KEYS = {
     KEYS: 'rctyping_v1_keys',
@@ -19,7 +21,10 @@
   };
 
   const DATA_VAULT_SENTINEL = 'rctyping-data-vault-v1';
+  const DATA_VAULT_SENTINEL_V2 = 'rctyping-data-vault-v2';
   const DATA_VAULT_KDF_ITERATIONS = 100000;
+  const DATA_VAULT_ARGON2_PARAMS = Object.freeze({ m: 65536, t: 3, p: 1, v: 19 });
+  const KDF_WORKER_URL = '../system/crypto/kdf-worker.js';
 
   // --- Safe Storage Adapter (localStorage with in-memory fallback) ---
 
@@ -451,35 +456,135 @@
       };
     }
 
-    // --- Passphrase-Derived File Vault (PBKDF2-HMAC-SHA256 + AES-256-GCM) ---
+    // --- Passphrase-Derived File Vault (Argon2id + AES-256-GCM; legacy PBKDF2 upgrade) ---
 
-    getDataVaultStatus() {
-      const vault = this.storage.getJson(STORAGE_KEYS.DATA_VAULT, null);
-      const configured = Boolean(vault && vault.salt && vault.verifier && vault.iterations);
-      const rawData = this._loadDataRaw();
-      const hasLegacyData = !configured && Boolean(this._legacyDataKey) && Array.isArray(rawData.thoughts) && rawData.thoughts.length > 0;
+    _makeDataVaultV2Aad(argon2, saltB64) {
+      return RCCrypto.utf8Encode(
+        'rctyping-vault-v2|Argon2id|' + argon2.m + '|' + argon2.t + '|' + argon2.p + '|' + argon2.v + '|' + saltB64
+      );
+    }
+
+    _validateArgon2Params(params) {
+      if (!params || typeof params !== 'object') {
+        throw new Error('File vault Argon2id parameters are missing.');
+      }
+      if (!Number.isInteger(params.m) || params.m < 19456 || params.m > 262144) {
+        throw new Error('File vault Argon2id memory parameter is out of bounds.');
+      }
+      if (!Number.isInteger(params.t) || params.t < 1 || params.t > 10) {
+        throw new Error('File vault Argon2id time parameter is out of bounds.');
+      }
+      if (!Number.isInteger(params.p) || params.p < 1 || params.p > 4) {
+        throw new Error('File vault Argon2id parallelism parameter is out of bounds.');
+      }
+      if (params.v !== 19) {
+        throw new Error('File vault Argon2id version is unsupported.');
+      }
+      return { m: params.m, t: params.t, p: params.p, v: 19 };
+    }
+
+    _deriveArgon2Sync(passphrase, salt, params) {
+      if (typeof process !== 'undefined' && process.versions && process.versions.node && typeof require === 'function') {
+        try {
+          const nc = require('node:crypto');
+          if (typeof nc.argon2Sync === 'function') {
+            const buf = nc.argon2Sync('argon2id', {
+              message: passphrase,
+              nonce: salt,
+              memory: params.m,
+              passes: params.t,
+              parallelism: params.p,
+              tagLength: 32
+            });
+            return new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength).slice();
+          }
+        } catch (_e) { /* fall through */ }
+      }
+      return Argon2id.hash({
+        password: passphrase,
+        salt: salt,
+        m: params.m,
+        t: params.t,
+        p: params.p,
+        tagLength: 32
+      });
+    }
+
+    _deriveKeyViaWorker(payload) {
+      return new Promise((resolve, reject) => {
+        let worker;
+        try {
+          worker = new Worker(KDF_WORKER_URL);
+        } catch (err) {
+          reject(err);
+          return;
+        }
+        worker.onmessage = (ev) => {
+          worker.terminate();
+          const d = ev && ev.data;
+          if (d && d.ok && d.key) resolve(new Uint8Array(d.key));
+          else reject(new Error((d && d.error) || 'KDF worker failed.'));
+        };
+        worker.onerror = (err) => {
+          worker.terminate();
+          reject(err && err.message ? new Error(err.message) : new Error('KDF worker error.'));
+        };
+        worker.postMessage(payload);
+      });
+    }
+
+    async _deriveArgon2Async(passphrase, salt, params) {
+      if (typeof Worker !== 'undefined') {
+        try {
+          return await this._deriveKeyViaWorker({
+            kdf: 'Argon2id',
+            password: passphrase,
+            salt: salt.slice().buffer,
+            argon2: params,
+            keyLen: 32
+          });
+        } catch (_e) { /* fall through */ }
+      }
+      return this._deriveArgon2Sync(passphrase, salt, params);
+    }
+
+    async _derivePbkdf2Async(passphrase, salt, iterations) {
+      if (typeof Worker !== 'undefined') {
+        try {
+          return await this._deriveKeyViaWorker({
+            kdf: 'PBKDF2-HMAC-SHA256',
+            password: passphrase,
+            salt: salt.slice().buffer,
+            iterations: iterations,
+            keyLen: 32
+          });
+        } catch (_e) { /* fall through */ }
+      }
+      return RCCrypto.pbkdf2Sha256(passphrase, salt, iterations, 32);
+    }
+
+    _buildDataVaultV2Record(key, salt, params) {
+      const saltB64 = RCCrypto.b64urlEncode(salt);
+      const vEnc = RCCrypto.aes256GcmEncrypt(
+        key,
+        RCCrypto.utf8Encode(DATA_VAULT_SENTINEL_V2),
+        null,
+        this._makeDataVaultV2Aad(params, saltB64)
+      );
       return {
-        configured,
-        unlocked: Boolean(this._dataKey),
-        has_legacy_data: hasLegacyData,
-        kdf: vault?.kdf || 'PBKDF2-HMAC-SHA256',
-        iterations: vault?.iterations || DATA_VAULT_KDF_ITERATIONS
+        version: 2,
+        kdf: 'Argon2id',
+        argon2: { m: params.m, t: params.t, p: params.p, v: 19 },
+        salt: saltB64,
+        verifier: {
+          iv: RCCrypto.b64urlEncode(vEnc.iv),
+          tag: RCCrypto.b64urlEncode(vEnc.tag),
+          ciphertext: RCCrypto.b64urlEncode(vEnc.ciphertext)
+        }
       };
     }
 
-    setupDataVault(passphrase) {
-      if (typeof passphrase !== 'string' || passphrase.length < 8) {
-        throw new Error('Passphrase must be at least 8 characters long.');
-      }
-      const existingVault = this.storage.getJson(STORAGE_KEYS.DATA_VAULT, null);
-      if (existingVault && existingVault.verifier) {
-        throw new Error('File vault is already configured. Unlock it with your existing passphrase.');
-      }
-
-      const salt = RCCrypto.randomBytes(16);
-      const key = RCCrypto.pbkdf2Sha256(passphrase, salt, DATA_VAULT_KDF_ITERATIONS, 32);
-      const verifier = RCCrypto.encryptText(key, DATA_VAULT_SENTINEL);
-
+    _finalizeSetupDataVault(key, salt, params) {
       // Migrate any legacy thoughts encrypted under an old localStorage data_key
       if (this._legacyDataKey) {
         const raw = this._loadDataRaw();
@@ -498,17 +603,96 @@
           this.storage.setJson(STORAGE_KEYS.KEYS, storedKeys);
         }
       }
-
-      this.storage.setJson(STORAGE_KEYS.DATA_VAULT, {
-        version: 1,
-        kdf: 'PBKDF2-HMAC-SHA256',
-        iterations: DATA_VAULT_KDF_ITERATIONS,
-        salt: RCCrypto.b64urlEncode(salt),
-        verifier
-      });
-
+      this.storage.setJson(STORAGE_KEYS.DATA_VAULT, this._buildDataVaultV2Record(key, salt, params));
       this._dataKey = key;
       return this.getDataVaultStatus();
+    }
+
+    _reencryptThoughtsAndUpgrade(oldKey, newKey, newSalt, params) {
+      const raw = this._loadDataRaw();
+      const prevData = JSON.parse(JSON.stringify(raw));
+      try {
+        if (Array.isArray(raw.thoughts) && raw.thoughts.length > 0) {
+          for (const t of raw.thoughts) {
+            const plaintext = RCCrypto.decryptText(oldKey, t.encrypted_content);
+            t.encrypted_content = RCCrypto.encryptText(newKey, plaintext);
+          }
+          this._saveDataRaw(raw);
+        }
+        this.storage.setJson(STORAGE_KEYS.DATA_VAULT, this._buildDataVaultV2Record(newKey, newSalt, params));
+      } catch (err) {
+        this._saveDataRaw(prevData);
+        throw err;
+      }
+    }
+
+    getDataVaultStatus() {
+      const vault = this.storage.getJson(STORAGE_KEYS.DATA_VAULT, null);
+      const configured = Boolean(vault && vault.salt && vault.verifier && (vault.argon2 || vault.iterations));
+      const rawData = this._loadDataRaw();
+      const hasLegacyData = !configured && Boolean(this._legacyDataKey) && Array.isArray(rawData.thoughts) && rawData.thoughts.length > 0;
+      const kdf = vault?.kdf || (vault ? 'PBKDF2-HMAC-SHA256' : 'Argon2id');
+      return {
+        configured,
+        unlocked: Boolean(this._dataKey),
+        has_legacy_data: hasLegacyData,
+        version: vault?.version || null,
+        kdf,
+        argon2: vault?.argon2 ? { m: vault.argon2.m, t: vault.argon2.t, p: vault.argon2.p, v: vault.argon2.v } : null,
+        iterations: kdf === 'PBKDF2-HMAC-SHA256' ? (vault?.iterations || DATA_VAULT_KDF_ITERATIONS) : null
+      };
+    }
+
+    setupDataVault(passphrase) {
+      if (typeof passphrase !== 'string' || passphrase.length < 8) {
+        throw new Error('Passphrase must be at least 8 characters long.');
+      }
+      const existingVault = this.storage.getJson(STORAGE_KEYS.DATA_VAULT, null);
+      if (existingVault && existingVault.verifier) {
+        throw new Error('File vault is already configured. Unlock it with your existing passphrase.');
+      }
+      const salt = RCCrypto.randomBytes(16);
+      const params = { m: DATA_VAULT_ARGON2_PARAMS.m, t: DATA_VAULT_ARGON2_PARAMS.t, p: DATA_VAULT_ARGON2_PARAMS.p, v: 19 };
+      const key = this._deriveArgon2Sync(passphrase, salt, params);
+      return this._finalizeSetupDataVault(key, salt, params);
+    }
+
+    async setupDataVaultAsync(passphrase) {
+      if (typeof passphrase !== 'string' || passphrase.length < 8) {
+        throw new Error('Passphrase must be at least 8 characters long.');
+      }
+      const existingVault = this.storage.getJson(STORAGE_KEYS.DATA_VAULT, null);
+      if (existingVault && existingVault.verifier) {
+        throw new Error('File vault is already configured. Unlock it with your existing passphrase.');
+      }
+      const salt = RCCrypto.randomBytes(16);
+      const params = { m: DATA_VAULT_ARGON2_PARAMS.m, t: DATA_VAULT_ARGON2_PARAMS.t, p: DATA_VAULT_ARGON2_PARAMS.p, v: 19 };
+      const key = await this._deriveArgon2Async(passphrase, salt, params);
+      return this._finalizeSetupDataVault(key, salt, params);
+    }
+
+    _verifyV2Verifier(key, vault) {
+      const params = this._validateArgon2Params(vault.argon2);
+      const v = vault.verifier;
+      if (!v || typeof v !== 'object' || typeof v.iv !== 'string' || typeof v.tag !== 'string' || typeof v.ciphertext !== 'string') {
+        throw new Error('File vault verifier is malformed.');
+      }
+      let decryptedSentinel;
+      try {
+        const pt = RCCrypto.aes256GcmDecrypt(
+          key,
+          RCCrypto.b64urlDecode(v.iv),
+          RCCrypto.b64urlDecode(v.ciphertext),
+          RCCrypto.b64urlDecode(v.tag),
+          this._makeDataVaultV2Aad(params, vault.salt)
+        );
+        decryptedSentinel = RCCrypto.utf8Decode(pt);
+      } catch {
+        throw new Error('Incorrect vault passphrase.');
+      }
+      if (decryptedSentinel !== DATA_VAULT_SENTINEL_V2) {
+        throw new Error('Incorrect vault passphrase.');
+      }
     }
 
     unlockDataVault(passphrase) {
@@ -516,30 +700,110 @@
         throw new Error('Please enter your vault passphrase.');
       }
       const vault = this.storage.getJson(STORAGE_KEYS.DATA_VAULT, null);
-      if (!vault || !vault.salt || !vault.verifier || !vault.iterations) {
+      if (!vault || !vault.salt || !vault.verifier || (!vault.argon2 && !vault.iterations)) {
         throw new Error('File vault is not configured yet.');
-      }
-      if (!Number.isInteger(vault.iterations) || vault.iterations < 100000 || vault.iterations > 5000000) {
-        throw new Error('File vault iteration count is out of bounds.');
       }
       const salt = RCCrypto.b64urlDecode(vault.salt);
       if (!(salt instanceof Uint8Array) || salt.length !== 16) {
         throw new Error('File vault salt is invalid.');
       }
-      const key = RCCrypto.pbkdf2Sha256(passphrase, salt, vault.iterations, 32);
-      let decryptedSentinel;
+      if (vault.version === 2 || vault.kdf === 'Argon2id') {
+        const params = this._validateArgon2Params(vault.argon2);
+        const key = this._deriveArgon2Sync(passphrase, salt, params);
+        try {
+          this._verifyV2Verifier(key, vault);
+        } catch (err) {
+          key.fill(0);
+          throw err;
+        }
+        this._dataKey = key;
+        return this.getDataVaultStatus();
+      }
+      // Legacy PBKDF2 v1: verify and upgrade transparently to Argon2id v2
+      if (!Number.isInteger(vault.iterations) || vault.iterations < 100000 || vault.iterations > 5000000) {
+        throw new Error('File vault iteration count is out of bounds.');
+      }
+      const legacyKey = RCCrypto.pbkdf2Sha256(passphrase, salt, vault.iterations, 32);
       try {
-        decryptedSentinel = RCCrypto.decryptText(key, vault.verifier);
-      } catch {
-        key.fill(0);
-        throw new Error('Incorrect vault passphrase.');
+        let decryptedSentinel;
+        try {
+          decryptedSentinel = RCCrypto.decryptText(legacyKey, vault.verifier);
+        } catch {
+          throw new Error('Incorrect vault passphrase.');
+        }
+        if (decryptedSentinel !== DATA_VAULT_SENTINEL) {
+          throw new Error('Incorrect vault passphrase.');
+        }
+        try {
+          const newSalt = RCCrypto.randomBytes(16);
+          const params = { m: DATA_VAULT_ARGON2_PARAMS.m, t: DATA_VAULT_ARGON2_PARAMS.t, p: DATA_VAULT_ARGON2_PARAMS.p, v: 19 };
+          const newKey = this._deriveArgon2Sync(passphrase, newSalt, params);
+          this._reencryptThoughtsAndUpgrade(legacyKey, newKey, newSalt, params);
+          legacyKey.fill(0);
+          this._dataKey = newKey;
+        } catch (_e) {
+          this._dataKey = legacyKey;
+        }
+        return this.getDataVaultStatus();
+      } catch (err) {
+        legacyKey.fill(0);
+        throw err;
       }
-      if (decryptedSentinel !== DATA_VAULT_SENTINEL) {
-        key.fill(0);
-        throw new Error('Incorrect vault passphrase.');
+    }
+
+    async unlockDataVaultAsync(passphrase) {
+      if (typeof passphrase !== 'string' || !passphrase) {
+        throw new Error('Please enter your vault passphrase.');
       }
-      this._dataKey = key;
-      return this.getDataVaultStatus();
+      const vault = this.storage.getJson(STORAGE_KEYS.DATA_VAULT, null);
+      if (!vault || !vault.salt || !vault.verifier || (!vault.argon2 && !vault.iterations)) {
+        throw new Error('File vault is not configured yet.');
+      }
+      const salt = RCCrypto.b64urlDecode(vault.salt);
+      if (!(salt instanceof Uint8Array) || salt.length !== 16) {
+        throw new Error('File vault salt is invalid.');
+      }
+      if (vault.version === 2 || vault.kdf === 'Argon2id') {
+        const params = this._validateArgon2Params(vault.argon2);
+        const key = await this._deriveArgon2Async(passphrase, salt, params);
+        try {
+          this._verifyV2Verifier(key, vault);
+        } catch (err) {
+          key.fill(0);
+          throw err;
+        }
+        this._dataKey = key;
+        return this.getDataVaultStatus();
+      }
+      if (!Number.isInteger(vault.iterations) || vault.iterations < 100000 || vault.iterations > 5000000) {
+        throw new Error('File vault iteration count is out of bounds.');
+      }
+      const legacyKey = await this._derivePbkdf2Async(passphrase, salt, vault.iterations);
+      try {
+        let decryptedSentinel;
+        try {
+          decryptedSentinel = RCCrypto.decryptText(legacyKey, vault.verifier);
+        } catch {
+          throw new Error('Incorrect vault passphrase.');
+        }
+        if (decryptedSentinel !== DATA_VAULT_SENTINEL) {
+          throw new Error('Incorrect vault passphrase.');
+        }
+        try {
+          const newSalt = RCCrypto.randomBytes(16);
+          const params = { m: DATA_VAULT_ARGON2_PARAMS.m, t: DATA_VAULT_ARGON2_PARAMS.t, p: DATA_VAULT_ARGON2_PARAMS.p, v: 19 };
+          const newKey = await this._deriveArgon2Async(passphrase, newSalt, params);
+          this._reencryptThoughtsAndUpgrade(legacyKey, newKey, newSalt, params);
+          legacyKey.fill(0);
+          this._dataKey = newKey;
+        } catch (_e) {
+          this._dataKey = legacyKey;
+        }
+        return this.getDataVaultStatus();
+      } catch (err) {
+        legacyKey.fill(0);
+        throw err;
+      }
     }
 
     lockDataVault() {

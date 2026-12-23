@@ -1,0 +1,22 @@
+# Authentication & Per-User Post-Quantum Encryption (`apps/system/auth/`)
+
+This directory implements the APPS.EXE startup POST sequence, scrollable profile-tile login screen, protected-app login modal, and per-user encrypted storage layer using the same hybrid scheme as `to-do-list`:
+
+- **Key Derivation:** Argon2id (RFC 9106, in-repo pure-JS `apps/system/crypto/argon2id.js`, **64 MiB memory, t=3 passes, p=1 lane, v=19**; 16-byte random salt) via a same-origin Web Worker (`kdf-worker.js`). Legacy PBKDF2-HMAC-SHA256 records remain readable and are transparently upgraded to Argon2id on login.
+- **Post-Quantum KEM:** ML-KEM-512 (NIST FIPS 203), shared from `apps/system/crypto/mlkem512.js`.
+- **Authenticated Encryption:** AES-256-GCM with per-record fresh random 12-byte IVs, fresh ML-KEM encapsulation per record, and AAD binding (`userId|store|key`). Large binary blobs (>= 256 KB) use 1 MiB chunked encryption with per-chunk counter-derived IVs and chunk indices in AAD.
+
+## Architecture
+
+- `protected-apps.js` — Single registry of protected personal-data apps, managed `localStorage` keys, and managed IndexedDB databases.
+- `inventory.js` — Dev-only Node CLI audit verifying every app using `localStorage` or `indexedDB` is classified in `protected-apps.js`.
+- `profiles.js` — Profile registry (`carnsi_profiles_v1`), validation, persisted exponential backoff, password re-wrapping, deletion, and `.profile` export/import bundles.
+- `session.js` — In-memory session holding ML-KEM-512 keys inside a private closure, zeroed on lock, logout, idle timeout (default 15 min), or `pagehide`.
+- `secure-storage.js` — `localStorage` cache/write-through and IndexedDB wrapper namespaced under `u:<userId>:`. Guest mode keeps managed keys strictly in memory.
+- `storage-bridge.js` — Same-origin iframe bridge delegating child-app storage calls to `window.parent.RCSecureStore`.
+- `boot.js`, `login-ui.js`, `login.css` — BIOS-style startup splash with crypto self-test, scrollable profile tiles (blank "+" tile when empty), protected-app login modal, and one-time legacy data migration prompt.
+
+## Threat Model
+
+- **Protects against:** casual inspection of browser `localStorage`/IndexedDB while signed out, cross-profile reading within the same browser, ciphertext swapping across records/users (AAD binding), and harvest-now-decrypt-later attacks on per-record secrets (ML-KEM-512).
+- **Does NOT protect against:** malware, browser extensions, or XSS executing while a user is signed in; offline brute-force against weak passwords (choose a strong passphrase); or lost passwords (there is no server and no password reset — use **Manager → Profile → Download Recovery File** for backups).

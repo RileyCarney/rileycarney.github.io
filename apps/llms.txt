@@ -13,20 +13,22 @@ APPS.EXE presents a catalog of standalone browser-based utilities and interactiv
 
 ## Applications
 
-- [`dashboard-design/`](https://carn.si/apps/dashboard-design/100_dashboard_designs.html) — Interactive explorer of 100 dashboard design philosophies, each paired with a `SKILL.md` for AI agents.
-- [`website-design/`](https://carn.si/apps/website-design/100_website_designs.html) — Interactive explorer of 100 website design philosophies, each paired with a `SKILL.md` for AI agents.
-- [`general-design/`](https://carn.si/apps/general-design/general_designs.html) — Interactive explorer of design styles across many disciplines, each exportable as a `SKILL.md`.
-- [`icon-design/`](https://carn.si/apps/icon-design/100_icon_designs.html) — Interactive explorer of 100 icon design styles across 16 subjects/topics with Desktop & Mobile showcases, each paired with a `SKILL.md` for AI agents.
+- [`dashboard-design/`](https://carn.si/apps/dashboard-design/) — Interactive explorer of 100 dashboard design philosophies, each paired with a `SKILL.md` for AI agents.
+- [`website-design/`](https://carn.si/apps/website-design/) — Interactive explorer of 100 website design philosophies, each paired with a `SKILL.md` for AI agents.
+- [`general-design/`](https://carn.si/apps/general-design/) — Interactive explorer of design styles across many disciplines, each exportable as a `SKILL.md`.
+- [`icon-design/`](https://carn.si/apps/icon-design/) — Interactive explorer of 200 icon design styles across 16 subjects/topics with Desktop & Mobile showcases, each paired with a `SKILL.md` for AI agents.
+- [`paint/`](https://carn.si/apps/paint/) — Client-side layered paint and image editor with brush, shapes, fill, text, 4K cap, `.paint.json` projects, and PNG/JPG/WebP export.
 - [`har-analyzer/`](https://carn.si/apps/har-analyzer/) — Client-side HTTP Archive (`.har`) inspector, issue detector, and configurable sanitizer.
 - [`rc-travel/`](https://carn.si/apps/rc-travel/) — Offline-capable travel planning and map organizer for the US, Canada, and Mexico.
 - [`rc-typing/`](https://carn.si/apps/rc-typing/) — Typing practice app with WPM tracking, encrypted local vaults, and verifiable `.json` certificates.
+- [`solitaire/`](https://carn.si/apps/solitaire/) — Classic Klondike Solitaire with drag-and-drop cards, Draw 1/3 modes, undo, and mobile-friendly controls.
 - [`to-do-list/`](https://carn.si/apps/to-do-list/) — Simple scrollable to-do list with folder organization and optional password-protected encryption.
 
 ## Files
 
-- `index.html` — Hub UI and app grid container.
+- `index.html` — Hub UI, app grid container, and Manager launcher.
 - `apps.css` — Visual styling for the hub.
-- `apps.js` — App discovery, metadata rendering, and launch logic.
+- `apps.js` — App discovery, metadata rendering, auth-gated launch logic, and Manager integration.
 - `ui-extras.js` — Logout transition, taskbar drag reorder, and taskbar calendar popup.
 - `calendar/` — Calendar day view and shared event storage.
-- `system/` — Embedded shell and browser/VM runtime.
+- `system/` — Embedded shell (Unix + Windows CMD commands, persistent virtual overlay, pipes/redirection, batch scripting), Manager (with encrypted Profile export/import tab), browser/VM runtime, shared crypto (`ML-KEM-512 + Argon2id (64 MiB, t=3) + AES-256-GCM`, with legacy PBKDF2 upgrade), and per-user auth/storage layer.

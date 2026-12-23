@@ -15,6 +15,10 @@
   <link rel="stylesheet" href="./assets/styles.css">
 </head>
 <body>
+  <div id="app-loader" class="app-loader" data-auto-loader="500" role="status" aria-live="polite" aria-label="Loading To do">
+    <div class="app-loader-ring"><div class="app-loader-logo"><img src="../../assets/LogoReduced.jpg" alt="" width="84" height="84" decoding="async" /></div></div>
+    <span class="app-loader-txt">Loading…</span>
+  </div>
 
   <div class="app-shell">
     <div id="mobile-lock-actions" class="mobile-lock-actions" hidden></div>
@@ -562,9 +566,12 @@
     </div>
   </div>
 
+  <script src="../system/auth/storage-bridge.js"></script>
   <script src="../../js/loader.js"></script>
-  <script src="./assets/crypto.js"></script>
-  <script src="./assets/mlkem512.js"></script>
+  <script src="../system/crypto/rccrypto.js"></script>
+  <script src="../system/crypto/mlkem512.js"></script>
+  <script src="../system/crypto/argon2id.js"></script>
+  <script src="../system/crypto/vault-core.js"></script>
   <script src="./assets/engine.js"></script>
   <script src="./assets/app.js"></script>
 </body>
