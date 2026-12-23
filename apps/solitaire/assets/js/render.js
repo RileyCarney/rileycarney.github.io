@@ -188,13 +188,13 @@
     wasteEl.textContent = '';
     if (waste.length === 0) return;
 
-    const visibleCount = drawCount === 3 ? Math.min(3, waste.length) : 1;
+    const visibleCount = drawCount === 3 ? Math.min(3, waste.length) : Math.min(2, waste.length);
     const startIdx = waste.length - visibleCount;
 
     for (let i = startIdx; i < waste.length; i += 1) {
       const isTop = i === waste.length - 1;
       const el = createCardElement(waste[i], 'waste', 0, i, isTop);
-      el.dataset.fan = String(i - startIdx);
+      el.dataset.fan = drawCount === 3 ? String(i - startIdx) : '0';
       wasteEl.appendChild(el);
     }
   }
