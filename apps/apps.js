@@ -29,6 +29,7 @@
     'har-analyzer': '.har Analyzer',
     'rc-travel': 'Travel Planner',
     'rc-typing': 'Typist (WPM)',
+    'solitaire': 'Solitaire',
     'to-do-list': 'To do'
   };
 
@@ -42,6 +43,7 @@
     'har-analyzer': 'An application that takes an imported .har file and displays it neatly within an .HTML form.',
     'rc-travel': 'An organizational tool for travel planning.',
     'rc-typing': 'An application where users can practice their typing and encrypt documents.',
+    'solitaire': 'Classic Klondike Solitaire with drag-and-drop cards, Draw 1/3 modes, undo, and mobile-friendly controls.',
     'to-do-list': 'A simple scrollable to-do list with folder organization and optional password-protected encryption.'
   };
 
@@ -55,6 +57,7 @@
     'har-analyzer': ['Data Science', 'IT'],
     'rc-travel': ['Application', 'Organization'],
     'rc-typing': ['Application'],
+    'solitaire': ['Application', 'Game'],
     'to-do-list': ['Application', 'Organization']
   };
 
@@ -71,6 +74,7 @@
     { slug: 'har-analyzer', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'rc-travel', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'rc-typing', entry: 'index.html', source: 'FALLBACK' },
+    { slug: 'solitaire', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'to-do-list', entry: 'index.html', source: 'FALLBACK' }
   ];
 
@@ -2258,6 +2262,16 @@
         svg.appendChild(createSvgEl('rect', { x: 9, y: 6, width: 2, height: 1, fill: 'var(--d-text)' }));
         svg.appendChild(createSvgEl('rect', { x: 12, y: 6, width: 1, height: 1, fill: 'var(--d-text)' }));
         svg.appendChild(createSvgEl('rect', { x: 4, y: 9, width: 8, height: 1, fill: 'var(--d-accent)' }));
+        break;
+      case 'solitaire':
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 1, width: 12, height: 14, fill: 'var(--d-border)' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 2, width: 10, height: 12, fill: '#faf9f6' }));
+        svg.appendChild(createSvgEl('rect', { x: 7, y: 4, width: 2, height: 2, fill: '#171717' }));
+        svg.appendChild(createSvgEl('rect', { x: 6, y: 6, width: 4, height: 3, fill: '#171717' }));
+        svg.appendChild(createSvgEl('rect', { x: 5, y: 7, width: 6, height: 2, fill: '#171717' }));
+        svg.appendChild(createSvgEl('rect', { x: 7, y: 9, width: 2, height: 2, fill: '#171717' }));
+        svg.appendChild(createSvgEl('rect', { x: 6, y: 11, width: 4, height: 1, fill: '#171717' }));
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 3, width: 1, height: 1, fill: 'var(--d-accent)' }));
         break;
       case 'to-do-list':
         svg.appendChild(createSvgEl('rect', { x: 2, y: 1, width: 12, height: 14, fill: 'var(--d-border)' }));
@@ -6120,6 +6134,9 @@
     'apps/rc-typing/index.html',
     'apps/rc-typing/llms.txt',
     'apps/rc-typing/sitemap.xml',
+    'apps/solitaire/index.html',
+    'apps/solitaire/llms.txt',
+    'apps/solitaire/sitemap.xml',
     'apps/to-do-list/index.html',
     'apps/to-do-list/llms.txt',
     'apps/to-do-list/sitemap.xml',

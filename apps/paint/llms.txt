@@ -1,0 +1,26 @@
+# apps/paint/ — Paint
+
+> Client-side layered raster drawing and image editing application, hosted at `https://carn.si/apps/paint/`.
+
+## Overview
+
+A browser-based paint app for freehand drawing and opening, editing, and exporting image files (`.png`, `.jpg`/`.jpeg`, `.webp`, `.gif`, `.bmp`, `.avif`, `.svg`, `.ico`). Supports layers, undo/redo within a 200 MB memory budget, a 4K pixel-area cap (`3840×2160`), and a lossless `.paint.json` project format. Zero external dependencies, zero uploads (`connect-src 'none'`).
+
+## Key Features
+
+- Drawing tools: Brush (with pen pressure & hardness), Eraser, Line, Rectangle, Ellipse, Fill bucket (iterative scanline), Eyedropper, Text, Rectangular Select, Move, Hand, and Zoom.
+- Layers in v1: add, duplicate, reorder, rename, hide/show, lock, opacity, blend modes, and merge down.
+- File I/O: open via file picker, drag-and-drop, or clipboard paste with magic-byte validation; export as PNG, JPEG, or WebP; save/open layered `.paint.json` projects.
+- Security & performance: strict CSP, local-only processing, decompression-bomb guard, 4K pixel-area cap (`8,294,400 px`), device-memory-aware layer cap, and optional IndexedDB autosave recovery.
+
+## Files
+
+- `index.html` — App shell, menus, tool rail, viewport, inspector, and accessible dialogs.
+- `style.css` — Dark-theme responsive styling with high contrast and visible focus indicators.
+- `canvas-engine.js` — Document model, layers, compositing, transforms, and pure geometry/color helpers.
+- `history.js` — Dirty-rect and structural undo/redo manager with memory-budget eviction.
+- `tools.js` — Flood fill, brush interpolation/stamping, shape preview/commit, and constraints.
+- `file-io.js` — Magic-byte validation, image decoding, `.paint.json` serialization/validation, export, and autosave.
+- `ui.js` — DOM helpers for modals, notifications, layer list, palette, and menus.
+- `app.js` — Application bootstrap, pointer/keyboard handlers, viewport zoom/pan, and wiring.
+- `test/` — Node unit tests for pure modules.
