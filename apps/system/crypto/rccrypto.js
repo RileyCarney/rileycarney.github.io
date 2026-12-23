@@ -214,6 +214,49 @@
     return sha256(concatBytes(oKeyPad, inner));
   }
 
+  // --- HKDF-SHA256 (RFC 5869) ---
+
+  function hkdfExtractSha256(salt, ikm) {
+    const ikmBytes = ikm instanceof Uint8Array ? ikm : utf8Encode(ikm);
+    const saltBytes = (salt == null || salt.length === 0)
+      ? new Uint8Array(32)
+      : (salt instanceof Uint8Array ? salt : utf8Encode(salt));
+    return hmacSha256(saltBytes, ikmBytes);
+  }
+
+  function hkdfExpandSha256(prk, info, length = 32) {
+    const hashLen = 32;
+    if (!Number.isInteger(length) || length < 1 || length > 255 * hashLen) {
+      throw new Error('HKDF-SHA256 output length must be between 1 and ' + (255 * hashLen));
+    }
+    const prkBytes = prk instanceof Uint8Array ? prk : utf8Encode(prk);
+    const infoBytes = (info == null)
+      ? new Uint8Array(0)
+      : (info instanceof Uint8Array ? info : utf8Encode(info));
+    const n = Math.ceil(length / hashLen);
+    const okm = new Uint8Array(n * hashLen);
+    let prev = new Uint8Array(0);
+    for (let i = 1; i <= n; i++) {
+      const input = new Uint8Array(prev.length + infoBytes.length + 1);
+      input.set(prev, 0);
+      input.set(infoBytes, prev.length);
+      input[prev.length + infoBytes.length] = i;
+      prev = hmacSha256(prkBytes, input);
+      okm.set(prev, (i - 1) * hashLen);
+    }
+    prev.fill(0);
+    return okm.slice(0, length);
+  }
+
+  function hkdfSha256(ikm, salt, info, length = 32) {
+    const prk = hkdfExtractSha256(salt, ikm);
+    try {
+      return hkdfExpandSha256(prk, info, length);
+    } finally {
+      prk.fill(0);
+    }
+  }
+
   function pbkdf2Sha256(password, salt, iterations = 100000, keyLen = 32) {
     if (!Number.isInteger(iterations) || iterations < 1) {
       throw new Error('PBKDF2 iterations must be a positive integer');
@@ -1204,6 +1247,9 @@
     sha256,
     sha256Hex,
     hmacSha256,
+    hkdfExtractSha256,
+    hkdfExpandSha256,
+    hkdfSha256,
     pbkdf2Sha256,
     sha512,
     hasUnsafeKeys,

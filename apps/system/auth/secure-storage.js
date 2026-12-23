@@ -908,6 +908,40 @@
     return { deletedKeys: deletedKeys, deletedDbs: deletedDbs };
   }
 
+  async function reencryptAndUnlock(oldHandle, newHandle, userId) {
+    // Atomic staging + swap for user's localStorage namespace.
+    const prefix = lsPrefix(userId);
+    const keys = listRawKeys();
+    const staged = [];
+    for (let i = 0; i < keys.length; i++) {
+      const fullKey = keys[i];
+      if (!fullKey.startsWith(prefix)) continue;
+      const logicalKey = fullKey.slice(prefix.length);
+      const raw = _rawStorage.getItem(fullKey);
+      if (raw == null) continue;
+      let parsed = null;
+      try { parsed = JSON.parse(raw); } catch (_e) { continue; }
+      if (!parsed || !parsed.encrypted || parsed.version === 4) continue;
+      const pt = oldHandle.decrypt('ls', logicalKey, parsed);
+      const reenc = newHandle.encrypt('ls', logicalKey, pt);
+      staged.push({ fullKey: fullKey, prevRaw: raw, nextRaw: JSON.stringify(reenc) });
+    }
+    const swapped = [];
+    try {
+      for (let i = 0; i < staged.length; i++) {
+        _rawStorage.setItem(staged[i].fullKey, staged[i].nextRaw);
+        swapped.push(staged[i]);
+      }
+    } catch (err) {
+      // Roll back on write failure so old data stays readable.
+      for (let i = swapped.length - 1; i >= 0; i--) {
+        try { _rawStorage.setItem(swapped[i].fullKey, swapped[i].prevRaw); } catch (_r) { /* ignore */ }
+      }
+      throw err;
+    }
+    return unlock(newHandle, userId);
+  }
+
   return {
     localStorage: {
       getItem: lsGetItem,
@@ -922,6 +956,7 @@
     setRawLocalStorage,
     getRawLocalStorage,
     unlock,
+    reencryptAndUnlock,
     lock,
     installShims,
     detectLegacyPlaintext,

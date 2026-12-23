@@ -5024,6 +5024,11 @@ html[data-app-style="custom"] .files-statusbar {
   width: min(440px, 100%);
 }
 
+.hw-popup-frame.is-floating {
+  position: fixed;
+  margin: 0;
+}
+
 .hw-spec-device {
   display: flex;
   align-items: baseline;

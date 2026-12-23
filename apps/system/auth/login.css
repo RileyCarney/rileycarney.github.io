@@ -32,21 +32,6 @@
   padding: 16px;
 }
 
-.rc-boot-log {
-  margin: 0;
-  padding: 12px;
-  min-height: 128px;
-  max-height: 240px;
-  overflow-y: auto;
-  font-family: "IBM Plex Mono", "JetBrains Mono", "Space Mono", monospace;
-  font-size: 12px;
-  line-height: 1.55;
-  background: var(--d-surface2, #0a0e13);
-  color: var(--d-text, #e6edf3);
-  border: 1px inset var(--d-border, #808080);
-  white-space: pre-wrap;
-}
-
 .rc-boot-error {
   margin-top: 12px;
   padding: 10px;

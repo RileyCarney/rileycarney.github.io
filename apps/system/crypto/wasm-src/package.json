@@ -1,0 +1,12 @@
+{
+  "name": "rc-argon2id-wasm",
+  "version": "1.0.0",
+  "private": true,
+  "description": "In-repo AssemblyScript build for Argon2id (scalar + SIMD128 WASM)",
+  "scripts": {
+    "build": "bash ./build.sh"
+  },
+  "devDependencies": {
+    "assemblyscript": "0.28.1"
+  }
+}
