@@ -1219,7 +1219,7 @@
       const passphrase = unlockInput.value;
       const submitBtn = unlockForm.querySelector('button[type="submit"]');
       if (submitBtn) submitBtn.disabled = true;
-      setStatusLine('unlock-status', 'Deriving key (Argon2id)...');
+      setStatusLine('unlock-status', 'Logging in...');
       try {
         await engine.unlockAsync(passphrase);
         unlockInput.value = '';
@@ -1342,7 +1342,7 @@
       }
       const passphrase = pendingEncryptionPassphrase;
       confirmEnableBtn.disabled = true;
-      setStatusLine('enable-encryption-status', 'Deriving key (Argon2id)...');
+      setStatusLine('enable-encryption-status', 'Logging in...');
       try {
         await engine.enableEncryptionAsync(passphrase);
         closeEnableForm();
@@ -1403,7 +1403,7 @@
       const pass = disablePass?.value || '';
       const submitBtn = disableForm.querySelector('button[type="submit"]');
       if (submitBtn) submitBtn.disabled = true;
-      setStatusLine('disable-encryption-status', 'Deriving key (Argon2id)...');
+      setStatusLine('disable-encryption-status', 'Logging in...');
       try {
         await engine.disableEncryptionAsync(pass);
         closeDisableForm();

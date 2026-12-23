@@ -458,9 +458,7 @@
           submitBtn.disabled = true;
           backBtn.disabled = true;
           status.className = 'rc-auth-status';
-          status.textContent = prof.kdf === 'Argon2id'
-            ? 'Logging in...'
-            : 'Deriving key (PBKDF2 → upgrading to Argon2id)...';
+          status.textContent = 'Logging in...';
           try {
             const user = await root.RCSession.login(prof.username, pw);
             pwInput.value = '';
@@ -695,7 +693,7 @@
           createBtn.disabled = true;
           backBtn.disabled = true;
           status.className = 'rc-auth-status';
-          status.textContent = 'Generating ML-KEM-512 keypair & deriving Argon2id key (64 MiB, t=3)...';
+          status.textContent = 'Logging in...';
           try {
             const user = await root.RCSession.createAndLogin(uname, pw1);
             pInput.value = '';
