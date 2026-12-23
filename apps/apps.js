@@ -2337,12 +2337,26 @@
         svg.appendChild(createSvgEl('rect', { x: 13, y: 13, width: 2, height: 2, fill: 'var(--d-text)' }));
         break;
       case 'rc-travel':
-        svg.appendChild(createSvgEl('rect', { x: 1, y: 2, width: 14, height: 12, fill: 'var(--d-border)' }));
-        svg.appendChild(createSvgEl('rect', { x: 2, y: 3, width: 4, height: 10, fill: '#d9ead3' }));
-        svg.appendChild(createSvgEl('rect', { x: 6, y: 3, width: 4, height: 10, fill: '#cfe2f3' }));
-        svg.appendChild(createSvgEl('rect', { x: 10, y: 3, width: 4, height: 10, fill: '#d9ead3' }));
-        svg.appendChild(createSvgEl('rect', { x: 7, y: 5, width: 2, height: 3, fill: 'var(--d-accent2)' }));
-        svg.appendChild(createSvgEl('rect', { x: 4, y: 9, width: 7, height: 1, fill: 'var(--d-accent)' }));
+        // Notebook cover & page
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 1, width: 12, height: 14, fill: 'var(--d-border)' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 2, width: 10, height: 12, fill: 'var(--d-surface)' }));
+        // Header band
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 2, width: 10, height: 2, fill: 'var(--d-accent)' }));
+        // Right-edge planner tabs
+        svg.appendChild(createSvgEl('rect', { x: 14, y: 3, width: 1, height: 2, fill: 'var(--d-accent2)' }));
+        svg.appendChild(createSvgEl('rect', { x: 14, y: 7, width: 1, height: 2, fill: 'var(--d-accent)' }));
+        // Spiral binding rings
+        svg.appendChild(createSvgEl('rect', { x: 1, y: 3, width: 2, height: 1, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 1, y: 6, width: 2, height: 1, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 1, y: 9, width: 2, height: 1, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 1, y: 12, width: 2, height: 1, fill: 'var(--d-text)' }));
+        // Itinerary checkboxes & ruled lines
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 6, width: 1, height: 1, fill: 'var(--d-accent2)' }));
+        svg.appendChild(createSvgEl('rect', { x: 6, y: 6, width: 6, height: 1, fill: 'var(--d-border)' }));
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 9, width: 1, height: 1, fill: 'var(--d-accent2)' }));
+        svg.appendChild(createSvgEl('rect', { x: 6, y: 9, width: 5, height: 1, fill: 'var(--d-border)' }));
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 12, width: 1, height: 1, fill: 'var(--d-accent2)' }));
+        svg.appendChild(createSvgEl('rect', { x: 6, y: 12, width: 4, height: 1, fill: 'var(--d-border)' }));
         break;
       case 'rc-typing':
         // Cable
