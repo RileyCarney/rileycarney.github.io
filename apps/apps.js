@@ -14824,6 +14824,7 @@
     });
     wireAuthButton('taskbar-auth-logout', function () {
       if (window.RCSession) window.RCSession.logout();
+      if (window.RCLoginUI) window.RCLoginUI.showStartupLogin();
     });
     wireAuthButton('mobile-auth-signin', function () {
       if (window.RCLoginUI) window.RCLoginUI.requireAuthModal({ appTitle: 'carn.si/apps' });
@@ -14834,6 +14835,7 @@
     });
     wireAuthButton('mobile-auth-logout', function () {
       if (window.RCSession) window.RCSession.logout();
+      if (window.RCLoginUI) window.RCLoginUI.showStartupLogin();
     });
 
     window.addEventListener('carnsi:auth-changed', function (ev) {
