@@ -1,0 +1,490 @@
+/* Amazon Returns — IndexedDB storage layer (window.AmazonReturnsDB). */
+(function (root) {
+  'use strict';
+
+  const IO = root.AmazonReturnsIO;
+  const DB_NAME = 'amazon-returns';
+  const DB_VERSION = 1;
+
+  let dbPromise = null;
+
+  function reqToPromise(req) {
+    return new Promise((resolve, reject) => {
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error || new Error('IndexedDB request failed.'));
+    });
+  }
+
+  function txDone(tx) {
+    return new Promise((resolve, reject) => {
+      tx.oncomplete = () => resolve();
+      tx.onabort = () => reject(tx.error || new Error('IndexedDB transaction aborted.'));
+      tx.onerror = () => reject(tx.error || new Error('IndexedDB transaction failed.'));
+    });
+  }
+
+  function openDb() {
+    if (dbPromise) return dbPromise;
+    dbPromise = new Promise((resolve, reject) => {
+      if (typeof indexedDB === 'undefined') {
+        reject(new Error('IndexedDB is not supported in this browser.'));
+        return;
+      }
+      const req = indexedDB.open(DB_NAME, DB_VERSION);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains('items')) {
+          const items = db.createObjectStore('items', { keyPath: 'id', autoIncrement: true });
+          items.createIndex('orderId', 'orderId', { unique: false });
+          items.createIndex('uid', 'uid', { unique: true });
+        }
+        if (!db.objectStoreNames.contains('orders')) {
+          db.createObjectStore('orders', { keyPath: 'orderId' });
+        }
+        if (!db.objectStoreNames.contains('returnTypes')) {
+          db.createObjectStore('returnTypes', { keyPath: 'id', autoIncrement: true });
+        }
+        if (!db.objectStoreNames.contains('meta')) {
+          db.createObjectStore('meta', { keyPath: 'key' });
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error || new Error('Failed to open IndexedDB.'));
+    });
+    return dbPromise;
+  }
+
+  async function init() {
+    if (navigator.storage && typeof navigator.storage.persist === 'function') {
+      navigator.storage.persist().catch(() => {});
+    }
+    const db = await openDb();
+    const tx = db.transaction(['meta', 'returnTypes'], 'readwrite');
+    const metaStore = tx.objectStore('meta');
+    const typesStore = tx.objectStore('returnTypes');
+    const seededRec = await reqToPromise(metaStore.get('seeded'));
+    if (!seededRec || seededRec.value !== true) {
+      const existingTypes = await reqToPromise(typesStore.getAll());
+      if (existingTypes.length === 0) {
+        IO.DEFAULT_RETURN_TYPES.forEach((name, idx) => {
+          typesStore.add({ name, sort: idx });
+        });
+      }
+      metaStore.put({ key: 'seeded', value: true });
+    }
+    await txDone(tx);
+    return getAllState();
+  }
+
+  async function getAllState() {
+    const db = await openDb();
+    const tx = db.transaction(['items', 'orders', 'returnTypes', 'meta'], 'readonly');
+    const [items, orders, returnTypes, lastIdRec] = await Promise.all([
+      reqToPromise(tx.objectStore('items').getAll()),
+      reqToPromise(tx.objectStore('orders').getAll()),
+      reqToPromise(tx.objectStore('returnTypes').getAll()),
+      reqToPromise(tx.objectStore('meta').get('lastAllocatedId'))
+    ]);
+    await txDone(tx);
+
+    returnTypes.sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0) || a.id - b.id);
+    orders.sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0) || a.orderId.localeCompare(b.orderId));
+    items.sort((a, b) => (b.id ?? 0) - (a.id ?? 0));
+
+    const maxItemId = items.reduce((m, it) => (typeof it.id === 'number' && it.id > m ? it.id : m), 0);
+    const lastAllocatedId = Math.max(
+      maxItemId,
+      lastIdRec && typeof lastIdRec.value === 'number' ? lastIdRec.value : 0
+    );
+
+    return {
+      items,
+      orders,
+      returnTypes,
+      nextItemId: lastAllocatedId + 1
+    };
+  }
+
+  async function getNextItemId() {
+    const state = await getAllState();
+    return state.nextItemId;
+  }
+
+  async function addItem(input) {
+    const name = IO.normalizeName(input.name);
+    if (!name) throw new Error('Item name is required.');
+    const db = await openDb();
+    const tx = db.transaction(['items', 'meta'], 'readwrite');
+    const itemsStore = tx.objectStore('items');
+    const metaStore = tx.objectStore('meta');
+
+    const record = {
+      uid: input.uid || IO.generateUid(),
+      name,
+      image: input.image instanceof Blob ? input.image : null,
+      imageType: input.image instanceof Blob ? (input.image.type || input.imageType || null) : null,
+      returnTypeId: input.returnTypeId,
+      needsLabel: Boolean(input.needsLabel),
+      orderId: IO.normalizeName(input.orderId) || null,
+      createdAt: Date.now()
+    };
+
+    const newId = await reqToPromise(itemsStore.add(record));
+    const prevRec = await reqToPromise(metaStore.get('lastAllocatedId'));
+    const nextMax = Math.max(newId, prevRec && typeof prevRec.value === 'number' ? prevRec.value : 0);
+    metaStore.put({ key: 'lastAllocatedId', value: nextMax });
+    await txDone(tx);
+    return { ...record, id: newId };
+  }
+
+  async function updateItem(input) {
+    const name = IO.normalizeName(input.name);
+    if (!name) throw new Error('Item name is required.');
+    const db = await openDb();
+    const tx = db.transaction(['items'], 'readwrite');
+    const store = tx.objectStore('items');
+    const existing = await reqToPromise(store.get(input.id));
+    if (!existing) {
+      throw new Error('Item not found.');
+    }
+    const updated = {
+      ...existing,
+      name,
+      returnTypeId: input.returnTypeId,
+      needsLabel: Boolean(input.needsLabel),
+      orderId: IO.normalizeName(input.orderId) || null
+    };
+    if (input.imageChanged) {
+      updated.image = input.image instanceof Blob ? input.image : null;
+      updated.imageType = input.image instanceof Blob ? (input.image.type || input.imageType || null) : null;
+    }
+    await reqToPromise(store.put(updated));
+    await txDone(tx);
+    return updated;
+  }
+
+  async function deleteItems(ids) {
+    if (!Array.isArray(ids) || ids.length === 0) return;
+    const db = await openDb();
+    const tx = db.transaction(['items'], 'readwrite');
+    const store = tx.objectStore('items');
+    for (const id of ids) {
+      store.delete(id);
+    }
+    await txDone(tx);
+  }
+
+  async function addOrder(orderId) {
+    const check = IO.validateOrderId(orderId);
+    if (!check.ok) throw new Error(check.error);
+    const db = await openDb();
+    const tx = db.transaction(['orders'], 'readwrite');
+    const store = tx.objectStore('orders');
+    const existing = await reqToPromise(store.get(check.value));
+    if (existing) {
+      throw new Error(`Order "${check.value}" already exists.`);
+    }
+    const record = { orderId: check.value, createdAt: Date.now() };
+    await reqToPromise(store.add(record));
+    await txDone(tx);
+    return record;
+  }
+
+  async function deleteOrder(orderId) {
+    const db = await openDb();
+    const tx = db.transaction(['orders', 'items'], 'readwrite');
+    const ordersStore = tx.objectStore('orders');
+    const itemsStore = tx.objectStore('items');
+    const orderIndex = itemsStore.index('orderId');
+
+    const affected = await reqToPromise(orderIndex.getAll(orderId));
+    for (const it of affected) {
+      itemsStore.put({ ...it, orderId: null });
+    }
+    ordersStore.delete(orderId);
+    await txDone(tx);
+    return affected.length;
+  }
+
+  async function addReturnType(name) {
+    const trimmed = IO.normalizeName(name);
+    if (!trimmed) throw new Error('Return type name is required.');
+    const db = await openDb();
+    const tx = db.transaction(['returnTypes'], 'readwrite');
+    const store = tx.objectStore('returnTypes');
+    const all = await reqToPromise(store.getAll());
+    if (IO.isDuplicateTypeName(all, trimmed)) {
+      throw new Error(`Return type "${trimmed}" already exists.`);
+    }
+    const maxSort = all.reduce((m, t) => (typeof t.sort === 'number' && t.sort > m ? t.sort : m), -1);
+    const record = { name: trimmed, sort: maxSort + 1 };
+    const id = await reqToPromise(store.add(record));
+    await txDone(tx);
+    return { ...record, id };
+  }
+
+  async function renameReturnType(id, name) {
+    const trimmed = IO.normalizeName(name);
+    if (!trimmed) throw new Error('Return type name is required.');
+    const db = await openDb();
+    const tx = db.transaction(['returnTypes'], 'readwrite');
+    const store = tx.objectStore('returnTypes');
+    const all = await reqToPromise(store.getAll());
+    const target = all.find((t) => t.id === id);
+    if (!target) throw new Error('Return type not found.');
+    if (IO.isDuplicateTypeName(all, trimmed, id)) {
+      throw new Error(`Return type "${trimmed}" already exists.`);
+    }
+    const updated = { ...target, name: trimmed };
+    await reqToPromise(store.put(updated));
+    await txDone(tx);
+    return updated;
+  }
+
+  async function reorderReturnTypes(orderedIds) {
+    const db = await openDb();
+    const tx = db.transaction(['returnTypes'], 'readwrite');
+    const store = tx.objectStore('returnTypes');
+    const all = await reqToPromise(store.getAll());
+    const byId = new Map(all.map((t) => [t.id, t]));
+    orderedIds.forEach((id, idx) => {
+      const rec = byId.get(id);
+      if (rec) {
+        store.put({ ...rec, sort: idx });
+      }
+    });
+    await txDone(tx);
+  }
+
+  async function deleteReturnType(id, reassignToId) {
+    const db = await openDb();
+    const tx = db.transaction(['returnTypes', 'items'], 'readwrite');
+    const typesStore = tx.objectStore('returnTypes');
+    const itemsStore = tx.objectStore('items');
+    const allTypes = await reqToPromise(typesStore.getAll());
+    if (allTypes.length <= 1) {
+      throw new Error('At least one return type must remain.');
+    }
+    if (!allTypes.some((t) => t.id === id)) {
+      throw new Error('Return type not found.');
+    }
+    const allItems = await reqToPromise(itemsStore.getAll());
+    const affected = allItems.filter((it) => it.returnTypeId === id);
+    if (affected.length > 0) {
+      const updatedItems = IO.planReassignOnTypeDelete(affected, id, reassignToId);
+      for (const it of updatedItems) {
+        itemsStore.put(it);
+      }
+    }
+    typesStore.delete(id);
+    await txDone(tx);
+    return affected.length;
+  }
+
+  async function resetDefaultReturnTypes() {
+    const db = await openDb();
+    const tx = db.transaction(['returnTypes'], 'readwrite');
+    const store = tx.objectStore('returnTypes');
+    const all = await reqToPromise(store.getAll());
+    const byKey = new Map(all.map((t) => [IO.nameKey(t.name), t]));
+    let maxSort = all.reduce((m, t) => (typeof t.sort === 'number' && t.sort > m ? t.sort : m), -1);
+    let added = 0;
+
+    IO.DEFAULT_RETURN_TYPES.forEach((name) => {
+      const k = IO.nameKey(name);
+      if (!byKey.has(k)) {
+        maxSort += 1;
+        store.add({ name, sort: maxSort });
+        added++;
+      }
+    });
+    await txDone(tx);
+    return added;
+  }
+
+  async function importMerge(incoming) {
+    const db = await openDb();
+    const tx = db.transaction(['items', 'orders', 'returnTypes', 'meta'], 'readwrite');
+    const itemsStore = tx.objectStore('items');
+    const ordersStore = tx.objectStore('orders');
+    const typesStore = tx.objectStore('returnTypes');
+    const metaStore = tx.objectStore('meta');
+
+    const [existingItems, existingOrders, existingTypes, lastIdRec] = await Promise.all([
+      reqToPromise(itemsStore.getAll()),
+      reqToPromise(ordersStore.getAll()),
+      reqToPromise(typesStore.getAll()),
+      reqToPromise(metaStore.get('lastAllocatedId'))
+    ]);
+
+    const plan = IO.planMerge({
+      existing: { items: existingItems, orders: existingOrders, returnTypes: existingTypes },
+      incoming
+    });
+
+    // Add missing return types and record their newly allocated IDs.
+    const addedTypeIds = [];
+    for (const t of plan.newReturnTypes) {
+      const newTypeId = await reqToPromise(typesStore.add({ name: t.name, sort: t.sort }));
+      addedTypeIds.push(newTypeId);
+    }
+
+    // Add missing orders.
+    for (const o of plan.newOrders) {
+      await reqToPromise(ordersStore.add({ orderId: o.orderId, createdAt: o.createdAt }));
+    }
+
+    // Ensure at least one return type exists if importing items into an empty DB with no types.
+    let fallbackTypeId = existingTypes[0]?.id ?? addedTypeIds[0] ?? null;
+    if (plan.newItems.length > 0 && fallbackTypeId === null) {
+      fallbackTypeId = await reqToPromise(typesStore.add({ name: IO.DEFAULT_RETURN_TYPES[0], sort: 0 }));
+    }
+
+    let maxAllocated = lastIdRec && typeof lastIdRec.value === 'number' ? lastIdRec.value : 0;
+    for (const ex of existingItems) {
+      if (typeof ex.id === 'number' && ex.id > maxAllocated) maxAllocated = ex.id;
+    }
+
+    for (const it of plan.newItems) {
+      let resolvedTypeId = fallbackTypeId;
+      if (it.returnTypeTarget) {
+        if (it.returnTypeTarget.existing) {
+          resolvedTypeId = it.returnTypeTarget.id;
+        } else if (typeof it.returnTypeTarget.tempIndex === 'number' && addedTypeIds[it.returnTypeTarget.tempIndex] !== undefined) {
+          resolvedTypeId = addedTypeIds[it.returnTypeTarget.tempIndex];
+        }
+      }
+      const blob = it.imageDataUrl ? IO.dataUrlToBlob(it.imageDataUrl, it.imageType) : null;
+      const newId = await reqToPromise(itemsStore.add({
+        uid: it.uid,
+        name: it.name,
+        image: blob,
+        imageType: blob ? (blob.type || it.imageType || null) : null,
+        returnTypeId: resolvedTypeId,
+        needsLabel: Boolean(it.needsLabel),
+        orderId: it.orderId,
+        createdAt: it.createdAt
+      }));
+      if (newId > maxAllocated) maxAllocated = newId;
+    }
+
+    metaStore.put({ key: 'lastAllocatedId', value: maxAllocated });
+    metaStore.put({ key: 'seeded', value: true });
+
+    await txDone(tx);
+    return plan.stats;
+  }
+
+  async function importReplace(incoming) {
+    const db = await openDb();
+    const tx = db.transaction(['items', 'orders', 'returnTypes', 'meta'], 'readwrite');
+    const itemsStore = tx.objectStore('items');
+    const ordersStore = tx.objectStore('orders');
+    const typesStore = tx.objectStore('returnTypes');
+    const metaStore = tx.objectStore('meta');
+
+    await Promise.all([
+      reqToPromise(itemsStore.clear()),
+      reqToPromise(ordersStore.clear()),
+      reqToPromise(typesStore.clear())
+    ]);
+
+    const incomingTypes = incoming.returnTypes && incoming.returnTypes.length > 0
+      ? incoming.returnTypes
+      : IO.DEFAULT_RETURN_TYPES.map((name, idx) => ({ id: idx + 1, name, sort: idx }));
+
+    const typeIdMap = new Map();
+    const typeNameMap = new Map();
+    let firstTypeId = null;
+    for (let i = 0; i < incomingTypes.length; i++) {
+      const t = incomingTypes[i];
+      const newId = await reqToPromise(typesStore.add({
+        name: IO.normalizeName(t.name),
+        sort: typeof t.sort === 'number' ? t.sort : i
+      }));
+      if (firstTypeId === null) firstTypeId = newId;
+      if (t.id !== undefined && t.id !== null) {
+        typeIdMap.set(t.id, newId);
+      }
+      typeNameMap.set(IO.nameKey(t.name), newId);
+    }
+
+    const validOrderIds = new Set();
+    let ordersAdded = 0;
+    for (const o of (incoming.orders || [])) {
+      const oid = IO.normalizeName(o.orderId);
+      if (!oid || validOrderIds.has(oid)) continue;
+      validOrderIds.add(oid);
+      await reqToPromise(ordersStore.add({
+        orderId: oid,
+        createdAt: typeof o.createdAt === 'number' ? o.createdAt : Date.now()
+      }));
+      ordersAdded++;
+    }
+
+    let maxAllocated = 0;
+    let itemsAdded = 0;
+    const seenUids = new Set();
+    for (const it of (incoming.items || [])) {
+      const uid = typeof it.uid === 'string' && it.uid.trim() ? it.uid.trim() : IO.generateUid();
+      if (seenUids.has(uid)) continue;
+      seenUids.add(uid);
+
+      let resolvedTypeId = typeIdMap.get(it.returnTypeId) ?? null;
+      if (resolvedTypeId === null && it.returnTypeName) {
+        resolvedTypeId = typeNameMap.get(IO.nameKey(it.returnTypeName)) ?? null;
+      }
+      if (resolvedTypeId === null) resolvedTypeId = firstTypeId;
+
+      const blob = it.imageDataUrl ? IO.dataUrlToBlob(it.imageDataUrl, it.imageType) : null;
+      const oid = IO.normalizeName(it.orderId) || null;
+      const record = {
+        uid,
+        name: IO.normalizeName(it.name),
+        image: blob,
+        imageType: blob ? (blob.type || it.imageType || null) : null,
+        returnTypeId: resolvedTypeId,
+        needsLabel: Boolean(it.needsLabel),
+        orderId: oid && validOrderIds.has(oid) ? oid : null,
+        createdAt: typeof it.createdAt === 'number' ? it.createdAt : Date.now()
+      };
+      if (typeof it.id === 'number' && Number.isInteger(it.id) && it.id > 0) {
+        record.id = it.id;
+      }
+      const assignedId = await reqToPromise(itemsStore.add(record));
+      if (assignedId > maxAllocated) maxAllocated = assignedId;
+      itemsAdded++;
+    }
+
+    metaStore.put({ key: 'lastAllocatedId', value: maxAllocated });
+    metaStore.put({ key: 'seeded', value: true });
+
+    await txDone(tx);
+    return {
+      typesAdded: incomingTypes.length,
+      typesSkipped: 0,
+      ordersAdded,
+      ordersSkipped: 0,
+      itemsAdded,
+      itemsSkipped: 0
+    };
+  }
+
+  root.AmazonReturnsDB = {
+    init,
+    getAllState,
+    getNextItemId,
+    addItem,
+    updateItem,
+    deleteItems,
+    addOrder,
+    deleteOrder,
+    addReturnType,
+    renameReturnType,
+    reorderReturnTypes,
+    deleteReturnType,
+    resetDefaultReturnTypes,
+    importMerge,
+    importReplace
+  };
+})(window);

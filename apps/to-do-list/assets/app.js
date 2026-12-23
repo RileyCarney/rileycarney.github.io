@@ -1213,12 +1213,15 @@
       document.getElementById('unlock-passphrase')?.focus();
     });
 
-    unlockForm?.addEventListener('submit', (e) => {
+    unlockForm?.addEventListener('submit', async (e) => {
       e.preventDefault();
       if (!unlockInput) return;
       const passphrase = unlockInput.value;
+      const submitBtn = unlockForm.querySelector('button[type="submit"]');
+      if (submitBtn) submitBtn.disabled = true;
+      setStatusLine('unlock-status', 'Logging in...');
       try {
-        engine.unlock(passphrase);
+        await engine.unlockAsync(passphrase);
         unlockInput.value = '';
         setStatusLine('unlock-status', '');
         setStatusLine('encryption-settings-status', '');
@@ -1226,6 +1229,8 @@
       } catch (err) {
         setStatusLine('unlock-status', err.message, 'error');
         unlockInput.select();
+      } finally {
+        if (submitBtn) submitBtn.disabled = false;
       }
     });
 
@@ -1330,20 +1335,24 @@
       }
     });
 
-    confirmEnableBtn?.addEventListener('click', () => {
+    confirmEnableBtn?.addEventListener('click', async () => {
       if (!pendingEncryptionPassphrase) {
         closeWarningModal();
         return;
       }
       const passphrase = pendingEncryptionPassphrase;
+      confirmEnableBtn.disabled = true;
+      setStatusLine('enable-encryption-status', 'Logging in...');
       try {
-        engine.enableEncryption(passphrase);
+        await engine.enableEncryptionAsync(passphrase);
         closeEnableForm();
         setStatusLine('encryption-settings-status', '');
         refreshState();
       } catch (err) {
         closeWarningModal();
         setStatusLine('encryption-settings-status', err.message, 'error');
+      } finally {
+        confirmEnableBtn.disabled = false;
       }
     });
 
@@ -1389,17 +1398,22 @@
       }
     });
 
-    disableForm?.addEventListener('submit', (e) => {
+    disableForm?.addEventListener('submit', async (e) => {
       e.preventDefault();
       const pass = disablePass?.value || '';
+      const submitBtn = disableForm.querySelector('button[type="submit"]');
+      if (submitBtn) submitBtn.disabled = true;
+      setStatusLine('disable-encryption-status', 'Logging in...');
       try {
-        engine.disableEncryption(pass);
+        await engine.disableEncryptionAsync(pass);
         closeDisableForm();
         setStatusLine('encryption-settings-status', 'Encryption disabled. Data decrypted to local storage.', 'success');
         refreshState();
       } catch (err) {
         setStatusLine('disable-encryption-status', err.message, 'error');
         disablePass?.select();
+      } finally {
+        if (submitBtn) submitBtn.disabled = false;
       }
     });
   }

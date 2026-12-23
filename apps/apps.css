@@ -241,6 +241,7 @@ body.is-window-interacting iframe {
 }
 
 .app-win-frame-well {
+  position: relative;
   flex: 1 1 auto;
   min-height: 0;
   background: var(--d-surface);
@@ -3213,7 +3214,13 @@ body.is-apps-loading .mobile-apps-grid {
 
 @media (max-width: 640px) {
   .apps-loading-overlay {
-    inset: 0 0 64px 0;
+    display: none !important;
+  }
+
+  body.is-apps-loading .mobile-apps-grid {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
   }
 }
 
@@ -3747,7 +3754,7 @@ html[data-app-style="editorial"] .retro-taskbar {
   outline: none;
 }
 
-/* Custom styles imported from website-design/100_website_designs.html */
+/* Custom styles imported from website-design/index.html */
 html[data-app-style="custom"] {
   --d-border-w: 1px;
   --d-ctrl-radius: min(var(--d-radius, 0px), 8px);
@@ -3917,7 +3924,7 @@ html[data-app-style="custom"] .retro-taskbar {
   box-shadow: none;
 }
 
-/* Background surface effects from website-design/100_website_designs.html */
+/* Background surface effects from website-design/index.html */
 html[data-app-fx="fx-grid-bg"] body {
   background-image:
     linear-gradient(to right, rgba(128, 128, 128, 0.14) 1px, transparent 1px),
@@ -4204,7 +4211,7 @@ html[data-app-fx="fx-scanlines"] body {
   box-shadow: 3px 3px 0 var(--d-border);
 }
 
-/* Mobile: Custom styles imported from website-design/100_website_designs.html */
+/* Mobile: Custom styles imported from website-design/index.html */
 [data-mobile-style="custom"] {
   --d-border-w: 1px;
   --d-ctrl-radius: min(var(--d-radius, 0px), 8px);
@@ -5643,4 +5650,99 @@ html[data-app-style="custom"] .stats-statusbar {
 .left-apps-item-title {
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* App window iframe loading overlay (mirrors Travel Planner #app-loader) */
+.app-win-loader {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  background: var(--d-bg, #0d0d10);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.9rem;
+  opacity: 1;
+  transition: opacity 0.24s ease;
+}
+
+.app-win-loader.is-done {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.app-win-loader-ring {
+  position: relative;
+  width: 104px;
+  height: 104px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+
+.app-win-loader-ring::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 3px solid var(--d-surface2, #232329);
+  border-top-color: var(--d-accent2, #c4a7e7);
+  border-right-color: var(--d-accent, #ffffff);
+  animation: appWinLoaderSpin 0.9s linear infinite;
+}
+
+.app-win-loader-logo {
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  animation: appWinLoaderPulse 1.4s ease-in-out infinite;
+}
+
+.app-win-loader-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scale(1.05);
+  display: block;
+}
+
+.app-win-loader-txt {
+  font-family: var(--d-font-mono, 'IBM Plex Mono', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--d-muted, #a1a1aa);
+}
+
+@keyframes appWinLoaderSpin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes appWinLoaderPulse {
+  0%, 100% { transform: scale(1); opacity: 0.92; }
+  50% { transform: scale(1.04); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-win-loader,
+  .app-win-loader-ring::before,
+  .app-win-loader-logo {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .app-win-loader {
+    display: none !important;
+  }
+}
+
+.app-win-frame.is-mobile-view .app-win-loader {
+  display: none !important;
 }

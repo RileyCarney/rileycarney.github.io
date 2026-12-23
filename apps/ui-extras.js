@@ -40,6 +40,7 @@
   document.body.appendChild(ov);
 
   var lines = [
+    'UNMOUNT /apps/   : amazon-returns [OK]',
     'UNMOUNT /apps/   : to-do-list [OK]',
     'UNMOUNT /apps/   : rc-typing [OK]',
     'UNMOUNT /apps/   : rc-travel [OK]',
@@ -58,6 +59,7 @@
     if (label !== 'Logout' && !(label === 'Exit' && a.closest('#taskbar-shell-menu'))) return;
     e.preventDefault();
     ov.classList.add('is-on');
+    document.body.classList.add('rc-auth-screen-open');
     log.textContent = '';
     lines.forEach(function (t, i) {
       setTimeout(function () {

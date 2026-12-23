@@ -34,24 +34,103 @@ function makeCryptoHandle(userId, ek, dk) {
   };
 }
 
-test('RCVaultCore self-test passes and enforces 600k default profile iterations', () => {
+test('RCVaultCore self-test passes and defaults to Argon2id (64 MiB, t=3, p=1)', () => {
   const res = RCVaultCore.runCryptoSelfTest();
   assert.equal(res.ok, true);
   assert.equal(res.kem, 'ML-KEM-512');
+  assert.equal(res.kdf, 'Argon2id');
+  assert.equal(res.scheme, 'ML-KEM-512+Argon2id+AES-256-GCM');
+  assert.deepEqual(RCVaultCore.DEFAULT_ARGON2_PARAMS, { m: 65536, t: 3, p: 1, v: 19 });
   assert.equal(RCVaultCore.DEFAULT_PROFILE_ITERATIONS, 600000);
 });
 
-test('RCVaultCore vault round-trip, wrong password, tampered kem_ct/ciphertext/tag/AAD rejected', () => {
+test('RCVaultCore Vault v3 Argon2id round-trip, AAD tamper checks, and parameter bounds', () => {
+  const { ek, dk } = MLKEM512.keyGen();
+  const vault = RCVaultCore.createVaultRecord({
+    password: 'correct-horse-battery',
+    ek,
+    dk,
+    sentinel: 'test-sentinel-v3'
+  });
+  assert.equal(vault.version, 3);
+  assert.equal(vault.kdf, 'Argon2id');
+  assert.equal(vault.scheme, 'ML-KEM-512+Argon2id+AES-256-GCM');
+  assert.deepEqual(vault.argon2, { m: 65536, t: 3, p: 1, v: 19 });
+
+  const unwrapped = RCVaultCore.verifyAndUnwrapVault({
+    password: 'correct-horse-battery',
+    vault,
+    sentinel: 'test-sentinel-v3'
+  });
+  assert.deepEqual(Buffer.from(unwrapped.ek), Buffer.from(ek));
+  assert.deepEqual(Buffer.from(unwrapped.dk), Buffer.from(dk));
+
+  assert.throws(() => RCVaultCore.verifyAndUnwrapVault({
+    password: 'wrong-password-123',
+    vault,
+    sentinel: 'test-sentinel-v3'
+  }));
+
+  // Tampering with Argon2id params (even if KEK somehow matched) or KDF fails AAD / validation
+  const badM = JSON.parse(JSON.stringify(vault));
+  badM.argon2.m = 19456;
+  assert.throws(() => RCVaultCore.verifyAndUnwrapVault({ password: 'correct-horse-battery', vault: badM, sentinel: 'test-sentinel-v3' }));
+
+  const badT = JSON.parse(JSON.stringify(vault));
+  badT.argon2.t = 1;
+  assert.throws(() => RCVaultCore.verifyAndUnwrapVault({ password: 'correct-horse-battery', vault: badT, sentinel: 'test-sentinel-v3' }));
+
+  const badKdf = JSON.parse(JSON.stringify(vault));
+  badKdf.kdf = 'PBKDF2-HMAC-SHA256';
+  assert.throws(() => RCVaultCore.verifyAndUnwrapVault({ password: 'correct-horse-battery', vault: badKdf, sentinel: 'test-sentinel-v3' }));
+
+  const badSalt = JSON.parse(JSON.stringify(vault));
+  const saltBytes = RCCrypto.b64urlDecode(badSalt.salt);
+  saltBytes[0] ^= 0xff;
+  badSalt.salt = RCCrypto.b64urlEncode(saltBytes);
+  assert.throws(() => RCVaultCore.verifyAndUnwrapVault({ password: 'correct-horse-battery', vault: badSalt, sentinel: 'test-sentinel-v3' }));
+
+  // Out-of-bounds parameter rejection
+  assert.throws(() => RCVaultCore.validateArgon2Params({ m: 8192, t: 3, p: 1, v: 19 }));
+  assert.throws(() => RCVaultCore.validateArgon2Params({ m: 524288, t: 3, p: 1, v: 19 }));
+  assert.throws(() => RCVaultCore.validateArgon2Params({ m: 65536, t: 0, p: 1, v: 19 }));
+  assert.throws(() => RCVaultCore.validateArgon2Params({ m: 65536, t: 11, p: 1, v: 19 }));
+  assert.throws(() => RCVaultCore.validateArgon2Params({ m: 65536, t: 3, p: 5, v: 19 }));
+  assert.throws(() => RCVaultCore.validateArgon2Params({ m: 65536, t: 3, p: 1, v: 16 }));
+
+  // Pure-JS path round-trip on smaller allowed params (19 MiB, t=1)
+  const pureVault = RCVaultCore.createVaultRecord({
+    password: 'pure-js-check-password',
+    ek,
+    dk,
+    sentinel: 'test-sentinel-pure',
+    argon2: { m: 19456, t: 1, p: 1, v: 19 },
+    kdfOptions: { forcePureJs: true }
+  });
+  const pureUnwrapped = RCVaultCore.verifyAndUnwrapVault({
+    password: 'pure-js-check-password',
+    vault: pureVault,
+    sentinel: 'test-sentinel-pure',
+    kdfOptions: { forcePureJs: true }
+  });
+  assert.deepEqual(Buffer.from(pureUnwrapped.ek), Buffer.from(ek));
+  assert.deepEqual(Buffer.from(pureUnwrapped.dk), Buffer.from(dk));
+});
+
+test('RCVaultCore legacy Vault v2 PBKDF2 round-trip, wrong password, tampered kem_ct/ciphertext/tag/AAD rejected', () => {
   const { ek, dk } = MLKEM512.keyGen();
   const vault = RCVaultCore.createVaultRecord({
     password: 'correct-horse-battery',
     ek,
     dk,
     sentinel: 'test-sentinel-v2',
+    kdf: 'PBKDF2-HMAC-SHA256',
     iterations: 600000
   });
+  assert.equal(vault.version, 2);
   assert.equal(vault.iterations, 600000);
   assert.equal(vault.scheme, 'ML-KEM-512+PBKDF2-HMAC-SHA256+AES-256-GCM');
+  assert.equal(RCVaultCore.needsKdfUpgrade(vault), true);
 
   const unwrapped = RCVaultCore.verifyAndUnwrapVault({
     password: 'correct-horse-battery',
@@ -125,7 +204,9 @@ test('RCProfiles validation, backoff, isolation, password change, and delete wip
   const bob = await RCProfiles.createProfile('Bob', 'bob-password-2', { rawStorage: raw, kdfOptions: { forcePureJs: false } });
   assert.equal(RCProfiles.listProfiles({ rawStorage: raw }).length, 2);
   assert.notEqual(alice.profile.userId, bob.profile.userId);
-  assert.equal(alice.profile.iterations, 600000);
+  assert.equal(alice.profile.kdf, 'Argon2id');
+  assert.deepEqual(alice.profile.argon2, { m: 65536, t: 3, p: 1, v: 19 });
+  assert.equal(alice.profile.version, 3);
 
   // Duplicate case-insensitive username rejected
   await assert.rejects(() => RCProfiles.createProfile('alice', 'another-pass-9', { rawStorage: raw }));
@@ -303,4 +384,47 @@ test('Inventory audit passes: every app using persistent storage is classified',
   assert.equal(RCProtectedApps.isProtectedApp('rc-travel'), true);
   assert.equal(RCProtectedApps.isProtectedApp('app-manager'), true);
   assert.equal(RCProtectedApps.isProtectedApp('har-analyzer'), false);
+});
+
+test('Legacy PBKDF2 profile unlocks, exports/imports, and auto-upgrades to Argon2id v3 on login', async () => {
+  const raw = createMockRawStorage();
+  RCSecureStore.setRawLocalStorage(raw);
+  RCSecureStore.lock();
+
+  const legacy = await RCProfiles.createProfile('LegacyUser', 'legacy-pass-42', {
+    rawStorage: raw,
+    kdf: 'PBKDF2-HMAC-SHA256',
+    iterations: 600000
+  });
+  assert.equal(legacy.profile.kdf, 'PBKDF2-HMAC-SHA256');
+  assert.equal(legacy.profile.version, 2);
+
+  // Export legacy bundle BEFORE upgrade
+  const legacyBundle = await RCProfiles.exportProfileBundle({
+    username: 'LegacyUser',
+    password: 'legacy-pass-42',
+    collectUserDataFn: () => ({ localStorage: {}, indexedDB: {} }),
+    opts: { rawStorage: raw }
+  });
+
+  // Login with default autoUpgradeKdf transparently upgrades to v3 Argon2id
+  const upgraded = await RCProfiles.authenticateProfile('LegacyUser', 'legacy-pass-42', { rawStorage: raw });
+  assert.equal(upgraded.profile.kdf, 'Argon2id');
+  assert.equal(upgraded.profile.version, 3);
+  assert.deepEqual(upgraded.profile.argon2, { m: 65536, t: 3, p: 1, v: 19 });
+  // Preserves ML-KEM keys
+  assert.deepEqual(Buffer.from(upgraded.ek), Buffer.from(legacy.ek));
+  assert.deepEqual(Buffer.from(upgraded.dk), Buffer.from(legacy.dk));
+
+  // Legacy .profile bundle still imports cleanly into fresh storage and upgrades on login
+  const dstRaw = createMockRawStorage();
+  const imp = await RCProfiles.importProfileBundle({
+    bundleText: legacyBundle.text,
+    password: 'legacy-pass-42',
+    opts: { rawStorage: dstRaw }
+  });
+  assert.equal(imp.profile.kdf, 'PBKDF2-HMAC-SHA256');
+  const postLogin = await RCProfiles.authenticateProfile('LegacyUser', 'legacy-pass-42', { rawStorage: dstRaw });
+  assert.equal(postLogin.profile.kdf, 'Argon2id');
+  assert.equal(postLogin.profile.version, 3);
 });

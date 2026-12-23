@@ -15,46 +15,56 @@
     branches: ['HEAD', 'main', 'website'],
     appsDir: 'apps',
     excludedDirs: ['apps/.Archive', 'apps/system'],
-    cacheKey: 'carnsi_apps_hub_tree_v1',
+    cacheKey: 'carnsi_apps_hub_tree_v2',
+    cacheKey: 'carnsi_apps_hub_tree_v2',
     cacheTtlMs: 5 * 60 * 1000
   };
 
   // Optional display name overrides per application slug
   const APP_TITLES = {
+    'amazon-returns': 'Amazon Returns',
     'calendar': 'Calendar',
     'dashboard-design': 'Dashboard Design',
     'website-design': 'Website Design',
     'general-design': 'General Design',
     'icon-design': 'Icon Design',
+    'paint': 'Paint',
     'har-analyzer': '.har Analyzer',
     'rc-travel': 'Travel Planner',
     'rc-typing': 'Typist (WPM)',
+    'solitaire': 'Solitaire',
     'to-do-list': 'To do'
   };
 
   // Optional display description overrides per application slug
   const APP_DESCRIPTIONS = {
+    'amazon-returns': 'Track Amazon return items, QR codes, drop-off types, and order groupings with JSON export/import.',
     'calendar': 'A daily schedule and event breakdown calendar synced with your apps.',
     'dashboard-design': 'A .HTML displaying dashboards, with each having their own SKILL.md file.',
     'website-design': 'A .HTML displaying websites, with each having their own SKILL.md file.',
     'general-design': 'A .HTML displaying design styles across many disciplines, with each having their own SKILL.md file.',
-    'icon-design': 'A .HTML displaying 100 icon design styles across subjects and topics, with each having their own SKILL.md file.',
+    'icon-design': 'A .HTML displaying 200 icon design styles across subjects and topics, with each having their own SKILL.md file.',
+    'paint': 'A client-side layered paint app for drawing and editing PNG, JPG, WebP, GIF, BMP, AVIF, and SVG images with .paint.json project saving.',
     'har-analyzer': 'An application that takes an imported .har file and displays it neatly within an .HTML form.',
     'rc-travel': 'An organizational tool for travel planning.',
     'rc-typing': 'An application where users can practice their typing and encrypt documents.',
+    'solitaire': 'Classic Klondike Solitaire with drag-and-drop cards, Draw 1/3 modes, undo, and mobile-friendly controls.',
     'to-do-list': 'A simple scrollable to-do list with folder organization and optional password-protected encryption.'
   };
 
   // Category tags per application slug
   const APP_TAGS = {
+    'amazon-returns': ['Application', 'Organization'],
     'calendar': ['Application', 'Organization'],
     'dashboard-design': ['AI', 'UI', 'skill.md'],
     'website-design': ['AI', 'UI', 'skill.md'],
     'general-design': ['AI', 'UI', 'skill.md'],
     'icon-design': ['AI', 'UI', 'skill.md'],
+    'paint': ['Application', 'Design'],
     'har-analyzer': ['Data Science', 'IT'],
     'rc-travel': ['Application', 'Organization'],
     'rc-typing': ['Application'],
+    'solitaire': ['Application', 'Game'],
     'to-do-list': ['Application', 'Organization']
   };
 
@@ -63,14 +73,17 @@
 
   // Used only if all live discovery mechanisms return zero apps (e.g. offline file://)
   const OFFLINE_FALLBACK_APPS = [
+    { slug: 'amazon-returns', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'calendar', entry: 'index.html', source: 'FALLBACK' },
-    { slug: 'dashboard-design', entry: '100_dashboard_designs.html', source: 'FALLBACK' },
-    { slug: 'website-design', entry: '100_website_designs.html', source: 'FALLBACK' },
-    { slug: 'general-design', entry: 'general_designs.html', source: 'FALLBACK' },
-    { slug: 'icon-design', entry: '100_icon_designs.html', source: 'FALLBACK' },
+    { slug: 'dashboard-design', entry: 'index.html', source: 'FALLBACK' },
+    { slug: 'website-design', entry: 'index.html', source: 'FALLBACK' },
+    { slug: 'general-design', entry: 'index.html', source: 'FALLBACK' },
+    { slug: 'icon-design', entry: 'index.html', source: 'FALLBACK' },
+    { slug: 'paint', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'har-analyzer', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'rc-travel', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'rc-typing', entry: 'index.html', source: 'FALLBACK' },
+    { slug: 'solitaire', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'to-do-list', entry: 'index.html', source: 'FALLBACK' }
   ];
 
@@ -163,6 +176,8 @@
     contextActionCloseAll: document.getElementById('context-action-close-all'),
     contextActionOpen: document.getElementById('context-action-open'),
     contextActionRename: document.getElementById('context-action-rename'),
+    contextActionAddIcon: document.getElementById('context-action-add-icon'),
+    contextActionRemoveIcon: document.getElementById('context-action-remove-icon'),
     contextAppSep: document.getElementById('context-app-sep'),
     contextSortWrap: document.getElementById('context-sort-wrap'),
     contextSubmenuSort: document.getElementById('context-submenu-sort'),
@@ -228,6 +243,26 @@
   function nowStamp() {
     const d = new Date();
     return d.toTimeString().slice(0, 8);
+  }
+
+  const DISCOVERY_REQUEST_TIMEOUT_MS = 8000;
+
+  function withRequestTimeout(request, timeoutMs) {
+    const controller = typeof AbortController === 'function' ? new AbortController() : null;
+    let timeoutId = null;
+    const timeout = new Promise(function (_resolve, reject) {
+      timeoutId = window.setTimeout(function () {
+        if (controller) controller.abort();
+        reject(new Error('Request timed out after ' + timeoutMs + ' ms'));
+      }, timeoutMs);
+    });
+    const pendingRequest = Promise.resolve().then(function () {
+      return request(controller ? controller.signal : undefined);
+    });
+
+    return Promise.race([pendingRequest, timeout]).finally(function () {
+      if (timeoutId !== null) window.clearTimeout(timeoutId);
+    });
   }
 
   function addLog(message) {
@@ -553,11 +588,16 @@
 
       try {
         addLog('Querying GitHub tree: ' + repoInfo.owner + '/' + repoInfo.repo + '@' + branch);
-        const resp = await fetch(url, {
-          headers: { Accept: 'application/vnd.github+json' },
-          cache: bypassCache ? 'no-store' : 'default',
-          referrerPolicy: 'no-referrer'
-        });
+        const result = await withRequestTimeout(async function (signal) {
+          const resp = await fetch(url, {
+            headers: { Accept: 'application/vnd.github+json' },
+            cache: bypassCache ? 'no-store' : 'default',
+            referrerPolicy: 'no-referrer',
+            signal: signal
+          });
+          return { resp: resp, data: resp.ok ? await resp.json() : null };
+        }, DISCOVERY_REQUEST_TIMEOUT_MS);
+        const resp = result.resp;
 
         if (resp.status === 403) {
           addLog('GitHub API rate limit reached (HTTP 403); falling back to local discovery');
@@ -568,7 +608,7 @@
           continue;
         }
 
-        const data = await resp.json();
+        const data = result.data;
         if (!data || !Array.isArray(data.tree)) continue;
 
         const apps = extractAppsFromTree(data.tree, branch);
@@ -606,13 +646,17 @@
 
     try {
       addLog('Crawling ../index.html for ./apps/ links...');
-      const resp = await fetch('../index.html', { cache: 'no-cache' });
+      const result = await withRequestTimeout(async function (signal) {
+        const resp = await fetch('../index.html', { cache: 'no-cache', signal: signal });
+        return { resp: resp, html: resp.ok ? await resp.text() : '' };
+      }, DISCOVERY_REQUEST_TIMEOUT_MS);
+      const resp = result.resp;
       if (!resp.ok) {
         addLog('Site crawl skipped (../index.html HTTP ' + resp.status + ')');
         return { apps: [], label: null };
       }
 
-      const html = await resp.text();
+      const html = result.html;
       const doc = new DOMParser().parseFromString(html, 'text/html');
       const anchors = doc.querySelectorAll('a[href]');
       const found = new Map();
@@ -661,11 +705,7 @@
      -------------------------------------------------------------------------- */
 
   async function introspectApp(seed) {
-    const isFileProtocol = window.location.protocol === 'file:';
-    const cleanEntry = !isFileProtocol && /(?:^|\/)index\.html$/i.test(seed.entry)
-      ? seed.entry.replace(/index\.html$/i, '')
-      : seed.entry;
-    const relUrl = './' + seed.slug + '/' + cleanEntry;
+    const relUrl = './' + seed.slug + '/' + seed.entry;
     const record = {
       slug: seed.slug,
       entry: seed.entry,
@@ -695,8 +735,27 @@
 
     const t0 = performance.now();
     try {
-      const resp = await fetch(relUrl, { cache: 'no-cache' });
-      const html = await resp.text();
+      const result = await withRequestTimeout(async function (signal) {
+        let resp = await fetch(relUrl, { cache: 'no-cache', signal: signal });
+        let url = relUrl;
+        if (!resp.ok) {
+          const fallbackUrl = './' + seed.slug + '/index.html';
+          if (relUrl !== fallbackUrl) {
+            const fbResp = await fetch(fallbackUrl, { cache: 'no-cache', signal: signal });
+            if (fbResp.ok) {
+              resp = fbResp;
+              url = fallbackUrl;
+            }
+          }
+        }
+        return { resp: resp, url: url, html: await resp.text() };
+      }, DISCOVERY_REQUEST_TIMEOUT_MS);
+      const resp = result.resp;
+      if (result.url !== relUrl) {
+        record.entry = 'index.html';
+        record.url = result.url;
+      }
+      const html = result.html;
       const t1 = performance.now();
 
       record.latencyMs = Math.max(0.5, t1 - t0);
@@ -769,9 +828,12 @@
     // Optional per-app app.json manifest (only fetched when known to exist in Git tree)
     if (seed.hasManifest) {
       try {
-        const mResp = await fetch('./' + seed.slug + '/app.json', { cache: 'no-cache' });
-        if (mResp.ok) {
-          const manifest = await mResp.json();
+        const manifestResult = await withRequestTimeout(async function (signal) {
+          const mResp = await fetch('./' + seed.slug + '/app.json', { cache: 'no-cache', signal: signal });
+          return { ok: mResp.ok, manifest: mResp.ok ? await mResp.json() : null };
+        }, DISCOVERY_REQUEST_TIMEOUT_MS);
+        if (manifestResult.ok) {
+          const manifest = manifestResult.manifest;
           if (manifest.name && !APP_TITLES[seed.slug]) record.title = String(manifest.name);
           if (manifest.description && !APP_DESCRIPTIONS[seed.slug]) record.description = String(manifest.description);
           if (Array.isArray(manifest.tags) && manifest.tags.length > 0) {
@@ -804,6 +866,11 @@
     if (appsLoadingHideTimer !== null) {
       clearTimeout(appsLoadingHideTimer);
       appsLoadingHideTimer = null;
+    }
+    if (isMobileViewport()) {
+      dom.appsLoadingOverlay.hidden = true;
+      document.body.classList.remove('is-apps-loading');
+      return;
     }
     if (isLoading) {
       dom.appsLoadingOverlay.hidden = false;
@@ -862,10 +929,13 @@
         });
       } else {
         let localAdded = 0;
+        const isFileProtocol = window.location.protocol === 'file:';
         OFFLINE_FALLBACK_APPS.forEach(function (app) {
           if (!merged.has(app.slug)) {
             merged.set(app.slug, Object.assign({}, app, { sourceDetail: 'Local Registry Seed' }));
             localAdded++;
+          } else if (isFileProtocol) {
+            merged.get(app.slug).entry = app.entry;
           }
         });
         if (localAdded > 0) {
@@ -1124,6 +1194,7 @@
   };
   const appStats = Object.create(null);
   const statsListeners = new Set();
+  const externalAppWindows = new Map();
   let appStatsDirty = false;
   let appStatsEpoch = 0;
   let activeStatTickAt = Date.now();
@@ -1131,6 +1202,188 @@
   let mobileStatsOpen = false;
   let simStatsOpen = false;
   let simActiveAppSlug = null;
+
+  function pruneClosedExternalWindows() {
+    let removed = false;
+    externalAppWindows.forEach(function (entry, winKey) {
+      if (!entry.win || entry.win.closed) {
+        externalAppWindows.delete(winKey);
+        removed = true;
+      }
+    });
+    return removed;
+  }
+
+  function closeExternalAppWindow(entry) {
+    if (!entry) return;
+    try {
+      if (entry.win && !entry.win.closed) {
+        const isOpaque = window.location.protocol === 'file:' || !window.location.origin || window.location.origin === 'null';
+        try {
+          entry.win.postMessage({ type: 'carnsi:external-close', slug: entry.slug }, isOpaque ? '*' : window.location.origin);
+        } catch (_ignore) {
+          // Fallback to direct close below
+        }
+        entry.win.close();
+      }
+    } catch (_err) {
+      // Ignore if browser blocks close
+    }
+    externalAppWindows.delete(entry.windowKey);
+    if (typeof notifyActivityListeners === 'function') notifyActivityListeners();
+  }
+
+  function bindExternalWindowFallback(entry) {
+    if (!entry || !entry.win || entry.win.closed || entry.directBound) return;
+    let doc = null;
+    try {
+      doc = entry.win.document;
+    } catch (_err) {
+      // Cross-origin (including file:// in Chromium): rely on postMessage from app-telemetry.js
+      return;
+    }
+    if (!doc) return;
+    if (doc.__carnsiStatsBound) {
+      entry.directBound = true;
+      return;
+    }
+    doc.__carnsiStatsBound = true;
+    entry.directBound = true;
+    doc.addEventListener('click', function () {
+      recordStatClick(entry.slug);
+      entry.clicks += 1;
+    }, true);
+    doc.addEventListener('keydown', function (e) {
+      if (e && e.repeat) return;
+      recordStatKeystroke(entry.slug);
+      entry.keystrokes += 1;
+    }, true);
+  }
+
+  function openAppInNewWindow(app) {
+    if (!app || !app.url || isInstalledApp(app)) return null;
+    recordAppUse(app.slug);
+    renderTable();
+    renderInspector();
+
+    const winKey = 'ext:' + app.slug;
+    const existing = externalAppWindows.get(winKey);
+    if (existing && existing.win && !existing.win.closed) {
+      try {
+        existing.win.focus();
+      } catch (_err) {
+        // Ignore
+      }
+      return existing.win;
+    }
+
+    const popup = window.open(app.url, 'carnsi_app_' + app.slug);
+    if (!popup) {
+      addLog('Popup blocked when opening ' + app.title + ' in a new window');
+      return null;
+    }
+
+    const now = Date.now();
+    const entry = {
+      windowKey: winKey,
+      slug: app.slug,
+      title: app.title || getAppStatTitle(app.slug),
+      url: app.url,
+      win: popup,
+      openedAt: now,
+      lastHeartbeatAt: now,
+      lastStatsTickAt: now,
+      status: 'Active',
+      domNodes: 0,
+      memoryMb: null,
+      memoryEstimated: true,
+      cpuPct: null,
+      eventLoopLagMs: 0,
+      hwDetail: 'Window',
+      uptimeMs: 0,
+      clicks: 0,
+      keystrokes: 0,
+      hasHeartbeat: false,
+      directBound: false
+    };
+    externalAppWindows.set(winKey, entry);
+    bindExternalWindowFallback(entry);
+    window.setTimeout(function () { bindExternalWindowFallback(entry); }, 600);
+    window.setTimeout(function () { bindExternalWindowFallback(entry); }, 2000);
+    try {
+      if (typeof sampleActivityMetrics === 'function') sampleActivityMetrics(true);
+    } catch (_err) {
+      // Ignore if activity monitor hasn't initialized yet
+    }
+    addLog('Opened ' + app.title + ' in tracked external window');
+    return popup;
+  }
+
+  function handleExternalTelemetryMessage(e) {
+    const data = e && e.data;
+    if (!data || data.type !== 'carnsi:external-telemetry') return false;
+    let entry = null;
+    externalAppWindows.forEach(function (candidate) {
+      if (!entry && candidate.win && !candidate.win.closed && candidate.win === e.source) {
+        entry = candidate;
+      }
+    });
+    if (!entry) return true;
+
+    const now = Date.now();
+    if (typeof data.title === 'string' && data.title.trim()) {
+      entry.title = data.title.trim();
+    }
+    if (data.event === 'click') {
+      if (!entry.directBound) {
+        recordStatClick(entry.slug);
+        entry.clicks += 1;
+      }
+      entry.lastHeartbeatAt = now;
+      return true;
+    }
+    if (data.event === 'keydown') {
+      if (!entry.directBound) {
+        recordStatKeystroke(entry.slug);
+        entry.keystrokes += 1;
+      }
+      entry.lastHeartbeatAt = now;
+      return true;
+    }
+    if (data.event === 'heartbeat') {
+      entry.hasHeartbeat = true;
+      entry.lastHeartbeatAt = now;
+      if (typeof data.status === 'string' && data.status) entry.status = data.status;
+      if (Number.isFinite(Number(data.domNodes))) entry.domNodes = Math.max(0, Math.floor(Number(data.domNodes)));
+      if (typeof data.memoryMb === 'number' && Number.isFinite(data.memoryMb) && data.memoryMb >= 0) {
+        entry.memoryMb = Number(data.memoryMb.toFixed(1));
+      }
+      entry.memoryEstimated = Boolean(data.memoryEstimated);
+      if (typeof data.cpuPct === 'number' && Number.isFinite(data.cpuPct) && data.cpuPct >= 0) {
+        entry.cpuPct = Number(data.cpuPct.toFixed(1));
+      }
+      if (typeof data.eventLoopLagMs === 'number' && Number.isFinite(data.eventLoopLagMs)) {
+        entry.eventLoopLagMs = Math.max(0, data.eventLoopLagMs);
+      }
+      if (typeof data.hwDetail === 'string' && data.hwDetail.trim()) {
+        entry.hwDetail = data.hwDetail.trim();
+      }
+      if (typeof data.uptimeMs === 'number' && Number.isFinite(data.uptimeMs) && data.uptimeMs >= 0) {
+        entry.uptimeMs = Math.floor(data.uptimeMs);
+      }
+      return true;
+    }
+    if (data.event === 'unload') {
+      entry.status = 'Background';
+      window.setTimeout(function () {
+        if (pruneClosedExternalWindows() && typeof sampleActivityMetrics === 'function') {
+          sampleActivityMetrics(true);
+        }
+      }, 250);
+      return true;
+    }
+    return true;
+  }
 
   function getAppStatTitle(slug) {
     if (!slug) return 'Unknown';
@@ -1385,6 +1638,16 @@
     if (slug && delta > 0) {
       recordStatTime(slug, delta);
     }
+    if (pruneClosedExternalWindows() && typeof sampleActivityMetrics === 'function') {
+      sampleActivityMetrics(true);
+    }
+    externalAppWindows.forEach(function (entry) {
+      const extDelta = Math.max(0, now - (entry.lastStatsTickAt || now));
+      entry.lastStatsTickAt = now;
+      if (entry.win && !entry.win.closed && entry.status === 'Active' && extDelta > 0) {
+        recordStatTime(entry.slug, extDelta);
+      }
+    });
     if (appStatsDirty) {
       saveAppStats();
       if (shouldNotify) notifyStatsChanged();
@@ -1714,6 +1977,54 @@
       activeAppManagerCtrl.refresh();
     }
     addLog((shouldHide ? 'Hidden app: ' : 'Unhidden app: ') + slug);
+  }
+
+  const HIDDEN_DESKTOP_ICONS_STORAGE_KEY = 'carnsi_hidden_desktop_icons_v1';
+  const hiddenDesktopIconsSet = new Set();
+
+  function loadHiddenDesktopIcons() {
+    hiddenDesktopIconsSet.clear();
+    try {
+      const raw = localStorage.getItem(HIDDEN_DESKTOP_ICONS_STORAGE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return;
+      parsed.forEach(function (slug) {
+        if (typeof slug === 'string' && slug.trim()) {
+          hiddenDesktopIconsSet.add(slug.trim());
+        }
+      });
+    } catch (_err) {
+      // Ignore malformed/blocked localStorage
+    }
+  }
+
+  function saveHiddenDesktopIcons() {
+    try {
+      localStorage.setItem(HIDDEN_DESKTOP_ICONS_STORAGE_KEY, JSON.stringify(Array.from(hiddenDesktopIconsSet)));
+    } catch (_err) {
+      // Ignore blocked/full localStorage
+    }
+  }
+
+  function isDesktopIconHidden(slug) {
+    return typeof slug === 'string' && hiddenDesktopIconsSet.has(slug);
+  }
+
+  function setDesktopIconHidden(slug, hidden) {
+    if (!slug) return;
+    const shouldHide = Boolean(hidden);
+    if (shouldHide) {
+      hiddenDesktopIconsSet.add(slug);
+      if (selectedDesktopIcons.delete('desktop-icon-app-' + slug)) {
+        syncDesktopIconSelectionDom();
+      }
+    } else {
+      hiddenDesktopIconsSet.delete(slug);
+    }
+    saveHiddenDesktopIcons();
+    renderDesktopAppIcons();
+    addLog((shouldHide ? 'Removed desktop icon: ' : 'Added desktop icon: ') + slug);
   }
 
   function getVisibleApps() {
@@ -2194,70 +2505,165 @@
       'aria-hidden': 'true'
     });
 
+    function drawPaintbrushBadge() {
+      // Backing halo so the brush reads cleanly over any icon background
+      svg.appendChild(createSvgEl('rect', { x: 0, y: 0, width: 3, height: 2, fill: 'var(--d-surface)' }));
+      svg.appendChild(createSvgEl('rect', { x: 0, y: 1, width: 4, height: 2, fill: 'var(--d-surface)' }));
+      svg.appendChild(createSvgEl('rect', { x: 1, y: 2, width: 4, height: 2, fill: 'var(--d-surface)' }));
+      svg.appendChild(createSvgEl('rect', { x: 2, y: 3, width: 5, height: 3, fill: 'var(--d-surface)' }));
+      svg.appendChild(createSvgEl('rect', { x: 4, y: 5, width: 3, height: 2, fill: 'var(--d-surface)' }));
+      // Handle
+      svg.appendChild(createSvgEl('rect', { x: 1, y: 0, width: 1, height: 1, fill: 'var(--d-text)' }));
+      svg.appendChild(createSvgEl('rect', { x: 1, y: 1, width: 2, height: 1, fill: 'var(--d-text)' }));
+      svg.appendChild(createSvgEl('rect', { x: 2, y: 2, width: 2, height: 1, fill: 'var(--d-text)' }));
+      // Ferrule
+      svg.appendChild(createSvgEl('rect', { x: 3, y: 3, width: 2, height: 1, fill: 'var(--d-border)' }));
+      // Bristles
+      svg.appendChild(createSvgEl('rect', { x: 4, y: 4, width: 2, height: 2, fill: 'var(--d-accent2)' }));
+      svg.appendChild(createSvgEl('rect', { x: 5, y: 5, width: 2, height: 1, fill: 'var(--d-accent2)' }));
+      svg.appendChild(createSvgEl('rect', { x: 5, y: 6, width: 1, height: 1, fill: 'var(--d-accent2)' }));
+    }
+
     switch (slug) {
       case 'dashboard-design':
-        svg.appendChild(createSvgEl('rect', { x: 1, y: 1, width: 14, height: 14, fill: 'var(--d-border)' }));
-        svg.appendChild(createSvgEl('rect', { x: 2, y: 2, width: 12, height: 12, fill: 'var(--d-surface2)' }));
-        svg.appendChild(createSvgEl('rect', { x: 3, y: 9, width: 2, height: 4, fill: 'var(--d-accent)' }));
-        svg.appendChild(createSvgEl('rect', { x: 7, y: 6, width: 2, height: 7, fill: 'var(--d-accent2)' }));
-        svg.appendChild(createSvgEl('rect', { x: 11, y: 4, width: 2, height: 9, fill: 'var(--d-accent)' }));
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 2, width: 13, height: 13, fill: 'var(--d-border)' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 3, width: 11, height: 11, fill: 'var(--d-surface2)' }));
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 9, width: 2, height: 4, fill: 'var(--d-accent)' }));
+        svg.appendChild(createSvgEl('rect', { x: 8, y: 7, width: 2, height: 6, fill: 'var(--d-accent2)' }));
+        svg.appendChild(createSvgEl('rect', { x: 11, y: 5, width: 2, height: 8, fill: 'var(--d-accent)' }));
+        drawPaintbrushBadge();
         break;
       case 'website-design':
-        svg.appendChild(createSvgEl('rect', { x: 1, y: 2, width: 14, height: 12, fill: 'var(--d-border)' }));
-        svg.appendChild(createSvgEl('rect', { x: 2, y: 3, width: 12, height: 2, fill: 'var(--d-accent)' }));
-        svg.appendChild(createSvgEl('rect', { x: 2, y: 5, width: 12, height: 8, fill: 'var(--d-surface)' }));
-        svg.appendChild(createSvgEl('rect', { x: 3, y: 6, width: 4, height: 6, fill: 'var(--d-surface2)' }));
-        svg.appendChild(createSvgEl('rect', { x: 8, y: 6, width: 5, height: 2, fill: 'var(--d-accent2)' }));
-        svg.appendChild(createSvgEl('rect', { x: 8, y: 9, width: 5, height: 3, fill: 'var(--d-border)' }));
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 3, width: 13, height: 11, fill: 'var(--d-border)' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 4, width: 11, height: 2, fill: 'var(--d-accent)' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 6, width: 11, height: 7, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 7, width: 3, height: 5, fill: 'var(--d-surface2)' }));
+        svg.appendChild(createSvgEl('rect', { x: 8, y: 7, width: 5, height: 2, fill: 'var(--d-accent2)' }));
+        svg.appendChild(createSvgEl('rect', { x: 8, y: 10, width: 5, height: 2, fill: 'var(--d-border)' }));
+        drawPaintbrushBadge();
         break;
       case 'general-design':
-        svg.appendChild(createSvgEl('rect', { x: 2, y: 2, width: 6, height: 6, fill: 'var(--d-accent)' }));
-        svg.appendChild(createSvgEl('rect', { x: 8, y: 2, width: 6, height: 6, fill: 'var(--d-accent2)' }));
-        svg.appendChild(createSvgEl('rect', { x: 2, y: 8, width: 6, height: 6, fill: 'var(--d-border)' }));
-        svg.appendChild(createSvgEl('rect', { x: 8, y: 8, width: 6, height: 6, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 3, width: 5, height: 5, fill: 'var(--d-accent)' }));
+        svg.appendChild(createSvgEl('rect', { x: 8, y: 3, width: 5, height: 5, fill: 'var(--d-accent2)' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 8, width: 5, height: 5, fill: 'var(--d-border)' }));
+        svg.appendChild(createSvgEl('rect', { x: 8, y: 8, width: 5, height: 5, fill: 'var(--d-text)' }));
+        drawPaintbrushBadge();
         break;
       case 'icon-design':
-        svg.appendChild(createSvgEl('rect', { x: 1, y: 1, width: 14, height: 14, fill: 'var(--d-border)' }));
-        svg.appendChild(createSvgEl('rect', { x: 2, y: 2, width: 12, height: 12, fill: 'var(--d-surface)' }));
-        svg.appendChild(createSvgEl('rect', { x: 7, y: 3, width: 2, height: 10, fill: 'var(--d-accent)' }));
-        svg.appendChild(createSvgEl('rect', { x: 3, y: 7, width: 10, height: 2, fill: 'var(--d-accent)' }));
-        svg.appendChild(createSvgEl('rect', { x: 5, y: 5, width: 6, height: 6, fill: 'var(--d-accent2)' }));
-        svg.appendChild(createSvgEl('rect', { x: 7, y: 7, width: 2, height: 2, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 2, width: 13, height: 13, fill: 'var(--d-border)' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 3, width: 11, height: 11, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 8, y: 4, width: 1, height: 9, fill: 'var(--d-accent)' }));
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 8, width: 9, height: 1, fill: 'var(--d-accent)' }));
+        svg.appendChild(createSvgEl('rect', { x: 6, y: 6, width: 5, height: 5, fill: 'var(--d-accent2)' }));
+        svg.appendChild(createSvgEl('rect', { x: 8, y: 8, width: 1, height: 1, fill: 'var(--d-text)' }));
+        drawPaintbrushBadge();
         break;
       case 'har-analyzer':
+        // Circular magnifying glass rim
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 1, width: 4, height: 10, fill: 'var(--d-border)' }));
         svg.appendChild(createSvgEl('rect', { x: 2, y: 2, width: 8, height: 8, fill: 'var(--d-border)' }));
+        svg.appendChild(createSvgEl('rect', { x: 1, y: 4, width: 10, height: 4, fill: 'var(--d-border)' }));
+        // Inner lens
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 2, width: 4, height: 8, fill: 'var(--d-surface)' }));
         svg.appendChild(createSvgEl('rect', { x: 3, y: 3, width: 6, height: 6, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 4, width: 8, height: 4, fill: 'var(--d-surface)' }));
+        // Lens accent line
         svg.appendChild(createSvgEl('rect', { x: 4, y: 5, width: 4, height: 1, fill: 'var(--d-accent)' }));
+        // Diagonal handle
         svg.appendChild(createSvgEl('rect', { x: 9, y: 9, width: 2, height: 2, fill: 'var(--d-text)' }));
         svg.appendChild(createSvgEl('rect', { x: 11, y: 11, width: 2, height: 2, fill: 'var(--d-text)' }));
         svg.appendChild(createSvgEl('rect', { x: 13, y: 13, width: 2, height: 2, fill: 'var(--d-text)' }));
         break;
       case 'rc-travel':
-        svg.appendChild(createSvgEl('rect', { x: 1, y: 2, width: 14, height: 12, fill: 'var(--d-border)' }));
-        svg.appendChild(createSvgEl('rect', { x: 2, y: 3, width: 4, height: 10, fill: '#d9ead3' }));
-        svg.appendChild(createSvgEl('rect', { x: 6, y: 3, width: 4, height: 10, fill: '#cfe2f3' }));
-        svg.appendChild(createSvgEl('rect', { x: 10, y: 3, width: 4, height: 10, fill: '#d9ead3' }));
-        svg.appendChild(createSvgEl('rect', { x: 7, y: 5, width: 2, height: 3, fill: 'var(--d-accent2)' }));
-        svg.appendChild(createSvgEl('rect', { x: 4, y: 9, width: 7, height: 1, fill: 'var(--d-accent)' }));
-        break;
-      case 'rc-typing':
-        svg.appendChild(createSvgEl('rect', { x: 1, y: 4, width: 14, height: 8, fill: 'var(--d-border)' }));
-        svg.appendChild(createSvgEl('rect', { x: 2, y: 5, width: 12, height: 6, fill: 'var(--d-surface2)' }));
-        svg.appendChild(createSvgEl('rect', { x: 3, y: 6, width: 2, height: 1, fill: 'var(--d-text)' }));
-        svg.appendChild(createSvgEl('rect', { x: 6, y: 6, width: 2, height: 1, fill: 'var(--d-text)' }));
-        svg.appendChild(createSvgEl('rect', { x: 9, y: 6, width: 2, height: 1, fill: 'var(--d-text)' }));
-        svg.appendChild(createSvgEl('rect', { x: 12, y: 6, width: 1, height: 1, fill: 'var(--d-text)' }));
-        svg.appendChild(createSvgEl('rect', { x: 4, y: 9, width: 8, height: 1, fill: 'var(--d-accent)' }));
-        break;
-      case 'to-do-list':
+        // Notebook cover & page
         svg.appendChild(createSvgEl('rect', { x: 2, y: 1, width: 12, height: 14, fill: 'var(--d-border)' }));
         svg.appendChild(createSvgEl('rect', { x: 3, y: 2, width: 10, height: 12, fill: 'var(--d-surface)' }));
-        svg.appendChild(createSvgEl('rect', { x: 4, y: 4, width: 2, height: 2, fill: 'var(--d-accent)' }));
-        svg.appendChild(createSvgEl('rect', { x: 7, y: 4, width: 5, height: 1, fill: 'var(--d-text)' }));
-        svg.appendChild(createSvgEl('rect', { x: 4, y: 8, width: 2, height: 2, fill: 'var(--d-accent)' }));
-        svg.appendChild(createSvgEl('rect', { x: 7, y: 8, width: 5, height: 1, fill: 'var(--d-text)' }));
-        svg.appendChild(createSvgEl('rect', { x: 4, y: 11, width: 2, height: 2, fill: 'var(--d-border)' }));
-        svg.appendChild(createSvgEl('rect', { x: 7, y: 12, width: 4, height: 1, fill: 'var(--d-muted)' }));
+        // Header band
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 2, width: 10, height: 2, fill: 'var(--d-accent)' }));
+        // Right-edge planner tabs
+        svg.appendChild(createSvgEl('rect', { x: 14, y: 3, width: 1, height: 2, fill: 'var(--d-accent2)' }));
+        svg.appendChild(createSvgEl('rect', { x: 14, y: 7, width: 1, height: 2, fill: 'var(--d-accent)' }));
+        // Spiral binding rings
+        svg.appendChild(createSvgEl('rect', { x: 1, y: 3, width: 2, height: 1, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 1, y: 6, width: 2, height: 1, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 1, y: 9, width: 2, height: 1, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 1, y: 12, width: 2, height: 1, fill: 'var(--d-text)' }));
+        // Itinerary checkboxes & ruled lines
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 6, width: 1, height: 1, fill: 'var(--d-accent2)' }));
+        svg.appendChild(createSvgEl('rect', { x: 6, y: 6, width: 6, height: 1, fill: 'var(--d-border)' }));
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 9, width: 1, height: 1, fill: 'var(--d-accent2)' }));
+        svg.appendChild(createSvgEl('rect', { x: 6, y: 9, width: 5, height: 1, fill: 'var(--d-border)' }));
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 12, width: 1, height: 1, fill: 'var(--d-accent2)' }));
+        svg.appendChild(createSvgEl('rect', { x: 6, y: 12, width: 4, height: 1, fill: 'var(--d-border)' }));
+        break;
+      case 'rc-typing':
+        // Cable
+        svg.appendChild(createSvgEl('rect', { x: 7, y: 2, width: 3, height: 1, fill: 'var(--d-border)' }));
+        svg.appendChild(createSvgEl('rect', { x: 7, y: 3, width: 1, height: 1, fill: 'var(--d-border)' }));
+        // Outer chassis & inner bezel
+        svg.appendChild(createSvgEl('rect', { x: 0, y: 4, width: 16, height: 10, fill: 'var(--d-border)' }));
+        svg.appendChild(createSvgEl('rect', { x: 1, y: 5, width: 14, height: 8, fill: 'var(--d-surface2)' }));
+        // Top key row
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 6, width: 1, height: 1, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 6, width: 1, height: 1, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 6, y: 6, width: 1, height: 1, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 8, y: 6, width: 1, height: 1, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 10, y: 6, width: 1, height: 1, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 12, y: 6, width: 2, height: 1, fill: 'var(--d-text)' }));
+        // Middle key row (Tab/Caps + keys + Enter)
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 8, width: 2, height: 1, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 5, y: 8, width: 1, height: 1, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 7, y: 8, width: 1, height: 1, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 9, y: 8, width: 1, height: 1, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 11, y: 8, width: 3, height: 1, fill: 'var(--d-text)' }));
+        // Bottom row (modifiers + Spacebar)
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 10, width: 2, height: 2, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 5, y: 10, width: 6, height: 2, fill: 'var(--d-accent)' }));
+        svg.appendChild(createSvgEl('rect', { x: 12, y: 10, width: 2, height: 2, fill: 'var(--d-text)' }));
+        break;
+      case 'solitaire':
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 1, width: 12, height: 14, fill: 'var(--d-border)' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 2, width: 10, height: 12, fill: '#faf9f6' }));
+        svg.appendChild(createSvgEl('rect', { x: 7, y: 4, width: 2, height: 2, fill: '#171717' }));
+        svg.appendChild(createSvgEl('rect', { x: 6, y: 6, width: 4, height: 3, fill: '#171717' }));
+        svg.appendChild(createSvgEl('rect', { x: 5, y: 7, width: 6, height: 2, fill: '#171717' }));
+        svg.appendChild(createSvgEl('rect', { x: 7, y: 9, width: 2, height: 2, fill: '#171717' }));
+        svg.appendChild(createSvgEl('rect', { x: 6, y: 11, width: 4, height: 1, fill: '#171717' }));
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 3, width: 1, height: 1, fill: 'var(--d-accent)' }));
+        break;
+      case 'amazon-returns':
+        // Return box frame with left return arrow
+        svg.appendChild(createSvgEl('rect', { x: 1, y: 3, width: 14, height: 11, fill: 'var(--d-border)' }));
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 4, width: 12, height: 9, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 1, width: 10, height: 2, fill: 'var(--d-border)' }));
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 2, width: 8, height: 1, fill: 'var(--d-muted)' }));
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 5, width: 12, height: 1, fill: 'var(--d-border)' }));
+        svg.appendChild(createSvgEl('rect', { x: 5, y: 8, width: 7, height: 2, fill: '#f59e0b' }));
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 8, width: 1, height: 2, fill: '#f59e0b' }));
+        svg.appendChild(createSvgEl('rect', { x: 5, y: 7, width: 1, height: 4, fill: '#f59e0b' }));
+        svg.appendChild(createSvgEl('rect', { x: 6, y: 6, width: 1, height: 1, fill: '#f59e0b' }));
+        svg.appendChild(createSvgEl('rect', { x: 6, y: 11, width: 1, height: 1, fill: '#f59e0b' }));
+        break;
+      case 'to-do-list':
+        // Todo card frame & page
+        svg.appendChild(createSvgEl('rect', { x: 1, y: 0, width: 14, height: 16, fill: 'var(--d-border)' }));
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 1, width: 12, height: 14, fill: 'var(--d-surface)' }));
+        // Row 1: checked box + task line
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 2, width: 3, height: 3, fill: 'var(--d-accent)' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 3, width: 1, height: 1, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 4, width: 1, height: 1, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 5, y: 2, width: 1, height: 1, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 7, y: 3, width: 5, height: 1, fill: 'var(--d-muted)' }));
+        // Row 2: checked box + task line
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 6, width: 3, height: 3, fill: 'var(--d-accent)' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 7, width: 1, height: 1, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 8, width: 1, height: 1, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 5, y: 6, width: 1, height: 1, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 7, y: 7, width: 4, height: 1, fill: 'var(--d-muted)' }));
+        // Row 3: blank hollow checkbox + task line
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 10, width: 3, height: 3, fill: 'var(--d-border)' }));
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 11, width: 1, height: 1, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 7, y: 11, width: 5, height: 1, fill: 'var(--d-text)' }));
         break;
       case 'linux-shell':
         svg.appendChild(createSvgEl('rect', { x: 1, y: 2, width: 14, height: 12, fill: 'var(--d-border)' }));
@@ -2307,22 +2713,30 @@
         svg.appendChild(createSvgEl('rect', { x: 2, y: 12, width: 12, height: 1, fill: '#c9972c' }));
         break;
       case 'statistics':
-        svg.appendChild(createSvgEl('rect', { x: 1, y: 1, width: 14, height: 14, fill: 'var(--d-text)' }));
-        svg.appendChild(createSvgEl('rect', { x: 2, y: 2, width: 12, height: 12, fill: 'var(--d-surface)' }));
-        svg.appendChild(createSvgEl('rect', { x: 3, y: 9, width: 2, height: 4, fill: 'var(--d-accent)' }));
-        svg.appendChild(createSvgEl('rect', { x: 6, y: 6, width: 2, height: 7, fill: 'var(--d-accent2)' }));
-        svg.appendChild(createSvgEl('rect', { x: 9, y: 4, width: 2, height: 9, fill: 'var(--d-accent)' }));
-        svg.appendChild(createSvgEl('rect', { x: 12, y: 7, width: 1, height: 6, fill: 'var(--d-text)' }));
-        svg.appendChild(createSvgEl('rect', { x: 3, y: 12, width: 10, height: 1, fill: 'var(--d-border)' }));
+        svg.appendChild(createSvgEl('rect', { x: 5, y: 1, width: 6, height: 14, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 2, width: 10, height: 12, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 3, width: 12, height: 10, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 1, y: 5, width: 14, height: 6, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 5, y: 2, width: 6, height: 12, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 3, width: 10, height: 10, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 5, width: 12, height: 6, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 7, y: 4, width: 2, height: 2, fill: 'var(--d-accent)' }));
+        svg.appendChild(createSvgEl('rect', { x: 6, y: 7, width: 3, height: 1, fill: 'var(--d-accent)' }));
+        svg.appendChild(createSvgEl('rect', { x: 7, y: 8, width: 2, height: 3, fill: 'var(--d-accent)' }));
+        svg.appendChild(createSvgEl('rect', { x: 6, y: 11, width: 4, height: 1, fill: 'var(--d-accent)' }));
         break;
       case 'app-manager':
-        svg.appendChild(createSvgEl('rect', { x: 2, y: 5, width: 12, height: 9, fill: 'var(--d-text)' }));
-        svg.appendChild(createSvgEl('rect', { x: 3, y: 6, width: 10, height: 7, fill: 'var(--d-surface)' }));
-        svg.appendChild(createSvgEl('rect', { x: 2, y: 4, width: 12, height: 2, fill: 'var(--d-accent)' }));
-        svg.appendChild(createSvgEl('rect', { x: 7, y: 1, width: 2, height: 5, fill: 'var(--d-accent2)' }));
-        svg.appendChild(createSvgEl('rect', { x: 5, y: 4, width: 6, height: 1, fill: 'var(--d-accent2)' }));
-        svg.appendChild(createSvgEl('rect', { x: 6, y: 8, width: 4, height: 3, fill: 'var(--d-accent)' }));
-        svg.appendChild(createSvgEl('rect', { x: 7, y: 9, width: 2, height: 1, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 0, y: 1, width: 16, height: 14, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 1, y: 2, width: 14, height: 2, fill: 'var(--d-accent)' }));
+        svg.appendChild(createSvgEl('rect', { x: 13, y: 2, width: 1, height: 1, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 1, y: 4, width: 14, height: 9, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 1, y: 13, width: 14, height: 1, fill: 'var(--d-surface2)' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 5, width: 2, height: 2, fill: 'var(--d-accent)' }));
+        svg.appendChild(createSvgEl('rect', { x: 7, y: 5, width: 2, height: 2, fill: 'var(--d-accent2)' }));
+        svg.appendChild(createSvgEl('rect', { x: 11, y: 5, width: 2, height: 2, fill: 'var(--d-border)' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 9, width: 2, height: 2, fill: 'var(--d-border)' }));
+        svg.appendChild(createSvgEl('rect', { x: 7, y: 9, width: 2, height: 2, fill: 'var(--d-accent)' }));
+        svg.appendChild(createSvgEl('rect', { x: 11, y: 9, width: 2, height: 2, fill: 'var(--d-accent2)' }));
         break;
       case 'activity-monitor':
         svg.appendChild(createSvgEl('rect', { x: 1, y: 2, width: 14, height: 12, fill: 'var(--d-text)' }));
@@ -2345,6 +2759,55 @@
         svg.appendChild(createSvgEl('rect', { x: 6, y: 7, width: 1, height: 2, fill: 'var(--d-text)' }));
         svg.appendChild(createSvgEl('rect', { x: 8, y: 7, width: 2, height: 2, fill: 'var(--d-accent)' }));
         svg.appendChild(createSvgEl('rect', { x: 7, y: 13, width: 2, height: 1, fill: 'var(--d-text)' }));
+        break;
+      case 'paint':
+        // Paint brushes in a paint bucket
+        // Left brush (red bristles, metal ferrule, wooden handle)
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 1, width: 2, height: 2, fill: '#d94848' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 3, width: 2, height: 1, fill: '#9aa4af' }));
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 4, width: 1, height: 2, fill: '#b57c42' }));
+        svg.appendChild(createSvgEl('rect', { x: 5, y: 5, width: 1, height: 2, fill: '#b57c42' }));
+        // Center brush (yellow bristles, metal ferrule, wooden handle)
+        svg.appendChild(createSvgEl('rect', { x: 7, y: 0, width: 2, height: 2, fill: '#f2b824' }));
+        svg.appendChild(createSvgEl('rect', { x: 7, y: 2, width: 2, height: 1, fill: '#9aa4af' }));
+        svg.appendChild(createSvgEl('rect', { x: 7, y: 3, width: 2, height: 4, fill: '#8c5c2e' }));
+        // Right brush (blue bristles, metal ferrule, wooden handle)
+        svg.appendChild(createSvgEl('rect', { x: 12, y: 1, width: 2, height: 2, fill: '#2e7dd1' }));
+        svg.appendChild(createSvgEl('rect', { x: 11, y: 3, width: 2, height: 1, fill: '#9aa4af' }));
+        svg.appendChild(createSvgEl('rect', { x: 11, y: 4, width: 1, height: 2, fill: '#c48e54' }));
+        svg.appendChild(createSvgEl('rect', { x: 10, y: 5, width: 1, height: 2, fill: '#c48e54' }));
+        // Bucket side wire handle nubs
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 8, width: 1, height: 3, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 13, y: 8, width: 1, height: 3, fill: 'var(--d-text)' }));
+        // Paint bucket body
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 6, width: 10, height: 9, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 7, width: 8, height: 1, fill: '#cfd4d9' }));
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 8, width: 8, height: 6, fill: '#dfe4ea' }));
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 8, width: 2, height: 6, fill: '#f5f7fa' }));
+        svg.appendChild(createSvgEl('rect', { x: 10, y: 8, width: 2, height: 6, fill: '#b0b8c2' }));
+        // Overflowing paint drip along rim
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 7, width: 8, height: 1, fill: '#2e7dd1' }));
+        svg.appendChild(createSvgEl('rect', { x: 5, y: 8, width: 2, height: 2, fill: '#2e7dd1' }));
+        svg.appendChild(createSvgEl('rect', { x: 8, y: 8, width: 1, height: 3, fill: '#2e7dd1' }));
+        svg.appendChild(createSvgEl('rect', { x: 10, y: 8, width: 1, height: 1, fill: '#2e7dd1' }));
+        break;
+      case 'calendar':
+        // Classic calendar icon with binding rings, red header, and day grid
+        svg.appendChild(createSvgEl('rect', { x: 1, y: 2, width: 14, height: 13, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 3, width: 12, height: 3, fill: '#cc3333' }));
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 6, width: 12, height: 8, fill: 'var(--d-surface)' }));
+        // Top binding rings
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 1, width: 2, height: 3, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 2, width: 1, height: 1, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 10, y: 1, width: 2, height: 3, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 10, y: 2, width: 1, height: 1, fill: 'var(--d-surface)' }));
+        // Day grid (3x2) with highlighted active date
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 7, width: 2, height: 2, fill: 'var(--d-border)' }));
+        svg.appendChild(createSvgEl('rect', { x: 7, y: 7, width: 2, height: 2, fill: 'var(--d-border)' }));
+        svg.appendChild(createSvgEl('rect', { x: 11, y: 7, width: 2, height: 2, fill: 'var(--d-border)' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 11, width: 2, height: 2, fill: 'var(--d-border)' }));
+        svg.appendChild(createSvgEl('rect', { x: 7, y: 11, width: 2, height: 2, fill: '#cc3333' }));
+        svg.appendChild(createSvgEl('rect', { x: 11, y: 11, width: 2, height: 2, fill: 'var(--d-border)' }));
         break;
       default:
         svg.appendChild(createSvgEl('rect', { x: 1, y: 2, width: 14, height: 12, fill: 'var(--d-border)' }));
@@ -2786,7 +3249,9 @@
     if (!dom.desktopAppIcons) return;
     const isSortedGrid = dom.desktopAppIcons.classList.contains('is-sorted-grid');
     const staticEntries = isSortedGrid ? getStaticDesktopIconEntries() : [];
-    const unhiddenApps = getUnhiddenApps();
+    const unhiddenApps = getUnhiddenApps().filter(function (a) {
+      return !isDesktopIconHidden(a.slug);
+    });
     const items = isSortedGrid
       ? sortApps(unhiddenApps.concat(staticEntries))
       : sortApps(unhiddenApps);
@@ -2859,6 +3324,7 @@
   let activeWindowKey = null;
   let cascadeStep = 0;
   let shellProcessSeq = 0;
+  let windowProcessSeq = 1000;
 
   function nextWindowZ() {
     if (topWindowZ >= 700) {
@@ -3414,8 +3880,10 @@
         openTabItem.target = '_blank';
         openTabItem.rel = 'noopener noreferrer';
         openTabItem.textContent = 'Open in new tab';
-        openTabItem.addEventListener('click', function () {
+        openTabItem.addEventListener('click', function (e) {
+          e.preventDefault();
           closeAllMenus();
+          openAppInNewWindow(app);
         });
         fileMenu.appendChild(openTabItem);
       }
@@ -3497,11 +3965,62 @@
       iframe.className = 'app-win-iframe';
       iframe.title = app.title;
       iframe.loading = 'eager';
+      let winLoader = null;
+      if (!isMobileViewport() && !opts.mobileOnly) {
+        winLoader = document.createElement('div');
+        winLoader.className = 'app-win-loader';
+        winLoader.setAttribute('role', 'status');
+        winLoader.setAttribute('aria-live', 'polite');
+        winLoader.setAttribute('aria-label', 'Loading ' + app.title);
+        const winLoaderRing = document.createElement('div');
+        winLoaderRing.className = 'app-win-loader-ring';
+        const winLoaderLogo = document.createElement('div');
+        winLoaderLogo.className = 'app-win-loader-logo';
+        const winLoaderImg = document.createElement('img');
+        winLoaderImg.src = '../assets/LogoReduced.jpg';
+        winLoaderImg.alt = '';
+        winLoaderImg.width = 84;
+        winLoaderImg.height = 84;
+        winLoaderImg.decoding = 'async';
+        winLoaderLogo.appendChild(winLoaderImg);
+        winLoaderRing.appendChild(winLoaderLogo);
+        const winLoaderTxt = document.createElement('span');
+        winLoaderTxt.className = 'app-win-loader-txt';
+        winLoaderTxt.textContent = 'Loading…';
+        winLoader.appendChild(winLoaderRing);
+        winLoader.appendChild(winLoaderTxt);
+        let winLoaderClosed = false;
+        const hideWinLoader = function (delay) {
+          if (winLoaderClosed) return;
+          winLoaderClosed = true;
+          window.setTimeout(function () {
+            winLoader.classList.add('is-done');
+            window.setTimeout(function () {
+              if (winLoader.parentNode) winLoader.parentNode.removeChild(winLoader);
+            }, 260);
+          }, delay);
+        };
+        iframe.addEventListener('load', function () {
+          let hasInnerLoader = false;
+          try {
+            hasInnerLoader = Boolean(iframe.contentDocument && iframe.contentDocument.getElementById('app-loader'));
+          } catch (_ignore) {
+            hasInnerLoader = false;
+          }
+          hideWinLoader(hasInnerLoader ? 0 : 500);
+        }, { once: true });
+        window.setTimeout(function () {
+          hideWinLoader(0);
+        }, 4000);
+      }
       bindIframeStatsListeners(iframe, function () { return app.slug; });
       if (!opts.pushUpFrom) {
         mountIframeForApp(iframe, app, winSessionHolder, { urlOverride: opts.urlOverride });
       }
       well.appendChild(iframe);
+      if (winLoader) {
+        well.appendChild(winLoader);
+      }
       body.appendChild(well);
     }
 
@@ -3578,6 +4097,7 @@
     taskbarBtn.appendChild(tbIcon);
     taskbarBtn.appendChild(tbLabel);
 
+    windowProcessSeq += 1;
     const winRecord = {
       app: app,
       frame: frame,
@@ -3585,11 +4105,13 @@
       sessionHolder: winSessionHolder,
       taskbarBtn: taskbarBtn,
       windowKey: windowKey,
+      pid: windowProcessSeq,
       isShell: Boolean(opts.isShell),
       shellId: typeof opts.shellId === 'number' ? opts.shellId : null,
       autoFocusIframe: Boolean(opts.autoFocusIframe),
       onReopen: typeof opts.onReopen === 'function' ? opts.onReopen : null,
       closeWindow: null,
+      setTitle: null,
       isMinimized: false,
       isMaximized: false,
       isMobileView: Boolean(opts.mobileOnly),
@@ -3598,6 +4120,17 @@
       cancelMinimizeAnim: null,
       cancelMaximizeAnim: null,
       zIndex: 60
+    };
+
+    winRecord.setTitle = function (nextTitle) {
+      const clean = String(nextTitle || '').trim().slice(0, 80);
+      if (!clean) return;
+      app.title = clean;
+      tbTitle.textContent = clean;
+      tbLabel.textContent = clean;
+      taskbarBtn.title = clean;
+      taskbarBtn.setAttribute('aria-label', clean);
+      frame.setAttribute('aria-label', clean + ' Window');
     };
 
     winRecord.setMobileView = function (enabled) {
@@ -6035,18 +6568,21 @@
     'apps/system/shell/index.html',
     'apps/system/shell/shell.css',
     'apps/system/shell/shell.js',
+    'apps/amazon-returns/index.html',
+    'apps/amazon-returns/llms.txt',
+    'apps/amazon-returns/sitemap.xml',
     'apps/calendar/calendar.css',
     'apps/calendar/calendar-data.js',
     'apps/calendar/calendar-day.js',
     'apps/calendar/calendar-theme.js',
     'apps/calendar/index.html',
-    'apps/dashboard-design/100_dashboard_designs.html',
+    'apps/dashboard-design/index.html',
     'apps/dashboard-design/llms.txt',
     'apps/dashboard-design/sitemap.xml',
-    'apps/general-design/general_designs.html',
+    'apps/general-design/index.html',
     'apps/general-design/llms.txt',
     'apps/general-design/sitemap.xml',
-    'apps/icon-design/100_icon_designs.html',
+    'apps/icon-design/index.html',
     'apps/icon-design/llms.txt',
     'apps/icon-design/sitemap.xml',
     'apps/har-analyzer/analyze.js',
@@ -6064,10 +6600,13 @@
     'apps/rc-typing/index.html',
     'apps/rc-typing/llms.txt',
     'apps/rc-typing/sitemap.xml',
+    'apps/solitaire/index.html',
+    'apps/solitaire/llms.txt',
+    'apps/solitaire/sitemap.xml',
     'apps/to-do-list/index.html',
     'apps/to-do-list/llms.txt',
     'apps/to-do-list/sitemap.xml',
-    'apps/website-design/100_website_designs.html',
+    'apps/website-design/index.html',
     'apps/website-design/llms.txt',
     'apps/website-design/sitemap.xml'
   ];
@@ -7277,7 +7816,8 @@
       }
 
       case 'add':
-      case 'create': {
+      case 'create':
+      case 'new': {
         const rawName = (listArgs[0] || '').trim();
         if (!rawName || !/^[A-Za-z0-9][A-Za-z0-9_-]{0,31}$/.test(rawName)) {
           return {
@@ -7323,6 +7863,7 @@
       }
 
       case 'delete':
+      case 'remove':
       case 'rm':
       case 'del': {
         const targetName = listArgs[0];
@@ -7459,17 +8000,41 @@
   const pendingShellOutputRequests = new Map();
   let shellOutputReqSeq = 0;
 
+  function getCurrentShellUsername() {
+    const user = window.RCSession && typeof window.RCSession.getCurrentUser === 'function'
+      ? window.RCSession.getCurrentUser()
+      : null;
+    return (user && typeof user.username === 'string' && user.username.trim())
+      ? user.username.trim()
+      : 'guest';
+  }
+
+  function syncOpenShellUsers() {
+    const username = getCurrentShellUsername();
+    const isOpaque = window.location.protocol === 'file:' || !window.location.origin || window.location.origin === 'null';
+    const trustedOrigin = isOpaque ? '*' : window.location.origin;
+    getOpenShellWindows().forEach(function (win) {
+      if (win && win.iframe && win.iframe.contentWindow) {
+        win.iframe.contentWindow.postMessage(
+          { type: 'carnsi-shell-user', username: username },
+          trustedOrigin
+        );
+      }
+    });
+  }
+
   function spawnShellWindow(customName) {
     shellProcessSeq += 1;
     const shellId = shellProcessSeq;
     const windowKey = 'linux-shell-' + shellId;
     const trimmedName = typeof customName === 'string' ? customName.trim() : '';
     const title = trimmedName || (shellId === 1 ? 'carn.si Shell' : 'carn.si Shell #' + shellId);
+    const shellUser = getCurrentShellUsername();
     openDesktopWindow(
       {
         slug: 'linux-shell',
         title: title,
-        url: './system/shell/index.html'
+        url: './system/shell/index.html?user=' + encodeURIComponent(shellUser)
       },
       windowKey,
       {
@@ -7693,6 +8258,93 @@
           lines: ['app: unknown subcommand "' + subcmdRaw + '". Run "app help" for usage.']
         };
     }
+  }
+
+  async function handleTaskCommand(subcmd, args) {
+    const verb = String(subcmd || 'list').toLowerCase();
+    const listArgs = Array.isArray(args) ? args : [];
+
+    if (verb === 'list') {
+      const wins = [];
+      openAppWindows.forEach(function (win) {
+        if (win && win.app) wins.push(win);
+      });
+      if (wins.length === 0) {
+        return { ok: true, lines: ['INFO: No tasks are running.'] };
+      }
+      const lines = [
+        'Image Name                 PID Session Name    Window Title',
+        '========================= ==== ==============  =============================='
+      ];
+      wins.forEach(function (win) {
+        const img = String((win.app.slug || 'window') + '.exe').slice(0, 25).padEnd(25, ' ');
+        const pid = String(win.pid || 0).padStart(4, ' ');
+        const session = 'Desktop       ';
+        const title = String(win.app.title || '');
+        lines.push(img + ' ' + pid + ' ' + session + '  ' + title);
+      });
+      return { ok: true, lines: lines };
+    }
+
+    if (verb === 'openfiles') {
+      const openFiles = [];
+      openAppWindows.forEach(function (win) {
+        if (!win || !win.app) return;
+        const key = String(win.windowKey || '');
+        const slug = String(win.app.slug || '').toLowerCase();
+        if (key.indexOf('code:') === 0 || key.indexOf('preview:') === 0 || slug === 'code-viewer' || slug === 'preview') {
+          openFiles.push(String(win.pid || 0).padStart(5, ' ') + '  ' + (win.app.title || key));
+        }
+      });
+      if (openFiles.length === 0) {
+        return { ok: true, lines: ['INFO: No open Code Viewer or Preview files found.'] };
+      }
+      return { ok: true, lines: ['  PID  Open File / Window'].concat(openFiles) };
+    }
+
+    if (verb === 'kill') {
+      let targetPid = null;
+      let targetIm = null;
+      for (let i = 0; i < listArgs.length; i++) {
+        const lower = String(listArgs[i] || '').toLowerCase();
+        if (lower === '/pid' && i + 1 < listArgs.length) {
+          targetPid = parseInt(listArgs[i + 1], 10);
+          i += 1;
+        } else if (lower === '/im' && i + 1 < listArgs.length) {
+          targetIm = String(listArgs[i + 1] || '').toLowerCase().replace(/\.exe$/, '');
+          i += 1;
+        }
+      }
+      if (targetPid === null && !targetIm) {
+        return { ok: false, lines: ['ERROR: Invalid syntax. Specify /pid <id> or /im <name>.'] };
+      }
+      const matches = [];
+      openAppWindows.forEach(function (win) {
+        if (!win || !win.app) return;
+        if (targetPid !== null && win.pid === targetPid) {
+          matches.push(win);
+        } else if (targetIm) {
+          const slug = String(win.app.slug || '').toLowerCase();
+          const title = String(win.app.title || '').toLowerCase();
+          if (slug === targetIm || title === targetIm) {
+            matches.push(win);
+          }
+        }
+      });
+      if (matches.length === 0) {
+        return { ok: false, lines: ['ERROR: The process "' + (targetPid !== null ? targetPid : targetIm) + '" not found.'] };
+      }
+      const lines = [];
+      matches.forEach(function (win) {
+        if (typeof win.closeWindow === 'function') {
+          win.closeWindow();
+        }
+        lines.push('SUCCESS: Sent termination signal to the process "' + (win.app.slug || 'window') + '.exe" with PID ' + (win.pid || 0) + '.');
+      });
+      return { ok: true, lines: lines };
+    }
+
+    return { ok: false, lines: ['Unknown task command: ' + verb] };
   }
 
   async function handleShellManagerCommand(subcmd, args, sourceWin) {
@@ -8532,6 +9184,52 @@
       });
     });
 
+    // All open external windows/tabs launched from carn.si/apps
+    pruneClosedExternalWindows();
+    externalAppWindows.forEach(function (entry, winKey) {
+      if (!entry.win || entry.win.closed) return;
+      if (!entry.hasHeartbeat) {
+        bindExternalWindowFallback(entry);
+        try {
+          const extDoc = entry.win.document;
+          if (extDoc && extDoc.getElementsByTagName) {
+            entry.domNodes = extDoc.getElementsByTagName('*').length;
+            entry.status = extDoc.visibilityState === 'hidden'
+              ? 'Background'
+              : (extDoc.hasFocus() ? 'Active' : 'Running');
+          }
+          if (entry.win.performance && entry.win.performance.memory && entry.win.performance.memory.usedJSHeapSize > 0) {
+            entry.memoryMb = Number((entry.win.performance.memory.usedJSHeapSize / (1024 * 1024)).toFixed(1));
+            entry.memoryEstimated = false;
+          }
+        } catch (_err) {
+          // Cross-origin without heartbeat yet
+        }
+      }
+      if (!processStartTimes.has(winKey)) processStartTimes.set(winKey, entry.openedAt || now);
+      const extNodes = entry.domNodes || 0;
+      const extWeight = (entry.status === 'Active' ? 2.2 : (entry.status === 'Running' ? 1.1 : 0.45)) + (extNodes > 0 ? Math.min(2.5, extNodes / 600) : 0.8);
+      runningKeys.add(winKey);
+      const baseHw = entry.hwDetail && entry.hwDetail !== 'Window'
+        ? entry.hwDetail
+        : (extNodes > 0 ? 'DOM ' + extNodes : (hw.cores ? hw.cores + 'C' : hw.gpu));
+      procs.push({
+        key: winKey,
+        slug: entry.slug,
+        title: entry.title || getAppStatTitle(entry.slug),
+        status: entry.status || 'Running',
+        domNodes: extNodes,
+        weight: extWeight,
+        closable: true,
+        closeFn: function () { closeExternalAppWindow(entry); },
+        uptimeMs: entry.uptimeMs || (now - (entry.openedAt || now)),
+        hwDetail: 'Window / ' + baseHw,
+        externalMemoryMb: entry.memoryMb,
+        externalMemoryEstimated: entry.memoryEstimated,
+        externalCpuPct: entry.cpuPct
+      });
+    });
+
     // Clear uptime tracking for closed processes
     Array.from(processStartTimes.keys()).forEach(function (k) {
       if (!runningKeys.has(k)) processStartTimes.delete(k);
@@ -8547,9 +9245,18 @@
     const liveSlugs = new Set();
     procs.forEach(function (p) {
       const share = p.weight / totalWeight;
-      p.memoryMb = Number((effectiveTotalMemMb * share).toFixed(1));
-      p.memoryEstimated = !memMeasured;
-      p.cpuPct = Number((baseCpuTotal * share).toFixed(1));
+      if (typeof p.externalMemoryMb === 'number' && Number.isFinite(p.externalMemoryMb)) {
+        p.memoryMb = Number(p.externalMemoryMb.toFixed(1));
+        p.memoryEstimated = Boolean(p.externalMemoryEstimated);
+      } else {
+        p.memoryMb = Number((effectiveTotalMemMb * share).toFixed(1));
+        p.memoryEstimated = !memMeasured;
+      }
+      if (typeof p.externalCpuPct === 'number' && Number.isFinite(p.externalCpuPct)) {
+        p.cpuPct = Number(p.externalCpuPct.toFixed(1));
+      } else {
+        p.cpuPct = Number((baseCpuTotal * share).toFixed(1));
+      }
       liveSlugs.add(p.slug);
 
       const rec = ensureActivityRow(p.slug, p.title);
@@ -8590,8 +9297,8 @@
     startEventLoopProbe();
     sampleActivityMetrics(false);
     activityIntervalId = window.setInterval(function () {
-      if (document.visibilityState === 'hidden') return;
-      startEventLoopProbe();
+      if (document.visibilityState === 'hidden' && externalAppWindows.size === 0) return;
+      if (document.visibilityState !== 'hidden') startEventLoopProbe();
       sampleActivityMetrics(false);
     }, 2000);
     window.addEventListener('beforeunload', function () {
@@ -9742,64 +10449,62 @@
   }
 
   function openMobileAppManagerOverlay() {
-    promptAuthThen('app-manager', 'Manager', function () {
-      recordAppUse('app-manager');
-      const screen = document.getElementById('mobile-app-screen');
-      if (!screen) return;
+    recordAppUse('app-manager');
+    const screen = document.getElementById('mobile-app-screen');
+    if (!screen) return;
 
-      if (!mobileAppManagerOverlayEl) {
-        mobileAppManagerOverlayEl = document.createElement('div');
-        mobileAppManagerOverlayEl.id = 'mobile-app-manager-overlay';
-        mobileAppManagerOverlayEl.className = 'mobile-stats-overlay';
-        mobileAppManagerOverlayEl.setAttribute('role', 'dialog');
-        mobileAppManagerOverlayEl.setAttribute('aria-label', 'Manager');
+    if (!mobileAppManagerOverlayEl) {
+      mobileAppManagerOverlayEl = document.createElement('div');
+      mobileAppManagerOverlayEl.id = 'mobile-app-manager-overlay';
+      mobileAppManagerOverlayEl.className = 'mobile-stats-overlay';
+      mobileAppManagerOverlayEl.setAttribute('role', 'dialog');
+      mobileAppManagerOverlayEl.setAttribute('aria-label', 'App Manager');
 
-        const header = document.createElement('header');
-        header.className = 'mobile-status-bar mobile-stats-header';
+      const header = document.createElement('header');
+      header.className = 'mobile-status-bar mobile-stats-header';
 
-        const left = document.createElement('div');
-        left.className = 'mobile-status-left';
-        left.appendChild(createAppIconSvg('app-manager', 14));
-        const title = document.createElement('span');
-        title.className = 'mobile-status-title';
-        title.textContent = 'Manager';
-        left.appendChild(title);
+      const left = document.createElement('div');
+      left.className = 'mobile-status-left';
+      left.appendChild(createAppIconSvg('app-manager', 14));
+      const title = document.createElement('span');
+      title.className = 'mobile-status-title';
+      title.textContent = 'App Manager';
+      left.appendChild(title);
 
-        const backBtn = document.createElement('button');
-        backBtn.type = 'button';
-        backBtn.className = 'mobile-dock-btn mobile-stats-back-btn';
-        backBtn.textContent = 'Home';
-        backBtn.addEventListener('click', closeMobileAppManagerOverlay);
+      const backBtn = document.createElement('button');
+      backBtn.type = 'button';
+      backBtn.className = 'mobile-dock-btn mobile-stats-back-btn';
+      backBtn.textContent = 'Home';
+      backBtn.addEventListener('click', closeMobileAppManagerOverlay);
 
-        header.appendChild(left);
-        header.appendChild(backBtn);
+      header.appendChild(left);
+      header.appendChild(backBtn);
 
-        const body = document.createElement('div');
-        body.className = 'mobile-stats-body app-manager-win-body';
+      const body = document.createElement('div');
+      body.className = 'mobile-stats-body app-manager-win-body';
 
-        mobileAppManagerOverlayEl.appendChild(header);
-        mobileAppManagerOverlayEl.appendChild(body);
-        screen.appendChild(mobileAppManagerOverlayEl);
+      mobileAppManagerOverlayEl.appendChild(header);
+      mobileAppManagerOverlayEl.appendChild(body);
+      screen.appendChild(mobileAppManagerOverlayEl);
+    }
+
+    const body = mobileAppManagerOverlayEl.querySelector('.mobile-stats-body');
+    if (body) {
+      body.textContent = '';
+      if (mobileAppManagerViewCtrl) mobileAppManagerViewCtrl.destroy();
+      const viewCtrl = buildAppManagerView();
+      if (!viewCtrl) {
+        const msg = document.createElement('div');
+        msg.className = 'apps-empty mono';
+        msg.textContent = 'App Manager UI module failed to load.';
+        body.appendChild(msg);
+      } else {
+        mobileAppManagerViewCtrl = viewCtrl;
+        activeAppManagerCtrl = viewCtrl;
+        body.appendChild(viewCtrl.el);
       }
-
-      const body = mobileAppManagerOverlayEl.querySelector('.mobile-stats-body');
-      if (body) {
-        body.textContent = '';
-        if (mobileAppManagerViewCtrl) mobileAppManagerViewCtrl.destroy();
-        const viewCtrl = buildAppManagerView();
-        if (!viewCtrl) {
-          const msg = document.createElement('div');
-          msg.className = 'apps-empty mono';
-          msg.textContent = 'Manager UI module failed to load.';
-          body.appendChild(msg);
-        } else {
-          mobileAppManagerViewCtrl = viewCtrl;
-          activeAppManagerCtrl = viewCtrl;
-          body.appendChild(viewCtrl.el);
-        }
-      }
-      mobileAppManagerOverlayEl.hidden = false;
-    });
+    }
+    mobileAppManagerOverlayEl.hidden = false;
   }
 
   function isMobileViewport() {
@@ -9811,54 +10516,52 @@
       openMobileAppManagerOverlay();
       return;
     }
-    promptAuthThen('app-manager', 'Manager', function () {
-      recordAppUse('app-manager');
-      let viewCtrl = null;
+    recordAppUse('app-manager');
+    let viewCtrl = null;
 
-      openDesktopWindow(
-        {
-          slug: 'app-manager',
-          title: 'Manager'
+    openDesktopWindow(
+      {
+        slug: 'app-manager',
+        title: 'App Manager'
+      },
+      'app-manager',
+      {
+        width: 780,
+        height: 560,
+        hideOpenTab: true,
+        pushUpFrom: pushUpFrom || null,
+        onForceRefresh: function () {
+          if (viewCtrl) viewCtrl.refresh();
         },
-        'app-manager',
-        {
-          width: 780,
-          height: 560,
-          hideOpenTab: true,
-          pushUpFrom: pushUpFrom || null,
-          onForceRefresh: function () {
-            if (viewCtrl) viewCtrl.refresh();
-          },
-          onReopen: function () {
-            if (viewCtrl) viewCtrl.refresh();
-          },
-          onClose: function () {
-            if (viewCtrl) {
-              viewCtrl.destroy();
-              if (activeAppManagerCtrl === viewCtrl) {
-                activeAppManagerCtrl = null;
-              }
-              viewCtrl = null;
-            } else {
+        onReopen: function () {
+          if (viewCtrl) viewCtrl.refresh();
+        },
+        onClose: function () {
+          if (viewCtrl) {
+            viewCtrl.destroy();
+            if (activeAppManagerCtrl === viewCtrl) {
               activeAppManagerCtrl = null;
             }
-          },
-          buildBody: function (body) {
-            body.classList.add('app-manager-win-body');
-            viewCtrl = buildAppManagerView();
-            if (!viewCtrl) {
-              const msg = document.createElement('div');
-              msg.className = 'apps-empty mono';
-              msg.textContent = 'Manager UI module failed to load.';
-              body.appendChild(msg);
-              return;
-            }
-            activeAppManagerCtrl = viewCtrl;
-            body.appendChild(viewCtrl.el);
+            viewCtrl = null;
+          } else {
+            activeAppManagerCtrl = null;
           }
+        },
+        buildBody: function (body) {
+          body.classList.add('app-manager-win-body');
+          viewCtrl = buildAppManagerView();
+          if (!viewCtrl) {
+            const msg = document.createElement('div');
+            msg.className = 'apps-empty mono';
+            msg.textContent = 'App Manager UI module failed to load.';
+            body.appendChild(msg);
+            return;
+          }
+          activeAppManagerCtrl = viewCtrl;
+          body.appendChild(viewCtrl.el);
         }
-      );
-    });
+      }
+    );
   }
 
   function openStatisticsWindow(pushUpFrom) {
@@ -10875,8 +11578,8 @@
     '--d-shadow',
     '--d-border-w'
   ];
-  const WEBSITE_DESIGN_PATH = './website-design/100_website_designs.html';
-  const WEBSITE_DESIGN_REPO_PATH = 'apps/website-design/100_website_designs.html';
+  const WEBSITE_DESIGN_PATH = './website-design/index.html';
+  const WEBSITE_DESIGN_REPO_PATH = 'apps/website-design/index.html';
   const customStyles = new Map();
   let websiteDesignCatalog = null;
   let activeAppStyle = 'classic';
@@ -11226,11 +11929,11 @@
 
     const start = htmlText.indexOf('const RAW_PRESETS = [');
     if (start === -1) {
-      throw new Error('Could not find RAW_PRESETS in website-design/100_website_designs.html.');
+      throw new Error('Could not find RAW_PRESETS in website-design/index.html.');
     }
     const end = htmlText.indexOf('];', start);
     if (end === -1) {
-      throw new Error('Could not parse end of RAW_PRESETS in website-design/100_website_designs.html.');
+      throw new Error('Could not parse end of RAW_PRESETS in website-design/index.html.');
     }
     const lines = htmlText.slice(start, end + 2).split(/\r?\n/);
     const catalog = [];
@@ -11291,7 +11994,7 @@
     }
 
     if (catalog.length === 0) {
-      throw new Error('No styles found in website-design/100_website_designs.html.');
+      throw new Error('No styles found in website-design/index.html.');
     }
     return catalog;
   }
@@ -11462,7 +12165,7 @@
             ok: false,
             lines: [
               'usage: style add <style_name>',
-              'Imports a style from apps/website-design/100_website_designs.html (name, slug, or #001-#100).',
+              'Imports a style from apps/website-design/index.html (name, slug, or #001-#100).',
               'Example: style add Linear Precision Dark'
             ]
           };
@@ -11525,7 +12228,7 @@
             return {
               ok: false,
               lines: [
-                'style add: "' + query + '" not found in apps/website-design/100_website_designs.html.',
+                'style add: "' + query + '" not found in apps/website-design/index.html.',
                 'Browse names with "preview apps/website-design" or pass a style number (001-100).'
               ]
             };
@@ -12744,6 +13447,11 @@
       const data = e && e.data;
       if (!data) return;
 
+      if (data.type === 'carnsi:external-telemetry') {
+        handleExternalTelemetryMessage(e);
+        return;
+      }
+
       if (data.type === 'carnsi:installed-app-unload') {
         const token = typeof data.sessionToken === 'string' ? data.sessionToken : '';
         if (!token) return;
@@ -12829,6 +13537,14 @@
       if (data.type !== 'carnsi-shell-action' || !isShellWin) return;
 
       switch (data.action) {
+        case 'get-user':
+          if (e.source && typeof e.source.postMessage === 'function') {
+            e.source.postMessage(
+              { type: 'carnsi-shell-reply', reqId: data.reqId, ok: true, lines: [getCurrentShellUsername()] },
+              trustedOrigin
+            );
+          }
+          break;
         case 'code':
           openCodeWindow(data.path, data.content);
           break;
@@ -12933,6 +13649,46 @@
                 );
               }
             });
+          break;
+        case 'title':
+          if (typeof sourceWin.setTitle === 'function' && typeof data.title === 'string') {
+            sourceWin.setTitle(data.title);
+          }
+          break;
+        case 'task-cmd':
+          handleTaskCommand(data.subcmd, data.args)
+            .then(function (res) {
+              if (e.source && typeof e.source.postMessage === 'function') {
+                e.source.postMessage(
+                  { type: 'carnsi-shell-reply', reqId: data.reqId, ok: res.ok, lines: res.lines },
+                  trustedOrigin
+                );
+              }
+            })
+            .catch(function (err) {
+              if (e.source && typeof e.source.postMessage === 'function') {
+                e.source.postMessage(
+                  {
+                    type: 'carnsi-shell-reply',
+                    reqId: data.reqId,
+                    ok: false,
+                    lines: [err && err.message ? err.message : String(err)]
+                  },
+                  trustedOrigin
+                );
+              }
+            });
+          break;
+        case 'shutdown':
+          if (data.mode === 'restart') {
+            window.location.reload();
+          } else if (data.mode === 'shutdown') {
+            Array.from(openAppWindows.values()).forEach(function (win) {
+              if (win && typeof win.closeWindow === 'function') win.closeWindow();
+            });
+          } else if (typeof sourceWin.closeWindow === 'function') {
+            sourceWin.closeWindow();
+          }
           break;
         case 'exit':
           if (typeof sourceWin.closeWindow === 'function') {
@@ -13232,13 +13988,29 @@
     }
 
     if (dom.actionOpenTab) {
-      dom.actionOpenTab.addEventListener('click', function () {
+      dom.actionOpenTab.addEventListener('click', function (e) {
         if (state.selectedSlug) {
-          recordAppUse(state.selectedSlug);
-          renderTable();
-          renderInspector();
+          const app = state.apps.find(function (a) { return a.slug === state.selectedSlug; });
+          if (app && !isInstalledApp(app)) {
+            e.preventDefault();
+            closeAllMenus();
+            openAppInNewWindow(app);
+            return;
+          }
         }
         closeAllMenus();
+      });
+    }
+
+    if (dom.runnerOpenTab) {
+      dom.runnerOpenTab.addEventListener('click', function (e) {
+        if (state.mountedSlug) {
+          const app = state.apps.find(function (a) { return a.slug === state.mountedSlug; });
+          if (app && !isInstalledApp(app)) {
+            e.preventDefault();
+            openAppInNewWindow(app);
+          }
+        }
       });
     }
 
@@ -14480,6 +15252,7 @@
 
     document.addEventListener('mousemove', function (e) {
       if (dom.leftAppsGroups.hidden) return;
+      if (dom.contextMenu && !dom.contextMenu.hidden) return;
       if (dom.leftAppsLauncher.contains(e.target)) return;
       if (!isPointerInAppsMenuBuffer(e.clientX, e.clientY, e.target)) {
         closeLeftAppsMenu();
@@ -14604,11 +15377,41 @@
           return;
         }
         e.preventDefault();
-        closeAllMenus();
-        renderSortMenu();
 
-        const onTaskbar = Boolean(e.target && e.target.closest && e.target.closest('#retro-taskbar'));
-        if (onTaskbar) {
+        const leftAppsItemBtn = e.target && e.target.closest
+          ? e.target.closest('.left-apps-item-btn[data-app-slug]')
+          : null;
+        const onTaskbar = !leftAppsItemBtn && Boolean(e.target && e.target.closest && e.target.closest('#retro-taskbar'));
+
+        // Only close open taskbar/dropdown menus when right-clicking outside the taskbar (on the desktop)
+        if (!leftAppsItemBtn && !onTaskbar) {
+          closeAllMenus();
+        }
+        renderSortMenu();
+        if (leftAppsItemBtn) {
+          const candidateSlug = leftAppsItemBtn.getAttribute('data-app-slug');
+          const hasApp = Boolean(
+            candidateSlug && state.apps.some(function (a) { return a.slug === candidateSlug; })
+          );
+          contextTargetSlug = hasApp ? candidateSlug : null;
+          contextTargetEl = hasApp ? leftAppsItemBtn : null;
+          const iconHidden = hasApp && isDesktopIconHidden(candidateSlug);
+
+          if (dom.contextActionActivity) dom.contextActionActivity.hidden = true;
+          if (dom.contextActionCloseAll) dom.contextActionCloseAll.hidden = true;
+          if (dom.contextActionOpen) dom.contextActionOpen.hidden = !hasApp;
+          if (dom.contextActionRename) dom.contextActionRename.hidden = true;
+          if (dom.contextActionAddIcon) {
+            dom.contextActionAddIcon.hidden = !hasApp;
+            dom.contextActionAddIcon.disabled = !iconHidden;
+          }
+          if (dom.contextActionRemoveIcon) dom.contextActionRemoveIcon.hidden = true;
+          if (dom.contextAppSep) dom.contextAppSep.hidden = true;
+          if (dom.contextSortWrap) dom.contextSortWrap.hidden = true;
+          if (dom.contextSubmenuSort) dom.contextSubmenuSort.hidden = true;
+          const sortTrigger = dom.contextSortWrap ? dom.contextSortWrap.querySelector('.menu-submenu-trigger') : null;
+          if (sortTrigger) sortTrigger.setAttribute('aria-expanded', 'false');
+        } else if (onTaskbar) {
           contextTargetSlug = null;
           contextTargetEl = null;
           if (dom.contextActionActivity) dom.contextActionActivity.hidden = false;
@@ -14621,6 +15424,11 @@
           }
           if (dom.contextActionOpen) dom.contextActionOpen.hidden = true;
           if (dom.contextActionRename) dom.contextActionRename.hidden = true;
+          if (dom.contextActionAddIcon) {
+            dom.contextActionAddIcon.hidden = true;
+            dom.contextActionAddIcon.disabled = false;
+          }
+          if (dom.contextActionRemoveIcon) dom.contextActionRemoveIcon.hidden = true;
           if (dom.contextAppSep) dom.contextAppSep.hidden = true;
           if (dom.contextSortWrap) dom.contextSortWrap.hidden = true;
           if (dom.contextSubmenuSort) dom.contextSubmenuSort.hidden = true;
@@ -14644,9 +15452,15 @@
 
           const hasSelection = selectedDesktopIcons.size > 0;
           const canOpen = hasApp || hasSelection;
+          const iconHidden = hasApp && isDesktopIconHidden(candidateSlug);
 
           if (dom.contextActionOpen) dom.contextActionOpen.hidden = !canOpen;
           if (dom.contextActionRename) dom.contextActionRename.hidden = !hasApp;
+          if (dom.contextActionAddIcon) {
+            dom.contextActionAddIcon.hidden = !(hasApp && iconHidden);
+            dom.contextActionAddIcon.disabled = false;
+          }
+          if (dom.contextActionRemoveIcon) dom.contextActionRemoveIcon.hidden = !(hasApp && !iconHidden);
           if (dom.contextAppSep) dom.contextAppSep.hidden = !canOpen;
         }
 
@@ -14737,6 +15551,28 @@
           return;
         }
 
+        const addIconBtn = e.target.closest('#context-action-add-icon');
+        if (addIconBtn && !addIconBtn.disabled) {
+          e.stopPropagation();
+          const slug = contextTargetSlug;
+          closeAllMenus();
+          if (slug) {
+            setDesktopIconHidden(slug, false);
+          }
+          return;
+        }
+
+        const removeIconBtn = e.target.closest('#context-action-remove-icon');
+        if (removeIconBtn) {
+          e.stopPropagation();
+          const slug = contextTargetSlug;
+          closeAllMenus();
+          if (slug) {
+            setDesktopIconHidden(slug, true);
+          }
+          return;
+        }
+
         const keyBtn = e.target.closest('[data-context-sort-key]');
         if (!keyBtn) return;
         e.stopPropagation();
@@ -14765,6 +15601,7 @@
     loadActivityDb();
     loadAppUses();
     loadHiddenApps();
+    loadHiddenDesktopIcons();
     wireEvents();
     wireLeftAppsLauncher();
     renderLeftAppsLauncher();
@@ -14822,6 +15659,7 @@
     });
     wireAuthButton('taskbar-auth-logout', function () {
       if (window.RCSession) window.RCSession.logout();
+      if (window.RCLoginUI) window.RCLoginUI.showStartupLogin();
     });
     wireAuthButton('mobile-auth-signin', function () {
       if (window.RCLoginUI) window.RCLoginUI.requireAuthModal({ appTitle: 'carn.si/apps' });
@@ -14832,11 +15670,13 @@
     });
     wireAuthButton('mobile-auth-logout', function () {
       if (window.RCSession) window.RCSession.logout();
+      if (window.RCLoginUI) window.RCLoginUI.showStartupLogin();
     });
 
     window.addEventListener('carnsi:auth-changed', function (ev) {
       const detail = ev && ev.detail;
       syncAuthMenuUI();
+      syncOpenShellUsers();
       if (detail && detail.authenticated) {
         loadCustomStyles();
         loadSavedPalette();
@@ -14845,6 +15685,7 @@
         loadActivityDb();
         loadAppUses();
         loadHiddenApps();
+        loadHiddenDesktopIcons();
         renderTable();
         renderDesktopAppIcons();
         renderLeftAppsLauncher();

@@ -1,0 +1,1228 @@
+/* Amazon Returns — UI Controller */
+(function () {
+  'use strict';
+
+  const IO = window.AmazonReturnsIO;
+  const DB = window.AmazonReturnsDB;
+
+  const state = {
+    items: [],
+    orders: [],
+    returnTypes: [],
+    nextItemId: 1,
+    removeMode: false,
+    selectedItemIds: new Set(),
+    collapsedGroups: new Set(),
+    editingItemId: null,
+    draftImageBlob: null,
+    draftImageChanged: false,
+    draftNeedsLabel: true,
+    draftImageUrl: null,
+    thumbUrls: [],
+    lightboxUrl: null,
+    wakeLock: null,
+    confirmAction: null,
+    zoom: 1,
+    panX: 0,
+    panY: 0,
+    activePointers: new Map(),
+    dragStart: null,
+    pinchStart: null
+  };
+
+  // DOM helpers
+  const $ = (id) => document.getElementById(id);
+
+  function el(tag, attrs, children) {
+    const node = document.createElement(tag);
+    if (attrs) {
+      for (const [k, v] of Object.entries(attrs)) {
+        if (v === undefined || v === null || v === false) continue;
+        if (k === 'className') node.className = v;
+        else if (k === 'text') node.textContent = v;
+        else if (k.startsWith('on') && typeof v === 'function') node.addEventListener(k.slice(2), v);
+        else node.setAttribute(k, v === true ? '' : String(v));
+      }
+    }
+    if (Array.isArray(children)) {
+      for (const c of children) {
+        if (c !== null && c !== undefined && c !== false) node.appendChild(c);
+      }
+    }
+    return node;
+  }
+
+  function svgEl(tag, attrs) {
+    const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    if (attrs) {
+      for (const [k, v] of Object.entries(attrs)) {
+        node.setAttribute(k, String(v));
+      }
+    }
+    return node;
+  }
+
+  function makeChevronSvg() {
+    const svg = svgEl('svg', { viewBox: '0 0 24 24', width: 14, height: 14, fill: 'none', stroke: 'currentColor', 'stroke-width': 2.2, 'stroke-linecap': 'square', 'aria-hidden': 'true' });
+    svg.appendChild(svgEl('path', { d: 'M6 9l6 6 6-6' }));
+    return svg;
+  }
+
+  function makeTrashSvg() {
+    const svg = svgEl('svg', { viewBox: '0 0 24 24', width: 14, height: 14, fill: 'none', stroke: 'currentColor', 'stroke-width': 1.8, 'stroke-linecap': 'square', 'aria-hidden': 'true' });
+    svg.appendChild(svgEl('path', { d: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13' }));
+    return svg;
+  }
+
+  function makeQrPlaceholderSvg() {
+    const svg = svgEl('svg', { viewBox: '0 0 24 24', width: 20, height: 20, fill: 'none', stroke: 'currentColor', 'stroke-width': 1.6, 'stroke-linecap': 'square', 'aria-hidden': 'true' });
+    svg.appendChild(svgEl('rect', { x: 3, y: 3, width: 7, height: 7 }));
+    svg.appendChild(svgEl('rect', { x: 14, y: 3, width: 7, height: 7 }));
+    svg.appendChild(svgEl('rect', { x: 3, y: 14, width: 7, height: 7 }));
+    svg.appendChild(svgEl('path', { d: 'M14 14h3v3h-3zM18 18h3v3h-3z' }));
+    return svg;
+  }
+
+  function revokeThumbUrls() {
+    for (const url of state.thumbUrls) {
+      URL.revokeObjectURL(url);
+    }
+    state.thumbUrls = [];
+  }
+
+  function revokeDraftUrl() {
+    if (state.draftImageUrl) {
+      URL.revokeObjectURL(state.draftImageUrl);
+      state.draftImageUrl = null;
+    }
+  }
+
+  function showBanner(msg, kind) {
+    const banner = $('status-banner');
+    $('status-banner-text').textContent = msg;
+    banner.className = 'status-banner' + (kind === 'error' ? ' is-error' : kind === 'ok' ? ' is-ok' : '');
+    banner.hidden = false;
+  }
+
+  function hideBanner() {
+    $('status-banner').hidden = true;
+  }
+
+  function formatBytes(bytes) {
+    if (!bytes && bytes !== 0) return '';
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  }
+
+  function getTypeName(typeId) {
+    const found = state.returnTypes.find((t) => t.id === typeId);
+    return found ? found.name : 'Unknown';
+  }
+
+  function applyDbState(dbState) {
+    state.items = dbState.items;
+    state.orders = dbState.orders;
+    state.returnTypes = dbState.returnTypes;
+    state.nextItemId = dbState.nextItemId;
+
+    // Drop selections that no longer exist.
+    const validIds = new Set(state.items.map((it) => it.id));
+    for (const id of Array.from(state.selectedItemIds)) {
+      if (!validIds.has(id)) state.selectedItemIds.delete(id);
+    }
+
+    render();
+  }
+
+  async function refresh() {
+    const dbState = await DB.getAllState();
+    applyDbState(dbState);
+  }
+
+  // Rendering main screen
+  function render() {
+    revokeThumbUrls();
+
+    const total = state.items.length;
+    $('header-count').textContent = total === 1 ? '1 item' : `${total} items`;
+
+    const removeBtn = $('btn-remove-mode');
+    removeBtn.classList.toggle('btn-active', state.removeMode);
+    removeBtn.setAttribute('aria-pressed', state.removeMode ? 'true' : 'false');
+
+    const container = $('groups-container');
+    container.textContent = '';
+
+    if (state.items.length === 0 && state.orders.length === 0) {
+      container.appendChild(el('div', { className: 'empty-state' }, [
+        el('div', { className: 'empty-state-title', text: 'No return items yet' }),
+        el('p', { text: 'Tap + Add Item to log an Amazon return with its QR code, return type, and order group.' }),
+        el('button', { type: 'button', className: 'btn btn-primary', text: '+ Add First Item', onclick: () => openItemModal(null) })
+      ]));
+      updateRemoveFooter();
+      return;
+    }
+
+    // Group items by orderId
+    const orderSet = new Set(state.orders.map((o) => o.orderId));
+    const grouped = new Map();
+    for (const o of state.orders) {
+      grouped.set(o.orderId, []);
+    }
+    const unassigned = [];
+    for (const it of state.items) {
+      if (it.orderId && orderSet.has(it.orderId)) {
+        grouped.get(it.orderId).push(it);
+      } else {
+        unassigned.push(it);
+      }
+    }
+
+    for (const o of state.orders) {
+      const groupItems = grouped.get(o.orderId) || [];
+      container.appendChild(renderGroup(o.orderId, o.orderId, groupItems, false));
+    }
+
+    if (unassigned.length > 0) {
+      container.appendChild(renderGroup('__unassigned__', 'Unassigned', unassigned, true));
+    }
+
+    updateRemoveFooter();
+  }
+
+  function renderGroup(groupKey, label, items, isUnassigned) {
+    const collapsed = state.collapsedGroups.has(groupKey);
+    const groupEl = el('section', { className: 'order-group' + (collapsed ? ' is-collapsed' : '') });
+
+    const headerLeftChildren = [];
+    if (state.removeMode && items.length > 0) {
+      const allSelected = items.every((it) => state.selectedItemIds.has(it.id));
+      const someSelected = items.some((it) => state.selectedItemIds.has(it.id));
+      const selectAllCb = el('input', {
+        type: 'checkbox',
+        className: 'order-select-all',
+        'aria-label': `Select all items in ${label}`,
+        onchange: (e) => {
+          if (e.target.checked) {
+            items.forEach((it) => state.selectedItemIds.add(it.id));
+          } else {
+            items.forEach((it) => state.selectedItemIds.delete(it.id));
+          }
+          render();
+        }
+      });
+      selectAllCb.checked = allSelected;
+      selectAllCb.indeterminate = !allSelected && someSelected;
+      headerLeftChildren.push(selectAllCb);
+    }
+
+    const toggleBtn = el('button', {
+      type: 'button',
+      className: 'order-toggle',
+      'aria-expanded': collapsed ? 'false' : 'true',
+      onclick: () => {
+        if (state.collapsedGroups.has(groupKey)) state.collapsedGroups.delete(groupKey);
+        else state.collapsedGroups.add(groupKey);
+        render();
+      }
+    }, [
+      el('span', { className: 'order-chevron' }, [makeChevronSvg()]),
+      el('span', { className: 'order-id-label' + (isUnassigned ? ' is-unassigned' : ''), text: label }),
+      el('span', { className: 'order-count', text: String(items.length) })
+    ]);
+    headerLeftChildren.push(toggleBtn);
+
+    const headerActions = [];
+    if (!isUnassigned && !state.removeMode) {
+      headerActions.push(el('button', {
+        type: 'button',
+        className: 'btn btn-sm btn-icon',
+        title: `Delete order ${label}`,
+        'aria-label': `Delete order ${label}`,
+        onclick: () => promptDeleteOrder(label, items.length)
+      }, [makeTrashSvg()]));
+    }
+
+    groupEl.appendChild(el('div', { className: 'order-header' }, [
+      el('div', { className: 'order-header-left' }, headerLeftChildren),
+      headerActions.length > 0 ? el('div', { className: 'order-header-actions' }, headerActions) : null
+    ]));
+
+    if (!collapsed) {
+      const listEl = el('div', { className: 'order-items' });
+      if (items.length === 0) {
+        listEl.appendChild(el('div', { className: 'order-empty-note', text: 'No items in this order yet.' }));
+      } else {
+        for (const it of items) {
+          listEl.appendChild(renderItemRow(it));
+        }
+      }
+      groupEl.appendChild(listEl);
+    }
+
+    return groupEl;
+  }
+
+  function renderItemRow(item) {
+    const selected = state.selectedItemIds.has(item.id);
+    const row = el('div', { className: 'item-row' + (selected ? ' is-selected' : '') });
+
+    if (state.removeMode) {
+      const cb = el('input', {
+        type: 'checkbox',
+        className: 'item-checkbox',
+        'aria-label': `Select ${item.name}`,
+        onchange: (e) => {
+          if (e.target.checked) state.selectedItemIds.add(item.id);
+          else state.selectedItemIds.delete(item.id);
+          render();
+        }
+      });
+      cb.checked = selected;
+      row.appendChild(cb);
+    }
+
+    if (item.image instanceof Blob) {
+      const url = URL.createObjectURL(item.image);
+      state.thumbUrls.push(url);
+      const img = el('img', { className: 'item-thumb-img', src: url, alt: `QR or photo for ${item.name}` });
+      row.appendChild(el('button', {
+        type: 'button',
+        className: 'item-thumb-btn',
+        title: 'Open full-screen QR viewer',
+        'aria-label': `Open picture for ${item.name}`,
+        onclick: () => openLightbox(item.image, `#${item.id} ${item.name}`)
+      }, [img]));
+    } else {
+      row.appendChild(el('div', { className: 'item-thumb-btn is-empty', 'aria-hidden': 'true' }, [makeQrPlaceholderSvg()]));
+    }
+
+    const body = el('button', {
+      type: 'button',
+      className: 'item-body',
+      onclick: () => {
+        if (state.removeMode) {
+          if (state.selectedItemIds.has(item.id)) state.selectedItemIds.delete(item.id);
+          else state.selectedItemIds.add(item.id);
+          render();
+        } else {
+          openItemModal(item);
+        }
+      }
+    }, [
+      el('div', { className: 'item-title-line' }, [
+        el('span', { className: 'item-id', text: `#${item.id}` }),
+        el('span', { className: 'item-name', text: item.name })
+      ]),
+      el('div', { className: 'item-tags' }, [
+        el('span', { className: 'tag tag-type', text: getTypeName(item.returnTypeId) }),
+        el('span', {
+          className: 'tag ' + (item.needsLabel ? 'tag-label-yes' : 'tag-label-no'),
+          text: item.needsLabel ? 'Label needed' : 'No label'
+        }),
+        item.image instanceof Blob ? el('span', { className: 'tag tag-qr', text: 'QR' }) : null
+      ])
+    ]);
+
+    row.appendChild(body);
+    return row;
+  }
+
+  function updateRemoveFooter() {
+    const footer = $('remove-footer');
+    footer.hidden = !state.removeMode;
+    if (!state.removeMode) return;
+    const count = state.selectedItemIds.size;
+    $('remove-selected-count').textContent = `${count} selected`;
+    const confirmBtn = $('btn-remove-confirm');
+    confirmBtn.textContent = `Delete ${count} selected`;
+    confirmBtn.disabled = count === 0;
+  }
+
+  // Add / Edit Item Modal
+  function populateTypeSelect(selectedId) {
+    const sel = $('item-type-select');
+    sel.textContent = '';
+    for (const t of state.returnTypes) {
+      const opt = el('option', { value: String(t.id), text: t.name });
+      sel.appendChild(opt);
+    }
+    if (selectedId !== null && selectedId !== undefined && state.returnTypes.some((t) => t.id === selectedId)) {
+      sel.value = String(selectedId);
+    } else if (state.returnTypes.length > 0) {
+      sel.value = String(state.returnTypes[0].id);
+    }
+  }
+
+  function populateOrderSelect(selectedOrderId) {
+    const sel = $('item-order-select');
+    sel.textContent = '';
+    sel.appendChild(el('option', { value: '', text: 'None (Unassigned)' }));
+    for (const o of state.orders) {
+      sel.appendChild(el('option', { value: o.orderId, text: o.orderId }));
+    }
+    sel.appendChild(el('option', { value: '__new__', text: '+ Create new order…' }));
+    if (selectedOrderId && state.orders.some((o) => o.orderId === selectedOrderId)) {
+      sel.value = selectedOrderId;
+    } else {
+      sel.value = '';
+    }
+    $('inline-order-field').hidden = sel.value !== '__new__';
+  }
+
+  function setNeedsLabelToggle(val) {
+    state.draftNeedsLabel = Boolean(val);
+    $('btn-label-yes').setAttribute('aria-pressed', state.draftNeedsLabel ? 'true' : 'false');
+    $('btn-label-no').setAttribute('aria-pressed', state.draftNeedsLabel ? 'false' : 'true');
+  }
+
+  function updateDraftPreview() {
+    revokeDraftUrl();
+    const container = $('item-preview-container');
+    if (state.draftImageBlob instanceof Blob) {
+      const url = URL.createObjectURL(state.draftImageBlob);
+      state.draftImageUrl = url;
+      $('item-preview-img').src = url;
+      const mime = state.draftImageBlob.type || 'image';
+      $('item-preview-meta').textContent = `${mime} · ${formatBytes(state.draftImageBlob.size)}`;
+      container.hidden = false;
+    } else {
+      $('item-preview-img').removeAttribute('src');
+      $('item-preview-meta').textContent = '';
+      container.hidden = true;
+    }
+  }
+
+  function updateSaveButtonState() {
+    const hasName = IO.normalizeName($('item-name-input').value).length > 0;
+    const hasType = state.returnTypes.length > 0;
+    $('btn-item-save').disabled = !hasName || !hasType;
+  }
+
+  function setItemFormError(msg) {
+    const box = $('item-form-error');
+    if (msg) {
+      box.textContent = msg;
+      box.hidden = false;
+    } else {
+      box.textContent = '';
+      box.hidden = true;
+    }
+  }
+
+  async function openItemModal(item) {
+    setItemFormError('');
+    $('inline-order-input').value = '';
+    if (item) {
+      state.editingItemId = item.id;
+      $('item-modal-title').textContent = `Edit Return Item #${item.id}`;
+      $('item-id-input').value = String(item.id);
+      $('item-name-input').value = item.name;
+      state.draftImageBlob = item.image instanceof Blob ? item.image : null;
+      state.draftImageChanged = false;
+      setNeedsLabelToggle(Boolean(item.needsLabel));
+      populateTypeSelect(item.returnTypeId);
+      populateOrderSelect(item.orderId);
+      $('btn-item-save').textContent = 'Save Changes';
+    } else {
+      state.editingItemId = null;
+      const nextId = await DB.getNextItemId();
+      state.nextItemId = nextId;
+      $('item-modal-title').textContent = 'Add Return Item';
+      $('item-id-input').value = String(nextId);
+      $('item-name-input').value = '';
+      state.draftImageBlob = null;
+      state.draftImageChanged = false;
+      setNeedsLabelToggle(true);
+      populateTypeSelect(state.returnTypes[0]?.id ?? null);
+      populateOrderSelect('');
+      $('btn-item-save').textContent = 'Save Item';
+    }
+    updateDraftPreview();
+    updateSaveButtonState();
+    $('item-modal').hidden = false;
+    $('item-name-input').focus();
+  }
+
+  function closeItemModal() {
+    $('item-modal').hidden = true;
+    revokeDraftUrl();
+    state.draftImageBlob = null;
+    state.draftImageChanged = false;
+    state.editingItemId = null;
+    $('item-image-input').value = '';
+    setItemFormError('');
+  }
+
+  function handleDraftImageFile(file) {
+    const check = IO.validateImageFile(file);
+    if (!check.ok) {
+      setItemFormError(check.error);
+      return;
+    }
+    setItemFormError('');
+    // Preserve the exact original File/Blob bytes (no resizing or re-encoding).
+    state.draftImageBlob = file;
+    state.draftImageChanged = true;
+    updateDraftPreview();
+  }
+
+  async function onItemFormSubmit(e) {
+    e.preventDefault();
+    setItemFormError('');
+    const name = IO.normalizeName($('item-name-input').value);
+    if (!name) {
+      setItemFormError('Item name is required.');
+      return;
+    }
+    const returnTypeId = Number($('item-type-select').value);
+    if (!Number.isFinite(returnTypeId) || !state.returnTypes.some((t) => t.id === returnTypeId)) {
+      setItemFormError('Please select a valid return type.');
+      return;
+    }
+
+    let orderId = $('item-order-select').value;
+    try {
+      if (orderId === '__new__') {
+        const newOrderRaw = $('inline-order-input').value;
+        const createdOrder = await DB.addOrder(newOrderRaw);
+        orderId = createdOrder.orderId;
+      } else if (!orderId) {
+        orderId = null;
+      }
+
+      if (state.editingItemId !== null) {
+        await DB.updateItem({
+          id: state.editingItemId,
+          name,
+          returnTypeId,
+          needsLabel: state.draftNeedsLabel,
+          orderId,
+          image: state.draftImageBlob,
+          imageChanged: state.draftImageChanged
+        });
+        showBanner(`Updated item #${state.editingItemId}.`, 'ok');
+      } else {
+        const added = await DB.addItem({
+          name,
+          returnTypeId,
+          needsLabel: state.draftNeedsLabel,
+          orderId,
+          image: state.draftImageBlob
+        });
+        showBanner(`Added item #${added.id}: ${added.name}.`, 'ok');
+      }
+
+      closeItemModal();
+      await refresh();
+    } catch (err) {
+      setItemFormError(err.message || 'Could not save item.');
+    }
+  }
+
+  // New Order Modal
+  function openOrderModal() {
+    $('order-form-error').hidden = true;
+    $('order-id-input').value = '';
+    $('order-modal').hidden = false;
+    $('order-id-input').focus();
+  }
+
+  function closeOrderModal() {
+    $('order-modal').hidden = true;
+  }
+
+  async function onOrderFormSubmit(e) {
+    e.preventDefault();
+    const errBox = $('order-form-error');
+    errBox.hidden = true;
+    try {
+      const created = await DB.addOrder($('order-id-input').value);
+      closeOrderModal();
+      await refresh();
+      showBanner(`Created order group ${created.orderId}.`, 'ok');
+    } catch (err) {
+      errBox.textContent = err.message || 'Could not create order.';
+      errBox.hidden = false;
+    }
+  }
+
+  // Confirm / Reassign Modal
+  function openConfirm({ title, message, okLabel, okDanger, reassignOptions, onConfirm }) {
+    $('confirm-modal-title').textContent = title || 'Confirm';
+    $('confirm-message').textContent = message || '';
+    const okBtn = $('btn-confirm-ok');
+    okBtn.textContent = okLabel || 'Confirm';
+    okBtn.className = 'btn ' + (okDanger === false ? 'btn-primary' : 'btn-danger');
+
+    const reassignField = $('confirm-reassign-field');
+    const reassignSelect = $('confirm-reassign-select');
+    reassignSelect.textContent = '';
+    if (Array.isArray(reassignOptions) && reassignOptions.length > 0) {
+      for (const opt of reassignOptions) {
+        reassignSelect.appendChild(el('option', { value: String(opt.id), text: opt.name }));
+      }
+      reassignField.hidden = false;
+    } else {
+      reassignField.hidden = true;
+    }
+
+    state.confirmAction = onConfirm;
+    $('confirm-modal').hidden = false;
+    okBtn.focus();
+  }
+
+  function closeConfirm() {
+    $('confirm-modal').hidden = true;
+    state.confirmAction = null;
+  }
+
+  function promptDeleteOrder(orderId, itemCount) {
+    const msg = itemCount > 0
+      ? `Delete order "${orderId}"? Its ${itemCount} item(s) will NOT be deleted — they will move to Unassigned.`
+      : `Delete empty order "${orderId}"?`;
+    openConfirm({
+      title: 'Delete Order',
+      message: msg,
+      okLabel: 'Delete Order',
+      okDanger: true,
+      onConfirm: async () => {
+        const moved = await DB.deleteOrder(orderId);
+        await refresh();
+        showBanner(
+          moved > 0
+            ? `Deleted order ${orderId}; moved ${moved} item(s) to Unassigned.`
+            : `Deleted empty order ${orderId}.`,
+          'ok'
+        );
+      }
+    });
+  }
+
+  function promptDeleteSelectedItems() {
+    const ids = Array.from(state.selectedItemIds);
+    if (ids.length === 0) return;
+    openConfirm({
+      title: 'Delete Selected Items',
+      message: `Permanently delete ${ids.length} selected return item(s)? This cannot be undone.`,
+      okLabel: `Delete ${ids.length}`,
+      okDanger: true,
+      onConfirm: async () => {
+        await DB.deleteItems(ids);
+        state.selectedItemIds.clear();
+        state.removeMode = false;
+        await refresh();
+        showBanner(`Deleted ${ids.length} item(s).`, 'ok');
+      }
+    });
+  }
+
+  // Return Types Editor Modal
+  function setTypesError(msg) {
+    const box = $('types-error');
+    if (msg) {
+      box.textContent = msg;
+      box.hidden = false;
+    } else {
+      box.textContent = '';
+      box.hidden = true;
+    }
+  }
+
+  function openTypesModal() {
+    setTypesError('');
+    $('type-add-input').value = '';
+    renderTypesList();
+    $('types-modal').hidden = false;
+    $('type-add-input').focus();
+  }
+
+  function closeTypesModal() {
+    $('types-modal').hidden = true;
+    // Keep Add/Edit dialog dropdown synced if open.
+    if (!$('item-modal').hidden) {
+      const currentVal = Number($('item-type-select').value);
+      populateTypeSelect(currentVal);
+      updateSaveButtonState();
+    }
+  }
+
+  function renderTypesList() {
+    const list = $('type-list');
+    list.textContent = '';
+    const counts = new Map();
+    for (const it of state.items) {
+      counts.set(it.returnTypeId, (counts.get(it.returnTypeId) || 0) + 1);
+    }
+
+    state.returnTypes.forEach((t, idx) => {
+      const usage = counts.get(t.id) || 0;
+      const input = el('input', {
+        type: 'text',
+        className: 'type-name-input',
+        value: t.name,
+        'aria-label': `Rename return type ${t.name}`
+      });
+
+      const commitRename = async () => {
+        const nextName = IO.normalizeName(input.value);
+        if (!nextName || nextName === t.name) {
+          input.value = t.name;
+          return;
+        }
+        try {
+          setTypesError('');
+          await DB.renameReturnType(t.id, nextName);
+          await refresh();
+          renderTypesList();
+        } catch (err) {
+          setTypesError(err.message || 'Rename failed.');
+          input.value = t.name;
+        }
+      };
+
+      input.addEventListener('blur', commitRename);
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          input.blur();
+        } else if (e.key === 'Escape') {
+          input.value = t.name;
+          input.blur();
+        }
+      });
+
+      const upBtn = el('button', {
+        type: 'button',
+        className: 'btn btn-sm btn-icon',
+        title: 'Move up',
+        'aria-label': `Move ${t.name} up`,
+        disabled: idx === 0,
+        text: '↑',
+        onclick: async () => {
+          const ids = state.returnTypes.map((x) => x.id);
+          [ids[idx - 1], ids[idx]] = [ids[idx], ids[idx - 1]];
+          await DB.reorderReturnTypes(ids);
+          await refresh();
+          renderTypesList();
+        }
+      });
+
+      const downBtn = el('button', {
+        type: 'button',
+        className: 'btn btn-sm btn-icon',
+        title: 'Move down',
+        'aria-label': `Move ${t.name} down`,
+        disabled: idx === state.returnTypes.length - 1,
+        text: '↓',
+        onclick: async () => {
+          const ids = state.returnTypes.map((x) => x.id);
+          [ids[idx + 1], ids[idx]] = [ids[idx], ids[idx + 1]];
+          await DB.reorderReturnTypes(ids);
+          await refresh();
+          renderTypesList();
+        }
+      });
+
+      const delBtn = el('button', {
+        type: 'button',
+        className: 'btn btn-sm btn-icon btn-danger',
+        title: `Delete ${t.name}`,
+        'aria-label': `Delete ${t.name}`,
+        disabled: state.returnTypes.length <= 1,
+        onclick: () => promptDeleteReturnType(t, usage)
+      }, [makeTrashSvg()]);
+
+      list.appendChild(el('div', { className: 'type-row' }, [
+        input,
+        el('span', { className: 'type-count', text: `${usage}` }),
+        upBtn,
+        downBtn,
+        delBtn
+      ]));
+    });
+  }
+
+  function promptDeleteReturnType(typeRec, usageCount) {
+    const others = state.returnTypes.filter((t) => t.id !== typeRec.id);
+    if (others.length === 0) {
+      setTypesError('At least one return type must remain.');
+      return;
+    }
+    if (usageCount > 0) {
+      openConfirm({
+        title: 'Delete Return Type',
+        message: `"${typeRec.name}" is used by ${usageCount} item(s). Choose another type to reassign them to before deleting.`,
+        okLabel: 'Reassign & Delete',
+        okDanger: true,
+        reassignOptions: others,
+        onConfirm: async () => {
+          const targetId = Number($('confirm-reassign-select').value);
+          await DB.deleteReturnType(typeRec.id, targetId);
+          await refresh();
+          renderTypesList();
+        }
+      });
+    } else {
+      openConfirm({
+        title: 'Delete Return Type',
+        message: `Delete unused return type "${typeRec.name}"?`,
+        okLabel: 'Delete',
+        okDanger: true,
+        onConfirm: async () => {
+          await DB.deleteReturnType(typeRec.id, null);
+          await refresh();
+          renderTypesList();
+        }
+      });
+    }
+  }
+
+  // Settings Modal (Export / Import)
+  function setSettingsFeedback(msg, kind) {
+    const box = $('settings-feedback');
+    if (!msg) {
+      box.hidden = true;
+      box.textContent = '';
+      return;
+    }
+    box.textContent = msg;
+    box.className = 'settings-feedback' + (kind === 'error' ? ' is-error' : kind === 'ok' ? ' is-ok' : '');
+    box.hidden = false;
+  }
+
+  function openSettingsModal() {
+    setSettingsFeedback('');
+    // Reset radio default to Merge each time Settings opens.
+    const mergeRadio = document.querySelector('input[name="import-mode"][value="merge"]');
+    if (mergeRadio) mergeRadio.checked = true;
+    $('settings-modal').hidden = false;
+  }
+
+  function closeSettingsModal() {
+    $('settings-modal').hidden = true;
+  }
+
+  async function handleExport() {
+    try {
+      setSettingsFeedback('Preparing export…', '');
+      const dbState = await DB.getAllState();
+      const itemsWithUrls = [];
+      for (const it of dbState.items) {
+        const dataUrl = it.image instanceof Blob ? await IO.blobToDataUrl(it.image) : null;
+        itemsWithUrls.push({
+          ...it,
+          imageDataUrl: dataUrl,
+          imageType: it.image instanceof Blob ? (it.image.type || it.imageType || null) : null
+        });
+      }
+      const payload = IO.buildExportPayload({
+        returnTypes: dbState.returnTypes,
+        orders: dbState.orders,
+        items: itemsWithUrls
+      });
+      const json = JSON.stringify(payload, null, 2);
+      const blob = new Blob([json], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = IO.formatExportFilename(new Date());
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setSettingsFeedback(
+        `Exported ${payload.items.length} item(s), ${payload.orders.length} order(s), and ${payload.returnTypes.length} type(s).`,
+        'ok'
+      );
+    } catch (err) {
+      setSettingsFeedback(`Export failed: ${err.message || err}`, 'error');
+    }
+  }
+
+  function getSelectedImportMode() {
+    const checked = document.querySelector('input[name="import-mode"]:checked');
+    return checked ? checked.value : 'merge';
+  }
+
+  async function handleImportFile(file) {
+    if (!file) return;
+    try {
+      const text = await file.text();
+      let parsed;
+      try {
+        parsed = JSON.parse(text);
+      } catch (_parseErr) {
+        setSettingsFeedback('Import failed: file is not valid JSON.', 'error');
+        return;
+      }
+      const check = IO.validatePayload(parsed);
+      if (!check.ok) {
+        setSettingsFeedback(`Import failed: ${check.error}`, 'error');
+        return;
+      }
+
+      const mode = getSelectedImportMode();
+      if (mode === 'replace') {
+        openConfirm({
+          title: 'Replace All Data',
+          message: `Replace all local data with this backup (${check.data.items.length} items, ${check.data.orders.length} orders, ${check.data.returnTypes.length} types)? Existing items will be removed.`,
+          okLabel: 'Replace All',
+          okDanger: true,
+          onConfirm: async () => {
+            try {
+              const stats = await DB.importReplace(check.data);
+              await refresh();
+              setSettingsFeedback(
+                `Replaced data: ${stats.itemsAdded} item(s), ${stats.ordersAdded} order(s), ${stats.typesAdded} type(s) loaded.`,
+                'ok'
+              );
+            } catch (err) {
+              setSettingsFeedback(`Replace failed (no changes applied): ${err.message || err}`, 'error');
+            }
+          }
+        });
+      } else {
+        const stats = await DB.importMerge(check.data);
+        await refresh();
+        setSettingsFeedback(
+          `Merge complete: +${stats.itemsAdded} item(s) (${stats.itemsSkipped} skipped), +${stats.ordersAdded} order(s) (${stats.ordersSkipped} skipped), +${stats.typesAdded} type(s) (${stats.typesSkipped} skipped).`,
+          'ok'
+        );
+      }
+    } catch (err) {
+      setSettingsFeedback(`Import failed (no changes applied): ${err.message || err}`, 'error');
+    } finally {
+      $('import-file-input').value = '';
+    }
+  }
+
+  // Lightbox (Full-screen QR viewer with zoom, pan, wake lock)
+  function applyLightboxTransform() {
+    $('lightbox-paper').style.transform = `translate(${state.panX}px, ${state.panY}px) scale(${state.zoom})`;
+    $('lightbox-zoom-readout').textContent = `${Math.round(state.zoom * 100)}%`;
+  }
+
+  function setZoom(next) {
+    state.zoom = Math.max(0.5, Math.min(6, next));
+    applyLightboxTransform();
+  }
+
+  async function requestWakeLock() {
+    if (navigator.wakeLock && typeof navigator.wakeLock.request === 'function') {
+      try {
+        state.wakeLock = await navigator.wakeLock.request('screen');
+      } catch (_err) {
+        state.wakeLock = null;
+      }
+    }
+  }
+
+  function releaseWakeLock() {
+    if (state.wakeLock) {
+      state.wakeLock.release().catch(() => {});
+      state.wakeLock = null;
+    }
+  }
+
+  function openLightbox(blob, title) {
+    if (!(blob instanceof Blob)) return;
+    if (state.lightboxUrl) URL.revokeObjectURL(state.lightboxUrl);
+    state.lightboxUrl = URL.createObjectURL(blob);
+    $('lightbox-img').src = state.lightboxUrl;
+    $('lightbox-title').textContent = title || 'QR Code';
+    state.zoom = 1;
+    state.panX = 0;
+    state.panY = 0;
+    state.activePointers.clear();
+    applyLightboxTransform();
+    $('lightbox').hidden = false;
+    requestWakeLock();
+    $('btn-lightbox-close').focus();
+  }
+
+  function closeLightbox() {
+    $('lightbox').hidden = true;
+    $('lightbox-img').removeAttribute('src');
+    if (state.lightboxUrl) {
+      URL.revokeObjectURL(state.lightboxUrl);
+      state.lightboxUrl = null;
+    }
+    state.activePointers.clear();
+    state.dragStart = null;
+    state.pinchStart = null;
+    releaseWakeLock();
+  }
+
+  function pointerDistance(a, b) {
+    return Math.hypot(a.x - b.x, a.y - b.y);
+  }
+
+  function bindLightboxEvents() {
+    const stage = $('lightbox-stage');
+    stage.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const factor = e.deltaY < 0 ? 1.15 : 1 / 1.15;
+      setZoom(state.zoom * factor);
+    }, { passive: false });
+
+    stage.addEventListener('pointerdown', (e) => {
+      // Tap/click on bare backdrop outside paper closes viewer
+      if (e.target === stage && state.zoom === 1) {
+        closeLightbox();
+        return;
+      }
+      stage.setPointerCapture(e.pointerId);
+      state.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (state.activePointers.size === 1) {
+        state.dragStart = { x: e.clientX, y: e.clientY, panX: state.panX, panY: state.panY };
+        stage.classList.add('is-dragging');
+      } else if (state.activePointers.size === 2) {
+        const pts = Array.from(state.activePointers.values());
+        state.pinchStart = { dist: pointerDistance(pts[0], pts[1]), zoom: state.zoom };
+        state.dragStart = null;
+      }
+    });
+
+    stage.addEventListener('pointermove', (e) => {
+      if (!state.activePointers.has(e.pointerId)) return;
+      state.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (state.activePointers.size === 2 && state.pinchStart && state.pinchStart.dist > 0) {
+        const pts = Array.from(state.activePointers.values());
+        const d = pointerDistance(pts[0], pts[1]);
+        setZoom(state.pinchStart.zoom * (d / state.pinchStart.dist));
+      } else if (state.activePointers.size === 1 && state.dragStart) {
+        state.panX = state.dragStart.panX + (e.clientX - state.dragStart.x);
+        state.panY = state.dragStart.panY + (e.clientY - state.dragStart.y);
+        applyLightboxTransform();
+      }
+    });
+
+    const endPointer = (e) => {
+      state.activePointers.delete(e.pointerId);
+      if (state.activePointers.size < 2) state.pinchStart = null;
+      if (state.activePointers.size === 0) {
+        state.dragStart = null;
+        stage.classList.remove('is-dragging');
+      }
+    };
+    stage.addEventListener('pointerup', endPointer);
+    stage.addEventListener('pointercancel', endPointer);
+
+    $('btn-zoom-in').addEventListener('click', () => setZoom(state.zoom * 1.25));
+    $('btn-zoom-out').addEventListener('click', () => setZoom(state.zoom / 1.25));
+    $('btn-zoom-reset').addEventListener('click', () => {
+      state.zoom = 1;
+      state.panX = 0;
+      state.panY = 0;
+      applyLightboxTransform();
+    });
+    $('btn-lightbox-close').addEventListener('click', closeLightbox);
+  }
+
+  function bindEvents() {
+    $('status-banner-close').addEventListener('click', hideBanner);
+    $('btn-add-item').addEventListener('click', () => openItemModal(null));
+    $('btn-remove-mode').addEventListener('click', () => {
+      state.removeMode = !state.removeMode;
+      if (!state.removeMode) state.selectedItemIds.clear();
+      render();
+    });
+    $('btn-remove-cancel').addEventListener('click', () => {
+      state.removeMode = false;
+      state.selectedItemIds.clear();
+      render();
+    });
+    $('btn-remove-confirm').addEventListener('click', promptDeleteSelectedItems);
+    $('btn-new-order').addEventListener('click', openOrderModal);
+    $('btn-settings').addEventListener('click', openSettingsModal);
+
+    // Item modal
+    $('item-form').addEventListener('submit', onItemFormSubmit);
+    $('btn-item-close').addEventListener('click', closeItemModal);
+    $('btn-item-cancel').addEventListener('click', closeItemModal);
+    $('item-name-input').addEventListener('input', updateSaveButtonState);
+    $('btn-label-yes').addEventListener('click', () => setNeedsLabelToggle(true));
+    $('btn-label-no').addEventListener('click', () => setNeedsLabelToggle(false));
+    $('item-order-select').addEventListener('change', (e) => {
+      $('inline-order-field').hidden = e.target.value !== '__new__';
+      if (e.target.value === '__new__') $('inline-order-input').focus();
+    });
+    $('btn-open-types-from-item').addEventListener('click', openTypesModal);
+
+    // Drop zone & image file input
+    const dropZone = $('image-drop-zone');
+    const fileInput = $('item-image-input');
+    dropZone.addEventListener('click', () => fileInput.click());
+    dropZone.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        fileInput.click();
+      }
+    });
+    fileInput.addEventListener('change', () => {
+      if (fileInput.files && fileInput.files[0]) {
+        handleDraftImageFile(fileInput.files[0]);
+      }
+    });
+    ['dragenter', 'dragover'].forEach((evt) => {
+      dropZone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dropZone.classList.add('is-dragover');
+      });
+    });
+    ['dragleave', 'drop'].forEach((evt) => {
+      dropZone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dropZone.classList.remove('is-dragover');
+      });
+    });
+    dropZone.addEventListener('drop', (e) => {
+      const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (f) handleDraftImageFile(f);
+    });
+
+    // Paste image support while Add/Edit modal is open
+    document.addEventListener('paste', (e) => {
+      if ($('item-modal').hidden) return;
+      const items = e.clipboardData && e.clipboardData.items;
+      if (!items) return;
+      for (const ci of items) {
+        if (ci.kind === 'file' && ci.type.startsWith('image/')) {
+          const blob = ci.getAsFile();
+          if (blob) {
+            handleDraftImageFile(blob);
+            e.preventDefault();
+            break;
+          }
+        }
+      }
+    });
+
+    const openDraftLightbox = () => {
+      if (state.draftImageBlob instanceof Blob) {
+        const title = IO.normalizeName($('item-name-input').value) || 'Preview';
+        openLightbox(state.draftImageBlob, title);
+      }
+    };
+    $('item-preview-wrap').addEventListener('click', openDraftLightbox);
+    $('item-preview-wrap').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        openDraftLightbox();
+      }
+    });
+    $('btn-preview-expand').addEventListener('click', openDraftLightbox);
+    $('btn-preview-remove').addEventListener('click', () => {
+      state.draftImageBlob = null;
+      state.draftImageChanged = true;
+      fileInput.value = '';
+      updateDraftPreview();
+    });
+
+    // Order modal
+    $('order-form').addEventListener('submit', onOrderFormSubmit);
+    $('btn-order-close').addEventListener('click', closeOrderModal);
+    $('btn-order-cancel').addEventListener('click', closeOrderModal);
+
+    // Return types modal
+    $('type-add-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      setTypesError('');
+      try {
+        await DB.addReturnType($('type-add-input').value);
+        $('type-add-input').value = '';
+        await refresh();
+        renderTypesList();
+      } catch (err) {
+        setTypesError(err.message || 'Could not add return type.');
+      }
+    });
+    $('btn-types-reset').addEventListener('click', async () => {
+      setTypesError('');
+      const added = await DB.resetDefaultReturnTypes();
+      await refresh();
+      renderTypesList();
+      if (added === 0) setTypesError('All default return types are already present.');
+    });
+    $('btn-types-close').addEventListener('click', closeTypesModal);
+    $('btn-types-done').addEventListener('click', closeTypesModal);
+
+    // Settings modal
+    $('btn-settings-close').addEventListener('click', closeSettingsModal);
+    $('btn-settings-done').addEventListener('click', closeSettingsModal);
+    $('btn-settings-types').addEventListener('click', openTypesModal);
+    $('btn-export').addEventListener('click', handleExport);
+    $('btn-import-trigger').addEventListener('click', () => $('import-file-input').click());
+    $('import-file-input').addEventListener('change', (e) => {
+      if (e.target.files && e.target.files[0]) {
+        handleImportFile(e.target.files[0]);
+      }
+    });
+
+    // Confirm modal
+    $('btn-confirm-close').addEventListener('click', closeConfirm);
+    $('btn-confirm-cancel').addEventListener('click', closeConfirm);
+    $('btn-confirm-ok').addEventListener('click', async () => {
+      const fn = state.confirmAction;
+      closeConfirm();
+      if (typeof fn === 'function') {
+        try {
+          await fn();
+        } catch (err) {
+          showBanner(err.message || 'Action failed.', 'error');
+        }
+      }
+    });
+
+    // Backdrop clicks close modals
+    [
+      ['item-modal', closeItemModal],
+      ['order-modal', closeOrderModal],
+      ['types-modal', closeTypesModal],
+      ['settings-modal', closeSettingsModal],
+      ['confirm-modal', closeConfirm]
+    ].forEach(([id, closeFn]) => {
+      $(id).addEventListener('click', (e) => {
+        if (e.target === $(id)) closeFn();
+      });
+    });
+
+    // Global Escape closes topmost overlay
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      if (!$('lightbox').hidden) closeLightbox();
+      else if (!$('confirm-modal').hidden) closeConfirm();
+      else if (!$('types-modal').hidden) closeTypesModal();
+      else if (!$('order-modal').hidden) closeOrderModal();
+      else if (!$('settings-modal').hidden) closeSettingsModal();
+      else if (!$('item-modal').hidden) closeItemModal();
+    });
+
+    // Re-acquire wake lock when returning to tab while lightbox is open
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && !$('lightbox').hidden) {
+        requestWakeLock();
+      }
+    });
+
+    bindLightboxEvents();
+  }
+
+  async function boot() {
+    bindEvents();
+    try {
+      const dbState = await DB.init();
+      applyDbState(dbState);
+    } catch (err) {
+      showBanner(`Storage error: ${err.message || err}`, 'error');
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
+  }
+})();

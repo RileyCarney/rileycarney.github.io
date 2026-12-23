@@ -1,0 +1,25 @@
+# apps/amazon-returns/ — Amazon Returns
+
+> Client-side Amazon return tracker with QR-safe image storage, editable return types, order groupings, and JSON export/import, hosted at `https://carn.si/apps/amazon-returns/`.
+
+## Overview
+
+A standalone, zero-backend application stored locally in IndexedDB to track Amazon items being returned. Designed for quick mobile use at drop-off counters with full-screen QR code viewing (zoom, pan, white quiet zone, and Screen Wake Lock).
+
+## Key Features
+
+- Add (`+`) and multi-select remove (`−`) workflows for return items with auto-incrementing IDs.
+- QR-safe picture handling: drag-and-drop, paste, or file upload stored byte-for-byte with zero resizing or compression, large preview, and full-screen lightbox viewer.
+- Editable return types list (add, inline rename, reorder, delete with item reassignment, and reset to defaults).
+- Order groupings keyed by user-entered Amazon order IDs, with collapsible groups and safe deletion (items move to Unassigned).
+- Settings modal with JSON backup export (embedded base64 images) and import defaulting to **Merge** (with `uid` deduplication) or optional **Replace All**.
+
+## Files
+
+- `index.html` — Application shell, CSP meta, loader, and modal dialogs.
+- `assets/io.js` — Pure validation, export/import payload, merge planning, and reassignment helpers.
+- `assets/db.js` — IndexedDB persistence layer (`items`, `orders`, `returnTypes`, `meta`).
+- `assets/app.js` — UI rendering, drop zone, QR lightbox, and modal controllers.
+- `assets/styles.css` — Dark square-corner styling matching the hub conventions.
+- `assets/favicon.svg` — Application favicon.
+- `tests/amazon-returns.test.js` — Unit tests for `assets/io.js`.

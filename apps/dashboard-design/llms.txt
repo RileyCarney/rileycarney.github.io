@@ -1,6 +1,6 @@
 # apps/dashboard-design/ — Dashboard Design Explorer
 
-> Single-file explorer of 100 distinct dashboard design philosophies, hosted at `https://carn.si/apps/dashboard-design/100_dashboard_designs.html`.
+> Single-file explorer of 100 distinct dashboard design philosophies, hosted at `https://carn.si/apps/dashboard-design/`.
 
 ## Overview
 
@@ -14,4 +14,4 @@ A self-contained HTML application that renders the same sample dataset (a fictio
 
 ## Files
 
-- `100_dashboard_designs.html` — The complete explorer application.
+- `index.html` — The complete explorer application.
