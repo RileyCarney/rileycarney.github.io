@@ -2394,14 +2394,25 @@
         svg.appendChild(createSvgEl('rect', { x: 4, y: 3, width: 1, height: 1, fill: 'var(--d-accent)' }));
         break;
       case 'to-do-list':
-        svg.appendChild(createSvgEl('rect', { x: 2, y: 1, width: 12, height: 14, fill: 'var(--d-border)' }));
-        svg.appendChild(createSvgEl('rect', { x: 3, y: 2, width: 10, height: 12, fill: 'var(--d-surface)' }));
-        svg.appendChild(createSvgEl('rect', { x: 4, y: 4, width: 2, height: 2, fill: 'var(--d-accent)' }));
-        svg.appendChild(createSvgEl('rect', { x: 7, y: 4, width: 5, height: 1, fill: 'var(--d-text)' }));
-        svg.appendChild(createSvgEl('rect', { x: 4, y: 8, width: 2, height: 2, fill: 'var(--d-accent)' }));
-        svg.appendChild(createSvgEl('rect', { x: 7, y: 8, width: 5, height: 1, fill: 'var(--d-text)' }));
-        svg.appendChild(createSvgEl('rect', { x: 4, y: 11, width: 2, height: 2, fill: 'var(--d-border)' }));
-        svg.appendChild(createSvgEl('rect', { x: 7, y: 12, width: 4, height: 1, fill: 'var(--d-muted)' }));
+        // Todo card frame & page
+        svg.appendChild(createSvgEl('rect', { x: 1, y: 0, width: 14, height: 16, fill: 'var(--d-border)' }));
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 1, width: 12, height: 14, fill: 'var(--d-surface)' }));
+        // Row 1: checked box + task line
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 2, width: 3, height: 3, fill: 'var(--d-accent)' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 3, width: 1, height: 1, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 4, width: 1, height: 1, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 5, y: 2, width: 1, height: 1, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 7, y: 3, width: 5, height: 1, fill: 'var(--d-muted)' }));
+        // Row 2: checked box + task line
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 6, width: 3, height: 3, fill: 'var(--d-accent)' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 7, width: 1, height: 1, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 8, width: 1, height: 1, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 5, y: 6, width: 1, height: 1, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 7, y: 7, width: 4, height: 1, fill: 'var(--d-muted)' }));
+        // Row 3: blank hollow checkbox + task line
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 10, width: 3, height: 3, fill: 'var(--d-border)' }));
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 11, width: 1, height: 1, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 7, y: 11, width: 5, height: 1, fill: 'var(--d-text)' }));
         break;
       case 'linux-shell':
         svg.appendChild(createSvgEl('rect', { x: 1, y: 2, width: 14, height: 12, fill: 'var(--d-border)' }));
