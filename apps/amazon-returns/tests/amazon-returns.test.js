@@ -18,7 +18,6 @@ test('buildExportPayload produces valid v1 schema and round-trips through valida
       {
         id: 1,
         uid: 'item-uid-1',
-        name: 'USB-C Hub',
         imageDataUrl: SAMPLE_QR_DATA_URL,
         imageType: 'image/png',
         returnTypeId: 1,
@@ -40,7 +39,16 @@ test('buildExportPayload produces valid v1 schema and round-trips through valida
   assert.equal(check.ok, true);
   assert.equal(check.data.items.length, 1);
   assert.equal(check.data.items[0].uid, 'item-uid-1');
+  assert.equal('name' in check.data.items[0], false);
   assert.equal(check.data.orders[0].orderId, '113-1234567-1234567');
+
+  // Legacy payloads that still carry a "name" field remain valid and drop "name".
+  const legacyCheck = IO.validatePayload({
+    ...payload,
+    items: [{ ...payload.items[0], name: 'Old Label' }]
+  });
+  assert.equal(legacyCheck.ok, true);
+  assert.equal('name' in legacyCheck.data.items[0], false);
 });
 
 test('validatePayload rejects wrong app, wrong version, and malformed fields', () => {
@@ -81,7 +89,6 @@ test('planMerge matches return types case-insensitively, remaps IDs, preserves e
       {
         id: 1,
         uid: 'uid-existing',
-        name: 'Existing Item',
         imageDataUrl: null,
         returnTypeId: 10,
         needsLabel: true,
@@ -103,7 +110,6 @@ test('planMerge matches return types case-insensitively, remaps IDs, preserves e
     items: [
       {
         uid: 'uid-existing', // duplicate item -> skip
-        name: 'Modified Name Should Be Ignored',
         imageDataUrl: null,
         returnTypeId: 2,
         needsLabel: false,
@@ -112,7 +118,6 @@ test('planMerge matches return types case-insensitively, remaps IDs, preserves e
       },
       {
         uid: 'uid-new-1',
-        name: 'Keyboard',
         imageDataUrl: SAMPLE_QR_DATA_URL,
         imageType: 'image/png',
         returnTypeId: 1, // maps to existing UPS (id: 10)
@@ -122,7 +127,6 @@ test('planMerge matches return types case-insensitively, remaps IDs, preserves e
       },
       {
         uid: 'uid-new-2',
-        name: 'Mouse',
         imageDataUrl: null,
         returnTypeId: 2, // maps to new Staples (tempIndex: 0)
         needsLabel: true,
@@ -187,9 +191,9 @@ test('isDuplicateTypeName enforces case-insensitive trimmed uniqueness', () => {
 
 test('planReassignOnTypeDelete reassigns affected items and rejects deleting into self', () => {
   const items = [
-    { id: 1, name: 'A', returnTypeId: 2 },
-    { id: 2, name: 'B', returnTypeId: 1 },
-    { id: 3, name: 'C', returnTypeId: 2 }
+    { id: 1, returnTypeId: 2 },
+    { id: 2, returnTypeId: 1 },
+    { id: 3, returnTypeId: 2 }
   ];
   const updated = IO.planReassignOnTypeDelete(items, 2, 1);
   assert.deepEqual(

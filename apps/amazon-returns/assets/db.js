@@ -111,8 +111,6 @@
   }
 
   async function addItem(input) {
-    const name = IO.normalizeName(input.name);
-    if (!name) throw new Error('Item name is required.');
     const db = await openDb();
     const tx = db.transaction(['items', 'meta'], 'readwrite');
     const itemsStore = tx.objectStore('items');
@@ -120,7 +118,6 @@
 
     const record = {
       uid: input.uid || IO.generateUid(),
-      name,
       image: input.image instanceof Blob ? input.image : null,
       imageType: input.image instanceof Blob ? (input.image.type || input.imageType || null) : null,
       returnTypeId: input.returnTypeId,
@@ -138,8 +135,6 @@
   }
 
   async function updateItem(input) {
-    const name = IO.normalizeName(input.name);
-    if (!name) throw new Error('Item name is required.');
     const db = await openDb();
     const tx = db.transaction(['items'], 'readwrite');
     const store = tx.objectStore('items');
@@ -149,11 +144,11 @@
     }
     const updated = {
       ...existing,
-      name,
       returnTypeId: input.returnTypeId,
       needsLabel: Boolean(input.needsLabel),
       orderId: IO.normalizeName(input.orderId) || null
     };
+    delete updated.name;
     if (input.imageChanged) {
       updated.image = input.image instanceof Blob ? input.image : null;
       updated.imageType = input.image instanceof Blob ? (input.image.type || input.imageType || null) : null;
@@ -357,7 +352,6 @@
       const blob = it.imageDataUrl ? IO.dataUrlToBlob(it.imageDataUrl, it.imageType) : null;
       const newId = await reqToPromise(itemsStore.add({
         uid: it.uid,
-        name: it.name,
         image: blob,
         imageType: blob ? (blob.type || it.imageType || null) : null,
         returnTypeId: resolvedTypeId,
@@ -440,7 +434,6 @@
       const oid = IO.normalizeName(it.orderId) || null;
       const record = {
         uid,
-        name: IO.normalizeName(it.name),
         image: blob,
         imageType: blob ? (blob.type || it.imageType || null) : null,
         returnTypeId: resolvedTypeId,

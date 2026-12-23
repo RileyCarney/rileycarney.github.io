@@ -272,7 +272,7 @@
       const cb = el('input', {
         type: 'checkbox',
         className: 'item-checkbox',
-        'aria-label': `Select ${item.name}`,
+        'aria-label': `Select return #${item.id}`,
         onchange: (e) => {
           if (e.target.checked) state.selectedItemIds.add(item.id);
           else state.selectedItemIds.delete(item.id);
@@ -286,13 +286,13 @@
     if (item.image instanceof Blob) {
       const url = URL.createObjectURL(item.image);
       state.thumbUrls.push(url);
-      const img = el('img', { className: 'item-thumb-img', src: url, alt: `QR or photo for ${item.name}` });
+      const img = el('img', { className: 'item-thumb-img', src: url, alt: `QR or photo for return #${item.id}` });
       row.appendChild(el('button', {
         type: 'button',
         className: 'item-thumb-btn',
         title: 'Open full-screen QR viewer',
-        'aria-label': `Open picture for ${item.name}`,
-        onclick: () => openLightbox(item.image, `#${item.id} ${item.name}`)
+        'aria-label': `Open picture for return #${item.id}`,
+        onclick: () => openLightbox(item.image, `Return #${item.id}`)
       }, [img]));
     } else {
       row.appendChild(el('div', { className: 'item-thumb-btn is-empty', 'aria-hidden': 'true' }, [makeQrPlaceholderSvg()]));
@@ -312,8 +312,7 @@
       }
     }, [
       el('div', { className: 'item-title-line' }, [
-        el('span', { className: 'item-id', text: `#${item.id}` }),
-        el('span', { className: 'item-name', text: item.name })
+        el('span', { className: 'item-id', text: `Return #${item.id}` })
       ]),
       el('div', { className: 'item-tags' }, [
         el('span', { className: 'tag tag-type', text: getTypeName(item.returnTypeId) }),
@@ -392,12 +391,13 @@
       $('item-preview-meta').textContent = '';
       container.hidden = true;
     }
+    updateSaveButtonState();
   }
 
   function updateSaveButtonState() {
-    const hasName = IO.normalizeName($('item-name-input').value).length > 0;
+    const hasImage = state.draftImageBlob instanceof Blob;
     const hasType = state.returnTypes.length > 0;
-    $('btn-item-save').disabled = !hasName || !hasType;
+    $('btn-item-save').disabled = !hasImage || !hasType;
   }
 
   function setItemFormError(msg) {
@@ -418,7 +418,6 @@
       state.editingItemId = item.id;
       $('item-modal-title').textContent = `Edit Return Item #${item.id}`;
       $('item-id-input').value = String(item.id);
-      $('item-name-input').value = item.name;
       state.draftImageBlob = item.image instanceof Blob ? item.image : null;
       state.draftImageChanged = false;
       setNeedsLabelToggle(Boolean(item.needsLabel));
@@ -431,7 +430,6 @@
       state.nextItemId = nextId;
       $('item-modal-title').textContent = 'Add Return Item';
       $('item-id-input').value = String(nextId);
-      $('item-name-input').value = '';
       state.draftImageBlob = null;
       state.draftImageChanged = false;
       setNeedsLabelToggle(true);
@@ -440,9 +438,8 @@
       $('btn-item-save').textContent = 'Save Item';
     }
     updateDraftPreview();
-    updateSaveButtonState();
     $('item-modal').hidden = false;
-    $('item-name-input').focus();
+    $('image-drop-zone').focus();
   }
 
   function closeItemModal() {
@@ -471,9 +468,8 @@
   async function onItemFormSubmit(e) {
     e.preventDefault();
     setItemFormError('');
-    const name = IO.normalizeName($('item-name-input').value);
-    if (!name) {
-      setItemFormError('Item name is required.');
+    if (!(state.draftImageBlob instanceof Blob)) {
+      setItemFormError('Please add a picture / QR code.');
       return;
     }
     const returnTypeId = Number($('item-type-select').value);
@@ -495,23 +491,21 @@
       if (state.editingItemId !== null) {
         await DB.updateItem({
           id: state.editingItemId,
-          name,
           returnTypeId,
           needsLabel: state.draftNeedsLabel,
           orderId,
           image: state.draftImageBlob,
           imageChanged: state.draftImageChanged
         });
-        showBanner(`Updated item #${state.editingItemId}.`, 'ok');
+        showBanner(`Updated return #${state.editingItemId}.`, 'ok');
       } else {
         const added = await DB.addItem({
-          name,
           returnTypeId,
           needsLabel: state.draftNeedsLabel,
           orderId,
           image: state.draftImageBlob
         });
-        showBanner(`Added item #${added.id}: ${added.name}.`, 'ok');
+        showBanner(`Added return #${added.id}.`, 'ok');
       }
 
       closeItemModal();
@@ -1042,7 +1036,6 @@
     $('item-form').addEventListener('submit', onItemFormSubmit);
     $('btn-item-close').addEventListener('click', closeItemModal);
     $('btn-item-cancel').addEventListener('click', closeItemModal);
-    $('item-name-input').addEventListener('input', updateSaveButtonState);
     $('btn-label-yes').addEventListener('click', () => setNeedsLabelToggle(true));
     $('btn-label-no').addEventListener('click', () => setNeedsLabelToggle(false));
     $('item-order-select').addEventListener('change', (e) => {
@@ -1102,8 +1095,7 @@
 
     const openDraftLightbox = () => {
       if (state.draftImageBlob instanceof Blob) {
-        const title = IO.normalizeName($('item-name-input').value) || 'Preview';
-        openLightbox(state.draftImageBlob, title);
+        openLightbox(state.draftImageBlob, `Return #${$('item-id-input').value}`);
       }
     };
     $('item-preview-wrap').addEventListener('click', openDraftLightbox);
