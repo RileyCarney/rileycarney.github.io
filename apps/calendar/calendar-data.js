@@ -137,6 +137,7 @@
             detail: 'Day ' + n + ' of ' + total + (day.lodging ? ' · Lodging: ' + day.lodging : '')
           });
           (day.stops || []).forEach(function (st) {
+            if (!st || !st.name) return;
             var has = typeof st.startMin === 'number';
             out.push({
               date: d, source: 'Travel Planner', kind: 'stop', sort: has ? st.startMin : 9999,
@@ -166,7 +167,7 @@
     register: function (p) { providers.push(p); },
     all: all,
     byDate: function () {
-      var map = {};
+      var map = Object.create(null);
       all().forEach(function (e) { (map[e.date] = map[e.date] || []).push(e); });
       return map;
     },

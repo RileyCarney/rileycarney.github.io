@@ -224,7 +224,12 @@
     state.dirty = Boolean(isDirty);
     const dot = document.getElementById('doc-dirty-dot');
     if (dot) dot.hidden = !state.dirty;
-    if (state.dirty) scheduleAutosave();
+    if (state.dirty) {
+      scheduleAutosave();
+    } else if (state.autosaveTimer) {
+      window.clearTimeout(state.autosaveTimer);
+      state.autosaveTimer = null;
+    }
   }
 
   function updateHistoryUI() {
@@ -288,6 +293,9 @@
       onToggleLock: function (id) {
         const layer = doc.getLayerById(id);
         if (!layer) return;
+        if (state.floating && (state.floating.originLayerId === id || !layer.locked)) {
+          commitFloating();
+        }
         doc.setLayerProps(id, { locked: !layer.locked });
         renderLayersUI();
       },
@@ -338,7 +346,10 @@
   }
 
   function pushSnapshotCommand(label, beforeSnap, afterSnap) {
-    const bytes = (beforeSnap.layers.length + afterSnap.layers.length) * beforeSnap.width * beforeSnap.height;
+    const bytes = (
+      beforeSnap.layers.length * beforeSnap.width * beforeSnap.height +
+      afterSnap.layers.length * afterSnap.width * afterSnap.height
+    ) * 4;
     pushStructural(label, function () {
       doc.restoreAllLayers(beforeSnap);
       state.selection = null;
@@ -349,7 +360,7 @@
       state.selection = null;
       fitToViewport();
       scheduleRender(true);
-    }, Math.min(bytes, 40 * 1024 * 1024));
+    }, bytes);
   }
 
   /* ------------------------------------------------------------------------
@@ -444,9 +455,9 @@
   function commitFloating() {
     if (!state.floating) return;
     const f = state.floating;
-    state.floating = null;
     const layer = doc.getLayerById(f.originLayerId) || doc.getActiveLayer();
     if (!layer || layer.locked) return;
+    state.floating = null;
     layer.ctx.drawImage(f.canvas, Math.round(f.x), Math.round(f.y));
     const after = layer.ctx.getImageData(0, 0, doc.width, doc.height);
     if (f.beforeData) {
@@ -636,6 +647,15 @@
 
     // Two-finger pinch zoom
     if (state.pointers.size === 2) {
+      if (state.activeStroke && state.activeStroke.beforeCanvas) {
+        const st = state.activeStroke;
+        const activeLayer = doc.getLayerById(st.layerId);
+        if (activeLayer) {
+          activeLayer.ctx.clearRect(0, 0, doc.width, doc.height);
+          activeLayer.ctx.drawImage(st.beforeCanvas, 0, 0);
+          scheduleRender(false);
+        }
+      }
       state.activeStroke = null;
       state.activeShape = null;
       state.activeSelect = null;

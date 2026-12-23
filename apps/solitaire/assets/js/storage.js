@@ -100,6 +100,7 @@
             validateBoard(snap, true) &&
             (snap.drawCount === 1 || snap.drawCount === 3) &&
             typeof snap.moves === 'number' &&
+            Number.isFinite(snap.moves) &&
             snap.moves >= 0
           ) {
             validHistory.push(snap);

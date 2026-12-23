@@ -94,7 +94,9 @@ def fetch_tile(cache_dir: Path, source: str, z: int, x: int, y: int) -> Path:
         try:
             req = urllib.request.Request(url, headers={"User-Agent": "rc-travel-atlas/1.0"})
             with urllib.request.urlopen(req, timeout=20) as resp:
-                data = resp.read()
+                data = resp.read(50 * 1024 * 1024 + 1)
+            if len(data) > 50 * 1024 * 1024:
+                raise RuntimeError(f"Response too large for {url}")
             if len(data) < 200:
                 raise RuntimeError(f"Small response ({len(data)}B)")
             tmp = dest.with_name(dest.name + ".tmp")

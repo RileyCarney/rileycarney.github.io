@@ -458,7 +458,7 @@
     const ext = extMap[format] || '.png';
     const quality = typeof o.quality === 'number' ? Math.min(1, Math.max(0.05, o.quality)) : 0.92;
     const bg = format === 'jpeg' ? (o.bgColor || '#ffffff') : 'transparent';
-    const baseName = (o.filename || 'painting').replace(/\.(png|jpe?g|webp|paint\.json)$/i, '');
+    const baseName = (o.filename || 'painting').replace(/\.(png|jpe?g|webp|paint\.json)$/i, '').replace(/[\\/]+/g, '_');
     const outName = baseName + ext;
 
     const flat = doc.exportFlattenedCanvas(bg);
@@ -467,7 +467,7 @@
   }
 
   async function saveProjectFile(jsonStr, filename) {
-    const baseName = (filename || 'painting').replace(/\.(png|jpe?g|webp|paint\.json)$/i, '');
+    const baseName = (filename || 'painting').replace(/\.(png|jpe?g|webp|paint\.json)$/i, '').replace(/[\\/]+/g, '_');
     const outName = baseName + '.paint.json';
     const blob = new Blob([jsonStr], { type: 'application/json' });
     return saveBlobWithPicker(blob, outName, 'application/json', 'Paint Project (.paint.json)');
