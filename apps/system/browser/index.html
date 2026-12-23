@@ -562,6 +562,94 @@
 			color: #8b949e;
 			font-size: 11.5px;
 		}
+
+		.cli-help-panel {
+			position: fixed;
+			inset: 12px;
+			z-index: 30;
+			display: flex;
+			flex-direction: column;
+			background: rgba(8, 12, 16, 0.96);
+			border: 1px solid #2b4a35;
+			border-radius: 6px;
+			box-shadow: 0 12px 36px rgba(0, 0, 0, 0.65);
+			font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+			font-size: 12.5px;
+			line-height: 1.45;
+			color: #e6edf3;
+			overflow: hidden;
+		}
+
+		.cli-help-header {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 10px;
+			padding: 8px 12px;
+			background: #0d1512;
+			border-bottom: 1px solid #2b4a35;
+			color: #33ff66;
+			font-weight: 600;
+		}
+
+		.cli-help-close {
+			background: #141a24;
+			color: #e6edf3;
+			border: 1px solid #3c485e;
+			border-radius: 3px;
+			padding: 2px 8px;
+			font-family: inherit;
+			font-size: 11.5px;
+			cursor: pointer;
+		}
+
+		.cli-help-close:hover {
+			background: #1f2838;
+		}
+
+		.cli-help-body {
+			flex: 1;
+			overflow-y: auto;
+			padding: 10px 14px;
+			white-space: pre-wrap;
+		}
+
+		.cli-help-section {
+			margin-bottom: 10px;
+		}
+
+		.cli-help-section:last-child {
+			margin-bottom: 0;
+		}
+
+		.cli-help-section-title {
+			color: #33ff66;
+			font-weight: 600;
+			margin-bottom: 3px;
+		}
+
+		.cli-help-row {
+			display: flex;
+			gap: 12px;
+		}
+
+		.cli-help-cmd {
+			min-width: 185px;
+			color: #7ee787;
+			flex-shrink: 0;
+		}
+
+		.cli-help-desc {
+			color: #c9d1d9;
+		}
+
+		.cli-help-footer {
+			padding: 6px 12px;
+			background: #0d1512;
+			border-top: 1px solid #2b4a35;
+			color: #8b949e;
+			font-size: 11.5px;
+		}
 	</style>
 </head>
 <body>
@@ -726,79 +814,6 @@
 		const cliHelpBody = document.getElementById("cli-help-body");
 		const cliHelpCloseBtn = document.getElementById("cli-help-close-btn");
 		const CLI_MODE = document.documentElement.classList.contains("cli-mode");
-
-		const VM_HELP_COMMANDS = {
-			"v86-linux": [
-				{
-					title: "Navigation & Files",
-					items: [
-						["ls [-la] [path]", "List directory contents"],
-						["cd [path]", "Change directory (/, .., ~)"],
-						["pwd", "Print current working directory"],
-						["cp <src> <dst>", "Copy files or directories"],
-						["mv <src> <dst>", "Move or rename files"],
-						["rm [-rf] <path>", "Remove files or directories"],
-						["mkdir [-p] <dir>", "Create directory"],
-						["rmdir <dir>", "Remove empty directory"],
-						["touch <file>", "Create empty file or update timestamp"],
-						["find [path] -name X", "Search for files by name"],
-					],
-				},
-				{
-					title: "Viewing & Editing",
-					items: [
-						["cat <file>", "Print file contents"],
-						["more / less <file>", "Page through a file"],
-						["head / tail [-n N]", "Show first or last N lines"],
-						["grep <pat> <file>", "Search lines matching a pattern"],
-						["vi <file>", "Edit a file with vi"],
-						["echo <text>", "Print text (use > to redirect)"],
-						["wc <file>", "Count lines, words, and bytes"],
-					],
-				},
-				{
-					title: "System & Processes",
-					items: [
-						["ps", "List running processes"],
-						["top", "Show live CPU and process usage"],
-						["kill <pid>", "Terminate a process by PID"],
-						["uname -a", "Print kernel and OS info"],
-						["dmesg", "Show kernel boot messages"],
-						["df -h", "Show filesystem disk usage"],
-						["free", "Show memory usage"],
-						["uptime", "Show system uptime and load"],
-						["date", "Display current system date/time"],
-						["whoami", "Print current user name"],
-					],
-				},
-				{
-					title: "Archives & Permissions",
-					items: [
-						["chmod <mode> <file>", "Change file permissions"],
-						["chown <user> <file>", "Change file owner"],
-						["tar -xf <archive>", "Extract tar archive"],
-						["gzip / gunzip <f>", "Compress or decompress .gz files"],
-					],
-				},
-				{
-					title: "Networking",
-					items: [
-						["ifconfig / ip addr", "Show network interfaces"],
-						["ping <host>", "Send ICMP echo requests"],
-						["wget <url>", "Download a file over HTTP"],
-						["netstat", "Show network connections"],
-					],
-				},
-				{
-					title: "VM Controls",
-					items: [
-						["help", "Show this list of commands"],
-						["clear", "Clear the terminal screen"],
-						["exit", "Save VM snapshot to DB and shut down"],
-					],
-				},
-			],
-		};
 		const vmParams = new URLSearchParams(window.location.search);
 		const CLI_VM_ID = vmParams.get("vmId") || "";
 		const rawVmDb = vmParams.get("vmDb") || "";
