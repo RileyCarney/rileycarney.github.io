@@ -2846,7 +2846,6 @@
       return a.title.localeCompare(b.title);
     });
     if (state.apps.length === 0) {
-    if (state.apps.length === 0) {
       dom.mobileAppsGrid.textContent = '';
       const empty = document.createElement('div');
       empty.className = 'apps-empty mono';
