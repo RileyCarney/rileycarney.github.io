@@ -62,7 +62,9 @@ def ensure_file(url: str, dest: Path, retries: int = 3) -> Path:
         try:
             req = urllib.request.Request(url, headers={"User-Agent": "rc-travel-pixel-map-gen/1.0"})
             with urllib.request.urlopen(req, timeout=20) as resp:
-                data = resp.read()
+                data = resp.read(50 * 1024 * 1024 + 1)
+            if len(data) > 50 * 1024 * 1024:
+                raise RuntimeError(f"Response too large for {url}")
             if len(data) < 200:
                 raise RuntimeError(f"Suspiciously small response ({len(data)} bytes) for {url}")
             tmp = dest.with_suffix(dest.suffix + ".tmp")
@@ -347,7 +349,7 @@ def collect_regions(ne_path: Path):
         if iso == "CA":
             code = p.get("postal") or iso2.replace("CA-", "")
             ca.append({
-                "id": f"ca-{code.lower()}",
+                "id": f"ca-{safe_slug(code)}",
                 "code": f"CA-{code}",
                 "country": "CA",
                 "name": name,
@@ -357,7 +359,7 @@ def collect_regions(ne_path: Path):
         elif iso == "US":
             code = p.get("postal") or iso2.replace("US-", "")
             us.append({
-                "id": f"us-{code.lower()}",
+                "id": f"us-{safe_slug(code)}",
                 "code": code,
                 "country": "US",
                 "name": name,
@@ -393,7 +395,7 @@ def collect_regions(ne_path: Path):
             display_name = "Ciudad de México (CDMX)" if code == "DIF" else name
             mx_code = "MX-CDMX" if code == "DIF" else f"MX-{code}"
             mx.append({
-                "id": f"mx-{'cdmx' if code == 'DIF' else code.lower()}",
+                "id": f"mx-{'cdmx' if code == 'DIF' else safe_slug(code)}",
                 "code": mx_code,
                 "country": "MX",
                 "name": display_name,
@@ -534,10 +536,13 @@ def main():
             cache_dir, r["geoms"], b[0], b[1], b[2], b[3],
             max_dim=args.size, pad_frac=pad, palette_colors=64, wrap360=wrap360,
         )
-        folder = r["country"].lower()
-        rel = f"{folder}/{r['id']}.png"
-        img.save(out_dir / rel, format="PNG", optimize=True)
-        size_kb = round((out_dir / rel).stat().st_size / 1024, 1)
+        folder = safe_slug(r["country"])
+        rel = f"{folder}/{safe_slug(r['id'])}.png"
+        dest_png = (out_dir / rel).resolve()
+        if not dest_png.is_relative_to(out_dir.resolve()):
+            raise RuntimeError(f"Refusing to write outside out_dir: {dest_png}")
+        img.save(dest_png, format="PNG", optimize=True)
+        size_kb = round(dest_png.stat().st_size / 1024, 1)
         manifest["regions"].append({
             "id": r["id"],
             "code": r["code"],

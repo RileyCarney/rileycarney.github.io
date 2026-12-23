@@ -789,14 +789,17 @@
         if (decryptedSentinel !== DATA_VAULT_SENTINEL) {
           throw new Error('Incorrect vault passphrase.');
         }
+        let newKey = null;
         try {
           const newSalt = RCCrypto.randomBytes(16);
           const params = { m: DATA_VAULT_ARGON2_PARAMS.m, t: DATA_VAULT_ARGON2_PARAMS.t, p: DATA_VAULT_ARGON2_PARAMS.p, v: 19 };
-          const newKey = await this._deriveArgon2Async(passphrase, newSalt, params);
+          newKey = await this._deriveArgon2Async(passphrase, newSalt, params);
           this._reencryptThoughtsAndUpgrade(legacyKey, newKey, newSalt, params);
           legacyKey.fill(0);
           this._dataKey = newKey;
+          newKey = null;
         } catch (_e) {
+          if (newKey) newKey.fill(0);
           this._dataKey = legacyKey;
         }
         return this.getDataVaultStatus();
@@ -1354,7 +1357,7 @@
       return {
         encryption: {
           enabled: true,
-          algorithm: 'AES-256-GCM (PBKDF2-HMAC-SHA256)',
+          algorithm: 'AES-256-GCM (' + (this.getDataVaultStatus().kdf || 'Argon2id') + ')',
           key_id: this._keys.issuerKeyId
         },
         folders: sortedFolders.map(f => ({

@@ -615,14 +615,29 @@
         }
       }
 
+      const prevData = this.storage.getJson(STORAGE_KEYS.DATA, null);
+      const prevVault = this.storage.getJson(STORAGE_KEYS.VAULT, null);
+      const prevSettings = this.storage.getJson(STORAGE_KEYS.SETTINGS, null);
+      try {
+        this.storage.setJson(STORAGE_KEYS.DATA, {
+          encrypted: false,
+          folders: payload.folders,
+          todos: payload.todos
+        });
+        this.storage.remove(STORAGE_KEYS.VAULT);
+        this.storage.setJson(STORAGE_KEYS.SETTINGS, { encryption_enabled: false });
+      } catch (err) {
+        try {
+          if (prevData !== null) this.storage.setJson(STORAGE_KEYS.DATA, prevData);
+          else this.storage.remove(STORAGE_KEYS.DATA);
+          if (prevVault !== null) this.storage.setJson(STORAGE_KEYS.VAULT, prevVault);
+          else this.storage.remove(STORAGE_KEYS.VAULT);
+          if (prevSettings !== null) this.storage.setJson(STORAGE_KEYS.SETTINGS, prevSettings);
+          else this.storage.remove(STORAGE_KEYS.SETTINGS);
+        } catch (_restoreErr) { /* best effort rollback */ }
+        throw err;
+      }
       this._clearKeys();
-      this.storage.setJson(STORAGE_KEYS.DATA, {
-        encrypted: false,
-        folders: payload.folders,
-        todos: payload.todos
-      });
-      this.storage.remove(STORAGE_KEYS.VAULT);
-      this.storage.setJson(STORAGE_KEYS.SETTINGS, { encryption_enabled: false });
       return this.getStatus();
     }
 
@@ -656,7 +671,12 @@
           kdfOptions || { workerUrl: KDF_WORKER_URL }
         );
         try {
-          const decryptedSentinel = RCCrypto.decryptText(key, vault.verifier);
+          let decryptedSentinel;
+          try {
+            decryptedSentinel = RCCrypto.decryptText(key, vault.verifier);
+          } catch (_e) {
+            throw new Error('Incorrect password.');
+          }
           if (decryptedSentinel !== DATA_VAULT_SENTINEL) {
             throw new Error('Incorrect password.');
           }
@@ -672,14 +692,29 @@
         }
       }
 
+      const prevData = this.storage.getJson(STORAGE_KEYS.DATA, null);
+      const prevVault = this.storage.getJson(STORAGE_KEYS.VAULT, null);
+      const prevSettings = this.storage.getJson(STORAGE_KEYS.SETTINGS, null);
+      try {
+        this.storage.setJson(STORAGE_KEYS.DATA, {
+          encrypted: false,
+          folders: payload.folders,
+          todos: payload.todos
+        });
+        this.storage.remove(STORAGE_KEYS.VAULT);
+        this.storage.setJson(STORAGE_KEYS.SETTINGS, { encryption_enabled: false });
+      } catch (err) {
+        try {
+          if (prevData !== null) this.storage.setJson(STORAGE_KEYS.DATA, prevData);
+          else this.storage.remove(STORAGE_KEYS.DATA);
+          if (prevVault !== null) this.storage.setJson(STORAGE_KEYS.VAULT, prevVault);
+          else this.storage.remove(STORAGE_KEYS.VAULT);
+          if (prevSettings !== null) this.storage.setJson(STORAGE_KEYS.SETTINGS, prevSettings);
+          else this.storage.remove(STORAGE_KEYS.SETTINGS);
+        } catch (_restoreErr) { /* best effort rollback */ }
+        throw err;
+      }
       this._clearKeys();
-      this.storage.setJson(STORAGE_KEYS.DATA, {
-        encrypted: false,
-        folders: payload.folders,
-        todos: payload.todos
-      });
-      this.storage.remove(STORAGE_KEYS.VAULT);
-      this.storage.setJson(STORAGE_KEYS.SETTINGS, { encryption_enabled: false });
       return this.getStatus();
     }
 
@@ -770,7 +805,12 @@
           kdfOptions || { workerUrl: KDF_WORKER_URL }
         );
         try {
-          const decryptedSentinel = RCCrypto.decryptText(currentKey, vault.verifier);
+          let decryptedSentinel;
+          try {
+            decryptedSentinel = RCCrypto.decryptText(currentKey, vault.verifier);
+          } catch (_e) {
+            throw new Error('Incorrect password.');
+          }
           if (decryptedSentinel !== DATA_VAULT_SENTINEL) {
             throw new Error('Incorrect password.');
           }

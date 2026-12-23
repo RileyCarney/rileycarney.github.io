@@ -173,6 +173,7 @@
         throw err;
       }
     })();
+    writePromise.catch(function () { /* handled via await below */ });
 
     const chunks = [];
     let total = 0;
@@ -312,8 +313,7 @@
       }
 
       const unixType = (extAttr >>> 16) & 0o170000;
-      const madeByHost = (versionMadeBy >>> 8) & 0xff;
-      const isSymlink = unixType === 0o120000 && (madeByHost === 3 || madeByHost === 19 || unixType !== 0);
+      const isSymlink = unixType === 0o120000;
       if (isSymlink) {
         throw new Error('Symbolic links are not allowed in ZIP archives: ' + name);
       }
@@ -608,6 +608,12 @@
         report.skipped.push({ path: f.relPath, reason: 'Unsupported extension' + (ext ? ' (' + ext + ')' : '') });
         continue;
       }
+      const lowerRel = f.relPath.toLowerCase();
+      if (acceptedByLower.has(lowerRel)) {
+        report.rejected.push({ path: f.relPath, reason: 'Duplicate or case-colliding file path' });
+        report.errors.push('Duplicate or case-colliding file path: ' + f.relPath);
+        continue;
+      }
       const mime = MIME_TYPES[ext];
       const sizeBytes = f.bytes.byteLength;
       const item = {
@@ -617,7 +623,7 @@
         bytes: f.bytes
       };
       report.accepted.push(item);
-      acceptedByLower.set(f.relPath.toLowerCase(), item);
+      acceptedByLower.set(lowerRel, item);
       report.totalBytes += sizeBytes;
     }
 
@@ -767,17 +773,30 @@
         const appsStore = tx.objectStore(STORE_APPS);
         const filesStore = tx.objectStore(STORE_FILES);
 
-        deleteSlugFilesInTx(filesStore, record.slug)
-          .then(function () {
+        const idx = filesStore.index('by_slug');
+        const range = IDBKeyRange.only(record.slug);
+        const req = idx.openCursor(range);
+        req.onsuccess = function () {
+          const cursor = req.result;
+          if (cursor) {
+            cursor.delete();
+            cursor.continue();
+            return;
+          }
+          try {
             appsStore.put(record);
             for (let i = 0; i < fileRows.length; i++) {
               filesStore.put(fileRows[i]);
             }
-          })
-          .catch(function (err) {
+          } catch (err) {
             try { tx.abort(); } catch (_ignore) { /* ignore */ }
             reject(err);
-          });
+          }
+        };
+        req.onerror = function () {
+          try { tx.abort(); } catch (_ignore) { /* ignore */ }
+          reject(req.error || new Error('Failed to clear old files.'));
+        };
 
         tx.oncomplete = function () { resolve(); };
         tx.onerror = function () { reject(tx.error || new Error('Failed to store installed app.')); };

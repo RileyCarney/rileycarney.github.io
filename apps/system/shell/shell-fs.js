@@ -142,6 +142,7 @@
         }
 
         const fileName = parts[parts.length - 1];
+        if (!fileName || fileName === '.' || fileName === '..') return;
         const fullPath = '/' + clean;
         if (!fsDirs.has(parent)) fsDirs.set(parent, new Set());
         fsDirs.get(parent).add(fileName);
@@ -252,7 +253,7 @@
         }
         if (Array.isArray(data.files)) {
           data.files.forEach(function (f) {
-            if (f && typeof f.path === 'string' && typeof f.content === 'string') {
+            if (f && typeof f.path === 'string' && f.path.charAt(0) === '/' && typeof f.content === 'string') {
               const name = f.name || baseNameOf(f.path);
               overlayFiles.set(f.path, {
                 path: f.path,

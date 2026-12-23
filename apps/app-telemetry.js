@@ -206,6 +206,8 @@
     const data = e && e.data;
     if (!data || data.type !== 'carnsi:external-close') return;
     if (e.source !== window.opener) return;
+    const isOpaque = window.location.protocol === 'file:' || !window.location.origin || window.location.origin === 'null';
+    if (!isOpaque && e.origin !== window.location.origin) return;
     try {
       window.close();
     } catch (_err) {

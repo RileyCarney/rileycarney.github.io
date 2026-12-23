@@ -91,10 +91,9 @@ export class PinballRenderer {
 
     // Draw slingshot filled triangles
     for (const sl of table.slings) {
-      const isLeft = sl.x1 < 182;
       const cornerX = sl.x1;
       const cornerY = 622;
-      fctx.fillStyle = isLeft ? 'rgba(30, 18, 48, 0.85)' : 'rgba(30, 18, 48, 0.85)';
+      fctx.fillStyle = 'rgba(30, 18, 48, 0.85)';
       fctx.strokeStyle = table.theme.sling;
       fctx.lineWidth = 2.5;
       fctx.beginPath();

@@ -193,6 +193,7 @@
       const keys = Object.keys(val);
       for (let i = 0; i < keys.length; i++) {
         const k = keys[i];
+        if (k === '__proto__' || k === 'constructor' || k === 'prototype') continue;
         out[k] = decodeValueAfterDecryption(val[k], cryptoHandle, storeName, recordKey + '.' + k);
       }
       return out;
@@ -231,6 +232,9 @@
 
   function setDotPath(obj, dotPath, value) {
     const parts = dotPath.split('.');
+    for (let i = 0; i < parts.length; i++) {
+      if (parts[i] === '__proto__' || parts[i] === 'constructor' || parts[i] === 'prototype') return;
+    }
     let cur = obj;
     for (let i = 0; i < parts.length - 1; i++) {
       if (!cur[parts[i]] || typeof cur[parts[i]] !== 'object') cur[parts[i]] = {};
@@ -806,6 +810,7 @@
     let importedDbs = 0;
 
     for (const logicalKey of Object.keys(lsData)) {
+      if (!RCProtectedApps.isManagedStorageKey(logicalKey)) continue;
       const val = lsData[logicalKey];
       if (typeof val !== 'string') continue;
       _rawStorage.setItem(namespacedLsKey(userId, logicalKey), val);
@@ -814,8 +819,10 @@
 
     if (nativeIdbOpen) {
       for (const logicalDb of Object.keys(idbData)) {
+        if (!RCProtectedApps.isManagedDbName(logicalDb)) continue;
         const dump = idbData[logicalDb];
         if (!dump || !Array.isArray(dump.stores)) continue;
+        const dbVersion = (Number.isInteger(dump.version) && dump.version >= 1) ? dump.version : 1;
         const nsDb = namespacedDbName(userId, logicalDb);
         if (nativeIdbDelete) {
           await new Promise(function (resolve) {
@@ -824,16 +831,18 @@
           });
         }
         const db = await new Promise(function (resolve, reject) {
-          const req = nativeIdbOpen(nsDb, dump.version || 1);
+          const req = nativeIdbOpen(nsDb, dbVersion);
           req.onupgradeneeded = function () {
             const d = req.result;
             for (const s of dump.stores) {
+              if (!s || !s.schema || typeof s.schema.name !== 'string' || !s.schema.name) continue;
               if (!d.objectStoreNames.contains(s.schema.name)) {
                 const os = d.createObjectStore(s.schema.name, {
                   keyPath: s.schema.keyPath || undefined,
                   autoIncrement: Boolean(s.schema.autoIncrement)
                 });
                 for (const ix of (s.schema.indexes || [])) {
+                  if (!ix || typeof ix.name !== 'string' || !ix.name) continue;
                   os.createIndex(ix.name, ix.keyPath, { unique: ix.unique, multiEntry: ix.multiEntry });
                 }
               }
@@ -844,6 +853,7 @@
         });
         try {
           for (const s of dump.stores) {
+            if (!s || !s.schema || typeof s.schema.name !== 'string' || !s.schema.name) continue;
             await new Promise(function (resolve, reject) {
               const tx = db.transaction(s.schema.name, 'readwrite');
               const os = tx.objectStore(s.schema.name);

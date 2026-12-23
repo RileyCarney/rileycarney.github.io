@@ -27,6 +27,7 @@
     if (dbPromise) return dbPromise;
     dbPromise = new Promise((resolve, reject) => {
       if (typeof indexedDB === 'undefined') {
+        dbPromise = null;
         reject(new Error('IndexedDB is not supported in this browser.'));
         return;
       }
@@ -49,7 +50,10 @@
         }
       };
       req.onsuccess = () => resolve(req.result);
-      req.onerror = () => reject(req.error || new Error('Failed to open IndexedDB.'));
+      req.onerror = () => {
+        dbPromise = null;
+        reject(req.error || new Error('Failed to open IndexedDB.'));
+      };
     });
     return dbPromise;
   }
@@ -266,6 +270,9 @@
     const allItems = await reqToPromise(itemsStore.getAll());
     const affected = allItems.filter((it) => it.returnTypeId === id);
     if (affected.length > 0) {
+      if (!allTypes.some((t) => t.id === reassignToId)) {
+        throw new Error('Target return type not found.');
+      }
       const updatedItems = IO.planReassignOnTypeDelete(affected, id, reassignToId);
       for (const it of updatedItems) {
         itemsStore.put(it);
@@ -419,6 +426,8 @@
     let maxAllocated = 0;
     let itemsAdded = 0;
     const seenUids = new Set();
+    const seenIds = new Set();
+    const pendingItems = [];
     for (const it of (incoming.items || [])) {
       const uid = typeof it.uid === 'string' && it.uid.trim() ? it.uid.trim() : IO.generateUid();
       if (seenUids.has(uid)) continue;
@@ -441,8 +450,18 @@
         orderId: oid && validOrderIds.has(oid) ? oid : null,
         createdAt: typeof it.createdAt === 'number' ? it.createdAt : Date.now()
       };
-      if (typeof it.id === 'number' && Number.isInteger(it.id) && it.id > 0) {
+      if (typeof it.id === 'number' && Number.isInteger(it.id) && it.id > 0 && !seenIds.has(it.id)) {
         record.id = it.id;
+        seenIds.add(it.id);
+      }
+      pendingItems.push(record);
+    }
+    // Insert records with explicit IDs first so auto-increment IDs never collide with them
+    pendingItems.sort((a, b) => (a.id !== undefined ? 0 : 1) - (b.id !== undefined ? 0 : 1));
+    for (const record of pendingItems) {
+      if (record.id !== undefined) {
+        maxAllocated = Math.max(maxAllocated, record.id);
+      }
       }
       const assignedId = await reqToPromise(itemsStore.add(record));
       if (assignedId > maxAllocated) maxAllocated = assignedId;
