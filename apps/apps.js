@@ -989,7 +989,7 @@
               scriptCount: null,
               branch: null,
               source: 'INSTALLED',
-              sourceDetail: 'Installed (.zip / IndexedDB)',
+              sourceDetail: 'Installed (.zip / .html / IndexedDB)',
               iconPath: rec.iconPath || null,
               installedAt: rec.installedAt || 0
             });

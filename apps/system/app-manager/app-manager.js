@@ -1,6 +1,6 @@
 /* ==========================================================================
    apps/system/app-manager/app-manager.js — Built-in Manager UI
-   Install, inspect, launch, uninstall .zip applications, and manage
+   Install, inspect, launch, uninstall .zip / .html applications, and manage
    encrypted user profiles (Export / Recovery / Import).
    ========================================================================== */
 (function (root) {
@@ -51,7 +51,7 @@
 
     [
       { id: 'installed', label: 'Installed' },
-      { id: 'install', label: 'Install (.zip)' },
+      { id: 'install', label: 'Install (.zip / .html)' },
       { id: 'storage', label: 'Storage' },
       { id: 'profile', label: 'Profile' }
     ].forEach(function (def) {
@@ -319,19 +319,19 @@
     }
 
     /* ------------------------------------------------------------------------
-       Tab 2: Install (.zip)
+       Tab 2: Install (.zip / .html)
        ------------------------------------------------------------------------ */
 
     const dropzone = el('div', 'am-dropzone');
     dropzone.setAttribute('tabindex', '0');
     dropzone.setAttribute('role', 'button');
-    dropzone.setAttribute('aria-label', 'Drop a .zip application file here or click to choose one');
+    dropzone.setAttribute('aria-label', 'Drop a .zip or .html application file here or click to choose one');
 
-    const dzTitle = el('div', 'am-dropzone-title', 'Drop a .zip application package here');
+    const dzTitle = el('div', 'am-dropzone-title', 'Drop a .zip or .html application here');
     const dzHintLines = [
-      'Required Layout: <app-name>/index.html',
-      'Allowed file extensions: .js, .html, .xml, .css, .txt, .svg, .png, .json, .jpg',
-      'Max File Size: 25 MB .zip, or 50 MB uncompressed',
+      'Required Layout (.zip): <app-name>/index.html (or a single .html file)',
+      'Allowed file extensions (.zip): .js, .html, .xml, .css, .txt, .svg, .png, .json, .jpg',
+      'Max File Size: 25 MB .zip, or 50 MB uncompressed / .html',
       'Max Files: 1,000'
     ].map(function (line) {
       return el('div', 'am-dropzone-hint mono', line);
@@ -343,11 +343,11 @@
 
     const fileInput = document.createElement('input');
     fileInput.type = 'file';
-    fileInput.accept = '.zip,application/zip';
+    fileInput.accept = '.zip,.html,application/zip,text/html';
     fileInput.className = 'am-file-input';
     fileInput.hidden = true;
 
-    const chooseBtn = el('button', 'retro-btn', 'Choose .zip File...');
+    const chooseBtn = el('button', 'retro-btn', 'Choose File (.zip / .html)...');
     chooseBtn.type = 'button';
     chooseBtn.addEventListener('click', function (e) {
       e.stopPropagation();
@@ -518,38 +518,49 @@
       reportContainer.appendChild(actions);
     }
 
-    async function handleZipFile(file) {
+    async function handleImportFile(file) {
       if (!file || inspecting) return;
       if (!root.AppStore) {
         setBanner('AppStore module is not loaded.', 'error');
         return;
       }
-      if (!/\.zip$/i.test(file.name || '')) {
+      const fileName = file.name || '';
+      const isZip = /\.zip$/i.test(fileName);
+      const isHtml = /\.html$/i.test(fileName);
+      if (!isZip && !isHtml) {
         clearReport();
-        setBanner('Please select a .zip archive file.', 'error');
+        setBanner('Please select a .zip archive or .html file.', 'error');
         return;
       }
 
       inspecting = true;
-      setBanner('Inspecting "' + file.name + '"...', 'info');
+      setBanner('Inspecting "' + fileName + '"...', 'info');
       reportContainer.hidden = true;
       reportContainer.textContent = '';
 
       try {
         const installedApps = getApps().filter(function (a) { return a.source === 'INSTALLED'; });
         const installedSlugs = installedApps.map(function (a) { return a.slug; });
-        const report = await root.AppStore.inspectZip(file, {
+        const inspectOpts = {
           builtinSlugs: getBuiltinSlugs(),
-          installedSlugs: installedSlugs
-        });
+          installedSlugs: installedSlugs,
+          fileName: fileName
+        };
+        const report = isHtml
+          ? await root.AppStore.inspectHtml(file, inspectOpts)
+          : await root.AppStore.inspectZip(file, inspectOpts);
         if (destroyed) return;
         currentInspection = report;
         setBanner('', 'info');
-        renderInspectionReport(report, file.name);
+        renderInspectionReport(report, fileName);
       } catch (err) {
         if (destroyed) return;
         currentInspection = null;
-        setBanner('Could not read archive: ' + (err && err.message ? err.message : String(err)), 'error');
+        setBanner(
+          (isHtml ? 'Could not read HTML file: ' : 'Could not read archive: ') +
+          (err && err.message ? err.message : String(err)),
+          'error'
+        );
       } finally {
         inspecting = false;
       }
@@ -557,7 +568,7 @@
 
     fileInput.addEventListener('change', function () {
       const f = fileInput.files && fileInput.files[0];
-      if (f) handleZipFile(f);
+      if (f) handleImportFile(f);
     });
 
     dropzone.addEventListener('click', function () {
@@ -592,7 +603,7 @@
     dropzone.addEventListener('drop', function (e) {
       const dt = e.dataTransfer;
       const f = dt && dt.files && dt.files[0];
-      if (f) handleZipFile(f);
+      if (f) handleImportFile(f);
     });
 
     /* ------------------------------------------------------------------------

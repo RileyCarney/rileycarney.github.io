@@ -1,5 +1,5 @@
 /* ==========================================================================
-   apps/app-store.js — Zip-Installable App Parser, Validator & IndexedDB Store
+   apps/app-store.js — Zip/HTML-Installable App Parser, Validator & IndexedDB Store
    Zero external dependencies. Works in browser (window.AppStore) and Node.js.
    ========================================================================== */
 (function (root, factory) {
@@ -479,18 +479,22 @@
      ZIP Inspection & Validation
      -------------------------------------------------------------------------- */
 
-  async function readInputBytes(fileOrBuffer) {
-    if (fileOrBuffer && typeof fileOrBuffer.arrayBuffer === 'function') {
-      if (typeof fileOrBuffer.size === 'number' && fileOrBuffer.size > MAX_ZIP_BYTES) {
-        throw new Error('ZIP file exceeds maximum size of ' + Math.round(MAX_ZIP_BYTES / (1024 * 1024)) + ' MB.');
-      }
-      const ab = await fileOrBuffer.arrayBuffer();
-      return new Uint8Array(ab);
+  function slugFromHtmlFilename(fileName) {
+    const raw = String(fileName || '');
+    const slashIdx = Math.max(raw.lastIndexOf('/'), raw.lastIndexOf('\\'));
+    let base = slashIdx >= 0 ? raw.slice(slashIdx + 1) : raw;
+    base = base.replace(/\.html$/i, '').trim().toLowerCase();
+    base = base
+      .replace(/[^a-z0-9._-]+/g, '-')
+      .replace(/\.{2,}/g, '.')
+      .replace(/^[._-]+|[._-]+$/g, '');
+    if (base.length > 64) {
+      base = base.slice(0, 64).replace(/[._-]+$/g, '');
     }
-    return toUint8Array(fileOrBuffer);
+    return base;
   }
 
-  async function inspectZip(fileOrBuffer, options) {
+  function buildSlugSets(options) {
     const opts = options || {};
     const builtinSet = new Set(Array.from(RESERVED_SLUGS));
     if (Array.isArray(opts.builtinSlugs)) {
@@ -513,6 +517,108 @@
         if (s) installedSet.add(String(s).toLowerCase());
       });
     }
+
+    return { builtinSet: builtinSet, installedSet: installedSet };
+  }
+
+  async function readInputBytes(fileOrBuffer, maxBytes, label) {
+    const limit = typeof maxBytes === 'number' ? maxBytes : MAX_ZIP_BYTES;
+    const kind = label || 'ZIP file';
+    if (fileOrBuffer && typeof fileOrBuffer.arrayBuffer === 'function') {
+      if (typeof fileOrBuffer.size === 'number' && fileOrBuffer.size > limit) {
+        throw new Error(kind + ' exceeds maximum size of ' + Math.round(limit / (1024 * 1024)) + ' MB.');
+      }
+      const ab = await fileOrBuffer.arrayBuffer();
+      return new Uint8Array(ab);
+    }
+    return toUint8Array(fileOrBuffer);
+  }
+
+  async function inspectHtml(fileOrBuffer, options) {
+    const opts = options || {};
+    const sets = buildSlugSets(opts);
+    const builtinSet = sets.builtinSet;
+    const installedSet = sets.installedSet;
+
+    const fileName = opts.fileName || (fileOrBuffer && typeof fileOrBuffer.name === 'string' ? fileOrBuffer.name : '');
+    const rawSlug = opts.slug !== undefined && opts.slug !== null
+      ? String(opts.slug).trim()
+      : slugFromHtmlFilename(fileName);
+
+    const report = {
+      ok: false,
+      errors: [],
+      slug: '',
+      name: '',
+      version: '1.0.0',
+      description: '',
+      tags: [],
+      totalBytes: 0,
+      fileCount: 0,
+      entry: 'index.html',
+      iconPath: null,
+      alreadyInstalled: false,
+      accepted: [],
+      skipped: [],
+      rejected: []
+    };
+
+    let bytes;
+    try {
+      bytes = await readInputBytes(fileOrBuffer, MAX_UNCOMPRESSED_BYTES, 'HTML file');
+    } catch (err) {
+      report.errors.push(err && err.message ? err.message : String(err));
+      return report;
+    }
+
+    if (bytes.byteLength === 0) {
+      report.errors.push('HTML file is empty.');
+      return report;
+    }
+    if (bytes.byteLength > MAX_UNCOMPRESSED_BYTES) {
+      report.errors.push('HTML file exceeds maximum size of ' + Math.round(MAX_UNCOMPRESSED_BYTES / (1024 * 1024)) + ' MB.');
+      return report;
+    }
+
+    report.slug = rawSlug;
+    if (!isSafeSlug(rawSlug)) {
+      report.errors.push(
+        'Invalid app name derived from "' + (fileName || rawSlug) +
+        '". Rename the .html file using 1-64 alphanumeric characters, dashes, dots, or underscores.'
+      );
+    } else if (builtinSet.has(rawSlug.toLowerCase())) {
+      report.errors.push('Slug "' + rawSlug + '" collides with a built-in or reserved application and cannot be overwritten.');
+    } else if (installedSet.has(rawSlug.toLowerCase())) {
+      report.alreadyInstalled = true;
+    }
+
+    const item = {
+      path: 'index.html',
+      mime: MIME_TYPES['.html'],
+      sizeBytes: bytes.byteLength,
+      bytes: bytes
+    };
+    report.accepted.push(item);
+    report.totalBytes = bytes.byteLength;
+    report.fileCount = 1;
+
+    const decoder = new TextDecoder('utf-8');
+    const htmlText = decoder.decode(bytes);
+    const htmlMeta = extractHtmlMeta(htmlText, report.slug);
+
+    report.name = htmlMeta.name || slugToTitle(report.slug);
+    report.version = '1.0.0';
+    report.description = htmlMeta.description || 'Installed HTML application (1 file).';
+    report.tags = htmlMeta.tags;
+    report.ok = report.errors.length === 0 && Boolean(report.slug);
+
+    return report;
+  }
+
+  async function inspectZip(fileOrBuffer, options) {
+    const sets = buildSlugSets(options);
+    const builtinSet = sets.builtinSet;
+    const installedSet = sets.installedSet;
 
     const report = {
       ok: false,
@@ -809,6 +915,23 @@
     return record;
   }
 
+  async function installFromHtml(file, options) {
+    const opts = Object.assign({}, options);
+    if (!opts.installedSlugs && typeof indexedDB !== 'undefined') {
+      try {
+        const existing = await list();
+        opts.installedSlugs = existing.map(function (a) { return a.slug; });
+      } catch (_ignore) {
+        // Proceed without existing list
+      }
+    }
+    const inspection = await inspectHtml(file, opts);
+    if (!inspection.ok) {
+      throw new Error(inspection.errors.join(' '));
+    }
+    return installFromInspection(inspection);
+  }
+
   async function installFromZip(file, options) {
     const opts = Object.assign({}, options);
     if (!opts.installedSlugs && typeof indexedDB !== 'undefined') {
@@ -963,10 +1086,13 @@
     slugFromInstalledUrl: slugFromInstalledUrl,
     makeInstalledUrl: makeInstalledUrl,
     isSafeSlug: isSafeSlug,
+    slugFromHtmlFilename: slugFromHtmlFilename,
     crc32: crc32,
     parseZipBuffer: parseZipBuffer,
+    inspectHtml: inspectHtml,
     inspectZip: inspectZip,
     installFromInspection: installFromInspection,
+    installFromHtml: installFromHtml,
     installFromZip: installFromZip,
     list: list,
     getApp: getApp,
