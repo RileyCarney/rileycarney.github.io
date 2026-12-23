@@ -214,6 +214,9 @@
         if (countdownTimer) { clearInterval(countdownTimer); countdownTimer = null; }
         if (untrap) untrap();
         shell.backdrop.remove();
+        if (isStartup && !document.querySelector('.rc-auth-backdrop.is-fullscreen')) {
+          document.body.classList.remove('rc-auth-screen-open');
+        }
         if (prevFocus && typeof prevFocus.focus === 'function') {
           try { prevFocus.focus(); } catch (_e) { /* ignore */ }
         }
@@ -224,6 +227,10 @@
         ? 'Sign In'
         : ('Sign In Required — ' + appTitle);
       const shell = buildAuthShell(defaultTitle, dismissible, function () { cleanup(false); });
+      if (isStartup) {
+        shell.backdrop.classList.add('is-fullscreen');
+        document.body.classList.add('rc-auth-screen-open');
+      }
       const untrap = attachFocusTrap(shell.backdrop, shell.win, dismissible ? function () { cleanup(false); } : null);
 
       async function afterAuth(user, createdPassword) {
