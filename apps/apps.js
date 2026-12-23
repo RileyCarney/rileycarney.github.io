@@ -9421,7 +9421,7 @@
     win.className = 'retro-win';
 
     const header = document.createElement('header');
-    header.className = 'retro-titlebar';
+    header.className = 'retro-titlebar is-draggable-titlebar';
 
     const left = document.createElement('div');
     left.className = 'retro-titlebar-left';
@@ -9482,6 +9482,51 @@
     frame.appendChild(win);
     backdrop.appendChild(frame);
 
+    let dragState = null;
+
+    const endDrag = function (e) {
+      if (!dragState || e.pointerId !== dragState.pointerId) return;
+      document.body.classList.remove('is-window-interacting');
+      header.classList.remove('is-dragging');
+      if (header.hasPointerCapture(e.pointerId)) {
+        header.releasePointerCapture(e.pointerId);
+      }
+      dragState = null;
+    };
+
+    header.addEventListener('pointerdown', function (e) {
+      if (e.button !== 0 && e.pointerType === 'mouse') return;
+      if (e.target.closest('.win-ctrl-btn, button, a')) return;
+      const rect = frame.getBoundingClientRect();
+      frame.classList.add('is-floating');
+      frame.style.left = rect.left + 'px';
+      frame.style.top = rect.top + 'px';
+      frame.style.width = rect.width + 'px';
+      document.body.classList.add('is-window-interacting');
+      header.classList.add('is-dragging');
+      header.setPointerCapture(e.pointerId);
+      dragState = {
+        pointerId: e.pointerId,
+        offsetX: e.clientX - rect.left,
+        offsetY: e.clientY - rect.top,
+        width: rect.width
+      };
+    });
+
+    header.addEventListener('pointermove', function (e) {
+      if (!dragState || e.pointerId !== dragState.pointerId) return;
+      const minLeft = Math.min(8, -(dragState.width - 120));
+      const maxLeft = Math.max(8, window.innerWidth - 120);
+      const maxTop = Math.max(4, window.innerHeight - 68);
+      const nextLeft = Math.min(Math.max(minLeft, e.clientX - dragState.offsetX), maxLeft);
+      const nextTop = Math.min(Math.max(4, e.clientY - dragState.offsetY), maxTop);
+      frame.style.left = nextLeft + 'px';
+      frame.style.top = nextTop + 'px';
+    });
+
+    header.addEventListener('pointerup', endDrag);
+    header.addEventListener('pointercancel', endDrag);
+
     const onKeyDown = function (e) {
       if (e.key === 'Escape') {
         e.stopPropagation();
@@ -9490,6 +9535,14 @@
     };
 
     const closePopup = function () {
+      if (dragState) {
+        document.body.classList.remove('is-window-interacting');
+        header.classList.remove('is-dragging');
+        if (header.hasPointerCapture(dragState.pointerId)) {
+          header.releasePointerCapture(dragState.pointerId);
+        }
+        dragState = null;
+      }
       document.removeEventListener('keydown', onKeyDown, true);
       backdrop.remove();
       if (triggerEl && typeof triggerEl.focus === 'function') triggerEl.focus();
