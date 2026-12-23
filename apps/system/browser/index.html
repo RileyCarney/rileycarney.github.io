@@ -814,6 +814,79 @@
 		const cliHelpBody = document.getElementById("cli-help-body");
 		const cliHelpCloseBtn = document.getElementById("cli-help-close-btn");
 		const CLI_MODE = document.documentElement.classList.contains("cli-mode");
+
+		const VM_HELP_COMMANDS = {
+			"v86-linux": [
+				{
+					title: "Navigation & Files",
+					items: [
+						["ls [-la] [path]", "List directory contents"],
+						["cd [path]", "Change directory (/, .., ~)"],
+						["pwd", "Print current working directory"],
+						["cp <src> <dst>", "Copy files or directories"],
+						["mv <src> <dst>", "Move or rename files"],
+						["rm [-rf] <path>", "Remove files or directories"],
+						["mkdir [-p] <dir>", "Create directory"],
+						["rmdir <dir>", "Remove empty directory"],
+						["touch <file>", "Create empty file or update timestamp"],
+						["find [path] -name X", "Search for files by name"],
+					],
+				},
+				{
+					title: "Viewing & Editing",
+					items: [
+						["cat <file>", "Print file contents"],
+						["more / less <file>", "Page through a file"],
+						["head / tail [-n N]", "Show first or last N lines"],
+						["grep <pat> <file>", "Search lines matching a pattern"],
+						["vi <file>", "Edit a file with vi"],
+						["echo <text>", "Print text (use > to redirect)"],
+						["wc <file>", "Count lines, words, and bytes"],
+					],
+				},
+				{
+					title: "System & Processes",
+					items: [
+						["ps", "List running processes"],
+						["top", "Show live CPU and process usage"],
+						["kill <pid>", "Terminate a process by PID"],
+						["uname -a", "Print kernel and OS info"],
+						["dmesg", "Show kernel boot messages"],
+						["df -h", "Show filesystem disk usage"],
+						["free", "Show memory usage"],
+						["uptime", "Show system uptime and load"],
+						["date", "Display current system date/time"],
+						["whoami", "Print current user name"],
+					],
+				},
+				{
+					title: "Archives & Permissions",
+					items: [
+						["chmod <mode> <file>", "Change file permissions"],
+						["chown <user> <file>", "Change file owner"],
+						["tar -xf <archive>", "Extract tar archive"],
+						["gzip / gunzip <f>", "Compress or decompress .gz files"],
+					],
+				},
+				{
+					title: "Networking",
+					items: [
+						["ifconfig / ip addr", "Show network interfaces"],
+						["ping <host>", "Send ICMP echo requests"],
+						["wget <url>", "Download a file over HTTP"],
+						["netstat", "Show network connections"],
+					],
+				},
+				{
+					title: "VM Controls",
+					items: [
+						["help", "Show this list of commands"],
+						["clear", "Clear the terminal screen"],
+						["exit", "Save VM snapshot to DB and shut down"],
+					],
+				},
+			],
+		};
 		const vmParams = new URLSearchParams(window.location.search);
 		const CLI_VM_ID = vmParams.get("vmId") || "";
 		const rawVmDb = vmParams.get("vmDb") || "";
