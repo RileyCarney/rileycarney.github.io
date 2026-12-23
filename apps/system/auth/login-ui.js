@@ -458,7 +458,9 @@
           submitBtn.disabled = true;
           backBtn.disabled = true;
           status.className = 'rc-auth-status';
-          status.textContent = 'Logging in...';
+          status.textContent = prof.kdf === 'Argon2id'
+            ? 'Logging in...'
+            : 'Deriving key (PBKDF2 → upgrading to Argon2id)...';
           try {
             const user = await root.RCSession.login(prof.username, pw);
             pwInput.value = '';

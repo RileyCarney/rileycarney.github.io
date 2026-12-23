@@ -2314,13 +2314,29 @@
         svg.appendChild(createSvgEl('rect', { x: 4, y: 9, width: 7, height: 1, fill: 'var(--d-accent)' }));
         break;
       case 'rc-typing':
-        svg.appendChild(createSvgEl('rect', { x: 1, y: 4, width: 14, height: 8, fill: 'var(--d-border)' }));
-        svg.appendChild(createSvgEl('rect', { x: 2, y: 5, width: 12, height: 6, fill: 'var(--d-surface2)' }));
-        svg.appendChild(createSvgEl('rect', { x: 3, y: 6, width: 2, height: 1, fill: 'var(--d-text)' }));
-        svg.appendChild(createSvgEl('rect', { x: 6, y: 6, width: 2, height: 1, fill: 'var(--d-text)' }));
-        svg.appendChild(createSvgEl('rect', { x: 9, y: 6, width: 2, height: 1, fill: 'var(--d-text)' }));
-        svg.appendChild(createSvgEl('rect', { x: 12, y: 6, width: 1, height: 1, fill: 'var(--d-text)' }));
-        svg.appendChild(createSvgEl('rect', { x: 4, y: 9, width: 8, height: 1, fill: 'var(--d-accent)' }));
+        // Cable
+        svg.appendChild(createSvgEl('rect', { x: 7, y: 2, width: 3, height: 1, fill: 'var(--d-border)' }));
+        svg.appendChild(createSvgEl('rect', { x: 7, y: 3, width: 1, height: 1, fill: 'var(--d-border)' }));
+        // Outer chassis & inner bezel
+        svg.appendChild(createSvgEl('rect', { x: 0, y: 4, width: 16, height: 10, fill: 'var(--d-border)' }));
+        svg.appendChild(createSvgEl('rect', { x: 1, y: 5, width: 14, height: 8, fill: 'var(--d-surface2)' }));
+        // Top key row
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 6, width: 1, height: 1, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 6, width: 1, height: 1, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 6, y: 6, width: 1, height: 1, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 8, y: 6, width: 1, height: 1, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 10, y: 6, width: 1, height: 1, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 12, y: 6, width: 2, height: 1, fill: 'var(--d-text)' }));
+        // Middle key row (Tab/Caps + keys + Enter)
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 8, width: 2, height: 1, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 5, y: 8, width: 1, height: 1, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 7, y: 8, width: 1, height: 1, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 9, y: 8, width: 1, height: 1, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 11, y: 8, width: 3, height: 1, fill: 'var(--d-text)' }));
+        // Bottom row (modifiers + Spacebar)
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 10, width: 2, height: 2, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 5, y: 10, width: 6, height: 2, fill: 'var(--d-accent)' }));
+        svg.appendChild(createSvgEl('rect', { x: 12, y: 10, width: 2, height: 2, fill: 'var(--d-text)' }));
         break;
       case 'solitaire':
         svg.appendChild(createSvgEl('rect', { x: 2, y: 1, width: 12, height: 14, fill: 'var(--d-border)' }));
