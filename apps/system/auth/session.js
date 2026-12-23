@@ -1,7 +1,7 @@
 /* ==========================================================================
    apps/system/auth/session.js
-   In-memory session manager. Holds ML-KEM-512 ek/dk strictly inside a
-   private closure — never exposed on window, storage, or DOM.
+   In-memory session manager. Holds ML-KEM-768 ek/dk and HKDF pwBind strictly
+   inside a private closure — never exposed on window, storage, or DOM.
    Zeroes key buffers on lock, logout, or pagehide, and enforces idle lock.
    ========================================================================== */
 (function (root, factory) {
@@ -24,6 +24,8 @@
   const DEFAULT_IDLE_MINUTES = 15;
   let _ek = null;
   let _dk = null;
+  let _pwBind = null;
+  let _v4Context = null;
   let _profile = null;
   let _idleMinutes = DEFAULT_IDLE_MINUTES;
   let _idleTimer = null;
@@ -85,6 +87,8 @@
   function zeroKeys() {
     if (_dk) { _dk.fill(0); _dk = null; }
     if (_ek) { _ek.fill(0); _ek = null; }
+    if (_pwBind) { _pwBind.fill(0); _pwBind = null; }
+    _v4Context = null;
   }
 
   function isAuthenticated() {
@@ -111,29 +115,43 @@
     return function () { _listeners.delete(fn); };
   }
 
-  // Crypto operations closed over private _ek / _dk so raw keys never escape.
-  function makeCryptoHandle(userId) {
+  // Crypto operations closed over private _ek / _dk / _pwBind so raw keys never escape.
+  function makeCryptoHandle(userId, overrideKeys) {
+    const getEncKey = function () {
+      if (overrideKeys) {
+        return overrideKeys.pwBind
+          ? { ek: overrideKeys.ek, pwBind: overrideKeys.pwBind, v4Context: overrideKeys.v4Context }
+          : overrideKeys.ek;
+      }
+      if (!_ek) throw new Error('Session is locked.');
+      return _pwBind ? { ek: _ek, pwBind: _pwBind, v4Context: _v4Context } : _ek;
+    };
+    const getDecKey = function () {
+      if (overrideKeys) {
+        return overrideKeys.pwBind
+          ? { dk: overrideKeys.dk, pwBind: overrideKeys.pwBind, v4Context: overrideKeys.v4Context }
+          : overrideKeys.dk;
+      }
+      if (!_dk) throw new Error('Session is locked.');
+      return _pwBind ? { dk: _dk, pwBind: _pwBind, v4Context: _v4Context } : _dk;
+    };
     return {
       userId: userId,
       encrypt: function (store, key, plaintext) {
-        if (!_ek) throw new Error('Session is locked.');
         const aad = userId + '|' + store + '|' + key;
-        return RCVaultCore.encryptRecord(_ek, plaintext, aad);
+        return RCVaultCore.encryptRecord(getEncKey(), plaintext, aad);
       },
       decrypt: function (store, key, envelope, asBytes) {
-        if (!_dk) throw new Error('Session is locked.');
         const aad = userId + '|' + store + '|' + key;
-        return RCVaultCore.decryptRecord(_dk, envelope, aad, asBytes);
+        return RCVaultCore.decryptRecord(getDecKey(), envelope, aad, asBytes);
       },
       encryptChunked: function (store, key, bytes, chunkSize) {
-        if (!_ek) throw new Error('Session is locked.');
         const aad = userId + '|' + store + '|' + key;
-        return RCVaultCore.encryptChunkedBytes(_ek, bytes, aad, chunkSize);
+        return RCVaultCore.encryptChunkedBytes(getEncKey(), bytes, aad, chunkSize);
       },
       decryptChunked: function (store, key, envelope) {
-        if (!_dk) throw new Error('Session is locked.');
         const aad = userId + '|' + store + '|' + key;
-        return RCVaultCore.decryptChunkedBytes(_dk, envelope, aad);
+        return RCVaultCore.decryptChunkedBytes(getDecKey(), envelope, aad);
       }
     };
   }
@@ -148,12 +166,31 @@
     _profile = Object.assign({}, authResult.profile);
     _ek = authResult.ek;
     _dk = authResult.dk;
+    _pwBind = authResult.pwBind || null;
+    _v4Context = authResult.v4Context || null;
     bindLifecycleListeners();
     resetIdleTimer();
 
     const store = (opts && opts.secureStore) || (root && root.RCSecureStore);
     if (store && typeof store.unlock === 'function') {
-      await store.unlock(makeCryptoHandle(_profile.userId), _profile.userId);
+      const legacyKeys = authResult.legacyKeys || null;
+      const newHandle = makeCryptoHandle(_profile.userId);
+      if (legacyKeys && typeof store.reencryptAndUnlock === 'function') {
+        const oldHandle = makeCryptoHandle(_profile.userId, legacyKeys);
+        try {
+          await store.reencryptAndUnlock(oldHandle, newHandle, _profile.userId);
+        } finally {
+          if (legacyKeys.ek) legacyKeys.ek.fill(0);
+          if (legacyKeys.dk) legacyKeys.dk.fill(0);
+          if (legacyKeys.pwBind) legacyKeys.pwBind.fill(0);
+        }
+      } else {
+        await store.unlock(newHandle, _profile.userId);
+      }
+    } else if (authResult.legacyKeys) {
+      if (authResult.legacyKeys.ek) authResult.legacyKeys.ek.fill(0);
+      if (authResult.legacyKeys.dk) authResult.legacyKeys.dk.fill(0);
+      if (authResult.legacyKeys.pwBind) authResult.legacyKeys.pwBind.fill(0);
     }
     emit(reason || 'login');
     return cloneProfile();

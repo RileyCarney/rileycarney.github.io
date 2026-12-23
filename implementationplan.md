@@ -176,3 +176,30 @@ New tests:
 None blocking. Resolved: defaults are re-chosen after benchmarking (3.3); salt is 32 bytes; WASM is built in-repo from AssemblyScript.
 
 Assumption to confirm: "JavaScript-built WASM" was read as AssemblyScript (TypeScript-syntax source compiled to WASM). If you meant a vendored JS package (e.g. `hash-wasm`), swap task 3 for vendoring it; the selection, fallback and parity tests stay the same.
+
+## 9. Benchmark Results & Chosen Defaults (2026-12-23)
+
+Measured on Apple Silicon desktop (Node v26.0.0, `p=1`, `tagLength=64`, 32-byte salt):
+
+| m (MiB) | t | wasm-scalar (ms) | wasm-simd (ms) |
+|---:|---:|---:|---:|
+| 64 | 2 | 185.0 | 219.2 |
+| 64 | 3 | 213.5 | 297.4 |
+| 64 | 4 | 282.6 | 394.0 |
+| 64 | 6 | 421.5 | 568.3 |
+| 128 | 2 | 303.6 | 400.8 |
+| **128** | **3** | **430.3** | **598.1** |
+| 128 | 4 | 925.6 | 824.1 |
+| 128 | 6 | 849.3 | 1201.3 |
+| 256 | 2 | 606.9 | 826.8 |
+| 256 | 3 | 895.8 | 1258.2 |
+| 256 | 4 | 1151.2 | 1681.9 |
+| 256 | 6 | 1719.7 | 2463.4 |
+
+Comparison at 64 MiB / t=3 / p=1: pure JS = 1470.4 ms, Node OpenSSL = 312.0 ms, WASM-SIMD = 290.4 ms, WASM-scalar = 213.0 ms.
+ML-KEM avg (keyGen + encaps + decaps): ML-KEM-512 = 2.35 ms, ML-KEM-768 = 3.53 ms.
+
+**Chosen default:** `m=131072 (128 MiB), t=3, p=1, v=19, salt_len=32`. Doubles memory hardness over 64 MiB while staying ~430 ms on desktop scalar WASM (~0.85 s on a mid-range phone).
+
+- Scalar WASM SHA-256: `bc763c75371b8030406dcd3cc421e01d642480345696e38de2010ac11d26c500` (7568 bytes)
+- SIMD WASM SHA-256: `58407d07c97e5cc93d06efb3a95468ceee5a767c765de6f371a3d47cef3e62f4` (7679 bytes)

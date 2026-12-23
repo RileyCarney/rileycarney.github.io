@@ -1,26 +1,32 @@
 /* ==========================================================================
    apps/system/auth/profiles.js
-   Per-user profile registry (usernames, salts, verifiers, ML-KEM-512 ek,
-   Argon2id-wrapped dk; legacy PBKDF2-HMAC-SHA256 read/upgrade), exponential
+   Per-user profile registry (usernames, salts, verifiers, ML-KEM-768 ek,
+   Argon2id + HKDF-SHA256 wrapped dk; legacy v2/v3 read/upgrade), exponential
    backoff, password change, deletion, and encrypted .profile export/import.
    ========================================================================== */
 (function (root, factory) {
   'use strict';
   const rcc = (root && root.RCCrypto) || (typeof require === 'function' ? require('../crypto/rccrypto.js') : null);
-  const kem = (root && root.MLKEM512) || (typeof require === 'function' ? require('../crypto/mlkem512.js') : null);
+  const mlkemMod = (root && root.MLKEM) || (typeof require === 'function' ? (() => {
+    try { return require('../crypto/mlkem.js'); } catch (_e) { return null; }
+  })() : null);
+  const kem512 = (mlkemMod && mlkemMod.MLKEM512) || (root && root.MLKEM512) || (typeof require === 'function' ? (() => {
+    try { return require('../crypto/mlkem512.js'); } catch (_e) { return null; }
+  })() : null);
+  const kem768 = (mlkemMod && mlkemMod.MLKEM768) || (root && root.MLKEM768) || null;
   const vc = (root && root.RCVaultCore) || (typeof require === 'function' ? require('../crypto/vault-core.js') : null);
   const pa = (root && root.RCProtectedApps) || (typeof require === 'function' ? require('./protected-apps.js') : null);
-  if (!rcc || !kem || !vc || !pa) {
-    throw new Error('RCCrypto, MLKEM512, RCVaultCore, and RCProtectedApps must load before profiles.js');
+  if (!rcc || !kem768 || !vc || !pa) {
+    throw new Error('RCCrypto, MLKEM768, RCVaultCore, and RCProtectedApps must load before profiles.js');
   }
-  const api = factory(rcc, kem, vc, pa);
+  const api = factory(rcc, kem768, kem512, vc, pa);
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = api;
   }
   if (root) {
     root.RCProfiles = api;
   }
-})(typeof window !== 'undefined' ? window : globalThis, function (RCCrypto, MLKEM512, RCVaultCore, RCProtectedApps) {
+})(typeof window !== 'undefined' ? window : globalThis, function (RCCrypto, MLKEM768, MLKEM512, RCVaultCore, RCProtectedApps) {
   'use strict';
 
   const REGISTRY_KEY = RCProtectedApps.PROFILE_REGISTRY_KEY; // 'carnsi_profiles_v1'
@@ -123,9 +129,13 @@
     if (!rec) return null;
     const vault = rec.vault || {};
     const kdf = vault.kdf || RCVaultCore.KDF_ARGON2ID;
+    const version = vault.version || 4;
     const argon2 = (vault.argon2 && typeof vault.argon2 === 'object')
       ? { m: vault.argon2.m, t: vault.argon2.t, p: vault.argon2.p, v: vault.argon2.v }
       : null;
+    const saltLen = Number.isInteger(vault.salt_len)
+      ? vault.salt_len
+      : (version >= 4 ? RCVaultCore.DEFAULT_SALT_LEN : RCVaultCore.LEGACY_SALT_LEN);
     return {
       userId: rec.userId,
       username: rec.username,
@@ -133,11 +143,15 @@
       createdAt: rec.createdAt || null,
       lastExportAt: rec.lastExportAt || null,
       migrated_v1: Boolean(rec.migrated_v1),
-      version: vault.version || 3,
+      version: version,
+      kem: vault.kem || (version >= 4 ? RCVaultCore.KEM_768 : RCVaultCore.KEM_512),
       kdf: kdf,
       argon2: argon2,
+      salt_len: saltLen,
+      kdf_labels: vault.kdf_labels || null,
+      hkdf_hash: vault.hkdf_hash || null,
       iterations: kdf === RCVaultCore.KDF_PBKDF2 ? (vault.iterations || RCVaultCore.DEFAULT_PROFILE_ITERATIONS) : null,
-      scheme: vault.scheme || RCVaultCore.VAULT_SCHEME_V3
+      scheme: vault.scheme || RCVaultCore.VAULT_SCHEME_V4
     };
   }
 
@@ -220,24 +234,39 @@
       throw new Error('A profile with that username already exists.');
     }
     const kdf = options.kdf || RCVaultCore.KDF_ARGON2ID;
-    const { ek, dk } = MLKEM512.keyGen();
+    const isV4 = kdf === RCVaultCore.KDF_ARGON2ID && options.version !== 3;
+    const kemGen = isV4 ? MLKEM768 : (MLKEM512 || MLKEM768);
+    const { ek, dk } = kemGen.keyGen();
     try {
-      const vault = await RCVaultCore.createVaultRecordAsync({
+      const created = await RCVaultCore.createVaultRecordAsync({
         password: password,
         ek: ek,
         dk: dk,
         sentinel: PROFILE_SENTINEL,
+        version: isV4 ? 4 : options.version,
         kdf: kdf,
         argon2: options.argon2 || RCVaultCore.DEFAULT_ARGON2_PARAMS,
         iterations: kdf === RCVaultCore.KDF_PBKDF2
           ? (options.iterations != null ? options.iterations : RCVaultCore.DEFAULT_PROFILE_ITERATIONS)
           : undefined,
+        returnPwBind: isV4,
         kdfOptions: kdfOpts(options)
       });
+      const vault = isV4 ? created.vault : created;
       const rec = makeProfileRecord(u.username, u.username_lc, vault);
       reg.profiles[u.username_lc] = rec;
       writeRegistry(reg, options.rawStorage);
-      return { profile: sanitizeProfileSummary(rec), ek: ek, dk: dk };
+      const out = { profile: sanitizeProfileSummary(rec), ek: ek, dk: dk };
+      if (isV4) {
+        out.pwBind = created.pwBind;
+        out.v4Context = {
+          scheme: vault.scheme,
+          argon2: { m: vault.argon2.m, t: vault.argon2.t, p: vault.argon2.p, v: vault.argon2.v },
+          saltB64: vault.salt,
+          saltLen: vault.salt_len
+        };
+      }
+      return out;
     } catch (err) {
       ek.fill(0);
       dk.fill(0);
@@ -256,24 +285,39 @@
       throw new Error('A profile with that username already exists.');
     }
     const kdf = options.kdf || RCVaultCore.KDF_ARGON2ID;
-    const { ek, dk } = MLKEM512.keyGen();
+    const isV4 = kdf === RCVaultCore.KDF_ARGON2ID && options.version !== 3;
+    const kemGen = isV4 ? MLKEM768 : (MLKEM512 || MLKEM768);
+    const { ek, dk } = kemGen.keyGen();
     try {
-      const vault = RCVaultCore.createVaultRecord({
+      const created = RCVaultCore.createVaultRecord({
         password: password,
         ek: ek,
         dk: dk,
         sentinel: PROFILE_SENTINEL,
+        version: isV4 ? 4 : options.version,
         kdf: kdf,
         argon2: options.argon2 || RCVaultCore.DEFAULT_ARGON2_PARAMS,
         iterations: kdf === RCVaultCore.KDF_PBKDF2
           ? (options.iterations != null ? options.iterations : RCVaultCore.DEFAULT_PROFILE_ITERATIONS)
           : undefined,
+        returnPwBind: isV4,
         kdfOptions: options.kdfOptions
       });
+      const vault = isV4 ? created.vault : created;
       const rec = makeProfileRecord(u.username, u.username_lc, vault);
       reg.profiles[u.username_lc] = rec;
       writeRegistry(reg, options.rawStorage);
-      return { profile: sanitizeProfileSummary(rec), ek: ek, dk: dk };
+      const out = { profile: sanitizeProfileSummary(rec), ek: ek, dk: dk };
+      if (isV4) {
+        out.pwBind = created.pwBind;
+        out.v4Context = {
+          scheme: vault.scheme,
+          argon2: { m: vault.argon2.m, t: vault.argon2.t, p: vault.argon2.p, v: vault.argon2.v },
+          saltB64: vault.salt,
+          saltLen: vault.salt_len
+        };
+      }
+      return out;
     } catch (err) {
       ek.fill(0);
       dk.fill(0);
@@ -316,26 +360,52 @@
 
     clearBackoff(reg, username_lc, options.rawStorage);
 
-    // Transparently upgrade legacy PBKDF2 or weaker Argon2id records to DEFAULT_ARGON2_PARAMS on login
+    // Transparently upgrade legacy v2/v3 or weaker Argon2id records to Vault v4 on login.
+    let legacyKeys = null;
     if (options.autoUpgradeKdf !== false && rec.vault && RCVaultCore.needsKdfUpgrade(rec.vault)) {
       try {
-        rec.vault = await RCVaultCore.rewrapVaultKeyAsync({
+        const wasLegacyKem = rec.vault.version < 4 || rec.vault.kem !== RCVaultCore.KEM_768;
+        const newPair = wasLegacyKem ? MLKEM768.keyGen() : { ek: keys.ek, dk: keys.dk };
+        const created = await RCVaultCore.rewrapVaultKeyAsync({
           newPassword: password,
-          ek: keys.ek,
-          dk: keys.dk,
+          ek: newPair.ek,
+          dk: newPair.dk,
           sentinel: PROFILE_SENTINEL,
+          version: 4,
           kdf: RCVaultCore.KDF_ARGON2ID,
           argon2: RCVaultCore.DEFAULT_ARGON2_PARAMS,
+          returnPwBind: true,
           kdfOptions: kdfOpts(options)
         });
+        legacyKeys = { ek: keys.ek, dk: keys.dk, pwBind: keys.pwBind || null, v4Context: keys.v4Context || null };
+        rec.vault = created.vault;
         reg.profiles[username_lc] = rec;
         writeRegistry(reg, options.rawStorage);
+        keys = {
+          ek: newPair.ek,
+          dk: newPair.dk,
+          pwBind: created.pwBind,
+          v4Context: {
+            scheme: created.vault.scheme,
+            argon2: { m: created.vault.argon2.m, t: created.vault.argon2.t, p: created.vault.argon2.p, v: created.vault.argon2.v },
+            saltB64: created.vault.salt,
+            saltLen: created.vault.salt_len
+          }
+        };
       } catch (_e) {
         // Non-fatal; user still signed in with existing vault
       }
     }
 
-    return { profile: sanitizeProfileSummary(rec), ek: keys.ek, dk: keys.dk };
+    const out = { profile: sanitizeProfileSummary(rec), ek: keys.ek, dk: keys.dk };
+    if (keys.pwBind) {
+      out.pwBind = keys.pwBind;
+      out.v4Context = keys.v4Context;
+    }
+    if (legacyKeys) {
+      out.legacyKeys = legacyKeys;
+    }
+    return out;
   }
 
   function authenticateProfileSync(username, password, opts) {
@@ -368,7 +438,12 @@
       throw err;
     }
     clearBackoff(reg, username_lc, options.rawStorage);
-    return { profile: sanitizeProfileSummary(rec), ek: keys.ek, dk: keys.dk };
+    const out = { profile: sanitizeProfileSummary(rec), ek: keys.ek, dk: keys.dk };
+    if (keys.pwBind) {
+      out.pwBind = keys.pwBind;
+      out.v4Context = keys.v4Context;
+    }
+    return out;
   }
 
   function markMigrated(username, opts) {
@@ -392,16 +467,37 @@
     if (!p.ok) throw new Error(p.error);
     const options = opts || {};
     const auth = await authenticateProfile(username, currentPassword, Object.assign({}, options, { autoUpgradeKdf: false }));
+    let newPwBind = null;
     try {
-      const newVault = await RCVaultCore.rewrapVaultKeyAsync({
+      const rewrapped = await RCVaultCore.rewrapVaultKeyAsync({
         newPassword: newPassword,
         ek: auth.ek,
         dk: auth.dk,
         sentinel: PROFILE_SENTINEL,
+        version: 4,
         kdf: RCVaultCore.KDF_ARGON2ID,
         argon2: options.argon2 || RCVaultCore.DEFAULT_ARGON2_PARAMS,
+        returnPwBind: true,
         kdfOptions: kdfOpts(options)
       });
+      newPwBind = rewrapped.pwBind;
+      const newVault = rewrapped.vault;
+      if (typeof options.reencryptFn === 'function') {
+        await options.reencryptFn(
+          { ek: auth.ek, dk: auth.dk, pwBind: auth.pwBind || null, v4Context: auth.v4Context || null },
+          {
+            ek: auth.ek,
+            dk: auth.dk,
+            pwBind: newPwBind,
+            v4Context: {
+              scheme: newVault.scheme,
+              argon2: { m: newVault.argon2.m, t: newVault.argon2.t, p: newVault.argon2.p, v: newVault.argon2.v },
+              saltB64: newVault.salt,
+              saltLen: newVault.salt_len
+            }
+          }
+        );
+      }
       const reg = readRegistry(options.rawStorage);
       const key = normalizeUsername(username);
       if (!reg.profiles[key]) {
@@ -414,6 +510,8 @@
     } finally {
       auth.ek.fill(0);
       auth.dk.fill(0);
+      if (auth.pwBind) auth.pwBind.fill(0);
+      if (newPwBind) newPwBind.fill(0);
     }
   }
 

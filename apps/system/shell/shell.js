@@ -54,6 +54,7 @@
     'apps/system/shell/shell-fs.js',
     'apps/system/shell/shell-parser.js',
     'apps/system/shell/shell-batch.js',
+    'apps/system/shell/shell-bash.js',
     'apps/system/shell/shell-commands.js',
     'apps/system/shell/shell.js',
     'apps/amazon-returns/index.html',
@@ -553,6 +554,19 @@
       mgr: ['list', 'new', 'remove', 'get', 'help']
     };
     const firstCmd = (parts[0] || '').toLowerCase();
+    if (runtime.bash && runtime.bash.getCompletionsFor) {
+      const word = parts[parts.length - 1] || '';
+      const specMatches = runtime.bash.getCompletionsFor(firstCmd, word);
+      if (specMatches && specMatches.length === 1) {
+        parts[parts.length - 1] = specMatches[0];
+        termInput.value = parts.join(' ') + ' ';
+        return;
+      }
+      if (specMatches && specMatches.length > 1) {
+        printLine(specMatches.join('  '), 'is-muted');
+        return;
+      }
+    }
     if (parts.length === 2 && subcmdMap[firstCmd]) {
       const subPrefix = (parts[1] || '').toLowerCase();
       const subMatches = subcmdMap[firstCmd].filter(function (s) { return s.indexOf(subPrefix) === 0; });
@@ -601,6 +615,7 @@
   termInput.addEventListener('keydown', function (e) {
     if (e.ctrlKey && !e.metaKey && !e.altKey && e.key.toLowerCase() === 'c') {
       e.preventDefault();
+      if (runtime.bash && runtime.bash.fireTrap) runtime.bash.fireTrap('INT', {});
       runtime.abort();
       if (pendingInteractive) {
         printLine(termPrompt.textContent + ' ^C', 'is-muted');
@@ -645,6 +660,18 @@
       e.preventDefault();
       termOutput.textContent = '';
       lastOutputSnapshot = { command: null, lines: [] };
+    } else if (e.ctrlKey && !e.metaKey && !e.altKey && runtime.bash) {
+      const keyName = 'C-' + e.key.toLowerCase();
+      if (runtime.bash.keyMacros && runtime.bash.keyMacros.has(keyName)) {
+        e.preventDefault();
+        termInput.value += runtime.bash.keyMacros.get(keyName);
+      } else if (runtime.bash.keybindings && runtime.bash.keybindings.has(keyName)) {
+        const fn = runtime.bash.keybindings.get(keyName);
+        if (fn === 'unix-line-discard') { e.preventDefault(); termInput.value = ''; }
+        else if (fn === 'unix-word-rubout') { e.preventDefault(); termInput.value = termInput.value.replace(/\S+\s*$/, ''); }
+        else if (fn === 'beginning-of-line') { e.preventDefault(); termInput.setSelectionRange(0, 0); }
+        else if (fn === 'end-of-line') { e.preventDefault(); const len = termInput.value.length; termInput.setSelectionRange(len, len); }
+      }
     }
   });
 
@@ -660,7 +687,7 @@
   });
 
   updatePrompt();
-  printLine('carn.si Shell [Version 1.0] — Unix + Windows CMD + Batch (type "help" for commands).', 'is-ok');
+  printLine('carn.si Shell [Version 1.0] — Unix + Windows CMD + Batch + Bash (type "help" for commands).', 'is-ok');
   lastOutputSnapshot = { command: null, lines: extractOutputLines(0) };
   termInput.focus();
 

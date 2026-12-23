@@ -187,13 +187,13 @@
       }
       // 2-char operators
       const two = s.slice(i, i + 2);
-      if (['+=', '-=', '*=', '/=', '%=', '&=', '|=', '^=', '<<', '>>'].indexOf(two) !== -1) {
+      if (['+=', '-=', '*=', '/=', '%=', '&=', '|=', '^=', '<<', '>>', '++', '--', '**', '<=', '>=', '==', '!=', '&&', '||'].indexOf(two) !== -1) {
         tokens.push({ type: 'op', value: two });
         i += 2;
         continue;
       }
       // 1-char operators / punctuation
-      if ('+-*/%&|^~!=(),'.indexOf(ch) !== -1) {
+      if ('+-*/%&|^~!=(),?:<>'.indexOf(ch) !== -1) {
         tokens.push({ type: 'op', value: ch });
         i += 1;
         continue;
@@ -203,7 +203,7 @@
     return tokens;
   }
 
-  function evalArithmetic(expr, env) {
+  function evalArithmetic(expr, env, hooks) {
     const tokens = tokenizeArithmetic(expr);
     if (tokens.length === 0) {
       throw new Error('Missing operand.');
@@ -214,6 +214,12 @@
     function consume() { return tokens[pos++]; }
 
     function readVar(name) {
+      if (hooks && typeof hooks.readVar === 'function') {
+        const raw = hooks.readVar(name);
+        if (raw === undefined || raw === null || raw === '') return 0;
+        const parsed = parseInt(String(raw).trim(), 0);
+        return Number.isNaN(parsed) ? 0 : (parsed | 0);
+      }
       const raw = getEnvValueCaseInsensitive(env, name);
       if (raw === undefined || raw === '') return 0;
       const parsed = parseInt(String(raw).trim(), 0);
@@ -222,6 +228,10 @@
 
     function writeVar(name, val) {
       const intVal = val | 0;
+      if (hooks && typeof hooks.writeVar === 'function') {
+        hooks.writeVar(name, String(intVal));
+        return intVal;
+      }
       setEnvValueCaseInsensitive(env, name, String(intVal));
       return intVal;
     }
@@ -263,7 +273,43 @@
           if (op === '>>=') return writeVar(varName, lhs >> (rhs & 31));
         }
       }
-      return parseBitOr();
+      return parseTernary();
+    }
+
+    function parseTernary() {
+      const cond = parseLogOr();
+      if (peek() && peek().type === 'op' && peek().value === '?') {
+        consume();
+        const thenVal = parseAssign();
+        const colon = peek();
+        if (!colon || colon.type !== 'op' || colon.value !== ':') {
+          throw new Error('Missing operator.');
+        }
+        consume();
+        const elseVal = parseTernary();
+        return (cond !== 0 ? thenVal : elseVal) | 0;
+      }
+      return cond;
+    }
+
+    function parseLogOr() {
+      let val = parseLogAnd();
+      while (peek() && peek().type === 'op' && peek().value === '||') {
+        consume();
+        const rhs = parseLogAnd();
+        val = (val !== 0 || rhs !== 0) ? 1 : 0;
+      }
+      return val;
+    }
+
+    function parseLogAnd() {
+      let val = parseBitOr();
+      while (peek() && peek().type === 'op' && peek().value === '&&') {
+        consume();
+        const rhs = parseBitOr();
+        val = (val !== 0 && rhs !== 0) ? 1 : 0;
+      }
+      return val;
     }
 
     function parseBitOr() {
@@ -285,10 +331,33 @@
     }
 
     function parseBitAnd() {
-      let val = parseShift();
+      let val = parseEquality();
       while (peek() && peek().type === 'op' && peek().value === '&') {
         consume();
-        val = (val & parseShift()) | 0;
+        val = (val & parseEquality()) | 0;
+      }
+      return val;
+    }
+
+    function parseEquality() {
+      let val = parseRel();
+      while (peek() && peek().type === 'op' && (peek().value === '==' || peek().value === '!=')) {
+        const op = consume().value;
+        const rhs = parseRel();
+        val = op === '==' ? (val === rhs ? 1 : 0) : (val !== rhs ? 1 : 0);
+      }
+      return val;
+    }
+
+    function parseRel() {
+      let val = parseShift();
+      while (peek() && peek().type === 'op' && ['<', '<=', '>', '>='].indexOf(peek().value) !== -1) {
+        const op = consume().value;
+        const rhs = parseShift();
+        if (op === '<') val = val < rhs ? 1 : 0;
+        else if (op === '<=') val = val <= rhs ? 1 : 0;
+        else if (op === '>') val = val > rhs ? 1 : 0;
+        else val = val >= rhs ? 1 : 0;
       }
       return val;
     }
@@ -314,10 +383,10 @@
     }
 
     function parseMul() {
-      let val = parseUnary();
+      let val = parsePow();
       while (peek() && peek().type === 'op' && (peek().value === '*' || peek().value === '/' || peek().value === '%')) {
         const op = consume().value;
-        const rhs = parseUnary();
+        const rhs = parsePow();
         if (op === '*') {
           val = Math.imul(val, rhs);
         } else if (op === '/') {
@@ -331,6 +400,17 @@
       return val;
     }
 
+    function parsePow() {
+      const base = parseUnary();
+      if (peek() && peek().type === 'op' && peek().value === '**') {
+        consume();
+        const exp = parsePow();
+        if (exp < 0) return 0;
+        return Math.pow(base, exp) | 0;
+      }
+      return base;
+    }
+
     function parseUnary() {
       const t = peek();
       if (!t) throw new Error('Missing operand.');
@@ -339,6 +419,14 @@
         if (t.value === '-') { consume(); return (-parseUnary()) | 0; }
         if (t.value === '!') { consume(); return parseUnary() === 0 ? 1 : 0; }
         if (t.value === '~') { consume(); return (~parseUnary()) | 0; }
+        if (t.value === '++' || t.value === '--') {
+          const op = consume().value;
+          const next = peek();
+          if (!next || next.type !== 'id') throw new Error('Missing operand.');
+          const varName = consume().name;
+          const cur = readVar(varName);
+          return writeVar(varName, op === '++' ? cur + 1 : cur - 1);
+        }
       }
       return parsePrimary();
     }
@@ -352,6 +440,13 @@
       }
       if (t.type === 'id') {
         consume();
+        const next = peek();
+        if (next && next.type === 'op' && (next.value === '++' || next.value === '--')) {
+          const op = consume().value;
+          const cur = readVar(t.name);
+          writeVar(t.name, op === '++' ? cur + 1 : cur - 1);
+          return cur;
+        }
         return readVar(t.name);
       }
       if (t.type === 'op' && t.value === '(') {
@@ -396,6 +491,10 @@
         i += 1;
         current += src[i];
         inToken = true;
+      } else if (ch === '\\' && i + 1 < src.length && ' "$`\\'.indexOf(src[i + 1]) !== -1) {
+        i += 1;
+        current += src[i];
+        inToken = true;
       } else if (ch === '"' || ch === "'") {
         quote = ch;
         inToken = true;
@@ -417,7 +516,7 @@
   function parseRedirections(stageRaw) {
     const src = String(stageRaw || '');
     let cmdText = '';
-    const redirections = { stdout: null, append: false, stdin: null };
+    const redirections = { stdout: null, append: false, clobber: false, stdin: null, herestring: null, stderr: null, stderrToStdout: false };
     let quote = null;
     let i = 0;
 
@@ -467,15 +566,35 @@
         i += 1;
         continue;
       }
+      if (ch === '2' && src[i + 1] === '>' && (i === 0 || /\s/.test(src[i - 1]))) {
+        if (src.slice(i, i + 4) === '2>&1') {
+          redirections.stderrToStdout = true;
+          i += 4;
+          continue;
+        }
+        const isAppend = src[i + 2] === '>';
+        const res = readTarget(i + (isAppend ? 3 : 2));
+        redirections.stderr = res.target;
+        i = res.nextIdx;
+        continue;
+      }
       if (ch === '>') {
         const isAppend = src[i + 1] === '>';
-        const res = readTarget(i + (isAppend ? 2 : 1));
+        const isClobber = !isAppend && src[i + 1] === '|';
+        const res = readTarget(i + (isAppend || isClobber ? 2 : 1));
         redirections.stdout = res.target;
         redirections.append = isAppend;
+        redirections.clobber = isClobber;
         i = res.nextIdx;
         continue;
       }
       if (ch === '<') {
+        if (src.slice(i, i + 3) === '<<<') {
+          const res = readTarget(i + 3);
+          redirections.herestring = res.target;
+          i = res.nextIdx;
+          continue;
+        }
         const res = readTarget(i + 1);
         redirections.stdin = res.target;
         i = res.nextIdx;
@@ -578,7 +697,10 @@
     const rawClauses = splitByOperators(raw, function (s, i) {
       if (s[i] === '&' && s[i + 1] === '&') return { op: 'and', len: 2 };
       if (s[i] === '|' && s[i + 1] === '|') return { op: 'or', len: 2 };
-      if (s[i] === '&') return { op: 'seq', len: 1 };
+      if (s[i] === '&') {
+        if (i > 0 && (s[i - 1] === '>' || s[i - 1] === '<')) return null;
+        return { op: 'seq', len: 1 };
+      }
       return null;
     });
 
@@ -587,11 +709,15 @@
     for (let i = 0; i < rawClauses.length; i++) {
       const clauseText = rawClauses[i].text.trim();
       const nextOp = rawClauses[i].nextOp;
+      const isTrailingBg = nextOp === 'seq' && i === rawClauses.length - 2 && rawClauses[i + 1].text.trim() === '';
       if (clauseText) {
         const suppressClause = clauseText.startsWith('@');
         const cleanedClause = suppressClause ? clauseText.slice(1).trimStart() : clauseText;
         const rawStages = splitByOperators(cleanedClause, function (s, idx) {
-          if (s[idx] === '|') return { op: 'pipe', len: 1 };
+          if (s[idx] === '|') {
+            if (idx > 0 && s[idx - 1] === '>') return null;
+            return { op: 'pipe', len: 1 };
+          }
           return null;
         });
         const stages = rawStages.map(function (st, idx) {
@@ -611,6 +737,7 @@
           clauses.push({
             op: pendingOp,
             suppressEcho: suppressClause,
+            background: isTrailingBg,
             stages: stages
           });
         }

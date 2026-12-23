@@ -56,19 +56,19 @@
 
   // Category tags per application slug
   const APP_TAGS = {
-    'amazon-returns': ['Application', 'Organization'],
-    'calendar': ['Application', 'Organization'],
+    'amazon-returns': ['Organization'],
+    'calendar': ['Organization'],
     'dashboard-design': ['AI', 'UI', 'skill.md'],
     'website-design': ['AI', 'UI', 'skill.md'],
     'general-design': ['AI', 'UI', 'skill.md'],
     'icon-design': ['AI', 'UI', 'skill.md'],
-    'paint': ['Application', 'Design'],
-    'pinball': ['Application', 'Game'],
+    'paint': ['Design'],
+    'pinball': ['Game'],
     'har-analyzer': ['Data Science', 'IT'],
-    'rc-travel': ['Application', 'Organization'],
-    'rc-typing': ['Application'],
-    'solitaire': ['Application', 'Game'],
-    'to-do-list': ['Application', 'Organization']
+    'rc-travel': ['Organization'],
+    'rc-typing': ['IT'],
+    'solitaire': ['Game'],
+    'to-do-list': ['Organization']
   };
 
   const PREVIEW_VIEWPORT_W = 1280;
@@ -15141,7 +15141,7 @@
     addLog('Renamed "' + prevTitle + '" to "' + app.title + '"');
   }
 
-  const EXCLUDED_APP_GROUPS = new Set(['skill.md', 'data science', 'organization']);
+  const EXCLUDED_APP_GROUPS = new Set(['skill.md', 'data science', 'application', 'applications', 'app', 'apps']);
 
   function getAppGroupings() {
     const groupMap = new Map();

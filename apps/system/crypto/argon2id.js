@@ -6,14 +6,15 @@
    ========================================================================== */
 (function (root, factory) {
   'use strict';
-  const api = factory();
+  const wasm = (root && root.Argon2idWasm) || (typeof require === 'function' ? (() => { try { return require('./argon2id-wasm.js'); } catch (_e) { return null; } })() : null);
+  const api = factory(wasm);
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = api;
   }
   if (root) {
     root.Argon2id = api;
   }
-})(typeof window !== 'undefined' ? window : globalThis, function () {
+})(typeof window !== 'undefined' ? window : globalThis, function (Argon2idWasm) {
   'use strict';
 
   const VERSION = 19; // 0x13
@@ -460,7 +461,13 @@
     return (startPos + relPos) % laneLength;
   }
 
-  function hash(options) {
+  function getWasm() {
+    if (Argon2idWasm) return Argon2idWasm;
+    if (typeof globalThis !== 'undefined' && globalThis.Argon2idWasm) return globalThis.Argon2idWasm;
+    return null;
+  }
+
+  function hashPureJS(options) {
     const opts = options || {};
     const P = toBytes(opts.password, 'password');
     const S = toBytes(opts.salt, 'salt');
@@ -660,11 +667,42 @@
     return { ok: true, vector: 'RFC9106-5.3' };
   }
 
+  function hash(options) {
+    const opts = options || {};
+    const requested = opts.backend || 'auto';
+    const wasmMod = getWasm();
+    if (requested !== 'js' && wasmMod && typeof WebAssembly !== 'undefined') {
+      try {
+        return wasmMod.hash(opts);
+      } catch (err) {
+        if (requested === 'wasm-simd' || requested === 'wasm-scalar') {
+          throw err;
+        }
+        // Automatic fallback to pure JS if WASM is blocked by CSP or runtime limits.
+      }
+    }
+    return hashPureJS(opts);
+  }
+
+  function getBackend(preferBackend) {
+    const req = preferBackend || 'auto';
+    if (req === 'js') return 'js';
+    const wasmMod = getWasm();
+    if (wasmMod && typeof WebAssembly !== 'undefined') {
+      if (req === 'wasm-scalar') return 'wasm-scalar';
+      if (req === 'wasm-simd') return wasmMod.isSimdSupported() ? 'wasm-simd' : 'js';
+      return wasmMod.isSimdSupported() ? 'wasm-simd' : 'wasm-scalar';
+    }
+    return 'js';
+  }
+
   return {
     VERSION: VERSION,
     TYPE_ID: TYPE_ID,
     blake2b: blake2b,
     hash: hash,
+    hashPureJS: hashPureJS,
+    getBackend: getBackend,
     runSelfTest: runSelfTest
   };
 });

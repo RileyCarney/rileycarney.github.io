@@ -247,19 +247,27 @@ test('RCTodoEngine Vault v2 full lifecycle and ciphertext-at-rest', () => {
   const statusEnabled = engine.enableEncryption('correct horse battery staple');
   assert.equal(statusEnabled.encryption_enabled, true);
   assert.equal(statusEnabled.unlocked, true);
-  assert.equal(statusEnabled.version, 3);
+  assert.equal(statusEnabled.version, 4);
   assert.equal(statusEnabled.kdf, 'Argon2id');
-  assert.equal(statusEnabled.kem, 'ML-KEM-512');
+  assert.equal(statusEnabled.kem, 'ML-KEM-768');
+  assert.equal(statusEnabled.salt_len, 32);
 
   // Verify no plaintext leakage in storage
   const rawVault = JSON.parse(storage.getItem(STORAGE_KEYS.VAULT));
   const rawData = JSON.parse(storage.getItem(STORAGE_KEYS.DATA));
-  assert.equal(rawVault.version, 3);
+  assert.equal(rawVault.version, 4);
   assert.equal(rawVault.kdf, 'Argon2id');
-  assert.deepEqual(rawVault.argon2, { m: 65536, t: 3, p: 1, v: 19 });
-  assert.equal(rawVault.scheme, 'ML-KEM-512+Argon2id+AES-256-GCM');
+  assert.equal(rawVault.kem, 'ML-KEM-768');
+  assert.equal(rawVault.salt_len, 32);
+  assert.equal(rawVault.argon2.m, 131072);
+  assert.equal(rawVault.argon2.t, 3);
+  assert.equal(rawVault.argon2.p, 1);
+  assert.equal(rawVault.argon2.v, 19);
+  assert.equal(rawVault.scheme, 'ML-KEM-768+Argon2id+HKDF-SHA256+AES-256-GCM');
   assert.equal(rawData.encrypted, true);
-  assert.equal(rawData.version, 2);
+  assert.equal(rawData.version, 4);
+  assert.equal(rawData.kem, 'ML-KEM-768');
+  assert.equal(typeof rawData.rec_salt, 'string');
   assert.equal(typeof rawData.kem_ct, 'string');
   assert.equal(storage.getItem(STORAGE_KEYS.DATA).includes('Ship ML-KEM-512 vault'), false);
 
@@ -346,19 +354,21 @@ test('RCTodoEngine transparently migrates legacy Vault v1 to Vault v2 on unlock'
   assert.throws(() => engine.unlock('bad password'));
   assert.equal(JSON.parse(storage.getItem(STORAGE_KEYS.VAULT)).version, 1);
 
-  // Correct password decrypts and upgrades atomically to v3 (Argon2id + ML-KEM-512)
+  // Correct password decrypts and upgrades atomically to v4 (ML-KEM-768 + Argon2id + HKDF-SHA256)
   const unlockedStatus = engine.unlock(passphrase);
   assert.equal(unlockedStatus.unlocked, true);
-  assert.equal(unlockedStatus.version, 3);
+  assert.equal(unlockedStatus.version, 4);
   assert.equal(unlockedStatus.kdf, 'Argon2id');
-  assert.equal(unlockedStatus.kem, 'ML-KEM-512');
+  assert.equal(unlockedStatus.kem, 'ML-KEM-768');
 
   const upgradedVault = JSON.parse(storage.getItem(STORAGE_KEYS.VAULT));
   const upgradedData = JSON.parse(storage.getItem(STORAGE_KEYS.DATA));
-  assert.equal(upgradedVault.version, 3);
+  assert.equal(upgradedVault.version, 4);
   assert.equal(upgradedVault.kdf, 'Argon2id');
-  assert.equal(upgradedData.version, 2);
+  assert.equal(upgradedData.version, 4);
+  assert.equal(upgradedData.kem, 'ML-KEM-768');
   assert.equal(typeof upgradedData.kem_ct, 'string');
+  assert.equal(typeof upgradedData.rec_salt, 'string');
 
   const state = engine.getState();
   assert.equal(state.folders[0].name, 'Migrated');
@@ -397,9 +407,11 @@ test('RCTodoEngine transparently migrates legacy Vault v2 (PBKDF2) to Vault v3 (
 
   const unlocked = engine.unlock(passphrase);
   assert.equal(unlocked.unlocked, true);
-  assert.equal(unlocked.version, 3);
+  assert.equal(unlocked.version, 4);
   assert.equal(unlocked.kdf, 'Argon2id');
-  assert.deepEqual(unlocked.argon2, { m: 65536, t: 3, p: 1, v: 19 });
+  assert.equal(unlocked.kem, 'ML-KEM-768');
+  assert.equal(unlocked.salt_len, 32);
+  assert.deepEqual(unlocked.argon2, { m: 131072, t: 3, p: 1, v: 19 });
   assert.equal(engine.getState().todos[0].text, 'From v2 vault');
 });
 

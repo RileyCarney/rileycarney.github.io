@@ -24,71 +24,123 @@ function createMockRawStorage() {
   };
 }
 
-function makeCryptoHandle(userId, ek, dk) {
+function makeCryptoHandle(userId, ek, dk, pwBind, v4Context) {
+  const encKey = pwBind ? { ek, pwBind, v4Context } : ek;
+  const decKey = pwBind ? { dk, pwBind, v4Context } : dk;
   return {
     userId,
-    encrypt: (store, key, pt) => RCVaultCore.encryptRecord(ek, pt, `${userId}|${store}|${key}`),
-    decrypt: (store, key, env, asBytes) => RCVaultCore.decryptRecord(dk, env, `${userId}|${store}|${key}`, asBytes),
-    encryptChunked: (store, key, bytes, size) => RCVaultCore.encryptChunkedBytes(ek, bytes, `${userId}|${store}|${key}`, size),
-    decryptChunked: (store, key, env) => RCVaultCore.decryptChunkedBytes(dk, env, `${userId}|${store}|${key}`)
+    encrypt: (store, key, pt) => RCVaultCore.encryptRecord(encKey, pt, `${userId}|${store}|${key}`),
+    decrypt: (store, key, env, asBytes) => RCVaultCore.decryptRecord(decKey, env, `${userId}|${store}|${key}`, asBytes),
+    encryptChunked: (store, key, bytes, size) => RCVaultCore.encryptChunkedBytes(encKey, bytes, `${userId}|${store}|${key}`, size),
+    decryptChunked: (store, key, env) => RCVaultCore.decryptChunkedBytes(decKey, env, `${userId}|${store}|${key}`)
   };
 }
 
-test('RCVaultCore self-test passes and defaults to Argon2id (64 MiB, t=3, p=1)', () => {
+test('RCVaultCore self-test passes and defaults to Vault v4 (ML-KEM-768 + Argon2id 128 MiB, t=3, p=1, 32B salt + HKDF-SHA256)', () => {
   const res = RCVaultCore.runCryptoSelfTest();
   assert.equal(res.ok, true);
-  assert.equal(res.kem, 'ML-KEM-512');
+  assert.equal(res.kem, 'ML-KEM-768');
   assert.equal(res.kdf, 'Argon2id');
-  assert.equal(res.scheme, 'ML-KEM-512+Argon2id+AES-256-GCM');
-  assert.deepEqual(RCVaultCore.DEFAULT_ARGON2_PARAMS, { m: 65536, t: 3, p: 1, v: 19 });
+  assert.equal(res.scheme, 'ML-KEM-768+Argon2id+HKDF-SHA256+AES-256-GCM');
+  assert.deepEqual(RCVaultCore.DEFAULT_ARGON2_PARAMS, { m: 131072, t: 3, p: 1, v: 19 });
+  assert.equal(RCVaultCore.DEFAULT_SALT_LEN, 32);
   assert.equal(RCVaultCore.DEFAULT_PROFILE_ITERATIONS, 600000);
 });
 
-test('RCVaultCore Vault v3 Argon2id round-trip, AAD tamper checks, and parameter bounds', () => {
-  const { ek, dk } = MLKEM512.keyGen();
+test('RCVaultCore Vault v4 Argon2id+HKDF+ML-KEM-768 round-trip, key binding, tamper checks, and parameter bounds', () => {
+  const { MLKEM768 } = require('../system/crypto/mlkem.js');
+  const { ek, dk } = MLKEM768.keyGen();
   const vault = RCVaultCore.createVaultRecord({
     password: 'correct-horse-battery',
     ek,
     dk,
-    sentinel: 'test-sentinel-v3'
+    sentinel: 'test-sentinel-v4'
   });
-  assert.equal(vault.version, 3);
+  assert.equal(vault.version, 4);
+  assert.equal(vault.kem, 'ML-KEM-768');
   assert.equal(vault.kdf, 'Argon2id');
-  assert.equal(vault.scheme, 'ML-KEM-512+Argon2id+AES-256-GCM');
-  assert.deepEqual(vault.argon2, { m: 65536, t: 3, p: 1, v: 19 });
+  assert.equal(vault.salt_len, 32);
+  assert.equal(vault.kdf_labels, 'rc-vault/v4');
+  assert.equal(vault.hkdf_hash, 'SHA-256');
+  assert.equal(vault.scheme, 'ML-KEM-768+Argon2id+HKDF-SHA256+AES-256-GCM');
+  assert.equal(vault.argon2.m, 131072);
+  assert.equal(vault.argon2.t, 3);
+  assert.equal(vault.argon2.p, 1);
+  assert.equal(vault.argon2.v, 19);
 
   const unwrapped = RCVaultCore.verifyAndUnwrapVault({
     password: 'correct-horse-battery',
     vault,
-    sentinel: 'test-sentinel-v3'
+    sentinel: 'test-sentinel-v4'
   });
   assert.deepEqual(Buffer.from(unwrapped.ek), Buffer.from(ek));
   assert.deepEqual(Buffer.from(unwrapped.dk), Buffer.from(dk));
+  assert.equal(unwrapped.pwBind.length, 32);
+
+  // Per-record key binding: wrong pwBind with the RIGHT dk MUST fail to decrypt!
+  const env = RCVaultCore.encryptRecord(unwrapped, 'secret-v4-record', 'u1|ls|k1');
+  assert.equal(env.version, 4);
+  assert.equal(env.kem, 'ML-KEM-768');
+  assert.equal(RCVaultCore.decryptRecord(unwrapped, env, 'u1|ls|k1'), 'secret-v4-record');
+
+  const wrongPwBind = Object.assign({}, unwrapped, { pwBind: RCCrypto.randomBytes(32) });
+  assert.throws(() => RCVaultCore.decryptRecord(wrongPwBind, env, 'u1|ls|k1'));
+
+  // Wrong AAD / salt / Argon2 metadata must fail decryption
+  assert.throws(() => RCVaultCore.decryptRecord(unwrapped, env, 'u1|ls|k2'));
+  const wrongCtxSalt = Object.assign({}, unwrapped, {
+    v4Context: Object.assign({}, unwrapped.v4Context, { saltB64: RCCrypto.b64urlEncode(RCCrypto.randomBytes(32)) })
+  });
+  assert.throws(() => RCVaultCore.decryptRecord(wrongCtxSalt, env, 'u1|ls|k1'));
+  const wrongCtxParam = Object.assign({}, unwrapped, {
+    v4Context: Object.assign({}, unwrapped.v4Context, { argon2: { m: 65536, t: 3, p: 1, v: 19 } })
+  });
+  assert.throws(() => RCVaultCore.decryptRecord(wrongCtxParam, env, 'u1|ls|k1'));
 
   assert.throws(() => RCVaultCore.verifyAndUnwrapVault({
     password: 'wrong-password-123',
     vault,
-    sentinel: 'test-sentinel-v3'
+    sentinel: 'test-sentinel-v4'
   }));
 
-  // Tampering with Argon2id params (even if KEK somehow matched) or KDF fails AAD / validation
+  // Tampering with header fields fails AAD / validation
   const badM = JSON.parse(JSON.stringify(vault));
   badM.argon2.m = 19456;
-  assert.throws(() => RCVaultCore.verifyAndUnwrapVault({ password: 'correct-horse-battery', vault: badM, sentinel: 'test-sentinel-v3' }));
+  assert.throws(() => RCVaultCore.verifyAndUnwrapVault({ password: 'correct-horse-battery', vault: badM, sentinel: 'test-sentinel-v4' }));
 
   const badT = JSON.parse(JSON.stringify(vault));
   badT.argon2.t = 1;
-  assert.throws(() => RCVaultCore.verifyAndUnwrapVault({ password: 'correct-horse-battery', vault: badT, sentinel: 'test-sentinel-v3' }));
+  assert.throws(() => RCVaultCore.verifyAndUnwrapVault({ password: 'correct-horse-battery', vault: badT, sentinel: 'test-sentinel-v4' }));
+
+  const badP = JSON.parse(JSON.stringify(vault));
+  badP.argon2.p = 2;
+  assert.throws(() => RCVaultCore.verifyAndUnwrapVault({ password: 'correct-horse-battery', vault: badP, sentinel: 'test-sentinel-v4' }));
+
+  const badSaltLen = JSON.parse(JSON.stringify(vault));
+  badSaltLen.salt_len = 16;
+  assert.throws(() => RCVaultCore.verifyAndUnwrapVault({ password: 'correct-horse-battery', vault: badSaltLen, sentinel: 'test-sentinel-v4' }));
+
+  const badKem = JSON.parse(JSON.stringify(vault));
+  badKem.kem = 'ML-KEM-512';
+  assert.throws(() => RCVaultCore.verifyAndUnwrapVault({ password: 'correct-horse-battery', vault: badKem, sentinel: 'test-sentinel-v4' }));
 
   const badKdf = JSON.parse(JSON.stringify(vault));
   badKdf.kdf = 'PBKDF2-HMAC-SHA256';
-  assert.throws(() => RCVaultCore.verifyAndUnwrapVault({ password: 'correct-horse-battery', vault: badKdf, sentinel: 'test-sentinel-v3' }));
+  assert.throws(() => RCVaultCore.verifyAndUnwrapVault({ password: 'correct-horse-battery', vault: badKdf, sentinel: 'test-sentinel-v4' }));
 
   const badSalt = JSON.parse(JSON.stringify(vault));
   const saltBytes = RCCrypto.b64urlDecode(badSalt.salt);
   saltBytes[0] ^= 0xff;
   badSalt.salt = RCCrypto.b64urlEncode(saltBytes);
-  assert.throws(() => RCVaultCore.verifyAndUnwrapVault({ password: 'correct-horse-battery', vault: badSalt, sentinel: 'test-sentinel-v3' }));
+  assert.throws(() => RCVaultCore.verifyAndUnwrapVault({ password: 'correct-horse-battery', vault: badSalt, sentinel: 'test-sentinel-v4' }));
+
+  // Missing explicit p or salt_len in v4 header is rejected
+  const missingP = JSON.parse(JSON.stringify(vault));
+  delete missingP.argon2.p;
+  assert.throws(() => RCVaultCore.validateVaultKdf(missingP));
+  const missingSaltLen = JSON.parse(JSON.stringify(vault));
+  delete missingSaltLen.salt_len;
+  assert.throws(() => RCVaultCore.validateVaultKdf(missingSaltLen));
 
   // Out-of-bounds parameter rejection
   assert.throws(() => RCVaultCore.validateArgon2Params({ m: 8192, t: 3, p: 1, v: 19 }));
@@ -205,8 +257,10 @@ test('RCProfiles validation, backoff, isolation, password change, and delete wip
   assert.equal(RCProfiles.listProfiles({ rawStorage: raw }).length, 2);
   assert.notEqual(alice.profile.userId, bob.profile.userId);
   assert.equal(alice.profile.kdf, 'Argon2id');
-  assert.deepEqual(alice.profile.argon2, { m: 65536, t: 3, p: 1, v: 19 });
-  assert.equal(alice.profile.version, 3);
+  assert.equal(alice.profile.kem, 'ML-KEM-768');
+  assert.equal(alice.profile.salt_len, 32);
+  assert.deepEqual(alice.profile.argon2, { m: 131072, t: 3, p: 1, v: 19 });
+  assert.equal(alice.profile.version, 4);
 
   // Duplicate case-insensitive username rejected
   await assert.rejects(() => RCProfiles.createProfile('alice', 'another-pass-9', { rawStorage: raw }));
@@ -228,17 +282,29 @@ test('RCProfiles validation, backoff, isolation, password change, and delete wip
   assert.equal(RCProfiles.getBackoffStatus('Alice', { rawStorage: raw, now: t0 + 4000 }).fails, 0);
 
   // Cross-user isolation: Bob cannot decrypt Alice's record
-  const aliceHandle = makeCryptoHandle(alice.profile.userId, okAuth.ek, okAuth.dk);
-  const bobHandle = makeCryptoHandle(bob.profile.userId, bob.ek, bob.dk);
+  const aliceHandle = makeCryptoHandle(alice.profile.userId, okAuth.ek, okAuth.dk, okAuth.pwBind, okAuth.v4Context);
+  const bobHandle = makeCryptoHandle(bob.profile.userId, bob.ek, bob.dk, bob.pwBind, bob.v4Context);
   const env = aliceHandle.encrypt('ls', 'rc_calendar_events_v1', '["Dentist appt"]');
   assert.throws(() => bobHandle.decrypt('ls', 'rc_calendar_events_v1', env));
 
-  // Password change re-wraps dk without breaking existing records
-  await RCProfiles.changePassword('Alice', 'alice-pass-1', 'new-alice-pass-99', { rawStorage: raw, now: t0 + 5000 });
+  // Password change re-wraps dk and invokes reencryptFn so v4 records stay readable with new pwBind
+  let reencryptedEnv = null;
+  await RCProfiles.changePassword('Alice', 'alice-pass-1', 'new-alice-pass-99', {
+    rawStorage: raw,
+    now: t0 + 5000,
+    reencryptFn: (oldKeys, newKeys) => {
+      const oldH = makeCryptoHandle(alice.profile.userId, oldKeys.ek, oldKeys.dk, oldKeys.pwBind, oldKeys.v4Context);
+      const newH = makeCryptoHandle(alice.profile.userId, newKeys.ek, newKeys.dk, newKeys.pwBind, newKeys.v4Context);
+      const pt = oldH.decrypt('ls', 'rc_calendar_events_v1', env);
+      reencryptedEnv = newH.encrypt('ls', 'rc_calendar_events_v1', pt);
+    }
+  });
   await assert.rejects(() => RCProfiles.authenticateProfile('Alice', 'alice-pass-1', { rawStorage: raw, now: t0 + 6000 }));
   const reAuth = await RCProfiles.authenticateProfile('Alice', 'new-alice-pass-99', { rawStorage: raw, now: t0 + 10000 });
-  const reHandle = makeCryptoHandle(reAuth.profile.userId, reAuth.ek, reAuth.dk);
-  assert.equal(reHandle.decrypt('ls', 'rc_calendar_events_v1', env), '["Dentist appt"]');
+  const reHandle = makeCryptoHandle(reAuth.profile.userId, reAuth.ek, reAuth.dk, reAuth.pwBind, reAuth.v4Context);
+  // Old envelope bound to old password fails; re-encrypted envelope succeeds!
+  assert.throws(() => reHandle.decrypt('ls', 'rc_calendar_events_v1', env));
+  assert.equal(reHandle.decrypt('ls', 'rc_calendar_events_v1', reencryptedEnv), '["Dentist appt"]');
 
   // Delete profile invokes wipe callback and removes registry entry
   let wipedUid = null;
@@ -264,7 +330,7 @@ test('RCSecureStore guest isolation, plaintext canary scan, migration, and To-Do
   raw.setItem('rctodo_v1_data', '{"encrypted":true,"version":2,"ciphertext":"opaque"}');
 
   const prof = await RCProfiles.createProfile('Carol', 'carol-pass-123', { rawStorage: raw });
-  const handle = makeCryptoHandle(prof.profile.userId, prof.ek, prof.dk);
+  const handle = makeCryptoHandle(prof.profile.userId, prof.ek, prof.dk, prof.pwBind, prof.v4Context);
 
   const legacy = await RCSecureStore.detectLegacyPlaintext();
   assert.equal(legacy.hasLegacy, true);
@@ -305,7 +371,7 @@ test('Export/Import .profile round-trip, tamper/wrong-password/unsafe-key/versio
   RCSecureStore.lock();
 
   const alice = await RCProfiles.createProfile('Alice', 'export-pass-77', { rawStorage: srcRaw });
-  const handle = makeCryptoHandle(alice.profile.userId, alice.ek, alice.dk);
+  const handle = makeCryptoHandle(alice.profile.userId, alice.ek, alice.dk, alice.pwBind, alice.v4Context);
   RCSecureStore.unlock(handle, alice.profile.userId);
   RCSecureStore.localStorage.setItem('rc_calendar_events_v1', '["IMPORT_ROUNDTRIP_CANARY"]');
 
@@ -371,7 +437,7 @@ test('Export/Import .profile round-trip, tamper/wrong-password/unsafe-key/versio
   assert.equal(imp.importedKeys, 1);
 
   const login = await RCProfiles.authenticateProfile('Alice', 'export-pass-77', { rawStorage: dstRaw });
-  RCSecureStore.unlock(makeCryptoHandle(login.profile.userId, login.ek, login.dk), login.profile.userId);
+  RCSecureStore.unlock(makeCryptoHandle(login.profile.userId, login.ek, login.dk, login.pwBind, login.v4Context), login.profile.userId);
   assert.equal(RCSecureStore.localStorage.getItem('rc_calendar_events_v1'), '["IMPORT_ROUNDTRIP_CANARY"]');
 });
 
@@ -407,14 +473,17 @@ test('Legacy PBKDF2 profile unlocks, exports/imports, and auto-upgrades to Argon
     opts: { rawStorage: raw }
   });
 
-  // Login with default autoUpgradeKdf transparently upgrades to v3 Argon2id
+  // Login with default autoUpgradeKdf transparently upgrades to Vault v4 (ML-KEM-768 + Argon2id 128 MiB + HKDF-SHA256)
   const upgraded = await RCProfiles.authenticateProfile('LegacyUser', 'legacy-pass-42', { rawStorage: raw });
   assert.equal(upgraded.profile.kdf, 'Argon2id');
-  assert.equal(upgraded.profile.version, 3);
-  assert.deepEqual(upgraded.profile.argon2, { m: 65536, t: 3, p: 1, v: 19 });
-  // Preserves ML-KEM keys
-  assert.deepEqual(Buffer.from(upgraded.ek), Buffer.from(legacy.ek));
-  assert.deepEqual(Buffer.from(upgraded.dk), Buffer.from(legacy.dk));
+  assert.equal(upgraded.profile.version, 4);
+  assert.equal(upgraded.profile.kem, 'ML-KEM-768');
+  assert.equal(upgraded.profile.salt_len, 32);
+  assert.deepEqual(upgraded.profile.argon2, { m: 131072, t: 3, p: 1, v: 19 });
+  assert.ok(upgraded.legacyKeys && upgraded.legacyKeys.dk);
+  assert.deepEqual(Buffer.from(upgraded.legacyKeys.ek), Buffer.from(legacy.ek));
+  assert.deepEqual(Buffer.from(upgraded.legacyKeys.dk), Buffer.from(legacy.dk));
+  assert.equal(upgraded.pwBind.length, 32);
 
   // Legacy .profile bundle still imports cleanly into fresh storage and upgrades on login
   const dstRaw = createMockRawStorage();
@@ -426,5 +495,6 @@ test('Legacy PBKDF2 profile unlocks, exports/imports, and auto-upgrades to Argon
   assert.equal(imp.profile.kdf, 'PBKDF2-HMAC-SHA256');
   const postLogin = await RCProfiles.authenticateProfile('LegacyUser', 'legacy-pass-42', { rawStorage: dstRaw });
   assert.equal(postLogin.profile.kdf, 'Argon2id');
-  assert.equal(postLogin.profile.version, 3);
+  assert.equal(postLogin.profile.version, 4);
+  assert.equal(postLogin.profile.kem, 'ML-KEM-768');
 });
