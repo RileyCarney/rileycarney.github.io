@@ -2267,35 +2267,58 @@
       'aria-hidden': 'true'
     });
 
+    function drawPaintbrushBadge() {
+      // Backing halo so the brush reads cleanly over any icon background
+      svg.appendChild(createSvgEl('rect', { x: 0, y: 0, width: 3, height: 2, fill: 'var(--d-surface)' }));
+      svg.appendChild(createSvgEl('rect', { x: 0, y: 1, width: 4, height: 2, fill: 'var(--d-surface)' }));
+      svg.appendChild(createSvgEl('rect', { x: 1, y: 2, width: 4, height: 2, fill: 'var(--d-surface)' }));
+      svg.appendChild(createSvgEl('rect', { x: 2, y: 3, width: 5, height: 3, fill: 'var(--d-surface)' }));
+      svg.appendChild(createSvgEl('rect', { x: 4, y: 5, width: 3, height: 2, fill: 'var(--d-surface)' }));
+      // Handle
+      svg.appendChild(createSvgEl('rect', { x: 1, y: 0, width: 1, height: 1, fill: 'var(--d-text)' }));
+      svg.appendChild(createSvgEl('rect', { x: 1, y: 1, width: 2, height: 1, fill: 'var(--d-text)' }));
+      svg.appendChild(createSvgEl('rect', { x: 2, y: 2, width: 2, height: 1, fill: 'var(--d-text)' }));
+      // Ferrule
+      svg.appendChild(createSvgEl('rect', { x: 3, y: 3, width: 2, height: 1, fill: 'var(--d-border)' }));
+      // Bristles
+      svg.appendChild(createSvgEl('rect', { x: 4, y: 4, width: 2, height: 2, fill: 'var(--d-accent2)' }));
+      svg.appendChild(createSvgEl('rect', { x: 5, y: 5, width: 2, height: 1, fill: 'var(--d-accent2)' }));
+      svg.appendChild(createSvgEl('rect', { x: 5, y: 6, width: 1, height: 1, fill: 'var(--d-accent2)' }));
+    }
+
     switch (slug) {
       case 'dashboard-design':
-        svg.appendChild(createSvgEl('rect', { x: 1, y: 1, width: 14, height: 14, fill: 'var(--d-border)' }));
-        svg.appendChild(createSvgEl('rect', { x: 2, y: 2, width: 12, height: 12, fill: 'var(--d-surface2)' }));
-        svg.appendChild(createSvgEl('rect', { x: 3, y: 9, width: 2, height: 4, fill: 'var(--d-accent)' }));
-        svg.appendChild(createSvgEl('rect', { x: 7, y: 6, width: 2, height: 7, fill: 'var(--d-accent2)' }));
-        svg.appendChild(createSvgEl('rect', { x: 11, y: 4, width: 2, height: 9, fill: 'var(--d-accent)' }));
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 2, width: 13, height: 13, fill: 'var(--d-border)' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 3, width: 11, height: 11, fill: 'var(--d-surface2)' }));
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 9, width: 2, height: 4, fill: 'var(--d-accent)' }));
+        svg.appendChild(createSvgEl('rect', { x: 8, y: 7, width: 2, height: 6, fill: 'var(--d-accent2)' }));
+        svg.appendChild(createSvgEl('rect', { x: 11, y: 5, width: 2, height: 8, fill: 'var(--d-accent)' }));
+        drawPaintbrushBadge();
         break;
       case 'website-design':
-        svg.appendChild(createSvgEl('rect', { x: 1, y: 2, width: 14, height: 12, fill: 'var(--d-border)' }));
-        svg.appendChild(createSvgEl('rect', { x: 2, y: 3, width: 12, height: 2, fill: 'var(--d-accent)' }));
-        svg.appendChild(createSvgEl('rect', { x: 2, y: 5, width: 12, height: 8, fill: 'var(--d-surface)' }));
-        svg.appendChild(createSvgEl('rect', { x: 3, y: 6, width: 4, height: 6, fill: 'var(--d-surface2)' }));
-        svg.appendChild(createSvgEl('rect', { x: 8, y: 6, width: 5, height: 2, fill: 'var(--d-accent2)' }));
-        svg.appendChild(createSvgEl('rect', { x: 8, y: 9, width: 5, height: 3, fill: 'var(--d-border)' }));
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 3, width: 13, height: 11, fill: 'var(--d-border)' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 4, width: 11, height: 2, fill: 'var(--d-accent)' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 6, width: 11, height: 7, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 7, width: 3, height: 5, fill: 'var(--d-surface2)' }));
+        svg.appendChild(createSvgEl('rect', { x: 8, y: 7, width: 5, height: 2, fill: 'var(--d-accent2)' }));
+        svg.appendChild(createSvgEl('rect', { x: 8, y: 10, width: 5, height: 2, fill: 'var(--d-border)' }));
+        drawPaintbrushBadge();
         break;
       case 'general-design':
-        svg.appendChild(createSvgEl('rect', { x: 2, y: 2, width: 6, height: 6, fill: 'var(--d-accent)' }));
-        svg.appendChild(createSvgEl('rect', { x: 8, y: 2, width: 6, height: 6, fill: 'var(--d-accent2)' }));
-        svg.appendChild(createSvgEl('rect', { x: 2, y: 8, width: 6, height: 6, fill: 'var(--d-border)' }));
-        svg.appendChild(createSvgEl('rect', { x: 8, y: 8, width: 6, height: 6, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 3, width: 5, height: 5, fill: 'var(--d-accent)' }));
+        svg.appendChild(createSvgEl('rect', { x: 8, y: 3, width: 5, height: 5, fill: 'var(--d-accent2)' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 8, width: 5, height: 5, fill: 'var(--d-border)' }));
+        svg.appendChild(createSvgEl('rect', { x: 8, y: 8, width: 5, height: 5, fill: 'var(--d-text)' }));
+        drawPaintbrushBadge();
         break;
       case 'icon-design':
-        svg.appendChild(createSvgEl('rect', { x: 1, y: 1, width: 14, height: 14, fill: 'var(--d-border)' }));
-        svg.appendChild(createSvgEl('rect', { x: 2, y: 2, width: 12, height: 12, fill: 'var(--d-surface)' }));
-        svg.appendChild(createSvgEl('rect', { x: 7, y: 3, width: 2, height: 10, fill: 'var(--d-accent)' }));
-        svg.appendChild(createSvgEl('rect', { x: 3, y: 7, width: 10, height: 2, fill: 'var(--d-accent)' }));
-        svg.appendChild(createSvgEl('rect', { x: 5, y: 5, width: 6, height: 6, fill: 'var(--d-accent2)' }));
-        svg.appendChild(createSvgEl('rect', { x: 7, y: 7, width: 2, height: 2, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 2, width: 13, height: 13, fill: 'var(--d-border)' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 3, width: 11, height: 11, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 8, y: 4, width: 1, height: 9, fill: 'var(--d-accent)' }));
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 8, width: 9, height: 1, fill: 'var(--d-accent)' }));
+        svg.appendChild(createSvgEl('rect', { x: 6, y: 6, width: 5, height: 5, fill: 'var(--d-accent2)' }));
+        svg.appendChild(createSvgEl('rect', { x: 8, y: 8, width: 1, height: 1, fill: 'var(--d-text)' }));
+        drawPaintbrushBadge();
         break;
       case 'har-analyzer':
         // Circular magnifying glass rim
