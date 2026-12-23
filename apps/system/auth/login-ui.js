@@ -220,9 +220,9 @@
         resolve(result);
       }
 
-      const defaultTitle = isStartup
+      const defaultTitle = (isStartup || !appTitle || appTitle === 'carn.si/apps')
         ? 'Sign In'
-        : ('Sign In Required' + (appTitle ? ' — ' + appTitle : ''));
+        : ('Sign In Required — ' + appTitle);
       const shell = buildAuthShell(defaultTitle, dismissible, function () { cleanup(false); });
       const untrap = attachFocusTrap(shell.backdrop, shell.win, dismissible ? function () { cleanup(false); } : null);
 
