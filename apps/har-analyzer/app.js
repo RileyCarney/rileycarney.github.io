@@ -1843,6 +1843,7 @@
     ['opt-custom-headers', 'opt-custom-params', 'opt-custom-patterns'].forEach(function (id) {
       $(id).addEventListener('input', function () {
         clearTimeout(customTimer);
+        state.sanitizeResult = null;
         customTimer = setTimeout(computeSanitizePreview, 200);
       });
     });

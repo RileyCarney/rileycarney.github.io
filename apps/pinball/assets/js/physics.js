@@ -317,9 +317,12 @@ export function stepPhysics(balls, table, flippers, dt, events = [], stateFlags 
     tickCooldownMap(b.rolloverCooldowns, dt);
     tickCooldownMap(b.rampCooldowns, dt);
     tickCooldownMap(b.spinnerCooldowns, dt);
-    tickCooldownMap(b.kickerCooldowns, dt);
+    if (!b.captured) {
+      tickCooldownMap(b.kickerCooldowns, dt);
+    }
   }
 
+  const hitTargets = new Set();
   for (let step = 0; step < substeps; step += 1) {
     for (let bi = 0; bi < balls.length; bi += 1) {
       const b = balls[bi];
@@ -398,9 +401,10 @@ export function stepPhysics(balls, table, flippers, dt, events = [], stateFlags 
       for (let i = 0; i < targets.length; i += 1) {
         const tg = targets[i];
         const isDown = stateFlags?.targetsDown?.[tg.id];
-        if (isDown) continue;
+        if (isDown || hitTargets.has(tg.id)) continue;
         const hit = resolveSegment(b, tg, 0.65, 160);
         if (hit && hit.impact > 15) {
+          hitTargets.add(tg.id);
           events.push({
             type: 'targetHit',
             id: tg.id,

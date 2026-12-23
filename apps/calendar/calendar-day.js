@@ -2,9 +2,21 @@
   'use strict';
   var CC = window.CarnsiCalendar;
 
+  function parseValidDate(raw) {
+    var dm = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(raw || ''));
+    if (!dm) return null;
+    var y = +dm[1], mo = +dm[2], d = +dm[3];
+    var dt = new Date(y, mo - 1, d);
+    if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d) return null;
+    return dt;
+  }
+
+  function safeKind(k) {
+    return (k === 'trip' || k === 'stop' || k === 'event') ? k : 'event';
+  }
+
   var q = new URLSearchParams(location.search).get('date') || '';
-  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(q);
-  var cur = m ? new Date(+m[1], +m[2] - 1, +m[3]) : new Date();
+  var cur = parseValidDate(q) || new Date();
 
   var title = document.getElementById('day-title');
   var sub = document.getElementById('day-sub');
@@ -84,7 +96,7 @@
     alldayBox.appendChild(h);
     items.forEach(function (e) {
       var row = document.createElement('div');
-      row.className = 'cal-item cal-' + e.kind + (e.editable ? ' is-editable' : '');
+      row.className = 'cal-item cal-' + safeKind(e.kind) + (e.editable ? ' is-editable' : '');
       if (e.editable) {
         row.setAttribute('role', 'button');
         row.setAttribute('tabindex', '0');
@@ -172,7 +184,7 @@
       if (slotEvents.length) {
         slotEvents.forEach(function (e) {
           var card = document.createElement('div');
-          card.className = 'cal-slot-ev cal-' + e.kind + (e.editable ? ' is-editable' : '');
+          card.className = 'cal-slot-ev cal-' + safeKind(e.kind) + (e.editable ? ' is-editable' : '');
           var top = document.createElement('div');
           top.className = 'cal-slot-ev-top';
           var strong = document.createElement('strong');
@@ -515,9 +527,9 @@
     if (ev.source !== window.parent) return;
     if (window.location.protocol !== 'file:' && window.location.origin && window.location.origin !== 'null' && ev.origin !== window.location.origin) return;
     if (!ev.data || ev.data.type !== 'carnsi:calendar-set-date') return;
-    var dm = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(ev.data.date || ''));
-    if (!dm) return;
-    cur = new Date(+dm[1], +dm[2] - 1, +dm[3]);
+    var nextDt = parseValidDate(ev.data.date);
+    if (!nextDt) return;
+    cur = nextDt;
     if (!modal.hidden) closeModal();
     render();
   });

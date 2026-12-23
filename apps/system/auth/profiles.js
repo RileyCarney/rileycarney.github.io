@@ -404,6 +404,9 @@
       });
       const reg = readRegistry(options.rawStorage);
       const key = normalizeUsername(username);
+      if (!reg.profiles[key]) {
+        throw new Error('Profile no longer exists.');
+      }
       reg.profiles[key].vault = newVault;
       reg.profiles[key].backoff = { fails: 0, unlockAt: 0 };
       writeRegistry(reg, options.rawStorage);
@@ -567,8 +570,12 @@
     }
 
     // Preserve original userId so AAD bindings (userId|store|key) stay valid.
-    // For rename conflicts on the same browser, reject colliding userId if owned by another username.
-    const targetUserId = srcProfile.userId || computeUserId(srcProfile.username_lc);
+    // Validate format strictly to prevent namespace delimiter injection (e.g. colons).
+    const rawUserId = srcProfile.userId;
+    if (rawUserId != null && (typeof rawUserId !== 'string' || !/^[0-9a-f]{16}$/i.test(rawUserId))) {
+      throw new Error('Profile file contains an invalid userId format.');
+    }
+    const targetUserId = rawUserId ? rawUserId.toLowerCase() : computeUserId(srcProfile.username_lc);
     if (mode === 'rename') {
       for (const k of Object.keys(reg.profiles)) {
         if (k !== validTarget.username_lc && reg.profiles[k].userId === targetUserId) {

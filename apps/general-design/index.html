@@ -2229,7 +2229,7 @@ ${p.desc}
       downloadBlobFile(getSkillFilename(p), new Blob([buildSkillMarkdown(p)], { type: 'text/markdown;charset=utf-8' }));
     }
     function exportAllPresetsSkill() {
-      const entries = PRESETS.map(p => ({ path: `${slugify(p.name)}/SKILL.md`, content: buildSkillMarkdown(p) }));
+      const entries = PRESETS.map(p => ({ path: `${slugify(p.code)}-${slugify(p.name)}/SKILL.md`, content: buildSkillMarkdown(p) }));
       const filename = 'general-designs-skills.zip';
       downloadBlobFile(filename, buildZipBlob(entries), `Downloaded ${filename} (${entries.length} folders)`);
     }

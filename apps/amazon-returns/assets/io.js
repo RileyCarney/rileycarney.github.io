@@ -29,8 +29,15 @@
     if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
       return crypto.randomUUID();
     }
-    const rnd = () => Math.floor(Math.random() * 0x10000).toString(16).padStart(4, '0');
-    return `${rnd()}${rnd()}-${rnd()}-4${rnd().slice(1)}-${((8 + Math.floor(Math.random() * 4)).toString(16))}${rnd().slice(1)}-${rnd()}${rnd()}${rnd()}`;
+    if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+      const b = new Uint8Array(16);
+      crypto.getRandomValues(b);
+      b[6] = (b[6] & 0x0f) | 0x40;
+      b[8] = (b[8] & 0x3f) | 0x80;
+      const h = Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
+      return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+    }
+    throw new Error('Cryptographically secure random generator is unavailable.');
   }
 
   function normalizeName(value) {
@@ -67,10 +74,13 @@
     if (!file) {
       return { ok: false, error: 'No file selected.' };
     }
-    const type = typeof file.type === 'string' ? file.type : '';
+    const type = typeof file.type === 'string' ? file.type.toLowerCase() : '';
     const isImageMime = type.startsWith('image/');
     const name = typeof file.name === 'string' ? file.name : '';
-    const hasImageExt = /\.(png|jpe?g|gif|webp|bmp|svg|avif|heic|heif)$/i.test(name);
+    if (type === 'image/svg+xml' || /\.svgz?$/i.test(name)) {
+      return { ok: false, error: 'SVG images are not allowed for security reasons.' };
+    }
+    const hasImageExt = /\.(png|jpe?g|gif|webp|bmp|avif|heic|heif)$/i.test(name);
     if (!isImageMime && !hasImageExt) {
       return { ok: false, error: 'Please select an image file (PNG, JPG, WebP, GIF, etc.).' };
     }
@@ -87,7 +97,10 @@
 
   function isValidDataUrl(value) {
     if (value === null || value === undefined) return true;
-    return typeof value === 'string' && /^data:image\/[a-z0-9.+-]+;base64,/i.test(value);
+    if (typeof value !== 'string') return false;
+    if (value.length > Math.ceil(MAX_IMAGE_BYTES * 4 / 3) + 128) return false;
+    if (/^data:image\/svg\+xml/i.test(value)) return false;
+    return /^data:image\/[a-z0-9.+-]+;base64,/i.test(value);
   }
 
   function validatePayload(raw) {

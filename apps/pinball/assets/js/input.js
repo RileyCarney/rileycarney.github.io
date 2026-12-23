@@ -95,25 +95,19 @@ export function attachInput({
     }
   }
 
-  // Canvas pointer zones for multi-touch flippers + two-finger tap nudge
-  let twoFingerNudgeArmed = true;
+  // Canvas pointer zones for multi-touch flippers
   function onCanvasPointerDown(e) {
     onUnlockAudio?.();
     const rect = canvas.getBoundingClientRect();
     const relX = e.clientX - rect.left;
     const side = relX < rect.width * 0.5 ? 'left' : 'right';
     activePointers.set(e.pointerId, side);
-    if (activePointers.size >= 2 && twoFingerNudgeArmed) {
-      // Only nudge on intentional multi-touch center zone? No, users hold both flippers simultaneously.
-      twoFingerNudgeArmed = false;
-    }
     canvas.setPointerCapture?.(e.pointerId);
     refreshFromPointers();
   }
 
   function onCanvasPointerUp(e) {
     activePointers.delete(e.pointerId);
-    if (activePointers.size === 0) twoFingerNudgeArmed = true;
     refreshFromPointers();
   }
 

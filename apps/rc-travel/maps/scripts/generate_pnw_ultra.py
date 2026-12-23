@@ -83,7 +83,9 @@ def download(url: str, dest: Path, retries: int = 3) -> Path:
         try:
             req = urllib.request.Request(url, headers={"User-Agent": "rc-travel-atlas/1.0"})
             with urllib.request.urlopen(req, timeout=25) as r:
-                data = r.read()
+                data = r.read(50 * 1024 * 1024 + 1)
+            if len(data) > 50 * 1024 * 1024:
+                raise RuntimeError(f"Response too large for {url}")
             if len(data) < 1000:
                 raise RuntimeError(f"Small response ({len(data)}B)")
             tmp = dest.with_name(dest.name + ".tmp")
