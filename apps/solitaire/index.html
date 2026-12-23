@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none';">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="Classic Klondike Solitaire with drag-and-drop cards, Draw 1/3 modes, undo, and mobile-friendly controls.">
+  <meta name="theme-color" content="#0a0a0a">
+  <title>Solitaire</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" referrerpolicy="no-referrer" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+  <link rel="stylesheet" href="../../css/loader.css">
+  <link rel="stylesheet" href="./assets/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="solitaire-bar" aria-label="Solitaire controls">
+      <div class="bar-group bar-left">
+        <a href="../" class="app-back-link" title="Back to Apps" aria-label="Back to Apps">&lt; /</a>
+        <h1 class="app-title">Solitaire</h1>
+      </div>
+
+      <div class="bar-group bar-stats" aria-live="polite">
+        <div class="stat-chip" title="Moves">
+          <span class="stat-label">Moves</span>
+          <span id="stat-moves" class="stat-value">0</span>
+        </div>
+        <div class="stat-chip" title="Time">
+          <span class="stat-label">Time</span>
+          <span id="stat-timer" class="stat-value">00:00</span>
+        </div>
+      </div>
+
+      <div class="bar-group bar-actions">
+        <button type="button" id="btn-draw-mode" class="ctrl-btn" title="Switch between Draw 1 and Draw 3" aria-pressed="false">
+          Draw 1
+        </button>
+        <button type="button" id="btn-undo" class="ctrl-btn" title="Undo last move (U)" disabled>
+          Undo
+        </button>
+        <button type="button" id="btn-new-game" class="ctrl-btn ctrl-btn-primary" title="Start a new game (N)">
+          New
+        </button>
+        <button type="button" id="btn-auto-complete" class="ctrl-btn ctrl-btn-accent" title="Move remaining cards to foundations" hidden>
+          Auto-finish
+        </button>
+      </div>
+    </header>
+
+    <main class="board-wrap" aria-label="Solitaire game board">
+      <section id="board" class="board">
+        <div class="top-row">
+          <div id="stock-pile" class="pile stock-pile" data-zone="stock" data-pile-index="0" role="button" tabindex="0" aria-label="Stock pile, draw cards"></div>
+          <div id="waste-pile" class="pile waste-pile" data-zone="waste" data-pile-index="0" aria-label="Waste pile"></div>
+          <div class="row-spacer" aria-hidden="true"></div>
+          <div class="pile foundation-pile" data-zone="foundation" data-pile-index="0" aria-label="Spades foundation"></div>
+          <div class="pile foundation-pile" data-zone="foundation" data-pile-index="1" aria-label="Hearts foundation"></div>
+          <div class="pile foundation-pile" data-zone="foundation" data-pile-index="2" aria-label="Diamonds foundation"></div>
+          <div class="pile foundation-pile" data-zone="foundation" data-pile-index="3" aria-label="Clubs foundation"></div>
+        </div>
+
+        <div class="tableau-row">
+          <div class="pile tableau-pile" data-zone="tableau" data-pile-index="0" aria-label="Tableau column 1"></div>
+          <div class="pile tableau-pile" data-zone="tableau" data-pile-index="1" aria-label="Tableau column 2"></div>
+          <div class="pile tableau-pile" data-zone="tableau" data-pile-index="2" aria-label="Tableau column 3"></div>
+          <div class="pile tableau-pile" data-zone="tableau" data-pile-index="3" aria-label="Tableau column 4"></div>
+          <div class="pile tableau-pile" data-zone="tableau" data-pile-index="4" aria-label="Tableau column 5"></div>
+          <div class="pile tableau-pile" data-zone="tableau" data-pile-index="5" aria-label="Tableau column 6"></div>
+          <div class="pile tableau-pile" data-zone="tableau" data-pile-index="6" aria-label="Tableau column 7"></div>
+        </div>
+      </section>
+
+      <div id="sr-status" class="sr-only" role="status" aria-live="polite"></div>
+    </main>
+
+    <footer class="board-footer" aria-label="Keyboard shortcuts">
+      <span class="hint-item"><kbd>Tap</kbd> auto-move</span>
+      <span class="hint-item"><kbd>Drag</kbd> move run</span>
+      <span class="hint-item"><kbd>D</kbd> draw</span>
+      <span class="hint-item"><kbd>U</kbd> undo</span>
+      <span class="hint-item"><kbd>N</kbd> new</span>
+    </footer>
+  </div>
+
+  <div id="drag-layer" class="drag-layer" aria-hidden="true"></div>
+
+  <div id="win-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="win-heading" hidden>
+    <div class="modal-box">
+      <h2 id="win-heading" class="win-title">You won</h2>
+      <p class="win-subtitle">All four foundations completed.</p>
+      <div class="win-stats">
+        <div class="win-stat">
+          <span class="stat-label">Moves</span>
+          <span id="win-moves" class="win-stat-value">0</span>
+        </div>
+        <div class="win-stat">
+          <span class="stat-label">Time</span>
+          <span id="win-time" class="win-stat-value">00:00</span>
+        </div>
+        <div class="win-stat">
+          <span class="stat-label">Mode</span>
+          <span id="win-mode" class="win-stat-value">Draw 1</span>
+        </div>
+      </div>
+      <p id="win-best" class="win-best" hidden></p>
+      <div class="win-actions">
+        <button type="button" id="btn-play-again" class="ctrl-btn ctrl-btn-primary win-btn">Play again</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../../js/loader.js"></script>
+  <script src="./assets/js/deck.js"></script>
+  <script src="./assets/js/game.js"></script>
+  <script src="./assets/js/storage.js"></script>
+  <script src="./assets/js/render.js"></script>
+  <script src="./assets/js/input.js"></script>
+  <script src="./assets/js/main.js"></script>
+</body>
+</html>

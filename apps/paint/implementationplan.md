@@ -8,7 +8,8 @@ A browser-based paint application at `/apps/paint/` that lets users draw on a ca
 - Freehand drawing with common tools (brush, eraser, shapes, fill, text, color picker).
 - Open images via file picker, drag-and-drop, and clipboard paste: `.png`, `.jpg/.jpeg`, `.webp`, `.gif` (first frame), `.bmp`, `.avif`, `.svg` (rasterized); `.ico` where the browser supports it.
 - Save/export as PNG, JPEG, WebP.
-- Undo/redo, zoom/pan, layers (basic), mouse/touch/pen support (pressure).
+- Undo/redo, zoom/pan, layers (in v1), mouse/touch/pen support (pressure).
+- A layered project file format (`.paint.json`) that round-trips all layers in v1.
 - Zero external dependencies; matches site conventions.
 
 **Non-Goals (v1)**
@@ -79,7 +80,7 @@ Also: color picker + recent colors + swatch palette, canvas resize/crop, flip/ro
 **Save / Export**
 - `canvas.toBlob(type, quality)` for PNG / JPEG / WebP; JPEG flattens onto a chosen background (no alpha) and shows a quality slider.
 - Save via `showSaveFilePicker` when available, else an `<a download>` with a revoked blob URL.
-- Native project format (`.paint.json` with layers as PNG data URLs) for lossless layer round-tripping — optional, phase 4.
+- **Native project format (v1, required)**: `.paint.json` stores `{ version, width, height, activeLayerId, layers[] }`, where each layer has `id`, `name`, `visible`, `opacity`, `blendMode`, `locked`, and `data` (PNG data URL, or a base64 PNG). Save/Open Project are separate menu items from flat image export. Opening validates the schema version, dimensions (against the canvas limits in section 9), layer count, and that each `data` is a `data:image/png;base64,` URL checked by magic bytes. Unknown/newer versions show a clear error. Opening a project replaces the current document (with an unsaved-changes prompt).
 - Warn on unsaved changes via `beforeunload`.
 - Autosave of the working document to IndexedDB for crash recovery (optional).
 
@@ -98,6 +99,8 @@ Also: color picker + recent colors + swatch palette, canvas resize/crop, flip/ro
 
 ## 9. Security & Performance
 
+- **Canvas size limit**: maximum document size is 4K UHD, 3840×2160 (8,294,400 px), enforced as a total pixel-area cap so portrait orientation (2160×3840) is also allowed. This applies to New Document, Resize, opened images, and project files. Opened images larger than the cap prompt the user to scale down to fit (aspect ratio preserved) or cancel; project files exceeding it are rejected. Because each layer is a full-size canvas (~33 MB RGBA at 4K), cap layers (e.g. 16 total, lower on low-memory devices via `navigator.deviceMemory`) and count layer canvases in the history memory budget.
+
 - All processing is local; no uploads (`connect-src 'none'`).
 - Revoke object URLs, close `ImageBitmap`s after use.
 - Guard against decompression bombs (dimension/area check before drawing).
@@ -113,22 +116,24 @@ Also: color picker + recent colors + swatch palette, canvas resize/crop, flip/ro
 
 ## 11. Milestones
 
-1. **Scaffold** — folder, HTML shell, CSP, styling, registration in apps list. Blank canvas + brush + eraser + color/size.
-2. **File I/O** — open via picker/drag-drop/paste with validation; export PNG/JPEG/WebP; unsaved-changes guard.
+1. **Scaffold** — folder, HTML shell, CSP, styling, registration in apps list. Layered document model, blank canvas + brush + eraser + color/size.
+2. **File I/O** — open via picker/drag-drop/paste with validation and 4K cap; export PNG/JPEG/WebP; unsaved-changes guard.
 3. **Core tools** — shapes, fill, eyedropper, text, zoom/pan, undo/redo.
-4. **Layers & selection** — layer panel, opacity/blend, rect select/move, crop/resize/rotate, optional project format.
+4. **Layers, selection & project format** — layer panel (add/delete/reorder/rename/visibility/lock/opacity/blend), rect select/move, crop/resize/rotate, save/open `.paint.json` projects.
 5. **Polish** — touch/pen pressure, shortcuts, responsive UI, a11y pass, autosave, `llms.txt`/sitemap, tests.
 
 ## 12. Acceptance Criteria
 
 - User can draw with mouse, touch, and pen, and undo/redo every action.
+- Layers can be added, reordered, hidden, and edited independently, and a saved `.paint.json` reopens with identical layers and properties.
+- Documents never exceed 3840×2160 pixels in area; larger inputs are scaled or rejected with a clear message.
 - Opening a valid PNG/JPEG/WebP/GIF/BMP/SVG displays it correctly (orientation, transparency) and it can be edited and re-exported.
 - Invalid or oversized files produce a clear error and never crash the app.
 - Exported PNG preserves transparency; JPEG export flattens correctly.
 - No CSP violations or console errors; no network requests made.
 
-## 13. Open Questions
+## 13. Decisions
 
-- Should layers be in v1, or ship single-layer first?
-- Is a project file format (`.paint.json`) wanted, or only flat image export?
-- Any maximum canvas size preference for low-memory mobile devices?
+- Layers: included in v1.
+- Project file format (`.paint.json`): included in v1, preserves layers.
+- Maximum canvas size: 4K (3840×2160 pixel area) for all devices.
