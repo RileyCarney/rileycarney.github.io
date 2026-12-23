@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none';">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="Track Amazon return items, QR codes, drop-off return types, label requirements, and order groupings with local IndexedDB storage and JSON export/import.">
+  <meta name="theme-color" content="#0a0a0a">
+  <title>Amazon Returns</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" referrerpolicy="no-referrer" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+  <link rel="stylesheet" href="../../css/loader.css">
+  <link rel="stylesheet" href="./assets/styles.css">
+</head>
+<body>
+  <div id="app-loader" class="app-loader" data-auto-loader="500" role="status" aria-live="polite" aria-label="Loading Amazon Returns">
+    <div class="app-loader-ring"><div class="app-loader-logo"><img src="../../assets/LogoReduced.jpg" alt="" width="84" height="84" decoding="async"></div></div>
+    <span class="app-loader-txt">Loading…</span>
+  </div>
+
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="header-left">
+        <a href="../" class="app-back-link" title="Back to Apps" aria-label="Back to Apps">&lt; /</a>
+        <h1 class="app-title">Amazon Returns</h1>
+        <span id="header-count" class="app-subtitle-count" aria-live="polite">0</span>
+      </div>
+      <button type="button" id="btn-settings" class="btn btn-icon" title="Settings" aria-label="Open settings">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06-2 2-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21h-2.8v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06-2-2 .06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3v-2.8h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06 2-2 .06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3h2.8v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06 2 2-.06.06a1.65 1.65 0 0 0-.33 1.82V9c0 .66.39 1.26 1 1.51.16.07.33.1.51.1H21v2.8h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+      </button>
+    </header>
+
+    <div class="toolbar" role="toolbar" aria-label="Return item actions">
+      <div class="toolbar-group">
+        <button type="button" id="btn-add-item" class="btn btn-primary" title="Add return item" aria-label="Add return item">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" aria-hidden="true">
+            <path d="M12 5v14M5 12h14"/>
+          </svg>
+          <span>Add Item</span>
+        </button>
+        <button type="button" id="btn-remove-mode" class="btn" title="Remove return items" aria-label="Toggle remove mode" aria-pressed="false">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" aria-hidden="true">
+            <path d="M5 12h14"/>
+          </svg>
+          <span>Remove</span>
+        </button>
+      </div>
+      <div class="toolbar-group">
+        <button type="button" id="btn-new-order" class="btn" title="Create order group" aria-label="Create new order group">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true">
+            <path d="M3 6h6l2 2h10v11H3V6z"/>
+            <path d="M12 11v5M9.5 13.5h5"/>
+          </svg>
+          <span>New Order</span>
+        </button>
+      </div>
+    </div>
+
+    <div id="status-banner" class="status-banner" role="status" aria-live="polite" hidden>
+      <span id="status-banner-text"></span>
+      <button type="button" id="status-banner-close" class="btn btn-sm btn-icon" aria-label="Dismiss message">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true">
+          <path d="M6 6l12 12M18 6L6 18"/>
+        </svg>
+      </button>
+    </div>
+
+    <main id="groups-container" class="groups-container" aria-label="Return items grouped by order"></main>
+  </div>
+
+  <!-- Sticky footer shown in remove mode -->
+  <div id="remove-footer" class="remove-footer" hidden>
+    <div class="remove-footer-inner">
+      <span id="remove-selected-count" class="remove-count">0 selected</span>
+      <div class="toolbar-group">
+        <button type="button" id="btn-remove-cancel" class="btn">Cancel</button>
+        <button type="button" id="btn-remove-confirm" class="btn btn-danger" disabled>Delete 0 selected</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add / Edit Item Modal -->
+  <div id="item-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="item-modal-title" hidden>
+    <form id="item-form" class="modal-box" novalidate>
+      <div class="modal-header">
+        <h2 id="item-modal-title" class="modal-title">Add Return Item</h2>
+        <button type="button" id="btn-item-close" class="btn btn-sm btn-icon" aria-label="Close item dialog">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18"/>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div id="item-form-error" class="field-error" role="alert" hidden></div>
+
+        <div class="field">
+          <label for="item-id-input" class="field-label">ID (Auto-increment)</label>
+          <input type="text" id="item-id-input" class="input" readonly>
+        </div>
+
+        <div class="field">
+          <label for="item-name-input" class="field-label">Item Name</label>
+          <input type="text" id="item-name-input" class="input" placeholder="e.g. USB-C Hub, Running Shoes" autocomplete="off" required>
+        </div>
+
+        <div class="field">
+          <span class="field-label">Picture / QR Code</span>
+          <div id="image-drop-zone" class="drop-zone" role="button" tabindex="0" aria-label="Upload picture or QR code">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" aria-hidden="true">
+              <rect x="3" y="3" width="7" height="7"/>
+              <rect x="14" y="3" width="7" height="7"/>
+              <rect x="3" y="14" width="7" height="7"/>
+              <path d="M14 14h3v3h-3zM18 18h3v3h-3zM18 14h3M14 18v3"/>
+            </svg>
+            <span class="drop-zone-title">Drop QR image, paste, or click to browse</span>
+            <span class="drop-zone-sub">Original file preserved (no resizing or compression). Max 10 MB.</span>
+          </div>
+          <input type="file" id="item-image-input" accept="image/*" hidden>
+
+          <div id="item-preview-container" hidden>
+            <div id="item-preview-wrap" class="preview-wrap" role="button" tabindex="0" title="Open full-screen QR viewer" aria-label="Open full-screen QR viewer">
+              <img id="item-preview-img" class="preview-img" alt="Selected return item QR code or photo">
+            </div>
+            <div class="preview-actions">
+              <span id="item-preview-meta" class="preview-meta"></span>
+              <div class="toolbar-group">
+                <button type="button" id="btn-preview-expand" class="btn btn-sm">Open Full Screen</button>
+                <button type="button" id="btn-preview-remove" class="btn btn-sm btn-danger">Remove Image</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-row">
+            <label for="item-type-select" class="field-label">Return Type</label>
+            <button type="button" id="btn-open-types-from-item" class="inline-link-btn">Edit types…</button>
+          </div>
+          <select id="item-type-select" class="select"></select>
+        </div>
+
+        <div class="field">
+          <span class="field-label" id="label-needed-caption">Label Needed?</span>
+          <div class="segmented" role="group" aria-labelledby="label-needed-caption">
+            <button type="button" id="btn-label-yes" class="segmented-btn" aria-pressed="true">Yes</button>
+            <button type="button" id="btn-label-no" class="segmented-btn" aria-pressed="false">No</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="item-order-select" class="field-label">Order Group</label>
+          <select id="item-order-select" class="select"></select>
+        </div>
+
+        <div id="inline-order-field" class="field" hidden>
+          <label for="inline-order-input" class="field-label">New Order ID</label>
+          <input type="text" id="inline-order-input" class="input" placeholder="113-1234567-1234567" autocomplete="off">
+          <span class="field-hint">Amazon format is ###-#######-#######, though any label is allowed.</span>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="btn-item-cancel" class="btn">Cancel</button>
+        <button type="submit" id="btn-item-save" class="btn btn-primary" disabled>Save Item</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- New Order Modal -->
+  <div id="order-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="order-modal-title" hidden>
+    <form id="order-form" class="modal-box modal-box-sm" novalidate>
+      <div class="modal-header">
+        <h2 id="order-modal-title" class="modal-title">New Order Group</h2>
+        <button type="button" id="btn-order-close" class="btn btn-sm btn-icon" aria-label="Close new order dialog">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18"/>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div id="order-form-error" class="field-error" role="alert" hidden></div>
+        <div class="field">
+          <label for="order-id-input" class="field-label">Order ID</label>
+          <input type="text" id="order-id-input" class="input" placeholder="113-1234567-1234567" autocomplete="off" required>
+          <span class="field-hint">Amazon format is ###-#######-#######, or enter your own group name.</span>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="btn-order-cancel" class="btn">Cancel</button>
+        <button type="submit" id="btn-order-save" class="btn btn-primary">Create Order</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Return Types Editor Modal -->
+  <div id="types-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="types-modal-title" hidden>
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2 id="types-modal-title" class="modal-title">Edit Return Types</h2>
+        <button type="button" id="btn-types-close" class="btn btn-sm btn-icon" aria-label="Close return types editor">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18"/>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div id="types-error" class="field-error" role="alert" hidden></div>
+        <form id="type-add-form" class="type-add-row" novalidate>
+          <input type="text" id="type-add-input" class="input" placeholder="New return type (e.g. Staples)" autocomplete="off" aria-label="New return type name">
+          <button type="submit" class="btn btn-primary">Add</button>
+        </form>
+        <div id="type-list" class="type-list" aria-label="Return types list"></div>
+        <div class="field-hint">Edit a name inline and press Enter (or click away) to save. Use arrows to reorder.</div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="btn-types-reset" class="btn">Reset to Defaults</button>
+        <button type="button" id="btn-types-done" class="btn btn-primary">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settings-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title" hidden>
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2 id="settings-modal-title" class="modal-title">Settings</h2>
+        <button type="button" id="btn-settings-close" class="btn btn-sm btn-icon" aria-label="Close settings">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18"/>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="settings-section">
+          <h3 class="settings-heading">Return Types</h3>
+          <p class="field-hint">Add, rename, reorder, or remove drop-off options such as UPS, Whole Foods, and Kohl's.</p>
+          <div>
+            <button type="button" id="btn-settings-types" class="btn">Manage Return Types</button>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <h3 class="settings-heading">Export Data</h3>
+          <p class="field-hint">Downloads all orders, return types, items, and original QR images as a single JSON file. Data is stored locally in this browser — export regularly to back up.</p>
+          <div>
+            <button type="button" id="btn-export" class="btn btn-primary">Export JSON Backup</button>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <h3 class="settings-heading">Import Data</h3>
+          <div class="radio-group" role="radiogroup" aria-label="Import mode">
+            <label class="radio-option">
+              <input type="radio" name="import-mode" value="merge" checked>
+              <span>
+                <span class="radio-title">Merge (Default)</span><br>
+                <span class="radio-desc">Adds new types, orders, and items without modifying existing data. Duplicate items are skipped automatically.</span>
+              </span>
+            </label>
+            <label class="radio-option">
+              <input type="radio" name="import-mode" value="replace">
+              <span>
+                <span class="radio-title">Replace All</span><br>
+                <span class="radio-desc">Clears all existing local data and replaces it with the backup file.</span>
+              </span>
+            </label>
+          </div>
+          <div>
+            <button type="button" id="btn-import-trigger" class="btn">Choose Backup (.json)…</button>
+            <input type="file" id="import-file-input" accept="application/json,.json" hidden>
+          </div>
+        </div>
+
+        <div id="settings-feedback" class="settings-feedback" role="status" aria-live="polite" hidden></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="btn-settings-done" class="btn">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirmation / Reassignment Modal -->
+  <div id="confirm-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title" hidden>
+    <div class="modal-box modal-box-sm">
+      <div class="modal-header">
+        <h2 id="confirm-modal-title" class="modal-title">Confirm</h2>
+        <button type="button" id="btn-confirm-close" class="btn btn-sm btn-icon" aria-label="Close confirmation">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18"/>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p id="confirm-message" class="confirm-message"></p>
+        <div id="confirm-reassign-field" class="field" hidden>
+          <label for="confirm-reassign-select" class="field-label">Reassign items to</label>
+          <select id="confirm-reassign-select" class="select"></select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="btn-confirm-cancel" class="btn">Cancel</button>
+        <button type="button" id="btn-confirm-ok" class="btn btn-danger">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Full-screen QR / Image Lightbox -->
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-labelledby="lightbox-title" hidden>
+    <div class="lightbox-bar">
+      <span id="lightbox-title" class="lightbox-title">QR Code</span>
+      <div class="lightbox-controls">
+        <button type="button" id="btn-zoom-out" class="btn btn-sm btn-icon" title="Zoom out" aria-label="Zoom out">−</button>
+        <span id="lightbox-zoom-readout" class="lightbox-zoom-readout">100%</span>
+        <button type="button" id="btn-zoom-in" class="btn btn-sm btn-icon" title="Zoom in" aria-label="Zoom in">+</button>
+        <button type="button" id="btn-zoom-reset" class="btn btn-sm" title="Reset zoom">Reset</button>
+        <button type="button" id="btn-lightbox-close" class="btn btn-sm btn-icon" title="Close viewer (Esc)" aria-label="Close image viewer">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+    <div id="lightbox-stage" class="lightbox-stage">
+      <div id="lightbox-paper" class="lightbox-paper">
+        <img id="lightbox-img" class="lightbox-img" alt="Full-screen return QR code">
+      </div>
+    </div>
+    <div id="lightbox-hint" class="lightbox-hint">Pinch or scroll to zoom · Drag to pan · Esc or tap outside to close</div>
+  </div>
+
+  <script src="../../js/loader.js"></script>
+  <script src="./assets/io.js"></script>
+  <script src="./assets/db.js"></script>
+  <script src="./assets/app.js"></script>
+  <script src="../app-telemetry.js" defer></script>
+</body>
+</html>

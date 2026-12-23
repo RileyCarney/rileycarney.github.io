@@ -40,6 +40,7 @@
   document.body.appendChild(ov);
 
   var lines = [
+    'UNMOUNT /apps/   : amazon-returns [OK]',
     'UNMOUNT /apps/   : to-do-list [OK]',
     'UNMOUNT /apps/   : rc-typing [OK]',
     'UNMOUNT /apps/   : rc-travel [OK]',

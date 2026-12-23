@@ -22,6 +22,7 @@
 
   // Optional display name overrides per application slug
   const APP_TITLES = {
+    'amazon-returns': 'Amazon Returns',
     'calendar': 'Calendar',
     'dashboard-design': 'Dashboard Design',
     'website-design': 'Website Design',
@@ -37,6 +38,7 @@
 
   // Optional display description overrides per application slug
   const APP_DESCRIPTIONS = {
+    'amazon-returns': 'Track Amazon return items, QR codes, drop-off types, and order groupings with JSON export/import.',
     'calendar': 'A daily schedule and event breakdown calendar synced with your apps.',
     'dashboard-design': 'A .HTML displaying dashboards, with each having their own SKILL.md file.',
     'website-design': 'A .HTML displaying websites, with each having their own SKILL.md file.',
@@ -52,6 +54,7 @@
 
   // Category tags per application slug
   const APP_TAGS = {
+    'amazon-returns': ['Application', 'Organization'],
     'calendar': ['Application', 'Organization'],
     'dashboard-design': ['AI', 'UI', 'skill.md'],
     'website-design': ['AI', 'UI', 'skill.md'],
@@ -70,6 +73,7 @@
 
   // Used only if all live discovery mechanisms return zero apps (e.g. offline file://)
   const OFFLINE_FALLBACK_APPS = [
+    { slug: 'amazon-returns', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'calendar', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'dashboard-design', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'website-design', entry: 'index.html', source: 'FALLBACK' },
@@ -2626,6 +2630,19 @@
         svg.appendChild(createSvgEl('rect', { x: 7, y: 9, width: 2, height: 2, fill: '#171717' }));
         svg.appendChild(createSvgEl('rect', { x: 6, y: 11, width: 4, height: 1, fill: '#171717' }));
         svg.appendChild(createSvgEl('rect', { x: 4, y: 3, width: 1, height: 1, fill: 'var(--d-accent)' }));
+        break;
+      case 'amazon-returns':
+        // Return box frame with left return arrow
+        svg.appendChild(createSvgEl('rect', { x: 1, y: 3, width: 14, height: 11, fill: 'var(--d-border)' }));
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 4, width: 12, height: 9, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 1, width: 10, height: 2, fill: 'var(--d-border)' }));
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 2, width: 8, height: 1, fill: 'var(--d-muted)' }));
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 5, width: 12, height: 1, fill: 'var(--d-border)' }));
+        svg.appendChild(createSvgEl('rect', { x: 5, y: 8, width: 7, height: 2, fill: '#f59e0b' }));
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 8, width: 1, height: 2, fill: '#f59e0b' }));
+        svg.appendChild(createSvgEl('rect', { x: 5, y: 7, width: 1, height: 4, fill: '#f59e0b' }));
+        svg.appendChild(createSvgEl('rect', { x: 6, y: 6, width: 1, height: 1, fill: '#f59e0b' }));
+        svg.appendChild(createSvgEl('rect', { x: 6, y: 11, width: 1, height: 1, fill: '#f59e0b' }));
         break;
       case 'to-do-list':
         // Todo card frame & page
@@ -6551,6 +6568,9 @@
     'apps/system/shell/index.html',
     'apps/system/shell/shell.css',
     'apps/system/shell/shell.js',
+    'apps/amazon-returns/index.html',
+    'apps/amazon-returns/llms.txt',
+    'apps/amazon-returns/sitemap.xml',
     'apps/calendar/calendar.css',
     'apps/calendar/calendar-data.js',
     'apps/calendar/calendar-day.js',

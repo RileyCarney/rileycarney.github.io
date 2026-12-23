@@ -1,0 +1,23 @@
+# apps/pinball/ — Pinball
+
+> Retro arcade pinball with a Space Cadet-style angled table, side panel, missions, synthesized audio, and three selectable tables, hosted at `https://carn.si/apps/pinball/`.
+
+## Overview
+
+A standalone, zero-dependency HTML5 Canvas pinball game built with semantic HTML, CSS, and vanilla ES modules. Runs entirely in the browser with no backend and saves the selected table, mute preference, and per-table high scores to `localStorage`.
+
+## Key Features
+
+- Three selectable tables chosen on the title screen: **Cosmic Cadet** (missions & planet kicker), **Wild West Saloon** (spinner & Wanted vault jackpot), and **Haunted Manor** (crypt locks & 3-ball multiball).
+- Fixed-timestep 120 Hz custom 2D physics engine with substep anti-tunnelling, rotating flippers, plunger launch, slingshots, drop targets, one-way gates, rollovers, kickers, nudge, and tilt.
+- Space Cadet-inspired bevelled side panel with procedural title art, ball badge, glowing `VT323` score display, and 3-line mission ticker.
+- Procedural WebAudio SFX with distinct synth palettes per table.
+- Responsive keyboard and multi-touch controls with `prefers-reduced-motion` support.
+
+## Files
+
+- `index.html` — Pinball application shell, overlays, and side panel UI.
+- `assets/styles.css` — Dark cabinet layout, bevelled panel chrome, and responsive styling.
+- `assets/favicon.svg` — Application favicon.
+- `assets/js/` — ES modules (`config.js`, `physics.js`, `render.js`, `audio.js`, `input.js`, `ui.js`, `game.js`, `main.js`, and `tables/`).
+- `test/` — Node.js tests for physics and table data validation.

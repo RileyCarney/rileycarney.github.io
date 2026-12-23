@@ -16,6 +16,7 @@
 
 The hub at [https://carn.si/apps/](https://carn.si/apps/) ("APPS.EXE") auto-discovers every application folder under `/apps/` (using the GitHub Git Trees API, with a same-origin fallback). It shows each app's title, description, tags, payload size and latency, and lets users launch them. `apps/.Archive/` is excluded from the hub.
 
+- [Amazon Returns](https://carn.si/apps/amazon-returns/): A client-side Amazon return tracker storing items, QR codes (unmodified for reliable scanning), editable drop-off return types, label requirements, and order groupings locally in IndexedDB with JSON export/import (Merge default). Tags: Application, Organization.
 - [Dashboard Design](https://carn.si/apps/dashboard-design/): A single HTML explorer of 100 dashboard design philosophies. Each design renders the same sample dataset (a fictional cryogenic photonic interconnect project) in a different visual style, and each is tied to its own SKILL.md so AI agents can reproduce the style. Tags: AI, UI, skill.md.
 - [General Design](https://carn.si/apps/general-design/): A single HTML explorer of design styles across many disciplines, each exportable as a SKILL.md so AI agents can reproduce the style. Tags: AI, UI, skill.md.
 - [Icon Design](https://carn.si/apps/icon-design/): A single HTML explorer of 200 icon design styles across 20 categories and 16 interactive subjects/topics, with live SVG previews, Desktop & Mobile contexts, and SKILL.md export. Tags: AI, UI, skill.md.

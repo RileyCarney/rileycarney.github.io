@@ -152,6 +152,7 @@
       { delay: 1020, label: 'MOUNT /apps/   : ', value: 'rc-travel | Offline North America Trip Planner', tag: '[OK]' },
       { delay: 1080, label: 'MOUNT /apps/   : ', value: 'rc-typing | WPM Benchmark & Signed Certificates', tag: '[OK]' },
       { delay: 1140, label: 'MOUNT /apps/   : ', value: 'to-do-list | Encrypted Folder Task Organizer', tag: '[OK]' },
+      { delay: 1175, label: 'MOUNT /apps/   : ', value: 'amazon-returns | QR Return & Order Tracker', tag: '[OK]' },
       { delay: 1210, label: 'CLIENT ENV     : ', value: osName + ', ' + viewport + ', ' + proto.replace(':', ''), tag: okEnv ? '[OK]' : '[FAIL]', tagKind: okEnv ? '' : 'warn' },
       { delay: 1290, label: 'APPS.EXE       : ', value: 'Initializing desktop environment...', tag: '[READY]' }
     ];

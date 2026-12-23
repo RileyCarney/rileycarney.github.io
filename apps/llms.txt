@@ -13,6 +13,7 @@ APPS.EXE presents a catalog of standalone browser-based utilities and interactiv
 
 ## Applications
 
+- [`amazon-returns/`](https://carn.si/apps/amazon-returns/) — Track Amazon return items, QR codes, return types, and order groupings with local IndexedDB storage and JSON export/import.
 - [`dashboard-design/`](https://carn.si/apps/dashboard-design/) — Interactive explorer of 100 dashboard design philosophies, each paired with a `SKILL.md` for AI agents.
 - [`website-design/`](https://carn.si/apps/website-design/) — Interactive explorer of 100 website design philosophies, each paired with a `SKILL.md` for AI agents.
 - [`general-design/`](https://carn.si/apps/general-design/) — Interactive explorer of design styles across many disciplines, each exportable as a `SKILL.md`.
