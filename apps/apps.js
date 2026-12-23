@@ -64,10 +64,10 @@
   // Used only if all live discovery mechanisms return zero apps (e.g. offline file://)
   const OFFLINE_FALLBACK_APPS = [
     { slug: 'calendar', entry: 'index.html', source: 'FALLBACK' },
-    { slug: 'dashboard-design', entry: '100_dashboard_designs.html', source: 'FALLBACK' },
-    { slug: 'website-design', entry: '100_website_designs.html', source: 'FALLBACK' },
-    { slug: 'general-design', entry: 'general_designs.html', source: 'FALLBACK' },
-    { slug: 'icon-design', entry: '100_icon_designs.html', source: 'FALLBACK' },
+    { slug: 'dashboard-design', entry: 'index.html', source: 'FALLBACK' },
+    { slug: 'website-design', entry: 'index.html', source: 'FALLBACK' },
+    { slug: 'general-design', entry: 'index.html', source: 'FALLBACK' },
+    { slug: 'icon-design', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'har-analyzer', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'rc-travel', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'rc-typing', entry: 'index.html', source: 'FALLBACK' },
@@ -6040,13 +6040,13 @@
     'apps/calendar/calendar-day.js',
     'apps/calendar/calendar-theme.js',
     'apps/calendar/index.html',
-    'apps/dashboard-design/100_dashboard_designs.html',
+    'apps/dashboard-design/index.html',
     'apps/dashboard-design/llms.txt',
     'apps/dashboard-design/sitemap.xml',
-    'apps/general-design/general_designs.html',
+    'apps/general-design/index.html',
     'apps/general-design/llms.txt',
     'apps/general-design/sitemap.xml',
-    'apps/icon-design/100_icon_designs.html',
+    'apps/icon-design/index.html',
     'apps/icon-design/llms.txt',
     'apps/icon-design/sitemap.xml',
     'apps/har-analyzer/analyze.js',
@@ -6067,7 +6067,7 @@
     'apps/to-do-list/index.html',
     'apps/to-do-list/llms.txt',
     'apps/to-do-list/sitemap.xml',
-    'apps/website-design/100_website_designs.html',
+    'apps/website-design/index.html',
     'apps/website-design/llms.txt',
     'apps/website-design/sitemap.xml'
   ];
@@ -10877,8 +10877,8 @@
     '--d-shadow',
     '--d-border-w'
   ];
-  const WEBSITE_DESIGN_PATH = './website-design/100_website_designs.html';
-  const WEBSITE_DESIGN_REPO_PATH = 'apps/website-design/100_website_designs.html';
+  const WEBSITE_DESIGN_PATH = './website-design/index.html';
+  const WEBSITE_DESIGN_REPO_PATH = 'apps/website-design/index.html';
   const customStyles = new Map();
   let websiteDesignCatalog = null;
   let activeAppStyle = 'classic';
@@ -11228,11 +11228,11 @@
 
     const start = htmlText.indexOf('const RAW_PRESETS = [');
     if (start === -1) {
-      throw new Error('Could not find RAW_PRESETS in website-design/100_website_designs.html.');
+      throw new Error('Could not find RAW_PRESETS in website-design/index.html.');
     }
     const end = htmlText.indexOf('];', start);
     if (end === -1) {
-      throw new Error('Could not parse end of RAW_PRESETS in website-design/100_website_designs.html.');
+      throw new Error('Could not parse end of RAW_PRESETS in website-design/index.html.');
     }
     const lines = htmlText.slice(start, end + 2).split(/\r?\n/);
     const catalog = [];
@@ -11293,7 +11293,7 @@
     }
 
     if (catalog.length === 0) {
-      throw new Error('No styles found in website-design/100_website_designs.html.');
+      throw new Error('No styles found in website-design/index.html.');
     }
     return catalog;
   }
@@ -11464,7 +11464,7 @@
             ok: false,
             lines: [
               'usage: style add <style_name>',
-              'Imports a style from apps/website-design/100_website_designs.html (name, slug, or #001-#100).',
+              'Imports a style from apps/website-design/index.html (name, slug, or #001-#100).',
               'Example: style add Linear Precision Dark'
             ]
           };
@@ -11527,7 +11527,7 @@
             return {
               ok: false,
               lines: [
-                'style add: "' + query + '" not found in apps/website-design/100_website_designs.html.',
+                'style add: "' + query + '" not found in apps/website-design/index.html.',
                 'Browse names with "preview apps/website-design" or pass a style number (001-100).'
               ]
             };

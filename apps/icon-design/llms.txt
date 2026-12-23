@@ -1,6 +1,6 @@
 # apps/icon-design/ — Icon Design Styles Explorer
 
-> Single-file explorer of 200 distinct icon design styles across 20 categories and 16 interactive subjects/topics, with live SVG rendering, Desktop & Mobile app showcases, and per-style SKILL.md export, hosted at `https://carn.si/apps/icon-design/100_icon_designs.html`.
+> Single-file explorer of 200 distinct icon design styles across 20 categories and 16 interactive subjects/topics, with live SVG rendering, Desktop & Mobile app showcases, and per-style SKILL.md export, hosted at `https://carn.si/apps/icon-design/`.
 
 ## Overview
 
@@ -19,4 +19,4 @@ A self-contained HTML application matching the chrome, picker, gallery, and colo
 
 ## Files
 
-- `100_icon_designs.html` — The complete Icon Design explorer application.
+- `index.html` — The complete Icon Design explorer application.
