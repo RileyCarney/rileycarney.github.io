@@ -135,7 +135,11 @@
     desktopIconMobile: document.getElementById('desktop-icon-mobile'),
     desktopIconFiles: document.getElementById('desktop-icon-files'),
     desktopIconStatistics: document.getElementById('desktop-icon-statistics'),
+    desktopIconAppManager: document.getElementById('desktop-icon-app-manager'),
     desktopAppIcons: document.getElementById('desktop-app-icons'),
+    leftAppsLauncher: document.getElementById('left-apps-launcher'),
+    leftAppsToggle: document.getElementById('left-apps-toggle'),
+    leftAppsGroups: document.getElementById('left-apps-groups'),
     aboutPanel: document.getElementById('about-panel'),
     closeAboutBtn: document.getElementById('close-about-btn'),
     palettePanel: document.getElementById('palette-panel'),
@@ -205,6 +209,7 @@
     taskbarShellBtn: document.getElementById('taskbar-shell-btn'),
     taskbarShellMenu: document.getElementById('taskbar-shell-menu'),
     taskbarOpenShell: document.getElementById('taskbar-open-shell'),
+    taskbarOpenAppManager: document.getElementById('taskbar-open-app-manager'),
     taskbarWindows: document.getElementById('taskbar-windows'),
     taskbarWinApps: document.getElementById('taskbar-win-apps'),
     taskbarWinPalette: document.getElementById('taskbar-win-palette'),
@@ -285,7 +290,70 @@
     return { owner: REPO_CONFIG.owner, repo: REPO_CONFIG.repo };
   }
 
+  function isInstalledApp(app) {
+    return Boolean(app && (app.source === 'INSTALLED' || (window.AppStore && window.AppStore.isInstalledUrl(app.url))));
+  }
+
+  function getBuiltinSlugs() {
+    const slugs = new Set();
+    state.apps.forEach(function (a) {
+      if (!isInstalledApp(a) && a.slug) slugs.add(a.slug);
+    });
+    OFFLINE_FALLBACK_APPS.forEach(function (a) {
+      if (a && a.slug) slugs.add(a.slug);
+    });
+    Object.keys(BUILTIN_APP_TITLES).forEach(function (s) { slugs.add(s); });
+    return Array.from(slugs);
+  }
+
+  function revokeSessionHolder(holder) {
+    if (!holder) return;
+    holder.seq = (holder.seq || 0) + 1;
+    if (holder.session) {
+      try { holder.session.revoke(); } catch (_ignore) { /* ignore */ }
+      holder.session = null;
+    }
+  }
+
+  const runnerSessionHolder = { session: null, seq: 0 };
+
+  function mountIframeForApp(iframe, app, sessionHolder, opts) {
+    if (!iframe || !app) return;
+    const holder = sessionHolder || { session: null, seq: 0 };
+    revokeSessionHolder(holder);
+    const seq = holder.seq;
+    const options = opts || {};
+
+    if (!isInstalledApp(app)) {
+      iframe.removeAttribute('sandbox');
+      iframe.src = options.urlOverride || app.url;
+      if (typeof options.onMounted === 'function') options.onMounted(null);
+      return;
+    }
+
+    if (!window.AppLoader) {
+      addLog('AppLoader unavailable; cannot mount installed app ' + app.slug);
+      return;
+    }
+
+    iframe.setAttribute('sandbox', window.AppLoader.SANDBOX_ATTR);
+    window.AppLoader.mountInstalledApp(app.slug).then(function (session) {
+      if (holder.seq !== seq || !iframe.isConnected) {
+        try { session.revoke(); } catch (_ignore) { /* ignore */ }
+        return;
+      }
+      holder.session = session;
+      iframe.src = session.entryUrl;
+      if (typeof options.onMounted === 'function') options.onMounted(session);
+    }).catch(function (err) {
+      if (holder.seq !== seq) return;
+      addLog('Failed to mount installed app ' + app.slug + ': ' + (err && err.message ? err.message : String(err)));
+      if (typeof options.onError === 'function') options.onError(err);
+    });
+  }
+
   function getAppGitHubUrl(app) {
+    if (isInstalledApp(app)) return '#';
     const repoInfo = getRepoIdentity();
     const branch = app.branch && app.branch !== 'HEAD' ? app.branch : 'main';
     return (
@@ -810,6 +878,56 @@
       addLog('Introspecting ' + candidates.length + ' discovered application(s)...');
 
       const probed = await Promise.all(candidates.map(introspectApp));
+      const builtinSlugSet = new Set(probed.map(function (a) { return String(a.slug).toLowerCase(); }));
+      Object.keys(BUILTIN_APP_TITLES).forEach(function (s) { builtinSlugSet.add(s.toLowerCase()); });
+
+      if (window.AppStore && typeof window.AppStore.list === 'function') {
+        try {
+          const installedRecords = await window.AppStore.list();
+          let installedCount = 0;
+          installedRecords.forEach(function (rec) {
+            if (!rec || !rec.slug) return;
+            if (builtinSlugSet.has(String(rec.slug).toLowerCase())) return;
+            if (rec.iconBlob && window.AppLoader) {
+              window.AppLoader.cacheInstalledIcon(rec.slug, rec.iconBlob);
+            }
+            const tags = Array.isArray(rec.tags) ? rec.tags.slice() : [];
+            if (!tags.some(function (t) { return String(t).toLowerCase() === 'installed'; })) {
+              tags.unshift('Installed');
+            }
+            probed.push({
+              slug: rec.slug,
+              entry: rec.entry || 'index.html',
+              url: window.AppStore.makeInstalledUrl(rec.slug),
+              title: rec.name || slugToTitle(rec.slug),
+              version: rec.version || '1.0.0',
+              description: rec.description || ('Installed ZIP application (' + (rec.fileCount || 0) + ' file(s)).'),
+              fileCount: typeof rec.fileCount === 'number' ? rec.fileCount : null,
+              folderBytes: typeof rec.sizeBytes === 'number' ? rec.sizeBytes : null,
+              entryBytes: typeof rec.sizeBytes === 'number' ? rec.sizeBytes : null,
+              latencyMs: 0,
+              httpStatus: 'LOCAL',
+              ok: true,
+              cspNote: 'Sandboxed Blob',
+              tags: tags,
+              scriptCount: null,
+              branch: null,
+              source: 'INSTALLED',
+              sourceDetail: 'Installed (.zip / IndexedDB)',
+              iconPath: rec.iconPath || null,
+              installedAt: rec.installedAt || 0
+            });
+            installedCount += 1;
+          });
+          if (installedCount > 0) {
+            activeSources.push('Installed (IndexedDB)');
+            addLog('Loaded ' + installedCount + ' installed ZIP application(s) from IndexedDB');
+          }
+        } catch (err) {
+          addLog('Could not load installed apps: ' + (err && err.message ? err.message : String(err)));
+        }
+      }
+
       applyAppCustomTitles(probed);
       state.apps = probed;
       state.discoverySources = activeSources;
@@ -840,6 +958,8 @@
         }
       } else if (requestedSlug === 'activity-monitor') {
         openActivityMonitorWindow();
+      } else if (requestedSlug === 'app-manager') {
+        openAppManagerWindow();
       } else if (requestedSlug) {
         const target = state.apps.find(function (a) { return a.slug === requestedSlug; });
         if (target) {
@@ -999,7 +1119,8 @@
     mobile: 'Mobile',
     statistics: 'Statistics',
     'activity-monitor': 'Activity Monitor',
-    'linux-shell': 'Shell'
+    'linux-shell': 'Shell',
+    'app-manager': 'Manager'
   };
   const appStats = Object.create(null);
   const statsListeners = new Set();
@@ -1394,6 +1515,35 @@
     return Object.keys(bySlug).map(function (k) { return bySlug[k]; });
   }
 
+  function removeAppStats(slug) {
+    if (!slug) return;
+    delete appStats[slug];
+    delete state.appUses[slug];
+    appStatsDirty = false;
+    saveAppStats();
+    writeFallbackAppUses(state.appUses);
+    openAppUsesDb().then(function (db) {
+      try {
+        const stores = [APP_USES_STORE];
+        if (db.objectStoreNames.contains(APP_STATS_STORE)) {
+          stores.push(APP_STATS_STORE);
+        }
+        const tx = db.transaction(stores, 'readwrite');
+        tx.objectStore(APP_USES_STORE).delete(slug);
+        if (stores.length > 1) {
+          tx.objectStore(APP_STATS_STORE).delete(slug);
+        }
+        tx.oncomplete = function () { db.close(); };
+        tx.onerror = function () { db.close(); };
+      } catch (_err) {
+        db.close();
+      }
+    }).catch(function () {
+      // Ignore IndexedDB errors
+    });
+    notifyStatsChanged();
+  }
+
   function exportAppStatsJson() {
     flushActiveAppTime(false);
     const rows = getStatsReportRows().sort(function (a, b) {
@@ -1499,9 +1649,76 @@
     });
   }
 
+  const HIDDEN_APPS_STORAGE_KEY = 'carnsi_hidden_apps_v1';
+  const hiddenAppsSet = new Set();
+
+  function loadHiddenApps() {
+    hiddenAppsSet.clear();
+    try {
+      const raw = localStorage.getItem(HIDDEN_APPS_STORAGE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return;
+      parsed.forEach(function (slug) {
+        if (typeof slug === 'string' && slug.trim()) {
+          hiddenAppsSet.add(slug.trim());
+        }
+      });
+    } catch (_err) {
+      // Ignore malformed/blocked localStorage
+    }
+  }
+
+  function saveHiddenApps() {
+    try {
+      localStorage.setItem(HIDDEN_APPS_STORAGE_KEY, JSON.stringify(Array.from(hiddenAppsSet)));
+    } catch (_err) {
+      // Ignore blocked/full localStorage
+    }
+  }
+
+  function isAppHidden(slug) {
+    return typeof slug === 'string' && hiddenAppsSet.has(slug);
+  }
+
+  function getUnhiddenApps() {
+    return state.apps.filter(function (a) {
+      return a && !isAppHidden(a.slug);
+    });
+  }
+
+  function setAppHidden(slug, hidden) {
+    if (!slug) return;
+    const shouldHide = Boolean(hidden);
+    if (shouldHide) {
+      hiddenAppsSet.add(slug);
+      if (state.selectedSlug === slug) {
+        const next = getUnhiddenApps()[0];
+        state.selectedSlug = next ? next.slug : null;
+      }
+      if (openAppWindows.has(slug)) {
+        const win = openAppWindows.get(slug);
+        if (win && typeof win.closeWindow === 'function') {
+          win.closeWindow();
+        }
+      }
+      if (state.mountedSlug === slug) {
+        unmountApp();
+      }
+    } else {
+      hiddenAppsSet.delete(slug);
+    }
+    saveHiddenApps();
+    renderAll();
+    if (activeAppManagerCtrl && typeof activeAppManagerCtrl.refresh === 'function') {
+      activeAppManagerCtrl.refresh();
+    }
+    addLog((shouldHide ? 'Hidden app: ' : 'Unhidden app: ') + slug);
+  }
+
   function getVisibleApps() {
     const q = state.filterText.trim().toLowerCase();
-    let list = state.apps.slice();
+    let list = getUnhiddenApps();
 
     if (q) {
       list = list.filter(function (app) {
@@ -1526,6 +1743,7 @@
     renderSteppedTelemetryChart();
     renderMobileAppScreen();
     renderDesktopAppIcons();
+    renderLeftAppsLauncher();
   }
 
   function renderKpis() {
@@ -1594,8 +1812,15 @@
     if (dom.actionLoadHere) {
       dom.actionLoadHere.textContent = app.slug === state.mountedSlug ? 'Reload' : 'Load Here';
     }
-    if (dom.actionOpenTab) dom.actionOpenTab.href = app.url;
-    if (dom.actionOpenGit) dom.actionOpenGit.href = getAppGitHubUrl(app);
+    const installed = isInstalledApp(app);
+    if (dom.actionOpenTab) {
+      dom.actionOpenTab.href = installed ? '#' : app.url;
+      dom.actionOpenTab.hidden = installed;
+    }
+    if (dom.actionOpenGit) {
+      dom.actionOpenGit.href = installed ? '#' : getAppGitHubUrl(app);
+      dom.actionOpenGit.hidden = installed;
+    }
   }
 
   function ensureGridEmptyEl() {
@@ -1618,7 +1843,9 @@
     );
   }
 
-  function armPreviewLoad(entry, url) {
+  function armPreviewLoad(entry, app) {
+    const url = app && app.url ? app.url : '';
+    entry.pendingApp = app || null;
     entry.pendingUrl = url;
     if (entry.safetyTimer !== null) {
       clearTimeout(entry.safetyTimer);
@@ -1633,8 +1860,9 @@
     const seq = entry.loadSeq;
     entry.media.classList.remove('is-ready');
 
-    if (!isMainWindowReadyForPreviews()) {
+    if (!isMainWindowReadyForPreviews() || !app) {
       entry.url = null;
+      revokeSessionHolder(entry.sessionHolder);
       if (entry.placeholder) {
         entry.placeholder.textContent = 'Capturing preview...';
       }
@@ -1653,7 +1881,7 @@
       updatePreviewScale(entry.media, entry.iframe);
     }, 4000);
 
-    entry.iframe.src = url;
+    mountIframeForApp(entry.iframe, app, entry.sessionHolder);
   }
 
   let pendingPreviewRaf1 = null;
@@ -1673,8 +1901,8 @@
   function loadPendingPreviewsIfReady() {
     if (!isMainWindowReadyForPreviews()) return;
     cardRegistry.forEach(function (entry) {
-      if (entry.pendingUrl && entry.url !== entry.pendingUrl) {
-        armPreviewLoad(entry, entry.pendingUrl);
+      if (entry.pendingUrl && entry.pendingApp && entry.url !== entry.pendingUrl) {
+        armPreviewLoad(entry, entry.pendingApp);
       }
     });
   }
@@ -1703,6 +1931,7 @@
       }
       entry.loadSeq += 1;
       entry.url = null;
+      revokeSessionHolder(entry.sessionHolder);
       entry.media.classList.remove('is-ready');
       if (entry.placeholder) {
         entry.placeholder.textContent = 'Capturing preview...';
@@ -1774,6 +2003,8 @@
       flagsEl: flagsEl,
       url: null,
       pendingUrl: null,
+      pendingApp: null,
+      sessionHolder: { session: null, seq: 0 },
       loadSeq: 0,
       settleTimer: null,
       safetyTimer: null
@@ -1866,7 +2097,7 @@
     }
 
     if (forceReloadPreviews || entry.url !== app.url) {
-      armPreviewLoad(entry, app.url);
+      armPreviewLoad(entry, app);
     }
   }
 
@@ -1893,8 +2124,9 @@
 
   function renderTable(forceReloadPreviews) {
     const emptyEl = ensureGridEmptyEl();
+    const unhiddenApps = getUnhiddenApps();
     const visible = getVisibleApps();
-    dom.filterCount.textContent = visible.length + ' / ' + state.apps.length + ' apps';
+    dom.filterCount.textContent = visible.length + ' / ' + unhiddenApps.length + ' apps';
 
     renderSortMenu();
 
@@ -1907,6 +2139,7 @@
         }
         if (old.safetyTimer !== null) clearTimeout(old.safetyTimer);
         if (old.settleTimer !== null) clearTimeout(old.settleTimer);
+        revokeSessionHolder(old.sessionHolder);
         old.card.remove();
         cardRegistry.delete(slug);
       }
@@ -1937,8 +2170,10 @@
     });
 
     if (visible.length === 0) {
-      emptyEl.textContent = state.apps.length === 0
-        ? 'No applications discovered under ./apps/.'
+      emptyEl.textContent = unhiddenApps.length === 0
+        ? (state.apps.length === 0
+          ? 'No applications discovered under ./apps/.'
+          : 'All applications are hidden. Unhide them in Manager.')
         : 'No applications match filter "' + state.filterText + '".';
       emptyEl.hidden = false;
     } else {
@@ -2079,6 +2314,15 @@
         svg.appendChild(createSvgEl('rect', { x: 9, y: 4, width: 2, height: 9, fill: 'var(--d-accent)' }));
         svg.appendChild(createSvgEl('rect', { x: 12, y: 7, width: 1, height: 6, fill: 'var(--d-text)' }));
         svg.appendChild(createSvgEl('rect', { x: 3, y: 12, width: 10, height: 1, fill: 'var(--d-border)' }));
+        break;
+      case 'app-manager':
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 5, width: 12, height: 9, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 6, width: 10, height: 7, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 4, width: 12, height: 2, fill: 'var(--d-accent)' }));
+        svg.appendChild(createSvgEl('rect', { x: 7, y: 1, width: 2, height: 5, fill: 'var(--d-accent2)' }));
+        svg.appendChild(createSvgEl('rect', { x: 5, y: 4, width: 6, height: 1, fill: 'var(--d-accent2)' }));
+        svg.appendChild(createSvgEl('rect', { x: 6, y: 8, width: 4, height: 3, fill: 'var(--d-accent)' }));
+        svg.appendChild(createSvgEl('rect', { x: 7, y: 9, width: 2, height: 1, fill: 'var(--d-surface)' }));
         break;
       case 'activity-monitor':
         svg.appendChild(createSvgEl('rect', { x: 1, y: 2, width: 14, height: 12, fill: 'var(--d-text)' }));
@@ -2363,14 +2607,32 @@
     };
   }
 
+  function createAppIconVisual(appOrSlug, size, imgClass) {
+    const slug = typeof appOrSlug === 'string' ? appOrSlug : (appOrSlug && appOrSlug.slug);
+    if (slug && window.AppLoader && typeof window.AppLoader.getInstalledIconUrl === 'function') {
+      const iconUrl = window.AppLoader.getInstalledIconUrl(slug);
+      if (iconUrl) {
+        const img = document.createElement('img');
+        img.src = iconUrl;
+        img.alt = '';
+        img.width = size || 28;
+        img.height = size || 28;
+        img.className = imgClass || 'desktop-icon-img desktop-icon-img-installed';
+        img.setAttribute('aria-hidden', 'true');
+        return img;
+      }
+    }
+    return createAppIconSvg(slug, size);
+  }
+
   let mainMobilePager = null;
 
   function renderMobileAppScreen() {
     if (!dom.mobileAppsGrid) return;
-    const apps = state.apps.slice().sort(function (a, b) {
+    const apps = getUnhiddenApps().sort(function (a, b) {
       return a.title.localeCompare(b.title);
     });
-    if (apps.length === 0) {
+    if (state.apps.length === 0) {
       dom.mobileAppsGrid.textContent = '';
       const empty = document.createElement('div');
       empty.className = 'apps-empty mono';
@@ -2380,17 +2642,25 @@
     }
     const tiles = [];
     apps.forEach(function (app) {
-      const tile = document.createElement('a');
-      tile.className = 'mobile-app-tile';
+      const installed = isInstalledApp(app);
+      const tile = document.createElement(installed ? 'button' : 'a');
+      tile.className = 'mobile-app-tile' + (installed ? ' phone-sim-tile' : '');
       tile.setAttribute('role', 'listitem');
-      tile.href = app.url;
-      tile.addEventListener('click', function () {
-        recordAppUse(app.slug);
-      });
+      if (installed) {
+        tile.type = 'button';
+        tile.addEventListener('click', function () {
+          openAppWindow(app.slug);
+        });
+      } else {
+        tile.href = app.url;
+        tile.addEventListener('click', function () {
+          recordAppUse(app.slug);
+        });
+      }
 
       const iconBox = document.createElement('span');
       iconBox.className = 'mobile-app-icon';
-      iconBox.appendChild(createAppIconSvg(app.slug, 28));
+      iconBox.appendChild(createAppIconVisual(app, 28, 'mobile-app-icon-img'));
 
       const label = document.createElement('span');
       label.className = 'mobile-app-label';
@@ -2441,6 +2711,28 @@
       openMobileStatisticsOverlay();
     });
     tiles.push(statsTile);
+
+    const amTile = document.createElement('button');
+    amTile.type = 'button';
+    amTile.className = 'mobile-app-tile phone-sim-tile';
+    amTile.setAttribute('role', 'listitem');
+    amTile.title = 'Open Manager';
+    amTile.setAttribute('aria-label', 'Open Manager');
+
+    const amIconBox = document.createElement('span');
+    amIconBox.className = 'mobile-app-icon';
+    amIconBox.appendChild(createAppIconSvg('app-manager', 28));
+
+    const amLabel = document.createElement('span');
+    amLabel.className = 'mobile-app-label';
+    amLabel.textContent = 'Manager';
+
+    amTile.appendChild(amIconBox);
+    amTile.appendChild(amLabel);
+    amTile.addEventListener('click', function () {
+      openAppManagerWindow();
+    });
+    tiles.push(amTile);
 
     if (!mainMobilePager) {
       mainMobilePager = createMobilePagerController(dom.mobileAppsGrid);
@@ -2494,13 +2786,17 @@
     if (!dom.desktopAppIcons) return;
     const isSortedGrid = dom.desktopAppIcons.classList.contains('is-sorted-grid');
     const staticEntries = isSortedGrid ? getStaticDesktopIconEntries() : [];
+    const unhiddenApps = getUnhiddenApps();
     const items = isSortedGrid
-      ? sortApps(state.apps.slice().concat(staticEntries))
-      : sortApps(state.apps.slice());
+      ? sortApps(unhiddenApps.concat(staticEntries))
+      : sortApps(unhiddenApps);
     const sig =
       (isSortedGrid ? 'grid:' : 'dock:') +
       state.sortKey + ':' + state.sortDir + '|' +
-      items.map(function (a) { return a.slug + ':' + a.title; }).join('|');
+      items.map(function (a) {
+        const iconTag = (window.AppLoader && window.AppLoader.getInstalledIconUrl(a.slug)) ? 'i' : '';
+        return a.slug + ':' + a.title + ':' + iconTag;
+      }).join('|');
     if (dom.desktopAppIcons.dataset.renderedSig === sig) return;
     dom.desktopAppIcons.dataset.renderedSig = sig;
 
@@ -2531,7 +2827,7 @@
       const art = document.createElement('span');
       art.className = 'desktop-icon-art';
       art.setAttribute('aria-hidden', 'true');
-      art.appendChild(createAppIconSvg(app.slug, 32));
+      art.appendChild(createAppIconVisual(app, 32, 'desktop-icon-img desktop-icon-img-installed'));
 
       const label = document.createElement('span');
       label.className = 'desktop-icon-label';
@@ -2605,7 +2901,7 @@
 
   function focusWindow(key) {
     activeWindowKey = key;
-    const z = nextWindowZ();
+    const z = key ? nextWindowZ() : topWindowZ;
 
     if (dom.winFrame) {
       if (key === 'apps') {
@@ -3088,7 +3384,7 @@
     let forceRefreshBtn = null;
     let mobileViewBtn = null;
     let fileMenuWrap = null;
-    const hasOpenTab = Boolean(app.url && !opts.hideOpenTab);
+    const hasOpenTab = Boolean(app.url && !opts.hideOpenTab && !isInstalledApp(app));
     const hasIframeActions = typeof opts.buildBody !== 'function';
     const hasForceRefresh = hasIframeActions || typeof opts.onForceRefresh === 'function';
     const hasMobileView = hasIframeActions || Boolean(opts.allowMobileView);
@@ -3182,6 +3478,7 @@
     const body = document.createElement('div');
     body.className = 'retro-body';
     let iframe = null;
+    const winSessionHolder = { session: null, seq: 0 };
     if (typeof opts.buildBody === 'function') {
       opts.buildBody(body);
       frame.addEventListener('click', function () {
@@ -3202,7 +3499,7 @@
       iframe.loading = 'eager';
       bindIframeStatsListeners(iframe, function () { return app.slug; });
       if (!opts.pushUpFrom) {
-        iframe.src = opts.urlOverride || app.url;
+        mountIframeForApp(iframe, app, winSessionHolder, { urlOverride: opts.urlOverride });
       }
       well.appendChild(iframe);
       body.appendChild(well);
@@ -3285,6 +3582,7 @@
       app: app,
       frame: frame,
       iframe: iframe,
+      sessionHolder: winSessionHolder,
       taskbarBtn: taskbarBtn,
       windowKey: windowKey,
       isShell: Boolean(opts.isShell),
@@ -3401,7 +3699,7 @@
             requestAnimationFrame(function () {
               if (!openAppWindows.has(windowKey) || winRecord.isMinimized) return;
               if (iframe && !iframe.getAttribute('src')) {
-                iframe.src = opts.urlOverride || app.url;
+                mountIframeForApp(iframe, app, winSessionHolder, { urlOverride: opts.urlOverride });
               }
             });
           });
@@ -3427,6 +3725,7 @@
     const closeAppWindow = function () {
       if (winRecord.cancelMinimizeAnim) winRecord.cancelMinimizeAnim();
       if (winRecord.cancelMaximizeAnim) winRecord.cancelMaximizeAnim();
+      revokeSessionHolder(winSessionHolder);
       if (iframe) iframe.src = 'about:blank';
       frame.remove();
       taskbarBtn.remove();
@@ -3467,6 +3766,11 @@
         return;
       }
       if (!iframe) return;
+      if (isInstalledApp(app)) {
+        mountIframeForApp(iframe, app, winSessionHolder, { urlOverride: opts.urlOverride });
+        addLog('Force refreshed ' + app.title);
+        return;
+      }
       let targetUrl = app.url;
       try {
         const href = iframe.contentWindow && iframe.contentWindow.location && iframe.contentWindow.location.href;
@@ -3715,7 +4019,7 @@
             requestAnimationFrame(function () {
               if (!openAppWindows.has(windowKey) || winRecord.isMinimized) return;
               if (iframe && !iframe.getAttribute('src')) {
-                iframe.src = opts.urlOverride || app.url;
+                mountIframeForApp(iframe, app, winSessionHolder, { urlOverride: opts.urlOverride });
               }
             });
           });
@@ -3725,56 +4029,82 @@
     addLog('Opened ' + app.title + ' window');
   }
 
+  function isAppAuthRequired(slug) {
+    return Boolean(
+      window.RCProtectedApps &&
+      typeof window.RCProtectedApps.isProtectedApp === 'function' &&
+      window.RCProtectedApps.isProtectedApp(slug) &&
+      window.RCSession &&
+      !window.RCSession.isAuthenticated()
+    );
+  }
+
+  function promptAuthThen(slug, title, callback) {
+    if (!isAppAuthRequired(slug)) {
+      callback();
+      return;
+    }
+    if (window.RCLoginUI && typeof window.RCLoginUI.requireAuthModal === 'function') {
+      window.RCLoginUI.requireAuthModal({ appTitle: title || slug }).then(function (ok) {
+        if (ok) callback();
+      });
+    }
+  }
+
   function openAppWindow(slug, options) {
     const app = state.apps.find(function (a) { return a.slug === slug; });
     if (!app) return;
-    recordAppUse(app.slug);
-    state.selectedSlug = app.slug;
-    renderTable();
-    renderInspector();
-    renderDesktopAppIcons();
-    openDesktopWindow(app, app.slug, options);
+    promptAuthThen(app.slug, app.title || app.slug, function () {
+      recordAppUse(app.slug);
+      state.selectedSlug = app.slug;
+      renderTable();
+      renderInspector();
+      renderDesktopAppIcons();
+      openDesktopWindow(app, app.slug, options);
+    });
   }
 
   function openCalendarApp(dateKey) {
-    const validDate = (typeof dateKey === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dateKey)) ? dateKey : '';
-    const existing = openAppWindows.get('calendar');
-    if (existing) {
-      if (existing.isMinimized) {
-        existing.setMinimized(false);
-      }
-      focusWindow('calendar');
-      if (validDate && existing.iframe) {
-        const baseUrl = ((existing.app && existing.app.url) || './calendar/index.html').split('?')[0];
-        let isLoaded = false;
-        try {
-          isLoaded = Boolean(
-            existing.iframe.getAttribute('src') &&
-            existing.iframe.contentDocument &&
-            existing.iframe.contentDocument.readyState === 'complete' &&
-            existing.iframe.contentWindow
-          );
-        } catch (_err) {
-          isLoaded = false;
+    promptAuthThen('calendar', 'Calendar', function () {
+      const validDate = (typeof dateKey === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dateKey)) ? dateKey : '';
+      const existing = openAppWindows.get('calendar');
+      if (existing) {
+        if (existing.isMinimized) {
+          existing.setMinimized(false);
         }
-        if (isLoaded) {
-          const targetOrigin = (window.location.protocol === 'file:' || !window.location.origin || window.location.origin === 'null') ? '*' : window.location.origin;
-          existing.iframe.contentWindow.postMessage({ type: 'carnsi:calendar-set-date', date: validDate }, targetOrigin);
-        } else {
-          existing.iframe.src = baseUrl + '?date=' + encodeURIComponent(validDate);
+        focusWindow('calendar');
+        if (validDate && existing.iframe) {
+          const baseUrl = ((existing.app && existing.app.url) || './calendar/index.html').split('?')[0];
+          let isLoaded = false;
+          try {
+            isLoaded = Boolean(
+              existing.iframe.getAttribute('src') &&
+              existing.iframe.contentDocument &&
+              existing.iframe.contentDocument.readyState === 'complete' &&
+              existing.iframe.contentWindow
+            );
+          } catch (_err) {
+            isLoaded = false;
+          }
+          if (isLoaded) {
+            const targetOrigin = (window.location.protocol === 'file:' || !window.location.origin || window.location.origin === 'null') ? '*' : window.location.origin;
+            existing.iframe.contentWindow.postMessage({ type: 'carnsi:calendar-set-date', date: validDate }, targetOrigin);
+          } else {
+            existing.iframe.src = baseUrl + '?date=' + encodeURIComponent(validDate);
+          }
         }
+        return;
       }
-      return;
-    }
 
-    const app = state.apps.find(function (a) { return a.slug === 'calendar'; });
-    const baseUrl = ((app && app.url) || './calendar/index.html').split('?')[0];
-    const targetUrl = validDate ? baseUrl + '?date=' + encodeURIComponent(validDate) : baseUrl;
-    if (app) {
-      openAppWindow('calendar', { urlOverride: targetUrl });
-    } else {
-      openDesktopWindow({ slug: 'calendar', title: 'Calendar', url: baseUrl, entry: 'index.html' }, 'calendar', { urlOverride: targetUrl });
-    }
+      const app = state.apps.find(function (a) { return a.slug === 'calendar'; });
+      const baseUrl = ((app && app.url) || './calendar/index.html').split('?')[0];
+      const targetUrl = validDate ? baseUrl + '?date=' + encodeURIComponent(validDate) : baseUrl;
+      if (app) {
+        openAppWindow('calendar', { urlOverride: targetUrl });
+      } else {
+        openDesktopWindow({ slug: 'calendar', title: 'Calendar', url: baseUrl, entry: 'index.html' }, 'calendar', { urlOverride: targetUrl });
+      }
+    });
   }
 
   function sanitizeSitePath(rawPath) {
@@ -5708,6 +6038,7 @@
     'apps/calendar/calendar.css',
     'apps/calendar/calendar-data.js',
     'apps/calendar/calendar-day.js',
+    'apps/calendar/calendar-theme.js',
     'apps/calendar/index.html',
     'apps/dashboard-design/100_dashboard_designs.html',
     'apps/dashboard-design/llms.txt',
@@ -6813,6 +7144,10 @@
 
   async function openVmWindow(vm) {
     const windowKey = 'vm:' + vm.id;
+    if (isAppAuthRequired(windowKey)) {
+      const ok = window.RCLoginUI ? await window.RCLoginUI.requireAuthModal({ appTitle: 'VM: ' + vm.name }) : false;
+      if (!ok) return;
+    }
     const url =
       './system/browser/index.html?mode=cli' +
       '&vmId=' + encodeURIComponent(vm.id) +
@@ -6947,15 +7282,14 @@
         if (!rawName || !/^[A-Za-z0-9][A-Za-z0-9_-]{0,31}$/.test(rawName)) {
           return {
             ok: false,
-            lines: ['usage: vm add <name> [v86-linux|v86-kolibri]  (name: 1-32 chars, letters/digits/-/_)']
+            lines: ['usage: vm add <name> [v86-linux]  (name: 1-32 chars, letters/digits/-/_)']
           };
         }
         const existing = await getVmRecordByNameOrId(rawName);
         if (existing) {
           return { ok: false, lines: ['vm add: VM "' + existing.name + '" already exists.'] };
         }
-        const rawProfile = (listArgs[1] || 'v86-linux').trim();
-        const profile = rawProfile === 'v86-kolibri' ? 'v86-kolibri' : 'v86-linux';
+        const profile = 'v86-linux';
         const safeSlug = rawName.toLowerCase().replace(/[^a-z0-9_-]/g, '_');
         const id = safeSlug + '-' + Date.now().toString(36);
         const dbName = 'carnsi_vm_' + safeSlug;
@@ -7204,6 +7538,163 @@
     });
   }
 
+  function findAppByRef(rawRef) {
+    const q = String(rawRef || '').trim().toLowerCase();
+    if (!q) return { app: null, error: null };
+
+    const exactSlug = state.apps.find(function (a) {
+      return a && String(a.slug || '').toLowerCase() === q;
+    });
+    if (exactSlug) return { app: exactSlug, error: null };
+
+    const exactTitle = state.apps.find(function (a) {
+      return a && String(a.title || '').toLowerCase() === q;
+    });
+    if (exactTitle) return { app: exactTitle, error: null };
+
+    const exactFolder = state.apps.find(function (a) {
+      return a && a.folderName && String(a.folderName).toLowerCase() === q;
+    });
+    if (exactFolder) return { app: exactFolder, error: null };
+
+    const partialMatches = state.apps.filter(function (a) {
+      if (!a) return false;
+      const slug = String(a.slug || '').toLowerCase();
+      const title = String(a.title || '').toLowerCase();
+      return slug.indexOf(q) !== -1 || title.indexOf(q) !== -1;
+    });
+    if (partialMatches.length === 1) return { app: partialMatches[0], error: null };
+    if (partialMatches.length > 1) {
+      const names = partialMatches.slice(0, 6).map(function (a) { return a.slug; }).join(', ');
+      return {
+        app: null,
+        error: 'Ambiguous app name "' + rawRef + '" (matches: ' + names + (partialMatches.length > 6 ? ', ...' : '') + ').'
+      };
+    }
+    return { app: null, error: null };
+  }
+
+  async function handleAppCommand(subcmdRaw, args) {
+    const subcmd = String(subcmdRaw || 'list').toLowerCase();
+    const listArgs = Array.isArray(args) ? args : [];
+
+    switch (subcmd) {
+      case '':
+      case 'list':
+      case 'ls': {
+        const apps = getUnhiddenApps();
+        if (apps.length === 0) {
+          return { ok: true, lines: ['No apps found.'] };
+        }
+        const installedApps = apps.filter(isInstalledApp).sort(function (a, b) {
+          return String(a.slug || '').localeCompare(String(b.slug || ''));
+        });
+        const builtinApps = apps.filter(function (a) { return !isInstalledApp(a); }).sort(function (a, b) {
+          return String(a.slug || '').localeCompare(String(b.slug || ''));
+        });
+        const ordered = builtinApps.concat(installedApps);
+
+        const lines = [
+          '  SLUG                        NAME                              SOURCE',
+          '  --------------------------  --------------------------------  ---------'
+        ];
+        ordered.forEach(function (app) {
+          const isUser = isInstalledApp(app);
+          lines.push(
+            '  ' +
+            String(app.slug || '').padEnd(28, ' ') +
+            String(app.title || app.slug || '').padEnd(34, ' ') +
+            (isUser ? 'installed' : 'builtin')
+          );
+        });
+        lines.push('');
+        lines.push(
+          'Total: ' + ordered.length + ' app' + (ordered.length === 1 ? '' : 's') +
+          ' (' + builtinApps.length + ' built-in, ' + installedApps.length + ' user-installed).'
+        );
+        lines.push('Use "app open <app_name>" to open or "app uninstall <app_name>" to uninstall a user-installed app.');
+        return { ok: true, lines: lines };
+      }
+
+      case 'open':
+      case 'launch':
+      case 'run': {
+        const query = listArgs.join(' ').trim();
+        if (!query) {
+          return { ok: false, lines: ['usage: app open <app_name>'] };
+        }
+        const match = findAppByRef(query);
+        if (match.error) {
+          return { ok: false, lines: ['app open: ' + match.error] };
+        }
+        if (!match.app) {
+          return {
+            ok: false,
+            lines: ['app open: app "' + query + '" not found. Run "app list" to see available apps.']
+          };
+        }
+        openAppWindow(match.app.slug);
+        return {
+          ok: true,
+          lines: ['Opened app "' + (match.app.title || match.app.slug) + '" (' + match.app.slug + ').']
+        };
+      }
+
+      case 'uninstall':
+      case 'remove':
+      case 'rm': {
+        const query = listArgs.join(' ').trim();
+        if (!query) {
+          return { ok: false, lines: ['usage: app uninstall <app_name>'] };
+        }
+        const match = findAppByRef(query);
+        if (match.error) {
+          return { ok: false, lines: ['app uninstall: ' + match.error] };
+        }
+        if (!match.app) {
+          return {
+            ok: false,
+            lines: ['app uninstall: app "' + query + '" not found. Run "app list" to see installed apps.']
+          };
+        }
+        if (!isInstalledApp(match.app)) {
+          return {
+            ok: false,
+            lines: [
+              'app uninstall: "' + (match.app.title || match.app.slug) + '" (' + match.app.slug + ') is a built-in app and cannot be uninstalled.'
+            ]
+          };
+        }
+        const label = match.app.title || match.app.slug;
+        const slug = match.app.slug;
+        await uninstallInstalledApp(slug);
+        return {
+          ok: true,
+          lines: ['Uninstalled app "' + label + '" (' + slug + ').']
+        };
+      }
+
+      case 'help':
+      case '?':
+        return {
+          ok: true,
+          lines: [
+            'usage:',
+            '  app                         list all apps (built-in and user-installed)',
+            '  app list                    list all apps (built-in and user-installed)',
+            '  app open <app_name>         open an app in a desktop window',
+            '  app uninstall <app_name>    uninstall a user-installed app'
+          ]
+        };
+
+      default:
+        return {
+          ok: false,
+          lines: ['app: unknown subcommand "' + subcmdRaw + '". Run "app help" for usage.']
+        };
+    }
+  }
+
   async function handleShellManagerCommand(subcmd, args, sourceWin) {
     const verb = String(subcmd || 'list').toLowerCase();
     const listArgs = Array.isArray(args) ? args : [];
@@ -7346,10 +7837,12 @@
     let simSettingsMenu = null;
     let simResizeObserver = null;
     let simPager = null;
+    const simSessionHolder = { session: null, seq: 0 };
 
     const showHome = function () {
       simActiveAppSlug = null;
       simStatsOpen = false;
+      revokeSessionHolder(simSessionHolder);
       if (simIframe) simIframe.src = 'about:blank';
       if (simFrameWrap) simFrameWrap.hidden = true;
       if (simStatsWrap) {
@@ -7370,7 +7863,7 @@
 
     const populateSimGrid = function () {
       if (!simGrid) return;
-      const apps = state.apps.slice().sort(function (a, b) {
+      const apps = getUnhiddenApps().sort(function (a, b) {
         return a.title.localeCompare(b.title);
       });
       if (apps.length === 0) {
@@ -7391,7 +7884,7 @@
 
         const iconBox = document.createElement('span');
         iconBox.className = 'mobile-app-icon';
-        iconBox.appendChild(createAppIconSvg(app.slug, 28));
+        iconBox.appendChild(createAppIconVisual(app, 28, 'mobile-app-icon-img'));
 
         const label = document.createElement('span');
         label.className = 'mobile-app-label';
@@ -7415,7 +7908,7 @@
             }
             simStatsWrap.textContent = '';
           }
-          if (simIframe) simIframe.src = app.url;
+          if (simIframe) mountIframeForApp(simIframe, app, simSessionHolder);
           if (simHomeView) simHomeView.hidden = true;
           if (simFrameWrap) simFrameWrap.hidden = false;
           if (simStatusTitle) simStatusTitle.textContent = app.title;
@@ -7468,6 +7961,7 @@
         recordAppUse('statistics');
         simActiveAppSlug = null;
         simStatsOpen = true;
+        revokeSessionHolder(simSessionHolder);
         if (simIframe) simIframe.src = 'about:blank';
         if (simFrameWrap) simFrameWrap.hidden = true;
         if (simHomeView) simHomeView.hidden = true;
@@ -7527,6 +8021,7 @@
             simStatsCtrl.destroy();
             simStatsCtrl = null;
           }
+          revokeSessionHolder(simSessionHolder);
           if (simIframe) simIframe.src = 'about:blank';
         },
         buildBody: function (body) {
@@ -9151,6 +9646,221 @@
     };
   }
 
+  async function uninstallInstalledApp(slug) {
+    if (!slug) return;
+    if (openAppWindows.has(slug)) {
+      const win = openAppWindows.get(slug);
+      if (win && typeof win.closeWindow === 'function') {
+        win.closeWindow();
+      }
+    }
+    if (state.mountedSlug === slug) {
+      unmountApp();
+    }
+    const cardEntry = cardRegistry.get(slug);
+    if (cardEntry) {
+      revokeSessionHolder(cardEntry.sessionHolder);
+    }
+    if (window.AppLoader) {
+      window.AppLoader.revokeInstalledIconUrl(slug);
+    }
+    if (window.AppStore) {
+      await window.AppStore.uninstall(slug);
+    }
+    if (hiddenAppsSet.delete(slug)) {
+      saveHiddenApps();
+    }
+    removeAppStats(slug);
+    addLog('Uninstalled app: ' + slug);
+    window.dispatchEvent(new CustomEvent('rc-apps-changed'));
+  }
+
+  async function uninstallAllInstalledApps() {
+    const installed = state.apps.filter(isInstalledApp);
+    installed.forEach(function (app) {
+      if (openAppWindows.has(app.slug)) {
+        const win = openAppWindows.get(app.slug);
+        if (win && typeof win.closeWindow === 'function') {
+          win.closeWindow();
+        }
+      }
+      if (state.mountedSlug === app.slug) {
+        unmountApp();
+      }
+      const cardEntry = cardRegistry.get(app.slug);
+      if (cardEntry) {
+        revokeSessionHolder(cardEntry.sessionHolder);
+      }
+      hiddenAppsSet.delete(app.slug);
+      removeAppStats(app.slug);
+    });
+    saveHiddenApps();
+    if (window.AppLoader) {
+      window.AppLoader.revokeAllIconUrls();
+    }
+    if (window.AppStore) {
+      await window.AppStore.uninstallAll();
+    }
+    addLog('Uninstalled all user-installed apps');
+    window.dispatchEvent(new CustomEvent('rc-apps-changed'));
+  }
+
+  let activeAppManagerCtrl = null;
+  let mobileAppManagerOverlayEl = null;
+  let mobileAppManagerViewCtrl = null;
+
+  function buildAppManagerView() {
+    if (!window.AppManagerUI) return null;
+    return window.AppManagerUI.buildView({
+      getApps: function () { return state.apps.slice(); },
+      getBuiltinSlugs: getBuiltinSlugs,
+      isAppHidden: isAppHidden,
+      onToggleHidden: setAppHidden,
+      launchApp: function (slug) { openAppWindow(slug); },
+      onUninstallApp: uninstallInstalledApp,
+      onUninstallAll: uninstallAllInstalledApps,
+      notifyAppsChanged: function () {
+        window.dispatchEvent(new CustomEvent('rc-apps-changed'));
+      },
+      formatBytes: formatBytes
+    });
+  }
+
+  function closeMobileAppManagerOverlay() {
+    if (mobileAppManagerViewCtrl) {
+      mobileAppManagerViewCtrl.destroy();
+      if (activeAppManagerCtrl === mobileAppManagerViewCtrl) {
+        activeAppManagerCtrl = null;
+      }
+      mobileAppManagerViewCtrl = null;
+    }
+    if (mobileAppManagerOverlayEl) {
+      mobileAppManagerOverlayEl.hidden = true;
+      const body = mobileAppManagerOverlayEl.querySelector('.mobile-stats-body');
+      if (body) body.textContent = '';
+    }
+  }
+
+  function openMobileAppManagerOverlay() {
+    promptAuthThen('app-manager', 'Manager', function () {
+      recordAppUse('app-manager');
+      const screen = document.getElementById('mobile-app-screen');
+      if (!screen) return;
+
+      if (!mobileAppManagerOverlayEl) {
+        mobileAppManagerOverlayEl = document.createElement('div');
+        mobileAppManagerOverlayEl.id = 'mobile-app-manager-overlay';
+        mobileAppManagerOverlayEl.className = 'mobile-stats-overlay';
+        mobileAppManagerOverlayEl.setAttribute('role', 'dialog');
+        mobileAppManagerOverlayEl.setAttribute('aria-label', 'Manager');
+
+        const header = document.createElement('header');
+        header.className = 'mobile-status-bar mobile-stats-header';
+
+        const left = document.createElement('div');
+        left.className = 'mobile-status-left';
+        left.appendChild(createAppIconSvg('app-manager', 14));
+        const title = document.createElement('span');
+        title.className = 'mobile-status-title';
+        title.textContent = 'Manager';
+        left.appendChild(title);
+
+        const backBtn = document.createElement('button');
+        backBtn.type = 'button';
+        backBtn.className = 'mobile-dock-btn mobile-stats-back-btn';
+        backBtn.textContent = 'Home';
+        backBtn.addEventListener('click', closeMobileAppManagerOverlay);
+
+        header.appendChild(left);
+        header.appendChild(backBtn);
+
+        const body = document.createElement('div');
+        body.className = 'mobile-stats-body app-manager-win-body';
+
+        mobileAppManagerOverlayEl.appendChild(header);
+        mobileAppManagerOverlayEl.appendChild(body);
+        screen.appendChild(mobileAppManagerOverlayEl);
+      }
+
+      const body = mobileAppManagerOverlayEl.querySelector('.mobile-stats-body');
+      if (body) {
+        body.textContent = '';
+        if (mobileAppManagerViewCtrl) mobileAppManagerViewCtrl.destroy();
+        const viewCtrl = buildAppManagerView();
+        if (!viewCtrl) {
+          const msg = document.createElement('div');
+          msg.className = 'apps-empty mono';
+          msg.textContent = 'Manager UI module failed to load.';
+          body.appendChild(msg);
+        } else {
+          mobileAppManagerViewCtrl = viewCtrl;
+          activeAppManagerCtrl = viewCtrl;
+          body.appendChild(viewCtrl.el);
+        }
+      }
+      mobileAppManagerOverlayEl.hidden = false;
+    });
+  }
+
+  function isMobileViewport() {
+    return Boolean(window.matchMedia && window.matchMedia('(max-width: 640px)').matches);
+  }
+
+  function openAppManagerWindow(pushUpFrom) {
+    if (isMobileViewport()) {
+      openMobileAppManagerOverlay();
+      return;
+    }
+    promptAuthThen('app-manager', 'Manager', function () {
+      recordAppUse('app-manager');
+      let viewCtrl = null;
+
+      openDesktopWindow(
+        {
+          slug: 'app-manager',
+          title: 'Manager'
+        },
+        'app-manager',
+        {
+          width: 780,
+          height: 560,
+          hideOpenTab: true,
+          pushUpFrom: pushUpFrom || null,
+          onForceRefresh: function () {
+            if (viewCtrl) viewCtrl.refresh();
+          },
+          onReopen: function () {
+            if (viewCtrl) viewCtrl.refresh();
+          },
+          onClose: function () {
+            if (viewCtrl) {
+              viewCtrl.destroy();
+              if (activeAppManagerCtrl === viewCtrl) {
+                activeAppManagerCtrl = null;
+              }
+              viewCtrl = null;
+            } else {
+              activeAppManagerCtrl = null;
+            }
+          },
+          buildBody: function (body) {
+            body.classList.add('app-manager-win-body');
+            viewCtrl = buildAppManagerView();
+            if (!viewCtrl) {
+              const msg = document.createElement('div');
+              msg.className = 'apps-empty mono';
+              msg.textContent = 'Manager UI module failed to load.';
+              body.appendChild(msg);
+              return;
+            }
+            activeAppManagerCtrl = viewCtrl;
+            body.appendChild(viewCtrl.el);
+          }
+        }
+      );
+    });
+  }
+
   function openStatisticsWindow(pushUpFrom) {
     recordAppUse('statistics');
     let viewCtrl = null;
@@ -9599,10 +10309,11 @@
     recordAppUse(app.slug);
 
     dom.runnerTitle.textContent = app.title;
-    dom.runnerUrl.textContent = app.url;
-    dom.runnerOpenTab.href = app.url;
+    dom.runnerUrl.textContent = isInstalledApp(app) ? ('installed://' + app.slug) : app.url;
+    dom.runnerOpenTab.href = isInstalledApp(app) ? '#' : app.url;
+    dom.runnerOpenTab.hidden = isInstalledApp(app);
     dom.runnerIframe.title = app.title + ' — Embedded Application';
-    dom.runnerIframe.src = app.url;
+    mountIframeForApp(dom.runnerIframe, app, runnerSessionHolder);
     dom.runnerSection.hidden = false;
 
     try {
@@ -9626,6 +10337,7 @@
 
   function unmountApp() {
     state.mountedSlug = null;
+    revokeSessionHolder(runnerSessionHolder);
     dom.runnerIframe.src = 'about:blank';
     dom.runnerSection.hidden = true;
 
@@ -11303,6 +12015,19 @@
     if (dom.mobileSettingsMenu) {
       dom.mobileSettingsMenu.hidden = true;
     }
+    if (dom.leftAppsToggle) {
+      dom.leftAppsToggle.setAttribute('aria-expanded', 'false');
+    }
+    if (dom.leftAppsGroups) {
+      dom.leftAppsGroups.hidden = true;
+      dom.leftAppsGroups.querySelectorAll('.left-apps-group-btn').forEach(function (btn) {
+        btn.setAttribute('aria-expanded', 'false');
+      });
+      dom.leftAppsGroups.querySelectorAll('.left-apps-items').forEach(function (menu) {
+        menu.hidden = true;
+        menu.classList.remove('is-flip-down');
+      });
+    }
   }
 
   function setAboutOpen(isOpen) {
@@ -11363,6 +12088,8 @@
         openFilesWindow(liveIcon);
       } else if (liveIcon === dom.desktopIconStatistics) {
         openStatisticsWindow(liveIcon);
+      } else if (liveIcon === dom.desktopIconAppManager) {
+        openAppManagerWindow(liveIcon);
       } else if (liveIcon.hasAttribute('data-app-slug')) {
         const slug = liveIcon.getAttribute('data-app-slug');
         openAppWindow(slug, { pushUpFrom: liveIcon, use10PctPadding: useSingleLayout });
@@ -11378,7 +12105,7 @@
   function isDesktopBackgroundTarget(target) {
     if (!target || typeof target.closest !== 'function') return false;
     return !target.closest(
-      '.desktop-icon, #retro-win-frame, .app-win-frame, .retro-taskbar, ' +
+      '.desktop-icon, .left-apps-launcher, #retro-win-frame, .app-win-frame, .retro-taskbar, ' +
       '.menu-dropdown, .about-modal-backdrop, .cal-popup, .cal-day-popup, .cal-win, ' +
       'button, a, input, textarea, select, label'
     );
@@ -11499,6 +12226,10 @@
       if (document.body.classList.contains('is-apps-loading')) return;
       if (window.matchMedia && window.matchMedia('(max-width: 640px)').matches) return;
       if (!isDesktopBackgroundTarget(e.target)) return;
+
+      if (activeWindowKey !== null) {
+        focusWindow(null);
+      }
 
       const additive = Boolean(e.shiftKey || e.ctrlKey || e.metaKey);
       dragState = {
@@ -11701,6 +12432,9 @@
 
       icon.addEventListener('pointerdown', function (e) {
         if (e.button !== 0 && e.pointerType === 'mouse') return;
+        if (activeWindowKey !== null) {
+          focusWindow(null);
+        }
         const isMultiSelected = selectedDesktopIcons.has(icon.id) && selectedDesktopIcons.size > 1;
         const targets = isMultiSelected
           ? getDesktopIcons().filter(function (el) { return selectedDesktopIcons.has(el.id); })
@@ -11966,12 +12700,23 @@
       });
     }
 
+    if (dom.desktopIconAppManager) {
+      dom.desktopIconAppManager.addEventListener('click', function (e) {
+        if (e.defaultPrevented || Date.now() < Number(dom.desktopIconAppManager.dataset.suppressClickUntil || 0)) {
+          e.preventDefault();
+          return;
+        }
+        openAppManagerWindow(dom.desktopIconAppManager);
+      });
+    }
+
     if (dom.taskbarShellBtn && dom.taskbarShellMenu) {
       dom.taskbarShellBtn.addEventListener('click', function (e) {
         e.stopPropagation();
         const wasOpen = !dom.taskbarShellMenu.hidden;
         closeAllMenus();
         if (!wasOpen) {
+          renderLeftAppsLauncher();
           dom.taskbarShellMenu.hidden = false;
           dom.taskbarShellBtn.setAttribute('aria-expanded', 'true');
         }
@@ -11985,13 +12730,56 @@
       });
     }
 
+    if (dom.taskbarOpenAppManager) {
+      dom.taskbarOpenAppManager.addEventListener('click', function () {
+        closeAllMenus();
+        openAppManagerWindow(dom.taskbarShellBtn);
+      });
+    }
+
     const isOpaqueOrigin = window.location.protocol === 'file:' || !window.location.origin || window.location.origin === 'null';
     const trustedOrigin = isOpaqueOrigin ? '*' : window.location.origin;
 
     window.addEventListener('message', function (e) {
-      if (!isOpaqueOrigin && e.origin !== window.location.origin) return;
       const data = e && e.data;
       if (!data) return;
+
+      if (data.type === 'carnsi:installed-app-unload') {
+        const token = typeof data.sessionToken === 'string' ? data.sessionToken : '';
+        if (!token) return;
+        const sourceDetached = e.source == null;
+        if (
+          dom.runnerIframe &&
+          (dom.runnerIframe.contentWindow === e.source || sourceDetached) &&
+          runnerSessionHolder.session &&
+          runnerSessionHolder.session.token === token
+        ) {
+          unmountApp();
+          return;
+        }
+        let installedWin = null;
+        openAppWindows.forEach(function (win) {
+          if (
+            win.iframe &&
+            (win.iframe.contentWindow === e.source || sourceDetached) &&
+            win.sessionHolder &&
+            win.sessionHolder.session &&
+            win.sessionHolder.session.token === token
+          ) {
+            installedWin = win;
+          }
+        });
+        if (
+          installedWin &&
+          isInstalledApp(installedWin.app) &&
+          typeof installedWin.closeWindow === 'function'
+        ) {
+          installedWin.closeWindow();
+        }
+        return;
+      }
+
+      if (!isOpaqueOrigin && e.origin !== window.location.origin) return;
 
       let sourceWin = null;
       openAppWindows.forEach(function (win) {
@@ -12049,6 +12837,30 @@
           break;
         case 'vm':
           spawnLinuxVmWindow();
+          break;
+        case 'app-cmd':
+          handleAppCommand(data.subcmd, data.args)
+            .then(function (res) {
+              if (e.source && typeof e.source.postMessage === 'function') {
+                e.source.postMessage(
+                  { type: 'carnsi-shell-reply', reqId: data.reqId, ok: res.ok, lines: res.lines },
+                  trustedOrigin
+                );
+              }
+            })
+            .catch(function (err) {
+              if (e.source && typeof e.source.postMessage === 'function') {
+                e.source.postMessage(
+                  {
+                    type: 'carnsi-shell-reply',
+                    reqId: data.reqId,
+                    ok: false,
+                    lines: [err && err.message ? err.message : String(err)]
+                  },
+                  trustedOrigin
+                );
+              }
+            });
           break;
         case 'style-cmd':
           handleStyleCommand(data.subcmd, data.args)
@@ -12262,6 +13074,7 @@
 
     // Menu actions & submenu behavior
     document.querySelectorAll('.menu-submenu-wrap').forEach(function (wrap) {
+      if (wrap.id === 'left-apps-launcher') return;
       const subTrigger = wrap.querySelector('.menu-submenu-trigger');
       const subMenu = wrap.querySelector('.menu-submenu');
       if (!subTrigger || !subMenu) return;
@@ -12496,8 +13309,10 @@
     // Runner bar buttons
     dom.runnerReload.addEventListener('click', function () {
       if (state.mountedSlug) {
-        const current = dom.runnerIframe.src;
-        dom.runnerIframe.src = current;
+        const app = state.apps.find(function (a) { return a.slug === state.mountedSlug; });
+        if (app) {
+          mountIframeForApp(dom.runnerIframe, app, runnerSessionHolder);
+        }
         addLog('Reloaded embedded viewport: ' + state.mountedSlug);
       }
     });
@@ -12775,13 +13590,17 @@
         !e.ctrlKey &&
         !e.metaKey &&
         !e.altKey &&
+        !e.defaultPrevented &&
         (e.key === 'ArrowUp' || e.key === 'ArrowDown') &&
         dom.taskbarShellMenu &&
-        !dom.taskbarShellMenu.hidden
+        !dom.taskbarShellMenu.hidden &&
+        !(dom.leftAppsGroups && !dom.leftAppsGroups.hidden && dom.leftAppsGroups.contains(document.activeElement))
       ) {
         const items = Array.from(
           dom.taskbarShellMenu.querySelectorAll('.menu-action:not([hidden]):not([disabled])')
-        );
+        ).filter(function (el) {
+          return el.closest('[role="menu"]') === dom.taskbarShellMenu;
+        });
         if (items.length > 0) {
           e.preventDefault();
           const currentIdx = items.indexOf(document.activeElement);
@@ -12972,6 +13791,9 @@
           // Ignore
         }
         scanApplications(true);
+        break;
+      case 'open-app-manager':
+        openAppManagerWindow(source === 'mobile' ? null : dom.winFrame);
         break;
       case 'export-json':
         exportJson();
@@ -13432,7 +14254,347 @@
     addLog('Renamed "' + prevTitle + '" to "' + app.title + '"');
   }
 
-  document.addEventListener('DOMContentLoaded', function () {
+  const EXCLUDED_APP_GROUPS = new Set(['skill.md', 'data science', 'organization']);
+
+  function getAppGroupings() {
+    const groupMap = new Map();
+    getUnhiddenApps().forEach(function (app) {
+      const tags = (Array.isArray(app.tags) && app.tags.length > 0) ? app.tags : ['App'];
+      const seen = new Set();
+      tags.forEach(function (rawTag) {
+        const groupName = String(rawTag || '').trim() || 'App';
+        const key = groupName.toLowerCase();
+        if (EXCLUDED_APP_GROUPS.has(key) || seen.has(key)) return;
+        seen.add(key);
+        if (!groupMap.has(key)) {
+          groupMap.set(key, { key: key, name: groupName, apps: [] });
+        }
+        groupMap.get(key).apps.push(app);
+      });
+    });
+    const groups = Array.from(groupMap.values());
+    groups.sort(function (a, b) {
+      return a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
+    });
+    groups.forEach(function (group) {
+      group.apps.sort(function (a, b) {
+        return String(a.title || a.slug).localeCompare(String(b.title || b.slug), undefined, { sensitivity: 'base' });
+      });
+    });
+    return groups;
+  }
+
+  function closeLeftAppsSubmenus(exceptWrap) {
+    if (!dom.leftAppsGroups) return;
+    dom.leftAppsGroups.querySelectorAll('.left-apps-group-wrap').forEach(function (wrap) {
+      if (wrap === exceptWrap) return;
+      const btn = wrap.querySelector('.left-apps-group-btn');
+      const menu = wrap.querySelector('.left-apps-items');
+      if (btn) btn.setAttribute('aria-expanded', 'false');
+      if (menu) {
+        menu.hidden = true;
+        menu.classList.remove('is-flip-down');
+      }
+    });
+  }
+
+  function closeLeftAppsMenu() {
+    if (dom.leftAppsToggle) {
+      dom.leftAppsToggle.setAttribute('aria-expanded', 'false');
+    }
+    if (dom.leftAppsGroups) {
+      dom.leftAppsGroups.hidden = true;
+      closeLeftAppsSubmenus(null);
+    }
+  }
+
+  function openLeftAppsGroup(wrap, focusFirstItem) {
+    if (!wrap) return;
+    const btn = wrap.querySelector('.left-apps-group-btn');
+    const menu = wrap.querySelector('.left-apps-items');
+    if (!btn || !menu) return;
+    closeLeftAppsSubmenus(wrap);
+    btn.setAttribute('aria-expanded', 'true');
+    menu.hidden = false;
+    menu.classList.remove('is-flip-down');
+    const rect = menu.getBoundingClientRect();
+    if (rect.top < 8) {
+      menu.classList.add('is-flip-down');
+    }
+    if (focusFirstItem) {
+      const firstItem = menu.querySelector('.left-apps-item-btn');
+      if (firstItem) firstItem.focus();
+    }
+  }
+
+  function renderLeftAppsLauncher() {
+    if (!dom.leftAppsGroups) return;
+    const groups = getAppGroupings();
+    const activeBtn = dom.leftAppsGroups.querySelector('.left-apps-group-btn[aria-expanded="true"]');
+    const activeGroupKey = activeBtn ? activeBtn.getAttribute('data-group-key') : null;
+    const sig = groups.map(function (g) {
+      return g.key + ':' + g.name + '[' + g.apps.map(function (a) {
+        const iconTag = (window.AppLoader && window.AppLoader.getInstalledIconUrl(a.slug)) ? 'i' : '';
+        return a.slug + ':' + a.title + ':' + iconTag;
+      }).join(',') + ']';
+    }).join('|');
+    if (dom.leftAppsGroups.dataset.renderedSig === sig) return;
+    dom.leftAppsGroups.dataset.renderedSig = sig;
+
+    dom.leftAppsGroups.textContent = '';
+
+    if (groups.length === 0) {
+      const emptyEl = document.createElement('div');
+      emptyEl.className = 'menu-empty mono';
+      emptyEl.textContent = 'No apps loaded yet';
+      dom.leftAppsGroups.appendChild(emptyEl);
+      return;
+    }
+
+    groups.forEach(function (group, idx) {
+      const wrap = document.createElement('div');
+      wrap.className = 'menu-submenu-wrap left-apps-group-wrap';
+
+      const submenuId = 'left-apps-group-menu-' + idx;
+      const groupBtn = document.createElement('button');
+      groupBtn.type = 'button';
+      groupBtn.className = 'menu-action menu-submenu-trigger left-apps-group-btn';
+      groupBtn.setAttribute('role', 'menuitem');
+      groupBtn.setAttribute('aria-haspopup', 'true');
+      groupBtn.setAttribute('aria-expanded', 'false');
+      groupBtn.setAttribute('aria-controls', submenuId);
+      groupBtn.setAttribute('data-group-key', group.key);
+
+      const nameEl = document.createElement('span');
+      nameEl.className = 'left-apps-group-name';
+      nameEl.textContent = group.name;
+
+      const metaEl = document.createElement('span');
+      metaEl.className = 'left-apps-group-meta';
+      const countEl = document.createElement('span');
+      countEl.className = 'left-apps-group-count mono';
+      countEl.textContent = String(group.apps.length);
+      const arrowEl = document.createElement('span');
+      arrowEl.className = 'menu-arrow';
+      arrowEl.setAttribute('aria-hidden', 'true');
+      arrowEl.textContent = '\u25B8';
+      metaEl.appendChild(countEl);
+      metaEl.appendChild(arrowEl);
+
+      groupBtn.appendChild(nameEl);
+      groupBtn.appendChild(metaEl);
+
+      const submenu = document.createElement('div');
+      submenu.id = submenuId;
+      submenu.className = 'menu-dropdown menu-submenu left-apps-items';
+      submenu.setAttribute('role', 'menu');
+      submenu.setAttribute('aria-label', group.name + ' apps');
+      submenu.hidden = true;
+
+      group.apps.forEach(function (app) {
+        const itemBtn = document.createElement('button');
+        itemBtn.type = 'button';
+        itemBtn.className = 'menu-action left-apps-item-btn';
+        itemBtn.setAttribute('role', 'menuitem');
+        itemBtn.setAttribute('data-app-slug', app.slug);
+
+        const iconWrap = document.createElement('span');
+        iconWrap.className = 'left-apps-item-icon';
+        iconWrap.setAttribute('aria-hidden', 'true');
+        iconWrap.appendChild(createAppIconVisual(app, 16, 'left-apps-item-img'));
+
+        const titleEl = document.createElement('span');
+        titleEl.className = 'left-apps-item-title';
+        titleEl.textContent = app.title;
+
+        itemBtn.appendChild(iconWrap);
+        itemBtn.appendChild(titleEl);
+        submenu.appendChild(itemBtn);
+      });
+
+      wrap.appendChild(groupBtn);
+      wrap.appendChild(submenu);
+      dom.leftAppsGroups.appendChild(wrap);
+
+      if (activeGroupKey && group.key === activeGroupKey && !dom.leftAppsGroups.hidden) {
+        openLeftAppsGroup(wrap, false);
+      }
+    });
+  }
+
+  function wireLeftAppsLauncher() {
+    if (!dom.leftAppsLauncher || !dom.leftAppsToggle || !dom.leftAppsGroups) return;
+
+    function openGroupsMenu(focusFirstGroup) {
+      renderLeftAppsLauncher();
+      dom.leftAppsGroups.hidden = false;
+      dom.leftAppsToggle.setAttribute('aria-expanded', 'true');
+      if (focusFirstGroup) {
+        const firstGroup = dom.leftAppsGroups.querySelector('.left-apps-group-btn');
+        if (firstGroup) firstGroup.focus();
+      }
+    }
+
+    const HOVER_BUFFER_PX = 20;
+
+    function isPointInRectWithBuffer(x, y, rect, buffer) {
+      return (
+        x >= rect.left - buffer &&
+        x <= rect.right + buffer &&
+        y >= rect.top - buffer &&
+        y <= rect.bottom + buffer
+      );
+    }
+
+    function isPointerInAppsMenuBuffer(x, y, target) {
+      if (dom.taskbarShellMenu && dom.taskbarShellMenu.contains(target)) {
+        if (!dom.leftAppsLauncher.contains(target)) {
+          return false;
+        }
+      }
+      const rects = [dom.leftAppsToggle.getBoundingClientRect()];
+      if (!dom.leftAppsGroups.hidden) {
+        rects.push(dom.leftAppsGroups.getBoundingClientRect());
+        dom.leftAppsGroups.querySelectorAll('.left-apps-items:not([hidden])').forEach(function (menu) {
+          rects.push(menu.getBoundingClientRect());
+        });
+      }
+      return rects.some(function (rect) {
+        return isPointInRectWithBuffer(x, y, rect, HOVER_BUFFER_PX);
+      });
+    }
+
+    dom.leftAppsToggle.addEventListener('click', function (e) {
+      e.stopPropagation();
+      const isOpen = !dom.leftAppsGroups.hidden;
+      if (isOpen) {
+        closeLeftAppsMenu();
+      } else {
+        openGroupsMenu(false);
+      }
+    });
+
+    dom.leftAppsLauncher.addEventListener('mouseenter', function () {
+      openGroupsMenu(false);
+    });
+
+    document.addEventListener('mousemove', function (e) {
+      if (dom.leftAppsGroups.hidden) return;
+      if (dom.leftAppsLauncher.contains(e.target)) return;
+      if (!isPointerInAppsMenuBuffer(e.clientX, e.clientY, e.target)) {
+        closeLeftAppsMenu();
+      }
+    });
+
+    dom.leftAppsGroups.addEventListener('mouseover', function (e) {
+      const wrap = e.target.closest('.left-apps-group-wrap');
+      if (!wrap || !dom.leftAppsGroups.contains(wrap)) return;
+      const menu = wrap.querySelector('.left-apps-items');
+      if (menu && menu.hidden) {
+        openLeftAppsGroup(wrap, false);
+      }
+    });
+
+    dom.leftAppsToggle.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        e.stopPropagation();
+        openGroupsMenu(true);
+      } else if (e.key === 'Escape' && !dom.leftAppsGroups.hidden) {
+        e.preventDefault();
+        e.stopPropagation();
+        closeLeftAppsMenu();
+      }
+    });
+
+    dom.leftAppsGroups.addEventListener('click', function (e) {
+      const appBtn = e.target.closest('.left-apps-item-btn');
+      if (appBtn) {
+        e.stopPropagation();
+        const slug = appBtn.getAttribute('data-app-slug');
+        closeAllMenus();
+        if (slug) {
+          openAppWindow(slug, { pushUpFrom: dom.taskbarShellBtn || dom.leftAppsToggle, use10PctPadding: true });
+        }
+        return;
+      }
+
+      const groupBtn = e.target.closest('.left-apps-group-btn');
+      if (groupBtn) {
+        e.stopPropagation();
+        const wrap = groupBtn.closest('.left-apps-group-wrap');
+        const menu = wrap ? wrap.querySelector('.left-apps-items') : null;
+        if (!wrap || !menu) return;
+        const isGroupOpen = !menu.hidden;
+        if (isGroupOpen) {
+          closeLeftAppsSubmenus(null);
+        } else {
+          openLeftAppsGroup(wrap, false);
+        }
+      }
+    });
+
+    dom.leftAppsGroups.addEventListener('keydown', function (e) {
+      const activeEl = document.activeElement;
+      const inItems = activeEl && activeEl.classList.contains('left-apps-item-btn');
+      const inGroups = activeEl && activeEl.classList.contains('left-apps-group-btn');
+
+      if (inItems) {
+        const menu = activeEl.closest('.left-apps-items');
+        const items = menu ? Array.from(menu.querySelectorAll('.left-apps-item-btn')) : [];
+        const idx = items.indexOf(activeEl);
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          e.stopPropagation();
+          if (items.length) items[(idx + 1) % items.length].focus();
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          e.stopPropagation();
+          if (items.length) items[(idx - 1 + items.length) % items.length].focus();
+        } else if (e.key === 'ArrowLeft' || e.key === 'Escape') {
+          e.preventDefault();
+          e.stopPropagation();
+          const wrap = activeEl.closest('.left-apps-group-wrap');
+          closeLeftAppsSubmenus(null);
+          const groupBtn = wrap ? wrap.querySelector('.left-apps-group-btn') : null;
+          if (groupBtn) groupBtn.focus();
+        }
+        return;
+      }
+
+      if (inGroups) {
+        const groupBtns = Array.from(dom.leftAppsGroups.querySelectorAll('.left-apps-group-btn'));
+        const idx = groupBtns.indexOf(activeEl);
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          e.stopPropagation();
+          if (groupBtns.length) groupBtns[(idx + 1) % groupBtns.length].focus();
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          e.stopPropagation();
+          if (groupBtns.length) groupBtns[(idx - 1 + groupBtns.length) % groupBtns.length].focus();
+        } else if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          e.stopPropagation();
+          openLeftAppsGroup(activeEl.closest('.left-apps-group-wrap'), true);
+        } else if (e.key === 'ArrowLeft' || e.key === 'Escape') {
+          e.preventDefault();
+          e.stopPropagation();
+          closeLeftAppsMenu();
+          dom.leftAppsToggle.focus();
+        }
+      }
+    });
+
+    document.addEventListener('click', function (e) {
+      if (dom.leftAppsGroups.hidden) return;
+      if (!dom.leftAppsLauncher.contains(e.target)) {
+        closeLeftAppsMenu();
+      }
+    });
+  }
+
+  function bootDesktopHub() {
     if (dom.contextMenu) {
       let contextTargetSlug = null;
       let contextTargetEl = null;
@@ -13602,7 +14764,10 @@
     loadAppStats();
     loadActivityDb();
     loadAppUses();
+    loadHiddenApps();
     wireEvents();
+    wireLeftAppsLauncher();
+    renderLeftAppsLauncher();
     window.addEventListener('carnsi:open-calendar', function (ev) {
       const detail = ev && ev.detail && typeof ev.detail === 'object' ? ev.detail : null;
       openCalendarApp(detail ? detail.date : '');
@@ -13610,6 +14775,100 @@
         detail.handled = true;
       }
     });
+    window.addEventListener('rc-apps-changed', function () {
+      scanApplications(false).then(function () {
+        if (activeAppManagerCtrl) activeAppManagerCtrl.refresh();
+      });
+    });
+
+    function syncAuthMenuUI() {
+      const user = window.RCSession ? window.RCSession.getCurrentUser() : null;
+      const statusEl = document.getElementById('taskbar-auth-status');
+      const tbSignIn = document.getElementById('taskbar-auth-signin');
+      const tbChpw = document.getElementById('taskbar-auth-chpw');
+      const tbLock = document.getElementById('taskbar-auth-lock');
+      const tbLogout = document.getElementById('taskbar-auth-logout');
+      const mbSignIn = document.getElementById('mobile-auth-signin');
+      const mbLock = document.getElementById('mobile-auth-lock');
+      const mbLogout = document.getElementById('mobile-auth-logout');
+      if (statusEl) statusEl.textContent = user ? ('Signed in: ' + user.username) : 'Guest';
+      if (tbSignIn) tbSignIn.hidden = Boolean(user);
+      if (tbChpw) tbChpw.hidden = !user;
+      if (tbLock) tbLock.hidden = !user;
+      if (tbLogout) tbLogout.hidden = !user;
+      if (mbSignIn) mbSignIn.hidden = Boolean(user);
+      if (mbLock) mbLock.hidden = !user;
+      if (mbLogout) mbLogout.hidden = !user;
+    }
+
+    function wireAuthButton(id, handler) {
+      const btn = document.getElementById(id);
+      if (btn) {
+        btn.addEventListener('click', function () {
+          closeAllMenus();
+          handler();
+        });
+      }
+    }
+    wireAuthButton('taskbar-auth-signin', function () {
+      if (window.RCLoginUI) window.RCLoginUI.requireAuthModal({ appTitle: 'carn.si/apps' });
+    });
+    wireAuthButton('taskbar-auth-chpw', function () {
+      if (window.RCLoginUI) window.RCLoginUI.showChangePasswordModal();
+    });
+    wireAuthButton('taskbar-auth-lock', function () {
+      if (window.RCSession) window.RCSession.lock('manual');
+      if (window.RCLoginUI) window.RCLoginUI.showStartupLogin();
+    });
+    wireAuthButton('taskbar-auth-logout', function () {
+      if (window.RCSession) window.RCSession.logout();
+    });
+    wireAuthButton('mobile-auth-signin', function () {
+      if (window.RCLoginUI) window.RCLoginUI.requireAuthModal({ appTitle: 'carn.si/apps' });
+    });
+    wireAuthButton('mobile-auth-lock', function () {
+      if (window.RCSession) window.RCSession.lock('manual');
+      if (window.RCLoginUI) window.RCLoginUI.showStartupLogin();
+    });
+    wireAuthButton('mobile-auth-logout', function () {
+      if (window.RCSession) window.RCSession.logout();
+    });
+
+    window.addEventListener('carnsi:auth-changed', function (ev) {
+      const detail = ev && ev.detail;
+      syncAuthMenuUI();
+      if (detail && detail.authenticated) {
+        loadCustomStyles();
+        loadSavedPalette();
+        loadSavedMobilePalette();
+        loadAppStats();
+        loadActivityDb();
+        loadAppUses();
+        loadHiddenApps();
+        renderTable();
+        renderDesktopAppIcons();
+        renderLeftAppsLauncher();
+        if (activeAppManagerCtrl) activeAppManagerCtrl.refresh();
+      } else {
+        // Close open protected app windows when locked or signed out
+        const toClose = [];
+        openAppWindows.forEach(function (win, key) {
+          const slug = (win && win.app && win.app.slug) || key;
+          if (
+            window.RCProtectedApps &&
+            (window.RCProtectedApps.isProtectedApp(slug) || window.RCProtectedApps.isProtectedApp(key))
+          ) {
+            toClose.push(win);
+          }
+        });
+        toClose.forEach(function (win) {
+          if (win && typeof win.closeWindow === 'function') win.closeWindow();
+        });
+        if (mobileAppManagerOverlayEl) mobileAppManagerOverlayEl.hidden = true;
+      }
+    });
+    syncAuthMenuUI();
+
     startAppStatsTracking();
     startActivityMonitoring();
     syncTaskbarWindows();
@@ -13620,5 +14879,11 @@
     addLog('APPS.EXE initialized on ' + (window.location.origin || 'local'));
     scanApplications(false);
     playInitialTabHopAnimation();
-  });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bootDesktopHub);
+  } else {
+    bootDesktopHub();
+  }
 })();
