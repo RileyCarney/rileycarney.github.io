@@ -123,8 +123,27 @@
     startNewGame(state ? state.drawCount : 1);
   }
 
-  function handleToggleDrawMode() {
-    const nextMode = state.drawCount === 1 ? 3 : 1;
+  function isSettingsOpen() {
+    return Boolean(refs && refs.settingsModal && !refs.settingsModal.hidden);
+  }
+
+  function openSettings() {
+    Render.openSettingsModal(refs);
+    if (refs.btnSettingsClose) {
+      refs.btnSettingsClose.focus();
+    }
+  }
+
+  function closeSettings() {
+    if (!isSettingsOpen()) return;
+    Render.closeSettingsModal(refs);
+    if (refs.btnSettings) {
+      refs.btnSettings.focus();
+    }
+  }
+
+  function handleSelectDrawMode(nextMode) {
+    if (!state || nextMode === state.drawCount) return;
     if (state.moves === 0) {
       state = Game.setDrawCount(state, nextMode);
       Storage.saveGame(state);
@@ -133,10 +152,12 @@
       return;
     }
     if (Game.isWon(state)) {
+      closeSettings();
       startNewGame(nextMode);
       return;
     }
     if (window.confirm('Switch to Draw ' + nextMode + ' and start a new game?')) {
+      closeSettings();
       startNewGame(nextMode);
     }
   }
@@ -184,12 +205,36 @@
       onUndo: handleUndo,
       onNewGame: handleNewGameClick,
       isLocked: function () {
-        return Boolean(autoCompleteId) || Game.isWon(state);
-      }
+        return Boolean(autoCompleteId) || Game.isWon(state) || isSettingsOpen();
+      },
+      isModalOpen: function () {
+        return isSettingsOpen();
+      },
+      onEscape: closeSettings
     });
 
-    if (refs.btnDrawMode) {
-      refs.btnDrawMode.addEventListener('click', handleToggleDrawMode);
+    if (refs.btnSettings) {
+      refs.btnSettings.addEventListener('click', openSettings);
+    }
+    if (refs.btnSettingsClose) {
+      refs.btnSettingsClose.addEventListener('click', closeSettings);
+    }
+    if (refs.settingsModal) {
+      refs.settingsModal.addEventListener('click', function (event) {
+        if (event.target === refs.settingsModal) {
+          closeSettings();
+        }
+      });
+    }
+    if (refs.btnDraw1) {
+      refs.btnDraw1.addEventListener('click', function () {
+        handleSelectDrawMode(1);
+      });
+    }
+    if (refs.btnDraw3) {
+      refs.btnDraw3.addEventListener('click', function () {
+        handleSelectDrawMode(3);
+      });
     }
     if (refs.btnUndo) {
       refs.btnUndo.addEventListener('click', handleUndo);

@@ -65,6 +65,8 @@
     const onUndo = options.onUndo;
     const onNewGame = options.onNewGame;
     const isLocked = options.isLocked;
+    const isModalOpen = options.isModalOpen;
+    const onEscape = options.onEscape;
 
     let active = null;
     let rafId = 0;
@@ -355,6 +357,13 @@
     }
 
     function onKeyDown(event) {
+      if (event.key === 'Escape') {
+        if (onEscape) onEscape();
+        return;
+      }
+
+      if (isModalOpen && isModalOpen()) return;
+
       const target = event.target;
       const tag = target && target.tagName ? target.tagName.toLowerCase() : '';
       if (tag === 'input' || tag === 'textarea' || tag === 'select') return;

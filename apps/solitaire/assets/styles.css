@@ -188,6 +188,12 @@ body {
   color: var(--accent);
 }
 
+.icon-btn {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+}
+
 .ctrl-btn-primary {
   background: var(--text);
   color: var(--bg);
@@ -652,6 +658,80 @@ kbd {
   width: 100%;
 }
 
+/* Settings modal */
+.settings-modal-box {
+  max-width: 360px;
+  text-align: left;
+  border-color: var(--border);
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.modal-title {
+  font-family: var(--font-heading);
+  font-size: 1.2rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.settings-section + .settings-section {
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.settings-label {
+  display: block;
+  margin-bottom: 10px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.draw-mode-group {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.hotkey-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hotkey-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.85rem;
+  color: var(--text);
+}
+
+.hotkey-desc {
+  color: var(--text-muted);
+}
+
+.hotkey-combo {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
 /* Visually hidden helper */
 .sr-only {
   position: absolute;
@@ -689,6 +769,11 @@ kbd {
     flex: 1;
     padding: 0 8px;
     font-size: 0.74rem;
+  }
+
+  .bar-actions .icon-btn {
+    flex: 0 0 44px;
+    padding: 0;
   }
 
   .app-title {
