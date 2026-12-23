@@ -852,7 +852,7 @@ function setupTypingThoughts() {
     const confirmPass = vaultConfirmInput ? vaultConfirmInput.value : '';
 
     if (vaultSubmitBtn) vaultSubmitBtn.disabled = true;
-    if (statusEl) statusEl.innerText = 'Deriving key (Argon2id)...';
+    if (statusEl) statusEl.innerText = 'Logging in...';
     try {
       if (!status.configured) {
         if (pass.length < 8) {
