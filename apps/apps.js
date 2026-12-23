@@ -1190,6 +1190,7 @@
   };
   const appStats = Object.create(null);
   const statsListeners = new Set();
+  const externalAppWindows = new Map();
   let appStatsDirty = false;
   let appStatsEpoch = 0;
   let activeStatTickAt = Date.now();
@@ -1197,6 +1198,188 @@
   let mobileStatsOpen = false;
   let simStatsOpen = false;
   let simActiveAppSlug = null;
+
+  function pruneClosedExternalWindows() {
+    let removed = false;
+    externalAppWindows.forEach(function (entry, winKey) {
+      if (!entry.win || entry.win.closed) {
+        externalAppWindows.delete(winKey);
+        removed = true;
+      }
+    });
+    return removed;
+  }
+
+  function closeExternalAppWindow(entry) {
+    if (!entry) return;
+    try {
+      if (entry.win && !entry.win.closed) {
+        const isOpaque = window.location.protocol === 'file:' || !window.location.origin || window.location.origin === 'null';
+        try {
+          entry.win.postMessage({ type: 'carnsi:external-close', slug: entry.slug }, isOpaque ? '*' : window.location.origin);
+        } catch (_ignore) {
+          // Fallback to direct close below
+        }
+        entry.win.close();
+      }
+    } catch (_err) {
+      // Ignore if browser blocks close
+    }
+    externalAppWindows.delete(entry.windowKey);
+    if (typeof notifyActivityListeners === 'function') notifyActivityListeners();
+  }
+
+  function bindExternalWindowFallback(entry) {
+    if (!entry || !entry.win || entry.win.closed || entry.directBound) return;
+    let doc = null;
+    try {
+      doc = entry.win.document;
+    } catch (_err) {
+      // Cross-origin (including file:// in Chromium): rely on postMessage from app-telemetry.js
+      return;
+    }
+    if (!doc) return;
+    if (doc.__carnsiStatsBound) {
+      entry.directBound = true;
+      return;
+    }
+    doc.__carnsiStatsBound = true;
+    entry.directBound = true;
+    doc.addEventListener('click', function () {
+      recordStatClick(entry.slug);
+      entry.clicks += 1;
+    }, true);
+    doc.addEventListener('keydown', function (e) {
+      if (e && e.repeat) return;
+      recordStatKeystroke(entry.slug);
+      entry.keystrokes += 1;
+    }, true);
+  }
+
+  function openAppInNewWindow(app) {
+    if (!app || !app.url || isInstalledApp(app)) return null;
+    recordAppUse(app.slug);
+    renderTable();
+    renderInspector();
+
+    const winKey = 'ext:' + app.slug;
+    const existing = externalAppWindows.get(winKey);
+    if (existing && existing.win && !existing.win.closed) {
+      try {
+        existing.win.focus();
+      } catch (_err) {
+        // Ignore
+      }
+      return existing.win;
+    }
+
+    const popup = window.open(app.url, 'carnsi_app_' + app.slug);
+    if (!popup) {
+      addLog('Popup blocked when opening ' + app.title + ' in a new window');
+      return null;
+    }
+
+    const now = Date.now();
+    const entry = {
+      windowKey: winKey,
+      slug: app.slug,
+      title: app.title || getAppStatTitle(app.slug),
+      url: app.url,
+      win: popup,
+      openedAt: now,
+      lastHeartbeatAt: now,
+      lastStatsTickAt: now,
+      status: 'Active',
+      domNodes: 0,
+      memoryMb: null,
+      memoryEstimated: true,
+      cpuPct: null,
+      eventLoopLagMs: 0,
+      hwDetail: 'Window',
+      uptimeMs: 0,
+      clicks: 0,
+      keystrokes: 0,
+      hasHeartbeat: false,
+      directBound: false
+    };
+    externalAppWindows.set(winKey, entry);
+    bindExternalWindowFallback(entry);
+    window.setTimeout(function () { bindExternalWindowFallback(entry); }, 600);
+    window.setTimeout(function () { bindExternalWindowFallback(entry); }, 2000);
+    try {
+      if (typeof sampleActivityMetrics === 'function') sampleActivityMetrics(true);
+    } catch (_err) {
+      // Ignore if activity monitor hasn't initialized yet
+    }
+    addLog('Opened ' + app.title + ' in tracked external window');
+    return popup;
+  }
+
+  function handleExternalTelemetryMessage(e) {
+    const data = e && e.data;
+    if (!data || data.type !== 'carnsi:external-telemetry') return false;
+    let entry = null;
+    externalAppWindows.forEach(function (candidate) {
+      if (!entry && candidate.win && !candidate.win.closed && candidate.win === e.source) {
+        entry = candidate;
+      }
+    });
+    if (!entry) return true;
+
+    const now = Date.now();
+    if (typeof data.title === 'string' && data.title.trim()) {
+      entry.title = data.title.trim();
+    }
+    if (data.event === 'click') {
+      if (!entry.directBound) {
+        recordStatClick(entry.slug);
+        entry.clicks += 1;
+      }
+      entry.lastHeartbeatAt = now;
+      return true;
+    }
+    if (data.event === 'keydown') {
+      if (!entry.directBound) {
+        recordStatKeystroke(entry.slug);
+        entry.keystrokes += 1;
+      }
+      entry.lastHeartbeatAt = now;
+      return true;
+    }
+    if (data.event === 'heartbeat') {
+      entry.hasHeartbeat = true;
+      entry.lastHeartbeatAt = now;
+      if (typeof data.status === 'string' && data.status) entry.status = data.status;
+      if (Number.isFinite(Number(data.domNodes))) entry.domNodes = Math.max(0, Math.floor(Number(data.domNodes)));
+      if (typeof data.memoryMb === 'number' && Number.isFinite(data.memoryMb) && data.memoryMb >= 0) {
+        entry.memoryMb = Number(data.memoryMb.toFixed(1));
+      }
+      entry.memoryEstimated = Boolean(data.memoryEstimated);
+      if (typeof data.cpuPct === 'number' && Number.isFinite(data.cpuPct) && data.cpuPct >= 0) {
+        entry.cpuPct = Number(data.cpuPct.toFixed(1));
+      }
+      if (typeof data.eventLoopLagMs === 'number' && Number.isFinite(data.eventLoopLagMs)) {
+        entry.eventLoopLagMs = Math.max(0, data.eventLoopLagMs);
+      }
+      if (typeof data.hwDetail === 'string' && data.hwDetail.trim()) {
+        entry.hwDetail = data.hwDetail.trim();
+      }
+      if (typeof data.uptimeMs === 'number' && Number.isFinite(data.uptimeMs) && data.uptimeMs >= 0) {
+        entry.uptimeMs = Math.floor(data.uptimeMs);
+      }
+      return true;
+    }
+    if (data.event === 'unload') {
+      entry.status = 'Background';
+      window.setTimeout(function () {
+        if (pruneClosedExternalWindows() && typeof sampleActivityMetrics === 'function') {
+          sampleActivityMetrics(true);
+        }
+      }, 250);
+      return true;
+    }
+    return true;
+  }
 
   function getAppStatTitle(slug) {
     if (!slug) return 'Unknown';
@@ -1451,6 +1634,16 @@
     if (slug && delta > 0) {
       recordStatTime(slug, delta);
     }
+    if (pruneClosedExternalWindows() && typeof sampleActivityMetrics === 'function') {
+      sampleActivityMetrics(true);
+    }
+    externalAppWindows.forEach(function (entry) {
+      const extDelta = Math.max(0, now - (entry.lastStatsTickAt || now));
+      entry.lastStatsTickAt = now;
+      if (entry.win && !entry.win.closed && entry.status === 'Active' && extDelta > 0) {
+        recordStatTime(entry.slug, extDelta);
+      }
+    });
     if (appStatsDirty) {
       saveAppStats();
       if (shouldNotify) notifyStatsChanged();
@@ -3670,8 +3863,10 @@
         openTabItem.target = '_blank';
         openTabItem.rel = 'noopener noreferrer';
         openTabItem.textContent = 'Open in new tab';
-        openTabItem.addEventListener('click', function () {
+        openTabItem.addEventListener('click', function (e) {
+          e.preventDefault();
           closeAllMenus();
+          openAppInNewWindow(app);
         });
         fileMenu.appendChild(openTabItem);
       }
@@ -8969,6 +9164,52 @@
       });
     });
 
+    // All open external windows/tabs launched from carn.si/apps
+    pruneClosedExternalWindows();
+    externalAppWindows.forEach(function (entry, winKey) {
+      if (!entry.win || entry.win.closed) return;
+      if (!entry.hasHeartbeat) {
+        bindExternalWindowFallback(entry);
+        try {
+          const extDoc = entry.win.document;
+          if (extDoc && extDoc.getElementsByTagName) {
+            entry.domNodes = extDoc.getElementsByTagName('*').length;
+            entry.status = extDoc.visibilityState === 'hidden'
+              ? 'Background'
+              : (extDoc.hasFocus() ? 'Active' : 'Running');
+          }
+          if (entry.win.performance && entry.win.performance.memory && entry.win.performance.memory.usedJSHeapSize > 0) {
+            entry.memoryMb = Number((entry.win.performance.memory.usedJSHeapSize / (1024 * 1024)).toFixed(1));
+            entry.memoryEstimated = false;
+          }
+        } catch (_err) {
+          // Cross-origin without heartbeat yet
+        }
+      }
+      if (!processStartTimes.has(winKey)) processStartTimes.set(winKey, entry.openedAt || now);
+      const extNodes = entry.domNodes || 0;
+      const extWeight = (entry.status === 'Active' ? 2.2 : (entry.status === 'Running' ? 1.1 : 0.45)) + (extNodes > 0 ? Math.min(2.5, extNodes / 600) : 0.8);
+      runningKeys.add(winKey);
+      const baseHw = entry.hwDetail && entry.hwDetail !== 'Window'
+        ? entry.hwDetail
+        : (extNodes > 0 ? 'DOM ' + extNodes : (hw.cores ? hw.cores + 'C' : hw.gpu));
+      procs.push({
+        key: winKey,
+        slug: entry.slug,
+        title: entry.title || getAppStatTitle(entry.slug),
+        status: entry.status || 'Running',
+        domNodes: extNodes,
+        weight: extWeight,
+        closable: true,
+        closeFn: function () { closeExternalAppWindow(entry); },
+        uptimeMs: entry.uptimeMs || (now - (entry.openedAt || now)),
+        hwDetail: 'Window / ' + baseHw,
+        externalMemoryMb: entry.memoryMb,
+        externalMemoryEstimated: entry.memoryEstimated,
+        externalCpuPct: entry.cpuPct
+      });
+    });
+
     // Clear uptime tracking for closed processes
     Array.from(processStartTimes.keys()).forEach(function (k) {
       if (!runningKeys.has(k)) processStartTimes.delete(k);
@@ -8984,9 +9225,18 @@
     const liveSlugs = new Set();
     procs.forEach(function (p) {
       const share = p.weight / totalWeight;
-      p.memoryMb = Number((effectiveTotalMemMb * share).toFixed(1));
-      p.memoryEstimated = !memMeasured;
-      p.cpuPct = Number((baseCpuTotal * share).toFixed(1));
+      if (typeof p.externalMemoryMb === 'number' && Number.isFinite(p.externalMemoryMb)) {
+        p.memoryMb = Number(p.externalMemoryMb.toFixed(1));
+        p.memoryEstimated = Boolean(p.externalMemoryEstimated);
+      } else {
+        p.memoryMb = Number((effectiveTotalMemMb * share).toFixed(1));
+        p.memoryEstimated = !memMeasured;
+      }
+      if (typeof p.externalCpuPct === 'number' && Number.isFinite(p.externalCpuPct)) {
+        p.cpuPct = Number(p.externalCpuPct.toFixed(1));
+      } else {
+        p.cpuPct = Number((baseCpuTotal * share).toFixed(1));
+      }
       liveSlugs.add(p.slug);
 
       const rec = ensureActivityRow(p.slug, p.title);
@@ -9027,8 +9277,8 @@
     startEventLoopProbe();
     sampleActivityMetrics(false);
     activityIntervalId = window.setInterval(function () {
-      if (document.visibilityState === 'hidden') return;
-      startEventLoopProbe();
+      if (document.visibilityState === 'hidden' && externalAppWindows.size === 0) return;
+      if (document.visibilityState !== 'hidden') startEventLoopProbe();
       sampleActivityMetrics(false);
     }, 2000);
     window.addEventListener('beforeunload', function () {
@@ -13177,6 +13427,11 @@
       const data = e && e.data;
       if (!data) return;
 
+      if (data.type === 'carnsi:external-telemetry') {
+        handleExternalTelemetryMessage(e);
+        return;
+      }
+
       if (data.type === 'carnsi:installed-app-unload') {
         const token = typeof data.sessionToken === 'string' ? data.sessionToken : '';
         if (!token) return;
@@ -13713,13 +13968,29 @@
     }
 
     if (dom.actionOpenTab) {
-      dom.actionOpenTab.addEventListener('click', function () {
+      dom.actionOpenTab.addEventListener('click', function (e) {
         if (state.selectedSlug) {
-          recordAppUse(state.selectedSlug);
-          renderTable();
-          renderInspector();
+          const app = state.apps.find(function (a) { return a.slug === state.selectedSlug; });
+          if (app && !isInstalledApp(app)) {
+            e.preventDefault();
+            closeAllMenus();
+            openAppInNewWindow(app);
+            return;
+          }
         }
         closeAllMenus();
+      });
+    }
+
+    if (dom.runnerOpenTab) {
+      dom.runnerOpenTab.addEventListener('click', function (e) {
+        if (state.mountedSlug) {
+          const app = state.apps.find(function (a) { return a.slug === state.mountedSlug; });
+          if (app && !isInstalledApp(app)) {
+            e.preventDefault();
+            openAppInNewWindow(app);
+          }
+        }
       });
     }
 
