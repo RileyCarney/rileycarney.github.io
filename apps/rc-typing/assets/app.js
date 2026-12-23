@@ -845,12 +845,14 @@ function setupTypingThoughts() {
   const vaultSubmitBtn = document.getElementById('file-vault-submit-btn');
   if (!input || !pushBtn) return;
 
-  const submitVaultForm = () => {
+  const submitVaultForm = async () => {
     const statusEl = document.getElementById('file-vault-status');
     const status = engine.getDataVaultStatus();
     const pass = vaultPassInput ? vaultPassInput.value : '';
     const confirmPass = vaultConfirmInput ? vaultConfirmInput.value : '';
 
+    if (vaultSubmitBtn) vaultSubmitBtn.disabled = true;
+    if (statusEl) statusEl.innerText = 'Deriving key (Argon2id)...';
     try {
       if (!status.configured) {
         if (pass.length < 8) {
@@ -859,9 +861,9 @@ function setupTypingThoughts() {
         if (pass !== confirmPass) {
           throw new Error('Passphrases do not match.');
         }
-        engine.setupDataVault(pass);
+        await engine.setupDataVaultAsync(pass);
       } else {
-        engine.unlockDataVault(pass);
+        await engine.unlockDataVaultAsync(pass);
       }
       if (vaultPassInput) vaultPassInput.value = '';
       if (vaultConfirmInput) vaultConfirmInput.value = '';
@@ -870,6 +872,8 @@ function setupTypingThoughts() {
       input.focus();
     } catch (err) {
       if (statusEl) statusEl.innerText = err.message;
+    } finally {
+      if (vaultSubmitBtn) vaultSubmitBtn.disabled = false;
     }
   };
 
@@ -1059,7 +1063,7 @@ function syncFileVaultUI() {
       if (desc) {
         desc.hidden = false;
         desc.innerText = status.has_legacy_data
-          ? 'Choose a passphrase (at least 8 characters) to re-encrypt your existing thoughts with a PBKDF2-HMAC-SHA256 derived AES-256-GCM key and remove the legacy key from browser storage.'
+          ? 'Choose a passphrase (at least 8 characters) to re-encrypt your existing thoughts with an Argon2id-derived AES-256-GCM key and remove the legacy key from browser storage.'
           : 'Choose a password to derive the encryption key.';
       }
       if (confirmInput) confirmInput.hidden = false;

@@ -2429,6 +2429,55 @@
         svg.appendChild(createSvgEl('rect', { x: 8, y: 7, width: 2, height: 2, fill: 'var(--d-accent)' }));
         svg.appendChild(createSvgEl('rect', { x: 7, y: 13, width: 2, height: 1, fill: 'var(--d-text)' }));
         break;
+      case 'paint':
+        // Paint brushes in a paint bucket
+        // Left brush (red bristles, metal ferrule, wooden handle)
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 1, width: 2, height: 2, fill: '#d94848' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 3, width: 2, height: 1, fill: '#9aa4af' }));
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 4, width: 1, height: 2, fill: '#b57c42' }));
+        svg.appendChild(createSvgEl('rect', { x: 5, y: 5, width: 1, height: 2, fill: '#b57c42' }));
+        // Center brush (yellow bristles, metal ferrule, wooden handle)
+        svg.appendChild(createSvgEl('rect', { x: 7, y: 0, width: 2, height: 2, fill: '#f2b824' }));
+        svg.appendChild(createSvgEl('rect', { x: 7, y: 2, width: 2, height: 1, fill: '#9aa4af' }));
+        svg.appendChild(createSvgEl('rect', { x: 7, y: 3, width: 2, height: 4, fill: '#8c5c2e' }));
+        // Right brush (blue bristles, metal ferrule, wooden handle)
+        svg.appendChild(createSvgEl('rect', { x: 12, y: 1, width: 2, height: 2, fill: '#2e7dd1' }));
+        svg.appendChild(createSvgEl('rect', { x: 11, y: 3, width: 2, height: 1, fill: '#9aa4af' }));
+        svg.appendChild(createSvgEl('rect', { x: 11, y: 4, width: 1, height: 2, fill: '#c48e54' }));
+        svg.appendChild(createSvgEl('rect', { x: 10, y: 5, width: 1, height: 2, fill: '#c48e54' }));
+        // Bucket side wire handle nubs
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 8, width: 1, height: 3, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 13, y: 8, width: 1, height: 3, fill: 'var(--d-text)' }));
+        // Paint bucket body
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 6, width: 10, height: 9, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 7, width: 8, height: 1, fill: '#cfd4d9' }));
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 8, width: 8, height: 6, fill: '#dfe4ea' }));
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 8, width: 2, height: 6, fill: '#f5f7fa' }));
+        svg.appendChild(createSvgEl('rect', { x: 10, y: 8, width: 2, height: 6, fill: '#b0b8c2' }));
+        // Overflowing paint drip along rim
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 7, width: 8, height: 1, fill: '#2e7dd1' }));
+        svg.appendChild(createSvgEl('rect', { x: 5, y: 8, width: 2, height: 2, fill: '#2e7dd1' }));
+        svg.appendChild(createSvgEl('rect', { x: 8, y: 8, width: 1, height: 3, fill: '#2e7dd1' }));
+        svg.appendChild(createSvgEl('rect', { x: 10, y: 8, width: 1, height: 1, fill: '#2e7dd1' }));
+        break;
+      case 'calendar':
+        // Classic calendar icon with binding rings, red header, and day grid
+        svg.appendChild(createSvgEl('rect', { x: 1, y: 2, width: 14, height: 13, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 3, width: 12, height: 3, fill: '#cc3333' }));
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 6, width: 12, height: 8, fill: 'var(--d-surface)' }));
+        // Top binding rings
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 1, width: 2, height: 3, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 2, width: 1, height: 1, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 10, y: 1, width: 2, height: 3, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 10, y: 2, width: 1, height: 1, fill: 'var(--d-surface)' }));
+        // Day grid (3x2) with highlighted active date
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 7, width: 2, height: 2, fill: 'var(--d-border)' }));
+        svg.appendChild(createSvgEl('rect', { x: 7, y: 7, width: 2, height: 2, fill: 'var(--d-border)' }));
+        svg.appendChild(createSvgEl('rect', { x: 11, y: 7, width: 2, height: 2, fill: 'var(--d-border)' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 11, width: 2, height: 2, fill: 'var(--d-border)' }));
+        svg.appendChild(createSvgEl('rect', { x: 7, y: 11, width: 2, height: 2, fill: '#cc3333' }));
+        svg.appendChild(createSvgEl('rect', { x: 11, y: 11, width: 2, height: 2, fill: 'var(--d-border)' }));
+        break;
       default:
         svg.appendChild(createSvgEl('rect', { x: 1, y: 2, width: 14, height: 12, fill: 'var(--d-border)' }));
         svg.appendChild(createSvgEl('rect', { x: 2, y: 3, width: 12, height: 2, fill: 'var(--d-accent)' }));
