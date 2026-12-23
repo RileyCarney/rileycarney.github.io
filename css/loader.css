@@ -558,6 +558,13 @@ html.skip-site-loader .site-loader {
   }
 }
 
+@media (max-width: 640px) {
+  #app-loader,
+  .app-loader {
+    display: none !important;
+  }
+}
+
 @media print {
   #app-loader,
   .app-loader {

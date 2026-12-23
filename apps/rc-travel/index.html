@@ -480,6 +480,7 @@ html[data-ui="gartner"] .toast{background:var(--d-accent);color:#ffffff;border:1
 @keyframes rcSpin{to{transform:rotate(360deg)}}
 @keyframes rcPulse{0%,100%{transform:scale(1);opacity:.92}50%{transform:scale(1.04);opacity:1}}
 @media print{body{background:#fff;color:#000;font-size:10.5pt}.hdr,.nav,.tbdg,.toast,#storage-banner,#app-loader,main,dialog{display:none!important}.pr-only{display:block!important}.pr-s{break-inside:avoid;margin-bottom:10pt;border:1px solid #bbb;padding:8pt;border-radius:4pt}.pr-s h2{font-size:12pt;border-bottom:1px solid #999;padding-bottom:3pt;margin-bottom:5pt}.pr-b{display:inline-block;width:9pt;height:9pt;border:1px solid #333;margin-right:4pt;vertical-align:middle;text-align:center;line-height:8.5pt;font-size:8pt}table{font-size:9pt}th,td{border-color:#bbb;padding:3pt 5pt}}
+@media (max-width: 640px){#app-loader,.app-loader{display:none!important}}
 </style>
 <link rel="stylesheet" href="../../css/loader.css" />
 </head>
@@ -4721,16 +4722,22 @@ function init(){
  on(document,'keydown',e=>{if(e.key==='Escape')closeMenus()});
  on(window,'beforeprint',()=>{const t=ST.trip();if(t)rPr(t)});
  render();rTs();
-  const hideLoader=()=>{
+  const isMobileView=Boolean(window.matchMedia&&window.matchMedia('(max-width: 640px)').matches);
+  if(isMobileView){
    const ld=$('app-loader');
-   if(!ld||ld.dataset.closing)return;
-   ld.dataset.closing='1';
-   setTimeout(()=>{
-    ld.classList.add('is-done');
-    setTimeout(()=>{ld.hidden=true;ld.remove()},260);
-   },1500);
-  };
-  Promise.race([Promise.resolve(ldbP).catch(()=>{}),new Promise(r=>setTimeout(r,4000))]).then(hideLoader,hideLoader);
+   if(ld){ld.hidden=true;ld.remove();}
+  }else{
+   const hideLoader=()=>{
+    const ld=$('app-loader');
+    if(!ld||ld.dataset.closing)return;
+    ld.dataset.closing='1';
+    setTimeout(()=>{
+     ld.classList.add('is-done');
+     setTimeout(()=>{ld.hidden=true;ld.remove()},260);
+    },1500);
+   };
+   Promise.race([Promise.resolve(ldbP).catch(()=>{}),new Promise(r=>setTimeout(r,4000))]).then(hideLoader,hideLoader);
+  }
 }
 init();
 })();
