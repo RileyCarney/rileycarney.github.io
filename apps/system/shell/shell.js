@@ -1021,7 +1021,7 @@
     }
 
     if (parts.length === 2 && (parts[0] === 'vm' || parts[0] === 'linux')) {
-      const subcmds = ['list', 'add', 'delete', 'open', 'start', 'stop', 'help'];
+      const subcmds = ['list', 'add', 'new', 'delete', 'remove', 'open', 'start', 'stop', 'help'];
       const subPrefix = parts[1] || '';
       const subMatches = subcmds.filter(function (s) { return s.indexOf(subPrefix) === 0; });
       if (subMatches.length === 1) {

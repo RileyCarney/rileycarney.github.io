@@ -7277,7 +7277,8 @@
       }
 
       case 'add':
-      case 'create': {
+      case 'create':
+      case 'new': {
         const rawName = (listArgs[0] || '').trim();
         if (!rawName || !/^[A-Za-z0-9][A-Za-z0-9_-]{0,31}$/.test(rawName)) {
           return {
@@ -7323,6 +7324,7 @@
       }
 
       case 'delete':
+      case 'remove':
       case 'rm':
       case 'del': {
         const targetName = listArgs[0];
