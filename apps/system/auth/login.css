@@ -75,6 +75,16 @@
   display: none !important;
 }
 
+.rc-auth-backdrop.is-fullscreen {
+  background: var(--d-bg, #0d1117);
+  backdrop-filter: none;
+}
+
+body.rc-auth-screen-open > :not(.rc-auth-backdrop):not(.rc-boot-overlay):not(.logout-overlay) {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
 .rc-auth-window {
   width: min(560px, 100%);
   max-height: 92vh;
