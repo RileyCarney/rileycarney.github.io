@@ -38,7 +38,7 @@
     'dashboard-design': 'A .HTML displaying dashboards, with each having their own SKILL.md file.',
     'website-design': 'A .HTML displaying websites, with each having their own SKILL.md file.',
     'general-design': 'A .HTML displaying design styles across many disciplines, with each having their own SKILL.md file.',
-    'icon-design': 'A .HTML displaying 100 icon design styles across subjects and topics, with each having their own SKILL.md file.',
+    'icon-design': 'A .HTML displaying 200 icon design styles across subjects and topics, with each having their own SKILL.md file.',
     'har-analyzer': 'An application that takes an imported .har file and displays it neatly within an .HTML form.',
     'rc-travel': 'An organizational tool for travel planning.',
     'rc-typing': 'An application where users can practice their typing and encrypt documents.',
