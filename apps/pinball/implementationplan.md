@@ -29,7 +29,7 @@ Each table is a data file (`tables/<id>.js`) that exports geometry, theme colour
 | Music/SFX palette | Synth bleeps | Plucky twang tones | Low drones and chimes |
 | Ball save | 10s | 8s | 6s |
 
-- **Selection UI:** a table selector on a title/attract screen and in the side panel: three buttons, each with a small canvas thumbnail. Changing the table restarts the game, so a confirm prompt is shown if a game is in progress.
+- **Selection UI:** the table is picked **only on the title/attract screen**: three buttons, each with a small canvas thumbnail. There is no mid-game switching. To change tables, the player ends the game or presses New Game, which returns to the title screen.
 - **Persistence:** the last table is saved in `localStorage` (`pinball.table`). High scores are per table (`pinball.high.cosmic|saloon|manor`).
 - Keyboard: `1`/`2`/`3` selects a table on the attract screen.
 - Tables are registered in `tables/index.js` as an ordered list, so adding a fourth table means adding one file and one list entry.
@@ -147,7 +147,7 @@ Custom 2D engine, shared by all tables. All logic is in `physics.js` as pure fun
 | Right flipper | `/` or `→` | Right half of the screen |
 | Plunger | `Space` (hold, release) | Hold/release the plunger button |
 | Nudge | `X` (left), `.` (right), `↑` (up) | Two-finger tap |
-| Select table | `1` `2` `3` (attract screen) | Table selector buttons |
+| Select table (title screen only) | `1` `2` `3` | Table selector buttons |
 | Pause | `P` / `Esc` | Pause button |
 | New game | `N` / `F2` | New Game button |
 | Mute | `M` | Mute button |
@@ -182,7 +182,7 @@ Update these existing files so the app is discoverable. **This plan itself chang
 | 3 | Table format and Cosmic Cadet | `tables/index.js`, `tables/cosmic.js`, `render.js` | The table is drawn, and the ball falls and bounces off walls |
 | 4 | Flippers and plunger | `input.js`, flipper physics | The ball can be launched and kept in play |
 | 5 | Game rules | `game.js` states, scoring, balls, bonus, tilt, ball save | A full 3-ball game runs to GAME_OVER on Cosmic |
-| 6 | Side panel and table selector | `ui.js`, ticker, segment score, thumbnails | Table switching works and the high scores are saved per table |
+| 6 | Side panel and title-screen table selector | `ui.js`, ticker, segment score, thumbnails | Tables can be chosen on the title screen and the high scores are saved per table |
 | 7 | Saloon table | `tables/saloon.js`, spinner, vault jackpot | A full game is playable on Saloon with no engine changes beyond the new element types |
 | 8 | Manor table | `tables/manor.js`, trapdoor lock, multiball | Multiball starts and ends correctly |
 | 9 | Audio and polish | `audio.js` palettes, lights, screen shake, pause, mute | SFX work with no gesture warnings |
@@ -198,7 +198,7 @@ Update these existing files so the app is discoverable. **This plan itself chang
   - The plunger lane connects to the playfield.
   - Both flippers can reach the drain-side guides.
   - There is no wall overlap that could trap a ball.
-- **Manual:** play a full game on each table. Check tilt, ball save, pause on tab blur, resizing, and switching tables mid-game.
+- **Manual:** play a full game on each table. Check tilt, ball save, pause on tab blur, resizing, and returning to the title screen to pick a different table.
 - **Performance:** hold 60 fps on a mid-range laptop. The physics budget is under 2 ms per frame, with 3 balls on Manor included. Pre-render all static art.
 - **Cross-browser:** Chrome, Safari, and Firefox, plus iOS Safari for touch and audio unlock.
 - **CSP:** open the DevTools console and confirm there are no violations.
@@ -209,4 +209,4 @@ Update these existing files so the app is discoverable. **This plan itself chang
 - **Three tables is about 3× the content.** The riskiest part of the schedule is hand-tuning geometry. Mitigation: ship Cosmic first (phase 3–6), and treat Saloon and Manor as separable follow-ups. A table-preview debug mode (drawing collision geometry over the art) is worth building early.
 - **Multiball without ball-to-ball collisions** may feel odd, but it avoids a lot of complexity.
 - **Branding:** the Space Cadet name, art, and layout are Microsoft/Cinematronics property. This app uses original table names and art in the same style.
-- **Open questions:** (1) Should the Saloon and Manor mechanics be as described, or simpler (just a different layout and theme)? (2) Is a title-screen table picker enough, or do you also want to switch tables from the side panel mid-game?
+- **Decisions made:** Saloon and Manor keep their special mechanics (Section 7), and the table is chosen only on the title screen.
