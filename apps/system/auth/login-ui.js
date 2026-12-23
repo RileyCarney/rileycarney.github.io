@@ -489,29 +489,9 @@
         userCard.appendChild(meta);
         form.appendChild(userCard);
 
-        const hiddenUser = document.createElement('input');
-        hiddenUser.type = 'text';
-        hiddenUser.value = prof.username;
-        hiddenUser.autocomplete = 'username';
-        hiddenUser.hidden = true;
-        form.appendChild(hiddenUser);
-
         form.appendChild(el('div', 'rc-auth-warning',
-          'Permanent action: this removes profile "' + prof.username + '" and wipes every encrypted record and database under its namespace.'
+          'Permanent action: this removes profile "' + prof.username + '" and wipes all encrypted data stored under its namespace without decrypting it.'
         ));
-
-        const field = el('div', 'rc-auth-field');
-        const label = el('label', null, 'Enter Password to Confirm');
-        const pwInput = document.createElement('input');
-        pwInput.type = 'password';
-        pwInput.id = 'rc-remove-password';
-        pwInput.className = 'rc-auth-input';
-        pwInput.autocomplete = 'current-password';
-        pwInput.required = true;
-        label.htmlFor = pwInput.id;
-        field.appendChild(label);
-        field.appendChild(pwInput);
-        form.appendChild(field);
 
         const status = el('div', 'rc-auth-status');
         status.setAttribute('aria-live', 'polite');
@@ -536,49 +516,17 @@
         actions.appendChild(right);
         form.appendChild(actions);
 
-        function updateBackoffCountdown() {
-          const bo = root.RCProfiles.getBackoffStatus(prof.username);
-          if (bo.remainingMs > 0) {
-            const sec = Math.ceil(bo.remainingMs / 1000);
-            removeBtn.disabled = true;
-            status.className = 'rc-auth-status is-error';
-            status.textContent = 'Too many failed attempts. Try again in ' + sec + 's.';
-            if (!countdownTimer) {
-              countdownTimer = setInterval(updateBackoffCountdown, 500);
-            }
-            return true;
-          }
-          if (countdownTimer) {
-            clearInterval(countdownTimer);
-            countdownTimer = null;
-            removeBtn.disabled = false;
-            status.className = 'rc-auth-status';
-            status.textContent = '';
-          }
-          return false;
-        }
-
         form.addEventListener('submit', async function (ev) {
           ev.preventDefault();
-          if (updateBackoffCountdown()) return;
-          const pw = pwInput.value;
-          if (!pw) {
-            status.className = 'rc-auth-status is-error';
-            status.textContent = 'Please enter your password to confirm removal.';
-            pwInput.focus();
-            return;
-          }
           removeBtn.disabled = true;
           backBtn.disabled = true;
           status.className = 'rc-auth-status';
-          status.textContent = 'Verifying password and wiping encrypted data...';
+          status.textContent = 'Removing profile and wiping encrypted data...';
           try {
-            await root.RCProfiles.deleteProfile(
+            await root.RCProfiles.removeProfile(
               prof.username,
-              pw,
               function (uid) { return root.RCSecureStore.wipeUserData(uid); }
             );
-            pwInput.value = '';
             const currentUser = root.RCSession && typeof root.RCSession.getCurrentUser === 'function'
               ? root.RCSession.getCurrentUser()
               : null;
@@ -587,19 +535,15 @@
             }
             renderTilePicker();
           } catch (err) {
-            pwInput.value = '';
             removeBtn.disabled = false;
             backBtn.disabled = false;
             status.className = 'rc-auth-status is-error';
             status.textContent = (err && err.message) ? err.message : String(err);
-            updateBackoffCountdown();
-            pwInput.focus();
           }
         });
 
         shell.body.appendChild(form);
-        updateBackoffCountdown();
-        pwInput.focus();
+        backBtn.focus();
       }
 
       function renderCreateProfile() {
