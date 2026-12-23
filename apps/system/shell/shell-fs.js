@@ -115,6 +115,8 @@
     const overlayLinks = new Map();
     const substDrives = new Map();
     let volumeLabel = 'carn.si';
+    let umask = 0o022;
+    let maxFileBytes = null;
 
     function buildTreeIndex(items) {
       fsDirs.clear();
@@ -675,6 +677,9 @@
       const nextContent = append && existing ? existing.content + incoming : incoming;
       const oldBytes = existing ? byteLength(existing.content) : 0;
       const newBytes = byteLength(nextContent);
+      if (typeof maxFileBytes === 'number' && maxFileBytes >= 0 && newBytes > maxFileBytes) {
+        return { ok: false, error: 'File size limit exceeded.' };
+      }
       const currentTotal = getOverlayBytes();
       if (currentTotal - oldBytes + newBytes > maxOverlayBytes) {
         return { ok: false, error: 'Insufficient disk space in virtual overlay.' };
@@ -685,6 +690,7 @@
         content: nextContent,
         size: newBytes,
         attrs: existing ? existing.attrs : 'A',
+        mode: existing && typeof existing.mode === 'number' ? existing.mode : (0o666 & ~umask),
         mtime: Date.now()
       });
       saveOverlay();
@@ -988,6 +994,21 @@
       getRepoFile: function (absPath) { return fsFiles.get(absPath) || null; },
       getOverlayFile: function (absPath) { return overlayFiles.get(absPath) || null; },
       getOverlayLink: function (absPath) { return overlayLinks.get(absPath) || null; },
+      isLink: function (absPath) { return overlayLinks.has(absPath); },
+      getUmask: function () { return umask; },
+      setUmask: function (m) { umask = (Number(m) & 0o777); return umask; },
+      getMaxFileBytes: function () { return maxFileBytes; },
+      setMaxFileBytes: function (b) { maxFileBytes = (b === null || b === undefined) ? null : Number(b); },
+      getMode: function (absPath) {
+        if (overlayFiles.has(absPath)) {
+          const f = overlayFiles.get(absPath);
+          return typeof f.mode === 'number' ? f.mode : 0o644;
+        }
+        if (isRepoFile(absPath)) return 0o444;
+        if (isRepoDir(absPath)) return 0o555;
+        if (isOverlayDir(absPath)) return 0o755;
+        return 0;
+      },
       getSubstDrives: function () { return new Map(substDrives); }
     };
   }

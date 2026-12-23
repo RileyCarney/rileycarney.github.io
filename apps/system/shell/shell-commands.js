@@ -3,16 +3,18 @@
     module.exports = factory(
       require('./shell-fs.js'),
       require('./shell-parser.js'),
-      require('./shell-batch.js')
+      require('./shell-batch.js'),
+      require('./shell-bash.js')
     );
   } else {
     root.CarnsiShellCommands = factory(
       root.CarnsiShellFS,
       root.CarnsiShellParser,
-      root.CarnsiShellBatch
+      root.CarnsiShellBatch,
+      root.CarnsiShellBash
     );
   }
-})(typeof globalThis !== 'undefined' ? globalThis : this, function (FS, Parser, Batch) {
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (FS, Parser, Batch, Bash) {
   'use strict';
 
   const BINARY_EXT_RE = /\.(png|jpe?g|gif|webp|ico|woff2?|ttf|eot|wasm|iso|img|bin|dsk|zip|pdf|db)$/i;
@@ -157,6 +159,8 @@
       modeLines: null
     };
 
+    const bash = Bash ? Bash.createBashState() : null;
+
     const env = new Map([
       ['COMPUTERNAME', 'CARN.SI'],
       ['OS', 'carn.si'],
@@ -224,24 +228,24 @@
     function findExecutableInPath(name) {
       const candidates = [];
       const hasExt = /\.[a-z0-9]+$/i.test(name);
-      const names = hasExt ? [name] : [name, name + '.bat', name + '.cmd'];
+      const names = hasExt ? [name] : [name, name + '.bat', name + '.cmd', name + '.sh'];
 
       // Check cwd first
       for (let i = 0; i < names.length; i++) {
         const abs = fs.resolvePath(names[i], state.cwd);
-        if (fs.isFile(abs) && /\.(bat|cmd)$/i.test(abs)) return abs;
+        if (fs.isFile(abs) && /\.(bat|cmd|sh)$/i.test(abs)) return abs;
         candidates.push(abs);
       }
 
       // Check PATH entries
       const pathVal = Parser.getEnvValueCaseInsensitive(env, 'PATH') || '';
-      const dirs = pathVal.split(';').map(function (s) { return s.trim(); }).filter(Boolean);
+      const dirs = pathVal.split(/[;:]/).map(function (s) { return s.trim(); }).filter(Boolean);
       for (let d = 0; d < dirs.length; d++) {
         const dirAbs = fs.resolvePath(dirs[d], '/');
         if (!fs.isDir(dirAbs)) continue;
         for (let i = 0; i < names.length; i++) {
           const abs = fs.joinPath(dirAbs, names[i]);
-          if (fs.isFile(abs) && /\.(bat|cmd)$/i.test(abs)) return abs;
+          if (fs.isFile(abs) && /\.(bat|cmd|sh)$/i.test(abs)) return abs;
         }
       }
       return null;
@@ -324,8 +328,11 @@
     const commandDefs = [];
 
     function register(def) {
-      commandDefs.push(def);
-      registry[def.name.toLowerCase()] = def;
+      const lower = def.name.toLowerCase();
+      const prevIdx = commandDefs.findIndex(function (c) { return c.name.toLowerCase() === lower; });
+      if (prevIdx !== -1) commandDefs[prevIdx] = def;
+      else commandDefs.push(def);
+      registry[lower] = def;
       (def.aliases || []).forEach(function (a) {
         registry[a.toLowerCase()] = def;
       });
@@ -349,14 +356,42 @@
       name: 'help',
       aliases: ['?'],
       group: 'core',
-      summary: 'Provides Help information for carn.si Shell and Windows CMD commands.',
-      usage: 'help [command]',
+      summary: 'Provides Help information for carn.si Shell, Windows CMD, and Bash commands.',
+      usage: 'help [-dms] [pattern | command]',
       run: function (args, ctx) {
-        if (args[0]) {
-          const target = registry[args[0].toLowerCase()];
+        let shortDesc = false;
+        let manMode = false;
+        let synopsisOnly = false;
+        const rest = [];
+        args.forEach(function (a) {
+          if (/^-[dms]+$/.test(a)) {
+            if (a.indexOf('d') !== -1) shortDesc = true;
+            if (a.indexOf('m') !== -1) manMode = true;
+            if (a.indexOf('s') !== -1) synopsisOnly = true;
+          } else rest.push(a);
+        });
+        if (rest[0]) {
+          const pat = rest[0].toLowerCase();
+          if (/[*?]/.test(pat)) {
+            const re = FS.globToRegExp(pat, true);
+            const hits = commandDefs.filter(function (c) { return re.test(c.name); });
+            if (hits.length === 0) { ctx.err('help: no help topics match `' + rest[0] + "'."); setErrorLevel(1); return; }
+            hits.forEach(function (t) { ctx.out(t.name + ' - ' + t.summary); });
+            return;
+          }
+          const target = registry[pat];
           if (!target) {
-            ctx.err('This command is not supported by the help utility. Try "' + args[0] + ' /?".');
+            ctx.err('This command is not supported by the help utility. Try "' + rest[0] + ' /?".');
             setErrorLevel(1);
+            return;
+          }
+          if (shortDesc) { ctx.out(target.name + ' - ' + target.summary); return; }
+          if (synopsisOnly) { ctx.out(target.name + ': ' + (target.usage || target.name)); return; }
+          if (manMode) {
+            ctx.out('NAME');
+            ctx.out('    ' + target.name + ' - ' + target.summary);
+            ctx.out('SYNOPSIS');
+            ctx.out('    ' + (target.usage || target.name));
             return;
           }
           ctx.out(target.name.toUpperCase() + ' - ' + target.summary);
@@ -369,11 +404,12 @@
           }
           return;
         }
-        ctx.out('carn.si interactive website shell (Unix + Windows CMD + Batch)');
+        ctx.out('carn.si interactive website shell (Unix + Windows CMD + Batch + Bash)');
         ctx.out('');
         const groups = [
           ['Navigation & files (carn.si):', 'nav'],
           ['Code, preview & desktop:', 'desktop'],
+          ['Bash built-in commands:', 'bash'],
           ['Windows CMD — Core & environment:', 'core'],
           ['Windows CMD — Files & directories:', 'files'],
           ['Windows CMD — Batch & scripting:', 'batch'],
@@ -1061,11 +1097,16 @@
       group: 'core',
       summary: 'Quits the shell or the current batch script.',
       usage: 'exit [/b] [exitCode]',
-      run: function (args, ctx) {
+      run: async function (args, ctx) {
         const hasB = args.some(function (a) { return a.toLowerCase() === '/b'; });
         const codeArg = args.find(function (a) { return /^-?\d+$/.test(a); });
-        const code = codeArg ? parseInt(codeArg, 10) : 0;
+        const code = codeArg ? parseInt(codeArg, 10) : state.errorLevel;
         setErrorLevel(code);
+        if (bash && ctx.bashFrame) {
+          ctx.bashFrame.exitCode = code;
+          ctx.bashFrame.exitRequested = true;
+          return;
+        }
         if (hasB || ctx.inBatch) {
           if (ctx.batchState) {
             ctx.batchState.exitCode = code;
@@ -1073,6 +1114,7 @@
           }
           return;
         }
+        if (bash && bash.fireTrap) await bash.fireTrap('EXIT', ctx);
         if (!sendParentActionFn({ action: 'exit' })) {
           ctx.out('Session closed.', 'is-muted');
         }
@@ -1305,6 +1347,10 @@
           Array.from(merged.keys()).sort().forEach(function (k) {
             ctx.out(k + '=' + merged.get(k));
           });
+          return;
+        }
+        if (bash && (raw[0] === '-' || raw[0] === '+')) {
+          bash.handleBashSet(args, ctx);
           return;
         }
         if (/^\/a(\s|$)/i.test(raw)) {
@@ -1758,6 +1804,15 @@
       summary: 'Compares two files and displays the differences between them.',
       usage: 'fc [/n] [/c] [/i] <file1> <file2>',
       run: async function (args, ctx) {
+        const hasCmdFlag = args.some(function (a) { return /^\/[nciblu]$/i.test(a); });
+        const nonFlags = args.filter(function (a) { return !a.startsWith('/') && !a.startsWith('-'); });
+        const bothFilesExist = nonFlags.length >= 2 &&
+          fs.isFile(fs.resolvePath(nonFlags[0], state.cwd)) &&
+          fs.isFile(fs.resolvePath(nonFlags[1], state.cwd));
+        if (bash && !hasCmdFlag && !bothFilesExist) {
+          await bash.handleBashFc(args, ctx);
+          return;
+        }
         let showNums = false;
         let ignoreCase = false;
         const files = [];
@@ -2748,6 +2803,17 @@
       summary: 'Changes the position of replaceable parameters in a batch file.',
       usage: 'shift [/n]',
       run: function (args, ctx) {
+        if (ctx.bashFrame && !(args[0] && /^\/[0-8]$/.test(args[0]))) {
+          const n = args[0] !== undefined ? parseInt(args[0], 10) : 1;
+          const avail = Math.max(0, ctx.bashFrame.args.length - 1);
+          if (Number.isNaN(n) || n < 0 || n > avail) {
+            ctx.err('shift: ' + (args[0] || '1') + ': shift count out of range');
+            setErrorLevel(1);
+            return;
+          }
+          ctx.bashFrame.args.splice(1, n);
+          return;
+        }
         if (!ctx.batchState) return;
         let idx = 0;
         if (args[0] && /^\/[0-8]$/.test(args[0])) {
@@ -2832,6 +2898,11 @@
       usage: 'wmic <os get caption,version | cpu get name | logicaldisk get name | process list brief>',
       run: async function (args, ctx) {
         const alias = (args[0] || '').toLowerCase();
+        if (!alias) {
+          ctx.out('Available aliases: os, cpu, logicaldisk, process');
+          ctx.out('Usage: wmic <os get caption,version | cpu get name | logicaldisk get name | process list brief>');
+          return;
+        }
         if (alias === 'os') {
           ctx.out('Caption                          Version');
           ctx.out('carn.si Shell (Browser Sandbox)  1.0');
@@ -3003,7 +3074,7 @@
         });
       }
 
-      // Doskey macro expansion on first word (outside batch mode)
+      // Doskey macro expansion on first word (outside batch mode; before POSIX $* expansion)
       if (!opts.inBatch && state.doskeyMacros.size > 0) {
         const sp = stageText.search(/\s/);
         const firstWord = (sp === -1 ? stageText : stageText.slice(0, sp)).toLowerCase();
@@ -3019,9 +3090,54 @@
         }
       }
 
-      // Handle < stdin redirection
+      const isDoskeyDef = /^doskey(\s|$)/i.test(stageText.trim());
+      if (!opts.alreadyExpanded && !isDoskeyDef) {
+        if (bash && bash.expandCommandSubstitutions) {
+          try {
+            stageText = await bash.expandCommandSubstitutions(stageText, { err: baseErr });
+          } catch (err) {
+            baseErr(err && err.message ? err.message : String(err));
+            setErrorLevel(1);
+            return [];
+          }
+        }
+        if (bash && bash.expandPosixVars) {
+          try {
+            stageText = bash.expandPosixVars(stageText);
+          } catch (err) {
+            baseErr(err && err.message ? err.message : String(err));
+            setErrorLevel(1);
+            return [];
+          }
+        }
+      }
+
+      if (bash && bash.options.noexec) return [];
+      if (bash && bash.options.xtrace) {
+        baseErr('+ ' + stageText.trim());
+      }
+
+      // Bash alias expansion on first word (with cycle guard)
+      if (bash && bash.shopts.expand_aliases && !opts.bypassAliases && bash.aliases.size > 0) {
+        const seenAliases = new Set();
+        for (let depth = 0; depth < 16; depth++) {
+          const sp = stageText.search(/\s/);
+          const firstWord = sp === -1 ? stageText : stageText.slice(0, sp);
+          if (firstWord.startsWith('\\')) break;
+          if (!bash.aliases.has(firstWord) || seenAliases.has(firstWord)) break;
+          seenAliases.add(firstWord);
+          const restArgs = sp === -1 ? '' : stageText.slice(sp + 1);
+          stageText = bash.aliases.get(firstWord) + (restArgs ? ' ' + restArgs : '');
+        }
+      }
+
+      // Handle <<< here-string and < stdin redirection
       let effectiveStdin = stdinLines;
-      if (redir.stdin) {
+      if (redir.herestring !== null && redir.herestring !== undefined) {
+        let hs = redir.herestring;
+        if (bash && bash.expandPosixVars) hs = bash.expandPosixVars(hs);
+        effectiveStdin = [hs];
+      } else if (redir.stdin) {
         const inPath = fs.resolvePath(redir.stdin, state.cwd);
         if (!fs.isFile(inPath)) {
           baseErr('The system cannot find the file specified.');
@@ -3045,18 +3161,22 @@
       if (trimmedStage.startsWith('::')) return [];
 
       const wsIdx = trimmedStage.search(/\s/);
-      const rawCmd = wsIdx === -1 ? trimmedStage : trimmedStage.slice(0, wsIdx);
+      let rawCmd = wsIdx === -1 ? trimmedStage : trimmedStage.slice(0, wsIdx);
+      if (rawCmd.startsWith('\\') && rawCmd.length > 1) rawCmd = rawCmd.slice(1);
       const rawArgs = wsIdx === -1 ? '' : trimmedStage.slice(wsIdx + 1).trim();
       const cmdLower = rawCmd.toLowerCase();
       const tokens = rawArgs ? Parser.tokenizeCommand(rawArgs) : [];
 
       const capturing = Boolean(opts.capture || redir.stdout);
       const captured = [];
+      const errTarget = redir.stderrToStdout
+        ? function (line) { if (capturing) captured.push(String(line)); else baseOut(line); }
+        : (redir.stderr === '/dev/null' ? function () {} : baseErr);
       const outFn = capturing ? function (line) { captured.push(String(line)); } : baseOut;
 
       const ctx = {
         out: outFn,
-        err: baseErr,
+        err: errTarget,
         stdin: effectiveStdin,
         rawArgs: rawArgs,
         isPiped: Boolean(capturing || effectiveStdin),
@@ -3064,13 +3184,26 @@
         batchState: opts.batchState || null,
         batchArgs: opts.batchArgs || null,
         loopVars: opts.loopVars || null,
+        bashFrame: opts.bashFrame || null,
         runtime: runtimeApi
       };
 
-      const def = registry[cmdLower];
-      if (def) {
+      const isDisabled = bash && bash.disabledBuiltins.has(cmdLower) && !opts.forceBuiltin;
+      const def = !isDisabled ? registry[cmdLower] : null;
+      const bashFn = bash && !opts.bypassFunctions && !opts.forceBuiltin && bash.functions.has(rawCmd)
+        ? bash.functions.get(rawCmd)
+        : null;
+
+      if (bashFn) {
+        setErrorLevel(0);
+        await bash.runBashScript(bashFn.body, [rawCmd].concat(tokens), ctx, {
+          createLocalScope: true,
+          funcName: rawCmd,
+          isFunction: true
+        });
+      } else if (def) {
         // Automatic /? help handling (except help itself and echo/rem)
-        if (tokens.indexOf('/?') !== -1 && cmdLower !== 'help' && cmdLower !== '?' && cmdLower !== 'echo' && cmdLower !== 'rem') {
+        if (tokens.indexOf('/?') !== -1 && cmdLower !== 'help' && cmdLower !== '?' && cmdLower !== 'echo' && cmdLower !== 'rem' && cmdLower !== ':') {
           outFn(def.summary);
           if (def.usage) outFn('');
           if (def.usage) outFn('Usage: ' + def.usage);
@@ -3080,29 +3213,53 @@
           await def.run(tokens, ctx);
         }
       } else {
-        // Fallback: check if it's a .bat/.cmd script in cwd or PATH
-        const scriptPath = findExecutableInPath(rawCmd);
+        // Fallback: check hash cache, then .bat/.cmd/.sh script in cwd or PATH
+        let scriptPath = null;
+        if (bash && bash.commandHash.has(rawCmd)) {
+          const cached = bash.commandHash.get(rawCmd);
+          if (fs.isFile(cached.path)) {
+            cached.hits += 1;
+            scriptPath = cached.path;
+          } else {
+            bash.commandHash.delete(rawCmd);
+          }
+        }
+        if (!scriptPath) {
+          scriptPath = findExecutableInPath(rawCmd);
+          if (scriptPath && bash) bash.commandHash.set(rawCmd, { path: scriptPath, hits: 1 });
+        }
         if (scriptPath) {
           try {
             const text = await readTextFromPath(scriptPath);
             setErrorLevel(0);
-            await Batch.runBatchScript(text.split(/\r?\n/), [scriptPath].concat(tokens), runtimeApi, ctx);
+            const isSh = /\.sh$/i.test(scriptPath) || /^#!\s*\/(?:usr\/)?bin\/(?:env\s+)?(?:ba)?sh\b/.test(text);
+            if (isSh && bash) {
+              await bash.runBashScript(text.split(/\r?\n/), [scriptPath].concat(tokens), ctx, {});
+            } else {
+              await Batch.runBatchScript(text.split(/\r?\n/), [scriptPath].concat(tokens), runtimeApi, ctx);
+            }
           } catch (err) {
-            baseErr(err && err.message ? err.message : String(err));
+            errTarget(err && err.message ? err.message : String(err));
             setErrorLevel(1);
           }
         } else {
-          baseErr(cmdLower + ': command not found (type "help" for commands)');
+          errTarget(cmdLower + ': command not found (type "help" for commands)');
           setErrorLevel(1);
         }
       }
 
       if (redir.stdout) {
+        if (redir.stdout === '/dev/null') return [];
         const outPath = fs.resolvePath(redir.stdout, state.cwd);
+        if (bash && bash.options.noclobber && !redir.append && !redir.clobber && fs.isFile(outPath)) {
+          errTarget('bash: ' + redir.stdout + ': cannot overwrite existing file');
+          setErrorLevel(1);
+          return [];
+        }
         const body = captured.join('\n') + (captured.length > 0 ? '\n' : '');
         const res = fs.writeFile(outPath, body, redir.append);
         if (!res.ok) {
-          baseErr(res.error);
+          errTarget(res.error);
           setErrorLevel(1);
         }
         return [];
@@ -3129,7 +3286,14 @@
         if (clause.op === 'and' && state.errorLevel !== 0) continue;
         if (clause.op === 'or' && state.errorLevel === 0) continue;
 
+        if (clause.background && bash && bash.startBackgroundJob && !options.backgroundJob) {
+          const bgCmd = clause.stages.map(function (st) { return st.text; }).join(' | ');
+          bash.startBackgroundJob(bgCmd, { out: options.out || printLineFn, err: options.err || function (l) { printLineFn(l, 'is-err'); } });
+          continue;
+        }
+
         let pipeData = null;
+        let lastNonZero = 0;
         for (let s = 0; s < clause.stages.length; s++) {
           if (state.aborted) break;
           const stage = clause.stages[s];
@@ -3142,8 +3306,18 @@
             batchState: options.batchState,
             batchArgs: options.batchArgs,
             loopVars: options.loopVars,
+            bashFrame: options.bashFrame,
+            bypassFunctions: options.bypassFunctions,
+            bypassAliases: options.bypassAliases,
             alreadyExpanded: options.alreadyExpanded
           });
+          if (state.errorLevel !== 0) lastNonZero = state.errorLevel;
+        }
+        if (bash && bash.options.pipefail && clause.stages.length > 1 && lastNonZero !== 0) {
+          setErrorLevel(lastNonZero);
+        }
+        if (bash && state.errorLevel !== 0 && bash.traps.has('ERR')) {
+          await bash.fireTrap('ERR', { out: options.out, err: options.err });
         }
       }
     }
@@ -3169,6 +3343,7 @@
       env: env,
       fs: fs,
       state: state,
+      bash: bash,
       getDynamicVars: getDynamicVars,
       getErrorLevel: getErrorLevel,
       setErrorLevel: setErrorLevel,
@@ -3181,6 +3356,16 @@
       isAborted: function () { return state.aborted; },
       resetAbort: function () { state.aborted = false; }
     };
+
+    if (Bash && bash) {
+      Bash.registerBashCommands(runtimeApi, {
+        register: register,
+        promptInteractive: promptInteractiveFn,
+        requestParentAction: requestParentActionFn,
+        sendParentAction: sendParentActionFn,
+        findExecutableInPath: findExecutableInPath
+      });
+    }
 
     return runtimeApi;
   }

@@ -320,8 +320,8 @@
       toggle.disabled = isEncrypted && !isUnlocked;
       const toggleLabel = toggle.closest('.encrypt-toggle-label');
       if (toggleLabel) {
-        toggleLabel.title = (isEncrypted && status.kem === 'ML-KEM-512')
-          ? 'Encrypted with ML-KEM-512 + AES-256-GCM'
+        toggleLabel.title = (isEncrypted && status.kem)
+          ? ('Encrypted with ' + status.kem + (status.version >= 4 ? ' + HKDF-SHA256' : '') + ' + AES-256-GCM')
           : 'Encrypt my information';
       }
     }

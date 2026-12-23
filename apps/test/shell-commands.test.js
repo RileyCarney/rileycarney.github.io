@@ -404,6 +404,9 @@ test('tasklist, taskkill, openfiles, wmic, and Tier C stubs work with /?', async
   assert.ok((await h.exec('taskkill /pid 1001')).out.some((l) => l.includes('SUCCESS')));
   assert.ok((await h.exec('openfiles')).out.some((l) => l.includes('No open')));
   assert.ok((await h.exec('wmic os get caption,version')).out.some((l) => l.includes('carn.si Shell')));
+  const bareWmic = await h.exec('WMIC');
+  assert.equal(bareWmic.errorLevel, 0);
+  assert.ok(bareWmic.out.some((l) => l.includes('Available aliases:')));
   assert.ok((await h.exec('driverquery')).out.some((l) => l.includes('Browser Viewport')));
   assert.ok((await h.exec('sc query')).out.some((l) => l.includes('Shell')));
   assert.ok((await h.exec('schtasks /query')).out.some((l) => l.includes('no scheduled tasks')));

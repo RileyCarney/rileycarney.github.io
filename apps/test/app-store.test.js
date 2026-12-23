@@ -283,6 +283,79 @@ test('entry count limit and zip-bomb compression ratio are enforced', async () =
 });
 
 /* --------------------------------------------------------------------------
+   AppStore HTML Import Tests
+   -------------------------------------------------------------------------- */
+
+test('AppStore.slugFromHtmlFilename normalizes filenames into safe slugs', () => {
+  assert.equal(AppStore.slugFromHtmlFilename('my-app.html'), 'my-app');
+  assert.equal(AppStore.slugFromHtmlFilename('My Cool App (1).HTML'), 'my-cool-app-1');
+  assert.equal(AppStore.slugFromHtmlFilename('C:\\temp\\v1..2.html'), 'v1.2');
+  assert.equal(AppStore.slugFromHtmlFilename('/tmp/.hidden.html'), 'hidden');
+  assert.equal(AppStore.slugFromHtmlFilename('...html'), '');
+});
+
+test('AppStore.inspectHtml parses valid single-file HTML and extracts metadata', async () => {
+  const html = '<!DOCTYPE html><html><head><title>Quick Calc</title><meta name="description" content="Single-file calculator"><meta name="app-tags" content="Math, Tool"></head><body><h1>Calc</h1></body></html>';
+  const buf = Buffer.from(html, 'utf8');
+  const report = await AppStore.inspectHtml(buf, { fileName: 'Quick Calc.html', builtinSlugs: ['calendar'] });
+  assert.equal(report.ok, true, 'Expected valid report, got errors: ' + report.errors.join('; '));
+  assert.equal(report.slug, 'quick-calc');
+  assert.equal(report.name, 'Quick Calc');
+  assert.equal(report.version, '1.0.0');
+  assert.equal(report.description, 'Single-file calculator');
+  assert.deepEqual(report.tags, ['Math', 'Tool']);
+  assert.equal(report.fileCount, 1);
+  assert.equal(report.totalBytes, buf.byteLength);
+  assert.equal(report.entry, 'index.html');
+  assert.equal(report.iconPath, null);
+  assert.equal(report.accepted.length, 1);
+  assert.equal(report.accepted[0].path, 'index.html');
+  assert.equal(report.accepted[0].mime, 'text/html; charset=utf-8');
+});
+
+test('AppStore.inspectHtml falls back to humanized filename and default description', async () => {
+  const buf = Buffer.from('<!DOCTYPE html><html><body>Hi</body></html>', 'utf8');
+  const report = await AppStore.inspectHtml(buf, { fileName: 'tiny_game.html' });
+  assert.equal(report.ok, true);
+  assert.equal(report.slug, 'tiny_game');
+  assert.equal(report.name, 'Tiny Game');
+  assert.equal(report.description, 'Installed HTML application (1 file).');
+  assert.deepEqual(report.tags, []);
+});
+
+test('AppStore.inspectHtml rejects empty files, invalid filenames, and built-in/reserved collisions', async () => {
+  const emptyReport = await AppStore.inspectHtml(Buffer.alloc(0), { fileName: 'empty.html' });
+  assert.equal(emptyReport.ok, false);
+  assert.ok(emptyReport.errors.some((e) => /empty/i.test(e)));
+
+  const badNameReport = await AppStore.inspectHtml(Buffer.from('<h1>x</h1>', 'utf8'), { fileName: '---.html' });
+  assert.equal(badNameReport.ok, false);
+  assert.ok(badNameReport.errors.some((e) => /Invalid app name/i.test(e)));
+
+  const collisionReport = await AppStore.inspectHtml(Buffer.from('<h1>x</h1>', 'utf8'), {
+    fileName: 'calendar.html',
+    builtinSlugs: ['calendar']
+  });
+  assert.equal(collisionReport.ok, false);
+  assert.ok(collisionReport.errors.some((e) => /collides with a built-in/i.test(e)));
+
+  const reservedReport = await AppStore.inspectHtml(Buffer.from('<h1>x</h1>', 'utf8'), {
+    fileName: 'app-manager.html'
+  });
+  assert.equal(reservedReport.ok, false);
+  assert.ok(reservedReport.errors.some((e) => /collides with a built-in/i.test(e)));
+});
+
+test('AppStore.inspectHtml sets alreadyInstalled flag on existing installed slug', async () => {
+  const report = await AppStore.inspectHtml(Buffer.from('<h1>v2</h1>', 'utf8'), {
+    fileName: 'my-note.html',
+    installedSlugs: ['my-note']
+  });
+  assert.equal(report.ok, true);
+  assert.equal(report.alreadyInstalled, true);
+});
+
+/* --------------------------------------------------------------------------
    AppLoader Pure Rewrite Helper Tests
    -------------------------------------------------------------------------- */
 

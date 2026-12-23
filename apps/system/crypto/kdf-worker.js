@@ -1,12 +1,12 @@
 /* ==========================================================================
    apps/system/crypto/kdf-worker.js
    Same-origin Web Worker for off-main-thread KDF derivation:
-     - Argon2id (default, in-repo pure JS RFC 9106 implementation)
+     - Argon2id (default, in-repo AssemblyScript WASM with pure-JS fallback)
      - PBKDF2-HMAC-SHA256 (legacy compatibility)
    ========================================================================== */
 'use strict';
 
-importScripts('./rccrypto.js', './argon2id.js');
+importScripts('./rccrypto.js', './argon2id-wasm.js', './argon2id.js');
 
 self.onmessage = async function (ev) {
   const data = ev && ev.data;
