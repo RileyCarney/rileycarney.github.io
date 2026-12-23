@@ -16,7 +16,8 @@
   if (window !== window.top) {
     document.documentElement.style.display = 'none';
     try {
-      window.parent.postMessage({ type: 'carnsi:close-embedded-app' }, '*');
+      const isOpaque = window.location.protocol === 'file:' || !window.location.origin || window.location.origin === 'null';
+      window.parent.postMessage({ type: 'carnsi:close-embedded-app' }, isOpaque ? '*' : window.location.origin);
     } catch (_e) { /* ignore */ }
     return;
   }

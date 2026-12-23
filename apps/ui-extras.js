@@ -4,11 +4,16 @@
   /* Back-to-hub links inside an embedded app window: close the window instead of nesting the hub */
   if (window !== window.top) {
     document.documentElement.style.display = 'none';
-    try { window.parent.postMessage({ type: 'carnsi:close-embedded-app' }, '*'); } catch (_e) { /* ignore */ }
+    try {
+      var isOpaqueTop = window.location.protocol === 'file:' || !window.location.origin || window.location.origin === 'null';
+      window.parent.postMessage({ type: 'carnsi:close-embedded-app' }, isOpaqueTop ? '*' : window.location.origin);
+    } catch (_e) { /* ignore */ }
     return;
   }
   window.addEventListener('message', function (e) {
     if (!e.data || e.data.type !== 'carnsi:close-embedded-app') return;
+    var isOpaqueMsg = window.location.protocol === 'file:' || !window.location.origin || window.location.origin === 'null';
+    if (!isOpaqueMsg && e.origin !== window.location.origin) return;
     var runner = document.getElementById('app-viewport');
     if (runner && runner.contentWindow === e.source) {
       var un = document.getElementById('runner-close');
@@ -52,12 +57,15 @@
     'MEM RELEASE      : 0K [OK]',
     'SESSION          : Closed [OK]'
   ];
+  var exiting = false;
   document.addEventListener('click', function (e) {
-    var a = e.target.closest && e.target.closest('a.menu-action');
+    var a = e.target && e.target.closest && e.target.closest('a.menu-action');
     if (!a) return;
     var label = a.textContent.trim();
     if (label !== 'Logout' && !(label === 'Exit' && a.closest('#taskbar-shell-menu'))) return;
     e.preventDefault();
+    if (exiting) return;
+    exiting = true;
     ov.classList.add('is-on');
     document.body.classList.add('rc-auth-screen-open');
     log.textContent = '';
@@ -76,7 +84,7 @@
       if (!bar) return;
       var drag = null, suppress = false;
       bar.addEventListener('pointerdown', function (e) {
-        var b = e.target.closest('.taskbar-win-btn');
+        var b = e.target && e.target.closest && e.target.closest('.taskbar-win-btn');
         if (!b || e.button !== 0) return;
         drag = { b: b, x: e.clientX, on: false, id: e.pointerId };
       });
@@ -189,7 +197,8 @@
         list.appendChild(el('div', 'cal-day-pop-empty', 'No events scheduled for this day.'));
       } else {
         events.forEach(function (ev) {
-          var row = el('div', 'cal-day-pop-ev cal-' + (ev.kind || 'event'));
+          var kind = (ev.kind === 'trip' || ev.kind === 'stop' || ev.kind === 'event') ? ev.kind : 'event';
+          var row = el('div', 'cal-day-pop-ev cal-' + kind);
           row.appendChild(el('span', 'cal-day-pop-time', ev.time || 'All day'));
           var body = el('div', 'cal-day-pop-body');
           body.appendChild(el('div', 'cal-day-pop-ev-title', ev.title));
@@ -296,7 +305,7 @@
       var detail = { date: key, handled: false };
       window.dispatchEvent(new CustomEvent('carnsi:open-calendar', { detail: detail }));
       if (!detail.handled) {
-        window.open('calendar/index.html?date=' + encodeURIComponent(key), '_blank', 'noopener');
+        window.open('calendar/index.html?date=' + encodeURIComponent(key), '_blank', 'noopener,noreferrer');
       }
       setOpen(false);
     }

@@ -888,6 +888,8 @@
     }, APPS_LOADING_EXTRA_MS);
   }
 
+  let didInitialAutoOpen = false;
+
   async function scanApplications(bypassCache) {
     setStatus('Scanning ./apps/ directory...');
     setAppsLoading(true);
@@ -1021,23 +1023,26 @@
       setStatus('Ready');
       addLog('Scan complete: ' + state.apps.length + ' apps ready.');
 
-      // Auto-open if ?app=<slug> is present in query string
-      const params = new URLSearchParams(window.location.search);
-      const requestedSlug = params.get('app');
-      if (requestedSlug === 'statistics') {
-        if (isMobileViewport()) {
-          openMobileStatisticsOverlay();
-        } else {
-          openStatisticsWindow();
-        }
-      } else if (requestedSlug === 'activity-monitor') {
-        openActivityMonitorWindow();
-      } else if (requestedSlug === 'app-manager') {
-        openAppManagerWindow();
-      } else if (requestedSlug) {
-        const target = state.apps.find(function (a) { return a.slug === requestedSlug; });
-        if (target) {
-          openAppWindow(target.slug);
+      // Auto-open if ?app=<slug> is present in query string (initial boot only)
+      if (!didInitialAutoOpen) {
+        didInitialAutoOpen = true;
+        const params = new URLSearchParams(window.location.search);
+        const requestedSlug = params.get('app');
+        if (requestedSlug === 'statistics') {
+          if (isMobileViewport()) {
+            openMobileStatisticsOverlay();
+          } else {
+            openStatisticsWindow();
+          }
+        } else if (requestedSlug === 'activity-monitor') {
+          openActivityMonitorWindow();
+        } else if (requestedSlug === 'app-manager') {
+          openAppManagerWindow();
+        } else if (requestedSlug) {
+          const target = state.apps.find(function (a) { return a.slug === requestedSlug; });
+          if (target) {
+            openAppWindow(target.slug);
+          }
         }
       }
     } finally {
@@ -1266,6 +1271,12 @@
 
   function openAppInNewWindow(app) {
     if (!app || !app.url || isInstalledApp(app)) return null;
+    if (isAppAuthRequired(app.slug)) {
+      promptAuthThen(app.slug, app.title || app.slug, function () {
+        openAppInNewWindow(app);
+      });
+      return null;
+    }
     recordAppUse(app.slug);
     renderTable();
     renderInspector();
@@ -1326,6 +1337,8 @@
   function handleExternalTelemetryMessage(e) {
     const data = e && e.data;
     if (!data || data.type !== 'carnsi:external-telemetry') return false;
+    const isOpaque = window.location.protocol === 'file:' || !window.location.origin || window.location.origin === 'null';
+    if (!isOpaque && e.origin !== window.location.origin) return false;
     let entry = null;
     externalAppWindows.forEach(function (candidate) {
       if (!entry && candidate.win && !candidate.win.closed && candidate.win === e.source) {
@@ -4657,9 +4670,23 @@
 
   function sanitizeSitePath(rawPath) {
     if (typeof rawPath !== 'string') return null;
-    const cleaned = rawPath.replace(/\\/g, '/').replace(/^\/+/, '').trim();
+    let cleaned = rawPath.replace(/\\/g, '/').replace(/^\/+/, '').trim();
     if (!cleaned || cleaned.length > 300) return null;
-    if (cleaned.includes('..') || /[?#\x00-\x1f]/.test(cleaned) || /^[a-z][a-z0-9+.-]*:/i.test(cleaned)) {
+    let decoded = cleaned;
+    try {
+      decoded = decodeURIComponent(cleaned);
+    } catch (_err) {
+      return null;
+    }
+    if (
+      cleaned.includes('..') ||
+      decoded.includes('..') ||
+      decoded.includes('\\') ||
+      /[?#\x00-\x1f]/.test(cleaned) ||
+      /[?#\x00-\x1f]/.test(decoded) ||
+      /^[a-z][a-z0-9+.-]*:/i.test(cleaned) ||
+      /^[a-z][a-z0-9+.-]*:/i.test(decoded)
+    ) {
       return null;
     }
     return cleaned;
@@ -7795,6 +7822,10 @@
     const subcmd = (subcmdRaw || 'help').toLowerCase();
     const listArgs = Array.isArray(args) ? args : [];
 
+    if (subcmd !== 'help' && subcmd !== '?' && isAppAuthRequired('vm:')) {
+      return { ok: false, lines: ['vm: Sign in required to manage or inspect virtual machines.'] };
+    }
+
     switch (subcmd) {
       case 'list':
       case 'ls': {
@@ -8226,6 +8257,9 @@
       case 'uninstall':
       case 'remove':
       case 'rm': {
+        if (isAppAuthRequired('app-manager')) {
+          return { ok: false, lines: ['app uninstall: Sign in required to uninstall applications.'] };
+        }
         const query = listArgs.join(' ').trim();
         if (!query) {
           return { ok: false, lines: ['usage: app uninstall <app_name>'] };
@@ -10467,6 +10501,12 @@
   }
 
   function openMobileAppManagerOverlay() {
+    if (isAppAuthRequired('app-manager')) {
+      promptAuthThen('app-manager', 'App Manager', function () {
+        openMobileAppManagerOverlay();
+      });
+      return;
+    }
     recordAppUse('app-manager');
     const screen = document.getElementById('mobile-app-screen');
     if (!screen) return;
@@ -10530,56 +10570,58 @@
   }
 
   function openAppManagerWindow(pushUpFrom) {
-    if (isMobileViewport()) {
-      openMobileAppManagerOverlay();
-      return;
-    }
-    recordAppUse('app-manager');
-    let viewCtrl = null;
+    promptAuthThen('app-manager', 'App Manager', function () {
+      if (isMobileViewport()) {
+        openMobileAppManagerOverlay();
+        return;
+      }
+      recordAppUse('app-manager');
+      let viewCtrl = null;
 
-    openDesktopWindow(
-      {
-        slug: 'app-manager',
-        title: 'App Manager'
-      },
-      'app-manager',
-      {
-        width: 780,
-        height: 560,
-        hideOpenTab: true,
-        pushUpFrom: pushUpFrom || null,
-        onForceRefresh: function () {
-          if (viewCtrl) viewCtrl.refresh();
+      openDesktopWindow(
+        {
+          slug: 'app-manager',
+          title: 'App Manager'
         },
-        onReopen: function () {
-          if (viewCtrl) viewCtrl.refresh();
-        },
-        onClose: function () {
-          if (viewCtrl) {
-            viewCtrl.destroy();
-            if (activeAppManagerCtrl === viewCtrl) {
+        'app-manager',
+        {
+          width: 780,
+          height: 560,
+          hideOpenTab: true,
+          pushUpFrom: pushUpFrom || null,
+          onForceRefresh: function () {
+            if (viewCtrl) viewCtrl.refresh();
+          },
+          onReopen: function () {
+            if (viewCtrl) viewCtrl.refresh();
+          },
+          onClose: function () {
+            if (viewCtrl) {
+              viewCtrl.destroy();
+              if (activeAppManagerCtrl === viewCtrl) {
+                activeAppManagerCtrl = null;
+              }
+              viewCtrl = null;
+            } else {
               activeAppManagerCtrl = null;
             }
-            viewCtrl = null;
-          } else {
-            activeAppManagerCtrl = null;
+          },
+          buildBody: function (body) {
+            body.classList.add('app-manager-win-body');
+            viewCtrl = buildAppManagerView();
+            if (!viewCtrl) {
+              const msg = document.createElement('div');
+              msg.className = 'apps-empty mono';
+              msg.textContent = 'App Manager UI module failed to load.';
+              body.appendChild(msg);
+              return;
+            }
+            activeAppManagerCtrl = viewCtrl;
+            body.appendChild(viewCtrl.el);
           }
-        },
-        buildBody: function (body) {
-          body.classList.add('app-manager-win-body');
-          viewCtrl = buildAppManagerView();
-          if (!viewCtrl) {
-            const msg = document.createElement('div');
-            msg.className = 'apps-empty mono';
-            msg.textContent = 'App Manager UI module failed to load.';
-            body.appendChild(msg);
-            return;
-          }
-          activeAppManagerCtrl = viewCtrl;
-          body.appendChild(viewCtrl.el);
         }
-      }
-    );
+      );
+    });
   }
 
   function openStatisticsWindow(pushUpFrom) {
@@ -15003,6 +15045,8 @@
       const custom = customTitles[app.slug];
       if (typeof custom === 'string' && custom.trim()) {
         app.title = custom.trim();
+      } else {
+        app.title = app.defaultTitle;
       }
     });
   }
@@ -15691,10 +15735,21 @@
       if (window.RCLoginUI) window.RCLoginUI.showStartupLogin();
     });
 
+    function clearProfileStateMaps() {
+      appStatsEpoch += 1;
+      activityDbEpoch += 1;
+      Object.keys(appStats).forEach(function (k) { delete appStats[k]; });
+      Object.keys(activityDb).forEach(function (k) { delete activityDb[k]; });
+      state.appUses = Object.create(null);
+      hiddenAppsSet.clear();
+      hiddenDesktopIconsSet.clear();
+    }
+
     window.addEventListener('carnsi:auth-changed', function (ev) {
       const detail = ev && ev.detail;
       syncAuthMenuUI();
       syncOpenShellUsers();
+      clearProfileStateMaps();
       if (detail && detail.authenticated) {
         loadCustomStyles();
         loadSavedPalette();
@@ -15704,11 +15759,13 @@
         loadAppUses();
         loadHiddenApps();
         loadHiddenDesktopIcons();
+        applyAppCustomTitles(state.apps);
         renderTable();
         renderDesktopAppIcons();
         renderLeftAppsLauncher();
         if (activeAppManagerCtrl) activeAppManagerCtrl.refresh();
       } else {
+        applyAppCustomTitles(state.apps);
         // Close open protected app windows when locked or signed out
         const toClose = [];
         openAppWindows.forEach(function (win, key) {
@@ -15723,7 +15780,30 @@
         toClose.forEach(function (win) {
           if (win && typeof win.closeWindow === 'function') win.closeWindow();
         });
-        if (mobileAppManagerOverlayEl) mobileAppManagerOverlayEl.hidden = true;
+        const extToClose = [];
+        externalAppWindows.forEach(function (entry) {
+          if (
+            entry &&
+            window.RCProtectedApps &&
+            window.RCProtectedApps.isProtectedApp(entry.slug)
+          ) {
+            extToClose.push(entry);
+          }
+        });
+        extToClose.forEach(function (entry) {
+          closeExternalAppWindow(entry);
+        });
+        if (
+          state.mountedSlug &&
+          window.RCProtectedApps &&
+          window.RCProtectedApps.isProtectedApp(state.mountedSlug)
+        ) {
+          unmountApp();
+        }
+        closeMobileAppManagerOverlay();
+        renderTable();
+        renderDesktopAppIcons();
+        renderLeftAppsLauncher();
       }
     });
     syncAuthMenuUI();
@@ -15734,7 +15814,6 @@
     initTaskbarClock();
     renderClientBrowserInfo();
     renderClientIp();
-    fetchClientIp();
     addLog('APPS.EXE initialized on ' + (window.location.origin || 'local'));
     scanApplications(false);
     playInitialTabHopAnimation();

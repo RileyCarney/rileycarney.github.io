@@ -15,7 +15,7 @@
   'use strict';
 
   const DEFAULT_SANDBOX_CSP =
-    "default-src blob: data:; script-src blob: data: 'unsafe-inline'; style-src blob: data: 'unsafe-inline'; img-src blob: data:; connect-src blob: data:; font-src blob: data:; object-src 'none';";
+    "default-src blob: data:; script-src blob: data: 'unsafe-inline'; style-src blob: data: 'unsafe-inline'; img-src blob: data:; connect-src blob: data:; font-src blob: data:; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none';";
 
   const SANDBOX_ATTR = 'allow-scripts allow-forms allow-modals allow-popups';
 
@@ -121,9 +121,9 @@
 
   function rewriteJsImports(jsText, jsPath, urlMap) {
     if (!jsText) return '';
-    // Static import/export ... from 'specifier'
+    // Static import/export ... from 'specifier' (bounded to avoid crossing statements/strings or ReDoS)
     let out = jsText.replace(
-      /(\b(?:import|export)\s+(?:[\s\S]*?\s+from\s+)?)(['"])([^'"]+)\2/g,
+      /(\b(?:import|export)\s+(?:[^{};'"\r\n]{0,200}\s+from\s+|\{[^};'"\r\n]{0,500}\}\s+from\s+)?)(['"])([^'"]+)\2/g,
       function (match, prefix, quote, spec) {
         // Avoid rewriting bare words or statements where prefix doesn't actually end in from/import
         const trimmedPrefix = prefix.trimEnd();
@@ -304,6 +304,8 @@
     out = out.replace(/\bsrcset\s*=\s*(["'])([^"']*)\1/gi, function (match, quote, val) {
       return 'srcset=' + quote + rewriteSrcset(val, htmlPath, urlMap) + quote;
     });
+
+    out = out.replace(/<meta\b[^>]*http-equiv\s*=\s*(["']?)content-security-policy\1[^>]*>/gi, '');
 
     const inject =
       '\n<meta http-equiv="Content-Security-Policy" content="' + escapeAttr(csp) + '">' +
@@ -586,7 +588,9 @@
 
     // 4. Runtime shim (fetch / XHR interceptor + host close notification on unload)
     const sessionToken = createSessionToken();
-    const shimCode = buildRuntimeShim(urlMap, 'index.html', sessionToken);
+    const indexHtmlFile = htmlFiles.find(function (hf) { return hf.path.toLowerCase() === 'index.html'; }) || htmlFiles[0];
+    const shimBasePath = indexHtmlFile ? indexHtmlFile.path : 'index.html';
+    const shimCode = buildRuntimeShim(urlMap, shimBasePath, sessionToken);
     const shimBlobUrl = makeTextResourceUrl(shimCode, 'text/javascript; charset=utf-8');
 
     // 5. HTML files (non-index first so links resolve, then index.html)
@@ -600,7 +604,10 @@
     for (let i = 0; i < htmlFiles.length; i++) {
       const f = htmlFiles[i];
       const htmlText = await readBlobText(f.blob);
-      const rewritten = rewriteHtmlDocument(htmlText, f.path, urlMap, shimBlobUrl, DEFAULT_SANDBOX_CSP, makeTextResourceUrl);
+      const fileShimUrl = f.path === shimBasePath
+        ? shimBlobUrl
+        : makeTextResourceUrl(buildRuntimeShim(urlMap, f.path, sessionToken), 'text/javascript; charset=utf-8');
+      const rewritten = rewriteHtmlDocument(htmlText, f.path, urlMap, fileShimUrl, DEFAULT_SANDBOX_CSP, makeTextResourceUrl);
       const blobUrl = trackBlob(new Blob([rewritten], { type: 'text/html; charset=utf-8' }));
       urlMap[f.path] = blobUrl;
       if (f.path.toLowerCase() === 'index.html') {

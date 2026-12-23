@@ -63,17 +63,20 @@ function runInventory() {
 
   const unclassified = [];
   const report = [];
+  const publicSet = new Set(ProtectedApps.PUBLIC_APP_SLUGS || []);
   for (const [slug, rec] of findings.entries()) {
     const isHub = slug === '(hub)';
     const isProtected = isHub || ProtectedApps.isProtectedApp(slug);
+    const isPublicAudited = publicSet.has(slug);
+    const isClassified = isProtected || isPublicAudited;
     report.push({
       slug,
       lsCalls: rec.lsCount,
       idbCalls: rec.idbCount,
-      status: isHub ? 'managed-by-hub' : (isProtected ? 'protected' : 'UNCLASSIFIED'),
+      status: isHub ? 'managed-by-hub' : (isProtected ? 'protected' : (isPublicAudited ? 'public-audited' : 'UNCLASSIFIED')),
       files: Array.from(rec.files).sort()
     });
-    if (!isProtected) unclassified.push(slug);
+    if (!isClassified) unclassified.push(slug);
   }
 
   return { report: report.sort((a, b) => a.slug.localeCompare(b.slug)), unclassified };

@@ -25,7 +25,9 @@
     'rc-typing',
     'rc-travel',
     'app-manager',
-    'browser'
+    'browser',
+    'amazon-returns',
+    'paint'
   ]);
 
   // localStorage keys encrypted under u:<userId>:ls:<key> when signed in,
@@ -45,6 +47,7 @@
     'carnsi_desktop_icon_pos_v2',
     'carnsi_desktop_icon_pos_v1',
     'carnsi_app_titles_v1',
+    'carnsi_hidden_desktop_icons_v1',
     // Calendar (apps/calendar/calendar-data.js)
     'rc_calendar_events_v1',
     // To-Do (apps/to-do-list/assets/engine.js)
@@ -67,7 +70,9 @@
     'rc-installed-apps',
     'carnsi_apps_usage_db',
     'carnsi_site_db',
-    'rc_travel_locations_v1'
+    'rc_travel_locations_v1',
+    'amazon-returns',
+    'rc-paint-autosave'
   ]);
 
   // Dynamic IndexedDB prefixes (e.g. per-VM disk overlay DBs: carnsi_vm_<slug>).
@@ -75,13 +80,16 @@
     'carnsi_vm_'
   ]);
 
-  // Apps explicitly audited as having no personal persistent storage.
+  // Apps explicitly audited as having no personal/sensitive persistent storage.
   const PUBLIC_APP_SLUGS = Object.freeze([
     'har-analyzer',
     'dashboard-design',
     'general-design',
     'icon-design',
-    'website-design'
+    'website-design',
+    'pinball',
+    'solitaire',
+    'shell'
   ]);
 
   const PROTECTED_APP_SET = new Set(PROTECTED_APP_SLUGS);
