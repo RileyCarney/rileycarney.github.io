@@ -241,6 +241,26 @@
     return d.toTimeString().slice(0, 8);
   }
 
+  const DISCOVERY_REQUEST_TIMEOUT_MS = 8000;
+
+  function withRequestTimeout(request, timeoutMs) {
+    const controller = typeof AbortController === 'function' ? new AbortController() : null;
+    let timeoutId = null;
+    const timeout = new Promise(function (_resolve, reject) {
+      timeoutId = window.setTimeout(function () {
+        if (controller) controller.abort();
+        reject(new Error('Request timed out after ' + timeoutMs + ' ms'));
+      }, timeoutMs);
+    });
+    const pendingRequest = Promise.resolve().then(function () {
+      return request(controller ? controller.signal : undefined);
+    });
+
+    return Promise.race([pendingRequest, timeout]).finally(function () {
+      if (timeoutId !== null) window.clearTimeout(timeoutId);
+    });
+  }
+
   function addLog(message) {
     state.logLines.push('[' + nowStamp() + '] ' + message);
     if (state.logLines.length > 40) {
@@ -564,11 +584,16 @@
 
       try {
         addLog('Querying GitHub tree: ' + repoInfo.owner + '/' + repoInfo.repo + '@' + branch);
-        const resp = await fetch(url, {
-          headers: { Accept: 'application/vnd.github+json' },
-          cache: bypassCache ? 'no-store' : 'default',
-          referrerPolicy: 'no-referrer'
-        });
+        const result = await withRequestTimeout(async function (signal) {
+          const resp = await fetch(url, {
+            headers: { Accept: 'application/vnd.github+json' },
+            cache: bypassCache ? 'no-store' : 'default',
+            referrerPolicy: 'no-referrer',
+            signal: signal
+          });
+          return { resp: resp, data: resp.ok ? await resp.json() : null };
+        }, DISCOVERY_REQUEST_TIMEOUT_MS);
+        const resp = result.resp;
 
         if (resp.status === 403) {
           addLog('GitHub API rate limit reached (HTTP 403); falling back to local discovery');
@@ -579,7 +604,7 @@
           continue;
         }
 
-        const data = await resp.json();
+        const data = result.data;
         if (!data || !Array.isArray(data.tree)) continue;
 
         const apps = extractAppsFromTree(data.tree, branch);
@@ -617,13 +642,17 @@
 
     try {
       addLog('Crawling ../index.html for ./apps/ links...');
-      const resp = await fetch('../index.html', { cache: 'no-cache' });
+      const result = await withRequestTimeout(async function (signal) {
+        const resp = await fetch('../index.html', { cache: 'no-cache', signal: signal });
+        return { resp: resp, html: resp.ok ? await resp.text() : '' };
+      }, DISCOVERY_REQUEST_TIMEOUT_MS);
+      const resp = result.resp;
       if (!resp.ok) {
         addLog('Site crawl skipped (../index.html HTTP ' + resp.status + ')');
         return { apps: [], label: null };
       }
 
-      const html = await resp.text();
+      const html = result.html;
       const doc = new DOMParser().parseFromString(html, 'text/html');
       const anchors = doc.querySelectorAll('a[href]');
       const found = new Map();
@@ -702,19 +731,27 @@
 
     const t0 = performance.now();
     try {
-      let resp = await fetch(relUrl, { cache: 'no-cache' });
-      if (!resp.ok) {
-        const fallbackUrl = './' + seed.slug + '/index.html';
-        if (relUrl !== fallbackUrl) {
-          const fbResp = await fetch(fallbackUrl, { cache: 'no-cache' });
-          if (fbResp.ok) {
-            resp = fbResp;
-            record.entry = 'index.html';
-            record.url = fallbackUrl;
+      const result = await withRequestTimeout(async function (signal) {
+        let resp = await fetch(relUrl, { cache: 'no-cache', signal: signal });
+        let url = relUrl;
+        if (!resp.ok) {
+          const fallbackUrl = './' + seed.slug + '/index.html';
+          if (relUrl !== fallbackUrl) {
+            const fbResp = await fetch(fallbackUrl, { cache: 'no-cache', signal: signal });
+            if (fbResp.ok) {
+              resp = fbResp;
+              url = fallbackUrl;
+            }
           }
         }
+        return { resp: resp, url: url, html: await resp.text() };
+      }, DISCOVERY_REQUEST_TIMEOUT_MS);
+      const resp = result.resp;
+      if (result.url !== relUrl) {
+        record.entry = 'index.html';
+        record.url = result.url;
       }
-      const html = await resp.text();
+      const html = result.html;
       const t1 = performance.now();
 
       record.latencyMs = Math.max(0.5, t1 - t0);
@@ -787,9 +824,12 @@
     // Optional per-app app.json manifest (only fetched when known to exist in Git tree)
     if (seed.hasManifest) {
       try {
-        const mResp = await fetch('./' + seed.slug + '/app.json', { cache: 'no-cache' });
-        if (mResp.ok) {
-          const manifest = await mResp.json();
+        const manifestResult = await withRequestTimeout(async function (signal) {
+          const mResp = await fetch('./' + seed.slug + '/app.json', { cache: 'no-cache', signal: signal });
+          return { ok: mResp.ok, manifest: mResp.ok ? await mResp.json() : null };
+        }, DISCOVERY_REQUEST_TIMEOUT_MS);
+        if (manifestResult.ok) {
+          const manifest = manifestResult.manifest;
           if (manifest.name && !APP_TITLES[seed.slug]) record.title = String(manifest.name);
           if (manifest.description && !APP_DESCRIPTIONS[seed.slug]) record.description = String(manifest.description);
           if (Array.isArray(manifest.tags) && manifest.tags.length > 0) {
