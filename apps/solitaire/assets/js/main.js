@@ -77,12 +77,13 @@
     const drawnCount = wasEmpty ? 0 : Math.min(drawLimit, state.stock.length);
     const next = Game.draw(state);
     if (!next) return;
+    const previousWaste = drawnCount > 0 ? Render.captureWasteSnapshot(refs) : [];
     const drawnIds = drawnCount > 0
       ? next.waste.slice(-drawnCount).map(function (c) { return c.id; })
       : [];
     commitState(next, wasEmpty ? 'Waste pile recycled to stock.' : 'Drew cards from stock.');
     if (drawnIds.length > 0) {
-      Render.animateDrawCards(refs, drawnIds);
+      Render.animateDrawCards(refs, drawnIds, previousWaste);
     }
   }
 
