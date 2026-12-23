@@ -2197,9 +2197,7 @@
 
   function renderTable(forceReloadPreviews) {
     const emptyEl = ensureGridEmptyEl();
-    const unhiddenApps = getUnhiddenApps().filter(function (a) {
-      return !isDesktopIconHidden(a.slug);
-    });
+    const unhiddenApps = getUnhiddenApps();
     const visible = getVisibleApps();
     dom.filterCount.textContent = visible.length + ' / ' + unhiddenApps.length + ' apps';
 
