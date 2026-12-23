@@ -53,7 +53,9 @@
   ];
   document.addEventListener('click', function (e) {
     var a = e.target.closest && e.target.closest('a.menu-action');
-    if (!a || a.textContent.trim() !== 'Logout') return;
+    if (!a) return;
+    var label = a.textContent.trim();
+    if (label !== 'Logout' && !(label === 'Exit' && a.closest('#taskbar-shell-menu'))) return;
     e.preventDefault();
     ov.classList.add('is-on');
     log.textContent = '';

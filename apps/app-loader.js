@@ -15,7 +15,7 @@
   'use strict';
 
   const DEFAULT_SANDBOX_CSP =
-    "default-src blob: data:; script-src blob: 'unsafe-inline'; style-src blob: 'unsafe-inline'; img-src blob: data:; connect-src blob: data:; font-src blob: data:; object-src 'none';";
+    "default-src blob: data:; script-src blob: data: 'unsafe-inline'; style-src blob: data: 'unsafe-inline'; img-src blob: data:; connect-src blob: data:; font-src blob: data:; object-src 'none';";
 
   const SANDBOX_ATTR = 'allow-scripts allow-forms allow-modals allow-popups';
 
@@ -146,14 +146,23 @@
     return out;
   }
 
-  function buildRuntimeShim(urlMap, basePath) {
+  function createSessionToken() {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+      return crypto.randomUUID();
+    }
+    return Math.random().toString(36).slice(2) + '-' + Date.now().toString(36);
+  }
+
+  function buildRuntimeShim(urlMap, basePath, sessionToken) {
     const serializedMap = JSON.stringify(urlMap || {});
     const serializedBase = JSON.stringify(basePath || 'index.html');
+    const serializedToken = JSON.stringify(typeof sessionToken === 'string' ? sessionToken : '');
     return [
       '(function () {',
       '  "use strict";',
       '  var MAP = ' + serializedMap + ';',
       '  var BASE = ' + serializedBase + ';',
+      '  var SESSION_TOKEN = ' + serializedToken + ';',
       '  function resolveLocal(ref) {',
       '    if (typeof ref !== "string") return null;',
       '    var trimmed = ref.trim();',
@@ -203,6 +212,62 @@
       '      if (mapped) args[1] = mapped;',
       '      return origOpen.apply(this, args);',
       '    };',
+      '  }',
+      '  if (window !== window.top) {',
+      '    var closeNotified = false;',
+      '    var internalNavPending = false;',
+      '    var internalNavTimer = null;',
+      '    function notifyHostClose(reason) {',
+      '      if (closeNotified) return;',
+      '      closeNotified = true;',
+      '      try {',
+      '        window.parent.postMessage({',
+      '          type: "carnsi:installed-app-unload",',
+      '          reason: reason,',
+      '          sessionToken: SESSION_TOKEN',
+      '        }, "*");',
+      '      } catch (_e) {}',
+      '    }',
+      '    document.addEventListener("click", function (e) {',
+      '      var el = e.target;',
+      '      while (el && (!el.tagName || el.tagName.toUpperCase() !== "A")) el = el.parentElement || el.parentNode;',
+      '      if (!el || el.hasAttribute("download") || !el.hasAttribute("href")) return;',
+      '      var target = (el.getAttribute("target") || "").toLowerCase();',
+      '      if (target && target !== "_self") return;',
+      '      var href = (el.getAttribute("href") || "").trim();',
+      '      if (/^blob:/i.test(href) || resolveLocal(href)) {',
+      '        internalNavPending = true;',
+      '        if (internalNavTimer) clearTimeout(internalNavTimer);',
+      '        internalNavTimer = setTimeout(function () { internalNavPending = false; }, 1500);',
+      '      }',
+      '    }, true);',
+      '    document.addEventListener("click", function (e) {',
+      '      if (e.defaultPrevented) return;',
+      '      if (typeof e.button === "number" && e.button !== 0) return;',
+      '      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;',
+      '      var el = e.target;',
+      '      while (el && (!el.tagName || el.tagName.toUpperCase() !== "A")) el = el.parentElement || el.parentNode;',
+      '      if (!el || el.hasAttribute("download") || !el.hasAttribute("href")) return;',
+      '      var target = (el.getAttribute("target") || "").toLowerCase();',
+      '      if (target && target !== "_self") return;',
+      '      var href = (el.getAttribute("href") || "").trim();',
+      '      if (!href || href.charAt(0) === "#" || href.indexOf("//") === 0) return;',
+      '      if (/^(?:https?|mailto|tel|data|blob|javascript|about):/i.test(href)) return;',
+      '      if (resolveLocal(href)) return;',
+      '      e.preventDefault();',
+      '      notifyHostClose("link");',
+      '    }, false);',
+      '    window.close = function () {',
+      '      notifyHostClose("close");',
+      '    };',
+      '    window.addEventListener("beforeunload", function () {',
+      '      if (internalNavPending) return;',
+      '      notifyHostClose("beforeunload");',
+      '    });',
+      '    window.addEventListener("pagehide", function () {',
+      '      if (internalNavPending) return;',
+      '      notifyHostClose("pagehide");',
+      '    });',
       '  }',
       '})();'
     ].join('\n');
@@ -259,7 +324,56 @@
     return out;
   }
 
-  function rewriteHtmlDocument(htmlText, htmlPath, urlMap, shimBlobUrl, cspContent) {
+  function shouldUseDataUrls() {
+    return (
+      typeof window !== 'undefined' &&
+      window.location &&
+      window.location.protocol === 'file:'
+    );
+  }
+
+  function bytesToBase64(bytes) {
+    let binary = '';
+    const chunkSize = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunkSize) {
+      binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+    }
+    return btoa(binary);
+  }
+
+  function textToDataUrl(text, mimeType) {
+    const mime = mimeType || 'text/plain; charset=utf-8';
+    if (typeof TextEncoder !== 'undefined' && typeof btoa === 'function') {
+      const bytes = new TextEncoder().encode(String(text || ''));
+      return 'data:' + mime + ';base64,' + bytesToBase64(bytes);
+    }
+    return 'data:' + mime + ',' + encodeURIComponent(String(text || ''));
+  }
+
+  async function blobToDataUrl(blob) {
+    if (blob && typeof blob.arrayBuffer === 'function' && typeof btoa === 'function') {
+      const buf = await blob.arrayBuffer();
+      const mime = (blob && blob.type) || 'application/octet-stream';
+      return 'data:' + mime + ';base64,' + bytesToBase64(new Uint8Array(buf));
+    }
+    const text = await readBlobText(blob);
+    return textToDataUrl(text, (blob && blob.type) || 'text/plain; charset=utf-8');
+  }
+
+  function isExecutableScriptType(typeAttr) {
+    const t = String(typeAttr || '').trim().toLowerCase();
+    if (!t) return true;
+    const base = t.split(';')[0].trim();
+    return (
+      base === 'text/javascript' ||
+      base === 'application/javascript' ||
+      base === 'text/ecmascript' ||
+      base === 'application/ecmascript' ||
+      base === 'module'
+    );
+  }
+
+  function rewriteHtmlDocument(htmlText, htmlPath, urlMap, shimBlobUrl, cspContent, makeTextResourceUrl) {
     const csp = cspContent || DEFAULT_SANDBOX_CSP;
     if (typeof DOMParser === 'undefined') {
       return rewriteHtmlDocumentRegex(htmlText, htmlPath, urlMap, shimBlobUrl, csp);
@@ -279,6 +393,17 @@
         const mapped = lookupUrl(urlMap, htmlPath, raw);
         if (mapped) {
           el.setAttribute(attr, mapped);
+        } else if (
+          raw &&
+          !isExternalOrSpecialRef(raw) &&
+          (
+            (attr === 'src' && el.tagName === 'SCRIPT') ||
+            (attr === 'href' && el.tagName === 'LINK' && /\bstylesheet\b/i.test(el.getAttribute('rel') || ''))
+          )
+        ) {
+          // Drop unresolvable local script/stylesheet references (e.g. ../../js/loader.js)
+          // so missing parent-site resources do not stall DOMContentLoaded in blob: iframes.
+          if (el.parentNode) el.parentNode.removeChild(el);
         }
       });
     });
@@ -292,9 +417,43 @@
 
     doc.querySelectorAll('style').forEach(function (styleEl) {
       if (styleEl.textContent) {
-        styleEl.textContent = rewriteCssUrls(styleEl.textContent, htmlPath, urlMap);
+        const rewrittenCss = rewriteCssUrls(styleEl.textContent, htmlPath, urlMap);
+        if (typeof makeTextResourceUrl === 'function') {
+          const cssUrl = makeTextResourceUrl(rewrittenCss, 'text/css; charset=utf-8');
+          const linkEl = doc.createElement('link');
+          linkEl.setAttribute('rel', 'stylesheet');
+          linkEl.setAttribute('href', cssUrl);
+          if (styleEl.hasAttribute('media')) {
+            linkEl.setAttribute('media', styleEl.getAttribute('media'));
+          }
+          styleEl.parentNode.replaceChild(linkEl, styleEl);
+        } else {
+          styleEl.textContent = rewrittenCss;
+        }
       }
     });
+
+    if (typeof makeTextResourceUrl === 'function') {
+      // Externalize inline executable <script> blocks into blob:/data: URLs so they run
+      // under the host page's strict script-src 'self' blob: data: CSP (no 'unsafe-inline').
+      doc.querySelectorAll('script').forEach(function (scriptEl) {
+        if (scriptEl.hasAttribute('src')) return;
+        const typeAttr = scriptEl.getAttribute('type');
+        if (!isExecutableScriptType(typeAttr)) return;
+        const code = scriptEl.textContent;
+        if (!code || !code.trim()) return;
+        const rewrittenJs = rewriteJsImports(code, htmlPath, urlMap);
+        const jsUrl = makeTextResourceUrl(rewrittenJs, 'text/javascript; charset=utf-8');
+        const replacement = doc.createElement('script');
+        Array.prototype.forEach.call(scriptEl.attributes, function (attr) {
+          if (attr.name.toLowerCase() !== 'integrity' && attr.name.toLowerCase() !== 'nonce') {
+            replacement.setAttribute(attr.name, attr.value);
+          }
+        });
+        replacement.setAttribute('src', jsUrl);
+        scriptEl.parentNode.replaceChild(replacement, scriptEl);
+      });
+    }
 
     doc.querySelectorAll('[style]').forEach(function (el) {
       const inlineStyle = el.getAttribute('style');
@@ -342,10 +501,17 @@
     const createdUrls = [];
     const urlMap = Object.create(null);
 
+    const useDataUrls = shouldUseDataUrls();
     const trackBlob = function (blob) {
       const url = URL.createObjectURL(blob);
       createdUrls.push(url);
       return url;
+    };
+    const makeTextResourceUrl = function (text, mimeType) {
+      if (useDataUrls) {
+        return textToDataUrl(text, mimeType);
+      }
+      return trackBlob(new Blob([text], { type: mimeType }));
     };
 
     const assetFiles = [];
@@ -364,7 +530,7 @@
     // 1. Static assets (.png, .jpg, .svg, .json, .xml, .txt)
     for (let i = 0; i < assetFiles.length; i++) {
       const f = assetFiles[i];
-      urlMap[f.path] = trackBlob(f.blob);
+      urlMap[f.path] = useDataUrls ? await blobToDataUrl(f.blob) : trackBlob(f.blob);
     }
 
     // 2. CSS files (rewrite url() and @import referencing assets and sibling stylesheets)
@@ -384,7 +550,7 @@
         });
         if (depsReady || pass === cssFiles.length - 1) {
           const rewritten = rewriteCssUrls(cssTexts[i], f.path, urlMap);
-          urlMap[f.path] = trackBlob(new Blob([rewritten], { type: 'text/css; charset=utf-8' }));
+          urlMap[f.path] = makeTextResourceUrl(rewritten, 'text/css; charset=utf-8');
           cssDone[i] = true;
           progress = true;
         }
@@ -410,7 +576,7 @@
         });
         if (depsReady || pass === jsFiles.length - 1) {
           const rewritten = rewriteJsImports(jsTexts[i], f.path, urlMap);
-          urlMap[f.path] = trackBlob(new Blob([rewritten], { type: 'text/javascript; charset=utf-8' }));
+          urlMap[f.path] = makeTextResourceUrl(rewritten, 'text/javascript; charset=utf-8');
           jsDone[i] = true;
           progress = true;
         }
@@ -418,9 +584,10 @@
       if (!progress) break;
     }
 
-    // 4. Runtime shim (fetch / XHR interceptor)
-    const shimCode = buildRuntimeShim(urlMap, 'index.html');
-    const shimBlobUrl = trackBlob(new Blob([shimCode], { type: 'text/javascript; charset=utf-8' }));
+    // 4. Runtime shim (fetch / XHR interceptor + host close notification on unload)
+    const sessionToken = createSessionToken();
+    const shimCode = buildRuntimeShim(urlMap, 'index.html', sessionToken);
+    const shimBlobUrl = makeTextResourceUrl(shimCode, 'text/javascript; charset=utf-8');
 
     // 5. HTML files (non-index first so links resolve, then index.html)
     htmlFiles.sort(function (a, b) {
@@ -433,7 +600,7 @@
     for (let i = 0; i < htmlFiles.length; i++) {
       const f = htmlFiles[i];
       const htmlText = await readBlobText(f.blob);
-      const rewritten = rewriteHtmlDocument(htmlText, f.path, urlMap, shimBlobUrl, DEFAULT_SANDBOX_CSP);
+      const rewritten = rewriteHtmlDocument(htmlText, f.path, urlMap, shimBlobUrl, DEFAULT_SANDBOX_CSP, makeTextResourceUrl);
       const blobUrl = trackBlob(new Blob([rewritten], { type: 'text/html; charset=utf-8' }));
       urlMap[f.path] = blobUrl;
       if (f.path.toLowerCase() === 'index.html') {
@@ -448,6 +615,7 @@
     let revoked = false;
     return {
       slug: slug,
+      token: sessionToken,
       entryUrl: entryUrl,
       revoke: function () {
         if (revoked) return;

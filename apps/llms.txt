@@ -24,9 +24,9 @@ APPS.EXE presents a catalog of standalone browser-based utilities and interactiv
 
 ## Files
 
-- `index.html` — Hub UI and app grid container.
+- `index.html` — Hub UI, app grid container, and Manager launcher.
 - `apps.css` — Visual styling for the hub.
-- `apps.js` — App discovery, metadata rendering, and launch logic.
+- `apps.js` — App discovery, metadata rendering, auth-gated launch logic, and Manager integration.
 - `ui-extras.js` — Logout transition, taskbar drag reorder, and taskbar calendar popup.
 - `calendar/` — Calendar day view and shared event storage.
-- `system/` — Embedded shell and browser/VM runtime.
+- `system/` — Embedded shell, Manager (with encrypted Profile export/import tab), browser/VM runtime, shared crypto (`ML-KEM-512 + PBKDF2-HMAC-SHA256 + AES-256-GCM`), and per-user auth/storage layer.
