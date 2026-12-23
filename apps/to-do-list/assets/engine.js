@@ -1,16 +1,19 @@
 /**
  * rc-todo Client-Side Application Engine
  * 100% local, zero-server browser engine with hierarchical folder organization,
- * Markdown ZIP export, and optional post-quantum ML-KEM-512 + PBKDF2-HMAC-SHA256
- * + AES-256-GCM encryption (with automatic Vault v1 -> v2 migration on unlock).
+ * Markdown ZIP export, and optional post-quantum ML-KEM-512 + Argon2id
+ * (64 MiB, t=3, p=1) + AES-256-GCM encryption (with automatic Vault v1/v2 -> v3
+ * migration on unlock).
  */
 (function (root) {
   'use strict';
 
-  const RCCrypto = root.RCCrypto || (typeof require === 'function' ? require('./crypto.js') : null);
+  const RCCrypto = root.RCCrypto || (typeof require === 'function' ? require('../../system/crypto/rccrypto.js') : null);
   if (!RCCrypto) throw new Error('RCCrypto must be loaded before engine.js');
-  const MLKEM512 = root.MLKEM512 || (typeof require === 'function' ? require('./mlkem512.js') : null);
+  const MLKEM512 = root.MLKEM512 || (typeof require === 'function' ? require('../../system/crypto/mlkem512.js') : null);
   if (!MLKEM512) throw new Error('MLKEM512 must be loaded before engine.js');
+  const RCVaultCore = root.RCVaultCore || (typeof require === 'function' ? require('../../system/crypto/vault-core.js') : null);
+  if (!RCVaultCore) throw new Error('RCVaultCore must be loaded before engine.js');
 
   const STORAGE_KEYS = {
     SETTINGS: 'rctodo_v1_settings',
@@ -20,9 +23,11 @@
 
   const DATA_VAULT_SENTINEL = 'rctodo-data-vault-v1';
   const DATA_VAULT_SENTINEL_V2 = 'rctodo-data-vault-v2';
-  const VAULT_SCHEME_V2 = 'ML-KEM-512+PBKDF2-HMAC-SHA256+AES-256-GCM';
-  const VAULT_ALG_V2 = 'ML-KEM-512+AES-256-GCM';
-  const KDF_ITERATIONS = 100000;
+  const VAULT_SCHEME_V3 = RCVaultCore.VAULT_SCHEME_V3;
+  const VAULT_SCHEME_V2 = RCVaultCore.VAULT_SCHEME_V2;
+  const VAULT_ALG_V2 = RCVaultCore.VAULT_ALG_V2;
+  const KDF_ITERATIONS = RCVaultCore.DEFAULT_TODO_ITERATIONS;
+  const KDF_WORKER_URL = '../system/crypto/kdf-worker.js';
 
   // --- Safe Storage Adapter (localStorage with in-memory fallback) ---
 
@@ -170,18 +175,23 @@
     getStatus() {
       const settings = this.storage.getJson(STORAGE_KEYS.SETTINGS, { encryption_enabled: false });
       const vault = this.storage.getJson(STORAGE_KEYS.VAULT, null);
-      const configured = Boolean(vault && vault.salt && vault.verifier && vault.iterations);
+      const configured = Boolean(vault && vault.salt && vault.verifier && (vault.argon2 || vault.iterations));
       const encryptionEnabled = Boolean(settings && settings.encryption_enabled) || configured;
       const version = vault?.version || null;
+      const kdf = vault?.kdf || (vault ? RCVaultCore.KDF_PBKDF2 : RCVaultCore.KDF_ARGON2ID);
+      const argon2 = (vault && vault.argon2 && typeof vault.argon2 === 'object')
+        ? { m: vault.argon2.m, t: vault.argon2.t, p: vault.argon2.p, v: vault.argon2.v }
+        : null;
       return {
         encryption_enabled: encryptionEnabled,
         configured,
         unlocked: encryptionEnabled ? Boolean(this._vaultKeys || this._dataKey) : true,
-        kdf: vault?.kdf || 'PBKDF2-HMAC-SHA256',
-        iterations: vault?.iterations || KDF_ITERATIONS,
+        kdf,
+        argon2,
+        iterations: kdf === RCVaultCore.KDF_PBKDF2 ? (vault?.iterations || KDF_ITERATIONS) : null,
         version,
-        scheme: vault?.scheme || (vault ? 'PBKDF2-HMAC-SHA256+AES-256-GCM' : VAULT_SCHEME_V2),
-        kem: version === 2 ? 'ML-KEM-512' : null
+        scheme: vault?.scheme || (vault ? 'PBKDF2-HMAC-SHA256+AES-256-GCM' : VAULT_SCHEME_V3),
+        kem: (version === 2 || version === 3) ? 'ML-KEM-512' : null
       };
     }
 
@@ -228,93 +238,71 @@
     }
 
     _verifyAndUnwrapV2(passphrase, vault) {
-      const kek = this._deriveKek(passphrase, vault);
-      let dk = null;
-      let ek = null;
-      try {
-        let decryptedSentinel;
-        try {
-          decryptedSentinel = RCCrypto.decryptText(kek, vault.verifier);
-        } catch {
-          throw new Error('Incorrect password.');
-        }
-        if (decryptedSentinel !== DATA_VAULT_SENTINEL_V2) {
-          throw new Error('Incorrect password.');
-        }
-        if (typeof vault.ek !== 'string' || typeof vault.wrapped_dk !== 'string') {
-          throw new Error('Vault v2 key material is missing or corrupted.');
-        }
-        let dkB64;
-        try {
-          dkB64 = RCCrypto.decryptText(kek, vault.wrapped_dk);
-          dk = RCCrypto.b64urlDecode(dkB64);
-          ek = RCCrypto.b64urlDecode(vault.ek);
-        } catch {
-          throw new Error('Failed to unwrap ML-KEM-512 vault keys.');
-        }
-        if (!MLKEM512.checkEncapsKey(ek) || !MLKEM512.checkDecapsKey(dk)) {
-          throw new Error('ML-KEM-512 vault keys failed FIPS 203 validation.');
-        }
-        const keys = { ek, dk };
-        ek = null;
-        dk = null;
-        return keys;
-      } finally {
-        kek.fill(0);
-        if (dk) dk.fill(0);
-        if (ek) ek.fill(0);
-      }
+      return RCVaultCore.verifyAndUnwrapVault({
+        password: passphrase,
+        vault,
+        sentinel: DATA_VAULT_SENTINEL_V2
+      });
     }
 
-    _createVaultV2Record(passphrase, ek, dk) {
-      const salt = RCCrypto.randomBytes(16);
-      const kek = RCCrypto.pbkdf2Sha256(passphrase, salt, KDF_ITERATIONS, 32);
+    _verifyAndUnwrapV2Async(passphrase, vault, kdfOptions) {
+      return RCVaultCore.verifyAndUnwrapVaultAsync({
+        password: passphrase,
+        vault,
+        sentinel: DATA_VAULT_SENTINEL_V2,
+        kdfOptions: kdfOptions || { workerUrl: KDF_WORKER_URL }
+      });
+    }
+
+    _createVaultV3Record(passphrase, ek, dk) {
+      return RCVaultCore.createVaultRecord({
+        password: passphrase,
+        ek,
+        dk,
+        sentinel: DATA_VAULT_SENTINEL_V2,
+        kdf: RCVaultCore.KDF_ARGON2ID,
+        argon2: RCVaultCore.DEFAULT_ARGON2_PARAMS
+      });
+    }
+
+    _createVaultV3RecordAsync(passphrase, ek, dk, kdfOptions) {
+      return RCVaultCore.createVaultRecordAsync({
+        password: passphrase,
+        ek,
+        dk,
+        sentinel: DATA_VAULT_SENTINEL_V2,
+        kdf: RCVaultCore.KDF_ARGON2ID,
+        argon2: RCVaultCore.DEFAULT_ARGON2_PARAMS,
+        kdfOptions: kdfOptions || { workerUrl: KDF_WORKER_URL }
+      });
+    }
+
+    _commitVaultState(vaultRecord, dataRecord) {
+      const prevVault = this.storage.getJson(STORAGE_KEYS.VAULT, undefined);
+      const prevData = this.storage.getJson(STORAGE_KEYS.DATA, undefined);
+      const prevSettings = this.storage.getJson(STORAGE_KEYS.SETTINGS, undefined);
       try {
-        const verifier = RCCrypto.encryptText(kek, DATA_VAULT_SENTINEL_V2);
-        const wrapped_dk = RCCrypto.encryptText(kek, RCCrypto.b64urlEncode(dk));
-        return {
-          version: 2,
-          scheme: VAULT_SCHEME_V2,
-          kdf: 'PBKDF2-HMAC-SHA256',
-          iterations: KDF_ITERATIONS,
-          salt: RCCrypto.b64urlEncode(salt),
-          ek: RCCrypto.b64urlEncode(ek),
-          wrapped_dk,
-          verifier
-        };
-      } finally {
-        kek.fill(0);
+        if (dataRecord !== undefined) this.storage.setJson(STORAGE_KEYS.DATA, dataRecord);
+        this.storage.setJson(STORAGE_KEYS.VAULT, vaultRecord);
+        this.storage.setJson(STORAGE_KEYS.SETTINGS, { encryption_enabled: true });
+      } catch (writeErr) {
+        if (prevData === undefined) this.storage.remove(STORAGE_KEYS.DATA);
+        else this.storage.setJson(STORAGE_KEYS.DATA, prevData);
+        if (prevVault === undefined) this.storage.remove(STORAGE_KEYS.VAULT);
+        else this.storage.setJson(STORAGE_KEYS.VAULT, prevVault);
+        if (prevSettings === undefined) this.storage.remove(STORAGE_KEYS.SETTINGS);
+        else this.storage.setJson(STORAGE_KEYS.SETTINGS, prevSettings);
+        throw writeErr;
       }
     }
 
     _encryptPayloadV2(ek, payload) {
-      const { ss, ct } = MLKEM512.encaps(ek);
-      try {
-        const ciphertext = RCCrypto.encryptText(ss, JSON.stringify(payload));
-        return {
-          encrypted: true,
-          version: 2,
-          alg: VAULT_ALG_V2,
-          kem_ct: RCCrypto.b64urlEncode(ct),
-          ciphertext
-        };
-      } finally {
-        ss.fill(0);
-      }
+      return RCVaultCore.encryptRecord(ek, JSON.stringify(payload));
     }
 
     _decryptPayloadV2(dk, stored) {
-      if (typeof stored.kem_ct !== 'string' || typeof stored.ciphertext !== 'string') {
-        throw new Error('Encrypted Vault v2 payload is malformed.');
-      }
-      const kemCt = RCCrypto.b64urlDecode(stored.kem_ct);
-      const ss = MLKEM512.decaps(dk, kemCt);
-      try {
-        const plaintext = RCCrypto.decryptText(ss, stored.ciphertext);
-        return normalizePayload(JSON.parse(plaintext));
-      } finally {
-        ss.fill(0);
-      }
+      const plaintext = RCVaultCore.decryptRecord(dk, stored);
+      return normalizePayload(JSON.parse(plaintext));
     }
 
     _loadPayload() {
@@ -388,26 +376,38 @@
 
       const { ek, dk } = MLKEM512.keyGen();
       try {
-        const vaultRecord = this._createVaultV2Record(passphrase, ek, dk);
+        const vaultRecord = this._createVaultV3Record(passphrase, ek, dk);
         const dataRecord = this._encryptPayloadV2(ek, payload);
+        this._commitVaultState(vaultRecord, dataRecord);
+        this._clearKeys();
+        this._vaultKeys = { ek, dk };
+      } catch (err) {
+        ek.fill(0);
+        dk.fill(0);
+        throw err;
+      }
+      return this.getStatus();
+    }
 
-        const prevVault = this.storage.getJson(STORAGE_KEYS.VAULT, undefined);
-        const prevData = this.storage.getJson(STORAGE_KEYS.DATA, undefined);
-        const prevSettings = this.storage.getJson(STORAGE_KEYS.SETTINGS, undefined);
-        try {
-          this.storage.setJson(STORAGE_KEYS.DATA, dataRecord);
-          this.storage.setJson(STORAGE_KEYS.VAULT, vaultRecord);
-          this.storage.setJson(STORAGE_KEYS.SETTINGS, { encryption_enabled: true });
-        } catch (writeErr) {
-          if (prevData === undefined) this.storage.remove(STORAGE_KEYS.DATA);
-          else this.storage.setJson(STORAGE_KEYS.DATA, prevData);
-          if (prevVault === undefined) this.storage.remove(STORAGE_KEYS.VAULT);
-          else this.storage.setJson(STORAGE_KEYS.VAULT, prevVault);
-          if (prevSettings === undefined) this.storage.remove(STORAGE_KEYS.SETTINGS);
-          else this.storage.setJson(STORAGE_KEYS.SETTINGS, prevSettings);
-          throw writeErr;
-        }
+    async enableEncryptionAsync(passphrase, kdfOptions) {
+      if (typeof passphrase !== 'string' || passphrase.length < 8) {
+        throw new Error('Password must be at least 8 characters long.');
+      }
+      const status = this.getStatus();
+      if (status.encryption_enabled || status.configured) {
+        throw new Error('Encryption is already enabled.');
+      }
+      const raw = this.storage.getJson(STORAGE_KEYS.DATA, { folders: [], todos: [] });
+      if (raw && raw.encrypted) {
+        throw new Error('Stored data is already encrypted.');
+      }
+      const payload = normalizePayload(raw);
 
+      const { ek, dk } = MLKEM512.keyGen();
+      try {
+        const vaultRecord = await this._createVaultV3RecordAsync(passphrase, ek, dk, kdfOptions);
+        const dataRecord = this._encryptPayloadV2(ek, payload);
+        this._commitVaultState(vaultRecord, dataRecord);
         this._clearKeys();
         this._vaultKeys = { ek, dk };
       } catch (err) {
@@ -420,15 +420,14 @@
 
     unlock(passphrase) {
       const vault = this.storage.getJson(STORAGE_KEYS.VAULT, null);
-      if (!vault || !vault.salt || !vault.verifier || !vault.iterations) {
+      if (!vault || !vault.salt || !vault.verifier || (!vault.argon2 && !vault.iterations)) {
         throw new Error('Encrypted vault is not configured.');
       }
 
-      if (vault.version === 2) {
+      if (vault.version === 3) {
         const keys = this._verifyAndUnwrapV2(passphrase, vault);
         this._clearKeys();
         this._vaultKeys = keys;
-        // Ensure stored data can actually be decrypted if present
         try {
           this._loadPayload();
         } catch (err) {
@@ -438,7 +437,29 @@
         return this.getStatus();
       }
 
-      // Legacy Vault v1: verify password, decrypt in memory, and migrate transparently to Vault v2
+      if (vault.version === 2) {
+        const keys = this._verifyAndUnwrapV2(passphrase, vault);
+        this._clearKeys();
+        this._vaultKeys = keys;
+        try {
+          this._loadPayload();
+        } catch (err) {
+          this._clearKeys();
+          throw err;
+        }
+        // Transparently upgrade legacy PBKDF2 Vault v2 -> Argon2id Vault v3
+        if (RCVaultCore.needsKdfUpgrade(vault)) {
+          try {
+            const vaultV3 = this._createVaultV3Record(passphrase, keys.ek, keys.dk);
+            this._commitVaultState(vaultV3, undefined);
+          } catch (_e) {
+            // Non-fatal; user remains unlocked on existing v2 vault
+          }
+        }
+        return this.getStatus();
+      }
+
+      // Legacy Vault v1: verify password, decrypt in memory, and migrate transparently to Vault v3
       const legacyKey = this._verifyVaultPassword(passphrase);
       let payload;
       try {
@@ -455,25 +476,94 @@
 
       const { ek, dk } = MLKEM512.keyGen();
       try {
-        const vaultV2 = this._createVaultV2Record(passphrase, ek, dk);
+        const vaultV3 = this._createVaultV3Record(passphrase, ek, dk);
         const dataV2 = this._encryptPayloadV2(ek, payload);
-        const prevVault = this.storage.getJson(STORAGE_KEYS.VAULT, undefined);
-        const prevData = this.storage.getJson(STORAGE_KEYS.DATA, undefined);
-        const prevSettings = this.storage.getJson(STORAGE_KEYS.SETTINGS, undefined);
-        try {
-          this.storage.setJson(STORAGE_KEYS.DATA, dataV2);
-          this.storage.setJson(STORAGE_KEYS.VAULT, vaultV2);
-          this.storage.setJson(STORAGE_KEYS.SETTINGS, { encryption_enabled: true });
-        } catch (writeErr) {
-          if (prevData === undefined) this.storage.remove(STORAGE_KEYS.DATA);
-          else this.storage.setJson(STORAGE_KEYS.DATA, prevData);
-          if (prevVault === undefined) this.storage.remove(STORAGE_KEYS.VAULT);
-          else this.storage.setJson(STORAGE_KEYS.VAULT, prevVault);
-          if (prevSettings === undefined) this.storage.remove(STORAGE_KEYS.SETTINGS);
-          else this.storage.setJson(STORAGE_KEYS.SETTINGS, prevSettings);
-          throw writeErr;
-        }
+        this._commitVaultState(vaultV3, dataV2);
+        this._clearKeys();
+        this._vaultKeys = { ek, dk };
+      } catch (err) {
+        ek.fill(0);
+        dk.fill(0);
+        throw err;
+      }
+      return this.getStatus();
+    }
 
+    async unlockAsync(passphrase, kdfOptions) {
+      const vault = this.storage.getJson(STORAGE_KEYS.VAULT, null);
+      if (!vault || !vault.salt || !vault.verifier || (!vault.argon2 && !vault.iterations)) {
+        throw new Error('Encrypted vault is not configured.');
+      }
+
+      if (vault.version === 3) {
+        const keys = await this._verifyAndUnwrapV2Async(passphrase, vault, kdfOptions);
+        this._clearKeys();
+        this._vaultKeys = keys;
+        try {
+          this._loadPayload();
+        } catch (err) {
+          this._clearKeys();
+          throw err;
+        }
+        return this.getStatus();
+      }
+
+      if (vault.version === 2) {
+        const keys = await this._verifyAndUnwrapV2Async(passphrase, vault, kdfOptions);
+        this._clearKeys();
+        this._vaultKeys = keys;
+        try {
+          this._loadPayload();
+        } catch (err) {
+          this._clearKeys();
+          throw err;
+        }
+        if (RCVaultCore.needsKdfUpgrade(vault)) {
+          try {
+            const vaultV3 = await this._createVaultV3RecordAsync(passphrase, keys.ek, keys.dk, kdfOptions);
+            this._commitVaultState(vaultV3, undefined);
+          } catch (_e) {
+            // Non-fatal
+          }
+        }
+        return this.getStatus();
+      }
+
+      // Legacy Vault v1
+      const salt = RCCrypto.b64urlDecode(vault.salt);
+      const legacyKey = await RCVaultCore.deriveKekAsync(
+        passphrase,
+        salt,
+        vault.iterations,
+        kdfOptions || { workerUrl: KDF_WORKER_URL }
+      );
+      let payload;
+      try {
+        let decryptedSentinel;
+        try {
+          decryptedSentinel = RCCrypto.decryptText(legacyKey, vault.verifier);
+        } catch {
+          throw new Error('Incorrect password.');
+        }
+        if (decryptedSentinel !== DATA_VAULT_SENTINEL) {
+          throw new Error('Incorrect password.');
+        }
+        const stored = this.storage.getJson(STORAGE_KEYS.DATA, null);
+        if (stored && stored.encrypted && stored.ciphertext) {
+          const plaintext = RCCrypto.decryptText(legacyKey, stored.ciphertext);
+          payload = normalizePayload(JSON.parse(plaintext));
+        } else {
+          payload = normalizePayload(stored);
+        }
+      } finally {
+        legacyKey.fill(0);
+      }
+
+      const { ek, dk } = MLKEM512.keyGen();
+      try {
+        const vaultV3 = await this._createVaultV3RecordAsync(passphrase, ek, dk, kdfOptions);
+        const dataV2 = this._encryptPayloadV2(ek, payload);
+        this._commitVaultState(vaultV3, dataV2);
         this._clearKeys();
         this._vaultKeys = { ek, dk };
       } catch (err) {
@@ -497,7 +587,7 @@
       const vault = this.storage.getJson(STORAGE_KEYS.VAULT, null);
       let payload;
 
-      if (vault && vault.version === 2) {
+      if (vault && (vault.version === 2 || vault.version === 3)) {
         const keys = this._verifyAndUnwrapV2(passphrase, vault);
         try {
           const stored = this.storage.getJson(STORAGE_KEYS.DATA, null);
@@ -536,6 +626,63 @@
       return this.getStatus();
     }
 
+    async disableEncryptionAsync(passphrase, kdfOptions) {
+      const status = this.getStatus();
+      if (!status.encryption_enabled && !status.configured) {
+        throw new Error('Encryption is not currently enabled.');
+      }
+      const vault = this.storage.getJson(STORAGE_KEYS.VAULT, null);
+      let payload;
+
+      if (vault && (vault.version === 2 || vault.version === 3)) {
+        const keys = await this._verifyAndUnwrapV2Async(passphrase, vault, kdfOptions);
+        try {
+          const stored = this.storage.getJson(STORAGE_KEYS.DATA, null);
+          if (stored && stored.encrypted && stored.version === 2) {
+            payload = this._decryptPayloadV2(keys.dk, stored);
+          } else {
+            payload = normalizePayload(stored);
+          }
+        } finally {
+          keys.ek.fill(0);
+          keys.dk.fill(0);
+        }
+      } else {
+        const salt = RCCrypto.b64urlDecode(vault.salt);
+        const key = await RCVaultCore.deriveKekAsync(
+          passphrase,
+          salt,
+          vault.iterations,
+          kdfOptions || { workerUrl: KDF_WORKER_URL }
+        );
+        try {
+          const decryptedSentinel = RCCrypto.decryptText(key, vault.verifier);
+          if (decryptedSentinel !== DATA_VAULT_SENTINEL) {
+            throw new Error('Incorrect password.');
+          }
+          const stored = this.storage.getJson(STORAGE_KEYS.DATA, null);
+          if (stored && stored.encrypted && stored.ciphertext) {
+            const plaintext = RCCrypto.decryptText(key, stored.ciphertext);
+            payload = normalizePayload(JSON.parse(plaintext));
+          } else {
+            payload = normalizePayload(stored);
+          }
+        } finally {
+          key.fill(0);
+        }
+      }
+
+      this._clearKeys();
+      this.storage.setJson(STORAGE_KEYS.DATA, {
+        encrypted: false,
+        folders: payload.folders,
+        todos: payload.todos
+      });
+      this.storage.remove(STORAGE_KEYS.VAULT);
+      this.storage.setJson(STORAGE_KEYS.SETTINGS, { encryption_enabled: false });
+      return this.getStatus();
+    }
+
     changePassword(currentPassphrase, newPassphrase) {
       if (typeof newPassphrase !== 'string' || newPassphrase.length < 8) {
         throw new Error('New password must be at least 8 characters long.');
@@ -547,7 +694,7 @@
       const vault = this.storage.getJson(STORAGE_KEYS.VAULT, null);
       let payload;
 
-      if (vault && vault.version === 2) {
+      if (vault && (vault.version === 2 || vault.version === 3)) {
         const currentKeys = this._verifyAndUnwrapV2(currentPassphrase, vault);
         try {
           const stored = this.storage.getJson(STORAGE_KEYS.DATA, null);
@@ -577,26 +724,73 @@
 
       const { ek, dk } = MLKEM512.keyGen();
       try {
-        const newVault = this._createVaultV2Record(newPassphrase, ek, dk);
+        const newVault = this._createVaultV3Record(newPassphrase, ek, dk);
         const newData = this._encryptPayloadV2(ek, payload);
+        this._commitVaultState(newVault, newData);
+        this._clearKeys();
+        this._vaultKeys = { ek, dk };
+      } catch (err) {
+        ek.fill(0);
+        dk.fill(0);
+        throw err;
+      }
+      return this.getStatus();
+    }
 
-        const prevVault = this.storage.getJson(STORAGE_KEYS.VAULT, undefined);
-        const prevData = this.storage.getJson(STORAGE_KEYS.DATA, undefined);
-        const prevSettings = this.storage.getJson(STORAGE_KEYS.SETTINGS, undefined);
+    async changePasswordAsync(currentPassphrase, newPassphrase, kdfOptions) {
+      if (typeof newPassphrase !== 'string' || newPassphrase.length < 8) {
+        throw new Error('New password must be at least 8 characters long.');
+      }
+      const status = this.getStatus();
+      if (!status.encryption_enabled || !status.configured) {
+        throw new Error('Encryption is not enabled.');
+      }
+      const vault = this.storage.getJson(STORAGE_KEYS.VAULT, null);
+      let payload;
+
+      if (vault && (vault.version === 2 || vault.version === 3)) {
+        const currentKeys = await this._verifyAndUnwrapV2Async(currentPassphrase, vault, kdfOptions);
         try {
-          this.storage.setJson(STORAGE_KEYS.DATA, newData);
-          this.storage.setJson(STORAGE_KEYS.VAULT, newVault);
-          this.storage.setJson(STORAGE_KEYS.SETTINGS, { encryption_enabled: true });
-        } catch (writeErr) {
-          if (prevData === undefined) this.storage.remove(STORAGE_KEYS.DATA);
-          else this.storage.setJson(STORAGE_KEYS.DATA, prevData);
-          if (prevVault === undefined) this.storage.remove(STORAGE_KEYS.VAULT);
-          else this.storage.setJson(STORAGE_KEYS.VAULT, prevVault);
-          if (prevSettings === undefined) this.storage.remove(STORAGE_KEYS.SETTINGS);
-          else this.storage.setJson(STORAGE_KEYS.SETTINGS, prevSettings);
-          throw writeErr;
+          const stored = this.storage.getJson(STORAGE_KEYS.DATA, null);
+          if (stored && stored.encrypted && stored.version === 2) {
+            payload = this._decryptPayloadV2(currentKeys.dk, stored);
+          } else {
+            payload = normalizePayload(stored);
+          }
+        } finally {
+          currentKeys.ek.fill(0);
+          currentKeys.dk.fill(0);
         }
+      } else {
+        const salt = RCCrypto.b64urlDecode(vault.salt);
+        const currentKey = await RCVaultCore.deriveKekAsync(
+          currentPassphrase,
+          salt,
+          vault.iterations,
+          kdfOptions || { workerUrl: KDF_WORKER_URL }
+        );
+        try {
+          const decryptedSentinel = RCCrypto.decryptText(currentKey, vault.verifier);
+          if (decryptedSentinel !== DATA_VAULT_SENTINEL) {
+            throw new Error('Incorrect password.');
+          }
+          const stored = this.storage.getJson(STORAGE_KEYS.DATA, null);
+          if (stored && stored.encrypted && stored.ciphertext) {
+            const plaintext = RCCrypto.decryptText(currentKey, stored.ciphertext);
+            payload = normalizePayload(JSON.parse(plaintext));
+          } else {
+            payload = normalizePayload(stored);
+          }
+        } finally {
+          currentKey.fill(0);
+        }
+      }
 
+      const { ek, dk } = MLKEM512.keyGen();
+      try {
+        const newVault = await this._createVaultV3RecordAsync(newPassphrase, ek, dk, kdfOptions);
+        const newData = this._encryptPayloadV2(ek, payload);
+        this._commitVaultState(newVault, newData);
         this._clearKeys();
         this._vaultKeys = { ek, dk };
       } catch (err) {

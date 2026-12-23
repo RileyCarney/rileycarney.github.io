@@ -14,6 +14,10 @@
   <link rel="stylesheet" href="./assets/styles.css">
 </head>
 <body class="test-tab-active">
+  <div id="app-loader" class="app-loader" data-auto-loader="500" role="status" aria-live="polite" aria-label="Loading Typist">
+    <div class="app-loader-ring"><div class="app-loader-logo"><img src="../../assets/LogoReduced.jpg" alt="" width="84" height="84" decoding="async" /></div></div>
+    <span class="app-loader-txt">Loading…</span>
+  </div>
 
   <!-- Shared SVG filter for graphite pencil stroke texture -->
   <svg class="svg-defs" width="0" height="0" aria-hidden="true" focusable="false">
@@ -138,6 +142,17 @@
                 </div>
 
                 <div id="typing-viewport" class="typing-viewport" tabindex="0"></div>
+                <textarea
+                  id="typing-mobile-input"
+                  class="typing-mobile-input"
+                  rows="1"
+                  autocomplete="off"
+                  autocorrect="off"
+                  autocapitalize="off"
+                  spellcheck="false"
+                  inputmode="text"
+                  aria-label="Typing test input"
+                ></textarea>
 
                 <div class="focus-notice" id="focus-hint">Click inside or start typing to begin test</div>
               </div>
@@ -347,8 +362,10 @@
     </div>
   </div>
 
+  <script src="../system/auth/storage-bridge.js"></script>
   <script src="../../js/loader.js"></script>
   <script src="./assets/corpus.js"></script>
+  <script src="../system/crypto/argon2id.js"></script>
   <script src="./assets/crypto.js"></script>
   <script src="./assets/engine.js"></script>
   <script src="./assets/app.js"></script>

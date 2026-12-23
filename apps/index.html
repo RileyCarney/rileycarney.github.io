@@ -25,6 +25,7 @@
   />
   <link rel="stylesheet" href="apps.css?v=ctx1" />
   <link rel="stylesheet" href="calendar/calendar.css" />
+  <link rel="stylesheet" href="system/auth/login.css" />
 </head>
 <body class="is-apps-loading">
   <a href="#apps-grid" class="skip-link">Skip to applications</a>
@@ -116,13 +117,17 @@
     >
       <span class="desktop-icon-art" aria-hidden="true">
         <svg viewBox="0 0 16 16" width="32" height="32" shape-rendering="crispEdges">
-          <rect x="1" y="1" width="14" height="14" fill="var(--d-text)" />
-          <rect x="2" y="2" width="12" height="12" fill="var(--d-surface)" />
-          <rect x="3" y="9" width="2" height="4" fill="var(--d-accent)" />
-          <rect x="6" y="6" width="2" height="7" fill="var(--d-accent2)" />
-          <rect x="9" y="4" width="2" height="9" fill="var(--d-accent)" />
-          <rect x="12" y="7" width="1" height="6" fill="var(--d-text)" />
-          <rect x="3" y="12" width="10" height="1" fill="var(--d-border)" />
+          <rect x="5" y="1" width="6" height="14" fill="var(--d-text)" />
+          <rect x="3" y="2" width="10" height="12" fill="var(--d-text)" />
+          <rect x="2" y="3" width="12" height="10" fill="var(--d-text)" />
+          <rect x="1" y="5" width="14" height="6" fill="var(--d-text)" />
+          <rect x="5" y="2" width="6" height="12" fill="var(--d-surface)" />
+          <rect x="3" y="3" width="10" height="10" fill="var(--d-surface)" />
+          <rect x="2" y="5" width="12" height="6" fill="var(--d-surface)" />
+          <rect x="7" y="4" width="2" height="2" fill="var(--d-accent)" />
+          <rect x="6" y="7" width="3" height="1" fill="var(--d-accent)" />
+          <rect x="7" y="8" width="2" height="3" fill="var(--d-accent)" />
+          <rect x="6" y="11" width="4" height="1" fill="var(--d-accent)" />
         </svg>
       </span>
       <span class="desktop-icon-label">Statistics</span>
@@ -131,21 +136,25 @@
       id="desktop-icon-app-manager"
       class="desktop-icon"
       type="button"
-      title="Open App Manager"
-      aria-label="Open App Manager"
+      title="Open Manager"
+      aria-label="Open Manager"
     >
       <span class="desktop-icon-art" aria-hidden="true">
         <svg viewBox="0 0 16 16" width="32" height="32" shape-rendering="crispEdges">
-          <rect x="2" y="5" width="12" height="9" fill="var(--d-text)" />
-          <rect x="3" y="6" width="10" height="7" fill="var(--d-surface)" />
-          <rect x="2" y="4" width="12" height="2" fill="var(--d-accent)" />
-          <rect x="7" y="1" width="2" height="5" fill="var(--d-accent2)" />
-          <rect x="5" y="4" width="6" height="1" fill="var(--d-accent2)" />
-          <rect x="6" y="8" width="4" height="3" fill="var(--d-accent)" />
-          <rect x="7" y="9" width="2" height="1" fill="var(--d-surface)" />
+          <rect x="0" y="1" width="16" height="14" fill="var(--d-text)" />
+          <rect x="1" y="2" width="14" height="2" fill="var(--d-accent)" />
+          <rect x="13" y="2" width="1" height="1" fill="var(--d-surface)" />
+          <rect x="1" y="4" width="14" height="9" fill="var(--d-surface)" />
+          <rect x="1" y="13" width="14" height="1" fill="var(--d-surface2)" />
+          <rect x="3" y="5" width="2" height="2" fill="var(--d-accent)" />
+          <rect x="7" y="5" width="2" height="2" fill="var(--d-accent2)" />
+          <rect x="11" y="5" width="2" height="2" fill="var(--d-border)" />
+          <rect x="3" y="9" width="2" height="2" fill="var(--d-border)" />
+          <rect x="7" y="9" width="2" height="2" fill="var(--d-accent)" />
+          <rect x="11" y="9" width="2" height="2" fill="var(--d-accent2)" />
         </svg>
       </span>
-      <span class="desktop-icon-label">App Manager</span>
+      <span class="desktop-icon-label">Manager</span>
     </button>
   </div>
   <div id="desktop-app-icons" class="desktop-icons desktop-icons-bottom-right" aria-label="Desktop Applications"></div>
@@ -197,7 +206,7 @@
               </button>
               <div id="menu-file" class="menu-dropdown" role="menu" hidden>
                 <button type="button" class="menu-action" role="menuitem" data-action="rescan-fresh">Force Refresh</button>
-                <button type="button" class="menu-action" role="menuitem" data-action="open-app-manager">App Manager...</button>
+                <button type="button" class="menu-action" role="menuitem" data-action="open-app-manager">Manager...</button>
                 <div class="menu-submenu-wrap">
                   <button
                     type="button"
@@ -587,9 +596,13 @@
         </button>
         <div id="mobile-settings-menu" class="menu-dropdown mobile-settings-menu" role="menu" hidden>
           <button type="button" class="menu-action" role="menuitem" data-action="rescan-fresh">Force Refresh</button>
-          <button type="button" class="menu-action" role="menuitem" data-action="open-app-manager">App Manager</button>
+          <button type="button" class="menu-action" role="menuitem" data-action="open-app-manager">Manager</button>
           <button type="button" class="menu-action" role="menuitem" data-action="toggle-palette">Styles</button>
           <button type="button" class="menu-action" role="menuitem" data-action="toggle-about">About</button>
+          <hr class="menu-sep" />
+          <button type="button" id="mobile-auth-signin" class="menu-action" role="menuitem">Sign In...</button>
+          <button type="button" id="mobile-auth-lock" class="menu-action" role="menuitem" hidden>Lock Session</button>
+          <button type="button" id="mobile-auth-logout" class="menu-action" role="menuitem" hidden>Sign Out</button>
           <hr class="menu-sep" />
           <a class="menu-action" role="menuitem" href="../">Exit</a>
         </div>
@@ -621,7 +634,7 @@
         </svg>
       </button>
       <div id="taskbar-shell-menu" class="menu-dropdown taskbar-shell-menu" role="menu" hidden>
-        <button type="button" id="taskbar-open-app-manager" class="menu-action" role="menuitem">App Manager</button>
+        <button type="button" id="taskbar-open-app-manager" class="menu-action" role="menuitem">Manager</button>
         <div id="left-apps-launcher" class="menu-submenu-wrap left-apps-launcher">
           <button
             type="button"
@@ -638,6 +651,12 @@
           <div id="left-apps-groups" class="menu-dropdown menu-submenu left-apps-groups" role="menu" aria-label="Application groupings" hidden></div>
         </div>
         <button type="button" id="taskbar-open-shell" class="menu-action" role="menuitem">Shell</button>
+        <hr class="menu-sep" />
+        <div id="taskbar-auth-status" class="menu-empty mono">Guest</div>
+        <button type="button" id="taskbar-auth-signin" class="menu-action" role="menuitem">Sign In...</button>
+        <button type="button" id="taskbar-auth-chpw" class="menu-action" role="menuitem" hidden>Change Password...</button>
+        <button type="button" id="taskbar-auth-lock" class="menu-action" role="menuitem" hidden>Lock</button>
+        <button type="button" id="taskbar-auth-logout" class="menu-action" role="menuitem" hidden>Sign Out</button>
         <hr class="menu-sep" />
         <a class="menu-action" role="menuitem" href="../">Exit</a>
       </div>
@@ -690,6 +709,8 @@
     <button type="button" id="context-action-close-all" class="menu-action" role="menuitem" hidden>Close All</button>
     <button type="button" id="context-action-open" class="menu-action" role="menuitem" hidden>Open</button>
     <button type="button" id="context-action-rename" class="menu-action" role="menuitem" hidden>Rename</button>
+    <button type="button" id="context-action-add-icon" class="menu-action" role="menuitem" hidden>Add Icon</button>
+    <button type="button" id="context-action-remove-icon" class="menu-action" role="menuitem" hidden>Remove Icon</button>
     <hr id="context-app-sep" class="menu-sep" hidden />
     <div id="context-sort-wrap" class="menu-submenu-wrap">
       <button
@@ -850,14 +871,15 @@
               <p>JavaScript is disabled, so live <code>./apps/</code> directory discovery cannot execute. Direct links to known applications:</p>
               <ul>
                 <li><a href="./calendar/">Calendar (./calendar/)</a></li>
-                <li><a href="./dashboard-design/100_dashboard_designs.html">Dashboard Design (./dashboard-design/100_dashboard_designs.html)</a></li>
-                <li><a href="./general-design/general_designs.html">General Design (./general-design/general_designs.html)</a></li>
-                <li><a href="./icon-design/100_icon_designs.html">Icon Design (./icon-design/100_icon_designs.html)</a></li>
+                <li><a href="./dashboard-design/index.html">Dashboard Design (./dashboard-design/index.html)</a></li>
+                <li><a href="./general-design/index.html">General Design (./general-design/index.html)</a></li>
+                <li><a href="./icon-design/index.html">Icon Design (./icon-design/index.html)</a></li>
                 <li><a href="./har-analyzer/">.har Analyzer (./har-analyzer/)</a></li>
                 <li><a href="./rc-travel/">Travel Planner (./rc-travel/)</a></li>
                 <li><a href="./rc-typing/">Typist (WPM) (./rc-typing/)</a></li>
+                <li><a href="./solitaire/">Solitaire (./solitaire/)</a></li>
                 <li><a href="./to-do-list/">To do (./to-do-list/)</a></li>
-                <li><a href="./website-design/100_website_designs.html">Website Design (./website-design/100_website_designs.html)</a></li>
+                <li><a href="./website-design/index.html">Website Design (./website-design/index.html)</a></li>
               </ul>
               <p><a href="../">&larr; Return to carn.si</a></p>
             </div>
@@ -867,12 +889,15 @@
     </div>
   </noscript>
 
-  <script src="../js/loader.js" defer></script>
-  <script src="app-store.js" defer></script>
-  <script src="app-loader.js" defer></script>
-  <script src="system/app-manager/app-manager.js" defer></script>
-  <script src="apps.js" defer></script>
-  <script src="calendar/calendar-data.js"></script>
-<script src="ui-extras.js"></script>
+  <script src="system/crypto/rccrypto.js" defer></script>
+  <script src="system/crypto/mlkem512.js" defer></script>
+  <script src="system/crypto/argon2id.js" defer></script>
+  <script src="system/crypto/vault-core.js" defer></script>
+  <script src="system/auth/protected-apps.js" defer></script>
+  <script src="system/auth/secure-storage.js" defer></script>
+  <script src="system/auth/profiles.js" defer></script>
+  <script src="system/auth/session.js" defer></script>
+  <script src="system/auth/login-ui.js" defer></script>
+  <script src="system/auth/boot.js" defer></script>
 </body>
 </html>
