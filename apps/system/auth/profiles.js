@@ -412,6 +412,24 @@
     return { deleted: true, userId: userId };
   }
 
+  async function removeProfile(username, storageCleanupFn, opts) {
+    const options = opts || {};
+    const reg = readRegistry(options.rawStorage);
+    const key = normalizeUsername(username);
+    const rec = reg.profiles[key];
+    if (!rec) {
+      throw new Error('Profile not found.');
+    }
+    const userId = rec.userId;
+    if (typeof storageCleanupFn === 'function') {
+      await storageCleanupFn(userId);
+    }
+    const latestReg = readRegistry(options.rawStorage);
+    delete latestReg.profiles[key];
+    writeRegistry(latestReg, options.rawStorage);
+    return { deleted: true, userId: userId };
+  }
+
   // Export encrypted profile bundle (.profile) — zero plaintext leaves the browser.
   async function exportProfileBundle(params) {
     const p = params || {};
@@ -594,6 +612,7 @@
     updateLastExportAt,
     changePassword,
     deleteProfile,
+    removeProfile,
     exportProfileBundle,
     importProfileBundle
   };
