@@ -19,6 +19,7 @@ APPS.EXE presents a catalog of standalone browser-based utilities and interactiv
 - [`general-design/`](https://carn.si/apps/general-design/) — Interactive explorer of design styles across many disciplines, each exportable as a `SKILL.md`.
 - [`icon-design/`](https://carn.si/apps/icon-design/) — Interactive explorer of 200 icon design styles across 16 subjects/topics with Desktop & Mobile showcases, each paired with a `SKILL.md` for AI agents.
 - [`paint/`](https://carn.si/apps/paint/) — Client-side layered paint and image editor with brush, shapes, fill, text, 4K cap, `.paint.json` projects, and PNG/JPG/WebP export.
+- [`pinball/`](https://carn.si/apps/pinball/) — Old-school pinball with a Space Cadet-style layout, flippers, bumpers, missions, and three selectable tables.
 - [`har-analyzer/`](https://carn.si/apps/har-analyzer/) — Client-side HTTP Archive (`.har`) inspector, issue detector, and configurable sanitizer.
 - [`rc-travel/`](https://carn.si/apps/rc-travel/) — Offline-capable travel planning and map organizer for the US, Canada, and Mexico.
 - [`rc-typing/`](https://carn.si/apps/rc-typing/) — Typing practice app with WPM tracking, encrypted local vaults, and verifiable `.json` certificates.

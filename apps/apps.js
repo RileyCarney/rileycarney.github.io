@@ -29,6 +29,7 @@
     'general-design': 'General Design',
     'icon-design': 'Icon Design',
     'paint': 'Paint',
+    'pinball': 'Pinball',
     'har-analyzer': '.har Analyzer',
     'rc-travel': 'Travel Planner',
     'rc-typing': 'Typist (WPM)',
@@ -45,6 +46,7 @@
     'general-design': 'A .HTML displaying design styles across many disciplines, with each having their own SKILL.md file.',
     'icon-design': 'A .HTML displaying 200 icon design styles across subjects and topics, with each having their own SKILL.md file.',
     'paint': 'A client-side layered paint app for drawing and editing PNG, JPG, WebP, GIF, BMP, AVIF, and SVG images with .paint.json project saving.',
+    'pinball': 'Old-school pinball with a Space Cadet-style layout, flippers, bumpers, missions, and three selectable tables.',
     'har-analyzer': 'An application that takes an imported .har file and displays it neatly within an .HTML form.',
     'rc-travel': 'An organizational tool for travel planning.',
     'rc-typing': 'An application where users can practice their typing and encrypt documents.',
@@ -61,6 +63,7 @@
     'general-design': ['AI', 'UI', 'skill.md'],
     'icon-design': ['AI', 'UI', 'skill.md'],
     'paint': ['Application', 'Design'],
+    'pinball': ['Application', 'Game'],
     'har-analyzer': ['Data Science', 'IT'],
     'rc-travel': ['Application', 'Organization'],
     'rc-typing': ['Application'],
@@ -80,6 +83,7 @@
     { slug: 'general-design', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'icon-design', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'paint', entry: 'index.html', source: 'FALLBACK' },
+    { slug: 'pinball', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'har-analyzer', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'rc-travel', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'rc-typing', entry: 'index.html', source: 'FALLBACK' },
@@ -2620,6 +2624,17 @@
         svg.appendChild(createSvgEl('rect', { x: 2, y: 10, width: 2, height: 2, fill: 'var(--d-text)' }));
         svg.appendChild(createSvgEl('rect', { x: 5, y: 10, width: 6, height: 2, fill: 'var(--d-accent)' }));
         svg.appendChild(createSvgEl('rect', { x: 12, y: 10, width: 2, height: 2, fill: 'var(--d-text)' }));
+        break;
+      case 'pinball':
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 1, width: 12, height: 14, fill: 'var(--d-border)' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 2, width: 10, height: 12, fill: '#12142b' }));
+        svg.appendChild(createSvgEl('rect', { x: 7, y: 4, width: 2, height: 2, fill: '#eef2ff' }));
+        svg.appendChild(createSvgEl('rect', { x: 5, y: 7, width: 1, height: 1, fill: '#ffdf73' }));
+        svg.appendChild(createSvgEl('rect', { x: 10, y: 7, width: 1, height: 1, fill: '#ffdf73' }));
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 10, width: 3, height: 1, fill: 'var(--d-accent)' }));
+        svg.appendChild(createSvgEl('rect', { x: 9, y: 10, width: 3, height: 1, fill: 'var(--d-accent)' }));
+        svg.appendChild(createSvgEl('rect', { x: 6, y: 11, width: 1, height: 1, fill: 'var(--d-accent)' }));
+        svg.appendChild(createSvgEl('rect', { x: 9, y: 11, width: 1, height: 1, fill: 'var(--d-accent)' }));
         break;
       case 'solitaire':
         svg.appendChild(createSvgEl('rect', { x: 2, y: 1, width: 12, height: 14, fill: 'var(--d-border)' }));
@@ -6594,6 +6609,9 @@
     'apps/har-analyzer/sanitize.js',
     'apps/har-analyzer/sitemap.xml',
     'apps/har-analyzer/style.css',
+    'apps/pinball/index.html',
+    'apps/pinball/llms.txt',
+    'apps/pinball/sitemap.xml',
     'apps/rc-travel/index.html',
     'apps/rc-travel/llms.txt',
     'apps/rc-travel/sitemap.xml',

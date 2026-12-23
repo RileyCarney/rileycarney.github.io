@@ -33,6 +33,10 @@
     <lastmod>2026-12-22</lastmod>
   </sitemap>
   <sitemap>
+    <loc>https://carn.si/apps/pinball/sitemap.xml</loc>
+    <lastmod>2026-12-22</lastmod>
+  </sitemap>
+  <sitemap>
     <loc>https://carn.si/apps/har-analyzer/sitemap.xml</loc>
     <lastmod>2026-12-13</lastmod>
   </sitemap>
