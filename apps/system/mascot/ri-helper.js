@@ -10,7 +10,6 @@
   'use strict';
 
   var panel = null;
-  var appsSubmenu = null;
   var confirmCloseRow = null;
   var modeSelect = null;
   var riCanvas = null;
@@ -102,20 +101,6 @@
     });
   }
 
-  function openWithChoreography(slug) {
-    var bridge = root.RCRiBridge;
-    var director = root.RCRiDirector;
-    var icon = document.querySelector('[data-app-slug="' + slug + '"], #desktop-icon-' + slug);
-    close();
-    if (director && icon) {
-      director.pointAtElement(icon, 500, function () {
-        if (bridge) bridge.openApp(slug);
-      });
-    } else if (bridge) {
-      bridge.openApp(slug);
-    }
-  }
-
   function makeMenuBtn(label, onClick, extraClass) {
     var btn = document.createElement('button');
     btn.type = 'button';
@@ -124,25 +109,6 @@
     btn.textContent = label;
     btn.addEventListener('click', onClick);
     return btn;
-  }
-
-  function rebuildAppsSubmenu() {
-    if (!appsSubmenu) return;
-    appsSubmenu.textContent = '';
-    var bridge = root.RCRiBridge;
-    var apps = bridge ? bridge.listApps() : [];
-    if (!apps.length) {
-      var empty = document.createElement('div');
-      empty.className = 'ri-menu-empty';
-      empty.textContent = 'No apps discovered yet.';
-      appsSubmenu.appendChild(empty);
-      return;
-    }
-    apps.forEach(function (a) {
-      appsSubmenu.appendChild(makeMenuBtn(a.title || a.slug, function () {
-        openWithChoreography(a.slug);
-      }, 'ri-menu-subitem'));
-    });
   }
 
   function ensureUI() {
@@ -179,20 +145,6 @@
 
     var list = document.createElement('div');
     list.className = 'ri-menu-list';
-
-    var appsToggle = makeMenuBtn('Open App ▸', function () {
-      var willShow = appsSubmenu.hidden;
-      if (willShow) rebuildAppsSubmenu();
-      appsSubmenu.hidden = !willShow;
-      appsToggle.textContent = willShow ? 'Open App ▾' : 'Open App ▸';
-    });
-
-    appsSubmenu = document.createElement('div');
-    appsSubmenu.className = 'ri-menu-submenu';
-    appsSubmenu.hidden = true;
-
-    list.appendChild(appsToggle);
-    list.appendChild(appsSubmenu);
 
     list.appendChild(makeMenuBtn('Climb now', function () {
       if (root.RCRiDirector) root.RCRiDirector.triggerClimbNow();
