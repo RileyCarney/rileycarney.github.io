@@ -26,7 +26,7 @@
   <link rel="stylesheet" href="apps.css?v=ctx2" />
   <link rel="stylesheet" href="calendar/calendar.css" />
   <link rel="stylesheet" href="system/auth/login.css?v=35" />
-  <link rel="stylesheet" href="system/mascot/ri.css?v=23" />
+  <link rel="stylesheet" href="system/mascot/ri.css?v=28" />
 </head>
 <body class="is-apps-loading">
   <a href="#apps-grid" class="skip-link">Skip to applications</a>
@@ -803,6 +803,14 @@
               <span>Show mascot</span>
             </label>
           </section>
+          <section class="retro-inset settings-section" aria-label="NPC permissions">
+            <strong class="settings-section-title">NPC Permissions (Memory)</strong>
+            <div class="settings-row">
+              <button id="settings-memory-enable-all" class="retro-btn retro-btn-sm" type="button">Enable all</button>
+              <button id="settings-memory-disable-all" class="retro-btn retro-btn-sm" type="button">Disable all</button>
+            </div>
+            <div id="settings-memory-perms" class="settings-memory-perms" aria-label="Memory data source permissions"></div>
+          </section>
         </div>
       </div>
     </div>
@@ -954,9 +962,13 @@
   <script src="system/mascot/ri-bridge.js?v=11" defer></script>
   <script src="system/mascot/ri-nuggets.js?v=1" defer></script>
   <script src="system/mascot/ri-nugget-chat.js?v=1" defer></script>
-  <script src="system/mascot/ri-dogs.js?v=7" defer></script>
-  <script src="system/mascot/ri-director.js?v=47" defer></script>
-  <script src="system/mascot/ri-helper.js?v=34" defer></script>
+  <script src="system/mascot/ri-dogs.js?v=8" defer></script>
+  <script src="system/mascot/memory-data.js?v=2" defer></script>
+  <script src="system/mascot/memory-insights.js?v=1" defer></script>
+  <script src="system/mascot/ri-memory.js?v=7" defer></script>
+  <script src="system/mascot/ri-memory-chat.js?v=2" defer></script>
+  <script src="system/mascot/ri-director.js?v=57" defer></script>
+  <script src="system/mascot/ri-helper.js?v=36" defer></script>
   <script src="system/achievements/achievements.js?v=1" defer></script>
   <script src="system/auth/boot.js?v=32" defer></script>
 </body>

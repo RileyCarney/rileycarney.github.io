@@ -19,6 +19,13 @@
   var climbMod = root.RCRiClimb;
   var dogsMod = root.RCRiDogs;
   var dogsState = dogsMod ? dogsMod.createState() : null;
+  var memoryMod = root.RCRiMemory;
+  var memoryState = memoryMod ? memoryMod.createState() : null;
+  var memoryHitbox = null;
+  var memoryDrag = null; // { mode: 'drag'|'float', pointerId, offX, offY, vx, vy, lastX, lastY, lastT, moved }
+  var suppressNextMemoryClick = false;
+  var memoryEncounterCooldown = 45;
+  var memoryPetCooldown = 0;
 
   var desktopCanvas = null;
   var desktopCtx = null;
@@ -153,6 +160,10 @@
       if (root.RCRiNuggetChat && typeof root.RCRiNuggetChat.hide === 'function') {
         root.RCRiNuggetChat.hide();
       }
+      if (root.RCRiMemoryChat && typeof root.RCRiMemoryChat.clearSession === 'function') {
+        root.RCRiMemoryChat.clearSession();
+      }
+      syncMemoryHitbox(1, false);
       pendingAction = null;
       karaokeSession = null;
       karaokeFadeOut = null;
@@ -202,6 +213,16 @@
     );
   }
 
+  function isFetchActive() {
+    if (!dogsState) return false;
+    if (dogsState.fetch) return true;
+    if (dogsMod && typeof dogsMod.getFetchRiHint === 'function') {
+      var hint = dogsMod.getFetchRiHint(dogsState);
+      if (hint && hint.active) return true;
+    }
+    return false;
+  }
+
   function canStartClimb() {
     if (document.hidden) return false;
     if (render && render.prefersReducedMotion()) return false;
@@ -209,6 +230,7 @@
     if (isUserTyping()) return false;
     if (isNuggetOpen()) return false;
     if (isInAnimation()) return false;
+    if (isFetchActive()) return false;
     return true;
   }
 
@@ -248,6 +270,136 @@
     });
     hitbox.addEventListener('pointerdown', startRagdollPointerDown);
     document.body.appendChild(hitbox);
+
+    if (memoryMod && !memoryHitbox) {
+      memoryHitbox = document.createElement('button');
+      memoryHitbox.id = 'ri-memory-hitbox';
+      memoryHitbox.className = 'ri-memory-hitbox';
+      memoryHitbox.type = 'button';
+      memoryHitbox.hidden = true;
+      memoryHitbox.setAttribute('aria-label', 'Talk to Memory');
+      memoryHitbox.title = 'Click to talk • Drag to float';
+      memoryHitbox.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        if (suppressNextMemoryClick) {
+          suppressNextMemoryClick = false;
+          return;
+        }
+        if (document.body.classList.contains('rc-auth-screen-open')) return;
+        if (root.RCRiMemoryChat && typeof root.RCRiMemoryChat.open === 'function') {
+          if (root.RCRiMemoryChat.isOpen()) {
+            root.RCRiMemoryChat.hide();
+          } else {
+            root.RCRiMemoryChat.open(memoryHitbox);
+          }
+        }
+      });
+      function beginMemoryDrag(ev) {
+        if (ev.button !== 0 && ev.pointerType === 'mouse') return false;
+        if (document.body.classList.contains('rc-auth-screen-open')) return false;
+        if (!memoryMod || !memoryState || currentMode === 'off') return false;
+        suppressNextMemoryClick = false;
+        memoryMod.interrupt(memoryState);
+        if (root.RCRiMemoryChat && typeof root.RCRiMemoryChat.hide === 'function') {
+          root.RCRiMemoryChat.hide();
+        }
+        memoryDrag = {
+          mode: 'drag',
+          pointerId: ev.pointerId,
+          offX: ev.clientX - memoryState.x,
+          offY: ev.clientY - memoryState.y,
+          vx: 0,
+          vy: 0,
+          lastX: ev.clientX,
+          lastY: ev.clientY,
+          lastT: Date.now(),
+          moved: false
+        };
+        if (memoryHitbox) {
+          memoryHitbox.classList.add('is-dragging');
+          try { if (memoryHitbox.setPointerCapture) memoryHitbox.setPointerCapture(ev.pointerId); } catch (_e) {}
+        }
+        ev.stopPropagation();
+        ev.preventDefault();
+        return true;
+      }
+      memoryHitbox.addEventListener('pointerdown', beginMemoryDrag);
+      // Capture-phase fallback so Memory can ALWAYS be regrabbed mid-air even if a desktop wrapper sits above the hitbox
+      document.addEventListener('pointerdown', function (ev) {
+        if (memoryDrag && memoryDrag.mode === 'drag') return;
+        if (ev.button !== 0 && ev.pointerType === 'mouse') return;
+        if (ev.target === memoryHitbox) return;
+        if (!memoryMod || !memoryState || currentMode === 'off') return;
+        if (ev.target && ev.target.closest && ev.target.closest('button, a, input, select, textarea, .retro-win, .retro-win-frame, .desktop-icon, .ri-helper, .ri-memory-bubble, .retro-taskbar')) {
+          return;
+        }
+        var scale = render ? render.getScale() : 3;
+        var b = memoryMod.getBounds(memoryState, scale);
+        var pad = 8;
+        if (ev.clientX >= b.left - pad && ev.clientX <= b.left + b.width + pad &&
+            ev.clientY >= b.top - pad && ev.clientY <= b.top + b.height + pad) {
+          beginMemoryDrag(ev);
+        }
+      }, true);
+      root.addEventListener('pointermove', function (ev) {
+        if (!memoryDrag || memoryDrag.mode !== 'drag' || ev.pointerId !== memoryDrag.pointerId) return;
+        if (!memoryState || !memoryMod) return;
+        var now = Date.now();
+        var dtMs = Math.max(8, now - memoryDrag.lastT);
+        var scale = render ? render.getScale() : 3;
+        var sw = memoryMod.WIDTH * scale;
+        var sh = memoryMod.HEIGHT * scale;
+        var vw = root.innerWidth || 1024;
+        var floorY = getFloorY();
+        var nx = Math.max(4, Math.min(vw - sw - 4, ev.clientX - memoryDrag.offX));
+        var ny = Math.max(4, Math.min(floorY, ev.clientY - memoryDrag.offY));
+        memoryDrag.vx = Math.max(-420, Math.min(420, ((ev.clientX - memoryDrag.lastX) / dtMs) * 1000));
+        memoryDrag.vy = Math.max(-280, Math.min(180, ((ev.clientY - memoryDrag.lastY) / dtMs) * 1000));
+        if (Math.abs(nx - memoryState.x) > 2 || Math.abs(ny - memoryState.y) > 2) {
+          memoryDrag.moved = true;
+        }
+        memoryState.x = nx;
+        memoryState.y = ny;
+        memoryDrag.lastX = ev.clientX;
+        memoryDrag.lastY = ev.clientY;
+        memoryDrag.lastT = now;
+      });
+      root.addEventListener('pointerup', function (ev) {
+        if (!memoryDrag || memoryDrag.mode !== 'drag' || ev.pointerId !== memoryDrag.pointerId) return;
+        if (memoryHitbox) {
+          memoryHitbox.classList.remove('is-dragging');
+          try { if (memoryHitbox.releasePointerCapture) memoryHitbox.releasePointerCapture(ev.pointerId); } catch (_e) {}
+        }
+        if (memoryDrag.moved) {
+          suppressNextMemoryClick = true;
+        }
+        var floorY = getFloorY();
+        if (memoryState && memoryState.y < floorY - 2) {
+          memoryDrag.mode = 'float';
+          // Gentle toss — cap upward/downward speed so she drifts softly
+          memoryDrag.vx = Math.max(-220, Math.min(220, memoryDrag.vx * 0.55));
+          memoryDrag.vy = Math.max(-140, Math.min(40, memoryDrag.vy * 0.35));
+        } else {
+          memoryDrag = null;
+        }
+      });
+      document.body.appendChild(memoryHitbox);
+
+      if (root.RCRiMemoryChat && typeof root.RCRiMemoryChat.setStateListener === 'function') {
+        root.RCRiMemoryChat.setStateListener(function (st) {
+          if (!memoryMod || !memoryState || !st) return;
+          memoryMod.setTalking(memoryState, Boolean(st.talking));
+          memoryMod.setThinking(memoryState, Boolean(st.thinking));
+          if (st.presenting) memoryMod.setPresenting(memoryState, 2200);
+        });
+      }
+
+      root.addEventListener('pagehide', function () {
+        if (root.RCRiMemoryChat && typeof root.RCRiMemoryChat.clearSession === 'function') {
+          root.RCRiMemoryChat.clearSession();
+        }
+      });
+    }
 
     // Fallback: start dragging Ri even when a transparent desktop wrapper sits above .ri-hitbox
     // Use capture phase so desktop marquee/selection never triggers underneath Ri.
@@ -571,9 +723,10 @@
       clearDesktopCanvas();
       var rmSpin = hasSpinnerHead();
       if (dogsMod && dogsState) {
-        dogsMod.step(dogsState, { x: roamX, y: roamY, floorY: roamY, sw: sw, vw: vw, scale: scale, isClimbing: false }, 0);
+        dogsMod.step(dogsState, { x: roamX, y: roamY, floorY: roamY, sw: sw, vw: vw, scale: scale, isClimbing: false, npc: buildNpcContext(scale) }, 0);
         dogsMod.draw(desktopCtx, dogsState, scale, { isClimbing: false });
       }
+      stepAndDrawMemory(roamX, roamY, scale, sw, false, 0, true);
       render.drawFrame(
         desktopCtx,
         sprites.ANIMATIONS.idle[0],
@@ -827,8 +980,123 @@
     syncHitbox(ragdollState.x, ragdollState.y, scale, true);
   }
 
+  function syncMemoryHitbox(scale, visible) {
+    if (!memoryHitbox || !memoryMod || !memoryState) return;
+    if (!visible || currentMode === 'off' || document.body.classList.contains('rc-auth-screen-open')) {
+      memoryHitbox.hidden = true;
+      return;
+    }
+    var b = memoryMod.getBounds(memoryState, scale);
+    memoryHitbox.hidden = false;
+    memoryHitbox.style.left = b.left + 'px';
+    memoryHitbox.style.top = b.top + 'px';
+    memoryHitbox.style.width = b.width + 'px';
+    memoryHitbox.style.height = b.height + 'px';
+  }
+
+  function buildNpcContext(scale) {
+    if (!memoryMod || !memoryState || currentMode === 'off' || document.body.classList.contains('rc-auth-screen-open')) {
+      return { active: false };
+    }
+    var b = memoryMod.getBounds(memoryState, scale);
+    return {
+      active: true,
+      x: b.left + b.width / 2,
+      floorY: getFloorY(),
+      w: b.width,
+      h: b.height,
+      mode: memoryState.mode,
+      talking: Boolean(memoryState.talking),
+      thinking: Boolean(memoryState.thinking),
+      atDesk: memoryState.mode === 'work'
+    };
+  }
+
+  function stepAndDrawMemory(riX, riY, scale, sw, isClimbing, dt, reduced) {
+    if (!memoryMod || !memoryState || currentMode === 'off') {
+      syncMemoryHitbox(scale, false);
+      return;
+    }
+    if (document.body.classList.contains('rc-auth-screen-open')) {
+      if (root.RCRiMemoryChat && root.RCRiMemoryChat.isOpen && root.RCRiMemoryChat.isOpen()) {
+        root.RCRiMemoryChat.clearSession();
+      }
+      syncMemoryHitbox(scale, false);
+      return;
+    }
+    var vw = root.innerWidth || 1024;
+    var floorY = getFloorY();
+    var isFloating = Boolean(memoryDrag);
+
+    // Gentle float-down physics after tossing Memory (no heavy free fall)
+    if (memoryDrag && memoryDrag.mode === 'float') {
+      var safeDt = Math.max(0, Math.min(0.08, dt || 0.016));
+      var swMem = memoryMod.WIDTH * scale;
+      // Soft feather-like gravity + strong air drag + gentle side drift
+      memoryDrag.vy = Math.min(82, memoryDrag.vy + 155 * safeDt);
+      memoryDrag.vx *= Math.pow(0.28, safeDt);
+      memoryState.x = Math.max(4, Math.min(vw - swMem - 4, memoryState.x + (memoryDrag.vx + Math.sin(memoryState.t * 3.5) * 18) * safeDt));
+      memoryState.y += memoryDrag.vy * safeDt;
+      if (memoryState.y >= floorY) {
+        memoryState.y = floorY;
+        memoryDrag = null;
+        isFloating = false;
+      }
+    }
+
+    var dogsSnap = (dogsState && Array.isArray(dogsState.dogs))
+      ? dogsState.dogs.map(function (d) { return { x: d.x, w: (dogsMod ? dogsMod.WIDTH : 18) * scale, action: d.action }; })
+      : [];
+
+    memoryMod.step(memoryState, {
+      floorY: floorY,
+      vw: vw,
+      scale: scale,
+      reducedMotion: Boolean(reduced),
+      ri: {
+        x: riX,
+        w: sw,
+        active: true,
+        climbing: Boolean(isClimbing),
+        chatting: false
+      },
+      dogs: dogsSnap
+    }, dt, { floating: isFloating });
+
+    // Dog visit -> Memory pets the dog
+    if (memoryPetCooldown > 0) memoryPetCooldown = Math.max(0, memoryPetCooldown - dt);
+    if (dogsMod && dogsState && typeof dogsMod.getNpcVisit === 'function' && memoryPetCooldown <= 0) {
+      var visit = dogsMod.getNpcVisit(dogsState);
+      if (visit && visit.active && memoryState.mode !== 'work' && !memoryState.talking) {
+        memoryMod.setPetted(memoryState, 1100);
+        memoryPetCooldown = 6.0;
+      }
+    }
+
+    // Ri tossed near Memory -> surprised face
+    if (ragdollState && ragdollState.mode === 'fall' && Math.abs(ragdollState.x - memoryState.x) < sw * 1.4) {
+      memoryMod.setSurprised(memoryState, 800);
+    }
+
+    // Occasional friendly wave encounter when near each other
+    if (memoryEncounterCooldown > 0) memoryEncounterCooldown -= dt;
+    if (!isClimbing && !ragdollState && !memoryState.talking && memoryState.mode !== 'work' && memoryEncounterCooldown <= 0) {
+      if (Math.abs(riX - memoryState.x) < sw * 2.2) {
+        memoryMod.setWaving(memoryState, 1800);
+        memoryEncounterCooldown = 55;
+      }
+    }
+
+    memoryMod.draw(desktopCtx, memoryState, scale, { skipShadow: true });
+    syncMemoryHitbox(scale, true);
+  }
+
   function drawDogs(x, y, scale, sw, isClimbing, dt, canFetch) {
     if (!dogsMod || !dogsState || currentMode === 'off') return;
+    // Draw Memory's ground shadow BEFORE dogs so it never overlaps on top of the dogs
+    if (memoryMod && memoryState && typeof memoryMod.drawShadow === 'function' && !document.body.classList.contains('rc-auth-screen-open')) {
+      memoryMod.drawShadow(desktopCtx, memoryState, scale);
+    }
     dogsMod.step(dogsState, {
       x: x,
       y: y,
@@ -837,9 +1105,11 @@
       vw: root.innerWidth || 1024,
       scale: scale,
       isClimbing: Boolean(isClimbing),
-      canFetch: Boolean(canFetch)
+      canFetch: Boolean(canFetch),
+      npc: buildNpcContext(scale)
     }, dt);
     dogsMod.draw(desktopCtx, dogsState, scale, { isClimbing: Boolean(isClimbing) });
+    stepAndDrawMemory(x, y, scale, sw, isClimbing, dt, false);
   }
 
   function stepDesktop(dt) {
@@ -1221,6 +1491,29 @@
         dogsMod.startEntryDrop(dogsState, pendingDogsDrop, render.getScale());
       }
       pendingDogsDrop = null;
+      if (memoryMod && memoryState) {
+        var memScale = render.getScale();
+        var memVw = root.innerWidth || 1024;
+        var memSw = memoryMod.WIDTH * memScale;
+        var memSh = memoryMod.HEIGHT * memScale;
+        memoryState.initialized = true;
+        memoryState.x = Math.max(12, Math.min(memVw - memSw - 12, Math.round(memVw * 0.78 - memSw / 2)));
+        memoryState.y = -memSh - 16;
+        memoryState.prevX = memoryState.x;
+        memoryState.facingLeft = true;
+        memoryDrag = {
+          mode: 'float',
+          pointerId: null,
+          offX: 0,
+          offY: 0,
+          vx: -35,
+          vy: 12,
+          lastX: memoryState.x,
+          lastY: memoryState.y,
+          lastT: Date.now(),
+          moved: false
+        };
+      }
       roamInitialized = true;
       roamX = drop.x;
       roamY = getFloorY();

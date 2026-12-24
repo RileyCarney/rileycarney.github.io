@@ -62,7 +62,10 @@
     'rctyping_v1_data',
     'rctyping_v1_data_vault',
     // RC Travel (apps/rc-travel/index.html)
-    'rc_travel_v1'
+    'rc_travel_v1',
+    // Memory NPC (apps/system/mascot/memory-data.js, ri-memory-chat.js)
+    'rc_memory_prefs_v1',
+    'rc_memory_met'
   ]);
 
   // IndexedDB database names encrypted under u:<userId>:<dbName>.

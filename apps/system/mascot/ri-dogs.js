@@ -391,6 +391,9 @@
       scaleFrac: 1,
       drop: null,
       roamTargetX: null,
+      npcState: null, // null | 'approach' | 'sniff' | 'sit'
+      npcTimer: 0,
+      npcCooldown: 10 + Math.random() * 10,
       initialized: false
     };
   }
@@ -805,6 +808,115 @@
     return false;
   }
 
+  function getNpcVisit(state) {
+    if (!state || !state.dogs) return { active: false, dogId: null };
+    for (var i = 0; i < state.dogs.length; i++) {
+      var d = state.dogs[i];
+      if (d && (d.npcState === 'sniff' || d.npcState === 'sit')) {
+        return { active: true, dogId: d.id };
+      }
+    }
+    return { active: false, dogId: null };
+  }
+
+  function stepNpc(dog, npc, dogW, vw, dt, rng) {
+    var side = dog.id === 'black' ? -1 : 1;
+    var standoff = Math.round(dogW + 6);
+    var desiredX = Math.max(8, Math.min(vw - dogW - 8, npc.x + side * standoff - dogW / 2));
+
+    if (npc.thinking) {
+      dog.facingLeft = (dog.x + dogW / 2) > npc.x;
+      dog.action = 'sit';
+      dog.hopY = 0;
+      dog.npcState = 'sit';
+      return true;
+    }
+
+    if (npc.talking && dog.id === 'black') {
+      var tdx = desiredX - dog.x;
+      if (Math.abs(tdx) > 4) {
+        var spd = dog.baseSpeed * 1.15;
+        dog.x += (tdx > 0 ? 1 : -1) * Math.min(Math.abs(tdx), spd * dt);
+        dog.facingLeft = tdx < 0;
+        dog.hopY = Math.abs(Math.sin(dog.animPhase * 10)) * -2;
+        dog.npcState = 'approach';
+        dog.action = 'follow';
+      } else {
+        dog.x = desiredX;
+        dog.facingLeft = (dog.x + dogW / 2) > npc.x;
+        dog.hopY = 0;
+        dog.npcState = 'sit';
+        dog.action = 'sit';
+      }
+      return true;
+    }
+
+    if (npc.atDesk && dog.id === 'golden' && !dog.npcState) {
+      dog.npcState = 'approach';
+      dog.npcTimer = 6.0;
+    }
+
+    if (!dog.npcState) {
+      dog.npcCooldown -= dt;
+      if (dog.npcCooldown <= 0) {
+        if (rng() < 0.55) {
+          dog.npcState = 'approach';
+          dog.npcTimer = 0;
+        } else {
+          dog.npcCooldown = 10 + rng() * 10;
+        }
+      }
+      return false;
+    }
+
+    if (dog.npcState === 'approach') {
+      var dx = desiredX - dog.x;
+      if (Math.abs(dx) > 4) {
+        var moveSpd = Math.abs(dx) > 160 ? dog.baseSpeed * 1.35 : dog.baseSpeed;
+        dog.x += (dx > 0 ? 1 : -1) * Math.min(Math.abs(dx), moveSpd * dt);
+        dog.facingLeft = dx < 0;
+        dog.hopY = Math.abs(Math.sin(dog.animPhase * 10)) * -2;
+        dog.action = 'follow';
+      } else {
+        dog.x = desiredX;
+        dog.hopY = 0;
+        dog.facingLeft = (dog.x + dogW / 2) > npc.x;
+        dog.npcState = 'sniff';
+        dog.npcTimer = 1.4 + rng() * 0.8;
+        dog.action = 'sniff';
+      }
+      return true;
+    }
+
+    if (dog.npcState === 'sniff') {
+      dog.npcTimer -= dt;
+      dog.facingLeft = (dog.x + dogW / 2) > npc.x;
+      dog.action = 'sniff';
+      dog.hopY = 0;
+      if (dog.npcTimer <= 0) {
+        dog.npcState = 'sit';
+        dog.npcTimer = 2.6 + rng() * 2.0;
+        dog.action = 'sit';
+        if (rng() < 0.35) triggerBark(dog, 0.55);
+      }
+      return true;
+    }
+
+    if (dog.npcState === 'sit') {
+      dog.npcTimer -= dt;
+      dog.facingLeft = (dog.x + dogW / 2) > npc.x;
+      dog.action = 'sit';
+      dog.hopY = 0;
+      if (dog.npcTimer <= 0) {
+        dog.npcState = null;
+        dog.npcCooldown = 12 + rng() * 12;
+        dog.action = 'follow';
+      }
+      return true;
+    }
+    return false;
+  }
+
   function step(state, ri, dt, opts) {
     if (!state || !state.dogs || !ri) return;
     var o = opts || {};
@@ -824,7 +936,12 @@
 
     if (isClimbing || ri.canFetch === false) {
       state.fetch = null;
-      if (isClimbing) state.play = null;
+      if (isClimbing) {
+        state.play = null;
+        for (var c = 0; c < state.dogs.length; c++) {
+          state.dogs[c].npcState = null;
+        }
+      }
     } else if (!anyDropping) {
       if (state.fetch) {
         state.play = null;
@@ -970,6 +1087,17 @@
           dog.cooldown = 1.6 + rng() * 3.4;
         }
         continue;
+      }
+
+      if (isClimbing) {
+        dog.npcState = null;
+      } else if (ri.npc && ri.npc.active) {
+        if (stepNpc(dog, ri.npc, dogW, vw, dt, rng)) {
+          dog.y = baseDogY;
+          continue;
+        }
+      } else if (dog.npcState) {
+        dog.npcState = null;
       }
 
       // Trot toward current independent target (either exploring or visiting Ri)
@@ -1187,6 +1315,7 @@
     startPlaySession: startPlaySession,
     cancelFetch: cancelFetch,
     getFetchRiHint: getFetchRiHint,
+    getNpcVisit: getNpcVisit,
     step: step,
     stepLogin: stepLogin,
     draw: draw

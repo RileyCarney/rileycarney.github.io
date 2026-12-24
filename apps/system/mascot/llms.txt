@@ -11,4 +11,8 @@
 - `ri-director.js` — State machine for login cameos, background climbs, icon-pointing choreography, and *Show Ri* persistence.
 - `ri-helper.js` — Accessible helper bubble UI, natural-date parser, deterministic offline intent matcher, and `Alt+H`/taskbar bindings.
 - `ri-app-client.js` — Tiny opt-in client included by apps to register Ri capabilities and actions.
-- `ri.css` — Layering (below icons/windows), hitbox, taskbar button, and helper bubble styles.
+- `ri-memory.js` — 24×32 floating pixel-art NPC ("Memory") with flowing ragdoll black hair; roams, interacts with Ri/dogs, and sits at a decorative pixel workstation.
+- `memory-data.js` — Read-only per-source data adapters (plus registry catch-all and unlocked-app vault handoff) with consent, TTL caching, and session clearing.
+- `memory-insights.js` — Deterministic, rule-based local analysis engine and question router.
+- `ri-memory-chat.js` — Accessible dialogue bubble, consent checklist (separate vault toggle), and insight card UI (`textContent` only).
+- `ri.css` — Layering (below icons/windows), hitboxes, taskbar button, helper bubble, and Memory NPC bubble styles.

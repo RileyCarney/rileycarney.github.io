@@ -389,3 +389,218 @@ body.ri-dragging-mascot * {
     transition: none;
   }
 }
+
+/* ==========================================================================
+   Memory NPC hitbox & dialogue bubble
+   ========================================================================== */
+
+.ri-memory-hitbox {
+  position: fixed;
+  z-index: 3;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.ri-memory-hitbox:focus-visible {
+  outline: 2px dashed #a882e0;
+  outline-offset: 2px;
+  background: rgba(107, 63, 160, 0.16);
+}
+
+.ri-memory-hitbox.is-dragging {
+  cursor: grabbing;
+}
+
+.ri-memory-bubble {
+  position: fixed;
+  z-index: 950;
+  width: 310px;
+  max-width: calc(100vw - 16px);
+  max-height: calc(100vh - 72px);
+  overflow-y: auto;
+  padding: 8px;
+  background: var(--d-surface, #161b22);
+  color: var(--d-text, #e6edf3);
+  border: 2px solid var(--d-border, #808080);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.ri-memory-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--d-border, #808080);
+}
+
+.ri-memory-name {
+  font-weight: 700;
+  color: inherit;
+  letter-spacing: 0.02em;
+}
+
+.ri-memory-close {
+  background: transparent;
+  color: inherit;
+  border: 1px solid var(--d-border, #808080);
+  width: 22px;
+  height: 22px;
+  line-height: 1;
+  font-family: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ri-memory-close:hover,
+.ri-memory-close:focus-visible {
+  background: #6b3fa0;
+  color: #ffffff;
+  border-color: #8a5cc4;
+  outline: none;
+}
+
+.ri-memory-text {
+  margin: 0 0 8px 0;
+}
+
+.ri-memory-ask {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.ri-memory-input {
+  flex: 1;
+  min-width: 0;
+  padding: 5px 7px;
+  background: var(--d-bg, #0d1117);
+  color: var(--d-text, #e6edf3);
+  border: 1px solid var(--d-border, #808080);
+  font-family: inherit;
+  font-size: 12px;
+}
+
+.ri-memory-input:focus-visible {
+  outline: 1px solid #8a5cc4;
+  border-color: #8a5cc4;
+}
+
+.ri-memory-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px;
+  margin-bottom: 8px;
+}
+
+.ri-memory-btn {
+  padding: 5px 8px;
+  background: var(--d-bg, #0d1117);
+  color: var(--d-text, #e6edf3);
+  border: 1px solid var(--d-border, #808080);
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  text-align: center;
+}
+
+.ri-memory-btn.is-primary {
+  background: #6b3fa0;
+  border-color: #8a5cc4;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.ri-memory-btn:hover,
+.ri-memory-btn:focus-visible {
+  background: #6b3fa0;
+  color: #ffffff;
+  border-color: #8a5cc4;
+  outline: none;
+}
+
+.ri-memory-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--d-border, #808080);
+}
+
+.ri-memory-link {
+  background: transparent;
+  border: 0;
+  padding: 2px 0;
+  color: #a882e0;
+  font-family: inherit;
+  font-size: 11px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.ri-memory-card {
+  background: var(--d-bg, #0d1117);
+  border: 1px solid var(--d-border, #808080);
+  border-left: 3px solid #6b3fa0;
+  padding: 8px 10px;
+  margin-bottom: 8px;
+}
+
+.ri-memory-headline {
+  margin: 0 0 6px 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: inherit;
+}
+
+.ri-memory-facts {
+  margin: 0;
+  padding-left: 16px;
+}
+
+.ri-memory-facts li {
+  margin-bottom: 4px;
+}
+
+.ri-memory-consent-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.ri-memory-check {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+}
+
+.ri-memory-check.is-vault {
+  color: #e3b341;
+}
+
+.ri-memory-note {
+  margin: 0 0 8px 0;
+  font-size: 11px;
+  opacity: 0.8;
+}
+
+.settings-memory-perms {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 180px;
+  overflow-y: auto;
+  margin-top: 6px;
+}
+
