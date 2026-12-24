@@ -588,10 +588,9 @@
           roamX = roamTargetX;
           roamPauseTimer = 2.0 + Math.random() * 3.0;
           var roll = Math.random();
-          if (roll < 0.25) roamAnim = 'wave';
-          else if (roll < 0.45) roamAnim = 'adjustBowtie';
-          else if (roll < 0.60) roamAnim = 'lookL';
-          else if (roll < 0.75) roamAnim = 'lookR';
+          if (roll < 0.28) roamAnim = 'wave';
+          else if (roll < 0.50) roamAnim = 'lookL';
+          else if (roll < 0.72) roamAnim = 'lookR';
           else roamAnim = 'idle';
           roamFrame = sprites.ANIMATIONS.idle[0];
         } else {
