@@ -601,13 +601,10 @@
           <span>Settings</span>
         </button>
         <div id="mobile-settings-menu" class="menu-dropdown mobile-settings-menu" role="menu" hidden>
-          <button type="button" class="menu-action" role="menuitem" data-action="rescan-fresh">Force Refresh</button>
-          <button type="button" class="menu-action" role="menuitem" data-action="open-app-manager">Manager</button>
-          <button type="button" class="menu-action" role="menuitem" data-action="toggle-palette">Styles</button>
-          <button type="button" class="menu-action" role="menuitem" data-action="toggle-about">About</button>
+          <div id="mobile-auth-status" class="menu-empty mono">Guest</div>
           <hr class="menu-sep" />
+          <button type="button" id="mobile-auth-settings" class="menu-action" role="menuitem" hidden>Settings...</button>
           <button type="button" id="mobile-auth-signin" class="menu-action" role="menuitem">Sign In...</button>
-          <button type="button" id="mobile-auth-lock" class="menu-action" role="menuitem" hidden>Lock Session</button>
           <button type="button" id="mobile-auth-logout" class="menu-action" role="menuitem" hidden>Sign Out</button>
           <hr class="menu-sep" />
           <a class="menu-action" role="menuitem" href="../">Exit</a>
@@ -710,6 +707,7 @@
   <!-- Right-Click Context Menu -->
   <div id="context-menu" class="menu-dropdown context-menu" role="menu" aria-label="Page Context Menu" hidden>
     <button type="button" id="context-action-activity" class="menu-action" role="menuitem" hidden>Activity Monitor</button>
+    <button type="button" id="context-action-tidy" class="menu-action" role="menuitem" hidden>Tidy Windows</button>
     <button type="button" id="context-action-close-all" class="menu-action" role="menuitem" hidden>Close All</button>
     <button type="button" id="context-action-open" class="menu-action" role="menuitem" hidden>Open</button>
     <button type="button" id="context-action-rename" class="menu-action" role="menuitem" hidden>Rename</button>

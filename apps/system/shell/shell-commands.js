@@ -344,7 +344,7 @@
       aliases: ['?'],
       group: 'core',
       summary: 'Provides Help information for carn.si Shell, Windows CMD, and Bash commands.',
-      usage: 'help [-dms] [pattern | command]',
+      usage: 'help [-dms] [group | all | pattern | command]',
       run: function (args, ctx) {
         let shortDesc = false;
         let manMode = false;
@@ -357,8 +357,39 @@
             if (a.indexOf('s') !== -1) synopsisOnly = true;
           } else rest.push(a);
         });
+        const groups = [
+          ['Navigation & files (carn.si):', 'nav'],
+          ['Code, preview & desktop:', 'desktop'],
+          ['Bash built-in commands:', 'bash'],
+          ['Windows CMD — Core & environment:', 'core'],
+          ['Windows CMD — Files & directories:', 'files'],
+          ['Windows CMD — Batch & scripting:', 'batch'],
+          ['Windows CMD — System & desktop processes:', 'admin']
+        ];
+        function printGroup(label, key) {
+          const items = commandDefs.filter(function (c) { return c.group === key; });
+          if (items.length === 0) return;
+          ctx.out(label);
+          items.sort(function (a, b) { return a.name.localeCompare(b.name); }).forEach(function (c) {
+            ctx.out('  ' + padRight(c.name.toUpperCase(), 14) + c.summary);
+          });
+          ctx.out('');
+        }
         if (rest[0]) {
           const pat = rest[0].toLowerCase();
+          if (pat === 'all') {
+            ctx.out('carn.si interactive website shell (Unix + Windows CMD + Batch + Bash)');
+            ctx.out('');
+            groups.forEach(function (g) { printGroup(g[0], g[1]); });
+            ctx.out('Type "help <command>" or "<command> /?" for usage details.');
+            return;
+          }
+          const matchedGroup = groups.find(function (g) { return g[1] === pat; });
+          if (matchedGroup && !shortDesc && !manMode && !synopsisOnly) {
+            printGroup(matchedGroup[0], matchedGroup[1]);
+            ctx.out('Type "help <command>" or "<command> /?" for usage details.');
+            return;
+          }
           if (/[*?]/.test(pat)) {
             const re = FS.globToRegExp(pat, true);
             const hits = commandDefs.filter(function (c) { return re.test(c.name); });
@@ -393,25 +424,15 @@
         }
         ctx.out('carn.si interactive website shell (Unix + Windows CMD + Batch + Bash)');
         ctx.out('');
-        const groups = [
-          ['Navigation & files (carn.si):', 'nav'],
-          ['Code, preview & desktop:', 'desktop'],
-          ['Bash built-in commands:', 'bash'],
-          ['Windows CMD — Core & environment:', 'core'],
-          ['Windows CMD — Files & directories:', 'files'],
-          ['Windows CMD — Batch & scripting:', 'batch'],
-          ['Windows CMD — System & desktop processes:', 'admin']
-        ];
+        ctx.out('Command groups:');
         groups.forEach(function (g) {
-          const items = commandDefs.filter(function (c) { return c.group === g[1]; });
-          if (items.length === 0) return;
-          ctx.out(g[0]);
-          items.sort(function (a, b) { return a.name.localeCompare(b.name); }).forEach(function (c) {
-            ctx.out('  ' + padRight(c.name.toUpperCase(), 14) + c.summary);
-          });
-          ctx.out('');
+          const count = commandDefs.filter(function (c) { return c.group === g[1]; }).length;
+          if (count === 0) return;
+          ctx.out('  ' + padRight(g[1], 10) + padRight('(' + count + ')', 6) + g[0]);
         });
-        ctx.out('Type "help <command>" or "<command> /?" for usage details.');
+        ctx.out('');
+        ctx.out('Type "help <group>" to list commands, "help all" for everything,');
+        ctx.out('or "help <command>" / "<command> /?" for usage details.');
       }
     });
 
