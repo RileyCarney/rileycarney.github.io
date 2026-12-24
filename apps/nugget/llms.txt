@@ -1,0 +1,9 @@
+# apps/nugget/ — Nugget
+
+> Displays every bite-sized "nugget" that the desktop mascot ("Ri") can chat out, along with whether and when each nugget was shown to the user. Nuggets are tracked write-once so Ri never shows the same nugget more than once.
+
+## Files
+
+- `index.html` — App shell with progress bar, status/category/search filters, and expandable card list.
+- `nugget.css` — Theme-aware retro-clean styles.
+- `nugget.js` — Reads `RCRiNuggets` status, renders every nugget, supports live updates, and exposes the `focusNugget` `RiApp` action.

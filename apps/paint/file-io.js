@@ -415,6 +415,12 @@
     window.setTimeout(function () {
       URL.revokeObjectURL(url);
     }, 1000);
+    try {
+      if (window.parent && window.parent !== window) {
+        const targetOrigin = (!window.location.origin || window.location.origin === 'null') ? '*' : window.location.origin;
+        window.parent.postMessage({ type: 'carnsi:achievement-event', app: 'paint', event: 'paint-saved' }, targetOrigin);
+      }
+    } catch (_err) { /* ignore */ }
   }
 
   async function saveBlobWithPicker(blob, filename, mimeType, extDesc) {

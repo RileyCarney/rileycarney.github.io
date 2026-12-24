@@ -584,6 +584,12 @@ function finishTest() {
     });
 
     liveWpm.innerText = Math.round(result.metrics.net_wpm);
+    try {
+      if (window.parent && window.parent !== window) {
+        const targetOrigin = (!window.location.origin || window.location.origin === 'null') ? '*' : window.location.origin;
+        window.parent.postMessage({ type: 'carnsi:achievement-event', app: 'rc-typing', event: 'wpm', value: Math.round(result.metrics.net_wpm) }, targetOrigin);
+      }
+    } catch (_err) { /* ignore */ }
     liveAcc.innerText = `${(result.metrics.accuracy * 100).toFixed(1)}%`;
     liveTime.innerText = `${(result.metrics.duration_ms / 1000).toFixed(1)}s`;
     latestCertificate = result.certificate;

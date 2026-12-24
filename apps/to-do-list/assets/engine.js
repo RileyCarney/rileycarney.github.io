@@ -1042,6 +1042,14 @@
       todo.completed = !Boolean(todo.completed);
       todo.updated_at = new Date().toISOString();
       this._savePayload(payload);
+      if (todo.completed) {
+        try {
+          if (typeof window !== 'undefined' && window.parent && window.parent !== window) {
+            const targetOrigin = (!window.location.origin || window.location.origin === 'null') ? '*' : window.location.origin;
+            window.parent.postMessage({ type: 'carnsi:achievement-event', app: 'to-do-list', event: 'todo-completed', value: 1 }, targetOrigin);
+          }
+        } catch (_err) { /* ignore */ }
+      }
 
       const foldersById = new Map(payload.folders.map(f => [f.id, f]));
       return {

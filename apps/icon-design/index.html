@@ -3129,6 +3129,7 @@ ${p.desc}
       document.body.appendChild(a); a.click(); document.body.removeChild(a);
       setTimeout(() => URL.revokeObjectURL(url), 1000);
       showExportToast(msg || `Downloaded ${filename}`);
+      try { if (window.parent && window.parent !== window) window.parent.postMessage({ type: 'carnsi:achievement-event', app: 'icon-design', event: 'export' }, (!window.location.origin || window.location.origin === 'null') ? '*' : window.location.origin); } catch (_err) {}
     }
 
     const CRC_TABLE = (() => {

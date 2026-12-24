@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta
     http-equiv="Content-Security-Policy"
     content="default-src 'self'; script-src 'self' blob: data:; style-src 'self' blob: data: 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; connect-src 'self' https://api.github.com https://api.ipify.org https://api64.ipify.org; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none';"
@@ -23,7 +23,7 @@
     href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,700;1,400&family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Playfair+Display:ital,wght@0,600;0,800;1,500&family=Space+Grotesk:wght@500;600;700&family=Space+Mono:wght@400;700&family=VT323&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="apps.css?v=ctx1" />
+  <link rel="stylesheet" href="apps.css?v=ctx2" />
   <link rel="stylesheet" href="calendar/calendar.css" />
   <link rel="stylesheet" href="system/auth/login.css?v=35" />
   <link rel="stylesheet" href="system/mascot/ri.css?v=23" />
@@ -563,22 +563,6 @@
 
   <div id="desktop-windows-layer" class="desktop-windows-layer" aria-label="Open Application Windows"></div>
 
-  <div id="apps-loading-overlay" class="apps-loading-overlay" role="status" aria-live="polite" aria-label="Loading applications">
-    <div class="apps-loading-card">
-      <svg class="apps-loading-spinner" viewBox="0 0 16 16" width="24" height="24" shape-rendering="crispEdges" aria-hidden="true">
-        <rect x="7" y="1" width="2" height="3" fill="var(--d-accent)" />
-        <rect x="11" y="3" width="2" height="2" fill="var(--d-text)" opacity="0.85" />
-        <rect x="12" y="7" width="3" height="2" fill="var(--d-text)" opacity="0.7" />
-        <rect x="11" y="11" width="2" height="2" fill="var(--d-text)" opacity="0.55" />
-        <rect x="7" y="12" width="2" height="3" fill="var(--d-text)" opacity="0.4" />
-        <rect x="3" y="11" width="2" height="2" fill="var(--d-text)" opacity="0.28" />
-        <rect x="1" y="7" width="3" height="2" fill="var(--d-text)" opacity="0.2" />
-        <rect x="3" y="3" width="2" height="2" fill="var(--d-text)" opacity="0.12" />
-      </svg>
-      <span class="apps-loading-label mono">Loading...</span>
-    </div>
-  </div>
-
   <!-- Mobile App Launcher Screen (visible <= 640px) -->
   <section id="mobile-app-screen" class="mobile-app-screen" aria-label="Applications Home Screen">
     <header class="mobile-status-bar">
@@ -656,7 +640,8 @@
         </svg>
       </button>
       <div id="taskbar-shell-menu" class="menu-dropdown taskbar-shell-menu" role="menu" hidden>
-        <button type="button" id="taskbar-open-app-manager" class="menu-action" role="menuitem">Manager</button>
+        <div id="taskbar-auth-status" class="menu-empty mono">Guest</div>
+        <hr class="menu-sep" />
         <div id="left-apps-launcher" class="menu-submenu-wrap left-apps-launcher">
           <button
             type="button"
@@ -672,12 +657,9 @@
           </button>
           <div id="left-apps-groups" class="menu-dropdown menu-submenu left-apps-groups" role="menu" aria-label="Application groupings" hidden></div>
         </div>
-        <button type="button" id="taskbar-open-shell" class="menu-action" role="menuitem">Shell</button>
         <hr class="menu-sep" />
-        <div id="taskbar-auth-status" class="menu-empty mono">Guest</div>
+        <button type="button" id="taskbar-auth-settings" class="menu-action" role="menuitem" hidden>Settings...</button>
         <button type="button" id="taskbar-auth-signin" class="menu-action" role="menuitem">Sign In...</button>
-        <button type="button" id="taskbar-auth-chpw" class="menu-action" role="menuitem" hidden>Change Password...</button>
-        <button type="button" id="taskbar-auth-lock" class="menu-action" role="menuitem" hidden>Lock</button>
         <button type="button" id="taskbar-auth-logout" class="menu-action" role="menuitem" hidden>Sign Out</button>
         <hr class="menu-sep" />
         <a class="menu-action" role="menuitem" href="../">Exit</a>
@@ -780,6 +762,47 @@
             This page lists apps under <code>./apps/</code> without requiring manual edits.<br />
             It also provides entry HTML discovery through reading the application data loaded on the page.
           </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Popup Window -->
+  <div id="settings-panel" class="about-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="settings-dialog-title" hidden>
+    <div id="settings-win-frame" class="retro-win-frame settings-modal-frame">
+      <div class="retro-win">
+        <header id="settings-titlebar" class="retro-titlebar" title="Drag to move window (double-click to reset)">
+          <div class="retro-titlebar-left">
+            <img class="titlebar-glyph" src="../assets/apps-icon.png" alt="" width="12" height="12" aria-hidden="true" />
+            <h2 id="settings-dialog-title" class="retro-titlebar-title">
+              Settings
+            </h2>
+          </div>
+          <div class="retro-win-controls" role="group" aria-label="Dialog controls">
+            <button
+              id="close-settings-btn"
+              class="win-ctrl-btn"
+              type="button"
+              title="Close window"
+              aria-label="Close Settings window"
+            >X</button>
+          </div>
+        </header>
+        <div class="retro-body settings-modal-body">
+          <section class="retro-inset settings-section" aria-label="Account settings">
+            <strong class="settings-section-title">Account</strong>
+            <div class="settings-row">
+              <span id="settings-user-label" class="mono muted-note">Signed in</span>
+              <button id="settings-change-password-btn" class="retro-btn retro-btn-sm" type="button">Change Password...</button>
+            </div>
+          </section>
+          <section class="retro-inset settings-section" aria-label="Mascot settings">
+            <strong class="settings-section-title">Mascot (Ri)</strong>
+            <label class="settings-toggle-row" for="settings-mascot-toggle">
+              <input id="settings-mascot-toggle" type="checkbox" checked />
+              <span>Show mascot</span>
+            </label>
+          </section>
         </div>
       </div>
     </div>
@@ -897,6 +920,7 @@
                 <li><a href="./dashboard-design/index.html">Dashboard Design (./dashboard-design/index.html)</a></li>
                 <li><a href="./general-design/index.html">General Design (./general-design/index.html)</a></li>
                 <li><a href="./icon-design/index.html">Icon Design (./icon-design/index.html)</a></li>
+                <li><a href="./nugget/">Nugget (./nugget/)</a></li>
                 <li><a href="./har-analyzer/">.har Analyzer (./har-analyzer/)</a></li>
                 <li><a href="./rc-travel/">Travel Planner (./rc-travel/)</a></li>
                 <li><a href="./rc-typing/">Typist (WPM) (./rc-typing/)</a></li>
@@ -924,12 +948,15 @@
   <script src="system/auth/session.js" defer></script>
   <script src="system/auth/login-ui.js?v=35" defer></script>
   <script src="system/mascot/sprites.js?v=24" defer></script>
-  <script src="system/mascot/ri-render.js?v=36" defer></script>
+  <script src="system/mascot/ri-render.js?v=37" defer></script>
   <script src="system/mascot/ri-climb.js?v=14" defer></script>
-  <script src="system/mascot/ri-karaoke.js?v=25" defer></script>
+  <script src="system/mascot/ri-karaoke.js?v=26" defer></script>
   <script src="system/mascot/ri-bridge.js?v=11" defer></script>
-  <script src="system/mascot/ri-director.js?v=37" defer></script>
-  <script src="system/mascot/ri-helper.js?v=33" defer></script>
+  <script src="system/mascot/ri-nuggets.js?v=1" defer></script>
+  <script src="system/mascot/ri-nugget-chat.js?v=1" defer></script>
+  <script src="system/mascot/ri-director.js?v=41" defer></script>
+  <script src="system/mascot/ri-helper.js?v=34" defer></script>
+  <script src="system/achievements/achievements.js?v=1" defer></script>
   <script src="system/auth/boot.js?v=32" defer></script>
 </body>
 </html>
