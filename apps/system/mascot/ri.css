@@ -165,81 +165,75 @@
   line-height: 1;
 }
 
-.ri-helper-stage {
+/* Dropdown menu list */
+.ri-dropdown {
+  width: 220px;
+}
+
+.ri-menu-list {
   display: flex;
-  align-items: flex-start;
-  gap: 10px;
+  flex-direction: column;
+  gap: 3px;
 }
 
-.ri-helper-canvas {
-  flex: 0 0 auto;
-  image-rendering: pixelated;
-  image-rendering: crisp-edges;
-}
-
-.ri-helper-log {
-  flex: 1 1 auto;
-  max-height: 150px;
-  overflow-y: auto;
-  white-space: pre-wrap;
-  word-break: break-word;
-  line-height: 1.4;
-}
-
-.ri-helper-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-}
-
-.ri-chip {
+.ri-menu-item {
+  width: 100%;
+  text-align: left;
   background: var(--d-bg, #0d1117);
   color: var(--d-text, #e6edf3);
-  border: 1px solid #6b3fa0;
-  padding: 3px 8px;
+  border: 1px solid var(--d-border, #808080);
+  padding: 5px 8px;
   font-family: inherit;
-  font-size: 11px;
+  font-size: 12px;
   cursor: pointer;
 }
 
-.ri-chip:hover,
-.ri-chip:focus-visible {
+.ri-menu-item:hover,
+.ri-menu-item:focus-visible {
   background: #6b3fa0;
   color: #ffffff;
+  border-color: #8a5cc4;
   outline: none;
 }
 
-.ri-chip.is-confirm {
+.ri-menu-item.is-danger {
   border-color: #c0392b;
   background: #922b21;
   color: #ffffff;
 }
 
-.ri-helper-form {
+.ri-menu-submenu {
   display: flex;
-  gap: 6px;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 160px;
+  overflow-y: auto;
+  padding-left: 10px;
+  border-left: 2px solid #6b3fa0;
 }
 
-.ri-helper-input {
-  flex: 1 1 auto;
-  min-width: 0;
-  background: var(--d-bg, #0d1117);
-  color: var(--d-text, #e6edf3);
-  border: 1px solid var(--d-border, #808080);
-  padding: 5px 7px;
-  font-family: inherit;
-  font-size: 12px;
+.ri-menu-submenu[hidden],
+.ri-menu-confirm[hidden] {
+  display: none !important;
 }
 
-.ri-helper-send {
-  background: #6b3fa0;
-  color: #ffffff;
-  border: 1px solid #2a1745;
-  padding: 5px 10px;
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
+.ri-menu-subitem {
+  font-size: 11px;
+  padding: 4px 7px;
+}
+
+.ri-menu-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-left: 10px;
+  border-left: 2px solid #c0392b;
+}
+
+.ri-menu-empty {
+  font-size: 11px;
+  color: var(--d-muted, #8b949e);
+  padding: 4px 6px;
 }
 
 .ri-helper-settings {
