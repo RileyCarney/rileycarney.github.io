@@ -219,6 +219,10 @@
 
   function handleResize() {
     resizeDesktopCanvas();
+    if (roamInitialized) {
+      roamY = getFloorY();
+      roamTargetY = roamY;
+    }
     if (climbPhase === 'climbing' && route && climbMod) {
       var scale = render.getScale();
       route = climbMod.generateRoute({
@@ -278,18 +282,21 @@
     render.startLoop(stepDesktop);
   }
 
+  function getFloorY() {
+    var scale = render ? render.getScale() : 3;
+    var sh = sprites ? sprites.HEIGHT * scale : 96;
+    var vh = root.innerHeight || 768;
+    return Math.max(48, vh - sh - 38);
+  }
+
   function pickRoamTarget() {
     var scale = render.getScale();
     var sw = sprites.WIDTH * scale;
-    var sh = sprites.HEIGHT * scale;
     var vw = root.innerWidth || 1024;
-    var vh = root.innerHeight || 768;
     var minX = 16;
     var maxX = Math.max(minX, vw - sw - 16);
-    var minY = Math.max(48, Math.floor(vh * 0.18));
-    var maxY = Math.max(minY, vh - sh - 44); // stay above taskbar
     roamTargetX = Math.round(minX + Math.random() * (maxX - minX));
-    roamTargetY = Math.round(minY + Math.random() * (maxY - minY));
+    roamTargetY = getFloorY();
   }
 
   function ensureRoaming() {
@@ -297,17 +304,17 @@
     ensureDesktopLayer();
     var scale = render.getScale();
     var sw = sprites.WIDTH * scale;
-    var sh = sprites.HEIGHT * scale;
     var vw = root.innerWidth || 1024;
-    var vh = root.innerHeight || 768;
     if (!roamInitialized) {
       roamInitialized = true;
       roamX = Math.max(16, vw - sw - 48);
-      roamY = Math.max(48, vh - sh - 48);
+      roamY = getFloorY();
       roamFacingLeft = true;
       pickRoamTarget();
       roamPauseTimer = 0.8;
       roamAnim = 'wave';
+    } else {
+      roamY = getFloorY();
     }
     if (render.prefersReducedMotion()) {
       // Static clickable pose in bottom-right corner
@@ -506,7 +513,6 @@
     if (pointState) {
       pointState.elapsed += dt;
       var pFrame = sprites.ANIMATIONS.point[0];
-      if (render.drawHexAura) render.drawHexAura(desktopCtx, pointState.x, pointState.y, scale, auraPhase);
       render.drawFrame(desktopCtx, pFrame, pointState.x, pointState.y, scale, pointState.flipX, 1);
       syncHitbox(pointState.x, pointState.y, scale, true);
       if (pointState.elapsed >= pointState.duration) {
@@ -529,9 +535,9 @@
         return;
       }
       var vw = root.innerWidth || 1024;
-      var vh = root.innerHeight || 768;
+      var floorY = getFloorY();
       roamX = Math.max(8, Math.min(vw - sw - 8, roamX));
-      roamY = Math.max(8, Math.min(vh - sh - 40, roamY));
+      roamY = floorY;
 
       var roamFrame;
       if (roamPauseTimer > 0) {
@@ -548,12 +554,9 @@
         }
       } else {
         var dxR = roamTargetX - roamX;
-        var dyR = roamTargetY - roamY;
-        var distR = Math.hypot(dxR, dyR);
-        var walkSpeed = 62; // gentle px/s stroll
-        if (distR <= walkSpeed * dt + 2) {
+        var walkSpeed = 62; // gentle px/s stroll along the bottom edge
+        if (Math.abs(dxR) <= walkSpeed * dt + 2) {
           roamX = roamTargetX;
-          roamY = roamTargetY;
           roamPauseTimer = 2.0 + Math.random() * 3.0;
           var roll = Math.random();
           if (roll < 0.25) roamAnim = 'wave';
@@ -563,8 +566,7 @@
           else roamAnim = 'idle';
           roamFrame = sprites.ANIMATIONS.idle[0];
         } else {
-          roamX += (dxR / distR) * walkSpeed * dt;
-          roamY += (dyR / distR) * walkSpeed * dt;
+          roamX += (dxR > 0 ? 1 : -1) * walkSpeed * dt;
           roamFacingLeft = dxR < -2;
           var wSeq = sprites.ANIMATIONS.walk || sprites.ANIMATIONS.idle;
           roamFrame = wSeq[Math.floor(frameIdx / 1.5) % wSeq.length];
@@ -572,9 +574,8 @@
       }
 
       var bobY = (roamPauseTimer > 0)
-        ? Math.sin(auraPhase * 3.0) * 2.5
-        : Math.abs(Math.sin(auraPhase * 8.0)) * -3.5;
-      if (render.drawHexAura) render.drawHexAura(desktopCtx, roamX, roamY + bobY, scale, auraPhase);
+        ? 0
+        : Math.abs(Math.sin(auraPhase * 8.0)) * -3;
       render.drawFrame(desktopCtx, roamFrame, roamX, roamY + bobY, scale, roamFacingLeft, 1);
       syncHitbox(roamX, roamY + bobY, scale, true);
       return;
@@ -734,9 +735,6 @@
     riDepth += (targetDepth - riDepth) * Math.min(1, dt * 6);
     var turnScaleX = Math.cos(turnAngle);
 
-    if (render.drawHexAura) {
-      render.drawHexAura(desktopCtx, riX, riY, scale, auraPhase);
-    }
     if (render.drawFrame3D) {
       render.drawFrame3D(desktopCtx, activeFrame, riX, riY, scale, {
         depth: riDepth,
@@ -862,7 +860,6 @@
     if (loginAnim === 'idle' && !reduced) {
       frame = (loginFrameIdx % 25 === 0) ? seq[1] : seq[0];
     }
-    if (render.drawHexAura) render.drawHexAura(loginCtx, 0, 0, render.getScale(), auraPhase);
     render.drawFrame(loginCtx, frame, 0, 0, render.getScale(), false, 1);
   }
 

@@ -24,9 +24,6 @@
     var seq = root.RCRiSprites.ANIMATIONS.wave;
     var idleSeq = root.RCRiSprites.ANIMATIONS.idle;
     var frame = (portraitIdx < 6) ? seq[portraitIdx % seq.length] : ((portraitIdx % 20 === 0) ? idleSeq[1] : idleSeq[0]);
-    if (root.RCRiRender.drawHexAura) {
-      root.RCRiRender.drawHexAura(riCtx, 0, 0, 2, portraitPhase);
-    }
     root.RCRiRender.drawFrame(riCtx, frame, 0, 0, 2, false, 1);
   }
 
