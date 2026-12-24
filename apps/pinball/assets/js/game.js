@@ -13,6 +13,7 @@ import {
   applyNudge,
   createBall,
   createFlipperStates,
+  isBallOnPlunger,
   stepPhysics,
   updateFlippers
 } from './physics.js';
@@ -240,7 +241,7 @@ export class PinballGame {
 
     let launched = false;
     for (const b of this.balls) {
-      if (b.inPlay && b.inPlunger && !b.captured) {
+      if (isBallOnPlunger(b, this.table.plunger)) {
         const speed = PLUNGER_MIN_SPEED + power * (PLUNGER_MAX_SPEED - PLUNGER_MIN_SPEED);
         // Tiny jitter so every launch doesn't follow the exact same pixel
         b.vy = -speed - (Math.random() - 0.5) * 28;
@@ -334,7 +335,7 @@ export class PinballGame {
     updateFlippers(this.flippers, input, dt, this.tilted);
 
     // Plunger charging
-    const hasBallInPlunger = this.balls.some((b) => b.inPlay && b.inPlunger && !b.captured);
+    const hasBallInPlunger = this.balls.some((b) => isBallOnPlunger(b, this.table.plunger));
     if (input.plunger && hasBallInPlunger) {
       this.plungerCharging = true;
       this.plungerCharge = Math.min(1, this.plungerCharge + PLUNGER_CHARGE_RATE * dt);

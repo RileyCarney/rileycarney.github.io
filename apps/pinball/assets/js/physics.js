@@ -92,6 +92,12 @@ export function updateFlippers(flippers, input, dt, tilted = false) {
   }
 }
 
+export function isBallOnPlunger(ball, plunger) {
+  if (!plunger || !ball.inPlay || !ball.inPlunger || ball.captured) return false;
+  const restBallY = plunger.restY - ball.r;
+  return ball.y >= restBallY - 6 && ball.y <= restBallY + 2;
+}
+
 export function applyNudge(balls, dx, dy) {
   for (let i = 0; i < balls.length; i += 1) {
     const b = balls[i];
