@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
   <meta
     http-equiv="Content-Security-Policy"
     content="default-src 'self'; script-src 'self' blob: data:; style-src 'self' blob: data: 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; connect-src 'self' https://api.github.com https://api.ipify.org https://api64.ipify.org; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none';"
@@ -23,7 +23,7 @@
     href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,700;1,400&family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Playfair+Display:ital,wght@0,600;0,800;1,500&family=Space+Grotesk:wght@500;600;700&family=Space+Mono:wght@400;700&family=VT323&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="apps.css?v=ctx1" />
+  <link rel="stylesheet" href="apps.css?v=ctx2" />
   <link rel="stylesheet" href="calendar/calendar.css" />
   <link rel="stylesheet" href="system/auth/login.css?v=35" />
   <link rel="stylesheet" href="system/mascot/ri.css?v=23" />
@@ -661,7 +661,6 @@
         <div id="taskbar-auth-status" class="menu-empty mono">Guest</div>
         <button type="button" id="taskbar-auth-settings" class="menu-action" role="menuitem" hidden>Settings...</button>
         <button type="button" id="taskbar-auth-signin" class="menu-action" role="menuitem">Sign In...</button>
-        <button type="button" id="taskbar-auth-lock" class="menu-action" role="menuitem" title="Lock (Alt+L / ⌘+L)" hidden>Lock</button>
         <button type="button" id="taskbar-auth-logout" class="menu-action" role="menuitem" hidden>Sign Out</button>
         <hr class="menu-sep" />
         <a class="menu-action" role="menuitem" href="../">Exit</a>

@@ -2994,9 +2994,24 @@ button.retro-tag-btn.is-active {
 @media (max-width: 640px) {
   html,
   body {
+    width: 100%;
+    max-width: 100%;
     height: 100dvh;
     min-height: 0;
     overflow: hidden;
+  }
+
+  /* Keep inputs >=16px on mobile so iOS Safari doesn't auto-zoom on focus */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+
+  .files-filter-input,
+  .stats-filter-input {
+    height: auto;
+    min-height: 28px;
   }
 
   .retro-taskbar,
@@ -3010,6 +3025,8 @@ button.retro-tag-btn.is-active {
   .mobile-app-screen {
     display: flex;
     flex-direction: column;
+    width: 100%;
+    max-width: 100%;
     height: 100dvh;
     min-height: 0;
     overflow: hidden;
