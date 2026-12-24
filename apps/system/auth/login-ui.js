@@ -725,6 +725,54 @@
 
       document.body.appendChild(shell.backdrop);
       renderTilePicker();
+
+      // Make Sign In window draggable by its titlebar (clamped to viewport)
+      const titlebar = shell.win.querySelector('.retro-titlebar');
+      if (titlebar) {
+        titlebar.style.cursor = 'grab';
+        titlebar.style.userSelect = 'none';
+        titlebar.style.touchAction = 'none';
+        let wDrag = null;
+        titlebar.addEventListener('pointerdown', function (ev) {
+          if (ev.button !== 0 && ev.pointerType === 'mouse') return;
+          if (ev.target && ev.target.closest && ev.target.closest('button, input, select, a')) return;
+          const r = shell.win.getBoundingClientRect();
+          shell.win.style.position = 'fixed';
+          shell.win.style.margin = '0';
+          shell.win.style.left = r.left + 'px';
+          shell.win.style.top = r.top + 'px';
+          wDrag = { id: ev.pointerId, offX: ev.clientX - r.left, offY: ev.clientY - r.top, lastX: r.left, lastY: r.top, lastT: performance.now() };
+          titlebar.style.cursor = 'grabbing';
+          ev.preventDefault();
+        });
+        root.addEventListener('pointermove', function (ev) {
+          if (!wDrag || ev.pointerId !== wDrag.id) return;
+          const r = shell.win.getBoundingClientRect();
+          const vw = root.innerWidth || 1024;
+          const vh = root.innerHeight || 768;
+          const nx = Math.max(4, Math.min(vw - r.width - 4, ev.clientX - wDrag.offX));
+          const ny = Math.max(24, Math.min(vh - r.height - 4, ev.clientY - wDrag.offY));
+          const now = performance.now();
+          const dt = Math.max(0.008, (now - wDrag.lastT) / 1000);
+          const vx = (nx - wDrag.lastX) / dt;
+          const vy = (ny - wDrag.lastY) / dt;
+          wDrag.lastX = nx;
+          wDrag.lastY = ny;
+          wDrag.lastT = now;
+          shell.win.style.left = Math.round(nx) + 'px';
+          shell.win.style.top = Math.round(ny) + 'px';
+          root.dispatchEvent(new CustomEvent('carnsi:login-window-move', { detail: { dragging: true, vx: vx, vy: vy } }));
+        });
+        const endWinDrag = function (ev) {
+          if (!wDrag || (ev && ev.pointerId !== wDrag.id)) return;
+          wDrag = null;
+          titlebar.style.cursor = 'grab';
+          root.dispatchEvent(new CustomEvent('carnsi:login-window-move', { detail: { dragging: false, vx: 0, vy: 0 } }));
+        };
+        root.addEventListener('pointerup', endWinDrag);
+        root.addEventListener('pointercancel', endWinDrag);
+      }
+
       if (isStartup && root.RCRiDirector && typeof root.RCRiDirector.mountLoginCameo === 'function') {
         root.RCRiDirector.mountLoginCameo();
       }

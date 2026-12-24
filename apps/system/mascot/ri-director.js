@@ -82,6 +82,7 @@
   var loginFrameIdx = 0;
   var loginFrameTimer = 0;
   var loginCleanupFns = [];
+  var loginWinPhys = { dragging: false, vx: 0, vy: 0, armsUp: 0, bodyTilt: 0, bodyV: 0, legA: 0, legV: 0, armA: 0, armV: 0 };
 
   function readPrefMode() {
     try {
@@ -1084,13 +1085,35 @@
       loginIdleTimer = 0;
     }
 
-    var seq = sprites.ANIMATIONS[loginAnim] || sprites.ANIMATIONS.idle;
+    // Integrate spring-damped physics for Ri's raised arms, torso & legs during window drag
+    var targetArms = loginWinPhys.dragging ? 1 : 0;
+    loginWinPhys.armsUp += (targetArms - loginWinPhys.armsUp) * Math.min(1, dt * 10);
+    var kick = Math.max(-0.9, Math.min(0.9, -loginWinPhys.vx * 0.0009));
+    loginWinPhys.bodyV += ((kick * 0.45 - loginWinPhys.bodyTilt) * 20 - loginWinPhys.bodyV * 4.5) * dt;
+    loginWinPhys.bodyTilt = Math.max(-0.45, Math.min(0.45, loginWinPhys.bodyTilt + loginWinPhys.bodyV * dt));
+    loginWinPhys.legV += ((kick * 1.1 - loginWinPhys.legA) * 18 - loginWinPhys.legV * 3.5) * dt;
+    loginWinPhys.legA = Math.max(-1.0, Math.min(1.0, loginWinPhys.legA + loginWinPhys.legV * dt));
+    loginWinPhys.armV += ((kick * 1.2 + loginWinPhys.vy * 0.0006 - loginWinPhys.armA) * 22 - loginWinPhys.armV * 3.8) * dt;
+    loginWinPhys.armA = Math.max(-1.1, Math.min(1.1, loginWinPhys.armA + loginWinPhys.armV * dt));
+    if (!loginWinPhys.dragging) {
+      loginWinPhys.vx *= Math.max(0, 1 - dt * 8);
+      loginWinPhys.vy *= Math.max(0, 1 - dt * 8);
+    }
+
+    var seq = sprites.ANIMATIONS[loginWinPhys.dragging ? 'slip' : loginAnim] || sprites.ANIMATIONS.idle;
     var frame = reduced ? seq[0] : seq[loginFrameIdx % seq.length];
-    if (loginAnim === 'idle' && !reduced) {
+    if (!loginWinPhys.dragging && loginAnim === 'idle' && !reduced) {
       frame = (loginFrameIdx % 22 === 0) ? seq[1] : seq[0];
     }
     if (render.drawSittingMascot) {
-      render.drawSittingMascot(loginCtx, frame, 0, 0, render.getScale(), reduced ? 0 : auraPhase);
+      render.drawSittingMascot(loginCtx, frame, 0, 0, render.getScale(), reduced ? 0 : auraPhase, {
+        armsUp: loginWinPhys.armsUp,
+        bodyTilt: loginWinPhys.bodyTilt,
+        lLegAngle: loginWinPhys.legA,
+        rLegAngle: loginWinPhys.legA * 0.85,
+        lArmAngle: loginWinPhys.armA,
+        rArmAngle: loginWinPhys.armA
+      });
     } else {
       render.drawFrame(loginCtx, frame, 0, 0, render.getScale(), false, 1);
     }
@@ -1156,12 +1179,20 @@
       loginAnim = 'clap';
       loginAnimTimer = 1.0;
     };
+    var onWinMove = function (ev) {
+      var d = (ev && ev.detail) || {};
+      loginWinPhys.dragging = Boolean(d.dragging);
+      loginWinPhys.vx = Number(d.vx) || 0;
+      loginWinPhys.vy = Number(d.vy) || 0;
+      positionLoginCameo();
+    };
 
     root.addEventListener('pointermove', onMove, { passive: true });
     root.addEventListener('carnsi:login-field-focus', onPwFocus);
     root.addEventListener('carnsi:login-failed', onFail);
     root.addEventListener('carnsi:login-success', onSuccess);
     root.addEventListener('carnsi:login-create', onCreate);
+    root.addEventListener('carnsi:login-window-move', onWinMove);
     root.addEventListener('resize', positionLoginCameo);
 
     loginCleanupFns = [
@@ -1170,6 +1201,7 @@
       function () { root.removeEventListener('carnsi:login-failed', onFail); },
       function () { root.removeEventListener('carnsi:login-success', onSuccess); },
       function () { root.removeEventListener('carnsi:login-create', onCreate); },
+      function () { root.removeEventListener('carnsi:login-window-move', onWinMove); },
       function () { root.removeEventListener('resize', positionLoginCameo); }
     ];
 
