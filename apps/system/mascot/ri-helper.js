@@ -129,6 +129,14 @@
         close();
       }
     });
+
+    document.addEventListener('pointerdown', function (ev) {
+      if (!panel || panel.hidden) return;
+      var t = ev.target;
+      if (t && panel.contains(t)) return;
+      if (ev.button === 2 && t && t.closest && t.closest('#ri-hitbox')) return;
+      close();
+    }, true);
   }
 
   function positionNearTrigger(anchorEl) {
