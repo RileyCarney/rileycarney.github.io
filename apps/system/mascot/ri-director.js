@@ -147,14 +147,30 @@
     hitbox.className = 'ri-hitbox';
     hitbox.type = 'button';
     hitbox.hidden = true;
-    hitbox.setAttribute('aria-label', 'Open Ri helper');
-    hitbox.title = 'Talk to Ri (Alt+H)';
-    hitbox.addEventListener('click', function () {
-      if (root.RCRiHelper && typeof root.RCRiHelper.open === 'function') {
-        root.RCRiHelper.open();
+    hitbox.setAttribute('aria-label', 'Open Ri menu');
+    hitbox.title = 'Click for Ri menu (Alt+H)';
+    hitbox.addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      if (root.RCRiHelper && typeof root.RCRiHelper.toggle === 'function') {
+        root.RCRiHelper.toggle(hitbox);
       }
     });
     document.body.appendChild(hitbox);
+
+    // Fallback: catch clicks on Ri even when a transparent desktop wrapper sits above .ri-hitbox
+    document.addEventListener('click', function (ev) {
+      if (!hitbox || hitbox.hidden || !ev) return;
+      if (ev.target === hitbox) return;
+      if (ev.target && ev.target.closest && ev.target.closest('button, a, input, select, textarea, .retro-win, .retro-win-frame, .desktop-icon, .ri-helper, .ri-taskbar-btn, .retro-taskbar')) {
+        return;
+      }
+      var r = hitbox.getBoundingClientRect();
+      if (ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom) {
+        if (root.RCRiHelper && typeof root.RCRiHelper.toggle === 'function') {
+          root.RCRiHelper.toggle(hitbox);
+        }
+      }
+    });
 
     root.addEventListener('resize', handleResize);
   }
