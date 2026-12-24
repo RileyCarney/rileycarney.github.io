@@ -15767,6 +15767,7 @@
       const user = window.RCSession ? window.RCSession.getCurrentUser() : null;
       const statusEl = document.getElementById('taskbar-auth-status');
       const tbSignIn = document.getElementById('taskbar-auth-signin');
+      const tbSettings = document.getElementById('taskbar-auth-settings');
       const tbChpw = document.getElementById('taskbar-auth-chpw');
       const tbLock = document.getElementById('taskbar-auth-lock');
       const tbLogout = document.getElementById('taskbar-auth-logout');
@@ -15774,6 +15775,7 @@
       const mbLock = document.getElementById('mobile-auth-lock');
       const mbLogout = document.getElementById('mobile-auth-logout');
       if (statusEl) statusEl.textContent = user ? ('Signed in: ' + user.username) : 'Guest';
+      if (tbSettings) tbSettings.hidden = !user;
       if (tbSignIn) tbSignIn.hidden = Boolean(user);
       if (tbChpw) tbChpw.hidden = !user;
       if (tbLock) tbLock.hidden = !user;
@@ -15781,6 +15783,8 @@
       if (mbSignIn) mbSignIn.hidden = Boolean(user);
       if (mbLock) mbLock.hidden = !user;
       if (mbLogout) mbLogout.hidden = !user;
+      const settingsUserLabel = document.getElementById('settings-user-label');
+      if (settingsUserLabel) settingsUserLabel.textContent = user ? ('Signed in: ' + user.username) : 'Guest';
     }
 
     function wireAuthButton(id, handler) {
@@ -15792,6 +15796,112 @@
         });
       }
     }
+    const settingsPanel = document.getElementById('settings-panel');
+    const settingsWinFrame = document.getElementById('settings-win-frame');
+    const settingsTitlebar = document.getElementById('settings-titlebar');
+    const closeSettingsBtn = document.getElementById('close-settings-btn');
+    const settingsChpwBtn = document.getElementById('settings-change-password-btn');
+    const settingsMascotToggle = document.getElementById('settings-mascot-toggle');
+    let lastActiveMascotMode = 'occasional';
+
+    function syncSettingsMascotUI() {
+      if (!settingsMascotToggle) return;
+      const dir = window.RCRiDirector;
+      const mode = dir && typeof dir.getShowMode === 'function' ? dir.getShowMode() : 'occasional';
+      if (mode && mode !== 'off') lastActiveMascotMode = mode;
+      settingsMascotToggle.checked = mode !== 'off';
+    }
+
+    function openSettingsModal() {
+      if (!settingsPanel) return;
+      syncAuthMenuUI();
+      syncSettingsMascotUI();
+      settingsPanel.hidden = false;
+      if (closeSettingsBtn) closeSettingsBtn.focus();
+    }
+
+    function closeSettingsModal() {
+      if (!settingsPanel) return;
+      settingsPanel.hidden = true;
+    }
+
+    if (closeSettingsBtn) {
+      closeSettingsBtn.addEventListener('click', closeSettingsModal);
+    }
+    if (settingsPanel) {
+      settingsPanel.addEventListener('click', function (e) {
+        if (e.target === settingsPanel) closeSettingsModal();
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && !settingsPanel.hidden) closeSettingsModal();
+      });
+    }
+    if (settingsChpwBtn) {
+      settingsChpwBtn.addEventListener('click', function () {
+        closeSettingsModal();
+        if (window.RCLoginUI) window.RCLoginUI.showChangePasswordModal();
+      });
+    }
+    if (settingsMascotToggle) {
+      settingsMascotToggle.addEventListener('change', function () {
+        const dir = window.RCRiDirector;
+        if (dir && typeof dir.setShowMode === 'function') {
+          dir.setShowMode(settingsMascotToggle.checked ? lastActiveMascotMode : 'off');
+        }
+      });
+    }
+    window.addEventListener('carnsi:ri-mode-changed', function () {
+      syncSettingsMascotUI();
+    });
+    if (settingsWinFrame && settingsTitlebar) {
+      settingsTitlebar.classList.add('is-draggable-titlebar');
+      let dragState = null;
+      settingsTitlebar.addEventListener('pointerdown', function (e) {
+        if (e.button !== 0 && e.pointerType === 'mouse') return;
+        if (e.target.closest('.win-ctrl-btn, button, a')) return;
+        const rect = settingsWinFrame.getBoundingClientRect();
+        settingsWinFrame.classList.add('is-floating');
+        settingsWinFrame.style.left = rect.left + 'px';
+        settingsWinFrame.style.top = rect.top + 'px';
+        settingsWinFrame.style.width = rect.width + 'px';
+        document.body.classList.add('is-window-interacting');
+        settingsTitlebar.classList.add('is-dragging');
+        settingsTitlebar.setPointerCapture(e.pointerId);
+        dragState = {
+          pointerId: e.pointerId,
+          offsetX: e.clientX - rect.left,
+          offsetY: e.clientY - rect.top,
+          width: rect.width
+        };
+      });
+      settingsTitlebar.addEventListener('pointermove', function (e) {
+        if (!dragState || e.pointerId !== dragState.pointerId) return;
+        const maxX = Math.max(8, window.innerWidth - dragState.width - 8);
+        const maxY = Math.max(8, window.innerHeight - 40);
+        settingsWinFrame.style.left = Math.min(Math.max(8, e.clientX - dragState.offsetX), maxX) + 'px';
+        settingsWinFrame.style.top = Math.min(Math.max(8, e.clientY - dragState.offsetY), maxY) + 'px';
+      });
+      const endSettingsDrag = function (e) {
+        if (!dragState || e.pointerId !== dragState.pointerId) return;
+        document.body.classList.remove('is-window-interacting');
+        settingsTitlebar.classList.remove('is-dragging');
+        if (settingsTitlebar.hasPointerCapture(e.pointerId)) {
+          settingsTitlebar.releasePointerCapture(e.pointerId);
+        }
+        dragState = null;
+      };
+      settingsTitlebar.addEventListener('pointerup', endSettingsDrag);
+      settingsTitlebar.addEventListener('pointercancel', endSettingsDrag);
+      settingsTitlebar.addEventListener('dblclick', function (e) {
+        if (e.target.closest('.win-ctrl-btn, button, a')) return;
+        settingsWinFrame.classList.remove('is-floating');
+        settingsWinFrame.style.left = '';
+        settingsWinFrame.style.top = '';
+        settingsWinFrame.style.width = '';
+      });
+    }
+
+    wireAuthButton('taskbar-auth-settings', openSettingsModal);
     wireAuthButton('taskbar-auth-signin', function () {
       if (window.RCLoginUI) window.RCLoginUI.requireAuthModal({ appTitle: 'carn.si/apps' });
     });

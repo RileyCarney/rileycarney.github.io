@@ -659,6 +659,7 @@
         <button type="button" id="taskbar-open-shell" class="menu-action" role="menuitem">Shell</button>
         <hr class="menu-sep" />
         <div id="taskbar-auth-status" class="menu-empty mono">Guest</div>
+        <button type="button" id="taskbar-auth-settings" class="menu-action" role="menuitem" hidden>Settings...</button>
         <button type="button" id="taskbar-auth-signin" class="menu-action" role="menuitem">Sign In...</button>
         <button type="button" id="taskbar-auth-chpw" class="menu-action" role="menuitem" hidden>Change Password...</button>
         <button type="button" id="taskbar-auth-lock" class="menu-action" role="menuitem" hidden>Lock</button>
@@ -764,6 +765,47 @@
             This page lists apps under <code>./apps/</code> without requiring manual edits.<br />
             It also provides entry HTML discovery through reading the application data loaded on the page.
           </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Popup Window -->
+  <div id="settings-panel" class="about-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="settings-dialog-title" hidden>
+    <div id="settings-win-frame" class="retro-win-frame settings-modal-frame">
+      <div class="retro-win">
+        <header id="settings-titlebar" class="retro-titlebar" title="Drag to move window (double-click to reset)">
+          <div class="retro-titlebar-left">
+            <img class="titlebar-glyph" src="../assets/apps-icon.png" alt="" width="12" height="12" aria-hidden="true" />
+            <h2 id="settings-dialog-title" class="retro-titlebar-title">
+              Settings
+            </h2>
+          </div>
+          <div class="retro-win-controls" role="group" aria-label="Dialog controls">
+            <button
+              id="close-settings-btn"
+              class="win-ctrl-btn"
+              type="button"
+              title="Close window"
+              aria-label="Close Settings window"
+            >X</button>
+          </div>
+        </header>
+        <div class="retro-body settings-modal-body">
+          <section class="retro-inset settings-section" aria-label="Account settings">
+            <strong class="settings-section-title">Account</strong>
+            <div class="settings-row">
+              <span id="settings-user-label" class="mono muted-note">Signed in</span>
+              <button id="settings-change-password-btn" class="retro-btn retro-btn-sm" type="button">Change Password...</button>
+            </div>
+          </section>
+          <section class="retro-inset settings-section" aria-label="Mascot settings">
+            <strong class="settings-section-title">Mascot (Ri)</strong>
+            <label class="settings-toggle-row" for="settings-mascot-toggle">
+              <input id="settings-mascot-toggle" type="checkbox" checked />
+              <span>Show mascot</span>
+            </label>
+          </section>
         </div>
       </div>
     </div>

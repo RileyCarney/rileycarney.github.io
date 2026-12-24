@@ -1747,9 +1747,47 @@ body.is-window-interacting iframe {
   width: min(560px, 100%);
 }
 
-#palette-win-frame.is-floating {
+#palette-win-frame.is-floating,
+#settings-win-frame.is-floating {
   position: fixed;
   margin: 0;
+}
+
+.settings-modal-frame {
+  width: min(380px, 100%);
+}
+
+.settings-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.settings-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 10px;
+}
+
+.settings-section-title {
+  font-size: 12px;
+}
+
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.settings-toggle-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  user-select: none;
 }
 
 .palette-presets {
