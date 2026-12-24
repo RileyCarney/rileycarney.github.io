@@ -24,6 +24,67 @@
     return isMobileViewport() ? 2 : 3;
   }
 
+  /**
+   * Draw Ri with fake-3D wall depth (shadow + perspective scale),
+   * pseudo-3D horizontal turn foreshortening, and pendulum swing rotation.
+   */
+  function drawFrame3D(ctx, frameRows, x, y, scale, opts) {
+    if (!ctx || !frameRows || !sprites) return;
+    var o = opts || {};
+    var palette = sprites.PALETTE;
+    var s = Math.max(1, Math.round(scale || getScale()));
+    var w = sprites.WIDTH;
+    var h = frameRows.length;
+    var depth = Math.max(0, Math.min(1, Number(o.depth) || 0)); // 0 = hugging wall, 1 = leaning/dyno out
+    var turnScaleX = typeof o.turnScaleX === 'number' ? Math.max(0.18, Math.min(1, Math.abs(o.turnScaleX))) : 1;
+    var swingAngle = Number(o.swingAngle) || 0;
+    var flipX = Boolean(o.flipX);
+    var pScale = 1 + depth * 0.16;
+
+    // Anchor pivot near the upper hands / shoulders when swinging
+    var cx = Math.round(x + (w * s) / 2);
+    var pivotY = Math.round(y + (h * s) * 0.18);
+    var drawW = w * s;
+    var drawH = h * s;
+
+    // 1. Cast drop shadow on the wall behind Ri
+    var shOffX = Math.round(5 + depth * 18);
+    var shOffY = Math.round(5 + depth * 22);
+    var shAlpha = 0.28 - depth * 0.12;
+    ctx.save();
+    ctx.translate(cx + shOffX, pivotY + shOffY);
+    ctx.rotate(swingAngle * 0.9);
+    ctx.scale((flipX ? -1 : 1) * turnScaleX * (1 + depth * 0.08), 1 + depth * 0.08);
+    ctx.translate(-drawW / 2, -drawH * 0.18);
+    ctx.fillStyle = 'rgba(18, 12, 30, ' + shAlpha.toFixed(2) + ')';
+    for (var sr = 0; sr < h; sr += 2) {
+      var sline = frameRows[sr];
+      for (var sc = 0; sc < w; sc++) {
+        if (sline.charAt(sc) === '.') continue;
+        ctx.fillRect(sc * s, sr * s, s, s * 2);
+      }
+    }
+    ctx.restore();
+
+    // 2. Main pixel figure with fake-3D scale, turn foreshortening, and swing rotation
+    ctx.save();
+    ctx.translate(cx, pivotY);
+    ctx.rotate(swingAngle);
+    ctx.scale((flipX ? -1 : 1) * turnScaleX * pScale, pScale);
+    ctx.translate(-drawW / 2, -drawH * 0.18);
+    for (var row = 0; row < h; row++) {
+      var line = frameRows[row];
+      for (var col = 0; col < line.length; col++) {
+        var ch = line.charAt(col);
+        var color = palette[ch];
+        if (!color) continue;
+        ctx.fillStyle = color;
+        ctx.fillRect(col * s, row * s, s, s);
+      }
+    }
+    ctx.restore();
+  }
+
   function drawFrame(ctx, frameRows, x, y, scale, flipX, alpha) {
     if (!ctx || !frameRows || !sprites) return;
     var palette = sprites.PALETTE;
@@ -238,6 +299,7 @@
     isMobileViewport: isMobileViewport,
     getScale: getScale,
     drawFrame: drawFrame,
+    drawFrame3D: drawFrame3D,
     drawHold: drawHold,
     drawHexAura: drawHexAura,
     startLoop: startLoop,
