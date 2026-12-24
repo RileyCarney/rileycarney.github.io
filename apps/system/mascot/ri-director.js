@@ -534,9 +534,13 @@
   }
 
   function stepRagdoll(dt) {
-    // Speed up ground bounce & recovery animation by 140% once Ri hits the ground
-    var isOnGround = ragdollState && (ragdollState.mode === 'recover' || (ragdollState.mode === 'fall' && ragdollState.bounces > 0));
-    var rdt = isOnGround ? dt * 1.4 : dt;
+    // Speed up ground bounces by 140%, and final leg-settle recovery by 5x
+    var rdt = dt;
+    if (ragdollState && ragdollState.mode === 'recover') {
+      rdt = dt * 5.0;
+    } else if (ragdollState && ragdollState.mode === 'fall' && ragdollState.bounces > 0) {
+      rdt = dt * 1.4;
+    }
     var scale = render.getScale();
     var sw = sprites.WIDTH * scale;
     var sh = sprites.HEIGHT * scale;
