@@ -28,6 +28,7 @@
     'website-design': 'Website Design',
     'general-design': 'General Design',
     'icon-design': 'Icon Design',
+    'nugget': 'Nugget',
     'paint': 'Paint',
     'pinball': 'Pinball',
     'har-analyzer': '.har Analyzer',
@@ -45,6 +46,7 @@
     'website-design': 'A .HTML displaying websites, with each having their own SKILL.md file.',
     'general-design': 'A .HTML displaying design styles across many disciplines, with each having their own SKILL.md file.',
     'icon-design': 'A .HTML displaying 200 icon design styles across subjects and topics, with each having their own SKILL.md file.',
+    'nugget': 'Every bite-sized nugget Ri can chat out on the desktop, with tracking for when each one was shown.',
     'paint': 'A client-side layered paint app for drawing and editing PNG, JPG, WebP, GIF, BMP, AVIF, and SVG images with .paint.json project saving.',
     'pinball': 'Old-school pinball with a Space Cadet-style layout, flippers, bumpers, missions, and three selectable tables.',
     'har-analyzer': 'An application that takes an imported .har file and displays it neatly within an .HTML form.',
@@ -62,6 +64,7 @@
     'website-design': ['AI', 'UI', 'skill.md'],
     'general-design': ['AI', 'UI', 'skill.md'],
     'icon-design': ['AI', 'UI', 'skill.md'],
+    'nugget': ['Trivia', 'Reading'],
     'paint': ['Design'],
     'pinball': ['Game'],
     'har-analyzer': ['Data Science', 'IT'],
@@ -82,6 +85,7 @@
     { slug: 'website-design', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'general-design', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'icon-design', entry: 'index.html', source: 'FALLBACK' },
+    { slug: 'nugget', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'paint', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'pinball', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'har-analyzer', entry: 'index.html', source: 'FALLBACK' },
@@ -228,8 +232,6 @@
     desktopWindowsLayer: document.getElementById('desktop-windows-layer'),
     taskbarShellBtn: document.getElementById('taskbar-shell-btn'),
     taskbarShellMenu: document.getElementById('taskbar-shell-menu'),
-    taskbarOpenShell: document.getElementById('taskbar-open-shell'),
-    taskbarOpenAppManager: document.getElementById('taskbar-open-app-manager'),
     taskbarWindows: document.getElementById('taskbar-windows'),
     taskbarWinApps: document.getElementById('taskbar-win-apps'),
     taskbarWinPalette: document.getElementById('taskbar-win-palette'),
@@ -237,8 +239,7 @@
     mobileAppsGrid: document.getElementById('mobile-apps-grid'),
     mobileClock: document.getElementById('mobile-clock'),
     mobileSettingsBtn: document.getElementById('mobile-settings-btn'),
-    mobileSettingsMenu: document.getElementById('mobile-settings-menu'),
-    appsLoadingOverlay: document.getElementById('apps-loading-overlay')
+    mobileSettingsMenu: document.getElementById('mobile-settings-menu')
   };
 
   /* --------------------------------------------------------------------------
@@ -383,11 +384,22 @@
         return;
       }
       holder.session = session;
-      iframe.src = session.entryUrl;
+      if (session.entryHtml && 'srcdoc' in iframe) {
+        iframe.removeAttribute('src');
+        iframe.srcdoc = session.entryHtml;
+      } else {
+        iframe.removeAttribute('srcdoc');
+        iframe.src = session.entryUrl;
+      }
       if (typeof options.onMounted === 'function') options.onMounted(session);
     }).catch(function (err) {
       if (holder.seq !== seq) return;
-      addLog('Failed to mount installed app ' + app.slug + ': ' + (err && err.message ? err.message : String(err)));
+      const msg = err && err.message ? err.message : String(err);
+      addLog('Failed to mount installed app ' + app.slug + ': ' + msg);
+      if ('srcdoc' in iframe) {
+        const safeMsg = msg.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        iframe.srcdoc = '<!doctype html><meta charset="utf-8"><body style="font-family:monospace;padding:16px;color:#9b2c2c;background:#fff5f5;">Failed to load app: ' + safeMsg + '</body>';
+      }
       if (typeof options.onError === 'function') options.onError(err);
     });
   }
@@ -864,27 +876,23 @@
      -------------------------------------------------------------------------- */
 
   let appsLoadingHideTimer = null;
-  const APPS_LOADING_EXTRA_MS = 500;
+  const APPS_LOADING_EXTRA_MS = 700;
 
   function setAppsLoading(isLoading) {
-    if (!dom.appsLoadingOverlay) return;
     if (appsLoadingHideTimer !== null) {
       clearTimeout(appsLoadingHideTimer);
       appsLoadingHideTimer = null;
     }
     if (isMobileViewport()) {
-      dom.appsLoadingOverlay.hidden = true;
       document.body.classList.remove('is-apps-loading');
       return;
     }
     if (isLoading) {
-      dom.appsLoadingOverlay.hidden = false;
       document.body.classList.add('is-apps-loading');
       return;
     }
     appsLoadingHideTimer = window.setTimeout(function () {
       appsLoadingHideTimer = null;
-      dom.appsLoadingOverlay.hidden = true;
       document.body.classList.remove('is-apps-loading');
     }, APPS_LOADING_EXTRA_MS);
   }
@@ -1604,6 +1612,7 @@
     appStatsDirty = true;
     saveAppStats();
     notifyStatsChanged();
+    if (typeof trackAchievementAppOpen === 'function') trackAchievementAppOpen(slug);
   }
 
   function recordStatClick(slug) {
@@ -1611,6 +1620,7 @@
     if (!entry) return;
     entry.clicks += 1;
     appStatsDirty = true;
+    if (typeof trackAchievementClick === 'function') trackAchievementClick();
   }
 
   function recordStatKeystroke(slug) {
@@ -1627,7 +1637,168 @@
     if (!entry) return;
     entry.timeMs += clamped;
     appStatsDirty = true;
+    if (typeof evaluateAchievements === 'function') evaluateAchievements(false, true);
   }
+
+  /* --------------------------------------------------------------------------
+     Achievements ("12-2026") Integration — per-profile, survives stats clear
+     -------------------------------------------------------------------------- */
+  const achievementListeners = new Set();
+  const achOpenedTodaySet = new Set();
+  let achOpenedTodayDate = '';
+  let achSessionClicks = 0;
+  let achRecentClickTs = [];
+  let achLastEvalAt = 0;
+  let achKonamiIdx = 0;
+  const ACH_KONAMI = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
+  let achToastTimer = null;
+
+  function getAchievementProfileId() {
+    try {
+      if (window.RCSession && typeof window.RCSession.getCurrentUser === 'function') {
+        const u = window.RCSession.getCurrentUser();
+        if (u && u.id) return String(u.id);
+      }
+    } catch (_err) { /* ignore */ }
+    return 'guest';
+  }
+
+  function notifyAchievementsChanged() {
+    achievementListeners.forEach(function (fn) {
+      try { fn(); } catch (_err) { /* ignore */ }
+    });
+  }
+
+  function showAchievementToast(newlyIds) {
+    if (!Array.isArray(newlyIds) || newlyIds.length === 0) return;
+    const ach = window.CarnsiAchievements;
+    if (!ach) return;
+    let toast = document.getElementById('carnsi-ach-toast');
+    if (!toast) {
+      toast = document.createElement('div');
+      toast.id = 'carnsi-ach-toast';
+      toast.className = 'ach-toast';
+      toast.setAttribute('role', 'status');
+      toast.setAttribute('aria-live', 'polite');
+      document.body.appendChild(toast);
+    }
+    if (newlyIds.length === 1) {
+      const item = ach.getById(newlyIds[0]);
+      toast.textContent = 'Achievement unlocked: ' + (item ? item.name : newlyIds[0]);
+    } else {
+      toast.textContent = newlyIds.length + ' achievements unlocked (' + ach.GROUP + ')';
+    }
+    toast.classList.add('is-visible');
+    if (achToastTimer) clearTimeout(achToastTimer);
+    achToastTimer = setTimeout(function () {
+      toast.classList.remove('is-visible');
+    }, 3600);
+  }
+
+  function buildAchievementContext(extra) {
+    const now = Date.now();
+    const ach = window.CarnsiAchievements;
+    const dateKey = ach ? ach.getDateKey(now) : '';
+    if (dateKey && dateKey !== achOpenedTodayDate) {
+      achOpenedTodayDate = dateKey;
+      achOpenedTodaySet.clear();
+    }
+    const base = {
+      now: now,
+      profileId: getAchievementProfileId(),
+      openWindowCount: openAppWindows ? openAppWindows.size : 0,
+      openedToday: Array.from(achOpenedTodaySet),
+      sessionClicks: achSessionClicks,
+      clickStorm: false,
+      appUsedNow: false,
+      konami: false
+    };
+    if (extra && typeof extra === 'object') {
+      Object.assign(base, extra);
+    }
+    return base;
+  }
+
+  function evaluateAchievements(force, appUsedNow, extra) {
+    const ach = window.CarnsiAchievements;
+    if (!ach) return [];
+    const now = Date.now();
+    if (!force && (now - achLastEvalAt) < 5000) return [];
+    achLastEvalAt = now;
+    const profileId = getAchievementProfileId();
+    const prev = ach.loadState(profileId);
+    const ctx = buildAchievementContext(Object.assign({ now: now, profileId: profileId, appUsedNow: Boolean(appUsedNow) }, extra || {}));
+    const res = ach.evaluate(appStats, prev, ctx);
+    if (res.newlyUnlocked.length > 0) {
+      ach.saveState(profileId, res.nextState);
+      showAchievementToast(res.newlyUnlocked);
+      notifyAchievementsChanged();
+    }
+    return res.newlyUnlocked;
+  }
+
+  function trackAchievementAppOpen(slug) {
+    const ach = window.CarnsiAchievements;
+    if (!ach) return;
+    const dateKey = ach.getDateKey(Date.now());
+    if (dateKey !== achOpenedTodayDate) {
+      achOpenedTodayDate = dateKey;
+      achOpenedTodaySet.clear();
+    }
+    if (slug) achOpenedTodaySet.add(slug);
+    evaluateAchievements(true, true);
+  }
+
+  function trackAchievementClick() {
+    const now = Date.now();
+    achSessionClicks += 1;
+    achRecentClickTs.push(now);
+    const cutoff = now - 5000;
+    while (achRecentClickTs.length > 0 && achRecentClickTs[0] < cutoff) {
+      achRecentClickTs.shift();
+    }
+    if (achRecentClickTs.length >= 20) {
+      evaluateAchievements(true, true, { clickStorm: true });
+    } else if (achSessionClicks === 50) {
+      evaluateAchievements(true, true);
+    } else {
+      evaluateAchievements(false, true);
+    }
+  }
+
+  function handleAchievementEventMessage(e) {
+    const ach = window.CarnsiAchievements;
+    if (!ach || !e || !e.data) return;
+    const data = e.data;
+    const app = typeof data.app === 'string' ? data.app.trim() : '';
+    const event = typeof data.event === 'string' ? data.event.trim() : '';
+    if (!ach.isAllowedEvent(app, event)) return;
+    const profileId = getAchievementProfileId();
+    const prev = ach.loadState(profileId);
+    const ctx = buildAchievementContext({ profileId: profileId, appUsedNow: true });
+    const res = ach.applyEvent(prev, app, event, data.value, ctx);
+    if (!res.accepted) return;
+    ach.saveState(profileId, res.nextState);
+    if (res.newlyUnlocked.length > 0) {
+      showAchievementToast(res.newlyUnlocked);
+    }
+    notifyAchievementsChanged();
+  }
+
+  document.addEventListener('keydown', function (e) {
+    if (!e || !e.key) return;
+    const expected = ACH_KONAMI[achKonamiIdx];
+    const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    if (key === expected) {
+      achKonamiIdx += 1;
+      if (achKonamiIdx === ACH_KONAMI.length) {
+        achKonamiIdx = 0;
+        evaluateAchievements(true, true, { konami: true });
+      }
+    } else {
+      achKonamiIdx = key === ACH_KONAMI[0] ? 1 : 0;
+    }
+  });
 
   function getActiveStatSlug() {
     if (document.visibilityState !== 'visible') return null;
@@ -1846,10 +2017,18 @@
       acc.keystrokes += r.keystrokes;
       return acc;
     }, { appsWithActivity: rows.filter(function (r) { return r.opens > 0 || r.timeMs > 0 || r.clicks > 0 || r.keystrokes > 0; }).length, opens: 0, timeMs: 0, clicks: 0, keystrokes: 0 });
+    const achExport = window.CarnsiAchievements
+      ? {
+          group: window.CarnsiAchievements.GROUP,
+          profileId: getAchievementProfileId(),
+          state: window.CarnsiAchievements.loadState(getAchievementProfileId())
+        }
+      : null;
     const payload = {
       generatedAt: new Date().toISOString(),
       totals: totals,
-      applications: rows
+      applications: rows,
+      achievements: achExport
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -1942,6 +2121,45 @@
   const HIDDEN_APPS_STORAGE_KEY = 'carnsi_hidden_apps_v1';
   const hiddenAppsSet = new Set();
 
+  const PROTECTED_SYSTEM_SLUGS = new Set(['shell', 'manager', 'app-manager', 'statistics', 'files', 'mobile']);
+
+  const SYSTEM_MANAGEMENT_APPS = [
+    { slug: 'files', title: 'Files', tags: ['Management'], iconId: 'desktop-icon-files', isSystemApp: true },
+    { slug: 'manager', title: 'Manager', tags: ['Management'], iconId: 'desktop-icon-app-manager', isSystemApp: true },
+    { slug: 'mobile', title: 'Mobile', tags: ['Management'], iconId: 'desktop-icon-mobile', isSystemApp: true },
+    { slug: 'shell', title: 'Shell', tags: ['Management'], iconId: 'desktop-icon-shell', isSystemApp: true },
+    { slug: 'statistics', title: 'Statistics', tags: ['Management'], iconId: 'desktop-icon-statistics', isSystemApp: true }
+  ];
+
+  function isProtectedSystemApp(slug) {
+    return typeof slug === 'string' && PROTECTED_SYSTEM_SLUGS.has(slug.trim().toLowerCase());
+  }
+
+  function openSystemAppFromMenu(slug) {
+    const key = String(slug || '').trim().toLowerCase();
+    if (key === 'files') {
+      openFilesWindow(dom.desktopIconFiles);
+      return true;
+    }
+    if (key === 'manager' || key === 'app-manager') {
+      openAppManagerWindow(dom.desktopIconAppManager);
+      return true;
+    }
+    if (key === 'mobile') {
+      openMobileWindow(dom.desktopIconMobile);
+      return true;
+    }
+    if (key === 'shell') {
+      spawnShellWindow();
+      return true;
+    }
+    if (key === 'statistics') {
+      openStatisticsWindow(dom.desktopIconStatistics);
+      return true;
+    }
+    return false;
+  }
+
   function loadHiddenApps() {
     hiddenAppsSet.clear();
     try {
@@ -1950,7 +2168,7 @@
       const parsed = JSON.parse(raw);
       if (!Array.isArray(parsed)) return;
       parsed.forEach(function (slug) {
-        if (typeof slug === 'string' && slug.trim()) {
+        if (typeof slug === 'string' && slug.trim() && !isProtectedSystemApp(slug)) {
           hiddenAppsSet.add(slug.trim());
         }
       });
@@ -1980,6 +2198,7 @@
   function setAppHidden(slug, hidden) {
     if (!slug) return;
     const shouldHide = Boolean(hidden);
+    if (shouldHide && isProtectedSystemApp(slug)) return;
     if (shouldHide) {
       hiddenAppsSet.add(slug);
       if (state.selectedSlug === slug) {
@@ -2828,6 +3047,23 @@
         svg.appendChild(createSvgEl('rect', { x: 5, y: 8, width: 2, height: 2, fill: '#2e7dd1' }));
         svg.appendChild(createSvgEl('rect', { x: 8, y: 8, width: 1, height: 3, fill: '#2e7dd1' }));
         svg.appendChild(createSvgEl('rect', { x: 10, y: 8, width: 1, height: 1, fill: '#2e7dd1' }));
+        break;
+      case 'nugget':
+        // Faceted golden nugget pixel icon
+        svg.appendChild(createSvgEl('rect', { x: 5, y: 2, width: 6, height: 1, fill: '#5c3b09' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 3, width: 10, height: 1, fill: '#5c3b09' }));
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 4, width: 12, height: 8, fill: '#5c3b09' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 12, width: 10, height: 1, fill: '#5c3b09' }));
+        svg.appendChild(createSvgEl('rect', { x: 5, y: 13, width: 6, height: 1, fill: '#5c3b09' }));
+        svg.appendChild(createSvgEl('rect', { x: 5, y: 3, width: 6, height: 1, fill: '#e3b341' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 4, width: 10, height: 8, fill: '#e3b341' }));
+        svg.appendChild(createSvgEl('rect', { x: 5, y: 12, width: 6, height: 1, fill: '#c69026' }));
+        // Top highlight facets
+        svg.appendChild(createSvgEl('rect', { x: 5, y: 4, width: 4, height: 2, fill: '#ffe07d' }));
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 6, width: 2, height: 2, fill: '#ffe07d' }));
+        // Lower shadow facets
+        svg.appendChild(createSvgEl('rect', { x: 8, y: 8, width: 4, height: 3, fill: '#c69026' }));
+        svg.appendChild(createSvgEl('rect', { x: 5, y: 10, width: 5, height: 2, fill: '#a17018' }));
         break;
       case 'calendar':
         // Classic calendar icon with binding rings, red header, and day grid
@@ -4269,7 +4505,7 @@
           requestAnimationFrame(function () {
             requestAnimationFrame(function () {
               if (!openAppWindows.has(windowKey) || winRecord.isMinimized) return;
-              if (iframe && !iframe.getAttribute('src')) {
+              if (iframe && !iframe.getAttribute('src') && !iframe.getAttribute('srcdoc')) {
                 mountIframeForApp(iframe, app, winSessionHolder, { urlOverride: opts.urlOverride });
               }
             });
@@ -4589,7 +4825,7 @@
           requestAnimationFrame(function () {
             requestAnimationFrame(function () {
               if (!openAppWindows.has(windowKey) || winRecord.isMinimized) return;
-              if (iframe && !iframe.getAttribute('src')) {
+              if (iframe && !iframe.getAttribute('src') && !iframe.getAttribute('srcdoc')) {
                 mountIframeForApp(iframe, app, winSessionHolder, { urlOverride: opts.urlOverride });
               }
             });
@@ -9945,8 +10181,16 @@
     actTabBtn.setAttribute('aria-selected', 'false');
     actTabBtn.textContent = 'Activity Monitor';
 
+    const achTabBtn = document.createElement('button');
+    achTabBtn.type = 'button';
+    achTabBtn.className = 'stats-tab';
+    achTabBtn.setAttribute('role', 'tab');
+    achTabBtn.setAttribute('aria-selected', 'false');
+    achTabBtn.textContent = 'Achievements';
+
     tabBar.appendChild(usageTabBtn);
     tabBar.appendChild(actTabBtn);
+    tabBar.appendChild(achTabBtn);
 
     const usagePanel = document.createElement('div');
     usagePanel.className = 'stats-tab-panel';
@@ -9956,6 +10200,11 @@
     actPanel.className = 'stats-tab-panel';
     actPanel.setAttribute('role', 'tabpanel');
     actPanel.hidden = true;
+
+    const achPanel = document.createElement('div');
+    achPanel.className = 'stats-tab-panel ach-panel';
+    achPanel.setAttribute('role', 'tabpanel');
+    achPanel.hidden = true;
 
     const kpiGrid = document.createElement('div');
     kpiGrid.className = 'stats-kpis';
@@ -10175,18 +10424,151 @@
     root.appendChild(tabBar);
     root.appendChild(usagePanel);
     root.appendChild(actPanel);
+    root.appendChild(achPanel);
+
+    const renderAchievementsTab = function () {
+      const ach = window.CarnsiAchievements;
+      achPanel.textContent = '';
+      if (!ach) {
+        const msg = document.createElement('div');
+        msg.className = 'ach-empty';
+        msg.textContent = 'Achievements module not loaded.';
+        achPanel.appendChild(msg);
+        return;
+      }
+      const profileId = getAchievementProfileId();
+      const state = ach.loadState(profileId);
+      const total = ach.CATALOG.length;
+      const unlockedCount = ach.CATALOG.reduce(function (n, item) {
+        return n + (state.unlocked[item.id] ? 1 : 0);
+      }, 0);
+      const pct = total > 0 ? Math.round((unlockedCount / total) * 100) : 0;
+
+      const header = document.createElement('div');
+      header.className = 'ach-header';
+      const titleRow = document.createElement('div');
+      titleRow.className = 'ach-header-row';
+      const groupTitle = document.createElement('div');
+      groupTitle.className = 'ach-group-title';
+      groupTitle.textContent = ach.GROUP;
+      const countLbl = document.createElement('div');
+      countLbl.className = 'ach-count mono';
+      countLbl.textContent = unlockedCount + ' / ' + total + ' unlocked (' + pct + '%)';
+      titleRow.appendChild(groupTitle);
+      titleRow.appendChild(countLbl);
+
+      const barTrack = document.createElement('div');
+      barTrack.className = 'ach-progress-track';
+      const barFill = document.createElement('div');
+      barFill.className = 'ach-progress-fill';
+      barFill.style.width = pct + '%';
+      barTrack.appendChild(barFill);
+
+      const sub = document.createElement('div');
+      sub.className = 'ach-subtitle';
+      sub.textContent = 'Profile: ' + profileId + ' · Achievements are never reset by Clear Statistics';
+
+      header.appendChild(titleRow);
+      header.appendChild(barTrack);
+      header.appendChild(sub);
+      achPanel.appendChild(header);
+
+      const sections = ['general'].concat(ach.APP_SLUGS);
+      sections.forEach(function (secKey) {
+        const items = ach.CATALOG.filter(function (c) { return c.app === secKey; });
+        if (items.length === 0) return;
+
+        const sec = document.createElement('section');
+        sec.className = 'ach-section';
+
+        const secHead = document.createElement('div');
+        secHead.className = 'ach-section-head';
+        const secTitle = document.createElement('span');
+        secTitle.textContent = secKey === 'general' ? 'General (Random & Hidden)' : (ach.APP_TITLES[secKey] || secKey);
+        const secDone = items.filter(function (c) { return Boolean(state.unlocked[c.id]); }).length;
+        const secCount = document.createElement('span');
+        secCount.className = 'mono';
+        secCount.textContent = secDone + ' / ' + items.length;
+        secHead.appendChild(secTitle);
+        secHead.appendChild(secCount);
+        sec.appendChild(secHead);
+
+        const grid = document.createElement('div');
+        grid.className = 'ach-grid';
+        items.forEach(function (item) {
+          const prog = ach.getProgress(item, appStats, state);
+          const card = document.createElement('div');
+          card.className = 'ach-card' + (prog.unlocked ? ' is-unlocked' : ' is-locked') + (item.tier ? ' tier-' + item.tier : '');
+
+          const top = document.createElement('div');
+          top.className = 'ach-card-top';
+          const name = document.createElement('span');
+          name.className = 'ach-name';
+          name.textContent = (item.hidden && !prog.unlocked) ? '???' : item.name;
+          top.appendChild(name);
+
+          if (item.tier) {
+            const chip = document.createElement('span');
+            chip.className = 'ach-chip chip-' + item.tier;
+            chip.textContent = item.tierLabel;
+            top.appendChild(chip);
+          } else if (item.hidden) {
+            const chip = document.createElement('span');
+            chip.className = 'ach-chip chip-hidden';
+            chip.textContent = prog.unlocked ? 'Secret' : 'Hidden';
+            top.appendChild(chip);
+          }
+
+          const desc = document.createElement('div');
+          desc.className = 'ach-desc';
+          desc.textContent = (item.hidden && !prog.unlocked) ? 'Hidden achievement — keep exploring!' : item.desc;
+
+          card.appendChild(top);
+          card.appendChild(desc);
+
+          if (!item.hidden && !prog.unlocked) {
+            const pRow = document.createElement('div');
+            pRow.className = 'ach-card-progress mono';
+            const curLabel = item.track === 'timeMs' ? Math.floor(prog.current / 60000) + 'm' : String(prog.current);
+            const tgtLabel = item.track === 'timeMs' ? Math.round(prog.target / 60000) + 'm' : String(prog.target);
+            pRow.textContent = curLabel + ' / ' + tgtLabel;
+            const mini = document.createElement('div');
+            mini.className = 'ach-mini-track';
+            const miniFill = document.createElement('div');
+            miniFill.className = 'ach-mini-fill';
+            miniFill.style.width = prog.pct + '%';
+            mini.appendChild(miniFill);
+            card.appendChild(pRow);
+            card.appendChild(mini);
+          }
+
+          grid.appendChild(card);
+        });
+
+        sec.appendChild(grid);
+        achPanel.appendChild(sec);
+      });
+    };
 
     const setActiveTab = function (tab) {
       const showActivity = tab === 'activity';
-      usagePanel.hidden = showActivity;
+      const showAch = tab === 'achievements';
+      const showUsage = !showActivity && !showAch;
+      usagePanel.hidden = !showUsage;
       actPanel.hidden = !showActivity;
-      usageTabBtn.classList.toggle('is-active', !showActivity);
-      usageTabBtn.setAttribute('aria-selected', String(!showActivity));
+      achPanel.hidden = !showAch;
+      usageTabBtn.classList.toggle('is-active', showUsage);
+      usageTabBtn.setAttribute('aria-selected', String(showUsage));
       actTabBtn.classList.toggle('is-active', showActivity);
       actTabBtn.setAttribute('aria-selected', String(showActivity));
+      achTabBtn.classList.toggle('is-active', showAch);
+      achTabBtn.setAttribute('aria-selected', String(showAch));
       if (showActivity) {
         sampleActivityMetrics(false);
         renderActivityTab();
+      } else if (showAch) {
+        evaluateAchievements(true, true);
+        renderAchievementsTab();
       } else {
         render();
       }
@@ -10194,6 +10576,7 @@
 
     usageTabBtn.addEventListener('click', function () { setActiveTab('usage'); });
     actTabBtn.addEventListener('click', function () { setActiveTab('activity'); });
+    achTabBtn.addEventListener('click', function () { setActiveTab('achievements'); });
 
     const renderActivityTab = function () {
       const rows = getActivityDbRows();
@@ -10452,6 +10835,7 @@
 
     statsListeners.add(render);
     activityListeners.add(renderActivityTab);
+    achievementListeners.add(renderAchievementsTab);
     render();
     renderActivityTab();
 
@@ -10460,16 +10844,21 @@
       refresh: function () {
         render();
         renderActivityTab();
+        renderAchievementsTab();
       },
       destroy: function () {
         statsListeners.delete(render);
         activityListeners.delete(renderActivityTab);
+        achievementListeners.delete(renderAchievementsTab);
       }
     };
   }
 
   async function uninstallInstalledApp(slug) {
     if (!slug) return;
+    if (isProtectedSystemApp(slug)) {
+      throw new Error('System management apps cannot be uninstalled.');
+    }
     if (openAppWindows.has(slug)) {
       const win = openAppWindows.get(slug);
       if (win && typeof win.closeWindow === 'function') {
@@ -10498,7 +10887,9 @@
   }
 
   async function uninstallAllInstalledApps() {
-    const installed = state.apps.filter(isInstalledApp);
+    const installed = state.apps.filter(function (app) {
+      return isInstalledApp(app) && !isProtectedSystemApp(app.slug);
+    });
     installed.forEach(function (app) {
       if (openAppWindows.has(app.slug)) {
         const win = openAppWindows.get(app.slug);
@@ -11164,6 +11555,7 @@
   function unmountApp() {
     state.mountedSlug = null;
     revokeSessionHolder(runnerSessionHolder);
+    dom.runnerIframe.removeAttribute('srcdoc');
     dom.runnerIframe.src = 'about:blank';
     dom.runnerSection.hidden = true;
 
@@ -13624,6 +14016,11 @@
 
       if (!isOpaqueOrigin && e.origin !== window.location.origin) return;
 
+      if (data.type === 'carnsi:achievement-event') {
+        handleAchievementEventMessage(e);
+        return;
+      }
+
       let sourceWin = null;
       openAppWindows.forEach(function (win) {
         if (win.iframe && win.iframe.contentWindow === e.source) {
@@ -14368,7 +14765,7 @@
       closeAllMenus();
       dom.taskbarShellMenu.hidden = false;
       dom.taskbarShellBtn.setAttribute('aria-expanded', 'true');
-      const focusTarget = dom.taskbarOpenShell || dom.taskbarShellBtn;
+      const focusTarget = dom.leftAppsToggle || dom.taskbarShellBtn;
       if (focusTarget && typeof focusTarget.focus === 'function') {
         focusTarget.focus();
       }
@@ -14450,6 +14847,7 @@
         });
         if (state.mountedSlug && dom.runnerIframe && dom.runnerIframe.src && dom.runnerIframe.src !== 'about:blank') {
           const src = dom.runnerIframe.src;
+          dom.runnerIframe.removeAttribute('srcdoc');
           dom.runnerIframe.src = 'about:blank';
           window.setTimeout(function () { dom.runnerIframe.src = src; }, 0);
         }
@@ -15180,20 +15578,34 @@
 
   function getAppGroupings() {
     const groupMap = new Map();
+    function addToGroup(key, name, app) {
+      if (!groupMap.has(key)) {
+        groupMap.set(key, { key: key, name: name, apps: [] });
+      }
+      groupMap.get(key).apps.push(app);
+    }
+
+    // Include every visible desktop app; fall back to "Other" if all its tags were excluded.
     getUnhiddenApps().forEach(function (app) {
-      const tags = (Array.isArray(app.tags) && app.tags.length > 0) ? app.tags : ['App'];
+      const tags = (Array.isArray(app.tags) && app.tags.length > 0) ? app.tags : ['Other'];
       const seen = new Set();
       tags.forEach(function (rawTag) {
-        const groupName = String(rawTag || '').trim() || 'App';
+        const groupName = String(rawTag || '').trim() || 'Other';
         const key = groupName.toLowerCase();
         if (EXCLUDED_APP_GROUPS.has(key) || seen.has(key)) return;
         seen.add(key);
-        if (!groupMap.has(key)) {
-          groupMap.set(key, { key: key, name: groupName, apps: [] });
-        }
-        groupMap.get(key).apps.push(app);
+        addToGroup(key, groupName, app);
       });
+      if (seen.size === 0) {
+        addToGroup('other', 'Other', app);
+      }
     });
+
+    // Include built-in management apps (never uninstallable or hideable).
+    SYSTEM_MANAGEMENT_APPS.forEach(function (sysApp) {
+      addToGroup('management', 'Management', sysApp);
+    });
+
     const groups = Array.from(groupMap.values());
     groups.sort(function (a, b) {
       return a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
@@ -15323,7 +15735,18 @@
         const iconWrap = document.createElement('span');
         iconWrap.className = 'left-apps-item-icon';
         iconWrap.setAttribute('aria-hidden', 'true');
-        iconWrap.appendChild(createAppIconVisual(app, 16, 'left-apps-item-img'));
+        if (app.isSystemApp && app.iconId) {
+          const srcIcon = document.getElementById(app.iconId);
+          const svg = srcIcon ? srcIcon.querySelector('svg') : null;
+          if (svg) {
+            const clone = svg.cloneNode(true);
+            clone.setAttribute('width', '16');
+            clone.setAttribute('height', '16');
+            iconWrap.appendChild(clone);
+          }
+        } else {
+          iconWrap.appendChild(createAppIconVisual(app, 16, 'left-apps-item-img'));
+        }
 
         const titleEl = document.createElement('span');
         titleEl.className = 'left-apps-item-title';
@@ -15437,7 +15860,9 @@
         const slug = appBtn.getAttribute('data-app-slug');
         closeAllMenus();
         if (slug) {
-          openAppWindow(slug, { pushUpFrom: dom.taskbarShellBtn || dom.leftAppsToggle, use10PctPadding: true });
+          if (!openSystemAppFromMenu(slug)) {
+            openAppWindow(slug, { pushUpFrom: dom.taskbarShellBtn || dom.leftAppsToggle, use10PctPadding: true });
+          }
         }
         return;
       }
@@ -15525,6 +15950,19 @@
       document.addEventListener('contextmenu', function (e) {
         if (e.target && e.target.closest && e.target.closest('input, textarea, [contenteditable="true"]')) {
           return;
+        }
+        const riHitbox = document.getElementById('ri-hitbox');
+        if (riHitbox && !riHitbox.hidden) {
+          if (e.target === riHitbox || (e.target && e.target.closest && e.target.closest('#ri-hitbox'))) {
+            return;
+          }
+          if (!(e.target && e.target.closest && e.target.closest('button, a, input, select, textarea, .retro-win, .retro-win-frame, .desktop-icon, .ri-helper, .retro-taskbar'))) {
+            const rr = riHitbox.getBoundingClientRect();
+            const rpad = 10;
+            if (e.clientX >= rr.left - rpad && e.clientX <= rr.right + rpad && e.clientY >= rr.top - rpad && e.clientY <= rr.bottom + rpad) {
+              return;
+            }
+          }
         }
         e.preventDefault();
 
@@ -15772,20 +16210,20 @@
       const user = window.RCSession ? window.RCSession.getCurrentUser() : null;
       const statusEl = document.getElementById('taskbar-auth-status');
       const tbSignIn = document.getElementById('taskbar-auth-signin');
-      const tbChpw = document.getElementById('taskbar-auth-chpw');
-      const tbLock = document.getElementById('taskbar-auth-lock');
+      const tbSettings = document.getElementById('taskbar-auth-settings');
       const tbLogout = document.getElementById('taskbar-auth-logout');
       const mbSignIn = document.getElementById('mobile-auth-signin');
       const mbLock = document.getElementById('mobile-auth-lock');
       const mbLogout = document.getElementById('mobile-auth-logout');
       if (statusEl) statusEl.textContent = user ? ('Signed in: ' + user.username) : 'Guest';
+      if (tbSettings) tbSettings.hidden = !user;
       if (tbSignIn) tbSignIn.hidden = Boolean(user);
-      if (tbChpw) tbChpw.hidden = !user;
-      if (tbLock) tbLock.hidden = !user;
       if (tbLogout) tbLogout.hidden = !user;
       if (mbSignIn) mbSignIn.hidden = Boolean(user);
       if (mbLock) mbLock.hidden = !user;
       if (mbLogout) mbLogout.hidden = !user;
+      const settingsUserLabel = document.getElementById('settings-user-label');
+      if (settingsUserLabel) settingsUserLabel.textContent = user ? ('Signed in: ' + user.username) : 'Guest';
     }
 
     function wireAuthButton(id, handler) {
@@ -15797,15 +16235,153 @@
         });
       }
     }
+    const settingsPanel = document.getElementById('settings-panel');
+    const settingsWinFrame = document.getElementById('settings-win-frame');
+    const settingsTitlebar = document.getElementById('settings-titlebar');
+    const closeSettingsBtn = document.getElementById('close-settings-btn');
+    const settingsChpwBtn = document.getElementById('settings-change-password-btn');
+    const settingsMascotToggle = document.getElementById('settings-mascot-toggle');
+    let lastActiveMascotMode = 'occasional';
+
+    function syncSettingsMascotUI() {
+      if (!settingsMascotToggle) return;
+      const dir = window.RCRiDirector;
+      const mode = dir && typeof dir.getShowMode === 'function' ? dir.getShowMode() : 'occasional';
+      if (mode && mode !== 'off') lastActiveMascotMode = mode;
+      settingsMascotToggle.checked = mode !== 'off';
+    }
+
+    function openSettingsModal() {
+      if (!settingsPanel) return;
+      syncAuthMenuUI();
+      syncSettingsMascotUI();
+      settingsPanel.hidden = false;
+      if (closeSettingsBtn) closeSettingsBtn.focus();
+    }
+
+    function closeSettingsModal() {
+      if (!settingsPanel) return;
+      settingsPanel.hidden = true;
+    }
+
+    if (closeSettingsBtn) {
+      closeSettingsBtn.addEventListener('click', closeSettingsModal);
+    }
+    if (settingsPanel) {
+      settingsPanel.addEventListener('click', function (e) {
+        if (e.target === settingsPanel) closeSettingsModal();
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && !settingsPanel.hidden) closeSettingsModal();
+      });
+    }
+    if (settingsChpwBtn) {
+      settingsChpwBtn.addEventListener('click', function () {
+        closeSettingsModal();
+        if (window.RCLoginUI) window.RCLoginUI.showChangePasswordModal();
+      });
+    }
+    if (settingsMascotToggle) {
+      settingsMascotToggle.addEventListener('change', function () {
+        const dir = window.RCRiDirector;
+        if (dir && typeof dir.setShowMode === 'function') {
+          dir.setShowMode(settingsMascotToggle.checked ? lastActiveMascotMode : 'off');
+        }
+      });
+    }
+    window.addEventListener('carnsi:ri-mode-changed', function () {
+      syncSettingsMascotUI();
+    });
+    if (settingsWinFrame && settingsTitlebar) {
+      settingsTitlebar.classList.add('is-draggable-titlebar');
+      let dragState = null;
+      settingsTitlebar.addEventListener('pointerdown', function (e) {
+        if (e.button !== 0 && e.pointerType === 'mouse') return;
+        if (e.target.closest('.win-ctrl-btn, button, a')) return;
+        const rect = settingsWinFrame.getBoundingClientRect();
+        settingsWinFrame.classList.add('is-floating');
+        settingsWinFrame.style.left = rect.left + 'px';
+        settingsWinFrame.style.top = rect.top + 'px';
+        settingsWinFrame.style.width = rect.width + 'px';
+        document.body.classList.add('is-window-interacting');
+        settingsTitlebar.classList.add('is-dragging');
+        settingsTitlebar.setPointerCapture(e.pointerId);
+        dragState = {
+          pointerId: e.pointerId,
+          offsetX: e.clientX - rect.left,
+          offsetY: e.clientY - rect.top,
+          width: rect.width
+        };
+      });
+      settingsTitlebar.addEventListener('pointermove', function (e) {
+        if (!dragState || e.pointerId !== dragState.pointerId) return;
+        const maxX = Math.max(8, window.innerWidth - dragState.width - 8);
+        const maxY = Math.max(8, window.innerHeight - 40);
+        settingsWinFrame.style.left = Math.min(Math.max(8, e.clientX - dragState.offsetX), maxX) + 'px';
+        settingsWinFrame.style.top = Math.min(Math.max(8, e.clientY - dragState.offsetY), maxY) + 'px';
+      });
+      const endSettingsDrag = function (e) {
+        if (!dragState || e.pointerId !== dragState.pointerId) return;
+        document.body.classList.remove('is-window-interacting');
+        settingsTitlebar.classList.remove('is-dragging');
+        if (settingsTitlebar.hasPointerCapture(e.pointerId)) {
+          settingsTitlebar.releasePointerCapture(e.pointerId);
+        }
+        dragState = null;
+      };
+      settingsTitlebar.addEventListener('pointerup', endSettingsDrag);
+      settingsTitlebar.addEventListener('pointercancel', endSettingsDrag);
+      settingsTitlebar.addEventListener('dblclick', function (e) {
+        if (e.target.closest('.win-ctrl-btn, button, a')) return;
+        settingsWinFrame.classList.remove('is-floating');
+        settingsWinFrame.style.left = '';
+        settingsWinFrame.style.top = '';
+        settingsWinFrame.style.width = '';
+      });
+    }
+
+    function lockSession() {
+      if (!window.RCSession || !window.RCSession.getCurrentUser()) return;
+      if (document.body.classList.contains('rc-auth-screen-open')) return;
+      closeAllMenus();
+      closeSettingsModal();
+      window.RCSession.lock('manual');
+      if (window.RCLoginUI) window.RCLoginUI.showStartupLogin();
+    }
+
+    document.addEventListener('keydown', function (e) {
+      if (!e || !(e.ctrlKey || e.metaKey) || e.altKey) return;
+      const k = String(e.key || '');
+      if (k === '+' || k === '-' || k === '=' || k === '_' || k === '0') {
+        e.preventDefault();
+      }
+    });
+    document.addEventListener('wheel', function (e) {
+      if (e && (e.ctrlKey || e.metaKey)) {
+        e.preventDefault();
+      }
+    }, { passive: false });
+    ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (evtName) {
+      document.addEventListener(evtName, function (e) {
+        e.preventDefault();
+      }, { passive: false });
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if (!e || e.shiftKey || e.ctrlKey) return;
+      const isAltL = e.altKey && !e.metaKey;
+      const isCmdL = e.metaKey && !e.altKey;
+      if (!isAltL && !isCmdL) return;
+      if (String(e.key || '').toLowerCase() !== 'l') return;
+      if (!window.RCSession || !window.RCSession.getCurrentUser()) return;
+      if (document.body.classList.contains('rc-auth-screen-open')) return;
+      e.preventDefault();
+      lockSession();
+    });
+
+    wireAuthButton('taskbar-auth-settings', openSettingsModal);
     wireAuthButton('taskbar-auth-signin', function () {
       if (window.RCLoginUI) window.RCLoginUI.requireAuthModal({ appTitle: 'carn.si/apps' });
-    });
-    wireAuthButton('taskbar-auth-chpw', function () {
-      if (window.RCLoginUI) window.RCLoginUI.showChangePasswordModal();
-    });
-    wireAuthButton('taskbar-auth-lock', function () {
-      if (window.RCSession) window.RCSession.lock('manual');
-      if (window.RCLoginUI) window.RCLoginUI.showStartupLogin();
     });
     wireAuthButton('taskbar-auth-logout', function () {
       if (window.RCSession) window.RCSession.logout();
@@ -15814,10 +16390,7 @@
     wireAuthButton('mobile-auth-signin', function () {
       if (window.RCLoginUI) window.RCLoginUI.requireAuthModal({ appTitle: 'carn.si/apps' });
     });
-    wireAuthButton('mobile-auth-lock', function () {
-      if (window.RCSession) window.RCSession.lock('manual');
-      if (window.RCLoginUI) window.RCLoginUI.showStartupLogin();
-    });
+    wireAuthButton('mobile-auth-lock', lockSession);
     wireAuthButton('mobile-auth-logout', function () {
       if (window.RCSession) window.RCSession.logout();
       if (window.RCLoginUI) window.RCLoginUI.showStartupLogin();

@@ -735,10 +735,21 @@
 
     report.fileCount = report.accepted.length;
 
-    const indexItem = acceptedByLower.get('index.html');
+    let indexItem = acceptedByLower.get('index.html');
+    if (!indexItem) {
+      const htmlCandidates = report.accepted
+        .filter(function (item) { return getExtension(item.path) === '.html'; })
+        .sort(function (a, b) {
+          const aDepth = a.path.indexOf('/') === -1 ? 0 : 1;
+          const bDepth = b.path.indexOf('/') === -1 ? 0 : 1;
+          if (aDepth !== bDepth) return aDepth - bDepth;
+          return a.path.toLowerCase().localeCompare(b.path.toLowerCase());
+        });
+      indexItem = htmlCandidates[0] || null;
+    }
     if (!indexItem) {
       const prefix = report.slug ? report.slug + '/' : '<app-name>/';
-      report.errors.push('Missing required ' + prefix + 'index.html');
+      report.errors.push('Missing required ' + prefix + '.html entry file');
     } else {
       report.entry = indexItem.path;
     }

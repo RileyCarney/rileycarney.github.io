@@ -588,19 +588,26 @@
 
     // 4. Runtime shim (fetch / XHR interceptor + host close notification on unload)
     const sessionToken = createSessionToken();
-    const indexHtmlFile = htmlFiles.find(function (hf) { return hf.path.toLowerCase() === 'index.html'; }) || htmlFiles[0];
+    const indexHtmlFile = htmlFiles.find(function (hf) { return hf.path.toLowerCase() === 'index.html'; })
+      || htmlFiles.slice().sort(function (a, b) {
+        const aDepth = a.path.indexOf('/') === -1 ? 0 : 1;
+        const bDepth = b.path.indexOf('/') === -1 ? 0 : 1;
+        if (aDepth !== bDepth) return aDepth - bDepth;
+        return a.path.toLowerCase().localeCompare(b.path.toLowerCase());
+      })[0];
     const shimBasePath = indexHtmlFile ? indexHtmlFile.path : 'index.html';
     const shimCode = buildRuntimeShim(urlMap, shimBasePath, sessionToken);
     const shimBlobUrl = makeTextResourceUrl(shimCode, 'text/javascript; charset=utf-8');
 
-    // 5. HTML files (non-index first so links resolve, then index.html)
+    // 5. HTML files (non-entry first so links resolve, then entry file)
     htmlFiles.sort(function (a, b) {
-      const aIdx = a.path.toLowerCase() === 'index.html' ? 1 : 0;
-      const bIdx = b.path.toLowerCase() === 'index.html' ? 1 : 0;
+      const aIdx = a.path === shimBasePath ? 1 : 0;
+      const bIdx = b.path === shimBasePath ? 1 : 0;
       return aIdx - bIdx;
     });
 
     let entryUrl = '';
+    let entryHtml = '';
     for (let i = 0; i < htmlFiles.length; i++) {
       const f = htmlFiles[i];
       const htmlText = await readBlobText(f.blob);
@@ -610,8 +617,9 @@
       const rewritten = rewriteHtmlDocument(htmlText, f.path, urlMap, fileShimUrl, DEFAULT_SANDBOX_CSP, makeTextResourceUrl);
       const blobUrl = trackBlob(new Blob([rewritten], { type: 'text/html; charset=utf-8' }));
       urlMap[f.path] = blobUrl;
-      if (f.path.toLowerCase() === 'index.html') {
+      if (f.path === shimBasePath) {
         entryUrl = blobUrl;
+        entryHtml = rewritten;
       }
     }
 
@@ -624,6 +632,7 @@
       slug: slug,
       token: sessionToken,
       entryUrl: entryUrl,
+      entryHtml: entryHtml,
       revoke: function () {
         if (revoked) return;
         revoked = true;

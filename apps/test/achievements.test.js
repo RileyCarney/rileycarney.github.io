@@ -1,0 +1,98 @@
+'use strict';
+
+const assert = require('assert');
+const Ach = require('../system/achievements/achievements.js');
+
+function makeMemStorage() {
+  const map = new Map();
+  return {
+    getItem(k) { return map.has(k) ? map.get(k) : null; },
+    setItem(k, v) { map.set(k, String(v)); },
+    removeItem(k) { map.delete(k); }
+  };
+}
+
+// 1. Metadata & <= 30 min thresholds
+assert.strictEqual(Ach.GROUP, '12-2026', 'Group must be 12-2026');
+assert.deepStrictEqual(Ach.TIERS, ['beginner', 'intermediate', 'advanced']);
+const maxTime = Math.max(...Ach.THRESHOLDS.timeMs.map(t => t.value));
+assert.ok(maxTime <= 30 * 60 * 1000, 'Max time threshold must be <= 30 minutes');
+assert.ok(Ach.CATALOG.every(c => c.group === '12-2026'), 'All catalog items must belong to 12-2026');
+
+// 2. Tier unlock & no double unlock
+const stats = { calendar: { opens: 6, timeMs: 30 * 60 * 1000, clicks: 30 } };
+const first = Ach.evaluate(stats, Ach.emptyState(), { now: 1700000000000, profileId: 'p1' });
+assert.ok(first.newlyUnlocked.includes('tier:calendar:opens:beginner'));
+assert.ok(first.newlyUnlocked.includes('tier:calendar:opens:intermediate'));
+assert.ok(!first.newlyUnlocked.includes('tier:calendar:opens:advanced'));
+assert.ok(first.newlyUnlocked.includes('tier:calendar:timeMs:advanced'));
+assert.ok(first.newlyUnlocked.includes('tier:calendar:clicks:beginner'));
+
+const second = Ach.evaluate(stats, first.nextState, { now: 1700000005000, profileId: 'p1' });
+assert.strictEqual(second.newlyUnlocked.length, 0, 'Must not double-unlock already unlocked achievements');
+
+// 3. Clearing stats does not remove unlocked achievements
+const afterClear = Ach.evaluate({}, first.nextState, { now: 1700000010000, profileId: 'p1' });
+assert.strictEqual(afterClear.newlyUnlocked.length, 0);
+assert.ok(afterClear.nextState.unlocked['tier:calendar:timeMs:advanced'], 'Unlocked achievements survive cleared stats');
+const prog = Ach.getProgress(Ach.getById('tier:calendar:clicks:intermediate'), {}, first.nextState);
+assert.strictEqual(prog.unlocked, false);
+assert.strictEqual(prog.current, 0);
+
+// 4. Profile isolation
+const store = makeMemStorage();
+Ach.saveState('alice', first.nextState, store);
+assert.ok(Ach.loadState('alice', store).unlocked['tier:calendar:opens:beginner']);
+assert.strictEqual(Object.keys(Ach.loadState('bob', store).unlocked).length, 0);
+assert.strictEqual(Object.keys(Ach.loadState('guest', store).unlocked).length, 0);
+
+// 5. Event validation, count mode, and max mode
+const bad = Ach.applyEvent(Ach.emptyState(), 'calendar', 'fake-event', 1, { now: 1000 });
+assert.strictEqual(bad.accepted, false);
+const badApp = Ach.applyEvent(Ach.emptyState(), 'unknown-app', 'export', 1, { now: 1000 });
+assert.strictEqual(badApp.accepted, false);
+
+const calEv = Ach.applyEvent(Ach.emptyState(), 'calendar', 'event-created', 1, { now: 1000 });
+assert.strictEqual(calEv.accepted, true);
+assert.ok(calEv.newlyUnlocked.includes('action:calendar:event-created'));
+
+let todoState = Ach.emptyState();
+for (let i = 0; i < 9; i++) {
+  todoState = Ach.applyEvent(todoState, 'to-do-list', 'todo-completed', 1, { now: 2000 + i }).nextState;
+}
+assert.ok(!todoState.unlocked['action:to-do-list:todo-completed']);
+const todoDone = Ach.applyEvent(todoState, 'to-do-list', 'todo-completed', 1, { now: 3000 });
+assert.ok(todoDone.newlyUnlocked.includes('action:to-do-list:todo-completed'));
+
+const lowWpm = Ach.applyEvent(Ach.emptyState(), 'rc-typing', 'wpm', 25, { now: 4000 });
+assert.ok(!lowWpm.newlyUnlocked.includes('action:rc-typing:wpm'));
+const highWpm = Ach.applyEvent(lowWpm.nextState, 'rc-typing', 'wpm', 45, { now: 5000 });
+assert.ok(highWpm.newlyUnlocked.includes('action:rc-typing:wpm'));
+
+// 6. Hidden achievements
+const nightTime = new Date(2026, 11, 24, 2, 15, 0).getTime();
+const nightRes = Ach.evaluate({}, Ach.emptyState(), { now: nightTime, appUsedNow: true, openWindowCount: 4, clickStorm: true, konami: true });
+assert.ok(nightRes.newlyUnlocked.includes('hidden:night-owl'));
+assert.ok(nightRes.newlyUnlocked.includes('hidden:multitasker'));
+assert.ok(nightRes.newlyUnlocked.includes('hidden:click-storm'));
+assert.ok(nightRes.newlyUnlocked.includes('hidden:konami'));
+assert.ok(!nightRes.newlyUnlocked.includes('hidden:merry-clickmas'));
+
+const xmasTime = new Date(2026, 11, 25, 12, 0, 0).getTime();
+const xmasRes = Ach.evaluate({}, Ach.emptyState(), { now: xmasTime });
+assert.ok(xmasRes.newlyUnlocked.includes('hidden:merry-clickmas'));
+
+// 7. Seeded daily mystery roll is deterministic
+const s1 = Ach.getDailySecret('2026-12-24', 'alice');
+const s2 = Ach.getDailySecret('2026-12-24', 'alice');
+assert.deepStrictEqual(s1, s2);
+const secretCtx = {
+  now: new Date(2026, 11, 24, 14, 0, 0).getTime(),
+  profileId: 'alice',
+  dailySecret: { key: 'secret:open-3-apps', label: 'Open 3 different apps today' },
+  openedToday: ['calendar', 'paint', 'solitaire']
+};
+const secretRes = Ach.evaluate({}, Ach.emptyState(), secretCtx);
+assert.ok(secretRes.newlyUnlocked.includes('hidden:daily-secret'));
+
+console.log('achievements.test.js: all assertions passed (' + Ach.CATALOG.length + ' catalog items)');

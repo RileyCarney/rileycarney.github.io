@@ -402,12 +402,26 @@
     }
   }
 
+  function renderBackdrop(ctx, session, opts, fade) {
+    if (!ctx || !session) return;
+    var o = opts || {};
+    var vw = Number(o.viewportWidth) || 1024;
+    var vh = Number(o.viewportHeight) || 768;
+    var sw = Number(o.spriteWidth) || 72;
+    var sh = Number(o.spriteHeight) || 96;
+    var a = Math.max(0, Math.min(1, typeof fade === 'number' ? fade : 1));
+    if (a <= 0.005) return;
+    drawSpotlight(ctx, session, vw, vh, sw, sh, a);
+    drawProjectorScreen(ctx, session, a);
+  }
+
   var RiKaraoke = Object.freeze({
     DURATION_S: DURATION_S,
     LYRICS: LYRICS,
     createSession: createSession,
     step: step,
-    render: render
+    render: render,
+    renderBackdrop: renderBackdrop
   });
 
   if (typeof module !== 'undefined' && module.exports) {

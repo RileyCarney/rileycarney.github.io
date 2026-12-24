@@ -5008,6 +5008,7 @@ function downloadBlobFile(filename, blob, toastMessage) {
   a.download = filename;
   document.body.appendChild(a);
   a.click();
+  try { if (window.parent && window.parent !== window) window.parent.postMessage({ type: 'carnsi:achievement-event', app: 'website-design', event: 'export' }, (!window.location.origin || window.location.origin === 'null') ? '*' : window.location.origin); } catch (_err) {}
   document.body.removeChild(a);
   setTimeout(() => URL.revokeObjectURL(url), 1000);
   showExportToast(toastMessage || `Downloaded ${filename}`);

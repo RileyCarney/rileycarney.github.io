@@ -22,6 +22,7 @@
   var desktopCtx = null;
   var hitbox = null;
   var scheduler = null;
+  var nuggetScheduler = null;
   var desktopActive = false;
 
   // Climb animation state
@@ -65,7 +66,25 @@
 
   // Karaoke session state
   var karaokeSession = null;
-  var pendingKaraoke = false;
+  var karaokeFadeOut = null; // { session, alpha, duration } when interrupted by another action
+  // Queued mascot animation to run once Ri finishes falling & landing ('karaoke' | 'climb' | null)
+  var pendingAction = null;
+
+  function dismissKaraoke() {
+    if (!karaokeSession) return;
+    var s = karaokeSession;
+    var fadeIn = Math.min(1, s.elapsed / 0.4);
+    var fadeOut = Math.min(1, (s.duration - s.elapsed) / 0.6);
+    var curAlpha = Math.max(0, Math.min(fadeIn, fadeOut));
+    if (curAlpha > 0.02) {
+      karaokeFadeOut = {
+        session: s,
+        alpha: curAlpha,
+        duration: 0.9
+      };
+    }
+    karaokeSession = null;
+  }
 
   // Replace Ri's head with the loading spinner during the first desktop app load
   var initialAppsLoading = false;
@@ -121,9 +140,15 @@
       guestMode = next;
     }
     if (scheduler) scheduler.setMode(next);
+    if (nuggetScheduler) nuggetScheduler.setMode(next);
     if (next === 'off') {
-      pendingKaraoke = false;
+      if (root.RCRiNuggetChat && typeof root.RCRiNuggetChat.hide === 'function') {
+        root.RCRiNuggetChat.hide();
+      }
+      pendingAction = null;
       karaokeSession = null;
+      karaokeFadeOut = null;
+      pointState = null;
       if (climbPhase !== 'idle') endClimb();
       syncHitbox(0, 0, 1, false);
       clearDesktopCanvas();
@@ -179,16 +204,21 @@
     hitbox.className = 'ri-hitbox';
     hitbox.type = 'button';
     hitbox.hidden = true;
-    hitbox.setAttribute('aria-label', 'Open Ri menu or drag Ri');
-    hitbox.title = 'Click for Ri menu • Drag to toss (Alt+H)';
-    // Guard desktop Ri menu & clicks while login screen is open
+    hitbox.setAttribute('aria-label', 'Right-click for Ri menu or drag Ri');
+    hitbox.title = 'Right-click for Ri menu • Drag to toss (Alt+H)';
+    // Left-click does not open Ri menu (only drag or right-click).
     hitbox.addEventListener('click', function (ev) {
       ev.stopPropagation();
-      if (document.body.classList.contains('rc-auth-screen-open')) return;
       if (suppressNextHitboxClick) {
         suppressNextHitboxClick = false;
-        return;
       }
+    });
+    // Right-click opens Ri options menu and prevents the desktop context menu (with Sort).
+    hitbox.addEventListener('contextmenu', function (ev) {
+      if (document.body.classList.contains('rc-auth-screen-open')) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      if (ev.stopImmediatePropagation) ev.stopImmediatePropagation();
       if (root.RCRiHelper && typeof root.RCRiHelper.toggle === 'function') {
         root.RCRiHelper.toggle(hitbox);
       }
@@ -277,21 +307,25 @@
       }
     });
 
-    // Fallback: catch clicks on Ri even when a transparent desktop wrapper sits above .ri-hitbox
-    document.addEventListener('click', function (ev) {
-      if (suppressNextHitboxClick) return;
+    // Capture-phase fallback: open Ri menu on right-click even if a transparent wrapper sits above .ri-hitbox,
+    // and suppress the desktop context menu (including "Sort").
+    document.addEventListener('contextmenu', function (ev) {
       if (!hitbox || hitbox.hidden || !ev) return;
-      if (ev.target === hitbox) return;
-      if (ev.target && ev.target.closest && ev.target.closest('button, a, input, select, textarea, .retro-win, .retro-win-frame, .desktop-icon, .ri-helper, .retro-taskbar')) {
+      if (document.body.classList.contains('rc-auth-screen-open')) return;
+      if (ev.target && ev.target.closest && ev.target.closest('button:not(#ri-hitbox), a, input, select, textarea, .retro-win, .retro-win-frame, .desktop-icon, .ri-helper, .retro-taskbar')) {
         return;
       }
       var r = hitbox.getBoundingClientRect();
-      if (ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom) {
+      var pad = 10;
+      if (ev.clientX >= r.left - pad && ev.clientX <= r.right + pad && ev.clientY >= r.top - pad && ev.clientY <= r.bottom + pad) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        if (ev.stopImmediatePropagation) ev.stopImmediatePropagation();
         if (root.RCRiHelper && typeof root.RCRiHelper.toggle === 'function') {
           root.RCRiHelper.toggle(hitbox);
         }
       }
-    });
+    }, true);
 
     root.addEventListener('resize', handleResize);
   }
@@ -516,8 +550,9 @@
       if (Math.hypot(ev.clientX - ragdollState.downX, ev.clientY - ragdollState.downY) < 6) return;
       ragdollState.mode = 'drag';
       suppressNextHitboxClick = true;
-      karaokeSession = null;
-      pendingKaraoke = false;
+      dismissKaraoke();
+      pendingAction = null;
+      pointState = null;
       document.body.classList.add('ri-dragging-mascot');
       if (climbPhase !== 'idle') {
         climbPhase = 'idle';
@@ -634,12 +669,16 @@
       if (ragdollState.recoverTimer <= 0) {
         roamX = ragdollState.x;
         roamY = floorY;
+        roamInitialized = true;
         roamPauseTimer = 0.85;
         roamAnim = 'shake';
         ragdollState = null;
-        if (pendingKaraoke && root.RCRiKaraoke) {
-          pendingKaraoke = false;
+        var nextAction = pendingAction;
+        pendingAction = null;
+        if (nextAction === 'karaoke' && root.RCRiKaraoke) {
           beginKaraokeSession(roamX, roamY);
+        } else if (nextAction === 'climb') {
+          startClimb();
         }
         return;
       }
@@ -702,6 +741,22 @@
     if (frameTimer >= 0.14) {
       frameTimer = 0;
       frameIdx = (frameIdx + 1) % 60;
+    }
+
+    // Smoothly fade out the karaoke backdrop if Ri was pulled out of karaoke by another action
+    if (karaokeFadeOut && root.RCRiKaraoke && typeof root.RCRiKaraoke.renderBackdrop === 'function') {
+      karaokeFadeOut.alpha -= dt / (karaokeFadeOut.duration || 0.9);
+      if (karaokeFadeOut.alpha <= 0) {
+        karaokeFadeOut = null;
+      } else {
+        root.RCRiKaraoke.renderBackdrop(desktopCtx, karaokeFadeOut.session, {
+          viewportWidth: root.innerWidth || 1024,
+          viewportHeight: root.innerHeight || 768,
+          scale: scale,
+          spriteWidth: sw,
+          spriteHeight: sh
+        }, karaokeFadeOut.alpha);
+      }
     }
 
     if (ragdollState && (ragdollState.mode === 'drag' || ragdollState.mode === 'fall' || ragdollState.mode === 'recover')) {
@@ -1067,9 +1122,31 @@
       scheduler.start();
     }
 
+    if (root.RCRiNuggets && typeof root.RCRiNuggets.createNuggetScheduler === 'function' && root.RCRiNuggetChat) {
+      nuggetScheduler = root.RCRiNuggets.createNuggetScheduler({
+        mode: currentMode,
+        canShow: function () {
+          if (document.hidden) return false;
+          if (isOverlayOpen()) return false;
+          if (isUserTyping()) return false;
+          if (ragdollState) return false;
+          if (root.RCRiNuggetChat.isOpen()) return false;
+          return true;
+        },
+        hasMore: function () {
+          return root.RCRiNuggets.getUnseen().length > 0;
+        },
+        onShow: function () {
+          root.RCRiNuggetChat.showNextUnseen();
+        }
+      });
+      nuggetScheduler.start();
+    }
+
     root.addEventListener('carnsi:auth-changed', function () {
       currentMode = readPrefMode();
       if (scheduler) scheduler.setMode(currentMode);
+      if (nuggetScheduler) nuggetScheduler.setMode(currentMode);
     });
   }
 
@@ -1284,6 +1361,7 @@
 
   function beginKaraokeSession(x, y) {
     if (!root.RCRiKaraoke) return false;
+    karaokeFadeOut = null;
     var scale = render ? render.getScale() : 3;
     var sw = sprites ? sprites.WIDTH * scale : 72;
     var sh = sprites ? sprites.HEIGHT * scale : 96;
@@ -1299,9 +1377,7 @@
     return true;
   }
 
-  function startKaraoke() {
-    if (!desktopActive || !root.RCRiKaraoke) return false;
-    ensureDesktopLayer();
+  function scheduleAfterFall(action) {
     var floorY = getFloorY();
     var reduced = render && render.prefersReducedMotion && render.prefersReducedMotion();
 
@@ -1309,31 +1385,40 @@
     if (ragdollState && (ragdollState.mode === 'drag' || ragdollState.mode === 'fall' || ragdollState.mode === 'recover')) {
       if (reduced) {
         ragdollState = null;
-      } else {
-        if (ragdollState.mode === 'drag') {
-          ragdollState.mode = 'fall';
-          ragdollState.pointerId = null;
-          document.body.classList.remove('ri-dragging-mascot');
-          if (hitbox) hitbox.classList.remove('is-dragging');
-        }
-        pendingKaraoke = true;
-        if (render) render.startLoop(stepDesktop);
-        return true;
+        return false;
       }
+      if (ragdollState.mode === 'drag') {
+        ragdollState.mode = 'fall';
+        ragdollState.pointerId = null;
+        document.body.classList.remove('ri-dragging-mascot');
+        if (hitbox) hitbox.classList.remove('is-dragging');
+      }
+      pendingAction = action;
+      if (render) render.startLoop(stepDesktop);
+      return true;
     }
 
-    // If Ri is climbing above the floor, drop them with ragdoll physics before singing.
-    if (climbPhase !== 'idle') {
-      if (!reduced && riY < floorY - 2) {
-        pendingKaraoke = true;
-        launchRagdollFall(riX, riY, 0, -80);
-        if (render) render.startLoop(stepDesktop);
-        return true;
-      }
-      endClimb();
+    // If Ri is climbing above the floor, stop the climb and drop them from where they are.
+    if (climbPhase !== 'idle' && !reduced && riY < floorY - 2) {
+      pendingAction = action;
+      launchRagdollFall(riX, riY, 0, -80);
+      if (render) render.startLoop(stepDesktop);
+      return true;
     }
 
-    pendingKaraoke = false;
+    return false;
+  }
+
+  function startKaraoke() {
+    if (!desktopActive || !root.RCRiKaraoke) return false;
+    ensureDesktopLayer();
+    dismissKaraoke();
+    pointState = null;
+    if (scheduleAfterFall('karaoke')) return true;
+    if (climbPhase !== 'idle') endClimb();
+    if (ragdollState) ragdollState = null;
+    pendingAction = null;
+    var floorY = getFloorY();
     var scale = render ? render.getScale() : 3;
     var sw = sprites ? sprites.WIDTH * scale : 72;
     var curX = roamInitialized ? roamX : Math.max(16, (root.innerWidth || 1024) - sw - 48);
@@ -1343,9 +1428,12 @@
 
   function triggerClimbNow() {
     if (!desktopActive) return false;
-    karaokeSession = null;
-    pendingKaraoke = false;
+    ensureDesktopLayer();
+    dismissKaraoke();
+    pointState = null;
+    if (scheduleAfterFall('climb')) return true;
     if (ragdollState) ragdollState = null;
+    pendingAction = null;
     if (climbPhase !== 'idle') {
       endClimb();
     }

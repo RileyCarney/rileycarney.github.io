@@ -51,6 +51,12 @@
     if (Game.isWon(state)) {
       stopTimer();
       const winResult = Storage.recordWin(state.drawCount, state.moves, state.elapsedSec);
+      try {
+        if (window.parent && window.parent !== window) {
+          const targetOrigin = (!window.location.origin || window.location.origin === 'null') ? '*' : window.location.origin;
+          window.parent.postMessage({ type: 'carnsi:achievement-event', app: 'solitaire', event: 'game-won' }, targetOrigin);
+        }
+      } catch (_err) { /* ignore */ }
       Render.showWinModal(refs, state, winResult);
       Render.announce(refs, 'You won in ' + state.moves + ' moves.');
     } else {
