@@ -61,7 +61,7 @@
 }
 
 .rc-auth-backdrop.is-fullscreen {
-  background: var(--d-bg, #0d1117);
+  background: transparent;
   backdrop-filter: none;
 }
 
