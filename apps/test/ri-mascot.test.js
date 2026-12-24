@@ -8,6 +8,7 @@ const RiClimb = require('../system/mascot/ri-climb.js');
 const RiBridge = require('../system/mascot/ri-bridge.js');
 const RiHelper = require('../system/mascot/ri-helper.js');
 const RiNuggets = require('../system/mascot/ri-nuggets.js');
+const RiDogs = require('../system/mascot/ri-dogs.js');
 
 test('Ri sprites: every frame is 24x32 and uses only palette keys', () => {
   const names = Object.keys(RiSprites.ANIMATIONS);
@@ -228,4 +229,119 @@ test('Ri nugget scheduler: respects off mode, canShow, and stops when exhausted'
 
   sched.setMode('off');
   assert.equal(sched.isScheduled(), false);
+});
+
+test('Ri dogs: sprites match dimensions/palette, follow Ri, interact, and bark while climbing', () => {
+  for (const dogId of ['black', 'golden']) {
+    const pal = RiDogs.PALETTES[dogId];
+    const anims = RiDogs.SPRITES[dogId];
+    assert.ok(pal && anims, `missing dog ${dogId}`);
+    for (const [name, frames] of Object.entries(anims)) {
+      assert.ok(frames.length >= 1, `${dogId}.${name} must have frames`);
+      frames.forEach((frame, fIdx) => {
+        assert.equal(frame.length, RiDogs.HEIGHT, `${dogId}.${name}[${fIdx}] height`);
+        frame.forEach((row, rIdx) => {
+          assert.equal(row.length, RiDogs.WIDTH, `${dogId}.${name}[${fIdx}] row ${rIdx} width`);
+          for (const ch of row) {
+            assert.ok(Object.prototype.hasOwnProperty.call(pal, ch), `${dogId}.${name}[${fIdx}] row ${rIdx} unknown key "${ch}"`);
+          }
+        });
+      });
+    }
+  }
+
+  const state = RiDogs.createState();
+  assert.equal(state.dogs.length, 2);
+  assert.deepEqual(state.dogs.map((d) => d.id), ['black', 'golden']);
+
+  // Initialize and follow Ri across the floor (rng=0.8 selects visiting Ri)
+  RiDogs.step(state, { x: 200, y: 500, floorY: 500, sw: 72, vw: 1024, scale: 3, isClimbing: false, canFetch: false }, 0.05, { rng: () => 0.8 });
+  const startXs = state.dogs.map((d) => d.x);
+  for (let i = 0; i < 60; i++) {
+    RiDogs.step(state, { x: 650, y: 500, floorY: 500, sw: 72, vw: 1024, scale: 3, isClimbing: false, canFetch: false }, 0.1, { rng: () => 0.8 });
+  }
+  state.dogs.forEach((d, idx) => {
+    assert.ok(d.x > startXs[idx], `${d.id} should follow Ri to the right`);
+  });
+
+  // Trigger a random interaction once resting near Ri
+  const seenActions = new Set();
+  for (let i = 0; i < 120; i++) {
+    RiDogs.step(state, { x: 650, y: 500, floorY: 500, sw: 72, vw: 1024, scale: 3, isClimbing: false }, 0.1, { rng: () => 0.45 });
+    state.dogs.forEach((d) => seenActions.add(d.action));
+  }
+  assert.ok(seenActions.size >= 2, `expected random interaction alongside follow, got ${[...seenActions].join(',')}`);
+
+  // Golden doodle is slightly larger; black labradoodle has grey specks and no blue collar
+  assert.ok(RiDogs.SIZE_MULT.golden > RiDogs.SIZE_MULT.black);
+  assert.equal(RiDogs.PALETTES.black.c, undefined);
+  assert.ok(RiDogs.PALETTES.black.s);
+
+  // When Ri is climbing, both dogs move beneath him and emit bark sound-line timers
+  for (let i = 0; i < 50; i++) {
+    RiDogs.step(state, { x: 400, y: 120, floorY: 500, sw: 72, vw: 1024, scale: 3, isClimbing: true }, 0.1);
+  }
+  const riCenter = 400 + 36;
+  for (const d of state.dogs) {
+    const dogW = RiDogs.WIDTH * 3 * RiDogs.SIZE_MULT[d.id];
+    assert.equal(d.action, 'bark', `${d.id} should bark while Ri climbs`);
+    assert.ok(d.barkTimer > 0 || d.barkCooldown > 0, `${d.id} should cycle bark sound lines`);
+    assert.ok(Math.abs((d.x + dogW / 2) - riCenter) < 90, `${d.id} should gather beneath Ri while climbing`);
+  }
+
+  // Login screen mini dogs run back and forth within bounds
+  const loginState = RiDogs.createLoginState();
+  RiDogs.stepLogin(loginState, 220, 1, 0.05);
+  const dirs = new Set();
+  for (let i = 0; i < 120; i++) {
+    RiDogs.stepLogin(loginState, 220, 1, 0.05);
+    for (const d of loginState.dogs) {
+      assert.ok(d.x >= 0 && d.x <= 220, `login ${d.id} x out of bounds: ${d.x}`);
+      dirs.add(d.dir);
+    }
+  }
+  assert.ok(dirs.has(1) && dirs.has(-1), 'login dogs should reverse direction across the strip');
+
+  // Entry drop from login window starts mini and grows smoothly to full size on landing
+  const dropState = RiDogs.createState();
+  RiDogs.startEntryDrop(dropState, [
+    { id: 'black', x: 300, y: 180, facingLeft: false },
+    { id: 'golden', x: 360, y: 180, facingLeft: true }
+  ], 3);
+  assert.ok(dropState.dogs[0].scaleFrac < 0.5 && dropState.dogs[1].scaleFrac < 0.5);
+  for (let i = 0; i < 40; i++) {
+    RiDogs.step(dropState, { x: 400, y: 500, floorY: 500, sw: 72, vw: 1024, scale: 3, isClimbing: false }, 0.05);
+  }
+  for (const d of dropState.dogs) {
+    assert.equal(d.drop, null, `${d.id} should finish entry drop`);
+    assert.equal(d.scaleFrac, 1, `${d.id} should reach full size`);
+  }
+
+  // Fetch animation: Ri throws toy multiple times in random directions, dogs chase and return it
+  const fetchState = RiDogs.createState();
+  const riInfo = { x: 480, y: 500, floorY: 500, sw: 72, vw: 1024, scale: 3, isClimbing: false, canFetch: true };
+  RiDogs.step(fetchState, riInfo, 0.05);
+  let seed = 7;
+  const rng = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 0xffffffff; };
+  assert.equal(RiDogs.startFetchSession(fetchState, riInfo, rng), true);
+  assert.ok(fetchState.fetch.throwsLeft >= 2);
+  const seenPhases = new Set();
+  for (let i = 0; i < 400 && fetchState.fetch; i++) {
+    seenPhases.add(fetchState.fetch.phase);
+    RiDogs.step(fetchState, riInfo, 0.05, { rng });
+  }
+  assert.ok(seenPhases.has('windup') && seenPhases.has('thrown') && seenPhases.has('returning') && seenPhases.has('celebrate'),
+    `expected full fetch cycle, saw ${[...seenPhases].join(',')}`);
+  assert.equal(fetchState.fetch, null, 'fetch session should finish after multiple throws');
+
+  // Dog-to-dog roughhouse and play-chase sessions run and finish cleanly
+  for (const rVal of [0.1, 0.9]) {
+    const playState = RiDogs.createState();
+    RiDogs.step(playState, { x: 400, y: 500, floorY: 500, sw: 72, vw: 1024, scale: 3, isClimbing: false, canFetch: false }, 0.05);
+    assert.equal(RiDogs.startPlaySession(playState, { x: 400, y: 500, floorY: 500, sw: 72, vw: 1024, scale: 3 }, () => rVal), true);
+    for (let i = 0; i < 200 && playState.play; i++) {
+      RiDogs.step(playState, { x: 400, y: 500, floorY: 500, sw: 72, vw: 1024, scale: 3, isClimbing: false, canFetch: false }, 0.05);
+    }
+    assert.equal(playState.play, null, `play session (r=${rVal}) should finish cleanly`);
+  }
 });

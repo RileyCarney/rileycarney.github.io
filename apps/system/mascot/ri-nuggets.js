@@ -17,97 +17,282 @@
     {
       id: 'first-computer-bug',
       title: 'The First Computer "Bug"',
-      category: 'Computing',
+      category: 'Computer History',
       summary: 'A literal moth got trapped in the Harvard Mark II relay in 1947—engineers taped it into the logbook.',
       detail: 'Grace Hopper’s team found a moth stuck between relay contacts inside the Harvard Mark II computer on September 9, 1947. They taped it into the logbook with the note "First actual case of bug being found." The word "bug" already existed in engineering slang, but the moth made the metaphor unforgettable.'
     },
     {
-      id: 'honey-never-spoils',
-      title: 'Honey That Lasts Millennia',
-      category: 'Nature',
-      summary: 'Properly sealed honey has practically no expiration date—archaeologists have found edible jars thousands of years old.',
-      detail: 'Honey has very low moisture, a naturally acidic pH, and trace amounts of hydrogen peroxide produced by bee enzymes. Together, those make it hostile to bacteria and fungi. As long as moisture stays out, honey can crystallize over time (easily reversed with gentle warmth) without actually spoiling.'
-    },
-    {
-      id: 'qwerty-layout-myth',
-      title: 'Why QWERTY Exists',
-      category: 'Design',
-      summary: 'QWERTY wasn’t just designed to slow people down—it was arranged to keep common typewriter hammers from jamming.',
-      detail: 'Early mechanical typewriters had metal typebars that could collide when neighboring letters were struck rapidly. By separating frequent letter pairs and placing common keys for alternating hands, Christopher Latham Sholes helped typists work smoothly without constant mechanical jams.'
-    },
-    {
-      id: 'octopuses-three-hearts',
-      title: 'Three Hearts and Blue Blood',
-      category: 'Nature',
-      summary: 'Octopuses pump copper-based blue blood with three hearts—two for the gills and one for the rest of the body.',
-      detail: 'The systemic heart actually pauses briefly whenever an octopus swims, which is why they prefer crawling across the seafloor to conserve energy. Their blood uses hemocyanin (copper) instead of hemoglobin (iron), making it far more efficient at carrying oxygen in cold, low-oxygen ocean water.'
+      id: 'ada-lovelace-algorithm',
+      title: 'The First Published Algorithm',
+      category: 'Computer History',
+      summary: 'In 1843, Ada Lovelace published what is widely regarded as the first computer program—for a machine not yet built.',
+      detail: 'While translating Luigi Menabrea’s notes on Charles Babbage’s Analytical Engine, Lovelace added Note G: a step-by-step table computing Bernoulli numbers using loops and variables. She also saw that such a machine could manipulate any symbols—music, logic, or text—not just numbers.'
     },
     {
       id: 'utf8-design',
       title: 'UTF-8 Was Designed on a Diner Placemat',
-      category: 'Computing',
+      category: 'Computer History',
       summary: 'Ken Thompson and Rob Pike sketched the self-synchronizing encoding behind modern UTF-8 in a New Jersey diner in 1992.',
       detail: 'UTF-8 keeps plain ASCII completely unchanged while allowing multi-byte sequences for every character in Unicode. Its leading-bit pattern lets software jump to any byte and immediately tell where a character begins—a design so clean that it now powers virtually the entire web.'
     },
     {
-      id: 'rubber-duck-debugging',
-      title: 'Rubber Duck Debugging',
-      category: 'Craft',
-      summary: 'Explaining broken code out loud to a silent rubber duck often reveals the bug before you finish the sentence.',
-      detail: 'The technique was popularized by the 1999 book The Pragmatic Programmer. Teaching a problem step by step forces you to slow down and compare what you assume the code does against what each line actually does—closing the gap where most bugs hide.'
-    },
-    {
-      id: 'space-silence',
-      title: 'Why You Can’t Hear Explosions in Space',
-      category: 'Science',
-      summary: 'Sound needs a medium like air or water to travel, so deep space is eerily silent to human ears.',
-      detail: 'Sound waves are chains of pressure vibrations bouncing from molecule to molecule. In the near-vacuum of space, molecules are far too sparse to carry those waves to your eardrum. Astronauts rely on radio waves inside their helmets, and microphones on spacecraft pick up vibrations transmitted through solid hulls.'
-    },
-    {
-      id: 'pixel-art-limits',
-      title: 'Why Pixel Art Stays Crisp',
-      category: 'Design',
-      summary: 'Early hardware forced artists to make every single pixel count—turning tight color limits into an unmistakable style.',
-      detail: 'On classic consoles and home computers, memory constraints meant sprites might be 16×16 pixels with only three or four colors. Artists used clever silhouettes, dithering, and high-contrast outlines so characters stayed readable at a glance—principles that still guide Ri’s 24×32 pixel frames.'
-    },
-    {
-      id: 'venus-day-longer-year',
-      title: 'A Day Longer Than a Year',
-      category: 'Science',
-      summary: 'On Venus, one full spin on its axis takes longer than one entire orbit around the Sun.',
-      detail: 'Venus rotates backward (retrograde) so slowly that a sidereal day takes about 243 Earth days, while its year around the Sun lasts only about 225 Earth days. Even stranger, if you could stand beneath its thick clouds, the Sun would rise in the west and set in the east.'
+      id: 'apollo-core-memory',
+      title: 'Rope Memory on Apollo 11',
+      category: 'Computer History',
+      summary: 'NASA’s Apollo Guidance Computer stored its flight software physically woven by hand with copper wire and magnetic cores.',
+      detail: 'Each bit was hard-wired by threading a wire either through a tiny ferrite ring (a 1) or around it (a 0). Because the weaving was done by skilled textile workers, engineers nicknamed it "LOL memory"—Little Old Lady memory—and it survived launch vibration and radiation without flipping a single bit.'
     },
     {
       id: 'http-418-teapot',
       title: 'HTTP 418: I’m a Teapot',
-      category: 'Computing',
+      category: 'Computer History',
       summary: 'There is an official April Fools’ HTTP status code from 1998 for servers that refuse to brew coffee in a teapot.',
       detail: 'RFC 2324 defined the Hyper Text Coffee Pot Control Protocol (HTCPCP) as a playful nod to the growing web. Status 418 ("I’m a teapot") became so beloved by developers that many APIs, test suites, and websites still return it as an Easter egg decades later.'
     },
     {
-      id: 'bouldering-grades',
-      title: 'The V-Scale for Bouldering',
-      category: 'Trivia',
-      summary: 'Bouldering routes use the V-scale (V0, V1, V2…), named after climber John "Vermin" Sherman in the late 1980s.',
-      detail: 'Before the V-scale, climbers struggled to compare short, intense boulder problems across different regions. Sherman introduced a simple open-ended number system at Hueco Tanks, Texas, giving climbers a shared vocabulary for everything from beginner jugs to world-class crimps and dynos.'
+      id: 'birthday-paradox',
+      title: 'The Birthday Paradox',
+      category: 'Mathematics',
+      summary: 'In a room of just 23 people, there is slightly over a 50% chance that two of them share the same birthday.',
+      detail: 'Our intuition checks how many people match *our* birthday, which is only 22 comparisons. The real question compares every pair in the room: 23 people form 23×22 / 2 = 253 distinct pairs. With 70 people, the probability climbs past 99.9%.'
     },
     {
-      id: 'git-content-addressable',
-      title: 'How Git Never Forgets a Byte',
-      category: 'Computing',
-      summary: 'At its core, Git is a simple key-value store that hashes every snapshot’s contents so nothing gets silently corrupted.',
-      detail: 'Rather than storing fragile chains of line diffs forever, Git saves compressed snapshots ("blobs" and "trees") indexed by a cryptographic hash of their contents. If even a single bit changes, its hash changes completely—making branching, merging, and history verification remarkably fast and reliable.'
+      id: 'zero-point-nine-repeating',
+      title: '0.999… Exactly Equals 1',
+      category: 'Mathematics',
+      summary: 'The repeating decimal 0.999… isn’t merely close to 1—in the real numbers, it is literally the same number.',
+      detail: 'A quick proof: let x = 0.999…. Then 10x = 9.999…. Subtracting the first from the second gives 9x = 9, so x = 1. Another way to see it: between any two distinct real numbers there is always another number in between, and nothing fits between 0.999… and 1.'
+    },
+    {
+      id: 'konigsberg-bridges',
+      title: 'The Seven Bridges of Königsberg',
+      category: 'Mathematics',
+      summary: 'In 1736, Leonhard Euler proved you couldn’t walk across all seven bridges in Königsberg once—inventing graph theory.',
+      detail: 'Euler realized the shapes and sizes of the islands didn’t matter; only which landmasses connected to which. Any landmass entered and exited along the route must have an even number of bridges. Since all four areas had an odd count, no single walk could cross every bridge exactly once.'
+    },
+    {
+      id: 'gauss-sum-trick',
+      title: 'Gauss’s Pairing Trick',
+      category: 'Mathematics',
+      summary: 'Adding 1 + 2 + 3 + … + 100 takes seconds if you pair the first and last numbers: 50 pairs of 101 equal 5,050.',
+      detail: 'Legend says a young Carl Friedrich Gauss stunned his teacher with this shortcut. Pair 1 with 100, 2 with 99, 3 with 98, and so on—every pair sums to 101, and there are 50 pairs. That gives the classic formula n(n + 1) / 2 for the sum of the first n positive integers.'
+    },
+    {
+      id: 'hilbert-hotel',
+      title: 'Hilbert’s Infinite Hotel',
+      category: 'Mathematics',
+      summary: 'A fully booked hotel with infinitely many rooms can still fit another guest—just ask everyone in room n to move to room n + 1.',
+      detail: 'Thought up by David Hilbert in 1924, this paradox shows how infinity breaks everyday arithmetic. Moving guest n to room 2n even opens up infinitely many odd-numbered rooms at once—enough for an entire infinite busload of new arrivals.'
+    },
+    {
+      id: 'monty-hall-problem',
+      title: 'Always Switch Doors',
+      category: 'Puzzles',
+      summary: 'In the Monty Hall game show puzzle, switching after a goat door is revealed doubles your odds of winning from 1/3 to 2/3.',
+      detail: 'Your first pick has a 1/3 chance of hiding the car and a 2/3 chance of hiding a goat. When the host—who knows where the car is—opens a remaining goat door, that entire 2/3 probability concentrates onto the single unopened door you didn’t pick. Switching wins 2 out of 3 times.'
+    },
+    {
+      id: 'mutilated-chessboard',
+      title: 'The Mutilated Chessboard',
+      category: 'Puzzles',
+      summary: 'Remove two opposite corners from an 8×8 chessboard—you can never tile the remaining 62 squares with 31 dominoes.',
+      detail: 'Every domino covers one white square and one black square. Opposite corners of a chessboard share the same color, so removing them leaves 32 squares of one color and 30 of the other. No matter how cleverly you arrange 31 dominoes, they must cover an equal number of each color—making a tiling impossible.'
+    },
+    {
+      id: 'two-fuses-45-min',
+      title: 'Measuring 45 Minutes with Two Fuses',
+      category: 'Puzzles',
+      summary: 'Each fuse burns for exactly 60 minutes, but unevenly. Light one at both ends and the other at one end to measure 45 minutes.',
+      detail: 'Lighting both ends of fuse A makes it finish in exactly 30 minutes, regardless of how unevenly it burns. At the moment fuse A burns out, fuse B has 30 minutes left—so light B’s other end right then, and it finishes 15 minutes later (30 + 15 = 45 minutes).'
+    },
+    {
+      id: 'prisoners-hats-parity',
+      title: 'The Hat Parity Puzzle',
+      category: 'Puzzles',
+      summary: 'Ten prisoners in a line wearing random black or white hats can guarantee 9 of them survive—using just one bit of math.',
+      detail: 'The back prisoner counts the number of black hats ahead and calls out "black" if it’s odd, "white" if it’s even (having a 50/50 shot personally). Every prisoner in front then tracks the parity of hats they hear and see, deducing their own hat color with 100% certainty.'
+    },
+    {
+      id: 'three-light-switches',
+      title: 'The Three Light Switches',
+      category: 'Puzzles',
+      summary: 'Three switches outside a closed room control one bulb inside. With only one visit inside, use heat as a second clue.',
+      detail: 'Flip switch 1 on for a few minutes, then turn it off and flip switch 2 on. Walk into the room: if the bulb is lit, it’s switch 2; if it’s off and warm, it’s switch 1; if it’s off and cold, it’s switch 3. A classic reminder to look beyond the obvious binary signal.'
+    },
+    {
+      id: 'binary-search',
+      title: 'Binary Search',
+      category: 'Algorithms',
+      summary: 'Find an item in a sorted list of 1,000,000 entries in at most 20 checks by repeatedly cutting the search space in half.',
+      detail: 'Instead of scanning linearly from left to right, binary search checks the middle element and discards whichever half cannot contain the target. Each step halves the remaining work, yielding O(log n) worst-case time and O(1) extra space iteratively.',
+      article: {
+        infobox: {
+          'Class': 'Search algorithm',
+          'Data structure': 'Sorted array',
+          'Worst-case time': 'O(log n)',
+          'Best-case time': 'O(1)',
+          'Space complexity': 'O(1) iterative'
+        },
+        sections: [
+          {
+            heading: 'Problem',
+            body: 'Given a sorted collection and a target value, determine whether the target is present and return its index without inspecting every element.'
+          },
+          {
+            heading: 'How the algorithm works',
+            body: 'Maintain two bounds, low and high, covering the candidate range. Inspect the midpoint mid = floor((low + high) / 2). If the midpoint matches the target, return it. If the target is smaller, move high to mid - 1; otherwise move low to mid + 1. Repeat until the range is empty.'
+          },
+          {
+            heading: 'Exploration',
+            body: 'Because the range shrinks exponentially, doubling the dataset adds only a single extra comparison. Even 1 billion sorted items take at most 30 steps. The main pitfall is forgetting the sorted precondition or overflowing (low + high) in fixed-width integers—use low + floor((high - low) / 2) instead.'
+          }
+        ],
+        pseudocode: 'function binarySearch(arr, target):\n  low = 0\n  high = arr.length - 1\n  while low <= high:\n    mid = low + floor((high - low) / 2)\n    if arr[mid] == target: return mid\n    if arr[mid] < target: low = mid + 1\n    else: high = mid - 1\n  return -1',
+        seeAlso: ['quicksort', 'euclidean-algorithm', 'gauss-sum-trick']
+      }
+    },
+    {
+      id: 'dijkstras-algorithm',
+      title: 'Dijkstra’s Algorithm',
+      category: 'Algorithms',
+      summary: 'Find the shortest path from a starting point to every other node in a weighted graph with non-negative edges.',
+      detail: 'Edsger W. Dijkstra conceived the algorithm in 1956 in about 20 minutes to find the shortest route between Dutch cities. By always expanding the closest unvisited node using a priority queue, it guarantees optimal distances when edge weights are non-negative.',
+      article: {
+        infobox: {
+          'Class': 'Graph shortest-path',
+          'Discovered': '1956 (published 1959)',
+          'Author': 'Edsger W. Dijkstra',
+          'Time (binary heap)': 'O((V + E) log V)',
+          'Constraint': 'Non-negative weights'
+        },
+        sections: [
+          {
+            heading: 'Problem',
+            body: 'Given a graph whose edges represent costs (such as travel time, distance, or network latency), compute the lowest-cost path from a source node to a destination (or to all reachable nodes).'
+          },
+          {
+            heading: 'How the algorithm works',
+            body: 'Set the source distance to 0 and all other distances to infinity. Place nodes in a min-priority queue ordered by tentative distance. Repeatedly pop the closest node u, then relax each outgoing edge (u, v): if dist[u] + weight(u, v) < dist[v], update dist[v] and push v back into the queue.'
+          },
+          {
+            heading: 'Exploration',
+            body: 'Why do negative edge weights break Dijkstra’s guarantee? Once a node is popped as the closest unvisited vertex, the algorithm assumes no later detour can make it shorter—an assumption that fails if a negative edge subtracts cost later. If you need to steer the search toward a single goal faster, add a heuristic and you get A*.'
+          }
+        ],
+        pseudocode: 'dist[source] = 0\npush (0, source) into minHeap\nwhile minHeap is not empty:\n  (d, u) = popMin(minHeap)\n  if d > dist[u]: continue\n  for (v, w) in neighbors(u):\n    if d + w < dist[v]:\n      dist[v] = d + w\n      parent[v] = u\n      push (dist[v], v) into minHeap',
+        seeAlso: ['a-star-search', 'konigsberg-bridges']
+      }
+    },
+    {
+      id: 'euclidean-algorithm',
+      title: 'Euclidean Algorithm',
+      category: 'Algorithms',
+      summary: 'Compute the greatest common divisor (GCD) of two huge integers in microseconds using repeated remainders.',
+      detail: 'Described in Euclid’s Elements around 300 BCE, this is one of the oldest algorithms still in daily use. It rests on the insight that gcd(a, b) = gcd(b, a mod b), shrinking the numbers rapidly until the remainder hits zero.',
+      article: {
+        infobox: {
+          'Class': 'Number theory',
+          'Origin': 'c. 300 BCE (Euclid)',
+          'Time complexity': 'O(log min(a, b))',
+          'Space complexity': 'O(1) iterative',
+          'Used in': 'Fractions, RSA, cryptography'
+        },
+        sections: [
+          {
+            heading: 'Problem',
+            body: 'Given two non-negative integers a and b, find the largest integer that divides both without leaving a remainder—essential for reducing fractions and computing modular inverses in cryptography.'
+          },
+          {
+            heading: 'How the algorithm works',
+            body: 'Replace (a, b) with (b, a mod b) repeatedly until b becomes 0. At that moment, a is the greatest common divisor. For example: gcd(252, 105) -> gcd(105, 42) -> gcd(42, 21) -> gcd(21, 0) = 21.'
+          },
+          {
+            heading: 'Exploration',
+            body: 'The worst-case inputs for the Euclidean algorithm are consecutive Fibonacci numbers, because each remainder step shrinks them as slowly as possible—which is why the total steps are strictly bounded by a logarithm. Extending the algorithm to track quotients also yields Bézout coefficients (ax + by = gcd(a, b)), powering RSA key generation.'
+          }
+        ],
+        pseudocode: 'function gcd(a, b):\n  while b != 0:\n    temp = b\n    b = a mod b\n    a = temp\n  return a',
+        seeAlso: ['binary-search', 'gauss-sum-trick']
+      }
+    },
+    {
+      id: 'quicksort',
+      title: 'Quicksort',
+      category: 'Algorithms',
+      summary: 'Sort an array quickly in place by picking a pivot, partitioning smaller and larger items around it, and recursing.',
+      detail: 'Invented by Tony Hoare in 1959 while working on machine translation, quicksort uses divide-and-conquer partitioning to achieve O(n log n) average time with strong cache locality and minimal extra memory.',
+      article: {
+        infobox: {
+          'Class': 'Sorting algorithm',
+          'Author': 'Tony Hoare (1959)',
+          'Average time': 'O(n log n)',
+          'Worst-case time': 'O(n²)',
+          'Extra space': 'O(log n) stack'
+        },
+        sections: [
+          {
+            heading: 'Problem',
+            body: 'Rearrange an unsorted array of comparable items into ascending order quickly while keeping extra memory usage low.'
+          },
+          {
+            heading: 'How the algorithm works',
+            body: 'Choose a pivot element. Partition the array so every element less than the pivot moves to its left and every element greater moves to its right—placing the pivot in its final sorted index. Recursively sort the left and right subarrays.'
+          },
+          {
+            heading: 'Exploration',
+            body: 'Quicksort’s Achilles’ heel is repeatedly picking a terrible pivot (for example, the smallest element in an already-sorted array), which degrades performance to O(n²). Modern implementations avoid this with random pivots, median-of-three selection, or switching to heapsort when recursion grows too deep (introsort).'
+          }
+        ],
+        pseudocode: 'function quicksort(arr, lo, hi):\n  if lo >= hi: return\n  p = partition(arr, lo, hi)\n  quicksort(arr, lo, p - 1)\n  quicksort(arr, p + 1, hi)',
+        seeAlso: ['binary-search', 'dijkstras-algorithm']
+      }
+    },
+    {
+      id: 'a-star-search',
+      title: 'A* Search Algorithm',
+      category: 'Algorithms',
+      summary: 'Upgrade Dijkstra’s shortest-path search with a smart guess (heuristic) so games and maps explore far fewer nodes.',
+      detail: 'Developed for Shakey the Robot in 1968, A* scores each candidate node with f(n) = g(n) + h(n), combining the exact cost so far (g) with an estimated cost to the goal (h). When h never overestimates, A* is guaranteed to find an optimal path.',
+      article: {
+        infobox: {
+          'Class': 'Informed graph search',
+          'Authors': 'Hart, Nilsson, Raphael (1968)',
+          'Formula': 'f(n) = g(n) + h(n)',
+          'Optimality': 'With admissible heuristic',
+          'Used in': 'Maps, games, robotics'
+        },
+        sections: [
+          {
+            heading: 'Problem',
+            body: 'Find the shortest path from a start position to a specific goal on a map or grid without wasting time expanding nodes that obviously lead away from the destination.'
+          },
+          {
+            heading: 'How the algorithm works',
+            body: 'Track g(n), the true cost from the start to node n, and h(n), an estimated cost from n to the goal (such as straight-line Euclidean distance or grid Manhattan distance). Always expand the frontier node with the lowest f(n) = g(n) + h(n).'
+          },
+          {
+            heading: 'Exploration',
+            body: 'If h(n) = 0 everywhere, A* behaves identically to Dijkstra’s algorithm. If h(n) never overestimates the true remaining cost (admissible), A* stays optimal while pruning huge regions of the map. Overestimating h(n) trades guaranteed optimality for faster greedy exploration.'
+          }
+        ],
+        pseudocode: 'openSet = minHeap ordered by g[n] + h(n)\ng[start] = 0\npush start into openSet\nwhile openSet is not empty:\n  cur = popMin(openSet)\n  if cur == goal: return reconstructPath(cur)\n  for (next, cost) in neighbors(cur):\n    tentative = g[cur] + cost\n    if tentative < g[next]:\n      parent[next] = cur\n      g[next] = tentative\n      push next into openSet',
+        seeAlso: ['dijkstras-algorithm', 'konigsberg-bridges']
+      }
     }
   ];
 
   var NUGGETS = Object.freeze(RAW_NUGGETS.map(function (n) {
-    return Object.freeze({
+    var entry = {
       id: n.id,
       title: n.title,
       category: n.category,
       summary: n.summary,
       detail: n.detail
-    });
+    };
+    if (n.article) {
+      entry.article = Object.freeze(n.article);
+    }
+    return Object.freeze(entry);
   }));
 
   function getDefaultStorage() {
@@ -224,7 +409,7 @@
       var map = readRaw();
       return nuggets.map(function (n) {
         var seenAt = map[n.id] || null;
-        return {
+        var item = {
           id: n.id,
           title: n.title,
           category: n.category,
@@ -233,6 +418,8 @@
           seen: Boolean(seenAt),
           seenAt: seenAt
         };
+        if (n.article) item.article = n.article;
+        return item;
       });
     }
 
