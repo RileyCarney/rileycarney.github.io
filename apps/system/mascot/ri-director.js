@@ -311,11 +311,19 @@
     hitbox.hidden = true;
     hitbox.setAttribute('aria-label', 'Right-click for Ri menu or drag Ri');
     hitbox.title = 'Right-click for Ri menu • Drag to toss (Alt+H)';
-    // Left-click does not open Ri menu (only drag or right-click).
+    // Desktop left-click does not open Ri menu (drag or right-click only).
+    // On mobile view (<= 640px), tapping Ri opens/toggles the Ri menu.
     hitbox.addEventListener('click', function (ev) {
       ev.stopPropagation();
       if (suppressNextHitboxClick) {
         suppressNextHitboxClick = false;
+        return;
+      }
+      if (document.body.classList.contains('rc-auth-screen-open')) return;
+      var isMobile = (root.matchMedia && root.matchMedia('(max-width: 640px)').matches) ||
+        ((root.innerWidth || 1024) <= 640);
+      if (isMobile && root.RCRiHelper && typeof root.RCRiHelper.toggle === 'function') {
+        root.RCRiHelper.toggle(hitbox);
       }
     });
     // Right-click opens Ri options menu and prevents the desktop context menu (with Sort).
