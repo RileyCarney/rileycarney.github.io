@@ -415,7 +415,7 @@
         makeDog('golden', 1, 68, 54, 5.4)
       ],
       fetch: null,
-      fetchCooldown: 14 + Math.random() * 14,
+      fetchCooldown: 28 + Math.random() * 28,
       play: null,
       playCooldown: 10 + Math.random() * 12
     };
@@ -799,7 +799,7 @@
           f.catcherId = null;
         } else {
           state.fetch = null;
-          state.fetchCooldown = 20 + rng() * 20;
+          state.fetchCooldown = 40 + rng() * 40;
           for (var e = 0; e < state.dogs.length; e++) {
             state.dogs[e].action = 'follow';
             state.dogs[e].hopY = 0;
