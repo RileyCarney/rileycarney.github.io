@@ -17,6 +17,8 @@
   var sprites = root.RCRiSprites;
   var render = root.RCRiRender;
   var climbMod = root.RCRiClimb;
+  var dogsMod = root.RCRiDogs;
+  var dogsState = dogsMod ? dogsMod.createState() : null;
 
   var desktopCanvas = null;
   var desktopCtx = null;
@@ -549,6 +551,10 @@
       // Static clickable pose in bottom-right corner
       clearDesktopCanvas();
       var rmSpin = hasSpinnerHead();
+      if (dogsMod && dogsState) {
+        dogsMod.step(dogsState, { x: roamX, y: roamY, floorY: roamY, sw: sw, vw: vw, scale: scale, isClimbing: false }, 0);
+        dogsMod.draw(desktopCtx, dogsState, scale, { isClimbing: false });
+      }
       render.drawFrame(
         desktopCtx,
         sprites.ANIMATIONS.idle[0],
@@ -802,6 +808,20 @@
     syncHitbox(ragdollState.x, ragdollState.y, scale, true);
   }
 
+  function drawDogs(x, y, scale, sw, isClimbing, dt) {
+    if (!dogsMod || !dogsState || currentMode === 'off') return;
+    dogsMod.step(dogsState, {
+      x: x,
+      y: y,
+      floorY: getFloorY(),
+      sw: sw,
+      vw: root.innerWidth || 1024,
+      scale: scale,
+      isClimbing: Boolean(isClimbing)
+    }, dt);
+    dogsMod.draw(desktopCtx, dogsState, scale, { isClimbing: Boolean(isClimbing) });
+  }
+
   function stepDesktop(dt) {
     if (!desktopCtx || !sprites || !render) return;
     clearDesktopCanvas();
@@ -833,6 +853,7 @@
     }
 
     if (ragdollState && (ragdollState.mode === 'drag' || ragdollState.mode === 'fall' || ragdollState.mode === 'recover')) {
+      drawDogs(ragdollState.x, ragdollState.y, scale, sw, false, dt);
       stepRagdoll(dt);
       return;
     }
@@ -844,6 +865,7 @@
         ensureRoaming();
         return;
       }
+      drawDogs(karaokeSession.x, karaokeSession.y, scale, sw, false, dt);
       root.RCRiKaraoke.render(desktopCtx, karaokeSession, {
         viewportWidth: root.innerWidth || 1024,
         viewportHeight: root.innerHeight || 768,
@@ -857,6 +879,7 @@
 
     if (pointState) {
       pointState.elapsed += dt;
+      drawDogs(pointState.x, pointState.y, scale, sw, false, dt);
       var pFrame = sprites.ANIMATIONS.point[0];
       render.drawFrame(desktopCtx, pFrame, pointState.x, pointState.y, scale, pointState.flipX, 1);
       syncHitbox(pointState.x, pointState.y, scale, true);
@@ -920,6 +943,7 @@
       var bobY = (roamPauseTimer > 0)
         ? 0
         : Math.abs(Math.sin(auraPhase * 8.0)) * -3;
+      drawDogs(roamX, roamY, scale, sw, false, dt);
       var roamSpin = hasSpinnerHead();
       render.drawFrame(
         desktopCtx,
@@ -1086,6 +1110,7 @@
     riY = Math.max(0, Math.min(Math.max(0, vhC - sh - 38), riY));
 
     // Smoothly interpolate pseudo-3D turn angle and depth
+    drawDogs(riX, riY, scale, sw, true, dt);
     turnAngle += (targetTurn - turnAngle) * Math.min(1, dt * 8);
     riDepth += (targetDepth - riDepth) * Math.min(1, dt * 6);
     var turnScaleX = Math.cos(turnAngle);
@@ -1237,13 +1262,15 @@
     if (win) {
       var r = win.getBoundingClientRect();
       // Sit squarely on the top-right edge of the Sign In window so feet dangle over titlebar
-      var left = Math.max(8, Math.min((root.innerWidth || 1024) - cw - 8, r.right - cw - 10));
-      var top = Math.max(2, r.top - Math.round(21.5 * scale));
-      loginCanvas.style.left = Math.round(left) + 'px';
-      loginCanvas.style.top = Math.round(top) + 'px';
+      var leftPx = Math.round(Math.max(8, Math.min((root.innerWidth || 1024) - cw - 8, r.right - cw - 10))) + 'px';
+      var topPx = Math.round(Math.max(2, r.top - Math.round(21.5 * scale))) + 'px';
+      if (loginCanvas.style.left !== leftPx) loginCanvas.style.left = leftPx;
+      if (loginCanvas.style.top !== topPx) loginCanvas.style.top = topPx;
       if (loginBubble) {
-        loginBubble.style.left = Math.round(Math.max(8, left - 165)) + 'px';
-        loginBubble.style.top = Math.round(Math.max(8, top + 6)) + 'px';
+        var bLeftPx = Math.round(Math.max(8, parseInt(leftPx, 10) - 165)) + 'px';
+        var bTopPx = Math.round(Math.max(8, parseInt(topPx, 10) + 6)) + 'px';
+        if (loginBubble.style.left !== bLeftPx) loginBubble.style.left = bLeftPx;
+        if (loginBubble.style.top !== bTopPx) loginBubble.style.top = bTopPx;
       }
     } else {
       loginCanvas.style.right = '24px';
@@ -1262,6 +1289,7 @@
 
   function stepLogin(dt) {
     if (!loginCtx || !loginCanvas || !sprites || !render) return;
+    positionLoginCameo();
     loginCtx.clearRect(0, 0, loginCanvas.width, loginCanvas.height);
 
     var reduced = render.prefersReducedMotion();

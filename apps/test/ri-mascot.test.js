@@ -8,6 +8,7 @@ const RiClimb = require('../system/mascot/ri-climb.js');
 const RiBridge = require('../system/mascot/ri-bridge.js');
 const RiHelper = require('../system/mascot/ri-helper.js');
 const RiNuggets = require('../system/mascot/ri-nuggets.js');
+const RiDogs = require('../system/mascot/ri-dogs.js');
 
 test('Ri sprites: every frame is 24x32 and uses only palette keys', () => {
   const names = Object.keys(RiSprites.ANIMATIONS);
@@ -228,4 +229,57 @@ test('Ri nugget scheduler: respects off mode, canShow, and stops when exhausted'
 
   sched.setMode('off');
   assert.equal(sched.isScheduled(), false);
+});
+
+test('Ri dogs: sprites match dimensions/palette, follow Ri, interact, and bark while climbing', () => {
+  for (const dogId of ['black', 'golden']) {
+    const pal = RiDogs.PALETTES[dogId];
+    const anims = RiDogs.SPRITES[dogId];
+    assert.ok(pal && anims, `missing dog ${dogId}`);
+    for (const [name, frames] of Object.entries(anims)) {
+      assert.ok(frames.length >= 1, `${dogId}.${name} must have frames`);
+      frames.forEach((frame, fIdx) => {
+        assert.equal(frame.length, RiDogs.HEIGHT, `${dogId}.${name}[${fIdx}] height`);
+        frame.forEach((row, rIdx) => {
+          assert.equal(row.length, RiDogs.WIDTH, `${dogId}.${name}[${fIdx}] row ${rIdx} width`);
+          for (const ch of row) {
+            assert.ok(Object.prototype.hasOwnProperty.call(pal, ch), `${dogId}.${name}[${fIdx}] row ${rIdx} unknown key "${ch}"`);
+          }
+        });
+      });
+    }
+  }
+
+  const state = RiDogs.createState();
+  assert.equal(state.dogs.length, 2);
+  assert.deepEqual(state.dogs.map((d) => d.id), ['black', 'golden']);
+
+  // Initialize and follow Ri across the floor
+  RiDogs.step(state, { x: 200, y: 500, floorY: 500, sw: 72, vw: 1024, scale: 3, isClimbing: false }, 0.05);
+  const startXs = state.dogs.map((d) => d.x);
+  for (let i = 0; i < 60; i++) {
+    RiDogs.step(state, { x: 650, y: 500, floorY: 500, sw: 72, vw: 1024, scale: 3, isClimbing: false }, 0.1, { rng: () => 0.1 });
+  }
+  state.dogs.forEach((d, idx) => {
+    assert.ok(d.x > startXs[idx], `${d.id} should follow Ri to the right`);
+  });
+
+  // Trigger a random interaction once resting near Ri
+  const seenActions = new Set();
+  for (let i = 0; i < 120; i++) {
+    RiDogs.step(state, { x: 650, y: 500, floorY: 500, sw: 72, vw: 1024, scale: 3, isClimbing: false }, 0.1, { rng: () => 0.45 });
+    state.dogs.forEach((d) => seenActions.add(d.action));
+  }
+  assert.ok(seenActions.size >= 2, `expected random interaction alongside follow, got ${[...seenActions].join(',')}`);
+
+  // When Ri is climbing, both dogs move beneath him and bark up from below
+  for (let i = 0; i < 50; i++) {
+    RiDogs.step(state, { x: 400, y: 120, floorY: 500, sw: 72, vw: 1024, scale: 3, isClimbing: true }, 0.1);
+  }
+  const riCenter = 400 + 36;
+  for (const d of state.dogs) {
+    assert.equal(d.action, 'bark', `${d.id} should bark while Ri climbs`);
+    assert.ok(d.barkText && RiDogs.BARK_WORDS.includes(d.barkText), `${d.id} should emit a bark word`);
+    assert.ok(Math.abs((d.x + (RiDogs.WIDTH * 3) / 2) - riCenter) < 90, `${d.id} should gather beneath Ri while climbing`);
+  }
 });
