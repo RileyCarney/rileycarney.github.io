@@ -1937,6 +1937,45 @@
   const HIDDEN_APPS_STORAGE_KEY = 'carnsi_hidden_apps_v1';
   const hiddenAppsSet = new Set();
 
+  const PROTECTED_SYSTEM_SLUGS = new Set(['shell', 'manager', 'app-manager', 'statistics', 'files', 'mobile']);
+
+  const SYSTEM_MANAGEMENT_APPS = [
+    { slug: 'files', title: 'Files', tags: ['Management'], iconId: 'desktop-icon-files', isSystemApp: true },
+    { slug: 'manager', title: 'Manager', tags: ['Management'], iconId: 'desktop-icon-app-manager', isSystemApp: true },
+    { slug: 'mobile', title: 'Mobile', tags: ['Management'], iconId: 'desktop-icon-mobile', isSystemApp: true },
+    { slug: 'shell', title: 'Shell', tags: ['Management'], iconId: 'desktop-icon-shell', isSystemApp: true },
+    { slug: 'statistics', title: 'Statistics', tags: ['Management'], iconId: 'desktop-icon-statistics', isSystemApp: true }
+  ];
+
+  function isProtectedSystemApp(slug) {
+    return typeof slug === 'string' && PROTECTED_SYSTEM_SLUGS.has(slug.trim().toLowerCase());
+  }
+
+  function openSystemAppFromMenu(slug) {
+    const key = String(slug || '').trim().toLowerCase();
+    if (key === 'files') {
+      openFilesWindow(dom.desktopIconFiles);
+      return true;
+    }
+    if (key === 'manager' || key === 'app-manager') {
+      openAppManagerWindow(dom.desktopIconAppManager);
+      return true;
+    }
+    if (key === 'mobile') {
+      openMobileWindow(dom.desktopIconMobile);
+      return true;
+    }
+    if (key === 'shell') {
+      spawnShellWindow();
+      return true;
+    }
+    if (key === 'statistics') {
+      openStatisticsWindow(dom.desktopIconStatistics);
+      return true;
+    }
+    return false;
+  }
+
   function loadHiddenApps() {
     hiddenAppsSet.clear();
     try {
@@ -1945,7 +1984,7 @@
       const parsed = JSON.parse(raw);
       if (!Array.isArray(parsed)) return;
       parsed.forEach(function (slug) {
-        if (typeof slug === 'string' && slug.trim()) {
+        if (typeof slug === 'string' && slug.trim() && !isProtectedSystemApp(slug)) {
           hiddenAppsSet.add(slug.trim());
         }
       });
@@ -1975,6 +2014,7 @@
   function setAppHidden(slug, hidden) {
     if (!slug) return;
     const shouldHide = Boolean(hidden);
+    if (shouldHide && isProtectedSystemApp(slug)) return;
     if (shouldHide) {
       hiddenAppsSet.add(slug);
       if (state.selectedSlug === slug) {
@@ -10465,6 +10505,9 @@
 
   async function uninstallInstalledApp(slug) {
     if (!slug) return;
+    if (isProtectedSystemApp(slug)) {
+      throw new Error('System management apps cannot be uninstalled.');
+    }
     if (openAppWindows.has(slug)) {
       const win = openAppWindows.get(slug);
       if (win && typeof win.closeWindow === 'function') {
@@ -10493,7 +10536,9 @@
   }
 
   async function uninstallAllInstalledApps() {
-    const installed = state.apps.filter(isInstalledApp);
+    const installed = state.apps.filter(function (app) {
+      return isInstalledApp(app) && !isProtectedSystemApp(app.slug);
+    });
     installed.forEach(function (app) {
       if (openAppWindows.has(app.slug)) {
         const win = openAppWindows.get(app.slug);
@@ -15175,20 +15220,34 @@
 
   function getAppGroupings() {
     const groupMap = new Map();
+    function addToGroup(key, name, app) {
+      if (!groupMap.has(key)) {
+        groupMap.set(key, { key: key, name: name, apps: [] });
+      }
+      groupMap.get(key).apps.push(app);
+    }
+
+    // Include every visible desktop app; fall back to "Other" if all its tags were excluded.
     getUnhiddenApps().forEach(function (app) {
-      const tags = (Array.isArray(app.tags) && app.tags.length > 0) ? app.tags : ['App'];
+      const tags = (Array.isArray(app.tags) && app.tags.length > 0) ? app.tags : ['Other'];
       const seen = new Set();
       tags.forEach(function (rawTag) {
-        const groupName = String(rawTag || '').trim() || 'App';
+        const groupName = String(rawTag || '').trim() || 'Other';
         const key = groupName.toLowerCase();
         if (EXCLUDED_APP_GROUPS.has(key) || seen.has(key)) return;
         seen.add(key);
-        if (!groupMap.has(key)) {
-          groupMap.set(key, { key: key, name: groupName, apps: [] });
-        }
-        groupMap.get(key).apps.push(app);
+        addToGroup(key, groupName, app);
       });
+      if (seen.size === 0) {
+        addToGroup('other', 'Other', app);
+      }
     });
+
+    // Include built-in management apps (never uninstallable or hideable).
+    SYSTEM_MANAGEMENT_APPS.forEach(function (sysApp) {
+      addToGroup('management', 'Management', sysApp);
+    });
+
     const groups = Array.from(groupMap.values());
     groups.sort(function (a, b) {
       return a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
@@ -15318,7 +15377,18 @@
         const iconWrap = document.createElement('span');
         iconWrap.className = 'left-apps-item-icon';
         iconWrap.setAttribute('aria-hidden', 'true');
-        iconWrap.appendChild(createAppIconVisual(app, 16, 'left-apps-item-img'));
+        if (app.isSystemApp && app.iconId) {
+          const srcIcon = document.getElementById(app.iconId);
+          const svg = srcIcon ? srcIcon.querySelector('svg') : null;
+          if (svg) {
+            const clone = svg.cloneNode(true);
+            clone.setAttribute('width', '16');
+            clone.setAttribute('height', '16');
+            iconWrap.appendChild(clone);
+          }
+        } else {
+          iconWrap.appendChild(createAppIconVisual(app, 16, 'left-apps-item-img'));
+        }
 
         const titleEl = document.createElement('span');
         titleEl.className = 'left-apps-item-title';
@@ -15432,7 +15502,9 @@
         const slug = appBtn.getAttribute('data-app-slug');
         closeAllMenus();
         if (slug) {
-          openAppWindow(slug, { pushUpFrom: dom.taskbarShellBtn || dom.leftAppsToggle, use10PctPadding: true });
+          if (!openSystemAppFromMenu(slug)) {
+            openAppWindow(slug, { pushUpFrom: dom.taskbarShellBtn || dom.leftAppsToggle, use10PctPadding: true });
+          }
         }
         return;
       }

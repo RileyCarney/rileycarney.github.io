@@ -230,6 +230,15 @@
         });
         actCell.appendChild(launchBtn);
 
+        const isProtectedSystem = (
+          app.slug === 'shell' ||
+          app.slug === 'manager' ||
+          app.slug === 'app-manager' ||
+          app.slug === 'statistics' ||
+          app.slug === 'files' ||
+          app.slug === 'mobile'
+        );
+
         const hideBtn = el(
           'button',
           'retro-btn retro-btn-sm am-hide-btn' + (hidden ? ' is-hidden' : ''),
@@ -237,43 +246,50 @@
         );
         hideBtn.type = 'button';
         hideBtn.setAttribute('aria-pressed', hidden ? 'true' : 'false');
-        hideBtn.title = hidden
-          ? 'Show this app elsewhere on the system'
-          : 'Hide this app everywhere except Manager and Statistics';
-        hideBtn.addEventListener('click', async function () {
-          const savedScroll = capturePanelScroll(panels.installed);
+        if (isProtectedSystem) {
           hideBtn.disabled = true;
-          try {
-            const nextHidden = !Boolean(isAppHidden(app.slug));
-            await onToggleHidden(app.slug, nextHidden);
-            if (!destroyed) {
-              setBanner(
-                nextHidden
-                  ? 'Hidden "' + (app.title || app.slug) + '"'
-                  : (app.title || app.slug) + ' made visible',
-                'info'
-              );
-              renderInstalled();
-              restorePanelScroll(panels.installed, savedScroll);
-              requestAnimationFrame(function () {
-                if (!destroyed) restorePanelScroll(panels.installed, savedScroll);
-              });
+          hideBtn.title = 'System management apps cannot be hidden';
+        } else {
+          hideBtn.title = hidden
+            ? 'Show this app elsewhere on the system'
+            : 'Hide this app everywhere except Manager and Statistics';
+          hideBtn.addEventListener('click', async function () {
+            const savedScroll = capturePanelScroll(panels.installed);
+            hideBtn.disabled = true;
+            try {
+              const nextHidden = !Boolean(isAppHidden(app.slug));
+              await onToggleHidden(app.slug, nextHidden);
+              if (!destroyed) {
+                setBanner(
+                  nextHidden
+                    ? 'Hidden "' + (app.title || app.slug) + '"'
+                    : (app.title || app.slug) + ' made visible',
+                  'info'
+                );
+                renderInstalled();
+                restorePanelScroll(panels.installed, savedScroll);
+                requestAnimationFrame(function () {
+                  if (!destroyed) restorePanelScroll(panels.installed, savedScroll);
+                });
+              }
+            } catch (err) {
+              if (!destroyed) {
+                setBanner('Could not update visibility: ' + (err && err.message ? err.message : String(err)), 'error');
+                hideBtn.disabled = false;
+                restorePanelScroll(panels.installed, savedScroll);
+              }
             }
-          } catch (err) {
-            if (!destroyed) {
-              setBanner('Could not update visibility: ' + (err && err.message ? err.message : String(err)), 'error');
-              hideBtn.disabled = false;
-              restorePanelScroll(panels.installed, savedScroll);
-            }
-          }
-        });
+          });
+        }
         actCell.appendChild(hideBtn);
 
-        const removeBtn = el('button', 'retro-btn retro-btn-sm' + (isInstalled ? ' am-danger-btn' : ''), 'Uninstall');
+        const removeBtn = el('button', 'retro-btn retro-btn-sm' + ((isInstalled && !isProtectedSystem) ? ' am-danger-btn' : ''), 'Uninstall');
         removeBtn.type = 'button';
-        if (!isInstalled) {
+        if (!isInstalled || isProtectedSystem) {
           removeBtn.disabled = true;
-          removeBtn.title = 'Built-in applications cannot be uninstalled';
+          removeBtn.title = isProtectedSystem
+            ? 'System management apps cannot be uninstalled'
+            : 'Built-in applications cannot be uninstalled';
         } else {
           removeBtn.addEventListener('click', async function () {
             const savedScroll = capturePanelScroll(panels.installed);
