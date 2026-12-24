@@ -132,7 +132,7 @@
       '....okkkkklkyklkkkko....',
       '...okkkkkkklykkkkkkko...',
       '..okkkkksstymtsskkkko...',
-      '..okkkksoooossooooskko..',
+      '..okkkkssoossssoosskko..',
       '..okkks' + eyeA + 'skko..'.replace('skko..', 'kko..'),
       '..okkks' + eyeB + 'skko..'.replace('skko..', 'kko..'),
       '..okkksssps' + m + 'pssskkko..'.replace('ssps', 'sps'),
@@ -146,19 +146,19 @@
     return buildOrbFrame(rows, thrusterRow || '..........' + g + g + g + g + '..........');
   }
 
-  // 12-char flat, symmetric horizontal eye bands with bright white glints
-  var EYE_OPEN_A   = 'sowwossowwos';
-  var EYE_OPEN_B   = 'soooossoooos';
+  // Clear blocky eye pixels in the grid; smooth circular eyes are drawn in draw()
+  var EYE_OPEN_A   = 'ssssssssssss';
+  var EYE_OPEN_B   = 'ssssssssssss';
   var EYE_BLINK_A  = 'ssssssssssss';
-  var EYE_BLINK_B  = 'soooossoooos';
-  var EYE_HAPPY_A  = 'soooossoooos';
+  var EYE_BLINK_B  = 'ssoossssooss';
+  var EYE_HAPPY_A  = 'ssssssssssss';
   var EYE_HAPPY_B  = 'ssssssssssss';
-  var EYE_UP_A     = 'sowwossowwos';
-  var EYE_UP_B     = 'sowwossowwos';
-  var EYE_SURP_A   = 'sowwossowwos';
-  var EYE_SURP_B   = 'sowwossowwos';
-  var EYE_TILT_A   = 'sowwossowwos';
-  var EYE_TILT_B   = 'soooossoooos';
+  var EYE_UP_A     = 'ssssssssssss';
+  var EYE_UP_B     = 'ssssssssssss';
+  var EYE_SURP_A   = 'ssssssssssss';
+  var EYE_SURP_B   = 'ssssssssssss';
+  var EYE_TILT_A   = 'ssssssssssss';
+  var EYE_TILT_B   = 'ssssssssssss';
 
   var ORB_IDLE_A = makeOrb(EYE_OPEN_A, EYE_OPEN_B, 'qq', 'y', '..........bbbb..........');
   var ORB_IDLE_B = makeOrb(EYE_OPEN_A, EYE_OPEN_B, 'qq', 'b', '..........yyyy..........');
@@ -799,6 +799,28 @@
     // Draw flowing ragdoll black hair strands behind/beside both sides of the orb
     drawHairStrands(ctx, state, state.x, drawY, s, state.facingLeft);
     drawGrid(ctx, frame, pal, state.x, drawY, s, state.facingLeft, 1);
+
+    // Draw small circular eyes over the face (except while blinking)
+    if (activeAnim !== 'blink' && typeof ctx.arc === 'function') {
+      var eyeCols = state.facingLeft ? [WIDTH - 16, WIDTH - 10] : [10, 16];
+      var eyeY = drawY + 15 * s;
+      var eyeR = Math.max(1.8, 0.95 * s);
+      var glintR = Math.max(0.7, 0.36 * s);
+      var lookY = activeAnim === 'think' ? -0.35 * s : 0;
+      ctx.save();
+      for (var ei = 0; ei < eyeCols.length; ei++) {
+        var ex = state.x + eyeCols[ei] * s;
+        ctx.fillStyle = '#14121b';
+        ctx.beginPath();
+        ctx.arc(ex, eyeY, eyeR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(ex - eyeR * 0.32, eyeY - eyeR * 0.32 + lookY, glintR, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
 
     // Subtle "..." thinking indicator above her head when analyzing
     if (state.thinking) {
