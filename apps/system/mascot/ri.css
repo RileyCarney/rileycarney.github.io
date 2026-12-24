@@ -595,12 +595,3 @@ body.ri-dragging-mascot * {
   opacity: 0.8;
 }
 
-.settings-memory-perms {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  max-height: 180px;
-  overflow-y: auto;
-  margin-top: 6px;
-}
-

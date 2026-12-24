@@ -59,15 +59,15 @@
   var COMPUTER_PALETTE = Object.freeze({
     '.': null,
     'o': '#14121b',    // dark outline
-    'd': '#5a3d28',    // wood desk top
-    'u': '#3e291a',    // desk shade / legs
-    'c': '#2c2f3f',    // monitor bezel / chair
-    'm': '#192238',    // dark screen bg
-    'a': '#4ec9ff',    // cyan chart accent
-    'g': '#50d890',    // green bar accent
-    'y': '#f0c050',    // gold pie/line accent
-    'k': '#c9d1d9',    // keyboard / light key
-    'r': '#e85d5d'     // chart highlight
+    'd': '#6e7684',    // cabinet metal body
+    'u': '#4a515d',    // cabinet shadow / drawer recess
+    'c': '#949eae',    // cabinet highlight / drawer rim
+    'm': '#232833',    // open drawer interior
+    'a': '#5ab8ff',    // blue file folder
+    'g': '#5cd68d',    // green file folder
+    'y': '#f0c954',    // manila / yellow file folder
+    'k': '#dce3ed',    // metallic handle / label plate
+    'r': '#ef6b6b'     // red file folder
   });
 
   function buildFrame(head, body) {
@@ -197,83 +197,83 @@
     });
   }
 
-  /* ---- WORKSTATION PROP (16x16, generic decorative charts only) ---- */
+  /* ---- FILING CABINET PROP (16x16, drawer opens, folders sift & lift up) ---- */
   var COMPUTER_FRAMES = Object.freeze([
-    // 0: Scrolling lines
+    // 0: Filing cabinet closed (3 stacked drawers)
     normalizeRows([
       '................',
-      '..oooooooooooo..',
-      '.occcccccccccco.',
-      '.ocmmaaaaammcco.',
-      '.ocmmmmmmmmmmco.',
-      '.ocmggggggmmmco.',
-      '.ocmmmmmmmmmmco.',
-      '.ocmyyyyyymmmco.',
-      '.ocmmmmmmmmmmco.',
-      '.occcccccccccco.',
-      '..oooooocoooooo.',
-      '.odddddddddddd..',
-      '.okkkkk.uuuuud..',
-      '.ouuuuuuuuuuud..',
-      '..ou..oooo..uo..',
-      '..oo........oo..'
+      '................',
+      '................',
+      '...ooooooooooo..',
+      '...occccccccco..',
+      '...odddddddddo..',
+      '...odddkkkdddo..',
+      '...ouuuuuuuuuo..',
+      '...ooooooooooo..',
+      '...odddddddddo..',
+      '...odddkkkdddo..',
+      '...ouuuuuuuuuo..',
+      '...ooooooooooo..',
+      '...odddddddddo..',
+      '...odddkkkdddo..',
+      '...ooooooooooo..'
     ], COMP_WIDTH),
-    // 1: Bar chart
+    // 1: Top drawer slides open, revealing colored folders inside
     normalizeRows([
       '................',
-      '..oooooooooooo..',
-      '.occcccccccccco.',
-      '.ocmmmmmmggmmco.',
-      '.ocmmmammggmmco.',
-      '.ocmmmammggrmco.',
-      '.ocmyammaggrmco.',
-      '.ocmyammaggrmco.',
-      '.ocmmmmmmmmmmco.',
-      '.occcccccccccco.',
-      '..oooooocoooooo.',
-      '.odddddddddddd..',
-      '.okkkkk.uuuuud..',
-      '.ouuuuuuuuuuud..',
-      '..ou..oooo..uo..',
-      '..oo........oo..'
+      '................',
+      '................',
+      '...ooooooooooo..',
+      '...occccccccco..',
+      '.oommmyyaagggo..',
+      '.occccccccccco..',
+      '.ouuukkkkuuuuo..',
+      '.ooooooooooooo..',
+      '...odddddddddo..',
+      '...odddkkkdddo..',
+      '...ouuuuuuuuuo..',
+      '...ooooooooooo..',
+      '...odddddddddo..',
+      '...odddkkkdddo..',
+      '...ooooooooooo..'
     ], COMP_WIDTH),
-    // 2: Line graph
+    // 2: Folders are sifted through inside the open drawer
     normalizeRows([
       '................',
-      '..oooooooooooo..',
-      '.occcccccccccco.',
-      '.ocmmmmmmmaamco.',
-      '.ocmmmmmaammmco.',
-      '.ocmmmammammmco.',
-      '.ocmyammmmmmmco.',
-      '.ocymmmmmmmmmco.',
-      '.ocmmmmmmmmmmco.',
-      '.occcccccccccco.',
-      '..oooooocoooooo.',
-      '.odddddddddddd..',
-      '.okkkkk.uuuuud..',
-      '.ouuuuuuuuuuud..',
-      '..ou..oooo..uo..',
-      '..oo........oo..'
+      '................',
+      '................',
+      '...ooooooooooo..',
+      '...occggooccco..',
+      '.oomrrggyyamoo..',
+      '.occccccccccco..',
+      '.ouuukkkkuuuuo..',
+      '.ooooooooooooo..',
+      '...odddddddddo..',
+      '...odddkkkdddo..',
+      '...ouuuuuuuuuo..',
+      '...ooooooooooo..',
+      '...odddddddddo..',
+      '...odddkkkdddo..',
+      '...ooooooooooo..'
     ], COMP_WIDTH),
-    // 3: Pie wedge
+    // 3: A manila folder is lifted up out of the open drawer
     normalizeRows([
-      '................',
-      '..oooooooooooo..',
-      '.occcccccccccco.',
-      '.ocmmmyyyymmmco.',
-      '.ocmmyyyaammmco.',
-      '.ocmmyyyaammmco.',
-      '.ocmmggggrmmmco.',
-      '.ocmmmggrmmmmco.',
-      '.ocmmmmmmmmmmco.',
-      '.occcccccccccco.',
-      '..oooooocoooooo.',
-      '.odddddddddddd..',
-      '.okkkkk.uuuuud..',
-      '.ouuuuuuuuuuud..',
-      '..ou..oooo..uo..',
-      '..oo........oo..'
+      '....ooooooo.....',
+      '....oyyyyyo.....',
+      '....oyykkko.....',
+      '...ooyyyyyoooo..',
+      '...ocyykyyccco..',
+      '.oommrrggaaamo..',
+      '.occccccccccco..',
+      '.ouuukkkkuuuuo..',
+      '.ooooooooooooo..',
+      '...odddddddddo..',
+      '...odddkkkdddo..',
+      '...ouuuuuuuuuo..',
+      '...ooooooooooo..',
+      '...odddddddddo..',
+      '...odddkkkdddo..',
+      '...ooooooooooo..'
     ], COMP_WIDTH)
   ]);
 
@@ -306,16 +306,27 @@
       var outBias = side === 'left' ? -0.5 : 0.5;
       for (var i = 0; i < chain.length; i++) {
         var node = chain[i];
-        var parentOx = i === 0 ? 0 : chain[i - 1].ox;
+        // Keep root segment anchored directly to the head at all times.
+        if (i === 0) {
+          node.ox = 0;
+          node.vx = 0;
+          continue;
+        }
+        var parentOx = chain[i - 1].ox;
         // Drag opposite to horizontal movement + soft spring back + gentle air sway
-        var target = parentOx + outBias * (i + 1) * 0.15 + wind * (i + 1) * 0.25 - vx * 0.032 * (i + 1);
-        target = Math.max(-6, Math.min(6, target));
-        var k = 18;
-        var damp = 0.82;
+        var sway = outBias * 0.25 + wind * 0.35 - vx * 0.012;
+        var maxStep = 1.4;
+        var delta = Math.max(-maxStep, Math.min(maxStep, sway));
+        var target = parentOx + delta;
+        target = Math.max(-4.5, Math.min(4.5, target));
+        var k = 22;
+        var damp = 0.78;
         node.vx += (target - node.ox) * k * safeDt;
         node.vx *= damp;
         node.ox += node.vx * safeDt * 10;
-        node.ox = Math.max(-7, Math.min(7, node.ox));
+        // Clamp each segment close to its parent so the ponytail stays connected.
+        node.ox = Math.max(parentOx - maxStep, Math.min(parentOx + maxStep, node.ox));
+        node.ox = Math.max(-4.5, Math.min(4.5, node.ox));
       }
     });
   }
@@ -589,7 +600,7 @@
     if (state.desk.active) {
       state.desk.alpha = Math.min(1, state.desk.alpha + safeDt * 2.5);
       state.desk.screenTimer += safeDt;
-      if (state.desk.screenTimer >= 2.2) {
+      if (state.desk.screenTimer >= 0.65) {
         state.desk.screenTimer = 0;
         state.desk.screenIdx = (state.desk.screenIdx + 1) % COMPUTER_FRAMES.length;
       }

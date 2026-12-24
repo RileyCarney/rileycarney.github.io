@@ -15966,6 +15966,21 @@
             }
           }
         }
+        const riMemoryHitbox = document.getElementById('ri-memory-hitbox');
+        if (riMemoryHitbox && !riMemoryHitbox.hidden) {
+          if (e.target === riMemoryHitbox || (e.target && e.target.closest && e.target.closest('#ri-memory-hitbox'))) {
+            e.preventDefault();
+            return;
+          }
+          if (!(e.target && e.target.closest && e.target.closest('button, a, input, select, textarea, .retro-win, .retro-win-frame, .desktop-icon, .ri-helper, .ri-memory-bubble, .retro-taskbar'))) {
+            const mr = riMemoryHitbox.getBoundingClientRect();
+            const mpad = 10;
+            if (e.clientX >= mr.left - mpad && e.clientX <= mr.right + mpad && e.clientY >= mr.top - mpad && e.clientY <= mr.bottom + mpad) {
+              e.preventDefault();
+              return;
+            }
+          }
+        }
         e.preventDefault();
 
         const leftAppsItemBtn = e.target && e.target.closest
@@ -16243,73 +16258,26 @@
     const closeSettingsBtn = document.getElementById('close-settings-btn');
     const settingsChpwBtn = document.getElementById('settings-change-password-btn');
     const settingsMascotToggle = document.getElementById('settings-mascot-toggle');
-    const settingsMemoryPerms = document.getElementById('settings-memory-perms');
-    const settingsMemoryEnableAll = document.getElementById('settings-memory-enable-all');
-    const settingsMemoryDisableAll = document.getElementById('settings-memory-disable-all');
+    const settingsMemoryToggle = document.getElementById('settings-memory-toggle');
     let lastActiveMascotMode = 'occasional';
 
-    function renderSettingsMemoryPerms() {
-      if (!settingsMemoryPerms) return;
-      const dataMod = window.RCMemoryData;
-      settingsMemoryPerms.textContent = '';
-      if (!dataMod || !Array.isArray(dataMod.SOURCES)) return;
-      const prefs = dataMod.loadPrefs();
-      dataMod.SOURCES.forEach((src) => {
-        const label = document.createElement('label');
-        label.className = 'settings-toggle-row';
-        const cb = document.createElement('input');
-        cb.type = 'checkbox';
-        cb.checked = Boolean(prefs.enabled[src.id]);
-        cb.addEventListener('change', () => {
-          prefs.enabled[src.id] = cb.checked;
-          dataMod.savePrefs(prefs);
-          dataMod.clearCache();
-        });
-        const span = document.createElement('span');
-        span.textContent = src.label;
-        label.appendChild(cb);
-        label.appendChild(span);
-        settingsMemoryPerms.appendChild(label);
-      });
-    }
-
-    if (settingsMemoryEnableAll) {
-      settingsMemoryEnableAll.addEventListener('click', () => {
-        const dataMod = window.RCMemoryData;
-        if (!dataMod) return;
-        const prefs = dataMod.defaultPrefs();
-        dataMod.SOURCES.forEach((s) => { prefs.enabled[s.id] = true; });
-        dataMod.savePrefs(prefs);
-        dataMod.clearCache();
-        renderSettingsMemoryPerms();
-      });
-    }
-
-    if (settingsMemoryDisableAll) {
-      settingsMemoryDisableAll.addEventListener('click', () => {
-        const dataMod = window.RCMemoryData;
-        if (!dataMod) return;
-        const prefs = dataMod.defaultPrefs();
-        dataMod.SOURCES.forEach((s) => { prefs.enabled[s.id] = false; });
-        dataMod.savePrefs(prefs);
-        dataMod.clearCache();
-        renderSettingsMemoryPerms();
-      });
-    }
-
     function syncSettingsMascotUI() {
-      if (!settingsMascotToggle) return;
       const dir = window.RCRiDirector;
-      const mode = dir && typeof dir.getShowMode === 'function' ? dir.getShowMode() : 'occasional';
-      if (mode && mode !== 'off') lastActiveMascotMode = mode;
-      settingsMascotToggle.checked = mode !== 'off';
+      if (settingsMascotToggle) {
+        const mode = dir && typeof dir.getShowMode === 'function' ? dir.getShowMode() : 'occasional';
+        if (mode && mode !== 'off') lastActiveMascotMode = mode;
+        settingsMascotToggle.checked = mode !== 'off';
+      }
+      if (settingsMemoryToggle) {
+        const visible = dir && typeof dir.getMemoryVisible === 'function' ? dir.getMemoryVisible() : true;
+        settingsMemoryToggle.checked = visible;
+      }
     }
 
     function openSettingsModal() {
       if (!settingsPanel) return;
       syncAuthMenuUI();
       syncSettingsMascotUI();
-      renderSettingsMemoryPerms();
       settingsPanel.hidden = false;
       if (closeSettingsBtn) closeSettingsBtn.focus();
     }
@@ -16344,7 +16312,18 @@
         }
       });
     }
+    if (settingsMemoryToggle) {
+      settingsMemoryToggle.addEventListener('change', function () {
+        const dir = window.RCRiDirector;
+        if (dir && typeof dir.setMemoryVisible === 'function') {
+          dir.setMemoryVisible(settingsMemoryToggle.checked);
+        }
+      });
+    }
     window.addEventListener('carnsi:ri-mode-changed', function () {
+      syncSettingsMascotUI();
+    });
+    window.addEventListener('carnsi:ri-memory-visibility-changed', function () {
       syncSettingsMascotUI();
     });
     if (settingsWinFrame && settingsTitlebar) {
