@@ -2824,14 +2824,15 @@ button.retro-tag-btn.is-active {
 }
 
 .desktop-icons-bottom-right {
-  top: auto;
-  left: auto;
+  top: 118px;
+  left: 16px;
   right: 16px;
-  bottom: 52px;
-  flex-wrap: wrap-reverse;
-  justify-content: flex-end;
-  align-items: flex-end;
-  max-width: calc(100vw - 32px);
+  bottom: auto;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  align-items: flex-start;
+  align-content: flex-start;
+  max-width: none;
 }
 
 .desktop-icons-bottom-right.is-sorted-grid {
