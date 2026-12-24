@@ -172,6 +172,50 @@
     ctx.restore();
   }
 
+  /**
+   * Draw Ri sitting on the top edge of the Sign In window with legs dangling
+   * and swinging back and forth while showing expressive face animations.
+   */
+  function drawSittingMascot(ctx, frameRows, x, y, scale, swingPhase) {
+    if (!ctx || !frameRows || !sprites) return;
+    var s = Math.max(2, Math.round(scale || getScale()));
+    var pal = sprites.PALETTE;
+    var cx = Math.round(x + (sprites.WIDTH * s) / 2);
+
+    // Dangling swinging legs hanging over the window border
+    function drawSwingLeg(jx, jy, angle) {
+      ctx.save();
+      ctx.translate(jx, jy);
+      ctx.rotate(angle);
+      ctx.fillStyle = '#15151c';
+      ctx.fillRect(-Math.round(1.5 * s), 0, 3 * s, 7 * s);
+      // Shoe
+      ctx.fillStyle = '#0e0e14';
+      ctx.fillRect(-Math.round(1.5 * s), 6 * s, 3.5 * s, 2 * s);
+      ctx.restore();
+    }
+
+    var legSwing = Math.sin(swingPhase * 3.1) * 0.36;
+    drawSwingLeg(cx - 2.6 * s, y + 21 * s, legSwing);
+    drawSwingLeg(cx + 2.6 * s, y + 21 * s, -legSwing);
+
+    // Upper body & expressive head (rows 0..21 of sprite, sitting cleanly on ledge)
+    for (var row = 0; row < Math.min(22, frameRows.length); row++) {
+      var line = frameRows[row];
+      for (var col = 0; col < line.length; col++) {
+        var color = pal[line.charAt(col)];
+        if (!color) continue;
+        ctx.fillStyle = color;
+        ctx.fillRect(Math.round(x + col * s), Math.round(y + row * s), s, s);
+      }
+    }
+
+    // Little gloved hands resting on the window ledge edge
+    ctx.fillStyle = '#f4f4f8';
+    ctx.fillRect(Math.round(cx - 6.5 * s), Math.round(y + 20 * s), 2.5 * s, 2 * s);
+    ctx.fillRect(Math.round(cx + 4 * s), Math.round(y + 20 * s), 2.5 * s, 2 * s);
+  }
+
   function drawFrame(ctx, frameRows, x, y, scale, flipX, alpha) {
     if (!ctx || !frameRows || !sprites) return;
     var palette = sprites.PALETTE;
@@ -404,6 +448,7 @@
     drawFrame: drawFrame,
     drawFrame3D: drawFrame3D,
     drawRagdoll: drawRagdoll,
+    drawSittingMascot: drawSittingMascot,
     drawHold: drawHold,
     drawHexAura: drawHexAura,
     startLoop: startLoop,

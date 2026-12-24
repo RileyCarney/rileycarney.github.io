@@ -146,6 +146,9 @@
   }
 
   function open(anchorEl) {
+    if (typeof document !== 'undefined' && document.body && document.body.classList.contains('rc-auth-screen-open')) {
+      return;
+    }
     ensureUI();
     panel.hidden = false;
     if (anchorEl) {
