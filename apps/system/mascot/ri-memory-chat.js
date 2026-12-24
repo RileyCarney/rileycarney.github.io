@@ -208,26 +208,6 @@
       rootEl.appendChild(makeEl('p', 'ri-memory-text', LINES.greet));
     }
 
-    var form = document.createElement('form');
-    form.className = 'ri-memory-ask';
-    var input = document.createElement('input');
-    input.type = 'text';
-    input.className = 'ri-memory-input';
-    input.placeholder = 'Ask about your data...';
-    input.setAttribute('aria-label', 'Ask Memory a question');
-    var go = makeBtn('Ask', 'ri-memory-btn is-primary', function () {});
-    go.type = 'submit';
-    form.addEventListener('submit', function (ev) {
-      ev.preventDefault();
-      var q = input.value.trim();
-      var insMod = root.RCMemoryInsights;
-      var intent = insMod ? insMod.routeQuestion(q) : 'overview';
-      runIntent(intent, null);
-    });
-    form.appendChild(input);
-    form.appendChild(go);
-    rootEl.appendChild(form);
-
     var grid = makeEl('div', 'ri-memory-grid');
     QUICK_BUTTONS.forEach(function (b) {
       grid.appendChild(makeBtn(b.label, 'ri-memory-btn', function () {
