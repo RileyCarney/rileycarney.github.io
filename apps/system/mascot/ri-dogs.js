@@ -153,9 +153,9 @@
         '.........osbbbo...',
         '........obhbbbo...',
         '.......obbsbbbo...',
-        '..oo..obhhshhbo...',
-        '.oho.obbbbsbbbo...',
-        '..oobbbbbboobbo...',
+        '...oo.obhhshhbo...',
+        '..ohoobbbbsbbbo...',
+        '...oobbbbboobbo...',
         '...oooooooo.ooo...',
         '..................'
       ],
@@ -168,9 +168,9 @@
         '.........odbbbboo.',
         '.........osbbbo...',
         '........obhbbbo...',
-        '.oo....obbsbbbo...',
-        '.oho..obhhshhbo...',
-        '..oo.obbbbsbbbo...',
+        '..oo...obbsbbbo...',
+        '..oho.obhhshhbo...',
+        '...ooobbbbsbbbo...',
         '...oobbbbboobbo...',
         '...oooooooo.ooo...',
         '..................'
@@ -310,9 +310,9 @@
         '........odbbbbno..',
         '........ohbbbbo...',
         '.......obccccbo...',
-        '.oo...obhhhhhhbo..',
-        'oho..obbbbbbbbbo..',
-        '.o..obhhbbbbbbbo..',
+        '..oo..obhhhhhhbo..',
+        '.oho.obbbbbbbbbo..',
+        '..ooobhhbbbbbbbo..',
         '..ooodbbbbbbobbo..',
         '...ooooooooo.ooo..',
         '..................'
@@ -325,9 +325,9 @@
         '........odhhbeno..',
         '........odbbbbno..',
         '........ohbbbbo...',
-        '.oo....obccccbo...',
-        'oho...obhhhhhhbo..',
-        '.o...obbbbbbbbbo..',
+        '..oo...obccccbo...',
+        '.oho..obhhhhhhbo..',
+        '..oo.obbbbbbbbbo..',
         '..ooobhhbbbbbbbo..',
         '...oodbbbbbbobbo..',
         '...ooooooooo.ooo..',
@@ -377,6 +377,10 @@
       x: 0,
       y: 0,
       facingLeft: preferredSide < 0,
+      _lastFacingLeft: preferredSide < 0,
+      _turnCooldownFrames: 0,
+      _lastFrame: null,
+      _frameCooldown: 0,
       preferredSide: preferredSide,
       offsetDist: offsetDist,
       baseSpeed: speed,
@@ -917,7 +921,36 @@
     return false;
   }
 
+  function applyFacingLock(dogs) {
+    if (!dogs) return;
+    for (var i = 0; i < dogs.length; i++) {
+      var d = dogs[i];
+      if (typeof d._lastFacingLeft !== 'boolean') {
+        d._lastFacingLeft = Boolean(d.facingLeft);
+        d._turnCooldownFrames = 0;
+        continue;
+      }
+      var desired = Boolean(d.facingLeft);
+      if (desired !== d._lastFacingLeft) {
+        if (d._turnCooldownFrames > 0) {
+          d.facingLeft = d._lastFacingLeft;
+          d._turnCooldownFrames -= 1;
+        } else {
+          d._lastFacingLeft = desired;
+          d._turnCooldownFrames = 3;
+        }
+      } else if (d._turnCooldownFrames > 0) {
+        d._turnCooldownFrames -= 1;
+      }
+    }
+  }
+
   function step(state, ri, dt, opts) {
+    stepInner(state, ri, dt, opts);
+    if (state && state.dogs) applyFacingLock(state.dogs);
+  }
+
+  function stepInner(state, ri, dt, opts) {
     if (!state || !state.dogs || !ri) return;
     var o = opts || {};
     var rng = typeof o.rng === 'function' ? o.rng : Math.random;
@@ -935,6 +968,12 @@
     }
 
     if (isClimbing || ri.canFetch === false) {
+      if (!isClimbing && state.fetch && state.fetch.phase !== 'windup') {
+        // Keep an already-thrown ball active on screen while Ri is dragged or busy.
+        state.play = null;
+        stepFetch(state, ri, dt, rng);
+        return;
+      }
       state.fetch = null;
       if (isClimbing) {
         state.play = null;
@@ -1142,19 +1181,36 @@
   function pickFrame(dog, isClimbing) {
     var set = SPRITES[dog.id] || SPRITES.black;
     var fIdx = Math.floor(dog.animPhase * 6);
+    var desired;
     if (isClimbing || dog.action === 'bark') {
-      return set.bark[dog.barkTimer > 0.22 ? 0 : 1];
+      desired = set.bark[dog.barkTimer > 0.22 ? 0 : 1];
+    } else if (dog.action === 'sit') {
+      desired = set.sit[Math.floor(dog.animPhase * 2) % set.sit.length];
+    } else if (dog.action === 'sniff') {
+      desired = set.sniff[0];
+    } else if (dog.action === 'zoomie' || dog.hopY < 0) {
+      desired = set.walk[fIdx % set.walk.length];
+    } else {
+      desired = set.idle[Math.floor(dog.animPhase * 2.5) % set.idle.length];
     }
-    if (dog.action === 'sit') {
-      return set.sit[fIdx % set.sit.length];
+    if (!dog._lastFrame) {
+      dog._lastFrame = desired;
+      dog._frameCooldown = 3;
+      return desired;
     }
-    if (dog.action === 'sniff') {
-      return set.sniff[0];
+    if (desired !== dog._lastFrame) {
+      if (dog._frameCooldown > 0) {
+        dog._frameCooldown -= 1;
+        return dog._lastFrame;
+      }
+      dog._lastFrame = desired;
+      dog._frameCooldown = 3;
+      return desired;
     }
-    if (dog.action === 'zoomie' || dog.hopY < 0) {
-      return set.walk[fIdx % set.walk.length];
+    if (dog._frameCooldown > 0) {
+      dog._frameCooldown -= 1;
     }
-    return set.idle[Math.floor(dog.animPhase * 2.5) % set.idle.length];
+    return desired;
   }
 
   function drawBarkLines(ctx, x, y, s, facingLeft, isClimbing, progress) {
@@ -1215,19 +1271,32 @@
 
       ctx.save();
       if (dog.facingLeft) {
-        ctx.translate(drawX + WIDTH * s, drawY);
+        ctx.translate(Math.round(drawX + WIDTH * s), drawY);
         ctx.scale(-1, 1);
       } else {
         ctx.translate(drawX, drawY);
       }
       for (var row = 0; row < frame.length; row++) {
         var line = frame[row];
-        for (var col = 0; col < line.length; col++) {
+        var y0 = Math.floor(row * s);
+        var h = Math.max(1, Math.floor((row + 1) * s) - y0);
+        var col = 0;
+        while (col < line.length) {
           var ch = line.charAt(col);
           var color = pal[ch];
-          if (!color) continue;
+          if (!color) {
+            col += 1;
+            continue;
+          }
+          var runEnd = col + 1;
+          while (runEnd < line.length && line.charAt(runEnd) === ch) {
+            runEnd += 1;
+          }
+          var x0 = Math.floor(col * s);
+          var w = Math.max(1, Math.floor(runEnd * s) - x0);
           ctx.fillStyle = color;
-          ctx.fillRect(Math.floor(col * s), Math.floor(row * s), Math.ceil(s), Math.ceil(s));
+          ctx.fillRect(x0, y0, w, h);
+          col = runEnd;
         }
       }
       ctx.restore();
@@ -1300,6 +1369,7 @@
       dog.action = 'zoomie';
       dog.hopY = dt > 0 ? Math.abs(Math.sin(dog.animPhase * 13)) * -2 : 0;
     }
+    applyFacingLock(state.dogs);
   }
 
   var RiDogs = Object.freeze({
