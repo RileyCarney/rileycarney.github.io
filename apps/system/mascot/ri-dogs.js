@@ -34,7 +34,7 @@
       'e': '#24160b', // button eye
       'n': '#2a1b12', // nose
       'p': '#e07a8a', // tongue
-      'c': '#c0392b'  // collar
+      'c': '#cf994e'  // golden coat (no red collar)
     })
   });
 

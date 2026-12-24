@@ -29,6 +29,8 @@
   var suppressNextMemoryClick = false;
   var memoryEncounterCooldown = 45;
   var memoryPetCooldown = 0;
+  var kissSession = null;
+  var kissCooldown = 55 + Math.random() * 55;
 
   var desktopCanvas = null;
   var desktopCtx = null;
@@ -166,6 +168,7 @@
       pendingAction = null;
       karaokeSession = null;
       karaokeFadeOut = null;
+      kissSession = null;
       pointState = null;
       if (climbPhase !== 'idle') endClimb();
       syncHitbox(0, 0, 1, false);
@@ -214,6 +217,7 @@
     }
     if (!next) {
       memoryDrag = null;
+      kissSession = null;
       if (root.RCRiMemoryChat && typeof root.RCRiMemoryChat.clearSession === 'function') {
         root.RCRiMemoryChat.clearSession();
       }
@@ -259,6 +263,7 @@
       climbPhase !== 'idle' ||
       (scheduler && typeof scheduler.isClimbing === 'function' && scheduler.isClimbing()) ||
       karaokeSession ||
+      kissSession ||
       pointState ||
       ragdollState ||
       pendingAction
@@ -718,6 +723,7 @@
   function startClimb() {
     if (!desktopActive || !sprites || !render || !climbMod) return;
     ensureDesktopLayer();
+    kissSession = null;
     if (root.RCRiNuggetChat && typeof root.RCRiNuggetChat.hide === 'function') {
       root.RCRiNuggetChat.hide();
     }
@@ -880,6 +886,7 @@
       ragdollState.mode = 'drag';
       suppressNextHitboxClick = true;
       dismissKaraoke();
+      kissSession = null;
       pendingAction = null;
       pointState = null;
       document.body.classList.add('ri-dragging-mascot');
@@ -1186,6 +1193,122 @@
     stepAndDrawMemory(x, y, scale, sw, isClimbing, dt, false);
   }
 
+  function drawPixelHeart(ctx, cx, cy, scale, alpha) {
+    if (!ctx || alpha <= 0.02) return;
+    var s = Math.max(2, Math.round(scale * 0.9));
+    var heart = [
+      '.rr.rr.',
+      'rprrrpr',
+      'rrrrrrr',
+      '.rrrrr.',
+      '..rrr..',
+      '...r...'
+    ];
+    var colors = { r: '#e04f5f', p: '#ff9eb1' };
+    var ox = Math.round(cx - (heart[0].length * s) / 2);
+    var oy = Math.round(cy - (heart.length * s) / 2);
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+    for (var row = 0; row < heart.length; row++) {
+      var line = heart[row];
+      for (var col = 0; col < line.length; col++) {
+        var c = colors[line.charAt(col)];
+        if (!c) continue;
+        ctx.fillStyle = c;
+        ctx.fillRect(ox + col * s, oy + row * s, s, s);
+      }
+    }
+    ctx.restore();
+  }
+
+  function stepKissSession(scale, sw, sh, dt) {
+    if (!kissSession) return false;
+    if (!memoryVisible || !memoryMod || !memoryState || memoryDrag || memoryState.mode === 'work' || currentMode === 'off') {
+      kissSession = null;
+      return false;
+    }
+    var ks = kissSession;
+    var memSw = memoryMod.WIDTH * scale;
+    var memCenterX = memoryState.x + memSw / 2;
+    var side = ks.side; // -1: Ri stands on left facing right, +1: Ri stands on right facing left
+    var targetX = memCenterX + side * (sw * 0.62) - sw / 2;
+    var floorY = getFloorY();
+    roamY = floorY;
+    roamFacingLeft = side > 0;
+    var leanDir = side > 0 ? -1 : 1; // rotate toward Memory
+    var leanAngle = 0;
+    var kissFrame = sprites.ANIMATIONS.idle[0];
+
+    if (ks.phase === 'approach') {
+      var dx = targetX - roamX;
+      var speed = 78;
+      if (Math.abs(dx) <= speed * dt + 3) {
+        roamX = targetX;
+        ks.phase = 'lean';
+        ks.timer = 0;
+        ks.heartSpawned = false;
+      } else {
+        roamX += (dx > 0 ? 1 : -1) * speed * dt;
+        roamFacingLeft = dx < 0;
+        var wSeq = sprites.ANIMATIONS.walk || sprites.ANIMATIONS.idle;
+        kissFrame = wSeq[Math.floor(frameIdx / 1.5) % wSeq.length];
+      }
+    } else if (ks.phase === 'lean') {
+      ks.timer += dt;
+      var p = Math.min(1, ks.timer / 0.35);
+      leanAngle = leanDir * 0.24 * Math.sin(p * Math.PI * 0.5);
+      if (!ks.heartSpawned && ks.timer >= 0.32) {
+        ks.heartSpawned = true;
+        ks.heartX = memCenterX;
+        ks.heartY = memoryState.y + 8 * scale;
+        ks.heartAlpha = 1;
+        if (typeof memoryMod.setPetted === 'function') {
+          memoryMod.setPetted(memoryState, 1700);
+        }
+      }
+      if (ks.timer >= 0.95) {
+        ks.phase = 'float';
+        ks.timer = 0;
+      }
+    } else if (ks.phase === 'float') {
+      ks.timer += dt;
+      var back = Math.max(0, 1 - ks.timer / 0.4);
+      leanAngle = leanDir * 0.24 * back;
+      if (ks.timer >= 1.5) {
+        kissSession = null;
+        return false;
+      }
+    }
+
+    drawDogs(roamX, roamY, scale, sw, false, dt, false);
+
+    // Draw Ri leaning forward from the feet pivot
+    desktopCtx.save();
+    desktopCtx.translate(roamX + sw / 2, roamY + sh);
+    if (leanAngle) desktopCtx.rotate(leanAngle);
+    render.drawFrame(
+      desktopCtx,
+      kissFrame,
+      -sw / 2,
+      -sh,
+      scale,
+      roamFacingLeft,
+      1,
+      hasSpinnerHead() ? { startRow: 12, spinnerHead: true, spinnerPhase: auraPhase } : undefined
+    );
+    desktopCtx.restore();
+
+    if (ks.heartSpawned) {
+      ks.heartY -= 26 * dt;
+      ks.heartAlpha = Math.max(0, ks.heartAlpha - dt * 0.62);
+      var swayX = Math.sin(ks.timer * 5.2) * 3.5;
+      drawPixelHeart(desktopCtx, ks.heartX + swayX, ks.heartY, scale, ks.heartAlpha);
+    }
+
+    syncHitbox(roamX, roamY, scale, true);
+    return true;
+  }
+
   function stepDesktop(dt) {
     if (!desktopCtx || !sprites || !render) return;
     clearDesktopCanvas();
@@ -1223,6 +1346,7 @@
     }
 
     if (karaokeSession && root.RCRiKaraoke) {
+      kissSession = null;
       var alive = root.RCRiKaraoke.step(karaokeSession, dt);
       if (!alive) {
         karaokeSession = null;
@@ -1276,6 +1400,30 @@
       var floorY = getFloorY();
       roamX = Math.max(8, Math.min(vw - sw - 8, roamX));
       roamY = floorY;
+
+      if (kissSession) {
+        if (stepKissSession(scale, sw, sh, dt)) return;
+      }
+
+      if (memoryVisible && memoryMod && memoryState && !memoryDrag && memoryState.mode !== 'work' &&
+          !isOverlayOpen() && !isUserTyping() && !isNuggetOpen() && !isFetchActive() &&
+          !(render && render.prefersReducedMotion && render.prefersReducedMotion())) {
+        kissCooldown -= dt;
+        if (kissCooldown <= 0) {
+          kissCooldown = 70 + Math.random() * 60;
+          var memCenter = memoryState.x + (memoryMod.WIDTH * scale) / 2;
+          kissSession = {
+            phase: 'approach',
+            side: (roamX + sw / 2) <= memCenter ? -1 : 1,
+            timer: 0,
+            heartSpawned: false,
+            heartX: memCenter,
+            heartY: memoryState.y + 8 * scale,
+            heartAlpha: 0
+          };
+          if (stepKissSession(scale, sw, sh, dt)) return;
+        }
+      }
 
       var fetchHint = (dogsMod && dogsState && typeof dogsMod.getFetchRiHint === 'function')
         ? dogsMod.getFetchRiHint(dogsState)
