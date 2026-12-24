@@ -1,0 +1,552 @@
+/* ==========================================================================
+   apps/system/mascot/ri-director.js
+   State machine and animation timelines for "Ri":
+     - Login screen cameo (peek, wave, follow cursor, cover eyes on password,
+       shake on fail, bow on success, clap on create profile, yawn when idle).
+     - Desktop background rock-climbing (profile AND guest).
+     - Pointing choreography when operating desktop icons.
+     - Per-profile persistence of "Show Ri" via RCSecureStore; guest in-memory.
+   ========================================================================== */
+(function (root) {
+  'use strict';
+
+  var PREF_KEY = 'rc_ri_show_mode_v1';
+  var guestMode = 'occasional';
+  var currentMode = 'occasional';
+
+  var sprites = root.RCRiSprites;
+  var render = root.RCRiRender;
+  var climbMod = root.RCRiClimb;
+
+  var desktopCanvas = null;
+  var desktopCtx = null;
+  var hitbox = null;
+  var scheduler = null;
+  var desktopActive = false;
+
+  // Climb animation state
+  var route = null;
+  var holdIndex = 0;
+  var holdProgress = 0;
+  var climbEvent = 'none';
+  var climbEventTimer = 0;
+  var climbPhase = 'idle'; // 'idle' | 'climbing' | 'victory' | 'exit'
+  var riX = 0;
+  var riY = 0;
+  var frameTimer = 0;
+  var frameIdx = 0;
+
+  // Pointing choreography state
+  var pointState = null;
+
+  // Login cameo state
+  var loginCanvas = null;
+  var loginCtx = null;
+  var loginBubble = null;
+  var loginAnim = 'peek';
+  var loginAnimTimer = 0;
+  var loginIdleTimer = 0;
+  var loginCovering = false;
+  var loginFrameIdx = 0;
+  var loginFrameTimer = 0;
+  var loginCleanupFns = [];
+
+  function readPrefMode() {
+    try {
+      var auth = root.RCSession && root.RCSession.isAuthenticated && root.RCSession.isAuthenticated();
+      if (!auth) return guestMode;
+      var raw = root.localStorage ? root.localStorage.getItem(PREF_KEY) : null;
+      if (raw && climbMod && climbMod.SHOW_MODES[raw]) return raw;
+    } catch (_e) { /* ignore */ }
+    return 'occasional';
+  }
+
+  function setShowMode(mode) {
+    var next = climbMod && climbMod.SHOW_MODES[mode] ? mode : 'occasional';
+    currentMode = next;
+    try {
+      var auth = root.RCSession && root.RCSession.isAuthenticated && root.RCSession.isAuthenticated();
+      if (auth && root.localStorage) {
+        root.localStorage.setItem(PREF_KEY, next);
+      } else {
+        guestMode = next;
+      }
+    } catch (_e) {
+      guestMode = next;
+    }
+    if (scheduler) scheduler.setMode(next);
+    if (next === 'off' && climbPhase !== 'idle') {
+      endClimb();
+    }
+    if (typeof root.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
+      root.dispatchEvent(new CustomEvent('carnsi:ri-mode-changed', { detail: { mode: next } }));
+    }
+  }
+
+  function getShowMode() {
+    return currentMode;
+  }
+
+  function isUserTyping() {
+    var el = document.activeElement;
+    if (!el) return false;
+    var tag = String(el.tagName || '').toLowerCase();
+    return tag === 'input' || tag === 'textarea' || el.isContentEditable;
+  }
+
+  function isOverlayOpen() {
+    if (document.body.classList.contains('rc-auth-screen-open')) return true;
+    if (document.querySelector('.rc-auth-backdrop')) return true;
+    var helper = document.getElementById('ri-helper');
+    if (helper && !helper.hidden) return true;
+    return false;
+  }
+
+  function canStartClimb() {
+    if (document.hidden) return false;
+    if (render && render.prefersReducedMotion()) return false;
+    if (isOverlayOpen()) return false;
+    if (isUserTyping()) return false;
+    if (pointState) return false;
+    return true;
+  }
+
+  function ensureDesktopLayer() {
+    if (desktopCanvas) return;
+    desktopCanvas = document.createElement('canvas');
+    desktopCanvas.id = 'ri-layer';
+    desktopCanvas.className = 'ri-layer';
+    desktopCanvas.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(desktopCanvas);
+    desktopCtx = desktopCanvas.getContext('2d');
+    resizeDesktopCanvas();
+
+    hitbox = document.createElement('button');
+    hitbox.id = 'ri-hitbox';
+    hitbox.className = 'ri-hitbox';
+    hitbox.type = 'button';
+    hitbox.hidden = true;
+    hitbox.setAttribute('aria-label', 'Open Ri helper');
+    hitbox.title = 'Talk to Ri (Alt+H)';
+    hitbox.addEventListener('click', function () {
+      if (root.RCRiHelper && typeof root.RCRiHelper.open === 'function') {
+        root.RCRiHelper.open();
+      }
+    });
+    document.body.appendChild(hitbox);
+
+    root.addEventListener('resize', handleResize);
+  }
+
+  function resizeDesktopCanvas() {
+    if (!desktopCanvas) return;
+    var dpr = Math.min(2, root.devicePixelRatio || 1);
+    var w = root.innerWidth || 1024;
+    var h = root.innerHeight || 768;
+    desktopCanvas.width = Math.round(w * dpr);
+    desktopCanvas.height = Math.round(h * dpr);
+    desktopCanvas.style.width = w + 'px';
+    desktopCanvas.style.height = h + 'px';
+    if (desktopCtx) desktopCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function handleResize() {
+    resizeDesktopCanvas();
+    if (climbPhase === 'climbing' && route && climbMod) {
+      var scale = render.getScale();
+      route = climbMod.generateRoute({
+        viewportWidth: root.innerWidth || 1024,
+        viewportHeight: root.innerHeight || 768,
+        spriteWidth: sprites.WIDTH * scale,
+        spriteHeight: sprites.HEIGHT * scale,
+        side: route.side,
+        startY: riY
+      });
+      holdIndex = 0;
+      holdProgress = 0;
+    }
+    positionLoginCameo();
+  }
+
+  function syncHitbox(x, y, scale, visible) {
+    if (!hitbox) return;
+    if (!visible) {
+      hitbox.hidden = true;
+      return;
+    }
+    hitbox.hidden = false;
+    hitbox.style.left = Math.round(x) + 'px';
+    hitbox.style.top = Math.round(y) + 'px';
+    hitbox.style.width = Math.round(sprites.WIDTH * scale) + 'px';
+    hitbox.style.height = Math.round(sprites.HEIGHT * scale) + 'px';
+  }
+
+  function clearDesktopCanvas() {
+    if (!desktopCtx || !desktopCanvas) return;
+    desktopCtx.clearRect(0, 0, root.innerWidth || 1024, root.innerHeight || 768);
+  }
+
+  function startClimb() {
+    if (!desktopActive || !sprites || !render || !climbMod) return;
+    ensureDesktopLayer();
+    var scale = render.getScale();
+    route = climbMod.generateRoute({
+      viewportWidth: root.innerWidth || 1024,
+      viewportHeight: root.innerHeight || 768,
+      spriteWidth: sprites.WIDTH * scale,
+      spriteHeight: sprites.HEIGHT * scale
+    });
+    holdIndex = 0;
+    holdProgress = 0;
+    climbEvent = 'none';
+    climbEventTimer = 0;
+    climbPhase = 'climbing';
+    riX = route.holds[0].x - (sprites.WIDTH * scale) / 2;
+    riY = (root.innerHeight || 768) + 10;
+    render.startLoop(stepDesktop);
+  }
+
+  function endClimb() {
+    climbPhase = 'idle';
+    route = null;
+    climbEvent = 'none';
+    syncHitbox(0, 0, 1, false);
+    if (!pointState) {
+      clearDesktopCanvas();
+      if (render) render.stopLoop(stepDesktop);
+    }
+    if (scheduler) scheduler.finishClimb();
+  }
+
+  function stepDesktop(dt) {
+    if (!desktopCtx || !sprites || !render) return;
+    clearDesktopCanvas();
+    var scale = render.getScale();
+    var sw = sprites.WIDTH * scale;
+    var sh = sprites.HEIGHT * scale;
+
+    frameTimer += dt;
+    if (frameTimer >= 0.12) {
+      frameTimer = 0;
+      frameIdx = (frameIdx + 1) % 60;
+    }
+
+    if (pointState) {
+      pointState.elapsed += dt;
+      var pFrame = sprites.ANIMATIONS.point[0];
+      render.drawFrame(desktopCtx, pFrame, pointState.x, pointState.y, scale, pointState.flipX, 1);
+      syncHitbox(pointState.x, pointState.y, scale, true);
+      if (pointState.elapsed >= pointState.duration) {
+        var done = pointState.onDone;
+        pointState = null;
+        if (climbPhase === 'idle') {
+          syncHitbox(0, 0, 1, false);
+          clearDesktopCanvas();
+          render.stopLoop(stepDesktop);
+        }
+        if (typeof done === 'function') done();
+      }
+      return;
+    }
+
+    if (climbPhase === 'idle' || !route) return;
+
+    var holds = route.holds;
+    var flipX = route.side === 'left';
+
+    // Fade holds in ahead of Ri and out behind him
+    for (var i = 0; i < holds.length; i++) {
+      var dist = i - holdIndex;
+      var targetAlpha = (dist >= -2 && dist <= 3) ? 1 : 0;
+      holds[i].alpha += (targetAlpha - holds[i].alpha) * Math.min(1, dt * 6);
+      render.drawHold(desktopCtx, holds[i], scale);
+    }
+
+    var activeFrame = sprites.ANIMATIONS.climbA[0];
+
+    if (climbPhase === 'climbing') {
+      if (climbEvent !== 'none') {
+        climbEventTimer -= dt;
+        if (climbEvent === 'wave') {
+          var wf = sprites.ANIMATIONS.waveFromWall;
+          activeFrame = wf[frameIdx % wf.length];
+        } else if (climbEvent === 'slip') {
+          var sf = sprites.ANIMATIONS.slip;
+          activeFrame = sf[Math.min(sf.length - 1, climbEventTimer > 0.3 ? 0 : 1)];
+          riY += dt * 26;
+        } else {
+          activeFrame = (frameIdx % 2 === 0) ? sprites.ANIMATIONS.lookL[0] : sprites.ANIMATIONS.lookR[0];
+        }
+        if (climbEventTimer <= 0) climbEvent = 'none';
+      } else {
+        var target = holds[holdIndex];
+        if (!target) {
+          climbPhase = 'victory';
+          climbEventTimer = 1.6;
+        } else {
+          var tx = target.x - sw / 2;
+          var ty = target.y - sh * 0.45;
+          var speed = 130; // px/s
+          var dx = tx - riX;
+          var dy = ty - riY;
+          var d = Math.hypot(dx, dy);
+          if (d <= speed * dt + 2) {
+            riX = tx;
+            riY = ty;
+            holdIndex += 1;
+            if (holdIndex < holds.length - 1 && climbMod) {
+              var ev = climbMod.pickClimbEvent();
+              if (ev !== 'none') {
+                climbEvent = ev;
+                climbEventTimer = ev === 'wave' ? 1.5 : 0.9;
+              }
+            }
+          } else {
+            riX += (dx / d) * speed * dt;
+            riY += (dy / d) * speed * dt;
+          }
+          activeFrame = (Math.floor(holdIndex + frameIdx / 2) % 2 === 0)
+            ? sprites.ANIMATIONS.climbA[0]
+            : sprites.ANIMATIONS.climbB[0];
+        }
+      }
+    } else if (climbPhase === 'victory') {
+      activeFrame = sprites.ANIMATIONS.victory[0];
+      climbEventTimer -= dt;
+      if (climbEventTimer <= 0) climbPhase = 'exit';
+    } else if (climbPhase === 'exit') {
+      activeFrame = sprites.ANIMATIONS.hang[0];
+      riX += (route.side === 'left' ? -1 : 1) * dt * 180;
+      if (riX < -sw - 10 || riX > (root.innerWidth || 1024) + 10) {
+        endClimb();
+        return;
+      }
+    }
+
+    render.drawFrame(desktopCtx, activeFrame, riX, riY, scale, flipX, 1);
+    syncHitbox(riX, riY, scale, true);
+  }
+
+  function pointAtElement(el, durationMs, onDone) {
+    if (!desktopActive || !el || !render || render.prefersReducedMotion()) {
+      if (typeof onDone === 'function') onDone();
+      return;
+    }
+    ensureDesktopLayer();
+    var rect = el.getBoundingClientRect();
+    var scale = render.getScale();
+    var sw = sprites.WIDTH * scale;
+    var sh = sprites.HEIGHT * scale;
+    var placeLeft = rect.left > sw + 16;
+    var x = placeLeft ? rect.left - sw + 4 : rect.right - 4;
+    var y = Math.max(8, Math.min((root.innerHeight || 768) - sh - 36, rect.top + rect.height / 2 - sh / 2));
+    pointState = {
+      x: x,
+      y: y,
+      flipX: !placeLeft,
+      elapsed: 0,
+      duration: Math.max(0.2, (durationMs || 600) / 1000),
+      onDone: onDone
+    };
+    render.startLoop(stepDesktop);
+  }
+
+  function startDesktop() {
+    if (desktopActive) return;
+    desktopActive = true;
+    currentMode = readPrefMode();
+    ensureDesktopLayer();
+
+    if (climbMod) {
+      scheduler = climbMod.createScheduler({
+        mode: currentMode,
+        canStart: canStartClimb,
+        onStart: startClimb,
+        onWatchdog: endClimb
+      });
+      scheduler.start();
+    }
+
+    root.addEventListener('carnsi:auth-changed', function () {
+      currentMode = readPrefMode();
+      if (scheduler) scheduler.setMode(currentMode);
+    });
+  }
+
+  /* ---- Login / boot screen cameo ---- */
+  function positionLoginCameo() {
+    if (!loginCanvas || !render) return;
+    var win = document.querySelector('.rc-auth-window');
+    var scale = render.getScale();
+    var cw = sprites.WIDTH * scale;
+    var ch = sprites.HEIGHT * scale;
+    loginCanvas.width = cw;
+    loginCanvas.height = ch;
+    loginCanvas.style.width = cw + 'px';
+    loginCanvas.style.height = ch + 'px';
+
+    if (win) {
+      var r = win.getBoundingClientRect();
+      var left = Math.max(8, Math.min((root.innerWidth || 1024) - cw - 8, r.right - cw - 12));
+      var top = Math.max(4, r.top - ch + 18);
+      loginCanvas.style.left = Math.round(left) + 'px';
+      loginCanvas.style.top = Math.round(top) + 'px';
+      if (loginBubble) {
+        loginBubble.style.left = Math.round(Math.max(8, left - 160)) + 'px';
+        loginBubble.style.top = Math.round(Math.max(8, top + 8)) + 'px';
+      }
+    } else {
+      loginCanvas.style.right = '24px';
+      loginCanvas.style.bottom = '24px';
+    }
+  }
+
+  function showLoginBubble(text, ms) {
+    if (!loginBubble) return;
+    loginBubble.textContent = text;
+    loginBubble.hidden = false;
+    setTimeout(function () {
+      if (loginBubble && loginBubble.textContent === text) loginBubble.hidden = true;
+    }, ms || 2200);
+  }
+
+  function stepLogin(dt) {
+    if (!loginCtx || !loginCanvas || !sprites || !render) return;
+    loginCtx.clearRect(0, 0, loginCanvas.width, loginCanvas.height);
+
+    var reduced = render.prefersReducedMotion();
+    loginIdleTimer += dt;
+    loginFrameTimer += dt;
+    if (!reduced && loginFrameTimer >= 0.16) {
+      loginFrameTimer = 0;
+      loginFrameIdx = (loginFrameIdx + 1) % 60;
+    }
+
+    if (loginAnimTimer > 0) {
+      loginAnimTimer -= dt;
+      if (loginAnimTimer <= 0) {
+        loginAnim = loginCovering ? 'coverEyes' : 'idle';
+      }
+    } else if (!reduced && !loginCovering && loginIdleTimer > 20 && loginAnim === 'idle') {
+      loginAnim = 'yawn';
+      loginAnimTimer = 2.0;
+      loginIdleTimer = 0;
+    }
+
+    var seq = sprites.ANIMATIONS[loginAnim] || sprites.ANIMATIONS.idle;
+    var frame = reduced ? seq[0] : seq[loginFrameIdx % seq.length];
+    if (loginAnim === 'idle' && !reduced) {
+      frame = (loginFrameIdx % 25 === 0) ? seq[1] : seq[0];
+    }
+    render.drawFrame(loginCtx, frame, 0, 0, render.getScale(), false, 1);
+  }
+
+  function mountLoginCameo() {
+    if (loginCanvas || !sprites || !render) return;
+    loginCanvas = document.createElement('canvas');
+    loginCanvas.id = 'ri-login-canvas';
+    loginCanvas.className = 'ri-login-canvas';
+    loginCanvas.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(loginCanvas);
+    loginCtx = loginCanvas.getContext('2d');
+
+    loginBubble = document.createElement('div');
+    loginBubble.id = 'ri-login-bubble';
+    loginBubble.className = 'ri-login-bubble';
+    loginBubble.setAttribute('aria-live', 'polite');
+    loginBubble.hidden = true;
+    document.body.appendChild(loginBubble);
+
+    loginAnim = 'wave';
+    loginAnimTimer = 1.6;
+    loginIdleTimer = 0;
+    loginCovering = false;
+    positionLoginCameo();
+
+    var onMove = function (ev) {
+      if (loginCovering || !loginCanvas || render.prefersReducedMotion()) return;
+      loginIdleTimer = 0;
+      if (loginAnimTimer > 0) return;
+      var r = loginCanvas.getBoundingClientRect();
+      var dx = ev.clientX - (r.left + r.width / 2);
+      var dy = ev.clientY - (r.top + r.height / 2);
+      if (Math.abs(dx) > Math.abs(dy)) {
+        loginAnim = dx < -24 ? 'lookL' : (dx > 24 ? 'lookR' : 'idle');
+      } else {
+        loginAnim = dy < -24 ? 'lookU' : (dy > 24 ? 'lookD' : 'idle');
+      }
+    };
+    var onPwFocus = function (ev) {
+      loginIdleTimer = 0;
+      var focused = Boolean(ev && ev.detail && ev.detail.focused);
+      loginCovering = focused;
+      loginAnim = focused ? 'coverEyes' : 'idle';
+      loginAnimTimer = 0;
+    };
+    var onFail = function () {
+      loginIdleTimer = 0;
+      loginAnim = 'shake';
+      loginAnimTimer = 1.1;
+      showLoginBubble("That didn't match.", 2200);
+    };
+    var onSuccess = function () {
+      loginIdleTimer = 0;
+      loginCovering = false;
+      loginAnim = 'bow';
+      loginAnimTimer = 1.2;
+      showLoginBubble('Welcome back!', 1200);
+    };
+    var onCreate = function () {
+      loginIdleTimer = 0;
+      loginAnim = 'clap';
+      loginAnimTimer = 1.0;
+    };
+
+    root.addEventListener('pointermove', onMove, { passive: true });
+    root.addEventListener('carnsi:login-field-focus', onPwFocus);
+    root.addEventListener('carnsi:login-failed', onFail);
+    root.addEventListener('carnsi:login-success', onSuccess);
+    root.addEventListener('carnsi:login-create', onCreate);
+    root.addEventListener('resize', positionLoginCameo);
+
+    loginCleanupFns = [
+      function () { root.removeEventListener('pointermove', onMove); },
+      function () { root.removeEventListener('carnsi:login-field-focus', onPwFocus); },
+      function () { root.removeEventListener('carnsi:login-failed', onFail); },
+      function () { root.removeEventListener('carnsi:login-success', onSuccess); },
+      function () { root.removeEventListener('carnsi:login-create', onCreate); },
+      function () { root.removeEventListener('resize', positionLoginCameo); }
+    ];
+
+    render.startLoop(stepLogin);
+  }
+
+  function unmountLoginCameo() {
+    if (!loginCanvas) return;
+    render.stopLoop(stepLogin);
+    loginCleanupFns.forEach(function (fn) { fn(); });
+    loginCleanupFns = [];
+    loginCanvas.remove();
+    loginCanvas = null;
+    loginCtx = null;
+    if (loginBubble) {
+      loginBubble.remove();
+      loginBubble = null;
+    }
+  }
+
+  function triggerClimbNow() {
+    if (!scheduler) return false;
+    return scheduler.triggerNow();
+  }
+
+  root.RCRiDirector = Object.freeze({
+    startDesktop: startDesktop,
+    mountLoginCameo: mountLoginCameo,
+    unmountLoginCameo: unmountLoginCameo,
+    pointAtElement: pointAtElement,
+    setShowMode: setShowMode,
+    getShowMode: getShowMode,
+    triggerClimbNow: triggerClimbNow
+  });
+})(typeof window !== 'undefined' ? window : globalThis);
