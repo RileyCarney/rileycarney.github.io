@@ -135,6 +135,12 @@
     const nextMax = Math.max(newId, prevRec && typeof prevRec.value === 'number' ? prevRec.value : 0);
     metaStore.put({ key: 'lastAllocatedId', value: nextMax });
     await txDone(tx);
+    try {
+      if (typeof window !== 'undefined' && window.parent && window.parent !== window) {
+        const targetOrigin = (!window.location.origin || window.location.origin === 'null') ? '*' : window.location.origin;
+        window.parent.postMessage({ type: 'carnsi:achievement-event', app: 'amazon-returns', event: 'return-logged' }, targetOrigin);
+      }
+    } catch (_err) { /* ignore */ }
     return { ...record, id: newId };
   }
 

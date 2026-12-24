@@ -136,6 +136,12 @@
         var text = String(ev.target.result || '');
         var parsed = HarParse.parseHarText(text, file.name);
         loadParsedOriginal(parsed, file.size);
+        try {
+          if (window.parent && window.parent !== window) {
+            var targetOrigin = (!window.location.origin || window.location.origin === 'null') ? '*' : window.location.origin;
+            window.parent.postMessage({ type: 'carnsi:achievement-event', app: 'har-analyzer', event: 'har-loaded' }, targetOrigin);
+          }
+        } catch (_err) { /* ignore */ }
       } catch (err) {
         showAlert('Could not parse HAR file: ' + (err && err.message ? err.message : String(err)), 'error');
       }

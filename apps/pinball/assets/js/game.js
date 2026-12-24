@@ -188,6 +188,15 @@ export class PinballGame {
   addScore(points) {
     if (points <= 0) return;
     this.score += points;
+    if (this.score >= 1000 && !this._achScoreSent) {
+      this._achScoreSent = true;
+      try {
+        if (typeof window !== 'undefined' && window.parent && window.parent !== window) {
+          const targetOrigin = (!window.location.origin || window.location.origin === 'null') ? '*' : window.location.origin;
+          window.parent.postMessage({ type: 'carnsi:achievement-event', app: 'pinball', event: 'score', value: this.score }, targetOrigin);
+        }
+      } catch (_err) { /* ignore */ }
+    }
     if (!this.extraBallAwarded && this.score >= this.table.extraBallScore) {
       this.extraBallAwarded = true;
       this.setTicker(['EXTRA BALL!', 'Score threshold reached', `${this.score.toLocaleString()} PTS`], 3.0);

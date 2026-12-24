@@ -56,7 +56,16 @@
       detail: String(ev.detail || '').trim()
     };
     list.push(item);
-    return saveEvents(list) ? item : null;
+    var saved = saveEvents(list);
+    if (saved) {
+      try {
+        if (window.parent && window.parent !== window) {
+          var targetOrigin = (!window.location.origin || window.location.origin === 'null') ? '*' : window.location.origin;
+          window.parent.postMessage({ type: 'carnsi:achievement-event', app: 'calendar', event: 'event-created' }, targetOrigin);
+        }
+      } catch (_err) { /* ignore */ }
+    }
+    return saved ? item : null;
   }
   function updateEvent(id, patch) {
     var list = loadEvents();

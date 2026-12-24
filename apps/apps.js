@@ -380,11 +380,22 @@
         return;
       }
       holder.session = session;
-      iframe.src = session.entryUrl;
+      if (session.entryHtml && 'srcdoc' in iframe) {
+        iframe.removeAttribute('src');
+        iframe.srcdoc = session.entryHtml;
+      } else {
+        iframe.removeAttribute('srcdoc');
+        iframe.src = session.entryUrl;
+      }
       if (typeof options.onMounted === 'function') options.onMounted(session);
     }).catch(function (err) {
       if (holder.seq !== seq) return;
-      addLog('Failed to mount installed app ' + app.slug + ': ' + (err && err.message ? err.message : String(err)));
+      const msg = err && err.message ? err.message : String(err);
+      addLog('Failed to mount installed app ' + app.slug + ': ' + msg);
+      if ('srcdoc' in iframe) {
+        const safeMsg = msg.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        iframe.srcdoc = '<!doctype html><meta charset="utf-8"><body style="font-family:monospace;padding:16px;color:#9b2c2c;background:#fff5f5;">Failed to load app: ' + safeMsg + '</body>';
+      }
       if (typeof options.onError === 'function') options.onError(err);
     });
   }
@@ -1597,6 +1608,7 @@
     appStatsDirty = true;
     saveAppStats();
     notifyStatsChanged();
+    if (typeof trackAchievementAppOpen === 'function') trackAchievementAppOpen(slug);
   }
 
   function recordStatClick(slug) {
@@ -1604,6 +1616,7 @@
     if (!entry) return;
     entry.clicks += 1;
     appStatsDirty = true;
+    if (typeof trackAchievementClick === 'function') trackAchievementClick();
   }
 
   function recordStatKeystroke(slug) {
@@ -1620,7 +1633,168 @@
     if (!entry) return;
     entry.timeMs += clamped;
     appStatsDirty = true;
+    if (typeof evaluateAchievements === 'function') evaluateAchievements(false, true);
   }
+
+  /* --------------------------------------------------------------------------
+     Achievements ("12-2026") Integration — per-profile, survives stats clear
+     -------------------------------------------------------------------------- */
+  const achievementListeners = new Set();
+  const achOpenedTodaySet = new Set();
+  let achOpenedTodayDate = '';
+  let achSessionClicks = 0;
+  let achRecentClickTs = [];
+  let achLastEvalAt = 0;
+  let achKonamiIdx = 0;
+  const ACH_KONAMI = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
+  let achToastTimer = null;
+
+  function getAchievementProfileId() {
+    try {
+      if (window.RCSession && typeof window.RCSession.getCurrentUser === 'function') {
+        const u = window.RCSession.getCurrentUser();
+        if (u && u.id) return String(u.id);
+      }
+    } catch (_err) { /* ignore */ }
+    return 'guest';
+  }
+
+  function notifyAchievementsChanged() {
+    achievementListeners.forEach(function (fn) {
+      try { fn(); } catch (_err) { /* ignore */ }
+    });
+  }
+
+  function showAchievementToast(newlyIds) {
+    if (!Array.isArray(newlyIds) || newlyIds.length === 0) return;
+    const ach = window.CarnsiAchievements;
+    if (!ach) return;
+    let toast = document.getElementById('carnsi-ach-toast');
+    if (!toast) {
+      toast = document.createElement('div');
+      toast.id = 'carnsi-ach-toast';
+      toast.className = 'ach-toast';
+      toast.setAttribute('role', 'status');
+      toast.setAttribute('aria-live', 'polite');
+      document.body.appendChild(toast);
+    }
+    if (newlyIds.length === 1) {
+      const item = ach.getById(newlyIds[0]);
+      toast.textContent = 'Achievement unlocked: ' + (item ? item.name : newlyIds[0]);
+    } else {
+      toast.textContent = newlyIds.length + ' achievements unlocked (' + ach.GROUP + ')';
+    }
+    toast.classList.add('is-visible');
+    if (achToastTimer) clearTimeout(achToastTimer);
+    achToastTimer = setTimeout(function () {
+      toast.classList.remove('is-visible');
+    }, 3600);
+  }
+
+  function buildAchievementContext(extra) {
+    const now = Date.now();
+    const ach = window.CarnsiAchievements;
+    const dateKey = ach ? ach.getDateKey(now) : '';
+    if (dateKey && dateKey !== achOpenedTodayDate) {
+      achOpenedTodayDate = dateKey;
+      achOpenedTodaySet.clear();
+    }
+    const base = {
+      now: now,
+      profileId: getAchievementProfileId(),
+      openWindowCount: openAppWindows ? openAppWindows.size : 0,
+      openedToday: Array.from(achOpenedTodaySet),
+      sessionClicks: achSessionClicks,
+      clickStorm: false,
+      appUsedNow: false,
+      konami: false
+    };
+    if (extra && typeof extra === 'object') {
+      Object.assign(base, extra);
+    }
+    return base;
+  }
+
+  function evaluateAchievements(force, appUsedNow, extra) {
+    const ach = window.CarnsiAchievements;
+    if (!ach) return [];
+    const now = Date.now();
+    if (!force && (now - achLastEvalAt) < 5000) return [];
+    achLastEvalAt = now;
+    const profileId = getAchievementProfileId();
+    const prev = ach.loadState(profileId);
+    const ctx = buildAchievementContext(Object.assign({ now: now, profileId: profileId, appUsedNow: Boolean(appUsedNow) }, extra || {}));
+    const res = ach.evaluate(appStats, prev, ctx);
+    if (res.newlyUnlocked.length > 0) {
+      ach.saveState(profileId, res.nextState);
+      showAchievementToast(res.newlyUnlocked);
+      notifyAchievementsChanged();
+    }
+    return res.newlyUnlocked;
+  }
+
+  function trackAchievementAppOpen(slug) {
+    const ach = window.CarnsiAchievements;
+    if (!ach) return;
+    const dateKey = ach.getDateKey(Date.now());
+    if (dateKey !== achOpenedTodayDate) {
+      achOpenedTodayDate = dateKey;
+      achOpenedTodaySet.clear();
+    }
+    if (slug) achOpenedTodaySet.add(slug);
+    evaluateAchievements(true, true);
+  }
+
+  function trackAchievementClick() {
+    const now = Date.now();
+    achSessionClicks += 1;
+    achRecentClickTs.push(now);
+    const cutoff = now - 5000;
+    while (achRecentClickTs.length > 0 && achRecentClickTs[0] < cutoff) {
+      achRecentClickTs.shift();
+    }
+    if (achRecentClickTs.length >= 20) {
+      evaluateAchievements(true, true, { clickStorm: true });
+    } else if (achSessionClicks === 50) {
+      evaluateAchievements(true, true);
+    } else {
+      evaluateAchievements(false, true);
+    }
+  }
+
+  function handleAchievementEventMessage(e) {
+    const ach = window.CarnsiAchievements;
+    if (!ach || !e || !e.data) return;
+    const data = e.data;
+    const app = typeof data.app === 'string' ? data.app.trim() : '';
+    const event = typeof data.event === 'string' ? data.event.trim() : '';
+    if (!ach.isAllowedEvent(app, event)) return;
+    const profileId = getAchievementProfileId();
+    const prev = ach.loadState(profileId);
+    const ctx = buildAchievementContext({ profileId: profileId, appUsedNow: true });
+    const res = ach.applyEvent(prev, app, event, data.value, ctx);
+    if (!res.accepted) return;
+    ach.saveState(profileId, res.nextState);
+    if (res.newlyUnlocked.length > 0) {
+      showAchievementToast(res.newlyUnlocked);
+    }
+    notifyAchievementsChanged();
+  }
+
+  document.addEventListener('keydown', function (e) {
+    if (!e || !e.key) return;
+    const expected = ACH_KONAMI[achKonamiIdx];
+    const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    if (key === expected) {
+      achKonamiIdx += 1;
+      if (achKonamiIdx === ACH_KONAMI.length) {
+        achKonamiIdx = 0;
+        evaluateAchievements(true, true, { konami: true });
+      }
+    } else {
+      achKonamiIdx = key === ACH_KONAMI[0] ? 1 : 0;
+    }
+  });
 
   function getActiveStatSlug() {
     if (document.visibilityState !== 'visible') return null;
@@ -1839,10 +2013,18 @@
       acc.keystrokes += r.keystrokes;
       return acc;
     }, { appsWithActivity: rows.filter(function (r) { return r.opens > 0 || r.timeMs > 0 || r.clicks > 0 || r.keystrokes > 0; }).length, opens: 0, timeMs: 0, clicks: 0, keystrokes: 0 });
+    const achExport = window.CarnsiAchievements
+      ? {
+          group: window.CarnsiAchievements.GROUP,
+          profileId: getAchievementProfileId(),
+          state: window.CarnsiAchievements.loadState(getAchievementProfileId())
+        }
+      : null;
     const payload = {
       generatedAt: new Date().toISOString(),
       totals: totals,
-      applications: rows
+      applications: rows,
+      achievements: achExport
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -4302,7 +4484,7 @@
           requestAnimationFrame(function () {
             requestAnimationFrame(function () {
               if (!openAppWindows.has(windowKey) || winRecord.isMinimized) return;
-              if (iframe && !iframe.getAttribute('src')) {
+              if (iframe && !iframe.getAttribute('src') && !iframe.getAttribute('srcdoc')) {
                 mountIframeForApp(iframe, app, winSessionHolder, { urlOverride: opts.urlOverride });
               }
             });
@@ -4622,7 +4804,7 @@
           requestAnimationFrame(function () {
             requestAnimationFrame(function () {
               if (!openAppWindows.has(windowKey) || winRecord.isMinimized) return;
-              if (iframe && !iframe.getAttribute('src')) {
+              if (iframe && !iframe.getAttribute('src') && !iframe.getAttribute('srcdoc')) {
                 mountIframeForApp(iframe, app, winSessionHolder, { urlOverride: opts.urlOverride });
               }
             });
@@ -9978,8 +10160,16 @@
     actTabBtn.setAttribute('aria-selected', 'false');
     actTabBtn.textContent = 'Activity Monitor';
 
+    const achTabBtn = document.createElement('button');
+    achTabBtn.type = 'button';
+    achTabBtn.className = 'stats-tab';
+    achTabBtn.setAttribute('role', 'tab');
+    achTabBtn.setAttribute('aria-selected', 'false');
+    achTabBtn.textContent = 'Achievements';
+
     tabBar.appendChild(usageTabBtn);
     tabBar.appendChild(actTabBtn);
+    tabBar.appendChild(achTabBtn);
 
     const usagePanel = document.createElement('div');
     usagePanel.className = 'stats-tab-panel';
@@ -9989,6 +10179,11 @@
     actPanel.className = 'stats-tab-panel';
     actPanel.setAttribute('role', 'tabpanel');
     actPanel.hidden = true;
+
+    const achPanel = document.createElement('div');
+    achPanel.className = 'stats-tab-panel ach-panel';
+    achPanel.setAttribute('role', 'tabpanel');
+    achPanel.hidden = true;
 
     const kpiGrid = document.createElement('div');
     kpiGrid.className = 'stats-kpis';
@@ -10208,18 +10403,151 @@
     root.appendChild(tabBar);
     root.appendChild(usagePanel);
     root.appendChild(actPanel);
+    root.appendChild(achPanel);
+
+    const renderAchievementsTab = function () {
+      const ach = window.CarnsiAchievements;
+      achPanel.textContent = '';
+      if (!ach) {
+        const msg = document.createElement('div');
+        msg.className = 'ach-empty';
+        msg.textContent = 'Achievements module not loaded.';
+        achPanel.appendChild(msg);
+        return;
+      }
+      const profileId = getAchievementProfileId();
+      const state = ach.loadState(profileId);
+      const total = ach.CATALOG.length;
+      const unlockedCount = ach.CATALOG.reduce(function (n, item) {
+        return n + (state.unlocked[item.id] ? 1 : 0);
+      }, 0);
+      const pct = total > 0 ? Math.round((unlockedCount / total) * 100) : 0;
+
+      const header = document.createElement('div');
+      header.className = 'ach-header';
+      const titleRow = document.createElement('div');
+      titleRow.className = 'ach-header-row';
+      const groupTitle = document.createElement('div');
+      groupTitle.className = 'ach-group-title';
+      groupTitle.textContent = ach.GROUP;
+      const countLbl = document.createElement('div');
+      countLbl.className = 'ach-count mono';
+      countLbl.textContent = unlockedCount + ' / ' + total + ' unlocked (' + pct + '%)';
+      titleRow.appendChild(groupTitle);
+      titleRow.appendChild(countLbl);
+
+      const barTrack = document.createElement('div');
+      barTrack.className = 'ach-progress-track';
+      const barFill = document.createElement('div');
+      barFill.className = 'ach-progress-fill';
+      barFill.style.width = pct + '%';
+      barTrack.appendChild(barFill);
+
+      const sub = document.createElement('div');
+      sub.className = 'ach-subtitle';
+      sub.textContent = 'Profile: ' + profileId + ' · Achievements are never reset by Clear Statistics';
+
+      header.appendChild(titleRow);
+      header.appendChild(barTrack);
+      header.appendChild(sub);
+      achPanel.appendChild(header);
+
+      const sections = ['general'].concat(ach.APP_SLUGS);
+      sections.forEach(function (secKey) {
+        const items = ach.CATALOG.filter(function (c) { return c.app === secKey; });
+        if (items.length === 0) return;
+
+        const sec = document.createElement('section');
+        sec.className = 'ach-section';
+
+        const secHead = document.createElement('div');
+        secHead.className = 'ach-section-head';
+        const secTitle = document.createElement('span');
+        secTitle.textContent = secKey === 'general' ? 'General (Random & Hidden)' : (ach.APP_TITLES[secKey] || secKey);
+        const secDone = items.filter(function (c) { return Boolean(state.unlocked[c.id]); }).length;
+        const secCount = document.createElement('span');
+        secCount.className = 'mono';
+        secCount.textContent = secDone + ' / ' + items.length;
+        secHead.appendChild(secTitle);
+        secHead.appendChild(secCount);
+        sec.appendChild(secHead);
+
+        const grid = document.createElement('div');
+        grid.className = 'ach-grid';
+        items.forEach(function (item) {
+          const prog = ach.getProgress(item, appStats, state);
+          const card = document.createElement('div');
+          card.className = 'ach-card' + (prog.unlocked ? ' is-unlocked' : ' is-locked') + (item.tier ? ' tier-' + item.tier : '');
+
+          const top = document.createElement('div');
+          top.className = 'ach-card-top';
+          const name = document.createElement('span');
+          name.className = 'ach-name';
+          name.textContent = (item.hidden && !prog.unlocked) ? '???' : item.name;
+          top.appendChild(name);
+
+          if (item.tier) {
+            const chip = document.createElement('span');
+            chip.className = 'ach-chip chip-' + item.tier;
+            chip.textContent = item.tierLabel;
+            top.appendChild(chip);
+          } else if (item.hidden) {
+            const chip = document.createElement('span');
+            chip.className = 'ach-chip chip-hidden';
+            chip.textContent = prog.unlocked ? 'Secret' : 'Hidden';
+            top.appendChild(chip);
+          }
+
+          const desc = document.createElement('div');
+          desc.className = 'ach-desc';
+          desc.textContent = (item.hidden && !prog.unlocked) ? 'Hidden achievement — keep exploring!' : item.desc;
+
+          card.appendChild(top);
+          card.appendChild(desc);
+
+          if (!item.hidden && !prog.unlocked) {
+            const pRow = document.createElement('div');
+            pRow.className = 'ach-card-progress mono';
+            const curLabel = item.track === 'timeMs' ? Math.floor(prog.current / 60000) + 'm' : String(prog.current);
+            const tgtLabel = item.track === 'timeMs' ? Math.round(prog.target / 60000) + 'm' : String(prog.target);
+            pRow.textContent = curLabel + ' / ' + tgtLabel;
+            const mini = document.createElement('div');
+            mini.className = 'ach-mini-track';
+            const miniFill = document.createElement('div');
+            miniFill.className = 'ach-mini-fill';
+            miniFill.style.width = prog.pct + '%';
+            mini.appendChild(miniFill);
+            card.appendChild(pRow);
+            card.appendChild(mini);
+          }
+
+          grid.appendChild(card);
+        });
+
+        sec.appendChild(grid);
+        achPanel.appendChild(sec);
+      });
+    };
 
     const setActiveTab = function (tab) {
       const showActivity = tab === 'activity';
-      usagePanel.hidden = showActivity;
+      const showAch = tab === 'achievements';
+      const showUsage = !showActivity && !showAch;
+      usagePanel.hidden = !showUsage;
       actPanel.hidden = !showActivity;
-      usageTabBtn.classList.toggle('is-active', !showActivity);
-      usageTabBtn.setAttribute('aria-selected', String(!showActivity));
+      achPanel.hidden = !showAch;
+      usageTabBtn.classList.toggle('is-active', showUsage);
+      usageTabBtn.setAttribute('aria-selected', String(showUsage));
       actTabBtn.classList.toggle('is-active', showActivity);
       actTabBtn.setAttribute('aria-selected', String(showActivity));
+      achTabBtn.classList.toggle('is-active', showAch);
+      achTabBtn.setAttribute('aria-selected', String(showAch));
       if (showActivity) {
         sampleActivityMetrics(false);
         renderActivityTab();
+      } else if (showAch) {
+        evaluateAchievements(true, true);
+        renderAchievementsTab();
       } else {
         render();
       }
@@ -10227,6 +10555,7 @@
 
     usageTabBtn.addEventListener('click', function () { setActiveTab('usage'); });
     actTabBtn.addEventListener('click', function () { setActiveTab('activity'); });
+    achTabBtn.addEventListener('click', function () { setActiveTab('achievements'); });
 
     const renderActivityTab = function () {
       const rows = getActivityDbRows();
@@ -10485,6 +10814,7 @@
 
     statsListeners.add(render);
     activityListeners.add(renderActivityTab);
+    achievementListeners.add(renderAchievementsTab);
     render();
     renderActivityTab();
 
@@ -10493,10 +10823,12 @@
       refresh: function () {
         render();
         renderActivityTab();
+        renderAchievementsTab();
       },
       destroy: function () {
         statsListeners.delete(render);
         activityListeners.delete(renderActivityTab);
+        achievementListeners.delete(renderAchievementsTab);
       }
     };
   }
@@ -11202,6 +11534,7 @@
   function unmountApp() {
     state.mountedSlug = null;
     revokeSessionHolder(runnerSessionHolder);
+    dom.runnerIframe.removeAttribute('srcdoc');
     dom.runnerIframe.src = 'about:blank';
     dom.runnerSection.hidden = true;
 
@@ -13662,6 +13995,11 @@
 
       if (!isOpaqueOrigin && e.origin !== window.location.origin) return;
 
+      if (data.type === 'carnsi:achievement-event') {
+        handleAchievementEventMessage(e);
+        return;
+      }
+
       let sourceWin = null;
       openAppWindows.forEach(function (win) {
         if (win.iframe && win.iframe.contentWindow === e.source) {
@@ -14488,6 +14826,7 @@
         });
         if (state.mountedSlug && dom.runnerIframe && dom.runnerIframe.src && dom.runnerIframe.src !== 'about:blank') {
           const src = dom.runnerIframe.src;
+          dom.runnerIframe.removeAttribute('srcdoc');
           dom.runnerIframe.src = 'about:blank';
           window.setTimeout(function () { dom.runnerIframe.src = src; }, 0);
         }

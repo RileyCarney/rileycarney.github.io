@@ -607,6 +607,7 @@
     });
 
     let entryUrl = '';
+    let entryHtml = '';
     for (let i = 0; i < htmlFiles.length; i++) {
       const f = htmlFiles[i];
       const htmlText = await readBlobText(f.blob);
@@ -618,6 +619,7 @@
       urlMap[f.path] = blobUrl;
       if (f.path === shimBasePath) {
         entryUrl = blobUrl;
+        entryHtml = rewritten;
       }
     }
 
@@ -630,6 +632,7 @@
       slug: slug,
       token: sessionToken,
       entryUrl: entryUrl,
+      entryHtml: entryHtml,
       revoke: function () {
         if (revoked) return;
         revoked = true;

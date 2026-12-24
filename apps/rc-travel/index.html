@@ -958,7 +958,7 @@ function smp(){
 let S;
 const ST={
  load(){try{const r=localStorage.getItem(SKEY);S=SC.sState(r?SC.parse(r):{trips:[]});sErr=''}catch(_){sErr='Local storage unreadable; using in-memory session.';S=SC.sState({trips:[]})}return S},
- save(){try{localStorage.setItem(SKEY,J.stringify(S));sErr=''}catch(_){sErr='Cannot write localStorage (private mode or full). Export JSON on Data tab.'}const b=$('storage-banner');b.textContent=sErr;b.hidden=!sErr},
+ save(){try{localStorage.setItem(SKEY,J.stringify(S));sErr='';if(window.parent&&window.parent!==window){window.parent.postMessage({type:'carnsi:achievement-event',app:'rc-travel',event:'place-saved'},(!window.location.origin||window.location.origin==='null')?'*':window.location.origin);}}catch(_){sErr='Cannot write localStorage (private mode or full). Export JSON on Data tab.'}const b=$('storage-banner');b.textContent=sErr;b.hidden=!sErr},
  trip(){return S.trips.find(t=>t.id===S.settings.activeTripId)||null}
 };
 
