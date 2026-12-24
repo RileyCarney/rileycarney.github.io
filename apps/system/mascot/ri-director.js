@@ -43,6 +43,8 @@
   var swingVel = 0;
   var turnAngle = 0;       // 0 = front facing user, PI = back facing wall
   var dynoStart = null;
+  var climbWavedOnce = false;
+  var climbPoseHoldTimer = 0;
   var frameTimer = 0;
   var frameIdx = 0;
   var auraPhase = 0;
@@ -352,15 +354,17 @@
       var scale = render.getScale();
       var sw = sprites.WIDTH * scale;
       var sh = sprites.HEIGHT * scale;
+      var vh = root.innerHeight || 768;
       route = climbMod.generateRoute({
         viewportWidth: root.innerWidth || 1024,
-        viewportHeight: root.innerHeight || 768,
+        viewportHeight: vh,
         spriteWidth: sw,
         spriteHeight: sh,
         side: route.side,
         startX: riX + sw / 2,
         startY: riY + sh * 0.43
       });
+      buildClimbStepData(route, riX, riY, sw, sh, vh);
       holdIndex = 1;
       holdProgress = 0;
     }
@@ -398,6 +402,71 @@
     desktopCtx.clearRect(0, 0, root.innerWidth || 1024, root.innerHeight || 768);
   }
 
+  // Normalized hand/foot contact points for BODY_CLIMB_BACK_A and BODY_CLIMB_BACK_B
+  // (24x32 sprite: 13 head rows + 19 body rows).
+  var CLIMB_LIMBS_A = [
+    { x: 2.0 / 24, y: 13.8 / 32 },  // left hand (high)
+    { x: 20.5 / 24, y: 17.8 / 32 }, // right hand (low)
+    { x: 3.8 / 24, y: 30.0 / 32 },  // left foot
+    { x: 16.8 / 24, y: 30.0 / 32 }  // right foot
+  ];
+  var CLIMB_LIMBS_B = [
+    { x: 3.5 / 24, y: 17.8 / 32 },  // left hand (low)
+    { x: 21.5 / 24, y: 13.8 / 32 }, // right hand (high)
+    { x: 5.8 / 24, y: 30.0 / 32 },  // left foot
+    { x: 18.8 / 24, y: 30.0 / 32 }  // right foot
+  ];
+
+  function buildClimbStepData(baseRoute, startX, startY, sw, sh, vh) {
+    var flipX = baseRoute.side === 'left';
+    var vw = root.innerWidth || 1024;
+    var holdTypes = (climbMod && climbMod.HOLD_TYPES) || ['jug', 'crimp', 'sloper', 'pinch', 'pocket'];
+    var holdColors = (climbMod && climbMod.HOLD_COLORS) || [{ base: '#e04f5f' }];
+    var topY = Math.max(12, Math.round(sh * 0.2));
+    var span = Math.max(80, startY - topY);
+    var stepCount = Math.max(4, Math.min(8, Math.round(span / (sh * 0.62)) + 1));
+    var stepDy = span / Math.max(1, stepCount - 1);
+    var steps = [];
+    var wallHolds = [];
+
+    for (var s = 0; s < stepCount; s++) {
+      var isB = s % 2 === 1;
+      var limbs = isB ? CLIMB_LIMBS_B : CLIMB_LIMBS_A;
+      var jitterX = s === 0 ? 0 : Math.round((Math.random() - 0.5) * sw * 0.22);
+      var sx = Math.max(0, Math.min(vw - sw, startX + jitterX));
+      var sy = Math.max(topY, Math.min(Math.max(0, vh - sh - 38), Math.round(startY - s * stepDy)));
+      var stepHoldIndices = [];
+
+      for (var l = 0; l < limbs.length; l++) {
+        var nx = flipX ? (1 - limbs[l].x) : limbs[l].x;
+        var hx = Math.round(sx + nx * sw);
+        var hy = Math.round(sy + limbs[l].y * sh);
+        var hIdx = wallHolds.length;
+        wallHolds.push({
+          x: hx,
+          y: hy,
+          size: 2,
+          type: holdTypes[(s * 4 + l) % holdTypes.length],
+          colorIdx: (s + l) % holdColors.length,
+          flip: flipX ? (l % 2 === 1) : (l % 2 === 0),
+          alpha: s <= 1 ? 1 : 0,
+          stepIndex: s
+        });
+        stepHoldIndices.push(hIdx);
+      }
+
+      steps.push({
+        x: sx,
+        y: sy,
+        isB: isB,
+        holdIndices: stepHoldIndices
+      });
+    }
+
+    baseRoute.steps = steps;
+    baseRoute.wallHolds = wallHolds;
+  }
+
   function startClimb() {
     if (!desktopActive || !sprites || !render || !climbMod) return;
     ensureDesktopLayer();
@@ -408,21 +477,25 @@
     var scale = render.getScale();
     var sw = sprites.WIDTH * scale;
     var sh = sprites.HEIGHT * scale;
+    var vh = root.innerHeight || 768;
     // Start climbing directly from Ri's exact current position (no jumping/teleporting!)
     var curX = roamInitialized ? roamX : Math.max(16, (root.innerWidth || 1024) - sw - 48);
     var curY = roamInitialized ? roamY : getFloorY();
     route = climbMod.generateRoute({
       viewportWidth: root.innerWidth || 1024,
-      viewportHeight: root.innerHeight || 768,
+      viewportHeight: vh,
       spriteWidth: sw,
       spriteHeight: sh,
       startX: curX + sw / 2,
       startY: curY + sh * 0.38
     });
+    buildClimbStepData(route, curX, curY, sw, sh, vh);
     holdIndex = 0;
     holdProgress = 0;
     climbEvent = 'none';
     climbEventTimer = 0.45;
+    climbPoseHoldTimer = 0.32;
+    climbWavedOnce = false;
     climbPhase = 'turnIn';
     riX = curX;
     riY = curY;
@@ -430,7 +503,7 @@
     climbFallVy = 0;
     climbFallVx = 0;
     climbBounces = 0;
-    riDepth = 0.08;
+    riDepth = 0.06;
     swingAngle = 0;
     swingVel = 0;
     turnAngle = 0;
@@ -862,143 +935,145 @@
       return;
     }
 
-    var holds = route.holds;
+    var steps = route.steps || [];
+    var wallHolds = route.wallHolds || route.holds;
     var flipX = route.side === 'left';
 
     // Fade holds in ahead of Ri and out behind him
-    for (var i = 0; i < holds.length; i++) {
-      var dist = i - holdIndex;
-      var targetAlpha = (dist >= -2 && dist <= 3) ? 1 : 0;
-      holds[i].alpha += (targetAlpha - holds[i].alpha) * Math.min(1, dt * 6);
-      render.drawHold(desktopCtx, holds[i], scale);
+    for (var i = 0; i < wallHolds.length; i++) {
+      var wh = wallHolds[i];
+      var sIdx = typeof wh.stepIndex === 'number' ? wh.stepIndex : i;
+      var dist = sIdx - holdIndex;
+      var targetAlpha = (dist >= -1 && dist <= 1) ? 1 : 0;
+      wh.alpha += (targetAlpha - wh.alpha) * Math.min(1, dt * 8);
+      render.drawHold(desktopCtx, wh, scale);
     }
 
     // Damped pendulum physics for body swing
-    var springK = 16;
-    var damping = 3.2;
+    var springK = 22;
+    var damping = 4.2;
     swingVel += (-springK * swingAngle - damping * swingVel) * dt;
     swingAngle += swingVel * dt;
 
-    var activeFrame = sprites.ANIMATIONS.climbBackA[0];
+    var curStep = steps[Math.max(0, Math.min(steps.length - 1, holdIndex))];
+    var usePoseB = curStep ? curStep.isB : (holdIndex % 2 === 1);
+    var activeFrame = usePoseB ? sprites.ANIMATIONS.climbBackB[0] : sprites.ANIMATIONS.climbBackA[0];
     var targetTurn = Math.PI; // default: back to camera (facing the wall)
-    var targetDepth = 0.08;
+    var targetDepth = 0.05;
 
     if (climbPhase === 'turnIn') {
       targetTurn = Math.PI;
-      targetDepth = 0.12;
+      targetDepth = 0.05;
       climbEventTimer -= dt;
       activeFrame = (Math.cos(turnAngle) >= 0) ? sprites.ANIMATIONS.idle[0] : sprites.ANIMATIONS.climbBackA[0];
       if (climbEventTimer <= 0) {
         climbPhase = 'climbing';
-        holdIndex = 1; // already at hold 0; reach straight up to hold 1
-        swingVel = (route.side === 'left' ? 1 : -1) * 1.4;
+        holdIndex = steps.length > 1 ? 1 : 0;
+        climbPoseHoldTimer = 0;
+        swingVel = (route.side === 'left' ? 1 : -1) * 0.8;
       }
     } else if (climbPhase === 'swing') {
       climbEventTimer -= dt;
       targetTurn = Math.PI;
-      targetDepth = 0.45 + 0.15 * Math.sin(auraPhase * 6);
+      targetDepth = 0.35 + 0.12 * Math.sin(auraPhase * 6);
       activeFrame = sprites.ANIMATIONS.climbSwing[0];
       if (climbEventTimer <= 0) {
         climbPhase = 'climbing';
       }
     } else if (climbPhase === 'waveTurn') {
       climbEventTimer -= dt;
-      targetTurn = 0; // turn around to face the viewer
-      targetDepth = 0.3;
+      targetTurn = 0; // rare brief turn to wave at the viewer
+      targetDepth = 0.22;
       var wf = sprites.ANIMATIONS.waveFromWall;
-      activeFrame = (Math.cos(turnAngle) >= 0) ? wf[frameIdx % wf.length] : sprites.ANIMATIONS.climbReach3Q[0];
+      activeFrame = (Math.cos(turnAngle) >= 0) ? wf[frameIdx % wf.length] : sprites.ANIMATIONS.climbBackA[0];
       if (climbEventTimer <= 0) {
         climbPhase = 'climbing';
-        swingVel = (route.side === 'left' ? -1 : 1) * 1.4;
+        swingVel = (route.side === 'left' ? -1 : 1) * 0.8;
       }
     } else if (climbPhase === 'dyno' && dynoStart) {
       climbEventTimer -= dt;
       var prog = Math.max(0, Math.min(1, 1 - climbEventTimer / dynoStart.duration));
       // Parabolic jump arc out from wall
       riX = dynoStart.x0 + (dynoStart.x1 - dynoStart.x0) * prog;
-      riY = dynoStart.y0 + (dynoStart.y1 - dynoStart.y0) * prog - Math.sin(prog * Math.PI) * 34;
-      targetDepth = Math.sin(prog * Math.PI) * 0.95; // pops toward viewer mid-air!
+      riY = dynoStart.y0 + (dynoStart.y1 - dynoStart.y0) * prog - Math.sin(prog * Math.PI) * 28;
+      targetDepth = Math.sin(prog * Math.PI) * 0.8; // pops toward viewer mid-air!
       activeFrame = sprites.ANIMATIONS.climbSwing[0];
       if (prog >= 1) {
         dynoStart = null;
-        holdIndex = Math.min(holds.length, holdIndex + 1);
-        climbPhase = 'swing';
-        climbEventTimer = 0.95;
-        swingVel = (route.side === 'left' ? 1 : -1) * 3.8; // big catch swing!
+        holdIndex = Math.min(steps.length, holdIndex + 1);
+        climbPoseHoldTimer = 0.32;
+        climbPhase = 'climbing';
+        swingVel = (route.side === 'left' ? 1 : -1) * 2.2;
       }
     } else if (climbPhase === 'climbing') {
-      var target = holds[holdIndex];
-      if (!target) {
+      var targetStep = steps[holdIndex];
+      if (!targetStep) {
         climbPhase = 'victory';
-        climbEventTimer = 2.0;
+        climbEventTimer = 1.8;
         targetTurn = 0;
-        targetDepth = 0.55;
-        swingVel = 2.0;
+        targetDepth = 0.45;
+        swingVel = 1.6;
       } else {
-        // Align Ri's active reaching hand directly onto the hold (not his torso center!)
-        var handLeft = (holdIndex % 2 === 0);
-        if (flipX) handLeft = !handLeft;
-        var handOffX = handLeft ? sw * 0.22 : sw * 0.78;
-        var handOffY = sh * 0.43;
-        var tx = target.x - handOffX;
-        var ty = target.y - handOffY;
-        var dx = tx - riX;
-        var dy = ty - riY;
-        var d = Math.hypot(dx, dy);
-        var reachRatio = Math.max(0, Math.min(1, d / 75));
-        targetDepth = 0.08 + reachRatio * 0.35; // leans slightly back when reaching
+        // Keep back facing the wall and hug close so both hands & feet touch the holds
+        targetTurn = Math.PI;
+        targetDepth = 0.05;
+        activeFrame = targetStep.isB ? sprites.ANIMATIONS.climbBackB[0] : sprites.ANIMATIONS.climbBackA[0];
 
-        var speed = 115;
-        if (d <= speed * dt + 2) {
-          riX = tx;
-          riY = ty;
-          holdIndex += 1;
-          swingVel += (dx >= 0 ? -1 : 1) * 1.9; // body shifts momentum onto grabbed hold
-
-          if (holdIndex < holds.length - 1) {
-            var roll = Math.random();
-            if (roll < 0.24) {
-              // Cut-feet pendulum swing
-              climbPhase = 'swing';
-              climbEventTimer = 1.0;
-              swingVel = (Math.random() < 0.5 ? -1 : 1) * 3.6;
-            } else if (roll < 0.44) {
-              // Turn around and wave at the user
-              climbPhase = 'waveTurn';
-              climbEventTimer = 1.6;
-            } else if (roll < 0.62 && holdIndex < holds.length - 2) {
-              // Dynamic dyno leap to next hold
-              var nextHold = holds[holdIndex];
-              var nHandLeft = (holdIndex % 2 === 0);
-              if (flipX) nHandLeft = !nHandLeft;
-              dynoStart = {
-                x0: riX,
-                y0: riY,
-                x1: nextHold.x - (nHandLeft ? sw * 0.22 : sw * 0.78),
-                y1: nextHold.y - sh * 0.43,
-                duration: 0.52
-              };
-              climbPhase = 'dyno';
-              climbEventTimer = 0.52;
+        if (climbPoseHoldTimer > 0) {
+          // Pause briefly gripped on all 4 holds so hands & feet visibly plant on the rocks
+          climbPoseHoldTimer -= dt;
+          riX = targetStep.x;
+          riY = targetStep.y;
+          swingAngle *= Math.max(0, 1 - dt * 10);
+          swingVel *= Math.max(0, 1 - dt * 10);
+          if (climbPoseHoldTimer <= 0) {
+            holdIndex += 1;
+            if (holdIndex < steps.length - 1) {
+              var roll = Math.random();
+              if (roll < 0.14) {
+                // Occasional foot-cut swing
+                climbPhase = 'swing';
+                climbEventTimer = 0.85;
+                swingVel = (Math.random() < 0.5 ? -1 : 1) * 2.8;
+              } else if (!climbWavedOnce && holdIndex >= 2 && roll < 0.20) {
+                // Turn around rarely (at most once per climb)
+                climbWavedOnce = true;
+                climbPhase = 'waveTurn';
+                climbEventTimer = 1.25;
+              } else if (roll < 0.34 && holdIndex < steps.length - 1) {
+                // Dynamic dyno leap to the next 4-hold stance
+                var nextStep = steps[holdIndex];
+                dynoStart = {
+                  x0: riX,
+                  y0: riY,
+                  x1: nextStep.x,
+                  y1: nextStep.y,
+                  duration: 0.46
+                };
+                climbPhase = 'dyno';
+                climbEventTimer = 0.46;
+              }
             }
           }
         } else {
-          riX += (dx / d) * speed * dt;
-          riY += (dy / d) * speed * dt;
-        }
-
-        if (reachRatio > 0.55) {
-          activeFrame = sprites.ANIMATIONS.climbReach3Q[0];
-          targetTurn = Math.PI * 0.78; // 3/4 glance toward hold
-        } else {
-          activeFrame = (Math.floor(holdIndex + frameIdx / 2) % 2 === 0)
-            ? sprites.ANIMATIONS.climbBackA[0]
-            : sprites.ANIMATIONS.climbBackB[0];
+          var dx = targetStep.x - riX;
+          var dy = targetStep.y - riY;
+          var d = Math.hypot(dx, dy);
+          var speed = 130;
+          if (d <= speed * dt + 2) {
+            riX = targetStep.x;
+            riY = targetStep.y;
+            climbPoseHoldTimer = 0.42;
+            swingVel += (dx >= 0 ? -1 : 1) * 1.1;
+          } else {
+            riX += (dx / d) * speed * dt;
+            riY += (dy / d) * speed * dt;
+          }
         }
       }
     } else if (climbPhase === 'victory') {
       targetTurn = 0; // spin to face the viewer at the top!
-      targetDepth = 0.55;
+      targetDepth = 0.45;
       activeFrame = (Math.cos(turnAngle) >= 0) ? sprites.ANIMATIONS.victory[0] : sprites.ANIMATIONS.climbBackA[0];
       climbEventTimer -= dt;
       if (climbEventTimer <= 0) {

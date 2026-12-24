@@ -3049,21 +3049,23 @@
         svg.appendChild(createSvgEl('rect', { x: 10, y: 8, width: 1, height: 1, fill: '#2e7dd1' }));
         break;
       case 'nugget':
-        // Faceted golden nugget pixel icon
-        svg.appendChild(createSvgEl('rect', { x: 5, y: 2, width: 6, height: 1, fill: '#5c3b09' }));
-        svg.appendChild(createSvgEl('rect', { x: 3, y: 3, width: 10, height: 1, fill: '#5c3b09' }));
-        svg.appendChild(createSvgEl('rect', { x: 2, y: 4, width: 12, height: 8, fill: '#5c3b09' }));
-        svg.appendChild(createSvgEl('rect', { x: 3, y: 12, width: 10, height: 1, fill: '#5c3b09' }));
-        svg.appendChild(createSvgEl('rect', { x: 5, y: 13, width: 6, height: 1, fill: '#5c3b09' }));
-        svg.appendChild(createSvgEl('rect', { x: 5, y: 3, width: 6, height: 1, fill: '#e3b341' }));
-        svg.appendChild(createSvgEl('rect', { x: 3, y: 4, width: 10, height: 8, fill: '#e3b341' }));
-        svg.appendChild(createSvgEl('rect', { x: 5, y: 12, width: 6, height: 1, fill: '#c69026' }));
-        // Top highlight facets
-        svg.appendChild(createSvgEl('rect', { x: 5, y: 4, width: 4, height: 2, fill: '#ffe07d' }));
-        svg.appendChild(createSvgEl('rect', { x: 4, y: 6, width: 2, height: 2, fill: '#ffe07d' }));
-        // Lower shadow facets
-        svg.appendChild(createSvgEl('rect', { x: 8, y: 8, width: 4, height: 3, fill: '#c69026' }));
-        svg.appendChild(createSvgEl('rect', { x: 5, y: 10, width: 5, height: 2, fill: '#a17018' }));
+        // Hardcover pixel book icon with spine, pages, and bookmark ribbon
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 1, width: 12, height: 14, fill: '#2a1745' }));
+        // Cover
+        svg.appendChild(createSvgEl('rect', { x: 5, y: 2, width: 8, height: 10, fill: '#6b3fa0' }));
+        svg.appendChild(createSvgEl('rect', { x: 5, y: 2, width: 8, height: 1, fill: '#8a5cc4' }));
+        // Spine
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 2, width: 2, height: 12, fill: '#4f2d7a' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 4, width: 2, height: 1, fill: '#e3b341' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 10, width: 2, height: 1, fill: '#e3b341' }));
+        // Gold cover emblem / title lines
+        svg.appendChild(createSvgEl('rect', { x: 7, y: 5, width: 4, height: 1, fill: '#e3b341' }));
+        svg.appendChild(createSvgEl('rect', { x: 7, y: 7, width: 3, height: 1, fill: '#ffe07d' }));
+        // Cream pages at bottom edge
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 12, width: 9, height: 2, fill: '#f5f0e1' }));
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 13, width: 9, height: 1, fill: '#d4cbb5' }));
+        // Bookmark ribbon
+        svg.appendChild(createSvgEl('rect', { x: 9, y: 12, width: 2, height: 3, fill: '#c0392b' }));
         break;
       case 'calendar':
         // Classic calendar icon with binding rings, red header, and day grid
