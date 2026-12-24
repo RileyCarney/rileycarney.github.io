@@ -17,86 +17,107 @@
     {
       id: 'first-computer-bug',
       title: 'The First Computer "Bug"',
-      category: 'Computing',
+      category: 'Computer History',
       summary: 'A literal moth got trapped in the Harvard Mark II relay in 1947—engineers taped it into the logbook.',
       detail: 'Grace Hopper’s team found a moth stuck between relay contacts inside the Harvard Mark II computer on September 9, 1947. They taped it into the logbook with the note "First actual case of bug being found." The word "bug" already existed in engineering slang, but the moth made the metaphor unforgettable.'
     },
     {
-      id: 'honey-never-spoils',
-      title: 'Honey That Lasts Millennia',
-      category: 'Nature',
-      summary: 'Properly sealed honey has practically no expiration date—archaeologists have found edible jars thousands of years old.',
-      detail: 'Honey has very low moisture, a naturally acidic pH, and trace amounts of hydrogen peroxide produced by bee enzymes. Together, those make it hostile to bacteria and fungi. As long as moisture stays out, honey can crystallize over time (easily reversed with gentle warmth) without actually spoiling.'
-    },
-    {
-      id: 'qwerty-layout-myth',
-      title: 'Why QWERTY Exists',
-      category: 'Design',
-      summary: 'QWERTY wasn’t just designed to slow people down—it was arranged to keep common typewriter hammers from jamming.',
-      detail: 'Early mechanical typewriters had metal typebars that could collide when neighboring letters were struck rapidly. By separating frequent letter pairs and placing common keys for alternating hands, Christopher Latham Sholes helped typists work smoothly without constant mechanical jams.'
-    },
-    {
-      id: 'octopuses-three-hearts',
-      title: 'Three Hearts and Blue Blood',
-      category: 'Nature',
-      summary: 'Octopuses pump copper-based blue blood with three hearts—two for the gills and one for the rest of the body.',
-      detail: 'The systemic heart actually pauses briefly whenever an octopus swims, which is why they prefer crawling across the seafloor to conserve energy. Their blood uses hemocyanin (copper) instead of hemoglobin (iron), making it far more efficient at carrying oxygen in cold, low-oxygen ocean water.'
+      id: 'ada-lovelace-algorithm',
+      title: 'The First Published Algorithm',
+      category: 'Computer History',
+      summary: 'In 1843, Ada Lovelace published what is widely regarded as the first computer program—for a machine not yet built.',
+      detail: 'While translating Luigi Menabrea’s notes on Charles Babbage’s Analytical Engine, Lovelace added Note G: a step-by-step table computing Bernoulli numbers using loops and variables. She also saw that such a machine could manipulate any symbols—music, logic, or text—not just numbers.'
     },
     {
       id: 'utf8-design',
       title: 'UTF-8 Was Designed on a Diner Placemat',
-      category: 'Computing',
+      category: 'Computer History',
       summary: 'Ken Thompson and Rob Pike sketched the self-synchronizing encoding behind modern UTF-8 in a New Jersey diner in 1992.',
       detail: 'UTF-8 keeps plain ASCII completely unchanged while allowing multi-byte sequences for every character in Unicode. Its leading-bit pattern lets software jump to any byte and immediately tell where a character begins—a design so clean that it now powers virtually the entire web.'
     },
     {
-      id: 'rubber-duck-debugging',
-      title: 'Rubber Duck Debugging',
-      category: 'Craft',
-      summary: 'Explaining broken code out loud to a silent rubber duck often reveals the bug before you finish the sentence.',
-      detail: 'The technique was popularized by the 1999 book The Pragmatic Programmer. Teaching a problem step by step forces you to slow down and compare what you assume the code does against what each line actually does—closing the gap where most bugs hide.'
-    },
-    {
-      id: 'space-silence',
-      title: 'Why You Can’t Hear Explosions in Space',
-      category: 'Science',
-      summary: 'Sound needs a medium like air or water to travel, so deep space is eerily silent to human ears.',
-      detail: 'Sound waves are chains of pressure vibrations bouncing from molecule to molecule. In the near-vacuum of space, molecules are far too sparse to carry those waves to your eardrum. Astronauts rely on radio waves inside their helmets, and microphones on spacecraft pick up vibrations transmitted through solid hulls.'
-    },
-    {
-      id: 'pixel-art-limits',
-      title: 'Why Pixel Art Stays Crisp',
-      category: 'Design',
-      summary: 'Early hardware forced artists to make every single pixel count—turning tight color limits into an unmistakable style.',
-      detail: 'On classic consoles and home computers, memory constraints meant sprites might be 16×16 pixels with only three or four colors. Artists used clever silhouettes, dithering, and high-contrast outlines so characters stayed readable at a glance—principles that still guide Ri’s 24×32 pixel frames.'
-    },
-    {
-      id: 'venus-day-longer-year',
-      title: 'A Day Longer Than a Year',
-      category: 'Science',
-      summary: 'On Venus, one full spin on its axis takes longer than one entire orbit around the Sun.',
-      detail: 'Venus rotates backward (retrograde) so slowly that a sidereal day takes about 243 Earth days, while its year around the Sun lasts only about 225 Earth days. Even stranger, if you could stand beneath its thick clouds, the Sun would rise in the west and set in the east.'
+      id: 'apollo-core-memory',
+      title: 'Rope Memory on Apollo 11',
+      category: 'Computer History',
+      summary: 'NASA’s Apollo Guidance Computer stored its flight software physically woven by hand with copper wire and magnetic cores.',
+      detail: 'Each bit was hard-wired by threading a wire either through a tiny ferrite ring (a 1) or around it (a 0). Because the weaving was done by skilled textile workers, engineers nicknamed it "LOL memory"—Little Old Lady memory—and it survived launch vibration and radiation without flipping a single bit.'
     },
     {
       id: 'http-418-teapot',
       title: 'HTTP 418: I’m a Teapot',
-      category: 'Computing',
+      category: 'Computer History',
       summary: 'There is an official April Fools’ HTTP status code from 1998 for servers that refuse to brew coffee in a teapot.',
       detail: 'RFC 2324 defined the Hyper Text Coffee Pot Control Protocol (HTCPCP) as a playful nod to the growing web. Status 418 ("I’m a teapot") became so beloved by developers that many APIs, test suites, and websites still return it as an Easter egg decades later.'
     },
     {
-      id: 'bouldering-grades',
-      title: 'The V-Scale for Bouldering',
-      category: 'Trivia',
-      summary: 'Bouldering routes use the V-scale (V0, V1, V2…), named after climber John "Vermin" Sherman in the late 1980s.',
-      detail: 'Before the V-scale, climbers struggled to compare short, intense boulder problems across different regions. Sherman introduced a simple open-ended number system at Hueco Tanks, Texas, giving climbers a shared vocabulary for everything from beginner jugs to world-class crimps and dynos.'
+      id: 'birthday-paradox',
+      title: 'The Birthday Paradox',
+      category: 'Mathematics',
+      summary: 'In a room of just 23 people, there is slightly over a 50% chance that two of them share the same birthday.',
+      detail: 'Our intuition checks how many people match *our* birthday, which is only 22 comparisons. The real question compares every pair in the room: 23 people form 23×22 / 2 = 253 distinct pairs. With 70 people, the probability climbs past 99.9%.'
     },
     {
-      id: 'git-content-addressable',
-      title: 'How Git Never Forgets a Byte',
-      category: 'Computing',
-      summary: 'At its core, Git is a simple key-value store that hashes every snapshot’s contents so nothing gets silently corrupted.',
-      detail: 'Rather than storing fragile chains of line diffs forever, Git saves compressed snapshots ("blobs" and "trees") indexed by a cryptographic hash of their contents. If even a single bit changes, its hash changes completely—making branching, merging, and history verification remarkably fast and reliable.'
+      id: 'zero-point-nine-repeating',
+      title: '0.999… Exactly Equals 1',
+      category: 'Mathematics',
+      summary: 'The repeating decimal 0.999… isn’t merely close to 1—in the real numbers, it is literally the same number.',
+      detail: 'A quick proof: let x = 0.999…. Then 10x = 9.999…. Subtracting the first from the second gives 9x = 9, so x = 1. Another way to see it: between any two distinct real numbers there is always another number in between, and nothing fits between 0.999… and 1.'
+    },
+    {
+      id: 'konigsberg-bridges',
+      title: 'The Seven Bridges of Königsberg',
+      category: 'Mathematics',
+      summary: 'In 1736, Leonhard Euler proved you couldn’t walk across all seven bridges in Königsberg once—inventing graph theory.',
+      detail: 'Euler realized the shapes and sizes of the islands didn’t matter; only which landmasses connected to which. Any landmass entered and exited along the route must have an even number of bridges. Since all four areas had an odd count, no single walk could cross every bridge exactly once.'
+    },
+    {
+      id: 'gauss-sum-trick',
+      title: 'Gauss’s Pairing Trick',
+      category: 'Mathematics',
+      summary: 'Adding 1 + 2 + 3 + … + 100 takes seconds if you pair the first and last numbers: 50 pairs of 101 equal 5,050.',
+      detail: 'Legend says a young Carl Friedrich Gauss stunned his teacher with this shortcut. Pair 1 with 100, 2 with 99, 3 with 98, and so on—every pair sums to 101, and there are 50 pairs. That gives the classic formula n(n + 1) / 2 for the sum of the first n positive integers.'
+    },
+    {
+      id: 'hilbert-hotel',
+      title: 'Hilbert’s Infinite Hotel',
+      category: 'Mathematics',
+      summary: 'A fully booked hotel with infinitely many rooms can still fit another guest—just ask everyone in room n to move to room n + 1.',
+      detail: 'Thought up by David Hilbert in 1924, this paradox shows how infinity breaks everyday arithmetic. Moving guest n to room 2n even opens up infinitely many odd-numbered rooms at once—enough for an entire infinite busload of new arrivals.'
+    },
+    {
+      id: 'monty-hall-problem',
+      title: 'Always Switch Doors',
+      category: 'Puzzles',
+      summary: 'In the Monty Hall game show puzzle, switching after a goat door is revealed doubles your odds of winning from 1/3 to 2/3.',
+      detail: 'Your first pick has a 1/3 chance of hiding the car and a 2/3 chance of hiding a goat. When the host—who knows where the car is—opens a remaining goat door, that entire 2/3 probability concentrates onto the single unopened door you didn’t pick. Switching wins 2 out of 3 times.'
+    },
+    {
+      id: 'mutilated-chessboard',
+      title: 'The Mutilated Chessboard',
+      category: 'Puzzles',
+      summary: 'Remove two opposite corners from an 8×8 chessboard—you can never tile the remaining 62 squares with 31 dominoes.',
+      detail: 'Every domino covers one white square and one black square. Opposite corners of a chessboard share the same color, so removing them leaves 32 squares of one color and 30 of the other. No matter how cleverly you arrange 31 dominoes, they must cover an equal number of each color—making a tiling impossible.'
+    },
+    {
+      id: 'two-fuses-45-min',
+      title: 'Measuring 45 Minutes with Two Fuses',
+      category: 'Puzzles',
+      summary: 'Each fuse burns for exactly 60 minutes, but unevenly. Light one at both ends and the other at one end to measure 45 minutes.',
+      detail: 'Lighting both ends of fuse A makes it finish in exactly 30 minutes, regardless of how unevenly it burns. At the moment fuse A burns out, fuse B has 30 minutes left—so light B’s other end right then, and it finishes 15 minutes later (30 + 15 = 45 minutes).'
+    },
+    {
+      id: 'prisoners-hats-parity',
+      title: 'The Hat Parity Puzzle',
+      category: 'Puzzles',
+      summary: 'Ten prisoners in a line wearing random black or white hats can guarantee 9 of them survive—using just one bit of math.',
+      detail: 'The back prisoner counts the number of black hats ahead and calls out "black" if it’s odd, "white" if it’s even (having a 50/50 shot personally). Every prisoner in front then tracks the parity of hats they hear and see, deducing their own hat color with 100% certainty.'
+    },
+    {
+      id: 'three-light-switches',
+      title: 'The Three Light Switches',
+      category: 'Puzzles',
+      summary: 'Three switches outside a closed room control one bulb inside. With only one visit inside, use heat as a second clue.',
+      detail: 'Flip switch 1 on for a few minutes, then turn it off and flip switch 2 on. Walk into the room: if the bulb is lit, it’s switch 2; if it’s off and warm, it’s switch 1; if it’s off and cold, it’s switch 3. A classic reminder to look beyond the obvious binary signal.'
     }
   ];
 
