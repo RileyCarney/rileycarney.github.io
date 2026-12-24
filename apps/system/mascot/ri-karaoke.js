@@ -66,7 +66,9 @@
           glyph: i % 2 === 0 ? '\u266A' : '\u266B',
           color: NOTE_COLORS[i % NOTE_COLORS.length]
         };
-      })
+      }),
+      screenNotes: [],
+      screenNoteTimer: 0
     };
   }
 
@@ -110,6 +112,25 @@
         var bg = session.bgNotes[bn];
         bg.py -= bg.speed * dt;
         if (bg.py < -0.05) bg.py = 1.05;
+      }
+    }
+
+    // Spawn random notes on the right edge of the projector screen scrolling right-to-left
+    if (session.screenNotes) {
+      session.screenNoteTimer += dt;
+      if (session.screenNoteTimer >= 0.45) {
+        session.screenNoteTimer = 0;
+        session.screenNotes.push({
+          t: 1.05, // normalized horizontal position (1 = right edge, 0 = left edge)
+          row: Math.floor(Math.random() * 3),
+          speed: 0.28 + Math.random() * 0.08,
+          glyph: Math.random() < 0.5 ? '\u266A' : '\u266B',
+          color: NOTE_COLORS[Math.floor(Math.random() * NOTE_COLORS.length)]
+        });
+      }
+      for (var sn = session.screenNotes.length - 1; sn >= 0; sn--) {
+        session.screenNotes[sn].t -= session.screenNotes[sn].speed * dt;
+        if (session.screenNotes[sn].t < -0.08) session.screenNotes.splice(sn, 1);
       }
     }
 
@@ -258,6 +279,23 @@
           ctx.beginPath();
           ctx.arc(bx, by, 3.5, 0, Math.PI * 2);
           ctx.fill();
+        }
+      }
+
+      // Random notes scrolling from right to left across the projector screen
+      if (session.screenNotes) {
+        ctx.font = 'bold 13px monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        for (var si = 0; si < session.screenNotes.length; si++) {
+          var snote = session.screenNotes[si];
+          var sFrac = 0.28 + snote.row * 0.22;
+          var sy0 = y0Top + (y0Bot - y0Top) * sFrac;
+          var sy1 = y1Top + (y1Bot - y1Top) * sFrac;
+          var snx = x0 + 10 + (w - 20) * snote.t;
+          var sny = sy0 + (sy1 - sy0) * snote.t - Math.abs(Math.sin(session.elapsed * 4.2 + si)) * 3;
+          ctx.fillStyle = snote.color;
+          ctx.fillText(snote.glyph, snx, sny);
         }
       }
 
