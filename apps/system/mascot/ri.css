@@ -37,6 +37,12 @@
   touch-action: none;
 }
 
+.ri-hitbox.is-selected {
+  background: rgba(107, 63, 160, 0.16);
+  outline: 2px dashed #a882e0;
+  outline-offset: 2px;
+}
+
 .ri-hitbox.is-dragging {
   cursor: grabbing;
 }
