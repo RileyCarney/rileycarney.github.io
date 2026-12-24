@@ -122,7 +122,8 @@
   function isPlainObject(v) {
     if (!v || typeof v !== 'object') return false;
     const proto = Object.getPrototypeOf(v);
-    return proto === Object.prototype || proto === null;
+    // Walk up one level so plain objects from child-app iframes (cross-realm) are recognized.
+    return proto === null || Object.getPrototypeOf(proto) === null;
   }
 
   function encodeValueForEncryption(val, cryptoHandle, storeName, recordKey) {
