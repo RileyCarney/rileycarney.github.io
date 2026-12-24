@@ -377,6 +377,8 @@
       x: 0,
       y: 0,
       facingLeft: preferredSide < 0,
+      _lastFacingLeft: preferredSide < 0,
+      _turnCooldownFrames: 0,
       preferredSide: preferredSide,
       offsetDist: offsetDist,
       baseSpeed: speed,
@@ -917,7 +919,36 @@
     return false;
   }
 
+  function applyFacingLock(dogs) {
+    if (!dogs) return;
+    for (var i = 0; i < dogs.length; i++) {
+      var d = dogs[i];
+      if (typeof d._lastFacingLeft !== 'boolean') {
+        d._lastFacingLeft = Boolean(d.facingLeft);
+        d._turnCooldownFrames = 0;
+        continue;
+      }
+      var desired = Boolean(d.facingLeft);
+      if (desired !== d._lastFacingLeft) {
+        if (d._turnCooldownFrames > 0) {
+          d.facingLeft = d._lastFacingLeft;
+          d._turnCooldownFrames -= 1;
+        } else {
+          d._lastFacingLeft = desired;
+          d._turnCooldownFrames = 3;
+        }
+      } else if (d._turnCooldownFrames > 0) {
+        d._turnCooldownFrames -= 1;
+      }
+    }
+  }
+
   function step(state, ri, dt, opts) {
+    stepInner(state, ri, dt, opts);
+    if (state && state.dogs) applyFacingLock(state.dogs);
+  }
+
+  function stepInner(state, ri, dt, opts) {
     if (!state || !state.dogs || !ri) return;
     var o = opts || {};
     var rng = typeof o.rng === 'function' ? o.rng : Math.random;
@@ -1221,19 +1252,32 @@
 
       ctx.save();
       if (dog.facingLeft) {
-        ctx.translate(drawX + WIDTH * s, drawY);
+        ctx.translate(Math.round(drawX + WIDTH * s), drawY);
         ctx.scale(-1, 1);
       } else {
         ctx.translate(drawX, drawY);
       }
       for (var row = 0; row < frame.length; row++) {
         var line = frame[row];
-        for (var col = 0; col < line.length; col++) {
+        var y0 = Math.floor(row * s);
+        var h = Math.max(1, Math.floor((row + 1) * s) - y0);
+        var col = 0;
+        while (col < line.length) {
           var ch = line.charAt(col);
           var color = pal[ch];
-          if (!color) continue;
+          if (!color) {
+            col += 1;
+            continue;
+          }
+          var runEnd = col + 1;
+          while (runEnd < line.length && line.charAt(runEnd) === ch) {
+            runEnd += 1;
+          }
+          var x0 = Math.floor(col * s);
+          var w = Math.max(1, Math.floor(runEnd * s) - x0);
           ctx.fillStyle = color;
-          ctx.fillRect(Math.floor(col * s), Math.floor(row * s), Math.ceil(s), Math.ceil(s));
+          ctx.fillRect(x0, y0, w, h);
+          col = runEnd;
         }
       }
       ctx.restore();
@@ -1306,6 +1350,7 @@
       dog.action = 'zoomie';
       dog.hopY = dt > 0 ? Math.abs(Math.sin(dog.animPhase * 13)) * -2 : 0;
     }
+    applyFacingLock(state.dogs);
   }
 
   var RiDogs = Object.freeze({
