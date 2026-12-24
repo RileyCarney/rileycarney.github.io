@@ -576,6 +576,59 @@ body {
   color: #202122;
 }
 
+.wiki-figure {
+  margin: 12px 0 16px;
+  padding: 10px;
+  background: #f8f9fa;
+  border: 1px solid #c8ccd1;
+  text-align: center;
+  overflow-x: auto;
+}
+
+.wiki-figure svg {
+  max-width: 100%;
+  height: auto;
+  display: block;
+  margin: 0 auto;
+}
+
+.wiki-caption {
+  margin-top: 8px;
+  font-size: 12px;
+  color: #54595d;
+  text-align: left;
+  line-height: 1.4;
+}
+
+.wiki-code-tabs {
+  display: flex;
+  gap: 2px;
+  margin-top: 8px;
+}
+
+.wiki-code-tab {
+  appearance: none;
+  border: 1px solid #c8ccd1;
+  border-bottom: none;
+  background: #eaecf0;
+  color: #36c;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 5px 12px;
+  cursor: pointer;
+}
+
+.wiki-code-tab.is-active {
+  background: #f8f9fa;
+  color: #202122;
+  border-color: #a2a9b1;
+}
+
+.wiki-code-panel {
+  margin-top: 0;
+  border-color: #a2a9b1;
+}
+
 .wiki-see-also {
   margin: 6px 0 0;
   padding-left: 20px;

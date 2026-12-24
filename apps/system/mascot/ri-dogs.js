@@ -928,6 +928,7 @@
       if (typeof d._lastFacingLeft !== 'boolean') {
         d._lastFacingLeft = Boolean(d.facingLeft);
         d._turnCooldownFrames = 0;
+        d._pendingTurnFrames = 0;
         continue;
       }
       var desired = Boolean(d.facingLeft);
@@ -935,12 +936,21 @@
         if (d._turnCooldownFrames > 0) {
           d.facingLeft = d._lastFacingLeft;
           d._turnCooldownFrames -= 1;
+          d._pendingTurnFrames = 0;
+        } else if ((d._pendingTurnFrames || 0) < 2) {
+          // Wait 2 consecutive frames in the new direction before turning.
+          d._pendingTurnFrames = (d._pendingTurnFrames || 0) + 1;
+          d.facingLeft = d._lastFacingLeft;
         } else {
           d._lastFacingLeft = desired;
           d._turnCooldownFrames = 3;
+          d._pendingTurnFrames = 0;
         }
-      } else if (d._turnCooldownFrames > 0) {
-        d._turnCooldownFrames -= 1;
+      } else {
+        d._pendingTurnFrames = 0;
+        if (d._turnCooldownFrames > 0) {
+          d._turnCooldownFrames -= 1;
+        }
       }
     }
   }
@@ -1179,13 +1189,22 @@
   }
 
   function pickFrame(dog, isClimbing) {
+    // Delay animation frame evaluation by 3 rendered frames per step
+    // so rapid state or phase changes cannot make the dogs jitter.
+    if (dog._lastFrame) {
+      if (typeof dog._frameCooldown !== 'number') dog._frameCooldown = 0;
+      if (dog._frameCooldown > 0) {
+        dog._frameCooldown -= 1;
+        return dog._lastFrame;
+      }
+    }
     var set = SPRITES[dog.id] || SPRITES.black;
     var fIdx = Math.floor(dog.animPhase * 6);
     var desired;
     if (isClimbing || dog.action === 'bark') {
       desired = set.bark[dog.barkTimer > 0.22 ? 0 : 1];
     } else if (dog.action === 'sit') {
-      desired = set.sit[Math.floor(dog.animPhase * 2) % set.sit.length];
+      desired = set.sit[Math.floor(dog.animPhase * 0.8) % set.sit.length];
     } else if (dog.action === 'sniff') {
       desired = set.sniff[0];
     } else if (dog.action === 'zoomie' || dog.hopY < 0) {
@@ -1193,23 +1212,8 @@
     } else {
       desired = set.idle[Math.floor(dog.animPhase * 2.5) % set.idle.length];
     }
-    if (!dog._lastFrame) {
-      dog._lastFrame = desired;
-      dog._frameCooldown = 3;
-      return desired;
-    }
-    if (desired !== dog._lastFrame) {
-      if (dog._frameCooldown > 0) {
-        dog._frameCooldown -= 1;
-        return dog._lastFrame;
-      }
-      dog._lastFrame = desired;
-      dog._frameCooldown = 3;
-      return desired;
-    }
-    if (dog._frameCooldown > 0) {
-      dog._frameCooldown -= 1;
-    }
+    dog._lastFrame = desired;
+    dog._frameCooldown = 3;
     return desired;
   }
 

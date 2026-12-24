@@ -23,7 +23,6 @@
   var LINES = Object.freeze({
     greet: "Hi! I'm Memory. I keep track of things so you don't have to.",
     idle: [
-      'Want to hear something I remember?',
       'Ready to check in on your data?'
     ],
     bye: 'See you soon!'
@@ -33,9 +32,7 @@
     { intent: 'overview', label: 'Daily briefing', sources: null },
     { intent: 'agenda', label: 'My calendar', sources: ['calendar'] },
     { intent: 'tasks', label: 'My tasks', sources: ['todo', 'todo-vault'] },
-    { intent: 'typing', label: 'Typing progress', sources: ['typing', 'typing-vault'] },
     { intent: 'travel', label: 'Travel', sources: ['travel'] },
-    { intent: 'returns', label: 'Returns', sources: ['returns'] },
     { intent: 'usage', label: 'App usage', sources: ['usage'] },
     { intent: 'nuggets', label: 'Nuggets', sources: ['nuggets'] }
   ]);
@@ -206,9 +203,10 @@
 
   function renderMenu(rootEl) {
     var met = hasMet();
-    var greeting = met ? LINES.idle[0] : LINES.greet;
-    if (!met) markMet();
-    rootEl.appendChild(makeEl('p', 'ri-memory-text', greeting));
+    if (!met) {
+      markMet();
+      rootEl.appendChild(makeEl('p', 'ri-memory-text', LINES.greet));
+    }
 
     var form = document.createElement('form');
     form.className = 'ri-memory-ask';

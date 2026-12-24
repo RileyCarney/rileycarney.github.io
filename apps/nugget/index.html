@@ -20,7 +20,7 @@
     <header class="nugget-header">
       <div class="nugget-heading">
         <h1>Nugget</h1>
-        <p class="nugget-subtitle">Every nugget Ri shares on the desktop. Each one is shown at most once.</p>
+        <p class="nugget-subtitle">Each one is shown at most once</p>
       </div>
       <div class="nugget-progress" aria-live="polite">
         <div class="nugget-progress-row">
@@ -34,11 +34,6 @@
     </header>
 
     <section class="nugget-controls" aria-label="Filter nuggets">
-      <div class="nugget-tabs" role="tablist" aria-label="Show status">
-        <button type="button" class="nugget-tab is-active" role="tab" aria-selected="true" data-filter="all">All</button>
-        <button type="button" class="nugget-tab" role="tab" aria-selected="false" data-filter="seen">Shown</button>
-        <button type="button" class="nugget-tab" role="tab" aria-selected="false" data-filter="unseen">Unseen</button>
-      </div>
       <label class="nugget-select-wrap">
         <span class="sr-only">Category</span>
         <select id="nugget-category" class="nugget-select" aria-label="Filter by category">
@@ -68,7 +63,6 @@
       </header>
       <div class="wiki-tabs" aria-hidden="true">
         <span class="wiki-tab is-active">Article</span>
-        <span class="wiki-tab">Read</span>
       </div>
       <div id="wiki-content" class="wiki-content">
         <h1 id="wiki-title" class="wiki-title"></h1>
@@ -80,6 +74,7 @@
 
   <script src="../system/mascot/ri-app-client.js"></script>
   <script src="../system/mascot/ri-nuggets.js"></script>
+  <script src="nugget-media.js"></script>
   <script src="nugget.js"></script>
   <script src="../../js/loader.js" defer></script>
   <script src="../app-telemetry.js" defer></script>
