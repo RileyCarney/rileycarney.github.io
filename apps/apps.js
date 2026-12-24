@@ -15768,7 +15768,6 @@
       const statusEl = document.getElementById('taskbar-auth-status');
       const tbSignIn = document.getElementById('taskbar-auth-signin');
       const tbSettings = document.getElementById('taskbar-auth-settings');
-      const tbChpw = document.getElementById('taskbar-auth-chpw');
       const tbLock = document.getElementById('taskbar-auth-lock');
       const tbLogout = document.getElementById('taskbar-auth-logout');
       const mbSignIn = document.getElementById('mobile-auth-signin');
@@ -15777,7 +15776,6 @@
       if (statusEl) statusEl.textContent = user ? ('Signed in: ' + user.username) : 'Guest';
       if (tbSettings) tbSettings.hidden = !user;
       if (tbSignIn) tbSignIn.hidden = Boolean(user);
-      if (tbChpw) tbChpw.hidden = !user;
       if (tbLock) tbLock.hidden = !user;
       if (tbLogout) tbLogout.hidden = !user;
       if (mbSignIn) mbSignIn.hidden = Boolean(user);
@@ -15901,17 +15899,32 @@
       });
     }
 
+    function lockSession() {
+      if (!window.RCSession || !window.RCSession.getCurrentUser()) return;
+      if (document.body.classList.contains('rc-auth-screen-open')) return;
+      closeAllMenus();
+      closeSettingsModal();
+      window.RCSession.lock('manual');
+      if (window.RCLoginUI) window.RCLoginUI.showStartupLogin();
+    }
+
+    document.addEventListener('keydown', function (e) {
+      if (!e || e.shiftKey || e.ctrlKey) return;
+      const isAltL = e.altKey && !e.metaKey;
+      const isCmdL = e.metaKey && !e.altKey;
+      if (!isAltL && !isCmdL) return;
+      if (String(e.key || '').toLowerCase() !== 'l') return;
+      if (!window.RCSession || !window.RCSession.getCurrentUser()) return;
+      if (document.body.classList.contains('rc-auth-screen-open')) return;
+      e.preventDefault();
+      lockSession();
+    });
+
     wireAuthButton('taskbar-auth-settings', openSettingsModal);
     wireAuthButton('taskbar-auth-signin', function () {
       if (window.RCLoginUI) window.RCLoginUI.requireAuthModal({ appTitle: 'carn.si/apps' });
     });
-    wireAuthButton('taskbar-auth-chpw', function () {
-      if (window.RCLoginUI) window.RCLoginUI.showChangePasswordModal();
-    });
-    wireAuthButton('taskbar-auth-lock', function () {
-      if (window.RCSession) window.RCSession.lock('manual');
-      if (window.RCLoginUI) window.RCLoginUI.showStartupLogin();
-    });
+    wireAuthButton('taskbar-auth-lock', lockSession);
     wireAuthButton('taskbar-auth-logout', function () {
       if (window.RCSession) window.RCSession.logout();
       if (window.RCLoginUI) window.RCLoginUI.showStartupLogin();
@@ -15919,10 +15932,7 @@
     wireAuthButton('mobile-auth-signin', function () {
       if (window.RCLoginUI) window.RCLoginUI.requireAuthModal({ appTitle: 'carn.si/apps' });
     });
-    wireAuthButton('mobile-auth-lock', function () {
-      if (window.RCSession) window.RCSession.lock('manual');
-      if (window.RCLoginUI) window.RCLoginUI.showStartupLogin();
-    });
+    wireAuthButton('mobile-auth-lock', lockSession);
     wireAuthButton('mobile-auth-logout', function () {
       if (window.RCSession) window.RCSession.logout();
       if (window.RCLoginUI) window.RCLoginUI.showStartupLogin();
