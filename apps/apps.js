@@ -1688,6 +1688,12 @@
     } else {
       toast.textContent = newlyIds.length + ' achievements unlocked (' + ach.GROUP + ')';
     }
+    if (window.RCRiDirector && typeof window.RCRiDirector.queueAchievement === 'function') {
+      newlyIds.forEach(function (aid) {
+        const item = ach.getById(aid);
+        if (item) window.RCRiDirector.queueAchievement(item);
+      });
+    }
     toast.classList.add('is-visible');
     if (achToastTimer) clearTimeout(achToastTimer);
     achToastTimer = setTimeout(function () {

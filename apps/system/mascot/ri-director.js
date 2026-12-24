@@ -33,6 +33,8 @@
   var kissCooldown = 55 + Math.random() * 55;
   var treatSession = null;
   var treatCooldown = 48 + Math.random() * 52;
+  var achievementQueue = [];
+  var achievementSession = null;
 
   var desktopCanvas = null;
   var desktopCtx = null;
@@ -171,6 +173,7 @@
       karaokeSession = null;
       karaokeFadeOut = null;
       kissSession = null;
+      achievementSession = null;
       pointState = null;
       if (climbPhase !== 'idle') endClimb();
       syncHitbox(0, 0, 1, false);
@@ -267,6 +270,7 @@
       (scheduler && typeof scheduler.isClimbing === 'function' && scheduler.isClimbing()) ||
       karaokeSession ||
       kissSession ||
+      achievementSession ||
       pointState ||
       ragdollState ||
       pendingAction
@@ -1494,6 +1498,173 @@
     }
   }
 
+  var ACH_ICON_GRIDS = {
+    opens: [
+      '....xxxx....', '...xoooxx...', '..xooxxoxx..', '..xoooooo...',
+      '.xx..xx..xx.', '.xo..oo..ox.', '.xo.oooo.ox.', '.xx.o..o.xx.',
+      '....o..o....', '...oo..oo...', '............', '............'
+    ],
+    timeMs: [
+      '.xxxxxxxxxx.', '.xoooooooox.', '..xooxxoox..', '...xooxox...',
+      '....xoxx....', '....xoxx....', '...xooxox...', '..xo.oo.ox..',
+      '.xo.oooo.ox.', '.xoooooooox.', '.xxxxxxxxxx.', '............'
+    ],
+    clicks: [
+      '..xx........', '..xox.......', '..xoox......', '..xooox.....',
+      '..xoooox....', '..xooooox...', '..xoooooox..', '..xoooxxxx..',
+      '..xo.ox.....', '..xx..ox....', '......ox....', '......xx....'
+    ],
+    action: [
+      '.....xxx....', '....xxox....', '...xxoxx....', '..xxooxxxxxx',
+      '.xxoooooooox', '.xxxxxxxxox.', '.....xxoxx..', '....xxoxx...',
+      '...xxoxx....', '...xoox.....', '...xxx......', '............'
+    ],
+    hidden: [
+      '...xxxxxx...', '..xoooooox..', '.xooxxxxoox.', '.xox...xoox.',
+      '......xxox..', '.....xxox...', '....xxox....', '....xox.....',
+      '............', '....xxx.....', '....xox.....', '....xxx.....'
+    ]
+  };
+
+  var ACH_COLORS = {
+    beginner:     { border: '#2e8b57', bg: '#e6f5ec', fill: '#3cb371' },
+    intermediate: { border: '#2b7cd3', bg: '#e6f0fc', fill: '#4ea1ff' },
+    advanced:     { border: '#b57c00', bg: '#fdf4db', fill: '#f0c040' },
+    action:       { border: '#c9562e', bg: '#fcece6', fill: '#f07d56' },
+    hidden:       { border: '#7c52b3', bg: '#f1eafb', fill: '#a87be6' }
+  };
+
+  function queueAchievement(info) {
+    if (!info || !info.id) return;
+    achievementQueue.push({
+      id: String(info.id),
+      name: String(info.name || info.id),
+      iconKey: info.hidden ? 'hidden' : (info.kind === 'action' ? 'action' : (info.track || 'action')),
+      diffKey: info.hidden ? 'hidden' : (info.tier || (info.kind === 'action' ? 'action' : 'beginner'))
+    });
+    if (desktopActive && render) {
+      render.startLoop(stepDesktop);
+    }
+  }
+
+  function drawAchievementIconCanvas(ctx, iconKey, diffKey, cx, cy, size, spinScaleX, glowAlpha) {
+    var grid = ACH_ICON_GRIDS[iconKey] || ACH_ICON_GRIDS.action;
+    var pal = ACH_COLORS[diffKey] || ACH_COLORS.beginner;
+    var absX = Math.max(0.12, Math.abs(spinScaleX));
+
+    ctx.save();
+    ctx.translate(Math.round(cx), Math.round(cy));
+
+    // Spinning golden Zelda-style light rays behind the held achievement
+    if (glowAlpha > 0.02) {
+      ctx.save();
+      ctx.globalAlpha = glowAlpha * 0.55;
+      ctx.fillStyle = '#ffe066';
+      ctx.rotate(auraPhase * 1.4);
+      for (var ri = 0; ri < 8; ri++) {
+        ctx.rotate(Math.PI / 4);
+        ctx.fillRect(-2, -size * 0.95, 4, size * 0.42);
+      }
+      ctx.restore();
+    }
+
+    ctx.scale(absX, 1);
+    var half = Math.round(size / 2);
+    // Crisp framed badge behind the pixel icon
+    ctx.fillStyle = pal.bg;
+    ctx.fillRect(-half - 3, -half - 3, size + 6, size + 6);
+    ctx.strokeStyle = pal.border;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(-half - 3, -half - 3, size + 6, size + 6);
+
+    var px = size / 12;
+    for (var r = 0; r < grid.length; r++) {
+      var row = grid[r];
+      for (var c = 0; c < row.length; c++) {
+        var ch = row.charAt(c);
+        if (ch === '.') continue;
+        ctx.fillStyle = ch === 'x' ? '#1a1824' : pal.fill;
+        ctx.fillRect(-half + c * px, -half + r * px, Math.ceil(px), Math.ceil(px));
+      }
+    }
+    ctx.restore();
+  }
+
+  function stepAchievementSession(scale, sw, sh, dt) {
+    if (!achievementSession) return false;
+    var as = achievementSession;
+    as.timer += dt;
+    var spinDur = 1.45;
+    var totalDur = 3.5;
+
+    if (as.timer >= totalDur) {
+      achievementSession = null;
+      return false;
+    }
+
+    var floorY = getFloorY();
+    roamY = floorY;
+    var hop = as.timer < 0.25 ? -Math.sin((as.timer / 0.25) * Math.PI) * 8 : 0;
+    var waveSeq = sprites.ANIMATIONS.wave || sprites.ANIMATIONS.idle;
+    var riFrame = waveSeq[0];
+
+    drawDogs(roamX, roamY, scale, sw, false, dt, false);
+
+    // Draw Ri raising the achievement overhead
+    render.drawFrame(
+      desktopCtx,
+      riFrame,
+      roamX,
+      roamY + hop,
+      scale,
+      false,
+      1,
+      hasSpinnerHead() ? { startRow: 12, spinnerHead: true, spinnerPhase: auraPhase } : undefined
+    );
+
+    var item = as.item;
+    var isSpinning = as.timer < spinDur;
+    var riseP = Math.min(1, as.timer / 0.45);
+    var iconSize = Math.round(12 * Math.max(2.5, scale));
+    var iconCx = roamX + sw / 2;
+    var iconCy = roamY + hop - Math.round(16 * riseP + iconSize * 0.42);
+    var spinScaleX = isSpinning ? Math.cos(as.timer * 14) : 1;
+    var glowAlpha = Math.min(1, as.timer / 0.4);
+
+    drawAchievementIconCanvas(desktopCtx, item.iconKey, item.diffKey, iconCx, iconCy, iconSize, spinScaleX, glowAlpha);
+
+    // After the spin finishes, reveal the achievement label above the held icon
+    if (!isSpinning) {
+      var revealP = Math.min(1, (as.timer - spinDur) / 0.25);
+      var pal = ACH_COLORS[item.diffKey] || ACH_COLORS.beginner;
+      var label = item.name;
+      desktopCtx.save();
+      desktopCtx.globalAlpha = revealP;
+      desktopCtx.font = 'bold 12px ui-monospace, SFMono-Regular, Menlo, monospace';
+      var tw = Math.ceil(desktopCtx.measureText(label).width);
+      var bw = Math.max(120, tw + 20);
+      var bh = 36;
+      var bx = Math.round(Math.max(8, Math.min((root.innerWidth || 1024) - bw - 8, iconCx - bw / 2)));
+      var by = Math.round(Math.max(8, iconCy - iconSize * 0.65 - bh - 10));
+      desktopCtx.fillStyle = '#1f1b24';
+      desktopCtx.fillRect(bx, by, bw, bh);
+      desktopCtx.strokeStyle = pal.fill;
+      desktopCtx.lineWidth = 2;
+      desktopCtx.strokeRect(bx, by, bw, bh);
+      desktopCtx.textAlign = 'center';
+      desktopCtx.fillStyle = '#ffe066';
+      desktopCtx.font = 'bold 10px ui-monospace, SFMono-Regular, Menlo, monospace';
+      desktopCtx.fillText('ACHIEVEMENT UNLOCKED', bx + bw / 2, by + 13);
+      desktopCtx.fillStyle = '#ffffff';
+      desktopCtx.font = 'bold 12px ui-monospace, SFMono-Regular, Menlo, monospace';
+      desktopCtx.fillText(label, bx + bw / 2, by + 28);
+      desktopCtx.restore();
+    }
+
+    syncHitbox(roamX, roamY + hop, scale, true);
+    return true;
+  }
+
   function stepDesktop(dt) {
     if (!desktopCtx || !sprites || !render) return;
     clearDesktopCanvas();
@@ -1585,6 +1756,16 @@
       var floorY = getFloorY();
       roamX = Math.max(8, Math.min(vw - sw - 8, roamX));
       roamY = floorY;
+
+      if (achievementSession) {
+        if (stepAchievementSession(scale, sw, sh, dt)) return;
+      }
+
+      // Only start a queued achievement animation after all other mascot animations finish.
+      if (achievementQueue.length > 0 && !kissSession && !treatSession && !isFetchActive() && !isNuggetOpen()) {
+        achievementSession = { item: achievementQueue.shift(), timer: 0 };
+        if (stepAchievementSession(scale, sw, sh, dt)) return;
+      }
 
       if (kissSession) {
         if (stepKissSession(scale, sw, sh, dt)) return;
@@ -2379,6 +2560,7 @@
     triggerClimbNow: triggerClimbNow,
     startKaraoke: startKaraoke,
     startFetch: startFetch,
+    queueAchievement: queueAchievement,
     setSelected: setSelected,
     isSelected: isSelected
   });
