@@ -64,7 +64,7 @@
     'website-design': ['AI', 'UI', 'skill.md'],
     'general-design': ['AI', 'UI', 'skill.md'],
     'icon-design': ['AI', 'UI', 'skill.md'],
-    'nugget': ['Trivia', 'Reading'],
+    'nugget': ['Reading'],
     'paint': ['Design'],
     'pinball': ['Game'],
     'har-analyzer': ['Data Science', 'IT'],
