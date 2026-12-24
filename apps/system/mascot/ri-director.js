@@ -690,7 +690,7 @@
       var limbs = isB ? CLIMB_LIMBS_B : CLIMB_LIMBS_A;
       var jitterX = s === 0 ? 0 : Math.round((Math.random() - 0.5) * sw * 0.22);
       var sx = Math.max(0, Math.min(vw - sw, startX + jitterX));
-      var sy = Math.max(topY, Math.min(Math.max(0, vh - sh - 38), Math.round(startY - s * stepDy)));
+      var sy = Math.max(topY, Math.min(getFloorY(), Math.round(startY - s * stepDy)));
       var stepHoldIndices = [];
 
       for (var l = 0; l < limbs.length; l++) {
@@ -775,7 +775,19 @@
     var scale = render ? render.getScale() : 3;
     var sh = sprites ? sprites.HEIGHT * scale : 96;
     var vh = root.innerHeight || 768;
-    return Math.max(48, vh - sh - 38);
+    var bottomOffset = 38;
+    var dock = document.querySelector('.mobile-dock');
+    var dr = dock ? dock.getBoundingClientRect() : null;
+    if (dr && dr.height > 0 && dr.top > 0 && dr.top < vh) {
+      bottomOffset = Math.max(bottomOffset, Math.ceil(vh - dr.top) + 4);
+    } else {
+      var taskbar = document.getElementById('retro-taskbar');
+      var tr = taskbar ? taskbar.getBoundingClientRect() : null;
+      if (tr && tr.height > 0 && tr.top > 0 && tr.top < vh) {
+        bottomOffset = Math.max(bottomOffset, Math.ceil(vh - tr.top) + 2);
+      }
+    }
+    return Math.max(48, vh - sh - bottomOffset);
   }
 
   function pickRoamTarget() {
@@ -950,7 +962,7 @@
     var sh = sprites.HEIGHT * scale;
     var vw = root.innerWidth || 1024;
     var vh = root.innerHeight || 768;
-    var floorY = Math.max(48, vh - sh - 38);
+    var floorY = getFloorY();
 
     if (ragdollState.mode === 'drag') {
       var safeDt = Math.max(0.008, dt);
@@ -1801,7 +1813,7 @@
     var vwC = root.innerWidth || 1024;
     var vhC = root.innerHeight || 768;
     riX = Math.max(0, Math.min(vwC - sw, riX));
-    riY = Math.max(0, Math.min(Math.max(0, vhC - sh - 38), riY));
+    riY = Math.max(0, Math.min(getFloorY(), riY));
 
     // Smoothly interpolate pseudo-3D turn angle and depth
     drawDogs(riX, riY, scale, sw, true, dt);
