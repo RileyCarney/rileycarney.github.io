@@ -111,7 +111,7 @@ const manor = {
     // Top outer arch
     { type: 'arc', cx: 200, cy: 200, r: 184, start: -Math.PI, end: 0, side: 'inner' },
     // Outer side walls
-    { type: 'line', x1: 16, y1: 200, x2: 16, y2: 645 },
+    { type: 'line', x1: 16, y1: 200, x2: 16, y2: 670 },
     { type: 'line', x1: 384, y1: 200, x2: 384, y2: 750 },
     // Plunger lane divider & floor
     { type: 'line', x1: 348, y1: 215, x2: 348, y2: 750 },
@@ -119,8 +119,8 @@ const manor = {
     // One-way exit gate
     { type: 'line', x1: 348, y1: 215, x2: 384, y2: 202, oneWay: true, blockNormal: { x: -0.34, y: -0.94 } },
     // Lower aprons toward drain
-    { type: 'line', x1: 16, y1: 645, x2: 138, y2: 755 },
-    { type: 'line', x1: 348, y1: 645, x2: 226, y2: 755 },
+    { type: 'line', x1: 16, y1: 670, x2: 138, y2: 778 },
+    { type: 'line', x1: 348, y1: 670, x2: 226, y2: 778 },
     // Inlane guides feeding flippers
     { type: 'line', x1: 46, y1: 565, x2: 46, y2: 646 },
     { type: 'line', x1: 46, y1: 646, x2: 104, y2: 695 },
