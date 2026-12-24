@@ -77,15 +77,16 @@
     session.elapsed += dt;
     if (session.elapsed >= session.duration) return false;
 
-    // Spawn floating pixel music notes drifting up to the LEFT of Ri's head
+    // Spawn floating pixel music notes drifting up to the TOP and RIGHT of Ri
     session.noteTimer += dt;
-    if (session.noteTimer >= 0.30) {
+    if (session.noteTimer >= 0.28) {
       session.noteTimer = 0;
+      var goRight = Math.random() < 0.65;
       session.notes.push({
-        dx: -8 - Math.random() * 14,
+        dx: goRight ? (6 + Math.random() * 14) : ((Math.random() - 0.3) * 16),
         dy: -Math.random() * 6,
-        vx: -18 - Math.random() * 20,
-        vy: -34 - Math.random() * 22,
+        vx: goRight ? (16 + Math.random() * 24) : ((Math.random() - 0.2) * 18),
+        vy: -38 - Math.random() * 24,
         life: 0,
         maxLife: 1.35 + Math.random() * 0.45,
         color: NOTE_COLORS[Math.floor(Math.random() * NOTE_COLORS.length)],
@@ -307,10 +308,10 @@
 
   function drawMicrophoneAndNotes(ctx, session, scale, sw, sh, fade) {
     var s = Math.max(2, Math.round(scale || 3));
-    var beatBob = Math.abs(Math.sin(session.elapsed * 7.5)) * -4;
     var faceLeft = session.placeLeft;
-    var micX = Math.round(session.x + (faceLeft ? sw * 0.14 : sw * 0.78));
-    var micY = Math.round(session.y + sh * 0.34 + beatBob);
+    // Anchored steadily right inside Ri's extended gloved hand
+    var micX = Math.round(session.x + (faceLeft ? sw * 0.10 : sw * 0.80));
+    var micY = Math.round(session.y + sh * 0.44);
 
     ctx.save();
     ctx.globalAlpha = fade;
@@ -332,9 +333,9 @@
     ctx.fillStyle = '#f4f4f8';
     ctx.fillRect(micX, micY - s, s, s);
 
-    // Music notes floating specifically to the LEFT of Ri's head
-    var headLeftX = Math.round(session.x + sw * 0.12);
-    var headTopY = Math.round(session.y + sh * 0.16);
+    // Music notes floating to the TOP and RIGHT of Ri's head
+    var originX = Math.round(session.x + sw * 0.68);
+    var originY = Math.round(session.y + sh * 0.08);
     ctx.font = 'bold ' + Math.round(14 + s * 2) + 'px monospace';
     ctx.textAlign = 'center';
     for (var i = 0; i < session.notes.length; i++) {
@@ -342,7 +343,7 @@
       var a = Math.max(0, 1 - n.life / n.maxLife) * fade;
       ctx.globalAlpha = a;
       ctx.fillStyle = n.color;
-      ctx.fillText(n.glyph, headLeftX + n.dx, headTopY + n.dy);
+      ctx.fillText(n.glyph, originX + n.dx, originY + n.dy);
     }
 
     ctx.restore();
@@ -366,26 +367,23 @@
     drawSpotlight(ctx, session, vw, vh, sw, sh, fade);
     drawProjectorScreen(ctx, session, fade);
 
-    // Singing sway & mouth animation
-    var swayX = Math.sin(session.elapsed * 3.8) * 5;
-    var beatBob = Math.abs(Math.sin(session.elapsed * 7.5)) * -4;
+    // Gentle singing sway with steady hand holding mic & animated singing mouth
+    var swayX = Math.sin(session.elapsed * 2.4) * 3;
     var isBow = (session.duration - session.elapsed) < 1.2;
     var frame;
     if (sprites) {
       if (isBow) {
         frame = sprites.ANIMATIONS.bow[1] || sprites.ANIMATIONS.idle[0];
       } else {
-        var mouthOpen = Math.floor(session.elapsed * 6) % 2 === 0;
-        frame = mouthOpen
-          ? (sprites.ANIMATIONS.lookR[0] || sprites.ANIMATIONS.idle[0])
-          : (sprites.ANIMATIONS.waveFromWall[0] || sprites.ANIMATIONS.idle[0]);
+        var singSeq = sprites.ANIMATIONS.sing || [sprites.ANIMATIONS.idle[0]];
+        frame = singSeq[Math.floor(session.elapsed * 5.5) % singSeq.length];
       }
       if (renderer) {
         renderer.drawFrame(
           ctx,
           frame,
           session.x + swayX,
-          session.y + beatBob,
+          session.y,
           scale,
           session.placeLeft,
           fade
