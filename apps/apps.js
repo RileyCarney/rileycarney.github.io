@@ -182,6 +182,7 @@
     appSortMenu: document.getElementById('menu-app-sort'),
     contextMenu: document.getElementById('context-menu'),
     contextActionActivity: document.getElementById('context-action-activity'),
+    contextActionTidy: document.getElementById('context-action-tidy'),
     contextActionCloseAll: document.getElementById('context-action-close-all'),
     contextActionOpen: document.getElementById('context-action-open'),
     contextActionRename: document.getElementById('context-action-rename'),
@@ -16173,6 +16174,7 @@
           const iconHidden = hasApp && isDesktopIconHidden(candidateSlug);
 
           if (dom.contextActionActivity) dom.contextActionActivity.hidden = true;
+          if (dom.contextActionTidy) dom.contextActionTidy.hidden = true;
           if (dom.contextActionCloseAll) dom.contextActionCloseAll.hidden = true;
           if (dom.contextActionOpen) dom.contextActionOpen.hidden = !hasApp;
           if (dom.contextActionRename) dom.contextActionRename.hidden = true;
@@ -16190,10 +16192,14 @@
           contextTargetSlug = null;
           contextTargetEl = null;
           if (dom.contextActionActivity) dom.contextActionActivity.hidden = false;
+          const hasOpenWindows = openAppWindows.size > 0 ||
+            Boolean(dom.winFrame && !dom.winFrame.classList.contains('is-closed')) ||
+            Boolean(dom.palettePanel && !dom.palettePanel.hidden);
+          if (dom.contextActionTidy) {
+            dom.contextActionTidy.hidden = false;
+            dom.contextActionTidy.disabled = !hasOpenWindows;
+          }
           if (dom.contextActionCloseAll) {
-            const hasOpenWindows = openAppWindows.size > 0 ||
-              Boolean(dom.winFrame && !dom.winFrame.classList.contains('is-closed')) ||
-              Boolean(dom.palettePanel && !dom.palettePanel.hidden);
             dom.contextActionCloseAll.hidden = false;
             dom.contextActionCloseAll.disabled = !hasOpenWindows;
           }
@@ -16211,6 +16217,7 @@
           if (sortTrigger) sortTrigger.setAttribute('aria-expanded', 'false');
         } else {
           if (dom.contextActionActivity) dom.contextActionActivity.hidden = true;
+          if (dom.contextActionTidy) dom.contextActionTidy.hidden = true;
           if (dom.contextActionCloseAll) dom.contextActionCloseAll.hidden = true;
           if (dom.contextSortWrap) dom.contextSortWrap.hidden = false;
           const appEl = e.target && e.target.closest
@@ -16266,6 +16273,16 @@
           e.stopPropagation();
           closeAllMenus();
           openActivityMonitorWindow(dom.taskbarWindows);
+          return;
+        }
+
+        const tidyBtn = e.target.closest('#context-action-tidy');
+        if (tidyBtn && !tidyBtn.disabled) {
+          e.stopPropagation();
+          closeAllMenus();
+          if (window.RCRiBridge && typeof window.RCRiBridge.tileWindows === 'function') {
+            window.RCRiBridge.tileWindows();
+          }
           return;
         }
 

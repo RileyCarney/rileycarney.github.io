@@ -113,11 +113,6 @@
       }
     }));
 
-    list.appendChild(makeMenuBtn('Tidy windows', function () {
-      if (root.RCRiBridge) root.RCRiBridge.tileWindows();
-      close();
-    }));
-
     panel.appendChild(list);
     document.body.appendChild(panel);
 
