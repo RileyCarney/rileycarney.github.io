@@ -687,7 +687,7 @@
   });
 
   updatePrompt();
-  printLine('carn.si Shell [Version 1.0] — Unix + Windows CMD + Batch + Bash (type "help" for commands).', 'is-ok');
+  printLine('Shell - just type "help" for commands', 'is-ok');
   lastOutputSnapshot = { command: null, lines: extractOutputLines(0) };
   termInput.focus();
 
