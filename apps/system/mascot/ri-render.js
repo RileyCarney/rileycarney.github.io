@@ -53,24 +53,144 @@
     ctx.restore();
   }
 
+  /* Pixel-art bouldering hold silhouettes (each row uses:
+     'b' = base colour, 'h' = highlight, 's' = shadow, 'o' = bolt hole, '.' = empty). */
+  var HOLD_SHAPES = {
+    jug: [
+      '...hhhhh...',
+      '..hbbbbbh..',
+      '.hbbobbbbs.',
+      '.bbbbbbbbs.',
+      '..ssbbsss..',
+      '...sssss...'
+    ],
+    crimp: [
+      '..hhhhhhh..',
+      '.hbbobbbbs.',
+      '..sssssss..'
+    ],
+    sloper: [
+      '...hhhhh...',
+      '..hhhhbbh..',
+      '.hbbbbbbbs.',
+      '.hbbbobbbb.',
+      'bbbbbbbbsss',
+      '.sssssssss.'
+    ],
+    pinch: [
+      '..hhh..',
+      '.hbbbs.',
+      '.hbobs.',
+      '.hbbbs.',
+      '.hbbbs.',
+      '..sss..'
+    ],
+    pocket: [
+      '..hhhhhh..',
+      '.hbbbbbbh.',
+      '.hbsoobsb.',
+      '.hbbbbbbs.',
+      '..ssssss..'
+    ],
+    volume: [
+      '.....h.....',
+      '....hhh....',
+      '...hbbbs...',
+      '..hbbobbs..',
+      '.hbbbbbbs..',
+      'hbbbbbbbss.',
+      '.ssssssss..'
+    ]
+  };
+
   function drawHold(ctx, hold, scale) {
-    if (!ctx || !hold || !sprites) return;
-    var s = Math.max(1, Math.round(scale || getScale()));
+    if (!ctx || !hold) return;
+    var s = Math.max(2, Math.round(scale || getScale()));
     var alpha = typeof hold.alpha === 'number' ? hold.alpha : 1;
     if (alpha <= 0.01) return;
-    var colors = sprites.ROCK_PALETTE;
-    var x = Math.round(hold.x);
-    var y = Math.round(hold.y);
-    var r = Math.max(2, Math.round(hold.size || 3)) * s;
+
+    var climbMod = root.RCRiClimb;
+    var colorList = (climbMod && climbMod.HOLD_COLORS) || [
+      { base: '#e04f5f', hi: '#ff8a96', sh: '#9b2335' }
+    ];
+    var c = colorList[Math.abs(hold.colorIdx || 0) % colorList.length];
+    var shape = HOLD_SHAPES[hold.type] || HOLD_SHAPES.jug;
+    var w = shape[0].length;
+    var h = shape.length;
+    var ox = Math.round(hold.x - (w * s) / 2);
+    var oy = Math.round(hold.y - (h * s) / 2);
 
     ctx.save();
     ctx.globalAlpha = alpha;
-    ctx.fillStyle = colors[2];
-    ctx.fillRect(x - r, y - Math.floor(r * 0.5), r * 2, r);
-    ctx.fillStyle = colors[0];
-    ctx.fillRect(x - r + s, y - Math.floor(r * 0.5), r * 2 - s * 2, r - s);
-    ctx.fillStyle = colors[1];
-    ctx.fillRect(x - r + s, y - Math.floor(r * 0.5), r - s, s);
+    if (hold.flip) {
+      ctx.translate(ox + w * s, oy);
+      ctx.scale(-1, 1);
+      ox = 0;
+      oy = 0;
+    }
+
+    // Subtle wall contact shadow
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
+    for (var r0 = 0; r0 < h; r0++) {
+      var line0 = shape[r0];
+      for (var c0 = 0; c0 < w; c0++) {
+        if (line0.charAt(c0) !== '.') {
+          ctx.fillRect(ox + c0 * s + Math.max(1, Math.floor(s * 0.5)), oy + r0 * s + Math.max(1, Math.floor(s * 0.6)), s, s);
+        }
+      }
+    }
+
+    for (var row = 0; row < h; row++) {
+      var line = shape[row];
+      for (var col = 0; col < w; col++) {
+        var ch = line.charAt(col);
+        if (ch === '.') continue;
+        if (ch === 'h') ctx.fillStyle = c.hi;
+        else if (ch === 's') ctx.fillStyle = c.sh;
+        else if (ch === 'o') ctx.fillStyle = '#1f1b29';
+        else ctx.fillStyle = c.base;
+        ctx.fillRect(ox + col * s, oy + row * s, s, s);
+      }
+    }
+    ctx.restore();
+  }
+
+  /**
+   * Draw a subtle animated hexagon halo & pulsing vertices around Ri's head,
+   * echoing the geometric hexagon animation on the site.
+   */
+  function drawHexAura(ctx, x, y, scale, phase) {
+    if (!ctx || !sprites) return;
+    var s = Math.max(1, Math.round(scale || getScale()));
+    var cx = Math.round(x + (sprites.WIDTH * s) / 2);
+    var cy = Math.round(y + 6.5 * s);
+    var pulse = 1 + 0.08 * Math.sin(phase * 3.2);
+    var rad = 9.5 * s * pulse;
+
+    ctx.save();
+    ctx.strokeStyle = 'rgba(138, 92, 196, ' + (0.28 + 0.16 * Math.sin(phase * 2.4)).toFixed(2) + ')';
+    ctx.lineWidth = Math.max(1, Math.floor(s * 0.5));
+    ctx.beginPath();
+    for (var i = 0; i < 6; i++) {
+      var ang = (Math.PI / 3) * i + Math.sin(phase * 0.8) * 0.06;
+      var px = cx + Math.cos(ang) * rad;
+      var py = cy + Math.sin(ang) * rad;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.stroke();
+
+    // Glowing corner pixels traveling around the hexagon
+    var activeV = Math.floor((phase * 2.5) % 6);
+    for (var v = 0; v < 6; v++) {
+      var va = (Math.PI / 3) * v + Math.sin(phase * 0.8) * 0.06;
+      var vx = Math.round(cx + Math.cos(va) * rad);
+      var vy = Math.round(cy + Math.sin(va) * rad);
+      ctx.fillStyle = (v === activeV) ? 'rgba(210, 180, 255, 0.9)' : 'rgba(138, 92, 196, 0.55)';
+      var dot = (v === activeV) ? s : Math.max(1, Math.floor(s * 0.7));
+      ctx.fillRect(vx - Math.floor(dot / 2), vy - Math.floor(dot / 2), dot, dot);
+    }
     ctx.restore();
   }
 
@@ -132,6 +252,7 @@
     getScale: getScale,
     drawFrame: drawFrame,
     drawHold: drawHold,
+    drawHexAura: drawHexAura,
     startLoop: startLoop,
     stopLoop: stopLoop
   });

@@ -17,6 +17,18 @@
     often: { minMs: 15000, maxMs: 45000 }
   });
 
+  var HOLD_TYPES = Object.freeze(['jug', 'crimp', 'sloper', 'pinch', 'pocket', 'volume']);
+
+  var HOLD_COLORS = Object.freeze([
+    { base: '#e04f5f', hi: '#ff8a96', sh: '#9b2335' }, // coral red
+    { base: '#2bb3a3', hi: '#6de0d2', sh: '#176e64' }, // teal
+    { base: '#f0b429', hi: '#ffe07d', sh: '#a67408' }, // amber yellow
+    { base: '#3b82f6', hi: '#8bb6ff', sh: '#1e4ea8' }, // gym blue
+    { base: '#7cc43f', hi: '#b5ed7e', sh: '#467a1a' }, // lime green
+    { base: '#d946a8', hi: '#f795d5', sh: '#8c1f67' }, // magenta
+    { base: '#f2742c', hi: '#ffb07d', sh: '#a34008' }  // orange
+  ]);
+
   function clamp(v, lo, hi) {
     return Math.max(lo, Math.min(hi, v));
   }
@@ -60,6 +72,9 @@
         x: x,
         y: y,
         size: 2 + Math.floor(rng() * 2),
+        type: HOLD_TYPES[Math.floor(rng() * HOLD_TYPES.length)],
+        colorIdx: Math.floor(rng() * HOLD_COLORS.length),
+        flip: rng() < 0.5,
         alpha: 0
       });
     }
@@ -212,6 +227,8 @@
     COOLDOWN_MS: COOLDOWN_MS,
     WATCHDOG_MS: WATCHDOG_MS,
     SHOW_MODES: SHOW_MODES,
+    HOLD_TYPES: HOLD_TYPES,
+    HOLD_COLORS: HOLD_COLORS,
     generateRoute: generateRoute,
     pickClimbEvent: pickClimbEvent,
     nextDelayMs: nextDelayMs,
