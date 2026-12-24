@@ -254,11 +254,11 @@ test('Ri dogs: sprites match dimensions/palette, follow Ri, interact, and bark w
   assert.equal(state.dogs.length, 2);
   assert.deepEqual(state.dogs.map((d) => d.id), ['black', 'golden']);
 
-  // Initialize and follow Ri across the floor
-  RiDogs.step(state, { x: 200, y: 500, floorY: 500, sw: 72, vw: 1024, scale: 3, isClimbing: false }, 0.05);
+  // Initialize and follow Ri across the floor (rng=0.8 selects visiting Ri)
+  RiDogs.step(state, { x: 200, y: 500, floorY: 500, sw: 72, vw: 1024, scale: 3, isClimbing: false, canFetch: false }, 0.05, { rng: () => 0.8 });
   const startXs = state.dogs.map((d) => d.x);
   for (let i = 0; i < 60; i++) {
-    RiDogs.step(state, { x: 650, y: 500, floorY: 500, sw: 72, vw: 1024, scale: 3, isClimbing: false }, 0.1, { rng: () => 0.1 });
+    RiDogs.step(state, { x: 650, y: 500, floorY: 500, sw: 72, vw: 1024, scale: 3, isClimbing: false, canFetch: false }, 0.1, { rng: () => 0.8 });
   }
   state.dogs.forEach((d, idx) => {
     assert.ok(d.x > startXs[idx], `${d.id} should follow Ri to the right`);

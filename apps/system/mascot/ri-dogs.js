@@ -395,12 +395,68 @@
     };
   }
 
+  var TOY_COLORS = [
+    { base: '#d9e036', hi: '#f7ff9c', sh: '#8f9619' }, // tennis ball
+    { base: '#e04f5f', hi: '#ff96a1', sh: '#942433' }, // red ball
+    { base: '#4ea8de', hi: '#a3dafc', sh: '#26618a' }  // blue ball
+  ];
+
   function createState() {
     return {
       dogs: [
         makeDog('black', -1, 56, 78, 3.2),
         makeDog('golden', 1, 68, 54, 5.4)
-      ]
+      ],
+      fetch: null,
+      fetchCooldown: 14 + Math.random() * 14
+    };
+  }
+
+  function pickThrowDir(ri, rng) {
+    var riCenterX = ri.x + (ri.sw || 72) / 2;
+    var vw = ri.vw || 1024;
+    var leftRoom = riCenterX - 60;
+    var rightRoom = vw - riCenterX - 60;
+    if (leftRoom < 140) return 1;
+    if (rightRoom < 140) return -1;
+    return rng() < 0.5 ? -1 : 1;
+  }
+
+  function startFetchSession(state, ri, rng) {
+    if (!state || !ri) return false;
+    var r = typeof rng === 'function' ? rng : Math.random;
+    var throws = 2 + Math.floor(r() * 3); // 2 to 4 tosses in a row
+    var toyColor = TOY_COLORS[Math.floor(r() * TOY_COLORS.length)];
+    var throwDir = pickThrowDir(ri, r);
+    state.fetch = {
+      active: true,
+      phase: 'windup',
+      throwsLeft: throws,
+      phaseTimer: 0.5,
+      throwDir: throwDir,
+      toyColor: toyColor,
+      toyX: ri.x + (ri.sw || 72) / 2,
+      toyY: (ri.floorY || 0) + 40,
+      toyVx: 0,
+      toyVy: 0,
+      toyBounces: 0,
+      catcherId: null
+    };
+    return true;
+  }
+
+  function cancelFetch(state) {
+    if (!state) return;
+    state.fetch = null;
+  }
+
+  function getFetchRiHint(state) {
+    if (!state || !state.fetch) return null;
+    var f = state.fetch;
+    return {
+      active: true,
+      phase: f.phase,
+      facingLeft: f.throwDir < 0
     };
   }
 
@@ -451,6 +507,170 @@
     return Math.max(minX, Math.min(maxX, Math.round(nearRi)));
   }
 
+  function stepFetch(state, ri, dt, rng) {
+    var f = state.fetch;
+    if (!f) return false;
+    var baseScale = Math.max(1, Math.round(ri.scale || 3));
+    var vw = ri.vw || 1024;
+    var riCenterX = ri.x + (ri.sw || 72) / 2;
+    var floorY = (ri.floorY || 0) + 32 * baseScale;
+    var handX = f.throwDir < 0 ? ri.x + 10 : ri.x + (ri.sw || 72) - 10;
+    var handY = (ri.floorY || 0) + 14 * baseScale;
+
+    if (f.phase === 'windup') {
+      f.toyX = handX;
+      f.toyY = handY - Math.sin((0.5 - f.phaseTimer) * 6) * 6;
+      f.phaseTimer -= dt;
+      // Dogs eagerly line up near Ri facing the throw direction
+      for (var w = 0; w < state.dogs.length; w++) {
+        var wd = state.dogs[w];
+        var ws = getDogScale(wd, baseScale);
+        var ww = WIDTH * ws;
+        var wTarget = Math.max(8, Math.min(vw - ww - 8, riCenterX + f.throwDir * (38 + w * 28) - ww / 2));
+        var wDx = wTarget - wd.x;
+        var wSpeed = wd.baseSpeed * 1.4;
+        if (Math.abs(wDx) > wSpeed * dt + 2) {
+          wd.x += (wDx > 0 ? 1 : -1) * wSpeed * dt;
+        }
+        wd.y = getDogY(ri.floorY || 0, baseScale, ws, 32);
+        wd.facingLeft = f.throwDir < 0;
+        wd.action = 'hop';
+        wd.hopY = Math.abs(Math.sin(wd.animPhase * 15)) * -6;
+      }
+      if (f.phaseTimer <= 0) {
+        f.phase = 'thrown';
+        f.catcherId = null;
+        f.toyBounces = 0;
+        var maxDist = f.throwDir < 0 ? Math.max(140, riCenterX - 50) : Math.max(140, vw - riCenterX - 50);
+        var desiredDist = Math.min(maxDist, 180 + rng() * Math.max(120, maxDist * 0.65));
+        f.toyVx = f.throwDir * (desiredDist / 0.85);
+        f.toyVy = -(360 + rng() * 110);
+      }
+      return true;
+    }
+
+    if (f.phase === 'thrown') {
+      // Parabolic flight & bouncing on the floor
+      f.toyVy += 920 * dt;
+      f.toyX += f.toyVx * dt;
+      f.toyY += f.toyVy * dt;
+      var ballFloor = floorY - 3 * baseScale;
+      if (f.toyX < 18) { f.toyX = 18; f.toyVx = Math.abs(f.toyVx) * 0.5; }
+      if (f.toyX > vw - 18) { f.toyX = vw - 18; f.toyVx = -Math.abs(f.toyVx) * 0.5; }
+      if (f.toyY >= ballFloor) {
+        f.toyY = ballFloor;
+        if (f.toyBounces < 2 && Math.abs(f.toyVy) > 90) {
+          f.toyBounces += 1;
+          f.toyVy = -Math.abs(f.toyVy) * 0.45;
+          f.toyVx *= 0.68;
+        } else {
+          f.toyVy = 0;
+          f.toyVx *= Math.max(0, 1 - dt * 5);
+        }
+      }
+
+      // Both dogs race after the toy
+      for (var c = 0; c < state.dogs.length; c++) {
+        var cd = state.dogs[c];
+        var cs = getDogScale(cd, baseScale);
+        var cw = WIDTH * cs;
+        var cdCenter = cd.x + cw / 2;
+        var cdTarget = Math.max(8, Math.min(vw - cw - 8, f.toyX - cw / 2));
+        var cDx = cdTarget - cd.x;
+        var chaseBoost = cd.id === 'black' ? 2.05 : 2.25;
+        var cSpeed = cd.baseSpeed * chaseBoost;
+        if (Math.abs(cDx) > cSpeed * dt + 2) {
+          cd.x += (cDx > 0 ? 1 : -1) * cSpeed * dt;
+          cd.facingLeft = cDx < 0;
+        } else {
+          cd.x = cdTarget;
+        }
+        cd.y = getDogY(ri.floorY || 0, baseScale, cs, 32);
+        cd.action = 'zoomie';
+        cd.hopY = Math.abs(Math.sin(cd.animPhase * 17)) * -4;
+
+        var snoutX = cd.facingLeft ? cd.x + 2 * cs : cd.x + cw - 2 * cs;
+        if (!f.catcherId && Math.abs(f.toyY - ballFloor) < 28 && (Math.abs(snoutX - f.toyX) < 20 || Math.abs(cdCenter - f.toyX) < 22)) {
+          f.catcherId = cd.id;
+          f.phase = 'returning';
+          triggerBark(cd, 0.55);
+          break;
+        }
+      }
+      return true;
+    }
+
+    if (f.phase === 'returning') {
+      var winnerArrived = false;
+      for (var r = 0; r < state.dogs.length; r++) {
+        var rd = state.dogs[r];
+        var rs = getDogScale(rd, baseScale);
+        var rw = WIDTH * rs;
+        var isWinner = rd.id === f.catcherId;
+        var rTarget = Math.max(
+          8,
+          Math.min(vw - rw - 8, riCenterX + f.throwDir * (isWinner ? 34 : 74) - rw / 2)
+        );
+        var rDx = rTarget - rd.x;
+        var rSpeed = rd.baseSpeed * (isWinner ? 1.55 : 1.45);
+        if (Math.abs(rDx) > rSpeed * dt + 2) {
+          rd.x += (rDx > 0 ? 1 : -1) * rSpeed * dt;
+          rd.facingLeft = rDx < 0;
+          rd.hopY = Math.abs(Math.sin(rd.animPhase * 13)) * -3;
+        } else {
+          rd.x = rTarget;
+          rd.facingLeft = (rd.x + rw / 2) > riCenterX;
+          rd.hopY = 0;
+          if (isWinner) winnerArrived = true;
+        }
+        rd.y = getDogY(ri.floorY || 0, baseScale, rs, 32);
+        rd.action = isWinner ? 'zoomie' : 'follow';
+        if (isWinner) {
+          f.toyX = rd.facingLeft ? rd.x + 1.5 * rs : rd.x + rw - 1.5 * rs;
+          f.toyY = rd.y + rd.hopY + 5 * rs;
+        }
+      }
+      if (winnerArrived) {
+        f.phase = 'celebrate';
+        f.phaseTimer = 0.55;
+        f.toyX = riCenterX + f.throwDir * 24;
+        f.toyY = floorY - 3 * baseScale;
+      }
+      return true;
+    }
+
+    if (f.phase === 'celebrate') {
+      f.phaseTimer -= dt;
+      for (var k = 0; k < state.dogs.length; k++) {
+        var kd = state.dogs[k];
+        var ks = getDogScale(kd, baseScale);
+        kd.y = getDogY(ri.floorY || 0, baseScale, ks, 32);
+        kd.facingLeft = (kd.x + (WIDTH * ks) / 2) > riCenterX;
+        kd.action = 'hop';
+        kd.hopY = Math.abs(Math.sin(kd.animPhase * 14)) * -6;
+      }
+      if (f.phaseTimer <= 0) {
+        f.throwsLeft -= 1;
+        if (f.throwsLeft > 0) {
+          f.throwDir = pickThrowDir(ri, rng);
+          f.phase = 'windup';
+          f.phaseTimer = 0.45;
+          f.catcherId = null;
+        } else {
+          state.fetch = null;
+          state.fetchCooldown = 20 + rng() * 20;
+          for (var e = 0; e < state.dogs.length; e++) {
+            state.dogs[e].action = 'follow';
+            state.dogs[e].hopY = 0;
+            state.dogs[e].roamTargetX = pickFloorTarget(state.dogs[e], riCenterX, WIDTH * getDogScale(state.dogs[e], baseScale), vw, rng);
+          }
+        }
+      }
+      return true;
+    }
+    return false;
+  }
+
   function step(state, ri, dt, opts) {
     if (!state || !state.dogs || !ri) return;
     var o = opts || {};
@@ -460,12 +680,34 @@
     var riCenterX = ri.x + (ri.sw || 72) / 2;
     var isClimbing = Boolean(ri.isClimbing);
 
+    var anyDropping = false;
+    for (var p = 0; p < state.dogs.length; p++) {
+      var pd = state.dogs[p];
+      pd.animPhase += dt;
+      if (pd.barkTimer > 0) pd.barkTimer = Math.max(0, pd.barkTimer - dt);
+      if (pd.drop) anyDropping = true;
+    }
+
+    if (isClimbing || ri.canFetch === false) {
+      state.fetch = null;
+    } else if (!anyDropping) {
+      if (state.fetch) {
+        stepFetch(state, ri, dt, rng);
+        return;
+      }
+      state.fetchCooldown -= dt;
+      if (state.fetchCooldown <= 0) {
+        startFetchSession(state, ri, rng);
+        stepFetch(state, ri, dt, rng);
+        return;
+      }
+    }
+
     for (var i = 0; i < state.dogs.length; i++) {
       var dog = state.dogs[i];
       var dogScale = getDogScale(dog, baseScale);
       var dogW = WIDTH * dogScale;
       var baseDogY = getDogY(ri.floorY || 0, baseScale, dogScale, 32);
-      dog.animPhase += dt;
 
       if (!dog.initialized) {
         dog.x = Math.max(8, Math.min(vw - dogW - 8, riCenterX + dog.preferredSide * dog.offsetDist - dogW / 2));
@@ -508,10 +750,6 @@
       }
 
       dog.y = baseDogY;
-
-      if (dog.barkTimer > 0) {
-        dog.barkTimer = Math.max(0, dog.barkTimer - dt);
-      }
 
       if (isClimbing) {
         // Hurry directly beneath Ri and bark up at him from below
@@ -722,6 +960,28 @@
         drawBarkLines(ctx, snoutX, snoutY, s, dog.facingLeft, isClimbing, dog.barkTimer / 0.78);
       }
     }
+
+    if (state.fetch) {
+      drawToy(ctx, state.fetch.toyX, state.fetch.toyY, baseScale, state.fetch.toyColor);
+    }
+  }
+
+  function drawToy(ctx, x, y, scale, col) {
+    var s = Math.max(2, Math.round(scale || 3));
+    var c = col || TOY_COLORS[0];
+    var ox = Math.round(x - 2.5 * s);
+    var oy = Math.round(y - 2.5 * s);
+    ctx.save();
+    ctx.fillStyle = '#1f1b29';
+    ctx.fillRect(ox + s, oy, 3 * s, 5 * s);
+    ctx.fillRect(ox, oy + s, 5 * s, 3 * s);
+    ctx.fillStyle = c.base;
+    ctx.fillRect(ox + s, oy + s, 3 * s, 3 * s);
+    ctx.fillStyle = c.hi;
+    ctx.fillRect(ox + s, oy + s, s, s);
+    ctx.fillStyle = c.sh;
+    ctx.fillRect(ox + 3 * s, oy + 3 * s, s, s);
+    ctx.restore();
   }
 
   function createLoginState() {
@@ -773,6 +1033,9 @@
     createState: createState,
     createLoginState: createLoginState,
     startEntryDrop: startEntryDrop,
+    startFetchSession: startFetchSession,
+    cancelFetch: cancelFetch,
+    getFetchRiHint: getFetchRiHint,
     step: step,
     stepLogin: stepLogin,
     draw: draw
