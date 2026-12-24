@@ -642,6 +642,46 @@
     }
   }
 
+  function createLoginState() {
+    var black = makeDog('black', 1, 0, 72, 999);
+    var golden = makeDog('golden', -1, 0, 56, 999);
+    black.dir = 1;
+    golden.dir = -1;
+    return { dogs: [black, golden] };
+  }
+
+  function stepLogin(state, width, baseScale, dt) {
+    if (!state || !state.dogs) return;
+    var s0 = Math.max(1, Math.round(baseScale || 1));
+    var w = Math.max(40, width || 300);
+    var maxH = HEIGHT * s0 * SIZE_MULT.golden;
+    for (var i = 0; i < state.dogs.length; i++) {
+      var dog = state.dogs[i];
+      var s = getDogScale(dog, s0);
+      var dogW = WIDTH * s;
+      var maxX = Math.max(0, w - dogW - 4);
+      var minX = 4;
+      dog.animPhase += dt;
+      if (!dog.initialized) {
+        dog.x = dog.id === 'black' ? minX + 6 : Math.max(minX, maxX - 6);
+        dog.facingLeft = dog.dir < 0;
+        dog.initialized = true;
+      }
+      dog.y = maxH - HEIGHT * s;
+      dog.x += dog.dir * dog.baseSpeed * dt;
+      if (dog.x <= minX) {
+        dog.x = minX;
+        dog.dir = 1;
+      } else if (dog.x >= maxX) {
+        dog.x = maxX;
+        dog.dir = -1;
+      }
+      dog.facingLeft = dog.dir < 0;
+      dog.action = 'zoomie';
+      dog.hopY = dt > 0 ? Math.abs(Math.sin(dog.animPhase * 13)) * -2 : 0;
+    }
+  }
+
   var RiDogs = Object.freeze({
     WIDTH: WIDTH,
     HEIGHT: HEIGHT,
@@ -649,7 +689,9 @@
     PALETTES: PALETTES,
     SPRITES: SPRITES,
     createState: createState,
+    createLoginState: createLoginState,
     step: step,
+    stepLogin: stepLogin,
     draw: draw
   });
 

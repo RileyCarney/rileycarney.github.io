@@ -109,6 +109,9 @@
   // Login cameo state
   var loginCanvas = null;
   var loginCtx = null;
+  var loginDogsCanvas = null;
+  var loginDogsCtx = null;
+  var loginDogsState = null;
   var loginBubble = null;
   var pendingEntryDrop = null;
   var loginAnim = 'peek';
@@ -1287,6 +1290,22 @@
         if (loginBubble.style.left !== bLeftPx) loginBubble.style.left = bLeftPx;
         if (loginBubble.style.top !== bTopPx) loginBubble.style.top = bTopPx;
       }
+      if (loginDogsCanvas) {
+        // Stop right at Ri's left side so the dogs use him as their right boundary and turn around
+        var riEdgeX = parseInt(leftPx, 10) + Math.round(5 * scale);
+        var dw = Math.max(40, Math.round(riEdgeX - (r.left + 4)));
+        var dh = 22;
+        if (loginDogsCanvas.width !== dw || loginDogsCanvas.height !== dh) {
+          loginDogsCanvas.width = dw;
+          loginDogsCanvas.height = dh;
+          loginDogsCanvas.style.width = dw + 'px';
+          loginDogsCanvas.style.height = dh + 'px';
+        }
+        var dLeftPx = Math.round(r.left + 4) + 'px';
+        var dTopPx = Math.round(Math.max(0, r.top - dh + 3)) + 'px';
+        if (loginDogsCanvas.style.left !== dLeftPx) loginDogsCanvas.style.left = dLeftPx;
+        if (loginDogsCanvas.style.top !== dTopPx) loginDogsCanvas.style.top = dTopPx;
+      }
     } else {
       loginCanvas.style.right = '24px';
       loginCanvas.style.bottom = '24px';
@@ -1360,6 +1379,12 @@
     } else {
       render.drawFrame(loginCtx, frame, 0, 0, render.getScale(), false, 1);
     }
+
+    if (loginDogsCanvas && loginDogsCtx && loginDogsState && dogsMod && typeof dogsMod.stepLogin === 'function') {
+      loginDogsCtx.clearRect(0, 0, loginDogsCanvas.width, loginDogsCanvas.height);
+      dogsMod.stepLogin(loginDogsState, loginDogsCanvas.width, 1, reduced ? 0 : dt);
+      dogsMod.draw(loginDogsCtx, loginDogsState, 1, { isClimbing: false });
+    }
   }
 
   function mountLoginCameo() {
@@ -1370,6 +1395,17 @@
     loginCanvas.setAttribute('aria-hidden', 'true');
     document.body.appendChild(loginCanvas);
     loginCtx = loginCanvas.getContext('2d');
+
+    if (dogsMod && typeof dogsMod.createLoginState === 'function') {
+      loginDogsCanvas = document.createElement('canvas');
+      loginDogsCanvas.id = 'ri-login-dogs-canvas';
+      loginDogsCanvas.className = 'ri-login-canvas';
+      loginDogsCanvas.setAttribute('aria-hidden', 'true');
+      // Place behind Ri so he sits cleanly in front on the top-right edge
+      document.body.insertBefore(loginDogsCanvas, loginCanvas);
+      loginDogsCtx = loginDogsCanvas.getContext('2d');
+      loginDogsState = dogsMod.createLoginState();
+    }
 
     loginBubble = document.createElement('div');
     loginBubble.id = 'ri-login-bubble';
@@ -1466,6 +1502,12 @@
     loginCanvas.remove();
     loginCanvas = null;
     loginCtx = null;
+    if (loginDogsCanvas) {
+      loginDogsCanvas.remove();
+      loginDogsCanvas = null;
+      loginDogsCtx = null;
+      loginDogsState = null;
+    }
     if (loginBubble) {
       loginBubble.remove();
       loginBubble = null;

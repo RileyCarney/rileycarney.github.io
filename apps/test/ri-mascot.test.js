@@ -288,4 +288,17 @@ test('Ri dogs: sprites match dimensions/palette, follow Ri, interact, and bark w
     assert.ok(d.barkTimer > 0 || d.barkCooldown > 0, `${d.id} should cycle bark sound lines`);
     assert.ok(Math.abs((d.x + dogW / 2) - riCenter) < 90, `${d.id} should gather beneath Ri while climbing`);
   }
+
+  // Login screen mini dogs run back and forth within bounds
+  const loginState = RiDogs.createLoginState();
+  RiDogs.stepLogin(loginState, 220, 1, 0.05);
+  const dirs = new Set();
+  for (let i = 0; i < 120; i++) {
+    RiDogs.stepLogin(loginState, 220, 1, 0.05);
+    for (const d of loginState.dogs) {
+      assert.ok(d.x >= 0 && d.x <= 220, `login ${d.id} x out of bounds: ${d.x}`);
+      dirs.add(d.dir);
+    }
+  }
+  assert.ok(dirs.has(1) && dirs.has(-1), 'login dogs should reverse direction across the strip');
 });
