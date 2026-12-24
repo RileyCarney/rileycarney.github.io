@@ -1,205 +1,251 @@
-# Implementation Plan: Vault v4 — Hybrid Key Combining, WASM Argon2id, ML-KEM-768
+# Implementation Plan: "Ri" — Pixel Mascot & Helper
+
+> This replaces the earlier Vault v4 plan in this file. It is still in git history (`git show HEAD:implementationplan.md`).
+> Scope of this document: planning only. No code is written as part of it.
 
 ## 1. Goals
 
-1. Derive the AES-256-GCM key from **both** the Argon2id output and the ML-KEM shared secret via a domain-separated KDF (HKDF-SHA256), bound to ciphertext, salt, and parameter metadata. No raw XOR or concatenation-as-key.
-2. Run Argon2id via WebAssembly (SIMD when available) so defender cost is closer to attacker cost. Keep the pure-JS implementation as a fallback.
-3. Upgrade ML-KEM-512 → ML-KEM-768.
-4. Store `m`, `t`, `p`, `v`, salt length, KEM name, and KDF labels explicitly in every vault header so decryption is deterministic across environments.
+1. A pixel-art character named **Ri**: a **fixed-colour purple hexagon head** on a pixel body in a **tuxedo with a bowtie**.
+2. **Desktop (`/apps/`), logged in or guest:** Ri appears at random intervals and **rock-climbs the background**, then leaves.
+3. **Login / boot screen:** Ri plays idle and reactive animations.
+4. **Helper:** the user can click Ri, ask for things, and Ri **operates the apps** in this project. **Calendar is the top priority**, then all the other apps.
 
-Non-goals: changing the cipher (stays AES-256-GCM), changing the storage layout of apps, adding third-party network dependencies.
+Non-goals: no network calls or LLM (CSP is `connect-src 'self' github/ipify`; the helper is rule-based and offline), no new binary assets, no changes to the crypto/vault layer, and no reading of encrypted app data.
 
-## 2. Current State (findings)
+## 2. Decisions (from the user)
 
-| Area | File | Today |
+| Topic | Decision |
+|---|---|
+| Name | **Ri** |
+| Guests | Ri climbs for guests as well as logged-in profiles |
+| Colour | **Fixed** purple (not theme-driven) |
+| App priority | **Calendar first**, then all other apps |
+
+## 3. Current State (findings)
+
+| Area | File | Relevance |
 |---|---|---|
-| Vault core | [vault-core.js](apps/system/crypto/vault-core.js) | v3 = ML-KEM-512 + Argon2id (m=65536, t=3, p=1) + AES-256-GCM. 16-byte salt. v2 = PBKDF2 legacy. |
-| Argon2id | [argon2id.js](apps/system/crypto/argon2id.js), [kdf-worker.js](apps/system/crypto/kdf-worker.js) | Pure JS (RFC 9106), run in a Web Worker. |
-| ML-KEM | [mlkem512.js](apps/system/crypto/mlkem512.js) | Hard-coded `K=2, ETA1=3, DU=10, DV=4`; sizes EK 800 / DK 1632 / CT 768. Has its own SHAKE/SHA3 and a Keccak-based DEM. |
-| Session | [session.js](apps/system/auth/session.js) | Holds only `_ek`/`_dk`; the Argon2 output is discarded after unwrapping `dk`. |
-| Per-record encryption | `encryptRecord`, `encryptChunkedBytes` in vault-core.js | `ss` (KEM shared secret) is used **directly** as the AES key. |
+| Shell page | [apps/index.html](apps/index.html) | Desktop icons, `#desktop-windows-layer` (open app windows), CSP `script-src 'self' blob: data:`, `img-src 'self' blob: data:`. Scripts load `defer`. |
+| Boot / login | [boot.js](apps/system/auth/boot.js), [login-ui.js](apps/system/auth/login-ui.js), [login.css](apps/system/auth/login.css) | `.rc-boot-overlay` (z-index 99990) with profile tiles; dismissible into guest mode. Desktop scripts load dynamically from `DESKTOP_SCRIPTS`. |
+| Auth state | [session.js](apps/system/auth/session.js) | `RCSession.subscribe(fn)` and the `carnsi:auth-changed` window event (`detail.authenticated`). Used to switch between profile and guest behaviour. |
+| Window manager | [apps.js](apps/apps.js) | `openAppWindow(slug, opts)`, `openAppManagerWindow()`, `openAppWindows` map, the `carnsi:open-calendar` event, and a `message` listener (~L13568) with `carnsi:*` message types. All internal to an IIFE, so no public API exists yet. |
+| Background | [apps.css](apps/apps.css) `body::before` (~L47), `--d-bg-*` variables | Themes tint the background. Ri's colour is fixed, so it needs an outline to stay visible on every theme. |
+| Persistence | `RCSecureStore` ([secure-storage.js](apps/system/auth/secure-storage.js)) | Per-profile storage for Ri's settings. The guest shim is used in guest mode. |
+| Calendar | [apps/calendar/](apps/calendar) | `calendar-day.js`, `calendar-data.js`, `calendar-theme.js`; existing `carnsi:open-calendar` and `carnsi:calendar-set-date` (postMessage, apps.js ~L4661). |
+| Apps | `amazon-returns`, `calendar`, `dashboard-design`, `general-design`, `har-analyzer`, `icon-design`, `paint`, `pinball`, `rc-travel`, `rc-typing`, `solitaire`, `to-do-list`, `website-design` | Each runs in an iframe window, with its own internals. |
+| Tests | [apps/test/](apps/test) | Plain `node` test files; follow that style. |
 
-**Key finding:** the Argon2id output only wraps `dk` (a KEK). The record key is the raw ML-KEM `ss`. Both factors are needed in practice (you need the password to get `dk`, which you need to decapsulate), but there is no cryptographic binding in the key derivation. Encryption with `ek` alone also needs no password. The AAD already binds Argon2 params and salt to the verifier and wrapped `dk`, but not to record keys.
+To verify during implementation (not assumed): the z-index stack between `body::before`, `.desktop-icons`, `#desktop-windows-layer`, and the taskbar.
 
-Also: `RCCrypto` already has `sha256` and `hmacSha256`, so HKDF needs no new dependency. mlkem512.js has SHA3/SHAKE256 if preferred, but HKDF-SHA256 is standard and available in WebCrypto.
+## 4. Design
 
-## 3. Design
+### 4.1 Module layout
 
-### 3.1 Key schedule (Vault v4)
+New folder `apps/system/mascot/`:
 
-```
-pw_out   = Argon2id(password, salt[32 B], m, t, p, v=0x13) → 64 bytes
-kek      = HKDF-Expand(PRK=HKDF-Extract(salt, pw_out), info="rc-vault/v4/kek",     32)
-pw_bind  = HKDF-Expand(PRK,                            info="rc-vault/v4/bind",    32)
+| File | Purpose |
+|---|---|
+| `sprites.js` | Pixel data as palette-indexed string rows. No images, so it is CSP-safe and small. |
+| `ri-render.js` | Canvas renderer: draws a sprite frame at an integer scale (`image-rendering: pixelated`). |
+| `ri-director.js` | State machine and animation timelines (login, climb, helper). |
+| `ri-climb.js` | Route and hold generation for the climbing scene. |
+| `ri-helper.js` | Speech bubble, command box, intent matching, action dispatch. |
+| `ri-bridge.js` | Allowlisted shell API (see 4.5). |
+| `ri-app-client.js` | Tiny script each app includes to declare and perform its Ri actions (see 4.6). |
+| `ri.css` | Layer, bubble, and focus styles. |
+| `llms.txt` | Folder doc, per the repo convention. |
 
-(ss, kem_ct) = ML-KEM-768.Encaps(ek)          # per record / per blob
-rec_salt = random 32 bytes                    # stored in envelope
+The scripts load in `boot.js` (login scene) and `DESKTOP_SCRIPTS` (desktop scene). A single Ri instance is reused and told which *scene* is active.
 
-IKM      = ss || pw_bind                      # fixed lengths (32 + 32): unambiguous
-PRK_rec  = HKDF-Extract(salt = rec_salt, IKM)
-info     = "rc-vault/v4/record-key" || 0x00 ||
-           LP(scheme) || LP(argon2 m,t,p,v) || LP(vault_salt) ||
-           LP(SHA-256(kem_ct)) || LP(aad)
-aes_key  = HKDF-Expand(PRK_rec, info, 32)
-```
+### 4.2 Character art
 
-- `LP(x)` = 4-byte big-endian length + bytes (prevents concatenation ambiguity).
-- Distinct `info` labels per purpose (`kek`, `bind`, `record-key`, `chunk-key`) give domain separation.
-- `kek` wraps `dk` and the verifier exactly as today, but with an HKDF subkey instead of the raw Argon2 output.
-- Chunked blobs use the label `rc-vault/v4/chunk-key`, same IKM, and one derived key per blob (existing per-chunk IV scheme is unchanged).
-- Rejected alternatives: XOR of `ss` and Argon2 output (no binding, malleable); SHA3-256 concatenation (works, but needs hand-rolled framing; HKDF is the standard form).
+- Sprite grid **24 × 32 px**, drawn at 3× on desktop and 2× on mobile (always an integer scale).
+- **Fixed palette** (constants in `sprites.js`; no theme variables):
+  - Head purple `#6b3fa0`, shade `#4f2d7a`, highlight `#8a5cc4`, 1 px outline `#2a1745`.
+  - Suit `#15151c`, shirt `#f4f4f8`, bowtie `#c0392b`, gloves `#f4f4f8`, eyes `#ffffff`/`#15151c`.
+  - Exact purple is tuned once against the real background in task 1, then frozen.
+- The head is a flat-top hexagon (6 sides). Because the colour is fixed, the outline and shade pixels are what keep it readable on themes whose background is also purple.
+- Frames (arrays of string rows):
+  - `idle` (2, blink), `wave` (3), `bow` (3), `adjustBowtie` (3), `lookL/R/U/D` (head offset), `shake`, `nod`, `coverEyes`, `clap`, `yawn`.
+  - Climb: `climbA`, `climbB` (alternating limbs), `hang`, `reach`, `slip` (2), `waveFromWall`, `victory`.
+  - `peek` (half sprite for the login screen), `point` (used when pointing at an icon).
+- A sprite test fails if any row has a different width or uses a key not in the palette.
 
-### 3.2 Session change
+### 4.3 Login / boot screen scene
 
-`session.js` must keep `pw_bind` (32 bytes) in memory next to `_dk`, and zero it on lock (same lifecycle as `_dk`). `authenticateProfile` returns `{ek, dk, pwBind}`. `encryptRecord(ek, pt, aad)` becomes `encryptRecord({ek, pwBind}, pt, aad)`. Raw keys still never leave the session closure.
+Ri is rendered in the corner or above the profile card inside `.rc-boot-overlay`.
 
-> [!IMPORTANT]
-> This is the one change that touches every caller of `encryptRecord`/`decryptRecord` (profiles, secure-storage, To-Do engine). Keep v2/v3 read paths intact.
+| Trigger | Animation |
+|---|---|
+| Overlay shown | Peeks in from the card edge, waves, then idles (blinks every 3–6 s, adjusts bowtie occasionally). |
+| Pointer moves | Head turns toward the cursor, quantised to 8 directions. |
+| Profile tile hover | Looks at that tile. |
+| Password field focus | Covers eyes with hands. Reveals on blur. |
+| Login failure | Shakes head and shows a short line ("That didn't match."). |
+| Login success | Bows, then the overlay fades. |
+| "Create profile" opened | Claps once. |
+| Idle > 20 s | Leans on the card edge and yawns. |
 
-### 3.3 Argon2id via WebAssembly
+`login-ui.js` emits a small set of events (`carnsi:login-field-focus`, `carnsi:login-failed`, `carnsi:login-success`, `carnsi:login-create`) with **no payload that contains credentials or field values**. Ri listens only for these.
 
-- **Decided: build the WASM from JavaScript-family source in this repo** (no vendored C binary). Port the existing RFC 9106 logic in [argon2id.js](apps/system/crypto/argon2id.js) (BLAKE2b, `hashPrime`, `compressBlock`, `indexAlpha`) to **AssemblyScript** (TypeScript-syntax compiler targeting WASM), in `apps/system/crypto/wasm-src/argon2id.ts`. Build two outputs with `asc`: scalar, and SIMD (`--enable simd`, using `v128` ops in the BLAKE2b-round `gB`/`permute16` hot path). `asc` is a **build-time dev dependency only**; nothing is added at runtime.
-- Build script `apps/system/crypto/wasm-src/build.sh` emits `argon2id-wasm.js`. Embed each binary as a base64 string in a JS file (`argon2id-wasm.js`) so it works on `file://` (no `fetch`/`.wasm` URL needed; `WebAssembly.instantiate` from bytes works under `file://`).
-- Feature-detect SIMD with `WebAssembly.validate(simdProbeBytes)`; pick SIMD or scalar module.
-- Selection order in `kdf-worker.js`: WASM-SIMD → WASM → pure JS. All three must produce byte-identical output (verified against RFC 9106 vectors and the existing `argon2id.test.js`).
-- Node: use the same WASM (Node supports it) so tests cover it.
-- Memory: 64 MiB needs 1024 WASM pages; set max memory from `m`. Zero the memory after hashing.
-- Parallelism: WASM runs lanes sequentially (`p` still affects the output, not speed). Keep default `p=1`; permit `p` up to the existing `MAX_ARGON2_PARALLELISM`.
-- **Decided: defaults change after WASM is measured.** Task 9 (benchmark) gates the final defaults, and they ship in the same release as the WASM build. Procedure:
-  1. Benchmark WASM-SIMD and scalar WASM on target devices (desktop, mid-range phone) for the grid m ∈ {64, 128, 256 MiB} × t ∈ {2, 3, 4, 6} at p=1.
-  2. Pick the strongest cell with median unlock ≤ ~1 s on the mid-range phone using the **scalar WASM** path (the slowest supported fast path), and not above `MAX_ARGON2_MEMORY`.
-  3. Record the table and chosen values in this plan and in README; update `DEFAULT_ARGON2_PARAMS` and `needsKdfUpgrade` so weaker vaults auto-upgrade on login.
-  4. Pure-JS fallback must still complete the chosen cell (slow is acceptable; failure is not). Show a "slow device" progress hint.
+### 4.4 Desktop scene: random rock climbing (profile and guest)
 
-> [!WARNING]
-> The committed WASM is a build artifact. Pin the `asc` version in `wasm-src/package.json`, make the build reproducible, record the SHA-256 of each binary in the README, and add a test that rebuilds (or at least hashes) the embedded bytes and compares.
+**Layer.** A fixed full-viewport `<canvas id="ri-layer">`, `aria-hidden="true"`, `pointer-events: none`, above `body::before` and **below** desktop icons and `#desktop-windows-layer`, so Ri never covers a window or intercepts a click. A separate small clickable element for Ri appears only when he is clickable (see 4.5).
 
-### 3.4 ML-KEM-512 → ML-KEM-768
+**Scheduling.**
+- Starts when the desktop is ready, **for both authenticated users and guests**, and stays running across `carnsi:auth-changed` (a login or logout does not restart the climb in progress, but the next climb uses the new settings).
+- Waits a random 45–150 s, then runs a climb. Minimum 20 s cooldown after any event.
+- Skipped when: `document.hidden`, the login overlay or a modal is open, the helper is open, the user is dragging or resizing a window, or the user is typing in a text field.
+- Setting **"Show Ri"** (*Off / Occasional / Often*, default Occasional). For profiles it is stored in `RCSecureStore`. For guests it is held in memory for the session (consistent with the guest shim), so a guest's choice resets on reload.
 
-FIPS 203 parameters: `K=3, ETA1=2, ETA2=2, DU=10, DV=4`.
+**Climb scene.**
+1. Pick the left or right edge area and a vertical route that avoids the central window area when windows are open.
+2. Generate 8–14 **holds** (small pixel rocks in 2–3 fixed colours) at about 40–70 px spacing with random horizontal jitter. Holds fade in just ahead of Ri and fade out after.
+3. Ri enters from the bottom or side edge, jumps to the first hold, then alternates `climbA`/`climbB` at about 3 holds per second.
+4. Weighted random events: pause and wave to the user (20%), slip and recover (15%), look around (15%), reach the top and do a victory pose, then slide off the edge.
+5. Duration about 12–25 s. A 30 s hard watchdog forces a clean exit.
+6. If the viewport resizes mid-climb, the route is regenerated from Ri's current position.
 
-| Value | 512 | 768 |
+**Motion.** Sprite frames step at 8–10 fps and position is interpolated per `requestAnimationFrame`. One loop is shared across scenes and is cancelled when Ri is idle or hidden.
+
+### 4.5 Helper mode (shell level)
+
+**Opening.** Clicking Ri (when visible), pressing `Alt+H`, or using a small "Ri" taskbar button. If Ri is mid-climb, he finishes the hold, drops to a corner, and opens the helper.
+
+**UI.** A bubble with a greeting, suggestion chips (*Open app…*, *What can you do?*, *Tidy windows*, *Hide Ri*), and a text box. Text is inserted with `textContent`, never `innerHTML`. Controls are real `<button>`/`<input>` elements; messages go to an `aria-live="polite"` region.
+
+**Intent matching (offline, deterministic).** A keyword/fuzzy matcher over an intent table. Each intent declares a handler, a parameter extractor, and whether it needs confirmation.
+
+| User says | Intent | Action |
 |---|---|---|
-| EK | 800 | 1184 |
-| DK | 1632 | 2400 |
-| CT | 768 | 1088 |
-| SS | 32 | 32 |
+| "open paint" / "launch solitaire" | `openApp` | `bridge.openApp(slug)`, matched against the app catalog by slug, title and tags. |
+| "what apps do you have" | `listApps` | Lists apps with chips to open each. |
+| "what's on my calendar Friday" / "open calendar" | `calendar.*` | See 4.6 (top priority). |
+| "open the manager" | `openManager` | `openAppManagerWindow()`. |
+| "close paint" / "minimise …" | `windowOp` | Close, focus, minimise, maximise one window. |
+| "close all windows" / "tidy up" | `windows` | Close or tile. Confirmation first. |
+| "hide yourself" | `hide` | Sets *Show Ri* to Off. |
+| Anything unmatched | `fallback` | "I can't do that yet. Try: …" plus chips. No guessing. |
 
-(The ciphertext grows by 320 bytes and the public key by 384 bytes.)
+**Bridge (`window.RCRiBridge`).** `apps.js` registers a small block at the end of its IIFE that hands over only what Ri needs: `listApps()`, `openApp(slug)`, `focusApp(slug)`, `closeApp(slug)`, `minimizeApp(slug)`, `maximizeApp(slug)`, `openManager()`, `openCalendar(date)`, `tileWindows()`, `sendToApp(slug, action, args)`.
+- Frozen object with an allowlist; no `eval`, no generic DOM access.
+- Slugs are validated against the discovered catalog.
+- Destructive actions require a confirm chip.
+- Ri acts **visibly**: before opening an app he walks to and points at its desktop icon (about 600 ms), then calls the bridge.
 
-Steps:
-1. Create `mlkem768.js` (copy-and-parameterize; or make `mlkem.js` take a parameter set and export `MLKEM512` and `MLKEM768`; prefer the parameterized version to avoid forking, as vault-core.js says "do not fork crypto logic").
-2. Replace the hard-coded `K`, `ETA1`, and sizes with a parameter-set object. Update `BUNDLE_MAGIC` for 768 (`"MLKEM768\x01"`), and the DEM labels.
-3. Validate with the official ACVP/NIST KAT vectors for ML-KEM-768 (keyGen, encaps, decaps, implicit rejection).
-4. Update `NAME`, `SECURITY_CATEGORY = 3`, `REQUIRED_RBG_STRENGTH = 192`.
-5. Keep ML-KEM-512 for **decrypting** v2/v3 data only; new writes use 768.
+### 4.6 App interaction: Calendar first, then all apps
 
-### 3.5 Self-describing header (determinism)
+**Protocol.** Reuse the existing `postMessage` convention (`carnsi:*`, handled in the `message` listener in `apps.js`). New message types:
+- `carnsi:ri-capabilities` (app → shell): the app announces its supported actions, each with a name, parameter schema, and a `write: true|false` flag.
+- `carnsi:ri-action` (shell → app): `{ id, action, args }`.
+- `carnsi:ri-result` (app → shell): `{ id, ok, data?, error? }`.
 
-Vault v4 record:
+The shell accepts a message only if `e.source` is the iframe it opened for that slug and the origin check already used in `apps.js` passes (including its `file:`/opaque-origin handling). It validates the shape and ignores everything else. An app only receives actions it declared. Actions with `write: true` always show a confirm chip first.
 
-```json
-{
-  "version": 4,
-  "scheme": "ML-KEM-768+Argon2id+HKDF-SHA256+AES-256-GCM",
-  "kem": "ML-KEM-768",
-  "kdf": "Argon2id",
-  "argon2": { "m": 65536, "t": 3, "p": 1, "v": 19, "impl": "any" },
-  "salt_len": 32,
-  "salt": "<b64url>",
-  "kdf_labels": "rc-vault/v4",
-  "hkdf_hash": "SHA-256",
-  "verifier": { ... }, "wrapped_dk": { ... }, "ek": "<b64url>"
-}
-```
+**Shared client.** Each app adds a single `<script src>` for `ri-app-client.js` and registers its handlers, for example `RiApp.register({ 'calendar.goto': fn, ... })`. The client handles the handshake, validation, and replies. A new app needs about 10–30 lines to become controllable. (Each app's CSP must allow the script; verify per app.)
 
-Per-record envelope adds `version: 4`, `alg`, `kem_ct`, `rec_salt`, `iv`, `tag`, `ciphertext`.
+**Tier 1: Calendar (do first).** Builds on the existing `carnsi:open-calendar` and `carnsi:calendar-set-date` messages.
 
-Rules:
-- `validateVaultKdf` rejects any record where `m, t, p, v, salt_len` is missing (no defaults when `version >= 4`).
-- `salt_len`: new vaults use **32** bytes (decided). Readers accept 16 (v2/v3 legacy) and 32; v4 writers always emit 32.
-- The AAD (`makeVaultV4Aad`) includes `version|scheme|kem|kdf|m|t|p|v|salt_len|salt|field`, so tampering with the header fails authentication.
-- `deriveKek`/`deriveKekAsync` currently throw unless the salt is exactly 16 bytes; change to accept the length from the header (16 for v2/v3, 32 for v4).
-- Update `sanitizeProfileSummary` in profiles.js to expose `p` and `salt_len`.
+| Action | Example phrasing | Write? |
+|---|---|---|
+| `calendar.open` | "open the calendar" | no |
+| `calendar.goto(date)` | "go to Friday", "show Jan 5" | no |
+| `calendar.today` | "back to today" | no |
+| `calendar.listEvents(date)` | "what's on tomorrow?" | no. Ri reads the day's events from `calendar-data.js` and reads them out in the bubble. |
+| `calendar.addEvent(title, date, time?)` | "add dentist Tuesday 3pm" | **yes**, after confirm |
+| `calendar.editEvent` / `deleteEvent` | "move dentist to Wednesday", "delete that" | **yes**, after confirm |
+| `calendar.nextEvent` | "what's my next event?" | no |
 
-## 4. Migration
+A small natural-date parser (today, tomorrow, weekday names, "next week", "Jan 5", "5th") lives in `ri-helper.js` and is unit-tested. Ri echoes the parsed date back in the confirm chip before any write ("Add *dentist* on Tue Dec 29, 3:00 pm?"). If the parse is ambiguous, Ri asks instead of guessing. Calendar data is the user's own calendar store and is read only through the calendar's own handler, never directly by Ri.
 
-- v2/v3 vaults stay readable. On successful login, `needsKdfUpgrade` also returns true when `version < 4` or `kem !== ML-KEM-768`.
-- Upgrade rewrites: new Argon2 salt, new ML-KEM-768 keypair, `dk` re-wrapped, **all existing v2/v3 records re-encrypted** (decrypt with old `dk`, encrypt with new keys). Because the data key changes, this must be atomic per store: write new records to a staging key, then swap; keep the old copy until the swap succeeds.
-- To-Do vault (own passphrase, [engine.js](apps/to-do-list/assets/engine.js)) upgrades the same way on unlock.
-- No downgrade path. Document that exported v4 data is unreadable by older builds.
+**Tier 2: every other app.** Baseline for all apps (no app changes needed): open, focus, close, minimise, maximise, via the bridge. Then per-app handlers, in this order:
+
+| App | Planned actions | Write? |
+|---|---|---|
+| `solitaire` | new game, draw-1/draw-3, undo, hint | no (game state is local and reversible) |
+| `paint` | new canvas, select tool, set colour/size, undo, export PNG | new/undo/export confirm only if the canvas has unsaved work |
+| `to-do-list` | add task (text confirmed), open folder, mark done | **yes**, confirm. No reading of vault contents or when locked. |
+| `rc-typing` | start a test, open certificates | no |
+| `rc-travel` | open a state/country map, search a place | no |
+| `pinball` | start, choose table | no |
+| `har-analyzer` | open file picker, run sanitise (user selects the file) | no. Ri never reads file contents. |
+| `amazon-returns` | add item (confirm), filter by type, export JSON | add/export confirm |
+| `dashboard-design`, `website-design`, `general-design`, `icon-design` | search/filter by name, open a style, copy/export `SKILL.md` | no |
+
+Anything that touches encrypted or protected stores (To-do vault, typing vaults, profile data) is limited to **writes the user has just confirmed**; Ri has no read path to protected data and never stores what the user tells him.
+
+### 4.7 Accessibility, motion, and performance
+
+- `prefers-reduced-motion: reduce`: no climbing and no random appearances. Ri is a static pose when the helper is opened. The login scene is static poses plus the bubble.
+- The canvas is `aria-hidden`. Every Ri action is also available through the normal UI.
+- The loop pauses on `visibilitychange` hidden. When Ri is off-screen the loop isn't running.
+- Mobile: 2× scale, climbing along the screen edge only, and the helper opens as a bottom sheet.
+- The *Show Ri* setting is in the Manager and available via the helper.
+
+### 4.8 Security
+
+- No new network access; CSP is unchanged (no external images, scripts, or workers).
+- No credentials in login events. Ri reads no field values, only focus/blur/result events.
+- Bridge allowlist and slug validation. The `postMessage` handler validates `source`, origin, and message shape.
+- Per-app capability declarations; writes need confirmation. Text typed to Ri is not logged or persisted.
 
 ## 5. Work Breakdown
 
 | # | Task | Files | Depends on |
 |---|---|---|---|
-| 1 | Add `hkdfSha256(ikm, salt, info, len)` to RCCrypto (+ RFC 5869 test vectors) | rccrypto.js | — |
-| 2 | Parameterize ML-KEM; add 768 with NIST KATs | mlkem512.js → mlkem.js (keep `mlkem512.js` shim) | — |
-| 3 | Port Argon2id to AssemblyScript; build scalar + SIMD WASM; embed; SIMD detection; worker/Node selection; hash pin | new wasm-src/ (argon2id.ts, build.sh), argon2id-wasm.js, kdf-worker.js, argon2id.js | — |
-| 4 | Vault v4 header, AAD, validation (explicit `p`, `salt_len`) | vault-core.js | 1, 2 |
-| 5 | v4 key schedule in `encryptRecord`/`decryptRecord`/chunked | vault-core.js | 1, 2, 4 |
-| 6 | Session carries `pwBind`; update callers | session.js, profiles.js, secure-storage.js, to-do engine.js | 5 |
-| 7 | Migration v2/v3 → v4 with staging swap | vault-core.js, profiles.js, engine.js | 4–6 |
-| 8 | UI/text: replace "ML-KEM-512" strings; show params | to-do app.js, login-ui.js, README.md, llms.txt, apps/index.html | 6 |
-| 9 | Benchmark grid; set new Argon2 defaults (blocks release of 4/7) | scratch script, vault-core.js `DEFAULT_ARGON2_PARAMS` | 3 |
+| 1 | Verify z-index stack; tune and freeze the fixed purple against the real background | ri.css, sprites.js | — |
+| 2 | Pixel sprites + sprite validation test | sprites.js, `apps/test/ri-sprites.test.js` | 1 |
+| 3 | Canvas renderer, shared rAF loop, reduced-motion gate | ri-render.js, ri.css | 2 |
+| 4 | Director state machine and animation timelines | ri-director.js | 3 |
+| 5 | Login scene + login events (no credentials in payloads) | login-ui.js, boot.js, ri-director.js | 4 |
+| 6 | Climb routes + random scheduler (profile and guest) + *Show Ri* setting | ri-climb.js, ri-director.js, `apps/test/ri-scheduler.test.js` | 4 |
+| 7 | Helper bubble UI, summon (click / `Alt+H` / taskbar), accessibility | ri-helper.js, ri.css, apps/index.html | 4 |
+| 8 | Bridge: expose allowlisted functions from `apps.js` | apps.js, ri-bridge.js | 7 |
+| 9 | Intent matcher, date parser, "walk to the icon" choreography, confirmations | ri-helper.js, `apps/test/ri-intents.test.js` | 7, 8 |
+| 10 | Capability protocol + shared client; shell-side message handling | apps.js `message` handler, ri-app-client.js | 8 |
+| 11 | **Calendar actions** (Tier 1) | apps/calendar/*, `apps/test/ri-calendar.test.js` | 9, 10 |
+| 12 | Other apps' handlers (Tier 2), in table order | each app's folder | 10 |
+| 13 | Docs: folder `llms.txt`, `apps/llms.txt`, README entry; Manager toggle | docs, app-manager.js | 6, 11 |
 
-Tasks 1–3 are independent and can be done in parallel.
+Tasks 2, 5 and 6 can run in parallel once task 4 lands. Milestones: **M1** = 1–5 (login scene), **M2** = 6 (climbing for everyone), **M3** = 7–9 (helper with shell actions), **M4** = 10–11 (Calendar), **M5** = 12 (remaining apps, shipped one app at a time).
 
 ## 6. Testing and Verification
 
-Existing suites: [argon2id.test.js](apps/test/argon2id.test.js), [auth-encryption.test.js](apps/test/auth-encryption.test.js), [mlkem512.test.js](apps/to-do-list/tests/mlkem512.test.js). Run with `node` as they do today.
+Automated (`node`, same style as `apps/test/`):
+- **Sprites:** equal row widths, only palette keys, every named animation has at least one frame.
+- **Scheduler (fake clock):** runs for guests and profiles; no climb while hidden, helper open, a modal is open, or reduced motion is on; intervals fall within 45–150 s; the cooldown is respected; the watchdog always returns to `hidden`.
+- **Route generator:** holds stay inside the viewport with spacing in bounds, across random seeds and viewport sizes (including very small).
+- **Intents:** table-driven phrases → intent/params; unknown slugs are rejected; confirm-required intents never run unconfirmed.
+- **Date parser:** today/tomorrow/weekdays/"next week"/month-day forms, and ambiguous input returns a question, not a guess.
+- **Bridge and protocol:** the bridge is frozen; unknown methods are absent; messages from the wrong source/origin or with the wrong shape are ignored; undeclared actions are rejected.
+- **Calendar:** goto/list/add/edit/delete round-trips against the calendar store, with confirm gating on writes.
 
-New tests:
-- **HKDF**: RFC 5869 vectors.
-- **Key binding**: same `ss` + different `pw_bind` → different key; different `kem_ct`, `rec_salt`, `aad`, `m/t/p`, or vault salt → different key (decrypt fails).
-- **Tamper**: flip one bit in each header field (`m,t,p,v,salt_len,salt,kem`) → unlock fails.
-- **Wrong password** with right `dk` cannot decrypt new records (proves both factors are required, which v3 did not).
-- **Argon2 parity**: WASM-SIMD, WASM, JS output equal for RFC 9106 vectors and for `m=65536,t=3,p=1` and `p=2,4`.
-- **ML-KEM-768**: NIST KATs, implicit rejection, size assertions (EK 1184 / DK 2400 / CT 1088).
-- **Migration**: v2 and v3 fixtures → v4 round-trip; interrupted migration leaves old data readable.
-- **Environments**: Node, and a browser smoke test via `http://` and `file://` (WASM loads from embedded bytes in both).
-- **Benchmark** (record in PR): Argon2id 64 MiB/t=3 time for JS vs WASM vs WASM-SIMD on desktop and one mobile device; ML-KEM-512 vs 768 keygen/encaps/decaps.
+Manual checklist:
+- Guest and logged-in: Ri appears and climbs in both; login/logout doesn't leave a stuck or duplicate Ri.
+- Ri is never above a window or icon and never swallows clicks, drags, or text selection.
+- All themes: the fixed purple head stays readable (outline/shade).
+- Reduced motion: no random appearances.
+- Resize and a mobile viewport mid-climb.
+- Helper: open each app by name, close-all with confirm, hide Ri, unknown request, and a full Calendar session (look up, add, edit, delete).
+- `file://` and `http://` both load the scripts (no `fetch`, no external assets).
+- Devtools shows no CSP violations, and no rAF activity while Ri is hidden.
 
 ## 7. Risks
 
 | Risk | Mitigation |
 |---|---|
-| Wrong KDF framing causes unreadable data | Fixed-length IKM, length-prefixed `info`, known-answer tests committed to repo |
-| WASM blocked (CSP, old browser) | Automatic JS fallback; identical output enforced by tests |
-| WASM memory pressure on mobile at 64 MiB | Keep `MAX_ARGON2_MEMORY` bound; surface a clear error; fallback does not lower `m` silently (the header fixes it) |
-| Migration data loss | Staging + swap; backup export prompt before first upgrade |
-| `pwBind` in memory longer than `dk` | Same lifecycle and zeroing as `_dk` in session.js |
-| ML-KEM-768 hand-rolled implementation bugs | NIST KATs plus cross-check against an independent implementation (e.g. Node's `crypto` if ML-KEM is available, or `@noble/post-quantum` in a throwaway script, not shipped) |
+| Fixed purple blends into purple themes | Outline plus shade/highlight pixels; check every theme in task 1. |
+| Ri distracts or blocks work | Rare cadence, skip rules, layer below windows, easy off switch, honours reduced motion. |
+| `apps.js` is ~16k lines in one IIFE | Add only a small bridge block; no refactors there. |
+| `postMessage` abuse from app iframes | Source/origin checks, shape validation, per-app capability allowlist, confirmations for writes. |
+| 13 apps to wire up | Shared `ri-app-client.js`, per-app delivery after Calendar, baseline window actions work with zero app changes. |
+| Natural-date parsing mistakes cause a wrong calendar write | Echo the parsed date in the confirm chip; ask on ambiguity. |
+| Intent matcher feels limited | Always fall back to chips of what Ri *can* do; the intent table is easy to extend. |
+| Guest setting resets on reload | Accepted; guests have no persistent store by design. |
 
 ## 8. Open Questions
 
-None blocking. Resolved: defaults are re-chosen after benchmarking (3.3); salt is 32 bytes; WASM is built in-repo from AssemblyScript.
-
-Assumption to confirm: "JavaScript-built WASM" was read as AssemblyScript (TypeScript-syntax source compiled to WASM). If you meant a vendored JS package (e.g. `hash-wasm`), swap task 3 for vendoring it; the selection, fallback and parity tests stay the same.
-
-## 9. Benchmark Results & Chosen Defaults (2026-12-23)
-
-Measured on Apple Silicon desktop (Node v26.0.0, `p=1`, `tagLength=64`, 32-byte salt):
-
-| m (MiB) | t | wasm-scalar (ms) | wasm-simd (ms) |
-|---:|---:|---:|---:|
-| 64 | 2 | 185.0 | 219.2 |
-| 64 | 3 | 213.5 | 297.4 |
-| 64 | 4 | 282.6 | 394.0 |
-| 64 | 6 | 421.5 | 568.3 |
-| 128 | 2 | 303.6 | 400.8 |
-| **128** | **3** | **430.3** | **598.1** |
-| 128 | 4 | 925.6 | 824.1 |
-| 128 | 6 | 849.3 | 1201.3 |
-| 256 | 2 | 606.9 | 826.8 |
-| 256 | 3 | 895.8 | 1258.2 |
-| 256 | 4 | 1151.2 | 1681.9 |
-| 256 | 6 | 1719.7 | 2463.4 |
-
-Comparison at 64 MiB / t=3 / p=1: pure JS = 1470.4 ms, Node OpenSSL = 312.0 ms, WASM-SIMD = 290.4 ms, WASM-scalar = 213.0 ms.
-ML-KEM avg (keyGen + encaps + decaps): ML-KEM-512 = 2.35 ms, ML-KEM-768 = 3.53 ms.
-
-**Chosen default:** `m=131072 (128 MiB), t=3, p=1, v=19, salt_len=32`. Doubles memory hardness over 64 MiB while staying ~430 ms on desktop scalar WASM (~0.85 s on a mid-range phone).
-
-- Scalar WASM SHA-256: `bc763c75371b8030406dcd3cc421e01d642480345696e38de2010ac11d26c500` (7568 bytes)
-- SIMD WASM SHA-256: `58407d07c97e5cc93d06efb3a95468ceee5a767c765de6f371a3d47cef3e62f4` (7679 bytes)
+None blocking. Assumptions to confirm if you disagree:
+1. The initial purple is `#6b3fa0` and will be tuned once against the live background, then fixed.
+2. Guest *Show Ri* choices are not persisted between reloads.
+3. Tier 2 apps ship one at a time after Calendar, in the order listed.
