@@ -534,4 +534,130 @@
     render();
   });
   render();
+
+  /* Register Tier 1 Calendar capabilities with Ri */
+  if (window.RiApp && typeof window.RiApp.register === 'function') {
+    function listEventsForDate(dateStr) {
+      var target = parseValidDate(dateStr) || cur;
+      var k = key(target);
+      var all = (CC && typeof CC.eventsForDate === 'function') ? CC.eventsForDate(k) : [];
+      if (!all.length && CC && typeof CC.loadEvents === 'function') {
+        all = CC.loadEvents().filter(function (ev) { return ev && ev.date === k; }).map(function (ev) {
+          var s = typeof ev.startMin === 'number' ? ev.startMin : 0;
+          var e = typeof ev.endMin === 'number' ? ev.endMin : Math.min(s + 30, 1439);
+          return {
+            id: ev.id,
+            date: ev.date,
+            title: ev.title,
+            allDay: !!ev.allDay,
+            time: ev.allDay ? 'All day' : CC.fmt24(s) + '\u2013' + CC.fmt24(e),
+            location: ev.location || ''
+          };
+        });
+      }
+      return all;
+    }
+
+    window.RiApp.register({
+      'calendar.goto': {
+        description: 'Jump Calendar to a specific date',
+        handler: function (args) {
+          var dt = parseValidDate(args && args.date);
+          if (!dt) throw new Error('Invalid date');
+          cur = dt;
+          if (!modal.hidden) closeModal();
+          render();
+          return { date: key(cur) };
+        }
+      },
+      'calendar.today': {
+        description: 'Jump Calendar to today',
+        handler: function () {
+          cur = new Date();
+          if (!modal.hidden) closeModal();
+          render();
+          return { date: key(cur) };
+        }
+      },
+      'calendar.listEvents': {
+        description: 'List events for a date',
+        handler: function (args) {
+          var dateStr = (args && args.date) || key(cur);
+          var events = listEventsForDate(dateStr);
+          return { date: dateStr, events: events };
+        }
+      },
+      'calendar.nextEvent': {
+        description: 'Find the next upcoming event',
+        handler: function () {
+          var todayKey = key(new Date());
+          var all = (CC && typeof CC.loadEvents === 'function') ? CC.loadEvents() : [];
+          var upcoming = all
+            .filter(function (ev) { return ev && ev.date && ev.date >= todayKey; })
+            .sort(function (a, b) {
+              if (a.date !== b.date) return a.date < b.date ? -1 : 1;
+              return (a.startMin || 0) - (b.startMin || 0);
+            });
+          if (!upcoming.length) return { event: null };
+          var ev = upcoming[0];
+          return {
+            event: {
+              id: ev.id,
+              date: ev.date,
+              title: ev.title,
+              time: ev.allDay ? 'All day' : CC.fmt24(ev.startMin || 0) + '\u2013' + CC.fmt24(ev.endMin || 30)
+            }
+          };
+        }
+      },
+      'calendar.addEvent': {
+        write: true,
+        description: 'Add a new calendar event',
+        handler: function (args) {
+          var evTitle = String((args && args.title) || '').trim();
+          var evDate = String((args && args.date) || '');
+          if (!evTitle || !parseValidDate(evDate)) throw new Error('Title and valid date required');
+          var allDay = Boolean(args.allDay);
+          var sMin = allDay ? 0 : Math.max(0, Math.min(1439, Number(args.startMin) || 0));
+          var eMin = allDay ? 1439 : Math.max(sMin, Math.min(1439, Number(args.endMin) || Math.min(1439, sMin + 60)));
+          var saved = CC.addEvent({
+            title: evTitle,
+            date: evDate,
+            allDay: allDay,
+            startMin: sMin,
+            endMin: eMin,
+            location: String(args.location || ''),
+            detail: String(args.detail || '')
+          });
+          if (!saved) throw new Error('Could not save event');
+          cur = parseValidDate(evDate);
+          render();
+          return { event: saved };
+        }
+      },
+      'calendar.editEvent': {
+        write: true,
+        description: 'Edit an existing calendar event',
+        handler: function (args) {
+          var id = String((args && args.id) || '');
+          if (!id) throw new Error('Event id required');
+          var updated = CC.updateEvent(id, args || {});
+          if (!updated) throw new Error('Event not found');
+          render();
+          return { event: updated };
+        }
+      },
+      'calendar.deleteEvent': {
+        write: true,
+        description: 'Delete a calendar event',
+        handler: function (args) {
+          var id = String((args && args.id) || '');
+          if (!id) throw new Error('Event id required');
+          if (!CC.deleteEvent(id)) throw new Error('Event not found');
+          render();
+          return { deleted: id };
+        }
+      }
+    });
+  }
 })();

@@ -16,8 +16,8 @@ const OFFICIAL_BASH_BUILTINS = [
   // Scripting & flow control (14)
   'source', '.', 'eval', 'exec', 'exit', 'return', 'break', 'continue', 'shift',
   'test', '[', 'getopts', 'trap', 'wait',
-  // Jobs & process (9)
-  'jobs', 'bg', 'fg', 'disown', 'kill', 'suspend', 'ulimit', 'umask', 'times',
+  // Jobs & process (8)
+  'jobs', 'bg', 'fg', 'disown', 'kill', 'ulimit', 'umask', 'times',
   // Config & help (17)
   'alias', 'unalias', 'bind', 'builtin', 'caller', 'command', 'compgen', 'complete',
   'compopt', 'enable', 'fc', 'hash', 'help', 'history', 'logout', 'type', ':'
@@ -84,9 +84,9 @@ function makeHarness(options) {
   return { fs, runtime, exec, parentCalls };
 }
 
-test('all 59 official Bash built-in names are registered', () => {
+test('all 58 supported Bash built-in names are registered', () => {
   const h = makeHarness();
-  assert.equal(OFFICIAL_BASH_BUILTINS.length, 59);
+  assert.equal(OFFICIAL_BASH_BUILTINS.length, 58);
   for (const name of OFFICIAL_BASH_BUILTINS) {
     assert.ok(h.runtime.registry[name.toLowerCase()], `Missing Bash built-in: ${name}`);
   }
@@ -290,7 +290,7 @@ test('Phase 4: source/., eval, exec, functions, loops, return/break/continue/shi
   assert.ok((await h.exec('command -V cd')).out[0].includes('builtin'));
 });
 
-test('Phase 5: background jobs (&), jobs, bg, fg, disown, wait, kill, suspend, ulimit, umask, times', async () => {
+test('Phase 5: background jobs (&), jobs, bg, fg, disown, wait, kill, ulimit, umask, times', async () => {
   const h = makeHarness();
 
   const bgRes = await h.exec('echo async-job &');
@@ -298,7 +298,7 @@ test('Phase 5: background jobs (&), jobs, bg, fg, disown, wait, kill, suspend, u
   assert.ok(bgRes.out.some((l) => /^\[\d+\] \d+$/.test(l)));
 
   assert.equal((await h.exec('wait')).status, 0);
-  assert.equal((await h.exec('suspend')).status, 1);
+  assert.equal(h.runtime.registry.suspend, undefined);
 
   // kill -l & desktop bridge fallback
   assert.ok((await h.exec('kill -l')).out[0].includes('SIGTERM'));
