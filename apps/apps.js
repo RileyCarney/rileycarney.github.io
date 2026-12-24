@@ -15591,6 +15591,19 @@
         if (e.target && e.target.closest && e.target.closest('input, textarea, [contenteditable="true"]')) {
           return;
         }
+        const riHitbox = document.getElementById('ri-hitbox');
+        if (riHitbox && !riHitbox.hidden) {
+          if (e.target === riHitbox || (e.target && e.target.closest && e.target.closest('#ri-hitbox'))) {
+            return;
+          }
+          if (!(e.target && e.target.closest && e.target.closest('button, a, input, select, textarea, .retro-win, .retro-win-frame, .desktop-icon, .ri-helper, .retro-taskbar'))) {
+            const rr = riHitbox.getBoundingClientRect();
+            const rpad = 10;
+            if (e.clientX >= rr.left - rpad && e.clientX <= rr.right + rpad && e.clientY >= rr.top - rpad && e.clientY <= rr.bottom + rpad) {
+              return;
+            }
+          }
+        }
         e.preventDefault();
 
         const leftAppsItemBtn = e.target && e.target.closest

@@ -181,16 +181,21 @@
     hitbox.className = 'ri-hitbox';
     hitbox.type = 'button';
     hitbox.hidden = true;
-    hitbox.setAttribute('aria-label', 'Open Ri menu or drag Ri');
-    hitbox.title = 'Click for Ri menu • Drag to toss (Alt+H)';
-    // Guard desktop Ri menu & clicks while login screen is open
+    hitbox.setAttribute('aria-label', 'Right-click for Ri menu or drag Ri');
+    hitbox.title = 'Right-click for Ri menu • Drag to toss (Alt+H)';
+    // Left-click does not open Ri menu (only drag or right-click).
     hitbox.addEventListener('click', function (ev) {
       ev.stopPropagation();
-      if (document.body.classList.contains('rc-auth-screen-open')) return;
       if (suppressNextHitboxClick) {
         suppressNextHitboxClick = false;
-        return;
       }
+    });
+    // Right-click opens Ri options menu and prevents the desktop context menu (with Sort).
+    hitbox.addEventListener('contextmenu', function (ev) {
+      if (document.body.classList.contains('rc-auth-screen-open')) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      if (ev.stopImmediatePropagation) ev.stopImmediatePropagation();
       if (root.RCRiHelper && typeof root.RCRiHelper.toggle === 'function') {
         root.RCRiHelper.toggle(hitbox);
       }
@@ -279,21 +284,25 @@
       }
     });
 
-    // Fallback: catch clicks on Ri even when a transparent desktop wrapper sits above .ri-hitbox
-    document.addEventListener('click', function (ev) {
-      if (suppressNextHitboxClick) return;
+    // Capture-phase fallback: open Ri menu on right-click even if a transparent wrapper sits above .ri-hitbox,
+    // and suppress the desktop context menu (including "Sort").
+    document.addEventListener('contextmenu', function (ev) {
       if (!hitbox || hitbox.hidden || !ev) return;
-      if (ev.target === hitbox) return;
-      if (ev.target && ev.target.closest && ev.target.closest('button, a, input, select, textarea, .retro-win, .retro-win-frame, .desktop-icon, .ri-helper, .retro-taskbar')) {
+      if (document.body.classList.contains('rc-auth-screen-open')) return;
+      if (ev.target && ev.target.closest && ev.target.closest('button:not(#ri-hitbox), a, input, select, textarea, .retro-win, .retro-win-frame, .desktop-icon, .ri-helper, .retro-taskbar')) {
         return;
       }
       var r = hitbox.getBoundingClientRect();
-      if (ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom) {
+      var pad = 10;
+      if (ev.clientX >= r.left - pad && ev.clientX <= r.right + pad && ev.clientY >= r.top - pad && ev.clientY <= r.bottom + pad) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        if (ev.stopImmediatePropagation) ev.stopImmediatePropagation();
         if (root.RCRiHelper && typeof root.RCRiHelper.toggle === 'function') {
           root.RCRiHelper.toggle(hitbox);
         }
       }
-    });
+    }, true);
 
     root.addEventListener('resize', handleResize);
   }
