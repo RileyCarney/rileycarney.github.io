@@ -74,6 +74,7 @@
   var loginCanvas = null;
   var loginCtx = null;
   var loginBubble = null;
+  var pendingEntryDrop = null;
   var loginAnim = 'peek';
   var loginAnimTimer = 0;
   var loginIdleTimer = 0;
@@ -164,8 +165,10 @@
     hitbox.hidden = true;
     hitbox.setAttribute('aria-label', 'Open Ri menu or drag Ri');
     hitbox.title = 'Click for Ri menu • Drag to toss (Alt+H)';
+    // Guard desktop Ri menu & clicks while login screen is open
     hitbox.addEventListener('click', function (ev) {
       ev.stopPropagation();
+      if (document.body.classList.contains('rc-auth-screen-open')) return;
       if (suppressNextHitboxClick) {
         suppressNextHitboxClick = false;
         return;
@@ -978,7 +981,20 @@
     desktopActive = true;
     currentMode = readPrefMode();
     ensureDesktopLayer();
-    ensureRoaming();
+    if (pendingEntryDrop && currentMode !== 'off' && render && !render.prefersReducedMotion()) {
+      var drop = pendingEntryDrop;
+      pendingEntryDrop = null;
+      roamInitialized = true;
+      roamX = drop.x;
+      roamY = getFloorY();
+      roamFacingLeft = true;
+      pickRoamTarget();
+      launchRagdollFall(drop.x, drop.y, -45, -110);
+      render.startLoop(stepDesktop);
+    } else {
+      pendingEntryDrop = null;
+      ensureRoaming();
+    }
 
     if (climbMod) {
       scheduler = climbMod.createScheduler({
@@ -1010,20 +1026,23 @@
     var scale = render.getScale();
     var cw = sprites.WIDTH * scale;
     var ch = sprites.HEIGHT * scale;
-    loginCanvas.width = cw;
-    loginCanvas.height = ch;
-    loginCanvas.style.width = cw + 'px';
-    loginCanvas.style.height = ch + 'px';
+    if (loginCanvas.width !== cw || loginCanvas.height !== ch) {
+      loginCanvas.width = cw;
+      loginCanvas.height = ch;
+      loginCanvas.style.width = cw + 'px';
+      loginCanvas.style.height = ch + 'px';
+    }
 
     if (win) {
       var r = win.getBoundingClientRect();
-      var left = Math.max(8, Math.min((root.innerWidth || 1024) - cw - 8, r.right - cw - 12));
-      var top = Math.max(4, r.top - ch + 18);
+      // Sit squarely on the top-right edge of the Sign In window so feet dangle over titlebar
+      var left = Math.max(8, Math.min((root.innerWidth || 1024) - cw - 8, r.right - cw - 10));
+      var top = Math.max(2, r.top - Math.round(21.5 * scale));
       loginCanvas.style.left = Math.round(left) + 'px';
       loginCanvas.style.top = Math.round(top) + 'px';
       if (loginBubble) {
-        loginBubble.style.left = Math.round(Math.max(8, left - 160)) + 'px';
-        loginBubble.style.top = Math.round(Math.max(8, top + 8)) + 'px';
+        loginBubble.style.left = Math.round(Math.max(8, left - 165)) + 'px';
+        loginBubble.style.top = Math.round(Math.max(8, top + 6)) + 'px';
       }
     } else {
       loginCanvas.style.right = '24px';
@@ -1045,6 +1064,7 @@
     loginCtx.clearRect(0, 0, loginCanvas.width, loginCanvas.height);
 
     var reduced = render.prefersReducedMotion();
+    auraPhase += dt;
     loginIdleTimer += dt;
     loginFrameTimer += dt;
     if (!reduced && loginFrameTimer >= 0.16) {
@@ -1057,7 +1077,8 @@
       if (loginAnimTimer <= 0) {
         loginAnim = loginCovering ? 'coverEyes' : 'idle';
       }
-    } else if (!reduced && !loginCovering && loginIdleTimer > 20 && loginAnim === 'idle') {
+    } else if (!reduced && !loginCovering && loginIdleTimer > 8 && loginAnim === 'idle') {
+      // Periodic expressive yawn / face animation while waiting on login screen
       loginAnim = 'yawn';
       loginAnimTimer = 2.0;
       loginIdleTimer = 0;
@@ -1066,9 +1087,13 @@
     var seq = sprites.ANIMATIONS[loginAnim] || sprites.ANIMATIONS.idle;
     var frame = reduced ? seq[0] : seq[loginFrameIdx % seq.length];
     if (loginAnim === 'idle' && !reduced) {
-      frame = (loginFrameIdx % 25 === 0) ? seq[1] : seq[0];
+      frame = (loginFrameIdx % 22 === 0) ? seq[1] : seq[0];
     }
-    render.drawFrame(loginCtx, frame, 0, 0, render.getScale(), false, 1);
+    if (render.drawSittingMascot) {
+      render.drawSittingMascot(loginCtx, frame, 0, 0, render.getScale(), reduced ? 0 : auraPhase);
+    } else {
+      render.drawFrame(loginCtx, frame, 0, 0, render.getScale(), false, 1);
+    }
   }
 
   function mountLoginCameo() {
@@ -1153,6 +1178,13 @@
 
   function unmountLoginCameo() {
     if (!loginCanvas) return;
+    // Capture Ri's exact top-right window position so he falls to the ground on desktop entry
+    try {
+      var r = loginCanvas.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) {
+        pendingEntryDrop = { x: r.left, y: r.top };
+      }
+    } catch (_e) { /* ignore */ }
     render.stopLoop(stepLogin);
     loginCleanupFns.forEach(function (fn) { fn(); });
     loginCleanupFns = [];
