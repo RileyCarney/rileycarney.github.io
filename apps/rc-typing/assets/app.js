@@ -220,9 +220,9 @@ document.addEventListener('DOMContentLoaded', () => {
   document.addEventListener('keydown', (e) => {
     const testTabActive = document.getElementById('tab-test')?.classList.contains('active');
     if (!testTabActive) return;
+    if (handleNewPassageShortcut(e)) return;
     if (typingViewport.contains(e.target)) return;
     if (['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON'].includes(e.target?.tagName)) return;
-    handleNewPassageShortcut(e);
   });
 
   if (window.visualViewport) {
@@ -340,8 +340,11 @@ function loadNewPassage() {
 }
 
 function handleNewPassageShortcut(e) {
-  if (e.ctrlKey && !e.altKey && !e.metaKey && e.key === 'Enter') {
+  const hasModifier = (e.ctrlKey && !e.metaKey) || (e.metaKey && !e.ctrlKey);
+  const isEnter = e.key === 'Enter' || e.code === 'Enter' || e.code === 'NumpadEnter';
+  if (hasModifier && !e.altKey && !e.shiftKey && isEnter) {
     e.preventDefault();
+    if (e.stopPropagation) e.stopPropagation();
     certModal.classList.remove('open');
     loadNewPassage();
     return true;
@@ -484,12 +487,11 @@ function processTypedKey(key, isTrusted) {
 }
 
 function handleKeyDown(e) {
-  if (!currentPassage || isSubmitting) return;
-
-  // Shortcut Ctrl + Enter for new passage
+  // Shortcut Ctrl/Control/Cmd + Enter for new passage (works even right after submitting)
   if (handleNewPassageShortcut(e)) {
     return;
   }
+  if (!currentPassage || isSubmitting) return;
 
   // Ignore browser/OS modifier shortcuts or modifier-only keys
   if (e.ctrlKey || e.metaKey || e.altKey) {
