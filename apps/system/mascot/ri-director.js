@@ -297,15 +297,18 @@
     }
     if (climbPhase === 'climbing' && route && climbMod) {
       var scale = render.getScale();
+      var sw = sprites.WIDTH * scale;
+      var sh = sprites.HEIGHT * scale;
       route = climbMod.generateRoute({
         viewportWidth: root.innerWidth || 1024,
         viewportHeight: root.innerHeight || 768,
-        spriteWidth: sprites.WIDTH * scale,
-        spriteHeight: sprites.HEIGHT * scale,
+        spriteWidth: sw,
+        spriteHeight: sh,
         side: route.side,
-        startY: riY
+        startX: riX + sw / 2,
+        startY: riY + sh * 0.43
       });
-      holdIndex = 0;
+      holdIndex = 1;
       holdProgress = 0;
     }
     positionLoginCameo();
@@ -345,6 +348,10 @@
   function startClimb() {
     if (!desktopActive || !sprites || !render || !climbMod) return;
     ensureDesktopLayer();
+    // Clear any stale watchdog timer before starting a fresh climb
+    if (scheduler && typeof scheduler.finishClimb === 'function' && scheduler.isClimbing()) {
+      scheduler.finishClimb();
+    }
     var scale = render.getScale();
     var sw = sprites.WIDTH * scale;
     var sh = sprites.HEIGHT * scale;
@@ -916,6 +923,12 @@
       }
     }
 
+    // Keep Ri strictly inside current viewport bounds regardless of screen size
+    var vwC = root.innerWidth || 1024;
+    var vhC = root.innerHeight || 768;
+    riX = Math.max(0, Math.min(vwC - sw, riX));
+    riY = Math.max(0, Math.min(Math.max(0, vhC - sh - 38), riY));
+
     // Smoothly interpolate pseudo-3D turn angle and depth
     turnAngle += (targetTurn - turnAngle) * Math.min(1, dt * 8);
     riDepth += (targetDepth - riDepth) * Math.min(1, dt * 6);
@@ -970,7 +983,17 @@
         mode: currentMode,
         canStart: canStartClimb,
         onStart: startClimb,
-        onWatchdog: endClimb
+        onWatchdog: function () {
+          // Smoothly fall down from current height instead of teleporting to the bottom!
+          if (climbPhase !== 'idle' && climbPhase !== 'fallDown') {
+            climbPhase = 'fallDown';
+            climbFallVy = -80;
+            climbFallVx = 0;
+            climbBounces = 0;
+          } else {
+            endClimb();
+          }
+        }
       });
       scheduler.start();
     }
