@@ -237,8 +237,7 @@
     mobileAppsGrid: document.getElementById('mobile-apps-grid'),
     mobileClock: document.getElementById('mobile-clock'),
     mobileSettingsBtn: document.getElementById('mobile-settings-btn'),
-    mobileSettingsMenu: document.getElementById('mobile-settings-menu'),
-    appsLoadingOverlay: document.getElementById('apps-loading-overlay')
+    mobileSettingsMenu: document.getElementById('mobile-settings-menu')
   };
 
   /* --------------------------------------------------------------------------
@@ -864,27 +863,23 @@
      -------------------------------------------------------------------------- */
 
   let appsLoadingHideTimer = null;
-  const APPS_LOADING_EXTRA_MS = 500;
+  const APPS_LOADING_EXTRA_MS = 700;
 
   function setAppsLoading(isLoading) {
-    if (!dom.appsLoadingOverlay) return;
     if (appsLoadingHideTimer !== null) {
       clearTimeout(appsLoadingHideTimer);
       appsLoadingHideTimer = null;
     }
     if (isMobileViewport()) {
-      dom.appsLoadingOverlay.hidden = true;
       document.body.classList.remove('is-apps-loading');
       return;
     }
     if (isLoading) {
-      dom.appsLoadingOverlay.hidden = false;
       document.body.classList.add('is-apps-loading');
       return;
     }
     appsLoadingHideTimer = window.setTimeout(function () {
       appsLoadingHideTimer = null;
-      dom.appsLoadingOverlay.hidden = true;
       document.body.classList.remove('is-apps-loading');
     }, APPS_LOADING_EXTRA_MS);
   }
