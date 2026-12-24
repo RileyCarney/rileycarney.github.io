@@ -3301,17 +3301,6 @@
     });
 
     register({
-      name: 'suspend',
-      group: 'bash',
-      summary: 'Suspend shell execution (unsupported in browser sandbox).',
-      usage: 'suspend [-f]',
-      run: function (_args, ctx) {
-        ctx.err('suspend: cannot suspend: no job control / browser sandbox');
-        setErrorLevel(1);
-      }
-    });
-
-    register({
       name: 'ulimit',
       group: 'bash',
       summary: 'Modify or display virtual shell resource limits.',

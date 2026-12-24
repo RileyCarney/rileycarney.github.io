@@ -398,7 +398,7 @@ test('file and system commands: comp, fc, attrib, assoc, ftype, doskey, pushd/po
   assert.equal((await h.exec('time 12:00')).errorLevel, 1);
 });
 
-test('tasklist, taskkill, openfiles, wmic, and Tier C stubs work with /?', async () => {
+test('tasklist, taskkill, openfiles, and wmic work; unsupported admin stubs removed', async () => {
   const h = makeHarness();
   assert.ok((await h.exec('tasklist')).out.some((l) => l.includes('1001')));
   assert.ok((await h.exec('taskkill /pid 1001')).out.some((l) => l.includes('SUCCESS')));
@@ -407,19 +407,14 @@ test('tasklist, taskkill, openfiles, wmic, and Tier C stubs work with /?', async
   const bareWmic = await h.exec('WMIC');
   assert.equal(bareWmic.errorLevel, 0);
   assert.ok(bareWmic.out.some((l) => l.includes('Available aliases:')));
-  assert.ok((await h.exec('driverquery')).out.some((l) => l.includes('Browser Viewport')));
-  assert.ok((await h.exec('sc query')).out.some((l) => l.includes('Shell')));
-  assert.ok((await h.exec('schtasks /query')).out.some((l) => l.includes('no scheduled tasks')));
-  assert.ok((await h.exec('icacls README.md')).out.some((l) => l.includes('Everyone:(R)')));
-  assert.ok((await h.exec('gpresult')).out.some((l) => l.includes('Group Policy')));
-  assert.ok((await h.exec('chkntfs')).out.some((l) => l.includes('not dirty')));
 
-  for (const stub of ['bcdedit', 'convert', 'diskpart', 'format', 'recover']) {
-    const helpRes = await h.exec(stub + ' /?');
-    assert.equal(helpRes.errorLevel, 0, stub + ' /?');
-    const runRes = await h.exec(stub);
-    assert.equal(runRes.errorLevel, 1, stub);
-    assert.ok(runRes.err.some((l) => /browser sandbox/i.test(l)));
+  for (const removed of [
+    'driverquery', 'sc', 'schtasks', 'icacls', 'cacls', 'gpresult', 'chkntfs',
+    'bcdedit', 'convert', 'diskpart', 'format', 'recover'
+  ]) {
+    assert.equal(h.runtime.registry[removed], undefined, removed + ' should be removed');
+    const runRes = await h.exec(removed);
+    assert.notEqual(runRes.errorLevel, 0, removed);
   }
 });
 

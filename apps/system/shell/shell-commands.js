@@ -338,19 +338,6 @@
       });
     }
 
-    function stubRefusal(name, group, summary, usage, targetThing) {
-      register({
-        name: name,
-        group: group || 'admin',
-        summary: summary,
-        usage: usage,
-        run: function (_args, ctx) {
-          ctx.err('Access is denied. carn.si Shell runs in a browser sandbox and cannot modify ' + targetThing + '.');
-          setErrorLevel(1);
-        }
-      });
-    }
-
     // --- Help ---
     register({
       name: 'help',
@@ -413,7 +400,7 @@
           ['Windows CMD — Core & environment:', 'core'],
           ['Windows CMD — Files & directories:', 'files'],
           ['Windows CMD — Batch & scripting:', 'batch'],
-          ['Windows CMD — System & sandboxed admin:', 'admin']
+          ['Windows CMD — System & desktop processes:', 'admin']
         ];
         groups.forEach(function (g) {
           const items = commandDefs.filter(function (c) { return c.group === g[1]; });
@@ -2843,7 +2830,7 @@
       }
     });
 
-    // --- Phase 5: Desktop process commands & Tier C stubs ---
+    // --- Phase 5: Desktop process commands ---
     register({
       name: 'tasklist',
       group: 'admin',
@@ -2927,133 +2914,6 @@
         setErrorLevel(1);
       }
     });
-
-    register({
-      name: 'driverquery',
-      group: 'admin',
-      summary: 'Displays list of virtual browser device drivers.',
-      usage: 'driverquery',
-      run: function (_args, ctx) {
-        ctx.out('Module Name  Display Name           Driver Type   Status');
-        ctx.out('===========  =====================  ============  =======');
-        ctx.out('display      Browser Viewport       Virtual       Running');
-        ctx.out('audio        Web Audio API          Virtual       Running');
-        ctx.out('keyboard     DOM Input Events       Virtual       Running');
-        ctx.out('storage      Web Storage Overlay    Virtual       Running');
-        ctx.out('network      Fetch API / GitHub     Virtual       Running');
-      }
-    });
-
-    register({
-      name: 'sc',
-      group: 'admin',
-      summary: 'Communicates with simulated desktop services (read-only).',
-      usage: 'sc query',
-      run: function (args, ctx) {
-        const verb = (args[0] || 'query').toLowerCase();
-        if (verb === 'query' || verb === 'queryex') {
-          const services = [
-            ['Shell', 'carn.si Shell Host'],
-            ['AppManager', 'carn.si App Manager'],
-            ['Auth', 'carn.si Client Auth'],
-            ['StyleManager', 'carn.si Desktop Themes'],
-            ['VMHost', 'carn.si Linux VM Runtime']
-          ];
-          services.forEach(function (s) {
-            ctx.out('SERVICE_NAME: ' + s[0]);
-            ctx.out('DISPLAY_NAME: ' + s[1]);
-            ctx.out('        STATE              : 4  RUNNING');
-            ctx.out('');
-          });
-          return;
-        }
-        ctx.err('Access is denied. carn.si Shell cannot modify services.');
-        setErrorLevel(1);
-      }
-    });
-
-    register({
-      name: 'schtasks',
-      group: 'admin',
-      summary: 'Displays scheduled tasks (read-only sandbox).',
-      usage: 'schtasks /query',
-      run: function (args, ctx) {
-        const verb = (args[0] || '/query').toLowerCase();
-        if (verb === '/query') {
-          ctx.out('INFO: There are no scheduled tasks presently available at your access level.');
-          return;
-        }
-        ctx.err('Access is denied. carn.si Shell cannot modify scheduled tasks.');
-        setErrorLevel(1);
-      }
-    });
-
-    function handleAclCommand(args, ctx) {
-      if (!args[0]) {
-        ctx.err('Invalid parameter - specify a file path.');
-        setErrorLevel(1);
-        return;
-      }
-      if (args.some(function (a) { return /^\/(grant|deny|remove|inheritance|e|p|g|r|d)$/i.test(a); })) {
-        ctx.err('Access is denied. carn.si Shell cannot modify file permissions.');
-        setErrorLevel(1);
-        return;
-      }
-      const target = fs.resolvePath(args[0], state.cwd);
-      if (!fs.isFile(target) && !fs.isDir(target)) {
-        ctx.err(args[0] + ': The system cannot find the file specified.');
-        setErrorLevel(1);
-        return;
-      }
-      if (fs.isRepoFile(target) || fs.isRepoDir(target)) {
-        ctx.out(toWinPath(target) + ' Everyone:(R)');
-      } else {
-        ctx.out(toWinPath(target) + ' ' + state.user + ':(F)');
-      }
-      ctx.out('Successfully processed 1 files; Failed processing 0 files');
-    }
-
-    register({
-      name: 'icacls',
-      group: 'admin',
-      summary: 'Displays simulated file ACLs (read-only).',
-      usage: 'icacls <file>',
-      run: handleAclCommand
-    });
-    register({
-      name: 'cacls',
-      group: 'admin',
-      summary: 'Displays simulated file ACLs (read-only).',
-      usage: 'cacls <file>',
-      run: handleAclCommand
-    });
-
-    register({
-      name: 'gpresult',
-      group: 'admin',
-      summary: 'Displays Resultant Set of Policy information.',
-      usage: 'gpresult',
-      run: function (_args, ctx) {
-        ctx.out('INFO: The user "' + state.user + '" does not have Group Policy data.');
-      }
-    });
-
-    register({
-      name: 'chkntfs',
-      group: 'admin',
-      summary: 'Displays the checking of the virtual disk at boot time.',
-      usage: 'chkntfs [drive:]',
-      run: function (_args, ctx) {
-        ctx.out('The type of the file system is NTFS (virtual).');
-        ctx.out('C: is not dirty.');
-      }
-    });
-
-    stubRefusal('bcdedit', 'admin', 'Boot configuration editor (blocked in browser sandbox).', 'bcdedit', 'boot configuration');
-    stubRefusal('convert', 'admin', 'Converts FAT volumes to NTFS (blocked in browser sandbox).', 'convert <drive:> /fs:ntfs', 'disk filesystems');
-    stubRefusal('diskpart', 'admin', 'Disk partition utility (blocked in browser sandbox).', 'diskpart', 'disk partitions');
-    stubRefusal('format', 'admin', 'Formats a disk volume (blocked in browser sandbox).', 'format <drive:>', 'disk volumes');
-    stubRefusal('recover', 'admin', 'Recovers readable info from a bad disk (blocked in browser sandbox).', 'recover <file>', 'physical disk sectors');
 
     // ------------------------------------------------------------------
     // Pipeline / Redirection / Execution engine
