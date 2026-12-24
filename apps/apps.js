@@ -15990,6 +15990,24 @@
     }
 
     document.addEventListener('keydown', function (e) {
+      if (!e || !(e.ctrlKey || e.metaKey) || e.altKey) return;
+      const k = String(e.key || '');
+      if (k === '+' || k === '-' || k === '=' || k === '_' || k === '0') {
+        e.preventDefault();
+      }
+    });
+    document.addEventListener('wheel', function (e) {
+      if (e && (e.ctrlKey || e.metaKey)) {
+        e.preventDefault();
+      }
+    }, { passive: false });
+    ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (evtName) {
+      document.addEventListener(evtName, function (e) {
+        e.preventDefault();
+      }, { passive: false });
+    });
+
+    document.addEventListener('keydown', function (e) {
       if (!e || e.shiftKey || e.ctrlKey) return;
       const isAltL = e.altKey && !e.metaKey;
       const isCmdL = e.metaKey && !e.altKey;
