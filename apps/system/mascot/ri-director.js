@@ -31,6 +31,8 @@
   var memoryPetCooldown = 0;
   var kissSession = null;
   var kissCooldown = 55 + Math.random() * 55;
+  var treatSession = null;
+  var treatCooldown = 48 + Math.random() * 52;
 
   var desktopCanvas = null;
   var desktopCtx = null;
@@ -218,6 +220,7 @@
     if (!next) {
       memoryDrag = null;
       kissSession = null;
+      treatSession = null;
       if (root.RCRiMemoryChat && typeof root.RCRiMemoryChat.clearSession === 'function') {
         root.RCRiMemoryChat.clearSession();
       }
@@ -1173,6 +1176,7 @@
     }
 
     memoryMod.draw(desktopCtx, memoryState, scale, { skipShadow: true });
+    stepTreatSession(scale, dt, reduced);
     syncMemoryHitbox(scale, true);
   }
 
@@ -1307,6 +1311,166 @@
 
     syncHitbox(roamX, roamY, scale, true);
     return true;
+  }
+
+  function drawPixelTreat(ctx, cx, cy, scale) {
+    if (!ctx) return;
+    var s = Math.max(2, Math.round(scale * 0.75));
+    var bone = [
+      'o.ooo.o',
+      'obhhhbo',
+      'o.ooo.o'
+    ];
+    var pal = { o: '#5c3c18', b: '#c98d4b', h: '#f5d9a8' };
+    var ox = Math.round(cx - (bone[0].length * s) / 2);
+    var oy = Math.round(cy - (bone.length * s) / 2);
+    ctx.save();
+    for (var r = 0; r < bone.length; r++) {
+      var row = bone[r];
+      for (var c = 0; c < row.length; c++) {
+        var col = pal[row.charAt(c)];
+        if (!col) continue;
+        ctx.fillStyle = col;
+        ctx.fillRect(ox + c * s, oy + r * s, s, s);
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawTreatCrumbs(ctx, cx, cy, scale, t) {
+    if (!ctx) return;
+    var s = Math.max(2, Math.round(scale * 0.65));
+    var colors = ['#c98d4b', '#f5d9a8', '#8f5f2c'];
+    ctx.save();
+    for (var i = 0; i < 3; i++) {
+      var phase = (t * 6 + i * 2.1) % (Math.PI * 2);
+      var ox = (i - 1) * 4 * scale + Math.sin(phase) * 2;
+      var oy = -Math.abs(Math.sin(phase)) * 5 * scale;
+      ctx.fillStyle = colors[i];
+      ctx.fillRect(Math.round(cx + ox), Math.round(cy + oy), s, s);
+    }
+    ctx.restore();
+  }
+
+  function canStartTreatThrow(reduced) {
+    if (reduced) return false;
+    if (!memoryVisible || !memoryMod || !memoryState) return false;
+    if (!dogsMod || !dogsState || !dogsState.dogs || !dogsState.dogs.length) return false;
+    if (currentMode === 'off') return false;
+    if (memoryDrag || memoryState.mode === 'work' || memoryState.talking || memoryState.thinking) return false;
+    if (kissSession || isInAnimation() || isFetchActive()) return false;
+    if (dogsState.fetch || dogsState.play) return false;
+    if (isOverlayOpen() || isUserTyping() || isNuggetOpen()) return false;
+    if (document.body.classList.contains('rc-auth-screen-open')) return false;
+    return true;
+  }
+
+  function stepTreatSession(scale, dt, reduced) {
+    // Cancel cleanly if another animation interrupts Memory or the dogs
+    if (treatSession && (reduced || !memoryVisible || memoryDrag || memoryState.mode === 'work' ||
+        memoryState.talking || kissSession || isInAnimation() || isFetchActive() ||
+        dogsState.fetch || dogsState.play || currentMode === 'off' ||
+        document.body.classList.contains('rc-auth-screen-open'))) {
+      treatSession = null;
+      return;
+    }
+
+    if (!treatSession) {
+      if (!canStartTreatThrow(reduced)) return;
+      treatCooldown -= dt;
+      if (treatCooldown > 0) return;
+      treatCooldown = 65 + Math.random() * 60;
+
+      var memSw = memoryMod.WIDTH * scale;
+      var startX = memoryState.x + memSw / 2;
+      var startY = memoryState.y + 14 * scale;
+      var floorY = getFloorY() + 29 * scale;
+      var treats = [];
+      for (var i = 0; i < dogsState.dogs.length; i++) {
+        var d = dogsState.dogs[i];
+        var dScale = typeof dogsMod.getDogScale === 'function' ? dogsMod.getDogScale(d, scale) : scale;
+        var dw = (dogsMod.WIDTH || 18) * dScale;
+        var targetX = d.x + dw / 2;
+        var flightT = 0.65 + i * 0.14;
+        var vx = (targetX - startX) / flightT;
+        var vy = (floorY - startY - 0.5 * 520 * flightT * flightT) / flightT;
+        treats.push({
+          dogId: d.id,
+          x: startX,
+          y: startY,
+          vx: vx,
+          vy: vy,
+          floorY: floorY,
+          bounced: false,
+          landed: false,
+          eatTimer: 0,
+          done: false
+        });
+      }
+      memoryState.facingLeft = (treats[0].x > (dogsState.dogs[0].x || 0));
+      if (typeof memoryMod.setWaving === 'function') {
+        memoryMod.setWaving(memoryState, 1100);
+      }
+      treatSession = { treats: treats, t: 0 };
+    }
+
+    treatSession.t += dt;
+    var activeCount = 0;
+    for (var ti = 0; ti < treatSession.treats.length; ti++) {
+      var tr = treatSession.treats[ti];
+      if (tr.done) continue;
+      activeCount += 1;
+
+      if (!tr.landed) {
+        tr.vy += 520 * dt;
+        tr.x += tr.vx * dt;
+        tr.y += tr.vy * dt;
+        if (tr.y >= tr.floorY) {
+          tr.y = tr.floorY;
+          if (!tr.bounced && Math.abs(tr.vy) > 60) {
+            tr.bounced = true;
+            tr.vy = -Math.abs(tr.vy) * 0.35;
+            tr.vx *= 0.4;
+          } else {
+            tr.landed = true;
+            tr.vx = 0;
+            tr.vy = 0;
+          }
+        }
+        drawPixelTreat(desktopCtx, tr.x, tr.y, scale);
+      } else {
+        tr.eatTimer += dt;
+        var eatDog = null;
+        for (var di = 0; di < dogsState.dogs.length; di++) {
+          if (dogsState.dogs[di].id === tr.dogId) {
+            eatDog = dogsState.dogs[di];
+            break;
+          }
+        }
+        var crumbX = tr.x;
+        var crumbY = tr.y - 2 * scale;
+        if (eatDog) {
+          var es = typeof dogsMod.getDogScale === 'function' ? dogsMod.getDogScale(eatDog, scale) : scale;
+          var ew = (dogsMod.WIDTH || 18) * es;
+          eatDog.facingLeft = (eatDog.x + ew / 2) > tr.x;
+          eatDog.action = 'sniff';
+          eatDog.hopY = 0;
+          crumbX = eatDog.facingLeft ? eatDog.x + 2 * es : eatDog.x + ew - 2 * es;
+          crumbY = eatDog.y + 8 * es;
+        }
+        if (tr.eatTimer < 1.1) {
+          drawPixelTreat(desktopCtx, tr.x, tr.y, scale);
+        }
+        drawTreatCrumbs(desktopCtx, crumbX, crumbY, scale, tr.eatTimer);
+        if (tr.eatTimer >= 1.6) {
+          tr.done = true;
+          if (eatDog && eatDog.action === 'sniff') eatDog.action = 'follow';
+        }
+      }
+    }
+    if (activeCount === 0) {
+      treatSession = null;
+    }
   }
 
   function stepDesktop(dt) {
