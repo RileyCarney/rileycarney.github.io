@@ -61,11 +61,11 @@
 }
 
 .rc-auth-backdrop.is-fullscreen {
-  background: transparent;
+  background: var(--d-bg, #0d1117);
   backdrop-filter: none;
 }
 
-body.rc-auth-screen-open > :not(.rc-auth-backdrop):not(.rc-boot-overlay):not(.logout-overlay) {
+body.rc-auth-screen-open > :not(.rc-auth-backdrop):not(.rc-boot-overlay):not(.logout-overlay):not(.ri-login-canvas):not(.ri-login-bubble) {
   visibility: hidden !important;
   opacity: 0 !important;
   pointer-events: none !important;
