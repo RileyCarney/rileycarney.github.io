@@ -1796,14 +1796,29 @@
         : null;
       var roamFrame;
       if (fetchHint && fetchHint.active) {
-        roamFacingLeft = fetchHint.facingLeft;
-        var fSeq = fetchHint.phase === 'windup'
-          ? (sprites.ANIMATIONS.wave || sprites.ANIMATIONS.idle)
-          : (fetchHint.phase === 'thrown' ? (sprites.ANIMATIONS.point || sprites.ANIMATIONS.idle) : (sprites.ANIMATIONS.wave || sprites.ANIMATIONS.idle));
-        var fStep = (fetchHint.phase === 'returning' || fetchHint.phase === 'celebrate')
-          ? Math.floor(frameIdx / 4)
-          : frameIdx;
-        roamFrame = fSeq[fStep % fSeq.length];
+        if (fetchHint.phase === 'pickup' && typeof fetchHint.toyX === 'number') {
+          var ballTargetX = Math.max(8, Math.min(vw - sw - 8, fetchHint.toyX - sw / 2));
+          var dxBall = ballTargetX - roamX;
+          var fetchWalkSpeed = 76;
+          if (Math.abs(dxBall) > fetchWalkSpeed * dt + 2) {
+            roamX += (dxBall > 0 ? 1 : -1) * fetchWalkSpeed * dt;
+            roamFacingLeft = dxBall < 0;
+            var fwSeq = sprites.ANIMATIONS.walk || sprites.ANIMATIONS.idle;
+            roamFrame = fwSeq[Math.floor(frameIdx / 1.5) % fwSeq.length];
+          } else {
+            roamX = ballTargetX;
+            roamFrame = (sprites.ANIMATIONS.point || sprites.ANIMATIONS.idle)[0];
+          }
+        } else {
+          roamFacingLeft = fetchHint.facingLeft;
+          var fSeq = fetchHint.phase === 'windup'
+            ? (sprites.ANIMATIONS.wave || sprites.ANIMATIONS.idle)
+            : (fetchHint.phase === 'thrown' ? (sprites.ANIMATIONS.point || sprites.ANIMATIONS.idle) : (sprites.ANIMATIONS.wave || sprites.ANIMATIONS.idle));
+          var fStep = (fetchHint.phase === 'returning' || fetchHint.phase === 'celebrate')
+            ? Math.floor(frameIdx / 4)
+            : frameIdx;
+          roamFrame = fSeq[fStep % fSeq.length];
+        }
       } else if (roamPauseTimer > 0) {
         roamPauseTimer -= dt;
         var seq = sprites.ANIMATIONS[roamAnim] || sprites.ANIMATIONS.idle;
