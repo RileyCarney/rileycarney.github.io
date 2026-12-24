@@ -166,6 +166,22 @@
     hitbox.addEventListener('pointerdown', startRagdollPointerDown);
     document.body.appendChild(hitbox);
 
+    // Fallback: start dragging Ri even when a transparent desktop wrapper sits above .ri-hitbox
+    document.addEventListener('pointerdown', function (ev) {
+      if (!hitbox || hitbox.hidden || !ev) return;
+      if (ev.target === hitbox) return;
+      if (ev.button !== 0 && ev.pointerType === 'mouse') return;
+      if (ev.target && ev.target.closest && ev.target.closest('button, a, input, select, textarea, .retro-win, .retro-win-frame, .desktop-icon, .ri-helper, .retro-taskbar')) {
+        return;
+      }
+      var r = hitbox.getBoundingClientRect();
+      var pad = 10;
+      if (ev.clientX >= r.left - pad && ev.clientX <= r.right + pad && ev.clientY >= r.top - pad && ev.clientY <= r.bottom + pad) {
+        ev.preventDefault();
+        startRagdollPointerDown(ev);
+      }
+    });
+
     root.addEventListener('pointermove', moveRagdollPointer);
     root.addEventListener('pointerup', endRagdollPointer);
     root.addEventListener('pointercancel', endRagdollPointer);
@@ -325,6 +341,10 @@
     var r = hitbox.getBoundingClientRect();
     var startX = (climbPhase !== 'idle' && route) ? riX : roamX;
     var startY = (climbPhase !== 'idle' && route) ? riY : roamY;
+    if (ragdollState && ragdollState.mode === 'fall') {
+      startX = ragdollState.x;
+      startY = ragdollState.y;
+    }
     ragdollState = {
       mode: 'pending',
       pointerId: ev.pointerId,
