@@ -213,6 +213,9 @@
         finished = true;
         if (countdownTimer) { clearInterval(countdownTimer); countdownTimer = null; }
         if (untrap) untrap();
+        if (root.RCRiDirector && typeof root.RCRiDirector.unmountLoginCameo === 'function') {
+          root.RCRiDirector.unmountLoginCameo();
+        }
         shell.backdrop.remove();
         if (isStartup && !document.querySelector('.rc-auth-backdrop.is-fullscreen')) {
           document.body.classList.remove('rc-auth-screen-open');
@@ -402,6 +405,12 @@
         pwInput.autocomplete = 'current-password';
         pwInput.required = true;
         label.htmlFor = pwInput.id;
+        pwInput.addEventListener('focus', function () {
+          root.dispatchEvent(new CustomEvent('carnsi:login-field-focus', { detail: { focused: true } }));
+        });
+        pwInput.addEventListener('blur', function () {
+          root.dispatchEvent(new CustomEvent('carnsi:login-field-focus', { detail: { focused: false } }));
+        });
         field.appendChild(label);
         field.appendChild(pwInput);
         form.appendChild(field);
@@ -462,6 +471,7 @@
           try {
             const user = await root.RCSession.login(prof.username, pw);
             pwInput.value = '';
+            root.dispatchEvent(new CustomEvent('carnsi:login-success'));
             await afterAuth(user, null);
           } catch (err) {
             pwInput.value = '';
@@ -469,6 +479,7 @@
             backBtn.disabled = false;
             status.className = 'rc-auth-status is-error';
             status.textContent = (err && err.message) ? err.message : 'Invalid username or password.';
+            root.dispatchEvent(new CustomEvent('carnsi:login-failed'));
             updateBackoffCountdown();
             pwInput.focus();
           }
@@ -557,6 +568,7 @@
         if (countdownTimer) { clearInterval(countdownTimer); countdownTimer = null; }
         shell.title.textContent = 'Create Profile';
         shell.body.textContent = '';
+        root.dispatchEvent(new CustomEvent('carnsi:login-create'));
 
         const form = el('form', 'rc-auth-form');
         form.noValidate = true;
@@ -713,6 +725,9 @@
 
       document.body.appendChild(shell.backdrop);
       renderTilePicker();
+      if (isStartup && root.RCRiDirector && typeof root.RCRiDirector.mountLoginCameo === 'function') {
+        root.RCRiDirector.mountLoginCameo();
+      }
     });
   }
 

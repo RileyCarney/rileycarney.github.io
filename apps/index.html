@@ -26,6 +26,7 @@
   <link rel="stylesheet" href="apps.css?v=ctx1" />
   <link rel="stylesheet" href="calendar/calendar.css" />
   <link rel="stylesheet" href="system/auth/login.css" />
+  <link rel="stylesheet" href="system/mascot/ri.css" />
 </head>
 <body class="is-apps-loading">
   <a href="#apps-grid" class="skip-link">Skip to applications</a>
@@ -699,6 +700,10 @@
     </div>
 
     <div class="taskbar-tray">
+      <button id="ri-taskbar-btn" class="ri-taskbar-btn" type="button" aria-label="Toggle Ri helper" title="Ri helper (Alt+H)">
+        <span class="ri-taskbar-hex" aria-hidden="true"></span>
+        <span>Ri</span>
+      </button>
       <span id="taskbar-clock" class="taskbar-clock mono">--:--</span>
     </div>
   </div>
@@ -901,6 +906,12 @@
   <script src="system/auth/profiles.js" defer></script>
   <script src="system/auth/session.js" defer></script>
   <script src="system/auth/login-ui.js" defer></script>
+  <script src="system/mascot/sprites.js" defer></script>
+  <script src="system/mascot/ri-render.js" defer></script>
+  <script src="system/mascot/ri-climb.js" defer></script>
+  <script src="system/mascot/ri-bridge.js" defer></script>
+  <script src="system/mascot/ri-director.js" defer></script>
+  <script src="system/mascot/ri-helper.js" defer></script>
   <script src="system/auth/boot.js" defer></script>
 </body>
 </html>

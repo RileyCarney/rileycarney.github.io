@@ -1,0 +1,14 @@
+# apps/system/mascot/ — Ri Pixel Mascot & Helper
+
+> Client-side pixel-art mascot ("Ri") with a fixed-colour purple hexagon head and tuxedo/bowtie. Animates on the login screen, randomly rock-climbs the desktop background (for both profiles and guests), and provides an offline helper that operates the hub and Calendar (plus opt-in app actions).
+
+## Files
+
+- `sprites.js` — 24×32 palette-indexed pixel frames (no image assets, CSP-safe).
+- `ri-render.js` — Canvas renderer, integer scaling, shared `requestAnimationFrame` loop, and `prefers-reduced-motion` gate.
+- `ri-climb.js` — Rock-climbing route/hold generator and injectable-clock interval scheduler.
+- `ri-bridge.js` — Frozen, allowlisted shell API and `postMessage` capability/result relay.
+- `ri-director.js` — State machine for login cameos, background climbs, icon-pointing choreography, and *Show Ri* persistence.
+- `ri-helper.js` — Accessible helper bubble UI, natural-date parser, deterministic offline intent matcher, and `Alt+H`/taskbar bindings.
+- `ri-app-client.js` — Tiny opt-in client included by apps to register Ri capabilities and actions.
+- `ri.css` — Layering (below icons/windows), hitbox, taskbar button, and helper bubble styles.

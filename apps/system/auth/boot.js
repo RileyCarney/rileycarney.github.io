@@ -91,6 +91,14 @@
         await loadScript(DESKTOP_SCRIPTS[i]);
       }
 
+      // Start Ri mascot (climbs for both profiles and guests) and bind helper.
+      if (window.RCRiHelper && typeof window.RCRiHelper.initDesktopBindings === 'function') {
+        window.RCRiHelper.initDesktopBindings();
+      }
+      if (window.RCRiDirector && typeof window.RCRiDirector.startDesktop === 'function') {
+        window.RCRiDirector.startDesktop();
+      }
+
       // Offer scrollable tile login screen at startup (dismissible -> guest mode)
       if (window.RCLoginUI && typeof window.RCLoginUI.showStartupLogin === 'function') {
         await window.RCLoginUI.showStartupLogin();

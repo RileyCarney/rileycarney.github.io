@@ -13619,6 +13619,19 @@
       });
       if (!sourceWin) return;
 
+      if (data.type === 'carnsi:ri-capabilities' && window.RCRiBridge) {
+        const capSlug = (sourceWin.app && sourceWin.app.slug) || '';
+        if (capSlug && Array.isArray(data.capabilities)) {
+          window.RCRiBridge.registerCapabilities(capSlug, data.capabilities);
+        }
+        return;
+      }
+
+      if (data.type === 'carnsi:ri-result' && window.RCRiBridge) {
+        window.RCRiBridge.handleAppResult(data);
+        return;
+      }
+
       const isVmWin =
         typeof sourceWin.windowKey === 'string' &&
         (sourceWin.windowKey.indexOf('vm:') === 0 || sourceWin.windowKey.indexOf('linux-vm-') === 0);
@@ -15869,6 +15882,73 @@
       }
     });
     syncAuthMenuUI();
+
+    if (window.RCRiBridge && typeof window.RCRiBridge.registerShell === 'function') {
+      window.RCRiBridge.registerShell({
+        listApps: function () {
+          return (state.apps || []).map(function (a) {
+            return {
+              slug: a.slug,
+              title: a.customTitle || a.title || a.name || a.slug,
+              tags: Array.isArray(a.tags) ? a.tags.slice() : []
+            };
+          });
+        },
+        openApp: function (slug) { openAppWindow(slug); },
+        focusApp: function (slug) {
+          const win = openAppWindows.get(slug);
+          if (win) {
+            if (win.isMinimized && typeof win.setMinimized === 'function') win.setMinimized(false);
+            focusWindow(slug);
+          } else {
+            openAppWindow(slug);
+          }
+        },
+        closeApp: function (slug) {
+          const win = openAppWindows.get(slug);
+          if (win && typeof win.closeWindow === 'function') win.closeWindow();
+        },
+        minimizeApp: function (slug) {
+          const win = openAppWindows.get(slug);
+          if (win && typeof win.setMinimized === 'function') win.setMinimized(true);
+        },
+        maximizeApp: function (slug) {
+          const win = openAppWindows.get(slug);
+          if (win && typeof win.toggleMaximize === 'function') win.toggleMaximize();
+        },
+        closeAllApps: function () {
+          Array.from(openAppWindows.values()).forEach(function (win) {
+            if (win && typeof win.closeWindow === 'function') win.closeWindow();
+          });
+        },
+        tileWindows: function () {
+          const wins = Array.from(openAppWindows.values()).filter(function (w) { return w && !w.isMinimized && w.frame; });
+          if (!wins.length) return;
+          const cols = Math.ceil(Math.sqrt(wins.length));
+          const rows = Math.ceil(wins.length / cols);
+          const cw = Math.max(260, Math.floor((window.innerWidth || 1024) / cols));
+          const ch = Math.max(200, Math.floor(((window.innerHeight || 768) - 36) / rows));
+          wins.forEach(function (w, i) {
+            const c = i % cols;
+            const r = Math.floor(i / cols);
+            w.frame.style.left = (c * cw) + 'px';
+            w.frame.style.top = (r * ch) + 'px';
+            w.frame.style.width = cw + 'px';
+            w.frame.style.height = ch + 'px';
+          });
+        },
+        openManager: function () { openAppManagerWindow(); },
+        openCalendar: function (date) {
+          window.dispatchEvent(new CustomEvent('carnsi:open-calendar', { detail: date ? { date: date } : {} }));
+        },
+        sendToApp: function (slug, message) {
+          const win = openAppWindows.get(slug);
+          if (!win || !win.iframe || !win.iframe.contentWindow) return false;
+          win.iframe.contentWindow.postMessage(message, trustedOrigin);
+          return true;
+        }
+      });
+    }
 
     startAppStatsTracking();
     startActivityMonitoring();
