@@ -24,6 +24,154 @@
     return isMobileViewport() ? 2 : 3;
   }
 
+  /**
+   * Draw Ri with fake-3D wall depth (shadow + perspective scale),
+   * pseudo-3D horizontal turn foreshortening, and pendulum swing rotation.
+   */
+  function drawFrame3D(ctx, frameRows, x, y, scale, opts) {
+    if (!ctx || !frameRows || !sprites) return;
+    var o = opts || {};
+    var palette = sprites.PALETTE;
+    var s = Math.max(1, Math.round(scale || getScale()));
+    var w = sprites.WIDTH;
+    var h = frameRows.length;
+    var depth = Math.max(0, Math.min(1, Number(o.depth) || 0)); // 0 = hugging wall, 1 = leaning/dyno out
+    var turnScaleX = typeof o.turnScaleX === 'number' ? Math.max(0.18, Math.min(1, Math.abs(o.turnScaleX))) : 1;
+    var swingAngle = Number(o.swingAngle) || 0;
+    var flipX = Boolean(o.flipX);
+    var pScale = 1 + depth * 0.16;
+
+    // Anchor pivot near the upper hands / shoulders when swinging
+    var cx = Math.round(x + (w * s) / 2);
+    var pivotY = Math.round(y + (h * s) * 0.18);
+    var drawW = w * s;
+    var drawH = h * s;
+
+    // 1. Cast drop shadow on the wall behind Ri
+    var shOffX = Math.round(5 + depth * 18);
+    var shOffY = Math.round(5 + depth * 22);
+    var shAlpha = 0.28 - depth * 0.12;
+    ctx.save();
+    ctx.translate(cx + shOffX, pivotY + shOffY);
+    ctx.rotate(swingAngle * 0.9);
+    ctx.scale((flipX ? -1 : 1) * turnScaleX * (1 + depth * 0.08), 1 + depth * 0.08);
+    ctx.translate(-drawW / 2, -drawH * 0.18);
+    ctx.fillStyle = 'rgba(18, 12, 30, ' + shAlpha.toFixed(2) + ')';
+    for (var sr = 0; sr < h; sr += 2) {
+      var sline = frameRows[sr];
+      for (var sc = 0; sc < w; sc++) {
+        if (sline.charAt(sc) === '.') continue;
+        ctx.fillRect(sc * s, sr * s, s, s * 2);
+      }
+    }
+    ctx.restore();
+
+    // 2. Main pixel figure with fake-3D scale, turn foreshortening, and swing rotation
+    ctx.save();
+    ctx.translate(cx, pivotY);
+    ctx.rotate(swingAngle);
+    ctx.scale((flipX ? -1 : 1) * turnScaleX * pScale, pScale);
+    ctx.translate(-drawW / 2, -drawH * 0.18);
+    for (var row = 0; row < h; row++) {
+      var line = frameRows[row];
+      for (var col = 0; col < line.length; col++) {
+        var ch = line.charAt(col);
+        var color = palette[ch];
+        if (!color) continue;
+        ctx.fillStyle = color;
+        ctx.fillRect(col * s, row * s, s, s);
+      }
+    }
+    ctx.restore();
+  }
+
+  /**
+   * Draw an articulated pixel ragdoll version of Ri while dragged/tossed.
+   * Each limb swings independently around its shoulder/hip joint using the
+   * caller's pendulum angles (head/torso, left/right arm, left/right leg).
+   */
+  function drawRagdoll(ctx, x, y, scale, pose) {
+    if (!ctx || !sprites) return;
+    var s = Math.max(2, Math.round(scale || getScale()));
+    var p = pose || {};
+    var bodyAngle = Number(p.bodyAngle) || 0;
+    var lArmA = Number(p.lArmAngle) || 0;
+    var rArmA = Number(p.rArmAngle) || 0;
+    var lLegA = Number(p.lLegAngle) || 0;
+    var rLegA = Number(p.rLegAngle) || 0;
+
+    function drawLimb(jx, jy, angle, len, width, sleeveColor, tipColor) {
+      ctx.save();
+      ctx.translate(jx, jy);
+      ctx.rotate(angle);
+      ctx.fillStyle = sleeveColor;
+      ctx.fillRect(-Math.round((width * s) / 2), 0, width * s, len * s);
+      // Tip (white glove or shoe)
+      ctx.fillStyle = tipColor;
+      ctx.fillRect(-Math.round((width * s) / 2), (len - 2) * s, width * s, 2 * s);
+      ctx.restore();
+    }
+
+    // Grab point is roughly upper torso / neck center
+    var cx = Math.round(x + (sprites.WIDTH * s) / 2);
+    var neckY = Math.round(y + 11 * s);
+
+    // Subtle ground/wall shadow behind ragdoll
+    ctx.save();
+    ctx.translate(cx + 8, neckY + 12);
+    ctx.rotate(bodyAngle * 0.9);
+    ctx.fillStyle = 'rgba(18, 12, 30, 0.22)';
+    ctx.fillRect(-6 * s, -9 * s, 12 * s, 22 * s);
+    ctx.restore();
+
+    ctx.save();
+    ctx.translate(cx, neckY);
+    ctx.rotate(bodyAngle);
+
+    // Legs (attached at hip y = 10*s)
+    drawLimb(-3 * s, 10 * s, lLegA, 9, 3, '#15151c', '#0e0e14');
+    drawLimb(3 * s, 10 * s, rLegA, 9, 3, '#15151c', '#0e0e14');
+
+    // Arms (attached at shoulders y = 2*s)
+    drawLimb(-5 * s, 2 * s, lArmA, 9, 3, '#15151c', '#f4f4f8');
+    drawLimb(5 * s, 2 * s, rArmA, 9, 3, '#15151c', '#f4f4f8');
+
+    // Tuxedo torso
+    ctx.fillStyle = '#15151c';
+    ctx.fillRect(-5 * s, 1 * s, 10 * s, 10 * s);
+    // Lapel highlight
+    ctx.fillStyle = '#343444';
+    ctx.fillRect(-3 * s, 1 * s, 6 * s, 3 * s);
+    // White shirt V
+    ctx.fillStyle = '#f4f4f8';
+    ctx.fillRect(-2 * s, 1 * s, 4 * s, 4 * s);
+    ctx.fillRect(-1 * s, 5 * s, 2 * s, 2 * s);
+    // Red bowtie
+    ctx.fillStyle = '#c0392b';
+    ctx.fillRect(-2 * s, 1 * s, 4 * s, 2 * s);
+    ctx.fillStyle = '#922b21';
+    ctx.fillRect(-1 * s, 2 * s, 2 * s, 1 * s);
+
+    // Filled flat-top purple hexagon head (using HEAD_SURPRISED)
+    var headRows = sprites.ANIMATIONS.slip && sprites.ANIMATIONS.slip[0]
+      ? sprites.ANIMATIONS.slip[0].slice(0, 12)
+      : sprites.ANIMATIONS.idle[0].slice(0, 12);
+    var pal = sprites.PALETTE;
+    var hx = -Math.round((sprites.WIDTH * s) / 2);
+    var hy = -11 * s;
+    for (var hr = 0; hr < headRows.length; hr++) {
+      var line = headRows[hr];
+      for (var hc = 0; hc < line.length; hc++) {
+        var col = pal[line.charAt(hc)];
+        if (!col) continue;
+        ctx.fillStyle = col;
+        ctx.fillRect(hx + hc * s, hy + hr * s, s, s);
+      }
+    }
+
+    ctx.restore();
+  }
+
   function drawFrame(ctx, frameRows, x, y, scale, flipX, alpha) {
     if (!ctx || !frameRows || !sprites) return;
     var palette = sprites.PALETTE;
@@ -53,24 +201,147 @@
     ctx.restore();
   }
 
+  /* Pixel-art bouldering hold silhouettes (each row uses:
+     'b' = base colour, 'h' = highlight, 's' = shadow, 'o' = bolt hole, '.' = empty). */
+  var HOLD_SHAPES = {
+    jug: [
+      '...hhhhh...',
+      '..hbbbbbh..',
+      '.hbbobbbbs.',
+      '.bbbbbbbbs.',
+      '..ssbbsss..',
+      '...sssss...'
+    ],
+    crimp: [
+      '..hhhhhhh..',
+      '.hbbobbbbs.',
+      '..sssssss..'
+    ],
+    sloper: [
+      '...hhhhh...',
+      '..hhhhbbh..',
+      '.hbbbbbbbs.',
+      '.hbbbobbbb.',
+      'bbbbbbbbsss',
+      '.sssssssss.'
+    ],
+    pinch: [
+      '..hhh..',
+      '.hbbbs.',
+      '.hbobs.',
+      '.hbbbs.',
+      '.hbbbs.',
+      '..sss..'
+    ],
+    pocket: [
+      '..hhhhhh..',
+      '.hbbbbbbh.',
+      '.hbsoobsb.',
+      '.hbbbbbbs.',
+      '..ssssss..'
+    ],
+    volume: [
+      '.....h.....',
+      '....hhh....',
+      '...hbbbs...',
+      '..hbbobbs..',
+      '.hbbbbbbs..',
+      'hbbbbbbbss.',
+      '.ssssssss..'
+    ]
+  };
+
   function drawHold(ctx, hold, scale) {
-    if (!ctx || !hold || !sprites) return;
-    var s = Math.max(1, Math.round(scale || getScale()));
+    if (!ctx || !hold) return;
+    var s = Math.max(2, Math.round(scale || getScale()));
     var alpha = typeof hold.alpha === 'number' ? hold.alpha : 1;
     if (alpha <= 0.01) return;
-    var colors = sprites.ROCK_PALETTE;
-    var x = Math.round(hold.x);
-    var y = Math.round(hold.y);
-    var r = Math.max(2, Math.round(hold.size || 3)) * s;
+
+    var climbMod = root.RCRiClimb;
+    var colorList = (climbMod && climbMod.HOLD_COLORS) || [
+      { base: '#e04f5f', hi: '#ff8a96', sh: '#9b2335' }
+    ];
+    var c = colorList[Math.abs(hold.colorIdx || 0) % colorList.length];
+    var shape = HOLD_SHAPES[hold.type] || HOLD_SHAPES.jug;
+    var w = shape[0].length;
+    var h = shape.length;
+    var ox = Math.round(hold.x - (w * s) / 2);
+    var oy = Math.round(hold.y - (h * s) / 2);
 
     ctx.save();
     ctx.globalAlpha = alpha;
-    ctx.fillStyle = colors[2];
-    ctx.fillRect(x - r, y - Math.floor(r * 0.5), r * 2, r);
-    ctx.fillStyle = colors[0];
-    ctx.fillRect(x - r + s, y - Math.floor(r * 0.5), r * 2 - s * 2, r - s);
-    ctx.fillStyle = colors[1];
-    ctx.fillRect(x - r + s, y - Math.floor(r * 0.5), r - s, s);
+    if (hold.flip) {
+      ctx.translate(ox + w * s, oy);
+      ctx.scale(-1, 1);
+      ox = 0;
+      oy = 0;
+    }
+
+    // Subtle wall contact shadow
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
+    for (var r0 = 0; r0 < h; r0++) {
+      var line0 = shape[r0];
+      for (var c0 = 0; c0 < w; c0++) {
+        if (line0.charAt(c0) !== '.') {
+          ctx.fillRect(ox + c0 * s + Math.max(1, Math.floor(s * 0.5)), oy + r0 * s + Math.max(1, Math.floor(s * 0.6)), s, s);
+        }
+      }
+    }
+
+    for (var row = 0; row < h; row++) {
+      var line = shape[row];
+      for (var col = 0; col < w; col++) {
+        var ch = line.charAt(col);
+        if (ch === '.') continue;
+        if (ch === 'h') ctx.fillStyle = c.hi;
+        else if (ch === 's') ctx.fillStyle = c.sh;
+        else if (ch === 'o') ctx.fillStyle = '#1f1b29';
+        else ctx.fillStyle = c.base;
+        ctx.fillRect(ox + col * s, oy + row * s, s, s);
+      }
+    }
+    ctx.restore();
+  }
+
+  /**
+   * Draw an animated hexagon outline hugging the filled flat-top hexagon head
+   * so the head smoothly morphs/pulses between filled pixel-art and a crisp
+   * geometric hexagon outline matching the site's aesthetic.
+   */
+  function drawHexAura(ctx, x, y, scale, phase) {
+    if (!ctx || !sprites) return;
+    var s = Math.max(1, Math.round(scale || getScale()));
+    var cx = Math.round(x + (sprites.WIDTH * s) / 2);
+    var cy = Math.round(y + 6.5 * s);
+    // Smooth morph wave (0 = hugging pixel head, 1 = crisp geometric hexagon outline)
+    var morph = 0.5 + 0.5 * Math.sin(phase * 1.8);
+    var rad = 9.0 * s + morph * (s * 0.8);
+
+    ctx.save();
+    // Flat-top hexagon vertices
+    ctx.beginPath();
+    for (var i = 0; i < 6; i++) {
+      var ang = (Math.PI / 3) * i;
+      var px = cx + Math.cos(ang) * rad;
+      var py = cy + Math.sin(ang) * rad;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+
+    // Subtle purple fill tint as it morphs into the outline
+    ctx.fillStyle = 'rgba(107, 63, 160, ' + (0.08 + morph * 0.22).toFixed(2) + ')';
+    ctx.fill();
+
+    // Crisp outer hexagon border matching the site's hexagon outline
+    ctx.strokeStyle = 'rgba(168, 130, 224, ' + (0.45 + morph * 0.5).toFixed(2) + ')';
+    ctx.lineWidth = Math.max(1.5, s * 0.65);
+    ctx.stroke();
+
+    // Inner deep outline for contrast on purple backgrounds
+    ctx.strokeStyle = 'rgba(42, 23, 69, ' + (0.35 + morph * 0.35).toFixed(2) + ')';
+    ctx.lineWidth = 1;
+    ctx.stroke();
     ctx.restore();
   }
 
@@ -131,7 +402,10 @@
     isMobileViewport: isMobileViewport,
     getScale: getScale,
     drawFrame: drawFrame,
+    drawFrame3D: drawFrame3D,
+    drawRagdoll: drawRagdoll,
     drawHold: drawHold,
+    drawHexAura: drawHexAura,
     startLoop: startLoop,
     stopLoop: stopLoop
   });

@@ -30,11 +30,17 @@
   var holdProgress = 0;
   var climbEvent = 'none';
   var climbEventTimer = 0;
-  var climbPhase = 'idle'; // 'idle' | 'climbing' | 'victory' | 'exit'
+  var climbPhase = 'idle'; // 'idle' | 'turnIn' | 'climbing' | 'dyno' | 'swing' | 'waveTurn' | 'victory' | 'exit'
   var riX = 0;
   var riY = 0;
+  var riDepth = 0;         // 0 = close to wall, 1 = leaning/swinging away
+  var swingAngle = 0;
+  var swingVel = 0;
+  var turnAngle = 0;       // 0 = front facing user, PI = back facing wall
+  var dynoStart = null;
   var frameTimer = 0;
   var frameIdx = 0;
+  var auraPhase = 0;
 
   // Pointing choreography state
   var pointState = null;
@@ -48,6 +54,13 @@
   var roamAnim = 'idle';
   var roamFacingLeft = false;
   var roamInitialized = false;
+
+  // Ragdoll drag & toss physics state
+  var ragdollState = null; // { mode: 'drag'|'fall', x, y, vx, vy, pointerId, grabOffX, grabOffY, bodyA, bodyV, limbs: [...] }
+  var suppressNextHitboxClick = false;
+
+  // Karaoke session state
+  var karaokeSession = null;
 
   // Login cameo state
   var loginCanvas = null;
@@ -141,14 +154,73 @@
     hitbox.className = 'ri-hitbox';
     hitbox.type = 'button';
     hitbox.hidden = true;
-    hitbox.setAttribute('aria-label', 'Open Ri helper');
-    hitbox.title = 'Talk to Ri (Alt+H)';
-    hitbox.addEventListener('click', function () {
-      if (root.RCRiHelper && typeof root.RCRiHelper.open === 'function') {
-        root.RCRiHelper.open();
+    hitbox.setAttribute('aria-label', 'Open Ri menu or drag Ri');
+    hitbox.title = 'Click for Ri menu • Drag to toss (Alt+H)';
+    hitbox.addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      if (suppressNextHitboxClick) {
+        suppressNextHitboxClick = false;
+        return;
+      }
+      if (root.RCRiHelper && typeof root.RCRiHelper.toggle === 'function') {
+        root.RCRiHelper.toggle(hitbox);
       }
     });
+    hitbox.addEventListener('pointerdown', startRagdollPointerDown);
     document.body.appendChild(hitbox);
+
+    // Fallback: start dragging Ri even when a transparent desktop wrapper sits above .ri-hitbox
+    // Use capture phase so desktop marquee/selection never triggers underneath Ri.
+    document.addEventListener('pointerdown', function (ev) {
+      if (!hitbox || hitbox.hidden || !ev) return;
+      if (ev.button !== 0 && ev.pointerType === 'mouse') return;
+      if (ev.target && ev.target.closest && ev.target.closest('button:not(#ri-hitbox), a, input, select, textarea, .retro-win, .retro-win-frame, .desktop-icon, .ri-helper, .retro-taskbar')) {
+        return;
+      }
+      var r = hitbox.getBoundingClientRect();
+      var pad = 10;
+      if (ev.clientX >= r.left - pad && ev.clientX <= r.right + pad && ev.clientY >= r.top - pad && ev.clientY <= r.bottom + pad) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        if (ev.stopImmediatePropagation) ev.stopImmediatePropagation();
+        startRagdollPointerDown(ev);
+      }
+    }, true);
+
+    // Block legacy mousedown desktop marquee selection when grabbing Ri
+    document.addEventListener('mousedown', function (ev) {
+      if (!hitbox || hitbox.hidden || !ev || ev.button !== 0) return;
+      if (ev.target && ev.target.closest && ev.target.closest('button:not(#ri-hitbox), a, input, select, textarea, .retro-win, .retro-win-frame, .desktop-icon, .ri-helper, .retro-taskbar')) {
+        return;
+      }
+      var r = hitbox.getBoundingClientRect();
+      var pad = 10;
+      if (ev.clientX >= r.left - pad && ev.clientX <= r.right + pad && ev.clientY >= r.top - pad && ev.clientY <= r.bottom + pad) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        if (ev.stopImmediatePropagation) ev.stopImmediatePropagation();
+      }
+    }, true);
+
+    root.addEventListener('pointermove', moveRagdollPointer, true);
+    root.addEventListener('pointerup', endRagdollPointer, true);
+    root.addEventListener('pointercancel', endRagdollPointer, true);
+
+    // Fallback: catch clicks on Ri even when a transparent desktop wrapper sits above .ri-hitbox
+    document.addEventListener('click', function (ev) {
+      if (suppressNextHitboxClick) return;
+      if (!hitbox || hitbox.hidden || !ev) return;
+      if (ev.target === hitbox) return;
+      if (ev.target && ev.target.closest && ev.target.closest('button, a, input, select, textarea, .retro-win, .retro-win-frame, .desktop-icon, .ri-helper, .retro-taskbar')) {
+        return;
+      }
+      var r = hitbox.getBoundingClientRect();
+      if (ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom) {
+        if (root.RCRiHelper && typeof root.RCRiHelper.toggle === 'function') {
+          root.RCRiHelper.toggle(hitbox);
+        }
+      }
+    });
 
     root.addEventListener('resize', handleResize);
   }
@@ -167,6 +239,10 @@
 
   function handleResize() {
     resizeDesktopCanvas();
+    if (roamInitialized) {
+      roamY = getFloorY();
+      roamTargetY = roamY;
+    }
     if (climbPhase === 'climbing' && route && climbMod) {
       var scale = render.getScale();
       route = climbMod.generateRoute({
@@ -205,34 +281,49 @@
     if (!desktopActive || !sprites || !render || !climbMod) return;
     ensureDesktopLayer();
     var scale = render.getScale();
+    var sw = sprites.WIDTH * scale;
+    var sh = sprites.HEIGHT * scale;
+    // Start climbing directly from Ri's exact current position (no jumping/teleporting!)
+    var curX = roamInitialized ? roamX : Math.max(16, (root.innerWidth || 1024) - sw - 48);
+    var curY = roamInitialized ? roamY : getFloorY();
     route = climbMod.generateRoute({
       viewportWidth: root.innerWidth || 1024,
       viewportHeight: root.innerHeight || 768,
-      spriteWidth: sprites.WIDTH * scale,
-      spriteHeight: sprites.HEIGHT * scale
+      spriteWidth: sw,
+      spriteHeight: sh,
+      startX: curX + sw / 2,
+      startY: curY + sh * 0.38
     });
     holdIndex = 0;
     holdProgress = 0;
     climbEvent = 'none';
-    climbEventTimer = 0;
-    climbPhase = 'climbing';
-    riX = route.holds[0].x - (sprites.WIDTH * scale) / 2;
-    riY = (root.innerHeight || 768) + 10;
+    climbEventTimer = 0.45;
+    climbPhase = 'turnIn';
+    riX = curX;
+    riY = curY;
+    riDepth = 0.08;
+    swingAngle = 0;
+    swingVel = 0;
+    turnAngle = 0;
+    dynoStart = null;
     render.startLoop(stepDesktop);
+  }
+
+  function getFloorY() {
+    var scale = render ? render.getScale() : 3;
+    var sh = sprites ? sprites.HEIGHT * scale : 96;
+    var vh = root.innerHeight || 768;
+    return Math.max(48, vh - sh - 38);
   }
 
   function pickRoamTarget() {
     var scale = render.getScale();
     var sw = sprites.WIDTH * scale;
-    var sh = sprites.HEIGHT * scale;
     var vw = root.innerWidth || 1024;
-    var vh = root.innerHeight || 768;
     var minX = 16;
     var maxX = Math.max(minX, vw - sw - 16);
-    var minY = Math.max(48, Math.floor(vh * 0.18));
-    var maxY = Math.max(minY, vh - sh - 44); // stay above taskbar
     roamTargetX = Math.round(minX + Math.random() * (maxX - minX));
-    roamTargetY = Math.round(minY + Math.random() * (maxY - minY));
+    roamTargetY = getFloorY();
   }
 
   function ensureRoaming() {
@@ -240,17 +331,17 @@
     ensureDesktopLayer();
     var scale = render.getScale();
     var sw = sprites.WIDTH * scale;
-    var sh = sprites.HEIGHT * scale;
     var vw = root.innerWidth || 1024;
-    var vh = root.innerHeight || 768;
     if (!roamInitialized) {
       roamInitialized = true;
       roamX = Math.max(16, vw - sw - 48);
-      roamY = Math.max(48, vh - sh - 48);
+      roamY = getFloorY();
       roamFacingLeft = true;
       pickRoamTarget();
       roamPauseTimer = 0.8;
       roamAnim = 'wave';
+    } else {
+      roamY = getFloorY();
     }
     if (render.prefersReducedMotion()) {
       // Static clickable pose in bottom-right corner
@@ -278,6 +369,160 @@
     if (scheduler) scheduler.finishClimb();
   }
 
+  function startRagdollPointerDown(ev) {
+    if (ev.button !== 0 && ev.pointerType === 'mouse') return;
+    if (!hitbox || hitbox.hidden) return;
+    var r = hitbox.getBoundingClientRect();
+    var startX = (climbPhase !== 'idle' && route) ? riX : roamX;
+    var startY = (climbPhase !== 'idle' && route) ? riY : roamY;
+    if (ragdollState && ragdollState.mode === 'fall') {
+      startX = ragdollState.x;
+      startY = ragdollState.y;
+    }
+    ragdollState = {
+      mode: 'pending',
+      pointerId: ev.pointerId,
+      downX: ev.clientX,
+      downY: ev.clientY,
+      grabOffX: ev.clientX - r.left,
+      grabOffY: ev.clientY - r.top,
+      x: startX,
+      y: startY,
+      lastX: startX,
+      lastY: startY,
+      vx: 0,
+      vy: 0,
+      bodyA: 0,
+      bodyV: 0,
+      limbs: [
+        { a: -0.9, v: 0, bias: -1.1 }, // left arm
+        { a: 0.9, v: 0, bias: 1.1 },   // right arm
+        { a: -0.35, v: 0, bias: -0.4 },// left leg
+        { a: 0.35, v: 0, bias: 0.4 }   // right leg
+      ]
+    };
+  }
+
+  function moveRagdollPointer(ev) {
+    if (!ragdollState || ev.pointerId !== ragdollState.pointerId) return;
+    if (ragdollState.mode === 'pending') {
+      if (Math.hypot(ev.clientX - ragdollState.downX, ev.clientY - ragdollState.downY) < 6) return;
+      ragdollState.mode = 'drag';
+      suppressNextHitboxClick = true;
+      document.body.classList.add('ri-dragging-mascot');
+      if (climbPhase !== 'idle') {
+        climbPhase = 'idle';
+        route = null;
+        if (scheduler) scheduler.finishClimb();
+      }
+      if (hitbox) hitbox.classList.add('is-dragging');
+      if (root.RCRiHelper && typeof root.RCRiHelper.close === 'function') {
+        root.RCRiHelper.close();
+      }
+      if (render) render.startLoop(stepDesktop);
+    }
+    if (ragdollState.mode !== 'drag') return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    if (ev.stopImmediatePropagation) ev.stopImmediatePropagation();
+    var scale = render ? render.getScale() : 3;
+    var sw = sprites.WIDTH * scale;
+    var sh = sprites.HEIGHT * scale;
+    var vw = root.innerWidth || 1024;
+    var vh = root.innerHeight || 768;
+    var nx = Math.max(0, Math.min(vw - sw, ev.clientX - ragdollState.grabOffX));
+    var ny = Math.max(0, Math.min(vh - sh - 28, ev.clientY - ragdollState.grabOffY));
+    ragdollState.x = nx;
+    ragdollState.y = ny;
+  }
+
+  function endRagdollPointer(ev) {
+    if (!ragdollState || (ev && ev.pointerId !== ragdollState.pointerId)) return;
+    document.body.classList.remove('ri-dragging-mascot');
+    if (hitbox) hitbox.classList.remove('is-dragging');
+    if (ragdollState.mode === 'pending') {
+      ragdollState = null;
+      return;
+    }
+    if (ragdollState.mode === 'drag') {
+      ragdollState.mode = 'fall';
+      ragdollState.pointerId = null;
+      // Keep velocity from drag for a fun toss!
+      ragdollState.vx = Math.max(-900, Math.min(900, ragdollState.vx * 0.7));
+      ragdollState.vy = Math.max(-600, Math.min(600, ragdollState.vy * 0.5));
+      setTimeout(function () { suppressNextHitboxClick = false; }, 120);
+    }
+  }
+
+  function stepRagdoll(dt) {
+    var scale = render.getScale();
+    var sw = sprites.WIDTH * scale;
+    var sh = sprites.HEIGHT * scale;
+    var vw = root.innerWidth || 1024;
+    var vh = root.innerHeight || 768;
+    var floorY = Math.max(48, vh - sh - 38);
+
+    if (ragdollState.mode === 'drag') {
+      var safeDt = Math.max(0.008, dt);
+      var newVx = (ragdollState.x - ragdollState.lastX) / safeDt;
+      var newVy = (ragdollState.y - ragdollState.lastY) / safeDt;
+      ragdollState.vx = ragdollState.vx * 0.5 + newVx * 0.5;
+      ragdollState.vy = ragdollState.vy * 0.5 + newVy * 0.5;
+      ragdollState.lastX = ragdollState.x;
+      ragdollState.lastY = ragdollState.y;
+    } else if (ragdollState.mode === 'fall') {
+      ragdollState.vy += 1500 * dt; // gravity
+      ragdollState.x += ragdollState.vx * dt;
+      ragdollState.y += ragdollState.vy * dt;
+      if (ragdollState.x < 8) { ragdollState.x = 8; ragdollState.vx = Math.abs(ragdollState.vx) * 0.45; }
+      if (ragdollState.x > vw - sw - 8) { ragdollState.x = vw - sw - 8; ragdollState.vx = -Math.abs(ragdollState.vx) * 0.45; }
+      if (ragdollState.y >= floorY) {
+        ragdollState.y = floorY;
+        ragdollState.vy = -Math.abs(ragdollState.vy) * 0.35;
+        ragdollState.vx *= 0.7;
+        if (Math.abs(ragdollState.vy) < 45 && Math.abs(ragdollState.vx) < 35) {
+          // Landed! Return to roaming cleanly.
+          roamX = ragdollState.x;
+          roamY = ragdollState.y;
+          roamPauseTimer = 1.2;
+          roamAnim = 'shake';
+          ragdollState = null;
+          return;
+        }
+      }
+    }
+
+    // Drive torso pendulum from horizontal acceleration/velocity
+    var bodyTorque = -ragdollState.bodyA * 20 - ragdollState.bodyV * 4.2 + (ragdollState.vx * -0.008);
+    ragdollState.bodyV += bodyTorque * dt;
+    ragdollState.bodyA = Math.max(-1.35, Math.min(1.35, ragdollState.bodyA + ragdollState.bodyV * dt));
+
+    // Flail all 4 limbs wildly under velocity + spring-damping + chaotic wiggle
+    var speedMag = Math.hypot(ragdollState.vx, ragdollState.vy);
+    for (var i = 0; i < ragdollState.limbs.length; i++) {
+      var L = ragdollState.limbs[i];
+      var wobble = Math.sin(auraPhase * (11 + i * 2.7)) * (0.6 + Math.min(1.4, speedMag * 0.003));
+      var target = L.bias + wobble - (ragdollState.vx * 0.0018);
+      var k = i < 2 ? 22 : 18;
+      var damp = i < 2 ? 2.6 : 3.2;
+      L.v += ((target - L.a) * k - L.v * damp - ragdollState.bodyV * 1.4) * dt;
+      L.a = Math.max(-2.6, Math.min(2.6, L.a + L.v * dt));
+    }
+
+    if (render.drawRagdoll) {
+      render.drawRagdoll(desktopCtx, ragdollState.x, ragdollState.y, scale, {
+        bodyAngle: ragdollState.bodyA,
+        lArmAngle: ragdollState.limbs[0].a,
+        rArmAngle: ragdollState.limbs[1].a,
+        lLegAngle: ragdollState.limbs[2].a,
+        rLegAngle: ragdollState.limbs[3].a
+      });
+    } else {
+      render.drawFrame(desktopCtx, sprites.ANIMATIONS.slip[0], ragdollState.x, ragdollState.y, scale, false, 1);
+    }
+    syncHitbox(ragdollState.x, ragdollState.y, scale, true);
+  }
+
   function stepDesktop(dt) {
     if (!desktopCtx || !sprites || !render) return;
     clearDesktopCanvas();
@@ -285,10 +530,34 @@
     var sw = sprites.WIDTH * scale;
     var sh = sprites.HEIGHT * scale;
 
+    auraPhase += dt;
     frameTimer += dt;
     if (frameTimer >= 0.14) {
       frameTimer = 0;
       frameIdx = (frameIdx + 1) % 60;
+    }
+
+    if (ragdollState && (ragdollState.mode === 'drag' || ragdollState.mode === 'fall')) {
+      stepRagdoll(dt);
+      return;
+    }
+
+    if (karaokeSession && root.RCRiKaraoke) {
+      var alive = root.RCRiKaraoke.step(karaokeSession, dt);
+      if (!alive) {
+        karaokeSession = null;
+        ensureRoaming();
+        return;
+      }
+      root.RCRiKaraoke.render(desktopCtx, karaokeSession, {
+        viewportWidth: root.innerWidth || 1024,
+        viewportHeight: root.innerHeight || 768,
+        scale: scale,
+        spriteWidth: sw,
+        spriteHeight: sh
+      });
+      syncHitbox(karaokeSession.x, karaokeSession.y, scale, true);
+      return;
     }
 
     if (pointState) {
@@ -316,9 +585,9 @@
         return;
       }
       var vw = root.innerWidth || 1024;
-      var vh = root.innerHeight || 768;
+      var floorY = getFloorY();
       roamX = Math.max(8, Math.min(vw - sw - 8, roamX));
-      roamY = Math.max(8, Math.min(vh - sh - 40, roamY));
+      roamY = floorY;
 
       var roamFrame;
       if (roamPauseTimer > 0) {
@@ -335,31 +604,29 @@
         }
       } else {
         var dxR = roamTargetX - roamX;
-        var dyR = roamTargetY - roamY;
-        var distR = Math.hypot(dxR, dyR);
-        var walkSpeed = 62; // gentle px/s stroll
-        if (distR <= walkSpeed * dt + 2) {
+        var walkSpeed = 62; // gentle px/s stroll along the bottom edge
+        if (Math.abs(dxR) <= walkSpeed * dt + 2) {
           roamX = roamTargetX;
-          roamY = roamTargetY;
           roamPauseTimer = 2.0 + Math.random() * 3.0;
           var roll = Math.random();
-          if (roll < 0.25) roamAnim = 'wave';
-          else if (roll < 0.45) roamAnim = 'adjustBowtie';
-          else if (roll < 0.60) roamAnim = 'lookL';
-          else if (roll < 0.75) roamAnim = 'lookR';
+          if (roll < 0.28) roamAnim = 'wave';
+          else if (roll < 0.50) roamAnim = 'lookL';
+          else if (roll < 0.72) roamAnim = 'lookR';
           else roamAnim = 'idle';
           roamFrame = sprites.ANIMATIONS.idle[0];
         } else {
-          roamX += (dxR / distR) * walkSpeed * dt;
-          roamY += (dyR / distR) * walkSpeed * dt;
+          roamX += (dxR > 0 ? 1 : -1) * walkSpeed * dt;
           roamFacingLeft = dxR < -2;
           var wSeq = sprites.ANIMATIONS.walk || sprites.ANIMATIONS.idle;
           roamFrame = wSeq[Math.floor(frameIdx / 1.5) % wSeq.length];
         }
       }
 
-      render.drawFrame(desktopCtx, roamFrame, roamX, roamY, scale, roamFacingLeft, 1);
-      syncHitbox(roamX, roamY, scale, true);
+      var bobY = (roamPauseTimer > 0)
+        ? 0
+        : Math.abs(Math.sin(auraPhase * 8.0)) * -3;
+      render.drawFrame(desktopCtx, roamFrame, roamX, roamY + bobY, scale, roamFacingLeft, 1);
+      syncHitbox(roamX, roamY + bobY, scale, true);
       return;
     }
 
@@ -374,68 +641,157 @@
       render.drawHold(desktopCtx, holds[i], scale);
     }
 
-    var activeFrame = sprites.ANIMATIONS.climbA[0];
+    // Damped pendulum physics for body swing
+    var springK = 16;
+    var damping = 3.2;
+    swingVel += (-springK * swingAngle - damping * swingVel) * dt;
+    swingAngle += swingVel * dt;
 
-    if (climbPhase === 'climbing') {
-      if (climbEvent !== 'none') {
-        climbEventTimer -= dt;
-        if (climbEvent === 'wave') {
-          var wf = sprites.ANIMATIONS.waveFromWall;
-          activeFrame = wf[frameIdx % wf.length];
-        } else if (climbEvent === 'slip') {
-          var sf = sprites.ANIMATIONS.slip;
-          activeFrame = sf[Math.min(sf.length - 1, climbEventTimer > 0.3 ? 0 : 1)];
-          riY += dt * 26;
-        } else {
-          activeFrame = (frameIdx % 2 === 0) ? sprites.ANIMATIONS.lookL[0] : sprites.ANIMATIONS.lookR[0];
-        }
-        if (climbEventTimer <= 0) climbEvent = 'none';
+    var activeFrame = sprites.ANIMATIONS.climbBackA[0];
+    var targetTurn = Math.PI; // default: back to camera (facing the wall)
+    var targetDepth = 0.08;
+
+    if (climbPhase === 'turnIn') {
+      targetTurn = Math.PI;
+      targetDepth = 0.12;
+      climbEventTimer -= dt;
+      activeFrame = (Math.cos(turnAngle) >= 0) ? sprites.ANIMATIONS.idle[0] : sprites.ANIMATIONS.climbBackA[0];
+      if (climbEventTimer <= 0) {
+        climbPhase = 'climbing';
+        holdIndex = 1; // already at hold 0; reach straight up to hold 1
+        swingVel = (route.side === 'left' ? 1 : -1) * 1.4;
+      }
+    } else if (climbPhase === 'swing') {
+      climbEventTimer -= dt;
+      targetTurn = Math.PI;
+      targetDepth = 0.45 + 0.15 * Math.sin(auraPhase * 6);
+      activeFrame = sprites.ANIMATIONS.climbSwing[0];
+      if (climbEventTimer <= 0) {
+        climbPhase = 'climbing';
+      }
+    } else if (climbPhase === 'waveTurn') {
+      climbEventTimer -= dt;
+      targetTurn = 0; // turn around to face the viewer
+      targetDepth = 0.3;
+      var wf = sprites.ANIMATIONS.waveFromWall;
+      activeFrame = (Math.cos(turnAngle) >= 0) ? wf[frameIdx % wf.length] : sprites.ANIMATIONS.climbReach3Q[0];
+      if (climbEventTimer <= 0) {
+        climbPhase = 'climbing';
+        swingVel = (route.side === 'left' ? -1 : 1) * 1.4;
+      }
+    } else if (climbPhase === 'dyno' && dynoStart) {
+      climbEventTimer -= dt;
+      var prog = Math.max(0, Math.min(1, 1 - climbEventTimer / dynoStart.duration));
+      // Parabolic jump arc out from wall
+      riX = dynoStart.x0 + (dynoStart.x1 - dynoStart.x0) * prog;
+      riY = dynoStart.y0 + (dynoStart.y1 - dynoStart.y0) * prog - Math.sin(prog * Math.PI) * 34;
+      targetDepth = Math.sin(prog * Math.PI) * 0.95; // pops toward viewer mid-air!
+      activeFrame = sprites.ANIMATIONS.climbSwing[0];
+      if (prog >= 1) {
+        dynoStart = null;
+        holdIndex = Math.min(holds.length, holdIndex + 1);
+        climbPhase = 'swing';
+        climbEventTimer = 0.95;
+        swingVel = (route.side === 'left' ? 1 : -1) * 3.8; // big catch swing!
+      }
+    } else if (climbPhase === 'climbing') {
+      var target = holds[holdIndex];
+      if (!target) {
+        climbPhase = 'victory';
+        climbEventTimer = 2.0;
+        targetTurn = 0;
+        targetDepth = 0.55;
+        swingVel = 2.0;
       } else {
-        var target = holds[holdIndex];
-        if (!target) {
-          climbPhase = 'victory';
-          climbEventTimer = 1.6;
-        } else {
-          var tx = target.x - sw / 2;
-          var ty = target.y - sh * 0.45;
-          var speed = 130; // px/s
-          var dx = tx - riX;
-          var dy = ty - riY;
-          var d = Math.hypot(dx, dy);
-          if (d <= speed * dt + 2) {
-            riX = tx;
-            riY = ty;
-            holdIndex += 1;
-            if (holdIndex < holds.length - 1 && climbMod) {
-              var ev = climbMod.pickClimbEvent();
-              if (ev !== 'none') {
-                climbEvent = ev;
-                climbEventTimer = ev === 'wave' ? 1.5 : 0.9;
-              }
+        var tx = target.x - sw / 2;
+        var ty = target.y - sh * 0.38;
+        var dx = tx - riX;
+        var dy = ty - riY;
+        var d = Math.hypot(dx, dy);
+        var reachRatio = Math.max(0, Math.min(1, d / 75));
+        targetDepth = 0.08 + reachRatio * 0.35; // leans slightly back when reaching
+
+        var speed = 115;
+        if (d <= speed * dt + 2) {
+          riX = tx;
+          riY = ty;
+          holdIndex += 1;
+          swingVel += (dx >= 0 ? -1 : 1) * 1.9; // body shifts momentum onto grabbed hold
+
+          if (holdIndex < holds.length - 1) {
+            var roll = Math.random();
+            if (roll < 0.24) {
+              // Cut-feet pendulum swing
+              climbPhase = 'swing';
+              climbEventTimer = 1.0;
+              swingVel = (Math.random() < 0.5 ? -1 : 1) * 3.6;
+            } else if (roll < 0.44) {
+              // Turn around and wave at the user
+              climbPhase = 'waveTurn';
+              climbEventTimer = 1.6;
+            } else if (roll < 0.62 && holdIndex < holds.length - 2) {
+              // Dynamic dyno leap to next hold
+              var nextHold = holds[holdIndex];
+              dynoStart = {
+                x0: riX,
+                y0: riY,
+                x1: nextHold.x - sw / 2,
+                y1: nextHold.y - sh * 0.38,
+                duration: 0.52
+              };
+              climbPhase = 'dyno';
+              climbEventTimer = 0.52;
             }
-          } else {
-            riX += (dx / d) * speed * dt;
-            riY += (dy / d) * speed * dt;
           }
+        } else {
+          riX += (dx / d) * speed * dt;
+          riY += (dy / d) * speed * dt;
+        }
+
+        if (reachRatio > 0.55) {
+          activeFrame = sprites.ANIMATIONS.climbReach3Q[0];
+          targetTurn = Math.PI * 0.78; // 3/4 glance toward hold
+        } else {
           activeFrame = (Math.floor(holdIndex + frameIdx / 2) % 2 === 0)
-            ? sprites.ANIMATIONS.climbA[0]
-            : sprites.ANIMATIONS.climbB[0];
+            ? sprites.ANIMATIONS.climbBackA[0]
+            : sprites.ANIMATIONS.climbBackB[0];
         }
       }
     } else if (climbPhase === 'victory') {
-      activeFrame = sprites.ANIMATIONS.victory[0];
+      targetTurn = 0; // spin to face the viewer at the top!
+      targetDepth = 0.55;
+      activeFrame = (Math.cos(turnAngle) >= 0) ? sprites.ANIMATIONS.victory[0] : sprites.ANIMATIONS.climbBackA[0];
       climbEventTimer -= dt;
-      if (climbEventTimer <= 0) climbPhase = 'exit';
+      if (climbEventTimer <= 0) {
+        climbPhase = 'exit';
+        swingVel = (route.side === 'left' ? -1 : 1) * 2.5;
+      }
     } else if (climbPhase === 'exit') {
+      targetTurn = 0;
+      targetDepth = 0.3;
       activeFrame = sprites.ANIMATIONS.hang[0];
-      riX += (route.side === 'left' ? -1 : 1) * dt * 180;
-      if (riX < -sw - 10 || riX > (root.innerWidth || 1024) + 10) {
+      riX += (route.side === 'left' ? -1 : 1) * dt * 185;
+      if (riX < -sw - 20 || riX > (root.innerWidth || 1024) + 20) {
         endClimb();
         return;
       }
     }
 
-    render.drawFrame(desktopCtx, activeFrame, riX, riY, scale, flipX, 1);
+    // Smoothly interpolate pseudo-3D turn angle and depth
+    turnAngle += (targetTurn - turnAngle) * Math.min(1, dt * 8);
+    riDepth += (targetDepth - riDepth) * Math.min(1, dt * 6);
+    var turnScaleX = Math.cos(turnAngle);
+
+    if (render.drawFrame3D) {
+      render.drawFrame3D(desktopCtx, activeFrame, riX, riY, scale, {
+        depth: riDepth,
+        turnScaleX: turnScaleX,
+        swingAngle: swingAngle,
+        flipX: flipX
+      });
+    } else {
+      render.drawFrame(desktopCtx, activeFrame, riX, riY, scale, flipX, 1);
+    }
     syncHitbox(riX, riY, scale, true);
   }
 
@@ -648,9 +1004,37 @@
     }
   }
 
+  function startKaraoke() {
+    if (!desktopActive || !root.RCRiKaraoke) return false;
+    ensureDesktopLayer();
+    if (ragdollState) ragdollState = null;
+    if (climbPhase !== 'idle') endClimb();
+    var scale = render ? render.getScale() : 3;
+    var sw = sprites ? sprites.WIDTH * scale : 72;
+    var sh = sprites ? sprites.HEIGHT * scale : 96;
+    var curX = roamInitialized ? roamX : Math.max(16, (root.innerWidth || 1024) - sw - 48);
+    var curY = roamInitialized ? roamY : getFloorY();
+    karaokeSession = root.RCRiKaraoke.createSession({
+      viewportWidth: root.innerWidth || 1024,
+      viewportHeight: root.innerHeight || 768,
+      spriteWidth: sw,
+      spriteHeight: sh,
+      x: curX,
+      y: curY
+    });
+    render.startLoop(stepDesktop);
+    return true;
+  }
+
   function triggerClimbNow() {
-    if (!scheduler) return false;
-    return scheduler.triggerNow();
+    if (!desktopActive) return false;
+    karaokeSession = null;
+    if (ragdollState) ragdollState = null;
+    if (climbPhase !== 'idle') {
+      endClimb();
+    }
+    startClimb();
+    return true;
   }
 
   root.RCRiDirector = Object.freeze({
@@ -660,6 +1044,7 @@
     pointAtElement: pointAtElement,
     setShowMode: setShowMode,
     getShowMode: getShowMode,
-    triggerClimbNow: triggerClimbNow
+    triggerClimbNow: triggerClimbNow,
+    startKaraoke: startKaraoke
   });
 })(typeof window !== 'undefined' ? window : globalThis);
