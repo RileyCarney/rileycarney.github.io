@@ -348,6 +348,50 @@
     '........................'
   ];
 
+  var BODY_WALK_A = [
+    '.......kkgwwggkk........',
+    '......kkgwrbwggkk.......',
+    '......kkgrrbrggkk.......',
+    '.....kkkggwwwggkkk......',
+    '....kkkkkgwwwgkkkkk.....',
+    '...wwkkkkgwgkkkkkww.....',
+    '...ww...kkgkk....ww.....',
+    '........kkkkk...........',
+    '........kkkkk...........',
+    '........kkkkk...........',
+    '.......kkk.kkk..........',
+    '......kkk...kkk.........',
+    '......kk.....kk.........',
+    '.....kkk.....kkk........',
+    '.....kk.......kk........',
+    '....kkk.......kk........',
+    '....kkk......kkk........',
+    '...kkkk......kkkk.......',
+    '........................'
+  ];
+
+  var BODY_WALK_B = [
+    '.......kkgwwggkk........',
+    '......kkgwrbwggkk.......',
+    '......kkgrrbrggkk.......',
+    '.....kkkggwwwggkkk......',
+    '....kkkkkgwwwgkkkkk.....',
+    '...wwkkkkgwgkkkkkww.....',
+    '...ww...kkgkk....ww.....',
+    '........kkkkk...........',
+    '........kkkkk...........',
+    '........kkkkk...........',
+    '........kk.kk...........',
+    '........kk.kk...........',
+    '.......kk...kk..........',
+    '.......kk...kk..........',
+    '........kk.kk...........',
+    '........kk.kk...........',
+    '.......kkk.kkk..........',
+    '.......kkkk.kkk.........',
+    '........................'
+  ];
+
   var BODY_CLIMB_A = [
     '...ww..kkgwwggkk........',
     '..www.kkgwrbwggkk.......',
@@ -542,7 +586,8 @@
     waveFromWall: [buildFrame(HEAD_HAPPY, BODY_WAVE_1), buildFrame(HEAD_HAPPY, BODY_WAVE_2)],
     victory: [buildFrame(HEAD_HAPPY, BODY_VICTORY)],
     peek: [PEEK_FRAME],
-    point: [buildFrame(HEAD_LOOK_R, BODY_POINT)]
+    point: [buildFrame(HEAD_LOOK_R, BODY_POINT)],
+    walk: [buildFrame(HEAD_NEUTRAL, BODY_WALK_A), buildFrame(HEAD_NEUTRAL, BODY_WALK_B)]
   });
 
   /* Unused BODY_EMPTY kept out of export; silence linter reference */

@@ -281,10 +281,29 @@
     ];
   }
 
+  var portraitTimer = 0;
+  var portraitIdx = 0;
+
   function drawHelperPortrait() {
     if (!riCtx || !root.RCRiSprites || !root.RCRiRender) return;
     riCtx.clearRect(0, 0, riCanvas.width, riCanvas.height);
-    root.RCRiRender.drawFrame(riCtx, root.RCRiSprites.ANIMATIONS.wave[0], 0, 0, 2, false, 1);
+    var seq = root.RCRiSprites.ANIMATIONS.wave;
+    var idleSeq = root.RCRiSprites.ANIMATIONS.idle;
+    var frame = (portraitIdx < 6) ? seq[portraitIdx % seq.length] : ((portraitIdx % 20 === 0) ? idleSeq[1] : idleSeq[0]);
+    root.RCRiRender.drawFrame(riCtx, frame, 0, 0, 2, false, 1);
+  }
+
+  function stepHelperPortrait(dt) {
+    if (!panel || panel.hidden) {
+      if (root.RCRiRender) root.RCRiRender.stopLoop(stepHelperPortrait);
+      return;
+    }
+    portraitTimer += dt;
+    if (portraitTimer >= 0.18) {
+      portraitTimer = 0;
+      portraitIdx = (portraitIdx + 1) % 40;
+      drawHelperPortrait();
+    }
   }
 
   function formatMin(min) {
@@ -563,6 +582,8 @@
     panel.appendChild(settings);
     document.body.appendChild(panel);
 
+    makeDraggable(panel, header);
+
     panel.addEventListener('keydown', function (ev) {
       if (ev.key === 'Escape') {
         ev.preventDefault();
@@ -574,18 +595,84 @@
     say('Hi! I am Ri. Ask me about your Calendar or any app.', defaultChips());
   }
 
+  function clampPanelPosition(el, left, top) {
+    var rect = el.getBoundingClientRect();
+    var vw = root.innerWidth || 1024;
+    var vh = root.innerHeight || 768;
+    var w = rect.width || 320;
+    var h = rect.height || 200;
+    return {
+      left: Math.max(4, Math.min(vw - w - 4, left)),
+      top: Math.max(4, Math.min(vh - h - 4, top))
+    };
+  }
+
+  function makeDraggable(el, handle) {
+    var drag = null;
+
+    handle.addEventListener('pointerdown', function (ev) {
+      if (ev.button !== 0 && ev.pointerType === 'mouse') return;
+      if (ev.target && ev.target.closest && ev.target.closest('button, input, select')) return;
+      var rect = el.getBoundingClientRect();
+      el.style.left = rect.left + 'px';
+      el.style.top = rect.top + 'px';
+      el.style.right = 'auto';
+      el.style.bottom = 'auto';
+      drag = {
+        id: ev.pointerId,
+        offsetX: ev.clientX - rect.left,
+        offsetY: ev.clientY - rect.top
+      };
+      el.classList.add('is-dragging');
+      if (handle.setPointerCapture) {
+        try { handle.setPointerCapture(ev.pointerId); } catch (_e) { /* ignore */ }
+      }
+      ev.preventDefault();
+    });
+
+    handle.addEventListener('pointermove', function (ev) {
+      if (!drag || ev.pointerId !== drag.id) return;
+      var pos = clampPanelPosition(el, ev.clientX - drag.offsetX, ev.clientY - drag.offsetY);
+      el.style.left = Math.round(pos.left) + 'px';
+      el.style.top = Math.round(pos.top) + 'px';
+    });
+
+    function endDrag(ev) {
+      if (!drag || (ev && ev.pointerId !== drag.id)) return;
+      drag = null;
+      el.classList.remove('is-dragging');
+    }
+
+    handle.addEventListener('pointerup', endDrag);
+    handle.addEventListener('pointercancel', endDrag);
+
+    root.addEventListener('resize', function () {
+      if (!el.style.left || !el.style.top || el.hidden) return;
+      var rect = el.getBoundingClientRect();
+      var pos = clampPanelPosition(el, rect.left, rect.top);
+      el.style.left = Math.round(pos.left) + 'px';
+      el.style.top = Math.round(pos.top) + 'px';
+    });
+  }
+
   function open() {
     ensureUI();
     if (modeSelect && root.RCRiDirector) {
       modeSelect.value = root.RCRiDirector.getShowMode();
     }
     panel.hidden = false;
+    portraitIdx = 0;
+    portraitTimer = 0;
     drawHelperPortrait();
+    if (root.RCRiRender && !root.RCRiRender.prefersReducedMotion()) {
+      root.RCRiRender.startLoop(stepHelperPortrait);
+    }
     if (inputEl) inputEl.focus();
   }
 
   function close() {
     if (panel) panel.hidden = true;
+    if (root.RCRiRender) root.RCRiRender.stopLoop(stepHelperPortrait);
   }
 
   function toggle() {
