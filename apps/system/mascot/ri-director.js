@@ -249,6 +249,7 @@
   function isInAnimation() {
     return Boolean(
       climbPhase !== 'idle' ||
+      (scheduler && typeof scheduler.isClimbing === 'function' && scheduler.isClimbing()) ||
       karaokeSession ||
       pointState ||
       ragdollState ||
@@ -709,6 +710,9 @@
   function startClimb() {
     if (!desktopActive || !sprites || !render || !climbMod) return;
     ensureDesktopLayer();
+    if (root.RCRiNuggetChat && typeof root.RCRiNuggetChat.hide === 'function') {
+      root.RCRiNuggetChat.hide();
+    }
     // Clear any stale watchdog timer before starting a fresh climb
     if (scheduler && typeof scheduler.finishClimb === 'function' && scheduler.isClimbing()) {
       scheduler.finishClimb();
@@ -1626,6 +1630,7 @@
           return root.RCRiNuggets.getUnseen().length > 0;
         },
         onShow: function () {
+          if (karaokeSession || climbPhase !== 'idle' || isInAnimation()) return;
           root.RCRiNuggetChat.showNextUnseen();
         }
       });
@@ -1913,6 +1918,9 @@
 
   function beginKaraokeSession(x, y) {
     if (!root.RCRiKaraoke) return false;
+    if (root.RCRiNuggetChat && typeof root.RCRiNuggetChat.hide === 'function') {
+      root.RCRiNuggetChat.hide();
+    }
     karaokeFadeOut = null;
     var scale = render ? render.getScale() : 3;
     var sw = sprites ? sprites.WIDTH * scale : 72;
