@@ -1243,21 +1243,23 @@
   }
 
   function bindExternalWindowFallback(entry) {
-    if (!entry || !entry.win || entry.win.closed || entry.directBound) return;
+    if (!entry || !entry.win || entry.win.closed) return;
     let doc = null;
+    let href = '';
     try {
       doc = entry.win.document;
+      href = String((entry.win.location && entry.win.location.href) || '');
     } catch (_err) {
       // Cross-origin (including file:// in Chromium): rely on postMessage from app-telemetry.js
       return;
     }
-    if (!doc) return;
-    if (doc.__carnsiStatsBound) {
-      entry.directBound = true;
+    if (!doc || !href || href === 'about:blank') return;
+    if (entry.boundDoc === doc || doc.__carnsiStatsBound) {
+      entry.boundDoc = doc;
       return;
     }
     doc.__carnsiStatsBound = true;
-    entry.directBound = true;
+    entry.boundDoc = doc;
     doc.addEventListener('click', function () {
       recordStatClick(entry.slug);
       entry.clicks += 1;
@@ -1319,7 +1321,7 @@
       clicks: 0,
       keystrokes: 0,
       hasHeartbeat: false,
-      directBound: false
+      boundDoc: null
     };
     externalAppWindows.set(winKey, entry);
     bindExternalWindowFallback(entry);
@@ -1352,22 +1354,24 @@
       entry.title = data.title.trim();
     }
     if (data.event === 'click') {
-      if (!entry.directBound) {
-        recordStatClick(entry.slug);
-        entry.clicks += 1;
-      }
+      // app-telemetry.js suppresses postMessage clicks when doc.__carnsiStatsBound is set
+      recordStatClick(entry.slug);
+      entry.clicks += 1;
       entry.lastHeartbeatAt = now;
       return true;
     }
     if (data.event === 'keydown') {
-      if (!entry.directBound) {
-        recordStatKeystroke(entry.slug);
-        entry.keystrokes += 1;
-      }
+      recordStatKeystroke(entry.slug);
+      entry.keystrokes += 1;
       entry.lastHeartbeatAt = now;
       return true;
     }
     if (data.event === 'heartbeat') {
+      const extDelta = Math.max(0, now - (entry.lastStatsTickAt || now));
+      entry.lastStatsTickAt = now;
+      if (entry.status === 'Active' && extDelta > 0) {
+        recordStatTime(entry.slug, extDelta);
+      }
       entry.hasHeartbeat = true;
       entry.lastHeartbeatAt = now;
       if (typeof data.status === 'string' && data.status) entry.status = data.status;
@@ -1391,6 +1395,11 @@
       return true;
     }
     if (data.event === 'unload') {
+      const extDelta = Math.max(0, now - (entry.lastStatsTickAt || now));
+      entry.lastStatsTickAt = now;
+      if (entry.status === 'Active' && extDelta > 0) {
+        recordStatTime(entry.slug, extDelta);
+      }
       entry.status = 'Background';
       window.setTimeout(function () {
         if (pruneClosedExternalWindows() && typeof sampleActivityMetrics === 'function') {
