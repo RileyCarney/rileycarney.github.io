@@ -65,7 +65,8 @@
 
   // Karaoke session state
   var karaokeSession = null;
-  var pendingKaraoke = false;
+  // Queued mascot animation to run once Ri finishes falling & landing ('karaoke' | 'climb' | null)
+  var pendingAction = null;
 
   // Replace Ri's head with the loading spinner during the first desktop app load
   var initialAppsLoading = false;
@@ -122,8 +123,9 @@
     }
     if (scheduler) scheduler.setMode(next);
     if (next === 'off') {
-      pendingKaraoke = false;
+      pendingAction = null;
       karaokeSession = null;
+      pointState = null;
       if (climbPhase !== 'idle') endClimb();
       syncHitbox(0, 0, 1, false);
       clearDesktopCanvas();
@@ -517,7 +519,8 @@
       ragdollState.mode = 'drag';
       suppressNextHitboxClick = true;
       karaokeSession = null;
-      pendingKaraoke = false;
+      pendingAction = null;
+      pointState = null;
       document.body.classList.add('ri-dragging-mascot');
       if (climbPhase !== 'idle') {
         climbPhase = 'idle';
@@ -634,12 +637,16 @@
       if (ragdollState.recoverTimer <= 0) {
         roamX = ragdollState.x;
         roamY = floorY;
+        roamInitialized = true;
         roamPauseTimer = 0.85;
         roamAnim = 'shake';
         ragdollState = null;
-        if (pendingKaraoke && root.RCRiKaraoke) {
-          pendingKaraoke = false;
+        var nextAction = pendingAction;
+        pendingAction = null;
+        if (nextAction === 'karaoke' && root.RCRiKaraoke) {
           beginKaraokeSession(roamX, roamY);
+        } else if (nextAction === 'climb') {
+          startClimb();
         }
         return;
       }
@@ -1299,9 +1306,7 @@
     return true;
   }
 
-  function startKaraoke() {
-    if (!desktopActive || !root.RCRiKaraoke) return false;
-    ensureDesktopLayer();
+  function scheduleAfterFall(action) {
     var floorY = getFloorY();
     var reduced = render && render.prefersReducedMotion && render.prefersReducedMotion();
 
@@ -1309,31 +1314,40 @@
     if (ragdollState && (ragdollState.mode === 'drag' || ragdollState.mode === 'fall' || ragdollState.mode === 'recover')) {
       if (reduced) {
         ragdollState = null;
-      } else {
-        if (ragdollState.mode === 'drag') {
-          ragdollState.mode = 'fall';
-          ragdollState.pointerId = null;
-          document.body.classList.remove('ri-dragging-mascot');
-          if (hitbox) hitbox.classList.remove('is-dragging');
-        }
-        pendingKaraoke = true;
-        if (render) render.startLoop(stepDesktop);
-        return true;
+        return false;
       }
+      if (ragdollState.mode === 'drag') {
+        ragdollState.mode = 'fall';
+        ragdollState.pointerId = null;
+        document.body.classList.remove('ri-dragging-mascot');
+        if (hitbox) hitbox.classList.remove('is-dragging');
+      }
+      pendingAction = action;
+      if (render) render.startLoop(stepDesktop);
+      return true;
     }
 
-    // If Ri is climbing above the floor, drop them with ragdoll physics before singing.
-    if (climbPhase !== 'idle') {
-      if (!reduced && riY < floorY - 2) {
-        pendingKaraoke = true;
-        launchRagdollFall(riX, riY, 0, -80);
-        if (render) render.startLoop(stepDesktop);
-        return true;
-      }
-      endClimb();
+    // If Ri is climbing above the floor, stop the climb and drop them from where they are.
+    if (climbPhase !== 'idle' && !reduced && riY < floorY - 2) {
+      pendingAction = action;
+      launchRagdollFall(riX, riY, 0, -80);
+      if (render) render.startLoop(stepDesktop);
+      return true;
     }
 
-    pendingKaraoke = false;
+    return false;
+  }
+
+  function startKaraoke() {
+    if (!desktopActive || !root.RCRiKaraoke) return false;
+    ensureDesktopLayer();
+    karaokeSession = null;
+    pointState = null;
+    if (scheduleAfterFall('karaoke')) return true;
+    if (climbPhase !== 'idle') endClimb();
+    if (ragdollState) ragdollState = null;
+    pendingAction = null;
+    var floorY = getFloorY();
     var scale = render ? render.getScale() : 3;
     var sw = sprites ? sprites.WIDTH * scale : 72;
     var curX = roamInitialized ? roamX : Math.max(16, (root.innerWidth || 1024) - sw - 48);
@@ -1343,9 +1357,12 @@
 
   function triggerClimbNow() {
     if (!desktopActive) return false;
+    ensureDesktopLayer();
     karaokeSession = null;
-    pendingKaraoke = false;
+    pointState = null;
+    if (scheduleAfterFall('climb')) return true;
     if (ragdollState) ragdollState = null;
+    pendingAction = null;
     if (climbPhase !== 'idle') {
       endClimb();
     }
