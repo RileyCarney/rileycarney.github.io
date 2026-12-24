@@ -72,26 +72,42 @@
     };
   }
 
+  function clamp01(v) {
+    return Math.max(0, Math.min(1, v));
+  }
+
+  function easeOutCubic(t) {
+    var u = 1 - clamp01(t);
+    return 1 - u * u * u;
+  }
+
+  function easeInOutQuad(t) {
+    var x = clamp01(t);
+    return x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+  }
+
   function step(session, dt) {
     if (!session) return false;
     session.elapsed += dt;
     if (session.elapsed >= session.duration) return false;
 
-    // Spawn floating pixel music notes drifting up to the TOP and RIGHT of Ri
-    session.noteTimer += dt;
-    if (session.noteTimer >= 0.28) {
-      session.noteTimer = 0;
-      var goRight = Math.random() < 0.65;
-      session.notes.push({
-        dx: goRight ? (6 + Math.random() * 14) : ((Math.random() - 0.3) * 16),
-        dy: -Math.random() * 6,
-        vx: goRight ? (16 + Math.random() * 24) : ((Math.random() - 0.2) * 18),
-        vy: -38 - Math.random() * 24,
-        life: 0,
-        maxLife: 1.35 + Math.random() * 0.45,
-        color: NOTE_COLORS[Math.floor(Math.random() * NOTE_COLORS.length)],
-        glyph: Math.random() < 0.5 ? '\u266A' : '\u266B'
-      });
+    // Wait briefly for the spotlight to settle before spawning music notes
+    if (session.elapsed >= 0.45) {
+      session.noteTimer += dt;
+      if (session.noteTimer >= 0.28) {
+        session.noteTimer = 0;
+        var goRight = Math.random() < 0.65;
+        session.notes.push({
+          dx: goRight ? (6 + Math.random() * 14) : ((Math.random() - 0.3) * 16),
+          dy: -Math.random() * 6,
+          vx: goRight ? (16 + Math.random() * 24) : ((Math.random() - 0.2) * 18),
+          vy: -38 - Math.random() * 24,
+          life: 0,
+          maxLife: 1.35 + Math.random() * 0.45,
+          color: NOTE_COLORS[Math.floor(Math.random() * NOTE_COLORS.length)],
+          glyph: Math.random() < 0.5 ? '\u266A' : '\u266B'
+        });
+      }
     }
 
     for (var i = session.notes.length - 1; i >= 0; i--) {
@@ -200,7 +216,8 @@
   }
 
   function drawProjectorScreen(ctx, session, fade) {
-    var openP = Math.min(1, session.elapsed / 0.45);
+    var openP = easeOutCubic((session.elapsed - 0.18) / 0.85);
+    if (openP <= 0.01) return;
     var sx = Math.round(session.screenX);
     var sy = Math.round(session.screenY);
     var w = session.screenW;
@@ -360,23 +377,28 @@
     var sprites = root.RCRiSprites;
     var renderer = root.RCRiRender;
 
-    var fadeIn = Math.min(1, session.elapsed / 0.4);
-    var fadeOut = Math.min(1, (session.duration - session.elapsed) / 0.6);
-    var fade = Math.max(0, Math.min(fadeIn, fadeOut));
+    var fadeIn = easeInOutQuad(session.elapsed / 1.0);
+    var fadeOut = easeInOutQuad((session.duration - session.elapsed) / 0.9);
+    var stageFade = Math.max(0, Math.min(fadeIn, fadeOut));
+    var micFade = Math.max(0, Math.min(easeOutCubic((session.elapsed - 0.15) / 0.55), fadeOut));
 
-    drawSpotlight(ctx, session, vw, vh, sw, sh, fade);
-    drawProjectorScreen(ctx, session, fade);
+    drawSpotlight(ctx, session, vw, vh, sw, sh, stageFade);
+    drawProjectorScreen(ctx, session, stageFade);
 
-    // Gentle singing sway with steady hand holding mic & animated singing mouth
-    var swayX = Math.sin(session.elapsed * 2.4) * 3;
+    // Gentle singing sway ramped in smoothly; keep Ri fully opaque so he never flickers
+    var isIntro = session.elapsed < 0.4;
     var isBow = (session.duration - session.elapsed) < 1.2;
+    var swayRamp = easeOutCubic((session.elapsed - 0.35) / 0.6) * fadeOut;
+    var swayX = Math.sin(session.elapsed * 2.4) * 3 * swayRamp;
     var frame;
     if (sprites) {
-      if (isBow) {
+      if (isIntro) {
+        frame = sprites.ANIMATIONS.idle[0];
+      } else if (isBow) {
         frame = sprites.ANIMATIONS.bow[1] || sprites.ANIMATIONS.idle[0];
       } else {
         var singSeq = sprites.ANIMATIONS.sing || [sprites.ANIMATIONS.idle[0]];
-        frame = singSeq[Math.floor(session.elapsed * 5.5) % singSeq.length];
+        frame = singSeq[Math.floor((session.elapsed - 0.4) * 5.5) % singSeq.length];
       }
       if (renderer) {
         renderer.drawFrame(
@@ -386,19 +408,19 @@
           session.y,
           scale,
           session.placeLeft,
-          fade
+          1
         );
       }
     }
 
-    if (!isBow) {
+    if (!isBow && micFade > 0.01) {
       drawMicrophoneAndNotes(ctx, {
         x: session.x + swayX,
         y: session.y,
         elapsed: session.elapsed,
         placeLeft: session.placeLeft,
         notes: session.notes
-      }, scale, sw, sh, fade);
+      }, scale, sw, sh, micFade);
     }
   }
 
