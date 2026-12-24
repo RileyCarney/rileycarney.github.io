@@ -17,6 +17,15 @@
   var sprites = root.RCRiSprites;
   var render = root.RCRiRender;
   var climbMod = root.RCRiClimb;
+  var dogsMod = root.RCRiDogs;
+  var dogsState = dogsMod ? dogsMod.createState() : null;
+  var memoryMod = root.RCRiMemory;
+  var memoryState = memoryMod ? memoryMod.createState() : null;
+  var memoryHitbox = null;
+  var memoryDrag = null; // { mode: 'drag'|'float', pointerId, offX, offY, vx, vy, lastX, lastY, lastT, moved }
+  var suppressNextMemoryClick = false;
+  var memoryEncounterCooldown = 45;
+  var memoryPetCooldown = 0;
 
   var desktopCanvas = null;
   var desktopCtx = null;
@@ -43,6 +52,8 @@
   var swingVel = 0;
   var turnAngle = 0;       // 0 = front facing user, PI = back facing wall
   var dynoStart = null;
+  var climbWavedOnce = false;
+  var climbPoseHoldTimer = 0;
   var frameTimer = 0;
   var frameIdx = 0;
   var auraPhase = 0;
@@ -105,6 +116,10 @@
   // Login cameo state
   var loginCanvas = null;
   var loginCtx = null;
+  var loginDogsCanvas = null;
+  var loginDogsCtx = null;
+  var loginDogsState = null;
+  var pendingDogsDrop = null;
   var loginBubble = null;
   var pendingEntryDrop = null;
   var loginAnim = 'peek';
@@ -145,6 +160,10 @@
       if (root.RCRiNuggetChat && typeof root.RCRiNuggetChat.hide === 'function') {
         root.RCRiNuggetChat.hide();
       }
+      if (root.RCRiMemoryChat && typeof root.RCRiMemoryChat.clearSession === 'function') {
+        root.RCRiMemoryChat.clearSession();
+      }
+      syncMemoryHitbox(1, false);
       pendingAction = null;
       karaokeSession = null;
       karaokeFadeOut = null;
@@ -180,12 +199,38 @@
     return false;
   }
 
+  function isNuggetOpen() {
+    return Boolean(root.RCRiNuggetChat && typeof root.RCRiNuggetChat.isOpen === 'function' && root.RCRiNuggetChat.isOpen());
+  }
+
+  function isInAnimation() {
+    return Boolean(
+      climbPhase !== 'idle' ||
+      karaokeSession ||
+      pointState ||
+      ragdollState ||
+      pendingAction
+    );
+  }
+
+  function isFetchActive() {
+    if (!dogsState) return false;
+    if (dogsState.fetch) return true;
+    if (dogsMod && typeof dogsMod.getFetchRiHint === 'function') {
+      var hint = dogsMod.getFetchRiHint(dogsState);
+      if (hint && hint.active) return true;
+    }
+    return false;
+  }
+
   function canStartClimb() {
     if (document.hidden) return false;
     if (render && render.prefersReducedMotion()) return false;
     if (isOverlayOpen()) return false;
     if (isUserTyping()) return false;
-    if (pointState) return false;
+    if (isNuggetOpen()) return false;
+    if (isInAnimation()) return false;
+    if (isFetchActive()) return false;
     return true;
   }
 
@@ -225,6 +270,136 @@
     });
     hitbox.addEventListener('pointerdown', startRagdollPointerDown);
     document.body.appendChild(hitbox);
+
+    if (memoryMod && !memoryHitbox) {
+      memoryHitbox = document.createElement('button');
+      memoryHitbox.id = 'ri-memory-hitbox';
+      memoryHitbox.className = 'ri-memory-hitbox';
+      memoryHitbox.type = 'button';
+      memoryHitbox.hidden = true;
+      memoryHitbox.setAttribute('aria-label', 'Talk to Memory');
+      memoryHitbox.title = 'Click to talk • Drag to float';
+      memoryHitbox.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        if (suppressNextMemoryClick) {
+          suppressNextMemoryClick = false;
+          return;
+        }
+        if (document.body.classList.contains('rc-auth-screen-open')) return;
+        if (root.RCRiMemoryChat && typeof root.RCRiMemoryChat.open === 'function') {
+          if (root.RCRiMemoryChat.isOpen()) {
+            root.RCRiMemoryChat.hide();
+          } else {
+            root.RCRiMemoryChat.open(memoryHitbox);
+          }
+        }
+      });
+      function beginMemoryDrag(ev) {
+        if (ev.button !== 0 && ev.pointerType === 'mouse') return false;
+        if (document.body.classList.contains('rc-auth-screen-open')) return false;
+        if (!memoryMod || !memoryState || currentMode === 'off') return false;
+        suppressNextMemoryClick = false;
+        memoryMod.interrupt(memoryState);
+        if (root.RCRiMemoryChat && typeof root.RCRiMemoryChat.hide === 'function') {
+          root.RCRiMemoryChat.hide();
+        }
+        memoryDrag = {
+          mode: 'drag',
+          pointerId: ev.pointerId,
+          offX: ev.clientX - memoryState.x,
+          offY: ev.clientY - memoryState.y,
+          vx: 0,
+          vy: 0,
+          lastX: ev.clientX,
+          lastY: ev.clientY,
+          lastT: Date.now(),
+          moved: false
+        };
+        if (memoryHitbox) {
+          memoryHitbox.classList.add('is-dragging');
+          try { if (memoryHitbox.setPointerCapture) memoryHitbox.setPointerCapture(ev.pointerId); } catch (_e) {}
+        }
+        ev.stopPropagation();
+        ev.preventDefault();
+        return true;
+      }
+      memoryHitbox.addEventListener('pointerdown', beginMemoryDrag);
+      // Capture-phase fallback so Memory can ALWAYS be regrabbed mid-air even if a desktop wrapper sits above the hitbox
+      document.addEventListener('pointerdown', function (ev) {
+        if (memoryDrag && memoryDrag.mode === 'drag') return;
+        if (ev.button !== 0 && ev.pointerType === 'mouse') return;
+        if (ev.target === memoryHitbox) return;
+        if (!memoryMod || !memoryState || currentMode === 'off') return;
+        if (ev.target && ev.target.closest && ev.target.closest('button, a, input, select, textarea, .retro-win, .retro-win-frame, .desktop-icon, .ri-helper, .ri-memory-bubble, .retro-taskbar')) {
+          return;
+        }
+        var scale = render ? render.getScale() : 3;
+        var b = memoryMod.getBounds(memoryState, scale);
+        var pad = 8;
+        if (ev.clientX >= b.left - pad && ev.clientX <= b.left + b.width + pad &&
+            ev.clientY >= b.top - pad && ev.clientY <= b.top + b.height + pad) {
+          beginMemoryDrag(ev);
+        }
+      }, true);
+      root.addEventListener('pointermove', function (ev) {
+        if (!memoryDrag || memoryDrag.mode !== 'drag' || ev.pointerId !== memoryDrag.pointerId) return;
+        if (!memoryState || !memoryMod) return;
+        var now = Date.now();
+        var dtMs = Math.max(8, now - memoryDrag.lastT);
+        var scale = render ? render.getScale() : 3;
+        var sw = memoryMod.WIDTH * scale;
+        var sh = memoryMod.HEIGHT * scale;
+        var vw = root.innerWidth || 1024;
+        var floorY = getFloorY();
+        var nx = Math.max(4, Math.min(vw - sw - 4, ev.clientX - memoryDrag.offX));
+        var ny = Math.max(4, Math.min(floorY, ev.clientY - memoryDrag.offY));
+        memoryDrag.vx = Math.max(-420, Math.min(420, ((ev.clientX - memoryDrag.lastX) / dtMs) * 1000));
+        memoryDrag.vy = Math.max(-280, Math.min(180, ((ev.clientY - memoryDrag.lastY) / dtMs) * 1000));
+        if (Math.abs(nx - memoryState.x) > 2 || Math.abs(ny - memoryState.y) > 2) {
+          memoryDrag.moved = true;
+        }
+        memoryState.x = nx;
+        memoryState.y = ny;
+        memoryDrag.lastX = ev.clientX;
+        memoryDrag.lastY = ev.clientY;
+        memoryDrag.lastT = now;
+      });
+      root.addEventListener('pointerup', function (ev) {
+        if (!memoryDrag || memoryDrag.mode !== 'drag' || ev.pointerId !== memoryDrag.pointerId) return;
+        if (memoryHitbox) {
+          memoryHitbox.classList.remove('is-dragging');
+          try { if (memoryHitbox.releasePointerCapture) memoryHitbox.releasePointerCapture(ev.pointerId); } catch (_e) {}
+        }
+        if (memoryDrag.moved) {
+          suppressNextMemoryClick = true;
+        }
+        var floorY = getFloorY();
+        if (memoryState && memoryState.y < floorY - 2) {
+          memoryDrag.mode = 'float';
+          // Gentle toss — cap upward/downward speed so she drifts softly
+          memoryDrag.vx = Math.max(-220, Math.min(220, memoryDrag.vx * 0.55));
+          memoryDrag.vy = Math.max(-140, Math.min(40, memoryDrag.vy * 0.35));
+        } else {
+          memoryDrag = null;
+        }
+      });
+      document.body.appendChild(memoryHitbox);
+
+      if (root.RCRiMemoryChat && typeof root.RCRiMemoryChat.setStateListener === 'function') {
+        root.RCRiMemoryChat.setStateListener(function (st) {
+          if (!memoryMod || !memoryState || !st) return;
+          memoryMod.setTalking(memoryState, Boolean(st.talking));
+          memoryMod.setThinking(memoryState, Boolean(st.thinking));
+          if (st.presenting) memoryMod.setPresenting(memoryState, 2200);
+        });
+      }
+
+      root.addEventListener('pagehide', function () {
+        if (root.RCRiMemoryChat && typeof root.RCRiMemoryChat.clearSession === 'function') {
+          root.RCRiMemoryChat.clearSession();
+        }
+      });
+    }
 
     // Fallback: start dragging Ri even when a transparent desktop wrapper sits above .ri-hitbox
     // Use capture phase so desktop marquee/selection never triggers underneath Ri.
@@ -352,15 +527,17 @@
       var scale = render.getScale();
       var sw = sprites.WIDTH * scale;
       var sh = sprites.HEIGHT * scale;
+      var vh = root.innerHeight || 768;
       route = climbMod.generateRoute({
         viewportWidth: root.innerWidth || 1024,
-        viewportHeight: root.innerHeight || 768,
+        viewportHeight: vh,
         spriteWidth: sw,
         spriteHeight: sh,
         side: route.side,
         startX: riX + sw / 2,
         startY: riY + sh * 0.43
       });
+      buildClimbStepData(route, riX, riY, sw, sh, vh);
       holdIndex = 1;
       holdProgress = 0;
     }
@@ -398,6 +575,71 @@
     desktopCtx.clearRect(0, 0, root.innerWidth || 1024, root.innerHeight || 768);
   }
 
+  // Normalized hand/foot contact points for BODY_CLIMB_BACK_A and BODY_CLIMB_BACK_B
+  // (24x32 sprite: 13 head rows + 19 body rows).
+  var CLIMB_LIMBS_A = [
+    { x: 2.0 / 24, y: 13.8 / 32 },  // left hand (high)
+    { x: 20.5 / 24, y: 17.8 / 32 }, // right hand (low)
+    { x: 3.8 / 24, y: 30.0 / 32 },  // left foot
+    { x: 16.8 / 24, y: 30.0 / 32 }  // right foot
+  ];
+  var CLIMB_LIMBS_B = [
+    { x: 3.5 / 24, y: 17.8 / 32 },  // left hand (low)
+    { x: 21.5 / 24, y: 13.8 / 32 }, // right hand (high)
+    { x: 5.8 / 24, y: 30.0 / 32 },  // left foot
+    { x: 18.8 / 24, y: 30.0 / 32 }  // right foot
+  ];
+
+  function buildClimbStepData(baseRoute, startX, startY, sw, sh, vh) {
+    var flipX = baseRoute.side === 'left';
+    var vw = root.innerWidth || 1024;
+    var holdTypes = (climbMod && climbMod.HOLD_TYPES) || ['jug', 'crimp', 'sloper', 'pinch', 'pocket'];
+    var holdColors = (climbMod && climbMod.HOLD_COLORS) || [{ base: '#e04f5f' }];
+    var topY = Math.max(12, Math.round(sh * 0.2));
+    var span = Math.max(80, startY - topY);
+    var stepCount = Math.max(4, Math.min(8, Math.round(span / (sh * 0.62)) + 1));
+    var stepDy = span / Math.max(1, stepCount - 1);
+    var steps = [];
+    var wallHolds = [];
+
+    for (var s = 0; s < stepCount; s++) {
+      var isB = s % 2 === 1;
+      var limbs = isB ? CLIMB_LIMBS_B : CLIMB_LIMBS_A;
+      var jitterX = s === 0 ? 0 : Math.round((Math.random() - 0.5) * sw * 0.22);
+      var sx = Math.max(0, Math.min(vw - sw, startX + jitterX));
+      var sy = Math.max(topY, Math.min(Math.max(0, vh - sh - 38), Math.round(startY - s * stepDy)));
+      var stepHoldIndices = [];
+
+      for (var l = 0; l < limbs.length; l++) {
+        var nx = flipX ? (1 - limbs[l].x) : limbs[l].x;
+        var hx = Math.round(sx + nx * sw);
+        var hy = Math.round(sy + limbs[l].y * sh);
+        var hIdx = wallHolds.length;
+        wallHolds.push({
+          x: hx,
+          y: hy,
+          size: 2,
+          type: holdTypes[(s * 4 + l) % holdTypes.length],
+          colorIdx: (s + l) % holdColors.length,
+          flip: flipX ? (l % 2 === 1) : (l % 2 === 0),
+          alpha: s <= 1 ? 1 : 0,
+          stepIndex: s
+        });
+        stepHoldIndices.push(hIdx);
+      }
+
+      steps.push({
+        x: sx,
+        y: sy,
+        isB: isB,
+        holdIndices: stepHoldIndices
+      });
+    }
+
+    baseRoute.steps = steps;
+    baseRoute.wallHolds = wallHolds;
+  }
+
   function startClimb() {
     if (!desktopActive || !sprites || !render || !climbMod) return;
     ensureDesktopLayer();
@@ -408,21 +650,25 @@
     var scale = render.getScale();
     var sw = sprites.WIDTH * scale;
     var sh = sprites.HEIGHT * scale;
+    var vh = root.innerHeight || 768;
     // Start climbing directly from Ri's exact current position (no jumping/teleporting!)
     var curX = roamInitialized ? roamX : Math.max(16, (root.innerWidth || 1024) - sw - 48);
     var curY = roamInitialized ? roamY : getFloorY();
     route = climbMod.generateRoute({
       viewportWidth: root.innerWidth || 1024,
-      viewportHeight: root.innerHeight || 768,
+      viewportHeight: vh,
       spriteWidth: sw,
       spriteHeight: sh,
       startX: curX + sw / 2,
       startY: curY + sh * 0.38
     });
+    buildClimbStepData(route, curX, curY, sw, sh, vh);
     holdIndex = 0;
     holdProgress = 0;
     climbEvent = 'none';
     climbEventTimer = 0.45;
+    climbPoseHoldTimer = 0.32;
+    climbWavedOnce = false;
     climbPhase = 'turnIn';
     riX = curX;
     riY = curY;
@@ -430,7 +676,7 @@
     climbFallVy = 0;
     climbFallVx = 0;
     climbBounces = 0;
-    riDepth = 0.08;
+    riDepth = 0.06;
     swingAngle = 0;
     swingVel = 0;
     turnAngle = 0;
@@ -476,6 +722,11 @@
       // Static clickable pose in bottom-right corner
       clearDesktopCanvas();
       var rmSpin = hasSpinnerHead();
+      if (dogsMod && dogsState) {
+        dogsMod.step(dogsState, { x: roamX, y: roamY, floorY: roamY, sw: sw, vw: vw, scale: scale, isClimbing: false, npc: buildNpcContext(scale) }, 0);
+        dogsMod.draw(desktopCtx, dogsState, scale, { isClimbing: false });
+      }
+      stepAndDrawMemory(roamX, roamY, scale, sw, false, 0, true);
       render.drawFrame(
         desktopCtx,
         sprites.ANIMATIONS.idle[0],
@@ -729,6 +980,138 @@
     syncHitbox(ragdollState.x, ragdollState.y, scale, true);
   }
 
+  function syncMemoryHitbox(scale, visible) {
+    if (!memoryHitbox || !memoryMod || !memoryState) return;
+    if (!visible || currentMode === 'off' || document.body.classList.contains('rc-auth-screen-open')) {
+      memoryHitbox.hidden = true;
+      return;
+    }
+    var b = memoryMod.getBounds(memoryState, scale);
+    memoryHitbox.hidden = false;
+    memoryHitbox.style.left = b.left + 'px';
+    memoryHitbox.style.top = b.top + 'px';
+    memoryHitbox.style.width = b.width + 'px';
+    memoryHitbox.style.height = b.height + 'px';
+  }
+
+  function buildNpcContext(scale) {
+    if (!memoryMod || !memoryState || currentMode === 'off' || document.body.classList.contains('rc-auth-screen-open')) {
+      return { active: false };
+    }
+    var b = memoryMod.getBounds(memoryState, scale);
+    return {
+      active: true,
+      x: b.left + b.width / 2,
+      floorY: getFloorY(),
+      w: b.width,
+      h: b.height,
+      mode: memoryState.mode,
+      talking: Boolean(memoryState.talking),
+      thinking: Boolean(memoryState.thinking),
+      atDesk: memoryState.mode === 'work'
+    };
+  }
+
+  function stepAndDrawMemory(riX, riY, scale, sw, isClimbing, dt, reduced) {
+    if (!memoryMod || !memoryState || currentMode === 'off') {
+      syncMemoryHitbox(scale, false);
+      return;
+    }
+    if (document.body.classList.contains('rc-auth-screen-open')) {
+      if (root.RCRiMemoryChat && root.RCRiMemoryChat.isOpen && root.RCRiMemoryChat.isOpen()) {
+        root.RCRiMemoryChat.clearSession();
+      }
+      syncMemoryHitbox(scale, false);
+      return;
+    }
+    var vw = root.innerWidth || 1024;
+    var floorY = getFloorY();
+    var isFloating = Boolean(memoryDrag);
+
+    // Gentle float-down physics after tossing Memory (no heavy free fall)
+    if (memoryDrag && memoryDrag.mode === 'float') {
+      var safeDt = Math.max(0, Math.min(0.08, dt || 0.016));
+      var swMem = memoryMod.WIDTH * scale;
+      // Soft feather-like gravity + strong air drag + gentle side drift
+      memoryDrag.vy = Math.min(82, memoryDrag.vy + 155 * safeDt);
+      memoryDrag.vx *= Math.pow(0.28, safeDt);
+      memoryState.x = Math.max(4, Math.min(vw - swMem - 4, memoryState.x + (memoryDrag.vx + Math.sin(memoryState.t * 3.5) * 18) * safeDt));
+      memoryState.y += memoryDrag.vy * safeDt;
+      if (memoryState.y >= floorY) {
+        memoryState.y = floorY;
+        memoryDrag = null;
+        isFloating = false;
+      }
+    }
+
+    var dogsSnap = (dogsState && Array.isArray(dogsState.dogs))
+      ? dogsState.dogs.map(function (d) { return { x: d.x, w: (dogsMod ? dogsMod.WIDTH : 18) * scale, action: d.action }; })
+      : [];
+
+    memoryMod.step(memoryState, {
+      floorY: floorY,
+      vw: vw,
+      scale: scale,
+      reducedMotion: Boolean(reduced),
+      ri: {
+        x: riX,
+        w: sw,
+        active: true,
+        climbing: Boolean(isClimbing),
+        chatting: false
+      },
+      dogs: dogsSnap
+    }, dt, { floating: isFloating });
+
+    // Dog visit -> Memory pets the dog
+    if (memoryPetCooldown > 0) memoryPetCooldown = Math.max(0, memoryPetCooldown - dt);
+    if (dogsMod && dogsState && typeof dogsMod.getNpcVisit === 'function' && memoryPetCooldown <= 0) {
+      var visit = dogsMod.getNpcVisit(dogsState);
+      if (visit && visit.active && memoryState.mode !== 'work' && !memoryState.talking) {
+        memoryMod.setPetted(memoryState, 1100);
+        memoryPetCooldown = 6.0;
+      }
+    }
+
+    // Ri tossed near Memory -> surprised face
+    if (ragdollState && ragdollState.mode === 'fall' && Math.abs(ragdollState.x - memoryState.x) < sw * 1.4) {
+      memoryMod.setSurprised(memoryState, 800);
+    }
+
+    // Occasional friendly wave encounter when near each other
+    if (memoryEncounterCooldown > 0) memoryEncounterCooldown -= dt;
+    if (!isClimbing && !ragdollState && !memoryState.talking && memoryState.mode !== 'work' && memoryEncounterCooldown <= 0) {
+      if (Math.abs(riX - memoryState.x) < sw * 2.2) {
+        memoryMod.setWaving(memoryState, 1800);
+        memoryEncounterCooldown = 55;
+      }
+    }
+
+    memoryMod.draw(desktopCtx, memoryState, scale, { skipShadow: true });
+    syncMemoryHitbox(scale, true);
+  }
+
+  function drawDogs(x, y, scale, sw, isClimbing, dt, canFetch) {
+    if (!dogsMod || !dogsState || currentMode === 'off') return;
+    // Draw Memory's ground shadow BEFORE dogs so it never overlaps on top of the dogs
+    if (memoryMod && memoryState && typeof memoryMod.drawShadow === 'function' && !document.body.classList.contains('rc-auth-screen-open')) {
+      memoryMod.drawShadow(desktopCtx, memoryState, scale);
+    }
+    dogsMod.step(dogsState, {
+      x: x,
+      y: y,
+      floorY: getFloorY(),
+      sw: sw,
+      vw: root.innerWidth || 1024,
+      scale: scale,
+      isClimbing: Boolean(isClimbing),
+      canFetch: Boolean(canFetch),
+      npc: buildNpcContext(scale)
+    }, dt);
+    dogsMod.draw(desktopCtx, dogsState, scale, { isClimbing: Boolean(isClimbing) });
+    stepAndDrawMemory(x, y, scale, sw, isClimbing, dt, false);
+  }
+
   function stepDesktop(dt) {
     if (!desktopCtx || !sprites || !render) return;
     clearDesktopCanvas();
@@ -760,6 +1143,7 @@
     }
 
     if (ragdollState && (ragdollState.mode === 'drag' || ragdollState.mode === 'fall' || ragdollState.mode === 'recover')) {
+      drawDogs(ragdollState.x, ragdollState.y, scale, sw, false, dt);
       stepRagdoll(dt);
       return;
     }
@@ -771,6 +1155,7 @@
         ensureRoaming();
         return;
       }
+      drawDogs(karaokeSession.x, karaokeSession.y, scale, sw, false, dt);
       root.RCRiKaraoke.render(desktopCtx, karaokeSession, {
         viewportWidth: root.innerWidth || 1024,
         viewportHeight: root.innerHeight || 768,
@@ -784,6 +1169,7 @@
 
     if (pointState) {
       pointState.elapsed += dt;
+      drawDogs(pointState.x, pointState.y, scale, sw, false, dt);
       var pFrame = sprites.ANIMATIONS.point[0];
       render.drawFrame(desktopCtx, pFrame, pointState.x, pointState.y, scale, pointState.flipX, 1);
       syncHitbox(pointState.x, pointState.y, scale, true);
@@ -811,8 +1197,17 @@
       roamX = Math.max(8, Math.min(vw - sw - 8, roamX));
       roamY = floorY;
 
+      var fetchHint = (dogsMod && dogsState && typeof dogsMod.getFetchRiHint === 'function')
+        ? dogsMod.getFetchRiHint(dogsState)
+        : null;
       var roamFrame;
-      if (roamPauseTimer > 0) {
+      if (fetchHint && fetchHint.active) {
+        roamFacingLeft = fetchHint.facingLeft;
+        var fSeq = fetchHint.phase === 'windup'
+          ? (sprites.ANIMATIONS.wave || sprites.ANIMATIONS.idle)
+          : (fetchHint.phase === 'thrown' ? (sprites.ANIMATIONS.point || sprites.ANIMATIONS.idle) : (sprites.ANIMATIONS.wave || sprites.ANIMATIONS.idle));
+        roamFrame = fSeq[frameIdx % fSeq.length];
+      } else if (roamPauseTimer > 0) {
         roamPauseTimer -= dt;
         var seq = sprites.ANIMATIONS[roamAnim] || sprites.ANIMATIONS.idle;
         if (roamAnim === 'idle') {
@@ -844,9 +1239,10 @@
         }
       }
 
-      var bobY = (roamPauseTimer > 0)
+      var bobY = (roamPauseTimer > 0 || (fetchHint && fetchHint.active))
         ? 0
         : Math.abs(Math.sin(auraPhase * 8.0)) * -3;
+      drawDogs(roamX, roamY, scale, sw, false, dt, true);
       var roamSpin = hasSpinnerHead();
       render.drawFrame(
         desktopCtx,
@@ -862,143 +1258,140 @@
       return;
     }
 
-    var holds = route.holds;
+    var steps = route.steps || [];
+    var wallHolds = route.wallHolds || route.holds;
     var flipX = route.side === 'left';
 
     // Fade holds in ahead of Ri and out behind him
-    for (var i = 0; i < holds.length; i++) {
-      var dist = i - holdIndex;
-      var targetAlpha = (dist >= -2 && dist <= 3) ? 1 : 0;
-      holds[i].alpha += (targetAlpha - holds[i].alpha) * Math.min(1, dt * 6);
-      render.drawHold(desktopCtx, holds[i], scale);
+    for (var i = 0; i < wallHolds.length; i++) {
+      var wh = wallHolds[i];
+      var sIdx = typeof wh.stepIndex === 'number' ? wh.stepIndex : i;
+      var dist = sIdx - holdIndex;
+      var targetAlpha = (dist >= -1 && dist <= 1) ? 1 : 0;
+      wh.alpha += (targetAlpha - wh.alpha) * Math.min(1, dt * 8);
+      render.drawHold(desktopCtx, wh, scale);
     }
 
     // Damped pendulum physics for body swing
-    var springK = 16;
-    var damping = 3.2;
+    var springK = 22;
+    var damping = 4.2;
     swingVel += (-springK * swingAngle - damping * swingVel) * dt;
     swingAngle += swingVel * dt;
 
-    var activeFrame = sprites.ANIMATIONS.climbBackA[0];
+    var curStep = steps[Math.max(0, Math.min(steps.length - 1, holdIndex))];
+    var usePoseB = curStep ? curStep.isB : (holdIndex % 2 === 1);
+    var activeFrame = usePoseB ? sprites.ANIMATIONS.climbBackB[0] : sprites.ANIMATIONS.climbBackA[0];
     var targetTurn = Math.PI; // default: back to camera (facing the wall)
-    var targetDepth = 0.08;
+    var targetDepth = 0.05;
 
     if (climbPhase === 'turnIn') {
       targetTurn = Math.PI;
-      targetDepth = 0.12;
+      targetDepth = 0.05;
       climbEventTimer -= dt;
       activeFrame = (Math.cos(turnAngle) >= 0) ? sprites.ANIMATIONS.idle[0] : sprites.ANIMATIONS.climbBackA[0];
       if (climbEventTimer <= 0) {
         climbPhase = 'climbing';
-        holdIndex = 1; // already at hold 0; reach straight up to hold 1
-        swingVel = (route.side === 'left' ? 1 : -1) * 1.4;
+        holdIndex = steps.length > 1 ? 1 : 0;
+        climbPoseHoldTimer = 0;
+        swingVel = (route.side === 'left' ? 1 : -1) * 0.8;
       }
     } else if (climbPhase === 'swing') {
       climbEventTimer -= dt;
       targetTurn = Math.PI;
-      targetDepth = 0.45 + 0.15 * Math.sin(auraPhase * 6);
+      targetDepth = 0.35 + 0.12 * Math.sin(auraPhase * 6);
       activeFrame = sprites.ANIMATIONS.climbSwing[0];
       if (climbEventTimer <= 0) {
         climbPhase = 'climbing';
       }
     } else if (climbPhase === 'waveTurn') {
       climbEventTimer -= dt;
-      targetTurn = 0; // turn around to face the viewer
-      targetDepth = 0.3;
+      targetTurn = 0; // rare brief turn to wave at the viewer
+      targetDepth = 0.22;
       var wf = sprites.ANIMATIONS.waveFromWall;
-      activeFrame = (Math.cos(turnAngle) >= 0) ? wf[frameIdx % wf.length] : sprites.ANIMATIONS.climbReach3Q[0];
+      activeFrame = (Math.cos(turnAngle) >= 0) ? wf[frameIdx % wf.length] : sprites.ANIMATIONS.climbBackA[0];
       if (climbEventTimer <= 0) {
         climbPhase = 'climbing';
-        swingVel = (route.side === 'left' ? -1 : 1) * 1.4;
+        swingVel = (route.side === 'left' ? -1 : 1) * 0.8;
       }
     } else if (climbPhase === 'dyno' && dynoStart) {
       climbEventTimer -= dt;
       var prog = Math.max(0, Math.min(1, 1 - climbEventTimer / dynoStart.duration));
       // Parabolic jump arc out from wall
       riX = dynoStart.x0 + (dynoStart.x1 - dynoStart.x0) * prog;
-      riY = dynoStart.y0 + (dynoStart.y1 - dynoStart.y0) * prog - Math.sin(prog * Math.PI) * 34;
-      targetDepth = Math.sin(prog * Math.PI) * 0.95; // pops toward viewer mid-air!
+      riY = dynoStart.y0 + (dynoStart.y1 - dynoStart.y0) * prog - Math.sin(prog * Math.PI) * 28;
+      targetDepth = Math.sin(prog * Math.PI) * 0.8; // pops toward viewer mid-air!
       activeFrame = sprites.ANIMATIONS.climbSwing[0];
       if (prog >= 1) {
         dynoStart = null;
-        holdIndex = Math.min(holds.length, holdIndex + 1);
-        climbPhase = 'swing';
-        climbEventTimer = 0.95;
-        swingVel = (route.side === 'left' ? 1 : -1) * 3.8; // big catch swing!
+        holdIndex = Math.min(steps.length, holdIndex + 1);
+        climbPoseHoldTimer = 0.32;
+        climbPhase = 'climbing';
+        swingVel = (route.side === 'left' ? 1 : -1) * 2.2;
       }
     } else if (climbPhase === 'climbing') {
-      var target = holds[holdIndex];
-      if (!target) {
+      var targetStep = steps[holdIndex];
+      if (!targetStep) {
         climbPhase = 'victory';
-        climbEventTimer = 2.0;
+        climbEventTimer = 1.8;
         targetTurn = 0;
-        targetDepth = 0.55;
-        swingVel = 2.0;
+        targetDepth = 0.45;
+        swingVel = 1.6;
       } else {
-        // Align Ri's active reaching hand directly onto the hold (not his torso center!)
-        var handLeft = (holdIndex % 2 === 0);
-        if (flipX) handLeft = !handLeft;
-        var handOffX = handLeft ? sw * 0.22 : sw * 0.78;
-        var handOffY = sh * 0.43;
-        var tx = target.x - handOffX;
-        var ty = target.y - handOffY;
-        var dx = tx - riX;
-        var dy = ty - riY;
-        var d = Math.hypot(dx, dy);
-        var reachRatio = Math.max(0, Math.min(1, d / 75));
-        targetDepth = 0.08 + reachRatio * 0.35; // leans slightly back when reaching
+        // Keep back facing the wall and hug close so both hands & feet touch the holds
+        targetTurn = Math.PI;
+        targetDepth = 0.05;
+        activeFrame = targetStep.isB ? sprites.ANIMATIONS.climbBackB[0] : sprites.ANIMATIONS.climbBackA[0];
 
-        var speed = 115;
-        if (d <= speed * dt + 2) {
-          riX = tx;
-          riY = ty;
-          holdIndex += 1;
-          swingVel += (dx >= 0 ? -1 : 1) * 1.9; // body shifts momentum onto grabbed hold
-
-          if (holdIndex < holds.length - 1) {
-            var roll = Math.random();
-            if (roll < 0.24) {
-              // Cut-feet pendulum swing
-              climbPhase = 'swing';
-              climbEventTimer = 1.0;
-              swingVel = (Math.random() < 0.5 ? -1 : 1) * 3.6;
-            } else if (roll < 0.44) {
-              // Turn around and wave at the user
-              climbPhase = 'waveTurn';
-              climbEventTimer = 1.6;
-            } else if (roll < 0.62 && holdIndex < holds.length - 2) {
-              // Dynamic dyno leap to next hold
-              var nextHold = holds[holdIndex];
-              var nHandLeft = (holdIndex % 2 === 0);
-              if (flipX) nHandLeft = !nHandLeft;
-              dynoStart = {
-                x0: riX,
-                y0: riY,
-                x1: nextHold.x - (nHandLeft ? sw * 0.22 : sw * 0.78),
-                y1: nextHold.y - sh * 0.43,
-                duration: 0.52
-              };
-              climbPhase = 'dyno';
-              climbEventTimer = 0.52;
+        if (climbPoseHoldTimer > 0) {
+          // Pause briefly gripped on all 4 holds so hands & feet visibly plant on the rocks
+          climbPoseHoldTimer -= dt;
+          riX = targetStep.x;
+          riY = targetStep.y;
+          swingAngle *= Math.max(0, 1 - dt * 10);
+          swingVel *= Math.max(0, 1 - dt * 10);
+          if (climbPoseHoldTimer <= 0) {
+            holdIndex += 1;
+            if (holdIndex < steps.length - 1) {
+              var roll = Math.random();
+              if (roll < 0.14) {
+                // Occasional foot-cut swing
+                climbPhase = 'swing';
+                climbEventTimer = 0.85;
+                swingVel = (Math.random() < 0.5 ? -1 : 1) * 2.8;
+              } else if (roll < 0.30 && holdIndex < steps.length - 1) {
+                // Dynamic dyno leap to the next 4-hold stance
+                var nextStep = steps[holdIndex];
+                dynoStart = {
+                  x0: riX,
+                  y0: riY,
+                  x1: nextStep.x,
+                  y1: nextStep.y,
+                  duration: 0.46
+                };
+                climbPhase = 'dyno';
+                climbEventTimer = 0.46;
+              }
             }
           }
         } else {
-          riX += (dx / d) * speed * dt;
-          riY += (dy / d) * speed * dt;
-        }
-
-        if (reachRatio > 0.55) {
-          activeFrame = sprites.ANIMATIONS.climbReach3Q[0];
-          targetTurn = Math.PI * 0.78; // 3/4 glance toward hold
-        } else {
-          activeFrame = (Math.floor(holdIndex + frameIdx / 2) % 2 === 0)
-            ? sprites.ANIMATIONS.climbBackA[0]
-            : sprites.ANIMATIONS.climbBackB[0];
+          var dx = targetStep.x - riX;
+          var dy = targetStep.y - riY;
+          var d = Math.hypot(dx, dy);
+          var speed = 130;
+          if (d <= speed * dt + 2) {
+            riX = targetStep.x;
+            riY = targetStep.y;
+            climbPoseHoldTimer = 0.42;
+            swingVel += (dx >= 0 ? -1 : 1) * 1.1;
+          } else {
+            riX += (dx / d) * speed * dt;
+            riY += (dy / d) * speed * dt;
+          }
         }
       }
     } else if (climbPhase === 'victory') {
       targetTurn = 0; // spin to face the viewer at the top!
-      targetDepth = 0.55;
+      targetDepth = 0.45;
       activeFrame = (Math.cos(turnAngle) >= 0) ? sprites.ANIMATIONS.victory[0] : sprites.ANIMATIONS.climbBackA[0];
       climbEventTimer -= dt;
       if (climbEventTimer <= 0) {
@@ -1016,6 +1409,7 @@
     riY = Math.max(0, Math.min(Math.max(0, vhC - sh - 38), riY));
 
     // Smoothly interpolate pseudo-3D turn angle and depth
+    drawDogs(riX, riY, scale, sw, true, dt);
     turnAngle += (targetTurn - turnAngle) * Math.min(1, dt * 8);
     riDepth += (targetDepth - riDepth) * Math.min(1, dt * 6);
     var turnScaleX = Math.cos(turnAngle);
@@ -1093,6 +1487,33 @@
     if (pendingEntryDrop && currentMode !== 'off' && render && !render.prefersReducedMotion()) {
       var drop = pendingEntryDrop;
       pendingEntryDrop = null;
+      if (pendingDogsDrop && dogsMod && dogsState && typeof dogsMod.startEntryDrop === 'function') {
+        dogsMod.startEntryDrop(dogsState, pendingDogsDrop, render.getScale());
+      }
+      pendingDogsDrop = null;
+      if (memoryMod && memoryState) {
+        var memScale = render.getScale();
+        var memVw = root.innerWidth || 1024;
+        var memSw = memoryMod.WIDTH * memScale;
+        var memSh = memoryMod.HEIGHT * memScale;
+        memoryState.initialized = true;
+        memoryState.x = Math.max(12, Math.min(memVw - memSw - 12, Math.round(memVw * 0.78 - memSw / 2)));
+        memoryState.y = -memSh - 16;
+        memoryState.prevX = memoryState.x;
+        memoryState.facingLeft = true;
+        memoryDrag = {
+          mode: 'float',
+          pointerId: null,
+          offX: 0,
+          offY: 0,
+          vx: -35,
+          vy: 12,
+          lastX: memoryState.x,
+          lastY: memoryState.y,
+          lastT: Date.now(),
+          moved: false
+        };
+      }
       roamInitialized = true;
       roamX = drop.x;
       roamY = getFloorY();
@@ -1102,6 +1523,7 @@
       render.startLoop(stepDesktop);
     } else {
       pendingEntryDrop = null;
+      pendingDogsDrop = null;
       ensureRoaming();
     }
 
@@ -1129,8 +1551,8 @@
           if (document.hidden) return false;
           if (isOverlayOpen()) return false;
           if (isUserTyping()) return false;
-          if (ragdollState) return false;
-          if (root.RCRiNuggetChat.isOpen()) return false;
+          if (isInAnimation()) return false;
+          if (isNuggetOpen()) return false;
           return true;
         },
         hasMore: function () {
@@ -1167,13 +1589,31 @@
     if (win) {
       var r = win.getBoundingClientRect();
       // Sit squarely on the top-right edge of the Sign In window so feet dangle over titlebar
-      var left = Math.max(8, Math.min((root.innerWidth || 1024) - cw - 8, r.right - cw - 10));
-      var top = Math.max(2, r.top - Math.round(21.5 * scale));
-      loginCanvas.style.left = Math.round(left) + 'px';
-      loginCanvas.style.top = Math.round(top) + 'px';
+      var leftPx = Math.round(Math.max(8, Math.min((root.innerWidth || 1024) - cw - 8, r.right - cw - 10))) + 'px';
+      var topPx = Math.round(Math.max(2, r.top - Math.round(21.5 * scale))) + 'px';
+      if (loginCanvas.style.left !== leftPx) loginCanvas.style.left = leftPx;
+      if (loginCanvas.style.top !== topPx) loginCanvas.style.top = topPx;
       if (loginBubble) {
-        loginBubble.style.left = Math.round(Math.max(8, left - 165)) + 'px';
-        loginBubble.style.top = Math.round(Math.max(8, top + 6)) + 'px';
+        var bLeftPx = Math.round(Math.max(8, parseInt(leftPx, 10) - 165)) + 'px';
+        var bTopPx = Math.round(Math.max(8, parseInt(topPx, 10) + 6)) + 'px';
+        if (loginBubble.style.left !== bLeftPx) loginBubble.style.left = bLeftPx;
+        if (loginBubble.style.top !== bTopPx) loginBubble.style.top = bTopPx;
+      }
+      if (loginDogsCanvas) {
+        // Stop right at Ri's left side so the dogs use him as their right boundary and turn around
+        var riEdgeX = parseInt(leftPx, 10) + Math.round(5 * scale);
+        var dw = Math.max(40, Math.round(riEdgeX - (r.left + 4)));
+        var dh = 22;
+        if (loginDogsCanvas.width !== dw || loginDogsCanvas.height !== dh) {
+          loginDogsCanvas.width = dw;
+          loginDogsCanvas.height = dh;
+          loginDogsCanvas.style.width = dw + 'px';
+          loginDogsCanvas.style.height = dh + 'px';
+        }
+        var dLeftPx = Math.round(r.left + 4) + 'px';
+        var dTopPx = Math.round(Math.max(0, r.top - dh + 3)) + 'px';
+        if (loginDogsCanvas.style.left !== dLeftPx) loginDogsCanvas.style.left = dLeftPx;
+        if (loginDogsCanvas.style.top !== dTopPx) loginDogsCanvas.style.top = dTopPx;
       }
     } else {
       loginCanvas.style.right = '24px';
@@ -1192,6 +1632,7 @@
 
   function stepLogin(dt) {
     if (!loginCtx || !loginCanvas || !sprites || !render) return;
+    positionLoginCameo();
     loginCtx.clearRect(0, 0, loginCanvas.width, loginCanvas.height);
 
     var reduced = render.prefersReducedMotion();
@@ -1247,6 +1688,12 @@
     } else {
       render.drawFrame(loginCtx, frame, 0, 0, render.getScale(), false, 1);
     }
+
+    if (loginDogsCanvas && loginDogsCtx && loginDogsState && dogsMod && typeof dogsMod.stepLogin === 'function') {
+      loginDogsCtx.clearRect(0, 0, loginDogsCanvas.width, loginDogsCanvas.height);
+      dogsMod.stepLogin(loginDogsState, loginDogsCanvas.width, 1, reduced ? 0 : dt);
+      dogsMod.draw(loginDogsCtx, loginDogsState, 1, { isClimbing: false });
+    }
   }
 
   function mountLoginCameo() {
@@ -1257,6 +1704,17 @@
     loginCanvas.setAttribute('aria-hidden', 'true');
     document.body.appendChild(loginCanvas);
     loginCtx = loginCanvas.getContext('2d');
+
+    if (dogsMod && typeof dogsMod.createLoginState === 'function') {
+      loginDogsCanvas = document.createElement('canvas');
+      loginDogsCanvas.id = 'ri-login-dogs-canvas';
+      loginDogsCanvas.className = 'ri-login-canvas';
+      loginDogsCanvas.setAttribute('aria-hidden', 'true');
+      // Place behind Ri so he sits cleanly in front on the top-right edge
+      document.body.insertBefore(loginDogsCanvas, loginCanvas);
+      loginDogsCtx = loginDogsCanvas.getContext('2d');
+      loginDogsState = dogsMod.createLoginState();
+    }
 
     loginBubble = document.createElement('div');
     loginBubble.id = 'ri-login-bubble';
@@ -1353,6 +1811,25 @@
     loginCanvas.remove();
     loginCanvas = null;
     loginCtx = null;
+    if (loginDogsCanvas) {
+      try {
+        var dr = loginDogsCanvas.getBoundingClientRect();
+        if (dr.width > 0 && dr.height > 0 && loginDogsState && loginDogsState.dogs) {
+          pendingDogsDrop = loginDogsState.dogs.map(function (d) {
+            return {
+              id: d.id,
+              x: dr.left + d.x,
+              y: dr.top + d.y + (d.hopY || 0),
+              facingLeft: Boolean(d.facingLeft)
+            };
+          });
+        }
+      } catch (_e) { /* ignore */ }
+      loginDogsCanvas.remove();
+      loginDogsCanvas = null;
+      loginDogsCtx = null;
+      loginDogsState = null;
+    }
     if (loginBubble) {
       loginBubble.remove();
       loginBubble = null;
@@ -1411,6 +1888,7 @@
 
   function startKaraoke() {
     if (!desktopActive || !root.RCRiKaraoke) return false;
+    if (isNuggetOpen()) return false;
     ensureDesktopLayer();
     dismissKaraoke();
     pointState = null;
@@ -1428,6 +1906,7 @@
 
   function triggerClimbNow() {
     if (!desktopActive) return false;
+    if (isNuggetOpen()) return false;
     ensureDesktopLayer();
     dismissKaraoke();
     pointState = null;
@@ -1441,6 +1920,22 @@
     return true;
   }
 
+  function startFetch() {
+    if (!desktopActive || !dogsMod || !dogsState || typeof dogsMod.startFetchSession !== 'function') return false;
+    if (climbPhase !== 'idle' || ragdollState || karaokeSession || pointState) return false;
+    ensureDesktopLayer();
+    var scale = render ? render.getScale() : 3;
+    var sw = sprites ? sprites.WIDTH * scale : 72;
+    return dogsMod.startFetchSession(dogsState, {
+      x: roamX,
+      y: roamY,
+      floorY: getFloorY(),
+      sw: sw,
+      vw: root.innerWidth || 1024,
+      scale: scale
+    });
+  }
+
   root.RCRiDirector = Object.freeze({
     startDesktop: startDesktop,
     mountLoginCameo: mountLoginCameo,
@@ -1450,6 +1945,7 @@
     getShowMode: getShowMode,
     triggerClimbNow: triggerClimbNow,
     startKaraoke: startKaraoke,
+    startFetch: startFetch,
     setSelected: setSelected,
     isSelected: isSelected
   });

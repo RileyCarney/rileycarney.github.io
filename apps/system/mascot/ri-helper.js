@@ -113,25 +113,6 @@
       }
     }));
 
-    list.appendChild(makeMenuBtn('Share a nugget', function () {
-      close();
-      if (root.RCRiNuggetChat && typeof root.RCRiNuggetChat.showNextUnseen === 'function') {
-        var shown = root.RCRiNuggetChat.showNextUnseen();
-        if (!shown && typeof root.RCRiNuggetChat.openNuggetApp === 'function') {
-          root.RCRiNuggetChat.openNuggetApp();
-        }
-      }
-    }));
-
-    list.appendChild(makeMenuBtn('Open Nugget', function () {
-      close();
-      if (root.RCRiNuggetChat && typeof root.RCRiNuggetChat.openNuggetApp === 'function') {
-        root.RCRiNuggetChat.openNuggetApp();
-      } else if (root.RCRiBridge) {
-        root.RCRiBridge.openApp('nugget');
-      }
-    }));
-
     list.appendChild(makeMenuBtn('Tidy windows', function () {
       if (root.RCRiBridge) root.RCRiBridge.tileWindows();
       close();
