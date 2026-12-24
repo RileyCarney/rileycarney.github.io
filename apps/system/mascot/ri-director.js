@@ -65,8 +65,25 @@
 
   // Karaoke session state
   var karaokeSession = null;
+  var karaokeFadeOut = null; // { session, alpha, duration } when interrupted by another action
   // Queued mascot animation to run once Ri finishes falling & landing ('karaoke' | 'climb' | null)
   var pendingAction = null;
+
+  function dismissKaraoke() {
+    if (!karaokeSession) return;
+    var s = karaokeSession;
+    var fadeIn = Math.min(1, s.elapsed / 0.4);
+    var fadeOut = Math.min(1, (s.duration - s.elapsed) / 0.6);
+    var curAlpha = Math.max(0, Math.min(fadeIn, fadeOut));
+    if (curAlpha > 0.02) {
+      karaokeFadeOut = {
+        session: s,
+        alpha: curAlpha,
+        duration: 0.9
+      };
+    }
+    karaokeSession = null;
+  }
 
   // Replace Ri's head with the loading spinner during the first desktop app load
   var initialAppsLoading = false;
@@ -125,6 +142,7 @@
     if (next === 'off') {
       pendingAction = null;
       karaokeSession = null;
+      karaokeFadeOut = null;
       pointState = null;
       if (climbPhase !== 'idle') endClimb();
       syncHitbox(0, 0, 1, false);
@@ -527,7 +545,7 @@
       if (Math.hypot(ev.clientX - ragdollState.downX, ev.clientY - ragdollState.downY) < 6) return;
       ragdollState.mode = 'drag';
       suppressNextHitboxClick = true;
-      karaokeSession = null;
+      dismissKaraoke();
       pendingAction = null;
       pointState = null;
       document.body.classList.add('ri-dragging-mascot');
@@ -718,6 +736,22 @@
     if (frameTimer >= 0.14) {
       frameTimer = 0;
       frameIdx = (frameIdx + 1) % 60;
+    }
+
+    // Smoothly fade out the karaoke backdrop if Ri was pulled out of karaoke by another action
+    if (karaokeFadeOut && root.RCRiKaraoke && typeof root.RCRiKaraoke.renderBackdrop === 'function') {
+      karaokeFadeOut.alpha -= dt / (karaokeFadeOut.duration || 0.9);
+      if (karaokeFadeOut.alpha <= 0) {
+        karaokeFadeOut = null;
+      } else {
+        root.RCRiKaraoke.renderBackdrop(desktopCtx, karaokeFadeOut.session, {
+          viewportWidth: root.innerWidth || 1024,
+          viewportHeight: root.innerHeight || 768,
+          scale: scale,
+          spriteWidth: sw,
+          spriteHeight: sh
+        }, karaokeFadeOut.alpha);
+      }
     }
 
     if (ragdollState && (ragdollState.mode === 'drag' || ragdollState.mode === 'fall' || ragdollState.mode === 'recover')) {
@@ -1300,6 +1334,7 @@
 
   function beginKaraokeSession(x, y) {
     if (!root.RCRiKaraoke) return false;
+    karaokeFadeOut = null;
     var scale = render ? render.getScale() : 3;
     var sw = sprites ? sprites.WIDTH * scale : 72;
     var sh = sprites ? sprites.HEIGHT * scale : 96;
@@ -1350,7 +1385,7 @@
   function startKaraoke() {
     if (!desktopActive || !root.RCRiKaraoke) return false;
     ensureDesktopLayer();
-    karaokeSession = null;
+    dismissKaraoke();
     pointState = null;
     if (scheduleAfterFall('karaoke')) return true;
     if (climbPhase !== 'idle') endClimb();
@@ -1367,7 +1402,7 @@
   function triggerClimbNow() {
     if (!desktopActive) return false;
     ensureDesktopLayer();
-    karaokeSession = null;
+    dismissKaraoke();
     pointState = null;
     if (scheduleAfterFall('climb')) return true;
     if (ragdollState) ragdollState = null;
