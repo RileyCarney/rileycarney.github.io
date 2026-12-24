@@ -409,6 +409,7 @@
       if (Math.hypot(ev.clientX - ragdollState.downX, ev.clientY - ragdollState.downY) < 6) return;
       ragdollState.mode = 'drag';
       suppressNextHitboxClick = true;
+      karaokeSession = null;
       document.body.classList.add('ri-dragging-mascot');
       if (climbPhase !== 'idle') {
         climbPhase = 'idle';
