@@ -2036,7 +2036,9 @@
           loginDogsCanvas.style.height = dh + 'px';
         }
         var dLeftPx = Math.round(r.left + 4) + 'px';
-        var dTopPx = Math.round(Math.max(0, r.top - dh + 3)) + 'px';
+        var goldenMult = (dogsMod && dogsMod.SIZE_MULT && dogsMod.SIZE_MULT.golden) || 1;
+        var dogFeetOffset = Math.round(((dogsMod && dogsMod.HEIGHT) ? dogsMod.HEIGHT : 14) * goldenMult) - 1;
+        var dTopPx = Math.round(Math.max(0, r.top - dogFeetOffset + 1)) + 'px';
         if (loginDogsCanvas.style.left !== dLeftPx) loginDogsCanvas.style.left = dLeftPx;
         if (loginDogsCanvas.style.top !== dTopPx) loginDogsCanvas.style.top = dTopPx;
       }
