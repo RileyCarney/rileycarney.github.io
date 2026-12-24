@@ -57,6 +57,15 @@
           speed: 0.06 + (i % 4) * 0.025,
           size: 2 + (i % 2)
         };
+      }),
+      bgNotes: Array.from({ length: 10 }, function (_, i) {
+        return {
+          px: ((i * 19 + 7) % 94 + 3) / 100,
+          py: ((i * 29) % 100) / 100,
+          speed: 0.035 + (i % 3) * 0.015,
+          glyph: i % 2 === 0 ? '\u266A' : '\u266B',
+          color: NOTE_COLORS[i % NOTE_COLORS.length]
+        };
       })
     };
   }
@@ -96,6 +105,14 @@
       if (mote.py > 1) mote.py = 0;
     }
 
+    if (session.bgNotes) {
+      for (var bn = 0; bn < session.bgNotes.length; bn++) {
+        var bg = session.bgNotes[bn];
+        bg.py -= bg.speed * dt;
+        if (bg.py < -0.05) bg.py = 1.05;
+      }
+    }
+
     return true;
   }
 
@@ -111,6 +128,21 @@
     // Subtle darkened stage mood behind the spotlight
     ctx.fillStyle = 'rgba(10, 6, 20, 0.32)';
     ctx.fillRect(0, 0, vw, vh);
+
+    // Subtle floating music notes across the background
+    if (session.bgNotes) {
+      ctx.font = 'bold 16px monospace';
+      ctx.textAlign = 'center';
+      for (var bi = 0; bi < session.bgNotes.length; bi++) {
+        var bn = session.bgNotes[bi];
+        var bx = bn.px * vw + Math.sin(session.elapsed * 1.4 + bi) * 14;
+        var by = bn.py * vh;
+        ctx.globalAlpha = fade * 0.24;
+        ctx.fillStyle = bn.color;
+        ctx.fillText(bn.glyph, Math.round(bx), Math.round(by));
+      }
+      ctx.globalAlpha = fade;
+    }
 
     // Conical spotlight beam
     var grad = ctx.createLinearGradient(cx, 0, cx, floorY);
@@ -201,19 +233,19 @@
       ctx.closePath();
       ctx.clip();
 
-      // Subtle glowing waveform lines (no text)
+      // Subtle glowing waveform lines (no text, no colored bottom bars)
       for (var row = 0; row < 3; row++) {
-        var frac = 0.25 + row * 0.18;
+        var frac = 0.28 + row * 0.22;
         var ly0 = y0Top + (y0Bot - y0Top) * frac;
         var ly1 = y1Top + (y1Bot - y1Top) * frac;
-        var sweep = ((session.elapsed * 0.8 + row * 0.35) % 1);
+        var sweep = ((session.elapsed * 0.28 + row * 0.35) % 1);
         ctx.strokeStyle = row === 0 ? '#ffe066' : 'rgba(180, 165, 220, 0.5)';
         ctx.lineWidth = row === 0 ? 3 : 2;
         ctx.beginPath();
         for (var k = 0; k <= 8; k++) {
           var t = k / 8;
           var px = x0 + 12 + (w - 24) * t;
-          var py = ly0 + (ly1 - ly0) * t + Math.sin(session.elapsed * 7 + t * 5 + row) * 3;
+          var py = ly0 + (ly1 - ly0) * t + Math.sin(session.elapsed * 4 + t * 5 + row) * 2.5;
           if (k === 0) ctx.moveTo(px, py);
           else ctx.lineTo(px, py);
         }
@@ -221,22 +253,12 @@
 
         if (row === 0) {
           var bx = x0 + 12 + (w - 24) * sweep;
-          var by = ly0 + (ly1 - ly0) * sweep - Math.abs(Math.sin(session.elapsed * 9)) * 6;
+          var by = ly0 + (ly1 - ly0) * sweep - Math.abs(Math.sin(session.elapsed * 4.2)) * 5;
           ctx.fillStyle = '#ff6b9d';
           ctx.beginPath();
           ctx.arc(bx, by, 3.5, 0, Math.PI * 2);
           ctx.fill();
         }
-      }
-
-      // Animated equalizer bars along the angled bottom edge
-      for (var b = 0; b < 7; b++) {
-        var bt = (b + 0.5) / 7;
-        var barX = x0 + 10 + (w - 20) * bt;
-        var barBot = y0Bot + (y1Bot - y0Bot) * bt - 4;
-        var barH = 5 + Math.abs(Math.sin(session.elapsed * 9 + b * 1.2)) * 16;
-        ctx.fillStyle = NOTE_COLORS[b % NOTE_COLORS.length];
-        ctx.fillRect(Math.round(barX - 4), Math.round(barBot - barH), 8, Math.round(barH));
       }
 
       ctx.restore();
