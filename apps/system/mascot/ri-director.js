@@ -35,6 +35,8 @@
   var riY = 0;
   var climbOriginX = 0;
   var climbFallVy = 0;
+  var climbFallVx = 0;
+  var climbBounces = 0;
   var riDepth = 0;         // 0 = close to wall, 1 = leaning/swinging away
   var swingAngle = 0;
   var swingVel = 0;
@@ -366,6 +368,8 @@
     riY = curY;
     climbOriginX = curX;
     climbFallVy = 0;
+    climbFallVx = 0;
+    climbBounces = 0;
     riDepth = 0.08;
     swingAngle = 0;
     swingVel = 0;
@@ -769,8 +773,13 @@
         targetDepth = 0.55;
         swingVel = 2.0;
       } else {
-        var tx = target.x - sw / 2;
-        var ty = target.y - sh * 0.38;
+        // Align Ri's active reaching hand directly onto the hold (not his torso center!)
+        var handLeft = (holdIndex % 2 === 0);
+        if (flipX) handLeft = !handLeft;
+        var handOffX = handLeft ? sw * 0.22 : sw * 0.78;
+        var handOffY = sh * 0.43;
+        var tx = target.x - handOffX;
+        var ty = target.y - handOffY;
         var dx = tx - riX;
         var dy = ty - riY;
         var d = Math.hypot(dx, dy);
@@ -798,11 +807,13 @@
             } else if (roll < 0.62 && holdIndex < holds.length - 2) {
               // Dynamic dyno leap to next hold
               var nextHold = holds[holdIndex];
+              var nHandLeft = (holdIndex % 2 === 0);
+              if (flipX) nHandLeft = !nHandLeft;
               dynoStart = {
                 x0: riX,
                 y0: riY,
-                x1: nextHold.x - sw / 2,
-                y1: nextHold.y - sh * 0.38,
+                x1: nextHold.x - (nHandLeft ? sw * 0.22 : sw * 0.78),
+                y1: nextHold.y - sh * 0.43,
                 duration: 0.52
               };
               climbPhase = 'dyno';
@@ -831,26 +842,40 @@
       if (climbEventTimer <= 0) {
         climbPhase = 'fallDown';
         climbFallVy = -140; // little hop off the top before falling
+        climbFallVx = 0;
+        climbBounces = 0;
         swingVel = (route.side === 'left' ? -1 : 1) * 2.2;
       }
     } else if (climbPhase === 'fallDown') {
       targetTurn = 0;
       targetDepth = 0.35;
-      activeFrame = sprites.ANIMATIONS.climbSwing[0];
+      activeFrame = (climbBounces === 0) ? sprites.ANIMATIONS.climbSwing[0] : sprites.ANIMATIONS.slip[0];
       var landY = getFloorY();
-      climbFallVy += 1200 * dt;
+      climbFallVy += 1250 * dt;
       riY += climbFallVy * dt;
-      // Gently drift back horizontally to his exact starting X
-      riX += (climbOriginX - riX) * Math.min(1, dt * 4);
+      if (climbBounces === 0) {
+        // Gently drift back toward his original X while airborne
+        riX += (climbOriginX - riX) * Math.min(1, dt * 4);
+      } else {
+        riX += climbFallVx * dt;
+        riX = Math.max(8, Math.min((root.innerWidth || 1024) - sw - 8, riX));
+      }
       if (riY >= landY) {
         riY = landY;
-        riX = climbOriginX;
-        roamX = climbOriginX;
-        roamY = landY;
-        roamPauseTimer = 1.0;
-        roamAnim = 'wave';
-        endClimb();
-        return;
+        if (climbBounces < 3 && Math.abs(climbFallVy) > 120) {
+          climbBounces += 1;
+          climbFallVy = -Math.abs(climbFallVy) * 0.46; // elastic bounce!
+          climbFallVx = (climbBounces % 2 === 1 ? -1 : 1) * (58 - climbBounces * 12);
+          swingVel = (climbBounces % 2 === 1 ? 1 : -1) * 3.4;
+        } else {
+          riY = landY;
+          roamX = riX;
+          roamY = landY;
+          roamPauseTimer = 1.0;
+          roamAnim = 'wave';
+          endClimb();
+          return;
+        }
       }
     }
 
