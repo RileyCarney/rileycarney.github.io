@@ -392,6 +392,107 @@
     '........................'
   ];
 
+  /* Back-of-head solid flat-top hexagon (facing the wall) */
+  var HEAD_BACK = [
+    '........................',
+    '.......oooooooooo.......',
+    '......ohhhhhhhhhho......',
+    '.....ohdddddddddddo.....',
+    '....ohdddddddddddddo....',
+    '...ohdddddddddddddddo...',
+    '...odddddppppdddddddo...',
+    '...oddddppppppddddddo...',
+    '....oddddddddddddddo....',
+    '.....oddddddddddddo.....',
+    '......oddddddddddo......',
+    '.......oooooooooo.......',
+    '..........oooo..........'
+  ];
+
+  /* 3/4 turned head peeking toward next hold */
+  var HEAD_3Q = [
+    '........................',
+    '.......oooooooooo.......',
+    '......ohhhhhhhhhho......',
+    '.....ohppppppppppdo.....',
+    '....ohddddddddppppdo....',
+    '...ohdddddddddppwwpdo...',
+    '...odddddddddddpwkppo...',
+    '...odddddddddddppppdo...',
+    '....odddddddddppppdo....',
+    '.....odddddddppppdo.....',
+    '......oddddddddddo......',
+    '.......oooooooooo.......',
+    '..........oooo..........'
+  ];
+
+  /* Back-view tuxedo climbing bodies (facing the wall, reaching & flagging) */
+  var BODY_CLIMB_BACK_A = [
+    '..ww...kkkkkkkkkk.......',
+    '.www..kkkkkkkkkkkk......',
+    '..kk.kkkggggggggkkk.....',
+    '...kkkkkkkkkkkkkkkkk....',
+    '....kkkkkkkkkkkkkkkkww..',
+    '.....kkkkkkkkkkkkkkwww..',
+    '......kkkkkkkkkkkk......',
+    '.......kkkkkkkkkk.......',
+    '.......kkk....kkk.......',
+    '......kkk......kkk......',
+    '......kk........kk......',
+    '.....kkk........kkk.....',
+    '.....kk..........kk.....',
+    '....kkk..........kkk....',
+    '....kk...........kk.....',
+    '...kkk..........kkk.....',
+    '...kkk..........kkk.....',
+    '..kkkk.........kkkk.....',
+    '........................'
+  ];
+
+  var BODY_CLIMB_BACK_B = [
+    '.......kkkkkkkkkk...ww..',
+    '......kkkkkkkkkkkk.www..',
+    '.....kkkggggggggkkk.kk..',
+    '....kkkkkkkkkkkkkkkkk...',
+    '..wwkkkkkkkkkkkkkkkk....',
+    '..wwwkkkkkkkkkkkkkk.....',
+    '......kkkkkkkkkkkk......',
+    '.......kkkkkkkkkk.......',
+    '.......kkk....kkk.......',
+    '......kkk......kkk......',
+    '......kk........kk......',
+    '.....kkk........kkk.....',
+    '.....kk..........kk.....',
+    '....kkk..........kkk....',
+    '.....kk...........kk....',
+    '.....kkk..........kkk...',
+    '.....kkk..........kkk...',
+    '....kkkk.........kkkk...',
+    '........................'
+  ];
+
+  var BODY_CLIMB_SWING = [
+    '..ww...kkkkkkkkkk...ww..',
+    '.www..kkkkkkkkkkkk.www..',
+    '..kk.kkkggggggggkkk.kk..',
+    '...kkkkkkkkkkkkkkkkk....',
+    '....kkkkkkkkkkkkkkk.....',
+    '.....kkkkkkkkkkkkk......',
+    '......kkkkkkkkkkk.......',
+    '.......kkkkkkkkk........',
+    '......kkk....kkk........',
+    '.....kkk......kkk.......',
+    '....kkk........kkk......',
+    '...kkk..........kkk.....',
+    '..kkk............kkk....',
+    '..kk..............kk....',
+    '........................',
+    '........................',
+    '........................',
+    '........................',
+    '........................'
+  ];
+
   var BODY_CLIMB_A = [
     '...ww..kkgwwggkk........',
     '..www.kkgwrbwggkk.......',
@@ -580,6 +681,10 @@
     yawn: [buildFrame(HEAD_YAWN, BODY_IDLE)],
     climbA: [buildFrame(HEAD_LOOK_U, BODY_CLIMB_A)],
     climbB: [buildFrame(HEAD_LOOK_U, BODY_CLIMB_B)],
+    climbBackA: [buildFrame(HEAD_BACK, BODY_CLIMB_BACK_A)],
+    climbBackB: [buildFrame(HEAD_BACK, BODY_CLIMB_BACK_B)],
+    climbReach3Q: [buildFrame(HEAD_3Q, BODY_CLIMB_BACK_A)],
+    climbSwing: [buildFrame(HEAD_BACK, BODY_CLIMB_SWING)],
     hang: [buildFrame(HEAD_NEUTRAL, BODY_HANG)],
     reach: [buildFrame(HEAD_LOOK_U, BODY_CLIMB_A)],
     slip: [buildFrame(HEAD_SURPRISED, BODY_SLIP), buildFrame(HEAD_SURPRISED, BODY_HANG)],
