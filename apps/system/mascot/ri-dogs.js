@@ -408,8 +408,142 @@
         makeDog('golden', 1, 68, 54, 5.4)
       ],
       fetch: null,
-      fetchCooldown: 14 + Math.random() * 14
+      fetchCooldown: 14 + Math.random() * 14,
+      play: null,
+      playCooldown: 10 + Math.random() * 12
     };
+  }
+
+  function startPlaySession(state, ri, rng) {
+    if (!state || !state.dogs || state.dogs.length < 2 || !ri) return false;
+    var r = typeof rng === 'function' ? rng : Math.random;
+    var kind = r() < 0.55 ? 'roughhouse' : 'playChase';
+    var d0 = state.dogs[0];
+    var d1 = state.dogs[1];
+    var vw = ri.vw || 1024;
+    var meetX = Math.max(80, Math.min(vw - 80, (d0.x + d1.x) / 2));
+    state.play = {
+      active: true,
+      kind: kind,
+      phase: kind === 'roughhouse' ? 'meet' : 'chase',
+      timer: kind === 'roughhouse' ? 3.4 + r() * 1.4 : 3.8 + r() * 1.5,
+      swapTimer: 1.6 + r() * 0.6,
+      meetX: meetX,
+      chaserIdx: r() < 0.5 ? 0 : 1,
+      dir: r() < 0.5 ? -1 : 1,
+      tusslePhase: 0
+    };
+    return true;
+  }
+
+  function stepPlay(state, ri, dt, rng) {
+    var pl = state.play;
+    if (!pl || state.dogs.length < 2) return false;
+    var baseScale = Math.max(1, Math.round(ri.scale || 3));
+    var vw = ri.vw || 1024;
+    var d0 = state.dogs[0];
+    var d1 = state.dogs[1];
+    var s0 = getDogScale(d0, baseScale);
+    var s1 = getDogScale(d1, baseScale);
+    var w0 = WIDTH * s0;
+    var w1 = WIDTH * s1;
+    var y0 = getDogY(ri.floorY || 0, baseScale, s0, 32);
+    var y1 = getDogY(ri.floorY || 0, baseScale, s1, 32);
+
+    if (pl.kind === 'roughhouse') {
+      if (pl.phase === 'meet') {
+        var t0 = Math.max(8, Math.min(vw - w0 - 8, pl.meetX - w0 + 4));
+        var t1 = Math.max(8, Math.min(vw - w1 - 8, pl.meetX - 4));
+        var m0 = d0.baseSpeed * 1.65;
+        var m1 = d1.baseSpeed * 1.65;
+        var ok0 = Math.abs(t0 - d0.x) <= m0 * dt + 2;
+        var ok1 = Math.abs(t1 - d1.x) <= m1 * dt + 2;
+        d0.x = ok0 ? t0 : d0.x + (t0 > d0.x ? 1 : -1) * m0 * dt;
+        d1.x = ok1 ? t1 : d1.x + (t1 > d1.x ? 1 : -1) * m1 * dt;
+        d0.facingLeft = d0.x > t0;
+        d1.facingLeft = d1.x > t1;
+        d0.y = y0;
+        d1.y = y1;
+        d0.action = 'zoomie';
+        d1.action = 'zoomie';
+        d0.hopY = Math.abs(Math.sin(d0.animPhase * 15)) * -4;
+        d1.hopY = Math.abs(Math.sin(d1.animPhase * 15)) * -4;
+        if (ok0 && ok1) pl.phase = 'tussle';
+        return true;
+      }
+
+      // Playful wrestling / hopping / barking at each other
+      pl.timer -= dt;
+      pl.tusslePhase += dt;
+      var sway = Math.sin(pl.tusslePhase * 7.5) * 16;
+      var swapSide = Math.sin(pl.tusslePhase * 2.1) > 0 ? 1 : -1;
+      d0.x = Math.max(8, Math.min(vw - w0 - 8, pl.meetX + swapSide * (-20 + sway) - w0 / 2));
+      d1.x = Math.max(8, Math.min(vw - w1 - 8, pl.meetX + swapSide * (20 - sway) - w1 / 2));
+      d0.facingLeft = d0.x + w0 / 2 > d1.x + w1 / 2;
+      d1.facingLeft = !d0.facingLeft;
+      d0.y = y0;
+      d1.y = y1;
+      d0.hopY = Math.abs(Math.sin(pl.tusslePhase * 13)) * -9;
+      d1.hopY = Math.abs(Math.sin(pl.tusslePhase * 13 + 1.4)) * -9;
+      d0.action = Math.floor(pl.tusslePhase * 2) % 2 === 0 ? 'bark' : 'zoomie';
+      d1.action = Math.floor(pl.tusslePhase * 2) % 2 === 0 ? 'zoomie' : 'bark';
+      if (d0.barkTimer <= 0 && d1.barkTimer <= 0 && rng() < dt * 1.4) {
+        triggerBark(rng() < 0.5 ? d0 : d1, 0.45);
+      }
+    } else {
+      // Tag / chase back and forth
+      pl.timer -= dt;
+      pl.swapTimer -= dt;
+      var runner = state.dogs[1 - pl.chaserIdx];
+      var chaser = state.dogs[pl.chaserIdx];
+      var rs = getDogScale(runner, baseScale);
+      var cs = getDogScale(chaser, baseScale);
+      var rw = WIDTH * rs;
+      var cw = WIDTH * cs;
+      var rSpeed = runner.baseSpeed * 1.85;
+      var cSpeed = chaser.baseSpeed * 1.75;
+
+      runner.x += pl.dir * rSpeed * dt;
+      if (runner.x <= 12) { runner.x = 12; pl.dir = 1; }
+      else if (runner.x >= vw - rw - 12) { runner.x = vw - rw - 12; pl.dir = -1; }
+      runner.facingLeft = pl.dir < 0;
+      runner.y = getDogY(ri.floorY || 0, baseScale, rs, 32);
+      runner.action = 'zoomie';
+      runner.hopY = Math.abs(Math.sin(runner.animPhase * 16)) * -4;
+
+      var cTarget = Math.max(8, Math.min(vw - cw - 8, runner.x - pl.dir * 38));
+      var cDx = cTarget - chaser.x;
+      if (Math.abs(cDx) > cSpeed * dt + 2) {
+        chaser.x += (cDx > 0 ? 1 : -1) * cSpeed * dt;
+        chaser.facingLeft = cDx < 0;
+      } else {
+        chaser.x = cTarget;
+        chaser.facingLeft = pl.dir < 0;
+      }
+      chaser.y = getDogY(ri.floorY || 0, baseScale, cs, 32);
+      chaser.action = 'zoomie';
+      chaser.hopY = Math.abs(Math.sin(chaser.animPhase * 16 + 0.8)) * -5;
+
+      if (pl.swapTimer <= 0) {
+        pl.swapTimer = 1.6 + rng() * 0.6;
+        pl.chaserIdx = 1 - pl.chaserIdx;
+        pl.dir = -pl.dir;
+        triggerBark(state.dogs[pl.chaserIdx], 0.45);
+      }
+    }
+
+    if (pl.timer <= 0) {
+      state.play = null;
+      state.playCooldown = 16 + rng() * 14;
+      d0.action = 'follow';
+      d1.action = 'follow';
+      d0.hopY = 0;
+      d1.hopY = 0;
+      var riCenterX = ri.x + (ri.sw || 72) / 2;
+      d0.roamTargetX = pickFloorTarget(d0, riCenterX, w0, vw, rng);
+      d1.roamTargetX = pickFloorTarget(d1, riCenterX, w1, vw, rng);
+    }
+    return true;
   }
 
   function pickThrowDir(ri, rng) {
@@ -690,15 +824,31 @@
 
     if (isClimbing || ri.canFetch === false) {
       state.fetch = null;
+      if (isClimbing) state.play = null;
     } else if (!anyDropping) {
       if (state.fetch) {
+        state.play = null;
         stepFetch(state, ri, dt, rng);
         return;
       }
       state.fetchCooldown -= dt;
       if (state.fetchCooldown <= 0) {
+        state.play = null;
         startFetchSession(state, ri, rng);
         stepFetch(state, ri, dt, rng);
+        return;
+      }
+    }
+
+    if (!isClimbing && !anyDropping) {
+      if (state.play) {
+        stepPlay(state, ri, dt, rng);
+        return;
+      }
+      state.playCooldown -= dt;
+      if (state.playCooldown <= 0) {
+        startPlaySession(state, ri, rng);
+        stepPlay(state, ri, dt, rng);
         return;
       }
     }
@@ -1034,6 +1184,7 @@
     createLoginState: createLoginState,
     startEntryDrop: startEntryDrop,
     startFetchSession: startFetchSession,
+    startPlaySession: startPlaySession,
     cancelFetch: cancelFetch,
     getFetchRiHint: getFetchRiHint,
     step: step,

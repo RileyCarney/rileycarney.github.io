@@ -333,4 +333,15 @@ test('Ri dogs: sprites match dimensions/palette, follow Ri, interact, and bark w
   assert.ok(seenPhases.has('windup') && seenPhases.has('thrown') && seenPhases.has('returning') && seenPhases.has('celebrate'),
     `expected full fetch cycle, saw ${[...seenPhases].join(',')}`);
   assert.equal(fetchState.fetch, null, 'fetch session should finish after multiple throws');
+
+  // Dog-to-dog roughhouse and play-chase sessions run and finish cleanly
+  for (const rVal of [0.1, 0.9]) {
+    const playState = RiDogs.createState();
+    RiDogs.step(playState, { x: 400, y: 500, floorY: 500, sw: 72, vw: 1024, scale: 3, isClimbing: false, canFetch: false }, 0.05);
+    assert.equal(RiDogs.startPlaySession(playState, { x: 400, y: 500, floorY: 500, sw: 72, vw: 1024, scale: 3 }, () => rVal), true);
+    for (let i = 0; i < 200 && playState.play; i++) {
+      RiDogs.step(playState, { x: 400, y: 500, floorY: 500, sw: 72, vw: 1024, scale: 3, isClimbing: false, canFetch: false }, 0.05);
+    }
+    assert.equal(playState.play, null, `play session (r=${rVal}) should finish cleanly`);
+  }
 });
