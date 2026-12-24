@@ -44,15 +44,18 @@
     var vh = Math.max(200, Number(o.viewportHeight) || 768);
     var spriteW = Number(o.spriteWidth) || 72;
     var spriteH = Number(o.spriteHeight) || 96;
+    var hasStartX = typeof o.startX === 'number' && isFinite(o.startX);
     var side = o.side === 'left' || o.side === 'right'
       ? o.side
-      : (rng() < 0.5 ? 'left' : 'right');
+      : (hasStartX ? (o.startX < vw / 2 ? 'left' : 'right') : (rng() < 0.5 ? 'left' : 'right'));
 
     var edgeMargin = Math.max(16, Math.min(48, Math.floor(vw * 0.04)));
     var laneWidth = Math.max(24, Math.min(90, Math.floor(vw * 0.12)));
-    var baseX = side === 'left'
-      ? edgeMargin + Math.floor(spriteW * 0.5)
-      : vw - edgeMargin - Math.floor(spriteW * 0.5);
+    var baseX = hasStartX
+      ? o.startX
+      : (side === 'left'
+        ? edgeMargin + Math.floor(spriteW * 0.5)
+        : vw - edgeMargin - Math.floor(spriteW * 0.5));
 
     var minX = Math.max(12, Math.floor(spriteW * 0.35));
     var maxX = Math.max(minX, vw - Math.floor(spriteW * 0.35));
@@ -65,7 +68,7 @@
 
     var holds = [];
     for (var i = 0; i < count; i++) {
-      var jitter = (rng() - 0.5) * laneWidth * 0.7;
+      var jitter = i === 0 && hasStartX ? 0 : (rng() - 0.5) * laneWidth * 0.7;
       var x = clamp(Math.round(baseX + jitter), minX, maxX);
       var y = clamp(Math.round(startY - i * step), endY, vh - 16);
       holds.push({

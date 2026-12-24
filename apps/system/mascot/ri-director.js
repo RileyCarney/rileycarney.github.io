@@ -261,20 +261,27 @@
     if (!desktopActive || !sprites || !render || !climbMod) return;
     ensureDesktopLayer();
     var scale = render.getScale();
+    var sw = sprites.WIDTH * scale;
+    var sh = sprites.HEIGHT * scale;
+    // Start climbing directly from Ri's exact current position (no jumping/teleporting!)
+    var curX = roamInitialized ? roamX : Math.max(16, (root.innerWidth || 1024) - sw - 48);
+    var curY = roamInitialized ? roamY : getFloorY();
     route = climbMod.generateRoute({
       viewportWidth: root.innerWidth || 1024,
       viewportHeight: root.innerHeight || 768,
-      spriteWidth: sprites.WIDTH * scale,
-      spriteHeight: sprites.HEIGHT * scale
+      spriteWidth: sw,
+      spriteHeight: sh,
+      startX: curX + sw / 2,
+      startY: curY + sh * 0.38
     });
     holdIndex = 0;
     holdProgress = 0;
     climbEvent = 'none';
-    climbEventTimer = 0.5;
+    climbEventTimer = 0.45;
     climbPhase = 'turnIn';
-    riX = route.holds[0].x - (sprites.WIDTH * scale) / 2;
-    riY = (root.innerHeight || 768) + 10;
-    riDepth = 0.4;
+    riX = curX;
+    riY = curY;
+    riDepth = 0.08;
     swingAngle = 0;
     swingVel = 0;
     turnAngle = 0;
@@ -604,15 +611,13 @@
 
     if (climbPhase === 'turnIn') {
       targetTurn = Math.PI;
-      targetDepth = 0.25;
-      var first = holds[0];
-      riX += (first.x - sw / 2 - riX) * Math.min(1, dt * 5);
-      riY += (first.y - sh * 0.42 - riY) * Math.min(1, dt * 5);
+      targetDepth = 0.12;
       climbEventTimer -= dt;
       activeFrame = (Math.cos(turnAngle) >= 0) ? sprites.ANIMATIONS.idle[0] : sprites.ANIMATIONS.climbBackA[0];
       if (climbEventTimer <= 0) {
         climbPhase = 'climbing';
-        swingVel = (route.side === 'left' ? 1 : -1) * 2.2;
+        holdIndex = 1; // already at hold 0; reach straight up to hold 1
+        swingVel = (route.side === 'left' ? 1 : -1) * 1.4;
       }
     } else if (climbPhase === 'swing') {
       climbEventTimer -= dt;
