@@ -21,9 +21,9 @@
       'b': '#1e1e28', // straight black coat
       'h': '#3f3f54', // coat sheen
       'd': '#13131b', // floppy ear / shade
+      's': '#6f6f7e', // grey coat specks
       'e': '#f0f0f8', // eye glint
-      'p': '#e07a8a', // tongue
-      'c': '#4f86d6'  // collar
+      'p': '#e07a8a'  // tongue
     }),
     golden: Object.freeze({
       '.': null,
@@ -38,21 +38,21 @@
     })
   });
 
-  /* ---- Mini black labradoodle (straight coat, sleek silhouette, 18x14) ---- */
+  /* ---- Mini black labradoodle (straight coat, grey specks, no collar, 18x14) ---- */
   var BLACK_FRAMES = Object.freeze({
     idle: [
       [
         '..................',
         '..................',
         '...........oooo...',
-        '..........ohhbbo..',
+        '..........ohsbbo..',
         '..........obhbeoo.',
         '..........odbbbboo',
-        '.oo.......odbbbo..',
-        '.obo...ooochccco..',
-        '..oobooobbbbbbb...',
-        '...obhhhhhhhhbo...',
-        '...obbbbbbbbbbo...',
+        '.oo.......osbbbo..',
+        '.obo...ooobhbbbo..',
+        '..oobooobbsbbbb...',
+        '...obhhshhhhbsbo..',
+        '...obbsbbbbbbbbo..',
         '...ob.bo...ob.bo..',
         '...oo.oo...oo.oo..',
         '..................'
@@ -61,14 +61,14 @@
         '..................',
         '..................',
         '...........oooo...',
-        '..........ohhbbo..',
+        '..........ohsbbo..',
         '..........obhbeoo.',
         '..oo......odbbbboo',
-        '.oho......odbbbo..',
-        '..oob..ooochccco..',
-        '...obooobbbbbbb...',
-        '...obhhhhhhhhbo...',
-        '...obbbbbbbbbbo...',
+        '.oho......osbbbo..',
+        '..oob..ooobhbbbo..',
+        '...obooobbsbbbb...',
+        '...obhhshhhhbsbo..',
+        '...obbsbbbbbbbbo..',
         '...ob.bo...ob.bo..',
         '...oo.oo...oo.oo..',
         '..................'
@@ -79,14 +79,14 @@
         '..................',
         '..................',
         '...........oooo...',
-        '..........ohhbbo..',
+        '..........ohsbbo..',
         '..........obhbeoo.',
         '.oo.......odbbbboo',
-        '.oho......odbbbo..',
-        '..oob..ooochccco..',
-        '...obooobbbbbbb...',
-        '...obhhhhhhhhbo...',
-        '...obbbbbbbbbbo...',
+        '.oho......osbbbo..',
+        '..oob..ooobhbbbo..',
+        '...obooobbsbbbb...',
+        '...obhhshhhhbsbo..',
+        '...obbsbbbbbbbbo..',
         '..ob.bo.....ob.bo.',
         '..oo.oo.....oo.oo.',
         '..................'
@@ -95,14 +95,14 @@
         '..................',
         '..................',
         '...........oooo...',
-        '..........ohhbbo..',
+        '..........ohsbbo..',
         '..........obhbeoo.',
         '..........odbbbboo',
-        '.oo.......odbbbo..',
-        '.obo...ooochccco..',
-        '..oobooobbbbbbb...',
-        '...obhhhhhhhhbo...',
-        '...obbbbbbbbbbo...',
+        '.oo.......osbbbo..',
+        '.obo...ooobhbbbo..',
+        '..oobooobbsbbbb...',
+        '...obhhshhhhbsbo..',
+        '...obbsbbbbbbbbo..',
         '....ob.bo.ob.bo...',
         '....oo.oo.oo.oo...',
         '..................'
@@ -112,14 +112,14 @@
       [
         '..................',
         '...........oooo...',
-        '..........ohhbbo..',
+        '..........ohsbbo..',
         '..........obhbeoo.',
         '..........odbbpboo',
-        '..oo......odbbpp..',
-        '.oho...ooochccco..',
-        '..oobooobbbbbbb...',
-        '...obhhhhhhhhbo...',
-        '...obbbbbbbbbbo...',
+        '..oo......osbbpp..',
+        '.oho...ooobhbbbo..',
+        '..oobooobbsbbbb...',
+        '...obhhshhhhbsbo..',
+        '...obbsbbbbbbbbo..',
         '...ob.bo...ob.bo..',
         '...oo.oo...oo.oo..',
         '..................',
@@ -128,14 +128,14 @@
       [
         '..................',
         '...........oooo...',
-        '..........ohhbbo..',
+        '..........ohsbbo..',
         '..........obhbeoo.',
         '.oo.......odbbpboo',
-        '.oho......odbbbo..',
-        '..oob..ooochccco..',
-        '...obooobbbbbbb...',
-        '...obhhhhhhhhbo...',
-        '...obbbbbbbbbbo...',
+        '.oho......osbbbo..',
+        '..oob..ooobhbbbo..',
+        '...obooobbsbbbb...',
+        '...obhhshhhhbsbo..',
+        '...obbsbbbbbbbbo..',
         '...ob.bo...ob.bo..',
         '...oo.oo...oo.oo..',
         '..................',
@@ -147,14 +147,14 @@
         '..................',
         '..................',
         '..........oooo....',
-        '.........ohhbbo...',
+        '.........ohsbbo...',
         '.........obhbeoo..',
         '.........odbbbboo.',
-        '.........odbbbo...',
-        '........ochccco...',
-        '.......obbbbbbo...',
-        '..oo..obhhhhhbo...',
-        '.oho.obbbbbbbbo...',
+        '.........osbbbo...',
+        '........obhbbbo...',
+        '.......obbsbbbo...',
+        '..oo..obhhshhbo...',
+        '.oho.obbbbsbbbo...',
         '..oobbbbbboobbo...',
         '...oooooooo.ooo...',
         '..................'
@@ -163,14 +163,14 @@
         '..................',
         '..................',
         '..........oooo....',
-        '.........ohhbbo...',
+        '.........ohsbbo...',
         '.........obhbeoo..',
         '.........odbbbboo.',
-        '.........odbbbo...',
-        '........ochccco...',
-        '.oo....obbbbbbo...',
-        '.oho..obhhhhhbo...',
-        '..oo.obbbbbbbbo...',
+        '.........osbbbo...',
+        '........obhbbbo...',
+        '.oo....obbsbbbo...',
+        '.oho..obhhshhbo...',
+        '..oo.obbbbsbbbo...',
         '...oobbbbboobbo...',
         '...oooooooo.ooo...',
         '..................'
@@ -184,10 +184,10 @@
         '..................',
         '..................',
         '.oo.......oooo....',
-        '.obo...ooohhbbo...',
+        '.obo...ooohsbbo...',
         '..oobooobhbbbeoo..',
-        '...obhhbbodbbbboo.',
-        '...obbbbbodbbbo...',
+        '...obshbbodbbbboo.',
+        '...obbbbsosbbbo...',
         '...ob.bo...ob.bo..',
         '...oo.oo...oo.oo..',
         '..................',
@@ -359,8 +359,16 @@
     golden: GOLDEN_FRAMES
   });
 
-  var BARK_WORDS = ['WOOF!', 'BARK!', 'ARF!', 'YIP!'];
+  var SIZE_MULT = Object.freeze({
+    black: 1,
+    golden: 1.2
+  });
   var INTERACTIONS = ['hop', 'bark', 'sniff', 'sit', 'zoomie'];
+
+  function getDogScale(dog, baseScale) {
+    var s = Math.max(1, Math.round(baseScale || 3));
+    return s * (SIZE_MULT[dog.id] || 1);
+  }
 
   function makeDog(id, preferredSide, offsetDist, speed, firstCooldown) {
     return {
@@ -375,7 +383,6 @@
       actionTimer: 0,
       cooldown: firstCooldown,
       barkTimer: 0,
-      barkText: '',
       barkCooldown: 0.4 + Math.random() * 0.9,
       zoomieDir: preferredSide,
       animPhase: Math.random() * 6,
@@ -388,36 +395,35 @@
     return {
       dogs: [
         makeDog('black', -1, 56, 78, 3.2),
-        makeDog('golden', 1, 64, 54, 5.4)
+        makeDog('golden', 1, 68, 54, 5.4)
       ]
     };
   }
 
-  function triggerBark(dog, words, duration) {
-    var list = words || BARK_WORDS;
-    dog.barkText = list[Math.floor(Math.random() * list.length)];
+  function triggerBark(dog, duration) {
     dog.barkTimer = duration || 0.72;
     dog.barkCooldown = 0.85 + Math.random() * 0.95;
   }
 
-  function getDogY(riFloorY, scale, riHeight) {
-    var riH = (riHeight || 32) * scale;
-    return riFloorY + (riH - HEIGHT * scale);
+  function getDogY(riFloorY, baseScale, dogScale, riHeight) {
+    var riH = (riHeight || 32) * baseScale;
+    return riFloorY + (riH - HEIGHT * dogScale);
   }
 
   function step(state, ri, dt, opts) {
     if (!state || !state.dogs || !ri) return;
     var o = opts || {};
     var rng = typeof o.rng === 'function' ? o.rng : Math.random;
-    var scale = Math.max(1, Math.round(ri.scale || 3));
-    var dogW = WIDTH * scale;
+    var baseScale = Math.max(1, Math.round(ri.scale || 3));
     var vw = ri.vw || 1024;
-    var baseDogY = getDogY(ri.floorY || 0, scale, 32);
     var riCenterX = ri.x + (ri.sw || 72) / 2;
     var isClimbing = Boolean(ri.isClimbing);
 
     for (var i = 0; i < state.dogs.length; i++) {
       var dog = state.dogs[i];
+      var dogScale = getDogScale(dog, baseScale);
+      var dogW = WIDTH * dogScale;
+      var baseDogY = getDogY(ri.floorY || 0, baseScale, dogScale, 32);
       dog.animPhase += dt;
 
       if (!dog.initialized) {
@@ -450,7 +456,7 @@
         }
         dog.barkCooldown -= dt;
         if (dog.barkCooldown <= 0) {
-          triggerBark(dog, BARK_WORDS, 0.78);
+          triggerBark(dog, 0.78);
         }
         dog.hopY = dog.barkTimer > 0.35
           ? Math.abs(Math.sin(dog.animPhase * 16)) * -7
@@ -521,7 +527,7 @@
             dog.actionTimer = 1.0 + rng() * 0.6;
           } else if (pick === 'bark') {
             dog.actionTimer = 0.9 + rng() * 0.5;
-            triggerBark(dog, BARK_WORDS, 0.72);
+            triggerBark(dog, 0.72);
           } else if (pick === 'sniff') {
             dog.actionTimer = 1.4 + rng() * 1.0;
           } else if (pick === 'sit') {
@@ -553,45 +559,57 @@
     return set.idle[Math.floor(dog.animPhase * 2.5) % set.idle.length];
   }
 
-  function drawBarkBubble(ctx, x, y, text, scale, facingLeft) {
-    if (!ctx || !text) return;
+  function drawBarkLines(ctx, x, y, s, facingLeft, isClimbing, progress) {
+    if (!ctx) return;
+    // Three radiating sound lines shooting out from the snout
+    var dir = facingLeft ? -1 : 1;
+    var baseAng = isClimbing ? -0.78 : -0.25;
+    var spread = 0.48;
+    var pulse = Math.max(0, Math.min(1, progress));
+    var r0 = Math.round((1.8 + (1 - pulse) * 1.4) * s);
+    var r1 = Math.round((4.6 + (1 - pulse) * 2.0) * s);
+    var lineW = Math.max(2, Math.round(s * 0.75));
+
     ctx.save();
-    ctx.font = 'bold ' + (scale <= 2 ? 9 : 11) + 'px "JetBrains Mono", monospace';
-    var tw = Math.ceil(ctx.measureText(text).width);
-    var padX = 5;
-    var bw = tw + padX * 2;
-    var bh = scale <= 2 ? 15 : 18;
-    var bx = Math.round(x - bw / 2 + (facingLeft ? -4 : 4));
-    var by = Math.round(y - bh - 4);
+    ctx.translate(Math.round(x), Math.round(y));
+    ctx.scale(dir, 1);
+    ctx.strokeStyle = '#f8f5ef';
+    ctx.lineCap = 'square';
+    ctx.globalAlpha = Math.max(0.25, Math.min(1, pulse * 1.4));
 
-    ctx.fillStyle = '#f8f5ef';
-    ctx.fillRect(bx, by, bw, bh);
-    ctx.strokeStyle = '#1f1b29';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(bx, by, bw, bh);
-    // Tiny tail tick pointing down to the dog
-    var tx = Math.round(x);
-    ctx.fillStyle = '#f8f5ef';
-    ctx.fillRect(tx - 2, by + bh - 1, 4, 4);
-    ctx.fillStyle = '#1f1b29';
-    ctx.fillRect(tx - 3, by + bh + 1, 2, 2);
-    ctx.fillRect(tx + 2, by + bh + 1, 2, 2);
+    for (var i = -1; i <= 1; i++) {
+      var ang = baseAng + i * spread;
+      var sx = Math.round(Math.cos(ang) * r0);
+      var sy = Math.round(Math.sin(ang) * r0);
+      var ex = Math.round(Math.cos(ang) * r1);
+      var ey = Math.round(Math.sin(ang) * r1);
+      // Thin dark outline behind each line so it pops on light & dark wallpapers
+      ctx.lineWidth = lineW + 2;
+      ctx.strokeStyle = '#1f1b29';
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(ex, ey);
+      ctx.stroke();
 
-    ctx.fillStyle = '#1f1b29';
-    ctx.textBaseline = 'middle';
-    ctx.textAlign = 'center';
-    ctx.fillText(text, bx + bw / 2, by + bh / 2 + 0.5);
+      ctx.lineWidth = lineW;
+      ctx.strokeStyle = '#f8f5ef';
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(ex, ey);
+      ctx.stroke();
+    }
     ctx.restore();
   }
 
   function draw(ctx, state, scale, opts) {
     if (!ctx || !state || !state.dogs) return;
-    var s = Math.max(1, Math.round(scale || 3));
+    var baseScale = Math.max(1, Math.round(scale || 3));
     var isClimbing = Boolean(opts && opts.isClimbing);
 
     for (var i = 0; i < state.dogs.length; i++) {
       var dog = state.dogs[i];
       if (!dog.initialized) continue;
+      var s = getDogScale(dog, baseScale);
       var pal = PALETTES[dog.id] || PALETTES.black;
       var frame = pickFrame(dog, isClimbing);
       var drawX = Math.round(dog.x);
@@ -611,15 +629,15 @@
           var color = pal[ch];
           if (!color) continue;
           ctx.fillStyle = color;
-          ctx.fillRect(col * s, row * s, s, s);
+          ctx.fillRect(Math.floor(col * s), Math.floor(row * s), Math.ceil(s), Math.ceil(s));
         }
       }
       ctx.restore();
 
-      if (dog.barkTimer > 0 && dog.barkText) {
-        var bubbleX = drawX + (WIDTH * s) / 2;
-        var bubbleY = drawY - 2;
-        drawBarkBubble(ctx, bubbleX, bubbleY, dog.barkText, s, dog.facingLeft);
+      if (dog.barkTimer > 0) {
+        var snoutX = dog.facingLeft ? drawX + 1.5 * s : drawX + (WIDTH - 1.5) * s;
+        var snoutY = drawY + 3.2 * s;
+        drawBarkLines(ctx, snoutX, snoutY, s, dog.facingLeft, isClimbing, dog.barkTimer / 0.78);
       }
     }
   }
@@ -627,9 +645,9 @@
   var RiDogs = Object.freeze({
     WIDTH: WIDTH,
     HEIGHT: HEIGHT,
+    SIZE_MULT: SIZE_MULT,
     PALETTES: PALETTES,
     SPRITES: SPRITES,
-    BARK_WORDS: BARK_WORDS,
     createState: createState,
     step: step,
     draw: draw

@@ -272,14 +272,20 @@ test('Ri dogs: sprites match dimensions/palette, follow Ri, interact, and bark w
   }
   assert.ok(seenActions.size >= 2, `expected random interaction alongside follow, got ${[...seenActions].join(',')}`);
 
-  // When Ri is climbing, both dogs move beneath him and bark up from below
+  // Golden doodle is slightly larger; black labradoodle has grey specks and no blue collar
+  assert.ok(RiDogs.SIZE_MULT.golden > RiDogs.SIZE_MULT.black);
+  assert.equal(RiDogs.PALETTES.black.c, undefined);
+  assert.ok(RiDogs.PALETTES.black.s);
+
+  // When Ri is climbing, both dogs move beneath him and emit bark sound-line timers
   for (let i = 0; i < 50; i++) {
     RiDogs.step(state, { x: 400, y: 120, floorY: 500, sw: 72, vw: 1024, scale: 3, isClimbing: true }, 0.1);
   }
   const riCenter = 400 + 36;
   for (const d of state.dogs) {
+    const dogW = RiDogs.WIDTH * 3 * RiDogs.SIZE_MULT[d.id];
     assert.equal(d.action, 'bark', `${d.id} should bark while Ri climbs`);
-    assert.ok(d.barkText && RiDogs.BARK_WORDS.includes(d.barkText), `${d.id} should emit a bark word`);
-    assert.ok(Math.abs((d.x + (RiDogs.WIDTH * 3) / 2) - riCenter) < 90, `${d.id} should gather beneath Ri while climbing`);
+    assert.ok(d.barkTimer > 0 || d.barkCooldown > 0, `${d.id} should cycle bark sound lines`);
+    assert.ok(Math.abs((d.x + dogW / 2) - riCenter) < 90, `${d.id} should gather beneath Ri while climbing`);
   }
 });
