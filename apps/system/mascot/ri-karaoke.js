@@ -29,14 +29,14 @@
     var x = Number(o.x) || 200;
     var y = Number(o.y) || (vh - sh - 38);
 
-    // Place projector screen on whichever side of Ri has more space
-    var screenW = Math.min(280, Math.max(190, Math.floor(vw * 0.28)));
-    var screenH = 112;
-    var placeLeft = (x + sw / 2) > vw * 0.5;
+    // Compact angled projector screen facing Ri (placed on the side with more room)
+    var screenW = 112;
+    var screenH = 74;
+    var placeLeft = (x + sw / 2) > vw * 0.55;
     var screenX = placeLeft
-      ? Math.max(16, x - screenW - 28)
-      : Math.min(vw - screenW - 16, x + sw + 28);
-    var screenY = Math.max(36, Math.min(vh - screenH - 120, y - screenH * 0.45));
+      ? Math.max(16, x - screenW - 22)
+      : Math.min(vw - screenW - 16, x + sw + 22);
+    var screenY = Math.max(40, Math.min(vh - screenH - 72, y + 4));
 
     return {
       x: x,
@@ -66,17 +66,17 @@
     session.elapsed += dt;
     if (session.elapsed >= session.duration) return false;
 
-    // Spawn floating pixel music notes
+    // Spawn floating pixel music notes drifting up to the LEFT of Ri's head
     session.noteTimer += dt;
-    if (session.noteTimer >= 0.34) {
+    if (session.noteTimer >= 0.30) {
       session.noteTimer = 0;
       session.notes.push({
-        dx: (Math.random() - 0.5) * 18,
-        dy: 0,
-        vx: (Math.random() - 0.5) * 28,
-        vy: -38 - Math.random() * 24,
+        dx: -8 - Math.random() * 14,
+        dy: -Math.random() * 6,
+        vx: -18 - Math.random() * 20,
+        vy: -34 - Math.random() * 22,
         life: 0,
-        maxLife: 1.4 + Math.random() * 0.5,
+        maxLife: 1.35 + Math.random() * 0.45,
         color: NOTE_COLORS[Math.floor(Math.random() * NOTE_COLORS.length)],
         glyph: Math.random() < 0.5 ? '\u266A' : '\u266B'
       });
@@ -85,7 +85,7 @@
     for (var i = session.notes.length - 1; i >= 0; i--) {
       var n = session.notes[i];
       n.life += dt;
-      n.dx += n.vx * dt + Math.sin(n.life * 6) * 8 * dt;
+      n.dx += n.vx * dt + Math.sin(n.life * 6) * 6 * dt;
       n.dy += n.vy * dt;
       if (n.life >= n.maxLife) session.notes.splice(i, 1);
     }
@@ -146,88 +146,102 @@
   }
 
   function drawProjectorScreen(ctx, session, fade) {
-    var openP = Math.min(1, session.elapsed / 0.55);
+    var openP = Math.min(1, session.elapsed / 0.45);
     var sx = Math.round(session.screenX);
     var sy = Math.round(session.screenY);
-    var sw = session.screenW;
-    var sh = Math.round(session.screenH * openP);
+    var w = session.screenW;
+    var h = Math.round(session.screenH * openP);
+    var skew = 14; // perspective tilt so the screen angles toward Ri
+
+    // Corners angled diagonally to face Ri
+    // Near edge (facing Ri) is slightly taller; far edge is shorter/angled
+    var x0 = sx;
+    var x1 = sx + w;
+    var y0Top = session.placeLeft ? sy + skew : sy;
+    var y1Top = session.placeLeft ? sy : sy + skew;
+    var y0Bot = y0Top + h;
+    var y1Bot = y1Top + h;
 
     ctx.save();
     ctx.globalAlpha = fade;
 
-    // Hanging mount rods
-    ctx.fillStyle = '#333';
-    ctx.fillRect(sx + 18, sy - 10, 4, 12);
-    ctx.fillRect(sx + sw - 22, sy - 10, 4, 12);
+    // Angled stand pole beneath screen center
+    var cx = sx + w / 2;
+    var botMid = (y0Bot + y1Bot) / 2;
+    ctx.strokeStyle = '#333344';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(cx, botMid);
+    ctx.lineTo(cx, botMid + 26);
+    ctx.moveTo(cx - 16, botMid + 28);
+    ctx.lineTo(cx + 16, botMid + 28);
+    ctx.stroke();
 
-    // Top housing bar
-    ctx.fillStyle = '#22222e';
-    ctx.fillRect(sx - 6, sy - 6, sw + 12, 10);
-    ctx.fillStyle = '#6b3fa0';
-    ctx.fillRect(sx - 4, sy - 4, sw + 8, 3);
+    // Tilted screen body (no text — pure glowing visual karaoke animation)
+    ctx.beginPath();
+    ctx.moveTo(x0, y0Top);
+    ctx.lineTo(x1, y1Top);
+    ctx.lineTo(x1, y1Bot);
+    ctx.lineTo(x0, y0Bot);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(20, 14, 38, 0.94)';
+    ctx.fill();
+    ctx.strokeStyle = '#8a5cc4';
+    ctx.lineWidth = 2;
+    ctx.stroke();
 
-    // Screen surface
-    if (sh > 12) {
-      ctx.fillStyle = 'rgba(18, 12, 34, 0.94)';
-      ctx.fillRect(sx, sy + 4, sw, sh);
-      ctx.strokeStyle = '#8a5cc4';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(sx, sy + 4, sw, sh);
+    if (openP >= 0.85) {
+      // Clip animated visuals inside the angled trapezoid
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(x0 + 3, y0Top + 3);
+      ctx.lineTo(x1 - 3, y1Top + 3);
+      ctx.lineTo(x1 - 3, y1Bot - 3);
+      ctx.lineTo(x0 + 3, y0Bot - 3);
+      ctx.closePath();
+      ctx.clip();
 
-      if (openP >= 0.92) {
-        var lineDur = DURATION_S / LYRICS.length;
-        var idx = Math.min(LYRICS.length - 1, Math.floor(session.elapsed / lineDur));
-        var lineProg = (session.elapsed % lineDur) / lineDur;
-        var line = LYRICS[idx];
-        var nextLine = LYRICS[(idx + 1) % LYRICS.length];
-
-        // Title badge
-        ctx.fillStyle = '#a882e0';
-        ctx.font = 'bold 10px monospace';
-        ctx.textAlign = 'center';
-        ctx.fillText('\u266B KARAOKE \u266B', sx + sw / 2, sy + 24);
-
-        // Active lyric line (background dim + glowing progress highlight)
-        var textY = sy + 58;
-        ctx.font = 'bold 13px monospace';
-        ctx.fillStyle = '#6e6485';
-        ctx.fillText(line, sx + sw / 2, textY);
-
-        var textW = ctx.measureText(line).width;
-        var leftEdge = sx + sw / 2 - textW / 2;
-        ctx.save();
+      // Subtle glowing waveform lines (no text)
+      for (var row = 0; row < 3; row++) {
+        var frac = 0.25 + row * 0.18;
+        var ly0 = y0Top + (y0Bot - y0Top) * frac;
+        var ly1 = y1Top + (y1Bot - y1Top) * frac;
+        var sweep = ((session.elapsed * 0.8 + row * 0.35) % 1);
+        ctx.strokeStyle = row === 0 ? '#ffe066' : 'rgba(180, 165, 220, 0.5)';
+        ctx.lineWidth = row === 0 ? 3 : 2;
         ctx.beginPath();
-        ctx.rect(leftEdge, textY - 16, textW * lineProg, 22);
-        ctx.clip();
-        ctx.fillStyle = '#ffe066';
-        ctx.fillText(line, sx + sw / 2, textY);
-        ctx.restore();
+        for (var k = 0; k <= 8; k++) {
+          var t = k / 8;
+          var px = x0 + 12 + (w - 24) * t;
+          var py = ly0 + (ly1 - ly0) * t + Math.sin(session.elapsed * 7 + t * 5 + row) * 3;
+          if (k === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
 
-        // Bouncing karaoke ball tracking highlight progress
-        var ballX = leftEdge + textW * lineProg;
-        var ballY = textY - 19 - Math.abs(Math.sin(session.elapsed * 9)) * 7;
-        ctx.fillStyle = '#ff6b9d';
-        ctx.beginPath();
-        ctx.arc(ballX, ballY, 4, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Next lyric preview
-        ctx.font = '11px monospace';
-        ctx.fillStyle = 'rgba(200, 190, 220, 0.55)';
-        ctx.fillText(nextLine, sx + sw / 2, sy + 86);
-
-        // Equalizer bars along bottom of screen
-        for (var b = 0; b < 10; b++) {
-          var bh = 4 + Math.abs(Math.sin(session.elapsed * 8 + b * 1.1)) * 12;
-          ctx.fillStyle = NOTE_COLORS[b % NOTE_COLORS.length];
-          ctx.fillRect(sx + 20 + b * ((sw - 40) / 10), sy + sh - bh, 12, bh);
+        if (row === 0) {
+          var bx = x0 + 12 + (w - 24) * sweep;
+          var by = ly0 + (ly1 - ly0) * sweep - Math.abs(Math.sin(session.elapsed * 9)) * 6;
+          ctx.fillStyle = '#ff6b9d';
+          ctx.beginPath();
+          ctx.arc(bx, by, 3.5, 0, Math.PI * 2);
+          ctx.fill();
         }
       }
+
+      // Animated equalizer bars along the angled bottom edge
+      for (var b = 0; b < 7; b++) {
+        var bt = (b + 0.5) / 7;
+        var barX = x0 + 10 + (w - 20) * bt;
+        var barBot = y0Bot + (y1Bot - y0Bot) * bt - 4;
+        var barH = 5 + Math.abs(Math.sin(session.elapsed * 9 + b * 1.2)) * 16;
+        ctx.fillStyle = NOTE_COLORS[b % NOTE_COLORS.length];
+        ctx.fillRect(Math.round(barX - 4), Math.round(barBot - barH), 8, Math.round(barH));
+      }
+
+      ctx.restore();
     }
 
-    // Bottom dowel bar
-    ctx.fillStyle = '#3c3c4f';
-    ctx.fillRect(sx - 4, sy + 4 + sh, sw + 8, 5);
     ctx.restore();
   }
 
@@ -252,13 +266,15 @@
     // Mic handle
     ctx.fillStyle = '#2d2d3d';
     ctx.fillRect(micX, micY + s, s * 2, s * 4);
-    // Mic grille head (silver + highlight)
+    // Mic grille head
     ctx.fillStyle = '#b8bec9';
     ctx.fillRect(micX - Math.floor(s * 0.5), micY - s, s * 3, s * 2.5);
     ctx.fillStyle = '#f4f4f8';
     ctx.fillRect(micX, micY - s, s, s);
 
-    // Floating pixel music notes
+    // Music notes floating specifically to the LEFT of Ri's head
+    var headLeftX = Math.round(session.x + sw * 0.12);
+    var headTopY = Math.round(session.y + sh * 0.16);
     ctx.font = 'bold ' + Math.round(14 + s * 2) + 'px monospace';
     ctx.textAlign = 'center';
     for (var i = 0; i < session.notes.length; i++) {
@@ -266,7 +282,7 @@
       var a = Math.max(0, 1 - n.life / n.maxLife) * fade;
       ctx.globalAlpha = a;
       ctx.fillStyle = n.color;
-      ctx.fillText(n.glyph, micX + n.dx, micY - 8 + n.dy);
+      ctx.fillText(n.glyph, headLeftX + n.dx, headTopY + n.dy);
     }
 
     ctx.restore();
@@ -301,8 +317,8 @@
       } else {
         var mouthOpen = Math.floor(session.elapsed * 6) % 2 === 0;
         frame = mouthOpen
-          ? (sprites.ANIMATIONS.waveFromWall[0] || sprites.ANIMATIONS.wave[0])
-          : (sprites.ANIMATIONS.idle[0]);
+          ? (sprites.ANIMATIONS.lookR[0] || sprites.ANIMATIONS.idle[0])
+          : (sprites.ANIMATIONS.waveFromWall[0] || sprites.ANIMATIONS.idle[0]);
       }
       if (renderer) {
         renderer.drawFrame(
