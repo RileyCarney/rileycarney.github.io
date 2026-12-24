@@ -153,6 +153,7 @@
     desktopIconFiles: document.getElementById('desktop-icon-files'),
     desktopIconStatistics: document.getElementById('desktop-icon-statistics'),
     desktopIconAppManager: document.getElementById('desktop-icon-app-manager'),
+    desktopIconShell: document.getElementById('desktop-icon-shell'),
     desktopAppIcons: document.getElementById('desktop-app-icons'),
     leftAppsLauncher: document.getElementById('left-apps-launcher'),
     leftAppsToggle: document.getElementById('left-apps-toggle'),
@@ -12915,6 +12916,8 @@
         openStatisticsWindow(liveIcon);
       } else if (liveIcon === dom.desktopIconAppManager) {
         openAppManagerWindow(liveIcon);
+      } else if (liveIcon === dom.desktopIconShell) {
+        spawnShellWindow();
       } else if (liveIcon.hasAttribute('data-app-slug')) {
         const slug = liveIcon.getAttribute('data-app-slug');
         openAppWindow(slug, { pushUpFrom: liveIcon, use10PctPadding: useSingleLayout });
@@ -13532,6 +13535,16 @@
           return;
         }
         openAppManagerWindow(dom.desktopIconAppManager);
+      });
+    }
+
+    if (dom.desktopIconShell) {
+      dom.desktopIconShell.addEventListener('click', function (e) {
+        if (e.defaultPrevented || Date.now() < Number(dom.desktopIconShell.dataset.suppressClickUntil || 0)) {
+          e.preventDefault();
+          return;
+        }
+        spawnShellWindow();
       });
     }
 
