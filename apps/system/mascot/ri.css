@@ -96,6 +96,24 @@
   flex-direction: column;
   gap: 8px;
   padding: 10px;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+
+.ri-helper.is-dragging {
+  cursor: grabbing;
+}
+
+.ri-helper button,
+.ri-helper input,
+.ri-helper select {
+  cursor: auto;
+}
+
+.ri-helper button,
+.ri-helper select {
+  cursor: pointer;
 }
 
 .ri-helper[hidden] {
