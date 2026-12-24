@@ -153,9 +153,9 @@
         '.........osbbbo...',
         '........obhbbbo...',
         '.......obbsbbbo...',
-        '..oo..obhhshhbo...',
-        '.oho.obbbbsbbbo...',
-        '..oobbbbbboobbo...',
+        '...oo.obhhshhbo...',
+        '..ohoobbbbsbbbo...',
+        '...oobbbbboobbo...',
         '...oooooooo.ooo...',
         '..................'
       ],
@@ -168,9 +168,9 @@
         '.........odbbbboo.',
         '.........osbbbo...',
         '........obhbbbo...',
-        '.oo....obbsbbbo...',
-        '.oho..obhhshhbo...',
-        '..oo.obbbbsbbbo...',
+        '..oo...obbsbbbo...',
+        '..oho.obhhshhbo...',
+        '...ooobbbbsbbbo...',
         '...oobbbbboobbo...',
         '...oooooooo.ooo...',
         '..................'
@@ -310,9 +310,9 @@
         '........odbbbbno..',
         '........ohbbbbo...',
         '.......obccccbo...',
-        '.oo...obhhhhhhbo..',
-        'oho..obbbbbbbbbo..',
-        '.o..obhhbbbbbbbo..',
+        '..oo..obhhhhhhbo..',
+        '.oho.obbbbbbbbbo..',
+        '..ooobhhbbbbbbbo..',
         '..ooodbbbbbbobbo..',
         '...ooooooooo.ooo..',
         '..................'
@@ -325,9 +325,9 @@
         '........odhhbeno..',
         '........odbbbbno..',
         '........ohbbbbo...',
-        '.oo....obccccbo...',
-        'oho...obhhhhhhbo..',
-        '.o...obbbbbbbbbo..',
+        '..oo...obccccbo...',
+        '.oho..obhhhhhhbo..',
+        '..oo.obbbbbbbbbo..',
         '..ooobhhbbbbbbbo..',
         '...oodbbbbbbobbo..',
         '...ooooooooo.ooo..',
@@ -379,6 +379,8 @@
       facingLeft: preferredSide < 0,
       _lastFacingLeft: preferredSide < 0,
       _turnCooldownFrames: 0,
+      _lastFrame: null,
+      _frameCooldown: 0,
       preferredSide: preferredSide,
       offsetDist: offsetDist,
       baseSpeed: speed,
@@ -1179,19 +1181,36 @@
   function pickFrame(dog, isClimbing) {
     var set = SPRITES[dog.id] || SPRITES.black;
     var fIdx = Math.floor(dog.animPhase * 6);
+    var desired;
     if (isClimbing || dog.action === 'bark') {
-      return set.bark[dog.barkTimer > 0.22 ? 0 : 1];
+      desired = set.bark[dog.barkTimer > 0.22 ? 0 : 1];
+    } else if (dog.action === 'sit') {
+      desired = set.sit[Math.floor(dog.animPhase * 2) % set.sit.length];
+    } else if (dog.action === 'sniff') {
+      desired = set.sniff[0];
+    } else if (dog.action === 'zoomie' || dog.hopY < 0) {
+      desired = set.walk[fIdx % set.walk.length];
+    } else {
+      desired = set.idle[Math.floor(dog.animPhase * 2.5) % set.idle.length];
     }
-    if (dog.action === 'sit') {
-      return set.sit[fIdx % set.sit.length];
+    if (!dog._lastFrame) {
+      dog._lastFrame = desired;
+      dog._frameCooldown = 3;
+      return desired;
     }
-    if (dog.action === 'sniff') {
-      return set.sniff[0];
+    if (desired !== dog._lastFrame) {
+      if (dog._frameCooldown > 0) {
+        dog._frameCooldown -= 1;
+        return dog._lastFrame;
+      }
+      dog._lastFrame = desired;
+      dog._frameCooldown = 3;
+      return desired;
     }
-    if (dog.action === 'zoomie' || dog.hopY < 0) {
-      return set.walk[fIdx % set.walk.length];
+    if (dog._frameCooldown > 0) {
+      dog._frameCooldown -= 1;
     }
-    return set.idle[Math.floor(dog.animPhase * 2.5) % set.idle.length];
+    return desired;
   }
 
   function drawBarkLines(ctx, x, y, s, facingLeft, isClimbing, progress) {

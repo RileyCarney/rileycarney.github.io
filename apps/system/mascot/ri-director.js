@@ -1163,10 +1163,6 @@
 
   function drawDogs(x, y, scale, sw, isClimbing, dt, canFetch) {
     if (!dogsMod || !dogsState || currentMode === 'off') return;
-    // Draw Memory's ground shadow BEFORE dogs so it never overlaps on top of the dogs
-    if (memoryMod && memoryState && memoryVisible && typeof memoryMod.drawShadow === 'function' && !document.body.classList.contains('rc-auth-screen-open')) {
-      memoryMod.drawShadow(desktopCtx, memoryState, scale);
-    }
     dogsMod.step(dogsState, {
       x: x,
       y: y,
@@ -1276,7 +1272,10 @@
         var fSeq = fetchHint.phase === 'windup'
           ? (sprites.ANIMATIONS.wave || sprites.ANIMATIONS.idle)
           : (fetchHint.phase === 'thrown' ? (sprites.ANIMATIONS.point || sprites.ANIMATIONS.idle) : (sprites.ANIMATIONS.wave || sprites.ANIMATIONS.idle));
-        roamFrame = fSeq[frameIdx % fSeq.length];
+        var fStep = (fetchHint.phase === 'returning' || fetchHint.phase === 'celebrate')
+          ? Math.floor(frameIdx / 4)
+          : frameIdx;
+        roamFrame = fSeq[fStep % fSeq.length];
       } else if (roamPauseTimer > 0) {
         roamPauseTimer -= dt;
         var seq = sprites.ANIMATIONS[roamAnim] || sprites.ANIMATIONS.idle;
