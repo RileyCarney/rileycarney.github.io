@@ -163,7 +163,7 @@
         root.RCRiHelper.toggle(hitbox);
       }
     });
-    });
+    hitbox.addEventListener('pointerdown', startRagdollPointerDown);
     document.body.appendChild(hitbox);
 
     // Fallback: start dragging Ri even when a transparent desktop wrapper sits above .ri-hitbox
