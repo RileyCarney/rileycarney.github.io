@@ -7330,12 +7330,8 @@
       if (!file) return;
 
       if (FILES_BINARY_EXT_RE.test(file.name)) {
-        const sizeNote = typeof file.size === 'number' ? ' (' + formatBytes(file.size) + ')' : '';
-        openCodeWindow(
-          file.relPath,
-          '// Binary asset: /' + file.relPath + sizeNote + '\n// Click "Preview" in the toolbar above to view this file.\n'
-        );
-        stateFiles.statusMsg = 'Opened /' + file.relPath + ' in Code';
+        openPreviewWindow(file.relPath);
+        stateFiles.statusMsg = 'Opened /' + file.relPath + ' in Preview';
         updateStatusBar(gridEl ? gridEl.children.length : 0);
         return;
       }
