@@ -30,9 +30,11 @@
   var holdProgress = 0;
   var climbEvent = 'none';
   var climbEventTimer = 0;
-  var climbPhase = 'idle'; // 'idle' | 'turnIn' | 'climbing' | 'dyno' | 'swing' | 'waveTurn' | 'victory' | 'exit'
+  var climbPhase = 'idle'; // 'idle' | 'turnIn' | 'climbing' | 'dyno' | 'swing' | 'waveTurn' | 'victory' | 'fallDown'
   var riX = 0;
   var riY = 0;
+  var climbOriginX = 0;
+  var climbFallVy = 0;
   var riDepth = 0;         // 0 = close to wall, 1 = leaning/swinging away
   var swingAngle = 0;
   var swingVel = 0;
@@ -362,6 +364,8 @@
     climbPhase = 'turnIn';
     riX = curX;
     riY = curY;
+    climbOriginX = curX;
+    climbFallVy = 0;
     riDepth = 0.08;
     swingAngle = 0;
     swingVel = 0;
@@ -825,15 +829,26 @@
       activeFrame = (Math.cos(turnAngle) >= 0) ? sprites.ANIMATIONS.victory[0] : sprites.ANIMATIONS.climbBackA[0];
       climbEventTimer -= dt;
       if (climbEventTimer <= 0) {
-        climbPhase = 'exit';
-        swingVel = (route.side === 'left' ? -1 : 1) * 2.5;
+        climbPhase = 'fallDown';
+        climbFallVy = -140; // little hop off the top before falling
+        swingVel = (route.side === 'left' ? -1 : 1) * 2.2;
       }
-    } else if (climbPhase === 'exit') {
+    } else if (climbPhase === 'fallDown') {
       targetTurn = 0;
-      targetDepth = 0.3;
-      activeFrame = sprites.ANIMATIONS.hang[0];
-      riX += (route.side === 'left' ? -1 : 1) * dt * 185;
-      if (riX < -sw - 20 || riX > (root.innerWidth || 1024) + 20) {
+      targetDepth = 0.35;
+      activeFrame = sprites.ANIMATIONS.climbSwing[0];
+      var landY = getFloorY();
+      climbFallVy += 1200 * dt;
+      riY += climbFallVy * dt;
+      // Gently drift back horizontally to his exact starting X
+      riX += (climbOriginX - riX) * Math.min(1, dt * 4);
+      if (riY >= landY) {
+        riY = landY;
+        riX = climbOriginX;
+        roamX = climbOriginX;
+        roamY = landY;
+        roamPauseTimer = 1.0;
+        roamAnim = 'wave';
         endClimb();
         return;
       }
