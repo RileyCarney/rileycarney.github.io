@@ -827,7 +827,7 @@
     syncHitbox(ragdollState.x, ragdollState.y, scale, true);
   }
 
-  function drawDogs(x, y, scale, sw, isClimbing, dt) {
+  function drawDogs(x, y, scale, sw, isClimbing, dt, canFetch) {
     if (!dogsMod || !dogsState || currentMode === 'off') return;
     dogsMod.step(dogsState, {
       x: x,
@@ -836,7 +836,8 @@
       sw: sw,
       vw: root.innerWidth || 1024,
       scale: scale,
-      isClimbing: Boolean(isClimbing)
+      isClimbing: Boolean(isClimbing),
+      canFetch: Boolean(canFetch)
     }, dt);
     dogsMod.draw(desktopCtx, dogsState, scale, { isClimbing: Boolean(isClimbing) });
   }
@@ -926,8 +927,17 @@
       roamX = Math.max(8, Math.min(vw - sw - 8, roamX));
       roamY = floorY;
 
+      var fetchHint = (dogsMod && dogsState && typeof dogsMod.getFetchRiHint === 'function')
+        ? dogsMod.getFetchRiHint(dogsState)
+        : null;
       var roamFrame;
-      if (roamPauseTimer > 0) {
+      if (fetchHint && fetchHint.active) {
+        roamFacingLeft = fetchHint.facingLeft;
+        var fSeq = fetchHint.phase === 'windup'
+          ? (sprites.ANIMATIONS.wave || sprites.ANIMATIONS.idle)
+          : (fetchHint.phase === 'thrown' ? (sprites.ANIMATIONS.point || sprites.ANIMATIONS.idle) : (sprites.ANIMATIONS.wave || sprites.ANIMATIONS.idle));
+        roamFrame = fSeq[frameIdx % fSeq.length];
+      } else if (roamPauseTimer > 0) {
         roamPauseTimer -= dt;
         var seq = sprites.ANIMATIONS[roamAnim] || sprites.ANIMATIONS.idle;
         if (roamAnim === 'idle') {
@@ -959,10 +969,10 @@
         }
       }
 
-      var bobY = (roamPauseTimer > 0)
+      var bobY = (roamPauseTimer > 0 || (fetchHint && fetchHint.active))
         ? 0
         : Math.abs(Math.sin(auraPhase * 8.0)) * -3;
-      drawDogs(roamX, roamY, scale, sw, false, dt);
+      drawDogs(roamX, roamY, scale, sw, false, dt, true);
       var roamSpin = hasSpinnerHead();
       render.drawFrame(
         desktopCtx,
@@ -1617,6 +1627,22 @@
     return true;
   }
 
+  function startFetch() {
+    if (!desktopActive || !dogsMod || !dogsState || typeof dogsMod.startFetchSession !== 'function') return false;
+    if (climbPhase !== 'idle' || ragdollState || karaokeSession || pointState) return false;
+    ensureDesktopLayer();
+    var scale = render ? render.getScale() : 3;
+    var sw = sprites ? sprites.WIDTH * scale : 72;
+    return dogsMod.startFetchSession(dogsState, {
+      x: roamX,
+      y: roamY,
+      floorY: getFloorY(),
+      sw: sw,
+      vw: root.innerWidth || 1024,
+      scale: scale
+    });
+  }
+
   root.RCRiDirector = Object.freeze({
     startDesktop: startDesktop,
     mountLoginCameo: mountLoginCameo,
@@ -1626,6 +1652,7 @@
     getShowMode: getShowMode,
     triggerClimbNow: triggerClimbNow,
     startKaraoke: startKaraoke,
+    startFetch: startFetch,
     setSelected: setSelected,
     isSelected: isSelected
   });

@@ -316,4 +316,21 @@ test('Ri dogs: sprites match dimensions/palette, follow Ri, interact, and bark w
     assert.equal(d.drop, null, `${d.id} should finish entry drop`);
     assert.equal(d.scaleFrac, 1, `${d.id} should reach full size`);
   }
+
+  // Fetch animation: Ri throws toy multiple times in random directions, dogs chase and return it
+  const fetchState = RiDogs.createState();
+  const riInfo = { x: 480, y: 500, floorY: 500, sw: 72, vw: 1024, scale: 3, isClimbing: false, canFetch: true };
+  RiDogs.step(fetchState, riInfo, 0.05);
+  let seed = 7;
+  const rng = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 0xffffffff; };
+  assert.equal(RiDogs.startFetchSession(fetchState, riInfo, rng), true);
+  assert.ok(fetchState.fetch.throwsLeft >= 2);
+  const seenPhases = new Set();
+  for (let i = 0; i < 400 && fetchState.fetch; i++) {
+    seenPhases.add(fetchState.fetch.phase);
+    RiDogs.step(fetchState, riInfo, 0.05, { rng });
+  }
+  assert.ok(seenPhases.has('windup') && seenPhases.has('thrown') && seenPhases.has('returning') && seenPhases.has('celebrate'),
+    `expected full fetch cycle, saw ${[...seenPhases].join(',')}`);
+  assert.equal(fetchState.fetch, null, 'fetch session should finish after multiple throws');
 });
