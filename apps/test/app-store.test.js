@@ -134,14 +134,25 @@ test('valid <app-name>/ zip with all 9 allowed extensions and app.json passes', 
   assert.equal(report.rejected.length, 0);
 });
 
-test('missing index.html is rejected', async () => {
+test('missing html entry file is rejected', async () => {
   const zip = buildZip([
     { name: 'no-index/app.js', data: 'console.log(1);' },
     { name: 'no-index/style.css', data: 'body{}' }
   ]);
   const report = await AppStore.inspectZip(zip);
   assert.equal(report.ok, false);
-  assert.ok(report.errors.some((e) => /Missing required.*index\.html/i.test(e)));
+  assert.ok(report.errors.some((e) => /Missing required.*\.html entry file/i.test(e)));
+});
+
+test('zip without index.html accepts another .html file and prefers top-level over nested', async () => {
+  const zip = buildZip([
+    { name: 'alt-entry/sub/about.html', data: '<html><head><title>About</title></head><body>About</body></html>' },
+    { name: 'alt-entry/tool.html', data: '<html><head><title>Tool Entry</title></head><body>Tool</body></html>' }
+  ]);
+  const report = await AppStore.inspectZip(zip);
+  assert.equal(report.ok, true, 'Expected valid report, got errors: ' + report.errors.join('; '));
+  assert.equal(report.entry, 'tool.html');
+  assert.equal(report.name, 'Tool Entry');
 });
 
 test('loose root files and multiple top-level folders are rejected', async () => {

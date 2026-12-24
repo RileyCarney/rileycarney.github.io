@@ -345,7 +345,7 @@
 
     const dzTitle = el('div', 'am-dropzone-title', 'Drop a .zip or .html application here');
     const dzHintLines = [
-      'Required Layout (.zip): <app-name>/index.html (or a single .html file)',
+      'Required Layout (.zip): <app-name>/*.html (e.g. index.html), or a single .html file',
       'Allowed file extensions (.zip): .js, .html, .xml, .css, .txt, .svg, .png, .json, .jpg',
       'Max File Size: 25 MB .zip, or 50 MB uncompressed / .html',
       'Max Files: 1,000'
