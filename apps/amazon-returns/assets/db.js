@@ -462,7 +462,6 @@
       if (record.id !== undefined) {
         maxAllocated = Math.max(maxAllocated, record.id);
       }
-      }
       const assignedId = await reqToPromise(itemsStore.add(record));
       if (assignedId > maxAllocated) maxAllocated = assignedId;
       itemsAdded++;

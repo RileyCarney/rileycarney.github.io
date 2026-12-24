@@ -4,6 +4,7 @@ import {
   createBall,
   createFlipperStates,
   gravityFromDeg,
+  isBallOnPlunger,
   stepPhysics,
   updateFlippers
 } from '../assets/js/physics.js';
@@ -122,4 +123,24 @@ test('multiball steps 3 balls independently and respects gravityFromDeg ordering
   stepPhysics([b1, b2, b3], table, null, FIXED_DT, []);
   assert.ok(b1.vy > 0 && b2.vy > 0 && b3.vy > 0, 'All 3 balls should accelerate under gravity');
   assert.ok(b1.x > 120 && b2.x < 180, 'Balls should move independently');
+});
+
+test('isBallOnPlunger only returns true when resting near the spring head', () => {
+  const plunger = { laneX: 348, ballX: 366, restY: 718, topY: 200 };
+
+  const resting = createBall(366, plunger.restY - BALL_RADIUS, 0, 0);
+  resting.inPlunger = true;
+  assert.equal(isBallOnPlunger(resting, plunger), true);
+
+  const midLane = createBall(366, 500, 0, -400);
+  midLane.inPlunger = true;
+  assert.equal(isBallOnPlunger(midLane, plunger), false);
+
+  const topLane = createBall(366, 220, 0, -800);
+  topLane.inPlunger = true;
+  assert.equal(isBallOnPlunger(topLane, plunger), false);
+
+  const outOfLane = createBall(200, plunger.restY - BALL_RADIUS, 0, 0);
+  outOfLane.inPlunger = false;
+  assert.equal(isBallOnPlunger(outOfLane, plunger), false);
 });
