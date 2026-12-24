@@ -59,6 +59,9 @@
   var ragdollState = null; // { mode: 'drag'|'fall', x, y, vx, vy, pointerId, grabOffX, grabOffY, bodyA, bodyV, limbs: [...] }
   var suppressNextHitboxClick = false;
 
+  // Karaoke session state
+  var karaokeSession = null;
+
   // Login cameo state
   var loginCanvas = null;
   var loginCtx = null;
@@ -539,6 +542,24 @@
       return;
     }
 
+    if (karaokeSession && root.RCRiKaraoke) {
+      var alive = root.RCRiKaraoke.step(karaokeSession, dt);
+      if (!alive) {
+        karaokeSession = null;
+        ensureRoaming();
+        return;
+      }
+      root.RCRiKaraoke.render(desktopCtx, karaokeSession, {
+        viewportWidth: root.innerWidth || 1024,
+        viewportHeight: root.innerHeight || 768,
+        scale: scale,
+        spriteWidth: sw,
+        spriteHeight: sh
+      });
+      syncHitbox(karaokeSession.x, karaokeSession.y, scale, true);
+      return;
+    }
+
     if (pointState) {
       pointState.elapsed += dt;
       var pFrame = sprites.ANIMATIONS.point[0];
@@ -983,8 +1004,31 @@
     }
   }
 
+  function startKaraoke() {
+    if (!desktopActive || !root.RCRiKaraoke) return false;
+    ensureDesktopLayer();
+    if (ragdollState) ragdollState = null;
+    if (climbPhase !== 'idle') endClimb();
+    var scale = render ? render.getScale() : 3;
+    var sw = sprites ? sprites.WIDTH * scale : 72;
+    var sh = sprites ? sprites.HEIGHT * scale : 96;
+    var curX = roamInitialized ? roamX : Math.max(16, (root.innerWidth || 1024) - sw - 48);
+    var curY = roamInitialized ? roamY : getFloorY();
+    karaokeSession = root.RCRiKaraoke.createSession({
+      viewportWidth: root.innerWidth || 1024,
+      viewportHeight: root.innerHeight || 768,
+      spriteWidth: sw,
+      spriteHeight: sh,
+      x: curX,
+      y: curY
+    });
+    render.startLoop(stepDesktop);
+    return true;
+  }
+
   function triggerClimbNow() {
     if (!desktopActive) return false;
+    karaokeSession = null;
     if (ragdollState) ragdollState = null;
     if (climbPhase !== 'idle') {
       endClimb();
@@ -1000,6 +1044,7 @@
     pointAtElement: pointAtElement,
     setShowMode: setShowMode,
     getShowMode: getShowMode,
-    triggerClimbNow: triggerClimbNow
+    triggerClimbNow: triggerClimbNow,
+    startKaraoke: startKaraoke
   });
 })(typeof window !== 'undefined' ? window : globalThis);
