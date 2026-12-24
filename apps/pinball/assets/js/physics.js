@@ -23,7 +23,9 @@ export function createBall(x, y, vx = 0, vy = 0, id = 1) {
     rolloverCooldowns: {},
     rampCooldowns: {},
     spinnerCooldowns: {},
-    kickerCooldowns: {}
+    kickerCooldowns: {},
+    slingChain: 0,
+    slingChainTimer: 0
   };
 }
 
@@ -325,6 +327,10 @@ export function stepPhysics(balls, table, flippers, dt, events = [], stateFlags 
     tickCooldownMap(b.spinnerCooldowns, dt);
     if (!b.captured) {
       tickCooldownMap(b.kickerCooldowns, dt);
+      if (b.slingChainTimer > 0) {
+        b.slingChainTimer = Math.max(0, b.slingChainTimer - dt);
+        if (b.slingChainTimer === 0) b.slingChain = 0;
+      }
     }
   }
 
@@ -381,16 +387,29 @@ export function stepPhysics(balls, table, flippers, dt, events = [], stateFlags 
         const bmp = bumpers[i];
         const hit = resolveCirclePoint(b, bmp.x, bmp.y, bmp.r, 0.7, bmp.kick ?? 420);
         if (hit && hit.impact > 30) {
+          b.slingChain = 0;
+          b.slingChainTimer = 0;
           events.push({ type: 'bumperHit', id: bmp.id, x: bmp.x, y: bmp.y, score: bmp.score ?? 500, ball: b });
         }
       }
 
-      // Slingshots
+      // Slingshots (decay kick across rapid back-to-back hits to prevent infinite ping-pong)
       const slings = table.slings || [];
       for (let i = 0; i < slings.length; i += 1) {
         const sl = slings[i];
-        const hit = resolveSegment(b, sl, 0.6, sl.kick ?? 380);
+        const baseKick = sl.kick ?? 380;
+        const chain = b.slingChain || 0;
+        const kickScale = chain === 0 ? 1 : (chain === 1 ? 0.58 : (chain === 2 ? 0.25 : 0));
+        const effKick = baseKick * kickScale;
+        const hit = resolveSegment(b, sl, chain >= 2 ? 0.45 : 0.6, effKick);
         if (hit && hit.impact > 20) {
+          b.slingChain = Math.min(6, chain + 1);
+          b.slingChainTimer = 1.4;
+          if (effKick > 0) {
+            // Add slight upward lift on active kicks so the ball escapes the slingshot channel.
+            b.vy -= Math.min(95, effKick * 0.22);
+            clampSpeed(b);
+          }
           events.push({
             type: 'slingHit',
             id: sl.id,
@@ -512,7 +531,8 @@ export function stepPhysics(balls, table, flippers, dt, events = [], stateFlags 
         const leftHit = resolveFlipper(b, flippers.left);
         const rightHit = resolveFlipper(b, flippers.right);
         if (leftHit || rightHit) {
-          // keep physics clean; audio plays on flipper press
+          b.slingChain = 0;
+          b.slingChainTimer = 0;
         }
       }
 
