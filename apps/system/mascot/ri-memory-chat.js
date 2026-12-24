@@ -65,6 +65,11 @@
 
   function positionNearAnchor() {
     if (!bubble || bubble.hidden) return;
+    if (view === 'consent') {
+      bubble.style.left = '';
+      bubble.style.top = '';
+      return;
+    }
     var vw = root.innerWidth || 1024;
     var vh = root.innerHeight || 768;
     var bw = bubble.offsetWidth || 300;
@@ -301,6 +306,7 @@
 
   function render() {
     var el = ensureBubble();
+    el.classList.toggle('is-consent', view === 'consent');
     el.textContent = '';
     el.appendChild(renderHeader());
     if (view === 'consent') renderConsent(el);

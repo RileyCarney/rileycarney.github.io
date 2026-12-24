@@ -431,6 +431,16 @@ body.ri-dragging-mascot * {
   line-height: 1.45;
 }
 
+.ri-memory-bubble.is-consent {
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(560px, calc(100vw - 24px));
+  max-height: calc(100vh - 48px);
+  padding: 14px;
+  overflow-y: auto;
+}
+
 .ri-memory-head {
   display: flex;
   align-items: center;
@@ -550,10 +560,10 @@ body.ri-dragging-mascot * {
 }
 
 .ri-memory-consent-list {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin-bottom: 8px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 6px 14px;
+  margin-bottom: 10px;
 }
 
 .ri-memory-check {
