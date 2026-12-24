@@ -891,42 +891,10 @@
       activeFrame = (Math.cos(turnAngle) >= 0) ? sprites.ANIMATIONS.victory[0] : sprites.ANIMATIONS.climbBackA[0];
       climbEventTimer -= dt;
       if (climbEventTimer <= 0) {
-        climbPhase = 'fallDown';
-        climbFallVy = -140; // little hop off the top before falling
-        climbFallVx = 0;
-        climbBounces = 0;
-        swingVel = (route.side === 'left' ? -1 : 1) * 2.2;
-      }
-    } else if (climbPhase === 'fallDown') {
-      targetTurn = 0;
-      targetDepth = 0.35;
-      activeFrame = (climbBounces === 0) ? sprites.ANIMATIONS.climbSwing[0] : sprites.ANIMATIONS.slip[0];
-      var landY = getFloorY();
-      climbFallVy += 1250 * dt;
-      riY += climbFallVy * dt;
-      if (climbBounces === 0) {
-        // Gently drift back toward his original X while airborne
-        riX += (climbOriginX - riX) * Math.min(1, dt * 4);
-      } else {
-        riX += climbFallVx * dt;
-        riX = Math.max(8, Math.min((root.innerWidth || 1024) - sw - 8, riX));
-      }
-      if (riY >= landY) {
-        riY = landY;
-        if (climbBounces < 3 && Math.abs(climbFallVy) > 120) {
-          climbBounces += 1;
-          climbFallVy = -Math.abs(climbFallVy) * 0.46; // elastic bounce!
-          climbFallVx = (climbBounces % 2 === 1 ? -1 : 1) * (58 - climbBounces * 12);
-          swingVel = (climbBounces % 2 === 1 ? 1 : -1) * 3.4;
-        } else {
-          riY = landY;
-          roamX = riX;
-          roamY = landY;
-          roamPauseTimer = 1.0;
-          roamAnim = 'wave';
-          endClimb();
-          return;
-        }
+        // Drop into full ragdoll physics fall (limbs flailing, ground bounces, 5x recover)
+        var driftVx = Math.max(-180, Math.min(180, (climbOriginX - riX) * 1.8));
+        launchRagdollFall(riX, riY, driftVx, -150);
+        return;
       }
     }
 
@@ -978,6 +946,33 @@
     render.startLoop(stepDesktop);
   }
 
+  function launchRagdollFall(x, y, vx, vy) {
+    climbPhase = 'idle';
+    route = null;
+    climbEvent = 'none';
+    if (scheduler) scheduler.finishClimb();
+    ragdollState = {
+      mode: 'fall',
+      pointerId: null,
+      x: x,
+      y: y,
+      lastX: x,
+      lastY: y,
+      vx: vx || 0,
+      vy: vy || -140,
+      bodyA: swingAngle || 0,
+      bodyV: (swingVel || 0) * 1.4,
+      limbs: [
+        { a: -1.1, v: -3.5, bias: -1.1 }, // left arm
+        { a: 1.1, v: 3.5, bias: 1.1 },    // right arm
+        { a: -0.45, v: -2.0, bias: -0.4 },// left leg
+        { a: 0.45, v: 2.0, bias: 0.4 }    // right leg
+      ],
+      bounces: 0,
+      recoverTimer: 0
+    };
+  }
+
   function startDesktop() {
     if (desktopActive) return;
     desktopActive = true;
@@ -991,12 +986,9 @@
         canStart: canStartClimb,
         onStart: startClimb,
         onWatchdog: function () {
-          // Smoothly fall down from current height instead of teleporting to the bottom!
-          if (climbPhase !== 'idle' && climbPhase !== 'fallDown') {
-            climbPhase = 'fallDown';
-            climbFallVy = -80;
-            climbFallVx = 0;
-            climbBounces = 0;
+          // Smoothly drop into ragdoll fall from current height instead of teleporting!
+          if (climbPhase !== 'idle') {
+            launchRagdollFall(riX, riY, 0, -80);
           } else {
             endClimb();
           }
