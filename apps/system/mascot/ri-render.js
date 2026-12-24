@@ -168,14 +168,6 @@
     var cx = Math.round(x + (sprites.WIDTH * s) / 2);
     var neckY = Math.round(y + 11 * s);
 
-    // Subtle ground/wall shadow behind ragdoll
-    ctx.save();
-    ctx.translate(cx + 8, neckY + 12);
-    ctx.rotate(bodyAngle * 0.9);
-    ctx.fillStyle = 'rgba(18, 12, 30, 0.22)';
-    ctx.fillRect(-6 * s, -9 * s, 12 * s, 22 * s);
-    ctx.restore();
-
     ctx.save();
     ctx.translate(cx, neckY);
     ctx.rotate(bodyAngle);
