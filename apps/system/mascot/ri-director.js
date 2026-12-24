@@ -184,12 +184,27 @@
     return false;
   }
 
+  function isNuggetOpen() {
+    return Boolean(root.RCRiNuggetChat && typeof root.RCRiNuggetChat.isOpen === 'function' && root.RCRiNuggetChat.isOpen());
+  }
+
+  function isInAnimation() {
+    return Boolean(
+      climbPhase !== 'idle' ||
+      karaokeSession ||
+      pointState ||
+      ragdollState ||
+      pendingAction
+    );
+  }
+
   function canStartClimb() {
     if (document.hidden) return false;
     if (render && render.prefersReducedMotion()) return false;
     if (isOverlayOpen()) return false;
     if (isUserTyping()) return false;
-    if (pointState) return false;
+    if (isNuggetOpen()) return false;
+    if (isInAnimation()) return false;
     return true;
   }
 
@@ -1224,8 +1239,8 @@
           if (document.hidden) return false;
           if (isOverlayOpen()) return false;
           if (isUserTyping()) return false;
-          if (ragdollState) return false;
-          if (root.RCRiNuggetChat.isOpen()) return false;
+          if (isInAnimation()) return false;
+          if (isNuggetOpen()) return false;
           return true;
         },
         hasMore: function () {
@@ -1509,6 +1524,7 @@
 
   function startKaraoke() {
     if (!desktopActive || !root.RCRiKaraoke) return false;
+    if (isNuggetOpen()) return false;
     ensureDesktopLayer();
     dismissKaraoke();
     pointState = null;
@@ -1526,6 +1542,7 @@
 
   function triggerClimbNow() {
     if (!desktopActive) return false;
+    if (isNuggetOpen()) return false;
     ensureDesktopLayer();
     dismissKaraoke();
     pointState = null;
