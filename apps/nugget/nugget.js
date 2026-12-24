@@ -315,18 +315,11 @@
     var openBtn = document.createElement('button');
     openBtn.type = 'button';
     openBtn.className = 'nugget-open-btn';
-    openBtn.textContent = 'Read article';
+    openBtn.textContent = 'Read';
     openBtn.addEventListener('click', function () {
       openWikiModal(item);
     });
     actions.appendChild(openBtn);
-
-    if (item.seen && item.seenAt) {
-      var dateEl = document.createElement('span');
-      dateEl.className = 'nugget-card-date';
-      dateEl.textContent = formatTimestamp(item.seenAt);
-      actions.appendChild(dateEl);
-    }
 
     card.appendChild(actions);
     return card;
