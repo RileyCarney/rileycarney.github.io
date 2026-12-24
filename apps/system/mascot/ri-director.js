@@ -787,15 +787,16 @@
     var dock = document.querySelector('.mobile-dock');
     var dr = dock ? dock.getBoundingClientRect() : null;
     if (dr && dr.height > 0 && dr.top > 0 && dr.top < vh) {
-      bottomOffset = Math.max(bottomOffset, Math.ceil(vh - dr.top) + 4);
+      bottomOffset = Math.ceil(vh - dr.top);
     } else {
       var taskbar = document.getElementById('retro-taskbar');
       var tr = taskbar ? taskbar.getBoundingClientRect() : null;
       if (tr && tr.height > 0 && tr.top > 0 && tr.top < vh) {
-        bottomOffset = Math.max(bottomOffset, Math.ceil(vh - tr.top) + 2);
+        bottomOffset = Math.ceil(vh - tr.top);
       }
     }
-    return Math.max(48, vh - sh - bottomOffset);
+    // Offset by 1 sprite row to account for the transparent bottom row under Ri's/dogs' feet.
+    return Math.max(48, vh - sh - bottomOffset + scale);
   }
 
   function pickRoamTarget() {
