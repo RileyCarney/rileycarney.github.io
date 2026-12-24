@@ -65,6 +65,7 @@
 
   // Karaoke session state
   var karaokeSession = null;
+  var pendingKaraoke = false;
 
   // Desktop marquee selection state
   var riSelected = false;
@@ -109,6 +110,8 @@
     }
     if (scheduler) scheduler.setMode(next);
     if (next === 'off') {
+      pendingKaraoke = false;
+      karaokeSession = null;
       if (climbPhase !== 'idle') endClimb();
       syncHitbox(0, 0, 1, false);
       clearDesktopCanvas();
@@ -492,6 +495,7 @@
       ragdollState.mode = 'drag';
       suppressNextHitboxClick = true;
       karaokeSession = null;
+      pendingKaraoke = false;
       document.body.classList.add('ri-dragging-mascot');
       if (climbPhase !== 'idle') {
         climbPhase = 'idle';
@@ -611,6 +615,10 @@
         roamPauseTimer = 0.85;
         roamAnim = 'shake';
         ragdollState = null;
+        if (pendingKaraoke && root.RCRiKaraoke) {
+          pendingKaraoke = false;
+          beginKaraokeSession(roamX, roamY);
+        }
         return;
       }
     }
@@ -1229,31 +1237,69 @@
     }
   }
 
-  function startKaraoke() {
-    if (!desktopActive || !root.RCRiKaraoke) return false;
-    ensureDesktopLayer();
-    if (ragdollState) ragdollState = null;
-    if (climbPhase !== 'idle') endClimb();
+  function beginKaraokeSession(x, y) {
+    if (!root.RCRiKaraoke) return false;
     var scale = render ? render.getScale() : 3;
     var sw = sprites ? sprites.WIDTH * scale : 72;
     var sh = sprites ? sprites.HEIGHT * scale : 96;
-    var curX = roamInitialized ? roamX : Math.max(16, (root.innerWidth || 1024) - sw - 48);
-    var curY = roamInitialized ? roamY : getFloorY();
     karaokeSession = root.RCRiKaraoke.createSession({
       viewportWidth: root.innerWidth || 1024,
       viewportHeight: root.innerHeight || 768,
       spriteWidth: sw,
       spriteHeight: sh,
-      x: curX,
-      y: curY
+      x: x,
+      y: y
     });
-    render.startLoop(stepDesktop);
+    if (render) render.startLoop(stepDesktop);
     return true;
+  }
+
+  function startKaraoke() {
+    if (!desktopActive || !root.RCRiKaraoke) return false;
+    ensureDesktopLayer();
+    var floorY = getFloorY();
+    var reduced = render && render.prefersReducedMotion && render.prefersReducedMotion();
+
+    // If Ri is mid-air or recovering in ragdoll mode, let them fall and land first.
+    if (ragdollState && (ragdollState.mode === 'drag' || ragdollState.mode === 'fall' || ragdollState.mode === 'recover')) {
+      if (reduced) {
+        ragdollState = null;
+      } else {
+        if (ragdollState.mode === 'drag') {
+          ragdollState.mode = 'fall';
+          ragdollState.pointerId = null;
+          document.body.classList.remove('ri-dragging-mascot');
+          if (hitbox) hitbox.classList.remove('is-dragging');
+        }
+        pendingKaraoke = true;
+        if (render) render.startLoop(stepDesktop);
+        return true;
+      }
+    }
+
+    // If Ri is climbing above the floor, drop them with ragdoll physics before singing.
+    if (climbPhase !== 'idle') {
+      if (!reduced && riY < floorY - 2) {
+        pendingKaraoke = true;
+        launchRagdollFall(riX, riY, 0, -80);
+        if (render) render.startLoop(stepDesktop);
+        return true;
+      }
+      endClimb();
+    }
+
+    pendingKaraoke = false;
+    var scale = render ? render.getScale() : 3;
+    var sw = sprites ? sprites.WIDTH * scale : 72;
+    var curX = roamInitialized ? roamX : Math.max(16, (root.innerWidth || 1024) - sw - 48);
+    var curY = roamInitialized ? roamY : floorY;
+    return beginKaraokeSession(curX, curY);
   }
 
   function triggerClimbNow() {
     if (!desktopActive) return false;
     karaokeSession = null;
+    pendingKaraoke = false;
     if (ragdollState) ragdollState = null;
     if (climbPhase !== 'idle') {
       endClimb();
