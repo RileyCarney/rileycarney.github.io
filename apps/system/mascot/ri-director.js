@@ -11,8 +11,11 @@
   'use strict';
 
   var PREF_KEY = 'rc_ri_show_mode_v1';
+  var MEMORY_PREF_KEY = 'rc_ri_memory_visible_v1';
   var guestMode = 'occasional';
   var currentMode = 'occasional';
+  var guestMemoryVisible = true;
+  var memoryVisible = true;
 
   var sprites = root.RCRiSprites;
   var render = root.RCRiRender;
@@ -184,6 +187,46 @@
     return currentMode;
   }
 
+  function readPrefMemoryVisible() {
+    try {
+      var auth = root.RCSession && root.RCSession.isAuthenticated && root.RCSession.isAuthenticated();
+      if (!auth) return guestMemoryVisible;
+      var raw = root.localStorage ? root.localStorage.getItem(MEMORY_PREF_KEY) : null;
+      if (raw === '0' || raw === 'false') return false;
+      if (raw === '1' || raw === 'true') return true;
+    } catch (_e) { /* ignore */ }
+    return true;
+  }
+
+  function setMemoryVisible(visible) {
+    var next = Boolean(visible);
+    memoryVisible = next;
+    try {
+      var auth = root.RCSession && root.RCSession.isAuthenticated && root.RCSession.isAuthenticated();
+      if (auth && root.localStorage) {
+        root.localStorage.setItem(MEMORY_PREF_KEY, next ? '1' : '0');
+      } else {
+        guestMemoryVisible = next;
+      }
+    } catch (_e) {
+      guestMemoryVisible = next;
+    }
+    if (!next) {
+      memoryDrag = null;
+      if (root.RCRiMemoryChat && typeof root.RCRiMemoryChat.clearSession === 'function') {
+        root.RCRiMemoryChat.clearSession();
+      }
+      syncMemoryHitbox(1, false);
+    }
+    if (typeof root.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
+      root.dispatchEvent(new CustomEvent('carnsi:ri-memory-visibility-changed', { detail: { visible: next } }));
+    }
+  }
+
+  function getMemoryVisible() {
+    return memoryVisible;
+  }
+
   function isUserTyping() {
     var el = document.activeElement;
     if (!el) return false;
@@ -303,7 +346,7 @@
       function beginMemoryDrag(ev) {
         if (ev.button !== 0 && ev.pointerType === 'mouse') return false;
         if (document.body.classList.contains('rc-auth-screen-open')) return false;
-        if (!memoryMod || !memoryState || currentMode === 'off') return false;
+        if (!memoryMod || !memoryState || currentMode === 'off' || !memoryVisible) return false;
         suppressNextMemoryClick = false;
         memoryMod.interrupt(memoryState);
         if (root.RCRiMemoryChat && typeof root.RCRiMemoryChat.hide === 'function') {
@@ -335,7 +378,7 @@
         if (memoryDrag && memoryDrag.mode === 'drag') return;
         if (ev.button !== 0 && ev.pointerType === 'mouse') return;
         if (ev.target === memoryHitbox) return;
-        if (!memoryMod || !memoryState || currentMode === 'off') return;
+        if (!memoryMod || !memoryState || currentMode === 'off' || !memoryVisible) return;
         if (ev.target && ev.target.closest && ev.target.closest('button, a, input, select, textarea, .retro-win, .retro-win-frame, .desktop-icon, .ri-helper, .ri-memory-bubble, .retro-taskbar')) {
           return;
         }
@@ -1005,7 +1048,7 @@
 
   function syncMemoryHitbox(scale, visible) {
     if (!memoryHitbox || !memoryMod || !memoryState) return;
-    if (!visible || currentMode === 'off' || document.body.classList.contains('rc-auth-screen-open')) {
+    if (!visible || !memoryVisible || currentMode === 'off' || document.body.classList.contains('rc-auth-screen-open')) {
       memoryHitbox.hidden = true;
       return;
     }
@@ -1018,7 +1061,7 @@
   }
 
   function buildNpcContext(scale) {
-    if (!memoryMod || !memoryState || currentMode === 'off' || document.body.classList.contains('rc-auth-screen-open')) {
+    if (!memoryMod || !memoryState || !memoryVisible || currentMode === 'off' || document.body.classList.contains('rc-auth-screen-open')) {
       return { active: false };
     }
     var b = memoryMod.getBounds(memoryState, scale);
@@ -1036,7 +1079,7 @@
   }
 
   function stepAndDrawMemory(riX, riY, scale, sw, isClimbing, dt, reduced) {
-    if (!memoryMod || !memoryState || currentMode === 'off') {
+    if (!memoryMod || !memoryState || !memoryVisible || currentMode === 'off') {
       syncMemoryHitbox(scale, false);
       return;
     }
@@ -1117,7 +1160,7 @@
   function drawDogs(x, y, scale, sw, isClimbing, dt, canFetch) {
     if (!dogsMod || !dogsState || currentMode === 'off') return;
     // Draw Memory's ground shadow BEFORE dogs so it never overlaps on top of the dogs
-    if (memoryMod && memoryState && typeof memoryMod.drawShadow === 'function' && !document.body.classList.contains('rc-auth-screen-open')) {
+    if (memoryMod && memoryState && memoryVisible && typeof memoryMod.drawShadow === 'function' && !document.body.classList.contains('rc-auth-screen-open')) {
       memoryMod.drawShadow(desktopCtx, memoryState, scale);
     }
     dogsMod.step(dogsState, {
@@ -1506,6 +1549,7 @@
     desktopActive = true;
     initialAppsLoading = Boolean(document.body && document.body.classList.contains('is-apps-loading'));
     currentMode = readPrefMode();
+    memoryVisible = readPrefMemoryVisible();
     ensureDesktopLayer();
     if (pendingEntryDrop && currentMode !== 'off' && render && !render.prefersReducedMotion()) {
       var drop = pendingEntryDrop;
@@ -1590,6 +1634,14 @@
 
     root.addEventListener('carnsi:auth-changed', function () {
       currentMode = readPrefMode();
+      memoryVisible = readPrefMemoryVisible();
+      if (!memoryVisible) {
+        memoryDrag = null;
+        if (root.RCRiMemoryChat && typeof root.RCRiMemoryChat.clearSession === 'function') {
+          root.RCRiMemoryChat.clearSession();
+        }
+        syncMemoryHitbox(1, false);
+      }
       if (scheduler) scheduler.setMode(currentMode);
       if (nuggetScheduler) nuggetScheduler.setMode(currentMode);
     });
@@ -1966,6 +2018,8 @@
     pointAtElement: pointAtElement,
     setShowMode: setShowMode,
     getShowMode: getShowMode,
+    setMemoryVisible: setMemoryVisible,
+    getMemoryVisible: getMemoryVisible,
     triggerClimbNow: triggerClimbNow,
     startKaraoke: startKaraoke,
     startFetch: startFetch,
