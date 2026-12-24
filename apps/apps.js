@@ -228,8 +228,6 @@
     desktopWindowsLayer: document.getElementById('desktop-windows-layer'),
     taskbarShellBtn: document.getElementById('taskbar-shell-btn'),
     taskbarShellMenu: document.getElementById('taskbar-shell-menu'),
-    taskbarOpenShell: document.getElementById('taskbar-open-shell'),
-    taskbarOpenAppManager: document.getElementById('taskbar-open-app-manager'),
     taskbarWindows: document.getElementById('taskbar-windows'),
     taskbarWinApps: document.getElementById('taskbar-win-apps'),
     taskbarWinPalette: document.getElementById('taskbar-win-palette'),
@@ -14408,7 +14406,7 @@
       closeAllMenus();
       dom.taskbarShellMenu.hidden = false;
       dom.taskbarShellBtn.setAttribute('aria-expanded', 'true');
-      const focusTarget = dom.taskbarOpenShell || dom.taskbarShellBtn;
+      const focusTarget = dom.leftAppsToggle || dom.taskbarShellBtn;
       if (focusTarget && typeof focusTarget.focus === 'function') {
         focusTarget.focus();
       }
