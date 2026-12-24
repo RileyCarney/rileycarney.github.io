@@ -218,14 +218,14 @@
       '...odddkkkdddo..',
       '...ooooooooooo..'
     ], COMP_WIDTH),
-    // 1: Top drawer slides open, revealing colored folders inside
+    // 1: Top drawer slides open, revealing folders inside
     normalizeRows([
       '................',
       '................',
       '................',
       '...ooooooooooo..',
       '...occccccccco..',
-      '.oommmyyaagggo..',
+      '.oommmyyyyyyyo..',
       '.occccccccccco..',
       '.ouuukkkkuuuuo..',
       '.ooooooooooooo..',
@@ -243,8 +243,8 @@
       '................',
       '................',
       '...ooooooooooo..',
-      '...occggooccco..',
-      '.oomrrggyyamoo..',
+      '...occyyooccco..',
+      '.oomyyyyyyyyoo..',
       '.occccccccccco..',
       '.ouuukkkkuuuuo..',
       '.ooooooooooooo..',
@@ -263,7 +263,7 @@
       '....oyykkko.....',
       '...ooyyyyyoooo..',
       '...ocyykyyccco..',
-      '.oommrrggaaamo..',
+      '.oommyyyyyyymo..',
       '.occccccccccco..',
       '.ouuukkkkuuuuo..',
       '.ooooooooooooo..',

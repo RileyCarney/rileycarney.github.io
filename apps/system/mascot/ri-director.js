@@ -163,18 +163,19 @@
       if (root.RCRiNuggetChat && typeof root.RCRiNuggetChat.hide === 'function') {
         root.RCRiNuggetChat.hide();
       }
-      if (root.RCRiMemoryChat && typeof root.RCRiMemoryChat.clearSession === 'function') {
-        root.RCRiMemoryChat.clearSession();
-      }
-      syncMemoryHitbox(1, false);
       pendingAction = null;
       karaokeSession = null;
       karaokeFadeOut = null;
       pointState = null;
       if (climbPhase !== 'idle') endClimb();
       syncHitbox(0, 0, 1, false);
-      clearDesktopCanvas();
-      if (render) render.stopLoop(stepDesktop);
+      if (!memoryVisible || !memoryMod || !memoryState) {
+        clearDesktopCanvas();
+        if (render) render.stopLoop(stepDesktop);
+      } else if (desktopActive) {
+        ensureDesktopLayer();
+        if (render) render.startLoop(stepDesktop);
+      }
     } else if (desktopActive) {
       ensureRoaming();
     }
@@ -217,6 +218,13 @@
         root.RCRiMemoryChat.clearSession();
       }
       syncMemoryHitbox(1, false);
+      if (currentMode === 'off' && climbPhase === 'idle' && !pointState && !karaokeSession) {
+        clearDesktopCanvas();
+        if (render) render.stopLoop(stepDesktop);
+      }
+    } else if (desktopActive) {
+      ensureDesktopLayer();
+      if (render) render.startLoop(stepDesktop);
     }
     if (typeof root.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
       root.dispatchEvent(new CustomEvent('carnsi:ri-memory-visibility-changed', { detail: { visible: next } }));
@@ -347,7 +355,7 @@
       function beginMemoryDrag(ev) {
         if (ev.button !== 0 && ev.pointerType === 'mouse') return false;
         if (document.body.classList.contains('rc-auth-screen-open')) return false;
-        if (!memoryMod || !memoryState || currentMode === 'off' || !memoryVisible) return false;
+        if (!memoryMod || !memoryState || !memoryVisible) return false;
         suppressNextMemoryClick = false;
         memoryMod.interrupt(memoryState);
         if (root.RCRiMemoryChat && typeof root.RCRiMemoryChat.hide === 'function') {
@@ -379,7 +387,7 @@
         if (memoryDrag && memoryDrag.mode === 'drag') return;
         if (ev.button !== 0 && ev.pointerType === 'mouse') return;
         if (ev.target === memoryHitbox) return;
-        if (!memoryMod || !memoryState || currentMode === 'off' || !memoryVisible) return;
+        if (!memoryMod || !memoryState || !memoryVisible) return;
         if (ev.target && ev.target.closest && ev.target.closest('button, a, input, select, textarea, .retro-win, .retro-win-frame, .desktop-icon, .ri-helper, .ri-memory-bubble, .retro-taskbar')) {
           return;
         }
@@ -1052,7 +1060,7 @@
 
   function syncMemoryHitbox(scale, visible) {
     if (!memoryHitbox || !memoryMod || !memoryState) return;
-    if (!visible || !memoryVisible || currentMode === 'off' || document.body.classList.contains('rc-auth-screen-open')) {
+    if (!visible || !memoryVisible || document.body.classList.contains('rc-auth-screen-open')) {
       memoryHitbox.hidden = true;
       return;
     }
@@ -1065,7 +1073,7 @@
   }
 
   function buildNpcContext(scale) {
-    if (!memoryMod || !memoryState || !memoryVisible || currentMode === 'off' || document.body.classList.contains('rc-auth-screen-open')) {
+    if (!memoryMod || !memoryState || !memoryVisible || document.body.classList.contains('rc-auth-screen-open')) {
       return { active: false };
     }
     var b = memoryMod.getBounds(memoryState, scale);
@@ -1083,7 +1091,7 @@
   }
 
   function stepAndDrawMemory(riX, riY, scale, sw, isClimbing, dt, reduced) {
-    if (!memoryMod || !memoryState || !memoryVisible || currentMode === 'off') {
+    if (!memoryMod || !memoryState || !memoryVisible) {
       syncMemoryHitbox(scale, false);
       return;
     }
@@ -1244,8 +1252,10 @@
         pointState = null;
         if (climbPhase === 'idle' && currentMode === 'off') {
           syncHitbox(0, 0, 1, false);
-          clearDesktopCanvas();
-          render.stopLoop(stepDesktop);
+          if (!memoryVisible || !memoryMod || !memoryState) {
+            clearDesktopCanvas();
+            render.stopLoop(stepDesktop);
+          }
         }
         if (typeof done === 'function') done();
       }
@@ -1255,7 +1265,11 @@
     if (climbPhase === 'idle' || !route) {
       if (currentMode === 'off') {
         syncHitbox(0, 0, 1, false);
-        render.stopLoop(stepDesktop);
+        if (memoryVisible && memoryMod && memoryState) {
+          stepAndDrawMemory(roamX, roamY, scale, sw, false, dt, Boolean(render && render.prefersReducedMotion()));
+        } else {
+          render.stopLoop(stepDesktop);
+        }
         return;
       }
       var vw = root.innerWidth || 1024;
