@@ -306,16 +306,27 @@
       var outBias = side === 'left' ? -0.5 : 0.5;
       for (var i = 0; i < chain.length; i++) {
         var node = chain[i];
-        var parentOx = i === 0 ? 0 : chain[i - 1].ox;
+        // Keep root segment anchored directly to the head at all times.
+        if (i === 0) {
+          node.ox = 0;
+          node.vx = 0;
+          continue;
+        }
+        var parentOx = chain[i - 1].ox;
         // Drag opposite to horizontal movement + soft spring back + gentle air sway
-        var target = parentOx + outBias * (i + 1) * 0.15 + wind * (i + 1) * 0.25 - vx * 0.032 * (i + 1);
-        target = Math.max(-6, Math.min(6, target));
-        var k = 18;
-        var damp = 0.82;
+        var sway = outBias * 0.25 + wind * 0.35 - vx * 0.012;
+        var maxStep = 1.4;
+        var delta = Math.max(-maxStep, Math.min(maxStep, sway));
+        var target = parentOx + delta;
+        target = Math.max(-4.5, Math.min(4.5, target));
+        var k = 22;
+        var damp = 0.78;
         node.vx += (target - node.ox) * k * safeDt;
         node.vx *= damp;
         node.ox += node.vx * safeDt * 10;
-        node.ox = Math.max(-7, Math.min(7, node.ox));
+        // Clamp each segment close to its parent so the ponytail stays connected.
+        node.ox = Math.max(parentOx - maxStep, Math.min(parentOx + maxStep, node.ox));
+        node.ox = Math.max(-4.5, Math.min(4.5, node.ox));
       }
     });
   }
