@@ -126,6 +126,14 @@
         hide();
       }
     });
+
+    document.addEventListener('pointerdown', function (ev) {
+      if (!bubble || bubble.hidden) return;
+      var t = ev.target;
+      if (t && bubble.contains(t)) return;
+      if (t && t.closest && t.closest('#ri-memory-hitbox, .retro-win, .retro-win-frame, .retro-taskbar, .ri-helper, .menu-dropdown')) return;
+      hide();
+    }, true);
     return bubble;
   }
 
