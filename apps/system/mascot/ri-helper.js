@@ -113,11 +113,6 @@
       }
     }));
 
-    list.appendChild(makeMenuBtn('Tidy windows', function () {
-      if (root.RCRiBridge) root.RCRiBridge.tileWindows();
-      close();
-    }));
-
     panel.appendChild(list);
     document.body.appendChild(panel);
 
@@ -129,6 +124,17 @@
         close();
       }
     });
+
+    document.addEventListener('pointerdown', function (ev) {
+      if (!panel || panel.hidden) return;
+      var t = ev.target;
+      if (t && panel.contains(t)) return;
+      var onHitbox = t && t.closest && t.closest('#ri-hitbox');
+      var isMobile = (root.matchMedia && root.matchMedia('(max-width: 640px)').matches) ||
+        ((root.innerWidth || 1024) <= 640);
+      if (onHitbox && (ev.button === 2 || isMobile)) return;
+      close();
+    }, true);
   }
 
   function positionNearTrigger(anchorEl) {

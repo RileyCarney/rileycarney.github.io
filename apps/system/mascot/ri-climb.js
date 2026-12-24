@@ -7,14 +7,14 @@
   'use strict';
 
   var MIN_DELAY_MS = 45000;
-  var MAX_DELAY_MS = 150000;
-  var COOLDOWN_MS = 20000;
+  var MAX_DELAY_MS = 360000;
+  var COOLDOWN_MS = 45000;
   var WATCHDOG_MS = 30000;
 
   var SHOW_MODES = Object.freeze({
     off: { minMs: Infinity, maxMs: Infinity },
-    occasional: { minMs: 45000, maxMs: 150000 },
-    often: { minMs: 15000, maxMs: 45000 }
+    occasional: { minMs: 120000, maxMs: 360000 },
+    often: { minMs: 45000, maxMs: 120000 }
   });
 
   var HOLD_TYPES = Object.freeze(['jug', 'crimp', 'sloper', 'pinch', 'pocket', 'volume']);
