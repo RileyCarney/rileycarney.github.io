@@ -62,6 +62,10 @@
   // Karaoke session state
   var karaokeSession = null;
 
+  // Desktop marquee selection state
+  var riSelected = false;
+  var marqueeTrack = null; // { startX, startY }
+
   // Login cameo state
   var loginCanvas = null;
   var loginCtx = null;
@@ -206,6 +210,50 @@
     root.addEventListener('pointerup', endRagdollPointer, true);
     root.addEventListener('pointercancel', endRagdollPointer, true);
 
+    // Track desktop marquee selection boxes so Ri can be selected while moving
+    document.addEventListener('pointerdown', function (ev) {
+      if (!hitbox || hitbox.hidden || !ev || (ev.button !== 0 && ev.pointerType === 'mouse')) return;
+      if (ragdollState) return;
+      if (ev.target && ev.target.closest && ev.target.closest('button, a, input, select, textarea, .retro-win, .retro-win-frame, .desktop-icon, .ri-helper, .retro-taskbar')) {
+        return;
+      }
+      marqueeTrack = { startX: ev.clientX, startY: ev.clientY, pointerId: ev.pointerId, moved: false };
+    }, false);
+
+    root.addEventListener('pointermove', function (ev) {
+      if (!marqueeTrack || ev.pointerId !== marqueeTrack.pointerId || !hitbox || hitbox.hidden) return;
+      if (Math.hypot(ev.clientX - marqueeTrack.startX, ev.clientY - marqueeTrack.startY) < 6) return;
+      marqueeTrack.moved = true;
+      var x0 = Math.min(marqueeTrack.startX, ev.clientX);
+      var y0 = Math.min(marqueeTrack.startY, ev.clientY);
+      var x1 = Math.max(marqueeTrack.startX, ev.clientX);
+      var y1 = Math.max(marqueeTrack.startY, ev.clientY);
+      var r = hitbox.getBoundingClientRect();
+      var overlaps = !(r.right < x0 || r.left > x1 || r.bottom < y0 || r.top > y1);
+      setSelected(overlaps);
+    }, false);
+
+    root.addEventListener('pointerup', function (ev) {
+      if (!marqueeTrack || ev.pointerId !== marqueeTrack.pointerId) return;
+      if (!marqueeTrack.moved) {
+        // Plain click on empty desktop clears Ri selection
+        setSelected(false);
+      }
+      marqueeTrack = null;
+    }, false);
+
+    root.addEventListener('keydown', function (ev) {
+      if (!riSelected || ev.target !== document.body && ev.target !== hitbox) return;
+      if (ev.key === 'Enter' || ev.key === ' ') {
+        ev.preventDefault();
+        if (root.RCRiHelper && typeof root.RCRiHelper.toggle === 'function') {
+          root.RCRiHelper.toggle(hitbox);
+        }
+      } else if (ev.key === 'Escape') {
+        setSelected(false);
+      }
+    });
+
     // Fallback: catch clicks on Ri even when a transparent desktop wrapper sits above .ri-hitbox
     document.addEventListener('click', function (ev) {
       if (suppressNextHitboxClick) return;
@@ -259,10 +307,23 @@
     positionLoginCameo();
   }
 
+  function setSelected(flag) {
+    riSelected = Boolean(flag);
+    if (hitbox) {
+      hitbox.classList.toggle('is-selected', riSelected);
+      hitbox.setAttribute('aria-pressed', riSelected ? 'true' : 'false');
+    }
+  }
+
+  function isSelected() {
+    return riSelected;
+  }
+
   function syncHitbox(x, y, scale, visible) {
     if (!hitbox) return;
     if (!visible) {
       hitbox.hidden = true;
+      setSelected(false);
       return;
     }
     hitbox.hidden = false;
@@ -1046,6 +1107,8 @@
     setShowMode: setShowMode,
     getShowMode: getShowMode,
     triggerClimbNow: triggerClimbNow,
-    startKaraoke: startKaraoke
+    startKaraoke: startKaraoke,
+    setSelected: setSelected,
+    isSelected: isSelected
   });
 })(typeof window !== 'undefined' ? window : globalThis);
