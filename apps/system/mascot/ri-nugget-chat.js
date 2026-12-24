@@ -1,0 +1,256 @@
+/* ==========================================================================
+   apps/system/mascot/ri-nugget-chat.js
+   Speech bubble that pops up near "Ri" with a nugget's short chat text and
+   a "Read more" button to expand the full nugget details. Never shows the
+   same nugget twice.
+   ========================================================================== */
+(function (root) {
+  'use strict';
+
+  var AUTO_DISMISS_MS = 14000;
+  var bubble = null;
+  var currentNugget = null;
+  var expanded = false;
+  var dismissTimer = null;
+  var followRaf = 0;
+
+  function clearDismissTimer() {
+    if (dismissTimer) {
+      root.clearTimeout(dismissTimer);
+      dismissTimer = null;
+    }
+  }
+
+  function scheduleDismiss() {
+    clearDismissTimer();
+    if (expanded || !bubble || bubble.hidden) return;
+    dismissTimer = root.setTimeout(function () {
+      if (!expanded) hide();
+    }, AUTO_DISMISS_MS);
+  }
+
+  function clamp(val, min, max) {
+    return Math.max(min, Math.min(max, val));
+  }
+
+  function positionNearRi() {
+    if (!bubble || bubble.hidden) return;
+    var anchor = document.getElementById('ri-hitbox');
+    var vw = root.innerWidth || 1024;
+    var vh = root.innerHeight || 768;
+    var bw = bubble.offsetWidth || 280;
+    var bh = bubble.offsetHeight || 110;
+
+    if (!anchor || anchor.hidden) {
+      bubble.style.left = Math.round(Math.max(8, vw - bw - 18)) + 'px';
+      bubble.style.top = Math.round(Math.max(8, vh - bh - 56)) + 'px';
+      return;
+    }
+
+    var r = anchor.getBoundingClientRect();
+    var left = r.left + r.width / 2 - bw / 2;
+    var top = r.top - bh - 12;
+    if (top < 8) {
+      top = r.bottom + 12;
+    }
+    left = clamp(left, 8, Math.max(8, vw - bw - 8));
+    top = clamp(top, 8, Math.max(8, vh - bh - 40));
+
+    bubble.style.left = Math.round(left) + 'px';
+    bubble.style.top = Math.round(top) + 'px';
+  }
+
+  function openNuggetApp(nuggetId) {
+    var bridge = root.RCRiBridge;
+    if (!bridge) return;
+    try {
+      bridge.openApp('nugget');
+      if (nuggetId && typeof bridge.waitForCapability === 'function') {
+        bridge.waitForCapability('nugget', 'focusNugget', 3500).then(function (ready) {
+          if (ready && typeof bridge.sendToApp === 'function') {
+            bridge.sendToApp('nugget', 'focusNugget', { id: nuggetId });
+          }
+        });
+      }
+    } catch (_e) { /* ignore if app registry not ready */ }
+  }
+
+  function ensureBubble() {
+    if (bubble) return bubble;
+    bubble = document.createElement('aside');
+    bubble.id = 'ri-nugget-bubble';
+    bubble.className = 'ri-nugget-bubble';
+    bubble.setAttribute('role', 'status');
+    bubble.setAttribute('aria-live', 'polite');
+    bubble.setAttribute('aria-label', 'Ri nugget');
+    bubble.hidden = true;
+
+    bubble.addEventListener('pointerenter', clearDismissTimer);
+    bubble.addEventListener('pointerleave', scheduleDismiss);
+    bubble.addEventListener('focusin', clearDismissTimer);
+    bubble.addEventListener('focusout', scheduleDismiss);
+    bubble.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape') {
+        ev.preventDefault();
+        hide();
+      }
+    });
+
+    document.body.appendChild(bubble);
+    root.addEventListener('resize', positionNearRi);
+    return bubble;
+  }
+
+  function render() {
+    if (!bubble || !currentNugget) return;
+    bubble.textContent = '';
+    bubble.classList.toggle('is-expanded', expanded);
+
+    var head = document.createElement('div');
+    head.className = 'ri-nugget-head';
+
+    var label = document.createElement('span');
+    label.className = 'ri-nugget-label';
+    label.textContent = expanded ? ('Ri · ' + currentNugget.category) : 'Ri · Nugget';
+
+    var closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'ri-nugget-close';
+    closeBtn.setAttribute('aria-label', 'Dismiss nugget');
+    closeBtn.textContent = 'X';
+    closeBtn.addEventListener('click', hide);
+
+    head.appendChild(label);
+    head.appendChild(closeBtn);
+    bubble.appendChild(head);
+
+    if (expanded) {
+      var title = document.createElement('h3');
+      title.className = 'ri-nugget-title';
+      title.textContent = currentNugget.title;
+      bubble.appendChild(title);
+    }
+
+    var text = document.createElement('p');
+    text.className = 'ri-nugget-text';
+    text.textContent = expanded ? currentNugget.detail : currentNugget.summary;
+    bubble.appendChild(text);
+
+    var actions = document.createElement('div');
+    actions.className = 'ri-nugget-actions';
+
+    var expandBtn = document.createElement('button');
+    expandBtn.type = 'button';
+    expandBtn.className = 'ri-nugget-btn ri-nugget-btn-primary';
+    expandBtn.textContent = expanded ? 'Show less' : 'Read more';
+    expandBtn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+    expandBtn.addEventListener('click', function () {
+      expanded = !expanded;
+      render();
+      positionNearRi();
+      if (expanded) {
+        clearDismissTimer();
+      } else {
+        scheduleDismiss();
+      }
+    });
+    actions.appendChild(expandBtn);
+
+    if (expanded) {
+      var openBtn = document.createElement('button');
+      openBtn.type = 'button';
+      openBtn.className = 'ri-nugget-btn';
+      openBtn.textContent = 'All nuggets';
+      openBtn.addEventListener('click', function () {
+        var id = currentNugget ? currentNugget.id : null;
+        hide();
+        openNuggetApp(id);
+      });
+      actions.appendChild(openBtn);
+    }
+
+    bubble.appendChild(actions);
+    positionNearRi();
+  }
+
+  function startFollow() {
+    stopFollow();
+    function tick() {
+      if (!bubble || bubble.hidden) {
+        followRaf = 0;
+        return;
+      }
+      positionNearRi();
+      followRaf = root.requestAnimationFrame(tick);
+    }
+    if (typeof root.requestAnimationFrame === 'function') {
+      followRaf = root.requestAnimationFrame(tick);
+    }
+  }
+
+  function stopFollow() {
+    if (followRaf && typeof root.cancelAnimationFrame === 'function') {
+      root.cancelAnimationFrame(followRaf);
+    }
+    followRaf = 0;
+  }
+
+  function showNugget(nugget, opts) {
+    if (!nugget || !nugget.id) return false;
+    var o = opts || {};
+    var nuggets = root.RCRiNuggets;
+    // Never show the same nugget more than once
+    if (nuggets && typeof nuggets.isSeen === 'function' && nuggets.isSeen(nugget.id)) {
+      return false;
+    }
+    if (nuggets && typeof nuggets.markSeen === 'function') {
+      nuggets.markSeen(nugget.id, o.timestamp);
+    }
+
+    currentNugget = nugget;
+    expanded = Boolean(o.expanded);
+    var el = ensureBubble();
+    el.hidden = false;
+    render();
+    startFollow();
+    if (!expanded) scheduleDismiss();
+    else clearDismissTimer();
+    return true;
+  }
+
+  function showNextUnseen(opts) {
+    var nuggets = root.RCRiNuggets;
+    if (!nuggets || typeof nuggets.pickNextUnseen !== 'function') return null;
+    var next = nuggets.pickNextUnseen();
+    if (!next) return null;
+    var shown = showNugget(next, opts);
+    return shown ? next : null;
+  }
+
+  function hide() {
+    clearDismissTimer();
+    stopFollow();
+    if (bubble) bubble.hidden = true;
+    currentNugget = null;
+    expanded = false;
+  }
+
+  function isOpen() {
+    return Boolean(bubble && !bubble.hidden);
+  }
+
+  var RiNuggetChat = Object.freeze({
+    showNugget: showNugget,
+    showNextUnseen: showNextUnseen,
+    hide: hide,
+    isOpen: isOpen,
+    openNuggetApp: openNuggetApp
+  });
+
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = RiNuggetChat;
+  }
+  if (root) {
+    root.RCRiNuggetChat = RiNuggetChat;
+  }
+})(typeof window !== 'undefined' ? window : globalThis);

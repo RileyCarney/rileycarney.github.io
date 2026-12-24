@@ -7,6 +7,7 @@ const RiSprites = require('../system/mascot/sprites.js');
 const RiClimb = require('../system/mascot/ri-climb.js');
 const RiBridge = require('../system/mascot/ri-bridge.js');
 const RiHelper = require('../system/mascot/ri-helper.js');
+const RiNuggets = require('../system/mascot/ri-nuggets.js');
 
 test('Ri sprites: every frame is 24x32 and uses only palette keys', () => {
   const names = Object.keys(RiSprites.ANIMATIONS);
@@ -123,4 +124,108 @@ test('Ri helper exposes dropdown controls without chatbox', () => {
   assert.equal(typeof RiHelper.close, 'function');
   assert.equal(typeof RiHelper.toggle, 'function');
   assert.equal(typeof RiHelper.runCommand, 'undefined');
+});
+
+test('Ri nuggets: valid unique entries and write-once seen tracking never repeats', () => {
+  const ids = new Set();
+  for (const n of RiNuggets.NUGGETS) {
+    assert.ok(n.id && !ids.has(n.id), `duplicate or empty nugget id: ${n.id}`);
+    ids.add(n.id);
+    assert.ok(n.title && n.summary && n.detail && n.category);
+  }
+  assert.ok(RiNuggets.NUGGETS.length >= 10);
+
+  const mem = new Map();
+  const fakeStorage = {
+    getItem: (k) => (mem.has(k) ? mem.get(k) : null),
+    setItem: (k, v) => { mem.set(k, String(v)); },
+    removeItem: (k) => { mem.delete(k); }
+  };
+
+  let clock = 1000;
+  const store = RiNuggets.createStore({
+    storage: fakeStorage,
+    now: () => clock
+  });
+
+  const shownIds = [];
+  for (let i = 0; i < RiNuggets.NUGGETS.length; i++) {
+    const next = store.pickNextUnseen(() => 0.37);
+    assert.ok(next, `expected unseen nugget at step ${i}`);
+    assert.equal(store.isSeen(next.id), false);
+    clock += 5000;
+    assert.equal(store.markSeen(next.id), true);
+    assert.equal(store.isSeen(next.id), true);
+    const firstTs = store.getSeenAt(next.id);
+    assert.equal(firstTs, clock);
+    // Marking the same nugget again does nothing and preserves original timestamp
+    clock += 9999;
+    assert.equal(store.markSeen(next.id), false);
+    assert.equal(store.getSeenAt(next.id), firstTs);
+    shownIds.push(next.id);
+  }
+
+  assert.equal(new Set(shownIds).size, RiNuggets.NUGGETS.length);
+  assert.equal(store.pickNextUnseen(), null);
+  assert.deepEqual(store.getStats(), {
+    total: RiNuggets.NUGGETS.length,
+    seen: RiNuggets.NUGGETS.length,
+    remaining: 0
+  });
+});
+
+test('Ri nugget scheduler: respects off mode, canShow, and stops when exhausted', () => {
+  let nextId = 1;
+  const timers = new Map();
+  let remaining = 2;
+  let allowed = false;
+  let shown = 0;
+
+  const sched = RiNuggets.createNuggetScheduler({
+    mode: 'occasional',
+    rng: () => 0.5,
+    minFirstDelayMs: 1000,
+    maxFirstDelayMs: 1000,
+    minIntervalMs: 5000,
+    maxIntervalMs: 5000,
+    setTimeout: (fn, ms) => {
+      const id = nextId++;
+      timers.set(id, { fn, ms });
+      return id;
+    },
+    clearTimeout: (id) => timers.delete(id),
+    canShow: () => allowed,
+    hasMore: () => remaining > 0,
+    onShow: () => {
+      shown++;
+      remaining--;
+    }
+  });
+
+  function fireOne() {
+    const entry = timers.entries().next().value;
+    if (!entry) return false;
+    timers.delete(entry[0]);
+    entry[1].fn();
+    return true;
+  }
+
+  sched.start();
+  assert.equal(sched.isScheduled(), true);
+
+  fireOne(); // blocked by canShow=false, retries
+  assert.equal(shown, 0);
+  assert.equal(sched.isScheduled(), true);
+
+  allowed = true;
+  fireOne();
+  assert.equal(shown, 1);
+  assert.equal(sched.isScheduled(), true);
+
+  fireOne();
+  assert.equal(shown, 2);
+  assert.equal(sched.isScheduled(), false); // stopped once remaining === 0
+
+  sched.setMode('off');
+  assert.equal(sched.isScheduled(), false);
 });

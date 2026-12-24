@@ -28,6 +28,7 @@
     'website-design': 'Website Design',
     'general-design': 'General Design',
     'icon-design': 'Icon Design',
+    'nugget': 'Nugget',
     'paint': 'Paint',
     'pinball': 'Pinball',
     'har-analyzer': '.har Analyzer',
@@ -45,6 +46,7 @@
     'website-design': 'A .HTML displaying websites, with each having their own SKILL.md file.',
     'general-design': 'A .HTML displaying design styles across many disciplines, with each having their own SKILL.md file.',
     'icon-design': 'A .HTML displaying 200 icon design styles across subjects and topics, with each having their own SKILL.md file.',
+    'nugget': 'Every bite-sized nugget Ri can chat out on the desktop, with tracking for when each one was shown.',
     'paint': 'A client-side layered paint app for drawing and editing PNG, JPG, WebP, GIF, BMP, AVIF, and SVG images with .paint.json project saving.',
     'pinball': 'Old-school pinball with a Space Cadet-style layout, flippers, bumpers, missions, and three selectable tables.',
     'har-analyzer': 'An application that takes an imported .har file and displays it neatly within an .HTML form.',
@@ -62,6 +64,7 @@
     'website-design': ['AI', 'UI', 'skill.md'],
     'general-design': ['AI', 'UI', 'skill.md'],
     'icon-design': ['AI', 'UI', 'skill.md'],
+    'nugget': ['Trivia', 'Reading'],
     'paint': ['Design'],
     'pinball': ['Game'],
     'har-analyzer': ['Data Science', 'IT'],
@@ -82,6 +85,7 @@
     { slug: 'website-design', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'general-design', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'icon-design', entry: 'index.html', source: 'FALLBACK' },
+    { slug: 'nugget', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'paint', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'pinball', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'har-analyzer', entry: 'index.html', source: 'FALLBACK' },
@@ -3043,6 +3047,23 @@
         svg.appendChild(createSvgEl('rect', { x: 5, y: 8, width: 2, height: 2, fill: '#2e7dd1' }));
         svg.appendChild(createSvgEl('rect', { x: 8, y: 8, width: 1, height: 3, fill: '#2e7dd1' }));
         svg.appendChild(createSvgEl('rect', { x: 10, y: 8, width: 1, height: 1, fill: '#2e7dd1' }));
+        break;
+      case 'nugget':
+        // Faceted golden nugget pixel icon
+        svg.appendChild(createSvgEl('rect', { x: 5, y: 2, width: 6, height: 1, fill: '#5c3b09' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 3, width: 10, height: 1, fill: '#5c3b09' }));
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 4, width: 12, height: 8, fill: '#5c3b09' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 12, width: 10, height: 1, fill: '#5c3b09' }));
+        svg.appendChild(createSvgEl('rect', { x: 5, y: 13, width: 6, height: 1, fill: '#5c3b09' }));
+        svg.appendChild(createSvgEl('rect', { x: 5, y: 3, width: 6, height: 1, fill: '#e3b341' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 4, width: 10, height: 8, fill: '#e3b341' }));
+        svg.appendChild(createSvgEl('rect', { x: 5, y: 12, width: 6, height: 1, fill: '#c69026' }));
+        // Top highlight facets
+        svg.appendChild(createSvgEl('rect', { x: 5, y: 4, width: 4, height: 2, fill: '#ffe07d' }));
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 6, width: 2, height: 2, fill: '#ffe07d' }));
+        // Lower shadow facets
+        svg.appendChild(createSvgEl('rect', { x: 8, y: 8, width: 4, height: 3, fill: '#c69026' }));
+        svg.appendChild(createSvgEl('rect', { x: 5, y: 10, width: 5, height: 2, fill: '#a17018' }));
         break;
       case 'calendar':
         // Classic calendar icon with binding rings, red header, and day grid

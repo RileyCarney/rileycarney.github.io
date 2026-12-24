@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none';" />
+  <title>Nugget</title>
+  <meta name="description" content="Browse every bite-sized nugget Ri can share on the desktop, including when each one was shown." />
+  <script src="../system/auth/storage-bridge.js"></script>
+  <link rel="stylesheet" href="nugget.css" />
+  <link rel="stylesheet" href="../../css/loader.css" />
+</head>
+<body class="nugget-body">
+  <div id="app-loader" class="app-loader" data-auto-loader="400" role="status" aria-live="polite" aria-label="Loading Nugget">
+    <div class="app-loader-ring"><div class="app-loader-logo"><img src="../../assets/LogoReduced.jpg" alt="" width="84" height="84" decoding="async" /></div></div>
+    <span class="app-loader-txt">Loading…</span>
+  </div>
+
+  <div class="nugget-shell">
+    <header class="nugget-header">
+      <div class="nugget-heading">
+        <h1>Nugget</h1>
+        <p class="nugget-subtitle">Every nugget Ri shares on the desktop. Each one is shown at most once.</p>
+      </div>
+      <div class="nugget-progress" aria-live="polite">
+        <div class="nugget-progress-row">
+          <span id="nugget-count" class="nugget-count">0 / 0 shown</span>
+          <span id="nugget-remaining" class="nugget-remaining">0 unseen</span>
+        </div>
+        <div class="nugget-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="nugget-bar">
+          <div class="nugget-bar-fill" id="nugget-bar-fill"></div>
+        </div>
+      </div>
+    </header>
+
+    <section class="nugget-controls" aria-label="Filter nuggets">
+      <div class="nugget-tabs" role="tablist" aria-label="Show status">
+        <button type="button" class="nugget-tab is-active" role="tab" aria-selected="true" data-filter="all">All</button>
+        <button type="button" class="nugget-tab" role="tab" aria-selected="false" data-filter="seen">Shown</button>
+        <button type="button" class="nugget-tab" role="tab" aria-selected="false" data-filter="unseen">Unseen</button>
+      </div>
+      <label class="nugget-select-wrap">
+        <span class="sr-only">Category</span>
+        <select id="nugget-category" class="nugget-select" aria-label="Filter by category">
+          <option value="all">All categories</option>
+        </select>
+      </label>
+      <input id="nugget-search" class="nugget-search" type="search" placeholder="Search nuggets..." aria-label="Search nuggets" />
+    </section>
+
+    <main id="nugget-list" class="nugget-list" aria-label="All nuggets"></main>
+    <p id="nugget-empty" class="nugget-empty" hidden>No nuggets match your current filters.</p>
+  </div>
+
+  <script src="../system/mascot/ri-app-client.js"></script>
+  <script src="../system/mascot/ri-nuggets.js"></script>
+  <script src="nugget.js"></script>
+  <script src="../../js/loader.js" defer></script>
+  <script src="../app-telemetry.js" defer></script>
+</body>
+</html>

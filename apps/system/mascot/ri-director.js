@@ -22,6 +22,7 @@
   var desktopCtx = null;
   var hitbox = null;
   var scheduler = null;
+  var nuggetScheduler = null;
   var desktopActive = false;
 
   // Climb animation state
@@ -139,7 +140,11 @@
       guestMode = next;
     }
     if (scheduler) scheduler.setMode(next);
+    if (nuggetScheduler) nuggetScheduler.setMode(next);
     if (next === 'off') {
+      if (root.RCRiNuggetChat && typeof root.RCRiNuggetChat.hide === 'function') {
+        root.RCRiNuggetChat.hide();
+      }
       pendingAction = null;
       karaokeSession = null;
       karaokeFadeOut = null;
@@ -1117,9 +1122,31 @@
       scheduler.start();
     }
 
+    if (root.RCRiNuggets && typeof root.RCRiNuggets.createNuggetScheduler === 'function' && root.RCRiNuggetChat) {
+      nuggetScheduler = root.RCRiNuggets.createNuggetScheduler({
+        mode: currentMode,
+        canShow: function () {
+          if (document.hidden) return false;
+          if (isOverlayOpen()) return false;
+          if (isUserTyping()) return false;
+          if (ragdollState) return false;
+          if (root.RCRiNuggetChat.isOpen()) return false;
+          return true;
+        },
+        hasMore: function () {
+          return root.RCRiNuggets.getUnseen().length > 0;
+        },
+        onShow: function () {
+          root.RCRiNuggetChat.showNextUnseen();
+        }
+      });
+      nuggetScheduler.start();
+    }
+
     root.addEventListener('carnsi:auth-changed', function () {
       currentMode = readPrefMode();
       if (scheduler) scheduler.setMode(currentMode);
+      if (nuggetScheduler) nuggetScheduler.setMode(currentMode);
     });
   }
 
