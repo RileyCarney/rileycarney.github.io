@@ -50,20 +50,31 @@
   outline-offset: 2px;
 }
 
-/* Taskbar button */
+/* Floating draggable "Ri" overlay button */
 .ri-taskbar-btn {
+  position: fixed;
+  right: 16px;
+  bottom: 42px;
+  z-index: 981;
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 2px 8px;
+  padding: 4px 10px;
   font-family: var(--d-font-mono, monospace);
   font-size: 11px;
   font-weight: 700;
   color: var(--d-text, #e6edf3);
   background: var(--d-surface, #1c2128);
-  border: 1px solid var(--d-border, #808080);
-  cursor: pointer;
-  height: 22px;
+  border: 2px solid #6b3fa0;
+  box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.45);
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+  height: 26px;
+}
+
+.ri-taskbar-btn.is-dragging {
+  cursor: grabbing;
 }
 
 .ri-taskbar-btn:hover {
