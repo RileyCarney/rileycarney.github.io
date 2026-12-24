@@ -10424,6 +10424,207 @@
     root.appendChild(actPanel);
     root.appendChild(achPanel);
 
+    const ACH_ICON_GRIDS = {
+      opens: [
+        '....xxxx....',
+        '...xoooxx...',
+        '..xooxxoxx..',
+        '..xoooooo...',
+        '.xx..xx..xx.',
+        '.xo..oo..ox.',
+        '.xo.oooo.ox.',
+        '.xx.o..o.xx.',
+        '....o..o....',
+        '...oo..oo...',
+        '............',
+        '............'
+      ],
+      timeMs: [
+        '.xxxxxxxxxx.',
+        '.xoooooooox.',
+        '..xooxxoox..',
+        '...xooxox...',
+        '....xoxx....',
+        '....xoxx....',
+        '...xooxox...',
+        '..xo.oo.ox..',
+        '.xo.oooo.ox.',
+        '.xoooooooox.',
+        '.xxxxxxxxxx.',
+        '............'
+      ],
+      clicks: [
+        '..xx........',
+        '..xox.......',
+        '..xoox......',
+        '..xooox.....',
+        '..xoooox....',
+        '..xooooox...',
+        '..xoooooox..',
+        '..xoooxxxx..',
+        '..xo.ox.....',
+        '..xx..ox....',
+        '......ox....',
+        '......xx....'
+      ],
+      action: [
+        '.....xxx....',
+        '....xxox....',
+        '...xxoxx....',
+        '..xxooxxxxxx',
+        '.xxoooooooox',
+        '.xxxxxxxxox.',
+        '.....xxoxx..',
+        '....xxoxx...',
+        '...xxoxx....',
+        '...xoox.....',
+        '...xxx......',
+        '............'
+      ],
+      hidden: [
+        '...xxxxxx...',
+        '..xoooooox..',
+        '.xooxxxxoox.',
+        '.xox...xoox.',
+        '......xxox..',
+        '.....xxox...',
+        '....xxox....',
+        '....xox.....',
+        '............',
+        '....xxx.....',
+        '....xox.....',
+        '....xxx.....'
+      ]
+    };
+
+    const createAchievementIcon = function (item, size) {
+      const key = item.hidden ? 'hidden' : (item.kind === 'action' ? 'action' : (item.track || 'action'));
+      const grid = ACH_ICON_GRIDS[key] || ACH_ICON_GRIDS.action;
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('viewBox', '0 0 12 12');
+      svg.setAttribute('width', String(size || 28));
+      svg.setAttribute('height', String(size || 28));
+      svg.setAttribute('shape-rendering', 'crispEdges');
+      svg.setAttribute('aria-hidden', 'true');
+      svg.classList.add('ach-pixel-svg');
+      for (let r = 0; r < grid.length; r++) {
+        const row = grid[r];
+        for (let c = 0; c < row.length; c++) {
+          const ch = row.charAt(c);
+          if (ch === '.') continue;
+          const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+          rect.setAttribute('x', String(c));
+          rect.setAttribute('y', String(r));
+          rect.setAttribute('width', '1');
+          rect.setAttribute('height', '1');
+          rect.setAttribute('class', ch === 'x' ? 'ach-px-outline' : 'ach-px-fill');
+          svg.appendChild(rect);
+        }
+      }
+      return svg;
+    };
+
+    const getAchievementDifficulty = function (item) {
+      if (item.hidden) return { key: 'hidden', label: 'Hidden' };
+      if (item.tier) return { key: item.tier, label: item.tierLabel || item.tier };
+      if (item.kind === 'action') return { key: 'action', label: 'Action' };
+      return { key: 'beginner', label: 'Standard' };
+    };
+
+    const openAchievementPopup = function (item, prog) {
+      const existing = document.getElementById('ach-detail-backdrop');
+      if (existing) existing.remove();
+
+      const diff = getAchievementDifficulty(item);
+      const isSecret = Boolean(item.hidden && !prog.unlocked);
+
+      const backdrop = document.createElement('div');
+      backdrop.id = 'ach-detail-backdrop';
+      backdrop.className = 'ach-detail-backdrop';
+      backdrop.setAttribute('role', 'dialog');
+      backdrop.setAttribute('aria-modal', 'true');
+
+      const modal = document.createElement('div');
+      modal.className = 'ach-detail-modal diff-' + diff.key + (prog.unlocked ? ' is-unlocked' : ' is-locked');
+
+      const head = document.createElement('div');
+      head.className = 'ach-detail-head';
+      const chip = document.createElement('span');
+      chip.className = 'ach-chip chip-' + diff.key;
+      chip.textContent = isSecret ? 'Hidden' : (item.hidden ? 'Secret' : diff.label);
+      const closeBtn = document.createElement('button');
+      closeBtn.type = 'button';
+      closeBtn.className = 'ach-detail-close';
+      closeBtn.setAttribute('aria-label', 'Close achievement details');
+      closeBtn.textContent = 'X';
+      head.appendChild(chip);
+      head.appendChild(closeBtn);
+
+      const body = document.createElement('div');
+      body.className = 'ach-detail-body';
+
+      const iconWrap = document.createElement('div');
+      iconWrap.className = 'ach-detail-icon diff-' + diff.key + (prog.unlocked ? ' is-unlocked' : ' is-locked');
+      iconWrap.appendChild(createAchievementIcon(item, 44));
+
+      const title = document.createElement('h3');
+      title.className = 'ach-detail-title';
+      title.textContent = isSecret ? '???' : item.name;
+
+      const desc = document.createElement('p');
+      desc.className = 'ach-detail-desc';
+      desc.textContent = isSecret ? 'Hidden achievement — keep exploring!' : item.desc;
+
+      body.appendChild(iconWrap);
+      body.appendChild(title);
+      body.appendChild(desc);
+
+      if (prog.unlocked) {
+        const status = document.createElement('div');
+        status.className = 'ach-detail-status is-unlocked mono';
+        status.textContent = 'Unlocked!';
+        body.appendChild(status);
+      } else if (!item.hidden) {
+        const pRow = document.createElement('div');
+        pRow.className = 'ach-card-progress mono';
+        const curLabel = item.track === 'timeMs' ? Math.floor(prog.current / 60000) + 'm' : String(prog.current);
+        const tgtLabel = item.track === 'timeMs' ? Math.round(prog.target / 60000) + 'm' : String(prog.target);
+        pRow.textContent = curLabel + ' / ' + tgtLabel + ' (' + prog.pct + '%)';
+        const mini = document.createElement('div');
+        mini.className = 'ach-mini-track';
+        const miniFill = document.createElement('div');
+        miniFill.className = 'ach-mini-fill';
+        miniFill.style.width = prog.pct + '%';
+        mini.appendChild(miniFill);
+        body.appendChild(pRow);
+        body.appendChild(mini);
+      } else {
+        const status = document.createElement('div');
+        status.className = 'ach-detail-status mono';
+        status.textContent = 'Locked';
+        body.appendChild(status);
+      }
+
+      modal.appendChild(head);
+      modal.appendChild(body);
+      backdrop.appendChild(modal);
+
+      const closeModal = function () {
+        document.removeEventListener('keydown', onKey);
+        backdrop.remove();
+      };
+      const onKey = function (ev) {
+        if (ev.key === 'Escape') closeModal();
+      };
+      closeBtn.addEventListener('click', closeModal);
+      backdrop.addEventListener('click', function (ev) {
+        if (ev.target === backdrop) closeModal();
+      });
+      document.addEventListener('keydown', onKey);
+      document.body.appendChild(backdrop);
+      closeBtn.focus();
+    };
+
     const renderAchievementsTab = function () {
       const ach = window.CarnsiAchievements;
       achPanel.textContent = '';
@@ -10464,7 +10665,7 @@
 
       const sub = document.createElement('div');
       sub.className = 'ach-subtitle';
-      sub.textContent = 'Profile: ' + profileId + ' · Achievements are never reset by Clear Statistics';
+      sub.textContent = 'Achievements for: ' + profileId;
 
       header.appendChild(titleRow);
       header.appendChild(barTrack);
@@ -10492,55 +10693,22 @@
         sec.appendChild(secHead);
 
         const grid = document.createElement('div');
-        grid.className = 'ach-grid';
+        grid.className = 'ach-grid ach-icon-grid';
         items.forEach(function (item) {
           const prog = ach.getProgress(item, appStats, state);
-          const card = document.createElement('div');
-          card.className = 'ach-card' + (prog.unlocked ? ' is-unlocked' : ' is-locked') + (item.tier ? ' tier-' + item.tier : '');
+          const diff = getAchievementDifficulty(item);
+          const labelName = (item.hidden && !prog.unlocked) ? 'Hidden achievement' : item.name;
 
-          const top = document.createElement('div');
-          top.className = 'ach-card-top';
-          const name = document.createElement('span');
-          name.className = 'ach-name';
-          name.textContent = (item.hidden && !prog.unlocked) ? '???' : item.name;
-          top.appendChild(name);
-
-          if (item.tier) {
-            const chip = document.createElement('span');
-            chip.className = 'ach-chip chip-' + item.tier;
-            chip.textContent = item.tierLabel;
-            top.appendChild(chip);
-          } else if (item.hidden) {
-            const chip = document.createElement('span');
-            chip.className = 'ach-chip chip-hidden';
-            chip.textContent = prog.unlocked ? 'Secret' : 'Hidden';
-            top.appendChild(chip);
-          }
-
-          const desc = document.createElement('div');
-          desc.className = 'ach-desc';
-          desc.textContent = (item.hidden && !prog.unlocked) ? 'Hidden achievement — keep exploring!' : item.desc;
-
-          card.appendChild(top);
-          card.appendChild(desc);
-
-          if (!item.hidden && !prog.unlocked) {
-            const pRow = document.createElement('div');
-            pRow.className = 'ach-card-progress mono';
-            const curLabel = item.track === 'timeMs' ? Math.floor(prog.current / 60000) + 'm' : String(prog.current);
-            const tgtLabel = item.track === 'timeMs' ? Math.round(prog.target / 60000) + 'm' : String(prog.target);
-            pRow.textContent = curLabel + ' / ' + tgtLabel;
-            const mini = document.createElement('div');
-            mini.className = 'ach-mini-track';
-            const miniFill = document.createElement('div');
-            miniFill.className = 'ach-mini-fill';
-            miniFill.style.width = prog.pct + '%';
-            mini.appendChild(miniFill);
-            card.appendChild(pRow);
-            card.appendChild(mini);
-          }
-
-          grid.appendChild(card);
+          const tile = document.createElement('button');
+          tile.type = 'button';
+          tile.className = 'ach-icon-tile diff-' + diff.key + (prog.unlocked ? ' is-unlocked' : ' is-locked');
+          tile.title = labelName;
+          tile.setAttribute('aria-label', labelName + (prog.unlocked ? ' (unlocked)' : ' (locked)'));
+          tile.appendChild(createAchievementIcon(item, 30));
+          tile.addEventListener('click', function () {
+            openAchievementPopup(item, prog);
+          });
+          grid.appendChild(tile);
         });
 
         sec.appendChild(grid);
