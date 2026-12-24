@@ -67,6 +67,18 @@
   var karaokeSession = null;
   var pendingKaraoke = false;
 
+  // Replace Ri's head with the loading spinner during the first desktop app load
+  var initialAppsLoading = false;
+
+  function hasSpinnerHead() {
+    if (!initialAppsLoading) return false;
+    if (!document.body || !document.body.classList.contains('is-apps-loading')) {
+      initialAppsLoading = false;
+      return false;
+    }
+    return true;
+  }
+
   // Desktop marquee selection state
   var riSelected = false;
   var marqueeTrack = null; // { startX, startY }
@@ -429,7 +441,17 @@
     if (render.prefersReducedMotion()) {
       // Static clickable pose in bottom-right corner
       clearDesktopCanvas();
-      render.drawFrame(desktopCtx, sprites.ANIMATIONS.idle[0], roamX, roamY, scale, false, 1);
+      var rmSpin = hasSpinnerHead();
+      render.drawFrame(
+        desktopCtx,
+        sprites.ANIMATIONS.idle[0],
+        roamX,
+        roamY,
+        scale,
+        false,
+        1,
+        rmSpin ? { startRow: 12, spinnerHead: true, spinnerPhase: auraPhase } : undefined
+      );
       syncHitbox(roamX, roamY, scale, true);
       return;
     }
@@ -642,16 +664,28 @@
       }
     }
 
+    var spinHead = hasSpinnerHead();
     if (render.drawRagdoll) {
       render.drawRagdoll(desktopCtx, ragdollState.x, ragdollState.y, scale, {
         bodyAngle: ragdollState.bodyA,
         lArmAngle: ragdollState.limbs[0].a,
         rArmAngle: ragdollState.limbs[1].a,
         lLegAngle: ragdollState.limbs[2].a,
-        rLegAngle: ragdollState.limbs[3].a
+        rLegAngle: ragdollState.limbs[3].a,
+        spinnerHead: spinHead,
+        spinnerPhase: auraPhase
       });
     } else {
-      render.drawFrame(desktopCtx, sprites.ANIMATIONS.slip[0], ragdollState.x, ragdollState.y, scale, false, 1);
+      render.drawFrame(
+        desktopCtx,
+        sprites.ANIMATIONS.slip[0],
+        ragdollState.x,
+        ragdollState.y,
+        scale,
+        false,
+        1,
+        spinHead ? { startRow: 12, spinnerHead: true, spinnerPhase: auraPhase } : undefined
+      );
     }
     syncHitbox(ragdollState.x, ragdollState.y, scale, true);
   }
@@ -758,7 +792,17 @@
       var bobY = (roamPauseTimer > 0)
         ? 0
         : Math.abs(Math.sin(auraPhase * 8.0)) * -3;
-      render.drawFrame(desktopCtx, roamFrame, roamX, roamY + bobY, scale, roamFacingLeft, 1);
+      var roamSpin = hasSpinnerHead();
+      render.drawFrame(
+        desktopCtx,
+        roamFrame,
+        roamX,
+        roamY + bobY,
+        scale,
+        roamFacingLeft,
+        1,
+        roamSpin ? { startRow: 12, spinnerHead: true, spinnerPhase: auraPhase } : undefined
+      );
       syncHitbox(roamX, roamY + bobY, scale, true);
       return;
     }
@@ -988,6 +1032,7 @@
   function startDesktop() {
     if (desktopActive) return;
     desktopActive = true;
+    initialAppsLoading = Boolean(document.body && document.body.classList.contains('is-apps-loading'));
     currentMode = readPrefMode();
     ensureDesktopLayer();
     if (pendingEntryDrop && currentMode !== 'off' && render && !render.prefersReducedMotion()) {
