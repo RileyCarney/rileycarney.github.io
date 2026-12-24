@@ -59,15 +59,15 @@
   var COMPUTER_PALETTE = Object.freeze({
     '.': null,
     'o': '#14121b',    // dark outline
-    'd': '#5a3d28',    // wood desk top
-    'u': '#3e291a',    // desk shade / legs
-    'c': '#2c2f3f',    // monitor bezel / chair
-    'm': '#192238',    // dark screen bg
-    'a': '#4ec9ff',    // cyan chart accent
-    'g': '#50d890',    // green bar accent
-    'y': '#f0c050',    // gold pie/line accent
-    'k': '#c9d1d9',    // keyboard / light key
-    'r': '#e85d5d'     // chart highlight
+    'd': '#6e7684',    // cabinet metal body
+    'u': '#4a515d',    // cabinet shadow / drawer recess
+    'c': '#949eae',    // cabinet highlight / drawer rim
+    'm': '#232833',    // open drawer interior
+    'a': '#5ab8ff',    // blue file folder
+    'g': '#5cd68d',    // green file folder
+    'y': '#f0c954',    // manila / yellow file folder
+    'k': '#dce3ed',    // metallic handle / label plate
+    'r': '#ef6b6b'     // red file folder
   });
 
   function buildFrame(head, body) {
@@ -197,83 +197,83 @@
     });
   }
 
-  /* ---- WORKSTATION PROP (16x16, generic decorative charts only) ---- */
+  /* ---- FILING CABINET PROP (16x16, open drawer with files shifting in) ---- */
   var COMPUTER_FRAMES = Object.freeze([
-    // 0: Scrolling lines
+    // 0: Yellow file floating in from left toward open drawer
     normalizeRows([
       '................',
-      '..oooooooooooo..',
-      '.occcccccccccco.',
-      '.ocmmaaaaammcco.',
-      '.ocmmmmmmmmmmco.',
-      '.ocmggggggmmmco.',
-      '.ocmmmmmmmmmmco.',
-      '.ocmyyyyyymmmco.',
-      '.ocmmmmmmmmmmco.',
-      '.occcccccccccco.',
-      '..oooooocoooooo.',
-      '.odddddddddddd..',
-      '.okkkkk.uuuuud..',
-      '.ouuuuuuuuuuud..',
-      '..ou..oooo..uo..',
-      '..oo........oo..'
+      '......ooooooooo.',
+      '.....occccccccco',
+      '.....oddddddddo.',
+      '.yy..odmmmmmmmdo',
+      'oyyo.odmggaaamdo',
+      '.oo.oocmggggamco',
+      '....odccccccccdo',
+      '....ouuuukkuuuuo',
+      '....oooooooooooo',
+      '.....oddddddddo.',
+      '.....odddkkdddo.',
+      '.....ouuuuuuuuo.',
+      '.....oddddddddo.',
+      '.....odddkkdddo.',
+      '.....oooooooooo.'
     ], COMP_WIDTH),
-    // 1: Bar chart
+    // 1: Yellow file shifts right toward the open drawer
     normalizeRows([
       '................',
-      '..oooooooooooo..',
-      '.occcccccccccco.',
-      '.ocmmmmmmggmmco.',
-      '.ocmmmammggmmco.',
-      '.ocmmmammggrmco.',
-      '.ocmyammaggrmco.',
-      '.ocmyammaggrmco.',
-      '.ocmmmmmmmmmmco.',
-      '.occcccccccccco.',
-      '..oooooocoooooo.',
-      '.odddddddddddd..',
-      '.okkkkk.uuuuud..',
-      '.ouuuuuuuuuuud..',
-      '..ou..oooo..uo..',
-      '..oo........oo..'
+      '......ooooooooo.',
+      '.....occccccccco',
+      '.....oddddddddo.',
+      '...yyodmmmmmmmdo',
+      '..oyyodmggaaamdo',
+      '...ooocmggggamco',
+      '....odccccccccdo',
+      '....ouuuukkuuuuo',
+      '....oooooooooooo',
+      '.....oddddddddo.',
+      '.....odddkkdddo.',
+      '.....ouuuuuuuuo.',
+      '.....oddddddddo.',
+      '.....odddkkdddo.',
+      '.....oooooooooo.'
     ], COMP_WIDTH),
-    // 2: Line graph
+    // 2: Yellow file slides into drawer; red file enters from left
     normalizeRows([
       '................',
-      '..oooooooooooo..',
-      '.occcccccccccco.',
-      '.ocmmmmmmmaamco.',
-      '.ocmmmmmaammmco.',
-      '.ocmmmammammmco.',
-      '.ocmyammmmmmmco.',
-      '.ocymmmmmmmmmco.',
-      '.ocmmmmmmmmmmco.',
-      '.occcccccccccco.',
-      '..oooooocoooooo.',
-      '.odddddddddddd..',
-      '.okkkkk.uuuuud..',
-      '.ouuuuuuuuuuud..',
-      '..ou..oooo..uo..',
-      '..oo........oo..'
+      '......ooooooooo.',
+      '.....occccccccco',
+      '.....oddyyaaaddo',
+      '.rr..odmyyggamdo',
+      'orro.odmyyggamdo',
+      '.oo.oocmyyggamco',
+      '....odccccccccdo',
+      '....ouuuukkuuuuo',
+      '....oooooooooooo',
+      '.....oddddddddo.',
+      '.....odddkkdddo.',
+      '.....ouuuuuuuuo.',
+      '.....oddddddddo.',
+      '.....odddkkdddo.',
+      '.....oooooooooo.'
     ], COMP_WIDTH),
-    // 3: Pie wedge
+    // 3: Red file shifts right toward drawer with blue/yellow tabs settled
     normalizeRows([
       '................',
-      '..oooooooooooo..',
-      '.occcccccccccco.',
-      '.ocmmmyyyymmmco.',
-      '.ocmmyyyaammmco.',
-      '.ocmmyyyaammmco.',
-      '.ocmmggggrmmmco.',
-      '.ocmmmggrmmmmco.',
-      '.ocmmmmmmmmmmco.',
-      '.occcccccccccco.',
-      '..oooooocoooooo.',
-      '.odddddddddddd..',
-      '.okkkkk.uuuuud..',
-      '.ouuuuuuuuuuud..',
-      '..ou..oooo..uo..',
-      '..oo........oo..'
+      '......ooooooooo.',
+      '.....occccccccco',
+      '.....oddrryyggdo',
+      '...aaodmrryygmdo',
+      '..oaaodmrryygmdo',
+      '...ooocmrryygmco',
+      '....odccccccccdo',
+      '....ouuuukkuuuuo',
+      '....oooooooooooo',
+      '.....oddddddddo.',
+      '.....odddkkdddo.',
+      '.....ouuuuuuuuo.',
+      '.....oddddddddo.',
+      '.....odddkkdddo.',
+      '.....oooooooooo.'
     ], COMP_WIDTH)
   ]);
 
@@ -589,7 +589,7 @@
     if (state.desk.active) {
       state.desk.alpha = Math.min(1, state.desk.alpha + safeDt * 2.5);
       state.desk.screenTimer += safeDt;
-      if (state.desk.screenTimer >= 2.2) {
+      if (state.desk.screenTimer >= 0.65) {
         state.desk.screenTimer = 0;
         state.desk.screenIdx = (state.desk.screenIdx + 1) % COMPUTER_FRAMES.length;
       }
