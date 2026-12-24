@@ -687,7 +687,7 @@
   });
 
   updatePrompt();
-  printLine('Shell - just type "help" for commands', 'is-ok');
+  printLine('Shell - type "help" for commands', 'is-ok');
   lastOutputSnapshot = { command: null, lines: extractOutputLines(0) };
   termInput.focus();
 
