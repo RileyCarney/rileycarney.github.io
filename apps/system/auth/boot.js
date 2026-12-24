@@ -87,6 +87,11 @@
         window.RCSecureStore.installShims();
       }
 
+      // Show Sign In window FIRST on a blank screen (with Ri perched on it) before loading desktop scripts.
+      if (window.RCLoginUI && typeof window.RCLoginUI.showStartupLogin === 'function') {
+        await window.RCLoginUI.showStartupLogin();
+      }
+
       for (let i = 0; i < DESKTOP_SCRIPTS.length; i++) {
         await loadScript(DESKTOP_SCRIPTS[i]);
       }
@@ -97,11 +102,6 @@
       }
       if (window.RCRiDirector && typeof window.RCRiDirector.startDesktop === 'function') {
         window.RCRiDirector.startDesktop();
-      }
-
-      // Offer scrollable tile login screen at startup (dismissible -> guest mode)
-      if (window.RCLoginUI && typeof window.RCLoginUI.showStartupLogin === 'function') {
-        await window.RCLoginUI.showStartupLogin();
       }
     } catch (err) {
       const msg = err && err.message ? err.message : String(err);
