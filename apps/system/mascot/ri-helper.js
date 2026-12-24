@@ -258,85 +258,14 @@
     else open(anchorEl);
   }
 
-  function makeFloatingButton(btn) {
-    if (!btn || btn.__riFloating) return;
-    btn.__riFloating = true;
-    if (btn.parentNode !== document.body) {
-      document.body.appendChild(btn);
-    }
-    var drag = null;
-    var suppressClick = false;
-
-    btn.addEventListener('pointerdown', function (ev) {
-      if (ev.button !== 0 && ev.pointerType === 'mouse') return;
-      var rect = btn.getBoundingClientRect();
-      btn.style.left = rect.left + 'px';
-      btn.style.top = rect.top + 'px';
-      btn.style.right = 'auto';
-      btn.style.bottom = 'auto';
-      drag = {
-        id: ev.pointerId,
-        startX: ev.clientX,
-        startY: ev.clientY,
-        offsetX: ev.clientX - rect.left,
-        offsetY: ev.clientY - rect.top,
-        moved: false
-      };
-      btn.classList.add('is-dragging');
-      ev.preventDefault();
-    });
-
-    root.addEventListener('pointermove', function (ev) {
-      if (!drag || ev.pointerId !== drag.id) return;
-      if (Math.hypot(ev.clientX - drag.startX, ev.clientY - drag.startY) >= 5) {
-        drag.moved = true;
-      }
-      var pos = clampPanelPosition(btn, ev.clientX - drag.offsetX, ev.clientY - drag.offsetY);
-      btn.style.left = Math.round(pos.left) + 'px';
-      btn.style.top = Math.round(pos.top) + 'px';
-    });
-
-    function endDrag(ev) {
-      if (!drag || (ev && ev.pointerId !== drag.id)) return;
-      suppressClick = drag.moved;
-      drag = null;
-      btn.classList.remove('is-dragging');
-    }
-
-    root.addEventListener('pointerup', endDrag);
-    root.addEventListener('pointercancel', endDrag);
-
-    btn.addEventListener('click', function (ev) {
-      if (suppressClick) {
-        suppressClick = false;
-        ev.preventDefault();
-        return;
-      }
-      toggle(btn);
-    });
-
-    root.addEventListener('resize', function () {
-      if (!btn.style.left || !btn.style.top) return;
-      var rect = btn.getBoundingClientRect();
-      var pos = clampPanelPosition(btn, rect.left, rect.top);
-      btn.style.left = Math.round(pos.left) + 'px';
-      btn.style.top = Math.round(pos.top) + 'px';
-    });
-  }
-
   function initDesktopBindings() {
     if (typeof document === 'undefined') return;
-    var tbBtn = document.getElementById('ri-taskbar-btn');
-    if (tbBtn && !tbBtn.__riBound) {
-      tbBtn.__riBound = true;
-      makeFloatingButton(tbBtn);
-    }
     if (!root.__riKeyBound) {
       root.__riKeyBound = true;
       root.addEventListener('keydown', function (ev) {
         if (ev.altKey && !ev.ctrlKey && !ev.metaKey && String(ev.key).toLowerCase() === 'h') {
           ev.preventDefault();
-          toggle(document.getElementById('ri-taskbar-btn'));
+          toggle(document.getElementById('ri-hitbox'));
         }
       });
     }
