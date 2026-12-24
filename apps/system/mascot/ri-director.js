@@ -1035,12 +1035,7 @@
                 climbPhase = 'swing';
                 climbEventTimer = 0.85;
                 swingVel = (Math.random() < 0.5 ? -1 : 1) * 2.8;
-              } else if (!climbWavedOnce && holdIndex >= 2 && roll < 0.20) {
-                // Turn around rarely (at most once per climb)
-                climbWavedOnce = true;
-                climbPhase = 'waveTurn';
-                climbEventTimer = 1.25;
-              } else if (roll < 0.34 && holdIndex < steps.length - 1) {
+              } else if (roll < 0.30 && holdIndex < steps.length - 1) {
                 // Dynamic dyno leap to the next 4-hold stance
                 var nextStep = steps[holdIndex];
                 dynoStart = {
