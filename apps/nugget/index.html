@@ -52,6 +52,32 @@
     <p id="nugget-empty" class="nugget-empty" hidden>No nuggets match your current filters.</p>
   </div>
 
+  <!-- Wikipedia-style popup article viewer -->
+  <div id="wiki-modal" class="wiki-modal" role="dialog" aria-modal="true" aria-labelledby="wiki-title" hidden>
+    <div class="wiki-backdrop" id="wiki-backdrop"></div>
+    <article class="wiki-sheet">
+      <header class="wiki-topbar">
+        <div class="wiki-wordmark">
+          <span class="wiki-globe" aria-hidden="true">W</span>
+          <div class="wiki-brand">
+            <strong>Nuggetpedia</strong>
+            <span>The Free Knowledge Base</span>
+          </div>
+        </div>
+        <button id="wiki-close" class="wiki-close" type="button" aria-label="Close article">×</button>
+      </header>
+      <div class="wiki-tabs" aria-hidden="true">
+        <span class="wiki-tab is-active">Article</span>
+        <span class="wiki-tab">Read</span>
+      </div>
+      <div id="wiki-content" class="wiki-content">
+        <h1 id="wiki-title" class="wiki-title"></h1>
+        <p class="wiki-tagline">From Nuggetpedia, the free knowledge base</p>
+        <div id="wiki-body" class="wiki-body"></div>
+      </div>
+    </article>
+  </div>
+
   <script src="../system/mascot/ri-app-client.js"></script>
   <script src="../system/mascot/ri-nuggets.js"></script>
   <script src="nugget.js"></script>

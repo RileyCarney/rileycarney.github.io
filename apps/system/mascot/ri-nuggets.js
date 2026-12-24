@@ -118,17 +118,181 @@
       category: 'Puzzles',
       summary: 'Three switches outside a closed room control one bulb inside. With only one visit inside, use heat as a second clue.',
       detail: 'Flip switch 1 on for a few minutes, then turn it off and flip switch 2 on. Walk into the room: if the bulb is lit, it’s switch 2; if it’s off and warm, it’s switch 1; if it’s off and cold, it’s switch 3. A classic reminder to look beyond the obvious binary signal.'
+    },
+    {
+      id: 'binary-search',
+      title: 'Binary Search',
+      category: 'Algorithms',
+      summary: 'Find an item in a sorted list of 1,000,000 entries in at most 20 checks by repeatedly cutting the search space in half.',
+      detail: 'Instead of scanning linearly from left to right, binary search checks the middle element and discards whichever half cannot contain the target. Each step halves the remaining work, yielding O(log n) worst-case time and O(1) extra space iteratively.',
+      article: {
+        infobox: {
+          'Class': 'Search algorithm',
+          'Data structure': 'Sorted array',
+          'Worst-case time': 'O(log n)',
+          'Best-case time': 'O(1)',
+          'Space complexity': 'O(1) iterative'
+        },
+        sections: [
+          {
+            heading: 'Problem',
+            body: 'Given a sorted collection and a target value, determine whether the target is present and return its index without inspecting every element.'
+          },
+          {
+            heading: 'How the algorithm works',
+            body: 'Maintain two bounds, low and high, covering the candidate range. Inspect the midpoint mid = floor((low + high) / 2). If the midpoint matches the target, return it. If the target is smaller, move high to mid - 1; otherwise move low to mid + 1. Repeat until the range is empty.'
+          },
+          {
+            heading: 'Exploration',
+            body: 'Because the range shrinks exponentially, doubling the dataset adds only a single extra comparison. Even 1 billion sorted items take at most 30 steps. The main pitfall is forgetting the sorted precondition or overflowing (low + high) in fixed-width integers—use low + floor((high - low) / 2) instead.'
+          }
+        ],
+        pseudocode: 'function binarySearch(arr, target):\n  low = 0\n  high = arr.length - 1\n  while low <= high:\n    mid = low + floor((high - low) / 2)\n    if arr[mid] == target: return mid\n    if arr[mid] < target: low = mid + 1\n    else: high = mid - 1\n  return -1',
+        seeAlso: ['quicksort', 'euclidean-algorithm', 'gauss-sum-trick']
+      }
+    },
+    {
+      id: 'dijkstras-algorithm',
+      title: 'Dijkstra’s Algorithm',
+      category: 'Algorithms',
+      summary: 'Find the shortest path from a starting point to every other node in a weighted graph with non-negative edges.',
+      detail: 'Edsger W. Dijkstra conceived the algorithm in 1956 in about 20 minutes to find the shortest route between Dutch cities. By always expanding the closest unvisited node using a priority queue, it guarantees optimal distances when edge weights are non-negative.',
+      article: {
+        infobox: {
+          'Class': 'Graph shortest-path',
+          'Discovered': '1956 (published 1959)',
+          'Author': 'Edsger W. Dijkstra',
+          'Time (binary heap)': 'O((V + E) log V)',
+          'Constraint': 'Non-negative weights'
+        },
+        sections: [
+          {
+            heading: 'Problem',
+            body: 'Given a graph whose edges represent costs (such as travel time, distance, or network latency), compute the lowest-cost path from a source node to a destination (or to all reachable nodes).'
+          },
+          {
+            heading: 'How the algorithm works',
+            body: 'Set the source distance to 0 and all other distances to infinity. Place nodes in a min-priority queue ordered by tentative distance. Repeatedly pop the closest node u, then relax each outgoing edge (u, v): if dist[u] + weight(u, v) < dist[v], update dist[v] and push v back into the queue.'
+          },
+          {
+            heading: 'Exploration',
+            body: 'Why do negative edge weights break Dijkstra’s guarantee? Once a node is popped as the closest unvisited vertex, the algorithm assumes no later detour can make it shorter—an assumption that fails if a negative edge subtracts cost later. If you need to steer the search toward a single goal faster, add a heuristic and you get A*.'
+          }
+        ],
+        pseudocode: 'dist[source] = 0\npush (0, source) into minHeap\nwhile minHeap is not empty:\n  (d, u) = popMin(minHeap)\n  if d > dist[u]: continue\n  for (v, w) in neighbors(u):\n    if d + w < dist[v]:\n      dist[v] = d + w\n      parent[v] = u\n      push (dist[v], v) into minHeap',
+        seeAlso: ['a-star-search', 'konigsberg-bridges']
+      }
+    },
+    {
+      id: 'euclidean-algorithm',
+      title: 'Euclidean Algorithm',
+      category: 'Algorithms',
+      summary: 'Compute the greatest common divisor (GCD) of two huge integers in microseconds using repeated remainders.',
+      detail: 'Described in Euclid’s Elements around 300 BCE, this is one of the oldest algorithms still in daily use. It rests on the insight that gcd(a, b) = gcd(b, a mod b), shrinking the numbers rapidly until the remainder hits zero.',
+      article: {
+        infobox: {
+          'Class': 'Number theory',
+          'Origin': 'c. 300 BCE (Euclid)',
+          'Time complexity': 'O(log min(a, b))',
+          'Space complexity': 'O(1) iterative',
+          'Used in': 'Fractions, RSA, cryptography'
+        },
+        sections: [
+          {
+            heading: 'Problem',
+            body: 'Given two non-negative integers a and b, find the largest integer that divides both without leaving a remainder—essential for reducing fractions and computing modular inverses in cryptography.'
+          },
+          {
+            heading: 'How the algorithm works',
+            body: 'Replace (a, b) with (b, a mod b) repeatedly until b becomes 0. At that moment, a is the greatest common divisor. For example: gcd(252, 105) -> gcd(105, 42) -> gcd(42, 21) -> gcd(21, 0) = 21.'
+          },
+          {
+            heading: 'Exploration',
+            body: 'The worst-case inputs for the Euclidean algorithm are consecutive Fibonacci numbers, because each remainder step shrinks them as slowly as possible—which is why the total steps are strictly bounded by a logarithm. Extending the algorithm to track quotients also yields Bézout coefficients (ax + by = gcd(a, b)), powering RSA key generation.'
+          }
+        ],
+        pseudocode: 'function gcd(a, b):\n  while b != 0:\n    temp = b\n    b = a mod b\n    a = temp\n  return a',
+        seeAlso: ['binary-search', 'gauss-sum-trick']
+      }
+    },
+    {
+      id: 'quicksort',
+      title: 'Quicksort',
+      category: 'Algorithms',
+      summary: 'Sort an array quickly in place by picking a pivot, partitioning smaller and larger items around it, and recursing.',
+      detail: 'Invented by Tony Hoare in 1959 while working on machine translation, quicksort uses divide-and-conquer partitioning to achieve O(n log n) average time with strong cache locality and minimal extra memory.',
+      article: {
+        infobox: {
+          'Class': 'Sorting algorithm',
+          'Author': 'Tony Hoare (1959)',
+          'Average time': 'O(n log n)',
+          'Worst-case time': 'O(n²)',
+          'Extra space': 'O(log n) stack'
+        },
+        sections: [
+          {
+            heading: 'Problem',
+            body: 'Rearrange an unsorted array of comparable items into ascending order quickly while keeping extra memory usage low.'
+          },
+          {
+            heading: 'How the algorithm works',
+            body: 'Choose a pivot element. Partition the array so every element less than the pivot moves to its left and every element greater moves to its right—placing the pivot in its final sorted index. Recursively sort the left and right subarrays.'
+          },
+          {
+            heading: 'Exploration',
+            body: 'Quicksort’s Achilles’ heel is repeatedly picking a terrible pivot (for example, the smallest element in an already-sorted array), which degrades performance to O(n²). Modern implementations avoid this with random pivots, median-of-three selection, or switching to heapsort when recursion grows too deep (introsort).'
+          }
+        ],
+        pseudocode: 'function quicksort(arr, lo, hi):\n  if lo >= hi: return\n  p = partition(arr, lo, hi)\n  quicksort(arr, lo, p - 1)\n  quicksort(arr, p + 1, hi)',
+        seeAlso: ['binary-search', 'dijkstras-algorithm']
+      }
+    },
+    {
+      id: 'a-star-search',
+      title: 'A* Search Algorithm',
+      category: 'Algorithms',
+      summary: 'Upgrade Dijkstra’s shortest-path search with a smart guess (heuristic) so games and maps explore far fewer nodes.',
+      detail: 'Developed for Shakey the Robot in 1968, A* scores each candidate node with f(n) = g(n) + h(n), combining the exact cost so far (g) with an estimated cost to the goal (h). When h never overestimates, A* is guaranteed to find an optimal path.',
+      article: {
+        infobox: {
+          'Class': 'Informed graph search',
+          'Authors': 'Hart, Nilsson, Raphael (1968)',
+          'Formula': 'f(n) = g(n) + h(n)',
+          'Optimality': 'With admissible heuristic',
+          'Used in': 'Maps, games, robotics'
+        },
+        sections: [
+          {
+            heading: 'Problem',
+            body: 'Find the shortest path from a start position to a specific goal on a map or grid without wasting time expanding nodes that obviously lead away from the destination.'
+          },
+          {
+            heading: 'How the algorithm works',
+            body: 'Track g(n), the true cost from the start to node n, and h(n), an estimated cost from n to the goal (such as straight-line Euclidean distance or grid Manhattan distance). Always expand the frontier node with the lowest f(n) = g(n) + h(n).'
+          },
+          {
+            heading: 'Exploration',
+            body: 'If h(n) = 0 everywhere, A* behaves identically to Dijkstra’s algorithm. If h(n) never overestimates the true remaining cost (admissible), A* stays optimal while pruning huge regions of the map. Overestimating h(n) trades guaranteed optimality for faster greedy exploration.'
+          }
+        ],
+        pseudocode: 'openSet = minHeap ordered by g[n] + h(n)\ng[start] = 0\npush start into openSet\nwhile openSet is not empty:\n  cur = popMin(openSet)\n  if cur == goal: return reconstructPath(cur)\n  for (next, cost) in neighbors(cur):\n    tentative = g[cur] + cost\n    if tentative < g[next]:\n      parent[next] = cur\n      g[next] = tentative\n      push next into openSet',
+        seeAlso: ['dijkstras-algorithm', 'konigsberg-bridges']
+      }
     }
   ];
 
   var NUGGETS = Object.freeze(RAW_NUGGETS.map(function (n) {
-    return Object.freeze({
+    var entry = {
       id: n.id,
       title: n.title,
       category: n.category,
       summary: n.summary,
       detail: n.detail
-    });
+    };
+    if (n.article) {
+      entry.article = Object.freeze(n.article);
+    }
+    return Object.freeze(entry);
   }));
 
   function getDefaultStorage() {
@@ -245,7 +409,7 @@
       var map = readRaw();
       return nuggets.map(function (n) {
         var seenAt = map[n.id] || null;
-        return {
+        var item = {
           id: n.id,
           title: n.title,
           category: n.category,
@@ -254,6 +418,8 @@
           seen: Boolean(seenAt),
           seenAt: seenAt
         };
+        if (n.article) item.article = n.article;
+        return item;
       });
     }
 

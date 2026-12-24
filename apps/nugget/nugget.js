@@ -16,7 +16,12 @@
     category: document.getElementById('nugget-category'),
     search: document.getElementById('nugget-search'),
     list: document.getElementById('nugget-list'),
-    empty: document.getElementById('nugget-empty')
+    empty: document.getElementById('nugget-empty'),
+    wikiModal: document.getElementById('wiki-modal'),
+    wikiBackdrop: document.getElementById('wiki-backdrop'),
+    wikiClose: document.getElementById('wiki-close'),
+    wikiTitle: document.getElementById('wiki-title'),
+    wikiBody: document.getElementById('wiki-body')
   };
 
   var state = {
@@ -82,6 +87,153 @@
     return true;
   }
 
+  function closeWikiModal() {
+    if (!dom.wikiModal) return;
+    dom.wikiModal.hidden = true;
+  }
+
+  function openWikiModal(item) {
+    if (!item || !dom.wikiModal || !dom.wikiTitle || !dom.wikiBody) return;
+    dom.wikiTitle.textContent = item.title;
+    dom.wikiBody.textContent = '';
+
+    var wrap = document.createElement('div');
+    wrap.className = 'wiki-clearfix';
+
+    // Right-floated Wikipedia Infobox
+    var table = document.createElement('table');
+    table.className = 'wiki-infobox';
+    var theadRow = document.createElement('tr');
+    var theadCell = document.createElement('th');
+    theadCell.colSpan = 2;
+    theadCell.className = 'wiki-infobox-head';
+    theadCell.textContent = item.title;
+    theadRow.appendChild(theadCell);
+    table.appendChild(theadRow);
+
+    function addInfoRow(label, value) {
+      var tr = document.createElement('tr');
+      var th = document.createElement('th');
+      th.textContent = label;
+      var td = document.createElement('td');
+      td.textContent = value;
+      tr.appendChild(th);
+      tr.appendChild(td);
+      table.appendChild(tr);
+    }
+
+    addInfoRow('Category', item.category);
+    addInfoRow('Status', item.seen ? 'Shown by Ri' : 'Not shown yet');
+    if (item.seen && item.seenAt) {
+      addInfoRow('Shown on', formatTimestamp(item.seenAt));
+    }
+    var article = item.article || null;
+    if (article && article.infobox) {
+      Object.keys(article.infobox).forEach(function (k) {
+        addInfoRow(k, article.infobox[k]);
+      });
+    }
+    wrap.appendChild(table);
+
+    // Lead paragraph
+    var lead = document.createElement('p');
+    lead.className = 'wiki-lead';
+    var strong = document.createElement('strong');
+    strong.textContent = item.title;
+    lead.appendChild(strong);
+    lead.appendChild(document.createTextNode(' — ' + item.summary));
+    wrap.appendChild(lead);
+
+    // Build sections list
+    var sections = (article && Array.isArray(article.sections) && article.sections.length > 0)
+      ? article.sections.slice()
+      : [{ heading: 'Overview', body: item.detail }];
+    if (article && article.pseudocode) {
+      sections.push({ heading: 'Pseudocode', isCode: true, code: article.pseudocode });
+    }
+    var seeAlsoIds = (article && Array.isArray(article.seeAlso)) ? article.seeAlso : [];
+    var seeAlsoItems = seeAlsoIds.map(function (sid) {
+      return store.getById(sid);
+    }).filter(Boolean);
+    if (seeAlsoItems.length > 0) {
+      sections.push({ heading: 'See also', isSeeAlso: true, items: seeAlsoItems });
+    }
+
+    // Numbered Contents box
+    if (sections.length > 1) {
+      var toc = document.createElement('nav');
+      toc.className = 'wiki-toc';
+      toc.setAttribute('aria-label', 'Contents');
+      var tocTitle = document.createElement('div');
+      tocTitle.className = 'wiki-toc-title';
+      tocTitle.textContent = 'Contents';
+      toc.appendChild(tocTitle);
+      var ol = document.createElement('ol');
+      sections.forEach(function (sec, idx) {
+        var li = document.createElement('li');
+        var a = document.createElement('a');
+        a.href = '#wiki-sec-' + idx;
+        a.textContent = sec.heading;
+        a.addEventListener('click', function (ev) {
+          ev.preventDefault();
+          var target = document.getElementById('wiki-sec-' + idx);
+          if (target && typeof target.scrollIntoView === 'function') {
+            target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+        });
+        li.appendChild(a);
+        ol.appendChild(li);
+      });
+      toc.appendChild(ol);
+      wrap.appendChild(toc);
+    }
+
+    // Render sections
+    sections.forEach(function (sec, idx) {
+      var h2 = document.createElement('h2');
+      h2.id = 'wiki-sec-' + idx;
+      h2.className = 'wiki-section-heading';
+      h2.textContent = sec.heading;
+      wrap.appendChild(h2);
+
+      if (sec.isCode) {
+        var pre = document.createElement('pre');
+        pre.className = 'wiki-code';
+        var code = document.createElement('code');
+        code.textContent = sec.code;
+        pre.appendChild(code);
+        wrap.appendChild(pre);
+      } else if (sec.isSeeAlso) {
+        var ul = document.createElement('ul');
+        ul.className = 'wiki-see-also';
+        sec.items.forEach(function (other) {
+          var li = document.createElement('li');
+          var link = document.createElement('a');
+          link.href = '#';
+          link.textContent = other.title;
+          link.addEventListener('click', function (ev) {
+            ev.preventDefault();
+            var full = store.getAllWithStatus().find(function (x) { return x.id === other.id; }) || other;
+            openWikiModal(full);
+          });
+          li.appendChild(link);
+          ul.appendChild(li);
+        });
+        wrap.appendChild(ul);
+      } else {
+        var p = document.createElement('p');
+        p.textContent = sec.body;
+        wrap.appendChild(p);
+      }
+    });
+
+    dom.wikiBody.appendChild(wrap);
+    dom.wikiModal.hidden = false;
+    var sheet = dom.wikiModal.querySelector('.wiki-sheet');
+    if (sheet) sheet.scrollTop = 0;
+    if (dom.wikiClose) dom.wikiClose.focus();
+  }
+
   function renderCard(item) {
     var card = document.createElement('article');
     card.className = 'nugget-card'
@@ -114,29 +266,26 @@
     summary.textContent = item.summary;
     card.appendChild(summary);
 
-    var details = document.createElement('details');
-    details.className = 'nugget-details';
-    if (state.expandedId === item.id) {
-      details.open = true;
-    }
+    var actions = document.createElement('div');
+    actions.className = 'nugget-card-actions';
 
-    var toggle = document.createElement('summary');
-    toggle.textContent = 'Read more';
-    details.appendChild(toggle);
-
-    var detailText = document.createElement('p');
-    detailText.className = 'nugget-detail-text';
-    detailText.textContent = item.detail;
-    details.appendChild(detailText);
+    var openBtn = document.createElement('button');
+    openBtn.type = 'button';
+    openBtn.className = 'nugget-open-btn';
+    openBtn.textContent = 'Read article';
+    openBtn.addEventListener('click', function () {
+      openWikiModal(item);
+    });
+    actions.appendChild(openBtn);
 
     if (item.seen && item.seenAt) {
-      var shownAt = document.createElement('p');
-      shownAt.className = 'nugget-shown-at';
-      shownAt.textContent = 'Shown to you on ' + formatTimestamp(item.seenAt);
-      details.appendChild(shownAt);
+      var dateEl = document.createElement('span');
+      dateEl.className = 'nugget-card-date';
+      dateEl.textContent = formatTimestamp(item.seenAt);
+      actions.appendChild(dateEl);
     }
 
-    card.appendChild(details);
+    card.appendChild(actions);
     return card;
   }
 
@@ -175,6 +324,10 @@
     var el = dom.list && dom.list.querySelector('[data-nugget-id="' + CSS.escape(id) + '"]');
     if (el && typeof el.scrollIntoView === 'function') {
       el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    var targetItem = store.getAllWithStatus().find(function (x) { return x.id === id; });
+    if (targetItem) {
+      openWikiModal(targetItem);
     }
     return Boolean(el);
   }
@@ -216,6 +369,18 @@
       }
     });
     window.addEventListener('carnsi:nugget-seen', render);
+
+    if (dom.wikiClose) {
+      dom.wikiClose.addEventListener('click', closeWikiModal);
+    }
+    if (dom.wikiBackdrop) {
+      dom.wikiBackdrop.addEventListener('click', closeWikiModal);
+    }
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape' && dom.wikiModal && !dom.wikiModal.hidden) {
+        closeWikiModal();
+      }
+    });
 
     // Optional URL param ?id=<nuggetId>
     try {
