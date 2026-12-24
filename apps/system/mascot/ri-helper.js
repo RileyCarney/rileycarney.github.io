@@ -582,7 +582,7 @@
     panel.appendChild(settings);
     document.body.appendChild(panel);
 
-    makeDraggable(panel, header);
+    makeDraggable(panel, panel);
 
     panel.addEventListener('keydown', function (ev) {
       if (ev.key === 'Escape') {
@@ -612,7 +612,7 @@
 
     handle.addEventListener('pointerdown', function (ev) {
       if (ev.button !== 0 && ev.pointerType === 'mouse') return;
-      if (ev.target && ev.target.closest && ev.target.closest('button, input, select')) return;
+      if (ev.target && ev.target.closest && ev.target.closest('button, input, select, textarea, a')) return;
       var rect = el.getBoundingClientRect();
       el.style.left = rect.left + 'px';
       el.style.top = rect.top + 'px';
@@ -624,13 +624,10 @@
         offsetY: ev.clientY - rect.top
       };
       el.classList.add('is-dragging');
-      if (handle.setPointerCapture) {
-        try { handle.setPointerCapture(ev.pointerId); } catch (_e) { /* ignore */ }
-      }
       ev.preventDefault();
     });
 
-    handle.addEventListener('pointermove', function (ev) {
+    root.addEventListener('pointermove', function (ev) {
       if (!drag || ev.pointerId !== drag.id) return;
       var pos = clampPanelPosition(el, ev.clientX - drag.offsetX, ev.clientY - drag.offsetY);
       el.style.left = Math.round(pos.left) + 'px';
@@ -643,8 +640,8 @@
       el.classList.remove('is-dragging');
     }
 
-    handle.addEventListener('pointerup', endDrag);
-    handle.addEventListener('pointercancel', endDrag);
+    root.addEventListener('pointerup', endDrag);
+    root.addEventListener('pointercancel', endDrag);
 
     root.addEventListener('resize', function () {
       if (!el.style.left || !el.style.top || el.hidden) return;
