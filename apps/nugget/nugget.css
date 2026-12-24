@@ -223,12 +223,18 @@ body {
 }
 
 .nugget-badge {
-  display: inline-block;
-  padding: 2px 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 5px;
   border: 1px solid var(--ng-border);
   background: var(--ng-surface2);
   color: var(--ng-text);
   font-weight: 700;
+}
+
+.nugget-cat-icon {
+  display: block;
 }
 
 .nugget-status {

@@ -197,83 +197,83 @@
     });
   }
 
-  /* ---- FILING CABINET PROP (16x16, open drawer with files shifting in) ---- */
+  /* ---- FILING CABINET PROP (16x16, drawer opens, folders sift & lift up) ---- */
   var COMPUTER_FRAMES = Object.freeze([
-    // 0: Yellow file floating in from left toward open drawer
+    // 0: Filing cabinet closed (3 stacked drawers)
     normalizeRows([
       '................',
-      '......ooooooooo.',
-      '.....occccccccco',
-      '.....oddddddddo.',
-      '.yy..odmmmmmmmdo',
-      'oyyo.odmggaaamdo',
-      '.oo.oocmggggamco',
-      '....odccccccccdo',
-      '....ouuuukkuuuuo',
-      '....oooooooooooo',
-      '.....oddddddddo.',
-      '.....odddkkdddo.',
-      '.....ouuuuuuuuo.',
-      '.....oddddddddo.',
-      '.....odddkkdddo.',
-      '.....oooooooooo.'
+      '................',
+      '................',
+      '...ooooooooooo..',
+      '...occccccccco..',
+      '...odddddddddo..',
+      '...odddkkkdddo..',
+      '...ouuuuuuuuuo..',
+      '...ooooooooooo..',
+      '...odddddddddo..',
+      '...odddkkkdddo..',
+      '...ouuuuuuuuuo..',
+      '...ooooooooooo..',
+      '...odddddddddo..',
+      '...odddkkkdddo..',
+      '...ooooooooooo..'
     ], COMP_WIDTH),
-    // 1: Yellow file shifts right toward the open drawer
+    // 1: Top drawer slides open, revealing colored folders inside
     normalizeRows([
       '................',
-      '......ooooooooo.',
-      '.....occccccccco',
-      '.....oddddddddo.',
-      '...yyodmmmmmmmdo',
-      '..oyyodmggaaamdo',
-      '...ooocmggggamco',
-      '....odccccccccdo',
-      '....ouuuukkuuuuo',
-      '....oooooooooooo',
-      '.....oddddddddo.',
-      '.....odddkkdddo.',
-      '.....ouuuuuuuuo.',
-      '.....oddddddddo.',
-      '.....odddkkdddo.',
-      '.....oooooooooo.'
+      '................',
+      '................',
+      '...ooooooooooo..',
+      '...occccccccco..',
+      '.oommmyyaagggo..',
+      '.occccccccccco..',
+      '.ouuukkkkuuuuo..',
+      '.ooooooooooooo..',
+      '...odddddddddo..',
+      '...odddkkkdddo..',
+      '...ouuuuuuuuuo..',
+      '...ooooooooooo..',
+      '...odddddddddo..',
+      '...odddkkkdddo..',
+      '...ooooooooooo..'
     ], COMP_WIDTH),
-    // 2: Yellow file slides into drawer; red file enters from left
+    // 2: Folders are sifted through inside the open drawer
     normalizeRows([
       '................',
-      '......ooooooooo.',
-      '.....occccccccco',
-      '.....oddyyaaaddo',
-      '.rr..odmyyggamdo',
-      'orro.odmyyggamdo',
-      '.oo.oocmyyggamco',
-      '....odccccccccdo',
-      '....ouuuukkuuuuo',
-      '....oooooooooooo',
-      '.....oddddddddo.',
-      '.....odddkkdddo.',
-      '.....ouuuuuuuuo.',
-      '.....oddddddddo.',
-      '.....odddkkdddo.',
-      '.....oooooooooo.'
+      '................',
+      '................',
+      '...ooooooooooo..',
+      '...occggooccco..',
+      '.oomrrggyyamoo..',
+      '.occccccccccco..',
+      '.ouuukkkkuuuuo..',
+      '.ooooooooooooo..',
+      '...odddddddddo..',
+      '...odddkkkdddo..',
+      '...ouuuuuuuuuo..',
+      '...ooooooooooo..',
+      '...odddddddddo..',
+      '...odddkkkdddo..',
+      '...ooooooooooo..'
     ], COMP_WIDTH),
-    // 3: Red file shifts right toward drawer with blue/yellow tabs settled
+    // 3: A manila folder is lifted up out of the open drawer
     normalizeRows([
-      '................',
-      '......ooooooooo.',
-      '.....occccccccco',
-      '.....oddrryyggdo',
-      '...aaodmrryygmdo',
-      '..oaaodmrryygmdo',
-      '...ooocmrryygmco',
-      '....odccccccccdo',
-      '....ouuuukkuuuuo',
-      '....oooooooooooo',
-      '.....oddddddddo.',
-      '.....odddkkdddo.',
-      '.....ouuuuuuuuo.',
-      '.....oddddddddo.',
-      '.....odddkkdddo.',
-      '.....oooooooooo.'
+      '....ooooooo.....',
+      '....oyyyyyo.....',
+      '....oyykkko.....',
+      '...ooyyyyyoooo..',
+      '...ocyykyyccco..',
+      '.oommrrggaaamo..',
+      '.occccccccccco..',
+      '.ouuukkkkuuuuo..',
+      '.ooooooooooooo..',
+      '...odddddddddo..',
+      '...odddkkkdddo..',
+      '...ouuuuuuuuuo..',
+      '...ooooooooooo..',
+      '...odddddddddo..',
+      '...odddkkkdddo..',
+      '...ooooooooooo..'
     ], COMP_WIDTH)
   ]);
 

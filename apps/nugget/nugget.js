@@ -31,6 +31,33 @@
     expandedId: null
   };
 
+  var CATEGORY_ICON_PATHS = {
+    'Computer History': 'M2 3h12v8H2V3zm1 1v6h10V4H3zm3 8h4v1h2v1H4v-1h2v-1z',
+    'Mathematics': 'M3 2h10v2H6l4 4-4 4h7v2H3v-1.5L7.5 8 3 3.5V2z',
+    'Puzzles': 'M6 2a2 2 0 0 1 4 0h3v3a2 2 0 0 0 0 4v4H9a2 2 0 0 1-4 0H2V9a2 2 0 0 0 0-4V2h4z',
+    'Algorithms': 'M2 3h4v4H2V3zm8 0h4v4h-4V3zM6 5h4v1H6V5zM7.5 7h1v3h-1V7zM5 10h6v4H5v-4z'
+  };
+
+  function createCategoryIcon(category) {
+    var pathData = CATEGORY_ICON_PATHS[category];
+    if (!pathData) return null;
+    var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 16 16');
+    svg.setAttribute('width', '14');
+    svg.setAttribute('height', '14');
+    svg.setAttribute('fill', 'currentColor');
+    svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', category);
+    svg.classList.add('nugget-cat-icon');
+    var title = document.createElementNS('http://www.w3.org/2000/svg', 'title');
+    title.textContent = category;
+    var path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', pathData);
+    svg.appendChild(title);
+    svg.appendChild(path);
+    return svg;
+  }
+
   function formatTimestamp(ms) {
     if (!ms || !isFinite(ms)) return '';
     try {
@@ -116,7 +143,17 @@
       var th = document.createElement('th');
       th.textContent = label;
       var td = document.createElement('td');
-      td.textContent = value;
+      if (label === 'Category') {
+        var icon = createCategoryIcon(value);
+        if (icon) {
+          td.appendChild(icon);
+          td.title = value;
+        } else {
+          td.textContent = value;
+        }
+      } else {
+        td.textContent = value;
+      }
       tr.appendChild(th);
       tr.appendChild(td);
       table.appendChild(tr);
@@ -246,7 +283,13 @@
 
     var badge = document.createElement('span');
     badge.className = 'nugget-badge';
-    badge.textContent = item.category;
+    badge.title = item.category;
+    var badgeIcon = createCategoryIcon(item.category);
+    if (badgeIcon) {
+      badge.appendChild(badgeIcon);
+    } else {
+      badge.textContent = item.category;
+    }
 
     var status = document.createElement('span');
     status.className = 'nugget-status' + (item.seen ? ' is-seen' : '');
