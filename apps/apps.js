@@ -15966,6 +15966,21 @@
             }
           }
         }
+        const riMemoryHitbox = document.getElementById('ri-memory-hitbox');
+        if (riMemoryHitbox && !riMemoryHitbox.hidden) {
+          if (e.target === riMemoryHitbox || (e.target && e.target.closest && e.target.closest('#ri-memory-hitbox'))) {
+            e.preventDefault();
+            return;
+          }
+          if (!(e.target && e.target.closest && e.target.closest('button, a, input, select, textarea, .retro-win, .retro-win-frame, .desktop-icon, .ri-helper, .ri-memory-bubble, .retro-taskbar'))) {
+            const mr = riMemoryHitbox.getBoundingClientRect();
+            const mpad = 10;
+            if (e.clientX >= mr.left - mpad && e.clientX <= mr.right + mpad && e.clientY >= mr.top - mpad && e.clientY <= mr.bottom + mpad) {
+              e.preventDefault();
+              return;
+            }
+          }
+        }
         e.preventDefault();
 
         const leftAppsItemBtn = e.target && e.target.closest

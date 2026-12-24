@@ -294,6 +294,12 @@
           }
         }
       });
+      memoryHitbox.addEventListener('contextmenu', function (ev) {
+        if (document.body.classList.contains('rc-auth-screen-open')) return;
+        ev.preventDefault();
+        ev.stopPropagation();
+        if (ev.stopImmediatePropagation) ev.stopImmediatePropagation();
+      });
       function beginMemoryDrag(ev) {
         if (ev.button !== 0 && ev.pointerType === 'mouse') return false;
         if (document.body.classList.contains('rc-auth-screen-open')) return false;
@@ -499,6 +505,23 @@
         if (root.RCRiHelper && typeof root.RCRiHelper.toggle === 'function') {
           root.RCRiHelper.toggle(hitbox);
         }
+        return;
+      }
+    }, true);
+
+    // Capture-phase fallback: suppress the desktop context menu when right-clicking Memory (no popup menu).
+    document.addEventListener('contextmenu', function (ev) {
+      if (!memoryHitbox || memoryHitbox.hidden || !ev) return;
+      if (document.body.classList.contains('rc-auth-screen-open')) return;
+      if (ev.target && ev.target.closest && ev.target.closest('button:not(#ri-memory-hitbox), a, input, select, textarea, .retro-win, .retro-win-frame, .desktop-icon, .ri-helper, .ri-memory-bubble, .retro-taskbar')) {
+        return;
+      }
+      var mr = memoryHitbox.getBoundingClientRect();
+      var mpad = 10;
+      if (ev.clientX >= mr.left - mpad && ev.clientX <= mr.right + mpad && ev.clientY >= mr.top - mpad && ev.clientY <= mr.bottom + mpad) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        if (ev.stopImmediatePropagation) ev.stopImmediatePropagation();
       }
     }, true);
 
