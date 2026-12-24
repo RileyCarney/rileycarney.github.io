@@ -39,6 +39,16 @@
   // Pointing choreography state
   var pointState = null;
 
+  // Roaming state (keeps Ri visibly alive & clickable across the desktop)
+  var roamX = 0;
+  var roamY = 0;
+  var roamTargetX = 0;
+  var roamTargetY = 0;
+  var roamPauseTimer = 0;
+  var roamAnim = 'idle';
+  var roamFacingLeft = false;
+  var roamInitialized = false;
+
   // Login cameo state
   var loginCanvas = null;
   var loginCtx = null;
@@ -75,8 +85,13 @@
       guestMode = next;
     }
     if (scheduler) scheduler.setMode(next);
-    if (next === 'off' && climbPhase !== 'idle') {
-      endClimb();
+    if (next === 'off') {
+      if (climbPhase !== 'idle') endClimb();
+      syncHitbox(0, 0, 1, false);
+      clearDesktopCanvas();
+      if (render) render.stopLoop(stepDesktop);
+    } else if (desktopActive) {
+      ensureRoaming();
     }
     if (typeof root.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
       root.dispatchEvent(new CustomEvent('carnsi:ri-mode-changed', { detail: { mode: next } }));
@@ -206,14 +221,59 @@
     render.startLoop(stepDesktop);
   }
 
+  function pickRoamTarget() {
+    var scale = render.getScale();
+    var sw = sprites.WIDTH * scale;
+    var sh = sprites.HEIGHT * scale;
+    var vw = root.innerWidth || 1024;
+    var vh = root.innerHeight || 768;
+    var minX = 16;
+    var maxX = Math.max(minX, vw - sw - 16);
+    var minY = Math.max(48, Math.floor(vh * 0.18));
+    var maxY = Math.max(minY, vh - sh - 44); // stay above taskbar
+    roamTargetX = Math.round(minX + Math.random() * (maxX - minX));
+    roamTargetY = Math.round(minY + Math.random() * (maxY - minY));
+  }
+
+  function ensureRoaming() {
+    if (!desktopActive || !sprites || !render || currentMode === 'off') return;
+    ensureDesktopLayer();
+    var scale = render.getScale();
+    var sw = sprites.WIDTH * scale;
+    var sh = sprites.HEIGHT * scale;
+    var vw = root.innerWidth || 1024;
+    var vh = root.innerHeight || 768;
+    if (!roamInitialized) {
+      roamInitialized = true;
+      roamX = Math.max(16, vw - sw - 48);
+      roamY = Math.max(48, vh - sh - 48);
+      roamFacingLeft = true;
+      pickRoamTarget();
+      roamPauseTimer = 0.8;
+      roamAnim = 'wave';
+    }
+    if (render.prefersReducedMotion()) {
+      // Static clickable pose in bottom-right corner
+      clearDesktopCanvas();
+      render.drawFrame(desktopCtx, sprites.ANIMATIONS.idle[0], roamX, roamY, scale, false, 1);
+      syncHitbox(roamX, roamY, scale, true);
+      return;
+    }
+    render.startLoop(stepDesktop);
+  }
+
   function endClimb() {
     climbPhase = 'idle';
     route = null;
     climbEvent = 'none';
-    syncHitbox(0, 0, 1, false);
-    if (!pointState) {
-      clearDesktopCanvas();
-      if (render) render.stopLoop(stepDesktop);
+    if (currentMode === 'off') {
+      syncHitbox(0, 0, 1, false);
+      if (!pointState) {
+        clearDesktopCanvas();
+        if (render) render.stopLoop(stepDesktop);
+      }
+    } else if (!pointState) {
+      ensureRoaming();
     }
     if (scheduler) scheduler.finishClimb();
   }
@@ -226,7 +286,7 @@
     var sh = sprites.HEIGHT * scale;
 
     frameTimer += dt;
-    if (frameTimer >= 0.12) {
+    if (frameTimer >= 0.14) {
       frameTimer = 0;
       frameIdx = (frameIdx + 1) % 60;
     }
@@ -239,7 +299,7 @@
       if (pointState.elapsed >= pointState.duration) {
         var done = pointState.onDone;
         pointState = null;
-        if (climbPhase === 'idle') {
+        if (climbPhase === 'idle' && currentMode === 'off') {
           syncHitbox(0, 0, 1, false);
           clearDesktopCanvas();
           render.stopLoop(stepDesktop);
@@ -249,7 +309,59 @@
       return;
     }
 
-    if (climbPhase === 'idle' || !route) return;
+    if (climbPhase === 'idle' || !route) {
+      if (currentMode === 'off') {
+        syncHitbox(0, 0, 1, false);
+        render.stopLoop(stepDesktop);
+        return;
+      }
+      var vw = root.innerWidth || 1024;
+      var vh = root.innerHeight || 768;
+      roamX = Math.max(8, Math.min(vw - sw - 8, roamX));
+      roamY = Math.max(8, Math.min(vh - sh - 40, roamY));
+
+      var roamFrame;
+      if (roamPauseTimer > 0) {
+        roamPauseTimer -= dt;
+        var seq = sprites.ANIMATIONS[roamAnim] || sprites.ANIMATIONS.idle;
+        if (roamAnim === 'idle') {
+          roamFrame = (frameIdx % 26 === 0) ? seq[1] : seq[0];
+        } else {
+          roamFrame = seq[frameIdx % seq.length];
+        }
+        if (roamPauseTimer <= 0) {
+          pickRoamTarget();
+          roamAnim = 'walk';
+        }
+      } else {
+        var dxR = roamTargetX - roamX;
+        var dyR = roamTargetY - roamY;
+        var distR = Math.hypot(dxR, dyR);
+        var walkSpeed = 62; // gentle px/s stroll
+        if (distR <= walkSpeed * dt + 2) {
+          roamX = roamTargetX;
+          roamY = roamTargetY;
+          roamPauseTimer = 2.0 + Math.random() * 3.0;
+          var roll = Math.random();
+          if (roll < 0.25) roamAnim = 'wave';
+          else if (roll < 0.45) roamAnim = 'adjustBowtie';
+          else if (roll < 0.60) roamAnim = 'lookL';
+          else if (roll < 0.75) roamAnim = 'lookR';
+          else roamAnim = 'idle';
+          roamFrame = sprites.ANIMATIONS.idle[0];
+        } else {
+          roamX += (dxR / distR) * walkSpeed * dt;
+          roamY += (dyR / distR) * walkSpeed * dt;
+          roamFacingLeft = dxR < -2;
+          var wSeq = sprites.ANIMATIONS.walk || sprites.ANIMATIONS.idle;
+          roamFrame = wSeq[Math.floor(frameIdx / 1.5) % wSeq.length];
+        }
+      }
+
+      render.drawFrame(desktopCtx, roamFrame, roamX, roamY, scale, roamFacingLeft, 1);
+      syncHitbox(roamX, roamY, scale, true);
+      return;
+    }
 
     var holds = route.holds;
     var flipX = route.side === 'left';
@@ -356,6 +468,7 @@
     desktopActive = true;
     currentMode = readPrefMode();
     ensureDesktopLayer();
+    ensureRoaming();
 
     if (climbMod) {
       scheduler = climbMod.createScheduler({
