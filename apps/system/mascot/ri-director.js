@@ -534,6 +534,9 @@
   }
 
   function stepRagdoll(dt) {
+    // Speed up ground bounce & recovery animation by 140% once Ri hits the ground
+    var isOnGround = ragdollState && (ragdollState.mode === 'recover' || (ragdollState.mode === 'fall' && ragdollState.bounces > 0));
+    var rdt = isOnGround ? dt * 1.4 : dt;
     var scale = render.getScale();
     var sw = sprites.WIDTH * scale;
     var sh = sprites.HEIGHT * scale;
@@ -550,9 +553,9 @@
       ragdollState.lastX = ragdollState.x;
       ragdollState.lastY = ragdollState.y;
     } else if (ragdollState.mode === 'fall') {
-      ragdollState.vy += 1500 * dt; // gravity
-      ragdollState.x += ragdollState.vx * dt;
-      ragdollState.y += ragdollState.vy * dt;
+      ragdollState.vy += 1500 * rdt; // gravity
+      ragdollState.x += ragdollState.vx * rdt;
+      ragdollState.y += ragdollState.vy * rdt;
       if (ragdollState.x < 8) {
         ragdollState.x = 8;
         ragdollState.vx = Math.abs(ragdollState.vx) * 0.6;
@@ -584,20 +587,20 @@
         }
       }
     } else if (ragdollState.mode === 'recover') {
-      // Slowly wobble/settle up from the ground before standing and walking
-      ragdollState.recoverTimer -= dt;
-      ragdollState.bodyA += (0 - ragdollState.bodyA) * Math.min(1, dt * 2.4);
-      ragdollState.bodyV *= Math.max(0, 1 - dt * 5);
+      // Slowly wobble/settle up from the ground (140% sped up via rdt)
+      ragdollState.recoverTimer -= rdt;
+      ragdollState.bodyA += (0 - ragdollState.bodyA) * Math.min(1, rdt * 2.4);
+      ragdollState.bodyV *= Math.max(0, 1 - rdt * 5);
       for (var ri = 0; ri < ragdollState.limbs.length; ri++) {
         var rL = ragdollState.limbs[ri];
         var restA = ri < 2 ? (ri === 0 ? -0.25 : 0.25) : 0;
-        rL.a += (restA - rL.a) * Math.min(1, dt * 2.8);
-        rL.v *= Math.max(0, 1 - dt * 5);
+        rL.a += (restA - rL.a) * Math.min(1, rdt * 2.8);
+        rL.v *= Math.max(0, 1 - rdt * 5);
       }
       if (ragdollState.recoverTimer <= 0) {
         roamX = ragdollState.x;
         roamY = floorY;
-        roamPauseTimer = 1.2;
+        roamPauseTimer = 0.85;
         roamAnim = 'shake';
         ragdollState = null;
         return;
@@ -607,8 +610,8 @@
     if (ragdollState.mode !== 'recover') {
       // Drive torso pendulum from horizontal acceleration/velocity
       var bodyTorque = -ragdollState.bodyA * 20 - ragdollState.bodyV * 4.2 + (ragdollState.vx * -0.008);
-      ragdollState.bodyV += bodyTorque * dt;
-      ragdollState.bodyA = Math.max(-1.35, Math.min(1.35, ragdollState.bodyA + ragdollState.bodyV * dt));
+      ragdollState.bodyV += bodyTorque * rdt;
+      ragdollState.bodyA = Math.max(-1.35, Math.min(1.35, ragdollState.bodyA + ragdollState.bodyV * rdt));
 
       // Flail all 4 limbs wildly under velocity + spring-damping + chaotic wiggle
       var speedMag = Math.hypot(ragdollState.vx, ragdollState.vy);
@@ -618,8 +621,8 @@
         var target = L.bias + wobble - (ragdollState.vx * 0.0018);
         var k = i < 2 ? 22 : 18;
         var damp = i < 2 ? 2.6 : 3.2;
-        L.v += ((target - L.a) * k - L.v * damp - ragdollState.bodyV * 1.4) * dt;
-        L.a = Math.max(-2.6, Math.min(2.6, L.a + L.v * dt));
+        L.v += ((target - L.a) * k - L.v * damp - ragdollState.bodyV * 1.4) * rdt;
+        L.a = Math.max(-2.6, Math.min(2.6, L.a + L.v * rdt));
       }
     }
 
