@@ -156,38 +156,25 @@
   }
 
   /**
-   * Draw a subtle animated hexagon halo & pulsing vertices around Ri's head,
-   * echoing the geometric hexagon animation on the site.
+   * Subtle traveling pixel sparkles around the filled hexagon head
+   * (no hollow stroked outline — the pixel head itself is the filled hexagon).
    */
   function drawHexAura(ctx, x, y, scale, phase) {
     if (!ctx || !sprites) return;
     var s = Math.max(1, Math.round(scale || getScale()));
     var cx = Math.round(x + (sprites.WIDTH * s) / 2);
     var cy = Math.round(y + 6.5 * s);
-    var pulse = 1 + 0.08 * Math.sin(phase * 3.2);
-    var rad = 9.5 * s * pulse;
+    var rad = 10.5 * s + Math.sin(phase * 3.0) * (s * 0.5);
 
     ctx.save();
-    ctx.strokeStyle = 'rgba(138, 92, 196, ' + (0.28 + 0.16 * Math.sin(phase * 2.4)).toFixed(2) + ')';
-    ctx.lineWidth = Math.max(1, Math.floor(s * 0.5));
-    ctx.beginPath();
-    for (var i = 0; i < 6; i++) {
-      var ang = (Math.PI / 3) * i + Math.sin(phase * 0.8) * 0.06;
-      var px = cx + Math.cos(ang) * rad;
-      var py = cy + Math.sin(ang) * rad;
-      if (i === 0) ctx.moveTo(px, py);
-      else ctx.lineTo(px, py);
-    }
-    ctx.closePath();
-    ctx.stroke();
-
-    // Glowing corner pixels traveling around the hexagon
-    var activeV = Math.floor((phase * 2.5) % 6);
+    var activeV = Math.floor((phase * 2.8) % 6);
     for (var v = 0; v < 6; v++) {
-      var va = (Math.PI / 3) * v + Math.sin(phase * 0.8) * 0.06;
+      var va = (Math.PI / 3) * v;
       var vx = Math.round(cx + Math.cos(va) * rad);
       var vy = Math.round(cy + Math.sin(va) * rad);
-      ctx.fillStyle = (v === activeV) ? 'rgba(210, 180, 255, 0.9)' : 'rgba(138, 92, 196, 0.55)';
+      ctx.fillStyle = (v === activeV)
+        ? 'rgba(210, 180, 255, 0.9)'
+        : 'rgba(138, 92, 196, 0.45)';
       var dot = (v === activeV) ? s : Math.max(1, Math.floor(s * 0.7));
       ctx.fillRect(vx - Math.floor(dot / 2), vy - Math.floor(dot / 2), dot, dot);
     }
