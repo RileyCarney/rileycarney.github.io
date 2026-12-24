@@ -32,8 +32,13 @@
   background: transparent;
   border: 0;
   padding: 0;
-  cursor: pointer;
+  cursor: grab;
   pointer-events: auto;
+  touch-action: none;
+}
+
+.ri-hitbox.is-dragging {
+  cursor: grabbing;
 }
 
 .ri-hitbox[hidden] {
