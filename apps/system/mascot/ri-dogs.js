@@ -367,7 +367,8 @@
 
   function getDogScale(dog, baseScale) {
     var s = Math.max(1, Math.round(baseScale || 3));
-    return s * (SIZE_MULT[dog.id] || 1);
+    var frac = typeof dog.scaleFrac === 'number' ? dog.scaleFrac : 1;
+    return s * (SIZE_MULT[dog.id] || 1) * frac;
   }
 
   function makeDog(id, preferredSide, offsetDist, speed, firstCooldown) {
@@ -387,6 +388,8 @@
       zoomieDir: preferredSide,
       animPhase: Math.random() * 6,
       hopY: 0,
+      scaleFrac: 1,
+      drop: null,
       initialized: false
     };
   }
@@ -410,6 +413,32 @@
     return riFloorY + (riH - HEIGHT * dogScale);
   }
 
+  function startEntryDrop(state, drops, baseScale) {
+    if (!state || !state.dogs || !Array.isArray(drops)) return;
+    var startFrac = 1 / Math.max(1, Math.round(baseScale || 3));
+    for (var i = 0; i < state.dogs.length; i++) {
+      var dog = state.dogs[i];
+      var match = null;
+      for (var j = 0; j < drops.length; j++) {
+        if (drops[j] && drops[j].id === dog.id) { match = drops[j]; break; }
+      }
+      if (!match) continue;
+      dog.x = Number(match.x) || 0;
+      dog.y = Number(match.y) || 0;
+      dog.facingLeft = Boolean(match.facingLeft);
+      dog.hopY = 0;
+      dog.scaleFrac = startFrac;
+      dog.action = 'zoomie';
+      dog.drop = {
+        vx: dog.id === 'black' ? -40 : 40,
+        vy: -135 - i * 25,
+        bounces: 0,
+        elapsed: 0
+      };
+      dog.initialized = true;
+    }
+  }
+
   function step(state, ri, dt, opts) {
     if (!state || !state.dogs || !ri) return;
     var o = opts || {};
@@ -431,6 +460,39 @@
         dog.y = baseDogY;
         dog.facingLeft = dog.x > riCenterX;
         dog.initialized = true;
+      }
+
+      if (dog.drop) {
+        // Jump down from the Sign In window and grow smoothly from mini to full size
+        dog.drop.elapsed += dt;
+        var growT = Math.min(1, dog.drop.elapsed / 0.85);
+        var minFrac = 1 / baseScale;
+        dog.scaleFrac = minFrac + (1 - minFrac) * (1 - Math.pow(1 - growT, 2));
+        dogScale = getDogScale(dog, baseScale);
+        dogW = WIDTH * dogScale;
+        baseDogY = getDogY(ri.floorY || 0, baseScale, dogScale, 32);
+
+        dog.drop.vy += 1200 * dt;
+        dog.x = Math.max(8, Math.min(vw - dogW - 8, dog.x + dog.drop.vx * dt));
+        dog.y += dog.drop.vy * dt;
+        if (dog.y >= baseDogY) {
+          dog.y = baseDogY;
+          if (dog.drop.bounces < 1 && Math.abs(dog.drop.vy) > 120) {
+            dog.drop.bounces += 1;
+            dog.drop.vy = -Math.abs(dog.drop.vy) * 0.32;
+            dog.drop.vx *= 0.5;
+          } else {
+            dog.drop.vy = 0;
+            dog.drop.vx = 0;
+          }
+        }
+        dog.hopY = 0;
+        if (growT >= 1 && dog.y >= baseDogY && dog.drop.vy === 0) {
+          dog.scaleFrac = 1;
+          dog.drop = null;
+          dog.action = 'follow';
+        }
+        continue;
       }
 
       dog.y = baseDogY;
@@ -690,6 +752,7 @@
     SPRITES: SPRITES,
     createState: createState,
     createLoginState: createLoginState,
+    startEntryDrop: startEntryDrop,
     step: step,
     stepLogin: stepLogin,
     draw: draw

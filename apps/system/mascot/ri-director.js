@@ -112,6 +112,7 @@
   var loginDogsCanvas = null;
   var loginDogsCtx = null;
   var loginDogsState = null;
+  var pendingDogsDrop = null;
   var loginBubble = null;
   var pendingEntryDrop = null;
   var loginAnim = 'peek';
@@ -1206,6 +1207,10 @@
     if (pendingEntryDrop && currentMode !== 'off' && render && !render.prefersReducedMotion()) {
       var drop = pendingEntryDrop;
       pendingEntryDrop = null;
+      if (pendingDogsDrop && dogsMod && dogsState && typeof dogsMod.startEntryDrop === 'function') {
+        dogsMod.startEntryDrop(dogsState, pendingDogsDrop, render.getScale());
+      }
+      pendingDogsDrop = null;
       roamInitialized = true;
       roamX = drop.x;
       roamY = getFloorY();
@@ -1215,6 +1220,7 @@
       render.startLoop(stepDesktop);
     } else {
       pendingEntryDrop = null;
+      pendingDogsDrop = null;
       ensureRoaming();
     }
 
@@ -1503,6 +1509,19 @@
     loginCanvas = null;
     loginCtx = null;
     if (loginDogsCanvas) {
+      try {
+        var dr = loginDogsCanvas.getBoundingClientRect();
+        if (dr.width > 0 && dr.height > 0 && loginDogsState && loginDogsState.dogs) {
+          pendingDogsDrop = loginDogsState.dogs.map(function (d) {
+            return {
+              id: d.id,
+              x: dr.left + d.x,
+              y: dr.top + d.y + (d.hopY || 0),
+              facingLeft: Boolean(d.facingLeft)
+            };
+          });
+        }
+      } catch (_e) { /* ignore */ }
       loginDogsCanvas.remove();
       loginDogsCanvas = null;
       loginDogsCtx = null;

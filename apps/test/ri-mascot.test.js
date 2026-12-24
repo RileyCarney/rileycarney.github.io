@@ -301,4 +301,19 @@ test('Ri dogs: sprites match dimensions/palette, follow Ri, interact, and bark w
     }
   }
   assert.ok(dirs.has(1) && dirs.has(-1), 'login dogs should reverse direction across the strip');
+
+  // Entry drop from login window starts mini and grows smoothly to full size on landing
+  const dropState = RiDogs.createState();
+  RiDogs.startEntryDrop(dropState, [
+    { id: 'black', x: 300, y: 180, facingLeft: false },
+    { id: 'golden', x: 360, y: 180, facingLeft: true }
+  ], 3);
+  assert.ok(dropState.dogs[0].scaleFrac < 0.5 && dropState.dogs[1].scaleFrac < 0.5);
+  for (let i = 0; i < 40; i++) {
+    RiDogs.step(dropState, { x: 400, y: 500, floorY: 500, sw: 72, vw: 1024, scale: 3, isClimbing: false }, 0.05);
+  }
+  for (const d of dropState.dogs) {
+    assert.equal(d.drop, null, `${d.id} should finish entry drop`);
+    assert.equal(d.scaleFrac, 1, `${d.id} should reach full size`);
+  }
 });
