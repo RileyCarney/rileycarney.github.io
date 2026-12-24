@@ -132,7 +132,7 @@
       '....okkkkklkyklkkkko....',
       '...okkkkkkklykkkkkkko...',
       '..okkkkksstymtsskkkko...',
-      '..okkkkssoossoosskkkko..',
+      '..okkkksoooossooooskko..',
       '..okkks' + eyeA + 'skko..'.replace('skko..', 'kko..'),
       '..okkks' + eyeB + 'skko..'.replace('skko..', 'kko..'),
       '..okkksssps' + m + 'pssskkko..'.replace('ssps', 'sps'),
@@ -146,19 +146,19 @@
     return buildOrbFrame(rows, thrusterRow || '..........' + g + g + g + g + '..........');
   }
 
-  // 12-char almond eye bands with soft kajal wings & bright white glints
-  var EYE_OPEN_A   = 'owwoosowwoos';
-  var EYE_OPEN_B   = 'sooossssooos';
+  // 12-char flat, symmetric horizontal eye bands with bright white glints
+  var EYE_OPEN_A   = 'sowwossowwos';
+  var EYE_OPEN_B   = 'soooossoooos';
   var EYE_BLINK_A  = 'ssssssssssss';
-  var EYE_BLINK_B  = 'oooossssoooo';
-  var EYE_HAPPY_A  = 'sooosssoooos';
+  var EYE_BLINK_B  = 'soooossoooos';
+  var EYE_HAPPY_A  = 'soooossoooos';
   var EYE_HAPPY_B  = 'ssssssssssss';
-  var EYE_UP_A     = 'owwoosowwoos';
-  var EYE_UP_B     = 'swwssssswwss';
-  var EYE_SURP_A   = 'oowwoooowwoo';
-  var EYE_SURP_B   = 'oowwoooowwoo';
-  var EYE_TILT_A   = 'owwoossssoos';
-  var EYE_TILT_B   = 'sooossssssss';
+  var EYE_UP_A     = 'sowwossowwos';
+  var EYE_UP_B     = 'sowwossowwos';
+  var EYE_SURP_A   = 'sowwossowwos';
+  var EYE_SURP_B   = 'sowwossowwos';
+  var EYE_TILT_A   = 'sowwossowwos';
+  var EYE_TILT_B   = 'soooossoooos';
 
   var ORB_IDLE_A = makeOrb(EYE_OPEN_A, EYE_OPEN_B, 'qq', 'y', '..........bbbb..........');
   var ORB_IDLE_B = makeOrb(EYE_OPEN_A, EYE_OPEN_B, 'qq', 'b', '..........yyyy..........');
