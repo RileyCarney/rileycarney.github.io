@@ -390,6 +390,7 @@
       hopY: 0,
       scaleFrac: 1,
       drop: null,
+      roamTargetX: null,
       initialized: false
     };
   }
@@ -437,6 +438,17 @@
       };
       dog.initialized = true;
     }
+  }
+
+  function pickFloorTarget(dog, riCenterX, dogW, vw, rng) {
+    var minX = 8;
+    var maxX = Math.max(minX, vw - dogW - 8);
+    // ~60% explore freely across the desktop floor; ~40% swing by Ri to hang out
+    if (rng() < 0.6) {
+      return Math.round(minX + rng() * (maxX - minX));
+    }
+    var nearRi = riCenterX + dog.preferredSide * (dog.offsetDist + rng() * 34) - dogW / 2;
+    return Math.max(minX, Math.min(maxX, Math.round(nearRi)));
   }
 
   function step(state, ri, dt, opts) {
@@ -531,22 +543,24 @@
         dog.action = 'follow';
       }
 
-      var targetX = Math.max(
-        8,
-        Math.min(vw - dogW - 8, riCenterX + dog.preferredSide * dog.offsetDist - dogW / 2)
-      );
+      if (dog.roamTargetX === null) {
+        dog.roamTargetX = pickFloorTarget(dog, riCenterX, dogW, vw, rng);
+      }
+      var targetX = Math.max(8, Math.min(vw - dogW - 8, dog.roamTargetX));
       var dx = targetX - dog.x;
 
       if (dog.action !== 'follow') {
         dog.actionTimer -= dt;
+        var nearRi = Math.abs((dog.x + dogW / 2) - riCenterX) < 120;
         if (dog.action === 'hop') {
           dog.hopY = Math.abs(Math.sin(dog.animPhase * 14)) * -10;
-          dog.facingLeft = (dog.x + dogW / 2) > riCenterX;
+          if (nearRi) dog.facingLeft = (dog.x + dogW / 2) > riCenterX;
         } else if (dog.action === 'bark') {
           dog.hopY = dog.barkTimer > 0.3 ? Math.abs(Math.sin(dog.animPhase * 14)) * -5 : 0;
-          dog.facingLeft = (dog.x + dogW / 2) > riCenterX;
+          if (nearRi) dog.facingLeft = (dog.x + dogW / 2) > riCenterX;
         } else if (dog.action === 'zoomie') {
-          var zTarget = Math.max(8, Math.min(vw - dogW - 8, riCenterX + dog.zoomieDir * 88 - dogW / 2));
+          var zAnchor = nearRi ? riCenterX : (dog.x + dogW / 2);
+          var zTarget = Math.max(8, Math.min(vw - dogW - 8, zAnchor + dog.zoomieDir * 120 - dogW / 2));
           var zDx = zTarget - dog.x;
           var zSpeed = dog.baseSpeed * 1.9;
           if (Math.abs(zDx) <= zSpeed * dt + 2) {
@@ -558,19 +572,20 @@
           dog.hopY = Math.abs(Math.sin(dog.animPhase * 14)) * -3;
         } else {
           dog.hopY = 0;
-          dog.facingLeft = (dog.x + dogW / 2) > riCenterX;
+          if (nearRi) dog.facingLeft = (dog.x + dogW / 2) > riCenterX;
         }
 
-        if (dog.actionTimer <= 0 || Math.abs(dx) > 170) {
+        if (dog.actionTimer <= 0) {
           dog.action = 'follow';
           dog.hopY = 0;
-          dog.cooldown = 3.5 + rng() * 5.5;
+          dog.roamTargetX = pickFloorTarget(dog, riCenterX, dogW, vw, rng);
+          dog.cooldown = 1.6 + rng() * 3.4;
         }
         continue;
       }
 
-      // Following Ri along the floor
-      var moveSpeed = Math.abs(dx) > 130 ? dog.baseSpeed * 1.45 : dog.baseSpeed;
+      // Trot toward current independent target (either exploring or visiting Ri)
+      var moveSpeed = Math.abs(dx) > 180 ? dog.baseSpeed * 1.45 : dog.baseSpeed;
       if (Math.abs(dx) > moveSpeed * dt + 2) {
         dog.x += (dx > 0 ? 1 : -1) * moveSpeed * dt;
         dog.facingLeft = dx < 0;
@@ -578,25 +593,30 @@
       } else {
         dog.x = targetX;
         dog.hopY = 0;
-        dog.facingLeft = (dog.x + dogW / 2) > riCenterX;
         dog.cooldown -= dt;
         if (dog.cooldown <= 0) {
           // Randomly swap preferred side every so often
-          if (rng() < 0.25) dog.preferredSide = -dog.preferredSide;
-          var pick = INTERACTIONS[Math.floor(rng() * INTERACTIONS.length)];
-          dog.action = pick;
-          if (pick === 'hop') {
-            dog.actionTimer = 1.0 + rng() * 0.6;
-          } else if (pick === 'bark') {
-            dog.actionTimer = 0.9 + rng() * 0.5;
-            triggerBark(dog, 0.72);
-          } else if (pick === 'sniff') {
-            dog.actionTimer = 1.4 + rng() * 1.0;
-          } else if (pick === 'sit') {
-            dog.actionTimer = 2.4 + rng() * 2.2;
+          if (rng() < 0.35) dog.preferredSide = -dog.preferredSide;
+          // Either immediately dash off somewhere else or do an idle interaction
+          if (rng() < 0.35) {
+            dog.roamTargetX = pickFloorTarget(dog, riCenterX, dogW, vw, rng);
+            dog.cooldown = 1.5 + rng() * 3.0;
           } else {
-            dog.actionTimer = 1.8 + rng() * 0.8;
-            dog.zoomieDir = -dog.preferredSide;
+            var pick = INTERACTIONS[Math.floor(rng() * INTERACTIONS.length)];
+            dog.action = pick;
+            if (pick === 'hop') {
+              dog.actionTimer = 1.0 + rng() * 0.6;
+            } else if (pick === 'bark') {
+              dog.actionTimer = 0.9 + rng() * 0.5;
+              triggerBark(dog, 0.72);
+            } else if (pick === 'sniff') {
+              dog.actionTimer = 1.4 + rng() * 1.0;
+            } else if (pick === 'sit') {
+              dog.actionTimer = 2.0 + rng() * 2.0;
+            } else {
+              dog.actionTimer = 1.8 + rng() * 1.0;
+              dog.zoomieDir = -dog.preferredSide;
+            }
           }
         }
       }
