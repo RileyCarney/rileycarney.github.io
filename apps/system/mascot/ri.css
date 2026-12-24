@@ -154,6 +154,22 @@ body.ri-dragging-mascot * {
   gap: 3px;
 }
 
+.ri-menu-top-row {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+}
+
+.ri-menu-climb {
+  flex: 1 1 auto;
+}
+
+.ri-menu-top-row .ri-helper-close {
+  flex: 0 0 auto;
+  height: auto;
+  min-width: 26px;
+}
+
 .ri-menu-item {
   width: 100%;
   text-align: left;
