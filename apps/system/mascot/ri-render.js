@@ -304,28 +304,44 @@
   }
 
   /**
-   * Subtle traveling pixel sparkles around the filled hexagon head
-   * (no hollow stroked outline — the pixel head itself is the filled hexagon).
+   * Draw an animated hexagon outline hugging the filled flat-top hexagon head
+   * so the head smoothly morphs/pulses between filled pixel-art and a crisp
+   * geometric hexagon outline matching the site's aesthetic.
    */
   function drawHexAura(ctx, x, y, scale, phase) {
     if (!ctx || !sprites) return;
     var s = Math.max(1, Math.round(scale || getScale()));
     var cx = Math.round(x + (sprites.WIDTH * s) / 2);
     var cy = Math.round(y + 6.5 * s);
-    var rad = 10.5 * s + Math.sin(phase * 3.0) * (s * 0.5);
+    // Smooth morph wave (0 = hugging pixel head, 1 = crisp geometric hexagon outline)
+    var morph = 0.5 + 0.5 * Math.sin(phase * 1.8);
+    var rad = 9.0 * s + morph * (s * 0.8);
 
     ctx.save();
-    var activeV = Math.floor((phase * 2.8) % 6);
-    for (var v = 0; v < 6; v++) {
-      var va = (Math.PI / 3) * v;
-      var vx = Math.round(cx + Math.cos(va) * rad);
-      var vy = Math.round(cy + Math.sin(va) * rad);
-      ctx.fillStyle = (v === activeV)
-        ? 'rgba(210, 180, 255, 0.9)'
-        : 'rgba(138, 92, 196, 0.45)';
-      var dot = (v === activeV) ? s : Math.max(1, Math.floor(s * 0.7));
-      ctx.fillRect(vx - Math.floor(dot / 2), vy - Math.floor(dot / 2), dot, dot);
+    // Flat-top hexagon vertices
+    ctx.beginPath();
+    for (var i = 0; i < 6; i++) {
+      var ang = (Math.PI / 3) * i;
+      var px = cx + Math.cos(ang) * rad;
+      var py = cy + Math.sin(ang) * rad;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
     }
+    ctx.closePath();
+
+    // Subtle purple fill tint as it morphs into the outline
+    ctx.fillStyle = 'rgba(107, 63, 160, ' + (0.08 + morph * 0.22).toFixed(2) + ')';
+    ctx.fill();
+
+    // Crisp outer hexagon border matching the site's hexagon outline
+    ctx.strokeStyle = 'rgba(168, 130, 224, ' + (0.45 + morph * 0.5).toFixed(2) + ')';
+    ctx.lineWidth = Math.max(1.5, s * 0.65);
+    ctx.stroke();
+
+    // Inner deep outline for contrast on purple backgrounds
+    ctx.strokeStyle = 'rgba(42, 23, 69, ' + (0.35 + morph * 0.35).toFixed(2) + ')';
+    ctx.lineWidth = 1;
+    ctx.stroke();
     ctx.restore();
   }
 
