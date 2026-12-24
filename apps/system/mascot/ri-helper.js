@@ -10,7 +10,6 @@
   'use strict';
 
   var panel = null;
-  var confirmCloseRow = null;
   var modeSelect = null;
   var riCanvas = null;
   var riCtx = null;
@@ -148,32 +147,17 @@
       if (root.RCRiDirector) root.RCRiDirector.triggerClimbNow();
     }));
 
+    list.appendChild(makeMenuBtn('Sing karaoke', function () {
+      close();
+      if (root.RCRiDirector && typeof root.RCRiDirector.startKaraoke === 'function') {
+        root.RCRiDirector.startKaraoke();
+      }
+    }));
+
     list.appendChild(makeMenuBtn('Tidy windows', function () {
       if (root.RCRiBridge) root.RCRiBridge.tileWindows();
       close();
     }));
-
-    list.appendChild(makeMenuBtn('Manager', function () {
-      if (root.RCRiBridge) root.RCRiBridge.openManager();
-      close();
-    }));
-
-    var closeAllBtn = makeMenuBtn('Close all windows', function () {
-      confirmCloseRow.hidden = !confirmCloseRow.hidden;
-    });
-    confirmCloseRow = document.createElement('div');
-    confirmCloseRow.className = 'ri-menu-confirm';
-    confirmCloseRow.hidden = true;
-    confirmCloseRow.appendChild(makeMenuBtn('Confirm close all', function () {
-      if (root.RCRiBridge) root.RCRiBridge.closeAllApps();
-      confirmCloseRow.hidden = true;
-      close();
-    }, 'is-danger'));
-    confirmCloseRow.appendChild(makeMenuBtn('Cancel', function () {
-      confirmCloseRow.hidden = true;
-    }));
-    list.appendChild(closeAllBtn);
-    list.appendChild(confirmCloseRow);
 
     var settings = document.createElement('div');
     settings.className = 'ri-helper-settings';
@@ -232,7 +216,6 @@
     if (modeSelect && root.RCRiDirector) {
       modeSelect.value = root.RCRiDirector.getShowMode();
     }
-    confirmCloseRow.hidden = true;
     panel.hidden = false;
     if (anchorEl) {
       positionNearTrigger(anchorEl);
