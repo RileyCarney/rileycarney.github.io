@@ -55,6 +55,10 @@
   var roamFacingLeft = false;
   var roamInitialized = false;
 
+  // Ragdoll drag & toss physics state
+  var ragdollState = null; // { mode: 'drag'|'fall', x, y, vx, vy, pointerId, grabOffX, grabOffY, bodyA, bodyV, limbs: [...] }
+  var suppressNextHitboxClick = false;
+
   // Login cameo state
   var loginCanvas = null;
   var loginCtx = null;
@@ -147,21 +151,31 @@
     hitbox.className = 'ri-hitbox';
     hitbox.type = 'button';
     hitbox.hidden = true;
-    hitbox.setAttribute('aria-label', 'Open Ri menu');
-    hitbox.title = 'Click for Ri menu (Alt+H)';
+    hitbox.setAttribute('aria-label', 'Open Ri menu or drag Ri');
+    hitbox.title = 'Click for Ri menu • Drag to toss (Alt+H)';
     hitbox.addEventListener('click', function (ev) {
       ev.stopPropagation();
+      if (suppressNextHitboxClick) {
+        suppressNextHitboxClick = false;
+        return;
+      }
       if (root.RCRiHelper && typeof root.RCRiHelper.toggle === 'function') {
         root.RCRiHelper.toggle(hitbox);
       }
     });
+    hitbox.addEventListener('pointerdown', startRagdollPointerDown);
     document.body.appendChild(hitbox);
+
+    root.addEventListener('pointermove', moveRagdollPointer);
+    root.addEventListener('pointerup', endRagdollPointer);
+    root.addEventListener('pointercancel', endRagdollPointer);
 
     // Fallback: catch clicks on Ri even when a transparent desktop wrapper sits above .ri-hitbox
     document.addEventListener('click', function (ev) {
+      if (suppressNextHitboxClick) return;
       if (!hitbox || hitbox.hidden || !ev) return;
       if (ev.target === hitbox) return;
-      if (ev.target && ev.target.closest && ev.target.closest('button, a, input, select, textarea, .retro-win, .retro-win-frame, .desktop-icon, .ri-helper, .ri-taskbar-btn, .retro-taskbar')) {
+      if (ev.target && ev.target.closest && ev.target.closest('button, a, input, select, textarea, .retro-win, .retro-win-frame, .desktop-icon, .ri-helper, .retro-taskbar')) {
         return;
       }
       var r = hitbox.getBoundingClientRect();
@@ -305,6 +319,151 @@
     if (scheduler) scheduler.finishClimb();
   }
 
+  function startRagdollPointerDown(ev) {
+    if (ev.button !== 0 && ev.pointerType === 'mouse') return;
+    if (!hitbox || hitbox.hidden) return;
+    var r = hitbox.getBoundingClientRect();
+    var startX = (climbPhase !== 'idle' && route) ? riX : roamX;
+    var startY = (climbPhase !== 'idle' && route) ? riY : roamY;
+    ragdollState = {
+      mode: 'pending',
+      pointerId: ev.pointerId,
+      downX: ev.clientX,
+      downY: ev.clientY,
+      grabOffX: ev.clientX - r.left,
+      grabOffY: ev.clientY - r.top,
+      x: startX,
+      y: startY,
+      lastX: startX,
+      lastY: startY,
+      vx: 0,
+      vy: 0,
+      bodyA: 0,
+      bodyV: 0,
+      limbs: [
+        { a: -0.9, v: 0, bias: -1.1 }, // left arm
+        { a: 0.9, v: 0, bias: 1.1 },   // right arm
+        { a: -0.35, v: 0, bias: -0.4 },// left leg
+        { a: 0.35, v: 0, bias: 0.4 }   // right leg
+      ]
+    };
+  }
+
+  function moveRagdollPointer(ev) {
+    if (!ragdollState || ev.pointerId !== ragdollState.pointerId) return;
+    if (ragdollState.mode === 'pending') {
+      if (Math.hypot(ev.clientX - ragdollState.downX, ev.clientY - ragdollState.downY) < 6) return;
+      ragdollState.mode = 'drag';
+      suppressNextHitboxClick = true;
+      if (climbPhase !== 'idle') {
+        climbPhase = 'idle';
+        route = null;
+        if (scheduler) scheduler.finishClimb();
+      }
+      if (hitbox) hitbox.classList.add('is-dragging');
+      if (root.RCRiHelper && typeof root.RCRiHelper.close === 'function') {
+        root.RCRiHelper.close();
+      }
+      if (render) render.startLoop(stepDesktop);
+    }
+    if (ragdollState.mode !== 'drag') return;
+    var scale = render ? render.getScale() : 3;
+    var sw = sprites.WIDTH * scale;
+    var sh = sprites.HEIGHT * scale;
+    var vw = root.innerWidth || 1024;
+    var vh = root.innerHeight || 768;
+    var nx = Math.max(0, Math.min(vw - sw, ev.clientX - ragdollState.grabOffX));
+    var ny = Math.max(0, Math.min(vh - sh - 28, ev.clientY - ragdollState.grabOffY));
+    ragdollState.x = nx;
+    ragdollState.y = ny;
+  }
+
+  function endRagdollPointer(ev) {
+    if (!ragdollState || (ev && ev.pointerId !== ragdollState.pointerId)) return;
+    if (hitbox) hitbox.classList.remove('is-dragging');
+    if (ragdollState.mode === 'pending') {
+      ragdollState = null;
+      return;
+    }
+    if (ragdollState.mode === 'drag') {
+      ragdollState.mode = 'fall';
+      ragdollState.pointerId = null;
+      // Keep velocity from drag for a fun toss!
+      ragdollState.vx = Math.max(-900, Math.min(900, ragdollState.vx * 0.7));
+      ragdollState.vy = Math.max(-600, Math.min(600, ragdollState.vy * 0.5));
+      setTimeout(function () { suppressNextHitboxClick = false; }, 120);
+    }
+  }
+
+  function stepRagdoll(dt) {
+    var scale = render.getScale();
+    var sw = sprites.WIDTH * scale;
+    var sh = sprites.HEIGHT * scale;
+    var vw = root.innerWidth || 1024;
+    var vh = root.innerHeight || 768;
+    var floorY = Math.max(48, vh - sh - 38);
+
+    if (ragdollState.mode === 'drag') {
+      var safeDt = Math.max(0.008, dt);
+      var newVx = (ragdollState.x - ragdollState.lastX) / safeDt;
+      var newVy = (ragdollState.y - ragdollState.lastY) / safeDt;
+      ragdollState.vx = ragdollState.vx * 0.5 + newVx * 0.5;
+      ragdollState.vy = ragdollState.vy * 0.5 + newVy * 0.5;
+      ragdollState.lastX = ragdollState.x;
+      ragdollState.lastY = ragdollState.y;
+    } else if (ragdollState.mode === 'fall') {
+      ragdollState.vy += 1500 * dt; // gravity
+      ragdollState.x += ragdollState.vx * dt;
+      ragdollState.y += ragdollState.vy * dt;
+      if (ragdollState.x < 8) { ragdollState.x = 8; ragdollState.vx = Math.abs(ragdollState.vx) * 0.45; }
+      if (ragdollState.x > vw - sw - 8) { ragdollState.x = vw - sw - 8; ragdollState.vx = -Math.abs(ragdollState.vx) * 0.45; }
+      if (ragdollState.y >= floorY) {
+        ragdollState.y = floorY;
+        ragdollState.vy = -Math.abs(ragdollState.vy) * 0.35;
+        ragdollState.vx *= 0.7;
+        if (Math.abs(ragdollState.vy) < 45 && Math.abs(ragdollState.vx) < 35) {
+          // Landed! Return to roaming cleanly.
+          roamX = ragdollState.x;
+          roamY = ragdollState.y;
+          roamPauseTimer = 1.2;
+          roamAnim = 'shake';
+          ragdollState = null;
+          return;
+        }
+      }
+    }
+
+    // Drive torso pendulum from horizontal acceleration/velocity
+    var bodyTorque = -ragdollState.bodyA * 20 - ragdollState.bodyV * 4.2 + (ragdollState.vx * -0.008);
+    ragdollState.bodyV += bodyTorque * dt;
+    ragdollState.bodyA = Math.max(-1.35, Math.min(1.35, ragdollState.bodyA + ragdollState.bodyV * dt));
+
+    // Flail all 4 limbs wildly under velocity + spring-damping + chaotic wiggle
+    var speedMag = Math.hypot(ragdollState.vx, ragdollState.vy);
+    for (var i = 0; i < ragdollState.limbs.length; i++) {
+      var L = ragdollState.limbs[i];
+      var wobble = Math.sin(auraPhase * (11 + i * 2.7)) * (0.6 + Math.min(1.4, speedMag * 0.003));
+      var target = L.bias + wobble - (ragdollState.vx * 0.0018);
+      var k = i < 2 ? 22 : 18;
+      var damp = i < 2 ? 2.6 : 3.2;
+      L.v += ((target - L.a) * k - L.v * damp - ragdollState.bodyV * 1.4) * dt;
+      L.a = Math.max(-2.6, Math.min(2.6, L.a + L.v * dt));
+    }
+
+    if (render.drawRagdoll) {
+      render.drawRagdoll(desktopCtx, ragdollState.x, ragdollState.y, scale, {
+        bodyAngle: ragdollState.bodyA,
+        lArmAngle: ragdollState.limbs[0].a,
+        rArmAngle: ragdollState.limbs[1].a,
+        lLegAngle: ragdollState.limbs[2].a,
+        rLegAngle: ragdollState.limbs[3].a
+      });
+    } else {
+      render.drawFrame(desktopCtx, sprites.ANIMATIONS.slip[0], ragdollState.x, ragdollState.y, scale, false, 1);
+    }
+    syncHitbox(ragdollState.x, ragdollState.y, scale, true);
+  }
+
   function stepDesktop(dt) {
     if (!desktopCtx || !sprites || !render) return;
     clearDesktopCanvas();
@@ -317,6 +476,11 @@
     if (frameTimer >= 0.14) {
       frameTimer = 0;
       frameIdx = (frameIdx + 1) % 60;
+    }
+
+    if (ragdollState && (ragdollState.mode === 'drag' || ragdollState.mode === 'fall')) {
+      stepRagdoll(dt);
+      return;
     }
 
     if (pointState) {

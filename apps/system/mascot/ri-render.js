@@ -85,6 +85,93 @@
     ctx.restore();
   }
 
+  /**
+   * Draw an articulated pixel ragdoll version of Ri while dragged/tossed.
+   * Each limb swings independently around its shoulder/hip joint using the
+   * caller's pendulum angles (head/torso, left/right arm, left/right leg).
+   */
+  function drawRagdoll(ctx, x, y, scale, pose) {
+    if (!ctx || !sprites) return;
+    var s = Math.max(2, Math.round(scale || getScale()));
+    var p = pose || {};
+    var bodyAngle = Number(p.bodyAngle) || 0;
+    var lArmA = Number(p.lArmAngle) || 0;
+    var rArmA = Number(p.rArmAngle) || 0;
+    var lLegA = Number(p.lLegAngle) || 0;
+    var rLegA = Number(p.rLegAngle) || 0;
+
+    function drawLimb(jx, jy, angle, len, width, sleeveColor, tipColor) {
+      ctx.save();
+      ctx.translate(jx, jy);
+      ctx.rotate(angle);
+      ctx.fillStyle = sleeveColor;
+      ctx.fillRect(-Math.round((width * s) / 2), 0, width * s, len * s);
+      // Tip (white glove or shoe)
+      ctx.fillStyle = tipColor;
+      ctx.fillRect(-Math.round((width * s) / 2), (len - 2) * s, width * s, 2 * s);
+      ctx.restore();
+    }
+
+    // Grab point is roughly upper torso / neck center
+    var cx = Math.round(x + (sprites.WIDTH * s) / 2);
+    var neckY = Math.round(y + 11 * s);
+
+    // Subtle ground/wall shadow behind ragdoll
+    ctx.save();
+    ctx.translate(cx + 8, neckY + 12);
+    ctx.rotate(bodyAngle * 0.9);
+    ctx.fillStyle = 'rgba(18, 12, 30, 0.22)';
+    ctx.fillRect(-6 * s, -9 * s, 12 * s, 22 * s);
+    ctx.restore();
+
+    ctx.save();
+    ctx.translate(cx, neckY);
+    ctx.rotate(bodyAngle);
+
+    // Legs (attached at hip y = 10*s)
+    drawLimb(-3 * s, 10 * s, lLegA, 9, 3, '#15151c', '#0e0e14');
+    drawLimb(3 * s, 10 * s, rLegA, 9, 3, '#15151c', '#0e0e14');
+
+    // Arms (attached at shoulders y = 2*s)
+    drawLimb(-5 * s, 2 * s, lArmA, 9, 3, '#15151c', '#f4f4f8');
+    drawLimb(5 * s, 2 * s, rArmA, 9, 3, '#15151c', '#f4f4f8');
+
+    // Tuxedo torso
+    ctx.fillStyle = '#15151c';
+    ctx.fillRect(-5 * s, 1 * s, 10 * s, 10 * s);
+    // Lapel highlight
+    ctx.fillStyle = '#343444';
+    ctx.fillRect(-3 * s, 1 * s, 6 * s, 3 * s);
+    // White shirt V
+    ctx.fillStyle = '#f4f4f8';
+    ctx.fillRect(-2 * s, 1 * s, 4 * s, 4 * s);
+    ctx.fillRect(-1 * s, 5 * s, 2 * s, 2 * s);
+    // Red bowtie
+    ctx.fillStyle = '#c0392b';
+    ctx.fillRect(-2 * s, 1 * s, 4 * s, 2 * s);
+    ctx.fillStyle = '#922b21';
+    ctx.fillRect(-1 * s, 2 * s, 2 * s, 1 * s);
+
+    // Filled flat-top purple hexagon head (using HEAD_SURPRISED)
+    var headRows = sprites.ANIMATIONS.slip && sprites.ANIMATIONS.slip[0]
+      ? sprites.ANIMATIONS.slip[0].slice(0, 12)
+      : sprites.ANIMATIONS.idle[0].slice(0, 12);
+    var pal = sprites.PALETTE;
+    var hx = -Math.round((sprites.WIDTH * s) / 2);
+    var hy = -11 * s;
+    for (var hr = 0; hr < headRows.length; hr++) {
+      var line = headRows[hr];
+      for (var hc = 0; hc < line.length; hc++) {
+        var col = pal[line.charAt(hc)];
+        if (!col) continue;
+        ctx.fillStyle = col;
+        ctx.fillRect(hx + hc * s, hy + hr * s, s, s);
+      }
+    }
+
+    ctx.restore();
+  }
+
   function drawFrame(ctx, frameRows, x, y, scale, flipX, alpha) {
     if (!ctx || !frameRows || !sprites) return;
     var palette = sprites.PALETTE;
@@ -300,6 +387,7 @@
     getScale: getScale,
     drawFrame: drawFrame,
     drawFrame3D: drawFrame3D,
+    drawRagdoll: drawRagdoll,
     drawHold: drawHold,
     drawHexAura: drawHexAura,
     startLoop: startLoop,
