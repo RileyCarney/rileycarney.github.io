@@ -163,28 +163,45 @@
         root.RCRiHelper.toggle(hitbox);
       }
     });
-    hitbox.addEventListener('pointerdown', startRagdollPointerDown);
+    });
     document.body.appendChild(hitbox);
 
     // Fallback: start dragging Ri even when a transparent desktop wrapper sits above .ri-hitbox
+    // Use capture phase so desktop marquee/selection never triggers underneath Ri.
     document.addEventListener('pointerdown', function (ev) {
       if (!hitbox || hitbox.hidden || !ev) return;
-      if (ev.target === hitbox) return;
       if (ev.button !== 0 && ev.pointerType === 'mouse') return;
-      if (ev.target && ev.target.closest && ev.target.closest('button, a, input, select, textarea, .retro-win, .retro-win-frame, .desktop-icon, .ri-helper, .retro-taskbar')) {
+      if (ev.target && ev.target.closest && ev.target.closest('button:not(#ri-hitbox), a, input, select, textarea, .retro-win, .retro-win-frame, .desktop-icon, .ri-helper, .retro-taskbar')) {
         return;
       }
       var r = hitbox.getBoundingClientRect();
       var pad = 10;
       if (ev.clientX >= r.left - pad && ev.clientX <= r.right + pad && ev.clientY >= r.top - pad && ev.clientY <= r.bottom + pad) {
         ev.preventDefault();
+        ev.stopPropagation();
+        if (ev.stopImmediatePropagation) ev.stopImmediatePropagation();
         startRagdollPointerDown(ev);
       }
-    });
+    }, true);
 
-    root.addEventListener('pointermove', moveRagdollPointer);
-    root.addEventListener('pointerup', endRagdollPointer);
-    root.addEventListener('pointercancel', endRagdollPointer);
+    // Block legacy mousedown desktop marquee selection when grabbing Ri
+    document.addEventListener('mousedown', function (ev) {
+      if (!hitbox || hitbox.hidden || !ev || ev.button !== 0) return;
+      if (ev.target && ev.target.closest && ev.target.closest('button:not(#ri-hitbox), a, input, select, textarea, .retro-win, .retro-win-frame, .desktop-icon, .ri-helper, .retro-taskbar')) {
+        return;
+      }
+      var r = hitbox.getBoundingClientRect();
+      var pad = 10;
+      if (ev.clientX >= r.left - pad && ev.clientX <= r.right + pad && ev.clientY >= r.top - pad && ev.clientY <= r.bottom + pad) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        if (ev.stopImmediatePropagation) ev.stopImmediatePropagation();
+      }
+    }, true);
+
+    root.addEventListener('pointermove', moveRagdollPointer, true);
+    root.addEventListener('pointerup', endRagdollPointer, true);
+    root.addEventListener('pointercancel', endRagdollPointer, true);
 
     // Fallback: catch clicks on Ri even when a transparent desktop wrapper sits above .ri-hitbox
     document.addEventListener('click', function (ev) {
@@ -389,6 +406,7 @@
       if (Math.hypot(ev.clientX - ragdollState.downX, ev.clientY - ragdollState.downY) < 6) return;
       ragdollState.mode = 'drag';
       suppressNextHitboxClick = true;
+      document.body.classList.add('ri-dragging-mascot');
       if (climbPhase !== 'idle') {
         climbPhase = 'idle';
         route = null;
@@ -401,6 +419,9 @@
       if (render) render.startLoop(stepDesktop);
     }
     if (ragdollState.mode !== 'drag') return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    if (ev.stopImmediatePropagation) ev.stopImmediatePropagation();
     var scale = render ? render.getScale() : 3;
     var sw = sprites.WIDTH * scale;
     var sh = sprites.HEIGHT * scale;
@@ -414,6 +435,7 @@
 
   function endRagdollPointer(ev) {
     if (!ragdollState || (ev && ev.pointerId !== ragdollState.pointerId)) return;
+    document.body.classList.remove('ri-dragging-mascot');
     if (hitbox) hitbox.classList.remove('is-dragging');
     if (ragdollState.mode === 'pending') {
       ragdollState = null;
