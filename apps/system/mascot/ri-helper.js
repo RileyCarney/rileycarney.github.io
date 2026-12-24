@@ -147,8 +147,8 @@
     list.className = 'ri-menu-list';
 
     list.appendChild(makeMenuBtn('Climb now', function () {
-      if (root.RCRiDirector) root.RCRiDirector.triggerClimbNow();
       close();
+      if (root.RCRiDirector) root.RCRiDirector.triggerClimbNow();
     }));
 
     list.appendChild(makeMenuBtn('Tidy windows', function () {

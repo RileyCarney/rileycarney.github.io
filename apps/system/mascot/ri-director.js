@@ -941,8 +941,13 @@
   }
 
   function triggerClimbNow() {
-    if (!scheduler) return false;
-    return scheduler.triggerNow();
+    if (!desktopActive) return false;
+    if (ragdollState) ragdollState = null;
+    if (climbPhase !== 'idle') {
+      endClimb();
+    }
+    startClimb();
+    return true;
   }
 
   root.RCRiDirector = Object.freeze({
