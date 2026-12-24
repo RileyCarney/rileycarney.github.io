@@ -35,6 +35,7 @@
   var riY = 0;
   var frameTimer = 0;
   var frameIdx = 0;
+  var auraPhase = 0;
 
   // Pointing choreography state
   var pointState = null;
@@ -285,6 +286,7 @@
     var sw = sprites.WIDTH * scale;
     var sh = sprites.HEIGHT * scale;
 
+    auraPhase += dt;
     frameTimer += dt;
     if (frameTimer >= 0.14) {
       frameTimer = 0;
@@ -294,6 +296,7 @@
     if (pointState) {
       pointState.elapsed += dt;
       var pFrame = sprites.ANIMATIONS.point[0];
+      if (render.drawHexAura) render.drawHexAura(desktopCtx, pointState.x, pointState.y, scale, auraPhase);
       render.drawFrame(desktopCtx, pFrame, pointState.x, pointState.y, scale, pointState.flipX, 1);
       syncHitbox(pointState.x, pointState.y, scale, true);
       if (pointState.elapsed >= pointState.duration) {
@@ -358,8 +361,12 @@
         }
       }
 
-      render.drawFrame(desktopCtx, roamFrame, roamX, roamY, scale, roamFacingLeft, 1);
-      syncHitbox(roamX, roamY, scale, true);
+      var bobY = (roamPauseTimer > 0)
+        ? Math.sin(auraPhase * 3.0) * 2.5
+        : Math.abs(Math.sin(auraPhase * 8.0)) * -3.5;
+      if (render.drawHexAura) render.drawHexAura(desktopCtx, roamX, roamY + bobY, scale, auraPhase);
+      render.drawFrame(desktopCtx, roamFrame, roamX, roamY + bobY, scale, roamFacingLeft, 1);
+      syncHitbox(roamX, roamY + bobY, scale, true);
       return;
     }
 
@@ -435,6 +442,7 @@
       }
     }
 
+    if (render.drawHexAura) render.drawHexAura(desktopCtx, riX, riY, scale, auraPhase);
     render.drawFrame(desktopCtx, activeFrame, riX, riY, scale, flipX, 1);
     syncHitbox(riX, riY, scale, true);
   }
@@ -551,6 +559,7 @@
     if (loginAnim === 'idle' && !reduced) {
       frame = (loginFrameIdx % 25 === 0) ? seq[1] : seq[0];
     }
+    if (render.drawHexAura) render.drawHexAura(loginCtx, 0, 0, render.getScale(), auraPhase);
     render.drawFrame(loginCtx, frame, 0, 0, render.getScale(), false, 1);
   }
 
