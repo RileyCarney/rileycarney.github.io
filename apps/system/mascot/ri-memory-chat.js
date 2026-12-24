@@ -32,9 +32,7 @@
     { intent: 'overview', label: 'Daily briefing', sources: null },
     { intent: 'agenda', label: 'My calendar', sources: ['calendar'] },
     { intent: 'tasks', label: 'My tasks', sources: ['todo', 'todo-vault'] },
-    { intent: 'typing', label: 'Typing progress', sources: ['typing', 'typing-vault'] },
     { intent: 'travel', label: 'Travel', sources: ['travel'] },
-    { intent: 'returns', label: 'Returns', sources: ['returns'] },
     { intent: 'usage', label: 'App usage', sources: ['usage'] },
     { intent: 'nuggets', label: 'Nuggets', sources: ['nuggets'] }
   ]);

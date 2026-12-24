@@ -182,11 +182,21 @@
     wrap.appendChild(lead);
 
     // Build sections list
+    var media = window.RCNuggetMedia || null;
+    var diagram = media && typeof media.getDiagram === 'function' ? media.getDiagram(item.id) : null;
+    var codeExamples = media && typeof media.getCodeExamples === 'function' ? media.getCodeExamples(item.id) : null;
+
     var sections = (article && Array.isArray(article.sections) && article.sections.length > 0)
       ? article.sections.slice()
       : [{ heading: 'Overview', body: item.detail }];
+    if (diagram) {
+      sections.unshift({ heading: 'Diagram', isDiagram: true, diagram: diagram });
+    }
     if (article && article.pseudocode) {
       sections.push({ heading: 'Pseudocode', isCode: true, code: article.pseudocode });
+    }
+    if (codeExamples) {
+      sections.push({ heading: 'Code examples', isCodeTabs: true, examples: codeExamples });
     }
     var seeAlsoIds = (article && Array.isArray(article.seeAlso)) ? article.seeAlso : [];
     var seeAlsoItems = seeAlsoIds.map(function (sid) {
@@ -233,7 +243,56 @@
       h2.textContent = sec.heading;
       wrap.appendChild(h2);
 
-      if (sec.isCode) {
+      if (sec.isDiagram) {
+        var fig = document.createElement('figure');
+        fig.className = 'wiki-figure';
+        var svgEl = sec.diagram.build();
+        if (svgEl) fig.appendChild(svgEl);
+        if (sec.diagram.caption) {
+          var cap = document.createElement('figcaption');
+          cap.className = 'wiki-caption';
+          cap.textContent = sec.diagram.caption;
+          fig.appendChild(cap);
+        }
+        wrap.appendChild(fig);
+      } else if (sec.isCodeTabs) {
+        var tabBar = document.createElement('div');
+        tabBar.className = 'wiki-code-tabs';
+        tabBar.setAttribute('role', 'tablist');
+
+        var panelPre = document.createElement('pre');
+        panelPre.className = 'wiki-code wiki-code-panel';
+        var panelCode = document.createElement('code');
+        panelPre.appendChild(panelCode);
+
+        var langs = [];
+        if (sec.examples.python) langs.push({ key: 'python', label: 'Python' });
+        if (sec.examples.powershell) langs.push({ key: 'powershell', label: 'PowerShell' });
+
+        function selectLang(langKey) {
+          panelCode.textContent = sec.examples[langKey] || '';
+          Array.prototype.forEach.call(tabBar.children, function (btn) {
+            var active = btn.getAttribute('data-lang') === langKey;
+            btn.classList.toggle('is-active', active);
+            btn.setAttribute('aria-selected', active ? 'true' : 'false');
+          });
+        }
+
+        langs.forEach(function (lang) {
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'wiki-code-tab';
+          btn.setAttribute('role', 'tab');
+          btn.setAttribute('data-lang', lang.key);
+          btn.textContent = lang.label;
+          btn.addEventListener('click', function () { selectLang(lang.key); });
+          tabBar.appendChild(btn);
+        });
+
+        wrap.appendChild(tabBar);
+        wrap.appendChild(panelPre);
+        if (langs.length > 0) selectLang(langs[0].key);
+      } else if (sec.isCode) {
         var pre = document.createElement('pre');
         pre.className = 'wiki-code';
         var code = document.createElement('code');
