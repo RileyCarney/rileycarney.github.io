@@ -935,6 +935,12 @@
     }
 
     if (isClimbing || ri.canFetch === false) {
+      if (!isClimbing && state.fetch && state.fetch.phase !== 'windup') {
+        // Keep an already-thrown ball active on screen while Ri is dragged or busy.
+        state.play = null;
+        stepFetch(state, ri, dt, rng);
+        return;
+      }
       state.fetch = null;
       if (isClimbing) {
         state.play = null;
