@@ -928,6 +928,7 @@
       if (typeof d._lastFacingLeft !== 'boolean') {
         d._lastFacingLeft = Boolean(d.facingLeft);
         d._turnCooldownFrames = 0;
+        d._pendingTurnFrames = 0;
         continue;
       }
       var desired = Boolean(d.facingLeft);
@@ -935,12 +936,21 @@
         if (d._turnCooldownFrames > 0) {
           d.facingLeft = d._lastFacingLeft;
           d._turnCooldownFrames -= 1;
+          d._pendingTurnFrames = 0;
+        } else if ((d._pendingTurnFrames || 0) < 2) {
+          // Wait 2 consecutive frames in the new direction before turning.
+          d._pendingTurnFrames = (d._pendingTurnFrames || 0) + 1;
+          d.facingLeft = d._lastFacingLeft;
         } else {
           d._lastFacingLeft = desired;
           d._turnCooldownFrames = 3;
+          d._pendingTurnFrames = 0;
         }
-      } else if (d._turnCooldownFrames > 0) {
-        d._turnCooldownFrames -= 1;
+      } else {
+        d._pendingTurnFrames = 0;
+        if (d._turnCooldownFrames > 0) {
+          d._turnCooldownFrames -= 1;
+        }
       }
     }
   }
