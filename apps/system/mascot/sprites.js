@@ -32,6 +32,78 @@
     return head.concat(body);
   }
 
+  /* Singing mouth frames on the filled flat-top purple hexagon head */
+  var HEAD_SING_OPEN = [
+    '........................',
+    '.......oooooooooo.......',
+    '......ohhhhhhhhhho......',
+    '.....ohppppppppppdo.....',
+    '....ohppppppppppppdo....',
+    '...ohpppwwppppwwpppdo...',
+    '...oppppwkppppwkpppdo...',
+    '...oppppppoooopppppdo...',
+    '....odpppokkkkopppdo....',
+    '.....odpppoooopppdo.....',
+    '......oddddddddddo......',
+    '.......oooooooooo.......',
+    '..........oooo..........'
+  ];
+
+  var HEAD_SING_MID = [
+    '........................',
+    '.......oooooooooo.......',
+    '......ohhhhhhhhhho......',
+    '.....ohppppppppppdo.....',
+    '....ohppppppppppppdo....',
+    '...ohpppwwppppwwpppdo...',
+    '...oppppwkppppwkpppdo...',
+    '...oppppppoooopppppdo...',
+    '....odpppoowwoopppdo....',
+    '.....odppppppppppdo.....',
+    '......oddddddddddo......',
+    '.......oooooooooo.......',
+    '..........oooo..........'
+  ];
+
+  var HEAD_SING_CLOSED = [
+    '........................',
+    '.......oooooooooo.......',
+    '......ohhhhhhhhhho......',
+    '.....ohppppppppppdo.....',
+    '....ohppppppppppppdo....',
+    '...ohpppwwppppwwpppdo...',
+    '...oppppwkppppwkpppdo...',
+    '...opppppppppppppppdo...',
+    '....odppppooooppppdo....',
+    '.....odppppppppppdo.....',
+    '......oddddddddddo......',
+    '.......oooooooooo.......',
+    '..........oooo..........'
+  ];
+
+  /* Steady arm extended forward holding the microphone */
+  var BODY_HOLD_MIC = [
+    '.......kkgwwggkk........',
+    '......kkgwrbwggkk.......',
+    '......kkgrrbrggkk.......',
+    '.....kkkggwwwggkkk......',
+    '.....kkkkgwwwgkkkkwww...',
+    '.....kkkkkgwgkkkkkkww...',
+    '.....kkk.kkgkk..........',
+    '.....kkk.kkkkk..........',
+    '.....www.kkkkk..........',
+    '.....ww..kkkkk..........',
+    '.........kkkkk..........',
+    '.........kk.kk..........',
+    '.........kk.kk..........',
+    '.........kk.kk..........',
+    '.........kk.kk..........',
+    '.........kk.kk..........',
+    '........kkk.kkk.........',
+    '.......kkkk.kkkk........',
+    '........................'
+  ];
+
   /* Solidly filled flat-top hexagon heads (13 rows x 24 cols). */
   var HEAD_NEUTRAL = [
     '........................',
@@ -692,7 +764,13 @@
     victory: [buildFrame(HEAD_HAPPY, BODY_VICTORY)],
     peek: [PEEK_FRAME],
     point: [buildFrame(HEAD_LOOK_R, BODY_POINT)],
-    walk: [buildFrame(HEAD_NEUTRAL, BODY_WALK_A), buildFrame(HEAD_NEUTRAL, BODY_WALK_B)]
+    walk: [buildFrame(HEAD_NEUTRAL, BODY_WALK_A), buildFrame(HEAD_NEUTRAL, BODY_WALK_B)],
+    sing: [
+      buildFrame(HEAD_SING_OPEN, BODY_HOLD_MIC),
+      buildFrame(HEAD_SING_MID, BODY_HOLD_MIC),
+      buildFrame(HEAD_SING_CLOSED, BODY_HOLD_MIC),
+      buildFrame(HEAD_SING_MID, BODY_HOLD_MIC)
+    ]
   });
 
   /* Unused BODY_EMPTY kept out of export; silence linter reference */

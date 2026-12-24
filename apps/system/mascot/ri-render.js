@@ -85,6 +85,58 @@
     ctx.restore();
   }
 
+  var SPINNER_RECTS = [
+    { x: 7, y: 1, w: 2, h: 3, accent: true, alpha: 1 },
+    { x: 11, y: 3, w: 2, h: 2, accent: false, alpha: 0.85 },
+    { x: 12, y: 7, w: 3, h: 2, accent: false, alpha: 0.7 },
+    { x: 11, y: 11, w: 2, h: 2, accent: false, alpha: 0.55 },
+    { x: 7, y: 12, w: 2, h: 3, accent: false, alpha: 0.4 },
+    { x: 3, y: 11, w: 2, h: 2, accent: false, alpha: 0.28 },
+    { x: 1, y: 7, w: 3, h: 2, accent: false, alpha: 0.2 },
+    { x: 3, y: 3, w: 2, h: 2, accent: false, alpha: 0.12 }
+  ];
+
+  function getSpinnerColors() {
+    var accent = '#6b3fa0';
+    var text = '#15151c';
+    try {
+      if (typeof getComputedStyle === 'function' && document && document.documentElement) {
+        var cs = getComputedStyle(document.documentElement);
+        var a = (cs.getPropertyValue('--d-accent') || '').trim();
+        var t = (cs.getPropertyValue('--d-text') || '').trim();
+        if (a) accent = a;
+        if (t) text = t;
+      }
+    } catch (_e) { /* ignore */ }
+    return { accent: accent, text: text };
+  }
+
+  /**
+   * Draw the 8-step pixel loading spinner centered at (cx, cy), matching
+   * .apps-loading-spinner (16x16 viewBox, 0.8s per revolution).
+   */
+  function drawLoadingSpinnerHead(ctx, cx, cy, size, phase) {
+    if (!ctx) return;
+    var unit = Math.max(1, size / 16);
+    var colors = getSpinnerColors();
+    var step = prefersReducedMotion() ? 0 : Math.floor((((phase || 0) % 0.8) + 0.8) % 0.8 / 0.1);
+    ctx.save();
+    ctx.translate(Math.round(cx), Math.round(cy));
+    ctx.rotate(step * (Math.PI / 4));
+    for (var i = 0; i < SPINNER_RECTS.length; i++) {
+      var r = SPINNER_RECTS[i];
+      ctx.globalAlpha = r.alpha;
+      ctx.fillStyle = r.accent ? colors.accent : colors.text;
+      ctx.fillRect(
+        Math.round((r.x - 8) * unit),
+        Math.round((r.y - 8) * unit),
+        Math.max(1, Math.round(r.w * unit)),
+        Math.max(1, Math.round(r.h * unit))
+      );
+    }
+    ctx.restore();
+  }
+
   /**
    * Draw an articulated pixel ragdoll version of Ri while dragged/tossed.
    * Each limb swings independently around its shoulder/hip joint using the
@@ -152,32 +204,114 @@
     ctx.fillStyle = '#922b21';
     ctx.fillRect(-1 * s, 2 * s, 2 * s, 1 * s);
 
-    // Filled flat-top purple hexagon head (using HEAD_SURPRISED)
-    var headRows = sprites.ANIMATIONS.slip && sprites.ANIMATIONS.slip[0]
-      ? sprites.ANIMATIONS.slip[0].slice(0, 12)
-      : sprites.ANIMATIONS.idle[0].slice(0, 12);
-    var pal = sprites.PALETTE;
-    var hx = -Math.round((sprites.WIDTH * s) / 2);
-    var hy = -11 * s;
-    for (var hr = 0; hr < headRows.length; hr++) {
-      var line = headRows[hr];
-      for (var hc = 0; hc < line.length; hc++) {
-        var col = pal[line.charAt(hc)];
-        if (!col) continue;
-        ctx.fillStyle = col;
-        ctx.fillRect(hx + hc * s, hy + hr * s, s, s);
+    if (p.spinnerHead) {
+      drawLoadingSpinnerHead(ctx, 0, -4.5 * s, 13 * s, p.spinnerPhase || 0);
+    } else {
+      // Filled flat-top purple hexagon head (using HEAD_SURPRISED)
+      var headRows = sprites.ANIMATIONS.slip && sprites.ANIMATIONS.slip[0]
+        ? sprites.ANIMATIONS.slip[0].slice(0, 12)
+        : sprites.ANIMATIONS.idle[0].slice(0, 12);
+      var pal = sprites.PALETTE;
+      var hx = -Math.round((sprites.WIDTH * s) / 2);
+      var hy = -11 * s;
+      for (var hr = 0; hr < headRows.length; hr++) {
+        var line = headRows[hr];
+        for (var hc = 0; hc < line.length; hc++) {
+          var col = pal[line.charAt(hc)];
+          if (!col) continue;
+          ctx.fillStyle = col;
+          ctx.fillRect(hx + hc * s, hy + hr * s, s, s);
+        }
       }
     }
 
     ctx.restore();
   }
 
-  function drawFrame(ctx, frameRows, x, y, scale, flipX, alpha) {
+  /**
+   * Draw Ri sitting on the top edge of the Sign In window with legs dangling
+   * and swinging back and forth. When the window is dragged, `phys` raises
+   * both arms up and drives arms + legs with spring-damped inertia physics.
+   */
+  function drawSittingMascot(ctx, frameRows, x, y, scale, swingPhase, phys) {
+    if (!ctx || !frameRows || !sprites) return;
+    var s = Math.max(2, Math.round(scale || getScale()));
+    var pal = sprites.PALETTE;
+    var cx = Math.round(x + (sprites.WIDTH * s) / 2);
+    var p = phys || {};
+    var armsUp = Math.max(0, Math.min(1, Number(p.armsUp) || 0));
+    var bodyTilt = Number(p.bodyTilt) || 0;
+    var lLegOff = Number(p.lLegAngle) || 0;
+    var rLegOff = Number(p.rLegAngle) || 0;
+    var lArmA = Number(p.lArmAngle) || 0;
+    var rArmA = Number(p.rArmAngle) || 0;
+
+    // Dangling swinging legs hanging over the window border
+    function drawSwingLeg(jx, jy, angle) {
+      ctx.save();
+      ctx.translate(jx, jy);
+      ctx.rotate(angle);
+      ctx.fillStyle = '#15151c';
+      ctx.fillRect(-Math.round(1.5 * s), 0, 3 * s, 7 * s);
+      // Shoe
+      ctx.fillStyle = '#0e0e14';
+      ctx.fillRect(-Math.round(1.5 * s), 6 * s, 3.5 * s, 2 * s);
+      ctx.restore();
+    }
+
+    var legSwing = Math.sin(swingPhase * 3.1) * 0.36;
+    drawSwingLeg(cx - 2.6 * s, y + 21 * s, legSwing + lLegOff);
+    drawSwingLeg(cx + 2.6 * s, y + 21 * s, -legSwing + rLegOff);
+
+    ctx.save();
+    ctx.translate(cx, y + 20 * s);
+    ctx.rotate(bodyTilt);
+    ctx.translate(-cx, -(y + 20 * s));
+
+    // When window is being dragged, draw physics-driven raised arms behind/beside head
+    if (armsUp > 0.05) {
+      var drawRaisedArm = function (jx, jy, angle) {
+        ctx.save();
+        ctx.translate(jx, jy);
+        ctx.rotate(angle);
+        ctx.fillStyle = '#15151c';
+        ctx.fillRect(-Math.round(1.3 * s), -7 * s, Math.round(2.6 * s), 7 * s);
+        ctx.fillStyle = '#f4f4f8';
+        ctx.fillRect(-Math.round(1.3 * s), -9 * s, Math.round(2.6 * s), 2 * s);
+        ctx.restore();
+      };
+      drawRaisedArm(cx - 5.2 * s, y + 15 * s, -0.35 + lArmA);
+      drawRaisedArm(cx + 5.2 * s, y + 15 * s, 0.35 + rArmA);
+    }
+
+    // Upper body & expressive head (rows 0..21 of sprite, sitting cleanly on ledge)
+    for (var row = 0; row < Math.min(22, frameRows.length); row++) {
+      var line = frameRows[row];
+      for (var col = 0; col < line.length; col++) {
+        var color = pal[line.charAt(col)];
+        if (!color) continue;
+        ctx.fillStyle = color;
+        ctx.fillRect(Math.round(x + col * s), Math.round(y + row * s), s, s);
+      }
+    }
+
+    // Resting gloved hands on the ledge when not being dragged
+    if (armsUp <= 0.05) {
+      ctx.fillStyle = '#f4f4f8';
+      ctx.fillRect(Math.round(cx - 6.5 * s), Math.round(y + 20 * s), 2.5 * s, 2 * s);
+      ctx.fillRect(Math.round(cx + 4 * s), Math.round(y + 20 * s), 2.5 * s, 2 * s);
+    }
+
+    ctx.restore();
+  }
+
+  function drawFrame(ctx, frameRows, x, y, scale, flipX, alpha, opts) {
     if (!ctx || !frameRows || !sprites) return;
     var palette = sprites.PALETTE;
     var s = Math.max(1, Math.round(scale || getScale()));
     var w = sprites.WIDTH;
     var h = frameRows.length;
+    var startRow = (opts && typeof opts.startRow === 'number') ? opts.startRow : 0;
 
     ctx.save();
     if (typeof alpha === 'number') ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
@@ -188,7 +322,7 @@
       ctx.translate(Math.round(x), Math.round(y));
     }
 
-    for (var row = 0; row < h; row++) {
+    for (var row = startRow; row < h; row++) {
       var line = frameRows[row];
       for (var col = 0; col < line.length; col++) {
         var ch = line.charAt(col);
@@ -199,6 +333,9 @@
       }
     }
     ctx.restore();
+    if (opts && opts.spinnerHead) {
+      drawLoadingSpinnerHead(ctx, x + (w * s) / 2, y + 6.5 * s, 13 * s, opts.spinnerPhase || 0);
+    }
   }
 
   /* Pixel-art bouldering hold silhouettes (each row uses:
@@ -404,6 +541,8 @@
     drawFrame: drawFrame,
     drawFrame3D: drawFrame3D,
     drawRagdoll: drawRagdoll,
+    drawLoadingSpinnerHead: drawLoadingSpinnerHead,
+    drawSittingMascot: drawSittingMascot,
     drawHold: drawHold,
     drawHexAura: drawHexAura,
     startLoop: startLoop,

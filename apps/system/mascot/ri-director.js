@@ -30,9 +30,13 @@
   var holdProgress = 0;
   var climbEvent = 'none';
   var climbEventTimer = 0;
-  var climbPhase = 'idle'; // 'idle' | 'turnIn' | 'climbing' | 'dyno' | 'swing' | 'waveTurn' | 'victory' | 'exit'
+  var climbPhase = 'idle'; // 'idle' | 'turnIn' | 'climbing' | 'dyno' | 'swing' | 'waveTurn' | 'victory' | 'fallDown'
   var riX = 0;
   var riY = 0;
+  var climbOriginX = 0;
+  var climbFallVy = 0;
+  var climbFallVx = 0;
+  var climbBounces = 0;
   var riDepth = 0;         // 0 = close to wall, 1 = leaning/swinging away
   var swingAngle = 0;
   var swingVel = 0;
@@ -61,11 +65,29 @@
 
   // Karaoke session state
   var karaokeSession = null;
+  var pendingKaraoke = false;
+
+  // Replace Ri's head with the loading spinner during the first desktop app load
+  var initialAppsLoading = false;
+
+  function hasSpinnerHead() {
+    if (!initialAppsLoading) return false;
+    if (!document.body || !document.body.classList.contains('is-apps-loading')) {
+      initialAppsLoading = false;
+      return false;
+    }
+    return true;
+  }
+
+  // Desktop marquee selection state
+  var riSelected = false;
+  var marqueeTrack = null; // { startX, startY }
 
   // Login cameo state
   var loginCanvas = null;
   var loginCtx = null;
   var loginBubble = null;
+  var pendingEntryDrop = null;
   var loginAnim = 'peek';
   var loginAnimTimer = 0;
   var loginIdleTimer = 0;
@@ -73,6 +95,7 @@
   var loginFrameIdx = 0;
   var loginFrameTimer = 0;
   var loginCleanupFns = [];
+  var loginWinPhys = { dragging: false, vx: 0, vy: 0, armsUp: 0, bodyTilt: 0, bodyV: 0, legA: 0, legV: 0, armA: 0, armV: 0 };
 
   function readPrefMode() {
     try {
@@ -99,6 +122,8 @@
     }
     if (scheduler) scheduler.setMode(next);
     if (next === 'off') {
+      pendingKaraoke = false;
+      karaokeSession = null;
       if (climbPhase !== 'idle') endClimb();
       syncHitbox(0, 0, 1, false);
       clearDesktopCanvas();
@@ -156,8 +181,10 @@
     hitbox.hidden = true;
     hitbox.setAttribute('aria-label', 'Open Ri menu or drag Ri');
     hitbox.title = 'Click for Ri menu • Drag to toss (Alt+H)';
+    // Guard desktop Ri menu & clicks while login screen is open
     hitbox.addEventListener('click', function (ev) {
       ev.stopPropagation();
+      if (document.body.classList.contains('rc-auth-screen-open')) return;
       if (suppressNextHitboxClick) {
         suppressNextHitboxClick = false;
         return;
@@ -206,6 +233,50 @@
     root.addEventListener('pointerup', endRagdollPointer, true);
     root.addEventListener('pointercancel', endRagdollPointer, true);
 
+    // Track desktop marquee selection boxes so Ri can be selected while moving
+    document.addEventListener('pointerdown', function (ev) {
+      if (!hitbox || hitbox.hidden || !ev || (ev.button !== 0 && ev.pointerType === 'mouse')) return;
+      if (ragdollState) return;
+      if (ev.target && ev.target.closest && ev.target.closest('button, a, input, select, textarea, .retro-win, .retro-win-frame, .desktop-icon, .ri-helper, .retro-taskbar')) {
+        return;
+      }
+      marqueeTrack = { startX: ev.clientX, startY: ev.clientY, pointerId: ev.pointerId, moved: false };
+    }, false);
+
+    root.addEventListener('pointermove', function (ev) {
+      if (!marqueeTrack || ev.pointerId !== marqueeTrack.pointerId || !hitbox || hitbox.hidden) return;
+      if (Math.hypot(ev.clientX - marqueeTrack.startX, ev.clientY - marqueeTrack.startY) < 6) return;
+      marqueeTrack.moved = true;
+      var x0 = Math.min(marqueeTrack.startX, ev.clientX);
+      var y0 = Math.min(marqueeTrack.startY, ev.clientY);
+      var x1 = Math.max(marqueeTrack.startX, ev.clientX);
+      var y1 = Math.max(marqueeTrack.startY, ev.clientY);
+      var r = hitbox.getBoundingClientRect();
+      var overlaps = !(r.right < x0 || r.left > x1 || r.bottom < y0 || r.top > y1);
+      setSelected(overlaps);
+    }, false);
+
+    root.addEventListener('pointerup', function (ev) {
+      if (!marqueeTrack || ev.pointerId !== marqueeTrack.pointerId) return;
+      if (!marqueeTrack.moved) {
+        // Plain click on empty desktop clears Ri selection
+        setSelected(false);
+      }
+      marqueeTrack = null;
+    }, false);
+
+    root.addEventListener('keydown', function (ev) {
+      if (!riSelected || ev.target !== document.body && ev.target !== hitbox) return;
+      if (ev.key === 'Enter' || ev.key === ' ') {
+        ev.preventDefault();
+        if (root.RCRiHelper && typeof root.RCRiHelper.toggle === 'function') {
+          root.RCRiHelper.toggle(hitbox);
+        }
+      } else if (ev.key === 'Escape') {
+        setSelected(false);
+      }
+    });
+
     // Fallback: catch clicks on Ri even when a transparent desktop wrapper sits above .ri-hitbox
     document.addEventListener('click', function (ev) {
       if (suppressNextHitboxClick) return;
@@ -245,24 +316,40 @@
     }
     if (climbPhase === 'climbing' && route && climbMod) {
       var scale = render.getScale();
+      var sw = sprites.WIDTH * scale;
+      var sh = sprites.HEIGHT * scale;
       route = climbMod.generateRoute({
         viewportWidth: root.innerWidth || 1024,
         viewportHeight: root.innerHeight || 768,
-        spriteWidth: sprites.WIDTH * scale,
-        spriteHeight: sprites.HEIGHT * scale,
+        spriteWidth: sw,
+        spriteHeight: sh,
         side: route.side,
-        startY: riY
+        startX: riX + sw / 2,
+        startY: riY + sh * 0.43
       });
-      holdIndex = 0;
+      holdIndex = 1;
       holdProgress = 0;
     }
     positionLoginCameo();
+  }
+
+  function setSelected(flag) {
+    riSelected = Boolean(flag);
+    if (hitbox) {
+      hitbox.classList.toggle('is-selected', riSelected);
+      hitbox.setAttribute('aria-pressed', riSelected ? 'true' : 'false');
+    }
+  }
+
+  function isSelected() {
+    return riSelected;
   }
 
   function syncHitbox(x, y, scale, visible) {
     if (!hitbox) return;
     if (!visible) {
       hitbox.hidden = true;
+      setSelected(false);
       return;
     }
     hitbox.hidden = false;
@@ -280,6 +367,10 @@
   function startClimb() {
     if (!desktopActive || !sprites || !render || !climbMod) return;
     ensureDesktopLayer();
+    // Clear any stale watchdog timer before starting a fresh climb
+    if (scheduler && typeof scheduler.finishClimb === 'function' && scheduler.isClimbing()) {
+      scheduler.finishClimb();
+    }
     var scale = render.getScale();
     var sw = sprites.WIDTH * scale;
     var sh = sprites.HEIGHT * scale;
@@ -301,6 +392,10 @@
     climbPhase = 'turnIn';
     riX = curX;
     riY = curY;
+    climbOriginX = curX;
+    climbFallVy = 0;
+    climbFallVx = 0;
+    climbBounces = 0;
     riDepth = 0.08;
     swingAngle = 0;
     swingVel = 0;
@@ -346,7 +441,17 @@
     if (render.prefersReducedMotion()) {
       // Static clickable pose in bottom-right corner
       clearDesktopCanvas();
-      render.drawFrame(desktopCtx, sprites.ANIMATIONS.idle[0], roamX, roamY, scale, false, 1);
+      var rmSpin = hasSpinnerHead();
+      render.drawFrame(
+        desktopCtx,
+        sprites.ANIMATIONS.idle[0],
+        roamX,
+        roamY,
+        scale,
+        false,
+        1,
+        rmSpin ? { startRow: 12, spinnerHead: true, spinnerPhase: auraPhase } : undefined
+      );
       syncHitbox(roamX, roamY, scale, true);
       return;
     }
@@ -399,7 +504,9 @@
         { a: 0.9, v: 0, bias: 1.1 },   // right arm
         { a: -0.35, v: 0, bias: -0.4 },// left leg
         { a: 0.35, v: 0, bias: 0.4 }   // right leg
-      ]
+      ],
+      bounces: 0,
+      recoverTimer: 0
     };
   }
 
@@ -409,6 +516,8 @@
       if (Math.hypot(ev.clientX - ragdollState.downX, ev.clientY - ragdollState.downY) < 6) return;
       ragdollState.mode = 'drag';
       suppressNextHitboxClick = true;
+      karaokeSession = null;
+      pendingKaraoke = false;
       document.body.classList.add('ri-dragging-mascot');
       if (climbPhase !== 'idle') {
         climbPhase = 'idle';
@@ -455,6 +564,13 @@
   }
 
   function stepRagdoll(dt) {
+    // Speed up ground bounces by 140%, and final leg-settle recovery by 5x
+    var rdt = dt;
+    if (ragdollState && ragdollState.mode === 'recover') {
+      rdt = dt * 5.0;
+    } else if (ragdollState && ragdollState.mode === 'fall' && ragdollState.bounces > 0) {
+      rdt = dt * 1.4;
+    }
     var scale = render.getScale();
     var sw = sprites.WIDTH * scale;
     var sh = sprites.HEIGHT * scale;
@@ -471,54 +587,105 @@
       ragdollState.lastX = ragdollState.x;
       ragdollState.lastY = ragdollState.y;
     } else if (ragdollState.mode === 'fall') {
-      ragdollState.vy += 1500 * dt; // gravity
-      ragdollState.x += ragdollState.vx * dt;
-      ragdollState.y += ragdollState.vy * dt;
-      if (ragdollState.x < 8) { ragdollState.x = 8; ragdollState.vx = Math.abs(ragdollState.vx) * 0.45; }
-      if (ragdollState.x > vw - sw - 8) { ragdollState.x = vw - sw - 8; ragdollState.vx = -Math.abs(ragdollState.vx) * 0.45; }
+      ragdollState.vy += 1500 * rdt; // gravity
+      ragdollState.x += ragdollState.vx * rdt;
+      ragdollState.y += ragdollState.vy * rdt;
+      if (ragdollState.x < 8) {
+        ragdollState.x = 8;
+        ragdollState.vx = Math.abs(ragdollState.vx) * 0.6;
+        ragdollState.bodyV += 4.2;
+      }
+      if (ragdollState.x > vw - sw - 8) {
+        ragdollState.x = vw - sw - 8;
+        ragdollState.vx = -Math.abs(ragdollState.vx) * 0.6;
+        ragdollState.bodyV -= 4.2;
+      }
       if (ragdollState.y >= floorY) {
         ragdollState.y = floorY;
-        ragdollState.vy = -Math.abs(ragdollState.vy) * 0.35;
-        ragdollState.vx *= 0.7;
-        if (Math.abs(ragdollState.vy) < 45 && Math.abs(ragdollState.vx) < 35) {
-          // Landed! Return to roaming cleanly.
-          roamX = ragdollState.x;
-          roamY = ragdollState.y;
-          roamPauseTimer = 1.2;
-          roamAnim = 'shake';
-          ragdollState = null;
-          return;
+        var impactVy = Math.abs(ragdollState.vy);
+        if (ragdollState.bounces < 4 && impactVy > 95) {
+          ragdollState.bounces += 1;
+          ragdollState.vy = -impactVy * 0.54; // lively elastic ground bounce
+          ragdollState.vx *= 0.8;
+          // Kick limbs & spin torso on each bounce impact
+          ragdollState.bodyV += (ragdollState.bounces % 2 === 1 ? 1 : -1) * Math.min(8, impactVy * 0.014);
+          for (var bi = 0; bi < ragdollState.limbs.length; bi++) {
+            ragdollState.limbs[bi].v += (bi % 2 === 0 ? -1 : 1) * (4 + impactVy * 0.008);
+          }
+        } else {
+          // Settled on the ground — transition to a slower get-up recovery
+          ragdollState.mode = 'recover';
+          ragdollState.recoverTimer = 1.65;
+          ragdollState.vx = 0;
+          ragdollState.vy = 0;
         }
+      }
+    } else if (ragdollState.mode === 'recover') {
+      // Slowly wobble/settle up from the ground (140% sped up via rdt)
+      ragdollState.recoverTimer -= rdt;
+      ragdollState.bodyA += (0 - ragdollState.bodyA) * Math.min(1, rdt * 2.4);
+      ragdollState.bodyV *= Math.max(0, 1 - rdt * 5);
+      for (var ri = 0; ri < ragdollState.limbs.length; ri++) {
+        var rL = ragdollState.limbs[ri];
+        var restA = ri < 2 ? (ri === 0 ? -0.25 : 0.25) : 0;
+        rL.a += (restA - rL.a) * Math.min(1, rdt * 2.8);
+        rL.v *= Math.max(0, 1 - rdt * 5);
+      }
+      if (ragdollState.recoverTimer <= 0) {
+        roamX = ragdollState.x;
+        roamY = floorY;
+        roamPauseTimer = 0.85;
+        roamAnim = 'shake';
+        ragdollState = null;
+        if (pendingKaraoke && root.RCRiKaraoke) {
+          pendingKaraoke = false;
+          beginKaraokeSession(roamX, roamY);
+        }
+        return;
       }
     }
 
-    // Drive torso pendulum from horizontal acceleration/velocity
-    var bodyTorque = -ragdollState.bodyA * 20 - ragdollState.bodyV * 4.2 + (ragdollState.vx * -0.008);
-    ragdollState.bodyV += bodyTorque * dt;
-    ragdollState.bodyA = Math.max(-1.35, Math.min(1.35, ragdollState.bodyA + ragdollState.bodyV * dt));
+    if (ragdollState.mode !== 'recover') {
+      // Drive torso pendulum from horizontal acceleration/velocity
+      var bodyTorque = -ragdollState.bodyA * 20 - ragdollState.bodyV * 4.2 + (ragdollState.vx * -0.008);
+      ragdollState.bodyV += bodyTorque * rdt;
+      ragdollState.bodyA = Math.max(-1.35, Math.min(1.35, ragdollState.bodyA + ragdollState.bodyV * rdt));
 
-    // Flail all 4 limbs wildly under velocity + spring-damping + chaotic wiggle
-    var speedMag = Math.hypot(ragdollState.vx, ragdollState.vy);
-    for (var i = 0; i < ragdollState.limbs.length; i++) {
-      var L = ragdollState.limbs[i];
-      var wobble = Math.sin(auraPhase * (11 + i * 2.7)) * (0.6 + Math.min(1.4, speedMag * 0.003));
-      var target = L.bias + wobble - (ragdollState.vx * 0.0018);
-      var k = i < 2 ? 22 : 18;
-      var damp = i < 2 ? 2.6 : 3.2;
-      L.v += ((target - L.a) * k - L.v * damp - ragdollState.bodyV * 1.4) * dt;
-      L.a = Math.max(-2.6, Math.min(2.6, L.a + L.v * dt));
+      // Flail all 4 limbs wildly under velocity + spring-damping + chaotic wiggle
+      var speedMag = Math.hypot(ragdollState.vx, ragdollState.vy);
+      for (var i = 0; i < ragdollState.limbs.length; i++) {
+        var L = ragdollState.limbs[i];
+        var wobble = Math.sin(auraPhase * (11 + i * 2.7)) * (0.6 + Math.min(1.4, speedMag * 0.003));
+        var target = L.bias + wobble - (ragdollState.vx * 0.0018);
+        var k = i < 2 ? 22 : 18;
+        var damp = i < 2 ? 2.6 : 3.2;
+        L.v += ((target - L.a) * k - L.v * damp - ragdollState.bodyV * 1.4) * rdt;
+        L.a = Math.max(-2.6, Math.min(2.6, L.a + L.v * rdt));
+      }
     }
 
+    var spinHead = hasSpinnerHead();
     if (render.drawRagdoll) {
       render.drawRagdoll(desktopCtx, ragdollState.x, ragdollState.y, scale, {
         bodyAngle: ragdollState.bodyA,
         lArmAngle: ragdollState.limbs[0].a,
         rArmAngle: ragdollState.limbs[1].a,
         lLegAngle: ragdollState.limbs[2].a,
-        rLegAngle: ragdollState.limbs[3].a
+        rLegAngle: ragdollState.limbs[3].a,
+        spinnerHead: spinHead,
+        spinnerPhase: auraPhase
       });
     } else {
-      render.drawFrame(desktopCtx, sprites.ANIMATIONS.slip[0], ragdollState.x, ragdollState.y, scale, false, 1);
+      render.drawFrame(
+        desktopCtx,
+        sprites.ANIMATIONS.slip[0],
+        ragdollState.x,
+        ragdollState.y,
+        scale,
+        false,
+        1,
+        spinHead ? { startRow: 12, spinnerHead: true, spinnerPhase: auraPhase } : undefined
+      );
     }
     syncHitbox(ragdollState.x, ragdollState.y, scale, true);
   }
@@ -537,7 +704,7 @@
       frameIdx = (frameIdx + 1) % 60;
     }
 
-    if (ragdollState && (ragdollState.mode === 'drag' || ragdollState.mode === 'fall')) {
+    if (ragdollState && (ragdollState.mode === 'drag' || ragdollState.mode === 'fall' || ragdollState.mode === 'recover')) {
       stepRagdoll(dt);
       return;
     }
@@ -625,7 +792,17 @@
       var bobY = (roamPauseTimer > 0)
         ? 0
         : Math.abs(Math.sin(auraPhase * 8.0)) * -3;
-      render.drawFrame(desktopCtx, roamFrame, roamX, roamY + bobY, scale, roamFacingLeft, 1);
+      var roamSpin = hasSpinnerHead();
+      render.drawFrame(
+        desktopCtx,
+        roamFrame,
+        roamX,
+        roamY + bobY,
+        scale,
+        roamFacingLeft,
+        1,
+        roamSpin ? { startRow: 12, spinnerHead: true, spinnerPhase: auraPhase } : undefined
+      );
       syncHitbox(roamX, roamY + bobY, scale, true);
       return;
     }
@@ -703,8 +880,13 @@
         targetDepth = 0.55;
         swingVel = 2.0;
       } else {
-        var tx = target.x - sw / 2;
-        var ty = target.y - sh * 0.38;
+        // Align Ri's active reaching hand directly onto the hold (not his torso center!)
+        var handLeft = (holdIndex % 2 === 0);
+        if (flipX) handLeft = !handLeft;
+        var handOffX = handLeft ? sw * 0.22 : sw * 0.78;
+        var handOffY = sh * 0.43;
+        var tx = target.x - handOffX;
+        var ty = target.y - handOffY;
         var dx = tx - riX;
         var dy = ty - riY;
         var d = Math.hypot(dx, dy);
@@ -732,11 +914,13 @@
             } else if (roll < 0.62 && holdIndex < holds.length - 2) {
               // Dynamic dyno leap to next hold
               var nextHold = holds[holdIndex];
+              var nHandLeft = (holdIndex % 2 === 0);
+              if (flipX) nHandLeft = !nHandLeft;
               dynoStart = {
                 x0: riX,
                 y0: riY,
-                x1: nextHold.x - sw / 2,
-                y1: nextHold.y - sh * 0.38,
+                x1: nextHold.x - (nHandLeft ? sw * 0.22 : sw * 0.78),
+                y1: nextHold.y - sh * 0.43,
                 duration: 0.52
               };
               climbPhase = 'dyno';
@@ -763,19 +947,18 @@
       activeFrame = (Math.cos(turnAngle) >= 0) ? sprites.ANIMATIONS.victory[0] : sprites.ANIMATIONS.climbBackA[0];
       climbEventTimer -= dt;
       if (climbEventTimer <= 0) {
-        climbPhase = 'exit';
-        swingVel = (route.side === 'left' ? -1 : 1) * 2.5;
-      }
-    } else if (climbPhase === 'exit') {
-      targetTurn = 0;
-      targetDepth = 0.3;
-      activeFrame = sprites.ANIMATIONS.hang[0];
-      riX += (route.side === 'left' ? -1 : 1) * dt * 185;
-      if (riX < -sw - 20 || riX > (root.innerWidth || 1024) + 20) {
-        endClimb();
+        // Drop into full ragdoll physics fall (limbs flailing, ground bounces, 5x recover)
+        var driftVx = Math.max(-180, Math.min(180, (climbOriginX - riX) * 1.8));
+        launchRagdollFall(riX, riY, driftVx, -150);
         return;
       }
     }
+
+    // Keep Ri strictly inside current viewport bounds regardless of screen size
+    var vwC = root.innerWidth || 1024;
+    var vhC = root.innerHeight || 768;
+    riX = Math.max(0, Math.min(vwC - sw, riX));
+    riY = Math.max(0, Math.min(Math.max(0, vhC - sh - 38), riY));
 
     // Smoothly interpolate pseudo-3D turn angle and depth
     turnAngle += (targetTurn - turnAngle) * Math.min(1, dt * 8);
@@ -819,19 +1002,67 @@
     render.startLoop(stepDesktop);
   }
 
+  function launchRagdollFall(x, y, vx, vy) {
+    climbPhase = 'idle';
+    route = null;
+    climbEvent = 'none';
+    if (scheduler) scheduler.finishClimb();
+    ragdollState = {
+      mode: 'fall',
+      pointerId: null,
+      x: x,
+      y: y,
+      lastX: x,
+      lastY: y,
+      vx: vx || 0,
+      vy: vy || -140,
+      bodyA: swingAngle || 0,
+      bodyV: (swingVel || 0) * 1.4,
+      limbs: [
+        { a: -1.1, v: -3.5, bias: -1.1 }, // left arm
+        { a: 1.1, v: 3.5, bias: 1.1 },    // right arm
+        { a: -0.45, v: -2.0, bias: -0.4 },// left leg
+        { a: 0.45, v: 2.0, bias: 0.4 }    // right leg
+      ],
+      bounces: 0,
+      recoverTimer: 0
+    };
+  }
+
   function startDesktop() {
     if (desktopActive) return;
     desktopActive = true;
+    initialAppsLoading = Boolean(document.body && document.body.classList.contains('is-apps-loading'));
     currentMode = readPrefMode();
     ensureDesktopLayer();
-    ensureRoaming();
+    if (pendingEntryDrop && currentMode !== 'off' && render && !render.prefersReducedMotion()) {
+      var drop = pendingEntryDrop;
+      pendingEntryDrop = null;
+      roamInitialized = true;
+      roamX = drop.x;
+      roamY = getFloorY();
+      roamFacingLeft = true;
+      pickRoamTarget();
+      launchRagdollFall(drop.x, drop.y, -45, -110);
+      render.startLoop(stepDesktop);
+    } else {
+      pendingEntryDrop = null;
+      ensureRoaming();
+    }
 
     if (climbMod) {
       scheduler = climbMod.createScheduler({
         mode: currentMode,
         canStart: canStartClimb,
         onStart: startClimb,
-        onWatchdog: endClimb
+        onWatchdog: function () {
+          // Smoothly drop into ragdoll fall from current height instead of teleporting!
+          if (climbPhase !== 'idle') {
+            launchRagdollFall(riX, riY, 0, -80);
+          } else {
+            endClimb();
+          }
+        }
       });
       scheduler.start();
     }
@@ -849,20 +1080,23 @@
     var scale = render.getScale();
     var cw = sprites.WIDTH * scale;
     var ch = sprites.HEIGHT * scale;
-    loginCanvas.width = cw;
-    loginCanvas.height = ch;
-    loginCanvas.style.width = cw + 'px';
-    loginCanvas.style.height = ch + 'px';
+    if (loginCanvas.width !== cw || loginCanvas.height !== ch) {
+      loginCanvas.width = cw;
+      loginCanvas.height = ch;
+      loginCanvas.style.width = cw + 'px';
+      loginCanvas.style.height = ch + 'px';
+    }
 
     if (win) {
       var r = win.getBoundingClientRect();
-      var left = Math.max(8, Math.min((root.innerWidth || 1024) - cw - 8, r.right - cw - 12));
-      var top = Math.max(4, r.top - ch + 18);
+      // Sit squarely on the top-right edge of the Sign In window so feet dangle over titlebar
+      var left = Math.max(8, Math.min((root.innerWidth || 1024) - cw - 8, r.right - cw - 10));
+      var top = Math.max(2, r.top - Math.round(21.5 * scale));
       loginCanvas.style.left = Math.round(left) + 'px';
       loginCanvas.style.top = Math.round(top) + 'px';
       if (loginBubble) {
-        loginBubble.style.left = Math.round(Math.max(8, left - 160)) + 'px';
-        loginBubble.style.top = Math.round(Math.max(8, top + 8)) + 'px';
+        loginBubble.style.left = Math.round(Math.max(8, left - 165)) + 'px';
+        loginBubble.style.top = Math.round(Math.max(8, top + 6)) + 'px';
       }
     } else {
       loginCanvas.style.right = '24px';
@@ -884,6 +1118,7 @@
     loginCtx.clearRect(0, 0, loginCanvas.width, loginCanvas.height);
 
     var reduced = render.prefersReducedMotion();
+    auraPhase += dt;
     loginIdleTimer += dt;
     loginFrameTimer += dt;
     if (!reduced && loginFrameTimer >= 0.16) {
@@ -896,18 +1131,45 @@
       if (loginAnimTimer <= 0) {
         loginAnim = loginCovering ? 'coverEyes' : 'idle';
       }
-    } else if (!reduced && !loginCovering && loginIdleTimer > 20 && loginAnim === 'idle') {
+    } else if (!reduced && !loginCovering && loginIdleTimer > 8 && loginAnim === 'idle') {
+      // Periodic expressive yawn / face animation while waiting on login screen
       loginAnim = 'yawn';
       loginAnimTimer = 2.0;
       loginIdleTimer = 0;
     }
 
-    var seq = sprites.ANIMATIONS[loginAnim] || sprites.ANIMATIONS.idle;
-    var frame = reduced ? seq[0] : seq[loginFrameIdx % seq.length];
-    if (loginAnim === 'idle' && !reduced) {
-      frame = (loginFrameIdx % 25 === 0) ? seq[1] : seq[0];
+    // Integrate spring-damped physics for Ri's raised arms, torso & legs during window drag
+    var targetArms = loginWinPhys.dragging ? 1 : 0;
+    loginWinPhys.armsUp += (targetArms - loginWinPhys.armsUp) * Math.min(1, dt * 10);
+    var kick = Math.max(-0.9, Math.min(0.9, -loginWinPhys.vx * 0.0009));
+    loginWinPhys.bodyV += ((kick * 0.45 - loginWinPhys.bodyTilt) * 20 - loginWinPhys.bodyV * 4.5) * dt;
+    loginWinPhys.bodyTilt = Math.max(-0.45, Math.min(0.45, loginWinPhys.bodyTilt + loginWinPhys.bodyV * dt));
+    loginWinPhys.legV += ((kick * 1.1 - loginWinPhys.legA) * 18 - loginWinPhys.legV * 3.5) * dt;
+    loginWinPhys.legA = Math.max(-1.0, Math.min(1.0, loginWinPhys.legA + loginWinPhys.legV * dt));
+    loginWinPhys.armV += ((kick * 1.2 + loginWinPhys.vy * 0.0006 - loginWinPhys.armA) * 22 - loginWinPhys.armV * 3.8) * dt;
+    loginWinPhys.armA = Math.max(-1.1, Math.min(1.1, loginWinPhys.armA + loginWinPhys.armV * dt));
+    if (!loginWinPhys.dragging) {
+      loginWinPhys.vx *= Math.max(0, 1 - dt * 8);
+      loginWinPhys.vy *= Math.max(0, 1 - dt * 8);
     }
-    render.drawFrame(loginCtx, frame, 0, 0, render.getScale(), false, 1);
+
+    var seq = sprites.ANIMATIONS[loginWinPhys.dragging ? 'slip' : loginAnim] || sprites.ANIMATIONS.idle;
+    var frame = reduced ? seq[0] : seq[loginFrameIdx % seq.length];
+    if (!loginWinPhys.dragging && loginAnim === 'idle' && !reduced) {
+      frame = (loginFrameIdx % 22 === 0) ? seq[1] : seq[0];
+    }
+    if (render.drawSittingMascot) {
+      render.drawSittingMascot(loginCtx, frame, 0, 0, render.getScale(), reduced ? 0 : auraPhase, {
+        armsUp: loginWinPhys.armsUp,
+        bodyTilt: loginWinPhys.bodyTilt,
+        lLegAngle: loginWinPhys.legA,
+        rLegAngle: loginWinPhys.legA * 0.85,
+        lArmAngle: loginWinPhys.armA,
+        rArmAngle: loginWinPhys.armA
+      });
+    } else {
+      render.drawFrame(loginCtx, frame, 0, 0, render.getScale(), false, 1);
+    }
   }
 
   function mountLoginCameo() {
@@ -970,12 +1232,20 @@
       loginAnim = 'clap';
       loginAnimTimer = 1.0;
     };
+    var onWinMove = function (ev) {
+      var d = (ev && ev.detail) || {};
+      loginWinPhys.dragging = Boolean(d.dragging);
+      loginWinPhys.vx = Number(d.vx) || 0;
+      loginWinPhys.vy = Number(d.vy) || 0;
+      positionLoginCameo();
+    };
 
     root.addEventListener('pointermove', onMove, { passive: true });
     root.addEventListener('carnsi:login-field-focus', onPwFocus);
     root.addEventListener('carnsi:login-failed', onFail);
     root.addEventListener('carnsi:login-success', onSuccess);
     root.addEventListener('carnsi:login-create', onCreate);
+    root.addEventListener('carnsi:login-window-move', onWinMove);
     root.addEventListener('resize', positionLoginCameo);
 
     loginCleanupFns = [
@@ -984,6 +1254,7 @@
       function () { root.removeEventListener('carnsi:login-failed', onFail); },
       function () { root.removeEventListener('carnsi:login-success', onSuccess); },
       function () { root.removeEventListener('carnsi:login-create', onCreate); },
+      function () { root.removeEventListener('carnsi:login-window-move', onWinMove); },
       function () { root.removeEventListener('resize', positionLoginCameo); }
     ];
 
@@ -992,6 +1263,13 @@
 
   function unmountLoginCameo() {
     if (!loginCanvas) return;
+    // Capture Ri's exact top-right window position so he falls to the ground on desktop entry
+    try {
+      var r = loginCanvas.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) {
+        pendingEntryDrop = { x: r.left, y: r.top };
+      }
+    } catch (_e) { /* ignore */ }
     render.stopLoop(stepLogin);
     loginCleanupFns.forEach(function (fn) { fn(); });
     loginCleanupFns = [];
@@ -1004,31 +1282,69 @@
     }
   }
 
-  function startKaraoke() {
-    if (!desktopActive || !root.RCRiKaraoke) return false;
-    ensureDesktopLayer();
-    if (ragdollState) ragdollState = null;
-    if (climbPhase !== 'idle') endClimb();
+  function beginKaraokeSession(x, y) {
+    if (!root.RCRiKaraoke) return false;
     var scale = render ? render.getScale() : 3;
     var sw = sprites ? sprites.WIDTH * scale : 72;
     var sh = sprites ? sprites.HEIGHT * scale : 96;
-    var curX = roamInitialized ? roamX : Math.max(16, (root.innerWidth || 1024) - sw - 48);
-    var curY = roamInitialized ? roamY : getFloorY();
     karaokeSession = root.RCRiKaraoke.createSession({
       viewportWidth: root.innerWidth || 1024,
       viewportHeight: root.innerHeight || 768,
       spriteWidth: sw,
       spriteHeight: sh,
-      x: curX,
-      y: curY
+      x: x,
+      y: y
     });
-    render.startLoop(stepDesktop);
+    if (render) render.startLoop(stepDesktop);
     return true;
+  }
+
+  function startKaraoke() {
+    if (!desktopActive || !root.RCRiKaraoke) return false;
+    ensureDesktopLayer();
+    var floorY = getFloorY();
+    var reduced = render && render.prefersReducedMotion && render.prefersReducedMotion();
+
+    // If Ri is mid-air or recovering in ragdoll mode, let them fall and land first.
+    if (ragdollState && (ragdollState.mode === 'drag' || ragdollState.mode === 'fall' || ragdollState.mode === 'recover')) {
+      if (reduced) {
+        ragdollState = null;
+      } else {
+        if (ragdollState.mode === 'drag') {
+          ragdollState.mode = 'fall';
+          ragdollState.pointerId = null;
+          document.body.classList.remove('ri-dragging-mascot');
+          if (hitbox) hitbox.classList.remove('is-dragging');
+        }
+        pendingKaraoke = true;
+        if (render) render.startLoop(stepDesktop);
+        return true;
+      }
+    }
+
+    // If Ri is climbing above the floor, drop them with ragdoll physics before singing.
+    if (climbPhase !== 'idle') {
+      if (!reduced && riY < floorY - 2) {
+        pendingKaraoke = true;
+        launchRagdollFall(riX, riY, 0, -80);
+        if (render) render.startLoop(stepDesktop);
+        return true;
+      }
+      endClimb();
+    }
+
+    pendingKaraoke = false;
+    var scale = render ? render.getScale() : 3;
+    var sw = sprites ? sprites.WIDTH * scale : 72;
+    var curX = roamInitialized ? roamX : Math.max(16, (root.innerWidth || 1024) - sw - 48);
+    var curY = roamInitialized ? roamY : floorY;
+    return beginKaraokeSession(curX, curY);
   }
 
   function triggerClimbNow() {
     if (!desktopActive) return false;
     karaokeSession = null;
+    pendingKaraoke = false;
     if (ragdollState) ragdollState = null;
     if (climbPhase !== 'idle') {
       endClimb();
@@ -1045,6 +1361,8 @@
     setShowMode: setShowMode,
     getShowMode: getShowMode,
     triggerClimbNow: triggerClimbNow,
-    startKaraoke: startKaraoke
+    startKaraoke: startKaraoke,
+    setSelected: setSelected,
+    isSelected: isSelected
   });
 })(typeof window !== 'undefined' ? window : globalThis);
