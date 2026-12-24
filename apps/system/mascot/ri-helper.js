@@ -10,35 +10,6 @@
   'use strict';
 
   var panel = null;
-  var modeSelect = null;
-  var riCanvas = null;
-  var riCtx = null;
-  var portraitTimer = 0;
-  var portraitIdx = 0;
-  var portraitPhase = 0;
-
-  function drawHelperPortrait() {
-    if (!riCtx || !root.RCRiSprites || !root.RCRiRender) return;
-    riCtx.clearRect(0, 0, riCanvas.width, riCanvas.height);
-    var seq = root.RCRiSprites.ANIMATIONS.wave;
-    var idleSeq = root.RCRiSprites.ANIMATIONS.idle;
-    var frame = (portraitIdx < 6) ? seq[portraitIdx % seq.length] : ((portraitIdx % 20 === 0) ? idleSeq[1] : idleSeq[0]);
-    root.RCRiRender.drawFrame(riCtx, frame, 0, 0, 2, false, 1);
-  }
-
-  function stepHelperPortrait(dt) {
-    if (!panel || panel.hidden) {
-      if (root.RCRiRender) root.RCRiRender.stopLoop(stepHelperPortrait);
-      return;
-    }
-    portraitPhase += dt;
-    portraitTimer += dt;
-    if (portraitTimer >= 0.14) {
-      portraitTimer = 0;
-      portraitIdx = (portraitIdx + 1) % 40;
-      drawHelperPortrait();
-    }
-  }
 
   function clampPanelPosition(el, left, top) {
     var rect = el.getBoundingClientRect();
@@ -116,36 +87,24 @@
     panel.setAttribute('aria-label', 'Ri menu');
     panel.hidden = true;
 
-    var header = document.createElement('div');
-    header.className = 'ri-helper-header';
-    var titleWrap = document.createElement('span');
-    titleWrap.className = 'ri-helper-title';
-    riCanvas = document.createElement('canvas');
-    riCanvas.className = 'ri-helper-canvas';
-    riCanvas.width = 48;
-    riCanvas.height = 64;
-    riCanvas.setAttribute('aria-hidden', 'true');
-    var nameSpan = document.createElement('span');
-    nameSpan.textContent = 'Ri';
-    titleWrap.appendChild(riCanvas);
-    titleWrap.appendChild(nameSpan);
+    var list = document.createElement('div');
+    list.className = 'ri-menu-list';
 
+    var topRow = document.createElement('div');
+    topRow.className = 'ri-menu-top-row';
+    var climbBtn = makeMenuBtn('Climb now', function () {
+      close();
+      if (root.RCRiDirector) root.RCRiDirector.triggerClimbNow();
+    }, 'ri-menu-climb');
     var closeBtn = document.createElement('button');
     closeBtn.type = 'button';
     closeBtn.className = 'ri-helper-close';
     closeBtn.setAttribute('aria-label', 'Close Ri menu');
     closeBtn.textContent = 'X';
     closeBtn.addEventListener('click', close);
-    header.appendChild(titleWrap);
-    header.appendChild(closeBtn);
-
-    var list = document.createElement('div');
-    list.className = 'ri-menu-list';
-
-    list.appendChild(makeMenuBtn('Climb now', function () {
-      close();
-      if (root.RCRiDirector) root.RCRiDirector.triggerClimbNow();
-    }));
+    topRow.appendChild(climbBtn);
+    topRow.appendChild(closeBtn);
+    list.appendChild(topRow);
 
     list.appendChild(makeMenuBtn('Sing karaoke', function () {
       close();
@@ -159,29 +118,7 @@
       close();
     }));
 
-    var settings = document.createElement('div');
-    settings.className = 'ri-helper-settings';
-    var lbl = document.createElement('label');
-    lbl.textContent = 'Show Ri: ';
-    lbl.htmlFor = 'ri-show-mode-select';
-    modeSelect = document.createElement('select');
-    modeSelect.id = 'ri-show-mode-select';
-    modeSelect.className = 'ri-helper-select';
-    [['off', 'Off'], ['occasional', 'Occasional'], ['often', 'Often']].forEach(function (pair) {
-      var opt = document.createElement('option');
-      opt.value = pair[0];
-      opt.textContent = pair[1];
-      modeSelect.appendChild(opt);
-    });
-    modeSelect.addEventListener('change', function () {
-      if (root.RCRiDirector) root.RCRiDirector.setShowMode(modeSelect.value);
-    });
-    settings.appendChild(lbl);
-    settings.appendChild(modeSelect);
-
-    panel.appendChild(header);
     panel.appendChild(list);
-    panel.appendChild(settings);
     document.body.appendChild(panel);
 
     makeDraggable(panel, panel);
@@ -192,9 +129,6 @@
         close();
       }
     });
-
-    riCtx = riCanvas.getContext('2d');
-    drawHelperPortrait();
   }
 
   function positionNearTrigger(anchorEl) {
@@ -213,24 +147,14 @@
 
   function open(anchorEl) {
     ensureUI();
-    if (modeSelect && root.RCRiDirector) {
-      modeSelect.value = root.RCRiDirector.getShowMode();
-    }
     panel.hidden = false;
     if (anchorEl) {
       positionNearTrigger(anchorEl);
-    }
-    portraitIdx = 0;
-    portraitTimer = 0;
-    drawHelperPortrait();
-    if (root.RCRiRender && !root.RCRiRender.prefersReducedMotion()) {
-      root.RCRiRender.startLoop(stepHelperPortrait);
     }
   }
 
   function close() {
     if (panel) panel.hidden = true;
-    if (root.RCRiRender) root.RCRiRender.stopLoop(stepHelperPortrait);
   }
 
   function toggle(anchorEl) {
@@ -249,11 +173,6 @@
         }
       });
     }
-    root.addEventListener('carnsi:ri-mode-changed', function (ev) {
-      if (modeSelect && ev && ev.detail && ev.detail.mode) {
-        modeSelect.value = ev.detail.mode;
-      }
-    });
   }
 
   var RiHelper = Object.freeze({
