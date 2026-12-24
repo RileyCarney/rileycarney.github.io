@@ -16225,6 +16225,8 @@
       const tbSignIn = document.getElementById('taskbar-auth-signin');
       const tbSettings = document.getElementById('taskbar-auth-settings');
       const tbLogout = document.getElementById('taskbar-auth-logout');
+      const mbStatusEl = document.getElementById('mobile-auth-status');
+      const mbSettings = document.getElementById('mobile-auth-settings');
       const mbSignIn = document.getElementById('mobile-auth-signin');
       const mbLock = document.getElementById('mobile-auth-lock');
       const mbLogout = document.getElementById('mobile-auth-logout');
@@ -16232,6 +16234,8 @@
       if (tbSettings) tbSettings.hidden = !user;
       if (tbSignIn) tbSignIn.hidden = Boolean(user);
       if (tbLogout) tbLogout.hidden = !user;
+      if (mbStatusEl) mbStatusEl.textContent = user ? ('Signed in: ' + user.username) : 'Guest';
+      if (mbSettings) mbSettings.hidden = !user;
       if (mbSignIn) mbSignIn.hidden = Boolean(user);
       if (mbLock) mbLock.hidden = !user;
       if (mbLogout) mbLogout.hidden = !user;
@@ -16410,6 +16414,7 @@
     });
 
     wireAuthButton('taskbar-auth-settings', openSettingsModal);
+    wireAuthButton('mobile-auth-settings', openSettingsModal);
     wireAuthButton('taskbar-auth-signin', function () {
       if (window.RCLoginUI) window.RCLoginUI.requireAuthModal({ appTitle: 'carn.si/apps' });
     });

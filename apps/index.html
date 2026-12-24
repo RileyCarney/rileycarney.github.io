@@ -601,13 +601,10 @@
           <span>Settings</span>
         </button>
         <div id="mobile-settings-menu" class="menu-dropdown mobile-settings-menu" role="menu" hidden>
-          <button type="button" class="menu-action" role="menuitem" data-action="rescan-fresh">Force Refresh</button>
-          <button type="button" class="menu-action" role="menuitem" data-action="open-app-manager">Manager</button>
-          <button type="button" class="menu-action" role="menuitem" data-action="toggle-palette">Styles</button>
-          <button type="button" class="menu-action" role="menuitem" data-action="toggle-about">About</button>
+          <div id="mobile-auth-status" class="menu-empty mono">Guest</div>
           <hr class="menu-sep" />
+          <button type="button" id="mobile-auth-settings" class="menu-action" role="menuitem" hidden>Settings...</button>
           <button type="button" id="mobile-auth-signin" class="menu-action" role="menuitem">Sign In...</button>
-          <button type="button" id="mobile-auth-lock" class="menu-action" role="menuitem" hidden>Lock Session</button>
           <button type="button" id="mobile-auth-logout" class="menu-action" role="menuitem" hidden>Sign Out</button>
           <hr class="menu-sep" />
           <a class="menu-action" role="menuitem" href="../">Exit</a>
