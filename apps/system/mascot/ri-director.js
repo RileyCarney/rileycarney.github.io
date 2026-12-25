@@ -1735,30 +1735,25 @@
       hasSpinnerHead() ? { startRow: 12, spinnerHead: true, spinnerPhase: auraPhase } : undefined
     );
 
-    // Draw both arms angled outward diagonally to the left and right of the achievement badge
+    // Draw both arms angled outward at 40° on either side of Ri
     var armW = Math.max(2, Math.round(1.0 * scale));
     var gloveW = Math.max(4, Math.round(1.6 * scale));
     var gloveH = Math.max(3, Math.round(1.5 * scale));
-    var badgeHalf = Math.round(iconSize / 2) + 3;
+    var armLen = Math.max(gloveH, Math.round(11 * scale));
+    var armAngle = (40 * Math.PI) / 180;
     var shoulderY = Math.round(roamY + hop + 15.5 * scale);
-    var handY = Math.min(shoulderY - gloveH, Math.round(iconCy + badgeHalf * 0.45));
-    var spread = Math.round(badgeHalf + armW + 1.5 * scale);
-    var drawDiagonalArm = function (sx, sy, hx, hy) {
-      var dx = hx - sx;
-      var dy = hy - sy;
-      var len = Math.max(gloveH, Math.hypot(dx, dy));
-      var angle = Math.atan2(dy, dx) + Math.PI / 2;
+    var drawDiagonalArm = function (sx, sy, angle) {
       desktopCtx.save();
       desktopCtx.translate(sx, sy);
       desktopCtx.rotate(angle);
       desktopCtx.fillStyle = '#15151c';
-      desktopCtx.fillRect(-armW / 2, -len, armW, len);
+      desktopCtx.fillRect(-armW / 2, -armLen, armW, armLen);
       desktopCtx.fillStyle = '#f4f4f8';
-      desktopCtx.fillRect(-gloveW / 2, -len, gloveW, gloveH);
+      desktopCtx.fillRect(-gloveW / 2, -armLen, gloveW, gloveH);
       desktopCtx.restore();
     };
-    drawDiagonalArm(Math.round(roamX + 2.5 * scale), shoulderY, iconCx - spread, handY);
-    drawDiagonalArm(Math.round(roamX + sw - 2.5 * scale), shoulderY, iconCx + spread, handY);
+    drawDiagonalArm(Math.round(roamX + 2.5 * scale), shoulderY, -armAngle);
+    drawDiagonalArm(Math.round(roamX + sw - 2.5 * scale), shoulderY, armAngle);
 
     drawAchievementIconCanvas(desktopCtx, shownItem.iconKey, shownItem.diffKey, iconCx, iconCy, iconSize, spinScaleX, glowAlpha);
 
