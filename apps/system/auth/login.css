@@ -412,10 +412,38 @@ body.rc-auth-screen-open > :not(.rc-auth-backdrop):not(.rc-boot-overlay):not(.lo
   letter-spacing: 0.04em;
 }
 
+.am-profile-summary {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+}
+
 .am-profile-grid {
+  flex: 1 1 auto;
+  min-width: 0;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: 8px;
+}
+
+.am-profile-actions-col {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  min-width: 132px;
+}
+
+.am-profile-actions-col .retro-btn {
+  width: 100%;
+  text-align: center;
+}
+
+@media (max-width: 640px) {
+  .am-profile-summary {
+    flex-direction: column;
+  }
 }
 
 .am-profile-row {

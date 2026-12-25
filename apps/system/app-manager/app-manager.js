@@ -360,9 +360,10 @@
         c.appendChild(el('div', 'kpi-value mono', s.value));
         stats.appendChild(c);
       });
-      infoCard.appendChild(stats);
+      const summaryRow = el('div', 'am-profile-summary');
+      summaryRow.appendChild(stats);
 
-      const quickRow = el('div', 'am-profile-row');
+      const quickRow = el('div', 'am-profile-actions-col');
       const chpwBtn = el('button', 'retro-btn retro-btn-sm', 'Change Password');
       chpwBtn.type = 'button';
       chpwBtn.addEventListener('click', function () {
@@ -396,7 +397,8 @@
       quickRow.appendChild(lockBtn);
       quickRow.appendChild(logoutBtn);
       quickRow.appendChild(delBtn);
-      infoCard.appendChild(quickRow);
+      summaryRow.appendChild(quickRow);
+      infoCard.appendChild(summaryRow);
       panel.appendChild(infoCard);
 
       // Export / Recovery File section
