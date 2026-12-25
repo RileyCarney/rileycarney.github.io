@@ -270,7 +270,7 @@ body.ri-dragging-mascot * {
 /* Nugget speech bubble near Ri */
 .ri-nugget-bubble {
   position: fixed;
-  z-index: 4;
+  z-index: 940;
   width: min(280px, calc(100vw - 16px));
   background: var(--d-surface, #161b22);
   color: var(--d-text, #e6edf3);
@@ -402,6 +402,7 @@ body.ri-dragging-mascot * {
   padding: 0;
   cursor: pointer;
   pointer-events: auto;
+  touch-action: none;
 }
 
 .ri-memory-hitbox:focus-visible {

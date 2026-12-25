@@ -43,14 +43,18 @@
   function makeId() {
     return 'ev_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
   }
+  function clampMin(v, fallback) {
+    var n = Number(v);
+    return Number.isFinite(n) ? Math.max(0, Math.min(1439, n)) : fallback;
+  }
   function addEvent(ev) {
     var list = loadEvents();
     var item = {
       id: makeId(),
       date: ev.date,
       allDay: !!ev.allDay,
-      startMin: ev.allDay ? 0 : Math.max(0, Math.min(1439, ev.startMin)),
-      endMin: ev.allDay ? 1439 : Math.max(0, Math.min(1439, ev.endMin)),
+      startMin: ev.allDay ? 0 : clampMin(ev.startMin, 0),
+      endMin: ev.allDay ? 1439 : clampMin(ev.endMin, 60),
       title: String(ev.title || '').trim(),
       location: String(ev.location || '').trim(),
       detail: String(ev.detail || '').trim()
@@ -77,8 +81,8 @@
           id: cur.id,
           date: patch.date !== undefined ? patch.date : cur.date,
           allDay: allDay,
-          startMin: allDay ? 0 : Math.max(0, Math.min(1439, patch.startMin !== undefined ? patch.startMin : cur.startMin)),
-          endMin: allDay ? 1439 : Math.max(0, Math.min(1439, patch.endMin !== undefined ? patch.endMin : cur.endMin)),
+          startMin: allDay ? 0 : (patch.startMin !== undefined ? clampMin(patch.startMin, cur.startMin) : cur.startMin),
+          endMin: allDay ? 1439 : (patch.endMin !== undefined ? clampMin(patch.endMin, cur.endMin) : cur.endMin),
           title: patch.title !== undefined ? String(patch.title).trim() : cur.title,
           location: patch.location !== undefined ? String(patch.location).trim() : cur.location,
           detail: patch.detail !== undefined ? String(patch.detail).trim() : cur.detail

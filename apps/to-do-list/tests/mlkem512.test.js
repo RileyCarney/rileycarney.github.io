@@ -3,6 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const path = require('node:path');
 const nodeCrypto = require('node:crypto');
 const { performance } = require('node:perf_hooks');
 
@@ -466,8 +467,9 @@ test('ML-KEM-512 performance baseline', () => {
 // =========================================================================
 
 test('NIST ACVP ML-KEM-512 keyGen & encapDecap FIPS 203 vectors', (t) => {
-  const keyGenPath = 'D:\\Programming\\RC-Quantum\\Test\\Vectors\\ML-KEM-keyGen-FIPS203.json';
-  const encapDecapPath = 'D:\\Programming\\RC-Quantum\\Test\\Vectors\\ML-KEM-encapDecap-FIPS203.json';
+  const vectorDir = process.env.NIST_ACVP_VECTOR_DIR || path.join(__dirname, 'vectors');
+  const keyGenPath = path.join(vectorDir, 'ML-KEM-keyGen-FIPS203.json');
+  const encapDecapPath = path.join(vectorDir, 'ML-KEM-encapDecap-FIPS203.json');
   if (!fs.existsSync(keyGenPath) || !fs.existsSync(encapDecapPath)) {
     t.skip('NIST ACVP vector files not present on disk');
     return;

@@ -59,7 +59,7 @@
 .cal-field input, .cal-field textarea { width: 100%; box-sizing: border-box; background: var(--d-surface2, #111); color: var(--d-text, #eee); border: 1px solid var(--d-border, #555); padding: 5px 6px; font: inherit; }
 .cal-field input:focus, .cal-field textarea:focus { outline: none; border-color: var(--d-accent, #4aa3ff); }
 .cal-field input:disabled { opacity: .45; }
-.cal-field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.cal-field-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
 .cal-check { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--d-text, #ccc); cursor: pointer; }
 .cal-error { margin: 0; padding: 5px 6px; background: #3b1d1d; border: 1px solid #a44; color: #ffb3b3; font-size: 11px; }
 .cal-modal-actions { display: flex; align-items: center; gap: 6px; margin-top: 2px; }

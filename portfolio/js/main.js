@@ -10,7 +10,6 @@
      2. NAVIGATION SCROLL & ACTIVE SECTION HIGHLIGHT
      ------------------------------------------------------------ */
   const siteHeader = document.getElementById('site-header');
-  const sidebarLinks = document.querySelectorAll('.sidebar-link');
   const desktopLinks = document.querySelectorAll('.desktop-nav .nav-link');
   const mobileLinks = document.querySelectorAll('.mobile-nav .mobile-nav-link');
   const trackedSections = document.querySelectorAll('section[id]');
@@ -31,16 +30,6 @@
     if (!sectionId) return;
     const targetHref = `#${sectionId}`;
 
-    sidebarLinks.forEach((link) => {
-      const matches = link.getAttribute('href') === targetHref;
-      link.classList.toggle('active', matches);
-      if (matches) {
-        link.setAttribute('aria-current', 'true');
-      } else {
-        link.removeAttribute('aria-current');
-      }
-    });
-
     desktopLinks.forEach((link) => {
       link.classList.toggle('active', link.getAttribute('href') === targetHref);
     });
@@ -50,33 +39,13 @@
     });
   }
 
-  if ('IntersectionObserver' in window) {
-    const sectionObserver = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            setActiveNavLink(entry.target.getAttribute('id'));
-          }
-        });
-      },
-      {
-        rootMargin: '-25% 0px -65% 0px',
-        threshold: 0,
-      }
-    );
-
-    trackedSections.forEach((section) => {
-      sectionObserver.observe(section);
-    });
-  }
-
   function updateActiveOnScroll() {
     const scrollPos = window.scrollY + Math.min(300, window.innerHeight * 0.35);
     let currentId = '';
 
     // Check if at the bottom or top of the page
     if ((window.innerHeight + window.scrollY) >= (document.documentElement.scrollHeight - 60)) {
-      currentId = 'contact';
+      currentId = trackedSections.length ? trackedSections[trackedSections.length - 1].getAttribute('id') : '';
     } else if (window.scrollY < 80) {
       currentId = 'hero';
     } else {
@@ -95,85 +64,6 @@
   window.addEventListener('scroll', updateActiveOnScroll, { passive: true });
   updateActiveOnScroll();
 
-  sidebarLinks.forEach((link) => {
-    link.addEventListener('click', (e) => {
-      const targetId = link.getAttribute('href');
-      if (targetId && targetId.startsWith('#')) {
-        const targetElement = document.querySelector(targetId);
-        if (targetElement) {
-          e.preventDefault();
-          if (targetId === '#hero') {
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-          } else {
-            targetElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          }
-          sidebarLinks.forEach((l) => {
-            l.classList.remove('active');
-            l.removeAttribute('aria-current');
-          });
-          link.classList.add('active');
-          link.setAttribute('aria-current', 'true');
-          if (history.pushState) {
-            history.pushState(null, '', targetId);
-          }
-        }
-      }
-    });
-  });
-
-  /* ------------------------------------------------------------
-     3. MOBILE DRAWER NAVIGATION
-     ------------------------------------------------------------ */
-  const mobileMenuBtn = document.getElementById('mobile-menu-btn');
-  const mobileNavDrawer = document.getElementById('mobile-nav');
-
-  function closeMobileNav() {
-    if (!mobileMenuBtn || !mobileNavDrawer) return;
-    mobileMenuBtn.classList.remove('open');
-    mobileNavDrawer.classList.remove('open');
-    mobileMenuBtn.setAttribute('aria-expanded', 'false');
-  }
-
-  function openMobileNav() {
-    if (!mobileMenuBtn || !mobileNavDrawer) return;
-    mobileMenuBtn.classList.add('open');
-    mobileNavDrawer.classList.add('open');
-    mobileMenuBtn.setAttribute('aria-expanded', 'true');
-  }
-
-  if (mobileMenuBtn && mobileNavDrawer) {
-    mobileMenuBtn.addEventListener('click', () => {
-      const isOpen = mobileNavDrawer.classList.contains('open');
-      if (isOpen) {
-        closeMobileNav();
-      } else {
-        openMobileNav();
-      }
-    });
-
-    mobileLinks.forEach((link) => {
-      link.addEventListener('click', (e) => {
-        const targetHref = link.getAttribute('href');
-        if (targetHref === '#hero') {
-          e.preventDefault();
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-          if (history.pushState) {
-            history.pushState(null, '', targetHref);
-          }
-        }
-        closeMobileNav();
-      });
-    });
-
-    // Close on Escape key press
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && mobileNavDrawer.classList.contains('open')) {
-        closeMobileNav();
-        mobileMenuBtn.focus();
-      }
-    });
-  }
-
   /* ------------------------------------------------------------
      6. SCROLL TO TOP & EXPORT UTILITIES
      ------------------------------------------------------------ */
@@ -182,28 +72,35 @@
   [exportBtn, mobileExportBtn].forEach((btn) => {
     if (btn) {
       btn.addEventListener('click', () => {
-        closeMobileNav();
         window.print();
       });
     }
   });
 
   /* Shared clipboard helper with pixel icon feedback */
-  function copyToClipboard(text) {
+  function fallbackCopy(text) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    document.body.removeChild(ta);
+    return ok;
+  }
+
+  async function copyToClipboard(text) {
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      return navigator.clipboard.writeText(text);
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch (e) {
+        return fallbackCopy(text);
+      }
     }
-    return new Promise((resolve) => {
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      try { document.execCommand('copy'); } catch (e) { /* ignore */ }
-      document.body.removeChild(ta);
-      resolve();
-    });
+    return fallbackCopy(text);
   }
 
   function flashCopied(btn, idleTitle) {
@@ -231,8 +128,7 @@
         };
       });
       const json = JSON.stringify({ engineeringSkillsMatrix: rows }, null, 2);
-      try { await copyToClipboard(json); } catch (e) { /* ignore */ }
-      flashCopied(copySkillsBtn, 'Copy as JSON');
+      if (await copyToClipboard(json)) flashCopied(copySkillsBtn, 'Copy as JSON');
     });
   }
 
@@ -265,8 +161,7 @@
         };
       });
       const json = JSON.stringify({ education: degrees, certifications }, null, 2);
-      try { await copyToClipboard(json); } catch (e) { /* ignore */ }
-      flashCopied(copyEducationBtn, 'Copy as JSON');
+      if (await copyToClipboard(json)) flashCopied(copyEducationBtn, 'Copy as JSON');
     });
   }
 
@@ -283,8 +178,7 @@
         highlights: Array.from(entry.querySelectorAll('.academic-bullets li')).map((li) => text(li)),
       }));
       const json = JSON.stringify({ professionalExperience: jobs }, null, 2);
-      try { await copyToClipboard(json); } catch (e) { /* ignore */ }
-      flashCopied(copyExperienceBtn, 'Copy as JSON');
+      if (await copyToClipboard(json)) flashCopied(copyExperienceBtn, 'Copy as JSON');
     });
   }
 
@@ -297,8 +191,7 @@
         .map((s) => s.trim())
         .filter(Boolean)
         .join(', ');
-      try { await copyToClipboard(text); } catch (e) { /* ignore */ }
-      flashCopied(copyBtn, 'Copy keywords');
+      if (await copyToClipboard(text)) flashCopied(copyBtn, 'Copy keywords');
     });
   }
 

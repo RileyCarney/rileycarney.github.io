@@ -71,7 +71,14 @@
         resolve({ ok: false, error: err && err.message ? err.message : String(err), stores: {} });
         return;
       }
+      req.onupgradeneeded = function () {
+        try { req.transaction.abort(); } catch (_e) {}
+      };
       req.onerror = function () {
+        if (req.error && req.error.name === 'AbortError') {
+          resolve({ ok: true, stores: {} });
+          return;
+        }
         resolve({ ok: false, error: 'Could not open ' + dbName, stores: {} });
       };
       req.onsuccess = function () {
@@ -129,7 +136,16 @@
         resolve({ ok: false, error: err && err.message ? err.message : String(err), items: [] });
         return;
       }
-      req.onerror = function () { resolve({ ok: false, error: 'Could not open ' + dbName, items: [] }); };
+      req.onupgradeneeded = function () {
+        try { req.transaction.abort(); } catch (_e) {}
+      };
+      req.onerror = function () {
+        if (req.error && req.error.name === 'AbortError') {
+          resolve({ ok: true, items: [] });
+          return;
+        }
+        resolve({ ok: false, error: 'Could not open ' + dbName, items: [] });
+      };
       req.onsuccess = function () {
         var db = req.result;
         if (!db || !db.objectStoreNames || !db.objectStoreNames.contains(storeName)) {

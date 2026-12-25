@@ -174,6 +174,7 @@
           content: f.content,
           size: f.size,
           attrs: f.attrs || 'A',
+          mode: typeof f.mode === 'number' ? f.mode : 0o644,
           mtime: f.mtime || Date.now()
         });
       });
@@ -263,6 +264,7 @@
                 content: f.content,
                 size: typeof f.size === 'number' ? f.size : byteLength(f.content),
                 attrs: typeof f.attrs === 'string' ? f.attrs : 'A',
+                mode: typeof f.mode === 'number' ? f.mode : 0o644,
                 mtime: typeof f.mtime === 'number' ? f.mtime : Date.now()
               });
             }
@@ -829,6 +831,9 @@
         if (hasRepoDescendant(srcPath)) {
           return { ok: false, error: 'Access is denied.' };
         }
+        if (isOverlayFile(dstPath) || overlayLinks.has(dstPath)) {
+          return { ok: false, error: 'Access is denied.' };
+        }
         const prefix = srcPath + '/';
         const nextPrefix = dstPath + '/';
         const dirMoves = [];
@@ -840,12 +845,18 @@
         overlayFiles.forEach(function (f, p) {
           if (p.indexOf(prefix) === 0) fileMoves.push([p, nextPrefix + p.slice(prefix.length), f]);
         });
+        const linkMoves = [];
+        overlayLinks.forEach(function (l, p) {
+          if (p.indexOf(prefix) === 0) linkMoves.push([p, nextPrefix + p.slice(prefix.length), l]);
+        });
         dirMoves.forEach(function (m) { overlayDirs.delete(m[0]); });
         dirMoves.forEach(function (m) { overlayDirs.add(m[1]); });
         fileMoves.forEach(function (m) { overlayFiles.delete(m[0]); });
         fileMoves.forEach(function (m) {
           overlayFiles.set(m[1], Object.assign({}, m[2], { path: m[1] }));
         });
+        linkMoves.forEach(function (m) { overlayLinks.delete(m[0]); });
+        linkMoves.forEach(function (m) { overlayLinks.set(m[1], m[2]); });
         saveOverlay();
         return { ok: true, path: dstPath };
       }

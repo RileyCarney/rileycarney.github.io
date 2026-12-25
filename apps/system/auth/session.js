@@ -179,6 +179,9 @@
         const oldHandle = makeCryptoHandle(_profile.userId, legacyKeys);
         try {
           await store.reencryptAndUnlock(oldHandle, newHandle, _profile.userId);
+          if (typeof authResult.commitUpgrade === 'function') {
+            authResult.commitUpgrade();
+          }
         } finally {
           if (legacyKeys.ek) legacyKeys.ek.fill(0);
           if (legacyKeys.dk) legacyKeys.dk.fill(0);
@@ -186,6 +189,9 @@
         }
       } else {
         await store.unlock(newHandle, _profile.userId);
+        if (typeof authResult.commitUpgrade === 'function') {
+          authResult.commitUpgrade();
+        }
       }
     } else if (authResult.legacyKeys) {
       if (authResult.legacyKeys.ek) authResult.legacyKeys.ek.fill(0);
@@ -197,8 +203,38 @@
   }
 
   async function login(username, password, opts) {
-    const auth = await RCProfiles.authenticateProfile(username, password, opts);
+    const auth = await RCProfiles.authenticateProfile(username, password, Object.assign({}, opts, { deferUpgradeCommit: true }));
     return activateSession(auth, 'login', opts);
+  }
+
+  async function changePassword(currentPassword, newPassword, opts) {
+    if (!isAuthenticated()) throw new Error('Not signed in.');
+    const options = opts || {};
+    const store = options.secureStore || (root && root.RCSecureStore);
+    const userId = _profile.userId;
+    const result = await RCProfiles.changePassword(
+      _profile.username,
+      currentPassword,
+      newPassword,
+      Object.assign({}, options, {
+        returnKeys: true,
+        reencryptFn: async function (oldKeys, newKeys) {
+          if (store && typeof store.reencryptAndUnlock === 'function') {
+            const oldHandle = makeCryptoHandle(userId, oldKeys);
+            const newHandle = makeCryptoHandle(userId, newKeys);
+            await store.reencryptAndUnlock(oldHandle, newHandle, userId);
+          }
+        }
+      })
+    );
+    zeroKeys();
+    _profile = Object.assign({}, result.profile);
+    _ek = result.ek;
+    _dk = result.dk;
+    _pwBind = result.pwBind || null;
+    _v4Context = result.v4Context || null;
+    emit('profile-updated');
+    return cloneProfile();
   }
 
   async function createAndLogin(username, password, opts) {
@@ -238,6 +274,7 @@
     subscribe,
     login,
     createAndLogin,
+    changePassword,
     lock,
     logout,
     refreshProfileMetadata

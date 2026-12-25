@@ -495,7 +495,7 @@
     const s = String(str || '');
     const sep = ifs === undefined ? ' \t\n' : String(ifs);
     if (!sep) return s ? [s] : [];
-    const esc = sep.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const esc = sep.replace(/[.*+?^${}()|[\]\\-]/g, '\\$&');
     const re = new RegExp('[' + esc + ']+');
     const parts = s.trim().split(re).filter(function (p) { return p.length > 0; });
     return parts;
@@ -528,8 +528,6 @@
     }
     if (op === '##' || op === '#') {
       const greedy = op === '##';
-      const reSrc = arg.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '[\\s\\S]*').replace(/\?/g, '[\\s\\S]');
-      const re = new RegExp('^' + (greedy ? reSrc : reSrc.replace(/\*\]/g, '*]')));
       if (!greedy) {
         for (let len = 0; len <= str.length; len++) {
           if (bashGlobMatch(str.slice(0, len), arg, false)) return str.slice(len);
@@ -561,7 +559,7 @@
       if (!pat) return str;
       const reSrc = pat.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '[\\s\\S]*').replace(/\?/g, '[\\s\\S]');
       const re = new RegExp(reSrc, op === '//' ? 'g' : '');
-      return str.replace(re, rep);
+      return str.replace(re, function () { return rep; });
     }
     if (op === '^^') return str.toUpperCase();
     if (op === '^') return str ? str[0].toUpperCase() + str.slice(1) : '';

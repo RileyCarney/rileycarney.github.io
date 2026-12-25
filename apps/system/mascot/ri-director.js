@@ -35,6 +35,7 @@
   var treatCooldown = 48 + Math.random() * 52;
   var achievementQueue = [];
   var achievementSession = null;
+  var achievementDoneCallbacks = [];
 
   var desktopCanvas = null;
   var desktopCtx = null;
@@ -174,6 +175,7 @@
       karaokeFadeOut = null;
       kissSession = null;
       achievementSession = null;
+      flushAchievementDoneCallbacks();
       pointState = null;
       if (climbPhase !== 'idle') endClimb();
       syncHitbox(0, 0, 1, false);
@@ -408,7 +410,7 @@
         if (ev.button !== 0 && ev.pointerType === 'mouse') return;
         if (ev.target === memoryHitbox) return;
         if (!memoryMod || !memoryState || !memoryVisible) return;
-        if (ev.target && ev.target.closest && ev.target.closest('button, a, input, select, textarea, .retro-win, .retro-win-frame, .desktop-icon, .ri-helper, .ri-memory-bubble, .retro-taskbar')) {
+        if (ev.target && ev.target.closest && ev.target.closest('button, a, input, select, textarea, .retro-win, .retro-win-frame, .desktop-icon, .ri-helper, .ri-nugget-bubble, .ri-memory-bubble, .cal-popup, .cal-day-popup, .cal-win, .cal-modal, #mobile-app-screen, .phone-sim-screen, .mobile-dock, .retro-taskbar')) {
           return;
         }
         var scale = render ? render.getScale() : 3;
@@ -442,7 +444,7 @@
         memoryDrag.lastY = ev.clientY;
         memoryDrag.lastT = now;
       });
-      root.addEventListener('pointerup', function (ev) {
+      var endMemoryDrag = function (ev) {
         if (!memoryDrag || memoryDrag.mode !== 'drag' || ev.pointerId !== memoryDrag.pointerId) return;
         if (memoryHitbox) {
           memoryHitbox.classList.remove('is-dragging');
@@ -460,7 +462,9 @@
         } else {
           memoryDrag = null;
         }
-      });
+      };
+      root.addEventListener('pointerup', endMemoryDrag);
+      root.addEventListener('pointercancel', endMemoryDrag);
       document.body.appendChild(memoryHitbox);
 
       if (root.RCRiMemoryChat && typeof root.RCRiMemoryChat.setStateListener === 'function') {
@@ -484,7 +488,7 @@
     document.addEventListener('pointerdown', function (ev) {
       if (!hitbox || hitbox.hidden || !ev) return;
       if (ev.button !== 0 && ev.pointerType === 'mouse') return;
-      if (ev.target && ev.target.closest && ev.target.closest('button:not(#ri-hitbox), a, input, select, textarea, .retro-win, .retro-win-frame, .desktop-icon, .ri-helper, .retro-taskbar')) {
+      if (ev.target && ev.target.closest && ev.target.closest('button:not(#ri-hitbox), a, input, select, textarea, .retro-win, .retro-win-frame, .desktop-icon, .ri-helper, .ri-nugget-bubble, .ri-memory-bubble, .cal-popup, .cal-day-popup, .cal-win, .cal-modal, #mobile-app-screen, .phone-sim-screen, .mobile-dock, .retro-taskbar')) {
         return;
       }
       var r = hitbox.getBoundingClientRect();
@@ -500,7 +504,7 @@
     // Block legacy mousedown desktop marquee selection when grabbing Ri
     document.addEventListener('mousedown', function (ev) {
       if (!hitbox || hitbox.hidden || !ev || ev.button !== 0) return;
-      if (ev.target && ev.target.closest && ev.target.closest('button:not(#ri-hitbox), a, input, select, textarea, .retro-win, .retro-win-frame, .desktop-icon, .ri-helper, .retro-taskbar')) {
+      if (ev.target && ev.target.closest && ev.target.closest('button:not(#ri-hitbox), a, input, select, textarea, .retro-win, .retro-win-frame, .desktop-icon, .ri-helper, .ri-nugget-bubble, .ri-memory-bubble, .cal-popup, .cal-day-popup, .cal-win, .cal-modal, #mobile-app-screen, .phone-sim-screen, .mobile-dock, .retro-taskbar')) {
         return;
       }
       var r = hitbox.getBoundingClientRect();
@@ -565,7 +569,7 @@
     document.addEventListener('contextmenu', function (ev) {
       if (!hitbox || hitbox.hidden || !ev) return;
       if (document.body.classList.contains('rc-auth-screen-open')) return;
-      if (ev.target && ev.target.closest && ev.target.closest('button:not(#ri-hitbox), a, input, select, textarea, .retro-win, .retro-win-frame, .desktop-icon, .ri-helper, .retro-taskbar')) {
+      if (ev.target && ev.target.closest && ev.target.closest('button:not(#ri-hitbox), a, input, select, textarea, .retro-win, .retro-win-frame, .desktop-icon, .ri-helper, .ri-nugget-bubble, .ri-memory-bubble, .cal-popup, .cal-day-popup, .cal-win, .cal-modal, #mobile-app-screen, .phone-sim-screen, .mobile-dock, .retro-taskbar')) {
         return;
       }
       var r = hitbox.getBoundingClientRect();
@@ -585,7 +589,7 @@
     document.addEventListener('contextmenu', function (ev) {
       if (!memoryHitbox || memoryHitbox.hidden || !ev) return;
       if (document.body.classList.contains('rc-auth-screen-open')) return;
-      if (ev.target && ev.target.closest && ev.target.closest('button:not(#ri-memory-hitbox), a, input, select, textarea, .retro-win, .retro-win-frame, .desktop-icon, .ri-helper, .ri-memory-bubble, .retro-taskbar')) {
+      if (ev.target && ev.target.closest && ev.target.closest('button:not(#ri-memory-hitbox), a, input, select, textarea, .retro-win, .retro-win-frame, .desktop-icon, .ri-helper, .ri-nugget-bubble, .ri-memory-bubble, .cal-popup, .cal-day-popup, .cal-win, .cal-modal, #mobile-app-screen, .phone-sim-screen, .mobile-dock, .retro-taskbar')) {
         return;
       }
       var mr = memoryHitbox.getBoundingClientRect();
@@ -788,7 +792,7 @@
     var sh = sprites ? sprites.HEIGHT * scale : 96;
     var vh = root.innerHeight || 768;
     var bottomOffset = 38;
-    var dock = document.querySelector('.mobile-dock');
+    var dock = document.querySelector('.mobile-dock:not(.phone-sim-dock)');
     var dr = dock ? dock.getBoundingClientRect() : null;
     if (dr && dr.height > 0 && dr.top > 0 && dr.top < vh) {
       bottomOffset = Math.ceil(vh - dr.top);
@@ -1149,7 +1153,10 @@
       memoryDrag.vy = Math.min(82, memoryDrag.vy + 155 * safeDt);
       memoryDrag.vx *= Math.pow(0.28, safeDt);
       memoryState.x = Math.max(4, Math.min(vw - swMem - 4, memoryState.x + (memoryDrag.vx + Math.sin(memoryState.t * 3.5) * 18) * safeDt));
-      memoryState.y += memoryDrag.vy * safeDt;
+      memoryState.y = Math.max(4, memoryState.y + memoryDrag.vy * safeDt);
+      if (memoryState.y <= 4 && memoryDrag.vy < 0) {
+        memoryDrag.vy = 0;
+      }
       if (memoryState.y >= floorY) {
         memoryState.y = floorY;
         memoryDrag = null;
@@ -1613,6 +1620,36 @@
     return true;
   }
 
+  function flushAchievementDoneCallbacks() {
+    if (achievementDoneCallbacks.length === 0) return;
+    var cbs = achievementDoneCallbacks.splice(0, achievementDoneCallbacks.length);
+    for (var i = 0; i < cbs.length; i++) {
+      try { cbs[i](); } catch (_err) { /* ignore */ }
+    }
+  }
+
+  function isAchievementBusy() {
+    if (!desktopActive || currentMode === 'off' || document.hidden) return false;
+    if (document.body.classList.contains('rc-auth-screen-open')) return false;
+    if (achievementSession) return true;
+    if (achievementQueue.length === 0) return false;
+    if (!sprites || !render) return false;
+    var scale = render.getScale();
+    return isRiFullyVisibleOnDesktop(sprites.WIDTH * scale, sprites.HEIGHT * scale);
+  }
+
+  function runAfterAchievements(fn) {
+    if (typeof fn !== 'function') return;
+    if (!isAchievementBusy()) {
+      fn();
+      return;
+    }
+    achievementDoneCallbacks.push(fn);
+    if (desktopActive && render) {
+      render.startLoop(stepDesktop);
+    }
+  }
+
   function stepAchievementSession(scale, sw, sh, dt) {
     if (!achievementSession) return false;
     var as = achievementSession;
@@ -1622,6 +1659,9 @@
 
     if (as.timer >= totalDur) {
       achievementSession = null;
+      if (achievementQueue.length === 0) {
+        flushAchievementDoneCallbacks();
+      }
       return false;
     }
 
@@ -1789,6 +1829,10 @@
       if (achievementQueue.length > 0 && !kissSession && !treatSession && !isFetchActive() && !isNuggetOpen() && isRiFullyVisibleOnDesktop(sw, sh)) {
         achievementSession = { item: achievementQueue.shift(), timer: 0 };
         if (stepAchievementSession(scale, sw, sh, dt)) return;
+      }
+
+      if (achievementDoneCallbacks.length > 0 && !isAchievementBusy()) {
+        flushAchievementDoneCallbacks();
       }
 
       if (kissSession) {
@@ -2600,6 +2644,8 @@
     startKaraoke: startKaraoke,
     startFetch: startFetch,
     queueAchievement: queueAchievement,
+    isAchievementBusy: isAchievementBusy,
+    runAfterAchievements: runAfterAchievements,
     setSelected: setSelected,
     isSelected: isSelected
   });

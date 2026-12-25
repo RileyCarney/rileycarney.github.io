@@ -50,8 +50,8 @@ dialog{background:var(--sf);color:var(--tx);border:3px solid var(--bd);box-shado
 dialog::backdrop{background:rgba(0,0,0,.78)}
 .dlg-hd{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem;padding:.65rem .85rem;border-bottom:2px solid var(--bd);background:#0c0c0c}
 .dlg-hd h2{margin:0;font-size:.95rem;text-transform:uppercase}
-.dlg-stage{background:#090d14;padding:16px;display:flex;align-items:center;justify-content:center;overflow:auto;max-height:64vh;min-height:240px}
-.dlg-stage img{image-rendering:pixelated;image-rendering:crisp-edges;display:block;border:1px solid #2b2b2b}
+.dlg-stage{background:#090d14;padding:16px;display:flex;align-items:flex-start;justify-content:flex-start;overflow:auto;max-height:64vh;min-height:240px}
+.dlg-stage img{margin:auto;image-rendering:pixelated;image-rendering:crisp-edges;display:block;border:1px solid #2b2b2b}
 .dlg-ft{padding:.65rem .85rem;border-top:2px solid var(--bd);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.6rem;font-size:.74rem}
 .kv{display:flex;flex-wrap:wrap;gap:.75rem;color:var(--mu)}
 .kv strong{color:var(--tx)}
@@ -372,7 +372,7 @@ function applyZoom() {
     dImg.style.height = 'auto';
     dImg.style.maxWidth = '100%';
     dImg.style.maxHeight = '58vh';
-    dImg.style.minWidth = 'min(100%, ' + Math.min(item.width * 1.5, 520) + 'px)';
+    dImg.style.minWidth = '0';
   } else {
     const sc = Number(zoomMode);
     dImg.style.maxWidth = 'none';

@@ -13,6 +13,7 @@
   var view = 'menu'; // 'menu' | 'consent' | 'result' | 'loading'
   var lastResult = null;
   var onStateChange = null;
+  var reqSeq = 0;
 
   var ENCOUNTER_LINES = Object.freeze([
     { ri: 'Beep boop. Any new data?', memory: 'Always! Come check the chart.' },
@@ -186,15 +187,29 @@
       return;
     }
 
+    var seq = ++reqSeq;
     view = 'loading';
     render();
     notify({ talking: true, thinking: true });
 
-    var snap = await dataMod.collect(toRead);
-    lastResult = insMod.answer(intent, snap, Date.now());
-    view = 'result';
-    notify({ talking: true, thinking: false, presenting: true });
-    render();
+    try {
+      var snap = await dataMod.collect(toRead);
+      if (seq !== reqSeq || !isOpen()) return;
+      lastResult = insMod.answer(intent, snap, Date.now());
+      view = 'result';
+      notify({ talking: true, thinking: false, presenting: true });
+      render();
+    } catch (err) {
+      if (seq !== reqSeq || !isOpen()) return;
+      lastResult = {
+        headline: 'Could not read that source right now.',
+        facts: [err && err.message ? err.message : String(err)],
+        suggestion: null
+      };
+      view = 'result';
+      notify({ talking: false, thinking: false });
+      render();
+    }
   }
 
   function renderHeader() {
@@ -317,6 +332,7 @@
   }
 
   function open(anchor) {
+    reqSeq += 1;
     anchorEl = anchor || document.getElementById('ri-memory-hitbox');
     var el = ensureBubble();
     el.hidden = false;
@@ -327,6 +343,7 @@
   }
 
   function hide() {
+    reqSeq += 1;
     if (bubble) bubble.hidden = true;
     stopFollow();
     notify({ talking: false, thinking: false });
@@ -337,6 +354,7 @@
   }
 
   function clearSession() {
+    reqSeq += 1;
     hide();
     lastResult = null;
     if (root.RCMemoryData && typeof root.RCMemoryData.clearCache === 'function') {

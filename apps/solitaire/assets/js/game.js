@@ -298,8 +298,14 @@
 
     const leadCard = extracted.cards[0];
 
-    // Prefer moving a single card to a foundation first (unless already on a foundation).
+    // Prefer moving a single card to a foundation first (matching suit placeholder for Aces).
     if (extracted.cards.length === 1 && source.zone !== 'foundation') {
+      const suitOrder = ['S', 'H', 'D', 'C'];
+      const preferred = suitOrder.indexOf(leadCard.suit);
+      if (preferred >= 0) {
+        const prefTarget = { zone: 'foundation', pileIndex: preferred };
+        if (isLegalMove(state, source, prefTarget)) return prefTarget;
+      }
       for (let i = 0; i < FOUNDATION_COUNT; i += 1) {
         const target = { zone: 'foundation', pileIndex: i };
         if (isLegalMove(state, source, target)) return target;

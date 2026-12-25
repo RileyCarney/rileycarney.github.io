@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta
     http-equiv="Content-Security-Policy"
-    content="default-src 'self'; script-src 'self' blob: data:; style-src 'self' blob: data: 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; connect-src 'self' https://api.github.com https://api.ipify.org https://api64.ipify.org; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none';"
+    content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob: data:; style-src 'self' blob: data: 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; connect-src 'self' https://api.github.com https://api.ipify.org https://api64.ipify.org; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none';"
   />
   <meta name="referrer" content="no-referrer" />
 
@@ -831,6 +831,14 @@
               <input id="settings-memory-toggle" type="checkbox" checked />
               <span>Show Memory</span>
             </label>
+          </section>
+          <section class="retro-inset settings-section" aria-label="Styles settings">
+            <strong class="settings-section-title">Styles</strong>
+            <div class="settings-row">
+              <select id="settings-style-select" class="settings-style-select" aria-label="Select website design style">
+                <option value="classic">1996 Classic</option>
+              </select>
+            </div>
           </section>
         </div>
       </div>
