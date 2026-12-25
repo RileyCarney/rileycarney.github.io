@@ -215,8 +215,6 @@
 
             const nameCell = document.createElement('td');
             nameCell.appendChild(el('strong', null, item.name));
-            nameCell.appendChild(document.createTextNode(' '));
-            nameCell.appendChild(el('code', 'am-app-slug mono', item.slug));
             tr.appendChild(nameCell);
 
             tr.appendChild(el('td', 'mono', String(item.fileCount)));
@@ -265,10 +263,6 @@
 
           const nameCell = document.createElement('td');
           nameCell.appendChild(el('strong', null, app.title || app.slug));
-          nameCell.appendChild(document.createTextNode(' '));
-          nameCell.appendChild(el('code', 'am-app-slug mono', app.slug));
-          nameCell.appendChild(document.createTextNode(' '));
-          nameCell.appendChild(el('span', 'retro-tag am-badge-installed', 'Marketplace'));
           tr.appendChild(nameCell);
 
           tr.appendChild(el('td', 'mono', '—'));
