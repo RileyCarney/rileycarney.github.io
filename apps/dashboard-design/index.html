@@ -1981,6 +1981,8 @@
         <div class="gallery-color-actions">
           <button type="button" class="chrome-btn chrome-btn-export" id="btn-apply-all-colors" title="Apply this color style to all 100 dashboards and their SKILL.md exports">Apply to All</button>
           <button type="button" class="chrome-btn" id="btn-copy-current-all" title="Load the currently viewed dashboard's colors into the global style bar">Use Current</button>
+          <button type="button" class="chrome-btn" id="btn-add-style" title="Save the current color tokens as a new style">+ Add Style</button>
+          <button type="button" class="chrome-btn" id="btn-remove-style" title="Remove the selected style">Remove</button>
           <button type="button" class="chrome-btn" id="btn-reset-all-colors" title="Restore original colors for all 100 dashboards">↺ Reset All</button>
         </div>
       </div>
@@ -3239,15 +3241,8 @@
     const COLOR_STYLES = [
       { id: 'architectural-cyan-blueprint', label: 'Architectural Cyan Blueprint (Dark)', colors: { bg: '#0b3d6b', surface: '#0e497e', surface2: '#083259', text: '#ffffff', muted: '#b8d8f8', accent: '#38bdf8', accent2: '#fde047', border: '#7395b4' } },
       { id: 'minimalism', label: 'Minimalism (Dark)', colors: { bg: '#0a0a0a', surface: '#151515', surface2: '#1e1e1e', text: '#f5f5f5', muted: '#9e9e9e', accent: '#c251ec', accent2: '#7a31c4', border: '#3a3a3a' } },
-      { id: 'crimson-noir', label: 'Crimson Noir (Dark)', colors: { bg: '#0d090a', surface: '#181113', surface2: '#24191c', text: '#faf5f5', muted: '#a89499', accent: '#f43f5e', accent2: '#fb923c', border: '#3b272c' } },
-      { id: 'amber-terminal', label: 'Amber Terminal (Dark)', colors: { bg: '#0c0a07', surface: '#17130d', surface2: '#221c13', text: '#fef3c7', muted: '#b8a074', accent: '#f59e0b', accent2: '#eab308', border: '#3d311f' } },
-      { id: 'cyber-violet', label: 'Cyber Violet (Dark)', colors: { bg: '#0d0a1a', surface: '#16112b', surface2: '#211a3f', text: '#f3e8ff', muted: '#a78bfa', accent: '#c084fc', accent2: '#22d3ee', border: '#352a61' } },
-      { id: 'nordic-frost', label: 'Nordic Frost (Dark)', colors: { bg: '#2e3440', surface: '#3b4252', surface2: '#434c5e', text: '#eceff4', muted: '#9aa5b8', accent: '#88c0d0', accent2: '#81a1c1', border: '#4c566a' } },
       { id: 'crisp-paper', label: 'Crisp Paper (Light)', colors: { bg: '#f8fafc', surface: '#ffffff', surface2: '#f1f5f9', text: '#0f172a', muted: '#64748b', accent: '#2563eb', accent2: '#0ea5e9', border: '#cbd5e1' } },
-      { id: 'warm-editorial', label: 'Warm Editorial (Light)', colors: { bg: '#faf6f0', surface: '#fffdf9', surface2: '#f2ebe0', text: '#1f1b18', muted: '#6e645b', accent: '#b45309', accent2: '#0f766e', border: '#ddd3c5' } },
-      { id: 'sage-botanical', label: 'Sage Botanical (Light)', colors: { bg: '#f2f6f2', surface: '#fbfdfb', surface2: '#e6efe6', text: '#18261a', muted: '#5b705e', accent: '#2e7d32', accent2: '#00897b', border: '#c6d8c7' } },
-      { id: 'swiss-mono', label: 'Swiss Monochrome (Light)', colors: { bg: '#ffffff', surface: '#f5f5f5', surface2: '#eaeaea', text: '#111111', muted: '#666666', accent: '#e11d48', accent2: '#111111', border: '#d4d4d4' } },
-      { id: 'rose-quartz', label: 'Rose Quartz (Light)', colors: { bg: '#fdf2f5', surface: '#ffffff', surface2: '#fae6ec', text: '#2b161d', muted: '#845d6a', accent: '#db2777', accent2: '#9333ea', border: '#efc8d5' } }
+      { id: 'warm-editorial', label: 'Warm Editorial (Light)', colors: { bg: '#faf6f0', surface: '#fffdf9', surface2: '#f2ebe0', text: '#1f1b18', muted: '#6e645b', accent: '#b45309', accent2: '#0f766e', border: '#ddd3c5' } }
     ];
 
     const ORIGINAL_COLORS = PRESETS.map(p => Object.fromEntries(COLOR_TOKENS.map(tok => [tok.key, p.theme[tok.key]])));
@@ -4551,17 +4546,26 @@ ${categorySections}
     }
 
     function initGalleryColorBar() {
-      galleryColorStyleEl.innerHTML = '';
-      COLOR_STYLES.forEach(st => {
-        const opt = document.createElement('option');
-        opt.value = st.id;
-        opt.textContent = st.label;
-        galleryColorStyleEl.appendChild(opt);
-      });
-      const customOpt = document.createElement('option');
-      customOpt.value = 'custom';
-      customOpt.textContent = 'Custom Palette';
-      galleryColorStyleEl.appendChild(customOpt);
+      const removeStyleBtn = document.getElementById('btn-remove-style');
+      function refreshColorStyleSelect(selectedId) {
+        galleryColorStyleEl.innerHTML = '';
+        COLOR_STYLES.forEach(st => {
+          const opt = document.createElement('option');
+          opt.value = st.id;
+          opt.textContent = st.label;
+          galleryColorStyleEl.appendChild(opt);
+        });
+        const customOpt = document.createElement('option');
+        customOpt.value = 'custom';
+        customOpt.textContent = 'Custom Palette';
+        galleryColorStyleEl.appendChild(customOpt);
+        galleryColorStyleEl.value = selectedId || (COLOR_STYLES[0] ? COLOR_STYLES[0].id : 'custom');
+        if (removeStyleBtn) {
+          removeStyleBtn.disabled = galleryColorStyleEl.value === 'custom' || COLOR_STYLES.length <= 1;
+        }
+      }
+
+      refreshColorStyleSelect(COLOR_STYLES[0].id);
 
       galleryColorSwatchesEl.innerHTML = '';
       COLOR_TOKENS.forEach(tok => {
@@ -4586,6 +4590,7 @@ ${categorySections}
         input.addEventListener('input', e => {
           draftGlobalColors[tok.key] = e.target.value;
           galleryColorStyleEl.value = 'custom';
+          if (removeStyleBtn) removeStyleBtn.disabled = true;
           syncGalleryColorSwatches();
         });
 
@@ -4600,6 +4605,9 @@ ${categorySections}
           draftGlobalColors = { ...found.colors };
           syncGalleryColorSwatches();
         }
+        if (removeStyleBtn) {
+          removeStyleBtn.disabled = !found || COLOR_STYLES.length <= 1;
+        }
       });
 
       document.getElementById('btn-apply-all-colors').addEventListener('click', () => {
@@ -4611,7 +4619,31 @@ ${categorySections}
         const t = PRESETS[currentIndex].theme;
         COLOR_TOKENS.forEach(tok => { draftGlobalColors[tok.key] = toHexColor(t[tok.key]); });
         galleryColorStyleEl.value = 'custom';
+        if (removeStyleBtn) removeStyleBtn.disabled = true;
         syncGalleryColorSwatches();
+      });
+
+      document.getElementById('btn-add-style').addEventListener('click', () => {
+        const rawName = window.prompt('Name for the new color style:');
+        if (rawName === null) return;
+        const name = rawName.trim();
+        if (!name) return;
+        const baseId = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'style';
+        const id = COLOR_STYLES.some(s => s.id === baseId) ? `${baseId}-${Date.now()}` : baseId;
+        COLOR_STYLES.push({ id, label: name, colors: { ...draftGlobalColors } });
+        refreshColorStyleSelect(id);
+        showExportToast(`Added style "${name}"`);
+      });
+
+      removeStyleBtn.addEventListener('click', () => {
+        const idx = COLOR_STYLES.findIndex(s => s.id === galleryColorStyleEl.value);
+        if (idx === -1 || COLOR_STYLES.length <= 1) return;
+        const removed = COLOR_STYLES.splice(idx, 1)[0];
+        const next = COLOR_STYLES[Math.min(idx, COLOR_STYLES.length - 1)];
+        draftGlobalColors = { ...next.colors };
+        refreshColorStyleSelect(next.id);
+        syncGalleryColorSwatches();
+        showExportToast(`Removed style "${removed.label}"`);
       });
 
       document.getElementById('btn-reset-all-colors').addEventListener('click', () => {
@@ -4621,7 +4653,6 @@ ${categorySections}
         showExportToast(`Restored original colors for all ${PRESETS.length} dashboards`);
       });
 
-      galleryColorStyleEl.value = COLOR_STYLES[0].id;
       syncGalleryColorSwatches();
     }
 

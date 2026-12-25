@@ -29,7 +29,6 @@
     const onToggleHidden = typeof options.onToggleHidden === 'function' ? options.onToggleHidden : async function () {};
     const onUninstallApp = typeof options.onUninstallApp === 'function' ? options.onUninstallApp : async function () {};
     const formatBytes = typeof options.formatBytes === 'function' ? options.formatBytes : defaultFormatBytes;
-    const onUninstallAll = typeof options.onUninstallAll === 'function' ? options.onUninstallAll : async function () {};
 
     let activeTab = 'storage';
     let statusBannerText = '';
@@ -304,33 +303,6 @@
         tableWrap.appendChild(table);
         panel.appendChild(tableWrap);
       }
-
-      const dangerRow = el('div', 'am-storage-actions');
-      const clearAllBtn = el('button', 'retro-btn am-danger-btn', 'Remove All Installed Apps');
-      clearAllBtn.type = 'button';
-      clearAllBtn.disabled = summary.appCount === 0;
-      clearAllBtn.addEventListener('click', async function () {
-        const confirmed = window.confirm(
-          'Remove ALL ' + summary.appCount + ' installed application(s) and their stored files?\n' +
-          'Built-in applications will not be affected.'
-        );
-        if (!confirmed) return;
-        clearAllBtn.disabled = true;
-        try {
-          await onUninstallAll();
-          if (!destroyed) {
-            setBanner('Removed all installed applications.', 'info');
-            renderStorage();
-          }
-        } catch (err) {
-          if (!destroyed) {
-            setBanner('Failed to clear storage: ' + (err && err.message ? err.message : String(err)), 'error');
-            clearAllBtn.disabled = false;
-          }
-        }
-      });
-      dangerRow.appendChild(clearAllBtn);
-      panel.appendChild(dangerRow);
     }
 
     /* ------------------------------------------------------------------------
