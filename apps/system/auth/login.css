@@ -254,11 +254,36 @@ body.rc-auth-screen-open > :not(.rc-christmas-bg):not(.rc-auth-backdrop):not(.rc
   background: var(--d-surface2, #f0f0f0);
 }
 
+.rc-auth-selected-user.is-plain {
+  padding: 0;
+  border: none;
+  background: transparent;
+}
+
+.rc-auth-selected-user.is-plain .rc-auth-field {
+  flex: 1;
+  min-width: 0;
+}
+
+.rc-auth-selected-user.is-plain .rc-auth-field label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
 .rc-auth-selected-user .rc-profile-avatar {
   width: 36px;
   height: 36px;
   font-size: 16px;
   flex-shrink: 0;
+}
+
+.rc-auth-selected-user .rc-auth-warning {
+  flex: 1;
+  min-width: 0;
 }
 
 .rc-auth-selected-meta {
@@ -347,6 +372,27 @@ body.rc-auth-screen-open > :not(.rc-christmas-bg):not(.rc-auth-backdrop):not(.rc
   background: rgba(245, 158, 11, 0.12);
   font-size: 12px;
   line-height: 1.45;
+}
+
+.rc-auth-warning-icons {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.rc-auth-warning-icon {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid #b45309;
+  color: #b45309;
+  font-weight: 700;
+  font-size: 13px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .rc-auth-checkbox-row {
