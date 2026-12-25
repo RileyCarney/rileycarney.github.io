@@ -26,6 +26,8 @@
     const isDefaultUnhiddenApp = typeof options.isDefaultUnhiddenApp === 'function' ? options.isDefaultUnhiddenApp : function () { return false; };
     const isProtectedSystemApp = typeof options.isProtectedSystemApp === 'function' ? options.isProtectedSystemApp : function () { return false; };
     const isAppHidden = typeof options.isAppHidden === 'function' ? options.isAppHidden : function () { return false; };
+    const onToggleHidden = typeof options.onToggleHidden === 'function' ? options.onToggleHidden : async function () {};
+    const onUninstallApp = typeof options.onUninstallApp === 'function' ? options.onUninstallApp : async function () {};
     const formatBytes = typeof options.formatBytes === 'function' ? options.formatBytes : defaultFormatBytes;
     const onUninstallAll = typeof options.onUninstallAll === 'function' ? options.onUninstallAll : async function () {};
 
@@ -198,7 +200,7 @@
 
         const thead = document.createElement('thead');
         const hr = document.createElement('tr');
-        ['Application', 'Files', 'Size', 'Share'].forEach(function (label) {
+        ['Application', 'Files', 'Size', 'Share', 'Action'].forEach(function (label) {
           hr.appendChild(el('th', null, label));
         });
         thead.appendChild(hr);
@@ -230,6 +232,32 @@
             shareCell.appendChild(el('span', 'mono am-storage-pct', pct + '%'));
             tr.appendChild(shareCell);
 
+            const actionCell = document.createElement('td');
+            const uninstallBtn = el('button', 'retro-btn retro-btn-sm am-danger-btn', 'Uninstall');
+            uninstallBtn.type = 'button';
+            uninstallBtn.addEventListener('click', async function () {
+              const confirmed = window.confirm(
+                'Uninstall custom app "' + (item.name || item.slug) + '" (' + item.slug + ')?\n' +
+                'This removes its stored files, closes its window, and clears its usage statistics.'
+              );
+              if (!confirmed) return;
+              uninstallBtn.disabled = true;
+              try {
+                await onUninstallApp(item.slug);
+                if (!destroyed) {
+                  setBanner('Uninstalled "' + (item.name || item.slug) + '".', 'info');
+                  renderStorage();
+                }
+              } catch (err) {
+                if (!destroyed) {
+                  setBanner('Uninstall failed: ' + (err && err.message ? err.message : String(err)), 'error');
+                  uninstallBtn.disabled = false;
+                }
+              }
+            });
+            actionCell.appendChild(uninstallBtn);
+            tr.appendChild(actionCell);
+
             tbody.appendChild(tr);
           });
 
@@ -247,6 +275,27 @@
           tr.appendChild(el('td', 'mono', '—'));
           tr.appendChild(el('td', 'mono', '—'));
           tr.appendChild(el('td', 'mono', 'Built-in'));
+
+          const actionCell = document.createElement('td');
+          const uninstallBtn = el('button', 'retro-btn retro-btn-sm am-danger-btn', 'Uninstall');
+          uninstallBtn.type = 'button';
+          uninstallBtn.addEventListener('click', async function () {
+            uninstallBtn.disabled = true;
+            try {
+              await onToggleHidden(app.slug, true);
+              if (!destroyed) {
+                setBanner('Uninstalled "' + (app.title || app.slug) + '" from your profile.', 'info');
+                renderStorage();
+              }
+            } catch (err) {
+              if (!destroyed) {
+                setBanner('Could not uninstall: ' + (err && err.message ? err.message : String(err)), 'error');
+                uninstallBtn.disabled = false;
+              }
+            }
+          });
+          actionCell.appendChild(uninstallBtn);
+          tr.appendChild(actionCell);
 
           tbody.appendChild(tr);
         });
