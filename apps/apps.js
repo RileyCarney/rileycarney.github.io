@@ -10770,7 +10770,7 @@
         const secHead = document.createElement('div');
         secHead.className = 'ach-section-head';
         const secTitle = document.createElement('span');
-        secTitle.textContent = secKey === 'general' ? 'General (Random & Hidden)' : (ach.APP_TITLES[secKey] || secKey);
+        secTitle.textContent = secKey === 'general' ? 'Hidden' : (ach.APP_TITLES[secKey] || secKey);
         const secDone = items.filter(function (c) { return Boolean(state.unlocked[c.id]); }).length;
         const secCount = document.createElement('span');
         secCount.className = 'mono';
