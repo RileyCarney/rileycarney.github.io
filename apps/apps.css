@@ -6318,3 +6318,100 @@ html[data-app-style="custom"] .stats-statusbar {
   overflow-y: auto;
   min-height: 0;
 }
+
+.mp-style-swatches {
+  display: flex;
+  height: 18px;
+  border: 1px solid var(--d-border);
+  overflow: hidden;
+}
+
+.mp-style-swatch {
+  flex: 1 1 0;
+  height: 100%;
+}
+
+.mp-style-sub {
+  color: var(--d-muted, var(--d-text));
+}
+
+/* ==========================================================================
+   Frontmost Achievement Popup Window (when Achievement Animation is off)
+   ========================================================================== */
+
+.ach-popup-window {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 100020;
+  width: min(420px, calc(100vw - 24px));
+  max-height: calc(100dvh - 64px);
+}
+
+.ach-popup-window[hidden] {
+  display: none;
+}
+
+.ach-popup-window.is-floating {
+  transform: none;
+}
+
+.ach-popup-window .retro-win-frame {
+  box-shadow: 5px 5px 0 rgba(0, 0, 0, 0.35);
+}
+
+.ach-popup-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 55vh;
+  overflow-y: auto;
+  margin-bottom: 8px;
+}
+
+.ach-popup-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px;
+  background: var(--d-surface);
+  border: 1px solid var(--d-border);
+}
+
+.ach-popup-trophy {
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  line-height: 1;
+  color: #b45309;
+  background: #fef3c7;
+  border: 1px solid #d97706;
+}
+
+.ach-popup-meta {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.ach-popup-title {
+  font-size: 13px;
+  color: var(--d-text);
+}
+
+.ach-popup-desc {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--d-muted, var(--d-text));
+  line-height: 1.35;
+}
+
+.ach-popup-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}

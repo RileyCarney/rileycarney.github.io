@@ -286,7 +286,6 @@
               </button>
               <div id="menu-view" class="menu-dropdown" role="menu" hidden>
                 <button type="button" class="menu-action" role="menuitem" data-action="toggle-telemetry">Toggle Statistics</button>
-                <button type="button" class="menu-action" role="menuitem" data-action="toggle-palette">Styles...</button>
               </div>
             </div>
 
@@ -706,25 +705,6 @@
         <img class="titlebar-glyph" src="../assets/apps-icon.png" alt="" width="12" height="12" aria-hidden="true" />
         <span class="taskbar-win-label">carn.si/apps</span>
       </button>
-      <button
-        id="taskbar-win-palette"
-        class="taskbar-btn taskbar-win-btn"
-        type="button"
-        title="Styles"
-        aria-label="Styles"
-        aria-pressed="false"
-        hidden
-      >
-        <svg viewBox="0 0 16 16" width="12" height="12" shape-rendering="crispEdges" aria-hidden="true">
-          <rect x="2" y="2" width="12" height="12" fill="var(--d-border)" />
-          <rect x="3" y="3" width="10" height="10" fill="var(--d-surface)" />
-          <rect x="4" y="4" width="3" height="3" fill="var(--d-accent)" />
-          <rect x="9" y="4" width="3" height="3" fill="var(--d-accent2)" />
-          <rect x="4" y="9" width="3" height="3" fill="#008080" />
-          <rect x="9" y="9" width="3" height="3" fill="var(--d-text)" />
-        </svg>
-        <span class="taskbar-win-label">Styles</span>
-      </button>
     </div>
 
     <div class="taskbar-tray">
@@ -833,106 +813,13 @@
               <span>Show Memory</span>
             </label>
           </section>
-          <section class="retro-inset settings-section" aria-label="Styles settings">
-            <strong class="settings-section-title">Styles</strong>
-            <div class="settings-row">
-              <select id="settings-style-select" class="settings-style-select" aria-label="Select website design style">
-                <option value="classic">1996 Classic</option>
-              </select>
-            </div>
+          <section class="retro-inset settings-section" aria-label="Achievement settings">
+            <strong class="settings-section-title">Achievements</strong>
+            <label class="settings-toggle-row" for="settings-ach-anim-toggle">
+              <input id="settings-ach-anim-toggle" type="checkbox" checked />
+              <span>Show Achievement Animation (off = front popup window)</span>
+            </label>
           </section>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Custom Palette Popup Window -->
-  <div id="palette-panel" class="about-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="palette-dialog-title" hidden>
-    <div id="palette-win-frame" class="retro-win-frame palette-modal-frame">
-      <div class="retro-win">
-        <header id="palette-titlebar" class="retro-titlebar" title="Drag to move window (double-click to reset)">
-          <div class="retro-titlebar-left">
-            <img class="titlebar-glyph" src="../assets/apps-icon.png" alt="" width="12" height="12" aria-hidden="true" />
-            <h2 id="palette-dialog-title" class="retro-titlebar-title">
-              Styles
-            </h2>
-          </div>
-          <div class="retro-win-controls" role="group" aria-label="Dialog controls">
-            <button
-              id="close-palette-btn"
-              class="win-ctrl-btn"
-              type="button"
-              title="Close window"
-              aria-label="Close Styles window"
-            >X</button>
-          </div>
-        </header>
-        <div class="retro-body">
-          <div class="palette-presets" role="group" aria-label="Style presets">
-            <button type="button" class="retro-btn retro-btn-sm" data-palette-preset="classic" aria-pressed="false">1996 Classic</button>
-            <button type="button" class="retro-btn retro-btn-sm" data-palette-preset="blueprint" aria-pressed="false">Architectural Cyan Blueprint</button>
-            <button type="button" class="retro-btn retro-btn-sm" data-palette-preset="minimalism" aria-pressed="false">Minimalism</button>
-            <button type="button" class="retro-btn retro-btn-sm" data-palette-preset="editorial" aria-pressed="false">Warm Editorial</button>
-            <button id="btn-palette-reset" type="button" class="retro-btn retro-btn-sm">Reset Default</button>
-          </div>
-          <div class="palette-grid">
-            <label class="palette-field">
-              <span class="palette-field-label">Background</span>
-              <span class="palette-field-ctrl">
-                <input type="color" class="palette-color-input" data-palette-var="--d-bg" value="#ffffff" aria-label="Background color" />
-                <span class="palette-hex mono">#ffffff</span>
-              </span>
-            </label>
-            <label class="palette-field">
-              <span class="palette-field-label">Surface</span>
-              <span class="palette-field-ctrl">
-                <input type="color" class="palette-color-input" data-palette-var="--d-surface" value="#ffffff" aria-label="Surface color" />
-                <span class="palette-hex mono">#ffffff</span>
-              </span>
-            </label>
-            <label class="palette-field">
-              <span class="palette-field-label">Surface 2</span>
-              <span class="palette-field-ctrl">
-                <input type="color" class="palette-color-input" data-palette-var="--d-surface2" value="#f0f0f0" aria-label="Secondary surface color" />
-                <span class="palette-hex mono">#f0f0f0</span>
-              </span>
-            </label>
-            <label class="palette-field">
-              <span class="palette-field-label">Text</span>
-              <span class="palette-field-ctrl">
-                <input type="color" class="palette-color-input" data-palette-var="--d-text" value="#000000" aria-label="Text color" />
-                <span class="palette-hex mono">#000000</span>
-              </span>
-            </label>
-            <label class="palette-field">
-              <span class="palette-field-label">Muted</span>
-              <span class="palette-field-ctrl">
-                <input type="color" class="palette-color-input" data-palette-var="--d-muted" value="#555555" aria-label="Muted text color" />
-                <span class="palette-hex mono">#555555</span>
-              </span>
-            </label>
-            <label class="palette-field">
-              <span class="palette-field-label">Accent</span>
-              <span class="palette-field-ctrl">
-                <input type="color" class="palette-color-input" data-palette-var="--d-accent" value="#0000ee" aria-label="Accent color" />
-                <span class="palette-hex mono">#0000ee</span>
-              </span>
-            </label>
-            <label class="palette-field">
-              <span class="palette-field-label">Accent 2</span>
-              <span class="palette-field-ctrl">
-                <input type="color" class="palette-color-input" data-palette-var="--d-accent2" value="#800080" aria-label="Secondary accent color" />
-                <span class="palette-hex mono">#800080</span>
-              </span>
-            </label>
-            <label class="palette-field">
-              <span class="palette-field-label">Border</span>
-              <span class="palette-field-ctrl">
-                <input type="color" class="palette-color-input" data-palette-var="--d-border" value="#808080" aria-label="Border color" />
-                <span class="palette-hex mono">#808080</span>
-              </span>
-            </label>
-          </div>
         </div>
       </div>
     </div>
