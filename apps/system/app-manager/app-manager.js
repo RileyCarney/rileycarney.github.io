@@ -24,20 +24,16 @@
     const options = ctx || {};
     const formatBytes = typeof options.formatBytes === 'function' ? options.formatBytes : defaultFormatBytes;
     const getApps = typeof options.getApps === 'function' ? options.getApps : function () { return []; };
-    const getBuiltinSlugs = typeof options.getBuiltinSlugs === 'function' ? options.getBuiltinSlugs : function () { return []; };
     const launchApp = typeof options.launchApp === 'function' ? options.launchApp : function () {};
     const isAppHidden = typeof options.isAppHidden === 'function' ? options.isAppHidden : function () { return false; };
     const onToggleHidden = typeof options.onToggleHidden === 'function' ? options.onToggleHidden : async function () {};
     const onUninstallApp = typeof options.onUninstallApp === 'function' ? options.onUninstallApp : async function () {};
     const onUninstallAll = typeof options.onUninstallAll === 'function' ? options.onUninstallAll : async function () {};
-    const notifyAppsChanged = typeof options.notifyAppsChanged === 'function' ? options.notifyAppsChanged : function () {};
 
     let activeTab = 'installed';
-    let currentInspection = null;
     let statusBannerText = '';
     let statusBannerKind = 'info';
     let destroyed = false;
-    let inspecting = false;
 
     const rootEl = el('div', 'app-manager-view');
 
@@ -51,7 +47,6 @@
 
     [
       { id: 'installed', label: 'Installed' },
-      { id: 'install', label: 'Install (.zip / .html)' },
       { id: 'storage', label: 'Storage' },
       { id: 'profile', label: 'Profile' }
     ].forEach(function (def) {
@@ -80,7 +75,6 @@
 
     const bodyWrap = el('div', 'am-panels');
     bodyWrap.appendChild(panels.installed);
-    bodyWrap.appendChild(panels.install);
     bodyWrap.appendChild(panels.storage);
     bodyWrap.appendChild(panels.profile);
 
@@ -234,6 +228,7 @@
           app.slug === 'shell' ||
           app.slug === 'manager' ||
           app.slug === 'app-manager' ||
+          app.slug === 'marketplace' ||
           app.slug === 'statistics' ||
           app.slug === 'files' ||
           app.slug === 'mobile'
@@ -335,295 +330,7 @@
     }
 
     /* ------------------------------------------------------------------------
-       Tab 2: Install (.zip / .html)
-       ------------------------------------------------------------------------ */
-
-    const dropzone = el('div', 'am-dropzone');
-    dropzone.setAttribute('tabindex', '0');
-    dropzone.setAttribute('role', 'button');
-    dropzone.setAttribute('aria-label', 'Drop a .zip or .html application file here or click to choose one');
-
-    const dzTitle = el('div', 'am-dropzone-title', 'Drop a .zip or .html application here');
-    const dzHintLines = [
-      'Required Layout (.zip): <app-name>/*.html (e.g. index.html), or a single .html file',
-      'Allowed file extensions (.zip): .js, .html, .xml, .css, .txt, .svg, .png, .json, .jpg',
-      'Max File Size: 25 MB .zip, or 50 MB uncompressed / .html',
-      'Max Files: 1,000'
-    ].map(function (line) {
-      return el('div', 'am-dropzone-hint mono', line);
-    });
-    const dzSandbox = el('div', 'am-dropzone-hint mono');
-    dzSandbox.appendChild(
-      el('em', '', 'The app is sandboxed so it has no network or host storage.')
-    );
-
-    const fileInput = document.createElement('input');
-    fileInput.type = 'file';
-    fileInput.accept = '.zip,.html,application/zip,text/html';
-    fileInput.className = 'am-file-input';
-    fileInput.hidden = true;
-
-    const chooseBtn = el('button', 'retro-btn', 'Choose File (.zip / .html)...');
-    chooseBtn.type = 'button';
-    chooseBtn.addEventListener('click', function (e) {
-      e.stopPropagation();
-      fileInput.value = '';
-      fileInput.click();
-    });
-
-    dropzone.appendChild(dzTitle);
-    dropzone.appendChild(chooseBtn);
-    dzHintLines.forEach(function (node) {
-      dropzone.appendChild(node);
-    });
-    dropzone.appendChild(dzSandbox);
-    dropzone.appendChild(fileInput);
-
-    const reportContainer = el('div', 'am-report');
-    reportContainer.hidden = true;
-
-    panels.install.appendChild(dropzone);
-    panels.install.appendChild(reportContainer);
-
-    function clearReport() {
-      currentInspection = null;
-      reportContainer.textContent = '';
-      reportContainer.hidden = true;
-      fileInput.value = '';
-    }
-
-    function renderFileList(title, items, fmtFn, cssClass) {
-      if (!items || items.length === 0) return null;
-      const box = el('div', 'am-report-section ' + (cssClass || ''));
-      const hdr = el('div', 'am-report-section-title mono', title + ' (' + items.length + ')');
-      box.appendChild(hdr);
-      const ul = el('ul', 'am-file-list mono');
-      const limit = 200;
-      items.slice(0, limit).forEach(function (item) {
-        ul.appendChild(el('li', null, fmtFn(item)));
-      });
-      if (items.length > limit) {
-        ul.appendChild(el('li', 'am-muted', '... and ' + (items.length - limit) + ' more'));
-      }
-      box.appendChild(ul);
-      return box;
-    }
-
-    function renderInspectionReport(report, fileName) {
-      reportContainer.textContent = '';
-      reportContainer.hidden = false;
-
-      const header = el('div', 'am-report-header');
-      header.appendChild(el('strong', null, 'Validation Report: ' + fileName));
-      header.appendChild(el(
-        'span',
-        'retro-tag ' + (report.ok ? 'am-badge-installed' : 'am-badge-error'),
-        report.ok ? (report.alreadyInstalled ? 'Ready (Replace)' : 'Valid Package') : 'Rejected'
-      ));
-      reportContainer.appendChild(header);
-
-      if (report.errors && report.errors.length > 0) {
-        const errBox = el('div', 'am-error-box');
-        errBox.appendChild(el('strong', null, 'Cannot install this package:'));
-        const errList = el('ul');
-        report.errors.forEach(function (msg) {
-          errList.appendChild(el('li', null, msg));
-        });
-        errBox.appendChild(errList);
-        reportContainer.appendChild(errBox);
-      }
-
-      if (report.slug) {
-        const metaTable = document.createElement('table');
-        metaTable.className = 'inspector-table am-meta-table';
-        metaTable.setAttribute('border', '1');
-        metaTable.setAttribute('cellpadding', '3');
-        metaTable.setAttribute('cellspacing', '0');
-        const tbody = document.createElement('tbody');
-        [
-          ['Name', report.name || report.slug],
-          ['Slug', report.slug],
-          ['Version', report.version || '1.0.0'],
-          ['Entry', report.entry || 'index.html'],
-          ['Files', String(report.fileCount)],
-          ['Size', formatBytes(report.totalBytes)],
-          ['Icon', report.iconPath || 'Default'],
-          ['Description', report.description || '--']
-        ].forEach(function (pair) {
-          const tr = document.createElement('tr');
-          tr.appendChild(el('th', null, pair[0]));
-          tr.appendChild(el('td', 'mono', pair[1]));
-          tbody.appendChild(tr);
-        });
-        metaTable.appendChild(tbody);
-        reportContainer.appendChild(metaTable);
-      }
-
-      if (report.ok) {
-        const warn = el(
-          'div',
-          'am-security-note',
-          'Security notice: JavaScript inside this package will run inside a sandboxed iframe ' +
-          '(allow-scripts allow-forms allow-modals allow-popups, no allow-same-origin, no outbound network access).'
-        );
-        reportContainer.appendChild(warn);
-      }
-
-      const listsWrap = el('div', 'am-report-lists');
-      const rejectedList = renderFileList(
-        'Rejected Files',
-        report.rejected,
-        function (item) { return item.path + ' — ' + item.reason; },
-        'is-rejected'
-      );
-      const skippedList = renderFileList(
-        'Skipped Files',
-        report.skipped,
-        function (item) { return item.path + ' — ' + item.reason; },
-        'is-skipped'
-      );
-      const acceptedList = renderFileList(
-        'Accepted Files',
-        report.accepted,
-        function (item) { return item.path + ' (' + formatBytes(item.sizeBytes) + ')'; },
-        'is-accepted'
-      );
-      if (rejectedList) listsWrap.appendChild(rejectedList);
-      if (skippedList) listsWrap.appendChild(skippedList);
-      if (acceptedList) listsWrap.appendChild(acceptedList);
-      reportContainer.appendChild(listsWrap);
-
-      const actions = el('div', 'am-report-actions');
-      const installBtn = el(
-        'button',
-        'retro-btn am-primary-btn',
-        report.alreadyInstalled ? 'Replace Installed App' : 'Install App'
-      );
-      installBtn.type = 'button';
-      installBtn.disabled = !report.ok;
-      installBtn.addEventListener('click', async function () {
-        if (!currentInspection || !currentInspection.ok) return;
-        installBtn.disabled = true;
-        cancelBtn.disabled = true;
-        installBtn.textContent = 'Installing...';
-        try {
-          const rec = await root.AppStore.installFromInspection(currentInspection);
-          if (destroyed) return;
-          clearReport();
-          notifyAppsChanged();
-          setBanner('Installed "' + (rec.name || rec.slug) + '" (' + rec.fileCount + ' files, ' + formatBytes(rec.sizeBytes) + ').', 'success');
-          setTab('installed');
-        } catch (err) {
-          if (destroyed) return;
-          setBanner('Install failed: ' + (err && err.message ? err.message : String(err)), 'error');
-          installBtn.disabled = false;
-          cancelBtn.disabled = false;
-          installBtn.textContent = report.alreadyInstalled ? 'Replace Installed App' : 'Install App';
-        }
-      });
-
-      const cancelBtn = el('button', 'retro-btn', 'Cancel');
-      cancelBtn.type = 'button';
-      cancelBtn.addEventListener('click', function () {
-        clearReport();
-        setBanner('', 'info');
-      });
-
-      actions.appendChild(installBtn);
-      actions.appendChild(cancelBtn);
-      reportContainer.appendChild(actions);
-    }
-
-    async function handleImportFile(file) {
-      if (!file || inspecting) return;
-      if (!root.AppStore) {
-        setBanner('AppStore module is not loaded.', 'error');
-        return;
-      }
-      const fileName = file.name || '';
-      const isZip = /\.zip$/i.test(fileName);
-      const isHtml = /\.html$/i.test(fileName);
-      if (!isZip && !isHtml) {
-        clearReport();
-        setBanner('Please select a .zip archive or .html file.', 'error');
-        return;
-      }
-
-      inspecting = true;
-      setBanner('Inspecting "' + fileName + '"...', 'info');
-      reportContainer.hidden = true;
-      reportContainer.textContent = '';
-
-      try {
-        const installedApps = getApps().filter(function (a) { return a.source === 'INSTALLED'; });
-        const installedSlugs = installedApps.map(function (a) { return a.slug; });
-        const inspectOpts = {
-          builtinSlugs: getBuiltinSlugs(),
-          installedSlugs: installedSlugs,
-          fileName: fileName
-        };
-        const report = isHtml
-          ? await root.AppStore.inspectHtml(file, inspectOpts)
-          : await root.AppStore.inspectZip(file, inspectOpts);
-        if (destroyed) return;
-        currentInspection = report;
-        setBanner('', 'info');
-        renderInspectionReport(report, fileName);
-      } catch (err) {
-        if (destroyed) return;
-        currentInspection = null;
-        setBanner(
-          (isHtml ? 'Could not read HTML file: ' : 'Could not read archive: ') +
-          (err && err.message ? err.message : String(err)),
-          'error'
-        );
-      } finally {
-        inspecting = false;
-      }
-    }
-
-    fileInput.addEventListener('change', function () {
-      const f = fileInput.files && fileInput.files[0];
-      if (f) handleImportFile(f);
-    });
-
-    dropzone.addEventListener('click', function () {
-      fileInput.value = '';
-      fileInput.click();
-    });
-
-    dropzone.addEventListener('keydown', function (e) {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        fileInput.value = '';
-        fileInput.click();
-      }
-    });
-
-    ['dragenter', 'dragover'].forEach(function (evName) {
-      dropzone.addEventListener(evName, function (e) {
-        e.preventDefault();
-        e.stopPropagation();
-        dropzone.classList.add('is-dragover');
-      });
-    });
-
-    ['dragleave', 'drop'].forEach(function (evName) {
-      dropzone.addEventListener(evName, function (e) {
-        e.preventDefault();
-        e.stopPropagation();
-        dropzone.classList.remove('is-dragover');
-      });
-    });
-
-    dropzone.addEventListener('drop', function (e) {
-      const dt = e.dataTransfer;
-      const f = dt && dt.files && dt.files[0];
-      if (f) handleImportFile(f);
-    });
-
-    /* ------------------------------------------------------------------------
-       Tab 3: Storage
+       Tab 2: Storage
        ------------------------------------------------------------------------ */
 
     async function renderStorage() {
@@ -745,7 +452,7 @@
     }
 
     /* ------------------------------------------------------------------------
-       Tab 4: Profile (Export / Recovery / Import)
+       Tab 3: Profile (Export / Recovery / Import)
        ------------------------------------------------------------------------ */
 
     function renderProfile() {

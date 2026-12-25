@@ -415,7 +415,7 @@
         makeDog('golden', 1, 68, 54, 5.4)
       ],
       fetch: null,
-      fetchCooldown: 14 + Math.random() * 14,
+      fetchCooldown: 28 + Math.random() * 28,
       play: null,
       playCooldown: 10 + Math.random() * 12
     };
@@ -597,6 +597,7 @@
     return {
       active: true,
       phase: f.phase,
+      toyX: f.toyX,
       facingLeft: f.throwDir < 0
     };
   }
@@ -793,19 +794,38 @@
       if (f.phaseTimer <= 0) {
         f.throwsLeft -= 1;
         if (f.throwsLeft > 0) {
-          f.throwDir = pickThrowDir(ri, rng);
-          f.phase = 'windup';
-          f.phaseTimer = 0.45;
+          f.phase = 'pickup';
+          f.pickupTimer = 0;
           f.catcherId = null;
         } else {
           state.fetch = null;
-          state.fetchCooldown = 20 + rng() * 20;
+          state.fetchCooldown = 40 + rng() * 40;
           for (var e = 0; e < state.dogs.length; e++) {
             state.dogs[e].action = 'follow';
             state.dogs[e].hopY = 0;
             state.dogs[e].roamTargetX = pickFloorTarget(state.dogs[e], riCenterX, WIDTH * getDogScale(state.dogs[e], baseScale), vw, rng);
           }
         }
+      }
+      return true;
+    }
+
+    if (f.phase === 'pickup') {
+      // Keep the ball resting on the ground until Ri walks over to pick it up.
+      f.pickupTimer = (f.pickupTimer || 0) + dt;
+      f.toyY = floorY - 3 * baseScale;
+      for (var m = 0; m < state.dogs.length; m++) {
+        var md = state.dogs[m];
+        var ms = getDogScale(md, baseScale);
+        md.y = getDogY(ri.floorY || 0, baseScale, ms, 32);
+        md.facingLeft = (md.x + (WIDTH * ms) / 2) > f.toyX;
+        md.action = 'follow';
+        md.hopY = 0;
+      }
+      if (Math.abs(riCenterX - f.toyX) <= 22 || f.pickupTimer >= 4.0) {
+        f.throwDir = pickThrowDir(ri, rng);
+        f.phase = 'windup';
+        f.phaseTimer = 0.45;
       }
       return true;
     }

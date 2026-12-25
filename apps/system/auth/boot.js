@@ -25,6 +25,7 @@
     'app-store.js',
     'app-loader.js',
     'system/app-manager/app-manager.js',
+    'system/marketplace/marketplace.js',
     'apps.js',
     'calendar/calendar-data.js',
     'ui-extras.js'
