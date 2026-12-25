@@ -6059,30 +6059,6 @@ html[data-app-style="custom"] .stats-statusbar {
   opacity: 1;
 }
 
-.ach-toast {
-  position: fixed;
-  right: 18px;
-  bottom: 56px;
-  z-index: 100000;
-  padding: 9px 14px;
-  border-radius: 6px;
-  background: #1f1b24;
-  color: #f4f4f8;
-  border: 1px solid #8a5cc4;
-  font-size: 12px;
-  font-weight: 600;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
-  opacity: 0;
-  transform: translateY(8px);
-  pointer-events: none;
-  transition: opacity 0.2s ease, transform 0.2s ease;
-}
-
-.ach-toast.is-visible {
-  opacity: 1;
-  transform: translateY(0);
-}
-
 /* ==========================================================================
    Marketplace Window UI
    ========================================================================== */

@@ -1667,7 +1667,6 @@
   let achLastEvalAt = 0;
   let achKonamiIdx = 0;
   const ACH_KONAMI = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
-  let achToastTimer = null;
 
   function getAchievementProfileId() {
     try {
@@ -1689,32 +1688,12 @@
     if (!Array.isArray(newlyIds) || newlyIds.length === 0) return;
     const ach = window.CarnsiAchievements;
     if (!ach) return;
-    let toast = document.getElementById('carnsi-ach-toast');
-    if (!toast) {
-      toast = document.createElement('div');
-      toast.id = 'carnsi-ach-toast';
-      toast.className = 'ach-toast';
-      toast.setAttribute('role', 'status');
-      toast.setAttribute('aria-live', 'polite');
-      document.body.appendChild(toast);
-    }
-    if (newlyIds.length === 1) {
-      const item = ach.getById(newlyIds[0]);
-      toast.textContent = 'Achievement unlocked: ' + (item ? item.name : newlyIds[0]);
-    } else {
-      toast.textContent = newlyIds.length + ' achievements unlocked (' + ach.GROUP + ')';
-    }
     if (window.RCRiDirector && typeof window.RCRiDirector.queueAchievement === 'function') {
       newlyIds.forEach(function (aid) {
         const item = ach.getById(aid);
         if (item) window.RCRiDirector.queueAchievement(item);
       });
     }
-    toast.classList.add('is-visible');
-    if (achToastTimer) clearTimeout(achToastTimer);
-    achToastTimer = setTimeout(function () {
-      toast.classList.remove('is-visible');
-    }, 3600);
   }
 
   function buildAchievementContext(extra) {
