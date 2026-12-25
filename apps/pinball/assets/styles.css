@@ -702,6 +702,20 @@ kbd {
 
 /* Responsive stacking below 700px */
 @media (max-width: 700px) {
+  .pinball-bar {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .bar-table-tag {
+    display: none;
+  }
+
+  .ctrl-btn {
+    padding: 5px 8px;
+    font-size: 0.72rem;
+  }
+
   .app-shell {
     padding: 6px;
   }

@@ -409,6 +409,7 @@ body {
 @media (scripting: enabled) {
   .landing-nav:not(.is-visible) {
     opacity: 0;
+    visibility: hidden;
     transform: translateY(10px);
     pointer-events: none;
     transition: none;
@@ -418,6 +419,7 @@ body {
 /* Fallback for browsers without @media (scripting: enabled) */
 body.js-animating .landing-nav:not(.is-visible) {
   opacity: 0;
+  visibility: hidden;
   transform: translateY(10px);
   pointer-events: none;
   transition: none;
@@ -543,6 +545,7 @@ body.js-animating .landing-nav:not(.is-visible) {
   .landing-nav:not(.is-visible),
   body.js-animating .landing-nav:not(.is-visible) {
     opacity: 1;
+    visibility: visible;
     transform: none;
     pointer-events: auto;
   }

@@ -86,19 +86,40 @@
       let spanAbove = false;
       let spanBelow = false;
 
+      const blendPixel = (curIdx) => {
+        if (fa >= 255) {
+          if (data[curIdx] !== fr || data[curIdx + 1] !== fg || data[curIdx + 2] !== fb || data[curIdx + 3] !== 255) {
+            data[curIdx] = fr;
+            data[curIdx + 1] = fg;
+            data[curIdx + 2] = fb;
+            data[curIdx + 3] = 255;
+            changed = true;
+          }
+          return;
+        }
+        const sa = fa / 255;
+        const da = data[curIdx + 3] / 255;
+        const outA = sa + da * (1 - sa);
+        const nr = outA > 0 ? Math.round((fr * sa + data[curIdx] * da * (1 - sa)) / outA) : 0;
+        const ng = outA > 0 ? Math.round((fg * sa + data[curIdx + 1] * da * (1 - sa)) / outA) : 0;
+        const nb = outA > 0 ? Math.round((fb * sa + data[curIdx + 2] * da * (1 - sa)) / outA) : 0;
+        const na = Math.round(outA * 255);
+        if (data[curIdx] !== nr || data[curIdx + 1] !== ng || data[curIdx + 2] !== nb || data[curIdx + 3] !== na) {
+          data[curIdx] = nr;
+          data[curIdx + 1] = ng;
+          data[curIdx + 2] = nb;
+          data[curIdx + 3] = na;
+          changed = true;
+        }
+      };
+
       while (right < width && !visited[rowOffset + right]) {
         const curPos = rowOffset + right;
         const curIdx = curPos * 4;
         if (!matches(curIdx)) break;
 
         visited[curPos] = 1;
-        if (data[curIdx] !== fr || data[curIdx + 1] !== fg || data[curIdx + 2] !== fb || data[curIdx + 3] !== fa) {
-          data[curIdx] = fr;
-          data[curIdx + 1] = fg;
-          data[curIdx + 2] = fb;
-          data[curIdx + 3] = fa;
-          changed = true;
-        }
+        blendPixel(curIdx);
 
         if (right < minX) minX = right;
         if (right > maxX) maxX = right;
@@ -137,13 +158,7 @@
         const curPos = rowOffset + lx;
         const curIdx = curPos * 4;
         visited[curPos] = 1;
-        if (data[curIdx] !== fr || data[curIdx + 1] !== fg || data[curIdx + 2] !== fb || data[curIdx + 3] !== fa) {
-          data[curIdx] = fr;
-          data[curIdx + 1] = fg;
-          data[curIdx + 2] = fb;
-          data[curIdx + 3] = fa;
-          changed = true;
-        }
+        blendPixel(curIdx);
         if (lx < minX) minX = lx;
         if (lx > maxX) maxX = lx;
         if (y < minY) minY = y;

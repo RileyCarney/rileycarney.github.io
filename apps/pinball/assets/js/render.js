@@ -16,6 +16,9 @@ export class PinballRenderer {
   constructor(canvas) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
+    this.dpr = Math.min((typeof window !== 'undefined' && window.devicePixelRatio) || 1, 2);
+    this.canvas.width = Math.round(CANVAS_W * this.dpr);
+    this.canvas.height = Math.round(CANVAS_H * this.dpr);
     this.bgCache = new Map();
     this.debug = false;
     this.reducedMotion = false;
@@ -116,11 +119,12 @@ export class PinballRenderer {
       fctx.stroke();
     }
 
-    // 2. Project flat canvas onto 460x800 perspective canvas using horizontal strip blitting
+    // 2. Project flat canvas onto DPR-scaled perspective canvas using horizontal strip blitting
     const out = document.createElement('canvas');
-    out.width = CANVAS_W;
-    out.height = CANVAS_H;
+    out.width = Math.round(CANVAS_W * this.dpr);
+    out.height = Math.round(CANVAS_H * this.dpr);
     const octx = out.getContext('2d');
+    octx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     octx.fillStyle = '#000';
     octx.fillRect(0, 0, CANVAS_W, CANVAS_H);
 
@@ -279,6 +283,7 @@ export class PinballRenderer {
     const table = game.table;
 
     ctx.save();
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     ctx.fillStyle = '#000';
     ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
 
@@ -289,7 +294,7 @@ export class PinballRenderer {
     }
 
     // Cached perspective background
-    ctx.drawImage(this.getCachedBg(table), 0, 0);
+    ctx.drawImage(this.getCachedBg(table), 0, 0, CANVAS_W, CANVAS_H);
 
     // Rollover lights
     for (const ro of table.rollovers || []) {

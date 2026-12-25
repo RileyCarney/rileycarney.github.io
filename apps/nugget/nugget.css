@@ -134,40 +134,6 @@ body {
   gap: 8px;
 }
 
-.nugget-tabs {
-  display: inline-flex;
-  border: 1px solid var(--ng-border);
-  background: var(--ng-surface);
-}
-
-.nugget-tab {
-  appearance: none;
-  border: 0;
-  border-right: 1px solid var(--ng-border);
-  background: transparent;
-  color: var(--ng-text);
-  font-family: inherit;
-  font-size: 12px;
-  padding: 6px 12px;
-  cursor: pointer;
-}
-
-.nugget-tab:last-child {
-  border-right: 0;
-}
-
-.nugget-tab:hover,
-.nugget-tab:focus-visible {
-  background: var(--ng-surface2);
-  outline: none;
-}
-
-.nugget-tab.is-active {
-  background: var(--ng-accent-bg);
-  color: #ffffff;
-  font-weight: 700;
-}
-
 .nugget-select,
 .nugget-search {
   background: var(--ng-surface);
@@ -259,38 +225,6 @@ body {
   color: var(--ng-text);
 }
 
-.nugget-details {
-  margin-top: auto;
-  border-top: 1px dashed var(--ng-border);
-  padding-top: 8px;
-}
-
-.nugget-details summary {
-  cursor: pointer;
-  color: var(--ng-accent);
-  font-size: 12px;
-  font-weight: 700;
-  user-select: none;
-}
-
-.nugget-details summary:focus-visible {
-  outline: 2px solid var(--ng-accent);
-  outline-offset: 2px;
-}
-
-.nugget-detail-text {
-  margin: 8px 0 0;
-  font-size: 12px;
-  color: var(--ng-muted);
-  line-height: 1.5;
-}
-
-.nugget-shown-at {
-  margin: 6px 0 0;
-  font-size: 11px;
-  color: var(--ng-muted);
-}
-
 .nugget-empty {
   text-align: center;
   color: var(--ng-muted);
@@ -327,11 +261,6 @@ body {
   color: #ffffff;
   border-color: var(--ng-accent);
   outline: none;
-}
-
-.nugget-card-date {
-  font-size: 10px;
-  color: var(--ng-muted);
 }
 
 /* Wikipedia-style popup window */

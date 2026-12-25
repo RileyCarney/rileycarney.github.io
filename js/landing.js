@@ -1591,6 +1591,10 @@
     startAnimation();
   });
 
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(() => resizeHilbertCanvas());
+  }
+
   let resizeTimer = null;
   window.addEventListener('resize', () => {
     syncEnterLink();

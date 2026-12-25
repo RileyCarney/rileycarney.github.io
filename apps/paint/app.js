@@ -645,29 +645,31 @@
     viewportStage.setPointerCapture(e.pointerId);
     state.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
-    // Two-finger pinch zoom
-    if (state.pointers.size === 2) {
-      if (state.activeStroke && state.activeStroke.beforeCanvas) {
-        const st = state.activeStroke;
-        const activeLayer = doc.getLayerById(st.layerId);
-        if (activeLayer) {
-          activeLayer.ctx.clearRect(0, 0, doc.width, doc.height);
-          activeLayer.ctx.drawImage(st.beforeCanvas, 0, 0);
-          scheduleRender(false);
+    // Two-or-more-finger touch pinch/gesture guard
+    if (state.pointers.size >= 2) {
+      if (state.pointers.size === 2) {
+        if (state.activeStroke && state.activeStroke.beforeCanvas) {
+          const st = state.activeStroke;
+          const activeLayer = doc.getLayerById(st.layerId);
+          if (activeLayer) {
+            activeLayer.ctx.clearRect(0, 0, doc.width, doc.height);
+            activeLayer.ctx.drawImage(st.beforeCanvas, 0, 0);
+            scheduleRender(false);
+          }
         }
+        state.activeStroke = null;
+        state.activeShape = null;
+        state.activeSelect = null;
+        const pts = Array.from(state.pointers.values());
+        state.pinchState = {
+          dist: Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y),
+          midX: (pts[0].x + pts[1].x) / 2,
+          midY: (pts[0].y + pts[1].y) / 2,
+          zoom: state.zoom,
+          panX: state.panX,
+          panY: state.panY
+        };
       }
-      state.activeStroke = null;
-      state.activeShape = null;
-      state.activeSelect = null;
-      const pts = Array.from(state.pointers.values());
-      state.pinchState = {
-        dist: Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y),
-        midX: (pts[0].x + pts[1].x) / 2,
-        midY: (pts[0].y + pts[1].y) / 2,
-        zoom: state.zoom,
-        panX: state.panX,
-        panY: state.panY
-      };
       return;
     }
 
@@ -1842,7 +1844,13 @@
       }
     });
 
-    window.addEventListener('resize', fitToViewport);
+    let lastViewportWidth = window.innerWidth;
+    window.addEventListener('resize', function () {
+      if (!textEditorWrap.hidden) return;
+      const widthChanged = window.innerWidth !== lastViewportWidth;
+      lastViewportWidth = window.innerWidth;
+      if (widthChanged) fitToViewport();
+    });
 
     window.addEventListener('beforeunload', function (e) {
       if (state.dirty) {

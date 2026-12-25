@@ -12,7 +12,6 @@
     remaining: document.getElementById('nugget-remaining'),
     bar: document.getElementById('nugget-bar'),
     barFill: document.getElementById('nugget-bar-fill'),
-    tabs: Array.prototype.slice.call(document.querySelectorAll('.nugget-tab')),
     category: document.getElementById('nugget-category'),
     search: document.getElementById('nugget-search'),
     list: document.getElementById('nugget-list'),
@@ -25,7 +24,6 @@
   };
 
   var state = {
-    statusFilter: 'all', // 'all' | 'seen' | 'unseen'
     categoryFilter: 'all',
     search: '',
     expandedId: null
@@ -104,8 +102,6 @@
   }
 
   function matchesFilters(item) {
-    if (state.statusFilter === 'seen' && !item.seen) return false;
-    if (state.statusFilter === 'unseen' && item.seen) return false;
     if (state.categoryFilter !== 'all' && item.category !== state.categoryFilter) return false;
     if (state.search) {
       var hay = (item.title + ' ' + item.summary + ' ' + item.detail + ' ' + item.category).toLowerCase();
@@ -404,17 +400,11 @@
 
   function focusNugget(id) {
     if (!id) return false;
-    state.statusFilter = 'all';
     state.categoryFilter = 'all';
     state.search = '';
     state.expandedId = id;
     if (dom.category) dom.category.value = 'all';
     if (dom.search) dom.search.value = '';
-    dom.tabs.forEach(function (tab) {
-      var active = tab.dataset.filter === 'all';
-      tab.classList.toggle('is-active', active);
-      tab.setAttribute('aria-selected', active ? 'true' : 'false');
-    });
     render();
     var el = dom.list && dom.list.querySelector('[data-nugget-id="' + CSS.escape(id) + '"]');
     if (el && typeof el.scrollIntoView === 'function') {
@@ -431,18 +421,6 @@
     if (!store) return;
 
     populateCategories(store.NUGGETS);
-
-    dom.tabs.forEach(function (tab) {
-      tab.addEventListener('click', function () {
-        state.statusFilter = tab.dataset.filter || 'all';
-        dom.tabs.forEach(function (t) {
-          var active = t === tab;
-          t.classList.toggle('is-active', active);
-          t.setAttribute('aria-selected', active ? 'true' : 'false');
-        });
-        render();
-      });
-    });
 
     if (dom.category) {
       dom.category.addEventListener('change', function () {

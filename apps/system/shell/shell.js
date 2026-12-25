@@ -151,6 +151,9 @@
       termShell.scrollTop = termShell.scrollHeight;
     }
   }
+  if (typeof window !== 'undefined' && window.visualViewport) {
+    window.visualViewport.addEventListener('resize', scrollBottom);
+  }
 
   function extractOutputLines(startIndex) {
     const lines = [];
@@ -628,6 +631,7 @@
       return;
     }
     if (pendingInteractive && pendingInteractive.singleKey) {
+      if (['Shift', 'Control', 'Alt', 'Meta', 'CapsLock'].indexOf(e.key) !== -1) return;
       e.preventDefault();
       const ch = e.key === 'Enter' ? '\n' : e.key;
       if (termPrompt.textContent) {

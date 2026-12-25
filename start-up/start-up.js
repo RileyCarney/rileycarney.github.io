@@ -117,6 +117,7 @@
     }
 
     function onSkipKey(e) {
+      if (e.key === 'Shift' || e.key === 'CapsLock' || /^F\d+$/.test(e.key)) return;
       if (!e.metaKey && !e.ctrlKey && !e.altKey) {
         e.preventDefault();
         finishBoot();
@@ -186,7 +187,9 @@
           addTimer(function () {
             if (finished) return;
             if (statusEl) {
+              const cursor = statusEl.querySelector('.bios-cursor');
               statusEl.textContent = 'PRESS ANY KEY TO CONTINUE';
+              if (cursor) statusEl.appendChild(cursor);
             }
           }, 180);
         }

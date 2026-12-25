@@ -291,7 +291,7 @@
     const modalTitlebar = el('div', 'retro-titlebar mp-modal-titlebar');
     const modalTitleLeft = el('div', 'retro-titlebar-left');
     modalTitleLeft.appendChild(el('span', 'retro-titlebar-title', 'Install Custom App (.zip / .html)'));
-    const modalCloseBtn = el('button', 'retro-win-btn mp-modal-close', '×');
+    const modalCloseBtn = el('button', 'win-ctrl-btn mp-modal-close', '×');
     modalCloseBtn.type = 'button';
     modalCloseBtn.setAttribute('aria-label', 'Close Install Custom App dialog');
     modalTitlebar.appendChild(modalTitleLeft);

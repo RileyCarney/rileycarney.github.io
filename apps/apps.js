@@ -16,7 +16,6 @@
     appsDir: 'apps',
     excludedDirs: ['apps/.Archive', 'apps/system'],
     cacheKey: 'carnsi_apps_hub_tree_v2',
-    cacheKey: 'carnsi_apps_hub_tree_v2',
     cacheTtlMs: 5 * 60 * 1000
   };
 
@@ -1057,7 +1056,11 @@
         } else if (requestedSlug) {
           const target = state.apps.find(function (a) { return a.slug === requestedSlug; });
           if (target) {
-            openAppWindow(target.slug);
+            if (isMobileViewport() && (isInstalledApp(target) || (window.RCProtectedApps && window.RCProtectedApps.isProtectedApp(target.slug)))) {
+              openMobileAppOverlay(target);
+            } else {
+              openAppWindow(target.slug);
+            }
           }
         }
       }
@@ -3441,13 +3444,14 @@
     const tiles = [];
     apps.forEach(function (app) {
       const installed = isInstalledApp(app);
-      const tile = document.createElement(installed ? 'button' : 'a');
+      const needsOverlay = installed || (window.RCProtectedApps && window.RCProtectedApps.isProtectedApp(app.slug));
+      const tile = document.createElement(needsOverlay ? 'button' : 'a');
       tile.className = 'mobile-app-tile' + (installed ? ' phone-sim-tile' : '');
       tile.setAttribute('role', 'listitem');
-      if (installed) {
+      if (needsOverlay) {
         tile.type = 'button';
         tile.addEventListener('click', function () {
-          openAppWindow(app.slug);
+          openMobileAppOverlay(app);
         });
       } else {
         tile.href = app.url;
@@ -11173,6 +11177,120 @@
   }
 
   let activeAppManagerCtrl = null;
+  let mobileAppOverlayEl = null;
+  let mobileAppOverlaySession = null;
+  let mobileAppOverlayApp = null;
+
+  function closeMobileAppOverlay() {
+    if (mobileAppOverlaySession && typeof mobileAppOverlaySession.revoke === 'function') {
+      mobileAppOverlaySession.revoke();
+    }
+    mobileAppOverlaySession = null;
+    mobileAppOverlayApp = null;
+    if (mobileAppOverlayEl) {
+      mobileAppOverlayEl.hidden = true;
+      const body = mobileAppOverlayEl.querySelector('.mobile-stats-body');
+      if (body) body.textContent = '';
+    }
+  }
+
+  async function openMobileAppOverlay(app) {
+    if (!app) return;
+    if (isAppAuthRequired(app.slug)) {
+      promptAuthThen(app.slug, app.title || app.slug, function () {
+        openMobileAppOverlay(app);
+      });
+      return;
+    }
+    const screen = document.getElementById('mobile-app-screen');
+    if (!screen) return;
+    recordAppUse(app.slug);
+
+    if (!mobileAppOverlayEl) {
+      mobileAppOverlayEl = document.createElement('div');
+      mobileAppOverlayEl.id = 'mobile-app-overlay';
+      mobileAppOverlayEl.className = 'mobile-stats-overlay';
+      mobileAppOverlayEl.setAttribute('role', 'dialog');
+
+      const header = document.createElement('header');
+      header.className = 'mobile-status-bar mobile-stats-header';
+
+      const left = document.createElement('div');
+      left.className = 'mobile-status-left';
+      const title = document.createElement('span');
+      title.className = 'mobile-status-title';
+      left.appendChild(title);
+
+      const backBtn = document.createElement('button');
+      backBtn.type = 'button';
+      backBtn.className = 'mobile-dock-btn mobile-stats-back-btn';
+      backBtn.textContent = 'Home';
+      backBtn.addEventListener('click', closeMobileAppOverlay);
+
+      header.appendChild(left);
+      header.appendChild(backBtn);
+
+      const body = document.createElement('div');
+      body.className = 'mobile-stats-body';
+      body.style.padding = '0';
+      body.style.overflow = 'hidden';
+
+      mobileAppOverlayEl.appendChild(header);
+      mobileAppOverlayEl.appendChild(body);
+      screen.appendChild(mobileAppOverlayEl);
+    }
+
+    if (mobileAppOverlaySession && typeof mobileAppOverlaySession.revoke === 'function') {
+      mobileAppOverlaySession.revoke();
+      mobileAppOverlaySession = null;
+    }
+    mobileAppOverlayApp = app;
+    mobileAppOverlayEl.setAttribute('aria-label', app.title || app.slug);
+    const titleEl = mobileAppOverlayEl.querySelector('.mobile-status-title');
+    if (titleEl) titleEl.textContent = app.title || app.slug;
+
+    const body = mobileAppOverlayEl.querySelector('.mobile-stats-body');
+    if (!body) return;
+    body.textContent = '';
+    mobileAppOverlayEl.hidden = false;
+
+    const iframe = document.createElement('iframe');
+    iframe.title = app.title || app.slug;
+    iframe.style.width = '100%';
+    iframe.style.height = '100%';
+    iframe.style.border = '0';
+    iframe.style.display = 'block';
+
+    if (isInstalledApp(app)) {
+      if (!window.AppLoader || typeof window.AppLoader.mountInstalledApp !== 'function') {
+        const msg = document.createElement('div');
+        msg.className = 'apps-empty mono';
+        msg.textContent = 'App loader unavailable.';
+        body.appendChild(msg);
+        return;
+      }
+      try {
+        const session = await window.AppLoader.mountInstalledApp(app.slug);
+        if (mobileAppOverlayApp !== app || mobileAppOverlayEl.hidden) {
+          if (session && typeof session.revoke === 'function') session.revoke();
+          return;
+        }
+        mobileAppOverlaySession = session;
+        iframe.setAttribute('sandbox', 'allow-scripts allow-forms allow-downloads allow-modals allow-popups');
+        iframe.src = session.entryUrl;
+        body.appendChild(iframe);
+      } catch (err) {
+        const msg = document.createElement('div');
+        msg.className = 'apps-empty mono';
+        msg.textContent = 'Failed to launch app: ' + (err && err.message ? err.message : String(err));
+        body.appendChild(msg);
+      }
+    } else {
+      iframe.src = app.url;
+      body.appendChild(iframe);
+    }
+  }
+
   let mobileAppManagerOverlayEl = null;
   let mobileAppManagerViewCtrl = null;
 
@@ -16948,7 +17066,6 @@
     wireAuthButton('mobile-auth-signin', function () {
       if (window.RCLoginUI) window.RCLoginUI.requireAuthModal({ appTitle: 'carn.si/apps' });
     });
-    wireAuthButton('mobile-auth-lock', lockSession);
     wireAuthButton('mobile-auth-logout', function () {
       if (window.RCSession) window.RCSession.logout();
       if (window.RCLoginUI) window.RCLoginUI.showStartupLogin();
@@ -16975,6 +17092,7 @@
         loadSavedPalette();
         loadSavedMobilePalette();
         loadAppStats();
+        loadAppStatsFromDb();
         loadActivityDb();
         loadAppUses();
         loadHiddenApps();
@@ -16983,9 +17101,16 @@
         renderTable();
         renderDesktopAppIcons();
         renderLeftAppsLauncher();
+        scanApplications(false);
         if (activeAppManagerCtrl) activeAppManagerCtrl.refresh();
         if (activeMarketplaceCtrl) activeMarketplaceCtrl.refresh();
       } else {
+        state.apps = (state.apps || []).filter(function (a) { return a.source !== 'INSTALLED'; });
+        if (window.AppLoader && typeof window.AppLoader.revokeAllIconUrls === 'function') {
+          window.AppLoader.revokeAllIconUrls();
+        }
+        applyPalette(DEFAULT_PALETTE, false, 'classic');
+        applyMobilePalette(DEFAULT_PALETTE, false, 'classic');
         applyAppCustomTitles(state.apps);
         // Close open protected app windows when locked or signed out
         const toClose = [];
@@ -17020,6 +17145,13 @@
           window.RCProtectedApps.isProtectedApp(state.mountedSlug)
         ) {
           unmountApp();
+        }
+        if (
+          mobileAppOverlayApp &&
+          (isInstalledApp(mobileAppOverlayApp) ||
+            (window.RCProtectedApps && window.RCProtectedApps.isProtectedApp(mobileAppOverlayApp.slug)))
+        ) {
+          closeMobileAppOverlay();
         }
         closeMobileAppManagerOverlay();
         closeMobileMarketplaceOverlay();

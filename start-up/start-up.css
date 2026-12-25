@@ -40,6 +40,7 @@ html.is-bios-booting.is-bios-fading .bios-boot-screen {
   z-index: 1;
   width: 78ch;
   max-width: 100%;
+  max-height: 100%;
   display: flex;
   flex-direction: column;
   border: 0;
@@ -61,7 +62,8 @@ html.is-bios-booting.is-bios-fading .bios-boot-screen {
 
 .bios-log {
   overflow-y: auto;
-  min-height: 220px;
+  min-height: 0;
+  flex: 1 1 auto;
   display: flex;
   flex-direction: column;
   gap: 0;

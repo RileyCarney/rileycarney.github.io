@@ -42,6 +42,7 @@ body {
 body {
   position: relative;
   min-height: 100vh;
+  min-height: 100dvh;
   z-index: 0;
 }
 
@@ -1292,6 +1293,7 @@ body.is-window-interacting iframe {
   top: 4px !important;
   width: calc(100vw - 8px) !important;
   height: calc(100vh - 44px) !important;
+  height: calc(100dvh - 44px) !important;
 }
 
 .app-win-frame.is-maximized .win-resize-handle {
@@ -3035,6 +3037,8 @@ button.retro-tag-btn.is-active {
   }
 
   .mobile-app-screen {
+    position: relative;
+    z-index: 5;
     display: flex;
     flex-direction: column;
     width: 100%;

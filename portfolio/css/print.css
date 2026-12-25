@@ -41,6 +41,7 @@
   .copy-btn,
   .footer-links,
   .footer-copyright,
+  .site-footer,
   .metrics-strip {
     display: none !important;
   }
@@ -127,15 +128,14 @@
     margin: 0 0 9pt !important;
     break-inside: avoid;
   }
-  .entry-period, .entry-location, .entry-status-note,
-  .exp-aside span {
+  .entry-period, .entry-location {
     display: inline !important;
     font-size: 9pt !important;
     font-style: italic;
   }
   .exp-aside { margin: 0 !important; }
   .entry-location::before { content: " | "; }
-  .entry-status-note { display: none !important; }
+  .exp-aside .entry-status-note { display: none !important; }
 
   .entry-role {
     display: inline !important;

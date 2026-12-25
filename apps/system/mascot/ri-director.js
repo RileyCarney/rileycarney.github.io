@@ -410,7 +410,7 @@
         if (ev.button !== 0 && ev.pointerType === 'mouse') return;
         if (ev.target === memoryHitbox) return;
         if (!memoryMod || !memoryState || !memoryVisible) return;
-        if (ev.target && ev.target.closest && ev.target.closest('button, a, input, select, textarea, .retro-win, .retro-win-frame, .desktop-icon, .ri-helper, .ri-memory-bubble, .retro-taskbar')) {
+        if (ev.target && ev.target.closest && ev.target.closest('button, a, input, select, textarea, .retro-win, .retro-win-frame, .desktop-icon, .ri-helper, .ri-nugget-bubble, .ri-memory-bubble, .cal-popup, .cal-day-popup, .cal-win, .cal-modal, #mobile-app-screen, .phone-sim-screen, .mobile-dock, .retro-taskbar')) {
           return;
         }
         var scale = render ? render.getScale() : 3;
@@ -444,7 +444,7 @@
         memoryDrag.lastY = ev.clientY;
         memoryDrag.lastT = now;
       });
-      root.addEventListener('pointerup', function (ev) {
+      var endMemoryDrag = function (ev) {
         if (!memoryDrag || memoryDrag.mode !== 'drag' || ev.pointerId !== memoryDrag.pointerId) return;
         if (memoryHitbox) {
           memoryHitbox.classList.remove('is-dragging');
@@ -462,7 +462,9 @@
         } else {
           memoryDrag = null;
         }
-      });
+      };
+      root.addEventListener('pointerup', endMemoryDrag);
+      root.addEventListener('pointercancel', endMemoryDrag);
       document.body.appendChild(memoryHitbox);
 
       if (root.RCRiMemoryChat && typeof root.RCRiMemoryChat.setStateListener === 'function') {
@@ -486,7 +488,7 @@
     document.addEventListener('pointerdown', function (ev) {
       if (!hitbox || hitbox.hidden || !ev) return;
       if (ev.button !== 0 && ev.pointerType === 'mouse') return;
-      if (ev.target && ev.target.closest && ev.target.closest('button:not(#ri-hitbox), a, input, select, textarea, .retro-win, .retro-win-frame, .desktop-icon, .ri-helper, .retro-taskbar')) {
+      if (ev.target && ev.target.closest && ev.target.closest('button:not(#ri-hitbox), a, input, select, textarea, .retro-win, .retro-win-frame, .desktop-icon, .ri-helper, .ri-nugget-bubble, .ri-memory-bubble, .cal-popup, .cal-day-popup, .cal-win, .cal-modal, #mobile-app-screen, .phone-sim-screen, .mobile-dock, .retro-taskbar')) {
         return;
       }
       var r = hitbox.getBoundingClientRect();
@@ -502,7 +504,7 @@
     // Block legacy mousedown desktop marquee selection when grabbing Ri
     document.addEventListener('mousedown', function (ev) {
       if (!hitbox || hitbox.hidden || !ev || ev.button !== 0) return;
-      if (ev.target && ev.target.closest && ev.target.closest('button:not(#ri-hitbox), a, input, select, textarea, .retro-win, .retro-win-frame, .desktop-icon, .ri-helper, .retro-taskbar')) {
+      if (ev.target && ev.target.closest && ev.target.closest('button:not(#ri-hitbox), a, input, select, textarea, .retro-win, .retro-win-frame, .desktop-icon, .ri-helper, .ri-nugget-bubble, .ri-memory-bubble, .cal-popup, .cal-day-popup, .cal-win, .cal-modal, #mobile-app-screen, .phone-sim-screen, .mobile-dock, .retro-taskbar')) {
         return;
       }
       var r = hitbox.getBoundingClientRect();
@@ -567,7 +569,7 @@
     document.addEventListener('contextmenu', function (ev) {
       if (!hitbox || hitbox.hidden || !ev) return;
       if (document.body.classList.contains('rc-auth-screen-open')) return;
-      if (ev.target && ev.target.closest && ev.target.closest('button:not(#ri-hitbox), a, input, select, textarea, .retro-win, .retro-win-frame, .desktop-icon, .ri-helper, .retro-taskbar')) {
+      if (ev.target && ev.target.closest && ev.target.closest('button:not(#ri-hitbox), a, input, select, textarea, .retro-win, .retro-win-frame, .desktop-icon, .ri-helper, .ri-nugget-bubble, .ri-memory-bubble, .cal-popup, .cal-day-popup, .cal-win, .cal-modal, #mobile-app-screen, .phone-sim-screen, .mobile-dock, .retro-taskbar')) {
         return;
       }
       var r = hitbox.getBoundingClientRect();
@@ -587,7 +589,7 @@
     document.addEventListener('contextmenu', function (ev) {
       if (!memoryHitbox || memoryHitbox.hidden || !ev) return;
       if (document.body.classList.contains('rc-auth-screen-open')) return;
-      if (ev.target && ev.target.closest && ev.target.closest('button:not(#ri-memory-hitbox), a, input, select, textarea, .retro-win, .retro-win-frame, .desktop-icon, .ri-helper, .ri-memory-bubble, .retro-taskbar')) {
+      if (ev.target && ev.target.closest && ev.target.closest('button:not(#ri-memory-hitbox), a, input, select, textarea, .retro-win, .retro-win-frame, .desktop-icon, .ri-helper, .ri-nugget-bubble, .ri-memory-bubble, .cal-popup, .cal-day-popup, .cal-win, .cal-modal, #mobile-app-screen, .phone-sim-screen, .mobile-dock, .retro-taskbar')) {
         return;
       }
       var mr = memoryHitbox.getBoundingClientRect();
@@ -941,7 +943,7 @@
     var vw = root.innerWidth || 1024;
     var vh = root.innerHeight || 768;
     var nx = Math.max(0, Math.min(vw - sw, ev.clientX - ragdollState.grabOffX));
-    var ny = Math.min(vh - sh - 28, ev.clientY - ragdollState.grabOffY);
+    var ny = Math.max(0, Math.min(vh - sh - 28, ev.clientY - ragdollState.grabOffY));
     ragdollState.x = nx;
     ragdollState.y = ny;
   }

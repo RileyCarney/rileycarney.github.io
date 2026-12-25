@@ -208,7 +208,7 @@ function resolveArc(ball, arc, restitution = BALL_RESTITUTION) {
 
   if (side === 'inner') {
     const maxR = r - ball.r;
-    if (dist <= maxR) return null;
+    if (dist <= maxR || dist > r + ball.r) return null;
     nx = -nx;
     ny = -ny;
     const overlap = dist - maxR;
@@ -216,7 +216,7 @@ function resolveArc(ball, arc, restitution = BALL_RESTITUTION) {
     ball.y += ny * overlap;
   } else {
     const minR = r + ball.r;
-    if (dist >= minR) return null;
+    if (dist >= minR || dist < r - ball.r) return null;
     const overlap = minR - dist;
     ball.x += nx * overlap;
     ball.y += ny * overlap;
