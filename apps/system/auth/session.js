@@ -296,7 +296,7 @@
       clearPersistedSession(ss);
       return false;
     }
-    const existing = RCProfiles.getProfile(data.profile.username, options.rawStorage);
+    const existing = RCProfiles.getProfile(data.profile.username, { rawStorage: options.rawStorage });
     if (!existing || existing.userId !== data.profile.userId) {
       clearPersistedSession(ss);
       return false;

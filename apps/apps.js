@@ -10602,13 +10602,12 @@
       ]
     };
 
-    const createAchievementIcon = function (item, size) {
-      const key = item.hidden ? 'hidden' : (item.kind === 'action' ? 'action' : (item.track || 'action'));
+    const createAchievementBadgeSvg = function (key, px) {
       const grid = ACH_ICON_GRIDS[key] || ACH_ICON_GRIDS.action;
       const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
       svg.setAttribute('viewBox', '0 0 12 12');
-      svg.setAttribute('width', String(size || 28));
-      svg.setAttribute('height', String(size || 28));
+      svg.setAttribute('width', String(px));
+      svg.setAttribute('height', String(px));
       svg.setAttribute('shape-rendering', 'crispEdges');
       svg.setAttribute('aria-hidden', 'true');
       svg.classList.add('ach-pixel-svg');
@@ -10627,6 +10626,25 @@
         }
       }
       return svg;
+    };
+
+    const createAchievementIcon = function (item, size) {
+      const px = size || 28;
+      if (item.hidden || !item.app || item.app === 'general') {
+        return createAchievementBadgeSvg('hidden', px);
+      }
+      const iconSlug = item.app === 'shell' ? 'linux-shell' : item.app;
+      const wrap = document.createElement('span');
+      wrap.className = 'ach-app-icon-wrap';
+      wrap.appendChild(createAppIconVisual(iconSlug, Math.round(px * 0.92), 'ach-app-icon-img'));
+
+      const badgeKey = item.kind === 'action' ? 'action' : (item.track || 'action');
+      const badge = document.createElement('span');
+      badge.className = 'ach-track-badge';
+      badge.setAttribute('aria-hidden', 'true');
+      badge.appendChild(createAchievementBadgeSvg(badgeKey, Math.max(10, Math.round(px * 0.42))));
+      wrap.appendChild(badge);
+      return wrap;
     };
 
     const getAchievementDifficulty = function (item) {

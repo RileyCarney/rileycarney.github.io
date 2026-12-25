@@ -5948,6 +5948,7 @@ html[data-app-style="custom"] .stats-statusbar {
 }
 
 .ach-icon-tile {
+  position: relative;
   appearance: none;
   display: inline-flex;
   align-items: center;
@@ -5985,6 +5986,34 @@ html[data-app-style="custom"] .stats-statusbar {
 
 .ach-pixel-svg .ach-px-fill {
   fill: var(--ach-fill, #9aa4b2);
+}
+
+.ach-app-icon-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+}
+
+.ach-app-icon-img {
+  display: block;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+.ach-track-badge {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1px;
+  border-radius: 3px;
+  background: var(--d-surface, #f4f4f8);
+  border: 1px solid var(--ach-border, #6f7684);
+  line-height: 0;
 }
 
 .diff-beginner {
@@ -6076,6 +6105,7 @@ html[data-app-style="custom"] .stats-statusbar {
 }
 
 .ach-detail-icon {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
