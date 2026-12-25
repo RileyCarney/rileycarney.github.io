@@ -23,14 +23,9 @@
   function buildView(ctx) {
     const options = ctx || {};
     const formatBytes = typeof options.formatBytes === 'function' ? options.formatBytes : defaultFormatBytes;
-    const getApps = typeof options.getApps === 'function' ? options.getApps : function () { return []; };
-    const launchApp = typeof options.launchApp === 'function' ? options.launchApp : function () {};
-    const isAppHidden = typeof options.isAppHidden === 'function' ? options.isAppHidden : function () { return false; };
-    const onToggleHidden = typeof options.onToggleHidden === 'function' ? options.onToggleHidden : async function () {};
-    const onUninstallApp = typeof options.onUninstallApp === 'function' ? options.onUninstallApp : async function () {};
     const onUninstallAll = typeof options.onUninstallAll === 'function' ? options.onUninstallAll : async function () {};
 
-    let activeTab = 'installed';
+    let activeTab = 'storage';
     let statusBannerText = '';
     let statusBannerKind = 'info';
     let destroyed = false;
@@ -46,7 +41,6 @@
     const panels = {};
 
     [
-      { id: 'installed', label: 'Installed' },
       { id: 'storage', label: 'Storage' },
       { id: 'profile', label: 'Profile' }
     ].forEach(function (def) {
@@ -74,7 +68,6 @@
     banner.setAttribute('aria-live', 'polite');
 
     const bodyWrap = el('div', 'am-panels');
-    bodyWrap.appendChild(panels.installed);
     bodyWrap.appendChild(panels.storage);
     bodyWrap.appendChild(panels.profile);
 
@@ -132,205 +125,13 @@
       });
       if (id === 'storage') {
         renderStorage();
-      } else if (id === 'installed') {
-        renderInstalled();
       } else if (id === 'profile') {
         renderProfile();
       }
     }
 
     /* ------------------------------------------------------------------------
-       Tab 1: Installed
-       ------------------------------------------------------------------------ */
-
-    function renderInstalled() {
-      const panel = panels.installed;
-      const savedScroll = capturePanelScroll(panel);
-      panel.textContent = '';
-
-      const apps = getApps().slice();
-      const installedApps = apps.filter(function (a) { return a.source === 'INSTALLED'; });
-      const builtinApps = apps.filter(function (a) { return a.source !== 'INSTALLED'; });
-
-      const ordered = installedApps.sort(function (a, b) {
-        return String(a.title || a.slug).localeCompare(String(b.title || b.slug));
-      }).concat(builtinApps.sort(function (a, b) {
-        return String(a.title || a.slug).localeCompare(String(b.title || b.slug));
-      }));
-
-      if (ordered.length === 0) {
-        panel.appendChild(el('div', 'apps-empty mono', 'No applications registered.'));
-        return;
-      }
-
-      const tableWrap = el('div', 'table-scroll am-table-wrap');
-      const table = document.createElement('table');
-      table.className = 'inspector-table am-table';
-      table.setAttribute('border', '1');
-      table.setAttribute('cellpadding', '4');
-      table.setAttribute('cellspacing', '0');
-
-      const thead = document.createElement('thead');
-      const hr = document.createElement('tr');
-      ['Application', 'Version', 'Size', 'Source', 'Actions'].forEach(function (label) {
-        hr.appendChild(el('th', null, label));
-      });
-      thead.appendChild(hr);
-      table.appendChild(thead);
-
-      const tbody = document.createElement('tbody');
-      ordered.forEach(function (app) {
-        const isInstalled = app.source === 'INSTALLED';
-        const hidden = Boolean(isAppHidden(app.slug));
-        const tr = document.createElement('tr');
-        if (hidden) tr.classList.add('is-hidden');
-
-        const nameCell = document.createElement('td');
-        nameCell.appendChild(el('strong', 'am-app-name', app.title || app.slug));
-        nameCell.appendChild(document.createTextNode(' '));
-        nameCell.appendChild(el('code', 'am-app-slug mono', app.slug));
-        tr.appendChild(nameCell);
-
-        const verCell = el('td', 'mono', isInstalled ? (app.version || '1.0.0') : 'Built-in');
-        tr.appendChild(verCell);
-
-        const sizeVal = typeof app.folderBytes === 'number'
-          ? formatBytes(app.folderBytes)
-          : (typeof app.entryBytes === 'number' ? formatBytes(app.entryBytes) : '--');
-        tr.appendChild(el('td', 'mono', sizeVal));
-
-        const srcCell = document.createElement('td');
-        srcCell.appendChild(el(
-          'span',
-          'retro-tag ' + (isInstalled ? 'am-badge-installed' : 'am-badge-builtin'),
-          isInstalled ? 'Installed' : 'Built-in'
-        ));
-        if (hidden) {
-          srcCell.appendChild(document.createTextNode(' '));
-          srcCell.appendChild(el('span', 'retro-tag am-badge-hidden', 'Hidden'));
-        }
-        tr.appendChild(srcCell);
-
-        const actCell = el('td', 'am-actions-cell');
-        const launchBtn = el('button', 'retro-btn retro-btn-sm', 'Launch');
-        launchBtn.type = 'button';
-        launchBtn.addEventListener('click', function () {
-          const savedScroll = capturePanelScroll(panels.installed);
-          launchApp(app.slug);
-          restorePanelScroll(panels.installed, savedScroll);
-          requestAnimationFrame(function () {
-            if (!destroyed) restorePanelScroll(panels.installed, savedScroll);
-          });
-        });
-        actCell.appendChild(launchBtn);
-
-        const isProtectedSystem = (
-          app.slug === 'shell' ||
-          app.slug === 'manager' ||
-          app.slug === 'app-manager' ||
-          app.slug === 'marketplace' ||
-          app.slug === 'statistics' ||
-          app.slug === 'files' ||
-          app.slug === 'mobile'
-        );
-
-        const hideBtn = el(
-          'button',
-          'retro-btn retro-btn-sm am-hide-btn' + (hidden ? ' is-hidden' : ''),
-          hidden ? 'Unhide' : 'Hide'
-        );
-        hideBtn.type = 'button';
-        hideBtn.setAttribute('aria-pressed', hidden ? 'true' : 'false');
-        if (isProtectedSystem) {
-          hideBtn.disabled = true;
-          hideBtn.title = 'System management apps cannot be hidden';
-        } else {
-          hideBtn.title = hidden
-            ? 'Show this app elsewhere on the system'
-            : 'Hide this app everywhere except Manager and Statistics';
-          hideBtn.addEventListener('click', async function () {
-            const savedScroll = capturePanelScroll(panels.installed);
-            hideBtn.disabled = true;
-            try {
-              const nextHidden = !Boolean(isAppHidden(app.slug));
-              await onToggleHidden(app.slug, nextHidden);
-              if (!destroyed) {
-                setBanner(
-                  nextHidden
-                    ? 'Hidden "' + (app.title || app.slug) + '"'
-                    : (app.title || app.slug) + ' made visible',
-                  'info'
-                );
-                renderInstalled();
-                restorePanelScroll(panels.installed, savedScroll);
-                requestAnimationFrame(function () {
-                  if (!destroyed) restorePanelScroll(panels.installed, savedScroll);
-                });
-              }
-            } catch (err) {
-              if (!destroyed) {
-                setBanner('Could not update visibility: ' + (err && err.message ? err.message : String(err)), 'error');
-                hideBtn.disabled = false;
-                restorePanelScroll(panels.installed, savedScroll);
-              }
-            }
-          });
-        }
-        actCell.appendChild(hideBtn);
-
-        const removeBtn = el('button', 'retro-btn retro-btn-sm' + ((isInstalled && !isProtectedSystem) ? ' am-danger-btn' : ''), 'Uninstall');
-        removeBtn.type = 'button';
-        if (!isInstalled || isProtectedSystem) {
-          removeBtn.disabled = true;
-          removeBtn.title = isProtectedSystem
-            ? 'System management apps cannot be uninstalled'
-            : 'Built-in applications cannot be uninstalled';
-        } else {
-          removeBtn.addEventListener('click', async function () {
-            const savedScroll = capturePanelScroll(panels.installed);
-            const confirmed = window.confirm(
-              'Uninstall "' + (app.title || app.slug) + '" (' + app.slug + ')?\n' +
-              'This removes its stored files, closes its window, and clears its usage statistics.'
-            );
-            if (!confirmed) {
-              restorePanelScroll(panels.installed, savedScroll);
-              return;
-            }
-            removeBtn.disabled = true;
-            try {
-              await onUninstallApp(app.slug);
-              if (!destroyed) {
-                setBanner('Uninstalled "' + (app.title || app.slug) + '".', 'info');
-                renderInstalled();
-                restorePanelScroll(panels.installed, savedScroll);
-                if (activeTab === 'storage') renderStorage();
-                requestAnimationFrame(function () {
-                  if (!destroyed) restorePanelScroll(panels.installed, savedScroll);
-                });
-              }
-            } catch (err) {
-              if (!destroyed) {
-                setBanner('Uninstall failed: ' + (err && err.message ? err.message : String(err)), 'error');
-                removeBtn.disabled = false;
-                restorePanelScroll(panels.installed, savedScroll);
-              }
-            }
-          });
-        }
-        actCell.appendChild(removeBtn);
-
-        tr.appendChild(actCell);
-        tbody.appendChild(tr);
-      });
-
-      table.appendChild(tbody);
-      tableWrap.appendChild(table);
-      panel.appendChild(tableWrap);
-      restorePanelScroll(panel, savedScroll);
-    }
-
-    /* ------------------------------------------------------------------------
-       Tab 2: Storage
+       Tab 1: Storage
        ------------------------------------------------------------------------ */
 
     async function renderStorage() {
@@ -438,7 +239,6 @@
           if (!destroyed) {
             setBanner('Removed all installed applications.', 'info');
             renderStorage();
-            renderInstalled();
           }
         } catch (err) {
           if (!destroyed) {
@@ -452,7 +252,7 @@
     }
 
     /* ------------------------------------------------------------------------
-       Tab 3: Profile (Export / Recovery / Import)
+       Tab 2: Profile (Export / Recovery / Import)
        ------------------------------------------------------------------------ */
 
     function renderProfile() {
@@ -713,14 +513,13 @@
     }
 
     // Initial render
-    setTab('installed');
+    setTab('storage');
 
     return {
       el: rootEl,
       refresh: function () {
         if (destroyed) return;
-        if (activeTab === 'installed') renderInstalled();
-        else if (activeTab === 'storage') renderStorage();
+        if (activeTab === 'storage') renderStorage();
         else if (activeTab === 'profile') renderProfile();
       },
       destroy: function () {
