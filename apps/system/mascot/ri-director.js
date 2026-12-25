@@ -1723,23 +1723,6 @@
 
     drawDogs(roamX, roamY, scale, sw, false, dt, false);
 
-    // Draw both arms raised straight up on either side of the achievement badge
-    var armW = Math.max(4, Math.round(2.6 * scale));
-    var gloveH = Math.max(4, Math.round(2 * scale));
-    var badgeHalf = Math.round(iconSize / 2) + 3;
-    var shoulderY = Math.round(roamY + hop + 15.5 * scale);
-    var handY = Math.min(shoulderY - gloveH, Math.round(iconCy - gloveH * 0.5));
-    var leftArmX = Math.round(Math.min(roamX + 1.5 * scale, iconCx - badgeHalf - armW - 2));
-    var rightArmX = Math.round(Math.max(roamX + sw - 1.5 * scale - armW, iconCx + badgeHalf + 2));
-    desktopCtx.save();
-    desktopCtx.fillStyle = '#15151c';
-    desktopCtx.fillRect(leftArmX, handY, armW, Math.max(0, shoulderY - handY));
-    desktopCtx.fillRect(rightArmX, handY, armW, Math.max(0, shoulderY - handY));
-    desktopCtx.fillStyle = '#f4f4f8';
-    desktopCtx.fillRect(leftArmX, handY, armW, gloveH);
-    desktopCtx.fillRect(rightArmX, handY, armW, gloveH);
-    desktopCtx.restore();
-
     // Draw Ri raising both arms overhead
     render.drawFrame(
       desktopCtx,
@@ -1752,13 +1735,29 @@
       hasSpinnerHead() ? { startRow: 12, spinnerHead: true, spinnerPhase: auraPhase } : undefined
     );
 
-    // Cover the resting victory gloves at rows 13-14 so the sleeves flow straight up
-    if (handY < Math.round(roamY + hop + 13 * scale)) {
-      var sleeveCoverY = Math.round(roamY + hop + 13 * scale);
+    // Draw both arms angled outward diagonally to the left and right of the achievement badge
+    var armW = Math.max(4, Math.round(2.8 * scale));
+    var gloveH = Math.max(4, Math.round(2 * scale));
+    var badgeHalf = Math.round(iconSize / 2) + 3;
+    var shoulderY = Math.round(roamY + hop + 15.5 * scale);
+    var handY = Math.min(shoulderY - gloveH, Math.round(iconCy - gloveH * 0.2));
+    var spread = Math.round(badgeHalf + armW + 10 * scale);
+    var drawDiagonalArm = function (sx, sy, hx, hy) {
+      var dx = hx - sx;
+      var dy = hy - sy;
+      var len = Math.max(gloveH, Math.hypot(dx, dy));
+      var angle = Math.atan2(dy, dx) + Math.PI / 2;
+      desktopCtx.save();
+      desktopCtx.translate(sx, sy);
+      desktopCtx.rotate(angle);
       desktopCtx.fillStyle = '#15151c';
-      desktopCtx.fillRect(leftArmX, sleeveCoverY, armW, Math.max(0, shoulderY - sleeveCoverY));
-      desktopCtx.fillRect(rightArmX, sleeveCoverY, armW, Math.max(0, shoulderY - sleeveCoverY));
-    }
+      desktopCtx.fillRect(-armW / 2, -len, armW, len);
+      desktopCtx.fillStyle = '#f4f4f8';
+      desktopCtx.fillRect(-armW / 2, -len, armW, gloveH);
+      desktopCtx.restore();
+    };
+    drawDiagonalArm(Math.round(roamX + 2.5 * scale), shoulderY, iconCx - spread, handY);
+    drawDiagonalArm(Math.round(roamX + sw - 2.5 * scale), shoulderY, iconCx + spread, handY);
 
     drawAchievementIconCanvas(desktopCtx, shownItem.iconKey, shownItem.diffKey, iconCx, iconCy, iconSize, spinScaleX, glowAlpha);
 

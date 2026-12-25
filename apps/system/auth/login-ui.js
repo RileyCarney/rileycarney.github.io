@@ -119,9 +119,12 @@
       skipBtn.disabled = true;
       status.className = 'rc-auth-status';
       status.textContent = 'Encrypting and verifying legacy data...';
+      await new Promise(function (resolve) { setTimeout(resolve, 0); });
       try {
         const handle = root.RCSession.getCryptoHandle();
-        const res = await root.RCSecureStore.migrateLegacyData(handle, user.userId);
+        const res = await root.RCSecureStore.migrateLegacyData(handle, user.userId, function (msg) {
+          status.textContent = msg;
+        });
         root.RCProfiles.markMigrated(user.username);
         root.RCSession.refreshProfileMetadata();
         status.className = 'rc-auth-status is-success';
