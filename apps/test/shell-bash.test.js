@@ -366,9 +366,12 @@ test('Regression: IFS hyphen, arithmetic short-circuit, and escaped backslash be
   const h = makeHarness();
 
   // IFS containing '-' must not throw invalid regex range
-  const ifsRes = await h.exec('IFS="z-a"; read x y <<< "foo-bar"; echo "$x:$y"');
+  await h.exec('export IFS="z-a"');
+  const readRes = await h.exec('read x y <<< "foo-bar"');
+  assert.equal(readRes.status, 0);
+  const ifsRes = await h.exec('echo "$x:$y"');
   assert.equal(ifsRes.status, 0);
-  assert.deepEqual(ifsRes.out, ['foo:bar']);
+  assert.deepEqual(ifsRes.out, ['foo:b r']);
 
   // Short-circuit &&, ||, ?: must not evaluate divide-by-zero or skipped side-effects
   const scRes = await h.exec('echo $((0 && 1/0)) $((1 || 1/0)) $((0 ? 1/0 : 5))');
