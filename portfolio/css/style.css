@@ -1458,3 +1458,17 @@ th,
     border-bottom: none;
   }
 }
+
+.flag-icon {
+  vertical-align: -1px;
+  margin-left: 6px;
+}
+
+.col-w-12 { width: 12%; }
+.col-w-18 { width: 18%; }
+.col-w-22 { width: 22%; }
+.col-w-24 { width: 24%; }
+.col-w-32 { width: 32%; }
+.col-w-34 { width: 34%; }
+.col-w-38 { width: 38%; }
+.col-w-58 { width: 58%; }

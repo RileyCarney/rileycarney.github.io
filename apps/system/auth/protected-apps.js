@@ -111,6 +111,7 @@
     if (!key || typeof key !== 'string') return false;
     if (key === PROFILE_REGISTRY_KEY || key === LOGIN_THEME_KEY) return false;
     if (key.startsWith('u:')) return false;
+    if (key.startsWith('carnsi_achievements_v1:')) return true;
     return PROTECTED_KEY_SET.has(key);
   }
 

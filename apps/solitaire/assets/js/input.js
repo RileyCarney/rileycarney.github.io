@@ -170,7 +170,8 @@
         const clone = el.cloneNode(true);
         clone.removeAttribute('tabindex');
         clone.removeAttribute('role');
-        clone.classList.remove('card-interactive', 'shake');
+        clone.classList.remove('card-interactive', 'shake', 'is-draw-pending');
+        el.classList.remove('is-draw-pending');
         clone.style.transform = 'translate3d(0, ' + (r.top - originRect.top) + 'px, 0)';
         stack.appendChild(clone);
         el.classList.add('is-dragging-source');

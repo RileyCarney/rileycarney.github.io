@@ -16,7 +16,6 @@
     appsDir: 'apps',
     excludedDirs: ['apps/.Archive', 'apps/system'],
     cacheKey: 'carnsi_apps_hub_tree_v2',
-    cacheKey: 'carnsi_apps_hub_tree_v2',
     cacheTtlMs: 5 * 60 * 1000
   };
 
@@ -1057,7 +1056,11 @@
         } else if (requestedSlug) {
           const target = state.apps.find(function (a) { return a.slug === requestedSlug; });
           if (target) {
-            openAppWindow(target.slug);
+            if (isMobileViewport() && (isInstalledApp(target) || (window.RCProtectedApps && window.RCProtectedApps.isProtectedApp(target.slug)))) {
+              openMobileAppOverlay(target);
+            } else {
+              openAppWindow(target.slug);
+            }
           }
         }
       }
@@ -1311,46 +1314,54 @@
       return existing.win;
     }
 
-    const popup = window.open(app.url, 'carnsi_app_' + app.slug);
-    if (!popup) {
-      addLog('Popup blocked when opening ' + app.title + ' in a new window');
+    const doOpenPopup = function () {
+      const popup = window.open(app.url, 'carnsi_app_' + app.slug);
+      if (!popup) {
+        addLog('Popup blocked when opening ' + app.title + ' in a new window');
+        return null;
+      }
+
+      const now = Date.now();
+      const entry = {
+        windowKey: winKey,
+        slug: app.slug,
+        title: app.title || getAppStatTitle(app.slug),
+        url: app.url,
+        win: popup,
+        openedAt: now,
+        lastHeartbeatAt: now,
+        lastStatsTickAt: now,
+        status: 'Active',
+        domNodes: 0,
+        memoryMb: null,
+        memoryEstimated: true,
+        cpuPct: null,
+        eventLoopLagMs: 0,
+        hwDetail: 'Window',
+        uptimeMs: 0,
+        clicks: 0,
+        keystrokes: 0,
+        hasHeartbeat: false,
+        boundDoc: null
+      };
+      externalAppWindows.set(winKey, entry);
+      bindExternalWindowFallback(entry);
+      window.setTimeout(function () { bindExternalWindowFallback(entry); }, 600);
+      window.setTimeout(function () { bindExternalWindowFallback(entry); }, 2000);
+      try {
+        if (typeof sampleActivityMetrics === 'function') sampleActivityMetrics(true);
+      } catch (_err) {
+        // Ignore if activity monitor hasn't initialized yet
+      }
+      addLog('Opened ' + app.title + ' in tracked external window');
+      return popup;
+    };
+
+    if (window.RCRiDirector && typeof window.RCRiDirector.isAchievementBusy === 'function' && window.RCRiDirector.isAchievementBusy()) {
+      window.RCRiDirector.runAfterAchievements(doOpenPopup);
       return null;
     }
-
-    const now = Date.now();
-    const entry = {
-      windowKey: winKey,
-      slug: app.slug,
-      title: app.title || getAppStatTitle(app.slug),
-      url: app.url,
-      win: popup,
-      openedAt: now,
-      lastHeartbeatAt: now,
-      lastStatsTickAt: now,
-      status: 'Active',
-      domNodes: 0,
-      memoryMb: null,
-      memoryEstimated: true,
-      cpuPct: null,
-      eventLoopLagMs: 0,
-      hwDetail: 'Window',
-      uptimeMs: 0,
-      clicks: 0,
-      keystrokes: 0,
-      hasHeartbeat: false,
-      boundDoc: null
-    };
-    externalAppWindows.set(winKey, entry);
-    bindExternalWindowFallback(entry);
-    window.setTimeout(function () { bindExternalWindowFallback(entry); }, 600);
-    window.setTimeout(function () { bindExternalWindowFallback(entry); }, 2000);
-    try {
-      if (typeof sampleActivityMetrics === 'function') sampleActivityMetrics(true);
-    } catch (_err) {
-      // Ignore if activity monitor hasn't initialized yet
-    }
-    addLog('Opened ' + app.title + ' in tracked external window');
-    return popup;
+    return doOpenPopup();
   }
 
   function handleExternalTelemetryMessage(e) {
@@ -1659,7 +1670,6 @@
   let achLastEvalAt = 0;
   let achKonamiIdx = 0;
   const ACH_KONAMI = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
-  let achToastTimer = null;
 
   function getAchievementProfileId() {
     try {
@@ -1681,32 +1691,12 @@
     if (!Array.isArray(newlyIds) || newlyIds.length === 0) return;
     const ach = window.CarnsiAchievements;
     if (!ach) return;
-    let toast = document.getElementById('carnsi-ach-toast');
-    if (!toast) {
-      toast = document.createElement('div');
-      toast.id = 'carnsi-ach-toast';
-      toast.className = 'ach-toast';
-      toast.setAttribute('role', 'status');
-      toast.setAttribute('aria-live', 'polite');
-      document.body.appendChild(toast);
-    }
-    if (newlyIds.length === 1) {
-      const item = ach.getById(newlyIds[0]);
-      toast.textContent = 'Achievement unlocked: ' + (item ? item.name : newlyIds[0]);
-    } else {
-      toast.textContent = newlyIds.length + ' achievements unlocked (' + ach.GROUP + ')';
-    }
     if (window.RCRiDirector && typeof window.RCRiDirector.queueAchievement === 'function') {
       newlyIds.forEach(function (aid) {
         const item = ach.getById(aid);
         if (item) window.RCRiDirector.queueAchievement(item);
       });
     }
-    toast.classList.add('is-visible');
-    if (achToastTimer) clearTimeout(achToastTimer);
-    achToastTimer = setTimeout(function () {
-      toast.classList.remove('is-visible');
-    }, 3600);
   }
 
   function buildAchievementContext(extra) {
@@ -3454,13 +3444,14 @@
     const tiles = [];
     apps.forEach(function (app) {
       const installed = isInstalledApp(app);
-      const tile = document.createElement(installed ? 'button' : 'a');
+      const needsOverlay = installed || (window.RCProtectedApps && window.RCProtectedApps.isProtectedApp(app.slug));
+      const tile = document.createElement(needsOverlay ? 'button' : 'a');
       tile.className = 'mobile-app-tile' + (installed ? ' phone-sim-tile' : '');
       tile.setAttribute('role', 'listitem');
-      if (installed) {
+      if (needsOverlay) {
         tile.type = 'button';
         tile.addEventListener('click', function () {
-          openAppWindow(app.slug);
+          openMobileAppOverlay(app);
         });
       } else {
         tile.href = app.url;
@@ -4184,6 +4175,13 @@
         existing.setMinimized(false);
       }
       focusWindow(windowKey);
+      return;
+    }
+
+    if (window.RCRiDirector && typeof window.RCRiDirector.isAchievementBusy === 'function' && window.RCRiDirector.isAchievementBusy()) {
+      window.RCRiDirector.runAfterAchievements(function () {
+        openDesktopWindow(app, windowKey, opts);
+      });
       return;
     }
 
@@ -11179,6 +11177,120 @@
   }
 
   let activeAppManagerCtrl = null;
+  let mobileAppOverlayEl = null;
+  let mobileAppOverlaySession = null;
+  let mobileAppOverlayApp = null;
+
+  function closeMobileAppOverlay() {
+    if (mobileAppOverlaySession && typeof mobileAppOverlaySession.revoke === 'function') {
+      mobileAppOverlaySession.revoke();
+    }
+    mobileAppOverlaySession = null;
+    mobileAppOverlayApp = null;
+    if (mobileAppOverlayEl) {
+      mobileAppOverlayEl.hidden = true;
+      const body = mobileAppOverlayEl.querySelector('.mobile-stats-body');
+      if (body) body.textContent = '';
+    }
+  }
+
+  async function openMobileAppOverlay(app) {
+    if (!app) return;
+    if (isAppAuthRequired(app.slug)) {
+      promptAuthThen(app.slug, app.title || app.slug, function () {
+        openMobileAppOverlay(app);
+      });
+      return;
+    }
+    const screen = document.getElementById('mobile-app-screen');
+    if (!screen) return;
+    recordAppUse(app.slug);
+
+    if (!mobileAppOverlayEl) {
+      mobileAppOverlayEl = document.createElement('div');
+      mobileAppOverlayEl.id = 'mobile-app-overlay';
+      mobileAppOverlayEl.className = 'mobile-stats-overlay';
+      mobileAppOverlayEl.setAttribute('role', 'dialog');
+
+      const header = document.createElement('header');
+      header.className = 'mobile-status-bar mobile-stats-header';
+
+      const left = document.createElement('div');
+      left.className = 'mobile-status-left';
+      const title = document.createElement('span');
+      title.className = 'mobile-status-title';
+      left.appendChild(title);
+
+      const backBtn = document.createElement('button');
+      backBtn.type = 'button';
+      backBtn.className = 'mobile-dock-btn mobile-stats-back-btn';
+      backBtn.textContent = 'Home';
+      backBtn.addEventListener('click', closeMobileAppOverlay);
+
+      header.appendChild(left);
+      header.appendChild(backBtn);
+
+      const body = document.createElement('div');
+      body.className = 'mobile-stats-body';
+      body.style.padding = '0';
+      body.style.overflow = 'hidden';
+
+      mobileAppOverlayEl.appendChild(header);
+      mobileAppOverlayEl.appendChild(body);
+      screen.appendChild(mobileAppOverlayEl);
+    }
+
+    if (mobileAppOverlaySession && typeof mobileAppOverlaySession.revoke === 'function') {
+      mobileAppOverlaySession.revoke();
+      mobileAppOverlaySession = null;
+    }
+    mobileAppOverlayApp = app;
+    mobileAppOverlayEl.setAttribute('aria-label', app.title || app.slug);
+    const titleEl = mobileAppOverlayEl.querySelector('.mobile-status-title');
+    if (titleEl) titleEl.textContent = app.title || app.slug;
+
+    const body = mobileAppOverlayEl.querySelector('.mobile-stats-body');
+    if (!body) return;
+    body.textContent = '';
+    mobileAppOverlayEl.hidden = false;
+
+    const iframe = document.createElement('iframe');
+    iframe.title = app.title || app.slug;
+    iframe.style.width = '100%';
+    iframe.style.height = '100%';
+    iframe.style.border = '0';
+    iframe.style.display = 'block';
+
+    if (isInstalledApp(app)) {
+      if (!window.AppLoader || typeof window.AppLoader.mountInstalledApp !== 'function') {
+        const msg = document.createElement('div');
+        msg.className = 'apps-empty mono';
+        msg.textContent = 'App loader unavailable.';
+        body.appendChild(msg);
+        return;
+      }
+      try {
+        const session = await window.AppLoader.mountInstalledApp(app.slug);
+        if (mobileAppOverlayApp !== app || mobileAppOverlayEl.hidden) {
+          if (session && typeof session.revoke === 'function') session.revoke();
+          return;
+        }
+        mobileAppOverlaySession = session;
+        iframe.setAttribute('sandbox', 'allow-scripts allow-forms allow-downloads allow-modals allow-popups');
+        iframe.src = session.entryUrl;
+        body.appendChild(iframe);
+      } catch (err) {
+        const msg = document.createElement('div');
+        msg.className = 'apps-empty mono';
+        msg.textContent = 'Failed to launch app: ' + (err && err.message ? err.message : String(err));
+        body.appendChild(msg);
+      }
+    } else {
+      iframe.src = app.url;
+      body.appendChild(iframe);
+    }
+  }
+
   let mobileAppManagerOverlayEl = null;
   let mobileAppManagerViewCtrl = null;
 
@@ -16713,7 +16825,63 @@
     const settingsChpwBtn = document.getElementById('settings-change-password-btn');
     const settingsMascotToggle = document.getElementById('settings-mascot-toggle');
     const settingsMemoryToggle = document.getElementById('settings-memory-toggle');
+    const settingsStyleSelect = document.getElementById('settings-style-select');
+    let settingsStylesLoaded = false;
     let lastActiveMascotMode = 'occasional';
+
+    function populateSettingsStyleSelect(catalog) {
+      if (!settingsStyleSelect) return;
+      settingsStyleSelect.textContent = '';
+
+      const builtinGroup = document.createElement('optgroup');
+      builtinGroup.label = 'Built-in';
+      [
+        { key: 'classic', label: '1996 Classic' },
+        { key: 'blueprint', label: 'Architectural Cyan Blueprint' },
+        { key: 'minimalism', label: 'Minimalism' },
+        { key: 'editorial', label: 'Warm Editorial' }
+      ].forEach(function (item) {
+        const opt = document.createElement('option');
+        opt.value = item.key;
+        opt.textContent = item.label;
+        builtinGroup.appendChild(opt);
+      });
+      settingsStyleSelect.appendChild(builtinGroup);
+
+      if (Array.isArray(catalog) && catalog.length > 0) {
+        const webGroup = document.createElement('optgroup');
+        webGroup.label = 'Website Design (SKILL.md)';
+        catalog.forEach(function (entry) {
+          if (!entry || !entry.key || VALID_APP_STYLES.indexOf(entry.key) !== -1) return;
+          const opt = document.createElement('option');
+          opt.value = entry.key;
+          opt.textContent = entry.num + ' — ' + entry.name + (entry.category ? ' (' + entry.category + ')' : '');
+          webGroup.appendChild(opt);
+        });
+        if (webGroup.children.length > 0) {
+          settingsStyleSelect.appendChild(webGroup);
+        }
+      }
+
+      settingsStyleSelect.value = normalizeStyleKey(activeAppStyle);
+    }
+
+    function ensureSettingsStylesLoaded() {
+      if (!settingsStyleSelect) return;
+      if (settingsStylesLoaded) {
+        settingsStyleSelect.value = normalizeStyleKey(activeAppStyle);
+        return;
+      }
+      populateSettingsStyleSelect(websiteDesignCatalog || []);
+      if (typeof loadWebsiteDesignCatalog === 'function') {
+        loadWebsiteDesignCatalog().then(function (catalog) {
+          settingsStylesLoaded = true;
+          populateSettingsStyleSelect(catalog);
+        }).catch(function () {
+          // Keep built-in options if website-design catalog fails to load.
+        });
+      }
+    }
 
     function syncSettingsMascotUI() {
       const dir = window.RCRiDirector;
@@ -16732,6 +16900,7 @@
       if (!settingsPanel) return;
       syncAuthMenuUI();
       syncSettingsMascotUI();
+      ensureSettingsStylesLoaded();
       settingsPanel.hidden = false;
       if (closeSettingsBtn) closeSettingsBtn.focus();
     }
@@ -16772,6 +16941,24 @@
         if (dir && typeof dir.setMemoryVisible === 'function') {
           dir.setMemoryVisible(settingsMemoryToggle.checked);
         }
+      });
+    }
+    if (settingsStyleSelect) {
+      settingsStyleSelect.addEventListener('change', function () {
+        const key = settingsStyleSelect.value;
+        if (!key) return;
+        if (VALID_APP_STYLES.indexOf(key) !== -1 && PALETTE_PRESETS[key]) {
+          applyPalette(PALETTE_PRESETS[key], true, key);
+          return;
+        }
+        const entry = Array.isArray(websiteDesignCatalog)
+          ? websiteDesignCatalog.find(function (item) { return item && item.key === key; })
+          : null;
+        if (!entry) return;
+        customStyles.set(entry.key, entry);
+        saveCustomStyles();
+        renderCustomStyleButtons();
+        applyPalette(entry.palette, true, entry.key);
       });
     }
     window.addEventListener('carnsi:ri-mode-changed', function () {
@@ -16879,7 +17066,6 @@
     wireAuthButton('mobile-auth-signin', function () {
       if (window.RCLoginUI) window.RCLoginUI.requireAuthModal({ appTitle: 'carn.si/apps' });
     });
-    wireAuthButton('mobile-auth-lock', lockSession);
     wireAuthButton('mobile-auth-logout', function () {
       if (window.RCSession) window.RCSession.logout();
       if (window.RCLoginUI) window.RCLoginUI.showStartupLogin();
@@ -16906,6 +17092,7 @@
         loadSavedPalette();
         loadSavedMobilePalette();
         loadAppStats();
+        loadAppStatsFromDb();
         loadActivityDb();
         loadAppUses();
         loadHiddenApps();
@@ -16914,9 +17101,16 @@
         renderTable();
         renderDesktopAppIcons();
         renderLeftAppsLauncher();
+        scanApplications(false);
         if (activeAppManagerCtrl) activeAppManagerCtrl.refresh();
         if (activeMarketplaceCtrl) activeMarketplaceCtrl.refresh();
       } else {
+        state.apps = (state.apps || []).filter(function (a) { return a.source !== 'INSTALLED'; });
+        if (window.AppLoader && typeof window.AppLoader.revokeAllIconUrls === 'function') {
+          window.AppLoader.revokeAllIconUrls();
+        }
+        applyPalette(DEFAULT_PALETTE, false, 'classic');
+        applyMobilePalette(DEFAULT_PALETTE, false, 'classic');
         applyAppCustomTitles(state.apps);
         // Close open protected app windows when locked or signed out
         const toClose = [];
@@ -16951,6 +17145,13 @@
           window.RCProtectedApps.isProtectedApp(state.mountedSlug)
         ) {
           unmountApp();
+        }
+        if (
+          mobileAppOverlayApp &&
+          (isInstalledApp(mobileAppOverlayApp) ||
+            (window.RCProtectedApps && window.RCProtectedApps.isProtectedApp(mobileAppOverlayApp.slug)))
+        ) {
+          closeMobileAppOverlay();
         }
         closeMobileAppManagerOverlay();
         closeMobileMarketplaceOverlay();

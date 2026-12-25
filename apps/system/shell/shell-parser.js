@@ -226,8 +226,11 @@
       return Number.isNaN(parsed) ? 0 : (parsed | 0);
     }
 
+    let skipEval = 0;
+
     function writeVar(name, val) {
       const intVal = val | 0;
+      if (skipEval > 0) return intVal;
       if (hooks && typeof hooks.writeVar === 'function') {
         hooks.writeVar(name, String(intVal));
         return intVal;
@@ -259,10 +262,12 @@
           if (op === '-=') return writeVar(varName, (lhs - rhs) | 0);
           if (op === '*=') return writeVar(varName, Math.imul(lhs, rhs));
           if (op === '/=') {
+            if (skipEval > 0) return 0;
             if (rhs === 0) throw new Error('Divide by zero error.');
             return writeVar(varName, (lhs / rhs) | 0);
           }
           if (op === '%=') {
+            if (skipEval > 0) return 0;
             if (rhs === 0) throw new Error('Divide by zero error.');
             return writeVar(varName, (lhs % rhs) | 0);
           }
@@ -280,13 +285,17 @@
       const cond = parseLogOr();
       if (peek() && peek().type === 'op' && peek().value === '?') {
         consume();
-        const thenVal = parseAssign();
+        if (cond === 0) skipEval += 1;
+        let thenVal;
+        try { thenVal = parseAssign(); } finally { if (cond === 0) skipEval -= 1; }
         const colon = peek();
         if (!colon || colon.type !== 'op' || colon.value !== ':') {
           throw new Error('Missing operator.');
         }
         consume();
-        const elseVal = parseTernary();
+        if (cond !== 0) skipEval += 1;
+        let elseVal;
+        try { elseVal = parseTernary(); } finally { if (cond !== 0) skipEval -= 1; }
         return (cond !== 0 ? thenVal : elseVal) | 0;
       }
       return cond;
@@ -296,7 +305,10 @@
       let val = parseLogAnd();
       while (peek() && peek().type === 'op' && peek().value === '||') {
         consume();
-        const rhs = parseLogAnd();
+        const shortCircuit = val !== 0;
+        if (shortCircuit) skipEval += 1;
+        let rhs;
+        try { rhs = parseLogAnd(); } finally { if (shortCircuit) skipEval -= 1; }
         val = (val !== 0 || rhs !== 0) ? 1 : 0;
       }
       return val;
@@ -306,7 +318,10 @@
       let val = parseBitOr();
       while (peek() && peek().type === 'op' && peek().value === '&&') {
         consume();
-        const rhs = parseBitOr();
+        const shortCircuit = val === 0;
+        if (shortCircuit) skipEval += 1;
+        let rhs;
+        try { rhs = parseBitOr(); } finally { if (shortCircuit) skipEval -= 1; }
         val = (val !== 0 && rhs !== 0) ? 1 : 0;
       }
       return val;
@@ -390,11 +405,17 @@
         if (op === '*') {
           val = Math.imul(val, rhs);
         } else if (op === '/') {
-          if (rhs === 0) throw new Error('Divide by zero error.');
-          val = (val / rhs) | 0;
+          if (skipEval > 0) val = 0;
+          else {
+            if (rhs === 0) throw new Error('Divide by zero error.');
+            val = (val / rhs) | 0;
+          }
         } else {
-          if (rhs === 0) throw new Error('Divide by zero error.');
-          val = (val % rhs) | 0;
+          if (skipEval > 0) val = 0;
+          else {
+            if (rhs === 0) throw new Error('Divide by zero error.');
+            val = (val % rhs) | 0;
+          }
         }
       }
       return val;
@@ -545,7 +566,7 @@
     while (i < src.length) {
       const ch = src[i];
       if (quote) {
-        if (ch === '\\' && quote === '"' && i + 1 < src.length && src[i + 1] === '"') {
+        if (ch === '\\' && quote === '"' && i + 1 < src.length && (src[i + 1] === '"' || src[i + 1] === '\\')) {
           cmdText += ch + src[i + 1];
           i += 2;
           continue;
@@ -619,7 +640,7 @@
     for (let i = 0; i < src.length; i++) {
       const ch = src[i];
       if (quote) {
-        if (ch === '\\' && quote === '"' && i + 1 < src.length && src[i + 1] === '"') {
+        if (ch === '\\' && quote === '"' && i + 1 < src.length && (src[i + 1] === '"' || src[i + 1] === '\\')) {
           current += ch + src[i + 1];
           i += 1;
           continue;

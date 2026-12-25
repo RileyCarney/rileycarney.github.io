@@ -70,10 +70,6 @@
     'r': '#ef6b6b'     // red file folder
   });
 
-  function buildFrame(head, body) {
-    return head.concat(body);
-  }
-
   /* ---- HOVERING RED HALF-ORB WITH INTEGRATED FACE & BLACK HAIR (24x32) ---- */
   // Helper: 8 transparent top rows so Memory sits low, hovering above the ground.
   var AIR_8 = [
@@ -96,28 +92,6 @@
       base.push('........................');
     }
     return normalizeRows(base.slice(0, HEIGHT), WIDTH);
-  }
-
-  // Face + red orb shell with black hair cap (15 rows: rows 8..22)
-  function makeOrbBody(eyeRowA, eyeRowB, mouthRow, glowKey) {
-    var g = glowKey || 'b';
-    return [
-      '.......oooooooooo.......',
-      '.....ookklkklkklkoo.....',
-      '....okkkkklkklkkkkko....',
-      '...okkkkkkkllkkkkkkko...',
-      '..okkkkrssssssssrkkkko..',
-      '..okkkrrssssssssrrkkko..',
-      '..orrr' + eyeRowA + 'rrro..',
-      '..orrr' + eyeRowB + 'rrro..',
-      '..orrrsssss' + (mouthRow || 'ss') + 'sssssrrro..',
-      '..oerrtsssssssssttrreo..',
-      '...oerrrmm' + g + g + 'mmrrreo...',
-      '....oeeerrffrrreeeo.....',
-      '.....ooommyyyymmoo......',
-      '.......ooe' + g + g + g + g + 'eoo.......',
-      '.........oooooo.........'
-    ];
   }
 
   // Floating character sprite (15 rows: rows 8..22)
@@ -579,7 +553,8 @@
       state.t += floatDt;
       state.vx = floatDt > 0 ? (state.x - (state.prevX || state.x)) / floatDt : 0;
       state.prevX = state.x;
-      state.anim = state.surprised ? 'surprised' : 'idle';
+      if (state.surpriseTimer > 0) state.surpriseTimer = Math.max(0, state.surpriseTimer - floatDt);
+      state.anim = state.surpriseTimer > 0 ? 'surprised' : 'idle';
       stepHairPhysics(state, state.vx, floatDt, false);
       return;
     }

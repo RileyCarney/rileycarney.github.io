@@ -138,7 +138,7 @@
     const right = el('div', 'rc-auth-actions-right');
     right.appendChild(skipBtn);
     right.appendChild(importBtn);
-    actions.appendChild(el('span', 'rc-auth-selected-scheme', 'ML-KEM-512 + AES-256-GCM'));
+    actions.appendChild(el('span', 'rc-auth-selected-scheme', 'ML-KEM-768 + AES-256-GCM'));
     actions.appendChild(right);
     body.appendChild(actions);
     importBtn.focus();
@@ -148,8 +148,12 @@
     titleEl.textContent = 'Profile Created';
     body.textContent = '';
 
+    const kemLabel = user && user.kem ? user.kem : 'ML-KEM-768';
+    const argonLabel = (user && user.argon2)
+      ? ('Argon2id (' + Math.round(user.argon2.m / 1024) + ' MiB, t=' + user.argon2.t + ')')
+      : 'Argon2id (128 MiB, t=3)';
     body.appendChild(el('p', 'rc-auth-subtitle',
-      'Profile "' + user.username + '" is ready and encrypted with ML-KEM-512 + Argon2id (64 MiB, t=3) + AES-256-GCM. ' +
+      'Profile "' + user.username + '" is ready and encrypted with ' + kemLabel + ' + ' + argonLabel + ' + AES-256-GCM. ' +
       'Download an encrypted recovery file now in case you move devices or clear browser data.'
     ));
     body.appendChild(el('div', 'rc-auth-warning',
@@ -207,11 +211,13 @@
     return new Promise(function (resolve) {
       let finished = false;
       let countdownTimer = null;
+      let removeDragListeners = null;
 
       function cleanup(result) {
         if (finished) return;
         finished = true;
         if (countdownTimer) { clearInterval(countdownTimer); countdownTimer = null; }
+        if (removeDragListeners) { removeDragListeners(); removeDragListeners = null; }
         if (untrap) untrap();
         if (root.RCRiDirector && typeof root.RCRiDirector.unmountLoginCameo === 'function') {
           root.RCRiDirector.unmountLoginCameo();
@@ -745,7 +751,7 @@
           titlebar.style.cursor = 'grabbing';
           ev.preventDefault();
         });
-        root.addEventListener('pointermove', function (ev) {
+        const moveWinDrag = function (ev) {
           if (!wDrag || ev.pointerId !== wDrag.id) return;
           const r = shell.win.getBoundingClientRect();
           const vw = root.innerWidth || 1024;
@@ -762,15 +768,21 @@
           shell.win.style.left = Math.round(nx) + 'px';
           shell.win.style.top = Math.round(ny) + 'px';
           root.dispatchEvent(new CustomEvent('carnsi:login-window-move', { detail: { dragging: true, vx: vx, vy: vy } }));
-        });
+        };
         const endWinDrag = function (ev) {
           if (!wDrag || (ev && ev.pointerId !== wDrag.id)) return;
           wDrag = null;
           titlebar.style.cursor = 'grab';
           root.dispatchEvent(new CustomEvent('carnsi:login-window-move', { detail: { dragging: false, vx: 0, vy: 0 } }));
         };
+        root.addEventListener('pointermove', moveWinDrag);
         root.addEventListener('pointerup', endWinDrag);
         root.addEventListener('pointercancel', endWinDrag);
+        removeDragListeners = function () {
+          root.removeEventListener('pointermove', moveWinDrag);
+          root.removeEventListener('pointerup', endWinDrag);
+          root.removeEventListener('pointercancel', endWinDrag);
+        };
       }
 
       if (isStartup && root.RCRiDirector && typeof root.RCRiDirector.mountLoginCameo === 'function') {
@@ -862,8 +874,12 @@
         status.className = 'rc-auth-status';
         status.textContent = 'Re-wrapping vault key...';
         try {
-          await root.RCProfiles.changePassword(user.username, cur.input.value, nw.input.value);
-          root.RCSession.refreshProfileMetadata();
+          if (root.RCSession && typeof root.RCSession.changePassword === 'function') {
+            await root.RCSession.changePassword(cur.input.value, nw.input.value);
+          } else {
+            await root.RCProfiles.changePassword(user.username, cur.input.value, nw.input.value);
+            root.RCSession.refreshProfileMetadata();
+          }
           status.className = 'rc-auth-status is-success';
           status.textContent = 'Password changed.';
           setTimeout(function () { cleanup(true); }, 500);

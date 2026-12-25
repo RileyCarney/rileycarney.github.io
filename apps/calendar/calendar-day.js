@@ -540,22 +540,7 @@
     function listEventsForDate(dateStr) {
       var target = parseValidDate(dateStr) || cur;
       var k = key(target);
-      var all = (CC && typeof CC.eventsForDate === 'function') ? CC.eventsForDate(k) : [];
-      if (!all.length && CC && typeof CC.loadEvents === 'function') {
-        all = CC.loadEvents().filter(function (ev) { return ev && ev.date === k; }).map(function (ev) {
-          var s = typeof ev.startMin === 'number' ? ev.startMin : 0;
-          var e = typeof ev.endMin === 'number' ? ev.endMin : Math.min(s + 30, 1439);
-          return {
-            id: ev.id,
-            date: ev.date,
-            title: ev.title,
-            allDay: !!ev.allDay,
-            time: ev.allDay ? 'All day' : CC.fmt24(s) + '\u2013' + CC.fmt24(e),
-            location: ev.location || ''
-          };
-        });
-      }
-      return all;
+      return (CC && typeof CC.byDate === 'function') ? (CC.byDate()[k] || []) : [];
     }
 
     window.RiApp.register({
@@ -590,10 +575,17 @@
       'calendar.nextEvent': {
         description: 'Find the next upcoming event',
         handler: function () {
-          var todayKey = key(new Date());
+          var now = new Date();
+          var todayKey = key(now);
+          var nowMin = now.getHours() * 60 + now.getMinutes();
           var all = (CC && typeof CC.loadEvents === 'function') ? CC.loadEvents() : [];
           var upcoming = all
-            .filter(function (ev) { return ev && ev.date && ev.date >= todayKey; })
+            .filter(function (ev) {
+              if (!ev || !ev.date || ev.date < todayKey) return false;
+              if (ev.date > todayKey || ev.allDay) return true;
+              var endM = typeof ev.endMin === 'number' ? ev.endMin : (ev.startMin || 0);
+              return endM >= nowMin;
+            })
             .sort(function (a, b) {
               if (a.date !== b.date) return a.date < b.date ? -1 : 1;
               return (a.startMin || 0) - (b.startMin || 0);
@@ -619,7 +611,8 @@
           if (!evTitle || !parseValidDate(evDate)) throw new Error('Title and valid date required');
           var allDay = Boolean(args.allDay);
           var sMin = allDay ? 0 : Math.max(0, Math.min(1439, Number(args.startMin) || 0));
-          var eMin = allDay ? 1439 : Math.max(sMin, Math.min(1439, Number(args.endMin) || Math.min(1439, sMin + 60)));
+          var hasEnd = args.endMin !== undefined && args.endMin !== null && Number.isFinite(Number(args.endMin));
+          var eMin = allDay ? 1439 : Math.max(sMin, Math.min(1439, hasEnd ? Number(args.endMin) : Math.min(1439, sMin + 60)));
           var saved = CC.addEvent({
             title: evTitle,
             date: evDate,

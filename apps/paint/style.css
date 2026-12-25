@@ -1006,3 +1006,16 @@ textarea:focus-visible,
     display: none;
   }
 }
+
+@media (max-width: 480px) {
+  .topbar {
+    padding: 0 6px;
+    gap: 4px;
+  }
+
+  .brand-sep,
+  .brand-title,
+  .zoom-controls {
+    display: none;
+  }
+}

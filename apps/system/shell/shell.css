@@ -132,6 +132,9 @@ body {
 }
 
 @media (max-width: 640px) {
+  .term-input {
+    font-size: 16px;
+  }
   *,
   *::before,
   *::after {

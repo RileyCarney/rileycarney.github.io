@@ -458,8 +458,9 @@ export class PinballGame {
     // Remove dead balls
     this.balls = this.balls.filter((b) => b.inPlay);
 
-    // Check if Manor multiball dropped down to 1 active ball
-    if (this.tableState.multiballActive && this.balls.length <= 1) {
+    // Check if Manor multiball dropped down to 1 active ball (wait for pending multiball spawns)
+    const pendingMulti = this.balls.some((b) => b.captured && b.captured.startMultiball > 0);
+    if (this.tableState.multiballActive && !pendingMulti && this.balls.length <= 1) {
       const endRes = this.table.rules(this, { type: 'multiballEnded' });
       if (endRes.messages && endRes.messages.length) {
         this.setTicker(endRes.messages[0], 2.5);
