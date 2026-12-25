@@ -941,7 +941,7 @@
     var vw = root.innerWidth || 1024;
     var vh = root.innerHeight || 768;
     var nx = Math.max(0, Math.min(vw - sw, ev.clientX - ragdollState.grabOffX));
-    var ny = Math.max(0, Math.min(vh - sh - 28, ev.clientY - ragdollState.grabOffY));
+    var ny = Math.min(vh - sh - 28, ev.clientY - ragdollState.grabOffY);
     ragdollState.x = nx;
     ragdollState.y = ny;
   }
@@ -1151,7 +1151,10 @@
       memoryDrag.vy = Math.min(82, memoryDrag.vy + 155 * safeDt);
       memoryDrag.vx *= Math.pow(0.28, safeDt);
       memoryState.x = Math.max(4, Math.min(vw - swMem - 4, memoryState.x + (memoryDrag.vx + Math.sin(memoryState.t * 3.5) * 18) * safeDt));
-      memoryState.y += memoryDrag.vy * safeDt;
+      memoryState.y = Math.max(4, memoryState.y + memoryDrag.vy * safeDt);
+      if (memoryState.y <= 4 && memoryDrag.vy < 0) {
+        memoryDrag.vy = 0;
+      }
       if (memoryState.y >= floorY) {
         memoryState.y = floorY;
         memoryDrag = null;
