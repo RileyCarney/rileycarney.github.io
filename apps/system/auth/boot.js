@@ -88,6 +88,11 @@
         window.RCSecureStore.installShims();
       }
 
+      // Restore tab-scoped session so returning from an app doesn't force re-login.
+      if (window.RCSession && typeof window.RCSession.restore === 'function') {
+        await window.RCSession.restore();
+      }
+
       // Show Sign In window FIRST on a blank screen (with Ri perched on it) before loading desktop scripts.
       if (window.RCLoginUI && typeof window.RCLoginUI.showStartupLogin === 'function') {
         await window.RCLoginUI.showStartupLogin();

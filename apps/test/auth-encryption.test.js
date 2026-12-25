@@ -546,3 +546,52 @@ test('Vault v4 password change re-encrypts localStorage records and legacy v2 ch
   assert.equal(relogin.profile.kem, 'ML-KEM-768');
   assert.equal(relogin.ek.length, 1184);
 });
+
+test('RCSession.restore persists across reload, enforces idle timeout, and clears on logout', async () => {
+  const raw = createMockRawStorage();
+  const ss = createMockRawStorage();
+  const fastArgon = { m: RCVaultCore.MIN_ARGON2_MEMORY, t: 1, p: 1, v: 19 };
+  RCSecureStore.setRawLocalStorage(raw);
+  RCSecureStore.lock();
+
+  await RCSession.createAndLogin('ReturnUser', 'return-pass-123', {
+    rawStorage: raw,
+    sessionStorage: ss,
+    secureStore: RCSecureStore,
+    argon2: fastArgon
+  });
+  RCSecureStore.localStorage.setItem('rc_calendar_events_v1', JSON.stringify([{ id: 'r1' }]));
+  assert.ok(ss.getItem('carnsi_session_v1'), 'session should be persisted to sessionStorage');
+
+  // Simulate returning to /apps/ after navigating away without logging out
+  const saved = ss.getItem('carnsi_session_v1');
+  RCSession.logout();
+  assert.equal(ss.getItem('carnsi_session_v1'), null, 'logout must clear persisted session');
+  ss.setItem('carnsi_session_v1', saved);
+
+  const restored = await RCSession.restore({
+    rawStorage: raw,
+    sessionStorage: ss,
+    secureStore: RCSecureStore
+  });
+  assert.equal(restored, true);
+  assert.equal(RCSession.isAuthenticated(), true);
+  assert.equal(RCSession.getCurrentUser().username, 'ReturnUser');
+  assert.deepEqual(JSON.parse(RCSecureStore.localStorage.getItem('rc_calendar_events_v1')), [{ id: 'r1' }]);
+
+  // Expired idle session must not restore and must clear sessionStorage
+  const expiredPayload = JSON.parse(ss.getItem('carnsi_session_v1'));
+  expiredPayload.idleMinutes = 1;
+  expiredPayload.lastActivityAt = Date.now() - 2 * 60 * 1000;
+  RCSession.logout();
+  ss.setItem('carnsi_session_v1', JSON.stringify(expiredPayload));
+
+  const expiredRestored = await RCSession.restore({
+    rawStorage: raw,
+    sessionStorage: ss,
+    secureStore: RCSecureStore
+  });
+  assert.equal(expiredRestored, false);
+  assert.equal(RCSession.isAuthenticated(), false);
+  assert.equal(ss.getItem('carnsi_session_v1'), null);
+});

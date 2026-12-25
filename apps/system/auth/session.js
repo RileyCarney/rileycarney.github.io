@@ -8,29 +8,67 @@
   'use strict';
   const vc = (root && root.RCVaultCore) || (typeof require === 'function' ? require('../crypto/vault-core.js') : null);
   const pr = (root && root.RCProfiles) || (typeof require === 'function' ? require('./profiles.js') : null);
+  const cr = (root && root.RCCrypto) || (typeof require === 'function' ? require('../crypto/rccrypto.js') : null);
   if (!vc || !pr) {
     throw new Error('RCVaultCore and RCProfiles must load before session.js');
   }
-  const api = factory(vc, pr, root);
+  const api = factory(vc, pr, cr, root);
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = api;
   }
   if (root) {
     root.RCSession = api;
   }
-})(typeof window !== 'undefined' ? window : globalThis, function (RCVaultCore, RCProfiles, root) {
+})(typeof window !== 'undefined' ? window : globalThis, function (RCVaultCore, RCProfiles, RCCrypto, root) {
   'use strict';
 
   const DEFAULT_IDLE_MINUTES = 15;
+  const SESSION_STORAGE_KEY = 'carnsi_session_v1';
   let _ek = null;
   let _dk = null;
   let _pwBind = null;
   let _v4Context = null;
   let _profile = null;
   let _idleMinutes = DEFAULT_IDLE_MINUTES;
+  let _lastActivityAt = 0;
   let _idleTimer = null;
   let _activityBound = false;
+  let _activeSessionStorage = null;
   const _listeners = new Set();
+
+  function getSessionStorage(override) {
+    if (override) return override;
+    if (_activeSessionStorage) return _activeSessionStorage;
+    try {
+      return typeof sessionStorage !== 'undefined' ? sessionStorage : null;
+    } catch (_e) {
+      return null;
+    }
+  }
+
+  function clearPersistedSession(override) {
+    const ss = getSessionStorage(override);
+    if (!ss) return;
+    try { ss.removeItem(SESSION_STORAGE_KEY); } catch (_e) { /* ignore */ }
+  }
+
+  function persistSession(override) {
+    if (!RCCrypto || !isAuthenticated()) return;
+    const ss = getSessionStorage(override);
+    if (!ss) return;
+    try {
+      const payload = {
+        profile: _profile,
+        ek: RCCrypto.b64urlEncode(_ek),
+        dk: RCCrypto.b64urlEncode(_dk),
+        pwBind: _pwBind ? RCCrypto.b64urlEncode(_pwBind) : null,
+        v4Context: _v4Context || null,
+        idleMinutes: _idleMinutes,
+        lastActivityAt: _lastActivityAt || Date.now()
+      };
+      ss.setItem(SESSION_STORAGE_KEY, JSON.stringify(payload));
+    } catch (_e) { /* ignore storage quota/restrictions */ }
+  }
 
   function cloneProfile() {
     return _profile ? Object.assign({}, _profile) : null;
@@ -59,18 +97,32 @@
     }
   }
 
-  function resetIdleTimer() {
+  function isIdleExpired(now) {
+    if (!_idleMinutes || _idleMinutes <= 0 || !_lastActivityAt) return false;
+    return (now - _lastActivityAt) >= _idleMinutes * 60 * 1000;
+  }
+
+  function resetIdleTimer(opts) {
     clearIdleTimer();
-    if (!isAuthenticated() || !_idleMinutes || _idleMinutes <= 0) return;
+    if (!isAuthenticated()) return;
+    if (!(opts && opts.preserveTimestamp)) {
+      _lastActivityAt = Date.now();
+    }
+    if (!_idleMinutes || _idleMinutes <= 0) return;
+    const elapsed = _lastActivityAt ? (Date.now() - _lastActivityAt) : 0;
+    const remaining = Math.max(0, _idleMinutes * 60 * 1000 - elapsed);
     _idleTimer = setTimeout(function () {
       if (isAuthenticated()) {
         lock('idle');
       }
-    }, _idleMinutes * 60 * 1000);
+    }, remaining);
   }
 
   function onUserActivity() {
-    if (isAuthenticated()) resetIdleTimer();
+    if (!isAuthenticated()) return;
+    const prev = _lastActivityAt;
+    resetIdleTimer();
+    if (_lastActivityAt - prev >= 10000) persistSession();
   }
 
   function bindLifecycleListeners() {
@@ -79,8 +131,23 @@
     ['pointerdown', 'keydown', 'touchstart'].forEach(function (evt) {
       window.addEventListener(evt, onUserActivity, { passive: true });
     });
-    window.addEventListener('pagehide', function () {
+    window.addEventListener('pagehide', function (ev) {
+      // Keep keys intact when cached in bfcache so browser Back doesn't lock the session.
+      if (ev && ev.persisted) {
+        clearIdleTimer();
+        persistSession();
+        return;
+      }
+      persistSession();
       zeroKeys();
+    });
+    window.addEventListener('pageshow', function (ev) {
+      if (!ev || !ev.persisted || !isAuthenticated()) return;
+      if (isIdleExpired(Date.now())) {
+        lock('idle');
+      } else {
+        resetIdleTimer({ preserveTimestamp: true });
+      }
     });
   }
 
@@ -103,6 +170,7 @@
     const n = Number(minutes);
     _idleMinutes = (Number.isFinite(n) && n >= 0) ? n : DEFAULT_IDLE_MINUTES;
     resetIdleTimer();
+    persistSession();
   }
 
   function getIdleMinutes() {
@@ -199,7 +267,74 @@
       if (authResult.legacyKeys.pwBind) authResult.legacyKeys.pwBind.fill(0);
     }
     emit(reason || 'login');
+    _activeSessionStorage = (opts && opts.sessionStorage) || null;
+    persistSession(_activeSessionStorage);
     return cloneProfile();
+  }
+
+  async function restore(opts) {
+    const options = opts || {};
+    const ss = getSessionStorage(options.sessionStorage);
+    if (!ss || !RCCrypto) return false;
+    let raw = null;
+    try { raw = ss.getItem(SESSION_STORAGE_KEY); } catch (_e) { return false; }
+    if (!raw) return false;
+    let data = null;
+    try { data = JSON.parse(raw); } catch (_e) {
+      clearPersistedSession(ss);
+      return false;
+    }
+    if (!data || !data.profile || !data.profile.username || !data.profile.userId || !data.ek || !data.dk) {
+      clearPersistedSession(ss);
+      return false;
+    }
+    const idleMinutes = Number.isFinite(Number(data.idleMinutes)) && Number(data.idleMinutes) >= 0
+      ? Number(data.idleMinutes)
+      : DEFAULT_IDLE_MINUTES;
+    const lastActivityAt = Number(data.lastActivityAt) || 0;
+    if (idleMinutes > 0 && lastActivityAt > 0 && (Date.now() - lastActivityAt) >= idleMinutes * 60 * 1000) {
+      clearPersistedSession(ss);
+      return false;
+    }
+    const existing = RCProfiles.getProfile(data.profile.username, options.rawStorage);
+    if (!existing || existing.userId !== data.profile.userId) {
+      clearPersistedSession(ss);
+      return false;
+    }
+    let ek = null;
+    let dk = null;
+    let pwBind = null;
+    try {
+      ek = RCCrypto.b64urlDecode(data.ek);
+      dk = RCCrypto.b64urlDecode(data.dk);
+      pwBind = data.pwBind ? RCCrypto.b64urlDecode(data.pwBind) : null;
+    } catch (_e) {
+      clearPersistedSession(ss);
+      return false;
+    }
+    zeroKeys();
+    _profile = Object.assign({}, existing);
+    _ek = ek;
+    _dk = dk;
+    _pwBind = pwBind;
+    _v4Context = data.v4Context || null;
+    _idleMinutes = idleMinutes;
+    _lastActivityAt = lastActivityAt || Date.now();
+    _activeSessionStorage = options.sessionStorage || null;
+    bindLifecycleListeners();
+    resetIdleTimer({ preserveTimestamp: true });
+
+    const store = options.secureStore || (root && root.RCSecureStore);
+    if (store && typeof store.unlock === 'function') {
+      try {
+        await store.unlock(makeCryptoHandle(_profile.userId), _profile.userId);
+      } catch (_e) {
+        lock('restore-failed');
+        return false;
+      }
+    }
+    emit('restore');
+    return true;
   }
 
   async function login(username, password, opts) {
@@ -234,6 +369,7 @@
     _pwBind = result.pwBind || null;
     _v4Context = result.v4Context || null;
     emit('profile-updated');
+    persistSession(options.sessionStorage);
     return cloneProfile();
   }
 
@@ -247,6 +383,9 @@
     const hadSession = isAuthenticated();
     zeroKeys();
     _profile = null;
+    _lastActivityAt = 0;
+    clearPersistedSession();
+    _activeSessionStorage = null;
     const store = root && root.RCSecureStore;
     if (store && typeof store.lock === 'function') {
       store.lock();
@@ -262,6 +401,7 @@
     if (!isAuthenticated()) return null;
     const fresh = RCProfiles.getProfile(_profile.username);
     if (fresh) _profile = Object.assign({}, fresh);
+    persistSession();
     return cloneProfile();
   }
 
@@ -273,6 +413,7 @@
     setIdleMinutes,
     subscribe,
     login,
+    restore,
     createAndLogin,
     changePassword,
     lock,
