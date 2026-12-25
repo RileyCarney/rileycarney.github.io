@@ -22,6 +22,10 @@
 
   function buildView(ctx) {
     const options = ctx || {};
+    const getApps = typeof options.getApps === 'function' ? options.getApps : function () { return []; };
+    const isDefaultUnhiddenApp = typeof options.isDefaultUnhiddenApp === 'function' ? options.isDefaultUnhiddenApp : function () { return false; };
+    const isProtectedSystemApp = typeof options.isProtectedSystemApp === 'function' ? options.isProtectedSystemApp : function () { return false; };
+    const isAppHidden = typeof options.isAppHidden === 'function' ? options.isAppHidden : function () { return false; };
     const formatBytes = typeof options.formatBytes === 'function' ? options.formatBytes : defaultFormatBytes;
     const onUninstallAll = typeof options.onUninstallAll === 'function' ? options.onUninstallAll : async function () {};
 
@@ -158,9 +162,20 @@
 
       panel.textContent = '';
 
+      const marketplaceInstalled = getApps()
+        .filter(function (app) {
+          if (!app || !app.slug || app.source === 'INSTALLED') return false;
+          if (isProtectedSystemApp(app.slug) || isDefaultUnhiddenApp(app.slug)) return false;
+          return !isAppHidden(app.slug);
+        })
+        .sort(function (a, b) {
+          return String(a.title || a.slug).localeCompare(String(b.title || b.slug));
+        });
+      const totalInstalledCount = summary.appCount + marketplaceInstalled.length;
+
       const statsRow = el('div', 'am-storage-stats');
       [
-        { label: 'Installed Apps', value: String(summary.appCount) },
+        { label: 'Installed Apps', value: String(totalInstalledCount) },
         { label: 'Stored Files', value: String(summary.totalFiles) },
         { label: 'Total Size', value: formatBytes(summary.totalBytes) }
       ].forEach(function (s) {
@@ -171,7 +186,7 @@
       });
       panel.appendChild(statsRow);
 
-      if (summary.items.length === 0) {
+      if (summary.items.length === 0 && marketplaceInstalled.length === 0) {
         panel.appendChild(el('div', 'apps-empty mono', 'No apps installed.'));
       } else {
         const tableWrap = el('div', 'table-scroll am-table-wrap');
@@ -217,6 +232,24 @@
 
             tbody.appendChild(tr);
           });
+
+        marketplaceInstalled.forEach(function (app) {
+          const tr = document.createElement('tr');
+
+          const nameCell = document.createElement('td');
+          nameCell.appendChild(el('strong', null, app.title || app.slug));
+          nameCell.appendChild(document.createTextNode(' '));
+          nameCell.appendChild(el('code', 'am-app-slug mono', app.slug));
+          nameCell.appendChild(document.createTextNode(' '));
+          nameCell.appendChild(el('span', 'retro-tag am-badge-installed', 'Marketplace'));
+          tr.appendChild(nameCell);
+
+          tr.appendChild(el('td', 'mono', '—'));
+          tr.appendChild(el('td', 'mono', '—'));
+          tr.appendChild(el('td', 'mono', 'Built-in'));
+
+          tbody.appendChild(tr);
+        });
 
         table.appendChild(tbody);
         tableWrap.appendChild(table);

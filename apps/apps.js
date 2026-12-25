@@ -11299,6 +11299,8 @@
     return window.AppManagerUI.buildView({
       getApps: function () { return state.apps.slice(); },
       getBuiltinSlugs: getBuiltinSlugs,
+      isDefaultUnhiddenApp: isDefaultUnhiddenApp,
+      isProtectedSystemApp: isProtectedSystemApp,
       isAppHidden: isAppHidden,
       onToggleHidden: setAppHidden,
       launchApp: function (slug) { openAppWindow(slug); },
