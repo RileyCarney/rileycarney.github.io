@@ -1675,7 +1675,7 @@
     try {
       if (window.RCSession && typeof window.RCSession.getCurrentUser === 'function') {
         const u = window.RCSession.getCurrentUser();
-        if (u && u.id) return String(u.id);
+        if (u && (u.userId || u.id)) return String(u.userId || u.id);
       }
     } catch (_err) { /* ignore */ }
     return 'guest';
@@ -1730,6 +1730,7 @@
     if (!force && (now - achLastEvalAt) < 5000) return [];
     achLastEvalAt = now;
     const profileId = getAchievementProfileId();
+    if (profileId === 'guest') return [];
     const prev = ach.loadState(profileId);
     const ctx = buildAchievementContext(Object.assign({ now: now, profileId: profileId, appUsedNow: Boolean(appUsedNow) }, extra || {}));
     const res = ach.evaluate(appStats, prev, ctx);
@@ -1778,6 +1779,7 @@
     const event = typeof data.event === 'string' ? data.event.trim() : '';
     if (!ach.isAllowedEvent(app, event)) return;
     const profileId = getAchievementProfileId();
+    if (profileId === 'guest') return;
     const prev = ach.loadState(profileId);
     const ctx = buildAchievementContext({ profileId: profileId, appUsedNow: true });
     const res = ach.applyEvent(prev, app, event, data.value, ctx);
@@ -9903,11 +9905,15 @@
     let filterText = '';
     let paused = false;
 
+    const topRow = document.createElement('div');
+    topRow.className = 'act-top-row';
+
     const kpiGrid = document.createElement('div');
-    kpiGrid.className = 'stats-kpis';
-    const makeKpi = function (labelText) {
-      const cell = document.createElement('div');
-      cell.className = 'stats-kpi';
+    kpiGrid.className = 'stats-kpis act-kpis';
+    const makeKpi = function (labelText, onClick) {
+      const cell = document.createElement('button');
+      cell.type = 'button';
+      cell.className = 'retro-btn stats-kpi act-kpi-btn';
       const lbl = document.createElement('div');
       lbl.className = 'stats-kpi-label';
       lbl.textContent = labelText;
@@ -9916,40 +9922,37 @@
       val.textContent = '--';
       cell.appendChild(lbl);
       cell.appendChild(val);
+      if (onClick) cell.addEventListener('click', onClick);
       kpiGrid.appendChild(cell);
       return val;
     };
 
-    const kpiAppsEl = makeKpi('Running Apps');
-    const kpiMemEl = makeKpi('Memory Usage');
-    const kpiCpuEl = makeKpi('CPU Load');
-    const kpiHwCell = document.createElement('div');
-    kpiHwCell.className = 'stats-kpi';
-    const kpiHwLbl = document.createElement('div');
-    kpiHwLbl.className = 'stats-kpi-label';
-    kpiHwLbl.textContent = 'Hardware';
-    const kpiHwEl = document.createElement('button');
-    kpiHwEl.type = 'button';
-    kpiHwEl.className = 'retro-btn stats-kpi-btn mono';
-    kpiHwEl.setAttribute('aria-haspopup', 'dialog');
-    kpiHwEl.textContent = '--';
-    kpiHwEl.addEventListener('click', function () {
-      openHardwareSpecsPopup(kpiHwEl);
+    const kpiAppsEl = makeKpi('Running Apps', function () {
+      sortKey = 'title';
+      sortDir = 'asc';
+      render(true);
     });
-    kpiHwCell.appendChild(kpiHwLbl);
-    kpiHwCell.appendChild(kpiHwEl);
-    kpiGrid.appendChild(kpiHwCell);
+    const kpiMemEl = makeKpi('Memory Usage', function () {
+      sortKey = 'memoryMb';
+      sortDir = 'desc';
+      render(true);
+    });
+    const kpiCpuEl = makeKpi('CPU Load', function () {
+      sortKey = 'cpuPct';
+      sortDir = 'desc';
+      render(true);
+    });
 
-    const toolbar = document.createElement('div');
-    toolbar.className = 'stats-toolbar';
+    const controlsCol = document.createElement('div');
+    controlsCol.className = 'act-controls-col';
 
     const filterInput = document.createElement('input');
     filterInput.type = 'search';
-    filterInput.className = 'retro-input stats-filter-input';
-    filterInput.placeholder = 'Filter running apps...';
+    filterInput.className = 'retro-input act-filter-input';
+    filterInput.placeholder = 'Filter apps...';
     filterInput.autocomplete = 'off';
     filterInput.spellcheck = false;
-    filterInput.setAttribute('aria-label', 'Filter running applications');
+    filterInput.setAttribute('aria-label', 'Filter apps');
 
     const btnGroup = document.createElement('div');
     btnGroup.className = 'stats-toolbar-btns';
@@ -9965,10 +9968,22 @@
     refreshBtn.className = 'retro-btn retro-btn-sm';
     refreshBtn.textContent = 'Refresh';
 
+    const hwBtn = document.createElement('button');
+    hwBtn.type = 'button';
+    hwBtn.className = 'retro-btn retro-btn-sm';
+    hwBtn.textContent = 'Hardware';
+    hwBtn.setAttribute('aria-haspopup', 'dialog');
+    hwBtn.addEventListener('click', function () {
+      openHardwareSpecsPopup(hwBtn);
+    });
+
     btnGroup.appendChild(pauseBtn);
     btnGroup.appendChild(refreshBtn);
-    toolbar.appendChild(filterInput);
-    toolbar.appendChild(btnGroup);
+    btnGroup.appendChild(hwBtn);
+    controlsCol.appendChild(filterInput);
+    controlsCol.appendChild(btnGroup);
+    topRow.appendChild(kpiGrid);
+    topRow.appendChild(controlsCol);
 
     const tableWrap = document.createElement('div');
     tableWrap.className = 'stats-table-wrap';
@@ -10027,8 +10042,7 @@
     statusBar.appendChild(statusLeft);
     statusBar.appendChild(statusRight);
 
-    root.appendChild(kpiGrid);
-    root.appendChild(toolbar);
+    root.appendChild(topRow);
     root.appendChild(tableWrap);
     root.appendChild(statusBar);
 
@@ -10044,8 +10058,7 @@
       kpiAppsEl.textContent = String(procs.length);
       kpiMemEl.textContent = totalMem.toFixed(1) + ' MB' + (memMeasured ? '' : '*');
       kpiCpuEl.textContent = totalCpu.toFixed(1) + '%';
-      kpiHwEl.textContent = hw.summary;
-      kpiHwEl.title = hw.summary + ' — click for device type and specifications';
+      hwBtn.title = hw.summary + ' — click for device type and specifications';
 
       thButtons.forEach(function (item) {
         const active = item.key === sortKey;
@@ -10589,13 +10602,12 @@
       ]
     };
 
-    const createAchievementIcon = function (item, size) {
-      const key = item.hidden ? 'hidden' : (item.kind === 'action' ? 'action' : (item.track || 'action'));
+    const createAchievementBadgeSvg = function (key, px) {
       const grid = ACH_ICON_GRIDS[key] || ACH_ICON_GRIDS.action;
       const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
       svg.setAttribute('viewBox', '0 0 12 12');
-      svg.setAttribute('width', String(size || 28));
-      svg.setAttribute('height', String(size || 28));
+      svg.setAttribute('width', String(px));
+      svg.setAttribute('height', String(px));
       svg.setAttribute('shape-rendering', 'crispEdges');
       svg.setAttribute('aria-hidden', 'true');
       svg.classList.add('ach-pixel-svg');
@@ -10614,6 +10626,25 @@
         }
       }
       return svg;
+    };
+
+    const createAchievementIcon = function (item, size) {
+      const px = size || 28;
+      if (item.hidden || !item.app || item.app === 'general') {
+        return createAchievementBadgeSvg('hidden', px);
+      }
+      const iconSlug = item.app === 'shell' ? 'linux-shell' : item.app;
+      const wrap = document.createElement('span');
+      wrap.className = 'ach-app-icon-wrap';
+      wrap.appendChild(createAppIconVisual(iconSlug, Math.round(px * 0.92), 'ach-app-icon-img'));
+
+      const badgeKey = item.kind === 'action' ? 'action' : (item.track || 'action');
+      const badge = document.createElement('span');
+      badge.className = 'ach-track-badge';
+      badge.setAttribute('aria-hidden', 'true');
+      badge.appendChild(createAchievementBadgeSvg(badgeKey, Math.max(10, Math.round(px * 0.42))));
+      wrap.appendChild(badge);
+      return wrap;
     };
 
     const getAchievementDifficulty = function (item) {
