@@ -410,17 +410,21 @@
         }
         return origAdd(type, listener, options);
       };
+      let onsuccessHooked = false;
       Object.defineProperty(req, 'onsuccess', {
         configurable: true,
         get: function () { return userOnSuccess; },
         set: function (fn) {
           userOnSuccess = fn;
-          origAdd('success', function (ev) {
-            hasCached = false;
-            if (typeof userOnSuccess === 'function') {
-              return userOnSuccess.call(req, ev);
-            }
-          });
+          if (!onsuccessHooked) {
+            onsuccessHooked = true;
+            origAdd('success', function (ev) {
+              hasCached = false;
+              if (typeof userOnSuccess === 'function') {
+                return userOnSuccess.call(req, ev);
+              }
+            });
+          }
         }
       });
     } catch (_e) { /* ignore */ }
@@ -476,6 +480,54 @@
           } catch (_e) { /* ignore */ }
           return cursor;
         });
+      };
+    }
+    if (typeof store.index === 'function') {
+      const origIndex = store.index.bind(store);
+      store.index = function (name) {
+        const idx = origIndex(name);
+        if (!idx || idx.__rcWrapped) return idx;
+        const idxGet = idx.get.bind(idx);
+        const idxGetAll = typeof idx.getAll === 'function' ? idx.getAll.bind(idx) : null;
+        const idxOpenCursor = typeof idx.openCursor === 'function' ? idx.openCursor.bind(idx) : null;
+        idx.get = function (query) {
+          const req = idxGet(query);
+          return wrapIdbRequest(req, function (res) {
+            return res !== undefined ? decryptIdbRecord(storeName, res, cryptoHandle) : res;
+          });
+        };
+        if (idxGetAll) {
+          idx.getAll = function (query, count) {
+            const req = count !== undefined ? idxGetAll(query, count) : (query !== undefined ? idxGetAll(query) : idxGetAll());
+            return wrapIdbRequest(req, function (arr) {
+              return Array.isArray(arr) ? arr.map(function (r) { return decryptIdbRecord(storeName, r, cryptoHandle); }) : arr;
+            });
+          };
+        }
+        if (idxOpenCursor) {
+          idx.openCursor = function (query, direction) {
+            const req = direction !== undefined ? idxOpenCursor(query, direction) : (query !== undefined ? idxOpenCursor(query) : idxOpenCursor());
+            return wrapIdbRequest(req, function (cursor) {
+              if (!cursor) return cursor;
+              try {
+                const valDesc = Object.getOwnPropertyDescriptor(IDBCursorWithValue.prototype, 'value');
+                if (valDesc && valDesc.get) {
+                  Object.defineProperty(cursor, 'value', {
+                    configurable: true,
+                    get: function () {
+                      return decryptIdbRecord(storeName, valDesc.get.call(cursor), cryptoHandle);
+                    }
+                  });
+                }
+              } catch (_e) { /* ignore */ }
+              return cursor;
+            });
+          };
+        }
+        try {
+          Object.defineProperty(idx, '__rcWrapped', { value: true, enumerable: false });
+        } catch (_e) { /* ignore */ }
+        return idx;
       };
     }
     try {
@@ -909,8 +961,95 @@
     return { deletedKeys: deletedKeys, deletedDbs: deletedDbs };
   }
 
+  async function reencryptUserIdbDatabases(oldHandle, newHandle, userId) {
+    if (!nativeIdbOpen) return;
+    const dbPrefix = 'u:' + userId + ':';
+    let dbNames = [];
+    if (nativeIdbDatabases) {
+      try {
+        const list = await nativeIdbDatabases();
+        for (let i = 0; i < list.length; i++) {
+          if (list[i] && list[i].name && list[i].name.startsWith(dbPrefix)) {
+            dbNames.push(list[i].name);
+          }
+        }
+      } catch (_e) {
+        dbNames = [];
+      }
+    }
+    if (dbNames.length === 0 && RCProtectedApps.PROTECTED_IDB_NAMES) {
+      dbNames = RCProtectedApps.PROTECTED_IDB_NAMES.map(function (n) { return dbPrefix + n; });
+    }
+    for (let d = 0; d < dbNames.length; d++) {
+      const nsDb = dbNames[d];
+      const db = await new Promise(function (resolve, reject) {
+        let req;
+        try {
+          req = nativeIdbOpen(nsDb);
+        } catch (err) {
+          reject(err);
+          return;
+        }
+        req.onupgradeneeded = function () {
+          try { req.transaction.abort(); } catch (_e) { /* ignore */ }
+        };
+        req.onsuccess = function () { resolve(req.result); };
+        req.onerror = function () {
+          if (req.error && req.error.name === 'AbortError') resolve(null);
+          else reject(req.error);
+        };
+      });
+      if (!db) continue;
+      try {
+        const storeNames = Array.from(db.objectStoreNames || []);
+        for (let s = 0; s < storeNames.length; s++) {
+          const storeName = storeNames[s];
+          const updates = await new Promise(function (resolve, reject) {
+            const tx = db.transaction(storeName, 'readonly');
+            const os = tx.objectStore(storeName);
+            const keyPaths = extractKeyPaths(os);
+            const hasKeyPath = os.keyPath !== null && os.keyPath !== undefined;
+            const out = [];
+            const cr = os.openCursor();
+            cr.onsuccess = function () {
+              const cur = cr.result;
+              if (!cur) { resolve(out); return; }
+              const val = cur.value;
+              if (val && typeof val === 'object' && val.__rc_enc) {
+                try {
+                  const pt = decryptIdbRecord(storeName, val, oldHandle);
+                  const reenc = encryptIdbRecord(storeName, pt, hasKeyPath ? undefined : cur.key, keyPaths, newHandle);
+                  out.push({ key: hasKeyPath ? undefined : cur.key, value: reenc });
+                } catch (err) {
+                  reject(err);
+                  return;
+                }
+              }
+              cur.continue();
+            };
+            cr.onerror = function () { reject(cr.error); };
+          });
+          if (updates.length > 0) {
+            await new Promise(function (resolve, reject) {
+              const tx = db.transaction(storeName, 'readwrite');
+              const os = tx.objectStore(storeName);
+              for (let u = 0; u < updates.length; u++) {
+                if (updates[u].key !== undefined) os.put(updates[u].value, updates[u].key);
+                else os.put(updates[u].value);
+              }
+              tx.oncomplete = resolve;
+              tx.onerror = function () { reject(tx.error); };
+            });
+          }
+        }
+      } finally {
+        try { db.close(); } catch (_e) { /* ignore */ }
+      }
+    }
+  }
+
   async function reencryptAndUnlock(oldHandle, newHandle, userId) {
-    // Atomic staging + swap for user's localStorage namespace.
+    // Re-encrypt user's localStorage namespace (including Vault v4 records on password change).
     const prefix = lsPrefix(userId);
     const keys = listRawKeys();
     const staged = [];
@@ -922,7 +1061,7 @@
       if (raw == null) continue;
       let parsed = null;
       try { parsed = JSON.parse(raw); } catch (_e) { continue; }
-      if (!parsed || !parsed.encrypted || parsed.version === 4) continue;
+      if (!parsed || !parsed.encrypted) continue;
       const pt = oldHandle.decrypt('ls', logicalKey, parsed);
       const reenc = newHandle.encrypt('ls', logicalKey, pt);
       staged.push({ fullKey: fullKey, prevRaw: raw, nextRaw: JSON.stringify(reenc) });
@@ -933,8 +1072,9 @@
         _rawStorage.setItem(staged[i].fullKey, staged[i].nextRaw);
         swapped.push(staged[i]);
       }
+      await reencryptUserIdbDatabases(oldHandle, newHandle, userId);
     } catch (err) {
-      // Roll back on write failure so old data stays readable.
+      // Roll back localStorage writes on failure so old data stays readable.
       for (let i = swapped.length - 1; i >= 0; i--) {
         try { _rawStorage.setItem(swapped[i].fullKey, swapped[i].prevRaw); } catch (_r) { /* ignore */ }
       }

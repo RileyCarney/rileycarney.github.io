@@ -59,6 +59,7 @@
     'activity-monitor',
     'linux-shell',
     'app-manager',
+    'marketplace',
     'messaging',
     'system',
     'previews'
@@ -858,7 +859,8 @@
     const iconEntry = inspection.iconPath
       ? inspection.accepted.find(function (f) { return f.path === inspection.iconPath; })
       : null;
-    const iconBlob = iconEntry ? new Blob([iconEntry.bytes], { type: iconEntry.mime }) : null;
+    const iconBytes = iconEntry ? new Uint8Array(iconEntry.bytes) : null;
+    const iconMime = iconEntry ? iconEntry.mime : null;
 
     const record = {
       slug: inspection.slug,
@@ -871,7 +873,9 @@
       fileCount: inspection.fileCount,
       entry: inspection.entry || 'index.html',
       iconPath: inspection.iconPath || null,
-      iconBlob: iconBlob
+      iconBytes: iconBytes,
+      iconMime: iconMime,
+      iconBlob: null
     };
 
     const fileRows = inspection.accepted.map(function (item) {
@@ -879,7 +883,7 @@
         slug: inspection.slug,
         path: item.path,
         mime: item.mime,
-        blob: new Blob([item.bytes], { type: item.mime })
+        bytes: new Uint8Array(item.bytes)
       };
     });
 
@@ -960,6 +964,22 @@
     return installFromInspection(inspection);
   }
 
+  function hydrateAppRecord(rec) {
+    if (!rec) return null;
+    if (!rec.iconBlob && rec.iconBytes) {
+      rec.iconBlob = new Blob([rec.iconBytes], { type: rec.iconMime || 'application/octet-stream' });
+    }
+    return rec;
+  }
+
+  function hydrateFileRow(row) {
+    if (!row) return null;
+    if (!row.blob && row.bytes) {
+      row.blob = new Blob([row.bytes], { type: row.mime || 'application/octet-stream' });
+    }
+    return row;
+  }
+
   async function list() {
     const db = await openDb();
     try {
@@ -967,7 +987,7 @@
         const tx = db.transaction([STORE_APPS], 'readonly');
         const req = tx.objectStore(STORE_APPS).getAll();
         req.onsuccess = function () {
-          const rows = Array.isArray(req.result) ? req.result : [];
+          const rows = (Array.isArray(req.result) ? req.result : []).map(hydrateAppRecord);
           rows.sort(function (a, b) {
             return String(a.name || a.slug).localeCompare(String(b.name || b.slug));
           });
@@ -986,7 +1006,7 @@
       return await new Promise(function (resolve, reject) {
         const tx = db.transaction([STORE_APPS], 'readonly');
         const req = tx.objectStore(STORE_APPS).get(slug);
-        req.onsuccess = function () { resolve(req.result || null); };
+        req.onsuccess = function () { resolve(hydrateAppRecord(req.result || null)); };
         req.onerror = function () { reject(req.error || new Error('Failed to load installed app.')); };
       });
     } finally {
@@ -1001,7 +1021,7 @@
         const tx = db.transaction([STORE_FILES], 'readonly');
         const idx = tx.objectStore(STORE_FILES).index('by_slug');
         const req = idx.getAll(IDBKeyRange.only(slug));
-        req.onsuccess = function () { resolve(Array.isArray(req.result) ? req.result : []); };
+        req.onsuccess = function () { resolve((Array.isArray(req.result) ? req.result : []).map(hydrateFileRow)); };
         req.onerror = function () { reject(req.error || new Error('Failed to load app files.')); };
       });
     } finally {
@@ -1015,7 +1035,7 @@
       return await new Promise(function (resolve, reject) {
         const tx = db.transaction([STORE_FILES], 'readonly');
         const req = tx.objectStore(STORE_FILES).get([slug, path]);
-        req.onsuccess = function () { resolve(req.result || null); };
+        req.onsuccess = function () { resolve(hydrateFileRow(req.result || null)); };
         req.onerror = function () { reject(req.error || new Error('Failed to load app file.')); };
       });
     } finally {

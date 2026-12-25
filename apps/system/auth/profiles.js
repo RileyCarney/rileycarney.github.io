@@ -362,6 +362,7 @@
 
     // Transparently upgrade legacy v2/v3 or weaker Argon2id records to Vault v4 on login.
     let legacyKeys = null;
+    let commitUpgrade = null;
     if (options.autoUpgradeKdf !== false && rec.vault && RCVaultCore.needsKdfUpgrade(rec.vault)) {
       try {
         const wasLegacyKem = rec.vault.version < 4 || rec.vault.kem !== RCVaultCore.KEM_768;
@@ -378,9 +379,21 @@
           kdfOptions: kdfOpts(options)
         });
         legacyKeys = { ek: keys.ek, dk: keys.dk, pwBind: keys.pwBind || null, v4Context: keys.v4Context || null };
-        rec.vault = created.vault;
-        reg.profiles[username_lc] = rec;
-        writeRegistry(reg, options.rawStorage);
+        const nextVault = created.vault;
+        if (options.deferUpgradeCommit === true) {
+          rec.vault = nextVault;
+          commitUpgrade = function () {
+            const latest = readRegistry(options.rawStorage);
+            if (latest.profiles[username_lc]) {
+              latest.profiles[username_lc].vault = nextVault;
+              writeRegistry(latest, options.rawStorage);
+            }
+          };
+        } else {
+          rec.vault = nextVault;
+          reg.profiles[username_lc] = rec;
+          writeRegistry(reg, options.rawStorage);
+        }
         keys = {
           ek: newPair.ek,
           dk: newPair.dk,
@@ -404,6 +417,9 @@
     }
     if (legacyKeys) {
       out.legacyKeys = legacyKeys;
+    }
+    if (commitUpgrade) {
+      out.commitUpgrade = commitUpgrade;
     }
     return out;
   }
@@ -467,12 +483,15 @@
     if (!p.ok) throw new Error(p.error);
     const options = opts || {};
     const auth = await authenticateProfile(username, currentPassword, Object.assign({}, options, { autoUpgradeKdf: false }));
+    const wasLegacyKem = auth.profile.version < 4 || auth.profile.kem !== RCVaultCore.KEM_768;
+    const nextPair = wasLegacyKem ? MLKEM768.keyGen() : { ek: auth.ek, dk: auth.dk };
     let newPwBind = null;
+    let keepNewKeys = false;
     try {
       const rewrapped = await RCVaultCore.rewrapVaultKeyAsync({
         newPassword: newPassword,
-        ek: auth.ek,
-        dk: auth.dk,
+        ek: nextPair.ek,
+        dk: nextPair.dk,
         sentinel: PROFILE_SENTINEL,
         version: 4,
         kdf: RCVaultCore.KDF_ARGON2ID,
@@ -482,20 +501,16 @@
       });
       newPwBind = rewrapped.pwBind;
       const newVault = rewrapped.vault;
+      const newV4Context = {
+        scheme: newVault.scheme,
+        argon2: { m: newVault.argon2.m, t: newVault.argon2.t, p: newVault.argon2.p, v: newVault.argon2.v },
+        saltB64: newVault.salt,
+        saltLen: newVault.salt_len
+      };
       if (typeof options.reencryptFn === 'function') {
         await options.reencryptFn(
           { ek: auth.ek, dk: auth.dk, pwBind: auth.pwBind || null, v4Context: auth.v4Context || null },
-          {
-            ek: auth.ek,
-            dk: auth.dk,
-            pwBind: newPwBind,
-            v4Context: {
-              scheme: newVault.scheme,
-              argon2: { m: newVault.argon2.m, t: newVault.argon2.t, p: newVault.argon2.p, v: newVault.argon2.v },
-              saltB64: newVault.salt,
-              saltLen: newVault.salt_len
-            }
-          }
+          { ek: nextPair.ek, dk: nextPair.dk, pwBind: newPwBind, v4Context: newV4Context }
         );
       }
       const reg = readRegistry(options.rawStorage);
@@ -506,12 +521,31 @@
       reg.profiles[key].vault = newVault;
       reg.profiles[key].backoff = { fails: 0, unlockAt: 0 };
       writeRegistry(reg, options.rawStorage);
-      return sanitizeProfileSummary(reg.profiles[key]);
+      const profile = sanitizeProfileSummary(reg.profiles[key]);
+      if (options.returnKeys === true) {
+        keepNewKeys = true;
+        return {
+          profile: profile,
+          ek: nextPair.ek,
+          dk: nextPair.dk,
+          pwBind: newPwBind,
+          v4Context: newV4Context
+        };
+      }
+      return profile;
     } finally {
-      auth.ek.fill(0);
-      auth.dk.fill(0);
+      if (!keepNewKeys || wasLegacyKem) {
+        auth.ek.fill(0);
+        auth.dk.fill(0);
+      }
       if (auth.pwBind) auth.pwBind.fill(0);
-      if (newPwBind) newPwBind.fill(0);
+      if (!keepNewKeys) {
+        if (wasLegacyKem) {
+          nextPair.ek.fill(0);
+          nextPair.dk.fill(0);
+        }
+        if (newPwBind) newPwBind.fill(0);
+      }
     }
   }
 
