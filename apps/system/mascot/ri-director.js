@@ -1590,6 +1590,29 @@
     ctx.restore();
   }
 
+  function isRiFullyVisibleOnDesktop(sw, sh) {
+    if (!desktopActive || currentMode === 'off' || document.hidden) return false;
+    if (document.body.classList.contains('rc-auth-screen-open')) return false;
+    var vw = root.innerWidth || 1024;
+    var vh = root.innerHeight || 768;
+    var rLeft = roamX;
+    var rTop = roamY;
+    var rRight = roamX + sw;
+    var rBottom = roamY + sh;
+    if (rLeft < 0 || rTop < 0 || rRight > vw || rBottom > vh) return false;
+    // Check that no visible open app window overlaps Ri's bounding box.
+    var wins = document.querySelectorAll('.retro-win-frame:not(.is-closed), .app-win-frame:not(.is-closed)');
+    for (var i = 0; i < wins.length; i++) {
+      var w = wins[i];
+      if (w.hidden || w.offsetParent === null) continue;
+      var wr = w.getBoundingClientRect();
+      if (wr.width <= 0 || wr.height <= 0) continue;
+      var overlaps = rLeft < wr.right && rRight > wr.left && rTop < wr.bottom && rBottom > wr.top;
+      if (overlaps) return false;
+    }
+    return true;
+  }
+
   function stepAchievementSession(scale, sw, sh, dt) {
     if (!achievementSession) return false;
     var as = achievementSession;
@@ -1761,8 +1784,9 @@
         if (stepAchievementSession(scale, sw, sh, dt)) return;
       }
 
-      // Only start a queued achievement animation after all other mascot animations finish.
-      if (achievementQueue.length > 0 && !kissSession && !treatSession && !isFetchActive() && !isNuggetOpen()) {
+      // Only start a queued achievement animation after all other mascot animations finish
+      // and Ri is fully visible on the desktop (inside viewport and not covered by an open window).
+      if (achievementQueue.length > 0 && !kissSession && !treatSession && !isFetchActive() && !isNuggetOpen() && isRiFullyVisibleOnDesktop(sw, sh)) {
         achievementSession = { item: achievementQueue.shift(), timer: 0 };
         if (stepAchievementSession(scale, sw, sh, dt)) return;
       }
@@ -1796,14 +1820,29 @@
         : null;
       var roamFrame;
       if (fetchHint && fetchHint.active) {
-        roamFacingLeft = fetchHint.facingLeft;
-        var fSeq = fetchHint.phase === 'windup'
-          ? (sprites.ANIMATIONS.wave || sprites.ANIMATIONS.idle)
-          : (fetchHint.phase === 'thrown' ? (sprites.ANIMATIONS.point || sprites.ANIMATIONS.idle) : (sprites.ANIMATIONS.wave || sprites.ANIMATIONS.idle));
-        var fStep = (fetchHint.phase === 'returning' || fetchHint.phase === 'celebrate')
-          ? Math.floor(frameIdx / 4)
-          : frameIdx;
-        roamFrame = fSeq[fStep % fSeq.length];
+        if (fetchHint.phase === 'pickup' && typeof fetchHint.toyX === 'number') {
+          var ballTargetX = Math.max(8, Math.min(vw - sw - 8, fetchHint.toyX - sw / 2));
+          var dxBall = ballTargetX - roamX;
+          var fetchWalkSpeed = 76;
+          if (Math.abs(dxBall) > fetchWalkSpeed * dt + 2) {
+            roamX += (dxBall > 0 ? 1 : -1) * fetchWalkSpeed * dt;
+            roamFacingLeft = dxBall < 0;
+            var fwSeq = sprites.ANIMATIONS.walk || sprites.ANIMATIONS.idle;
+            roamFrame = fwSeq[Math.floor(frameIdx / 1.5) % fwSeq.length];
+          } else {
+            roamX = ballTargetX;
+            roamFrame = (sprites.ANIMATIONS.point || sprites.ANIMATIONS.idle)[0];
+          }
+        } else {
+          roamFacingLeft = fetchHint.facingLeft;
+          var fSeq = fetchHint.phase === 'windup'
+            ? (sprites.ANIMATIONS.wave || sprites.ANIMATIONS.idle)
+            : (fetchHint.phase === 'thrown' ? (sprites.ANIMATIONS.point || sprites.ANIMATIONS.idle) : (sprites.ANIMATIONS.wave || sprites.ANIMATIONS.idle));
+          var fStep = (fetchHint.phase === 'returning' || fetchHint.phase === 'celebrate')
+            ? Math.floor(frameIdx / 4)
+            : frameIdx;
+          roamFrame = fSeq[fStep % fSeq.length];
+        }
       } else if (roamPauseTimer > 0) {
         roamPauseTimer -= dt;
         var seq = sprites.ANIMATIONS[roamAnim] || sprites.ANIMATIONS.idle;

@@ -1,0 +1,633 @@
+/* ==========================================================================
+   apps/system/marketplace/marketplace.js — Built-in Marketplace UI
+   Browse, install, and uninstall non-default built-in apps under the user's
+   profile, and install custom .zip / .html applications into IndexedDB.
+   ========================================================================== */
+(function (root) {
+  'use strict';
+
+  function defaultFormatBytes(bytes) {
+    const n = Number(bytes) || 0;
+    if (n < 1024) return n + ' B';
+    if (n < 1024 * 1024) return (n / 1024).toFixed(1) + ' KB';
+    return (n / (1024 * 1024)).toFixed(2) + ' MB';
+  }
+
+  function el(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  function buildView(ctx) {
+    const options = ctx || {};
+    const formatBytes = typeof options.formatBytes === 'function' ? options.formatBytes : defaultFormatBytes;
+    const getApps = typeof options.getApps === 'function' ? options.getApps : function () { return []; };
+    const getBuiltinSlugs = typeof options.getBuiltinSlugs === 'function' ? options.getBuiltinSlugs : function () { return []; };
+    const isDefaultUnhiddenApp = typeof options.isDefaultUnhiddenApp === 'function' ? options.isDefaultUnhiddenApp : function () { return false; };
+    const isProtectedSystemApp = typeof options.isProtectedSystemApp === 'function' ? options.isProtectedSystemApp : function () { return false; };
+    const isAppHidden = typeof options.isAppHidden === 'function' ? options.isAppHidden : function () { return false; };
+    const onToggleHidden = typeof options.onToggleHidden === 'function' ? options.onToggleHidden : async function () {};
+    const onUninstallCustom = typeof options.onUninstallCustom === 'function' ? options.onUninstallCustom : async function () {};
+    const launchApp = typeof options.launchApp === 'function' ? options.launchApp : function () {};
+    const createIcon = typeof options.createIcon === 'function' ? options.createIcon : null;
+    const notifyAppsChanged = typeof options.notifyAppsChanged === 'function' ? options.notifyAppsChanged : function () {};
+
+    let activeTab = 'browse';
+    let filterText = '';
+    let filterMode = 'all'; // 'all' | 'available' | 'installed'
+    let currentInspection = null;
+    let destroyed = false;
+    let inspecting = false;
+
+    const rootEl = el('div', 'app-manager-view marketplace-view');
+
+    /* -- Tab Bar -- */
+    const tabList = el('div', 'am-tabs');
+    tabList.setAttribute('role', 'tablist');
+    tabList.setAttribute('aria-label', 'Marketplace Sections');
+
+    const tabs = {};
+    const panels = {};
+
+    [
+      { id: 'browse', label: 'Marketplace' },
+      { id: 'install', label: 'Install Custom (.zip / .html)' }
+    ].forEach(function (def) {
+      const btn = el('button', 'am-tab', def.label);
+      btn.type = 'button';
+      btn.setAttribute('role', 'tab');
+      btn.setAttribute('data-mp-tab', def.id);
+      btn.setAttribute('aria-selected', def.id === activeTab ? 'true' : 'false');
+      btn.addEventListener('click', function () {
+        setTab(def.id);
+      });
+      tabs[def.id] = btn;
+      tabList.appendChild(btn);
+
+      const panel = el('div', 'am-panel');
+      panel.setAttribute('role', 'tabpanel');
+      panel.setAttribute('data-mp-panel', def.id);
+      panel.hidden = def.id !== activeTab;
+      panels[def.id] = panel;
+    });
+
+    const banner = el('div', 'am-banner');
+    banner.hidden = true;
+    banner.setAttribute('role', 'status');
+    banner.setAttribute('aria-live', 'polite');
+
+    const bodyWrap = el('div', 'am-panels');
+    bodyWrap.appendChild(panels.browse);
+    bodyWrap.appendChild(panels.install);
+
+    rootEl.appendChild(tabList);
+    rootEl.appendChild(banner);
+    rootEl.appendChild(bodyWrap);
+
+    function setBanner(text, kind) {
+      if (!text) {
+        banner.hidden = true;
+        banner.textContent = '';
+        banner.className = 'am-banner';
+        return;
+      }
+      banner.hidden = false;
+      banner.className = 'am-banner am-banner-' + (kind || 'info');
+      banner.textContent = text;
+    }
+
+    function setTab(id) {
+      if (!panels[id]) return;
+      activeTab = id;
+      Object.keys(tabs).forEach(function (k) {
+        const selected = k === id;
+        tabs[k].setAttribute('aria-selected', selected ? 'true' : 'false');
+        tabs[k].classList.toggle('is-active', selected);
+        panels[k].hidden = !selected;
+      });
+      if (id === 'browse') {
+        renderCatalog();
+      }
+    }
+
+    /* ------------------------------------------------------------------------
+       Tab 1: Marketplace Catalog
+       ------------------------------------------------------------------------ */
+
+    const toolbar = el('div', 'mp-toolbar');
+    const searchInput = document.createElement('input');
+    searchInput.type = 'search';
+    searchInput.className = 'mp-search';
+    searchInput.placeholder = 'Filter marketplace apps...';
+    searchInput.setAttribute('aria-label', 'Filter marketplace applications');
+
+    const filterSelect = document.createElement('select');
+    filterSelect.className = 'mp-filter-select';
+    filterSelect.setAttribute('aria-label', 'Filter by install status');
+    [
+      { value: 'all', label: 'All' },
+      { value: 'available', label: 'Available' },
+      { value: 'installed', label: 'Installed' }
+    ].forEach(function (optDef) {
+      const opt = document.createElement('option');
+      opt.value = optDef.value;
+      opt.textContent = optDef.label;
+      filterSelect.appendChild(opt);
+    });
+
+    const countLabel = el('span', 'mp-count mono', '');
+
+    toolbar.appendChild(searchInput);
+    toolbar.appendChild(filterSelect);
+    toolbar.appendChild(countLabel);
+
+    const gridEl = el('div', 'mp-grid');
+    gridEl.setAttribute('role', 'list');
+    gridEl.setAttribute('aria-label', 'Marketplace Applications');
+
+    panels.browse.appendChild(toolbar);
+    panels.browse.appendChild(gridEl);
+
+    searchInput.addEventListener('input', function () {
+      filterText = searchInput.value.trim().toLowerCase();
+      renderCatalog();
+    });
+
+    filterSelect.addEventListener('change', function () {
+      filterMode = filterSelect.value || 'all';
+      renderCatalog();
+    });
+
+    function getCatalogApps() {
+      return getApps()
+        .filter(function (app) {
+          if (!app || !app.slug) return false;
+          if (app.source === 'INSTALLED') return true;
+          return !isProtectedSystemApp(app.slug) && !isDefaultUnhiddenApp(app.slug);
+        })
+        .sort(function (a, b) {
+          return String(a.title || a.slug).localeCompare(String(b.title || b.slug));
+        });
+    }
+
+    function renderCatalog() {
+      const catalog = getCatalogApps();
+      const installedCount = catalog.filter(function (app) {
+        return app.source === 'INSTALLED' || !isAppHidden(app.slug);
+      }).length;
+
+      const visible = catalog.filter(function (app) {
+        const isCustom = app.source === 'INSTALLED';
+        const installed = isCustom || !isAppHidden(app.slug);
+        if (filterMode === 'available' && installed) return false;
+        if (filterMode === 'installed' && !installed) return false;
+        if (!filterText) return true;
+        const hay = [
+          app.title || '',
+          app.slug || '',
+          app.description || '',
+          Array.isArray(app.tags) ? app.tags.join(' ') : ''
+        ].join(' ').toLowerCase();
+        return hay.indexOf(filterText) !== -1;
+      });
+
+      countLabel.textContent = visible.length + ' / ' + catalog.length + ' (' + installedCount + ' installed)';
+      gridEl.textContent = '';
+
+      if (catalog.length === 0) {
+        gridEl.appendChild(el('div', 'apps-empty mono', 'No marketplace applications discovered.'));
+        return;
+      }
+
+      if (visible.length === 0) {
+        gridEl.appendChild(el('div', 'apps-empty mono', 'No apps match your filter.'));
+        return;
+      }
+
+      visible.forEach(function (app) {
+        const isCustom = app.source === 'INSTALLED';
+        const isInstalled = isCustom || !isAppHidden(app.slug);
+
+        const card = el('article', 'retro-inset mp-card' + (isInstalled ? ' is-installed' : ''));
+        card.setAttribute('role', 'listitem');
+        card.setAttribute('data-mp-slug', app.slug);
+
+        const header = el('div', 'mp-card-head');
+        const iconBox = el('div', 'mp-card-icon');
+        if (createIcon) {
+          iconBox.appendChild(createIcon(app, 28));
+        }
+        const meta = el('div', 'mp-card-meta');
+        const titleRow = el('div', 'mp-card-title-row');
+        titleRow.appendChild(el('strong', 'mp-card-title', app.title || app.slug));
+        if (isCustom) {
+          titleRow.appendChild(el('span', 'retro-tag am-badge-installed', 'Custom'));
+        } else if (isInstalled) {
+          titleRow.appendChild(el('span', 'retro-tag am-badge-installed', 'Installed'));
+        }
+        meta.appendChild(titleRow);
+
+        const tagsRow = el('div', 'mp-card-tags');
+        const tags = Array.isArray(app.tags) ? app.tags.slice(0, 3) : [];
+        tags.forEach(function (tag) {
+          if (isCustom && String(tag).toLowerCase() === 'installed') return;
+          tagsRow.appendChild(el('span', 'retro-tag', tag));
+        });
+        if (isCustom && app.version) {
+          tagsRow.appendChild(el('span', 'mono mp-card-ver', 'v' + app.version));
+        }
+        if (tagsRow.childNodes.length > 0) {
+          meta.appendChild(tagsRow);
+        }
+
+        header.appendChild(iconBox);
+        header.appendChild(meta);
+        card.appendChild(header);
+
+        const desc = el('p', 'mp-card-desc', app.description || 'No description available.');
+        card.appendChild(desc);
+
+        const actions = el('div', 'mp-card-actions');
+
+        if (!isInstalled) {
+          const installBtn = el('button', 'retro-btn retro-btn-sm am-primary-btn', 'Install');
+          installBtn.type = 'button';
+          installBtn.addEventListener('click', async function () {
+            installBtn.disabled = true;
+            try {
+              await onToggleHidden(app.slug, false);
+              if (!destroyed) {
+                setBanner('Installed "' + (app.title || app.slug) + '" to your profile.', 'success');
+                renderCatalog();
+              }
+            } catch (err) {
+              if (!destroyed) {
+                setBanner('Could not install: ' + (err && err.message ? err.message : String(err)), 'error');
+                installBtn.disabled = false;
+              }
+            }
+          });
+          actions.appendChild(installBtn);
+        } else {
+          const openBtn = el('button', 'retro-btn retro-btn-sm', 'Open');
+          openBtn.type = 'button';
+          openBtn.addEventListener('click', function () {
+            launchApp(app.slug);
+          });
+          actions.appendChild(openBtn);
+
+          const uninstallBtn = el('button', 'retro-btn retro-btn-sm am-danger-btn', 'Uninstall');
+          uninstallBtn.type = 'button';
+          uninstallBtn.addEventListener('click', async function () {
+            if (isCustom) {
+              const confirmed = window.confirm(
+                'Uninstall custom app "' + (app.title || app.slug) + '" (' + app.slug + ')?\n' +
+                'This removes its stored files, closes its window, and clears its usage statistics.'
+              );
+              if (!confirmed) return;
+              uninstallBtn.disabled = true;
+              try {
+                await onUninstallCustom(app.slug);
+                if (!destroyed) {
+                  setBanner('Uninstalled "' + (app.title || app.slug) + '".', 'info');
+                  renderCatalog();
+                }
+              } catch (err) {
+                if (!destroyed) {
+                  setBanner('Uninstall failed: ' + (err && err.message ? err.message : String(err)), 'error');
+                  uninstallBtn.disabled = false;
+                }
+              }
+            } else {
+              uninstallBtn.disabled = true;
+              try {
+                await onToggleHidden(app.slug, true);
+                if (!destroyed) {
+                  setBanner('Uninstalled "' + (app.title || app.slug) + '" from your profile.', 'info');
+                  renderCatalog();
+                }
+              } catch (err) {
+                if (!destroyed) {
+                  setBanner('Could not uninstall: ' + (err && err.message ? err.message : String(err)), 'error');
+                  uninstallBtn.disabled = false;
+                }
+              }
+            }
+          });
+          actions.appendChild(uninstallBtn);
+        }
+
+        card.appendChild(actions);
+        gridEl.appendChild(card);
+      });
+    }
+
+    /* ------------------------------------------------------------------------
+       Tab 2: Install Custom (.zip / .html)
+       ------------------------------------------------------------------------ */
+
+    const dropzone = el('div', 'am-dropzone');
+    dropzone.setAttribute('tabindex', '0');
+    dropzone.setAttribute('role', 'button');
+    dropzone.setAttribute('aria-label', 'Drop a .zip or .html application file here or click to choose one');
+
+    const dzTitle = el('div', 'am-dropzone-title', 'Drop a .zip or .html application here');
+    const dzHintLines = [
+      'Required Layout (.zip): <app-name>/*.html (e.g. index.html), or a single .html file',
+      'Allowed file extensions (.zip): .js, .html, .xml, .css, .txt, .svg, .png, .json, .jpg',
+      'Max File Size: 25 MB .zip, or 50 MB uncompressed / .html',
+      'Max Files: 1,000'
+    ].map(function (line) {
+      return el('div', 'am-dropzone-hint mono', line);
+    });
+    const dzSandbox = el('div', 'am-dropzone-hint mono');
+    dzSandbox.appendChild(
+      el('em', '', 'The app is sandboxed so it has no network or host storage.')
+    );
+
+    const fileInput = document.createElement('input');
+    fileInput.type = 'file';
+    fileInput.accept = '.zip,.html,application/zip,text/html';
+    fileInput.className = 'am-file-input';
+    fileInput.hidden = true;
+
+    const chooseBtn = el('button', 'retro-btn', 'Choose File (.zip / .html)...');
+    chooseBtn.type = 'button';
+    chooseBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      fileInput.value = '';
+      fileInput.click();
+    });
+
+    dropzone.appendChild(dzTitle);
+    dropzone.appendChild(chooseBtn);
+    dzHintLines.forEach(function (node) {
+      dropzone.appendChild(node);
+    });
+    dropzone.appendChild(dzSandbox);
+    dropzone.appendChild(fileInput);
+
+    const reportContainer = el('div', 'am-report');
+    reportContainer.hidden = true;
+
+    panels.install.appendChild(dropzone);
+    panels.install.appendChild(reportContainer);
+
+    function clearReport() {
+      currentInspection = null;
+      reportContainer.textContent = '';
+      reportContainer.hidden = true;
+      fileInput.value = '';
+    }
+
+    function renderFileList(title, items, fmtFn, cssClass) {
+      if (!items || items.length === 0) return null;
+      const box = el('div', 'am-report-section ' + (cssClass || ''));
+      const hdr = el('div', 'am-report-section-title mono', title + ' (' + items.length + ')');
+      box.appendChild(hdr);
+      const ul = el('ul', 'am-file-list mono');
+      const limit = 200;
+      items.slice(0, limit).forEach(function (item) {
+        ul.appendChild(el('li', null, fmtFn(item)));
+      });
+      if (items.length > limit) {
+        ul.appendChild(el('li', 'am-muted', '... and ' + (items.length - limit) + ' more'));
+      }
+      box.appendChild(ul);
+      return box;
+    }
+
+    function renderInspectionReport(report, fileName) {
+      reportContainer.textContent = '';
+      reportContainer.hidden = false;
+
+      const header = el('div', 'am-report-header');
+      header.appendChild(el('strong', null, 'Validation Report: ' + fileName));
+      header.appendChild(el(
+        'span',
+        'retro-tag ' + (report.ok ? 'am-badge-installed' : 'am-badge-error'),
+        report.ok ? (report.alreadyInstalled ? 'Ready (Replace)' : 'Valid Package') : 'Rejected'
+      ));
+      reportContainer.appendChild(header);
+
+      if (report.errors && report.errors.length > 0) {
+        const errBox = el('div', 'am-error-box');
+        errBox.appendChild(el('strong', null, 'Cannot install this package:'));
+        const errList = el('ul');
+        report.errors.forEach(function (msg) {
+          errList.appendChild(el('li', null, msg));
+        });
+        errBox.appendChild(errList);
+        reportContainer.appendChild(errBox);
+      }
+
+      if (report.slug) {
+        const metaTable = document.createElement('table');
+        metaTable.className = 'inspector-table am-meta-table';
+        metaTable.setAttribute('border', '1');
+        metaTable.setAttribute('cellpadding', '3');
+        metaTable.setAttribute('cellspacing', '0');
+        const tbody = document.createElement('tbody');
+        [
+          ['Name', report.name || report.slug],
+          ['Slug', report.slug],
+          ['Version', report.version || '1.0.0'],
+          ['Entry', report.entry || 'index.html'],
+          ['Files', String(report.fileCount)],
+          ['Size', formatBytes(report.totalBytes)],
+          ['Icon', report.iconPath || 'Default'],
+          ['Description', report.description || '--']
+        ].forEach(function (pair) {
+          const tr = document.createElement('tr');
+          tr.appendChild(el('th', null, pair[0]));
+          tr.appendChild(el('td', 'mono', pair[1]));
+          tbody.appendChild(tr);
+        });
+        metaTable.appendChild(tbody);
+        reportContainer.appendChild(metaTable);
+      }
+
+      if (report.ok) {
+        const warn = el(
+          'div',
+          'am-security-note',
+          'Security notice: JavaScript inside this package will run inside a sandboxed iframe ' +
+          '(allow-scripts allow-forms allow-modals allow-popups, no allow-same-origin, no outbound network access).'
+        );
+        reportContainer.appendChild(warn);
+      }
+
+      const listsWrap = el('div', 'am-report-lists');
+      const rejectedList = renderFileList(
+        'Rejected Files',
+        report.rejected,
+        function (item) { return item.path + ' — ' + item.reason; },
+        'is-rejected'
+      );
+      const skippedList = renderFileList(
+        'Skipped Files',
+        report.skipped,
+        function (item) { return item.path + ' — ' + item.reason; },
+        'is-skipped'
+      );
+      const acceptedList = renderFileList(
+        'Accepted Files',
+        report.accepted,
+        function (item) { return item.path + ' (' + formatBytes(item.sizeBytes) + ')'; },
+        'is-accepted'
+      );
+      if (rejectedList) listsWrap.appendChild(rejectedList);
+      if (skippedList) listsWrap.appendChild(skippedList);
+      if (acceptedList) listsWrap.appendChild(acceptedList);
+      reportContainer.appendChild(listsWrap);
+
+      const actions = el('div', 'am-report-actions');
+      const installBtn = el(
+        'button',
+        'retro-btn am-primary-btn',
+        report.alreadyInstalled ? 'Replace Installed App' : 'Install App'
+      );
+      installBtn.type = 'button';
+      installBtn.disabled = !report.ok;
+      installBtn.addEventListener('click', async function () {
+        if (!currentInspection || !currentInspection.ok) return;
+        installBtn.disabled = true;
+        cancelBtn.disabled = true;
+        installBtn.textContent = 'Installing...';
+        try {
+          const rec = await root.AppStore.installFromInspection(currentInspection);
+          if (destroyed) return;
+          clearReport();
+          notifyAppsChanged();
+          setBanner('Installed "' + (rec.name || rec.slug) + '" (' + rec.fileCount + ' files, ' + formatBytes(rec.sizeBytes) + ').', 'success');
+          setTab('browse');
+        } catch (err) {
+          if (destroyed) return;
+          setBanner('Install failed: ' + (err && err.message ? err.message : String(err)), 'error');
+          installBtn.disabled = false;
+          cancelBtn.disabled = false;
+          installBtn.textContent = report.alreadyInstalled ? 'Replace Installed App' : 'Install App';
+        }
+      });
+
+      const cancelBtn = el('button', 'retro-btn', 'Cancel');
+      cancelBtn.type = 'button';
+      cancelBtn.addEventListener('click', function () {
+        clearReport();
+        setBanner('', 'info');
+      });
+
+      actions.appendChild(installBtn);
+      actions.appendChild(cancelBtn);
+      reportContainer.appendChild(actions);
+    }
+
+    async function handleImportFile(file) {
+      if (!file || inspecting) return;
+      if (!root.AppStore) {
+        setBanner('AppStore module is not loaded.', 'error');
+        return;
+      }
+      const fileName = file.name || '';
+      const isZip = /\.zip$/i.test(fileName);
+      const isHtml = /\.html$/i.test(fileName);
+      if (!isZip && !isHtml) {
+        clearReport();
+        setBanner('Please select a .zip archive or .html file.', 'error');
+        return;
+      }
+
+      inspecting = true;
+      setBanner('Inspecting "' + fileName + '"...', 'info');
+      reportContainer.hidden = true;
+      reportContainer.textContent = '';
+
+      try {
+        const installedApps = getApps().filter(function (a) { return a.source === 'INSTALLED'; });
+        const installedSlugs = installedApps.map(function (a) { return a.slug; });
+        const inspectOpts = {
+          builtinSlugs: getBuiltinSlugs(),
+          installedSlugs: installedSlugs,
+          fileName: fileName
+        };
+        const report = isHtml
+          ? await root.AppStore.inspectHtml(file, inspectOpts)
+          : await root.AppStore.inspectZip(file, inspectOpts);
+        if (destroyed) return;
+        currentInspection = report;
+        setBanner('', 'info');
+        renderInspectionReport(report, fileName);
+      } catch (err) {
+        if (destroyed) return;
+        currentInspection = null;
+        setBanner(
+          (isHtml ? 'Could not read HTML file: ' : 'Could not read archive: ') +
+          (err && err.message ? err.message : String(err)),
+          'error'
+        );
+      } finally {
+        inspecting = false;
+      }
+    }
+
+    fileInput.addEventListener('change', function () {
+      const f = fileInput.files && fileInput.files[0];
+      if (f) handleImportFile(f);
+    });
+
+    dropzone.addEventListener('click', function () {
+      fileInput.value = '';
+      fileInput.click();
+    });
+
+    dropzone.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        fileInput.value = '';
+        fileInput.click();
+      }
+    });
+
+    ['dragenter', 'dragover'].forEach(function (evName) {
+      dropzone.addEventListener(evName, function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        dropzone.classList.add('is-dragover');
+      });
+    });
+
+    ['dragleave', 'drop'].forEach(function (evName) {
+      dropzone.addEventListener(evName, function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        dropzone.classList.remove('is-dragover');
+      });
+    });
+
+    dropzone.addEventListener('drop', function (e) {
+      const dt = e.dataTransfer;
+      const f = dt && dt.files && dt.files[0];
+      if (f) handleImportFile(f);
+    });
+
+    // Initial render
+    setTab('browse');
+
+    return {
+      el: rootEl,
+      refresh: function () {
+        if (destroyed) return;
+        if (activeTab === 'browse') renderCatalog();
+      },
+      destroy: function () {
+        destroyed = true;
+      }
+    };
+  }
+
+  root.MarketplaceUI = {
+    buildView: buildView
+  };
+})(typeof window !== 'undefined' ? window : globalThis);

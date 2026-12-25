@@ -25,6 +25,7 @@
     'rc-typing',
     'rc-travel',
     'app-manager',
+    'marketplace',
     'browser',
     'amazon-returns',
     'paint'

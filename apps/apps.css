@@ -6082,3 +6082,130 @@ html[data-app-style="custom"] .stats-statusbar {
   opacity: 1;
   transform: translateY(0);
 }
+
+/* ==========================================================================
+   Marketplace Window UI
+   ========================================================================== */
+
+.mp-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.mp-search {
+  flex: 1 1 180px;
+  min-width: 140px;
+  padding: 4px 8px;
+  font: inherit;
+  font-size: 12px;
+  background: var(--d-surface);
+  color: var(--d-text);
+  border: 1px solid var(--d-border);
+}
+
+.mp-filter-select {
+  padding: 4px 6px;
+  font: inherit;
+  font-size: 12px;
+  background: var(--d-surface);
+  color: var(--d-text);
+  border: 1px solid var(--d-border);
+}
+
+.mp-count {
+  font-size: 11px;
+  color: var(--d-muted, var(--d-text));
+  margin-left: auto;
+}
+
+.mp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 8px;
+}
+
+.mp-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  background: var(--d-surface);
+  border: 1px solid var(--d-border);
+}
+
+.mp-card.is-installed {
+  border-color: var(--d-accent);
+}
+
+.mp-card-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.mp-card-icon {
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--d-surface2);
+  border: 1px solid var(--d-border);
+}
+
+.mp-app-icon-img {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+.mp-card-meta {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.mp-card-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.mp-card-title {
+  font-size: 12px;
+  color: var(--d-text);
+  word-break: break-word;
+}
+
+.mp-card-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px;
+  margin-top: 3px;
+}
+
+.mp-card-ver {
+  font-size: 10px;
+  color: var(--d-muted, var(--d-text));
+}
+
+.mp-card-desc {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--d-text);
+  flex: 1 1 auto;
+}
+
+.mp-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 2px;
+}
