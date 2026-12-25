@@ -35,6 +35,7 @@
   var treatCooldown = 48 + Math.random() * 52;
   var achievementQueue = [];
   var achievementSession = null;
+  var achievementDoneCallbacks = [];
 
   var desktopCanvas = null;
   var desktopCtx = null;
@@ -174,6 +175,7 @@
       karaokeFadeOut = null;
       kissSession = null;
       achievementSession = null;
+      flushAchievementDoneCallbacks();
       pointState = null;
       if (climbPhase !== 'idle') endClimb();
       syncHitbox(0, 0, 1, false);
@@ -1613,6 +1615,36 @@
     return true;
   }
 
+  function flushAchievementDoneCallbacks() {
+    if (achievementDoneCallbacks.length === 0) return;
+    var cbs = achievementDoneCallbacks.splice(0, achievementDoneCallbacks.length);
+    for (var i = 0; i < cbs.length; i++) {
+      try { cbs[i](); } catch (_err) { /* ignore */ }
+    }
+  }
+
+  function isAchievementBusy() {
+    if (!desktopActive || currentMode === 'off' || document.hidden) return false;
+    if (document.body.classList.contains('rc-auth-screen-open')) return false;
+    if (achievementSession) return true;
+    if (achievementQueue.length === 0) return false;
+    if (!sprites || !render) return false;
+    var scale = render.getScale();
+    return isRiFullyVisibleOnDesktop(sprites.WIDTH * scale, sprites.HEIGHT * scale);
+  }
+
+  function runAfterAchievements(fn) {
+    if (typeof fn !== 'function') return;
+    if (!isAchievementBusy()) {
+      fn();
+      return;
+    }
+    achievementDoneCallbacks.push(fn);
+    if (desktopActive && render) {
+      render.startLoop(stepDesktop);
+    }
+  }
+
   function stepAchievementSession(scale, sw, sh, dt) {
     if (!achievementSession) return false;
     var as = achievementSession;
@@ -1622,6 +1654,9 @@
 
     if (as.timer >= totalDur) {
       achievementSession = null;
+      if (achievementQueue.length === 0) {
+        flushAchievementDoneCallbacks();
+      }
       return false;
     }
 
@@ -1789,6 +1824,10 @@
       if (achievementQueue.length > 0 && !kissSession && !treatSession && !isFetchActive() && !isNuggetOpen() && isRiFullyVisibleOnDesktop(sw, sh)) {
         achievementSession = { item: achievementQueue.shift(), timer: 0 };
         if (stepAchievementSession(scale, sw, sh, dt)) return;
+      }
+
+      if (achievementDoneCallbacks.length > 0 && !isAchievementBusy()) {
+        flushAchievementDoneCallbacks();
       }
 
       if (kissSession) {
@@ -2600,6 +2639,8 @@
     startKaraoke: startKaraoke,
     startFetch: startFetch,
     queueAchievement: queueAchievement,
+    isAchievementBusy: isAchievementBusy,
+    runAfterAchievements: runAfterAchievements,
     setSelected: setSelected,
     isSelected: isSelected
   });

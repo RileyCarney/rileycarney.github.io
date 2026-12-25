@@ -1311,46 +1311,54 @@
       return existing.win;
     }
 
-    const popup = window.open(app.url, 'carnsi_app_' + app.slug);
-    if (!popup) {
-      addLog('Popup blocked when opening ' + app.title + ' in a new window');
+    const doOpenPopup = function () {
+      const popup = window.open(app.url, 'carnsi_app_' + app.slug);
+      if (!popup) {
+        addLog('Popup blocked when opening ' + app.title + ' in a new window');
+        return null;
+      }
+
+      const now = Date.now();
+      const entry = {
+        windowKey: winKey,
+        slug: app.slug,
+        title: app.title || getAppStatTitle(app.slug),
+        url: app.url,
+        win: popup,
+        openedAt: now,
+        lastHeartbeatAt: now,
+        lastStatsTickAt: now,
+        status: 'Active',
+        domNodes: 0,
+        memoryMb: null,
+        memoryEstimated: true,
+        cpuPct: null,
+        eventLoopLagMs: 0,
+        hwDetail: 'Window',
+        uptimeMs: 0,
+        clicks: 0,
+        keystrokes: 0,
+        hasHeartbeat: false,
+        boundDoc: null
+      };
+      externalAppWindows.set(winKey, entry);
+      bindExternalWindowFallback(entry);
+      window.setTimeout(function () { bindExternalWindowFallback(entry); }, 600);
+      window.setTimeout(function () { bindExternalWindowFallback(entry); }, 2000);
+      try {
+        if (typeof sampleActivityMetrics === 'function') sampleActivityMetrics(true);
+      } catch (_err) {
+        // Ignore if activity monitor hasn't initialized yet
+      }
+      addLog('Opened ' + app.title + ' in tracked external window');
+      return popup;
+    };
+
+    if (window.RCRiDirector && typeof window.RCRiDirector.isAchievementBusy === 'function' && window.RCRiDirector.isAchievementBusy()) {
+      window.RCRiDirector.runAfterAchievements(doOpenPopup);
       return null;
     }
-
-    const now = Date.now();
-    const entry = {
-      windowKey: winKey,
-      slug: app.slug,
-      title: app.title || getAppStatTitle(app.slug),
-      url: app.url,
-      win: popup,
-      openedAt: now,
-      lastHeartbeatAt: now,
-      lastStatsTickAt: now,
-      status: 'Active',
-      domNodes: 0,
-      memoryMb: null,
-      memoryEstimated: true,
-      cpuPct: null,
-      eventLoopLagMs: 0,
-      hwDetail: 'Window',
-      uptimeMs: 0,
-      clicks: 0,
-      keystrokes: 0,
-      hasHeartbeat: false,
-      boundDoc: null
-    };
-    externalAppWindows.set(winKey, entry);
-    bindExternalWindowFallback(entry);
-    window.setTimeout(function () { bindExternalWindowFallback(entry); }, 600);
-    window.setTimeout(function () { bindExternalWindowFallback(entry); }, 2000);
-    try {
-      if (typeof sampleActivityMetrics === 'function') sampleActivityMetrics(true);
-    } catch (_err) {
-      // Ignore if activity monitor hasn't initialized yet
-    }
-    addLog('Opened ' + app.title + ' in tracked external window');
-    return popup;
+    return doOpenPopup();
   }
 
   function handleExternalTelemetryMessage(e) {
@@ -4184,6 +4192,13 @@
         existing.setMinimized(false);
       }
       focusWindow(windowKey);
+      return;
+    }
+
+    if (window.RCRiDirector && typeof window.RCRiDirector.isAchievementBusy === 'function' && window.RCRiDirector.isAchievementBusy()) {
+      window.RCRiDirector.runAfterAchievements(function () {
+        openDesktopWindow(app, windowKey, opts);
+      });
       return;
     }
 
