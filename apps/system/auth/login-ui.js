@@ -634,13 +634,7 @@
         cField.appendChild(cInput);
         form.appendChild(cField);
 
-        // No-recovery warning + explicit checkbox
-        form.appendChild(el('div', 'rc-auth-warning',
-          'Important: Encryption runs locally with no server and no password reset. ' +
-          'If you forget your password, your encrypted data cannot be recovered. ' +
-          'This protects data at rest, not against malware while signed in.'
-        ));
-
+        // Explicit no-recovery checkbox
         const ackRow = el('label', 'rc-auth-checkbox-row');
         const ackBox = document.createElement('input');
         ackBox.type = 'checkbox';
