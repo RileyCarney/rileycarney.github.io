@@ -144,3 +144,14 @@ test('isBallOnPlunger only returns true when resting near the spring head', () =
   outOfLane.inPlunger = false;
   assert.equal(isBallOnPlunger(outOfLane, plunger), false);
 });
+
+test('resolveArc outer side ignores balls far inside the arc radius', () => {
+  const table = {
+    gravityDeg: 0,
+    walls: [{ type: 'arc', cx: 182, cy: 255, r: 106, start: -Math.PI * 0.86, end: -Math.PI * 0.62, side: 'outer' }],
+    posts: [], bumpers: [], slings: [], targets: [], rollovers: [], kickers: [], spinners: [], ramps: []
+  };
+  const ball = createBall(136, 222, 0, 0); // dist ~= 56.6, well inside r=106
+  stepPhysics([ball], table, null, FIXED_DT, []);
+  assert.ok(Math.abs(ball.x - 136) < 1 && Math.abs(ball.y - 222) < 1, `Ball should not teleport: (${ball.x}, ${ball.y})`);
+});

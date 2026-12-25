@@ -1541,14 +1541,43 @@
     hidden:       { border: '#7c52b3', bg: '#f1eafb', fill: '#a87be6' }
   };
 
-  function queueAchievement(info) {
-    if (!info || !info.id) return;
-    achievementQueue.push({
+  var ACH_FALLBACK_ICONS = ['opens', 'timeMs', 'clicks', 'action', 'hidden'];
+  var ACH_FALLBACK_DIFFS = ['beginner', 'intermediate', 'advanced', 'action', 'hidden'];
+
+  function toAchievementVisual(info) {
+    var rawName = String(info.name || info.id);
+    return {
       id: String(info.id),
-      name: String(info.name || info.id),
+      name: rawName.split(' · ')[0],
       iconKey: info.hidden ? 'hidden' : (info.kind === 'action' ? 'action' : (info.track || 'action')),
       diffKey: info.hidden ? 'hidden' : (info.tier || (info.kind === 'action' ? 'action' : 'beginner'))
-    });
+    };
+  }
+
+  function pickRandomAchievement(excludeId, prevId) {
+    var catalog = root.CarnsiAchievements && Array.isArray(root.CarnsiAchievements.CATALOG)
+      ? root.CarnsiAchievements.CATALOG
+      : null;
+    if (catalog && catalog.length > 0) {
+      var pick = null;
+      for (var tries = 0; tries < 6; tries++) {
+        var cand = catalog[Math.floor(Math.random() * catalog.length)];
+        if (cand && cand.id !== excludeId && cand.id !== prevId) {
+          pick = cand;
+          break;
+        }
+        if (!pick && cand) pick = cand;
+      }
+      if (pick) return toAchievementVisual(pick);
+    }
+    var iconKey = ACH_FALLBACK_ICONS[Math.floor(Math.random() * ACH_FALLBACK_ICONS.length)];
+    var diffKey = ACH_FALLBACK_DIFFS[Math.floor(Math.random() * ACH_FALLBACK_DIFFS.length)];
+    return { id: 'fallback:' + iconKey + ':' + diffKey, name: '???', iconKey: iconKey, diffKey: diffKey };
+  }
+
+  function queueAchievement(info) {
+    if (!info || !info.id) return;
+    achievementQueue.push(toAchievementVisual(info));
     if (desktopActive && render) {
       render.startLoop(stepDesktop);
     }
@@ -1668,12 +1697,34 @@
     var floorY = getFloorY();
     roamY = floorY;
     var hop = as.timer < 0.25 ? -Math.sin((as.timer / 0.25) * Math.PI) * 8 : 0;
-    var waveSeq = sprites.ANIMATIONS.wave || sprites.ANIMATIONS.idle;
-    var riFrame = waveSeq[0];
+    var victorySeq = sprites.ANIMATIONS.victory || sprites.ANIMATIONS.wave || sprites.ANIMATIONS.idle;
+    var riFrame = victorySeq[0];
+
+    var item = as.item;
+    var isSpinning = as.timer < spinDur;
+    var riseP = Math.min(1, as.timer / 0.45);
+    var iconSize = Math.round(12 * Math.max(2.5, scale));
+    var iconCx = roamX + sw / 2;
+    var iconCy = roamY + hop - Math.round(16 * riseP + iconSize * 0.42);
+    var spinScaleX = isSpinning ? Math.cos(as.timer * 14) : 1;
+    var glowAlpha = Math.min(1, as.timer / 0.4);
+
+    // Cycle through random achievements like a roulette until landing on the actual one
+    if (isSpinning) {
+      if (!as.displayItem || as.timer >= (as.nextSwapAt || 0)) {
+        var prevId = as.displayItem ? as.displayItem.id : null;
+        as.displayItem = pickRandomAchievement(item.id, prevId);
+        var p = as.timer / spinDur;
+        as.nextSwapAt = as.timer + (0.07 + 0.22 * p * p);
+      }
+    } else {
+      as.displayItem = item;
+    }
+    var shownItem = isSpinning ? (as.displayItem || item) : item;
 
     drawDogs(roamX, roamY, scale, sw, false, dt, false);
 
-    // Draw Ri raising the achievement overhead
+    // Draw Ri raising both arms overhead
     render.drawFrame(
       desktopCtx,
       riFrame,
@@ -1685,44 +1736,50 @@
       hasSpinnerHead() ? { startRow: 12, spinnerHead: true, spinnerPhase: auraPhase } : undefined
     );
 
-    var item = as.item;
-    var isSpinning = as.timer < spinDur;
-    var riseP = Math.min(1, as.timer / 0.45);
-    var iconSize = Math.round(12 * Math.max(2.5, scale));
-    var iconCx = roamX + sw / 2;
-    var iconCy = roamY + hop - Math.round(16 * riseP + iconSize * 0.42);
-    var spinScaleX = isSpinning ? Math.cos(as.timer * 14) : 1;
-    var glowAlpha = Math.min(1, as.timer / 0.4);
-
-    drawAchievementIconCanvas(desktopCtx, item.iconKey, item.diffKey, iconCx, iconCy, iconSize, spinScaleX, glowAlpha);
-
-    // After the spin finishes, reveal the achievement label above the held icon
-    if (!isSpinning) {
-      var revealP = Math.min(1, (as.timer - spinDur) / 0.25);
-      var pal = ACH_COLORS[item.diffKey] || ACH_COLORS.beginner;
-      var label = item.name;
+    // Draw both arms angled outward at 40° on either side of Ri
+    var armW = Math.max(2, Math.round(1.0 * scale));
+    var gloveW = Math.max(4, Math.round(1.6 * scale));
+    var gloveH = Math.max(3, Math.round(1.5 * scale));
+    var armLen = Math.max(gloveH, Math.round(11 * scale));
+    var armAngle = (40 * Math.PI) / 180;
+    var shoulderY = Math.round(roamY + hop + 15.5 * scale);
+    var drawDiagonalArm = function (sx, sy, angle) {
       desktopCtx.save();
-      desktopCtx.globalAlpha = revealP;
-      desktopCtx.font = 'bold 12px ui-monospace, SFMono-Regular, Menlo, monospace';
-      var tw = Math.ceil(desktopCtx.measureText(label).width);
-      var bw = Math.max(120, tw + 20);
-      var bh = 36;
-      var bx = Math.round(Math.max(8, Math.min((root.innerWidth || 1024) - bw - 8, iconCx - bw / 2)));
-      var by = Math.round(Math.max(8, iconCy - iconSize * 0.65 - bh - 10));
-      desktopCtx.fillStyle = '#1f1b24';
-      desktopCtx.fillRect(bx, by, bw, bh);
-      desktopCtx.strokeStyle = pal.fill;
-      desktopCtx.lineWidth = 2;
-      desktopCtx.strokeRect(bx, by, bw, bh);
-      desktopCtx.textAlign = 'center';
-      desktopCtx.fillStyle = '#ffe066';
-      desktopCtx.font = 'bold 10px ui-monospace, SFMono-Regular, Menlo, monospace';
-      desktopCtx.fillText('ACHIEVEMENT UNLOCKED', bx + bw / 2, by + 13);
-      desktopCtx.fillStyle = '#ffffff';
-      desktopCtx.font = 'bold 12px ui-monospace, SFMono-Regular, Menlo, monospace';
-      desktopCtx.fillText(label, bx + bw / 2, by + 28);
+      desktopCtx.translate(sx, sy);
+      desktopCtx.rotate(angle);
+      desktopCtx.fillStyle = '#15151c';
+      desktopCtx.fillRect(-armW / 2, -armLen, armW, armLen);
+      desktopCtx.fillStyle = '#f4f4f8';
+      desktopCtx.fillRect(-gloveW / 2, -armLen, gloveW, gloveH);
       desktopCtx.restore();
-    }
+    };
+    drawDiagonalArm(Math.round(roamX + 2.5 * scale), shoulderY, -armAngle);
+    drawDiagonalArm(Math.round(roamX + sw - 2.5 * scale), shoulderY, armAngle);
+
+    drawAchievementIconCanvas(desktopCtx, shownItem.iconKey, shownItem.diffKey, iconCx, iconCy, iconSize, spinScaleX, glowAlpha);
+
+    // Show only the achievement name above the held icon
+    var revealP = isSpinning ? Math.min(1, as.timer / 0.25) : 1;
+    var pal = ACH_COLORS[shownItem.diffKey] || ACH_COLORS.beginner;
+    var label = shownItem.name;
+    desktopCtx.save();
+    desktopCtx.globalAlpha = revealP;
+    desktopCtx.font = 'bold 12px ui-monospace, SFMono-Regular, Menlo, monospace';
+    var tw = Math.ceil(desktopCtx.measureText(label).width);
+    var bw = Math.max(80, tw + 20);
+    var bh = 26;
+    var bx = Math.round(Math.max(8, Math.min((root.innerWidth || 1024) - bw - 8, iconCx - bw / 2)));
+    var by = Math.round(Math.max(8, iconCy - iconSize * 0.65 - bh - 10));
+    desktopCtx.fillStyle = '#1f1b24';
+    desktopCtx.fillRect(bx, by, bw, bh);
+    desktopCtx.strokeStyle = pal.fill;
+    desktopCtx.lineWidth = 2;
+    desktopCtx.strokeRect(bx, by, bw, bh);
+    desktopCtx.textAlign = 'center';
+    desktopCtx.textBaseline = 'middle';
+    desktopCtx.fillStyle = '#ffffff';
+    desktopCtx.fillText(label, bx + bw / 2, by + bh / 2);
+    desktopCtx.restore();
 
     syncHitbox(roamX, roamY + hop, scale, true);
     return true;

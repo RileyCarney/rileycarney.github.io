@@ -361,3 +361,26 @@ test('Phase 6: bind, compgen, complete, compopt, enable, hash, fc conflict', asy
   h.fs.writeFile('/f2.txt', 'ONE\n', false);
   assert.ok((await h.exec('fc /i f1.txt f2.txt')).out.some((l) => /no differences/i.test(l)));
 });
+
+test('Regression: IFS hyphen, arithmetic short-circuit, and escaped backslash before closing quote', async () => {
+  const h = makeHarness();
+
+  // IFS containing '-' must not throw invalid regex range
+  await h.exec('export IFS="z-a"');
+  const readRes = await h.exec('read x y <<< "foo-bar"');
+  assert.equal(readRes.status, 0);
+  const ifsRes = await h.exec('echo "$x:$y"');
+  assert.equal(ifsRes.status, 0);
+  assert.deepEqual(ifsRes.out, ['foo:b r']);
+
+  // Short-circuit &&, ||, ?: must not evaluate divide-by-zero or skipped side-effects
+  const scRes = await h.exec('echo $((0 && 1/0)) $((1 || 1/0)) $((0 ? 1/0 : 5))');
+  assert.equal(scRes.status, 0);
+  assert.deepEqual(scRes.out, ['0 1 5']);
+
+  // Escaped backslash before closing quote must close string cleanly before &&
+  const escRes = await h.exec('echo "foo\\\\" && echo bar');
+  assert.equal(escRes.status, 0);
+  assert.equal(escRes.out.length, 2);
+  assert.equal(escRes.out[1], 'bar');
+});
