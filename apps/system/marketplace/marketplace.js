@@ -185,30 +185,13 @@
         titleRow.appendChild(el('strong', 'mp-card-title', app.title || app.slug));
         if (isCustom) {
           titleRow.appendChild(el('span', 'retro-tag am-badge-installed', 'Custom'));
+          if (app.version) {
+            titleRow.appendChild(el('span', 'mono mp-card-ver', 'v' + app.version));
+          }
         } else if (isInstalled) {
           titleRow.appendChild(el('span', 'retro-tag am-badge-installed', 'Installed'));
         }
         meta.appendChild(titleRow);
-
-        const tagsRow = el('div', 'mp-card-tags');
-        const tags = Array.isArray(app.tags) ? app.tags.slice(0, 3) : [];
-        tags.forEach(function (tag) {
-          if (isCustom && String(tag).toLowerCase() === 'installed') return;
-          tagsRow.appendChild(el('span', 'retro-tag', tag));
-        });
-        if (isCustom && app.version) {
-          tagsRow.appendChild(el('span', 'mono mp-card-ver', 'v' + app.version));
-        }
-        if (tagsRow.childNodes.length > 0) {
-          meta.appendChild(tagsRow);
-        }
-
-        header.appendChild(iconBox);
-        header.appendChild(meta);
-        card.appendChild(header);
-
-        const desc = el('p', 'mp-card-desc', app.description || 'No description available.');
-        card.appendChild(desc);
 
         const actions = el('div', 'mp-card-actions');
 
@@ -280,7 +263,15 @@
           actions.appendChild(uninstallBtn);
         }
 
-        card.appendChild(actions);
+        meta.appendChild(actions);
+
+        header.appendChild(iconBox);
+        header.appendChild(meta);
+        card.appendChild(header);
+
+        const desc = el('p', 'mp-card-desc', app.description || 'No description available.');
+        card.appendChild(desc);
+
         gridEl.appendChild(card);
       });
     }

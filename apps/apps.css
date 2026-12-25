@@ -6182,14 +6182,6 @@ html[data-app-style="custom"] .stats-statusbar {
   word-break: break-word;
 }
 
-.mp-card-tags {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 3px;
-  margin-top: 3px;
-}
-
 .mp-card-ver {
   font-size: 10px;
   color: var(--d-muted, var(--d-text));
@@ -6207,7 +6199,7 @@ html[data-app-style="custom"] .stats-statusbar {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
-  margin-top: 2px;
+  margin-top: 3px;
 }
 
 .marketplace-view {
