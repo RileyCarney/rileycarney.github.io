@@ -790,7 +790,7 @@
     var sh = sprites ? sprites.HEIGHT * scale : 96;
     var vh = root.innerHeight || 768;
     var bottomOffset = 38;
-    var dock = document.querySelector('.mobile-dock');
+    var dock = document.querySelector('.mobile-dock:not(.phone-sim-dock)');
     var dr = dock ? dock.getBoundingClientRect() : null;
     if (dr && dr.height > 0 && dr.top > 0 && dr.top < vh) {
       bottomOffset = Math.ceil(vh - dr.top);
