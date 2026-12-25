@@ -1736,12 +1736,13 @@
     );
 
     // Draw both arms angled outward diagonally to the left and right of the achievement badge
-    var armW = Math.max(3, Math.round(1.6 * scale));
+    var armW = Math.max(2, Math.round(1.0 * scale));
+    var gloveW = Math.max(4, Math.round(1.6 * scale));
     var gloveH = Math.max(3, Math.round(1.5 * scale));
     var badgeHalf = Math.round(iconSize / 2) + 3;
     var shoulderY = Math.round(roamY + hop + 15.5 * scale);
-    var handY = Math.min(shoulderY - gloveH, Math.round(iconCy - gloveH * 0.2));
-    var spread = Math.round(badgeHalf + armW + 3 * scale);
+    var handY = Math.min(shoulderY - gloveH, Math.round(iconCy + badgeHalf * 0.45));
+    var spread = Math.round(badgeHalf + armW + 1.5 * scale);
     var drawDiagonalArm = function (sx, sy, hx, hy) {
       var dx = hx - sx;
       var dy = hy - sy;
@@ -1753,7 +1754,7 @@
       desktopCtx.fillStyle = '#15151c';
       desktopCtx.fillRect(-armW / 2, -len, armW, len);
       desktopCtx.fillStyle = '#f4f4f8';
-      desktopCtx.fillRect(-armW / 2, -len, armW, gloveH);
+      desktopCtx.fillRect(-gloveW / 2, -len, gloveW, gloveH);
       desktopCtx.restore();
     };
     drawDiagonalArm(Math.round(roamX + 2.5 * scale), shoulderY, iconCx - spread, handY);
