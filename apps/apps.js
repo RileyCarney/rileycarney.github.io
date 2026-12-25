@@ -157,6 +157,7 @@
     desktopIconFiles: document.getElementById('desktop-icon-files'),
     desktopIconStatistics: document.getElementById('desktop-icon-statistics'),
     desktopIconAppManager: document.getElementById('desktop-icon-app-manager'),
+    desktopIconMarketplace: document.getElementById('desktop-icon-marketplace'),
     desktopIconShell: document.getElementById('desktop-icon-shell'),
     desktopAppIcons: document.getElementById('desktop-app-icons'),
     leftAppsLauncher: document.getElementById('left-apps-launcher'),
@@ -1051,6 +1052,8 @@
           openActivityMonitorWindow();
         } else if (requestedSlug === 'app-manager') {
           openAppManagerWindow();
+        } else if (requestedSlug === 'marketplace') {
+          openMarketplaceWindow();
         } else if (requestedSlug) {
           const target = state.apps.find(function (a) { return a.slug === requestedSlug; });
           if (target) {
@@ -1212,7 +1215,8 @@
     statistics: 'Statistics',
     'activity-monitor': 'Activity Monitor',
     'linux-shell': 'Shell',
-    'app-manager': 'Manager'
+    'app-manager': 'Manager',
+    'marketplace': 'Marketplace'
   };
   const appStats = Object.create(null);
   const statsListeners = new Set();
@@ -2132,11 +2136,12 @@
   const hiddenAppsSet = new Set();
   let hasSavedHiddenApps = false;
 
-  const PROTECTED_SYSTEM_SLUGS = new Set(['shell', 'manager', 'app-manager', 'statistics', 'files', 'mobile']);
+  const PROTECTED_SYSTEM_SLUGS = new Set(['shell', 'manager', 'app-manager', 'marketplace', 'statistics', 'files', 'mobile']);
   const DEFAULT_UNHIDDEN_APP_SLUGS = new Set([
     'apps',
     'manager',
     'app-manager',
+    'marketplace',
     'shell',
     'statistics',
     'files',
@@ -2163,6 +2168,7 @@
   const SYSTEM_MANAGEMENT_APPS = [
     { slug: 'files', title: 'Files', tags: ['Management'], iconId: 'desktop-icon-files', isSystemApp: true },
     { slug: 'manager', title: 'Manager', tags: ['Management'], iconId: 'desktop-icon-app-manager', isSystemApp: true },
+    { slug: 'marketplace', title: 'Marketplace', tags: ['Management'], iconId: 'desktop-icon-marketplace', isSystemApp: true },
     { slug: 'mobile', title: 'Mobile', tags: ['Management'], iconId: 'desktop-icon-mobile', isSystemApp: true },
     { slug: 'shell', title: 'Shell', tags: ['Management'], iconId: 'desktop-icon-shell', isSystemApp: true },
     { slug: 'statistics', title: 'Statistics', tags: ['Management'], iconId: 'desktop-icon-statistics', isSystemApp: true }
@@ -2180,6 +2186,10 @@
     }
     if (key === 'manager' || key === 'app-manager') {
       openAppManagerWindow(dom.desktopIconAppManager);
+      return true;
+    }
+    if (key === 'marketplace') {
+      openMarketplaceWindow(dom.desktopIconMarketplace);
       return true;
     }
     if (key === 'mobile') {
@@ -2265,6 +2275,9 @@
     renderAll();
     if (activeAppManagerCtrl && typeof activeAppManagerCtrl.refresh === 'function') {
       activeAppManagerCtrl.refresh();
+    }
+    if (activeMarketplaceCtrl && typeof activeMarketplaceCtrl.refresh === 'function') {
+      activeMarketplaceCtrl.refresh();
     }
     addLog((shouldHide ? 'Hidden app: ' : 'Unhidden app: ') + slug);
   }
@@ -3039,6 +3052,21 @@
         svg.appendChild(createSvgEl('rect', { x: 7, y: 9, width: 2, height: 2, fill: 'var(--d-accent)' }));
         svg.appendChild(createSvgEl('rect', { x: 11, y: 9, width: 2, height: 2, fill: 'var(--d-accent2)' }));
         break;
+      case 'marketplace':
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 2, width: 12, height: 3, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 3, width: 2, height: 2, fill: 'var(--d-accent)' }));
+        svg.appendChild(createSvgEl('rect', { x: 5, y: 3, width: 2, height: 2, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 7, y: 3, width: 2, height: 2, fill: 'var(--d-accent)' }));
+        svg.appendChild(createSvgEl('rect', { x: 9, y: 3, width: 2, height: 2, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 11, y: 3, width: 2, height: 2, fill: 'var(--d-accent)' }));
+        svg.appendChild(createSvgEl('rect', { x: 1, y: 5, width: 14, height: 2, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 5, width: 12, height: 1, fill: 'var(--d-accent2)' }));
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 7, width: 12, height: 7, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 7, width: 10, height: 6, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 9, width: 4, height: 3, fill: 'var(--d-border)' }));
+        svg.appendChild(createSvgEl('rect', { x: 9, y: 9, width: 3, height: 4, fill: 'var(--d-accent)' }));
+        svg.appendChild(createSvgEl('rect', { x: 1, y: 13, width: 14, height: 1, fill: 'var(--d-text)' }));
+        break;
       case 'activity-monitor':
         svg.appendChild(createSvgEl('rect', { x: 1, y: 2, width: 14, height: 12, fill: 'var(--d-text)' }));
         svg.appendChild(createSvgEl('rect', { x: 2, y: 3, width: 12, height: 10, fill: '#0b1912' }));
@@ -3516,6 +3544,28 @@
       openAppManagerWindow();
     });
     tiles.push(amTile);
+
+    const mpTile = document.createElement('button');
+    mpTile.type = 'button';
+    mpTile.className = 'mobile-app-tile phone-sim-tile';
+    mpTile.setAttribute('role', 'listitem');
+    mpTile.title = 'Open Marketplace';
+    mpTile.setAttribute('aria-label', 'Open Marketplace');
+
+    const mpIconBox = document.createElement('span');
+    mpIconBox.className = 'mobile-app-icon';
+    mpIconBox.appendChild(createAppIconSvg('marketplace', 28));
+
+    const mpLabel = document.createElement('span');
+    mpLabel.className = 'mobile-app-label';
+    mpLabel.textContent = 'Marketplace';
+
+    mpTile.appendChild(mpIconBox);
+    mpTile.appendChild(mpLabel);
+    mpTile.addEventListener('click', function () {
+      openMarketplaceWindow();
+    });
+    tiles.push(mpTile);
 
     if (!mainMobilePager) {
       mainMobilePager = createMobilePagerController(dom.mobileAppsGrid);
@@ -11288,6 +11338,166 @@
     });
   }
 
+  let activeMarketplaceCtrl = null;
+  let mobileMarketplaceOverlayEl = null;
+  let mobileMarketplaceViewCtrl = null;
+
+  function buildMarketplaceView() {
+    if (!window.MarketplaceUI) return null;
+    return window.MarketplaceUI.buildView({
+      getApps: function () { return state.apps.slice(); },
+      getBuiltinSlugs: getBuiltinSlugs,
+      isDefaultUnhiddenApp: isDefaultUnhiddenApp,
+      isProtectedSystemApp: isProtectedSystemApp,
+      isAppHidden: isAppHidden,
+      onToggleHidden: setAppHidden,
+      onUninstallCustom: uninstallInstalledApp,
+      launchApp: function (slug) { openAppWindow(slug); },
+      createIcon: function (app, size) {
+        return createAppIconVisual(app, size || 28, 'mp-app-icon-img');
+      },
+      notifyAppsChanged: function () {
+        window.dispatchEvent(new CustomEvent('rc-apps-changed'));
+      },
+      formatBytes: formatBytes
+    });
+  }
+
+  function closeMobileMarketplaceOverlay() {
+    if (mobileMarketplaceViewCtrl) {
+      mobileMarketplaceViewCtrl.destroy();
+      if (activeMarketplaceCtrl === mobileMarketplaceViewCtrl) {
+        activeMarketplaceCtrl = null;
+      }
+      mobileMarketplaceViewCtrl = null;
+    }
+    if (mobileMarketplaceOverlayEl) {
+      mobileMarketplaceOverlayEl.hidden = true;
+      const body = mobileMarketplaceOverlayEl.querySelector('.mobile-stats-body');
+      if (body) body.textContent = '';
+    }
+  }
+
+  function openMobileMarketplaceOverlay() {
+    if (isAppAuthRequired('marketplace')) {
+      promptAuthThen('marketplace', 'Marketplace', function () {
+        openMobileMarketplaceOverlay();
+      });
+      return;
+    }
+    recordAppUse('marketplace');
+    const screen = document.getElementById('mobile-app-screen');
+    if (!screen) return;
+
+    if (!mobileMarketplaceOverlayEl) {
+      mobileMarketplaceOverlayEl = document.createElement('div');
+      mobileMarketplaceOverlayEl.id = 'mobile-marketplace-overlay';
+      mobileMarketplaceOverlayEl.className = 'mobile-stats-overlay';
+      mobileMarketplaceOverlayEl.setAttribute('role', 'dialog');
+      mobileMarketplaceOverlayEl.setAttribute('aria-label', 'Marketplace');
+
+      const header = document.createElement('header');
+      header.className = 'mobile-status-bar mobile-stats-header';
+
+      const left = document.createElement('div');
+      left.className = 'mobile-status-left';
+      left.appendChild(createAppIconSvg('marketplace', 14));
+      const title = document.createElement('span');
+      title.className = 'mobile-status-title';
+      title.textContent = 'Marketplace';
+      left.appendChild(title);
+
+      const backBtn = document.createElement('button');
+      backBtn.type = 'button';
+      backBtn.className = 'mobile-dock-btn mobile-stats-back-btn';
+      backBtn.textContent = 'Home';
+      backBtn.addEventListener('click', closeMobileMarketplaceOverlay);
+
+      header.appendChild(left);
+      header.appendChild(backBtn);
+
+      const body = document.createElement('div');
+      body.className = 'mobile-stats-body app-manager-win-body';
+
+      mobileMarketplaceOverlayEl.appendChild(header);
+      mobileMarketplaceOverlayEl.appendChild(body);
+      screen.appendChild(mobileMarketplaceOverlayEl);
+    }
+
+    const body = mobileMarketplaceOverlayEl.querySelector('.mobile-stats-body');
+    if (body) {
+      body.textContent = '';
+      if (mobileMarketplaceViewCtrl) mobileMarketplaceViewCtrl.destroy();
+      const viewCtrl = buildMarketplaceView();
+      if (!viewCtrl) {
+        const msg = document.createElement('div');
+        msg.className = 'apps-empty mono';
+        msg.textContent = 'Marketplace UI module failed to load.';
+        body.appendChild(msg);
+      } else {
+        mobileMarketplaceViewCtrl = viewCtrl;
+        activeMarketplaceCtrl = viewCtrl;
+        body.appendChild(viewCtrl.el);
+      }
+    }
+    mobileMarketplaceOverlayEl.hidden = false;
+  }
+
+  function openMarketplaceWindow(pushUpFrom) {
+    promptAuthThen('marketplace', 'Marketplace', function () {
+      if (isMobileViewport()) {
+        openMobileMarketplaceOverlay();
+        return;
+      }
+      recordAppUse('marketplace');
+      let viewCtrl = null;
+
+      openDesktopWindow(
+        {
+          slug: 'marketplace',
+          title: 'Marketplace'
+        },
+        'marketplace',
+        {
+          width: 820,
+          height: 580,
+          hideOpenTab: true,
+          pushUpFrom: pushUpFrom || null,
+          onForceRefresh: function () {
+            if (viewCtrl) viewCtrl.refresh();
+          },
+          onReopen: function () {
+            if (viewCtrl) viewCtrl.refresh();
+          },
+          onClose: function () {
+            if (viewCtrl) {
+              viewCtrl.destroy();
+              if (activeMarketplaceCtrl === viewCtrl) {
+                activeMarketplaceCtrl = null;
+              }
+              viewCtrl = null;
+            } else {
+              activeMarketplaceCtrl = null;
+            }
+          },
+          buildBody: function (body) {
+            body.classList.add('app-manager-win-body');
+            viewCtrl = buildMarketplaceView();
+            if (!viewCtrl) {
+              const msg = document.createElement('div');
+              msg.className = 'apps-empty mono';
+              msg.textContent = 'Marketplace UI module failed to load.';
+              body.appendChild(msg);
+              return;
+            }
+            activeMarketplaceCtrl = viewCtrl;
+            body.appendChild(viewCtrl.el);
+          }
+        }
+      );
+    });
+  }
+
   function openStatisticsWindow(pushUpFrom) {
     recordAppUse('statistics');
     let viewCtrl = null;
@@ -13518,6 +13728,8 @@
         openStatisticsWindow(liveIcon);
       } else if (liveIcon === dom.desktopIconAppManager) {
         openAppManagerWindow(liveIcon);
+      } else if (liveIcon === dom.desktopIconMarketplace) {
+        openMarketplaceWindow(liveIcon);
       } else if (liveIcon === dom.desktopIconShell) {
         spawnShellWindow();
       } else if (liveIcon.hasAttribute('data-app-slug')) {
@@ -14137,6 +14349,16 @@
           return;
         }
         openAppManagerWindow(dom.desktopIconAppManager);
+      });
+    }
+
+    if (dom.desktopIconMarketplace) {
+      dom.desktopIconMarketplace.addEventListener('click', function (e) {
+        if (e.defaultPrevented || Date.now() < Number(dom.desktopIconMarketplace.dataset.suppressClickUntil || 0)) {
+          e.preventDefault();
+          return;
+        }
+        openMarketplaceWindow(dom.desktopIconMarketplace);
       });
     }
 
@@ -15323,6 +15545,9 @@
       case 'open-app-manager':
         openAppManagerWindow(source === 'mobile' ? null : dom.winFrame);
         break;
+      case 'open-marketplace':
+        openMarketplaceWindow(source === 'mobile' ? null : dom.winFrame);
+        break;
       case 'export-json':
         exportJson();
         break;
@@ -16444,6 +16669,7 @@
     window.addEventListener('rc-apps-changed', function () {
       scanApplications(false).then(function () {
         if (activeAppManagerCtrl) activeAppManagerCtrl.refresh();
+        if (activeMarketplaceCtrl) activeMarketplaceCtrl.refresh();
       });
     });
 
@@ -16689,6 +16915,7 @@
         renderDesktopAppIcons();
         renderLeftAppsLauncher();
         if (activeAppManagerCtrl) activeAppManagerCtrl.refresh();
+        if (activeMarketplaceCtrl) activeMarketplaceCtrl.refresh();
       } else {
         applyAppCustomTitles(state.apps);
         // Close open protected app windows when locked or signed out
@@ -16726,6 +16953,7 @@
           unmountApp();
         }
         closeMobileAppManagerOverlay();
+        closeMobileMarketplaceOverlay();
         applyDefaultHiddenApps(state.apps);
         renderTable();
         renderDesktopAppIcons();
@@ -16789,6 +17017,7 @@
           });
         },
         openManager: function () { openAppManagerWindow(); },
+        openMarketplace: function () { openMarketplaceWindow(); },
         openCalendar: function (date) {
           window.dispatchEvent(new CustomEvent('carnsi:open-calendar', { detail: date ? { date: date } : {} }));
         },
