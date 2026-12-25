@@ -64,9 +64,11 @@
     'rctyping_v1_data_vault',
     // RC Travel (apps/rc-travel/index.html)
     'rc_travel_v1',
-    // Memory NPC (apps/system/mascot/memory-data.js, ri-memory-chat.js)
+    // Memory NPC (apps/system/mascot/memory-data.js, ri-memory-chat.js, ri-director.js)
     'rc_memory_prefs_v1',
-    'rc_memory_met'
+    'rc_memory_met',
+    'rc_ri_show_mode_v1',
+    'rc_ri_memory_visible_v1'
   ]);
 
   // IndexedDB database names encrypted under u:<userId>:<dbName>.
@@ -93,7 +95,8 @@
     'website-design',
     'pinball',
     'solitaire',
-    'shell'
+    'shell',
+    'mascot'
   ]);
 
   const PROTECTED_APP_SET = new Set(PROTECTED_APP_SLUGS);

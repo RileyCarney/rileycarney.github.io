@@ -3468,6 +3468,11 @@ ${p.desc}
         if (e.key === 'Escape') { closeCategoryPopup(); galleryModal.classList.remove('open'); }
         return;
       }
+      if (galleryModal.classList.contains('open')) {
+        if (e.key === 'Escape') galleryModal.classList.remove('open');
+        return;
+      }
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
       const k = e.key.toLowerCase();
       if (e.key === 'ArrowRight') renderPreset(currentIndex + 1);
       else if (e.key === 'ArrowLeft') renderPreset(currentIndex - 1);

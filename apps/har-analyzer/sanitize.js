@@ -979,10 +979,12 @@
             var msg = entry._webSocketMessages[wm];
             if (!msg || typeof msg !== 'object' || typeof msg.data !== 'string' || !msg.data) continue;
             if (options.dropResponseBodies || options.dropRequestBodies) {
-              var prevWs = msg.data;
-              msg.data = '[REDACTED:websocket-message]';
-              record('responseBodies', entryNum, urlNoQuery, 'entry._webSocketMessages[' + wm + '].data', prevWs, msg.data, 1);
-              entryChanged = true;
+              if (!isAlreadyRedacted(msg.data)) {
+                var prevWs = msg.data;
+                msg.data = makeToken(options, 'websocket-message');
+                record('responseBodies', entryNum, urlNoQuery, 'entry._webSocketMessages[' + wm + '].data', prevWs, msg.data, 1);
+                entryChanged = true;
+              }
             } else if (options.scrubResponseBodies || options.redactRequestBodies || options.scrubPiiPatterns) {
               var wsRes = scrubBodyText(msg.data, '', 'responseBodies', entryNum, urlNoQuery, false);
               if (wsRes.modified) {

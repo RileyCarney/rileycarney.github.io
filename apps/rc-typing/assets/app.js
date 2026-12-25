@@ -201,7 +201,18 @@ document.addEventListener('DOMContentLoaded', () => {
     typingInput.addEventListener('keydown', handleKeyDown);
     typingInput.addEventListener('keyup', handleKeyUp);
     typingInput.addEventListener('input', handleMobileInput);
-    typingInput.addEventListener('focus', () => { focusHint.innerText = 'Listening for keystrokes...'; });
+    typingInput.addEventListener('compositionend', (e) => {
+      if (!currentPassage || isSubmitting) { typingInput.value = '\u200B'; return; }
+      const committed = String(e.data || typingInput.value || '').replace(/\u200B/g, '');
+      for (const ch of committed) {
+        processTypedKey(ch === '\n' ? 'Enter' : ch, e.isTrusted);
+      }
+      typingInput.value = '\u200B';
+    });
+    typingInput.addEventListener('focus', () => {
+      if (!typingInput.value) typingInput.value = '\u200B';
+      focusHint.innerText = 'Listening for keystrokes...';
+    });
     typingInput.addEventListener('blur', () => { if (!isTestActive) focusHint.innerText = 'Click inside or start typing to begin test'; });
     typingViewport.addEventListener('focus', () => { focusTypingInput(); });
   } else {
@@ -223,6 +234,10 @@ document.addEventListener('DOMContentLoaded', () => {
     if (handleNewPassageShortcut(e)) return;
     if (typingViewport.contains(e.target)) return;
     if (['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON'].includes(e.target?.tagName)) return;
+    if (!e.ctrlKey && !e.metaKey && !e.altKey && (e.key === 'Backspace' || e.key === 'Enter' || e.key === 'Tab' || e.key.length === 1)) {
+      focusTypingInput();
+      handleKeyDown(e);
+    }
   });
 
   if (window.visualViewport) {
@@ -514,23 +529,25 @@ function handleKeyDown(e) {
 
 function handleMobileInput(e) {
   if (!typingInput) return;
+  if (e.isComposing) return;
   if (!currentPassage || isSubmitting) {
-    typingInput.value = '';
+    typingInput.value = '\u200B';
     return;
   }
 
-  if (e.inputType === 'deleteContentBackward') {
+  const stripped = String(typingInput.value || '').replace(/\u200B/g, '');
+  if (e.inputType === 'deleteContentBackward' || (!typingInput.value && !e.data)) {
     processTypedKey('Backspace', e.isTrusted);
   } else if (e.inputType === 'insertLineBreak' || e.inputType === 'insertParagraph') {
     processTypedKey('Enter', e.isTrusted);
   } else {
-    const raw = typingInput.value || e.data || '';
+    const raw = stripped || String(e.data || '').replace(/\u200B/g, '');
     for (const ch of raw) {
       processTypedKey(ch === '\n' ? 'Enter' : ch, e.isTrusted);
     }
   }
 
-  typingInput.value = '';
+  typingInput.value = '\u200B';
 }
 
 function handleKeyUp(e) {

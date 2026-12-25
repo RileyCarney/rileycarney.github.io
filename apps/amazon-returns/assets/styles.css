@@ -533,6 +533,14 @@ select:focus-visible,
   overflow-y: auto;
 }
 
+#types-modal {
+  z-index: 70;
+}
+
+#confirm-modal {
+  z-index: 80;
+}
+
 .modal-box {
   width: 100%;
   max-width: 520px;

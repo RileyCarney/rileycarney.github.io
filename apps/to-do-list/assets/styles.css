@@ -1131,6 +1131,18 @@ input[type="checkbox"] {
     padding: 0;
   }
 
+  @media (max-width: 420px) {
+    .mobile-lock-actions {
+      gap: 0.3rem;
+    }
+    .mobile-lock-actions .icon-btn,
+    .mobile-lock-actions .encrypt-toggle-label {
+      flex: 0 0 2.25rem;
+      width: 2.25rem;
+      height: 2.25rem;
+    }
+  }
+
   .todo-toolbar {
     order: 5;
     flex-wrap: nowrap;

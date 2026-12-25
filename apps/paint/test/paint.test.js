@@ -270,3 +270,18 @@ test('PaintHistory evicts oldest entries when total memory exceeds budget', () =
   assert.equal(stats.totalBytes, 80);
   assert.equal(hist.undoStack[0].label, 'e2');
 });
+
+test('floodFillImageData blends semi-transparent fills over opaque pixels instead of reducing alpha', () => {
+  const data = new Uint8ClampedArray(2 * 2 * 4);
+  for (let i = 0; i < data.length; i += 4) {
+    data[i] = 255;
+    data[i + 1] = 255;
+    data[i + 2] = 255;
+    data[i + 3] = 255;
+  }
+  const res = Tools.floodFillImageData(data, 2, 2, 0, 0, { r: 0, g: 0, b: 255, a: 128 }, 0);
+  assert.equal(res.changed, true);
+  assert.equal(data[3], 255); // remains fully opaque
+  assert.ok(data[0] > 100 && data[0] < 160); // blended white + blue
+  assert.equal(data[2], 255);
+});
