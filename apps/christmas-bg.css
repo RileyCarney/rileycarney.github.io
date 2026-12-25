@@ -1,6 +1,6 @@
 /* ==========================================================================
    apps/christmas-bg.css
-   December 25th-only winter snow background (sky, hills, snowman, falling snow)
+   December 25th-only pixelated winter snow background
    Scoped strictly to body.is-christmas-bg and .rc-christmas-bg.
    ========================================================================== */
 
@@ -19,7 +19,7 @@ body.is-christmas-bg #mobile-app-screen[data-mobile-style] {
   z-index: -1;
   pointer-events: none;
   overflow: hidden;
-  background: linear-gradient(180deg, #162c49 0%, #2a527e 38%, #6396c2 72%, #b7d7ee 100%);
+  background: #142642;
 }
 
 .rc-christmas-scene,
@@ -29,55 +29,7 @@ body.is-christmas-bg #mobile-app-screen[data-mobile-style] {
   width: 100%;
   height: 100%;
   display: block;
-}
-
-.rc-christmas-star {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: rc-christmas-twinkle 4s ease-in-out infinite;
-}
-
-.rc-christmas-star-b {
-  animation-duration: 5.5s;
-  animation-delay: -1.8s;
-}
-
-.rc-christmas-star-c {
-  animation-duration: 3.4s;
-  animation-delay: -0.9s;
-}
-
-.rc-christmas-scarf-tail {
-  transform-box: fill-box;
-  transform-origin: top left;
-  animation: rc-christmas-scarf-sway 4.6s ease-in-out infinite;
-}
-
-@keyframes rc-christmas-twinkle {
-  0%,
-  100% {
-    opacity: 0.95;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 0.35;
-    transform: scale(0.78);
-  }
-}
-
-@keyframes rc-christmas-scarf-sway {
-  0%,
-  100% {
-    transform: rotate(0deg);
-  }
-  50% {
-    transform: rotate(5deg);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .rc-christmas-star,
-  .rc-christmas-scarf-tail {
-    animation: none;
-  }
+  image-rendering: -moz-crisp-edges;
+  image-rendering: crisp-edges;
+  image-rendering: pixelated;
 }

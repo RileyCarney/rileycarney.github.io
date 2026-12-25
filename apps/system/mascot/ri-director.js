@@ -29,8 +29,31 @@
   var suppressNextMemoryClick = false;
   var memoryEncounterCooldown = 45;
   var memoryPetCooldown = 0;
+  function isChristmasDate(date) {
+    if (root.RCChristmasBg && typeof root.RCChristmasBg.isChristmasDate === 'function') {
+      return root.RCChristmasBg.isChristmasDate(date);
+    }
+    var d = date === undefined ? new Date() : date;
+    return Boolean(
+      d instanceof Date &&
+      !isNaN(d.getTime()) &&
+      d.getMonth() === 11 &&
+      d.getDate() === 25
+    );
+  }
+
+  function nextPresentCooldown(date, rng, isInitial) {
+    var rand = typeof rng === 'function' ? rng : Math.random;
+    if (isChristmasDate(date)) {
+      return isInitial ? (14 + rand() * 14) : (24 + rand() * 26);
+    }
+    return isInitial ? (180 + rand() * 180) : (240 + rand() * 240);
+  }
+
   var kissSession = null;
   var kissCooldown = 55 + Math.random() * 55;
+  var presentSession = null;
+  var presentCooldown = nextPresentCooldown(new Date(), Math.random, true);
   var treatSession = null;
   var treatCooldown = 48 + Math.random() * 52;
   var achievementQueue = [];
@@ -174,6 +197,7 @@
       karaokeSession = null;
       karaokeFadeOut = null;
       kissSession = null;
+      presentSession = null;
       achievementSession = null;
       flushAchievementDoneCallbacks();
       pointState = null;
@@ -225,6 +249,7 @@
     if (!next) {
       memoryDrag = null;
       kissSession = null;
+      presentSession = null;
       treatSession = null;
       if (root.RCRiMemoryChat && typeof root.RCRiMemoryChat.clearSession === 'function') {
         root.RCRiMemoryChat.clearSession();
@@ -272,6 +297,7 @@
       (scheduler && typeof scheduler.isClimbing === 'function' && scheduler.isClimbing()) ||
       karaokeSession ||
       kissSession ||
+      presentSession ||
       achievementSession ||
       pointState ||
       ragdollState ||
@@ -743,6 +769,7 @@
     if (!desktopActive || !sprites || !render || !climbMod) return;
     ensureDesktopLayer();
     kissSession = null;
+    presentSession = null;
     if (root.RCRiNuggetChat && typeof root.RCRiNuggetChat.hide === 'function') {
       root.RCRiNuggetChat.hide();
     }
@@ -919,6 +946,7 @@
       suppressNextHitboxClick = true;
       dismissKaraoke();
       kissSession = null;
+      presentSession = null;
       pendingAction = null;
       pointState = null;
       document.body.classList.add('ri-dragging-mascot');
@@ -1345,6 +1373,152 @@
     return true;
   }
 
+  function drawPixelPresent(ctx, cx, cy, scale, variant, openProgress) {
+    if (!ctx) return;
+    var s = Math.max(2, Math.round(scale * 0.8));
+    var palettes = [
+      { o: '#4a1218', b: '#c82d35', d: '#9c1f26', r: '#f2c94c', h: '#fff0a6' },
+      { o: '#10331e', b: '#2b7a4b', d: '#1d5a36', r: '#d9383a', h: '#ff8a8c' },
+      { o: '#152d4a', b: '#356aa3', d: '#254f7d', r: '#d9e6f2', h: '#ffffff' }
+    ];
+    var pal = palettes[(variant || 0) % palettes.length];
+    var lidRows = [
+      '..h.r.h..',
+      '.ohrrrho.',
+      'obbrrrbbo',
+      'ooooooooo'
+    ];
+    var boxRows = [
+      '.obbrbbo.',
+      '.odbrbdo.',
+      '.orrrrro.',
+      '.obbrbbo.',
+      '.ooooooo.'
+    ];
+    var totalRows = lidRows.length + boxRows.length;
+    var ox = Math.round(cx - (boxRows[0].length * s) / 2);
+    var oy = Math.round(cy - (totalRows * s) / 2);
+    var lidLift = openProgress > 0 ? Math.round(s * (1 + openProgress * 0.6)) : 0;
+
+    ctx.save();
+    for (var r = 0; r < boxRows.length; r++) {
+      var brow = boxRows[r];
+      for (var c = 0; c < brow.length; c++) {
+        var bcol = pal[brow.charAt(c)];
+        if (!bcol) continue;
+        ctx.fillStyle = bcol;
+        ctx.fillRect(ox + c * s, oy + (lidRows.length + r) * s, s, s);
+      }
+    }
+    for (var lr = 0; lr < lidRows.length; lr++) {
+      var lrow = lidRows[lr];
+      for (var lc = 0; lc < lrow.length; lc++) {
+        var lcol = pal[lrow.charAt(lc)];
+        if (!lcol) continue;
+        ctx.fillStyle = lcol;
+        ctx.fillRect(ox + lc * s, oy + lr * s - lidLift, s, s);
+      }
+    }
+    if (openProgress > 0) {
+      var spSize = Math.max(2, Math.round(scale * 0.65));
+      var sparkColors = ['#f2c94c', '#ffffff', '#e04f5f', '#fff0a6'];
+      for (var i = 0; i < 4; i++) {
+        var spread = (i - 1.5) * 4.5 * scale;
+        var rise = (4 + openProgress * 14 + (i % 2) * 3) * scale;
+        ctx.globalAlpha = Math.max(0, 1 - openProgress * 0.7);
+        ctx.fillStyle = sparkColors[i];
+        ctx.fillRect(Math.round(cx + spread), Math.round(oy - rise), spSize, spSize);
+      }
+    }
+    ctx.restore();
+  }
+
+  function stepPresentSession(scale, sw, sh, dt) {
+    if (!presentSession) return false;
+    if (!memoryVisible || !memoryMod || !memoryState || memoryDrag || memoryState.mode === 'work' || currentMode === 'off') {
+      presentSession = null;
+      return false;
+    }
+    var ps = presentSession;
+    var memSw = memoryMod.WIDTH * scale;
+    var memCenterX = memoryState.x + memSw / 2;
+    var side = ps.side; // -1: Ri left facing right, +1: Ri right facing left
+    var targetX = memCenterX + side * (sw * 0.68) - sw / 2;
+    var floorY = getFloorY();
+    roamY = floorY;
+    roamFacingLeft = side > 0;
+    var riFrame = sprites.ANIMATIONS.idle[0];
+    var giftX = roamX + sw / 2 - side * (sw * 0.34);
+    var giftY = roamY + sh * 0.56;
+    var openProgress = 0;
+
+    if (ps.phase === 'approach') {
+      var dx = targetX - roamX;
+      var speed = 78;
+      if (Math.abs(dx) <= speed * dt + 3) {
+        roamX = targetX;
+        ps.phase = 'offer';
+        ps.timer = 0;
+        ps.given = false;
+      } else {
+        roamX += (dx > 0 ? 1 : -1) * speed * dt;
+        roamFacingLeft = dx < 0;
+        var wSeq = sprites.ANIMATIONS.walk || sprites.ANIMATIONS.idle;
+        riFrame = wSeq[Math.floor(frameIdx / 1.5) % wSeq.length];
+        giftX = roamX + sw / 2 + (dx < 0 ? -sw * 0.34 : sw * 0.34);
+        giftY = roamY + sh * 0.56 + Math.sin(frameIdx * 0.6) * 1.5 * scale;
+      }
+    } else if (ps.phase === 'offer') {
+      ps.timer += dt;
+      memoryState.facingLeft = side < 0;
+      riFrame = (sprites.ANIMATIONS.point || sprites.ANIMATIONS.wave || sprites.ANIMATIONS.idle)[0];
+      var t = Math.min(1, ps.timer / 0.85);
+      var fromX = roamX + sw / 2 - side * (sw * 0.34);
+      var toX = memCenterX + side * (memSw * 0.24);
+      giftX = fromX + (toX - fromX) * t;
+      giftY = roamY + sh * 0.56 - Math.sin(t * Math.PI) * 6 * scale;
+      if (ps.timer >= 0.85) {
+        ps.phase = 'celebrate';
+        ps.timer = 0;
+        if (!ps.given) {
+          ps.given = true;
+          if (typeof memoryMod.setPetted === 'function') {
+            memoryMod.setPetted(memoryState, 1600);
+          }
+        }
+      }
+    } else if (ps.phase === 'celebrate') {
+      ps.timer += dt;
+      memoryState.facingLeft = side < 0;
+      var waveSeq = sprites.ANIMATIONS.wave || sprites.ANIMATIONS.idle;
+      riFrame = waveSeq[Math.floor(ps.timer * 5) % waveSeq.length];
+      giftX = memCenterX + side * (memSw * 0.2);
+      giftY = memoryState.y + sh * 0.56;
+      openProgress = Math.min(1, ps.timer / 0.9);
+      if (ps.timer >= 1.45) {
+        presentSession = null;
+        return false;
+      }
+    }
+
+    drawDogs(roamX, roamY, scale, sw, false, dt, false);
+
+    render.drawFrame(
+      desktopCtx,
+      riFrame,
+      roamX,
+      roamY,
+      scale,
+      roamFacingLeft,
+      1,
+      hasSpinnerHead() ? { startRow: 12, spinnerHead: true, spinnerPhase: auraPhase } : undefined
+    );
+
+    drawPixelPresent(desktopCtx, giftX, giftY, scale, ps.variant, openProgress);
+    syncHitbox(roamX, roamY, scale, true);
+    return true;
+  }
+
   function drawPixelTreat(ctx, cx, cy, scale) {
     if (!ctx) return;
     var s = Math.max(2, Math.round(scale * 0.75));
@@ -1397,7 +1571,7 @@
     if (!dogsMod || !dogsState || !dogsState.dogs || !dogsState.dogs.length) return false;
     if (currentMode === 'off') return false;
     if (memoryDrag || memoryState.mode === 'work' || memoryState.talking || memoryState.thinking) return false;
-    if (kissSession || isInAnimation() || isFetchActive()) return false;
+    if (kissSession || presentSession || isInAnimation() || isFetchActive()) return false;
     if (dogsState.fetch || dogsState.play) return false;
     if (isOverlayOpen() || isUserTyping() || isNuggetOpen()) return false;
     if (document.body.classList.contains('rc-auth-screen-open')) return false;
@@ -1407,7 +1581,7 @@
   function stepTreatSession(scale, dt, reduced) {
     // Cancel cleanly if another animation interrupts Memory or the dogs
     if (treatSession && (reduced || !memoryVisible || memoryDrag || memoryState.mode === 'work' ||
-        memoryState.talking || kissSession || isInAnimation() || isFetchActive() ||
+        memoryState.talking || kissSession || presentSession || isInAnimation() || isFetchActive() ||
         dogsState.fetch || dogsState.play || currentMode === 'off' ||
         document.body.classList.contains('rc-auth-screen-open'))) {
       treatSession = null;
@@ -1830,6 +2004,7 @@
 
     if (karaokeSession && root.RCRiKaraoke) {
       kissSession = null;
+      presentSession = null;
       var alive = root.RCRiKaraoke.step(karaokeSession, dt);
       if (!alive) {
         karaokeSession = null;
@@ -1890,7 +2065,7 @@
 
       // Only start a queued achievement animation after all other mascot animations finish
       // and Ri is fully visible on the desktop (inside viewport and not covered by an open window).
-      if (achievementQueue.length > 0 && !kissSession && !treatSession && !isFetchActive() && !isNuggetOpen() && isRiFullyVisibleOnDesktop(sw, sh)) {
+      if (achievementQueue.length > 0 && !kissSession && !presentSession && !treatSession && !isFetchActive() && !isNuggetOpen() && isRiFullyVisibleOnDesktop(sw, sh)) {
         achievementSession = { item: achievementQueue.shift(), timer: 0 };
         if (stepAchievementSession(scale, sw, sh, dt)) return;
       }
@@ -1899,12 +2074,34 @@
         flushAchievementDoneCallbacks();
       }
 
+      if (presentSession) {
+        if (stepPresentSession(scale, sw, sh, dt)) return;
+      }
+
       if (kissSession) {
         if (stepKissSession(scale, sw, sh, dt)) return;
       }
 
       if (memoryVisible && memoryMod && memoryState && !memoryDrag && memoryState.mode !== 'work' &&
-          !isOverlayOpen() && !isUserTyping() && !isNuggetOpen() && !isFetchActive() &&
+          !isOverlayOpen() && !isUserTyping() && !isNuggetOpen() && !isFetchActive() && !treatSession &&
+          !(render && render.prefersReducedMotion && render.prefersReducedMotion())) {
+        presentCooldown -= dt;
+        if (presentCooldown <= 0) {
+          presentCooldown = nextPresentCooldown(new Date(), Math.random, false);
+          var pMemCenter = memoryState.x + (memoryMod.WIDTH * scale) / 2;
+          presentSession = {
+            phase: 'approach',
+            side: (roamX + sw / 2) <= pMemCenter ? -1 : 1,
+            timer: 0,
+            given: false,
+            variant: Math.floor(Math.random() * 3)
+          };
+          if (stepPresentSession(scale, sw, sh, dt)) return;
+        }
+      }
+
+      if (memoryVisible && memoryMod && memoryState && !memoryDrag && memoryState.mode !== 'work' &&
+          !isOverlayOpen() && !isUserTyping() && !isNuggetOpen() && !isFetchActive() && !presentSession &&
           !(render && render.prefersReducedMotion && render.prefersReducedMotion())) {
         kissCooldown -= dt;
         if (kissCooldown <= 0) {
@@ -2711,6 +2908,7 @@
     isAchievementBusy: isAchievementBusy,
     runAfterAchievements: runAfterAchievements,
     setSelected: setSelected,
-    isSelected: isSelected
+    isSelected: isSelected,
+    getPresentCooldown: nextPresentCooldown
   });
 })(typeof window !== 'undefined' ? window : globalThis);

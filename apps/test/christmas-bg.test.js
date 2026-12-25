@@ -87,13 +87,11 @@ function makeMockElement(tag, ns) {
     get firstChild() { return this.children[0] || null; },
     getContext() {
       return {
-        setTransform() {},
-        clearRect() {},
-        beginPath() {},
-        arc() {},
-        fill() {},
+        imageSmoothingEnabled: true,
+        fillStyle: '#fff',
         globalAlpha: 1,
-        fillStyle: '#fff'
+        clearRect() {},
+        fillRect() {}
       };
     }
   };
@@ -150,7 +148,7 @@ assert.strictEqual(env.doc.getElementById(XmasBg.BG_ID), null);
 assert.strictEqual(env.body.classList.contains(XmasBg.BODY_CLASS), false);
 assert.strictEqual(env.rafs.size, 0, 'No rAF should run on Dec 24');
 
-// Dec 25 -> SHOULD mount SVG scene (with snowman) + canvas snow and start RAF
+// Dec 25 -> SHOULD mount pixel scene canvas (with snowman) + pixel snow canvas and start RAF
 assert.strictEqual(ctrl.sync(new Date(2026, 11, 25, 0, 0, 1)), true);
 assert.strictEqual(ctrl.isMounted(), true);
 const bgEl = env.doc.getElementById(XmasBg.BG_ID);
@@ -158,9 +156,25 @@ assert.ok(bgEl, 'Background container must be mounted on Dec 25');
 assert.strictEqual(bgEl.getAttribute('aria-hidden'), 'true');
 assert.strictEqual(env.body.firstChild, bgEl, 'Background should be prepended to body');
 assert.strictEqual(env.body.classList.contains(XmasBg.BODY_CLASS), true);
-assert.ok(bgEl.children.some((c) => c.tagName === 'svg' && c.attrs.class === 'rc-christmas-scene'));
-assert.ok(bgEl.children.some((c) => c.tagName === 'canvas' && c.className === 'rc-christmas-snow'));
+const sceneCanvas = bgEl.children.find((c) => c.tagName === 'canvas' && c.className === 'rc-christmas-scene');
+const snowCanvas = bgEl.children.find((c) => c.tagName === 'canvas' && c.className === 'rc-christmas-snow');
+assert.ok(sceneCanvas, 'Expected pixel scene canvas');
+assert.ok(snowCanvas, 'Expected pixel snow canvas');
+assert.ok(sceneCanvas.width >= 160 && sceneCanvas.width < env.win.innerWidth, 'Scene canvas should be low-res pixelated');
+assert.strictEqual(sceneCanvas.width, snowCanvas.width, 'Scene and snow pixel grids should match');
+assert.strictEqual(sceneCanvas.height, snowCanvas.height, 'Scene and snow pixel grids should match');
 assert.strictEqual(env.rafs.size, 1, 'rAF loop should be scheduled on Dec 25');
+
+// Verify renderPixelScene draws pixel rects and disables smoothing
+let rectCount = 0;
+const sceneMockCtx = {
+  imageSmoothingEnabled: true,
+  fillStyle: '',
+  fillRect() { rectCount++; }
+};
+XmasBg.renderPixelScene(sceneMockCtx, 256, 144);
+assert.strictEqual(sceneMockCtx.imageSmoothingEnabled, false, 'renderPixelScene should disable image smoothing');
+assert.ok(rectCount > 500, 'renderPixelScene should draw sky, moon, hills, pines, and snowman pixels');
 
 // Idempotent re-sync on Dec 25
 assert.strictEqual(ctrl.sync(new Date(2026, 11, 25, 18, 0, 0)), true);

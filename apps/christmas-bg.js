@@ -1,8 +1,9 @@
 /* ==========================================================================
    apps/christmas-bg.js
-   December 25th-only winter snow background for /apps/.
-   Mounts a snowy landscape, snowman, and falling snow ONLY when the local
-   date is December 25 (month === 11 && day === 25). Zero dependencies, CSP-safe.
+   December 25th-only pixelated winter snow background for /apps/.
+   Mounts a crisp low-res pixel-art winter scene (dithered sky, moon, hills,
+   snowy pines, snowman) and pixelated falling snow ONLY when the local date
+   is December 25 (month === 11 && day === 25). Zero dependencies, CSP-safe.
    ========================================================================== */
 (function (root, factory) {
   'use strict';
@@ -29,10 +30,19 @@
 })(typeof window !== 'undefined' ? window : globalThis, function () {
   'use strict';
 
-  const SVG_NS = 'http://www.w3.org/2000/svg';
   const BG_ID = 'rc-christmas-bg';
   const BODY_CLASS = 'is-christmas-bg';
   const FALLBACK_CHECK_MS = 60 * 1000;
+
+  const SKY_BANDS = [
+    '#142642',
+    '#1d385c',
+    '#294f7d',
+    '#3a6c9e',
+    '#568cb9',
+    '#7db0d4',
+    '#a9cde6'
+  ];
 
   function isChristmasDate(date) {
     const d = date === undefined ? new Date() : date;
@@ -61,19 +71,19 @@
 
   function createFlake(width, height, randomY, rng) {
     const rand = typeof rng === 'function' ? rng : Math.random;
-    const w = Math.max(1, width || 1280);
-    const h = Math.max(1, height || 720);
-    // Depth layer: 0 = distant small/slow, 1 = close large/fast
+    const w = Math.max(1, width || 256);
+    const h = Math.max(1, height || 144);
+    // Depth layer: 0 = distant small/slow, 1 = close larger/faster
     const depth = rand();
-    const r = 1.1 + depth * 3.2;
-    const speedY = 18 + depth * 46;
-    const driftAmp = 6 + depth * 18;
-    const driftFreq = 0.4 + rand() * 0.85;
+    const r = depth < 0.55 ? 1 : (depth < 0.88 ? 2 : 3);
+    const speedY = 5 + depth * 12;
+    const driftAmp = 1.5 + depth * 4;
+    const driftFreq = 0.45 + rand() * 0.9;
     const phase = rand() * Math.PI * 2;
-    const opacity = 0.35 + depth * 0.6;
+    const opacity = 0.55 + depth * 0.45;
     return {
       x: rand() * w,
-      y: randomY ? rand() * h : -r - rand() * 24,
+      y: randomY ? rand() * h : -r - rand() * 8,
       r: r,
       speedY: speedY,
       driftAmp: driftAmp,
@@ -85,8 +95,8 @@
 
   function stepFlakes(flakes, width, height, dtSec, timeSec, rng) {
     const rand = typeof rng === 'function' ? rng : Math.random;
-    const w = Math.max(1, width || 1280);
-    const h = Math.max(1, height || 720);
+    const w = Math.max(1, width || 256);
+    const h = Math.max(1, height || 144);
     const dt = Math.max(0, Math.min(0.1, Number.isFinite(dtSec) ? dtSec : 0));
     const t = Number.isFinite(timeSec) ? timeSec : 0;
 
@@ -96,436 +106,384 @@
       f.x += Math.sin(t * f.driftFreq + f.phase) * f.driftAmp * dt;
 
       if (f.y > h + f.r) {
-        f.y = -f.r - rand() * 14;
+        f.y = -f.r - rand() * 6;
         f.x = rand() * w;
       }
-      if (f.x < -f.r - 4) {
+      if (f.x < -f.r - 1) {
         f.x = w + f.r;
-      } else if (f.x > w + f.r + 4) {
+      } else if (f.x > w + f.r + 1) {
         f.x = -f.r;
       }
     }
     return flakes;
   }
 
-  function svgEl(doc, tag, attrs) {
-    const el = doc.createElementNS(SVG_NS, tag);
-    if (attrs) {
-      const keys = Object.keys(attrs);
-      for (let i = 0; i < keys.length; i++) {
-        const k = keys[i];
-        el.setAttribute(k, String(attrs[k]));
+  function px(ctx, x, y, w, h, color) {
+    ctx.fillStyle = color;
+    ctx.fillRect(Math.floor(x), Math.floor(y), Math.max(1, Math.floor(w)), Math.max(1, Math.floor(h)));
+  }
+
+  function fillPixelCircle(ctx, cx, cy, r, color) {
+    ctx.fillStyle = color;
+    const ix = Math.floor(cx);
+    const iy = Math.floor(cy);
+    const ir = Math.floor(r);
+    const r2 = ir * ir + ir * 0.4;
+    for (let dy = -ir; dy <= ir; dy++) {
+      const half = Math.floor(Math.sqrt(Math.max(0, r2 - dy * dy)));
+      if (dy * dy <= r2) {
+        ctx.fillRect(ix - half, iy + dy, half * 2 + 1, 1);
       }
     }
-    return el;
   }
 
-  function addPineTree(doc, parent, x, baseY, scale, shade) {
-    const g = svgEl(doc, 'g', {
-      transform: 'translate(' + x + ' ' + baseY + ') scale(' + scale + ')'
-    });
-    // Trunk
-    g.appendChild(svgEl(doc, 'rect', {
-      x: -5,
-      y: -14,
-      width: 10,
-      height: 16,
-      rx: 1,
-      fill: '#5b4332'
-    }));
-    // Three evergreen tiers with soft snowy caps
-    const tiers = [
-      { d: 'M 0 -58 L -34 -12 L 34 -12 Z', cap: 'M 0 -58 L -18 -34 Q -8 -29 0 -33 Q 9 -29 18 -34 Z' },
-      { d: 'M 0 -84 L -28 -36 L 28 -36 Z', cap: 'M 0 -84 L -16 -57 Q -7 -52 0 -56 Q 7 -52 16 -57 Z' },
-      { d: 'M 0 -108 L -20 -62 L 20 -62 Z', cap: 'M 0 -108 L -13 -79 Q -6 -74 0 -78 Q 6 -74 13 -79 Z' }
-    ];
-    for (let i = 0; i < tiers.length; i++) {
-      g.appendChild(svgEl(doc, 'path', { d: tiers[i].d, fill: shade }));
-      g.appendChild(svgEl(doc, 'path', { d: tiers[i].cap, fill: '#f0f7fd', opacity: 0.92 }));
+  function fillPixelEllipse(ctx, cx, cy, rx, ry, color) {
+    ctx.fillStyle = color;
+    const ix = Math.floor(cx);
+    const iy = Math.floor(cy);
+    const irx = Math.max(1, Math.floor(rx));
+    const iry = Math.max(1, Math.floor(ry));
+    for (let dy = -iry; dy <= iry; dy++) {
+      const norm = 1 - (dy * dy) / (iry * iry + 0.25);
+      if (norm <= 0) continue;
+      const half = Math.floor(Math.sqrt(norm) * irx);
+      ctx.fillRect(ix - half, iy + dy, half * 2 + 1, 1);
     }
-    parent.appendChild(g);
   }
 
-  function addSnowman(doc, parent) {
-    // Perched on the right-center foreground snowbank, clear of left icons & taskbar
-    const g = svgEl(doc, 'g', {
-      class: 'rc-christmas-snowman',
-      transform: 'translate(1080 810)'
-    });
-
-    // Ground shadow
-    g.appendChild(svgEl(doc, 'ellipse', {
-      cx: 8,
-      cy: -4,
-      rx: 96,
-      ry: 16,
-      fill: '#9abbd6',
-      opacity: 0.55
-    }));
-
-    // Left twig arm
-    g.appendChild(svgEl(doc, 'path', {
-      d: 'M -52 -152 L -116 -196 M -90 -178 L -102 -208 M -96 -182 L -120 -178',
-      stroke: '#5b3f2b',
-      'stroke-width': 6,
-      'stroke-linecap': 'round',
-      fill: 'none'
-    }));
-
-    // Right twig arm (waving gently upward)
-    g.appendChild(svgEl(doc, 'path', {
-      d: 'M 52 -152 L 118 -204 M 90 -182 L 96 -214 M 98 -188 L 126 -190',
-      stroke: '#5b3f2b',
-      'stroke-width': 6,
-      'stroke-linecap': 'round',
-      fill: 'none'
-    }));
-
-    // Bottom snowball
-    g.appendChild(svgEl(doc, 'circle', {
-      cx: 0,
-      cy: -68,
-      r: 72,
-      fill: 'url(#rc-snowball-grad)',
-      stroke: '#c6dced',
-      'stroke-width': 2
-    }));
-
-    // Middle snowball
-    g.appendChild(svgEl(doc, 'circle', {
-      cx: 0,
-      cy: -162,
-      r: 54,
-      fill: 'url(#rc-snowball-grad)',
-      stroke: '#c6dced',
-      'stroke-width': 2
-    }));
-
-    // Subtle crisp snow highlights on body
-    g.appendChild(svgEl(doc, 'ellipse', {
-      cx: -26,
-      cy: -92,
-      rx: 18,
-      ry: 24,
-      fill: '#ffffff',
-      opacity: 0.65,
-      transform: 'rotate(-18 -26 -92)'
-    }));
-    g.appendChild(svgEl(doc, 'ellipse', {
-      cx: -19,
-      cy: -180,
-      rx: 13,
-      ry: 17,
-      fill: '#ffffff',
-      opacity: 0.65,
-      transform: 'rotate(-18 -19 -180)'
-    }));
-
-    // Coal buttons
-    const buttonYs = [-176, -152, -128];
-    for (let i = 0; i < buttonYs.length; i++) {
-      g.appendChild(svgEl(doc, 'circle', {
-        cx: 0,
-        cy: buttonYs[i],
-        r: 5.2,
-        fill: '#222b36'
-      }));
+  function drawPixelLine(ctx, x0, y0, x1, y1, color) {
+    ctx.fillStyle = color;
+    let ix0 = Math.floor(x0);
+    let iy0 = Math.floor(y0);
+    const ix1 = Math.floor(x1);
+    const iy1 = Math.floor(y1);
+    const dx = Math.abs(ix1 - ix0);
+    const dy = -Math.abs(iy1 - iy0);
+    const sx = ix0 < ix1 ? 1 : -1;
+    const sy = iy0 < iy1 ? 1 : -1;
+    let err = dx + dy;
+    let guard = 0;
+    while (guard++ < 512) {
+      ctx.fillRect(ix0, iy0, 1, 1);
+      if (ix0 === ix1 && iy0 === iy1) break;
+      const e2 = 2 * err;
+      if (e2 >= dy) { err += dy; ix0 += sx; }
+      if (e2 <= dx) { err += dx; iy0 += sy; }
     }
+  }
 
-    // Scarf swaying tail (behind main neck wrap edge)
-    const scarfTail = svgEl(doc, 'g', { class: 'rc-christmas-scarf-tail' });
-    scarfTail.appendChild(svgEl(doc, 'path', {
-      d: 'M 14 -202 L 42 -198 L 58 -124 L 30 -118 Z',
-      fill: '#c82d35',
-      stroke: '#961e24',
-      'stroke-width': 1.5,
-      'stroke-linejoin': 'round'
-    }));
-    scarfTail.appendChild(svgEl(doc, 'path', {
-      d: 'M 20 -174 L 47 -170 L 49 -160 L 22 -164 Z',
-      fill: '#f5f7fa'
-    }));
-    scarfTail.appendChild(svgEl(doc, 'path', {
-      d: 'M 25 -144 L 53 -140 L 55 -130 L 27 -134 Z',
-      fill: '#f5f7fa'
-    }));
+  function drawPixelPine(ctx, cx, baseY, h, bodyColor, darkColor) {
+    const ix = Math.floor(cx);
+    const iy = Math.floor(baseY);
+    const height = Math.max(12, Math.floor(h));
+    const trunkH = Math.max(2, Math.floor(height * 0.16));
+    const trunkW = Math.max(2, Math.floor(height * 0.12));
+    px(ctx, ix - Math.floor(trunkW / 2), iy - trunkH, trunkW, trunkH + 2, '#4c3626');
+
+    const tiers = 3;
+    const foliageTop = iy - height;
+    const foliageH = height - trunkH;
+    for (let t = 0; t < tiers; t++) {
+      const tTop = Math.floor(foliageTop + (t * foliageH) * 0.28);
+      const tBot = Math.floor(foliageTop + ((t + 1) * foliageH) * 0.36 + foliageH * 0.16);
+      const maxHalf = Math.max(3, Math.floor((0.26 + t * 0.12) * height));
+      const span = Math.max(2, tBot - tTop);
+      for (let row = 0; row <= span; row++) {
+        const y = tTop + row;
+        const frac = row / span;
+        const half = Math.max(1, Math.round(frac * maxHalf));
+        px(ctx, ix - half, y, half * 2 + 1, 1, bodyColor);
+        // Right-side shadow
+        if (half >= 2) {
+          px(ctx, ix + Math.floor(half * 0.35), y, Math.ceil(half * 0.65) + 1, 1, darkColor);
+        }
+        // Snow-dusted pixel cap near top of each tier
+        if (row <= Math.max(1, Math.floor(span * 0.32))) {
+          const capW = Math.max(1, half * 2 - 1);
+          px(ctx, ix - Math.floor(capW / 2), y, capW, 1, '#eff7fe');
+        } else if (row === Math.floor(span * 0.32) + 1) {
+          // Scattered snow drips
+          for (let dx = -half + 1; dx < half; dx += 2) {
+            px(ctx, ix + dx, y, 1, 1, '#d7eaf8');
+          }
+        }
+      }
+    }
+  }
+
+  function drawShadedSnowball(ctx, cx, cy, r) {
+    const ix = Math.floor(cx);
+    const iy = Math.floor(cy);
+    const ir = Math.floor(r);
+    // Subtle dark-ice outline
+    fillPixelCircle(ctx, ix, iy, ir + 1, '#8fb2ce');
+    // Shadow base
+    fillPixelCircle(ctx, ix, iy, ir, '#c2daec');
+    // Crisp white lit side shifted up-left
+    fillPixelCircle(ctx, ix - Math.max(1, Math.round(ir * 0.14)), iy - Math.max(1, Math.round(ir * 0.14)), Math.max(1, ir - 1), '#ffffff');
+    // Soft highlight glint on upper-left
+    if (ir >= 5) {
+      px(ctx, ix - Math.floor(ir * 0.5), iy - Math.floor(ir * 0.5), 2, 2, '#ffffff');
+      px(ctx, ix - Math.floor(ir * 0.5) - 1, iy - Math.floor(ir * 0.35), 1, 2, '#f7fbff');
+    }
+  }
+
+  function drawPixelSnowman(ctx, baseX, baseY, unitScale) {
+    const s = Math.max(1, unitScale);
+    const rBot = Math.max(7, Math.round(13 * s));
+    const rMid = Math.max(5, Math.round(9.5 * s));
+    const rHead = Math.max(4, Math.round(7 * s));
+
+    const botCy = Math.floor(baseY - rBot + 1);
+    const midCy = Math.floor(botCy - rBot - rMid + Math.max(2, Math.round(3.5 * s)));
+    const headCy = Math.floor(midCy - rMid - rHead + Math.max(1, Math.round(2.5 * s)));
+    const cx = Math.floor(baseX);
+
+    // Elliptical pixel shadow on foreground snowbank
+    fillPixelEllipse(ctx, cx + 1, baseY + 1, rBot + 4, Math.max(2, Math.round(2.5 * s)), '#a4c4de');
+
+    // Twig arms (behind middle snowball edges)
+    const armY = midCy - 1;
+    const armLen = Math.round(10 * s);
+    drawPixelLine(ctx, cx - rMid, armY, cx - rMid - armLen, armY - Math.round(6 * s), '#5a3c27');
+    drawPixelLine(ctx, cx - rMid, armY + 1, cx - rMid - armLen, armY - Math.round(6 * s) + 1, '#442c1c');
+    drawPixelLine(ctx, cx - rMid - Math.round(armLen * 0.65), armY - Math.round(4 * s), cx - rMid - Math.round(armLen * 0.8), armY - Math.round(9 * s), '#5a3c27');
+    drawPixelLine(ctx, cx - rMid - Math.round(armLen * 0.72), armY - Math.round(4 * s), cx - rMid - armLen - 2, armY - Math.round(5 * s), '#5a3c27');
+
+    drawPixelLine(ctx, cx + rMid, armY, cx + rMid + armLen, armY - Math.round(7 * s), '#5a3c27');
+    drawPixelLine(ctx, cx + rMid, armY + 1, cx + rMid + armLen, armY - Math.round(7 * s) + 1, '#442c1c');
+    drawPixelLine(ctx, cx + rMid + Math.round(armLen * 0.65), armY - Math.round(5 * s), cx + rMid + Math.round(armLen * 0.72), armY - Math.round(10 * s), '#5a3c27');
+    drawPixelLine(ctx, cx + rMid + Math.round(armLen * 0.75), armY - Math.round(5 * s), cx + rMid + armLen + 2, armY - Math.round(5 * s), '#5a3c27');
+
+    // Three stacked snowballs
+    drawShadedSnowball(ctx, cx, botCy, rBot);
+    drawShadedSnowball(ctx, cx, midCy, rMid);
+
+    // 3 coal buttons on torso
+    const btnSize = s >= 1.2 ? 2 : 1;
+    px(ctx, cx, midCy - Math.round(3 * s), btnSize, btnSize, '#1f2833');
+    px(ctx, cx, midCy, btnSize, btnSize, '#1f2833');
+    px(ctx, cx, midCy + Math.round(3 * s), btnSize, btnSize, '#1f2833');
+
+    // Red-and-white striped scarf
+    const scarfY = headCy + rHead - Math.max(1, Math.round(1.5 * s));
+    const scarfHalf = Math.max(4, rHead);
+    const scarfH = Math.max(2, Math.round(2.5 * s));
+    px(ctx, cx - scarfHalf - 1, scarfY, scarfHalf * 2 + 2, scarfH, '#c42c33');
+    // Outline edge
+    px(ctx, cx - scarfHalf - 1, scarfY + scarfH, scarfHalf * 2 + 2, 1, '#8c1b20');
+    // White stripes along neck wrap
+    for (let sx = -scarfHalf + 1; sx < scarfHalf; sx += 4) {
+      px(ctx, cx + sx, scarfY, 2, scarfH, '#f5f8fc');
+    }
+    // Trailing scarf tail on right side
+    const tailX = cx + Math.max(2, Math.round(2.5 * s));
+    const tailW = Math.max(3, Math.round(3.2 * s));
+    const tailH = Math.max(6, Math.round(9 * s));
+    px(ctx, tailX, scarfY + scarfH, tailW, tailH, '#c42c33');
+    for (let ty = 2; ty < tailH - 1; ty += 4) {
+      px(ctx, tailX, scarfY + scarfH + ty, tailW, Math.min(2, tailH - ty), '#f5f8fc');
+    }
     // Fringe
-    for (let i = 0; i < 4; i++) {
-      const fx = 33 + i * 7;
-      scarfTail.appendChild(svgEl(doc, 'line', {
-        x1: fx,
-        y1: -119 - i * 1.4,
-        x2: fx + 2,
-        y2: -108 - i * 1.4,
-        stroke: '#c82d35',
-        'stroke-width': 3,
-        'stroke-linecap': 'round'
-      }));
+    for (let fx = 0; fx < tailW; fx += 2) {
+      px(ctx, tailX + fx, scarfY + scarfH + tailH, 1, 2, '#961e24');
     }
-    g.appendChild(scarfTail);
-
-    // Scarf neck wrap
-    g.appendChild(svgEl(doc, 'path', {
-      d: 'M -40 -206 Q 0 -190 40 -206 Q 44 -195 36 -188 Q 0 -174 -36 -188 Q -44 -195 -40 -206 Z',
-      fill: '#c82d35',
-      stroke: '#961e24',
-      'stroke-width': 1.5
-    }));
-    g.appendChild(svgEl(doc, 'path', {
-      d: 'M -22 -194 Q -14 -190 -10 -182 L -18 -183 Q -22 -189 -28 -193 Z',
-      fill: '#f5f7fa'
-    }));
-    g.appendChild(svgEl(doc, 'path', {
-      d: 'M 4 -190 Q 12 -191 16 -182 L 8 -181 Q 4 -187 -2 -189 Z',
-      fill: '#f5f7fa'
-    }));
 
     // Head snowball
-    g.appendChild(svgEl(doc, 'circle', {
-      cx: 0,
-      cy: -236,
-      r: 40,
-      fill: 'url(#rc-snowball-grad)',
-      stroke: '#c6dced',
-      'stroke-width': 2
-    }));
+    drawShadedSnowball(ctx, cx, headCy, rHead);
 
-    // Rosy cheeks
-    g.appendChild(svgEl(doc, 'ellipse', {
-      cx: -21,
-      cy: -230,
-      rx: 7,
-      ry: 4.5,
-      fill: '#f09aa2',
-      opacity: 0.65
-    }));
-    g.appendChild(svgEl(doc, 'ellipse', {
-      cx: 21,
-      cy: -230,
-      rx: 7,
-      ry: 4.5,
-      fill: '#f09aa2',
-      opacity: 0.65
-    }));
+    // Coal eyes with white glint
+    const eyeOff = Math.max(2, Math.round(2.5 * s));
+    const eyeY = headCy - Math.max(1, Math.round(1.6 * s));
+    const eyeSize = s >= 1.2 ? 2 : 1;
+    px(ctx, cx - eyeOff, eyeY, eyeSize, eyeSize, '#1c242e');
+    px(ctx, cx + eyeOff - (eyeSize - 1), eyeY, eyeSize, eyeSize, '#1c242e');
+    if (eyeSize >= 2) {
+      px(ctx, cx - eyeOff, eyeY, 1, 1, '#e8f4ff');
+      px(ctx, cx + eyeOff - 1, eyeY, 1, 1, '#e8f4ff');
+    }
 
-    // Coal eyes
-    g.appendChild(svgEl(doc, 'circle', { cx: -14, cy: -246, r: 4.2, fill: '#1d2630' }));
-    g.appendChild(svgEl(doc, 'circle', { cx: 14, cy: -246, r: 4.2, fill: '#1d2630' }));
-    g.appendChild(svgEl(doc, 'circle', { cx: -15.3, cy: -247.4, r: 1.3, fill: '#ffffff' }));
-    g.appendChild(svgEl(doc, 'circle', { cx: 12.7, cy: -247.4, r: 1.3, fill: '#ffffff' }));
+    // Rosy pink cheeks
+    const cheekY = headCy + Math.round(0.4 * s);
+    px(ctx, cx - Math.max(3, Math.round(4.2 * s)), cheekY, 2, 1, '#ee9aa2');
+    px(ctx, cx + Math.max(2, Math.round(2.6 * s)), cheekY, 2, 1, '#ee9aa2');
 
     // Dotted coal smile
-    const smilePts = [
-      [-14, -220],
-      [-7, -214.5],
-      [0, -213],
-      [7, -214.5],
-      [14, -220]
-    ];
-    for (let i = 0; i < smilePts.length; i++) {
-      g.appendChild(svgEl(doc, 'circle', {
-        cx: smilePts[i][0],
-        cy: smilePts[i][1],
-        r: 2.8,
-        fill: '#1d2630'
-      }));
-    }
+    const smileY = headCy + Math.max(2, Math.round(2.6 * s));
+    px(ctx, cx - Math.max(2, Math.round(2.5 * s)), smileY - 1, 1, 1, '#1c242e');
+    px(ctx, cx - 1, smileY, 1, 1, '#1c242e');
+    px(ctx, cx + 1, smileY, 1, 1, '#1c242e');
+    px(ctx, cx + Math.max(2, Math.round(2.5 * s)), smileY - 1, 1, 1, '#1c242e');
 
-    // Carrot nose
-    g.appendChild(svgEl(doc, 'path', {
-      d: 'M -2 -239 L 36 -231 L -2 -228 Q -6 -233 -2 -239 Z',
-      fill: 'url(#rc-carrot-grad)',
-      stroke: '#c95c17',
-      'stroke-width': 1
-    }));
+    // Orange pixel carrot nose pointing right
+    const noseY = headCy;
+    const noseLen = Math.max(4, Math.round(6 * s));
+    px(ctx, cx, noseY, Math.max(2, Math.floor(noseLen * 0.5)), 2, '#f28529');
+    px(ctx, cx + Math.max(2, Math.floor(noseLen * 0.5)), noseY, Math.max(1, Math.floor(noseLen * 0.35)), 1, '#e05b19');
+    px(ctx, cx + noseLen - 1, noseY, 1, 1, '#c94c14');
 
-    // Top hat
-    const hat = svgEl(doc, 'g', { transform: 'rotate(-7 0 -266)' });
-    hat.appendChild(svgEl(doc, 'ellipse', {
-      cx: 0,
-      cy: -268,
-      rx: 44,
-      ry: 8.5,
-      fill: '#232a34'
-    }));
-    hat.appendChild(svgEl(doc, 'rect', {
-      x: -26,
-      y: -316,
-      width: 52,
-      height: 50,
-      rx: 3,
-      fill: '#262f3b',
-      stroke: '#161c24',
-      'stroke-width': 1.5
-    }));
+    // Black pixel top hat with red band & snow cap
+    const brimY = headCy - rHead + 1;
+    const brimHalf = Math.max(5, Math.round(7.5 * s));
+    const hatHalf = Math.max(3, Math.round(4.5 * s));
+    const hatH = Math.max(5, Math.round(8.5 * s));
+    px(ctx, cx - brimHalf, brimY, brimHalf * 2 + 1, 2, '#1c232b');
+    px(ctx, cx - hatHalf, brimY - hatH, hatHalf * 2 + 1, hatH, '#262f3b');
+    px(ctx, cx - hatHalf, brimY - hatH, 1, hatH, '#161c24');
+    px(ctx, cx + hatHalf, brimY - hatH, 1, hatH, '#161c24');
     // Red hatband
-    hat.appendChild(svgEl(doc, 'rect', {
-      x: -26,
-      y: -282,
-      width: 52,
-      height: 11,
-      fill: '#c82d35'
-    }));
-    // Snow cap on hat top & brim
-    hat.appendChild(svgEl(doc, 'path', {
-      d: 'M -27 -314 Q -10 -324 6 -318 Q 18 -324 27 -313 Q 16 -307 0 -309 Q -16 -307 -27 -314 Z',
-      fill: '#f4f9fe'
-    }));
-    hat.appendChild(svgEl(doc, 'path', {
-      d: 'M -36 -268 Q -24 -274 -14 -269 Q -28 -265 -36 -268 Z',
-      fill: '#f4f9fe',
-      opacity: 0.9
-    }));
-    g.appendChild(hat);
+    px(ctx, cx - hatHalf + 1, brimY - 2, hatHalf * 2 - 1, 2, '#c42c33');
+    // Snow dusted on top and brim
+    px(ctx, cx - hatHalf + 1, brimY - hatH - 1, hatHalf * 2 - 1, 1, '#f4f9fe');
+    px(ctx, cx - hatHalf + 2, brimY - hatH - 2, Math.max(2, hatHalf * 2 - 5), 1, '#ffffff');
+    px(ctx, cx - brimHalf + 1, brimY - 1, Math.max(2, Math.round(2.5 * s)), 1, '#eff7fe');
 
-    // Extra snow puff nestled around base
-    g.appendChild(svgEl(doc, 'path', {
-      d: 'M -86 -2 Q -48 -18 -14 -4 Q 24 -18 68 -2 Q 82 4 74 10 L -78 10 Q -92 4 -86 -2 Z',
-      fill: '#f7fbff'
-    }));
-
-    parent.appendChild(g);
+    // Snow puff nestled around base
+    fillPixelEllipse(ctx, cx - Math.floor(rBot * 0.7), baseY + 1, Math.max(3, Math.round(4 * s)), 2, '#f7fbff');
+    fillPixelEllipse(ctx, cx + Math.floor(rBot * 0.65), baseY + 1, Math.max(3, Math.round(4 * s)), 2, '#f7fbff');
   }
 
-  function buildSceneSvg(doc) {
-    const svg = svgEl(doc, 'svg', {
-      class: 'rc-christmas-scene',
-      viewBox: '0 0 1440 900',
-      preserveAspectRatio: 'xMidYMax slice',
-      'aria-hidden': 'true'
-    });
+  function farHillY(x, pw, ph) {
+    const t = x / Math.max(1, pw);
+    return Math.round(ph * (0.69 - 0.045 * Math.sin(t * Math.PI * 2.1 + 0.4) - 0.025 * Math.cos(t * Math.PI * 4.3)));
+  }
 
-    const defs = svgEl(doc, 'defs');
+  function midHillY(x, pw, ph) {
+    const t = x / Math.max(1, pw);
+    return Math.round(ph * (0.76 - 0.04 * Math.cos(t * Math.PI * 1.9 + 0.8) + 0.02 * Math.sin(t * Math.PI * 3.7)));
+  }
 
-    // Snowball shading gradient
-    const sbGrad = svgEl(doc, 'radialGradient', {
-      id: 'rc-snowball-grad',
-      cx: '34%',
-      cy: '28%',
-      r: '72%'
-    });
-    sbGrad.appendChild(svgEl(doc, 'stop', { offset: '0%', 'stop-color': '#ffffff' }));
-    sbGrad.appendChild(svgEl(doc, 'stop', { offset: '62%', 'stop-color': '#ebf4fc' }));
-    sbGrad.appendChild(svgEl(doc, 'stop', { offset: '100%', 'stop-color': '#c7dced' }));
-    defs.appendChild(sbGrad);
+  function foreHillY(x, pw, ph) {
+    const t = x / Math.max(1, pw);
+    return Math.round(ph * (0.835 + 0.022 * Math.sin(t * Math.PI * 2.4 - 0.5) - 0.015 * Math.cos(t * Math.PI * 4.0)));
+  }
 
-    // Carrot nose gradient
-    const carrotGrad = svgEl(doc, 'linearGradient', {
-      id: 'rc-carrot-grad',
-      x1: '0%',
-      y1: '0%',
-      x2: '100%',
-      y2: '0%'
-    });
-    carrotGrad.appendChild(svgEl(doc, 'stop', { offset: '0%', 'stop-color': '#f58c2b' }));
-    carrotGrad.appendChild(svgEl(doc, 'stop', { offset: '100%', 'stop-color': '#e05d1c' }));
-    defs.appendChild(carrotGrad);
-
-    // Moon soft glow gradient
-    const moonGlow = svgEl(doc, 'radialGradient', {
-      id: 'rc-moon-glow',
-      cx: '50%',
-      cy: '50%',
-      r: '50%'
-    });
-    moonGlow.appendChild(svgEl(doc, 'stop', { offset: '0%', 'stop-color': '#eef6ff', 'stop-opacity': '0.55' }));
-    moonGlow.appendChild(svgEl(doc, 'stop', { offset: '45%', 'stop-color': '#cfe4fb', 'stop-opacity': '0.2' }));
-    moonGlow.appendChild(svgEl(doc, 'stop', { offset: '100%', 'stop-color': '#cfe4fb', 'stop-opacity': '0' }));
-    defs.appendChild(moonGlow);
-
-    svg.appendChild(defs);
-
-    // Twinkling winter stars
-    const stars = [
-      [110, 82, 2.2, ''],
-      [215, 148, 1.6, 'rc-christmas-star-b'],
-      [320, 68, 2.5, 'rc-christmas-star-c'],
-      [445, 122, 1.7, ''],
-      [560, 74, 2.0, 'rc-christmas-star-b'],
-      [690, 138, 1.8, 'rc-christmas-star-c'],
-      [812, 58, 2.4, ''],
-      [924, 160, 1.5, 'rc-christmas-star-b'],
-      [1018, 92, 2.1, 'rc-christmas-star-c'],
-      [1145, 56, 1.8, ''],
-      [1290, 88, 2.2, 'rc-christmas-star-b'],
-      [1370, 168, 1.6, 'rc-christmas-star-c'],
-      [165, 224, 1.4, 'rc-christmas-star-c'],
-      [615, 212, 1.5, ''],
-      [1220, 214, 1.6, 'rc-christmas-star-b']
-    ];
-    for (let i = 0; i < stars.length; i++) {
-      const s = stars[i];
-      svg.appendChild(svgEl(doc, 'circle', {
-        class: s[3] ? 'rc-christmas-star ' + s[3] : 'rc-christmas-star',
-        cx: s[0],
-        cy: s[1],
-        r: s[2],
-        fill: '#f5fbff'
-      }));
+  function renderPixelScene(ctx, pw, ph) {
+    if (!ctx) return;
+    const w = Math.max(1, Math.floor(pw));
+    const h = Math.max(1, Math.floor(ph));
+    if ('imageSmoothingEnabled' in ctx) {
+      ctx.imageSmoothingEnabled = false;
     }
 
-    // Soft winter moon
-    svg.appendChild(svgEl(doc, 'circle', {
-      cx: 1210,
-      cy: 150,
-      r: 120,
-      fill: 'url(#rc-moon-glow)'
-    }));
-    svg.appendChild(svgEl(doc, 'circle', {
-      cx: 1210,
-      cy: 150,
-      r: 44,
-      fill: '#f4f8fd'
-    }));
-    svg.appendChild(svgEl(doc, 'circle', {
-      cx: 1196,
-      cy: 142,
-      r: 8,
-      fill: '#e3edf8',
-      opacity: 0.75
-    }));
-    svg.appendChild(svgEl(doc, 'circle', {
-      cx: 1226,
-      cy: 164,
-      r: 6,
-      fill: '#e3edf8',
-      opacity: 0.65
-    }));
+    // 1. Dithered banded pixel sky
+    const horizon = Math.ceil(h * 0.76);
+    const bandH = Math.max(1, Math.ceil(horizon / SKY_BANDS.length));
+    for (let i = 0; i < SKY_BANDS.length; i++) {
+      const y0 = i * bandH;
+      if (y0 >= h) break;
+      const fillH = i === SKY_BANDS.length - 1 ? h - y0 : Math.min(bandH, h - y0);
+      px(ctx, 0, y0, w, fillH, SKY_BANDS[i]);
 
-    // Distant snowy hill (#b9d4ea)
-    svg.appendChild(svgEl(doc, 'path', {
-      d: 'M -20 650 Q 240 560 540 620 T 1090 595 T 1460 635 L 1460 920 L -20 920 Z',
-      fill: '#b9d4ea'
-    }));
+      // 2px checkerboard dither seam into the next band
+      if (i < SKY_BANDS.length - 1) {
+        const seamY = y0 + fillH - 2;
+        if (seamY >= 0 && seamY < h) {
+          ctx.fillStyle = SKY_BANDS[i + 1];
+          for (let dx = 0; dx < w; dx += 2) {
+            ctx.fillRect(dx, seamY, 1, 1);
+            if (dx + 1 < w && seamY + 1 < h) {
+              ctx.fillRect(dx + 1, seamY + 1, 1, 1);
+            }
+          }
+        }
+      }
+    }
 
-    // Pine trees on the distant hill
-    addPineTree(doc, svg, 210, 622, 0.78, '#3f6a7d');
-    addPineTree(doc, svg, 262, 628, 0.62, '#4a788b');
-    addPineTree(doc, svg, 470, 628, 0.7, '#3f6a7d');
-    addPineTree(doc, svg, 885, 622, 0.85, '#3b6476');
-    addPineTree(doc, svg, 938, 626, 0.66, '#487587');
-    addPineTree(doc, svg, 1300, 634, 0.82, '#3b6476');
+    // 2. Pixel moon with dithered outer glow & pixel craters
+    const moonX = Math.round(w * 0.84);
+    const moonY = Math.round(h * 0.19);
+    const moonR = Math.max(5, Math.round(Math.min(w, h) * 0.055));
 
-    // Mid snowy hill (#d9ebf8)
-    svg.appendChild(svgEl(doc, 'path', {
-      d: 'M -20 715 Q 320 635 680 705 T 1460 675 L 1460 920 L -20 920 Z',
-      fill: '#d9ebf8'
-    }));
+    // Dithered outer glow ring
+    const glowR = moonR + Math.max(4, Math.round(moonR * 0.65));
+    ctx.fillStyle = '#c5dff6';
+    const g2 = glowR * glowR;
+    const m2 = (moonR + 1) * (moonR + 1);
+    for (let dy = -glowR; dy <= glowR; dy++) {
+      for (let dx = -glowR; dx <= glowR; dx++) {
+        const d2 = dx * dx + dy * dy;
+        if (d2 <= g2 && d2 > m2) {
+          if (((dx + dy) & 1) === 0 && (d2 <= (moonR + 3) * (moonR + 3) || ((dx & 1) === 0 && (dy & 1) === 0))) {
+            ctx.fillRect(moonX + dx, moonY + dy, 1, 1);
+          }
+        }
+      }
+    }
 
-    // A couple of slightly closer pines on the mid hill
-    addPineTree(doc, svg, 136, 708, 1.05, '#2f5866');
-    addPineTree(doc, svg, 1368, 702, 1.12, '#2f5866');
+    fillPixelCircle(ctx, moonX, moonY, moonR, '#eef6fd');
+    fillPixelCircle(ctx, moonX - 1, moonY - 1, Math.max(1, moonR - 1), '#ffffff');
+    if (moonR >= 6) {
+      px(ctx, moonX - Math.floor(moonR * 0.35), moonY - Math.floor(moonR * 0.25), 2, 2, '#d8e7f6');
+      px(ctx, moonX + Math.floor(moonR * 0.2), moonY + Math.floor(moonR * 0.25), 2, 1, '#d8e7f6');
+    }
 
-    // Foreground snowbank (#f2f8fd)
-    svg.appendChild(svgEl(doc, 'path', {
-      d: 'M -20 778 Q 290 742 620 788 T 1180 760 Q 1340 748 1460 770 L 1460 920 L -20 920 Z',
-      fill: '#f2f8fd'
-    }));
+    // 3. Far snow hill (#9ec0dc) with crisp highlight ridge
+    for (let x = 0; x < w; x++) {
+      const y = farHillY(x, w, h);
+      px(ctx, x, y, 1, h - y, '#9ec0dc');
+      px(ctx, x, y, 1, 1, '#c3dcef');
+    }
 
-    // Snowman on right-center foreground snowbank
-    addSnowman(doc, svg);
+    // Pixel pine trees on the far hill
+    const farTreeFracs = [0.14, 0.18, 0.33, 0.61, 0.65, 0.9];
+    const farTreeScales = [0.14, 0.11, 0.13, 0.15, 0.12, 0.14];
+    for (let i = 0; i < farTreeFracs.length; i++) {
+      const tx = Math.round(w * farTreeFracs[i]);
+      const ty = farHillY(tx, w, h) + 2;
+      drawPixelPine(ctx, tx, ty, h * farTreeScales[i], '#3e6a7c', '#2c4f5e');
+    }
 
-    return svg;
+    // 4. Mid snow hill (#cbe2f4) with crisp highlight ridge
+    for (let x = 0; x < w; x++) {
+      const y = midHillY(x, w, h);
+      px(ctx, x, y, 1, h - y, '#cbe2f4');
+      px(ctx, x, y, 1, 1, '#e6f2fc');
+    }
+
+    // Closer pixel pine trees on the mid hill
+    const midTreeFracs = [0.08, 0.95];
+    const midTreeScales = [0.19, 0.2];
+    for (let i = 0; i < midTreeFracs.length; i++) {
+      const tx = Math.round(w * midTreeFracs[i]);
+      const ty = midHillY(tx, w, h) + 3;
+      drawPixelPine(ctx, tx, ty, h * midTreeScales[i], '#2d5764', '#1f3f4a');
+    }
+
+    // 5. Foreground snowbank (#eff7fe) with bright top edge
+    for (let x = 0; x < w; x++) {
+      const y = foreHillY(x, w, h);
+      px(ctx, x, y, 1, h - y, '#eff7fe');
+      px(ctx, x, y, 1, 1, '#ffffff');
+    }
+
+    // 6. Pixel snowman perched on right-center foreground snowbank (clear of taskbar & left icons)
+    const snowmanX = Math.round(w * 0.75);
+    const bankY = foreHillY(snowmanX, w, h);
+    const snowmanBaseY = Math.min(h - Math.max(10, Math.round(h * 0.1)), bankY + Math.max(4, Math.round(h * 0.055)));
+    const snowmanScale = Math.max(0.75, Math.min(1.65, h / 145));
+    drawPixelSnowman(ctx, snowmanX, snowmanBaseY, snowmanScale);
+  }
+
+  function buildStars(pw, ph) {
+    // Deterministic star layout across the upper pixel sky
+    const raw = [
+      [0.07, 0.09, 1], [0.15, 0.17, 2], [0.22, 0.07, 1], [0.31, 0.14, 1],
+      [0.39, 0.08, 2], [0.47, 0.16, 1], [0.55, 0.07, 1], [0.63, 0.19, 1],
+      [0.7, 0.1, 2], [0.76, 0.06, 1], [0.92, 0.11, 1], [0.95, 0.25, 1],
+      [0.11, 0.27, 1], [0.43, 0.25, 1], [0.59, 0.28, 1], [0.27, 0.23, 1],
+      [0.86, 0.34, 1], [0.04, 0.19, 1]
+    ];
+    const stars = [];
+    for (let i = 0; i < raw.length; i++) {
+      stars.push({
+        x: Math.floor(raw[i][0] * pw),
+        y: Math.floor(raw[i][1] * ph),
+        size: raw[i][2],
+        phase: i * 1.17
+      });
+    }
+    return stars;
   }
 
   function createController(opts) {
@@ -538,11 +496,14 @@
 
     let mounted = false;
     let container = null;
-    let canvas = null;
-    let ctx = null;
+    let sceneCanvas = null;
+    let sceneCtx = null;
+    let snowCanvas = null;
+    let snowCtx = null;
     let flakes = [];
-    let width = 0;
-    let height = 0;
+    let stars = [];
+    let pw = 0;
+    let ph = 0;
     let rafId = null;
     let lastFrameMs = 0;
     let elapsedSec = 0;
@@ -558,43 +519,81 @@
       }
     }
 
-    function sizeCanvas() {
-      if (!canvas || !win) return;
-      width = Math.max(1, win.innerWidth || 1280);
-      height = Math.max(1, win.innerHeight || 720);
-      const dpr = Math.min(2, Math.max(1, win.devicePixelRatio || 1));
-      canvas.width = Math.round(width * dpr);
-      canvas.height = Math.round(height * dpr);
-      ctx = typeof canvas.getContext === 'function' ? canvas.getContext('2d') : null;
-      if (ctx && typeof ctx.setTransform === 'function') {
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    function sizeCanvases() {
+      if (!sceneCanvas || !snowCanvas || !win) return;
+      const vw = Math.max(1, win.innerWidth || 1280);
+      const vh = Math.max(1, win.innerHeight || 720);
+      const pixelScale = vw <= 640 ? 4 : 5;
+      pw = Math.max(160, Math.round(vw / pixelScale));
+      ph = Math.max(100, Math.round(vh / pixelScale));
+
+      sceneCanvas.width = pw;
+      sceneCanvas.height = ph;
+      sceneCtx = typeof sceneCanvas.getContext === 'function' ? sceneCanvas.getContext('2d') : null;
+      if (sceneCtx && 'imageSmoothingEnabled' in sceneCtx) {
+        sceneCtx.imageSmoothingEnabled = false;
       }
-      const targetCount = Math.max(70, Math.min(140, Math.round(width / 12)));
+      renderPixelScene(sceneCtx, pw, ph);
+
+      snowCanvas.width = pw;
+      snowCanvas.height = ph;
+      snowCtx = typeof snowCanvas.getContext === 'function' ? snowCanvas.getContext('2d') : null;
+      if (snowCtx && 'imageSmoothingEnabled' in snowCtx) {
+        snowCtx.imageSmoothingEnabled = false;
+      }
+
+      stars = buildStars(pw, ph);
+      const targetCount = Math.max(60, Math.min(130, Math.round(pw * 0.42)));
       if (flakes.length === 0) {
         for (let i = 0; i < targetCount; i++) {
-          flakes.push(createFlake(width, height, true));
+          flakes.push(createFlake(pw, ph, true));
         }
       } else if (flakes.length < targetCount) {
         while (flakes.length < targetCount) {
-          flakes.push(createFlake(width, height, true));
+          flakes.push(createFlake(pw, ph, true));
         }
       } else if (flakes.length > targetCount) {
         flakes.length = targetCount;
       }
     }
 
-    function drawFlakes() {
-      if (!ctx) return;
-      ctx.clearRect(0, 0, width, height);
+    function drawOverlay(timeSec) {
+      if (!snowCtx) return;
+      snowCtx.clearRect(0, 0, pw, ph);
+
+      // Twinkling pixel stars
+      const reduced = prefersReducedMotion();
+      for (let i = 0; i < stars.length; i++) {
+        const s = stars[i];
+        const pulse = reduced ? 0.85 : 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(timeSec * 2.1 + s.phase));
+        snowCtx.globalAlpha = pulse;
+        snowCtx.fillStyle = '#f5fbff';
+        if (s.size >= 2 && pulse > 0.72) {
+          snowCtx.fillRect(s.x, s.y - 1, 1, 3);
+          snowCtx.fillRect(s.x - 1, s.y, 3, 1);
+        } else {
+          snowCtx.fillRect(s.x, s.y, 1, 1);
+        }
+      }
+
+      // Crisp pixelated falling snowflakes
       for (let i = 0; i < flakes.length; i++) {
         const f = flakes[i];
-        ctx.globalAlpha = f.opacity;
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-        ctx.fill();
+        const fx = Math.floor(f.x);
+        const fy = Math.floor(f.y);
+        snowCtx.globalAlpha = f.opacity;
+        snowCtx.fillStyle = '#ffffff';
+        if (f.r >= 3) {
+          // 3x3 pixel plus (+)
+          snowCtx.fillRect(fx, fy - 1, 1, 3);
+          snowCtx.fillRect(fx - 1, fy, 3, 1);
+        } else if (f.r === 2) {
+          snowCtx.fillRect(fx, fy, 2, 2);
+        } else {
+          snowCtx.fillRect(fx, fy, 1, 1);
+        }
       }
-      ctx.globalAlpha = 1;
+      snowCtx.globalAlpha = 1;
     }
 
     function stopLoop() {
@@ -616,8 +615,8 @@
       const dtSec = Math.min(0.05, Math.max(0, (nowMs - lastFrameMs) / 1000));
       lastFrameMs = nowMs;
       elapsedSec += dtSec;
-      stepFlakes(flakes, width, height, dtSec, elapsedSec);
-      drawFlakes();
+      stepFlakes(flakes, pw, ph, dtSec, elapsedSec);
+      drawOverlay(elapsedSec);
       if (win && typeof win.requestAnimationFrame === 'function') {
         rafId = win.requestAnimationFrame(frame);
       }
@@ -627,7 +626,7 @@
       if (!mounted || rafId !== null) return;
       if (doc && doc.hidden) return;
       if (prefersReducedMotion()) {
-        drawFlakes();
+        drawOverlay(elapsedSec);
         return;
       }
       if (win && typeof win.requestAnimationFrame === 'function') {
@@ -637,8 +636,8 @@
 
     function handleResize() {
       if (!mounted) return;
-      sizeCanvas();
-      drawFlakes();
+      sizeCanvases();
+      drawOverlay(elapsedSec);
     }
 
     function handleVisibilityChange() {
@@ -662,12 +661,13 @@
         container.className = 'rc-christmas-bg';
         container.setAttribute('aria-hidden', 'true');
 
-        const svg = buildSceneSvg(doc);
-        container.appendChild(svg);
+        sceneCanvas = doc.createElement('canvas');
+        sceneCanvas.className = 'rc-christmas-scene';
+        container.appendChild(sceneCanvas);
 
-        canvas = doc.createElement('canvas');
-        canvas.className = 'rc-christmas-snow';
-        container.appendChild(canvas);
+        snowCanvas = doc.createElement('canvas');
+        snowCanvas.className = 'rc-christmas-snow';
+        container.appendChild(snowCanvas);
 
         if (typeof doc.body.insertBefore === 'function' && doc.body.firstChild) {
           doc.body.insertBefore(container, doc.body.firstChild);
@@ -683,8 +683,8 @@
       mounted = true;
       flakes = [];
       elapsedSec = 0;
-      sizeCanvas();
-      drawFlakes();
+      sizeCanvases();
+      drawOverlay(elapsedSec);
 
       if (win && typeof win.addEventListener === 'function') {
         win.addEventListener('resize', handleResize);
@@ -718,9 +718,12 @@
         container.parentNode.removeChild(container);
       }
       container = null;
-      canvas = null;
-      ctx = null;
+      sceneCanvas = null;
+      sceneCtx = null;
+      snowCanvas = null;
+      snowCtx = null;
       flakes = [];
+      stars = [];
 
       if (doc && doc.body && doc.body.classList && typeof doc.body.classList.remove === 'function') {
         doc.body.classList.remove(BODY_CLASS);
@@ -788,7 +791,7 @@
     msUntilNextMidnight: msUntilNextMidnight,
     createFlake: createFlake,
     stepFlakes: stepFlakes,
-    buildSceneSvg: buildSceneSvg,
+    renderPixelScene: renderPixelScene,
     createController: createController
   };
 });

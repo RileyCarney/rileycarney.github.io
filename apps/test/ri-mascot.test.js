@@ -345,3 +345,26 @@ test('Ri dogs: sprites match dimensions/palette, follow Ri, interact, and bark w
     assert.equal(playState.play, null, `play session (r=${rVal}) should finish cleanly`);
   }
 });
+
+test('Ri present-giving cooldown is much shorter on 12/25 than other dates', () => {
+  require('../system/mascot/ri-director.js');
+  const dir = globalThis.RCRiDirector;
+  assert.ok(dir && typeof dir.getPresentCooldown === 'function', 'getPresentCooldown should be exported');
+
+  const xmas = new Date(2026, 11, 25, 10, 0, 0);
+  const nonXmasDates = [
+    new Date(2026, 11, 24, 23, 59, 0),
+    new Date(2026, 11, 26, 0, 0, 1),
+    new Date(2026, 6, 4, 12, 0, 0)
+  ];
+
+  for (const r of [0, 0.5, 0.999]) {
+    const rng = () => r;
+    assert.ok(dir.getPresentCooldown(xmas, rng, true) <= 60, 'initial 12/25 cooldown should be <= 60s');
+    assert.ok(dir.getPresentCooldown(xmas, rng, false) <= 60, 'repeat 12/25 cooldown should be <= 60s');
+    for (const d of nonXmasDates) {
+      assert.ok(dir.getPresentCooldown(d, rng, true) >= 180, 'initial non-12/25 cooldown should be >= 180s');
+      assert.ok(dir.getPresentCooldown(d, rng, false) >= 180, 'repeat non-12/25 cooldown should be >= 180s');
+    }
+  }
+});
