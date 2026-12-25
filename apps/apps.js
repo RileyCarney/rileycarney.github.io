@@ -1675,7 +1675,7 @@
     try {
       if (window.RCSession && typeof window.RCSession.getCurrentUser === 'function') {
         const u = window.RCSession.getCurrentUser();
-        if (u && u.id) return String(u.id);
+        if (u && (u.userId || u.id)) return String(u.userId || u.id);
       }
     } catch (_err) { /* ignore */ }
     return 'guest';
@@ -1730,6 +1730,7 @@
     if (!force && (now - achLastEvalAt) < 5000) return [];
     achLastEvalAt = now;
     const profileId = getAchievementProfileId();
+    if (profileId === 'guest') return [];
     const prev = ach.loadState(profileId);
     const ctx = buildAchievementContext(Object.assign({ now: now, profileId: profileId, appUsedNow: Boolean(appUsedNow) }, extra || {}));
     const res = ach.evaluate(appStats, prev, ctx);
@@ -1778,6 +1779,7 @@
     const event = typeof data.event === 'string' ? data.event.trim() : '';
     if (!ach.isAllowedEvent(app, event)) return;
     const profileId = getAchievementProfileId();
+    if (profileId === 'guest') return;
     const prev = ach.loadState(profileId);
     const ctx = buildAchievementContext({ profileId: profileId, appUsedNow: true });
     const res = ach.applyEvent(prev, app, event, data.value, ctx);
