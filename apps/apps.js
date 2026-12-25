@@ -1016,6 +1016,9 @@
 
       applyAppCustomTitles(probed);
       state.apps = probed;
+      if (!hasSavedHiddenApps) {
+        applyDefaultHiddenApps(state.apps);
+      }
       state.discoverySources = activeSources;
       state.lastScanDate = new Date();
 
@@ -2127,8 +2130,35 @@
 
   const HIDDEN_APPS_STORAGE_KEY = 'carnsi_hidden_apps_v1';
   const hiddenAppsSet = new Set();
+  let hasSavedHiddenApps = false;
 
   const PROTECTED_SYSTEM_SLUGS = new Set(['shell', 'manager', 'app-manager', 'statistics', 'files', 'mobile']);
+  const DEFAULT_UNHIDDEN_APP_SLUGS = new Set([
+    'apps',
+    'manager',
+    'app-manager',
+    'shell',
+    'statistics',
+    'files',
+    'mobile',
+    'messaging',
+    'calendar'
+  ]);
+
+  function isDefaultUnhiddenApp(slug) {
+    return typeof slug === 'string' && DEFAULT_UNHIDDEN_APP_SLUGS.has(slug.trim().toLowerCase());
+  }
+
+  function applyDefaultHiddenApps(apps) {
+    const sourceList = Array.isArray(apps) && apps.length > 0 ? apps : OFFLINE_FALLBACK_APPS;
+    sourceList.forEach(function (app) {
+      if (!app || !app.slug) return;
+      if (isInstalledApp(app)) return;
+      if (!isProtectedSystemApp(app.slug) && !isDefaultUnhiddenApp(app.slug)) {
+        hiddenAppsSet.add(app.slug);
+      }
+    });
+  }
 
   const SYSTEM_MANAGEMENT_APPS = [
     { slug: 'files', title: 'Files', tags: ['Management'], iconId: 'desktop-icon-files', isSystemApp: true },
@@ -2169,22 +2199,29 @@
 
   function loadHiddenApps() {
     hiddenAppsSet.clear();
+    hasSavedHiddenApps = false;
     try {
       const raw = localStorage.getItem(HIDDEN_APPS_STORAGE_KEY);
-      if (!raw) return;
-      const parsed = JSON.parse(raw);
-      if (!Array.isArray(parsed)) return;
-      parsed.forEach(function (slug) {
-        if (typeof slug === 'string' && slug.trim() && !isProtectedSystemApp(slug)) {
-          hiddenAppsSet.add(slug.trim());
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          hasSavedHiddenApps = true;
+          parsed.forEach(function (slug) {
+            if (typeof slug === 'string' && slug.trim() && !isProtectedSystemApp(slug)) {
+              hiddenAppsSet.add(slug.trim());
+            }
+          });
+          return;
         }
-      });
+      }
     } catch (_err) {
       // Ignore malformed/blocked localStorage
     }
+    applyDefaultHiddenApps(state.apps);
   }
 
   function saveHiddenApps() {
+    hasSavedHiddenApps = true;
     try {
       localStorage.setItem(HIDDEN_APPS_STORAGE_KEY, JSON.stringify(Array.from(hiddenAppsSet)));
     } catch (_err) {
@@ -16629,6 +16666,7 @@
       Object.keys(activityDb).forEach(function (k) { delete activityDb[k]; });
       state.appUses = Object.create(null);
       hiddenAppsSet.clear();
+      hasSavedHiddenApps = false;
       hiddenDesktopIconsSet.clear();
     }
 
@@ -16688,6 +16726,7 @@
           unmountApp();
         }
         closeMobileAppManagerOverlay();
+        applyDefaultHiddenApps(state.apps);
         renderTable();
         renderDesktopAppIcons();
         renderLeftAppsLauncher();
