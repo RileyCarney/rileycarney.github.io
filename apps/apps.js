@@ -31,7 +31,7 @@
     'paint': 'Paint',
     'pinball': 'Pinball',
     'har-analyzer': '.har Analyzer',
-    'rc-travel': 'Travel Planner',
+    'rc-travel': 'Travel',
     'rc-typing': 'Typist (WPM)',
     'solitaire': 'Solitaire',
     'to-do-list': 'To do'
@@ -10755,13 +10755,8 @@
       barFill.style.width = pct + '%';
       barTrack.appendChild(barFill);
 
-      const sub = document.createElement('div');
-      sub.className = 'ach-subtitle';
-      sub.textContent = 'Achievements for: ' + profileId;
-
       header.appendChild(titleRow);
       header.appendChild(barTrack);
-      header.appendChild(sub);
       achPanel.appendChild(header);
 
       const sections = ['general'].concat(ach.APP_SLUGS);

@@ -1,7 +1,7 @@
 /* ==========================================================================
    apps/system/achievements/achievements.js
    Tiered, action, and random/hidden achievements for carn.si/apps.
-   Grouped under "12-2026". All thresholds are tuned to be earnable in <= 30 min.
+   Grouped under "Achievements". All thresholds are tuned to be earnable in <= 30 min.
    Persisted per profile via localStorage (shimmed by RCSecureStore when signed in),
    with explicit profile-id keying so Clear Statistics never touches achievements.
    Zero external dependencies. CSP-safe. Works in browser and Node tests.
@@ -18,7 +18,7 @@
 }(typeof window !== 'undefined' ? window : globalThis, function () {
   'use strict';
 
-  const GROUP = '12-2026';
+  const GROUP = 'Achievements';
   const STORAGE_PREFIX = 'carnsi_achievements_v1';
 
   const TIERS = ['beginner', 'intermediate', 'advanced'];
@@ -66,7 +66,9 @@
     'general-design': 'General Design',
     'har-analyzer': 'HAR Analyzer',
     'amazon-returns': 'Amazon Returns',
-    'rc-travel': 'RC Travel'
+    'rc-travel': 'Travel',
+    shell: 'Shell',
+    marketplace: 'Marketplace'
   };
 
   const APP_SLUGS = Object.keys(APP_TITLES);
