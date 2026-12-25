@@ -609,15 +609,6 @@
         pLabel.htmlFor = pInput.id;
         pField.appendChild(pLabel);
         pField.appendChild(pInput);
-
-        const strengthRow = el('div', 'rc-auth-strength');
-        const strengthBar = el('div', 'rc-auth-strength-bar');
-        const strengthFill = el('div', 'rc-auth-strength-fill');
-        const strengthText = el('span', null, '—');
-        strengthBar.appendChild(strengthFill);
-        strengthRow.appendChild(strengthBar);
-        strengthRow.appendChild(strengthText);
-        pField.appendChild(strengthRow);
         form.appendChild(pField);
 
         // Confirm password
@@ -646,18 +637,6 @@
         const status = el('div', 'rc-auth-status');
         status.setAttribute('aria-live', 'polite');
         form.appendChild(status);
-
-        pInput.addEventListener('input', function () {
-          if (!pInput.value) {
-            strengthFill.style.width = '0%';
-            strengthText.textContent = '—';
-            return;
-          }
-          const st = root.RCProfiles.passwordStrength(pInput.value);
-          strengthFill.style.width = (st.score * 25) + '%';
-          strengthFill.setAttribute('data-score', String(st.score));
-          strengthText.textContent = st.label;
-        });
 
         const actions = el('div', 'rc-auth-actions');
         const backBtn = el('button', 'retro-btn', '← Back');
