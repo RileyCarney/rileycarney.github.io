@@ -107,6 +107,26 @@
   // Ragdoll drag & toss physics state
   var ragdollState = null; // { mode: 'drag'|'fall', x, y, vx, vy, pointerId, grabOffX, grabOffY, bodyA, bodyV, limbs: [...] }
   var suppressNextHitboxClick = false;
+  var suppressNextBgClickUntil = 0;
+
+  function isMobileViewport() {
+    return Boolean(
+      (root.matchMedia && root.matchMedia('(max-width: 640px)').matches) ||
+      ((root.innerWidth || 1024) <= 640)
+    );
+  }
+
+  function isBlockedByUiForMascot(target, selfHitboxSelector) {
+    if (!target || !target.closest) return false;
+    var notSelf = selfHitboxSelector ? ':not(' + selfHitboxSelector + ')' : '';
+    return Boolean(target.closest(
+      'button' + notSelf + ':not(.mobile-app-tile), a:not(.mobile-app-tile), input, select, textarea, ' +
+      '.retro-win, .retro-win-frame, .desktop-icon, .ri-helper, .ri-nugget-bubble, .ri-memory-bubble, ' +
+      '.cal-popup, .cal-day-popup, .cal-win, .cal-modal, ' +
+      '.mobile-status-bar, .mobile-dock, .mobile-stats-overlay, .mobile-settings-menu, .mobile-page-dots, ' +
+      '.mobile-app-icon, .mobile-app-label, .phone-sim-screen, .retro-taskbar'
+    ));
+  }
 
   // Karaoke session state
   var karaokeSession = null;
@@ -509,12 +529,13 @@
       });
     }
 
-    // Fallback: start dragging Ri even when a transparent desktop wrapper sits above .ri-hitbox
-    // Use capture phase so desktop marquee/selection never triggers underneath Ri.
+    // Fallback: start dragging or tapping Ri even when a transparent desktop/mobile wrapper sits above .ri-hitbox
+    // Use capture phase so desktop marquee/selection or mobile tile containers never block Ri.
     document.addEventListener('pointerdown', function (ev) {
       if (!hitbox || hitbox.hidden || !ev) return;
       if (ev.button !== 0 && ev.pointerType === 'mouse') return;
-      if (ev.target && ev.target.closest && ev.target.closest('button:not(#ri-hitbox), a, input, select, textarea, .retro-win, .retro-win-frame, .desktop-icon, .ri-helper, .ri-nugget-bubble, .ri-memory-bubble, .cal-popup, .cal-day-popup, .cal-win, .cal-modal, #mobile-app-screen, .phone-sim-screen, .mobile-dock, .retro-taskbar')) {
+      if (document.body.classList.contains('rc-auth-screen-open')) return;
+      if (isBlockedByUiForMascot(ev.target, '#ri-hitbox')) {
         return;
       }
       var r = hitbox.getBoundingClientRect();
@@ -523,14 +544,26 @@
         ev.preventDefault();
         ev.stopPropagation();
         if (ev.stopImmediatePropagation) ev.stopImmediatePropagation();
-        startRagdollPointerDown(ev);
+        suppressNextBgClickUntil = Date.now() + 450;
+        startRagdollPointerDown(ev, true);
       }
+    }, true);
+
+    // Block synthetic click on underlying mobile tile/background after tapping or dragging Ri via fallback
+    document.addEventListener('click', function (ev) {
+      if (Date.now() > suppressNextBgClickUntil) return;
+      if (ev.target && ev.target.closest && ev.target.closest('#ri-hitbox, .ri-helper, .ri-memory-bubble, .ri-nugget-bubble')) return;
+      suppressNextBgClickUntil = 0;
+      ev.preventDefault();
+      ev.stopPropagation();
+      if (ev.stopImmediatePropagation) ev.stopImmediatePropagation();
     }, true);
 
     // Block legacy mousedown desktop marquee selection when grabbing Ri
     document.addEventListener('mousedown', function (ev) {
       if (!hitbox || hitbox.hidden || !ev || ev.button !== 0) return;
-      if (ev.target && ev.target.closest && ev.target.closest('button:not(#ri-hitbox), a, input, select, textarea, .retro-win, .retro-win-frame, .desktop-icon, .ri-helper, .ri-nugget-bubble, .ri-memory-bubble, .cal-popup, .cal-day-popup, .cal-win, .cal-modal, #mobile-app-screen, .phone-sim-screen, .mobile-dock, .retro-taskbar')) {
+      if (document.body.classList.contains('rc-auth-screen-open')) return;
+      if (isBlockedByUiForMascot(ev.target, '#ri-hitbox')) {
         return;
       }
       var r = hitbox.getBoundingClientRect();
@@ -595,7 +628,7 @@
     document.addEventListener('contextmenu', function (ev) {
       if (!hitbox || hitbox.hidden || !ev) return;
       if (document.body.classList.contains('rc-auth-screen-open')) return;
-      if (ev.target && ev.target.closest && ev.target.closest('button:not(#ri-hitbox), a, input, select, textarea, .retro-win, .retro-win-frame, .desktop-icon, .ri-helper, .ri-nugget-bubble, .ri-memory-bubble, .cal-popup, .cal-day-popup, .cal-win, .cal-modal, #mobile-app-screen, .phone-sim-screen, .mobile-dock, .retro-taskbar')) {
+      if (isBlockedByUiForMascot(ev.target, '#ri-hitbox')) {
         return;
       }
       var r = hitbox.getBoundingClientRect();
@@ -615,7 +648,7 @@
     document.addEventListener('contextmenu', function (ev) {
       if (!memoryHitbox || memoryHitbox.hidden || !ev) return;
       if (document.body.classList.contains('rc-auth-screen-open')) return;
-      if (ev.target && ev.target.closest && ev.target.closest('button:not(#ri-memory-hitbox), a, input, select, textarea, .retro-win, .retro-win-frame, .desktop-icon, .ri-helper, .ri-nugget-bubble, .ri-memory-bubble, .cal-popup, .cal-day-popup, .cal-win, .cal-modal, #mobile-app-screen, .phone-sim-screen, .mobile-dock, .retro-taskbar')) {
+      if (isBlockedByUiForMascot(ev.target, '#ri-memory-hitbox')) {
         return;
       }
       var mr = memoryHitbox.getBoundingClientRect();
@@ -959,7 +992,7 @@
     };
   }
 
-  function startRagdollPointerDown(ev) {
+  function startRagdollPointerDown(ev, viaFallback) {
     if (ev.button !== 0 && ev.pointerType === 'mouse') return;
     if (!hitbox || hitbox.hidden) return;
     var scale = render ? render.getScale() : 3;
@@ -979,6 +1012,9 @@
       { pointerId: ev.pointerId, clientX: ev.clientX, clientY: ev.clientY },
       { sw: sw, sh: sh }
     );
+    if (viaFallback) {
+      ragdollState.viaFallback = true;
+    }
     if (ragdollState.mode === 'drag') {
       suppressNextHitboxClick = true;
       dismissKaraoke();
@@ -1044,7 +1080,13 @@
     document.body.classList.remove('ri-dragging-mascot');
     if (hitbox) hitbox.classList.remove('is-dragging');
     if (ragdollState.mode === 'pending') {
+      var wasFallback = Boolean(ragdollState.viaFallback);
       ragdollState = null;
+      if (wasFallback && isMobileViewport() && !document.body.classList.contains('rc-auth-screen-open')) {
+        if (root.RCRiHelper && typeof root.RCRiHelper.toggle === 'function') {
+          root.RCRiHelper.toggle(hitbox);
+        }
+      }
       return;
     }
     if (ragdollState.mode === 'drag') {

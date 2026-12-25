@@ -3655,7 +3655,7 @@
       const installed = isInstalledApp(app);
       const needsOverlay = installed || (window.RCProtectedApps && window.RCProtectedApps.isProtectedApp(app.slug));
       const tile = document.createElement(needsOverlay ? 'button' : 'a');
-      tile.className = 'mobile-app-tile' + (installed ? ' phone-sim-tile' : '');
+      tile.className = 'mobile-app-tile' + (needsOverlay ? ' phone-sim-tile' : '');
       tile.setAttribute('role', 'listitem');
       if (needsOverlay) {
         tile.type = 'button';

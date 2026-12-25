@@ -3104,9 +3104,13 @@ button.retro-tag-btn.is-active {
     overflow: hidden;
     gap: var(--mobile-tile-gap, 6px);
     padding: var(--mobile-tile-pad, 4px);
+    background: transparent;
+    border: 0;
+    font: inherit;
     color: var(--d-text);
     text-decoration: none;
     text-align: center;
+    cursor: pointer;
   }
 
   .mobile-app-tile:active .mobile-app-icon {
