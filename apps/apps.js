@@ -16707,7 +16707,63 @@
     const settingsChpwBtn = document.getElementById('settings-change-password-btn');
     const settingsMascotToggle = document.getElementById('settings-mascot-toggle');
     const settingsMemoryToggle = document.getElementById('settings-memory-toggle');
+    const settingsStyleSelect = document.getElementById('settings-style-select');
+    let settingsStylesLoaded = false;
     let lastActiveMascotMode = 'occasional';
+
+    function populateSettingsStyleSelect(catalog) {
+      if (!settingsStyleSelect) return;
+      settingsStyleSelect.textContent = '';
+
+      const builtinGroup = document.createElement('optgroup');
+      builtinGroup.label = 'Built-in';
+      [
+        { key: 'classic', label: '1996 Classic' },
+        { key: 'blueprint', label: 'Architectural Cyan Blueprint' },
+        { key: 'minimalism', label: 'Minimalism' },
+        { key: 'editorial', label: 'Warm Editorial' }
+      ].forEach(function (item) {
+        const opt = document.createElement('option');
+        opt.value = item.key;
+        opt.textContent = item.label;
+        builtinGroup.appendChild(opt);
+      });
+      settingsStyleSelect.appendChild(builtinGroup);
+
+      if (Array.isArray(catalog) && catalog.length > 0) {
+        const webGroup = document.createElement('optgroup');
+        webGroup.label = 'Website Design (SKILL.md)';
+        catalog.forEach(function (entry) {
+          if (!entry || !entry.key || VALID_APP_STYLES.indexOf(entry.key) !== -1) return;
+          const opt = document.createElement('option');
+          opt.value = entry.key;
+          opt.textContent = entry.num + ' — ' + entry.name + (entry.category ? ' (' + entry.category + ')' : '');
+          webGroup.appendChild(opt);
+        });
+        if (webGroup.children.length > 0) {
+          settingsStyleSelect.appendChild(webGroup);
+        }
+      }
+
+      settingsStyleSelect.value = normalizeStyleKey(activeAppStyle);
+    }
+
+    function ensureSettingsStylesLoaded() {
+      if (!settingsStyleSelect) return;
+      if (settingsStylesLoaded) {
+        settingsStyleSelect.value = normalizeStyleKey(activeAppStyle);
+        return;
+      }
+      populateSettingsStyleSelect(websiteDesignCatalog || []);
+      if (typeof loadWebsiteDesignCatalog === 'function') {
+        loadWebsiteDesignCatalog().then(function (catalog) {
+          settingsStylesLoaded = true;
+          populateSettingsStyleSelect(catalog);
+        }).catch(function () {
+          // Keep built-in options if website-design catalog fails to load.
+        });
+      }
+    }
 
     function syncSettingsMascotUI() {
       const dir = window.RCRiDirector;
@@ -16726,6 +16782,7 @@
       if (!settingsPanel) return;
       syncAuthMenuUI();
       syncSettingsMascotUI();
+      ensureSettingsStylesLoaded();
       settingsPanel.hidden = false;
       if (closeSettingsBtn) closeSettingsBtn.focus();
     }
@@ -16766,6 +16823,24 @@
         if (dir && typeof dir.setMemoryVisible === 'function') {
           dir.setMemoryVisible(settingsMemoryToggle.checked);
         }
+      });
+    }
+    if (settingsStyleSelect) {
+      settingsStyleSelect.addEventListener('change', function () {
+        const key = settingsStyleSelect.value;
+        if (!key) return;
+        if (VALID_APP_STYLES.indexOf(key) !== -1 && PALETTE_PRESETS[key]) {
+          applyPalette(PALETTE_PRESETS[key], true, key);
+          return;
+        }
+        const entry = Array.isArray(websiteDesignCatalog)
+          ? websiteDesignCatalog.find(function (item) { return item && item.key === key; })
+          : null;
+        if (!entry) return;
+        customStyles.set(entry.key, entry);
+        saveCustomStyles();
+        renderCustomStyleButtons();
+        applyPalette(entry.palette, true, entry.key);
       });
     }
     window.addEventListener('carnsi:ri-mode-changed', function () {

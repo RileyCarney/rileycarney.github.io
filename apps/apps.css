@@ -1791,6 +1791,17 @@ body.is-window-interacting iframe {
   user-select: none;
 }
 
+.settings-style-select {
+  width: 100%;
+  min-width: 0;
+  padding: 4px 6px;
+  font: inherit;
+  font-size: 12px;
+  background: var(--d-surface);
+  color: var(--d-text);
+  border: 1px solid var(--d-border);
+}
+
 .palette-presets {
   display: flex;
   flex-wrap: wrap;
