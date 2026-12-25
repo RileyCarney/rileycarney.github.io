@@ -9,6 +9,7 @@ const RCVaultCore = require('../system/crypto/vault-core.js');
 const RCProtectedApps = require('../system/auth/protected-apps.js');
 const RCProfiles = require('../system/auth/profiles.js');
 const RCSecureStore = require('../system/auth/secure-storage.js');
+const RCSession = require('../system/auth/session.js');
 const { runInventory } = require('../system/auth/inventory.js');
 
 function createMockRawStorage() {
@@ -497,4 +498,51 @@ test('Legacy PBKDF2 profile unlocks, exports/imports, and auto-upgrades to Argon
   assert.equal(postLogin.profile.kdf, 'Argon2id');
   assert.equal(postLogin.profile.version, 4);
   assert.equal(postLogin.profile.kem, 'ML-KEM-768');
+});
+
+test('Vault v4 password change re-encrypts localStorage records and legacy v2 changePassword upgrades to ML-KEM-768', async () => {
+  // 1. Vault v4 password change via RCSession.changePassword preserves encrypted records across re-login
+  const raw = createMockRawStorage();
+  RCSecureStore.setRawLocalStorage(raw);
+  RCSecureStore.lock();
+  const fastArgon = { m: RCVaultCore.MIN_ARGON2_MEMORY, t: 1, p: 1, v: 19 };
+  const created = await RCProfiles.createProfile('V4ChangeUser', 'old-password-1', {
+    rawStorage: raw,
+    argon2: fastArgon
+  });
+  const handle1 = makeCryptoHandle(created.profile.userId, created.ek, created.dk, created.pwBind, created.v4Context);
+  await RCSecureStore.unlock(handle1, created.profile.userId);
+  RCSecureStore.localStorage.setItem('rc_calendar_events_v1', JSON.stringify([{ id: '1', title: 'Keep me' }]));
+  RCSecureStore.lock();
+
+  await RCSession.login('V4ChangeUser', 'old-password-1', { rawStorage: raw, secureStore: RCSecureStore, autoUpgradeKdf: false });
+  await RCSession.changePassword('old-password-1', 'new-password-2', { rawStorage: raw, secureStore: RCSecureStore, argon2: fastArgon });
+  RCSession.logout();
+
+  await RCSession.login('V4ChangeUser', 'new-password-2', { rawStorage: raw, secureStore: RCSecureStore, autoUpgradeKdf: false });
+  const after = JSON.parse(RCSecureStore.localStorage.getItem('rc_calendar_events_v1'));
+  assert.deepEqual(after, [{ id: '1', title: 'Keep me' }]);
+  RCSession.logout();
+
+  // 2. Legacy v2 (ML-KEM-512) password change generates ML-KEM-768 keys and avoids lockout
+  const legRaw = createMockRawStorage();
+  RCSecureStore.setRawLocalStorage(legRaw);
+  RCSecureStore.lock();
+  await RCProfiles.createProfile('LegacyChpw', 'leg-pass-111', {
+    rawStorage: legRaw,
+    kdf: 'PBKDF2-HMAC-SHA256',
+    iterations: 100000
+  });
+  const updated = await RCProfiles.changePassword('LegacyChpw', 'leg-pass-111', 'leg-pass-222', {
+    rawStorage: legRaw,
+    argon2: fastArgon
+  });
+  assert.equal(updated.version, 4);
+  assert.equal(updated.kem, 'ML-KEM-768');
+  const relogin = await RCProfiles.authenticateProfile('LegacyChpw', 'leg-pass-222', {
+    rawStorage: legRaw,
+    autoUpgradeKdf: false
+  });
+  assert.equal(relogin.profile.kem, 'ML-KEM-768');
+  assert.equal(relogin.ek.length, 1184);
 });

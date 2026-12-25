@@ -22,8 +22,13 @@
 
   function buildView(ctx) {
     const options = ctx || {};
+    const getApps = typeof options.getApps === 'function' ? options.getApps : function () { return []; };
+    const isDefaultUnhiddenApp = typeof options.isDefaultUnhiddenApp === 'function' ? options.isDefaultUnhiddenApp : function () { return false; };
+    const isProtectedSystemApp = typeof options.isProtectedSystemApp === 'function' ? options.isProtectedSystemApp : function () { return false; };
+    const isAppHidden = typeof options.isAppHidden === 'function' ? options.isAppHidden : function () { return false; };
+    const onToggleHidden = typeof options.onToggleHidden === 'function' ? options.onToggleHidden : async function () {};
+    const onUninstallApp = typeof options.onUninstallApp === 'function' ? options.onUninstallApp : async function () {};
     const formatBytes = typeof options.formatBytes === 'function' ? options.formatBytes : defaultFormatBytes;
-    const onUninstallAll = typeof options.onUninstallAll === 'function' ? options.onUninstallAll : async function () {};
 
     let activeTab = 'storage';
     let statusBannerText = '';
@@ -158,9 +163,20 @@
 
       panel.textContent = '';
 
+      const marketplaceInstalled = getApps()
+        .filter(function (app) {
+          if (!app || !app.slug || app.source === 'INSTALLED') return false;
+          if (isProtectedSystemApp(app.slug) || isDefaultUnhiddenApp(app.slug)) return false;
+          return !isAppHidden(app.slug);
+        })
+        .sort(function (a, b) {
+          return String(a.title || a.slug).localeCompare(String(b.title || b.slug));
+        });
+      const totalInstalledCount = summary.appCount + marketplaceInstalled.length;
+
       const statsRow = el('div', 'am-storage-stats');
       [
-        { label: 'Installed Apps', value: String(summary.appCount) },
+        { label: 'Installed Apps', value: String(totalInstalledCount) },
         { label: 'Stored Files', value: String(summary.totalFiles) },
         { label: 'Total Size', value: formatBytes(summary.totalBytes) }
       ].forEach(function (s) {
@@ -171,7 +187,7 @@
       });
       panel.appendChild(statsRow);
 
-      if (summary.items.length === 0) {
+      if (summary.items.length === 0 && marketplaceInstalled.length === 0) {
         panel.appendChild(el('div', 'apps-empty mono', 'No apps installed.'));
       } else {
         const tableWrap = el('div', 'table-scroll am-table-wrap');
@@ -183,7 +199,7 @@
 
         const thead = document.createElement('thead');
         const hr = document.createElement('tr');
-        ['Application', 'Files', 'Size', 'Share'].forEach(function (label) {
+        ['Application', 'Files', 'Size', 'Share', 'Action'].forEach(function (label) {
           hr.appendChild(el('th', null, label));
         });
         thead.appendChild(hr);
@@ -199,8 +215,6 @@
 
             const nameCell = document.createElement('td');
             nameCell.appendChild(el('strong', null, item.name));
-            nameCell.appendChild(document.createTextNode(' '));
-            nameCell.appendChild(el('code', 'am-app-slug mono', item.slug));
             tr.appendChild(nameCell);
 
             tr.appendChild(el('td', 'mono', String(item.fileCount)));
@@ -215,40 +229,74 @@
             shareCell.appendChild(el('span', 'mono am-storage-pct', pct + '%'));
             tr.appendChild(shareCell);
 
+            const actionCell = document.createElement('td');
+            const uninstallBtn = el('button', 'retro-btn retro-btn-sm am-danger-btn', 'Uninstall');
+            uninstallBtn.type = 'button';
+            uninstallBtn.addEventListener('click', async function () {
+              const confirmed = window.confirm(
+                'Uninstall custom app "' + (item.name || item.slug) + '" (' + item.slug + ')?\n' +
+                'This removes its stored files, closes its window, and clears its usage statistics.'
+              );
+              if (!confirmed) return;
+              uninstallBtn.disabled = true;
+              try {
+                await onUninstallApp(item.slug);
+                if (!destroyed) {
+                  setBanner('Uninstalled "' + (item.name || item.slug) + '".', 'info');
+                  renderStorage();
+                }
+              } catch (err) {
+                if (!destroyed) {
+                  setBanner('Uninstall failed: ' + (err && err.message ? err.message : String(err)), 'error');
+                  uninstallBtn.disabled = false;
+                }
+              }
+            });
+            actionCell.appendChild(uninstallBtn);
+            tr.appendChild(actionCell);
+
             tbody.appendChild(tr);
           });
+
+        marketplaceInstalled.forEach(function (app) {
+          const tr = document.createElement('tr');
+
+          const nameCell = document.createElement('td');
+          nameCell.appendChild(el('strong', null, app.title || app.slug));
+          tr.appendChild(nameCell);
+
+          tr.appendChild(el('td', 'mono', '—'));
+          tr.appendChild(el('td', 'mono', '—'));
+          tr.appendChild(el('td', 'mono', 'Built-in'));
+
+          const actionCell = document.createElement('td');
+          const uninstallBtn = el('button', 'retro-btn retro-btn-sm am-danger-btn', 'Uninstall');
+          uninstallBtn.type = 'button';
+          uninstallBtn.addEventListener('click', async function () {
+            uninstallBtn.disabled = true;
+            try {
+              await onToggleHidden(app.slug, true);
+              if (!destroyed) {
+                setBanner('Uninstalled "' + (app.title || app.slug) + '" from your profile.', 'info');
+                renderStorage();
+              }
+            } catch (err) {
+              if (!destroyed) {
+                setBanner('Could not uninstall: ' + (err && err.message ? err.message : String(err)), 'error');
+                uninstallBtn.disabled = false;
+              }
+            }
+          });
+          actionCell.appendChild(uninstallBtn);
+          tr.appendChild(actionCell);
+
+          tbody.appendChild(tr);
+        });
 
         table.appendChild(tbody);
         tableWrap.appendChild(table);
         panel.appendChild(tableWrap);
       }
-
-      const dangerRow = el('div', 'am-storage-actions');
-      const clearAllBtn = el('button', 'retro-btn am-danger-btn', 'Remove All Installed Apps');
-      clearAllBtn.type = 'button';
-      clearAllBtn.disabled = summary.appCount === 0;
-      clearAllBtn.addEventListener('click', async function () {
-        const confirmed = window.confirm(
-          'Remove ALL ' + summary.appCount + ' installed application(s) and their stored files?\n' +
-          'Built-in applications will not be affected.'
-        );
-        if (!confirmed) return;
-        clearAllBtn.disabled = true;
-        try {
-          await onUninstallAll();
-          if (!destroyed) {
-            setBanner('Removed all installed applications.', 'info');
-            renderStorage();
-          }
-        } catch (err) {
-          if (!destroyed) {
-            setBanner('Failed to clear storage: ' + (err && err.message ? err.message : String(err)), 'error');
-            clearAllBtn.disabled = false;
-          }
-        }
-      });
-      dangerRow.appendChild(clearAllBtn);
-      panel.appendChild(dangerRow);
     }
 
     /* ------------------------------------------------------------------------
@@ -312,9 +360,10 @@
         c.appendChild(el('div', 'kpi-value mono', s.value));
         stats.appendChild(c);
       });
-      infoCard.appendChild(stats);
+      const summaryRow = el('div', 'am-profile-summary');
+      summaryRow.appendChild(stats);
 
-      const quickRow = el('div', 'am-profile-row');
+      const quickRow = el('div', 'am-profile-actions-col');
       const chpwBtn = el('button', 'retro-btn retro-btn-sm', 'Change Password');
       chpwBtn.type = 'button';
       chpwBtn.addEventListener('click', function () {
@@ -348,7 +397,8 @@
       quickRow.appendChild(lockBtn);
       quickRow.appendChild(logoutBtn);
       quickRow.appendChild(delBtn);
-      infoCard.appendChild(quickRow);
+      summaryRow.appendChild(quickRow);
+      infoCard.appendChild(summaryRow);
       panel.appendChild(infoCard);
 
       // Export / Recovery File section

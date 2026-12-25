@@ -778,3 +778,24 @@ test('sanitizeHar scrubs _webSocketMessages, camelCase keys, and case-insensitiv
   assert.equal(dump.includes('WSCANARY999'), false);
   assert.equal(dump.includes('INTERNAL-CORP.EXAMPLE.COM'), false);
 });
+
+test('sanitizeHar respects typedTokens:false for _webSocketMessages and skips already-redacted values', () => {
+  const har = wrapHar([
+    Object.assign(makeEntry({
+      request: { method: 'GET', url: 'https://example.com/ws' },
+      response: { status: 101, headers: [], content: { size: 0, mimeType: 'text/plain', text: '' } }
+    }), {
+      _webSocketMessages: [
+        { type: 'send', time: 1, opcode: 1, data: 'secret-ws-payload' },
+        { type: 'receive', time: 2, opcode: 1, data: '[REDACTED]' }
+      ]
+    })
+  ]);
+  const { sanitizedHar, report } = HarSanitize.sanitizeHar(har, {
+    dropResponseBodies: true,
+    typedTokens: false
+  });
+  assert.equal(sanitizedHar.log.entries[0]._webSocketMessages[0].data, '[REDACTED]');
+  assert.equal(sanitizedHar.log.entries[0]._webSocketMessages[1].data, '[REDACTED]');
+  assert.equal(report.countsByCategory.responseBodies, 1);
+});

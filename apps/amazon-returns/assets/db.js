@@ -375,7 +375,8 @@
       if (newId > maxAllocated) maxAllocated = newId;
     }
 
-    metaStore.put({ key: 'lastAllocatedId', value: maxAllocated });
+    const prevRec = await reqToPromise(metaStore.get('lastAllocatedId'));
+    metaStore.put({ key: 'lastAllocatedId', value: Math.max(maxAllocated, (prevRec && prevRec.value) || 0) });
     metaStore.put({ key: 'seeded', value: true });
 
     await txDone(tx);
@@ -473,7 +474,8 @@
       itemsAdded++;
     }
 
-    metaStore.put({ key: 'lastAllocatedId', value: maxAllocated });
+    const prevRec = await reqToPromise(metaStore.get('lastAllocatedId'));
+    metaStore.put({ key: 'lastAllocatedId', value: Math.max(maxAllocated, (prevRec && prevRec.value) || 0) });
     metaStore.put({ key: 'seeded', value: true });
 
     await txDone(tx);

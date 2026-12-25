@@ -997,11 +997,24 @@
     });
 
     trashBtn?.addEventListener('click', () => {
-      const visibleFolders = appState.folders.filter(f => (f.parent_id || null) === activeFolderId);
+      const normalizedQuery = searchQuery.trim().toLowerCase();
+      const isSearching = normalizedQuery.length > 0;
+      const visibleFolders = isSearching
+        ? appState.folders.filter(f =>
+            isFolderInSubtree(f.parent_id || null, activeFolderId) &&
+            String(f.name || '').toLowerCase().includes(normalizedQuery)
+          )
+        : appState.folders.filter(f => (f.parent_id || null) === activeFolderId);
       const selectedVisibleFolders = visibleFolders.filter(f => selectedFolderIds.has(f.id));
-      const completedVisibleTodos = appState.todos.filter(
-        t => (t.folder_id || null) === activeFolderId && t.completed
-      );
+      const completedVisibleTodos = isSearching
+        ? appState.todos.filter(t =>
+            t.completed &&
+            isFolderInSubtree(t.folder_id || null, activeFolderId) &&
+            String(t.text || '').toLowerCase().includes(normalizedQuery)
+          )
+        : appState.todos.filter(
+            t => (t.folder_id || null) === activeFolderId && t.completed
+          );
 
       if (selectedVisibleFolders.length === 0 && completedVisibleTodos.length === 0) {
         setStatusLine('todo-status-line', 'No selected items to delete.');
@@ -1027,7 +1040,16 @@
 
       try {
         // Delete completed todos first so promoted children from deleted folders aren't swept up
-        const res = engine.deleteCompleted({ folder_id: activeFolderId || 'root' });
+        let deletedTodos = 0;
+        if (isSearching) {
+          for (const t of completedVisibleTodos) {
+            engine.deleteTodo(t.id);
+            deletedTodos += 1;
+          }
+        } else {
+          const res = engine.deleteCompleted({ folder_id: activeFolderId || 'root' });
+          deletedTodos = res.deleted_count;
+        }
         let deletedFolders = 0;
         for (const folder of selectedVisibleFolders) {
           engine.deleteFolder(folder.id);
@@ -1039,8 +1061,8 @@
         if (deletedFolders > 0) {
           parts.push(`${deletedFolders} folder${deletedFolders === 1 ? '' : 's'}`);
         }
-        if (res.deleted_count > 0) {
-          parts.push(`${res.deleted_count} item${res.deleted_count === 1 ? '' : 's'}`);
+        if (deletedTodos > 0) {
+          parts.push(`${deletedTodos} item${deletedTodos === 1 ? '' : 's'}`);
         }
         setStatusLine(
           'todo-status-line',

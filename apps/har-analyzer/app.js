@@ -244,6 +244,7 @@
     state.selectedEntryIndex = null;
     state.findingSeverities = new Set();
     state.findingCategories = new Set();
+    if (typeof renderFindings === 'function' && state.har) renderFindings();
 
     $('filter-search').value = '';
     $('filter-method').value = '';
@@ -1045,6 +1046,16 @@
         box.appendChild(el('p', 'muted-text', 'Binary response (' + entry.mimeType + ', ' + HarParse.formatBytes(entry.contentSize) + ') — preview skipped.'));
       } else {
         var respTxt = entry.responseText;
+        if (entry.responseEncoding === 'base64' && isTextLike) {
+          try {
+            var bin = atob(respTxt.replace(/\s+/g, ''));
+            var bytes = new Uint8Array(bin.length);
+            for (var bi = 0; bi < bin.length; bi++) bytes[bi] = bin.charCodeAt(bi);
+            respTxt = new TextDecoder('utf-8').decode(bytes);
+          } catch (_decErr) {
+            // Fall back to raw text if base64 payload is malformed
+          }
+        }
         if (respTxt.length > BODY_PREVIEW_LIMIT) {
           respTxt = respTxt.slice(0, BODY_PREVIEW_LIMIT) + '\n\n... [truncated at 50 KB]';
         }
@@ -1573,6 +1584,7 @@
       });
     });
     dropzone.addEventListener('drop', function (ev) {
+      ev.stopPropagation();
       if (ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files[0]) {
         handleFile(ev.dataTransfer.files[0]);
       }

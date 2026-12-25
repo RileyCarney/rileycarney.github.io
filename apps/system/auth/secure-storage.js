@@ -650,12 +650,17 @@
     };
   }
 
-  async function copyRawIdbToEncrypted(srcName, userId, cryptoHandle) {
+  function yieldToUi() {
+    return new Promise(function (resolve) { setTimeout(resolve, 0); });
+  }
+
+  async function copyRawIdbToEncrypted(srcName, userId, cryptoHandle, onProgress) {
     if (!nativeIdbOpen) return { copied: 0 };
     const srcDb = await new Promise(function (resolve, reject) {
       const req = nativeIdbOpen(srcName);
       req.onsuccess = function () { resolve(req.result); };
       req.onerror = function () { reject(req.error || new Error('Failed to open legacy DB')); };
+      req.onblocked = function () { reject(new Error('Legacy DB "' + srcName + '" is blocked by another connection.')); };
     });
     const storeNames = Array.from(srcDb.objectStoreNames || []);
     if (storeNames.length === 0) {
@@ -692,13 +697,35 @@
     const version = srcDb.version;
     srcDb.close();
 
+    // Encrypt records outside the IDB write transaction, yielding so the UI never freezes.
+    const encryptedSnapshot = [];
+    let lastYield = Date.now();
+    for (const s of snapshot) {
+      const encRecords = [];
+      for (let ri = 0; ri < s.records.length; ri++) {
+        const rec = s.records[ri];
+        encRecords.push({
+          key: rec.key,
+          value: encryptIdbRecord(s.schema.name, rec.value, rec.key, s.keyPaths, cryptoHandle)
+        });
+        if (Date.now() - lastYield >= 16) {
+          if (onProgress) {
+            onProgress('Encrypting ' + srcName + ' (' + (ri + 1) + '/' + s.records.length + ' in ' + s.schema.name + ')...');
+          }
+          await yieldToUi();
+          lastYield = Date.now();
+        }
+      }
+      encryptedSnapshot.push({ schema: s.schema, records: encRecords });
+    }
+
     // Write encrypted records to namespaced DB
     const dstName = namespacedDbName(userId, srcName);
     const dstDb = await new Promise(function (resolve, reject) {
       const req = nativeIdbOpen(dstName, version);
       req.onupgradeneeded = function () {
         const db = req.result;
-        for (const s of snapshot) {
+        for (const s of encryptedSnapshot) {
           if (!db.objectStoreNames.contains(s.schema.name)) {
             const os = db.createObjectStore(s.schema.name, {
               keyPath: s.schema.keyPath || undefined,
@@ -712,22 +739,23 @@
       };
       req.onsuccess = function () { resolve(req.result); };
       req.onerror = function () { reject(req.error); };
+      req.onblocked = function () { reject(new Error('Destination DB "' + dstName + '" is blocked by another connection.')); };
     });
 
     let copied = 0;
     try {
-      for (const s of snapshot) {
+      for (const s of encryptedSnapshot) {
         await new Promise(function (resolve, reject) {
           const tx = dstDb.transaction(s.schema.name, 'readwrite');
           const os = tx.objectStore(s.schema.name);
           for (const rec of s.records) {
-            const enc = encryptIdbRecord(s.schema.name, rec.value, rec.key, s.keyPaths, cryptoHandle);
-            if (rec.key !== undefined) os.put(enc, rec.key);
-            else os.put(enc);
+            if (rec.key !== undefined) os.put(rec.value, rec.key);
+            else os.put(rec.value);
             copied++;
           }
           tx.oncomplete = resolve;
           tx.onerror = function () { reject(tx.error); };
+          tx.onabort = function () { reject(tx.error || new Error('IndexedDB transaction aborted.')); };
         });
       }
     } finally {
@@ -736,11 +764,12 @@
     return { copied: copied };
   }
 
-  async function migrateLegacyData(cryptoHandle, userId) {
+  async function migrateLegacyData(cryptoHandle, userId, onProgress) {
     const legacy = await detectLegacyPlaintext();
     const hasTodoVault = _rawStorage.getItem('rctodo_v1_vault') != null;
     let migratedKeys = 0;
     let migratedDbs = 0;
+    let lastYield = Date.now();
 
     for (let i = 0; i < legacy.keys.length; i++) {
       const k = legacy.keys[i];
@@ -767,12 +796,19 @@
           migratedKeys++;
         }
       }
+      if (Date.now() - lastYield >= 16) {
+        if (onProgress) onProgress('Encrypting localStorage (' + (i + 1) + '/' + legacy.keys.length + ')...');
+        await yieldToUi();
+        lastYield = Date.now();
+      }
     }
 
     for (let i = 0; i < legacy.dbs.length; i++) {
       const dbName = legacy.dbs[i];
+      if (onProgress) onProgress('Encrypting database ' + (i + 1) + '/' + legacy.dbs.length + ' (' + dbName + ')...');
+      await yieldToUi();
       try {
-        await copyRawIdbToEncrypted(dbName, userId, cryptoHandle);
+        await copyRawIdbToEncrypted(dbName, userId, cryptoHandle, onProgress);
         if (nativeIdbDelete) {
           await new Promise(function (resolve) {
             const req = nativeIdbDelete(dbName);

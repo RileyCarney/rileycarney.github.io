@@ -961,18 +961,22 @@
       setZoom(state.zoom * factor);
     }, { passive: false });
 
+    let tapCloseCandidate = null;
+    let pinchOccurred = false;
+
     stage.addEventListener('pointerdown', (e) => {
-      // Tap/click on bare backdrop outside paper closes viewer
-      if (e.target === stage && state.zoom === 1) {
-        closeLightbox();
-        return;
-      }
       stage.setPointerCapture(e.pointerId);
       state.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (state.activePointers.size === 1) {
+        pinchOccurred = false;
+        tapCloseCandidate = (e.target === stage && state.zoom === 1)
+          ? { id: e.pointerId, x: e.clientX, y: e.clientY }
+          : null;
         state.dragStart = { x: e.clientX, y: e.clientY, panX: state.panX, panY: state.panY };
         stage.classList.add('is-dragging');
       } else if (state.activePointers.size === 2) {
+        pinchOccurred = true;
+        tapCloseCandidate = null;
         const pts = Array.from(state.activePointers.values());
         state.pinchStart = { dist: pointerDistance(pts[0], pts[1]), zoom: state.zoom };
         state.dragStart = null;
@@ -994,9 +998,24 @@
     });
 
     const endPointer = (e) => {
+      const wasCandidate = tapCloseCandidate && tapCloseCandidate.id === e.pointerId && !pinchOccurred;
+      const moved = wasCandidate ? Math.hypot(e.clientX - tapCloseCandidate.x, e.clientY - tapCloseCandidate.y) : 999;
+      if (e.type === 'pointerup' && wasCandidate && moved < 8 && state.zoom === 1) {
+        state.activePointers.delete(e.pointerId);
+        tapCloseCandidate = null;
+        state.dragStart = null;
+        stage.classList.remove('is-dragging');
+        closeLightbox();
+        return;
+      }
       state.activePointers.delete(e.pointerId);
       if (state.activePointers.size < 2) state.pinchStart = null;
-      if (state.activePointers.size === 0) {
+      if (state.activePointers.size === 1) {
+        const rem = state.activePointers.values().next().value;
+        state.dragStart = { x: rem.x, y: rem.y, panX: state.panX, panY: state.panY };
+      } else if (state.activePointers.size === 0) {
+        tapCloseCandidate = null;
+        pinchOccurred = false;
         state.dragStart = null;
         stage.classList.remove('is-dragging');
       }

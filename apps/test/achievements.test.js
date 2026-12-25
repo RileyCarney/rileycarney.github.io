@@ -13,11 +13,14 @@ function makeMemStorage() {
 }
 
 // 1. Metadata & <= 30 min thresholds
-assert.strictEqual(Ach.GROUP, '12-2026', 'Group must be 12-2026');
+assert.strictEqual(Ach.GROUP, 'Achievements', 'Group must be Achievements');
 assert.deepStrictEqual(Ach.TIERS, ['beginner', 'intermediate', 'advanced']);
 const maxTime = Math.max(...Ach.THRESHOLDS.timeMs.map(t => t.value));
 assert.ok(maxTime <= 30 * 60 * 1000, 'Max time threshold must be <= 30 minutes');
-assert.ok(Ach.CATALOG.every(c => c.group === '12-2026'), 'All catalog items must belong to 12-2026');
+assert.ok(Ach.CATALOG.every(c => c.group === 'Achievements'), 'All catalog items must belong to Achievements');
+assert.ok(Ach.CATALOG.some(c => c.app === 'shell'), 'Shell achievements must be in catalog');
+assert.ok(Ach.CATALOG.some(c => c.app === 'marketplace'), 'Marketplace achievements must be in catalog');
+assert.strictEqual(Ach.APP_TITLES['rc-travel'], 'Travel', 'rc-travel title must be Travel');
 
 // 2. Tier unlock & no double unlock
 const stats = { calendar: { opens: 6, timeMs: 30 * 60 * 1000, clicks: 30 } };
