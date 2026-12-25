@@ -1545,9 +1545,10 @@
   var ACH_FALLBACK_DIFFS = ['beginner', 'intermediate', 'advanced', 'action', 'hidden'];
 
   function toAchievementVisual(info) {
+    var rawName = String(info.name || info.id);
     return {
       id: String(info.id),
-      name: String(info.name || info.id),
+      name: rawName.split(' · ')[0],
       iconKey: info.hidden ? 'hidden' : (info.kind === 'action' ? 'action' : (info.track || 'action')),
       diffKey: info.hidden ? 'hidden' : (info.tier || (info.kind === 'action' ? 'action' : 'beginner'))
     };
@@ -1757,17 +1758,16 @@
 
     drawAchievementIconCanvas(desktopCtx, shownItem.iconKey, shownItem.diffKey, iconCx, iconCy, iconSize, spinScaleX, glowAlpha);
 
-    // Show cycling random achievement names while spinning, then reveal the real achievement
+    // Show only the achievement name above the held icon
     var revealP = isSpinning ? Math.min(1, as.timer / 0.25) : 1;
     var pal = ACH_COLORS[shownItem.diffKey] || ACH_COLORS.beginner;
     var label = shownItem.name;
-    var header = isSpinning ? 'UNLOCKING...' : 'ACHIEVEMENT UNLOCKED';
     desktopCtx.save();
     desktopCtx.globalAlpha = revealP;
     desktopCtx.font = 'bold 12px ui-monospace, SFMono-Regular, Menlo, monospace';
     var tw = Math.ceil(desktopCtx.measureText(label).width);
-    var bw = Math.max(120, tw + 20);
-    var bh = 36;
+    var bw = Math.max(80, tw + 20);
+    var bh = 26;
     var bx = Math.round(Math.max(8, Math.min((root.innerWidth || 1024) - bw - 8, iconCx - bw / 2)));
     var by = Math.round(Math.max(8, iconCy - iconSize * 0.65 - bh - 10));
     desktopCtx.fillStyle = '#1f1b24';
@@ -1776,12 +1776,9 @@
     desktopCtx.lineWidth = 2;
     desktopCtx.strokeRect(bx, by, bw, bh);
     desktopCtx.textAlign = 'center';
-    desktopCtx.fillStyle = isSpinning ? '#c8c2d6' : '#ffe066';
-    desktopCtx.font = 'bold 10px ui-monospace, SFMono-Regular, Menlo, monospace';
-    desktopCtx.fillText(header, bx + bw / 2, by + 13);
+    desktopCtx.textBaseline = 'middle';
     desktopCtx.fillStyle = '#ffffff';
-    desktopCtx.font = 'bold 12px ui-monospace, SFMono-Regular, Menlo, monospace';
-    desktopCtx.fillText(label, bx + bw / 2, by + 28);
+    desktopCtx.fillText(label, bx + bw / 2, by + bh / 2);
     desktopCtx.restore();
 
     syncHitbox(roamX, roamY + hop, scale, true);
