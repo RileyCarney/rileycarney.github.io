@@ -34,7 +34,6 @@
     const createIcon = typeof options.createIcon === 'function' ? options.createIcon : null;
     const notifyAppsChanged = typeof options.notifyAppsChanged === 'function' ? options.notifyAppsChanged : function () {};
 
-    let activeTab = 'browse';
     let filterText = '';
     let filterMode = 'all'; // 'all' | 'available' | 'installed'
     let currentInspection = null;
@@ -43,46 +42,15 @@
 
     const rootEl = el('div', 'app-manager-view marketplace-view');
 
-    /* -- Tab Bar -- */
-    const tabList = el('div', 'am-tabs');
-    tabList.setAttribute('role', 'tablist');
-    tabList.setAttribute('aria-label', 'Marketplace Sections');
-
-    const tabs = {};
-    const panels = {};
-
-    [
-      { id: 'browse', label: 'Marketplace' },
-      { id: 'install', label: 'Install Custom (.zip / .html)' }
-    ].forEach(function (def) {
-      const btn = el('button', 'am-tab', def.label);
-      btn.type = 'button';
-      btn.setAttribute('role', 'tab');
-      btn.setAttribute('data-mp-tab', def.id);
-      btn.setAttribute('aria-selected', def.id === activeTab ? 'true' : 'false');
-      btn.addEventListener('click', function () {
-        setTab(def.id);
-      });
-      tabs[def.id] = btn;
-      tabList.appendChild(btn);
-
-      const panel = el('div', 'am-panel');
-      panel.setAttribute('role', 'tabpanel');
-      panel.setAttribute('data-mp-panel', def.id);
-      panel.hidden = def.id !== activeTab;
-      panels[def.id] = panel;
-    });
-
     const banner = el('div', 'am-banner');
     banner.hidden = true;
     banner.setAttribute('role', 'status');
     banner.setAttribute('aria-live', 'polite');
 
     const bodyWrap = el('div', 'am-panels');
-    bodyWrap.appendChild(panels.browse);
-    bodyWrap.appendChild(panels.install);
+    const browsePanel = el('div', 'am-panel');
+    bodyWrap.appendChild(browsePanel);
 
-    rootEl.appendChild(tabList);
     rootEl.appendChild(banner);
     rootEl.appendChild(bodyWrap);
 
@@ -98,22 +66,8 @@
       banner.textContent = text;
     }
 
-    function setTab(id) {
-      if (!panels[id]) return;
-      activeTab = id;
-      Object.keys(tabs).forEach(function (k) {
-        const selected = k === id;
-        tabs[k].setAttribute('aria-selected', selected ? 'true' : 'false');
-        tabs[k].classList.toggle('is-active', selected);
-        panels[k].hidden = !selected;
-      });
-      if (id === 'browse') {
-        renderCatalog();
-      }
-    }
-
     /* ------------------------------------------------------------------------
-       Tab 1: Marketplace Catalog
+       Marketplace Catalog
        ------------------------------------------------------------------------ */
 
     const toolbar = el('div', 'mp-toolbar');
@@ -139,16 +93,23 @@
 
     const countLabel = el('span', 'mp-count mono', '');
 
+    const installCustomBtn = el('button', 'retro-btn retro-btn-sm mp-install-custom-btn', 'Install Custom App');
+    installCustomBtn.type = 'button';
+    installCustomBtn.addEventListener('click', function () {
+      openInstallModal();
+    });
+
     toolbar.appendChild(searchInput);
     toolbar.appendChild(filterSelect);
     toolbar.appendChild(countLabel);
+    toolbar.appendChild(installCustomBtn);
 
     const gridEl = el('div', 'mp-grid');
     gridEl.setAttribute('role', 'list');
     gridEl.setAttribute('aria-label', 'Marketplace Applications');
 
-    panels.browse.appendChild(toolbar);
-    panels.browse.appendChild(gridEl);
+    browsePanel.appendChild(toolbar);
+    browsePanel.appendChild(gridEl);
 
     searchInput.addEventListener('input', function () {
       filterText = searchInput.value.trim().toLowerCase();
@@ -325,8 +286,44 @@
     }
 
     /* ------------------------------------------------------------------------
-       Tab 2: Install Custom (.zip / .html)
+       Install Custom App Popup Modal (.zip / .html)
        ------------------------------------------------------------------------ */
+
+    const modalBackdrop = el('div', 'mp-modal-backdrop');
+    modalBackdrop.hidden = true;
+
+    const modalDialog = el('div', 'mp-modal-dialog');
+    modalDialog.setAttribute('role', 'dialog');
+    modalDialog.setAttribute('aria-modal', 'true');
+    modalDialog.setAttribute('aria-label', 'Install Custom App');
+
+    const modalTitlebar = el('div', 'retro-titlebar mp-modal-titlebar');
+    const modalTitleLeft = el('div', 'retro-titlebar-left');
+    modalTitleLeft.appendChild(el('span', 'retro-titlebar-title', 'Install Custom App (.zip / .html)'));
+    const modalCloseBtn = el('button', 'retro-win-btn mp-modal-close', '×');
+    modalCloseBtn.type = 'button';
+    modalCloseBtn.setAttribute('aria-label', 'Close Install Custom App dialog');
+    modalTitlebar.appendChild(modalTitleLeft);
+    modalTitlebar.appendChild(modalCloseBtn);
+
+    const modalBody = el('div', 'mp-modal-body');
+
+    const modalBanner = el('div', 'am-banner');
+    modalBanner.hidden = true;
+    modalBanner.setAttribute('role', 'status');
+    modalBanner.setAttribute('aria-live', 'polite');
+
+    function setModalBanner(text, kind) {
+      if (!text) {
+        modalBanner.hidden = true;
+        modalBanner.textContent = '';
+        modalBanner.className = 'am-banner';
+        return;
+      }
+      modalBanner.hidden = false;
+      modalBanner.className = 'am-banner am-banner-' + (kind || 'info');
+      modalBanner.textContent = text;
+    }
 
     const dropzone = el('div', 'am-dropzone');
     dropzone.setAttribute('tabindex', '0');
@@ -353,7 +350,7 @@
     fileInput.className = 'am-file-input';
     fileInput.hidden = true;
 
-    const chooseBtn = el('button', 'retro-btn', 'Choose File (.zip / .html)...');
+    const chooseBtn = el('button', 'retro-btn', 'Browse (.zip / .html)...');
     chooseBtn.type = 'button';
     chooseBtn.addEventListener('click', function (e) {
       e.stopPropagation();
@@ -372,8 +369,37 @@
     const reportContainer = el('div', 'am-report');
     reportContainer.hidden = true;
 
-    panels.install.appendChild(dropzone);
-    panels.install.appendChild(reportContainer);
+    modalBody.appendChild(modalBanner);
+    modalBody.appendChild(dropzone);
+    modalBody.appendChild(reportContainer);
+    modalDialog.appendChild(modalTitlebar);
+    modalDialog.appendChild(modalBody);
+    modalBackdrop.appendChild(modalDialog);
+    rootEl.appendChild(modalBackdrop);
+
+    function openInstallModal() {
+      setModalBanner('', 'info');
+      modalBackdrop.hidden = false;
+      chooseBtn.focus();
+    }
+
+    function closeInstallModal() {
+      modalBackdrop.hidden = true;
+      setModalBanner('', 'info');
+      clearReport();
+      installCustomBtn.focus();
+    }
+
+    modalCloseBtn.addEventListener('click', closeInstallModal);
+    modalBackdrop.addEventListener('click', function (e) {
+      if (e.target === modalBackdrop) closeInstallModal();
+    });
+    modalDialog.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        closeInstallModal();
+      }
+    });
 
     function clearReport() {
       currentInspection = null;
@@ -499,13 +525,13 @@
         try {
           const rec = await root.AppStore.installFromInspection(currentInspection);
           if (destroyed) return;
-          clearReport();
+          closeInstallModal();
           notifyAppsChanged();
           setBanner('Installed "' + (rec.name || rec.slug) + '" (' + rec.fileCount + ' files, ' + formatBytes(rec.sizeBytes) + ').', 'success');
-          setTab('browse');
+          renderCatalog();
         } catch (err) {
           if (destroyed) return;
-          setBanner('Install failed: ' + (err && err.message ? err.message : String(err)), 'error');
+          setModalBanner('Install failed: ' + (err && err.message ? err.message : String(err)), 'error');
           installBtn.disabled = false;
           cancelBtn.disabled = false;
           installBtn.textContent = report.alreadyInstalled ? 'Replace Installed App' : 'Install App';
@@ -516,7 +542,7 @@
       cancelBtn.type = 'button';
       cancelBtn.addEventListener('click', function () {
         clearReport();
-        setBanner('', 'info');
+        setModalBanner('', 'info');
       });
 
       actions.appendChild(installBtn);
@@ -527,7 +553,7 @@
     async function handleImportFile(file) {
       if (!file || inspecting) return;
       if (!root.AppStore) {
-        setBanner('AppStore module is not loaded.', 'error');
+        setModalBanner('AppStore module is not loaded.', 'error');
         return;
       }
       const fileName = file.name || '';
@@ -535,12 +561,12 @@
       const isHtml = /\.html$/i.test(fileName);
       if (!isZip && !isHtml) {
         clearReport();
-        setBanner('Please select a .zip archive or .html file.', 'error');
+        setModalBanner('Please select a .zip archive or .html file.', 'error');
         return;
       }
 
       inspecting = true;
-      setBanner('Inspecting "' + fileName + '"...', 'info');
+      setModalBanner('Inspecting "' + fileName + '"...', 'info');
       reportContainer.hidden = true;
       reportContainer.textContent = '';
 
@@ -557,12 +583,12 @@
           : await root.AppStore.inspectZip(file, inspectOpts);
         if (destroyed) return;
         currentInspection = report;
-        setBanner('', 'info');
+        setModalBanner('', 'info');
         renderInspectionReport(report, fileName);
       } catch (err) {
         if (destroyed) return;
         currentInspection = null;
-        setBanner(
+        setModalBanner(
           (isHtml ? 'Could not read HTML file: ' : 'Could not read archive: ') +
           (err && err.message ? err.message : String(err)),
           'error'
@@ -613,13 +639,13 @@
     });
 
     // Initial render
-    setTab('browse');
+    renderCatalog();
 
     return {
       el: rootEl,
       refresh: function () {
         if (destroyed) return;
-        if (activeTab === 'browse') renderCatalog();
+        renderCatalog();
       },
       destroy: function () {
         destroyed = true;

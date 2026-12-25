@@ -6209,3 +6209,57 @@ html[data-app-style="custom"] .stats-statusbar {
   gap: 4px;
   margin-top: 2px;
 }
+
+.marketplace-view {
+  position: relative;
+}
+
+.mp-install-custom-btn {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.mp-modal-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.mp-modal-backdrop[hidden] {
+  display: none;
+}
+
+.mp-modal-dialog {
+  display: flex;
+  flex-direction: column;
+  width: min(560px, 100%);
+  max-height: 100%;
+  background: var(--d-surface);
+  border: 2px solid var(--d-text);
+  box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+}
+
+.mp-modal-titlebar {
+  flex: 0 0 auto;
+  cursor: default;
+}
+
+.mp-modal-close {
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+
+.mp-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  overflow-y: auto;
+  min-height: 0;
+}
