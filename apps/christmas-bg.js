@@ -486,6 +486,129 @@
     return stars;
   }
 
+  function nextSantaDelay(rng, isInitial) {
+    const rand = typeof rng === 'function' ? rng : Math.random;
+    return isInitial ? (4 + rand() * 8) : (14 + rand() * 24);
+  }
+
+  function createSantaFlight(pw, ph, rng) {
+    const rand = typeof rng === 'function' ? rng : Math.random;
+    const w = Math.max(1, pw || 256);
+    const h = Math.max(1, ph || 144);
+    const dir = rand() < 0.5 ? 1 : -1;
+    const margin = 34;
+    const startX = dir > 0 ? -margin : w + margin;
+    const endX = dir > 0 ? w + margin : -margin;
+    const duration = 11 + rand() * 5;
+    const baseY = h * (0.24 + rand() * 0.14);
+    const archHeight = h * (0.09 + rand() * 0.08);
+    return {
+      dir: dir,
+      startX: startX,
+      endX: endX,
+      baseY: baseY,
+      archHeight: archHeight,
+      duration: duration,
+      elapsed: 0,
+      x: startX,
+      y: baseY
+    };
+  }
+
+  function stepSantaFlight(flight, dtSec) {
+    if (!flight) return false;
+    flight.elapsed += Math.max(0, Number.isFinite(dtSec) ? dtSec : 0);
+    const p = flight.elapsed / Math.max(0.001, flight.duration);
+    if (p >= 1) return false;
+    flight.x = flight.startX + (flight.endX - flight.startX) * p;
+    flight.y = flight.baseY - Math.sin(p * Math.PI) * flight.archHeight;
+    return true;
+  }
+
+  function drawPixelSanta(ctx, flight, timeSec) {
+    if (!ctx || !flight) return;
+    const cx = Math.floor(flight.x);
+    const cy = Math.floor(flight.y);
+    const d = flight.dir >= 0 ? 1 : -1;
+    const gallop = Math.floor((timeSec || 0) * 6) % 2;
+
+    // Helper draws pixel(s) in local coords oriented so +x is forward flight direction
+    function lpx(lx, ly, lw, lh, color) {
+      const rx = d > 0 ? cx + lx : cx - lx - lw;
+      px(ctx, rx, cy + ly, lw, lh, color);
+    }
+
+    ctx.globalAlpha = 0.92;
+
+    // Trailing subtle stardust pixels behind the sleigh
+    const sparkPhase = Math.floor((timeSec || 0) * 5);
+    const sparks = [
+      [-15, 0, '#fff2b2'],
+      [-19, -2 + (sparkPhase % 2), '#e8f4ff'],
+      [-23, 1 - (sparkPhase % 2), '#f2d98d']
+    ];
+    for (let s = 0; s < sparks.length; s++) {
+      lpx(sparks[s][0], sparks[s][1], 1, 1, sparks[s][2]);
+    }
+
+    // Thin 1px reins connecting sleigh to 3 tiny reindeer
+    lpx(-2, -1, 21, 1, '#9ab2c8');
+
+    // Sleigh runner (gold)
+    lpx(-11, 2, 10, 1, '#d4a24c');
+    lpx(-12, 1, 1, 1, '#d4a24c');
+    lpx(-2, 1, 1, 1, '#d4a24c');
+    // Sleigh runner struts
+    lpx(-9, 1, 1, 1, '#b58438');
+    lpx(-4, 1, 1, 1, '#b58438');
+
+    // Sleigh body (dark red)
+    lpx(-11, 0, 9, 1, '#a8242c');
+    lpx(-11, -2, 2, 2, '#a8242c');
+    lpx(-9, -1, 6, 1, '#8c1b20');
+    lpx(-3, -2, 2, 2, '#a8242c');
+
+    // Toy sack behind Santa
+    lpx(-9, -4, 3, 3, '#7c5638');
+    lpx(-8, -5, 1, 1, '#614128');
+
+    // Tiny Santa (red coat/hat, white beard & pom-pom)
+    lpx(-6, -3, 2, 2, '#d63038');
+    lpx(-6, -5, 2, 2, '#f5d2b8');
+    lpx(-5, -4, 2, 1, '#f5fbff'); // beard
+    lpx(-6, -6, 2, 1, '#d63038'); // hat
+    lpx(-7, -6, 1, 1, '#f5fbff'); // hat pom-pom
+
+    // 3 tiny reindeer pulling ahead
+    const deerOffsets = [4, 11, 18];
+    for (let i = 0; i < deerOffsets.length; i++) {
+      const ox = deerOffsets[i];
+      const bob = ((i + gallop) % 2 === 0) ? 0 : -1;
+      // Body
+      lpx(ox, -1 + bob, 4, 2, '#6b4428');
+      lpx(ox + 1, 0 + bob, 2, 1, '#4f311c');
+      // Neck & head
+      lpx(ox + 3, -3 + bob, 1, 2, '#6b4428');
+      lpx(ox + 4, -3 + bob, 1, 1, '#6b4428');
+      // Tiny antlers
+      lpx(ox + 3, -4 + bob, 1, 1, '#3d2414');
+      // 2-frame galloping legs
+      if ((i + gallop) % 2 === 0) {
+        lpx(ox - 1, 1 + bob, 1, 1, '#4f311c');
+        lpx(ox + 3, 1 + bob, 1, 1, '#4f311c');
+      } else {
+        lpx(ox, 1 + bob, 1, 1, '#4f311c');
+        lpx(ox + 2, 1 + bob, 1, 1, '#4f311c');
+      }
+      // Glowing red Rudolph nose on the lead reindeer
+      if (i === deerOffsets.length - 1) {
+        lpx(ox + 5, -3 + bob, 1, 1, '#ff3b3b');
+      }
+    }
+
+    ctx.globalAlpha = 1;
+  }
+
   function createController(opts) {
     const options = opts || {};
     const win = options.window || (typeof window !== 'undefined' ? window : null);
@@ -502,6 +625,8 @@
     let snowCtx = null;
     let flakes = [];
     let stars = [];
+    let santaFlight = null;
+    let santaCooldown = nextSantaDelay(Math.random, true);
     let pw = 0;
     let ph = 0;
     let rafId = null;
@@ -576,6 +701,11 @@
         }
       }
 
+      // Distant Santa, sleigh & reindeer arching across the sky (behind foreground snow)
+      if (santaFlight) {
+        drawPixelSanta(snowCtx, santaFlight, timeSec);
+      }
+
       // Crisp pixelated falling snowflakes
       for (let i = 0; i < flakes.length; i++) {
         const f = flakes[i];
@@ -616,6 +746,19 @@
       lastFrameMs = nowMs;
       elapsedSec += dtSec;
       stepFlakes(flakes, pw, ph, dtSec, elapsedSec);
+      if (!prefersReducedMotion()) {
+        if (santaFlight) {
+          if (!stepSantaFlight(santaFlight, dtSec)) {
+            santaFlight = null;
+            santaCooldown = nextSantaDelay(Math.random, false);
+          }
+        } else {
+          santaCooldown -= dtSec;
+          if (santaCooldown <= 0) {
+            santaFlight = createSantaFlight(pw, ph);
+          }
+        }
+      }
       drawOverlay(elapsedSec);
       if (win && typeof win.requestAnimationFrame === 'function') {
         rafId = win.requestAnimationFrame(frame);
@@ -682,6 +825,8 @@
 
       mounted = true;
       flakes = [];
+      santaFlight = null;
+      santaCooldown = nextSantaDelay(Math.random, true);
       elapsedSec = 0;
       sizeCanvases();
       drawOverlay(elapsedSec);
@@ -724,6 +869,7 @@
       snowCtx = null;
       flakes = [];
       stars = [];
+      santaFlight = null;
 
       if (doc && doc.body && doc.body.classList && typeof doc.body.classList.remove === 'function') {
         doc.body.classList.remove(BODY_CLASS);
@@ -792,6 +938,10 @@
     createFlake: createFlake,
     stepFlakes: stepFlakes,
     renderPixelScene: renderPixelScene,
+    nextSantaDelay: nextSantaDelay,
+    createSantaFlight: createSantaFlight,
+    stepSantaFlight: stepSantaFlight,
+    drawPixelSanta: drawPixelSanta,
     createController: createController
   };
 });

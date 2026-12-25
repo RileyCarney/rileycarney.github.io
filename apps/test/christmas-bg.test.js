@@ -189,4 +189,37 @@ assert.strictEqual(env.rafs.size, 0, 'rAF should be cancelled on Dec 26');
 assert.strictEqual((env.listeners.win.resize || []).length, 0, 'resize listener should be removed');
 assert.strictEqual((env.listeners.doc.visibilitychange || []).length, 0, 'visibilitychange listener should be removed');
 
+// 6. Distant Santa, sleigh & reindeer arching flight helpers
+assert.ok(XmasBg.nextSantaDelay(() => 0, true) >= 4 && XmasBg.nextSantaDelay(() => 1, true) <= 12);
+assert.ok(XmasBg.nextSantaDelay(() => 0, false) >= 14 && XmasBg.nextSantaDelay(() => 1, false) <= 38);
+
+for (const dirRng of [0.1, 0.9]) {
+  const flight = XmasBg.createSantaFlight(256, 144, () => dirRng);
+  const expectedDir = dirRng < 0.5 ? 1 : -1;
+  assert.strictEqual(flight.dir, expectedDir);
+  if (expectedDir > 0) {
+    assert.ok(flight.startX < 0 && flight.endX > 256, 'Left-to-right should start left and end right');
+  } else {
+    assert.ok(flight.startX > 256 && flight.endX < 0, 'Right-to-left should start right and end left');
+  }
+  const baseY = flight.baseY;
+  // Advance to midpoint (p = 0.5)
+  assert.strictEqual(XmasBg.stepSantaFlight(flight, flight.duration * 0.5), true);
+  assert.ok(Math.abs(flight.y - (baseY - flight.archHeight)) < 0.01, 'Flight should arch upward to peak at midpoint');
+  // Draw Santa in both directions
+  let santaRects = 0;
+  const santaCtx = {
+    globalAlpha: 1,
+    fillStyle: '',
+    fillRect() { santaRects++; }
+  };
+  XmasBg.drawPixelSanta(santaCtx, flight, 0.5);
+  assert.ok(santaRects > 20, 'drawPixelSanta should render sleigh, Santa, reindeer, and stardust');
+  // Near end returns toward baseY
+  assert.strictEqual(XmasBg.stepSantaFlight(flight, flight.duration * 0.49), true);
+  assert.ok(flight.y > baseY - flight.archHeight * 0.2, 'Flight should descend back toward baseY');
+  // Past duration completes flight
+  assert.strictEqual(XmasBg.stepSantaFlight(flight, flight.duration * 0.05), false);
+}
+
 console.log('christmas-bg.test.js: all assertions passed');
