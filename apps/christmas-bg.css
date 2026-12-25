@@ -4,6 +4,10 @@
    Scoped strictly to body.is-christmas-bg and .rc-christmas-bg.
    ========================================================================== */
 
+body.is-christmas-bg {
+  background-color: #142642;
+}
+
 body.is-christmas-bg::before {
   display: none;
 }
@@ -11,6 +15,12 @@ body.is-christmas-bg::before {
 body.is-christmas-bg #mobile-app-screen[data-mobile-style] {
   background-color: transparent;
   background-image: none;
+}
+
+body.rc-auth-screen-open > .rc-christmas-bg {
+  visibility: visible !important;
+  opacity: 1 !important;
+  z-index: 0;
 }
 
 .rc-christmas-bg {
