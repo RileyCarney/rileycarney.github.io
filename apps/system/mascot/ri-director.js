@@ -1348,17 +1348,24 @@
   function drawPixelTreat(ctx, cx, cy, scale) {
     if (!ctx) return;
     var s = Math.max(2, Math.round(scale * 0.75));
-    var bone = [
-      'o.ooo.o',
-      'obhhhbo',
-      'o.ooo.o'
+    var bacon = [
+      '.ooo..oo.',
+      'ommmoommo',
+      'offfmmffo',
+      'ommpfffmo',
+      '...oooo..'
     ];
-    var pal = { o: '#5c3c18', b: '#c98d4b', h: '#f5d9a8' };
-    var ox = Math.round(cx - (bone[0].length * s) / 2);
-    var oy = Math.round(cy - (bone.length * s) / 2);
+    var pal = {
+      o: '#6b1e17',
+      m: '#c4362a',
+      p: '#e89588',
+      f: '#f8dfcc'
+    };
+    var ox = Math.round(cx - (bacon[0].length * s) / 2);
+    var oy = Math.round(cy - (bacon.length * s) / 2);
     ctx.save();
-    for (var r = 0; r < bone.length; r++) {
-      var row = bone[r];
+    for (var r = 0; r < bacon.length; r++) {
+      var row = bacon[r];
       for (var c = 0; c < row.length; c++) {
         var col = pal[row.charAt(c)];
         if (!col) continue;
@@ -1372,7 +1379,7 @@
   function drawTreatCrumbs(ctx, cx, cy, scale, t) {
     if (!ctx) return;
     var s = Math.max(2, Math.round(scale * 0.65));
-    var colors = ['#c98d4b', '#f5d9a8', '#8f5f2c'];
+    var colors = ['#c4362a', '#f8dfcc', '#6b1e17'];
     ctx.save();
     for (var i = 0; i < 3; i++) {
       var phase = (t * 6 + i * 2.1) % (Math.PI * 2);
