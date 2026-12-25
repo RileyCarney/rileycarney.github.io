@@ -368,3 +368,85 @@ test('Ri present-giving cooldown is much shorter on 12/25 than other dates', () 
     }
   }
 });
+
+test('Ri mid-toss ragdoll pickup grabs from exact animation position without snapping to old spot', () => {
+  require('../system/mascot/ri-director.js');
+  const dir = globalThis.RCRiDirector;
+  assert.ok(dir && typeof dir.resolveRagdollPickup === 'function', 'resolveRagdollPickup should be exported');
+
+  const size = { sw: 72, sh: 96 };
+  const baseLimbs = [
+    { a: -1.4, v: 2.1, bias: -1.1 },
+    { a: 1.2, v: -1.8, bias: 1.1 },
+    { a: -0.5, v: 0.7, bias: -0.4 },
+    { a: 0.6, v: -0.9, bias: 0.4 }
+  ];
+
+  // Mid-toss pickup during 'fall' enters 'drag' immediately at (prev.x, prev.y)
+  const fallPrev = { mode: 'fall', x: 520, y: 180, bodyA: 0.45, bodyV: -1.2, limbs: baseLimbs };
+  const pickedFall = dir.resolveRagdollPickup(
+    fallPrev,
+    { isClimbing: false, riX: 0, riY: 0, karaoke: null, point: null, roamX: 80, roamY: 600 },
+    { pointerId: 3, clientX: 550, clientY: 220 },
+    size
+  );
+  assert.equal(pickedFall.mode, 'drag');
+  assert.equal(pickedFall.x, 520);
+  assert.equal(pickedFall.y, 180);
+  assert.equal(pickedFall.grabOffX, 30);
+  assert.equal(pickedFall.grabOffY, 40);
+  assert.equal(pickedFall.bodyA, 0.45);
+  assert.equal(pickedFall.bodyV, -1.2);
+  assert.deepEqual(pickedFall.limbs, baseLimbs);
+  assert.notEqual(pickedFall.limbs, baseLimbs, 'limbs should be cloned');
+
+  // Mid-toss pickup during 'recover' also enters 'drag' immediately at (prev.x, prev.y)
+  const recPrev = { mode: 'recover', x: 640, y: 600, bodyA: -0.2, bodyV: 0.5, limbs: baseLimbs };
+  const pickedRec = dir.resolveRagdollPickup(
+    recPrev,
+    { isClimbing: false, riX: 0, riY: 0, karaoke: null, point: null, roamX: 80, roamY: 600 },
+    { pointerId: 4, clientX: 660, clientY: 620 },
+    size
+  );
+  assert.equal(pickedRec.mode, 'drag');
+  assert.equal(pickedRec.x, 640);
+  assert.equal(pickedRec.y, 600);
+  assert.equal(pickedRec.grabOffX, 20);
+  assert.equal(pickedRec.grabOffY, 20);
+
+  // Normal roaming pickup starts in 'pending' at (roamX, roamY)
+  const pickedRoam = dir.resolveRagdollPickup(
+    null,
+    { isClimbing: false, riX: 0, riY: 0, karaoke: null, point: null, roamX: 140, roamY: 600 },
+    { pointerId: 5, clientX: 160, clientY: 630 },
+    size
+  );
+  assert.equal(pickedRoam.mode, 'pending');
+  assert.equal(pickedRoam.x, 140);
+  assert.equal(pickedRoam.y, 600);
+
+  // Karaoke & climb pickups use active animation coordinates and clamp grab offset
+  const pickedKaraoke = dir.resolveRagdollPickup(
+    null,
+    { isClimbing: false, riX: 0, riY: 0, karaoke: { x: 400, y: 510 }, point: null, roamX: 140, roamY: 600 },
+    { pointerId: 6, clientX: 390, clientY: 700 },
+    size
+  );
+  assert.equal(pickedKaraoke.mode, 'pending');
+  assert.equal(pickedKaraoke.x, 400);
+  assert.equal(pickedKaraoke.y, 510);
+  assert.equal(pickedKaraoke.grabOffX, 0);
+  assert.equal(pickedKaraoke.grabOffY, 96);
+
+  const pickedClimb = dir.resolveRagdollPickup(
+    null,
+    { isClimbing: true, riX: 250, riY: 220, karaoke: { x: 400, y: 510 }, point: null, roamX: 140, roamY: 600 },
+    { pointerId: 7, clientX: 280, clientY: 260 },
+    size
+  );
+  assert.equal(pickedClimb.mode, 'pending');
+  assert.equal(pickedClimb.x, 250);
+  assert.equal(pickedClimb.y, 220);
+  assert.equal(pickedClimb.grabOffX, 30);
+  assert.equal(pickedClimb.grabOffY, 40);
+});

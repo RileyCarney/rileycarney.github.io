@@ -902,40 +902,100 @@
     if (scheduler) scheduler.finishClimb();
   }
 
-  function startRagdollPointerDown(ev) {
-    if (ev.button !== 0 && ev.pointerType === 'mouse') return;
-    if (!hitbox || hitbox.hidden) return;
-    var r = hitbox.getBoundingClientRect();
-    var startX = (climbPhase !== 'idle' && route) ? riX : roamX;
-    var startY = (climbPhase !== 'idle' && route) ? riY : roamY;
-    if (ragdollState && ragdollState.mode === 'fall') {
-      startX = ragdollState.x;
-      startY = ragdollState.y;
+  function resolveRagdollPickup(prev, pos, pointer, size) {
+    var wasMidToss = Boolean(prev && (prev.mode === 'fall' || prev.mode === 'recover' || prev.mode === 'drag'));
+    var startX;
+    var startY;
+    if (wasMidToss) {
+      startX = prev.x;
+      startY = prev.y;
+    } else if (pos.isClimbing) {
+      startX = pos.riX;
+      startY = pos.riY;
+    } else if (pos.karaoke) {
+      startX = pos.karaoke.x;
+      startY = pos.karaoke.y;
+    } else if (pos.point) {
+      startX = pos.point.x;
+      startY = pos.point.y;
+    } else {
+      startX = pos.roamX;
+      startY = pos.roamY;
     }
-    ragdollState = {
-      mode: 'pending',
-      pointerId: ev.pointerId,
-      downX: ev.clientX,
-      downY: ev.clientY,
-      grabOffX: ev.clientX - r.left,
-      grabOffY: ev.clientY - r.top,
+    var sw = Math.max(1, size.sw || 72);
+    var sh = Math.max(1, size.sh || 96);
+    var grabOffX = Math.max(0, Math.min(sw, pointer.clientX - startX));
+    var grabOffY = Math.max(0, Math.min(sh, pointer.clientY - startY));
+    var defaultLimbs = [
+      { a: -0.9, v: 0, bias: -1.1 }, // left arm
+      { a: 0.9, v: 0, bias: 1.1 },   // right arm
+      { a: -0.35, v: 0, bias: -0.4 },// left leg
+      { a: 0.35, v: 0, bias: 0.4 }   // right leg
+    ];
+    var limbs = defaultLimbs;
+    if (wasMidToss && Array.isArray(prev.limbs) && prev.limbs.length === 4) {
+      limbs = prev.limbs.map(function (l) {
+        return { a: l.a, v: l.v, bias: l.bias };
+      });
+    }
+    return {
+      mode: wasMidToss ? 'drag' : 'pending',
+      pointerId: pointer.pointerId,
+      downX: pointer.clientX,
+      downY: pointer.clientY,
+      grabOffX: grabOffX,
+      grabOffY: grabOffY,
       x: startX,
       y: startY,
       lastX: startX,
       lastY: startY,
       vx: 0,
       vy: 0,
-      bodyA: 0,
-      bodyV: 0,
-      limbs: [
-        { a: -0.9, v: 0, bias: -1.1 }, // left arm
-        { a: 0.9, v: 0, bias: 1.1 },   // right arm
-        { a: -0.35, v: 0, bias: -0.4 },// left leg
-        { a: 0.35, v: 0, bias: 0.4 }   // right leg
-      ],
+      bodyA: wasMidToss ? (prev.bodyA || 0) : 0,
+      bodyV: wasMidToss ? (prev.bodyV || 0) : 0,
+      limbs: limbs,
       bounces: 0,
       recoverTimer: 0
     };
+  }
+
+  function startRagdollPointerDown(ev) {
+    if (ev.button !== 0 && ev.pointerType === 'mouse') return;
+    if (!hitbox || hitbox.hidden) return;
+    var scale = render ? render.getScale() : 3;
+    var sw = sprites ? sprites.WIDTH * scale : 72;
+    var sh = sprites ? sprites.HEIGHT * scale : 96;
+    ragdollState = resolveRagdollPickup(
+      ragdollState,
+      {
+        isClimbing: climbPhase !== 'idle' && Boolean(route),
+        riX: riX,
+        riY: riY,
+        karaoke: karaokeSession,
+        point: pointState,
+        roamX: roamX,
+        roamY: roamY
+      },
+      { pointerId: ev.pointerId, clientX: ev.clientX, clientY: ev.clientY },
+      { sw: sw, sh: sh }
+    );
+    if (ragdollState.mode === 'drag') {
+      suppressNextHitboxClick = true;
+      dismissKaraoke();
+      kissSession = null;
+      presentSession = null;
+      pendingAction = null;
+      pointState = null;
+      document.body.classList.add('ri-dragging-mascot');
+      if (hitbox) hitbox.classList.add('is-dragging');
+      if (root.RCRiHelper && typeof root.RCRiHelper.close === 'function') {
+        root.RCRiHelper.close();
+      }
+      roamX = ragdollState.x;
+      roamInitialized = true;
+      syncHitbox(ragdollState.x, ragdollState.y, scale, true);
+      if (render) render.startLoop(stepDesktop);
+    }
   }
 
   function moveRagdollPointer(ev) {
@@ -974,6 +1034,9 @@
     var ny = Math.max(0, Math.min(vh - sh - 28, ev.clientY - ragdollState.grabOffY));
     ragdollState.x = nx;
     ragdollState.y = ny;
+    roamX = nx;
+    roamInitialized = true;
+    syncHitbox(nx, ny, scale, true);
   }
 
   function endRagdollPointer(ev) {
@@ -2909,6 +2972,7 @@
     runAfterAchievements: runAfterAchievements,
     setSelected: setSelected,
     isSelected: isSelected,
-    getPresentCooldown: nextPresentCooldown
+    getPresentCooldown: nextPresentCooldown,
+    resolveRagdollPickup: resolveRagdollPickup
   });
 })(typeof window !== 'undefined' ? window : globalThis);
