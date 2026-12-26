@@ -468,8 +468,29 @@ body.rc-auth-screen-open > :not(.rc-bg):not(.rc-christmas-bg):not(.rc-auth-backd
   flex: 1 1 auto;
   min-width: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
+}
+
+.am-profile-grid .am-stat-card {
+  min-width: 0;
+}
+
+.am-profile-grid .kpi-value {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.am-profile-transfer-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  align-items: stretch;
+}
+
+.am-profile-transfer-grid > .am-profile-section {
+  margin-bottom: 0;
+  min-width: 0;
 }
 
 .am-profile-actions-col {
@@ -489,6 +510,14 @@ body.rc-auth-screen-open > :not(.rc-bg):not(.rc-christmas-bg):not(.rc-auth-backd
 @media (max-width: 640px) {
   .am-profile-summary {
     flex-direction: column;
+  }
+
+  .am-profile-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .am-profile-transfer-grid {
+    grid-template-columns: 1fr;
   }
 }
 
