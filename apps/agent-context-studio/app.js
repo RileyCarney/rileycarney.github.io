@@ -125,8 +125,9 @@
     if (!url || typeof url !== 'string') return false;
     var trimmed = url.trim();
     if (!trimmed) return false;
-    // Reject control chars or protocol-relative schemes smuggling unexpected hosts? Allow http(s) and relative.
+    // Reject control chars, dangerous schemes, and protocol-relative // URLs; allow http(s) and relative paths.
     if (/[\x00-\x1F]/.test(trimmed)) return false;
+    if (/^\/\//.test(trimmed)) return false;
     if (/^(?:javascript|vbscript|data|file):/i.test(trimmed)) return false;
     if (/^https?:\/\//i.test(trimmed)) return true;
     if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmed)) return false;

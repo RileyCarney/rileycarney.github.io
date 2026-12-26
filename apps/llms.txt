@@ -13,12 +13,17 @@ APPS.EXE presents a catalog of standalone browser-based utilities and interactiv
 
 ## Applications
 
+- [`agent-context-studio/`](https://carn.si/apps/agent-context-studio/) — Author, lint, scan for prompt injection, estimate token budgets, test WebMCP tools, and audit local repos for `AGENTS.md`, `SKILL.md`, `llms.txt`, and MCP JSON Schemas.
 - [`amazon-returns/`](https://carn.si/apps/amazon-returns/) — Track Amazon return items, QR codes, return types, and order groupings with local IndexedDB storage and JSON export/import.
+- [`c2pa-verifier/`](https://carn.si/apps/c2pa-verifier/) — Client-side C2PA Content Credentials verifier, EXIF/XMP/GPS inspector, and lossless metadata sanitizer for JPEG, PNG, WebP, and MP4/MOV files.
 - [`dashboard-design/`](https://carn.si/apps/dashboard-design/) — Interactive explorer of 100 dashboard design philosophies, each paired with a `SKILL.md` for AI agents.
 - [`website-design/`](https://carn.si/apps/website-design/) — Interactive explorer of 100 website design philosophies, each paired with a `SKILL.md` for AI agents.
 - [`general-design/`](https://carn.si/apps/general-design/) — Interactive explorer of design styles across many disciplines, each exportable as a `SKILL.md`.
 - [`icon-design/`](https://carn.si/apps/icon-design/) — Interactive explorer of 200 icon design styles across 16 subjects/topics with Desktop & Mobile showcases, each paired with a `SKILL.md` for AI agents.
+- [`local-media-studio/`](https://carn.si/apps/local-media-studio/) — Client-side video/audio trimmer, PII redaction studio (WebGPU with Canvas 2D fallback), and WebM/MP4/WAV/GIF converter with ephemeral OPFS scratch storage.
+- [`local-sql-bench/`](https://carn.si/apps/local-sql-bench/) — Zero-upload local SQL analytics and data profiling workbench for CSV, TSV, JSON, JSONL, and `.gz` files with pure-JS SQL engine, charts, and OPFS scratch storage.
 - [`paint/`](https://carn.si/apps/paint/) — Client-side layered paint and image editor with brush, shapes, fill, text, 4K cap, `.paint.json` projects, and PNG/JPG/WebP export.
+- [`passkey-lab/`](https://carn.si/apps/passkey-lab/) — Ephemeral client-side debugger for WebAuthn Level 3 / Passkeys, JWT/JWK verification, and safe SAML/OIDC XML & DEFLATE decoding.
 - [`pinball/`](https://carn.si/apps/pinball/) — Old-school pinball with a Space Cadet-style layout, flippers, bumpers, missions, and three selectable tables.
 - [`har-analyzer/`](https://carn.si/apps/har-analyzer/) — Client-side HTTP Archive (`.har`) inspector, issue detector, and configurable sanitizer.
 - [`rc-travel/`](https://carn.si/apps/rc-travel/) — Offline-capable travel planning and map organizer for the US, Canada, and Mexico.

@@ -27,9 +27,14 @@ Dynamic launcher (`apps/index.html`, `apps/apps.css`, `apps/apps.js`, `apps/ui-e
 
 All applications run 100% client-side in the browser with no backend server:
 
+- **Agent Context & WebMCP Studio** ([`apps/agent-context-studio/`](https://carn.si/apps/agent-context-studio/)) — Client-side authoring, linting, prompt-injection scanning, token-budget estimation, WebMCP tool testing, and read-only repo-auditing workbench for `AGENTS.md`, `SKILL.md`, `llms.txt`, and MCP JSON Schemas (includes unit tests in `apps/agent-context-studio/test/`).
+- **C2PA Content Credentials Verifier** ([`apps/c2pa-verifier/`](https://carn.si/apps/c2pa-verifier/)) — Client-side C2PA Content Credentials verifier, EXIF/XMP/GPS inspector, and lossless metadata sanitizer for JPEG, PNG, WebP, and MP4/MOV files with pure-JS JUMBF/CBOR/COSE parsers and Web Crypto verification (includes unit tests in `apps/c2pa-verifier/test/`).
 - **Dashboard Design Explorer** ([`apps/dashboard-design/`](https://carn.si/apps/dashboard-design/)) — Single-file explorer rendering one unified sample dataset across 100 distinct dashboard design philosophies, each paired with its own `SKILL.md` specification for AI agents.
 - **General Design Explorer** ([`apps/general-design/`](https://carn.si/apps/general-design/)) — Single-file explorer of design styles across many disciplines, each exportable as a `SKILL.md` specification for AI agents.
 - **Icon Design Explorer** ([`apps/icon-design/`](https://carn.si/apps/icon-design/)) — Single-file explorer of 200 distinct icon design styles across 20 categories and 16 interactive subjects/topics, with live SVG rendering, Desktop & Mobile showcases, and per-style `SKILL.md` export.
+- **Local Media & Redaction Studio** ([`apps/local-media-studio/`](https://carn.si/apps/local-media-studio/)) — Client-side video/audio trimmer, PII redaction studio (WebGPU with Canvas 2D fallback), and WebM/MP4/WAV/GIF converter with pure-JS demux/mux and ephemeral OPFS scratch storage (includes unit tests in `apps/local-media-studio/test/`).
+- **Local SQL Data Workbench** ([`apps/local-sql-bench/`](https://carn.si/apps/local-sql-bench/)) — Zero-upload local SQL analytics and data profiling workbench for CSV, TSV, JSON, JSONL, and `.gz` files featuring a pure-JS relational SQL engine, Canvas/SVG charts, formula-safe exports, and OPFS scratch storage wiped on sign-out/lock (includes unit tests in `apps/local-sql-bench/test/`).
+- **Passkey, WebAuthn & Identity Debugger** ([`apps/passkey-lab/`](https://carn.si/apps/passkey-lab/)) — Strictly ephemeral client-side debugger for WebAuthn Level 3 / Passkeys, JWT/JWK signature verification and security linting, and safe SAML/OIDC XML & HTTP-Redirect DEFLATE decoding (includes unit tests in `apps/passkey-lab/test/`).
 - **Website Design Explorer** ([`apps/website-design/`](https://carn.si/apps/website-design/)) — Single-file explorer rendering one unified sample brand website across 100 distinct website design philosophies and 14 layout archetypes, each paired with its own `SKILL.md` specification for AI agents.
 - **.har Analyzer & Sanitizer** ([`apps/har-analyzer/`](https://carn.si/apps/har-analyzer/)) — Client-side HTTP Archive (`.har`) inspector, issue detector, summary exporter, and configurable secret/PII sanitizer with browser export guides (includes unit tests in `apps/har-analyzer/test/har-analyzer.test.js`).
 - **Travel Planner (RC Travel)** ([`apps/rc-travel/`](https://carn.si/apps/rc-travel/)) — Offline-capable North America (US, Canada, Mexico) travel planner and map organizer bundling regional pixel/street maps and local manifests under `maps/`.
@@ -44,7 +49,7 @@ Structured `llms.txt` manifests provide concise, machine-readable context for AI
 
 - Root index: [`llms.txt`](llms.txt)
 - Section indexes: [`portfolio/llms.txt`](portfolio/llms.txt) and [`apps/llms.txt`](apps/llms.txt)
-- Per-application manifests: `apps/dashboard-design/llms.txt`, `apps/general-design/llms.txt`, `apps/icon-design/llms.txt`, `apps/website-design/llms.txt`, `apps/har-analyzer/llms.txt`, `apps/rc-travel/llms.txt`, `apps/rc-typing/llms.txt`, and `apps/to-do-list/llms.txt`
+- Per-application manifests: `apps/agent-context-studio/llms.txt`, `apps/c2pa-verifier/llms.txt`, `apps/dashboard-design/llms.txt`, `apps/general-design/llms.txt`, `apps/icon-design/llms.txt`, `apps/local-media-studio/llms.txt`, `apps/local-sql-bench/llms.txt`, `apps/passkey-lab/llms.txt`, `apps/website-design/llms.txt`, `apps/har-analyzer/llms.txt`, `apps/rc-travel/llms.txt`, `apps/rc-typing/llms.txt`, and `apps/to-do-list/llms.txt`
 
 ---
 
@@ -91,9 +96,14 @@ rileycarney.github.io/
     ├── .Archive/is-it-true/                 # Archived truthiness quiz (excluded from hub)
     ├── calendar/                            # Calendar app & shared event storage
     ├── system/                              # Embedded Unix/Windows CMD shell & browser/VM runtime
+    ├── agent-context-studio/              # Agent Context & WebMCP Studio + tests
+    ├── c2pa-verifier/                     # C2PA Content Credentials verifier + tests
     ├── dashboard-design/                    # 100 Dashboard Designs explorer + llms.txt
     ├── general-design/                      # General Design explorer + llms.txt
     ├── icon-design/                         # 100 Icon Designs explorer + llms.txt
+    ├── local-media-studio/                  # Local Media & Redaction Studio + tests
+    ├── local-sql-bench/                     # Local SQL Data Workbench + tests
+    ├── passkey-lab/                         # Passkey, WebAuthn & Identity Debugger + tests
     ├── website-design/                      # 100 Website Designs explorer + llms.txt
     ├── har-analyzer/                        # Client-side .har Analyzer & Sanitizer + tests
     ├── rc-travel/                           # Offline-capable North America Travel Planner

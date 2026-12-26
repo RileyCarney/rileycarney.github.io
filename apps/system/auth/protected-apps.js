@@ -28,7 +28,9 @@
     'marketplace',
     'browser',
     'amazon-returns',
-    'paint'
+    'paint',
+    'agent-context-studio',
+    'local-sql-bench'
   ]);
 
   // localStorage keys encrypted under u:<userId>:ls:<key> when signed in,
@@ -68,7 +70,11 @@
     'rc_memory_prefs_v1',
     'rc_memory_met',
     'rc_ri_show_mode_v1',
-    'rc_ri_memory_visible_v1'
+    'rc_ri_memory_visible_v1',
+    // Agent Context Studio (apps/agent-context-studio/app.js)
+    'rc_agent_studio_v1',
+    // Local SQL Bench (apps/local-sql-bench/app.js)
+    'rc_sql_bench_v1'
   ]);
 
   // IndexedDB database names encrypted under u:<userId>:<dbName>.
@@ -96,7 +102,10 @@
     'pinball',
     'solitaire',
     'shell',
-    'mascot'
+    'mascot',
+    'c2pa-verifier',
+    'passkey-lab',
+    'local-media-studio'
   ]);
 
   const PROTECTED_APP_SET = new Set(PROTECTED_APP_SLUGS);

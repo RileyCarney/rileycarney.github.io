@@ -132,5 +132,6 @@ test('renderSafeMarkdown escapes raw HTML scripts and blocks javascript: links',
   assert.equal(anchors[1].getAttribute('href'), 'docs/a.md');
   assert.equal(App.isSafeMarkdownUrl('javascript:alert(1)'), false);
   assert.equal(App.isSafeMarkdownUrl('data:text/html,hi'), false);
+  assert.equal(App.isSafeMarkdownUrl('//evil.example/x'), false);
   assert.equal(App.isSafeMarkdownUrl('https://carn.si/apps/'), true);
 });
