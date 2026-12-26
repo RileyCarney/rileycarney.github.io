@@ -30,7 +30,8 @@
     'amazon-returns',
     'paint',
     'agent-context-studio',
-    'local-sql-bench'
+    'local-sql-bench',
+    'ai'
   ]);
 
   // localStorage keys encrypted under u:<userId>:ls:<key> when signed in,
@@ -74,7 +75,9 @@
     // Agent Context Studio (apps/agent-context-studio/app.js)
     'rc_agent_studio_v1',
     // Local SQL Bench (apps/local-sql-bench/app.js)
-    'rc_sql_bench_v1'
+    'rc_sql_bench_v1',
+    // AI API Keys (apps/system/ai/api-keys.js)
+    'carnsi_ai_api_keys_v1'
   ]);
 
   // IndexedDB database names encrypted under u:<userId>:<dbName>.

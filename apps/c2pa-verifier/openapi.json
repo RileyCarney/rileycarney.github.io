@@ -1,0 +1,533 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "carn.si — c2pa-verifier Client API",
+    "version": "1.0.0",
+    "summary": "Scoped OpenAPI 3.1.0 specification for /apps/c2pa-verifier/.",
+    "description": "Generated from /openapi.json by apps/system/ai/build-specs.js. Actions run 100% client-side in the browser."
+  },
+  "servers": [
+    {
+      "url": "https://carn.si",
+      "description": "Production static site (GitHub Pages) + in-browser client bridge"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Auth",
+      "description": "Logged-in user API key creation, listing, revocation, and deletion."
+    },
+    {
+      "name": "c2pa-verifier",
+      "description": "Ephemeral client-side C2PA Content Credentials verifier and metadata sanitizer."
+    }
+  ],
+  "paths": {
+    "/api/v1/auth/api-keys": {
+      "get": {
+        "tags": [
+          "Auth"
+        ],
+        "operationId": "listApiKeys",
+        "summary": "List API key metadata records for the signed-in user",
+        "x-transport": "client-bridge",
+        "x-requires-auth": true,
+        "x-read-only": true,
+        "responses": {
+          "200": {
+            "description": "List of API key records",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiEnvelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/ApiKeyRecord"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/AuthRequired"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "operationId": "createApiKey",
+        "summary": "Generate a new scoped API key for the signed-in user (plaintext secret returned once)",
+        "x-transport": "client-bridge",
+        "x-requires-auth": true,
+        "x-read-only": false,
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "label"
+                ],
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "scopes": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "default": [
+                      "*"
+                    ]
+                  },
+                  "permissions": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "read",
+                        "write"
+                      ]
+                    },
+                    "default": [
+                      "read"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "$ref": "#/components/responses/GenericSuccess"
+          },
+          "401": {
+            "$ref": "#/components/responses/AuthRequired"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/api-keys/{keyId}/revoke": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "operationId": "revokeApiKey",
+        "summary": "Revoke an API key by ID",
+        "x-transport": "client-bridge",
+        "x-requires-auth": true,
+        "x-read-only": false,
+        "parameters": [
+          {
+            "name": "keyId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/GenericSuccess"
+          },
+          "401": {
+            "$ref": "#/components/responses/AuthRequired"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/api-keys/{keyId}": {
+      "delete": {
+        "tags": [
+          "Auth"
+        ],
+        "operationId": "deleteApiKey",
+        "summary": "Permanently delete an API key record by ID",
+        "x-transport": "client-bridge",
+        "x-requires-auth": true,
+        "x-read-only": false,
+        "parameters": [
+          {
+            "name": "keyId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/GenericSuccess"
+          },
+          "401": {
+            "$ref": "#/components/responses/AuthRequired"
+          }
+        }
+      }
+    },
+    "/api/v1/apps/c2pa-verifier/inspectPayload": {
+      "post": {
+        "tags": [
+          "c2pa-verifier"
+        ],
+        "operationId": "c2paInspectPayload",
+        "summary": "Verify C2PA JUMBF/COSE manifests and extract EXIF/XMP/GPS metadata from a base64 media payload",
+        "x-transport": "client-bridge",
+        "x-webmcp-tool": "carnsi_c2pa_verifier_inspect_payload",
+        "x-read-only": true,
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "filename",
+                  "mimeType",
+                  "base64Data"
+                ],
+                "properties": {
+                  "filename": {
+                    "type": "string"
+                  },
+                  "mimeType": {
+                    "type": "string",
+                    "enum": [
+                      "image/jpeg",
+                      "image/png",
+                      "image/webp",
+                      "video/mp4",
+                      "video/quicktime"
+                    ]
+                  },
+                  "base64Data": {
+                    "type": "string",
+                    "format": "byte"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/GenericSuccess"
+          }
+        }
+      }
+    },
+    "/api/v1/apps/c2pa-verifier/sanitizeMedia": {
+      "post": {
+        "tags": [
+          "c2pa-verifier"
+        ],
+        "operationId": "c2paSanitizeMedia",
+        "summary": "Losslessly strip EXIF/XMP/GPS/C2PA metadata segments from a media file",
+        "x-transport": "client-bridge",
+        "x-webmcp-tool": "carnsi_c2pa_verifier_sanitize_media",
+        "x-read-only": false,
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "filename",
+                  "mimeType",
+                  "base64Data"
+                ],
+                "properties": {
+                  "filename": {
+                    "type": "string"
+                  },
+                  "mimeType": {
+                    "type": "string"
+                  },
+                  "base64Data": {
+                    "type": "string",
+                    "format": "byte"
+                  },
+                  "stripC2pa": {
+                    "type": "boolean",
+                    "default": true
+                  },
+                  "stripExif": {
+                    "type": "boolean",
+                    "default": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/GenericSuccess"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "CarnSiApiKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "carnsi_live_<base64url>",
+        "description": "User-generated scoped API key created while signed in (via Manager -> API Keys or an app's AI / API drawer). Stored exclusively as a SHA-256 hash inside encrypted RCSecureStore."
+      }
+    },
+    "schemas": {
+      "AppSlug": {
+        "type": "string",
+        "enum": [
+          "agent-context-studio",
+          "amazon-returns",
+          "c2pa-verifier",
+          "calendar",
+          "dashboard-design",
+          "general-design",
+          "har-analyzer",
+          "icon-design",
+          "local-media-studio",
+          "local-sql-bench",
+          "nugget",
+          "paint",
+          "passkey-lab",
+          "pinball",
+          "rc-travel",
+          "rc-typing",
+          "solitaire",
+          "to-do-list",
+          "website-design"
+        ]
+      },
+      "ApiKeyRecord": {
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "prefix",
+          "scopes",
+          "permissions",
+          "createdAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "prefix": {
+            "type": "string"
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "read",
+                "write"
+              ]
+            }
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastUsedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "revokedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "AppMetadata": {
+        "type": "object",
+        "required": [
+          "slug",
+          "title",
+          "url",
+          "protected",
+          "ephemeral",
+          "llmsTxtUrl",
+          "openApiUrl"
+        ],
+        "properties": {
+          "slug": {
+            "$ref": "#/components/schemas/AppSlug"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "llmsTxtUrl": {
+            "type": "string",
+            "format": "uri"
+          },
+          "openApiUrl": {
+            "type": "string",
+            "format": "uri"
+          },
+          "protected": {
+            "type": "boolean"
+          },
+          "ephemeral": {
+            "type": "boolean"
+          },
+          "isOpen": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ApiEnvelope": {
+        "type": "object",
+        "required": [
+          "ok"
+        ],
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "app": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          },
+          "data": {},
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "INVALID_PARAMS",
+                  "AUTH_REQUIRED",
+                  "INVALID_API_KEY",
+                  "FORBIDDEN_SCOPE",
+                  "VAULT_LOCKED",
+                  "CONFIRMATION_REQUIRED",
+                  "NOT_FOUND",
+                  "TIMEOUT",
+                  "INTERNAL_ERROR"
+                ]
+              },
+              "message": {
+                "type": "string"
+              }
+            }
+          },
+          "meta": {
+            "type": "object",
+            "properties": {
+              "durationMs": {
+                "type": "number"
+              },
+              "transport": {
+                "type": "string",
+                "enum": [
+                  "client-bridge",
+                  "webmcp",
+                  "postmessage",
+                  "url-intent"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "responses": {
+      "GenericSuccess": {
+        "description": "Action completed successfully",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ApiEnvelope"
+            }
+          }
+        }
+      },
+      "AuthRequired": {
+        "description": "User profile is signed out or locked (RCSecureStore)",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ApiEnvelope"
+            }
+          }
+        }
+      },
+      "VaultLocked": {
+        "description": "App-level passphrase vault is locked; user must unlock it in the UI",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ApiEnvelope"
+            }
+          }
+        }
+      },
+      "BridgeTimeout": {
+        "description": "App iframe did not respond within 4000 ms",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ApiEnvelope"
+            }
+          }
+        }
+      }
+    }
+  }
+}

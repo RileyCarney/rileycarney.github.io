@@ -1422,15 +1422,18 @@
 
     // Optional read-only Memory NPC hook (never exposes raw draft text)
     try {
-      if (window.RiApp && typeof window.RiApp.registerAction === 'function') {
-        window.RiApp.registerAction('memory.snapshot', {
-          write: false,
-          handler: function () {
-            return {
-              draftCount: state.drafts.length,
-              lastEdited: state.lastEdited,
-              templatesCount: Templates.listTemplates().length
-            };
+      if (window.RiApp && typeof window.RiApp.register === 'function') {
+        window.RiApp.register({
+          'memory.snapshot': {
+            write: false,
+            description: 'Return read-only draft count and template count.',
+            handler: function () {
+              return {
+                draftCount: state.drafts.length,
+                lastEdited: state.lastEdited,
+                templatesCount: Templates.listTemplates().length
+              };
+            }
           }
         });
       }

@@ -1,0 +1,277 @@
+/* ==========================================================================
+   apps/system/ai/hub-ai.js
+   Hub-level AI & RPC dispatcher for APPS.EXE (/apps/index.html).
+   - Zero external dependencies. UMD: window.CarnSiHubAI / module.exports
+   - Tracks ready apps, dispatches carnsi:ai-call / carnsi:ai-result over
+     postMessage, and registers hub-level WebMCP tools when available.
+   ========================================================================== */
+(function (root, factory) {
+  'use strict';
+  const api = factory(root);
+  if (typeof module === 'object' && module.exports) {
+    module.exports = api;
+  }
+  if (root) {
+    root.CarnSiHubAI = api;
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (root) {
+  'use strict';
+
+  const DEFAULT_TIMEOUT_MS = 4000;
+  let _impl = null;
+  let _readyApps = new Map(); // slug -> { slug, title, actions }
+  let _pending = new Map(); // id -> { resolve, timer }
+  let _seq = 1;
+  let _webMcpRegistered = false;
+
+  function registerShell(impl) {
+    if (!impl || typeof impl !== 'object') return;
+    _impl = impl;
+    registerWebMcpTools();
+  }
+
+  function reset() {
+    _impl = null;
+    _readyApps = new Map();
+    _pending.forEach(function (entry) {
+      if (entry.timer) clearTimeout(entry.timer);
+    });
+    _pending = new Map();
+    _seq = 1;
+    _webMcpRegistered = false;
+  }
+
+  function normalizeSlug(slug) {
+    return String(slug || '').trim().toLowerCase();
+  }
+
+  function listApps() {
+    if (!_impl || typeof _impl.listApps !== 'function') return [];
+    return _impl.listApps().map(function (a) {
+      const slug = normalizeSlug(a.slug);
+      return Object.assign({}, a, {
+        aiReady: _readyApps.has(slug),
+        llmsTxtUrl: '/apps/' + slug + '/llms.txt',
+        openApiUrl: '/apps/' + slug + '/openapi.json'
+      });
+    });
+  }
+
+  function openApp(slug) {
+    if (!_impl || typeof _impl.openApp !== 'function') {
+      throw new Error('CarnSiHubAI shell is not ready.');
+    }
+    return _impl.openApp(normalizeSlug(slug));
+  }
+
+  function closeApp(slug) {
+    if (!_impl || typeof _impl.closeApp !== 'function') {
+      throw new Error('CarnSiHubAI shell is not ready.');
+    }
+    const s = normalizeSlug(slug);
+    _readyApps.delete(s);
+    return _impl.closeApp(s);
+  }
+
+  function focusApp(slug) {
+    if (!_impl || typeof _impl.focusApp !== 'function') {
+      throw new Error('CarnSiHubAI shell is not ready.');
+    }
+    return _impl.focusApp(normalizeSlug(slug));
+  }
+
+  function handleAppReady(slug, info) {
+    const s = normalizeSlug(slug || (info && info.slug));
+    if (!s) return;
+    _readyApps.set(s, {
+      slug: s,
+      title: (info && info.title) || s,
+      actions: (info && Array.isArray(info.actions)) ? info.actions : []
+    });
+  }
+
+  function handleAppResult(msg) {
+    if (!msg || typeof msg.id !== 'string') return;
+    const entry = _pending.get(msg.id);
+    if (!entry) return;
+    _pending.delete(msg.id);
+    if (entry.timer) clearTimeout(entry.timer);
+    entry.resolve({
+      ok: Boolean(msg.ok),
+      app: msg.app || '',
+      action: msg.action || '',
+      data: msg.data,
+      error: msg.error,
+      meta: msg.meta
+    });
+  }
+
+  function waitForReady(slug, timeoutMs) {
+    const s = normalizeSlug(slug);
+    const limit = Math.max(50, Number(timeoutMs) || DEFAULT_TIMEOUT_MS);
+    if (_readyApps.has(s)) return Promise.resolve(true);
+    return new Promise(function (resolve) {
+      let elapsed = 0;
+      const step = 50;
+      const iv = setInterval(function () {
+        elapsed += step;
+        if (_readyApps.has(s)) {
+          clearInterval(iv);
+          resolve(true);
+        } else if (elapsed >= limit) {
+          clearInterval(iv);
+          resolve(false);
+        }
+      }, step);
+    });
+  }
+
+  async function call(slug, action, params, opts) {
+    const s = normalizeSlug(slug);
+    const options = opts && typeof opts === 'object' ? opts : {};
+    const timeoutMs = Math.max(50, Number(options.timeoutMs) || DEFAULT_TIMEOUT_MS);
+
+    if (!_impl || typeof _impl.sendToApp !== 'function') {
+      return {
+        ok: false,
+        app: s,
+        action: action,
+        error: { code: 'INTERNAL_ERROR', message: 'Hub AI shell is not initialized.' }
+      };
+    }
+
+    if (options.autoOpen !== false && !_readyApps.has(s) && typeof _impl.openApp === 'function') {
+      try { _impl.openApp(s); } catch (_e) { /* ignore */ }
+    }
+
+    if (!_readyApps.has(s)) {
+      const ready = await waitForReady(s, timeoutMs);
+      if (!ready) {
+        return {
+          ok: false,
+          app: s,
+          action: action,
+          error: { code: 'TIMEOUT', message: 'Timed out waiting for app "' + s + '" AI bridge.' }
+        };
+      }
+    }
+
+    const id = 'csai_' + (_seq++);
+    return new Promise(function (resolve) {
+      const timer = setTimeout(function () {
+        if (_pending.has(id)) {
+          _pending.delete(id);
+          resolve({
+            ok: false,
+            app: s,
+            action: action,
+            error: { code: 'TIMEOUT', message: 'Timed out waiting for response from "' + s + '".' }
+          });
+        }
+      }, timeoutMs);
+
+      _pending.set(id, { resolve: resolve, timer: timer });
+
+      const sent = _impl.sendToApp(s, {
+        type: 'carnsi:ai-call',
+        id: id,
+        action: String(action || ''),
+        params: params && typeof params === 'object' ? params : {},
+        apiKey: options.apiKey
+      });
+
+      if (!sent) {
+        clearTimeout(timer);
+        _pending.delete(id);
+        resolve({
+          ok: false,
+          app: s,
+          action: action,
+          error: { code: 'NOT_FOUND', message: 'App "' + s + '" window is not open.' }
+        });
+      }
+    });
+  }
+
+  async function getOpenAPI() {
+    if (typeof fetch !== 'function') {
+      throw new Error('fetch is not available in this environment.');
+    }
+    const res = await fetch('/openapi.json');
+    if (!res.ok) {
+      throw new Error('Failed to fetch /openapi.json (HTTP ' + res.status + ')');
+    }
+    return res.json();
+  }
+
+  function registerWebMcpTools() {
+    if (_webMcpRegistered) return;
+    const doc = root && root.document;
+    const nav = root && root.navigator;
+    let ctx = null;
+    try {
+      if (doc && doc.modelContext && typeof doc.modelContext.registerTool === 'function') ctx = doc.modelContext;
+      else if (nav && nav.modelContext && typeof nav.modelContext.registerTool === 'function') ctx = nav.modelContext;
+    } catch (_e) { /* ignore */ }
+    if (!ctx) return;
+
+    _webMcpRegistered = true;
+    const tools = [
+      {
+        name: 'carnsi_hub_list_apps',
+        description: 'List all applications available on carn.si/apps/ with AI readiness status.',
+        inputSchema: { type: 'object', properties: {} },
+        annotations: { readOnlyHint: true },
+        execute: function () { return { ok: true, data: listApps() }; }
+      },
+      {
+        name: 'carnsi_hub_open_app',
+        description: 'Open or focus an app window inside APPS.EXE by slug.',
+        inputSchema: {
+          type: 'object',
+          required: ['slug'],
+          properties: { slug: { type: 'string' } }
+        },
+        annotations: { readOnlyHint: false },
+        execute: function (args) {
+          openApp(args && args.slug);
+          return { ok: true, data: { opened: args && args.slug } };
+        }
+      },
+      {
+        name: 'carnsi_hub_call_app',
+        description: 'Dispatch a client-side API action to an app over the Hub bridge.',
+        inputSchema: {
+          type: 'object',
+          required: ['slug', 'action'],
+          properties: {
+            slug: { type: 'string' },
+            action: { type: 'string' },
+            params: { type: 'object' },
+            apiKey: { type: 'string' }
+          }
+        },
+        annotations: { readOnlyHint: false },
+        execute: function (args) {
+          return call(args && args.slug, args && args.action, args && args.params, { apiKey: args && args.apiKey });
+        }
+      }
+    ];
+    tools.forEach(function (t) {
+      try { ctx.registerTool(t); } catch (_e) { /* ignore */ }
+    });
+  }
+
+  return Object.freeze({
+    registerShell,
+    reset,
+    listApps,
+    openApp,
+    closeApp,
+    focusApp,
+    handleAppReady,
+    handleAppResult,
+    call,
+    getOpenAPI
+  });
+});

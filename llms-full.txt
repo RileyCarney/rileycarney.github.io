@@ -1,0 +1,563 @@
+# carn.si — Riley Carney
+
+> carn.si is the personal website of Riley Carney, an IT Systems Engineer and Principal Product Support Engineer based in Seattle, WA. It is a static site (semantic HTML, CSS, vanilla JavaScript, no frameworks) hosted on GitHub Pages from the repository `rileycarney.github.io`. It contains a professional portfolio/CV and a collection of small, self-contained web applications. All applications run entirely client-side in the browser; no backend is used.
+
+## Site structure
+
+- `/` — Landing page (carn.si). Entry point linking to the portfolio and the apps hub.
+- `/portfolio/` — Portfolio and curriculum vitae.
+- `/apps/` — Application hub that lists and launches each app.
+
+## Portfolio
+
+- [Portfolio / CV](https://carn.si/portfolio/): Riley Carney's resume and CV. Covers 8+ years of experience as an IT Founder and Systems Engineer in workflow automation, backend systems engineering, data infrastructure, AI automation, architecture design, internal consulting, and white-glove IT support. Sections: abstract, professional experience (Zoetis, Direct Technology, Providence Health & Services, Soundpath Health), technical projects, skills matrix (Languages, Data Infrastructure, Tools, DevOps), education and certifications (University of Washington BS Mathematics, Bellevue College Associate Degree; Snowflake Generative AI & Data Engineering, Microsoft Azure / Azure AI / Security Essentials, Atlassian Agile & ITSM, Scrum Alliance CSPO, Disney's Approach to Quality Service), keywords, and public contact links (LinkedIn, GitHub). The page is print-optimized, so it can be printed as a CV.
+
+## Applications
+
+The hub at [https://carn.si/apps/](https://carn.si/apps/) ("APPS.EXE") auto-discovers every application folder under `/apps/` (using the GitHub Git Trees API, with a same-origin fallback). It shows each app's title, description, tags, payload size and latency, and lets users launch them. `apps/.Archive/` is excluded from the hub.
+
+- [Agent Context & WebMCP Studio](https://carn.si/apps/agent-context-studio/): A 100% client-side authoring, linting, prompt-injection scanning, token-budgeting, WebMCP testing, and read-only repo-auditing workbench for `AGENTS.md`, `SKILL.md`, `llms.txt`, MCP JSON Schemas, and WebMCP declarations. Protected workspace persistence uses `rc_agent_studio_v1` via encrypted storage when signed in. Tags: AI, Developer, Security.
+- [Amazon Returns](https://carn.si/apps/amazon-returns/): A client-side Amazon return tracker storing items, QR codes (unmodified for reliable scanning), editable drop-off return types, label requirements, and order groupings locally in IndexedDB with JSON export/import (Merge default). Tags: Application, Organization.
+- [C2PA Content Credentials Verifier](https://carn.si/apps/c2pa-verifier/): A 100% client-side C2PA Content Credentials verifier, EXIF/XMP/GPS inspector, and lossless metadata sanitizer for JPEG, PNG, WebP, and MP4/MOV files. Decodes JUMBF manifests, verifies COSE_Sign1 signatures and hashes via Web Crypto, and exports JSON/Markdown reports with zero uploads or persistent storage. Tags: Security, Media, Application.
+- [Calendar](https://carn.si/apps/calendar/): A client-side calendar app with shared event storage and Travel Planner integration. Tags: Application, Organization.
+- [Dashboard Design](https://carn.si/apps/dashboard-design/): A single HTML explorer of 100 dashboard design philosophies. Each design renders the same sample dataset (a fictional cryogenic photonic interconnect project) in a different visual style, and each is tied to its own SKILL.md so AI agents can reproduce the style. Tags: AI, UI, skill.md.
+- [General Design](https://carn.si/apps/general-design/): A single HTML explorer of design styles across many disciplines, each exportable as a SKILL.md so AI agents can reproduce the style. Tags: AI, UI, skill.md.
+- [Icon Design](https://carn.si/apps/icon-design/): A single HTML explorer of 200 icon design styles across 20 categories and 16 interactive subjects/topics, with live SVG previews, Desktop & Mobile contexts, and SKILL.md export. Tags: AI, UI, skill.md.
+- [Local Media & Redaction Studio](https://carn.si/apps/local-media-studio/): A 100% client-side video/audio trimmer, PII redaction studio (Solid Black, Pixelate, Blur via WebGPU with Canvas 2D fallback), and WebM/MP4/WAV/GIF converter using WebCodecs, pure-JS demux/mux, and ephemeral OPFS scratch storage purged on unload/reset. Zero uploads. Tags: Media, Security, Application.
+- [Local SQL Data Workbench](https://carn.si/apps/local-sql-bench/): A 100% client-side zero-upload SQL analytics and data profiling workbench for CSV, TSV, JSON, JSONL, and `.gz` files. Runs a self-contained pure-JS relational SQL engine in a Worker with OPFS scratch storage wiped on sign-out/lock, column profiling, Canvas/SVG charts, formula-safe exports, and encrypted snippet persistence (`rc_sql_bench_v1`). Tags: Data Science, IT, Developer.
+- [Nugget](https://carn.si/apps/nugget/): Bite-sized engineering and CS knowledge nuggets with illustrated SVG diagrams and wiki reader. Tags: Application, Reference.
+- [Website Design](https://carn.si/apps/website-design/): A single HTML explorer of 100 website design philosophies. Each design renders the same sample brand website across 100 visual styles and 14 layout archetypes, and each is tied to its own SKILL.md so AI agents can reproduce the style. Tags: AI, UI, skill.md.
+- [Paint](https://carn.si/apps/paint/): A 100% client-side layered paint and image editor. Draw with brush (pressure/hardness), eraser, shapes, flood fill, text, and selection tools; open PNG, JPG, WebP, GIF, BMP, AVIF, SVG, and ICO images (up to a 4K pixel-area cap); save/open layered `.paint.json` projects; and export PNG, JPEG, or WebP. Zero uploads. Tags: Application, Design.
+- [Passkey, WebAuthn & Identity Debugger](https://carn.si/apps/passkey-lab/): A 100% client-side, strictly ephemeral debugger for WebAuthn Level 3 / Passkeys, JWT/JWK verification (with `alg: "none"` and key-confusion linting), and safe SAML/OIDC XML & HTTP-Redirect DEFLATE decoding. Zero uploads and zero persistent storage. Tags: Security, IT, Developer.
+- [Pinball](https://carn.si/apps/pinball/): Old-school pinball with a Space Cadet-style layout, flippers, bumpers, missions, synthesized audio, and three selectable tables (Cosmic Cadet, Wild West Saloon, and Haunted Manor). Tags: Application, Game.
+- [.har Analyzer & Sanitizer](https://carn.si/apps/har-analyzer/): A 100% client-side tool for HTTP Archive (`.har`) files from Chrome, Edge, Firefox and Safari. Drop in a file to see status distribution, resource types, top hosts and the slowest requests. It also detects issues, exports a concise summary, and redacts sensitive data (tokens, cookies and similar) through configurable redaction rules. Nothing is uploaded. Includes browser-specific instructions for exporting a `.har` file. Tags: Data Science, IT.
+- [Travel Planner (RC Travel)](https://carn.si/apps/rc-travel/): An offline-capable travel planning and organization tool for the US, Canada and Mexico. It bundles map data (overview, US, Canada, Mexico, Pacific Northwest, Vancouver, street and road layers) with local manifests. Tags: Application, Organization.
+- [Typist (rc-typing)](https://carn.si/apps/rc-typing/): A typing practice app. It measures WPM across text categories, including code and symbol-heavy text, and keeps a history of results. It can create password-protected encrypted file vaults, issues and verifies cryptographic `.json` certificates, and has settings for optionally saving data locally. Tags: Application.
+- [Solitaire](https://carn.si/apps/solitaire/): Classic Klondike Solitaire with drag-and-drop cards, Draw 1/3 modes, undo, auto-move, local progress saving, and a responsive desktop/mobile UI. Tags: Application, Game.
+- [To do](https://carn.si/apps/to-do-list/): A simple scrollable to-do list with folder organization, drag-and-drop file explorer, Markdown ZIP export, and an optional encryption setting that protects all data behind a password. Tags: Application, Organization.
+
+## Notes for agents and crawlers
+
+- Public contact links (LinkedIn, GitHub) are on the portfolio page footer (`#contact`); personal email and phone are not published on the site. The site collects no user data, and the apps process everything locally in the browser.
+- Source code: https://github.com/RileyCarney/rileycarney.github.io (see `README.md` for the project structure).
+- Each app is self-contained in its own folder under `/apps/` and can be opened directly by URL.
+
+---
+
+# apps/ — APPS.EXE Application Hub
+
+> Launcher and discovery hub for Riley Carney's self-contained, client-side web applications, hosted at `https://carn.si/apps/`.
+
+## Overview
+
+APPS.EXE presents a catalog of standalone browser-based utilities and interactive tools built with HTML, CSS, and vanilla JavaScript. Every application runs 100% client-side with no backend server or user data collection.
+
+## How It Works
+
+- Auto-discovers application folders under `/apps/` (using the GitHub Git Trees API with a same-origin fallback), excluding `apps/.Archive/`.
+- Displays each app's title, description, tags, payload size, and latency, and provides direct launch links.
+
+## Applications
+
+- [`agent-context-studio/`](https://carn.si/apps/agent-context-studio/) — Author, lint, scan for prompt injection, estimate token budgets, test WebMCP tools, and audit local repos for `AGENTS.md`, `SKILL.md`, `llms.txt`, and MCP JSON Schemas.
+- [`amazon-returns/`](https://carn.si/apps/amazon-returns/) — Track Amazon return items, QR codes, return types, and order groupings with local IndexedDB storage and JSON export/import.
+- [`c2pa-verifier/`](https://carn.si/apps/c2pa-verifier/) — Client-side C2PA Content Credentials verifier, EXIF/XMP/GPS inspector, and lossless metadata sanitizer for JPEG, PNG, WebP, and MP4/MOV files.
+- [`dashboard-design/`](https://carn.si/apps/dashboard-design/) — Interactive explorer of 100 dashboard design philosophies, each paired with a `SKILL.md` for AI agents.
+- [`website-design/`](https://carn.si/apps/website-design/) — Interactive explorer of 100 website design philosophies, each paired with a `SKILL.md` for AI agents.
+- [`general-design/`](https://carn.si/apps/general-design/) — Interactive explorer of design styles across many disciplines, each exportable as a `SKILL.md`.
+- [`icon-design/`](https://carn.si/apps/icon-design/) — Interactive explorer of 200 icon design styles across 16 subjects/topics with Desktop & Mobile showcases, each paired with a `SKILL.md` for AI agents.
+- [`local-media-studio/`](https://carn.si/apps/local-media-studio/) — Client-side video/audio trimmer, PII redaction studio (WebGPU with Canvas 2D fallback), and WebM/MP4/WAV/GIF converter with ephemeral OPFS scratch storage.
+- [`local-sql-bench/`](https://carn.si/apps/local-sql-bench/) — Zero-upload local SQL analytics and data profiling workbench for CSV, TSV, JSON, JSONL, and `.gz` files with pure-JS SQL engine, charts, and OPFS scratch storage.
+- [`paint/`](https://carn.si/apps/paint/) — Client-side layered paint and image editor with brush, shapes, fill, text, 4K cap, `.paint.json` projects, and PNG/JPG/WebP export.
+- [`passkey-lab/`](https://carn.si/apps/passkey-lab/) — Ephemeral client-side debugger for WebAuthn Level 3 / Passkeys, JWT/JWK verification, and safe SAML/OIDC XML & DEFLATE decoding.
+- [`pinball/`](https://carn.si/apps/pinball/) — Old-school pinball with a Space Cadet-style layout, flippers, bumpers, missions, and three selectable tables.
+- [`har-analyzer/`](https://carn.si/apps/har-analyzer/) — Client-side HTTP Archive (`.har`) inspector, issue detector, and configurable sanitizer.
+- [`rc-travel/`](https://carn.si/apps/rc-travel/) — Offline-capable travel planning and map organizer for the US, Canada, and Mexico.
+- [`rc-typing/`](https://carn.si/apps/rc-typing/) — Typing practice app with WPM tracking, encrypted local vaults, and verifiable `.json` certificates.
+- [`solitaire/`](https://carn.si/apps/solitaire/) — Classic Klondike Solitaire with drag-and-drop cards, Draw 1/3 modes, undo, and mobile-friendly controls.
+- [`to-do-list/`](https://carn.si/apps/to-do-list/) — Simple scrollable to-do list with folder organization and optional password-protected encryption.
+
+## Files
+
+- `index.html` — Hub UI, app grid container, and Manager launcher.
+- `apps.css` — Visual styling for the hub.
+- `apps.js` — App discovery, metadata rendering, auth-gated launch logic, and Manager integration.
+- `ui-extras.js` — Logout transition, taskbar drag reorder, and taskbar calendar popup.
+- `calendar/` — Calendar day view and shared event storage.
+- `system/` — Embedded shell (Unix + Windows CMD commands, persistent virtual overlay, pipes/redirection, batch scripting), Manager (with encrypted Profile export/import tab), browser/VM runtime, shared crypto (`ML-KEM-512 + Argon2id (64 MiB, t=3) + AES-256-GCM`, with legacy PBKDF2 upgrade), and per-user auth/storage layer.
+
+---
+
+# apps/agent-context-studio/ — Agent Context & WebMCP Studio
+
+> 100% client-side authoring, linting, prompt-injection scanning, WebMCP testing, and read-only repo-auditing workbench for `AGENTS.md`, `SKILL.md`, `llms.txt`, MCP JSON Schemas, and WebMCP declarations, hosted at `https://carn.si/apps/agent-context-studio/`.
+
+## Overview
+
+A browser-based utility for drafting, validating, simulating agent tool calls, estimating token budgets, and auditing local repository folders with zero uploads. All modules use UMD exports so they run identically in the browser (`window.*`) and Node.js (`node:test`).
+
+## Key Features
+
+- Split-pane editor with live deterministic linting, one-click auto-fix, token-budget breakdown, and safe DOM-only Markdown preview (`textContent`, never raw HTML).
+- Prompt-injection & hygiene scanner detecting invisible zero-width/bidi Unicode, hidden HTML comment overrides, secret exfiltration language, unsafe URL schemes, and dangerous shell commands.
+- WebMCP Tool Playground with capability detection, live `document.modelContext.registerTool` bridge, schema-validated mock agent simulator, and imperative JS / declarative HTML snippet exporters.
+- Progressive Chrome Built-in AI (`LanguageModel` / `Summarizer`) adapter with 100% deterministic rule-based fallback.
+- Read-only local repo auditor (`showDirectoryPicker` with automatic `webkitdirectory` / drag-and-drop fallback) that generates draft `llms.txt` and `AGENTS.md` files strictly in memory.
+- Protected persistence under `rc_agent_studio_v1` via `window.RCSecureStore` (strictly in-memory in guest/standalone mode) and pure-JS STORE ZIP bundle export.
+
+## Files
+
+- `index.html` — Strict-CSP UI layout with Editor, WebMCP Playground, and Repo Auditor modes.
+- `style.css` — Risograph 2-Color Print / Swiss International Grid styling.
+- `frontmatter-parse.js` — Strict safe YAML frontmatter parser and serializer.
+- `token-estimate.js` — Deterministic token-budget estimator and section breakdown.
+- `schema-lint.js` — Linter for `SKILL.md`, `AGENTS.md`, `llms.txt`, MCP/WebMCP JSON Schemas, security scanner, and ReDoS-guarded schema validator.
+- `templates.js` — Starter templates and WebMCP preset tool definitions.
+- `webmcp-sim.js` — WebMCP detector, live registration bridge, mock invocation harness, and snippet exporters.
+- `builtin-ai-adapter.js` — Progressive adapter for Chrome Built-in AI APIs.
+- `repo-scanner.js` — Read-only directory tree analyzer and draft generator.
+- `exporters.js` — Single-file download, clipboard copy, and pure-JS STORE ZIP builder.
+- `app.js` — Workspace controller, undo stack, safe Markdown renderer, and `RCSecureStore` bridge.
+- `test/` — Fixtures and `node:test` suites.
+
+---
+
+# apps/amazon-returns/ — Amazon Returns
+
+> Client-side Amazon return tracker with QR-safe image storage, editable return types, order groupings, and JSON export/import, hosted at `https://carn.si/apps/amazon-returns/`.
+
+## Overview
+
+A standalone, zero-backend application stored locally in IndexedDB to track Amazon items being returned. Designed for quick mobile use at drop-off counters with full-screen QR code viewing (zoom, pan, white quiet zone, and Screen Wake Lock).
+
+## Key Features
+
+- Add (`+`) and multi-select remove (`−`) workflows for return items with auto-incrementing IDs.
+- QR-safe picture handling: drag-and-drop, paste, or file upload stored byte-for-byte with zero resizing or compression, large preview, and full-screen lightbox viewer.
+- Editable return types list (add, inline rename, reorder, delete with item reassignment, and reset to defaults).
+- Order groupings keyed by user-entered Amazon order IDs, with collapsible groups and safe deletion (items move to Unassigned).
+- Settings modal with JSON backup export (embedded base64 images) and import defaulting to **Merge** (with `uid` deduplication) or optional **Replace All**.
+
+## Files
+
+- `index.html` — Application shell, CSP meta, loader, and modal dialogs.
+- `assets/io.js` — Pure validation, export/import payload, merge planning, and reassignment helpers.
+- `assets/db.js` — IndexedDB persistence layer (`items`, `orders`, `returnTypes`, `meta`).
+- `assets/app.js` — UI rendering, drop zone, QR lightbox, and modal controllers.
+- `assets/styles.css` — Dark square-corner styling matching the hub conventions.
+- `assets/favicon.svg` — Application favicon.
+- `tests/amazon-returns.test.js` — Unit tests for `assets/io.js`.
+
+---
+
+# apps/c2pa-verifier/ — Content Credentials & Provenance Inspector
+
+> 100% client-side C2PA Content Credentials verifier, EXIF/XMP/GPS inspector, and lossless metadata sanitizer, hosted at `https://carn.si/apps/c2pa-verifier/`.
+
+## Overview
+
+Inspect JPEG, PNG, WebP, and MP4/MOV files locally in the browser with zero uploads. Decodes embedded JUMBF manifests, verifies COSE_Sign1 signatures (`ECDSA`, `RSA-PSS`, `Ed25519`) and `c2pa.hash.data` hard-binding hashes using the Web Crypto API, separates cryptographic validity from offline root trust, renders an SVG provenance timeline, and losslessly strips metadata boxes.
+
+## Key Features
+
+- Pure-JS container parsers: multi-segment JPEG `APP11`, PNG `caBX`, WebP `C2PA`, ISOBMFF `uuid` (with `Blob.slice()` streaming offset scan for large MP4/MOV files).
+- RFC 8949 CBOR decoder, RFC 9052 `COSE_Sign1` parser, minimal ASN.1 DER X.509 reader with strict depth and size bounds.
+- 4-state verdict banner (`VERIFIED_TRUSTED`, `CRYPTO_VALID_UNTRUSTED`, `INVALID_TAMPERED`, `NO_MANIFEST`) plus explicit `UNSUPPORTED_ALG` handling for browsers without Ed25519.
+- Built-in live Web Crypto synthetic samples (Valid Camera, AI-Generated, Tampered, No Manifest).
+- Lossless metadata sanitizer with post-strip container re-validation and byte-diff summary.
+- JSON and Markdown report export with zero embedded image bytes.
+- Ephemeral in-memory state — zero `localStorage` or `IndexedDB` writes.
+
+## Files
+
+- `index.html` — Strict-CSP UI layout (`connect-src 'none'`, zero external scripts).
+- `style.css` — Risograph Swiss grid responsive stylesheet.
+- `app.js` — Safe DOM UI controller, live synthetic sample builder, Worker + fallback orchestrator.
+- `worker.js` — Dedicated Web Worker for off-thread parsing and chunked hashing.
+- `jumbf-parse.js` — UMD container scanner and JUMBF tree parser.
+- `cbor-cose.js` — UMD CBOR codec, COSE_Sign1 parser, and X.509 DER parser.
+- `verify-crypto.js` — UMD Web Crypto verifier, incremental SHA-256, exclusion merging, trust checks.
+- `exif-xmp.js` — UMD read-only EXIF / GPS / XMP / IPTC DigitalSourceType extractor.
+- `sanitizer.js` — UMD lossless metadata stripper with container validation.
+- `report-export.js` — UMD JSON & Markdown verification report exporter.
+- `data/trust-roots.json` — Local offline trust anchor snapshot.
+- `test/` — `node:test` unit, integration, sanitizer, and fuzz/security tests.
+
+---
+
+# apps/dashboard-design/ — Dashboard Design Explorer
+
+> Single-file explorer of 100 distinct dashboard design philosophies, hosted at `https://carn.si/apps/dashboard-design/`.
+
+## Overview
+
+A self-contained HTML application that renders the same sample dataset (a fictional cryogenic photonic interconnect project) across 100 different visual design styles. Each design is paired with its own `SKILL.md` specification so AI agents and developers can reproduce the aesthetic consistently.
+
+## Key Features
+
+- 100 visual dashboard themes rendered over one unified dataset for direct comparison.
+- Agent-friendly `SKILL.md` definitions tied to each style.
+- Runs completely offline/client-side with no external backend.
+
+## Files
+
+- `index.html` — The complete explorer application.
+
+---
+
+# apps/general-design/ — General Design Catalog
+
+> Single-file explorer of design styles and formats across many disciplines, with the same picker, gallery and SKILL.md export as dashboard-design, hosted at `https://carn.si/apps/general-design/`.
+
+## Overview
+
+A self-contained HTML page listing design styles with era and description, grouped by discipline: graphic, web/UI, product, architecture, interior, typography, fashion, motion, game/illustration, landscape/urban, and experience/service design.
+
+## Key Features
+
+- Style picker, prev/next, random, undo, auto-fit, and a searchable gallery filtered by discipline.
+- Per-style `SKILL.md` download and a zip of all of them.
+- Keyboard shortcuts: arrows, R, Z, A, E, F, Esc.
+- Runs completely offline/client-side with no external backend.
+
+## Files
+
+- `index.html` — The complete catalog application.
+
+---
+
+# apps/har-analyzer/ — .har Analyzer & Sanitizer
+
+> 100% client-side HTTP Archive (`.har`) analysis and sanitization tool, hosted at `https://carn.si/apps/har-analyzer/`.
+
+## Overview
+
+A browser-based utility for inspecting, diagnosing, and scrubbing sensitive data from `.har` network captures exported by Chrome, Edge, Firefox, or Safari. Everything is processed locally in the browser; no files or telemetry are uploaded.
+
+## Key Features
+
+- Parses `.har` files and summarizes status code distributions, resource types, top hosts, and slowest requests.
+- Flags common network issues and exports concise analysis summaries.
+- Configurable redaction rules to strip sensitive values (tokens, cookies, credentials, etc.) before sharing.
+- Built-in browser-specific instructions for capturing and exporting `.har` files.
+
+## Files
+
+- `index.html` — App layout and UI.
+- `style.css` — Visual styling.
+- `app.js` — UI orchestration and event handling.
+- `har-parse.js` — `.har` file parsing logic.
+- `analyze.js` — Metrics aggregation and issue detection.
+- `sanitize.js` — Configurable secret/PII redaction engine.
+- `export.js` — Export helpers for sanitized `.har` files and summaries.
+- `test/` — Test fixtures and checks.
+
+---
+
+# apps/icon-design/ — Icon Design Styles Explorer
+
+> Single-file explorer of 200 distinct icon design styles across 20 categories and 16 interactive subjects/topics, with live SVG rendering, Desktop & Mobile app showcases, and per-style SKILL.md export, hosted at `https://carn.si/apps/icon-design/`.
+
+## Overview
+
+A self-contained HTML application matching the chrome, picker, gallery, and color palette editor of `dashboard-design`, `website-design`, and `general-design`. Each of the 200 styles applies a live multi-layer SVG treatment (flat, hairline, blueprint, claymorphism, aqua gloss, glassmorphism, neumorphism, pixel art, halftone, woodcut, neon glow, holographic, glitch, embossed foil, letterpress, mosaic tile, radar, x-ray, thermal, terrazzo, carbon weave, LED matrix, aurora mesh, and more) to any of 16 vector subjects/topics, with live previews in both Desktop App and Mobile App contexts.
+
+## Key Features
+
+- 200 distinct icon design styles across 20 categories (10 styles per category).
+- 16 interactive subjects/topics (Camera, Rocket, Leaf, Music, Weather, Shield, Compass, Coffee, Heart, Terminal, Gamepad, Chat, Wallet, Atom, Home, Palette).
+- Live SVG hero preview, optical size scale (64px, 48px, 32px, 24px, 16px), wireframe comparison, and standalone `.svg` download.
+- Desktop App (`1280px`) and Mobile App (`390px`) icon context showcases with `Both | Desktop | Mobile` toggle.
+- Live 7-token color palette editor that updates CSS variables and re-renders all active SVG icons in real time.
+- Per-style `SKILL.md` export and a `200-icon-designs-skills.zip` bundle of all 200 specs.
+- Keyboard shortcuts: arrows, R, Z, A, E, F, Esc.
+- Runs completely offline/client-side with no external backend.
+
+## Files
+
+- `index.html` — The complete Icon Design explorer application.
+
+---
+
+# apps/local-media-studio/ — Local Media & Redaction Studio
+
+> 100% client-side video/audio trimmer, PII redaction studio, and converter powered by WebCodecs, WebGPU (with Canvas 2D fallback), OPFS ephemeral scratch storage, and pure-JS demux/mux, hosted at `https://carn.si/apps/local-media-studio/`.
+
+## Overview
+
+A zero-upload browser studio for IT engineers, product support teams, and everyday users who need to trim screen recordings, redact sensitive passwords/emails/API keys with time-ranged Solid Black / Pixelate / Blur boxes, mute or bleep audio segments, and export compact WebM, MP4, WAV, or Animated GIF clips directly in the browser.
+
+## Key Features
+
+- **Hardware-Accelerated Redaction:** WebGPU WGSL shader pipeline for crop, brightness/contrast, Solid Black (recommended irreversible PII removal), Pixelate, and Gaussian blur with automatic `device.lost` recovery to Canvas 2D.
+- **Live Codec Probing:** Checks `VideoEncoder.isConfigSupported()`, `AudioEncoder.isConfigSupported()`, WebGPU adapter, OPFS availability, and iframe screen-capture restrictions cleanly before enabling presets.
+- **Multi-Track Timeline:** Trim In/Out handles with keyframe snapping, drag-to-draw normalized redaction regions, audio waveform with mute/1 kHz bleep ranges, and loudness normalization.
+- **Pure-JS Container Demux/Mux & Encoders:** Lightweight WebM (EBML/Matroska) and MP4 (ISOBMFF) box parser/muxer with strict bounds checks, 16-bit WAV PCM encoder, and RGB332 LZW Animated GIF89a encoder.
+- **Privacy & Memory Safety:** Strict CSP (`connect-src 'none'`), zero uploads, zero persistent browser storage, OPFS scratch purged on unload/cancel/reset, strict `try/finally` `.close()` frame lifecycle, and encoder backpressure (`encodeQueueSize > 8`).
+
+## Files
+
+- `index.html` — Strict CSP app shell, dropzone, preview canvas, timeline, inspector, and export drawer.
+- `style.css` — Dark-neutral responsive editor styling with high-contrast keyboard focus rings.
+- `demux-mux.js` — UMD pure-JS WebM/MP4 parser & muxer, WAV PCM, Animated GIF89a, VFR timestamp rebasing, and target-bitrate calculator.
+- `capability-probe.js` — UMD codec matrix, WebGPU, OPFS, and screen-capture / iframe probe.
+- `webgpu-filters.js` — WebGPU shader pipeline with `device.lost` handler.
+- `canvas-fallback.js` — UMD normalized redaction geometry, crop math, frame-leak tracker, and Canvas 2D fallback renderer.
+- `audio-engine.js` — UMD peak waveform builder, mute/1 kHz bleep synthesis, and clipping-safe normalization.
+- `opfs-scratch.js` — UMD ephemeral OPFS scratch storage with bounded memory fallback and purge cleanup.
+- `export-worker.js` — Dedicated Worker pipeline enforcing `try/finally` `.close()` frame lifecycle and encoder backpressure.
+- `timeline-ui.js` — Safe-DOM multi-track timeline scrubber and drag-handle editor.
+- `app.js` — Controller, demo clip generator, undo/redo stack, keyboard shortcuts, and export wiring.
+- `test/` — Node unit tests (`node:test`) and deterministic synthetic media fixtures.
+
+---
+
+# apps/local-sql-bench/ — Local SQL Data Workbench
+
+> 100% client-side zero-upload local SQL analytics and data profiling workbench, hosted at `https://carn.si/apps/local-sql-bench/`.
+
+## Overview
+
+A browser-based SQL workbench for inspecting CSV, TSV, JSON, JSONL, and gzip-compressed `.gz` datasets locally with zero server uploads. Powered by a self-contained zero-dependency pure-JS relational SQL engine running inside a Dedicated Worker with OPFS scratch storage and automatic in-memory fallback.
+
+## Key Features
+
+- Streaming RFC 4180 CSV/TSV parser (BOM, CRLF/LF, chunk-boundary quote safe) and JSONL nested object flattener with `DecompressionStream('gzip')`.
+- Pure-JS relational SQL engine supporting `WITH` CTEs, `SELECT DISTINCT`, `INNER`/`LEFT JOIN`, `WHERE`, `GROUP BY`, `HAVING`, `ORDER BY`, `LIMIT/OFFSET`, aggregates (`COUNT`, `SUM`, `AVG`, `MIN`, `MAX`), `LIKE`, `IN`, `BETWEEN`, `IS NULL`, `CASE`, aliases, and parameterized inserts.
+- Engine adapter (`engine-adapter.js`) designed for future single-threaded WASM engine swap-in (`'wasm-unsafe-eval'` CSP ready).
+- Column profiler (null %, cardinality, min/max, mean/median/stddev, top-5 values, histograms).
+- Zero-dependency Canvas/SVG chart renderer (bar, line, scatter, histogram) with PNG/SVG export and accessible HTML data table.
+- Optional Chrome Built-in AI (`LanguageModel`) schema-only NL→SQL draft bar (never sends table rows).
+- Formula-injection-safe CSV/TSV export plus JSON, JSONL, Markdown, and SQL INSERT exporters.
+- Snippet persistence via `window.RCSecureStore` (`rc_sql_bench_v1`), falling back to in-memory storage in guest mode; OPFS scratch wiped on sign-out/lock.
+
+## Files
+
+- `index.html` — Workbench UI and strict CSP meta tag.
+- `style.css` — Risograph 2-color Swiss International Grid theme.
+- `app.js` — Safe DOM UI orchestration, virtualized grid, snippets, and keyboard shortcuts.
+- `sql-engine.js` — Zero-dependency pure-JS relational SQL engine.
+- `engine-adapter.js` — Abstract SQL engine adapter (Worker + inline fallback, WASM swap-in ready).
+- `sql-worker.js` — Dedicated Worker hosting SQL engine and OPFS scratch sync handle.
+- `opfs-store.js` — OPFS scratch directory lifecycle and logout/lock cleanup hooks.
+- `stream-ingest.js` — Streaming CSV/TSV/JSON/JSONL/gzip parser and type inference.
+- `profiler.js` — Column profiler and histogram builder.
+- `chart-canvas.js` — Canvas 2D and escaped SVG chart renderer.
+- `nl-sql-adapter.js` — Schema-only Built-in AI prompt builder, templates, and autocomplete.
+- `exporters.js` — CSV/TSV (formula-injection safe), JSON, JSONL, Markdown, and SQL INSERT exporters.
+- `test/` — `node:test` fixtures and verification suite.
+
+---
+
+# apps/nugget/ — Nugget
+
+> Displays every bite-sized "nugget" that the desktop mascot ("Ri") can chat out, along with whether and when each nugget was shown to the user. Nuggets are tracked write-once so Ri never shows the same nugget more than once.
+
+## Files
+
+- `index.html` — App shell with progress bar, status/category/search filters, and expandable card list.
+- `nugget.css` — Theme-aware retro-clean styles.
+- `nugget.js` — Reads `RCRiNuggets` status, renders every nugget, supports live updates, and exposes the `focusNugget` `RiApp` action.
+
+---
+
+# apps/paint/ — Paint
+
+> Client-side layered raster drawing and image editing application, hosted at `https://carn.si/apps/paint/`.
+
+## Overview
+
+A browser-based paint app for freehand drawing and opening, editing, and exporting image files (`.png`, `.jpg`/`.jpeg`, `.webp`, `.gif`, `.bmp`, `.avif`, `.svg`, `.ico`). Supports layers, undo/redo within a 200 MB memory budget, a 4K pixel-area cap (`3840×2160`), and a lossless `.paint.json` project format. Zero external dependencies, zero uploads (`connect-src 'none'`).
+
+## Key Features
+
+- Drawing tools: Brush (with pen pressure & hardness), Eraser, Line, Rectangle, Ellipse, Fill bucket (iterative scanline), Eyedropper, Text, Rectangular Select, Move, Hand, and Zoom.
+- Layers in v1: add, duplicate, reorder, rename, hide/show, lock, opacity, blend modes, and merge down.
+- File I/O: open via file picker, drag-and-drop, or clipboard paste with magic-byte validation; export as PNG, JPEG, or WebP; save/open layered `.paint.json` projects.
+- Security & performance: strict CSP, local-only processing, decompression-bomb guard, 4K pixel-area cap (`8,294,400 px`), device-memory-aware layer cap, and optional IndexedDB autosave recovery.
+
+## Files
+
+- `index.html` — App shell, menus, tool rail, viewport, inspector, and accessible dialogs.
+- `style.css` — Dark-theme responsive styling with high contrast and visible focus indicators.
+- `canvas-engine.js` — Document model, layers, compositing, transforms, and pure geometry/color helpers.
+- `history.js` — Dirty-rect and structural undo/redo manager with memory-budget eviction.
+- `tools.js` — Flood fill, brush interpolation/stamping, shape preview/commit, and constraints.
+- `file-io.js` — Magic-byte validation, image decoding, `.paint.json` serialization/validation, export, and autosave.
+- `ui.js` — DOM helpers for modals, notifications, layer list, palette, and menus.
+- `app.js` — Application bootstrap, pointer/keyboard handlers, viewport zoom/pan, and wiring.
+- `test/` — Node unit tests for pure modules.
+
+---
+
+# apps/passkey-lab/ — Passkey, WebAuthn & Identity Debugger
+
+> 100% client-side, strictly ephemeral debugger for WebAuthn Level 3 / Passkeys, JWT / JWK, and SAML / OIDC, hosted at `https://carn.si/apps/passkey-lab/`.
+
+## Overview
+
+A zero-upload, zero-storage security workbench for IAM, IT, and full-stack engineers. Run live synthetic passkey ceremonies on the current origin, inspect CBOR `attestationObject` and `authenticatorData` byte-by-byte, verify JWT signatures locally via Web Crypto (with `alg: "none"` and key-confusion linting), and safely decode SAML XML / HTTP-Redirect DEFLATE payloads — without pasting tokens into third-party websites.
+
+## Privacy & Storage Guarantee
+
+- Zero `connect-src` network calls (`connect-src 'none'`).
+- Strictly ephemeral: zero persistent browser storage or databases.
+- One-click **Wipe Session** button and optional auto-clear on tab hide.
+- `autocomplete="off" spellcheck="false"` on all token/key inputs.
+
+## Key Features
+
+- **Live Passkey Ceremony Lab:** `PublicKeyCredential.getClientCapabilities()` probe, WebAuthn L3 JSON option builder, synthetic `create()`/`get()` ceremonies (in-memory only), and standalone `<a target="_top">` fallback when embedded inside a sandboxed iframe.
+- **WebAuthn Inspector:** Byte-level `authenticatorData` bitfield grid (`UP`, `UV`, `BE`, `BS`, `AT`, `ED`), AAGUID, Sign Count, RP ID Hash verification, COSE-to-JWK converter, attestation metadata inspection, and Web Crypto assertion verification (`DER -> P1363` for ECDSA).
+- **JWT / JWK Verifier:** Safe color-coded token breakdown, explicit algorithm pinning, Web Crypto verification for RS256/RS384/RS512, PS256/PS384/PS512, ES256/ES384/ES512, and Ed25519/EdDSA, plus security linting (`alg: "none"`, key confusion, `jku`/`x5u`, `exp`/`nbf` skew).
+- **SAML / OIDC Decoder:** Accepts raw XML, Base64 `SAMLResponse`, or HTTP-Redirect raw DEFLATE (capped at 1 MB decompressed via incremental reader), rejects DTD/XXE entities, inspects Issuer/NameID/Conditions/Audience/AuthnContext/Attributes, and flags SHA-1 signature algorithms.
+
+## Files
+
+- `index.html` — App layout with strict CSP and 4-tab workbench.
+- `style.css` — Swiss International Grid styling matching `apps/har-analyzer/`.
+- `base64-util.js` — Strict Base64, Base64URL, UTF-8, hex dump, and Web Crypto helpers.
+- `cbor-der.js` — Bounds-checked CBOR decoder/encoder (duplicate-key rejection) and ASN.1 DER / X.509 helpers.
+- `webauthn-decode.js` — `authenticatorData`, COSE key, attestation, clientDataJSON, L3 JSON helpers, and assertion verifier.
+- `webauthn-live.js` — Environment check, capability probe, and live ceremony runner (in-memory only).
+- `jwt-crypto.js` — JWT/JWS/JWK parser, security linter, and Web Crypto verifier.
+- `saml-parse.js` — Safe SAML XML & DEFLATE decoder with XXE/bomb protection.
+- `app.js` — Tab controller, safe DOM renderer (`textContent` only), sample loaders, and Wipe Session.
+- `test/` — `node:test` suites and fixtures.
+
+---
+
+# apps/pinball/ — Pinball
+
+> Retro arcade pinball with a Space Cadet-style angled table, side panel, missions, synthesized audio, and three selectable tables, hosted at `https://carn.si/apps/pinball/`.
+
+## Overview
+
+A standalone, zero-dependency HTML5 Canvas pinball game built with semantic HTML, CSS, and vanilla ES modules. Runs entirely in the browser with no backend and saves the selected table, mute preference, and per-table high scores to `localStorage`.
+
+## Key Features
+
+- Three selectable tables chosen on the title screen: **Cosmic Cadet** (missions & planet kicker), **Wild West Saloon** (spinner & Wanted vault jackpot), and **Haunted Manor** (crypt locks & 3-ball multiball).
+- Fixed-timestep 120 Hz custom 2D physics engine with substep anti-tunnelling, rotating flippers, plunger launch, slingshots, drop targets, one-way gates, rollovers, kickers, nudge, and tilt.
+- Space Cadet-inspired bevelled side panel with procedural title art, ball badge, glowing `VT323` score display, and 3-line mission ticker.
+- Procedural WebAudio SFX with distinct synth palettes per table.
+- Responsive keyboard and multi-touch controls with `prefers-reduced-motion` support.
+
+## Files
+
+- `index.html` — Pinball application shell, overlays, and side panel UI.
+- `assets/styles.css` — Dark cabinet layout, bevelled panel chrome, and responsive styling.
+- `assets/favicon.svg` — Application favicon.
+- `assets/js/` — ES modules (`config.js`, `physics.js`, `render.js`, `audio.js`, `input.js`, `ui.js`, `game.js`, `main.js`, and `tables/`).
+- `test/` — Node.js tests for physics and table data validation.
+
+---
+
+# apps/rc-travel/ — Travel Planner (RC Travel)
+
+> Offline-capable travel planning and map organization web app for North America, hosted at `https://carn.si/apps/rc-travel/`.
+
+## Overview
+
+A client-side travel planner focused on the United States, Canada, and Mexico. It bundles regional vector/map data locally so itineraries and geography can be explored in the browser without depending on external map APIs.
+
+## Key Features
+
+- Local bundled map layers covering overview, US, Canada, Mexico, Pacific Northwest, Vancouver, and street/road views.
+- Travel planning and organization interface running directly in the browser.
+- Self-contained with local manifests under `maps/`.
+
+## Files
+
+- `index.html` — Main travel planner interface and application logic.
+- `maps/` — Bundled regional map datasets, manifests, and helper scripts.
+
+---
+
+# apps/rc-typing/ — Typist (rc-typing)
+
+> Client-side typing practice app with performance tracking, encrypted vaults, and cryptographic certificates, hosted at `https://carn.si/apps/rc-typing/`.
+
+## Overview
+
+A standalone typing trainer built for speed and accuracy practice across multiple text categories, including code and symbol-heavy passages. All processing, storage, and cryptographic operations happen locally in the browser with no backend required.
+
+## Key Features
+
+- Measures WPM and accuracy across varied text categories (including code and symbols).
+- Tracks historical results with optional local persistence.
+- Creates password-protected encrypted file vaults.
+- Issues and verifies cryptographic `.json` completion/performance certificates.
+
+## Files
+
+- `index.html` — Complete typing trainer application.
+- `assets/` — Static assets used by the app.
+
+---
+
+# apps/solitaire/ — Solitaire
+
+> Classic client-side Klondike Solitaire game with drag-and-drop cards, Draw 1/3 modes, undo, and mobile-friendly controls, hosted at `https://carn.si/apps/solitaire/`.
+
+## Overview
+
+A standalone, zero-dependency Klondike Solitaire application built with semantic HTML, CSS, and vanilla JavaScript. Runs entirely in the browser with no backend and saves active progress to `localStorage`.
+
+## Key Features
+
+- Classic Klondike rules: 7 tableau piles, 4 foundations, stock, and waste.
+- Unified Pointer Events drag-and-drop for mouse, touch, and pen, supporting single cards and face-up runs.
+- Tap/click or keyboard auto-move to valid foundation or tableau targets.
+- Draw 1 and Draw 3 modes with waste recycling when the stock is empty.
+- Undo history, move counter, timer, and local persistence.
+- Responsive layout sized for desktop and mobile screens down to 320px width.
+
+## Files
+
+- `index.html` — Main Solitaire application shell and UI.
+- `assets/styles.css` — Dark theme styling, responsive card layout, and animations.
+- `assets/favicon.svg` — Application favicon.
+- `assets/js/` — Modular scripts (`deck.js`, `game.js`, `storage.js`, `render.js`, `input.js`, `main.js`).
+- `test/game.test.js` — Node.js unit tests for pure game rules.
+
+---
+
+# apps/to-do-list/ — To do
+
+> Simple client-side scrollable to-do list with folder organization and optional password-protected encryption, hosted at `https://carn.si/apps/to-do-list/`.
+
+## Overview
+
+A standalone, zero-backend to-do list application featuring a scrollable task list with quick add (`+`), bulk/item delete (trash icon), and right-aligned checkmarks, paired with a hierarchical File Explorer and optional post-quantum ML-KEM-512 + Argon2id (64 MiB, t=3, p=1) + AES-256-GCM encryption.
+
+## Key Features
+
+- Scrollable to-do list with `+` button, trash icon, and right-aligned completion checkmarks.
+- Folder-based File Explorer with `/ (Root)`, nested folders, drag-and-drop organization, and `.zip` Markdown export.
+- Custom Settings toggle to encrypt all to-do and folder data locally using post-quantum ML-KEM-512 (NIST FIPS 203), Argon2id (RFC 9106, 64 MiB, t=3, p=1), and AES-256-GCM, requiring a password to decrypt (with automatic Vault v1/v2 → v3 migration).
+
+## Files
+
+- `index.html` — Complete to-do list application.
+- `assets/` — Static assets (`app.js`, `engine.js`, `mlkem512.js`, `crypto.js`, `styles.css`, `favicon.svg`).
+
+---
+
+# apps/website-design/ — Website Design Explorer
+
+> Single-file explorer of 100 distinct website design philosophies, hosted at `https://carn.si/apps/website-design/`.
+
+## Overview
+
+A self-contained HTML application that renders one unified sample brand website across 100 different visual design styles and 14 structural layout archetypes. Each design is paired with its own `SKILL.md` specification so AI agents and developers can reproduce the aesthetic consistently.
+
+## Key Features
+
+- 100 visual website themes rendered over one unified site dataset for direct comparison.
+- Agent-friendly `SKILL.md` definitions tied to each style.
+- Runs completely offline/client-side with no external backend.
+
+## Files
+
+- `index.html` — The complete explorer application.

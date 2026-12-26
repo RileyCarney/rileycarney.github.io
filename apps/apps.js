@@ -15027,6 +15027,19 @@
         return;
       }
 
+      if (data.type === 'carnsi:ai-ready' && window.CarnSiHubAI) {
+        const aiSlug = (sourceWin.app && sourceWin.app.slug) || data.slug || '';
+        if (aiSlug) {
+          window.CarnSiHubAI.handleAppReady(aiSlug, data);
+        }
+        return;
+      }
+
+      if (data.type === 'carnsi:ai-result' && window.CarnSiHubAI) {
+        window.CarnSiHubAI.handleAppResult(data);
+        return;
+      }
+
       const isVmWin =
         typeof sourceWin.windowKey === 'string' &&
         (sourceWin.windowKey.indexOf('vm:') === 0 || sourceWin.windowKey.indexOf('linux-vm-') === 0);
@@ -17594,6 +17607,42 @@
         openMarketplace: function () { openMarketplaceWindow(); },
         openCalendar: function (date) {
           window.dispatchEvent(new CustomEvent('carnsi:open-calendar', { detail: date ? { date: date } : {} }));
+        },
+        sendToApp: function (slug, message) {
+          const win = openAppWindows.get(slug);
+          if (!win || !win.iframe || !win.iframe.contentWindow) return false;
+          win.iframe.contentWindow.postMessage(message, trustedOrigin);
+          return true;
+        }
+      });
+    }
+
+    if (window.CarnSiHubAI && typeof window.CarnSiHubAI.registerShell === 'function') {
+      window.CarnSiHubAI.registerShell({
+        listApps: function () {
+          return (state.apps || []).map(function (a) {
+            return {
+              slug: a.slug,
+              title: a.customTitle || a.title || a.name || a.slug,
+              description: a.description || '',
+              tags: Array.isArray(a.tags) ? a.tags.slice() : [],
+              isOpen: openAppWindows.has(a.slug)
+            };
+          });
+        },
+        openApp: function (slug) { openAppWindow(slug); },
+        focusApp: function (slug) {
+          const win = openAppWindows.get(slug);
+          if (win) {
+            if (win.isMinimized && typeof win.setMinimized === 'function') win.setMinimized(false);
+            focusWindow(slug);
+          } else {
+            openAppWindow(slug);
+          }
+        },
+        closeApp: function (slug) {
+          const win = openAppWindows.get(slug);
+          if (win && typeof win.closeWindow === 'function') win.closeWindow();
         },
         sendToApp: function (slug, message) {
           const win = openAppWindows.get(slug);
