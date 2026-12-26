@@ -298,7 +298,7 @@
       return makeEnvelopeError(name, 'INVALID_PARAMS', validationErr, transport, startMs);
     }
 
-    if (options.apiKey !== undefined && options.apiKey !== null && options.apiKey !== '') {
+    if (options.apiKey !== undefined && options.apiKey !== null) {
       const keysApi = getApiKeysMod();
       if (!keysApi || typeof keysApi.verifyKey !== 'function') {
         return makeEnvelopeError(name, 'INTERNAL_ERROR', 'API key verification module is unavailable.', transport, startMs);

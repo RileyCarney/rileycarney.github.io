@@ -135,3 +135,15 @@ test('read-only classification and snapshot export/import + adapter paging', asy
   assert.equal(page.totalRows, 6);
   assert.deepEqual(page.rows, [[103], [104]]);
 });
+
+test('LIKE avoids catastrophic backtracking (ReDoS) on repeated wildcards', () => {
+  const db = new LocalSqlEngine();
+  db.exec('CREATE TABLE items (val TEXT);');
+  db.exec('INSERT INTO items (val) VALUES (?);', ['a'.repeat(39) + 'c']);
+  const pattern = '%a'.repeat(20) + '%b';
+  const start = Date.now();
+  const res = db.exec('SELECT val FROM items WHERE val LIKE ?;', [pattern]);
+  const elapsed = Date.now() - start;
+  assert.equal(res.rows.length, 0);
+  assert.ok(elapsed < 100, `LIKE took too long (${elapsed}ms)`);
+});

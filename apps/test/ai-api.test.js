@@ -187,6 +187,11 @@ test('CarnSiAI validates params, enforces auth/confirmation, verifies API keys, 
   assert.equal(badKey.ok, false);
   assert.equal(badKey.error.code, 'INVALID_API_KEY');
 
+  // Explicit empty string API key must not bypass verification
+  const emptyKey = await CarnSiAI.call('listEvents', { date: '2026-12-25' }, { apiKey: '' });
+  assert.equal(emptyKey.ok, false);
+  assert.equal(emptyKey.error.code, 'INVALID_API_KEY');
+
   CarnSiAI.reset();
   ApiKeys.resetConfig();
 });

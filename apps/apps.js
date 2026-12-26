@@ -5463,9 +5463,8 @@
 
   function resolvePreviewUrl(basePath, rawHref, allowDataImage) {
     if (!rawHref) return null;
-    const trimmed = String(rawHref).trim();
+    const trimmed = String(rawHref).replace(/[\x00-\x1f\x7f]+/g, '').trim();
     if (!trimmed) return null;
-    if (/^(javascript|vbscript|file):/i.test(trimmed)) return null;
     if (/^data:/i.test(trimmed)) {
       if (allowDataImage && /^data:image\/(png|jpe?g|gif|webp);base64,/i.test(trimmed)) {
         return trimmed;
@@ -5473,6 +5472,7 @@
       return null;
     }
     if (/^(https?:|mailto:|#)/i.test(trimmed)) return trimmed;
+    if (/^[a-z][a-z0-9+.-]*:/i.test(trimmed)) return null;
     const parts = (basePath || '').split('/');
     parts.pop();
     const rel = trimmed.replace(/^\//, '');
@@ -15782,7 +15782,8 @@
       }
 
       if (data.type === 'carnsi:ri-result' && window.RCRiBridge) {
-        window.RCRiBridge.handleAppResult(data);
+        const riResSlug = (sourceWin.app && sourceWin.app.slug) || '';
+        window.RCRiBridge.handleAppResult(data, riResSlug);
         return;
       }
 

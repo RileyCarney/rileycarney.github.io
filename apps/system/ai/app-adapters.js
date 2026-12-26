@@ -551,7 +551,10 @@
               },
               handler: function (params) {
                 if (env && typeof env.postMessage === 'function') {
-                  try { env.postMessage({ type: 'carnsi:calendar-set-date', date: params.date }, '*'); } catch (_e) { /* ignore */ }
+                  const origin = (env.location && env.location.protocol !== 'file:' && env.location.origin && env.location.origin !== 'null')
+                    ? env.location.origin
+                    : '*';
+                  try { env.postMessage({ type: 'carnsi:calendar-set-date', date: params.date }, origin); } catch (_e) { /* ignore */ }
                 }
                 return { date: params.date };
               }
