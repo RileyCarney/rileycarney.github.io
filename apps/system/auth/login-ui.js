@@ -159,9 +159,18 @@
       'Profile "' + user.username + '" is ready and encrypted with ' + kemLabel + ' + ' + argonLabel + ' + AES-256-GCM. ' +
       'Download an encrypted recovery file now in case you move devices or clear browser data.'
     ));
-    body.appendChild(el('div', 'rc-auth-warning',
+    const warn = el('div', 'rc-auth-warning rc-auth-warning-icons');
+    const warnIconL = el('span', 'rc-auth-warning-icon', '!');
+    warnIconL.setAttribute('aria-hidden', 'true');
+    const warnText = el('span', null,
       'There is no password reset. Without your password, even the recovery file cannot be decrypted.'
-    ));
+    );
+    const warnIconR = el('span', 'rc-auth-warning-icon', '!');
+    warnIconR.setAttribute('aria-hidden', 'true');
+    warn.appendChild(warnIconL);
+    warn.appendChild(warnText);
+    warn.appendChild(warnIconR);
+    body.appendChild(warn);
 
     const status = el('div', 'rc-auth-status');
     status.setAttribute('aria-live', 'polite');
@@ -382,19 +391,13 @@
         const form = el('form', 'rc-auth-form');
         form.noValidate = true;
 
-        const userCard = el('div', 'rc-auth-selected-user');
+        const userCard = el('div', 'rc-auth-selected-user is-plain');
         const avatar = el('span', 'rc-profile-avatar', prof.username.charAt(0).toUpperCase());
         avatar.setAttribute('aria-hidden', 'true');
         const meta = el('div', 'rc-auth-selected-meta');
         meta.appendChild(el('div', 'rc-auth-selected-name', prof.username));
         userCard.appendChild(avatar);
         userCard.appendChild(meta);
-        const removeBtn = el('button', 'retro-btn am-danger-btn rc-auth-selected-remove', 'Remove Profile');
-        removeBtn.type = 'button';
-        removeBtn.addEventListener('click', function () {
-          renderRemoveProfileStep(prof, 'password');
-        });
-        userCard.appendChild(removeBtn);
         form.appendChild(userCard);
 
         // Hidden username input for password managers
@@ -412,6 +415,7 @@
         pwInput.id = 'rc-login-password';
         pwInput.className = 'rc-auth-input';
         pwInput.autocomplete = 'current-password';
+        pwInput.placeholder = 'Password';
         pwInput.required = true;
         label.htmlFor = pwInput.id;
         pwInput.addEventListener('focus', function () {
@@ -422,7 +426,7 @@
         });
         field.appendChild(label);
         field.appendChild(pwInput);
-        form.appendChild(field);
+        userCard.appendChild(field);
 
         const status = el('div', 'rc-auth-status');
         status.setAttribute('aria-live', 'polite');
@@ -514,11 +518,10 @@
         meta.appendChild(el('div', 'rc-auth-selected-name', prof.username));
         userCard.appendChild(avatar);
         userCard.appendChild(meta);
-        form.appendChild(userCard);
-
-        form.appendChild(el('div', 'rc-auth-warning',
+        userCard.appendChild(el('div', 'rc-auth-warning',
           'Permanent action: this removes profile "' + prof.username + '" and wipes all encrypted data stored under its namespace without decrypting it.'
         ));
+        form.appendChild(userCard);
 
         const status = el('div', 'rc-auth-status');
         status.setAttribute('aria-live', 'polite');
@@ -609,15 +612,6 @@
         pLabel.htmlFor = pInput.id;
         pField.appendChild(pLabel);
         pField.appendChild(pInput);
-
-        const strengthRow = el('div', 'rc-auth-strength');
-        const strengthBar = el('div', 'rc-auth-strength-bar');
-        const strengthFill = el('div', 'rc-auth-strength-fill');
-        const strengthText = el('span', null, '—');
-        strengthBar.appendChild(strengthFill);
-        strengthRow.appendChild(strengthBar);
-        strengthRow.appendChild(strengthText);
-        pField.appendChild(strengthRow);
         form.appendChild(pField);
 
         // Confirm password
@@ -634,13 +628,7 @@
         cField.appendChild(cInput);
         form.appendChild(cField);
 
-        // No-recovery warning + explicit checkbox
-        form.appendChild(el('div', 'rc-auth-warning',
-          'Important: Encryption runs locally with no server and no password reset. ' +
-          'If you forget your password, your encrypted data cannot be recovered. ' +
-          'This protects data at rest, not against malware while signed in.'
-        ));
-
+        // Explicit no-recovery checkbox
         const ackRow = el('label', 'rc-auth-checkbox-row');
         const ackBox = document.createElement('input');
         ackBox.type = 'checkbox';
@@ -652,18 +640,6 @@
         const status = el('div', 'rc-auth-status');
         status.setAttribute('aria-live', 'polite');
         form.appendChild(status);
-
-        pInput.addEventListener('input', function () {
-          if (!pInput.value) {
-            strengthFill.style.width = '0%';
-            strengthText.textContent = '—';
-            return;
-          }
-          const st = root.RCProfiles.passwordStrength(pInput.value);
-          strengthFill.style.width = (st.score * 25) + '%';
-          strengthFill.setAttribute('data-score', String(st.score));
-          strengthText.textContent = st.label;
-        });
 
         const actions = el('div', 'rc-auth-actions');
         const backBtn = el('button', 'retro-btn', '← Back');

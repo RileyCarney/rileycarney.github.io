@@ -552,17 +552,20 @@
   async function deleteProfile(username, password, storageCleanupFn, opts) {
     const options = opts || {};
     const auth = await authenticateProfile(username, password, Object.assign({}, options, { autoUpgradeKdf: false }));
-    const userId = auth.profile.userId;
-    auth.ek.fill(0);
-    auth.dk.fill(0);
-
-    if (typeof storageCleanupFn === 'function') {
-      await storageCleanupFn(userId);
+    try {
+      const userId = auth.profile.userId;
+      if (typeof storageCleanupFn === 'function') {
+        await storageCleanupFn(userId);
+      }
+      const reg = readRegistry(options.rawStorage);
+      delete reg.profiles[normalizeUsername(username)];
+      writeRegistry(reg, options.rawStorage);
+      return { deleted: true, userId: userId };
+    } finally {
+      if (auth.ek) auth.ek.fill(0);
+      if (auth.dk) auth.dk.fill(0);
+      if (auth.pwBind) auth.pwBind.fill(0);
     }
-    const reg = readRegistry(options.rawStorage);
-    delete reg.profiles[normalizeUsername(username)];
-    writeRegistry(reg, options.rawStorage);
-    return { deleted: true, userId: userId };
   }
 
   async function removeProfile(username, storageCleanupFn, opts) {
@@ -588,53 +591,56 @@
     const p = params || {};
     const options = p.opts || {};
     const auth = await authenticateProfile(p.username, p.password, Object.assign({}, options, { autoUpgradeKdf: false }));
-    auth.ek.fill(0);
-    auth.dk.fill(0);
+    try {
+      const reg = readRegistry(options.rawStorage);
+      const rec = reg.profiles[normalizeUsername(p.username)];
+      if (!rec) throw new Error('Profile not found.');
 
-    const reg = readRegistry(options.rawStorage);
-    const rec = reg.profiles[normalizeUsername(p.username)];
-    if (!rec) throw new Error('Profile not found.');
+      const collected = (typeof p.collectUserDataFn === 'function')
+        ? await p.collectUserDataFn(rec.userId)
+        : { localStorage: {}, indexedDB: {} };
 
-    const collected = (typeof p.collectUserDataFn === 'function')
-      ? await p.collectUserDataFn(rec.userId)
-      : { localStorage: {}, indexedDB: {} };
-
-    const exportedAt = new Date().toISOString();
-    const payload = {
-      format: BUNDLE_FORMAT,
-      version: BUNDLE_VERSION,
-      exportedAt: exportedAt,
-      profile: {
-        userId: rec.userId,
-        username: rec.username,
-        username_lc: rec.username_lc,
-        createdAt: rec.createdAt,
-        migrated_v1: Boolean(rec.migrated_v1),
-        vault: rec.vault
-      },
-      data: {
-        localStorage: collected.localStorage || {},
-        indexedDB: collected.indexedDB || {}
-      }
-    };
-    const integrity = RCCrypto.canonicalJsonHash(payload);
-    const bundle = {
-      format: BUNDLE_FORMAT,
-      version: BUNDLE_VERSION,
-      integrity: integrity,
-      payload: payload
-    };
-    const text = JSON.stringify(bundle);
-    updateLastExportAt(rec.username, exportedAt, options);
-    const dateStamp = exportedAt.slice(0, 10);
-    return {
-      filename: rec.username_lc + '-profile-' + dateStamp + '.profile',
-      text: text,
-      bundle: bundle,
-      exportedAt: exportedAt,
-      keyCount: Object.keys(payload.data.localStorage).length,
-      dbCount: Object.keys(payload.data.indexedDB).length
-    };
+      const exportedAt = new Date().toISOString();
+      const payload = {
+        format: BUNDLE_FORMAT,
+        version: BUNDLE_VERSION,
+        exportedAt: exportedAt,
+        profile: {
+          userId: rec.userId,
+          username: rec.username,
+          username_lc: rec.username_lc,
+          createdAt: rec.createdAt,
+          migrated_v1: Boolean(rec.migrated_v1),
+          vault: rec.vault
+        },
+        data: {
+          localStorage: collected.localStorage || {},
+          indexedDB: collected.indexedDB || {}
+        }
+      };
+      const integrity = RCCrypto.canonicalJsonHash(payload);
+      const bundle = {
+        format: BUNDLE_FORMAT,
+        version: BUNDLE_VERSION,
+        integrity: integrity,
+        payload: payload
+      };
+      const text = JSON.stringify(bundle);
+      updateLastExportAt(rec.username, exportedAt, options);
+      const dateStamp = exportedAt.slice(0, 10);
+      return {
+        filename: rec.username_lc + '-profile-' + dateStamp + '.profile',
+        text: text,
+        bundle: bundle,
+        exportedAt: exportedAt,
+        keyCount: Object.keys(payload.data.localStorage).length,
+        dbCount: Object.keys(payload.data.indexedDB).length
+      };
+    } finally {
+      if (auth.ek) auth.ek.fill(0);
+      if (auth.dk) auth.dk.fill(0);
+      if (auth.pwBind) auth.pwBind.fill(0);
+    }
   }
 
   // Validate and import encrypted .profile bundle.
@@ -682,69 +688,72 @@
       sentinel: PROFILE_SENTINEL,
       kdfOptions: kdfOpts(options)
     });
-    keys.ek.fill(0);
-    keys.dk.fill(0);
+    try {
+      const reg = readRegistry(options.rawStorage);
+      let targetUsername = p.targetUsernameOverride ? String(p.targetUsernameOverride).trim() : srcProfile.username;
+      const validTarget = validateUsername(targetUsername);
+      if (!validTarget.ok) throw new Error(validTarget.error);
 
-    const reg = readRegistry(options.rawStorage);
-    let targetUsername = p.targetUsernameOverride ? String(p.targetUsernameOverride).trim() : srcProfile.username;
-    const validTarget = validateUsername(targetUsername);
-    if (!validTarget.ok) throw new Error(validTarget.error);
+      const existing = reg.profiles[validTarget.username_lc];
+      const mode = p.mode || 'create';
+      if (existing && mode === 'cancel') {
+        throw new Error('Import cancelled.');
+      }
+      if (existing && mode === 'create') {
+        const err = new Error('A profile named "' + validTarget.username + '" already exists.');
+        err.code = 'CONFLICT';
+        throw err;
+      }
 
-    const existing = reg.profiles[validTarget.username_lc];
-    const mode = p.mode || 'create';
-    if (existing && mode === 'cancel') {
-      throw new Error('Import cancelled.');
-    }
-    if (existing && mode === 'create') {
-      const err = new Error('A profile named "' + validTarget.username + '" already exists.');
-      err.code = 'CONFLICT';
-      throw err;
-    }
-
-    // Preserve original userId so AAD bindings (userId|store|key) stay valid.
-    // Validate format strictly to prevent namespace delimiter injection (e.g. colons).
-    const rawUserId = srcProfile.userId;
-    if (rawUserId != null && (typeof rawUserId !== 'string' || !/^[0-9a-f]{16}$/i.test(rawUserId))) {
-      throw new Error('Profile file contains an invalid userId format.');
-    }
-    const targetUserId = rawUserId ? rawUserId.toLowerCase() : computeUserId(srcProfile.username_lc);
-    if (mode === 'rename') {
-      for (const k of Object.keys(reg.profiles)) {
-        if (k !== validTarget.username_lc && reg.profiles[k].userId === targetUserId) {
-          throw new Error('Cannot import under a new name while the original profile with the same key ID exists. Choose Replace instead.');
+      // Preserve original userId so AAD bindings (userId|store|key) stay valid.
+      // Validate format strictly to prevent namespace delimiter injection (e.g. colons).
+      const rawUserId = srcProfile.userId;
+      if (rawUserId != null && (typeof rawUserId !== 'string' || !/^[0-9a-f]{16}$/i.test(rawUserId))) {
+        throw new Error('Profile file contains an invalid userId format.');
+      }
+      const targetUserId = rawUserId ? rawUserId.toLowerCase() : computeUserId(srcProfile.username_lc);
+      if (mode === 'rename') {
+        for (const k of Object.keys(reg.profiles)) {
+          if (k !== validTarget.username_lc && reg.profiles[k].userId === targetUserId) {
+            throw new Error('Cannot import under a new name while the original profile with the same key ID exists. Choose Replace instead.');
+          }
         }
       }
+
+      // Optional backup of existing profile on replace
+      if (existing && mode === 'replace' && typeof p.backupExistingFn === 'function') {
+        await p.backupExistingFn(existing);
+      }
+
+      const srcData = parsed.payload.data || { localStorage: {}, indexedDB: {} };
+      const lsData = (srcData.localStorage && typeof srcData.localStorage === 'object') ? srcData.localStorage : {};
+      const idbData = (srcData.indexedDB && typeof srcData.indexedDB === 'object') ? srcData.indexedDB : {};
+
+      // Stage/write data; if write fails, do NOT update registry
+      let writeStats = { importedKeys: 0, importedDbs: 0 };
+      if (typeof p.writeUserDataFn === 'function') {
+        writeStats = await p.writeUserDataFn(targetUserId, { localStorage: lsData, indexedDB: idbData }) || writeStats;
+      }
+
+      const newRec = makeProfileRecord(validTarget.username, validTarget.username_lc, srcProfile.vault, {
+        userId: targetUserId,
+        createdAt: srcProfile.createdAt,
+        lastExportAt: parsed.payload.exportedAt || null,
+        migrated_v1: Boolean(srcProfile.migrated_v1)
+      });
+      reg.profiles[validTarget.username_lc] = newRec;
+      writeRegistry(reg, options.rawStorage);
+
+      return {
+        profile: sanitizeProfileSummary(newRec),
+        importedKeys: writeStats.importedKeys != null ? writeStats.importedKeys : Object.keys(lsData).length,
+        importedDbs: writeStats.importedDbs != null ? writeStats.importedDbs : Object.keys(idbData).length
+      };
+    } finally {
+      if (keys.ek) keys.ek.fill(0);
+      if (keys.dk) keys.dk.fill(0);
+      if (keys.pwBind) keys.pwBind.fill(0);
     }
-
-    // Optional backup of existing profile on replace
-    if (existing && mode === 'replace' && typeof p.backupExistingFn === 'function') {
-      await p.backupExistingFn(existing);
-    }
-
-    const srcData = parsed.payload.data || { localStorage: {}, indexedDB: {} };
-    const lsData = (srcData.localStorage && typeof srcData.localStorage === 'object') ? srcData.localStorage : {};
-    const idbData = (srcData.indexedDB && typeof srcData.indexedDB === 'object') ? srcData.indexedDB : {};
-
-    // Stage/write data; if write fails, do NOT update registry
-    let writeStats = { importedKeys: 0, importedDbs: 0 };
-    if (typeof p.writeUserDataFn === 'function') {
-      writeStats = await p.writeUserDataFn(targetUserId, { localStorage: lsData, indexedDB: idbData }) || writeStats;
-    }
-
-    const newRec = makeProfileRecord(validTarget.username, validTarget.username_lc, srcProfile.vault, {
-      userId: targetUserId,
-      createdAt: srcProfile.createdAt,
-      lastExportAt: parsed.payload.exportedAt || null,
-      migrated_v1: Boolean(srcProfile.migrated_v1)
-    });
-    reg.profiles[validTarget.username_lc] = newRec;
-    writeRegistry(reg, options.rawStorage);
-
-    return {
-      profile: sanitizeProfileSummary(newRec),
-      importedKeys: writeStats.importedKeys != null ? writeStats.importedKeys : Object.keys(lsData).length,
-      importedDbs: writeStats.importedDbs != null ? writeStats.importedDbs : Object.keys(idbData).length
-    };
   }
 
   return {

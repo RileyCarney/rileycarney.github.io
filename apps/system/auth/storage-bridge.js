@@ -12,6 +12,8 @@
   try {
     if (window.parent && window.parent !== window && window.parent.RCSecureStore) {
       parentStore = window.parent.RCSecureStore;
+    } else if (window.opener && window.opener !== window && window.opener.RCSecureStore) {
+      parentStore = window.opener.RCSecureStore;
     }
   } catch (_e) {
     // Cross-origin parent or sandboxed iframe — safe no-op.

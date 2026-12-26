@@ -87,13 +87,11 @@ function makeMockElement(tag, ns) {
     get firstChild() { return this.children[0] || null; },
     getContext() {
       return {
-        setTransform() {},
-        clearRect() {},
-        beginPath() {},
-        arc() {},
-        fill() {},
+        imageSmoothingEnabled: true,
+        fillStyle: '#fff',
         globalAlpha: 1,
-        fillStyle: '#fff'
+        clearRect() {},
+        fillRect() {}
       };
     }
   };
@@ -150,7 +148,7 @@ assert.strictEqual(env.doc.getElementById(XmasBg.BG_ID), null);
 assert.strictEqual(env.body.classList.contains(XmasBg.BODY_CLASS), false);
 assert.strictEqual(env.rafs.size, 0, 'No rAF should run on Dec 24');
 
-// Dec 25 -> SHOULD mount SVG scene (with snowman) + canvas snow and start RAF
+// Dec 25 -> SHOULD mount pixel scene canvas (with snowman) + pixel snow canvas and start RAF
 assert.strictEqual(ctrl.sync(new Date(2026, 11, 25, 0, 0, 1)), true);
 assert.strictEqual(ctrl.isMounted(), true);
 const bgEl = env.doc.getElementById(XmasBg.BG_ID);
@@ -158,9 +156,25 @@ assert.ok(bgEl, 'Background container must be mounted on Dec 25');
 assert.strictEqual(bgEl.getAttribute('aria-hidden'), 'true');
 assert.strictEqual(env.body.firstChild, bgEl, 'Background should be prepended to body');
 assert.strictEqual(env.body.classList.contains(XmasBg.BODY_CLASS), true);
-assert.ok(bgEl.children.some((c) => c.tagName === 'svg' && c.attrs.class === 'rc-christmas-scene'));
-assert.ok(bgEl.children.some((c) => c.tagName === 'canvas' && c.className === 'rc-christmas-snow'));
+const sceneCanvas = bgEl.children.find((c) => c.tagName === 'canvas' && c.className === 'rc-christmas-scene');
+const snowCanvas = bgEl.children.find((c) => c.tagName === 'canvas' && c.className === 'rc-christmas-snow');
+assert.ok(sceneCanvas, 'Expected pixel scene canvas');
+assert.ok(snowCanvas, 'Expected pixel snow canvas');
+assert.ok(sceneCanvas.width >= 160 && sceneCanvas.width < env.win.innerWidth, 'Scene canvas should be low-res pixelated');
+assert.strictEqual(sceneCanvas.width, snowCanvas.width, 'Scene and snow pixel grids should match');
+assert.strictEqual(sceneCanvas.height, snowCanvas.height, 'Scene and snow pixel grids should match');
 assert.strictEqual(env.rafs.size, 1, 'rAF loop should be scheduled on Dec 25');
+
+// Verify renderPixelScene draws pixel rects and disables smoothing
+let rectCount = 0;
+const sceneMockCtx = {
+  imageSmoothingEnabled: true,
+  fillStyle: '',
+  fillRect() { rectCount++; }
+};
+XmasBg.renderPixelScene(sceneMockCtx, 256, 144);
+assert.strictEqual(sceneMockCtx.imageSmoothingEnabled, false, 'renderPixelScene should disable image smoothing');
+assert.ok(rectCount > 500, 'renderPixelScene should draw sky, moon, hills, pines, and snowman pixels');
 
 // Idempotent re-sync on Dec 25
 assert.strictEqual(ctrl.sync(new Date(2026, 11, 25, 18, 0, 0)), true);
@@ -174,5 +188,38 @@ assert.strictEqual(env.body.classList.contains(XmasBg.BODY_CLASS), false);
 assert.strictEqual(env.rafs.size, 0, 'rAF should be cancelled on Dec 26');
 assert.strictEqual((env.listeners.win.resize || []).length, 0, 'resize listener should be removed');
 assert.strictEqual((env.listeners.doc.visibilitychange || []).length, 0, 'visibilitychange listener should be removed');
+
+// 6. Distant Santa, sleigh & reindeer arching flight helpers
+assert.ok(XmasBg.nextSantaDelay(() => 0, true) >= 4 && XmasBg.nextSantaDelay(() => 1, true) <= 12);
+assert.ok(XmasBg.nextSantaDelay(() => 0, false) >= 14 && XmasBg.nextSantaDelay(() => 1, false) <= 38);
+
+for (const dirRng of [0.1, 0.9]) {
+  const flight = XmasBg.createSantaFlight(256, 144, () => dirRng);
+  const expectedDir = dirRng < 0.5 ? 1 : -1;
+  assert.strictEqual(flight.dir, expectedDir);
+  if (expectedDir > 0) {
+    assert.ok(flight.startX < 0 && flight.endX > 256, 'Left-to-right should start left and end right');
+  } else {
+    assert.ok(flight.startX > 256 && flight.endX < 0, 'Right-to-left should start right and end left');
+  }
+  const baseY = flight.baseY;
+  // Advance to midpoint (p = 0.5)
+  assert.strictEqual(XmasBg.stepSantaFlight(flight, flight.duration * 0.5), true);
+  assert.ok(Math.abs(flight.y - (baseY - flight.archHeight)) < 0.01, 'Flight should arch upward to peak at midpoint');
+  // Draw Santa in both directions
+  let santaRects = 0;
+  const santaCtx = {
+    globalAlpha: 1,
+    fillStyle: '',
+    fillRect() { santaRects++; }
+  };
+  XmasBg.drawPixelSanta(santaCtx, flight, 0.5);
+  assert.ok(santaRects > 20, 'drawPixelSanta should render sleigh, Santa, reindeer, and stardust');
+  // Near end returns toward baseY
+  assert.strictEqual(XmasBg.stepSantaFlight(flight, flight.duration * 0.49), true);
+  assert.ok(flight.y > baseY - flight.archHeight * 0.2, 'Flight should descend back toward baseY');
+  // Past duration completes flight
+  assert.strictEqual(XmasBg.stepSantaFlight(flight, flight.duration * 0.05), false);
+}
 
 console.log('christmas-bg.test.js: all assertions passed');

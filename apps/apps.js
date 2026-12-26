@@ -385,12 +385,16 @@
         return;
       }
       holder.session = session;
-      if (session.entryHtml && 'srcdoc' in iframe) {
+      const isFileProtocol = window.location && window.location.protocol === 'file:';
+      if (isFileProtocol && session.entryHtml && 'srcdoc' in iframe) {
         iframe.removeAttribute('src');
         iframe.srcdoc = session.entryHtml;
-      } else {
+      } else if (session.entryUrl) {
         iframe.removeAttribute('srcdoc');
         iframe.src = session.entryUrl;
+      } else if (session.entryHtml && 'srcdoc' in iframe) {
+        iframe.removeAttribute('src');
+        iframe.srcdoc = session.entryHtml;
       }
       if (typeof options.onMounted === 'function') options.onMounted(session);
     }).catch(function (err) {
@@ -1225,6 +1229,9 @@
   const statsListeners = new Set();
   const externalAppWindows = new Map();
   let appStatsDirty = false;
+  const dirtyStatSlugs = new Set();
+  const APP_STATS_SAVE_INTERVAL_MS = 30000;
+  let appStatsLastSaveAt = 0;
   let appStatsEpoch = 0;
   let activeStatTickAt = Date.now();
   let appStatsStarted = false;
@@ -1539,10 +1546,14 @@
         if (mergeAppStatRow(row.slug, row)) changed = true;
       });
       const needsDbBackfill = Object.keys(appStats).some(function (slug) {
-        return !dbSlugs.has(slug);
+        if (!dbSlugs.has(slug)) {
+          dirtyStatSlugs.add(slug);
+          return true;
+        }
+        return false;
       });
       if (changed || needsDbBackfill) {
-        saveAppStats();
+        saveAppStats(true);
         if (changed) notifyStatsChanged();
       }
     } catch (_err) {
@@ -1550,9 +1561,15 @@
     }
   }
 
-  function saveAppStats() {
+  function saveAppStats(force) {
+    const now = Date.now();
+    if (!force && now - appStatsLastSaveAt < APP_STATS_SAVE_INTERVAL_MS) return;
+    appStatsLastSaveAt = now;
     const plain = {};
     const records = [];
+    const slugsToPersist = Array.from(dirtyStatSlugs);
+    dirtyStatSlugs.clear();
+    appStatsDirty = false;
     Object.keys(appStats).forEach(function (slug) {
       const r = appStats[slug];
       const title = getAppStatTitle(slug);
@@ -1565,11 +1582,15 @@
         keystrokes: r.keystrokes,
         lastOpened: r.lastOpened
       };
+    });
+    slugsToPersist.forEach(function (slug) {
+      const r = appStats[slug];
+      if (!r) return;
       records.push({
         slug: slug,
-        title: title,
+        title: getAppStatTitle(slug),
         opens: r.opens,
-        timeMs: timeMs,
+        timeMs: Math.round(r.timeMs),
         clicks: r.clicks,
         keystrokes: r.keystrokes,
         lastOpened: r.lastOpened
@@ -1577,7 +1598,6 @@
     });
     try {
       localStorage.setItem(APP_STATS_STORAGE_KEY, JSON.stringify(plain));
-      appStatsDirty = false;
     } catch (_err) {
       // Ignore quota/storage errors
     }
@@ -1595,7 +1615,6 @@
         });
         tx.oncomplete = function () { db.close(); };
         tx.onerror = function () { db.close(); };
-        appStatsDirty = false;
       } catch (_err) {
         db.close();
       }
@@ -1620,6 +1639,7 @@
     if (count > entry.opens) {
       entry.opens = Math.floor(count);
       appStatsDirty = true;
+      dirtyStatSlugs.add(slug);
     }
   }
 
@@ -1629,7 +1649,8 @@
     entry.opens += 1;
     entry.lastOpened = timestamp || Date.now();
     appStatsDirty = true;
-    saveAppStats();
+    dirtyStatSlugs.add(slug);
+    saveAppStats(true);
     notifyStatsChanged();
     if (typeof trackAchievementAppOpen === 'function') trackAchievementAppOpen(slug);
   }
@@ -1639,6 +1660,7 @@
     if (!entry) return;
     entry.clicks += 1;
     appStatsDirty = true;
+    dirtyStatSlugs.add(slug);
     if (typeof trackAchievementClick === 'function') trackAchievementClick();
   }
 
@@ -1647,6 +1669,7 @@
     if (!entry) return;
     entry.keystrokes += 1;
     appStatsDirty = true;
+    dirtyStatSlugs.add(slug);
   }
 
   function recordStatTime(slug, deltaMs) {
@@ -1656,6 +1679,7 @@
     if (!entry) return;
     entry.timeMs += clamped;
     appStatsDirty = true;
+    dirtyStatSlugs.add(slug);
     if (typeof evaluateAchievements === 'function') evaluateAchievements(false, true);
   }
 
@@ -1687,16 +1711,223 @@
     });
   }
 
+  const ACH_ANIM_PREF_KEY = 'carnsi_apps_ach_anim_v1';
+  let achPopupEl = null;
+  let achPopupListEl = null;
+  let achPopupTitleEl = null;
+  let achPopupIds = new Set();
+
+  function getShowAchievementAnimation() {
+    try {
+      return localStorage.getItem(ACH_ANIM_PREF_KEY) !== '0';
+    } catch (_err) {
+      return true;
+    }
+  }
+
+  function setShowAchievementAnimation(enabled) {
+    try {
+      localStorage.setItem(ACH_ANIM_PREF_KEY, enabled ? '1' : '0');
+    } catch (_err) { /* ignore */ }
+  }
+
+  function closeAchievementPopup() {
+    if (!achPopupEl) return;
+    achPopupEl.hidden = true;
+    achPopupIds.clear();
+    if (achPopupListEl) achPopupListEl.textContent = '';
+  }
+
+  function ensureAchievementPopup() {
+    if (achPopupEl) return achPopupEl;
+    const wrap = document.createElement('div');
+    wrap.id = 'ach-popup-window';
+    wrap.className = 'ach-popup-window';
+    wrap.setAttribute('role', 'dialog');
+    wrap.setAttribute('aria-modal', 'false');
+    wrap.setAttribute('aria-label', 'Achievement Unlocked');
+    wrap.hidden = true;
+
+    const frame = document.createElement('div');
+    frame.className = 'retro-win-frame';
+
+    const win = document.createElement('div');
+    win.className = 'retro-win';
+
+    const titlebar = document.createElement('header');
+    titlebar.className = 'retro-titlebar is-draggable-titlebar';
+
+    const left = document.createElement('div');
+    left.className = 'retro-titlebar-left';
+    const glyph = document.createElement('img');
+    glyph.className = 'titlebar-glyph';
+    glyph.src = '../assets/apps-icon.png';
+    glyph.alt = '';
+    glyph.width = 12;
+    glyph.height = 12;
+    glyph.setAttribute('aria-hidden', 'true');
+    const titleEl = document.createElement('h2');
+    titleEl.className = 'retro-titlebar-title';
+    titleEl.textContent = 'Achievement Unlocked!';
+    left.appendChild(glyph);
+    left.appendChild(titleEl);
+
+    const ctrls = document.createElement('div');
+    ctrls.className = 'retro-win-controls';
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'win-ctrl-btn';
+    closeBtn.title = 'Close window';
+    closeBtn.setAttribute('aria-label', 'Close achievement popup');
+    closeBtn.textContent = 'X';
+    closeBtn.addEventListener('click', closeAchievementPopup);
+    ctrls.appendChild(closeBtn);
+
+    titlebar.appendChild(left);
+    titlebar.appendChild(ctrls);
+
+    const body = document.createElement('div');
+    body.className = 'retro-body';
+
+    const listEl = document.createElement('div');
+    listEl.className = 'ach-popup-list';
+
+    const footer = document.createElement('div');
+    footer.className = 'ach-popup-footer';
+    const okBtn = document.createElement('button');
+    okBtn.type = 'button';
+    okBtn.className = 'retro-btn retro-btn-sm';
+    okBtn.textContent = 'OK';
+    okBtn.addEventListener('click', closeAchievementPopup);
+    footer.appendChild(okBtn);
+
+    body.appendChild(listEl);
+    body.appendChild(footer);
+    win.appendChild(titlebar);
+    win.appendChild(body);
+    frame.appendChild(win);
+    wrap.appendChild(frame);
+    document.body.appendChild(wrap);
+
+    let dragState = null;
+    titlebar.addEventListener('pointerdown', function (e) {
+      if (e.button !== 0 && e.pointerType === 'mouse') return;
+      if (e.target.closest('.win-ctrl-btn, button, a')) return;
+      const rect = wrap.getBoundingClientRect();
+      wrap.classList.add('is-floating');
+      wrap.style.left = rect.left + 'px';
+      wrap.style.top = rect.top + 'px';
+      document.body.classList.add('is-window-interacting');
+      titlebar.classList.add('is-dragging');
+      titlebar.setPointerCapture(e.pointerId);
+      dragState = {
+        pointerId: e.pointerId,
+        offsetX: e.clientX - rect.left,
+        offsetY: e.clientY - rect.top,
+        width: rect.width
+      };
+    });
+    titlebar.addEventListener('pointermove', function (e) {
+      if (!dragState || e.pointerId !== dragState.pointerId) return;
+      const maxX = Math.max(8, window.innerWidth - dragState.width - 8);
+      const maxY = Math.max(8, window.innerHeight - 40);
+      wrap.style.left = Math.min(Math.max(8, e.clientX - dragState.offsetX), maxX) + 'px';
+      wrap.style.top = Math.min(Math.max(8, e.clientY - dragState.offsetY), maxY) + 'px';
+    });
+    function endDrag(e) {
+      if (!dragState || e.pointerId !== dragState.pointerId) return;
+      dragState = null;
+      document.body.classList.remove('is-window-interacting');
+      titlebar.classList.remove('is-dragging');
+    }
+    titlebar.addEventListener('pointerup', endDrag);
+    titlebar.addEventListener('pointercancel', endDrag);
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && achPopupEl && !achPopupEl.hidden) {
+        closeAchievementPopup();
+      }
+    });
+
+    achPopupEl = wrap;
+    achPopupListEl = listEl;
+    achPopupTitleEl = titleEl;
+    return wrap;
+  }
+
+  function showAchievementPopup(items) {
+    if (!Array.isArray(items) || items.length === 0) return;
+    ensureAchievementPopup();
+    if (achPopupEl.hidden) {
+      achPopupIds.clear();
+      achPopupListEl.textContent = '';
+    }
+    items.forEach(function (item) {
+      if (!item) return;
+      const id = item.id || item.name;
+      if (achPopupIds.has(id)) return;
+      achPopupIds.add(id);
+
+      const row = document.createElement('div');
+      row.className = 'retro-inset ach-popup-item';
+
+      const badge = document.createElement('span');
+      badge.className = 'ach-popup-trophy';
+      badge.setAttribute('aria-hidden', 'true');
+      badge.textContent = '★';
+
+      const meta = document.createElement('div');
+      meta.className = 'ach-popup-meta';
+
+      const titleRow = document.createElement('div');
+      titleRow.className = 'mp-card-title-row';
+      const nameEl = document.createElement('strong');
+      nameEl.className = 'ach-popup-title';
+      nameEl.textContent = item.name || item.title || 'Achievement';
+      titleRow.appendChild(nameEl);
+      const tagLabel = item.tier || item.category || '';
+      if (tagLabel) {
+        const tag = document.createElement('span');
+        tag.className = 'retro-tag';
+        tag.textContent = String(tagLabel);
+        titleRow.appendChild(tag);
+      }
+      meta.appendChild(titleRow);
+
+      if (item.desc || item.description) {
+        const desc = document.createElement('div');
+        desc.className = 'ach-popup-desc';
+        desc.textContent = item.desc || item.description;
+        meta.appendChild(desc);
+      }
+
+      row.appendChild(badge);
+      row.appendChild(meta);
+      achPopupListEl.appendChild(row);
+    });
+
+    if (achPopupIds.size === 0) return;
+    if (achPopupTitleEl) {
+      achPopupTitleEl.textContent = achPopupIds.size === 1
+        ? 'Achievement Unlocked!'
+        : 'Achievements Unlocked (' + achPopupIds.size + ')';
+    }
+    achPopupEl.hidden = false;
+  }
+
   function showAchievementToast(newlyIds) {
     if (!Array.isArray(newlyIds) || newlyIds.length === 0) return;
     const ach = window.CarnsiAchievements;
     if (!ach) return;
-    if (window.RCRiDirector && typeof window.RCRiDirector.queueAchievement === 'function') {
-      newlyIds.forEach(function (aid) {
-        const item = ach.getById(aid);
-        if (item) window.RCRiDirector.queueAchievement(item);
-      });
+    const items = newlyIds.map(function (aid) { return ach.getById(aid); }).filter(Boolean);
+    if (items.length === 0) return;
+    if (!getShowAchievementAnimation() || !(window.RCRiDirector && typeof window.RCRiDirector.queueAchievement === 'function')) {
+      showAchievementPopup(items);
+      return;
     }
+    items.forEach(function (item) {
+      window.RCRiDirector.queueAchievement(item);
+    });
   }
 
   function buildAchievementContext(extra) {
@@ -1834,7 +2065,7 @@
     return null;
   }
 
-  function flushActiveAppTime(shouldNotify) {
+  function flushActiveAppTime(shouldNotify, forceSave) {
     const now = Date.now();
     const delta = Math.max(0, now - activeStatTickAt);
     activeStatTickAt = now;
@@ -1853,7 +2084,7 @@
       }
     });
     if (appStatsDirty) {
-      saveAppStats();
+      saveAppStats(Boolean(forceSave));
       if (shouldNotify) notifyStatsChanged();
     }
   }
@@ -1921,22 +2152,22 @@
     }
 
     window.setInterval(function () {
-      flushActiveAppTime(true);
+      flushActiveAppTime(true, false);
     }, 1000);
 
     document.addEventListener('visibilitychange', function () {
       if (document.visibilityState === 'hidden') {
-        flushActiveAppTime(false);
+        flushActiveAppTime(false, true);
       } else {
         activeStatTickAt = Date.now();
       }
     });
 
     window.addEventListener('pagehide', function () {
-      flushActiveAppTime(false);
+      flushActiveAppTime(false, true);
     });
     window.addEventListener('beforeunload', function () {
-      flushActiveAppTime(false);
+      flushActiveAppTime(false, true);
     });
   }
 
@@ -1986,8 +2217,9 @@
     if (!slug) return;
     delete appStats[slug];
     delete state.appUses[slug];
+    dirtyStatSlugs.delete(slug);
     appStatsDirty = false;
-    saveAppStats();
+    saveAppStats(true);
     writeFallbackAppUses(state.appUses);
     openAppUsesDb().then(function (db) {
       try {
@@ -2012,7 +2244,7 @@
   }
 
   function exportAppStatsJson() {
-    flushActiveAppTime(false);
+    flushActiveAppTime(false, true);
     const rows = getStatsReportRows().sort(function (a, b) {
       return (b.timeMs - a.timeMs) || (b.opens - a.opens) || a.title.localeCompare(b.title);
     });
@@ -2057,6 +2289,8 @@
       delete state.appUses[slug];
     });
     appStatsDirty = false;
+    dirtyStatSlugs.clear();
+    appStatsLastSaveAt = Date.now();
     activeStatTickAt = Date.now();
     try {
       localStorage.removeItem(APP_STATS_STORAGE_KEY);
@@ -3448,7 +3682,7 @@
       const installed = isInstalledApp(app);
       const needsOverlay = installed || (window.RCProtectedApps && window.RCProtectedApps.isProtectedApp(app.slug));
       const tile = document.createElement(needsOverlay ? 'button' : 'a');
-      tile.className = 'mobile-app-tile' + (installed ? ' phone-sim-tile' : '');
+      tile.className = 'mobile-app-tile' + (needsOverlay ? ' phone-sim-tile' : '');
       tile.setAttribute('role', 'listitem');
       if (needsOverlay) {
         tile.type = 'button';
@@ -9167,7 +9401,6 @@
 
           const menuActions = [
             { label: 'Force Refresh', action: 'rescan-fresh' },
-            { label: 'Styles', action: 'toggle-palette' },
             { label: 'About', action: 'toggle-about' }
           ];
           menuActions.forEach(function (item) {
@@ -9233,7 +9466,9 @@
      -------------------------------------------------------------------------- */
 
   const APP_ACTIVITY_FALLBACK_KEY = 'carnsi_apps_activity_v1';
+  const APP_ACTIVITY_SAVE_INTERVAL_MS = 30000;
   const activityDb = Object.create(null);
+  const dirtyActivitySlugs = new Set();
   const activityListeners = new Set();
   const processStartTimes = new Map();
   let activityDbEpoch = 0;
@@ -9283,20 +9518,20 @@
   }
 
   function startEventLoopProbe() {
-    if (activityRafProbeActive) return;
+    if (activityRafProbeActive || activityListeners.size === 0 || document.visibilityState === 'hidden') return;
     activityRafProbeActive = true;
     let lastTs = performance.now();
     const tick = function (now) {
+      if (activityListeners.size === 0 || document.visibilityState === 'hidden') {
+        activityRafProbeActive = false;
+        return;
+      }
       const delta = now - lastTs;
       lastTs = now;
       // Smooth deviation above 16.67ms 60Hz frame budget
       const lag = Math.max(0, delta - 16.67);
       lastEventLoopLagMs = lastEventLoopLagMs * 0.7 + lag * 0.3;
-      if (document.visibilityState !== 'hidden') {
-        requestAnimationFrame(tick);
-      } else {
-        activityRafProbeActive = false;
-      }
+      requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
   }
@@ -9400,13 +9635,16 @@
 
   function saveActivityDb(force) {
     const now = Date.now();
-    if (!force && now - activityLastSaveAt < 4000) return;
+    if (!force && now - activityLastSaveAt < APP_ACTIVITY_SAVE_INTERVAL_MS) return;
+    if (dirtyActivitySlugs.size === 0) return;
     activityLastSaveAt = now;
     const plain = {};
     const records = [];
+    const slugsToPersist = Array.from(dirtyActivitySlugs);
+    dirtyActivitySlugs.clear();
     Object.keys(activityDb).forEach(function (slug) {
       const r = activityDb[slug];
-      const rec = {
+      plain[slug] = {
         slug: slug,
         title: r.title || getAppStatTitle(slug),
         samples: r.samples,
@@ -9421,8 +9659,9 @@
         lastSeen: r.lastSeen,
         lastStatus: r.lastStatus || 'Closed'
       };
-      plain[slug] = rec;
-      records.push(rec);
+    });
+    slugsToPersist.forEach(function (slug) {
+      if (plain[slug]) records.push(plain[slug]);
     });
     try {
       localStorage.setItem(APP_ACTIVITY_FALLBACK_KEY, JSON.stringify(plain));
@@ -9474,6 +9713,7 @@
 
   function resetActivityDb() {
     activityDbEpoch += 1;
+    dirtyActivitySlugs.clear();
     Object.keys(activityDb).forEach(function (slug) {
       delete activityDb[slug];
     });
@@ -9519,6 +9759,10 @@
   }
 
   function sampleActivityMetrics(forceSave) {
+    if (!forceSave && activityListeners.size === 0) {
+      if (externalAppWindows.size > 0) pruneClosedExternalWindows();
+      return null;
+    }
     const now = Date.now();
     const dtMs = Math.max(0, Math.min(15000, now - activityLastTickAt));
     activityLastTickAt = now;
@@ -9662,11 +9906,13 @@
       rec.hardware = p.hwDetail;
       rec.lastSeen = now;
       rec.lastStatus = p.status;
+      dirtyActivitySlugs.add(p.slug);
     });
 
     Object.keys(activityDb).forEach(function (slug) {
       if (!liveSlugs.has(slug) && activityDb[slug].lastStatus !== 'Closed') {
         activityDb[slug].lastStatus = 'Closed';
+        dirtyActivitySlugs.add(slug);
       }
     });
 
@@ -9684,9 +9930,11 @@
 
   function startActivityMonitoring() {
     if (activityIntervalId !== null) return;
-    startEventLoopProbe();
-    sampleActivityMetrics(false);
     activityIntervalId = window.setInterval(function () {
+      if (activityListeners.size === 0) {
+        if (externalAppWindows.size > 0) pruneClosedExternalWindows();
+        return;
+      }
       if (document.visibilityState === 'hidden' && externalAppWindows.size === 0) return;
       if (document.visibilityState !== 'hidden') startEventLoopProbe();
       sampleActivityMetrics(false);
@@ -10193,6 +10441,7 @@
 
     const onUpdate = function () { render(false); };
     activityListeners.add(onUpdate);
+    startEventLoopProbe();
     sampleActivityMetrics(false);
     render(true);
 
@@ -11120,6 +11369,8 @@
     statsListeners.add(render);
     activityListeners.add(renderActivityTab);
     achievementListeners.add(renderAchievementsTab);
+    startEventLoopProbe();
+    sampleActivityMetrics(false);
     render();
     renderActivityTab();
 
@@ -11302,7 +11553,7 @@
           return;
         }
         mobileAppOverlaySession = session;
-        iframe.setAttribute('sandbox', 'allow-scripts allow-forms allow-downloads allow-modals allow-popups');
+        iframe.setAttribute('sandbox', window.AppLoader.SANDBOX_ATTR);
         iframe.src = session.entryUrl;
         body.appendChild(iframe);
       } catch (err) {
@@ -11499,7 +11750,42 @@
       notifyAppsChanged: function () {
         window.dispatchEvent(new CustomEvent('rc-apps-changed'));
       },
-      formatBytes: formatBytes
+      formatBytes: formatBytes,
+      styles: {
+        getActiveKey: function () {
+          return normalizeStyleKey(activeAppStyle);
+        },
+        getBuiltinStyles: function () {
+          return VALID_APP_STYLES.map(function (key) {
+            const meta = BUILTIN_STYLE_META[key] || { name: key };
+            return {
+              key: key,
+              name: meta.name,
+              palette: PALETTE_PRESETS[key] || DEFAULT_PALETTE,
+              category: 'Built-in'
+            };
+          });
+        },
+        loadCatalog: function () {
+          return typeof loadWebsiteDesignCatalog === 'function'
+            ? loadWebsiteDesignCatalog()
+            : Promise.resolve([]);
+        },
+        applyStyle: function (entry) {
+          if (!entry || !entry.key) return;
+          if (VALID_APP_STYLES.indexOf(entry.key) !== -1 && PALETTE_PRESETS[entry.key]) {
+            applyPalette(PALETTE_PRESETS[entry.key], true, entry.key);
+            return;
+          }
+          customStyles.set(entry.key, entry);
+          saveCustomStyles();
+          renderCustomStyleButtons();
+          applyPalette(entry.palette, true, entry.key);
+        },
+        resetDefault: function () {
+          resetPalette();
+        }
+      }
     });
   }
 
@@ -11518,10 +11804,10 @@
     }
   }
 
-  function openMobileMarketplaceOverlay() {
+  function openMobileMarketplaceOverlay(initialTab) {
     if (isAppAuthRequired('marketplace')) {
       promptAuthThen('marketplace', 'Marketplace', function () {
-        openMobileMarketplaceOverlay();
+        openMobileMarketplaceOverlay(initialTab);
       });
       return;
     }
@@ -11577,16 +11863,19 @@
       } else {
         mobileMarketplaceViewCtrl = viewCtrl;
         activeMarketplaceCtrl = viewCtrl;
+        if (initialTab && typeof viewCtrl.setTab === 'function') {
+          viewCtrl.setTab(initialTab);
+        }
         body.appendChild(viewCtrl.el);
       }
     }
     mobileMarketplaceOverlayEl.hidden = false;
   }
 
-  function openMarketplaceWindow(pushUpFrom) {
+  function openMarketplaceWindow(pushUpFrom, initialTab) {
     promptAuthThen('marketplace', 'Marketplace', function () {
       if (isMobileViewport()) {
-        openMobileMarketplaceOverlay();
+        openMobileMarketplaceOverlay(initialTab);
         return;
       }
       recordAppUse('marketplace');
@@ -11607,7 +11896,12 @@
             if (viewCtrl) viewCtrl.refresh();
           },
           onReopen: function () {
-            if (viewCtrl) viewCtrl.refresh();
+            if (viewCtrl) {
+              if (initialTab && typeof viewCtrl.setTab === 'function') {
+                viewCtrl.setTab(initialTab);
+              }
+              viewCtrl.refresh();
+            }
           },
           onClose: function () {
             if (viewCtrl) {
@@ -11631,6 +11925,9 @@
               return;
             }
             activeMarketplaceCtrl = viewCtrl;
+            if (initialTab && typeof viewCtrl.setTab === 'function') {
+              viewCtrl.setTab(initialTab);
+            }
             body.appendChild(viewCtrl.el);
           }
         }
@@ -15711,9 +16008,7 @@
         setAboutOpen(dom.aboutPanel.hidden);
         break;
       case 'toggle-palette': {
-        const nextTarget = source === 'mobile' ? 'mobile' : 'desktop';
-        const shouldOpen = dom.palettePanel ? (dom.palettePanel.hidden || paletteTarget !== nextTarget) : false;
-        setPaletteOpen(shouldOpen, nextTarget);
+        openMarketplaceWindow(null, 'styles');
         break;
       }
       default:
@@ -16853,63 +17148,8 @@
     const settingsChpwBtn = document.getElementById('settings-change-password-btn');
     const settingsMascotToggle = document.getElementById('settings-mascot-toggle');
     const settingsMemoryToggle = document.getElementById('settings-memory-toggle');
-    const settingsStyleSelect = document.getElementById('settings-style-select');
-    let settingsStylesLoaded = false;
+    const settingsAchAnimToggle = document.getElementById('settings-ach-anim-toggle');
     let lastActiveMascotMode = 'occasional';
-
-    function populateSettingsStyleSelect(catalog) {
-      if (!settingsStyleSelect) return;
-      settingsStyleSelect.textContent = '';
-
-      const builtinGroup = document.createElement('optgroup');
-      builtinGroup.label = 'Built-in';
-      [
-        { key: 'classic', label: '1996 Classic' },
-        { key: 'blueprint', label: 'Architectural Cyan Blueprint' },
-        { key: 'minimalism', label: 'Minimalism' },
-        { key: 'editorial', label: 'Warm Editorial' }
-      ].forEach(function (item) {
-        const opt = document.createElement('option');
-        opt.value = item.key;
-        opt.textContent = item.label;
-        builtinGroup.appendChild(opt);
-      });
-      settingsStyleSelect.appendChild(builtinGroup);
-
-      if (Array.isArray(catalog) && catalog.length > 0) {
-        const webGroup = document.createElement('optgroup');
-        webGroup.label = 'Website Design (SKILL.md)';
-        catalog.forEach(function (entry) {
-          if (!entry || !entry.key || VALID_APP_STYLES.indexOf(entry.key) !== -1) return;
-          const opt = document.createElement('option');
-          opt.value = entry.key;
-          opt.textContent = entry.num + ' — ' + entry.name + (entry.category ? ' (' + entry.category + ')' : '');
-          webGroup.appendChild(opt);
-        });
-        if (webGroup.children.length > 0) {
-          settingsStyleSelect.appendChild(webGroup);
-        }
-      }
-
-      settingsStyleSelect.value = normalizeStyleKey(activeAppStyle);
-    }
-
-    function ensureSettingsStylesLoaded() {
-      if (!settingsStyleSelect) return;
-      if (settingsStylesLoaded) {
-        settingsStyleSelect.value = normalizeStyleKey(activeAppStyle);
-        return;
-      }
-      populateSettingsStyleSelect(websiteDesignCatalog || []);
-      if (typeof loadWebsiteDesignCatalog === 'function') {
-        loadWebsiteDesignCatalog().then(function (catalog) {
-          settingsStylesLoaded = true;
-          populateSettingsStyleSelect(catalog);
-        }).catch(function () {
-          // Keep built-in options if website-design catalog fails to load.
-        });
-      }
-    }
 
     function syncSettingsMascotUI() {
       const dir = window.RCRiDirector;
@@ -16922,13 +17162,15 @@
         const visible = dir && typeof dir.getMemoryVisible === 'function' ? dir.getMemoryVisible() : true;
         settingsMemoryToggle.checked = visible;
       }
+      if (settingsAchAnimToggle) {
+        settingsAchAnimToggle.checked = getShowAchievementAnimation();
+      }
     }
 
     function openSettingsModal() {
       if (!settingsPanel) return;
       syncAuthMenuUI();
       syncSettingsMascotUI();
-      ensureSettingsStylesLoaded();
       settingsPanel.hidden = false;
       if (closeSettingsBtn) closeSettingsBtn.focus();
     }
@@ -16971,22 +17213,9 @@
         }
       });
     }
-    if (settingsStyleSelect) {
-      settingsStyleSelect.addEventListener('change', function () {
-        const key = settingsStyleSelect.value;
-        if (!key) return;
-        if (VALID_APP_STYLES.indexOf(key) !== -1 && PALETTE_PRESETS[key]) {
-          applyPalette(PALETTE_PRESETS[key], true, key);
-          return;
-        }
-        const entry = Array.isArray(websiteDesignCatalog)
-          ? websiteDesignCatalog.find(function (item) { return item && item.key === key; })
-          : null;
-        if (!entry) return;
-        customStyles.set(entry.key, entry);
-        saveCustomStyles();
-        renderCustomStyleButtons();
-        applyPalette(entry.palette, true, entry.key);
+    if (settingsAchAnimToggle) {
+      settingsAchAnimToggle.addEventListener('change', function () {
+        setShowAchievementAnimation(settingsAchAnimToggle.checked);
       });
     }
     window.addEventListener('carnsi:ri-mode-changed', function () {
