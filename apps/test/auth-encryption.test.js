@@ -1022,3 +1022,16 @@ test('RCSession caches encrypted session in IndexedDB across pagehide and clears
   assert.equal(restoredAfterLogout, false, 'session cache must be cleared on logout');
   assert.equal(tabC.session.isAuthenticated(), false);
 });
+
+test('autolock defaults to disabled (0) and can be enabled/disabled in minutes', () => {
+  const raw = createMockRawStorage();
+  RCSecureStore.setRawLocalStorage(raw);
+  const { session } = loadIsolatedSession(raw, RCSecureStore);
+  assert.equal(session.getIdleMinutes(), 0, 'autolock must default to 0 (disabled)');
+  session.setIdleMinutes(10);
+  assert.equal(session.getIdleMinutes(), 10);
+  session.setIdleMinutes(0);
+  assert.equal(session.getIdleMinutes(), 0);
+  session.setIdleMinutes(-5);
+  assert.equal(session.getIdleMinutes(), 0, 'negative values fall back to disabled default');
+});

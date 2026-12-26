@@ -65,7 +65,7 @@
   backdrop-filter: none;
 }
 
-body.rc-auth-screen-open > :not(.rc-christmas-bg):not(.rc-auth-backdrop):not(.rc-boot-overlay):not(.logout-overlay):not(.ri-login-canvas):not(.ri-login-bubble) {
+body.rc-auth-screen-open > :not(.rc-bg):not(.rc-christmas-bg):not(.rc-auth-backdrop):not(.rc-boot-overlay):not(.logout-overlay):not(.ri-login-canvas):not(.ri-login-bubble) {
   visibility: hidden !important;
   opacity: 0 !important;
   pointer-events: none !important;

@@ -308,6 +308,7 @@
 
   var overviewModalBackdrop = null;
   var mobileOverviewMedia = window.matchMedia('(max-width: 640px)');
+  var mobileTabsMedia = window.matchMedia('(max-width: 760px)');
   var isEmbeddedDesktopApp = (function () {
     try {
       return !!(window.parent && window.parent !== window);
@@ -411,7 +412,7 @@
     if (trigger) trigger.setAttribute('aria-expanded', 'false');
   }
 
-  function switchTab(tabName) {
+  function switchTab(tabName, swipeDirection) {
     closeOverviewModal();
     closeFiltersModal();
     closeFindingsFilterMenu();
@@ -424,11 +425,20 @@
       btn.classList.toggle('active', isActive);
       btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
     }
+    var slideClass = swipeDirection === 'next' ? 'slide-in-right' : (swipeDirection === 'prev' ? 'slide-in-left' : '');
     for (var j = 0; j < panels.length; j++) {
       var panel = panels[j];
       var show = panel.id === 'panel-' + tabName;
+      panel.classList.remove('slide-in-left', 'slide-in-right');
       panel.classList.toggle('active', show);
       panel.hidden = !show;
+      if (show && slideClass) {
+        void panel.offsetWidth;
+        panel.classList.add(slideClass);
+        panel.addEventListener('animationend', function (ev) {
+          ev.currentTarget.classList.remove('slide-in-left', 'slide-in-right');
+        }, { once: true });
+      }
     }
     syncTabNavArrows();
     if (tabName === 'requests') {
@@ -1654,20 +1664,25 @@
       });
     });
 
-    // Primary tabs (click + ArrowLeft/ArrowRight + compact < / > buttons)
+    // Primary tabs (click + ArrowLeft/ArrowRight + compact < / > buttons + mobile swipe)
     var tabButtons = Array.prototype.slice.call(document.querySelectorAll('.tab-btn'));
+    function stepTab(delta) {
+      var idx = tabButtons.findIndex(function (b) { return b.dataset.tab === state.activeTab; });
+      var nextIdx = idx + delta;
+      if (idx >= 0 && nextIdx >= 0 && nextIdx < tabButtons.length) {
+        switchTab(tabButtons[nextIdx].dataset.tab, delta > 0 ? 'next' : 'prev');
+      }
+    }
     var tabPrevBtn = $('tab-nav-prev');
     var tabNextBtn = $('tab-nav-next');
     if (tabPrevBtn) {
       tabPrevBtn.addEventListener('click', function () {
-        var idx = tabButtons.findIndex(function (b) { return b.dataset.tab === state.activeTab; });
-        if (idx > 0) switchTab(tabButtons[idx - 1].dataset.tab);
+        stepTab(-1);
       });
     }
     if (tabNextBtn) {
       tabNextBtn.addEventListener('click', function () {
-        var idx = tabButtons.findIndex(function (b) { return b.dataset.tab === state.activeTab; });
-        if (idx >= 0 && idx < tabButtons.length - 1) switchTab(tabButtons[idx + 1].dataset.tab);
+        stepTab(1);
       });
     }
     syncTabNavArrows();
@@ -1687,6 +1702,94 @@
         }
       });
     });
+
+    // Mobile horizontal swipe between primary tabs
+    var workspaceSection = $('workspace-section');
+    if (workspaceSection) {
+      var swipeState = null;
+
+      function isOverlayOpenForSwipe() {
+        var drawer = $('request-drawer');
+        if (drawer && !drawer.classList.contains('hidden')) return true;
+        var filterModal = $('requests-filter-modal');
+        if (filterModal && !filterModal.classList.contains('hidden')) return true;
+        var findingsMenu = $('findings-filter-menu');
+        if (findingsMenu && !findingsMenu.classList.contains('hidden')) return true;
+        if (document.querySelector('[data-compact-panel].is-modal-open')) return true;
+        return false;
+      }
+
+      function findHorizontalScrollAncestor(target) {
+        var el = target && target.nodeType === 1 ? target : (target ? target.parentElement : null);
+        while (el && el !== workspaceSection) {
+          if (el.scrollWidth > el.clientWidth + 2) {
+            var ox = window.getComputedStyle(el).overflowX;
+            if (ox === 'auto' || ox === 'scroll') return el;
+          }
+          el = el.parentElement;
+        }
+        return null;
+      }
+
+      workspaceSection.addEventListener('touchstart', function (ev) {
+        swipeState = null;
+        if (!mobileTabsMedia.matches) return;
+        if (workspaceSection.classList.contains('hidden')) return;
+        if (!ev.touches || ev.touches.length !== 1) return;
+        if (isOverlayOpenForSwipe()) return;
+        if (ev.target && ev.target.closest && ev.target.closest('input, textarea, select, option')) return;
+        var touch = ev.touches[0];
+        var scrollEl = findHorizontalScrollAncestor(ev.target);
+        swipeState = {
+          startX: touch.clientX,
+          startY: touch.clientY,
+          startTime: Date.now(),
+          scrollEl: scrollEl,
+          startScrollLeft: scrollEl ? scrollEl.scrollLeft : 0,
+          aborted: false
+        };
+      }, { passive: true });
+
+      workspaceSection.addEventListener('touchmove', function (ev) {
+        if (!swipeState || swipeState.aborted || !ev.touches || ev.touches.length !== 1) {
+          swipeState = null;
+          return;
+        }
+        var touch = ev.touches[0];
+        var dx = touch.clientX - swipeState.startX;
+        var dy = touch.clientY - swipeState.startY;
+        if (Math.abs(dy) > 15 && Math.abs(dy) > Math.abs(dx)) {
+          swipeState.aborted = true;
+        }
+      }, { passive: true });
+
+      workspaceSection.addEventListener('touchend', function (ev) {
+        var st = swipeState;
+        swipeState = null;
+        if (!st || st.aborted) return;
+        if (!ev.changedTouches || ev.changedTouches.length !== 1) return;
+        var touch = ev.changedTouches[0];
+        var dx = touch.clientX - st.startX;
+        var dy = touch.clientY - st.startY;
+        var elapsed = Date.now() - st.startTime;
+        if (Math.abs(dx) < 48 || Math.abs(dx) <= Math.abs(dy) * 1.4 || elapsed > 800) return;
+        if (window.getSelection && window.getSelection().toString()) return;
+        if (st.scrollEl) {
+          if (Math.abs(st.scrollEl.scrollLeft - st.startScrollLeft) > 2) return;
+          if (dx < 0 && st.startScrollLeft < st.scrollEl.scrollWidth - st.scrollEl.clientWidth - 2) return;
+          if (dx > 0 && st.startScrollLeft > 2) return;
+        }
+        if (dx < 0) {
+          stepTab(1);
+        } else {
+          stepTab(-1);
+        }
+      }, { passive: true });
+
+      workspaceSection.addEventListener('touchcancel', function () {
+        swipeState = null;
+      }, { passive: true });
+    }
 
     // Request filters modal
     $('btn-open-filters').addEventListener('click', openFiltersModal);
