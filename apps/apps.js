@@ -931,7 +931,7 @@
     if (!dom.appsLoadingProgress) return;
     const t = Number(total) > 0 ? Math.floor(Number(total)) : OFFLINE_FALLBACK_APPS.length;
     const l = Math.max(0, Math.min(t, Math.floor(Number(loaded) || 0)));
-    dom.appsLoadingProgress.textContent = l + '/' + t + ' loaded';
+    dom.appsLoadingProgress.textContent = l + '/' + t;
   }
 
   let didInitialAutoOpen = false;
