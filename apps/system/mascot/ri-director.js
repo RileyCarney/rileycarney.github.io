@@ -456,7 +456,7 @@
         if (ev.button !== 0 && ev.pointerType === 'mouse') return;
         if (ev.target === memoryHitbox) return;
         if (!memoryMod || !memoryState || !memoryVisible) return;
-        if (ev.target && ev.target.closest && ev.target.closest('button, a, input, select, textarea, .retro-win, .retro-win-frame, .desktop-icon, .ri-helper, .ri-nugget-bubble, .ri-memory-bubble, .cal-popup, .cal-day-popup, .cal-win, .cal-modal, #mobile-app-screen, .phone-sim-screen, .mobile-dock, .retro-taskbar')) {
+        if (ev.target && ev.target.closest && ev.target.closest('button, a, input, select, textarea, .retro-win, .retro-win-frame, .desktop-icon, .ri-helper, .ri-nugget-bubble, .ri-memory-bubble, .cal-popup, .cal-day-popup, .cal-win, .cal-modal, .phone-sim-screen, .mobile-dock, .retro-taskbar')) {
           return;
         }
         var scale = render ? render.getScale() : 3;
@@ -2368,8 +2368,9 @@
       targetDepth = Math.sin(prog * Math.PI) * 0.8; // pops toward viewer mid-air!
       activeFrame = sprites.ANIMATIONS.climbSwing[0];
       if (prog >= 1) {
+        riX = dynoStart.x1;
+        riY = dynoStart.y1;
         dynoStart = null;
-        holdIndex = Math.min(steps.length, holdIndex + 1);
         climbPoseHoldTimer = 0.32;
         climbPhase = 'climbing';
         swingVel = (route.side === 'left' ? 1 : -1) * 2.2;
