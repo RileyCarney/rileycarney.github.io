@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; worker-src 'self' blob:; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none';" />
+  <meta name="referrer" content="no-referrer" />
+
+  <title>Content Credentials &amp; Provenance Inspector — Riley Carney</title>
+  <meta name="description" content="100% client-side C2PA Content Credentials verifier, JUMBF/COSE signature inspector, EXIF/XMP/GPS viewer, and lossless metadata sanitizer. Zero uploads — everything runs locally in your browser." />
+  <meta name="author" content="Riley Carney" />
+  <link rel="canonical" href="https://carn.si/apps/c2pa-verifier/" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Inter:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@500;700&family=IBM+Plex+Mono:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" referrerpolicy="no-referrer" />
+  <link rel="stylesheet" href="../../css/loader.css" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app-loader" class="app-loader" data-auto-loader="500" role="status" aria-live="polite" aria-label="Loading Content Credentials Inspector">
+    <div class="app-loader-ring"><div class="app-loader-logo"><img src="../../assets/LogoReduced.jpg" alt="" width="84" height="84" decoding="async" /></div></div>
+    <span class="app-loader-txt">Loading…</span>
+  </div>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <header class="topbar" role="banner">
+    <div class="topbar-inner">
+      <div class="topbar-left">
+        <a href="../" class="brand-link" aria-label="Back to apps">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+        </a>
+        <span class="brand-sep" aria-hidden="true">/</span>
+        <span class="brand-tool">C2PA Verifier</span>
+        <span class="privacy-pill">Offline · Zero Uploads</span>
+      </div>
+
+      <div class="topbar-right">
+        <span id="runtime-cap-pill" class="cap-pill">Probing crypto…</span>
+        <div id="file-status-bar" class="file-status-bar hidden">
+          <span id="file-meta-text" class="file-meta-text"></span>
+          <button type="button" id="btn-clear-file" class="btn btn-secondary btn-sm">Clear File</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="main-shell arch-swiss dashboard-stage">
+    <div id="alert-banner" class="alert-banner hidden" role="alert" aria-live="polite">
+      <span id="alert-banner-text"></span>
+      <button type="button" id="alert-banner-close" class="icon-btn" aria-label="Dismiss notification">&times;</button>
+    </div>
+
+    <div id="progress-bar-wrap" class="progress-wrap hidden" role="status" aria-live="polite">
+      <div class="progress-meta">
+        <span id="progress-phase" class="mono">Initializing…</span>
+        <span id="progress-pct" class="mono">0%</span>
+      </div>
+      <div class="progress-track">
+        <div id="progress-fill" class="progress-fill"></div>
+      </div>
+    </div>
+
+    <!-- Landing / Dropzone State -->
+    <section id="upload-section" class="upload-section" aria-labelledby="upload-heading">
+      <div class="swiss-hero">
+        <div class="hero-copy">
+          <span class="swiss-eyebrow">Forensics · Provenance · Local Web Crypto</span>
+          <h1 id="upload-heading">Content Credentials &amp; Provenance Inspector</h1>
+          <p class="hero-subtitle">
+            Verify embedded C2PA manifests (JUMBF / COSE signatures / hard-binding hashes), inspect EXIF/GPS/XMP metadata, and export a losslessly stripped copy — 100% locally with zero uploads.
+          </p>
+        </div>
+      </div>
+      <div class="swiss-rule-heavy" aria-hidden="true"></div>
+
+      <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Drop a JPEG, PNG, WebP, MP4, or MOV file here, or press Enter to browse">
+        <input type="file" id="media-file-input" class="visually-hidden" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,.jpg,.jpeg,.png,.webp,.mp4,.mov" />
+        <div class="dropzone-icon" aria-hidden="true">
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+            <polyline points="9 12 11 14 15 10"></polyline>
+          </svg>
+        </div>
+        <h2 class="dropzone-title">Drop an image or video file here</h2>
+        <p class="dropzone-hint">Supports JPEG (APP11), PNG (caBX), WebP (C2PA), and MP4/MOV (ISOBMFF uuid). Large MP4 files use streaming Blob.slice() offset scanning.</p>
+        <div class="dropzone-actions">
+          <button type="button" id="btn-browse-file" class="btn btn-primary">Choose Media File</button>
+        </div>
+      </div>
+
+      <section class="panel-card samples-card" aria-labelledby="samples-heading">
+        <div class="card-header">
+          <div>
+            <h2 id="samples-heading">Load Synthetic Sample</h2>
+            <p class="card-hint">Generated and signed live in your browser using Web Crypto (ECDSA P-256) — zero network requests</p>
+          </div>
+        </div>
+        <div class="samples-grid">
+          <button type="button" class="sample-btn" data-sample="valid-camera">
+            <span class="sample-badge badge-trusted">Demo Trusted</span>
+            <strong>Valid Camera Shot</strong>
+            <span class="sample-desc">JPEG with verified signature, matching hash &amp; EXIF/GPS metadata</span>
+          </button>
+          <button type="button" class="sample-btn" data-sample="ai-generated">
+            <span class="sample-badge badge-untrusted">Self-Signed</span>
+            <strong>AI-Generated Asset</strong>
+            <span class="sample-desc">PNG with <code>trainedAlgorithmicMedia</code> disclosure &amp; unlisted root</span>
+          </button>
+          <button type="button" class="sample-btn" data-sample="tampered">
+            <span class="sample-badge badge-invalid">Tampered</span>
+            <strong>Tampered Asset</strong>
+            <span class="sample-desc">JPEG with modified pixel byte after signing (hash mismatch)</span>
+          </button>
+          <button type="button" class="sample-btn" data-sample="no-manifest">
+            <span class="sample-badge badge-neutral">No C2PA</span>
+            <strong>Clean File + EXIF/GPS</strong>
+            <span class="sample-desc">JPEG without C2PA manifest, carrying legacy EXIF, GPS &amp; XMP tags</span>
+          </button>
+        </div>
+      </section>
+
+      <div class="notice-banner notice-info">
+        <strong>What C2PA proves (and does not prove):</strong> A valid Content Credential verifies cryptographic origin and recorded edit history from the signer — <em>not</em> factual truth. Absence of C2PA metadata never proves authenticity or rules out AI generation, because social platforms routinely strip manifests on upload. Offline trust snapshot: <span id="landing-snapshot-date" class="mono">2026-12-25</span> (no live OCSP/CRL checks).
+      </div>
+    </section>
+
+    <!-- Active Inspector Workspace -->
+    <section id="workspace-section" class="workspace-section hidden" aria-label="C2PA Inspection Workspace">
+      <!-- 4-State Verdict Banner -->
+      <div id="verdict-banner" class="verdict-banner verdict-neutral" role="status" aria-live="polite">
+        <div class="verdict-main">
+          <div class="verdict-eyebrow" id="verdict-eyebrow">VERDICT</div>
+          <h2 id="verdict-title" class="verdict-title">—</h2>
+          <p id="verdict-summary" class="verdict-summary"></p>
+        </div>
+        <div class="verdict-preview-wrap" id="media-preview-wrap">
+          <img id="media-preview-img" class="media-preview hidden" alt="Local preview of selected file" />
+          <div id="media-preview-placeholder" class="media-preview-placeholder mono hidden"></div>
+        </div>
+      </div>
+
+      <div id="kpi-grid" class="kpi-grid swiss-cols"></div>
+      <div class="swiss-rule-heavy" aria-hidden="true"></div>
+
+      <!-- Primary Tabs -->
+      <nav class="tab-bar" role="tablist" aria-label="Inspector Views">
+        <button type="button" class="tab-btn active" role="tab" id="tab-timeline" aria-selected="true" aria-controls="panel-timeline" data-tab="timeline">Timeline</button>
+        <button type="button" class="tab-btn" role="tab" id="tab-manifests" aria-selected="false" aria-controls="panel-manifests" data-tab="manifests">Manifests &amp; Assertions</button>
+        <button type="button" class="tab-btn" role="tab" id="tab-certs" aria-selected="false" aria-controls="panel-certs" data-tab="certs">Certificates <span id="tab-count-certs" class="tab-count">0</span></button>
+        <button type="button" class="tab-btn" role="tab" id="tab-hashes" aria-selected="false" aria-controls="panel-hashes" data-tab="hashes">Hash Exclusions</button>
+        <button type="button" class="tab-btn" role="tab" id="tab-metadata" aria-selected="false" aria-controls="panel-metadata" data-tab="metadata">EXIF / XMP / GPS</button>
+        <button type="button" class="tab-btn" role="tab" id="tab-sanitizer" aria-selected="false" aria-controls="panel-sanitizer" data-tab="sanitizer">Privacy Sanitizer</button>
+      </nav>
+
+      <!-- PANEL 1: TIMELINE -->
+      <div id="panel-timeline" class="tab-panel active" role="tabpanel" aria-labelledby="tab-timeline">
+        <section class="panel-card">
+          <div class="card-header">
+            <div>
+              <h2>Provenance Timeline</h2>
+              <span class="card-hint">Ingredients &rarr; Actions &rarr; AI Disclosures &rarr; Active Manifest &amp; Signer</span>
+            </div>
+          </div>
+          <div id="timeline-svg-wrap" class="timeline-svg-wrap"></div>
+          <div id="timeline-list" class="timeline-list"></div>
+        </section>
+
+        <section id="warnings-card" class="panel-card hidden">
+          <div class="card-header"><h2>Warnings &amp; Diagnostics</h2></div>
+          <ul id="warnings-list" class="diag-list"></ul>
+        </section>
+      </div>
+
+      <!-- PANEL 2: MANIFESTS & ASSERTIONS -->
+      <div id="panel-manifests" class="tab-panel" role="tabpanel" aria-labelledby="tab-manifests" hidden>
+        <section class="panel-card">
+          <div class="card-header">
+            <div>
+              <h2>Manifests &amp; Assertions</h2>
+              <span class="card-hint">Decoded JUMBF boxes (CBOR / JSON) rendered safely as plain text</span>
+            </div>
+          </div>
+          <div id="manifests-container" class="manifests-container"></div>
+        </section>
+      </div>
+
+      <!-- PANEL 3: CERTIFICATES -->
+      <div id="panel-certs" class="tab-panel" role="tabpanel" aria-labelledby="tab-certs" hidden>
+        <section class="panel-card">
+          <div class="card-header">
+            <div>
+              <h2>Certificate Chain &amp; Trust Snapshot</h2>
+              <span class="card-hint" id="certs-snapshot-note">Offline mode — no live OCSP/CRL checks performed</span>
+            </div>
+          </div>
+          <div id="certs-container" class="certs-container"></div>
+        </section>
+      </div>
+
+      <!-- PANEL 4: HASH EXCLUSIONS -->
+      <div id="panel-hashes" class="tab-panel" role="tabpanel" aria-labelledby="tab-hashes" hidden>
+        <section class="panel-card">
+          <div class="card-header">
+            <div>
+              <h2>Hard-Binding Hash &amp; Exclusion Map</h2>
+              <span class="card-hint">Exact byte ranges excluded before computing the asset digest</span>
+            </div>
+          </div>
+          <div id="hash-container" class="hash-container"></div>
+        </section>
+      </div>
+
+      <!-- PANEL 5: EXIF / XMP / GPS -->
+      <div id="panel-metadata" class="tab-panel" role="tabpanel" aria-labelledby="tab-metadata" hidden>
+        <section class="panel-card">
+          <div class="card-header">
+            <div>
+              <h2>Legacy Metadata (EXIF / XMP / GPS / IPTC)</h2>
+              <span class="card-hint">Read-only inspection for camera details, coordinates, embedded thumbnails, and DigitalSourceType</span>
+            </div>
+          </div>
+          <div id="metadata-container" class="metadata-container"></div>
+        </section>
+      </div>
+
+      <!-- PANEL 6: PRIVACY SANITIZER -->
+      <div id="panel-sanitizer" class="tab-panel" role="tabpanel" aria-labelledby="tab-sanitizer" hidden>
+        <div class="notice-banner notice-warn">
+          <strong>Lossless Byte-Level Stripping:</strong> Removing C2PA manifests invalidates provenance signatures by design. Output containers are automatically re-parsed to confirm targeted metadata boxes are gone and structural markers remain valid.
+        </div>
+
+        <div class="sanitize-grid">
+          <section class="panel-card">
+            <div class="card-header"><h2>Strip Options</h2></div>
+            <div class="option-list">
+              <label class="option-row">
+                <input type="checkbox" id="opt-strip-c2pa" checked />
+                <div>
+                  <span class="option-title">Remove C2PA / JUMBF Manifests</span>
+                  <span class="option-desc">JPEG APP11, PNG caBX, WebP C2PA/JUMB, ISOBMFF C2PA uuid box</span>
+                </div>
+              </label>
+              <label class="option-row">
+                <input type="checkbox" id="opt-strip-exif" checked />
+                <div>
+                  <span class="option-title">Remove EXIF, GPS &amp; Embedded Thumbnail</span>
+                  <span class="option-desc">JPEG APP1 EXIF (including GPS &amp; IFD1 preview thumbnail), PNG eXIf, WebP EXIF</span>
+                </div>
+              </label>
+              <label class="option-row">
+                <input type="checkbox" id="opt-strip-xmp" checked />
+                <div>
+                  <span class="option-title">Remove XMP / DigitalSourceType</span>
+                  <span class="option-desc">JPEG APP1 XMP, PNG iTXt XMP, WebP XMP, ISOBMFF Adobe XMP uuid</span>
+                </div>
+              </label>
+              <label class="option-row">
+                <input type="checkbox" id="opt-strip-iptc" checked />
+                <div>
+                  <span class="option-title">Remove IPTC &amp; Photoshop Blocks</span>
+                  <span class="option-desc">JPEG APP13 segments</span>
+                </div>
+              </label>
+              <label class="option-row">
+                <input type="checkbox" id="opt-strip-comments" checked />
+                <div>
+                  <span class="option-title">Remove Comments &amp; Text Chunks</span>
+                  <span class="option-desc">JPEG COM, PNG tEXt/zTXt/iTXt, MP4 udta</span>
+                </div>
+              </label>
+            </div>
+            <div class="san-actions">
+              <button type="button" id="btn-run-sanitize" class="btn btn-primary">Preview Sanitized Copy</button>
+              <button type="button" id="btn-download-sanitized" class="btn btn-secondary" disabled>Download Clean Copy</button>
+            </div>
+          </section>
+
+          <section class="panel-card">
+            <div class="card-header"><h2>Sanitization Diff &amp; Validation</h2></div>
+            <div id="san-result-container" class="san-result-container">
+              <p class="muted-text">Click <strong>Preview Sanitized Copy</strong> to strip selected metadata losslessly and verify remaining bytes.</p>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <!-- Export Bar -->
+      <section class="panel-card export-bar" aria-label="Export Verification Report">
+        <div class="export-bar-left">
+          <strong>Export Report</strong>
+          <span class="card-hint">Summary only — zero embedded image bytes</span>
+        </div>
+        <div class="export-bar-actions">
+          <button type="button" id="btn-export-json" class="btn btn-secondary btn-sm">Download .json</button>
+          <button type="button" id="btn-export-md" class="btn btn-primary btn-sm">Download .md</button>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <script src="../../js/loader.js"></script>
+  <script src="jumbf-parse.js"></script>
+  <script src="cbor-cose.js"></script>
+  <script src="verify-crypto.js"></script>
+  <script src="exif-xmp.js"></script>
+  <script src="sanitizer.js"></script>
+  <script src="report-export.js"></script>
+  <script src="app.js"></script>
+  <script src="../app-telemetry.js" defer></script>
+</body>
+</html>
