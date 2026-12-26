@@ -29,11 +29,21 @@
     const onToggleHidden = typeof options.onToggleHidden === 'function' ? options.onToggleHidden : async function () {};
     const onUninstallApp = typeof options.onUninstallApp === 'function' ? options.onUninstallApp : async function () {};
     const formatBytes = typeof options.formatBytes === 'function' ? options.formatBytes : defaultFormatBytes;
+    const stylesApi = options.styles && typeof options.styles === 'object' ? options.styles : null;
 
     let activeTab = 'storage';
     let statusBannerText = '';
     let statusBannerKind = 'info';
     let destroyed = false;
+    let styleFilterText = '';
+    let styleFilterMode = 'all'; // 'all' | 'builtin' | 'website' | 'active'
+    let styleCatalog = [];
+    let styleCatalogLoaded = false;
+    let styleCatalogLoading = false;
+    let styleCatalogError = '';
+    let styleCountLabel = null;
+    let stylesGridEl = null;
+    let stylesInitialized = false;
 
     const rootEl = el('div', 'app-manager-view');
 
@@ -45,11 +55,16 @@
     const tabs = {};
     const panels = {};
 
-    [
+    const tabDefs = [
       { id: 'storage', label: 'Storage' },
       { id: 'profile', label: 'Profile' },
       { id: 'api-keys', label: 'API Keys' }
-    ].forEach(function (def) {
+    ];
+    if (stylesApi) {
+      tabDefs.push({ id: 'styles', label: 'Styles' });
+    }
+
+    tabDefs.forEach(function (def) {
       const btn = el('button', 'am-tab', def.label);
       btn.type = 'button';
       btn.setAttribute('role', 'tab');
@@ -77,6 +92,9 @@
     bodyWrap.appendChild(panels.storage);
     bodyWrap.appendChild(panels.profile);
     bodyWrap.appendChild(panels['api-keys']);
+    if (panels.styles) {
+      bodyWrap.appendChild(panels.styles);
+    }
 
     rootEl.appendChild(tabList);
     rootEl.appendChild(banner);
@@ -156,6 +174,199 @@
         renderProfile();
       } else if (id === 'api-keys') {
         renderApiKeys();
+      } else if (id === 'styles') {
+        initStylesPanel();
+        ensureStyleCatalogLoaded();
+        renderStyles();
+      }
+    }
+
+    function initStylesPanel() {
+      if (!stylesApi || !panels.styles || stylesInitialized) return;
+      stylesInitialized = true;
+      const stylesPanel = panels.styles;
+
+      const sToolbar = el('div', 'mp-toolbar');
+      const sSearchInput = document.createElement('input');
+      sSearchInput.type = 'search';
+      sSearchInput.className = 'mp-search';
+      sSearchInput.placeholder = 'Filter styles by name, category, or #...';
+      sSearchInput.setAttribute('aria-label', 'Filter styles');
+
+      const sFilterSelect = document.createElement('select');
+      sFilterSelect.className = 'mp-filter-select';
+      sFilterSelect.setAttribute('aria-label', 'Filter styles by source');
+      [
+        { value: 'all', label: 'All' },
+        { value: 'builtin', label: 'Built-in' },
+        { value: 'website', label: 'Website Design' },
+        { value: 'active', label: 'Active' }
+      ].forEach(function (optDef) {
+        const opt = document.createElement('option');
+        opt.value = optDef.value;
+        opt.textContent = optDef.label;
+        sFilterSelect.appendChild(opt);
+      });
+
+      styleCountLabel = el('span', 'mp-count mono', '');
+
+      const resetStyleBtn = el('button', 'retro-btn retro-btn-sm mp-install-custom-btn', 'Reset Default');
+      resetStyleBtn.type = 'button';
+      resetStyleBtn.addEventListener('click', function () {
+        if (typeof stylesApi.resetDefault === 'function') {
+          stylesApi.resetDefault();
+          setBanner('Reset style to 1996 Classic.', 'info');
+          renderStyles();
+        }
+      });
+
+      sToolbar.appendChild(sSearchInput);
+      sToolbar.appendChild(sFilterSelect);
+      sToolbar.appendChild(styleCountLabel);
+      sToolbar.appendChild(resetStyleBtn);
+
+      stylesGridEl = el('div', 'mp-grid');
+      stylesGridEl.setAttribute('role', 'list');
+      stylesGridEl.setAttribute('aria-label', 'Styles');
+
+      stylesPanel.appendChild(sToolbar);
+      stylesPanel.appendChild(stylesGridEl);
+
+      sSearchInput.addEventListener('input', function () {
+        styleFilterText = sSearchInput.value.trim().toLowerCase();
+        renderStyles();
+      });
+
+      sFilterSelect.addEventListener('change', function () {
+        styleFilterMode = sFilterSelect.value || 'all';
+        renderStyles();
+      });
+    }
+
+    function ensureStyleCatalogLoaded() {
+      if (!stylesApi || styleCatalogLoaded || styleCatalogLoading) return;
+      if (typeof stylesApi.loadCatalog !== 'function') {
+        styleCatalogLoaded = true;
+        renderStyles();
+        return;
+      }
+      styleCatalogLoading = true;
+      styleCatalogError = '';
+      renderStyles();
+      Promise.resolve(stylesApi.loadCatalog()).then(function (list) {
+        if (destroyed) return;
+        styleCatalog = Array.isArray(list) ? list : [];
+        styleCatalogLoaded = true;
+        styleCatalogLoading = false;
+        renderStyles();
+      }).catch(function (err) {
+        if (destroyed) return;
+        styleCatalogError = err && err.message ? err.message : 'Failed to load website-design styles.';
+        styleCatalogLoaded = true;
+        styleCatalogLoading = false;
+        renderStyles();
+      });
+    }
+
+    function renderStyles() {
+      if (!stylesApi || !stylesGridEl || !styleCountLabel) return;
+      const activeKey = typeof stylesApi.getActiveKey === 'function' ? stylesApi.getActiveKey() : 'classic';
+      const builtins = typeof stylesApi.getBuiltinStyles === 'function' ? stylesApi.getBuiltinStyles() : [];
+      const builtinKeys = new Set(builtins.map(function (b) { return b.key; }));
+
+      const all = [];
+      builtins.forEach(function (b) {
+        all.push(Object.assign({ isBuiltin: true }, b));
+      });
+      styleCatalog.forEach(function (entry) {
+        if (!entry || !entry.key || builtinKeys.has(entry.key)) return;
+        all.push(Object.assign({ isBuiltin: false }, entry));
+      });
+
+      const visible = all.filter(function (entry) {
+        const isActive = entry.key === activeKey;
+        if (styleFilterMode === 'builtin' && !entry.isBuiltin) return false;
+        if (styleFilterMode === 'website' && entry.isBuiltin) return false;
+        if (styleFilterMode === 'active' && !isActive) return false;
+        if (!styleFilterText) return true;
+        const hay = [
+          entry.name || '',
+          entry.key || '',
+          entry.num ? ('#' + entry.num + ' ' + entry.num) : '',
+          entry.category || '',
+          entry.archetype || ''
+        ].join(' ').toLowerCase();
+        return hay.indexOf(styleFilterText) !== -1;
+      });
+
+      styleCountLabel.textContent = visible.length + ' / ' + all.length + (styleCatalogLoading ? ' (loading...)' : '');
+      stylesGridEl.textContent = '';
+
+      if (styleCatalogLoading && all.length === 0) {
+        stylesGridEl.appendChild(el('div', 'apps-empty mono', 'Loading styles catalog...'));
+        return;
+      }
+
+      if (visible.length === 0) {
+        stylesGridEl.appendChild(el('div', 'apps-empty mono', styleCatalogError || 'No styles match your filter.'));
+        return;
+      }
+
+      const swatchVars = ['--d-bg', '--d-surface', '--d-surface2', '--d-accent', '--d-accent2', '--d-text'];
+      visible.forEach(function (entry) {
+        const isActive = entry.key === activeKey;
+        const card = el('article', 'retro-inset mp-card' + (isActive ? ' is-installed' : ''));
+        card.setAttribute('role', 'listitem');
+        card.setAttribute('data-mp-style', entry.key);
+
+        const swatches = el('div', 'mp-style-swatches');
+        swatches.setAttribute('aria-hidden', 'true');
+        const pal = entry.palette || {};
+        swatchVars.forEach(function (cssVar) {
+          const sw = el('span', 'mp-style-swatch');
+          sw.style.backgroundColor = pal[cssVar] || '#ffffff';
+          swatches.appendChild(sw);
+        });
+        card.appendChild(swatches);
+
+        const titleRow = el('div', 'mp-card-title-row');
+        titleRow.appendChild(el('strong', 'mp-card-title', entry.name || entry.key));
+        if (isActive) {
+          titleRow.appendChild(el('span', 'retro-tag am-badge-installed', 'Active'));
+        }
+        if (entry.isBuiltin) {
+          titleRow.appendChild(el('span', 'retro-tag', 'Built-in'));
+        } else if (entry.num) {
+          titleRow.appendChild(el('span', 'mono mp-card-ver', '#' + entry.num));
+        }
+        card.appendChild(titleRow);
+
+        const subParts = [];
+        if (entry.category) subParts.push(entry.category);
+        if (entry.archetype) subParts.push(entry.archetype);
+        if (subParts.length > 0) {
+          card.appendChild(el('p', 'mp-card-desc mp-style-sub', subParts.join(' · ')));
+        }
+
+        const actions = el('div', 'mp-card-actions');
+        const applyBtn = el('button', 'retro-btn retro-btn-sm' + (isActive ? '' : ' am-primary-btn'), isActive ? 'Active' : 'Apply');
+        applyBtn.type = 'button';
+        applyBtn.disabled = isActive;
+        applyBtn.addEventListener('click', function () {
+          if (typeof stylesApi.applyStyle === 'function') {
+            stylesApi.applyStyle(entry);
+            setBanner('Applied style "' + (entry.name || entry.key) + '".', 'success');
+            renderStyles();
+          }
+        });
+        actions.appendChild(applyBtn);
+        card.appendChild(actions);
+
+        stylesGridEl.appendChild(card);
+      });
+
+      if (styleCatalogError && all.length > 0) {
+        stylesGridEl.appendChild(el('div', 'apps-empty mono', styleCatalogError));
       }
     }
 
@@ -487,7 +698,6 @@
       expRow.appendChild(expBtn);
       expRow.appendChild(expRecBtn);
       exportCard.appendChild(expRow);
-      panel.appendChild(exportCard);
 
       // Import section
       const importCard = el('div', 'retro-inset am-profile-section');
@@ -586,7 +796,11 @@
       impRow2.appendChild(impBtn);
       importCard.appendChild(impRow1);
       importCard.appendChild(impRow2);
-      panel.appendChild(importCard);
+
+      const transferGrid = el('div', 'am-profile-transfer-grid');
+      transferGrid.appendChild(exportCard);
+      transferGrid.appendChild(importCard);
+      panel.appendChild(transferGrid);
     }
 
     // Initial render
@@ -594,11 +808,17 @@
 
     return {
       el: rootEl,
+      setTab: setTab,
       refresh: function () {
         if (destroyed) return;
         if (activeTab === 'storage') renderStorage();
         else if (activeTab === 'profile') renderProfile();
         else if (activeTab === 'api-keys') renderApiKeys();
+        else if (activeTab === 'styles') {
+          initStylesPanel();
+          ensureStyleCatalogLoaded();
+          renderStyles();
+        }
       },
       destroy: function () {
         destroyed = true;

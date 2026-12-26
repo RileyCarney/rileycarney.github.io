@@ -12539,7 +12539,42 @@
       notifyAppsChanged: function () {
         window.dispatchEvent(new CustomEvent('rc-apps-changed'));
       },
-      formatBytes: formatBytes
+      formatBytes: formatBytes,
+      styles: {
+        getActiveKey: function () {
+          return normalizeStyleKey(activeAppStyle);
+        },
+        getBuiltinStyles: function () {
+          return VALID_APP_STYLES.map(function (key) {
+            const meta = BUILTIN_STYLE_META[key] || { name: key };
+            return {
+              key: key,
+              name: meta.name,
+              palette: PALETTE_PRESETS[key] || DEFAULT_PALETTE,
+              category: 'Built-in'
+            };
+          });
+        },
+        loadCatalog: function () {
+          return typeof loadWebsiteDesignCatalog === 'function'
+            ? loadWebsiteDesignCatalog()
+            : Promise.resolve([]);
+        },
+        applyStyle: function (entry) {
+          if (!entry || !entry.key) return;
+          if (VALID_APP_STYLES.indexOf(entry.key) !== -1 && PALETTE_PRESETS[entry.key]) {
+            applyPalette(PALETTE_PRESETS[entry.key], true, entry.key);
+            return;
+          }
+          customStyles.set(entry.key, entry);
+          saveCustomStyles();
+          renderCustomStyleButtons();
+          applyPalette(entry.palette, true, entry.key);
+        },
+        resetDefault: function () {
+          resetPalette();
+        }
+      }
     });
   }
 
@@ -12558,10 +12593,10 @@
     }
   }
 
-  function openMobileAppManagerOverlay() {
+  function openMobileAppManagerOverlay(initialTab) {
     if (isAppAuthRequired('manager')) {
       promptAuthThen('manager', 'Manager', function () {
-        openMobileAppManagerOverlay();
+        openMobileAppManagerOverlay(initialTab);
       });
       return;
     }
@@ -12617,6 +12652,9 @@
       } else {
         mobileAppManagerViewCtrl = viewCtrl;
         activeAppManagerCtrl = viewCtrl;
+        if (initialTab && typeof viewCtrl.setTab === 'function') {
+          viewCtrl.setTab(initialTab);
+        }
         body.appendChild(viewCtrl.el);
       }
     }
@@ -12627,10 +12665,10 @@
     return Boolean(window.matchMedia && window.matchMedia('(max-width: 640px)').matches);
   }
 
-  function openAppManagerWindow(pushUpFrom) {
+  function openAppManagerWindow(pushUpFrom, initialTab) {
     promptAuthThen('manager', 'Manager', function () {
       if (isMobileViewport()) {
-        openMobileAppManagerOverlay();
+        openMobileAppManagerOverlay(initialTab);
         return;
       }
       recordAppUse('manager');
@@ -12646,12 +12684,19 @@
           width: 780,
           height: 560,
           hideOpenTab: true,
+          initialTab: initialTab || null,
           pushUpFrom: pushUpFrom || null,
           onForceRefresh: function () {
             if (viewCtrl) viewCtrl.refresh();
           },
-          onReopen: function () {
-            if (viewCtrl) viewCtrl.refresh();
+          onReopen: function (nextOpts) {
+            const tab = nextOpts && nextOpts.initialTab;
+            if (viewCtrl) {
+              if (tab && typeof viewCtrl.setTab === 'function') {
+                viewCtrl.setTab(tab);
+              }
+              viewCtrl.refresh();
+            }
           },
           onClose: function () {
             if (viewCtrl) {
@@ -12675,6 +12720,9 @@
               return;
             }
             activeAppManagerCtrl = viewCtrl;
+            if (initialTab && typeof viewCtrl.setTab === 'function') {
+              viewCtrl.setTab(initialTab);
+            }
             body.appendChild(viewCtrl.el);
           }
         }
@@ -12703,42 +12751,7 @@
       notifyAppsChanged: function () {
         window.dispatchEvent(new CustomEvent('rc-apps-changed'));
       },
-      formatBytes: formatBytes,
-      styles: {
-        getActiveKey: function () {
-          return normalizeStyleKey(activeAppStyle);
-        },
-        getBuiltinStyles: function () {
-          return VALID_APP_STYLES.map(function (key) {
-            const meta = BUILTIN_STYLE_META[key] || { name: key };
-            return {
-              key: key,
-              name: meta.name,
-              palette: PALETTE_PRESETS[key] || DEFAULT_PALETTE,
-              category: 'Built-in'
-            };
-          });
-        },
-        loadCatalog: function () {
-          return typeof loadWebsiteDesignCatalog === 'function'
-            ? loadWebsiteDesignCatalog()
-            : Promise.resolve([]);
-        },
-        applyStyle: function (entry) {
-          if (!entry || !entry.key) return;
-          if (VALID_APP_STYLES.indexOf(entry.key) !== -1 && PALETTE_PRESETS[entry.key]) {
-            applyPalette(PALETTE_PRESETS[entry.key], true, entry.key);
-            return;
-          }
-          customStyles.set(entry.key, entry);
-          saveCustomStyles();
-          renderCustomStyleButtons();
-          applyPalette(entry.palette, true, entry.key);
-        },
-        resetDefault: function () {
-          resetPalette();
-        }
-      }
+      formatBytes: formatBytes
     });
   }
 
@@ -12757,10 +12770,10 @@
     }
   }
 
-  function openMobileMarketplaceOverlay(initialTab) {
+  function openMobileMarketplaceOverlay() {
     if (isAppAuthRequired('marketplace')) {
       promptAuthThen('marketplace', 'Marketplace', function () {
-        openMobileMarketplaceOverlay(initialTab);
+        openMobileMarketplaceOverlay();
       });
       return;
     }
@@ -12816,19 +12829,16 @@
       } else {
         mobileMarketplaceViewCtrl = viewCtrl;
         activeMarketplaceCtrl = viewCtrl;
-        if (initialTab && typeof viewCtrl.setTab === 'function') {
-          viewCtrl.setTab(initialTab);
-        }
         body.appendChild(viewCtrl.el);
       }
     }
     mobileMarketplaceOverlayEl.hidden = false;
   }
 
-  function openMarketplaceWindow(pushUpFrom, initialTab) {
+  function openMarketplaceWindow(pushUpFrom) {
     promptAuthThen('marketplace', 'Marketplace', function () {
       if (isMobileViewport()) {
-        openMobileMarketplaceOverlay(initialTab);
+        openMobileMarketplaceOverlay();
         return;
       }
       recordAppUse('marketplace');
@@ -12849,12 +12859,7 @@
             if (viewCtrl) viewCtrl.refresh();
           },
           onReopen: function () {
-            if (viewCtrl) {
-              if (initialTab && typeof viewCtrl.setTab === 'function') {
-                viewCtrl.setTab(initialTab);
-              }
-              viewCtrl.refresh();
-            }
+            if (viewCtrl) viewCtrl.refresh();
           },
           onClose: function () {
             if (viewCtrl) {
@@ -12878,9 +12883,6 @@
               return;
             }
             activeMarketplaceCtrl = viewCtrl;
-            if (initialTab && typeof viewCtrl.setTab === 'function') {
-              viewCtrl.setTab(initialTab);
-            }
             body.appendChild(viewCtrl.el);
           }
         }
@@ -16904,7 +16906,7 @@
         setAboutOpen(dom.aboutPanel.hidden);
         break;
       case 'toggle-palette': {
-        openMarketplaceWindow(null, 'styles');
+        openAppManagerWindow(null, 'styles');
         break;
       }
       default:
@@ -18159,6 +18161,13 @@
         if (window.RCLoginUI) window.RCLoginUI.showChangePasswordModal();
       });
     }
+    const settingsOpenStylesBtn = document.getElementById('settings-open-styles-btn');
+    if (settingsOpenStylesBtn) {
+      settingsOpenStylesBtn.addEventListener('click', function () {
+        closeSettingsModal();
+        openAppManagerWindow(null, 'styles');
+      });
+    }
     if (settingsMascotToggle) {
       settingsMascotToggle.addEventListener('change', function () {
         const dir = window.RCRiDirector;
@@ -18287,6 +18296,9 @@
     });
 
     wireAuthButton('taskbar-auth-settings', openSettingsModal);
+    wireAuthButton('taskbar-styles-btn', function () {
+      openAppManagerWindow(dom.taskbarShellBtn, 'styles');
+    });
     wireAuthButton('mobile-auth-settings', openSettingsModal);
     wireAuthButton('taskbar-auth-signin', function () {
       if (window.RCLoginUI) window.RCLoginUI.requireAuthModal({ appTitle: 'carn.si/apps' });
