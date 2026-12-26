@@ -2076,17 +2076,10 @@
       if (w && !w.isMinimized && w.app && w.app.slug) {
         return w.app.slug;
       }
-      return null;
-    }
-    if (state.mountedSlug) return state.mountedSlug;
-    if (
-      dom.winFrame &&
-      !dom.winFrame.classList.contains('is-closed') &&
-      !dom.winFrame.classList.contains('is-minimized')
-    ) {
       return 'apps';
     }
-    return null;
+    if (state.mountedSlug) return state.mountedSlug;
+    return 'apps';
   }
 
   function flushActiveAppTime(shouldNotify, forceSave) {
@@ -18296,9 +18289,6 @@
     });
 
     wireAuthButton('taskbar-auth-settings', openSettingsModal);
-    wireAuthButton('taskbar-styles-btn', function () {
-      openAppManagerWindow(dom.taskbarShellBtn, 'styles');
-    });
     wireAuthButton('mobile-auth-settings', openSettingsModal);
     wireAuthButton('taskbar-auth-signin', function () {
       if (window.RCLoginUI) window.RCLoginUI.requireAuthModal({ appTitle: 'carn.si/apps' });
