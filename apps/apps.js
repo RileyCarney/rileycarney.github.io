@@ -4983,6 +4983,9 @@
       frame.remove();
       taskbarBtn.remove();
       openAppWindows.delete(windowKey);
+      if (window.CarnSiHubAI && typeof window.CarnSiHubAI.handleAppClosed === 'function' && app && app.slug) {
+        window.CarnSiHubAI.handleAppClosed(app.slug);
+      }
       if (activeWindowKey === windowKey) {
         activeWindowKey = 'apps';
         if (dom.winFrame) dom.winFrame.classList.remove('is-inactive');
@@ -15036,7 +15039,8 @@
       }
 
       if (data.type === 'carnsi:ai-result' && window.CarnSiHubAI) {
-        window.CarnSiHubAI.handleAppResult(data);
+        const aiResSlug = (sourceWin.app && sourceWin.app.slug) || '';
+        window.CarnSiHubAI.handleAppResult(data, aiResSlug);
         return;
       }
 

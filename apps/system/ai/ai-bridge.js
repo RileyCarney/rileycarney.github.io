@@ -237,14 +237,15 @@
 
     if (options.apiKey !== undefined && options.apiKey !== null && options.apiKey !== '') {
       const keysApi = getApiKeysMod();
-      if (keysApi && typeof keysApi.verifyKey === 'function') {
-        const verification = await keysApi.verifyKey(options.apiKey, {
-          slug: _app.slug,
-          readOnly: spec.readOnly
-        });
-        if (!verification.ok) {
-          return makeEnvelopeError(name, verification.code || 'INVALID_API_KEY', verification.message || 'Invalid API key.', transport, startMs);
-        }
+      if (!keysApi || typeof keysApi.verifyKey !== 'function') {
+        return makeEnvelopeError(name, 'INTERNAL_ERROR', 'API key verification module is unavailable.', transport, startMs);
+      }
+      const verification = await keysApi.verifyKey(options.apiKey, {
+        slug: _app.slug,
+        readOnly: spec.readOnly
+      });
+      if (!verification.ok) {
+        return makeEnvelopeError(name, verification.code || 'INVALID_API_KEY', verification.message || 'Invalid API key.', transport, startMs);
       }
     }
 
@@ -314,8 +315,14 @@
       map[name] = {
         write: !spec.readOnly,
         description: spec.description || '',
-        handler: function (args) {
-          return spec.handler(args || {}, { transport: 'postmessage' });
+        handler: async function (args) {
+          const res = await call(name, args || {}, { transport: 'postmessage' });
+          if (!res.ok) {
+            const err = new Error((res.error && res.error.message) || 'Action failed');
+            err.code = (res.error && res.error.code) || 'INTERNAL_ERROR';
+            throw err;
+          }
+          return res.data;
         }
       };
     });

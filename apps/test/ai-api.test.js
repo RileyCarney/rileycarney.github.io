@@ -303,3 +303,188 @@ test('all 19 apps have complete AI metadata, llms.txt, adapters, and docs.html i
   assert.ok(/http-equiv=["']Content-Security-Policy["']/i.test(docsHtml), 'docs.html missing CSP');
   assert.ok(!/<script\b(?![^>]*\bsrc=)[^>]*>/i.test(docsHtml), 'docs.html must have zero inline scripts');
 });
+
+test('CarnSiApiKeys delegates storage to parent.RCSecureStore.localStorage', async () => {
+  const secureStorage = makeMemoryStorage();
+  const mockEnv = {
+    parent: {
+      RCSecureStore: { localStorage: secureStorage },
+      RCSession: makeSession(true, 'riley')
+    }
+  };
+  ApiKeys.configure({ env: mockEnv });
+
+  const { rawKey } = await ApiKeys.createKey({ label: 'Parent Store Key', scopes: ['calendar'], permissions: ['read'] });
+  const stored = secureStorage.getItem(ApiKeys.STORAGE_KEY);
+  assert.ok(stored, 'Expected key metadata written to parent.RCSecureStore.localStorage');
+  assert.equal(stored.includes(rawKey), false);
+
+  ApiKeys.resetConfig();
+});
+
+test('CarnSiAI fails closed when apiKey provided without apiKeys module and enforces guardrails on RiApp relay', async () => {
+  const relayed = {};
+  const mockRoot = globalThis;
+  const prevRiApp = mockRoot.RiApp;
+  mockRoot.RiApp = {
+    register(map) { Object.assign(relayed, map); }
+  };
+
+  try {
+    CarnSiAI.reset();
+    CarnSiAI.configure({ session: makeSession(false), apiKeys: null });
+    CarnSiAI.registerApp({
+      slug: 'calendar',
+      title: 'Calendar',
+      protected: true,
+      relayToRi: true,
+      mountUI: false,
+      actions: {
+        createEvent: {
+          description: 'Create event',
+          readOnly: false,
+          inputSchema: {
+            type: 'object',
+            required: ['title'],
+            properties: { title: { type: 'string', minLength: 1 }, confirm: { type: 'boolean' } }
+          },
+          handler(params) { return { created: params.title }; }
+        }
+      }
+    });
+
+    // Fail closed when apiKey supplied but verifier module missing
+    const noMod = await CarnSiAI.call('createEvent', { title: 'Test', confirm: true }, { apiKey: 'carnsi_live_abc' });
+    assert.equal(noMod.ok, false);
+    assert.equal(noMod.error.code, 'INTERNAL_ERROR');
+
+    // RiApp relay rejects missing required param
+    assert.ok(relayed.createEvent);
+    await assert.rejects(() => relayed.createEvent.handler({}), (err) => err && err.code === 'INVALID_PARAMS');
+
+    // RiApp relay rejects unauthenticated call
+    await assert.rejects(() => relayed.createEvent.handler({ title: 'Test', confirm: true }), (err) => err && err.code === 'AUTH_REQUIRED');
+
+    // RiApp relay rejects unconfirmed write when signed in
+    CarnSiAI.configure({ session: makeSession(true, 'riley'), apiKeys: null });
+    await assert.rejects(() => relayed.createEvent.handler({ title: 'Test' }), (err) => err && err.code === 'CONFIRMATION_REQUIRED');
+
+    // RiApp relay succeeds when valid, authed, and confirmed
+    const ok = await relayed.createEvent.handler({ title: 'Test', confirm: true });
+    assert.deepEqual(ok, { created: 'Test' });
+  } finally {
+    if (prevRiApp === undefined) delete mockRoot.RiApp;
+    else mockRoot.RiApp = prevRiApp;
+    CarnSiAI.reset();
+  }
+});
+
+test('CarnSiHubAI clears readiness on handleAppClosed and ignores spoofed sourceSlug results', async () => {
+  CarnSiHubAI.reset();
+  let openedCount = 0;
+  let lastMsgId = null;
+
+  CarnSiHubAI.registerShell({
+    listApps() { return [{ slug: 'calendar', title: 'Calendar' }]; },
+    openApp(slug) {
+      openedCount++;
+      setTimeout(() => {
+        CarnSiHubAI.handleAppReady(slug, { slug, title: slug, actions: [] });
+      }, 15);
+    },
+    closeApp() {},
+    focusApp() {},
+    sendToApp(slug, msg) {
+      lastMsgId = msg.id;
+      // Spoofed response from a different app must be ignored
+      setTimeout(() => {
+        CarnSiHubAI.handleAppResult({ type: 'carnsi:ai-result', id: msg.id, ok: true, data: { spoofed: true } }, 'other-app');
+      }, 10);
+      // Genuine response from expected app resolves
+      setTimeout(() => {
+        CarnSiHubAI.handleAppResult({ type: 'carnsi:ai-result', id: msg.id, ok: true, data: { genuine: true } }, slug);
+      }, 30);
+      return true;
+    }
+  });
+
+  CarnSiHubAI.handleAppReady('calendar', { slug: 'calendar', title: 'Calendar', actions: [] });
+  assert.equal(CarnSiHubAI.listApps()[0].aiReady, true);
+
+  CarnSiHubAI.handleAppClosed('calendar');
+  assert.equal(CarnSiHubAI.listApps()[0].aiReady, false);
+
+  const res = await CarnSiHubAI.call('calendar', 'listEvents', {}, { timeoutMs: 500 });
+  assert.equal(openedCount, 1);
+  assert.ok(lastMsgId);
+  assert.equal(res.ok, true);
+  assert.deepEqual(res.data, { genuine: true });
+
+  CarnSiHubAI.reset();
+});
+
+test('app-adapters integrate properly with real app modules and enforce SQL safety', async () => {
+  const HarSanitize = require('../har-analyzer/sanitize.js');
+  const SchemaLint = require('../agent-context-studio/schema-lint.js');
+  const JwtCrypto = require('../passkey-lab/jwt-crypto.js');
+  const SamlParse = require('../passkey-lab/saml-parse.js');
+  const LocalSqlEngine = require('../local-sql-bench/sql-engine.js');
+
+  // 1. har-analyzer sanitizeHar actually redacts Authorization header
+  const harDef = CarnSiAppAdapters.getAdapterDefinition('har-analyzer', { HarSanitize });
+  const harRes = await harDef.actions.sanitizeHar.handler({
+    har: {
+      log: {
+        version: '1.2',
+        entries: [{
+          request: { method: 'GET', url: 'https://example.com', headers: [{ name: 'Authorization', value: 'Bearer secret123' }] },
+          response: { status: 200, headers: [] }
+        }]
+      }
+    }
+  });
+  assert.equal(JSON.stringify(harRes).includes('secret123'), false);
+
+  // 2. har-analyzer sanitizeHar throws when module missing (never returns raw input)
+  const harMissing = CarnSiAppAdapters.getAdapterDefinition('har-analyzer', {});
+  assert.throws(() => harMissing.actions.sanitizeHar.handler({ har: { log: {} } }), (err) => err && err.code === 'INTERNAL_ERROR');
+
+  // 3. agent-context-studio lintDocument calls real SchemaLint.lint including mcp-schema -> mcp-json
+  const acsDef = CarnSiAppAdapters.getAdapterDefinition('agent-context-studio', { SchemaLint });
+  const acsRes = await acsDef.actions.lintDocument.handler({
+    kind: 'mcp-schema',
+    content: JSON.stringify({ name: 'demo', description: 'Demo tool', inputSchema: { type: 'object', properties: {} } })
+  });
+  assert.ok(acsRes.findings && Array.isArray(acsRes.findings.issues));
+
+  // 4. passkey-lab decodeJwt uses JwtCrypto.parseJwt + lintJwt; decodeSaml uses SamlParse.parseSaml
+  const b64u = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
+  const fakeJwt = b64u({ alg: 'none', typ: 'JWT' }) + '.' + b64u({ sub: 'u1' }) + '.';
+  const pkDef = CarnSiAppAdapters.getAdapterDefinition('passkey-lab', { JwtCrypto, SamlParse });
+  const jwtRes = await pkDef.actions.decodeJwt.handler({ token: fakeJwt });
+  assert.ok(jwtRes.parsed && jwtRes.parsed.header && jwtRes.parsed.header.alg === 'none');
+  assert.ok(Array.isArray(jwtRes.lint) && jwtRes.lint.length > 0);
+
+  const samlXml = '<saml:Assertion xmlns:saml="urn:oasis:names:tc:SAML:2.0:assertion" ID="_1" IssueInstant="2026-01-01T00:00:00Z" Version="2.0"><saml:Issuer>https://idp.example</saml:Issuer></saml:Assertion>';
+  const samlRes = await pkDef.actions.decodeSaml.handler({ payload: samlXml });
+  assert.ok(samlRes && samlRes.issuer === 'https://idp.example');
+
+  // 5. calendar createEvent writes numeric startMin/endMin
+  const calStorage = makeMemoryStorage();
+  const calDef = CarnSiAppAdapters.getAdapterDefinition('calendar', {
+    RCSecureStore: { localStorage: calStorage }
+  });
+  const calRes = await calDef.actions.createEvent.handler({
+    date: '2026-12-25',
+    title: 'Standup',
+    startTime: '09:30',
+    endTime: '10:00'
+  });
+  assert.equal(calRes.created, true);
+  assert.equal(calRes.event.startMin, 570);
+  assert.equal(calRes.event.endMin, 600);
+
+  // 6. local-sql-bench runQuery rejects multi-statement SQL
+  const sqlDef = CarnSiAppAdapters.getAdapterDefinition('local-sql-bench', { LocalSqlEngine });
+  assert.throws(() => sqlDef.actions.runQuery.handler({ sql: 'SELECT 1; DROP TABLE users' }), (err) => err && err.code === 'INVALID_PARAMS');
+});

@@ -26,27 +26,40 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function (root) {
   'use strict';
 
-  const ADAPTER_SLUGS = Object.freeze([
-    'agent-context-studio',
-    'amazon-returns',
-    'c2pa-verifier',
-    'calendar',
-    'dashboard-design',
-    'general-design',
-    'har-analyzer',
-    'icon-design',
-    'local-media-studio',
-    'local-sql-bench',
-    'nugget',
-    'paint',
-    'passkey-lab',
-    'pinball',
-    'rc-travel',
-    'rc-typing',
-    'solitaire',
-    'to-do-list',
-    'website-design'
-  ]);
+  const ADAPTER_SLUGS = (function () {
+    if (root && root.CarnSiApiKeys && Array.isArray(root.CarnSiApiKeys.DEFAULT_APP_SLUGS)) {
+      return root.CarnSiApiKeys.DEFAULT_APP_SLUGS;
+    }
+    if (typeof require === 'function') {
+      try {
+        const apiKeys = require('./api-keys.js');
+        if (apiKeys && Array.isArray(apiKeys.DEFAULT_APP_SLUGS)) {
+          return apiKeys.DEFAULT_APP_SLUGS;
+        }
+      } catch (_e) { /* fallback below */ }
+    }
+    return Object.freeze([
+      'agent-context-studio',
+      'amazon-returns',
+      'c2pa-verifier',
+      'calendar',
+      'dashboard-design',
+      'general-design',
+      'har-analyzer',
+      'icon-design',
+      'local-media-studio',
+      'local-sql-bench',
+      'nugget',
+      'paint',
+      'passkey-lab',
+      'pinball',
+      'rc-travel',
+      'rc-typing',
+      'solitaire',
+      'to-do-list',
+      'website-design'
+    ]);
+  })();
 
   function makeErr(code, message) {
     const err = new Error(message);
@@ -55,15 +68,43 @@
   }
 
   function safeStorage(env) {
-    try {
-      if (env && env.RCSecureStore && env.RCSecureStore.localStorage) {
-        return env.RCSecureStore.localStorage;
+    if (env) {
+      const candidates = ['self', 'parent', 'opener'];
+      for (let i = 0; i < candidates.length; i++) {
+        try {
+          const win = candidates[i] === 'self' ? env : env[candidates[i]];
+          if (win && (candidates[i] === 'self' || win !== env) &&
+              win.RCSecureStore && win.RCSecureStore.localStorage &&
+              typeof win.RCSecureStore.localStorage.getItem === 'function') {
+            return win.RCSecureStore.localStorage;
+          }
+        } catch (_e) { /* ignore cross-origin */ }
       }
-    } catch (_e) { /* ignore */ }
+    }
     try {
       if (typeof localStorage !== 'undefined' && localStorage) return localStorage;
     } catch (_e) { /* ignore */ }
     return null;
+  }
+
+  function bytesToBase64(bytes) {
+    if (typeof Buffer !== 'undefined') {
+      return Buffer.from(bytes).toString('base64');
+    }
+    let binary = '';
+    for (let i = 0; i < bytes.length; i++) {
+      binary += String.fromCharCode(bytes[i]);
+    }
+    return btoa(binary);
+  }
+
+  function parse24(str, fallback) {
+    const m = /^(\d{1,2}):(\d{2})$/.exec(str || '');
+    if (!m) return fallback;
+    const h = Number(m[1]);
+    const mm = Number(m[2]);
+    if (h < 0 || h > 23 || mm < 0 || mm > 59) return fallback;
+    return h * 60 + mm;
   }
 
   function readJsonKey(env, key, fallback) {
@@ -204,10 +245,10 @@
               handler: function (params) {
                 const lint = env && env.SchemaLint;
                 const tok = env && env.TokenEstimate;
-                const kindMap = { 'agents-md': 'agents', 'skill-md': 'skill', 'llms-txt': 'llms', 'mcp-schema': 'mcp' };
+                const kindMap = { 'agents-md': 'agents', 'skill-md': 'skill', 'llms-txt': 'llms', 'mcp-schema': 'mcp-json' };
                 const mapped = kindMap[params.kind] || params.kind;
-                const findings = (lint && typeof lint.lintDocument === 'function')
-                  ? lint.lintDocument(mapped, params.content)
+                const findings = (lint && typeof lint.lint === 'function')
+                  ? lint.lint(params.content, mapped)
                   : { warnings: [], errors: [], note: 'SchemaLint not loaded' };
                 const injection = (lint && typeof lint.scanSecurity === 'function')
                   ? lint.scanSecurity(params.content)
@@ -276,11 +317,18 @@
               handler: async function (params) {
                 const db = env && env.AmazonReturnsDB;
                 if (!db) return { items: [], note: 'AmazonReturnsDB not loaded' };
-                const listFn = db.getAllReturns || db.listReturns || db.getAll;
-                const raw = typeof listFn === 'function' ? await listFn.call(db) : [];
+                let raw;
+                if (typeof db.getAllState === 'function') {
+                  const st = await db.getAllState();
+                  raw = st && Array.isArray(st.items) ? st.items : [];
+                } else {
+                  const listFn = db.getAllReturns || db.listReturns || db.getAll;
+                  raw = typeof listFn === 'function' ? await listFn.call(db) : [];
+                }
                 const status = params.status || 'all';
                 const items = (Array.isArray(raw) ? raw : []).map(function (it) {
                   const copy = Object.assign({}, it);
+                  delete copy.image;
                   delete copy.qrBlob;
                   delete copy.qrDataUrl;
                   delete copy.imageBlob;
@@ -313,6 +361,14 @@
               handler: async function (params) {
                 const db = env && env.AmazonReturnsDB;
                 if (!db) throw makeErr('INTERNAL_ERROR', 'AmazonReturnsDB not loaded.');
+                if (typeof db.addItem === 'function') {
+                  const created = await db.addItem({
+                    orderId: params.orderId || '',
+                    returnTypeId: params.returnType,
+                    needsLabel: Boolean(params.labelRequired)
+                  });
+                  return { created: true, id: created && created.id, item: created };
+                }
                 const addFn = db.addReturn || db.putReturn || db.saveReturn;
                 if (typeof addFn !== 'function') {
                   throw makeErr('INTERNAL_ERROR', 'AmazonReturnsDB add method unavailable.');
@@ -378,9 +434,16 @@
                 const binary = typeof atob === 'function' ? atob(params.base64Data) : Buffer.from(params.base64Data, 'base64').toString('binary');
                 const bytes = new Uint8Array(binary.length);
                 for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-                const jumbf = typeof env.C2PA_JUMBF.extractJumbf === 'function' ? env.C2PA_JUMBF.extractJumbf(bytes) : null;
+                const jumbf = typeof env.C2PA_JUMBF.extractC2paFromBuffer === 'function' ? env.C2PA_JUMBF.extractC2paFromBuffer(bytes) : null;
                 const meta = typeof env.C2PA_META.extractMetadata === 'function' ? env.C2PA_META.extractMetadata(bytes, params.mimeType) : null;
-                return { filename: params.filename, mimeType: params.mimeType, byteLength: bytes.byteLength, hasC2pa: Boolean(jumbf), metadata: meta };
+                return {
+                  filename: params.filename,
+                  mimeType: params.mimeType,
+                  byteLength: bytes.byteLength,
+                  hasC2pa: Boolean(jumbf && jumbf.jumbfBytes && jumbf.jumbfBytes.length > 0),
+                  c2pa: jumbf,
+                  metadata: meta
+                };
               }
             },
             sanitizeMedia: {
@@ -399,14 +462,27 @@
                 }
               },
               handler: function (params) {
-                if (!env || !env.C2PA_SANITIZER || typeof env.C2PA_SANITIZER.sanitize !== 'function') {
+                if (!env || !env.C2PA_SANITIZER || typeof env.C2PA_SANITIZER.sanitizeBuffer !== 'function') {
                   throw makeErr('INTERNAL_ERROR', 'C2PA sanitizer module not loaded.');
                 }
                 const binary = typeof atob === 'function' ? atob(params.base64Data) : Buffer.from(params.base64Data, 'base64').toString('binary');
                 const bytes = new Uint8Array(binary.length);
                 for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-                const res = env.C2PA_SANITIZER.sanitize(bytes, { mimeType: params.mimeType });
-                return { filename: params.filename, sanitizedBytes: res && res.bytes ? res.bytes.byteLength : bytes.byteLength, removed: res && res.removed ? res.removed : [] };
+                const res = env.C2PA_SANITIZER.sanitizeBuffer(bytes, {
+                  stripC2pa: params.stripC2pa !== false,
+                  stripExif: params.stripExif !== false
+                });
+                return {
+                  ok: Boolean(res && res.ok),
+                  format: res && res.format,
+                  filename: params.filename,
+                  originalSize: res ? res.originalSize : bytes.byteLength,
+                  sanitizedSize: res ? res.sanitizedSize : bytes.byteLength,
+                  bytesRemoved: res ? res.bytesRemoved : 0,
+                  removed: (res && res.removedItems) || [],
+                  base64Data: res && res.cleanBytes ? bytesToBase64(res.cleanBytes) : null,
+                  error: (res && res.error) || null
+                };
               }
             }
           }
@@ -498,13 +574,33 @@
                 }
               },
               handler: function (params) {
+                const cal = env && env.CarnsiCalendar;
+                const parseTime = (cal && typeof cal.parse24 === 'function') ? cal.parse24 : parse24;
+                const allDay = Boolean(params.allDay);
+                const parsedStart = parseTime(params.startTime, 0);
+                const parsedEnd = parseTime(params.endTime, Math.min(1439, parsedStart + 60));
+                const startMin = allDay ? 0 : (parsedStart != null ? parsedStart : 0);
+                const endMin = allDay ? 1439 : (parsedEnd != null ? parsedEnd : Math.min(1439, startMin + 60));
+                if (cal && typeof cal.addEvent === 'function') {
+                  const saved = cal.addEvent({
+                    date: params.date,
+                    title: params.title,
+                    allDay: allDay,
+                    startMin: startMin,
+                    endMin: endMin,
+                    location: params.location || ''
+                  });
+                  return { created: Boolean(saved), event: saved };
+                }
                 const ev = {
                   id: 'ev_' + Date.now(),
                   date: params.date,
                   title: params.title,
+                  allDay: allDay,
+                  startMin: startMin,
+                  endMin: endMin,
                   startTime: params.startTime || '',
                   endTime: params.endTime || '',
-                  allDay: Boolean(params.allDay),
                   location: params.location || ''
                 };
                 const raw = readJsonKey(env, 'rc_calendar_events_v1', []);
@@ -547,11 +643,12 @@
                 properties: { har: { type: 'object' } }
               },
               handler: function (params) {
-                if (!env || !env.HarParse || !env.HarAnalyze) {
+                if (!env || !env.HarParse || typeof env.HarParse.parseHarObject !== 'function' ||
+                    !env.HarAnalyze || typeof env.HarAnalyze.analyzeHar !== 'function') {
                   throw makeErr('INTERNAL_ERROR', 'HAR analysis modules not loaded.');
                 }
-                const parsed = env.HarParse.parseHar ? env.HarParse.parseHar(params.har) : params.har;
-                return env.HarAnalyze.analyze ? env.HarAnalyze.analyze(parsed) : parsed;
+                const parsed = env.HarParse.parseHarObject(params.har);
+                return env.HarAnalyze.analyzeHar(parsed);
               }
             },
             sanitizeHar: {
@@ -566,10 +663,10 @@
                 }
               },
               handler: function (params) {
-                if (!env || !env.HarSanitize) {
+                if (!env || !env.HarSanitize || typeof env.HarSanitize.sanitizeHar !== 'function') {
                   throw makeErr('INTERNAL_ERROR', 'HAR sanitizer module not loaded.');
                 }
-                return env.HarSanitize.sanitize ? env.HarSanitize.sanitize(params.har, params.rules || {}) : params.har;
+                return env.HarSanitize.sanitizeHar(params.har, params.rules || {});
               }
             }
           }
@@ -662,12 +759,22 @@
               },
               handler: function (params) {
                 const sql = String(params.sql || '').trim();
-                if (!/^\s*(SELECT|WITH|EXPLAIN|PRAGMA)\b/i.test(sql)) {
-                  throw makeErr('INVALID_PARAMS', 'Only read-only SELECT/WITH/EXPLAIN queries are allowed.');
+                const engineMod = env && env.LocalSqlEngine;
+                if (engineMod && typeof engineMod.splitStatements === 'function' &&
+                    typeof engineMod.isReadOnlyStatement === 'function') {
+                  const stmts = engineMod.splitStatements(sql).filter(function (st) {
+                    return Array.isArray(st) && st.some(function (tok) { return tok && tok.type !== 'EOF'; });
+                  });
+                  if (stmts.length !== 1 || !engineMod.isReadOnlyStatement(sql)) {
+                    throw makeErr('INVALID_PARAMS', 'Only a single read-only SELECT/WITH/EXPLAIN query is allowed.');
+                  }
+                } else {
+                  if (sql.includes(';') || !/^\s*(SELECT|WITH|EXPLAIN)\b/i.test(sql)) {
+                    throw makeErr('INVALID_PARAMS', 'Only a single read-only SELECT/WITH/EXPLAIN query is allowed.');
+                  }
                 }
-                const engine = env && env.LocalSqlEngine;
-                if (engine && typeof engine.execute === 'function') {
-                  return engine.execute(sql, { maxRows: params.maxRows || 200 });
+                if (engineMod && typeof engineMod.execute === 'function') {
+                  return engineMod.execute(sql, { maxRows: params.maxRows || 200 });
                 }
                 throw makeErr('INTERNAL_ERROR', 'LocalSqlEngine is not loaded.');
               }
@@ -716,7 +823,10 @@
               },
               handler: function (params) {
                 if (typeof document !== 'undefined') {
-                  const node = document.querySelector('[data-nugget-id="' + String(params.id).replace(/"/g, '') + '"]');
+                  const targetId = String(params.id);
+                  const node = Array.from(document.querySelectorAll('[data-nugget-id]')).find(function (el) {
+                    return el.getAttribute('data-nugget-id') === targetId;
+                  });
                   if (node && typeof node.scrollIntoView === 'function') {
                     node.scrollIntoView({ behavior: 'smooth', block: 'center' });
                     if (typeof node.click === 'function') node.click();
@@ -795,15 +905,24 @@
                   jwk: { type: 'object' }
                 }
               },
-              handler: function (params) {
+              handler: async function (params) {
                 const mod = env && env.JwtCrypto;
-                if (mod && typeof mod.decodeJwt === 'function') {
-                  return mod.decodeJwt(params.token);
+                if (mod && typeof mod.parseJwt === 'function') {
+                  const parsed = mod.parseJwt(params.token);
+                  const out = {
+                    parsed: parsed,
+                    lint: typeof mod.lintJwt === 'function' ? mod.lintJwt(parsed) : []
+                  };
+                  if (params.jwk && typeof mod.verifyJwt === 'function') {
+                    out.verification = await mod.verifyJwt(params.token, params.jwk);
+                  }
+                  return out;
                 }
                 const parts = String(params.token).split('.');
                 if (parts.length < 2) throw makeErr('INVALID_PARAMS', 'Invalid JWT format.');
                 function b64json(seg) {
-                  const norm = seg.replace(/-/g, '+').replace(/_/g, '/');
+                  let norm = seg.replace(/-/g, '+').replace(/_/g, '/');
+                  while (norm.length % 4) norm += '=';
                   const txt = typeof atob === 'function' ? atob(norm) : Buffer.from(norm, 'base64').toString('utf8');
                   return JSON.parse(txt);
                 }
@@ -823,6 +942,9 @@
               },
               handler: async function (params) {
                 const mod = env && env.SamlParse;
+                if (mod && typeof mod.parseSaml === 'function') {
+                  return mod.parseSaml(params.payload);
+                }
                 if (mod && typeof mod.decodeSaml === 'function') {
                   return mod.decodeSaml(params.payload, params.binding || 'auto');
                 }

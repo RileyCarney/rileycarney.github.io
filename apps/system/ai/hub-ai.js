@@ -90,10 +90,20 @@
     });
   }
 
-  function handleAppResult(msg) {
+  function handleAppClosed(slug) {
+    const s = normalizeSlug(slug);
+    if (!s) return;
+    _readyApps.delete(s);
+  }
+
+  function handleAppResult(msg, sourceSlug) {
     if (!msg || typeof msg.id !== 'string') return;
     const entry = _pending.get(msg.id);
     if (!entry) return;
+    if (sourceSlug !== undefined && sourceSlug !== null && sourceSlug !== '' &&
+        normalizeSlug(sourceSlug) !== entry.slug) {
+      return;
+    }
     _pending.delete(msg.id);
     if (entry.timer) clearTimeout(entry.timer);
     entry.resolve({
@@ -170,7 +180,7 @@
         }
       }, timeoutMs);
 
-      _pending.set(id, { resolve: resolve, timer: timer });
+      _pending.set(id, { slug: s, resolve: resolve, timer: timer });
 
       const sent = _impl.sendToApp(s, {
         type: 'carnsi:ai-call',
@@ -270,6 +280,7 @@
     closeApp,
     focusApp,
     handleAppReady,
+    handleAppClosed,
     handleAppResult,
     call,
     getOpenAPI

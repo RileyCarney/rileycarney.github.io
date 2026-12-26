@@ -55,24 +55,43 @@
     _overrides = {};
   }
 
+  function getTargetRoot() {
+    return _overrides.env || root;
+  }
+
   function getSession() {
     if (_overrides.session !== undefined) return _overrides.session;
-    try {
-      if (root && root.RCSession && typeof root.RCSession.isAuthenticated === 'function') {
-        return root.RCSession;
-      }
-    } catch (_e) { /* ignore cross-origin */ }
-    try {
-      if (root && root.parent && root.parent !== root && root.parent.RCSession &&
-          typeof root.parent.RCSession.isAuthenticated === 'function') {
-        return root.parent.RCSession;
-      }
-    } catch (_e) { /* ignore cross-origin */ }
+    const targetRoot = getTargetRoot();
+    if (!targetRoot) return null;
+    const candidates = ['self', 'parent', 'opener'];
+    for (let i = 0; i < candidates.length; i++) {
+      try {
+        const win = candidates[i] === 'self' ? targetRoot : targetRoot[candidates[i]];
+        if (win && (candidates[i] === 'self' || win !== targetRoot) &&
+            win.RCSession && typeof win.RCSession.isAuthenticated === 'function') {
+          return win.RCSession;
+        }
+      } catch (_e) { /* ignore cross-origin */ }
+    }
     return null;
   }
 
   function getStorage() {
     if (_overrides.storage !== undefined) return _overrides.storage;
+    const targetRoot = getTargetRoot();
+    if (targetRoot) {
+      const candidates = ['self', 'parent', 'opener'];
+      for (let i = 0; i < candidates.length; i++) {
+        try {
+          const win = candidates[i] === 'self' ? targetRoot : targetRoot[candidates[i]];
+          if (win && (candidates[i] === 'self' || win !== targetRoot) &&
+              win.RCSecureStore && win.RCSecureStore.localStorage &&
+              typeof win.RCSecureStore.localStorage.getItem === 'function') {
+            return win.RCSecureStore.localStorage;
+          }
+        } catch (_e) { /* ignore cross-origin */ }
+      }
+    }
     try {
       if (typeof localStorage !== 'undefined' && localStorage) return localStorage;
     } catch (_e) { /* ignore */ }
