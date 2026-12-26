@@ -4,32 +4,17 @@
    ========================================================================== */
 
 :root {
-  --ng-bg: #0d1117;
-  --ng-surface: #161b22;
-  --ng-surface2: #1f2630;
-  --ng-text: #e6edf3;
-  --ng-muted: #8b949e;
-  --ng-border: #30363d;
-  --ng-accent: #8a5cc4;
-  --ng-accent-bg: #6b3fa0;
+  --ng-bg: var(--d-bg, #0d1117);
+  --ng-surface: var(--d-surface, #161b22);
+  --ng-surface2: var(--d-surface2, #1f2630);
+  --ng-text: var(--d-text, #e6edf3);
+  --ng-muted: var(--d-muted, #8b949e);
+  --ng-border: var(--d-border, #30363d);
+  --ng-accent: var(--d-accent, #8a5cc4);
+  --ng-accent-bg: var(--d-accent2, var(--d-accent, #6b3fa0));
   --ng-gold: #e3b341;
   --ng-seen: #3fb950;
-  --ng-font: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'JetBrains Mono', monospace;
-}
-
-@media (prefers-color-scheme: light) {
-  :root {
-    --ng-bg: #f4f1ea;
-    --ng-surface: #ffffff;
-    --ng-surface2: #efebf7;
-    --ng-text: #1c1917;
-    --ng-muted: #57534e;
-    --ng-border: #b8b2a6;
-    --ng-accent: #6b3fa0;
-    --ng-accent-bg: #6b3fa0;
-    --ng-gold: #b45309;
-    --ng-seen: #15803d;
-  }
+  --ng-font: var(--d-font-mono, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'JetBrains Mono', monospace);
 }
 
 * {
@@ -71,8 +56,9 @@ body {
 
 .nugget-header {
   background: var(--ng-surface);
-  border: 2px solid var(--ng-border);
-  box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.25);
+  border: var(--d-border-w, 2px) solid var(--ng-border);
+  border-radius: var(--d-radius, 0px);
+  box-shadow: var(--d-shadow, none);
   padding: 16px;
   display: flex;
   flex-wrap: wrap;
@@ -83,6 +69,7 @@ body {
 
 .nugget-heading h1 {
   margin: 0 0 4px;
+  font-family: var(--d-font-head, var(--ng-font));
   font-size: 20px;
   letter-spacing: 0.02em;
 }
@@ -138,7 +125,8 @@ body {
 .nugget-search {
   background: var(--ng-surface);
   color: var(--ng-text);
-  border: 1px solid var(--ng-border);
+  border: var(--d-border-w, 1px) solid var(--ng-border);
+  border-radius: var(--d-radius, 0px);
   font-family: inherit;
   font-size: 12px;
   padding: 6px 10px;
@@ -163,8 +151,9 @@ body {
 
 .nugget-card {
   background: var(--ng-surface);
-  border: 2px solid var(--ng-border);
-  box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.2);
+  border: var(--d-border-w, 2px) solid var(--ng-border);
+  border-radius: var(--d-radius, 0px);
+  box-shadow: var(--d-shadow, none);
   padding: 14px;
   display: flex;
   flex-direction: column;
@@ -247,7 +236,8 @@ body {
   appearance: none;
   background: var(--ng-surface2);
   color: var(--ng-text);
-  border: 1px solid var(--ng-border);
+  border: var(--d-border-w, 1px) solid var(--ng-border);
+  border-radius: var(--d-radius, 0px);
   font-family: inherit;
   font-size: 11px;
   font-weight: 700;
@@ -258,7 +248,7 @@ body {
 .nugget-open-btn:hover,
 .nugget-open-btn:focus-visible {
   background: var(--ng-accent-bg);
-  color: #ffffff;
+  color: var(--d-accent-ink, #ffffff);
   border-color: var(--ng-accent);
   outline: none;
 }

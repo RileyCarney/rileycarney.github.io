@@ -18,11 +18,11 @@
   --d-shadow: none;
 
   /* Semantic Risograph 2-Color Print Aliases */
-  --riso-coral-tint: rgba(230, 57, 70, 0.10);
-  --riso-coral-tint-strong: rgba(230, 57, 70, 0.18);
-  --riso-blue-tint: rgba(29, 53, 87, 0.08);
-  --riso-blue-tint-strong: rgba(29, 53, 87, 0.16);
-  --riso-muted-tint: rgba(69, 123, 157, 0.14);
+  --riso-coral-tint: color-mix(in srgb, var(--d-accent) 12%, transparent);
+  --riso-coral-tint-strong: color-mix(in srgb, var(--d-accent) 20%, transparent);
+  --riso-blue-tint: color-mix(in srgb, var(--d-text) 10%, transparent);
+  --riso-blue-tint-strong: color-mix(in srgb, var(--d-text) 18%, transparent);
+  --riso-muted-tint: color-mix(in srgb, var(--d-muted) 14%, transparent);
 }
 
 *, *::before, *::after {
@@ -33,7 +33,6 @@
 
 html {
   font-size: 16px;
-  color-scheme: light;
 }
 
 body {
@@ -78,7 +77,7 @@ code, pre, .mono {
   left: -9999px;
   top: 0;
   background: var(--d-accent);
-  color: var(--d-bg);
+  color: var(--d-accent-ink, var(--d-bg));
   padding: 0.5rem 1rem;
   font-weight: 700;
   z-index: 1000;
@@ -254,7 +253,7 @@ code, pre, .mono {
 
 .btn-primary {
   background: var(--d-accent);
-  color: var(--d-bg);
+  color: var(--d-accent-ink, var(--d-bg));
   border-color: var(--d-accent);
 }
 .btn-primary:hover {
@@ -818,7 +817,7 @@ code, pre, .mono {
 .status-2xx { background: var(--d-surface2); color: var(--d-text); border-color: var(--d-border); }
 .status-3xx { background: var(--riso-muted-tint); color: var(--d-text); border-color: var(--d-muted); }
 .status-4xx { background: var(--riso-coral-tint); color: var(--d-accent); border-color: var(--d-accent); }
-.status-5xx, .status-failed { background: var(--d-accent); color: var(--d-bg); border-color: var(--d-accent); }
+.status-5xx, .status-failed { background: var(--d-accent); color: var(--d-accent-ink, var(--d-bg)); border-color: var(--d-accent); }
 .status-other { background: var(--d-surface); color: var(--d-muted); border-color: var(--d-muted); }
 
 .method-pill {
@@ -827,7 +826,7 @@ code, pre, .mono {
   border-color: var(--d-text);
 }
 
-.sev-high { background: var(--d-accent); color: var(--d-bg); border-color: var(--d-accent); }
+.sev-high { background: var(--d-accent); color: var(--d-accent-ink, var(--d-bg)); border-color: var(--d-accent); }
 .sev-medium { background: var(--riso-coral-tint); color: var(--d-accent); border-color: var(--d-accent); }
 .sev-low { background: var(--d-surface2); color: var(--d-text); border-color: var(--d-border); }
 .sev-info { background: var(--d-surface); color: var(--d-muted); border-color: var(--d-muted); }
@@ -867,7 +866,7 @@ code, pre, .mono {
   font-weight: 700;
   line-height: 1;
   background: var(--d-accent);
-  color: var(--d-bg);
+  color: var(--d-accent-ink, var(--d-bg));
   padding: 0.14rem 0.34rem;
 }
 .requests-filter-backdrop {
@@ -1399,7 +1398,7 @@ code, pre, .mono {
 }
 .pill-btn.active {
   background: var(--d-accent);
-  color: var(--d-bg);
+  color: var(--d-accent-ink, var(--d-bg));
   border-color: var(--d-accent);
 }
 
@@ -1689,7 +1688,7 @@ code, pre, .mono {
 .compact-panel-btn.active {
   background: var(--d-accent);
   border-color: var(--d-accent);
-  color: var(--d-bg);
+  color: var(--d-accent-ink, var(--d-bg));
 }
 
 /* ============================================================
@@ -1937,7 +1936,7 @@ code, pre, .mono {
   :is(#panel-overview, #panel-sanitize) .compact-panel-btn.is-modal-active {
     background: var(--d-accent);
     border-color: var(--d-accent);
-    color: var(--d-bg);
+    color: var(--d-accent-ink, var(--d-bg));
   }
   #panel-overview .overview-grid:not(:has([data-compact-panel].is-modal-open)),
   #panel-sanitize .sanitize-grid:not(:has([data-compact-panel].is-modal-open)) {
