@@ -265,7 +265,8 @@
     mobileAppsGrid: document.getElementById('mobile-apps-grid'),
     mobileClock: document.getElementById('mobile-clock'),
     mobileSettingsBtn: document.getElementById('mobile-settings-btn'),
-    mobileSettingsMenu: document.getElementById('mobile-settings-menu')
+    mobileSettingsMenu: document.getElementById('mobile-settings-menu'),
+    appsLoadingOverlay: document.getElementById('apps-loading-overlay')
   };
 
   /* --------------------------------------------------------------------------
@@ -913,16 +914,14 @@
       clearTimeout(appsLoadingHideTimer);
       appsLoadingHideTimer = null;
     }
-    if (isMobileViewport()) {
-      document.body.classList.remove('is-apps-loading');
-      return;
-    }
     if (isLoading) {
+      if (dom.appsLoadingOverlay) dom.appsLoadingOverlay.hidden = false;
       document.body.classList.add('is-apps-loading');
       return;
     }
     appsLoadingHideTimer = window.setTimeout(function () {
       appsLoadingHideTimer = null;
+      if (dom.appsLoadingOverlay) dom.appsLoadingOverlay.hidden = true;
       document.body.classList.remove('is-apps-loading');
     }, APPS_LOADING_EXTRA_MS);
   }

@@ -3281,11 +3281,62 @@ body.is-apps-loading .mobile-apps-grid {
   pointer-events: none;
 }
 
+.apps-loading-overlay {
+  position: fixed;
+  inset: 0 0 36px 0;
+  z-index: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  pointer-events: none;
+}
+
+.apps-loading-overlay[hidden] {
+  display: none;
+}
+
+.apps-loading-card {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 20px;
+  background: var(--d-surface);
+  color: var(--d-text);
+  border-top: 2px solid #ffffff;
+  border-left: 2px solid #ffffff;
+  border-right: 2px solid var(--d-border);
+  border-bottom: 2px solid var(--d-border);
+  outline: 1px solid var(--d-border);
+}
+
+.apps-loading-spinner {
+  display: block;
+  animation: appsSpin 0.8s steps(8, end) infinite;
+}
+
+.apps-loading-label {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: var(--d-text);
+}
+
+@keyframes appsSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
 @media (max-width: 640px) {
-  body.is-apps-loading .mobile-apps-grid {
-    opacity: 1;
-    visibility: visible;
-    pointer-events: auto;
+  .apps-loading-overlay {
+    inset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .apps-loading-spinner {
+    animation: none;
   }
 }
 

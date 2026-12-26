@@ -154,12 +154,7 @@
   var initialAppsLoading = false;
 
   function hasSpinnerHead() {
-    if (!initialAppsLoading) return false;
-    if (!document.body || !document.body.classList.contains('is-apps-loading')) {
-      initialAppsLoading = false;
-      return false;
-    }
-    return true;
+    return false;
   }
 
   // Desktop marquee selection state

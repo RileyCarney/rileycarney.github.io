@@ -180,6 +180,39 @@ test('Memory insights & router produce deterministic rule-based outputs', () => 
   assert.equal(MemoryInsights.routeQuestion('blah blah xyz'), 'unknown');
 });
 
+test('Memory daily briefing hides empty sections, nuggets, missing paint autosave, and registry check', () => {
+  const now = Date.parse('2026-12-24T12:00:00Z');
+  const emptySnap = {
+    calendar: { ok: true, data: { events: [] } },
+    todo: { ok: true, data: { tasks: [] } },
+    returns: { ok: true, data: { items: [] } },
+    typing: { ok: true, data: { sessions: [{ wpm: 60, accuracy: 95 }] } },
+    travel: { ok: true, data: { trips: [], locationCount: 0 } },
+    usage: { ok: true, data: { stats: {} } },
+    nuggets: { ok: true, data: { seen: 20, total: 20, unseen: 0, byCategory: {} } },
+    paint: { ok: true, data: { hasAutosave: false } },
+    other: { ok: true, data: { localStorageKeys: [{ key: 'a', present: true }], idbDatabases: [{ entries: 1 }] } }
+  };
+
+  assert.deepEqual(MemoryInsights.overview(emptySnap, now), {
+    headline: 'Your calendar is wide open.',
+    facts: [],
+    suggestion: null
+  });
+
+  const withData = Object.assign({}, emptySnap, {
+    todo: { ok: true, data: { tasks: [{ id: '1', done: false }] } },
+    paint: { ok: true, data: { hasAutosave: true } }
+  });
+  const briefing = MemoryInsights.overview(withData, now);
+  assert.equal(briefing.headline, 'Here is your daily briefing.');
+  assert.deepEqual(briefing.facts, [
+    'Your calendar is wide open.',
+    '1 open task, 0 done.',
+    'Paint has an autosaved canvas.'
+  ]);
+});
+
 test('Dogs interact with Memory when active, and ignore when inactive or Ri climbs', () => {
   const rng = seededRng(7);
   const state = RiDogs.createState();

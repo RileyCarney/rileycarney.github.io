@@ -353,36 +353,54 @@
       };
     }
     var facts = [];
-    var order = ['calendar', 'todo', 'returns', 'typing', 'travel', 'usage', 'nuggets'];
-    var map = {
-      calendar: agenda,
-      todo: tasks,
-      returns: returns,
-      typing: typing,
-      travel: travel,
-      usage: usage,
-      nuggets: nuggets
-    };
-    order.forEach(function (id) {
-      if (snap[id] && map[id]) {
-        var ins = map[id](snap, now);
-        facts.push(ins.headline);
-      }
-    });
-    if (snap.paint && snap.paint.ok) {
-      facts.push(snap.paint.data.hasAutosave ? 'Paint has an autosaved canvas.' : 'No Paint autosave found.');
+    var calRes = snap.calendar;
+    var hasCalEvents = calRes && calRes.ok && calRes.data && Array.isArray(calRes.data.events) && calRes.data.events.length > 0;
+    if (hasCalEvents) {
+      facts.push(agenda(snap, now).headline);
     }
-    if (snap.other && snap.other.ok) {
-      var ls = (snap.other.data.localStorageKeys || []).filter(function (k) { return k.present; }).length;
-      var dbs = (snap.other.data.idbDatabases || []).filter(function (d) { return d.entries > 0; }).length;
-      facts.push('Registry check: ' + plural(ls, 'additional key') + ' and ' + plural(dbs, 'additional database') + ' have data.');
+    if ((snap.todo && snap.todo.ok && snap.todo.data && Array.isArray(snap.todo.data.tasks) && snap.todo.data.tasks.length) ||
+        (snap['todo-vault'] && snap['todo-vault'].ok && snap['todo-vault'].data && Array.isArray(snap['todo-vault'].data.tasks) && snap['todo-vault'].data.tasks.length)) {
+      facts.push(tasks(snap, now).headline);
+    }
+    if (snap.returns && snap.returns.ok && snap.returns.data && Array.isArray(snap.returns.data.items) && snap.returns.data.items.length) {
+      facts.push(returns(snap, now).headline);
+    }
+    var typCount = ((snap.typing && snap.typing.ok && snap.typing.data && Array.isArray(snap.typing.data.sessions)) ? snap.typing.data.sessions.length : 0) +
+      ((snap['typing-vault'] && snap['typing-vault'].ok && snap['typing-vault'].data && Array.isArray(snap['typing-vault'].data.sessions)) ? snap['typing-vault'].data.sessions.length : 0);
+    if (typCount >= MIN_TYPING_SESSIONS) {
+      facts.push(typing(snap).headline);
+    }
+    if (snap.travel && snap.travel.ok && snap.travel.data &&
+        ((Array.isArray(snap.travel.data.trips) && snap.travel.data.trips.length) || snap.travel.data.locationCount)) {
+      facts.push(travel(snap, now).headline);
+    }
+    if (snap.usage && snap.usage.ok) {
+      var uIns = usage(snap);
+      if (uIns.headline !== 'Not enough usage history yet.') {
+        facts.push(uIns.headline);
+      }
+    }
+    if (snap.paint && snap.paint.ok && snap.paint.data && snap.paint.data.hasAutosave) {
+      facts.push('Paint has an autosaved canvas.');
     }
     var links = crossLinks(snap, now);
     links.forEach(function (l) { facts.push(l); });
 
+    if (!facts.length) {
+      return {
+        headline: 'Your calendar is wide open.',
+        facts: [],
+        suggestion: null
+      };
+    }
+
+    if (calRes && calRes.ok && !hasCalEvents) {
+      facts.unshift('Your calendar is wide open.');
+    }
+
     return {
       headline: 'Here is your daily briefing.',
-      facts: facts.length ? facts : ['Enable a source to see your briefing.'],
+      facts: facts,
       suggestion: null
     };
   }
