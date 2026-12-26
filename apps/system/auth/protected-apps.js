@@ -110,7 +110,8 @@
     'mascot',
     'c2pa-verifier',
     'passkey-lab',
-    'local-media-studio'
+    'local-media-studio',
+    'theme-sync.js'
   ]);
 
   const PROTECTED_APP_SET = new Set(PROTECTED_APP_SLUGS);

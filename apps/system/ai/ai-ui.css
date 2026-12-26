@@ -1,14 +1,36 @@
 /* ==========================================================================
    apps/system/ai/ai-ui.css
-   Theme-compatible styles for CarnSiApiKeysUI (Manager tab & in-app drawer).
+   Theme-inheriting styles for CarnSiApiKeysUI (Manager tab, in-app drawer,
+   floating AI / API trigger, and /apps/system/ai/docs.html).
+   Maps cleanly to hub --d-* tokens first, then app-native CSS variables.
    ========================================================================== */
+
+.csai-panel,
+.csai-fab,
+.csai-drawer-backdrop,
+.csai-docs-body {
+  --csai-bg: var(--d-bg, var(--bg, var(--ng-bg, var(--bg-primary, #ffffff))));
+  --csai-surface: var(--d-surface, var(--surface, var(--ng-surface, var(--bg-card, #ffffff))));
+  --csai-surface2: var(--d-surface2, var(--surface-2, var(--surface-hover, var(--ng-surface2, #f0f0f0))));
+  --csai-text: var(--d-text, var(--text, var(--ng-text, var(--text-main, #000000))));
+  --csai-muted: var(--d-muted, var(--muted, var(--text-muted, var(--ng-muted, #555555))));
+  --csai-accent: var(--d-accent, var(--accent, var(--ng-accent, var(--dmd-blue, #0000ee))));
+  --csai-accent-ink: var(--d-accent-ink, var(--accent-ink, #ffffff));
+  --csai-border: var(--d-border, var(--border, var(--ng-border, #808080)));
+  --csai-border-w: var(--d-border-w, 1px);
+  --csai-radius: var(--d-radius, 0px);
+  --csai-shadow: var(--d-shadow, none);
+  --csai-font-head: var(--d-font-head, inherit);
+  --csai-font-body: var(--d-font-body, inherit);
+  --csai-font-mono: var(--d-font-mono, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace);
+}
 
 .csai-panel {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  font-family: inherit;
-  color: var(--text, #e8edf2);
+  gap: 10px;
+  font-family: var(--csai-font-body);
+  color: var(--csai-text);
 }
 
 .csai-panel-header {
@@ -21,54 +43,60 @@
 
 .csai-panel-title {
   margin: 0;
+  font-family: var(--csai-font-head);
   font-size: 1rem;
-  font-weight: 600;
+  font-weight: 700;
+  color: var(--csai-text);
 }
 
 .csai-card {
-  border: 1px solid var(--border, rgba(148, 163, 184, 0.28));
-  background: var(--surface, rgba(15, 23, 42, 0.65));
-  border-radius: 8px;
-  padding: 12px;
+  border: var(--csai-border-w) solid var(--csai-border);
+  background: var(--csai-surface);
+  color: var(--csai-text);
+  border-radius: var(--csai-radius);
+  box-shadow: var(--csai-shadow);
+  padding: 10px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
 .csai-locked-card {
   border-style: dashed;
+  background: var(--csai-surface2);
 }
 
 .csai-reveal-card {
-  border-color: #22c55e;
-  background: rgba(20, 83, 45, 0.25);
+  border-color: #16a34a;
+  background: var(--csai-surface2);
 }
 
 .csai-section-label {
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  opacity: 0.85;
+  color: var(--csai-muted);
 }
 
 .csai-note {
   margin: 0;
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   line-height: 1.45;
+  color: var(--csai-text);
 }
 
 .csai-subnote {
   margin: 0;
   font-size: 0.78rem;
-  opacity: 0.78;
+  color: var(--csai-muted);
   line-height: 1.4;
 }
 
 .csai-form-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-  gap: 10px;
+  gap: 8px;
 }
 
 .csai-field {
@@ -80,30 +108,39 @@
 .csai-field-label {
   font-size: 0.78rem;
   font-weight: 600;
+  color: var(--csai-text);
 }
 
 .csai-input,
 .csai-select {
   width: 100%;
   box-sizing: border-box;
-  padding: 6px 8px;
-  border-radius: 6px;
-  border: 1px solid var(--border, rgba(148, 163, 184, 0.38));
-  background: var(--bg, rgba(15, 23, 42, 0.9));
-  color: var(--text, #f1f5f9);
+  padding: 5px 8px;
+  border-radius: var(--csai-radius);
+  border: var(--csai-border-w) solid var(--csai-border);
+  background: var(--csai-bg);
+  color: var(--csai-text);
   font: inherit;
   font-size: 0.85rem;
+}
+
+.csai-input:focus-visible,
+.csai-select:focus-visible,
+.csai-btn:focus-visible,
+.csai-fab:focus-visible {
+  outline: 2px solid var(--csai-accent);
+  outline-offset: 1px;
 }
 
 .csai-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 6px 12px;
-  border-radius: 6px;
-  border: 1px solid var(--border, rgba(148, 163, 184, 0.45));
-  background: transparent;
-  color: inherit;
+  padding: 5px 10px;
+  border-radius: var(--csai-radius);
+  border: var(--csai-border-w) solid var(--csai-border);
+  background: var(--csai-surface2);
+  color: var(--csai-text);
   font: inherit;
   font-size: 0.82rem;
   font-weight: 600;
@@ -113,7 +150,7 @@
 }
 
 .csai-btn:hover {
-  opacity: 0.88;
+  border-color: var(--csai-accent);
 }
 
 .csai-btn:disabled {
@@ -122,34 +159,45 @@
 }
 
 .csai-btn-primary {
-  background: #2563eb;
-  border-color: #3b82f6;
-  color: #ffffff;
+  background: var(--csai-accent);
+  border-color: var(--csai-accent);
+  color: var(--csai-accent-ink);
+}
+
+.csai-btn-primary:hover {
+  opacity: 0.9;
 }
 
 .csai-btn-danger {
-  border-color: #ef4444;
-  color: #fca5a5;
+  border-color: #dc2626;
+  color: var(--csai-text);
+}
+
+.csai-btn-danger:hover {
+  background: #dc2626;
+  border-color: #dc2626;
+  color: #ffffff;
 }
 
 .csai-btn-sm {
-  padding: 4px 8px;
+  padding: 3px 8px;
   font-size: 0.75rem;
 }
 
 .csai-btn-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 6px;
 }
 
 .csai-key-value {
   display: block;
   padding: 8px 10px;
-  border-radius: 6px;
-  background: rgba(0, 0, 0, 0.45);
-  border: 1px solid rgba(34, 197, 94, 0.45);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  border-radius: var(--csai-radius);
+  background: var(--csai-bg);
+  color: var(--csai-text);
+  border: var(--csai-border-w) solid #16a34a;
+  font-family: var(--csai-font-mono);
   font-size: 0.82rem;
   word-break: break-all;
   user-select: all;
@@ -157,62 +205,55 @@
 
 .csai-badge {
   display: inline-block;
-  padding: 2px 7px;
-  border-radius: 999px;
+  padding: 1px 6px;
+  border-radius: var(--csai-radius);
   font-size: 0.72rem;
   font-weight: 600;
-  border: 1px solid transparent;
+  border: 1px solid var(--csai-border);
+  background: var(--csai-surface2);
+  color: var(--csai-text);
 }
 
 .csai-badge-ok {
-  background: rgba(34, 197, 94, 0.16);
-  border-color: rgba(34, 197, 94, 0.45);
-  color: #86efac;
+  border-color: #16a34a;
 }
 
 .csai-badge-warn {
-  background: rgba(245, 158, 11, 0.16);
-  border-color: rgba(245, 158, 11, 0.45);
-  color: #fcd34d;
+  border-color: #d97706;
 }
 
 .csai-badge-danger {
-  background: rgba(239, 68, 68, 0.16);
-  border-color: rgba(239, 68, 68, 0.45);
-  color: #fca5a5;
+  border-color: #dc2626;
 }
 
 .csai-badge-muted {
-  background: rgba(148, 163, 184, 0.16);
-  border-color: rgba(148, 163, 184, 0.35);
-  color: #cbd5e1;
+  border-color: var(--csai-border);
+  color: var(--csai-muted);
 }
 
 .csai-status {
-  padding: 8px 10px;
-  border-radius: 6px;
+  padding: 7px 10px;
+  border-radius: var(--csai-radius);
   font-size: 0.82rem;
-  border: 1px solid transparent;
+  border: var(--csai-border-w) solid var(--csai-border);
+  background: var(--csai-surface2);
+  color: var(--csai-text);
 }
 
 .csai-status-ok {
-  background: rgba(34, 197, 94, 0.16);
-  border-color: rgba(34, 197, 94, 0.45);
+  border-color: #16a34a;
 }
 
 .csai-status-warn {
-  background: rgba(245, 158, 11, 0.16);
-  border-color: rgba(245, 158, 11, 0.45);
+  border-color: #d97706;
 }
 
 .csai-status-error {
-  background: rgba(239, 68, 68, 0.16);
-  border-color: rgba(239, 68, 68, 0.45);
+  border-color: #dc2626;
 }
 
 .csai-status-info {
-  background: rgba(59, 130, 246, 0.16);
-  border-color: rgba(59, 130, 246, 0.45);
+  border-color: var(--csai-accent);
 }
 
 .csai-table-wrap {
@@ -223,23 +264,29 @@
   width: 100%;
   border-collapse: collapse;
   font-size: 0.8rem;
+  color: var(--csai-text);
 }
 
 .csai-table th,
 .csai-table td {
   text-align: left;
-  padding: 6px 8px;
-  border-bottom: 1px solid var(--border, rgba(148, 163, 184, 0.2));
+  padding: 5px 8px;
+  border-bottom: 1px solid var(--csai-border);
   vertical-align: middle;
 }
 
+.csai-table th {
+  background: var(--csai-surface2);
+  font-weight: 700;
+}
+
 .csai-mono {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: var(--csai-font-mono);
   font-size: 0.78rem;
 }
 
 .csai-muted {
-  opacity: 0.75;
+  color: var(--csai-muted);
   font-size: 0.75rem;
 }
 
@@ -254,27 +301,29 @@
   right: 14px;
   bottom: 14px;
   z-index: 9990;
-  padding: 7px 12px;
-  border-radius: 999px;
-  border: 1px solid rgba(59, 130, 246, 0.65);
-  background: rgba(15, 23, 42, 0.9);
-  color: #e2e8f0;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 0.75rem;
+  padding: 5px 10px;
+  border-radius: var(--csai-radius);
+  border: var(--csai-border-w) solid var(--csai-border);
+  background: var(--csai-surface2);
+  color: var(--csai-text);
+  font-family: var(--csai-font-mono);
+  font-size: 0.74rem;
   font-weight: 700;
   cursor: pointer;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  box-shadow: var(--csai-shadow);
 }
 
 .csai-fab:hover {
-  background: rgba(30, 58, 138, 0.95);
+  border-color: var(--csai-accent);
+  background: var(--csai-accent);
+  color: var(--csai-accent-ink);
 }
 
 .csai-drawer-backdrop {
   position: fixed;
   inset: 0;
   z-index: 9999;
-  background: rgba(2, 6, 23, 0.65);
+  background: rgba(0, 0, 0, 0.55);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -285,15 +334,16 @@
   width: min(680px, 100%);
   max-height: 90vh;
   overflow-y: auto;
-  background: #0f172a;
-  color: #f1f5f9;
-  border: 1px solid rgba(148, 163, 184, 0.35);
-  border-radius: 10px;
-  padding: 16px;
+  background: var(--csai-bg);
+  color: var(--csai-text);
+  border: var(--csai-border-w) solid var(--csai-border);
+  border-radius: var(--csai-radius);
+  box-shadow: var(--csai-shadow);
+  padding: 14px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+  gap: 10px;
+  font-family: var(--csai-font-body);
 }
 
 .csai-drawer-head {
@@ -301,11 +351,15 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--csai-border);
 }
 
 .csai-drawer-title {
   margin: 0;
-  font-size: 1.05rem;
+  font-family: var(--csai-font-head);
+  font-size: 1.02rem;
+  color: var(--csai-text);
 }
 
 .csai-action-list {
@@ -319,7 +373,7 @@
 
 .csai-action-item {
   padding-bottom: 6px;
-  border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+  border-bottom: 1px solid var(--csai-border);
 }
 
 .csai-action-item:last-child {
@@ -343,9 +397,9 @@
 
 .csai-docs-body {
   margin: 0;
-  background: #0b1120;
-  color: #f1f5f9;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background: var(--csai-bg);
+  color: var(--csai-text);
+  font-family: var(--csai-font-body);
 }
 
 .csai-docs-main {
@@ -354,11 +408,11 @@
   padding: 20px 16px 40px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
 }
 
 .csai-docs-section {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
 }

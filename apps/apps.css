@@ -4604,7 +4604,9 @@ html[data-app-fx="fx-scanlines"] body {
   padding: 6px 8px;
   margin-bottom: 4px;
   background: var(--d-surface2);
-  border: 1px solid var(--d-border);
+  border: var(--d-border-w, 1px) solid var(--d-border);
+  border-radius: var(--d-radius, 0px);
+  box-shadow: var(--d-shadow, none);
 }
 
 .files-drive-panel {
@@ -4614,6 +4616,8 @@ html[data-app-fx="fx-scanlines"] body {
   padding: 14px;
   background: var(--d-surface2);
   border: 2px solid var(--d-border);
+  border-radius: var(--d-radius, 0px);
+  box-shadow: var(--d-shadow, none);
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -4686,7 +4690,15 @@ html[data-app-style="custom"] .files-toolbar,
 html[data-app-style="custom"] .files-breadcrumb,
 html[data-app-style="custom"] .files-tree,
 html[data-app-style="custom"] .files-grid,
-html[data-app-style="custom"] .files-statusbar {
+html[data-app-style="custom"] .files-statusbar,
+html[data-app-style="blueprint"] .files-drive-actions,
+html[data-app-style="blueprint"] .files-drive-panel,
+html[data-app-style="minimalism"] .files-drive-actions,
+html[data-app-style="minimalism"] .files-drive-panel,
+html[data-app-style="editorial"] .files-drive-actions,
+html[data-app-style="editorial"] .files-drive-panel,
+html[data-app-style="custom"] .files-drive-actions,
+html[data-app-style="custom"] .files-drive-panel {
   border: 1px solid var(--d-border);
   outline: none;
   box-shadow: none;
