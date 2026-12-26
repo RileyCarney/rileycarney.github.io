@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none';" />
+  <meta name="referrer" content="no-referrer" />
+
+  <title>Passkey Lab</title>
+  <meta name="description" content="Client-side ephemeral debugger for WebAuthn passkeys, JWT/JWK verification, and SAML XML assertions." />
+  <meta name="author" content="Riley Carney" />
+  <link rel="canonical" href="https://carn.si/apps/passkey-lab/" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to content</a>
+
+  <header class="topbar" role="banner">
+    <div class="topbar-inner">
+      <div class="topbar-left">
+        <a href="../" class="brand-link" aria-label="Back to apps">&larr; Apps</a>
+        <span class="brand-sep" aria-hidden="true">/</span>
+        <span class="brand-tool">Passkey Lab</span>
+        <span class="ephemeral-pill">RAM Only</span>
+      </div>
+      <div class="topbar-right">
+        <label class="checkbox-row">
+          <input type="checkbox" id="chk-autoclear-hidden" />
+          <span>Auto-clear</span>
+        </label>
+        <button type="button" id="btn-wipe-session" class="btn btn-sm">Wipe</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="main-shell">
+    <div id="alert-banner" class="alert-banner hidden" role="alert" aria-live="polite">
+      <span id="alert-banner-text"></span>
+      <button type="button" id="alert-banner-close" class="icon-btn" aria-label="Dismiss">&times;</button>
+    </div>
+
+    <div>
+      <h1>Passkey Lab</h1>
+      <p class="muted-text">Local debugger for WebAuthn, JWT/JWK, and SAML. Nothing is stored or uploaded.</p>
+    </div>
+
+    <div class="tab-bar" role="tablist" aria-label="Views">
+      <button type="button" class="tab-btn active" role="tab" id="tab-live" aria-selected="true" aria-controls="panel-live" data-tab="live">Live</button>
+      <button type="button" class="tab-btn" role="tab" id="tab-webauthn" aria-selected="false" aria-controls="panel-webauthn" data-tab="webauthn">WebAuthn</button>
+      <button type="button" class="tab-btn" role="tab" id="tab-jwt" aria-selected="false" aria-controls="panel-jwt" data-tab="jwt">JWT / JWK</button>
+      <button type="button" class="tab-btn" role="tab" id="tab-saml" aria-selected="false" aria-controls="panel-saml" data-tab="saml">SAML</button>
+    </div>
+
+    <section id="panel-live" class="tab-panel" role="tabpanel" aria-labelledby="tab-live">
+      <div class="panel-card">
+        <div class="card-header">
+          <h2>Capabilities</h2>
+          <span id="cap-source-badge" class="badge">Checking…</span>
+        </div>
+        <div id="capability-pills" class="pill-strip" aria-live="polite"></div>
+      </div>
+
+      <div id="live-env-banner" class="notice-banner hidden" role="status">
+        <p id="live-env-reason"></p>
+        <div class="inline-actions">
+          <a id="standalone-link" href="./" target="_top" class="btn btn-primary btn-sm">Open Standalone</a>
+          <button type="button" id="btn-copy-url" class="btn btn-sm">Copy URL</button>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="panel-card">
+          <div class="card-header">
+            <h2>Options</h2>
+            <span class="badge">Origin-Bound</span>
+          </div>
+          <div class="form-grid">
+            <div class="field-block">
+              <label for="live-user-name" class="field-label">Username</label>
+              <input type="text" id="live-user-name" class="input" value="lab-user@example.invalid" autocomplete="off" spellcheck="false" />
+            </div>
+            <div class="field-block">
+              <label for="live-uv" class="field-label">User Verification</label>
+              <select id="live-uv" class="select">
+                <option value="preferred" selected>preferred</option>
+                <option value="required">required</option>
+                <option value="discouraged">discouraged</option>
+              </select>
+            </div>
+            <div class="field-block">
+              <label for="live-rk" class="field-label">Resident Key</label>
+              <select id="live-rk" class="select">
+                <option value="preferred" selected>preferred</option>
+                <option value="required">required</option>
+                <option value="discouraged">discouraged</option>
+              </select>
+            </div>
+            <div class="field-block">
+              <label for="live-attachment" class="field-label">Attachment</label>
+              <select id="live-attachment" class="select">
+                <option value="any" selected>any</option>
+                <option value="platform">platform</option>
+                <option value="cross-platform">cross-platform</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="inline-actions">
+            <label class="checkbox-row"><input type="checkbox" id="live-prf" /><span>PRF</span></label>
+            <label class="checkbox-row"><input type="checkbox" id="live-allow-session" checked /><span>Session creds only</span></label>
+          </div>
+
+          <div class="inline-actions">
+            <button type="button" id="btn-live-create" class="btn btn-primary">Create Passkey</button>
+            <button type="button" id="btn-live-get" class="btn">Authenticate</button>
+            <button type="button" id="btn-live-preview" class="btn btn-sm">Preview JSON</button>
+          </div>
+
+          <div id="live-options-wrap" class="output-region hidden">
+            <h3>Options JSON</h3>
+            <pre id="live-options-json" class="code-box"></pre>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="card-header">
+            <h2>Session Credentials</h2>
+            <span id="session-cred-count" class="badge">0 Stored</span>
+          </div>
+          <div id="session-creds-list" class="output-region"></div>
+          <div id="live-result-wrap" class="output-region hidden">
+            <div class="card-header">
+              <h3>Result</h3>
+              <button type="button" id="btn-send-to-inspector" class="btn btn-sm">Inspect</button>
+            </div>
+            <pre id="live-result-json" class="code-box"></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="panel-webauthn" class="tab-panel hidden" role="tabpanel" aria-labelledby="tab-webauthn" hidden>
+      <div class="panel-card">
+        <div class="card-header">
+          <h2>WebAuthn Inspector</h2>
+          <div class="inline-actions">
+            <button type="button" id="btn-sample-webauthn-att" class="btn btn-sm">Sample Attestation</button>
+            <button type="button" id="btn-sample-webauthn-assert" class="btn btn-sm">Sample Assertion</button>
+          </div>
+        </div>
+
+        <div class="field-block">
+          <label for="wa-input" class="field-label">Input (JSON or Base64URL)</label>
+          <textarea id="wa-input" class="textarea" rows="6" autocomplete="off" spellcheck="false" placeholder="credential.toJSON(), attestationObject, or authenticatorData"></textarea>
+        </div>
+
+        <div class="form-grid">
+          <div class="field-block">
+            <label for="wa-expected-rp" class="field-label">RP ID</label>
+            <input type="text" id="wa-expected-rp" class="input" autocomplete="off" spellcheck="false" placeholder="example.com" />
+          </div>
+          <div class="field-block">
+            <label for="wa-expected-origin" class="field-label">Origin</label>
+            <input type="text" id="wa-expected-origin" class="input" autocomplete="off" spellcheck="false" placeholder="https://example.com" />
+          </div>
+          <div class="field-block">
+            <label for="wa-expected-challenge" class="field-label">Challenge</label>
+            <input type="text" id="wa-expected-challenge" class="input" autocomplete="off" spellcheck="false" placeholder="Base64URL challenge" />
+          </div>
+        </div>
+
+        <div class="field-block">
+          <label for="wa-pubkey-jwk" class="field-label">Public Key JWK</label>
+          <textarea id="wa-pubkey-jwk" class="textarea" rows="3" autocomplete="off" spellcheck="false" placeholder='{"kty":"EC","crv":"P-256","x":"...","y":"..."}'></textarea>
+        </div>
+
+        <div class="inline-actions">
+          <button type="button" id="btn-wa-decode" class="btn btn-primary">Decode</button>
+          <button type="button" id="btn-wa-verify" class="btn">Verify Signature</button>
+        </div>
+      </div>
+
+      <div id="wa-output" class="output-region hidden"></div>
+    </section>
+
+    <section id="panel-jwt" class="tab-panel hidden" role="tabpanel" aria-labelledby="tab-jwt" hidden>
+      <div class="panel-card">
+        <div class="card-header">
+          <h2>JWT / JWK Verifier</h2>
+          <div class="inline-actions">
+            <button type="button" id="btn-sample-jwt-valid" class="btn btn-sm">Sample ES256</button>
+            <button type="button" id="btn-sample-jwt-none" class="btn btn-sm">Sample alg:none</button>
+          </div>
+        </div>
+
+        <div class="field-block">
+          <label for="jwt-token-input" class="field-label">JWT</label>
+          <textarea id="jwt-token-input" class="textarea" rows="4" autocomplete="off" spellcheck="false" placeholder="header.payload.signature"></textarea>
+        </div>
+
+        <div id="jwt-colored-wrap" class="hidden">
+          <div id="jwt-colored-token" class="jwt-segments" aria-label="JWT segments"></div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field-block">
+            <label for="jwt-key-input" class="field-label">Public Key (JWK / JWKS / PEM)</label>
+            <textarea id="jwt-key-input" class="textarea" rows="5" autocomplete="off" spellcheck="false" placeholder="Public JWK JSON or PEM"></textarea>
+          </div>
+          <div class="field-block">
+            <label for="jwt-expected-alg" class="field-label">Expected Alg</label>
+            <select id="jwt-expected-alg" class="select">
+              <option value="">Any supported asymmetric alg</option>
+              <option value="ES256">ES256</option>
+              <option value="ES384">ES384</option>
+              <option value="ES512">ES512</option>
+              <option value="RS256">RS256</option>
+              <option value="RS384">RS384</option>
+              <option value="RS512">RS512</option>
+              <option value="PS256">PS256</option>
+              <option value="PS384">PS384</option>
+              <option value="PS512">PS512</option>
+              <option value="EdDSA">EdDSA (Ed25519)</option>
+            </select>
+            <div class="inline-actions">
+              <button type="button" id="btn-jwt-verify" class="btn btn-primary">Decode &amp; Verify</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="jwt-output" class="output-region hidden"></div>
+    </section>
+
+    <section id="panel-saml" class="tab-panel hidden" role="tabpanel" aria-labelledby="tab-saml" hidden>
+      <div class="panel-card">
+        <div class="card-header">
+          <h2>SAML Decoder</h2>
+          <button type="button" id="btn-sample-saml" class="btn btn-sm">Sample SAML</button>
+        </div>
+
+        <div class="field-block">
+          <label for="saml-input" class="field-label">SAML Payload</label>
+          <textarea id="saml-input" class="textarea" rows="7" autocomplete="off" spellcheck="false" placeholder="XML, Base64 SAMLResponse, or HTTP-Redirect payload"></textarea>
+        </div>
+
+        <div class="inline-actions">
+          <button type="button" id="btn-saml-decode" class="btn btn-primary">Decode</button>
+        </div>
+      </div>
+
+      <div id="saml-output" class="output-region hidden"></div>
+    </section>
+  </main>
+
+  <script src="base64-util.js"></script>
+  <script src="cbor-der.js"></script>
+  <script src="webauthn-decode.js"></script>
+  <script src="webauthn-live.js"></script>
+  <script src="jwt-crypto.js"></script>
+  <script src="saml-parse.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

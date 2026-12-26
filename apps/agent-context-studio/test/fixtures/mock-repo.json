@@ -1,0 +1,12 @@
+{
+  "rootName": "sample-project",
+  "entries": [
+    { "path": "package.json", "content": "{\"name\":\"sample-project\",\"description\":\"Demo repo\",\"scripts\":{\"test\":\"node --test\"}}" },
+    { "path": "README.md", "content": "# Sample Project\n" },
+    { "path": "llms.txt", "content": "# Sample Project\n\n> Demo repo\n\n## Docs\n\n- [Readme](README.md): ok\n- [Ghost](does-not-exist.md): missing\n" },
+    { "path": "src/index.js", "content": "console.log('hi');\n" },
+    { "path": "node_modules/pkg/index.js", "content": "module.exports = {};" },
+    { "path": ".git/config", "content": "[core]" },
+    { "path": "assets/logo.png", "size": 2048, "content": null }
+  ]
+}

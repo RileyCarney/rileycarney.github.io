@@ -1,0 +1,3 @@
+{"id":1,"user":{"name":"Ada","address":{"city":"Boston","zip":"02138"}},"tags":["sql","wasm"],"score":98.5}
+{"id":2,"user":{"name":"Grace","address":{"city":"NYC","zip":"10001"}},"tags":["compiler"],"score":99.0}
+{"id":3,"user":{"name":"Linus","address":{"city":"Portland","zip":"97209"}},"tags":[],"score":95.2}

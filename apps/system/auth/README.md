@@ -19,6 +19,13 @@ This directory implements the APPS.EXE startup POST sequence, scrollable profile
 - `storage-bridge.js` — Same-origin iframe bridge delegating child-app storage calls to `window.parent.RCSecureStore`.
 - `boot.js`, `login-ui.js`, `login.css` — BIOS-style startup splash with crypto self-test, scrollable profile tiles (blank "+" tile when empty), protected-app login modal, and one-time legacy data migration prompt.
 
+## OPFS Scratch Cleanup
+
+Apps that use Origin Private File System (OPFS) scratch directories keep data strictly ephemeral and wipe their scratch storage automatically rather than leaving plaintext datasets or media fragments behind:
+
+- `local-sql-bench` (`rc-sql-bench-scratch`) — listens for `carnsi:auth-changed` (sign-out/lock) and `rc-sql-bench:wipe` events to delete its OPFS scratch directory and clear in-memory buffers.
+- `local-media-studio` (`local-media-studio-scratch`) — purges stale OPFS scratch entries on boot and removes session scratch files on finalize, reset, cancel, or unload.
+
 ## Threat Model
 
 - **Protects against:** casual inspection of browser `localStorage`/IndexedDB while signed out, cross-profile reading within the same browser, ciphertext swapping across records/users (AAD binding), and harvest-now-decrypt-later attacks on per-record secrets (ML-KEM-768 + HKDF-SHA256).

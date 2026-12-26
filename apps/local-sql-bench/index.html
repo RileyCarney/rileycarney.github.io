@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none';" />
+  <meta name="referrer" content="no-referrer" />
+
+  <title>Local SQL Bench</title>
+  <meta name="description" content="Client-side SQL workbench for CSV, TSV, JSON, JSONL, and .gz files." />
+  <meta name="author" content="Riley Carney" />
+  <link rel="canonical" href="https://carn.si/apps/local-sql-bench/" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to content</a>
+
+  <header class="topbar" role="banner">
+    <div class="topbar-inner">
+      <div class="topbar-left">
+        <a href="../" class="brand-link" aria-label="Back to apps">&larr; Apps</a>
+        <span class="brand-sep" aria-hidden="true">/</span>
+        <span class="brand-tool">Local SQL Bench</span>
+        <span id="storage-mode-badge" class="badge">Loading…</span>
+      </div>
+      <div class="topbar-right">
+        <span id="snippet-mode-badge" class="badge">Guest</span>
+        <a href="./" target="_top" id="standalone-link" class="btn btn-sm hidden">Standalone</a>
+        <button type="button" id="btn-clear-all" class="btn btn-sm">Clear</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="workbench-shell">
+    <div id="alert-banner" class="alert-banner hidden" role="alert" aria-live="polite">
+      <span id="alert-banner-text"></span>
+      <button type="button" id="alert-banner-close" class="icon-btn" aria-label="Dismiss">&times;</button>
+    </div>
+
+    <div id="storage-warning-banner" class="notice-banner hidden" role="status">
+      <span id="storage-warning-text"></span>
+      <a href="./" target="_top">Open standalone</a>
+    </div>
+
+    <div class="workbench-grid">
+      <aside class="sidebar" aria-label="Sources and snippets">
+        <section class="sidebar-section">
+          <div class="section-head">
+            <h2>Sources</h2>
+            <span id="table-count-label" class="muted-mono">0 tables</span>
+          </div>
+
+          <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Drop data files or press Enter to browse">
+            <input type="file" id="file-input" class="visually-hidden" multiple accept=".csv,.tsv,.json,.jsonl,.ndjson,.gz,.txt" />
+            <p>Drop CSV, TSV, JSON, JSONL, or .gz</p>
+            <div class="inline-actions">
+              <button type="button" id="btn-browse" class="btn btn-primary btn-sm">Choose Files</button>
+              <button type="button" id="btn-load-demo" class="btn btn-sm">Demo</button>
+            </div>
+          </div>
+
+          <label class="checkbox-row">
+            <input type="checkbox" id="chk-all-text" />
+            <span>Import as TEXT</span>
+          </label>
+
+          <div id="ingest-progress" class="hidden" role="status" aria-live="polite">
+            <span id="ingest-progress-text" class="mono"></span>
+          </div>
+
+          <div id="schema-tree" class="schema-tree" aria-label="Tables"></div>
+        </section>
+
+        <section class="sidebar-section">
+          <div class="section-head">
+            <h2>Snippets</h2>
+            <button type="button" id="btn-save-snippet" class="btn btn-xs">+ Save</button>
+          </div>
+          <div id="snippet-list" class="snippet-list" aria-label="Saved snippets"></div>
+        </section>
+      </aside>
+
+      <section class="main-pane">
+        <div class="editor-panel">
+          <div class="editor-toolbar">
+            <div class="inline-actions">
+              <button type="button" id="btn-run-sql" class="btn btn-primary btn-sm">Run</button>
+              <button type="button" id="btn-cancel-sql" class="btn btn-sm hidden">Cancel</button>
+              <span class="muted-mono">Cmd/Ctrl+Enter</span>
+            </div>
+            <span id="query-status" class="muted-mono">Ready</span>
+          </div>
+
+          <div class="templates-bar" role="group" aria-label="Templates">
+            <span class="muted-mono">Templates:</span>
+            <div id="templates-list" class="inline-actions"></div>
+          </div>
+
+          <div class="editor-wrap">
+            <label for="sql-editor" class="visually-hidden">SQL Editor</label>
+            <textarea id="sql-editor" class="sql-editor" spellcheck="false" autocomplete="off" rows="7" placeholder="SELECT * FROM orders LIMIT 20;"></textarea>
+            <div id="autocomplete-popup" class="autocomplete-popup hidden" role="listbox" aria-label="Autocomplete"></div>
+          </div>
+
+          <div id="sql-error-bar" class="sql-error-bar hidden" role="alert"></div>
+
+          <div class="ai-bar" aria-label="Ask in English">
+            <label for="nl-input">Ask</label>
+            <input type="text" id="nl-input" class="input" autocomplete="off" placeholder="e.g. revenue by region" />
+            <button type="button" id="btn-nl-generate" class="btn btn-sm">Draft SQL</button>
+            <span id="ai-status" class="muted-mono">Local AI</span>
+          </div>
+          <div id="ai-warning-bar" class="notice-banner hidden" role="alert"></div>
+        </div>
+
+        <div class="results-panel">
+          <div class="results-tab-bar" role="tablist" aria-label="Results">
+            <button type="button" class="tab-btn active" role="tab" id="tab-grid" aria-selected="true" aria-controls="panel-grid" data-tab="grid">Grid <span id="grid-row-badge">0</span></button>
+            <button type="button" class="tab-btn" role="tab" id="tab-profiler" aria-selected="false" aria-controls="panel-profiler" data-tab="profiler">Profiler</button>
+            <button type="button" class="tab-btn" role="tab" id="tab-chart" aria-selected="false" aria-controls="panel-chart" data-tab="chart">Chart</button>
+            <button type="button" class="tab-btn" role="tab" id="tab-export" aria-selected="false" aria-controls="panel-export" data-tab="export">Export</button>
+          </div>
+
+          <div id="panel-grid" class="tab-panel active" role="tabpanel" aria-labelledby="tab-grid">
+            <div class="pager-bar">
+              <span id="pager-info" class="muted-mono">No results</span>
+              <div class="inline-actions">
+                <label for="page-size-select" class="visually-hidden">Rows per page</label>
+                <select id="page-size-select" class="select select-sm">
+                  <option value="100">100 / page</option>
+                  <option value="200" selected>200 / page</option>
+                  <option value="500">500 / page</option>
+                  <option value="1000">1000 / page</option>
+                </select>
+                <button type="button" id="btn-page-prev" class="btn btn-xs" disabled>&lt; Prev</button>
+                <button type="button" id="btn-page-next" class="btn btn-xs" disabled>Next &gt;</button>
+              </div>
+            </div>
+            <div id="grid-scroll" class="grid-scroll" tabindex="0" aria-label="Results grid">
+              <div id="grid-empty" class="empty-state">Load a file or click Demo, then run a query.</div>
+              <div id="grid-virtual-wrap" class="hidden">
+                <table id="grid-table" class="data-table">
+                  <thead id="grid-thead"></thead>
+                  <tbody id="grid-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div id="panel-profiler" class="tab-panel hidden" role="tabpanel" aria-labelledby="tab-profiler" hidden>
+            <div class="panel-toolbar">
+              <label for="profile-table-select">Table</label>
+              <select id="profile-table-select" class="select select-sm"></select>
+              <button type="button" id="btn-run-profile" class="btn btn-primary btn-sm">Profile</button>
+            </div>
+            <div id="profiler-output" class="profiler-grid">
+              <div class="empty-state">Select a table and click Profile.</div>
+            </div>
+          </div>
+
+          <div id="panel-chart" class="tab-panel hidden" role="tabpanel" aria-labelledby="tab-chart" hidden>
+            <div class="panel-toolbar">
+              <label for="chart-type">Type</label>
+              <select id="chart-type" class="select select-sm">
+                <option value="bar">Bar</option>
+                <option value="line">Line</option>
+                <option value="scatter">Scatter</option>
+                <option value="histogram">Histogram</option>
+              </select>
+              <label for="chart-x">X</label>
+              <select id="chart-x" class="select select-sm"></select>
+              <label for="chart-y">Y</label>
+              <select id="chart-y" class="select select-sm"></select>
+              <label for="chart-agg">Agg</label>
+              <select id="chart-agg" class="select select-sm">
+                <option value="sum">SUM</option>
+                <option value="count">COUNT</option>
+                <option value="avg">AVG</option>
+                <option value="min">MIN</option>
+                <option value="max">MAX</option>
+                <option value="none">None</option>
+              </select>
+              <button type="button" id="btn-export-png" class="btn btn-xs">PNG</button>
+              <button type="button" id="btn-export-svg" class="btn btn-xs">SVG</button>
+            </div>
+            <div class="chart-stage">
+              <canvas id="chart-canvas" width="760" height="300" aria-label="Chart"></canvas>
+            </div>
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th scope="col">Label / X</th>
+                  <th scope="col" class="num">Value / Y</th>
+                </tr>
+              </thead>
+              <tbody id="chart-data-tbody"></tbody>
+            </table>
+          </div>
+
+          <div id="panel-export" class="tab-panel hidden" role="tabpanel" aria-labelledby="tab-export" hidden>
+            <div class="panel-toolbar">
+              <div class="inline-actions" role="group" aria-label="Format">
+                <button type="button" class="pill-btn active" data-export-fmt="csv">CSV</button>
+                <button type="button" class="pill-btn" data-export-fmt="tsv">TSV</button>
+                <button type="button" class="pill-btn" data-export-fmt="json">JSON</button>
+                <button type="button" class="pill-btn" data-export-fmt="jsonl">JSONL</button>
+                <button type="button" class="pill-btn" data-export-fmt="markdown">Markdown</button>
+                <button type="button" class="pill-btn" data-export-fmt="sql">SQL</button>
+              </div>
+              <label class="checkbox-row">
+                <input type="checkbox" id="chk-neutralize-formulas" checked />
+                <span>Escape formulas</span>
+              </label>
+              <div class="inline-actions">
+                <button type="button" id="btn-copy-export" class="btn btn-sm">Copy</button>
+                <button type="button" id="btn-download-export" class="btn btn-primary btn-sm">Download</button>
+              </div>
+            </div>
+            <pre id="export-preview" class="export-preview" tabindex="0" aria-label="Export preview"></pre>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="sql-engine.js"></script>
+  <script src="opfs-store.js"></script>
+  <script src="engine-adapter.js"></script>
+  <script src="stream-ingest.js"></script>
+  <script src="profiler.js"></script>
+  <script src="chart-canvas.js"></script>
+  <script src="nl-sql-adapter.js"></script>
+  <script src="exporters.js"></script>
+  <script src="app.js"></script>
+  <script src="../app-telemetry.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+﻿id,zip_code,"company, name","drop table; --",amount,active,created_at
+1,02138,"Northwind, ""Cloud""","line1
+line2",125.50,true,2025-01-03
+2,00118,"Boreal Data","safe",42,false,2025-01-04
+3,07030,"Alder Labs","=cmd|' /C calc'!A0",,true,2025-01-05

@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none';" />
+  <meta name="referrer" content="no-referrer" />
+
+  <title>Agent Context Studio</title>
+  <meta name="description" content="Client-side editor, linter, WebMCP playground, and repo auditor for AGENTS.md, SKILL.md, llms.txt, and MCP schemas." />
+  <meta name="author" content="Riley Carney" />
+  <link rel="canonical" href="https://carn.si/apps/agent-context-studio/" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to content</a>
+
+  <header class="topbar" role="banner">
+    <div class="topbar-inner">
+      <div class="topbar-left">
+        <a href="../" class="brand-link" aria-label="Back to apps">&larr; Apps</a>
+        <span class="brand-sep" aria-hidden="true">/</span>
+        <span class="brand-tool">Agent Context Studio</span>
+      </div>
+      <div class="topbar-right">
+        <span id="storage-mode-badge" class="badge badge-neutral">Memory</span>
+        <span id="storage-usage-text" class="mono muted-text">0 KB / 512 KB</span>
+        <a href="./" target="_top" id="btn-standalone-link" class="btn btn-sm hidden">Standalone</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="main-shell">
+    <div id="alert-banner" class="alert-banner hidden" role="alert" aria-live="polite">
+      <span id="alert-banner-text"></span>
+      <button type="button" id="alert-banner-close" class="icon-btn" aria-label="Dismiss">&times;</button>
+    </div>
+
+    <section class="studio-hero" aria-labelledby="studio-heading">
+      <div>
+        <h1 id="studio-heading">Agent Context Studio</h1>
+        <p class="hero-subtitle">Edit, lint, simulate WebMCP tools, and audit local folders.</p>
+      </div>
+      <div class="status-pills" aria-label="Browser capabilities">
+        <span id="pill-webmcp" class="status-pill status-neutral">WebMCP: Checking…</span>
+        <span id="pill-ai" class="status-pill status-neutral">AI: Checking…</span>
+      </div>
+    </section>
+
+    <nav class="tab-bar" role="tablist" aria-label="Modes">
+      <button type="button" class="tab-btn active" role="tab" id="tab-editor" aria-selected="true" aria-controls="panel-editor" data-mode="editor">Editor</button>
+      <button type="button" class="tab-btn" role="tab" id="tab-webmcp" aria-selected="false" aria-controls="panel-webmcp" data-mode="webmcp">WebMCP <span id="tab-count-tools" class="tab-count">0</span></button>
+      <button type="button" class="tab-btn" role="tab" id="tab-repo" aria-selected="false" aria-controls="panel-repo" data-mode="repo">Repo Audit</button>
+    </nav>
+
+    <section id="panel-editor" class="tab-panel active" role="tabpanel" aria-labelledby="tab-editor">
+      <div class="editor-toolbar">
+        <div class="toolbar-group">
+          <label for="draft-select">Draft</label>
+          <select id="draft-select" class="select" aria-label="Draft"></select>
+          <button type="button" id="btn-new-draft" class="btn btn-sm">New</button>
+          <button type="button" id="btn-rename-draft" class="btn btn-sm">Rename</button>
+          <button type="button" id="btn-delete-draft" class="btn btn-sm">Delete</button>
+        </div>
+
+        <div class="toolbar-group">
+          <label for="format-select">Format</label>
+          <select id="format-select" class="select" aria-label="Format">
+            <option value="skill">SKILL.md</option>
+            <option value="agents">AGENTS.md</option>
+            <option value="llms">llms.txt</option>
+            <option value="mcp-json">MCP JSON</option>
+          </select>
+          <button type="button" id="btn-load-template" class="btn btn-sm">Starter</button>
+        </div>
+
+        <div class="toolbar-group">
+          <button type="button" id="btn-undo" class="btn btn-sm" title="Undo (Ctrl/Cmd+Z)">Undo</button>
+          <button type="button" id="btn-autofix" class="btn btn-sm">Auto-Fix</button>
+          <button type="button" id="btn-copy-doc" class="btn btn-sm">Copy</button>
+          <button type="button" id="btn-download-doc" class="btn btn-sm">Download</button>
+          <button type="button" id="btn-export-zip" class="btn btn-primary btn-sm">Export ZIP</button>
+        </div>
+      </div>
+
+      <div class="budget-card" aria-label="Token budget">
+        <div class="budget-header">
+          <div class="budget-stats">
+            <span id="budget-badge" class="badge badge-green">Optimal</span>
+            <strong id="budget-tokens" class="mono">0 tokens</strong>
+            <span id="budget-meta" class="muted-text mono">0 lines · 0 words · 0 chars</span>
+          </div>
+          <div class="budget-right">
+            <span id="lint-score-badge" class="badge badge-neutral">Score: 100</span>
+            <button type="button" id="btn-toggle-sections" class="btn btn-sm" aria-expanded="false" aria-controls="budget-sections-panel">Sections</button>
+          </div>
+        </div>
+        <div class="budget-track" role="progressbar" aria-valuemin="0" aria-valuemax="6000" aria-valuenow="0" id="budget-progressbar">
+          <div id="budget-fill" class="budget-fill budget-fill-green"></div>
+        </div>
+        <div id="budget-sections-panel" class="budget-sections hidden"></div>
+      </div>
+
+      <div class="split-grid">
+        <section class="panel-card" aria-labelledby="editor-pane-heading">
+          <div class="card-header">
+            <h2 id="editor-pane-heading">Source</h2>
+            <div class="inline-actions">
+              <label for="import-file-input" class="btn btn-sm file-label">Import</label>
+              <input type="file" id="import-file-input" class="visually-hidden" accept=".md,.txt,.json,text/plain,text/markdown,application/json" />
+              <span id="save-status" class="muted-text mono">Memory</span>
+            </div>
+          </div>
+          <label for="source-editor" class="visually-hidden">Source editor</label>
+          <textarea id="source-editor" class="code-editor" spellcheck="false" autocomplete="off" placeholder="Write or paste content here..."></textarea>
+        </section>
+
+        <section class="panel-card" aria-label="Inspector">
+          <div class="subtab-bar" role="tablist" aria-label="Inspector views">
+            <button type="button" class="subtab-btn active" role="tab" id="subtab-lint" aria-selected="true" aria-controls="subpanel-lint" data-subtab="lint">Lint <span id="issue-count-badge" class="tab-count">0</span></button>
+            <button type="button" class="subtab-btn" role="tab" id="subtab-preview" aria-selected="false" aria-controls="subpanel-preview" data-subtab="preview">Preview</button>
+            <button type="button" class="subtab-btn" role="tab" id="subtab-ai" aria-selected="false" aria-controls="subpanel-ai" data-subtab="ai">AI</button>
+          </div>
+
+          <div id="subpanel-lint" class="subpanel active" role="tabpanel" aria-labelledby="subtab-lint">
+            <div class="pill-group" role="group" aria-label="Severity filter">
+              <button type="button" class="pill-btn active" data-sev-filter="all">All</button>
+              <button type="button" class="pill-btn" data-sev-filter="error">Errors</button>
+              <button type="button" class="pill-btn" data-sev-filter="warning">Warnings</button>
+              <button type="button" class="pill-btn" data-sev-filter="info">Info</button>
+              <button type="button" class="pill-btn" data-sev-filter="security">Security</button>
+            </div>
+            <div id="lint-issues-list" class="issues-list" aria-live="polite"></div>
+          </div>
+
+          <div id="subpanel-preview" class="subpanel hidden" role="tabpanel" aria-labelledby="subtab-preview" hidden>
+            <p class="muted-text">Safe text preview (HTML escaped).</p>
+            <div id="safe-preview" class="safe-preview"></div>
+          </div>
+
+          <div id="subpanel-ai" class="subpanel hidden" role="tabpanel" aria-labelledby="subtab-ai" hidden>
+            <div class="ai-status-box">
+              <span id="ai-availability-badge" class="badge badge-neutral">Checking…</span>
+              <p id="ai-availability-detail" class="muted-text"></p>
+            </div>
+            <div class="inline-actions">
+              <button type="button" id="btn-ai-critique" class="btn btn-primary btn-sm">Critique</button>
+              <button type="button" id="btn-ai-condense" class="btn btn-sm">Condense</button>
+            </div>
+            <div class="field-block">
+              <label for="ai-draft-prompt" class="field-label">Prompt</label>
+              <div class="inline-form">
+                <input type="text" id="ai-draft-prompt" class="input" placeholder="Describe what to draft" autocomplete="off" />
+                <button type="button" id="btn-ai-draft" class="btn btn-sm">Draft</button>
+              </div>
+            </div>
+            <div id="ai-progress" class="muted-text mono hidden"></div>
+            <div id="ai-output-wrap" class="hidden">
+              <div class="card-header">
+                <span id="ai-output-source" class="badge badge-neutral">rule-based</span>
+                <button type="button" id="btn-ai-apply" class="btn btn-sm hidden">Apply</button>
+              </div>
+              <pre id="ai-output" class="code-output"></pre>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <section id="panel-webmcp" class="tab-panel hidden" role="tabpanel" aria-labelledby="tab-webmcp" hidden>
+      <div class="split-grid">
+        <section class="panel-card" aria-labelledby="webmcp-def-heading">
+          <div class="card-header">
+            <h2 id="webmcp-def-heading">Tools</h2>
+            <div class="inline-actions">
+              <button type="button" id="btn-tool-new" class="btn btn-sm">Add</button>
+              <button type="button" id="btn-tool-import-editor" class="btn btn-sm">Sync JSON</button>
+            </div>
+          </div>
+
+          <div id="webmcp-tool-list" class="tool-list" role="list"></div>
+
+          <form id="webmcp-tool-form" class="tool-form" novalidate>
+            <div class="field-block">
+              <label for="tool-name-input" class="field-label">Name</label>
+              <input type="text" id="tool-name-input" class="input mono" placeholder="search_docs" autocomplete="off" />
+            </div>
+            <div class="field-block">
+              <label for="tool-desc-input" class="field-label">Description</label>
+              <textarea id="tool-desc-input" class="textarea" rows="2" placeholder="Tool description"></textarea>
+            </div>
+            <div class="field-block">
+              <label for="tool-preset-select" class="field-label">Mock Preset</label>
+              <select id="tool-preset-select" class="select"></select>
+            </div>
+            <div class="field-block">
+              <label for="tool-schema-input" class="field-label">Input JSON Schema</label>
+              <textarea id="tool-schema-input" class="code-editor code-editor-sm" spellcheck="false" autocomplete="off"></textarea>
+            </div>
+            <div class="inline-actions">
+              <button type="submit" id="btn-tool-save" class="btn btn-primary btn-sm">Save</button>
+              <button type="button" id="btn-tool-delete" class="btn btn-sm">Delete</button>
+              <button type="button" id="btn-tool-register-live" class="btn btn-sm">Register</button>
+              <button type="button" id="btn-tool-unregister-live" class="btn btn-sm hidden">Unregister</button>
+            </div>
+          </form>
+        </section>
+
+        <section class="panel-card" aria-labelledby="webmcp-sim-heading">
+          <div class="card-header">
+            <h2 id="webmcp-sim-heading">Simulate</h2>
+            <span id="webmcp-sim-status" class="badge badge-neutral">Ready</span>
+          </div>
+
+          <div class="field-block">
+            <label for="sim-args-input" class="field-label">Arguments (JSON)</label>
+            <textarea id="sim-args-input" class="code-editor code-editor-xs" spellcheck="false" autocomplete="off">{}</textarea>
+          </div>
+          <div class="inline-actions">
+            <button type="button" id="btn-sim-invoke" class="btn btn-primary btn-sm">Run</button>
+            <span id="sim-latency" class="muted-text mono"></span>
+          </div>
+
+          <div class="field-block">
+            <span class="field-label">Result</span>
+            <pre id="sim-result-output" class="code-output">Select a tool and click Run.</pre>
+          </div>
+
+          <div class="card-header">
+            <h3>Snippet</h3>
+            <div class="pill-group" role="group" aria-label="Snippet format">
+              <button type="button" class="pill-btn active" data-snippet-fmt="js">JS</button>
+              <button type="button" class="pill-btn" data-snippet-fmt="html">HTML</button>
+            </div>
+          </div>
+          <pre id="webmcp-snippet-output" class="code-output"></pre>
+          <button type="button" id="btn-copy-snippet" class="btn btn-sm">Copy</button>
+        </section>
+      </div>
+    </section>
+
+    <section id="panel-repo" class="tab-panel hidden" role="tabpanel" aria-labelledby="tab-repo" hidden>
+      <section class="panel-card" aria-labelledby="repo-audit-heading">
+        <div class="card-header">
+          <div>
+            <h2 id="repo-audit-heading">Repo Auditor</h2>
+            <p class="muted-text">Scans local folders in memory.</p>
+          </div>
+          <button type="button" id="btn-repo-clear" class="btn btn-sm hidden">Clear</button>
+        </div>
+
+        <div id="repo-picker-notice" class="notice-banner hidden"></div>
+
+        <div id="repo-dropzone" class="dropzone" tabindex="0" role="button" aria-label="Drop or select a local folder">
+          <input type="file" id="repo-dir-input" class="visually-hidden" webkitdirectory multiple />
+          <input type="file" id="repo-files-input" class="visually-hidden" multiple />
+          <p>Drop a folder or choose files</p>
+          <div class="inline-actions">
+            <button type="button" id="btn-repo-fsa" class="btn btn-primary btn-sm">Pick Folder</button>
+            <button type="button" id="btn-repo-webkit" class="btn btn-sm">Fallback Picker</button>
+            <button type="button" id="btn-repo-files" class="btn btn-sm">Select Files</button>
+          </div>
+        </div>
+
+        <div id="repo-results" class="repo-results hidden">
+          <div id="repo-kpi-grid" class="kpi-grid"></div>
+          <div class="inline-actions">
+            <button type="button" id="btn-load-draft-llms" class="btn btn-primary btn-sm">Draft llms.txt</button>
+            <button type="button" id="btn-load-draft-agents" class="btn btn-sm">Draft AGENTS.md</button>
+          </div>
+          <div class="repo-grid">
+            <div class="panel-inset">
+              <h3>Agent Files</h3>
+              <ul id="repo-files-status" class="status-list"></ul>
+            </div>
+            <div class="panel-inset">
+              <h3>Directories</h3>
+              <ul id="repo-dirs-list" class="status-list"></ul>
+            </div>
+          </div>
+          <div class="panel-inset">
+            <h3>Issues</h3>
+            <div id="repo-issues-list" class="issues-list"></div>
+          </div>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <script src="frontmatter-parse.js"></script>
+  <script src="token-estimate.js"></script>
+  <script src="schema-lint.js"></script>
+  <script src="templates.js"></script>
+  <script src="webmcp-sim.js"></script>
+  <script src="builtin-ai-adapter.js"></script>
+  <script src="repo-scanner.js"></script>
+  <script src="exporters.js"></script>
+  <script src="app.js"></script>
+  <script src="../app-telemetry.js" defer></script>
+</body>
+</html>
