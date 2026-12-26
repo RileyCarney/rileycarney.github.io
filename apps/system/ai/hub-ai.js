@@ -23,6 +23,11 @@
   let _pending = new Map(); // id -> { resolve, timer }
   let _seq = 1;
   let _webMcpRegistered = false;
+  let _overrides = {};
+
+  function configure(deps) {
+    _overrides = deps && typeof deps === 'object' ? Object.assign({}, deps) : {};
+  }
 
   function registerShell(impl) {
     if (!impl || typeof impl !== 'object') return;
@@ -39,10 +44,75 @@
     _pending = new Map();
     _seq = 1;
     _webMcpRegistered = false;
+    _overrides = {};
   }
 
   function normalizeSlug(slug) {
     return String(slug || '').trim().toLowerCase();
+  }
+
+  function getSession() {
+    if (_overrides.session !== undefined) return _overrides.session;
+    const targetRoot = _overrides.env || root;
+    try {
+      if (targetRoot && targetRoot.RCSession && typeof targetRoot.RCSession.isAuthenticated === 'function') {
+        return targetRoot.RCSession;
+      }
+    } catch (_e) { /* ignore cross-origin */ }
+    try {
+      if (targetRoot && targetRoot.parent && targetRoot.parent !== targetRoot &&
+          targetRoot.parent.RCSession && typeof targetRoot.parent.RCSession.isAuthenticated === 'function') {
+        return targetRoot.parent.RCSession;
+      }
+    } catch (_e) { /* ignore cross-origin */ }
+    return null;
+  }
+
+  function isAuthenticated() {
+    const s = getSession();
+    if (!s || typeof s.isAuthenticated !== 'function') return false;
+    try {
+      return Boolean(s.isAuthenticated());
+    } catch (_e) {
+      return false;
+    }
+  }
+
+  function getApiKeysMod() {
+    if (_overrides.apiKeys !== undefined) return _overrides.apiKeys;
+    const targetRoot = _overrides.env || root;
+    if (targetRoot && targetRoot.CarnSiApiKeys) return targetRoot.CarnSiApiKeys;
+    try {
+      if (targetRoot && targetRoot.parent && targetRoot.parent !== targetRoot && targetRoot.parent.CarnSiApiKeys) {
+        return targetRoot.parent.CarnSiApiKeys;
+      }
+    } catch (_e) { /* ignore cross-origin */ }
+    return null;
+  }
+
+  function isAppInstalled(slug) {
+    const s = normalizeSlug(slug);
+    if (!s) return false;
+    if (_impl && typeof _impl.isAppInstalled === 'function') {
+      return Boolean(_impl.isAppInstalled(s));
+    }
+    return true;
+  }
+
+  function makeEnvelopeError(slug, action, code, message, transport, startMs) {
+    return {
+      ok: false,
+      app: slug,
+      action: action,
+      error: {
+        code: code,
+        message: message
+      },
+      meta: {
+        durationMs: Math.max(0, Date.now() - startMs),
+        transport: transport || 'client-bridge'
+      }
+    };
   }
 
   function listApps() {
@@ -50,6 +120,7 @@
     return _impl.listApps().map(function (a) {
       const slug = normalizeSlug(a.slug);
       return Object.assign({}, a, {
+        installed: typeof a.installed === 'boolean' ? a.installed : isAppInstalled(slug),
         aiReady: _readyApps.has(slug),
         llmsTxtUrl: '/apps/' + slug + '/llms.txt',
         openApiUrl: '/apps/' + slug + '/openapi.json'
@@ -61,7 +132,13 @@
     if (!_impl || typeof _impl.openApp !== 'function') {
       throw new Error('CarnSiHubAI shell is not ready.');
     }
-    return _impl.openApp(normalizeSlug(slug));
+    const s = normalizeSlug(slug);
+    if (!isAppInstalled(s)) {
+      const err = new Error('App "' + s + '" is not installed.');
+      err.code = 'APP_NOT_INSTALLED';
+      throw err;
+    }
+    return _impl.openApp(s);
   }
 
   function closeApp(slug) {
@@ -77,7 +154,90 @@
     if (!_impl || typeof _impl.focusApp !== 'function') {
       throw new Error('CarnSiHubAI shell is not ready.');
     }
-    return _impl.focusApp(normalizeSlug(slug));
+    const s = normalizeSlug(slug);
+    if (!isAppInstalled(s)) {
+      const err = new Error('App "' + s + '" is not installed.');
+      err.code = 'APP_NOT_INSTALLED';
+      throw err;
+    }
+    return _impl.focusApp(s);
+  }
+
+  async function authorizeAppMutation(slug, actionName, opts, startMs) {
+    const options = opts && typeof opts === 'object' ? opts : {};
+    const transport = options.transport || 'client-bridge';
+    const s = normalizeSlug(slug);
+    if (!s) {
+      return { error: makeEnvelopeError('', actionName, 'INVALID_PARAMS', 'App slug is required.', transport, startMs) };
+    }
+    if (options.apiKey !== undefined && options.apiKey !== null && options.apiKey !== '') {
+      const keysApi = getApiKeysMod();
+      if (!keysApi || typeof keysApi.verifyKey !== 'function') {
+        return { error: makeEnvelopeError(s, actionName, 'INTERNAL_ERROR', 'API key verification module is unavailable.', transport, startMs) };
+      }
+      const verification = await keysApi.verifyKey(options.apiKey, { slug: s, readOnly: false });
+      if (!verification.ok) {
+        return { error: makeEnvelopeError(s, actionName, verification.code || 'INVALID_API_KEY', verification.message || 'Invalid API key.', transport, startMs) };
+      }
+    }
+    if (!isAuthenticated()) {
+      return { error: makeEnvelopeError(s, actionName, 'AUTH_REQUIRED', 'Sign in to install or uninstall applications.', transport, startMs) };
+    }
+    if (options.confirm !== true) {
+      return { error: makeEnvelopeError(s, actionName, 'CONFIRMATION_REQUIRED', 'Mutating action "' + actionName + '" requires confirm: true.', transport, startMs) };
+    }
+    return { slug: s, options: options, transport: transport };
+  }
+
+  async function installApp(slug, opts) {
+    const startMs = Date.now();
+    const auth = await authorizeAppMutation(slug, 'installApp', opts, startMs);
+    if (auth.error) return auth.error;
+    if (!_impl || typeof _impl.installApp !== 'function') {
+      return makeEnvelopeError(auth.slug, 'installApp', 'INTERNAL_ERROR', 'Hub AI shell does not support installApp.', auth.transport, startMs);
+    }
+    try {
+      const data = await _impl.installApp(auth.slug, auth.options);
+      return {
+        ok: true,
+        app: auth.slug,
+        action: 'installApp',
+        data: data,
+        meta: {
+          durationMs: Math.max(0, Date.now() - startMs),
+          transport: auth.transport
+        }
+      };
+    } catch (err) {
+      const code = (err && typeof err.code === 'string' && err.code) ? err.code : 'INTERNAL_ERROR';
+      return makeEnvelopeError(auth.slug, 'installApp', code, err && err.message ? err.message : String(err), auth.transport, startMs);
+    }
+  }
+
+  async function uninstallApp(slug, opts) {
+    const startMs = Date.now();
+    const auth = await authorizeAppMutation(slug, 'uninstallApp', opts, startMs);
+    if (auth.error) return auth.error;
+    if (!_impl || typeof _impl.uninstallApp !== 'function') {
+      return makeEnvelopeError(auth.slug, 'uninstallApp', 'INTERNAL_ERROR', 'Hub AI shell does not support uninstallApp.', auth.transport, startMs);
+    }
+    try {
+      const data = await _impl.uninstallApp(auth.slug, auth.options);
+      _readyApps.delete(auth.slug);
+      return {
+        ok: true,
+        app: auth.slug,
+        action: 'uninstallApp',
+        data: data,
+        meta: {
+          durationMs: Math.max(0, Date.now() - startMs),
+          transport: auth.transport
+        }
+      };
+    } catch (err) {
+      const code = (err && typeof err.code === 'string' && err.code) ? err.code : 'INTERNAL_ERROR';
+      return makeEnvelopeError(auth.slug, 'uninstallApp', code, err && err.message ? err.message : String(err), auth.transport, startMs);
+    }
   }
 
   function handleAppReady(slug, info) {
@@ -147,6 +307,15 @@
         app: s,
         action: action,
         error: { code: 'INTERNAL_ERROR', message: 'Hub AI shell is not initialized.' }
+      };
+    }
+
+    if (!isAppInstalled(s)) {
+      return {
+        ok: false,
+        app: s,
+        action: action,
+        error: { code: 'APP_NOT_INSTALLED', message: 'App "' + s + '" is not installed.' }
       };
     }
 
@@ -265,6 +434,48 @@
         execute: function (args) {
           return call(args && args.slug, args && args.action, args && args.params, { apiKey: args && args.apiKey });
         }
+      },
+      {
+        name: 'carnsi_hub_install_app',
+        description: 'Install (re-enable) a built-in app in APPS.EXE. Requires sign-in and confirm: true.',
+        inputSchema: {
+          type: 'object',
+          required: ['slug', 'confirm'],
+          properties: {
+            slug: { type: 'string' },
+            confirm: { type: 'boolean' },
+            apiKey: { type: 'string' }
+          }
+        },
+        annotations: { readOnlyHint: false },
+        execute: function (args) {
+          return installApp(args && args.slug, {
+            confirm: args && args.confirm,
+            apiKey: args && args.apiKey,
+            transport: 'webmcp'
+          });
+        }
+      },
+      {
+        name: 'carnsi_hub_uninstall_app',
+        description: 'Uninstall an app from APPS.EXE (deletes custom apps, disables built-in apps). Requires sign-in and confirm: true.',
+        inputSchema: {
+          type: 'object',
+          required: ['slug', 'confirm'],
+          properties: {
+            slug: { type: 'string' },
+            confirm: { type: 'boolean' },
+            apiKey: { type: 'string' }
+          }
+        },
+        annotations: { readOnlyHint: false },
+        execute: function (args) {
+          return uninstallApp(args && args.slug, {
+            confirm: args && args.confirm,
+            apiKey: args && args.apiKey,
+            transport: 'webmcp'
+          });
+        }
       }
     ];
     tools.forEach(function (t) {
@@ -274,11 +485,15 @@
 
   return Object.freeze({
     registerShell,
+    configure,
     reset,
+    isAppInstalled,
     listApps,
     openApp,
     closeApp,
     focusApp,
+    installApp,
+    uninstallApp,
     handleAppReady,
     handleAppClosed,
     handleAppResult,

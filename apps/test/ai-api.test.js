@@ -488,3 +488,174 @@ test('app-adapters integrate properly with real app modules and enforce SQL safe
   const sqlDef = CarnSiAppAdapters.getAdapterDefinition('local-sql-bench', { LocalSqlEngine });
   assert.throws(() => sqlDef.actions.runQuery.handler({ sql: 'SELECT 1; DROP TABLE users' }), (err) => err && err.code === 'INVALID_PARAMS');
 });
+
+test('CarnSiAI blocks API calls when an app is uninstalled via hidden list or parent hub', async () => {
+  const secureStorage = makeMemoryStorage();
+  secureStorage.setItem('carnsi_hidden_apps_v1', JSON.stringify(['nugget']));
+
+  CarnSiAI.reset();
+  CarnSiAI.configure({ env: { parent: { RCSecureStore: { localStorage: secureStorage } } } });
+  CarnSiAI.registerApp({
+    slug: 'nugget',
+    title: 'Nugget',
+    protected: false,
+    relayToRi: false,
+    mountUI: false,
+    actions: {
+      ping: {
+        description: 'Ping',
+        readOnly: true,
+        inputSchema: { type: 'object', properties: {} },
+        handler() { return { pong: true }; }
+      }
+    }
+  });
+
+  // Blocked by carnsi_hidden_apps_v1 in parent.RCSecureStore.localStorage
+  assert.equal(CarnSiAI.isAppInstalled('nugget'), false);
+  const hiddenRes = await CarnSiAI.call('ping', {});
+  assert.equal(hiddenRes.ok, false);
+  assert.equal(hiddenRes.error.code, 'APP_NOT_INSTALLED');
+
+  // Allowed again once removed from hidden list
+  secureStorage.setItem('carnsi_hidden_apps_v1', JSON.stringify([]));
+  assert.equal(CarnSiAI.isAppInstalled('nugget'), true);
+  const okRes = await CarnSiAI.call('ping', {});
+  assert.equal(okRes.ok, true);
+  assert.deepEqual(okRes.data, { pong: true });
+
+  // Blocked when parent.CarnSiHubAI.isAppInstalled returns false
+  let parentInstalled = false;
+  CarnSiAI.configure({
+    env: {
+      parent: {
+        RCSecureStore: { localStorage: secureStorage },
+        CarnSiHubAI: { isAppInstalled() { return parentInstalled; } }
+      }
+    }
+  });
+  const hubBlocked = await CarnSiAI.call('ping', {});
+  assert.equal(hubBlocked.ok, false);
+  assert.equal(hubBlocked.error.code, 'APP_NOT_INSTALLED');
+
+  parentInstalled = true;
+  const hubAllowed = await CarnSiAI.call('ping', {});
+  assert.equal(hubAllowed.ok, true);
+
+  CarnSiAI.reset();
+});
+
+test('CarnSiHubAI blocks uninstalled apps and exposes installApp/uninstallApp with auth, confirm, and scope checks', async () => {
+  const storage = makeMemoryStorage();
+  ApiKeys.configure({ storage, session: makeSession(true, 'riley') });
+  const { rawKey: readOnlyKey } = await ApiKeys.createKey({
+    label: 'Read Only',
+    scopes: ['*'],
+    permissions: ['read']
+  });
+  const { rawKey: rwKey } = await ApiKeys.createKey({
+    label: 'Read Write',
+    scopes: ['nugget'],
+    permissions: ['read', 'write']
+  });
+
+  const installed = new Set(['nugget', 'shell']);
+  const protectedApps = new Set(['shell']);
+  let openCalls = 0;
+  let sendCalls = 0;
+
+  CarnSiHubAI.reset();
+  CarnSiHubAI.configure({ session: makeSession(false), apiKeys: ApiKeys });
+  CarnSiHubAI.registerShell({
+    listApps() {
+      return [
+        { slug: 'nugget', title: 'Nugget' },
+        { slug: 'shell', title: 'Shell' }
+      ];
+    },
+    isAppInstalled(slug) {
+      return installed.has(slug);
+    },
+    openApp() { openCalls++; },
+    closeApp() {},
+    focusApp() {},
+    installApp(slug) {
+      installed.add(slug);
+      return { slug, installed: true, alreadyInstalled: false, kind: 'built-in' };
+    },
+    uninstallApp(slug) {
+      if (protectedApps.has(slug)) {
+        const err = new Error('System management apps cannot be uninstalled.');
+        err.code = 'FORBIDDEN';
+        throw err;
+      }
+      installed.delete(slug);
+      return { slug, installed: false, kind: 'built-in' };
+    },
+    sendToApp(slug, msg) {
+      sendCalls++;
+      setTimeout(() => {
+        CarnSiHubAI.handleAppResult({ type: 'carnsi:ai-result', id: msg.id, ok: true, app: slug, action: msg.action, data: { ok: 1 } }, slug);
+      }, 5);
+      return true;
+    }
+  });
+
+  // Rejects when logged out
+  const outRes = await CarnSiHubAI.uninstallApp('nugget', { confirm: true });
+  assert.equal(outRes.ok, false);
+  assert.equal(outRes.error.code, 'AUTH_REQUIRED');
+
+  // Sign in
+  CarnSiHubAI.configure({ session: makeSession(true, 'riley'), apiKeys: ApiKeys });
+
+  // Rejects without confirm: true
+  const unconfirmed = await CarnSiHubAI.uninstallApp('nugget', { apiKey: rwKey });
+  assert.equal(unconfirmed.ok, false);
+  assert.equal(unconfirmed.error.code, 'CONFIRMATION_REQUIRED');
+
+  // Rejects read-only API key
+  const roDenied = await CarnSiHubAI.uninstallApp('nugget', { confirm: true, apiKey: readOnlyKey });
+  assert.equal(roDenied.ok, false);
+  assert.equal(roDenied.error.code, 'FORBIDDEN_SCOPE');
+
+  // Rejects uninstalling protected system app
+  const sysDenied = await CarnSiHubAI.uninstallApp('shell', { confirm: true });
+  assert.equal(sysDenied.ok, false);
+  assert.equal(sysDenied.error.code, 'FORBIDDEN');
+
+  // Uninstall nugget
+  CarnSiHubAI.handleAppReady('nugget', { slug: 'nugget', title: 'Nugget', actions: [] });
+  const uninst = await CarnSiHubAI.uninstallApp('nugget', { confirm: true, apiKey: rwKey });
+  assert.equal(uninst.ok, true);
+  assert.equal(uninst.data.installed, false);
+  assert.equal(CarnSiHubAI.listApps().find((a) => a.slug === 'nugget').installed, false);
+
+  // Subsequent call() and openApp() fail with APP_NOT_INSTALLED without opening or sending
+  const blockedCall = await CarnSiHubAI.call('nugget', 'listNuggets', {});
+  assert.equal(blockedCall.ok, false);
+  assert.equal(blockedCall.error.code, 'APP_NOT_INSTALLED');
+  assert.equal(openCalls, 0);
+  assert.equal(sendCalls, 0);
+  assert.throws(() => CarnSiHubAI.openApp('nugget'), (err) => err && err.code === 'APP_NOT_INSTALLED');
+
+  // Reinstall nugget -> call() works again
+  const inst = await CarnSiHubAI.installApp('nugget', { confirm: true, apiKey: rwKey });
+  assert.equal(inst.ok, true);
+  assert.equal(inst.data.installed, true);
+  CarnSiHubAI.handleAppReady('nugget', { slug: 'nugget', title: 'Nugget', actions: [] });
+  const restoredCall = await CarnSiHubAI.call('nugget', 'listNuggets', {});
+  assert.equal(restoredCall.ok, true);
+  assert.deepEqual(restoredCall.data, { ok: 1 });
+  assert.equal(sendCalls, 1);
+
+  // OpenAPI master spec includes install/uninstall routes and APP_NOT_INSTALLED error code
+  const master = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'openapi.json'), 'utf8'));
+  assert.ok(master.paths['/api/v1/hub/apps/{slug}/install']);
+  assert.ok(master.paths['/api/v1/hub/apps/{slug}/uninstall']);
+  assert.ok(master.components.schemas.ApiEnvelope.properties.error.properties.code.enum.includes('APP_NOT_INSTALLED'));
+  assert.ok(master.components.schemas.ApiEnvelope.properties.error.properties.code.enum.includes('FORBIDDEN'));
+
+  CarnSiHubAI.reset();
+  ApiKeys.resetConfig();
+});

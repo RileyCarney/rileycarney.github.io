@@ -76,6 +76,59 @@
     }
   }
 
+  function getStorage() {
+    if (_overrides.storage !== undefined) return _overrides.storage;
+    const targetRoot = _overrides.env || root;
+    if (targetRoot) {
+      const candidates = ['self', 'parent', 'opener'];
+      for (let i = 0; i < candidates.length; i++) {
+        try {
+          const win = candidates[i] === 'self' ? targetRoot : targetRoot[candidates[i]];
+          if (win && (candidates[i] === 'self' || win !== targetRoot) &&
+              win.RCSecureStore && win.RCSecureStore.localStorage &&
+              typeof win.RCSecureStore.localStorage.getItem === 'function') {
+            return win.RCSecureStore.localStorage;
+          }
+        } catch (_e) { /* ignore cross-origin */ }
+      }
+    }
+    try {
+      if (typeof localStorage !== 'undefined' && localStorage) return localStorage;
+    } catch (_e) { /* ignore */ }
+    return null;
+  }
+
+  function isAppInstalled(slug) {
+    const s = String(slug || '').trim().toLowerCase();
+    if (!s) return false;
+    if (typeof _overrides.isInstalled === 'function') {
+      return Boolean(_overrides.isInstalled(s));
+    }
+    const targetRoot = _overrides.env || root;
+    try {
+      if (targetRoot && targetRoot.parent && targetRoot.parent !== targetRoot &&
+          targetRoot.parent.CarnSiHubAI &&
+          typeof targetRoot.parent.CarnSiHubAI.isAppInstalled === 'function') {
+        return Boolean(targetRoot.parent.CarnSiHubAI.isAppInstalled(s));
+      }
+    } catch (_e) { /* ignore cross-origin */ }
+    const ls = getStorage();
+    if (ls && typeof ls.getItem === 'function') {
+      try {
+        const raw = ls.getItem('carnsi_hidden_apps_v1');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.some(function (item) {
+            return typeof item === 'string' && item.trim().toLowerCase() === s;
+          })) {
+            return false;
+          }
+        }
+      } catch (_e) { /* ignore malformed storage */ }
+    }
+    return true;
+  }
+
   function getApiKeysMod() {
     if (_overrides.apiKeys !== undefined) return _overrides.apiKeys;
     if (root && root.CarnSiApiKeys) return root.CarnSiApiKeys;
@@ -227,6 +280,16 @@
     const spec = _actions.get(name);
     if (!_app || !spec) {
       return makeEnvelopeError(name, 'NOT_FOUND', 'Unknown action: ' + name, transport, startMs);
+    }
+
+    if (!isAppInstalled(_app.slug)) {
+      return makeEnvelopeError(
+        name,
+        'APP_NOT_INSTALLED',
+        'App "' + _app.slug + '" is not installed.',
+        transport,
+        startMs
+      );
     }
 
     const safeParams = params && typeof params === 'object' && !Array.isArray(params) ? params : {};
@@ -441,6 +504,7 @@
     listActions,
     getOpenAPIUrl,
     getRegisteredWebMcpTools: function () { return _registeredTools.slice(); },
+    isAppInstalled,
     call,
     openApiKeyUI,
     parseUrlParams

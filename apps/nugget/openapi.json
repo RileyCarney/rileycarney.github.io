@@ -390,6 +390,9 @@
           "ephemeral": {
             "type": "boolean"
           },
+          "installed": {
+            "type": "boolean"
+          },
           "isOpen": {
             "type": "boolean"
           }
@@ -420,7 +423,9 @@
                   "INVALID_PARAMS",
                   "AUTH_REQUIRED",
                   "INVALID_API_KEY",
+                  "FORBIDDEN",
                   "FORBIDDEN_SCOPE",
+                  "APP_NOT_INSTALLED",
                   "VAULT_LOCKED",
                   "CONFIRMATION_REQUIRED",
                   "NOT_FOUND",

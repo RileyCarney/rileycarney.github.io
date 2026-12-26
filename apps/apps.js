@@ -2514,6 +2514,9 @@
       if (state.mountedSlug === slug) {
         unmountApp();
       }
+      if (window.CarnSiHubAI && typeof window.CarnSiHubAI.handleAppClosed === 'function') {
+        window.CarnSiHubAI.handleAppClosed(slug);
+      }
     } else {
       hiddenAppsSet.delete(slug);
     }
@@ -17630,9 +17633,61 @@
               title: a.customTitle || a.title || a.name || a.slug,
               description: a.description || '',
               tags: Array.isArray(a.tags) ? a.tags.slice() : [],
+              installed: !isAppHidden(a.slug),
               isOpen: openAppWindows.has(a.slug)
             };
           });
+        },
+        isAppInstalled: function (slug) {
+          const s = String(slug || '').trim().toLowerCase();
+          if (!s) return false;
+          if (isProtectedSystemApp(s)) return true;
+          const found = (state.apps || []).some(function (a) { return a && a.slug === s; });
+          return found && !isAppHidden(s);
+        },
+        installApp: function (slug) {
+          const s = String(slug || '').trim().toLowerCase();
+          const found = (state.apps || []).find(function (a) { return a && a.slug === s; });
+          if (!found) {
+            const err = new Error('Unknown app: ' + s);
+            err.code = 'NOT_FOUND';
+            throw err;
+          }
+          if (!isAppHidden(s)) {
+            return {
+              slug: s,
+              installed: true,
+              alreadyInstalled: true,
+              kind: isInstalledApp(found) ? 'custom' : 'built-in'
+            };
+          }
+          setAppHidden(s, false);
+          return {
+            slug: s,
+            installed: true,
+            alreadyInstalled: false,
+            kind: 'built-in'
+          };
+        },
+        uninstallApp: async function (slug) {
+          const s = String(slug || '').trim().toLowerCase();
+          if (isProtectedSystemApp(s)) {
+            const err = new Error('System management apps cannot be uninstalled.');
+            err.code = 'FORBIDDEN';
+            throw err;
+          }
+          const found = (state.apps || []).find(function (a) { return a && a.slug === s; });
+          if (!found) {
+            const err = new Error('Unknown app: ' + s);
+            err.code = 'NOT_FOUND';
+            throw err;
+          }
+          if (isInstalledApp(found)) {
+            await uninstallInstalledApp(s);
+            return { slug: s, installed: false, kind: 'custom' };
+          }
+          setAppHidden(s, true);
+          return { slug: s, installed: false, kind: 'built-in' };
         },
         openApp: function (slug) { openAppWindow(slug); },
         focusApp: function (slug) {
