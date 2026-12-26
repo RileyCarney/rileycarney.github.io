@@ -400,8 +400,6 @@
     var storageBadge = el('storage-mode-badge');
     var storageUsageText = el('storage-usage-text');
     var standaloneLink = el('btn-standalone-link');
-    var pillWebMcp = el('pill-webmcp');
-    var pillAi = el('pill-ai');
 
     var draftSelect = el('draft-select');
     var formatSelect = el('format-select');
@@ -446,7 +444,6 @@
     var repoDropzone = el('repo-dropzone');
     var repoDirInput = el('repo-dir-input');
     var repoFilesInput = el('repo-files-input');
-    var repoBtnFsa = el('btn-repo-fsa');
     var repoBtnClear = el('btn-repo-clear');
     var repoResults = el('repo-results');
     var repoKpiGrid = el('repo-kpi-grid');
@@ -716,8 +713,6 @@
     // ============================================================
     function updateCapabilityPills() {
       var caps = WebMcpSim.detectCapabilities({ window: window, document: document, navigator: navigator });
-      pillWebMcp.textContent = caps.label;
-      pillWebMcp.className = 'status-pill ' + (caps.status === 'active' ? 'status-ok' : (caps.status === 'iframe-restricted' ? 'status-warn' : 'status-neutral'));
 
       if (caps.inIframe) {
         standaloneLink.classList.remove('hidden');
@@ -727,21 +722,16 @@
       if (!fsCheck.available) {
         repoPickerNotice.textContent = fsCheck.reason;
         repoPickerNotice.classList.remove('hidden');
-        repoBtnFsa.disabled = true;
       } else {
         repoPickerNotice.classList.add('hidden');
-        repoBtnFsa.disabled = false;
       }
 
       if (BuiltinAi) {
         BuiltinAi.probeStatus(globalThis).then(function (status) {
-          pillAi.textContent = 'Built-in AI: ' + (status.available ? 'Available' : (status.downloadable ? 'Downloadable' : 'Unavailable'));
-          pillAi.className = 'status-pill ' + (status.available ? 'status-ok' : (status.downloadable ? 'status-warn' : 'status-neutral'));
           aiBadge.textContent = status.badgeText;
           aiBadge.className = 'badge ' + (status.available ? 'badge-green' : (status.downloadable ? 'badge-amber' : 'badge-neutral'));
           aiDetail.textContent = status.detail;
         }).catch(function () {
-          pillAi.textContent = 'Built-in AI: Unavailable';
           aiBadge.textContent = 'Unavailable — using rule-based tools';
         });
       }
@@ -1343,31 +1333,7 @@
     });
 
     // Repo Auditor actions
-    repoBtnFsa.addEventListener('click', function () {
-      var check = RepoScanner.canUseDirectoryPicker({ window: window });
-      if (!check.available) {
-        showAlert(check.reason, 'error');
-        return;
-      }
-      window.showDirectoryPicker({ mode: 'read' }).then(function (handle) {
-        return RepoScanner.scanFromDirectoryHandle(handle);
-      }).then(function (audit) {
-        renderRepoAudit(audit);
-        showAlert('Scanned "' + audit.rootName + '" (' + audit.scannedFiles + ' files).', 'success');
-      }).catch(function (err) {
-        if (err && err.name === 'AbortError') return;
-        if (err && err.name === 'SecurityError') {
-          repoPickerNotice.textContent = 'Directory picker blocked by browser security policy. Use the folder fallback button or drag-and-drop.';
-          repoPickerNotice.classList.remove('hidden');
-          repoBtnFsa.disabled = true;
-          return;
-        }
-        showAlert('Folder scan could not complete. Try the folder fallback picker.', 'error');
-      });
-    });
-
     el('btn-repo-webkit').addEventListener('click', function () { repoDirInput.click(); });
-    el('btn-repo-files').addEventListener('click', function () { repoFilesInput.click(); });
 
     function handleFileSelection(fileList) {
       if (!fileList || fileList.length === 0) return;

@@ -456,27 +456,6 @@
     head.appendChild(closeBtn);
     drawer.appendChild(head);
 
-    // Discovery links
-    const linksCard = el('div', 'csai-card');
-    linksCard.appendChild(el('div', 'csai-section-label', 'Machine-Readable Specs'));
-    const linksRow = el('div', 'csai-btn-row');
-    const llmsLink = document.createElement('a');
-    llmsLink.href = 'llms.txt';
-    llmsLink.target = '_blank';
-    llmsLink.rel = 'noopener noreferrer';
-    llmsLink.className = 'csai-btn csai-btn-sm';
-    llmsLink.textContent = 'llms.txt';
-    const openApiLink = document.createElement('a');
-    openApiLink.href = 'openapi.json';
-    openApiLink.target = '_blank';
-    openApiLink.rel = 'noopener noreferrer';
-    openApiLink.className = 'csai-btn csai-btn-sm';
-    openApiLink.textContent = 'openapi.json';
-    linksRow.appendChild(llmsLink);
-    linksRow.appendChild(openApiLink);
-    linksCard.appendChild(linksRow);
-    drawer.appendChild(linksCard);
-
     // Registered actions summary
     const actCard = el('div', 'csai-card');
     actCard.appendChild(el('div', 'csai-section-label', 'Registered Actions (' + actions.length + ')'));
@@ -519,15 +498,33 @@
     _drawerEl = backdrop;
   }
 
+  function createSettingsIcon() {
+    const svgNS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(svgNS, 'svg');
+    svg.setAttribute('viewBox', '0 0 16 16');
+    svg.setAttribute('width', '16');
+    svg.setAttribute('height', '16');
+    svg.setAttribute('shape-rendering', 'crispEdges');
+    svg.setAttribute('aria-hidden', 'true');
+    const path = document.createElementNS(svgNS, 'path');
+    path.setAttribute('fill', 'currentColor');
+    path.setAttribute('fill-rule', 'evenodd');
+    path.setAttribute('d', 'M6 1 H10 V3 H13 V6 H15 V10 H13 V13 H10 V15 H6 V13 H3 V10 H1 V6 H3 V3 H6 Z M6 6 V10 H10 V6 Z');
+    svg.appendChild(path);
+    return svg;
+  }
+
   function mountFloatingTrigger(opts) {
     if (typeof document === 'undefined' || !document.body) return null;
     if (_triggerEl && _triggerEl.parentNode) {
       _triggerEl.parentNode.removeChild(_triggerEl);
     }
     const options = opts && typeof opts === 'object' ? opts : {};
-    const btn = el('button', 'csai-fab', 'AI / API');
+    const btn = el('button', 'csai-fab');
     btn.type = 'button';
-    btn.setAttribute('aria-label', 'Open AI & API key interface');
+    btn.setAttribute('aria-label', 'Open AI & API settings');
+    btn.title = 'AI & API Settings';
+    btn.appendChild(createSettingsIcon());
     btn.addEventListener('click', function () {
       if (_drawerOpen) {
         closeDrawer();

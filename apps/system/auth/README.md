@@ -14,7 +14,7 @@ This directory implements the APPS.EXE startup POST sequence, scrollable profile
 - `protected-apps.js` — Single registry of protected personal-data apps, managed `localStorage` keys, and managed IndexedDB databases.
 - `inventory.js` — Dev-only Node CLI audit verifying every app using `localStorage` or `indexedDB` is classified in `protected-apps.js`.
 - `profiles.js` — Profile registry (`carnsi_profiles_v1`), validation, persisted exponential backoff, password re-wrapping, deletion, and `.profile` export/import bundles.
-- `session.js` — In-memory session holding ML-KEM-768 keys and `pwBind` inside a private closure, zeroed on lock, logout, idle timeout (default 15 min), or `pagehide`.
+- `session.js` — In-memory session holding ML-KEM-768 keys and `pwBind` inside a private closure, zeroed on lock, logout, idle timeout (off by default; configurable in Settings), or `pagehide`.
 - `secure-storage.js` — `localStorage` cache/write-through and IndexedDB wrapper namespaced under `u:<userId>:`. Guest mode keeps managed keys strictly in memory.
 - `storage-bridge.js` — Same-origin iframe bridge delegating child-app storage calls to `window.parent.RCSecureStore`.
 - `boot.js`, `login-ui.js`, `login.css` — BIOS-style startup splash with crypto self-test, scrollable profile tiles (blank "+" tile when empty), protected-app login modal, and one-time legacy data migration prompt.

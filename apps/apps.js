@@ -29,7 +29,7 @@
     'website-design': 'Website Design',
     'general-design': 'General Design',
     'icon-design': 'Icon Design',
-    'local-media-studio': 'Local Media Studio',
+    'local-media-studio': 'Media Studio',
     'local-sql-bench': 'Local SQL Bench',
     'nugget': 'Nugget',
     'paint': 'Paint',
@@ -215,6 +215,7 @@
     contextAppSep: document.getElementById('context-app-sep'),
     contextSortWrap: document.getElementById('context-sort-wrap'),
     contextSubmenuSort: document.getElementById('context-submenu-sort'),
+    contextActionChangeBg: document.getElementById('context-action-change-bg'),
     filterCount: document.getElementById('filter-count'),
     rescanBtn: document.getElementById('btn-rescan'),
     appsGrid: document.getElementById('apps-grid'),
@@ -264,7 +265,8 @@
     mobileAppsGrid: document.getElementById('mobile-apps-grid'),
     mobileClock: document.getElementById('mobile-clock'),
     mobileSettingsBtn: document.getElementById('mobile-settings-btn'),
-    mobileSettingsMenu: document.getElementById('mobile-settings-menu')
+    mobileSettingsMenu: document.getElementById('mobile-settings-menu'),
+    appsLoadingOverlay: document.getElementById('apps-loading-overlay')
   };
 
   /* --------------------------------------------------------------------------
@@ -912,16 +914,14 @@
       clearTimeout(appsLoadingHideTimer);
       appsLoadingHideTimer = null;
     }
-    if (isMobileViewport()) {
-      document.body.classList.remove('is-apps-loading');
-      return;
-    }
     if (isLoading) {
+      if (dom.appsLoadingOverlay) dom.appsLoadingOverlay.hidden = false;
       document.body.classList.add('is-apps-loading');
       return;
     }
     appsLoadingHideTimer = window.setTimeout(function () {
       appsLoadingHideTimer = null;
+      if (dom.appsLoadingOverlay) dom.appsLoadingOverlay.hidden = true;
       document.body.classList.remove('is-apps-loading');
     }, APPS_LOADING_EXTRA_MS);
   }
@@ -1743,9 +1743,9 @@
 
   function getShowAchievementAnimation() {
     try {
-      return localStorage.getItem(ACH_ANIM_PREF_KEY) !== '0';
+      return localStorage.getItem(ACH_ANIM_PREF_KEY) === '1';
     } catch (_err) {
-      return true;
+      return false;
     }
   }
 
@@ -2767,7 +2767,8 @@
 
   function loadPendingPreviewsIfReady() {
     if (!isMainWindowReadyForPreviews()) return;
-    cardRegistry.forEach(function (entry) {
+    cardRegistry.forEach(function (entry, slug) {
+      if (isAppHidden(slug)) return;
       if (entry.pendingUrl && entry.pendingApp && entry.url !== entry.pendingUrl) {
         armPreviewLoad(entry, entry.pendingApp);
       }
@@ -2803,8 +2804,11 @@
       if (entry.placeholder) {
         entry.placeholder.textContent = 'Capturing preview...';
       }
-      if (entry.iframe && entry.iframe.hasAttribute('src')) {
-        entry.iframe.removeAttribute('src');
+      if (entry.iframe) {
+        entry.iframe.removeAttribute('srcdoc');
+        if (entry.iframe.hasAttribute('src')) {
+          entry.iframe.removeAttribute('src');
+        }
       }
     });
   }
@@ -2997,7 +3001,7 @@
 
     renderSortMenu();
 
-    const activeSlugs = new Set(state.apps.map(function (a) { return a.slug; }));
+    const activeSlugs = new Set(unhiddenApps.map(function (a) { return a.slug; }));
     Array.from(cardRegistry.keys()).forEach(function (slug) {
       if (!activeSlugs.has(slug)) {
         const old = cardRegistry.get(slug);
@@ -3007,12 +3011,16 @@
         if (old.safetyTimer !== null) clearTimeout(old.safetyTimer);
         if (old.settleTimer !== null) clearTimeout(old.settleTimer);
         revokeSessionHolder(old.sessionHolder);
+        if (old.iframe) {
+          old.iframe.removeAttribute('srcdoc');
+          old.iframe.removeAttribute('src');
+        }
         old.card.remove();
         cardRegistry.delete(slug);
       }
     });
 
-    state.apps.forEach(function (app) {
+    unhiddenApps.forEach(function (app) {
       let entry = cardRegistry.get(app.slug);
       if (!entry) {
         entry = createAppCard(app);
@@ -17773,6 +17781,7 @@
           if (dom.contextAppSep) dom.contextAppSep.hidden = true;
           if (dom.contextSortWrap) dom.contextSortWrap.hidden = true;
           if (dom.contextSubmenuSort) dom.contextSubmenuSort.hidden = true;
+          if (dom.contextActionChangeBg) dom.contextActionChangeBg.hidden = true;
           const sortTrigger = dom.contextSortWrap ? dom.contextSortWrap.querySelector('.menu-submenu-trigger') : null;
           if (sortTrigger) sortTrigger.setAttribute('aria-expanded', 'false');
         } else if (onTaskbar) {
@@ -17800,6 +17809,7 @@
           if (dom.contextAppSep) dom.contextAppSep.hidden = true;
           if (dom.contextSortWrap) dom.contextSortWrap.hidden = true;
           if (dom.contextSubmenuSort) dom.contextSubmenuSort.hidden = true;
+          if (dom.contextActionChangeBg) dom.contextActionChangeBg.hidden = true;
           const sortTrigger = dom.contextSortWrap ? dom.contextSortWrap.querySelector('.menu-submenu-trigger') : null;
           if (sortTrigger) sortTrigger.setAttribute('aria-expanded', 'false');
         } else {
@@ -17807,6 +17817,7 @@
           if (dom.contextActionTidy) dom.contextActionTidy.hidden = true;
           if (dom.contextActionCloseAll) dom.contextActionCloseAll.hidden = true;
           if (dom.contextSortWrap) dom.contextSortWrap.hidden = false;
+          if (dom.contextActionChangeBg) dom.contextActionChangeBg.hidden = false;
           const appEl = e.target && e.target.closest
             ? e.target.closest('[data-app-slug], .app-card[data-slug]')
             : null;
@@ -17952,6 +17963,16 @@
           return;
         }
 
+        const changeBgBtn = e.target.closest('#context-action-change-bg');
+        if (changeBgBtn) {
+          e.stopPropagation();
+          closeAllMenus();
+          if (window.RCBgController && typeof window.RCBgController.openModal === 'function') {
+            window.RCBgController.openModal();
+          }
+          return;
+        }
+
         const keyBtn = e.target.closest('[data-context-sort-key]');
         if (!keyBtn) return;
         e.stopPropagation();
@@ -18036,10 +18057,62 @@
     const settingsTitlebar = document.getElementById('settings-titlebar');
     const closeSettingsBtn = document.getElementById('close-settings-btn');
     const settingsChpwBtn = document.getElementById('settings-change-password-btn');
+    const settingsAutolockToggle = document.getElementById('settings-autolock-toggle');
+    const settingsAutolockMinutes = document.getElementById('settings-autolock-minutes');
     const settingsMascotToggle = document.getElementById('settings-mascot-toggle');
     const settingsMemoryToggle = document.getElementById('settings-memory-toggle');
     const settingsAchAnimToggle = document.getElementById('settings-ach-anim-toggle');
+    const AUTOLOCK_PREF_KEY = 'carnsi_apps_autolock_v1';
+    const AUTOLOCK_DEFAULT_INPUT_MINUTES = 15;
     let lastActiveMascotMode = 'occasional';
+
+    function clampAutolockMinutes(raw) {
+      const n = Math.floor(Number(raw));
+      if (!Number.isFinite(n) || n < 1) return AUTOLOCK_DEFAULT_INPUT_MINUTES;
+      return Math.min(1440, n);
+    }
+
+    function readAutolockPref() {
+      try {
+        const raw = localStorage.getItem(AUTOLOCK_PREF_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            return {
+              enabled: parsed.enabled === true,
+              minutes: clampAutolockMinutes(parsed.minutes)
+            };
+          }
+        }
+      } catch (_err) { /* ignore */ }
+      return { enabled: false, minutes: AUTOLOCK_DEFAULT_INPUT_MINUTES };
+    }
+
+    function applyAutolockPref() {
+      const pref = readAutolockPref();
+      if (window.RCSession && typeof window.RCSession.setIdleMinutes === 'function') {
+        window.RCSession.setIdleMinutes(pref.enabled ? pref.minutes : 0);
+      }
+      if (settingsAutolockToggle) settingsAutolockToggle.checked = pref.enabled;
+      if (settingsAutolockMinutes) {
+        settingsAutolockMinutes.value = String(pref.minutes);
+        settingsAutolockMinutes.disabled = !pref.enabled;
+      }
+    }
+
+    function saveAutolockPref(enabled, minutes) {
+      const clamped = clampAutolockMinutes(minutes);
+      try {
+        localStorage.setItem(AUTOLOCK_PREF_KEY, JSON.stringify({ enabled: Boolean(enabled), minutes: clamped }));
+      } catch (_err) { /* ignore */ }
+      if (settingsAutolockMinutes) {
+        settingsAutolockMinutes.value = String(clamped);
+        settingsAutolockMinutes.disabled = !enabled;
+      }
+      if (window.RCSession && typeof window.RCSession.setIdleMinutes === 'function') {
+        window.RCSession.setIdleMinutes(enabled ? clamped : 0);
+      }
+    }
 
     function syncSettingsMascotUI() {
       const dir = window.RCRiDirector;
@@ -18055,6 +18128,7 @@
       if (settingsAchAnimToggle) {
         settingsAchAnimToggle.checked = getShowAchievementAnimation();
       }
+      applyAutolockPref();
     }
 
     function openSettingsModal() {
@@ -18108,6 +18182,19 @@
         setShowAchievementAnimation(settingsAchAnimToggle.checked);
       });
     }
+    if (settingsAutolockToggle) {
+      settingsAutolockToggle.addEventListener('change', function () {
+        const mins = settingsAutolockMinutes ? settingsAutolockMinutes.value : AUTOLOCK_DEFAULT_INPUT_MINUTES;
+        saveAutolockPref(settingsAutolockToggle.checked, mins);
+      });
+    }
+    if (settingsAutolockMinutes) {
+      settingsAutolockMinutes.addEventListener('change', function () {
+        const enabled = settingsAutolockToggle ? settingsAutolockToggle.checked : false;
+        saveAutolockPref(enabled, settingsAutolockMinutes.value);
+      });
+    }
+    applyAutolockPref();
     window.addEventListener('carnsi:ri-mode-changed', function () {
       syncSettingsMascotUI();
     });
@@ -18235,6 +18322,7 @@
       syncOpenShellUsers();
       clearProfileStateMaps();
       if (detail && detail.authenticated) {
+        applyAutolockPref();
         loadCustomStyles();
         loadSavedPalette();
         loadSavedMobilePalette();
@@ -18252,6 +18340,13 @@
         if (activeAppManagerCtrl) activeAppManagerCtrl.refresh();
         if (activeMarketplaceCtrl) activeMarketplaceCtrl.refresh();
       } else {
+        if (detail && detail.reason === 'idle') {
+          closeAllMenus();
+          closeSettingsModal();
+          if (window.RCLoginUI && !document.body.classList.contains('rc-auth-screen-open')) {
+            window.RCLoginUI.showStartupLogin();
+          }
+        }
         state.apps = (state.apps || []).filter(function (a) { return a.source !== 'INSTALLED'; });
         if (window.AppLoader && typeof window.AppLoader.revokeAllIconUrls === 'function') {
           window.AppLoader.revokeAllIconUrls();

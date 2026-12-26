@@ -664,3 +664,75 @@ test('CarnSiHubAI blocks uninstalled apps and exposes installApp/uninstallApp wi
   CarnSiHubAI.reset();
   ApiKeys.resetConfig();
 });
+
+test('CarnSiApiKeysUI mounts a top-right settings icon button instead of AI / API text', () => {
+  const CarnSiApiKeysUI = require('../system/ai/api-keys-ui.js');
+
+  function makeNode(tag, ns) {
+    const attrs = {};
+    const node = {
+      tagName: tag.toUpperCase(),
+      namespaceURI: ns || null,
+      className: '',
+      textContent: '',
+      title: '',
+      type: '',
+      children: [],
+      parentNode: null,
+      setAttribute(k, v) { attrs[k] = String(v); },
+      getAttribute(k) { return Object.prototype.hasOwnProperty.call(attrs, k) ? attrs[k] : null; },
+      appendChild(child) {
+        child.parentNode = node;
+        node.children.push(child);
+        return child;
+      },
+      removeChild(child) {
+        const idx = node.children.indexOf(child);
+        if (idx !== -1) node.children.splice(idx, 1);
+        child.parentNode = null;
+        return child;
+      },
+      addEventListener() {}
+    };
+    return node;
+  }
+
+  const prevDocument = global.document;
+  const body = makeNode('body');
+  global.document = {
+    body,
+    createElement(tag) { return makeNode(tag); },
+    createElementNS(ns, tag) { return makeNode(tag, ns); }
+  };
+
+  try {
+    const btn = CarnSiApiKeysUI.mountFloatingTrigger({ slug: 'nugget', title: 'Nugget' });
+    assert.ok(btn);
+    assert.equal(btn.className, 'csai-fab');
+    assert.equal(btn.textContent, '');
+    assert.equal(btn.textContent.includes('AI / API'), false);
+    assert.equal(btn.getAttribute('aria-label'), 'Open AI & API settings');
+    assert.equal(btn.title, 'AI & API Settings');
+    assert.equal(btn.parentNode, body);
+
+    const svg = btn.children[0];
+    assert.ok(svg);
+    assert.equal(svg.tagName, 'SVG');
+    assert.equal(svg.namespaceURI, 'http://www.w3.org/2000/svg');
+    const pathNode = svg.children[0];
+    assert.ok(pathNode);
+    assert.equal(pathNode.tagName, 'PATH');
+    assert.equal(pathNode.getAttribute('fill-rule'), 'evenodd');
+  } finally {
+    if (prevDocument === undefined) delete global.document;
+    else global.document = prevDocument;
+  }
+
+  const css = fs.readFileSync(path.join(REPO_ROOT, 'apps/system/ai/ai-ui.css'), 'utf8');
+  const fabMatch = css.match(/\.csai-fab\s*\{([^}]*)\}/);
+  assert.ok(fabMatch, 'Missing .csai-fab rule in ai-ui.css');
+  const fabBody = fabMatch[1];
+  assert.match(fabBody, /\btop:\s*12px;/);
+  assert.match(fabBody, /\bright:\s*12px;/);
+  assert.doesNotMatch(fabBody, /\bbottom:/);
+});

@@ -21,7 +21,7 @@
 })(typeof window !== 'undefined' ? window : globalThis, function (RCVaultCore, RCProfiles, root) {
   'use strict';
 
-  const DEFAULT_IDLE_MINUTES = 15;
+  const DEFAULT_IDLE_MINUTES = 0;
   const SESSION_STORAGE_KEY = 'carnsi_session_v1';
   const SESSION_CHANNEL_NAME = 'carnsi_auth_session_v1';
   const SESSION_CACHE_DB = 'carnsi_session_cache_v1';
@@ -522,6 +522,9 @@
     const n = Number(minutes);
     _idleMinutes = (Number.isFinite(n) && n >= 0) ? n : DEFAULT_IDLE_MINUTES;
     resetIdleTimer();
+    if (isAuthenticated()) {
+      saveSessionCache();
+    }
   }
 
   function getIdleMinutes() {
