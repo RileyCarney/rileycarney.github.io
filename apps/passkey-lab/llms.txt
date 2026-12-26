@@ -1,0 +1,34 @@
+# apps/passkey-lab/ — Passkey, WebAuthn & Identity Debugger
+
+> 100% client-side, strictly ephemeral debugger for WebAuthn Level 3 / Passkeys, JWT / JWK, and SAML / OIDC, hosted at `https://carn.si/apps/passkey-lab/`.
+
+## Overview
+
+A zero-upload, zero-storage security workbench for IAM, IT, and full-stack engineers. Run live synthetic passkey ceremonies on the current origin, inspect CBOR `attestationObject` and `authenticatorData` byte-by-byte, verify JWT signatures locally via Web Crypto (with `alg: "none"` and key-confusion linting), and safely decode SAML XML / HTTP-Redirect DEFLATE payloads — without pasting tokens into third-party websites.
+
+## Privacy & Storage Guarantee
+
+- Zero `connect-src` network calls (`connect-src 'none'`).
+- Strictly ephemeral: zero persistent browser storage or databases.
+- One-click **Wipe Session** button and optional auto-clear on tab hide.
+- `autocomplete="off" spellcheck="false"` on all token/key inputs.
+
+## Key Features
+
+- **Live Passkey Ceremony Lab:** `PublicKeyCredential.getClientCapabilities()` probe, WebAuthn L3 JSON option builder, synthetic `create()`/`get()` ceremonies (in-memory only), and standalone `<a target="_top">` fallback when embedded inside a sandboxed iframe.
+- **WebAuthn Inspector:** Byte-level `authenticatorData` bitfield grid (`UP`, `UV`, `BE`, `BS`, `AT`, `ED`), AAGUID, Sign Count, RP ID Hash verification, COSE-to-JWK converter, attestation metadata inspection, and Web Crypto assertion verification (`DER -> P1363` for ECDSA).
+- **JWT / JWK Verifier:** Safe color-coded token breakdown, explicit algorithm pinning, Web Crypto verification for RS256/RS384/RS512, PS256/PS384/PS512, ES256/ES384/ES512, and Ed25519/EdDSA, plus security linting (`alg: "none"`, key confusion, `jku`/`x5u`, `exp`/`nbf` skew).
+- **SAML / OIDC Decoder:** Accepts raw XML, Base64 `SAMLResponse`, or HTTP-Redirect raw DEFLATE (capped at 1 MB decompressed via incremental reader), rejects DTD/XXE entities, inspects Issuer/NameID/Conditions/Audience/AuthnContext/Attributes, and flags SHA-1 signature algorithms.
+
+## Files
+
+- `index.html` — App layout with strict CSP and 4-tab workbench.
+- `style.css` — Swiss International Grid styling matching `apps/har-analyzer/`.
+- `base64-util.js` — Strict Base64, Base64URL, UTF-8, hex dump, and Web Crypto helpers.
+- `cbor-der.js` — Bounds-checked CBOR decoder/encoder (duplicate-key rejection) and ASN.1 DER / X.509 helpers.
+- `webauthn-decode.js` — `authenticatorData`, COSE key, attestation, clientDataJSON, L3 JSON helpers, and assertion verifier.
+- `webauthn-live.js` — Environment check, capability probe, and live ceremony runner (in-memory only).
+- `jwt-crypto.js` — JWT/JWS/JWK parser, security linter, and Web Crypto verifier.
+- `saml-parse.js` — Safe SAML XML & DEFLATE decoder with XXE/bomb protection.
+- `app.js` — Tab controller, safe DOM renderer (`textContent` only), sample loaders, and Wipe Session.
+- `test/` — `node:test` suites and fixtures.
