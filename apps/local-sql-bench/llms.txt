@@ -1,0 +1,34 @@
+# apps/local-sql-bench/ — Local SQL Data Workbench
+
+> 100% client-side zero-upload local SQL analytics and data profiling workbench, hosted at `https://carn.si/apps/local-sql-bench/`.
+
+## Overview
+
+A browser-based SQL workbench for inspecting CSV, TSV, JSON, JSONL, and gzip-compressed `.gz` datasets locally with zero server uploads. Powered by a self-contained zero-dependency pure-JS relational SQL engine running inside a Dedicated Worker with OPFS scratch storage and automatic in-memory fallback.
+
+## Key Features
+
+- Streaming RFC 4180 CSV/TSV parser (BOM, CRLF/LF, chunk-boundary quote safe) and JSONL nested object flattener with `DecompressionStream('gzip')`.
+- Pure-JS relational SQL engine supporting `WITH` CTEs, `SELECT DISTINCT`, `INNER`/`LEFT JOIN`, `WHERE`, `GROUP BY`, `HAVING`, `ORDER BY`, `LIMIT/OFFSET`, aggregates (`COUNT`, `SUM`, `AVG`, `MIN`, `MAX`), `LIKE`, `IN`, `BETWEEN`, `IS NULL`, `CASE`, aliases, and parameterized inserts.
+- Engine adapter (`engine-adapter.js`) designed for future single-threaded WASM engine swap-in (`'wasm-unsafe-eval'` CSP ready).
+- Column profiler (null %, cardinality, min/max, mean/median/stddev, top-5 values, histograms).
+- Zero-dependency Canvas/SVG chart renderer (bar, line, scatter, histogram) with PNG/SVG export and accessible HTML data table.
+- Optional Chrome Built-in AI (`LanguageModel`) schema-only NL→SQL draft bar (never sends table rows).
+- Formula-injection-safe CSV/TSV export plus JSON, JSONL, Markdown, and SQL INSERT exporters.
+- Snippet persistence via `window.RCSecureStore` (`rc_sql_bench_v1`), falling back to in-memory storage in guest mode; OPFS scratch wiped on sign-out/lock.
+
+## Files
+
+- `index.html` — Workbench UI and strict CSP meta tag.
+- `style.css` — Risograph 2-color Swiss International Grid theme.
+- `app.js` — Safe DOM UI orchestration, virtualized grid, snippets, and keyboard shortcuts.
+- `sql-engine.js` — Zero-dependency pure-JS relational SQL engine.
+- `engine-adapter.js` — Abstract SQL engine adapter (Worker + inline fallback, WASM swap-in ready).
+- `sql-worker.js` — Dedicated Worker hosting SQL engine and OPFS scratch sync handle.
+- `opfs-store.js` — OPFS scratch directory lifecycle and logout/lock cleanup hooks.
+- `stream-ingest.js` — Streaming CSV/TSV/JSON/JSONL/gzip parser and type inference.
+- `profiler.js` — Column profiler and histogram builder.
+- `chart-canvas.js` — Canvas 2D and escaped SVG chart renderer.
+- `nl-sql-adapter.js` — Schema-only Built-in AI prompt builder, templates, and autocomplete.
+- `exporters.js` — CSV/TSV (formula-injection safe), JSON, JSONL, Markdown, and SQL INSERT exporters.
+- `test/` — `node:test` fixtures and verification suite.
