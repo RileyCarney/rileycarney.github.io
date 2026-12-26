@@ -452,7 +452,7 @@ test('Inventory audit passes: every app using persistent storage is classified',
   assert.equal(RCProtectedApps.isProtectedApp('calendar'), true);
   assert.equal(RCProtectedApps.isProtectedApp('rc-typing'), true);
   assert.equal(RCProtectedApps.isProtectedApp('rc-travel'), true);
-  assert.equal(RCProtectedApps.isProtectedApp('app-manager'), true);
+  assert.equal(RCProtectedApps.isProtectedApp('manager'), true);
   assert.equal(RCProtectedApps.isProtectedApp('har-analyzer'), false);
 });
 

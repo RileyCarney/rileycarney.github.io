@@ -58,7 +58,7 @@
     'statistics',
     'activity-monitor',
     'linux-shell',
-    'app-manager',
+    'manager',
     'marketplace',
     'messaging',
     'system',

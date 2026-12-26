@@ -1077,7 +1077,7 @@
           }
         } else if (requestedSlug === 'activity-monitor') {
           openActivityMonitorWindow();
-        } else if (requestedSlug === 'app-manager') {
+        } else if (requestedSlug === 'manager') {
           openAppManagerWindow();
         } else if (requestedSlug === 'marketplace') {
           openMarketplaceWindow();
@@ -1246,7 +1246,7 @@
     statistics: 'Statistics',
     'activity-monitor': 'Activity Monitor',
     'linux-shell': 'Shell',
-    'app-manager': 'Manager',
+    'manager': 'Manager',
     'marketplace': 'Marketplace'
   };
   const appStats = Object.create(null);
@@ -2386,11 +2386,10 @@
   const hiddenAppsSet = new Set();
   let hasSavedHiddenApps = false;
 
-  const PROTECTED_SYSTEM_SLUGS = new Set(['shell', 'manager', 'app-manager', 'marketplace', 'statistics', 'files', 'mobile']);
+  const PROTECTED_SYSTEM_SLUGS = new Set(['shell', 'manager', 'marketplace', 'statistics', 'files', 'mobile']);
   const DEFAULT_UNHIDDEN_APP_SLUGS = new Set([
     'apps',
     'manager',
-    'app-manager',
     'marketplace',
     'shell',
     'statistics',
@@ -2434,7 +2433,7 @@
       openFilesWindow(dom.desktopIconFiles);
       return true;
     }
-    if (key === 'manager' || key === 'app-manager') {
+    if (key === 'manager') {
       openAppManagerWindow(dom.desktopIconAppManager);
       return true;
     }
@@ -3302,7 +3301,6 @@
         svg.appendChild(createSvgEl('rect', { x: 6, y: 11, width: 4, height: 1, fill: 'var(--d-accent)' }));
         break;
       case 'manager':
-      case 'app-manager':
         svg.appendChild(createSvgEl('rect', { x: 0, y: 1, width: 16, height: 14, fill: 'var(--d-text)' }));
         svg.appendChild(createSvgEl('rect', { x: 1, y: 2, width: 14, height: 2, fill: 'var(--d-accent)' }));
         svg.appendChild(createSvgEl('rect', { x: 13, y: 2, width: 1, height: 1, fill: 'var(--d-surface)' }));
@@ -3914,7 +3912,7 @@
 
     const amIconBox = document.createElement('span');
     amIconBox.className = 'mobile-app-icon';
-    amIconBox.appendChild(createAppIconSvg('app-manager', 28));
+    amIconBox.appendChild(createAppIconSvg('manager', 28));
 
     const amLabel = document.createElement('span');
     amLabel.className = 'mobile-app-label';
@@ -9715,7 +9713,7 @@
       case 'uninstall':
       case 'remove':
       case 'rm': {
-        if (isAppAuthRequired('app-manager')) {
+        if (isAppAuthRequired('manager')) {
           return { ok: false, lines: ['app uninstall: Sign in required to uninstall applications.'] };
         }
         const query = listArgs.join(' ').trim();
@@ -10170,7 +10168,7 @@
       amSimTile.setAttribute('aria-label', 'Open Manager');
       const amSimIconBox = document.createElement('span');
       amSimIconBox.className = 'mobile-app-icon';
-      amSimIconBox.appendChild(createAppIconSvg('app-manager', 28));
+      amSimIconBox.appendChild(createAppIconSvg('manager', 28));
       const amSimLabel = document.createElement('span');
       amSimLabel.className = 'mobile-app-label';
       amSimLabel.textContent = 'Manager';
@@ -12561,13 +12559,13 @@
   }
 
   function openMobileAppManagerOverlay() {
-    if (isAppAuthRequired('app-manager')) {
-      promptAuthThen('app-manager', 'App Manager', function () {
+    if (isAppAuthRequired('manager')) {
+      promptAuthThen('manager', 'Manager', function () {
         openMobileAppManagerOverlay();
       });
       return;
     }
-    recordAppUse('app-manager');
+    recordAppUse('manager');
     const screen = document.getElementById('mobile-app-screen');
     if (!screen) return;
 
@@ -12576,17 +12574,17 @@
       mobileAppManagerOverlayEl.id = 'mobile-app-manager-overlay';
       mobileAppManagerOverlayEl.className = 'mobile-stats-overlay';
       mobileAppManagerOverlayEl.setAttribute('role', 'dialog');
-      mobileAppManagerOverlayEl.setAttribute('aria-label', 'App Manager');
+      mobileAppManagerOverlayEl.setAttribute('aria-label', 'Manager');
 
       const header = document.createElement('header');
       header.className = 'mobile-status-bar mobile-stats-header';
 
       const left = document.createElement('div');
       left.className = 'mobile-status-left';
-      left.appendChild(createAppIconSvg('app-manager', 14));
+      left.appendChild(createAppIconSvg('manager', 14));
       const title = document.createElement('span');
       title.className = 'mobile-status-title';
-      title.textContent = 'App Manager';
+      title.textContent = 'Manager';
       left.appendChild(title);
 
       const backBtn = document.createElement('button');
@@ -12614,7 +12612,7 @@
       if (!viewCtrl) {
         const msg = document.createElement('div');
         msg.className = 'apps-empty mono';
-        msg.textContent = 'App Manager UI module failed to load.';
+        msg.textContent = 'Manager UI module failed to load.';
         body.appendChild(msg);
       } else {
         mobileAppManagerViewCtrl = viewCtrl;
@@ -12630,20 +12628,20 @@
   }
 
   function openAppManagerWindow(pushUpFrom) {
-    promptAuthThen('app-manager', 'App Manager', function () {
+    promptAuthThen('manager', 'Manager', function () {
       if (isMobileViewport()) {
         openMobileAppManagerOverlay();
         return;
       }
-      recordAppUse('app-manager');
+      recordAppUse('manager');
       let viewCtrl = null;
 
       openDesktopWindow(
         {
-          slug: 'app-manager',
-          title: 'App Manager'
+          slug: 'manager',
+          title: 'Manager'
         },
-        'app-manager',
+        'manager',
         {
           width: 780,
           height: 560,
@@ -12672,7 +12670,7 @@
             if (!viewCtrl) {
               const msg = document.createElement('div');
               msg.className = 'apps-empty mono';
-              msg.textContent = 'App Manager UI module failed to load.';
+              msg.textContent = 'Manager UI module failed to load.';
               body.appendChild(msg);
               return;
             }

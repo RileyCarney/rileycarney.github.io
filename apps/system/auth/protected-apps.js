@@ -24,7 +24,7 @@
     'calendar',
     'rc-typing',
     'rc-travel',
-    'app-manager',
+    'manager',
     'marketplace',
     'browser',
     'amazon-returns',
