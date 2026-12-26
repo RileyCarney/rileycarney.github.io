@@ -17,7 +17,7 @@
   const DEFAULT_SANDBOX_CSP =
     "default-src blob: data:; script-src blob: data: 'unsafe-inline'; style-src blob: data: 'unsafe-inline'; img-src blob: data:; connect-src blob: data:; font-src blob: data:; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none';";
 
-  const SANDBOX_ATTR = 'allow-scripts allow-forms allow-modals allow-popups';
+  const SANDBOX_ATTR = 'allow-scripts allow-forms allow-modals';
 
   const iconUrlCache = new Map();
 

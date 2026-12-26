@@ -22,7 +22,6 @@
   ]);
 
   var LINES = Object.freeze({
-    greet: "Hi! I'm Memory. I keep track of things so you don't have to.",
     idle: [
       'Ready to check in on your data?'
     ],
@@ -37,22 +36,6 @@
     { intent: 'usage', label: 'App usage', sources: ['usage'] },
     { intent: 'nuggets', label: 'Nuggets', sources: ['nuggets'] }
   ]);
-
-  function getStore() {
-    return (root.RCSecureStore && root.RCSecureStore.localStorage) || null;
-  }
-
-  function hasMet() {
-    var st = getStore();
-    if (!st || typeof st.getItem !== 'function') return false;
-    try { return st.getItem('rc_memory_met') === '1'; } catch (_e) { return false; }
-  }
-
-  function markMet() {
-    var st = getStore();
-    if (!st || typeof st.setItem !== 'function') return;
-    try { st.setItem('rc_memory_met', '1'); } catch (_e) {}
-  }
 
   function notify(state) {
     if (typeof onStateChange === 'function') {
@@ -222,12 +205,6 @@
   }
 
   function renderMenu(rootEl) {
-    var met = hasMet();
-    if (!met) {
-      markMet();
-      rootEl.appendChild(makeEl('p', 'ri-memory-text', LINES.greet));
-    }
-
     var grid = makeEl('div', 'ri-memory-grid');
     QUICK_BUTTONS.forEach(function (b) {
       grid.appendChild(makeBtn(b.label, 'ri-memory-btn', function () {

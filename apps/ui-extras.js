@@ -62,10 +62,11 @@
     var a = e.target && e.target.closest && e.target.closest('a.menu-action');
     if (!a) return;
     var label = a.textContent.trim();
-    if (label !== 'Logout' && !(label === 'Exit' && a.closest('#taskbar-shell-menu'))) return;
+    if (label !== 'Logout' && !(label === 'Exit' && (a.closest('#taskbar-shell-menu') || a.closest('#mobile-settings-menu')))) return;
     e.preventDefault();
     if (exiting) return;
     exiting = true;
+    if (window.RCSession) window.RCSession.logout();
     ov.classList.add('is-on');
     document.body.classList.add('rc-auth-screen-open');
     log.textContent = '';

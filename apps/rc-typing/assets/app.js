@@ -12,6 +12,24 @@ let liveInterval = null;
 let latestCertificate = null;
 let lastScrolledTargetY = null;
 let lastScrollTriggerTime = 0;
+let charElements = [];
+let cachedDockHeight = 0;
+const reducedMotionQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+let cachedPrefersReducedMotion = Boolean(reducedMotionQuery && reducedMotionQuery.matches);
+
+if (reducedMotionQuery) {
+  const onMotionChange = (e) => { cachedPrefersReducedMotion = Boolean(e.matches); };
+  if (typeof reducedMotionQuery.addEventListener === 'function') {
+    reducedMotionQuery.addEventListener('change', onMotionChange);
+  } else if (typeof reducedMotionQuery.addListener === 'function') {
+    reducedMotionQuery.addListener(onMotionChange);
+  }
+}
+
+function updateCachedDockHeight() {
+  const dock = document.getElementById('test-stats-dock');
+  cachedDockHeight = dock && !dock.hidden ? dock.getBoundingClientRect().height : 0;
+}
 
 function escapeHtml(val) {
   return String(val ?? '')
@@ -240,8 +258,12 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
+  updateCachedDockHeight();
+  window.addEventListener('resize', updateCachedDockHeight);
+
   if (window.visualViewport) {
     window.visualViewport.addEventListener('resize', () => {
+      updateCachedDockHeight();
       if (isTestActive && !isSubmitting) scrollToCurrentUnderline();
     });
   }
@@ -283,6 +305,7 @@ function switchTab(targetTab) {
     testDock.classList.toggle('active', isTest);
     testDock.hidden = !isTest;
   }
+  updateCachedDockHeight();
   document.documentElement.classList.toggle('test-tab-active', isTest);
   document.body.classList.toggle('test-tab-active', isTest);
 
@@ -387,27 +410,28 @@ function resetTestState() {
 
 function renderPassageText(text) {
   typingViewport.innerHTML = '';
+  charElements = new Array(text.length);
+  const frag = document.createDocumentFragment();
   for (let i = 0; i < text.length; i++) {
     const span = document.createElement('span');
-    span.classList.add('char');
-    span.innerText = text[i];
-    if (i === 0) span.classList.add('current');
-    typingViewport.appendChild(span);
+    span.className = i === 0 ? 'char current' : 'char';
+    span.textContent = text[i];
+    charElements[i] = span;
+    frag.appendChild(span);
   }
+  typingViewport.appendChild(frag);
 }
 
 function scrollToCurrentUnderline() {
   if (!isTestActive || isSubmitting || !currentPassage) return;
   if (typedChars.length === 0 || typedChars.length >= currentPassage.text.length) return;
 
-  const currentChar = typingViewport.querySelector('.char.current');
+  const currentChar = charElements[typedChars.length];
   if (!currentChar) return;
 
   const rect = currentChar.getBoundingClientRect();
-  const dock = document.getElementById('test-stats-dock');
-  const dockHeight = dock && !dock.hidden ? dock.getBoundingClientRect().height : 0;
   const viewportHeight = window.visualViewport ? window.visualViewport.height : window.innerHeight;
-  const usableHeight = Math.max(120, viewportHeight - dockHeight);
+  const usableHeight = Math.max(120, viewportHeight - cachedDockHeight);
 
   const charCenterDocY = window.scrollY + rect.top + rect.height / 2;
   const maxScrollY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
@@ -421,10 +445,9 @@ function scrollToCurrentUnderline() {
 
   lastScrolledTargetY = desiredScrollY;
   lastScrollTriggerTime = now;
-  const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   window.scrollTo({
     top: desiredScrollY,
-    behavior: prefersReducedMotion ? 'auto' : 'smooth'
+    behavior: cachedPrefersReducedMotion ? 'auto' : 'smooth'
   });
 }
 
@@ -451,7 +474,6 @@ function processTypedKey(key, isTrusted) {
   });
 
   const targetText = currentPassage.text;
-  const charElements = typingViewport.querySelectorAll('.char');
 
   if (key === 'Backspace') {
     if (typedChars.length > 0) {
