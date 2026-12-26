@@ -27,7 +27,7 @@
     '--d-border': '#808080'
   };
 
-  function contrastInk(cssColor) {
+  function colorLuminance(cssColor) {
     var s = String(cssColor || '').trim();
     var r = 0, g = 0, b = 0, parsed = false;
     var hex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(s);
@@ -47,14 +47,29 @@
         parsed = true;
       }
     }
-    if (!parsed) return '#ffffff';
-    var lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+    if (!parsed) return null;
+    return (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  }
+
+  function contrastInk(cssColor) {
+    var lum = colorLuminance(cssColor);
+    if (lum === null) return '#ffffff';
     return lum > 0.6 ? '#000000' : '#ffffff';
   }
 
   function applyAccentInk(dst) {
     var accent = dst.style.getPropertyValue('--d-accent').trim() || DEFAULT_PALETTE['--d-accent'];
     dst.style.setProperty('--d-accent-ink', contrastInk(accent));
+  }
+
+  function applyColorScheme(dst) {
+    var bg = dst.style.getPropertyValue('--d-bg').trim() || DEFAULT_PALETTE['--d-bg'];
+    var lum = colorLuminance(bg);
+    if (lum === null) {
+      dst.style.removeProperty('color-scheme');
+      return;
+    }
+    dst.style.colorScheme = lum < 0.5 ? 'dark' : 'light';
   }
 
   function initThemeSync() {
@@ -82,6 +97,7 @@
         else dst.style.removeProperty(name);
       });
       applyAccentInk(dst);
+      applyColorScheme(dst);
 
       var styleName = (parsed && typeof parsed.style === 'string' && parsed.style.trim())
         ? parsed.style.trim()
@@ -113,6 +129,7 @@
                   else dst.style.removeProperty(name);
                 });
                 applyAccentInk(dst);
+                applyColorScheme(dst);
                 var appStyle = src.getAttribute(styleAttr);
                 if (appStyle) dst.setAttribute('data-app-style', appStyle);
                 else dst.removeAttribute('data-app-style');
