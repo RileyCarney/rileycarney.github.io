@@ -3088,8 +3088,8 @@
       case 'website-design':
         svg.appendChild(createSvgEl('rect', { x: 2, y: 3, width: 13, height: 11, fill: 'var(--d-border)' }));
         svg.appendChild(createSvgEl('rect', { x: 3, y: 4, width: 11, height: 2, fill: 'var(--d-accent)' }));
-        svg.appendChild(createSvgEl('rect', { x: 3, y: 6, width: 11, height: 7, fill: 'var(--d-surface)' }));
-        svg.appendChild(createSvgEl('rect', { x: 4, y: 7, width: 3, height: 5, fill: 'var(--d-surface2)' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 6, width: 11, height: 7, fill: 'var(--d-surface2)' }));
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 7, width: 3, height: 5, fill: 'var(--d-surface)' }));
         svg.appendChild(createSvgEl('rect', { x: 8, y: 7, width: 5, height: 2, fill: 'var(--d-accent2)' }));
         svg.appendChild(createSvgEl('rect', { x: 8, y: 10, width: 5, height: 2, fill: 'var(--d-border)' }));
         drawPaintbrushBadge();
@@ -3103,7 +3103,7 @@
         break;
       case 'icon-design':
         svg.appendChild(createSvgEl('rect', { x: 2, y: 2, width: 13, height: 13, fill: 'var(--d-border)' }));
-        svg.appendChild(createSvgEl('rect', { x: 3, y: 3, width: 11, height: 11, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 3, width: 11, height: 11, fill: 'var(--d-surface2)' }));
         svg.appendChild(createSvgEl('rect', { x: 8, y: 4, width: 1, height: 9, fill: 'var(--d-accent)' }));
         svg.appendChild(createSvgEl('rect', { x: 4, y: 8, width: 9, height: 1, fill: 'var(--d-accent)' }));
         svg.appendChild(createSvgEl('rect', { x: 6, y: 6, width: 5, height: 5, fill: 'var(--d-accent2)' }));
@@ -3116,9 +3116,9 @@
         svg.appendChild(createSvgEl('rect', { x: 2, y: 2, width: 8, height: 8, fill: 'var(--d-border)' }));
         svg.appendChild(createSvgEl('rect', { x: 1, y: 4, width: 10, height: 4, fill: 'var(--d-border)' }));
         // Inner lens
-        svg.appendChild(createSvgEl('rect', { x: 4, y: 2, width: 4, height: 8, fill: 'var(--d-surface)' }));
-        svg.appendChild(createSvgEl('rect', { x: 3, y: 3, width: 6, height: 6, fill: 'var(--d-surface)' }));
-        svg.appendChild(createSvgEl('rect', { x: 2, y: 4, width: 8, height: 4, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 2, width: 4, height: 8, fill: 'var(--d-surface2)' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 3, width: 6, height: 6, fill: 'var(--d-surface2)' }));
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 4, width: 8, height: 4, fill: 'var(--d-surface2)' }));
         // Lens accent line
         svg.appendChild(createSvgEl('rect', { x: 4, y: 5, width: 4, height: 1, fill: 'var(--d-accent)' }));
         // Diagonal handle
@@ -3129,7 +3129,7 @@
       case 'rc-travel':
         // Notebook cover & page
         svg.appendChild(createSvgEl('rect', { x: 2, y: 1, width: 12, height: 14, fill: 'var(--d-border)' }));
-        svg.appendChild(createSvgEl('rect', { x: 3, y: 2, width: 10, height: 12, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 2, width: 10, height: 12, fill: 'var(--d-surface2)' }));
         // Header band
         svg.appendChild(createSvgEl('rect', { x: 3, y: 2, width: 10, height: 2, fill: 'var(--d-accent)' }));
         // Right-edge planner tabs
@@ -3197,7 +3197,7 @@
       case 'amazon-returns':
         // Return box frame with left return arrow
         svg.appendChild(createSvgEl('rect', { x: 1, y: 3, width: 14, height: 11, fill: 'var(--d-border)' }));
-        svg.appendChild(createSvgEl('rect', { x: 2, y: 4, width: 12, height: 9, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 4, width: 12, height: 9, fill: 'var(--d-surface2)' }));
         svg.appendChild(createSvgEl('rect', { x: 3, y: 1, width: 10, height: 2, fill: 'var(--d-border)' }));
         svg.appendChild(createSvgEl('rect', { x: 4, y: 2, width: 8, height: 1, fill: 'var(--d-muted)' }));
         svg.appendChild(createSvgEl('rect', { x: 2, y: 5, width: 12, height: 1, fill: 'var(--d-border)' }));
@@ -3210,7 +3210,7 @@
       case 'to-do-list':
         // Todo card frame & page
         svg.appendChild(createSvgEl('rect', { x: 1, y: 0, width: 14, height: 16, fill: 'var(--d-border)' }));
-        svg.appendChild(createSvgEl('rect', { x: 2, y: 1, width: 12, height: 14, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 1, width: 12, height: 14, fill: 'var(--d-surface2)' }));
         // Row 1: checked box + task line
         svg.appendChild(createSvgEl('rect', { x: 3, y: 2, width: 3, height: 3, fill: 'var(--d-accent)' }));
         svg.appendChild(createSvgEl('rect', { x: 3, y: 3, width: 1, height: 1, fill: 'var(--d-surface)' }));
@@ -3228,6 +3228,7 @@
         svg.appendChild(createSvgEl('rect', { x: 4, y: 11, width: 1, height: 1, fill: 'var(--d-surface)' }));
         svg.appendChild(createSvgEl('rect', { x: 7, y: 11, width: 5, height: 1, fill: 'var(--d-text)' }));
         break;
+      case 'shell':
       case 'linux-shell':
         svg.appendChild(createSvgEl('rect', { x: 1, y: 2, width: 14, height: 12, fill: 'var(--d-border)' }));
         svg.appendChild(createSvgEl('rect', { x: 2, y: 3, width: 12, height: 2, fill: 'var(--d-accent)' }));
@@ -3239,12 +3240,12 @@
         break;
       case 'messaging':
         svg.appendChild(createSvgEl('rect', { x: 2, y: 2, width: 12, height: 9, fill: 'var(--d-text)' }));
-        svg.appendChild(createSvgEl('rect', { x: 3, y: 3, width: 10, height: 7, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 3, width: 10, height: 7, fill: 'var(--d-surface2)' }));
         svg.appendChild(createSvgEl('rect', { x: 4, y: 11, width: 4, height: 1, fill: 'var(--d-text)' }));
         svg.appendChild(createSvgEl('rect', { x: 4, y: 12, width: 3, height: 1, fill: 'var(--d-text)' }));
         svg.appendChild(createSvgEl('rect', { x: 4, y: 13, width: 2, height: 1, fill: 'var(--d-text)' }));
-        svg.appendChild(createSvgEl('rect', { x: 5, y: 11, width: 2, height: 1, fill: 'var(--d-surface)' }));
-        svg.appendChild(createSvgEl('rect', { x: 5, y: 12, width: 1, height: 1, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 5, y: 11, width: 2, height: 1, fill: 'var(--d-surface2)' }));
+        svg.appendChild(createSvgEl('rect', { x: 5, y: 12, width: 1, height: 1, fill: 'var(--d-surface2)' }));
         svg.appendChild(createSvgEl('rect', { x: 5, y: 6, width: 1, height: 1, fill: 'var(--d-accent)' }));
         svg.appendChild(createSvgEl('rect', { x: 7, y: 6, width: 2, height: 1, fill: 'var(--d-accent)' }));
         svg.appendChild(createSvgEl('rect', { x: 10, y: 6, width: 1, height: 1, fill: 'var(--d-accent)' }));
@@ -3263,7 +3264,7 @@
       case 'preview':
         svg.appendChild(createSvgEl('rect', { x: 1, y: 2, width: 14, height: 12, fill: 'var(--d-border)' }));
         svg.appendChild(createSvgEl('rect', { x: 2, y: 3, width: 12, height: 2, fill: 'var(--d-accent)' }));
-        svg.appendChild(createSvgEl('rect', { x: 2, y: 5, width: 12, height: 8, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 5, width: 12, height: 8, fill: 'var(--d-surface2)' }));
         svg.appendChild(createSvgEl('rect', { x: 5, y: 7, width: 6, height: 4, fill: 'var(--d-accent2)' }));
         svg.appendChild(createSvgEl('rect', { x: 7, y: 8, width: 2, height: 2, fill: '#ffffff' }));
         break;
@@ -3280,20 +3281,20 @@
         svg.appendChild(createSvgEl('rect', { x: 3, y: 2, width: 10, height: 12, fill: 'var(--d-text)' }));
         svg.appendChild(createSvgEl('rect', { x: 2, y: 3, width: 12, height: 10, fill: 'var(--d-text)' }));
         svg.appendChild(createSvgEl('rect', { x: 1, y: 5, width: 14, height: 6, fill: 'var(--d-text)' }));
-        svg.appendChild(createSvgEl('rect', { x: 5, y: 2, width: 6, height: 12, fill: 'var(--d-surface)' }));
-        svg.appendChild(createSvgEl('rect', { x: 3, y: 3, width: 10, height: 10, fill: 'var(--d-surface)' }));
-        svg.appendChild(createSvgEl('rect', { x: 2, y: 5, width: 12, height: 6, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 5, y: 2, width: 6, height: 12, fill: 'var(--d-surface2)' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 3, width: 10, height: 10, fill: 'var(--d-surface2)' }));
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 5, width: 12, height: 6, fill: 'var(--d-surface2)' }));
         svg.appendChild(createSvgEl('rect', { x: 7, y: 4, width: 2, height: 2, fill: 'var(--d-accent)' }));
         svg.appendChild(createSvgEl('rect', { x: 6, y: 7, width: 3, height: 1, fill: 'var(--d-accent)' }));
         svg.appendChild(createSvgEl('rect', { x: 7, y: 8, width: 2, height: 3, fill: 'var(--d-accent)' }));
         svg.appendChild(createSvgEl('rect', { x: 6, y: 11, width: 4, height: 1, fill: 'var(--d-accent)' }));
         break;
+      case 'manager':
       case 'app-manager':
         svg.appendChild(createSvgEl('rect', { x: 0, y: 1, width: 16, height: 14, fill: 'var(--d-text)' }));
         svg.appendChild(createSvgEl('rect', { x: 1, y: 2, width: 14, height: 2, fill: 'var(--d-accent)' }));
         svg.appendChild(createSvgEl('rect', { x: 13, y: 2, width: 1, height: 1, fill: 'var(--d-surface)' }));
-        svg.appendChild(createSvgEl('rect', { x: 1, y: 4, width: 14, height: 9, fill: 'var(--d-surface)' }));
-        svg.appendChild(createSvgEl('rect', { x: 1, y: 13, width: 14, height: 1, fill: 'var(--d-surface2)' }));
+        svg.appendChild(createSvgEl('rect', { x: 1, y: 4, width: 14, height: 10, fill: 'var(--d-surface2)' }));
         svg.appendChild(createSvgEl('rect', { x: 3, y: 5, width: 2, height: 2, fill: 'var(--d-accent)' }));
         svg.appendChild(createSvgEl('rect', { x: 7, y: 5, width: 2, height: 2, fill: 'var(--d-accent2)' }));
         svg.appendChild(createSvgEl('rect', { x: 11, y: 5, width: 2, height: 2, fill: 'var(--d-border)' }));
@@ -3304,14 +3305,14 @@
       case 'marketplace':
         svg.appendChild(createSvgEl('rect', { x: 2, y: 2, width: 12, height: 3, fill: 'var(--d-text)' }));
         svg.appendChild(createSvgEl('rect', { x: 3, y: 3, width: 2, height: 2, fill: 'var(--d-accent)' }));
-        svg.appendChild(createSvgEl('rect', { x: 5, y: 3, width: 2, height: 2, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 5, y: 3, width: 2, height: 2, fill: 'var(--d-surface2)' }));
         svg.appendChild(createSvgEl('rect', { x: 7, y: 3, width: 2, height: 2, fill: 'var(--d-accent)' }));
-        svg.appendChild(createSvgEl('rect', { x: 9, y: 3, width: 2, height: 2, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 9, y: 3, width: 2, height: 2, fill: 'var(--d-surface2)' }));
         svg.appendChild(createSvgEl('rect', { x: 11, y: 3, width: 2, height: 2, fill: 'var(--d-accent)' }));
         svg.appendChild(createSvgEl('rect', { x: 1, y: 5, width: 14, height: 2, fill: 'var(--d-text)' }));
         svg.appendChild(createSvgEl('rect', { x: 2, y: 5, width: 12, height: 1, fill: 'var(--d-accent2)' }));
         svg.appendChild(createSvgEl('rect', { x: 2, y: 7, width: 12, height: 7, fill: 'var(--d-text)' }));
-        svg.appendChild(createSvgEl('rect', { x: 3, y: 7, width: 10, height: 6, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 7, width: 10, height: 6, fill: 'var(--d-surface2)' }));
         svg.appendChild(createSvgEl('rect', { x: 4, y: 9, width: 4, height: 3, fill: 'var(--d-border)' }));
         svg.appendChild(createSvgEl('rect', { x: 9, y: 9, width: 3, height: 4, fill: 'var(--d-accent)' }));
         svg.appendChild(createSvgEl('rect', { x: 1, y: 13, width: 14, height: 1, fill: 'var(--d-text)' }));
@@ -3330,7 +3331,7 @@
       case 'mobile':
         svg.appendChild(createSvgEl('rect', { x: 4, y: 1, width: 8, height: 14, fill: 'var(--d-text)' }));
         svg.appendChild(createSvgEl('rect', { x: 5, y: 2, width: 6, height: 12, fill: 'var(--d-border)' }));
-        svg.appendChild(createSvgEl('rect', { x: 5, y: 3, width: 6, height: 9, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 5, y: 3, width: 6, height: 9, fill: 'var(--d-surface2)' }));
         svg.appendChild(createSvgEl('rect', { x: 7, y: 2, width: 2, height: 1, fill: 'var(--d-text)' }));
         svg.appendChild(createSvgEl('rect', { x: 6, y: 4, width: 2, height: 2, fill: 'var(--d-accent)' }));
         svg.appendChild(createSvgEl('rect', { x: 9, y: 4, width: 1, height: 2, fill: 'var(--d-accent2)' }));
@@ -3392,12 +3393,12 @@
         // Classic calendar icon with binding rings, red header, and day grid
         svg.appendChild(createSvgEl('rect', { x: 1, y: 2, width: 14, height: 13, fill: 'var(--d-text)' }));
         svg.appendChild(createSvgEl('rect', { x: 2, y: 3, width: 12, height: 3, fill: '#cc3333' }));
-        svg.appendChild(createSvgEl('rect', { x: 2, y: 6, width: 12, height: 8, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 6, width: 12, height: 8, fill: 'var(--d-surface2)' }));
         // Top binding rings
         svg.appendChild(createSvgEl('rect', { x: 4, y: 1, width: 2, height: 3, fill: 'var(--d-text)' }));
-        svg.appendChild(createSvgEl('rect', { x: 4, y: 2, width: 1, height: 1, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 2, width: 1, height: 1, fill: 'var(--d-surface2)' }));
         svg.appendChild(createSvgEl('rect', { x: 10, y: 1, width: 2, height: 3, fill: 'var(--d-text)' }));
-        svg.appendChild(createSvgEl('rect', { x: 10, y: 2, width: 1, height: 1, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 10, y: 2, width: 1, height: 1, fill: 'var(--d-surface2)' }));
         // Day grid (3x2) with highlighted active date
         svg.appendChild(createSvgEl('rect', { x: 3, y: 7, width: 2, height: 2, fill: 'var(--d-border)' }));
         svg.appendChild(createSvgEl('rect', { x: 7, y: 7, width: 2, height: 2, fill: 'var(--d-border)' }));
@@ -3409,10 +3410,10 @@
       case 'agent-context-studio':
         // Document outline with header bar and context/schema lines
         svg.appendChild(createSvgEl('rect', { x: 2, y: 1, width: 12, height: 14, fill: 'var(--d-text)' }));
-        svg.appendChild(createSvgEl('rect', { x: 3, y: 2, width: 10, height: 12, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 2, width: 10, height: 12, fill: 'var(--d-surface2)' }));
         svg.appendChild(createSvgEl('rect', { x: 3, y: 2, width: 10, height: 2, fill: 'var(--d-accent)' }));
         // Folded corner hint
-        svg.appendChild(createSvgEl('rect', { x: 11, y: 1, width: 3, height: 3, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 11, y: 1, width: 3, height: 3, fill: 'var(--d-surface2)' }));
         svg.appendChild(createSvgEl('rect', { x: 11, y: 1, width: 1, height: 3, fill: 'var(--d-text)' }));
         svg.appendChild(createSvgEl('rect', { x: 11, y: 3, width: 3, height: 1, fill: 'var(--d-text)' }));
         svg.appendChild(createSvgEl('rect', { x: 12, y: 2, width: 1, height: 1, fill: 'var(--d-border)' }));
@@ -3436,11 +3437,11 @@
         svg.appendChild(createSvgEl('rect', { x: 6, y: 13, width: 4, height: 1, fill: 'var(--d-text)' }));
         svg.appendChild(createSvgEl('rect', { x: 7, y: 14, width: 2, height: 1, fill: 'var(--d-text)' }));
         // Inner surface
-        svg.appendChild(createSvgEl('rect', { x: 3, y: 2, width: 10, height: 6, fill: 'var(--d-surface)' }));
-        svg.appendChild(createSvgEl('rect', { x: 4, y: 8, width: 8, height: 2, fill: 'var(--d-surface)' }));
-        svg.appendChild(createSvgEl('rect', { x: 5, y: 10, width: 6, height: 2, fill: 'var(--d-surface)' }));
-        svg.appendChild(createSvgEl('rect', { x: 6, y: 12, width: 4, height: 1, fill: 'var(--d-surface)' }));
-        svg.appendChild(createSvgEl('rect', { x: 7, y: 13, width: 2, height: 1, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 2, width: 10, height: 6, fill: 'var(--d-surface2)' }));
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 8, width: 8, height: 2, fill: 'var(--d-surface2)' }));
+        svg.appendChild(createSvgEl('rect', { x: 5, y: 10, width: 6, height: 2, fill: 'var(--d-surface2)' }));
+        svg.appendChild(createSvgEl('rect', { x: 6, y: 12, width: 4, height: 1, fill: 'var(--d-surface2)' }));
+        svg.appendChild(createSvgEl('rect', { x: 7, y: 13, width: 2, height: 1, fill: 'var(--d-surface2)' }));
         // Checkmark
         svg.appendChild(createSvgEl('rect', { x: 5, y: 7, width: 1, height: 2, fill: '#2e8b57' }));
         svg.appendChild(createSvgEl('rect', { x: 6, y: 8, width: 1, height: 2, fill: '#2e8b57' }));
@@ -3476,13 +3477,13 @@
         // Top cap
         svg.appendChild(createSvgEl('rect', { x: 3, y: 2, width: 10, height: 2, fill: 'var(--d-accent)' }));
         // Tier 1
-        svg.appendChild(createSvgEl('rect', { x: 3, y: 5, width: 10, height: 2, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 5, width: 10, height: 2, fill: 'var(--d-surface2)' }));
         svg.appendChild(createSvgEl('rect', { x: 4, y: 5, width: 2, height: 1, fill: 'var(--d-accent)' }));
         // Tier 2
-        svg.appendChild(createSvgEl('rect', { x: 3, y: 8, width: 10, height: 2, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 8, width: 10, height: 2, fill: 'var(--d-surface2)' }));
         svg.appendChild(createSvgEl('rect', { x: 4, y: 8, width: 2, height: 1, fill: 'var(--d-accent2)' }));
         // Tier 3
-        svg.appendChild(createSvgEl('rect', { x: 3, y: 11, width: 10, height: 2, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 11, width: 10, height: 2, fill: 'var(--d-surface2)' }));
         svg.appendChild(createSvgEl('rect', { x: 4, y: 11, width: 2, height: 1, fill: 'var(--d-accent)' }));
         break;
       case 'passkey-lab':
@@ -3502,11 +3503,24 @@
         svg.appendChild(createSvgEl('rect', { x: 13, y: 10, width: 2, height: 3, fill: 'var(--d-text)' }));
         svg.appendChild(createSvgEl('rect', { x: 13, y: 9, width: 1, height: 3, fill: '#e6b84c' }));
         break;
+      case 'apps':
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 2, width: 5, height: 5, fill: 'var(--d-accent)' }));
+        svg.appendChild(createSvgEl('rect', { x: 9, y: 2, width: 5, height: 5, fill: 'var(--d-accent2)' }));
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 9, width: 5, height: 5, fill: 'var(--d-border)' }));
+        svg.appendChild(createSvgEl('rect', { x: 9, y: 9, width: 5, height: 5, fill: 'var(--d-text)' }));
+        break;
+      case 'ai':
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 2, width: 12, height: 12, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 3, width: 10, height: 10, fill: 'var(--d-accent)' }));
+        svg.appendChild(createSvgEl('rect', { x: 7, y: 4, width: 2, height: 8, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 7, width: 8, height: 2, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 6, y: 6, width: 4, height: 4, fill: 'var(--d-accent2)' }));
+        break;
       default:
         svg.appendChild(createSvgEl('rect', { x: 1, y: 2, width: 14, height: 12, fill: 'var(--d-border)' }));
         svg.appendChild(createSvgEl('rect', { x: 2, y: 3, width: 12, height: 2, fill: 'var(--d-accent)' }));
-        svg.appendChild(createSvgEl('rect', { x: 2, y: 5, width: 12, height: 8, fill: 'var(--d-surface)' }));
-        svg.appendChild(createSvgEl('rect', { x: 5, y: 7, width: 6, height: 4, fill: 'var(--d-surface2)' }));
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 5, width: 12, height: 8, fill: 'var(--d-surface2)' }));
+        svg.appendChild(createSvgEl('rect', { x: 5, y: 7, width: 6, height: 4, fill: 'var(--d-accent2)' }));
         break;
     }
 
@@ -3545,7 +3559,7 @@
     }
 
     iconSize = Math.max(18, iconSize);
-    const svgSize = Math.max(12, Math.min(34, Math.round(iconSize * 0.52)));
+    const svgSize = Math.max(14, Math.min(42, Math.round(iconSize * 0.64)));
     return {
       cols: cols,
       rows: rows,
@@ -3890,6 +3904,28 @@
       openAppManagerWindow();
     });
     tiles.push(amTile);
+
+    const filesTile = document.createElement('button');
+    filesTile.type = 'button';
+    filesTile.className = 'mobile-app-tile phone-sim-tile';
+    filesTile.setAttribute('role', 'listitem');
+    filesTile.title = 'Open Files';
+    filesTile.setAttribute('aria-label', 'Open Files');
+
+    const filesIconBox = document.createElement('span');
+    filesIconBox.className = 'mobile-app-icon';
+    filesIconBox.appendChild(createAppIconSvg('files', 28));
+
+    const filesLabel = document.createElement('span');
+    filesLabel.className = 'mobile-app-label';
+    filesLabel.textContent = 'Files';
+
+    filesTile.appendChild(filesIconBox);
+    filesTile.appendChild(filesLabel);
+    filesTile.addEventListener('click', function () {
+      openFilesWindow();
+    });
+    tiles.push(filesTile);
 
     const mpTile = document.createElement('button');
     mpTile.type = 'button';
@@ -9970,7 +10006,7 @@
       const apps = getUnhiddenApps().sort(function (a, b) {
         return a.title.localeCompare(b.title);
       });
-      if (apps.length === 0) {
+      if (state.apps.length === 0) {
         simGrid.textContent = '';
         const empty = document.createElement('div');
         empty.className = 'apps-empty mono';
@@ -10080,6 +10116,75 @@
         if (simHomeBtn) simHomeBtn.hidden = false;
       });
       tiles.push(statsTile);
+
+      const filesSimTile = document.createElement('button');
+      filesSimTile.type = 'button';
+      filesSimTile.className = 'mobile-app-tile phone-sim-tile';
+      filesSimTile.setAttribute('role', 'listitem');
+      filesSimTile.title = 'Open Files';
+      filesSimTile.setAttribute('aria-label', 'Open Files');
+      const filesSimIconBox = document.createElement('span');
+      filesSimIconBox.className = 'mobile-app-icon';
+      filesSimIconBox.appendChild(createAppIconSvg('files', 28));
+      const filesSimLabel = document.createElement('span');
+      filesSimLabel.className = 'mobile-app-label';
+      filesSimLabel.textContent = 'Files';
+      filesSimTile.appendChild(filesSimIconBox);
+      filesSimTile.appendChild(filesSimLabel);
+      filesSimTile.addEventListener('click', function () {
+        if (simSettingsMenu) {
+          simSettingsMenu.hidden = true;
+          if (simSettingsBtn) simSettingsBtn.setAttribute('aria-expanded', 'false');
+        }
+        openFilesWindow();
+      });
+      tiles.push(filesSimTile);
+
+      const amSimTile = document.createElement('button');
+      amSimTile.type = 'button';
+      amSimTile.className = 'mobile-app-tile phone-sim-tile';
+      amSimTile.setAttribute('role', 'listitem');
+      amSimTile.title = 'Open Manager';
+      amSimTile.setAttribute('aria-label', 'Open Manager');
+      const amSimIconBox = document.createElement('span');
+      amSimIconBox.className = 'mobile-app-icon';
+      amSimIconBox.appendChild(createAppIconSvg('app-manager', 28));
+      const amSimLabel = document.createElement('span');
+      amSimLabel.className = 'mobile-app-label';
+      amSimLabel.textContent = 'Manager';
+      amSimTile.appendChild(amSimIconBox);
+      amSimTile.appendChild(amSimLabel);
+      amSimTile.addEventListener('click', function () {
+        if (simSettingsMenu) {
+          simSettingsMenu.hidden = true;
+          if (simSettingsBtn) simSettingsBtn.setAttribute('aria-expanded', 'false');
+        }
+        openAppManagerWindow();
+      });
+      tiles.push(amSimTile);
+
+      const mpSimTile = document.createElement('button');
+      mpSimTile.type = 'button';
+      mpSimTile.className = 'mobile-app-tile phone-sim-tile';
+      mpSimTile.setAttribute('role', 'listitem');
+      mpSimTile.title = 'Open Marketplace';
+      mpSimTile.setAttribute('aria-label', 'Open Marketplace');
+      const mpSimIconBox = document.createElement('span');
+      mpSimIconBox.className = 'mobile-app-icon';
+      mpSimIconBox.appendChild(createAppIconSvg('marketplace', 28));
+      const mpSimLabel = document.createElement('span');
+      mpSimLabel.className = 'mobile-app-label';
+      mpSimLabel.textContent = 'Marketplace';
+      mpSimTile.appendChild(mpSimIconBox);
+      mpSimTile.appendChild(mpSimLabel);
+      mpSimTile.addEventListener('click', function () {
+        if (simSettingsMenu) {
+          simSettingsMenu.hidden = true;
+          if (simSettingsBtn) simSettingsBtn.setAttribute('aria-expanded', 'false');
+        }
+        openMarketplaceWindow();
+      });
+      tiles.push(mpSimTile);
 
       if (simPager) {
         simPager.render(tiles);

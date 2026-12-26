@@ -150,3 +150,19 @@ test('encrypted-drives creates Vault v4 drives, encrypts files, enforces lock/un
 
   Drives.resetConfig();
 });
+
+test('createAppIconSvg covers all 19 apps plus system slugs without falling back to default', () => {
+  const { getActualAppSlugs } = require('../system/ai/build-specs.js');
+  const appsJs = fs.readFileSync(path.join(APPS_DIR, 'apps.js'), 'utf8');
+  const start = appsJs.indexOf('function createAppIconSvg(slug, size)');
+  const end = appsJs.indexOf('function computeMobileGridMetrics(', start);
+  assert.ok(start !== -1 && end !== -1, 'Could not locate createAppIconSvg in apps.js');
+  const body = appsJs.slice(start, end);
+
+  const required = getActualAppSlugs().concat([
+    'files', 'manager', 'app-manager', 'marketplace', 'mobile',
+    'shell', 'linux-shell', 'statistics', 'messaging', 'apps', 'ai'
+  ]);
+  const missing = required.filter((slug) => !body.includes(`case '${slug}':`));
+  assert.deepEqual(missing, [], 'Missing explicit icon cases for: ' + missing.join(', '));
+});
