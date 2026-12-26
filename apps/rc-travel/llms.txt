@@ -16,3 +16,12 @@ A client-side travel planner focused on the United States, Canada, and Mexico. I
 
 - `index.html` — Main travel planner interface and application logic.
 - `maps/` — Bundled regional map datasets, manifests, and helper scripts.
+
+## AI API & Capabilities
+
+- **Auth & Privacy**: Protected app (RCSecureStore / IndexedDB).
+- **OpenAPI 3.1 Spec**: `/apps/rc-travel/openapi.json` (master: `/openapi.json`).
+- **Actions**: `listPlaces` (read), `addPlace` (write, requires `confirm: true`).
+- **In-Browser Call**: `window.CarnSiAI.call(action, params, { apiKey })` or from the Hub: `window.CarnSiHubAI.call('rc-travel', action, params, { apiKey })`.
+- **WebMCP Tool Prefix**: `carnsi_rc_travel_<action>`.
+- **API Keys**: Sign in and open `APPS.EXE -> Manager -> API Keys` or the in-app **AI / API** drawer to generate scoped keys.

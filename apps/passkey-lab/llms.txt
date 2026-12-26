@@ -32,3 +32,12 @@ A zero-upload, zero-storage security workbench for IAM, IT, and full-stack engin
 - `saml-parse.js` — Safe SAML XML & DEFLATE decoder with XXE/bomb protection.
 - `app.js` — Tab controller, safe DOM renderer (`textContent` only), sample loaders, and Wipe Session.
 - `test/` — `node:test` suites and fixtures.
+
+## AI API & Capabilities
+
+- **Auth & Privacy**: Public ephemeral app; zero uploads and zero persistent storage.
+- **OpenAPI 3.1 Spec**: `/apps/passkey-lab/openapi.json` (master: `/openapi.json`).
+- **Actions**: `decodeJwt` (read), `decodeSaml` (read).
+- **In-Browser Call**: `window.CarnSiAI.call(action, params, { apiKey })` or from the Hub: `window.CarnSiHubAI.call('passkey-lab', action, params, { apiKey })`.
+- **WebMCP Tool Prefix**: `carnsi_passkey_lab_<action>`.
+- **API Keys**: Sign in and open `APPS.EXE -> Manager -> API Keys` or the in-app **AI / API** drawer to generate scoped keys.

@@ -24,3 +24,12 @@ A browser-based paint app for freehand drawing and opening, editing, and exporti
 - `ui.js` — DOM helpers for modals, notifications, layer list, palette, and menus.
 - `app.js` — Application bootstrap, pointer/keyboard handlers, viewport zoom/pan, and wiring.
 - `test/` — Node unit tests for pure modules.
+
+## AI API & Capabilities
+
+- **Auth & Privacy**: Protected app (RCSecureStore / IndexedDB).
+- **OpenAPI 3.1 Spec**: `/apps/paint/openapi.json` (master: `/openapi.json`).
+- **Actions**: `getCanvasInfo` (read), `exportImage` (read).
+- **In-Browser Call**: `window.CarnSiAI.call(action, params, { apiKey })` or from the Hub: `window.CarnSiHubAI.call('paint', action, params, { apiKey })`.
+- **WebMCP Tool Prefix**: `carnsi_paint_<action>`.
+- **API Keys**: Sign in and open `APPS.EXE -> Manager -> API Keys` or the in-app **AI / API** drawer to generate scoped keys.

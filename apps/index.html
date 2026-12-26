@@ -16,6 +16,8 @@
   />
   <meta name="author" content="Riley Carney" />
   <link rel="canonical" href="https://carn.si/apps/" />
+  <link rel="alternate" type="text/plain" href="llms.txt" title="LLM Context" />
+  <link rel="describedby" type="application/openapi+json" href="/openapi.json" title="OpenAPI 3.1 Specification" />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -28,6 +30,7 @@
   <link rel="stylesheet" href="calendar/calendar.css" />
   <link rel="stylesheet" href="system/auth/login.css?v=40" />
   <link rel="stylesheet" href="system/mascot/ri.css?v=28" />
+  <link rel="stylesheet" href="system/ai/ai-ui.css?v=1" />
 </head>
 <body class="is-apps-loading">
   <a href="#apps-grid" class="skip-link">Skip to applications</a>
@@ -56,12 +59,12 @@
       <span class="desktop-icon-art" aria-hidden="true">
         <svg viewBox="0 0 16 16" width="32" height="32" shape-rendering="crispEdges">
           <rect x="2" y="2" width="12" height="9" fill="var(--d-text)" />
-          <rect x="3" y="3" width="10" height="7" fill="var(--d-surface)" />
+          <rect x="3" y="3" width="10" height="7" fill="var(--d-surface2)" />
           <rect x="4" y="11" width="4" height="1" fill="var(--d-text)" />
           <rect x="4" y="12" width="3" height="1" fill="var(--d-text)" />
           <rect x="4" y="13" width="2" height="1" fill="var(--d-text)" />
-          <rect x="5" y="11" width="2" height="1" fill="var(--d-surface)" />
-          <rect x="5" y="12" width="1" height="1" fill="var(--d-surface)" />
+          <rect x="5" y="11" width="2" height="1" fill="var(--d-surface2)" />
+          <rect x="5" y="12" width="1" height="1" fill="var(--d-surface2)" />
           <rect x="5" y="6" width="1" height="1" fill="var(--d-accent)" />
           <rect x="7" y="6" width="2" height="1" fill="var(--d-accent)" />
           <rect x="10" y="6" width="1" height="1" fill="var(--d-accent)" />
@@ -80,7 +83,7 @@
         <svg viewBox="0 0 16 16" width="32" height="32" shape-rendering="crispEdges">
           <rect x="4" y="1" width="8" height="14" fill="var(--d-text)" />
           <rect x="5" y="2" width="6" height="12" fill="var(--d-border)" />
-          <rect x="5" y="3" width="6" height="9" fill="var(--d-surface)" />
+          <rect x="5" y="3" width="6" height="9" fill="var(--d-surface2)" />
           <rect x="7" y="2" width="2" height="1" fill="var(--d-text)" />
           <rect x="6" y="4" width="2" height="2" fill="var(--d-accent)" />
           <rect x="9" y="4" width="1" height="2" fill="var(--d-accent2)" />
@@ -123,9 +126,9 @@
           <rect x="3" y="2" width="10" height="12" fill="var(--d-text)" />
           <rect x="2" y="3" width="12" height="10" fill="var(--d-text)" />
           <rect x="1" y="5" width="14" height="6" fill="var(--d-text)" />
-          <rect x="5" y="2" width="6" height="12" fill="var(--d-surface)" />
-          <rect x="3" y="3" width="10" height="10" fill="var(--d-surface)" />
-          <rect x="2" y="5" width="12" height="6" fill="var(--d-surface)" />
+          <rect x="5" y="2" width="6" height="12" fill="var(--d-surface2)" />
+          <rect x="3" y="3" width="10" height="10" fill="var(--d-surface2)" />
+          <rect x="2" y="5" width="12" height="6" fill="var(--d-surface2)" />
           <rect x="7" y="4" width="2" height="2" fill="var(--d-accent)" />
           <rect x="6" y="7" width="3" height="1" fill="var(--d-accent)" />
           <rect x="7" y="8" width="2" height="3" fill="var(--d-accent)" />
@@ -146,8 +149,7 @@
           <rect x="0" y="1" width="16" height="14" fill="var(--d-text)" />
           <rect x="1" y="2" width="14" height="2" fill="var(--d-accent)" />
           <rect x="13" y="2" width="1" height="1" fill="var(--d-surface)" />
-          <rect x="1" y="4" width="14" height="9" fill="var(--d-surface)" />
-          <rect x="1" y="13" width="14" height="1" fill="var(--d-surface2)" />
+          <rect x="1" y="4" width="14" height="10" fill="var(--d-surface2)" />
           <rect x="3" y="5" width="2" height="2" fill="var(--d-accent)" />
           <rect x="7" y="5" width="2" height="2" fill="var(--d-accent2)" />
           <rect x="11" y="5" width="2" height="2" fill="var(--d-border)" />
@@ -169,14 +171,14 @@
         <svg viewBox="0 0 16 16" width="32" height="32" shape-rendering="crispEdges">
           <rect x="2" y="2" width="12" height="3" fill="var(--d-text)" />
           <rect x="3" y="3" width="2" height="2" fill="var(--d-accent)" />
-          <rect x="5" y="3" width="2" height="2" fill="var(--d-surface)" />
+          <rect x="5" y="3" width="2" height="2" fill="var(--d-surface2)" />
           <rect x="7" y="3" width="2" height="2" fill="var(--d-accent)" />
-          <rect x="9" y="3" width="2" height="2" fill="var(--d-surface)" />
+          <rect x="9" y="3" width="2" height="2" fill="var(--d-surface2)" />
           <rect x="11" y="3" width="2" height="2" fill="var(--d-accent)" />
           <rect x="1" y="5" width="14" height="2" fill="var(--d-text)" />
           <rect x="2" y="5" width="12" height="1" fill="var(--d-accent2)" />
           <rect x="2" y="7" width="12" height="7" fill="var(--d-text)" />
-          <rect x="3" y="7" width="10" height="6" fill="var(--d-surface)" />
+          <rect x="3" y="7" width="10" height="6" fill="var(--d-surface2)" />
           <rect x="4" y="9" width="4" height="3" fill="var(--d-border)" />
           <rect x="9" y="9" width="3" height="4" fill="var(--d-accent)" />
           <rect x="1" y="13" width="14" height="1" fill="var(--d-text)" />
@@ -276,7 +278,6 @@
                     <button type="button" class="menu-action" role="menuitem" data-action="export-md">.md</button>
                   </div>
                 </div>
-                <a class="menu-action" role="menuitem" href="../">Exit</a>
               </div>
             </div>
 
@@ -685,8 +686,6 @@
         <button type="button" id="taskbar-auth-settings" class="menu-action" role="menuitem" hidden>Settings...</button>
         <button type="button" id="taskbar-auth-signin" class="menu-action" role="menuitem">Sign In...</button>
         <button type="button" id="taskbar-auth-logout" class="menu-action" role="menuitem" hidden>Sign Out</button>
-        <hr class="menu-sep" />
-        <a class="menu-action" role="menuitem" href="../">Exit</a>
       </div>
     </div>
 
@@ -877,6 +876,9 @@
   <script src="system/mascot/ri-climb.js?v=14" defer></script>
   <script src="system/mascot/ri-karaoke.js?v=26" defer></script>
   <script src="system/mascot/ri-bridge.js?v=11" defer></script>
+  <script src="system/ai/api-keys.js?v=1" defer></script>
+  <script src="system/ai/api-keys-ui.js?v=1" defer></script>
+  <script src="system/ai/hub-ai.js?v=1" defer></script>
   <script src="system/mascot/ri-nuggets.js?v=1" defer></script>
   <script src="system/mascot/ri-nugget-chat.js?v=1" defer></script>
   <script src="system/mascot/ri-dogs.js?v=8" defer></script>
@@ -887,6 +889,8 @@
   <script src="system/mascot/ri-director.js?v=61" defer></script>
   <script src="system/mascot/ri-helper.js?v=36" defer></script>
   <script src="system/achievements/achievements.js?v=1" defer></script>
+  <script src="system/design-style-catalog.js?v=1" defer></script>
+  <script src="system/encrypted-drives.js?v=1" defer></script>
   <script src="christmas-bg.js?v=3" defer></script>
   <script src="system/auth/boot.js?v=33" defer></script>
 </body>

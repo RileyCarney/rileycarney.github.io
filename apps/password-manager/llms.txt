@@ -1,0 +1,37 @@
+# apps/password-manager/ — Password Manager
+
+> Client-side encrypted password manager with notes and groups, hosted at `https://carn.si/apps/password-manager/`.
+
+## Overview
+
+A zero-backend password manager that encrypts all passwords, notes, and group metadata locally in the browser using the repository's shared Vault v4 crypto (`ML-KEM-768 + Argon2id (128 MiB, t=3, p=1, 32-byte salt) + HKDF-SHA256 + AES-256-GCM`).
+
+## Security & Storage Guarantee
+
+- Strict CSP with `connect-src 'none'` — zero network uploads.
+- Plaintext passwords, notes, and group names are never written to browser storage; only `rcpw_v1_vault` and `rcpw_v1_data` ciphertext envelopes are stored (and encrypted per-user when signed into APPS.EXE via `storage-bridge.js`).
+- Unwrapped key material is zeroed in memory on lock, `pagehide`, and `unload`.
+
+## Key Features
+
+- **Encrypted Vault:** Create, unlock, lock, and reset a local password-protected vault backed by `RCVaultCore` v4.
+- **Passwords & Notes:** Store title, username/email, password, URL, and multi-line notes, with masked display, show/hide toggle, clipboard copy, and a CSPRNG password generator.
+- **Groups:** Create, rename, and delete groups; filter by All, Ungrouped, or any group; deleting a group safely moves its passwords to Ungrouped.
+- **Search:** Instant case-insensitive search across title, username, URL, and notes.
+
+## Files
+
+- `index.html` — App UI with strict CSP and theme sync.
+- `style.css` — Responsive `--d-*` themed stylesheet.
+- `engine.js` — UMD vault/storage engine wrapping `RCVaultCore` v4.
+- `app.js` — Safe DOM controller (`textContent` only) and lock-on-unload handling.
+- `test/password-manager.test.js` — `node:test` verification suite.
+
+## AI API & Capabilities
+
+- **Auth & Privacy**: Protected app (`protected: true`); metadata-only read actions never expose plaintext passwords or notes.
+- **OpenAPI 3.1 Spec**: `/apps/password-manager/openapi.json` (master: `/openapi.json`).
+- **Actions**: `getVaultStatus` (read, auth), `listGroups` (read, auth), `listEntries` (read, auth, redacted metadata only).
+- **In-Browser Call**: `window.CarnSiAI.call(action, params, { apiKey })` or from the Hub: `window.CarnSiHubAI.call('password-manager', action, params, { apiKey })`.
+- **WebMCP Tool Prefix**: `carnsi_password_manager_<action>`.
+- **API Keys**: Sign in and open `APPS.EXE -> Manager -> API Keys` or the in-app **AI / API** drawer to generate scoped keys.

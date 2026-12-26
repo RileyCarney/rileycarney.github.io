@@ -23,3 +23,12 @@ A standalone, zero-backend application stored locally in IndexedDB to track Amaz
 - `assets/styles.css` — Dark square-corner styling matching the hub conventions.
 - `assets/favicon.svg` — Application favicon.
 - `tests/amazon-returns.test.js` — Unit tests for `assets/io.js`.
+
+## AI API & Capabilities
+
+- **Auth & Privacy**: Protected app (RCSecureStore / IndexedDB); raw QR image blobs are never exposed via AI API.
+- **OpenAPI 3.1 Spec**: `/apps/amazon-returns/openapi.json` (master: `/openapi.json`).
+- **Actions**: `listReturns` (read), `addReturn` (write, requires `confirm: true`).
+- **In-Browser Call**: `window.CarnSiAI.call(action, params, { apiKey })` or from the Hub: `window.CarnSiHubAI.call('amazon-returns', action, params, { apiKey })`.
+- **WebMCP Tool Prefix**: `carnsi_amazon_returns_<action>`.
+- **API Keys**: Sign in and open `APPS.EXE -> Manager -> API Keys` or the in-app **AI / API** drawer to generate scoped keys.

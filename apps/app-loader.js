@@ -150,6 +150,11 @@
     if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
       return crypto.randomUUID();
     }
+    if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+      const bytes = new Uint8Array(16);
+      crypto.getRandomValues(bytes);
+      return Array.from(bytes, function (b) { return b.toString(16).padStart(2, '0'); }).join('');
+    }
     return Math.random().toString(36).slice(2) + '-' + Date.now().toString(36);
   }
 
@@ -385,7 +390,7 @@
     const doc = parser.parseFromString(htmlText, 'text/html');
 
     // Strip any author CSP meta tags so our strict sandbox CSP is authoritative
-    const oldCsps = doc.querySelectorAll('meta[http-equiv="Content-Security-Policy"]');
+    const oldCsps = doc.querySelectorAll('meta[http-equiv="Content-Security-Policy" i]');
     oldCsps.forEach(function (el) { el.remove(); });
 
     ['src', 'href', 'poster'].forEach(function (attr) {

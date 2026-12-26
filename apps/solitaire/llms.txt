@@ -22,3 +22,12 @@ A standalone, zero-dependency Klondike Solitaire application built with semantic
 - `assets/favicon.svg` — Application favicon.
 - `assets/js/` — Modular scripts (`deck.js`, `game.js`, `storage.js`, `render.js`, `input.js`, `main.js`).
 - `test/game.test.js` — Node.js unit tests for pure game rules.
+
+## AI API & Capabilities
+
+- **Auth & Privacy**: Public app; local game progress/stats only.
+- **OpenAPI 3.1 Spec**: `/apps/solitaire/openapi.json` (master: `/openapi.json`).
+- **Actions**: `getGameState` (read), `newGame` (write).
+- **In-Browser Call**: `window.CarnSiAI.call(action, params, { apiKey })` or from the Hub: `window.CarnSiHubAI.call('solitaire', action, params, { apiKey })`.
+- **WebMCP Tool Prefix**: `carnsi_solitaire_<action>`.
+- **API Keys**: Sign in and open `APPS.EXE -> Manager -> API Keys` or the in-app **AI / API** drawer to generate scoped keys.

@@ -484,6 +484,12 @@ html[data-ui="gartner"] .toast{background:var(--d-accent);color:#ffffff;border:1
 @media (max-width: 640px){#app-loader,.app-loader{display:none!important}}
 </style>
 <link rel="stylesheet" href="../../css/loader.css" />
+  <meta name="description" content="Offline-capable travel planning and map organizer for the US, Canada, and Mexico." />
+  <meta name="app-tags" content="Application, Organization" />
+  <meta name="carnsi-app-slug" content="rc-travel" />
+  <link rel="alternate" type="text/plain" href="llms.txt" title="LLM Context" />
+  <link rel="describedby" type="application/openapi+json" href="openapi.json" title="OpenAPI 3.1 Specification" />
+  <link rel="stylesheet" href="../system/ai/ai-ui.css?v=1" />
 </head>
 <body>
 <div id="app-loader" class="app-loader" role="status" aria-live="polite" aria-label="Loading RC Travel">
@@ -516,5 +522,9 @@ html[data-ui="gartner"] .toast{background:var(--d-accent);color:#ffffff;border:1
 <script src="./app.js"></script>
 <script src="../../js/loader.js" defer></script>
 <script src="../app-telemetry.js" defer></script>
+  <script src="../system/ai/api-keys.js?v=1"></script>
+  <script src="../system/ai/api-keys-ui.js?v=1"></script>
+  <script src="../system/ai/ai-bridge.js?v=1"></script>
+  <script src="../system/ai/app-adapters.js?v=1"></script>
 </body>
 </html>

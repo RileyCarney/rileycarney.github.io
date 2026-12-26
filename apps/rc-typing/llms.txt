@@ -17,3 +17,12 @@ A standalone typing trainer built for speed and accuracy practice across multipl
 
 - `index.html` — Complete typing trainer application.
 - `assets/` — Static assets used by the app.
+
+## AI API & Capabilities
+
+- **Auth & Privacy**: Protected app (RCSecureStore); returns `VAULT_LOCKED` if vault-only and locked.
+- **OpenAPI 3.1 Spec**: `/apps/rc-typing/openapi.json` (master: `/openapi.json`).
+- **Actions**: `getStats` (read), `verifyCertificate` (read).
+- **In-Browser Call**: `window.CarnSiAI.call(action, params, { apiKey })` or from the Hub: `window.CarnSiHubAI.call('rc-typing', action, params, { apiKey })`.
+- **WebMCP Tool Prefix**: `carnsi_rc_typing_<action>`.
+- **API Keys**: Sign in and open `APPS.EXE -> Manager -> API Keys` or the in-app **AI / API** drawer to generate scoped keys.

@@ -47,7 +47,8 @@
 
     [
       { id: 'storage', label: 'Storage' },
-      { id: 'profile', label: 'Profile' }
+      { id: 'profile', label: 'Profile' },
+      { id: 'api-keys', label: 'API Keys' }
     ].forEach(function (def) {
       const btn = el('button', 'am-tab', def.label);
       btn.type = 'button';
@@ -75,6 +76,7 @@
     const bodyWrap = el('div', 'am-panels');
     bodyWrap.appendChild(panels.storage);
     bodyWrap.appendChild(panels.profile);
+    bodyWrap.appendChild(panels['api-keys']);
 
     rootEl.appendChild(tabList);
     rootEl.appendChild(banner);
@@ -119,6 +121,26 @@
       restorePanelScroll(activePanel, savedScroll);
     }
 
+    let apiKeysPanelCtrl = null;
+
+    function renderApiKeys() {
+      const panel = panels['api-keys'];
+      if (apiKeysPanelCtrl) {
+        apiKeysPanelCtrl.refresh();
+        return;
+      }
+      if (!root.CarnSiApiKeysUI || typeof root.CarnSiApiKeysUI.renderPanel !== 'function') {
+        panel.textContent = '';
+        panel.appendChild(el('div', 'am-error-box', 'API Keys UI module is not loaded.'));
+        return;
+      }
+      const slugs = getApps().map(function (a) { return a && a.slug; }).filter(Boolean);
+      apiKeysPanelCtrl = root.CarnSiApiKeysUI.renderPanel(panel, {
+        defaultScope: '*',
+        appSlugs: slugs.length ? slugs : undefined
+      });
+    }
+
     function setTab(id) {
       if (!panels[id]) return;
       activeTab = id;
@@ -132,6 +154,8 @@
         renderStorage();
       } else if (id === 'profile') {
         renderProfile();
+      } else if (id === 'api-keys') {
+        renderApiKeys();
       }
     }
 
@@ -574,9 +598,14 @@
         if (destroyed) return;
         if (activeTab === 'storage') renderStorage();
         else if (activeTab === 'profile') renderProfile();
+        else if (activeTab === 'api-keys') renderApiKeys();
       },
       destroy: function () {
         destroyed = true;
+        if (apiKeysPanelCtrl && typeof apiKeysPanelCtrl.destroy === 'function') {
+          apiKeysPanelCtrl.destroy();
+          apiKeysPanelCtrl = null;
+        }
       }
     };
   }

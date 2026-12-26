@@ -30,7 +30,10 @@
     'amazon-returns',
     'paint',
     'agent-context-studio',
-    'local-sql-bench'
+    'local-sql-bench',
+    'password-manager',
+    'ai',
+    'encrypted-drives.js'
   ]);
 
   // localStorage keys encrypted under u:<userId>:ls:<key> when signed in,
@@ -74,7 +77,12 @@
     // Agent Context Studio (apps/agent-context-studio/app.js)
     'rc_agent_studio_v1',
     // Local SQL Bench (apps/local-sql-bench/app.js)
-    'rc_sql_bench_v1'
+    'rc_sql_bench_v1',
+    // Password Manager (apps/password-manager/engine.js)
+    'rcpw_v1_vault',
+    'rcpw_v1_data',
+    // AI API Keys (apps/system/ai/api-keys.js)
+    'carnsi_ai_api_keys_v1'
   ]);
 
   // IndexedDB database names encrypted under u:<userId>:<dbName>.
@@ -84,7 +92,8 @@
     'carnsi_site_db',
     'rc_travel_locations_v1',
     'amazon-returns',
-    'rc-paint-autosave'
+    'rc-paint-autosave',
+    'carnsi_encrypted_drives_v1'
   ]);
 
   // Dynamic IndexedDB prefixes (e.g. per-VM disk overlay DBs: carnsi_vm_<slug>).
@@ -105,7 +114,8 @@
     'mascot',
     'c2pa-verifier',
     'passkey-lab',
-    'local-media-studio'
+    'local-media-studio',
+    'theme-sync.js'
   ]);
 
   const PROTECTED_APP_SET = new Set(PROTECTED_APP_SLUGS);
