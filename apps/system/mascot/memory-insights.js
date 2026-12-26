@@ -283,7 +283,8 @@
     var entries = Object.keys(stats).map(function (slug) {
       var v = stats[slug];
       var count = typeof v === 'number' ? v : (v && typeof v.opens === 'number' ? v.opens : (v && typeof v.count === 'number' ? v.count : 0));
-      return { slug: slug, count: count };
+      var timeMs = (v && typeof v === 'object' && typeof v.timeMs === 'number' && isFinite(v.timeMs) && v.timeMs > 0) ? v.timeMs : 0;
+      return { slug: slug, count: count, timeMs: timeMs };
     }).filter(function (e) { return e.count > 0; }).sort(function (a, b) { return b.count - a.count; });
 
     if (!entries.length) {
@@ -296,8 +297,13 @@
     var top = entries.slice(0, 3).map(function (e) { return e.slug + ' (' + e.count + ')'; });
     var facts = ['Top apps: ' + top.join(', ') + '.'];
     if (res.data.activityCount) facts.push(plural(res.data.activityCount, 'recent activity entry') + '.');
+    var spent = '';
+    if (entries[0].timeMs > 0) {
+      var mins = Math.round(entries[0].timeMs / 60000);
+      spent = ' (' + (mins < 1 ? '<1 minute' : plural(mins, 'minute')) + ' spent)';
+    }
     return {
-      headline: 'Most used: ' + entries[0].slug + '.',
+      headline: 'Most used: ' + entries[0].slug + spent + '.',
       facts: facts,
       suggestion: null
     };

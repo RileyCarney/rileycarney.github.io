@@ -202,6 +202,7 @@ test('Memory daily briefing hides empty sections, nuggets, missing paint autosav
 
   const withData = Object.assign({}, emptySnap, {
     todo: { ok: true, data: { tasks: [{ id: '1', done: false }] } },
+    usage: { ok: true, data: { stats: { 'app-manager': { opens: 4, timeMs: 300000 } } } },
     paint: { ok: true, data: { hasAutosave: true } }
   });
   const briefing = MemoryInsights.overview(withData, now);
@@ -209,6 +210,7 @@ test('Memory daily briefing hides empty sections, nuggets, missing paint autosav
   assert.deepEqual(briefing.facts, [
     'Your calendar is wide open.',
     '1 open task, 0 done.',
+    'Most used: app-manager (5 minutes spent).',
     'Paint has an autosaved canvas.'
   ]);
 });
