@@ -1,0 +1,8 @@
+# Example Repo
+
+> A compact example repository for agent discovery.
+
+## Docs
+
+- [Readme](README.md): Main overview.
+- [Guide](docs/guide.md): Getting started.

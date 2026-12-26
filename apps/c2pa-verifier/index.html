@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; worker-src 'self' blob:; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none';" />
+  <meta name="referrer" content="no-referrer" />
+
+  <title>C2PA Verifier</title>
+  <meta name="description" content="Client-side C2PA Content Credentials verifier, EXIF/XMP/GPS viewer, and metadata sanitizer." />
+  <meta name="author" content="Riley Carney" />
+  <link rel="canonical" href="https://carn.si/apps/c2pa-verifier/" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to content</a>
+
+  <header class="topbar" role="banner">
+    <div class="topbar-inner">
+      <div class="topbar-left">
+        <a href="../" class="brand-link" aria-label="Back to apps">&larr; Apps</a>
+        <span class="brand-sep" aria-hidden="true">/</span>
+        <span class="brand-tool">C2PA Verifier</span>
+        <span class="privacy-pill">Offline</span>
+      </div>
+      <div class="topbar-right">
+        <span id="runtime-cap-pill" class="cap-pill">Checking crypto…</span>
+        <div id="file-status-bar" class="file-status-bar hidden">
+          <span id="file-meta-text" class="mono"></span>
+          <button type="button" id="btn-clear-file" class="btn btn-sm">Clear</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="main-shell">
+    <div id="alert-banner" class="alert-banner hidden" role="alert" aria-live="polite">
+      <span id="alert-banner-text"></span>
+      <button type="button" id="alert-banner-close" class="icon-btn" aria-label="Dismiss">&times;</button>
+    </div>
+
+    <div id="progress-bar-wrap" class="progress-wrap hidden" role="status" aria-live="polite">
+      <div class="progress-meta">
+        <span id="progress-phase" class="mono">Working…</span>
+        <span id="progress-pct" class="mono">0%</span>
+      </div>
+      <div class="progress-track">
+        <div id="progress-fill" class="progress-fill"></div>
+      </div>
+    </div>
+
+    <section id="upload-section" class="upload-section" aria-labelledby="upload-heading">
+      <div>
+        <h1 id="upload-heading">C2PA Verifier</h1>
+        <p class="hero-subtitle">Inspect C2PA manifests, EXIF/GPS/XMP metadata, or strip metadata locally.</p>
+      </div>
+
+      <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Drop a media file or press Enter to browse">
+        <input type="file" id="media-file-input" class="visually-hidden" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,.jpg,.jpeg,.png,.webp,.mp4,.mov" />
+        <p>Drop JPEG, PNG, WebP, MP4, or MOV</p>
+        <button type="button" id="btn-browse-file" class="btn btn-primary">Choose File</button>
+      </div>
+
+      <section class="panel-card" aria-labelledby="samples-heading">
+        <div class="card-header">
+          <h2 id="samples-heading">Samples</h2>
+        </div>
+        <div class="samples-grid">
+          <button type="button" class="sample-btn" data-sample="valid-camera">
+            <span class="sample-badge">Trusted</span>
+            <strong>Valid Camera</strong>
+          </button>
+          <button type="button" class="sample-btn" data-sample="ai-generated">
+            <span class="sample-badge">Self-Signed</span>
+            <strong>AI-Generated</strong>
+          </button>
+          <button type="button" class="sample-btn" data-sample="tampered">
+            <span class="sample-badge">Tampered</span>
+            <strong>Tampered</strong>
+          </button>
+          <button type="button" class="sample-btn" data-sample="no-manifest">
+            <span class="sample-badge">No C2PA</span>
+            <strong>Clean + EXIF</strong>
+          </button>
+        </div>
+      </section>
+
+      <p class="muted-text">Offline trust snapshot: <span id="landing-snapshot-date" class="mono">2026-12-25</span></p>
+    </section>
+
+    <section id="workspace-section" class="workspace-section hidden" aria-label="Workspace">
+      <div id="verdict-banner" class="verdict-banner verdict-neutral" role="status" aria-live="polite">
+        <div class="verdict-main">
+          <div id="verdict-eyebrow" class="muted-text mono">VERDICT</div>
+          <h2 id="verdict-title" class="verdict-title">—</h2>
+          <p id="verdict-summary" class="muted-text"></p>
+        </div>
+        <div id="media-preview-wrap">
+          <img id="media-preview-img" class="media-preview hidden" alt="Preview" />
+          <div id="media-preview-placeholder" class="media-preview-placeholder mono hidden"></div>
+        </div>
+      </div>
+
+      <div id="kpi-grid" class="kpi-grid"></div>
+
+      <nav class="tab-bar" role="tablist" aria-label="Views">
+        <button type="button" class="tab-btn active" role="tab" id="tab-timeline" aria-selected="true" aria-controls="panel-timeline" data-tab="timeline">Timeline</button>
+        <button type="button" class="tab-btn" role="tab" id="tab-manifests" aria-selected="false" aria-controls="panel-manifests" data-tab="manifests">Manifests</button>
+        <button type="button" class="tab-btn" role="tab" id="tab-certs" aria-selected="false" aria-controls="panel-certs" data-tab="certs">Certs <span id="tab-count-certs">0</span></button>
+        <button type="button" class="tab-btn" role="tab" id="tab-hashes" aria-selected="false" aria-controls="panel-hashes" data-tab="hashes">Hashes</button>
+        <button type="button" class="tab-btn" role="tab" id="tab-metadata" aria-selected="false" aria-controls="panel-metadata" data-tab="metadata">Metadata</button>
+        <button type="button" class="tab-btn" role="tab" id="tab-sanitizer" aria-selected="false" aria-controls="panel-sanitizer" data-tab="sanitizer">Sanitizer</button>
+      </nav>
+
+      <div id="panel-timeline" class="tab-panel active" role="tabpanel" aria-labelledby="tab-timeline">
+        <section class="panel-card">
+          <h2>Timeline</h2>
+          <div id="timeline-svg-wrap" class="timeline-svg-wrap"></div>
+          <div id="timeline-list" class="timeline-list"></div>
+        </section>
+        <section id="warnings-card" class="panel-card hidden">
+          <h2>Warnings</h2>
+          <ul id="warnings-list"></ul>
+        </section>
+      </div>
+
+      <div id="panel-manifests" class="tab-panel hidden" role="tabpanel" aria-labelledby="tab-manifests" hidden>
+        <section class="panel-card">
+          <h2>Manifests</h2>
+          <div id="manifests-container"></div>
+        </section>
+      </div>
+
+      <div id="panel-certs" class="tab-panel hidden" role="tabpanel" aria-labelledby="tab-certs" hidden>
+        <section class="panel-card">
+          <h2>Certificates</h2>
+          <p id="certs-snapshot-note" class="muted-text">Offline mode</p>
+          <div id="certs-container"></div>
+        </section>
+      </div>
+
+      <div id="panel-hashes" class="tab-panel hidden" role="tabpanel" aria-labelledby="tab-hashes" hidden>
+        <section class="panel-card">
+          <h2>Hashes</h2>
+          <div id="hash-container"></div>
+        </section>
+      </div>
+
+      <div id="panel-metadata" class="tab-panel hidden" role="tabpanel" aria-labelledby="tab-metadata" hidden>
+        <section class="panel-card">
+          <h2>EXIF / XMP / GPS</h2>
+          <div id="metadata-container"></div>
+        </section>
+      </div>
+
+      <div id="panel-sanitizer" class="tab-panel hidden" role="tabpanel" aria-labelledby="tab-sanitizer" hidden>
+        <div class="sanitize-grid">
+          <section class="panel-card">
+            <h2>Strip Options</h2>
+            <label class="option-row"><input type="checkbox" id="opt-strip-c2pa" checked /><span>C2PA / JUMBF</span></label>
+            <label class="option-row"><input type="checkbox" id="opt-strip-exif" checked /><span>EXIF / GPS / Thumbnail</span></label>
+            <label class="option-row"><input type="checkbox" id="opt-strip-xmp" checked /><span>XMP</span></label>
+            <label class="option-row"><input type="checkbox" id="opt-strip-iptc" checked /><span>IPTC</span></label>
+            <label class="option-row"><input type="checkbox" id="opt-strip-comments" checked /><span>Comments / Text</span></label>
+            <div class="inline-actions">
+              <button type="button" id="btn-run-sanitize" class="btn btn-primary btn-sm">Preview</button>
+              <button type="button" id="btn-download-sanitized" class="btn btn-sm" disabled>Download</button>
+            </div>
+          </section>
+          <section class="panel-card">
+            <h2>Result</h2>
+            <div id="san-result-container"><p class="muted-text">Run Preview to inspect output.</p></div>
+          </section>
+        </div>
+      </div>
+
+      <section class="panel-card export-bar" aria-label="Export">
+        <strong>Export Report</strong>
+        <div class="inline-actions">
+          <button type="button" id="btn-export-json" class="btn btn-sm">.json</button>
+          <button type="button" id="btn-export-md" class="btn btn-primary btn-sm">.md</button>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <script src="jumbf-parse.js"></script>
+  <script src="cbor-cose.js"></script>
+  <script src="verify-crypto.js"></script>
+  <script src="exif-xmp.js"></script>
+  <script src="sanitizer.js"></script>
+  <script src="report-export.js"></script>
+  <script src="app.js"></script>
+  <script src="../app-telemetry.js" defer></script>
+</body>
+</html>

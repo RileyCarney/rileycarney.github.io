@@ -1,0 +1,7 @@
+{
+  "schemaVersion": "1.0",
+  "snapshotDate": "2026-12-25",
+  "offlineNotice": "Offline mode — no live OCSP/CRL revocation checks or remote trust-list fetches are performed. Add official C2PA Trust List root certificate SHA-256 fingerprints here to pin trusted issuers.",
+  "source": "carn.si local offline trust anchor snapshot (zero external network fetches)",
+  "roots": []
+}

@@ -13,8 +13,16 @@
     <lastmod>2026-12-13</lastmod>
   </sitemap>
   <sitemap>
+    <loc>https://carn.si/apps/agent-context-studio/sitemap.xml</loc>
+    <lastmod>2026-12-26</lastmod>
+  </sitemap>
+  <sitemap>
     <loc>https://carn.si/apps/amazon-returns/sitemap.xml</loc>
     <lastmod>2026-12-22</lastmod>
+  </sitemap>
+  <sitemap>
+    <loc>https://carn.si/apps/c2pa-verifier/sitemap.xml</loc>
+    <lastmod>2026-12-25</lastmod>
   </sitemap>
   <sitemap>
     <loc>https://carn.si/apps/dashboard-design/sitemap.xml</loc>
@@ -33,8 +41,20 @@
     <lastmod>2026-12-22</lastmod>
   </sitemap>
   <sitemap>
+    <loc>https://carn.si/apps/local-media-studio/sitemap.xml</loc>
+    <lastmod>2026-12-26</lastmod>
+  </sitemap>
+  <sitemap>
+    <loc>https://carn.si/apps/local-sql-bench/sitemap.xml</loc>
+    <lastmod>2026-12-26</lastmod>
+  </sitemap>
+  <sitemap>
     <loc>https://carn.si/apps/paint/sitemap.xml</loc>
     <lastmod>2026-12-22</lastmod>
+  </sitemap>
+  <sitemap>
+    <loc>https://carn.si/apps/passkey-lab/sitemap.xml</loc>
+    <lastmod>2026-12-25</lastmod>
   </sitemap>
   <sitemap>
     <loc>https://carn.si/apps/pinball/sitemap.xml</loc>

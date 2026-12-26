@@ -1,0 +1,31 @@
+# apps/agent-context-studio/ — Agent Context & WebMCP Studio
+
+> 100% client-side authoring, linting, prompt-injection scanning, WebMCP testing, and read-only repo-auditing workbench for `AGENTS.md`, `SKILL.md`, `llms.txt`, MCP JSON Schemas, and WebMCP declarations, hosted at `https://carn.si/apps/agent-context-studio/`.
+
+## Overview
+
+A browser-based utility for drafting, validating, simulating agent tool calls, estimating token budgets, and auditing local repository folders with zero uploads. All modules use UMD exports so they run identically in the browser (`window.*`) and Node.js (`node:test`).
+
+## Key Features
+
+- Split-pane editor with live deterministic linting, one-click auto-fix, token-budget breakdown, and safe DOM-only Markdown preview (`textContent`, never raw HTML).
+- Prompt-injection & hygiene scanner detecting invisible zero-width/bidi Unicode, hidden HTML comment overrides, secret exfiltration language, unsafe URL schemes, and dangerous shell commands.
+- WebMCP Tool Playground with capability detection, live `document.modelContext.registerTool` bridge, schema-validated mock agent simulator, and imperative JS / declarative HTML snippet exporters.
+- Progressive Chrome Built-in AI (`LanguageModel` / `Summarizer`) adapter with 100% deterministic rule-based fallback.
+- Read-only local repo auditor (`showDirectoryPicker` with automatic `webkitdirectory` / drag-and-drop fallback) that generates draft `llms.txt` and `AGENTS.md` files strictly in memory.
+- Protected persistence under `rc_agent_studio_v1` via `window.RCSecureStore` (strictly in-memory in guest/standalone mode) and pure-JS STORE ZIP bundle export.
+
+## Files
+
+- `index.html` — Strict-CSP UI layout with Editor, WebMCP Playground, and Repo Auditor modes.
+- `style.css` — Risograph 2-Color Print / Swiss International Grid styling.
+- `frontmatter-parse.js` — Strict safe YAML frontmatter parser and serializer.
+- `token-estimate.js` — Deterministic token-budget estimator and section breakdown.
+- `schema-lint.js` — Linter for `SKILL.md`, `AGENTS.md`, `llms.txt`, MCP/WebMCP JSON Schemas, security scanner, and ReDoS-guarded schema validator.
+- `templates.js` — Starter templates and WebMCP preset tool definitions.
+- `webmcp-sim.js` — WebMCP detector, live registration bridge, mock invocation harness, and snippet exporters.
+- `builtin-ai-adapter.js` — Progressive adapter for Chrome Built-in AI APIs.
+- `repo-scanner.js` — Read-only directory tree analyzer and draft generator.
+- `exporters.js` — Single-file download, clipboard copy, and pure-JS STORE ZIP builder.
+- `app.js` — Workspace controller, undo stack, safe Markdown renderer, and `RCSecureStore` bridge.
+- `test/` — Fixtures and `node:test` suites.

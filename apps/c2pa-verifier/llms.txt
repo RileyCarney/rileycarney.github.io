@@ -1,0 +1,32 @@
+# apps/c2pa-verifier/ — Content Credentials & Provenance Inspector
+
+> 100% client-side C2PA Content Credentials verifier, EXIF/XMP/GPS inspector, and lossless metadata sanitizer, hosted at `https://carn.si/apps/c2pa-verifier/`.
+
+## Overview
+
+Inspect JPEG, PNG, WebP, and MP4/MOV files locally in the browser with zero uploads. Decodes embedded JUMBF manifests, verifies COSE_Sign1 signatures (`ECDSA`, `RSA-PSS`, `Ed25519`) and `c2pa.hash.data` hard-binding hashes using the Web Crypto API, separates cryptographic validity from offline root trust, renders an SVG provenance timeline, and losslessly strips metadata boxes.
+
+## Key Features
+
+- Pure-JS container parsers: multi-segment JPEG `APP11`, PNG `caBX`, WebP `C2PA`, ISOBMFF `uuid` (with `Blob.slice()` streaming offset scan for large MP4/MOV files).
+- RFC 8949 CBOR decoder, RFC 9052 `COSE_Sign1` parser, minimal ASN.1 DER X.509 reader with strict depth and size bounds.
+- 4-state verdict banner (`VERIFIED_TRUSTED`, `CRYPTO_VALID_UNTRUSTED`, `INVALID_TAMPERED`, `NO_MANIFEST`) plus explicit `UNSUPPORTED_ALG` handling for browsers without Ed25519.
+- Built-in live Web Crypto synthetic samples (Valid Camera, AI-Generated, Tampered, No Manifest).
+- Lossless metadata sanitizer with post-strip container re-validation and byte-diff summary.
+- JSON and Markdown report export with zero embedded image bytes.
+- Ephemeral in-memory state — zero `localStorage` or `IndexedDB` writes.
+
+## Files
+
+- `index.html` — Strict-CSP UI layout (`connect-src 'none'`, zero external scripts).
+- `style.css` — Risograph Swiss grid responsive stylesheet.
+- `app.js` — Safe DOM UI controller, live synthetic sample builder, Worker + fallback orchestrator.
+- `worker.js` — Dedicated Web Worker for off-thread parsing and chunked hashing.
+- `jumbf-parse.js` — UMD container scanner and JUMBF tree parser.
+- `cbor-cose.js` — UMD CBOR codec, COSE_Sign1 parser, and X.509 DER parser.
+- `verify-crypto.js` — UMD Web Crypto verifier, incremental SHA-256, exclusion merging, trust checks.
+- `exif-xmp.js` — UMD read-only EXIF / GPS / XMP / IPTC DigitalSourceType extractor.
+- `sanitizer.js` — UMD lossless metadata stripper with container validation.
+- `report-export.js` — UMD JSON & Markdown verification report exporter.
+- `data/trust-roots.json` — Local offline trust anchor snapshot.
+- `test/` — `node:test` unit, integration, sanitizer, and fuzz/security tests.
