@@ -37,6 +37,7 @@
     'nugget',
     'paint',
     'passkey-lab',
+    'password-manager',
     'pinball',
     'rc-travel',
     'rc-typing',

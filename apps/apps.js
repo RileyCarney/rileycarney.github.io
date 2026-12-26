@@ -34,6 +34,7 @@
     'nugget': 'Nugget',
     'paint': 'Paint',
     'passkey-lab': 'Passkey Lab',
+    'password-manager': 'Password Manager',
     'pinball': 'Pinball',
     'har-analyzer': '.har Analyzer',
     'rc-travel': 'Travel',
@@ -57,6 +58,7 @@
     'nugget': 'Every bite-sized nugget Ri can chat out on the desktop, with tracking for when each one was shown.',
     'paint': 'A client-side layered paint app for drawing and editing PNG, JPG, WebP, GIF, BMP, AVIF, and SVG images with .paint.json project saving.',
     'passkey-lab': 'Ephemeral local debugger for WebAuthn passkeys, JWT/JWK, and SAML assertions.',
+    'password-manager': 'Encrypted client-side password manager with notes and groups.',
     'pinball': 'Old-school pinball with a Space Cadet-style layout, flippers, bumpers, missions, and three selectable tables.',
     'har-analyzer': 'An application that takes an imported .har file and displays it neatly within an .HTML form.',
     'rc-travel': 'An organizational tool for travel planning.',
@@ -80,6 +82,7 @@
     'nugget': ['Reading'],
     'paint': ['Design'],
     'passkey-lab': ['Security', 'IT'],
+    'password-manager': ['Security', 'Organization'],
     'pinball': ['Game'],
     'har-analyzer': ['Data Science', 'IT'],
     'rc-travel': ['Organization'],
@@ -106,6 +109,7 @@
     { slug: 'nugget', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'paint', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'passkey-lab', entry: 'index.html', source: 'FALLBACK' },
+    { slug: 'password-manager', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'pinball', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'har-analyzer', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'rc-travel', entry: 'index.html', source: 'FALLBACK' },
@@ -3502,6 +3506,16 @@
         svg.appendChild(createSvgEl('rect', { x: 10, y: 9, width: 1, height: 2, fill: '#e6b84c' }));
         svg.appendChild(createSvgEl('rect', { x: 13, y: 10, width: 2, height: 3, fill: 'var(--d-text)' }));
         svg.appendChild(createSvgEl('rect', { x: 13, y: 9, width: 1, height: 3, fill: '#e6b84c' }));
+        break;
+      case 'password-manager':
+        // Pixel padlock icon
+        svg.appendChild(createSvgEl('rect', { x: 5, y: 2, width: 6, height: 1, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 3, width: 2, height: 4, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 10, y: 3, width: 2, height: 4, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 7, width: 10, height: 7, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 8, width: 8, height: 5, fill: 'var(--d-accent)' }));
+        svg.appendChild(createSvgEl('rect', { x: 7, y: 9, width: 2, height: 2, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 7, y: 11, width: 2, height: 1, fill: 'var(--d-surface)' }));
         break;
       case 'apps':
         svg.appendChild(createSvgEl('rect', { x: 2, y: 2, width: 5, height: 5, fill: 'var(--d-accent)' }));

@@ -31,6 +31,7 @@
     'paint',
     'agent-context-studio',
     'local-sql-bench',
+    'password-manager',
     'ai',
     'encrypted-drives.js'
   ]);
@@ -77,6 +78,9 @@
     'rc_agent_studio_v1',
     // Local SQL Bench (apps/local-sql-bench/app.js)
     'rc_sql_bench_v1',
+    // Password Manager (apps/password-manager/engine.js)
+    'rcpw_v1_vault',
+    'rcpw_v1_data',
     // AI API Keys (apps/system/ai/api-keys.js)
     'carnsi_ai_api_keys_v1'
   ]);

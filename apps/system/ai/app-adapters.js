@@ -52,6 +52,7 @@
       'nugget',
       'paint',
       'passkey-lab',
+      'password-manager',
       'pinball',
       'rc-travel',
       'rc-typing',
@@ -1147,6 +1148,83 @@
                   if (btn && typeof btn.click === 'function') btn.click();
                 }
                 return { started: true, drawCount: params.drawCount || 1 };
+              }
+            }
+          }
+        };
+
+      case 'password-manager':
+        return {
+          slug: s,
+          title: 'Password Manager',
+          version: '1.0.0',
+          protected: true,
+          ephemeral: false,
+          actions: {
+            getVaultStatus: {
+              description: 'Return vault lock state and counts (never exposes passwords or notes).',
+              readOnly: true,
+              requiresAuth: true,
+              inputSchema: { type: 'object', properties: {} },
+              handler: function () {
+                const eng = env && env.__rcPasswordEngine;
+                if (eng && typeof eng.getStatus === 'function') {
+                  const st = eng.getStatus();
+                  return {
+                    hasVault: Boolean(st.hasVault),
+                    unlocked: Boolean(st.unlocked),
+                    groupCount: st.groupCount || 0,
+                    entryCount: st.entryCount || 0
+                  };
+                }
+                const hasVault = Boolean(readJsonKey(env, 'rcpw_v1_vault', null));
+                return { hasVault: hasVault, unlocked: false, groupCount: 0, entryCount: 0 };
+              }
+            },
+            listGroups: {
+              description: 'List group metadata when the vault is unlocked (returns VAULT_LOCKED when locked).',
+              readOnly: true,
+              requiresAuth: true,
+              inputSchema: { type: 'object', properties: {} },
+              handler: function () {
+                const eng = env && env.__rcPasswordEngine;
+                if (!eng || typeof eng.isUnlocked !== 'function' || !eng.isUnlocked()) {
+                  throw makeErr('VAULT_LOCKED', 'Unlock your Password Manager vault in the app UI first.');
+                }
+                return { groups: eng.listGroups() };
+              }
+            },
+            listEntries: {
+              description: 'List redacted password entry metadata without secrets or notes (returns VAULT_LOCKED when locked).',
+              readOnly: true,
+              requiresAuth: true,
+              inputSchema: {
+                type: 'object',
+                properties: {
+                  groupId: { type: 'string' },
+                  query: { type: 'string' }
+                }
+              },
+              handler: function (params) {
+                const eng = env && env.__rcPasswordEngine;
+                if (!eng || typeof eng.isUnlocked !== 'function' || !eng.isUnlocked()) {
+                  throw makeErr('VAULT_LOCKED', 'Unlock your Password Manager vault in the app UI first.');
+                }
+                const entries = eng.listEntries({
+                  groupId: params && params.groupId,
+                  query: params && params.query
+                }).map(function (e) {
+                  return {
+                    id: e.id,
+                    title: e.title,
+                    username: e.username,
+                    url: e.url,
+                    groupId: e.groupId,
+                    hasNotes: Boolean(e.notes && e.notes.length > 0),
+                    updatedAt: e.updatedAt
+                  };
+                });
+                return { entries: entries };
               }
             }
           }

@@ -33,6 +33,7 @@
     { "slug": "nugget", "protected": false, "ephemeral": false, "openApi": "/apps/nugget/openapi.json", "llmsTxt": "/apps/nugget/llms.txt" },
     { "slug": "paint", "protected": true, "ephemeral": false, "openApi": "/apps/paint/openapi.json", "llmsTxt": "/apps/paint/llms.txt" },
     { "slug": "passkey-lab", "protected": false, "ephemeral": true, "openApi": "/apps/passkey-lab/openapi.json", "llmsTxt": "/apps/passkey-lab/llms.txt" },
+    { "slug": "password-manager", "protected": true, "ephemeral": false, "openApi": "/apps/password-manager/openapi.json", "llmsTxt": "/apps/password-manager/llms.txt" },
     { "slug": "pinball", "protected": false, "ephemeral": false, "openApi": "/apps/pinball/openapi.json", "llmsTxt": "/apps/pinball/llms.txt" },
     { "slug": "rc-travel", "protected": true, "ephemeral": false, "openApi": "/apps/rc-travel/openapi.json", "llmsTxt": "/apps/rc-travel/llms.txt" },
     { "slug": "rc-typing", "protected": true, "ephemeral": false, "openApi": "/apps/rc-typing/openapi.json", "llmsTxt": "/apps/rc-typing/llms.txt" },

@@ -24,6 +24,7 @@ APPS.EXE presents a catalog of standalone browser-based utilities and interactiv
 - [`local-sql-bench/`](https://carn.si/apps/local-sql-bench/) — Zero-upload local SQL analytics and data profiling workbench for CSV, TSV, JSON, JSONL, and `.gz` files with pure-JS SQL engine, charts, and OPFS scratch storage.
 - [`paint/`](https://carn.si/apps/paint/) — Client-side layered paint and image editor with brush, shapes, fill, text, 4K cap, `.paint.json` projects, and PNG/JPG/WebP export.
 - [`passkey-lab/`](https://carn.si/apps/passkey-lab/) — Ephemeral client-side debugger for WebAuthn Level 3 / Passkeys, JWT/JWK verification, and safe SAML/OIDC XML & DEFLATE decoding.
+- [`password-manager/`](https://carn.si/apps/password-manager/) — Encrypted client-side password manager with notes, groups, search, and CSPRNG password generation.
 - [`pinball/`](https://carn.si/apps/pinball/) — Old-school pinball with a Space Cadet-style layout, flippers, bumpers, missions, and three selectable tables.
 - [`har-analyzer/`](https://carn.si/apps/har-analyzer/) — Client-side HTTP Archive (`.har`) inspector, issue detector, and configurable sanitizer.
 - [`rc-travel/`](https://carn.si/apps/rc-travel/) — Offline-capable travel planning and map organizer for the US, Canada, and Mexico.

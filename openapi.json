@@ -35,6 +35,7 @@
     { "name": "nugget", "description": "Bite-sized CS/engineering knowledge nuggets and wiki reader." },
     { "name": "paint", "description": "Layered client-side paint and image editor." },
     { "name": "passkey-lab", "description": "Ephemeral WebAuthn/Passkey, JWT/JWK, and SAML/OIDC debugger." },
+    { "name": "password-manager", "description": "Encrypted client-side password manager with notes and groups (metadata-only AI API)." },
     { "name": "pinball", "description": "Retro 3-table pinball game." },
     { "name": "rc-travel", "description": "Offline US, Canada, and Mexico travel planner with bundled maps." },
     { "name": "rc-typing", "description": "Typing practice app with WPM history, encrypted vaults, and signed certificates." },
@@ -957,6 +958,57 @@
         "responses": { "200": { "$ref": "#/components/responses/GenericSuccess" } }
       }
     },
+    "/api/v1/apps/password-manager/getVaultStatus": {
+      "get": {
+        "tags": ["password-manager"],
+        "operationId": "passwordManagerGetVaultStatus",
+        "summary": "Get Password Manager vault lock state and counts (no secrets)",
+        "x-transport": "client-bridge",
+        "x-webmcp-tool": "carnsi_password_manager_get_vault_status",
+        "x-requires-auth": true,
+        "x-read-only": true,
+        "responses": {
+          "200": { "$ref": "#/components/responses/GenericSuccess" },
+          "401": { "$ref": "#/components/responses/AuthRequired" }
+        }
+      }
+    },
+    "/api/v1/apps/password-manager/listGroups": {
+      "get": {
+        "tags": ["password-manager"],
+        "operationId": "passwordManagerListGroups",
+        "summary": "List password group metadata when unlocked",
+        "x-transport": "client-bridge",
+        "x-webmcp-tool": "carnsi_password_manager_list_groups",
+        "x-requires-auth": true,
+        "x-read-only": true,
+        "responses": {
+          "200": { "$ref": "#/components/responses/GenericSuccess" },
+          "401": { "$ref": "#/components/responses/AuthRequired" },
+          "423": { "$ref": "#/components/responses/VaultLocked" }
+        }
+      }
+    },
+    "/api/v1/apps/password-manager/listEntries": {
+      "get": {
+        "tags": ["password-manager"],
+        "operationId": "passwordManagerListEntries",
+        "summary": "List redacted password entry metadata (never returns passwords or notes)",
+        "x-transport": "client-bridge",
+        "x-webmcp-tool": "carnsi_password_manager_list_entries",
+        "x-requires-auth": true,
+        "x-read-only": true,
+        "parameters": [
+          { "name": "groupId", "in": "query", "schema": { "type": "string" } },
+          { "name": "query", "in": "query", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "$ref": "#/components/responses/GenericSuccess" },
+          "401": { "$ref": "#/components/responses/AuthRequired" },
+          "423": { "$ref": "#/components/responses/VaultLocked" }
+        }
+      }
+    },
     "/api/v1/apps/pinball/getState": {
       "get": {
         "tags": ["pinball"],
@@ -1196,6 +1248,7 @@
           "nugget",
           "paint",
           "passkey-lab",
+          "password-manager",
           "pinball",
           "rc-travel",
           "rc-typing",
