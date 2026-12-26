@@ -29,3 +29,12 @@ A browser-based utility for drafting, validating, simulating agent tool calls, e
 - `exporters.js` — Single-file download, clipboard copy, and pure-JS STORE ZIP builder.
 - `app.js` — Workspace controller, undo stack, safe Markdown renderer, and `RCSecureStore` bridge.
 - `test/` — Fixtures and `node:test` suites.
+
+## AI API & Capabilities
+
+- **Auth & Privacy**: Protected workspace (RCSecureStore); lint/simulate actions run locally without exposing drafts.
+- **OpenAPI 3.1 Spec**: `/apps/agent-context-studio/openapi.json` (master: `/openapi.json`).
+- **Actions**: `lintDocument` (read), `simulateWebMcpTool` (read), `listTemplates` (read).
+- **In-Browser Call**: `window.CarnSiAI.call(action, params, { apiKey })` or from the Hub: `window.CarnSiHubAI.call('agent-context-studio', action, params, { apiKey })`.
+- **WebMCP Tool Prefix**: `carnsi_agent_context_studio_<action>`.
+- **API Keys**: Sign in and open `APPS.EXE -> Manager -> API Keys` or the in-app **AI / API** drawer to generate scoped keys.

@@ -23,3 +23,12 @@ A browser-based utility for inspecting, diagnosing, and scrubbing sensitive data
 - `sanitize.js` — Configurable secret/PII redaction engine.
 - `export.js` — Export helpers for sanitized `.har` files and summaries.
 - `test/` — Test fixtures and checks.
+
+## AI API & Capabilities
+
+- **Auth & Privacy**: Public ephemeral app; zero uploads and zero persistent storage.
+- **OpenAPI 3.1 Spec**: `/apps/har-analyzer/openapi.json` (master: `/openapi.json`).
+- **Actions**: `analyzeHar` (read), `sanitizeHar` (read).
+- **In-Browser Call**: `window.CarnSiAI.call(action, params, { apiKey })` or from the Hub: `window.CarnSiHubAI.call('har-analyzer', action, params, { apiKey })`.
+- **WebMCP Tool Prefix**: `carnsi_har_analyzer_<action>`.
+- **API Keys**: Sign in and open `APPS.EXE -> Manager -> API Keys` or the in-app **AI / API** drawer to generate scoped keys.

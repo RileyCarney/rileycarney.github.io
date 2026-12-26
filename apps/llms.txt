@@ -38,4 +38,12 @@ APPS.EXE presents a catalog of standalone browser-based utilities and interactiv
 - `apps.js` — App discovery, metadata rendering, auth-gated launch logic, and Manager integration.
 - `ui-extras.js` — Logout transition, taskbar drag reorder, and taskbar calendar popup.
 - `calendar/` — Calendar day view and shared event storage.
-- `system/` — Embedded shell (Unix + Windows CMD commands, persistent virtual overlay, pipes/redirection, batch scripting), Manager (with encrypted Profile export/import tab), browser/VM runtime, shared crypto (`ML-KEM-512 + Argon2id (64 MiB, t=3) + AES-256-GCM`, with legacy PBKDF2 upgrade), and per-user auth/storage layer.
+- `system/` — Embedded shell (Unix + Windows CMD commands, persistent virtual overlay, pipes/redirection, batch scripting), Manager (with Storage, encrypted Profile export/import, and API Keys tabs), browser/VM runtime, shared crypto (`ML-KEM-512 + Argon2id (64 MiB, t=3) + AES-256-GCM`, with legacy PBKDF2 upgrade), per-user auth/storage layer, and AI API runtime (`system/ai/`).
+
+## AI API & Capabilities
+
+- **OpenAPI 3.1.0 Master Spec**: `https://carn.si/openapi.json` (per-app slices at `/apps/<slug>/openapi.json`).
+- **OpenAPI Explorer**: `https://carn.si/apps/system/ai/docs.html`.
+- **Hub Dispatcher**: `window.CarnSiHubAI.listApps()`, `openApp(slug)`, `call(slug, action, params, { apiKey })`.
+- **WebMCP Tools**: `carnsi_hub_list_apps`, `carnsi_hub_open_app`, `carnsi_hub_call_app`, plus per-app `carnsi_<slug>_<action>`.
+- **API Keys**: Available to signed-in users via `Manager -> API Keys` or each app's **AI / API** drawer.

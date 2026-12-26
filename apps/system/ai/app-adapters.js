@@ -1,0 +1,1144 @@
+/* ==========================================================================
+   apps/system/ai/app-adapters.js
+   Centralized per-app AI API adapters for all 19 carn.si applications.
+   - Zero external dependencies. UMD: window.CarnSiAppAdapters / module.exports
+   - Registers each app with window.CarnSiAI (WebMCP, RiApp relay, postMessage
+     RPC, and the logged-in "AI / API" drawer).
+   ========================================================================== */
+(function (root, factory) {
+  'use strict';
+  const api = factory(root);
+  if (typeof module === 'object' && module.exports) {
+    module.exports = api;
+  }
+  if (root) {
+    root.CarnSiAppAdapters = api;
+    if (typeof document !== 'undefined') {
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', function () {
+          api.initCurrentApp();
+        });
+      } else {
+        api.initCurrentApp();
+      }
+    }
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (root) {
+  'use strict';
+
+  const ADAPTER_SLUGS = Object.freeze([
+    'agent-context-studio',
+    'amazon-returns',
+    'c2pa-verifier',
+    'calendar',
+    'dashboard-design',
+    'general-design',
+    'har-analyzer',
+    'icon-design',
+    'local-media-studio',
+    'local-sql-bench',
+    'nugget',
+    'paint',
+    'passkey-lab',
+    'pinball',
+    'rc-travel',
+    'rc-typing',
+    'solitaire',
+    'to-do-list',
+    'website-design'
+  ]);
+
+  function makeErr(code, message) {
+    const err = new Error(message);
+    err.code = code;
+    return err;
+  }
+
+  function safeStorage(env) {
+    try {
+      if (env && env.RCSecureStore && env.RCSecureStore.localStorage) {
+        return env.RCSecureStore.localStorage;
+      }
+    } catch (_e) { /* ignore */ }
+    try {
+      if (typeof localStorage !== 'undefined' && localStorage) return localStorage;
+    } catch (_e) { /* ignore */ }
+    return null;
+  }
+
+  function readJsonKey(env, key, fallback) {
+    const ls = safeStorage(env);
+    if (!ls) return fallback;
+    try {
+      const raw = ls.getItem(key);
+      if (!raw) return fallback;
+      return JSON.parse(raw);
+    } catch (_e) {
+      return fallback;
+    }
+  }
+
+  function writeJsonKey(env, key, value) {
+    const ls = safeStorage(env);
+    if (!ls) throw makeErr('INTERNAL_ERROR', 'Storage is unavailable.');
+    ls.setItem(key, JSON.stringify(value));
+  }
+
+  function buildDesignActions(slug, env) {
+    function getPresets() {
+      const list = (env && Array.isArray(env.PRESETS)) ? env.PRESETS : [];
+      return list;
+    }
+    return {
+      listStyles: {
+        description: 'List available design styles/philosophies with IDs, names, and categories.',
+        readOnly: true,
+        inputSchema: {
+          type: 'object',
+          properties: {
+            category: { type: 'string' },
+            query: { type: 'string' }
+          }
+        },
+        handler: function (params) {
+          const cat = params.category ? String(params.category).toLowerCase() : '';
+          const q = params.query ? String(params.query).toLowerCase() : '';
+          const items = getPresets().map(function (p, i) {
+            return {
+              id: p.id !== undefined ? String(p.id) : String(i + 1),
+              name: p.name || p.title || ('Style ' + (i + 1)),
+              category: p.category || p.archetype || p.group || ''
+            };
+          }).filter(function (item) {
+            if (cat && item.category.toLowerCase().indexOf(cat) === -1) return false;
+            if (q && (item.name + ' ' + item.category + ' ' + item.id).toLowerCase().indexOf(q) === -1) return false;
+            return true;
+          });
+          return { app: slug, total: items.length, styles: items };
+        }
+      },
+      exportSkillMd: {
+        description: 'Export the SKILL.md specification for a design style so an AI agent can reproduce it.',
+        readOnly: true,
+        inputSchema: {
+          type: 'object',
+          required: ['styleId'],
+          properties: {
+            styleId: { type: 'string', minLength: 1 }
+          }
+        },
+        handler: function (params) {
+          const presets = getPresets();
+          const target = String(params.styleId);
+          const found = presets.find(function (p, i) {
+            return String(p.id !== undefined ? p.id : (i + 1)) === target ||
+              String(p.name || p.title || '').toLowerCase() === target.toLowerCase();
+          });
+          if (!found) {
+            throw makeErr('NOT_FOUND', 'Design style not found: ' + target);
+          }
+          if (env && typeof env.generateSkillMarkdown === 'function') {
+            return { styleId: target, markdown: env.generateSkillMarkdown(found) };
+          }
+          return {
+            styleId: target,
+            name: found.name || found.title || target,
+            markdown: '# ' + (found.name || found.title || target) + '\n\n' + JSON.stringify(found, null, 2)
+          };
+        }
+      },
+      selectStyle: {
+        description: 'Switch the live preview to a specific design style ID.',
+        readOnly: true,
+        inputSchema: {
+          type: 'object',
+          required: ['styleId'],
+          properties: {
+            styleId: { type: 'string', minLength: 1 }
+          }
+        },
+        handler: function (params) {
+          const presets = getPresets();
+          const target = String(params.styleId);
+          const idx = presets.findIndex(function (p, i) {
+            return String(p.id !== undefined ? p.id : (i + 1)) === target;
+          });
+          if (idx === -1) {
+            throw makeErr('NOT_FOUND', 'Design style not found: ' + target);
+          }
+          if (env && typeof env.renderPreset === 'function') {
+            env.renderPreset(presets[idx]);
+          }
+          return { selected: true, styleId: target, index: idx };
+        }
+      }
+    };
+  }
+
+  function getAdapterDefinition(slug, envOverride) {
+    const env = envOverride || root;
+    const s = String(slug || '').trim().toLowerCase();
+
+    switch (s) {
+      case 'agent-context-studio':
+        return {
+          slug: s,
+          title: 'Agent Context Studio',
+          version: '1.0.0',
+          protected: true,
+          ephemeral: false,
+          actions: {
+            lintDocument: {
+              description: 'Lint AGENTS.md, SKILL.md, llms.txt, or MCP JSON Schema and scan for prompt injection.',
+              readOnly: true,
+              requiresAuth: false,
+              inputSchema: {
+                type: 'object',
+                required: ['kind', 'content'],
+                properties: {
+                  kind: { type: 'string', enum: ['agents-md', 'skill-md', 'llms-txt', 'mcp-schema'] },
+                  content: { type: 'string' },
+                  includeTokenEstimate: { type: 'boolean' }
+                }
+              },
+              handler: function (params) {
+                const lint = env && env.SchemaLint;
+                const tok = env && env.TokenEstimate;
+                const kindMap = { 'agents-md': 'agents', 'skill-md': 'skill', 'llms-txt': 'llms', 'mcp-schema': 'mcp' };
+                const mapped = kindMap[params.kind] || params.kind;
+                const findings = (lint && typeof lint.lintDocument === 'function')
+                  ? lint.lintDocument(mapped, params.content)
+                  : { warnings: [], errors: [], note: 'SchemaLint not loaded' };
+                const injection = (lint && typeof lint.scanSecurity === 'function')
+                  ? lint.scanSecurity(params.content)
+                  : [];
+                const tokens = (params.includeTokenEstimate !== false && tok && typeof tok.estimateTokens === 'function')
+                  ? tok.estimateTokens(params.content)
+                  : null;
+                return { kind: params.kind, findings: findings, injection: injection, tokens: tokens };
+              }
+            },
+            simulateWebMcpTool: {
+              description: 'Validate and simulate a WebMCP tool call against an input schema.',
+              readOnly: true,
+              requiresAuth: false,
+              inputSchema: {
+                type: 'object',
+                required: ['toolName', 'inputSchema', 'args'],
+                properties: {
+                  toolName: { type: 'string' },
+                  preset: { type: 'string' },
+                  inputSchema: { type: 'object' },
+                  args: { type: 'object' }
+                }
+              },
+              handler: function (params) {
+                const sim = env && env.WebMcpSim;
+                if (sim && typeof sim.runMockPreset === 'function') {
+                  return sim.runMockPreset(params.preset || 'search-docs', params.args, params.toolName);
+                }
+                return { toolName: params.toolName, simulated: true, args: params.args };
+              }
+            },
+            listTemplates: {
+              description: 'List built-in templates for AGENTS.md, SKILL.md, llms.txt, and MCP schemas.',
+              readOnly: true,
+              requiresAuth: false,
+              inputSchema: { type: 'object', properties: {} },
+              handler: function () {
+                const tpl = env && env.AgentStudioTemplates;
+                return {
+                  templates: (tpl && typeof tpl.listTemplates === 'function') ? tpl.listTemplates() : []
+                };
+              }
+            }
+          }
+        };
+
+      case 'amazon-returns':
+        return {
+          slug: s,
+          title: 'Amazon Returns',
+          version: '1.0.0',
+          protected: true,
+          ephemeral: false,
+          actions: {
+            listReturns: {
+              description: 'List tracked Amazon return items (excludes raw QR image blobs).',
+              readOnly: true,
+              requiresAuth: true,
+              inputSchema: {
+                type: 'object',
+                properties: {
+                  status: { type: 'string', enum: ['pending', 'dropped-off', 'refunded', 'all'] }
+                }
+              },
+              handler: async function (params) {
+                const db = env && env.AmazonReturnsDB;
+                if (!db) return { items: [], note: 'AmazonReturnsDB not loaded' };
+                const listFn = db.getAllReturns || db.listReturns || db.getAll;
+                const raw = typeof listFn === 'function' ? await listFn.call(db) : [];
+                const status = params.status || 'all';
+                const items = (Array.isArray(raw) ? raw : []).map(function (it) {
+                  const copy = Object.assign({}, it);
+                  delete copy.qrBlob;
+                  delete copy.qrDataUrl;
+                  delete copy.imageBlob;
+                  return copy;
+                }).filter(function (it) {
+                  if (status === 'all') return true;
+                  return String(it.status || 'pending').toLowerCase() === status;
+                });
+                return { count: items.length, items: items };
+              }
+            },
+            addReturn: {
+              description: 'Add a new Amazon return item to local IndexedDB storage.',
+              readOnly: false,
+              requiresAuth: true,
+              requiresConfirmation: true,
+              inputSchema: {
+                type: 'object',
+                required: ['title', 'returnType'],
+                properties: {
+                  title: { type: 'string', minLength: 1 },
+                  orderId: { type: 'string' },
+                  returnType: { type: 'string', minLength: 1 },
+                  labelRequired: { type: 'boolean' },
+                  dueDate: { type: 'string' },
+                  notes: { type: 'string' },
+                  confirm: { type: 'boolean' }
+                }
+              },
+              handler: async function (params) {
+                const db = env && env.AmazonReturnsDB;
+                if (!db) throw makeErr('INTERNAL_ERROR', 'AmazonReturnsDB not loaded.');
+                const addFn = db.addReturn || db.putReturn || db.saveReturn;
+                if (typeof addFn !== 'function') {
+                  throw makeErr('INTERNAL_ERROR', 'AmazonReturnsDB add method unavailable.');
+                }
+                const record = {
+                  title: params.title,
+                  orderId: params.orderId || '',
+                  returnType: params.returnType,
+                  labelRequired: Boolean(params.labelRequired),
+                  dueDate: params.dueDate || null,
+                  notes: params.notes || '',
+                  status: 'pending',
+                  createdAt: new Date().toISOString()
+                };
+                const id = await addFn.call(db, record);
+                return { created: true, id: id, item: record };
+              }
+            }
+          }
+        };
+
+      case 'c2pa-verifier':
+        return {
+          slug: s,
+          title: 'C2PA Verifier',
+          version: '1.0.0',
+          protected: false,
+          ephemeral: true,
+          actions: {
+            getCapabilities: {
+              description: 'Report supported media formats and loaded C2PA/EXIF/sanitizer modules.',
+              readOnly: true,
+              inputSchema: { type: 'object', properties: {} },
+              handler: function () {
+                return {
+                  formats: ['image/jpeg', 'image/png', 'image/webp', 'video/mp4', 'video/quicktime'],
+                  modules: {
+                    jumbf: Boolean(env && env.C2PA_JUMBF),
+                    cbor: Boolean(env && env.C2PA_CBOR),
+                    verify: Boolean(env && env.C2PA_VERIFY),
+                    meta: Boolean(env && env.C2PA_META),
+                    sanitizer: Boolean(env && env.C2PA_SANITIZER)
+                  }
+                };
+              }
+            },
+            inspectPayload: {
+              description: 'Inspect a base64-encoded media file for C2PA JUMBF manifests and EXIF/XMP/GPS metadata.',
+              readOnly: true,
+              inputSchema: {
+                type: 'object',
+                required: ['filename', 'mimeType', 'base64Data'],
+                properties: {
+                  filename: { type: 'string' },
+                  mimeType: { type: 'string', enum: ['image/jpeg', 'image/png', 'image/webp', 'video/mp4', 'video/quicktime'] },
+                  base64Data: { type: 'string' }
+                }
+              },
+              handler: function (params) {
+                if (!env || !env.C2PA_JUMBF || !env.C2PA_META) {
+                  throw makeErr('INTERNAL_ERROR', 'C2PA inspection modules not loaded.');
+                }
+                const binary = typeof atob === 'function' ? atob(params.base64Data) : Buffer.from(params.base64Data, 'base64').toString('binary');
+                const bytes = new Uint8Array(binary.length);
+                for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+                const jumbf = typeof env.C2PA_JUMBF.extractJumbf === 'function' ? env.C2PA_JUMBF.extractJumbf(bytes) : null;
+                const meta = typeof env.C2PA_META.extractMetadata === 'function' ? env.C2PA_META.extractMetadata(bytes, params.mimeType) : null;
+                return { filename: params.filename, mimeType: params.mimeType, byteLength: bytes.byteLength, hasC2pa: Boolean(jumbf), metadata: meta };
+              }
+            },
+            sanitizeMedia: {
+              description: 'Losslessly strip EXIF/XMP/GPS/C2PA metadata segments from a base64-encoded media payload.',
+              readOnly: false,
+              requiresConfirmation: false,
+              inputSchema: {
+                type: 'object',
+                required: ['filename', 'mimeType', 'base64Data'],
+                properties: {
+                  filename: { type: 'string' },
+                  mimeType: { type: 'string' },
+                  base64Data: { type: 'string' },
+                  stripC2pa: { type: 'boolean' },
+                  stripExif: { type: 'boolean' }
+                }
+              },
+              handler: function (params) {
+                if (!env || !env.C2PA_SANITIZER || typeof env.C2PA_SANITIZER.sanitize !== 'function') {
+                  throw makeErr('INTERNAL_ERROR', 'C2PA sanitizer module not loaded.');
+                }
+                const binary = typeof atob === 'function' ? atob(params.base64Data) : Buffer.from(params.base64Data, 'base64').toString('binary');
+                const bytes = new Uint8Array(binary.length);
+                for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+                const res = env.C2PA_SANITIZER.sanitize(bytes, { mimeType: params.mimeType });
+                return { filename: params.filename, sanitizedBytes: res && res.bytes ? res.bytes.byteLength : bytes.byteLength, removed: res && res.removed ? res.removed : [] };
+              }
+            }
+          }
+        };
+
+      case 'calendar':
+        return {
+          slug: s,
+          title: 'Calendar',
+          version: '1.0.0',
+          protected: true,
+          ephemeral: false,
+          actions: {
+            listEvents: {
+              description: 'List calendar events for a specific YYYY-MM-DD date.',
+              readOnly: true,
+              requiresAuth: true,
+              inputSchema: {
+                type: 'object',
+                properties: { date: { type: 'string' } }
+              },
+              handler: function (params) {
+                const dateKey = params.date || new Date().toISOString().slice(0, 10);
+                const cal = env && env.CarnsiCalendar;
+                if (cal && typeof cal.byDate === 'function') {
+                  const map = cal.byDate() || {};
+                  return { date: dateKey, events: map[dateKey] || [] };
+                }
+                const raw = readJsonKey(env, 'rc_calendar_events_v1', []);
+                const events = (Array.isArray(raw) ? raw : []).filter(function (ev) { return ev && ev.date === dateKey; });
+                return { date: dateKey, events: events };
+              }
+            },
+            nextEvent: {
+              description: 'Return the next upcoming calendar event on or after today.',
+              readOnly: true,
+              requiresAuth: true,
+              inputSchema: { type: 'object', properties: {} },
+              handler: function () {
+                const today = new Date().toISOString().slice(0, 10);
+                const cal = env && env.CarnsiCalendar;
+                let all = [];
+                if (cal && typeof cal.byDate === 'function') {
+                  const map = cal.byDate() || {};
+                  Object.keys(map).forEach(function (d) {
+                    (map[d] || []).forEach(function (ev) { all.push(Object.assign({ date: d }, ev)); });
+                  });
+                } else {
+                  const raw = readJsonKey(env, 'rc_calendar_events_v1', []);
+                  all = Array.isArray(raw) ? raw : [];
+                }
+                const upcoming = all.filter(function (ev) { return ev && ev.date >= today; })
+                  .sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); });
+                return { event: upcoming[0] || null };
+              }
+            },
+            gotoDate: {
+              description: 'Navigate the Calendar UI to a specific YYYY-MM-DD date.',
+              readOnly: true,
+              requiresAuth: false,
+              inputSchema: {
+                type: 'object',
+                required: ['date'],
+                properties: { date: { type: 'string', minLength: 10 } }
+              },
+              handler: function (params) {
+                if (env && typeof env.postMessage === 'function') {
+                  try { env.postMessage({ type: 'carnsi:calendar-set-date', date: params.date }, '*'); } catch (_e) { /* ignore */ }
+                }
+                return { date: params.date };
+              }
+            },
+            createEvent: {
+              description: 'Create a calendar event in shared encrypted storage.',
+              readOnly: false,
+              requiresAuth: true,
+              requiresConfirmation: true,
+              inputSchema: {
+                type: 'object',
+                required: ['date', 'title'],
+                properties: {
+                  date: { type: 'string', minLength: 10 },
+                  title: { type: 'string', minLength: 1 },
+                  startTime: { type: 'string' },
+                  endTime: { type: 'string' },
+                  allDay: { type: 'boolean' },
+                  location: { type: 'string' },
+                  confirm: { type: 'boolean' }
+                }
+              },
+              handler: function (params) {
+                const ev = {
+                  id: 'ev_' + Date.now(),
+                  date: params.date,
+                  title: params.title,
+                  startTime: params.startTime || '',
+                  endTime: params.endTime || '',
+                  allDay: Boolean(params.allDay),
+                  location: params.location || ''
+                };
+                const raw = readJsonKey(env, 'rc_calendar_events_v1', []);
+                const list = Array.isArray(raw) ? raw : [];
+                list.push(ev);
+                writeJsonKey(env, 'rc_calendar_events_v1', list);
+                return { created: true, event: ev };
+              }
+            }
+          }
+        };
+
+      case 'dashboard-design':
+      case 'general-design':
+      case 'icon-design':
+      case 'website-design':
+        return {
+          slug: s,
+          title: s.replace(/-/g, ' ').replace(/\b\w/g, function (c) { return c.toUpperCase(); }),
+          version: '1.0.0',
+          protected: false,
+          ephemeral: false,
+          actions: buildDesignActions(s, env)
+        };
+
+      case 'har-analyzer':
+        return {
+          slug: s,
+          title: 'HAR Analyzer & Sanitizer',
+          version: '1.0.0',
+          protected: false,
+          ephemeral: true,
+          actions: {
+            analyzeHar: {
+              description: 'Parse a HAR 1.2 JSON object and return status distributions, slow requests, top hosts, and issues.',
+              readOnly: true,
+              inputSchema: {
+                type: 'object',
+                required: ['har'],
+                properties: { har: { type: 'object' } }
+              },
+              handler: function (params) {
+                if (!env || !env.HarParse || !env.HarAnalyze) {
+                  throw makeErr('INTERNAL_ERROR', 'HAR analysis modules not loaded.');
+                }
+                const parsed = env.HarParse.parseHar ? env.HarParse.parseHar(params.har) : params.har;
+                return env.HarAnalyze.analyze ? env.HarAnalyze.analyze(parsed) : parsed;
+              }
+            },
+            sanitizeHar: {
+              description: 'Redact sensitive tokens, cookies, and Authorization headers from a HAR JSON payload.',
+              readOnly: true,
+              inputSchema: {
+                type: 'object',
+                required: ['har'],
+                properties: {
+                  har: { type: 'object' },
+                  rules: { type: 'object' }
+                }
+              },
+              handler: function (params) {
+                if (!env || !env.HarSanitize) {
+                  throw makeErr('INTERNAL_ERROR', 'HAR sanitizer module not loaded.');
+                }
+                return env.HarSanitize.sanitize ? env.HarSanitize.sanitize(params.har, params.rules || {}) : params.har;
+              }
+            }
+          }
+        };
+
+      case 'local-media-studio':
+        return {
+          slug: s,
+          title: 'Local Media Studio',
+          version: '1.0.0',
+          protected: false,
+          ephemeral: true,
+          actions: {
+            probeCapabilities: {
+              description: 'Report browser support for WebCodecs, WebGPU, Canvas 2D fallback, and OPFS.',
+              readOnly: true,
+              inputSchema: { type: 'object', properties: {} },
+              handler: async function () {
+                const probe = env && env.MediaCapabilityProbe;
+                if (probe && typeof probe.probeAll === 'function') {
+                  return probe.probeAll();
+                }
+                return {
+                  webCodecs: typeof (env && env.VideoDecoder) !== 'undefined',
+                  webGpu: Boolean(env && env.navigator && env.navigator.gpu),
+                  opfs: Boolean(env && env.navigator && env.navigator.storage && env.navigator.storage.getDirectory)
+                };
+              }
+            },
+            addRedactionRegion: {
+              description: 'Add a timed PII redaction box (solid-black, pixelate, or blur) to the active timeline.',
+              readOnly: false,
+              requiresConfirmation: false,
+              inputSchema: {
+                type: 'object',
+                required: ['x', 'y', 'width', 'height', 'startSec', 'endSec', 'mode'],
+                properties: {
+                  x: { type: 'number', minimum: 0, maximum: 1 },
+                  y: { type: 'number', minimum: 0, maximum: 1 },
+                  width: { type: 'number', minimum: 0, maximum: 1 },
+                  height: { type: 'number', minimum: 0, maximum: 1 },
+                  startSec: { type: 'number', minimum: 0 },
+                  endSec: { type: 'number', minimum: 0 },
+                  mode: { type: 'string', enum: ['solid-black', 'pixelate', 'blur'] }
+                }
+              },
+              handler: function (params) {
+                const app = env && env.MediaStudioApp;
+                if (app && typeof app.addRedaction === 'function') {
+                  return app.addRedaction(params);
+                }
+                return { queued: true, region: params };
+              }
+            }
+          }
+        };
+
+      case 'local-sql-bench':
+        return {
+          slug: s,
+          title: 'Local SQL Bench',
+          version: '1.0.0',
+          protected: true,
+          ephemeral: false,
+          actions: {
+            listTables: {
+              description: 'List loaded in-memory/OPFS tables with row counts and column schemas.',
+              readOnly: true,
+              requiresAuth: true,
+              inputSchema: { type: 'object', properties: {} },
+              handler: function () {
+                const adapter = env && env.SqlEngineAdapter;
+                if (adapter && typeof adapter.listTables === 'function') {
+                  return { tables: adapter.listTables() };
+                }
+                return { tables: [] };
+              }
+            },
+            runQuery: {
+              description: 'Execute a read-only SQL query against loaded local tables.',
+              readOnly: true,
+              requiresAuth: true,
+              inputSchema: {
+                type: 'object',
+                required: ['sql'],
+                properties: {
+                  sql: { type: 'string', minLength: 1 },
+                  maxRows: { type: 'integer', minimum: 1, maximum: 5000 }
+                }
+              },
+              handler: function (params) {
+                const sql = String(params.sql || '').trim();
+                if (!/^\s*(SELECT|WITH|EXPLAIN|PRAGMA)\b/i.test(sql)) {
+                  throw makeErr('INVALID_PARAMS', 'Only read-only SELECT/WITH/EXPLAIN queries are allowed.');
+                }
+                const engine = env && env.LocalSqlEngine;
+                if (engine && typeof engine.execute === 'function') {
+                  return engine.execute(sql, { maxRows: params.maxRows || 200 });
+                }
+                throw makeErr('INTERNAL_ERROR', 'LocalSqlEngine is not loaded.');
+              }
+            }
+          }
+        };
+
+      case 'nugget':
+        return {
+          slug: s,
+          title: 'Nugget',
+          version: '1.0.0',
+          protected: false,
+          ephemeral: false,
+          actions: {
+            listNuggets: {
+              description: 'List engineering and CS knowledge nuggets with optional category/search filter.',
+              readOnly: true,
+              inputSchema: {
+                type: 'object',
+                properties: {
+                  category: { type: 'string' },
+                  query: { type: 'string' }
+                }
+              },
+              handler: function (params) {
+                const n = env && env.RCRiNuggets;
+                const list = (n && Array.isArray(n.NUGGETS)) ? n.NUGGETS : (n && typeof n.getAll === 'function' ? n.getAll() : []);
+                const cat = params.category ? String(params.category).toLowerCase() : '';
+                const q = params.query ? String(params.query).toLowerCase() : '';
+                const filtered = list.filter(function (item) {
+                  if (cat && String(item.category || '').toLowerCase() !== cat) return false;
+                  if (q && JSON.stringify(item).toLowerCase().indexOf(q) === -1) return false;
+                  return true;
+                });
+                return { total: filtered.length, nuggets: filtered };
+              }
+            },
+            focusNugget: {
+              description: 'Scroll to and expand a specific nugget by ID.',
+              readOnly: true,
+              inputSchema: {
+                type: 'object',
+                required: ['id'],
+                properties: { id: { type: 'string', minLength: 1 } }
+              },
+              handler: function (params) {
+                if (typeof document !== 'undefined') {
+                  const node = document.querySelector('[data-nugget-id="' + String(params.id).replace(/"/g, '') + '"]');
+                  if (node && typeof node.scrollIntoView === 'function') {
+                    node.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    if (typeof node.click === 'function') node.click();
+                    return { focused: true, id: params.id };
+                  }
+                }
+                return { focused: false, id: params.id };
+              }
+            }
+          }
+        };
+
+      case 'paint':
+        return {
+          slug: s,
+          title: 'Paint',
+          version: '1.0.0',
+          protected: true,
+          ephemeral: false,
+          actions: {
+            getCanvasInfo: {
+              description: 'Get active canvas dimensions and layer count.',
+              readOnly: true,
+              requiresAuth: true,
+              inputSchema: { type: 'object', properties: {} },
+              handler: function () {
+                const eng = env && env.PaintEngine;
+                const canvas = typeof document !== 'undefined' ? document.querySelector('canvas') : null;
+                return {
+                  width: (eng && eng.width) || (canvas ? canvas.width : 0),
+                  height: (eng && eng.height) || (canvas ? canvas.height : 0),
+                  layers: (eng && Array.isArray(eng.layers)) ? eng.layers.length : (canvas ? 1 : 0)
+                };
+              }
+            },
+            exportImage: {
+              description: 'Export the composited canvas as a PNG, JPEG, or WebP data URL.',
+              readOnly: true,
+              requiresAuth: true,
+              inputSchema: {
+                type: 'object',
+                properties: {
+                  format: { type: 'string', enum: ['image/png', 'image/jpeg', 'image/webp'] },
+                  quality: { type: 'number', minimum: 0.1, maximum: 1.0 }
+                }
+              },
+              handler: function (params) {
+                const canvas = typeof document !== 'undefined' ? document.querySelector('canvas') : null;
+                if (!canvas || typeof canvas.toDataURL !== 'function') {
+                  throw makeErr('NOT_FOUND', 'No active canvas found.');
+                }
+                const fmt = params.format || 'image/png';
+                const q = typeof params.quality === 'number' ? params.quality : 0.92;
+                return { format: fmt, dataUrl: canvas.toDataURL(fmt, q) };
+              }
+            }
+          }
+        };
+
+      case 'passkey-lab':
+        return {
+          slug: s,
+          title: 'Passkey Lab',
+          version: '1.0.0',
+          protected: false,
+          ephemeral: true,
+          actions: {
+            decodeJwt: {
+              description: 'Decode a JWT and run security lints (alg:none, key confusion).',
+              readOnly: true,
+              inputSchema: {
+                type: 'object',
+                required: ['token'],
+                properties: {
+                  token: { type: 'string', minLength: 3 },
+                  jwk: { type: 'object' }
+                }
+              },
+              handler: function (params) {
+                const mod = env && env.JwtCrypto;
+                if (mod && typeof mod.decodeJwt === 'function') {
+                  return mod.decodeJwt(params.token);
+                }
+                const parts = String(params.token).split('.');
+                if (parts.length < 2) throw makeErr('INVALID_PARAMS', 'Invalid JWT format.');
+                function b64json(seg) {
+                  const norm = seg.replace(/-/g, '+').replace(/_/g, '/');
+                  const txt = typeof atob === 'function' ? atob(norm) : Buffer.from(norm, 'base64').toString('utf8');
+                  return JSON.parse(txt);
+                }
+                return { header: b64json(parts[0]), payload: b64json(parts[1]) };
+              }
+            },
+            decodeSaml: {
+              description: 'Safely decode a SAML XML assertion or HTTP-Redirect DEFLATE payload.',
+              readOnly: true,
+              inputSchema: {
+                type: 'object',
+                required: ['payload'],
+                properties: {
+                  payload: { type: 'string', minLength: 1 },
+                  binding: { type: 'string', enum: ['auto', 'xml', 'http-post', 'http-redirect'] }
+                }
+              },
+              handler: async function (params) {
+                const mod = env && env.SamlParse;
+                if (mod && typeof mod.decodeSaml === 'function') {
+                  return mod.decodeSaml(params.payload, params.binding || 'auto');
+                }
+                throw makeErr('INTERNAL_ERROR', 'SamlParse module not loaded.');
+              }
+            }
+          }
+        };
+
+      case 'pinball':
+        return {
+          slug: s,
+          title: 'Pinball',
+          version: '1.0.0',
+          protected: false,
+          ephemeral: false,
+          actions: {
+            getState: {
+              description: 'Return available pinball tables and current local high scores.',
+              readOnly: true,
+              inputSchema: { type: 'object', properties: {} },
+              handler: function () {
+                return {
+                  tables: ['cosmic', 'saloon', 'manor'],
+                  highScores: readJsonKey(env, 'carnsi_pinball_highscores_v1', {})
+                };
+              }
+            },
+            selectTable: {
+              description: 'Switch between cosmic, saloon, and manor pinball tables.',
+              readOnly: false,
+              requiresConfirmation: false,
+              inputSchema: {
+                type: 'object',
+                required: ['table'],
+                properties: { table: { type: 'string', enum: ['cosmic', 'saloon', 'manor'] } }
+              },
+              handler: function (params) {
+                if (typeof document !== 'undefined') {
+                  const btn = document.querySelector('[data-table="' + params.table + '"]');
+                  if (btn && typeof btn.click === 'function') btn.click();
+                }
+                return { table: params.table };
+              }
+            }
+          }
+        };
+
+      case 'rc-travel':
+        return {
+          slug: s,
+          title: 'RC Travel',
+          version: '1.0.0',
+          protected: true,
+          ephemeral: false,
+          actions: {
+            listPlaces: {
+              description: 'List visited and planned travel places across US, Canada, and Mexico.',
+              readOnly: true,
+              requiresAuth: true,
+              inputSchema: {
+                type: 'object',
+                properties: {
+                  status: { type: 'string', enum: ['visited', 'planned', 'all'] },
+                  country: { type: 'string', enum: ['US', 'CA', 'MX'] }
+                }
+              },
+              handler: function (params) {
+                const state = readJsonKey(env, 'rc_travel_v1', {});
+                const places = Array.isArray(state.places) ? state.places : [];
+                const status = params.status || 'all';
+                const country = params.country || '';
+                const filtered = places.filter(function (p) {
+                  if (status !== 'all' && p.status !== status) return false;
+                  if (country && p.country !== country) return false;
+                  return true;
+                });
+                return { count: filtered.length, places: filtered };
+              }
+            },
+            addPlace: {
+              description: 'Add a visited or planned place to RC Travel storage.',
+              readOnly: false,
+              requiresAuth: true,
+              requiresConfirmation: true,
+              inputSchema: {
+                type: 'object',
+                required: ['name', 'country', 'status'],
+                properties: {
+                  name: { type: 'string', minLength: 1 },
+                  country: { type: 'string', enum: ['US', 'CA', 'MX'] },
+                  region: { type: 'string' },
+                  status: { type: 'string', enum: ['visited', 'planned'] },
+                  date: { type: 'string' },
+                  confirm: { type: 'boolean' }
+                }
+              },
+              handler: function (params) {
+                const state = readJsonKey(env, 'rc_travel_v1', { places: [] });
+                if (!Array.isArray(state.places)) state.places = [];
+                const place = {
+                  id: 'pl_' + Date.now(),
+                  name: params.name,
+                  country: params.country,
+                  region: params.region || '',
+                  status: params.status,
+                  date: params.date || null
+                };
+                state.places.push(place);
+                writeJsonKey(env, 'rc_travel_v1', state);
+                return { created: true, place: place };
+              }
+            }
+          }
+        };
+
+      case 'rc-typing':
+        return {
+          slug: s,
+          title: 'Typist (rc-typing)',
+          version: '1.0.0',
+          protected: true,
+          ephemeral: false,
+          actions: {
+            getStats: {
+              description: 'Return typing history summary and certificate count (returns VAULT_LOCKED if vault-only and locked).',
+              readOnly: true,
+              requiresAuth: true,
+              inputSchema: { type: 'object', properties: {} },
+              handler: function () {
+                const vault = readJsonKey(env, 'rctyping_v1_data_vault', null);
+                const data = readJsonKey(env, 'rctyping_v1_data', null);
+                if (vault && !data) {
+                  throw makeErr('VAULT_LOCKED', 'Unlock your rc-typing vault in the app UI first.');
+                }
+                const sessions = data && Array.isArray(data.sessions) ? data.sessions : [];
+                const certs = readJsonKey(env, 'rctyping_v1_certificates', []);
+                return {
+                  sessionCount: sessions.length,
+                  certificateCount: Array.isArray(certs) ? certs.length : 0
+                };
+              }
+            },
+            verifyCertificate: {
+              description: 'Cryptographically verify an rc-typing .json certificate.',
+              readOnly: true,
+              requiresAuth: false,
+              inputSchema: {
+                type: 'object',
+                required: ['certificate'],
+                properties: { certificate: { type: 'object' } }
+              },
+              handler: async function (params) {
+                const cryptoMod = env && env.RCCrypto;
+                if (cryptoMod && typeof cryptoMod.verifyCertificate === 'function') {
+                  return cryptoMod.verifyCertificate(params.certificate);
+                }
+                return { verified: false, reason: 'RCCrypto.verifyCertificate unavailable in this context.' };
+              }
+            }
+          }
+        };
+
+      case 'solitaire':
+        return {
+          slug: s,
+          title: 'Solitaire',
+          version: '1.0.0',
+          protected: false,
+          ephemeral: false,
+          actions: {
+            getGameState: {
+              description: 'Return current Klondike Solitaire state summary.',
+              readOnly: true,
+              inputSchema: { type: 'object', properties: {} },
+              handler: function () {
+                const sol = env && env.Solitaire;
+                if (sol && typeof sol.getState === 'function') {
+                  return sol.getState();
+                }
+                return { available: Boolean(sol), stats: readJsonKey(env, 'carnsi_solitaire_stats', null) };
+              }
+            },
+            newGame: {
+              description: 'Deal a new Klondike Solitaire game.',
+              readOnly: false,
+              requiresConfirmation: false,
+              inputSchema: {
+                type: 'object',
+                properties: { drawCount: { type: 'integer', enum: [1, 3] } }
+              },
+              handler: function (params) {
+                const sol = env && env.Solitaire;
+                if (sol && typeof sol.newGame === 'function') {
+                  sol.newGame(params.drawCount || 1);
+                  return { started: true, drawCount: params.drawCount || 1 };
+                }
+                if (typeof document !== 'undefined') {
+                  const btn = document.querySelector('#new-game, [data-action="new-game"]');
+                  if (btn && typeof btn.click === 'function') btn.click();
+                }
+                return { started: true, drawCount: params.drawCount || 1 };
+              }
+            }
+          }
+        };
+
+      case 'to-do-list':
+        return {
+          slug: s,
+          title: 'To do',
+          version: '1.0.0',
+          protected: true,
+          ephemeral: false,
+          actions: {
+            listTasks: {
+              description: 'List tasks and folders (returns VAULT_LOCKED if encrypted vault is locked).',
+              readOnly: true,
+              requiresAuth: true,
+              inputSchema: {
+                type: 'object',
+                properties: {
+                  folderId: { type: 'string' },
+                  includeCompleted: { type: 'boolean' }
+                }
+              },
+              handler: function (params) {
+                const vault = readJsonKey(env, 'rctodo_v1_vault', null);
+                const data = readJsonKey(env, 'rctodo_v1_data', null);
+                if (vault && !data) {
+                  throw makeErr('VAULT_LOCKED', 'Unlock your To-Do vault in the app UI first.');
+                }
+                const tasks = data && Array.isArray(data.items || data.tasks) ? (data.items || data.tasks) : [];
+                const folders = data && Array.isArray(data.folders) ? data.folders : [];
+                const includeCompleted = params.includeCompleted !== false;
+                const filtered = tasks.filter(function (t) {
+                  if (!includeCompleted && t.done) return false;
+                  if (params.folderId && t.folderId !== params.folderId) return false;
+                  return true;
+                });
+                return { folders: folders, tasks: filtered };
+              }
+            },
+            createTask: {
+              description: 'Create a new task in a folder.',
+              readOnly: false,
+              requiresAuth: true,
+              requiresConfirmation: true,
+              inputSchema: {
+                type: 'object',
+                required: ['title'],
+                properties: {
+                  title: { type: 'string', minLength: 1 },
+                  folderId: { type: 'string' },
+                  confirm: { type: 'boolean' }
+                }
+              },
+              handler: function (params) {
+                const vault = readJsonKey(env, 'rctodo_v1_vault', null);
+                const data = readJsonKey(env, 'rctodo_v1_data', { items: [], folders: [] });
+                if (vault && (!data || (!data.items && !data.tasks))) {
+                  throw makeErr('VAULT_LOCKED', 'Unlock your To-Do vault in the app UI first.');
+                }
+                const keyName = Array.isArray(data.tasks) ? 'tasks' : 'items';
+                if (!Array.isArray(data[keyName])) data[keyName] = [];
+                const task = {
+                  id: 'task_' + Date.now(),
+                  title: params.title,
+                  folderId: params.folderId || '/',
+                  done: false,
+                  createdAt: new Date().toISOString()
+                };
+                data[keyName].push(task);
+                writeJsonKey(env, 'rctodo_v1_data', data);
+                return { created: true, task: task };
+              }
+            }
+          }
+        };
+
+      default:
+        return null;
+    }
+  }
+
+  function detectSlug() {
+    if (typeof document !== 'undefined') {
+      const meta = document.querySelector('meta[name="carnsi-app-slug"]');
+      if (meta && meta.getAttribute('content')) {
+        return meta.getAttribute('content').trim().toLowerCase();
+      }
+    }
+    try {
+      const pathname = (root && root.location && root.location.pathname) || '';
+      const m = pathname.match(/\/apps\/([^/]+)\//);
+      if (m && ADAPTER_SLUGS.includes(m[1].toLowerCase())) {
+        return m[1].toLowerCase();
+      }
+    } catch (_e) { /* ignore */ }
+    return '';
+  }
+
+  function initCurrentApp() {
+    const slug = detectSlug();
+    if (!slug || !root || !root.CarnSiAI || typeof root.CarnSiAI.registerApp !== 'function') {
+      return null;
+    }
+    const def = getAdapterDefinition(slug, root);
+    if (!def) return null;
+    return root.CarnSiAI.registerApp(def);
+  }
+
+  return Object.freeze({
+    ADAPTER_SLUGS,
+    getAdapterDefinition,
+    detectSlug,
+    initCurrentApp
+  });
+});

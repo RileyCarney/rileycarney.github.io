@@ -8,6 +8,7 @@ const path = require('node:path');
 const ApiKeys = require('../system/ai/api-keys.js');
 const CarnSiAI = require('../system/ai/ai-bridge.js');
 const CarnSiHubAI = require('../system/ai/hub-ai.js');
+const CarnSiAppAdapters = require('../system/ai/app-adapters.js');
 const { getActualAppSlugs } = require('../system/ai/build-specs.js');
 
 const REPO_ROOT = path.resolve(__dirname, '../..');
@@ -261,4 +262,44 @@ test('OpenAPI 3.1.0 master spec, per-app slices, ai-manifest.json, and llms-full
     assert.ok(slice.openapi.startsWith('3.1.'));
     assert.ok(Object.keys(slice.paths).length > 0, 'Empty paths in ' + slug + '/openapi.json');
   }
+});
+
+test('all 19 apps have complete AI metadata, llms.txt, adapters, and docs.html is CSP-safe', () => {
+  const actualSlugs = getActualAppSlugs();
+  assert.deepEqual(CarnSiAppAdapters.ADAPTER_SLUGS.slice().sort(), actualSlugs);
+
+  const llmsFull = fs.readFileSync(path.join(REPO_ROOT, 'llms-full.txt'), 'utf8');
+  assert.ok(llmsFull.includes('# apps/calendar/'), 'llms-full.txt must include calendar');
+
+  for (const slug of actualSlugs) {
+    const dir = path.join(REPO_ROOT, 'apps', slug);
+    const llms = fs.readFileSync(path.join(dir, 'llms.txt'), 'utf8');
+    assert.ok(llms.includes('## AI API & Capabilities'), slug + '/llms.txt missing AI API section');
+
+    const html = fs.readFileSync(path.join(dir, 'index.html'), 'utf8');
+    assert.ok(/<meta\b[^>]*name=["']description["']/i.test(html), slug + '/index.html missing description');
+    assert.ok(/<meta\b[^>]*name=["']app-tags["']/i.test(html), slug + '/index.html missing app-tags');
+    assert.ok(html.includes(`name="carnsi-app-slug" content="${slug}"`), slug + '/index.html missing carnsi-app-slug');
+    assert.ok(/rel=["']alternate["'][^>]*llms\.txt/i.test(html), slug + '/index.html missing llms.txt link');
+    assert.ok(/rel=["']describedby["'][^>]*openapi\.json/i.test(html), slug + '/index.html missing openapi.json link');
+    assert.ok(html.includes('../system/ai/ai-bridge.js'), slug + '/index.html missing ai-bridge.js');
+    assert.ok(html.includes('../system/ai/app-adapters.js'), slug + '/index.html missing app-adapters.js');
+
+    const def = CarnSiAppAdapters.getAdapterDefinition(slug, {});
+    assert.ok(def, 'Missing adapter definition for ' + slug);
+    assert.equal(def.slug, slug);
+    assert.ok(Object.keys(def.actions).length >= 2, 'Expected >=2 actions for ' + slug);
+
+    CarnSiAI.reset();
+    const desc = CarnSiAI.registerApp(Object.assign({}, def, { relayToRi: false, mountUI: false }));
+    assert.equal(desc.slug, slug);
+    assert.ok(desc.actions.length >= 2);
+  }
+  CarnSiAI.reset();
+
+  const docsPath = path.join(REPO_ROOT, 'apps/system/ai/docs.html');
+  assert.ok(fs.existsSync(docsPath), 'Missing docs.html');
+  const docsHtml = fs.readFileSync(docsPath, 'utf8');
+  assert.ok(/http-equiv=["']Content-Security-Policy["']/i.test(docsHtml), 'docs.html missing CSP');
+  assert.ok(!/<script\b(?![^>]*\bsrc=)[^>]*>/i.test(docsHtml), 'docs.html must have zero inline scripts');
 });

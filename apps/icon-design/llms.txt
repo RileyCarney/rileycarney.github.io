@@ -20,3 +20,12 @@ A self-contained HTML application matching the chrome, picker, gallery, and colo
 ## Files
 
 - `index.html` — The complete Icon Design explorer application.
+
+## AI API & Capabilities
+
+- **Auth & Privacy**: Public app; zero personal data storage.
+- **OpenAPI 3.1 Spec**: `/apps/icon-design/openapi.json` (master: `/openapi.json`).
+- **Actions**: `listStyles` (read), `exportSkillMd` (read), `selectStyle` (read).
+- **In-Browser Call**: `window.CarnSiAI.call(action, params, { apiKey })` or from the Hub: `window.CarnSiHubAI.call('icon-design', action, params, { apiKey })`.
+- **WebMCP Tool Prefix**: `carnsi_icon_design_<action>`.
+- **API Keys**: Sign in and open `APPS.EXE -> Manager -> API Keys` or the in-app **AI / API** drawer to generate scoped keys.

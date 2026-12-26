@@ -36,6 +36,15 @@ The hub at [https://carn.si/apps/](https://carn.si/apps/) ("APPS.EXE") auto-disc
 - [Solitaire](https://carn.si/apps/solitaire/): Classic Klondike Solitaire with drag-and-drop cards, Draw 1/3 modes, undo, auto-move, local progress saving, and a responsive desktop/mobile UI. Tags: Application, Game.
 - [To do](https://carn.si/apps/to-do-list/): A simple scrollable to-do list with folder organization, drag-and-drop file explorer, Markdown ZIP export, and an optional encryption setting that protects all data behind a password. Tags: Application, Organization.
 
+## AI API & Capabilities
+
+- **OpenAPI 3.1.0 Master Spec**: `https://carn.si/openapi.json` (per-app slices at `/apps/<slug>/openapi.json`).
+- **AI Discovery Manifest**: `https://carn.si/.well-known/ai-manifest.json`.
+- **Full Concatenated Context**: `https://carn.si/llms-full.txt`.
+- **Static OpenAPI Explorer**: `https://carn.si/apps/system/ai/docs.html`.
+- **Client-Side Runtime**: Every app exposes `window.CarnSiAI.call(action, params, { apiKey })`, registers WebMCP tools (`carnsi_<slug>_<action>`) when supported, and accepts same-origin Hub calls via `window.CarnSiHubAI.call(slug, action, params, { apiKey })`.
+- **Logged-In API Keys**: Signed-in users can generate, revoke, and delete scoped API keys (`carnsi_live_...`, SHA-256 hashed in encrypted `RCSecureStore`) inside `APPS.EXE -> Manager -> API Keys` or any app's **AI / API** drawer.
+
 ## Notes for agents and crawlers
 
 - Public contact links (LinkedIn, GitHub) are on the portfolio page footer (`#contact`); personal email and phone are not published on the site. The site collects no user data, and the apps process everything locally in the browser.
@@ -84,7 +93,15 @@ APPS.EXE presents a catalog of standalone browser-based utilities and interactiv
 - `apps.js` — App discovery, metadata rendering, auth-gated launch logic, and Manager integration.
 - `ui-extras.js` — Logout transition, taskbar drag reorder, and taskbar calendar popup.
 - `calendar/` — Calendar day view and shared event storage.
-- `system/` — Embedded shell (Unix + Windows CMD commands, persistent virtual overlay, pipes/redirection, batch scripting), Manager (with encrypted Profile export/import tab), browser/VM runtime, shared crypto (`ML-KEM-512 + Argon2id (64 MiB, t=3) + AES-256-GCM`, with legacy PBKDF2 upgrade), and per-user auth/storage layer.
+- `system/` — Embedded shell (Unix + Windows CMD commands, persistent virtual overlay, pipes/redirection, batch scripting), Manager (with Storage, encrypted Profile export/import, and API Keys tabs), browser/VM runtime, shared crypto (`ML-KEM-512 + Argon2id (64 MiB, t=3) + AES-256-GCM`, with legacy PBKDF2 upgrade), per-user auth/storage layer, and AI API runtime (`system/ai/`).
+
+## AI API & Capabilities
+
+- **OpenAPI 3.1.0 Master Spec**: `https://carn.si/openapi.json` (per-app slices at `/apps/<slug>/openapi.json`).
+- **OpenAPI Explorer**: `https://carn.si/apps/system/ai/docs.html`.
+- **Hub Dispatcher**: `window.CarnSiHubAI.listApps()`, `openApp(slug)`, `call(slug, action, params, { apiKey })`.
+- **WebMCP Tools**: `carnsi_hub_list_apps`, `carnsi_hub_open_app`, `carnsi_hub_call_app`, plus per-app `carnsi_<slug>_<action>`.
+- **API Keys**: Available to signed-in users via `Manager -> API Keys` or each app's **AI / API** drawer.
 
 ---
 
@@ -120,6 +137,15 @@ A browser-based utility for drafting, validating, simulating agent tool calls, e
 - `app.js` — Workspace controller, undo stack, safe Markdown renderer, and `RCSecureStore` bridge.
 - `test/` — Fixtures and `node:test` suites.
 
+## AI API & Capabilities
+
+- **Auth & Privacy**: Protected workspace (RCSecureStore); lint/simulate actions run locally without exposing drafts.
+- **OpenAPI 3.1 Spec**: `/apps/agent-context-studio/openapi.json` (master: `/openapi.json`).
+- **Actions**: `lintDocument` (read), `simulateWebMcpTool` (read), `listTemplates` (read).
+- **In-Browser Call**: `window.CarnSiAI.call(action, params, { apiKey })` or from the Hub: `window.CarnSiHubAI.call('agent-context-studio', action, params, { apiKey })`.
+- **WebMCP Tool Prefix**: `carnsi_agent_context_studio_<action>`.
+- **API Keys**: Sign in and open `APPS.EXE -> Manager -> API Keys` or the in-app **AI / API** drawer to generate scoped keys.
+
 ---
 
 # apps/amazon-returns/ — Amazon Returns
@@ -147,6 +173,15 @@ A standalone, zero-backend application stored locally in IndexedDB to track Amaz
 - `assets/styles.css` — Dark square-corner styling matching the hub conventions.
 - `assets/favicon.svg` — Application favicon.
 - `tests/amazon-returns.test.js` — Unit tests for `assets/io.js`.
+
+## AI API & Capabilities
+
+- **Auth & Privacy**: Protected app (RCSecureStore / IndexedDB); raw QR image blobs are never exposed via AI API.
+- **OpenAPI 3.1 Spec**: `/apps/amazon-returns/openapi.json` (master: `/openapi.json`).
+- **Actions**: `listReturns` (read), `addReturn` (write, requires `confirm: true`).
+- **In-Browser Call**: `window.CarnSiAI.call(action, params, { apiKey })` or from the Hub: `window.CarnSiHubAI.call('amazon-returns', action, params, { apiKey })`.
+- **WebMCP Tool Prefix**: `carnsi_amazon_returns_<action>`.
+- **API Keys**: Sign in and open `APPS.EXE -> Manager -> API Keys` or the in-app **AI / API** drawer to generate scoped keys.
 
 ---
 
@@ -183,6 +218,49 @@ Inspect JPEG, PNG, WebP, and MP4/MOV files locally in the browser with zero uplo
 - `data/trust-roots.json` — Local offline trust anchor snapshot.
 - `test/` — `node:test` unit, integration, sanitizer, and fuzz/security tests.
 
+## AI API & Capabilities
+
+- **Auth & Privacy**: Public ephemeral app; zero uploads and zero persistent storage.
+- **OpenAPI 3.1 Spec**: `/apps/c2pa-verifier/openapi.json` (master: `/openapi.json`).
+- **Actions**: `getCapabilities` (read), `inspectPayload` (read), `sanitizeMedia` (write).
+- **In-Browser Call**: `window.CarnSiAI.call(action, params, { apiKey })` or from the Hub: `window.CarnSiHubAI.call('c2pa-verifier', action, params, { apiKey })`.
+- **WebMCP Tool Prefix**: `carnsi_c2pa_verifier_<action>`.
+- **API Keys**: Sign in and open `APPS.EXE -> Manager -> API Keys` or the in-app **AI / API** drawer to generate scoped keys.
+
+---
+
+# apps/calendar/ — Calendar
+
+> Client-side calendar day breakdown and shared event manager with Travel Planner integration, hosted at `https://carn.si/apps/calendar/`.
+
+## Overview
+
+A standalone, zero-backend calendar app backed by encrypted `RCSecureStore` (`rc_calendar_events_v1`) when signed in. Supports day-by-day navigation, event creation and editing, theming, and live integration with Travel Planner (`rc-travel`) and the Ri mascot bridge.
+
+## Key Features
+
+- Day breakdown view with previous/next navigation and quick jump to today or any `YYYY-MM-DD` date.
+- Create, edit, and delete local events with optional start/end times, all-day toggle, and locations.
+- Shares event storage with the Hub taskbar calendar popup and Travel Planner.
+- Registers `RiApp` capabilities (`calendar.goto`, `calendar.today`, `calendar.listEvents`, `calendar.nextEvent`).
+
+## Files
+
+- `index.html` — Calendar application UI.
+- `calendar.css` — Visual styling and theme tokens.
+- `calendar-theme.js` — Theme synchronization.
+- `calendar-data.js` — Event storage layer (`CarnsiCalendar`).
+- `calendar-day.js` — Day breakdown UI and `RiApp` capability registration.
+
+## AI API & Capabilities
+
+- **Auth & Privacy**: Protected app (`RCSecureStore`). Signed-out sessions cannot read persisted personal events (`AUTH_REQUIRED`).
+- **OpenAPI 3.1 Spec**: `/apps/calendar/openapi.json` (master: `/openapi.json`).
+- **Actions**: `listEvents` (read), `nextEvent` (read), `gotoDate` (read), `createEvent` (write, requires `confirm: true`).
+- **In-Browser Call**: `window.CarnSiAI.call('listEvents', { date: '2026-12-25' }, { apiKey })` or from the Hub: `window.CarnSiHubAI.call('calendar', 'listEvents', { date: '2026-12-25' }, { apiKey })`.
+- **WebMCP Tools**: `carnsi_calendar_list_events`, `carnsi_calendar_next_event`, `carnsi_calendar_goto_date`, `carnsi_calendar_create_event`.
+- **API Keys**: Sign in and open `APPS.EXE -> Manager -> API Keys` or the in-app **AI / API** drawer to generate scoped keys.
+
 ---
 
 # apps/dashboard-design/ — Dashboard Design Explorer
@@ -202,6 +280,15 @@ A self-contained HTML application that renders the same sample dataset (a fictio
 ## Files
 
 - `index.html` — The complete explorer application.
+
+## AI API & Capabilities
+
+- **Auth & Privacy**: Public app; zero personal data storage.
+- **OpenAPI 3.1 Spec**: `/apps/dashboard-design/openapi.json` (master: `/openapi.json`).
+- **Actions**: `listStyles` (read), `exportSkillMd` (read), `selectStyle` (read).
+- **In-Browser Call**: `window.CarnSiAI.call(action, params, { apiKey })` or from the Hub: `window.CarnSiHubAI.call('dashboard-design', action, params, { apiKey })`.
+- **WebMCP Tool Prefix**: `carnsi_dashboard_design_<action>`.
+- **API Keys**: Sign in and open `APPS.EXE -> Manager -> API Keys` or the in-app **AI / API** drawer to generate scoped keys.
 
 ---
 
@@ -223,6 +310,15 @@ A self-contained HTML page listing design styles with era and description, group
 ## Files
 
 - `index.html` — The complete catalog application.
+
+## AI API & Capabilities
+
+- **Auth & Privacy**: Public app; zero personal data storage.
+- **OpenAPI 3.1 Spec**: `/apps/general-design/openapi.json` (master: `/openapi.json`).
+- **Actions**: `listStyles` (read), `exportSkillMd` (read), `selectStyle` (read).
+- **In-Browser Call**: `window.CarnSiAI.call(action, params, { apiKey })` or from the Hub: `window.CarnSiHubAI.call('general-design', action, params, { apiKey })`.
+- **WebMCP Tool Prefix**: `carnsi_general_design_<action>`.
+- **API Keys**: Sign in and open `APPS.EXE -> Manager -> API Keys` or the in-app **AI / API** drawer to generate scoped keys.
 
 ---
 
@@ -252,6 +348,15 @@ A browser-based utility for inspecting, diagnosing, and scrubbing sensitive data
 - `export.js` — Export helpers for sanitized `.har` files and summaries.
 - `test/` — Test fixtures and checks.
 
+## AI API & Capabilities
+
+- **Auth & Privacy**: Public ephemeral app; zero uploads and zero persistent storage.
+- **OpenAPI 3.1 Spec**: `/apps/har-analyzer/openapi.json` (master: `/openapi.json`).
+- **Actions**: `analyzeHar` (read), `sanitizeHar` (read).
+- **In-Browser Call**: `window.CarnSiAI.call(action, params, { apiKey })` or from the Hub: `window.CarnSiHubAI.call('har-analyzer', action, params, { apiKey })`.
+- **WebMCP Tool Prefix**: `carnsi_har_analyzer_<action>`.
+- **API Keys**: Sign in and open `APPS.EXE -> Manager -> API Keys` or the in-app **AI / API** drawer to generate scoped keys.
+
 ---
 
 # apps/icon-design/ — Icon Design Styles Explorer
@@ -276,6 +381,15 @@ A self-contained HTML application matching the chrome, picker, gallery, and colo
 ## Files
 
 - `index.html` — The complete Icon Design explorer application.
+
+## AI API & Capabilities
+
+- **Auth & Privacy**: Public app; zero personal data storage.
+- **OpenAPI 3.1 Spec**: `/apps/icon-design/openapi.json` (master: `/openapi.json`).
+- **Actions**: `listStyles` (read), `exportSkillMd` (read), `selectStyle` (read).
+- **In-Browser Call**: `window.CarnSiAI.call(action, params, { apiKey })` or from the Hub: `window.CarnSiHubAI.call('icon-design', action, params, { apiKey })`.
+- **WebMCP Tool Prefix**: `carnsi_icon_design_<action>`.
+- **API Keys**: Sign in and open `APPS.EXE -> Manager -> API Keys` or the in-app **AI / API** drawer to generate scoped keys.
 
 ---
 
@@ -309,6 +423,15 @@ A zero-upload browser studio for IT engineers, product support teams, and everyd
 - `timeline-ui.js` — Safe-DOM multi-track timeline scrubber and drag-handle editor.
 - `app.js` — Controller, demo clip generator, undo/redo stack, keyboard shortcuts, and export wiring.
 - `test/` — Node unit tests (`node:test`) and deterministic synthetic media fixtures.
+
+## AI API & Capabilities
+
+- **Auth & Privacy**: Public ephemeral app; OPFS scratch storage purged on unload/reset.
+- **OpenAPI 3.1 Spec**: `/apps/local-media-studio/openapi.json` (master: `/openapi.json`).
+- **Actions**: `probeCapabilities` (read), `addRedactionRegion` (write).
+- **In-Browser Call**: `window.CarnSiAI.call(action, params, { apiKey })` or from the Hub: `window.CarnSiHubAI.call('local-media-studio', action, params, { apiKey })`.
+- **WebMCP Tool Prefix**: `carnsi_local_media_studio_<action>`.
+- **API Keys**: Sign in and open `APPS.EXE -> Manager -> API Keys` or the in-app **AI / API** drawer to generate scoped keys.
 
 ---
 
@@ -347,6 +470,15 @@ A browser-based SQL workbench for inspecting CSV, TSV, JSON, JSONL, and gzip-com
 - `exporters.js` — CSV/TSV (formula-injection safe), JSON, JSONL, Markdown, and SQL INSERT exporters.
 - `test/` — `node:test` fixtures and verification suite.
 
+## AI API & Capabilities
+
+- **Auth & Privacy**: Protected app (RCSecureStore); `runQuery` allows read-only SELECT/WITH/EXPLAIN statements.
+- **OpenAPI 3.1 Spec**: `/apps/local-sql-bench/openapi.json` (master: `/openapi.json`).
+- **Actions**: `listTables` (read), `runQuery` (read).
+- **In-Browser Call**: `window.CarnSiAI.call(action, params, { apiKey })` or from the Hub: `window.CarnSiHubAI.call('local-sql-bench', action, params, { apiKey })`.
+- **WebMCP Tool Prefix**: `carnsi_local_sql_bench_<action>`.
+- **API Keys**: Sign in and open `APPS.EXE -> Manager -> API Keys` or the in-app **AI / API** drawer to generate scoped keys.
+
 ---
 
 # apps/nugget/ — Nugget
@@ -358,6 +490,15 @@ A browser-based SQL workbench for inspecting CSV, TSV, JSON, JSONL, and gzip-com
 - `index.html` — App shell with progress bar, status/category/search filters, and expandable card list.
 - `nugget.css` — Theme-aware retro-clean styles.
 - `nugget.js` — Reads `RCRiNuggets` status, renders every nugget, supports live updates, and exposes the `focusNugget` `RiApp` action.
+
+## AI API & Capabilities
+
+- **Auth & Privacy**: Public app.
+- **OpenAPI 3.1 Spec**: `/apps/nugget/openapi.json` (master: `/openapi.json`).
+- **Actions**: `listNuggets` (read), `focusNugget` (read).
+- **In-Browser Call**: `window.CarnSiAI.call(action, params, { apiKey })` or from the Hub: `window.CarnSiHubAI.call('nugget', action, params, { apiKey })`.
+- **WebMCP Tool Prefix**: `carnsi_nugget_<action>`.
+- **API Keys**: Sign in and open `APPS.EXE -> Manager -> API Keys` or the in-app **AI / API** drawer to generate scoped keys.
 
 ---
 
@@ -387,6 +528,15 @@ A browser-based paint app for freehand drawing and opening, editing, and exporti
 - `ui.js` — DOM helpers for modals, notifications, layer list, palette, and menus.
 - `app.js` — Application bootstrap, pointer/keyboard handlers, viewport zoom/pan, and wiring.
 - `test/` — Node unit tests for pure modules.
+
+## AI API & Capabilities
+
+- **Auth & Privacy**: Protected app (RCSecureStore / IndexedDB).
+- **OpenAPI 3.1 Spec**: `/apps/paint/openapi.json` (master: `/openapi.json`).
+- **Actions**: `getCanvasInfo` (read), `exportImage` (read).
+- **In-Browser Call**: `window.CarnSiAI.call(action, params, { apiKey })` or from the Hub: `window.CarnSiHubAI.call('paint', action, params, { apiKey })`.
+- **WebMCP Tool Prefix**: `carnsi_paint_<action>`.
+- **API Keys**: Sign in and open `APPS.EXE -> Manager -> API Keys` or the in-app **AI / API** drawer to generate scoped keys.
 
 ---
 
@@ -425,6 +575,15 @@ A zero-upload, zero-storage security workbench for IAM, IT, and full-stack engin
 - `app.js` — Tab controller, safe DOM renderer (`textContent` only), sample loaders, and Wipe Session.
 - `test/` — `node:test` suites and fixtures.
 
+## AI API & Capabilities
+
+- **Auth & Privacy**: Public ephemeral app; zero uploads and zero persistent storage.
+- **OpenAPI 3.1 Spec**: `/apps/passkey-lab/openapi.json` (master: `/openapi.json`).
+- **Actions**: `decodeJwt` (read), `decodeSaml` (read).
+- **In-Browser Call**: `window.CarnSiAI.call(action, params, { apiKey })` or from the Hub: `window.CarnSiHubAI.call('passkey-lab', action, params, { apiKey })`.
+- **WebMCP Tool Prefix**: `carnsi_passkey_lab_<action>`.
+- **API Keys**: Sign in and open `APPS.EXE -> Manager -> API Keys` or the in-app **AI / API** drawer to generate scoped keys.
+
 ---
 
 # apps/pinball/ — Pinball
@@ -451,6 +610,15 @@ A standalone, zero-dependency HTML5 Canvas pinball game built with semantic HTML
 - `assets/js/` — ES modules (`config.js`, `physics.js`, `render.js`, `audio.js`, `input.js`, `ui.js`, `game.js`, `main.js`, and `tables/`).
 - `test/` — Node.js tests for physics and table data validation.
 
+## AI API & Capabilities
+
+- **Auth & Privacy**: Public app; local high scores only.
+- **OpenAPI 3.1 Spec**: `/apps/pinball/openapi.json` (master: `/openapi.json`).
+- **Actions**: `getState` (read), `selectTable` (write).
+- **In-Browser Call**: `window.CarnSiAI.call(action, params, { apiKey })` or from the Hub: `window.CarnSiHubAI.call('pinball', action, params, { apiKey })`.
+- **WebMCP Tool Prefix**: `carnsi_pinball_<action>`.
+- **API Keys**: Sign in and open `APPS.EXE -> Manager -> API Keys` or the in-app **AI / API** drawer to generate scoped keys.
+
 ---
 
 # apps/rc-travel/ — Travel Planner (RC Travel)
@@ -471,6 +639,15 @@ A client-side travel planner focused on the United States, Canada, and Mexico. I
 
 - `index.html` — Main travel planner interface and application logic.
 - `maps/` — Bundled regional map datasets, manifests, and helper scripts.
+
+## AI API & Capabilities
+
+- **Auth & Privacy**: Protected app (RCSecureStore / IndexedDB).
+- **OpenAPI 3.1 Spec**: `/apps/rc-travel/openapi.json` (master: `/openapi.json`).
+- **Actions**: `listPlaces` (read), `addPlace` (write, requires `confirm: true`).
+- **In-Browser Call**: `window.CarnSiAI.call(action, params, { apiKey })` or from the Hub: `window.CarnSiHubAI.call('rc-travel', action, params, { apiKey })`.
+- **WebMCP Tool Prefix**: `carnsi_rc_travel_<action>`.
+- **API Keys**: Sign in and open `APPS.EXE -> Manager -> API Keys` or the in-app **AI / API** drawer to generate scoped keys.
 
 ---
 
@@ -493,6 +670,15 @@ A standalone typing trainer built for speed and accuracy practice across multipl
 
 - `index.html` — Complete typing trainer application.
 - `assets/` — Static assets used by the app.
+
+## AI API & Capabilities
+
+- **Auth & Privacy**: Protected app (RCSecureStore); returns `VAULT_LOCKED` if vault-only and locked.
+- **OpenAPI 3.1 Spec**: `/apps/rc-typing/openapi.json` (master: `/openapi.json`).
+- **Actions**: `getStats` (read), `verifyCertificate` (read).
+- **In-Browser Call**: `window.CarnSiAI.call(action, params, { apiKey })` or from the Hub: `window.CarnSiHubAI.call('rc-typing', action, params, { apiKey })`.
+- **WebMCP Tool Prefix**: `carnsi_rc_typing_<action>`.
+- **API Keys**: Sign in and open `APPS.EXE -> Manager -> API Keys` or the in-app **AI / API** drawer to generate scoped keys.
 
 ---
 
@@ -521,6 +707,15 @@ A standalone, zero-dependency Klondike Solitaire application built with semantic
 - `assets/js/` — Modular scripts (`deck.js`, `game.js`, `storage.js`, `render.js`, `input.js`, `main.js`).
 - `test/game.test.js` — Node.js unit tests for pure game rules.
 
+## AI API & Capabilities
+
+- **Auth & Privacy**: Public app; local game progress/stats only.
+- **OpenAPI 3.1 Spec**: `/apps/solitaire/openapi.json` (master: `/openapi.json`).
+- **Actions**: `getGameState` (read), `newGame` (write).
+- **In-Browser Call**: `window.CarnSiAI.call(action, params, { apiKey })` or from the Hub: `window.CarnSiHubAI.call('solitaire', action, params, { apiKey })`.
+- **WebMCP Tool Prefix**: `carnsi_solitaire_<action>`.
+- **API Keys**: Sign in and open `APPS.EXE -> Manager -> API Keys` or the in-app **AI / API** drawer to generate scoped keys.
+
 ---
 
 # apps/to-do-list/ — To do
@@ -542,6 +737,15 @@ A standalone, zero-backend to-do list application featuring a scrollable task li
 - `index.html` — Complete to-do list application.
 - `assets/` — Static assets (`app.js`, `engine.js`, `mlkem512.js`, `crypto.js`, `styles.css`, `favicon.svg`).
 
+## AI API & Capabilities
+
+- **Auth & Privacy**: Protected app (RCSecureStore); returns `VAULT_LOCKED` if encrypted vault is locked.
+- **OpenAPI 3.1 Spec**: `/apps/to-do-list/openapi.json` (master: `/openapi.json`).
+- **Actions**: `listTasks` (read), `createTask` (write, requires `confirm: true`).
+- **In-Browser Call**: `window.CarnSiAI.call(action, params, { apiKey })` or from the Hub: `window.CarnSiHubAI.call('to-do-list', action, params, { apiKey })`.
+- **WebMCP Tool Prefix**: `carnsi_to_do_list_<action>`.
+- **API Keys**: Sign in and open `APPS.EXE -> Manager -> API Keys` or the in-app **AI / API** drawer to generate scoped keys.
+
 ---
 
 # apps/website-design/ — Website Design Explorer
@@ -561,3 +765,12 @@ A self-contained HTML application that renders one unified sample brand website 
 ## Files
 
 - `index.html` — The complete explorer application.
+
+## AI API & Capabilities
+
+- **Auth & Privacy**: Public app; zero personal data storage.
+- **OpenAPI 3.1 Spec**: `/apps/website-design/openapi.json` (master: `/openapi.json`).
+- **Actions**: `listStyles` (read), `exportSkillMd` (read), `selectStyle` (read).
+- **In-Browser Call**: `window.CarnSiAI.call(action, params, { apiKey })` or from the Hub: `window.CarnSiHubAI.call('website-design', action, params, { apiKey })`.
+- **WebMCP Tool Prefix**: `carnsi_website_design_<action>`.
+- **API Keys**: Sign in and open `APPS.EXE -> Manager -> API Keys` or the in-app **AI / API** drawer to generate scoped keys.

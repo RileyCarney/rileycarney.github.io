@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none';"
+  />
+  <title>carn.si OpenAPI 3.1 Explorer &amp; AI API Keys</title>
+  <meta name="description" content="Static, CSP-safe OpenAPI 3.1.0 explorer and personal API key interface for carn.si applications." />
+  <link rel="alternate" type="text/plain" href="/llms.txt" title="LLM Context" />
+  <link rel="describedby" type="application/openapi+json" href="/openapi.json" title="OpenAPI 3.1 Specification" />
+  <link rel="stylesheet" href="ai-ui.css?v=1" />
+</head>
+<body class="csai-docs-body">
+  <main class="csai-docs-main">
+    <header class="csai-card">
+      <div class="csai-panel-header">
+        <h1 class="csai-panel-title">carn.si — OpenAPI 3.1.0 Explorer</h1>
+        <div class="csai-btn-row">
+          <a class="csai-btn csai-btn-sm" href="/apps/">APPS.EXE</a>
+          <a class="csai-btn csai-btn-sm" href="/openapi.json">openapi.json</a>
+          <a class="csai-btn csai-btn-sm" href="/llms-full.txt">llms-full.txt</a>
+          <a class="csai-btn csai-btn-sm" href="/.well-known/ai-manifest.json">ai-manifest.json</a>
+        </div>
+      </div>
+      <p id="docs-summary" class="csai-note">Loading OpenAPI 3.1.0 specification…</p>
+    </header>
+
+    <section id="docs-api-keys" class="csai-docs-section" aria-label="Personal API Keys"></section>
+    <section id="docs-endpoints" class="csai-docs-section" aria-label="API Endpoints"></section>
+  </main>
+
+  <script src="api-keys.js?v=1"></script>
+  <script src="api-keys-ui.js?v=1"></script>
+  <script src="docs.js?v=1"></script>
+</body>
+</html>

@@ -16,3 +16,12 @@ A standalone, zero-backend to-do list application featuring a scrollable task li
 
 - `index.html` — Complete to-do list application.
 - `assets/` — Static assets (`app.js`, `engine.js`, `mlkem512.js`, `crypto.js`, `styles.css`, `favicon.svg`).
+
+## AI API & Capabilities
+
+- **Auth & Privacy**: Protected app (RCSecureStore); returns `VAULT_LOCKED` if encrypted vault is locked.
+- **OpenAPI 3.1 Spec**: `/apps/to-do-list/openapi.json` (master: `/openapi.json`).
+- **Actions**: `listTasks` (read), `createTask` (write, requires `confirm: true`).
+- **In-Browser Call**: `window.CarnSiAI.call(action, params, { apiKey })` or from the Hub: `window.CarnSiHubAI.call('to-do-list', action, params, { apiKey })`.
+- **WebMCP Tool Prefix**: `carnsi_to_do_list_<action>`.
+- **API Keys**: Sign in and open `APPS.EXE -> Manager -> API Keys` or the in-app **AI / API** drawer to generate scoped keys.

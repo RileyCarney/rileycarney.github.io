@@ -36,6 +36,15 @@ The hub at [https://carn.si/apps/](https://carn.si/apps/) ("APPS.EXE") auto-disc
 - [Solitaire](https://carn.si/apps/solitaire/): Classic Klondike Solitaire with drag-and-drop cards, Draw 1/3 modes, undo, auto-move, local progress saving, and a responsive desktop/mobile UI. Tags: Application, Game.
 - [To do](https://carn.si/apps/to-do-list/): A simple scrollable to-do list with folder organization, drag-and-drop file explorer, Markdown ZIP export, and an optional encryption setting that protects all data behind a password. Tags: Application, Organization.
 
+## AI API & Capabilities
+
+- **OpenAPI 3.1.0 Master Spec**: `https://carn.si/openapi.json` (per-app slices at `/apps/<slug>/openapi.json`).
+- **AI Discovery Manifest**: `https://carn.si/.well-known/ai-manifest.json`.
+- **Full Concatenated Context**: `https://carn.si/llms-full.txt`.
+- **Static OpenAPI Explorer**: `https://carn.si/apps/system/ai/docs.html`.
+- **Client-Side Runtime**: Every app exposes `window.CarnSiAI.call(action, params, { apiKey })`, registers WebMCP tools (`carnsi_<slug>_<action>`) when supported, and accepts same-origin Hub calls via `window.CarnSiHubAI.call(slug, action, params, { apiKey })`.
+- **Logged-In API Keys**: Signed-in users can generate, revoke, and delete scoped API keys (`carnsi_live_...`, SHA-256 hashed in encrypted `RCSecureStore`) inside `APPS.EXE -> Manager -> API Keys` or any app's **AI / API** drawer.
+
 ## Notes for agents and crawlers
 
 - Public contact links (LinkedIn, GitHub) are on the portfolio page footer (`#contact`); personal email and phone are not published on the site. The site collects no user data, and the apps process everything locally in the browser.

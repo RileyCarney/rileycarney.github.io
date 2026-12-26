@@ -1,0 +1,31 @@
+# apps/calendar/ — Calendar
+
+> Client-side calendar day breakdown and shared event manager with Travel Planner integration, hosted at `https://carn.si/apps/calendar/`.
+
+## Overview
+
+A standalone, zero-backend calendar app backed by encrypted `RCSecureStore` (`rc_calendar_events_v1`) when signed in. Supports day-by-day navigation, event creation and editing, theming, and live integration with Travel Planner (`rc-travel`) and the Ri mascot bridge.
+
+## Key Features
+
+- Day breakdown view with previous/next navigation and quick jump to today or any `YYYY-MM-DD` date.
+- Create, edit, and delete local events with optional start/end times, all-day toggle, and locations.
+- Shares event storage with the Hub taskbar calendar popup and Travel Planner.
+- Registers `RiApp` capabilities (`calendar.goto`, `calendar.today`, `calendar.listEvents`, `calendar.nextEvent`).
+
+## Files
+
+- `index.html` — Calendar application UI.
+- `calendar.css` — Visual styling and theme tokens.
+- `calendar-theme.js` — Theme synchronization.
+- `calendar-data.js` — Event storage layer (`CarnsiCalendar`).
+- `calendar-day.js` — Day breakdown UI and `RiApp` capability registration.
+
+## AI API & Capabilities
+
+- **Auth & Privacy**: Protected app (`RCSecureStore`). Signed-out sessions cannot read persisted personal events (`AUTH_REQUIRED`).
+- **OpenAPI 3.1 Spec**: `/apps/calendar/openapi.json` (master: `/openapi.json`).
+- **Actions**: `listEvents` (read), `nextEvent` (read), `gotoDate` (read), `createEvent` (write, requires `confirm: true`).
+- **In-Browser Call**: `window.CarnSiAI.call('listEvents', { date: '2026-12-25' }, { apiKey })` or from the Hub: `window.CarnSiHubAI.call('calendar', 'listEvents', { date: '2026-12-25' }, { apiKey })`.
+- **WebMCP Tools**: `carnsi_calendar_list_events`, `carnsi_calendar_next_event`, `carnsi_calendar_goto_date`, `carnsi_calendar_create_event`.
+- **API Keys**: Sign in and open `APPS.EXE -> Manager -> API Keys` or the in-app **AI / API** drawer to generate scoped keys.
