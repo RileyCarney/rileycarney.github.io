@@ -1,0 +1,18 @@
+{
+  "tools": [
+    {
+      "name": "bad tool name!",
+      "description": "Too short",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "pattern": "(a+)+"
+          }
+        },
+        "required": ["missing_field"]
+      }
+    }
+  ]
+}
