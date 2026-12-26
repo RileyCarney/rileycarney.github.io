@@ -174,23 +174,6 @@
 
   /* ---- TAB 1: LIVE CEREMONY LAB ---- */
   function renderCapabilities(report) {
-    var badge = $('cap-source-badge');
-    badge.textContent = report.source === 'getClientCapabilities'
-      ? 'WebAuthn L3 getClientCapabilities()'
-      : (report.source === 'fallback' ? 'Legacy Fallback Probe' : 'API Unavailable');
-
-    var strip = $('capability-pills');
-    clearNode(strip);
-    report.pills.forEach(function (p) {
-      var symbol = p.state === 'yes' ? '✓ ' : (p.state === 'no' ? '✗ ' : '• ');
-      strip.appendChild(el('span', {
-        className: 'cap-pill',
-        'data-state': p.state,
-        title: p.detail || '',
-        text: symbol + p.label
-      }));
-    });
-
     var envBanner = $('live-env-banner');
     if (!report.env.liveCeremonyAllowed) {
       $('live-env-reason').textContent = report.env.blockReason;
