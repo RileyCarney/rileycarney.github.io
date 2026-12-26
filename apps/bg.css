@@ -1,0 +1,145 @@
+/* ==========================================================================
+   apps/bg.css
+   Desktop background layer (default, Christmas pixel snow, custom images)
+   and "Change background" popup window styles.
+   ========================================================================== */
+
+body.is-custom-bg {
+  background-color: #142642;
+}
+
+body.is-custom-bg::before {
+  display: none;
+}
+
+body.is-custom-bg #mobile-app-screen[data-mobile-style] {
+  background-color: transparent;
+  background-image: none;
+}
+
+body.rc-auth-screen-open > .rc-bg {
+  visibility: visible !important;
+  opacity: 1 !important;
+  z-index: 0;
+}
+
+.rc-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.rc-bg.is-christmas-bg {
+  background: #142642;
+}
+
+.rc-bg-scene,
+.rc-bg-snow {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  image-rendering: -moz-crisp-edges;
+  image-rendering: crisp-edges;
+  image-rendering: pixelated;
+}
+
+.rc-bg.is-image-bg {
+  background: #000000;
+}
+
+.rc-bg-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* Change background Popup Window */
+.bg-modal-frame {
+  width: min(440px, 100%);
+}
+
+.bg-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.bg-controls-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.bg-select {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+}
+
+.bg-icon-btn {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+}
+
+.bg-preview {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 1px solid var(--d-border);
+  background: var(--d-surface2);
+  overflow: hidden;
+}
+
+.bg-preview-default {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background-color: var(--d-bg);
+}
+
+.bg-preview-default::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: url('../assets/logo-pixel-art.png');
+  background-repeat: repeat;
+  background-position: center;
+  background-size: 48px 48px;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  filter: var(--d-bg-filter, none);
+  mix-blend-mode: var(--d-bg-blend, normal);
+  opacity: var(--d-bg-opacity, 0.42);
+}
+
+.bg-preview-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  image-rendering: -moz-crisp-edges;
+  image-rendering: crisp-edges;
+  image-rendering: pixelated;
+}
+
+.bg-preview-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.bg-status {
+  margin: 0;
+}

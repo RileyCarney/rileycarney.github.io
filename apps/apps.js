@@ -215,6 +215,7 @@
     contextAppSep: document.getElementById('context-app-sep'),
     contextSortWrap: document.getElementById('context-sort-wrap'),
     contextSubmenuSort: document.getElementById('context-submenu-sort'),
+    contextActionChangeBg: document.getElementById('context-action-change-bg'),
     filterCount: document.getElementById('filter-count'),
     rescanBtn: document.getElementById('btn-rescan'),
     appsGrid: document.getElementById('apps-grid'),
@@ -17781,6 +17782,7 @@
           if (dom.contextAppSep) dom.contextAppSep.hidden = true;
           if (dom.contextSortWrap) dom.contextSortWrap.hidden = true;
           if (dom.contextSubmenuSort) dom.contextSubmenuSort.hidden = true;
+          if (dom.contextActionChangeBg) dom.contextActionChangeBg.hidden = true;
           const sortTrigger = dom.contextSortWrap ? dom.contextSortWrap.querySelector('.menu-submenu-trigger') : null;
           if (sortTrigger) sortTrigger.setAttribute('aria-expanded', 'false');
         } else if (onTaskbar) {
@@ -17808,6 +17810,7 @@
           if (dom.contextAppSep) dom.contextAppSep.hidden = true;
           if (dom.contextSortWrap) dom.contextSortWrap.hidden = true;
           if (dom.contextSubmenuSort) dom.contextSubmenuSort.hidden = true;
+          if (dom.contextActionChangeBg) dom.contextActionChangeBg.hidden = true;
           const sortTrigger = dom.contextSortWrap ? dom.contextSortWrap.querySelector('.menu-submenu-trigger') : null;
           if (sortTrigger) sortTrigger.setAttribute('aria-expanded', 'false');
         } else {
@@ -17815,6 +17818,7 @@
           if (dom.contextActionTidy) dom.contextActionTidy.hidden = true;
           if (dom.contextActionCloseAll) dom.contextActionCloseAll.hidden = true;
           if (dom.contextSortWrap) dom.contextSortWrap.hidden = false;
+          if (dom.contextActionChangeBg) dom.contextActionChangeBg.hidden = false;
           const appEl = e.target && e.target.closest
             ? e.target.closest('[data-app-slug], .app-card[data-slug]')
             : null;
@@ -17956,6 +17960,16 @@
           closeAllMenus();
           if (slug) {
             setDesktopIconHidden(slug, true);
+          }
+          return;
+        }
+
+        const changeBgBtn = e.target.closest('#context-action-change-bg');
+        if (changeBgBtn) {
+          e.stopPropagation();
+          closeAllMenus();
+          if (window.RCBgController && typeof window.RCBgController.openModal === 'function') {
+            window.RCBgController.openModal();
           }
           return;
         }

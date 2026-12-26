@@ -26,7 +26,7 @@
     rel="stylesheet"
   />
   <link rel="stylesheet" href="apps.css?v=ctx4" />
-  <link rel="stylesheet" href="christmas-bg.css?v=3" />
+  <link rel="stylesheet" href="bg.css?v=1" />
   <link rel="stylesheet" href="calendar/calendar.css" />
   <link rel="stylesheet" href="system/auth/login.css?v=40" />
   <link rel="stylesheet" href="system/mascot/ri.css?v=28" />
@@ -739,6 +739,7 @@
         <button type="button" class="menu-action" role="menuitemradio" data-context-sort-key="uses" aria-checked="false">Uses</button>
       </div>
     </div>
+    <button type="button" id="context-action-change-bg" class="menu-action" role="menuitem">Change background</button>
   </div>
 
   <!-- About Popup Window -->
@@ -833,6 +834,72 @@
     </div>
   </div>
 
+  <!-- Change background Popup Window -->
+  <div id="bg-panel" class="about-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="bg-dialog-title" hidden>
+    <div id="bg-win-frame" class="retro-win-frame bg-modal-frame">
+      <div class="retro-win">
+        <header class="retro-titlebar">
+          <div class="retro-titlebar-left">
+            <img class="titlebar-glyph" src="../assets/apps-icon.png" alt="" width="12" height="12" aria-hidden="true" />
+            <h2 id="bg-dialog-title" class="retro-titlebar-title">
+              Change background
+            </h2>
+          </div>
+          <div class="retro-win-controls" role="group" aria-label="Dialog controls">
+            <button
+              id="close-bg-btn"
+              class="win-ctrl-btn"
+              type="button"
+              title="Close window"
+              aria-label="Close Change background window"
+            >X</button>
+          </div>
+        </header>
+        <div class="retro-body bg-modal-body">
+          <div class="bg-controls-row">
+            <select id="bg-select" class="retro-select bg-select" aria-label="Background"></select>
+            <button
+              id="bg-add-btn"
+              class="retro-btn retro-btn-sm bg-icon-btn"
+              type="button"
+              title="Add background image"
+              aria-label="Add background image"
+            >
+              <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true">
+                <path d="M8 3v10M3 8h10" />
+              </svg>
+            </button>
+            <button
+              id="bg-remove-btn"
+              class="retro-btn retro-btn-sm bg-icon-btn"
+              type="button"
+              title="Remove background"
+              aria-label="Remove background"
+            >
+              <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true">
+                <path d="M3 8h10" />
+              </svg>
+            </button>
+            <button
+              id="bg-apply-btn"
+              class="retro-btn retro-btn-sm retro-btn-primary bg-icon-btn"
+              type="button"
+              title="Accept background"
+              aria-label="Accept background"
+            >
+              <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true">
+                <path d="M3 8.5l3.2 3.2L13 4.8" />
+              </svg>
+            </button>
+            <input id="bg-file-input" type="file" accept="image/*" hidden />
+          </div>
+          <div id="bg-preview" class="bg-preview" aria-label="Background preview"></div>
+          <p id="bg-status" class="muted-note bg-status" role="status" aria-live="polite" hidden></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <noscript>
     <div class="arch-retro">
       <div class="retro-win-frame">
@@ -900,7 +967,7 @@
   <script src="system/achievements/achievements.js?v=2" defer></script>
   <script src="system/design-style-catalog.js?v=1" defer></script>
   <script src="system/encrypted-drives.js?v=1" defer></script>
-  <script src="christmas-bg.js?v=3" defer></script>
+  <script src="bg.js?v=1" defer></script>
   <script src="system/auth/boot.js?v=33" defer></script>
 </body>
 </html>

@@ -1,9 +1,10 @@
 /* ==========================================================================
-   apps/christmas-bg.js
-   December 25th-only pixelated winter snow background for /apps/.
-   Mounts a crisp low-res pixel-art winter scene (dithered sky, moon, hills,
-   snowy pines, snowman) and pixelated falling snow ONLY when the local date
-   is December 25 (month === 11 && day === 25). Zero dependencies, CSP-safe.
+   apps/bg.js
+   Desktop background manager for /apps/.
+   Supports the default tiled logo background, the pixelated Christmas winter
+   snow scene (auto-active on Dec 25 unless overridden), and user-uploaded
+   image backgrounds via the "Change background" popup window.
+   Zero dependencies, CSP-safe.
    ========================================================================== */
 (function (root, factory) {
   'use strict';
@@ -12,14 +13,17 @@
     module.exports = api;
   }
   if (root) {
+    root.RCBg = api;
     root.RCChristmasBg = api;
   }
   if (typeof window !== 'undefined' && typeof document !== 'undefined' && window === window.top) {
     const start = function () {
       const controller = api.createController({ window: window, document: document });
+      root.RCBgController = controller;
       root.RCChristmasBgController = controller;
       controller.sync();
       controller.startAutoCheck();
+      controller.bindModal();
     };
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', start);
@@ -30,9 +34,16 @@
 })(typeof window !== 'undefined' ? window : globalThis, function () {
   'use strict';
 
-  const BG_ID = 'rc-christmas-bg';
-  const BODY_CLASS = 'is-christmas-bg';
+  const BG_ID = 'rc-bg';
+  const BODY_CLASS = 'is-custom-bg';
   const FALLBACK_CHECK_MS = 60 * 1000;
+  const SELECTED_STORAGE_KEY = 'carnsi_apps_bg_selected_v1';
+  const CUSTOM_STORAGE_KEY = 'carnsi_apps_bg_custom_v1';
+
+  const BUILTIN_BACKGROUNDS = Object.freeze([
+    Object.freeze({ id: 'default', name: 'Default', type: 'default', removable: false }),
+    Object.freeze({ id: 'christmas', name: 'Christmas Snow', type: 'christmas', removable: false })
+  ]);
 
   const SKY_BANDS = [
     '#142642',
@@ -609,20 +620,149 @@
     ctx.globalAlpha = 1;
   }
 
+  function isValidImageDataUrl(url) {
+    return typeof url === 'string' && url.startsWith('data:image/');
+  }
+
+  function stripExtension(filename) {
+    const raw = typeof filename === 'string' ? filename.trim() : '';
+    if (!raw) return 'Custom background';
+    const stripped = raw.replace(/\.[^/.]+$/, '').trim();
+    return stripped || raw;
+  }
+
+  function clearChildren(el) {
+    if (!el) return;
+    while (el.firstChild) {
+      if (typeof el.removeChild === 'function') {
+        el.removeChild(el.firstChild);
+      } else {
+        break;
+      }
+    }
+  }
+
+  function drawPreviewSnow(ctx, pw, ph) {
+    if (!ctx) return;
+    const stars = buildStars(pw, ph);
+    for (let i = 0; i < stars.length; i++) {
+      const s = stars[i];
+      ctx.globalAlpha = 0.85;
+      ctx.fillStyle = '#f5fbff';
+      if (s.size >= 2) {
+        ctx.fillRect(s.x, s.y - 1, 1, 3);
+        ctx.fillRect(s.x - 1, s.y, 3, 1);
+      } else {
+        ctx.fillRect(s.x, s.y, 1, 1);
+      }
+    }
+    // Deterministic static scatter of snowflakes for the preview thumbnail
+    let seed = 1337;
+    const seededRand = function () {
+      seed = (seed * 16807) % 2147483647;
+      return (seed - 1) / 2147483646;
+    };
+    ctx.fillStyle = '#ffffff';
+    for (let i = 0; i < 42; i++) {
+      const fx = Math.floor(seededRand() * pw);
+      const fy = Math.floor(seededRand() * ph);
+      const depth = seededRand();
+      ctx.globalAlpha = 0.55 + depth * 0.45;
+      if (depth >= 0.88) {
+        ctx.fillRect(fx, fy - 1, 1, 3);
+        ctx.fillRect(fx - 1, fy, 3, 1);
+      } else if (depth >= 0.55) {
+        ctx.fillRect(fx, fy, 2, 2);
+      } else {
+        ctx.fillRect(fx, fy, 1, 1);
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
   function createController(opts) {
     const options = opts || {};
     const win = options.window || (typeof window !== 'undefined' ? window : null);
     const doc = options.document || (typeof document !== 'undefined' ? document : null);
     const getNow = typeof options.getNow === 'function'
       ? options.getNow
-      : function () { return new Date(); };
+      : (typeof options.now === 'function' ? options.now : function () { return new Date(); });
 
-    let mounted = false;
+    let storage = null;
+    if (options.storage !== undefined) {
+      storage = options.storage;
+    } else if (win) {
+      try {
+        storage = win.localStorage || null;
+      } catch (_ignore) {
+        storage = null;
+      }
+    }
+
+    function readStorage(key) {
+      if (!storage || typeof storage.getItem !== 'function') return null;
+      try {
+        return storage.getItem(key);
+      } catch (_ignore) {
+        return null;
+      }
+    }
+
+    function writeStorage(key, value) {
+      if (!storage || typeof storage.setItem !== 'function') return false;
+      try {
+        storage.setItem(key, value);
+        return true;
+      } catch (_ignore) {
+        return false;
+      }
+    }
+
+    function loadCustomBackgrounds() {
+      const raw = readStorage(CUSTOM_STORAGE_KEY);
+      if (!raw) return [];
+      try {
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed)) return [];
+        const valid = [];
+        for (let i = 0; i < parsed.length; i++) {
+          const item = parsed[i];
+          if (
+            item &&
+            typeof item === 'object' &&
+            typeof item.id === 'string' &&
+            item.id.trim() &&
+            typeof item.name === 'string' &&
+            item.name.trim() &&
+            item.type === 'image' &&
+            isValidImageDataUrl(item.dataUrl)
+          ) {
+            valid.push({
+              id: item.id,
+              name: item.name,
+              type: 'image',
+              dataUrl: item.dataUrl,
+              removable: true
+            });
+          }
+        }
+        return valid;
+      } catch (_ignore) {
+        return [];
+      }
+    }
+
+    let customBackgrounds = loadCustomBackgrounds();
+    let selectedId = readStorage(SELECTED_STORAGE_KEY) || null;
+    let lastStorageError = false;
+
+    let mountedMode = 'none'; // 'none' | 'christmas' | 'image'
     let container = null;
     let sceneCanvas = null;
     let sceneCtx = null;
     let snowCanvas = null;
     let snowCtx = null;
+    let imageEl = null;
     let flakes = [];
     let stars = [];
     let santaFlight = null;
@@ -634,6 +774,43 @@
     let elapsedSec = 0;
     let checkTimer = null;
     let checkInterval = null;
+    let modalBound = false;
+    let modalEls = null;
+
+    function getBackgrounds() {
+      return BUILTIN_BACKGROUNDS.concat(customBackgrounds);
+    }
+
+    function findBackground(id) {
+      if (typeof id !== 'string') return null;
+      const list = getBackgrounds();
+      for (let i = 0; i < list.length; i++) {
+        if (list[i].id === id) return list[i];
+      }
+      return null;
+    }
+
+    function getActiveId(date) {
+      if (selectedId && findBackground(selectedId)) {
+        return selectedId;
+      }
+      const target = date === undefined ? getNow() : date;
+      return isChristmasDate(target) ? 'christmas' : 'default';
+    }
+
+    function saveCustomBackgrounds() {
+      const serialized = customBackgrounds.map(function (item) {
+        return {
+          id: item.id,
+          name: item.name,
+          type: 'image',
+          dataUrl: item.dataUrl
+        };
+      });
+      const ok = writeStorage(CUSTOM_STORAGE_KEY, JSON.stringify(serialized));
+      lastStorageError = !ok;
+      return ok;
+    }
 
     function prefersReducedMotion() {
       if (!win || typeof win.matchMedia !== 'function') return false;
@@ -737,7 +914,7 @@
     const FRAME_INTERVAL_MS = 42;
 
     function frame(nowMs) {
-      if (!mounted) return;
+      if (mountedMode !== 'christmas') return;
       if (doc && doc.hidden) {
         rafId = null;
         lastFrameMs = 0;
@@ -774,7 +951,7 @@
     }
 
     function startLoop() {
-      if (!mounted || rafId !== null) return;
+      if (mountedMode !== 'christmas' || rafId !== null) return;
       if (doc && doc.hidden) return;
       if (prefersReducedMotion()) {
         drawOverlay(elapsedSec);
@@ -786,13 +963,13 @@
     }
 
     function handleResize() {
-      if (!mounted) return;
+      if (mountedMode !== 'christmas') return;
       sizeCanvases();
       drawOverlay(elapsedSec);
     }
 
     function handleVisibilityChange() {
-      if (!mounted) return;
+      if (mountedMode !== 'christmas') return;
       if (doc && doc.hidden) {
         stopLoop();
       } else {
@@ -801,37 +978,65 @@
       }
     }
 
-    function mount() {
-      if (mounted || !doc || !doc.body) return false;
+    function teardownChristmasState() {
+      stopLoop();
+      if (win && typeof win.removeEventListener === 'function') {
+        win.removeEventListener('resize', handleResize);
+      }
+      if (doc && typeof doc.removeEventListener === 'function') {
+        doc.removeEventListener('visibilitychange', handleVisibilityChange);
+      }
+      sceneCanvas = null;
+      sceneCtx = null;
+      snowCanvas = null;
+      snowCtx = null;
+      flakes = [];
+      stars = [];
+      santaFlight = null;
+    }
+
+    function ensureContainer() {
+      if (!doc || !doc.body) return null;
       const existing = typeof doc.getElementById === 'function' ? doc.getElementById(BG_ID) : null;
       if (existing) {
         container = existing;
-      } else {
+      } else if (!container) {
         container = doc.createElement('div');
         container.id = BG_ID;
-        container.className = 'rc-christmas-bg';
+        container.className = 'rc-bg';
         container.setAttribute('aria-hidden', 'true');
-
-        sceneCanvas = doc.createElement('canvas');
-        sceneCanvas.className = 'rc-christmas-scene';
-        container.appendChild(sceneCanvas);
-
-        snowCanvas = doc.createElement('canvas');
-        snowCanvas.className = 'rc-christmas-snow';
-        container.appendChild(snowCanvas);
-
         if (typeof doc.body.insertBefore === 'function' && doc.body.firstChild) {
           doc.body.insertBefore(container, doc.body.firstChild);
         } else if (typeof doc.body.appendChild === 'function') {
           doc.body.appendChild(container);
         }
       }
+      return container;
+    }
+
+    function mountChristmas() {
+      if (!doc || !doc.body) return false;
+      if (mountedMode === 'christmas' && container) return true;
+
+      const el = ensureContainer();
+      if (!el) return false;
+      clearChildren(el);
+      imageEl = null;
+      el.className = 'rc-bg is-christmas-bg';
+
+      sceneCanvas = doc.createElement('canvas');
+      sceneCanvas.className = 'rc-bg-scene';
+      el.appendChild(sceneCanvas);
+
+      snowCanvas = doc.createElement('canvas');
+      snowCanvas.className = 'rc-bg-snow';
+      el.appendChild(snowCanvas);
 
       if (doc.body.classList && typeof doc.body.classList.add === 'function') {
         doc.body.classList.add(BODY_CLASS);
       }
 
-      mounted = true;
+      mountedMode = 'christmas';
       flakes = [];
       santaFlight = null;
       santaCooldown = nextSantaDelay(Math.random, true);
@@ -850,34 +1055,53 @@
       return true;
     }
 
+    function mountImage(item) {
+      if (!doc || !doc.body || !item || !isValidImageDataUrl(item.dataUrl)) return false;
+
+      if (mountedMode === 'christmas') {
+        teardownChristmasState();
+      }
+
+      const el = ensureContainer();
+      if (!el) return false;
+      el.className = 'rc-bg is-image-bg';
+
+      if (mountedMode !== 'image' || !imageEl) {
+        clearChildren(el);
+        imageEl = doc.createElement('img');
+        imageEl.className = 'rc-bg-image';
+        imageEl.setAttribute('alt', '');
+        el.appendChild(imageEl);
+      }
+      imageEl.src = item.dataUrl;
+
+      if (doc.body.classList && typeof doc.body.classList.add === 'function') {
+        doc.body.classList.add(BODY_CLASS);
+      }
+
+      mountedMode = 'image';
+      return true;
+    }
+
+    function mount() {
+      return mountChristmas();
+    }
+
     function unmount() {
-      if (!mounted && !container) {
+      if (mountedMode === 'none' && !container) {
         if (doc && doc.body && doc.body.classList && typeof doc.body.classList.remove === 'function') {
           doc.body.classList.remove(BODY_CLASS);
         }
         return false;
       }
-      mounted = false;
-      stopLoop();
-
-      if (win && typeof win.removeEventListener === 'function') {
-        win.removeEventListener('resize', handleResize);
-      }
-      if (doc && typeof doc.removeEventListener === 'function') {
-        doc.removeEventListener('visibilitychange', handleVisibilityChange);
-      }
+      mountedMode = 'none';
+      teardownChristmasState();
+      imageEl = null;
 
       if (container && container.parentNode && typeof container.parentNode.removeChild === 'function') {
         container.parentNode.removeChild(container);
       }
       container = null;
-      sceneCanvas = null;
-      sceneCtx = null;
-      snowCanvas = null;
-      snowCtx = null;
-      flakes = [];
-      stars = [];
-      santaFlight = null;
 
       if (doc && doc.body && doc.body.classList && typeof doc.body.classList.remove === 'function') {
         doc.body.classList.remove(BODY_CLASS);
@@ -886,13 +1110,274 @@
     }
 
     function sync(date) {
-      const target = date === undefined ? getNow() : date;
-      if (isChristmasDate(target)) {
-        mount();
+      const targetId = getActiveId(date);
+      if (targetId === 'default') {
+        unmount();
+        return false;
+      }
+      if (targetId === 'christmas') {
+        mountChristmas();
         return true;
+      }
+      const item = findBackground(targetId);
+      if (item && item.type === 'image') {
+        return mountImage(item);
       }
       unmount();
       return false;
+    }
+
+    function setBackground(id) {
+      if (!findBackground(id)) return false;
+      selectedId = id;
+      lastStorageError = !writeStorage(SELECTED_STORAGE_KEY, id);
+      sync();
+      return true;
+    }
+
+    function addCustomBackground(entry) {
+      if (!entry || typeof entry !== 'object' || !isValidImageDataUrl(entry.dataUrl)) {
+        return null;
+      }
+      const nameRaw = typeof entry.name === 'string' ? entry.name.trim() : '';
+      const name = nameRaw || 'Custom background';
+      const id = 'custom-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
+      const item = {
+        id: id,
+        name: name,
+        type: 'image',
+        dataUrl: entry.dataUrl,
+        removable: true
+      };
+      customBackgrounds.push(item);
+      saveCustomBackgrounds();
+      return item;
+    }
+
+    function removeCustomBackground(id) {
+      const idx = customBackgrounds.findIndex(function (item) {
+        return item.id === id;
+      });
+      if (idx === -1) return false;
+      customBackgrounds.splice(idx, 1);
+      saveCustomBackgrounds();
+      if (selectedId === id) {
+        selectedId = 'default';
+        writeStorage(SELECTED_STORAGE_KEY, 'default');
+        sync();
+      }
+      return true;
+    }
+
+    function renderPreview(previewEl, id) {
+      if (!previewEl || !doc) return false;
+      clearChildren(previewEl);
+      const targetId = id || getActiveId();
+
+      if (targetId === 'default') {
+        const defEl = doc.createElement('div');
+        defEl.className = 'bg-preview-default';
+        previewEl.appendChild(defEl);
+        return true;
+      }
+
+      if (targetId === 'christmas') {
+        const canvas = doc.createElement('canvas');
+        canvas.className = 'bg-preview-canvas';
+        canvas.width = 256;
+        canvas.height = 144;
+        const ctx = typeof canvas.getContext === 'function' ? canvas.getContext('2d') : null;
+        if (ctx) {
+          if ('imageSmoothingEnabled' in ctx) {
+            ctx.imageSmoothingEnabled = false;
+          }
+          renderPixelScene(ctx, 256, 144);
+          drawPreviewSnow(ctx, 256, 144);
+        }
+        previewEl.appendChild(canvas);
+        return true;
+      }
+
+      const item = findBackground(targetId);
+      if (item && item.type === 'image') {
+        const img = doc.createElement('img');
+        img.className = 'bg-preview-img';
+        img.setAttribute('alt', 'Background preview');
+        img.src = item.dataUrl;
+        previewEl.appendChild(img);
+        return true;
+      }
+
+      return false;
+    }
+
+    function setStatusMessage(msg, isError) {
+      if (!modalEls || !modalEls.status) return;
+      if (!msg) {
+        modalEls.status.textContent = '';
+        modalEls.status.hidden = true;
+        return;
+      }
+      modalEls.status.textContent = msg;
+      modalEls.status.hidden = false;
+      if (modalEls.status.style) {
+        modalEls.status.style.color = isError ? '#b00020' : '';
+      }
+    }
+
+    function syncModalUI(preferredId) {
+      if (!modalEls || !doc) return;
+      const list = getBackgrounds();
+      clearChildren(modalEls.select);
+      for (let i = 0; i < list.length; i++) {
+        const opt = doc.createElement('option');
+        opt.value = list[i].id;
+        opt.textContent = list[i].name;
+        modalEls.select.appendChild(opt);
+      }
+      const nextId = preferredId && findBackground(preferredId) ? preferredId : getActiveId();
+      modalEls.select.value = nextId;
+      const selected = findBackground(nextId);
+      if (modalEls.removeBtn) {
+        modalEls.removeBtn.disabled = !selected || !selected.removable;
+      }
+      renderPreview(modalEls.preview, nextId);
+    }
+
+    function openModal() {
+      if (!modalEls && !bindModal()) return false;
+      if (!modalEls || !modalEls.panel) return false;
+      setStatusMessage('', false);
+      syncModalUI(getActiveId());
+      modalEls.panel.hidden = false;
+      if (modalEls.select && typeof modalEls.select.focus === 'function') {
+        modalEls.select.focus();
+      }
+      return true;
+    }
+
+    function closeModal() {
+      if (!modalEls || !modalEls.panel) return false;
+      modalEls.panel.hidden = true;
+      return true;
+    }
+
+    function bindModal() {
+      if (modalBound || !doc || typeof doc.getElementById !== 'function') return modalBound;
+      const panel = doc.getElementById('bg-panel');
+      if (!panel) return false;
+
+      modalEls = {
+        panel: panel,
+        closeBtn: doc.getElementById('close-bg-btn'),
+        select: doc.getElementById('bg-select'),
+        addBtn: doc.getElementById('bg-add-btn'),
+        fileInput: doc.getElementById('bg-file-input'),
+        removeBtn: doc.getElementById('bg-remove-btn'),
+        applyBtn: doc.getElementById('bg-apply-btn'),
+        preview: doc.getElementById('bg-preview'),
+        status: doc.getElementById('bg-status')
+      };
+
+      if (modalEls.closeBtn && typeof modalEls.closeBtn.addEventListener === 'function') {
+        modalEls.closeBtn.addEventListener('click', closeModal);
+      }
+
+      if (typeof panel.addEventListener === 'function') {
+        panel.addEventListener('click', function (e) {
+          if (e.target === panel) closeModal();
+        });
+      }
+
+      if (typeof doc.addEventListener === 'function') {
+        doc.addEventListener('keydown', function (e) {
+          if (e.key === 'Escape' && modalEls && modalEls.panel && !modalEls.panel.hidden) {
+            closeModal();
+          }
+        });
+      }
+
+      if (modalEls.select && typeof modalEls.select.addEventListener === 'function') {
+        modalEls.select.addEventListener('change', function () {
+          const val = modalEls.select.value;
+          const item = findBackground(val);
+          if (modalEls.removeBtn) {
+            modalEls.removeBtn.disabled = !item || !item.removable;
+          }
+          setStatusMessage('', false);
+          renderPreview(modalEls.preview, val);
+        });
+      }
+
+      if (modalEls.addBtn && modalEls.fileInput && typeof modalEls.addBtn.addEventListener === 'function') {
+        modalEls.addBtn.addEventListener('click', function () {
+          if (typeof modalEls.fileInput.click === 'function') {
+            modalEls.fileInput.click();
+          }
+        });
+      }
+
+      if (modalEls.fileInput && typeof modalEls.fileInput.addEventListener === 'function') {
+        modalEls.fileInput.addEventListener('change', function () {
+          const files = modalEls.fileInput.files;
+          const file = files && files[0];
+          if (!file) return;
+          if (!file.type || !file.type.startsWith('image/')) {
+            setStatusMessage('Please select a valid image file.', true);
+            modalEls.fileInput.value = '';
+            return;
+          }
+          const ReaderCtor = (win && win.FileReader) || (typeof FileReader !== 'undefined' ? FileReader : null);
+          if (!ReaderCtor) {
+            setStatusMessage('File reader is unavailable in this browser.', true);
+            modalEls.fileInput.value = '';
+            return;
+          }
+          const reader = new ReaderCtor();
+          reader.onload = function () {
+            const added = addCustomBackground({
+              name: stripExtension(file.name),
+              dataUrl: typeof reader.result === 'string' ? reader.result : ''
+            });
+            if (!added) {
+              setStatusMessage('Could not add the selected image.', true);
+              return;
+            }
+            syncModalUI(added.id);
+            if (lastStorageError) {
+              setStatusMessage('Added for this session (storage quota exceeded).', false);
+            } else {
+              setStatusMessage('', false);
+            }
+          };
+          reader.onerror = function () {
+            setStatusMessage('Failed to read the selected image file.', true);
+          };
+          reader.readAsDataURL(file);
+          modalEls.fileInput.value = '';
+        });
+      }
+
+      if (modalEls.removeBtn && typeof modalEls.removeBtn.addEventListener === 'function') {
+        modalEls.removeBtn.addEventListener('click', function () {
+          if (!modalEls.select) return;
+          const removed = removeCustomBackground(modalEls.select.value);
+          if (!removed) return;
+          setStatusMessage('', false);
+          syncModalUI(getActiveId());
+        });
+      }
+
+      if (modalEls.applyBtn && typeof modalEls.applyBtn.addEventListener === 'function') {
+        modalEls.applyBtn.addEventListener('click', function () {
+          if (!modalEls.select) return;
+          setBackground(modalEls.select.value);
+          closeModal();
+        });
+      }
+
+      modalBound = true;
+      return true;
     }
 
     function scheduleNextMidnight() {
@@ -929,18 +1414,32 @@
     }
 
     return {
+      getBackgrounds: getBackgrounds,
+      getActiveId: getActiveId,
+      setBackground: setBackground,
+      addCustomBackground: addCustomBackground,
+      removeCustomBackground: removeCustomBackground,
+      getLastStorageError: function () { return lastStorageError; },
+      renderPreview: renderPreview,
+      bindModal: bindModal,
+      openModal: openModal,
+      closeModal: closeModal,
       sync: sync,
       mount: mount,
       unmount: unmount,
       startAutoCheck: startAutoCheck,
       stopAutoCheck: stopAutoCheck,
-      isMounted: function () { return mounted; }
+      isMounted: function () { return mountedMode !== 'none'; },
+      getMountedMode: function () { return mountedMode; }
     };
   }
 
   return {
     BG_ID: BG_ID,
     BODY_CLASS: BODY_CLASS,
+    SELECTED_STORAGE_KEY: SELECTED_STORAGE_KEY,
+    CUSTOM_STORAGE_KEY: CUSTOM_STORAGE_KEY,
+    BUILTIN_BACKGROUNDS: BUILTIN_BACKGROUNDS,
     isChristmasDate: isChristmasDate,
     msUntilNextMidnight: msUntilNextMidnight,
     createFlake: createFlake,
