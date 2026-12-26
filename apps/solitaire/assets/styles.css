@@ -1,27 +1,27 @@
 :root {
-  --bg: #0a0a0a;
-  --surface: #151515;
-  --surface-hover: #1f1f1f;
-  --text: #f5f5f5;
-  --text-muted: #9e9e9e;
-  --accent: #c251ec;
-  --accent-2: #7a31c4;
-  --border: #3a3a3a;
-  --border-subtle: #242424;
+  --bg: var(--d-bg, #0a0a0a);
+  --surface: var(--d-surface, #151515);
+  --surface-hover: var(--d-surface2, #1f1f1f);
+  --text: var(--d-text, #f5f5f5);
+  --text-muted: var(--d-muted, #9e9e9e);
+  --accent: var(--d-accent, #c251ec);
+  --accent-2: var(--d-accent2, #7a31c4);
+  --border: var(--d-border, #3a3a3a);
+  --border-subtle: var(--d-surface2, #242424);
 
   --card-bg: #faf9f6;
   --card-border: #d0ccc4;
   --card-red: #cf222e;
   --card-black: #171717;
-  --card-back-base: #1c1326;
-  --card-back-line: rgba(194, 81, 236, 0.38);
-  --card-back-border: #6c3a85;
-  --drop-highlight: #c251ec;
-  --drop-glow: rgba(194, 81, 236, 0.22);
+  --card-back-base: var(--d-surface2, #1c1326);
+  --card-back-line: color-mix(in srgb, var(--accent) 38%, transparent);
+  --card-back-border: var(--accent);
+  --drop-highlight: var(--accent);
+  --drop-glow: color-mix(in srgb, var(--accent) 22%, transparent);
 
-  --font-heading: 'Space Grotesk', system-ui, -apple-system, sans-serif;
-  --font-body: 'Inter', system-ui, -apple-system, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --font-heading: var(--d-font-head, 'Space Grotesk', system-ui, -apple-system, sans-serif);
+  --font-body: var(--d-font-body, 'Inter', system-ui, -apple-system, sans-serif);
+  --font-mono: var(--d-font-mono, 'JetBrains Mono', ui-monospace, monospace);
 
   --board-pad: clamp(6px, 2vw, 18px);
   --col-gap: clamp(4px, 1.2vw, 12px);
@@ -195,17 +195,17 @@ body {
 }
 
 .ctrl-btn-primary {
-  background: var(--text);
-  color: var(--bg);
-  border-color: var(--text);
+  background: var(--accent);
+  color: var(--d-accent-ink, #ffffff);
+  border-color: var(--accent);
   font-weight: 600;
 }
 
 .ctrl-btn-primary:hover:not(:disabled),
 .ctrl-btn-primary:focus-visible:not(:disabled) {
-  background: #e2e2e2;
-  border-color: #e2e2e2;
-  color: var(--bg);
+  background: var(--accent-2);
+  border-color: var(--accent-2);
+  color: var(--d-accent-ink, #ffffff);
 }
 
 :focus-visible {
@@ -252,7 +252,7 @@ body {
 .foundation-pile,
 .tableau-pile::before {
   border: 1px dashed var(--border);
-  background: rgba(255, 255, 255, 0.02);
+  background: color-mix(in srgb, var(--surface) 45%, transparent);
   border-radius: var(--card-radius);
 }
 
@@ -273,7 +273,7 @@ body {
   font-family: var(--font-heading);
   font-size: clamp(0.85rem, 3vw, 1.35rem);
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.14);
+  color: color-mix(in srgb, var(--text) 18%, transparent);
   pointer-events: none;
 }
 
