@@ -634,18 +634,22 @@ test('storage-bridge.js delegates to window.opener.RCSecureStore when window.par
   MockStorage.prototype.setItem = function () { throw new Error('native setItem should not be called'); };
   MockStorage.prototype.removeItem = function () { throw new Error('native removeItem should not be called'); };
 
+  const mockSession = { isAuthenticated: () => true, getCurrentUser: () => ({ username: 'Alice' }) };
   const mockWin = {
     localStorage: new MockStorage(),
     indexedDB: {
       open() { throw new Error('native idb.open should not be called'); },
       deleteDatabase() { throw new Error('native idb.deleteDatabase should not be called'); }
     },
-    opener: { RCSecureStore: mockStore }
+    opener: { RCSecureStore: mockStore, RCSession: mockSession }
   };
   mockWin.parent = mockWin; // popped-out new window: window.parent === window
 
   const ctx = vm.createContext({ window: mockWin, Storage: MockStorage });
   vm.runInContext(bridgeSrc, ctx);
+
+  assert.equal(mockWin.RCSecureStore, mockStore, 'storage-bridge must expose opener RCSecureStore');
+  assert.equal(mockWin.RCSession, mockSession, 'storage-bridge must expose opener RCSession');
 
   mockWin.localStorage.setItem('rc_calendar_events_v1', '["opener-secret"]');
   assert.equal(mockWin.localStorage.getItem('rc_calendar_events_v1'), '["opener-secret"]');
@@ -770,4 +774,251 @@ test('RCSecureStore rejects forged __rc_passthrough on non-To-Do keys and scopes
   assert.ok(raw.getItem(RCProtectedApps.PROFILE_REGISTRY_KEY), 'Profile registry must remain untouched');
   assert.equal(raw.getItem(RCProtectedApps.LOGIN_THEME_KEY), 'dark');
   RCSecureStore.lock();
+});
+
+function createMockBroadcastChannelBus() {
+  const channels = new Set();
+  class MockBroadcastChannel {
+    constructor(name) {
+      this.name = name;
+      this.closed = false;
+      this._listeners = new Set();
+      this.onmessage = null;
+      channels.add(this);
+    }
+    addEventListener(type, fn) {
+      if (type === 'message' && typeof fn === 'function') this._listeners.add(fn);
+    }
+    removeEventListener(type, fn) {
+      this._listeners.delete(fn);
+    }
+    postMessage(data) {
+      if (this.closed) return;
+      for (const peer of channels) {
+        if (peer === this || peer.closed || peer.name !== this.name) continue;
+        const ev = { data };
+        if (typeof peer.onmessage === 'function') peer.onmessage(ev);
+        for (const fn of peer._listeners) fn(ev);
+      }
+    }
+    close() {
+      this.closed = true;
+      channels.delete(this);
+    }
+  }
+  return MockBroadcastChannel;
+}
+
+function createMockIndexedDB() {
+  const dbs = new Map();
+  function ensureDb(name) {
+    if (!dbs.has(name)) dbs.set(name, new Map());
+    return dbs.get(name);
+  }
+  return {
+    open(name) {
+      const req = { result: null, onupgradeneeded: null, onsuccess: null, onerror: null };
+      queueMicrotask(() => {
+        const isNew = !dbs.has(name);
+        const stores = ensureDb(name);
+        const db = {
+          objectStoreNames: { contains: (s) => stores.has(s) },
+          createObjectStore(s) { if (!stores.has(s)) stores.set(s, new Map()); },
+          transaction(storeName) {
+            if (!stores.has(storeName)) stores.set(storeName, new Map());
+            const map = stores.get(storeName);
+            const tx = { oncomplete: null, onerror: null, onabort: null };
+            let pending = 0;
+            function finishOne() {
+              pending--;
+              if (pending === 0 && typeof tx.oncomplete === 'function') tx.oncomplete();
+            }
+            tx.objectStore = () => ({
+              put(val) {
+                pending++;
+                queueMicrotask(() => { map.set(val.id, val); finishOne(); });
+                return {};
+              },
+              get(id) {
+                pending++;
+                const r = { result: undefined, onsuccess: null, onerror: null };
+                queueMicrotask(() => {
+                  r.result = map.get(id);
+                  if (typeof r.onsuccess === 'function') r.onsuccess();
+                  finishOne();
+                });
+                return r;
+              },
+              delete(id) {
+                pending++;
+                queueMicrotask(() => { map.delete(id); finishOne(); });
+                return {};
+              }
+            });
+            return tx;
+          },
+          close() {}
+        };
+        req.result = db;
+        if (isNew && typeof req.onupgradeneeded === 'function') req.onupgradeneeded();
+        if (typeof req.onsuccess === 'function') req.onsuccess();
+      });
+      return req;
+    },
+    deleteDatabase(name) {
+      dbs.delete(name);
+      const req = { onsuccess: null, onerror: null };
+      queueMicrotask(() => { if (typeof req.onsuccess === 'function') req.onsuccess(); });
+      return req;
+    }
+  };
+}
+
+function loadIsolatedSession(rawStorage, store, opts = {}) {
+  const listeners = new Map();
+  const mockWin = {
+    RCVaultCore,
+    RCProfiles,
+    RCSecureStore: store,
+    addEventListener(evt, fn) {
+      if (!listeners.has(evt)) listeners.set(evt, []);
+      listeners.get(evt).push(fn);
+    },
+    dispatchEvent() {}
+  };
+  const sessionSrc = fs.readFileSync(path.join(__dirname, '../system/auth/session.js'), 'utf8');
+  const ctx = vm.createContext({
+    window: mockWin,
+    globalThis: mockWin,
+    sessionStorage: createMockRawStorage(),
+    indexedDB: opts.indexedDB,
+    BroadcastChannel: opts.BroadcastChannel,
+    crypto: opts.crypto,
+    TextEncoder,
+    TextDecoder,
+    Uint8Array,
+    ArrayBuffer,
+    Buffer,
+    JSON,
+    Math,
+    Array,
+    String,
+    Object,
+    Set,
+    Map,
+    Error,
+    Number,
+    Boolean,
+    Date,
+    setTimeout,
+    clearTimeout,
+    btoa,
+    atob,
+    CustomEvent: function (name, init) { this.type = name; this.detail = init && init.detail; }
+  });
+  vm.runInContext(sessionSrc, ctx);
+  return { session: mockWin.RCSession, listeners };
+}
+
+test('RCSession shares active session across tabs via BroadcastChannel and syncs logout', async () => {
+  const raw = createMockRawStorage();
+  const BusCtor = createMockBroadcastChannelBus();
+  const fastArgon = { m: RCVaultCore.MIN_ARGON2_MEMORY, t: 1, p: 1, v: 19 };
+  RCSecureStore.setRawLocalStorage(raw);
+  RCSecureStore.lock();
+
+  // Tab A logs in and writes encrypted data
+  const tabA = loadIsolatedSession(raw, RCSecureStore, { BroadcastChannel: BusCtor });
+  await tabA.session.createAndLogin('PeerUser', 'peer-pass-1234', {
+    rawStorage: raw,
+    secureStore: RCSecureStore,
+    BroadcastChannel: BusCtor,
+    argon2: fastArgon
+  });
+  RCSecureStore.localStorage.setItem('rc_calendar_events_v1', '["shared-across-tabs"]');
+
+  // Tab B opens fresh with its own store instance reading the same raw localStorage
+  const tabBStore = (() => {
+    const mockCtxWin = { RCCrypto, RCProtectedApps, localStorage: raw };
+    const src = fs.readFileSync(path.join(__dirname, '../system/auth/secure-storage.js'), 'utf8');
+    const c = vm.createContext({
+      window: mockCtxWin,
+      globalThis: mockCtxWin,
+      Storage: undefined,
+      Object, Set, Map, Array, String, Number, Boolean, Date, Error, JSON, Uint8Array, ArrayBuffer, Promise
+    });
+    vm.runInContext(src, c);
+    mockCtxWin.RCSecureStore.setRawLocalStorage(raw);
+    return mockCtxWin.RCSecureStore;
+  })();
+
+  const tabB = loadIsolatedSession(raw, tabBStore, { BroadcastChannel: BusCtor });
+  const restored = await tabB.session.restore({
+    rawStorage: raw,
+    secureStore: tabBStore,
+    BroadcastChannel: BusCtor,
+    peerTimeoutMs: 80
+  });
+  assert.equal(restored, true, 'Tab B should restore session from Tab A via BroadcastChannel');
+  assert.equal(tabB.session.isAuthenticated(), true);
+  assert.equal(tabB.session.getCurrentUser().username, 'PeerUser');
+  assert.equal(tabBStore.localStorage.getItem('rc_calendar_events_v1'), '["shared-across-tabs"]');
+
+  // Logging out in Tab A must immediately lock Tab B
+  tabA.session.logout();
+  assert.equal(tabA.session.isAuthenticated(), false);
+  assert.equal(tabB.session.isAuthenticated(), false);
+});
+
+test('RCSession caches encrypted session in IndexedDB across pagehide and clears on logout', async () => {
+  const { webcrypto } = require('node:crypto');
+  const raw = createMockRawStorage();
+  const idb = createMockIndexedDB();
+  const fastArgon = { m: RCVaultCore.MIN_ARGON2_MEMORY, t: 1, p: 1, v: 19 };
+  RCSecureStore.setRawLocalStorage(raw);
+  RCSecureStore.lock();
+
+  // Tab A logs in and stores encrypted cache
+  const tabA = loadIsolatedSession(raw, RCSecureStore, { indexedDB: idb, crypto: webcrypto });
+  await tabA.session.createAndLogin('CacheUser', 'cache-pass-1234', {
+    rawStorage: raw,
+    secureStore: RCSecureStore,
+    indexedDB: idb,
+    subtle: webcrypto.subtle,
+    crypto: webcrypto,
+    argon2: fastArgon
+  });
+  RCSecureStore.localStorage.setItem('rc_calendar_events_v1', '["cached-event"]');
+
+  // Tab A closes / reloads (non-persisted pagehide clears memory ONLY, not cache)
+  (tabA.listeners.get('pagehide') || []).forEach((fn) => fn({ persisted: false }));
+  assert.equal(tabA.session.isAuthenticated(), false);
+
+  // Tab B opens with no peers and restores from encrypted IndexedDB session cache
+  const tabB = loadIsolatedSession(raw, RCSecureStore, { indexedDB: idb, crypto: webcrypto });
+  const restored = await tabB.session.restore({
+    rawStorage: raw,
+    secureStore: RCSecureStore,
+    indexedDB: idb,
+    subtle: webcrypto.subtle,
+    crypto: webcrypto
+  });
+  assert.equal(restored, true, 'Tab B should restore session from encrypted IndexedDB cache');
+  assert.equal(tabB.session.isAuthenticated(), true);
+  assert.equal(tabB.session.getCurrentUser().username, 'CacheUser');
+  assert.equal(RCSecureStore.localStorage.getItem('rc_calendar_events_v1'), '["cached-event"]');
+
+  // Logout clears the encrypted cache so a new tab cannot restore it
+  tabB.session.logout();
+  await new Promise((r) => setTimeout(r, 20));
+  const tabC = loadIsolatedSession(raw, RCSecureStore, { indexedDB: idb, crypto: webcrypto });
+  const restoredAfterLogout = await tabC.session.restore({
+    rawStorage: raw,
+    secureStore: RCSecureStore,
+    indexedDB: idb,
+    subtle: webcrypto.subtle,
+    crypto: webcrypto
+  });
+  assert.equal(restoredAfterLogout, false, 'session cache must be cleared on logout');
+  assert.equal(tabC.session.isAuthenticated(), false);
 });
