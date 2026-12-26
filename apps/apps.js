@@ -2767,7 +2767,8 @@
 
   function loadPendingPreviewsIfReady() {
     if (!isMainWindowReadyForPreviews()) return;
-    cardRegistry.forEach(function (entry) {
+    cardRegistry.forEach(function (entry, slug) {
+      if (isAppHidden(slug)) return;
       if (entry.pendingUrl && entry.pendingApp && entry.url !== entry.pendingUrl) {
         armPreviewLoad(entry, entry.pendingApp);
       }
@@ -2803,8 +2804,11 @@
       if (entry.placeholder) {
         entry.placeholder.textContent = 'Capturing preview...';
       }
-      if (entry.iframe && entry.iframe.hasAttribute('src')) {
-        entry.iframe.removeAttribute('src');
+      if (entry.iframe) {
+        entry.iframe.removeAttribute('srcdoc');
+        if (entry.iframe.hasAttribute('src')) {
+          entry.iframe.removeAttribute('src');
+        }
       }
     });
   }
@@ -2997,7 +3001,7 @@
 
     renderSortMenu();
 
-    const activeSlugs = new Set(state.apps.map(function (a) { return a.slug; }));
+    const activeSlugs = new Set(unhiddenApps.map(function (a) { return a.slug; }));
     Array.from(cardRegistry.keys()).forEach(function (slug) {
       if (!activeSlugs.has(slug)) {
         const old = cardRegistry.get(slug);
@@ -3007,12 +3011,16 @@
         if (old.safetyTimer !== null) clearTimeout(old.safetyTimer);
         if (old.settleTimer !== null) clearTimeout(old.settleTimer);
         revokeSessionHolder(old.sessionHolder);
+        if (old.iframe) {
+          old.iframe.removeAttribute('srcdoc');
+          old.iframe.removeAttribute('src');
+        }
         old.card.remove();
         cardRegistry.delete(slug);
       }
     });
 
-    state.apps.forEach(function (app) {
+    unhiddenApps.forEach(function (app) {
       let entry = cardRegistry.get(app.slug);
       if (!entry) {
         entry = createAppCard(app);

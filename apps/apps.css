@@ -1785,6 +1785,24 @@ body.is-window-interacting iframe {
   flex-wrap: wrap;
 }
 
+.settings-account-row {
+  flex-wrap: nowrap;
+  gap: 8px;
+}
+
+.settings-account-row #settings-user-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.settings-account-row #settings-change-password-btn {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
 .settings-toggle-row {
   display: inline-flex;
   align-items: center;
