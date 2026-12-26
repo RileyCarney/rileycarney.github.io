@@ -519,15 +519,33 @@
     _drawerEl = backdrop;
   }
 
+  function createSettingsIcon() {
+    const svgNS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(svgNS, 'svg');
+    svg.setAttribute('viewBox', '0 0 16 16');
+    svg.setAttribute('width', '16');
+    svg.setAttribute('height', '16');
+    svg.setAttribute('shape-rendering', 'crispEdges');
+    svg.setAttribute('aria-hidden', 'true');
+    const path = document.createElementNS(svgNS, 'path');
+    path.setAttribute('fill', 'currentColor');
+    path.setAttribute('fill-rule', 'evenodd');
+    path.setAttribute('d', 'M6 1 H10 V3 H13 V6 H15 V10 H13 V13 H10 V15 H6 V13 H3 V10 H1 V6 H3 V3 H6 Z M6 6 V10 H10 V6 Z');
+    svg.appendChild(path);
+    return svg;
+  }
+
   function mountFloatingTrigger(opts) {
     if (typeof document === 'undefined' || !document.body) return null;
     if (_triggerEl && _triggerEl.parentNode) {
       _triggerEl.parentNode.removeChild(_triggerEl);
     }
     const options = opts && typeof opts === 'object' ? opts : {};
-    const btn = el('button', 'csai-fab', 'AI / API');
+    const btn = el('button', 'csai-fab');
     btn.type = 'button';
-    btn.setAttribute('aria-label', 'Open AI & API key interface');
+    btn.setAttribute('aria-label', 'Open AI & API settings');
+    btn.title = 'AI & API Settings';
+    btn.appendChild(createSettingsIcon());
     btn.addEventListener('click', function () {
       if (_drawerOpen) {
         closeDrawer();
