@@ -3038,7 +3038,6 @@ button.retro-tag-btn.is-active {
 
   .mobile-app-screen {
     position: relative;
-    z-index: 5;
     display: flex;
     flex-direction: column;
     width: 100%;
@@ -3051,6 +3050,8 @@ button.retro-tag-btn.is-active {
   }
 
   .mobile-status-bar {
+    position: relative;
+    z-index: 5;
     display: flex;
     align-items: center;
     justify-content: space-between;
