@@ -800,6 +800,16 @@
               <span id="settings-user-label" class="mono muted-note">Signed in</span>
               <button id="settings-change-password-btn" class="retro-btn retro-btn-sm" type="button">Change Password...</button>
             </div>
+            <div class="settings-row">
+              <label class="settings-toggle-row" for="settings-autolock-toggle">
+                <input id="settings-autolock-toggle" type="checkbox" />
+                <span>Auto sign-out after inactivity</span>
+              </label>
+              <label class="settings-autolock-minutes" for="settings-autolock-minutes">
+                <input id="settings-autolock-minutes" type="number" min="1" max="1440" step="1" value="15" aria-label="Inactivity timeout in minutes" disabled />
+                <span>min</span>
+              </label>
+            </div>
           </section>
           <section class="retro-inset settings-section" aria-label="NPC settings">
             <strong class="settings-section-title">NPC Settings</strong>

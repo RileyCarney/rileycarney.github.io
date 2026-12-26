@@ -1793,6 +1793,27 @@ body.is-window-interacting iframe {
   user-select: none;
 }
 
+.settings-autolock-minutes {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+}
+
+.settings-autolock-minutes input {
+  width: 58px;
+  padding: 2px 4px;
+  font: inherit;
+  font-size: 12px;
+  background: var(--d-surface);
+  color: var(--d-text);
+  border: 1px solid var(--d-border);
+}
+
+.settings-autolock-minutes input:disabled {
+  opacity: 0.55;
+}
+
 .settings-style-select {
   width: 100%;
   min-width: 0;

@@ -18036,10 +18036,62 @@
     const settingsTitlebar = document.getElementById('settings-titlebar');
     const closeSettingsBtn = document.getElementById('close-settings-btn');
     const settingsChpwBtn = document.getElementById('settings-change-password-btn');
+    const settingsAutolockToggle = document.getElementById('settings-autolock-toggle');
+    const settingsAutolockMinutes = document.getElementById('settings-autolock-minutes');
     const settingsMascotToggle = document.getElementById('settings-mascot-toggle');
     const settingsMemoryToggle = document.getElementById('settings-memory-toggle');
     const settingsAchAnimToggle = document.getElementById('settings-ach-anim-toggle');
+    const AUTOLOCK_PREF_KEY = 'carnsi_apps_autolock_v1';
+    const AUTOLOCK_DEFAULT_INPUT_MINUTES = 15;
     let lastActiveMascotMode = 'occasional';
+
+    function clampAutolockMinutes(raw) {
+      const n = Math.floor(Number(raw));
+      if (!Number.isFinite(n) || n < 1) return AUTOLOCK_DEFAULT_INPUT_MINUTES;
+      return Math.min(1440, n);
+    }
+
+    function readAutolockPref() {
+      try {
+        const raw = localStorage.getItem(AUTOLOCK_PREF_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            return {
+              enabled: parsed.enabled === true,
+              minutes: clampAutolockMinutes(parsed.minutes)
+            };
+          }
+        }
+      } catch (_err) { /* ignore */ }
+      return { enabled: false, minutes: AUTOLOCK_DEFAULT_INPUT_MINUTES };
+    }
+
+    function applyAutolockPref() {
+      const pref = readAutolockPref();
+      if (window.RCSession && typeof window.RCSession.setIdleMinutes === 'function') {
+        window.RCSession.setIdleMinutes(pref.enabled ? pref.minutes : 0);
+      }
+      if (settingsAutolockToggle) settingsAutolockToggle.checked = pref.enabled;
+      if (settingsAutolockMinutes) {
+        settingsAutolockMinutes.value = String(pref.minutes);
+        settingsAutolockMinutes.disabled = !pref.enabled;
+      }
+    }
+
+    function saveAutolockPref(enabled, minutes) {
+      const clamped = clampAutolockMinutes(minutes);
+      try {
+        localStorage.setItem(AUTOLOCK_PREF_KEY, JSON.stringify({ enabled: Boolean(enabled), minutes: clamped }));
+      } catch (_err) { /* ignore */ }
+      if (settingsAutolockMinutes) {
+        settingsAutolockMinutes.value = String(clamped);
+        settingsAutolockMinutes.disabled = !enabled;
+      }
+      if (window.RCSession && typeof window.RCSession.setIdleMinutes === 'function') {
+        window.RCSession.setIdleMinutes(enabled ? clamped : 0);
+      }
+    }
 
     function syncSettingsMascotUI() {
       const dir = window.RCRiDirector;
@@ -18055,6 +18107,7 @@
       if (settingsAchAnimToggle) {
         settingsAchAnimToggle.checked = getShowAchievementAnimation();
       }
+      applyAutolockPref();
     }
 
     function openSettingsModal() {
@@ -18108,6 +18161,19 @@
         setShowAchievementAnimation(settingsAchAnimToggle.checked);
       });
     }
+    if (settingsAutolockToggle) {
+      settingsAutolockToggle.addEventListener('change', function () {
+        const mins = settingsAutolockMinutes ? settingsAutolockMinutes.value : AUTOLOCK_DEFAULT_INPUT_MINUTES;
+        saveAutolockPref(settingsAutolockToggle.checked, mins);
+      });
+    }
+    if (settingsAutolockMinutes) {
+      settingsAutolockMinutes.addEventListener('change', function () {
+        const enabled = settingsAutolockToggle ? settingsAutolockToggle.checked : false;
+        saveAutolockPref(enabled, settingsAutolockMinutes.value);
+      });
+    }
+    applyAutolockPref();
     window.addEventListener('carnsi:ri-mode-changed', function () {
       syncSettingsMascotUI();
     });
@@ -18235,6 +18301,7 @@
       syncOpenShellUsers();
       clearProfileStateMaps();
       if (detail && detail.authenticated) {
+        applyAutolockPref();
         loadCustomStyles();
         loadSavedPalette();
         loadSavedMobilePalette();
@@ -18252,6 +18319,13 @@
         if (activeAppManagerCtrl) activeAppManagerCtrl.refresh();
         if (activeMarketplaceCtrl) activeMarketplaceCtrl.refresh();
       } else {
+        if (detail && detail.reason === 'idle') {
+          closeAllMenus();
+          closeSettingsModal();
+          if (window.RCLoginUI && !document.body.classList.contains('rc-auth-screen-open')) {
+            window.RCLoginUI.showStartupLogin();
+          }
+        }
         state.apps = (state.apps || []).filter(function (a) { return a.source !== 'INSTALLED'; });
         if (window.AppLoader && typeof window.AppLoader.revokeAllIconUrls === 'function') {
           window.AppLoader.revokeAllIconUrls();
