@@ -1014,18 +1014,35 @@
     return String(a) === String(b);
   }
 
-  function likeToRegex(pattern, caseInsensitive) {
-    let re = '^';
-    const str = String(pattern);
-    for (let i = 0; i < str.length; i++) {
-      const ch = str[i];
-      if (ch === '%') re += '[\\s\\S]*';
-      else if (ch === '_') re += '[\\s\\S]';
-      else if (/[.*+?^${}()|[\]\\]/.test(ch)) re += '\\' + ch;
-      else re += ch;
+  function matchLike(value, pattern, caseInsensitive) {
+    let s = String(value);
+    let p = String(pattern);
+    if (caseInsensitive) {
+      s = s.toLowerCase();
+      p = p.toLowerCase();
     }
-    re += '$';
-    return new RegExp(re, caseInsensitive ? 'i' : '');
+    let si = 0;
+    let pi = 0;
+    let starIdx = -1;
+    let matchIdx = 0;
+    while (si < s.length) {
+      if (pi < p.length && (p[pi] === '_' || p[pi] === s[si])) {
+        si++;
+        pi++;
+      } else if (pi < p.length && p[pi] === '%') {
+        starIdx = pi;
+        matchIdx = si;
+        pi++;
+      } else if (starIdx !== -1) {
+        pi = starIdx + 1;
+        matchIdx++;
+        si = matchIdx;
+      } else {
+        return false;
+      }
+    }
+    while (pi < p.length && p[pi] === '%') pi++;
+    return pi === p.length;
   }
 
   function exprContainsAggregate(node) {
@@ -1875,7 +1892,7 @@
         const v = this._evalExpr(node.expr, ctx, params, ctes, aggCtx, aliasMap);
         const p = this._evalExpr(node.pattern, ctx, params, ctes, aggCtx, aliasMap);
         if (v === null || v === undefined || p === null || p === undefined) return false;
-        const matched = likeToRegex(p, node.caseInsensitive).test(String(v));
+        const matched = matchLike(v, p, node.caseInsensitive);
         return node.negated ? !matched : matched;
       }
       if (node.type === 'BETWEEN') {

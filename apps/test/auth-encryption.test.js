@@ -721,3 +721,53 @@ test('RCProfiles zeroes pwBind in deleteProfile, exportProfileBundle, and import
     RCVaultCore.verifyAndUnwrapVaultAsync = origUnwrap;
   }
 });
+
+test('RCSecureStore rejects forged __rc_passthrough on non-To-Do keys and scopes clear() to active user', async () => {
+  const raw = createMockRawStorage();
+  RCSecureStore.setRawLocalStorage(raw);
+  RCSecureStore.lock();
+
+  const fastArgon = { m: RCVaultCore.MIN_ARGON2_MEMORY, t: 1, p: 1, v: 19 };
+  const alice = await RCProfiles.createProfile('ClearAlice', 'alice-clear-pw1', { rawStorage: raw, argon2: fastArgon });
+  const bob = await RCProfiles.createProfile('ClearBob', 'bob-clear-pw2', { rawStorage: raw, argon2: fastArgon });
+  const aliceHandle = makeCryptoHandle(alice.profile.userId, alice.ek, alice.dk, alice.pwBind, alice.v4Context);
+  const bobHandle = makeCryptoHandle(bob.profile.userId, bob.ek, bob.dk, bob.pwBind, bob.v4Context);
+
+  // Guest mode clear() only clears guest memory
+  RCSecureStore.localStorage.setItem('rc_calendar_events_v1', 'guest-temp');
+  assert.equal(RCSecureStore.localStorage.getItem('rc_calendar_events_v1'), 'guest-temp');
+  RCSecureStore.localStorage.clear();
+  assert.equal(RCSecureStore.localStorage.getItem('rc_calendar_events_v1'), null);
+  assert.ok(raw.getItem(RCProtectedApps.PROFILE_REGISTRY_KEY));
+
+  // Populate Bob's encrypted data
+  RCSecureStore.unlock(bobHandle, bob.profile.userId);
+  RCSecureStore.localStorage.setItem('rc_calendar_events_v1', 'bob-event');
+  const bobNsKey = `u:${bob.profile.userId}:ls:rc_calendar_events_v1`;
+  assert.ok(raw.getItem(bobNsKey));
+
+  // Forged __rc_passthrough on a non-To-Do key must be rejected by writeEncryptedUserData()
+  await assert.rejects(() => RCSecureStore.writeEncryptedUserData(alice.profile.userId, {
+    localStorage: {
+      carnsi_ai_api_keys_v1: JSON.stringify({ __rc_passthrough: true, raw: '[{"id":"forged"}]' })
+    },
+    indexedDB: {}
+  }));
+
+  // Forged __rc_passthrough directly in raw storage must be ignored by unlock()
+  const forgedKey = `u:${alice.profile.userId}:ls:carnsi_ai_api_keys_v1`;
+  raw.setItem(forgedKey, JSON.stringify({ __rc_passthrough: true, raw: '[{"id":"forged"}]' }));
+  raw.setItem(RCProtectedApps.LOGIN_THEME_KEY, 'dark');
+  RCSecureStore.unlock(aliceHandle, alice.profile.userId);
+  assert.equal(RCSecureStore.localStorage.getItem('carnsi_ai_api_keys_v1'), null);
+
+  // clear() while signed in as Alice removes only Alice's namespace, preserving profiles, theme, and Bob's data
+  RCSecureStore.localStorage.setItem('rc_calendar_events_v1', 'alice-event');
+  RCSecureStore.localStorage.clear();
+  assert.equal(RCSecureStore.localStorage.getItem('rc_calendar_events_v1'), null);
+  assert.equal(raw.getItem(forgedKey), null);
+  assert.ok(raw.getItem(bobNsKey), 'Bob data must remain untouched');
+  assert.ok(raw.getItem(RCProtectedApps.PROFILE_REGISTRY_KEY), 'Profile registry must remain untouched');
+  assert.equal(raw.getItem(RCProtectedApps.LOGIN_THEME_KEY), 'dark');
+  RCSecureStore.lock();
+});

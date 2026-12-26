@@ -7,3 +7,12 @@
 - `index.html` — App shell with progress bar, status/category/search filters, and expandable card list.
 - `nugget.css` — Theme-aware retro-clean styles.
 - `nugget.js` — Reads `RCRiNuggets` status, renders every nugget, supports live updates, and exposes the `focusNugget` `RiApp` action.
+
+## AI API & Capabilities
+
+- **Auth & Privacy**: Public app.
+- **OpenAPI 3.1 Spec**: `/apps/nugget/openapi.json` (master: `/openapi.json`).
+- **Actions**: `listNuggets` (read), `focusNugget` (read).
+- **In-Browser Call**: `window.CarnSiAI.call(action, params, { apiKey })` or from the Hub: `window.CarnSiHubAI.call('nugget', action, params, { apiKey })`.
+- **WebMCP Tool Prefix**: `carnsi_nugget_<action>`.
+- **API Keys**: Sign in and open `APPS.EXE -> Manager -> API Keys` or the in-app **AI / API** drawer to generate scoped keys.

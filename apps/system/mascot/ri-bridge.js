@@ -110,10 +110,14 @@
     return Boolean(map && map.has(action));
   }
 
-  function handleAppResult(msg) {
+  function handleAppResult(msg, sourceSlug) {
     if (!msg || typeof msg.id !== 'string') return;
     var entry = _pending.get(msg.id);
     if (!entry) return;
+    if (sourceSlug !== undefined && sourceSlug !== null && sourceSlug !== '' &&
+        String(sourceSlug).trim().toLowerCase() !== String(entry.slug || '').toLowerCase()) {
+      return;
+    }
     _pending.delete(msg.id);
     if (entry.timer) clearTimeout(entry.timer);
     entry.resolve({
@@ -137,7 +141,7 @@
           resolve({ ok: false, error: 'Timed out waiting for ' + s });
         }
       }, 4000);
-      _pending.set(id, { resolve: resolve, timer: timer });
+      _pending.set(id, { slug: s, resolve: resolve, timer: timer });
       var sent = impl.sendToApp(s, {
         type: 'carnsi:ri-action',
         id: id,

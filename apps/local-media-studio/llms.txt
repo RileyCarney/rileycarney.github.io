@@ -28,3 +28,12 @@ A zero-upload browser studio for IT engineers, product support teams, and everyd
 - `timeline-ui.js` — Safe-DOM multi-track timeline scrubber and drag-handle editor.
 - `app.js` — Controller, demo clip generator, undo/redo stack, keyboard shortcuts, and export wiring.
 - `test/` — Node unit tests (`node:test`) and deterministic synthetic media fixtures.
+
+## AI API & Capabilities
+
+- **Auth & Privacy**: Public ephemeral app; OPFS scratch storage purged on unload/reset.
+- **OpenAPI 3.1 Spec**: `/apps/local-media-studio/openapi.json` (master: `/openapi.json`).
+- **Actions**: `probeCapabilities` (read), `addRedactionRegion` (write).
+- **In-Browser Call**: `window.CarnSiAI.call(action, params, { apiKey })` or from the Hub: `window.CarnSiHubAI.call('local-media-studio', action, params, { apiKey })`.
+- **WebMCP Tool Prefix**: `carnsi_local_media_studio_<action>`.
+- **API Keys**: Sign in and open `APPS.EXE -> Manager -> API Keys` or the in-app **AI / API** drawer to generate scoped keys.

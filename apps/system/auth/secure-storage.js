@@ -33,6 +33,7 @@
   const nativeGetItem = nativeStorageProto ? nativeStorageProto.getItem : null;
   const nativeSetItem = nativeStorageProto ? nativeStorageProto.setItem : null;
   const nativeRemoveItem = nativeStorageProto ? nativeStorageProto.removeItem : null;
+  const nativeClear = nativeStorageProto ? nativeStorageProto.clear : null;
   const nativeKey = nativeStorageProto ? nativeStorageProto.key : null;
   const nativeLengthDesc = nativeStorageProto ? Object.getOwnPropertyDescriptor(nativeStorageProto, 'length') : null;
 
@@ -278,7 +279,12 @@
   }
 
   function decryptIdbRecord(storeName, stored, cryptoHandle) {
-    if (!stored || typeof stored !== 'object' || !stored.__rc_enc) return stored;
+    if (stored === undefined || stored === null) return stored;
+    if (typeof stored !== 'object' || !stored.__rc_enc) {
+      const err = new Error('Tampered or unencrypted IndexedDB record in store "' + storeName + '".');
+      err.name = 'SecurityError';
+      throw err;
+    }
     if (!cryptoHandle) throw new Error('Secure storage is locked.');
     const recordKey = stored.__rc_rk || 'anon';
     const json = cryptoHandle.decrypt('idb:' + storeName, recordKey, stored.__rc_enc);
@@ -338,6 +344,24 @@
     _rawStorage.removeItem(namespacedLsKey(_userId, k));
   }
 
+  function lsClear() {
+    if (!isUnlocked()) {
+      _guestMem.clear();
+      return;
+    }
+    const cachedKeys = Array.from(_cache.keys());
+    for (let i = 0; i < cachedKeys.length; i++) {
+      lsRemoveItem(cachedKeys[i]);
+    }
+    const prefix = lsPrefix(_userId);
+    const rawKeys = listRawKeys();
+    for (let i = 0; i < rawKeys.length; i++) {
+      if (rawKeys[i].startsWith(prefix)) {
+        _rawStorage.removeItem(rawKeys[i]);
+      }
+    }
+  }
+
   // --- Unlock / Lock ---
 
   function unlock(cryptoHandle, userId) {
@@ -354,7 +378,7 @@
       if (rawVal == null) continue;
       try {
         const parsed = JSON.parse(rawVal);
-        if (parsed && parsed.__rc_passthrough && typeof parsed.raw === 'string') {
+        if (parsed && parsed.__rc_passthrough && TODO_VAULT_KEYS.has(logicalKey) && typeof parsed.raw === 'string') {
           _cache.set(logicalKey, parsed.raw);
         } else if (parsed && parsed.encrypted) {
           const dec = _crypto.decrypt('ls', logicalKey, parsed);
@@ -615,6 +639,13 @@
         _inShim = true;
         try { return lsRemoveItem(key); } finally { _inShim = false; }
       };
+      if (nativeClear) {
+        Storage.prototype.clear = function () {
+          if (_inShim || this !== root.localStorage) return nativeClear.call(this);
+          _inShim = true;
+          try { return lsClear(); } finally { _inShim = false; }
+        };
+      }
     }
 
     if (nativeIdb && nativeIdbOpen) {
@@ -902,6 +933,16 @@
       if (!RCProtectedApps.isManagedStorageKey(logicalKey)) continue;
       const val = lsData[logicalKey];
       if (typeof val !== 'string') continue;
+      try {
+        const parsed = JSON.parse(val);
+        if (parsed && parsed.__rc_passthrough && !TODO_VAULT_KEYS.has(logicalKey)) {
+          throw new Error('Rejected unauthenticated passthrough record for key: ' + logicalKey);
+        }
+      } catch (err) {
+        if (err && typeof err.message === 'string' && err.message.startsWith('Rejected unauthenticated passthrough')) {
+          throw err;
+        }
+      }
       _rawStorage.setItem(namespacedLsKey(userId, logicalKey), val);
       importedKeys++;
     }
@@ -1123,7 +1164,8 @@
     localStorage: {
       getItem: lsGetItem,
       setItem: lsSetItem,
-      removeItem: lsRemoveItem
+      removeItem: lsRemoveItem,
+      clear: lsClear
     },
     idb: {
       open: openManagedIdb,

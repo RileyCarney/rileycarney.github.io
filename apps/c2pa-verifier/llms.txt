@@ -30,3 +30,12 @@ Inspect JPEG, PNG, WebP, and MP4/MOV files locally in the browser with zero uplo
 - `report-export.js` — UMD JSON & Markdown verification report exporter.
 - `data/trust-roots.json` — Local offline trust anchor snapshot.
 - `test/` — `node:test` unit, integration, sanitizer, and fuzz/security tests.
+
+## AI API & Capabilities
+
+- **Auth & Privacy**: Public ephemeral app; zero uploads and zero persistent storage.
+- **OpenAPI 3.1 Spec**: `/apps/c2pa-verifier/openapi.json` (master: `/openapi.json`).
+- **Actions**: `getCapabilities` (read), `inspectPayload` (read), `sanitizeMedia` (write).
+- **In-Browser Call**: `window.CarnSiAI.call(action, params, { apiKey })` or from the Hub: `window.CarnSiHubAI.call('c2pa-verifier', action, params, { apiKey })`.
+- **WebMCP Tool Prefix**: `carnsi_c2pa_verifier_<action>`.
+- **API Keys**: Sign in and open `APPS.EXE -> Manager -> API Keys` or the in-app **AI / API** drawer to generate scoped keys.

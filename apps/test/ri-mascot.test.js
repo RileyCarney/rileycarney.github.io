@@ -450,3 +450,34 @@ test('Ri mid-toss ragdoll pickup grabs from exact animation position without sna
   assert.equal(pickedClimb.grabOffX, 30);
   assert.equal(pickedClimb.grabOffY, 40);
 });
+
+test('Ri bridge ignores spoofed results from a different app slug', async () => {
+  let sentMsg = null;
+  RiBridge.registerShell({
+    listApps: () => [{ slug: 'calendar' }, { slug: 'evil-app' }],
+    sendToApp: (slug, msg) => {
+      if (slug === 'calendar') {
+        sentMsg = msg;
+        return true;
+      }
+      return false;
+    }
+  });
+  RiBridge.registerCapabilities('calendar', [{ action: 'calendar.today', write: false, description: 'Jump to today' }]);
+
+  try {
+    const pending = RiBridge.sendToApp('calendar', 'calendar.today', {});
+    assert.ok(sentMsg && sentMsg.id);
+
+    // Spoofed reply from another app must be ignored
+    RiBridge.handleAppResult({ id: sentMsg.id, ok: true, data: { spoofed: true } }, 'evil-app');
+    // Genuine reply from calendar resolves the pending request
+    RiBridge.handleAppResult({ id: sentMsg.id, ok: true, data: { date: '2026-12-25' } }, 'calendar');
+
+    const res = await pending;
+    assert.equal(res.ok, true);
+    assert.deepEqual(res.data, { date: '2026-12-25' });
+  } finally {
+    RiBridge.unregisterCapabilities('calendar');
+  }
+});

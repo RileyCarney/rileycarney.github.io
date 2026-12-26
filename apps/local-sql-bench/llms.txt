@@ -32,3 +32,12 @@ A browser-based SQL workbench for inspecting CSV, TSV, JSON, JSONL, and gzip-com
 - `nl-sql-adapter.js` — Schema-only Built-in AI prompt builder, templates, and autocomplete.
 - `exporters.js` — CSV/TSV (formula-injection safe), JSON, JSONL, Markdown, and SQL INSERT exporters.
 - `test/` — `node:test` fixtures and verification suite.
+
+## AI API & Capabilities
+
+- **Auth & Privacy**: Protected app (RCSecureStore); `runQuery` allows read-only SELECT/WITH/EXPLAIN statements.
+- **OpenAPI 3.1 Spec**: `/apps/local-sql-bench/openapi.json` (master: `/openapi.json`).
+- **Actions**: `listTables` (read), `runQuery` (read).
+- **In-Browser Call**: `window.CarnSiAI.call(action, params, { apiKey })` or from the Hub: `window.CarnSiHubAI.call('local-sql-bench', action, params, { apiKey })`.
+- **WebMCP Tool Prefix**: `carnsi_local_sql_bench_<action>`.
+- **API Keys**: Sign in and open `APPS.EXE -> Manager -> API Keys` or the in-app **AI / API** drawer to generate scoped keys.
