@@ -266,7 +266,8 @@
     mobileClock: document.getElementById('mobile-clock'),
     mobileSettingsBtn: document.getElementById('mobile-settings-btn'),
     mobileSettingsMenu: document.getElementById('mobile-settings-menu'),
-    appsLoadingOverlay: document.getElementById('apps-loading-overlay')
+    appsLoadingOverlay: document.getElementById('apps-loading-overlay'),
+    appsLoadingProgress: document.getElementById('apps-loading-progress')
   };
 
   /* --------------------------------------------------------------------------
@@ -926,10 +927,18 @@
     }, APPS_LOADING_EXTRA_MS);
   }
 
+  function setAppsLoadingProgress(loaded, total) {
+    if (!dom.appsLoadingProgress) return;
+    const t = Number(total) > 0 ? Math.floor(Number(total)) : OFFLINE_FALLBACK_APPS.length;
+    const l = Math.max(0, Math.min(t, Math.floor(Number(loaded) || 0)));
+    dom.appsLoadingProgress.textContent = l + '/' + t + ' loaded';
+  }
+
   let didInitialAutoOpen = false;
 
   async function scanApplications(bypassCache) {
     setStatus('Scanning ./apps/ directory...');
+    setAppsLoadingProgress(0, OFFLINE_FALLBACK_APPS.length);
     setAppsLoading(true);
     dom.rescanBtn.disabled = true;
 
@@ -991,7 +1000,17 @@
       const candidates = Array.from(merged.values());
       addLog('Introspecting ' + candidates.length + ' discovered application(s)...');
 
-      const probed = await Promise.all(candidates.map(introspectApp));
+      let loadedCount = 0;
+      const totalCount = candidates.length;
+      setAppsLoadingProgress(0, totalCount);
+
+      const probed = await Promise.all(candidates.map(function (candidate) {
+        return introspectApp(candidate).then(function (result) {
+          loadedCount += 1;
+          setAppsLoadingProgress(loadedCount, totalCount);
+          return result;
+        });
+      }));
       const builtinSlugSet = new Set(probed.map(function (a) { return String(a.slug).toLowerCase(); }));
       Object.keys(BUILTIN_APP_TITLES).forEach(function (s) { builtinSlugSet.add(s.toLowerCase()); });
 
@@ -1043,6 +1062,7 @@
       }
 
       applyAppCustomTitles(probed);
+      setAppsLoadingProgress(probed.length, probed.length);
       state.apps = probed;
       if (!hasSavedHiddenApps) {
         applyDefaultHiddenApps(state.apps);
