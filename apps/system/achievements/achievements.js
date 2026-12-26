@@ -64,7 +64,7 @@
     'dashboard-design': 'Dashboard Design',
     'website-design': 'Website Design',
     'general-design': 'General Design',
-    'har-analyzer': 'HAR Analyzer',
+    'har-analyzer': 'Har Analyzer',
     'amazon-returns': 'Amazon Returns',
     'rc-travel': 'Travel',
     shell: 'Shell',
@@ -124,7 +124,7 @@
             trackLabel: meta.label,
             tier: t.tier,
             tierLabel: TIER_LABELS[t.tier],
-            name: APP_TITLES[slug] + ' · ' + meta.label + ' · ' + TIER_LABELS[t.tier],
+            name: APP_TITLES[slug] + ': ' + meta.label,
             desc: meta.descFn(t.value),
             threshold: t.value,
             hidden: false

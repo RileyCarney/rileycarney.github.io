@@ -174,21 +174,9 @@
   }
 
   function updateStatusPills() {
-    const pillRender = $('pill-renderer');
-    if (pillRender) {
-      pillRender.textContent = activeBackendName === 'webgpu' ? 'WebGPU' : 'Canvas 2D';
-      pillRender.className = 'status-pill ' + (activeBackendName === 'webgpu' ? 'pill-gpu' : 'pill-cpu');
-    }
-    const pillEnc = $('pill-encoder');
-    if (pillEnc && capabilityMatrix) {
-      pillEnc.textContent = capabilityMatrix.encoderSummary || 'GIF / WAV';
-    }
     const pillPriv = $('pill-privacy');
     if (pillPriv) {
-      const storageLabel = capabilityMatrix && capabilityMatrix.opfs && capabilityMatrix.opfs.available
-        ? 'OPFS scratch purged on close'
-        : 'In-memory only — purged on close';
-      pillPriv.textContent = '100% Local — ' + storageLabel;
+      pillPriv.textContent = '100% Local';
     }
   }
 
@@ -1484,15 +1472,6 @@
       if (capabilityMatrix.screenCapture.inIframe) {
         iframeHint.hidden = false;
       }
-    }
-
-    // Populate landing capability summary chips
-    const capsBar = $('caps-summary');
-    if (capsBar) {
-      clearEl(capsBar);
-      capsBar.appendChild(makeEl('span', { className: 'cap-chip' }, 'Renderer: ' + (activeBackendName === 'webgpu' ? 'WebGPU' : 'Canvas 2D')));
-      capsBar.appendChild(makeEl('span', { className: 'cap-chip' }, 'Encoder: ' + capabilityMatrix.encoderSummary));
-      capsBar.appendChild(makeEl('span', { className: 'cap-chip' }, 'OPFS: ' + (capabilityMatrix.opfs.available ? 'Active' : 'RAM Fallback')));
     }
   }
 

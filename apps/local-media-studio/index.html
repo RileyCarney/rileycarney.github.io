@@ -7,7 +7,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; worker-src 'self' blob:; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none';" />
   <meta name="referrer" content="no-referrer" />
 
-  <title>Local Media Studio</title>
+  <title>Media Studio</title>
   <meta name="description" content="Client-side video/audio trimmer, redaction studio, and converter." />
   <meta name="author" content="Riley Carney" />
   <meta name="app-tags" content="Media, Utility, Privacy, IT Support" />
@@ -27,14 +27,12 @@
       <div class="topbar-left">
         <a href="../" class="brand-link" aria-label="Back to apps">&larr; Apps</a>
         <span class="brand-sep" aria-hidden="true">/</span>
-        <span class="brand-title">Local Media Studio</span>
+        <span class="brand-title">Media Studio</span>
         <span id="media-meta-text" class="mono muted-text"></span>
       </div>
 
       <div class="topbar-center" role="status" aria-live="polite">
-        <span id="pill-renderer" class="status-pill">Canvas 2D</span>
-        <span id="pill-encoder" class="status-pill">Checking…</span>
-        <span id="pill-privacy" class="status-pill">Local Only</span>
+        <span id="pill-privacy" class="status-pill">100% Local</span>
       </div>
 
       <div class="topbar-right">
@@ -53,7 +51,7 @@
     <main id="main-content" class="main-shell">
       <section id="drop-section" class="drop-section" aria-labelledby="landing-heading">
         <div class="landing-card">
-          <h1 id="landing-heading">Local Media Studio</h1>
+          <h1 id="landing-heading">Media Studio</h1>
           <p class="muted-text">Trim, redact, edit audio, and convert locally.</p>
 
           <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Drop a video or audio file or press Enter to browse">
@@ -68,8 +66,6 @@
               Recording blocked in frame. <a href="./" target="_top">Open standalone</a>.
             </p>
           </div>
-
-          <div id="caps-summary" class="caps-summary" aria-label="Capabilities"></div>
         </div>
       </section>
 

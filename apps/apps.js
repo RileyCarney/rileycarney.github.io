@@ -29,7 +29,7 @@
     'website-design': 'Website Design',
     'general-design': 'General Design',
     'icon-design': 'Icon Design',
-    'local-media-studio': 'Local Media Studio',
+    'local-media-studio': 'Media Studio',
     'local-sql-bench': 'Local SQL Bench',
     'nugget': 'Nugget',
     'paint': 'Paint',

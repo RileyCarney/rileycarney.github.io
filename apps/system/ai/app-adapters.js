@@ -679,7 +679,7 @@
       case 'local-media-studio':
         return {
           slug: s,
-          title: 'Local Media Studio',
+          title: 'Media Studio',
           version: '1.0.0',
           protected: false,
           ephemeral: true,

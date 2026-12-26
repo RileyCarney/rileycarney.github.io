@@ -21,6 +21,7 @@ assert.ok(Ach.CATALOG.every(c => c.group === 'Achievements'), 'All catalog items
 assert.ok(Ach.CATALOG.some(c => c.app === 'shell'), 'Shell achievements must be in catalog');
 assert.ok(Ach.CATALOG.some(c => c.app === 'marketplace'), 'Marketplace achievements must be in catalog');
 assert.strictEqual(Ach.APP_TITLES['rc-travel'], 'Travel', 'rc-travel title must be Travel');
+assert.strictEqual(Ach.getById('tier:har-analyzer:timeMs:beginner').name, 'Har Analyzer: Settled In', 'har-analyzer settled in title format');
 
 // 2. Tier unlock & no double unlock
 const stats = { calendar: { opens: 6, timeMs: 30 * 60 * 1000, clicks: 30 } };

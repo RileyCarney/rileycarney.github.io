@@ -1834,7 +1834,7 @@
     var rawName = String(info.name || info.id);
     return {
       id: String(info.id),
-      name: rawName.split(' · ')[0],
+      name: rawName.split(/\s*[·:]\s*/)[0],
       iconKey: info.hidden ? 'hidden' : (info.kind === 'action' ? 'action' : (info.track || 'action')),
       diffKey: info.hidden ? 'hidden' : (info.tier || (info.kind === 'action' ? 'action' : 'beginner'))
     };
