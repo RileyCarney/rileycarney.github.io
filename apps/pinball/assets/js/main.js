@@ -29,7 +29,7 @@ function selectTable(id) {
   if (game.selectTable(id)) {
     audio.setPalette(game.table.audioPalette);
     audio.play('rollover');
-    ui.sync();
+    syncLoop();
   }
 }
 
@@ -38,14 +38,14 @@ function startGame() {
   audio.setPalette(game.table.audioPalette);
   game.startGame();
   canvas.focus({ preventScroll: true });
-  ui.sync();
+  syncLoop();
 }
 
 function returnToTitle() {
   inputCtrl.reset();
   game.returnToTitle();
   audio.setPalette(game.table.audioPalette);
-  ui.sync();
+  syncLoop();
 }
 
 const inputCtrl = attachInput({
@@ -68,7 +68,7 @@ const inputCtrl = attachInput({
   },
   onPauseToggle: () => {
     game.togglePause();
-    ui.sync();
+    syncLoop();
   },
   onNewGame: () => {
     returnToTitle();
@@ -80,6 +80,7 @@ const inputCtrl = attachInput({
   },
   onDebugToggle: () => {
     renderer.debug = !renderer.debug;
+    if (!rafId) renderOnce();
   },
   onNudge: (dx, dy) => game.nudge(dx, dy)
 });
@@ -103,12 +104,12 @@ ui.el.btnNewGame.addEventListener('click', () => {
 ui.el.btnPause.addEventListener('click', () => {
   audio.unlock();
   game.togglePause();
-  ui.sync();
+  syncLoop();
 });
 ui.el.btnResume.addEventListener('click', () => {
   audio.unlock();
   game.setPaused(false);
-  ui.sync();
+  syncLoop();
 });
 ui.el.btnPauseTitle.addEventListener('click', () => {
   audio.unlock();
@@ -124,19 +125,50 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden && (game.mode === GAME_STATES.PLAYING || game.mode === GAME_STATES.READY)) {
     game.setPaused(true);
     inputCtrl.reset();
-    ui.sync();
+    syncLoop();
   }
 });
 
-// Fixed-timestep 120 Hz simulation loop
+// Fixed-timestep 120 Hz simulation loop (only runs during active gameplay)
+let rafId = 0;
 let lastTime = performance.now();
 let accumulator = 0;
 
+function isLoopActive() {
+  return !game.paused && game.mode !== GAME_STATES.ATTRACT && game.mode !== GAME_STATES.GAME_OVER;
+}
+
+function renderOnce() {
+  renderer.render(game);
+  ui.sync();
+}
+
+function startLoop() {
+  if (rafId || !isLoopActive()) return;
+  lastTime = performance.now();
+  accumulator = 0;
+  rafId = requestAnimationFrame(frame);
+}
+
+function syncLoop() {
+  if (isLoopActive()) {
+    startLoop();
+  } else {
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+    accumulator = 0;
+    renderOnce();
+  }
+}
+
 function frame(now) {
+  rafId = 0;
   const dt = Math.min(0.05, (now - lastTime) / 1000);
   lastTime = now;
 
-  if (!game.paused && game.mode !== GAME_STATES.ATTRACT && game.mode !== GAME_STATES.GAME_OVER) {
+  if (isLoopActive()) {
     accumulator += dt;
     while (accumulator >= FIXED_DT) {
       game.step(FIXED_DT, inputCtrl.input);
@@ -148,7 +180,10 @@ function frame(now) {
 
   renderer.render(game);
   ui.sync();
-  requestAnimationFrame(frame);
+
+  if (isLoopActive()) {
+    rafId = requestAnimationFrame(frame);
+  }
 }
 
-requestAnimationFrame(frame);
+syncLoop();

@@ -8,18 +8,17 @@
   'use strict';
   const vc = (root && root.RCVaultCore) || (typeof require === 'function' ? require('../crypto/vault-core.js') : null);
   const pr = (root && root.RCProfiles) || (typeof require === 'function' ? require('./profiles.js') : null);
-  const cr = (root && root.RCCrypto) || (typeof require === 'function' ? require('../crypto/rccrypto.js') : null);
   if (!vc || !pr) {
     throw new Error('RCVaultCore and RCProfiles must load before session.js');
   }
-  const api = factory(vc, pr, cr, root);
+  const api = factory(vc, pr, root);
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = api;
   }
   if (root) {
     root.RCSession = api;
   }
-})(typeof window !== 'undefined' ? window : globalThis, function (RCVaultCore, RCProfiles, RCCrypto, root) {
+})(typeof window !== 'undefined' ? window : globalThis, function (RCVaultCore, RCProfiles, root) {
   'use strict';
 
   const DEFAULT_IDLE_MINUTES = 15;
@@ -33,12 +32,10 @@
   let _lastActivityAt = 0;
   let _idleTimer = null;
   let _activityBound = false;
-  let _activeSessionStorage = null;
   const _listeners = new Set();
 
   function getSessionStorage(override) {
     if (override) return override;
-    if (_activeSessionStorage) return _activeSessionStorage;
     try {
       return typeof sessionStorage !== 'undefined' ? sessionStorage : null;
     } catch (_e) {
@@ -50,24 +47,6 @@
     const ss = getSessionStorage(override);
     if (!ss) return;
     try { ss.removeItem(SESSION_STORAGE_KEY); } catch (_e) { /* ignore */ }
-  }
-
-  function persistSession(override) {
-    if (!RCCrypto || !isAuthenticated()) return;
-    const ss = getSessionStorage(override);
-    if (!ss) return;
-    try {
-      const payload = {
-        profile: _profile,
-        ek: RCCrypto.b64urlEncode(_ek),
-        dk: RCCrypto.b64urlEncode(_dk),
-        pwBind: _pwBind ? RCCrypto.b64urlEncode(_pwBind) : null,
-        v4Context: _v4Context || null,
-        idleMinutes: _idleMinutes,
-        lastActivityAt: _lastActivityAt || Date.now()
-      };
-      ss.setItem(SESSION_STORAGE_KEY, JSON.stringify(payload));
-    } catch (_e) { /* ignore storage quota/restrictions */ }
   }
 
   function cloneProfile() {
@@ -120,9 +99,7 @@
 
   function onUserActivity() {
     if (!isAuthenticated()) return;
-    const prev = _lastActivityAt;
     resetIdleTimer();
-    if (_lastActivityAt - prev >= 10000) persistSession();
   }
 
   function bindLifecycleListeners() {
@@ -133,12 +110,10 @@
     });
     window.addEventListener('pagehide', function (ev) {
       // Keep keys intact when cached in bfcache so browser Back doesn't lock the session.
+      clearIdleTimer();
       if (ev && ev.persisted) {
-        clearIdleTimer();
-        persistSession();
         return;
       }
-      persistSession();
       zeroKeys();
     });
     window.addEventListener('pageshow', function (ev) {
@@ -170,7 +145,6 @@
     const n = Number(minutes);
     _idleMinutes = (Number.isFinite(n) && n >= 0) ? n : DEFAULT_IDLE_MINUTES;
     resetIdleTimer();
-    persistSession();
   }
 
   function getIdleMinutes() {
@@ -267,74 +241,13 @@
       if (authResult.legacyKeys.pwBind) authResult.legacyKeys.pwBind.fill(0);
     }
     emit(reason || 'login');
-    _activeSessionStorage = (opts && opts.sessionStorage) || null;
-    persistSession(_activeSessionStorage);
     return cloneProfile();
   }
 
   async function restore(opts) {
     const options = opts || {};
-    const ss = getSessionStorage(options.sessionStorage);
-    if (!ss || !RCCrypto) return false;
-    let raw = null;
-    try { raw = ss.getItem(SESSION_STORAGE_KEY); } catch (_e) { return false; }
-    if (!raw) return false;
-    let data = null;
-    try { data = JSON.parse(raw); } catch (_e) {
-      clearPersistedSession(ss);
-      return false;
-    }
-    if (!data || !data.profile || !data.profile.username || !data.profile.userId || !data.ek || !data.dk) {
-      clearPersistedSession(ss);
-      return false;
-    }
-    const idleMinutes = Number.isFinite(Number(data.idleMinutes)) && Number(data.idleMinutes) >= 0
-      ? Number(data.idleMinutes)
-      : DEFAULT_IDLE_MINUTES;
-    const lastActivityAt = Number(data.lastActivityAt) || 0;
-    if (idleMinutes > 0 && lastActivityAt > 0 && (Date.now() - lastActivityAt) >= idleMinutes * 60 * 1000) {
-      clearPersistedSession(ss);
-      return false;
-    }
-    const existing = RCProfiles.getProfile(data.profile.username, { rawStorage: options.rawStorage });
-    if (!existing || existing.userId !== data.profile.userId) {
-      clearPersistedSession(ss);
-      return false;
-    }
-    let ek = null;
-    let dk = null;
-    let pwBind = null;
-    try {
-      ek = RCCrypto.b64urlDecode(data.ek);
-      dk = RCCrypto.b64urlDecode(data.dk);
-      pwBind = data.pwBind ? RCCrypto.b64urlDecode(data.pwBind) : null;
-    } catch (_e) {
-      clearPersistedSession(ss);
-      return false;
-    }
-    zeroKeys();
-    _profile = Object.assign({}, existing);
-    _ek = ek;
-    _dk = dk;
-    _pwBind = pwBind;
-    _v4Context = data.v4Context || null;
-    _idleMinutes = idleMinutes;
-    _lastActivityAt = lastActivityAt || Date.now();
-    _activeSessionStorage = options.sessionStorage || null;
-    bindLifecycleListeners();
-    resetIdleTimer({ preserveTimestamp: true });
-
-    const store = options.secureStore || (root && root.RCSecureStore);
-    if (store && typeof store.unlock === 'function') {
-      try {
-        await store.unlock(makeCryptoHandle(_profile.userId), _profile.userId);
-      } catch (_e) {
-        lock('restore-failed');
-        return false;
-      }
-    }
-    emit('restore');
-    return true;
+    clearPersistedSession(options.sessionStorage);
+    return false;
   }
 
   async function login(username, password, opts) {
@@ -369,7 +282,6 @@
     _pwBind = result.pwBind || null;
     _v4Context = result.v4Context || null;
     emit('profile-updated');
-    persistSession(options.sessionStorage);
     return cloneProfile();
   }
 
@@ -385,7 +297,6 @@
     _profile = null;
     _lastActivityAt = 0;
     clearPersistedSession();
-    _activeSessionStorage = null;
     const store = root && root.RCSecureStore;
     if (store && typeof store.lock === 'function') {
       store.lock();
@@ -401,7 +312,6 @@
     if (!isAuthenticated()) return null;
     const fresh = RCProfiles.getProfile(_profile.username);
     if (fresh) _profile = Object.assign({}, fresh);
-    persistSession();
     return cloneProfile();
   }
 

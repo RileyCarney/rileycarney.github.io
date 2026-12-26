@@ -703,6 +703,7 @@
   let transDuration = 0;
   let rafId = null;
   let hasRevealedNav = false;
+  let introHoldRendered = false;
 
   // Drag state
   let isDragging = false;
@@ -1225,14 +1226,16 @@
       lineProgress = easeOutCubic(raw);
       morphT = 0;
 
-      renderFrame();
-      updateTelemetryUI();
-
       if (raw >= 1) {
         lineProgress = 1;
         mode = 'intro-hold';
         phaseStart = now;
+        introHoldRendered = true;
       }
+
+      renderFrame();
+      updateTelemetryUI();
+
       rafId = requestAnimationFrame(tick);
       return;
     }
@@ -1240,8 +1243,11 @@
     if (mode === 'intro-hold') {
       lineProgress = 1;
       morphT = 0;
-      renderFrame();
-      updateTelemetryUI();
+      if (!introHoldRendered) {
+        renderFrame();
+        updateTelemetryUI();
+        introHoldRendered = true;
+      }
 
       if (now - phaseStart >= HOLD_DURATION_MS) {
         mode = 'intro-morph';
@@ -1366,6 +1372,7 @@
     lineProgress = 0;
     morphT = 0;
     hasRevealedNav = false;
+    introHoldRendered = false;
     lastEquationKey = '';
 
     if (brandLink) brandLink.classList.remove('is-complete');

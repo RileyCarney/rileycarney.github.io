@@ -2,6 +2,9 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
 
 const RCCrypto = require('../system/crypto/rccrypto.js');
 const MLKEM512 = require('../system/crypto/mlkem512.js');
@@ -547,51 +550,174 @@ test('Vault v4 password change re-encrypts localStorage records and legacy v2 ch
   assert.equal(relogin.ek.length, 1184);
 });
 
-test('RCSession.restore persists across reload, enforces idle timeout, and clears on logout', async () => {
+test('RCSession never writes raw keys to sessionStorage on login or pagehide, and restore clears legacy entries', async () => {
   const raw = createMockRawStorage();
   const ss = createMockRawStorage();
   const fastArgon = { m: RCVaultCore.MIN_ARGON2_MEMORY, t: 1, p: 1, v: 19 };
   RCSecureStore.setRawLocalStorage(raw);
   RCSecureStore.lock();
 
-  await RCSession.createAndLogin('ReturnUser', 'return-pass-123', {
+  // Load session.js in an isolated VM context with mock window & sessionStorage to test pagehide too
+  const listeners = new Map();
+  const mockWindow = {
+    RCVaultCore,
+    RCProfiles,
+    RCSecureStore,
+    addEventListener(evt, fn) {
+      if (!listeners.has(evt)) listeners.set(evt, []);
+      listeners.get(evt).push(fn);
+    },
+    dispatchEvent() {}
+  };
+  const sessionSrc = fs.readFileSync(path.join(__dirname, '../system/auth/session.js'), 'utf8');
+  const ctx = vm.createContext({
+    window: mockWindow,
+    globalThis: mockWindow,
+    sessionStorage: ss,
+    setTimeout,
+    clearTimeout,
+    Date,
+    Number,
+    Boolean,
+    Object,
+    Set,
+    Error,
+    CustomEvent: function (name, init) { this.type = name; this.detail = init && init.detail; }
+  });
+  vm.runInContext(sessionSrc, ctx);
+  const vmSession = mockWindow.RCSession;
+
+  await vmSession.createAndLogin('NoPersistUser', 'nopersist-pass-123', {
     rawStorage: raw,
     sessionStorage: ss,
     secureStore: RCSecureStore,
     argon2: fastArgon
   });
-  RCSecureStore.localStorage.setItem('rc_calendar_events_v1', JSON.stringify([{ id: 'r1' }]));
-  assert.ok(ss.getItem('carnsi_session_v1'), 'session should be persisted to sessionStorage');
-
-  // Simulate returning to /apps/ after navigating away without logging out
-  const saved = ss.getItem('carnsi_session_v1');
-  RCSession.logout();
-  assert.equal(ss.getItem('carnsi_session_v1'), null, 'logout must clear persisted session');
-  ss.setItem('carnsi_session_v1', saved);
-
-  const restored = await RCSession.restore({
-    rawStorage: raw,
-    sessionStorage: ss,
-    secureStore: RCSecureStore
-  });
-  assert.equal(restored, true);
-  assert.equal(RCSession.isAuthenticated(), true);
-  assert.equal(RCSession.getCurrentUser().username, 'ReturnUser');
-  assert.deepEqual(JSON.parse(RCSecureStore.localStorage.getItem('rc_calendar_events_v1')), [{ id: 'r1' }]);
-
-  // Expired idle session must not restore and must clear sessionStorage
-  const expiredPayload = JSON.parse(ss.getItem('carnsi_session_v1'));
-  expiredPayload.idleMinutes = 1;
-  expiredPayload.lastActivityAt = Date.now() - 2 * 60 * 1000;
-  RCSession.logout();
-  ss.setItem('carnsi_session_v1', JSON.stringify(expiredPayload));
-
-  const expiredRestored = await RCSession.restore({
-    rawStorage: raw,
-    sessionStorage: ss,
-    secureStore: RCSecureStore
-  });
-  assert.equal(expiredRestored, false);
-  assert.equal(RCSession.isAuthenticated(), false);
+  assert.equal(vmSession.isAuthenticated(), true);
+  assert.equal(ss.length, 0, 'login must never write raw keys to sessionStorage');
   assert.equal(ss.getItem('carnsi_session_v1'), null);
+
+  // Trigger non-persisted pagehide: must zero keys in memory and still write nothing to sessionStorage
+  const pagehideHandlers = listeners.get('pagehide') || [];
+  assert.ok(pagehideHandlers.length > 0, 'session.js should register a pagehide listener');
+  pagehideHandlers.forEach((fn) => fn({ persisted: false }));
+  assert.equal(vmSession.isAuthenticated(), false, 'pagehide must zero in-memory keys');
+  assert.equal(vmSession.getCryptoHandle(), null);
+  assert.equal(ss.length, 0, 'pagehide must never persist keys to sessionStorage');
+
+  // Legacy carnsi_session_v1 entry is cleared by restore() which safely returns false
+  ss.setItem('carnsi_session_v1', JSON.stringify({ ek: 'legacy', dk: 'legacy' }));
+  const restored = await RCSession.restore({ sessionStorage: ss });
+  assert.equal(restored, false);
+  assert.equal(RCSession.isAuthenticated(), false);
+  assert.equal(ss.getItem('carnsi_session_v1'), null, 'restore() must clear any legacy sessionStorage entry');
+});
+
+test('storage-bridge.js delegates to window.opener.RCSecureStore when window.parent === window', () => {
+  const bridgeSrc = fs.readFileSync(path.join(__dirname, '../system/auth/storage-bridge.js'), 'utf8');
+  const calls = [];
+  const openerMap = new Map();
+  const mockStore = {
+    localStorage: {
+      getItem(k) { calls.push(['ls.get', k]); return openerMap.has(k) ? openerMap.get(k) : null; },
+      setItem(k, v) { calls.push(['ls.set', k, v]); openerMap.set(k, String(v)); },
+      removeItem(k) { calls.push(['ls.remove', k]); openerMap.delete(k); }
+    },
+    idb: {
+      open(name, version) { calls.push(['idb.open', name, version]); return { name, version }; },
+      deleteDatabase(name) { calls.push(['idb.delete', name]); return { deleted: name }; }
+    }
+  };
+
+  function MockStorage() {}
+  MockStorage.prototype.getItem = function () { throw new Error('native getItem should not be called'); };
+  MockStorage.prototype.setItem = function () { throw new Error('native setItem should not be called'); };
+  MockStorage.prototype.removeItem = function () { throw new Error('native removeItem should not be called'); };
+
+  const mockWin = {
+    localStorage: new MockStorage(),
+    indexedDB: {
+      open() { throw new Error('native idb.open should not be called'); },
+      deleteDatabase() { throw new Error('native idb.deleteDatabase should not be called'); }
+    },
+    opener: { RCSecureStore: mockStore }
+  };
+  mockWin.parent = mockWin; // popped-out new window: window.parent === window
+
+  const ctx = vm.createContext({ window: mockWin, Storage: MockStorage });
+  vm.runInContext(bridgeSrc, ctx);
+
+  mockWin.localStorage.setItem('rc_calendar_events_v1', '["opener-secret"]');
+  assert.equal(mockWin.localStorage.getItem('rc_calendar_events_v1'), '["opener-secret"]');
+  mockWin.localStorage.removeItem('rc_calendar_events_v1');
+  assert.equal(mockWin.localStorage.getItem('rc_calendar_events_v1'), null);
+
+  const openRes = mockWin.indexedDB.open('app_db', 2);
+  const delRes = mockWin.indexedDB.deleteDatabase('app_db');
+  assert.deepEqual(openRes, { name: 'app_db', version: 2 });
+  assert.deepEqual(delRes, { deleted: 'app_db' });
+  assert.deepEqual(calls, [
+    ['ls.set', 'rc_calendar_events_v1', '["opener-secret"]'],
+    ['ls.get', 'rc_calendar_events_v1'],
+    ['ls.remove', 'rc_calendar_events_v1'],
+    ['ls.get', 'rc_calendar_events_v1'],
+    ['idb.open', 'app_db', 2],
+    ['idb.delete', 'app_db']
+  ]);
+});
+
+test('RCProfiles zeroes pwBind in deleteProfile, exportProfileBundle, and importProfileBundle', async () => {
+  const raw = createMockRawStorage();
+  const fastArgon = { m: RCVaultCore.MIN_ARGON2_MEMORY, t: 1, p: 1, v: 19 };
+  await RCProfiles.createProfile('ZeroUser', 'zero-pass-123', { rawStorage: raw, argon2: fastArgon });
+
+  const captured = [];
+  const origUnwrap = RCVaultCore.verifyAndUnwrapVaultAsync;
+  RCVaultCore.verifyAndUnwrapVaultAsync = async function (...args) {
+    const res = await origUnwrap.apply(this, args);
+    if (res && res.pwBind) {
+      assert.ok(res.pwBind.some((b) => b !== 0), 'pwBind should be non-zero before zeroing');
+      captured.push(res.pwBind);
+    }
+    return res;
+  };
+
+  try {
+    // 1. exportProfileBundle
+    const exported = await RCProfiles.exportProfileBundle({
+      username: 'ZeroUser',
+      password: 'zero-pass-123',
+      collectUserDataFn: () => ({ localStorage: {}, indexedDB: {} }),
+      opts: { rawStorage: raw }
+    });
+    assert.equal(captured.length, 1);
+    assert.ok(captured[0].every((b) => b === 0), 'exportProfileBundle must zero pwBind');
+
+    // 2. importProfileBundle
+    const dstRaw = createMockRawStorage();
+    await RCProfiles.importProfileBundle({
+      bundleText: exported.text,
+      password: 'zero-pass-123',
+      opts: { rawStorage: dstRaw }
+    });
+    assert.equal(captured.length, 2);
+    assert.ok(captured[1].every((b) => b === 0), 'importProfileBundle must zero pwBind');
+
+    // 3. deleteProfile (even when storageCleanupFn throws)
+    await assert.rejects(() => RCProfiles.deleteProfile(
+      'ZeroUser',
+      'zero-pass-123',
+      () => { throw new Error('cleanup boom'); },
+      { rawStorage: raw }
+    ));
+    assert.equal(captured.length, 3);
+    assert.ok(captured[2].every((b) => b === 0), 'deleteProfile must zero pwBind even on error');
+
+    // 4. deleteProfile normal path
+    await RCProfiles.deleteProfile('ZeroUser', 'zero-pass-123', null, { rawStorage: raw });
+    assert.equal(captured.length, 4);
+    assert.ok(captured[3].every((b) => b === 0), 'deleteProfile must zero pwBind on success');
+  } finally {
+    RCVaultCore.verifyAndUnwrapVaultAsync = origUnwrap;
+  }
 });

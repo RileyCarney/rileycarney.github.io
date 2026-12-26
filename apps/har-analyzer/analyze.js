@@ -145,8 +145,8 @@
     // ----------------------------------------------------------
     // 1. ERRORS
     // ----------------------------------------------------------
-    function checkServerErrors(entries) {
-      var hits = entries.filter(function (e) { return e.status >= 500 && e.status < 600; });
+    function checkServerErrors(entries, pages, meta, thresholds, ctx) {
+      var hits = (ctx && ctx.buckets) ? ctx.buckets.errors5xx : entries.filter(function (e) { return e.status >= 500 && e.status < 600; });
       if (!hits.length) return [];
       var codes = {};
       hits.forEach(function (e) { codes[e.status] = (codes[e.status] || 0) + 1; });
@@ -164,8 +164,8 @@
       }];
     },
 
-    function checkClientErrors(entries) {
-      var hits = entries.filter(function (e) { return e.status >= 400 && e.status < 500; });
+    function checkClientErrors(entries, pages, meta, thresholds, ctx) {
+      var hits = (ctx && ctx.buckets) ? ctx.buckets.errors4xx : entries.filter(function (e) { return e.status >= 400 && e.status < 500; });
       if (!hits.length) return [];
       var codes = {};
       var hasDocError = false;
@@ -191,8 +191,8 @@
       }];
     },
 
-    function checkFailedRequests(entries) {
-      var hits = entries.filter(function (e) { return e.status === 0 || Boolean(e.errorText); });
+    function checkFailedRequests(entries, pages, meta, thresholds, ctx) {
+      var hits = (ctx && ctx.buckets) ? ctx.buckets.failed : entries.filter(function (e) { return e.status === 0 || Boolean(e.errorText); });
       if (!hits.length) return [];
       return [{
         id: 'failed-requests',
@@ -207,10 +207,11 @@
       }];
     },
 
-    function checkRepeatedFailures(entries) {
+    function checkRepeatedFailures(entries, pages, meta, thresholds, ctx) {
+      var source = (ctx && ctx.buckets) ? ctx.buckets.errorOrFailed : entries;
       var byUrl = new Map();
-      for (var i = 0; i < entries.length; i++) {
-        var e = entries[i];
+      for (var i = 0; i < source.length; i++) {
+        var e = source[i];
         if (e.status === 0 || e.status >= 400) {
           var key = e.method + ' ' + e.urlNoQuery;
           if (!byUrl.has(key)) byUrl.set(key, []);
@@ -242,9 +243,9 @@
     // ----------------------------------------------------------
     // 2. REDIRECTS
     // ----------------------------------------------------------
-    function checkRedirects(entries, pages, meta, thresholds) {
+    function checkRedirects(entries, pages, meta, thresholds, ctx) {
       var findings = [];
-      var redirects = entries.filter(function (e) {
+      var redirects = (ctx && ctx.buckets) ? ctx.buckets.redirects : entries.filter(function (e) {
         return e.status >= 300 && e.status < 400 && e.status !== 304 && e.redirectURL;
       });
       if (!redirects.length) return findings;
@@ -365,7 +366,7 @@
     // ----------------------------------------------------------
     function checkSlowRequests(entries, pages, meta, thresholds, ctx) {
       var cutoff = thresholds.slowRequestMs;
-      var hits = entries.filter(function (e) { return e.time >= cutoff; });
+      var hits = (ctx && ctx.buckets) ? ctx.buckets.slowRequests.slice() : entries.filter(function (e) { return e.time >= cutoff; });
       if (!hits.length) return [];
       var hasVerySlow = hits.some(function (e) { return e.time >= thresholds.verySlowRequestMs; });
       hits.sort(function (a, b) { return b.time - a.time; });
@@ -382,8 +383,8 @@
       }];
     },
 
-    function checkHighTtfb(entries, pages, meta, thresholds) {
-      var hits = entries.filter(function (e) { return e.timings.wait >= thresholds.highTtfbMs; });
+    function checkHighTtfb(entries, pages, meta, thresholds, ctx) {
+      var hits = (ctx && ctx.buckets) ? ctx.buckets.highTtfb.slice() : entries.filter(function (e) { return e.timings.wait >= thresholds.highTtfbMs; });
       if (!hits.length) return [];
       hits.sort(function (a, b) { return b.timings.wait - a.timings.wait; });
       return [{
@@ -399,8 +400,8 @@
       }];
     },
 
-    function checkConnectionOverhead(entries, pages, meta, thresholds) {
-      var hits = entries.filter(function (e) {
+    function checkConnectionOverhead(entries, pages, meta, thresholds, ctx) {
+      var hits = (ctx && ctx.buckets) ? ctx.buckets.connectionOverhead : entries.filter(function (e) {
         return e.timings.dns >= thresholds.highDnsMs ||
                e.timings.connect >= thresholds.highConnectMs ||
                e.timings.ssl >= thresholds.highSslMs;
@@ -425,8 +426,8 @@
       }];
     },
 
-    function checkLargePayloads(entries, pages, meta, thresholds) {
-      var hits = entries.filter(function (e) {
+    function checkLargePayloads(entries, pages, meta, thresholds, ctx) {
+      var hits = (ctx && ctx.buckets) ? ctx.buckets.largePayloads.slice() : entries.filter(function (e) {
         return Math.max(e.transferSize, e.contentSize) >= thresholds.largePayloadBytes;
       });
       if (!hits.length) return [];
@@ -444,8 +445,8 @@
       }];
     },
 
-    function checkUncompressedText(entries, pages, meta, thresholds) {
-      var hits = entries.filter(function (e) {
+    function checkUncompressedText(entries, pages, meta, thresholds, ctx) {
+      var hits = (ctx && ctx.buckets) ? ctx.buckets.uncompressedText : entries.filter(function (e) {
         if (e.status < 200 || e.status >= 300 || e.status === 204) return false;
         if (e.isCompressed) return false;
         if (!COMPRESSIBLE_MIME_RE.test(e.mimeType)) return false;
@@ -466,8 +467,8 @@
       }];
     },
 
-    function checkOversizedImages(entries, pages, meta, thresholds) {
-      var hits = entries.filter(function (e) {
+    function checkOversizedImages(entries, pages, meta, thresholds, ctx) {
+      var hits = (ctx && ctx.buckets) ? ctx.buckets.oversizedImages.slice() : entries.filter(function (e) {
         return e.resourceType === 'image' && Math.max(e.transferSize, e.contentSize) >= thresholds.oversizedImageBytes;
       });
       if (!hits.length) return [];
@@ -622,8 +623,8 @@
       }];
     },
 
-    function check304Ratio(entries) {
-      var hits = entries.filter(function (e) { return e.status === 304; });
+    function check304Ratio(entries, pages, meta, thresholds, ctx) {
+      var hits = (ctx && ctx.buckets) ? ctx.buckets.notModified : entries.filter(function (e) { return e.status === 304; });
       if (hits.length < 5 || !entries.length) return [];
       var ratio = hits.length / entries.length;
       if (ratio < 0.2) return [];
@@ -724,10 +725,11 @@
       }];
     },
 
-    function checkRetryStorms(entries, pages, meta, thresholds) {
+    function checkRetryStorms(entries, pages, meta, thresholds, ctx) {
+      var source = (ctx && ctx.buckets) ? ctx.buckets.errorOrFailed : entries;
       var byEndpoint = new Map();
-      for (var i = 0; i < entries.length; i++) {
-        var e = entries[i];
+      for (var i = 0; i < source.length; i++) {
+        var e = source[i];
         if (!e.startedMs || e.startedMs <= 0) continue;
         if (e.status !== 0 && e.status < 400) continue;
         var key = e.method + ' ' + e.urlNoQuery;
@@ -824,8 +826,8 @@
       }];
     },
 
-    function checkHttp1Queueing(entries, pages, meta, thresholds) {
-      var hits = entries.filter(function (e) {
+    function checkHttp1Queueing(entries, pages, meta, thresholds, ctx) {
+      var hits = (ctx && ctx.buckets) ? ctx.buckets.http1Queueing.slice() : entries.filter(function (e) {
         return (e.httpVersion === 'HTTP/1.1' || e.httpVersion === 'HTTP/1.0') &&
                e.timings.blocked >= thresholds.highBlockedMs;
       });
@@ -847,8 +849,8 @@
     // ----------------------------------------------------------
     // 6. SECURITY
     // ----------------------------------------------------------
-    function checkSecurityHeaders(entries) {
-      var docs = entries.filter(function (e) {
+    function checkSecurityHeaders(entries, pages, meta, thresholds, ctx) {
+      var docs = (ctx && ctx.buckets) ? ctx.buckets.docs : entries.filter(function (e) {
         return e.resourceType === 'document' && e.status >= 200 && e.status < 300;
       });
       if (!docs.length) return [];
@@ -890,9 +892,9 @@
       }];
     },
 
-    function checkInsecureHttpAndMixedContent(entries, pages, meta) {
+    function checkInsecureHttpAndMixedContent(entries, pages, meta, thresholds, ctx) {
       var findings = [];
-      var httpEntries = entries.filter(function (e) { return e.protocol === 'http:'; });
+      var httpEntries = (ctx && ctx.buckets) ? ctx.buckets.httpEntries : entries.filter(function (e) { return e.protocol === 'http:'; });
       if (!httpEntries.length) return findings;
 
       if (meta.primaryProtocol === 'https:') {
@@ -1054,7 +1056,7 @@
     // ----------------------------------------------------------
     function checkThirdPartyImpact(entries, pages, meta, thresholds, ctx) {
       var findings = [];
-      var thirdParty = entries.filter(function (e) { return e.isThirdParty; });
+      var thirdParty = (ctx && ctx.buckets) ? ctx.buckets.thirdParty : entries.filter(function (e) { return e.isThirdParty; });
       if (thirdParty.length && entries.length >= 4) {
         var tpBytes = thirdParty.reduce(function (s, e) { return s + e.transferSize; }, 0);
         var tpTime = thirdParty.reduce(function (s, e) { return s + e.time; }, 0);
@@ -1077,7 +1079,7 @@
         }
       }
 
-      var trackers = entries.filter(function (e) { return isTrackerHost(e.hostname); });
+      var trackers = (ctx && ctx.buckets) ? ctx.buckets.trackers : entries.filter(function (e) { return isTrackerHost(e.hostname); });
       if (trackers.length) {
         var trackerHosts = Array.from(new Set(trackers.map(function (e) { return e.hostname; })));
         findings.push({
@@ -1147,7 +1149,7 @@
       return findings;
     },
 
-    function checkVaryAndProtocol(entries) {
+    function checkVaryAndProtocol(entries, pages, meta, thresholds, ctx) {
       var findings = [];
       var varyIssues = entries.filter(function (e) {
         if (e.status !== 200) return false;
@@ -1172,7 +1174,7 @@
         });
       }
 
-      var deprecatedProto = entries.filter(function (e) {
+      var deprecatedProto = (ctx && ctx.buckets) ? ctx.buckets.deprecatedProto : entries.filter(function (e) {
         return e.httpVersion === 'HTTP/1.0' || e.httpVersion === 'HTTP/0.9';
       });
       if (deprecatedProto.length) {
@@ -1212,6 +1214,28 @@
     var statusDistribution = { '2xx': 0, '3xx': 0, '4xx': 0, '5xx': 0, failed: 0, other: 0 };
     var typeMap = Object.create(null);
     var hostMap = new Map();
+
+    // Pre-bucket commonly filtered slices in a single pass
+    var buckets = {
+      errors5xx: [],
+      errors4xx: [],
+      failed: [],
+      errorOrFailed: [],
+      redirects: [],
+      httpEntries: [],
+      thirdParty: [],
+      trackers: [],
+      docs: [],
+      notModified: [],
+      slowRequests: [],
+      highTtfb: [],
+      connectionOverhead: [],
+      largePayloads: [],
+      uncompressedText: [],
+      oversizedImages: [],
+      http1Queueing: [],
+      deprecatedProto: []
+    };
 
     for (var i = 0; i < entries.length; i++) {
       var e = entries[i];
@@ -1256,7 +1280,47 @@
       hInfo.count++;
       hInfo.transferBytes += e.transferSize;
       hInfo.totalTimeMs += e.time;
-      if (e.status === 0 || e.status >= 400) hInfo.errorCount++;
+      if (e.status === 0 || e.status >= 400) {
+        hInfo.errorCount++;
+        buckets.errorOrFailed.push(e);
+      }
+
+      if (e.status >= 500 && e.status < 600) buckets.errors5xx.push(e);
+      else if (e.status >= 400 && e.status < 500) buckets.errors4xx.push(e);
+      else if (e.status === 304) buckets.notModified.push(e);
+      else if (e.status >= 300 && e.status < 400 && e.redirectURL) buckets.redirects.push(e);
+
+      if (e.status === 0 || Boolean(e.errorText)) buckets.failed.push(e);
+      if (e.protocol === 'http:') buckets.httpEntries.push(e);
+      if (e.isThirdParty) buckets.thirdParty.push(e);
+      if (hInfo.isTracker) buckets.trackers.push(e);
+      if (e.resourceType === 'document' && e.status >= 200 && e.status < 300) buckets.docs.push(e);
+
+      if (e.time >= thresholds.slowRequestMs) buckets.slowRequests.push(e);
+      if (e.timings.wait >= thresholds.highTtfbMs) buckets.highTtfb.push(e);
+      if (e.timings.dns >= thresholds.highDnsMs ||
+          e.timings.connect >= thresholds.highConnectMs ||
+          e.timings.ssl >= thresholds.highSslMs) {
+        buckets.connectionOverhead.push(e);
+      }
+
+      var maxSize = Math.max(e.transferSize, e.contentSize);
+      if (maxSize >= thresholds.largePayloadBytes) buckets.largePayloads.push(e);
+      if (e.status >= 200 && e.status < 300 && e.status !== 204 &&
+          !e.isCompressed && COMPRESSIBLE_MIME_RE.test(e.mimeType) &&
+          maxSize >= thresholds.minCompressibleBytes) {
+        buckets.uncompressedText.push(e);
+      }
+      if (e.resourceType === 'image' && maxSize >= thresholds.oversizedImageBytes) {
+        buckets.oversizedImages.push(e);
+      }
+      if ((e.httpVersion === 'HTTP/1.1' || e.httpVersion === 'HTTP/1.0') &&
+          e.timings.blocked >= thresholds.highBlockedMs) {
+        buckets.http1Queueing.push(e);
+      }
+      if (e.httpVersion === 'HTTP/1.0' || e.httpVersion === 'HTTP/0.9') {
+        buckets.deprecatedProto.push(e);
+      }
     }
 
     var sortedTimes = times.slice().sort(function (a, b) { return a - b; });
@@ -1274,7 +1338,8 @@
       durationMs: durationMs,
       totalTransferBytes: totalTransferBytes,
       totalContentBytes: totalContentBytes,
-      totalTimeSum: totalTimeSum
+      totalTimeSum: totalTimeSum,
+      buckets: buckets
     };
 
     // Execute all rules
@@ -1334,8 +1399,8 @@
 
     var slowestRequests = entries.slice().sort(function (a, b) { return b.time - a.time; }).slice(0, 10);
     var largestRequests = entries.slice().sort(function (a, b) { return b.transferSize - a.transferSize; }).slice(0, 10);
-    var failingRequests = entries
-      .filter(function (e) { return e.status === 0 || e.status >= 400; })
+    var failingRequests = buckets.errorOrFailed
+      .slice()
       .sort(function (a, b) { return b.status - a.status || b.time - a.time; })
       .slice(0, 10);
 

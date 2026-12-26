@@ -385,12 +385,16 @@
         return;
       }
       holder.session = session;
-      if (session.entryHtml && 'srcdoc' in iframe) {
+      const isFileProtocol = window.location && window.location.protocol === 'file:';
+      if (isFileProtocol && session.entryHtml && 'srcdoc' in iframe) {
         iframe.removeAttribute('src');
         iframe.srcdoc = session.entryHtml;
-      } else {
+      } else if (session.entryUrl) {
         iframe.removeAttribute('srcdoc');
         iframe.src = session.entryUrl;
+      } else if (session.entryHtml && 'srcdoc' in iframe) {
+        iframe.removeAttribute('src');
+        iframe.srcdoc = session.entryHtml;
       }
       if (typeof options.onMounted === 'function') options.onMounted(session);
     }).catch(function (err) {
@@ -1225,6 +1229,9 @@
   const statsListeners = new Set();
   const externalAppWindows = new Map();
   let appStatsDirty = false;
+  const dirtyStatSlugs = new Set();
+  const APP_STATS_SAVE_INTERVAL_MS = 30000;
+  let appStatsLastSaveAt = 0;
   let appStatsEpoch = 0;
   let activeStatTickAt = Date.now();
   let appStatsStarted = false;
@@ -1539,10 +1546,14 @@
         if (mergeAppStatRow(row.slug, row)) changed = true;
       });
       const needsDbBackfill = Object.keys(appStats).some(function (slug) {
-        return !dbSlugs.has(slug);
+        if (!dbSlugs.has(slug)) {
+          dirtyStatSlugs.add(slug);
+          return true;
+        }
+        return false;
       });
       if (changed || needsDbBackfill) {
-        saveAppStats();
+        saveAppStats(true);
         if (changed) notifyStatsChanged();
       }
     } catch (_err) {
@@ -1550,9 +1561,15 @@
     }
   }
 
-  function saveAppStats() {
+  function saveAppStats(force) {
+    const now = Date.now();
+    if (!force && now - appStatsLastSaveAt < APP_STATS_SAVE_INTERVAL_MS) return;
+    appStatsLastSaveAt = now;
     const plain = {};
     const records = [];
+    const slugsToPersist = Array.from(dirtyStatSlugs);
+    dirtyStatSlugs.clear();
+    appStatsDirty = false;
     Object.keys(appStats).forEach(function (slug) {
       const r = appStats[slug];
       const title = getAppStatTitle(slug);
@@ -1565,11 +1582,15 @@
         keystrokes: r.keystrokes,
         lastOpened: r.lastOpened
       };
+    });
+    slugsToPersist.forEach(function (slug) {
+      const r = appStats[slug];
+      if (!r) return;
       records.push({
         slug: slug,
-        title: title,
+        title: getAppStatTitle(slug),
         opens: r.opens,
-        timeMs: timeMs,
+        timeMs: Math.round(r.timeMs),
         clicks: r.clicks,
         keystrokes: r.keystrokes,
         lastOpened: r.lastOpened
@@ -1577,7 +1598,6 @@
     });
     try {
       localStorage.setItem(APP_STATS_STORAGE_KEY, JSON.stringify(plain));
-      appStatsDirty = false;
     } catch (_err) {
       // Ignore quota/storage errors
     }
@@ -1595,7 +1615,6 @@
         });
         tx.oncomplete = function () { db.close(); };
         tx.onerror = function () { db.close(); };
-        appStatsDirty = false;
       } catch (_err) {
         db.close();
       }
@@ -1620,6 +1639,7 @@
     if (count > entry.opens) {
       entry.opens = Math.floor(count);
       appStatsDirty = true;
+      dirtyStatSlugs.add(slug);
     }
   }
 
@@ -1629,7 +1649,8 @@
     entry.opens += 1;
     entry.lastOpened = timestamp || Date.now();
     appStatsDirty = true;
-    saveAppStats();
+    dirtyStatSlugs.add(slug);
+    saveAppStats(true);
     notifyStatsChanged();
     if (typeof trackAchievementAppOpen === 'function') trackAchievementAppOpen(slug);
   }
@@ -1639,6 +1660,7 @@
     if (!entry) return;
     entry.clicks += 1;
     appStatsDirty = true;
+    dirtyStatSlugs.add(slug);
     if (typeof trackAchievementClick === 'function') trackAchievementClick();
   }
 
@@ -1647,6 +1669,7 @@
     if (!entry) return;
     entry.keystrokes += 1;
     appStatsDirty = true;
+    dirtyStatSlugs.add(slug);
   }
 
   function recordStatTime(slug, deltaMs) {
@@ -1656,6 +1679,7 @@
     if (!entry) return;
     entry.timeMs += clamped;
     appStatsDirty = true;
+    dirtyStatSlugs.add(slug);
     if (typeof evaluateAchievements === 'function') evaluateAchievements(false, true);
   }
 
@@ -2041,7 +2065,7 @@
     return null;
   }
 
-  function flushActiveAppTime(shouldNotify) {
+  function flushActiveAppTime(shouldNotify, forceSave) {
     const now = Date.now();
     const delta = Math.max(0, now - activeStatTickAt);
     activeStatTickAt = now;
@@ -2060,7 +2084,7 @@
       }
     });
     if (appStatsDirty) {
-      saveAppStats();
+      saveAppStats(Boolean(forceSave));
       if (shouldNotify) notifyStatsChanged();
     }
   }
@@ -2128,22 +2152,22 @@
     }
 
     window.setInterval(function () {
-      flushActiveAppTime(true);
+      flushActiveAppTime(true, false);
     }, 1000);
 
     document.addEventListener('visibilitychange', function () {
       if (document.visibilityState === 'hidden') {
-        flushActiveAppTime(false);
+        flushActiveAppTime(false, true);
       } else {
         activeStatTickAt = Date.now();
       }
     });
 
     window.addEventListener('pagehide', function () {
-      flushActiveAppTime(false);
+      flushActiveAppTime(false, true);
     });
     window.addEventListener('beforeunload', function () {
-      flushActiveAppTime(false);
+      flushActiveAppTime(false, true);
     });
   }
 
@@ -2193,8 +2217,9 @@
     if (!slug) return;
     delete appStats[slug];
     delete state.appUses[slug];
+    dirtyStatSlugs.delete(slug);
     appStatsDirty = false;
-    saveAppStats();
+    saveAppStats(true);
     writeFallbackAppUses(state.appUses);
     openAppUsesDb().then(function (db) {
       try {
@@ -2219,7 +2244,7 @@
   }
 
   function exportAppStatsJson() {
-    flushActiveAppTime(false);
+    flushActiveAppTime(false, true);
     const rows = getStatsReportRows().sort(function (a, b) {
       return (b.timeMs - a.timeMs) || (b.opens - a.opens) || a.title.localeCompare(b.title);
     });
@@ -2264,6 +2289,8 @@
       delete state.appUses[slug];
     });
     appStatsDirty = false;
+    dirtyStatSlugs.clear();
+    appStatsLastSaveAt = Date.now();
     activeStatTickAt = Date.now();
     try {
       localStorage.removeItem(APP_STATS_STORAGE_KEY);
@@ -9439,7 +9466,9 @@
      -------------------------------------------------------------------------- */
 
   const APP_ACTIVITY_FALLBACK_KEY = 'carnsi_apps_activity_v1';
+  const APP_ACTIVITY_SAVE_INTERVAL_MS = 30000;
   const activityDb = Object.create(null);
+  const dirtyActivitySlugs = new Set();
   const activityListeners = new Set();
   const processStartTimes = new Map();
   let activityDbEpoch = 0;
@@ -9489,20 +9518,20 @@
   }
 
   function startEventLoopProbe() {
-    if (activityRafProbeActive) return;
+    if (activityRafProbeActive || activityListeners.size === 0 || document.visibilityState === 'hidden') return;
     activityRafProbeActive = true;
     let lastTs = performance.now();
     const tick = function (now) {
+      if (activityListeners.size === 0 || document.visibilityState === 'hidden') {
+        activityRafProbeActive = false;
+        return;
+      }
       const delta = now - lastTs;
       lastTs = now;
       // Smooth deviation above 16.67ms 60Hz frame budget
       const lag = Math.max(0, delta - 16.67);
       lastEventLoopLagMs = lastEventLoopLagMs * 0.7 + lag * 0.3;
-      if (document.visibilityState !== 'hidden') {
-        requestAnimationFrame(tick);
-      } else {
-        activityRafProbeActive = false;
-      }
+      requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
   }
@@ -9606,13 +9635,16 @@
 
   function saveActivityDb(force) {
     const now = Date.now();
-    if (!force && now - activityLastSaveAt < 4000) return;
+    if (!force && now - activityLastSaveAt < APP_ACTIVITY_SAVE_INTERVAL_MS) return;
+    if (dirtyActivitySlugs.size === 0) return;
     activityLastSaveAt = now;
     const plain = {};
     const records = [];
+    const slugsToPersist = Array.from(dirtyActivitySlugs);
+    dirtyActivitySlugs.clear();
     Object.keys(activityDb).forEach(function (slug) {
       const r = activityDb[slug];
-      const rec = {
+      plain[slug] = {
         slug: slug,
         title: r.title || getAppStatTitle(slug),
         samples: r.samples,
@@ -9627,8 +9659,9 @@
         lastSeen: r.lastSeen,
         lastStatus: r.lastStatus || 'Closed'
       };
-      plain[slug] = rec;
-      records.push(rec);
+    });
+    slugsToPersist.forEach(function (slug) {
+      if (plain[slug]) records.push(plain[slug]);
     });
     try {
       localStorage.setItem(APP_ACTIVITY_FALLBACK_KEY, JSON.stringify(plain));
@@ -9680,6 +9713,7 @@
 
   function resetActivityDb() {
     activityDbEpoch += 1;
+    dirtyActivitySlugs.clear();
     Object.keys(activityDb).forEach(function (slug) {
       delete activityDb[slug];
     });
@@ -9725,6 +9759,10 @@
   }
 
   function sampleActivityMetrics(forceSave) {
+    if (!forceSave && activityListeners.size === 0) {
+      if (externalAppWindows.size > 0) pruneClosedExternalWindows();
+      return null;
+    }
     const now = Date.now();
     const dtMs = Math.max(0, Math.min(15000, now - activityLastTickAt));
     activityLastTickAt = now;
@@ -9868,11 +9906,13 @@
       rec.hardware = p.hwDetail;
       rec.lastSeen = now;
       rec.lastStatus = p.status;
+      dirtyActivitySlugs.add(p.slug);
     });
 
     Object.keys(activityDb).forEach(function (slug) {
       if (!liveSlugs.has(slug) && activityDb[slug].lastStatus !== 'Closed') {
         activityDb[slug].lastStatus = 'Closed';
+        dirtyActivitySlugs.add(slug);
       }
     });
 
@@ -9890,9 +9930,11 @@
 
   function startActivityMonitoring() {
     if (activityIntervalId !== null) return;
-    startEventLoopProbe();
-    sampleActivityMetrics(false);
     activityIntervalId = window.setInterval(function () {
+      if (activityListeners.size === 0) {
+        if (externalAppWindows.size > 0) pruneClosedExternalWindows();
+        return;
+      }
       if (document.visibilityState === 'hidden' && externalAppWindows.size === 0) return;
       if (document.visibilityState !== 'hidden') startEventLoopProbe();
       sampleActivityMetrics(false);
@@ -10399,6 +10441,7 @@
 
     const onUpdate = function () { render(false); };
     activityListeners.add(onUpdate);
+    startEventLoopProbe();
     sampleActivityMetrics(false);
     render(true);
 
@@ -11326,6 +11369,8 @@
     statsListeners.add(render);
     activityListeners.add(renderActivityTab);
     achievementListeners.add(renderAchievementsTab);
+    startEventLoopProbe();
+    sampleActivityMetrics(false);
     render();
     renderActivityTab();
 
@@ -11508,7 +11553,7 @@
           return;
         }
         mobileAppOverlaySession = session;
-        iframe.setAttribute('sandbox', 'allow-scripts allow-forms allow-downloads allow-modals allow-popups');
+        iframe.setAttribute('sandbox', window.AppLoader.SANDBOX_ATTR);
         iframe.src = session.entryUrl;
         body.appendChild(iframe);
       } catch (err) {

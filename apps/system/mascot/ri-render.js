@@ -24,6 +24,73 @@
     return isMobileViewport() ? 2 : 3;
   }
 
+  var _spriteCache = typeof WeakMap === 'function' ? new WeakMap() : null;
+  var _shadowCache = typeof WeakMap === 'function' ? new WeakMap() : null;
+
+  function canUseOffscreenCanvas() {
+    return Boolean(typeof document !== 'undefined' && typeof document.createElement === 'function' && _spriteCache);
+  }
+
+  function getSpriteCanvas(frameRows, scale) {
+    if (!canUseOffscreenCanvas() || !frameRows || typeof frameRows !== 'object' || !sprites) return null;
+    var scaleMap = _spriteCache.get(frameRows);
+    if (!scaleMap) {
+      scaleMap = new Map();
+      _spriteCache.set(frameRows, scaleMap);
+    }
+    if (scaleMap.has(scale)) return scaleMap.get(scale);
+
+    var w = sprites.WIDTH;
+    var h = frameRows.length;
+    var canvas = document.createElement('canvas');
+    canvas.width = w * scale;
+    canvas.height = h * scale;
+    var octx = canvas.getContext && canvas.getContext('2d');
+    if (!octx) return null;
+
+    var palette = sprites.PALETTE;
+    for (var row = 0; row < h; row++) {
+      var line = frameRows[row];
+      for (var col = 0; col < line.length; col++) {
+        var color = palette[line.charAt(col)];
+        if (!color) continue;
+        octx.fillStyle = color;
+        octx.fillRect(col * scale, row * scale, scale, scale);
+      }
+    }
+    scaleMap.set(scale, canvas);
+    return canvas;
+  }
+
+  function getShadowCanvas(frameRows, scale) {
+    if (!canUseOffscreenCanvas() || !frameRows || typeof frameRows !== 'object' || !sprites) return null;
+    var scaleMap = _shadowCache.get(frameRows);
+    if (!scaleMap) {
+      scaleMap = new Map();
+      _shadowCache.set(frameRows, scaleMap);
+    }
+    if (scaleMap.has(scale)) return scaleMap.get(scale);
+
+    var w = sprites.WIDTH;
+    var h = frameRows.length;
+    var canvas = document.createElement('canvas');
+    canvas.width = w * scale;
+    canvas.height = h * scale;
+    var octx = canvas.getContext && canvas.getContext('2d');
+    if (!octx) return null;
+
+    octx.fillStyle = 'rgb(18, 12, 30)';
+    for (var sr = 0; sr < h; sr += 2) {
+      var sline = frameRows[sr];
+      for (var sc = 0; sc < w; sc++) {
+        if (sline.charAt(sc) === '.') continue;
+        octx.fillRect(sc * scale, sr * scale, scale, scale * 2);
+      }
+    }
+    scaleMap.set(scale, canvas);
+    return canvas;
+  }
+
   /**
    * Draw Ri with fake-3D wall depth (shadow + perspective scale),
    * pseudo-3D horizontal turn foreshortening, and pendulum swing rotation.
@@ -51,35 +118,46 @@
     var shOffX = Math.round(5 + depth * 18);
     var shOffY = Math.round(5 + depth * 22);
     var shAlpha = 0.28 - depth * 0.12;
+    var shadowCanvas = typeof ctx.drawImage === 'function' ? getShadowCanvas(frameRows, s) : null;
     ctx.save();
     ctx.translate(cx + shOffX, pivotY + shOffY);
     ctx.rotate(swingAngle * 0.9);
     ctx.scale((flipX ? -1 : 1) * turnScaleX * (1 + depth * 0.08), 1 + depth * 0.08);
     ctx.translate(-drawW / 2, -drawH * 0.18);
-    ctx.fillStyle = 'rgba(18, 12, 30, ' + shAlpha.toFixed(2) + ')';
-    for (var sr = 0; sr < h; sr += 2) {
-      var sline = frameRows[sr];
-      for (var sc = 0; sc < w; sc++) {
-        if (sline.charAt(sc) === '.') continue;
-        ctx.fillRect(sc * s, sr * s, s, s * 2);
+    if (shadowCanvas) {
+      ctx.globalAlpha = (typeof ctx.globalAlpha === 'number' ? ctx.globalAlpha : 1) * shAlpha;
+      ctx.drawImage(shadowCanvas, 0, 0);
+    } else {
+      ctx.fillStyle = 'rgba(18, 12, 30, ' + shAlpha.toFixed(2) + ')';
+      for (var sr = 0; sr < h; sr += 2) {
+        var sline = frameRows[sr];
+        for (var sc = 0; sc < w; sc++) {
+          if (sline.charAt(sc) === '.') continue;
+          ctx.fillRect(sc * s, sr * s, s, s * 2);
+        }
       }
     }
     ctx.restore();
 
     // 2. Main pixel figure with fake-3D scale, turn foreshortening, and swing rotation
+    var spriteCanvas = typeof ctx.drawImage === 'function' ? getSpriteCanvas(frameRows, s) : null;
     ctx.save();
     ctx.translate(cx, pivotY);
     ctx.rotate(swingAngle);
     ctx.scale((flipX ? -1 : 1) * turnScaleX * pScale, pScale);
     ctx.translate(-drawW / 2, -drawH * 0.18);
-    for (var row = 0; row < h; row++) {
-      var line = frameRows[row];
-      for (var col = 0; col < line.length; col++) {
-        var ch = line.charAt(col);
-        var color = palette[ch];
-        if (!color) continue;
-        ctx.fillStyle = color;
-        ctx.fillRect(col * s, row * s, s, s);
+    if (spriteCanvas) {
+      ctx.drawImage(spriteCanvas, 0, 0);
+    } else {
+      for (var row = 0; row < h; row++) {
+        var line = frameRows[row];
+        for (var col = 0; col < line.length; col++) {
+          var ch = line.charAt(col);
+          var color = palette[ch];
+          if (!color) continue;
+          ctx.fillStyle = color;
+          ctx.fillRect(col * s, row * s, s, s);
+        }
       }
     }
     ctx.restore();
@@ -304,6 +382,7 @@
     var w = sprites.WIDTH;
     var h = frameRows.length;
     var startRow = (opts && typeof opts.startRow === 'number') ? opts.startRow : 0;
+    var spriteCanvas = typeof ctx.drawImage === 'function' ? getSpriteCanvas(frameRows, s) : null;
 
     ctx.save();
     if (typeof alpha === 'number') ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
@@ -314,14 +393,24 @@
       ctx.translate(Math.round(x), Math.round(y));
     }
 
-    for (var row = startRow; row < h; row++) {
-      var line = frameRows[row];
-      for (var col = 0; col < line.length; col++) {
-        var ch = line.charAt(col);
-        var color = palette[ch];
-        if (!color) continue;
-        ctx.fillStyle = color;
-        ctx.fillRect(col * s, row * s, s, s);
+    if (spriteCanvas) {
+      if (startRow <= 0) {
+        ctx.drawImage(spriteCanvas, 0, 0);
+      } else if (startRow < h) {
+        var sy = startRow * s;
+        var sh = (h - startRow) * s;
+        ctx.drawImage(spriteCanvas, 0, sy, w * s, sh, 0, sy, w * s, sh);
+      }
+    } else {
+      for (var row = startRow; row < h; row++) {
+        var line = frameRows[row];
+        for (var col = 0; col < line.length; col++) {
+          var ch = line.charAt(col);
+          var color = palette[ch];
+          if (!color) continue;
+          ctx.fillStyle = color;
+          ctx.fillRect(col * s, row * s, s, s);
+        }
       }
     }
     ctx.restore();

@@ -608,21 +608,14 @@
     const sy = Math.floor(docY);
     if (sx < 0 || sy < 0 || sx >= doc.width || sy >= doc.height) return;
 
-    scratchCanvas.width = doc.width;
-    scratchCanvas.height = doc.height;
-    scratchCtx.clearRect(0, 0, doc.width, doc.height);
-    scratchCtx.drawImage(layer.canvas, 0, 0);
-
-    const imgData = scratchCtx.getImageData(0, 0, doc.width, doc.height);
+    const imgData = layer.ctx.getImageData(0, 0, doc.width, doc.height);
     const fillRgba = Engine.hexToRgba(state.color, state.opacity);
     const res = Tools.floodFillImageData(imgData.data, doc.width, doc.height, sx, sy, fillRgba, state.tolerance);
     if (!res.changed || !res.dirtyRect) return;
 
     const r = res.dirtyRect;
     const before = layer.ctx.getImageData(r.x, r.y, r.w, r.h);
-    scratchCtx.putImageData(imgData, 0, 0);
-    layer.ctx.clearRect(r.x, r.y, r.w, r.h);
-    layer.ctx.drawImage(scratchCanvas, r.x, r.y, r.w, r.h, r.x, r.y, r.w, r.h);
+    layer.ctx.putImageData(imgData, 0, 0, r.x, r.y, r.w, r.h);
     const after = layer.ctx.getImageData(r.x, r.y, r.w, r.h);
 
     history.push({

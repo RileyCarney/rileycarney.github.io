@@ -734,11 +734,19 @@
       lastFrameMs = 0;
     }
 
+    const FRAME_INTERVAL_MS = 42;
+
     function frame(nowMs) {
       if (!mounted) return;
       if (doc && doc.hidden) {
         rafId = null;
         lastFrameMs = 0;
+        return;
+      }
+      if (lastFrameMs && (nowMs - lastFrameMs) < FRAME_INTERVAL_MS) {
+        if (win && typeof win.requestAnimationFrame === 'function') {
+          rafId = win.requestAnimationFrame(frame);
+        }
         return;
       }
       if (!lastFrameMs) lastFrameMs = nowMs;
