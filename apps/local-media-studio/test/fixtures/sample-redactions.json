@@ -1,0 +1,45 @@
+{
+  "trimStartSec": 0.5,
+  "trimEndSec": 6.5,
+  "redactions": [
+    {
+      "id": "r1",
+      "label": "Password Field",
+      "x": 0.2,
+      "y": 0.3,
+      "w": 0.4,
+      "h": 0.12,
+      "startSec": 1,
+      "endSec": 4,
+      "mode": "solid",
+      "strength": 16
+    },
+    {
+      "id": "r2",
+      "label": "Customer Email",
+      "x": 0.7,
+      "y": 0.8,
+      "w": 0.5,
+      "h": 0.4,
+      "startSec": 2,
+      "endSec": 5,
+      "mode": "pixelate",
+      "strength": 20
+    }
+  ],
+  "audioRanges": [
+    {
+      "id": "a1",
+      "startSec": 2.5,
+      "endSec": 3.5,
+      "mode": "mute"
+    },
+    {
+      "id": "a2",
+      "startSec": 4,
+      "endSec": 4.8,
+      "mode": "bleep",
+      "freqHz": 1000
+    }
+  ]
+}
