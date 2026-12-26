@@ -1,145 +1,108 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="color-scheme" content="dark" />
+  <meta name="color-scheme" content="light" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; worker-src 'self' blob:; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none';" />
   <meta name="referrer" content="no-referrer" />
 
-  <title>Local Media &amp; Redaction Studio — carn.si</title>
-  <meta name="description" content="100% client-side video/audio trimmer, PII redaction studio, and converter powered by WebCodecs, WebGPU, OPFS, and pure-JS demux/mux. Zero uploads." />
+  <title>Local Media Studio</title>
+  <meta name="description" content="Client-side video/audio trimmer, redaction studio, and converter." />
   <meta name="author" content="Riley Carney" />
   <meta name="app-tags" content="Media, Utility, Privacy, IT Support" />
   <link rel="canonical" href="https://carn.si/apps/local-media-studio/" />
-
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" referrerpolicy="no-referrer" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" />
-  <link rel="stylesheet" href="../../css/loader.css" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <div id="app-loader" class="app-loader" data-auto-loader="300" role="status" aria-live="polite" aria-label="Loading Local Media Studio">
-    <div class="app-loader-ring">
-      <div class="app-loader-logo">
-        <img src="../../assets/LogoReduced.jpg" alt="" width="84" height="84" decoding="async" />
-      </div>
-    </div>
-    <span class="app-loader-txt">Loading…</span>
-  </div>
-
   <a href="#main-content" class="skip-link">Skip to editor</a>
 
   <div class="studio-shell">
-    <!-- Top Header -->
     <header class="topbar" role="banner">
       <div class="topbar-left">
-        <a href="../" class="icon-link" aria-label="Back to apps" title="Back to apps">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <polyline points="15 18 9 12 15 6"></polyline>
-          </svg>
-        </a>
+        <a href="../" class="brand-link" aria-label="Back to apps">&larr; Apps</a>
         <span class="brand-sep" aria-hidden="true">/</span>
         <span class="brand-title">Local Media Studio</span>
-        <span id="media-meta-text" class="media-meta mono"></span>
+        <span id="media-meta-text" class="mono muted-text"></span>
       </div>
 
       <div class="topbar-center" role="status" aria-live="polite">
-        <span id="pill-renderer" class="status-pill pill-cpu">Canvas 2D</span>
-        <span id="pill-encoder" class="status-pill">Probing…</span>
-        <span id="pill-privacy" class="status-pill pill-privacy">100% Local — OPFS scratch purged on close</span>
+        <span id="pill-renderer" class="status-pill">Canvas 2D</span>
+        <span id="pill-encoder" class="status-pill">Checking…</span>
+        <span id="pill-privacy" class="status-pill">Local Only</span>
       </div>
 
       <div class="topbar-right">
         <button type="button" id="btn-undo" class="tb-btn" title="Undo (Ctrl+Z)" disabled>Undo</button>
         <button type="button" id="btn-redo" class="tb-btn" title="Redo (Ctrl+Shift+Z)" disabled>Redo</button>
-        <button type="button" id="btn-reset-session" class="tb-btn" title="Reset session and purge scratch" disabled>Reset</button>
-        <button type="button" id="btn-export-open" class="btn btn-primary btn-sm" disabled>Export…</button>
+        <button type="button" id="btn-reset-session" class="tb-btn" title="Reset session" disabled>Reset</button>
+        <button type="button" id="btn-export-open" class="btn btn-primary btn-sm" disabled>Export</button>
       </div>
     </header>
 
-    <!-- Status Banner -->
     <div id="alert-banner" class="alert-banner alert-info" role="alert" aria-live="polite" hidden>
       <span id="alert-banner-text"></span>
-      <button type="button" id="alert-banner-close" class="alert-close" aria-label="Dismiss notification">&times;</button>
+      <button type="button" id="alert-banner-close" class="alert-close" aria-label="Dismiss">&times;</button>
     </div>
 
     <main id="main-content" class="main-shell">
-      <!-- Landing / Dropzone -->
       <section id="drop-section" class="drop-section" aria-labelledby="landing-heading">
         <div class="landing-card">
-          <h1 id="landing-heading">Local Media &amp; PII Redaction Studio</h1>
-          <p class="landing-sub">
-            Trim screen recordings, draw time-ranged Solid Black / Pixelate / Blur redaction boxes, mute or bleep audio, and export compact WebM, MP4, WAV, or GIF clips — with zero uploads.
-          </p>
+          <h1 id="landing-heading">Local Media Studio</h1>
+          <p class="muted-text">Trim, redact, edit audio, and convert locally.</p>
 
-          <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Drop a video or audio file here, or press Enter to browse">
+          <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Drop a video or audio file or press Enter to browse">
             <input type="file" id="media-file-input" class="visually-hidden" accept="video/*,audio/*,.webm,.mp4,.mov,.wav" />
-            <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-              <polyline points="17 8 12 3 7 8"></polyline>
-              <line x1="12" y1="3" x2="12" y2="15"></line>
-            </svg>
-            <p class="dz-title">Drop a local <code>.webm</code>, <code>.mp4</code>, <code>.mov</code>, or <code>.wav</code> file</p>
-            <p class="dz-hint">Processed 100% in your browser via WebCodecs &amp; WebGPU/Canvas 2D</p>
-            <div class="dz-actions">
-              <button type="button" id="btn-browse-file" class="btn btn-primary">Choose Media File</button>
-              <button type="button" id="btn-load-demo" class="btn btn-secondary">Load Demo Clip</button>
-              <button type="button" id="btn-record-screen" class="btn btn-secondary">Record Screen</button>
+            <p>Drop .webm, .mp4, .mov, or .wav</p>
+            <div class="inline-actions">
+              <button type="button" id="btn-browse-file" class="btn btn-primary">Choose File</button>
+              <button type="button" id="btn-load-demo" class="btn">Demo</button>
+              <button type="button" id="btn-record-screen" class="btn">Record</button>
             </div>
-            <p id="iframe-capture-hint" class="iframe-hint" hidden>
-              Screen capture is blocked inside embedded frames. <a href="./" target="_top" class="accent-link">Open standalone to record</a>.
+            <p id="iframe-capture-hint" class="muted-text" hidden>
+              Recording blocked in frame. <a href="./" target="_top">Open standalone</a>.
             </p>
           </div>
 
-          <div id="caps-summary" class="caps-summary" aria-label="Detected browser capabilities"></div>
+          <div id="caps-summary" class="caps-summary" aria-label="Capabilities"></div>
         </div>
       </section>
 
-      <!-- Active Editor Workspace -->
       <section id="workspace-section" class="workspace-section" hidden>
         <div class="editor-grid">
-          <!-- Preview Stage -->
           <div class="preview-column">
             <div class="preview-stage" id="preview-stage">
               <div class="canvas-stack">
-                <canvas id="preview-canvas" width="1280" height="720" aria-label="Video preview canvas"></canvas>
-                <canvas id="overlay-canvas" width="1280" height="720" aria-label="Redaction box drawing overlay"></canvas>
+                <canvas id="preview-canvas" width="1280" height="720" aria-label="Video preview"></canvas>
+                <canvas id="overlay-canvas" width="1280" height="720" aria-label="Redaction overlay"></canvas>
               </div>
             </div>
 
-            <div class="transport-bar" role="toolbar" aria-label="Playback and trim controls">
-              <button type="button" id="btn-play" class="btn btn-secondary btn-sm">Play</button>
-              <span id="transport-time" class="mono transport-time">00:00.0 / 00:00.0</span>
-              <span class="transport-sep" aria-hidden="true">|</span>
-              <button type="button" id="btn-set-in" class="tb-btn" title="Set Trim In (I)">Set In (I)</button>
-              <button type="button" id="btn-set-out" class="tb-btn" title="Set Trim Out (O)">Set Out (O)</button>
-              <span id="trim-readout" class="mono trim-readout">Trim: 00:00.0 → 00:00.0</span>
+            <div class="transport-bar" role="toolbar" aria-label="Playback">
+              <button type="button" id="btn-play" class="btn btn-sm">Play</button>
+              <span id="transport-time" class="mono">00:00.0 / 00:00.0</span>
+              <button type="button" id="btn-set-in" class="tb-btn" title="Set In (I)">In (I)</button>
+              <button type="button" id="btn-set-out" class="tb-btn" title="Set Out (O)">Out (O)</button>
+              <span id="trim-readout" class="mono muted-text">Trim: 00:00.0 &rarr; 00:00.0</span>
               <label class="snap-toggle">
                 <input type="checkbox" id="chk-snap-kf" checked />
-                <span>Snap keyframes</span>
+                <span>Snap</span>
               </label>
             </div>
 
-            <!-- Multi-track Timeline -->
-            <div id="timeline-container" class="timeline-container" aria-label="Multi-track media timeline"></div>
+            <div id="timeline-container" class="timeline-container" aria-label="Timeline"></div>
           </div>
 
-          <!-- Right Inspector -->
-          <aside class="inspector" aria-label="Redaction and audio inspector">
+          <aside class="inspector" aria-label="Inspector">
             <section class="panel-sec">
               <div class="panel-head">
-                <h2>Redaction Regions</h2>
-                <select id="default-redact-mode" class="select-sm" aria-label="Default mode for new redaction boxes">
-                  <option value="solid" selected>Solid Black (Best)</option>
+                <h2>Redaction</h2>
+                <select id="default-redact-mode" class="select-sm" aria-label="Default redaction mode">
+                  <option value="solid" selected>Solid</option>
                   <option value="pixelate">Pixelate</option>
-                  <option value="blur">Gaussian Blur</option>
+                  <option value="blur">Blur</option>
                 </select>
               </div>
-              <p class="pii-tip">
-                <strong>Tip:</strong> Only <strong>Solid Black</strong> guarantees mathematically irreversible removal of passwords, emails, or QR codes.
-              </p>
               <ul id="redaction-list" class="item-list"></ul>
 
               <div id="redaction-editor" class="sub-editor" hidden>
@@ -150,14 +113,12 @@
                 <label class="field">
                   <span>Mode</span>
                   <select id="edit-redact-mode" class="select-sm">
-                    <option value="solid">Solid Black (Irreversible)</option>
-                    <option value="pixelate">Strong Pixelate</option>
-                    <option value="blur">Gaussian Blur</option>
+                    <option value="solid">Solid Black</option>
+                    <option value="pixelate">Pixelate</option>
+                    <option value="blur">Blur</option>
                   </select>
                 </label>
-                <p id="blur-pii-warning" class="warn-inline" hidden>
-                  Light blur or small pixelation can sometimes be reversed on high-contrast text. Prefer Solid Black for secrets.
-                </p>
+                <p id="blur-pii-warning" class="muted-text" hidden>Prefer Solid Black for sensitive text.</p>
                 <label class="field">
                   <span>Strength <span id="edit-redact-strength-val" class="mono">16px</span></span>
                   <input type="range" id="edit-redact-strength" min="6" max="48" value="16" />
@@ -177,8 +138,8 @@
 
             <section class="panel-sec">
               <div class="panel-head">
-                <h2>Audio Track</h2>
-                <div class="btn-pair">
+                <h2>Audio</h2>
+                <div class="inline-actions">
                   <button type="button" id="btn-add-mute" class="tb-btn">+ Mute</button>
                   <button type="button" id="btn-add-bleep" class="tb-btn">+ Bleep</button>
                 </div>
@@ -190,12 +151,12 @@
               </label>
               <label class="checkbox-row">
                 <input type="checkbox" id="opt-normalize" />
-                <span>Normalize loudness (−1 dBFS headroom)</span>
+                <span>Normalize</span>
               </label>
             </section>
 
             <section class="panel-sec">
-              <h2 class="panel-h2">Color Adjust</h2>
+              <h2>Color</h2>
               <label class="field">
                 <span>Brightness</span>
                 <input type="range" id="opt-brightness" min="50" max="150" value="100" />
@@ -208,49 +169,39 @@
           </aside>
         </div>
 
-        <!-- Export Drawer -->
         <aside id="export-drawer" class="export-drawer" role="dialog" aria-modal="false" aria-labelledby="export-heading" hidden>
-          <div class="drawer-head">
-            <h2 id="export-heading">Export Local Clip</h2>
-            <button type="button" id="btn-export-close" class="alert-close" aria-label="Close export drawer">&times;</button>
+          <div class="panel-head">
+            <h2 id="export-heading">Export</h2>
+            <button type="button" id="btn-export-close" class="alert-close" aria-label="Close">&times;</button>
           </div>
-          <div class="drawer-body">
-            <label class="field">
-              <span>Preset (Live Codec-Probed)</span>
-              <select id="export-preset" class="select-sm"></select>
-            </label>
-            <p id="export-preset-status" class="drawer-note"></p>
-
-            <div class="field">
-              <span class="field-label-row">
-                <span>Target File Size</span>
-                <span id="export-target-mb-val" class="mono">10 MB</span>
-              </span>
-              <input type="range" id="export-target-mb" min="2" max="50" value="10" />
-              <div class="size-chips">
-                <button type="button" class="tb-btn" data-size-preset="8">8 MB Discord</button>
-                <button type="button" class="tb-btn" data-size-preset="10">10 MB GitHub</button>
-                <button type="button" class="tb-btn" data-size-preset="25">25 MB Email</button>
-              </div>
-              <p id="export-bitrate-preview" class="mono drawer-note"></p>
+          <label class="field">
+            <span>Preset</span>
+            <select id="export-preset" class="select-sm"></select>
+          </label>
+          <p id="export-preset-status" class="muted-text"></p>
+          <div class="field">
+            <span>Target Size: <span id="export-target-mb-val" class="mono">10 MB</span></span>
+            <input type="range" id="export-target-mb" min="2" max="50" value="10" />
+            <div class="inline-actions">
+              <button type="button" class="tb-btn" data-size-preset="8">8 MB</button>
+              <button type="button" class="tb-btn" data-size-preset="10">10 MB</button>
+              <button type="button" class="tb-btn" data-size-preset="25">25 MB</button>
             </div>
-
-            <div id="export-progress-wrap" class="progress-wrap" hidden>
-              <progress id="export-progress-bar" max="100" value="0"></progress>
-              <p id="export-progress-label" class="mono drawer-note"></p>
-            </div>
-
-            <div class="drawer-actions">
-              <button type="button" id="btn-start-export" class="btn btn-primary">Export &amp; Download</button>
-              <button type="button" id="btn-cancel-export" class="btn btn-secondary" disabled>Cancel</button>
-            </div>
+            <p id="export-bitrate-preview" class="mono muted-text"></p>
+          </div>
+          <div id="export-progress-wrap" hidden>
+            <progress id="export-progress-bar" max="100" value="0"></progress>
+            <p id="export-progress-label" class="mono muted-text"></p>
+          </div>
+          <div class="inline-actions">
+            <button type="button" id="btn-start-export" class="btn btn-primary btn-sm">Export</button>
+            <button type="button" id="btn-cancel-export" class="btn btn-sm" disabled>Cancel</button>
           </div>
         </aside>
       </section>
     </main>
   </div>
 
-  <script src="../../js/loader.js"></script>
   <script src="demux-mux.js"></script>
   <script src="capability-probe.js"></script>
   <script src="canvas-fallback.js"></script>

@@ -21,14 +21,19 @@
 
   // Optional display name overrides per application slug
   const APP_TITLES = {
+    'agent-context-studio': 'Agent Context Studio',
     'amazon-returns': 'Amazon Returns',
+    'c2pa-verifier': 'C2PA Verifier',
     'calendar': 'Calendar',
     'dashboard-design': 'Dashboard Design',
     'website-design': 'Website Design',
     'general-design': 'General Design',
     'icon-design': 'Icon Design',
+    'local-media-studio': 'Local Media Studio',
+    'local-sql-bench': 'Local SQL Bench',
     'nugget': 'Nugget',
     'paint': 'Paint',
+    'passkey-lab': 'Passkey Lab',
     'pinball': 'Pinball',
     'har-analyzer': '.har Analyzer',
     'rc-travel': 'Travel',
@@ -39,14 +44,19 @@
 
   // Optional display description overrides per application slug
   const APP_DESCRIPTIONS = {
+    'agent-context-studio': 'Author, lint, and audit AGENTS.md, SKILL.md, llms.txt, and MCP/WebMCP schemas locally.',
     'amazon-returns': 'Track Amazon return items, QR codes, drop-off types, and order groupings with JSON export/import.',
+    'c2pa-verifier': 'Verify C2PA Content Credentials, inspect EXIF/XMP/GPS, and strip metadata locally.',
     'calendar': 'A daily schedule and event breakdown calendar synced with your apps.',
     'dashboard-design': 'A .HTML displaying dashboards, with each having their own SKILL.md file.',
     'website-design': 'A .HTML displaying websites, with each having their own SKILL.md file.',
     'general-design': 'A .HTML displaying design styles across many disciplines, with each having their own SKILL.md file.',
     'icon-design': 'A .HTML displaying 200 icon design styles across subjects and topics, with each having their own SKILL.md file.',
+    'local-media-studio': 'Trim, redact, edit audio, and convert local video/audio files in your browser.',
+    'local-sql-bench': 'Query, profile, chart, and export CSV/TSV/JSON/JSONL files locally with SQL.',
     'nugget': 'Every bite-sized nugget Ri can chat out on the desktop, with tracking for when each one was shown.',
     'paint': 'A client-side layered paint app for drawing and editing PNG, JPG, WebP, GIF, BMP, AVIF, and SVG images with .paint.json project saving.',
+    'passkey-lab': 'Ephemeral local debugger for WebAuthn passkeys, JWT/JWK, and SAML assertions.',
     'pinball': 'Old-school pinball with a Space Cadet-style layout, flippers, bumpers, missions, and three selectable tables.',
     'har-analyzer': 'An application that takes an imported .har file and displays it neatly within an .HTML form.',
     'rc-travel': 'An organizational tool for travel planning.',
@@ -57,14 +67,19 @@
 
   // Category tags per application slug
   const APP_TAGS = {
+    'agent-context-studio': ['AI', 'IT'],
     'amazon-returns': ['Organization'],
+    'c2pa-verifier': ['Media', 'IT'],
     'calendar': ['Organization'],
     'dashboard-design': ['AI', 'UI', 'skill.md'],
     'website-design': ['AI', 'UI', 'skill.md'],
     'general-design': ['AI', 'UI', 'skill.md'],
     'icon-design': ['AI', 'UI', 'skill.md'],
+    'local-media-studio': ['Media', 'Utility'],
+    'local-sql-bench': ['Data Science', 'IT'],
     'nugget': ['Reading'],
     'paint': ['Design'],
+    'passkey-lab': ['Security', 'IT'],
     'pinball': ['Game'],
     'har-analyzer': ['Data Science', 'IT'],
     'rc-travel': ['Organization'],
@@ -78,14 +93,19 @@
 
   // Used only if all live discovery mechanisms return zero apps (e.g. offline file://)
   const OFFLINE_FALLBACK_APPS = [
+    { slug: 'agent-context-studio', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'amazon-returns', entry: 'index.html', source: 'FALLBACK' },
+    { slug: 'c2pa-verifier', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'calendar', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'dashboard-design', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'website-design', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'general-design', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'icon-design', entry: 'index.html', source: 'FALLBACK' },
+    { slug: 'local-media-studio', entry: 'index.html', source: 'FALLBACK' },
+    { slug: 'local-sql-bench', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'nugget', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'paint', entry: 'index.html', source: 'FALLBACK' },
+    { slug: 'passkey-lab', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'pinball', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'har-analyzer', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'rc-travel', entry: 'index.html', source: 'FALLBACK' },
@@ -3382,6 +3402,102 @@
         svg.appendChild(createSvgEl('rect', { x: 3, y: 11, width: 2, height: 2, fill: 'var(--d-border)' }));
         svg.appendChild(createSvgEl('rect', { x: 7, y: 11, width: 2, height: 2, fill: '#cc3333' }));
         svg.appendChild(createSvgEl('rect', { x: 11, y: 11, width: 2, height: 2, fill: 'var(--d-border)' }));
+        break;
+      case 'agent-context-studio':
+        // Document outline with header bar and context/schema lines
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 1, width: 12, height: 14, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 2, width: 10, height: 12, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 2, width: 10, height: 2, fill: 'var(--d-accent)' }));
+        // Folded corner hint
+        svg.appendChild(createSvgEl('rect', { x: 11, y: 1, width: 3, height: 3, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 11, y: 1, width: 1, height: 3, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 11, y: 3, width: 3, height: 1, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 12, y: 2, width: 1, height: 1, fill: 'var(--d-border)' }));
+        // Braces + code/context lines
+        svg.appendChild(createSvgEl('rect', { x: 5, y: 6, width: 1, height: 1, fill: 'var(--d-accent2)' }));
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 7, width: 1, height: 3, fill: 'var(--d-accent2)' }));
+        svg.appendChild(createSvgEl('rect', { x: 5, y: 10, width: 1, height: 1, fill: 'var(--d-accent2)' }));
+        svg.appendChild(createSvgEl('rect', { x: 7, y: 6, width: 4, height: 1, fill: 'var(--d-accent)' }));
+        svg.appendChild(createSvgEl('rect', { x: 7, y: 8, width: 3, height: 1, fill: 'var(--d-border)' }));
+        svg.appendChild(createSvgEl('rect', { x: 7, y: 10, width: 4, height: 1, fill: 'var(--d-border)' }));
+        svg.appendChild(createSvgEl('rect', { x: 11, y: 12, width: 1, height: 1, fill: 'var(--d-accent2)' }));
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 12, width: 6, height: 1, fill: 'var(--d-muted)' }));
+        break;
+      case 'c2pa-verifier':
+        // Shield outline with green verification checkmark
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 1, width: 10, height: 1, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 2, width: 12, height: 6, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 8, width: 10, height: 2, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 10, width: 8, height: 2, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 5, y: 12, width: 6, height: 1, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 6, y: 13, width: 4, height: 1, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 7, y: 14, width: 2, height: 1, fill: 'var(--d-text)' }));
+        // Inner surface
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 2, width: 10, height: 6, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 8, width: 8, height: 2, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 5, y: 10, width: 6, height: 2, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 6, y: 12, width: 4, height: 1, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 7, y: 13, width: 2, height: 1, fill: 'var(--d-surface)' }));
+        // Checkmark
+        svg.appendChild(createSvgEl('rect', { x: 5, y: 7, width: 1, height: 2, fill: '#2e8b57' }));
+        svg.appendChild(createSvgEl('rect', { x: 6, y: 8, width: 1, height: 2, fill: '#2e8b57' }));
+        svg.appendChild(createSvgEl('rect', { x: 7, y: 7, width: 1, height: 2, fill: '#2e8b57' }));
+        svg.appendChild(createSvgEl('rect', { x: 8, y: 6, width: 1, height: 2, fill: '#2e8b57' }));
+        svg.appendChild(createSvgEl('rect', { x: 9, y: 5, width: 1, height: 2, fill: '#2e8b57' }));
+        svg.appendChild(createSvgEl('rect', { x: 10, y: 4, width: 1, height: 2, fill: '#2e8b57' }));
+        break;
+      case 'local-media-studio':
+        // Film frame with sprocket holes and center redaction bar
+        svg.appendChild(createSvgEl('rect', { x: 1, y: 2, width: 14, height: 12, fill: 'var(--d-text)' }));
+        // Sprocket holes
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 3, width: 1, height: 2, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 7, width: 1, height: 2, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 11, width: 1, height: 2, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 13, y: 3, width: 1, height: 2, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 13, y: 7, width: 1, height: 2, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 13, y: 11, width: 1, height: 2, fill: 'var(--d-surface)' }));
+        // Inner viewport
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 3, width: 8, height: 10, fill: '#1f2430' }));
+        svg.appendChild(createSvgEl('rect', { x: 5, y: 4, width: 6, height: 2, fill: 'var(--d-accent)' }));
+        svg.appendChild(createSvgEl('rect', { x: 5, y: 10, width: 4, height: 2, fill: 'var(--d-border)' }));
+        // Center redaction bar
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 7, width: 8, height: 2, fill: '#000000' }));
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 7, width: 1, height: 2, fill: '#e05252' }));
+        svg.appendChild(createSvgEl('rect', { x: 11, y: 7, width: 1, height: 2, fill: '#e05252' }));
+        break;
+      case 'local-sql-bench':
+        // Stacked 3-tier database cylinder
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 1, width: 10, height: 1, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 2, width: 12, height: 12, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 14, width: 10, height: 1, fill: 'var(--d-text)' }));
+        // Top cap
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 2, width: 10, height: 2, fill: 'var(--d-accent)' }));
+        // Tier 1
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 5, width: 10, height: 2, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 5, width: 2, height: 1, fill: 'var(--d-accent)' }));
+        // Tier 2
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 8, width: 10, height: 2, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 8, width: 2, height: 1, fill: 'var(--d-accent2)' }));
+        // Tier 3
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 11, width: 10, height: 2, fill: 'var(--d-surface)' }));
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 11, width: 2, height: 1, fill: 'var(--d-accent)' }));
+        break;
+      case 'passkey-lab':
+        // Gold pixel key
+        // Bow outline
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 4, width: 4, height: 8, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 1, y: 5, width: 6, height: 6, fill: 'var(--d-text)' }));
+        // Bow gold fill + cutout hole
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 5, width: 4, height: 6, fill: '#e6b84c' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 7, width: 1, height: 2, fill: 'var(--d-surface)' }));
+        // Shaft outline + gold bar
+        svg.appendChild(createSvgEl('rect', { x: 7, y: 6, width: 8, height: 4, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 7, y: 7, width: 7, height: 2, fill: '#e6b84c' }));
+        // Key teeth
+        svg.appendChild(createSvgEl('rect', { x: 10, y: 10, width: 2, height: 2, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 10, y: 9, width: 1, height: 2, fill: '#e6b84c' }));
+        svg.appendChild(createSvgEl('rect', { x: 13, y: 10, width: 2, height: 3, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 13, y: 9, width: 1, height: 3, fill: '#e6b84c' }));
         break;
       default:
         svg.appendChild(createSvgEl('rect', { x: 1, y: 2, width: 14, height: 12, fill: 'var(--d-border)' }));
