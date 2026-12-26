@@ -2368,8 +2368,9 @@
       targetDepth = Math.sin(prog * Math.PI) * 0.8; // pops toward viewer mid-air!
       activeFrame = sprites.ANIMATIONS.climbSwing[0];
       if (prog >= 1) {
+        riX = dynoStart.x1;
+        riY = dynoStart.y1;
         dynoStart = null;
-        holdIndex = Math.min(steps.length, holdIndex + 1);
         climbPoseHoldTimer = 0.32;
         climbPhase = 'climbing';
         swingVel = (route.side === 'left' ? 1 : -1) * 2.2;
