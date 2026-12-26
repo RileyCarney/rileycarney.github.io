@@ -80,18 +80,33 @@ test('createFrameTracker catches unclosed mock VideoFrame objects', () => {
 });
 
 test('WebGPU uniform packer encodes active boxes & device.lost notifies recovery callback', () => {
+  // Confirm WGSL struct Params header has 4 vec4f fields (64 bytes / 16 floats) before boxes
+  const paramsMatch = WebGpu.REDACTION_WGSL.match(/struct\s+Params\s*\{([\s\S]*?)\};/);
+  assert.ok(paramsMatch, 'expected struct Params in REDACTION_WGSL');
+  const beforeBoxes = paramsMatch[1].split('boxes')[0];
+  const vec4Count = (beforeBoxes.match(/:\s*vec4f\b/g) || []).length;
+  assert.equal(vec4Count, 4, 'struct Params must align boxes[] to float 16 (byte 64) with 4 vec4f header fields');
+
   const packed = WebGpu.buildUniformData(1280, 720, 640, 360, {
     timeSec: 2.0,
     brightness: 1.1,
     contrast: 0.9,
     redactions: [
-      { x: 0.1, y: 0.2, w: 0.3, h: 0.4, startSec: 1, endSec: 3, mode: 'solid' },
+      { x: 0.1, y: 0.2, w: 0.3, h: 0.4, startSec: 1, endSec: 3, mode: 'pixelate', strength: 22 },
       { x: 0.5, y: 0.5, w: 0.1, h: 0.1, startSec: 5, endSec: 6, mode: 'blur' }
     ]
   });
   assert.equal(packed.activeCount, 1);
-  assert.equal(packed.data[10], 1);
-  assert.equal(packed.data[20], 0); // mode 0 = solid
+  assert.equal(packed.data[10], 1); // adjust.z = boxCount
+  // Box 0 rect at floats 16..19
+  assert.ok(Math.abs(packed.data[16] - 0.1) < 1e-6);
+  assert.ok(Math.abs(packed.data[17] - 0.2) < 1e-6);
+  assert.ok(Math.abs(packed.data[18] - 0.3) < 1e-6);
+  assert.ok(Math.abs(packed.data[19] - 0.4) < 1e-6);
+  // Box 0 meta at floats 20..23
+  assert.equal(packed.data[20], 1); // mode 1 = pixelate (non-zero catches alignment shifts)
+  assert.equal(packed.data[21], 22); // strength
+  assert.equal(packed.data[22], 1); // active flag
 
   const backend = WebGpu.createWebGpuFilterBackend({});
   let lostEvent = null;

@@ -32,10 +32,11 @@ struct Box {
 };
 
 struct Params {
-  crop     : vec4f, // x, y, w, h
-  size     : vec4f, // srcW, srcH, outW, outH
-  adjust   : vec4f, // brightness, contrast, boxCount, pad
-  boxes    : array<Box, 32>,
+  crop     : vec4f, // x, y, w, h        (bytes 0..15,  floats 0..3)
+  size     : vec4f, // srcW, srcH, outW, outH (bytes 16..31, floats 4..7)
+  adjust   : vec4f, // brightness, contrast, boxCount, pad (bytes 32..47, floats 8..11)
+  pad      : vec4f, // explicit 16-byte alignment padding   (bytes 48..63, floats 12..15)
+  boxes    : array<Box, 32>, // starts at byte 64, float 16
 };
 
 @group(0) @binding(0) var<uniform> params : Params;
