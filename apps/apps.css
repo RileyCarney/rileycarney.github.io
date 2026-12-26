@@ -4584,6 +4584,72 @@ html[data-app-fx="fx-scanlines"] body {
   color: var(--d-muted);
 }
 
+.files-tree-section {
+  margin-top: 8px;
+  padding: 6px 8px 2px;
+  border-top: 1px solid var(--d-border);
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--d-muted);
+}
+
+.files-drive-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  margin-bottom: 4px;
+  background: var(--d-surface2);
+  border: 1px solid var(--d-border);
+}
+
+.files-drive-panel {
+  grid-column: 1 / -1;
+  max-width: 420px;
+  margin: 12px auto;
+  padding: 14px;
+  background: var(--d-surface2);
+  border: 2px solid var(--d-border);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.files-drive-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.files-drive-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--d-text);
+}
+
+.files-drive-note {
+  font-size: 11px;
+  color: var(--d-muted);
+  margin: 0;
+}
+
+.files-drive-error {
+  font-size: 11px;
+  color: #dc2626;
+  margin: 0;
+}
+
+.files-drive-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
 .files-statusbar {
   display: flex;
   align-items: center;

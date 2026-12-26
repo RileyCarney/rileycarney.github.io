@@ -7589,6 +7589,7 @@
     recordAppUse('files');
     const initialIndex = buildFilesTreeIndex(FILES_FALLBACK_PATHS);
     const stateFiles = {
+      mode: 'repo', // 'repo' | 'drive' | 'create-drive'
       dirs: initialIndex.dirs,
       files: initialIndex.files,
       cwd: '/',
@@ -7601,13 +7602,19 @@
       branch: 'main',
       source: 'loading...',
       statusMsg: '',
-      contentCache: new Map()
+      contentCache: new Map(),
+      drives: [],
+      activeDriveId: null,
+      driveCwd: '',
+      driveFiles: [],
+      driveError: ''
     };
 
     let backBtn = null;
     let upBtn = null;
     let breadcrumbEl = null;
     let filterInput = null;
+    let newDriveBtn = null;
     let refreshBtn = null;
     let treeEl = null;
     let gridEl = null;
@@ -7615,6 +7622,85 @@
     let suppressDeselectClickUntil = 0;
     let statusLeftEl = null;
     let statusRightEl = null;
+
+    const getActiveDrive = function () {
+      if (!stateFiles.activeDriveId) return null;
+      return stateFiles.drives.find(function (d) { return d.id === stateFiles.activeDriveId; }) || null;
+    };
+
+    const refreshDrivesList = async function () {
+      if (!window.RCEncryptedDrives || typeof window.RCEncryptedDrives.listDrives !== 'function') {
+        stateFiles.drives = [];
+        return;
+      }
+      try {
+        stateFiles.drives = await window.RCEncryptedDrives.listDrives();
+      } catch (_err) {
+        stateFiles.drives = [];
+      }
+    };
+
+    const refreshActiveDriveFiles = async function () {
+      const drv = getActiveDrive();
+      if (!drv || !drv.unlocked || !window.RCEncryptedDrives) {
+        stateFiles.driveFiles = [];
+        return;
+      }
+      try {
+        stateFiles.driveFiles = await window.RCEncryptedDrives.listFiles(drv.id);
+      } catch (_err) {
+        stateFiles.driveFiles = [];
+      }
+    };
+
+    const openDriveView = async function (driveId, subPath) {
+      await refreshDrivesList();
+      stateFiles.mode = 'drive';
+      stateFiles.activeDriveId = driveId;
+      stateFiles.driveCwd = subPath || '';
+      stateFiles.driveError = '';
+      stateFiles.selected = null;
+      stateFiles.selectedSet = new Set();
+      stateFiles.statusMsg = '';
+      await refreshActiveDriveFiles();
+      syncNavButtons();
+      renderBreadcrumbs();
+      renderTree();
+      renderGrid();
+    };
+
+    const downloadBytesAsFile = function (bytes, fileName, mimeType) {
+      try {
+        const blob = new Blob([bytes], { type: mimeType || 'application/octet-stream' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName || 'download';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      } catch (_err) { /* ignore */ }
+    };
+
+    const openEncryptedFile = async function (drive, filePath) {
+      if (!window.RCEncryptedDrives || !drive || !drive.unlocked) return;
+      stateFiles.statusMsg = 'Decrypting ' + filePath + '...';
+      updateStatusBar(gridEl ? gridEl.querySelectorAll('.files-item').length : 0);
+      try {
+        const res = await window.RCEncryptedDrives.readFile(drive.id, filePath);
+        if (typeof res.text === 'string') {
+          openCodeWindow(drive.name + ':/' + res.path, res.text);
+          stateFiles.statusMsg = 'Decrypted ' + res.path + ' (opened in Code)';
+        } else {
+          downloadBytesAsFile(res.bytes, res.name, res.mimeType);
+          stateFiles.statusMsg = 'Decrypted and downloaded ' + res.path;
+        }
+      } catch (err) {
+        stateFiles.statusMsg = 'Decrypt failed: ' + (err && err.message ? err.message : String(err));
+      }
+      updateStatusBar(gridEl ? gridEl.querySelectorAll('.files-item').length : 0);
+    };
 
     const setFilesSelection = function (nextSet) {
       stateFiles.selectedSet = nextSet;
@@ -7666,6 +7752,25 @@
     };
 
     const updateStatusBar = function (visibleCount) {
+      if (stateFiles.mode === 'create-drive') {
+        if (statusLeftEl) statusLeftEl.textContent = stateFiles.statusMsg || 'Create an encrypted drive';
+        if (statusRightEl) statusRightEl.textContent = 'Vault v4 (ML-KEM-768 + Argon2id + AES-256-GCM)';
+        return;
+      }
+      if (stateFiles.mode === 'drive') {
+        const drv = getActiveDrive();
+        const label = drv ? drv.name : 'Drive';
+        const loc = label + ':/' + stateFiles.driveCwd;
+        if (statusLeftEl) {
+          statusLeftEl.textContent = stateFiles.statusMsg || (visibleCount + ' item' + (visibleCount === 1 ? '' : 's') + ' in ' + loc);
+        }
+        if (statusRightEl) {
+          statusRightEl.textContent = drv
+            ? (drv.unlocked ? 'Unlocked · Encrypted Drive' : 'Locked · Encrypted Drive')
+            : 'Encrypted Drive';
+        }
+        return;
+      }
       if (statusLeftEl) {
         if (stateFiles.statusMsg) {
           statusLeftEl.textContent = stateFiles.statusMsg;
@@ -7683,6 +7788,48 @@
     const renderBreadcrumbs = function () {
       if (!breadcrumbEl) return;
       breadcrumbEl.textContent = '';
+
+      if (stateFiles.mode === 'create-drive') {
+        const label = document.createElement('span');
+        label.className = 'files-crumb-btn is-current';
+        label.textContent = 'New Encrypted Drive';
+        breadcrumbEl.appendChild(label);
+        return;
+      }
+
+      if (stateFiles.mode === 'drive') {
+        const drv = getActiveDrive();
+        const rootBtn = document.createElement('button');
+        rootBtn.type = 'button';
+        rootBtn.className = 'files-crumb-btn' + (!stateFiles.driveCwd ? ' is-current' : '');
+        rootBtn.textContent = (drv ? drv.name : 'Drive') + ':/';
+        rootBtn.addEventListener('click', function () {
+          if (drv) openDriveView(drv.id, '');
+        });
+        breadcrumbEl.appendChild(rootBtn);
+
+        if (stateFiles.driveCwd) {
+          const parts = stateFiles.driveCwd.split('/').filter(Boolean);
+          let acc = '';
+          for (let i = 0; i < parts.length; i++) {
+            const sep = document.createElement('span');
+            sep.className = 'files-crumb-sep';
+            sep.textContent = '>';
+            breadcrumbEl.appendChild(sep);
+            acc = acc ? acc + '/' + parts[i] : parts[i];
+            const target = acc;
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'files-crumb-btn' + (i === parts.length - 1 ? ' is-current' : '');
+            btn.textContent = parts[i];
+            btn.addEventListener('click', function () {
+              if (drv) openDriveView(drv.id, target);
+            });
+            breadcrumbEl.appendChild(btn);
+          }
+        }
+        return;
+      }
 
       const rootBtn = document.createElement('button');
       rootBtn.type = 'button';
@@ -7773,6 +7920,75 @@
       };
 
       renderNode('/', 'carn.si', 0);
+
+      const section = document.createElement('div');
+      section.className = 'files-tree-section';
+      section.textContent = 'Encrypted Drives';
+      treeEl.appendChild(section);
+
+      if (!stateFiles.drives || stateFiles.drives.length === 0) {
+        const hint = document.createElement('div');
+        hint.className = 'files-tree-row';
+        hint.style.paddingLeft = '12px';
+        const hintLbl = document.createElement('span');
+        hintLbl.className = 'files-drive-note';
+        hintLbl.textContent = 'No drives yet';
+        hint.appendChild(hintLbl);
+        treeEl.appendChild(hint);
+      } else {
+        stateFiles.drives.forEach(function (drv) {
+          const isActiveDrive = stateFiles.mode === 'drive' && stateFiles.activeDriveId === drv.id;
+          const row = document.createElement('div');
+          row.className = 'files-tree-row' + (isActiveDrive && !stateFiles.driveCwd ? ' is-active' : '');
+          row.style.paddingLeft = '6px';
+
+          const lockMark = document.createElement('span');
+          lockMark.className = 'files-tree-toggle';
+          lockMark.textContent = drv.unlocked ? '\uD83D\uDD13' : '\uD83D\uDD12';
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'files-tree-label';
+          btn.title = drv.name + (drv.unlocked ? ' (unlocked)' : ' (locked)');
+          const span = document.createElement('span');
+          span.textContent = drv.name;
+          btn.appendChild(span);
+          btn.addEventListener('click', function () {
+            openDriveView(drv.id, '');
+          });
+
+          row.appendChild(lockMark);
+          row.appendChild(btn);
+          treeEl.appendChild(row);
+
+          if (drv.unlocked && Array.isArray(drv.folders) && drv.folders.length > 0) {
+            drv.folders.forEach(function (fp) {
+              const depth = fp.split('/').length;
+              const frow = document.createElement('div');
+              frow.className = 'files-tree-row' + (isActiveDrive && stateFiles.driveCwd === fp ? ' is-active' : '');
+              frow.style.paddingLeft = (8 + depth * 12) + 'px';
+
+              const spacer = document.createElement('span');
+              spacer.className = 'files-tree-toggle';
+
+              const fbtn = document.createElement('button');
+              fbtn.type = 'button';
+              fbtn.className = 'files-tree-label';
+              fbtn.appendChild(createFilesItemIconSvg(fp.split('/').pop(), true, 14));
+              const flbl = document.createElement('span');
+              flbl.textContent = fp.split('/').pop();
+              fbtn.appendChild(flbl);
+              fbtn.addEventListener('click', function () {
+                openDriveView(drv.id, fp);
+              });
+
+              frow.appendChild(spacer);
+              frow.appendChild(fbtn);
+              treeEl.appendChild(frow);
+            });
+          }
+        });
+      }
     };
 
     const openFileInCode = async function (absPath) {
@@ -7802,6 +8018,16 @@
     };
 
     const activateEntry = function (entryPath, isDir) {
+      if (stateFiles.mode === 'drive') {
+        const drv = getActiveDrive();
+        if (!drv || !drv.unlocked) return;
+        if (isDir) {
+          openDriveView(drv.id, entryPath);
+        } else {
+          openEncryptedFile(drv, entryPath);
+        }
+        return;
+      }
       if (isDir) {
         expandParents(entryPath);
         navigateTo(entryPath);
@@ -7810,9 +8036,458 @@
       }
     };
 
+    const renderCreateDrivePanel = function () {
+      const panel = document.createElement('div');
+      panel.className = 'files-drive-panel';
+
+      const title = document.createElement('div');
+      title.className = 'files-drive-title';
+      title.textContent = 'Create Encrypted Drive';
+      panel.appendChild(title);
+
+      const note = document.createElement('p');
+      note.className = 'files-drive-note';
+      note.textContent = 'Files are encrypted locally with Vault v4 (ML-KEM-768 + Argon2id + AES-256-GCM) and stored in IndexedDB.';
+      panel.appendChild(note);
+
+      const form = document.createElement('form');
+      form.className = 'files-drive-form';
+
+      const nameInput = document.createElement('input');
+      nameInput.type = 'text';
+      nameInput.className = 'retro-input';
+      nameInput.placeholder = 'Drive name (e.g. Vault)';
+      nameInput.maxLength = 64;
+      nameInput.required = true;
+
+      const pwInput = document.createElement('input');
+      pwInput.type = 'password';
+      pwInput.className = 'retro-input';
+      pwInput.placeholder = 'Passphrase (min 6 characters)';
+      pwInput.required = true;
+
+      const confirmInput = document.createElement('input');
+      confirmInput.type = 'password';
+      confirmInput.className = 'retro-input';
+      confirmInput.placeholder = 'Confirm passphrase';
+      confirmInput.required = true;
+
+      const errEl = document.createElement('p');
+      errEl.className = 'files-drive-error';
+      errEl.textContent = stateFiles.driveError || '';
+      errEl.hidden = !stateFiles.driveError;
+
+      const btnRow = document.createElement('div');
+      btnRow.className = 'files-drive-row';
+
+      const createBtn = document.createElement('button');
+      createBtn.type = 'submit';
+      createBtn.className = 'retro-btn retro-btn-sm';
+      createBtn.textContent = 'Create Drive';
+
+      const cancelBtn = document.createElement('button');
+      cancelBtn.type = 'button';
+      cancelBtn.className = 'retro-btn retro-btn-sm';
+      cancelBtn.textContent = 'Cancel';
+      cancelBtn.addEventListener('click', function () {
+        stateFiles.mode = 'repo';
+        stateFiles.driveError = '';
+        syncNavButtons();
+        renderBreadcrumbs();
+        renderTree();
+        renderGrid();
+      });
+
+      btnRow.appendChild(createBtn);
+      btnRow.appendChild(cancelBtn);
+      form.appendChild(nameInput);
+      form.appendChild(pwInput);
+      form.appendChild(confirmInput);
+      form.appendChild(errEl);
+      form.appendChild(btnRow);
+
+      form.addEventListener('submit', async function (ev) {
+        ev.preventDefault();
+        const name = nameInput.value.trim();
+        const pw = pwInput.value;
+        const pw2 = confirmInput.value;
+        if (!name) {
+          stateFiles.driveError = 'Enter a drive name.';
+          errEl.textContent = stateFiles.driveError;
+          errEl.hidden = false;
+          return;
+        }
+        if (pw.length < 6) {
+          stateFiles.driveError = 'Passphrase must be at least 6 characters.';
+          errEl.textContent = stateFiles.driveError;
+          errEl.hidden = false;
+          return;
+        }
+        if (pw !== pw2) {
+          stateFiles.driveError = 'Passphrases do not match.';
+          errEl.textContent = stateFiles.driveError;
+          errEl.hidden = false;
+          return;
+        }
+        if (!window.RCEncryptedDrives) {
+          stateFiles.driveError = 'Encrypted drives module is not loaded.';
+          errEl.textContent = stateFiles.driveError;
+          errEl.hidden = false;
+          return;
+        }
+        createBtn.disabled = true;
+        createBtn.textContent = 'Encrypting...';
+        try {
+          const drv = await window.RCEncryptedDrives.createDrive({ name: name, passphrase: pw });
+          pwInput.value = '';
+          confirmInput.value = '';
+          stateFiles.driveError = '';
+          await openDriveView(drv.id, '');
+        } catch (err) {
+          createBtn.disabled = false;
+          createBtn.textContent = 'Create Drive';
+          stateFiles.driveError = err && err.message ? err.message : String(err);
+          errEl.textContent = stateFiles.driveError;
+          errEl.hidden = false;
+        }
+      });
+
+      panel.appendChild(form);
+      gridEl.appendChild(panel);
+      updateStatusBar(0);
+    };
+
+    const renderDriveGrid = function () {
+      const drv = getActiveDrive();
+      if (!drv) {
+        stateFiles.mode = 'repo';
+        renderBreadcrumbs();
+        renderTree();
+        renderGrid();
+        return;
+      }
+
+      if (!drv.unlocked) {
+        const panel = document.createElement('div');
+        panel.className = 'files-drive-panel';
+
+        const title = document.createElement('div');
+        title.className = 'files-drive-title';
+        title.textContent = 'Unlock "' + drv.name + '"';
+        panel.appendChild(title);
+
+        const note = document.createElement('p');
+        note.className = 'files-drive-note';
+        note.textContent = 'Enter your passphrase to decrypt and browse files in this drive.';
+        panel.appendChild(note);
+
+        const form = document.createElement('form');
+        form.className = 'files-drive-form';
+
+        const pwInput = document.createElement('input');
+        pwInput.type = 'password';
+        pwInput.className = 'retro-input';
+        pwInput.placeholder = 'Passphrase';
+        pwInput.required = true;
+
+        const errEl = document.createElement('p');
+        errEl.className = 'files-drive-error';
+        errEl.textContent = stateFiles.driveError || '';
+        errEl.hidden = !stateFiles.driveError;
+
+        const btnRow = document.createElement('div');
+        btnRow.className = 'files-drive-row';
+
+        const unlockBtn = document.createElement('button');
+        unlockBtn.type = 'submit';
+        unlockBtn.className = 'retro-btn retro-btn-sm';
+        unlockBtn.textContent = 'Unlock Drive';
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'retro-btn retro-btn-sm';
+        delBtn.textContent = 'Delete Drive';
+        delBtn.addEventListener('click', async function () {
+          if (!window.confirm('Permanently delete encrypted drive "' + drv.name + '" and all of its files?')) return;
+          if (window.RCEncryptedDrives) {
+            await window.RCEncryptedDrives.deleteDrive(drv.id);
+          }
+          await refreshDrivesList();
+          stateFiles.mode = 'repo';
+          stateFiles.activeDriveId = null;
+          stateFiles.driveCwd = '';
+          syncNavButtons();
+          renderBreadcrumbs();
+          renderTree();
+          renderGrid();
+        });
+
+        btnRow.appendChild(unlockBtn);
+        btnRow.appendChild(delBtn);
+        form.appendChild(pwInput);
+        form.appendChild(errEl);
+        form.appendChild(btnRow);
+
+        form.addEventListener('submit', async function (ev) {
+          ev.preventDefault();
+          unlockBtn.disabled = true;
+          unlockBtn.textContent = 'Unlocking...';
+          try {
+            await window.RCEncryptedDrives.unlockDrive(drv.id, pwInput.value);
+            pwInput.value = '';
+            stateFiles.driveError = '';
+            await openDriveView(drv.id, stateFiles.driveCwd);
+          } catch (err) {
+            unlockBtn.disabled = false;
+            unlockBtn.textContent = 'Unlock Drive';
+            stateFiles.driveError = err && err.message ? err.message : 'Incorrect passphrase.';
+            errEl.textContent = stateFiles.driveError;
+            errEl.hidden = false;
+          }
+        });
+
+        panel.appendChild(form);
+        gridEl.appendChild(panel);
+        updateStatusBar(0);
+        return;
+      }
+
+      // Unlocked drive action bar
+      const bar = document.createElement('div');
+      bar.className = 'files-drive-actions';
+
+      const fileInput = document.createElement('input');
+      fileInput.type = 'file';
+      fileInput.multiple = true;
+      fileInput.hidden = true;
+      fileInput.addEventListener('change', async function () {
+        const list = Array.from(fileInput.files || []);
+        if (!list.length) return;
+        for (let i = 0; i < list.length; i++) {
+          const f = list[i];
+          const buf = await f.arrayBuffer();
+          const targetPath = stateFiles.driveCwd ? stateFiles.driveCwd + '/' + f.name : f.name;
+          await window.RCEncryptedDrives.putFile(drv.id, targetPath, new Uint8Array(buf), f.type || 'application/octet-stream');
+        }
+        fileInput.value = '';
+        stateFiles.statusMsg = 'Encrypted and stored ' + list.length + ' file' + (list.length === 1 ? '' : 's') + '.';
+        await refreshDrivesList();
+        await refreshActiveDriveFiles();
+        renderTree();
+        renderGrid();
+      });
+
+      const uploadBtn = document.createElement('button');
+      uploadBtn.type = 'button';
+      uploadBtn.className = 'retro-btn retro-btn-sm';
+      uploadBtn.textContent = 'Upload Files';
+      uploadBtn.addEventListener('click', function () { fileInput.click(); });
+
+      const newFileBtn = document.createElement('button');
+      newFileBtn.type = 'button';
+      newFileBtn.className = 'retro-btn retro-btn-sm';
+      newFileBtn.textContent = 'New File';
+      newFileBtn.addEventListener('click', async function () {
+        const name = (window.prompt('New file name:', 'notes.txt') || '').trim();
+        if (!name) return;
+        const text = window.prompt('File contents:', '') || '';
+        const targetPath = stateFiles.driveCwd ? stateFiles.driveCwd + '/' + name : name;
+        try {
+          await window.RCEncryptedDrives.putFile(drv.id, targetPath, text, 'text/plain');
+          stateFiles.statusMsg = 'Encrypted ' + targetPath;
+          await refreshDrivesList();
+          await refreshActiveDriveFiles();
+          renderTree();
+          renderGrid();
+        } catch (err) {
+          stateFiles.statusMsg = err && err.message ? err.message : String(err);
+          updateStatusBar(0);
+        }
+      });
+
+      const newFolderBtn = document.createElement('button');
+      newFolderBtn.type = 'button';
+      newFolderBtn.className = 'retro-btn retro-btn-sm';
+      newFolderBtn.textContent = 'New Folder';
+      newFolderBtn.addEventListener('click', async function () {
+        const name = (window.prompt('New folder name:') || '').trim();
+        if (!name) return;
+        const targetPath = stateFiles.driveCwd ? stateFiles.driveCwd + '/' + name : name;
+        try {
+          await window.RCEncryptedDrives.createFolder(drv.id, targetPath);
+          await refreshDrivesList();
+          renderTree();
+          renderGrid();
+        } catch (err) {
+          stateFiles.statusMsg = err && err.message ? err.message : String(err);
+          updateStatusBar(0);
+        }
+      });
+
+      const dlBtn = document.createElement('button');
+      dlBtn.type = 'button';
+      dlBtn.className = 'retro-btn retro-btn-sm';
+      dlBtn.textContent = 'Download';
+      dlBtn.addEventListener('click', async function () {
+        const sel = stateFiles.selected;
+        if (!sel) {
+          stateFiles.statusMsg = 'Select a file to download.';
+          updateStatusBar(gridEl.querySelectorAll('.files-item').length);
+          return;
+        }
+        try {
+          const res = await window.RCEncryptedDrives.readFile(drv.id, sel);
+          downloadBytesAsFile(res.bytes, res.name, res.mimeType);
+          stateFiles.statusMsg = 'Downloaded ' + res.path;
+        } catch (err) {
+          stateFiles.statusMsg = err && err.message ? err.message : String(err);
+        }
+        updateStatusBar(gridEl.querySelectorAll('.files-item').length);
+      });
+
+      const delFileBtn = document.createElement('button');
+      delFileBtn.type = 'button';
+      delFileBtn.className = 'retro-btn retro-btn-sm';
+      delFileBtn.textContent = 'Delete';
+      delFileBtn.addEventListener('click', async function () {
+        const sel = stateFiles.selected;
+        if (!sel) return;
+        if (!window.confirm('Delete encrypted file "' + sel + '"?')) return;
+        try {
+          await window.RCEncryptedDrives.deleteFile(drv.id, sel);
+          stateFiles.selected = null;
+          stateFiles.selectedSet = new Set();
+          await refreshActiveDriveFiles();
+          renderGrid();
+        } catch (err) {
+          stateFiles.statusMsg = err && err.message ? err.message : String(err);
+          updateStatusBar(gridEl.querySelectorAll('.files-item').length);
+        }
+      });
+
+      const lockBtn = document.createElement('button');
+      lockBtn.type = 'button';
+      lockBtn.className = 'retro-btn retro-btn-sm';
+      lockBtn.textContent = 'Lock';
+      lockBtn.addEventListener('click', async function () {
+        window.RCEncryptedDrives.lockDrive(drv.id);
+        stateFiles.driveFiles = [];
+        stateFiles.selected = null;
+        stateFiles.selectedSet = new Set();
+        await refreshDrivesList();
+        renderTree();
+        renderGrid();
+      });
+
+      const delDriveBtn = document.createElement('button');
+      delDriveBtn.type = 'button';
+      delDriveBtn.className = 'retro-btn retro-btn-sm';
+      delDriveBtn.textContent = 'Delete Drive';
+      delDriveBtn.addEventListener('click', async function () {
+        if (!window.confirm('Permanently delete encrypted drive "' + drv.name + '" and all of its files?')) return;
+        await window.RCEncryptedDrives.deleteDrive(drv.id);
+        await refreshDrivesList();
+        stateFiles.mode = 'repo';
+        stateFiles.activeDriveId = null;
+        stateFiles.driveCwd = '';
+        syncNavButtons();
+        renderBreadcrumbs();
+        renderTree();
+        renderGrid();
+      });
+
+      bar.appendChild(fileInput);
+      bar.appendChild(uploadBtn);
+      bar.appendChild(newFileBtn);
+      bar.appendChild(newFolderBtn);
+      bar.appendChild(dlBtn);
+      bar.appendChild(delFileBtn);
+      bar.appendChild(lockBtn);
+      bar.appendChild(delDriveBtn);
+      gridEl.appendChild(bar);
+
+      const prefix = stateFiles.driveCwd ? stateFiles.driveCwd + '/' : '';
+      const q = stateFiles.filter.trim().toLowerCase();
+      const childDirs = new Set();
+      (drv.folders || []).forEach(function (fp) {
+        if (prefix && fp.indexOf(prefix) !== 0) return;
+        const rest = prefix ? fp.slice(prefix.length) : fp;
+        if (!rest) return;
+        const first = rest.split('/')[0];
+        if (first) childDirs.add(first);
+      });
+      const childFiles = stateFiles.driveFiles.filter(function (f) {
+        return f.dir === stateFiles.driveCwd;
+      });
+
+      const entries = [];
+      Array.from(childDirs).sort().forEach(function (name) {
+        entries.push({ name: name, path: prefix + name, isDir: true, size: null });
+      });
+      childFiles.forEach(function (f) {
+        entries.push({ name: f.name, path: f.path, isDir: false, size: f.size });
+      });
+
+      const filtered = q
+        ? entries.filter(function (en) { return en.name.toLowerCase().indexOf(q) !== -1; })
+        : entries;
+
+      if (filtered.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'files-empty mono';
+        empty.textContent = q ? 'No items match "' + stateFiles.filter + '".' : 'This encrypted drive folder is empty. Upload or create a file.';
+        gridEl.appendChild(empty);
+        updateStatusBar(0);
+        return;
+      }
+
+      const frag = document.createDocumentFragment();
+      filtered.forEach(function (en) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'files-item' + (stateFiles.selectedSet.has(en.path) ? ' is-selected' : '');
+        btn.setAttribute('data-files-path', en.path);
+        btn.setAttribute('data-files-dir', en.isDir ? '1' : '0');
+        btn.title = en.isDir
+          ? en.path + ' (double-click to open folder)'
+          : en.path + (typeof en.size === 'number' ? ' (' + formatBytes(en.size) + ')' : '') + ' (double-click to decrypt)';
+
+        const art = document.createElement('span');
+        art.className = 'files-item-art';
+        art.appendChild(createFilesItemIconSvg(en.name, en.isDir, 32));
+
+        const lbl = document.createElement('span');
+        lbl.className = 'files-item-label';
+        lbl.textContent = en.name;
+
+        btn.appendChild(art);
+        btn.appendChild(lbl);
+
+        btn.addEventListener('click', function () {
+          setFilesSelection(new Set([en.path]));
+        });
+        btn.addEventListener('dblclick', function (e) {
+          e.preventDefault();
+          activateEntry(en.path, en.isDir);
+        });
+        frag.appendChild(btn);
+      });
+      gridEl.appendChild(frag);
+      updateStatusBar(filtered.length);
+    };
+
     const renderGrid = function () {
       if (!gridEl) return;
       gridEl.textContent = '';
+
+      if (stateFiles.mode === 'create-drive') {
+        renderCreateDrivePanel();
+        return;
+      }
+      if (stateFiles.mode === 'drive') {
+        renderDriveGrid();
+        return;
+      }
 
       const rawEntries = getSortedDirEntries(stateFiles.cwd);
       const q = stateFiles.filter.trim().toLowerCase();
@@ -7884,12 +8559,18 @@
     };
 
     const syncNavButtons = function () {
-      if (backBtn) backBtn.disabled = stateFiles.historyIdx <= 0;
-      if (upBtn) upBtn.disabled = stateFiles.cwd === '/';
+      if (backBtn) backBtn.disabled = stateFiles.mode !== 'repo' || stateFiles.historyIdx <= 0;
+      if (upBtn) {
+        upBtn.disabled = stateFiles.mode === 'repo'
+          ? stateFiles.cwd === '/'
+          : (stateFiles.mode === 'drive' ? !stateFiles.driveCwd : true);
+      }
     };
 
     const navigateTo = function (absDir, skipHistory) {
       if (!stateFiles.dirs.has(absDir)) return;
+      stateFiles.mode = 'repo';
+      stateFiles.activeDriveId = null;
       stateFiles.cwd = absDir;
       stateFiles.selected = null;
       stateFiles.selectedSet = new Set();
@@ -7966,6 +8647,14 @@
           upBtn.setAttribute('aria-label', 'Go up one folder');
           upBtn.textContent = '\u2191';
           upBtn.addEventListener('click', function () {
+            if (stateFiles.mode === 'drive') {
+              const drv = getActiveDrive();
+              if (!drv || !stateFiles.driveCwd) return;
+              const parts = stateFiles.driveCwd.split('/').filter(Boolean);
+              parts.pop();
+              openDriveView(drv.id, parts.join('/'));
+              return;
+            }
             if (stateFiles.cwd === '/') return;
             const parts = stateFiles.cwd.split('/').filter(Boolean);
             parts.pop();
@@ -7989,17 +8678,33 @@
             renderGrid();
           });
 
+          newDriveBtn = document.createElement('button');
+          newDriveBtn.type = 'button';
+          newDriveBtn.className = 'retro-btn retro-btn-sm';
+          newDriveBtn.textContent = '+ New Drive';
+          newDriveBtn.addEventListener('click', function () {
+            stateFiles.mode = 'create-drive';
+            stateFiles.driveError = '';
+            stateFiles.statusMsg = '';
+            syncNavButtons();
+            renderBreadcrumbs();
+            renderTree();
+            renderGrid();
+          });
+
           refreshBtn = document.createElement('button');
           refreshBtn.type = 'button';
           refreshBtn.className = 'retro-btn retro-btn-sm';
           refreshBtn.textContent = 'Refresh';
           refreshBtn.addEventListener('click', function () {
             refreshTree(true);
+            refreshDrivesList().then(function () { renderTree(); if (stateFiles.mode === 'drive') renderGrid(); });
           });
 
           toolbar.appendChild(navBtns);
           toolbar.appendChild(breadcrumbEl);
           toolbar.appendChild(filterInput);
+          toolbar.appendChild(newDriveBtn);
           toolbar.appendChild(refreshBtn);
 
           const split = document.createElement('div');
@@ -8221,6 +8926,7 @@
           renderTree();
           renderGrid();
           refreshTree(false);
+          refreshDrivesList().then(function () { renderTree(); });
         }
       }
     );
@@ -13072,10 +13778,8 @@
     '--d-shadow',
     '--d-border-w'
   ];
-  const WEBSITE_DESIGN_PATH = './website-design/index.html';
-  const WEBSITE_DESIGN_REPO_PATH = 'apps/website-design/index.html';
   const customStyles = new Map();
-  let websiteDesignCatalog = null;
+  let allDesignCatalog = null;
   let activeAppStyle = 'classic';
   let activeMobileStyle = 'classic';
   let paletteTarget = 'desktop';
@@ -13413,127 +14117,76 @@
     renderCustomStyleButtons();
   }
 
-  function parseWebsiteDesignCatalog(htmlText) {
-    const fonts = {};
-    const fontRe = /const\s+(FONT_[A-Z0-9_]+)\s*=\s*"([^"]+)";/g;
-    let m;
-    while ((m = fontRe.exec(htmlText)) !== null) {
-      fonts[m[1]] = m[2];
-    }
-
-    const start = htmlText.indexOf('const RAW_PRESETS = [');
-    if (start === -1) {
-      throw new Error('Could not find RAW_PRESETS in website-design/index.html.');
-    }
-    const end = htmlText.indexOf('];', start);
-    if (end === -1) {
-      throw new Error('Could not parse end of RAW_PRESETS in website-design/index.html.');
-    }
-    const lines = htmlText.slice(start, end + 2).split(/\r?\n/);
-    const catalog = [];
-
-    for (let i = 0; i < lines.length; i++) {
-      const line = lines[i];
-      if (!/^\s*\[/.test(line)) continue;
-      const arrMatch = line.match(/^\s*(\[.*\])\s*,?\s*$/);
-      if (!arrMatch) continue;
-      const jsonExpr = arrMatch[1].replace(/\bFONT_[A-Z0-9_]+\b/g, function (tok) {
-        return JSON.stringify(fonts[tok] || tok);
-      });
-      let row;
-      try {
-        row = JSON.parse(jsonExpr);
-      } catch (_err) {
-        continue;
+  async function fetchRepoTextForCatalog(localPath, fallbackLocalPath, repoPath) {
+    if (window.location.protocol !== 'file:') {
+      const candidates = [localPath];
+      if (fallbackLocalPath) candidates.push(fallbackLocalPath);
+      for (let i = 0; i < candidates.length; i++) {
+        try {
+          const localResp = await fetch(candidates[i], { cache: 'no-cache' });
+          if (localResp.ok) {
+            return await localResp.text();
+          }
+        } catch (_err) {
+          // Try next candidate
+        }
       }
-      if (!Array.isArray(row) || row.length < 20) continue;
-
-      const bgHex = resolveColorToHex(row[4], '#000000');
-      const archetype = String(row[2] || '');
-      const heavyBorder =
-        archetype === 'brutalist' ||
-        archetype === 'swiss-grid' ||
-        archetype === 'blueprint-spec';
-
-      catalog.push({
-        key: slugifyStyleName(row[0]),
-        num: String(catalog.length + 1).padStart(3, '0'),
-        name: String(row[0]),
-        category: String(row[1]),
-        archetype: archetype,
-        density: String(row[3]),
-        source: 'website-design',
-        palette: {
-          '--d-bg': bgHex,
-          '--d-surface': resolveColorToHex(row[5], bgHex),
-          '--d-surface2': resolveColorToHex(row[6], bgHex),
-          '--d-text': resolveColorToHex(row[7], bgHex),
-          '--d-muted': resolveColorToHex(row[8], bgHex),
-          '--d-accent': resolveColorToHex(row[9], bgHex),
-          '--d-accent2': resolveColorToHex(row[10], bgHex),
-          '--d-border': resolveColorToHex(row[11], bgHex)
-        },
-        tokens: {
-          '--d-font-head': String(row[12] || ''),
-          '--d-font-body': String(row[13] || ''),
-          '--d-font-mono': String(row[14] || ''),
-          '--d-radius': String(row[15] || '0px'),
-          '--d-shadow': String(row[16] || 'none'),
-          '--d-border-w': heavyBorder ? '2px' : '1px'
-        },
-        extra: String(row[17] || ''),
-        philosophy: String(row[18] || ''),
-        bestFor: String(row[19] || '')
-      });
     }
 
-    if (catalog.length === 0) {
-      throw new Error('No styles found in website-design/index.html.');
+    const ghUrl =
+      'https://api.github.com/repos/RileyCarney/rileycarney.github.io/contents/' + repoPath;
+    const ghResp = await fetch(ghUrl, {
+      headers: { Accept: 'application/vnd.github+json' },
+      referrerPolicy: 'no-referrer'
+    });
+    if (!ghResp.ok) {
+      throw new Error('Could not load ' + repoPath + ' (HTTP ' + ghResp.status + ')');
     }
-    return catalog;
+    const data = await ghResp.json();
+    if (!data || typeof data.content !== 'string') {
+      throw new Error('Empty response for ' + repoPath);
+    }
+    const rawB64 = data.content.replace(/\s+/g, '');
+    const binStr = atob(rawB64);
+    const bytes = new Uint8Array(binStr.length);
+    for (let i = 0; i < binStr.length; i++) {
+      bytes[i] = binStr.charCodeAt(i);
+    }
+    return new TextDecoder('utf-8').decode(bytes);
   }
 
-  async function loadWebsiteDesignCatalog() {
-    if (websiteDesignCatalog) return websiteDesignCatalog;
+  async function loadAllDesignCatalogs() {
+    if (allDesignCatalog) return allDesignCatalog;
+    const catMod = window.RCDesignStyleCatalog;
+    if (!catMod || typeof catMod.parseDesignCatalog !== 'function') {
+      throw new Error('Design style catalog module is not loaded.');
+    }
 
-    let htmlText = '';
-    if (window.location.protocol !== 'file:') {
+    const sources = catMod.DESIGN_STYLE_SOURCES || [];
+    const results = await Promise.all(sources.map(async function (src) {
       try {
-        const localResp = await fetch(WEBSITE_DESIGN_PATH, { cache: 'no-cache' });
-        if (localResp.ok) {
-          htmlText = await localResp.text();
-        }
+        const text = await fetchRepoTextForCatalog(src.localPath, src.fallbackLocalPath, src.repoPath);
+        return catMod.parseDesignCatalog(src.id, text);
       } catch (_err) {
-        // Fall through to GitHub API
+        return [];
       }
+    }));
+
+    const combined = [];
+    results.forEach(function (list) {
+      if (Array.isArray(list)) {
+        for (let i = 0; i < list.length; i++) {
+          combined.push(list[i]);
+        }
+      }
+    });
+
+    if (combined.length === 0) {
+      throw new Error('Could not load styles from any design app.');
     }
 
-    if (!htmlText) {
-      const ghUrl =
-        'https://api.github.com/repos/RileyCarney/rileycarney.github.io/contents/' +
-        WEBSITE_DESIGN_REPO_PATH;
-      const ghResp = await fetch(ghUrl, {
-        headers: { Accept: 'application/vnd.github+json' },
-        referrerPolicy: 'no-referrer'
-      });
-      if (!ghResp.ok) {
-        throw new Error('Could not load ' + WEBSITE_DESIGN_REPO_PATH + ' (HTTP ' + ghResp.status + ')');
-      }
-      const data = await ghResp.json();
-      if (!data || typeof data.content !== 'string') {
-        throw new Error('Empty response for ' + WEBSITE_DESIGN_REPO_PATH);
-      }
-      const rawB64 = data.content.replace(/\s+/g, '');
-      const binStr = atob(rawB64);
-      const bytes = new Uint8Array(binStr.length);
-      for (let i = 0; i < binStr.length; i++) {
-        bytes[i] = binStr.charCodeAt(i);
-      }
-      htmlText = new TextDecoder('utf-8').decode(bytes);
-    }
-
-    websiteDesignCatalog = parseWebsiteDesignCatalog(htmlText);
-    return websiteDesignCatalog;
+    allDesignCatalog = catMod.dedupeCatalogKeys(combined);
+    return allDesignCatalog;
   }
 
   function findBuiltinKeyByQuery(query) {
@@ -13619,17 +14272,14 @@
         if (!matchedKey) {
           const lines = ['style use: "' + query + '" is not in the available styles list.'];
           try {
-            const catalog = await loadWebsiteDesignCatalog();
-            const q = query.toLowerCase();
-            const qSlug = slugifyStyleName(query);
-            const qNum = /^\d+$/.test(q) ? String(parseInt(q, 10)).padStart(3, '0') : null;
-            const catMatch = catalog.find(function (item) {
-              return item.key === qSlug || item.name.toLowerCase() === q || (qNum && item.num === qNum);
-            });
+            const catalog = await loadAllDesignCatalogs();
+            const catMod = window.RCDesignStyleCatalog;
+            const matches = catMod ? catMod.findCatalogMatches(catalog, query) : [];
+            const catMatch = matches[0];
             if (catMatch) {
-              lines.push('Found "' + catMatch.name + '" in website-design. Run "style add ' + catMatch.name + '" first.');
+              lines.push('Found "' + catMatch.name + '" in ' + catMatch.source + '. Run "style add ' + catMatch.source + ':' + catMatch.name + '" first.');
             } else {
-              lines.push('Run "style list" to see available styles, or "style add <style_name>" to add from website-design.');
+              lines.push('Run "style list" to see available styles, or "style add <style_name>" to add from any design app.');
             }
           } catch (_err) {
             lines.push('Run "style list" to see available styles.');
@@ -13658,9 +14308,9 @@
           return {
             ok: false,
             lines: [
-              'usage: style add <style_name>',
-              'Imports a style from apps/website-design/index.html (name, slug, or #001-#100).',
-              'Example: style add Linear Precision Dark'
+              'usage: style add [source:]<style_name|#num>',
+              'Sources: website-design, dashboard-design, general-design, icon-design',
+              'Examples: style add Linear Precision Dark | style add dashboard-design:041 | style add icon-design:Bauhaus'
             ]
           };
         }
@@ -13679,54 +14329,37 @@
 
         let catalog;
         try {
-          catalog = await loadWebsiteDesignCatalog();
+          catalog = await loadAllDesignCatalogs();
         } catch (err) {
           return {
             ok: false,
-            lines: [err && err.message ? err.message : 'Failed to load styles from website-design.']
+            lines: [err && err.message ? err.message : 'Failed to load styles from design apps.']
           };
         }
 
-        const q = query.toLowerCase();
-        const qSlug = slugifyStyleName(query);
-        const qNum = /^\d+$/.test(q) ? String(parseInt(q, 10)).padStart(3, '0') : null;
+        const catMod = window.RCDesignStyleCatalog;
+        const matches = catMod ? catMod.findCatalogMatches(catalog, query) : [];
+        let match = null;
 
-        let match = catalog.find(function (item) {
-          return (
-            item.key === q ||
-            item.key === qSlug ||
-            item.name.toLowerCase() === q ||
-            (qNum && item.num === qNum)
-          );
-        });
-
-        if (!match) {
-          const partials = catalog.filter(function (item) {
-            return (
-              item.name.toLowerCase().indexOf(q) !== -1 ||
-              item.key.indexOf(qSlug) !== -1
-            );
+        if (matches.length === 1) {
+          match = matches[0];
+        } else if (matches.length > 1) {
+          const lines = ['style add: "' + query + '" matched ' + matches.length + ' styles:'];
+          matches.slice(0, 14).forEach(function (item) {
+            lines.push('  [' + item.source + '] #' + item.num + '  ' + item.key.padEnd(30, ' ') + '  ' + item.name);
           });
-          if (partials.length === 1) {
-            match = partials[0];
-          } else if (partials.length > 1) {
-            const lines = ['style add: "' + query + '" matched ' + partials.length + ' styles in website-design:'];
-            partials.slice(0, 12).forEach(function (item) {
-              lines.push('  #' + item.num + '  ' + item.key.padEnd(32, ' ') + '  ' + item.name);
-            });
-            if (partials.length > 12) {
-              lines.push('  ... and ' + (partials.length - 12) + ' more. Be more specific.');
-            }
-            return { ok: false, lines: lines };
-          } else {
-            return {
-              ok: false,
-              lines: [
-                'style add: "' + query + '" not found in apps/website-design/index.html.',
-                'Browse names with "preview apps/website-design" or pass a style number (001-100).'
-              ]
-            };
+          if (matches.length > 14) {
+            lines.push('  ... and ' + (matches.length - 14) + ' more. Be more specific or prefix with <source>:.');
           }
+          return { ok: false, lines: lines };
+        } else {
+          return {
+            ok: false,
+            lines: [
+              'style add: "' + query + '" not found across website-design, dashboard-design, general-design, or icon-design.',
+              'Try prefixing with a source, e.g. "style add dashboard-design:Bloomberg" or "style add icon-design:001".'
+            ]
+          };
         }
 
         const builtinByMatch = findBuiltinKeyByQuery(match.name) || findBuiltinKeyByQuery(match.key);
@@ -13745,12 +14378,13 @@
         customStyles.set(match.key, match);
         saveCustomStyles();
         renderCustomStyleButtons();
-        addLog((alreadyAdded ? 'Updated' : 'Added') + ' style "' + match.name + '" (' + match.key + ') from website-design');
+        addLog((alreadyAdded ? 'Updated' : 'Added') + ' style "' + match.name + '" (' + match.key + ') from ' + match.source);
         return {
           ok: true,
           lines: [
-            (alreadyAdded ? 'Updated' : 'Added') + ' style "' + match.name + '" (#' + match.num + ')',
+            (alreadyAdded ? 'Updated' : 'Added') + ' style "' + match.name + '" (#' + match.num + ') from ' + match.source,
             '  key      : ' + match.key,
+            '  source   : ' + match.source,
             '  category : ' + match.category,
             '  archetype: ' + match.archetype,
             'Run "style use ' + match.key + '" to apply it.'
@@ -13766,9 +14400,9 @@
           ok: subcmd === 'help' || subcmd === '-h' || subcmd === '--help',
           lines: [
             'usage: style <command> [args]',
-            '  style | style list           list all available styles',
-            '  style use <style_definition> select and apply an available style',
-            '  style add <style_name>       add a style from apps/website-design/'
+            '  style | style list                  list all available styles',
+            '  style use <style_definition>        select and apply an available style',
+            '  style add [source:]<name|#num>      add a style from website-design, dashboard-design, general-design, or icon-design'
           ]
         };
     }

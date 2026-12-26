@@ -31,7 +31,8 @@
     'paint',
     'agent-context-studio',
     'local-sql-bench',
-    'ai'
+    'ai',
+    'encrypted-drives.js'
   ]);
 
   // localStorage keys encrypted under u:<userId>:ls:<key> when signed in,
@@ -87,7 +88,8 @@
     'carnsi_site_db',
     'rc_travel_locations_v1',
     'amazon-returns',
-    'rc-paint-autosave'
+    'rc-paint-autosave',
+    'carnsi_encrypted_drives_v1'
   ]);
 
   // Dynamic IndexedDB prefixes (e.g. per-VM disk overlay DBs: carnsi_vm_<slug>).
