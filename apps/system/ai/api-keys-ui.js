@@ -456,27 +456,6 @@
     head.appendChild(closeBtn);
     drawer.appendChild(head);
 
-    // Discovery links
-    const linksCard = el('div', 'csai-card');
-    linksCard.appendChild(el('div', 'csai-section-label', 'Machine-Readable Specs'));
-    const linksRow = el('div', 'csai-btn-row');
-    const llmsLink = document.createElement('a');
-    llmsLink.href = 'llms.txt';
-    llmsLink.target = '_blank';
-    llmsLink.rel = 'noopener noreferrer';
-    llmsLink.className = 'csai-btn csai-btn-sm';
-    llmsLink.textContent = 'llms.txt';
-    const openApiLink = document.createElement('a');
-    openApiLink.href = 'openapi.json';
-    openApiLink.target = '_blank';
-    openApiLink.rel = 'noopener noreferrer';
-    openApiLink.className = 'csai-btn csai-btn-sm';
-    openApiLink.textContent = 'openapi.json';
-    linksRow.appendChild(llmsLink);
-    linksRow.appendChild(openApiLink);
-    linksCard.appendChild(linksRow);
-    drawer.appendChild(linksCard);
-
     // Registered actions summary
     const actCard = el('div', 'csai-card');
     actCard.appendChild(el('div', 'csai-section-label', 'Registered Actions (' + actions.length + ')'));
