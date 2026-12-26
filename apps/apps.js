@@ -1743,9 +1743,9 @@
 
   function getShowAchievementAnimation() {
     try {
-      return localStorage.getItem(ACH_ANIM_PREF_KEY) !== '0';
+      return localStorage.getItem(ACH_ANIM_PREF_KEY) === '1';
     } catch (_err) {
-      return true;
+      return false;
     }
   }
 
