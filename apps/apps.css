@@ -3323,6 +3323,12 @@ body.is-apps-loading .mobile-apps-grid {
   color: var(--d-text);
 }
 
+.apps-loading-progress {
+  font-size: 11px;
+  color: var(--d-muted);
+  letter-spacing: 0.02em;
+}
+
 @keyframes appsSpin {
   from { transform: rotate(0deg); }
   to { transform: rotate(360deg); }

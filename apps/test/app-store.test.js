@@ -256,7 +256,7 @@ test('built-in and reserved slug collisions are rejected', async () => {
   assert.ok(report.errors.some((e) => /collides with a built-in/i.test(e)));
 
   const reservedZip = buildZip([
-    { name: 'app-manager/index.html', data: '<html></html>' }
+    { name: 'manager/index.html', data: '<html></html>' }
   ]);
   const rReport = await AppStore.inspectZip(reservedZip);
   assert.equal(rReport.ok, false);
@@ -351,7 +351,7 @@ test('AppStore.inspectHtml rejects empty files, invalid filenames, and built-in/
   assert.ok(collisionReport.errors.some((e) => /collides with a built-in/i.test(e)));
 
   const reservedReport = await AppStore.inspectHtml(Buffer.from('<h1>x</h1>', 'utf8'), {
-    fileName: 'app-manager.html'
+    fileName: 'manager.html'
   });
   assert.equal(reservedReport.ok, false);
   assert.ok(reservedReport.errors.some((e) => /collides with a built-in/i.test(e)));

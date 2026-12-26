@@ -266,7 +266,8 @@
     mobileClock: document.getElementById('mobile-clock'),
     mobileSettingsBtn: document.getElementById('mobile-settings-btn'),
     mobileSettingsMenu: document.getElementById('mobile-settings-menu'),
-    appsLoadingOverlay: document.getElementById('apps-loading-overlay')
+    appsLoadingOverlay: document.getElementById('apps-loading-overlay'),
+    appsLoadingProgress: document.getElementById('apps-loading-progress')
   };
 
   /* --------------------------------------------------------------------------
@@ -926,10 +927,18 @@
     }, APPS_LOADING_EXTRA_MS);
   }
 
+  function setAppsLoadingProgress(loaded, total) {
+    if (!dom.appsLoadingProgress) return;
+    const t = Number(total) > 0 ? Math.floor(Number(total)) : OFFLINE_FALLBACK_APPS.length;
+    const l = Math.max(0, Math.min(t, Math.floor(Number(loaded) || 0)));
+    dom.appsLoadingProgress.textContent = l + '/' + t;
+  }
+
   let didInitialAutoOpen = false;
 
   async function scanApplications(bypassCache) {
     setStatus('Scanning ./apps/ directory...');
+    setAppsLoadingProgress(0, OFFLINE_FALLBACK_APPS.length);
     setAppsLoading(true);
     dom.rescanBtn.disabled = true;
 
@@ -991,7 +1000,17 @@
       const candidates = Array.from(merged.values());
       addLog('Introspecting ' + candidates.length + ' discovered application(s)...');
 
-      const probed = await Promise.all(candidates.map(introspectApp));
+      let loadedCount = 0;
+      const totalCount = candidates.length;
+      setAppsLoadingProgress(0, totalCount);
+
+      const probed = await Promise.all(candidates.map(function (candidate) {
+        return introspectApp(candidate).then(function (result) {
+          loadedCount += 1;
+          setAppsLoadingProgress(loadedCount, totalCount);
+          return result;
+        });
+      }));
       const builtinSlugSet = new Set(probed.map(function (a) { return String(a.slug).toLowerCase(); }));
       Object.keys(BUILTIN_APP_TITLES).forEach(function (s) { builtinSlugSet.add(s.toLowerCase()); });
 
@@ -1043,6 +1062,7 @@
       }
 
       applyAppCustomTitles(probed);
+      setAppsLoadingProgress(probed.length, probed.length);
       state.apps = probed;
       if (!hasSavedHiddenApps) {
         applyDefaultHiddenApps(state.apps);
@@ -1077,7 +1097,7 @@
           }
         } else if (requestedSlug === 'activity-monitor') {
           openActivityMonitorWindow();
-        } else if (requestedSlug === 'app-manager') {
+        } else if (requestedSlug === 'manager') {
           openAppManagerWindow();
         } else if (requestedSlug === 'marketplace') {
           openMarketplaceWindow();
@@ -1246,7 +1266,7 @@
     statistics: 'Statistics',
     'activity-monitor': 'Activity Monitor',
     'linux-shell': 'Shell',
-    'app-manager': 'Manager',
+    'manager': 'Manager',
     'marketplace': 'Marketplace'
   };
   const appStats = Object.create(null);
@@ -2076,17 +2096,10 @@
       if (w && !w.isMinimized && w.app && w.app.slug) {
         return w.app.slug;
       }
-      return null;
-    }
-    if (state.mountedSlug) return state.mountedSlug;
-    if (
-      dom.winFrame &&
-      !dom.winFrame.classList.contains('is-closed') &&
-      !dom.winFrame.classList.contains('is-minimized')
-    ) {
       return 'apps';
     }
-    return null;
+    if (state.mountedSlug) return state.mountedSlug;
+    return 'apps';
   }
 
   function flushActiveAppTime(shouldNotify, forceSave) {
@@ -2386,11 +2399,10 @@
   const hiddenAppsSet = new Set();
   let hasSavedHiddenApps = false;
 
-  const PROTECTED_SYSTEM_SLUGS = new Set(['shell', 'manager', 'app-manager', 'marketplace', 'statistics', 'files', 'mobile']);
+  const PROTECTED_SYSTEM_SLUGS = new Set(['shell', 'manager', 'marketplace', 'statistics', 'files', 'mobile']);
   const DEFAULT_UNHIDDEN_APP_SLUGS = new Set([
     'apps',
     'manager',
-    'app-manager',
     'marketplace',
     'shell',
     'statistics',
@@ -2434,7 +2446,7 @@
       openFilesWindow(dom.desktopIconFiles);
       return true;
     }
-    if (key === 'manager' || key === 'app-manager') {
+    if (key === 'manager') {
       openAppManagerWindow(dom.desktopIconAppManager);
       return true;
     }
@@ -3302,7 +3314,6 @@
         svg.appendChild(createSvgEl('rect', { x: 6, y: 11, width: 4, height: 1, fill: 'var(--d-accent)' }));
         break;
       case 'manager':
-      case 'app-manager':
         svg.appendChild(createSvgEl('rect', { x: 0, y: 1, width: 16, height: 14, fill: 'var(--d-text)' }));
         svg.appendChild(createSvgEl('rect', { x: 1, y: 2, width: 14, height: 2, fill: 'var(--d-accent)' }));
         svg.appendChild(createSvgEl('rect', { x: 13, y: 2, width: 1, height: 1, fill: 'var(--d-surface)' }));
@@ -3914,7 +3925,7 @@
 
     const amIconBox = document.createElement('span');
     amIconBox.className = 'mobile-app-icon';
-    amIconBox.appendChild(createAppIconSvg('app-manager', 28));
+    amIconBox.appendChild(createAppIconSvg('manager', 28));
 
     const amLabel = document.createElement('span');
     amLabel.className = 'mobile-app-label';
@@ -9715,7 +9726,7 @@
       case 'uninstall':
       case 'remove':
       case 'rm': {
-        if (isAppAuthRequired('app-manager')) {
+        if (isAppAuthRequired('manager')) {
           return { ok: false, lines: ['app uninstall: Sign in required to uninstall applications.'] };
         }
         const query = listArgs.join(' ').trim();
@@ -10170,7 +10181,7 @@
       amSimTile.setAttribute('aria-label', 'Open Manager');
       const amSimIconBox = document.createElement('span');
       amSimIconBox.className = 'mobile-app-icon';
-      amSimIconBox.appendChild(createAppIconSvg('app-manager', 28));
+      amSimIconBox.appendChild(createAppIconSvg('manager', 28));
       const amSimLabel = document.createElement('span');
       amSimLabel.className = 'mobile-app-label';
       amSimLabel.textContent = 'Manager';
@@ -12541,170 +12552,6 @@
       notifyAppsChanged: function () {
         window.dispatchEvent(new CustomEvent('rc-apps-changed'));
       },
-      formatBytes: formatBytes
-    });
-  }
-
-  function closeMobileAppManagerOverlay() {
-    if (mobileAppManagerViewCtrl) {
-      mobileAppManagerViewCtrl.destroy();
-      if (activeAppManagerCtrl === mobileAppManagerViewCtrl) {
-        activeAppManagerCtrl = null;
-      }
-      mobileAppManagerViewCtrl = null;
-    }
-    if (mobileAppManagerOverlayEl) {
-      mobileAppManagerOverlayEl.hidden = true;
-      const body = mobileAppManagerOverlayEl.querySelector('.mobile-stats-body');
-      if (body) body.textContent = '';
-    }
-  }
-
-  function openMobileAppManagerOverlay() {
-    if (isAppAuthRequired('app-manager')) {
-      promptAuthThen('app-manager', 'App Manager', function () {
-        openMobileAppManagerOverlay();
-      });
-      return;
-    }
-    recordAppUse('app-manager');
-    const screen = document.getElementById('mobile-app-screen');
-    if (!screen) return;
-
-    if (!mobileAppManagerOverlayEl) {
-      mobileAppManagerOverlayEl = document.createElement('div');
-      mobileAppManagerOverlayEl.id = 'mobile-app-manager-overlay';
-      mobileAppManagerOverlayEl.className = 'mobile-stats-overlay';
-      mobileAppManagerOverlayEl.setAttribute('role', 'dialog');
-      mobileAppManagerOverlayEl.setAttribute('aria-label', 'App Manager');
-
-      const header = document.createElement('header');
-      header.className = 'mobile-status-bar mobile-stats-header';
-
-      const left = document.createElement('div');
-      left.className = 'mobile-status-left';
-      left.appendChild(createAppIconSvg('app-manager', 14));
-      const title = document.createElement('span');
-      title.className = 'mobile-status-title';
-      title.textContent = 'App Manager';
-      left.appendChild(title);
-
-      const backBtn = document.createElement('button');
-      backBtn.type = 'button';
-      backBtn.className = 'mobile-dock-btn mobile-stats-back-btn';
-      backBtn.textContent = 'Home';
-      backBtn.addEventListener('click', closeMobileAppManagerOverlay);
-
-      header.appendChild(left);
-      header.appendChild(backBtn);
-
-      const body = document.createElement('div');
-      body.className = 'mobile-stats-body app-manager-win-body';
-
-      mobileAppManagerOverlayEl.appendChild(header);
-      mobileAppManagerOverlayEl.appendChild(body);
-      screen.appendChild(mobileAppManagerOverlayEl);
-    }
-
-    const body = mobileAppManagerOverlayEl.querySelector('.mobile-stats-body');
-    if (body) {
-      body.textContent = '';
-      if (mobileAppManagerViewCtrl) mobileAppManagerViewCtrl.destroy();
-      const viewCtrl = buildAppManagerView();
-      if (!viewCtrl) {
-        const msg = document.createElement('div');
-        msg.className = 'apps-empty mono';
-        msg.textContent = 'App Manager UI module failed to load.';
-        body.appendChild(msg);
-      } else {
-        mobileAppManagerViewCtrl = viewCtrl;
-        activeAppManagerCtrl = viewCtrl;
-        body.appendChild(viewCtrl.el);
-      }
-    }
-    mobileAppManagerOverlayEl.hidden = false;
-  }
-
-  function isMobileViewport() {
-    return Boolean(window.matchMedia && window.matchMedia('(max-width: 640px)').matches);
-  }
-
-  function openAppManagerWindow(pushUpFrom) {
-    promptAuthThen('app-manager', 'App Manager', function () {
-      if (isMobileViewport()) {
-        openMobileAppManagerOverlay();
-        return;
-      }
-      recordAppUse('app-manager');
-      let viewCtrl = null;
-
-      openDesktopWindow(
-        {
-          slug: 'app-manager',
-          title: 'App Manager'
-        },
-        'app-manager',
-        {
-          width: 780,
-          height: 560,
-          hideOpenTab: true,
-          pushUpFrom: pushUpFrom || null,
-          onForceRefresh: function () {
-            if (viewCtrl) viewCtrl.refresh();
-          },
-          onReopen: function () {
-            if (viewCtrl) viewCtrl.refresh();
-          },
-          onClose: function () {
-            if (viewCtrl) {
-              viewCtrl.destroy();
-              if (activeAppManagerCtrl === viewCtrl) {
-                activeAppManagerCtrl = null;
-              }
-              viewCtrl = null;
-            } else {
-              activeAppManagerCtrl = null;
-            }
-          },
-          buildBody: function (body) {
-            body.classList.add('app-manager-win-body');
-            viewCtrl = buildAppManagerView();
-            if (!viewCtrl) {
-              const msg = document.createElement('div');
-              msg.className = 'apps-empty mono';
-              msg.textContent = 'App Manager UI module failed to load.';
-              body.appendChild(msg);
-              return;
-            }
-            activeAppManagerCtrl = viewCtrl;
-            body.appendChild(viewCtrl.el);
-          }
-        }
-      );
-    });
-  }
-
-  let activeMarketplaceCtrl = null;
-  let mobileMarketplaceOverlayEl = null;
-  let mobileMarketplaceViewCtrl = null;
-
-  function buildMarketplaceView() {
-    if (!window.MarketplaceUI) return null;
-    return window.MarketplaceUI.buildView({
-      getApps: function () { return state.apps.slice(); },
-      getBuiltinSlugs: getBuiltinSlugs,
-      isDefaultUnhiddenApp: isDefaultUnhiddenApp,
-      isProtectedSystemApp: isProtectedSystemApp,
-      isAppHidden: isAppHidden,
-      onToggleHidden: setAppHidden,
-      onUninstallCustom: uninstallInstalledApp,
-      launchApp: function (slug) { openAppWindow(slug); },
-      createIcon: function (app, size) {
-        return createAppIconVisual(app, size || 28, 'mp-app-icon-img');
-      },
-      notifyAppsChanged: function () {
-        window.dispatchEvent(new CustomEvent('rc-apps-changed'));
-      },
       formatBytes: formatBytes,
       styles: {
         getActiveKey: function () {
@@ -12744,6 +12591,183 @@
     });
   }
 
+  function closeMobileAppManagerOverlay() {
+    if (mobileAppManagerViewCtrl) {
+      mobileAppManagerViewCtrl.destroy();
+      if (activeAppManagerCtrl === mobileAppManagerViewCtrl) {
+        activeAppManagerCtrl = null;
+      }
+      mobileAppManagerViewCtrl = null;
+    }
+    if (mobileAppManagerOverlayEl) {
+      mobileAppManagerOverlayEl.hidden = true;
+      const body = mobileAppManagerOverlayEl.querySelector('.mobile-stats-body');
+      if (body) body.textContent = '';
+    }
+  }
+
+  function openMobileAppManagerOverlay(initialTab) {
+    if (isAppAuthRequired('manager')) {
+      promptAuthThen('manager', 'Manager', function () {
+        openMobileAppManagerOverlay(initialTab);
+      });
+      return;
+    }
+    recordAppUse('manager');
+    const screen = document.getElementById('mobile-app-screen');
+    if (!screen) return;
+
+    if (!mobileAppManagerOverlayEl) {
+      mobileAppManagerOverlayEl = document.createElement('div');
+      mobileAppManagerOverlayEl.id = 'mobile-app-manager-overlay';
+      mobileAppManagerOverlayEl.className = 'mobile-stats-overlay';
+      mobileAppManagerOverlayEl.setAttribute('role', 'dialog');
+      mobileAppManagerOverlayEl.setAttribute('aria-label', 'Manager');
+
+      const header = document.createElement('header');
+      header.className = 'mobile-status-bar mobile-stats-header';
+
+      const left = document.createElement('div');
+      left.className = 'mobile-status-left';
+      left.appendChild(createAppIconSvg('manager', 14));
+      const title = document.createElement('span');
+      title.className = 'mobile-status-title';
+      title.textContent = 'Manager';
+      left.appendChild(title);
+
+      const backBtn = document.createElement('button');
+      backBtn.type = 'button';
+      backBtn.className = 'mobile-dock-btn mobile-stats-back-btn';
+      backBtn.textContent = 'Home';
+      backBtn.addEventListener('click', closeMobileAppManagerOverlay);
+
+      header.appendChild(left);
+      header.appendChild(backBtn);
+
+      const body = document.createElement('div');
+      body.className = 'mobile-stats-body app-manager-win-body';
+
+      mobileAppManagerOverlayEl.appendChild(header);
+      mobileAppManagerOverlayEl.appendChild(body);
+      screen.appendChild(mobileAppManagerOverlayEl);
+    }
+
+    const body = mobileAppManagerOverlayEl.querySelector('.mobile-stats-body');
+    if (body) {
+      body.textContent = '';
+      if (mobileAppManagerViewCtrl) mobileAppManagerViewCtrl.destroy();
+      const viewCtrl = buildAppManagerView();
+      if (!viewCtrl) {
+        const msg = document.createElement('div');
+        msg.className = 'apps-empty mono';
+        msg.textContent = 'Manager UI module failed to load.';
+        body.appendChild(msg);
+      } else {
+        mobileAppManagerViewCtrl = viewCtrl;
+        activeAppManagerCtrl = viewCtrl;
+        if (initialTab && typeof viewCtrl.setTab === 'function') {
+          viewCtrl.setTab(initialTab);
+        }
+        body.appendChild(viewCtrl.el);
+      }
+    }
+    mobileAppManagerOverlayEl.hidden = false;
+  }
+
+  function isMobileViewport() {
+    return Boolean(window.matchMedia && window.matchMedia('(max-width: 640px)').matches);
+  }
+
+  function openAppManagerWindow(pushUpFrom, initialTab) {
+    promptAuthThen('manager', 'Manager', function () {
+      if (isMobileViewport()) {
+        openMobileAppManagerOverlay(initialTab);
+        return;
+      }
+      recordAppUse('manager');
+      let viewCtrl = null;
+
+      openDesktopWindow(
+        {
+          slug: 'manager',
+          title: 'Manager'
+        },
+        'manager',
+        {
+          width: 780,
+          height: 560,
+          hideOpenTab: true,
+          initialTab: initialTab || null,
+          pushUpFrom: pushUpFrom || null,
+          onForceRefresh: function () {
+            if (viewCtrl) viewCtrl.refresh();
+          },
+          onReopen: function (nextOpts) {
+            const tab = nextOpts && nextOpts.initialTab;
+            if (viewCtrl) {
+              if (tab && typeof viewCtrl.setTab === 'function') {
+                viewCtrl.setTab(tab);
+              }
+              viewCtrl.refresh();
+            }
+          },
+          onClose: function () {
+            if (viewCtrl) {
+              viewCtrl.destroy();
+              if (activeAppManagerCtrl === viewCtrl) {
+                activeAppManagerCtrl = null;
+              }
+              viewCtrl = null;
+            } else {
+              activeAppManagerCtrl = null;
+            }
+          },
+          buildBody: function (body) {
+            body.classList.add('app-manager-win-body');
+            viewCtrl = buildAppManagerView();
+            if (!viewCtrl) {
+              const msg = document.createElement('div');
+              msg.className = 'apps-empty mono';
+              msg.textContent = 'Manager UI module failed to load.';
+              body.appendChild(msg);
+              return;
+            }
+            activeAppManagerCtrl = viewCtrl;
+            if (initialTab && typeof viewCtrl.setTab === 'function') {
+              viewCtrl.setTab(initialTab);
+            }
+            body.appendChild(viewCtrl.el);
+          }
+        }
+      );
+    });
+  }
+
+  let activeMarketplaceCtrl = null;
+  let mobileMarketplaceOverlayEl = null;
+  let mobileMarketplaceViewCtrl = null;
+
+  function buildMarketplaceView() {
+    if (!window.MarketplaceUI) return null;
+    return window.MarketplaceUI.buildView({
+      getApps: function () { return state.apps.slice(); },
+      getBuiltinSlugs: getBuiltinSlugs,
+      isDefaultUnhiddenApp: isDefaultUnhiddenApp,
+      isProtectedSystemApp: isProtectedSystemApp,
+      isAppHidden: isAppHidden,
+      onToggleHidden: setAppHidden,
+      onUninstallCustom: uninstallInstalledApp,
+      launchApp: function (slug) { openAppWindow(slug); },
+      createIcon: function (app, size) {
+        return createAppIconVisual(app, size || 28, 'mp-app-icon-img');
+      },
+      notifyAppsChanged: function () {
+        window.dispatchEvent(new CustomEvent('rc-apps-changed'));
+      },
+      formatBytes: formatBytes
+    });
+  }
+
   function closeMobileMarketplaceOverlay() {
     if (mobileMarketplaceViewCtrl) {
       mobileMarketplaceViewCtrl.destroy();
@@ -12759,10 +12783,10 @@
     }
   }
 
-  function openMobileMarketplaceOverlay(initialTab) {
+  function openMobileMarketplaceOverlay() {
     if (isAppAuthRequired('marketplace')) {
       promptAuthThen('marketplace', 'Marketplace', function () {
-        openMobileMarketplaceOverlay(initialTab);
+        openMobileMarketplaceOverlay();
       });
       return;
     }
@@ -12818,19 +12842,16 @@
       } else {
         mobileMarketplaceViewCtrl = viewCtrl;
         activeMarketplaceCtrl = viewCtrl;
-        if (initialTab && typeof viewCtrl.setTab === 'function') {
-          viewCtrl.setTab(initialTab);
-        }
         body.appendChild(viewCtrl.el);
       }
     }
     mobileMarketplaceOverlayEl.hidden = false;
   }
 
-  function openMarketplaceWindow(pushUpFrom, initialTab) {
+  function openMarketplaceWindow(pushUpFrom) {
     promptAuthThen('marketplace', 'Marketplace', function () {
       if (isMobileViewport()) {
-        openMobileMarketplaceOverlay(initialTab);
+        openMobileMarketplaceOverlay();
         return;
       }
       recordAppUse('marketplace');
@@ -12851,12 +12872,7 @@
             if (viewCtrl) viewCtrl.refresh();
           },
           onReopen: function () {
-            if (viewCtrl) {
-              if (initialTab && typeof viewCtrl.setTab === 'function') {
-                viewCtrl.setTab(initialTab);
-              }
-              viewCtrl.refresh();
-            }
+            if (viewCtrl) viewCtrl.refresh();
           },
           onClose: function () {
             if (viewCtrl) {
@@ -12880,9 +12896,6 @@
               return;
             }
             activeMarketplaceCtrl = viewCtrl;
-            if (initialTab && typeof viewCtrl.setTab === 'function') {
-              viewCtrl.setTab(initialTab);
-            }
             body.appendChild(viewCtrl.el);
           }
         }
@@ -16906,7 +16919,7 @@
         setAboutOpen(dom.aboutPanel.hidden);
         break;
       case 'toggle-palette': {
-        openMarketplaceWindow(null, 'styles');
+        openAppManagerWindow(null, 'styles');
         break;
       }
       default:
@@ -18159,6 +18172,13 @@
       settingsChpwBtn.addEventListener('click', function () {
         closeSettingsModal();
         if (window.RCLoginUI) window.RCLoginUI.showChangePasswordModal();
+      });
+    }
+    const settingsOpenStylesBtn = document.getElementById('settings-open-styles-btn');
+    if (settingsOpenStylesBtn) {
+      settingsOpenStylesBtn.addEventListener('click', function () {
+        closeSettingsModal();
+        openAppManagerWindow(null, 'styles');
       });
     }
     if (settingsMascotToggle) {

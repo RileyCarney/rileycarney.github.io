@@ -160,7 +160,7 @@ test('createAppIconSvg covers all 19 apps plus system slugs without falling back
   const body = appsJs.slice(start, end);
 
   const required = getActualAppSlugs().concat([
-    'files', 'manager', 'app-manager', 'marketplace', 'mobile',
+    'files', 'manager', 'marketplace', 'mobile',
     'shell', 'linux-shell', 'statistics', 'messaging', 'apps', 'ai'
   ]);
   const missing = required.filter((slug) => !body.includes(`case '${slug}':`));
