@@ -63,6 +63,12 @@
         return root.parent.RCSession;
       }
     } catch (_e) { /* ignore cross-origin */ }
+    try {
+      if (root && root.opener && root.opener !== root && root.opener.RCSession &&
+          typeof root.opener.RCSession.isAuthenticated === 'function') {
+        return root.opener.RCSession;
+      }
+    } catch (_e) { /* ignore cross-origin */ }
     return null;
   }
 
