@@ -210,9 +210,15 @@ test('Memory daily briefing hides empty sections, nuggets, missing paint autosav
   assert.deepEqual(briefing.facts, [
     'Your calendar is wide open.',
     '1 open task, 0 done.',
-    'Most used: app-manager (5 minutes spent).',
+    'Most used: App Manager (5 minutes spent).',
     'Paint has an autosaved canvas.'
   ]);
+
+  const titledUsage = MemoryInsights.usage({
+    usage: { ok: true, data: { stats: { 'rc-typing': { title: 'Typist', opens: 3, timeMs: 60000 } } } }
+  });
+  assert.equal(titledUsage.headline, 'Most used: Typist (1 minute spent).');
+  assert.deepEqual(titledUsage.facts, ['Top apps: Typist (3).']);
 });
 
 test('Dogs interact with Memory when active, and ignore when inactive or Ri climbs', () => {

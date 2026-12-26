@@ -276,6 +276,14 @@
     };
   }
 
+  function formatAppName(slug, v) {
+    if (v && typeof v === 'object' && typeof v.title === 'string') {
+      var t = v.title.trim();
+      if (t && t !== slug) return t;
+    }
+    return String(slug || '').replace(/[-_]+/g, ' ').replace(/\b\w/g, function (c) { return c.toUpperCase(); });
+  }
+
   function usage(snap) {
     var res = snap && snap.usage;
     if (!res || !res.ok) return unavailable('Desktop Usage', res, null);
@@ -284,7 +292,7 @@
       var v = stats[slug];
       var count = typeof v === 'number' ? v : (v && typeof v.opens === 'number' ? v.opens : (v && typeof v.count === 'number' ? v.count : 0));
       var timeMs = (v && typeof v === 'object' && typeof v.timeMs === 'number' && isFinite(v.timeMs) && v.timeMs > 0) ? v.timeMs : 0;
-      return { slug: slug, count: count, timeMs: timeMs };
+      return { slug: slug, name: formatAppName(slug, v), count: count, timeMs: timeMs };
     }).filter(function (e) { return e.count > 0; }).sort(function (a, b) { return b.count - a.count; });
 
     if (!entries.length) {
@@ -294,7 +302,7 @@
         suggestion: null
       };
     }
-    var top = entries.slice(0, 3).map(function (e) { return e.slug + ' (' + e.count + ')'; });
+    var top = entries.slice(0, 3).map(function (e) { return e.name + ' (' + e.count + ')'; });
     var facts = ['Top apps: ' + top.join(', ') + '.'];
     if (res.data.activityCount) facts.push(plural(res.data.activityCount, 'recent activity entry') + '.');
     var spent = '';
@@ -303,7 +311,7 @@
       spent = ' (' + (mins < 1 ? '<1 minute' : plural(mins, 'minute')) + ' spent)';
     }
     return {
-      headline: 'Most used: ' + entries[0].slug + spent + '.',
+      headline: 'Most used: ' + entries[0].name + spent + '.',
       facts: facts,
       suggestion: null
     };

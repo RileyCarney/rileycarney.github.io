@@ -1225,6 +1225,12 @@
       }
     }
 
+    function updateSelectWidth(selectEl, label) {
+      if (!selectEl || !selectEl.style) return;
+      const len = typeof label === 'string' ? label.length : 0;
+      selectEl.style.width = 'calc(' + Math.max(7, len) + 'ch + 40px)';
+    }
+
     function syncModalUI(preferredId) {
       if (!modalEls || !doc) return;
       const list = getBackgrounds();
@@ -1238,6 +1244,7 @@
       const nextId = preferredId && findBackground(preferredId) ? preferredId : getActiveId();
       modalEls.select.value = nextId;
       const selected = findBackground(nextId);
+      updateSelectWidth(modalEls.select, selected ? selected.name : '');
       if (modalEls.removeBtn) {
         modalEls.removeBtn.disabled = !selected || !selected.removable;
       }
@@ -1301,6 +1308,7 @@
         modalEls.select.addEventListener('change', function () {
           const val = modalEls.select.value;
           const item = findBackground(val);
+          updateSelectWidth(modalEls.select, item ? item.name : '');
           if (modalEls.removeBtn) {
             modalEls.removeBtn.disabled = !item || !item.removable;
           }

@@ -326,4 +326,48 @@ assert.strictEqual(previewEl.children[0].tagName, 'img');
 assert.strictEqual(previewEl.children[0].className, 'bg-preview-img');
 assert.strictEqual(previewEl.children[0].src, sampleImgUrl);
 
+// 10. Modal dropdown width dynamically adjusts to the selected background's text
+const modalEnv = makeMockEnv();
+const modalListeners = {};
+function makeEventElement(tag, id) {
+  const el = makeMockElement(tag);
+  el.id = id;
+  el.addEventListener = (ev, fn) => {
+    modalListeners[id] = modalListeners[id] || {};
+    modalListeners[id][ev] = (modalListeners[id][ev] || []).concat(fn);
+  };
+  el.focus = () => {};
+  return el;
+}
+const modalEls = {
+  'bg-panel': makeEventElement('div', 'bg-panel'),
+  'close-bg-btn': makeEventElement('button', 'close-bg-btn'),
+  'bg-select': makeEventElement('select', 'bg-select'),
+  'bg-add-btn': makeEventElement('button', 'bg-add-btn'),
+  'bg-file-input': makeEventElement('input', 'bg-file-input'),
+  'bg-remove-btn': makeEventElement('button', 'bg-remove-btn'),
+  'bg-apply-btn': makeEventElement('button', 'bg-apply-btn'),
+  'bg-preview': makeEventElement('div', 'bg-preview'),
+  'bg-status': makeEventElement('p', 'bg-status')
+};
+modalEnv.doc.getElementById = (id) => modalEls[id] || modalEnv.body.children.find((c) => c.id === id) || null;
+const modalCtrl = Bg.createController({
+  window: modalEnv.win,
+  document: modalEnv.doc,
+  storage: modalEnv.storage,
+  now: () => new Date(2026, 6, 4, 12, 0, 0)
+});
+assert.strictEqual(modalCtrl.bindModal(), true);
+assert.strictEqual(modalCtrl.openModal(), true);
+const defaultWidth = modalEls['bg-select'].style.width;
+const defaultCh = parseInt(defaultWidth.match(/calc\((\d+)ch/)[1], 10);
+assert.strictEqual(defaultWidth, 'calc(7ch + 40px)');
+
+modalEls['bg-select'].value = 'christmas';
+modalListeners['bg-select'].change.forEach((fn) => fn());
+const xmasWidth = modalEls['bg-select'].style.width;
+const xmasCh = parseInt(xmasWidth.match(/calc\((\d+)ch/)[1], 10);
+assert.strictEqual(xmasWidth, 'calc(14ch + 40px)');
+assert.ok(xmasCh > defaultCh, 'Dropdown width should grow for "Christmas Snow" vs "Default"');
+
 console.log('bg.test.js: all assertions passed');
