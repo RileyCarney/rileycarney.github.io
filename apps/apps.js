@@ -26,6 +26,7 @@
     'c2pa-verifier': 'C2PA Verifier',
     'calendar': 'Calendar',
     'dashboard-design': 'Dashboard Design',
+    'education': 'Education',
     'website-design': 'Website Design',
     'general-design': 'General Design',
     'icon-design': 'Icon Design',
@@ -40,6 +41,7 @@
     'rc-travel': 'Travel',
     'rc-typing': 'Typist (WPM)',
     'solitaire': 'Solitaire',
+    'testing': 'Testing',
     'to-do-list': 'To do'
   };
 
@@ -50,6 +52,7 @@
     'c2pa-verifier': 'Verify C2PA Content Credentials, inspect EXIF/XMP/GPS, and strip metadata locally.',
     'calendar': 'A daily schedule and event breakdown calendar synced with your apps.',
     'dashboard-design': 'A .HTML displaying dashboards, with each having their own SKILL.md file.',
+    'education': 'Interactive task playbooks teaching both humans and AI agents across IT, Programming, Mathematics, Design, and Social Media.',
     'website-design': 'A .HTML displaying websites, with each having their own SKILL.md file.',
     'general-design': 'A .HTML displaying design styles across many disciplines, with each having their own SKILL.md file.',
     'icon-design': 'A .HTML displaying 200 icon design styles across subjects and topics, with each having their own SKILL.md file.',
@@ -64,6 +67,7 @@
     'rc-travel': 'An organizational tool for travel planning.',
     'rc-typing': 'An application where users can practice their typing and encrypt documents.',
     'solitaire': 'Classic Klondike Solitaire with drag-and-drop cards, Draw 1/3 modes, undo, and mobile-friendly controls.',
+    'testing': 'Interactive tests across Mathematics, AI, IT Concepts, Psychological Screeners, and Memory Tests with percentage grading.',
     'to-do-list': 'A simple scrollable to-do list with folder organization and optional password-protected encryption.'
   };
 
@@ -74,6 +78,7 @@
     'c2pa-verifier': ['Media', 'IT'],
     'calendar': ['Organization'],
     'dashboard-design': ['AI', 'UI', 'skill.md'],
+    'education': ['AI', 'IT', 'skill.md'],
     'website-design': ['AI', 'UI', 'skill.md'],
     'general-design': ['AI', 'UI', 'skill.md'],
     'icon-design': ['AI', 'UI', 'skill.md'],
@@ -88,6 +93,7 @@
     'rc-travel': ['Organization'],
     'rc-typing': ['IT'],
     'solitaire': ['Game'],
+    'testing': ['AI', 'IT', 'Education'],
     'to-do-list': ['Organization']
   };
 
@@ -101,6 +107,7 @@
     { slug: 'c2pa-verifier', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'calendar', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'dashboard-design', entry: 'index.html', source: 'FALLBACK' },
+    { slug: 'education', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'website-design', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'general-design', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'icon-design', entry: 'index.html', source: 'FALLBACK' },
@@ -115,6 +122,7 @@
     { slug: 'rc-travel', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'rc-typing', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'solitaire', entry: 'index.html', source: 'FALLBACK' },
+    { slug: 'testing', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'to-do-list', entry: 'index.html', source: 'FALLBACK' }
   ];
 
@@ -3392,6 +3400,41 @@
         svg.appendChild(createSvgEl('rect', { x: 5, y: 8, width: 2, height: 2, fill: '#2e7dd1' }));
         svg.appendChild(createSvgEl('rect', { x: 8, y: 8, width: 1, height: 3, fill: '#2e7dd1' }));
         svg.appendChild(createSvgEl('rect', { x: 10, y: 8, width: 1, height: 1, fill: '#2e7dd1' }));
+        break;
+      case 'education':
+        // Graduation cap (mortarboard) pixel icon with gold tassel
+        svg.appendChild(createSvgEl('rect', { x: 6, y: 2, width: 4, height: 1, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 3, width: 8, height: 1, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 4, width: 12, height: 1, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 1, y: 5, width: 14, height: 2, fill: 'var(--d-accent)' }));
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 7, width: 12, height: 1, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 8, width: 8, height: 1, fill: 'var(--d-text)' }));
+        // Cap skullband
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 9, width: 8, height: 3, fill: 'var(--d-accent)' }));
+        svg.appendChild(createSvgEl('rect', { x: 5, y: 12, width: 6, height: 1, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 5, y: 9, width: 6, height: 1, fill: 'var(--d-surface2)' }));
+        // Top button and hanging tassel
+        svg.appendChild(createSvgEl('rect', { x: 7, y: 5, width: 2, height: 1, fill: '#e3b341' }));
+        svg.appendChild(createSvgEl('rect', { x: 13, y: 7, width: 1, height: 4, fill: '#e3b341' }));
+        svg.appendChild(createSvgEl('rect', { x: 12, y: 11, width: 3, height: 2, fill: '#e3b341' }));
+        svg.appendChild(createSvgEl('rect', { x: 13, y: 13, width: 1, height: 1, fill: '#ffe07d' }));
+        break;
+      case 'testing':
+        // Clipboard pixel icon with checkmark and grade badge
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 2, width: 12, height: 13, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 3, width: 10, height: 11, fill: 'var(--d-surface2)' }));
+        // Top clip
+        svg.appendChild(createSvgEl('rect', { x: 5, y: 1, width: 6, height: 3, fill: 'var(--d-accent)' }));
+        svg.appendChild(createSvgEl('rect', { x: 6, y: 2, width: 4, height: 1, fill: '#e3b341' }));
+        // Test lines
+        svg.appendChild(createSvgEl('rect', { x: 5, y: 6, width: 6, height: 1, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 5, y: 8, width: 4, height: 1, fill: 'var(--d-text)' }));
+        // Green checkmark
+        svg.appendChild(createSvgEl('rect', { x: 5, y: 11, width: 1, height: 1, fill: '#15803d' }));
+        svg.appendChild(createSvgEl('rect', { x: 6, y: 12, width: 1, height: 1, fill: '#15803d' }));
+        svg.appendChild(createSvgEl('rect', { x: 7, y: 11, width: 1, height: 1, fill: '#15803d' }));
+        svg.appendChild(createSvgEl('rect', { x: 8, y: 10, width: 1, height: 1, fill: '#15803d' }));
+        svg.appendChild(createSvgEl('rect', { x: 9, y: 9, width: 2, height: 1, fill: '#15803d' }));
         break;
       case 'nugget':
         // Hardcover pixel book icon with spine, pages, and bookmark ribbon
@@ -17355,7 +17398,60 @@
     addLog('Renamed "' + prevTitle + '" to "' + app.title + '"');
   }
 
-  const EXCLUDED_APP_GROUPS = new Set(['skill.md', 'data science', 'application', 'applications', 'app', 'apps']);
+  const APP_MENU_GROUPS = [
+    { key: 'games', name: 'Games', tags: ['game', 'games', 'gaming', 'arcade', 'puzzle', 'entertainment'] },
+    { key: 'design-media', name: 'Design & Media', tags: ['design', 'ui', 'ux', 'media', 'graphics', 'art', 'creative', 'audio', 'video', 'image', 'photo'] },
+    { key: 'learning', name: 'Learning & Reference', tags: ['reference', 'reading', 'education', 'learning', 'docs', 'documentation', 'study', 'typing'] },
+    { key: 'productivity', name: 'Productivity', tags: ['organization', 'productivity', 'calendar', 'tasks', 'notes', 'planning', 'travel', 'finance', 'shopping', 'utility', 'utilities'] },
+    { key: 'dev-security', name: 'Developer & Security', tags: ['security', 'privacy', 'developer', 'dev', 'it', 'it support', 'data science', 'data', 'ai', 'network', 'crypto', 'code', 'programming', 'engineering', 'tools'] },
+    { key: 'system', name: 'System', tags: ['management', 'system', 'admin'] }
+  ];
+
+  const APP_MENU_GROUP_BY_KEY = APP_MENU_GROUPS.reduce(function (acc, group) {
+    acc[group.key] = { key: group.key, name: group.name };
+    return acc;
+  }, {
+    installed: { key: 'installed', name: 'Installed' },
+    utilities: { key: 'utilities', name: 'Utilities' }
+  });
+
+  // Ensures consistent primary group assignment across file:// APP_TAGS and HTTP meta[name="app-tags"].
+  const APP_MENU_GROUP_OVERRIDES = {
+    'c2pa-verifier': 'dev-security',
+    'education': 'learning',
+    'password-manager': 'dev-security',
+    'rc-typing': 'learning'
+  };
+
+  function resolveAppMenuGroup(app) {
+    const slug = app && app.slug ? String(app.slug).toLowerCase() : '';
+    const overrideKey = slug && APP_MENU_GROUP_OVERRIDES[slug];
+    if (overrideKey && APP_MENU_GROUP_BY_KEY[overrideKey]) {
+      return APP_MENU_GROUP_BY_KEY[overrideKey];
+    }
+
+    const tagSet = new Set();
+    if (app && Array.isArray(app.tags)) {
+      app.tags.forEach(function (rawTag) {
+        const normalized = String(rawTag || '').trim().toLowerCase();
+        if (normalized) tagSet.add(normalized);
+      });
+    }
+
+    for (let i = 0; i < APP_MENU_GROUPS.length; i += 1) {
+      const group = APP_MENU_GROUPS[i];
+      for (let j = 0; j < group.tags.length; j += 1) {
+        if (tagSet.has(group.tags[j])) {
+          return { key: group.key, name: group.name };
+        }
+      }
+    }
+
+    if (app && app.source === 'INSTALLED') {
+      return APP_MENU_GROUP_BY_KEY.installed;
+    }
+    return APP_MENU_GROUP_BY_KEY.utilities;
+  }
 
   function getAppGroupings() {
     const groupMap = new Map();
@@ -17366,25 +17462,15 @@
       groupMap.get(key).apps.push(app);
     }
 
-    // Include every visible desktop app; fall back to "Other" if all its tags were excluded.
+    // Assign each visible desktop app to one broad primary menu group.
     getUnhiddenApps().forEach(function (app) {
-      const tags = (Array.isArray(app.tags) && app.tags.length > 0) ? app.tags : ['Other'];
-      const seen = new Set();
-      tags.forEach(function (rawTag) {
-        const groupName = String(rawTag || '').trim() || 'Other';
-        const key = groupName.toLowerCase();
-        if (EXCLUDED_APP_GROUPS.has(key) || seen.has(key)) return;
-        seen.add(key);
-        addToGroup(key, groupName, app);
-      });
-      if (seen.size === 0) {
-        addToGroup('other', 'Other', app);
-      }
+      const target = resolveAppMenuGroup(app);
+      addToGroup(target.key, target.name, app);
     });
 
     // Include built-in management apps (never uninstallable or hideable).
     SYSTEM_MANAGEMENT_APPS.forEach(function (sysApp) {
-      addToGroup('management', 'Management', sysApp);
+      addToGroup('system', 'System', sysApp);
     });
 
     const groups = Array.from(groupMap.values());
@@ -18075,9 +18161,30 @@
     const settingsMascotToggle = document.getElementById('settings-mascot-toggle');
     const settingsMemoryToggle = document.getElementById('settings-memory-toggle');
     const settingsAchAnimToggle = document.getElementById('settings-ach-anim-toggle');
+    const settingsAppAiApiToggle = document.getElementById('settings-app-ai-api-toggle');
     const AUTOLOCK_PREF_KEY = 'carnsi_apps_autolock_v1';
     const AUTOLOCK_DEFAULT_INPUT_MINUTES = 15;
+    const APP_AI_API_PREF_KEY = 'carnsi_apps_ai_api_btn_v1';
+    const APP_AI_API_EVENT = 'carnsi:app-ai-api-visibility-changed';
     let lastActiveMascotMode = 'occasional';
+
+    function getShowAppAiApiSettings() {
+      try {
+        return localStorage.getItem(APP_AI_API_PREF_KEY) === '1';
+      } catch (_err) {
+        return false;
+      }
+    }
+
+    function setShowAppAiApiSettings(enabled) {
+      const on = Boolean(enabled);
+      try {
+        localStorage.setItem(APP_AI_API_PREF_KEY, on ? '1' : '0');
+      } catch (_err) { /* ignore */ }
+      try {
+        window.dispatchEvent(new CustomEvent(APP_AI_API_EVENT, { detail: { enabled: on } }));
+      } catch (_err) { /* ignore */ }
+    }
 
     function clampAutolockMinutes(raw) {
       const n = Math.floor(Number(raw));
@@ -18141,6 +18248,9 @@
       if (settingsAchAnimToggle) {
         settingsAchAnimToggle.checked = getShowAchievementAnimation();
       }
+      if (settingsAppAiApiToggle) {
+        settingsAppAiApiToggle.checked = getShowAppAiApiSettings();
+      }
       applyAutolockPref();
     }
 
@@ -18202,6 +18312,11 @@
         setShowAchievementAnimation(settingsAchAnimToggle.checked);
       });
     }
+    if (settingsAppAiApiToggle) {
+      settingsAppAiApiToggle.addEventListener('change', function () {
+        setShowAppAiApiSettings(settingsAppAiApiToggle.checked);
+      });
+    }
     if (settingsAutolockToggle) {
       settingsAutolockToggle.addEventListener('change', function () {
         const mins = settingsAutolockMinutes ? settingsAutolockMinutes.value : AUTOLOCK_DEFAULT_INPUT_MINUTES;
@@ -18213,6 +18328,9 @@
         const enabled = settingsAutolockToggle ? settingsAutolockToggle.checked : false;
         saveAutolockPref(enabled, settingsAutolockMinutes.value);
       });
+    }
+    if (settingsAppAiApiToggle) {
+      settingsAppAiApiToggle.checked = getShowAppAiApiSettings();
     }
     applyAutolockPref();
     window.addEventListener('carnsi:ri-mode-changed', function () {

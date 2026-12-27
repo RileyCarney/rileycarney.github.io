@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'none';" />
+  <title>Education</title>
+  <meta name="description" content="Interactive task playbooks teaching both humans and AI agents across IT, Programming, Mathematics, Design, and Social Media." />
+  <meta name="app-tags" content="AI, IT, Reference, skill.md" />
+  <meta name="carnsi-app-slug" content="education" />
+  <link rel="alternate" type="text/plain" href="llms.txt" title="LLM Context" />
+  <link rel="describedby" type="application/openapi+json" href="openapi.json" title="OpenAPI 3.1 Specification" />
+  <script src="../system/theme-sync.js?v=1"></script>
+  <script src="../system/auth/storage-bridge.js"></script>
+  <link rel="stylesheet" href="education.css" />
+  <link rel="stylesheet" href="../../css/loader.css" />
+  <link rel="stylesheet" href="../system/ai/ai-ui.css?v=1" />
+</head>
+<body class="edu-body">
+  <div id="app-loader" class="app-loader" data-auto-loader="400" role="status" aria-live="polite" aria-label="Loading Education">
+    <div class="app-loader-ring"><div class="app-loader-logo"><img src="../../assets/LogoReduced.jpg" alt="" width="84" height="84" decoding="async" /></div></div>
+    <span class="app-loader-txt">Loading…</span>
+  </div>
+
+  <div class="edu-shell">
+    <header class="edu-header">
+      <div class="edu-brand">
+        <h1>Education</h1>
+        <p class="edu-subtitle">Dual-audience task playbooks teaching both <strong>humans</strong> and <strong>AI agents</strong> across IT, Programming, Mathematics, Design, and Social Media.</p>
+      </div>
+      <div class="edu-header-right">
+        <div class="edu-overall-progress" aria-live="polite">
+          <div class="edu-progress-meta">
+            <span id="edu-progress-label">0 / 0 completed</span>
+            <span id="edu-progress-pct">0%</span>
+          </div>
+          <div class="edu-progress-track" id="edu-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div class="edu-progress-fill" id="edu-progress-fill"></div>
+          </div>
+        </div>
+        <div class="edu-header-actions">
+          <button id="edu-btn-author" class="edu-btn edu-btn-primary" type="button">+ Author Task</button>
+          <button id="edu-btn-backup" class="edu-btn" type="button">Import / Export</button>
+          <button id="edu-btn-reset" class="edu-btn edu-btn-subtle" type="button">Reset Progress</button>
+        </div>
+      </div>
+    </header>
+
+    <section class="edu-subjects" aria-label="Subject categories">
+      <div id="edu-subject-cards" class="edu-subject-grid"></div>
+    </section>
+
+    <section class="edu-toolbar" aria-label="Filter and view controls">
+      <div class="edu-filters">
+        <label class="edu-field">
+          <span class="edu-field-label">Subcategory</span>
+          <select id="edu-subcategory" class="edu-select" aria-label="Filter by subcategory">
+            <option value="all">All subcategories</option>
+          </select>
+        </label>
+        <label class="edu-field">
+          <span class="edu-field-label">Difficulty</span>
+          <select id="edu-difficulty" class="edu-select" aria-label="Filter by difficulty">
+            <option value="all">All levels</option>
+            <option value="Beginner">Beginner</option>
+            <option value="Intermediate">Intermediate</option>
+            <option value="Advanced">Advanced</option>
+          </select>
+        </label>
+        <label class="edu-field edu-field-search">
+          <span class="edu-field-label">Search</span>
+          <input id="edu-search" class="edu-search" type="search" placeholder="Search tasks, tags, or steps..." aria-label="Search tasks" />
+        </label>
+      </div>
+
+      <div class="edu-mode-group" role="tablist" aria-label="Teaching audience view">
+        <button id="edu-mode-human" class="edu-mode-btn" type="button" role="tab" aria-selected="false" data-mode="human">Human Guide</button>
+        <button id="edu-mode-ai" class="edu-mode-btn" type="button" role="tab" aria-selected="false" data-mode="ai">AI Playbook</button>
+        <button id="edu-mode-split" class="edu-mode-btn is-active" type="button" role="tab" aria-selected="true" data-mode="split">Side-by-Side</button>
+      </div>
+    </section>
+
+    <main class="edu-workspace">
+      <aside class="edu-sidebar" aria-label="Task playbooks">
+        <div class="edu-sidebar-head">
+          <span id="edu-list-count" class="edu-list-count">0 tasks</span>
+        </div>
+        <div id="edu-lesson-list" class="edu-lesson-list" role="list"></div>
+        <p id="edu-list-empty" class="edu-empty" hidden>No tasks match your current filters.</p>
+      </aside>
+
+      <section id="edu-detail" class="edu-detail" aria-live="polite" aria-label="Selected task playbook"></section>
+    </main>
+
+    <div id="edu-toast" class="edu-toast" role="status" aria-live="polite" hidden></div>
+  </div>
+
+  <!-- Custom Task Authoring Modal -->
+  <div id="edu-author-modal" class="edu-modal" role="dialog" aria-modal="true" aria-labelledby="edu-author-title" hidden>
+    <div class="edu-modal-backdrop" id="edu-author-backdrop"></div>
+    <div class="edu-modal-sheet">
+      <header class="edu-modal-header">
+        <div>
+          <h2 id="edu-author-title">Author Dual-Audience Task</h2>
+          <p class="edu-modal-sub">Create a custom task playbook strictly within IT, Programming, Mathematics, Design, or Social Media.</p>
+        </div>
+        <button id="edu-author-close" class="edu-icon-close" type="button" aria-label="Close author dialog">×</button>
+      </header>
+      <div class="edu-modal-body edu-author-layout">
+        <form id="edu-author-form" class="edu-author-form" novalidate>
+          <input type="hidden" id="author-id" value="" />
+          <div class="edu-form-row">
+            <label class="edu-form-field">
+              <span>Task Title *</span>
+              <input id="author-title" type="text" required placeholder="e.g., Configure SSH Key-Based Login" />
+            </label>
+          </div>
+          <div class="edu-form-row edu-form-cols-3">
+            <label class="edu-form-field">
+              <span>Subject *</span>
+              <select id="author-subject" required>
+                <option value="it">IT</option>
+                <option value="programming">Programming</option>
+                <option value="mathematics">Mathematics</option>
+                <option value="design">Design</option>
+                <option value="social-media">Social Media</option>
+              </select>
+            </label>
+            <label class="edu-form-field">
+              <span>Subcategory</span>
+              <input id="author-subcategory" type="text" placeholder="e.g., Security & IAM" />
+            </label>
+            <label class="edu-form-field">
+              <span>Difficulty</span>
+              <select id="author-difficulty">
+                <option value="Beginner">Beginner</option>
+                <option value="Intermediate" selected>Intermediate</option>
+                <option value="Advanced">Advanced</option>
+              </select>
+            </label>
+          </div>
+          <div class="edu-form-row edu-form-cols-2">
+            <label class="edu-form-field">
+              <span>Tags (comma-separated)</span>
+              <input id="author-tags" type="text" placeholder="ssh, security, linux" />
+            </label>
+            <label class="edu-form-field">
+              <span>Estimated Minutes</span>
+              <input id="author-minutes" type="number" min="5" max="240" value="15" />
+            </label>
+          </div>
+          <div class="edu-form-row">
+            <label class="edu-form-field">
+              <span>Summary / Objective *</span>
+              <textarea id="author-summary" rows="2" placeholder="What outcome should a human or AI achieve?"></textarea>
+            </label>
+          </div>
+          <div class="edu-form-row">
+            <label class="edu-form-field">
+              <span>Steps (one per line: Title | Instruction) *</span>
+              <textarea id="author-steps" rows="4" placeholder="Generate keypair | Run ssh-keygen -t ed25519&#10;Install public key | Copy .pub to ~/.ssh/authorized_keys"></textarea>
+            </label>
+          </div>
+          <div class="edu-form-row edu-form-cols-2">
+            <label class="edu-form-field">
+              <span>AI Agent Role</span>
+              <input id="author-ai-role" type="text" placeholder="e.g., Security Operations Agent" />
+            </label>
+            <label class="edu-form-field">
+              <span>AI Guardrails (one per line)</span>
+              <textarea id="author-ai-guardrails" rows="2" placeholder="Never disable host key checking&#10;Keep backup session open"></textarea>
+            </label>
+          </div>
+          <p id="author-error" class="edu-form-error" role="alert" hidden></p>
+          <div class="edu-form-actions">
+            <button id="edu-author-cancel" class="edu-btn" type="button">Cancel</button>
+            <button id="edu-author-save" class="edu-btn edu-btn-primary" type="submit">Save Task Playbook</button>
+          </div>
+        </form>
+        <div class="edu-author-preview">
+          <div class="edu-preview-head">
+            <span>Live AI <code>SKILL.md</code> Preview</span>
+          </div>
+          <pre id="edu-author-skill-preview" class="edu-code-block"></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Import / Export Backup Modal -->
+  <div id="edu-backup-modal" class="edu-modal" role="dialog" aria-modal="true" aria-labelledby="edu-backup-title" hidden>
+    <div class="edu-modal-backdrop" id="edu-backup-backdrop"></div>
+    <div class="edu-modal-sheet edu-modal-narrow">
+      <header class="edu-modal-header">
+        <div>
+          <h2 id="edu-backup-title">Import / Export Data</h2>
+          <p class="edu-modal-sub">Back up or transfer your completion progress and custom task playbooks locally as JSON.</p>
+        </div>
+        <button id="edu-backup-close" class="edu-icon-close" type="button" aria-label="Close import/export dialog">×</button>
+      </header>
+      <div class="edu-modal-body">
+        <div class="edu-backup-actions">
+          <button id="edu-export-progress" class="edu-btn" type="button">Download Progress JSON</button>
+          <button id="edu-export-custom" class="edu-btn" type="button">Download Custom Tasks JSON</button>
+        </div>
+        <label class="edu-form-field edu-backup-field">
+          <span>Paste Progress or Custom Tasks JSON to Import</span>
+          <textarea id="edu-import-json" rows="6" placeholder='{"type": "education-custom-lessons", "lessons": [...]}'></textarea>
+        </label>
+        <div class="edu-backup-file-row">
+          <label class="edu-btn edu-file-btn">
+            Load JSON File
+            <input id="edu-import-file" type="file" accept=".json,application/json" hidden />
+          </label>
+          <button id="edu-import-submit" class="edu-btn edu-btn-primary" type="button">Import JSON</button>
+        </div>
+        <p id="edu-backup-status" class="edu-backup-status" role="status" hidden></p>
+      </div>
+    </div>
+  </div>
+
+  <script src="curriculum-data.js"></script>
+  <script src="education-engine.js"></script>
+  <script src="education-app.js"></script>
+  <script src="../../js/loader.js" defer></script>
+  <script src="../app-telemetry.js" defer></script>
+  <script src="../system/ai/api-keys.js?v=1"></script>
+  <script src="../system/ai/api-keys-ui.js?v=1"></script>
+  <script src="../system/ai/ai-bridge.js?v=1"></script>
+  <script src="../system/ai/app-adapters.js?v=1"></script>
+</body>
+</html>

@@ -113,6 +113,8 @@
     'shell',
     'mascot',
     'c2pa-verifier',
+    'education',
+    'testing',
     'passkey-lab',
     'local-media-studio',
     'theme-sync.js'

@@ -16,10 +16,14 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function (root) {
   'use strict';
 
+  const FLOATING_TRIGGER_PREF_KEY = 'carnsi_apps_ai_api_btn_v1';
+  const FLOATING_TRIGGER_EVENT = 'carnsi:app-ai-api-visibility-changed';
+
   let _drawerOpen = false;
   let _drawerEl = null;
   let _triggerEl = null;
   let _panelCleanup = null;
+  let _triggerListenersBound = false;
 
   function el(tag, className, text) {
     const node = document.createElement(tag);
@@ -514,6 +518,71 @@
     return svg;
   }
 
+  function isFloatingTriggerEnabled() {
+    try {
+      const store = (root && root.localStorage)
+        ? root.localStorage
+        : (typeof localStorage !== 'undefined' ? localStorage : null);
+      if (!store || typeof store.getItem !== 'function') return false;
+      return store.getItem(FLOATING_TRIGGER_PREF_KEY) === '1';
+    } catch (_e) {
+      return false;
+    }
+  }
+
+  function syncFloatingTriggerVisibility(overrideEnabled) {
+    const enabled = typeof overrideEnabled === 'boolean'
+      ? overrideEnabled
+      : isFloatingTriggerEnabled();
+    if (_triggerEl) {
+      _triggerEl.hidden = !enabled;
+    }
+    if (!enabled && _drawerOpen) {
+      closeDrawer();
+    }
+    return enabled;
+  }
+
+  function ensureTriggerVisibilityListeners() {
+    if (_triggerListenersBound) return;
+    _triggerListenersBound = true;
+
+    const onStorage = function (ev) {
+      if (!ev || ev.key === FLOATING_TRIGGER_PREF_KEY || ev.key === null) {
+        syncFloatingTriggerVisibility();
+      }
+    };
+    const onVisibilityEvent = function (ev) {
+      syncFloatingTriggerVisibility(
+        ev && ev.detail && typeof ev.detail.enabled === 'boolean'
+          ? ev.detail.enabled
+          : undefined
+      );
+    };
+
+    if (root && typeof root.addEventListener === 'function') {
+      root.addEventListener('storage', onStorage);
+      root.addEventListener(FLOATING_TRIGGER_EVENT, onVisibilityEvent);
+    }
+
+    try {
+      if (root && root.parent && root.parent !== root &&
+          typeof root.parent.addEventListener === 'function') {
+        const parentWin = root.parent;
+        parentWin.addEventListener(FLOATING_TRIGGER_EVENT, onVisibilityEvent);
+        if (typeof root.addEventListener === 'function') {
+          const cleanupParent = function () {
+            try {
+              parentWin.removeEventListener(FLOATING_TRIGGER_EVENT, onVisibilityEvent);
+            } catch (_e) { /* ignore */ }
+          };
+          root.addEventListener('pagehide', cleanupParent);
+          root.addEventListener('unload', cleanupParent);
+        }
+      }
+    } catch (_e) { /* ignore cross-origin */ }
+  }
+
   function mountFloatingTrigger(opts) {
     if (typeof document === 'undefined' || !document.body) return null;
     if (_triggerEl && _triggerEl.parentNode) {
@@ -524,6 +593,7 @@
     btn.type = 'button';
     btn.setAttribute('aria-label', 'Open AI & API settings');
     btn.title = 'AI & API Settings';
+    btn.hidden = !isFloatingTriggerEnabled();
     btn.appendChild(createSettingsIcon());
     btn.addEventListener('click', function () {
       if (_drawerOpen) {
@@ -539,10 +609,14 @@
     });
     document.body.appendChild(btn);
     _triggerEl = btn;
+    ensureTriggerVisibilityListeners();
     return btn;
   }
 
   return Object.freeze({
+    FLOATING_TRIGGER_PREF_KEY,
+    isFloatingTriggerEnabled,
+    syncFloatingTriggerVisibility,
     renderPanel,
     openDrawer,
     closeDrawer,

@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'none';" />
+  <title>Testing</title>
+  <meta name="description" content="Interactive client-side testing suite covering Mathematics, AI, IT Concepts, educational psychological screeners, and cognitive memory tests with a completion percentage grading system." />
+  <meta name="app-tags" content="AI, IT, Mathematics, Psychology, Memory, Testing" />
+  <meta name="carnsi-app-slug" content="testing" />
+  <link rel="alternate" type="text/plain" href="llms.txt" title="LLM Context" />
+  <link rel="describedby" type="application/openapi+json" href="openapi.json" title="OpenAPI 3.1 Specification" />
+  <script src="../system/theme-sync.js?v=1"></script>
+  <script src="../system/auth/storage-bridge.js"></script>
+  <link rel="stylesheet" href="testing.css" />
+  <link rel="stylesheet" href="../../css/loader.css" />
+  <link rel="stylesheet" href="../system/ai/ai-ui.css?v=1" />
+</head>
+<body class="tst-body">
+  <div id="app-loader" class="app-loader" data-auto-loader="400" role="status" aria-live="polite" aria-label="Loading Testing">
+    <div class="app-loader-ring"><div class="app-loader-logo"><img src="../../assets/LogoReduced.jpg" alt="" width="84" height="84" decoding="async" /></div></div>
+    <span class="app-loader-txt">Loading…</span>
+  </div>
+
+  <div class="tst-shell">
+    <header class="tst-header">
+      <div class="tst-brand">
+        <h1>Testing</h1>
+        <p class="tst-subtitle">Practice and track assessments across <strong>Mathematics</strong>, <strong>AI</strong>, <strong>IT Concepts</strong>, <strong>Psychological Screeners</strong>, and <strong>Memory Tests</strong>.</p>
+      </div>
+
+      <div class="tst-header-right">
+        <div class="tst-grade-strip" aria-live="polite">
+          <div class="tst-grade-card">
+            <span class="tst-grade-label">Completion Grade</span>
+            <strong id="tst-completion-grade" class="tst-grade-value">—</strong>
+          </div>
+          <div class="tst-grade-card">
+            <span class="tst-grade-label">Avg Scored Grade</span>
+            <strong id="tst-avg-grade" class="tst-grade-value">—</strong>
+            <span id="tst-avg-pct" class="tst-grade-sub">No scored tests</span>
+          </div>
+        </div>
+
+        <div class="tst-overall-progress" aria-live="polite">
+          <div class="tst-progress-meta">
+            <span id="tst-progress-label">0 / 20 tests done</span>
+            <span id="tst-progress-pct">0%</span>
+          </div>
+          <div class="tst-progress-track" id="tst-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div class="tst-progress-fill" id="tst-progress-fill"></div>
+          </div>
+        </div>
+
+        <div class="tst-header-actions">
+          <button id="tst-btn-report" class="tst-btn tst-btn-primary" type="button">Grade Report</button>
+          <button id="tst-btn-backup" class="tst-btn" type="button">Import / Export</button>
+          <button id="tst-btn-reset" class="tst-btn tst-btn-subtle" type="button">Reset Progress</button>
+        </div>
+      </div>
+    </header>
+
+    <section class="tst-areas" aria-label="Test areas">
+      <div id="tst-area-cards" class="tst-area-grid"></div>
+    </section>
+
+    <section class="tst-toolbar" aria-label="Filter tests">
+      <div class="tst-filters">
+        <label class="tst-field">
+          <span class="tst-field-label">Difficulty</span>
+          <select id="tst-difficulty" class="tst-select" aria-label="Filter by difficulty">
+            <option value="all">All levels</option>
+            <option value="Beginner">Beginner</option>
+            <option value="Intermediate">Intermediate</option>
+            <option value="Advanced">Advanced</option>
+          </select>
+        </label>
+        <label class="tst-field">
+          <span class="tst-field-label">Status</span>
+          <select id="tst-status" class="tst-select" aria-label="Filter by completion status">
+            <option value="all">All statuses</option>
+            <option value="not_started">Not started</option>
+            <option value="in_progress">In progress</option>
+            <option value="completed">Completed</option>
+          </select>
+        </label>
+        <label class="tst-field tst-field-search">
+          <span class="tst-field-label">Search</span>
+          <input id="tst-search" class="tst-search" type="search" placeholder="Search tests or tags..." aria-label="Search tests" />
+        </label>
+      </div>
+      <div id="tst-toolbar-meta" class="tst-toolbar-meta"></div>
+    </section>
+
+    <main class="tst-workspace">
+      <aside class="tst-sidebar" aria-label="Available tests">
+        <div class="tst-sidebar-head">
+          <span id="tst-list-count" class="tst-list-count">0 tests</span>
+        </div>
+        <div id="tst-test-list" class="tst-test-list" role="list"></div>
+        <p id="tst-list-empty" class="tst-empty" hidden>No tests match your current filters.</p>
+      </aside>
+
+      <section id="tst-detail" class="tst-detail" aria-live="polite" aria-label="Active test"></section>
+    </main>
+
+    <div id="tst-toast" class="tst-toast" role="status" aria-live="polite" hidden></div>
+  </div>
+
+  <!-- Grade Report Modal -->
+  <div id="tst-report-modal" class="tst-modal" role="dialog" aria-modal="true" aria-labelledby="tst-report-title" hidden>
+    <div class="tst-modal-backdrop" id="tst-report-backdrop"></div>
+    <div class="tst-modal-sheet">
+      <header class="tst-modal-header">
+        <div>
+          <h2 id="tst-report-title">Grading System Report</h2>
+          <p class="tst-modal-sub">Overall completion percentage across all tests, plus per-area breakdowns and individual results.</p>
+        </div>
+        <button id="tst-report-close" class="tst-icon-close" type="button" aria-label="Close grade report">×</button>
+      </header>
+      <div class="tst-modal-body" id="tst-report-body"></div>
+    </div>
+  </div>
+
+  <!-- Import / Export Modal -->
+  <div id="tst-backup-modal" class="tst-modal" role="dialog" aria-modal="true" aria-labelledby="tst-backup-title" hidden>
+    <div class="tst-modal-backdrop" id="tst-backup-backdrop"></div>
+    <div class="tst-modal-sheet tst-modal-narrow">
+      <header class="tst-modal-header">
+        <div>
+          <h2 id="tst-backup-title">Import / Export Results</h2>
+          <p class="tst-modal-sub">Back up or restore your local test completion and grading records as JSON.</p>
+        </div>
+        <button id="tst-backup-close" class="tst-icon-close" type="button" aria-label="Close import/export dialog">×</button>
+      </header>
+      <div class="tst-modal-body">
+        <div class="tst-backup-actions">
+          <button id="tst-export-btn" class="tst-btn" type="button">Download Results JSON</button>
+        </div>
+        <label class="tst-form-field tst-backup-field">
+          <span>Paste Results JSON to Import</span>
+          <textarea id="tst-import-json" rows="6" placeholder='{"type": "carnsi-testing-results", "version": 1, "results": {...}}'></textarea>
+        </label>
+        <div class="tst-backup-file-row">
+          <label class="tst-btn tst-file-btn">
+            Load JSON File
+            <input id="tst-import-file" type="file" accept=".json,application/json" hidden />
+          </label>
+          <button id="tst-import-submit" class="tst-btn tst-btn-primary" type="button">Import JSON</button>
+        </div>
+        <p id="tst-backup-status" class="tst-backup-status" role="status" hidden></p>
+      </div>
+    </div>
+  </div>
+
+  <script src="tests-data.js"></script>
+  <script src="testing-engine.js"></script>
+  <script src="testing-app.js"></script>
+  <script src="../../js/loader.js" defer></script>
+  <script src="../app-telemetry.js" defer></script>
+  <script src="../system/ai/api-keys.js?v=1"></script>
+  <script src="../system/ai/api-keys-ui.js?v=1"></script>
+  <script src="../system/ai/ai-bridge.js?v=1"></script>
+  <script src="../system/ai/app-adapters.js?v=1"></script>
+</body>
+</html>

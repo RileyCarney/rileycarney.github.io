@@ -29,6 +29,7 @@
     'c2pa-verifier',
     'calendar',
     'dashboard-design',
+    'education',
     'general-design',
     'har-analyzer',
     'icon-design',
@@ -42,6 +43,7 @@
     'rc-travel',
     'rc-typing',
     'solitaire',
+    'testing',
     'to-do-list',
     'website-design'
   ]);

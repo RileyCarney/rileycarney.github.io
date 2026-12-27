@@ -44,6 +44,7 @@
       'c2pa-verifier',
       'calendar',
       'dashboard-design',
+      'education',
       'general-design',
       'har-analyzer',
       'icon-design',
@@ -57,6 +58,7 @@
       'rc-travel',
       'rc-typing',
       'solitaire',
+      'testing',
       'to-do-list',
       'website-design'
     ]);
@@ -781,6 +783,305 @@
                   return engineMod.execute(sql, { maxRows: params.maxRows || 200 });
                 }
                 throw makeErr('INTERNAL_ERROR', 'LocalSqlEngine is not loaded.');
+              }
+            }
+          }
+        };
+
+      case 'education':
+        return {
+          slug: s,
+          title: 'Education',
+          version: '1.0.0',
+          protected: false,
+          ephemeral: false,
+          actions: {
+            listSubjects: {
+              description: 'List the five focus subjects (IT, Programming, Mathematics, Design, Social Media) with subcategories and completion counts.',
+              readOnly: true,
+              inputSchema: { type: 'object', properties: {} },
+              handler: function () {
+                const eng = (env && env.EducationEngine) || (typeof require === 'function' ? require('../../education/education-engine.js') : null);
+                const cur = (env && env.EducationCurriculum) || (typeof require === 'function' ? require('../../education/curriculum-data.js') : null);
+                const app = env && env.EducationApp;
+                const lessons = (app && typeof app.getAllLessons === 'function')
+                  ? app.getAllLessons()
+                  : (cur && Array.isArray(cur.LESSONS) ? cur.LESSONS : []);
+                const progress = (app && typeof app.getProgress === 'function') ? app.getProgress() : {};
+                if (!eng) throw makeErr('INTERNAL_ERROR', 'EducationEngine unavailable.');
+                return { subjects: eng.getSubjectsSummary(lessons, progress) };
+              }
+            },
+            listLessons: {
+              description: 'List dual-audience task playbooks filtered by subject, subcategory, difficulty, or query.',
+              readOnly: true,
+              inputSchema: {
+                type: 'object',
+                properties: {
+                  subject: { type: 'string', enum: ['all', 'it', 'programming', 'mathematics', 'design', 'social-media'] },
+                  subcategory: { type: 'string' },
+                  difficulty: { type: 'string', enum: ['all', 'Beginner', 'Intermediate', 'Advanced'] },
+                  query: { type: 'string' }
+                }
+              },
+              handler: function (params) {
+                const eng = (env && env.EducationEngine) || (typeof require === 'function' ? require('../../education/education-engine.js') : null);
+                const cur = (env && env.EducationCurriculum) || (typeof require === 'function' ? require('../../education/curriculum-data.js') : null);
+                const app = env && env.EducationApp;
+                const lessons = (app && typeof app.getAllLessons === 'function')
+                  ? app.getAllLessons()
+                  : (cur && Array.isArray(cur.LESSONS) ? cur.LESSONS : []);
+                if (!eng) throw makeErr('INTERNAL_ERROR', 'EducationEngine unavailable.');
+                const filtered = eng.filterLessons(lessons, params || {});
+                return {
+                  total: filtered.length,
+                  lessons: filtered.map(function (l) {
+                    return {
+                      id: l.id,
+                      title: l.title,
+                      subject: l.subject,
+                      subcategory: l.subcategory,
+                      difficulty: l.difficulty,
+                      estimatedMinutes: l.estimatedMinutes,
+                      tags: l.tags || [],
+                      summary: l.summary || ''
+                    };
+                  })
+                };
+              }
+            },
+            getLesson: {
+              description: 'Retrieve the full Human Guide and AI Playbook for a task by ID, optionally focusing it in the UI.',
+              readOnly: true,
+              inputSchema: {
+                type: 'object',
+                required: ['id'],
+                properties: {
+                  id: { type: 'string', minLength: 1 },
+                  focus: { type: 'boolean' }
+                }
+              },
+              handler: function (params) {
+                const eng = (env && env.EducationEngine) || (typeof require === 'function' ? require('../../education/education-engine.js') : null);
+                const cur = (env && env.EducationCurriculum) || (typeof require === 'function' ? require('../../education/curriculum-data.js') : null);
+                const app = env && env.EducationApp;
+                const lessons = (app && typeof app.getAllLessons === 'function')
+                  ? app.getAllLessons()
+                  : (cur && Array.isArray(cur.LESSONS) ? cur.LESSONS : []);
+                if (!eng) throw makeErr('INTERNAL_ERROR', 'EducationEngine unavailable.');
+                const lesson = eng.getLessonById(lessons, params.id);
+                if (!lesson) throw makeErr('NOT_FOUND', 'Task playbook not found: ' + params.id);
+                if (params.focus && app && typeof app.focusLesson === 'function') {
+                  app.focusLesson(lesson.id);
+                }
+                return { lesson: lesson };
+              }
+            },
+            exportSkillMd: {
+              description: 'Export a task playbook as AI-ready SKILL.md, JSON, system prompt, or WebMCP snippet.',
+              readOnly: true,
+              inputSchema: {
+                type: 'object',
+                required: ['id'],
+                properties: {
+                  id: { type: 'string', minLength: 1 },
+                  format: { type: 'string', enum: ['skill_md', 'json', 'system_prompt', 'webmcp'] }
+                }
+              },
+              handler: function (params) {
+                const eng = (env && env.EducationEngine) || (typeof require === 'function' ? require('../../education/education-engine.js') : null);
+                const cur = (env && env.EducationCurriculum) || (typeof require === 'function' ? require('../../education/curriculum-data.js') : null);
+                const app = env && env.EducationApp;
+                const lessons = (app && typeof app.getAllLessons === 'function')
+                  ? app.getAllLessons()
+                  : (cur && Array.isArray(cur.LESSONS) ? cur.LESSONS : []);
+                if (!eng) throw makeErr('INTERNAL_ERROR', 'EducationEngine unavailable.');
+                const lesson = eng.getLessonById(lessons, params.id);
+                if (!lesson) throw makeErr('NOT_FOUND', 'Task playbook not found: ' + params.id);
+                const format = params.format || 'skill_md';
+                let content = '';
+                if (format === 'json') content = eng.toAiPlaybookJson(lesson);
+                else if (format === 'system_prompt') content = eng.toSystemPrompt(lesson);
+                else if (format === 'webmcp') content = eng.toWebMcpSnippet(lesson);
+                else content = eng.toSkillMarkdown(lesson);
+                return { id: lesson.id, title: lesson.title, format: format, content: content };
+              }
+            },
+            verifyPractice: {
+              description: 'Deterministically verify a practice answer for a specific task playbook.',
+              readOnly: true,
+              inputSchema: {
+                type: 'object',
+                required: ['id', 'answer'],
+                properties: {
+                  id: { type: 'string', minLength: 1 },
+                  answer: { type: 'string' }
+                }
+              },
+              handler: function (params) {
+                const eng = (env && env.EducationEngine) || (typeof require === 'function' ? require('../../education/education-engine.js') : null);
+                const cur = (env && env.EducationCurriculum) || (typeof require === 'function' ? require('../../education/curriculum-data.js') : null);
+                const app = env && env.EducationApp;
+                const lessons = (app && typeof app.getAllLessons === 'function')
+                  ? app.getAllLessons()
+                  : (cur && Array.isArray(cur.LESSONS) ? cur.LESSONS : []);
+                if (!eng) throw makeErr('INTERNAL_ERROR', 'EducationEngine unavailable.');
+                const lesson = eng.getLessonById(lessons, params.id);
+                if (!lesson) throw makeErr('NOT_FOUND', 'Task playbook not found: ' + params.id);
+                return eng.verifyPractice(lesson, params.answer);
+              }
+            },
+            getProgress: {
+              description: 'Return overall and per-subject completion statistics.',
+              readOnly: true,
+              inputSchema: { type: 'object', properties: {} },
+              handler: function () {
+                const eng = (env && env.EducationEngine) || (typeof require === 'function' ? require('../../education/education-engine.js') : null);
+                const cur = (env && env.EducationCurriculum) || (typeof require === 'function' ? require('../../education/curriculum-data.js') : null);
+                const app = env && env.EducationApp;
+                const lessons = (app && typeof app.getAllLessons === 'function')
+                  ? app.getAllLessons()
+                  : (cur && Array.isArray(cur.LESSONS) ? cur.LESSONS : []);
+                const progress = (app && typeof app.getProgress === 'function') ? app.getProgress() : {};
+                if (!eng) throw makeErr('INTERNAL_ERROR', 'EducationEngine unavailable.');
+                return eng.getOverallStats(lessons, progress);
+              }
+            }
+          }
+        };
+
+      case 'testing':
+        return {
+          slug: s,
+          title: 'Testing',
+          version: '1.0.0',
+          protected: false,
+          ephemeral: false,
+          actions: {
+            listAreas: {
+              description: 'List all five testing areas (Mathematics, AI, IT Concepts, Psychological Screeners, Memory Tests) with completion counts and grades.',
+              readOnly: true,
+              inputSchema: { type: 'object', properties: {} },
+              handler: function () {
+                const eng = (env && env.TestingEngine) || (typeof require === 'function' ? require('../../testing/testing-engine.js') : null);
+                const cat = (env && env.TestingCatalog) || (typeof require === 'function' ? require('../../testing/tests-data.js') : null);
+                const app = env && env.TestingApp;
+                const tests = (app && typeof app.getAllTests === 'function')
+                  ? app.getAllTests()
+                  : (cat && Array.isArray(cat.TESTS) ? cat.TESTS : []);
+                const results = (app && typeof app.getResults === 'function') ? app.getResults() : {};
+                if (!eng) throw makeErr('INTERNAL_ERROR', 'TestingEngine unavailable.');
+                return { areas: eng.getGradingSummary(tests, results).areas };
+              }
+            },
+            listTests: {
+              description: 'List built-in tests filtered by area, difficulty, status, or search query.',
+              readOnly: true,
+              inputSchema: {
+                type: 'object',
+                properties: {
+                  area: { type: 'string', enum: ['all', 'mathematics', 'ai', 'it', 'psychology', 'memory'] },
+                  difficulty: { type: 'string', enum: ['all', 'Beginner', 'Intermediate', 'Advanced'] },
+                  status: { type: 'string', enum: ['all', 'not_started', 'in_progress', 'completed'] },
+                  query: { type: 'string' }
+                }
+              },
+              handler: function (params) {
+                const eng = (env && env.TestingEngine) || (typeof require === 'function' ? require('../../testing/testing-engine.js') : null);
+                const cat = (env && env.TestingCatalog) || (typeof require === 'function' ? require('../../testing/tests-data.js') : null);
+                const app = env && env.TestingApp;
+                const tests = (app && typeof app.getAllTests === 'function')
+                  ? app.getAllTests()
+                  : (cat && Array.isArray(cat.TESTS) ? cat.TESTS : []);
+                const results = (app && typeof app.getResults === 'function') ? app.getResults() : {};
+                if (!eng) throw makeErr('INTERNAL_ERROR', 'TestingEngine unavailable.');
+                const filtered = eng.filterTests(tests, params || {}, results);
+                return {
+                  total: filtered.length,
+                  tests: filtered.map(function (t) {
+                    return {
+                      id: t.id,
+                      area: t.area,
+                      kind: t.kind,
+                      title: t.title,
+                      difficulty: t.difficulty,
+                      estimatedMinutes: t.estimatedMinutes,
+                      status: eng.getTestStatus(t.id, results),
+                      summary: t.summary || ''
+                    };
+                  })
+                };
+              }
+            },
+            getTest: {
+              description: 'Retrieve full test definition by ID, optionally focusing it in the UI.',
+              readOnly: true,
+              inputSchema: {
+                type: 'object',
+                required: ['id'],
+                properties: {
+                  id: { type: 'string', minLength: 1 },
+                  focus: { type: 'boolean' }
+                }
+              },
+              handler: function (params) {
+                const eng = (env && env.TestingEngine) || (typeof require === 'function' ? require('../../testing/testing-engine.js') : null);
+                const cat = (env && env.TestingCatalog) || (typeof require === 'function' ? require('../../testing/tests-data.js') : null);
+                const app = env && env.TestingApp;
+                const tests = (app && typeof app.getAllTests === 'function')
+                  ? app.getAllTests()
+                  : (cat && Array.isArray(cat.TESTS) ? cat.TESTS : []);
+                if (!eng) throw makeErr('INTERNAL_ERROR', 'TestingEngine unavailable.');
+                const test = eng.getTestById(tests, params.id);
+                if (!test) throw makeErr('NOT_FOUND', 'Test not found: ' + params.id);
+                if (params.focus && app && typeof app.focusTest === 'function') {
+                  app.focusTest(test.id);
+                }
+                return { test: test };
+              }
+            },
+            gradeTest: {
+              description: 'Deterministically grade answers/responses/metrics for a knowledge, psychology, or memory test without mutating stored progress.',
+              readOnly: true,
+              inputSchema: {
+                type: 'object',
+                required: ['id'],
+                properties: {
+                  id: { type: 'string', minLength: 1 },
+                  answers: { type: 'object' },
+                  metrics: { type: 'object' }
+                }
+              },
+              handler: function (params) {
+                const eng = (env && env.TestingEngine) || (typeof require === 'function' ? require('../../testing/testing-engine.js') : null);
+                const cat = (env && env.TestingCatalog) || (typeof require === 'function' ? require('../../testing/tests-data.js') : null);
+                const app = env && env.TestingApp;
+                const tests = (app && typeof app.getAllTests === 'function')
+                  ? app.getAllTests()
+                  : (cat && Array.isArray(cat.TESTS) ? cat.TESTS : []);
+                if (!eng) throw makeErr('INTERNAL_ERROR', 'TestingEngine unavailable.');
+                const test = eng.getTestById(tests, params.id);
+                if (!test) throw makeErr('NOT_FOUND', 'Test not found: ' + params.id);
+                if (test.kind === 'knowledge') return eng.gradeKnowledgeTest(test, params.answers || {});
+                if (test.kind === 'psychology') return eng.scorePsychologyTest(test, params.answers || {});
+                if (test.kind === 'memory') return eng.scoreMemoryResult(test, params.metrics || params.answers || {});
+                throw makeErr('INTERNAL_ERROR', 'Unsupported test kind: ' + test.kind);
+              }
+            },
+            getGradeSummary: {
+              description: 'Return overall completion percentage across all tests, completion letter grade, average scored grade, and per-area summaries.',
+              readOnly: true,
+              inputSchema: { type: 'object', properties: {} },
+              handler: function () {
+                const eng = (env && env.TestingEngine) || (typeof require === 'function' ? require('../../testing/testing-engine.js') : null);
+                const cat = (env && env.TestingCatalog) || (typeof require === 'function' ? require('../../testing/tests-data.js') : null);
+                const app = env && env.TestingApp;
+                const tests = (app && typeof app.getAllTests === 'function')
+                  ? app.getAllTests()
+                  : (cat && Array.isArray(cat.TESTS) ? cat.TESTS : []);
+                const results = (app && typeof app.getResults === 'function') ? app.getResults() : {};
+                if (!eng) throw makeErr('INTERNAL_ERROR', 'TestingEngine unavailable.');
+                return eng.getGradingSummary(tests, results);
               }
             }
           }

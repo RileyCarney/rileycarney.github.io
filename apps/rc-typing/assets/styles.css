@@ -891,8 +891,17 @@ input[type="checkbox"] {
   color: var(--text-muted);
 }
 
+.passage-meta-bottom {
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom: 0;
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+  border-top: 1.5px dashed var(--border-soft);
+}
+
 .typing-viewport {
-  font-family: var(--font-mono);
+  font-family: 'Times New Roman', Times, serif;
   font-size: 1.2rem;
   line-height: 1.75;
   white-space: pre-wrap;
