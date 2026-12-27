@@ -60,6 +60,7 @@
     'implementationplan.md': true,
     'site-manifest.json': true,
     'sw.js': true,
+    'apps/system/browser/linux.iso': true,
   };
 
   function getMimeType(filePath) {
@@ -81,6 +82,14 @@
     }
 
     if (EXCLUDED_EXACT[normalized]) return false;
+
+    if (
+      /\.test\.js$/i.test(normalized) ||
+      /\.pyc$/i.test(normalized) ||
+      /(?:^|\/)(?:test|tests|__pycache__)\//.test(normalized)
+    ) {
+      return false;
+    }
 
     var segments = normalized.split('/');
     for (var j = 0; j < segments.length; j++) {
@@ -332,6 +341,32 @@
     });
   }
 
+  var cachedActiveVersion = undefined;
+
+  function getActiveVersionFast() {
+    if (cachedActiveVersion !== undefined) {
+      return Promise.resolve(cachedActiveVersion);
+    }
+    return Promise.all([
+      idbGet('activeVersionId'),
+      idbGet('versions'),
+    ]).then(function (results) {
+      var activeId = results[0] || null;
+      var versions = Array.isArray(results[1]) ? results[1] : [];
+      var found = null;
+      if (activeId) {
+        for (var i = 0; i < versions.length; i++) {
+          if (versions[i] && versions[i].id === activeId) {
+            found = versions[i];
+            break;
+          }
+        }
+      }
+      cachedActiveVersion = found;
+      return found;
+    });
+  }
+
   function getActiveVersion(state) {
     if (!state || !state.activeVersionId) return null;
     for (var i = 0; i < state.versions.length; i++) {
@@ -514,6 +549,7 @@
     ]).then(function () {
       state.versions = nextVersions;
       state.activeVersionId = nextActiveId;
+      cachedActiveVersion = undefined;
       return versionRecord;
     });
   }
@@ -597,6 +633,7 @@
     var totalFiles = files.length;
     var completedFiles = 0;
     var failedFiles = 0;
+    var criticalFailed = 0;
     var bytesDownloaded = 0;
     var totalBytes = 0;
     for (var i = 0; i < files.length; i++) {
@@ -671,6 +708,9 @@
               .catch(function (err) {
                 if (err && err.name === 'AbortError') throw err;
                 failedFiles++;
+                if (/\.(?:html?|js|mjs|css)$/i.test(repoPath)) {
+                  criticalFailed++;
+                }
                 completedFiles++;
                 activeDownload.failedFiles = failedFiles;
                 activeDownload.completedFiles = completedFiles;
@@ -682,7 +722,12 @@
       })
       .then(function () {
         var succeededFiles = completedFiles - failedFiles;
-        if (succeededFiles <= 0 || (requiresIndexHtml && !indexHtmlCached)) {
+        if (
+          succeededFiles <= 0 ||
+          (requiresIndexHtml && !indexHtmlCached) ||
+          criticalFailed > 0 ||
+          (source === 'git' && failedFiles > 0)
+        ) {
           throw new Error('Download failed: could not cache required site files.');
         }
         return getStoredState().then(function (state) {
@@ -788,23 +833,9 @@
 
   function checkForUpdates() {
     return getStoredState().then(function (state) {
-      return githubFetchJson('/commits/' + encodeURIComponent(DEFAULT_BRANCH), state)
-        .then(function (ghRes) {
-          if (ghRes.ok && ghRes.data) {
-            var info = formatCommitSummary(ghRes.data);
-            if (info) {
-              return {
-                commit: info.commit,
-                shortCommit: info.shortCommit,
-                label: info.subject,
-                branch: DEFAULT_BRANCH,
-                date: info.date,
-                checkedAt: Date.now(),
-                source: 'github',
-              };
-            }
-          }
-          return fetchLocalManifest().then(function (manifest) {
+      return fetchLocalManifest()
+        .then(function (manifest) {
+          if (manifest && manifest.commit) {
             return {
               commit: manifest.commit,
               shortCommit: manifest.shortCommit || shortSha(manifest.commit),
@@ -814,9 +845,28 @@
               checkedAt: Date.now(),
               source: 'manifest',
             };
-          }).catch(function () {
-            return state.latestKnown || null;
-          });
+          }
+          throw new Error('Manifest missing commit');
+        })
+        .catch(function () {
+          return githubFetchJson('/commits/' + encodeURIComponent(DEFAULT_BRANCH), state)
+            .then(function (ghRes) {
+              if (ghRes.ok && ghRes.data) {
+                var info = formatCommitSummary(ghRes.data);
+                if (info) {
+                  return {
+                    commit: info.commit,
+                    shortCommit: info.shortCommit,
+                    label: info.subject,
+                    branch: DEFAULT_BRANCH,
+                    date: info.date,
+                    checkedAt: Date.now(),
+                    source: 'github',
+                  };
+                }
+              }
+              return state.latestKnown || null;
+            });
         })
         .then(function (latestKnown) {
           if (latestKnown) {
@@ -842,25 +892,39 @@
     return getStoredState().then(function (state) {
       return githubFetchJson('/branches?per_page=100', state).then(function (ghRes) {
         if (ghRes.ok && Array.isArray(ghRes.data)) {
-          var branches = ghRes.data
-            .filter(function (b) {
-              return b && isSelectableBranch(b.name);
-            })
-            .map(function (b) {
-              var sha = b && b.commit && b.commit.sha ? b.commit.sha : '';
-              var isDefault = b.name === DEFAULT_BRANCH || b.name === 'latest';
-              var id = getBranchId(b.name);
-              return {
-                id: id,
-                name: id,
-                gitBranch: b.name,
-                isDefault: isDefault,
-                commit: sha,
-                shortCommit: shortSha(sha),
-                subject: '',
-                date: '',
-              };
-            });
+          var seenById = Object.create(null);
+          var branches = [];
+          for (var bi = 0; bi < ghRes.data.length; bi++) {
+            var b = ghRes.data[bi];
+            if (!b || !isSelectableBranch(b.name)) continue;
+            var sha = b && b.commit && b.commit.sha ? b.commit.sha : '';
+            var isDefault = b.name === DEFAULT_BRANCH || b.name === 'latest';
+            var id = getBranchId(b.name);
+            if (!id) continue;
+            if (seenById[id]) {
+              if (b.name === DEFAULT_BRANCH) {
+                seenById[id].gitBranch = b.name;
+                seenById[id].isDefault = true;
+                if (sha) {
+                  seenById[id].commit = sha;
+                  seenById[id].shortCommit = shortSha(sha);
+                }
+              }
+              continue;
+            }
+            var branchObj = {
+              id: id,
+              name: id,
+              gitBranch: b.name,
+              isDefault: isDefault,
+              commit: sha,
+              shortCommit: shortSha(sha),
+              subject: '',
+              date: '',
+            };
+            seenById[id] = branchObj;
+            branches.push(branchObj);
+          }
           branches = sortSelectableBranches(branches);
           // Enrich branch summaries from local manifest if available
           return fetchLocalManifest()
@@ -1056,6 +1120,7 @@
         throw new Error('Version not found in cache: ' + versionId);
       }
       state.activeVersionId = versionId;
+      cachedActiveVersion = found;
       return idbSet('activeVersionId', versionId).then(function () {
         var pub = buildPublicState(state);
         broadcast({
@@ -1087,6 +1152,7 @@
       }
       return caches.delete(target.cacheName).then(function () {
         state.versions = remaining;
+        cachedActiveVersion = undefined;
         return idbSet('versions', remaining);
       }).then(function () {
         var pub = buildPublicState(state);
@@ -1177,8 +1243,7 @@
   }
 
   function handleVersionedFetch(request, url) {
-    return getStoredState().then(function (state) {
-      var activeVersion = getActiveVersion(state);
+    return getActiveVersionFast().then(function (activeVersion) {
       if (!activeVersion) {
         return fetch(request);
       }

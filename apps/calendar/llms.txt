@@ -17,7 +17,6 @@ A standalone, zero-backend calendar app backed by encrypted `RCSecureStore` (`rc
 
 - `index.html` — Calendar application UI.
 - `calendar.css` — Visual styling and theme tokens.
-- `calendar-theme.js` — Theme synchronization.
 - `calendar-data.js` — Event storage layer (`CarnsiCalendar`).
 - `calendar-day.js` — Day breakdown UI and `RiApp` capability registration.
 

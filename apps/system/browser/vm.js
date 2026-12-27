@@ -9,7 +9,6 @@ if (CLI_MODE) {
 const V86_WASM_URL = "https://cdn.jsdelivr.net/npm/v86@0.5.494/build/v86.wasm";
 const V86_SEABIOS_URL = "https://cdn.jsdelivr.net/gh/copy/v86@cc37f35c43bf14865d74ad76879ecf9410f69eb1/bios/seabios.bin";
 const V86_VGABIOS_URL = "https://cdn.jsdelivr.net/gh/copy/v86@cc37f35c43bf14865d74ad76879ecf9410f69eb1/bios/vgabios.bin";
-const MAX_FLOPPY_BYTES = Math.floor(2.88 * 1024 * 1024);
 
 const PROFILES = {
 	"v86-linux": {
@@ -34,8 +33,6 @@ const bootBtn = document.getElementById("boot-btn");
 const overlayBootBtn = document.getElementById("overlay-boot-btn");
 const bootOverlay = document.getElementById("boot-overlay");
 const overlayStatus = document.getElementById("overlay-status");
-const customFilePicker = document.getElementById("custom-file-picker");
-const customImageInput = document.getElementById("custom-image-input");
 const vmDot = document.getElementById("vm-dot");
 const vmStateText = document.getElementById("vm-state-text");
 const cliBootStatus = document.getElementById("cli-boot-status");
@@ -231,15 +228,11 @@ function updateUiForProfile() {
 
 	engineBadge.textContent = "v86 0.5.494";
 	v86Controls.classList.remove("hidden");
-	customFilePicker.classList.toggle("hidden", !profile.custom);
 
 	bootBtn.disabled = booting;
 	overlayBootBtn.disabled = booting;
 
-	if (profile.custom) {
-		const f = customImageInput.files && customImageInput.files[0];
-		overlayStatus.textContent = f ? `Selected: ${f.name}` : "Choose an .iso or .img file, then click Boot VM.";
-	} else if (!v86Emulator && !booting) {
+	if (!v86Emulator && !booting) {
 		overlayStatus.textContent = "Ready to boot locally (works on file:// and HTTP).";
 	}
 
@@ -297,32 +290,13 @@ async function bootV86(profile) {
 		bios: { url: V86_SEABIOS_URL },
 		vga_bios: { url: V86_VGABIOS_URL },
 		disable_speaker: window.location.protocol === "file:",
-		disable_mouse: CLI_MODE || !profile.custom,
+		disable_mouse: CLI_MODE,
 		network_relay_url: "fetch",
 		autostart: true,
 	};
 
-	if (profile.custom) {
-		const file = customImageInput.files && customImageInput.files[0];
-		if (!file) {
-			bootOverlay.classList.remove("hidden");
-			overlayStatus.textContent = "Please choose an .iso or .img file first.";
-			throw new Error("No custom disk image selected.");
-		}
-		setVmState("Reading file...", "warn");
-		overlayStatus.textContent = `Reading ${file.name}...`;
-		const buffer = await file.arrayBuffer();
-		if (file.name.toLowerCase().endsWith(".iso")) {
-			config.cdrom = { buffer };
-		} else if (buffer.byteLength <= MAX_FLOPPY_BYTES) {
-			config.fda = { buffer };
-		} else {
-			config.hda = { buffer };
-		}
-	} else if (profile.cdrom) {
+	if (profile.cdrom) {
 		config.cdrom = { url: profile.cdrom.url };
-	} else if (profile.fda) {
-		config.fda = { url: profile.fda.url };
 	}
 
 	showV86Pane();
@@ -475,10 +449,6 @@ profileSelect.addEventListener("change", () => {
 		return;
 	}
 	bootOverlay.classList.remove("hidden");
-	updateUiForProfile();
-});
-
-customImageInput.addEventListener("change", () => {
 	updateUiForProfile();
 });
 

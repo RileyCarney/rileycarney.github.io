@@ -183,14 +183,12 @@
     addTimer(function () {
       if (finished) return;
       appendLine('APPS.EXE       : ', 'Initializing desktop environment...', '[READY]');
-      addTimer(function () {
-        if (finished) return;
-        if (statusEl) {
-          var cursor = statusEl.querySelector('.bios-cursor');
-          statusEl.textContent = 'PRESS ANY KEY TO CONTINUE';
-          if (cursor) statusEl.appendChild(cursor);
-        }
-      }, 180);
+      if (statusEl) {
+        var cursor = statusEl.querySelector('.bios-cursor');
+        statusEl.textContent = 'BOOTING DESKTOP... (CLICK OR PRESS ANY KEY TO SKIP)';
+        if (cursor) statusEl.appendChild(cursor);
+      }
+      addTimer(finishBoot, 500);
     }, 860);
   }
 

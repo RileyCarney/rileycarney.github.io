@@ -471,7 +471,7 @@
           'div',
           'am-security-note',
           'Security notice: JavaScript inside this package will run inside a sandboxed iframe ' +
-          '(allow-scripts allow-forms allow-modals allow-popups, no allow-same-origin, no outbound network access).'
+          '(allow-scripts allow-forms allow-modals, no allow-same-origin, no allow-popups, no outbound network access).'
         );
         reportContainer.appendChild(warn);
       }

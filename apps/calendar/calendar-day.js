@@ -134,6 +134,8 @@
   function render() {
     var todayKey = key(cur);
     title.textContent = cur.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+    var jumpEl = document.getElementById('day-jump');
+    if (jumpEl && jumpEl.value !== todayKey) jumpEl.value = todayKey;
     var events = CC.byDate()[todayKey] || [];
     sub.textContent = (events.length ? events.length + ' item' + (events.length === 1 ? '' : 's') + ' · ' : '') + '00:00–23:59 (click any 30-min slot to add an event)';
 
@@ -523,6 +525,17 @@
 
   document.getElementById('day-prev').addEventListener('click', function () { cur.setDate(cur.getDate() - 1); render(); });
   document.getElementById('day-next').addEventListener('click', function () { cur.setDate(cur.getDate() + 1); render(); });
+  var dayTodayBtn = document.getElementById('day-today');
+  if (dayTodayBtn) {
+    dayTodayBtn.addEventListener('click', function () { cur = new Date(); cur.setHours(0, 0, 0, 0); render(); });
+  }
+  var dayJumpInput = document.getElementById('day-jump');
+  if (dayJumpInput) {
+    dayJumpInput.addEventListener('change', function () {
+      var parsed = parseValidDate(dayJumpInput.value);
+      if (parsed) { cur = parsed; render(); }
+    });
+  }
   window.addEventListener('message', function (ev) {
     if (ev.source !== window.parent) return;
     if (window.location.protocol !== 'file:' && window.location.origin && window.location.origin !== 'null' && ev.origin !== window.location.origin) return;

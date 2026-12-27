@@ -429,6 +429,37 @@ body.js-animating .landing-nav:not(.is-visible) {
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: 0.75rem;
+}
+
+.btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: clamp(0.5rem, 1.5vh, 0.78rem) clamp(1.1rem, 2.5vw, 1.45rem);
+  padding-block: clamp(0.5rem, 1.5dvh, 0.78rem);
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: rgba(5, 6, 8, 0.62);
+  backdrop-filter: blur(8px);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  font-size: 0.9rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  text-decoration: none;
+  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+.btn-secondary:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.72);
+  transform: translateY(-1px);
+}
+
+.btn-secondary:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 3px;
 }
 
 .btn-primary {

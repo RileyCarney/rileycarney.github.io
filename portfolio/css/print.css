@@ -42,7 +42,9 @@
   .footer-links,
   .footer-copyright,
   .site-footer,
-  .metrics-strip {
+  .metrics-strip,
+  .sc-root,
+  .sc-backdrop {
     display: none !important;
   }
 

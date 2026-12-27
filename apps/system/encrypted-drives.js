@@ -302,7 +302,8 @@
       dk: dk,
       sentinel: SENTINEL_PREFIX + id,
       returnPwBind: true,
-      version: 4
+      version: 4,
+      kdfOptions: { workerUrl: 'system/crypto/kdf-worker.js' }
     };
     if (options.argon2) {
       vaultParams.argon2 = options.argon2;
@@ -354,7 +355,8 @@
     const unwrapped = await RCVaultCore.verifyAndUnwrapVaultAsync({
       vault: record.vault,
       password: pw,
-      sentinel: SENTINEL_PREFIX + id
+      sentinel: SENTINEL_PREFIX + id,
+      kdfOptions: { workerUrl: 'system/crypto/kdf-worker.js' }
     });
 
     lockDrive(id);
