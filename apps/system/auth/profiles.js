@@ -712,11 +712,10 @@
         throw new Error('Profile file contains an invalid userId format.');
       }
       const targetUserId = rawUserId ? rawUserId.toLowerCase() : computeUserId(srcProfile.username_lc);
-      if (mode === 'rename') {
-        for (const k of Object.keys(reg.profiles)) {
-          if (k !== validTarget.username_lc && reg.profiles[k].userId === targetUserId) {
-            throw new Error('Cannot import under a new name while the original profile with the same key ID exists. Choose Replace instead.');
-          }
+      for (const k of Object.keys(reg.profiles)) {
+        if (mode === 'replace' && k === validTarget.username_lc) continue;
+        if (reg.profiles[k].userId === targetUserId) {
+          throw new Error('Cannot import under a new name while another profile with the same key ID exists. Choose Replace on that profile instead.');
         }
       }
 

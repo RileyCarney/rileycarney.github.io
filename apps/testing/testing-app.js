@@ -91,7 +91,9 @@
   }
 
   function persistResults() {
-    Engine.saveResults(state.results);
+    if (!Engine.saveResults(state.results)) {
+      showToast('Warning: could not save results to local storage.');
+    }
   }
 
   function ensureKnowledgeAttempt(test, forceNew) {
@@ -349,7 +351,9 @@
     const answers = submitted && existing.answers ? existing.answers : getWorkingDraft(test);
     const detailMap = {};
     if (submitted && Array.isArray(existing.details)) {
-      existing.details.forEach(function (d) { detailMap[d.id] = d; });
+      existing.details.forEach(function (d) {
+        if (d && typeof d.id === 'string') detailMap[d.id] = d;
+      });
     }
 
     if (submitted) {
@@ -1486,8 +1490,22 @@
       importFile.addEventListener('change', function () {
         const file = importFile.files && importFile.files[0];
         if (!file) return;
+        if (file.size > 2 * 1024 * 1024) {
+          if (backupStatus) {
+            backupStatus.textContent = 'Import file exceeds 2 MB limit.';
+            backupStatus.hidden = false;
+          }
+          importFile.value = '';
+          return;
+        }
         const reader = new FileReader();
         reader.onload = function () { importText.value = String(reader.result || ''); };
+        reader.onerror = function () {
+          if (backupStatus) {
+            backupStatus.textContent = 'Failed to read selected file.';
+            backupStatus.hidden = false;
+          }
+        };
         reader.readAsText(file);
       });
     }

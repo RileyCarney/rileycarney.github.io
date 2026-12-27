@@ -54,7 +54,17 @@
   function resetConfig() {
     lockAll();
     _storageOverride = null;
+    resetDbConnection();
+  }
+
+  function resetDbConnection() {
+    const pending = _dbPromise;
     _dbPromise = null;
+    if (pending && typeof pending.then === 'function') {
+      pending.then(function (db) {
+        try { if (db && typeof db.close === 'function') db.close(); } catch (_e) { /* ignore */ }
+      }).catch(function () { /* ignore */ });
+    }
   }
 
   function bindLifecycle() {
@@ -63,10 +73,9 @@
     window.addEventListener('pagehide', function () {
       lockAll();
     });
-    window.addEventListener('carnsi:auth-changed', function (ev) {
-      if (!ev || !ev.detail || !ev.detail.authenticated) {
-        lockAll();
-      }
+    window.addEventListener('carnsi:auth-changed', function () {
+      lockAll();
+      resetDbConnection();
     });
   }
 

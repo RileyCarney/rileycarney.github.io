@@ -231,7 +231,7 @@
     const options = opts || {};
     const sep = options.separator || '.';
     const maxDepth = options.maxDepth != null ? options.maxDepth : 6;
-    const out = {};
+    const out = Object.create(null);
 
     function walk(value, prefix, depth) {
       if (value === null || value === undefined) {

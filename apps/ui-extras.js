@@ -306,7 +306,7 @@
       var detail = { date: key, handled: false };
       window.dispatchEvent(new CustomEvent('carnsi:open-calendar', { detail: detail }));
       if (!detail.handled) {
-        window.open('calendar/index.html?date=' + encodeURIComponent(key), '_blank');
+        window.open('calendar/index.html?date=' + encodeURIComponent(key), '_blank', 'noopener,noreferrer');
       }
       setOpen(false);
     }

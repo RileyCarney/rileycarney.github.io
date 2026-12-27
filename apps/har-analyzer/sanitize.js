@@ -33,8 +33,6 @@
   var SENSITIVE_HEADER_PATTERNS = [
     /^authorization$/i,
     /^proxy-authorization$/i,
-    /^cookie$/i,
-    /^set-cookie$/i,
     /^x-api-key$/i,
     /^api-key$/i,
     /^apikey$/i,
@@ -731,9 +729,18 @@
           var val = h.value != null ? String(h.value) : '';
           if (!val || isAlreadyRedacted(val)) continue;
 
+          if (/^(?:set-)?cookie$/i.test(h.name)) {
+            if (options.redactCookies) {
+              var tokCookieH = makeToken(options, 'cookie');
+              record('cookies', entryNum, urlNoQuery, prefix + '.header.' + h.name, val, tokCookieH, 1);
+              h.value = tokCookieH;
+              entryChanged = true;
+            }
+            continue;
+          }
+
           if (options.redactAuthHeaders && isSensitiveHeader(h.name)) {
-            var hType = /cookie/i.test(h.name) ? 'cookie' : 'header';
-            var tokH = makeToken(options, hType);
+            var tokH = makeToken(options, 'header');
             record('headers', entryNum, urlNoQuery, prefix + '.header.' + h.name, val, tokH, 1);
             h.value = tokH;
             entryChanged = true;

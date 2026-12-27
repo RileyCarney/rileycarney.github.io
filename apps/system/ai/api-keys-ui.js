@@ -103,8 +103,11 @@
       return;
     }
     try {
-      if (root && root.RCLoginUI && typeof root.RCLoginUI.open === 'function') {
-        root.RCLoginUI.open();
+      const loginUi = (root && root.RCLoginUI) ||
+        (root && root.parent && root.parent !== root && root.parent.RCLoginUI) ||
+        null;
+      if (loginUi && typeof loginUi.requireAuthModal === 'function') {
+        loginUi.requireAuthModal({ appTitle: 'API Keys' });
         return;
       }
     } catch (_e) { /* ignore */ }

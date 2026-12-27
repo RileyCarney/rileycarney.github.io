@@ -59,11 +59,12 @@
   }
 
   function sanitizeZipPath(rawPath) {
-    return String(rawPath || 'file.txt')
+    var parts = String(rawPath || 'file.txt')
+      .replace(/\0/g, '')
       .replace(/\\/g, '/')
-      .replace(/^\/+/, '')
-      .replace(/\.\.\//g, '')
-      .replace(/^\.\//, '') || 'file.txt';
+      .split('/')
+      .filter(function (seg) { return seg && seg !== '.' && seg !== '..'; });
+    return parts.join('/') || 'file.txt';
   }
 
   function buildZip(files) {

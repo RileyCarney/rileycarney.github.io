@@ -404,6 +404,15 @@
     };
   }
 
+  function notifyPaintSaved() {
+    try {
+      if (window.parent && window.parent !== window) {
+        const targetOrigin = (!window.location.origin || window.location.origin === 'null') ? '*' : window.location.origin;
+        window.parent.postMessage({ type: 'carnsi:achievement-event', app: 'paint', event: 'paint-saved' }, targetOrigin);
+      }
+    } catch (_err) { /* ignore */ }
+  }
+
   function triggerDownloadBlob(blob, filename) {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -415,12 +424,7 @@
     window.setTimeout(function () {
       URL.revokeObjectURL(url);
     }, 1000);
-    try {
-      if (window.parent && window.parent !== window) {
-        const targetOrigin = (!window.location.origin || window.location.origin === 'null') ? '*' : window.location.origin;
-        window.parent.postMessage({ type: 'carnsi:achievement-event', app: 'paint', event: 'paint-saved' }, targetOrigin);
-      }
-    } catch (_err) { /* ignore */ }
+    notifyPaintSaved();
   }
 
   async function saveBlobWithPicker(blob, filename, mimeType, extDesc) {
@@ -436,6 +440,7 @@
         const writable = await handle.createWritable();
         await writable.write(blob);
         await writable.close();
+        notifyPaintSaved();
         return true;
       } catch (err) {
         if (err && err.name === 'AbortError') return false;

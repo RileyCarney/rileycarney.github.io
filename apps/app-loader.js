@@ -601,30 +601,49 @@
         return a.path.toLowerCase().localeCompare(b.path.toLowerCase());
       })[0];
     const shimBasePath = indexHtmlFile ? indexHtmlFile.path : 'index.html';
-    const shimCode = buildRuntimeShim(urlMap, shimBasePath, sessionToken);
-    const shimBlobUrl = makeTextResourceUrl(shimCode, 'text/javascript; charset=utf-8');
 
-    // 5. HTML files (non-entry first so links resolve, then entry file)
+    // 5. HTML files (non-entry first so links and runtime shim MAP resolve sibling HTML pages, then entry file)
     htmlFiles.sort(function (a, b) {
       const aIdx = a.path === shimBasePath ? 1 : 0;
       const bIdx = b.path === shimBasePath ? 1 : 0;
       return aIdx - bIdx;
     });
 
+    const htmlTexts = [];
+    for (let i = 0; i < htmlFiles.length; i++) {
+      htmlTexts.push(await readBlobText(htmlFiles[i].blob));
+    }
+
     let entryUrl = '';
     let entryHtml = '';
     for (let i = 0; i < htmlFiles.length; i++) {
       const f = htmlFiles[i];
-      const htmlText = await readBlobText(f.blob);
-      const fileShimUrl = f.path === shimBasePath
-        ? shimBlobUrl
-        : makeTextResourceUrl(buildRuntimeShim(urlMap, f.path, sessionToken), 'text/javascript; charset=utf-8');
+      const htmlText = htmlTexts[i];
+      const fileShimUrl = makeTextResourceUrl(buildRuntimeShim(urlMap, f.path, sessionToken), 'text/javascript; charset=utf-8');
       const rewritten = rewriteHtmlDocument(htmlText, f.path, urlMap, fileShimUrl, DEFAULT_SANDBOX_CSP, makeTextResourceUrl);
       const blobUrl = trackBlob(new Blob([rewritten], { type: 'text/html; charset=utf-8' }));
       urlMap[f.path] = blobUrl;
       if (f.path === shimBasePath) {
         entryUrl = blobUrl;
         entryHtml = rewritten;
+      }
+    }
+
+    // Re-generate sibling HTML shims when multiple HTML pages exist so every page's MAP knows all HTML siblings.
+    if (htmlFiles.length > 1) {
+      for (let i = 0; i < htmlFiles.length; i++) {
+        const f = htmlFiles[i];
+        if (f.path === shimBasePath) continue;
+        const fullShimUrl = makeTextResourceUrl(buildRuntimeShim(urlMap, f.path, sessionToken), 'text/javascript; charset=utf-8');
+        const rewritten = rewriteHtmlDocument(htmlTexts[i], f.path, urlMap, fullShimUrl, DEFAULT_SANDBOX_CSP, makeTextResourceUrl);
+        urlMap[f.path] = trackBlob(new Blob([rewritten], { type: 'text/html; charset=utf-8' }));
+      }
+      const entryIdx = htmlFiles.findIndex(function (hf) { return hf.path === shimBasePath; });
+      if (entryIdx >= 0) {
+        const entryShimUrl = makeTextResourceUrl(buildRuntimeShim(urlMap, shimBasePath, sessionToken), 'text/javascript; charset=utf-8');
+        entryHtml = rewriteHtmlDocument(htmlTexts[entryIdx], shimBasePath, urlMap, entryShimUrl, DEFAULT_SANDBOX_CSP, makeTextResourceUrl);
+        entryUrl = trackBlob(new Blob([entryHtml], { type: 'text/html; charset=utf-8' }));
+        urlMap[shimBasePath] = entryUrl;
       }
     }
 

@@ -73,7 +73,7 @@
     const cols = (result && result.columns) || [];
     const rows = (result && result.rows) || [];
     return rows.map((row) => {
-      const obj = {};
+      const obj = Object.create(null);
       for (let i = 0; i < cols.length; i++) {
         obj[cols[i]] = row[i] === undefined ? null : row[i];
       }

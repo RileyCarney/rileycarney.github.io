@@ -486,24 +486,40 @@
         });
       };
     }
+    function wrapCursor(cursor) {
+      if (!cursor) return cursor;
+      try {
+        const valDesc = Object.getOwnPropertyDescriptor(IDBCursorWithValue.prototype, 'value');
+        if (valDesc && valDesc.get) {
+          Object.defineProperty(cursor, 'value', {
+            configurable: true,
+            get: function () {
+              return decryptIdbRecord(storeName, valDesc.get.call(cursor), cryptoHandle);
+            }
+          });
+        }
+      } catch (_e) { /* ignore */ }
+      try {
+        const protoUpdate = (typeof IDBCursor !== 'undefined' && IDBCursor.prototype && typeof IDBCursor.prototype.update === 'function')
+          ? IDBCursor.prototype.update
+          : cursor.update;
+        if (typeof protoUpdate === 'function') {
+          const hasKeyPath = store.keyPath !== null && store.keyPath !== undefined;
+          Object.defineProperty(cursor, 'update', {
+            configurable: true,
+            value: function (value) {
+              const enc = encryptIdbRecord(storeName, value, hasKeyPath ? undefined : cursor.primaryKey, keyPaths, cryptoHandle);
+              return protoUpdate.call(cursor, enc);
+            }
+          });
+        }
+      } catch (_e) { /* ignore */ }
+      return cursor;
+    }
     if (origOpenCursor) {
       store.openCursor = function (query, direction) {
         const req = direction !== undefined ? origOpenCursor(query, direction) : (query !== undefined ? origOpenCursor(query) : origOpenCursor());
-        return wrapIdbRequest(req, function (cursor) {
-          if (!cursor) return cursor;
-          try {
-            const valDesc = Object.getOwnPropertyDescriptor(IDBCursorWithValue.prototype, 'value');
-            if (valDesc && valDesc.get) {
-              Object.defineProperty(cursor, 'value', {
-                configurable: true,
-                get: function () {
-                  return decryptIdbRecord(storeName, valDesc.get.call(cursor), cryptoHandle);
-                }
-              });
-            }
-          } catch (_e) { /* ignore */ }
-          return cursor;
-        });
+        return wrapIdbRequest(req, wrapCursor);
       };
     }
     if (typeof store.index === 'function') {
@@ -531,21 +547,7 @@
         if (idxOpenCursor) {
           idx.openCursor = function (query, direction) {
             const req = direction !== undefined ? idxOpenCursor(query, direction) : (query !== undefined ? idxOpenCursor(query) : idxOpenCursor());
-            return wrapIdbRequest(req, function (cursor) {
-              if (!cursor) return cursor;
-              try {
-                const valDesc = Object.getOwnPropertyDescriptor(IDBCursorWithValue.prototype, 'value');
-                if (valDesc && valDesc.get) {
-                  Object.defineProperty(cursor, 'value', {
-                    configurable: true,
-                    get: function () {
-                      return decryptIdbRecord(storeName, valDesc.get.call(cursor), cryptoHandle);
-                    }
-                  });
-                }
-              } catch (_e) { /* ignore */ }
-              return cursor;
-            });
+            return wrapIdbRequest(req, wrapCursor);
           };
         }
         try {
@@ -1057,71 +1059,114 @@
     if (dbNames.length === 0 && RCProtectedApps.PROTECTED_IDB_NAMES) {
       dbNames = RCProtectedApps.PROTECTED_IDB_NAMES.map(function (n) { return dbPrefix + n; });
     }
-    for (let d = 0; d < dbNames.length; d++) {
-      const nsDb = dbNames[d];
-      const db = await new Promise(function (resolve, reject) {
-        let req;
-        try {
-          req = nativeIdbOpen(nsDb);
-        } catch (err) {
-          reject(err);
-          return;
-        }
-        req.onupgradeneeded = function () {
-          try { req.transaction.abort(); } catch (_e) { /* ignore */ }
-        };
-        req.onsuccess = function () { resolve(req.result); };
-        req.onerror = function () {
-          if (req.error && req.error.name === 'AbortError') resolve(null);
-          else reject(req.error);
-        };
-      });
-      if (!db) continue;
-      try {
-        const storeNames = Array.from(db.objectStoreNames || []);
-        for (let s = 0; s < storeNames.length; s++) {
-          const storeName = storeNames[s];
-          const updates = await new Promise(function (resolve, reject) {
-            const tx = db.transaction(storeName, 'readonly');
-            const os = tx.objectStore(storeName);
-            const keyPaths = extractKeyPaths(os);
-            const hasKeyPath = os.keyPath !== null && os.keyPath !== undefined;
-            const out = [];
-            const cr = os.openCursor();
-            cr.onsuccess = function () {
-              const cur = cr.result;
-              if (!cur) { resolve(out); return; }
-              const val = cur.value;
-              if (val && typeof val === 'object' && val.__rc_enc) {
-                try {
-                  const pt = decryptIdbRecord(storeName, val, oldHandle);
-                  const reenc = encryptIdbRecord(storeName, pt, hasKeyPath ? undefined : cur.key, keyPaths, newHandle);
-                  out.push({ key: hasKeyPath ? undefined : cur.key, value: reenc });
-                } catch (err) {
-                  reject(err);
-                  return;
-                }
-              }
-              cur.continue();
-            };
-            cr.onerror = function () { reject(cr.error); };
-          });
-          if (updates.length > 0) {
-            await new Promise(function (resolve, reject) {
-              const tx = db.transaction(storeName, 'readwrite');
-              const os = tx.objectStore(storeName);
-              for (let u = 0; u < updates.length; u++) {
-                if (updates[u].key !== undefined) os.put(updates[u].value, updates[u].key);
-                else os.put(updates[u].value);
-              }
-              tx.oncomplete = resolve;
-              tx.onerror = function () { reject(tx.error); };
-            });
+    const committedStores = [];
+    try {
+      for (let d = 0; d < dbNames.length; d++) {
+        const nsDb = dbNames[d];
+        const db = await new Promise(function (resolve, reject) {
+          let req;
+          try {
+            req = nativeIdbOpen(nsDb);
+          } catch (err) {
+            reject(err);
+            return;
           }
+          req.onupgradeneeded = function () {
+            try { req.transaction.abort(); } catch (_e) { /* ignore */ }
+          };
+          req.onsuccess = function () { resolve(req.result); };
+          req.onerror = function () {
+            if (req.error && req.error.name === 'AbortError') resolve(null);
+            else reject(req.error);
+          };
+        });
+        if (!db) continue;
+        try {
+          const storeNames = Array.from(db.objectStoreNames || []);
+          for (let s = 0; s < storeNames.length; s++) {
+            const storeName = storeNames[s];
+            const updates = await new Promise(function (resolve, reject) {
+              const tx = db.transaction(storeName, 'readonly');
+              const os = tx.objectStore(storeName);
+              const keyPaths = extractKeyPaths(os);
+              const hasKeyPath = os.keyPath !== null && os.keyPath !== undefined;
+              const out = [];
+              const cr = os.openCursor();
+              cr.onsuccess = function () {
+                const cur = cr.result;
+                if (!cur) { resolve(out); return; }
+                const val = cur.value;
+                if (val && typeof val === 'object' && val.__rc_enc) {
+                  try {
+                    const pt = decryptIdbRecord(storeName, val, oldHandle);
+                    const reenc = encryptIdbRecord(storeName, pt, hasKeyPath ? undefined : cur.key, keyPaths, newHandle);
+                    out.push({ key: hasKeyPath ? undefined : cur.key, prevValue: val, value: reenc });
+                  } catch (err) {
+                    reject(err);
+                    return;
+                  }
+                }
+                cur.continue();
+              };
+              cr.onerror = function () { reject(cr.error); };
+            });
+            if (updates.length > 0) {
+              await new Promise(function (resolve, reject) {
+                const tx = db.transaction(storeName, 'readwrite');
+                const os = tx.objectStore(storeName);
+                for (let u = 0; u < updates.length; u++) {
+                  if (updates[u].key !== undefined) os.put(updates[u].value, updates[u].key);
+                  else os.put(updates[u].value);
+                }
+                tx.oncomplete = resolve;
+                tx.onerror = function () { reject(tx.error); };
+                tx.onabort = function () { reject(tx.error || new Error('IndexedDB re-encryption aborted')); };
+              });
+              committedStores.push({ dbName: nsDb, storeName: storeName, prevRecords: updates });
+            }
+          }
+        } finally {
+          try { db.close(); } catch (_e) { /* ignore */ }
         }
-      } finally {
-        try { db.close(); } catch (_e) { /* ignore */ }
       }
+    } catch (err) {
+      // Best-effort rollback of previously committed IndexedDB stores
+      for (let c = committedStores.length - 1; c >= 0; c--) {
+        const entry = committedStores[c];
+        try {
+          const db = await new Promise(function (resolve) {
+            try {
+              const req = nativeIdbOpen(entry.dbName);
+              req.onsuccess = function () { resolve(req.result); };
+              req.onerror = function () { resolve(null); };
+            } catch (_e) {
+              resolve(null);
+            }
+          });
+          if (!db) continue;
+          try {
+            await new Promise(function (resolve) {
+              try {
+                const tx = db.transaction(entry.storeName, 'readwrite');
+                const os = tx.objectStore(entry.storeName);
+                for (let u = 0; u < entry.prevRecords.length; u++) {
+                  const rec = entry.prevRecords[u];
+                  if (rec.key !== undefined) os.put(rec.prevValue, rec.key);
+                  else os.put(rec.prevValue);
+                }
+                tx.oncomplete = resolve;
+                tx.onerror = resolve;
+                tx.onabort = resolve;
+              } catch (_e) {
+                resolve();
+              }
+            });
+          } finally {
+            try { db.close(); } catch (_e) { /* ignore */ }
+          }
+        } catch (_r) { /* ignore */ }
+      }
+      throw err;
     }
   }
 

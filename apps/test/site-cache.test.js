@@ -46,6 +46,50 @@ test('shouldCacheRepoPath excludes metadata and keeps website files', () => {
   assert.equal(manifestGenerator.shouldCacheRepoPath('websiteAnimation.gif'), false);
 });
 
+test('branch filtering accepts only latest/main and major vN.0.0 branches', () => {
+  for (const fn of [swHelpers.isMajorVersionBranch, manifestGenerator.isMajorVersionBranch]) {
+    assert.equal(fn('v1.0.0'), true);
+    assert.equal(fn('v2.0.0'), true);
+    assert.equal(fn('v6.0.0'), true);
+    assert.equal(fn('v12.0.0'), true);
+
+    assert.equal(fn('main'), false);
+    assert.equal(fn('latest'), false);
+    assert.equal(fn('mascot'), false);
+    assert.equal(fn('v6.0.1'), false);
+    assert.equal(fn('v6.1.0'), false);
+    assert.equal(fn('v6'), false);
+    assert.equal(fn('6.0.0'), false);
+  }
+
+  for (const fn of [swHelpers.isSelectableBranch, manifestGenerator.isSelectableBranch]) {
+    assert.equal(fn('main'), true);
+    assert.equal(fn('latest'), true);
+    assert.equal(fn('v1.0.0'), true);
+    assert.equal(fn('v6.0.0'), true);
+
+    assert.equal(fn('mascot'), false);
+    assert.equal(fn('feature/x'), false);
+    assert.equal(fn('v6.0.1'), false);
+  }
+
+  assert.equal(swHelpers.getBranchCacheName('main'), 'carnsi-site-latest');
+  assert.equal(swHelpers.getBranchCacheName('latest'), 'carnsi-site-latest');
+  assert.equal(swHelpers.getBranchCacheName('v6.0.0'), 'carnsi-site-v6.0.0');
+  assert.equal(swHelpers.getBranchCacheName('v12.0.0'), 'carnsi-site-v12.0.0');
+  assert.equal(swHelpers.getBranchCacheName('mascot'), null);
+  assert.equal(swHelpers.getBranchCacheName('v6.0.1'), null);
+
+  const sorted = swHelpers.sortSelectableBranches([
+    { name: 'v2.0.0' },
+    { name: 'v10.0.0' },
+    { name: 'latest', isDefault: true },
+    { name: 'v1.0.0' },
+    { name: 'v6.0.0' },
+  ]);
+  assert.deepEqual(sorted.map((b) => b.name), ['latest', 'v10.0.0', 'v6.0.0', 'v2.0.0', 'v1.0.0']);
+});
+
 test('normalizeRequestPath strips query/hash and resolves directory indexes', () => {
   assert.deepEqual(swHelpers.normalizeRequestPath('/'), ['/index.html', '/']);
   assert.deepEqual(swHelpers.normalizeRequestPath('https://carn.si/apps/?foo=1#bar'), ['/apps/index.html', '/apps/']);
@@ -93,7 +137,7 @@ test('compareVersions detects out-of-date and dismissed states', () => {
   assert.equal(differentNewer.isDismissed, false);
 });
 
-test('site-manifest.json has valid structure, core entries, and branches', () => {
+test('site-manifest.json contains latest (default) and major branches only', () => {
   const manifestPath = path.join(REPO_ROOT, 'site-manifest.json');
   const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
 
@@ -114,13 +158,58 @@ test('site-manifest.json has valid structure, core entries, and branches', () =>
     assert.equal(p.startsWith('.git/'), false, `unexpected .git entry: ${p}`);
   }
 
-  assert.ok(Array.isArray(manifest.branches) && manifest.branches.length >= 3);
+  assert.ok(Array.isArray(manifest.branches) && manifest.branches.length >= 2);
+  assert.equal(manifest.branches[0].name, 'latest');
+  assert.equal(manifest.branches[0].gitBranch, 'main');
+  assert.equal(manifest.branches[0].isDefault, true);
+
   const branchNames = new Set(manifest.branches.map((b) => b.name));
-  assert.equal(branchNames.has('main'), true);
-  assert.equal(branchNames.has('mascot'), true);
+  assert.equal(branchNames.has('latest'), true);
   assert.equal(branchNames.has('v6.0.0'), true);
+  assert.equal(branchNames.has('mascot'), false);
 
   assert.ok(Array.isArray(manifest.recentCommits) && manifest.recentCommits.length > 0);
+});
+
+test('apps/index.html exposes pixel-icon settings grid under taskbar button and focused sections', () => {
+  const html = fs.readFileSync(path.join(REPO_ROOT, 'apps/index.html'), 'utf8');
+  assert.ok(html.includes('id="settings-site-versions-body"'));
+  assert.ok(html.includes('id="settings-account-section"'));
+  assert.ok(html.includes('id="taskbar-settings-toggle"'));
+  assert.ok(html.includes('id="taskbar-settings-submenu"'));
+  assert.ok(html.includes('id="taskbar-settings-grid"'));
+  assert.equal(/<button[^>]*id="mobile-auth-settings"[^>]*\bhidden\b[^>]*>/.test(html), false);
+
+  const iconIds = [
+    'taskbar-settings-account',
+    'taskbar-settings-npc',
+    'taskbar-settings-achievements',
+    'taskbar-settings-apps',
+    'taskbar-settings-appearance',
+    'taskbar-settings-version',
+  ];
+  for (const id of iconIds) {
+    const btnRe = new RegExp(`<button[^>]*id="${id}"[\\s\\S]*?<\\/button>`);
+    const match = html.match(btnRe);
+    assert.ok(match, `missing settings icon button: ${id}`);
+    assert.ok(
+      match[0].includes('shape-rendering="crispEdges"'),
+      `settings icon button ${id} must contain a crisp pixel-art SVG`
+    );
+  }
+
+  for (const key of ['account', 'npc', 'achievements', 'apps', 'appearance', 'version']) {
+    assert.ok(
+      html.includes(`data-settings-section="${key}"`),
+      `missing settings section: ${key}`
+    );
+  }
+
+  const css = fs.readFileSync(path.join(REPO_ROOT, 'apps/apps.css'), 'utf8');
+  assert.ok(
+    /\.settings-section\[hidden\]\s*\{[^}]*display\s*:\s*none/i.test(css),
+    'apps.css must hide .settings-section[hidden] so single-setting popups show only the selected section'
+  );
 });
 
 test('new site-cache files contain no inline styles or unsafe innerHTML', () => {

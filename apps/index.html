@@ -649,7 +649,7 @@
         <div id="mobile-settings-menu" class="menu-dropdown mobile-settings-menu" role="menu" hidden>
           <div id="mobile-auth-status" class="menu-empty mono">Guest</div>
           <hr class="menu-sep" />
-          <button type="button" id="mobile-auth-settings" class="menu-action" role="menuitem" hidden>Settings...</button>
+          <button type="button" id="mobile-auth-settings" class="menu-action" role="menuitem">Settings...</button>
           <button type="button" id="mobile-auth-signin" class="menu-action" role="menuitem">Sign In...</button>
           <button type="button" id="mobile-auth-logout" class="menu-action" role="menuitem" hidden>Sign Out</button>
           <hr class="menu-sep" />
@@ -701,7 +701,154 @@
           <div id="left-apps-groups" class="menu-dropdown menu-submenu left-apps-groups" role="menu" aria-label="Application groupings" hidden></div>
         </div>
         <hr class="menu-sep" />
-        <button type="button" id="taskbar-auth-settings" class="menu-action" role="menuitem" hidden>Settings...</button>
+        <div id="taskbar-settings-launcher" class="menu-submenu-wrap">
+          <button
+            type="button"
+            id="taskbar-settings-toggle"
+            class="menu-action menu-submenu-trigger"
+            role="menuitem"
+            aria-haspopup="true"
+            aria-expanded="false"
+            aria-controls="taskbar-settings-submenu"
+          >
+            <span>Settings</span>
+            <span class="menu-arrow" aria-hidden="true">&#9656;</span>
+          </button>
+          <div id="taskbar-settings-submenu" class="menu-dropdown menu-submenu taskbar-settings-submenu" role="menu" aria-label="Settings" hidden>
+            <div class="taskbar-settings-group" role="group" aria-label="Settings">
+              <div class="taskbar-settings-heading">Settings</div>
+              <div id="taskbar-settings-grid" class="taskbar-settings-grid">
+            <button
+              type="button"
+              id="taskbar-settings-account"
+              class="taskbar-settings-icon-btn"
+              role="menuitem"
+              data-open-settings="account"
+              title="Account Settings"
+              aria-label="Account Settings"
+              hidden
+            >
+              <svg viewBox="0 0 16 16" width="22" height="22" shape-rendering="crispEdges" aria-hidden="true">
+                <rect x="6" y="2" width="4" height="4" fill="var(--d-accent)" />
+                <rect x="5" y="3" width="6" height="2" fill="var(--d-accent)" />
+                <rect x="5" y="7" width="6" height="2" fill="var(--d-text)" />
+                <rect x="3" y="9" width="10" height="4" fill="var(--d-text)" />
+                <rect x="4" y="10" width="8" height="2" fill="var(--d-surface2)" />
+                <rect x="7" y="10" width="2" height="2" fill="var(--d-accent2)" />
+              </svg>
+              <span class="taskbar-settings-icon-label">Account</span>
+            </button>
+            <button
+              type="button"
+              id="taskbar-settings-npc"
+              class="taskbar-settings-icon-btn"
+              role="menuitem"
+              data-open-settings="npc"
+              title="NPC Settings"
+              aria-label="NPC Settings"
+            >
+              <svg viewBox="0 0 16 16" width="22" height="22" shape-rendering="crispEdges" aria-hidden="true">
+                <rect x="2" y="3" width="3" height="4" fill="#8b5a2b" />
+                <rect x="11" y="3" width="3" height="4" fill="#8b5a2b" />
+                <rect x="3" y="5" width="10" height="8" fill="#d9a066" />
+                <rect x="4" y="4" width="8" height="1" fill="#d9a066" />
+                <rect x="5" y="7" width="2" height="2" fill="#1a1a1a" />
+                <rect x="9" y="7" width="2" height="2" fill="#1a1a1a" />
+                <rect x="7" y="9" width="2" height="2" fill="#1a1a1a" />
+                <rect x="6" y="11" width="4" height="1" fill="#8b5a2b" />
+                <rect x="7" y="12" width="2" height="1" fill="#e06c75" />
+              </svg>
+              <span class="taskbar-settings-icon-label">NPC</span>
+            </button>
+            <button
+              type="button"
+              id="taskbar-settings-achievements"
+              class="taskbar-settings-icon-btn"
+              role="menuitem"
+              data-open-settings="achievements"
+              title="Achievement Settings"
+              aria-label="Achievement Settings"
+            >
+              <svg viewBox="0 0 16 16" width="22" height="22" shape-rendering="crispEdges" aria-hidden="true">
+                <rect x="2" y="3" width="2" height="3" fill="#e6b84c" />
+                <rect x="12" y="3" width="2" height="3" fill="#e6b84c" />
+                <rect x="4" y="2" width="8" height="6" fill="#f2cf66" />
+                <rect x="5" y="3" width="2" height="3" fill="#fff0b3" />
+                <rect x="5" y="8" width="6" height="2" fill="#c9972c" />
+                <rect x="7" y="10" width="2" height="2" fill="#e6b84c" />
+                <rect x="4" y="12" width="8" height="2" fill="#8b5a2b" />
+                <rect x="5" y="12" width="6" height="1" fill="#c9972c" />
+              </svg>
+              <span class="taskbar-settings-icon-label">Awards</span>
+            </button>
+            <button
+              type="button"
+              id="taskbar-settings-apps"
+              class="taskbar-settings-icon-btn"
+              role="menuitem"
+              data-open-settings="apps"
+              title="Apps Settings"
+              aria-label="Apps Settings"
+            >
+              <svg viewBox="0 0 16 16" width="22" height="22" shape-rendering="crispEdges" aria-hidden="true">
+                <rect x="2" y="2" width="5" height="5" fill="var(--d-text)" />
+                <rect x="3" y="3" width="3" height="3" fill="var(--d-accent)" />
+                <rect x="9" y="2" width="5" height="5" fill="var(--d-text)" />
+                <rect x="10" y="3" width="3" height="3" fill="var(--d-accent2)" />
+                <rect x="2" y="9" width="5" height="5" fill="var(--d-text)" />
+                <rect x="3" y="10" width="3" height="3" fill="#52c41a" />
+                <rect x="9" y="9" width="5" height="5" fill="var(--d-text)" />
+                <rect x="10" y="10" width="3" height="3" fill="#f2cf66" />
+              </svg>
+              <span class="taskbar-settings-icon-label">Apps</span>
+            </button>
+            <button
+              type="button"
+              id="taskbar-settings-appearance"
+              class="taskbar-settings-icon-btn"
+              role="menuitem"
+              data-open-settings="appearance"
+              title="Appearance Settings"
+              aria-label="Appearance Settings"
+            >
+              <svg viewBox="0 0 16 16" width="22" height="22" shape-rendering="crispEdges" aria-hidden="true">
+                <rect x="4" y="2" width="8" height="2" fill="#d9a066" />
+                <rect x="2" y="4" width="12" height="7" fill="#f0c99a" />
+                <rect x="4" y="11" width="6" height="2" fill="#d9a066" />
+                <rect x="10" y="11" width="2" height="2" fill="var(--d-surface2)" />
+                <rect x="4" y="5" width="2" height="2" fill="#e05252" />
+                <rect x="7" y="4" width="2" height="2" fill="#f2cf66" />
+                <rect x="10" y="5" width="2" height="2" fill="#3b82f6" />
+                <rect x="4" y="8" width="2" height="2" fill="#22c55e" />
+                <rect x="8" y="8" width="2" height="2" fill="var(--d-surface)" />
+              </svg>
+              <span class="taskbar-settings-icon-label">Style</span>
+            </button>
+            <button
+              type="button"
+              id="taskbar-settings-version"
+              class="taskbar-settings-icon-btn"
+              role="menuitem"
+              data-open-settings="version"
+              title="Website Version & Cache"
+              aria-label="Website Version and Cache"
+            >
+              <svg viewBox="0 0 16 16" width="22" height="22" shape-rendering="crispEdges" aria-hidden="true">
+                <rect x="2" y="2" width="11" height="12" fill="var(--d-text)" />
+                <rect x="13" y="3" width="1" height="11" fill="var(--d-text)" />
+                <rect x="3" y="3" width="9" height="10" fill="#3b82f6" />
+                <rect x="5" y="3" width="5" height="4" fill="#d1d5db" />
+                <rect x="8" y="4" width="1" height="2" fill="#374151" />
+                <rect x="4" y="8" width="8" height="5" fill="#f9fafb" />
+                <rect x="5" y="9" width="6" height="1" fill="#3b82f6" />
+                <rect x="5" y="11" width="4" height="1" fill="#9ca3af" />
+              </svg>
+              <span class="taskbar-settings-icon-label">Version</span>
+            </button>
+              </div>
+            </div>
+          </div>
+        </div>
         <button type="button" id="taskbar-auth-signin" class="menu-action" role="menuitem">Sign In...</button>
         <button type="button" id="taskbar-auth-logout" class="menu-action" role="menuitem" hidden>Sign Out</button>
       </div>
@@ -813,7 +960,7 @@
           </div>
         </header>
         <div class="retro-body settings-modal-body">
-          <section class="retro-inset settings-section" aria-label="Account settings">
+          <section id="settings-account-section" class="retro-inset settings-section" data-settings-section="account" aria-label="Account settings">
             <div class="settings-row settings-account-row">
               <span id="settings-user-label" class="mono muted-note">Signed in</span>
               <button id="settings-change-password-btn" class="retro-btn retro-btn-sm" type="button">Change Password...</button>
@@ -829,7 +976,7 @@
               </label>
             </div>
           </section>
-          <section class="retro-inset settings-section" aria-label="NPC settings">
+          <section class="retro-inset settings-section" data-settings-section="npc" aria-label="NPC settings">
             <strong class="settings-section-title">NPC Settings</strong>
             <label class="settings-toggle-row" for="settings-mascot-toggle">
               <input id="settings-mascot-toggle" type="checkbox" checked />
@@ -840,25 +987,31 @@
               <span>Show Memory</span>
             </label>
           </section>
-          <section class="retro-inset settings-section" aria-label="Achievement settings">
+          <section class="retro-inset settings-section" data-settings-section="achievements" aria-label="Achievement settings">
             <strong class="settings-section-title">Achievements</strong>
             <label class="settings-toggle-row" for="settings-ach-anim-toggle">
               <input id="settings-ach-anim-toggle" type="checkbox" />
               <span>Show Achievement Animation</span>
             </label>
           </section>
-          <section class="retro-inset settings-section" aria-label="App AI and API settings">
+          <section class="retro-inset settings-section" data-settings-section="apps" aria-label="App AI and API settings">
             <strong class="settings-section-title">Apps</strong>
             <label class="settings-toggle-row" for="settings-app-ai-api-toggle">
               <input id="settings-app-ai-api-toggle" type="checkbox" />
               <span>App AI/API Settings</span>
             </label>
           </section>
-          <section class="retro-inset settings-section" aria-label="Appearance settings">
+          <section class="retro-inset settings-section" data-settings-section="appearance" aria-label="Appearance settings">
             <strong class="settings-section-title">Appearance</strong>
             <div class="settings-row">
               <span class="muted-note">Choose a desktop &amp; app style in Manager.</span>
               <button id="settings-open-styles-btn" class="retro-btn retro-btn-sm" type="button">Style Picker...</button>
+            </div>
+          </section>
+          <section id="settings-site-versions" class="retro-inset settings-section" data-settings-section="version" aria-label="Website Version and Cache settings">
+            <strong class="settings-section-title">Website Version &amp; Cache</strong>
+            <div id="settings-site-versions-body" class="sc-settings-mount">
+              <span class="muted-note">Loading website cache settings...</span>
             </div>
           </section>
         </div>

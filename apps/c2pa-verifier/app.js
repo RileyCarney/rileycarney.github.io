@@ -194,19 +194,12 @@
   }
 
   async function probeCapabilities() {
-    const pill = $('runtime-cap-pill');
     const hasSubtle = !!(window.crypto && window.crypto.subtle);
     if (!hasSubtle) {
-      if (pill) pill.textContent = 'Web Crypto Unavailable';
       showAlert('Web Crypto API is unavailable. Serve over HTTPS or localhost to verify signatures.', 'warn');
       return;
     }
     state.ed25519Supported = await VERIFY.probeEd25519Support();
-    if (pill) {
-      pill.textContent = state.ed25519Supported
-        ? 'Web Crypto · Ed25519 Ready'
-        : 'Web Crypto · No Ed25519';
-    }
   }
 
   /* ---------------------------------------------------------
