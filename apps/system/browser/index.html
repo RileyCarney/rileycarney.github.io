@@ -11,7 +11,6 @@
 	<title>WASM Linux VM — Local Browser Edition</title>
 	<link rel="icon" href="data:," />
 	<script src="../../system/auth/storage-bridge.js"></script>
-	<script src="./coi-serviceworker.js"></script>
 	<script
 		src="https://cdn.jsdelivr.net/npm/v86@0.5.494/build/libv86.js"
 		integrity="sha384-CucYOoQwi6k3Ap0ouX3A+adR7jKaTB8Nnps1a8uPQuiirwcWR3/lIOwuv5R4yoqX"
@@ -521,10 +520,6 @@
 						<strong>v86</strong> runs single-threaded with zero server or header requirements —
 						just open this <code>.html</code> file locally and boot Linux directly in your browser.
 					</p>
-					<div class="file-picker hidden" id="custom-file-picker">
-						<label for="custom-image-input">Select a local x86 disk image (.iso, .img, .bin, .dsk):</label>
-						<input type="file" id="custom-image-input" accept=".iso,.img,.bin,.dsk" />
-					</div>
 					<div class="card-actions">
 						<span class="status-line" id="overlay-status">Ready to boot locally.</span>
 						<button type="button" id="overlay-boot-btn" class="primary">Boot VM</button>

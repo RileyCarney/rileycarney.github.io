@@ -45,6 +45,7 @@
     'carnsi_hidden_apps_v1',
     'carnsi_files_tree_v1',
     'carnsi_shell_tree_v1',
+    'carnsi_shell_overlay_v1',
     'carnsi_site_db_vms_fallback_v1',
     'carnsi_apps_activity_v1',
     'carnsi_apps_custom_palette_v1',

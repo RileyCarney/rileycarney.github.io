@@ -97,15 +97,23 @@
     return null;
   }
 
+  function getLoginUi() {
+    try {
+      return (root && root.RCLoginUI) ||
+        (root && root.parent && root.parent !== root && root.parent.RCLoginUI) ||
+        null;
+    } catch (_e) {
+      return null;
+    }
+  }
+
   function triggerLoginPrompt(opts) {
     if (opts && typeof opts.onOpenLogin === 'function') {
       opts.onOpenLogin();
       return;
     }
     try {
-      const loginUi = (root && root.RCLoginUI) ||
-        (root && root.parent && root.parent !== root && root.parent.RCLoginUI) ||
-        null;
+      const loginUi = getLoginUi();
       if (loginUi && typeof loginUi.requireAuthModal === 'function') {
         loginUi.requireAuthModal({ appTitle: 'API Keys' });
         return;
@@ -171,7 +179,7 @@
         lockedCard.appendChild(
           el('p', 'csai-subnote', 'Keys are stored solely as SHA-256 hashes inside your encrypted user profile and never leave your browser.')
         );
-        if (options.onOpenLogin || (root && root.RCLoginUI)) {
+        if (options.onOpenLogin || getLoginUi()) {
           const signInBtn = el('button', 'csai-btn csai-btn-primary', 'Sign In');
           signInBtn.type = 'button';
           signInBtn.addEventListener('click', function () {

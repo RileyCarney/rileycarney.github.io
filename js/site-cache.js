@@ -107,11 +107,13 @@
         var id = 'sc-' + (++msgCounter) + '-' + Date.now();
         var channel = new MessageChannel();
         var timer = window.setTimeout(function () {
+          try { channel.port1.close(); } catch (_err) {}
           reject(new Error('Service worker request timed out: ' + type));
         }, 600000);
 
         channel.port1.onmessage = function (event) {
           window.clearTimeout(timer);
+          try { channel.port1.close(); } catch (_err) {}
           var data = event.data;
           if (!data || data.ok === false) {
             reject(new Error((data && data.error) || 'Service worker error'));
@@ -384,7 +386,7 @@
     toolbar.appendChild(actionsLeft);
 
     if (storageEstimateText) {
-      toolbar.appendChild(el('span', isSettingsStyle ? 'muted-note' : 'sc-storage-line', storageEstimateText));
+      toolbar.appendChild(el('span', 'sc-storage-line', storageEstimateText));
     }
     container.appendChild(toolbar);
 
@@ -453,12 +455,16 @@
         delBtn.type = 'button';
         delBtn.disabled = isDownloading;
         delBtn.addEventListener('click', function () {
+          downloadError = '';
           sendSwMessage('DELETE_VERSION', { versionId: cached.id })
             .then(function (res) {
               if (res && res.state) applyState(res.state);
               refreshStorageEstimate();
             })
-            .catch(function () {});
+            .catch(function (err) {
+              downloadError = (err && err.message) || 'Could not delete cached version.';
+              renderAll();
+            });
         });
         actions.appendChild(delBtn);
       } else {
@@ -598,11 +604,15 @@
   }
 
   function activateVersion(versionId) {
+    downloadError = '';
     sendSwMessage('ACTIVATE_VERSION', { versionId: versionId })
       .then(function () {
         window.location.href = '/';
       })
-      .catch(function () {});
+      .catch(function (err) {
+        downloadError = (err && err.message) || 'Could not switch cached version.';
+        renderAll();
+      });
   }
 
   function downloadAndLoadBranch(branch) {
@@ -709,8 +719,10 @@
         applyState(initialState);
         if (silentMode) return;
 
-        // First visit: silently cache the default `latest` branch in the background
-        if (!initialState.activeVersion && !initialState.activeDownload) {
+        // First visit: silently cache the default `latest` branch in the background (skip on Data Saver / 2G)
+        var conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+        var saveData = Boolean(conn && (conn.saveData || /2g/i.test(conn.effectiveType || '')));
+        if (!initialState.activeVersion && !initialState.activeDownload && !saveData) {
           sendSwMessage('DOWNLOAD_CURRENT', { activate: true }).catch(function () {});
           return;
         }

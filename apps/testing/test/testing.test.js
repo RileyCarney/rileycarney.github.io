@@ -304,3 +304,12 @@ test('CarnSiAppAdapters testing adapter works with 30 tests', async () => {
   const summaryRes = await def.actions.getGradeSummary.handler({});
   assert.equal(summaryRes.totalTests, 30);
 });
+
+test('importResultsJson strips prototype keys and malformed null detail entries', () => {
+  const payload = '{"type":"carnsi-testing-results","results":{"__proto__":{"completed":true},"constructor":{"completed":true},"math-algebra-linear":{"completed":true,"details":[null,{"id":"q1","correct":true},"bad"]}}}';
+  const res = Engine.importResultsJson(payload);
+  assert.equal(res.ok, true);
+  assert.equal(Object.getPrototypeOf(res.results), null);
+  assert.equal(Object.prototype.hasOwnProperty.call(res.results, 'constructor'), false);
+  assert.deepEqual(res.results['math-algebra-linear'].details, [{ id: 'q1', correct: true }]);
+});

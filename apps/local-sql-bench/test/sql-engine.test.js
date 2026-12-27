@@ -126,6 +126,7 @@ test('read-only classification and snapshot export/import + adapter paging', asy
   assert.equal(isReadOnlyStatement('EXPLAIN SELECT 1'), true);
   assert.equal(isReadOnlyStatement('DROP TABLE orders'), false);
   assert.equal(isReadOnlyStatement('DELETE FROM orders'), false);
+  assert.equal(isReadOnlyStatement('SELECT 1; DROP TABLE orders;'), false);
 
   const db = seedEngine();
   const snap = db.exportState();

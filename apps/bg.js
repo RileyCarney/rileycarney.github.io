@@ -1343,20 +1343,62 @@
           }
           const reader = new ReaderCtor();
           reader.onload = function () {
-            const added = addCustomBackground({
-              name: stripExtension(file.name),
-              dataUrl: typeof reader.result === 'string' ? reader.result : ''
-            });
-            if (!added) {
-              setStatusMessage('Could not add the selected image.', true);
+            const rawDataUrl = typeof reader.result === 'string' ? reader.result : '';
+            const commitDataUrl = function (finalDataUrl) {
+              const added = addCustomBackground({
+                name: stripExtension(file.name),
+                dataUrl: finalDataUrl
+              });
+              if (!added) {
+                setStatusMessage('Could not add the selected image.', true);
+                return;
+              }
+              syncModalUI(added.id);
+              if (lastStorageError) {
+                setStatusMessage('Added for this session (storage quota exceeded).', false);
+              } else {
+                setStatusMessage('', false);
+              }
+            };
+
+            const ImgCtor = (win && win.Image) || (typeof Image !== 'undefined' ? Image : null);
+            const createEl = win && win.document && typeof win.document.createElement === 'function'
+              ? function (tag) { return win.document.createElement(tag); }
+              : null;
+            if (!ImgCtor || !createEl || !rawDataUrl || file.type === 'image/svg+xml' || rawDataUrl.length < 250000) {
+              commitDataUrl(rawDataUrl);
               return;
             }
-            syncModalUI(added.id);
-            if (lastStorageError) {
-              setStatusMessage('Added for this session (storage quota exceeded).', false);
-            } else {
-              setStatusMessage('', false);
-            }
+            const img = new ImgCtor();
+            img.onload = function () {
+              try {
+                const maxDim = 1920;
+                const nw = img.naturalWidth || img.width || 0;
+                const nh = img.naturalHeight || img.height || 0;
+                if (!nw || !nh) {
+                  commitDataUrl(rawDataUrl);
+                  return;
+                }
+                const scale = Math.min(1, maxDim / Math.max(nw, nh));
+                const canvas = createEl('canvas');
+                canvas.width = Math.max(1, Math.round(nw * scale));
+                canvas.height = Math.max(1, Math.round(nh * scale));
+                const ctx = canvas.getContext && canvas.getContext('2d');
+                if (!ctx) {
+                  commitDataUrl(rawDataUrl);
+                  return;
+                }
+                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                const compressed = canvas.toDataURL('image/jpeg', 0.82);
+                commitDataUrl(compressed && compressed.length < rawDataUrl.length ? compressed : rawDataUrl);
+              } catch (_err) {
+                commitDataUrl(rawDataUrl);
+              }
+            };
+            img.onerror = function () {
+              commitDataUrl(rawDataUrl);
+            };
+            img.src = rawDataUrl;
           };
           reader.onerror = function () {
             setStatusMessage('Failed to read the selected image file.', true);

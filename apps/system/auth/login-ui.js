@@ -523,6 +523,19 @@
         ));
         form.appendChild(userCard);
 
+        const confirmField = el('div', 'rc-auth-field');
+        const confirmLabel = el('label', 'rc-auth-label', 'Type "' + prof.username + '" to confirm removal');
+        confirmLabel.setAttribute('for', 'rc-remove-confirm-input');
+        const confirmInput = el('input', 'rc-auth-input');
+        confirmInput.id = 'rc-remove-confirm-input';
+        confirmInput.type = 'text';
+        confirmInput.autocomplete = 'off';
+        confirmInput.spellcheck = false;
+        confirmInput.placeholder = prof.username;
+        confirmField.appendChild(confirmLabel);
+        confirmField.appendChild(confirmInput);
+        form.appendChild(confirmField);
+
         const status = el('div', 'rc-auth-status');
         status.setAttribute('aria-live', 'polite');
         form.appendChild(status);
@@ -541,6 +554,10 @@
         const right = el('div', 'rc-auth-actions-right');
         const removeBtn = el('button', 'retro-btn am-danger-btn', 'Remove Profile');
         removeBtn.type = 'submit';
+        removeBtn.disabled = true;
+        confirmInput.addEventListener('input', function () {
+          removeBtn.disabled = confirmInput.value.trim() !== prof.username;
+        });
         right.appendChild(removeBtn);
         actions.appendChild(backBtn);
         actions.appendChild(right);
@@ -548,6 +565,11 @@
 
         form.addEventListener('submit', async function (ev) {
           ev.preventDefault();
+          if (confirmInput.value.trim() !== prof.username) {
+            status.className = 'rc-auth-status is-error';
+            status.textContent = 'Type the exact username to confirm removal.';
+            return;
+          }
           removeBtn.disabled = true;
           backBtn.disabled = true;
           status.className = 'rc-auth-status';

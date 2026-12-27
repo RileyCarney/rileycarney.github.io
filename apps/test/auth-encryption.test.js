@@ -1035,3 +1035,26 @@ test('autolock defaults to disabled (0) and can be enabled/disabled in minutes',
   session.setIdleMinutes(-5);
   assert.equal(session.getIdleMinutes(), 0, 'negative values fall back to disabled default');
 });
+
+test('RCProfiles.importProfileBundle rejects userId collision under mode=create', async () => {
+  const raw = createMockRawStorage();
+  const fastArgon = { m: RCVaultCore.MIN_ARGON2_MEMORY, t: 1, p: 1, v: 19 };
+  await RCProfiles.createProfile('OrigUser', 'orig-pass-1234', { rawStorage: raw, argon2: fastArgon });
+  const exported = await RCProfiles.exportProfileBundle({
+    username: 'OrigUser',
+    password: 'orig-pass-1234',
+    collectUserDataFn: () => ({ localStorage: {}, indexedDB: {} }),
+    opts: { rawStorage: raw }
+  });
+  await assert.rejects(
+    () => RCProfiles.importProfileBundle({
+      bundleText: exported.text,
+      password: 'orig-pass-1234',
+      targetUsernameOverride: 'CloneUser',
+      mode: 'create',
+      writeUserDataFn: async () => { throw new Error('must not write on userId collision'); },
+      opts: { rawStorage: raw }
+    }),
+    /same key ID/i
+  );
+});

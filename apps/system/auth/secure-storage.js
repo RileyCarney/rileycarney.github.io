@@ -877,16 +877,27 @@
     }
 
     const indexedDBOut = {};
-    if (nativeIdbDatabases && nativeIdbOpen) {
+    if (nativeIdbOpen) {
       const dbPrefix = 'u:' + userId + ':';
-      let list = [];
-      try { list = await nativeIdbDatabases(); } catch (_e) { list = []; }
-      for (const info of list) {
-        if (!info || !info.name || !info.name.startsWith(dbPrefix)) continue;
-        const logicalDb = info.name.slice(dbPrefix.length);
+      let dbNames = [];
+      if (nativeIdbDatabases) {
+        try {
+          const list = await nativeIdbDatabases();
+          for (const info of list) {
+            if (info && info.name && info.name.startsWith(dbPrefix)) {
+              dbNames.push(info.name);
+            }
+          }
+        } catch (_e) { dbNames = []; }
+      }
+      if (dbNames.length === 0 && RCProtectedApps.PROTECTED_IDB_NAMES) {
+        dbNames = RCProtectedApps.PROTECTED_IDB_NAMES.map(function (n) { return dbPrefix + n; });
+      }
+      for (const fullName of dbNames) {
+        const logicalDb = fullName.slice(dbPrefix.length);
         try {
           const db = await new Promise(function (resolve, reject) {
-            const req = nativeIdbOpen(info.name);
+            const req = nativeIdbOpen(fullName);
             req.onsuccess = function () { resolve(req.result); };
             req.onerror = function () { reject(req.error); };
           });
@@ -1019,20 +1030,31 @@
       }
     }
     let deletedDbs = 0;
-    if (nativeIdbDatabases && nativeIdbDelete) {
+    if (nativeIdbDelete) {
       const dbPrefix = 'u:' + userId + ':';
-      try {
-        const list = await nativeIdbDatabases();
-        for (const info of list) {
-          if (info && info.name && info.name.startsWith(dbPrefix)) {
-            await new Promise(function (resolve) {
-              const req = nativeIdbDelete(info.name);
-              req.onsuccess = resolve; req.onerror = resolve; req.onblocked = resolve;
-            });
-            deletedDbs++;
+      let dbNames = [];
+      if (nativeIdbDatabases) {
+        try {
+          const list = await nativeIdbDatabases();
+          for (const info of list) {
+            if (info && info.name && info.name.startsWith(dbPrefix)) {
+              dbNames.push(info.name);
+            }
           }
-        }
-      } catch (_e) { /* ignore */ }
+        } catch (_e) { dbNames = []; }
+      }
+      if (dbNames.length === 0 && RCProtectedApps.PROTECTED_IDB_NAMES) {
+        dbNames = RCProtectedApps.PROTECTED_IDB_NAMES.map(function (n) { return dbPrefix + n; });
+      }
+      for (const fullName of dbNames) {
+        try {
+          await new Promise(function (resolve) {
+            const req = nativeIdbDelete(fullName);
+            req.onsuccess = resolve; req.onerror = resolve; req.onblocked = resolve;
+          });
+          deletedDbs++;
+        } catch (_e) { /* ignore */ }
+      }
     }
     if (_userId === userId) {
       _cache.clear();

@@ -41,4 +41,8 @@ test('buildZip produces valid STORE ZIP archive headers and payload', () => {
 test('sanitizeZipPath removes traversal segments and leading slashes', () => {
   assert.equal(Exporters.sanitizeZipPath('/../etc/passwd'), 'etc/passwd');
   assert.equal(Exporters.sanitizeZipPath('dir\\file.md'), 'dir/file.md');
+  assert.equal(Exporters.sanitizeZipPath('....//etc/passwd'), '..../etc/passwd');
+  assert.equal(Exporters.sanitizeZipPath('..//etc/passwd'), 'etc/passwd');
+  assert.equal(Exporters.sanitizeZipPath('dir/..'), 'dir');
+  assert.equal(Exporters.sanitizeZipPath('a\0b/c.txt'), 'ab/c.txt');
 });

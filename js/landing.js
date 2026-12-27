@@ -1564,6 +1564,19 @@
       });
     }
 
+    // Ensure skip-link and keyboard focus into #primary-nav reveal navigation immediately
+    const skipLink = document.querySelector('.skip-link');
+    if (skipLink) {
+      skipLink.addEventListener('click', () => {
+        if (!hasRevealedNav) finishImmediately();
+      });
+    }
+    if (landingNav) {
+      landingNav.addEventListener('focusin', () => {
+        if (!hasRevealedNav) finishImmediately();
+      });
+    }
+
     // Allow keyboard skip with Escape or Space during the opening intro animation
     document.addEventListener('keydown', (e) => {
       const inIntro = mode === 'intro-draw' || mode === 'intro-hold' || mode === 'intro-morph';
@@ -1586,21 +1599,26 @@
   initLogoBackground();
   initInteractions();
 
+  let fontsLoaded = false;
+  const fontsReadyPromise = (document.fonts && document.fonts.ready)
+    ? document.fonts.ready.then(() => { fontsLoaded = true; })
+    : Promise.resolve();
+
   const fontReady = (document.fonts && document.fonts.ready)
     ? Promise.race([
-        document.fonts.ready,
+        fontsReadyPromise,
         new Promise((resolve) => setTimeout(resolve, 700))
       ])
     : Promise.resolve();
 
   fontReady.then(() => {
+    const loadedBeforeStart = fontsLoaded;
     resizeHilbertCanvas();
     startAnimation();
+    if (!loadedBeforeStart && document.fonts && document.fonts.ready) {
+      fontsReadyPromise.then(() => resizeHilbertCanvas());
+    }
   });
-
-  if (document.fonts && document.fonts.ready) {
-    document.fonts.ready.then(() => resizeHilbertCanvas());
-  }
 
   let resizeTimer = null;
   window.addEventListener('resize', () => {

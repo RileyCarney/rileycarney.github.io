@@ -261,3 +261,25 @@ test('CarnSiAppAdapters education adapter registers and executes all 6 read-only
 
   CarnSiAI.reset();
 });
+
+test('custom lesson sanitizer strips ReDoS acceptedPatterns and progress import skips prototype keys', () => {
+  const norm = Engine.normalizeLesson({
+    title: 'Safe Pattern Check',
+    subject: 'programming',
+    steps: [{ title: 'Step 1', instruction: 'Test' }],
+    practice: {
+      type: 'input',
+      acceptedPatterns: ['(a+)+$', 'a**', '^ok$']
+    }
+  });
+  assert.deepEqual(norm.humanGuide.practice.acceptedPatterns, ['^ok$']);
+
+  const storage = makeMemoryStorage();
+  const prog = Engine.createProgressStore(storage);
+  const imported = prog.importJson('{"progress":{"__proto__":{"completed":true},"constructor":{"completed":true},"safe-id":{"completed":true,"checkedSteps":{"__proto__":true,"s1":true}}}}');
+  assert.equal(Object.getPrototypeOf(imported), null);
+  assert.equal(imported['safe-id'].completed, true);
+  assert.equal(Object.getPrototypeOf(imported['safe-id'].checkedSteps), null);
+  assert.equal(imported['safe-id'].checkedSteps.s1, true);
+  assert.equal(Object.prototype.hasOwnProperty.call(imported, 'constructor'), false);
+});

@@ -916,7 +916,7 @@
      -------------------------------------------------------------------------- */
 
   let appsLoadingHideTimer = null;
-  const APPS_LOADING_EXTRA_MS = 700;
+  const APPS_LOADING_EXTRA_MS = 0;
 
   function setAppsLoading(isLoading) {
     if (appsLoadingHideTimer !== null) {
@@ -1112,7 +1112,7 @@
         } else if (requestedSlug) {
           const target = state.apps.find(function (a) { return a.slug === requestedSlug; });
           if (target) {
-            if (isMobileViewport() && (isInstalledApp(target) || (window.RCProtectedApps && window.RCProtectedApps.isProtectedApp(target.slug)))) {
+            if (isMobileViewport()) {
               openMobileAppOverlay(target);
             } else {
               openAppWindow(target.slug);
@@ -3074,7 +3074,7 @@
       emptyEl.textContent = unhiddenApps.length === 0
         ? (state.apps.length === 0
           ? 'No applications discovered under ./apps/.'
-          : 'All applications are hidden. Unhide them in Manager.')
+          : 'All applications are hidden. Install them in Marketplace.')
         : 'No applications match filter "' + state.filterText + '".';
       emptyEl.hidden = false;
     } else {
@@ -3986,28 +3986,6 @@
       openAppManagerWindow();
     });
     tiles.push(amTile);
-
-    const filesTile = document.createElement('button');
-    filesTile.type = 'button';
-    filesTile.className = 'mobile-app-tile phone-sim-tile';
-    filesTile.setAttribute('role', 'listitem');
-    filesTile.title = 'Open Files';
-    filesTile.setAttribute('aria-label', 'Open Files');
-
-    const filesIconBox = document.createElement('span');
-    filesIconBox.className = 'mobile-app-icon';
-    filesIconBox.appendChild(createAppIconSvg('files', 28));
-
-    const filesLabel = document.createElement('span');
-    filesLabel.className = 'mobile-app-label';
-    filesLabel.textContent = 'Files';
-
-    filesTile.appendChild(filesIconBox);
-    filesTile.appendChild(filesLabel);
-    filesTile.addEventListener('click', function () {
-      openFilesWindow();
-    });
-    tiles.push(filesTile);
 
     const mpTile = document.createElement('button');
     mpTile.type = 'button';
@@ -7432,7 +7410,6 @@
     'apps/calendar/calendar.css',
     'apps/calendar/calendar-data.js',
     'apps/calendar/calendar-day.js',
-    'apps/calendar/calendar-theme.js',
     'apps/calendar/index.html',
     'apps/dashboard-design/index.html',
     'apps/dashboard-design/llms.txt',
@@ -16553,7 +16530,7 @@
     if (dom.toggleIpBtn) {
       dom.toggleIpBtn.addEventListener('click', function () {
         state.clientIpRevealed = !state.clientIpRevealed;
-        if (state.clientIpRevealed && !state.clientIp && state.clientIpError) {
+        if (state.clientIpRevealed && !state.clientIp) {
           fetchClientIp();
         }
         renderClientIp();
@@ -16675,31 +16652,7 @@
 
       cancelMetaShellTimer();
       if (
-        e.ctrlKey &&
-        !e.metaKey &&
-        !e.altKey &&
-        !e.shiftKey &&
-        String(e.key || '').toLowerCase() === 'r'
-      ) {
-        e.preventDefault();
-        closeAllMenus();
-        handleMenuAction('rescan-fresh');
-        openAppWindows.forEach(function (win) {
-          if (typeof win.forceRefresh === 'function') {
-            win.forceRefresh();
-          }
-        });
-        if (state.mountedSlug && dom.runnerIframe && dom.runnerIframe.src && dom.runnerIframe.src !== 'about:blank') {
-          const src = dom.runnerIframe.src;
-          dom.runnerIframe.removeAttribute('srcdoc');
-          dom.runnerIframe.src = 'about:blank';
-          window.setTimeout(function () { dom.runnerIframe.src = src; }, 0);
-        }
-        addLog('Force refreshed all open apps (Ctrl+R)');
-        return;
-      }
-
-      if (
+        !isMacPlatform &&
         isShellModifierHeld(e) &&
         (e.code === 'KeyR' || String(e.key || '').toLowerCase() === 'r')
       ) {
@@ -16865,8 +16818,18 @@
           tag === 'TEXTAREA' ||
           tag === 'SELECT' ||
           Boolean(activeEl && activeEl.isContentEditable);
+        const inDialog = Boolean(
+          activeEl &&
+          activeEl.closest &&
+          activeEl.closest('[role="dialog"], .settings-modal, .rc-auth-overlay, .rc-boot-overlay, .bg-modal')
+        );
+        const anyModalOpen = Boolean(
+          (dom.aboutPanel && !dom.aboutPanel.hidden) ||
+          (dom.palettePanel && !dom.palettePanel.hidden) ||
+          document.querySelector('[role="dialog"]:not([hidden]), .settings-modal:not([hidden]), .rc-auth-overlay')
+        );
 
-        if (isMobile || (dom.aboutPanel && !dom.aboutPanel.hidden) || isTypingField) {
+        if (isMobile || anyModalOpen || inDialog || isTypingField) {
           return;
         }
 
@@ -16929,14 +16892,25 @@
         e.key === '/' &&
         dom.aboutPanel.hidden &&
         (!dom.palettePanel || dom.palettePanel.hidden) &&
+        dom.winFrame &&
+        !dom.winFrame.classList.contains('is-closed') &&
         document.activeElement !== dom.filterInput &&
         !e.ctrlKey &&
         !e.metaKey &&
         !e.altKey
       ) {
-        e.preventDefault();
-        dom.filterInput.focus();
-        dom.filterInput.select();
+        const activeElSlash = document.activeElement;
+        const tagSlash = activeElSlash && activeElSlash.tagName ? activeElSlash.tagName : '';
+        const isTypingSlash =
+          tagSlash === 'INPUT' ||
+          tagSlash === 'TEXTAREA' ||
+          tagSlash === 'SELECT' ||
+          Boolean(activeElSlash && activeElSlash.isContentEditable);
+        if (!isTypingSlash) {
+          e.preventDefault();
+          dom.filterInput.focus();
+          dom.filterInput.select();
+        }
       }
     });
   }
@@ -18457,28 +18431,9 @@
     }
 
     document.addEventListener('keydown', function (e) {
-      if (!e || !(e.ctrlKey || e.metaKey) || e.altKey) return;
-      const k = String(e.key || '');
-      if (k === '+' || k === '-' || k === '=' || k === '_' || k === '0') {
-        e.preventDefault();
-      }
-    });
-    document.addEventListener('wheel', function (e) {
-      if (e && (e.ctrlKey || e.metaKey)) {
-        e.preventDefault();
-      }
-    }, { passive: false });
-    ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (evtName) {
-      document.addEventListener(evtName, function (e) {
-        e.preventDefault();
-      }, { passive: false });
-    });
-
-    document.addEventListener('keydown', function (e) {
       if (!e || e.shiftKey || e.ctrlKey) return;
       const isAltL = e.altKey && !e.metaKey;
-      const isCmdL = e.metaKey && !e.altKey;
-      if (!isAltL && !isCmdL) return;
+      if (!isAltL) return;
       if (String(e.key || '').toLowerCase() !== 'l') return;
       if (!window.RCSession || !window.RCSession.getCurrentUser()) return;
       if (document.body.classList.contains('rc-auth-screen-open')) return;

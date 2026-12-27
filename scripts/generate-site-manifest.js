@@ -8,6 +8,12 @@ const { execFileSync } = require('node:child_process');
 const REPO_ROOT = path.resolve(__dirname, '..');
 const OUTPUT_PATH = path.join(REPO_ROOT, 'site-manifest.json');
 const REPO_SLUG = 'RileyCarney/rileycarney.github.io';
+const {
+  shouldCacheRepoPath,
+  isMajorVersionBranch,
+  isSelectableBranch,
+  sortSelectableBranches,
+} = require(path.join(REPO_ROOT, 'sw.js'));
 
 function git(args) {
   return execFileSync('git', args, {
@@ -15,45 +21,6 @@ function git(args) {
     encoding: 'utf8',
     maxBuffer: 32 * 1024 * 1024,
   }).trimEnd();
-}
-
-function shouldCacheRepoPath(repoPath) {
-  if (!repoPath || typeof repoPath !== 'string') return false;
-  const normalized = repoPath.replace(/\\/g, '/').replace(/^\/+/, '');
-  if (!normalized || normalized.endsWith('/')) return false;
-
-  const excludedPrefixes = [
-    '.git/',
-    '.github/',
-    'plans/',
-    'scripts/',
-    'node_modules/',
-  ];
-  for (const prefix of excludedPrefixes) {
-    if (normalized.startsWith(prefix)) return false;
-  }
-
-  const excludedExact = new Set([
-    '.gitignore',
-    'README.md',
-    'LICENSE',
-    'CNAME',
-    'websiteAnimation.gif',
-    'implementationplan.md',
-    'site-manifest.json',
-    'sw.js',
-  ]);
-  if (excludedExact.has(normalized)) return false;
-
-  const segments = normalized.split('/');
-  for (const seg of segments) {
-    if (!seg) return false;
-    if (seg.startsWith('.') && seg !== '.well-known') {
-      return false;
-    }
-  }
-
-  return true;
 }
 
 function getHeadInfo() {
@@ -92,29 +59,6 @@ function getTrackedFiles() {
   }
   files.sort((a, b) => a.path.localeCompare(b.path));
   return { files, totalBytes };
-}
-
-function isMajorVersionBranch(name) {
-  return typeof name === 'string' && /^v\d+\.0\.0$/.test(name);
-}
-
-function isSelectableBranch(name) {
-  return name === 'main' || name === 'latest' || isMajorVersionBranch(name);
-}
-
-function parseMajorVersion(name) {
-  const match = typeof name === 'string' ? name.match(/^v(\d+)\.0\.0$/) : null;
-  return match ? Number.parseInt(match[1], 10) : -1;
-}
-
-function sortSelectableBranches(branches) {
-  return branches.slice().sort((a, b) => {
-    const aDefault = Boolean(a.isDefault || a.id === 'latest' || a.name === 'latest' || a.name === 'main');
-    const bDefault = Boolean(b.isDefault || b.id === 'latest' || b.name === 'latest' || b.name === 'main');
-    if (aDefault && !bDefault) return -1;
-    if (!aDefault && bDefault) return 1;
-    return parseMajorVersion(b.name) - parseMajorVersion(a.name);
-  });
 }
 
 function getBranches() {

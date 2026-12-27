@@ -23,9 +23,6 @@
     }
   }
 
-  window.addEventListener('scroll', updateHeaderOnScroll, { passive: true });
-  updateHeaderOnScroll();
-
   function setActiveNavLink(sectionId) {
     if (!sectionId) return;
     const targetHref = `#${sectionId}`;
@@ -61,8 +58,21 @@
     setActiveNavLink(currentId);
   }
 
-  window.addEventListener('scroll', updateActiveOnScroll, { passive: true });
-  updateActiveOnScroll();
+  function handleScroll() {
+    updateHeaderOnScroll();
+    updateActiveOnScroll();
+  }
+
+  let scrollTicking = false;
+  window.addEventListener('scroll', () => {
+    if (scrollTicking) return;
+    scrollTicking = true;
+    window.requestAnimationFrame(() => {
+      scrollTicking = false;
+      handleScroll();
+    });
+  }, { passive: true });
+  handleScroll();
 
   /* ------------------------------------------------------------
      6. SCROLL TO TOP & EXPORT UTILITIES

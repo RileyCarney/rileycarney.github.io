@@ -98,9 +98,7 @@
         await window.RCLoginUI.showStartupLogin();
       }
 
-      for (let i = 0; i < DESKTOP_SCRIPTS.length; i++) {
-        await loadScript(DESKTOP_SCRIPTS[i]);
-      }
+      await Promise.all(DESKTOP_SCRIPTS.map(loadScript));
 
       // Start Ri mascot (climbs for both profiles and guests) and bind helper.
       if (window.RCRiHelper && typeof window.RCRiHelper.initDesktopBindings === 'function') {

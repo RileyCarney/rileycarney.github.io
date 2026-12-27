@@ -44,3 +44,10 @@ test('toTsv, toJson, toJsonl, toMarkdown, and toSqlInserts produce valid outputs
   assert.equal(sql.includes("''=cmd"), false);
   assert.ok(sql.includes('NULL'));
 });
+
+test('toJson preserves __proto__ column without mutating prototype', () => {
+  const parsed = JSON.parse(toJson({ columns: ['__proto__', 'ok'], rows: [['safe', 1]] }));
+  assert.equal(parsed[0].ok, 1);
+  assert.equal(Object.prototype.hasOwnProperty.call(parsed[0], '__proto__'), true);
+  assert.equal(parsed[0]['__proto__'], 'safe');
+});

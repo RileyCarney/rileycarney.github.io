@@ -54,7 +54,16 @@
   };
 
   const APP_TITLES = {
+    'agent-context-studio': 'Agent Context Studio',
+    'c2pa-verifier': 'C2PA Verifier',
     calendar: 'Calendar',
+    education: 'Education',
+    'local-media-studio': 'Media Studio',
+    'local-sql-bench': 'Local SQL Bench',
+    nugget: 'Nugget',
+    'passkey-lab': 'Passkey Lab',
+    'password-manager': 'Password Manager',
+    testing: 'Testing',
     'to-do-list': 'To-Do List',
     solitaire: 'Solitaire',
     paint: 'Paint',

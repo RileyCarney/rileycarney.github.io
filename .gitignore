@@ -30,6 +30,7 @@ desktop.ini
 **/.cache/**
 **/.scripts/**
 **/__pycache__/**
+*.pyc
 
 # Node / Scratch / Temp
 node_modules/

@@ -799,3 +799,41 @@ test('sanitizeHar respects typedTokens:false for _webSocketMessages and skips al
   assert.equal(sanitizedHar.log.entries[0]._webSocketMessages[1].data, '[REDACTED]');
   assert.equal(report.countsByCategory.responseBodies, 1);
 });
+
+test('sanitizeHar gates Cookie and Set-Cookie headers on redactCookies rather than redactAuthHeaders', () => {
+  const makeCookieHar = () => wrapHar([
+    makeEntry({
+      request: {
+        method: 'GET',
+        url: 'https://example.com/api',
+        headers: [
+          { name: 'X-Api-Key', value: 'auth-secret' },
+          { name: 'Cookie', value: 'sid=cookie-secret' }
+        ]
+      },
+      response: {
+        status: 200,
+        headers: [{ name: 'Set-Cookie', value: 'sid=set-cookie-secret; HttpOnly' }],
+        content: { size: 0, mimeType: 'text/plain', text: '' }
+      }
+    })
+  ]);
+
+  const cookiesOnly = HarSanitize.sanitizeHar(makeCookieHar(), {
+    redactAuthHeaders: false,
+    redactCookies: true
+  }).sanitizedHar;
+  const dump1 = JSON.stringify(cookiesOnly);
+  assert.equal(dump1.includes('cookie-secret'), false);
+  assert.equal(dump1.includes('set-cookie-secret'), false);
+  assert.equal(dump1.includes('auth-secret'), true);
+
+  const authOnly = HarSanitize.sanitizeHar(makeCookieHar(), {
+    redactAuthHeaders: true,
+    redactCookies: false
+  }).sanitizedHar;
+  const dump2 = JSON.stringify(authOnly);
+  assert.equal(dump2.includes('auth-secret'), false);
+  assert.equal(dump2.includes('cookie-secret'), true);
+  assert.equal(dump2.includes('set-cookie-secret'), true);
+});

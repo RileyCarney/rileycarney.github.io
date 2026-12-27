@@ -66,3 +66,16 @@ test('AppLoader.SANDBOX_ATTR does not include allow-popups', () => {
     `AppLoader.SANDBOX_ATTR must not include allow-popups (got: "${AppLoader.SANDBOX_ATTR}")`
   );
 });
+
+test('every non-archived .html file defines a no-referrer meta tag', () => {
+  const htmlFiles = collectHtmlFiles(REPO_ROOT);
+  const referrerRe = /<meta\b[^>]*name\s*=\s*["']referrer["'][^>]*content\s*=\s*["']no-referrer["'][^>]*>/i;
+  const missing = [];
+  for (const filePath of htmlFiles) {
+    const html = fs.readFileSync(filePath, 'utf8');
+    if (!referrerRe.test(html)) {
+      missing.push(path.relative(REPO_ROOT, filePath));
+    }
+  }
+  assert.deepEqual(missing, [], `Missing referrer="no-referrer" <meta> tag in: ${missing.join(', ')}`);
+});

@@ -92,11 +92,20 @@
     state.revealedIds.clear();
   }
 
+  let clipboardClearTimer = null;
+
   function copyText(text, btn) {
     const orig = btn.textContent;
     const markCopied = function () {
       btn.textContent = 'Copied';
       setTimeout(function () { btn.textContent = orig; }, 1400);
+      if (clipboardClearTimer) clearTimeout(clipboardClearTimer);
+      clipboardClearTimer = setTimeout(function () {
+        clipboardClearTimer = null;
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          navigator.clipboard.writeText('').catch(function () {});
+        }
+      }, 30000);
     };
     if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
       navigator.clipboard.writeText(text).then(markCopied).catch(function () {
@@ -533,6 +542,13 @@
   els.btnCancelEntry.addEventListener('click', closeEntryForm);
 
   els.btnResetForm.addEventListener('click', function () {
+    if (state.editingEntryId) {
+      const existing = window.RCPasswordEngine.getEntry(state.editingEntryId);
+      if (existing) {
+        openEntryForm(existing);
+        return;
+      }
+    }
     els.entryForm.reset();
     els.entryPassword.type = 'password';
     els.btnToggleFormPw.textContent = 'Show';
