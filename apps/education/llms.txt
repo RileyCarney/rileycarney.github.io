@@ -1,0 +1,29 @@
+# apps/education/ — Education
+
+> Dual-audience interactive task playbooks teaching both **humans** and **AI agents** how to complete practical technical tasks across **IT**, **Programming**, **Mathematics**, **Design**, and **Social Media**. Runs 100% client-side with zero uploads.
+
+## Focus Subjects
+
+1. **IT** — Networking & DNS, Linux & Shell Ops, Security & IAM, Cloud & Incident Triage.
+2. **Programming** — Algorithms & Data Structures, Debugging & Testing, APIs & Architecture, Git & Refactoring.
+3. **Mathematics** — Linear Algebra, Probability & Statistics, Calculus & Optimization, Discrete Math & Logic.
+4. **Design** — Design Systems & Tokens, Accessibility & Contrast, Layout & Typography, Interaction & Prototyping.
+5. **Social Media** — Content Strategy & Calendars, Short-Form Video & Hooks, Analytics & Attribution, Community & Brand Safety.
+
+## Files
+
+- `index.html` — Strict-CSP UI shell with subject cards, filters, Human/AI/Side-by-Side modes, custom task authoring modal, and JSON import/export modal.
+- `education.css` — Theme-synced responsive styles using `--d-*` design tokens.
+- `curriculum-data.js` — Built-in 20 dual-audience task playbooks (4 per subject) with human guides and AI agent protocols.
+- `education-engine.js` — Pure UMD engine for filtering, practice verification, `SKILL.md` / JSON / System Prompt / WebMCP export, draft validation, and local persistence (`rc_education_progress_v1`, `rc_education_custom_v1`).
+- `education-app.js` — Safe DOM-only UI controller exposing `window.EducationApp`.
+- `test/education.test.js` — `node:test` unit and adapter integration suite.
+
+## AI API & Capabilities
+
+- **Auth & Privacy**: Public app. Completion progress and custom tasks are stored locally in the browser.
+- **OpenAPI 3.1 Spec**: `/apps/education/openapi.json` (master: `/openapi.json`).
+- **Actions**: `listSubjects` (read), `listLessons` (read), `getLesson` (read), `exportSkillMd` (read), `verifyPractice` (read), `getProgress` (read).
+- **In-Browser Call**: `window.CarnSiAI.call(action, params, { apiKey })` or from the Hub: `window.CarnSiHubAI.call('education', action, params, { apiKey })`.
+- **WebMCP Tool Prefix**: `carnsi_education_<action>`.
+- **API Keys**: Sign in and open `APPS.EXE -> Manager -> API Keys` or the in-app **AI / API** drawer to generate scoped keys.

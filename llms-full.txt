@@ -21,6 +21,7 @@ The hub at [https://carn.si/apps/](https://carn.si/apps/) ("APPS.EXE") auto-disc
 - [C2PA Content Credentials Verifier](https://carn.si/apps/c2pa-verifier/): A 100% client-side C2PA Content Credentials verifier, EXIF/XMP/GPS inspector, and lossless metadata sanitizer for JPEG, PNG, WebP, and MP4/MOV files. Decodes JUMBF manifests, verifies COSE_Sign1 signatures and hashes via Web Crypto, and exports JSON/Markdown reports with zero uploads or persistent storage. Tags: Security, Media, Application.
 - [Calendar](https://carn.si/apps/calendar/): A client-side calendar app with shared event storage and Travel Planner integration. Tags: Application, Organization.
 - [Dashboard Design](https://carn.si/apps/dashboard-design/): A single HTML explorer of 100 dashboard design philosophies. Each design renders the same sample dataset (a fictional cryogenic photonic interconnect project) in a different visual style, and each is tied to its own SKILL.md so AI agents can reproduce the style. Tags: AI, UI, skill.md.
+- [Education](https://carn.si/apps/education/): Dual-audience interactive task playbooks teaching both humans and AI agents across IT, Programming, Mathematics, Design, and Social Media. Includes interactive checklists, practice verification, custom task authoring, and `SKILL.md` / JSON / System Prompt / WebMCP exports. Tags: AI, IT, Reference, skill.md.
 - [General Design](https://carn.si/apps/general-design/): A single HTML explorer of design styles across many disciplines, each exportable as a SKILL.md so AI agents can reproduce the style. Tags: AI, UI, skill.md.
 - [Icon Design](https://carn.si/apps/icon-design/): A single HTML explorer of 200 icon design styles across 20 categories and 16 interactive subjects/topics, with live SVG previews, Desktop & Mobile contexts, and SKILL.md export. Tags: AI, UI, skill.md.
 - [Local Media & Redaction Studio](https://carn.si/apps/local-media-studio/): A 100% client-side video/audio trimmer, PII redaction studio (Solid Black, Pixelate, Blur via WebGPU with Canvas 2D fallback), and WebM/MP4/WAV/GIF converter using WebCodecs, pure-JS demux/mux, and ephemeral OPFS scratch storage purged on unload/reset. Zero uploads. Tags: Media, Security, Application.
@@ -72,6 +73,7 @@ APPS.EXE presents a catalog of standalone browser-based utilities and interactiv
 - [`amazon-returns/`](https://carn.si/apps/amazon-returns/) — Track Amazon return items, QR codes, return types, and order groupings with local IndexedDB storage and JSON export/import.
 - [`c2pa-verifier/`](https://carn.si/apps/c2pa-verifier/) — Client-side C2PA Content Credentials verifier, EXIF/XMP/GPS inspector, and lossless metadata sanitizer for JPEG, PNG, WebP, and MP4/MOV files.
 - [`dashboard-design/`](https://carn.si/apps/dashboard-design/) — Interactive explorer of 100 dashboard design philosophies, each paired with a `SKILL.md` for AI agents.
+- [`education/`](https://carn.si/apps/education/) — Dual-audience interactive task playbooks teaching both humans and AI agents across IT, Programming, Mathematics, Design, and Social Media with `SKILL.md`, JSON, System Prompt, and WebMCP exports.
 - [`website-design/`](https://carn.si/apps/website-design/) — Interactive explorer of 100 website design philosophies, each paired with a `SKILL.md` for AI agents.
 - [`general-design/`](https://carn.si/apps/general-design/) — Interactive explorer of design styles across many disciplines, each exportable as a `SKILL.md`.
 - [`icon-design/`](https://carn.si/apps/icon-design/) — Interactive explorer of 200 icon design styles across 16 subjects/topics with Desktop & Mobile showcases, each paired with a `SKILL.md` for AI agents.
@@ -289,6 +291,38 @@ A self-contained HTML application that renders the same sample dataset (a fictio
 - **Actions**: `listStyles` (read), `exportSkillMd` (read), `selectStyle` (read).
 - **In-Browser Call**: `window.CarnSiAI.call(action, params, { apiKey })` or from the Hub: `window.CarnSiHubAI.call('dashboard-design', action, params, { apiKey })`.
 - **WebMCP Tool Prefix**: `carnsi_dashboard_design_<action>`.
+- **API Keys**: Sign in and open `APPS.EXE -> Manager -> API Keys` or the in-app **AI / API** drawer to generate scoped keys.
+
+---
+
+# apps/education/ — Education
+
+> Dual-audience interactive task playbooks teaching both **humans** and **AI agents** how to complete practical technical tasks across **IT**, **Programming**, **Mathematics**, **Design**, and **Social Media**. Runs 100% client-side with zero uploads.
+
+## Focus Subjects
+
+1. **IT** — Networking & DNS, Linux & Shell Ops, Security & IAM, Cloud & Incident Triage.
+2. **Programming** — Algorithms & Data Structures, Debugging & Testing, APIs & Architecture, Git & Refactoring.
+3. **Mathematics** — Linear Algebra, Probability & Statistics, Calculus & Optimization, Discrete Math & Logic.
+4. **Design** — Design Systems & Tokens, Accessibility & Contrast, Layout & Typography, Interaction & Prototyping.
+5. **Social Media** — Content Strategy & Calendars, Short-Form Video & Hooks, Analytics & Attribution, Community & Brand Safety.
+
+## Files
+
+- `index.html` — Strict-CSP UI shell with subject cards, filters, Human/AI/Side-by-Side modes, custom task authoring modal, and JSON import/export modal.
+- `education.css` — Theme-synced responsive styles using `--d-*` design tokens.
+- `curriculum-data.js` — Built-in 20 dual-audience task playbooks (4 per subject) with human guides and AI agent protocols.
+- `education-engine.js` — Pure UMD engine for filtering, practice verification, `SKILL.md` / JSON / System Prompt / WebMCP export, draft validation, and local persistence (`rc_education_progress_v1`, `rc_education_custom_v1`).
+- `education-app.js` — Safe DOM-only UI controller exposing `window.EducationApp`.
+- `test/education.test.js` — `node:test` unit and adapter integration suite.
+
+## AI API & Capabilities
+
+- **Auth & Privacy**: Public app. Completion progress and custom tasks are stored locally in the browser.
+- **OpenAPI 3.1 Spec**: `/apps/education/openapi.json` (master: `/openapi.json`).
+- **Actions**: `listSubjects` (read), `listLessons` (read), `getLesson` (read), `exportSkillMd` (read), `verifyPractice` (read), `getProgress` (read).
+- **In-Browser Call**: `window.CarnSiAI.call(action, params, { apiKey })` or from the Hub: `window.CarnSiHubAI.call('education', action, params, { apiKey })`.
+- **WebMCP Tool Prefix**: `carnsi_education_<action>`.
 - **API Keys**: Sign in and open `APPS.EXE -> Manager -> API Keys` or the in-app **AI / API** drawer to generate scoped keys.
 
 ---

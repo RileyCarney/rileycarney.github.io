@@ -25,6 +25,7 @@
     { "slug": "c2pa-verifier", "protected": false, "ephemeral": true, "openApi": "/apps/c2pa-verifier/openapi.json", "llmsTxt": "/apps/c2pa-verifier/llms.txt" },
     { "slug": "calendar", "protected": true, "ephemeral": false, "openApi": "/apps/calendar/openapi.json", "llmsTxt": "/apps/calendar/llms.txt" },
     { "slug": "dashboard-design", "protected": false, "ephemeral": false, "openApi": "/apps/dashboard-design/openapi.json", "llmsTxt": "/apps/dashboard-design/llms.txt" },
+    { "slug": "education", "protected": false, "ephemeral": false, "openApi": "/apps/education/openapi.json", "llmsTxt": "/apps/education/llms.txt" },
     { "slug": "general-design", "protected": false, "ephemeral": false, "openApi": "/apps/general-design/openapi.json", "llmsTxt": "/apps/general-design/llms.txt" },
     { "slug": "har-analyzer", "protected": false, "ephemeral": true, "openApi": "/apps/har-analyzer/openapi.json", "llmsTxt": "/apps/har-analyzer/llms.txt" },
     { "slug": "icon-design", "protected": false, "ephemeral": false, "openApi": "/apps/icon-design/openapi.json", "llmsTxt": "/apps/icon-design/llms.txt" },
@@ -38,6 +39,7 @@
     { "slug": "rc-travel", "protected": true, "ephemeral": false, "openApi": "/apps/rc-travel/openapi.json", "llmsTxt": "/apps/rc-travel/llms.txt" },
     { "slug": "rc-typing", "protected": true, "ephemeral": false, "openApi": "/apps/rc-typing/openapi.json", "llmsTxt": "/apps/rc-typing/llms.txt" },
     { "slug": "solitaire", "protected": false, "ephemeral": false, "openApi": "/apps/solitaire/openapi.json", "llmsTxt": "/apps/solitaire/llms.txt" },
+    { "slug": "testing", "protected": false, "ephemeral": false, "openApi": "/apps/testing/openapi.json", "llmsTxt": "/apps/testing/llms.txt" },
     { "slug": "to-do-list", "protected": true, "ephemeral": false, "openApi": "/apps/to-do-list/openapi.json", "llmsTxt": "/apps/to-do-list/llms.txt" },
     { "slug": "website-design", "protected": false, "ephemeral": false, "openApi": "/apps/website-design/openapi.json", "llmsTxt": "/apps/website-design/llms.txt" }
   ]

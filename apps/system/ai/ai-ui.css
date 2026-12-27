@@ -316,6 +316,10 @@
   box-shadow: var(--csai-shadow);
 }
 
+.csai-fab[hidden] {
+  display: none;
+}
+
 .csai-fab svg {
   display: block;
   width: 16px;

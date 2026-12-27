@@ -698,6 +698,16 @@ test('CarnSiApiKeysUI mounts a top-right settings icon button instead of AI / AP
   }
 
   const prevDocument = global.document;
+  const prevLocalStorage = Object.getOwnPropertyDescriptor(global, 'localStorage');
+  const store = new Map();
+  Object.defineProperty(global, 'localStorage', {
+    configurable: true,
+    value: {
+      getItem(k) { return store.has(k) ? store.get(k) : null; },
+      setItem(k, v) { store.set(k, String(v)); },
+      removeItem(k) { store.delete(k); }
+    }
+  });
   const body = makeNode('body');
   global.document = {
     body,
@@ -706,9 +716,11 @@ test('CarnSiApiKeysUI mounts a top-right settings icon button instead of AI / AP
   };
 
   try {
+    assert.equal(CarnSiApiKeysUI.isFloatingTriggerEnabled(), false);
     const btn = CarnSiApiKeysUI.mountFloatingTrigger({ slug: 'nugget', title: 'Nugget' });
     assert.ok(btn);
     assert.equal(btn.className, 'csai-fab');
+    assert.equal(btn.hidden, true);
     assert.equal(btn.textContent, '');
     assert.equal(btn.textContent.includes('AI / API'), false);
     assert.equal(btn.getAttribute('aria-label'), 'Open AI & API settings');
@@ -723,9 +735,21 @@ test('CarnSiApiKeysUI mounts a top-right settings icon button instead of AI / AP
     assert.ok(pathNode);
     assert.equal(pathNode.tagName, 'PATH');
     assert.equal(pathNode.getAttribute('fill-rule'), 'evenodd');
+
+    CarnSiApiKeysUI.syncFloatingTriggerVisibility(true);
+    assert.equal(btn.hidden, false);
+    CarnSiApiKeysUI.syncFloatingTriggerVisibility(false);
+    assert.equal(btn.hidden, true);
+
+    store.set('carnsi_apps_ai_api_btn_v1', '1');
+    assert.equal(CarnSiApiKeysUI.isFloatingTriggerEnabled(), true);
+    const enabledBtn = CarnSiApiKeysUI.mountFloatingTrigger({ slug: 'nugget', title: 'Nugget' });
+    assert.equal(enabledBtn.hidden, false);
   } finally {
     if (prevDocument === undefined) delete global.document;
     else global.document = prevDocument;
+    if (prevLocalStorage === undefined) delete global.localStorage;
+    else Object.defineProperty(global, 'localStorage', prevLocalStorage);
   }
 
   const css = fs.readFileSync(path.join(REPO_ROOT, 'apps/system/ai/ai-ui.css'), 'utf8');
@@ -735,4 +759,18 @@ test('CarnSiApiKeysUI mounts a top-right settings icon button instead of AI / AP
   assert.match(fabBody, /\btop:\s*12px;/);
   assert.match(fabBody, /\bright:\s*12px;/);
   assert.doesNotMatch(fabBody, /\bbottom:/);
+  const fabHiddenMatch = css.match(/\.csai-fab\[hidden\]\s*\{([^}]*)\}/);
+  assert.ok(fabHiddenMatch, 'Missing .csai-fab[hidden] rule in ai-ui.css');
+  assert.match(fabHiddenMatch[1], /\bdisplay:\s*none;/);
+
+  const hubHtml = fs.readFileSync(path.join(REPO_ROOT, 'apps/index.html'), 'utf8');
+  const toggleMatch = hubHtml.match(/<input\s+[^>]*id="settings-app-ai-api-toggle"[^>]*>/);
+  assert.ok(toggleMatch, 'Missing #settings-app-ai-api-toggle in apps/index.html');
+  assert.doesNotMatch(toggleMatch[0], /\bchecked\b/);
+  assert.match(hubHtml, /<span>App AI\/API Settings<\/span>/);
+
+  const hubJs = fs.readFileSync(path.join(REPO_ROOT, 'apps/apps.js'), 'utf8');
+  assert.match(hubJs, /settings-app-ai-api-toggle/);
+  assert.match(hubJs, /carnsi_apps_ai_api_btn_v1/);
+  assert.match(hubJs, /carnsi:app-ai-api-visibility-changed/);
 });

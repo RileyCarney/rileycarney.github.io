@@ -1,0 +1,653 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "carn.si — education Client API",
+    "version": "1.0.0",
+    "summary": "Scoped OpenAPI 3.1.0 specification for /apps/education/.",
+    "description": "Generated from /openapi.json by apps/system/ai/build-specs.js. Actions run 100% client-side in the browser."
+  },
+  "servers": [
+    {
+      "url": "https://carn.si",
+      "description": "Production static site (GitHub Pages) + in-browser client bridge"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Auth",
+      "description": "Logged-in user API key creation, listing, revocation, and deletion."
+    },
+    {
+      "name": "education",
+      "description": "Dual-audience task playbooks teaching humans and AI agents across IT, Programming, Mathematics, Design, and Social Media."
+    }
+  ],
+  "paths": {
+    "/api/v1/auth/api-keys": {
+      "get": {
+        "tags": [
+          "Auth"
+        ],
+        "operationId": "listApiKeys",
+        "summary": "List API key metadata records for the signed-in user",
+        "x-transport": "client-bridge",
+        "x-requires-auth": true,
+        "x-read-only": true,
+        "responses": {
+          "200": {
+            "description": "List of API key records",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiEnvelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/ApiKeyRecord"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/AuthRequired"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "operationId": "createApiKey",
+        "summary": "Generate a new scoped API key for the signed-in user (plaintext secret returned once)",
+        "x-transport": "client-bridge",
+        "x-requires-auth": true,
+        "x-read-only": false,
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "label"
+                ],
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "scopes": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "default": [
+                      "*"
+                    ]
+                  },
+                  "permissions": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "read",
+                        "write"
+                      ]
+                    },
+                    "default": [
+                      "read"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "$ref": "#/components/responses/GenericSuccess"
+          },
+          "401": {
+            "$ref": "#/components/responses/AuthRequired"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/api-keys/{keyId}/revoke": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "operationId": "revokeApiKey",
+        "summary": "Revoke an API key by ID",
+        "x-transport": "client-bridge",
+        "x-requires-auth": true,
+        "x-read-only": false,
+        "parameters": [
+          {
+            "name": "keyId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/GenericSuccess"
+          },
+          "401": {
+            "$ref": "#/components/responses/AuthRequired"
+          }
+        }
+      }
+    },
+    "/api/v1/auth/api-keys/{keyId}": {
+      "delete": {
+        "tags": [
+          "Auth"
+        ],
+        "operationId": "deleteApiKey",
+        "summary": "Permanently delete an API key record by ID",
+        "x-transport": "client-bridge",
+        "x-requires-auth": true,
+        "x-read-only": false,
+        "parameters": [
+          {
+            "name": "keyId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/GenericSuccess"
+          },
+          "401": {
+            "$ref": "#/components/responses/AuthRequired"
+          }
+        }
+      }
+    },
+    "/api/v1/apps/education/listSubjects": {
+      "get": {
+        "tags": [
+          "education"
+        ],
+        "operationId": "educationListSubjects",
+        "summary": "List the five focus subjects (IT, Programming, Mathematics, Design, Social Media) with subcategories and completion counts",
+        "x-transport": "client-bridge",
+        "x-webmcp-tool": "carnsi_education_list_subjects",
+        "x-read-only": true,
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/GenericSuccess"
+          }
+        }
+      }
+    },
+    "/api/v1/apps/education/listLessons": {
+      "get": {
+        "tags": [
+          "education"
+        ],
+        "operationId": "educationListLessons",
+        "summary": "List dual-audience task playbooks with optional subject, subcategory, difficulty, or query filters",
+        "x-transport": "client-bridge",
+        "x-webmcp-tool": "carnsi_education_list_lessons",
+        "x-read-only": true,
+        "parameters": [
+          {
+            "name": "subject",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "it",
+                "programming",
+                "mathematics",
+                "design",
+                "social-media"
+              ]
+            }
+          },
+          {
+            "name": "subcategory",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "difficulty",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "Beginner",
+                "Intermediate",
+                "Advanced"
+              ]
+            }
+          },
+          {
+            "name": "query",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/GenericSuccess"
+          }
+        }
+      }
+    },
+    "/api/v1/apps/education/getLesson": {
+      "post": {
+        "tags": [
+          "education"
+        ],
+        "operationId": "educationGetLesson",
+        "summary": "Retrieve the full Human Guide and AI Playbook for a task by ID",
+        "x-transport": "client-bridge",
+        "x-webmcp-tool": "carnsi_education_get_lesson",
+        "x-read-only": true,
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "id"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "focus": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/GenericSuccess"
+          }
+        }
+      }
+    },
+    "/api/v1/apps/education/exportSkillMd": {
+      "post": {
+        "tags": [
+          "education"
+        ],
+        "operationId": "educationExportSkillMd",
+        "summary": "Export a task playbook as AI-ready SKILL.md, JSON, system prompt, or WebMCP snippet",
+        "x-transport": "client-bridge",
+        "x-webmcp-tool": "carnsi_education_export_skill_md",
+        "x-read-only": true,
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "id"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "format": {
+                    "type": "string",
+                    "enum": [
+                      "skill_md",
+                      "json",
+                      "system_prompt",
+                      "webmcp"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/GenericSuccess"
+          }
+        }
+      }
+    },
+    "/api/v1/apps/education/verifyPractice": {
+      "post": {
+        "tags": [
+          "education"
+        ],
+        "operationId": "educationVerifyPractice",
+        "summary": "Deterministically verify a practice answer for a task playbook",
+        "x-transport": "client-bridge",
+        "x-webmcp-tool": "carnsi_education_verify_practice",
+        "x-read-only": true,
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "id",
+                  "answer"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "answer": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/GenericSuccess"
+          }
+        }
+      }
+    },
+    "/api/v1/apps/education/getProgress": {
+      "get": {
+        "tags": [
+          "education"
+        ],
+        "operationId": "educationGetProgress",
+        "summary": "Return overall and per-subject completion statistics",
+        "x-transport": "client-bridge",
+        "x-webmcp-tool": "carnsi_education_get_progress",
+        "x-read-only": true,
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/GenericSuccess"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "CarnSiApiKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "carnsi_live_<base64url>",
+        "description": "User-generated scoped API key created while signed in (via Manager -> API Keys or an app's AI / API drawer). Stored exclusively as a SHA-256 hash inside encrypted RCSecureStore."
+      }
+    },
+    "schemas": {
+      "AppSlug": {
+        "type": "string",
+        "enum": [
+          "agent-context-studio",
+          "amazon-returns",
+          "c2pa-verifier",
+          "calendar",
+          "dashboard-design",
+          "education",
+          "general-design",
+          "har-analyzer",
+          "icon-design",
+          "local-media-studio",
+          "local-sql-bench",
+          "nugget",
+          "paint",
+          "passkey-lab",
+          "password-manager",
+          "pinball",
+          "rc-travel",
+          "rc-typing",
+          "solitaire",
+          "to-do-list",
+          "website-design"
+        ]
+      },
+      "ApiKeyRecord": {
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "prefix",
+          "scopes",
+          "permissions",
+          "createdAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "prefix": {
+            "type": "string"
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "read",
+                "write"
+              ]
+            }
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastUsedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "revokedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "AppMetadata": {
+        "type": "object",
+        "required": [
+          "slug",
+          "title",
+          "url",
+          "protected",
+          "ephemeral",
+          "llmsTxtUrl",
+          "openApiUrl"
+        ],
+        "properties": {
+          "slug": {
+            "$ref": "#/components/schemas/AppSlug"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "llmsTxtUrl": {
+            "type": "string",
+            "format": "uri"
+          },
+          "openApiUrl": {
+            "type": "string",
+            "format": "uri"
+          },
+          "protected": {
+            "type": "boolean"
+          },
+          "ephemeral": {
+            "type": "boolean"
+          },
+          "installed": {
+            "type": "boolean"
+          },
+          "isOpen": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ApiEnvelope": {
+        "type": "object",
+        "required": [
+          "ok"
+        ],
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "app": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          },
+          "data": {},
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "INVALID_PARAMS",
+                  "AUTH_REQUIRED",
+                  "INVALID_API_KEY",
+                  "FORBIDDEN",
+                  "FORBIDDEN_SCOPE",
+                  "APP_NOT_INSTALLED",
+                  "VAULT_LOCKED",
+                  "CONFIRMATION_REQUIRED",
+                  "NOT_FOUND",
+                  "TIMEOUT",
+                  "INTERNAL_ERROR"
+                ]
+              },
+              "message": {
+                "type": "string"
+              }
+            }
+          },
+          "meta": {
+            "type": "object",
+            "properties": {
+              "durationMs": {
+                "type": "number"
+              },
+              "transport": {
+                "type": "string",
+                "enum": [
+                  "client-bridge",
+                  "webmcp",
+                  "postmessage",
+                  "url-intent"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "responses": {
+      "GenericSuccess": {
+        "description": "Action completed successfully",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ApiEnvelope"
+            }
+          }
+        }
+      },
+      "AuthRequired": {
+        "description": "User profile is signed out or locked (RCSecureStore)",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ApiEnvelope"
+            }
+          }
+        }
+      },
+      "VaultLocked": {
+        "description": "App-level passphrase vault is locked; user must unlock it in the UI",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ApiEnvelope"
+            }
+          }
+        }
+      },
+      "BridgeTimeout": {
+        "description": "App iframe did not respond within 4000 ms",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ApiEnvelope"
+            }
+          }
+        }
+      }
+    }
+  }
+}

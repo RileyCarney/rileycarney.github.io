@@ -29,6 +29,7 @@
     { "name": "c2pa-verifier", "description": "Ephemeral client-side C2PA Content Credentials verifier and metadata sanitizer." },
     { "name": "calendar", "description": "Client-side calendar with shared event storage and Travel Planner integration." },
     { "name": "design-explorers", "description": "Dashboard Design (100), Website Design (100), General Design, and Icon Design (200) SKILL.md explorers." },
+    { "name": "education", "description": "Dual-audience task playbooks teaching humans and AI agents across IT, Programming, Mathematics, Design, and Social Media." },
     { "name": "har-analyzer", "description": "Ephemeral HTTP Archive (.har) analyzer, issue detector, and redactor." },
     { "name": "local-media-studio", "description": "Ephemeral WebCodecs/WebGPU media trimmer, PII redactor, and converter." },
     { "name": "local-sql-bench", "description": "Zero-upload pure-JS SQL analytics and data profiling workbench." },
@@ -40,6 +41,7 @@
     { "name": "rc-travel", "description": "Offline US, Canada, and Mexico travel planner with bundled maps." },
     { "name": "rc-typing", "description": "Typing practice app with WPM history, encrypted vaults, and signed certificates." },
     { "name": "solitaire", "description": "Classic Klondike Solitaire (Draw 1/3, undo, auto-move)." },
+    { "name": "testing", "description": "Interactive tests across Mathematics, AI, IT Concepts, educational psychological screeners, and memory exercises with percentage grading." },
     { "name": "to-do-list", "description": "Folder-organized to-do list with optional post-quantum ML-KEM-512 vault encryption." }
   ],
   "paths": {
@@ -831,6 +833,123 @@
         }
       }
     },
+    "/api/v1/apps/education/listSubjects": {
+      "get": {
+        "tags": ["education"],
+        "operationId": "educationListSubjects",
+        "summary": "List the five focus subjects (IT, Programming, Mathematics, Design, Social Media) with subcategories and completion counts",
+        "x-transport": "client-bridge",
+        "x-webmcp-tool": "carnsi_education_list_subjects",
+        "x-read-only": true,
+        "responses": { "200": { "$ref": "#/components/responses/GenericSuccess" } }
+      }
+    },
+    "/api/v1/apps/education/listLessons": {
+      "get": {
+        "tags": ["education"],
+        "operationId": "educationListLessons",
+        "summary": "List dual-audience task playbooks with optional subject, subcategory, difficulty, or query filters",
+        "x-transport": "client-bridge",
+        "x-webmcp-tool": "carnsi_education_list_lessons",
+        "x-read-only": true,
+        "parameters": [
+          { "name": "subject", "in": "query", "schema": { "type": "string", "enum": ["all", "it", "programming", "mathematics", "design", "social-media"] } },
+          { "name": "subcategory", "in": "query", "schema": { "type": "string" } },
+          { "name": "difficulty", "in": "query", "schema": { "type": "string", "enum": ["all", "Beginner", "Intermediate", "Advanced"] } },
+          { "name": "query", "in": "query", "schema": { "type": "string" } }
+        ],
+        "responses": { "200": { "$ref": "#/components/responses/GenericSuccess" } }
+      }
+    },
+    "/api/v1/apps/education/getLesson": {
+      "post": {
+        "tags": ["education"],
+        "operationId": "educationGetLesson",
+        "summary": "Retrieve the full Human Guide and AI Playbook for a task by ID",
+        "x-transport": "client-bridge",
+        "x-webmcp-tool": "carnsi_education_get_lesson",
+        "x-read-only": true,
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["id"],
+                "properties": {
+                  "id": { "type": "string" },
+                  "focus": { "type": "boolean" }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "$ref": "#/components/responses/GenericSuccess" } }
+      }
+    },
+    "/api/v1/apps/education/exportSkillMd": {
+      "post": {
+        "tags": ["education"],
+        "operationId": "educationExportSkillMd",
+        "summary": "Export a task playbook as AI-ready SKILL.md, JSON, system prompt, or WebMCP snippet",
+        "x-transport": "client-bridge",
+        "x-webmcp-tool": "carnsi_education_export_skill_md",
+        "x-read-only": true,
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["id"],
+                "properties": {
+                  "id": { "type": "string" },
+                  "format": { "type": "string", "enum": ["skill_md", "json", "system_prompt", "webmcp"] }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "$ref": "#/components/responses/GenericSuccess" } }
+      }
+    },
+    "/api/v1/apps/education/verifyPractice": {
+      "post": {
+        "tags": ["education"],
+        "operationId": "educationVerifyPractice",
+        "summary": "Deterministically verify a practice answer for a task playbook",
+        "x-transport": "client-bridge",
+        "x-webmcp-tool": "carnsi_education_verify_practice",
+        "x-read-only": true,
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["id", "answer"],
+                "properties": {
+                  "id": { "type": "string" },
+                  "answer": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "$ref": "#/components/responses/GenericSuccess" } }
+      }
+    },
+    "/api/v1/apps/education/getProgress": {
+      "get": {
+        "tags": ["education"],
+        "operationId": "educationGetProgress",
+        "summary": "Return overall and per-subject completion statistics",
+        "x-transport": "client-bridge",
+        "x-webmcp-tool": "carnsi_education_get_progress",
+        "x-read-only": true,
+        "responses": { "200": { "$ref": "#/components/responses/GenericSuccess" } }
+      }
+    },
     "/api/v1/apps/nugget/listNuggets": {
       "get": {
         "tags": ["nugget"],
@@ -1167,6 +1286,98 @@
         "responses": { "200": { "$ref": "#/components/responses/GenericSuccess" } }
       }
     },
+    "/api/v1/apps/testing/listAreas": {
+      "get": {
+        "tags": ["testing"],
+        "operationId": "testingListAreas",
+        "summary": "List all five testing areas with completion counts and grades",
+        "x-transport": "client-bridge",
+        "x-webmcp-tool": "carnsi_testing_list_areas",
+        "x-read-only": true,
+        "responses": { "200": { "$ref": "#/components/responses/GenericSuccess" } }
+      }
+    },
+    "/api/v1/apps/testing/listTests": {
+      "get": {
+        "tags": ["testing"],
+        "operationId": "testingListTests",
+        "summary": "List built-in tests filtered by area, difficulty, status, or query",
+        "x-transport": "client-bridge",
+        "x-webmcp-tool": "carnsi_testing_list_tests",
+        "x-read-only": true,
+        "parameters": [
+          { "name": "area", "in": "query", "schema": { "type": "string", "enum": ["all", "mathematics", "ai", "it", "psychology", "memory"] } },
+          { "name": "difficulty", "in": "query", "schema": { "type": "string", "enum": ["all", "Beginner", "Intermediate", "Advanced"] } },
+          { "name": "status", "in": "query", "schema": { "type": "string", "enum": ["all", "not_started", "in_progress", "completed"] } },
+          { "name": "query", "in": "query", "schema": { "type": "string" } }
+        ],
+        "responses": { "200": { "$ref": "#/components/responses/GenericSuccess" } }
+      }
+    },
+    "/api/v1/apps/testing/getTest": {
+      "post": {
+        "tags": ["testing"],
+        "operationId": "testingGetTest",
+        "summary": "Retrieve full test definition by ID",
+        "x-transport": "client-bridge",
+        "x-webmcp-tool": "carnsi_testing_get_test",
+        "x-read-only": true,
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["id"],
+                "properties": {
+                  "id": { "type": "string" },
+                  "focus": { "type": "boolean" }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "$ref": "#/components/responses/GenericSuccess" } }
+      }
+    },
+    "/api/v1/apps/testing/gradeTest": {
+      "post": {
+        "tags": ["testing"],
+        "operationId": "testingGradeTest",
+        "summary": "Deterministically grade answers, psychological responses, or memory metrics for a test",
+        "x-transport": "client-bridge",
+        "x-webmcp-tool": "carnsi_testing_grade_test",
+        "x-read-only": true,
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["id"],
+                "properties": {
+                  "id": { "type": "string" },
+                  "answers": { "type": "object" },
+                  "metrics": { "type": "object" }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "$ref": "#/components/responses/GenericSuccess" } }
+      }
+    },
+    "/api/v1/apps/testing/getGradeSummary": {
+      "get": {
+        "tags": ["testing"],
+        "operationId": "testingGetGradeSummary",
+        "summary": "Return overall completion percentage across total tests, letter grades, and per-area breakdowns",
+        "x-transport": "client-bridge",
+        "x-webmcp-tool": "carnsi_testing_get_grade_summary",
+        "x-read-only": true,
+        "responses": { "200": { "$ref": "#/components/responses/GenericSuccess" } }
+      }
+    },
     "/api/v1/apps/to-do-list/listTasks": {
       "get": {
         "tags": ["to-do-list"],
@@ -1240,6 +1451,7 @@
           "c2pa-verifier",
           "calendar",
           "dashboard-design",
+          "education",
           "general-design",
           "har-analyzer",
           "icon-design",
@@ -1253,6 +1465,7 @@
           "rc-travel",
           "rc-typing",
           "solitaire",
+          "testing",
           "to-do-list",
           "website-design"
         ]
