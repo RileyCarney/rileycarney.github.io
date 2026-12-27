@@ -1,0 +1,1248 @@
+/* carn.si root Service Worker: full-site offline cache, update prompting & Git time machine */
+(function (globalScope) {
+  'use strict';
+
+  var REPO_OWNER = 'RileyCarney';
+  var REPO_NAME = 'rileycarney.github.io';
+  var REPO_SLUG = REPO_OWNER + '/' + REPO_NAME;
+  var DEFAULT_BRANCH = 'main';
+  var SHELL_CACHE_NAME = 'carnsi-shell-v1';
+  var SITE_CACHE_PREFIX = 'carnsi-site-';
+  var DB_NAME = 'carnsi-site-cache';
+  var DB_VERSION = 1;
+  var DB_STORE = 'kv';
+  var VIRTUAL_JS_PATH = '/__site-cache/site-cache.js';
+  var VIRTUAL_CSS_PATH = '/__site-cache/site-cache.css';
+  var REAL_JS_PATH = '/js/site-cache.js';
+  var REAL_CSS_PATH = '/css/site-cache.css';
+  var MANIFEST_PATH = '/site-manifest.json';
+  var DOWNLOAD_CONCURRENCY = 6;
+  var TREE_CACHE_LIMIT = 20;
+
+  var MIME_TYPES = {
+    '.html': 'text/html; charset=utf-8',
+    '.htm': 'text/html; charset=utf-8',
+    '.js': 'text/javascript; charset=utf-8',
+    '.mjs': 'text/javascript; charset=utf-8',
+    '.css': 'text/css; charset=utf-8',
+    '.json': 'application/json; charset=utf-8',
+    '.svg': 'image/svg+xml',
+    '.png': 'image/png',
+    '.jpg': 'image/jpeg',
+    '.jpeg': 'image/jpeg',
+    '.gif': 'image/gif',
+    '.webp': 'image/webp',
+    '.ico': 'image/x-icon',
+    '.woff': 'font/woff',
+    '.woff2': 'font/woff2',
+    '.ttf': 'font/ttf',
+    '.otf': 'font/otf',
+    '.wasm': 'application/wasm',
+    '.xml': 'application/xml; charset=utf-8',
+    '.txt': 'text/plain; charset=utf-8',
+    '.md': 'text/markdown; charset=utf-8',
+    '.mp3': 'audio/mpeg',
+    '.wav': 'audio/wav',
+    '.mp4': 'video/mp4',
+    '.webm': 'video/webm',
+    '.pdf': 'application/pdf',
+    '.iso': 'application/octet-stream',
+    '.bin': 'application/octet-stream',
+  };
+
+  var EXCLUDED_PREFIXES = ['.git/', '.github/', 'plans/', 'scripts/', 'node_modules/'];
+  var EXCLUDED_EXACT = {
+    '.gitignore': true,
+    'README.md': true,
+    'LICENSE': true,
+    'CNAME': true,
+    'websiteAnimation.gif': true,
+    'implementationplan.md': true,
+    'site-manifest.json': true,
+    'sw.js': true,
+  };
+
+  function getMimeType(filePath) {
+    if (!filePath || typeof filePath !== 'string') return 'application/octet-stream';
+    var clean = filePath.split('?')[0].split('#')[0].toLowerCase();
+    var dot = clean.lastIndexOf('.');
+    if (dot === -1) return 'application/octet-stream';
+    var ext = clean.slice(dot);
+    return MIME_TYPES[ext] || 'application/octet-stream';
+  }
+
+  function shouldCacheRepoPath(repoPath) {
+    if (!repoPath || typeof repoPath !== 'string') return false;
+    var normalized = repoPath.replace(/\\/g, '/').replace(/^\/+/, '');
+    if (!normalized || normalized.endsWith('/')) return false;
+
+    for (var i = 0; i < EXCLUDED_PREFIXES.length; i++) {
+      if (normalized.indexOf(EXCLUDED_PREFIXES[i]) === 0) return false;
+    }
+
+    if (EXCLUDED_EXACT[normalized]) return false;
+
+    var segments = normalized.split('/');
+    for (var j = 0; j < segments.length; j++) {
+      var seg = segments[j];
+      if (!seg) return false;
+      if (seg.charAt(0) === '.' && seg !== '.well-known') {
+        return false;
+      }
+    }
+
+    return true;
+  }
+
+  function normalizeRequestPath(urlOrPathname) {
+    if (!urlOrPathname || typeof urlOrPathname !== 'string') return ['/index.html'];
+    var pathname = urlOrPathname;
+    try {
+      if (/^https?:\/\//i.test(urlOrPathname)) {
+        pathname = new URL(urlOrPathname).pathname;
+      } else {
+        pathname = urlOrPathname.split('?')[0].split('#')[0];
+      }
+    } catch (_err) {
+      pathname = urlOrPathname.split('?')[0].split('#')[0];
+    }
+
+    if (!pathname || pathname === '/') {
+      return ['/index.html', '/'];
+    }
+    if (pathname.charAt(0) !== '/') {
+      pathname = '/' + pathname;
+    }
+
+    var candidates = [];
+    if (pathname.endsWith('/')) {
+      candidates.push(pathname + 'index.html');
+      candidates.push(pathname);
+    } else {
+      candidates.push(pathname);
+      var lastSeg = pathname.slice(pathname.lastIndexOf('/') + 1);
+      if (lastSeg.indexOf('.') === -1) {
+        candidates.push(pathname + '/index.html');
+      }
+    }
+    return candidates;
+  }
+
+  function injectVersionManagerIntoHtml(html) {
+    if (typeof html !== 'string' || !html) return html;
+    if (/site-cache\.js/i.test(html)) return html;
+
+    var cssTag = '<link rel="stylesheet" href="' + VIRTUAL_CSS_PATH + '" />';
+    var jsTag = '<script src="' + VIRTUAL_JS_PATH + '" defer></script>';
+    var out = html;
+
+    if (/<\/head\s*>/i.test(out)) {
+      out = out.replace(/<\/head\s*>/i, '  ' + cssTag + '\n</head>');
+    } else {
+      out = cssTag + '\n' + out;
+    }
+
+    if (/<\/body\s*>/i.test(out)) {
+      out = out.replace(/<\/body\s*>/i, '  ' + jsTag + '\n</body>');
+    } else {
+      out = out + '\n' + jsTag;
+    }
+
+    return out;
+  }
+
+  function compareVersions(activeVersion, remoteLatest, dismissedCommit) {
+    var currentCommit = (activeVersion && activeVersion.commit) || '';
+    var latestCommit = (remoteLatest && remoteLatest.commit) || '';
+    var currentLabel = (activeVersion && (activeVersion.label || activeVersion.version || activeVersion.shortCommit)) || '';
+    var latestLabel = (remoteLatest && (remoteLatest.label || remoteLatest.version || remoteLatest.shortCommit)) || '';
+
+    var isOutOfDate = Boolean(
+      currentCommit &&
+      latestCommit &&
+      currentCommit !== latestCommit
+    );
+
+    var isDismissed = Boolean(
+      isOutOfDate &&
+      dismissedCommit &&
+      dismissedCommit === latestCommit
+    );
+
+    return {
+      isOutOfDate: isOutOfDate,
+      isDismissed: isDismissed,
+      currentCommit: currentCommit,
+      latestCommit: latestCommit,
+      currentLabel: currentLabel,
+      latestLabel: latestLabel,
+    };
+  }
+
+  function encodeRepoPath(repoPath) {
+    return repoPath
+      .split('/')
+      .map(function (seg) {
+        return encodeURIComponent(seg);
+      })
+      .join('/');
+  }
+
+  function shortSha(sha) {
+    return sha ? String(sha).slice(0, 7) : '';
+  }
+
+  function escapeHtmlText(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function isSameOriginUrl(url) {
+    return url.origin === globalScope.location.origin;
+  }
+
+  function makeVersionId(source, ref, commit) {
+    var s = shortSha(commit) || 'unknown';
+    var cleanRef = String(ref || 'main').replace(/[^a-zA-Z0-9._-]+/g, '-').replace(/^-+|-+$/g, '') || 'ref';
+    return source + '-' + cleanRef + '-' + s;
+  }
+
+  // Export pure helpers for Node unit tests
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = {
+      getMimeType: getMimeType,
+      shouldCacheRepoPath: shouldCacheRepoPath,
+      normalizeRequestPath: normalizeRequestPath,
+      injectVersionManagerIntoHtml: injectVersionManagerIntoHtml,
+      compareVersions: compareVersions,
+    };
+  }
+
+  // Only register Service Worker listeners in a real SW environment
+  if (typeof self === 'undefined' || typeof self.addEventListener !== 'function' || typeof caches === 'undefined') {
+    return;
+  }
+
+  /* ----------------------------- IndexedDB ----------------------------- */
+
+  var dbPromise = null;
+
+  function openDb() {
+    if (dbPromise) return dbPromise;
+    dbPromise = new Promise(function (resolve, reject) {
+      var req = indexedDB.open(DB_NAME, DB_VERSION);
+      req.onupgradeneeded = function () {
+        var db = req.result;
+        if (!db.objectStoreNames.contains(DB_STORE)) {
+          db.createObjectStore(DB_STORE);
+        }
+      };
+      req.onsuccess = function () {
+        resolve(req.result);
+      };
+      req.onerror = function () {
+        reject(req.error || new Error('IndexedDB open failed'));
+      };
+    });
+    return dbPromise;
+  }
+
+  function idbGet(key) {
+    return openDb().then(function (db) {
+      return new Promise(function (resolve, reject) {
+        var tx = db.transaction(DB_STORE, 'readonly');
+        var req = tx.objectStore(DB_STORE).get(key);
+        req.onsuccess = function () {
+          resolve(req.result);
+        };
+        req.onerror = function () {
+          reject(req.error);
+        };
+      });
+    });
+  }
+
+  function idbSet(key, value) {
+    return openDb().then(function (db) {
+      return new Promise(function (resolve, reject) {
+        var tx = db.transaction(DB_STORE, 'readwrite');
+        tx.objectStore(DB_STORE).put(value, key);
+        tx.oncomplete = function () {
+          resolve(value);
+        };
+        tx.onerror = function () {
+          reject(tx.error);
+        };
+      });
+    });
+  }
+
+  function getStoredState() {
+    return Promise.all([
+      idbGet('activeVersionId'),
+      idbGet('versions'),
+      idbGet('dismissedUpdateCommit'),
+      idbGet('latestKnown'),
+      idbGet('apiCache'),
+    ]).then(function (results) {
+      return {
+        activeVersionId: results[0] || null,
+        versions: Array.isArray(results[1]) ? results[1] : [],
+        dismissedUpdateCommit: results[2] || null,
+        latestKnown: results[3] || null,
+        apiCache: results[4] && typeof results[4] === 'object' ? results[4] : {},
+      };
+    });
+  }
+
+  function getActiveVersion(state) {
+    if (!state || !state.activeVersionId) return null;
+    for (var i = 0; i < state.versions.length; i++) {
+      if (state.versions[i].id === state.activeVersionId) {
+        return state.versions[i];
+      }
+    }
+    return null;
+  }
+
+  /* --------------------------- Client Messaging --------------------------- */
+
+  var activeDownload = null;
+  var activeAbortController = null;
+
+  function broadcast(payload) {
+    return self.clients.matchAll({ includeUncontrolled: true, type: 'window' }).then(function (clients) {
+      for (var i = 0; i < clients.length; i++) {
+        clients[i].postMessage(payload);
+      }
+    }).catch(function () {
+      // Ignore broadcast errors
+    });
+  }
+
+  function buildPublicState(state) {
+    var activeVersion = getActiveVersion(state);
+    var updateInfo = state.latestKnown
+      ? compareVersions(activeVersion, state.latestKnown, state.dismissedUpdateCommit)
+      : {
+          isOutOfDate: false,
+          isDismissed: false,
+          currentCommit: activeVersion ? activeVersion.commit : '',
+          latestCommit: '',
+          currentLabel: activeVersion ? activeVersion.label : '',
+          latestLabel: '',
+        };
+    return {
+      activeVersion: activeVersion,
+      versions: state.versions,
+      activeDownload: activeDownload,
+      latestKnown: state.latestKnown,
+      dismissedUpdateCommit: state.dismissedUpdateCommit,
+      updateInfo: updateInfo,
+    };
+  }
+
+  /* ---------------------------- Shell Assets ---------------------------- */
+
+  function refreshShellAssets() {
+    return caches.open(SHELL_CACHE_NAME).then(function (cache) {
+      var pairs = [
+        [REAL_JS_PATH, VIRTUAL_JS_PATH],
+        [REAL_CSS_PATH, VIRTUAL_CSS_PATH],
+      ];
+      return Promise.all(
+        pairs.map(function (pair) {
+          var realUrl = new URL(pair[0], self.location.origin).href;
+          var virtualUrl = new URL(pair[1], self.location.origin).href;
+          return fetch(realUrl, { cache: 'no-cache' })
+            .then(function (res) {
+              if (!res.ok) return null;
+              return res.arrayBuffer().then(function (buf) {
+                var contentType = getMimeType(pair[0]);
+                var wrapped = new Response(buf, {
+                  status: 200,
+                  headers: { 'Content-Type': contentType },
+                });
+                return cache.put(virtualUrl, wrapped);
+              });
+            })
+            .catch(function () {
+              return null;
+            });
+        })
+      );
+    });
+  }
+
+  function serveShellAsset(virtualPath, fallbackRealPath) {
+    var virtualUrl = new URL(virtualPath, self.location.origin).href;
+    return caches.open(SHELL_CACHE_NAME).then(function (cache) {
+      return cache.match(virtualUrl).then(function (cached) {
+        if (cached) return cached;
+        var realUrl = new URL(fallbackRealPath, self.location.origin).href;
+        return fetch(realUrl).then(function (res) {
+          if (!res.ok) return res;
+          return res.arrayBuffer().then(function (buf) {
+            var contentType = getMimeType(fallbackRealPath);
+            var out = new Response(buf, {
+              status: 200,
+              headers: { 'Content-Type': contentType },
+            });
+            cache.put(virtualUrl, out.clone()).catch(function () {});
+            return out;
+          });
+        });
+      });
+    });
+  }
+
+  /* ---------------------------- GitHub API Cache ---------------------------- */
+
+  function githubFetchJson(apiPath, state, options) {
+    var opts = options || {};
+    var url = 'https://api.github.com/repos/' + REPO_SLUG + apiPath;
+    var apiCache = state.apiCache || {};
+    var entry = apiCache[url] || null;
+    var headers = { Accept: 'application/vnd.github+json' };
+    if (entry && entry.etag && !opts.bypassEtag) {
+      headers['If-None-Match'] = entry.etag;
+    }
+
+    return fetch(url, { headers: headers, cache: 'no-store' }).then(function (res) {
+      if (res.status === 304 && entry && entry.data !== undefined) {
+        return { ok: true, data: entry.data, fromCache: true };
+      }
+      if (!res.ok) {
+        if (entry && entry.data !== undefined && (res.status === 403 || res.status === 429)) {
+          return { ok: true, data: entry.data, fromCache: true, rateLimited: true };
+        }
+        return { ok: false, status: res.status, rateLimited: res.status === 403 || res.status === 429 };
+      }
+      var etag = res.headers.get('etag') || '';
+      return res.json().then(function (data) {
+        apiCache[url] = { etag: etag, data: data, savedAt: Date.now() };
+        return idbSet('apiCache', apiCache).then(function () {
+          return { ok: true, data: data, fromCache: false };
+        });
+      });
+    }).catch(function () {
+      if (entry && entry.data !== undefined) {
+        return { ok: true, data: entry.data, fromCache: true, offline: true };
+      }
+      return { ok: false, offline: true };
+    });
+  }
+
+  function fetchLocalManifest() {
+    var url = new URL(MANIFEST_PATH, self.location.origin).href;
+    return fetch(url, { cache: 'no-store' }).then(function (res) {
+      if (!res.ok) throw new Error('Manifest fetch failed: ' + res.status);
+      return res.json();
+    });
+  }
+
+  function formatCommitSummary(item) {
+    if (!item || typeof item !== 'object') return null;
+    var sha = item.sha || item.commit || '';
+    if (typeof sha !== 'string' || !sha) return null;
+    var commitObj = item.commit && typeof item.commit === 'object' ? item.commit : null;
+    var message = commitObj && commitObj.message ? String(commitObj.message) : String(item.subject || '');
+    var subject = message.split('\n')[0];
+    var date = (commitObj && commitObj.committer && commitObj.committer.date) ||
+      (commitObj && commitObj.author && commitObj.author.date) ||
+      item.date || '';
+    var author = (commitObj && commitObj.author && commitObj.author.name) ||
+      (item.author && item.author.login) || '';
+    return {
+      commit: sha,
+      shortCommit: shortSha(sha),
+      subject: subject || shortSha(sha),
+      date: date,
+      author: author,
+    };
+  }
+
+  /* --------------------------- Version Persistence --------------------------- */
+
+  function upsertVersion(state, versionRecord, activate) {
+    var nextVersions = state.versions.filter(function (v) {
+      return v.id !== versionRecord.id;
+    });
+    nextVersions.unshift(versionRecord);
+    var nextActiveId = activate ? versionRecord.id : state.activeVersionId;
+
+    return Promise.all([
+      idbSet('versions', nextVersions),
+      idbSet('activeVersionId', nextActiveId),
+    ]).then(function () {
+      state.versions = nextVersions;
+      state.activeVersionId = nextActiveId;
+      return versionRecord;
+    });
+  }
+
+  /* ---------------------------- Download Engine ---------------------------- */
+
+  function runWithConcurrency(items, concurrency, worker, signal) {
+    var index = 0;
+    var active = 0;
+    return new Promise(function (resolve, reject) {
+      var settled = false;
+      function fail(err) {
+        if (settled) return;
+        settled = true;
+        reject(err);
+      }
+      function next() {
+        if (settled) return;
+        if (signal && signal.aborted) {
+          fail(new DOMException('Download cancelled', 'AbortError'));
+          return;
+        }
+        if (index >= items.length && active === 0) {
+          settled = true;
+          resolve();
+          return;
+        }
+        while (active < concurrency && index < items.length) {
+          var item = items[index++];
+          active++;
+          Promise.resolve(worker(item))
+            .then(function () {
+              active--;
+              next();
+            })
+            .catch(function (err) {
+              active--;
+              fail(err);
+            });
+        }
+      }
+      next();
+    });
+  }
+
+  function fetchWithRetry(url, signal, retries) {
+    return fetch(url, { signal: signal, cache: 'no-cache' }).then(function (res) {
+      if (res.ok) return res;
+      if (retries > 0 && res.status >= 500) {
+        return fetchWithRetry(url, signal, retries - 1);
+      }
+      throw new Error('HTTP ' + res.status + ' for ' + url);
+    }).catch(function (err) {
+      if (err && err.name === 'AbortError') throw err;
+      if (retries > 0) {
+        return fetchWithRetry(url, signal, retries - 1);
+      }
+      throw err;
+    });
+  }
+
+  function downloadFileList(options) {
+    var versionId = options.versionId;
+    var cacheName = options.cacheName;
+    var files = options.files;
+    var buildUrl = options.buildUrl;
+    var label = options.label;
+    var branch = options.branch;
+    var commit = options.commit;
+    var source = options.source;
+    var activate = Boolean(options.activate);
+
+    if (activeAbortController) {
+      return Promise.reject(new Error('Another download is already in progress'));
+    }
+
+    var controller = new AbortController();
+    activeAbortController = controller;
+
+    var totalFiles = files.length;
+    var completedFiles = 0;
+    var failedFiles = 0;
+    var bytesDownloaded = 0;
+    var totalBytes = 0;
+    for (var i = 0; i < files.length; i++) {
+      totalBytes += files[i].size || 0;
+    }
+
+    activeDownload = {
+      versionId: versionId,
+      label: label,
+      branch: branch,
+      commit: commit,
+      source: source,
+      status: 'downloading',
+      completedFiles: 0,
+      totalFiles: totalFiles,
+      failedFiles: 0,
+      bytesDownloaded: 0,
+      totalBytes: totalBytes,
+      currentFile: '',
+      startedAt: Date.now(),
+    };
+
+    var lastBroadcast = 0;
+    function emitProgress(force) {
+      var now = Date.now();
+      if (!force && now - lastBroadcast < 120) return;
+      lastBroadcast = now;
+      broadcast({
+        type: 'DOWNLOAD_PROGRESS',
+        progress: Object.assign({}, activeDownload),
+      });
+    }
+
+    emitProgress(true);
+
+    return caches.delete(cacheName)
+      .then(function () {
+        return caches.open(cacheName);
+      })
+      .then(function (cache) {
+        return runWithConcurrency(
+          files,
+          DOWNLOAD_CONCURRENCY,
+          function (file) {
+            var repoPath = file.path;
+            var remoteUrl = buildUrl(repoPath);
+            var cacheKey = new URL('/' + repoPath, self.location.origin).href;
+            activeDownload.currentFile = repoPath;
+
+            return fetchWithRetry(remoteUrl, controller.signal, 1)
+              .then(function (res) {
+                return res.arrayBuffer();
+              })
+              .then(function (buf) {
+                var contentType = getMimeType(repoPath);
+                var cleanRes = new Response(buf, {
+                  status: 200,
+                  headers: {
+                    'Content-Type': contentType,
+                    'X-Carnsi-Cached-From': source,
+                  },
+                });
+                bytesDownloaded += buf.byteLength;
+                completedFiles++;
+                activeDownload.bytesDownloaded = bytesDownloaded;
+                activeDownload.completedFiles = completedFiles;
+                emitProgress(false);
+                return cache.put(cacheKey, cleanRes);
+              })
+              .catch(function (err) {
+                if (err && err.name === 'AbortError') throw err;
+                failedFiles++;
+                completedFiles++;
+                activeDownload.failedFiles = failedFiles;
+                activeDownload.completedFiles = completedFiles;
+                emitProgress(false);
+              });
+          },
+          controller.signal
+        );
+      })
+      .then(function () {
+        return getStoredState().then(function (state) {
+          var shouldActivate = activate || !state.activeVersionId;
+          var record = {
+            id: versionId,
+            cacheName: cacheName,
+            source: source,
+            branch: branch,
+            commit: commit,
+            shortCommit: shortSha(commit),
+            label: label,
+            fileCount: completedFiles - failedFiles,
+            failedFiles: failedFiles,
+            totalBytes: bytesDownloaded,
+            cachedAt: Date.now(),
+          };
+          return upsertVersion(state, record, shouldActivate).then(function () {
+            if (source === 'live' && shouldActivate) {
+              return idbSet('dismissedUpdateCommit', null).then(function () {
+                state.dismissedUpdateCommit = null;
+                return state;
+              });
+            }
+            return state;
+          }).then(function (updatedState) {
+            activeDownload = null;
+            activeAbortController = null;
+            broadcast({
+              type: 'DOWNLOAD_COMPLETE',
+              version: record,
+              activated: shouldActivate,
+              state: buildPublicState(updatedState),
+            });
+            return { version: record, activated: shouldActivate, state: buildPublicState(updatedState) };
+          });
+        });
+      })
+      .catch(function (err) {
+        activeDownload = null;
+        activeAbortController = null;
+        return caches.delete(cacheName).catch(function () {}).then(function () {
+          var isAbort = err && err.name === 'AbortError';
+          broadcast({
+            type: isAbort ? 'DOWNLOAD_CANCELLED' : 'DOWNLOAD_ERROR',
+            versionId: versionId,
+            error: isAbort ? 'Cancelled' : (err && err.message) || String(err),
+          });
+          throw err;
+        });
+      });
+  }
+
+  /* ------------------------------ Operations ------------------------------ */
+
+  function downloadCurrentSite(options) {
+    var opts = options || {};
+    return fetchLocalManifest().then(function (manifest) {
+      var commit = manifest.commit || 'live';
+      var branch = manifest.branch || DEFAULT_BRANCH;
+      var label = manifest.version || shortSha(commit) || 'Latest';
+      var versionId = makeVersionId('live', branch, commit);
+      var cacheName = SITE_CACHE_PREFIX + versionId;
+      var files = (Array.isArray(manifest.files) ? manifest.files : []).filter(function (f) {
+        return f && shouldCacheRepoPath(f.path);
+      });
+      return downloadFileList({
+        versionId: versionId,
+        cacheName: cacheName,
+        files: files,
+        buildUrl: function (repoPath) {
+          return new URL('/' + encodeRepoPath(repoPath), self.location.origin).href;
+        },
+        label: label,
+        branch: branch,
+        commit: commit,
+        source: 'live',
+        activate: opts.activate !== false,
+      }).then(function (result) {
+        var latestKnown = {
+          commit: commit,
+          shortCommit: shortSha(commit),
+          label: label,
+          branch: branch,
+          checkedAt: Date.now(),
+        };
+        return idbSet('latestKnown', latestKnown).then(function () {
+          return result;
+        });
+      });
+    });
+  }
+
+  function checkForUpdates() {
+    return getStoredState().then(function (state) {
+      return githubFetchJson('/commits/' + encodeURIComponent(DEFAULT_BRANCH), state)
+        .then(function (ghRes) {
+          if (ghRes.ok && ghRes.data) {
+            var info = formatCommitSummary(ghRes.data);
+            if (info) {
+              return {
+                commit: info.commit,
+                shortCommit: info.shortCommit,
+                label: info.subject,
+                branch: DEFAULT_BRANCH,
+                date: info.date,
+                checkedAt: Date.now(),
+                source: 'github',
+              };
+            }
+          }
+          return fetchLocalManifest().then(function (manifest) {
+            return {
+              commit: manifest.commit,
+              shortCommit: manifest.shortCommit || shortSha(manifest.commit),
+              label: manifest.version || manifest.shortCommit,
+              branch: manifest.branch || DEFAULT_BRANCH,
+              date: manifest.commitDate || '',
+              checkedAt: Date.now(),
+              source: 'manifest',
+            };
+          }).catch(function () {
+            return state.latestKnown || null;
+          });
+        })
+        .then(function (latestKnown) {
+          if (latestKnown) {
+            state.latestKnown = latestKnown;
+            return idbSet('latestKnown', latestKnown).then(function () {
+              return state;
+            });
+          }
+          return state;
+        })
+        .then(function (updatedState) {
+          var pub = buildPublicState(updatedState);
+          broadcast({
+            type: 'UPDATE_STATUS',
+            state: pub,
+          });
+          return pub;
+        });
+    });
+  }
+
+  function listBranches() {
+    return getStoredState().then(function (state) {
+      return githubFetchJson('/branches?per_page=100', state).then(function (ghRes) {
+        if (ghRes.ok && Array.isArray(ghRes.data)) {
+          var branches = ghRes.data.map(function (b) {
+            var sha = b && b.commit && b.commit.sha ? b.commit.sha : '';
+            return {
+              name: b.name,
+              commit: sha,
+              shortCommit: shortSha(sha),
+              subject: '',
+              date: '',
+            };
+          });
+          branches.sort(function (a, b) {
+            if (a.name === DEFAULT_BRANCH) return -1;
+            if (b.name === DEFAULT_BRANCH) return 1;
+            return a.name.localeCompare(b.name);
+          });
+          // Enrich branch summaries from local manifest if available
+          return fetchLocalManifest()
+            .then(function (manifest) {
+              var map = {};
+              if (Array.isArray(manifest.branches)) {
+                for (var i = 0; i < manifest.branches.length; i++) {
+                  var mb = manifest.branches[i];
+                  map[mb.name] = mb;
+                }
+              }
+              for (var j = 0; j < branches.length; j++) {
+                var meta = map[branches[j].name];
+                if (meta && meta.commit === branches[j].commit) {
+                  branches[j].subject = meta.subject || '';
+                  branches[j].date = meta.date || '';
+                }
+              }
+              return { branches: branches, source: ghRes.fromCache ? 'cache' : 'github' };
+            })
+            .catch(function () {
+              return { branches: branches, source: ghRes.fromCache ? 'cache' : 'github' };
+            });
+        }
+
+        return fetchLocalManifest().then(function (manifest) {
+          return {
+            branches: Array.isArray(manifest.branches) ? manifest.branches : [],
+            source: 'manifest',
+            rateLimited: Boolean(ghRes.rateLimited),
+          };
+        });
+      });
+    });
+  }
+
+  function listCommits(branch, page) {
+    var targetBranch = branch || DEFAULT_BRANCH;
+    var pageNum = Math.max(1, Number(page) || 1);
+    return getStoredState().then(function (state) {
+      var apiPath = '/commits?sha=' + encodeURIComponent(targetBranch) + '&per_page=30&page=' + pageNum;
+      return githubFetchJson(apiPath, state).then(function (ghRes) {
+        if (ghRes.ok && Array.isArray(ghRes.data)) {
+          var commits = ghRes.data.map(formatCommitSummary).filter(Boolean);
+          return {
+            branch: targetBranch,
+            page: pageNum,
+            commits: commits,
+            hasMore: commits.length === 30,
+            source: ghRes.fromCache ? 'cache' : 'github',
+          };
+        }
+
+        if (targetBranch === DEFAULT_BRANCH && pageNum === 1) {
+          return fetchLocalManifest().then(function (manifest) {
+            return {
+              branch: targetBranch,
+              page: 1,
+              commits: Array.isArray(manifest.recentCommits) ? manifest.recentCommits : [],
+              hasMore: false,
+              source: 'manifest',
+              rateLimited: Boolean(ghRes.rateLimited),
+            };
+          });
+        }
+
+        return {
+          branch: targetBranch,
+          page: pageNum,
+          commits: [],
+          hasMore: false,
+          source: 'error',
+          rateLimited: Boolean(ghRes.rateLimited),
+          error: ghRes.rateLimited ? 'GitHub API rate limit reached' : 'Could not load commits (offline or unavailable)',
+        };
+      });
+    });
+  }
+
+  function pruneTreeCache(apiCache) {
+    var keys = Object.keys(apiCache).filter(function (k) {
+      return k.indexOf('/git/trees/') !== -1;
+    });
+    if (keys.length <= TREE_CACHE_LIMIT) return;
+    keys.sort(function (a, b) {
+      return (apiCache[a].savedAt || 0) - (apiCache[b].savedAt || 0);
+    });
+    var toDelete = keys.length - TREE_CACHE_LIMIT;
+    for (var i = 0; i < toDelete; i++) {
+      delete apiCache[keys[i]];
+    }
+  }
+
+  function downloadGitVersion(options) {
+    var commit = options.commit;
+    var branch = options.branch || DEFAULT_BRANCH;
+    var label = options.label || shortSha(commit);
+    var activate = options.activate !== false;
+    if (!commit) return Promise.reject(new Error('Missing commit SHA'));
+
+    var source = options.source === 'live' ? 'live' : 'git';
+    var versionId = makeVersionId(source, branch, commit);
+    var cacheName = SITE_CACHE_PREFIX + versionId;
+
+    return getStoredState().then(function (state) {
+      // Reuse if already cached
+      for (var i = 0; i < state.versions.length; i++) {
+        if (state.versions[i].id === versionId) {
+          return activateVersion(versionId);
+        }
+      }
+
+      var treePath = '/git/trees/' + encodeURIComponent(commit) + '?recursive=1';
+      return githubFetchJson(treePath, state).then(function (ghRes) {
+        if (!ghRes.ok || !ghRes.data || !Array.isArray(ghRes.data.tree)) {
+          throw new Error(ghRes.rateLimited ? 'GitHub API rate limit reached while loading file tree' : 'Could not load Git file tree for ' + shortSha(commit));
+        }
+        pruneTreeCache(state.apiCache);
+        idbSet('apiCache', state.apiCache).catch(function () {});
+
+        var files = ghRes.data.tree
+          .filter(function (entry) {
+            return entry && entry.type === 'blob' && shouldCacheRepoPath(entry.path);
+          })
+          .map(function (entry) {
+            return { path: entry.path, size: entry.size || 0 };
+          });
+
+        if (files.length === 0) {
+          throw new Error('No website files found at commit ' + shortSha(commit));
+        }
+
+        return downloadFileList({
+          versionId: versionId,
+          cacheName: cacheName,
+          files: files,
+          buildUrl: function (repoPath) {
+            return (
+              'https://raw.githubusercontent.com/' +
+              REPO_SLUG +
+              '/' +
+              encodeURIComponent(commit) +
+              '/' +
+              encodeRepoPath(repoPath)
+            );
+          },
+          label: label,
+          branch: branch,
+          commit: commit,
+          source: source,
+          activate: activate,
+        });
+      });
+    });
+  }
+
+  function activateVersion(versionId) {
+    return getStoredState().then(function (state) {
+      var found = null;
+      for (var i = 0; i < state.versions.length; i++) {
+        if (state.versions[i].id === versionId) {
+          found = state.versions[i];
+          break;
+        }
+      }
+      if (!found) {
+        throw new Error('Version not found in cache: ' + versionId);
+      }
+      state.activeVersionId = versionId;
+      return idbSet('activeVersionId', versionId).then(function () {
+        var pub = buildPublicState(state);
+        broadcast({
+          type: 'VERSION_ACTIVATED',
+          version: found,
+          state: pub,
+        });
+        return { version: found, state: pub };
+      });
+    });
+  }
+
+  function deleteVersion(versionId) {
+    return getStoredState().then(function (state) {
+      if (state.activeVersionId === versionId) {
+        throw new Error('Cannot delete the currently active version');
+      }
+      var target = null;
+      var remaining = [];
+      for (var i = 0; i < state.versions.length; i++) {
+        if (state.versions[i].id === versionId) {
+          target = state.versions[i];
+        } else {
+          remaining.push(state.versions[i]);
+        }
+      }
+      if (!target) {
+        return { state: buildPublicState(state) };
+      }
+      return caches.delete(target.cacheName).then(function () {
+        state.versions = remaining;
+        return idbSet('versions', remaining);
+      }).then(function () {
+        var pub = buildPublicState(state);
+        broadcast({ type: 'STATE_UPDATED', state: pub });
+        return { state: pub };
+      });
+    });
+  }
+
+  function cancelDownload() {
+    if (activeAbortController) {
+      activeAbortController.abort();
+      return { cancelled: true };
+    }
+    return { cancelled: false };
+  }
+
+  /* ------------------------------ Lifecycle ------------------------------ */
+
+  self.addEventListener('install', function (event) {
+    event.waitUntil(
+      refreshShellAssets().then(function () {
+        return self.skipWaiting();
+      })
+    );
+  });
+
+  self.addEventListener('activate', function (event) {
+    event.waitUntil(
+      Promise.all([refreshShellAssets(), getStoredState()]).then(function (results) {
+        var state = results[1];
+        var keep = {};
+        keep[SHELL_CACHE_NAME] = true;
+        for (var i = 0; i < state.versions.length; i++) {
+          if (state.versions[i] && state.versions[i].cacheName) {
+            keep[state.versions[i].cacheName] = true;
+          }
+        }
+        return caches.keys().then(function (keys) {
+          return Promise.all(
+            keys.map(function (key) {
+              if (key.indexOf(SITE_CACHE_PREFIX) === 0 && !keep[key]) {
+                return caches.delete(key);
+              }
+              return null;
+            })
+          );
+        });
+      }).then(function () {
+        return self.clients.claim();
+      })
+    );
+  });
+
+  /* -------------------------------- Fetch -------------------------------- */
+
+  function buildHistoricalNotFoundHtml(version, pathname) {
+    var html =
+      '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8" />' +
+      '<meta name="viewport" content="width=device-width, initial-scale=1.0" />' +
+      '<title>Not in cached version</title></head><body>' +
+      '<main class="sc-notfound">' +
+      '<h1>File not in cached version</h1>' +
+      '<p>The path <code>' + escapeHtmlText(pathname) + '</code> did not exist in ' +
+      '<strong>' + escapeHtmlText(version.label || version.shortCommit) + '</strong> ' +
+      '(' + escapeHtmlText(version.branch) + ' @ ' + escapeHtmlText(version.shortCommit) + ').</p>' +
+      '<p><a href="/">Return to version home</a></p>' +
+      '</main></body></html>';
+    return injectVersionManagerIntoHtml(html);
+  }
+
+  function maybeInjectHtml(response) {
+    var contentType = (response.headers.get('content-type') || '').toLowerCase();
+    if (contentType.indexOf('text/html') === -1) {
+      return Promise.resolve(response);
+    }
+    return response.text().then(function (text) {
+      var injected = injectVersionManagerIntoHtml(text);
+      var headers = new Headers(response.headers);
+      headers.delete('content-length');
+      headers.set('content-type', 'text/html; charset=utf-8');
+      return new Response(injected, {
+        status: response.status,
+        statusText: response.statusText,
+        headers: headers,
+      });
+    });
+  }
+
+  function handleVersionedFetch(request, url) {
+    return getStoredState().then(function (state) {
+      var activeVersion = getActiveVersion(state);
+      if (!activeVersion) {
+        return fetch(request);
+      }
+
+      var candidates = normalizeRequestPath(url.pathname);
+      return caches.open(activeVersion.cacheName).then(function (cache) {
+        var idx = 0;
+        function tryNext() {
+          if (idx >= candidates.length) {
+            if (activeVersion.source === 'git') {
+              if (request.mode === 'navigate') {
+                return new Response(buildHistoricalNotFoundHtml(activeVersion, url.pathname), {
+                  status: 404,
+                  headers: { 'Content-Type': 'text/html; charset=utf-8' },
+                });
+              }
+              return new Response('Not found in cached version', {
+                status: 404,
+                headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+              });
+            }
+            // Live version: fall back to network and cache on 200 OK
+            return fetch(request).then(function (netRes) {
+              if (netRes && netRes.ok && netRes.status === 200) {
+                var cacheKey = new URL(url.pathname, self.location.origin).href;
+                cache.put(cacheKey, netRes.clone()).catch(function () {});
+              }
+              return maybeInjectHtml(netRes);
+            });
+          }
+          var candidate = candidates[idx++];
+          var key = new URL(candidate, self.location.origin).href;
+          return cache.match(key, { ignoreSearch: true }).then(function (cached) {
+            if (cached) {
+              return maybeInjectHtml(cached);
+            }
+            return tryNext();
+          });
+        }
+        return tryNext();
+      });
+    });
+  }
+
+  self.addEventListener('fetch', function (event) {
+    var request = event.request;
+    if (request.method !== 'GET') return;
+
+    var url;
+    try {
+      url = new URL(request.url);
+    } catch (_err) {
+      return;
+    }
+
+    if (!isSameOriginUrl(url)) return;
+
+    if (url.pathname === VIRTUAL_JS_PATH) {
+      event.respondWith(serveShellAsset(VIRTUAL_JS_PATH, REAL_JS_PATH));
+      return;
+    }
+    if (url.pathname === VIRTUAL_CSS_PATH) {
+      event.respondWith(serveShellAsset(VIRTUAL_CSS_PATH, REAL_CSS_PATH));
+      return;
+    }
+
+    // Always bypass version cache for SW script and manifest
+    if (url.pathname === '/sw.js' || url.pathname === MANIFEST_PATH) {
+      return;
+    }
+
+    event.respondWith(handleVersionedFetch(request, url));
+  });
+
+  /* ------------------------------- Messages ------------------------------- */
+
+  self.addEventListener('message', function (event) {
+    var msg = event.data;
+    if (!msg || typeof msg !== 'object' || !msg.type) return;
+
+    var replyPort = event.ports && event.ports[0] ? event.ports[0] : null;
+    function respond(payload) {
+      if (replyPort) {
+        replyPort.postMessage(payload);
+      } else if (event.source && typeof event.source.postMessage === 'function') {
+        event.source.postMessage(payload);
+      }
+    }
+
+    var promise;
+    switch (msg.type) {
+      case 'GET_STATE':
+        promise = getStoredState().then(buildPublicState);
+        break;
+      case 'DOWNLOAD_CURRENT':
+        promise = downloadCurrentSite({ activate: msg.activate !== false });
+        break;
+      case 'CHECK_UPDATE':
+        promise = checkForUpdates();
+        break;
+      case 'DISMISS_UPDATE':
+        promise = idbSet('dismissedUpdateCommit', msg.commit || null).then(function () {
+          return getStoredState().then(buildPublicState);
+        });
+        break;
+      case 'LIST_BRANCHES':
+        promise = listBranches();
+        break;
+      case 'LIST_COMMITS':
+        promise = listCommits(msg.branch, msg.page);
+        break;
+      case 'DOWNLOAD_GIT_VERSION':
+        promise = downloadGitVersion({
+          commit: msg.commit,
+          branch: msg.branch,
+          label: msg.label,
+          source: msg.source,
+          activate: msg.activate !== false,
+        });
+        break;
+      case 'ACTIVATE_VERSION':
+        promise = activateVersion(msg.versionId);
+        break;
+      case 'DELETE_VERSION':
+        promise = deleteVersion(msg.versionId);
+        break;
+      case 'CANCEL_DOWNLOAD':
+        promise = Promise.resolve(cancelDownload());
+        break;
+      default:
+        promise = Promise.reject(new Error('Unknown message type: ' + msg.type));
+    }
+
+    event.waitUntil(
+      promise
+        .then(function (data) {
+          respond({ ok: true, id: msg.id, type: msg.type, data: data });
+        })
+        .catch(function (err) {
+          respond({
+            ok: false,
+            id: msg.id,
+            type: msg.type,
+            error: (err && err.message) || String(err),
+          });
+        })
+    );
+  });
+})(typeof self !== 'undefined' ? self : globalThis);
