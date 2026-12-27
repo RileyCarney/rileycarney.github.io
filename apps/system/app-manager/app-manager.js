@@ -20,6 +20,26 @@
     return node;
   }
 
+  function createCheckIconSvg(size) {
+    const svgNs = 'http://www.w3.org/2000/svg';
+    const px = String(size || 12);
+    const svg = document.createElementNS(svgNs, 'svg');
+    svg.setAttribute('class', 'am-check-icon');
+    svg.setAttribute('viewBox', '0 0 16 16');
+    svg.setAttribute('width', px);
+    svg.setAttribute('height', px);
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '2');
+    svg.setAttribute('stroke-linecap', 'square');
+    svg.setAttribute('stroke-linejoin', 'miter');
+    const path = document.createElementNS(svgNs, 'path');
+    path.setAttribute('d', 'M2.5 8.5l3.5 3.5 7.5-7.5');
+    svg.appendChild(path);
+    return svg;
+  }
+
   function buildView(ctx) {
     const options = ctx || {};
     const getApps = typeof options.getApps === 'function' ? options.getApps : function () { return []; };
@@ -330,7 +350,11 @@
         const titleRow = el('div', 'mp-card-title-row');
         titleRow.appendChild(el('strong', 'mp-card-title', entry.name || entry.key));
         if (isActive) {
-          titleRow.appendChild(el('span', 'retro-tag am-badge-installed', 'Active'));
+          const activeBadge = el('span', 'retro-tag am-badge-installed am-active-badge');
+          activeBadge.setAttribute('aria-label', 'Active');
+          activeBadge.title = 'Active';
+          activeBadge.appendChild(createCheckIconSvg(11));
+          titleRow.appendChild(activeBadge);
         }
         if (!entry.isBuiltin && entry.num) {
           titleRow.appendChild(el('span', 'mono mp-card-ver', '#' + entry.num));
@@ -345,9 +369,14 @@
         }
 
         const actions = el('div', 'mp-card-actions');
-        const applyBtn = el('button', 'retro-btn retro-btn-sm' + (isActive ? '' : ' am-primary-btn'), isActive ? 'Active' : 'Apply');
+        const applyBtn = el('button', 'retro-btn retro-btn-sm' + (isActive ? ' am-active-btn' : ' am-primary-btn'), isActive ? '' : 'Apply');
         applyBtn.type = 'button';
         applyBtn.disabled = isActive;
+        if (isActive) {
+          applyBtn.setAttribute('aria-label', 'Active');
+          applyBtn.title = 'Active';
+          applyBtn.appendChild(createCheckIconSvg(12));
+        }
         applyBtn.addEventListener('click', function () {
           if (typeof stylesApi.applyStyle === 'function') {
             stylesApi.applyStyle(entry);

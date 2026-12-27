@@ -6522,6 +6522,24 @@ html[data-app-style] .retro-tag.am-badge-external {
   color: var(--d-muted, var(--d-text));
 }
 
+.am-active-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1px 4px;
+  line-height: 1;
+}
+
+.am-active-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.am-check-icon {
+  display: block;
+}
+
 /* ==========================================================================
    Frontmost Achievement Popup Window (when Achievement Animation is off)
    ========================================================================== */
