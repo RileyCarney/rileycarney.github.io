@@ -1,6 +1,8 @@
 /* ==========================================================================
    apps/testing/testing-app.js
    Safe DOM-only controller for the Testing application.
+   Supports randomized question/option/item order, collapsible Study Guides,
+   per-answer explanations for Math, AI, IT, and Memory, and 6 memory modes.
    Exposes window.TestingApp for AI adapter integration.
    ========================================================================== */
 (function () {
@@ -19,6 +21,7 @@
     selectedId: ALL_TESTS.length ? ALL_TESTS[0].id : '',
     results: Engine.loadResults(),
     draftAnswers: {},
+    attempts: {},
     memory: null
   };
 
@@ -53,7 +56,7 @@
         if (val === undefined || val === null || val === false) return;
         if (k === 'className') node.className = String(val);
         else if (k === 'textContent') node.textContent = String(val);
-        else if (k === 'checked' || k === 'disabled' || k === 'selected' || k === 'hidden') {
+        else if (k === 'checked' || k === 'disabled' || k === 'selected' || k === 'hidden' || k === 'open') {
           node[k] = Boolean(val);
         } else if (k.startsWith('on') && typeof val === 'function') {
           node.addEventListener(k.slice(2).toLowerCase(), val);
@@ -89,6 +92,20 @@
 
   function persistResults() {
     Engine.saveResults(state.results);
+  }
+
+  function ensureKnowledgeAttempt(test, forceNew) {
+    if (forceNew || !state.attempts[test.id]) {
+      state.attempts[test.id] = Engine.prepareKnowledgeAttempt(test);
+    }
+    return state.attempts[test.id];
+  }
+
+  function ensurePsychologyAttempt(test, forceNew) {
+    if (forceNew || !state.attempts[test.id]) {
+      state.attempts[test.id] = Engine.preparePsychologyAttempt(test);
+    }
+    return state.attempts[test.id];
   }
 
   function saveDraftProgress(testId, answersMap) {
@@ -266,6 +283,7 @@
           el('span', { className: 'tst-badge tst-badge-area-' + test.area, textContent: areaMeta ? areaMeta.name : test.area }),
           el('span', { className: 'tst-badge', textContent: test.difficulty }),
           el('span', { className: 'tst-badge', textContent: '~' + test.estimatedMinutes + ' min' }),
+          el('span', { className: 'tst-badge', textContent: 'Randomized' }),
           statusBadgeFor(test)
         ]),
         el('h2', { className: 'tst-detail-title', textContent: test.title }),
@@ -274,9 +292,60 @@
     ]);
   }
 
+  function renderStudyGuide(test) {
+    const g = test.studyGuide;
+    if (!g) return null;
+    const body = el('div', { className: 'tst-study-body' });
+    if (g.overview) body.appendChild(el('p', { textContent: g.overview }));
+
+    if (Array.isArray(g.keyConcepts) && g.keyConcepts.length) {
+      body.appendChild(el('h4', { textContent: 'Key Concepts' }));
+      const ul = el('ul', { className: 'tst-study-list' });
+      g.keyConcepts.forEach(function (c) {
+        ul.appendChild(el('li', null, [
+          el('strong', { textContent: c.term + ': ' }),
+          document.createTextNode(c.explanation)
+        ]));
+      });
+      body.appendChild(ul);
+    }
+
+    if (Array.isArray(g.workedExamples) && g.workedExamples.length) {
+      body.appendChild(el('h4', { textContent: 'Worked Examples & Strategies' }));
+      const ul = el('ul', { className: 'tst-study-list' });
+      g.workedExamples.forEach(function (ex) {
+        ul.appendChild(el('li', { textContent: ex }));
+      });
+      body.appendChild(ul);
+    }
+
+    if (Array.isArray(g.commonPitfalls) && g.commonPitfalls.length) {
+      body.appendChild(el('h4', { textContent: 'Common Pitfalls' }));
+      const ul = el('ul', { className: 'tst-study-list' });
+      g.commonPitfalls.forEach(function (p) {
+        ul.appendChild(el('li', { textContent: p }));
+      });
+      body.appendChild(ul);
+    }
+
+    return el('details', { className: 'tst-study-guide' }, [
+      el('summary', { textContent: 'Study Guide & Education Material' }),
+      body
+    ]);
+  }
+
   function renderKnowledgeRunner(host, test) {
     const existing = state.results[test.id];
     const submitted = Boolean(existing && existing.completed);
+    const attempt = (!submitted)
+      ? ensureKnowledgeAttempt(test, false)
+      : {
+          testId: test.id,
+          questions: (existing.attemptQuestions && existing.attemptQuestions.length)
+            ? existing.attemptQuestions
+            : test.questions
+        };
+    const questions = attempt.questions;
     const answers = submitted && existing.answers ? existing.answers : getWorkingDraft(test);
     const detailMap = {};
     if (submitted && Array.isArray(existing.details)) {
@@ -296,17 +365,34 @@
           className: 'tst-btn tst-btn-primary',
           onClick: function () {
             state.draftAnswers[test.id] = {};
-            state.results = Engine.recordResult(state.results, test.id, { status: 'not_started', completed: false });
+            ensureKnowledgeAttempt(test, true);
             delete state.results[test.id];
             persistResults();
             renderAll();
+            showToast('Loaded a new randomized set.');
           }
-        }, 'Retake Test')
+        }, 'Retake (New Random Set)')
+      ]));
+    } else {
+      host.appendChild(el('div', { className: 'tst-runner-actions' }, [
+        el('span', { className: 'tst-mem-status', textContent: 'Showing ' + questions.length + ' randomized questions from a bank of ' + test.questions.length + ' (choices shuffled).' }),
+        el('button', {
+          type: 'button',
+          className: 'tst-btn',
+          onClick: function () {
+            state.draftAnswers[test.id] = {};
+            ensureKnowledgeAttempt(test, true);
+            delete state.results[test.id];
+            persistResults();
+            renderAll();
+            showToast('Shuffled a new random set.');
+          }
+        }, 'New Random Set')
       ]));
     }
 
     const qList = el('div', { className: 'tst-q-list' });
-    test.questions.forEach(function (q, idx) {
+    questions.forEach(function (q, idx) {
       const det = detailMap[q.id];
       const cls = 'tst-q-card' + (submitted && det ? (det.correct ? ' is-correct' : ' is-wrong') : '');
       const card = el('div', { className: cls }, [
@@ -349,8 +435,43 @@
       }
 
       if (submitted && det) {
-        const prefix = det.correct ? 'Correct — ' : 'Incorrect — ';
-        card.appendChild(el('p', { className: 'tst-explanation', textContent: prefix + q.explanation }));
+        const breakdown = el('div', { className: 'tst-answer-breakdown' }, [
+          el('div', { className: 'tst-breakdown-title', textContent: 'Answer Explanations' })
+        ]);
+        if (det.type === 'choice' && Array.isArray(det.optionBreakdowns)) {
+          det.optionBreakdowns.forEach(function (ob) {
+            let itemCls = 'tst-opt-explain';
+            let tag = 'Option';
+            if (ob.isCorrect) {
+              itemCls += ' is-correct';
+              tag = ob.isSelected ? 'Correct • Your Answer' : 'Correct Answer';
+            } else if (ob.isSelected) {
+              itemCls += ' is-selected-wrong';
+              tag = 'Your Answer (Incorrect)';
+            } else {
+              tag = 'Why Incorrect';
+            }
+            breakdown.appendChild(el('div', { className: itemCls }, [
+              el('div', { className: 'tst-opt-head' }, [
+                el('span', { textContent: ob.text }),
+                el('span', { className: 'tst-opt-tag', textContent: tag })
+              ]),
+              el('div', { textContent: ob.explanation })
+            ]));
+          });
+        } else {
+          breakdown.appendChild(el('div', {
+            className: 'tst-opt-explain ' + (det.correct ? 'is-correct' : 'is-selected-wrong')
+          }, [
+            el('div', { className: 'tst-opt-head' }, [
+              el('span', { textContent: 'Expected: ' + det.expectedAnswer + ' | Your answer: ' + (det.given === '' ? '(blank)' : det.given) }),
+              el('span', { className: 'tst-opt-tag', textContent: det.correct ? 'Correct' : 'Incorrect' })
+            ]),
+            el('div', { textContent: 'Worked solution: ' + (det.explanation || q.explanation) }),
+            det.commonMistake ? el('div', { textContent: 'Common mistake: ' + det.commonMistake }) : null
+          ]));
+        }
+        card.appendChild(breakdown);
       }
 
       qList.appendChild(card);
@@ -364,7 +485,7 @@
           type: 'button',
           className: 'tst-btn tst-btn-primary',
           onClick: function () {
-            const graded = Engine.gradeKnowledgeTest(test, answers);
+            const graded = Engine.gradeKnowledgeTest(test, answers, questions);
             if (!graded.ok) {
               showToast(graded.error || 'Could not grade test.');
               return;
@@ -379,7 +500,8 @@
               letterGrade: graded.letterGrade,
               passed: graded.passed,
               details: graded.details,
-              answers: Object.assign({}, answers)
+              answers: Object.assign({}, answers),
+              attemptQuestions: questions.slice()
             });
             persistResults();
             renderAll();
@@ -403,6 +525,9 @@
   function renderPsychologyRunner(host, test) {
     const existing = state.results[test.id];
     const submitted = Boolean(existing && existing.completed);
+    const attempt = (!submitted)
+      ? ensurePsychologyAttempt(test, false)
+      : { testId: test.id, items: (existing.attemptItems && existing.attemptItems.length) ? existing.attemptItems : test.items };
     const responses = submitted && existing.responses ? existing.responses : getWorkingDraft(test);
     const errorEl = el('p', { className: 'tst-error-msg', hidden: true });
 
@@ -422,6 +547,7 @@
           className: 'tst-btn tst-btn-primary',
           onClick: function () {
             state.draftAnswers[test.id] = {};
+            ensurePsychologyAttempt(test, true);
             delete state.results[test.id];
             persistResults();
             renderAll();
@@ -431,7 +557,7 @@
     }
 
     const qList = el('div', { className: 'tst-q-list' });
-    test.items.forEach(function (item, idx) {
+    attempt.items.forEach(function (item, idx) {
       const row = el('div', { className: 'tst-likert-row' });
       test.scale.forEach(function (sc) {
         const selected = responses[item.id] !== undefined && Number(responses[item.id]) === sc.value;
@@ -477,7 +603,8 @@
               maxScore: scored.maxScore,
               scorePct: scored.scorePct,
               band: scored.band,
-              responses: Object.assign({}, responses)
+              responses: Object.assign({}, responses),
+              attemptItems: attempt.items.slice()
             });
             persistResults();
             renderAll();
@@ -514,7 +641,8 @@
       letterGrade: scored.letterGrade,
       passed: scored.passed,
       summary: scored.summary,
-      metrics: scored.metrics
+      metrics: scored.metrics,
+      answerExplanations: scored.answerExplanations
     });
     persistResults();
     renderAll();
@@ -529,13 +657,16 @@
     return out;
   }
 
-  function renderDigitSpan(host, test) {
+  function renderDigitSpanCommon(host, test, isReverse) {
     const cfg = test.config;
     const m = state.memory;
     const stage = el('div', { className: 'tst-mem-stage' });
 
     if (!m || m.testId !== test.id) {
-      stage.appendChild(el('p', { className: 'tst-mem-status', textContent: 'You will complete ' + cfg.lengths.length + ' rounds (' + cfg.lengths.join(', ') + ' digits).' }));
+      const desc = isReverse
+        ? ('Complete ' + cfg.lengths.length + ' rounds (' + cfg.lengths.join(', ') + ' digits). Type each sequence BACKWARD.')
+        : ('Complete ' + cfg.lengths.length + ' rounds (' + cfg.lengths.join(', ') + ' digits). Type each sequence in exact order.');
+      stage.appendChild(el('p', { className: 'tst-mem-status', textContent: desc }));
       stage.appendChild(el('button', {
         type: 'button',
         className: 'tst-btn tst-btn-primary',
@@ -549,11 +680,12 @@
             roundsPassed: 0,
             digitsCorrect: 0,
             totalDigits: cfg.lengths.reduce(function (a, b) { return a + b; }, 0),
+            rounds: [],
             lastFeedback: ''
           };
           startDigitRound(test);
         }
-      }, 'Start Digit Span'));
+      }, isReverse ? 'Start Reverse Digit Span' : 'Start Digit Span'));
       host.appendChild(stage);
       return;
     }
@@ -571,26 +703,29 @@
         type: 'text',
         className: 'tst-input',
         inputmode: 'numeric',
-        placeholder: 'Type all ' + cfg.lengths[m.roundIdx] + ' digits',
+        placeholder: (isReverse ? 'Type REVERSED (' : 'Type all ') + cfg.lengths[m.roundIdx] + ' digits' + (isReverse ? ')' : ''),
         value: m.inputValue || '',
         onInput: function (e) { m.inputValue = e.target.value.replace(/\D/g, ''); e.target.value = m.inputValue; }
       });
-      const submitBtn = el('button', {
+      stage.appendChild(inp);
+      stage.appendChild(el('button', {
         type: 'button',
         className: 'tst-btn tst-btn-primary',
         onClick: function () {
           const guess = String(m.inputValue || '').trim();
-          const target = m.currentSeq;
+          const shown = m.currentSeq;
+          const expected = isReverse ? shown.split('').reverse().join('') : shown;
           let matchedDigits = 0;
-          for (let i = 0; i < target.length; i++) {
-            if (guess[i] === target[i]) matchedDigits++;
+          for (let i = 0; i < expected.length; i++) {
+            if (guess[i] === expected[i]) matchedDigits++;
           }
           m.digitsCorrect += matchedDigits;
-          const exact = guess === target;
+          const exact = guess === expected;
           if (exact) m.roundsPassed++;
+          m.rounds.push({ shown: shown, expected: expected, given: guess, matched: matchedDigits, exact: exact });
           m.lastFeedback = exact
-            ? ('Round ' + (m.roundIdx + 1) + ' exact match (' + target + ')!')
-            : ('Round ' + (m.roundIdx + 1) + ': entered ' + (guess || 'nothing') + ', expected ' + target + ' (' + matchedDigits + '/' + target.length + ' digits).');
+            ? ('Round ' + (m.roundIdx + 1) + ' exact match (' + expected + ')!')
+            : ('Round ' + (m.roundIdx + 1) + ': entered ' + (guess || 'nothing') + ', expected ' + expected + ' (' + matchedDigits + '/' + expected.length + ' digits).');
           m.roundIdx++;
           m.inputValue = '';
           if (m.roundIdx >= cfg.lengths.length) {
@@ -598,15 +733,14 @@
               roundsPassed: m.roundsPassed,
               totalRounds: cfg.lengths.length,
               digitsCorrect: m.digitsCorrect,
-              totalDigits: m.totalDigits
+              totalDigits: m.totalDigits,
+              rounds: m.rounds
             });
           } else {
             startDigitRound(test);
           }
         }
-      }, 'Submit Round');
-      stage.appendChild(inp);
-      stage.appendChild(submitBtn);
+      }, 'Submit Round'));
       addTimeout(function () { inp.focus(); }, 20);
     }
 
@@ -648,13 +782,11 @@
   function pickUniqueIndices(total, count) {
     const pool = [];
     for (let i = 0; i < total; i++) pool.push(i);
-    for (let j = pool.length - 1; j > 0; j--) {
-      const k = Math.floor(Math.random() * (j + 1));
-      const tmp = pool[j];
-      pool[j] = pool[k];
-      pool[k] = tmp;
-    }
-    return pool.slice(0, count);
+    return Engine.shuffleWithRng(pool).slice(0, count);
+  }
+
+  function tileCoordLabel(idx, size) {
+    return 'R' + (Math.floor(idx / size) + 1) + 'C' + ((idx % size) + 1);
   }
 
   function renderPatternGrid(host, test) {
@@ -664,7 +796,7 @@
     const stage = el('div', { className: 'tst-mem-stage' });
 
     if (!m || m.testId !== test.id) {
-      stage.appendChild(el('p', { className: 'tst-mem-status', textContent: 'Complete ' + cfg.counts.length + ' rounds highlighting ' + cfg.counts.join(', ') + ' tiles on a 4×4 grid.' }));
+      stage.appendChild(el('p', { className: 'tst-mem-status', textContent: 'Complete ' + cfg.counts.length + ' random rounds highlighting ' + cfg.counts.join(', ') + ' tiles on a 4×4 grid.' }));
       stage.appendChild(el('button', {
         type: 'button',
         className: 'tst-btn tst-btn-primary',
@@ -678,6 +810,7 @@
             correctTiles: 0,
             totalTiles: cfg.counts.reduce(function (a, b) { return a + b; }, 0),
             wrongClicks: 0,
+            rounds: [],
             lastFeedback: ''
           };
           startPatternRound(test, totalCells);
@@ -707,7 +840,7 @@
           type: 'button',
           className: cls,
           disabled: m.phase !== 'input',
-          'aria-label': 'Tile ' + (idx + 1),
+          'aria-label': 'Tile ' + tileCoordLabel(idx, cfg.gridSize),
           onClick: function () {
             if (m.phase !== 'input') return;
             const pos = m.selected.indexOf(idx);
@@ -736,13 +869,20 @@
           });
           m.correctTiles += hits;
           m.wrongClicks += wrong;
+          m.rounds.push({
+            needed: needed,
+            hits: hits,
+            wrong: wrong,
+            targetLabels: m.targets.slice().sort(function (a, b) { return a - b; }).map(function (i) { return tileCoordLabel(i, cfg.gridSize); })
+          });
           m.lastFeedback = 'Round ' + (m.roundIdx + 1) + ': ' + hits + '/' + needed + ' target tiles recalled, ' + wrong + ' extra wrong click(s).';
           m.roundIdx++;
           if (m.roundIdx >= cfg.counts.length) {
             finishMemoryTest(test, {
               correctTiles: m.correctTiles,
               totalTiles: m.totalTiles,
-              wrongClicks: m.wrongClicks
+              wrongClicks: m.wrongClicks,
+              rounds: m.rounds
             });
           } else {
             startPatternRound(test, totalCells);
@@ -776,15 +916,19 @@
     const stage = el('div', { className: 'tst-mem-stage' });
 
     if (!m || m.testId !== test.id) {
-      stage.appendChild(el('p', { className: 'tst-mem-status', textContent: 'Study ' + cfg.studyWords.length + ' words for ' + cfg.studySeconds + ' seconds, then recall them.' }));
+      stage.appendChild(el('p', { className: 'tst-mem-status', textContent: 'Study ' + (cfg.studyCount || 10) + ' random words for ' + cfg.studySeconds + ' seconds, then recall them from a shuffled list.' }));
       stage.appendChild(el('button', {
         type: 'button',
         className: 'tst-btn tst-btn-primary',
         onClick: function () {
+          const prep = Engine.prepareMemoryAttempt(test);
           state.memory = {
             testId: test.id,
             phase: 'study',
             secondsLeft: cfg.studySeconds,
+            studyWords: prep.studyWords,
+            recognitionOptions: prep.recognitionOptions,
+            targetsInRecognition: prep.targetsInRecognition,
             checkedWords: {},
             freeRecallText: ''
           };
@@ -811,7 +955,7 @@
     if (m.phase === 'study') {
       stage.appendChild(el('p', { className: 'tst-mem-status', textContent: 'Memorize these words — ' + m.secondsLeft + 's remaining' }));
       const grid = el('div', { className: 'tst-word-grid' });
-      cfg.studyWords.forEach(function (w) {
+      m.studyWords.forEach(function (w) {
         grid.appendChild(el('div', { className: 'tst-word-chip', textContent: w }));
       });
       stage.appendChild(grid);
@@ -827,7 +971,7 @@
     } else {
       stage.appendChild(el('p', { className: 'tst-mem-status', textContent: 'Select every word you saw during the study phase.' }));
       const grid = el('div', { className: 'tst-word-grid' });
-      cfg.recognitionOptions.forEach(function (word) {
+      m.recognitionOptions.forEach(function (word) {
         const chk = el('input', {
           type: 'checkbox',
           checked: Boolean(m.checkedWords[word]),
@@ -852,16 +996,19 @@
         type: 'button',
         className: 'tst-btn tst-btn-primary',
         onClick: function () {
-          const targetSet = new Set(cfg.targetsInRecognition);
+          const targetSet = new Set(m.targetsInRecognition);
           let hits = 0;
           let falseAlarms = 0;
-          cfg.recognitionOptions.forEach(function (w) {
-            if (m.checkedWords[w]) {
-              if (targetSet.has(w)) hits++;
+          const wordDetails = m.recognitionOptions.map(function (w) {
+            const isTarget = targetSet.has(w);
+            const selected = Boolean(m.checkedWords[w]);
+            if (selected) {
+              if (isTarget) hits++;
               else falseAlarms++;
             }
+            return { word: w, isTarget: isTarget, selected: selected };
           });
-          const studySet = new Set(cfg.studyWords);
+          const studySet = new Set(m.studyWords);
           const freeTokens = String(m.freeRecallText || '').toLowerCase().split(/[^a-z]+/).filter(Boolean);
           const uniqueFree = new Set(freeTokens);
           let freeRecallHits = 0;
@@ -870,11 +1017,12 @@
           });
           finishMemoryTest(test, {
             hits: hits,
-            totalTargets: cfg.targetsInRecognition.length,
+            totalTargets: m.targetsInRecognition.length,
             falseAlarms: falseAlarms,
             usedFreeRecall: freeTokens.length > 0,
             freeRecallHits: freeRecallHits,
-            freeRecallTotal: cfg.studyWords.length
+            freeRecallTotal: m.studyWords.length,
+            wordDetails: wordDetails
           });
         }
       }, 'Submit Word Recall'));
@@ -883,38 +1031,25 @@
     host.appendChild(stage);
   }
 
-  function shuffleArray(arr) {
-    const copy = arr.slice();
-    for (let i = copy.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      const tmp = copy[i];
-      copy[i] = copy[j];
-      copy[j] = tmp;
-    }
-    return copy;
-  }
-
   function renderPairMatch(host, test) {
     const cfg = test.config;
     const m = state.memory;
     const stage = el('div', { className: 'tst-mem-stage' });
 
     if (!m || m.testId !== test.id) {
-      stage.appendChild(el('p', { className: 'tst-mem-status', textContent: 'Match all ' + cfg.pairs.length + ' pairs on the 4×4 board. Fewer moves earns a higher grade.' }));
+      stage.appendChild(el('p', { className: 'tst-mem-status', textContent: 'Match 8 randomly selected pairs shuffled on the 4×4 board. Fewer moves earns a higher grade.' }));
       stage.appendChild(el('button', {
         type: 'button',
         className: 'tst-btn tst-btn-primary',
         onClick: function () {
-          const deck = [];
-          cfg.pairs.forEach(function (p) {
-            deck.push({ pairId: p.id, symbol: p.symbol, label: p.label });
-            deck.push({ pairId: p.id, symbol: p.symbol, label: p.label });
-          });
+          const prep = Engine.prepareMemoryAttempt(test);
           state.memory = {
             testId: test.id,
-            deck: shuffleArray(deck),
+            pairs: prep.pairs,
+            deck: prep.deck,
             openIndices: [],
             matchedIds: {},
+            pairsFound: [],
             moves: 0,
             locked: false
           };
@@ -926,7 +1061,7 @@
     }
 
     const matchedCount = Object.keys(m.matchedIds).length;
-    stage.appendChild(el('p', { className: 'tst-mem-status', textContent: 'Moves: ' + m.moves + ' • Matched: ' + matchedCount + ' / ' + cfg.pairs.length }));
+    stage.appendChild(el('p', { className: 'tst-mem-status', textContent: 'Moves: ' + m.moves + ' • Matched: ' + matchedCount + ' / ' + m.pairs.length }));
     const grid = el('div', { className: 'tst-mem-grid' });
 
     m.deck.forEach(function (card, idx) {
@@ -947,13 +1082,15 @@
             const b = m.deck[m.openIndices[1]];
             if (a.pairId === b.pairId) {
               m.matchedIds[a.pairId] = true;
+              m.pairsFound.push({ symbol: a.symbol, label: a.label, moveNumber: m.moves });
               m.openIndices = [];
-              if (Object.keys(m.matchedIds).length === cfg.pairs.length) {
+              if (Object.keys(m.matchedIds).length === m.pairs.length) {
                 finishMemoryTest(test, {
-                  optimalMoves: cfg.optimalMoves,
+                  optimalMoves: cfg.optimalMoves || m.pairs.length,
                   moves: m.moves,
-                  pairsMatched: cfg.pairs.length,
-                  totalPairs: cfg.pairs.length
+                  pairsMatched: m.pairs.length,
+                  totalPairs: m.pairs.length,
+                  pairsFound: m.pairsFound
                 });
                 return;
               }
@@ -976,6 +1113,149 @@
     host.appendChild(stage);
   }
 
+  function renderSequenceOrder(host, test) {
+    const cfg = test.config;
+    const m = state.memory;
+    const stage = el('div', { className: 'tst-mem-stage' });
+
+    if (!m || m.testId !== test.id) {
+      stage.appendChild(el('p', { className: 'tst-mem-status', textContent: 'Watch random conceptual items appear one by one across ' + cfg.lengths.length + ' rounds (' + cfg.lengths.join(', ') + ' items), then click them back in exact order.' }));
+      stage.appendChild(el('button', {
+        type: 'button',
+        className: 'tst-btn tst-btn-primary',
+        onClick: function () {
+          const prep = Engine.prepareMemoryAttempt(test);
+          state.memory = {
+            testId: test.id,
+            phase: 'showing',
+            roundIdx: 0,
+            planRounds: prep.rounds,
+            shownItem: '',
+            picked: [],
+            roundsPassed: 0,
+            positionsCorrect: 0,
+            totalPositions: prep.rounds.reduce(function (acc, r) { return acc + r.sequence.length; }, 0),
+            rounds: [],
+            lastFeedback: ''
+          };
+          startSequenceRound(test);
+        }
+      }, 'Start Serial Order Recall'));
+      host.appendChild(stage);
+      return;
+    }
+
+    const roundPlan = m.planRounds[m.roundIdx];
+    stage.appendChild(el('p', { className: 'tst-mem-status', textContent: 'Round ' + (m.roundIdx + 1) + ' of ' + m.planRounds.length + ' — ' + roundPlan.sequence.length + ' items' }));
+    if (m.lastFeedback) {
+      stage.appendChild(el('p', { className: 'tst-explanation', textContent: m.lastFeedback }));
+    }
+
+    if (m.phase === 'showing') {
+      stage.appendChild(el('div', { className: 'tst-seq-box', textContent: m.shownItem || '•' }));
+      stage.appendChild(el('p', { className: 'tst-mem-status', textContent: 'Remember the exact order...' }));
+    } else {
+      const pills = el('div', { className: 'tst-seq-pills' });
+      m.picked.forEach(function (item, idx) {
+        pills.appendChild(el('span', { className: 'tst-badge tst-badge-area-memory', textContent: (idx + 1) + '. ' + item }));
+      });
+      stage.appendChild(pills);
+
+      const choices = el('div', { className: 'tst-seq-choices' });
+      roundPlan.choices.forEach(function (item) {
+        const used = m.picked.indexOf(item) >= 0;
+        choices.appendChild(el('button', {
+          type: 'button',
+          className: 'tst-seq-btn',
+          disabled: used,
+          onClick: function () {
+            if (used) return;
+            m.picked.push(item);
+            renderDetail();
+          }
+        }, item));
+      });
+      stage.appendChild(choices);
+
+      stage.appendChild(el('div', { className: 'tst-runner-actions' }, [
+        el('button', {
+          type: 'button',
+          className: 'tst-btn',
+          disabled: m.picked.length === 0,
+          onClick: function () {
+            m.picked.pop();
+            renderDetail();
+          }
+        }, 'Undo Last'),
+        el('button', {
+          type: 'button',
+          className: 'tst-btn tst-btn-primary',
+          onClick: function () {
+            const expected = roundPlan.sequence;
+            const given = m.picked.slice();
+            let matched = 0;
+            for (let i = 0; i < expected.length; i++) {
+              if (given[i] === expected[i]) matched++;
+            }
+            const exact = given.length === expected.length && matched === expected.length;
+            m.positionsCorrect += matched;
+            if (exact) m.roundsPassed++;
+            m.rounds.push({ expected: expected, given: given, matched: matched, exact: exact });
+            m.lastFeedback = exact
+              ? ('Round ' + (m.roundIdx + 1) + ' exact order!')
+              : ('Round ' + (m.roundIdx + 1) + ': ' + matched + '/' + expected.length + ' exact positions.');
+            m.roundIdx++;
+            m.picked = [];
+            if (m.roundIdx >= m.planRounds.length) {
+              finishMemoryTest(test, {
+                roundsPassed: m.roundsPassed,
+                totalRounds: m.planRounds.length,
+                positionsCorrect: m.positionsCorrect,
+                totalPositions: m.totalPositions,
+                rounds: m.rounds
+              });
+            } else {
+              startSequenceRound(test);
+            }
+          }
+        }, 'Submit Order (' + m.picked.length + '/' + roundPlan.sequence.length + ')')
+      ]));
+    }
+
+    host.appendChild(stage);
+  }
+
+  function startSequenceRound(test) {
+    clearActiveTimers();
+    const cfg = test.config;
+    const m = state.memory;
+    const seq = m.planRounds[m.roundIdx].sequence;
+    m.phase = 'showing';
+    m.shownItem = '';
+    renderDetail();
+
+    for (let i = 0; i < seq.length; i++) {
+      (function (idx) {
+        addTimeout(function () {
+          if (!state.memory || state.memory.testId !== test.id) return;
+          state.memory.shownItem = seq[idx];
+          renderDetail();
+        }, idx * (cfg.displayMs + cfg.gapMs));
+        addTimeout(function () {
+          if (!state.memory || state.memory.testId !== test.id) return;
+          state.memory.shownItem = '';
+          renderDetail();
+        }, idx * (cfg.displayMs + cfg.gapMs) + cfg.displayMs);
+      })(i);
+    }
+
+    addTimeout(function () {
+      if (!state.memory || state.memory.testId !== test.id) return;
+      state.memory.phase = 'input';
+      renderDetail();
+    }, seq.length * (cfg.displayMs + cfg.gapMs));
+  }
+
   function renderMemoryRunner(host, test) {
     const existing = state.results[test.id];
     if (existing && existing.completed && (!state.memory || state.memory.testId !== test.id)) {
@@ -996,14 +1276,35 @@
             persistResults();
             renderAll();
           }
-        }, 'Try Again')
+        }, 'Try Again (New Random Set)')
       ]));
+
+      if (Array.isArray(existing.answerExplanations) && existing.answerExplanations.length) {
+        const expWrap = el('div', { className: 'tst-mem-explanations' }, [
+          el('div', { className: 'tst-breakdown-title', textContent: 'Round & Item Answer Explanations' })
+        ]);
+        existing.answerExplanations.forEach(function (item) {
+          expWrap.appendChild(el('div', {
+            className: 'tst-mem-exp-card ' + (item.correct ? 'is-correct' : 'is-wrong')
+          }, [
+            el('div', { className: 'tst-opt-head' }, [
+              el('span', { textContent: item.label }),
+              el('span', { className: 'tst-opt-tag', textContent: item.correct ? 'Correct' : 'Review' })
+            ]),
+            el('div', { textContent: 'Expected: ' + item.expected + ' | Your answer: ' + item.given }),
+            el('div', { textContent: item.explanation })
+          ]));
+        });
+        host.appendChild(expWrap);
+      }
     }
 
-    if (test.memoryMode === 'digit-span') renderDigitSpan(host, test);
+    if (test.memoryMode === 'digit-span') renderDigitSpanCommon(host, test, false);
+    else if (test.memoryMode === 'reverse-digit-span') renderDigitSpanCommon(host, test, true);
     else if (test.memoryMode === 'pattern-grid') renderPatternGrid(host, test);
     else if (test.memoryMode === 'word-recall') renderWordRecall(host, test);
     else if (test.memoryMode === 'pair-match') renderPairMatch(host, test);
+    else if (test.memoryMode === 'sequence-order') renderSequenceOrder(host, test);
   }
 
   function renderDetail() {
@@ -1018,6 +1319,9 @@
     }
 
     host.appendChild(renderDetailHeader(test));
+    const guide = renderStudyGuide(test);
+    if (guide) host.appendChild(guide);
+
     if (test.kind === 'knowledge') renderKnowledgeRunner(host, test);
     else if (test.kind === 'psychology') renderPsychologyRunner(host, test);
     else if (test.kind === 'memory') renderMemoryRunner(host, test);
@@ -1130,24 +1434,9 @@
     const importSubmit = document.getElementById('tst-import-submit');
     const backupStatus = document.getElementById('tst-backup-status');
 
-    if (diffSel) {
-      diffSel.addEventListener('change', function () {
-        state.difficulty = diffSel.value;
-        renderSidebar();
-      });
-    }
-    if (statSel) {
-      statSel.addEventListener('change', function () {
-        state.status = statSel.value;
-        renderSidebar();
-      });
-    }
-    if (searchInp) {
-      searchInp.addEventListener('input', function () {
-        state.query = searchInp.value;
-        renderSidebar();
-      });
-    }
+    if (diffSel) diffSel.addEventListener('change', function () { state.difficulty = diffSel.value; renderSidebar(); });
+    if (statSel) statSel.addEventListener('change', function () { state.status = statSel.value; renderSidebar(); });
+    if (searchInp) searchInp.addEventListener('input', function () { state.query = searchInp.value; renderSidebar(); });
     if (btnReport) btnReport.addEventListener('click', openReportModal);
     if (btnBackup && backupModal) {
       btnBackup.addEventListener('click', function () {
@@ -1161,6 +1450,7 @@
         clearActiveTimers();
         state.memory = null;
         state.draftAnswers = {};
+        state.attempts = {};
         state.results = {};
         Engine.clearResults();
         renderAll();
@@ -1212,6 +1502,7 @@
         }
         state.results = parsed.results;
         state.draftAnswers = {};
+        state.attempts = {};
         persistResults();
         renderAll();
         backupStatus.textContent = 'Imported ' + Object.keys(state.results).length + ' test record(s).';

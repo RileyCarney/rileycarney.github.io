@@ -1,8 +1,11 @@
 /* ==========================================================================
    apps/testing/testing-engine.js
-   Pure client-side engine for filtering tests, grading knowledge exams,
-   scoring psychological self-screeners, evaluating memory exercises,
-   computing overall completion % and letter grades, and persisting results.
+   Pure client-side engine for:
+   - Randomizing question subsets, choice options, psychology items, and memory pools
+   - Grading knowledge tests with per-option answer explanations
+   - Scoring psychological self-screeners
+   - Evaluating all 6 memory modes with round/item-by-item explanations
+   - Computing completion % grading summaries and persisting results locally
    Zero external dependencies. UMD: window.TestingEngine / module.exports
    ========================================================================== */
 (function (root, factory) {
@@ -81,6 +84,126 @@
     });
   }
 
+  function shuffleWithRng(arr, rng) {
+    const rand = typeof rng === 'function' ? rng : Math.random;
+    const copy = Array.isArray(arr) ? arr.slice() : [];
+    for (let i = copy.length - 1; i > 0; i--) {
+      const r = rand();
+      const j = Math.floor(Math.max(0, Math.min(0.999999, r)) * (i + 1));
+      const tmp = copy[i];
+      copy[i] = copy[j];
+      copy[j] = tmp;
+    }
+    return copy;
+  }
+
+  function prepareKnowledgeAttempt(test, rng) {
+    if (!test || test.kind !== 'knowledge' || !Array.isArray(test.questions)) {
+      return { testId: test ? test.id : '', questions: [] };
+    }
+    const shuffledBank = shuffleWithRng(test.questions, rng);
+    const desired = Math.min(
+      test.questionsPerAttempt || Math.min(6, shuffledBank.length),
+      shuffledBank.length
+    );
+    const picked = shuffledBank.slice(0, desired).map(function (q) {
+      if (q.type !== 'choice' || !Array.isArray(q.options)) {
+        return Object.assign({}, q);
+      }
+      const indices = q.options.map(function (_opt, idx) { return idx; });
+      const perm = shuffleWithRng(indices, rng);
+      const newOptions = perm.map(function (oldIdx) { return q.options[oldIdx]; });
+      const newExplanations = Array.isArray(q.optionExplanations)
+        ? perm.map(function (oldIdx) { return q.optionExplanations[oldIdx] || ''; })
+        : newOptions.map(function () { return ''; });
+      const newCorrectIndex = perm.indexOf(q.correctIndex);
+      return Object.assign({}, q, {
+        options: newOptions,
+        optionExplanations: newExplanations,
+        correctIndex: newCorrectIndex
+      });
+    });
+
+    return {
+      testId: test.id,
+      questions: picked
+    };
+  }
+
+  function preparePsychologyAttempt(test, rng) {
+    if (!test || test.kind !== 'psychology' || !Array.isArray(test.items)) {
+      return { testId: test ? test.id : '', items: [] };
+    }
+    return {
+      testId: test.id,
+      items: shuffleWithRng(test.items, rng)
+    };
+  }
+
+  function prepareMemoryAttempt(test, rng) {
+    if (!test || test.kind !== 'memory') return null;
+    const cfg = test.config || {};
+
+    if (test.memoryMode === 'word-recall') {
+      const pool = shuffleWithRng(cfg.wordPool || [], rng);
+      const studyCount = Math.min(cfg.studyCount || 10, pool.length);
+      const studyWords = pool.slice(0, studyCount);
+      const remainder = pool.slice(studyCount);
+      const recTargetCount = Math.min(cfg.recognitionTargets || 9, studyWords.length);
+      const recDistractorCount = Math.min(cfg.recognitionDistractors || 3, remainder.length);
+      const targetsInRecognition = shuffleWithRng(studyWords, rng).slice(0, recTargetCount);
+      const distractors = remainder.slice(0, recDistractorCount);
+      const recognitionOptions = shuffleWithRng(targetsInRecognition.concat(distractors), rng);
+      return {
+        testId: test.id,
+        mode: 'word-recall',
+        studyWords: studyWords,
+        recognitionOptions: recognitionOptions,
+        targetsInRecognition: targetsInRecognition,
+        distractors: distractors
+      };
+    }
+
+    if (test.memoryMode === 'pair-match') {
+      const pool = shuffleWithRng(cfg.symbolPool || [], rng);
+      const pairCount = Math.min(cfg.pairCount || 8, pool.length);
+      const chosen = pool.slice(0, pairCount);
+      const deck = [];
+      chosen.forEach(function (p) {
+        deck.push({ pairId: p.id, symbol: p.symbol, label: p.label });
+        deck.push({ pairId: p.id, symbol: p.symbol, label: p.label });
+      });
+      return {
+        testId: test.id,
+        mode: 'pair-match',
+        pairs: chosen,
+        deck: shuffleWithRng(deck, rng)
+      };
+    }
+
+    if (test.memoryMode === 'sequence-order') {
+      const lengths = Array.isArray(cfg.lengths) ? cfg.lengths : [4, 4, 5, 6, 7];
+      const pool = Array.isArray(cfg.itemPool) ? cfg.itemPool : [];
+      const rounds = lengths.map(function (len) {
+        const picked = shuffleWithRng(pool, rng).slice(0, Math.min(len, pool.length));
+        return {
+          sequence: picked,
+          choices: shuffleWithRng(picked, rng)
+        };
+      });
+      return {
+        testId: test.id,
+        mode: 'sequence-order',
+        rounds: rounds
+      };
+    }
+
+    return {
+      testId: test.id,
+      mode: test.memoryMode
+    };
+  }
+
   function percentageToLetterGrade(pct) {
     if (typeof pct !== 'number' || !Number.isFinite(pct)) return '—';
     const v = Math.max(0, Math.min(100, pct));
@@ -91,23 +214,47 @@
     return 'F';
   }
 
-  function gradeKnowledgeTest(test, answersMap) {
+  function gradeKnowledgeTest(test, answersMap, attemptQuestions) {
     if (!test || test.kind !== 'knowledge' || !Array.isArray(test.questions)) {
       return { ok: false, error: 'Invalid knowledge test.' };
     }
+    const questions = Array.isArray(attemptQuestions) && attemptQuestions.length
+      ? attemptQuestions
+      : test.questions;
     const answers = answersMap && typeof answersMap === 'object' ? answersMap : {};
     let correctCount = 0;
-    const details = test.questions.map(function (q) {
+
+    const details = questions.map(function (q) {
       const raw = Object.prototype.hasOwnProperty.call(answers, q.id) ? answers[q.id] : undefined;
       let isCorrect = false;
       let given = raw;
+      let expectedAnswer = '';
+      let optionBreakdowns = null;
 
       if (q.type === 'choice') {
         const num = (raw === '' || raw === null || raw === undefined) ? NaN : Number(raw);
-        if (Number.isInteger(num) && num === q.correctIndex) {
+        const selIdx = Number.isInteger(num) ? num : null;
+        if (selIdx !== null && selIdx === q.correctIndex) {
           isCorrect = true;
         }
-        given = Number.isInteger(num) ? num : null;
+        given = selIdx;
+        expectedAnswer = q.options && q.options[q.correctIndex] !== undefined
+          ? String(q.options[q.correctIndex])
+          : '';
+        optionBreakdowns = (q.options || []).map(function (optText, idx) {
+          const isOptCorrect = idx === q.correctIndex;
+          const isOptSelected = selIdx === idx;
+          const customExpl = Array.isArray(q.optionExplanations) && q.optionExplanations[idx]
+            ? q.optionExplanations[idx]
+            : (isOptCorrect ? 'Correct answer: ' + (q.explanation || '') : 'Incorrect option.');
+          return {
+            index: idx,
+            text: optText,
+            explanation: customExpl,
+            isCorrect: isOptCorrect,
+            isSelected: isOptSelected
+          };
+        });
       } else if (q.type === 'input') {
         const cleaned = String(raw === null || raw === undefined ? '' : raw).trim();
         const parsed = cleaned === '' ? NaN : Number(cleaned);
@@ -116,18 +263,24 @@
           isCorrect = true;
         }
         given = cleaned;
+        expectedAnswer = String(q.numericAnswer);
       }
 
       if (isCorrect) correctCount++;
       return {
         id: q.id,
+        prompt: q.prompt || '',
+        type: q.type,
         correct: isCorrect,
         given: given,
-        explanation: q.explanation || ''
+        expectedAnswer: expectedAnswer,
+        explanation: q.explanation || '',
+        commonMistake: q.commonMistake || '',
+        optionBreakdowns: optionBreakdowns
       };
     });
 
-    const totalQuestions = test.questions.length;
+    const totalQuestions = questions.length;
     const scorePct = totalQuestions > 0 ? Math.round((correctCount / totalQuestions) * 100) : 0;
     return {
       ok: true,
@@ -219,17 +372,47 @@
     const mode = test.memoryMode || '';
     let scorePct = 0;
     let summary = '';
+    const answerExplanations = [];
 
-    if (mode === 'digit-span') {
+    if (mode === 'digit-span' || mode === 'reverse-digit-span') {
+      const isReverse = mode === 'reverse-digit-span';
       const roundsPassed = Math.max(0, Number(m.roundsPassed) || 0);
       const totalRounds = Math.max(1, Number(m.totalRounds) || ((test.config && test.config.lengths && test.config.lengths.length) || 5));
       const digitsCorrect = Math.max(0, Number(m.digitsCorrect) || 0);
-      const totalDigits = Math.max(1, Number(m.totalDigits) || 30);
+      const totalDigits = Math.max(1, Number(m.totalDigits) || 25);
       const roundScore = (Math.min(roundsPassed, totalRounds) / totalRounds) * 50;
       const digitScore = (Math.min(digitsCorrect, totalDigits) / totalDigits) * 50;
       scorePct = clampPct(roundScore + digitScore);
       summary = 'Passed ' + Math.min(roundsPassed, totalRounds) + '/' + totalRounds + ' rounds (' +
-        Math.min(digitsCorrect, totalDigits) + '/' + totalDigits + ' digits in exact position).';
+        Math.min(digitsCorrect, totalDigits) + '/' + totalDigits + ' digits in exact ' +
+        (isReverse ? 'reverse' : 'forward') + ' position).';
+
+      if (Array.isArray(m.rounds) && m.rounds.length) {
+        m.rounds.forEach(function (r, idx) {
+          answerExplanations.push({
+            label: 'Round ' + (idx + 1) + ' (' + String(r.expected || '').length + ' digits)',
+            expected: isReverse ? (r.expected + ' (from ' + r.shown + ')') : r.expected,
+            given: r.given || '(empty)',
+            correct: Boolean(r.exact),
+            explanation: r.exact
+              ? 'Exact match! ' + (isReverse ? 'You held and mentally inverted all digits accurately.' : 'All digits were retained in exact serial position.')
+              : ('Matched ' + (r.matched || 0) + '/' + String(r.expected || '').length + ' positions. ' +
+                (isReverse
+                  ? 'In reverse span, try anchoring the last two digits immediately and visualizing the number right-to-left.'
+                  : 'Group longer sequences into 3–4 digit chunks to extend working memory capacity.'))
+          });
+        });
+      } else {
+        answerExplanations.push({
+          label: isReverse ? 'Reverse Working Memory' : 'Forward Working Memory',
+          expected: totalDigits + ' digits across ' + totalRounds + ' rounds',
+          given: digitsCorrect + ' digits exact (' + roundsPassed + ' full rounds)',
+          correct: scorePct >= 70,
+          explanation: isReverse
+            ? 'Reverse digit span scores both phonological storage and executive manipulation (50% full rounds, 50% exact positional digits).'
+            : 'Forward digit span scores phonological working memory capacity (50% full rounds, 50% exact positional digits).'
+        });
+      }
     } else if (mode === 'pattern-grid') {
       const correctTiles = Math.max(0, Number(m.correctTiles) || 0);
       const totalTiles = Math.max(1, Number(m.totalTiles) || 25);
@@ -238,6 +421,29 @@
       scorePct = clampPct(raw);
       summary = 'Recalled ' + Math.min(correctTiles, totalTiles) + '/' + totalTiles +
         ' tiles with ' + wrongClicks + ' wrong click' + (wrongClicks === 1 ? '' : 's') + '.';
+
+      if (Array.isArray(m.rounds) && m.rounds.length) {
+        m.rounds.forEach(function (r, idx) {
+          const exact = r.hits === r.needed && r.wrong === 0;
+          answerExplanations.push({
+            label: 'Round ' + (idx + 1) + ' (' + r.needed + ' tiles)',
+            expected: 'Tiles ' + (Array.isArray(r.targetLabels) ? r.targetLabels.join(', ') : r.needed),
+            given: r.hits + ' hit(s), ' + r.wrong + ' wrong click(s)',
+            correct: exact,
+            explanation: exact
+              ? 'All target tiles recalled with zero false alarms — strong visuospatial sketchpad fidelity.'
+              : ('Missed ' + Math.max(0, r.needed - r.hits) + ' tile(s) and added ' + r.wrong + ' wrong click(s) (−4% per wrong click). Grouping tiles into shapes or quadrants lowers spatial load.')
+          });
+        });
+      } else {
+        answerExplanations.push({
+          label: 'Spatial Matrix Accuracy',
+          expected: totalTiles + ' target tiles, 0 wrong clicks',
+          given: correctTiles + ' recalled, ' + wrongClicks + ' wrong',
+          correct: scorePct >= 70,
+          explanation: 'Each recalled tile contributes positively while every extra wrong click subtracts 4 points to discourage guessing.'
+        });
+      }
     } else if (mode === 'word-recall') {
       const hits = Math.max(0, Number(m.hits) || 0);
       const totalTargets = Math.max(1, Number(m.totalTargets) || 9);
@@ -255,18 +461,91 @@
         summary = 'Recognized ' + hits + '/' + totalTargets + ' target words with ' +
           falseAlarms + ' false alarm' + (falseAlarms === 1 ? '' : 's') + '.';
       }
+
+      if (Array.isArray(m.wordDetails) && m.wordDetails.length) {
+        m.wordDetails.forEach(function (w) {
+          let expl = '';
+          if (w.isTarget && w.selected) expl = 'Hit: Correctly recognized from the study list.';
+          else if (w.isTarget && !w.selected) expl = 'Miss: This word was shown during study. Linking words into a vivid story helps prevent omissions.';
+          else if (!w.isTarget && w.selected) expl = 'False alarm: This distractor was NOT in the study list (penalized −0.5 hits to measure true discrimination).';
+          else expl = 'Correct rejection: Properly skipped this distractor word.';
+          answerExplanations.push({
+            label: w.word,
+            expected: w.isTarget ? 'Studied' : 'Distractor (not studied)',
+            given: w.selected ? 'Selected' : 'Not selected',
+            correct: w.isTarget === w.selected,
+            explanation: expl
+          });
+        });
+      } else {
+        answerExplanations.push({
+          label: 'Recognition Signal Detection',
+          expected: totalTargets + ' target words, 0 false alarms',
+          given: hits + ' hits, ' + falseAlarms + ' false alarms',
+          correct: scorePct >= 70,
+          explanation: 'Recognition uses (hits − 0.5 × false alarms) / targets. Free recall adds 30% weight when entered.'
+        });
+      }
     } else if (mode === 'pair-match') {
       const optimalMoves = Math.max(1, Number(m.optimalMoves) || ((test.config && test.config.optimalMoves) || 8));
       const moves = Math.max(optimalMoves, Number(m.moves) || optimalMoves);
       const pairsMatched = Math.max(0, Number(m.pairsMatched) || 0);
       const totalPairs = Math.max(1, Number(m.totalPairs) || optimalMoves);
       const completionFactor = Math.min(pairsMatched, totalPairs) / totalPairs;
-      // 100% at optimalMoves, smoothly descending by 4 points per extra move (floor 20% if completed)
       const extraMoves = Math.max(0, moves - optimalMoves);
       const effPct = pairsMatched >= totalPairs ? Math.max(20, 100 - extraMoves * 4) : (completionFactor * 60);
       scorePct = clampPct(effPct);
       summary = 'Matched ' + Math.min(pairsMatched, totalPairs) + '/' + totalPairs +
         ' pairs in ' + moves + ' moves (optimal: ' + optimalMoves + ').';
+
+      answerExplanations.push({
+        label: 'Move Efficiency Breakdown',
+        expected: optimalMoves + ' moves (perfect zero-error minimum)',
+        given: moves + ' moves (+' + extraMoves + ' extra)',
+        correct: scorePct >= 70,
+        explanation: 'Every extra move beyond ' + optimalMoves + ' deducts 4 percentage points (floor 20% when all pairs are matched). Sweeping unseen cards systematically and mentally tagging coordinates ("R2C3 Star") reduces redundant flips.'
+      });
+      if (Array.isArray(m.pairsFound) && m.pairsFound.length) {
+        m.pairsFound.forEach(function (p) {
+          answerExplanations.push({
+            label: p.symbol + ' ' + p.label,
+            expected: 'Matched pair',
+            given: 'Matched on move ' + p.moveNumber,
+            correct: true,
+            explanation: 'Visual-spatial binding paired both ' + p.label + ' cards successfully.'
+          });
+        });
+      }
+    } else if (mode === 'sequence-order') {
+      const roundsPassed = Math.max(0, Number(m.roundsPassed) || 0);
+      const totalRounds = Math.max(1, Number(m.totalRounds) || ((test.config && test.config.lengths && test.config.lengths.length) || 5));
+      const positionsCorrect = Math.max(0, Number(m.positionsCorrect) || 0);
+      const totalPositions = Math.max(1, Number(m.totalPositions) || 26);
+      scorePct = clampPct((Math.min(roundsPassed, totalRounds) / totalRounds) * 50 + (Math.min(positionsCorrect, totalPositions) / totalPositions) * 50);
+      summary = 'Exact order on ' + Math.min(roundsPassed, totalRounds) + '/' + totalRounds + ' rounds (' +
+        Math.min(positionsCorrect, totalPositions) + '/' + totalPositions + ' items in exact position).';
+
+      if (Array.isArray(m.rounds) && m.rounds.length) {
+        m.rounds.forEach(function (r, idx) {
+          answerExplanations.push({
+            label: 'Round ' + (idx + 1) + ' (' + r.expected.length + ' items)',
+            expected: r.expected.join(' → '),
+            given: (r.given && r.given.length) ? r.given.join(' → ') : '(empty)',
+            correct: Boolean(r.exact),
+            explanation: r.exact
+              ? 'Exact temporal order preserved across all items!'
+              : ('Matched ' + r.matched + '/' + r.expected.length + ' exact positions. Linking consecutive items with a quick visual action reduces transposition swaps.')
+          });
+        });
+      } else {
+        answerExplanations.push({
+          label: 'Serial Order Recall',
+          expected: totalPositions + ' exact positions across ' + totalRounds + ' rounds',
+          given: positionsCorrect + ' exact positions (' + roundsPassed + ' perfect rounds)',
+          correct: scorePct >= 70,
+          explanation: 'Serial order scores 50% perfect full rounds and 50% exact positional matches.'
+        });
+      }
     } else {
       return { ok: false, error: 'Unsupported memory mode: ' + mode };
     }
@@ -280,7 +559,8 @@
       letterGrade: percentageToLetterGrade(scorePct),
       passed: scorePct >= 70,
       summary: summary,
-      metrics: Object.assign({}, m)
+      metrics: Object.assign({}, m),
+      answerExplanations: answerExplanations
     };
   }
 
@@ -468,6 +748,10 @@
     getTestById,
     getTestStatus,
     filterTests,
+    shuffleWithRng,
+    prepareKnowledgeAttempt,
+    preparePsychologyAttempt,
+    prepareMemoryAttempt,
     percentageToLetterGrade,
     gradeKnowledgeTest,
     scorePsychologyTest,
