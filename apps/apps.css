@@ -5570,9 +5570,15 @@ html[data-app-style="custom"] .stats-statusbar {
   border-color: var(--d-text);
 }
 
-.am-badge-builtin {
-  background: var(--d-surface2);
-  color: var(--d-muted);
+.retro-tag.am-badge-external,
+html[data-app-style] .retro-tag.am-badge-external {
+  background: #b71c1c;
+  color: #ffffff;
+  border-color: #7f0000;
+}
+
+.am-table .am-badge-external {
+  margin-left: 6px;
 }
 
 .am-badge-hidden {

@@ -1,27 +1,33 @@
 # apps/testing/ — Testing
 
-> Client-side testing and self-assessment suite covering **Mathematics**, **Artificial Intelligence**, **IT Concepts**, **Psychological Screeners**, and **Memory Tests**, with a grading system tracking percentage of total tests completed and overall letter grades. Runs 100% locally in the browser with zero uploads.
+> Client-side testing and self-assessment suite covering **Mathematics**, **Artificial Intelligence**, **IT Concepts**, **Psychological Screeners**, and **Memory Tests** (30 tests, 6 per area). Every test randomizes question/item/option order, includes a collapsible Study Guide & Education Material panel, and shows detailed per-answer explanations after scoring for Math, AI, IT, and Memory tests. Runs 100% locally in the browser with zero uploads.
 
-## Testing Areas (20 Built-In Tests)
+## Testing Areas (30 Built-In Tests)
 
-1. **Mathematics** — Algebra & Linear Systems, Calculus & Optimization, Probability & Statistics, Discrete Math & Logic.
-2. **Artificial Intelligence** — Machine Learning Fundamentals, Neural Networks & Transformers, LLMs/RAG & Agentic Systems, AI Safety/Alignment & Evaluation.
-3. **IT Concepts** — Networking/TCP/IP & DNS, Operating Systems & Linux, Cybersecurity/Crypto & IAM, Cloud Architecture & DevOps.
-4. **Psychological Screeners** — Educational, non-diagnostic self-assessments: Depression & Mood (PHQ-9–Style), Generalized Anxiety (GAD-7–Style), Attention & Executive Function (ADHD–Style), and Obsessive-Compulsive & Burnout. Includes clear disclaimers and crisis support info (`988`).
-5. **Memory Tests** — Interactive exercises: Working Memory Digit Span, Spatial Pattern Matrix, Verbal Short-Term Word Recall, and Visual-Spatial Pair Concentration.
+1. **Mathematics (6)** — Algebra & Linear Systems, Calculus & Optimization, Probability & Statistics, Discrete Math & Logic, Number Theory & Geometry, Differential Equations & Transforms. (8-question banks, 6 random per attempt, shuffled options.)
+2. **Artificial Intelligence (6)** — ML Fundamentals, Neural Networks & Transformers, LLMs/RAG & Agentic Systems, AI Safety/Alignment & Evaluation, Computer Vision & Multimodal Models, Reinforcement Learning & Search. (8-question banks, 6 random per attempt, shuffled options.)
+3. **IT Concepts (6)** — Networking/TCP/IP & DNS, Operating Systems & Linux, Cybersecurity/Crypto & IAM, Cloud Architecture & DevOps, Databases/SQL & Storage Systems, Web Protocols/APIs & Distributed Systems. (8-question banks, 6 random per attempt, shuffled options.)
+4. **Psychological Screeners (6)** — Educational, non-diagnostic self-assessments: Depression & Mood (PHQ-9–Style), Generalized Anxiety (GAD-7–Style), Attention & Executive Function (ADHD–Style), Obsessive-Compulsive & Burnout, Sleep & Insomnia (ISI–Style), and Post-Traumatic Stress & Hyperarousal (PCL–Style). Shuffled items, clear disclaimers, and crisis support info (`988`).
+5. **Memory Tests (6)** — Working Memory Digit Span, Reverse Digit Span, Spatial Pattern Matrix, Verbal Short-Term Word Recall (32-word random pool), Visual-Spatial Pair Concentration (16-symbol random pool), and Serial Order Recall (20-item random pool).
 
-## Grading System
+## Grading & Explanations
 
 - **Completion %**: `completedTests / totalTests * 100`, mapped to letter grade (`A` >= 90%, `B` >= 80%, `C` >= 70%, `D` >= 60%, `F` < 60%).
-- **Average Scored Grade**: Mean percentage across completed Mathematics, AI, IT, and Memory tests (psychological screeners count toward completion percentage but are reported with descriptive severity bands rather than pass/fail grades).
-- **Per-Area Breakdown**: Individual completion percentage, average score, and letter grade in the main UI and Grade Report modal.
+- **Average Scored Grade**: Mean percentage across completed Mathematics, AI, IT, and Memory tests (psychological screeners count toward completion percentage and report descriptive severity bands).
+- **Per-Answer Explanations**:
+  - Choice questions show `optionExplanations` explaining why **every option** is correct or incorrect.
+  - Numeric input questions show expected vs. entered answer, worked derivation, and common mistake notes.
+  - Memory tests show round-by-round / word-by-word / pair-by-pair `answerExplanations`.
+- **Study Guides**: Collapsible per-test overview, key concepts, worked examples/strategies, and common pitfalls.
 
 ## Files
 
 - `index.html` — Strict-CSP UI shell with grade strip, area cards, filters, runner panel, Grade Report modal, and JSON import/export modal.
 - `testing.css` — Theme-synced responsive styling using `--d-*` design tokens.
-- `tests-data.js` — Built-in catalog of 20 tests across all 5 areas.
-- `testing-engine.js` — Pure UMD engine for filtering, grading, psychological band scoring, memory scoring, completion % summaries, and localStorage persistence (`rc_testing_results_v1`).
+- `tests-data-knowledge.js` — 18 knowledge tests (8-question banks, per-option explanations, and study guides).
+- `tests-data-mind.js` — 6 psychological screeners and 6 randomized memory tests with study guides.
+- `tests-data.js` — Combined catalog exposing all 30 tests.
+- `testing-engine.js` — Pure UMD engine for randomization (`prepareKnowledgeAttempt`, `preparePsychologyAttempt`, `prepareMemoryAttempt`), grading, explanations, summaries, and localStorage persistence (`rc_testing_results_v1`).
 - `testing-app.js` — Safe DOM-only UI controller exposing `window.TestingApp`.
 - `test/testing.test.js` — `node:test` unit and AI adapter integration suite.
 

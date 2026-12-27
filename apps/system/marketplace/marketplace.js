@@ -184,7 +184,7 @@
         const titleRow = el('div', 'mp-card-title-row');
         titleRow.appendChild(el('strong', 'mp-card-title', app.title || app.slug));
         if (isCustom) {
-          titleRow.appendChild(el('span', 'retro-tag am-badge-installed', 'Custom'));
+          titleRow.appendChild(el('span', 'retro-tag am-badge-external', 'External'));
           if (app.version) {
             titleRow.appendChild(el('span', 'mono mp-card-ver', 'v' + app.version));
           }

@@ -2968,6 +2968,12 @@
     }
 
     entry.flagsEl.textContent = '';
+    if (isInstalledApp(app)) {
+      const extTag = document.createElement('span');
+      extTag.className = 'retro-tag am-badge-external';
+      extTag.textContent = 'External';
+      entry.flagsEl.appendChild(extTag);
+    }
     (app.tags || []).forEach(function (tag) {
       const tagBtn = document.createElement('button');
       tagBtn.type = 'button';
@@ -9730,13 +9736,13 @@
             '  ' +
             String(app.slug || '').padEnd(28, ' ') +
             String(app.title || app.slug || '').padEnd(34, ' ') +
-            (isUser ? 'installed' : 'builtin')
+            (isUser ? 'external' : '')
           );
         });
         lines.push('');
         lines.push(
           'Total: ' + ordered.length + ' app' + (ordered.length === 1 ? '' : 's') +
-          ' (' + builtinApps.length + ' built-in, ' + installedApps.length + ' user-installed).'
+          (installedApps.length > 0 ? ' (' + installedApps.length + ' external)' : '') + '.'
         );
         lines.push('Use "app open <app_name>" to open or "app uninstall <app_name>" to uninstall a user-installed app.');
         return { ok: true, lines: lines };
@@ -9790,7 +9796,7 @@
           return {
             ok: false,
             lines: [
-              'app uninstall: "' + (match.app.title || match.app.slug) + '" (' + match.app.slug + ') is a built-in app and cannot be uninstalled.'
+              'app uninstall: "' + (match.app.title || match.app.slug) + '" (' + match.app.slug + ') cannot be uninstalled.'
             ]
           };
         }
@@ -9809,8 +9815,8 @@
           ok: true,
           lines: [
             'usage:',
-            '  app                         list all apps (built-in and user-installed)',
-            '  app list                    list all apps (built-in and user-installed)',
+            '  app                         list all apps',
+            '  app list                    list all apps',
             '  app open <app_name>         open an app in a desktop window',
             '  app uninstall <app_name>    uninstall a user-installed app'
           ]
@@ -12606,8 +12612,7 @@
             return {
               key: key,
               name: meta.name,
-              palette: PALETTE_PRESETS[key] || DEFAULT_PALETTE,
-              category: 'Built-in'
+              palette: PALETTE_PRESETS[key] || DEFAULT_PALETTE
             };
           });
         },

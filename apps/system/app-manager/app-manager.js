@@ -36,7 +36,7 @@
     let statusBannerKind = 'info';
     let destroyed = false;
     let styleFilterText = '';
-    let styleFilterMode = 'all'; // 'all' | 'builtin' | 'website' | 'active'
+    let styleFilterMode = 'all'; // 'all' | 'website' | 'active'
     let styleCatalog = [];
     let styleCatalogLoaded = false;
     let styleCatalogLoading = false;
@@ -198,7 +198,6 @@
       sFilterSelect.setAttribute('aria-label', 'Filter styles by source');
       [
         { value: 'all', label: 'All' },
-        { value: 'builtin', label: 'Built-in' },
         { value: 'website', label: 'Website Design' },
         { value: 'active', label: 'Active' }
       ].forEach(function (optDef) {
@@ -285,7 +284,6 @@
 
       const visible = all.filter(function (entry) {
         const isActive = entry.key === activeKey;
-        if (styleFilterMode === 'builtin' && !entry.isBuiltin) return false;
         if (styleFilterMode === 'website' && entry.isBuiltin) return false;
         if (styleFilterMode === 'active' && !isActive) return false;
         if (!styleFilterText) return true;
@@ -334,9 +332,7 @@
         if (isActive) {
           titleRow.appendChild(el('span', 'retro-tag am-badge-installed', 'Active'));
         }
-        if (entry.isBuiltin) {
-          titleRow.appendChild(el('span', 'retro-tag', 'Built-in'));
-        } else if (entry.num) {
+        if (!entry.isBuiltin && entry.num) {
           titleRow.appendChild(el('span', 'mono mp-card-ver', '#' + entry.num));
         }
         card.appendChild(titleRow);
@@ -450,6 +446,7 @@
 
             const nameCell = document.createElement('td');
             nameCell.appendChild(el('strong', null, item.name));
+            nameCell.appendChild(el('span', 'retro-tag am-badge-external', 'External'));
             tr.appendChild(nameCell);
 
             tr.appendChild(el('td', 'mono', String(item.fileCount)));
@@ -502,7 +499,7 @@
 
           tr.appendChild(el('td', 'mono', '—'));
           tr.appendChild(el('td', 'mono', '—'));
-          tr.appendChild(el('td', 'mono', 'Built-in'));
+          tr.appendChild(el('td', 'mono', '—'));
 
           const actionCell = document.createElement('td');
           const uninstallBtn = el('button', 'retro-btn retro-btn-sm am-danger-btn', 'Uninstall');
