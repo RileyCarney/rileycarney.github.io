@@ -94,6 +94,29 @@ function getTrackedFiles() {
   return { files, totalBytes };
 }
 
+function isMajorVersionBranch(name) {
+  return typeof name === 'string' && /^v\d+\.0\.0$/.test(name);
+}
+
+function isSelectableBranch(name) {
+  return name === 'main' || name === 'latest' || isMajorVersionBranch(name);
+}
+
+function parseMajorVersion(name) {
+  const match = typeof name === 'string' ? name.match(/^v(\d+)\.0\.0$/) : null;
+  return match ? Number.parseInt(match[1], 10) : -1;
+}
+
+function sortSelectableBranches(branches) {
+  return branches.slice().sort((a, b) => {
+    const aDefault = Boolean(a.isDefault || a.id === 'latest' || a.name === 'latest' || a.name === 'main');
+    const bDefault = Boolean(b.isDefault || b.id === 'latest' || b.name === 'latest' || b.name === 'main');
+    if (aDefault && !bDefault) return -1;
+    if (!aDefault && bDefault) return 1;
+    return parseMajorVersion(b.name) - parseMajorVersion(a.name);
+  });
+}
+
 function getBranches() {
   const format = '%(refname:short)\x1f%(objectname)\x1f%(objectname:short)\x1f%(subject)\x1f%(committerdate:iso-strict)';
   const seen = new Map();
@@ -109,11 +132,16 @@ function getBranches() {
       if (!line) continue;
       const [rawName, commit, shortCommit, subject, date] = line.split('\x1f');
       if (!rawName || rawName === 'origin/HEAD' || rawName === 'HEAD') continue;
-      const name = rawName.startsWith('origin/') ? rawName.slice('origin/'.length) : rawName;
-      if (!name || name === 'HEAD') continue;
-      if (!seen.has(name)) {
-        seen.set(name, {
-          name,
+      const gitBranch = rawName.startsWith('origin/') ? rawName.slice('origin/'.length) : rawName;
+      if (!gitBranch || gitBranch === 'HEAD' || !isSelectableBranch(gitBranch)) continue;
+      const isDefault = gitBranch === 'main' || gitBranch === 'latest';
+      const id = isDefault ? 'latest' : gitBranch;
+      if (!seen.has(id)) {
+        seen.set(id, {
+          id,
+          name: id,
+          gitBranch,
+          isDefault,
           commit: commit || '',
           shortCommit: shortCommit || (commit ? commit.slice(0, 7) : ''),
           subject: subject || '',
@@ -123,13 +151,7 @@ function getBranches() {
     }
   }
 
-  const branches = Array.from(seen.values());
-  branches.sort((a, b) => {
-    if (a.name === 'main') return -1;
-    if (b.name === 'main') return 1;
-    return a.name.localeCompare(b.name);
-  });
-  return branches;
+  return sortSelectableBranches(Array.from(seen.values()));
 }
 
 function getRecentCommits(limit = 30) {
@@ -187,5 +209,8 @@ if (require.main === module) {
 
 module.exports = {
   shouldCacheRepoPath,
+  isMajorVersionBranch,
+  isSelectableBranch,
+  sortSelectableBranches,
   generateManifest,
 };

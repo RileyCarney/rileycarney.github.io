@@ -22,6 +22,46 @@
   const ALLOWED_SUBJECTS = Object.freeze(['it', 'programming', 'mathematics', 'design', 'social-media']);
   const ALLOWED_SUBJECT_SET = new Set(ALLOWED_SUBJECTS);
   const ALLOWED_DIFFICULTIES = new Set(['Beginner', 'Intermediate', 'Advanced']);
+  const UNSAFE_PROTO_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+  const MAX_ACCEPTED_PATTERNS = 10;
+  const MAX_PATTERN_LENGTH = 200;
+
+  function isSafeRegexPattern(pattern) {
+    if (typeof pattern !== 'string') return false;
+    const p = pattern.trim();
+    if (!p || p.length > MAX_PATTERN_LENGTH) return false;
+    // Reject obvious catastrophic-backtracking constructs (nested quantifiers / quantified groups containing quantifiers)
+    if (/\([^)]*[+*?{][^)]*\)\s*[+*?{]/.test(p)) return false;
+    if (/([+*?]|\{\d+,?\d*\})\s*([+*?]|\{\d+,?\d*\})/.test(p)) return false;
+    try {
+      // eslint-disable-next-line no-new
+      new RegExp(p, 'i');
+      return true;
+    } catch (_e) {
+      return false;
+    }
+  }
+
+  function sanitizePractice(rawPractice, title) {
+    const fallback = {
+      type: 'input',
+      prompt: 'Briefly enter "done" after verifying all checklist steps for "' + title + '".',
+      acceptedPatterns: ['^(done|yes|verified|complete|completed)$'],
+      hint: 'Type "done" once you have walked through every step.',
+      explanation: 'Custom task marked verified by self-check.'
+    };
+    if (!rawPractice || typeof rawPractice !== 'object') return fallback;
+    const copy = Object.assign({}, rawPractice);
+    if (Array.isArray(rawPractice.acceptedPatterns)) {
+      const safePatterns = [];
+      for (let i = 0; i < rawPractice.acceptedPatterns.length && safePatterns.length < MAX_ACCEPTED_PATTERNS; i++) {
+        const pat = rawPractice.acceptedPatterns[i];
+        if (isSafeRegexPattern(pat)) safePatterns.push(pat);
+      }
+      copy.acceptedPatterns = safePatterns;
+    }
+    return copy;
+  }
 
   function getDefaultCurriculum() {
     if (root && root.EducationCurriculum) return root.EducationCurriculum;
@@ -196,8 +236,10 @@
       let matched = false;
       if (Array.isArray(practice.acceptedPatterns)) {
         for (let i = 0; i < practice.acceptedPatterns.length; i++) {
+          const pat = practice.acceptedPatterns[i];
+          if (!isSafeRegexPattern(pat)) continue;
           try {
-            const re = new RegExp(practice.acceptedPatterns[i], 'i');
+            const re = new RegExp(pat, 'i');
             if (re.test(raw)) {
               matched = true;
               break;
@@ -459,13 +501,7 @@
       ? draft.tags.map(function (t) { return String(t).trim().toLowerCase(); }).filter(Boolean)
       : String(draft.tags || subject).split(',').map(function (t) { return t.trim().toLowerCase(); }).filter(Boolean);
 
-    const practice = (draft.humanGuide && draft.humanGuide.practice) || draft.practice || {
-      type: 'input',
-      prompt: 'Briefly enter "done" after verifying all checklist steps for "' + title + '".',
-      acceptedPatterns: ['^(done|yes|verified|complete|completed)$'],
-      hint: 'Type "done" once you have walked through every step.',
-      explanation: 'Custom task marked verified by self-check.'
-    };
+    const practice = sanitizePractice((draft.humanGuide && draft.humanGuide.practice) || draft.practice, title);
 
     const rawAi = draft.aiPlaybook && typeof draft.aiPlaybook === 'object' ? draft.aiPlaybook : {};
     const aiProcedure = Array.isArray(rawAi.procedure) && rawAi.procedure.length
@@ -568,7 +604,10 @@
     function writeAll(map) {
       try {
         store.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(map));
-      } catch (_e) { /* ignore quota */ }
+        return true;
+      } catch (_e) {
+        return false;
+      }
     }
 
     function ensureEntry(map, lessonId) {
@@ -629,19 +668,30 @@
         if (!incoming || typeof incoming !== 'object' || Array.isArray(incoming)) {
           throw new Error('Invalid progress JSON format.');
         }
-        const merged = Object.assign({}, readAll());
+        const merged = Object.assign(Object.create(null), readAll());
         Object.keys(incoming).forEach(function (id) {
+          if (UNSAFE_PROTO_KEYS.has(id)) return;
           const val = incoming[id];
           if (val && typeof val === 'object' && !Array.isArray(val)) {
+            const safeChecked = Object.create(null);
+            if (val.checkedSteps && typeof val.checkedSteps === 'object' && !Array.isArray(val.checkedSteps)) {
+              Object.keys(val.checkedSteps).forEach(function (sid) {
+                if (!UNSAFE_PROTO_KEYS.has(sid) && val.checkedSteps[sid]) {
+                  safeChecked[sid] = true;
+                }
+              });
+            }
             merged[id] = {
-              checkedSteps: val.checkedSteps && typeof val.checkedSteps === 'object' ? val.checkedSteps : {},
+              checkedSteps: safeChecked,
               practicePassed: Boolean(val.practicePassed),
               completed: Boolean(val.completed),
-              updatedAt: val.updatedAt || new Date().toISOString()
+              updatedAt: typeof val.updatedAt === 'string' ? val.updatedAt : new Date().toISOString()
             };
           }
         });
-        writeAll(merged);
+        if (!writeAll(merged)) {
+          throw new Error('Could not save imported progress (storage full or blocked).');
+        }
         return merged;
       }
     };
@@ -665,7 +715,10 @@
     function writeList(list) {
       try {
         store.setItem(CUSTOM_STORAGE_KEY, JSON.stringify(list));
-      } catch (_e) { /* ignore quota */ }
+        return true;
+      } catch (_e) {
+        return false;
+      }
     }
 
     return {
@@ -707,7 +760,9 @@
           importedCount++;
         });
         const merged = Array.from(byId.values());
-        writeList(merged);
+        if (!writeList(merged)) {
+          throw new Error('Could not save imported custom tasks (storage full or blocked).');
+        }
         return { imported: importedCount, lessons: merged };
       }
     };

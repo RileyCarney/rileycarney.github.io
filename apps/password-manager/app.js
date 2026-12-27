@@ -594,6 +594,13 @@
 
   window.addEventListener('pagehide', lockVault);
   window.addEventListener('unload', lockVault);
+  window.addEventListener('carnsi:auth-changed', function (ev) {
+    if (!ev || !ev.detail || !ev.detail.authenticated) {
+      lockVault();
+    } else if (!engine.isUnlocked()) {
+      render();
+    }
+  });
 
   render();
 })();

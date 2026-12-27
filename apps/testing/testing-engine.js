@@ -738,7 +738,21 @@
     if (!candidate) {
       return { ok: false, error: 'Expected {"type": "carnsi-testing-results", "results": {...}}.' };
     }
-    return { ok: true, results: candidate };
+    const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+    const clean = Object.create(null);
+    Object.keys(candidate).forEach(function (key) {
+      if (UNSAFE_KEYS.has(key)) return;
+      const entry = candidate[key];
+      if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return;
+      const sanitized = Object.assign(Object.create(null), entry);
+      if (Array.isArray(entry.details)) {
+        sanitized.details = entry.details.filter(function (d) {
+          return d && typeof d === 'object' && !Array.isArray(d) && typeof d.id === 'string';
+        });
+      }
+      clean[key] = sanitized;
+    });
+    return { ok: true, results: clean };
   }
 
   return Object.freeze({

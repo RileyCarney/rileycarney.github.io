@@ -1760,6 +1760,10 @@ body.is-window-interacting iframe {
   width: min(380px, 100%);
 }
 
+.settings-modal-frame.is-wide-settings {
+  width: min(440px, 100%);
+}
+
 .settings-modal-body {
   display: flex;
   flex-direction: column;
@@ -1771,6 +1775,14 @@ body.is-window-interacting iframe {
   flex-direction: column;
   gap: 8px;
   padding: 8px 10px;
+}
+
+.settings-section[hidden] {
+  display: none !important;
+}
+
+.settings-modal-frame.is-single-setting .settings-section-title {
+  display: none;
 }
 
 .settings-section-title {
@@ -2870,6 +2882,88 @@ button.retro-tag-btn.is-active {
   left: 0;
   min-width: 164px;
   overflow: visible;
+}
+
+.taskbar-settings-submenu {
+  top: auto;
+  bottom: -2px;
+  left: calc(100% + 2px);
+  min-width: 216px;
+  overflow: visible;
+  z-index: 881;
+}
+
+.taskbar-settings-submenu::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -6px;
+  width: 6px;
+}
+
+.taskbar-settings-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px 6px 6px;
+}
+
+.taskbar-settings-heading {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--d-muted, #666);
+  padding: 0 2px;
+}
+
+.taskbar-settings-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.taskbar-settings-icon-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 6px 4px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--d-text);
+  font: inherit;
+  font-size: 10px;
+  line-height: 1.1;
+  cursor: pointer;
+  min-width: 58px;
+}
+
+.taskbar-settings-icon-btn[hidden] {
+  display: none !important;
+}
+
+.taskbar-settings-icon-btn svg {
+  display: block;
+  image-rendering: pixelated;
+  flex-shrink: 0;
+}
+
+.taskbar-settings-icon-btn:hover,
+.taskbar-settings-icon-btn:focus-visible {
+  background: var(--d-accent);
+  color: #ffffff;
+  border-color: var(--d-border);
+  outline: none;
+}
+
+.taskbar-settings-icon-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
 }
 
 .pixel-shell-icon {

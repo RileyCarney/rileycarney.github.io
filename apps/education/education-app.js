@@ -785,10 +785,25 @@
 
     document.getElementById('edu-import-file').addEventListener('change', function (ev) {
       const file = ev.target.files && ev.target.files[0];
+      const statusEl = document.getElementById('edu-backup-status');
       if (!file) return;
+      if (file.size > 2 * 1024 * 1024) {
+        if (statusEl) {
+          statusEl.textContent = 'Import file exceeds 2 MB limit.';
+          statusEl.hidden = false;
+        }
+        ev.target.value = '';
+        return;
+      }
       const reader = new FileReader();
       reader.onload = function () {
         document.getElementById('edu-import-json').value = String(reader.result || '');
+      };
+      reader.onerror = function () {
+        if (statusEl) {
+          statusEl.textContent = 'Failed to read selected file.';
+          statusEl.hidden = false;
+        }
       };
       reader.readAsText(file);
     });

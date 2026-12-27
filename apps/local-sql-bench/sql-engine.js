@@ -241,9 +241,16 @@
 
   function isReadOnlyStatement(sql) {
     try {
-      const first = stripLeadingComments(sql);
-      if (first.type === 'EOF') return true;
-      return first.type === 'KW' && (first.value === 'SELECT' || first.value === 'WITH' || first.value === 'EXPLAIN');
+      const statements = splitStatements(sql);
+      if (statements.length === 0) return true;
+      for (let i = 0; i < statements.length; i++) {
+        const first = statements[i][0];
+        if (!first || first.type === 'EOF') continue;
+        if (!(first.type === 'KW' && (first.value === 'SELECT' || first.value === 'WITH' || first.value === 'EXPLAIN'))) {
+          return false;
+        }
+      }
+      return true;
     } catch (_e) {
       return false;
     }

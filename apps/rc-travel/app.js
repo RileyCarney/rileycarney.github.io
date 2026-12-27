@@ -443,7 +443,7 @@ function smp(){
 let S;
 const ST={
  load(){try{const r=localStorage.getItem(SKEY);S=SC.sState(r?SC.parse(r):{trips:[]});sErr=''}catch(_){sErr='Local storage unreadable; using in-memory session.';S=SC.sState({trips:[]})}return S},
- save(){try{localStorage.setItem(SKEY,J.stringify(S));sErr='';if(window.parent&&window.parent!==window){window.parent.postMessage({type:'carnsi:achievement-event',app:'rc-travel',event:'place-saved'},(!window.location.origin||window.location.origin==='null')?'*':window.location.origin);}}catch(_){sErr='Cannot write localStorage (private mode or full). Export JSON on Data tab.'}const b=$('storage-banner');b.textContent=sErr;b.hidden=!sErr},
+ save(){try{localStorage.setItem(SKEY,J.stringify(S));sErr=''}catch(_){sErr='Cannot write localStorage (private mode or full). Export JSON on Data tab.'}if(!sErr){try{if(window.parent&&window.parent!==window){window.parent.postMessage({type:'carnsi:achievement-event',app:'rc-travel',event:'place-saved'},(!window.location.origin||window.location.origin==='null')?'*':window.location.origin)}}catch(_){}}const b=$('storage-banner');b.textContent=sErr;b.hidden=!sErr},
  trip(){return S.trips.find(t=>t.id===S.settings.activeTripId)||null}
 };
 
@@ -470,6 +470,7 @@ const LDB={
    let out;try{out=fn(st)}catch(e){return rej(e)}
    tx.oncomplete=()=>res(out?.result!==undefined?out.result:out);
    tx.onerror=()=>rej(tx.error||Error('IDB tx failed'));
+   tx.onabort=()=>rej(tx.error||Error('IDB tx aborted'));
   }));
  },
  async init(){
@@ -509,8 +510,16 @@ const LDB={
   return n;
  },
  async replace(arr){
-  await this.clear();
-  for(const r of arr)await this.put(r);
+  const sanitized=(Array.isArray(arr)?arr:[]).map(r=>SC.sLoc({...r,updatedAt:new Date().toISOString()})).sort((a,b)=>a.name.localeCompare(b.name));
+  if(ldbMode==='indexeddb'){
+   try{
+    await this._tx('readwrite',st=>{st.clear();for(const loc of sanitized)st.put(loc)});
+   }catch(_){
+    ldbMode='memory';
+    ldbErr='IndexedDB replace failed; using in-memory session.';
+   }
+  }
+  LOCS=sanitized;
   return LOCS.length;
  },
  stats(){

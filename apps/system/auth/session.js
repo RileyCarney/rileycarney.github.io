@@ -140,7 +140,7 @@
     const db = await openCacheDb(opts);
     if (!db) return false;
     try {
-      const ttlMs = (_idleMinutes && _idleMinutes > 0) ? _idleMinutes * 60 * 1000 : 24 * 60 * 60 * 1000;
+      const ttlMs = (_idleMinutes && _idleMinutes > 0) ? _idleMinutes * 60 * 1000 : 30 * 60 * 1000;
       const now = Date.now();
       const baseAt = _lastActivityAt || now;
       const expiresAt = baseAt + ttlMs;

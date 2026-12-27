@@ -204,10 +204,38 @@
     return url.origin === globalScope.location.origin;
   }
 
-  function makeVersionId(source, ref, commit) {
-    var s = shortSha(commit) || 'unknown';
-    var cleanRef = String(ref || 'main').replace(/[^a-zA-Z0-9._-]+/g, '-').replace(/^-+|-+$/g, '') || 'ref';
-    return source + '-' + cleanRef + '-' + s;
+  function isMajorVersionBranch(branchName) {
+    return typeof branchName === 'string' && /^v\d+\.0\.0$/.test(branchName);
+  }
+
+  function isSelectableBranch(branchName) {
+    return branchName === DEFAULT_BRANCH || branchName === 'latest' || isMajorVersionBranch(branchName);
+  }
+
+  function parseMajorVersion(branchName) {
+    var match = typeof branchName === 'string' ? branchName.match(/^v(\d+)\.0\.0$/) : null;
+    return match ? parseInt(match[1], 10) : -1;
+  }
+
+  function getBranchId(branchName) {
+    if (branchName === DEFAULT_BRANCH || branchName === 'latest') return 'latest';
+    if (isMajorVersionBranch(branchName)) return branchName;
+    return null;
+  }
+
+  function getBranchCacheName(branchName) {
+    var id = getBranchId(branchName);
+    return id ? SITE_CACHE_PREFIX + id : null;
+  }
+
+  function sortSelectableBranches(branches) {
+    return branches.slice().sort(function (a, b) {
+      var aDefault = Boolean(a.isDefault || a.id === 'latest' || a.name === 'latest' || a.name === DEFAULT_BRANCH);
+      var bDefault = Boolean(b.isDefault || b.id === 'latest' || b.name === 'latest' || b.name === DEFAULT_BRANCH);
+      if (aDefault && !bDefault) return -1;
+      if (!aDefault && bDefault) return 1;
+      return parseMajorVersion(b.name) - parseMajorVersion(a.name);
+    });
   }
 
   // Export pure helpers for Node unit tests
@@ -218,6 +246,12 @@
       normalizeRequestPath: normalizeRequestPath,
       injectVersionManagerIntoHtml: injectVersionManagerIntoHtml,
       compareVersions: compareVersions,
+      isMajorVersionBranch: isMajorVersionBranch,
+      isSelectableBranch: isSelectableBranch,
+      parseMajorVersion: parseMajorVersion,
+      getBranchId: getBranchId,
+      getBranchCacheName: getBranchCacheName,
+      sortSelectableBranches: sortSelectableBranches,
     };
   }
 
@@ -548,6 +582,7 @@
     var buildUrl = options.buildUrl;
     var label = options.label;
     var branch = options.branch;
+    var gitBranch = options.gitBranch || (branch === 'latest' ? DEFAULT_BRANCH : branch);
     var commit = options.commit;
     var source = options.source;
     var activate = Boolean(options.activate);
@@ -595,12 +630,13 @@
       });
     }
 
+    var stagingCacheName = cacheName + '-staging-' + Date.now();
+    var requiresIndexHtml = files.some(function (f) { return f.path === 'index.html'; });
+    var indexHtmlCached = false;
+
     emitProgress(true);
 
-    return caches.delete(cacheName)
-      .then(function () {
-        return caches.open(cacheName);
-      })
+    return caches.open(stagingCacheName)
       .then(function (cache) {
         return runWithConcurrency(
           files,
@@ -626,6 +662,7 @@
                 });
                 bytesDownloaded += buf.byteLength;
                 completedFiles++;
+                if (repoPath === 'index.html') indexHtmlCached = true;
                 activeDownload.bytesDownloaded = bytesDownloaded;
                 activeDownload.completedFiles = completedFiles;
                 emitProgress(false);
@@ -644,29 +681,41 @@
         );
       })
       .then(function () {
+        var succeededFiles = completedFiles - failedFiles;
+        if (succeededFiles <= 0 || (requiresIndexHtml && !indexHtmlCached)) {
+          throw new Error('Download failed: could not cache required site files.');
+        }
         return getStoredState().then(function (state) {
+          var prevRecord = state.versions.find(function (v) { return v.id === versionId; }) || null;
+          var prevCacheName = prevRecord && prevRecord.cacheName && prevRecord.cacheName !== stagingCacheName
+            ? prevRecord.cacheName
+            : null;
           var shouldActivate = activate || !state.activeVersionId;
           var record = {
             id: versionId,
-            cacheName: cacheName,
+            cacheName: stagingCacheName,
             source: source,
             branch: branch,
+            gitBranch: gitBranch,
             commit: commit,
             shortCommit: shortSha(commit),
             label: label,
-            fileCount: completedFiles - failedFiles,
+            fileCount: succeededFiles,
             failedFiles: failedFiles,
             totalBytes: bytesDownloaded,
             cachedAt: Date.now(),
           };
           return upsertVersion(state, record, shouldActivate).then(function () {
-            if (source === 'live' && shouldActivate) {
-              return idbSet('dismissedUpdateCommit', null).then(function () {
-                state.dismissedUpdateCommit = null;
-                return state;
-              });
-            }
-            return state;
+            var cleanup = prevCacheName ? caches.delete(prevCacheName).catch(function () {}) : Promise.resolve();
+            return cleanup.then(function () {
+              if (source === 'live' && shouldActivate) {
+                return idbSet('dismissedUpdateCommit', null).then(function () {
+                  state.dismissedUpdateCommit = null;
+                  return state;
+                });
+              }
+              return state;
+            });
           }).then(function (updatedState) {
             activeDownload = null;
             activeAbortController = null;
@@ -683,7 +732,7 @@
       .catch(function (err) {
         activeDownload = null;
         activeAbortController = null;
-        return caches.delete(cacheName).catch(function () {}).then(function () {
+        return caches.delete(stagingCacheName).catch(function () {}).then(function () {
           var isAbort = err && err.name === 'AbortError';
           broadcast({
             type: isAbort ? 'DOWNLOAD_CANCELLED' : 'DOWNLOAD_ERROR',
@@ -701,10 +750,10 @@
     var opts = options || {};
     return fetchLocalManifest().then(function (manifest) {
       var commit = manifest.commit || 'live';
-      var branch = manifest.branch || DEFAULT_BRANCH;
-      var label = manifest.version || shortSha(commit) || 'Latest';
-      var versionId = makeVersionId('live', branch, commit);
-      var cacheName = SITE_CACHE_PREFIX + versionId;
+      var gitBranch = manifest.branch || DEFAULT_BRANCH;
+      var label = manifest.version || shortSha(commit) || 'latest';
+      var versionId = 'latest';
+      var cacheName = SITE_CACHE_PREFIX + 'latest';
       var files = (Array.isArray(manifest.files) ? manifest.files : []).filter(function (f) {
         return f && shouldCacheRepoPath(f.path);
       });
@@ -716,7 +765,8 @@
           return new URL('/' + encodeRepoPath(repoPath), self.location.origin).href;
         },
         label: label,
-        branch: branch,
+        branch: 'latest',
+        gitBranch: gitBranch,
         commit: commit,
         source: 'live',
         activate: opts.activate !== false,
@@ -725,7 +775,8 @@
           commit: commit,
           shortCommit: shortSha(commit),
           label: label,
-          branch: branch,
+          branch: 'latest',
+          gitBranch: gitBranch,
           checkedAt: Date.now(),
         };
         return idbSet('latestKnown', latestKnown).then(function () {
@@ -791,21 +842,26 @@
     return getStoredState().then(function (state) {
       return githubFetchJson('/branches?per_page=100', state).then(function (ghRes) {
         if (ghRes.ok && Array.isArray(ghRes.data)) {
-          var branches = ghRes.data.map(function (b) {
-            var sha = b && b.commit && b.commit.sha ? b.commit.sha : '';
-            return {
-              name: b.name,
-              commit: sha,
-              shortCommit: shortSha(sha),
-              subject: '',
-              date: '',
-            };
-          });
-          branches.sort(function (a, b) {
-            if (a.name === DEFAULT_BRANCH) return -1;
-            if (b.name === DEFAULT_BRANCH) return 1;
-            return a.name.localeCompare(b.name);
-          });
+          var branches = ghRes.data
+            .filter(function (b) {
+              return b && isSelectableBranch(b.name);
+            })
+            .map(function (b) {
+              var sha = b && b.commit && b.commit.sha ? b.commit.sha : '';
+              var isDefault = b.name === DEFAULT_BRANCH || b.name === 'latest';
+              var id = getBranchId(b.name);
+              return {
+                id: id,
+                name: id,
+                gitBranch: b.name,
+                isDefault: isDefault,
+                commit: sha,
+                shortCommit: shortSha(sha),
+                subject: '',
+                date: '',
+              };
+            });
+          branches = sortSelectableBranches(branches);
           // Enrich branch summaries from local manifest if available
           return fetchLocalManifest()
             .then(function (manifest) {
@@ -813,11 +869,12 @@
               if (Array.isArray(manifest.branches)) {
                 for (var i = 0; i < manifest.branches.length; i++) {
                   var mb = manifest.branches[i];
-                  map[mb.name] = mb;
+                  var mbKey = mb.id || getBranchId(mb.name);
+                  if (mbKey) map[mbKey] = mb;
                 }
               }
               for (var j = 0; j < branches.length; j++) {
-                var meta = map[branches[j].name];
+                var meta = map[branches[j].id];
                 if (meta && meta.commit === branches[j].commit) {
                   branches[j].subject = meta.subject || '';
                   branches[j].date = meta.date || '';
@@ -831,8 +888,27 @@
         }
 
         return fetchLocalManifest().then(function (manifest) {
+          var fallbackBranches = (Array.isArray(manifest.branches) ? manifest.branches : [])
+            .filter(function (b) {
+              return b && isSelectableBranch(b.gitBranch || b.name);
+            })
+            .map(function (b) {
+              var gitBranch = b.gitBranch || b.name;
+              var isDefault = Boolean(b.isDefault || gitBranch === DEFAULT_BRANCH || b.name === 'latest');
+              var id = getBranchId(gitBranch || b.name);
+              return {
+                id: id,
+                name: id,
+                gitBranch: gitBranch,
+                isDefault: isDefault,
+                commit: b.commit || '',
+                shortCommit: b.shortCommit || shortSha(b.commit),
+                subject: b.subject || '',
+                date: b.date || '',
+              };
+            });
           return {
-            branches: Array.isArray(manifest.branches) ? manifest.branches : [],
+            branches: sortSelectableBranches(fallbackBranches),
             source: 'manifest',
             rateLimited: Boolean(ghRes.rateLimited),
           };
@@ -900,19 +976,24 @@
 
   function downloadGitVersion(options) {
     var commit = options.commit;
-    var branch = options.branch || DEFAULT_BRANCH;
-    var label = options.label || shortSha(commit);
+    var requestedBranch = options.gitBranch || options.branch || DEFAULT_BRANCH;
     var activate = options.activate !== false;
     if (!commit) return Promise.reject(new Error('Missing commit SHA'));
+    if (!isSelectableBranch(requestedBranch)) {
+      return Promise.reject(new Error('Only "latest" and major version branches (vN.0.0) can be cached'));
+    }
 
-    var source = options.source === 'live' ? 'live' : 'git';
-    var versionId = makeVersionId(source, branch, commit);
-    var cacheName = SITE_CACHE_PREFIX + versionId;
+    var branchId = getBranchId(requestedBranch);
+    var gitBranch = branchId === 'latest' ? DEFAULT_BRANCH : requestedBranch;
+    var label = options.label || (branchId === 'latest' ? 'latest' : branchId);
+    var source = branchId === 'latest' ? 'live' : 'git';
+    var versionId = branchId;
+    var cacheName = getBranchCacheName(branchId);
 
     return getStoredState().then(function (state) {
-      // Reuse if already cached
+      // Reuse if already cached at the same commit
       for (var i = 0; i < state.versions.length; i++) {
-        if (state.versions[i].id === versionId) {
+        if (state.versions[i].id === versionId && state.versions[i].commit === commit) {
           return activateVersion(versionId);
         }
       }
@@ -952,7 +1033,8 @@
             );
           },
           label: label,
-          branch: branch,
+          branch: branchId,
+          gitBranch: gitBranch,
           commit: commit,
           source: source,
           activate: activate,
@@ -1212,6 +1294,7 @@
         promise = downloadGitVersion({
           commit: msg.commit,
           branch: msg.branch,
+          gitBranch: msg.gitBranch,
           label: msg.label,
           source: msg.source,
           activate: msg.activate !== false,

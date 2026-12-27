@@ -9312,9 +9312,11 @@
             resolve(typeof bytes === 'number' ? bytes : savedBytes);
           });
           try {
+            const isOpaque = window.location.protocol === 'file:' || !window.location.origin || window.location.origin === 'null';
+            const trustedOrigin = isOpaque ? '*' : window.location.origin;
             win.iframe.contentWindow.postMessage(
               { type: 'carnsi-vm-control', cmd: 'save-and-stop', vmId: vm.id },
-              '*'
+              trustedOrigin
             );
           } catch (_err) {
             clearTimeout(timer);
@@ -9663,9 +9665,11 @@
         clearTimeout(timer);
         resolve(res);
       });
+      const isOpaque = window.location.protocol === 'file:' || !window.location.origin || window.location.origin === 'null';
+      const trustedOrigin = isOpaque ? '*' : window.location.origin;
       targetWin.iframe.contentWindow.postMessage(
         { type: 'carnsi-shell-get-output', reqId: reqId },
-        '*'
+        trustedOrigin
       );
     });
   }
@@ -15829,17 +15833,29 @@
 
       if (!isOpaqueOrigin && e.origin !== window.location.origin) return;
 
-      if (data.type === 'carnsi:achievement-event') {
-        handleAchievementEventMessage(e);
-        return;
-      }
-
       let sourceWin = null;
       openAppWindows.forEach(function (win) {
         if (win.iframe && win.iframe.contentWindow === e.source) {
           sourceWin = win;
         }
       });
+
+      if (data.type === 'carnsi:achievement-event') {
+        let senderApp = sourceWin && sourceWin.app ? sourceWin.app : null;
+        if (!senderApp && typeof externalAppWindows !== 'undefined') {
+          externalAppWindows.forEach(function (extEntry) {
+            if (extEntry && extEntry.win === e.source) {
+              senderApp = { slug: extEntry.slug };
+            }
+          });
+        }
+        if (!senderApp || isInstalledApp(senderApp)) return;
+        const claimedApp = typeof data.app === 'string' ? data.app.trim() : '';
+        if (!claimedApp || (senderApp.slug && senderApp.slug !== claimedApp)) return;
+        handleAchievementEventMessage(e);
+        return;
+      }
+
       if (!sourceWin) return;
 
       if (data.type === 'carnsi:ri-capabilities' && window.RCRiBridge) {
@@ -15873,7 +15889,7 @@
       const isVmWin =
         typeof sourceWin.windowKey === 'string' &&
         (sourceWin.windowKey.indexOf('vm:') === 0 || sourceWin.windowKey.indexOf('linux-vm-') === 0);
-      const isShellWin = Boolean(sourceWin.app && sourceWin.app.slug === 'linux-shell');
+      const isShellWin = Boolean(sourceWin.isShell === true);
 
       if (data.type === 'carnsi-vm-saved' && data.vmId) {
         if (sourceWin.windowKey !== 'vm:' + data.vmId) return;
@@ -18127,7 +18143,7 @@
       const user = window.RCSession ? window.RCSession.getCurrentUser() : null;
       const statusEl = document.getElementById('taskbar-auth-status');
       const tbSignIn = document.getElementById('taskbar-auth-signin');
-      const tbSettings = document.getElementById('taskbar-auth-settings');
+      const tbSettingsAccount = document.getElementById('taskbar-settings-account');
       const tbLogout = document.getElementById('taskbar-auth-logout');
       const mbStatusEl = document.getElementById('mobile-auth-status');
       const mbSettings = document.getElementById('mobile-auth-settings');
@@ -18135,14 +18151,16 @@
       const mbLock = document.getElementById('mobile-auth-lock');
       const mbLogout = document.getElementById('mobile-auth-logout');
       if (statusEl) statusEl.textContent = user ? ('Signed in: ' + user.username) : 'Guest';
-      if (tbSettings) tbSettings.hidden = !user;
+      if (tbSettingsAccount) tbSettingsAccount.hidden = !user;
       if (tbSignIn) tbSignIn.hidden = Boolean(user);
       if (tbLogout) tbLogout.hidden = !user;
       if (mbStatusEl) mbStatusEl.textContent = user ? ('Signed in: ' + user.username) : 'Guest';
-      if (mbSettings) mbSettings.hidden = !user;
+      if (mbSettings) mbSettings.hidden = false;
       if (mbSignIn) mbSignIn.hidden = Boolean(user);
       if (mbLock) mbLock.hidden = !user;
       if (mbLogout) mbLogout.hidden = !user;
+      const settingsAccountSection = document.getElementById('settings-account-section');
+      if (settingsAccountSection) settingsAccountSection.hidden = !user;
       const settingsUserLabel = document.getElementById('settings-user-label');
       if (settingsUserLabel) settingsUserLabel.textContent = user ? ('Signed in: ' + user.username) : 'Guest';
     }
@@ -18259,11 +18277,48 @@
       applyAutolockPref();
     }
 
-    function openSettingsModal() {
+    const SETTINGS_TITLES = {
+      account: 'Account Settings',
+      npc: 'NPC Settings',
+      achievements: 'Achievements',
+      apps: 'Apps Settings',
+      appearance: 'Appearance',
+      version: 'Website Version & Cache'
+    };
+
+    function openSettingsModal(sectionKey) {
       if (!settingsPanel) return;
+      const user = window.RCSession ? window.RCSession.getCurrentUser() : null;
+      const key = typeof sectionKey === 'string' && SETTINGS_TITLES[sectionKey] ? sectionKey : '';
+      if (key === 'account' && !user) return;
       syncAuthMenuUI();
       syncSettingsMascotUI();
+      const titleEl = document.getElementById('settings-dialog-title');
+      if (titleEl) {
+        titleEl.textContent = key ? SETTINGS_TITLES[key] : 'Settings';
+      }
+      const sections = settingsPanel.querySelectorAll('[data-settings-section]');
+      for (let i = 0; i < sections.length; i++) {
+        const sec = sections[i];
+        const secKey = sec.getAttribute('data-settings-section');
+        if (key) {
+          sec.hidden = secKey !== key;
+        } else {
+          sec.hidden = secKey === 'account' && !user;
+        }
+      }
+      if (settingsWinFrame) {
+        settingsWinFrame.classList.toggle('is-single-setting', Boolean(key));
+        settingsWinFrame.classList.toggle('is-wide-settings', !key || key === 'version');
+        settingsWinFrame.classList.remove('is-floating');
+        settingsWinFrame.style.left = '';
+        settingsWinFrame.style.top = '';
+        settingsWinFrame.style.width = '';
+      }
       settingsPanel.hidden = false;
+      try {
+        window.dispatchEvent(new CustomEvent('carnsi:settings-opened', { detail: { section: key || 'all' } }));
+      } catch (_err) { /* ignore */ }
       if (closeSettingsBtn) closeSettingsBtn.focus();
     }
 
@@ -18431,8 +18486,17 @@
       lockSession();
     });
 
-    wireAuthButton('taskbar-auth-settings', openSettingsModal);
-    wireAuthButton('mobile-auth-settings', openSettingsModal);
+    const settingsGridButtons = document.querySelectorAll('#taskbar-settings-grid [data-open-settings]');
+    for (let i = 0; i < settingsGridButtons.length; i++) {
+      const btn = settingsGridButtons[i];
+      btn.addEventListener('click', function () {
+        closeAllMenus();
+        openSettingsModal(btn.getAttribute('data-open-settings'));
+      });
+    }
+    wireAuthButton('mobile-auth-settings', function () {
+      openSettingsModal();
+    });
     wireAuthButton('taskbar-auth-signin', function () {
       if (window.RCLoginUI) window.RCLoginUI.requireAuthModal({ appTitle: 'carn.si/apps' });
     });

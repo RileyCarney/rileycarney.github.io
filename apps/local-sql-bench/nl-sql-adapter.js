@@ -77,6 +77,9 @@
       return !LocalSqlEngine.isReadOnlyStatement(sql);
     }
     const stripped = String(sql || '').replace(/^\s*(--[^\n]*\n\s*|\/\*[\s\S]*?\*\/\s*)*/, '');
+    // Treat multi-statement SQL (semicolon followed by more tokens) as mutating in fallback mode.
+    const withoutStrings = stripped.replace(/'(?:''|[^'])*'|"(?:""|[^"])*"/g, '');
+    if (/;\s*\S/.test(withoutStrings)) return true;
     return !/^(SELECT|WITH|EXPLAIN)\b/i.test(stripped);
   }
 

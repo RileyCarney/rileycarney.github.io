@@ -1,4 +1,4 @@
-/* carn.si Site Cache & Git Version Time Machine UI (CSP-safe vanilla JS) */
+/* carn.si Site Cache & Major Branch Switcher UI (silent caching, Settings-integrated) */
 (function () {
   'use strict';
 
@@ -14,7 +14,7 @@
 
   var currentScript = document.currentScript;
   var silentMode = Boolean(currentScript && currentScript.getAttribute('data-sc-silent') === 'true');
-  var DEFAULT_BRANCH = 'main';
+  var DEFAULT_BRANCH_ID = 'latest';
 
   var state = {
     activeVersion: null,
@@ -32,22 +32,11 @@
     error: '',
   };
 
-  var commitsState = {
-    branch: DEFAULT_BRANCH,
-    page: 1,
-    hasMore: false,
-    loading: false,
-    items: [],
-    search: '',
-    source: '',
-    error: '',
-  };
-
-  var activeTab = 'branches';
+  var downloadError = '';
   var msgCounter = 0;
   var swRegistration = null;
-  var pendingRequests = {};
   var ui = null;
+  var settingsMount = null;
   var modalOpen = false;
   var storageEstimateText = '';
 
@@ -118,14 +107,11 @@
         var id = 'sc-' + (++msgCounter) + '-' + Date.now();
         var channel = new MessageChannel();
         var timer = window.setTimeout(function () {
-          delete pendingRequests[id];
           reject(new Error('Service worker request timed out: ' + type));
         }, 600000);
 
-        pendingRequests[id] = true;
         channel.port1.onmessage = function (event) {
           window.clearTimeout(timer);
-          delete pendingRequests[id];
           var data = event.data;
           if (!data || data.ok === false) {
             reject(new Error((data && data.error) || 'Service worker error'));
@@ -150,19 +136,11 @@
     renderAll();
   }
 
-  function findCachedByCommit(commitSha) {
-    if (!commitSha) return null;
+  function findCachedByBranchId(branchId) {
+    if (!branchId) return null;
     for (var i = 0; i < state.versions.length; i++) {
-      if (state.versions[i].commit === commitSha) return state.versions[i];
-    }
-    return null;
-  }
-
-  function findCachedLatestLive() {
-    for (var i = 0; i < state.versions.length; i++) {
-      if (state.versions[i].source === 'live' && state.versions[i].branch === DEFAULT_BRANCH) {
-        return state.versions[i];
-      }
+      var v = state.versions[i];
+      if (v.id === branchId || v.branch === branchId) return v;
     }
     return null;
   }
@@ -174,14 +152,12 @@
     }
     navigator.storage.estimate().then(function (est) {
       if (est && typeof est.usage === 'number') {
-        var line = 'Browser storage used: ' + formatBytes(est.usage);
+        var line = 'Storage used: ' + formatBytes(est.usage);
         if (typeof est.quota === 'number' && est.quota > 0) {
           line += ' / ' + formatBytes(est.quota);
         }
         storageEstimateText = line;
-        if (modalOpen && activeTab === 'cached') {
-          renderModalBody();
-        }
+        renderAll();
       }
     }).catch(function () {
       // Ignore estimate failures
@@ -190,51 +166,38 @@
 
   /* ------------------------------ UI Building ------------------------------ */
 
-  function ensureUi() {
+  function ensureSettingsMount() {
+    if (silentMode) return null;
+    if (!settingsMount) {
+      settingsMount = document.getElementById('settings-site-versions-body');
+    }
+    return settingsMount;
+  }
+
+  function ensureOverlayUi() {
     if (silentMode || ui) return ui;
     if (!document.body) return null;
 
     var root = el('div', 'sc-root');
     root.id = 'sc-root';
 
+    // Escape-hatch pill shown ONLY on historical branches lacking the Settings section
     var pill = el('button', 'sc-pill');
     pill.type = 'button';
     pill.id = 'sc-version-pill';
+    pill.hidden = true;
     pill.setAttribute('aria-haspopup', 'dialog');
     pill.setAttribute('aria-expanded', 'false');
-    pill.title = 'Manage cached site version and browse Git history';
+    pill.title = 'Switch cached website branch';
 
     var pillDot = el('span', 'sc-pill-dot');
     pillDot.setAttribute('aria-hidden', 'true');
-    var pillText = el('span', 'sc-pill-text', 'Caching...');
-    var pillBadge = el('span', 'sc-pill-badge', '');
-    pillBadge.hidden = true;
+    var pillText = el('span', 'sc-pill-text', 'Settings');
     pill.appendChild(pillDot);
     pill.appendChild(pillText);
-    pill.appendChild(pillBadge);
 
-    // Download progress toast
-    var progressToast = el('div', 'sc-toast');
-    progressToast.setAttribute('role', 'status');
-    progressToast.setAttribute('aria-live', 'polite');
-    progressToast.hidden = true;
-    var progHeader = el('div', 'sc-toast-header');
-    var progTitle = el('span', 'sc-toast-title', 'Downloading site...');
-    var progCancelBtn = el('button', 'sc-btn sc-btn-sm', 'Cancel');
-    progCancelBtn.type = 'button';
-    progHeader.appendChild(progTitle);
-    progHeader.appendChild(progCancelBtn);
-    var progBar = document.createElement('progress');
-    progBar.className = 'sc-progress';
-    progBar.max = 100;
-    progBar.value = 0;
-    var progDetail = el('div', 'sc-toast-body', '');
-    progressToast.appendChild(progHeader);
-    progressToast.appendChild(progBar);
-    progressToast.appendChild(progDetail);
-
-    // Update available prompt toast
-    var updateToast = el('div', 'sc-toast sc-toast-update');
+    // Update available prompt banner (never shown during initial silent caching)
+    var updateToast = el('div', 'sc-toast');
     updateToast.setAttribute('role', 'alert');
     updateToast.hidden = true;
     var updHeader = el('div', 'sc-toast-header');
@@ -252,7 +215,7 @@
     updateToast.appendChild(updBody);
     updateToast.appendChild(updActions);
 
-    // Modal
+    // Fallback modal for historical branches that do not contain #settings-site-versions-body
     var backdrop = el('div', 'sc-backdrop');
     backdrop.hidden = true;
 
@@ -263,7 +226,7 @@
 
     var modalHeader = el('div', 'sc-modal-header');
     var titleWrap = el('div');
-    var modalTitle = el('h2', 'sc-modal-title', 'Site Versions & Git History');
+    var modalTitle = el('h2', 'sc-modal-title', 'Website Version & Cache');
     modalTitle.id = 'sc-modal-title';
     var modalSubtitle = el('p', 'sc-modal-subtitle', '');
     titleWrap.appendChild(modalTitle);
@@ -271,44 +234,20 @@
 
     var closeBtn = el('button', 'sc-icon-close', '×');
     closeBtn.type = 'button';
-    closeBtn.setAttribute('aria-label', 'Close versions dialog');
+    closeBtn.setAttribute('aria-label', 'Close website versions dialog');
     modalHeader.appendChild(titleWrap);
     modalHeader.appendChild(closeBtn);
 
-    var tabsBar = el('div', 'sc-tabs');
-    tabsBar.setAttribute('role', 'tablist');
-    var tabDefs = [
-      { id: 'branches', label: 'Branches' },
-      { id: 'commits', label: 'Past Versions' },
-      { id: 'cached', label: 'Cached' },
-    ];
-    var tabButtons = {};
-    tabDefs.forEach(function (def) {
-      var btn = el('button', 'sc-tab', def.label);
-      btn.type = 'button';
-      btn.setAttribute('role', 'tab');
-      btn.setAttribute('data-sc-tab', def.id);
-      btn.addEventListener('click', function () {
-        switchTab(def.id);
-      });
-      tabsBar.appendChild(btn);
-      tabButtons[def.id] = btn;
-    });
-
     var modalBody = el('div', 'sc-modal-body');
-
     modal.appendChild(modalHeader);
-    modal.appendChild(tabsBar);
     modal.appendChild(modalBody);
     backdrop.appendChild(modal);
 
     root.appendChild(pill);
-    root.appendChild(progressToast);
     root.appendChild(updateToast);
     document.body.appendChild(root);
     document.body.appendChild(backdrop);
 
-    // Events
     pill.addEventListener('click', function () {
       openModal();
     });
@@ -318,19 +257,11 @@
     });
 
     backdrop.addEventListener('click', function (e) {
-      if (e.target === backdrop) {
-        closeModal();
-      }
+      if (e.target === backdrop) closeModal();
     });
 
     document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && modalOpen) {
-        closeModal();
-      }
-    });
-
-    progCancelBtn.addEventListener('click', function () {
-      sendSwMessage('CANCEL_DOWNLOAD').catch(function () {});
+      if (e.key === 'Escape' && modalOpen) closeModal();
     });
 
     updNowBtn.addEventListener('click', function () {
@@ -338,7 +269,8 @@
     });
 
     updKeepBtn.addEventListener('click', function () {
-      var targetCommit = (state.updateInfo && state.updateInfo.latestCommit) || (state.latestKnown && state.latestKnown.commit) || '';
+      var targetCommit = (state.updateInfo && state.updateInfo.latestCommit) ||
+        (state.latestKnown && state.latestKnown.commit) || '';
       sendSwMessage('DISMISS_UPDATE', { commit: targetCommit })
         .then(function (nextState) {
           applyState(nextState);
@@ -350,411 +282,83 @@
       root: root,
       pill: pill,
       pillText: pillText,
-      pillBadge: pillBadge,
-      progressToast: progressToast,
-      progTitle: progTitle,
-      progBar: progBar,
-      progDetail: progDetail,
       updateToast: updateToast,
       updTitle: updTitle,
       updBody: updBody,
       backdrop: backdrop,
       modalSubtitle: modalSubtitle,
-      tabButtons: tabButtons,
       modalBody: modalBody,
     };
 
     return ui;
   }
 
-  function renderPill() {
-    if (!ui) return;
+  function renderBranchListInto(container, isSettingsStyle) {
+    var rowClass = isSettingsStyle ? 'sc-settings-row' : 'sc-row';
+    var mainClass = isSettingsStyle ? 'sc-settings-row-main' : 'sc-row-main';
+    var titleClass = isSettingsStyle ? 'sc-settings-row-title' : 'sc-row-title';
+    var metaClass = isSettingsStyle ? 'sc-settings-row-meta' : 'sc-row-meta';
+    var actionsClass = isSettingsStyle ? 'sc-settings-row-actions' : 'sc-row-actions';
+    var btnBase = isSettingsStyle ? 'retro-btn retro-btn-sm' : 'sc-btn sc-btn-sm';
+    var btnPrimary = isSettingsStyle ? 'retro-btn retro-btn-sm retro-btn-primary' : 'sc-btn sc-btn-primary sc-btn-sm';
+    var btnDanger = isSettingsStyle ? 'retro-btn retro-btn-sm' : 'sc-btn sc-btn-danger sc-btn-sm';
+
+    // Current cache status & active download progress (ONLY visible inside Settings / modal)
     var active = state.activeVersion;
+    var statusText = active
+      ? ('Active: ' + active.branch + (active.label ? ' (' + active.label + ')' : '') + ' · ' + active.shortCommit + ' · ' + active.fileCount + ' files · ' + formatBytes(active.totalBytes))
+      : 'Not cached yet';
+    container.appendChild(el('div', isSettingsStyle ? 'muted-note' : 'sc-storage-line', statusText));
+
     var dl = state.activeDownload;
-    var upd = state.updateInfo;
-
-    ui.pill.classList.remove('is-historical', 'is-update', 'is-downloading');
-    ui.pillBadge.hidden = true;
-    ui.pillBadge.className = 'sc-pill-badge';
-
     if (dl && dl.status === 'downloading') {
-      ui.pill.classList.add('is-downloading');
-      ui.pillText.textContent = 'Caching ' + dl.completedFiles + '/' + dl.totalFiles;
-      return;
-    }
-
-    if (!active) {
-      ui.pillText.textContent = 'Versions';
-      return;
-    }
-
-    var shortLabel = active.label || active.shortCommit || 'Cached';
-    if (shortLabel.length > 18) {
-      shortLabel = shortLabel.slice(0, 17) + '…';
-    }
-    var text = active.branch + ' · ' + shortLabel;
-    ui.pillText.textContent = text;
-
-    if (active.source === 'git') {
-      ui.pill.classList.add('is-historical');
-      ui.pillBadge.textContent = 'Past';
-      ui.pillBadge.hidden = false;
-    } else if (upd && upd.isOutOfDate) {
-      ui.pill.classList.add('is-update');
-      ui.pillBadge.textContent = 'Update';
-      ui.pillBadge.className = 'sc-pill-badge sc-pill-badge-update';
-      ui.pillBadge.hidden = false;
-    }
-  }
-
-  function renderProgressToast() {
-    if (!ui) return;
-    var dl = state.activeDownload;
-    if (!dl || dl.status !== 'downloading') {
-      ui.progressToast.hidden = true;
-      return;
-    }
-    ui.progressToast.hidden = false;
-    var pct = dl.totalFiles > 0 ? Math.round((dl.completedFiles / dl.totalFiles) * 100) : 0;
-    ui.progBar.max = 100;
-    ui.progBar.value = pct;
-    ui.progTitle.textContent = 'Caching site ' + (dl.label || dl.branch || '');
-    ui.progDetail.textContent =
-      dl.completedFiles + ' / ' + dl.totalFiles + ' files (' + formatBytes(dl.bytesDownloaded) + ')' +
-      (dl.failedFiles ? ' · ' + dl.failedFiles + ' failed' : '');
-  }
-
-  function renderUpdateToast() {
-    if (!ui) return;
-    var active = state.activeVersion;
-    var upd = state.updateInfo;
-    var downloading = Boolean(state.activeDownload && state.activeDownload.status === 'downloading');
-
-    if (
-      !downloading &&
-      active &&
-      active.source === 'live' &&
-      upd &&
-      upd.isOutOfDate &&
-      !upd.isDismissed
-    ) {
-      ui.updateToast.hidden = false;
-      ui.updTitle.textContent = 'New version available: ' + (upd.latestLabel || upd.latestCommit.slice(0, 7));
-      ui.updBody.textContent =
-        'You are viewing cached ' + (upd.currentLabel || active.shortCommit) +
-        '. Would you like to update now or keep using the cached version?';
-    } else {
-      ui.updateToast.hidden = true;
-    }
-  }
-
-  function renderModalSubtitle() {
-    if (!ui) return;
-    var active = state.activeVersion;
-    if (!active) {
-      ui.modalSubtitle.textContent = 'No version cached yet';
-      return;
-    }
-    ui.modalSubtitle.textContent =
-      'Active: ' + active.branch + ' · ' + (active.label || active.shortCommit) +
-      ' (' + active.shortCommit + ', ' + active.fileCount + ' files, ' + formatBytes(active.totalBytes) + ')';
-  }
-
-  function renderTabs() {
-    if (!ui) return;
-    Object.keys(ui.tabButtons).forEach(function (id) {
-      var btn = ui.tabButtons[id];
-      var isAct = id === activeTab;
-      btn.classList.toggle('is-active', isAct);
-      btn.setAttribute('aria-selected', isAct ? 'true' : 'false');
-    });
-  }
-
-  function renderHistoricalBanner() {
-    var active = state.activeVersion;
-    if (!active || active.source !== 'git') return null;
-
-    var banner = el('div', 'sc-banner');
-    var msg = el(
-      'span',
-      '',
-      'Viewing past version: ' + active.branch + ' @ ' + active.shortCommit + ' (' + (active.label || '') + ').'
-    );
-    var btn = el('button', 'sc-btn sc-btn-primary sc-btn-sm', 'Return to Latest (' + DEFAULT_BRANCH + ')');
-    btn.type = 'button';
-    btn.addEventListener('click', function () {
-      returnToLatestMain();
-    });
-    banner.appendChild(msg);
-    banner.appendChild(btn);
-    return banner;
-  }
-
-  function renderBranchesTab(container) {
-    var histBanner = renderHistoricalBanner();
-    if (histBanner) container.appendChild(histBanner);
-
-    var toolbar = el('div', 'sc-toolbar');
-    var refreshBtn = el('button', 'sc-btn sc-btn-sm', 'Refresh Branches');
-    refreshBtn.type = 'button';
-    refreshBtn.disabled = branchesState.loading;
-    refreshBtn.addEventListener('click', function () {
-      loadBranches(true);
-    });
-    toolbar.appendChild(refreshBtn);
-    if (branchesState.source) {
-      toolbar.appendChild(el('span', 'sc-storage-line', 'Source: ' + branchesState.source));
-    }
-    container.appendChild(toolbar);
-
-    if (branchesState.loading) {
-      container.appendChild(el('div', 'sc-empty', 'Loading Git branches...'));
-      return;
-    }
-
-    if (branchesState.error) {
-      container.appendChild(el('div', 'sc-empty', branchesState.error));
-      return;
-    }
-
-    if (!branchesState.items.length) {
-      container.appendChild(el('div', 'sc-empty', 'No branches found.'));
-      return;
-    }
-
-    var list = el('div', 'sc-list');
-    var active = state.activeVersion;
-
-    branchesState.items.forEach(function (branch) {
-      var cached = findCachedByCommit(branch.commit);
-      var isCurrent = Boolean(active && active.commit === branch.commit);
-      var row = el('div', 'sc-row' + (isCurrent ? ' is-current' : ''));
-
-      var main = el('div', 'sc-row-main');
-      var title = el('div', 'sc-row-title');
-      title.appendChild(el('span', '', branch.name));
-      if (isCurrent) {
-        title.appendChild(el('span', 'sc-badge sc-badge-active', 'Active'));
-      } else if (cached) {
-        title.appendChild(el('span', 'sc-badge sc-badge-cached', 'Cached'));
-      }
-      var metaParts = [branch.shortCommit || (branch.commit ? branch.commit.slice(0, 7) : '')];
-      if (branch.date) metaParts.push(formatDate(branch.date));
-      if (branch.subject) metaParts.push(branch.subject);
-      main.appendChild(title);
-      main.appendChild(el('div', 'sc-row-meta', metaParts.filter(Boolean).join(' · ')));
-
-      var actions = el('div', 'sc-row-actions');
-      var commitsBtn = el('button', 'sc-btn sc-btn-sm', 'Commits');
-      commitsBtn.type = 'button';
-      commitsBtn.addEventListener('click', function () {
-        commitsState.branch = branch.name;
-        commitsState.page = 1;
-        commitsState.items = [];
-        commitsState.search = '';
-        activeTab = 'commits';
-        renderModal();
-        loadCommits(branch.name, 1, false);
+      var progBox = el('div', isSettingsStyle ? 'sc-settings-progress' : 'sc-settings-progress');
+      var progHead = el('div', 'sc-settings-progress-head');
+      var pct = dl.totalFiles > 0 ? Math.round((dl.completedFiles / dl.totalFiles) * 100) : 0;
+      progHead.appendChild(el('span', '', 'Caching ' + (dl.branch || DEFAULT_BRANCH_ID) + ' (' + pct + '%)'));
+      var cancelBtn = el('button', btnBase, 'Cancel');
+      cancelBtn.type = 'button';
+      cancelBtn.addEventListener('click', function () {
+        sendSwMessage('CANCEL_DOWNLOAD').catch(function () {});
       });
-      actions.appendChild(commitsBtn);
-
-      if (isCurrent) {
-        var curBtn = el('button', 'sc-btn sc-btn-sm', 'Active');
-        curBtn.type = 'button';
-        curBtn.disabled = true;
-        actions.appendChild(curBtn);
-      } else if (cached) {
-        var loadBtn = el('button', 'sc-btn sc-btn-primary sc-btn-sm', 'Load');
-        loadBtn.type = 'button';
-        loadBtn.addEventListener('click', function () {
-          activateVersion(cached.id);
-        });
-        actions.appendChild(loadBtn);
-      } else {
-        var dlBtn = el('button', 'sc-btn sc-btn-primary sc-btn-sm', 'Download & Load');
-        dlBtn.type = 'button';
-        dlBtn.disabled = Boolean(state.activeDownload && state.activeDownload.status === 'downloading');
-        dlBtn.addEventListener('click', function () {
-          downloadAndLoadGitVersion({
-            commit: branch.commit,
-            branch: branch.name,
-            label: branch.subject || branch.name,
-          });
-        });
-        actions.appendChild(dlBtn);
-      }
-
-      row.appendChild(main);
-      row.appendChild(actions);
-      list.appendChild(row);
-    });
-
-    container.appendChild(list);
-  }
-
-  function renderCommitsTab(container) {
-    var histBanner = renderHistoricalBanner();
-    if (histBanner) container.appendChild(histBanner);
-
-    var toolbar = el('div', 'sc-toolbar');
-
-    var branchSelect = el('select', 'sc-select');
-    branchSelect.setAttribute('aria-label', 'Select branch');
-    var branchNames = branchesState.items.length
-      ? branchesState.items.map(function (b) { return b.name; })
-      : [DEFAULT_BRANCH];
-    if (branchNames.indexOf(commitsState.branch) === -1) {
-      branchNames.unshift(commitsState.branch);
-    }
-    branchNames.forEach(function (name) {
-      var opt = document.createElement('option');
-      opt.value = name;
-      opt.textContent = name;
-      if (name === commitsState.branch) opt.selected = true;
-      branchSelect.appendChild(opt);
-    });
-    branchSelect.addEventListener('change', function () {
-      commitsState.branch = branchSelect.value;
-      commitsState.page = 1;
-      commitsState.items = [];
-      loadCommits(commitsState.branch, 1, false);
-    });
-
-    var searchInput = el('input', 'sc-input');
-    searchInput.type = 'search';
-    searchInput.placeholder = 'Filter commits by message or SHA...';
-    searchInput.value = commitsState.search;
-    searchInput.addEventListener('input', function () {
-      commitsState.search = searchInput.value;
-      renderCommitsListOnly(listWrap);
-    });
-
-    toolbar.appendChild(branchSelect);
-    toolbar.appendChild(searchInput);
-    container.appendChild(toolbar);
-
-    var listWrap = el('div', 'sc-list');
-    container.appendChild(listWrap);
-    renderCommitsListOnly(listWrap);
-
-    if (commitsState.hasMore && !commitsState.loading) {
-      var moreWrap = el('div', 'sc-toolbar');
-      var moreBtn = el('button', 'sc-btn sc-btn-sm', 'Load More Commits');
-      moreBtn.type = 'button';
-      moreBtn.addEventListener('click', function () {
-        loadCommits(commitsState.branch, commitsState.page + 1, true);
-      });
-      moreWrap.appendChild(moreBtn);
-      container.appendChild(moreWrap);
-    }
-  }
-
-  function renderCommitsListOnly(listWrap) {
-    listWrap.textContent = '';
-
-    if (commitsState.loading && !commitsState.items.length) {
-      listWrap.appendChild(el('div', 'sc-empty', 'Loading commits for ' + commitsState.branch + '...'));
-      return;
-    }
-
-    if (commitsState.error && !commitsState.items.length) {
-      listWrap.appendChild(el('div', 'sc-empty', commitsState.error));
-      return;
-    }
-
-    var query = (commitsState.search || '').trim().toLowerCase();
-    var filtered = commitsState.items.filter(function (c) {
-      if (!query) return true;
-      return (
-        (c.subject || '').toLowerCase().indexOf(query) !== -1 ||
-        (c.commit || '').toLowerCase().indexOf(query) !== -1 ||
-        (c.shortCommit || '').toLowerCase().indexOf(query) !== -1
+      progHead.appendChild(cancelBtn);
+      var bar = document.createElement('progress');
+      bar.className = 'sc-progress';
+      bar.max = 100;
+      bar.value = pct;
+      var detail = el(
+        'div',
+        metaClass,
+        dl.completedFiles + ' / ' + dl.totalFiles + ' files (' + formatBytes(dl.bytesDownloaded) + ')' +
+          (dl.failedFiles ? ' · ' + dl.failedFiles + ' failed' : '')
       );
-    });
-
-    if (!filtered.length) {
-      listWrap.appendChild(el('div', 'sc-empty', 'No matching commits found.'));
-      return;
+      progBox.appendChild(progHead);
+      progBox.appendChild(bar);
+      progBox.appendChild(detail);
+      container.appendChild(progBox);
+    } else if (downloadError) {
+      container.appendChild(el('div', metaClass, 'Last cache error: ' + downloadError));
     }
-
-    var active = state.activeVersion;
-    filtered.forEach(function (commit) {
-      var cached = findCachedByCommit(commit.commit);
-      var isCurrent = Boolean(active && active.commit === commit.commit);
-      var row = el('div', 'sc-row' + (isCurrent ? ' is-current' : ''));
-
-      var main = el('div', 'sc-row-main');
-      var title = el('div', 'sc-row-title');
-      title.appendChild(el('span', '', commit.subject || commit.shortCommit));
-      if (isCurrent) {
-        title.appendChild(el('span', 'sc-badge sc-badge-active', 'Active'));
-      } else if (cached) {
-        title.appendChild(el('span', 'sc-badge sc-badge-cached', 'Cached'));
-      }
-      var metaParts = [commit.shortCommit];
-      if (commit.date) metaParts.push(formatDate(commit.date));
-      if (commit.author) metaParts.push(commit.author);
-      main.appendChild(title);
-      main.appendChild(el('div', 'sc-row-meta', metaParts.filter(Boolean).join(' · ')));
-
-      var actions = el('div', 'sc-row-actions');
-      if (isCurrent) {
-        var activeBtn = el('button', 'sc-btn sc-btn-sm', 'Active');
-        activeBtn.type = 'button';
-        activeBtn.disabled = true;
-        actions.appendChild(activeBtn);
-      } else if (cached) {
-        var loadBtn = el('button', 'sc-btn sc-btn-primary sc-btn-sm', 'Load');
-        loadBtn.type = 'button';
-        loadBtn.addEventListener('click', function () {
-          activateVersion(cached.id);
-        });
-        actions.appendChild(loadBtn);
-      } else {
-        var dlBtn = el('button', 'sc-btn sc-btn-primary sc-btn-sm', 'Download & Load');
-        dlBtn.type = 'button';
-        dlBtn.disabled = Boolean(state.activeDownload && state.activeDownload.status === 'downloading');
-        dlBtn.addEventListener('click', function () {
-          downloadAndLoadGitVersion({
-            commit: commit.commit,
-            branch: commitsState.branch,
-            label: commit.subject || commit.shortCommit,
-          });
-        });
-        actions.appendChild(dlBtn);
-      }
-
-      row.appendChild(main);
-      row.appendChild(actions);
-      listWrap.appendChild(row);
-    });
-
-    if (commitsState.loading) {
-      listWrap.appendChild(el('div', 'sc-empty', 'Loading more commits...'));
-    }
-  }
-
-  function renderCachedTab(container) {
-    var histBanner = renderHistoricalBanner();
-    if (histBanner) container.appendChild(histBanner);
 
     var upd = state.updateInfo;
-    if (upd && upd.isOutOfDate) {
-      var updBanner = el('div', 'sc-banner sc-banner-info');
-      updBanner.appendChild(
-        el('span', '', 'Update available: ' + (upd.latestLabel || upd.latestCommit.slice(0, 7)) + ' on ' + DEFAULT_BRANCH + '.')
+    if (upd && upd.isOutOfDate && (!active || active.id === DEFAULT_BRANCH_ID)) {
+      var notice = el('div', 'sc-settings-notice');
+      notice.appendChild(
+        el('span', '', 'Update available for latest: ' + (upd.latestLabel || upd.latestCommit.slice(0, 7)))
       );
-      var updBtn = el('button', 'sc-btn sc-btn-primary sc-btn-sm', 'Update Now');
+      var updBtn = el('button', btnPrimary, 'Update Now');
       updBtn.type = 'button';
+      updBtn.disabled = Boolean(dl && dl.status === 'downloading');
       updBtn.addEventListener('click', function () {
         handleUpdateNow();
       });
-      updBanner.appendChild(updBtn);
-      container.appendChild(updBanner);
+      notice.appendChild(updBtn);
+      container.appendChild(notice);
     }
 
-    var toolbar = el('div', 'sc-toolbar');
-    var checkBtn = el('button', 'sc-btn sc-btn-sm', 'Check for Updates');
+    var toolbar = el('div', isSettingsStyle ? 'sc-settings-toolbar' : 'sc-toolbar');
+    var actionsLeft = el('div', actionsClass);
+    var checkBtn = el('button', btnBase, 'Check for Updates');
     checkBtn.type = 'button';
     checkBtn.addEventListener('click', function () {
       checkBtn.disabled = true;
@@ -769,64 +373,87 @@
           checkBtn.textContent = 'Check for Updates';
         });
     });
-    toolbar.appendChild(checkBtn);
+    var refreshBtn = el('button', btnBase, 'Refresh Branches');
+    refreshBtn.type = 'button';
+    refreshBtn.disabled = branchesState.loading;
+    refreshBtn.addEventListener('click', function () {
+      loadBranches(true);
+    });
+    actionsLeft.appendChild(checkBtn);
+    actionsLeft.appendChild(refreshBtn);
+    toolbar.appendChild(actionsLeft);
 
     if (storageEstimateText) {
-      toolbar.appendChild(el('span', 'sc-storage-line', storageEstimateText));
+      toolbar.appendChild(el('span', isSettingsStyle ? 'muted-note' : 'sc-storage-line', storageEstimateText));
     }
     container.appendChild(toolbar);
 
-    if (!state.versions.length) {
-      var emptyRow = el('div', 'sc-empty', 'No versions cached yet.');
-      var dlCurBtn = el('button', 'sc-btn sc-btn-primary sc-btn-sm', 'Cache Current Website');
-      dlCurBtn.type = 'button';
-      dlCurBtn.addEventListener('click', function () {
-        sendSwMessage('DOWNLOAD_CURRENT', { activate: true }).catch(function () {});
-      });
-      container.appendChild(emptyRow);
-      container.appendChild(dlCurBtn);
+    if (branchesState.loading && !branchesState.items.length) {
+      container.appendChild(el('div', isSettingsStyle ? 'muted-note' : 'sc-empty', 'Loading branches...'));
       return;
     }
 
-    var list = el('div', 'sc-list');
-    var activeId = state.activeVersion ? state.activeVersion.id : null;
+    if (branchesState.error && !branchesState.items.length) {
+      container.appendChild(el('div', isSettingsStyle ? 'muted-note' : 'sc-empty', branchesState.error));
+      return;
+    }
 
-    state.versions.forEach(function (v) {
-      var isCurrent = v.id === activeId;
-      var row = el('div', 'sc-row' + (isCurrent ? ' is-current' : ''));
+    var branches = branchesState.items.length
+      ? branchesState.items
+      : [{ id: DEFAULT_BRANCH_ID, name: DEFAULT_BRANCH_ID, gitBranch: 'main', isDefault: true, commit: '', shortCommit: '', subject: '', date: '' }];
 
-      var main = el('div', 'sc-row-main');
-      var title = el('div', 'sc-row-title');
-      title.appendChild(el('span', '', v.label || v.shortCommit));
+    var list = el('div', isSettingsStyle ? 'sc-settings-list' : 'sc-list');
+    var isDownloading = Boolean(dl && dl.status === 'downloading');
+
+    branches.forEach(function (branch) {
+      var branchId = branch.id || branch.name;
+      var cached = findCachedByBranchId(branchId);
+      var isCurrent = Boolean(active && (active.id === branchId || active.branch === branchId));
+      var row = el('div', rowClass + (isCurrent ? ' is-current' : ''));
+
+      var main = el('div', mainClass);
+      var title = el('div', titleClass);
+      title.appendChild(el('span', '', branchId));
+      if (branch.isDefault || branchId === DEFAULT_BRANCH_ID) {
+        title.appendChild(el('span', 'sc-badge sc-badge-default', 'Default'));
+      }
       if (isCurrent) {
         title.appendChild(el('span', 'sc-badge sc-badge-active', 'Active'));
+      } else if (cached) {
+        title.appendChild(el('span', 'sc-badge sc-badge-cached', 'Cached'));
       }
-      if (v.source === 'git') {
-        title.appendChild(el('span', 'sc-badge sc-badge-historical', 'Historical'));
-      }
-      var metaParts = [
-        v.branch,
-        v.shortCommit,
-        v.fileCount + ' files',
-        formatBytes(v.totalBytes),
-      ];
-      if (v.cachedAt) metaParts.push('cached ' + formatDate(v.cachedAt));
-      main.appendChild(title);
-      main.appendChild(el('div', 'sc-row-meta', metaParts.filter(Boolean).join(' · ')));
 
-      var actions = el('div', 'sc-row-actions');
-      if (!isCurrent) {
-        var switchBtn = el('button', 'sc-btn sc-btn-primary sc-btn-sm', 'Switch');
+      var metaParts = [];
+      if (branch.gitBranch && branch.gitBranch !== branchId) metaParts.push(branch.gitBranch);
+      if (branch.shortCommit) metaParts.push(branch.shortCommit);
+      if (branch.date) metaParts.push(formatDate(branch.date));
+      if (cached) metaParts.push(cached.fileCount + ' files, ' + formatBytes(cached.totalBytes));
+      else if (branch.subject) metaParts.push(branch.subject);
+      main.appendChild(title);
+      if (metaParts.length) {
+        main.appendChild(el('div', metaClass, metaParts.join(' · ')));
+      }
+
+      var actions = el('div', actionsClass);
+      if (isCurrent) {
+        var inUseBtn = el('button', btnBase, 'In Use');
+        inUseBtn.type = 'button';
+        inUseBtn.disabled = true;
+        actions.appendChild(inUseBtn);
+      } else if (cached) {
+        var switchBtn = el('button', btnPrimary, 'Switch');
         switchBtn.type = 'button';
+        switchBtn.disabled = isDownloading;
         switchBtn.addEventListener('click', function () {
-          activateVersion(v.id);
+          activateVersion(cached.id);
         });
         actions.appendChild(switchBtn);
 
-        var delBtn = el('button', 'sc-btn sc-btn-danger sc-btn-sm', 'Delete');
+        var delBtn = el('button', btnDanger, 'Delete');
         delBtn.type = 'button';
+        delBtn.disabled = isDownloading;
         delBtn.addEventListener('click', function () {
-          sendSwMessage('DELETE_VERSION', { versionId: v.id })
+          sendSwMessage('DELETE_VERSION', { versionId: cached.id })
             .then(function (res) {
               if (res && res.state) applyState(res.state);
               refreshStorageEstimate();
@@ -835,10 +462,22 @@
         });
         actions.appendChild(delBtn);
       } else {
-        var curBtn = el('button', 'sc-btn sc-btn-sm', 'In Use');
-        curBtn.type = 'button';
-        curBtn.disabled = true;
-        actions.appendChild(curBtn);
+        var dlBtn = el('button', btnPrimary, 'Download & Use');
+        dlBtn.type = 'button';
+        dlBtn.disabled = isDownloading;
+        dlBtn.addEventListener('click', function () {
+          downloadError = '';
+          if (branchId === DEFAULT_BRANCH_ID && !branch.commit) {
+            sendSwMessage('DOWNLOAD_CURRENT', { activate: true })
+              .then(function (res) {
+                if (res && res.activated) window.location.href = '/';
+              })
+              .catch(function () {});
+            return;
+          }
+          downloadAndLoadBranch(branch);
+        });
+        actions.appendChild(dlBtn);
       }
 
       row.appendChild(main);
@@ -849,47 +488,83 @@
     container.appendChild(list);
   }
 
-  function renderModalBody() {
+  function renderPill() {
     if (!ui) return;
-    ui.modalBody.textContent = '';
-    if (activeTab === 'branches') {
-      renderBranchesTab(ui.modalBody);
-    } else if (activeTab === 'commits') {
-      renderCommitsTab(ui.modalBody);
+    var active = state.activeVersion;
+    var hasSettingsMount = Boolean(ensureSettingsMount());
+
+    // Never show caching status or pills on normal pages — only as an escape hatch
+    // when viewing a historical major branch that lacks the Settings section.
+    if (active && active.source === 'git' && !hasSettingsMount) {
+      ui.pill.hidden = false;
+      ui.pillText.textContent = 'Settings · ' + active.branch;
     } else {
-      renderCachedTab(ui.modalBody);
+      ui.pill.hidden = true;
     }
   }
 
-  function renderModal() {
+  function renderUpdateToast() {
+    if (!ui) return;
+    var active = state.activeVersion;
+    var upd = state.updateInfo;
+    var downloading = Boolean(state.activeDownload && state.activeDownload.status === 'downloading');
+
+    if (
+      !downloading &&
+      active &&
+      active.id === DEFAULT_BRANCH_ID &&
+      upd &&
+      upd.isOutOfDate &&
+      !upd.isDismissed
+    ) {
+      ui.updateToast.hidden = false;
+      ui.updTitle.textContent = 'New version available: ' + (upd.latestLabel || upd.latestCommit.slice(0, 7));
+      ui.updBody.textContent =
+        'You are viewing cached ' + (upd.currentLabel || active.shortCommit) +
+        '. Would you like to update now or keep using the cached version?';
+    } else {
+      ui.updateToast.hidden = true;
+    }
+  }
+
+  function renderSettingsPanel() {
+    var mount = ensureSettingsMount();
+    if (!mount) return;
+    mount.textContent = '';
+    renderBranchListInto(mount, true);
+  }
+
+  function renderFallbackModal() {
     if (!ui || !modalOpen) return;
-    renderModalSubtitle();
-    renderTabs();
-    renderModalBody();
+    var active = state.activeVersion;
+    ui.modalSubtitle.textContent = active
+      ? ('Active: ' + active.branch + ' (' + active.shortCommit + ')')
+      : 'Select a branch to cache and load';
+    ui.modalBody.textContent = '';
+    renderBranchListInto(ui.modalBody, false);
   }
 
   function renderAll() {
-    if (silentMode || !ensureUi()) return;
+    if (silentMode) return;
+    ensureOverlayUi();
     renderPill();
-    renderProgressToast();
     renderUpdateToast();
-    if (modalOpen) {
-      renderModal();
-    }
+    renderSettingsPanel();
+    if (modalOpen) renderFallbackModal();
   }
 
   /* ------------------------------- Actions ------------------------------- */
 
   function openModal() {
-    if (!ensureUi()) return;
+    if (!ensureOverlayUi()) return;
     modalOpen = true;
     ui.backdrop.hidden = false;
     ui.pill.setAttribute('aria-expanded', 'true');
-    renderModal();
     refreshStorageEstimate();
     if (!branchesState.loaded && !branchesState.loading) {
       loadBranches(false);
     }
+    renderFallbackModal();
   }
 
   function closeModal() {
@@ -897,19 +572,7 @@
     modalOpen = false;
     ui.backdrop.hidden = true;
     ui.pill.setAttribute('aria-expanded', 'false');
-    ui.pill.focus();
-  }
-
-  function switchTab(tabId) {
-    activeTab = tabId;
-    renderModal();
-    if (tabId === 'branches' && !branchesState.loaded && !branchesState.loading) {
-      loadBranches(false);
-    } else if (tabId === 'commits' && !commitsState.items.length && !commitsState.loading) {
-      loadCommits(commitsState.branch, 1, false);
-    } else if (tabId === 'cached') {
-      refreshStorageEstimate();
-    }
+    if (!ui.pill.hidden) ui.pill.focus();
   }
 
   function loadBranches(force) {
@@ -917,7 +580,7 @@
     if (branchesState.loaded && !force) return;
     branchesState.loading = true;
     branchesState.error = '';
-    if (modalOpen && activeTab === 'branches') renderModalBody();
+    renderAll();
 
     sendSwMessage('LIST_BRANCHES')
       .then(function (res) {
@@ -930,34 +593,7 @@
       })
       .finally(function () {
         branchesState.loading = false;
-        if (modalOpen && activeTab === 'branches') renderModalBody();
-      });
-  }
-
-  function loadCommits(branch, page, append) {
-    if (commitsState.loading) return;
-    commitsState.loading = true;
-    commitsState.error = '';
-    if (modalOpen && activeTab === 'commits') renderModalBody();
-
-    sendSwMessage('LIST_COMMITS', { branch: branch, page: page })
-      .then(function (res) {
-        commitsState.branch = branch;
-        commitsState.page = (res && res.page) || page;
-        commitsState.hasMore = Boolean(res && res.hasMore);
-        commitsState.source = (res && res.source) || '';
-        var nextItems = (res && Array.isArray(res.commits)) ? res.commits : [];
-        commitsState.items = append ? commitsState.items.concat(nextItems) : nextItems;
-        if (res && res.error && !commitsState.items.length) {
-          commitsState.error = res.error;
-        }
-      })
-      .catch(function (err) {
-        commitsState.error = (err && err.message) || 'Could not load commits.';
-      })
-      .finally(function () {
-        commitsState.loading = false;
-        if (modalOpen && activeTab === 'commits') renderModalBody();
+        renderAll();
       });
   }
 
@@ -969,13 +605,16 @@
       .catch(function () {});
   }
 
-  function downloadAndLoadGitVersion(opts) {
-    closeModal();
+  function downloadAndLoadBranch(branch) {
+    var branchId = branch.id || branch.name;
+    var gitBranch = branch.gitBranch || branchId;
+    downloadError = '';
     sendSwMessage('DOWNLOAD_GIT_VERSION', {
-      commit: opts.commit,
-      branch: opts.branch,
-      label: opts.label,
-      source: opts.source || 'git',
+      commit: branch.commit,
+      branch: branchId,
+      gitBranch: gitBranch,
+      label: branch.subject || branchId,
+      source: branchId === DEFAULT_BRANCH_ID ? 'live' : 'git',
       activate: true,
     })
       .then(function (res) {
@@ -983,12 +622,14 @@
           window.location.href = '/';
         }
       })
-      .catch(function () {
-        // Error broadcast updates UI
+      .catch(function (err) {
+        downloadError = (err && err.message) || 'Download failed';
+        renderAll();
       });
   }
 
   function handleUpdateNow() {
+    downloadError = '';
     sendSwMessage('DOWNLOAD_CURRENT', { activate: true })
       .then(function (res) {
         if (res && res.activated) {
@@ -996,32 +637,16 @@
         }
       })
       .catch(function () {
-        // Fallback: try downloading latest known commit from GitHub
         if (state.latestKnown && state.latestKnown.commit) {
-          downloadAndLoadGitVersion({
+          downloadAndLoadBranch({
+            id: DEFAULT_BRANCH_ID,
+            name: DEFAULT_BRANCH_ID,
+            gitBranch: 'main',
             commit: state.latestKnown.commit,
-            branch: DEFAULT_BRANCH,
-            label: state.latestKnown.label || state.latestKnown.shortCommit,
-            source: 'live',
+            subject: state.latestKnown.label || state.latestKnown.shortCommit,
           });
         }
       });
-  }
-
-  function returnToLatestMain() {
-    var cachedLive = findCachedLatestLive();
-    if (cachedLive) {
-      activateVersion(cachedLive.id);
-      return;
-    }
-    closeModal();
-    sendSwMessage('DOWNLOAD_CURRENT', { activate: true })
-      .then(function (res) {
-        if (res && res.activated) {
-          window.location.href = '/';
-        }
-      })
-      .catch(function () {});
   }
 
   /* ----------------------------- SW Messaging ----------------------------- */
@@ -1032,28 +657,27 @@
 
     switch (msg.type) {
       case 'DOWNLOAD_PROGRESS':
+        downloadError = '';
         state.activeDownload = msg.progress || null;
         renderAll();
         break;
       case 'DOWNLOAD_COMPLETE':
         state.activeDownload = null;
+        downloadError = '';
         if (msg.state) applyState(msg.state);
         refreshStorageEstimate();
         break;
       case 'DOWNLOAD_CANCELLED':
-      case 'DOWNLOAD_ERROR':
         state.activeDownload = null;
         renderAll();
-        if (!silentMode && ensureUi() && msg.type === 'DOWNLOAD_ERROR') {
-          ui.progressToast.hidden = false;
-          ui.progTitle.textContent = 'Download failed';
-          ui.progDetail.textContent = msg.error || 'Could not download version.';
-        }
+        break;
+      case 'DOWNLOAD_ERROR':
+        state.activeDownload = null;
+        downloadError = msg.error || 'Could not download version.';
+        renderAll();
         break;
       case 'UPDATE_STATUS':
       case 'STATE_UPDATED':
-        if (msg.state) applyState(msg.state);
-        break;
       case 'VERSION_ACTIVATED':
         if (msg.state) applyState(msg.state);
         break;
@@ -1066,7 +690,12 @@
 
   function init() {
     if (!silentMode) {
-      ensureUi();
+      ensureOverlayUi();
+      window.addEventListener('carnsi:settings-opened', function () {
+        refreshStorageEstimate();
+        loadBranches(false);
+        renderSettingsPanel();
+      });
     }
 
     navigator.serviceWorker.addEventListener('message', onSwMessage);
@@ -1080,7 +709,7 @@
         applyState(initialState);
         if (silentMode) return;
 
-        // First visit: automatically download entire website for offline caching
+        // First visit: silently cache the default `latest` branch in the background
         if (!initialState.activeVersion && !initialState.activeDownload) {
           sendSwMessage('DOWNLOAD_CURRENT', { activate: true }).catch(function () {});
           return;
@@ -1092,9 +721,7 @@
         }
       })
       .catch(function () {
-        if (!silentMode && ui) {
-          ui.pillText.textContent = 'Versions';
-        }
+        // Silent failure on unsupported / blocked environments
       });
   }
 

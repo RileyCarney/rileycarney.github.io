@@ -634,7 +634,29 @@
         handler: function (args) {
           var id = String((args && args.id) || '');
           if (!id) throw new Error('Event id required');
-          var updated = CC.updateEvent(id, args || {});
+          var patch = Object.assign({}, args || {});
+          if (patch.date !== undefined) {
+            var evDate = String(patch.date || '');
+            if (!parseValidDate(evDate)) throw new Error('Valid date required');
+            patch.date = evDate;
+          }
+          if (patch.title !== undefined) {
+            var evTitle = String(patch.title || '').trim();
+            if (!evTitle) throw new Error('Title cannot be empty');
+            patch.title = evTitle;
+          }
+          if (patch.startMin !== undefined || patch.endMin !== undefined) {
+            var existing = typeof CC.getEventById === 'function' ? CC.getEventById(id) : null;
+            var sMin = patch.startMin !== undefined
+              ? Math.max(0, Math.min(1439, Number(patch.startMin) || 0))
+              : (existing ? Number(existing.startMin) || 0 : 0);
+            var eMin = patch.endMin !== undefined
+              ? Math.max(0, Math.min(1439, Number(patch.endMin) || 0))
+              : (existing ? Number(existing.endMin) || sMin : sMin);
+            if (patch.startMin !== undefined) patch.startMin = sMin;
+            patch.endMin = Math.max(sMin, eMin);
+          }
+          var updated = CC.updateEvent(id, patch);
           if (!updated) throw new Error('Event not found');
           render();
           return { event: updated };

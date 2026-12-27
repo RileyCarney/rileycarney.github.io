@@ -1665,13 +1665,16 @@
     });
 
     // Primary tabs (click + ArrowLeft/ArrowRight + compact < / > buttons + mobile swipe)
+    var workspaceSection = $('workspace-section');
     var tabButtons = Array.prototype.slice.call(document.querySelectorAll('.tab-btn'));
     function stepTab(delta) {
       var idx = tabButtons.findIndex(function (b) { return b.dataset.tab === state.activeTab; });
       var nextIdx = idx + delta;
       if (idx >= 0 && nextIdx >= 0 && nextIdx < tabButtons.length) {
         switchTab(tabButtons[nextIdx].dataset.tab, delta > 0 ? 'next' : 'prev');
+        return true;
       }
+      return false;
     }
     var tabPrevBtn = $('tab-nav-prev');
     var tabNextBtn = $('tab-nav-next');
@@ -1703,8 +1706,23 @@
       });
     });
 
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key !== 'ArrowLeft' && ev.key !== 'ArrowRight') return;
+      if (ev.defaultPrevented || ev.metaKey || ev.ctrlKey || ev.altKey || ev.shiftKey) return;
+      if (!workspaceSection || workspaceSection.classList.contains('hidden')) return;
+      var target = ev.target && ev.target.nodeType === 1 ? ev.target : null;
+      if (target && (target.isContentEditable || (target.closest && target.closest('input, textarea, select, [contenteditable]')))) return;
+      var filterModal = $('requests-filter-modal');
+      if (filterModal && !filterModal.classList.contains('hidden')) return;
+      var findingsMenu = $('findings-filter-menu');
+      if (findingsMenu && !findingsMenu.classList.contains('hidden')) return;
+      if (document.querySelector('[data-compact-panel].is-modal-open')) return;
+      var drawer = $('request-drawer');
+      if (drawer && !drawer.classList.contains('hidden') && drawer.classList.contains('is-popout')) return;
+      if (stepTab(ev.key === 'ArrowRight' ? 1 : -1)) ev.preventDefault();
+    });
+
     // Mobile horizontal swipe between primary tabs
-    var workspaceSection = $('workspace-section');
     if (workspaceSection) {
       var swipeState = null;
 
