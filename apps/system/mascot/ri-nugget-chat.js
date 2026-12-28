@@ -234,8 +234,26 @@
     followRaf = 0;
   }
 
+  function hasOpenAppWindow() {
+    if (typeof document === 'undefined' || !document.querySelectorAll) return false;
+    var wins = document.querySelectorAll('.retro-win-frame:not(.is-closed):not(.is-minimized), .app-win-frame:not(.is-closed):not(.is-minimized)');
+    for (var i = 0; i < wins.length; i++) {
+      var w = wins[i];
+      if (w.hidden || (w.classList && (w.classList.contains('is-closed') || w.classList.contains('is-minimized') || w.classList.contains('is-restoring-hidden')))) {
+        continue;
+      }
+      var cs = (root && typeof root.getComputedStyle === 'function') ? root.getComputedStyle(w) : null;
+      if (cs && (cs.display === 'none' || cs.visibility === 'hidden')) continue;
+      var wr = typeof w.getBoundingClientRect === 'function' ? w.getBoundingClientRect() : null;
+      if (wr && wr.width <= 0 && wr.height <= 0) continue;
+      return true;
+    }
+    return false;
+  }
+
   function showNugget(nugget, opts) {
     if (!nugget || !nugget.id) return false;
+    if (hasOpenAppWindow()) return false;
     var o = opts || {};
     var nuggets = root.RCRiNuggets;
     // Never show the same nugget more than once

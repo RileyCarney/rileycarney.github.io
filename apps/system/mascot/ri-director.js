@@ -343,6 +343,23 @@
     return false;
   }
 
+  function hasOpenAppWindow() {
+    if (typeof document === 'undefined' || !document.querySelectorAll) return false;
+    var wins = document.querySelectorAll('.retro-win-frame:not(.is-closed):not(.is-minimized), .app-win-frame:not(.is-closed):not(.is-minimized)');
+    for (var i = 0; i < wins.length; i++) {
+      var w = wins[i];
+      if (w.hidden || (w.classList && (w.classList.contains('is-closed') || w.classList.contains('is-minimized') || w.classList.contains('is-restoring-hidden')))) {
+        continue;
+      }
+      var cs = (root && typeof root.getComputedStyle === 'function') ? root.getComputedStyle(w) : null;
+      if (cs && (cs.display === 'none' || cs.visibility === 'hidden')) continue;
+      var wr = typeof w.getBoundingClientRect === 'function' ? w.getBoundingClientRect() : null;
+      if (wr && wr.width <= 0 && wr.height <= 0) continue;
+      return true;
+    }
+    return false;
+  }
+
   function isNuggetOpen() {
     return Boolean(root.RCRiNuggetChat && typeof root.RCRiNuggetChat.isOpen === 'function' && root.RCRiNuggetChat.isOpen());
   }
@@ -3106,13 +3123,14 @@
           if (isUserTyping()) return false;
           if (isInAnimation()) return false;
           if (isNuggetOpen()) return false;
+          if (hasOpenAppWindow()) return false;
           return true;
         },
         hasMore: function () {
           return root.RCRiNuggets.getUnseen().length > 0;
         },
         onShow: function () {
-          if (karaokeSession || climbPhase !== 'idle' || isInAnimation()) return;
+          if (karaokeSession || climbPhase !== 'idle' || isInAnimation() || hasOpenAppWindow()) return;
           root.RCRiNuggetChat.showNextUnseen();
         }
       });
@@ -3522,6 +3540,7 @@
     runAfterAchievements: runAfterAchievements,
     setSelected: setSelected,
     isSelected: isSelected,
+    hasOpenAppWindow: hasOpenAppWindow,
     getPresentCooldown: nextPresentCooldown,
     resolveRagdollPickup: resolveRagdollPickup,
     getThrowPhysics: getThrowPhysics,

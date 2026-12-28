@@ -844,3 +844,69 @@ test('Ri dogs: dogs run to landed treats before sniffing and skip fetch/play whi
   assert.equal(blackDog.action, 'sniff', 'dog should switch to sniff/eat once at the treat');
   assert.equal(blackDog.facingLeft, false, 'dog should stay facing the treat');
 });
+
+test('Ri nuggets do not open while an app window is open and stay beneath app windows', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const riCss = fs.readFileSync(path.join(__dirname, '..', 'system', 'mascot', 'ri.css'), 'utf8');
+  const zMatch = riCss.match(/\.ri-nugget-bubble\s*\{[^}]*z-index\s*:\s*(\d+)/);
+  assert.ok(zMatch, '.ri-nugget-bubble must define a numeric z-index');
+  const nuggetZ = Number(zMatch[1]);
+  assert.ok(nuggetZ < 10, `expected .ri-nugget-bubble z-index (${nuggetZ}) < 10 so it stays behind #retro-win-frame and .app-win-frame`);
+
+  require('../system/mascot/ri-director.js');
+  const RiNuggetChat = require('../system/mascot/ri-nugget-chat.js');
+  const dir = globalThis.RCRiDirector;
+
+  const prevDoc = globalThis.document;
+  const prevGetComputedStyle = globalThis.getComputedStyle;
+  const prevNuggets = globalThis.RCRiNuggets;
+
+  function makeWin(opts) {
+    const classes = new Set(opts.classes || []);
+    return {
+      hidden: Boolean(opts.hidden),
+      classList: { contains: (c) => classes.has(c) },
+      getBoundingClientRect: () => ({
+        width: opts.width !== undefined ? opts.width : 600,
+        height: opts.height !== undefined ? opts.height : 400
+      })
+    };
+  }
+
+  let windows = [];
+  let markSeenCalls = 0;
+  globalThis.document = {
+    querySelectorAll: () => windows
+  };
+  globalThis.getComputedStyle = () => ({ display: 'flex', visibility: 'visible' });
+  globalThis.RCRiNuggets = {
+    isSeen: () => false,
+    markSeen: () => { markSeenCalls++; }
+  };
+
+  try {
+    // No windows open
+    windows = [];
+    assert.equal(dir.hasOpenAppWindow(), false);
+
+    // Closed, minimized, hidden, or zero-size windows do not count as open
+    windows = [
+      makeWin({ classes: ['retro-win-frame', 'is-closed'] }),
+      makeWin({ classes: ['app-win-frame', 'is-minimized'] }),
+      makeWin({ classes: ['app-win-frame'], hidden: true }),
+      makeWin({ classes: ['app-win-frame'], width: 0, height: 0 })
+    ];
+    assert.equal(dir.hasOpenAppWindow(), false);
+
+    // Visible open app window blocks nugget display without marking seen
+    windows = [makeWin({ classes: ['retro-win-frame', 'app-win-frame'] })];
+    assert.equal(dir.hasOpenAppWindow(), true);
+    assert.equal(RiNuggetChat.showNugget({ id: 'first-computer-bug', title: 'Test', summary: 'Sum', detail: 'Det' }), false);
+    assert.equal(markSeenCalls, 0, 'blocked nugget must not be marked as seen');
+  } finally {
+    globalThis.document = prevDoc;
+    globalThis.getComputedStyle = prevGetComputedStyle;
+    globalThis.RCRiNuggets = prevNuggets;
+  }
+});
