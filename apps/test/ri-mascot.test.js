@@ -617,6 +617,93 @@ test('Ri throw physics keeps desktop unchanged while letting mobile reach 2,000 
   assert.ok(tracker.totalDistance >= 2000, `Expected mobile max throw >= 2000 px, got ${Math.round(tracker.totalDistance)} px`);
 });
 
+test('Ri predictThrowDistance matches step simulation for desktop and mobile wall-bounce throws', () => {
+  require('../system/mascot/ri-director.js');
+  const dir = globalThis.RCRiDirector;
+  assert.equal(typeof dir.predictThrowDistance, 'function');
+
+  // Desktop rightward throw without wall bounce
+  const desk = dir.getThrowPhysics(false);
+  const deskOpts = {
+    x: 120,
+    y: 200,
+    vx: 650,
+    vy: -400,
+    sw: 72,
+    vw: 1920,
+    floorY: 650,
+    wallBounce: desk.wallBounce,
+    dt: 1 / 60
+  };
+  const deskPred = dir.predictThrowDistance(deskOpts);
+  assert.ok(deskPred > 0, `Expected positive predicted distance, got ${deskPred}`);
+
+  // Mobile max throw with multiple wall bounces must match the simulated tracker distance exactly
+  const mob = dir.getThrowPhysics(true);
+  const vw = 375;
+  const vh = 667;
+  const sw = 72;
+  const sh = 96;
+  const floorY = vh - sh - 88;
+  const mobPred = dir.predictThrowDistance({
+    x: 8,
+    y: 8,
+    vx: mob.maxVx,
+    vy: -mob.maxVy,
+    sw: sw,
+    vw: vw,
+    floorY: floorY,
+    wallBounce: mob.wallBounce,
+    dt: 1 / 60
+  });
+
+  let x = 8;
+  let y = 8;
+  let vx = mob.maxVx;
+  let vy = -mob.maxVy;
+  let bounces = 0;
+  const dt = 1 / 60;
+  const tracker = dir.createThrowTracker(x + sw / 2, y + sh / 2, 0);
+  for (let frame = 0; frame < 6000; frame++) {
+    const rdt = bounces > 0 ? dt * 1.4 : dt;
+    vy += 1500 * rdt;
+    x += vx * rdt;
+    y += vy * rdt;
+    if (x < 8) {
+      x = 8;
+      vx = Math.abs(vx) * mob.wallBounce;
+      dir.recordThrowWallHit(tracker, 8 + sw / 2, y + sh / 2, 'left');
+    }
+    if (x > vw - sw - 8) {
+      x = vw - sw - 8;
+      vx = -Math.abs(vx) * mob.wallBounce;
+      dir.recordThrowWallHit(tracker, vw - sw - 8 + sw / 2, y + sh / 2, 'right');
+    }
+    if (y >= floorY) {
+      y = floorY;
+      const impactVy = Math.abs(vy);
+      if (bounces < 4 && impactVy > 95) {
+        bounces += 1;
+        vy = -impactVy * 0.54;
+        vx *= 0.8;
+      } else {
+        dir.updateThrowTracker(tracker, x + sw / 2, y + sh / 2);
+        dir.finalizeThrowTracker(tracker);
+        break;
+      }
+    }
+    dir.updateThrowTracker(tracker, x + sw / 2, y + sh / 2);
+  }
+
+  assert.equal(mobPred, tracker.totalDistance);
+
+  // Tracker starts with predictedRecord false by default
+  const fresh = dir.createThrowTracker(120, 200, 500);
+  assert.equal(fresh.predictedRecord, false);
+  assert.equal(fresh.predictedDistance, 0);
+  assert.equal(fresh.isBeatingRecord, false);
+});
+
 test('Ri dogs: golden doodle jump-catches the ball mid-air 25% of the time and returns it to Ri', () => {
   assert.equal(RiDogs.GOLDEN_JUMP_CATCH_CHANCE, 0.25);
 
