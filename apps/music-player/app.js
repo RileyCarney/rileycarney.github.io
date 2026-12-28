@@ -409,7 +409,7 @@
         delBtn.title = lockTitle(track);
       }
       delBtn.addEventListener('click', async function () {
-        if (!window.confirm('Delete "' + track.name + '" from ' + track.parent + '?')) return;
+        if (!await window.RCDialog.confirm('Delete "' + track.name + '" from ' + track.parent + '?', { title: 'Delete Track', okText: 'Delete', danger: true })) return;
         try {
           await getVFS().deleteEntry(track.path);
           if (state.currentTrackPath === track.path) {
@@ -585,7 +585,7 @@
   async function createNewFolder(parentOverride) {
     const vfs = getVFS();
     if (!vfs) return null;
-    const rawName = (window.prompt('New folder name:') || '').trim();
+    const rawName = (await window.RCDialog.prompt('New folder name:', '', { title: 'New Folder', okText: 'Create' }) || '').trim();
     if (!rawName) return null;
     const parentDir = parentOverride || getImportTargetFolder();
     const targetPath = parentDir + '/' + rawName;
@@ -649,7 +649,7 @@
       els.folderDeleteBtn.addEventListener('click', async function () {
         const meta = getEntryByPath(state.selectedFolder);
         if (!meta) return;
-        if (!window.confirm('Delete folder "' + meta.path + '" and all unlocked files inside?')) return;
+        if (!await window.RCDialog.confirm('Delete folder "' + meta.path + '" and all unlocked files inside?', { title: 'Delete Folder', okText: 'Delete', danger: true })) return;
         try {
           await getVFS().deleteEntry(meta.path);
           if (state.currentTrackPath && state.currentTrackPath.startsWith(meta.path + '/')) {

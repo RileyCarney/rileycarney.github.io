@@ -803,9 +803,10 @@
           } catch (err) {
             if (err && err.code === 'PROFILE_CONFLICT' && !replaceExisting) {
               const names = Array.isArray(err.conflicts) ? err.conflicts.join(', ') : '';
-              const ok = window.confirm(
+              const ok = await window.RCDialog.confirm(
                 'Existing local profile(s) conflict with this organization bundle: ' + names + '.\n\n' +
-                'Replace those local profile(s) with the versions in the bundle?'
+                'Replace those local profile(s) with the versions in the bundle?',
+                { title: 'Profile Conflict', okText: 'Replace', danger: true }
               );
               if (ok) {
                 await runImport(true);

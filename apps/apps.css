@@ -1745,6 +1745,59 @@ body.is-window-interacting iframe {
   padding: 0 3px;
 }
 
+/* Shared In-App Styled Dialog (RCDialog) */
+.rc-dialog-backdrop {
+  z-index: 2000;
+}
+
+.rc-dialog-frame {
+  width: min(440px, 100%);
+}
+
+.rc-dialog-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.rc-dialog-message {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--d-text);
+}
+
+.rc-dialog-input {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+textarea.rc-dialog-input {
+  min-height: 92px;
+  resize: vertical;
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 12px;
+}
+
+.rc-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.rc-dialog-btn-danger {
+  background: #b91c1c;
+  color: #fff;
+  border-color: #7f1d1d;
+}
+
+.rc-dialog-btn-danger:hover {
+  background: #991b1b;
+}
+
 /* Custom Palette Popup Window */
 .palette-modal-frame {
   width: min(560px, 100%);

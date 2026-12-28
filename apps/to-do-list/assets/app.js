@@ -539,12 +539,13 @@
         deleteBtn.title = `Delete folder "${folder.name}"`;
         deleteBtn.setAttribute('aria-label', `Delete folder "${folder.name}"`);
         deleteBtn.appendChild(createTrashSvg());
-        deleteBtn.addEventListener('click', (e) => {
+        deleteBtn.addEventListener('click', async (e) => {
           e.stopPropagation();
           if (directTodoCount > 0 || directSubfolderCount > 0) {
             const parentLabel = currentFolder ? `/${currentFolder.path}` : '/';
-            const confirmed = window.confirm(
-              `Delete folder "${folder.name}"? Its items and subfolders will be moved to ${parentLabel}.`
+            const confirmed = await window.RCDialog.confirm(
+              `Delete folder "${folder.name}"? Its items and subfolders will be moved to ${parentLabel}.`,
+              { title: 'Delete Folder', okText: 'Delete', danger: true }
             );
             if (!confirmed) return;
           }
@@ -996,7 +997,7 @@
       }
     });
 
-    trashBtn?.addEventListener('click', () => {
+    trashBtn?.addEventListener('click', async () => {
       const normalizedQuery = searchQuery.trim().toLowerCase();
       const isSearching = normalizedQuery.length > 0;
       const visibleFolders = isSearching
@@ -1031,8 +1032,9 @@
             ? appState.folders.find(f => f.id === activeFolderId) || null
             : null;
           const parentLabel = currentFolder ? `/${currentFolder.path}` : '/';
-          const confirmed = window.confirm(
-            `Delete ${selectedVisibleFolders.length} selected folder${selectedVisibleFolders.length === 1 ? '' : 's'}? Any items and subfolders inside will be moved to ${parentLabel}.`
+          const confirmed = await window.RCDialog.confirm(
+            `Delete ${selectedVisibleFolders.length} selected folder${selectedVisibleFolders.length === 1 ? '' : 's'}? Any items and subfolders inside will be moved to ${parentLabel}.`,
+            { title: 'Delete Folders', okText: 'Delete', danger: true }
           );
           if (!confirmed) return;
         }

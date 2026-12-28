@@ -494,9 +494,10 @@
             const uninstallBtn = el('button', 'retro-btn retro-btn-sm am-danger-btn', 'Uninstall');
             uninstallBtn.type = 'button';
             uninstallBtn.addEventListener('click', async function () {
-              const confirmed = window.confirm(
+              const confirmed = await window.RCDialog.confirm(
                 'Uninstall custom app "' + (item.name || item.slug) + '" (' + item.slug + ')?\n' +
-                'This removes its stored files, closes its window, and clears its usage statistics.'
+                'This removes its stored files, closes its window, and clears its usage statistics.',
+                { title: 'Uninstall App', okText: 'Uninstall', danger: true }
               );
               if (!confirmed) return;
               uninstallBtn.disabled = true;
@@ -804,7 +805,7 @@
           return;
         }
         const mode = modeSelect.value;
-        if (mode === 'replace' && !window.confirm('Replace the existing profile with data from this file?')) {
+        if (mode === 'replace' && !(await window.RCDialog.confirm('Replace the existing profile with data from this file?', { title: 'Replace Profile', okText: 'Replace', danger: true }))) {
           return;
         }
         impBtn.disabled = true;

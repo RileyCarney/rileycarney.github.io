@@ -243,8 +243,8 @@
       renameBtn.className = 'group-mini-btn';
       renameBtn.textContent = 'Rename';
       renameBtn.setAttribute('aria-label', 'Rename group ' + g.name);
-      renameBtn.addEventListener('click', function () {
-        const nextName = window.prompt('Rename group:', g.name);
+      renameBtn.addEventListener('click', async function () {
+        const nextName = await window.RCDialog.prompt('Rename group:', g.name, { title: 'Rename Group', okText: 'Rename' });
         if (nextName === null) return;
         try {
           engine.renameGroup(g.id, nextName);
@@ -260,8 +260,8 @@
       delBtn.className = 'group-mini-btn';
       delBtn.textContent = '×';
       delBtn.setAttribute('aria-label', 'Delete group ' + g.name);
-      delBtn.addEventListener('click', function () {
-        if (!window.confirm('Delete group "' + g.name + '"? Passwords inside will move to Ungrouped.')) return;
+      delBtn.addEventListener('click', async function () {
+        if (!await window.RCDialog.confirm('Delete group "' + g.name + '"? Passwords inside will move to Ungrouped.', { title: 'Delete Group', okText: 'Delete', danger: true })) return;
         try {
           engine.deleteGroup(g.id);
           if (state.selectedGroupId === g.id) state.selectedGroupId = 'all';
@@ -335,8 +335,8 @@
       deleteBtn.type = 'button';
       deleteBtn.className = 'btn btn-sm btn-danger';
       deleteBtn.textContent = 'Delete';
-      deleteBtn.addEventListener('click', function () {
-        if (!window.confirm('Delete password "' + entry.title + '"?')) return;
+      deleteBtn.addEventListener('click', async function () {
+        if (!await window.RCDialog.confirm('Delete password "' + entry.title + '"?', { title: 'Delete Password', okText: 'Delete', danger: true })) return;
         try {
           engine.deleteEntry(entry.id);
           state.revealedIds.delete(entry.id);
@@ -586,9 +586,9 @@
       const file = els.inputImportBackup.files && els.inputImportBackup.files[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = function () {
+      reader.onload = async function () {
         try {
-          if (engine.hasVault() && !window.confirm('Replace the current encrypted vault on this device with this backup?')) {
+          if (engine.hasVault() && !(await window.RCDialog.confirm('Replace the current encrypted vault on this device with this backup?', { title: 'Replace Vault', okText: 'Replace', danger: true }))) {
             return;
           }
           engine.importEncryptedVaultJson(String(reader.result || ''));
@@ -606,8 +606,8 @@
     });
   }
 
-  els.btnResetVault.addEventListener('click', function () {
-    const confirmText = window.prompt('Resetting permanently deletes the encrypted vault on this device.\nType RESET to confirm:');
+  els.btnResetVault.addEventListener('click', async function () {
+    const confirmText = await window.RCDialog.prompt('Resetting permanently deletes the encrypted vault on this device.\nType RESET to confirm:', '', { title: 'Reset Vault', okText: 'Reset' });
     if (confirmText !== 'RESET') return;
     engine.resetVault();
     clearSensitiveInputs();

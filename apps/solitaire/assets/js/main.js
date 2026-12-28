@@ -116,9 +116,9 @@
     Render.announce(refs, 'Started new Draw ' + mode + ' game.');
   }
 
-  function handleNewGameClick() {
+  async function handleNewGameClick() {
     if (state && state.moves > 0 && !Game.isWon(state)) {
-      if (!window.confirm('Start a new game? Current progress will be replaced.')) {
+      if (!(await window.RCDialog.confirm('Start a new game? Current progress will be replaced.', { title: 'New Game', okText: 'Start New Game', danger: true }))) {
         return;
       }
     }
@@ -144,7 +144,7 @@
     }
   }
 
-  function handleSelectDrawMode(nextMode) {
+  async function handleSelectDrawMode(nextMode) {
     if (!state || nextMode === state.drawCount) return;
     if (state.moves === 0) {
       state = Game.setDrawCount(state, nextMode);
@@ -158,7 +158,7 @@
       startNewGame(nextMode);
       return;
     }
-    if (window.confirm('Switch to Draw ' + nextMode + ' and start a new game?')) {
+    if (await window.RCDialog.confirm('Switch to Draw ' + nextMode + ' and start a new game?', { title: 'Switch Draw Mode', okText: 'Switch' })) {
       closeSettings();
       startNewGame(nextMode);
     }

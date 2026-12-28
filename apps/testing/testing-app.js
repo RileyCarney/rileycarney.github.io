@@ -1449,8 +1449,8 @@
       });
     }
     if (btnReset) {
-      btnReset.addEventListener('click', function () {
-        if (!window.confirm('Reset all local test progress and grades?')) return;
+      btnReset.addEventListener('click', async function () {
+        if (!(await window.RCDialog.confirm('Reset all local test progress and grades?', { title: 'Reset Progress', okText: 'Reset', danger: true }))) return;
         clearActiveTimers();
         state.memory = null;
         state.draftAnswers = {};

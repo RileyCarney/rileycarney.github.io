@@ -299,10 +299,10 @@
         doc.setLayerProps(id, { locked: !layer.locked });
         renderLayersUI();
       },
-      onRename: function (id) {
+      onRename: async function (id) {
         const layer = doc.getLayerById(id);
         if (!layer) return;
-        const nextName = window.prompt('Rename layer:', layer.name);
+        const nextName = await window.RCDialog.prompt('Rename layer:', layer.name, { title: 'Rename Layer', okText: 'Rename' });
         if (nextName && nextName.trim() && nextName.trim() !== layer.name) {
           const prevName = layer.name;
           const clean = nextName.trim();
