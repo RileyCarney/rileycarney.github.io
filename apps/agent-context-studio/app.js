@@ -387,7 +387,6 @@
     var SchemaLint = window.SchemaLint;
     var TokenEstimate = window.TokenEstimate;
     var WebMcpSim = window.WebMcpSim;
-    var BuiltinAi = window.BuiltinAiAdapter;
     var RepoScanner = window.RepoScanner;
     var Exporters = window.AgentStudioExporters;
 
@@ -415,14 +414,6 @@
     var issueCountBadge = el('issue-count-badge');
     var lintIssuesList = el('lint-issues-list');
     var safePreview = el('safe-preview');
-
-    var aiBadge = el('ai-availability-badge');
-    var aiDetail = el('ai-availability-detail');
-    var aiProgress = el('ai-progress');
-    var aiOutputWrap = el('ai-output-wrap');
-    var aiOutputSource = el('ai-output-source');
-    var aiOutput = el('ai-output');
-    var btnAiApply = el('btn-ai-apply');
 
     var toolListEl = el('webmcp-tool-list');
     var tabCountTools = el('tab-count-tools');
@@ -465,7 +456,6 @@
     var activeSevFilter = 'all';
     var activeSnippetFmt = 'js';
     var lastLintResult = null;
-    var lastAiDraftText = '';
     var selectedToolName = null;
     var currentAudit = null; // Strictly in-memory; NEVER persisted
 
@@ -766,16 +756,6 @@
         repoPickerNotice.classList.remove('hidden');
       } else {
         repoPickerNotice.classList.add('hidden');
-      }
-
-      if (BuiltinAi) {
-        BuiltinAi.probeStatus(globalThis).then(function (status) {
-          aiBadge.textContent = status.badgeText;
-          aiBadge.className = 'badge ' + (status.available ? 'badge-green' : (status.downloadable ? 'badge-amber' : 'badge-neutral'));
-          aiDetail.textContent = status.detail;
-        }).catch(function () {
-          aiBadge.textContent = 'Unavailable — using rule-based tools';
-        });
       }
     }
 
@@ -1092,7 +1072,7 @@
         btn.classList.toggle('active', active);
         btn.setAttribute('aria-selected', active ? 'true' : 'false');
       });
-      ['lint', 'preview', 'ai'].forEach(function (s) {
+      ['lint', 'preview'].forEach(function (s) {
         var panel = el('subpanel-' + s);
         var active = s === subtab;
         panel.classList.toggle('active', active);
@@ -1359,61 +1339,6 @@
     btnToggleSections.addEventListener('click', function () {
       var open = budgetSections.classList.toggle('hidden');
       btnToggleSections.setAttribute('aria-expanded', open ? 'false' : 'true');
-    });
-
-    // AI Assist actions
-    function runAiAction(kind) {
-      var d = getActiveDraft();
-      if (!d || !BuiltinAi) return;
-      aiProgress.classList.remove('hidden');
-      aiProgress.textContent = 'Running ' + kind + '…';
-      var opts = {
-        env: globalThis,
-        allowDownload: true,
-        onDownloadProgress: function (loaded) {
-          aiProgress.textContent = 'Downloading on-device model: ' + Math.round(loaded * 100) + '%';
-        }
-      };
-      var promise;
-      if (kind === 'critique') {
-        promise = BuiltinAi.critique(d.content, d.format, opts);
-      } else if (kind === 'condense') {
-        promise = BuiltinAi.condense(d.content, d.format, opts);
-      } else {
-        var promptVal = el('ai-draft-prompt').value.trim();
-        promise = BuiltinAi.draftStarter(promptVal, d.format, opts);
-      }
-      promise.then(function (res) {
-        aiProgress.classList.add('hidden');
-        aiOutputWrap.classList.remove('hidden');
-        aiOutputSource.textContent = res.source === 'builtin-ai' ? 'on-device AI' : 'rule-based fallback';
-        aiOutputSource.className = 'badge ' + (res.source === 'builtin-ai' ? 'badge-green' : 'badge-neutral');
-        aiOutput.textContent = res.text;
-        if (kind === 'draft' || res.condensed) {
-          lastAiDraftText = kind === 'draft' ? res.text : res.condensed;
-          btnAiApply.classList.remove('hidden');
-        } else {
-          lastAiDraftText = '';
-          btnAiApply.classList.add('hidden');
-        }
-      }).catch(function () {
-        aiProgress.classList.add('hidden');
-        showAlert('AI Assist encountered an error; deterministic linter remains active.', 'error');
-      });
-    }
-
-    el('btn-ai-critique').addEventListener('click', function () { runAiAction('critique'); });
-    el('btn-ai-condense').addEventListener('click', function () { runAiAction('condense'); });
-    el('btn-ai-draft').addEventListener('click', function () { runAiAction('draft'); });
-    btnAiApply.addEventListener('click', function () {
-      var d = getActiveDraft();
-      if (!d || !lastAiDraftText) return;
-      pushUndo(d.id, d.content);
-      d.content = lastAiDraftText;
-      editor.value = d.content;
-      persistState();
-      runLiveAnalysis();
-      showAlert('Applied generated text to editor.', 'success');
     });
 
     // WebMCP playground actions
