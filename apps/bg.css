@@ -17,6 +17,10 @@ body.is-custom-bg #mobile-app-screen[data-mobile-style] {
   background-image: none;
 }
 
+body.is-custom-bg #mobile-app-screen[data-mobile-style]::before {
+  display: none;
+}
+
 body.rc-auth-screen-open > .rc-bg {
   visibility: visible !important;
   opacity: 1 !important;

@@ -205,7 +205,7 @@ test('apps/index.html exposes pixel-icon settings grid under taskbar button and 
   assert.ok(html.includes('id="taskbar-settings-toggle"'));
   assert.ok(html.includes('id="taskbar-settings-submenu"'));
   assert.ok(html.includes('id="taskbar-settings-grid"'));
-  assert.equal(/<button[^>]*id="mobile-auth-settings"[^>]*\bhidden\b[^>]*>/.test(html), false);
+  assert.ok(html.includes('id="mobile-settings-grid"'));
 
   const iconIds = [
     'taskbar-settings-account',
@@ -213,6 +213,12 @@ test('apps/index.html exposes pixel-icon settings grid under taskbar button and 
     'taskbar-settings-npc',
     'taskbar-settings-appearance',
     'taskbar-settings-version',
+    'mobile-settings-account',
+    'mobile-settings-org',
+    'mobile-settings-npc',
+    'mobile-settings-appearance',
+    'mobile-settings-version',
+    'mobile-auth-logout',
   ];
   for (const id of iconIds) {
     const btnRe = new RegExp(`<button[^>]*id="${id}"[\\s\\S]*?<\\/button>`);

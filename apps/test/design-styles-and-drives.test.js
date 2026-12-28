@@ -166,3 +166,42 @@ test('createAppIconSvg covers all 19 apps plus system slugs without falling back
   const missing = required.filter((slug) => !body.includes(`case '${slug}':`));
   assert.deepEqual(missing, [], 'Missing explicit icon cases for: ' + missing.join(', '));
 });
+
+test('mobile styles render tiled logo background matched to selected mobile style', () => {
+  const appsCss = fs.readFileSync(path.join(APPS_DIR, 'apps.css'), 'utf8');
+  const bgCss = fs.readFileSync(path.join(APPS_DIR, 'bg.css'), 'utf8');
+  const appsJs = fs.readFileSync(path.join(APPS_DIR, 'apps.js'), 'utf8');
+
+  const mobileBaseMatch = appsCss.match(/\[data-mobile-style\]\s*\{([^}]*)\}/);
+  assert.ok(mobileBaseMatch, 'Expected [data-mobile-style] rule in apps.css');
+  assert.match(mobileBaseMatch[1], /isolation:\s*isolate/);
+
+  const mobileBeforeMatch = appsCss.match(/\[data-mobile-style\]::before\s*\{([^}]*)\}/);
+  assert.ok(mobileBeforeMatch, 'Expected [data-mobile-style]::before rule in apps.css');
+  const beforeBody = mobileBeforeMatch[1];
+  assert.match(beforeBody, /url\(['"]?\.\.\/assets\/logo-pixel-art\.png['"]?\)/);
+  assert.match(beforeBody, /filter:\s*var\(--d-bg-filter,\s*none\)/);
+  assert.match(beforeBody, /mix-blend-mode:\s*var\(--d-bg-blend,\s*normal\)/);
+  assert.match(beforeBody, /opacity:\s*var\(--d-bg-opacity,\s*0\.42\)/);
+
+  for (const styleKey of ['classic', 'blueprint', 'minimalism', 'editorial', 'custom']) {
+    const re = new RegExp(`\\[data-mobile-style="${styleKey}"\\]\\s*\\{([^}]*)\\}`);
+    const match = appsCss.match(re);
+    assert.ok(match, `Expected [data-mobile-style="${styleKey}"] block in apps.css`);
+    assert.match(match[1], /--d-bg-filter:/, `${styleKey} missing --d-bg-filter`);
+    assert.match(match[1], /--d-bg-blend:/, `${styleKey} missing --d-bg-blend`);
+    assert.match(match[1], /--d-bg-opacity:/, `${styleKey} missing --d-bg-opacity`);
+  }
+
+  assert.match(
+    bgCss,
+    /body\.is-custom-bg\s+#mobile-app-screen\[data-mobile-style\]::before\s*\{[^}]*display:\s*none/,
+    'Expected bg.css to hide mobile logo pseudo-element when custom bg is active'
+  );
+
+  assert.match(
+    appsJs,
+    /function applyMobileStyleToElement[\s\S]*?syncBackgroundImageColors\(merged,\s*nextStyle,\s*elStyle\);/,
+    'Expected applyMobileStyleToElement to call syncBackgroundImageColors(merged, nextStyle, elStyle)'
+  );
+});
