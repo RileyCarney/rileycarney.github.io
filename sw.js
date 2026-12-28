@@ -13,8 +13,10 @@
   var DB_STORE = 'kv';
   var VIRTUAL_JS_PATH = '/__site-cache/site-cache.js';
   var VIRTUAL_CSS_PATH = '/__site-cache/site-cache.css';
+  var VIRTUAL_DB_RESTORE_PATH = '/__site-cache/site-db-restore.js';
   var REAL_JS_PATH = '/js/site-cache.js';
   var REAL_CSS_PATH = '/css/site-cache.css';
+  var REAL_DB_RESTORE_PATH = '/js/site-db-restore.js';
   var MANIFEST_PATH = '/site-manifest.json';
   var DOWNLOAD_CONCURRENCY = 6;
   var TREE_CACHE_LIMIT = 20;
@@ -254,6 +256,91 @@
     return id ? SITE_CACHE_PREFIX + id : null;
   }
 
+  function resolveShellAsset(pathname) {
+    if (!pathname || typeof pathname !== 'string') return null;
+    var clean = pathname.split('?')[0].split('#')[0];
+    if (clean === VIRTUAL_JS_PATH || clean === REAL_JS_PATH) {
+      return { virtualPath: VIRTUAL_JS_PATH, realPath: REAL_JS_PATH };
+    }
+    if (clean === VIRTUAL_CSS_PATH || clean === REAL_CSS_PATH) {
+      return { virtualPath: VIRTUAL_CSS_PATH, realPath: REAL_CSS_PATH };
+    }
+    if (clean === VIRTUAL_DB_RESTORE_PATH || clean === REAL_DB_RESTORE_PATH) {
+      return { virtualPath: VIRTUAL_DB_RESTORE_PATH, realPath: REAL_DB_RESTORE_PATH };
+    }
+    return null;
+  }
+
+  function extractMajorVersionFromCommitMessage(message) {
+    if (!message || typeof message !== 'string') return null;
+    var firstLine = message.split(/\r?\n/)[0].trim();
+    if (!firstLine) return null;
+    var prMatch = firstLine.match(/Merge pull request #\d+ from [^/\s]+\/(v[1-9]\d*\.0\.0)\b/);
+    if (prMatch) return prMatch[1];
+    var directMatch = firstLine.match(/^(v[1-9]\d*\.0\.0)(?:\b|:|\s|$)/);
+    if (directMatch) return directMatch[1];
+    return null;
+  }
+
+  function mergeSelectableBranches(lists) {
+    var byId = Object.create(null);
+    var order = [];
+    if (!Array.isArray(lists)) return [];
+
+    for (var i = 0; i < lists.length; i++) {
+      var list = lists[i];
+      if (!Array.isArray(list)) continue;
+      for (var j = 0; j < list.length; j++) {
+        var item = list[j];
+        if (!item || typeof item !== 'object') continue;
+        var rawRef = item.gitBranch || item.name || item.id || '';
+        var id = getBranchId(rawRef) || getBranchId(item.id || '') || getBranchId(item.name || '');
+        if (!id || !isSelectableBranch(id)) continue;
+
+        var isDefault = Boolean(item.isDefault || id === 'latest' || rawRef === DEFAULT_BRANCH);
+        var gitBranch = item.gitBranch || (id === 'latest' ? DEFAULT_BRANCH : id);
+        var commit = typeof item.commit === 'string' ? item.commit : '';
+        var sc = item.shortCommit || shortSha(commit);
+        var subject = typeof item.subject === 'string' ? item.subject : '';
+        var date = typeof item.date === 'string' ? item.date : '';
+
+        if (!byId[id]) {
+          byId[id] = {
+            id: id,
+            name: id,
+            gitBranch: gitBranch,
+            isDefault: isDefault,
+            commit: commit,
+            shortCommit: sc,
+            subject: subject,
+            date: date,
+          };
+          order.push(byId[id]);
+        } else {
+          var existing = byId[id];
+          if (isDefault && !existing.isDefault) {
+            existing.isDefault = true;
+          }
+          if (!existing.commit && commit) {
+            existing.commit = commit;
+            existing.shortCommit = sc;
+          }
+          if (existing.gitBranch === 'latest' && gitBranch && gitBranch !== 'latest') {
+            existing.gitBranch = gitBranch;
+          }
+          if (!existing.subject && subject) {
+            existing.subject = subject;
+          }
+          if (!existing.date && date) {
+            existing.date = date;
+          }
+        }
+      }
+    }
+
+    return sortSelectableBranches(order);
+  }
+
   function sortSelectableBranches(branches) {
     return branches.slice().sort(function (a, b) {
       var aDefault = Boolean(a.isDefault || a.id === 'latest' || a.name === 'latest' || a.name === DEFAULT_BRANCH);
@@ -349,6 +436,9 @@
       getBranchId: getBranchId,
       getBranchCacheName: getBranchCacheName,
       sortSelectableBranches: sortSelectableBranches,
+      resolveShellAsset: resolveShellAsset,
+      extractMajorVersionFromCommitMessage: extractMajorVersionFromCommitMessage,
+      mergeSelectableBranches: mergeSelectableBranches,
       bytesToBase64: bytesToBase64,
       buildCacheExportFilename: buildCacheExportFilename,
       buildSiteExportFilename: buildSiteExportFilename,
@@ -512,28 +602,47 @@
       var pairs = [
         [REAL_JS_PATH, VIRTUAL_JS_PATH],
         [REAL_CSS_PATH, VIRTUAL_CSS_PATH],
+        [REAL_DB_RESTORE_PATH, VIRTUAL_DB_RESTORE_PATH],
       ];
-      return Promise.all(
-        pairs.map(function (pair) {
-          var realUrl = new URL(pair[0], self.location.origin).href;
-          var virtualUrl = new URL(pair[1], self.location.origin).href;
-          return fetch(realUrl, { cache: 'no-cache' })
-            .then(function (res) {
-              if (!res.ok) return null;
-              return res.arrayBuffer().then(function (buf) {
-                var contentType = getMimeType(pair[0]);
-                var wrapped = new Response(buf, {
-                  status: 200,
-                  headers: { 'Content-Type': contentType },
-                });
-                return cache.put(virtualUrl, wrapped);
+      var tasks = pairs.map(function (pair) {
+        var realUrl = new URL(pair[0], self.location.origin).href;
+        var virtualUrl = new URL(pair[1], self.location.origin).href;
+        return fetch(realUrl, { cache: 'no-cache' })
+          .then(function (res) {
+            if (!res.ok) return null;
+            return res.arrayBuffer().then(function (buf) {
+              var contentType = getMimeType(pair[0]);
+              var wrapped = new Response(buf, {
+                status: 200,
+                headers: { 'Content-Type': contentType },
               });
-            })
-            .catch(function () {
-              return null;
+              return cache.put(virtualUrl, wrapped);
             });
-        })
+          })
+          .catch(function () {
+            return null;
+          });
+      });
+
+      var manifestUrl = new URL(MANIFEST_PATH, self.location.origin).href;
+      tasks.push(
+        fetch(manifestUrl, { cache: 'no-store' })
+          .then(function (res) {
+            if (!res.ok) return null;
+            return res.arrayBuffer().then(function (buf) {
+              var wrapped = new Response(buf, {
+                status: 200,
+                headers: { 'Content-Type': getMimeType(MANIFEST_PATH) },
+              });
+              return cache.put(manifestUrl, wrapped);
+            });
+          })
+          .catch(function () {
+            return null;
+          })
       );
+
+      return Promise.all(tasks);
     });
   }
 
@@ -598,10 +707,30 @@
 
   function fetchLocalManifest() {
     var url = new URL(MANIFEST_PATH, self.location.origin).href;
-    return fetch(url, { cache: 'no-store' }).then(function (res) {
-      if (!res.ok) throw new Error('Manifest fetch failed: ' + res.status);
-      return res.json();
-    });
+    return fetch(url, { cache: 'no-store' })
+      .then(function (res) {
+        if (!res.ok) throw new Error('Manifest fetch failed: ' + res.status);
+        return res.text().then(function (text) {
+          var parsed = JSON.parse(text);
+          caches.open(SHELL_CACHE_NAME)
+            .then(function (cache) {
+              return cache.put(url, new Response(text, {
+                status: 200,
+                headers: { 'Content-Type': getMimeType(MANIFEST_PATH) },
+              }));
+            })
+            .catch(function () {});
+          return parsed;
+        });
+      })
+      .catch(function (err) {
+        return caches.open(SHELL_CACHE_NAME).then(function (cache) {
+          return cache.match(url).then(function (cached) {
+            if (!cached) throw err;
+            return cached.json();
+          });
+        });
+      });
   }
 
   function formatCommitSummary(item) {
@@ -826,7 +955,7 @@
           var prevCacheName = prevRecord && prevRecord.cacheName && prevRecord.cacheName !== stagingCacheName
             ? prevRecord.cacheName
             : null;
-          var shouldActivate = activate || !state.activeVersionId;
+          var shouldActivate = activate || (!state.activeVersionId && source === 'live');
           var record = {
             id: versionId,
             cacheName: stagingCacheName,
@@ -981,93 +1110,93 @@
 
   function listBranches() {
     return getStoredState().then(function (state) {
-      return githubFetchJson('/branches?per_page=100', state).then(function (ghRes) {
-        if (ghRes.ok && Array.isArray(ghRes.data)) {
-          var seenById = Object.create(null);
-          var branches = [];
-          for (var bi = 0; bi < ghRes.data.length; bi++) {
-            var b = ghRes.data[bi];
+      return Promise.all([
+        githubFetchJson('/branches?per_page=100', state).catch(function () { return { ok: false }; }),
+        githubFetchJson('/tags?per_page=100', state).catch(function () { return { ok: false }; }),
+        fetchLocalManifest().catch(function () { return null; }),
+      ]).then(function (results) {
+        var branchRes = results[0] || { ok: false };
+        var tagRes = results[1] || { ok: false };
+        var manifest = results[2];
+
+        var liveBranches = [];
+        if (branchRes.ok && Array.isArray(branchRes.data)) {
+          for (var i = 0; i < branchRes.data.length; i++) {
+            var b = branchRes.data[i];
             if (!b || !isSelectableBranch(b.name)) continue;
-            var sha = b && b.commit && b.commit.sha ? b.commit.sha : '';
+            var sha = b.commit && b.commit.sha ? b.commit.sha : '';
             var isDefault = b.name === DEFAULT_BRANCH || b.name === 'latest';
-            var id = getBranchId(b.name);
-            if (!id) continue;
-            if (seenById[id]) {
-              if (b.name === DEFAULT_BRANCH) {
-                seenById[id].gitBranch = b.name;
-                seenById[id].isDefault = true;
-                if (sha) {
-                  seenById[id].commit = sha;
-                  seenById[id].shortCommit = shortSha(sha);
-                }
-              }
-              continue;
-            }
-            var branchObj = {
-              id: id,
-              name: id,
+            liveBranches.push({
+              id: getBranchId(b.name),
+              name: getBranchId(b.name),
               gitBranch: b.name,
               isDefault: isDefault,
               commit: sha,
               shortCommit: shortSha(sha),
               subject: '',
               date: '',
-            };
-            seenById[id] = branchObj;
-            branches.push(branchObj);
-          }
-          branches = sortSelectableBranches(branches);
-          // Enrich branch summaries from local manifest if available
-          return fetchLocalManifest()
-            .then(function (manifest) {
-              var map = {};
-              if (Array.isArray(manifest.branches)) {
-                for (var i = 0; i < manifest.branches.length; i++) {
-                  var mb = manifest.branches[i];
-                  var mbKey = mb.id || getBranchId(mb.name);
-                  if (mbKey) map[mbKey] = mb;
-                }
-              }
-              for (var j = 0; j < branches.length; j++) {
-                var meta = map[branches[j].id];
-                if (meta && meta.commit === branches[j].commit) {
-                  branches[j].subject = meta.subject || '';
-                  branches[j].date = meta.date || '';
-                }
-              }
-              return { branches: branches, source: ghRes.fromCache ? 'cache' : 'github' };
-            })
-            .catch(function () {
-              return { branches: branches, source: ghRes.fromCache ? 'cache' : 'github' };
             });
+          }
         }
 
-        return fetchLocalManifest().then(function (manifest) {
-          var fallbackBranches = (Array.isArray(manifest.branches) ? manifest.branches : [])
-            .filter(function (b) {
-              return b && isSelectableBranch(b.gitBranch || b.name);
-            })
-            .map(function (b) {
-              var gitBranch = b.gitBranch || b.name;
-              var isDefault = Boolean(b.isDefault || gitBranch === DEFAULT_BRANCH || b.name === 'latest');
-              var id = getBranchId(gitBranch || b.name);
-              return {
-                id: id,
-                name: id,
-                gitBranch: gitBranch,
-                isDefault: isDefault,
-                commit: b.commit || '',
-                shortCommit: b.shortCommit || shortSha(b.commit),
-                subject: b.subject || '',
-                date: b.date || '',
-              };
+        var liveTags = [];
+        if (tagRes.ok && Array.isArray(tagRes.data)) {
+          for (var t = 0; t < tagRes.data.length; t++) {
+            var tag = tagRes.data[t];
+            if (!tag || !isMajorVersionBranch(tag.name)) continue;
+            var tsha = tag.commit && tag.commit.sha ? tag.commit.sha : '';
+            liveTags.push({
+              id: tag.name,
+              name: tag.name,
+              gitBranch: tag.name,
+              isDefault: false,
+              commit: tsha,
+              shortCommit: shortSha(tsha),
+              subject: '',
+              date: '',
             });
-          return {
-            branches: sortSelectableBranches(fallbackBranches),
-            source: 'manifest',
-            rateLimited: Boolean(ghRes.rateLimited),
-          };
+          }
+        }
+
+        var manifestMajor = manifest && Array.isArray(manifest.majorVersions) ? manifest.majorVersions : [];
+        var manifestBranches = manifest && Array.isArray(manifest.branches) ? manifest.branches : [];
+        var cachedVersions = Array.isArray(state.versions)
+          ? state.versions.map(function (v) {
+              return {
+                id: v.id,
+                name: v.id,
+                gitBranch: v.gitBranch || v.branch || v.id,
+                isDefault: v.id === 'latest',
+                commit: v.commit || '',
+                shortCommit: v.shortCommit || shortSha(v.commit),
+                subject: v.label || '',
+                date: '',
+              };
+            })
+          : [];
+
+        var merged = mergeSelectableBranches([
+          liveBranches,
+          liveTags,
+          manifestBranches,
+          manifestMajor,
+          cachedVersions,
+        ]);
+        var majorVersions = merged.filter(function (item) {
+          return isMajorVersionBranch(item.id || item.name);
         });
+
+        var source = 'manifest';
+        if (branchRes.ok || tagRes.ok) {
+          source = (branchRes.fromCache && (!tagRes.ok || tagRes.fromCache)) ? 'cache' : 'github';
+        }
+
+        return {
+          branches: merged,
+          majorVersions: majorVersions,
+          source: source,
+          rateLimited: Boolean(branchRes.rateLimited || tagRes.rateLimited),
+        };
       });
     });
   }
@@ -1149,7 +1278,14 @@
       // Reuse if already cached at the same commit
       for (var i = 0; i < state.versions.length; i++) {
         if (state.versions[i].id === versionId && state.versions[i].commit === commit) {
-          return activateVersion(versionId);
+          if (activate) {
+            return activateVersion(versionId);
+          }
+          return Promise.resolve({
+            version: state.versions[i],
+            activated: false,
+            state: buildPublicState(state),
+          });
         }
       }
 
@@ -1487,12 +1623,9 @@
 
     if (!isSameOriginUrl(url)) return;
 
-    if (url.pathname === VIRTUAL_JS_PATH) {
-      event.respondWith(serveShellAsset(VIRTUAL_JS_PATH, REAL_JS_PATH));
-      return;
-    }
-    if (url.pathname === VIRTUAL_CSS_PATH) {
-      event.respondWith(serveShellAsset(VIRTUAL_CSS_PATH, REAL_CSS_PATH));
+    var shellAsset = resolveShellAsset(url.pathname);
+    if (shellAsset) {
+      event.respondWith(serveShellAsset(shellAsset.virtualPath, shellAsset.realPath));
       return;
     }
 
@@ -1544,6 +1677,7 @@
         });
         break;
       case 'LIST_BRANCHES':
+      case 'LIST_MAJOR_VERSIONS':
         promise = listBranches();
         break;
       case 'LIST_COMMITS':

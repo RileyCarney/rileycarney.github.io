@@ -836,20 +836,9 @@
       <div id="taskbar-shell-menu" class="menu-dropdown taskbar-shell-menu" role="menu" hidden>
         <div id="taskbar-auth-status" class="menu-empty mono">Guest</div>
         <hr class="menu-sep" />
-        <div id="left-apps-launcher" class="menu-submenu-wrap left-apps-launcher">
-          <button
-            type="button"
-            id="left-apps-toggle"
-            class="menu-action menu-submenu-trigger left-apps-toggle"
-            role="menuitem"
-            aria-haspopup="true"
-            aria-expanded="false"
-            aria-controls="left-apps-groups"
-          >
-            <span>Apps</span>
-            <span class="menu-arrow" aria-hidden="true">&#9656;</span>
-          </button>
-          <div id="left-apps-groups" class="menu-dropdown menu-submenu left-apps-groups" role="menu" aria-label="Application groupings" hidden></div>
+        <div id="left-apps-launcher" class="taskbar-settings-group" role="group" aria-label="Apps">
+          <div class="taskbar-settings-heading">Apps</div>
+          <div id="left-apps-groups" class="taskbar-settings-grid left-apps-grid" role="group" aria-label="Application categories"></div>
         </div>
         <hr class="menu-sep" />
         <div class="taskbar-settings-group" role="group" aria-label="Settings">
@@ -1089,6 +1078,34 @@
             This page lists apps under <code>./apps/</code> without requiring manual edits.<br />
             It also provides entry HTML discovery through reading the application data loaded on the page.
           </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- App Category Popup Window -->
+  <div id="app-category-panel" class="about-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="app-category-dialog-title" hidden>
+    <div id="app-category-win-frame" class="retro-win-frame app-category-modal-frame">
+      <div class="retro-win">
+        <header id="app-category-titlebar" class="retro-titlebar" title="Drag to move window (double-click to reset)">
+          <div class="retro-titlebar-left">
+            <img class="titlebar-glyph" src="../assets/apps-icon.png" alt="" width="12" height="12" aria-hidden="true" />
+            <h2 id="app-category-dialog-title" class="retro-titlebar-title">
+              Apps
+            </h2>
+          </div>
+          <div class="retro-win-controls" role="group" aria-label="Dialog controls">
+            <button
+              id="close-app-category-btn"
+              class="win-ctrl-btn"
+              type="button"
+              title="Close window"
+              aria-label="Close Apps window"
+            >X</button>
+          </div>
+        </header>
+        <div class="retro-body app-category-modal-body">
+          <div id="app-category-grid" class="app-category-grid" role="list" aria-label="Applications"></div>
         </div>
       </div>
     </div>

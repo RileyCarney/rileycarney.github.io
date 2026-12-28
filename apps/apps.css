@@ -6565,108 +6565,79 @@ html[data-app-style] .retro-tag.am-badge-external {
 }
 
 /* --------------------------------------------------------------------------
-   Taskbar Shell Menu — Dynamic Grouped Apps Submenu
+   Taskbar Shell Menu — Dynamic Grouped Apps Grid & Category Popup
    -------------------------------------------------------------------------- */
 
-.left-apps-groups {
-  top: auto;
-  bottom: -2px;
-  left: calc(100% + 2px);
-  min-width: 190px;
-  overflow: visible;
-  z-index: 881;
+.app-category-modal-frame {
+  width: min(460px, 92vw);
 }
 
-.left-apps-groups::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: -6px;
-  width: 6px;
-}
-
-.left-apps-group-wrap::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  right: -6px;
-  width: 6px;
-}
-
-.left-apps-group-btn {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  white-space: nowrap;
-}
-
-.left-apps-group-name {
-  font-weight: 600;
-}
-
-.left-apps-group-meta {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  flex-shrink: 0;
-}
-
-.left-apps-group-count {
-  font-size: 11px;
-  color: var(--d-muted);
-}
-
-.left-apps-group-btn:hover .left-apps-group-count,
-.left-apps-group-btn:focus-visible .left-apps-group-count,
-.left-apps-group-btn[aria-expanded="true"] .left-apps-group-count {
-  color: #ffffff;
-}
-
-.left-apps-items {
-  top: auto;
-  bottom: -2px;
-  left: calc(100% + 2px);
-  min-width: 220px;
-  max-height: min(65vh, 420px);
+.app-category-modal-body {
+  padding: 12px;
+  max-height: min(68vh, 480px);
   overflow-y: auto;
-  z-index: 882;
 }
 
-.left-apps-items.is-flip-down {
-  top: -2px;
-  bottom: auto;
-}
-
-.left-apps-item-btn {
-  display: flex;
-  align-items: center;
+.app-category-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
   gap: 8px;
-  white-space: nowrap;
 }
 
-.left-apps-item-icon {
+.app-category-icon-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  padding: 10px 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--d-text);
+  font: inherit;
+  font-size: 11px;
+  line-height: 1.2;
+  text-align: center;
+  cursor: pointer;
+  border-radius: var(--d-ctrl-radius, 0px);
+}
+
+.app-category-icon-btn:hover,
+.app-category-icon-btn:focus-visible {
+  background: var(--d-accent);
+  color: #ffffff;
+  border-color: var(--d-border);
+  outline: none;
+}
+
+.app-category-icon-art {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 16px;
-  height: 16px;
+  width: 32px;
+  height: 32px;
   flex-shrink: 0;
 }
 
-.left-apps-item-img {
+.app-category-icon-img {
   display: block;
-  width: 16px;
-  height: 16px;
+  width: 32px;
+  height: 32px;
   object-fit: contain;
   image-rendering: pixelated;
 }
 
-.left-apps-item-title {
+.app-category-icon-label {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   overflow: hidden;
-  text-overflow: ellipsis;
+  word-break: break-word;
+}
+
+html[data-app-style="classic-dark"] .app-category-icon-btn:hover,
+html[data-app-style="classic-dark"] .app-category-icon-btn:focus-visible {
+  color: #111111;
 }
 
 /* App window iframe loading overlay (mirrors Travel Planner #app-loader) */

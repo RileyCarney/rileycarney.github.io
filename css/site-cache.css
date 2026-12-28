@@ -238,6 +238,50 @@
   gap: 4px;
 }
 
+.sc-status-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sc-section-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--d-muted, var(--fg-muted, #555555));
+  padding-top: 4px;
+}
+
+.sc-major-picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.sc-select {
+  flex: 1 1 180px;
+  min-width: 0;
+  padding: 4px 8px;
+  border: 1px solid var(--d-border, var(--border-strong, #808080));
+  border-radius: var(--d-radius, 0px);
+  background: var(--d-surface, var(--bg-elevated, #ffffff));
+  color: var(--d-text, var(--fg, #000000));
+  font: inherit;
+  font-size: 11px;
+  line-height: 1.3;
+  cursor: pointer;
+}
+
+.sc-select:hover,
+.sc-select:focus-visible {
+  border-color: var(--d-accent, var(--fg, #0000ee));
+  outline: none;
+}
+
 .sc-settings-toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -617,6 +661,49 @@ body:has(.landing-nav) .sc-btn:focus-visible:not(:disabled) {
 body:has(.landing-nav) .sc-pill-dot {
   border-radius: 50%;
   background: var(--fg, #ffffff);
+}
+
+body:has(.landing-nav) .sc-select {
+  border-color: var(--border-strong, rgba(255, 255, 255, 0.38));
+  background: rgba(5, 6, 8, 0.86);
+  color: var(--fg, #ffffff);
+}
+
+body:has(.landing-nav) .sc-modal {
+  border-color: var(--border-strong, rgba(255, 255, 255, 0.38));
+  background: rgba(5, 6, 8, 0.94);
+  color: var(--fg, #ffffff);
+}
+
+body:has(.landing-nav) .sc-modal-header {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--fg, #ffffff);
+  border-bottom-color: var(--border-strong, rgba(255, 255, 255, 0.24));
+}
+
+body:has(.landing-nav) .sc-modal-body {
+  background: rgba(5, 6, 8, 0.94);
+  color: var(--fg, #ffffff);
+}
+
+body:has(.landing-nav) .sc-row {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: var(--border-strong, rgba(255, 255, 255, 0.24));
+}
+
+body:has(.landing-nav) .sc-row.is-current {
+  background: rgba(255, 255, 255, 0.09);
+  border-color: rgba(255, 255, 255, 0.65);
+}
+
+body:has(.landing-nav) .sc-row-title {
+  color: var(--fg, #ffffff);
+}
+
+body:has(.landing-nav) .sc-row-meta,
+body:has(.landing-nav) .sc-storage-line,
+body:has(.landing-nav) .sc-section-label {
+  color: var(--fg-muted, rgba(255, 255, 255, 0.65));
 }
 
 @media (max-width: 560px) {

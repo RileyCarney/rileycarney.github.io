@@ -15626,16 +15626,6 @@
     if (dom.leftAppsToggle) {
       dom.leftAppsToggle.setAttribute('aria-expanded', 'false');
     }
-    if (dom.leftAppsGroups) {
-      dom.leftAppsGroups.hidden = true;
-      dom.leftAppsGroups.querySelectorAll('.left-apps-group-btn').forEach(function (btn) {
-        btn.setAttribute('aria-expanded', 'false');
-      });
-      dom.leftAppsGroups.querySelectorAll('.left-apps-items').forEach(function (menu) {
-        menu.hidden = true;
-        menu.classList.remove('is-flip-down');
-      });
-    }
   }
 
   function setAboutOpen(isOpen) {
@@ -17194,7 +17184,7 @@
       closeAllMenus();
       dom.taskbarShellMenu.hidden = false;
       dom.taskbarShellBtn.setAttribute('aria-expanded', 'true');
-      const focusTarget = dom.leftAppsToggle || dom.taskbarShellBtn;
+      const focusTarget = (dom.leftAppsGroups && dom.leftAppsGroups.querySelector('.left-apps-group-btn')) || dom.taskbarShellBtn;
       if (focusTarget && typeof focusTarget.focus === 'function') {
         focusTarget.focus();
       }
@@ -17958,54 +17948,174 @@
     return groups;
   }
 
-  function closeLeftAppsSubmenus(exceptWrap) {
-    if (!dom.leftAppsGroups) return;
-    dom.leftAppsGroups.querySelectorAll('.left-apps-group-wrap').forEach(function (wrap) {
-      if (wrap === exceptWrap) return;
-      const btn = wrap.querySelector('.left-apps-group-btn');
-      const menu = wrap.querySelector('.left-apps-items');
-      if (btn) btn.setAttribute('aria-expanded', 'false');
-      if (menu) {
-        menu.hidden = true;
-        menu.classList.remove('is-flip-down');
+  const APP_CATEGORY_SHORT_LABELS = {
+    games: 'Games',
+    'design-media': 'Media',
+    learning: 'Learn',
+    productivity: 'Work',
+    'dev-security': 'Dev',
+    system: 'System',
+    installed: 'Installed',
+    utilities: 'Tools'
+  };
+
+  function createAppCategoryIconSvg(groupKey) {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 16 16');
+    svg.setAttribute('width', '22');
+    svg.setAttribute('height', '22');
+    svg.setAttribute('shape-rendering', 'crispEdges');
+    svg.setAttribute('aria-hidden', 'true');
+
+    function rect(x, y, w, h, fill) {
+      const r = document.createElementNS(ns, 'rect');
+      r.setAttribute('x', String(x));
+      r.setAttribute('y', String(y));
+      r.setAttribute('width', String(w));
+      r.setAttribute('height', String(h));
+      r.setAttribute('fill', fill);
+      svg.appendChild(r);
+    }
+
+    if (groupKey === 'games') {
+      rect(2, 5, 12, 6, 'var(--d-text)');
+      rect(3, 4, 10, 8, 'var(--d-surface2)');
+      rect(4, 6, 1, 3, 'var(--d-text)');
+      rect(3, 7, 3, 1, 'var(--d-text)');
+      rect(10, 6, 2, 2, '#e05252');
+      rect(12, 7, 1, 2, '#3b82f6');
+      rect(6, 10, 4, 1, 'var(--d-text)');
+    } else if (groupKey === 'design-media') {
+      rect(2, 3, 12, 10, 'var(--d-text)');
+      rect(3, 4, 10, 8, '#3b82f6');
+      rect(3, 8, 10, 4, '#22c55e');
+      rect(5, 5, 2, 2, '#f2cf66');
+      rect(6, 7, 3, 3, '#166534');
+      rect(9, 6, 3, 4, '#15803d');
+    } else if (groupKey === 'learning') {
+      rect(1, 3, 14, 10, 'var(--d-text)');
+      rect(2, 4, 5, 8, '#f9fafb');
+      rect(9, 4, 5, 8, '#f9fafb');
+      rect(7, 4, 2, 8, 'var(--d-accent)');
+      rect(3, 6, 3, 1, 'var(--d-accent2)');
+      rect(3, 8, 3, 1, '#9ca3af');
+      rect(10, 6, 3, 1, 'var(--d-accent2)');
+      rect(10, 8, 3, 1, '#9ca3af');
+    } else if (groupKey === 'productivity') {
+      rect(3, 2, 10, 12, 'var(--d-text)');
+      rect(4, 3, 8, 10, '#f9fafb');
+      rect(6, 1, 4, 2, '#d9a066');
+      rect(5, 5, 2, 2, '#22c55e');
+      rect(8, 5, 3, 1, '#6b7280');
+      rect(5, 8, 2, 2, '#22c55e');
+      rect(8, 8, 3, 1, '#6b7280');
+      rect(5, 11, 6, 1, '#9ca3af');
+    } else if (groupKey === 'dev-security') {
+      rect(2, 3, 12, 10, 'var(--d-text)');
+      rect(3, 4, 10, 8, '#1e293b');
+      rect(4, 6, 1, 1, '#22c55e');
+      rect(5, 7, 1, 1, '#22c55e');
+      rect(4, 8, 1, 1, '#22c55e');
+      rect(7, 8, 4, 1, '#38bdf8');
+    } else if (groupKey === 'system') {
+      rect(6, 1, 4, 2, 'var(--d-text)');
+      rect(6, 13, 4, 2, 'var(--d-text)');
+      rect(1, 6, 2, 4, 'var(--d-text)');
+      rect(13, 6, 2, 4, 'var(--d-text)');
+      rect(3, 3, 10, 10, 'var(--d-text)');
+      rect(4, 4, 8, 8, 'var(--d-surface2)');
+      rect(6, 6, 4, 4, 'var(--d-accent)');
+    } else if (groupKey === 'installed') {
+      rect(3, 4, 10, 9, 'var(--d-text)');
+      rect(4, 5, 8, 7, '#d9a066');
+      rect(2, 4, 12, 2, '#f0c99a');
+      rect(7, 4, 2, 8, '#8b5a2b');
+    } else {
+      rect(2, 5, 12, 8, 'var(--d-text)');
+      rect(3, 6, 10, 6, '#e05252');
+      rect(6, 3, 4, 2, 'var(--d-text)');
+      rect(7, 8, 2, 2, '#f2cf66');
+    }
+    return svg;
+  }
+
+  function closeAppCategoryModal() {
+    const panel = document.getElementById('app-category-panel');
+    if (panel) panel.hidden = true;
+  }
+
+  function openAppCategoryModal(group) {
+    const panel = document.getElementById('app-category-panel');
+    const winFrame = document.getElementById('app-category-win-frame');
+    const titleEl = document.getElementById('app-category-dialog-title');
+    const gridEl = document.getElementById('app-category-grid');
+    const closeBtn = document.getElementById('close-app-category-btn');
+    if (!panel || !gridEl || !group) return;
+
+    if (titleEl) titleEl.textContent = group.name;
+    gridEl.setAttribute('aria-label', group.name + ' applications');
+    gridEl.textContent = '';
+
+    group.apps.forEach(function (app) {
+      const itemBtn = document.createElement('button');
+      itemBtn.type = 'button';
+      itemBtn.className = 'app-category-icon-btn left-apps-item-btn';
+      itemBtn.setAttribute('role', 'listitem');
+      itemBtn.setAttribute('data-app-slug', app.slug);
+      itemBtn.title = app.title;
+
+      const iconWrap = document.createElement('span');
+      iconWrap.className = 'app-category-icon-art';
+      iconWrap.setAttribute('aria-hidden', 'true');
+      if (app.isSystemApp && app.iconId) {
+        const srcIcon = document.getElementById(app.iconId);
+        const svg = srcIcon ? srcIcon.querySelector('svg') : null;
+        if (svg) {
+          const clone = svg.cloneNode(true);
+          clone.setAttribute('width', '32');
+          clone.setAttribute('height', '32');
+          iconWrap.appendChild(clone);
+        }
+      } else {
+        iconWrap.appendChild(createAppIconVisual(app, 32, 'app-category-icon-img'));
       }
+
+      const labelEl = document.createElement('span');
+      labelEl.className = 'app-category-icon-label';
+      labelEl.textContent = app.title;
+
+      itemBtn.appendChild(iconWrap);
+      itemBtn.appendChild(labelEl);
+      itemBtn.addEventListener('click', function () {
+        const slug = app.slug;
+        closeAppCategoryModal();
+        if (slug && !openSystemAppFromMenu(slug)) {
+          openAppWindow(slug, { pushUpFrom: dom.taskbarShellBtn, use10PctPadding: true });
+        }
+      });
+      gridEl.appendChild(itemBtn);
     });
+
+    if (winFrame) {
+      winFrame.classList.remove('is-floating');
+      winFrame.style.left = '';
+      winFrame.style.top = '';
+      winFrame.style.width = '';
+    }
+    panel.hidden = false;
+    if (closeBtn) closeBtn.focus();
   }
 
-  function closeLeftAppsMenu() {
-    if (dom.leftAppsToggle) {
-      dom.leftAppsToggle.setAttribute('aria-expanded', 'false');
-    }
-    if (dom.leftAppsGroups) {
-      dom.leftAppsGroups.hidden = true;
-      closeLeftAppsSubmenus(null);
-    }
-  }
+  function closeLeftAppsSubmenus(_exceptWrap) {}
 
-  function openLeftAppsGroup(wrap, focusFirstItem) {
-    if (!wrap) return;
-    const btn = wrap.querySelector('.left-apps-group-btn');
-    const menu = wrap.querySelector('.left-apps-items');
-    if (!btn || !menu) return;
-    closeLeftAppsSubmenus(wrap);
-    btn.setAttribute('aria-expanded', 'true');
-    menu.hidden = false;
-    menu.classList.remove('is-flip-down');
-    const rect = menu.getBoundingClientRect();
-    if (rect.top < 8) {
-      menu.classList.add('is-flip-down');
-    }
-    if (focusFirstItem) {
-      const firstItem = menu.querySelector('.left-apps-item-btn');
-      if (firstItem) firstItem.focus();
-    }
-  }
+  function closeLeftAppsMenu() {}
+
+  function openLeftAppsGroup(_wrap, _focusFirstItem) {}
 
   function renderLeftAppsLauncher() {
     if (!dom.leftAppsGroups) return;
     const groups = getAppGroupings();
-    const activeBtn = dom.leftAppsGroups.querySelector('.left-apps-group-btn[aria-expanded="true"]');
-    const activeGroupKey = activeBtn ? activeBtn.getAttribute('data-group-key') : null;
     const sig = groups.map(function (g) {
       return g.key + ':' + g.name + '[' + g.apps.map(function (a) {
         const iconTag = (window.AppLoader && window.AppLoader.getInstalledIconUrl(a.slug)) ? 'i' : '';
@@ -18025,261 +18135,100 @@
       return;
     }
 
-    groups.forEach(function (group, idx) {
-      const wrap = document.createElement('div');
-      wrap.className = 'menu-submenu-wrap left-apps-group-wrap';
-
-      const submenuId = 'left-apps-group-menu-' + idx;
+    groups.forEach(function (group) {
       const groupBtn = document.createElement('button');
       groupBtn.type = 'button';
-      groupBtn.className = 'menu-action menu-submenu-trigger left-apps-group-btn';
+      groupBtn.className = 'taskbar-settings-icon-btn left-apps-group-btn';
       groupBtn.setAttribute('role', 'menuitem');
-      groupBtn.setAttribute('aria-haspopup', 'true');
-      groupBtn.setAttribute('aria-expanded', 'false');
-      groupBtn.setAttribute('aria-controls', submenuId);
       groupBtn.setAttribute('data-group-key', group.key);
+      groupBtn.title = group.name + ' (' + group.apps.length + ')';
+      groupBtn.setAttribute('aria-label', group.name + ' (' + group.apps.length + ' apps)');
 
-      const nameEl = document.createElement('span');
-      nameEl.className = 'left-apps-group-name';
-      nameEl.textContent = group.name;
+      groupBtn.appendChild(createAppCategoryIconSvg(group.key));
 
-      const metaEl = document.createElement('span');
-      metaEl.className = 'left-apps-group-meta';
-      const countEl = document.createElement('span');
-      countEl.className = 'left-apps-group-count mono';
-      countEl.textContent = String(group.apps.length);
-      const arrowEl = document.createElement('span');
-      arrowEl.className = 'menu-arrow';
-      arrowEl.setAttribute('aria-hidden', 'true');
-      arrowEl.textContent = '\u25B8';
-      metaEl.appendChild(countEl);
-      metaEl.appendChild(arrowEl);
+      const labelEl = document.createElement('span');
+      labelEl.className = 'taskbar-settings-icon-label';
+      labelEl.textContent = APP_CATEGORY_SHORT_LABELS[group.key] || group.name;
+      groupBtn.appendChild(labelEl);
 
-      groupBtn.appendChild(nameEl);
-      groupBtn.appendChild(metaEl);
-
-      const submenu = document.createElement('div');
-      submenu.id = submenuId;
-      submenu.className = 'menu-dropdown menu-submenu left-apps-items';
-      submenu.setAttribute('role', 'menu');
-      submenu.setAttribute('aria-label', group.name + ' apps');
-      submenu.hidden = true;
-
-      group.apps.forEach(function (app) {
-        const itemBtn = document.createElement('button');
-        itemBtn.type = 'button';
-        itemBtn.className = 'menu-action left-apps-item-btn';
-        itemBtn.setAttribute('role', 'menuitem');
-        itemBtn.setAttribute('data-app-slug', app.slug);
-
-        const iconWrap = document.createElement('span');
-        iconWrap.className = 'left-apps-item-icon';
-        iconWrap.setAttribute('aria-hidden', 'true');
-        if (app.isSystemApp && app.iconId) {
-          const srcIcon = document.getElementById(app.iconId);
-          const svg = srcIcon ? srcIcon.querySelector('svg') : null;
-          if (svg) {
-            const clone = svg.cloneNode(true);
-            clone.setAttribute('width', '16');
-            clone.setAttribute('height', '16');
-            iconWrap.appendChild(clone);
-          }
-        } else {
-          iconWrap.appendChild(createAppIconVisual(app, 16, 'left-apps-item-img'));
-        }
-
-        const titleEl = document.createElement('span');
-        titleEl.className = 'left-apps-item-title';
-        titleEl.textContent = app.title;
-
-        itemBtn.appendChild(iconWrap);
-        itemBtn.appendChild(titleEl);
-        submenu.appendChild(itemBtn);
-      });
-
-      wrap.appendChild(groupBtn);
-      wrap.appendChild(submenu);
-      dom.leftAppsGroups.appendChild(wrap);
-
-      if (activeGroupKey && group.key === activeGroupKey && !dom.leftAppsGroups.hidden) {
-        openLeftAppsGroup(wrap, false);
-      }
+      dom.leftAppsGroups.appendChild(groupBtn);
     });
   }
 
   function wireLeftAppsLauncher() {
-    if (!dom.leftAppsLauncher || !dom.leftAppsToggle || !dom.leftAppsGroups) return;
-
-    function openGroupsMenu(focusFirstGroup) {
-      renderLeftAppsLauncher();
-      dom.leftAppsGroups.hidden = false;
-      dom.leftAppsToggle.setAttribute('aria-expanded', 'true');
-      if (focusFirstGroup) {
-        const firstGroup = dom.leftAppsGroups.querySelector('.left-apps-group-btn');
-        if (firstGroup) firstGroup.focus();
-      }
-    }
-
-    const HOVER_BUFFER_PX = 20;
-
-    function isPointInRectWithBuffer(x, y, rect, buffer) {
-      return (
-        x >= rect.left - buffer &&
-        x <= rect.right + buffer &&
-        y >= rect.top - buffer &&
-        y <= rect.bottom + buffer
-      );
-    }
-
-    function isPointerInAppsMenuBuffer(x, y, target) {
-      if (dom.taskbarShellMenu && dom.taskbarShellMenu.contains(target)) {
-        if (!dom.leftAppsLauncher.contains(target)) {
-          return false;
-        }
-      }
-      const rects = [dom.leftAppsToggle.getBoundingClientRect()];
-      if (!dom.leftAppsGroups.hidden) {
-        rects.push(dom.leftAppsGroups.getBoundingClientRect());
-        dom.leftAppsGroups.querySelectorAll('.left-apps-items:not([hidden])').forEach(function (menu) {
-          rects.push(menu.getBoundingClientRect());
-        });
-      }
-      return rects.some(function (rect) {
-        return isPointInRectWithBuffer(x, y, rect, HOVER_BUFFER_PX);
-      });
-    }
-
-    dom.leftAppsToggle.addEventListener('click', function (e) {
-      e.stopPropagation();
-      const isOpen = !dom.leftAppsGroups.hidden;
-      if (isOpen) {
-        closeLeftAppsMenu();
-      } else {
-        openGroupsMenu(false);
-      }
-    });
-
-    dom.leftAppsLauncher.addEventListener('mouseenter', function () {
-      openGroupsMenu(false);
-    });
-
-    document.addEventListener('mousemove', function (e) {
-      if (dom.leftAppsGroups.hidden) return;
-      if (dom.contextMenu && !dom.contextMenu.hidden) return;
-      if (dom.leftAppsLauncher.contains(e.target)) return;
-      if (!isPointerInAppsMenuBuffer(e.clientX, e.clientY, e.target)) {
-        closeLeftAppsMenu();
-      }
-    });
-
-    dom.leftAppsGroups.addEventListener('mouseover', function (e) {
-      const wrap = e.target.closest('.left-apps-group-wrap');
-      if (!wrap || !dom.leftAppsGroups.contains(wrap)) return;
-      const menu = wrap.querySelector('.left-apps-items');
-      if (menu && menu.hidden) {
-        openLeftAppsGroup(wrap, false);
-      }
-    });
-
-    dom.leftAppsToggle.addEventListener('keydown', function (e) {
-      if (e.key === 'ArrowRight') {
-        e.preventDefault();
-        e.stopPropagation();
-        openGroupsMenu(true);
-      } else if (e.key === 'Escape' && !dom.leftAppsGroups.hidden) {
-        e.preventDefault();
-        e.stopPropagation();
-        closeLeftAppsMenu();
-      }
-    });
+    if (!dom.leftAppsGroups) return;
 
     dom.leftAppsGroups.addEventListener('click', function (e) {
-      const appBtn = e.target.closest('.left-apps-item-btn');
-      if (appBtn) {
-        e.stopPropagation();
-        const slug = appBtn.getAttribute('data-app-slug');
-        closeAllMenus();
-        if (slug) {
-          if (!openSystemAppFromMenu(slug)) {
-            openAppWindow(slug, { pushUpFrom: dom.taskbarShellBtn || dom.leftAppsToggle, use10PctPadding: true });
-          }
-        }
-        return;
-      }
-
       const groupBtn = e.target.closest('.left-apps-group-btn');
-      if (groupBtn) {
-        e.stopPropagation();
-        const wrap = groupBtn.closest('.left-apps-group-wrap');
-        const menu = wrap ? wrap.querySelector('.left-apps-items') : null;
-        if (!wrap || !menu) return;
-        const isGroupOpen = !menu.hidden;
-        if (isGroupOpen) {
-          closeLeftAppsSubmenus(null);
-        } else {
-          openLeftAppsGroup(wrap, false);
-        }
-      }
+      if (!groupBtn) return;
+      e.stopPropagation();
+      const key = groupBtn.getAttribute('data-group-key');
+      const groups = getAppGroupings();
+      const group = groups.find(function (g) { return g.key === key; });
+      if (!group) return;
+      closeAllMenus();
+      openAppCategoryModal(group);
     });
 
-    dom.leftAppsGroups.addEventListener('keydown', function (e) {
-      const activeEl = document.activeElement;
-      const inItems = activeEl && activeEl.classList.contains('left-apps-item-btn');
-      const inGroups = activeEl && activeEl.classList.contains('left-apps-group-btn');
-
-      if (inItems) {
-        const menu = activeEl.closest('.left-apps-items');
-        const items = menu ? Array.from(menu.querySelectorAll('.left-apps-item-btn')) : [];
-        const idx = items.indexOf(activeEl);
-        if (e.key === 'ArrowDown') {
-          e.preventDefault();
-          e.stopPropagation();
-          if (items.length) items[(idx + 1) % items.length].focus();
-        } else if (e.key === 'ArrowUp') {
-          e.preventDefault();
-          e.stopPropagation();
-          if (items.length) items[(idx - 1 + items.length) % items.length].focus();
-        } else if (e.key === 'ArrowLeft' || e.key === 'Escape') {
-          e.preventDefault();
-          e.stopPropagation();
-          const wrap = activeEl.closest('.left-apps-group-wrap');
-          closeLeftAppsSubmenus(null);
-          const groupBtn = wrap ? wrap.querySelector('.left-apps-group-btn') : null;
-          if (groupBtn) groupBtn.focus();
+    const panel = document.getElementById('app-category-panel');
+    const winFrame = document.getElementById('app-category-win-frame');
+    const titlebar = document.getElementById('app-category-titlebar');
+    const closeBtn = document.getElementById('close-app-category-btn');
+    if (closeBtn) closeBtn.addEventListener('click', closeAppCategoryModal);
+    if (panel) {
+      panel.addEventListener('click', function (e) {
+        if (e.target === panel) closeAppCategoryModal();
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && !panel.hidden) closeAppCategoryModal();
+      });
+    }
+    if (titlebar && winFrame) {
+      let dragState = null;
+      titlebar.addEventListener('pointerdown', function (e) {
+        if (e.button !== 0 && e.pointerType === 'mouse') return;
+        if (e.target.closest('.win-ctrl-btn, button, a')) return;
+        const rect = winFrame.getBoundingClientRect();
+        winFrame.classList.add('is-floating');
+        winFrame.style.left = rect.left + 'px';
+        winFrame.style.top = rect.top + 'px';
+        winFrame.style.width = rect.width + 'px';
+        document.body.classList.add('is-window-interacting');
+        titlebar.classList.add('is-dragging');
+        titlebar.setPointerCapture(e.pointerId);
+        dragState = {
+          pointerId: e.pointerId,
+          offsetX: e.clientX - rect.left,
+          offsetY: e.clientY - rect.top,
+          width: rect.width
+        };
+      });
+      titlebar.addEventListener('pointermove', function (e) {
+        if (!dragState || e.pointerId !== dragState.pointerId) return;
+        const maxX = Math.max(8, window.innerWidth - dragState.width - 8);
+        const maxY = Math.max(8, window.innerHeight - 40);
+        winFrame.style.left = Math.min(Math.max(8, e.clientX - dragState.offsetX), maxX) + 'px';
+        winFrame.style.top = Math.min(Math.max(8, e.clientY - dragState.offsetY), maxY) + 'px';
+      });
+      const endDrag = function (e) {
+        if (!dragState || e.pointerId !== dragState.pointerId) return;
+        document.body.classList.remove('is-window-interacting');
+        titlebar.classList.remove('is-dragging');
+        if (titlebar.hasPointerCapture(e.pointerId)) {
+          titlebar.releasePointerCapture(e.pointerId);
         }
-        return;
-      }
-
-      if (inGroups) {
-        const groupBtns = Array.from(dom.leftAppsGroups.querySelectorAll('.left-apps-group-btn'));
-        const idx = groupBtns.indexOf(activeEl);
-        if (e.key === 'ArrowDown') {
-          e.preventDefault();
-          e.stopPropagation();
-          if (groupBtns.length) groupBtns[(idx + 1) % groupBtns.length].focus();
-        } else if (e.key === 'ArrowUp') {
-          e.preventDefault();
-          e.stopPropagation();
-          if (groupBtns.length) groupBtns[(idx - 1 + groupBtns.length) % groupBtns.length].focus();
-        } else if (e.key === 'ArrowRight') {
-          e.preventDefault();
-          e.stopPropagation();
-          openLeftAppsGroup(activeEl.closest('.left-apps-group-wrap'), true);
-        } else if (e.key === 'ArrowLeft' || e.key === 'Escape') {
-          e.preventDefault();
-          e.stopPropagation();
-          closeLeftAppsMenu();
-          dom.leftAppsToggle.focus();
-        }
-      }
-    });
-
-    document.addEventListener('click', function (e) {
-      if (dom.leftAppsGroups.hidden) return;
-      if (!dom.leftAppsLauncher.contains(e.target)) {
-        closeLeftAppsMenu();
-      }
-    });
+        dragState = null;
+      };
+      titlebar.addEventListener('pointerup', endDrag);
+      titlebar.addEventListener('pointercancel', endDrag);
+      titlebar.addEventListener('dblclick', function (e) {
+        if (e.target.closest('.win-ctrl-btn, button, a')) return;
+        winFrame.classList.remove('is-floating');
+        winFrame.style.left = '';
+        winFrame.style.top = '';
+        winFrame.style.width = '';
+      });
+    }
   }
 
   function bootDesktopHub() {

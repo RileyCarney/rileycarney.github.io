@@ -204,6 +204,10 @@ test('apps/index.html exposes pixel-icon settings grid directly in bottom-left t
   assert.ok(html.includes('id="settings-account-section"'));
   assert.ok(!html.includes('id="taskbar-settings-toggle"'));
   assert.ok(!html.includes('id="taskbar-settings-submenu"'));
+  assert.ok(!html.includes('id="left-apps-toggle"'));
+  assert.ok(html.includes('id="left-apps-groups"'));
+  assert.ok(html.includes('id="app-category-panel"'));
+  assert.ok(html.includes('id="app-category-grid"'));
   assert.ok(html.includes('id="taskbar-settings-grid"'));
   assert.ok(html.includes('id="mobile-settings-grid"'));
 
@@ -755,4 +759,103 @@ test('site-db-restore.js injects restore scripts idempotently and has no unsafe 
   assert.ok(snapJs.startsWith('window.__CARNSI_SITE_DB_SNAPSHOT__ = '));
   assert.equal(snapJs.includes('\u2028'), false);
   assert.equal(snapJs.includes('\u2029'), false);
+});
+
+test('extractMajorVersionFromCommitMessage parses PR merge and direct major release subjects', () => {
+  assert.equal(
+    swHelpers.extractMajorVersionFromCommitMessage('Merge pull request #58 from RileyCarney/v9.0.0\n\nbody'),
+    'v9.0.0'
+  );
+  assert.equal(
+    swHelpers.extractMajorVersionFromCommitMessage('Merge pull request #6 from RileyCarney/v2.0.0'),
+    'v2.0.0'
+  );
+  assert.equal(
+    swHelpers.extractMajorVersionFromCommitMessage('v10.0.0: Major release'),
+    'v10.0.0'
+  );
+  assert.equal(
+    swHelpers.extractMajorVersionFromCommitMessage('v1.0.0'),
+    'v1.0.0'
+  );
+
+  assert.equal(
+    swHelpers.extractMajorVersionFromCommitMessage('Merge pull request #57 from RileyCarney/v8.9.0'),
+    null
+  );
+  assert.equal(swHelpers.extractMajorVersionFromCommitMessage('v9.5.5'), null);
+  assert.equal(swHelpers.extractMajorVersionFromCommitMessage('v0.0.0'), null);
+  assert.equal(swHelpers.extractMajorVersionFromCommitMessage('v0.1.0'), null);
+  assert.equal(swHelpers.extractMajorVersionFromCommitMessage('Update README.md'), null);
+  assert.equal(swHelpers.extractMajorVersionFromCommitMessage(''), null);
+});
+
+test('resolveShellAsset wraps all surrounding shell engine paths', () => {
+  const expectedJs = { virtualPath: '/__site-cache/site-cache.js', realPath: '/js/site-cache.js' };
+  const expectedCss = { virtualPath: '/__site-cache/site-cache.css', realPath: '/css/site-cache.css' };
+  const expectedDb = { virtualPath: '/__site-cache/site-db-restore.js', realPath: '/js/site-db-restore.js' };
+
+  assert.deepEqual(swHelpers.resolveShellAsset('/__site-cache/site-cache.js'), expectedJs);
+  assert.deepEqual(swHelpers.resolveShellAsset('/js/site-cache.js?v=1'), expectedJs);
+  assert.deepEqual(swHelpers.resolveShellAsset('/__site-cache/site-cache.css'), expectedCss);
+  assert.deepEqual(swHelpers.resolveShellAsset('/css/site-cache.css?v=2'), expectedCss);
+  assert.deepEqual(swHelpers.resolveShellAsset('/__site-cache/site-db-restore.js'), expectedDb);
+  assert.deepEqual(swHelpers.resolveShellAsset('/js/site-db-restore.js#x'), expectedDb);
+
+  assert.equal(swHelpers.resolveShellAsset('/index.html'), null);
+  assert.equal(swHelpers.resolveShellAsset('/apps/index.html'), null);
+  assert.equal(swHelpers.resolveShellAsset('/js/landing.js'), null);
+  assert.equal(swHelpers.resolveShellAsset('/sw.js'), null);
+  assert.equal(swHelpers.resolveShellAsset(''), null);
+});
+
+test('mergeSelectableBranches deduplicates, preserves metadata, and sorts descending', () => {
+  const merged = swHelpers.mergeSelectableBranches([
+    [
+      { id: 'latest', name: 'latest', gitBranch: 'main', isDefault: true, commit: 'live1111', shortCommit: 'live111' },
+      { id: 'v9.0.0', name: 'v9.0.0', gitBranch: 'v9.0.0', commit: 'live9999', shortCommit: 'live999', subject: '', date: '' },
+    ],
+    [
+      { id: 'v9.0.0', name: 'v9.0.0', gitBranch: 'v9.0.0', commit: 'old99999', shortCommit: 'old9999', subject: 'Merge PR #58 v9.0.0', date: '2026-12-27T00:00:00Z' },
+      { id: 'v2.0.0', name: 'v2.0.0', gitBranch: 'v2.0.0', commit: 'old22222', shortCommit: 'old2222', subject: 'Merge PR #6 v2.0.0', date: '2026-12-09T00:00:00Z' },
+      { id: 'v10.0.0', name: 'v10.0.0', gitBranch: 'v10.0.0', commit: 'old10101', shortCommit: 'old1010', subject: 'v10.0.0', date: '2026-12-28T00:00:00Z' },
+      { id: 'mascot', name: 'mascot', gitBranch: 'mascot', commit: 'ignored1' },
+      { id: 'v9.0.1', name: 'v9.0.1', gitBranch: 'v9.0.1', commit: 'ignored2' },
+    ],
+  ]);
+
+  assert.deepEqual(
+    merged.map((b) => b.id),
+    ['latest', 'v10.0.0', 'v9.0.0', 'v2.0.0']
+  );
+
+  const v9 = merged.find((b) => b.id === 'v9.0.0');
+  assert.equal(v9.commit, 'live9999', 'must prefer earlier list commit SHA');
+  assert.equal(v9.shortCommit, 'live999');
+  assert.equal(v9.subject, 'Merge PR #58 v9.0.0', 'must fill missing subject from later list');
+  assert.equal(v9.date, '2026-12-27T00:00:00Z', 'must fill missing date from later list');
+});
+
+test('site-manifest.json includes historical majorVersions', () => {
+  const manifest = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'site-manifest.json'), 'utf8'));
+  assert.ok(Array.isArray(manifest.majorVersions), 'manifest must include majorVersions array');
+
+  const majorIds = manifest.majorVersions.map((v) => v.id);
+  for (const expected of ['v9.0.0', 'v8.0.0', 'v7.0.0', 'v6.0.0', 'v4.0.0', 'v3.0.0', 'v2.0.0']) {
+    assert.ok(majorIds.includes(expected), `majorVersions missing ${expected}`);
+  }
+  for (const id of majorIds) {
+    assert.equal(swHelpers.isMajorVersionBranch(id), true, `non-major entry in majorVersions: ${id}`);
+  }
+});
+
+test('site-cache UI exposes major version selector, download-without-switch, Open, Return to Latest, and shell DB restore', () => {
+  const jsSrc = fs.readFileSync(path.join(REPO_ROOT, 'js/site-cache.js'), 'utf8');
+
+  assert.ok(jsSrc.includes("script.src = '/__site-cache/site-db-restore.js'"), 'must load DB restore helper via surrounding shell path');
+  assert.ok(jsSrc.includes("Select major git version to download"), 'must render major version select dropdown');
+  assert.ok(jsSrc.includes("downloadMajorVersion(target, false)"), 'must download major version without activating');
+  assert.ok(jsSrc.includes("el('button', btnBase, 'Open')") || jsSrc.includes("el('button', btnPrimary, 'Open')"), 'must render Open button for cached versions');
+  assert.ok(jsSrc.includes("'Return to Latest'"), 'must render Return to Latest button on historical versions');
+  assert.ok(jsSrc.includes('function returnToLatest()'), 'must define returnToLatest helper');
 });
