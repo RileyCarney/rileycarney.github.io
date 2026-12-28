@@ -694,7 +694,7 @@ const MAX_CERT_FILE_BYTES = 1024 * 1024; // 1 MB
 function readCertificateFile(file, textarea) {
   if (!file) return;
   if (file.size > MAX_CERT_FILE_BYTES) {
-    alert('Certificate file is too large (maximum 1 MB).');
+    window.RCDialog.alert('Certificate file is too large (maximum 1 MB).', { title: 'Certificate Too Large' });
     return;
   }
   const reader = new FileReader();
@@ -733,7 +733,7 @@ function setupVerifierTab() {
     const raw = textarea.value.trim();
     if (!raw) return;
     if (raw.length > MAX_CERT_FILE_BYTES) {
-      alert('Certificate JSON is too large (maximum 1 MB).');
+      window.RCDialog.alert('Certificate JSON is too large (maximum 1 MB).', { title: 'Certificate Too Large' });
       return;
     }
 
@@ -741,7 +741,7 @@ function setupVerifierTab() {
     try {
       envelope = JSON.parse(raw);
     } catch (err) {
-      alert('Invalid JSON: ' + err.message);
+      window.RCDialog.alert('Invalid JSON: ' + err.message, { title: 'Invalid JSON' });
       return;
     }
 
@@ -752,7 +752,7 @@ function setupVerifierTab() {
       });
       displayVerificationReport(data, envelope);
     } catch (err) {
-      alert('Verification error: ' + err.message);
+      window.RCDialog.alert('Verification error: ' + err.message, { title: 'Verification Error' });
     }
   });
 }
@@ -991,7 +991,7 @@ function setupTypingThoughts() {
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (err) {
-      alert('Error exporting Files zip: ' + err.message);
+      window.RCDialog.alert('Error exporting Files zip: ' + err.message, { title: 'Export Error' });
     }
   });
 }
@@ -1169,7 +1169,7 @@ function createFolder() {
     activeFolderId = created.id;
     loadFiles();
   } catch (err) {
-    alert('Could not create folder: ' + err.message);
+    window.RCDialog.alert('Could not create folder: ' + err.message, { title: 'Folder Error' });
   }
 }
 
@@ -1179,7 +1179,7 @@ function deleteFolder(folderId) {
     if (activeFolderId === folderId) activeFolderId = null;
     loadFiles();
   } catch (err) {
-    alert('Error deleting folder: ' + err.message);
+    window.RCDialog.alert('Error deleting folder: ' + err.message, { title: 'Delete Error' });
   }
 }
 
@@ -1189,7 +1189,7 @@ function moveThoughtToFolder(thoughtId, targetFolderId) {
     engine.updateThought(thoughtId, payload);
     loadFiles();
   } catch (err) {
-    alert('Error moving thought: ' + err.message);
+    window.RCDialog.alert('Error moving thought: ' + err.message, { title: 'Move Error' });
   }
 }
 
@@ -1198,7 +1198,7 @@ function deleteThought(thoughtId) {
     engine.deleteThought(thoughtId);
     loadFiles();
   } catch (err) {
-    alert('Error deleting thought: ' + err.message);
+    window.RCDialog.alert('Error deleting thought: ' + err.message, { title: 'Delete Error' });
   }
 }
 

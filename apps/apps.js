@@ -5463,7 +5463,7 @@
     const user = window.RCSession ? window.RCSession.getCurrentUser() : null;
     const res = window.RCIAM.canUserAccessApp(user ? user.username : null, slug);
     if (!res.allowed) {
-      window.alert(res.reason || 'Access denied by organization permissions.');
+      window.RCDialog.alert(res.reason || 'Access denied by organization permissions.', { title: 'Access Denied' });
       return false;
     }
     return true;
@@ -8510,7 +8510,7 @@
         delBtn.className = 'retro-btn retro-btn-sm';
         delBtn.textContent = 'Delete Drive';
         delBtn.addEventListener('click', async function () {
-          if (!window.confirm('Permanently delete encrypted drive "' + drv.name + '" and all of its files?')) return;
+          if (!await window.RCDialog.confirm('Permanently delete encrypted drive "' + drv.name + '" and all of its files?', { title: 'Delete Encrypted Drive', okText: 'Delete', danger: true })) return;
           if (window.RCEncryptedDrives) {
             await window.RCEncryptedDrives.deleteDrive(drv.id);
           }
@@ -8590,9 +8590,10 @@
       newFileBtn.className = 'retro-btn retro-btn-sm';
       newFileBtn.textContent = 'New File';
       newFileBtn.addEventListener('click', async function () {
-        const name = (window.prompt('New file name:', 'notes.txt') || '').trim();
+        const name = (await window.RCDialog.prompt('New file name:', 'notes.txt', { title: 'New File', okText: 'Create' }) || '').trim();
         if (!name) return;
-        const text = window.prompt('File contents:', '') || '';
+        const text = await window.RCDialog.prompt('File contents:', '', { title: 'File Contents', okText: 'Save', multiline: true });
+        if (text === null) return;
         const targetPath = stateFiles.driveCwd ? stateFiles.driveCwd + '/' + name : name;
         try {
           await window.RCEncryptedDrives.putFile(drv.id, targetPath, text, 'text/plain');
@@ -8612,7 +8613,7 @@
       newFolderBtn.className = 'retro-btn retro-btn-sm';
       newFolderBtn.textContent = 'New Folder';
       newFolderBtn.addEventListener('click', async function () {
-        const name = (window.prompt('New folder name:') || '').trim();
+        const name = (await window.RCDialog.prompt('New folder name:', '', { title: 'New Folder', okText: 'Create' }) || '').trim();
         if (!name) return;
         const targetPath = stateFiles.driveCwd ? stateFiles.driveCwd + '/' + name : name;
         try {
@@ -8654,7 +8655,7 @@
       delFileBtn.addEventListener('click', async function () {
         const sel = stateFiles.selected;
         if (!sel) return;
-        if (!window.confirm('Delete encrypted file "' + sel + '"?')) return;
+        if (!await window.RCDialog.confirm('Delete encrypted file "' + sel + '"?', { title: 'Delete File', okText: 'Delete', danger: true })) return;
         try {
           await window.RCEncryptedDrives.deleteFile(drv.id, sel);
           stateFiles.selected = null;
@@ -8686,7 +8687,7 @@
       delDriveBtn.className = 'retro-btn retro-btn-sm';
       delDriveBtn.textContent = 'Delete Drive';
       delDriveBtn.addEventListener('click', async function () {
-        if (!window.confirm('Permanently delete encrypted drive "' + drv.name + '" and all of its files?')) return;
+        if (!await window.RCDialog.confirm('Permanently delete encrypted drive "' + drv.name + '" and all of its files?', { title: 'Delete Encrypted Drive', okText: 'Delete', danger: true })) return;
         await window.RCEncryptedDrives.deleteDrive(drv.id);
         await refreshDrivesList();
         stateFiles.mode = 'repo';
@@ -8837,9 +8838,10 @@
         newFileBtn.className = 'retro-btn retro-btn-sm';
         newFileBtn.textContent = 'New File';
         newFileBtn.addEventListener('click', async function () {
-          const name = (window.prompt('New file name:', 'notes.txt') || '').trim();
+          const name = (await window.RCDialog.prompt('New file name:', 'notes.txt', { title: 'New File', okText: 'Create' }) || '').trim();
           if (!name) return;
-          const text = window.prompt('File contents:', '') || '';
+          const text = await window.RCDialog.prompt('File contents:', '', { title: 'File Contents', okText: 'Save', multiline: true });
+          if (text === null) return;
           const targetPath = stateFiles.cwd === '/data' ? '/data/' + name : stateFiles.cwd + '/' + name;
           try {
             await window.RCVirtualFiles.putFile(targetPath, text, undefined);
@@ -8858,7 +8860,7 @@
         newFolderBtn.className = 'retro-btn retro-btn-sm';
         newFolderBtn.textContent = 'New Folder';
         newFolderBtn.addEventListener('click', async function () {
-          const name = (window.prompt('New folder name:') || '').trim();
+          const name = (await window.RCDialog.prompt('New folder name:', '', { title: 'New Folder', okText: 'Create' }) || '').trim();
           if (!name) return;
           const targetPath = stateFiles.cwd === '/data' ? '/data/' + name : stateFiles.cwd + '/' + name;
           try {
@@ -8906,7 +8908,7 @@
             return;
           }
           const label = targets.length === 1 ? ('"' + targets[0] + '"') : (targets.length + ' selected items');
-          if (!window.confirm('Delete ' + label + ' from /data/?')) return;
+          if (!await window.RCDialog.confirm('Delete ' + label + ' from /data/?', { title: 'Delete from /data/', okText: 'Delete', danger: true })) return;
           let deleted = 0;
           let lastErr = '';
           for (let i = 0; i < targets.length; i++) {
@@ -12750,8 +12752,8 @@
       exportActivityDbJson();
     });
 
-    actResetBtn.addEventListener('click', function () {
-      if (window.confirm('Reset all recorded Activity Monitor statistics?')) {
+    actResetBtn.addEventListener('click', async function () {
+      if (await window.RCDialog.confirm('Reset all recorded Activity Monitor statistics?', { title: 'Reset Statistics', okText: 'Reset', danger: true })) {
         resetActivityDb();
         renderActivityTab();
       }
@@ -12878,8 +12880,8 @@
       exportAppStatsJson();
     });
 
-    resetBtn.addEventListener('click', function () {
-      if (window.confirm('Reset all recorded application statistics?')) {
+    resetBtn.addEventListener('click', async function () {
+      if (await window.RCDialog.confirm('Reset all recorded application statistics?', { title: 'Reset Statistics', okText: 'Reset', danger: true })) {
         resetAppStats();
         render();
       }
@@ -18432,10 +18434,11 @@
           if (!slug) return;
           const app = state.apps.find(function (a) { return a.slug === slug; });
           if (!app) return;
-          const nextTitle = window.prompt('Rename application:', app.title);
-          if (nextTitle !== null) {
-            renameApp(slug, nextTitle);
-          }
+          window.RCDialog.prompt('Rename application:', app.title, { title: 'Rename Application', okText: 'Rename' }).then(function (nextTitle) {
+            if (nextTitle !== null) {
+              renameApp(slug, nextTitle);
+            }
+          });
           return;
         }
 

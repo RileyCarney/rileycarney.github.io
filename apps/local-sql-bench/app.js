@@ -815,10 +815,10 @@
       if (ev.dataTransfer && ev.dataTransfer.files) ingestDatasets(ev.dataTransfer.files);
     });
 
-    $('btn-save-snippet').addEventListener('click', () => {
+    $('btn-save-snippet').addEventListener('click', async () => {
       const sql = $('sql-editor').value.trim();
       if (!sql) return;
-      const name = (window.prompt('Snippet name:', 'Query ' + (state.snippets.length + 1)) || '').trim();
+      const name = (await window.RCDialog.prompt('Snippet name:', 'Query ' + (state.snippets.length + 1), { title: 'Save Snippet', okText: 'Save' }) || '').trim();
       if (!name) return;
       state.snippets.unshift({ id: 'sn-' + Date.now(), name, sql });
       persistSnippets();

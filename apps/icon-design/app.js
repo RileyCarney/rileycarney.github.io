@@ -2090,8 +2090,8 @@ ${p.desc}
         if (removeStyleBtn) removeStyleBtn.disabled = true;
         syncGalleryColorSwatches();
       });
-      document.getElementById('btn-add-style').addEventListener('click', () => {
-        const rawName = window.prompt('Name for the new color style:');
+      document.getElementById('btn-add-style').addEventListener('click', async () => {
+        const rawName = await window.RCDialog.prompt('Name for the new color style:', '', { title: 'New Color Style', okText: 'Add' });
         if (rawName === null) return;
         const name = rawName.trim();
         if (!name) return;

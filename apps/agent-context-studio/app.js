@@ -1038,10 +1038,10 @@
       syncEditorFromDraft();
     });
 
-    el('btn-rename-draft').addEventListener('click', function () {
+    el('btn-rename-draft').addEventListener('click', async function () {
       var d = getActiveDraft();
       if (!d) return;
-      var next = window.prompt('Rename draft:', d.title);
+      var next = await window.RCDialog.prompt('Rename draft:', d.title, { title: 'Rename Draft', okText: 'Rename' });
       if (next && next.trim()) {
         d.title = next.trim().slice(0, 64);
         persistState();

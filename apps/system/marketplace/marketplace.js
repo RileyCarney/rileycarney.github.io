@@ -303,9 +303,10 @@
           uninstallBtn.type = 'button';
           uninstallBtn.addEventListener('click', async function () {
             if (isCustom) {
-              const confirmed = window.confirm(
+              const confirmed = await window.RCDialog.confirm(
                 'Uninstall custom app "' + (app.title || app.slug) + '" (' + app.slug + ')?\n' +
-                'This removes its stored files, closes its window, and clears its usage statistics.'
+                'This removes its stored files, closes its window, and clears its usage statistics.',
+                { title: 'Uninstall App', okText: 'Uninstall', danger: true }
               );
               if (!confirmed) return;
               uninstallBtn.disabled = true;
