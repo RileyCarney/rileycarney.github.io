@@ -970,7 +970,7 @@ test('RCSession shares active session across tabs via BroadcastChannel and syncs
   assert.equal(tabB.session.isAuthenticated(), false);
 });
 
-test('RCSession caches encrypted session in IndexedDB across pagehide and clears on logout', async () => {
+test('RCSession never persists master keys to IndexedDB session cache and clears legacy cache on restore/logout', async () => {
   const { webcrypto } = require('node:crypto');
   const raw = createMockRawStorage();
   const idb = createMockIndexedDB();
@@ -978,7 +978,7 @@ test('RCSession caches encrypted session in IndexedDB across pagehide and clears
   RCSecureStore.setRawLocalStorage(raw);
   RCSecureStore.lock();
 
-  // Tab A logs in and stores encrypted cache
+  // Tab A logs in — master keys must stay strictly in memory, NEVER persisted to IndexedDB
   const tabA = loadIsolatedSession(raw, RCSecureStore, { indexedDB: idb, crypto: webcrypto });
   await tabA.session.createAndLogin('CacheUser', 'cache-pass-1234', {
     rawStorage: raw,
@@ -990,11 +990,11 @@ test('RCSession caches encrypted session in IndexedDB across pagehide and clears
   });
   RCSecureStore.localStorage.setItem('rc_calendar_events_v1', '["cached-event"]');
 
-  // Tab A closes / reloads (non-persisted pagehide clears memory ONLY, not cache)
+  // Tab A closes / reloads (non-persisted pagehide clears memory)
   (tabA.listeners.get('pagehide') || []).forEach((fn) => fn({ persisted: false }));
   assert.equal(tabA.session.isAuthenticated(), false);
 
-  // Tab B opens with no peers and restores from encrypted IndexedDB session cache
+  // Tab B opens with no live peers — must NOT restore master keys from disk
   const tabB = loadIsolatedSession(raw, RCSecureStore, { indexedDB: idb, crypto: webcrypto });
   const restored = await tabB.session.restore({
     rawStorage: raw,
@@ -1003,24 +1003,16 @@ test('RCSession caches encrypted session in IndexedDB across pagehide and clears
     subtle: webcrypto.subtle,
     crypto: webcrypto
   });
-  assert.equal(restored, true, 'Tab B should restore session from encrypted IndexedDB cache');
-  assert.equal(tabB.session.isAuthenticated(), true);
-  assert.equal(tabB.session.getCurrentUser().username, 'CacheUser');
-  assert.equal(RCSecureStore.localStorage.getItem('rc_calendar_events_v1'), '["cached-event"]');
+  assert.equal(restored, false, 'master keys must not be persisted to or restored from IndexedDB');
+  assert.equal(tabB.session.isAuthenticated(), false);
 
-  // Logout clears the encrypted cache so a new tab cannot restore it
-  tabB.session.logout();
-  await new Promise((r) => setTimeout(r, 20));
-  const tabC = loadIsolatedSession(raw, RCSecureStore, { indexedDB: idb, crypto: webcrypto });
-  const restoredAfterLogout = await tabC.session.restore({
-    rawStorage: raw,
-    secureStore: RCSecureStore,
-    indexedDB: idb,
-    subtle: webcrypto.subtle,
-    crypto: webcrypto
-  });
-  assert.equal(restoredAfterLogout, false, 'session cache must be cleared on logout');
-  assert.equal(tabC.session.isAuthenticated(), false);
+  // Verify carnsi_session_cache_v1 has no stored wrapKey or active key payload
+  const cacheDb = idb.dbs ? idb.dbs.get('carnsi_session_cache_v1') : null;
+  if (cacheDb) {
+    const store = cacheDb.stores.get('session');
+    assert.equal(store ? store.get('active') : undefined, undefined);
+    assert.equal(store ? store.get('wrapKey') : undefined, undefined);
+  }
 });
 
 test('autolock defaults to disabled (0) and can be enabled/disabled in minutes', () => {
@@ -1076,4 +1068,90 @@ test('RCSecureStore localStorage key() and getLength() hide ciphertext namespace
   assert.ok(!guestKeys.some((k) => k && k.startsWith('u:')), 'raw namespaced key leaked to guest');
   assert.equal(RCSecureStore.localStorage.key(-1), null);
   assert.equal(RCSecureStore.localStorage.key(99), null);
+});
+
+test('RCSecureStore decrypts lazily on demand, wipes plaintext on closeAppScope, encrypts newly protected keys, and streams blobs', async () => {
+  const raw = createMockRawStorage();
+  RCSecureStore.setRawLocalStorage(raw);
+  RCSecureStore.lock();
+
+  const fastArgon = { m: RCVaultCore.MIN_ARGON2_MEMORY, t: 1, p: 1, v: 19 };
+  const created = await RCProfiles.createProfile('LazyUser', 'lazy-pass-1234', { rawStorage: raw, argon2: fastArgon });
+  const handle = makeCryptoHandle(created.profile.userId, created.ek, created.dk, created.pwBind, created.v4Context);
+
+  RCSecureStore.unlock(handle, created.profile.userId);
+  // Newly protected keys must all be encrypted at rest
+  const secrets = {
+    rc_testing_results_v1: 'TESTING_SECRET_99',
+    rc_education_progress_v1: 'EDU_PROGRESS_88',
+    'solitaire:v1': 'SOLITAIRE_STATE_77',
+    'pinball.table': 'cosmic',
+    'pinball.high.cosmic': '999999'
+  };
+  for (const [k, v] of Object.entries(secrets)) {
+    RCSecureStore.localStorage.setItem(k, v);
+  }
+  // Ensure no plaintext leaked to raw storage
+  for (const rawKey of raw.keys()) {
+    const rawVal = raw.getItem(rawKey);
+    for (const v of Object.values(secrets)) {
+      if (v.length > 6) {
+        assert.ok(!rawVal.includes(v), `plaintext ${v} leaked in ${rawKey}`);
+      }
+    }
+  }
+
+  // Re-unlock: NOTHING must be eagerly decrypted into memory
+  RCSecureStore.lock();
+  const unlockInfo = RCSecureStore.unlock(handle, created.profile.userId);
+  assert.equal(unlockInfo.loadedKeys, 0, 'unlock must not eagerly decrypt app keys');
+  assert.equal(unlockInfo.encryptedKeys, 5);
+  for (const k of Object.keys(secrets)) {
+    assert.equal(RCSecureStore.isKeyDecryptedInMemory(k), false, `${k} must stay encrypted in memory until read`);
+  }
+
+  // Logical key listing still works without decrypting values
+  const listed = [];
+  for (let i = 0; i < RCSecureStore.localStorage.getLength(); i++) {
+    listed.push(RCSecureStore.localStorage.key(i));
+  }
+  assert.ok(listed.includes('rc_testing_results_v1'));
+  assert.equal(RCSecureStore.isKeyDecryptedInMemory('rc_testing_results_v1'), false);
+
+  // Opening an app scope and reading decrypts ONLY that app's key
+  RCSecureStore.openAppScope('testing');
+  assert.equal(RCSecureStore.localStorage.getItem('rc_testing_results_v1'), 'TESTING_SECRET_99');
+  assert.equal(RCSecureStore.isKeyDecryptedInMemory('rc_testing_results_v1'), true);
+  assert.equal(RCSecureStore.isKeyDecryptedInMemory('rc_education_progress_v1'), false);
+
+  // Closing the app scope immediately wipes its plaintext from memory while preserving ciphertext
+  RCSecureStore.closeAppScope('testing');
+  assert.equal(RCSecureStore.isKeyDecryptedInMemory('rc_testing_results_v1'), false);
+  assert.equal(RCSecureStore.localStorage.getItem('rc_testing_results_v1'), 'TESTING_SECRET_99');
+
+  // Stream encryption & decryption round-trip
+  const payload = new Uint8Array(100000);
+  for (let i = 0; i < payload.length; i++) payload[i] = i & 0xff;
+  const encEnv = await RCSecureStore.encryptBlobStream('opfs:test', 'sample.bin', payload);
+  const stream = RCSecureStore.decryptBlobStream('opfs:test', 'sample.bin', encEnv);
+  const chunks = [];
+  if (typeof stream.getReader === 'function') {
+    const reader = stream.getReader();
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      chunks.push(value);
+    }
+  } else {
+    while (true) {
+      const { done, value } = await stream.next();
+      if (done) break;
+      chunks.push(value);
+    }
+  }
+  const merged = new Uint8Array(chunks.reduce((acc, c) => acc + c.byteLength, 0));
+  let off = 0;
+  for (const c of chunks) { merged.set(c, off); off += c.byteLength; }
+  assert.deepEqual(merged, payload);
+  RCSecureStore.lock();
 });

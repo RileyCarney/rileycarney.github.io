@@ -47,6 +47,16 @@
     }
   }
 
+  function getActiveCryptoHandle() {
+    try {
+      const sess = typeof globalThis !== 'undefined' ? globalThis.RCSession : null;
+      if (sess && typeof sess.isAuthenticated === 'function' && sess.isAuthenticated() && typeof sess.getCryptoHandle === 'function') {
+        return sess.getCryptoHandle();
+      }
+    } catch (_e) { /* ignore */ }
+    return null;
+  }
+
   function createScratchSession(options) {
     const opts = options || {};
     const maxMemoryBytes = Math.max(1024, Number(opts.maxMemoryBytes) || DEFAULT_MAX_MEMORY_BYTES);
@@ -114,7 +124,20 @@
         await writable.close();
         writable = null;
         const file = await fileHandle.getFile();
-        const buf = new Uint8Array(await file.arrayBuffer());
+        const rawText = await file.text();
+        let buf;
+        const handle = getActiveCryptoHandle();
+        if (handle && rawText && rawText.startsWith('{')) {
+          try {
+            const parsed = JSON.parse(rawText);
+            if (parsed && parsed.__rc_opfs_enc && parsed.env) {
+              buf = handle.decryptChunked('opfs:media', sessionId, parsed.env);
+            }
+          } catch (_e) { /* fall through to raw bytes */ }
+        }
+        if (!buf) {
+          buf = new Uint8Array(await file.arrayBuffer());
+        }
         await purge();
         return { bytes: buf, mimeType: mimeType || 'application/octet-stream', totalBytes: buf.length, mode: 'opfs', truncated: false };
       }
@@ -124,6 +147,7 @@
       for (let i = 0; i < memoryChunks.length; i++) {
         out.set(memoryChunks[i], off);
         off += memoryChunks[i].length;
+        memoryChunks[i].fill(0);
       }
       await purge();
       return { bytes: out, mimeType: mimeType || 'application/octet-stream', totalBytes: out.length, mode: 'memory', truncated };

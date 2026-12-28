@@ -1546,7 +1546,14 @@
     return injectVersionManagerIntoHtml(html);
   }
 
-  function maybeInjectHtml(response) {
+  function isAppsPath(pathname) {
+    return typeof pathname === 'string' && (pathname === '/apps' || pathname.indexOf('/apps/') === 0);
+  }
+
+  function maybeInjectHtml(response, pathname) {
+    if (!isAppsPath(pathname)) {
+      return Promise.resolve(response);
+    }
     var contentType = (response.headers.get('content-type') || '').toLowerCase();
     if (contentType.indexOf('text/html') === -1) {
       return Promise.resolve(response);
@@ -1593,14 +1600,14 @@
                 var cacheKey = new URL(url.pathname, self.location.origin).href;
                 cache.put(cacheKey, netRes.clone()).catch(function () {});
               }
-              return maybeInjectHtml(netRes);
+              return maybeInjectHtml(netRes, url.pathname);
             });
           }
           var candidate = candidates[idx++];
           var key = new URL(candidate, self.location.origin).href;
           return cache.match(key, { ignoreSearch: true }).then(function (cached) {
             if (cached) {
-              return maybeInjectHtml(cached);
+              return maybeInjectHtml(cached, url.pathname);
             }
             return tryNext();
           });

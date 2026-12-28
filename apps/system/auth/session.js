@@ -132,52 +132,9 @@
     });
   }
 
-  async function saveSessionCache(opts) {
-    if (!isAuthenticated()) return false;
-    const subtle = getSubtle(opts);
-    const cryptoObj = getCryptoObj(opts);
-    if (!subtle || !cryptoObj || typeof cryptoObj.getRandomValues !== 'function') return false;
-    const db = await openCacheDb(opts);
-    if (!db) return false;
-    try {
-      const ttlMs = (_idleMinutes && _idleMinutes > 0) ? _idleMinutes * 60 * 1000 : 30 * 60 * 1000;
-      const now = Date.now();
-      const baseAt = _lastActivityAt || now;
-      const expiresAt = baseAt + ttlMs;
-      const payload = JSON.stringify({
-        profile: cloneProfile(),
-        ek: bytesToB64(_ek),
-        dk: bytesToB64(_dk),
-        pwBind: _pwBind ? bytesToB64(_pwBind) : null,
-        v4Context: _v4Context || null,
-        lastActivityAt: baseAt,
-        idleMinutes: _idleMinutes
-      });
-      const wrapKey = await subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
-      const iv = new Uint8Array(12);
-      cryptoObj.getRandomValues(iv);
-      const plaintext = new TextEncoder().encode(payload);
-      const ciphertext = await subtle.encrypt({ name: 'AES-GCM', iv: iv }, wrapKey, plaintext);
-      await new Promise(function (resolve) {
-        try {
-          const tx = db.transaction(SESSION_CACHE_STORE, 'readwrite');
-          const store = tx.objectStore(SESSION_CACHE_STORE);
-          store.put({ id: 'wrapKey', key: wrapKey });
-          store.put({ id: 'active', expiresAt: expiresAt, iv: iv, ciphertext: ciphertext });
-          tx.oncomplete = function () { resolve(true); };
-          tx.onerror = function () { resolve(false); };
-          tx.onabort = function () { resolve(false); };
-        } catch (_e) {
-          resolve(false);
-        }
-      });
-      _lastCacheTouchAt = now;
-      return true;
-    } catch (_e) {
-      return false;
-    } finally {
-      try { if (typeof db.close === 'function') db.close(); } catch (_e) { /* ignore */ }
-    }
+  async function saveSessionCache(_opts) {
+    // Master keys (ek/dk/pwBind) stay strictly in memory and are never persisted to IndexedDB.
+    return false;
   }
 
   async function clearSessionCache(opts) {
@@ -209,86 +166,9 @@
   }
 
   async function readSessionCache(opts) {
-    const subtle = getSubtle(opts);
-    if (!subtle) return null;
-    const db = await openCacheDb(opts);
-    if (!db) return null;
-    let ek = null;
-    let dk = null;
-    let pwBind = null;
-    try {
-      const records = await new Promise(function (resolve) {
-        try {
-          const tx = db.transaction(SESSION_CACHE_STORE, 'readonly');
-          const store = tx.objectStore(SESSION_CACHE_STORE);
-          const keyReq = store.get('wrapKey');
-          const actReq = store.get('active');
-          let done = 0;
-          let keyRec = null;
-          let actRec = null;
-          function finish() {
-            done++;
-            if (done >= 2) resolve({ wrapKey: keyRec, active: actRec });
-          }
-          keyReq.onsuccess = function () { keyRec = keyReq.result || null; finish(); };
-          keyReq.onerror = function () { finish(); };
-          actReq.onsuccess = function () { actRec = actReq.result || null; finish(); };
-          actReq.onerror = function () { finish(); };
-          tx.onerror = function () { resolve(null); };
-        } catch (_e) {
-          resolve(null);
-        }
-      });
-      if (!records || !records.wrapKey || !records.wrapKey.key || !records.active) {
-        return null;
-      }
-      const active = records.active;
-      if (!active.expiresAt || Date.now() >= active.expiresAt) {
-        await clearSessionCache(opts);
-        return null;
-      }
-      const plainBuf = await subtle.decrypt(
-        { name: 'AES-GCM', iv: active.iv },
-        records.wrapKey.key,
-        active.ciphertext
-      );
-      const data = JSON.parse(new TextDecoder().decode(new Uint8Array(plainBuf)));
-      if (!data || !data.profile || !data.profile.username || !data.profile.userId) {
-        await clearSessionCache(opts);
-        return null;
-      }
-      const existing = RCProfiles.getProfile(data.profile.username, opts);
-      if (!existing || existing.userId !== data.profile.userId) {
-        await clearSessionCache(opts);
-        return null;
-      }
-      ek = b64ToBytes(data.ek);
-      dk = b64ToBytes(data.dk);
-      pwBind = data.pwBind ? b64ToBytes(data.pwBind) : null;
-      if (!ek || !dk) {
-        if (ek) ek.fill(0);
-        if (dk) dk.fill(0);
-        if (pwBind) pwBind.fill(0);
-        await clearSessionCache(opts);
-        return null;
-      }
-      return {
-        profile: existing,
-        ek: ek,
-        dk: dk,
-        pwBind: pwBind,
-        v4Context: data.v4Context || null,
-        lastActivityAt: typeof data.lastActivityAt === 'number' ? data.lastActivityAt : Date.now(),
-        idleMinutes: typeof data.idleMinutes === 'number' ? data.idleMinutes : DEFAULT_IDLE_MINUTES
-      };
-    } catch (_e) {
-      if (ek) ek.fill(0);
-      if (dk) dk.fill(0);
-      if (pwBind) pwBind.fill(0);
-      return null;
-    } finally {
-      try { if (typeof db.close === 'function') db.close(); } catch (_e) { /* ignore */ }
-    }
+    // Purge any legacy disk-persisted session key cache left by older versions.
+    await clearSessionCache(opts);
+    return null;
   }
 
   function ensureChannel(opts) {

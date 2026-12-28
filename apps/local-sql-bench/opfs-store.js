@@ -10,6 +10,16 @@
   const SCRATCH_DIR_NAME = 'rc-sql-bench-scratch';
   const SNAPSHOT_FILE = 'workspace.json';
 
+  function getActiveCryptoHandle() {
+    try {
+      const sess = typeof globalThis !== 'undefined' ? globalThis.RCSession : null;
+      if (sess && typeof sess.isAuthenticated === 'function' && sess.isAuthenticated() && typeof sess.getCryptoHandle === 'function') {
+        return sess.getCryptoHandle();
+      }
+    } catch (_e) { /* ignore */ }
+    return null;
+  }
+
   class OpfsScratchStore {
     constructor(options) {
       const opts = options || {};
@@ -74,18 +84,28 @@
     async writeSnapshot(name, data) {
       const fileName = name || SNAPSHOT_FILE;
       const text = typeof data === 'string' ? data : JSON.stringify(data);
+      const handle = getActiveCryptoHandle();
       const dir = await this._ensureDir();
       if (!dir) {
         this.memoryFiles.set(fileName, text);
         return { mode: 'memory', bytes: text.length };
       }
+      if (!handle) {
+        // Keep unauthenticated scratch data strictly in memory instead of writing plaintext to OPFS.
+        this.memoryFiles.set(fileName, text);
+        return { mode: 'memory', bytes: text.length };
+      }
+      const payload = JSON.stringify({
+        __rc_opfs_enc: true,
+        env: handle.encrypt('opfs:sql-bench', fileName, text)
+      });
       try {
         const fh = await dir.getFileHandle(fileName, { create: true });
         if (typeof fh.createWritable === 'function') {
           const writable = await fh.createWritable();
-          await writable.write(text);
+          await writable.write(payload);
           await writable.close();
-          return { mode: 'opfs', bytes: text.length };
+          return { mode: 'opfs', bytes: payload.length, encrypted: true };
         }
         // Fallback if createWritable is unavailable on main thread
         this.memoryFiles.set(fileName, text);
@@ -108,7 +128,17 @@
           const fh = await dir.getFileHandle(fileName, { create: false });
           const file = await fh.getFile();
           const text = await file.text();
-          return text ? JSON.parse(text) : null;
+          if (text) {
+            const parsed = JSON.parse(text);
+            if (parsed && parsed.__rc_opfs_enc && parsed.env) {
+              const handle = getActiveCryptoHandle();
+              if (!handle) return null;
+              const dec = handle.decrypt('opfs:sql-bench', fileName, parsed.env);
+              return JSON.parse(dec);
+            }
+            return parsed;
+          }
+          return null;
         } catch (_e) {
           // Fall through to memoryFiles
         }

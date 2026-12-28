@@ -16,6 +16,9 @@
   --font-heading: var(--d-font-head, 'Space Grotesk', system-ui, -apple-system, sans-serif);
   --font-body: var(--d-font-body, 'Inter', system-ui, -apple-system, sans-serif);
   --font-mono: var(--d-font-mono, 'JetBrains Mono', ui-monospace, monospace);
+  --radius: var(--d-radius, 0px);
+  --border-w: var(--d-border-w, 1px);
+  --shadow: var(--d-shadow, none);
 }
 
 * {

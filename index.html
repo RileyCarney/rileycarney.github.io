@@ -33,7 +33,6 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
   <link rel="stylesheet" href="css/landing.css" />
-  <link rel="stylesheet" href="css/site-cache.css" />
 </head>
 <body>
   <a href="#primary-nav" class="skip-link">Skip to navigation</a>
@@ -72,56 +71,6 @@
       </noscript>
     </div>
 
-    <!-- Interactive 1D to 2D Hilbert transformation control strip -->
-    <div id="hilbert-telemetry" class="hilbert-telemetry" role="region" aria-label="1D to 2D Hilbert curve transformation controls">
-      <div class="telemetry-label" role="group" aria-label="Transformation endpoints">
-        <button
-          id="btn-1d"
-          class="telemetry-endpoint"
-          type="button"
-          aria-label="Go to 1D straight line"
-          aria-pressed="false"
-          title="Transform to 1D straight line"
-        >1D</button>
-        <span class="telemetry-arrow" aria-hidden="true">&rarr;</span>
-        <button
-          id="btn-2d"
-          class="telemetry-endpoint"
-          type="button"
-          aria-label="Go to finalized 2D Hilbert curve logo"
-          aria-pressed="false"
-          title="Transform to finalized 2D logo"
-        >2D</button>
-      </div>
-      <div id="telemetry-track" class="telemetry-track">
-        <div class="telemetry-rail" aria-hidden="true">
-          <div id="telemetry-fill" class="telemetry-fill"></div>
-          <span class="telemetry-tick telemetry-tick-1"></span>
-          <span class="telemetry-tick telemetry-tick-2"></span>
-          <span class="telemetry-tick telemetry-tick-3"></span>
-          <span class="telemetry-tick telemetry-tick-4"></span>
-          <span class="telemetry-tick telemetry-tick-5"></span>
-          <span class="telemetry-tick telemetry-tick-6"></span>
-          <span class="telemetry-tick telemetry-tick-7"></span>
-          <span class="telemetry-tick telemetry-tick-8"></span>
-          <span class="telemetry-tick telemetry-tick-9"></span>
-        </div>
-        <div
-          id="telemetry-head"
-          class="telemetry-head"
-          role="slider"
-          tabindex="0"
-          aria-label="Hilbert curve transformation progress"
-          aria-valuemin="0"
-          aria-valuemax="100"
-          aria-valuenow="0"
-          aria-valuetext="0% — 1D straight line"
-          title="Drag to scrub transformation between 1D line and 2D Hilbert curve"
-        ></div>
-      </div>
-      <output id="telemetry-coords" class="telemetry-coords" aria-live="off">H<sub>0</sub>(s) = (s, 0)</output>
-    </div>
-
     <!-- Navigation revealed once Hilbert curve completes -->
     <nav id="primary-nav" class="landing-nav" aria-label="Site Navigation">
       <div class="nav-primary-row">
@@ -152,9 +101,6 @@
     </nav>
   </main>
 
-  <script src="js/site-db-restore.js" defer></script>
-  <script src="js/loader.js" defer></script>
   <script src="js/landing.js" defer></script>
-  <script src="js/site-cache.js" defer></script>
 </body>
 </html>

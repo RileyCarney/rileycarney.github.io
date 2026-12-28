@@ -187,205 +187,6 @@ body {
   color: var(--fg);
 }
 
-/* Interactive 1D -> 2D Hilbert transformation control strip */
-.hilbert-telemetry {
-  width: min(100%, 640px);
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  gap: 0.9rem;
-  font-family: var(--font-mono);
-  font-size: 0.74rem;
-  letter-spacing: 0.05em;
-  color: var(--fg-muted);
-  opacity: 0;
-  transition: opacity 0.45s ease;
-  user-select: none;
-}
-
-.hilbert-telemetry.is-active {
-  opacity: 1;
-}
-
-.hilbert-telemetry.is-settled {
-  opacity: 0.86;
-}
-
-.hilbert-telemetry.is-settled:hover,
-.hilbert-telemetry.is-settled:focus-within,
-.hilbert-telemetry.is-dragging {
-  opacity: 1;
-}
-
-.telemetry-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  white-space: nowrap;
-  color: var(--fg-muted);
-  font-weight: 500;
-}
-
-.telemetry-endpoint {
-  appearance: none;
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--fg-muted);
-  font-family: inherit;
-  font-size: inherit;
-  font-weight: 600;
-  letter-spacing: inherit;
-  padding: 0.22rem 0.44rem;
-  border-radius: 999px;
-  cursor: pointer;
-  transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
-}
-
-.telemetry-endpoint:hover {
-  color: var(--fg);
-  border-color: var(--border);
-  background: rgba(255, 255, 255, 0.07);
-}
-
-.telemetry-endpoint.is-current {
-  color: var(--fg);
-  border-color: var(--border-strong);
-  background: rgba(255, 255, 255, 0.12);
-  box-shadow: 0 0 12px rgba(255, 255, 255, 0.14);
-}
-
-.telemetry-endpoint:focus-visible {
-  outline: 2px solid #ffffff;
-  outline-offset: 2px;
-}
-
-.telemetry-arrow {
-  color: var(--fg-subtle);
-  font-weight: 400;
-  padding: 0 0.05rem;
-}
-
-.telemetry-track {
-  position: relative;
-  flex: 1;
-  min-width: 84px;
-  height: 28px;
-  display: flex;
-  align-items: center;
-  cursor: pointer;
-  touch-action: none;
-}
-
-.telemetry-rail {
-  position: relative;
-  width: 100%;
-  height: 2px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.18);
-  transition: background-color 0.2s ease;
-}
-
-.telemetry-track:hover .telemetry-rail,
-.hilbert-telemetry.is-dragging .telemetry-rail {
-  background: rgba(255, 255, 255, 0.28);
-}
-
-.telemetry-fill {
-  position: absolute;
-  left: 0;
-  top: 0;
-  height: 2px;
-  width: 0%;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.88);
-}
-
-.telemetry-tick {
-  position: absolute;
-  top: 50%;
-  width: 1px;
-  height: 6px;
-  background: rgba(255, 255, 255, 0.26);
-  transform: translate(-50%, -50%);
-  pointer-events: none;
-}
-
-.telemetry-tick-1 { left: 10%; }
-.telemetry-tick-2 { left: 20%; }
-.telemetry-tick-3 { left: 30%; }
-.telemetry-tick-4 { left: 40%; }
-.telemetry-tick-5 { left: 50%; }
-.telemetry-tick-6 { left: 60%; }
-.telemetry-tick-7 { left: 70%; }
-.telemetry-tick-8 { left: 80%; }
-.telemetry-tick-9 { left: 90%; }
-
-.telemetry-head {
-  position: absolute;
-  top: 50%;
-  left: 0%;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: #ffffff;
-  box-shadow: 0 0 10px rgba(255, 255, 255, 0.92), 0 0 0 0 rgba(255, 255, 255, 0.24);
-  transform: translate(-50%, -50%);
-  cursor: grab;
-  transition: transform 0.15s ease, box-shadow 0.18s ease;
-}
-
-/* Generous invisible hit area around the dot for easy selection on mouse & touch */
-.telemetry-head::after {
-  content: '';
-  position: absolute;
-  inset: -11px;
-  border-radius: 50%;
-}
-
-.telemetry-head:hover,
-.telemetry-track:hover .telemetry-head {
-  transform: translate(-50%, -50%) scale(1.22);
-  box-shadow: 0 0 14px rgba(255, 255, 255, 1), 0 0 0 4px rgba(255, 255, 255, 0.18);
-}
-
-.telemetry-head:focus-visible {
-  outline: none;
-  transform: translate(-50%, -50%) scale(1.26);
-  box-shadow: 0 0 14px rgba(255, 255, 255, 1), 0 0 0 3px #050608, 0 0 0 5px #ffffff;
-}
-
-.hilbert-telemetry.is-dragging .telemetry-head,
-.telemetry-head:active {
-  cursor: grabbing;
-  transform: translate(-50%, -50%) scale(1.3);
-  box-shadow: 0 0 18px rgba(255, 255, 255, 1), 0 0 0 5px rgba(255, 255, 255, 0.26);
-}
-
-.telemetry-coords {
-  width: 20.5ch;
-  flex-shrink: 0;
-  text-align: left;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  color: var(--fg-muted);
-}
-
-.telemetry-coords sub,
-.telemetry-coords sup {
-  font-size: 0.72em;
-  line-height: 0;
-  position: relative;
-  vertical-align: baseline;
-}
-
-.telemetry-coords sub {
-  bottom: -0.22em;
-}
-
-.telemetry-coords sup {
-  top: -0.38em;
-}
-
 /* ============================================================
    NAVIGATION
    ============================================================ */
@@ -430,36 +231,6 @@ body.js-animating .landing-nav:not(.is-visible) {
   align-items: center;
   justify-content: center;
   gap: 0.75rem;
-}
-
-.btn-secondary {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: clamp(0.5rem, 1.5vh, 0.78rem) clamp(1.1rem, 2.5vw, 1.45rem);
-  padding-block: clamp(0.5rem, 1.5dvh, 0.78rem);
-  border-radius: 999px;
-  border: 1px solid var(--border-strong);
-  background: rgba(5, 6, 8, 0.62);
-  backdrop-filter: blur(8px);
-  color: var(--fg);
-  font-family: var(--font-sans);
-  font-size: 0.9rem;
-  font-weight: 500;
-  letter-spacing: 0.01em;
-  text-decoration: none;
-  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
-}
-
-.btn-secondary:hover {
-  background: rgba(255, 255, 255, 0.12);
-  border-color: rgba(255, 255, 255, 0.72);
-  transform: translateY(-1px);
-}
-
-.btn-secondary:focus-visible {
-  outline: 2px solid #ffffff;
-  outline-offset: 3px;
 }
 
 .btn-primary {
@@ -533,41 +304,12 @@ body.js-animating .landing-nav:not(.is-visible) {
     gap: clamp(0.45rem, 2vh, 1.15rem);
     gap: clamp(0.45rem, 2dvh, 1.15rem);
   }
-
-  .hilbert-telemetry {
-    gap: 0.55rem;
-    font-size: 0.66rem;
-    flex-wrap: wrap;
-    justify-content: space-between;
-  }
-
-  .telemetry-endpoint {
-    padding: 0.2rem 0.36rem;
-  }
-
-  .telemetry-track {
-    min-width: 110px;
-  }
-
-  .telemetry-coords {
-    width: 19ch;
-  }
 }
 
 @media (max-width: 440px) {
   .hilbert-stage-link {
     width: min(100%, 880px, max(120px, calc((100vh - 15rem) * 2)));
     width: min(100%, 880px, max(120px, calc((100dvh - 15rem) * 2)));
-  }
-
-  .hilbert-telemetry {
-    row-gap: 0.35rem;
-  }
-
-  .telemetry-coords {
-    flex-basis: 100%;
-    width: auto;
-    text-align: center;
   }
 }
 
@@ -583,9 +325,6 @@ body.js-animating .landing-nav:not(.is-visible) {
 
   .hilbert-stage-link,
   .hilbert-canvas,
-  .hilbert-telemetry,
-  .telemetry-endpoint,
-  .telemetry-head,
   .landing-nav,
   .btn-primary,
   .social-icon-link {

@@ -1,13 +1,13 @@
 {
   "repo": "RileyCarney/rileycarney.github.io",
-  "version": "v9.5.5",
-  "commit": "343a80183e47fd661eef297ac48cdda4a94e99f2",
-  "shortCommit": "343a801",
+  "version": "v9.6.1",
+  "commit": "2bb2905bc243325e1821b52ca9d306fc04caa6a2",
+  "shortCommit": "2bb2905",
   "branch": "v10.0.0",
-  "commitDate": "2026-12-28T14:03:41-08:00",
-  "generatedAt": "2026-12-28T22:10:55.371Z",
-  "fileCount": 541,
-  "totalBytes": 34448380,
+  "commitDate": "2026-12-28T14:35:29-08:00",
+  "generatedAt": "2026-12-28T22:57:22.420Z",
+  "fileCount": 542,
+  "totalBytes": 34513232,
   "files": [
     {
       "path": ".well-known/ai-manifest.json",
@@ -119,11 +119,11 @@
     },
     {
       "path": "apps/apps.css",
-      "size": 156573
+      "size": 160511
     },
     {
       "path": "apps/apps.js",
-      "size": 735996
+      "size": 734837
     },
     {
       "path": "apps/bg.css",
@@ -299,7 +299,7 @@
     },
     {
       "path": "apps/har-analyzer/index.html",
-      "size": 37096
+      "size": 37030
     },
     {
       "path": "apps/har-analyzer/llms.txt",
@@ -347,7 +347,7 @@
     },
     {
       "path": "apps/index.html",
-      "size": 71856
+      "size": 74314
     },
     {
       "path": "apps/llms.txt",
@@ -1723,7 +1723,7 @@
     },
     {
       "path": "apps/system/app-manager/app-manager.js",
-      "size": 35123
+      "size": 54580
     },
     {
       "path": "apps/system/auth/boot.js",
@@ -1755,7 +1755,7 @@
     },
     {
       "path": "apps/system/auth/protected-apps.js",
-      "size": 5416
+      "size": 5452
     },
     {
       "path": "apps/system/auth/README.md",
@@ -1835,7 +1835,7 @@
     },
     {
       "path": "apps/system/design-style-catalog.js",
-      "size": 21460
+      "size": 23896
     },
     {
       "path": "apps/system/dialog.js",
@@ -1922,6 +1922,10 @@
       "size": 4599
     },
     {
+      "path": "apps/system/pointer-styles.js",
+      "size": 22639
+    },
+    {
       "path": "apps/system/shell/index.html",
       "size": 1578
     },
@@ -1955,7 +1959,7 @@
     },
     {
       "path": "apps/system/theme-sync.js",
-      "size": 7233
+      "size": 11127
     },
     {
       "path": "apps/system/virtual-files.js",
@@ -2075,7 +2079,7 @@
     },
     {
       "path": "css/landing.css",
-      "size": 13454
+      "size": 13785
     },
     {
       "path": "css/loader.css",
@@ -2083,7 +2087,7 @@
     },
     {
       "path": "css/site-cache.css",
-      "size": 15341
+      "size": 17375
     },
     {
       "path": "index.html",
@@ -2091,7 +2095,7 @@
     },
     {
       "path": "js/landing.js",
-      "size": 53828
+      "size": 55531
     },
     {
       "path": "js/loader.js",
@@ -2099,7 +2103,7 @@
     },
     {
       "path": "js/site-cache.js",
-      "size": 34838
+      "size": 41989
     },
     {
       "path": "js/site-db-restore.js",
@@ -2190,10 +2194,10 @@
       "name": "v10.0.0",
       "gitBranch": "v10.0.0",
       "isDefault": false,
-      "commit": "343a80183e47fd661eef297ac48cdda4a94e99f2",
-      "shortCommit": "343a801",
-      "subject": "v9.5.5",
-      "date": "2026-12-28T14:03:41-08:00"
+      "commit": "2bb2905bc243325e1821b52ca9d306fc04caa6a2",
+      "shortCommit": "2bb2905",
+      "subject": "v9.6.1",
+      "date": "2026-12-28T14:35:29-08:00"
     },
     {
       "id": "v9.0.0",
@@ -2272,10 +2276,10 @@
       "name": "v10.0.0",
       "gitBranch": "v10.0.0",
       "isDefault": false,
-      "commit": "343a80183e47fd661eef297ac48cdda4a94e99f2",
-      "shortCommit": "343a801",
-      "subject": "v9.5.5",
-      "date": "2026-12-28T14:03:41-08:00"
+      "commit": "2bb2905bc243325e1821b52ca9d306fc04caa6a2",
+      "shortCommit": "2bb2905",
+      "subject": "v9.6.1",
+      "date": "2026-12-28T14:35:29-08:00"
     },
     {
       "id": "v9.0.0",
@@ -2349,6 +2353,42 @@
     }
   ],
   "recentCommits": [
+    {
+      "commit": "2bb2905bc243325e1821b52ca9d306fc04caa6a2",
+      "shortCommit": "2bb2905",
+      "subject": "v9.6.1",
+      "date": "2026-12-28T14:35:29-08:00"
+    },
+    {
+      "commit": "686b67e5b95f303a7f361827260e3e3f839d3585",
+      "shortCommit": "686b67e",
+      "subject": "v9.6.0",
+      "date": "2026-12-28T14:32:59-08:00"
+    },
+    {
+      "commit": "1c19a4b8c8b1c8c62df6afe65c47a729930052f9",
+      "shortCommit": "1c19a4b",
+      "subject": "v9.5.9",
+      "date": "2026-12-28T14:31:43-08:00"
+    },
+    {
+      "commit": "60f93f6989d00c1fef1f5059e5866835ea1e0487",
+      "shortCommit": "60f93f6",
+      "subject": "v9.5.8",
+      "date": "2026-12-28T14:30:41-08:00"
+    },
+    {
+      "commit": "537aaf561e26c13bdd383e0dd941ed53de7fb8a3",
+      "shortCommit": "537aaf5",
+      "subject": "v9.5.7",
+      "date": "2026-12-28T14:26:49-08:00"
+    },
+    {
+      "commit": "4b840a78f95514dbd0a336937675c62172351ca2",
+      "shortCommit": "4b840a7",
+      "subject": "v9.5.6",
+      "date": "2026-12-28T14:13:26-08:00"
+    },
     {
       "commit": "343a80183e47fd661eef297ac48cdda4a94e99f2",
       "shortCommit": "343a801",
@@ -2492,42 +2532,6 @@
       "shortCommit": "32b46a2",
       "subject": "v9.2.0",
       "date": "2026-12-27T18:00:28-08:00"
-    },
-    {
-      "commit": "617b08d506793c826096f52e79d2e845dc1eb08f",
-      "shortCommit": "617b08d",
-      "subject": "v9.1.0",
-      "date": "2026-12-27T17:54:55-08:00"
-    },
-    {
-      "commit": "3ee2eae70dffa426b56e41c893a13ee1aee8fb57",
-      "shortCommit": "3ee2eae",
-      "subject": "Add rebuild-main-from-branches SKILL.md and update site-manifest.json",
-      "date": "2026-12-27T17:36:07-08:00"
-    },
-    {
-      "commit": "52dc7d34e0bf1eb3f05a57b578a7974b9f04723a",
-      "shortCommit": "52dc7d3",
-      "subject": "Merge pull request #59 from RileyCarney/latest",
-      "date": "2026-12-27T17:31:18-08:00"
-    },
-    {
-      "commit": "2c513f54393c1e195cf5d49d543a4492113b9d2f",
-      "shortCommit": "2c513f5",
-      "subject": "latest: Update AI & OpenAPI, Auth & IAM, Desktop Hub",
-      "date": "2026-12-27T17:31:18-08:00"
-    },
-    {
-      "commit": "78200cbdf4168a4ef24f246494514511b94c1438",
-      "shortCommit": "78200cb",
-      "subject": "Merge pull request #58 from RileyCarney/v9.0.0",
-      "date": "2026-12-27T17:00:02-08:00"
-    },
-    {
-      "commit": "6d406814610279013b7d4ace51ea2bb5cd04f17f",
-      "shortCommit": "6d40681",
-      "subject": "v9.0.0: Add music-player",
-      "date": "2026-12-27T17:00:02-08:00"
     }
   ]
 }

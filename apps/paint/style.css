@@ -19,8 +19,12 @@
   --danger-bg: #2f1b22;
   --warn: #f9e2af;
   --ok: #a6e3a1;
+  --font-head: var(--d-font-head, 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif);
   --font-sans: var(--d-font-body, 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif);
   --font-mono: var(--d-font-mono, 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+  --radius: var(--d-radius, 0px);
+  --border-w: var(--d-border-w, 1px);
+  --shadow: var(--d-shadow, none);
   --topbar-h: 44px;
   --statusbar-h: 26px;
   --toolrail-w: 48px;

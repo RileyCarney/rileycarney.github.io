@@ -26,6 +26,14 @@
   border-radius: var(--d-radius);
 }
 
+.svg-sprite-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
 html,
 body {
   margin: 0;

@@ -7,9 +7,15 @@
   --mp-muted: var(--d-muted, #9aa3b2);
   --mp-accent: var(--d-accent, #3b82f6);
   --mp-accent2: var(--d-accent2, #10b981);
+  --mp-accent-ink: var(--d-accent-ink, #ffffff);
   --mp-danger: #dc2626;
   --mp-warn: #d97706;
   --mp-radius: var(--d-radius, 2px);
+  --mp-border-w: var(--d-border-w, 1px);
+  --mp-shadow: var(--d-shadow, none);
+  --mp-font-head: var(--d-font-head, 'Inter', system-ui, -apple-system, sans-serif);
+  --mp-font-body: var(--d-font-body, 'Inter', system-ui, -apple-system, sans-serif);
+  --mp-font-mono: var(--d-font-mono, 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace);
 }
 
 *,
@@ -25,12 +31,12 @@ body {
   height: 100%;
   background: var(--mp-bg);
   color: var(--mp-text);
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  font-family: var(--mp-font-body);
   font-size: 13px;
 }
 
 .mono {
-  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  font-family: var(--mp-font-mono);
 }
 
 .mp-shell {

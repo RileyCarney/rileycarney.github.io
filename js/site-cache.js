@@ -740,30 +740,34 @@
     }
   }
 
-  function canShowUpdateToast() {
-    if (
-      !window.RCSession ||
-      typeof window.RCSession.isAuthenticated !== 'function' ||
-      !window.RCSession.isAuthenticated()
-    ) {
-      return false;
+  function getVersionReloadTarget() {
+    var pathname = (window.location && window.location.pathname) || '';
+    if (pathname === '/apps' || pathname.indexOf('/apps/') === 0) {
+      return '/apps/';
     }
+    return '/';
+  }
+
+  function canShowUpdateToast() {
+    var pathname = (window.location && window.location.pathname) || '';
+    var onApps = pathname === '/apps' || pathname.indexOf('/apps/') === 0;
+    if (!onApps) return false;
     var user = null;
-    if (typeof window.RCSession.getCurrentUser === 'function') {
+    if (window.RCSession && typeof window.RCSession.getCurrentUser === 'function') {
       try { user = window.RCSession.getCurrentUser(); } catch (_err) { user = null; }
     }
-    if (!user || !user.username) {
-      return false;
+    if (window.RCIAM && typeof window.RCIAM.getEffectiveContext === 'function') {
+      try {
+        var ctx = window.RCIAM.getEffectiveContext(user ? user.username : null);
+        if (ctx && ctx.allowedOnDevice === false) return false;
+        if (window.RCIAM.isDeviceLocked && window.RCIAM.isDeviceLocked() && !(ctx && ctx.org)) {
+          return false;
+        }
+      } catch (_err) {
+        // Allow update prompt if IAM context cannot be evaluated
+      }
     }
-    if (!window.RCIAM || typeof window.RCIAM.getEffectiveContext !== 'function') {
-      return false;
-    }
-    try {
-      var ctx = window.RCIAM.getEffectiveContext(user.username);
-      return Boolean(ctx && ctx.org && ctx.allowedOnDevice !== false);
-    } catch (_err) {
-      return false;
-    }
+    return true;
   }
 
   function renderUpdateToast() {
@@ -1012,7 +1016,7 @@
     downloadError = '';
     sendSwMessage('ACTIVATE_VERSION', { versionId: versionId })
       .then(function () {
-        window.location.href = '/';
+        window.location.href = getVersionReloadTarget();
       })
       .catch(function (err) {
         downloadError = (err && err.message) || 'Could not switch cached version.';
@@ -1044,7 +1048,7 @@
         if (res && res.state) applyState(res.state);
         refreshStorageEstimate();
         if (shouldActivate && res && res.activated) {
-          window.location.href = '/';
+          window.location.href = getVersionReloadTarget();
         }
       })
       .catch(function (err) {
@@ -1067,7 +1071,7 @@
     sendSwMessage('DOWNLOAD_CURRENT', { activate: true })
       .then(function (res) {
         if (res && res.activated) {
-          window.location.href = '/';
+          window.location.href = getVersionReloadTarget();
         }
       })
       .catch(function (err) {
