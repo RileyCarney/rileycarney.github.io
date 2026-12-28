@@ -782,8 +782,8 @@
                 <span class="taskbar-settings-icon-label">Logout</span>
               </button>
             </div>
+            <button type="button" id="mobile-auth-signin" class="menu-action" role="menuitem">Sign In...</button>
           </div>
-          <button type="button" id="mobile-auth-signin" class="menu-action" role="menuitem">Sign In...</button>
         </div>
       </div>
     </nav>
@@ -831,23 +831,9 @@
           <div id="left-apps-groups" class="menu-dropdown menu-submenu left-apps-groups" role="menu" aria-label="Application groupings" hidden></div>
         </div>
         <hr class="menu-sep" />
-        <div id="taskbar-settings-launcher" class="menu-submenu-wrap">
-          <button
-            type="button"
-            id="taskbar-settings-toggle"
-            class="menu-action menu-submenu-trigger"
-            role="menuitem"
-            aria-haspopup="true"
-            aria-expanded="false"
-            aria-controls="taskbar-settings-submenu"
-          >
-            <span>Settings</span>
-            <span class="menu-arrow" aria-hidden="true">&#9656;</span>
-          </button>
-          <div id="taskbar-settings-submenu" class="menu-dropdown menu-submenu taskbar-settings-submenu" role="menu" aria-label="Settings" hidden>
-            <div class="taskbar-settings-group" role="group" aria-label="Settings">
-              <div class="taskbar-settings-heading">Settings</div>
-              <div id="taskbar-settings-grid" class="taskbar-settings-grid">
+        <div class="taskbar-settings-group" role="group" aria-label="Settings">
+          <div class="taskbar-settings-heading">Settings</div>
+          <div id="taskbar-settings-grid" class="taskbar-settings-grid">
             <button
               type="button"
               id="taskbar-settings-account"
@@ -953,12 +939,32 @@
               </svg>
               <span class="taskbar-settings-icon-label">Version</span>
             </button>
-              </div>
-            </div>
+            <button
+              type="button"
+              id="taskbar-auth-logout"
+              class="taskbar-settings-icon-btn"
+              role="menuitem"
+              title="Sign Out"
+              aria-label="Sign Out"
+              hidden
+            >
+              <svg viewBox="0 0 16 16" width="22" height="22" shape-rendering="crispEdges" aria-hidden="true">
+                <rect x="2" y="2" width="7" height="1" fill="var(--d-text)" />
+                <rect x="2" y="13" width="7" height="1" fill="var(--d-text)" />
+                <rect x="2" y="2" width="1" height="12" fill="var(--d-text)" />
+                <rect x="8" y="2" width="1" height="3" fill="var(--d-text)" />
+                <rect x="8" y="11" width="1" height="3" fill="var(--d-text)" />
+                <rect x="3" y="3" width="5" height="10" fill="var(--d-surface2)" />
+                <rect x="6" y="7" width="6" height="2" fill="#e05252" />
+                <rect x="11" y="5" width="1" height="6" fill="#e05252" />
+                <rect x="12" y="6" width="1" height="4" fill="#e05252" />
+                <rect x="13" y="7" width="1" height="2" fill="#e05252" />
+              </svg>
+              <span class="taskbar-settings-icon-label">Logout</span>
+            </button>
           </div>
+          <button type="button" id="taskbar-auth-signin" class="menu-action" role="menuitem">Sign In...</button>
         </div>
-        <button type="button" id="taskbar-auth-signin" class="menu-action" role="menuitem">Sign In...</button>
-        <button type="button" id="taskbar-auth-logout" class="menu-action" role="menuitem" hidden>Sign Out</button>
       </div>
     </div>
 

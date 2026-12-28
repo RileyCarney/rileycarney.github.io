@@ -198,14 +198,21 @@ test('site-manifest.json contains latest (default) and major branches only', () 
   assert.ok(Array.isArray(manifest.recentCommits) && manifest.recentCommits.length > 0);
 });
 
-test('apps/index.html exposes pixel-icon settings grid under taskbar button and focused sections', () => {
+test('apps/index.html exposes pixel-icon settings grid directly in bottom-left taskbar menu and focused sections', () => {
   const html = fs.readFileSync(path.join(REPO_ROOT, 'apps/index.html'), 'utf8');
   assert.ok(html.includes('id="settings-site-versions-body"'));
   assert.ok(html.includes('id="settings-account-section"'));
-  assert.ok(html.includes('id="taskbar-settings-toggle"'));
-  assert.ok(html.includes('id="taskbar-settings-submenu"'));
+  assert.ok(!html.includes('id="taskbar-settings-toggle"'));
+  assert.ok(!html.includes('id="taskbar-settings-submenu"'));
   assert.ok(html.includes('id="taskbar-settings-grid"'));
   assert.ok(html.includes('id="mobile-settings-grid"'));
+
+  const tbMenuMatch = html.match(/<div id="taskbar-shell-menu"[\s\S]*?<div class="taskbar-settings-group"[\s\S]*?<\/div>\s*<\/div>/);
+  assert.ok(tbMenuMatch, 'taskbar-shell-menu must contain taskbar-settings-group directly');
+  const tbSettingsGroupMatch = html.match(/<div class="taskbar-settings-group"[^>]*>\s*<div class="taskbar-settings-heading">Settings<\/div>\s*<div id="taskbar-settings-grid"[\s\S]*?id="taskbar-auth-signin"[\s\S]*?<\/div>/);
+  assert.ok(tbSettingsGroupMatch, 'taskbar-auth-signin must be inside the taskbar settings group');
+  const mbSettingsGroupMatch = html.match(/<div class="taskbar-settings-group"[^>]*>\s*<div class="taskbar-settings-heading">Settings<\/div>\s*<div id="mobile-settings-grid"[\s\S]*?id="mobile-auth-signin"[\s\S]*?<\/div>/);
+  assert.ok(mbSettingsGroupMatch, 'mobile-auth-signin must be inside the mobile settings group');
 
   const iconIds = [
     'taskbar-settings-account',
@@ -213,6 +220,7 @@ test('apps/index.html exposes pixel-icon settings grid under taskbar button and 
     'taskbar-settings-npc',
     'taskbar-settings-appearance',
     'taskbar-settings-version',
+    'taskbar-auth-logout',
     'mobile-settings-account',
     'mobile-settings-org',
     'mobile-settings-npc',

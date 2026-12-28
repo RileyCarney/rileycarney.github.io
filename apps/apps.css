@@ -3353,26 +3353,8 @@ button.retro-tag-btn.is-active {
   top: auto;
   bottom: calc(100% + 4px);
   left: 0;
-  min-width: 164px;
-  overflow: visible;
-}
-
-.taskbar-settings-submenu {
-  top: auto;
-  bottom: -2px;
-  left: calc(100% + 2px);
   min-width: 216px;
   overflow: visible;
-  z-index: 881;
-}
-
-.taskbar-settings-submenu::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: -6px;
-  width: 6px;
 }
 
 .taskbar-settings-group {
