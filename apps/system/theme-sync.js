@@ -72,6 +72,28 @@
     dst.style.colorScheme = lum < 0.5 ? 'dark' : 'light';
   }
 
+  function hideMobileBackButtons() {
+    var selector = 'a[href="../"], a[href="../index.html"], a[aria-label="Back to apps"], a[aria-label="Back to Apps"]';
+    var apply = function () {
+      var links = document.querySelectorAll(selector);
+      for (var i = 0; i < links.length; i++) {
+        var link = links[i];
+        link.hidden = true;
+        link.style.setProperty('display', 'none', 'important');
+        var next = link.nextElementSibling;
+        if (link.classList.contains('brand-link') && next && next.classList.contains('brand-sep')) {
+          next.hidden = true;
+          next.style.setProperty('display', 'none', 'important');
+        }
+      }
+    };
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', apply, { once: true });
+    } else {
+      apply();
+    }
+  }
+
   function initThemeSync() {
     var dst = document.documentElement;
     if (!dst) return;
@@ -114,6 +136,10 @@
           ? fe.closest('#mobile-app-screen, .phone-sim-screen')
           : null;
         var isMobile = !!mobileContainer;
+        if (isMobile) {
+          dst.setAttribute('data-mobile-shell', 'true');
+          hideMobileBackButtons();
+        }
         var src = isMobile ? mobileContainer : (pDoc && pDoc.documentElement);
         if (src) {
           var styleAttr = isMobile ? 'data-mobile-style' : 'data-app-style';

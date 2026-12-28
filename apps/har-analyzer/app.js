@@ -1754,9 +1754,10 @@
       if (stepTab(ev.key === 'ArrowRight' ? 1 : -1)) ev.preventDefault();
     });
 
-    // Mobile horizontal swipe between primary tabs
+    // Mobile horizontal swipe between primary tabs (touch + pointer/mouse drag)
     if (workspaceSection) {
       var swipeState = null;
+      var supportsPointer = typeof window.PointerEvent === 'function';
 
       function isOverlayOpenForSwipe() {
         var drawer = $('request-drawer');
@@ -1781,46 +1782,41 @@
         return null;
       }
 
-      workspaceSection.addEventListener('touchstart', function (ev) {
+      function startSwipe(clientX, clientY, target, pointerId) {
         swipeState = null;
         if (!mobileTabsMedia.matches) return;
         if (workspaceSection.classList.contains('hidden')) return;
-        if (!ev.touches || ev.touches.length !== 1) return;
         if (isOverlayOpenForSwipe()) return;
-        if (ev.target && ev.target.closest && ev.target.closest('input, textarea, select, option')) return;
-        var touch = ev.touches[0];
-        var scrollEl = findHorizontalScrollAncestor(ev.target);
+        if (target && target.closest && target.closest('input, textarea, select, option')) return;
+        var scrollEl = findHorizontalScrollAncestor(target);
         swipeState = {
-          startX: touch.clientX,
-          startY: touch.clientY,
+          pointerId: pointerId,
+          startX: clientX,
+          startY: clientY,
           startTime: Date.now(),
           scrollEl: scrollEl,
           startScrollLeft: scrollEl ? scrollEl.scrollLeft : 0,
           aborted: false
         };
-      }, { passive: true });
+      }
 
-      workspaceSection.addEventListener('touchmove', function (ev) {
-        if (!swipeState || swipeState.aborted || !ev.touches || ev.touches.length !== 1) {
-          swipeState = null;
-          return;
-        }
-        var touch = ev.touches[0];
-        var dx = touch.clientX - swipeState.startX;
-        var dy = touch.clientY - swipeState.startY;
+      function moveSwipe(clientX, clientY, pointerId) {
+        if (!swipeState || swipeState.aborted) return;
+        if (pointerId !== null && swipeState.pointerId !== pointerId) return;
+        var dx = clientX - swipeState.startX;
+        var dy = clientY - swipeState.startY;
         if (Math.abs(dy) > 15 && Math.abs(dy) > Math.abs(dx)) {
           swipeState.aborted = true;
         }
-      }, { passive: true });
+      }
 
-      workspaceSection.addEventListener('touchend', function (ev) {
+      function endSwipe(clientX, clientY, pointerId) {
         var st = swipeState;
+        if (st && pointerId !== null && st.pointerId !== pointerId) return;
         swipeState = null;
         if (!st || st.aborted) return;
-        if (!ev.changedTouches || ev.changedTouches.length !== 1) return;
-        var touch = ev.changedTouches[0];
-        var dx = touch.clientX - st.startX;
-        var dy = touch.clientY - st.startY;
+        var dx = clientX - st.startX;
+        var dy = clientY - st.startY;
         var elapsed = Date.now() - st.startTime;
         if (Math.abs(dx) < 48 || Math.abs(dx) <= Math.abs(dy) * 1.4 || elapsed > 800) return;
         if (window.getSelection && window.getSelection().toString()) return;
@@ -1834,11 +1830,40 @@
         } else {
           stepTab(-1);
         }
-      }, { passive: true });
+      }
 
-      workspaceSection.addEventListener('touchcancel', function () {
-        swipeState = null;
-      }, { passive: true });
+      if (supportsPointer) {
+        workspaceSection.addEventListener('pointerdown', function (ev) {
+          if (!ev.isPrimary) return;
+          if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+          startSwipe(ev.clientX, ev.clientY, ev.target, ev.pointerId);
+        }, { passive: true });
+        workspaceSection.addEventListener('pointermove', function (ev) {
+          moveSwipe(ev.clientX, ev.clientY, ev.pointerId);
+        }, { passive: true });
+        workspaceSection.addEventListener('pointerup', function (ev) {
+          endSwipe(ev.clientX, ev.clientY, ev.pointerId);
+        }, { passive: true });
+        workspaceSection.addEventListener('pointercancel', function (ev) {
+          if (swipeState && swipeState.pointerId === ev.pointerId) swipeState = null;
+        }, { passive: true });
+      } else {
+        workspaceSection.addEventListener('touchstart', function (ev) {
+          if (!ev.touches || ev.touches.length !== 1) { swipeState = null; return; }
+          startSwipe(ev.touches[0].clientX, ev.touches[0].clientY, ev.target, null);
+        }, { passive: true });
+        workspaceSection.addEventListener('touchmove', function (ev) {
+          if (!ev.touches || ev.touches.length !== 1) { swipeState = null; return; }
+          moveSwipe(ev.touches[0].clientX, ev.touches[0].clientY, null);
+        }, { passive: true });
+        workspaceSection.addEventListener('touchend', function (ev) {
+          if (!ev.changedTouches || ev.changedTouches.length !== 1) { swipeState = null; return; }
+          endSwipe(ev.changedTouches[0].clientX, ev.changedTouches[0].clientY, null);
+        }, { passive: true });
+        workspaceSection.addEventListener('touchcancel', function () {
+          swipeState = null;
+        }, { passive: true });
+      }
     }
 
     // Request filters modal
@@ -2046,19 +2071,47 @@
       renderExportPreview();
     });
 
-    $('btn-copy-summary').addEventListener('click', function () {
+    function copyExportSummary(onSuccess) {
       if (!state.parsed) return;
       var text = HarExport.buildSummary(state.parsed, state.analysis, state.exportFormat, {
         sanitize: state.exportSanitize
       });
-      HarExport.copyToClipboard(text).then(function () {
+      HarExport.copyToClipboard(text).then(onSuccess).catch(function () {
+        showAlert('Could not access clipboard. You can select and copy the preview text manually.', 'warn');
+      });
+    }
+
+    $('btn-copy-summary').addEventListener('click', function () {
+      copyExportSummary(function () {
         var btn = $('btn-copy-summary');
         btn.textContent = 'Copied!';
         setTimeout(function () { btn.textContent = 'Copy to Clipboard'; }, 1800);
-      }).catch(function () {
-        showAlert('Could not access clipboard. You can select and copy the preview text manually.', 'warn');
       });
     });
+
+    var copyIconBtn = $('btn-copy-summary-icon');
+    var copyIconTimer = null;
+    if (copyIconBtn) {
+      copyIconBtn.addEventListener('click', function () {
+        copyExportSummary(function () {
+          var paper = copyIconBtn.querySelector('.icon-copy-paper');
+          var check = copyIconBtn.querySelector('.icon-copy-check');
+          copyIconBtn.classList.add('is-copied');
+          copyIconBtn.setAttribute('aria-label', 'Copied!');
+          copyIconBtn.setAttribute('title', 'Copied!');
+          if (paper) paper.classList.add('hidden');
+          if (check) check.classList.remove('hidden');
+          clearTimeout(copyIconTimer);
+          copyIconTimer = setTimeout(function () {
+            copyIconBtn.classList.remove('is-copied');
+            copyIconBtn.setAttribute('aria-label', 'Copy summary to clipboard');
+            copyIconBtn.setAttribute('title', 'Copy summary to clipboard');
+            if (paper) paper.classList.remove('hidden');
+            if (check) check.classList.add('hidden');
+          }, 1800);
+        });
+      });
+    }
 
     $('btn-download-summary').addEventListener('click', function () {
       if (!state.parsed) return;

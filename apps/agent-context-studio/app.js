@@ -397,9 +397,7 @@
     var el = function (id) { return document.getElementById(id); };
     var alertBanner = el('alert-banner');
     var alertBannerText = el('alert-banner-text');
-    var storageBadge = el('storage-mode-badge');
     var storageUsageText = el('storage-usage-text');
-    var standaloneLink = el('btn-standalone-link');
 
     var draftSelect = el('draft-select');
     var formatSelect = el('format-select');
@@ -446,6 +444,16 @@
     var repoFilesInput = el('repo-files-input');
     var repoBtnClear = el('btn-repo-clear');
     var repoResults = el('repo-results');
+    var repoResultsBackdrop = el('repo-results-backdrop');
+    var repoResultsTitle = el('repo-results-title');
+    var btnRepoModalClose = el('btn-repo-modal-close');
+    var repoResultsOpen = false;
+    var renameModalBackdrop = el('rename-modal-backdrop');
+    var renameModalForm = el('rename-modal-form');
+    var renameModalInput = el('rename-modal-input');
+    var btnRenameModalClose = el('btn-rename-modal-close');
+    var btnRenameCancel = el('btn-rename-cancel');
+    var renameModalOpen = false;
     var repoKpiGrid = el('repo-kpi-grid');
     var repoFilesStatus = el('repo-files-status');
     var repoDirsList = el('repo-dirs-list');
@@ -488,7 +496,7 @@
       if (raw) {
         try {
           var parsed = JSON.parse(raw);
-          if (parsed && parsed.version === SCHEMA_VERSION && Array.isArray(parsed.drafts) && parsed.drafts.length > 0) {
+          if (parsed && parsed.version === SCHEMA_VERSION && Array.isArray(parsed.drafts)) {
             return parsed;
           }
         } catch (_e) { /* fall back to default */ }
@@ -504,14 +512,12 @@
       var kb = (res.bytes / 1024).toFixed(1);
       storageUsageText.textContent = kb + ' KB / 512 KB';
 
-      if (storage.isPersistent()) {
-        storageBadge.textContent = 'Encrypted (RCSecureStore)';
-        storageBadge.className = 'badge badge-green';
-        saveStatus.textContent = res.ok ? 'Saved (encrypted)' : 'Limit reached';
-      } else {
-        storageBadge.textContent = 'Memory Only (Guest)';
-        storageBadge.className = 'badge badge-neutral';
-        saveStatus.textContent = res.ok ? 'In-memory' : 'Limit reached';
+      if (saveStatus) {
+        if (storage.isPersistent()) {
+          saveStatus.textContent = res.ok ? 'Saved (encrypted)' : 'Limit reached';
+        } else {
+          saveStatus.textContent = res.ok ? 'In-memory' : 'Limit reached';
+        }
       }
 
       if (!res.ok) {
@@ -529,7 +535,7 @@
       for (var i = 0; i < state.drafts.length; i++) {
         if (state.drafts[i].id === state.activeDraftId) return state.drafts[i];
       }
-      return state.drafts[0];
+      return state.drafts[0] || null;
     }
 
     function pushUndo(draftId, content) {
@@ -542,6 +548,17 @@
 
     function renderDraftSelect() {
       clearNode(draftSelect);
+      if (state.drafts.length === 0) {
+        var emptyOpt = document.createElement('option');
+        emptyOpt.value = '';
+        emptyOpt.textContent = 'No drafts';
+        emptyOpt.selected = true;
+        emptyOpt.disabled = true;
+        draftSelect.appendChild(emptyOpt);
+        draftSelect.disabled = true;
+        return;
+      }
+      draftSelect.disabled = false;
       state.drafts.forEach(function (d) {
         var opt = document.createElement('option');
         opt.value = d.id;
@@ -551,10 +568,41 @@
       });
     }
 
+    function setDraftControlsEnabled(enabled) {
+      ['btn-rename-draft', 'btn-delete-draft', 'btn-load-template', 'btn-undo', 'btn-autofix', 'btn-copy-doc', 'btn-download-doc'].forEach(function (id) {
+        var btn = el(id);
+        if (btn) btn.disabled = !enabled;
+      });
+    }
+
     function syncEditorFromDraft() {
       var d = getActiveDraft();
-      if (!d) return;
+      if (!d) {
+        state.activeDraftId = null;
+        editor.value = '';
+        editor.disabled = true;
+        editor.placeholder = 'No drafts. Click + to create a new draft.';
+        setDraftControlsEnabled(false);
+        renderDraftSelect();
+        lastLintResult = null;
+        budgetTokens.textContent = '0 tokens';
+        budgetMeta.textContent = '0 lines · 0 words · 0 chars';
+        budgetBadge.textContent = 'Optimal';
+        budgetBadge.className = 'badge badge-green';
+        budgetFill.style.width = '0%';
+        budgetFill.className = 'budget-fill budget-fill-green';
+        budgetBar.setAttribute('aria-valuenow', '0');
+        clearNode(budgetSections);
+        if (lintScoreBadge) lintScoreBadge.textContent = 'Score: 100';
+        if (issueCountBadge) issueCountBadge.textContent = '0';
+        clearNode(lintIssuesList);
+        clearNode(safePreview);
+        return;
+      }
       state.activeDraftId = d.id;
+      editor.disabled = false;
+      editor.placeholder = 'Write or paste content here...';
+      setDraftControlsEnabled(true);
       formatSelect.value = d.format;
       editor.value = d.content;
       renderDraftSelect();
@@ -712,14 +760,8 @@
     // CAPABILITY PROBES (WebMCP, Built-in AI, iframe)
     // ============================================================
     function updateCapabilityPills() {
-      var caps = WebMcpSim.detectCapabilities({ window: window, document: document, navigator: navigator });
-
-      if (caps.inIframe) {
-        standaloneLink.classList.remove('hidden');
-      }
-
       var fsCheck = RepoScanner.canUseDirectoryPicker({ window: window });
-      if (!fsCheck.available) {
+      if (!fsCheck.available && fsCheck.reason) {
         repoPickerNotice.textContent = fsCheck.reason;
         repoPickerNotice.classList.remove('hidden');
       } else {
@@ -807,11 +849,40 @@
     // ============================================================
     // REPO AUDITOR
     // ============================================================
+    function openRepoResultsModal() {
+      if (!repoResultsBackdrop) return;
+      repoResultsOpen = true;
+      if (repoResultsTitle) {
+        repoResultsTitle.textContent = currentAudit && currentAudit.rootName
+          ? 'Repo Audit: ' + currentAudit.rootName
+          : 'Repo Audit Results';
+      }
+      repoResultsBackdrop.classList.remove('hidden');
+      repoResultsBackdrop.hidden = false;
+      if (btnRepoModalClose && typeof btnRepoModalClose.focus === 'function') {
+        btnRepoModalClose.focus();
+      }
+    }
+
+    function closeRepoResultsModal() {
+      if (!repoResultsOpen) return;
+      repoResultsOpen = false;
+      if (repoResultsBackdrop) {
+        repoResultsBackdrop.classList.add('hidden');
+        repoResultsBackdrop.hidden = true;
+      }
+      var pickBtn = el('btn-repo-webkit');
+      if (pickBtn && activeMode === 'repo' && typeof pickBtn.focus === 'function') {
+        pickBtn.focus();
+      }
+    }
+
     function renderRepoAudit(audit) {
       currentAudit = audit;
       if (!audit) {
         repoResults.classList.add('hidden');
         repoBtnClear.classList.add('hidden');
+        closeRepoResultsModal();
         return;
       }
       repoResults.classList.remove('hidden');
@@ -908,6 +979,8 @@
           repoIssuesList.appendChild(card);
         });
       }
+
+      openRepoResultsModal();
     }
 
     function loadGeneratedDraft(title, format, content) {
@@ -928,13 +1001,45 @@
     }
 
     // ============================================================
-    // TAB & SUBTAB SWITCHING
+    // POPUP WINDOW & SUBTAB SWITCHING
     // ============================================================
-    function switchMode(mode) {
+    var modalBackdrop = el('studio-modal-backdrop');
+    var modalWindow = el('studio-modal-window');
+    var modalTitle = el('studio-modal-title');
+    var btnModalClose = el('btn-modal-close');
+    var activeMode = null;
+    var lastTriggerBtn = null;
+    var MODE_TITLES = {
+      editor: 'Editor',
+      webmcp: 'WebMCP',
+      repo: 'Repo Audit'
+    };
+
+    function isDesktopLayout() {
+      return typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+        ? window.matchMedia('(min-width: 821px)').matches
+        : true;
+    }
+
+    function syncModalA11y() {
+      if (!modalWindow) return;
+      if (isDesktopLayout()) {
+        modalWindow.setAttribute('role', 'region');
+        modalWindow.removeAttribute('aria-modal');
+      } else {
+        modalWindow.setAttribute('role', 'dialog');
+        modalWindow.setAttribute('aria-modal', 'true');
+      }
+    }
+
+    function switchMode(mode, triggerEl) {
+      if (!MODE_TITLES[mode]) return;
+      if (triggerEl) lastTriggerBtn = triggerEl;
+      activeMode = mode;
+
       document.querySelectorAll('.tab-btn').forEach(function (btn) {
         var active = btn.getAttribute('data-mode') === mode;
         btn.classList.toggle('active', active);
-        btn.setAttribute('aria-selected', active ? 'true' : 'false');
       });
       ['editor', 'webmcp', 'repo'].forEach(function (m) {
         var panel = el('panel-' + m);
@@ -944,8 +1049,40 @@
         panel.hidden = !active;
       });
       if (mode !== 'repo' && currentAudit) {
-        // Clear scanned repo contents when leaving the Repo Auditor tab per privacy spec
+        // Clear scanned repo contents when leaving the Repo Auditor view per privacy spec
         renderRepoAudit(null);
+      }
+
+      syncModalA11y();
+      if (modalTitle) modalTitle.textContent = MODE_TITLES[mode];
+      if (modalBackdrop) {
+        modalBackdrop.classList.remove('hidden');
+        modalBackdrop.hidden = false;
+      }
+      if (btnModalClose && !isDesktopLayout()) btnModalClose.focus();
+    }
+
+    function closeModal() {
+      if (!activeMode) return;
+      if (activeMode === 'repo' && currentAudit) {
+        renderRepoAudit(null);
+      }
+      activeMode = null;
+      document.querySelectorAll('.tab-btn').forEach(function (btn) {
+        btn.classList.remove('active');
+      });
+      ['editor', 'webmcp', 'repo'].forEach(function (m) {
+        var panel = el('panel-' + m);
+        panel.classList.remove('active');
+        panel.classList.add('hidden');
+        panel.hidden = true;
+      });
+      if (modalBackdrop) {
+        modalBackdrop.classList.add('hidden');
+        modalBackdrop.hidden = true;
+      }
+      if (lastTriggerBtn && typeof lastTriggerBtn.focus === 'function') {
+        lastTriggerBtn.focus();
       }
     }
 
@@ -971,9 +1108,53 @@
       alertBanner.classList.add('hidden');
     });
 
+    if (btnModalClose) {
+      btnModalClose.addEventListener('click', closeModal);
+    }
+
+    if (modalBackdrop) {
+      modalBackdrop.addEventListener('click', function (ev) {
+        if (ev.target === modalBackdrop) closeModal();
+      });
+    }
+
+    if (btnRepoModalClose) {
+      btnRepoModalClose.addEventListener('click', closeRepoResultsModal);
+    }
+
+    if (repoResultsBackdrop) {
+      repoResultsBackdrop.addEventListener('click', function (ev) {
+        if (ev.target === repoResultsBackdrop) closeRepoResultsModal();
+      });
+    }
+
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape') {
+        if (renameModalOpen) {
+          ev.preventDefault();
+          closeRenameModal();
+          return;
+        }
+        if (repoResultsOpen) {
+          ev.preventDefault();
+          closeRepoResultsModal();
+          return;
+        }
+        if (activeMode) {
+          ev.preventDefault();
+          closeModal();
+        }
+      }
+    });
+
     document.querySelectorAll('.tab-btn').forEach(function (btn) {
       btn.addEventListener('click', function () {
-        switchMode(btn.getAttribute('data-mode'));
+        var mode = btn.getAttribute('data-mode');
+        if (isDesktopLayout() && activeMode === mode) {
+          closeModal();
+          return;
+        }
+        switchMode(mode, btn);
       });
     });
 
@@ -1038,25 +1219,59 @@
       syncEditorFromDraft();
     });
 
-    el('btn-rename-draft').addEventListener('click', async function () {
+    function openRenameModal() {
       var d = getActiveDraft();
-      if (!d) return;
-      var next = await window.RCDialog.prompt('Rename draft:', d.title, { title: 'Rename Draft', okText: 'Rename' });
-      if (next && next.trim()) {
-        d.title = next.trim().slice(0, 64);
-        persistState();
-        renderDraftSelect();
+      if (!d || !renameModalBackdrop) return;
+      renameModalOpen = true;
+      renameModalInput.value = d.title;
+      renameModalBackdrop.classList.remove('hidden');
+      renameModalBackdrop.hidden = false;
+      if (typeof renameModalInput.focus === 'function') {
+        renameModalInput.focus();
+        if (typeof renameModalInput.select === 'function') renameModalInput.select();
       }
-    });
+    }
+
+    function closeRenameModal() {
+      if (!renameModalOpen) return;
+      renameModalOpen = false;
+      if (renameModalBackdrop) {
+        renameModalBackdrop.classList.add('hidden');
+        renameModalBackdrop.hidden = true;
+      }
+      var renameBtn = el('btn-rename-draft');
+      if (renameBtn && !renameBtn.disabled && typeof renameBtn.focus === 'function') {
+        renameBtn.focus();
+      }
+    }
+
+    el('btn-rename-draft').addEventListener('click', openRenameModal);
+    if (btnRenameModalClose) btnRenameModalClose.addEventListener('click', closeRenameModal);
+    if (btnRenameCancel) btnRenameCancel.addEventListener('click', closeRenameModal);
+    if (renameModalBackdrop) {
+      renameModalBackdrop.addEventListener('click', function (ev) {
+        if (ev.target === renameModalBackdrop) closeRenameModal();
+      });
+    }
+    if (renameModalForm) {
+      renameModalForm.addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        var d = getActiveDraft();
+        var next = renameModalInput.value;
+        if (d && next && next.trim()) {
+          d.title = next.trim().slice(0, 64);
+          persistState();
+          renderDraftSelect();
+        }
+        closeRenameModal();
+      });
+    }
 
     el('btn-delete-draft').addEventListener('click', function () {
-      if (state.drafts.length <= 1) {
-        showAlert('At least one draft must remain in the workspace.', 'error');
-        return;
-      }
+      if (state.drafts.length === 0) return;
       var idx = state.drafts.findIndex(function (d) { return d.id === state.activeDraftId; });
       if (idx !== -1) state.drafts.splice(idx, 1);
-      state.activeDraftId = state.drafts[0].id;
+      state.activeDraftId = state.drafts.length > 0 ? state.drafts[0].id : null;
       persistState();
       syncEditorFromDraft();
     });

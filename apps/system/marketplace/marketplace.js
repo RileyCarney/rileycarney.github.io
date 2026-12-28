@@ -65,6 +65,33 @@
     return svg;
   }
 
+  function createForAllIconSvg(size) {
+    const px = String(size || 14);
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('width', px);
+    svg.setAttribute('height', px);
+    svg.setAttribute('viewBox', '0 0 16 16');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('aria-hidden', 'true');
+    const v = document.createElementNS(ns, 'path');
+    v.setAttribute('d', 'M2.5 2.5L8 13.5L13.5 2.5');
+    v.setAttribute('stroke', 'currentColor');
+    v.setAttribute('stroke-width', '1.8');
+    v.setAttribute('stroke-linecap', 'square');
+    v.setAttribute('stroke-linejoin', 'miter');
+    const bar = document.createElementNS(ns, 'line');
+    bar.setAttribute('x1', '4.7');
+    bar.setAttribute('y1', '7.2');
+    bar.setAttribute('x2', '11.3');
+    bar.setAttribute('y2', '7.2');
+    bar.setAttribute('stroke', 'currentColor');
+    bar.setAttribute('stroke-width', '1.6');
+    svg.appendChild(v);
+    svg.appendChild(bar);
+    return svg;
+  }
+
   function createDoorIconSvg(size) {
     const px = String(size || 14);
     const ns = 'http://www.w3.org/2000/svg';
@@ -244,6 +271,70 @@
 
     const countLabel = el('span', 'mp-count mono', '');
 
+    const uninstallAllBtn = el('button', 'retro-btn retro-btn-sm mp-uninstall-all-btn mp-iam-btn am-danger-btn');
+    uninstallAllBtn.type = 'button';
+    uninstallAllBtn.title = 'Uninstall All';
+    uninstallAllBtn.setAttribute('aria-label', 'Uninstall all installed marketplace apps');
+    uninstallAllBtn.style.gap = '3px';
+    uninstallAllBtn.appendChild(createMinusIconSvg(12));
+    uninstallAllBtn.appendChild(createForAllIconSvg(13));
+    uninstallAllBtn.disabled = true;
+    uninstallAllBtn.addEventListener('click', async function () {
+      const installedApps = getCatalogApps().filter(function (app) {
+        return app.source === 'INSTALLED' || !isAppHidden(app.slug);
+      });
+      if (installedApps.length === 0) return;
+
+      const customCount = installedApps.filter(function (app) {
+        return app.source === 'INSTALLED';
+      }).length;
+      let msg = 'Uninstall all ' + installedApps.length + ' installed marketplace app' +
+        (installedApps.length === 1 ? '' : 's') + '?';
+      if (customCount > 0) {
+        msg += '\nThis includes ' + customCount + ' custom app' + (customCount === 1 ? '' : 's') +
+          ' (their stored files and usage statistics will be removed).';
+      }
+
+      const confirmed = await window.RCDialog.confirm(msg, {
+        title: 'Uninstall All Apps',
+        okText: 'Uninstall All',
+        danger: true
+      });
+      if (!confirmed) return;
+
+      uninstallAllBtn.disabled = true;
+      let removed = 0;
+      const failed = [];
+      for (let i = 0; i < installedApps.length; i += 1) {
+        const app = installedApps[i];
+        try {
+          if (app.source === 'INSTALLED') {
+            await onUninstallCustom(app.slug);
+          } else {
+            await onToggleHidden(app.slug, true);
+          }
+          removed += 1;
+        } catch (err) {
+          failed.push((app.title || app.slug) + ': ' + (err && err.message ? err.message : String(err)));
+        }
+      }
+      if (!destroyed) {
+        if (failed.length > 0) {
+          setBanner(
+            'Uninstalled ' + removed + ' app' + (removed === 1 ? '' : 's') +
+            '; ' + failed.length + ' failed (' + failed[0] + ').',
+            'error'
+          );
+        } else {
+          setBanner(
+            'Uninstalled ' + removed + ' app' + (removed === 1 ? '' : 's') + ' from your profile.',
+            'info'
+          );
+        }
+        renderCatalog();
+      }
+    });
+
     const installCustomBtn = el('button', 'retro-btn retro-btn-sm mp-install-custom-btn mp-iam-btn');
     installCustomBtn.type = 'button';
     installCustomBtn.title = 'Install Custom App';
@@ -258,6 +349,7 @@
     toolbar.appendChild(searchInput);
     toolbar.appendChild(filterSelect);
     toolbar.appendChild(countLabel);
+    toolbar.appendChild(uninstallAllBtn);
     toolbar.appendChild(installCustomBtn);
 
     const gridEl = el('div', 'mp-grid');
@@ -310,7 +402,8 @@
         return hay.indexOf(filterText) !== -1;
       });
 
-      countLabel.textContent = visible.length + ' / ' + catalog.length + ' (' + installedCount + ' installed)';
+      countLabel.textContent = visible.length + ' / ' + catalog.length;
+      uninstallAllBtn.disabled = installedCount === 0;
       gridEl.textContent = '';
 
       if (catalog.length === 0) {

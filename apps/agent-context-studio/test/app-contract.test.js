@@ -51,12 +51,13 @@ function findTags(node, tag) {
   return out;
 }
 
-test('index.html has exact strict CSP, zero external scripts, and standalone link', () => {
+test('index.html has exact strict CSP and zero external scripts', () => {
   const html = fs.readFileSync(path.join(APP_DIR, 'index.html'), 'utf8');
   assert.ok(html.includes(`content="${EXPECTED_CSP}"`), 'CSP meta tag must match plan verbatim');
   assert.ok(!/<script[^>]+src=["']https?:\/\//i.test(html), 'must have zero external <script> tags');
   assert.ok(!/<script\b(?![^>]*\bsrc=)[^>]*>/i.test(html), 'must have zero inline <script> blocks');
-  assert.ok(html.includes('href="./" target="_top"'), 'must include standalone link for iframe mode');
+  assert.ok(!html.includes('id="btn-standalone-link"'), 'must not include standalone link');
+  assert.ok(!html.includes('id="storage-mode-badge"'), 'must not include storage mode badge');
 });
 
 test('app.js never calls raw localStorage, innerHTML, eval, or new Function', () => {

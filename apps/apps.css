@@ -5965,8 +5965,15 @@ html[data-app-style="custom"] .files-drive-panel {
   gap: 8px;
 }
 
-.mobile-stats-back-btn {
-  padding: 2px 10px;
+.mobile-stats-header .mobile-stats-back-btn {
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: auto;
   font-size: 11px;
 }
 
@@ -7160,6 +7167,7 @@ html[data-app-style] .retro-tag.am-badge-external {
   position: relative;
 }
 
+.mp-uninstall-all-btn,
 .mp-install-custom-btn {
   flex: 0 0 auto;
   white-space: nowrap;

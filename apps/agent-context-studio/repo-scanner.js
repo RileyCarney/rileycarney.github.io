@@ -82,7 +82,7 @@
       return {
         available: false,
         inIframe: true,
-        reason: 'Directory picker is restricted inside an embedded iframe. Use folder input or drag-and-drop instead.'
+        reason: ''
       };
     }
     if (typeof win.showDirectoryPicker !== 'function') {
