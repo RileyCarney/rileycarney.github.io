@@ -145,6 +145,16 @@
     }
   }
 
+  function syncAppInteractionLayer() {
+    var active = Boolean(pointState);
+    if (desktopCanvas && desktopCanvas.classList) {
+      desktopCanvas.classList.toggle('is-app-interacting', active);
+    }
+    if (hitbox && hitbox.classList) {
+      hitbox.classList.toggle('is-app-interacting', active);
+    }
+  }
+
   function dismissKaraoke() {
     if (!karaokeSession) return;
     var s = karaokeSession;
@@ -231,6 +241,7 @@
       achievementSession = null;
       flushAchievementDoneCallbacks();
       pointState = null;
+      syncAppInteractionLayer();
       if (climbPhase !== 'idle') endClimb();
       syncHitbox(0, 0, 1, false);
       if (!memoryVisible || !memoryMod || !memoryState) {
@@ -345,7 +356,7 @@
 
   function hasOpenAppWindow() {
     if (typeof document === 'undefined' || !document.querySelectorAll) return false;
-    var wins = document.querySelectorAll('.retro-win-frame:not(.is-closed):not(.is-minimized), .app-win-frame:not(.is-closed):not(.is-minimized)');
+    var wins = document.querySelectorAll('.retro-win-frame:not(.is-closed):not(.is-minimized), .app-win-frame:not(.is-closed):not(.is-minimized), .mobile-stats-overlay:not([hidden])');
     for (var i = 0; i < wins.length; i++) {
       var w = wins[i];
       if (w.hidden || (w.classList && (w.classList.contains('is-closed') || w.classList.contains('is-minimized') || w.classList.contains('is-restoring-hidden')))) {
@@ -443,6 +454,7 @@
     });
     hitbox.addEventListener('pointerdown', startRagdollPointerDown);
     document.body.appendChild(hitbox);
+    syncAppInteractionLayer();
 
     if (memoryMod && !memoryHitbox) {
       memoryHitbox = document.createElement('button');
@@ -509,7 +521,7 @@
         if (ev.button !== 0 && ev.pointerType === 'mouse') return;
         if (ev.target === memoryHitbox) return;
         if (!memoryMod || !memoryState || !memoryVisible) return;
-        if (ev.target && ev.target.closest && ev.target.closest('button, a, input, select, textarea, .retro-win, .retro-win-frame, .desktop-icon, .ri-helper, .ri-nugget-bubble, .ri-memory-bubble, .cal-popup, .cal-day-popup, .cal-win, .cal-modal, .phone-sim-screen, .mobile-dock, .retro-taskbar')) {
+        if (ev.target && ev.target.closest && ev.target.closest('button, a, input, select, textarea, .retro-win, .retro-win-frame, .app-win-frame, .mobile-stats-overlay, .desktop-icon, .ri-helper, .ri-nugget-bubble, .ri-memory-bubble, .cal-popup, .cal-day-popup, .cal-win, .cal-modal, .phone-sim-screen, .mobile-dock, .retro-taskbar')) {
           return;
         }
         var scale = render ? render.getScale() : 3;
@@ -1436,6 +1448,7 @@
       presentSession = null;
       pendingAction = null;
       pointState = null;
+      syncAppInteractionLayer();
       document.body.classList.add('ri-dragging-mascot');
       if (hitbox) hitbox.classList.add('is-dragging');
       if (root.RCRiHelper && typeof root.RCRiHelper.close === 'function') {
@@ -1461,6 +1474,7 @@
       presentSession = null;
       pendingAction = null;
       pointState = null;
+      syncAppInteractionLayer();
       document.body.classList.add('ri-dragging-mascot');
       if (climbPhase !== 'idle') {
         climbPhase = 'idle';
@@ -2417,7 +2431,7 @@
     var rBottom = roamY + sh;
     if (rLeft < 0 || rTop < 0 || rRight > vw || rBottom > vh) return false;
     // Check that no visible open app window overlaps Ri's bounding box.
-    var wins = document.querySelectorAll('.retro-win-frame:not(.is-closed), .app-win-frame:not(.is-closed)');
+    var wins = document.querySelectorAll('.retro-win-frame:not(.is-closed), .app-win-frame:not(.is-closed), .mobile-stats-overlay:not([hidden])');
     for (var i = 0; i < wins.length; i++) {
       var w = wins[i];
       if (w.hidden || w.offsetParent === null) continue;
@@ -2647,13 +2661,15 @@
 
     if (pointState) {
       pointState.elapsed += dt;
-      drawDogs(pointState.x, pointState.y, scale, sw, false, dt);
+      syncAppInteractionLayer();
+      syncMemoryHitbox(scale, false);
       var pFrame = sprites.ANIMATIONS.point[0];
       render.drawFrame(desktopCtx, pFrame, pointState.x, pointState.y, scale, pointState.flipX, 1);
       syncHitbox(pointState.x, pointState.y, scale, true);
       if (pointState.elapsed >= pointState.duration) {
         var done = pointState.onDone;
         pointState = null;
+        syncAppInteractionLayer();
         if (climbPhase === 'idle' && currentMode === 'off') {
           syncHitbox(0, 0, 1, false);
           if (!memoryVisible || !memoryMod || !memoryState) {
@@ -3015,6 +3031,7 @@
       duration: Math.max(0.2, (durationMs || 600) / 1000),
       onDone: onDone
     };
+    syncAppInteractionLayer();
     render.startLoop(stepDesktop);
   }
 
@@ -3479,6 +3496,7 @@
     ensureDesktopLayer();
     dismissKaraoke();
     pointState = null;
+    syncAppInteractionLayer();
     if (scheduleAfterFall('karaoke')) return true;
     if (climbPhase !== 'idle') endClimb();
     if (ragdollState) ragdollState = null;
@@ -3497,6 +3515,7 @@
     ensureDesktopLayer();
     dismissKaraoke();
     pointState = null;
+    syncAppInteractionLayer();
     if (scheduleAfterFall('climb')) return true;
     if (ragdollState) ragdollState = null;
     pendingAction = null;

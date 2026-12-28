@@ -16,6 +16,11 @@
   image-rendering: crisp-edges;
 }
 
+/* Elevate Ri above desktop (60..700) and mobile (900) app windows only while Ri is interacting with an app */
+.ri-layer.is-app-interacting {
+  z-index: 920;
+}
+
 /* Login-screen cameo canvas perched near the auth card */
 .ri-login-canvas {
   position: fixed;
@@ -35,6 +40,10 @@
   cursor: grab;
   pointer-events: auto;
   touch-action: none;
+}
+
+.ri-hitbox.is-app-interacting {
+  z-index: 921;
 }
 
 .ri-hitbox.is-selected {
@@ -421,7 +430,7 @@ body.ri-dragging-mascot * {
 
 .ri-memory-bubble {
   position: fixed;
-  z-index: 950;
+  z-index: 9;
   width: 310px;
   max-width: calc(100vw - 16px);
   max-height: calc(100vh - 72px);
@@ -437,6 +446,7 @@ body.ri-dragging-mascot * {
 }
 
 .ri-memory-bubble.is-consent {
+  z-index: 950;
   left: 50%;
   top: 50%;
   transform: translate(-50%, -50%);
