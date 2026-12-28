@@ -63,6 +63,138 @@
     return svg;
   }
 
+  function createStyleWindowIconSvg(entry) {
+    const svgNs = 'http://www.w3.org/2000/svg';
+    const pal = (entry && entry.palette) || {};
+    const key = (entry && entry.key) || 'classic';
+    const bg = pal['--d-bg'] || '#ffffff';
+    const surface = pal['--d-surface'] || '#ffffff';
+    const surface2 = pal['--d-surface2'] || '#e5e5e5';
+    const text = pal['--d-text'] || '#000000';
+    const muted = pal['--d-muted'] || '#666666';
+    const accent = pal['--d-accent'] || '#0000ee';
+    const accent2 = pal['--d-accent2'] || '#800080';
+    const border = pal['--d-border'] || '#808080';
+
+    function svgEl(tag, attrs) {
+      const node = document.createElementNS(svgNs, tag);
+      Object.keys(attrs).forEach(function (k) {
+        node.setAttribute(k, String(attrs[k]));
+      });
+      return node;
+    }
+
+    const svg = svgEl('svg', {
+      'class': 'mp-style-win-svg',
+      viewBox: '0 0 120 74',
+      width: 120,
+      height: 74,
+      'aria-hidden': 'true'
+    });
+
+    // Miniature desktop background
+    svg.appendChild(svgEl('rect', { x: 0, y: 0, width: 120, height: 74, fill: bg }));
+
+    if (key === 'blueprint') {
+      // Subtle cyan blueprint grid lines across desktop
+      for (let gx = 12; gx < 120; gx += 12) {
+        svg.appendChild(svgEl('line', {
+          x1: gx, y1: 0, x2: gx, y2: 74,
+          stroke: border, 'stroke-width': 0.6, 'stroke-opacity': 0.45
+        }));
+      }
+      for (let gy = 12; gy < 74; gy += 12) {
+        svg.appendChild(svgEl('line', {
+          x1: 0, y1: gy, x2: 120, y2: gy,
+          stroke: border, 'stroke-width': 0.6, 'stroke-opacity': 0.45
+        }));
+      }
+    }
+
+    const rx = key === 'minimalism' ? 6 : (key === 'editorial' ? 3 : 0);
+    const winStroke = key === 'blueprint' ? accent : (key === 'classic' || key === 'classic-dark' ? text : border);
+    const winStrokeW = key === 'blueprint' ? 1.5 : 1;
+
+    // Window frame shadow for depth
+    if (key === 'classic' || key === 'classic-dark') {
+      svg.appendChild(svgEl('rect', { x: 14, y: 12, width: 96, height: 54, rx: rx, fill: text, 'fill-opacity': 0.25 }));
+    }
+
+    // Window frame
+    svg.appendChild(svgEl('rect', {
+      x: 12, y: 10, width: 96, height: 54, rx: rx,
+      fill: surface, stroke: winStroke, 'stroke-width': winStrokeW
+    }));
+
+    if (key === 'classic' || key === 'classic-dark') {
+      // Retro 3D bevel inner highlight + titlebar + 3 square control buttons
+      svg.appendChild(svgEl('path', {
+        d: 'M13 63V11h94',
+        fill: 'none', stroke: '#ffffff', 'stroke-width': 0.8, 'stroke-opacity': key === 'classic-dark' ? 0.25 : 0.85
+      }));
+      svg.appendChild(svgEl('rect', { x: 14, y: 12, width: 92, height: 11, fill: accent }));
+      svg.appendChild(svgEl('rect', { x: 17, y: 16, width: 34, height: 3, fill: '#ffffff', 'fill-opacity': 0.9 }));
+      [84, 91, 98].forEach(function (bx) {
+        svg.appendChild(svgEl('rect', {
+          x: bx, y: 14, width: 6, height: 7,
+          fill: surface2, stroke: text, 'stroke-width': 0.7
+        }));
+      });
+    } else if (key === 'blueprint') {
+      // Technical header bar + indicator dot
+      svg.appendChild(svgEl('rect', { x: 12, y: 10, width: 96, height: 13, fill: surface2 }));
+      svg.appendChild(svgEl('line', { x1: 12, y1: 23, x2: 108, y2: 23, stroke: accent, 'stroke-width': 1 }));
+      svg.appendChild(svgEl('circle', { cx: 19, cy: 16.5, r: 2.3, fill: accent2 }));
+      svg.appendChild(svgEl('rect', { x: 25, y: 15, width: 36, height: 3, fill: accent, 'fill-opacity': 0.9 }));
+      svg.appendChild(svgEl('rect', { x: 96, y: 13.5, width: 7, height: 6, fill: 'none', stroke: accent, 'stroke-width': 0.9 }));
+    } else if (key === 'minimalism') {
+      // Dark rounded window with 3 circular control dots
+      svg.appendChild(svgEl('line', { x1: 12, y1: 24, x2: 108, y2: 24, stroke: border, 'stroke-width': 0.8 }));
+      [
+        { cx: 20, fill: muted },
+        { cx: 27, fill: accent2 },
+        { cx: 34, fill: accent }
+      ].forEach(function (dot) {
+        svg.appendChild(svgEl('circle', { cx: dot.cx, cy: 17, r: 2.3, fill: dot.fill }));
+      });
+      svg.appendChild(svgEl('rect', { x: 44, y: 15.5, width: 28, height: 3, rx: 1.5, fill: muted, 'fill-opacity': 0.6 }));
+    } else {
+      // Editorial warm paper header rule + subtle title line
+      svg.appendChild(svgEl('rect', { x: 18, y: 15.5, width: 38, height: 3.5, rx: 1, fill: text, 'fill-opacity': 0.85 }));
+      svg.appendChild(svgEl('line', { x1: 12, y1: 23, x2: 108, y2: 23, stroke: accent, 'stroke-width': 1.4 }));
+      svg.appendChild(svgEl('circle', { cx: 99, cy: 17, r: 2.2, fill: accent2 }));
+    }
+
+    // Shared mini window body: sidebar/toolbar + text bars + accent button + secondary chip
+    const bodyTop = key === 'minimalism' ? 28 : 27;
+    svg.appendChild(svgEl('rect', {
+      x: 16, y: bodyTop, width: 22, height: 60 - bodyTop,
+      rx: rx > 2 ? 2 : 0, fill: surface2, stroke: border, 'stroke-width': 0.5
+    }));
+    svg.appendChild(svgEl('rect', { x: 20, y: bodyTop + 5, width: 14, height: 2.5, fill: muted, 'fill-opacity': 0.7 }));
+    svg.appendChild(svgEl('rect', { x: 20, y: bodyTop + 11, width: 11, height: 2.5, fill: muted, 'fill-opacity': 0.5 }));
+    svg.appendChild(svgEl('rect', { x: 20, y: bodyTop + 17, width: 13, height: 2.5, fill: accent2, 'fill-opacity': 0.85 }));
+
+    // Content text lines
+    svg.appendChild(svgEl('rect', { x: 44, y: bodyTop + 4, width: 42, height: 4, rx: rx > 2 ? 1.5 : 0, fill: text, 'fill-opacity': 0.9 }));
+    svg.appendChild(svgEl('rect', { x: 44, y: bodyTop + 12, width: 54, height: 2.8, rx: rx > 2 ? 1 : 0, fill: muted, 'fill-opacity': 0.7 }));
+    svg.appendChild(svgEl('rect', { x: 44, y: bodyTop + 18, width: 38, height: 2.8, rx: rx > 2 ? 1 : 0, fill: muted, 'fill-opacity': 0.55 }));
+
+    // Accent button & secondary chip
+    svg.appendChild(svgEl('rect', {
+      x: 44, y: bodyTop + 25, width: 24, height: 7,
+      rx: key === 'minimalism' ? 3.5 : (key === 'editorial' ? 2 : 0),
+      fill: accent
+    }));
+    svg.appendChild(svgEl('rect', {
+      x: 72, y: bodyTop + 25, width: 18, height: 7,
+      rx: key === 'minimalism' ? 3.5 : (key === 'editorial' ? 2 : 0),
+      fill: accent2, 'fill-opacity': 0.9
+    }));
+
+    return svg;
+  }
+
   function buildView(ctx) {
     const options = ctx || {};
     const getApps = typeof options.getApps === 'function' ? options.getApps : function () { return []; };
@@ -630,6 +762,12 @@
         const card = el('article', 'retro-inset mp-card' + (isActive ? ' is-installed' : ''));
         card.setAttribute('role', 'listitem');
         card.setAttribute('data-mp-style', entry.key);
+
+        const winPreview = el('div', 'mp-style-win-preview');
+        winPreview.setAttribute('data-mp-style-window-icon', 'true');
+        winPreview.setAttribute('aria-hidden', 'true');
+        winPreview.appendChild(createStyleWindowIconSvg(entry));
+        card.appendChild(winPreview);
 
         const headerRow = el('div', 'mp-style-header-row');
         const swatches = el('div', 'mp-style-swatches');

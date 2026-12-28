@@ -7660,6 +7660,21 @@ html[data-pointer-style] textarea:disabled {
   cursor: not-allowed;
 }
 
+.mp-style-win-preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--d-border);
+  overflow: hidden;
+  background: var(--d-surface2);
+}
+
+.mp-style-win-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
 .mp-style-header-row {
   display: flex;
   align-items: center;
