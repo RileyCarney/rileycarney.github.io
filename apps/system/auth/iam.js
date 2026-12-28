@@ -414,6 +414,7 @@
             }
           });
         }
+        const appApiPolicies = sanitizeAppApiPoliciesMap(o.appApiPolicies, members);
         const groups = sanitizeGroupsMap(o.groups, members);
         const siteVersionPolicy = sanitizeSiteVersionPolicy(o.siteVersionPolicy);
         reg.orgs[id] = {
@@ -426,6 +427,7 @@
           roles: roles,
           members: members,
           appPolicies: appPolicies,
+          appApiPolicies: appApiPolicies,
           groups: groups,
           siteVersionPolicy: siteVersionPolicy
         };
@@ -507,6 +509,7 @@
         roles: cloneRolesMap(o.roles),
         members: plainMembers,
         appPolicies: plainAppPolicies,
+        appApiPolicies: cloneAppApiPoliciesMap(o.appApiPolicies),
         groups: cloneGroupsMap(o.groups),
         siteVersionPolicy: cloneSiteVersionPolicy(o.siteVersionPolicy)
       };
@@ -707,6 +710,7 @@
       roles: cloneRolesMap(o.roles),
       members: members,
       appPolicies: cloneAppPolicies(o.appPolicies),
+      appApiPolicies: cloneAppApiPoliciesMap(o.appApiPolicies),
       groups: cloneGroupsMap(o.groups),
       siteVersionPolicy: cloneSiteVersionPolicy(o.siteVersionPolicy),
       memberCount: Object.keys(members).length
@@ -1346,19 +1350,250 @@
     return { slug: cleanSlug, username: target.username, mode: normalizedMode };
   }
 
-  function deleteUserFromOrgAppPolicies(org, uKey) {
-    if (!org || !org.appPolicies || typeof org.appPolicies !== 'object') return false;
-    let changed = false;
-    Object.keys(org.appPolicies).forEach(function (slugKey) {
-      const map = org.appPolicies[slugKey];
-      if (map && Object.prototype.hasOwnProperty.call(map, uKey)) {
-        delete map[uKey];
-        changed = true;
-        if (Object.keys(map).length === 0) {
-          delete org.appPolicies[slugKey];
+  function sanitizeAppApiPolicyEntry(raw) {
+    if (!raw || typeof raw !== 'object') {
+      return { enabled: true, read: true, write: true };
+    }
+    const enabled = raw.enabled !== false;
+    let read = raw.read;
+    let write = raw.write;
+    if (Array.isArray(raw.permissions)) {
+      const perms = raw.permissions.map(function (p) { return String(p || '').trim().toLowerCase(); });
+      if (read === undefined) read = perms.indexOf('read') !== -1 || perms.indexOf('write') !== -1;
+      if (write === undefined) write = perms.indexOf('write') !== -1;
+    }
+    const finalWrite = write === undefined ? true : Boolean(write);
+    const finalRead = read === undefined ? true : Boolean(read);
+    return {
+      enabled: enabled,
+      read: finalWrite && read === undefined ? true : finalRead,
+      write: finalWrite
+    };
+  }
+
+  function isDefaultAppApiPolicy(entry) {
+    return Boolean(entry && entry.enabled === true && entry.read === true && entry.write === true);
+  }
+
+  function sanitizeAppApiPoliciesMap(raw, members) {
+    const out = Object.create(null);
+    if (!raw || typeof raw !== 'object') return out;
+    Object.keys(raw).forEach(function (slugKey) {
+      const cleanSlug = String(slugKey || '').trim().toLowerCase();
+      const map = raw[slugKey];
+      if (!cleanSlug || !map || typeof map !== 'object') return;
+      const cleanMap = Object.create(null);
+      let hasEntry = false;
+      Object.keys(map).forEach(function (uKey) {
+        const cleanUser = normUser(uKey);
+        if (!cleanUser || (members && !members[cleanUser])) return;
+        const entry = sanitizeAppApiPolicyEntry(map[uKey]);
+        if (!isDefaultAppApiPolicy(entry)) {
+          cleanMap[cleanUser] = entry;
+          hasEntry = true;
         }
+      });
+      if (hasEntry) {
+        out[cleanSlug] = cleanMap;
       }
     });
+    return out;
+  }
+
+  function cloneAppApiPoliciesMap(raw) {
+    const out = {};
+    if (!raw || typeof raw !== 'object') return out;
+    Object.keys(raw).sort().forEach(function (slugKey) {
+      const map = raw[slugKey];
+      if (!map || typeof map !== 'object') return;
+      const plainMap = {};
+      let hasEntry = false;
+      Object.keys(map).sort().forEach(function (uKey) {
+        const entry = sanitizeAppApiPolicyEntry(map[uKey]);
+        if (!isDefaultAppApiPolicy(entry)) {
+          plainMap[uKey] = entry;
+          hasEntry = true;
+        }
+      });
+      if (hasEntry) {
+        out[slugKey] = plainMap;
+      }
+    });
+    return out;
+  }
+
+  function getAppApiPolicy(orgId, slug, opts) {
+    const cleanSlug = String(slug || '').trim().toLowerCase();
+    if (!cleanSlug) return {};
+    const reg = readRegistry(opts);
+    const org = reg.orgs[orgId];
+    if (!org || !org.appApiPolicies || !org.appApiPolicies[cleanSlug]) return {};
+    const src = org.appApiPolicies[cleanSlug];
+    const out = {};
+    Object.keys(src).forEach(function (uKey) {
+      out[uKey] = sanitizeAppApiPolicyEntry(src[uKey]);
+    });
+    return out;
+  }
+
+  function getMemberAppApiPolicy(orgId, targetUsername, slug, opts) {
+    const cleanSlug = String(slug || '').trim().toLowerCase();
+    const targetKey = normUser(targetUsername);
+    const reg = readRegistry(opts);
+    const org = reg.orgs[orgId];
+    if (!org || !cleanSlug || !targetKey) {
+      return { enabled: true, read: true, write: true, isDefault: true };
+    }
+    const entry = org.appApiPolicies && org.appApiPolicies[cleanSlug] && org.appApiPolicies[cleanSlug][targetKey];
+    if (!entry) {
+      return { enabled: true, read: true, write: true, isDefault: true };
+    }
+    const clean = sanitizeAppApiPolicyEntry(entry);
+    return {
+      enabled: clean.enabled,
+      read: clean.read,
+      write: clean.write,
+      isDefault: isDefaultAppApiPolicy(clean)
+    };
+  }
+
+  function setMemberAppApiPolicy(orgId, actorUsername, targetUsername, slug, patch, opts) {
+    const cleanSlug = String(slug || '').trim().toLowerCase();
+    if (!cleanSlug) throw new Error('App slug is required.');
+    const targetKey = normUser(targetUsername);
+    if (!targetKey) throw new Error('Target username is required.');
+
+    const reg = readRegistry(opts);
+    const org = requireOrg(reg, orgId);
+    requireManager(org, actorUsername);
+    const target = org.members[targetKey];
+    if (!target) throw new Error('Member not found in this organization.');
+
+    if (!org.appApiPolicies || typeof org.appApiPolicies !== 'object') {
+      org.appApiPolicies = Object.create(null);
+    }
+
+    const existing = (org.appApiPolicies[cleanSlug] && org.appApiPolicies[cleanSlug][targetKey])
+      ? sanitizeAppApiPolicyEntry(org.appApiPolicies[cleanSlug][targetKey])
+      : { enabled: true, read: true, write: true };
+
+    const p = patch && typeof patch === 'object' ? patch : {};
+    const next = {
+      enabled: p.enabled !== undefined ? Boolean(p.enabled) : existing.enabled,
+      read: p.read !== undefined ? Boolean(p.read) : existing.read,
+      write: p.write !== undefined ? Boolean(p.write) : existing.write
+    };
+    if (Array.isArray(p.permissions)) {
+      const perms = p.permissions.map(function (x) { return String(x || '').trim().toLowerCase(); });
+      next.read = perms.indexOf('read') !== -1 || perms.indexOf('write') !== -1;
+      next.write = perms.indexOf('write') !== -1;
+    }
+
+    if (isDefaultAppApiPolicy(next)) {
+      if (org.appApiPolicies[cleanSlug]) {
+        delete org.appApiPolicies[cleanSlug][targetKey];
+        if (Object.keys(org.appApiPolicies[cleanSlug]).length === 0) {
+          delete org.appApiPolicies[cleanSlug];
+        }
+      }
+    } else {
+      if (!org.appApiPolicies[cleanSlug] || typeof org.appApiPolicies[cleanSlug] !== 'object') {
+        org.appApiPolicies[cleanSlug] = Object.create(null);
+      }
+      org.appApiPolicies[cleanSlug][targetKey] = next;
+    }
+
+    writeRegistry(reg, opts, {
+      action: 'app-api-policy',
+      orgId: orgId,
+      slug: cleanSlug,
+      username: target.username,
+      policy: next
+    });
+    return {
+      slug: cleanSlug,
+      username: target.username,
+      enabled: next.enabled,
+      read: next.read,
+      write: next.write,
+      isDefault: isDefaultAppApiPolicy(next)
+    };
+  }
+
+  function isAppApiAllowed(username, slug, opts) {
+    const cleanSlug = String(slug || '').trim().toLowerCase();
+    const uKey = normUser(username);
+    if (!uKey || !cleanSlug) {
+      return { allowed: true, permissions: { read: true, write: true } };
+    }
+    let ctx;
+    try {
+      ctx = getEffectiveContext(username, opts);
+    } catch (_e) {
+      return { allowed: true, permissions: { read: true, write: true } };
+    }
+    if (!ctx || !ctx.org) {
+      return { allowed: true, permissions: { read: true, write: true } };
+    }
+    const entry = ctx.org.appApiPolicies && ctx.org.appApiPolicies[cleanSlug] && ctx.org.appApiPolicies[cleanSlug][uKey];
+    if (!entry) {
+      return { allowed: true, permissions: { read: true, write: true } };
+    }
+    const policy = sanitizeAppApiPolicyEntry(entry);
+    if (!policy.enabled) {
+      return {
+        allowed: false,
+        reason: 'API access for app "' + cleanSlug + '" is disabled by your organization administrator.',
+        permissions: { read: false, write: false }
+      };
+    }
+    const wantsWrite = opts && opts.readOnly === false;
+    if (wantsWrite && !policy.write) {
+      return {
+        allowed: false,
+        reason: 'Write API permission for app "' + cleanSlug + '" is disabled by your organization administrator.',
+        permissions: { read: policy.read, write: false }
+      };
+    }
+    if (!wantsWrite && !policy.read) {
+      return {
+        allowed: false,
+        reason: 'Read API permission for app "' + cleanSlug + '" is disabled by your organization administrator.',
+        permissions: { read: false, write: policy.write }
+      };
+    }
+    return {
+      allowed: true,
+      permissions: { read: policy.read, write: policy.write }
+    };
+  }
+
+  function deleteUserFromOrgAppPolicies(org, uKey) {
+    let changed = false;
+    if (org && org.appPolicies && typeof org.appPolicies === 'object') {
+      Object.keys(org.appPolicies).forEach(function (slugKey) {
+        const map = org.appPolicies[slugKey];
+        if (map && Object.prototype.hasOwnProperty.call(map, uKey)) {
+          delete map[uKey];
+          changed = true;
+          if (Object.keys(map).length === 0) {
+            delete org.appPolicies[slugKey];
+          }
+        }
+      });
+    }
+    if (org && org.appApiPolicies && typeof org.appApiPolicies === 'object') {
+      Object.keys(org.appApiPolicies).forEach(function (slugKey) {
+        const map = org.appApiPolicies[slugKey];
+        if (map && Object.prototype.hasOwnProperty.call(map, uKey)) {
+          delete map[uKey];
+          changed = true;
+          if (Object.keys(map).length === 0) {
+            delete org.appApiPolicies[slugKey];
+          }
+        }
+      });
+    }
     return changed;
   }
 
@@ -1405,6 +1640,7 @@
       roles: roles,
       members: members,
       appPolicies: Object.create(null),
+      appApiPolicies: Object.create(null),
       groups: Object.create(null),
       siteVersionPolicy: defaultSiteVersionPolicy()
     };
@@ -2543,6 +2779,10 @@
     getGroupAppPolicy,
     getMemberAppAccess,
     setMemberAppAccess,
+    getAppApiPolicy,
+    getMemberAppApiPolicy,
+    setMemberAppApiPolicy,
+    isAppApiAllowed,
     normalizeSiteVersionId,
     getSiteVersionPolicy,
     setSiteVersionPolicy,

@@ -26,6 +26,147 @@
     return formatRole(roleKey);
   }
 
+  const selectedApiMemberByOrg = Object.create(null);
+
+  function renderAppApiPoliciesCard(container, iam, org, user, setStatus) {
+    if (typeof iam.getMemberAppApiPolicy !== 'function' || typeof iam.setMemberAppApiPolicy !== 'function') return;
+    const memberKeys = Object.keys(org.members || {});
+    if (memberKeys.length === 0) return;
+
+    const card = el('div', 'settings-iam-card');
+    card.appendChild(el('div', 'settings-iam-subtitle', 'App API Access & Permissions'));
+    card.appendChild(el('p', 'muted-note settings-iam-note',
+      'Control whether each app has its API enabled for a user profile, and which API permissions (Read / Write) that user can use.'
+    ));
+
+    let selectedKey = selectedApiMemberByOrg[org.id];
+    if (!selectedKey || !org.members[selectedKey]) {
+      selectedKey = org.members[user.username_lc] ? user.username_lc : memberKeys[0];
+      selectedApiMemberByOrg[org.id] = selectedKey;
+    }
+
+    const controlsRow = el('div', 'settings-iam-inline-form');
+    const userLbl = el('label', 'muted-note', 'User profile:');
+    const userSel = document.createElement('select');
+    userSel.className = 'rc-auth-input settings-iam-select';
+    userSel.setAttribute('aria-label', 'User profile for app API policies');
+    memberKeys.forEach(function (mk) {
+      const m = org.members[mk];
+      const opt = document.createElement('option');
+      opt.value = mk;
+      opt.textContent = m.username + (m.username_lc === user.username_lc ? ' (you)' : '') + ' — ' + formatRoleLabel(org, m.role);
+      userSel.appendChild(opt);
+    });
+    userSel.value = selectedKey;
+    controlsRow.appendChild(userLbl);
+    controlsRow.appendChild(userSel);
+
+    const filterInput = document.createElement('input');
+    filterInput.type = 'text';
+    filterInput.className = 'rc-auth-input settings-iam-input';
+    filterInput.placeholder = 'Filter apps...';
+    filterInput.setAttribute('aria-label', 'Filter apps for API permissions');
+    controlsRow.appendChild(filterInput);
+    card.appendChild(controlsRow);
+
+    const listWrap = el('div', 'settings-iam-api-list');
+    card.appendChild(listWrap);
+
+    const availableApps = collectAvailableAppSlugs(org, root);
+
+    function renderRows() {
+      listWrap.textContent = '';
+      const targetMember = org.members[selectedKey];
+      if (!targetMember) return;
+      const filtered = filterAppSlugOptions(availableApps, filterInput.value);
+      if (filtered.length === 0) {
+        listWrap.appendChild(el('p', 'muted-note settings-iam-note', 'No matching apps found.'));
+        return;
+      }
+
+      filtered.forEach(function (app) {
+        const policy = iam.getMemberAppApiPolicy(org.id, targetMember.username, app.slug);
+        const row = el('div', 'settings-iam-api-row');
+
+        const nameWrap = el('div', 'settings-iam-api-app');
+        nameWrap.appendChild(el('span', 'mono settings-iam-api-slug', app.slug));
+        if (app.title && app.title.toLowerCase() !== app.slug) {
+          nameWrap.appendChild(el('span', 'muted-note settings-iam-api-title', app.title));
+        }
+        row.appendChild(nameWrap);
+
+        const toggles = el('div', 'settings-iam-api-toggles');
+
+        const enLbl = el('label', 'settings-iam-perm-item');
+        const enCb = document.createElement('input');
+        enCb.type = 'checkbox';
+        enCb.checked = Boolean(policy.enabled);
+        enCb.setAttribute('aria-label', 'Enable API for ' + app.slug + ' (' + targetMember.username + ')');
+        enLbl.appendChild(enCb);
+        enLbl.appendChild(el('span', null, 'API Enabled'));
+
+        const readLbl = el('label', 'settings-iam-perm-item');
+        const readCb = document.createElement('input');
+        readCb.type = 'checkbox';
+        readCb.checked = Boolean(policy.read);
+        readCb.disabled = !policy.enabled;
+        readCb.setAttribute('aria-label', 'Allow Read API for ' + app.slug + ' (' + targetMember.username + ')');
+        readLbl.appendChild(readCb);
+        readLbl.appendChild(el('span', null, 'Read'));
+
+        const writeLbl = el('label', 'settings-iam-perm-item');
+        const writeCb = document.createElement('input');
+        writeCb.type = 'checkbox';
+        writeCb.checked = Boolean(policy.write);
+        writeCb.disabled = !policy.enabled;
+        writeCb.setAttribute('aria-label', 'Allow Write API for ' + app.slug + ' (' + targetMember.username + ')');
+        writeLbl.appendChild(writeCb);
+        writeLbl.appendChild(el('span', null, 'Write'));
+
+        function applyPatch(patch, desc) {
+          try {
+            const next = iam.setMemberAppApiPolicy(org.id, user.username, targetMember.username, app.slug, patch);
+            enCb.checked = Boolean(next.enabled);
+            readCb.checked = Boolean(next.read);
+            readCb.disabled = !next.enabled;
+            writeCb.checked = Boolean(next.write);
+            writeCb.disabled = !next.enabled;
+            setStatus('Updated ' + desc + ' for "' + app.slug + '" (' + targetMember.username + ').', false);
+          } catch (err) {
+            setStatus(err && err.message ? err.message : String(err), true);
+            renderRows();
+          }
+        }
+
+        enCb.addEventListener('change', function () {
+          applyPatch({ enabled: enCb.checked }, enCb.checked ? 'API enabled' : 'API disabled');
+        });
+        readCb.addEventListener('change', function () {
+          applyPatch({ read: readCb.checked }, 'Read permission');
+        });
+        writeCb.addEventListener('change', function () {
+          applyPatch({ write: writeCb.checked }, 'Write permission');
+        });
+
+        toggles.appendChild(enLbl);
+        toggles.appendChild(readLbl);
+        toggles.appendChild(writeLbl);
+        row.appendChild(toggles);
+        listWrap.appendChild(row);
+      });
+    }
+
+    userSel.addEventListener('change', function () {
+      selectedKey = userSel.value;
+      selectedApiMemberByOrg[org.id] = selectedKey;
+      renderRows();
+    });
+    filterInput.addEventListener('input', renderRows);
+    renderRows();
+
+    container.appendChild(card);
+  }
+
   function renderSiteVersionsCard(container, iam, org, user, setStatus) {
     if (typeof iam.getSiteVersionPolicy !== 'function' || typeof iam.setSiteVersionPolicy !== 'function') return;
     const card = el('div', 'settings-iam-card');
@@ -1366,6 +1507,9 @@
 
         // Group Policies card
         renderGroupsCard(container, iam, org, user, setStatus);
+
+        // App API Access & Permissions card
+        renderAppApiPoliciesCard(container, iam, org, user, setStatus);
 
         // Website Versions policy card
         renderSiteVersionsCard(container, iam, org, user, setStatus);

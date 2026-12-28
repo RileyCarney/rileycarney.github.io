@@ -211,7 +211,6 @@ test('apps/index.html exposes pixel-icon settings grid under taskbar button and 
     'taskbar-settings-account',
     'taskbar-settings-org',
     'taskbar-settings-npc',
-    'taskbar-settings-apps',
     'taskbar-settings-appearance',
     'taskbar-settings-version',
   ];
@@ -225,7 +224,7 @@ test('apps/index.html exposes pixel-icon settings grid under taskbar button and 
     );
   }
 
-  for (const key of ['account', 'org', 'npc', 'apps', 'appearance', 'version']) {
+  for (const key of ['account', 'org', 'npc', 'appearance', 'version']) {
     assert.ok(
       html.includes(`data-settings-section="${key}"`),
       `missing settings section: ${key}`
@@ -365,4 +364,13 @@ test('RCIAM website version policies control allowed latest, vN.M.0, and vN.0.0 
     { id: 'v6.0.1', name: 'v6.0.1' },
   ], opts);
   assert.deepEqual(filtered.map((b) => b.id), ['latest', 'v6.1.0']);
+});
+
+test('site-cache UI exposes GitHub repository .zip export for active version', () => {
+  const jsSrc = fs.readFileSync(path.join(REPO_ROOT, 'js/site-cache.js'), 'utf8');
+  assert.ok(jsSrc.includes("var REPO_SLUG = REPO_OWNER + '/' + REPO_NAME;"));
+  assert.ok(jsSrc.includes('function resolveRepoZipRef('));
+  assert.ok(jsSrc.includes('function exportRepoZip('));
+  assert.ok(jsSrc.includes('Export Repo (.zip)'));
+  assert.ok(jsSrc.includes("'/archive/' + encodeURIComponent(ref) + '.zip'"));
 });

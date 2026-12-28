@@ -18659,7 +18659,6 @@
       account: 'Account Settings',
       org: 'Organization Settings',
       npc: 'NPC Settings',
-      apps: 'Apps Settings',
       appearance: 'Appearance',
       version: 'Website Version & Cache'
     };

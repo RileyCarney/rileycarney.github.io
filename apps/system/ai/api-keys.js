@@ -80,6 +80,23 @@
     return null;
   }
 
+  function getIamMod() {
+    if (_overrides.iam !== undefined) return _overrides.iam;
+    const targetRoot = getTargetRoot();
+    if (!targetRoot) return null;
+    const candidates = ['self', 'parent', 'opener'];
+    for (let i = 0; i < candidates.length; i++) {
+      try {
+        const win = candidates[i] === 'self' ? targetRoot : targetRoot[candidates[i]];
+        if (win && (candidates[i] === 'self' || win !== targetRoot) &&
+            win.RCIAM && typeof win.RCIAM.isAppApiAllowed === 'function') {
+          return win.RCIAM;
+        }
+      } catch (_e) { /* ignore cross-origin */ }
+    }
+    return null;
+  }
+
   function getStorage() {
     if (_overrides.storage !== undefined) return _overrides.storage;
     const targetRoot = getTargetRoot();
@@ -414,6 +431,19 @@
         code: 'FORBIDDEN_SCOPE',
         message: 'API key is read-only and cannot execute write actions.'
       };
+    }
+
+    const iam = getIamMod();
+    const user = getCurrentUser();
+    if (iam && slug && user && user.username) {
+      const apiPolicy = iam.isAppApiAllowed(user.username, slug, { readOnly: readOnly });
+      if (apiPolicy && apiPolicy.allowed === false) {
+        return {
+          ok: false,
+          code: 'FORBIDDEN_BY_ORG_POLICY',
+          message: apiPolicy.reason || ('API access for app "' + slug + '" is disabled by your organization.')
+        };
+      }
     }
 
     match.lastUsedAt = nowIso();

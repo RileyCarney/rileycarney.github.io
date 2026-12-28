@@ -15,6 +15,9 @@
   var currentScript = document.currentScript;
   var silentMode = Boolean(currentScript && currentScript.getAttribute('data-sc-silent') === 'true');
   var DEFAULT_BRANCH_ID = 'latest';
+  var REPO_OWNER = 'RileyCarney';
+  var REPO_NAME = 'rileycarney.github.io';
+  var REPO_SLUG = REPO_OWNER + '/' + REPO_NAME;
 
   var state = {
     activeVersion: null,
@@ -399,9 +402,17 @@
     exportAllBtn.addEventListener('click', function () {
       exportCache(null);
     });
+    var repoRef = resolveRepoZipRef(active);
+    var exportRepoBtn = el('button', btnBase, 'Export Repo (.zip)');
+    exportRepoBtn.type = 'button';
+    exportRepoBtn.title = 'Download ' + REPO_SLUG + ' (' + repoRef + ') from GitHub as .zip';
+    exportRepoBtn.addEventListener('click', function () {
+      exportRepoZip(active);
+    });
     actionsLeft.appendChild(checkBtn);
     actionsLeft.appendChild(refreshBtn);
     actionsLeft.appendChild(exportAllBtn);
+    actionsLeft.appendChild(exportRepoBtn);
     toolbar.appendChild(actionsLeft);
 
     if (storageEstimateText) {
@@ -698,6 +709,35 @@
     window.setTimeout(function () {
       URL.revokeObjectURL(url);
     }, 1000);
+  }
+
+  function resolveRepoZipRef(version) {
+    if (version && typeof version.commit === 'string' && /^[0-9a-f]{7,40}$/i.test(version.commit.trim())) {
+      return version.commit.trim();
+    }
+    if (version && typeof version.gitBranch === 'string' && version.gitBranch.trim() && version.gitBranch.trim() !== DEFAULT_BRANCH_ID) {
+      return version.gitBranch.trim();
+    }
+    if (version && typeof version.branch === 'string' && version.branch.trim() && version.branch.trim() !== DEFAULT_BRANCH_ID) {
+      return version.branch.trim();
+    }
+    if (state.latestKnown && typeof state.latestKnown.commit === 'string' && /^[0-9a-f]{7,40}$/i.test(state.latestKnown.commit.trim())) {
+      return state.latestKnown.commit.trim();
+    }
+    return 'main';
+  }
+
+  function exportRepoZip(version) {
+    var ref = resolveRepoZipRef(version);
+    var url = 'https://github.com/' + REPO_SLUG + '/archive/' + encodeURIComponent(ref) + '.zip';
+    var a = document.createElement('a');
+    a.href = url;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    a.download = REPO_NAME + '-' + ref.replace(/[^A-Za-z0-9._-]+/g, '-') + '.zip';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
   }
 
   function exportCache(versionId) {
