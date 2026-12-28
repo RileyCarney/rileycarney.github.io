@@ -2158,9 +2158,7 @@
     const header = el('div', 'settings-iam-header');
     header.appendChild(el('strong', 'settings-section-title', 'Organization & Access Permissions'));
     const headerRight = document.createElement('div');
-    headerRight.style.display = 'inline-flex';
-    headerRight.style.alignItems = 'center';
-    headerRight.style.gap = '6px';
+    headerRight.className = 'settings-iam-header-right';
     if (isInOrg) {
       const badge = el(
         'span',
@@ -2192,6 +2190,9 @@
       }
     }
     if (isInOrg && activeCtx.permissions && activeCtx.permissions.manageOrg) {
+      const adminActions = document.createElement('div');
+      adminActions.className = 'settings-iam-admin-actions';
+
       const membersIconBtn = el('button', 'retro-btn retro-btn-sm');
       membersIconBtn.type = 'button';
       membersIconBtn.title = 'Members & Permissions';
@@ -2207,7 +2208,7 @@
           renderAccountIamPanel(container);
         });
       });
-      headerRight.appendChild(membersIconBtn);
+      adminActions.appendChild(membersIconBtn);
 
       const rolesIconBtn = el('button', 'retro-btn retro-btn-sm');
       rolesIconBtn.type = 'button';
@@ -2224,7 +2225,7 @@
           renderAccountIamPanel(container);
         });
       });
-      headerRight.appendChild(rolesIconBtn);
+      adminActions.appendChild(rolesIconBtn);
 
       const groupsIconBtn = el('button', 'retro-btn retro-btn-sm');
       groupsIconBtn.type = 'button';
@@ -2241,7 +2242,7 @@
           renderAccountIamPanel(container);
         });
       });
-      headerRight.appendChild(groupsIconBtn);
+      adminActions.appendChild(groupsIconBtn);
 
       const apiIconBtn = el('button', 'retro-btn retro-btn-sm');
       apiIconBtn.type = 'button';
@@ -2256,7 +2257,7 @@
       apiIconBtn.addEventListener('click', function () {
         openAppApiPoliciesModal(iam, activeCtx.org, user, setStatus);
       });
-      headerRight.appendChild(apiIconBtn);
+      adminActions.appendChild(apiIconBtn);
 
       const versionIconBtn = el('button', 'retro-btn retro-btn-sm');
       versionIconBtn.type = 'button';
@@ -2273,7 +2274,7 @@
           renderAccountIamPanel(container);
         });
       });
-      headerRight.appendChild(versionIconBtn);
+      adminActions.appendChild(versionIconBtn);
 
       const exportIconBtn = el('button', 'retro-btn retro-btn-sm');
       exportIconBtn.type = 'button';
@@ -2288,7 +2289,8 @@
       exportIconBtn.addEventListener('click', function () {
         openExportOrgModal(iam, activeCtx.org, user, profilesApi, loginUI, setStatus);
       });
-      headerRight.appendChild(exportIconBtn);
+      adminActions.appendChild(exportIconBtn);
+      headerRight.appendChild(adminActions);
     }
     header.appendChild(headerRight);
     container.appendChild(header);

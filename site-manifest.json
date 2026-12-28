@@ -1,13 +1,13 @@
 {
   "repo": "RileyCarney/rileycarney.github.io",
-  "version": "v9.7.0",
-  "commit": "154be8e4c71652c852e6d56c9612635adef09bf2",
-  "shortCommit": "154be8e",
+  "version": "v9.7.1",
+  "commit": "5d61c31c560cc3dc43262d82b2c036221268dbfc",
+  "shortCommit": "5d61c31",
   "branch": "v10.0.0",
-  "commitDate": "2026-12-28T15:01:33-08:00",
-  "generatedAt": "2026-12-28T23:01:56.493Z",
+  "commitDate": "2026-12-28T15:02:25-08:00",
+  "generatedAt": "2026-12-28T23:03:07.091Z",
   "fileCount": 543,
-  "totalBytes": 34499633,
+  "totalBytes": 34499857,
   "files": [
     {
       "path": ".well-known/ai-manifest.json",
@@ -119,7 +119,7 @@
     },
     {
       "path": "apps/apps.css",
-      "size": 160624
+      "size": 160840
     },
     {
       "path": "apps/apps.js",
@@ -1727,7 +1727,7 @@
     },
     {
       "path": "apps/system/auth/boot.js",
-      "size": 5150
+      "size": 5158
     },
     {
       "path": "apps/system/auth/iam-ui.js",
@@ -2198,10 +2198,10 @@
       "name": "v10.0.0",
       "gitBranch": "v10.0.0",
       "isDefault": false,
-      "commit": "154be8e4c71652c852e6d56c9612635adef09bf2",
-      "shortCommit": "154be8e",
-      "subject": "v9.7.0",
-      "date": "2026-12-28T15:01:33-08:00"
+      "commit": "5d61c31c560cc3dc43262d82b2c036221268dbfc",
+      "shortCommit": "5d61c31",
+      "subject": "v9.7.1",
+      "date": "2026-12-28T15:02:25-08:00"
     },
     {
       "id": "v9.0.0",
@@ -2280,10 +2280,10 @@
       "name": "v10.0.0",
       "gitBranch": "v10.0.0",
       "isDefault": false,
-      "commit": "154be8e4c71652c852e6d56c9612635adef09bf2",
-      "shortCommit": "154be8e",
-      "subject": "v9.7.0",
-      "date": "2026-12-28T15:01:33-08:00"
+      "commit": "5d61c31c560cc3dc43262d82b2c036221268dbfc",
+      "shortCommit": "5d61c31",
+      "subject": "v9.7.1",
+      "date": "2026-12-28T15:02:25-08:00"
     },
     {
       "id": "v9.0.0",
@@ -2357,6 +2357,12 @@
     }
   ],
   "recentCommits": [
+    {
+      "commit": "5d61c31c560cc3dc43262d82b2c036221268dbfc",
+      "shortCommit": "5d61c31",
+      "subject": "v9.7.1",
+      "date": "2026-12-28T15:02:25-08:00"
+    },
     {
       "commit": "154be8e4c71652c852e6d56c9612635adef09bf2",
       "shortCommit": "154be8e",
@@ -2530,12 +2536,6 @@
       "shortCommit": "9e0b2a9",
       "subject": "v9.3.2",
       "date": "2026-12-27T18:15:21-08:00"
-    },
-    {
-      "commit": "78e5f142f459f6770b8c4bad018aca80d7deca17",
-      "shortCommit": "78e5f14",
-      "subject": "v9.3.1",
-      "date": "2026-12-27T18:13:40-08:00"
     }
   ]
 }
