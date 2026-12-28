@@ -220,12 +220,14 @@ test('apps/index.html exposes pixel-icon settings grid directly in bottom-left t
     'taskbar-settings-npc',
     'taskbar-settings-appearance',
     'taskbar-settings-version',
+    'taskbar-auth-signin',
     'taskbar-auth-logout',
     'mobile-settings-account',
     'mobile-settings-org',
     'mobile-settings-npc',
     'mobile-settings-appearance',
     'mobile-settings-version',
+    'mobile-auth-signin',
     'mobile-auth-logout',
   ];
   for (const id of iconIds) {
