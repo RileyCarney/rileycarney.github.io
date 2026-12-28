@@ -1636,6 +1636,14 @@ code, pre, .mono {
   cursor: pointer;
 }
 
+.export-preview-wrap {
+  display: block;
+}
+
+.export-preview-copy-btn {
+  display: none;
+}
+
 .export-preview {
   background: var(--d-surface2);
   border: 1px solid var(--d-border);
@@ -2023,6 +2031,41 @@ code, pre, .mono {
   }
   [data-compact-panel="sanitize-preview"].is-modal-open > :not(.card-header):not(.san-actions) {
     order: 2;
+  }
+  #panel-export .panel-card {
+    display: flex;
+    flex-direction: column;
+  }
+  #panel-export .export-preview-wrap {
+    order: 0;
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+    min-width: 0;
+  }
+  #panel-export .export-preview {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-height: 45vh;
+  }
+  #panel-export .export-preview-copy-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+  }
+  #panel-export .export-preview-copy-btn.is-copied {
+    background: var(--d-accent);
+    border-color: var(--d-accent);
+    color: var(--d-accent-ink, var(--d-bg));
+  }
+  #panel-export .export-toolbar {
+    order: 1;
+    margin-bottom: 0;
   }
   .swiss-cols,
   .feature-grid {
