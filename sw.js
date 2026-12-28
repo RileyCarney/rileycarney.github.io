@@ -314,6 +314,24 @@
     return 'carnsi-site-cache-export-' + (datePart || 'snapshot') + '.json';
   }
 
+  function buildSiteExportFilename(versionRecord, exportedAt) {
+    var datePart = '';
+    try {
+      var d = exportedAt ? new Date(exportedAt) : new Date();
+      if (!Number.isNaN(d.getTime())) {
+        datePart = d.toISOString().slice(0, 10);
+      }
+    } catch (_err) {
+      datePart = '';
+    }
+    if (versionRecord && (versionRecord.branch || versionRecord.id)) {
+      var branchPart = sanitizeFilenamePart(versionRecord.branch || versionRecord.id);
+      var shaPart = sanitizeFilenamePart(versionRecord.shortCommit || shortSha(versionRecord.commit) || datePart || 'snapshot');
+      return 'carnsi-site-' + branchPart + '-' + shaPart + '.zip';
+    }
+    return 'carnsi-site-export-' + (datePart || 'snapshot') + '.zip';
+  }
+
   // Export pure helpers for Node unit tests
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = {
@@ -333,6 +351,7 @@
       sortSelectableBranches: sortSelectableBranches,
       bytesToBase64: bytesToBase64,
       buildCacheExportFilename: buildCacheExportFilename,
+      buildSiteExportFilename: buildSiteExportFilename,
     };
   }
 
@@ -1242,94 +1261,97 @@
     return { cancelled: false };
   }
 
-  function exportCacheData(options) {
+  function exportSiteData(options) {
     var opts = options || {};
     var requestedVersionId = opts.versionId || null;
 
     return getStoredState().then(function (state) {
-      var targets;
+      var target = null;
       if (requestedVersionId) {
-        targets = state.versions.filter(function (v) {
-          return v && v.id === requestedVersionId;
-        });
-        if (!targets.length) {
+        for (var i = 0; i < state.versions.length; i++) {
+          if (state.versions[i] && state.versions[i].id === requestedVersionId) {
+            target = state.versions[i];
+            break;
+          }
+        }
+        if (!target) {
           throw new Error('Version not found in cache: ' + requestedVersionId);
         }
-      } else {
-        targets = state.versions.slice();
-        if (!targets.length) {
-          throw new Error('No cached website versions available to export');
+      } else if (state.activeVersionId) {
+        for (var j = 0; j < state.versions.length; j++) {
+          if (state.versions[j] && state.versions[j].id === state.activeVersionId) {
+            target = state.versions[j];
+            break;
+          }
         }
+      }
+      if (!target && state.versions.length > 0) {
+        target = state.versions[0];
+      }
+      if (!target) {
+        throw new Error('No cached website version available to export');
       }
 
       var exportedAt = new Date().toISOString();
-      var origin = self.location.origin;
 
-      return Promise.all(
-        targets.map(function (version) {
-          return caches.open(version.cacheName).then(function (cache) {
-            return cache.keys().then(function (requests) {
-              var files = [];
-              var chain = Promise.resolve();
-              requests.forEach(function (req) {
-                chain = chain.then(function () {
-                  return cache.match(req).then(function (res) {
-                    if (!res) return;
-                    var repoPath;
-                    try {
-                      repoPath = new URL(req.url).pathname.replace(/^\/+/, '');
-                    } catch (_err) {
-                      repoPath = String(req.url || '').replace(/^\/+/, '');
-                    }
-                    var contentType = res.headers.get('content-type') || getMimeType(repoPath);
-                    return res.arrayBuffer().then(function (buf) {
-                      var bytes = new Uint8Array(buf);
-                      files.push({
-                        path: repoPath,
-                        contentType: contentType,
-                        size: bytes.byteLength,
-                        encoding: 'base64',
-                        data: bytesToBase64(bytes),
-                      });
-                    });
+      return caches.open(target.cacheName).then(function (cache) {
+        return cache.keys().then(function (requests) {
+          var seen = {};
+          var files = [];
+          var transferables = [];
+          var chain = Promise.resolve();
+
+          requests.forEach(function (req) {
+            chain = chain.then(function () {
+              var repoPath;
+              try {
+                repoPath = new URL(req.url).pathname.replace(/^\/+/, '');
+              } catch (_err) {
+                repoPath = String(req.url || '').replace(/^\/+/, '');
+              }
+              if (!repoPath || repoPath.endsWith('/')) return;
+              if (repoPath.indexOf('__site-cache/') === 0) return;
+              var segs = repoPath.split('/');
+              for (var s = 0; s < segs.length; s++) {
+                if (segs[s] === '..' || !segs[s]) return;
+              }
+              if (seen[repoPath]) return;
+              seen[repoPath] = true;
+
+              return cache.match(req).then(function (res) {
+                if (!res) return;
+                return res.arrayBuffer().then(function (buf) {
+                  files.push({
+                    path: repoPath,
+                    buffer: buf,
                   });
+                  transferables.push(buf);
                 });
-              });
-              return chain.then(function () {
-                files.sort(function (a, b) {
-                  return a.path < b.path ? -1 : a.path > b.path ? 1 : 0;
-                });
-                return {
-                  id: version.id,
-                  source: version.source,
-                  branch: version.branch,
-                  gitBranch: version.gitBranch,
-                  commit: version.commit,
-                  shortCommit: version.shortCommit,
-                  label: version.label,
-                  fileCount: files.length,
-                  totalBytes: files.reduce(function (sum, f) { return sum + (f.size || 0); }, 0),
-                  cachedAt: version.cachedAt,
-                  files: files,
-                };
               });
             });
           });
-        })
-      ).then(function (exportedVersions) {
-        var singleRecord = requestedVersionId ? exportedVersions[0] : null;
-        return {
-          filename: buildCacheExportFilename(singleRecord, exportedAt),
-          exportData: {
-            format: 'carnsi-site-cache-export',
-            schemaVersion: 1,
-            exportedAt: exportedAt,
-            origin: origin,
-            activeVersionId: state.activeVersionId,
-            latestKnown: state.latestKnown,
-            versions: exportedVersions,
-          },
-        };
+
+          return chain.then(function () {
+            files.sort(function (a, b) {
+              return a.path < b.path ? -1 : a.path > b.path ? 1 : 0;
+            });
+            return {
+              filename: buildSiteExportFilename(target, exportedAt),
+              version: {
+                id: target.id,
+                source: target.source,
+                branch: target.branch,
+                gitBranch: target.gitBranch,
+                commit: target.commit,
+                shortCommit: target.shortCommit,
+                label: target.label,
+                cachedAt: target.cachedAt,
+              },
+              files: files,
+              __transferables: transferables,
+            };
+          });
+        });
       });
     });
   }
@@ -1489,11 +1511,19 @@
     if (!msg || typeof msg !== 'object' || !msg.type) return;
 
     var replyPort = event.ports && event.ports[0] ? event.ports[0] : null;
-    function respond(payload) {
+    function respond(payload, transferables) {
       if (replyPort) {
-        replyPort.postMessage(payload);
+        if (transferables && transferables.length) {
+          replyPort.postMessage(payload, transferables);
+        } else {
+          replyPort.postMessage(payload);
+        }
       } else if (event.source && typeof event.source.postMessage === 'function') {
-        event.source.postMessage(payload);
+        if (transferables && transferables.length) {
+          event.source.postMessage(payload, transferables);
+        } else {
+          event.source.postMessage(payload);
+        }
       }
     }
 
@@ -1535,8 +1565,9 @@
       case 'DELETE_VERSION':
         promise = deleteVersion(msg.versionId);
         break;
+      case 'EXPORT_SITE':
       case 'EXPORT_CACHE':
-        promise = exportCacheData({ versionId: msg.versionId || null });
+        promise = exportSiteData({ versionId: msg.versionId || null });
         break;
       case 'CANCEL_DOWNLOAD':
         promise = Promise.resolve(cancelDownload());
@@ -1548,7 +1579,12 @@
     event.waitUntil(
       promise
         .then(function (data) {
-          respond({ ok: true, id: msg.id, type: msg.type, data: data });
+          var transferables = null;
+          if (data && typeof data === 'object' && Array.isArray(data.__transferables)) {
+            transferables = data.__transferables;
+            delete data.__transferables;
+          }
+          respond({ ok: true, id: msg.id, type: msg.type, data: data }, transferables);
         })
         .catch(function (err) {
           respond({
