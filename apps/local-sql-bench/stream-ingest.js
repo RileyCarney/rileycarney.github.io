@@ -147,6 +147,9 @@
         if (inQuotes) {
           if (ch === '"') {
             pendingQuote = true;
+          } else if (ch === '\r') {
+            field += '\n';
+            pendingCR = true;
           } else {
             field += ch;
           }

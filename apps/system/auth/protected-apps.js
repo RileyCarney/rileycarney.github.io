@@ -77,6 +77,9 @@
     'rc_memory_met',
     'rc_ri_show_mode_v1',
     'rc_ri_memory_visible_v1',
+    'rc_ri_throw_best_v1',
+    // Achievements animation preference (apps/apps.js)
+    'carnsi_apps_ach_anim_v1',
     // Agent Context Studio (apps/agent-context-studio/app.js)
     'rc_agent_studio_v1',
     // Local SQL Bench (apps/local-sql-bench/app.js)
@@ -84,9 +87,56 @@
     // Password Manager (apps/password-manager/engine.js)
     'rcpw_v1_vault',
     'rcpw_v1_data',
+    // Testing (apps/testing/testing-engine.js)
+    'rc_testing_results_v1',
+    // Education (apps/education/education-engine.js)
+    'rc_education_progress_v1',
+    'rc_education_custom_v1',
+    // Solitaire (apps/solitaire/assets/js/storage.js)
+    'solitaire:v1',
+    'solitaire:stats:v1',
+    // Pinball (apps/pinball/assets/js/config.js)
+    'pinball.table',
+    'pinball.mute',
     // AI API Keys (apps/system/ai/api-keys.js)
     'carnsi_ai_api_keys_v1'
   ]);
+
+  // Per-app storage map for lazy on-demand decryption & eviction on close.
+  const APP_STORAGE_MAP = Object.freeze({
+    'calendar': Object.freeze({ lsKeys: Object.freeze(['rc_calendar_events_v1']), lsPrefixes: Object.freeze([]), idbNames: Object.freeze([]) }),
+    'to-do-list': Object.freeze({ lsKeys: Object.freeze(['rctodo_v1_settings', 'rctodo_v1_data', 'rctodo_v1_vault']), lsPrefixes: Object.freeze([]), idbNames: Object.freeze([]) }),
+    'rc-typing': Object.freeze({ lsKeys: Object.freeze(['rctyping_v1_keys', 'rctyping_v1_settings', 'rctyping_v1_certificates', 'rctyping_v1_registry_log', 'rctyping_v1_data', 'rctyping_v1_data_vault']), lsPrefixes: Object.freeze([]), idbNames: Object.freeze([]) }),
+    'rc-travel': Object.freeze({ lsKeys: Object.freeze(['rc_travel_v1']), lsPrefixes: Object.freeze([]), idbNames: Object.freeze(['rc_travel_locations_v1']) }),
+    'agent-context-studio': Object.freeze({ lsKeys: Object.freeze(['rc_agent_studio_v1']), lsPrefixes: Object.freeze([]), idbNames: Object.freeze([]) }),
+    'local-sql-bench': Object.freeze({ lsKeys: Object.freeze(['rc_sql_bench_v1']), lsPrefixes: Object.freeze([]), idbNames: Object.freeze([]) }),
+    'password-manager': Object.freeze({ lsKeys: Object.freeze(['rcpw_v1_vault', 'rcpw_v1_data']), lsPrefixes: Object.freeze([]), idbNames: Object.freeze([]) }),
+    'testing': Object.freeze({ lsKeys: Object.freeze(['rc_testing_results_v1']), lsPrefixes: Object.freeze([]), idbNames: Object.freeze([]) }),
+    'education': Object.freeze({ lsKeys: Object.freeze(['rc_education_progress_v1', 'rc_education_custom_v1']), lsPrefixes: Object.freeze([]), idbNames: Object.freeze([]) }),
+    'solitaire': Object.freeze({ lsKeys: Object.freeze(['solitaire:v1', 'solitaire:stats:v1']), lsPrefixes: Object.freeze([]), idbNames: Object.freeze([]) }),
+    'pinball': Object.freeze({ lsKeys: Object.freeze(['pinball.table', 'pinball.mute']), lsPrefixes: Object.freeze(['pinball.high.']), idbNames: Object.freeze([]) }),
+    'amazon-returns': Object.freeze({ lsKeys: Object.freeze([]), lsPrefixes: Object.freeze([]), idbNames: Object.freeze(['amazon-returns']) }),
+    'paint': Object.freeze({ lsKeys: Object.freeze([]), lsPrefixes: Object.freeze([]), idbNames: Object.freeze(['rc-paint-autosave']) })
+  });
+
+  const KEY_TO_APP_SLUG = new Map();
+  Object.keys(APP_STORAGE_MAP).forEach(function (slug) {
+    const entry = APP_STORAGE_MAP[slug];
+    entry.lsKeys.forEach(function (k) { KEY_TO_APP_SLUG.set(k, slug); });
+  });
+
+  function getAppSlugForStorageKey(key) {
+    if (!key || typeof key !== 'string') return null;
+    if (KEY_TO_APP_SLUG.has(key)) return KEY_TO_APP_SLUG.get(key);
+    const slugs = Object.keys(APP_STORAGE_MAP);
+    for (let i = 0; i < slugs.length; i++) {
+      const prefixes = APP_STORAGE_MAP[slugs[i]].lsPrefixes;
+      for (let j = 0; j < prefixes.length; j++) {
+        if (key.startsWith(prefixes[j])) return slugs[i];
+      }
+    }
+    return null;
+  }
 
   // IndexedDB database names encrypted under u:<userId>:<dbName>.
   const PROTECTED_IDB_NAMES = Object.freeze([
@@ -141,6 +191,7 @@
     if (key === PROFILE_REGISTRY_KEY || key === LOGIN_THEME_KEY || key === IAM_REGISTRY_KEY) return false;
     if (key.startsWith('u:')) return false;
     if (key.startsWith('carnsi_achievements_v1:')) return true;
+    if (key.startsWith('pinball.high.')) return true;
     return PROTECTED_KEY_SET.has(key);
   }
 
@@ -168,9 +219,11 @@
     PROTECTED_IDB_NAMES,
     PROTECTED_IDB_PREFIXES,
     PUBLIC_APP_SLUGS,
+    APP_STORAGE_MAP,
     isProtectedApp,
     isManagedStorageKey,
     isManagedDbName,
-    isUserNamespacedKey
+    isUserNamespacedKey,
+    getAppSlugForStorageKey
   };
 });

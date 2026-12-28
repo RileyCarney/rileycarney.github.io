@@ -69,22 +69,27 @@
   const INSTALLED_URL_PREFIX = 'installed:';
 
   /* --------------------------------------------------------------------------
-     CRC-32 (IEEE 802.3)
+     CRC-32 (IEEE 802.3) — reuses RCSiteDbTransfer.crc32 when loaded in browser
      -------------------------------------------------------------------------- */
 
-  const CRC32_TABLE = new Uint32Array(256);
-  for (let i = 0; i < 256; i++) {
-    let c = i;
-    for (let j = 0; j < 8; j++) {
-      c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
-    }
-    CRC32_TABLE[i] = c >>> 0;
-  }
-
+  let _crc32Table = null;
   function crc32(bytes) {
+    if (typeof globalThis !== 'undefined' && globalThis.RCSiteDbTransfer && typeof globalThis.RCSiteDbTransfer.crc32 === 'function') {
+      return globalThis.RCSiteDbTransfer.crc32(bytes);
+    }
+    if (!_crc32Table) {
+      _crc32Table = new Uint32Array(256);
+      for (let i = 0; i < 256; i++) {
+        let c = i;
+        for (let j = 0; j < 8; j++) {
+          c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+        }
+        _crc32Table[i] = c >>> 0;
+      }
+    }
     let crc = 0xffffffff;
     for (let i = 0; i < bytes.length; i++) {
-      crc = CRC32_TABLE[(crc ^ bytes[i]) & 0xff] ^ (crc >>> 8);
+      crc = _crc32Table[(crc ^ bytes[i]) & 0xff] ^ (crc >>> 8);
     }
     return (crc ^ 0xffffffff) >>> 0;
   }

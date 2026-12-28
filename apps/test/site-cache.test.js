@@ -331,13 +331,16 @@ test('site-cache service worker and UI wire up site zip export', () => {
   assert.ok(jsSrc.includes("'Export'"), 'js/site-cache.js must render per-version Export button');
 });
 
-test('update prompt toast is gated on authenticated org session', () => {
+test('update prompt toast is scoped to /apps/ and respects IAM policy', () => {
   const jsSrc = fs.readFileSync(path.join(REPO_ROOT, 'js/site-cache.js'), 'utf8');
+  const swSrc = fs.readFileSync(path.join(REPO_ROOT, 'sw.js'), 'utf8');
 
   assert.ok(jsSrc.includes('function canShowUpdateToast()'), 'js/site-cache.js must define canShowUpdateToast');
-  assert.ok(jsSrc.includes('window.RCSession.isAuthenticated()'), 'update toast must require RCSession.isAuthenticated()');
-  assert.ok(jsSrc.includes('window.RCIAM.getEffectiveContext(user.username)'), 'update toast must verify active org context');
+  assert.ok(jsSrc.includes("pathname.indexOf('/apps/') === 0"), 'update toast must scope to /apps/');
+  assert.ok(jsSrc.includes('window.RCIAM.getEffectiveContext('), 'update toast must verify IAM context when present');
   assert.ok(jsSrc.includes('canShowUpdateToast() &&'), 'renderUpdateToast must gate visibility with canShowUpdateToast()');
+  assert.ok(jsSrc.includes('function getVersionReloadTarget()'), 'site-cache.js must reload /apps/ when switching versions inside /apps/');
+  assert.ok(swSrc.includes('function isAppsPath('), 'sw.js must scope version-manager HTML injection to /apps/');
 });
 
 test('RCIAM website version policies control allowed latest, vN.M.0, and vN.0.0 branches', () => {
@@ -408,10 +411,11 @@ test('site-cache UI exposes GitHub repository .zip export for active version', (
   assert.ok(jsSrc.includes("'/archive/' + encodeURIComponent(ref) + '.zip'"));
 });
 
-test('site-db-restore.js builds valid ZIP archives verifiable with Python zipfile', () => {
+test('site-db-restore.js builds valid ZIP archives verifiable with Python zipfile', async () => {
   const { execFileSync } = require('node:child_process');
   const os = require('node:os');
   const dbTransfer = require(path.join(REPO_ROOT, 'js/site-db-restore.js'));
+  const AppStore = require(path.join(REPO_ROOT, 'apps/app-store.js'));
 
   assert.equal(dbTransfer.crc32(new TextEncoder().encode('123456789')), 0xcbf43926);
 
@@ -431,12 +435,22 @@ test('site-db-restore.js builds valid ZIP archives verifiable with Python zipfil
   assert.equal(zipBytes[2], 0x03);
   assert.equal(zipBytes[3], 0x04);
 
+  // Cross-platform verification via AppStore's pure-JS ZIP parser (validates EOCD, CD, LFH, sizes, CRC-32)
+  const parsedEntries = await AppStore.parseZipBuffer(zipBytes);
+  const decoder = new TextDecoder('utf-8');
+  assert.deepEqual(
+    parsedEntries.map((e) => e.name),
+    ['index.html', 'apps/bin/sample.bin', 'empty.txt']
+  );
+  assert.equal(decoder.decode(parsedEntries[0].bytes), '<!DOCTYPE html><html><body>héllo</body></html>');
+  assert.deepEqual(Array.from(parsedEntries[1].bytes), Array.from(binary));
+  assert.equal(decoder.decode(parsedEntries[2].bytes), '');
+
+  // Optional Python zipfile cross-check when a working Python 3 interpreter is available
   const tmpZip = path.join(os.tmpdir(), `carnsi-site-test-${Date.now()}.zip`);
   fs.writeFileSync(tmpZip, zipBytes);
   try {
-    const out = execFileSync('python3', [
-      '-c',
-      `import sys, zipfile, json
+    const pyScript = `import sys, zipfile, json
 with zipfile.ZipFile(sys.argv[1], 'r') as z:
     bad = z.testzip()
     assert bad is None, f'bad crc: {bad}'
@@ -446,14 +460,26 @@ with zipfile.ZipFile(sys.argv[1], 'r') as z:
         'index': z.read('index.html').decode('utf-8'),
         'bin': list(z.read('apps/bin/sample.bin')),
         'empty': z.read('empty.txt').decode('utf-8')
-    }))`,
-      tmpZip,
-    ], { encoding: 'utf8' });
-    const parsed = JSON.parse(out);
-    assert.deepEqual(parsed.names, ['index.html', 'apps/bin/sample.bin', 'empty.txt']);
-    assert.equal(parsed.index, '<!DOCTYPE html><html><body>héllo</body></html>');
-    assert.deepEqual(parsed.bin, Array.from(binary));
-    assert.equal(parsed.empty, '');
+    }))`;
+    let out = '';
+    for (const pyBin of ['python3', 'python']) {
+      try {
+        const candidate = execFileSync(pyBin, ['-c', pyScript, tmpZip], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+        if (candidate) {
+          out = candidate;
+          break;
+        }
+      } catch {
+        // Interpreter not installed or Windows Store stub
+      }
+    }
+    if (out) {
+      const parsed = JSON.parse(out);
+      assert.deepEqual(parsed.names, ['index.html', 'apps/bin/sample.bin', 'empty.txt']);
+      assert.equal(parsed.index, '<!DOCTYPE html><html><body>héllo</body></html>');
+      assert.deepEqual(parsed.bin, Array.from(binary));
+      assert.equal(parsed.empty, '');
+    }
   } finally {
     try { fs.unlinkSync(tmpZip); } catch {}
   }

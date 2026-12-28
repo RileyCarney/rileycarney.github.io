@@ -78,8 +78,9 @@
   let _rawStorage = createDefaultRawStorage();
   let _crypto = null; // closure handle from RCSession
   let _userId = null;
-  let _cache = new Map(); // decrypted localStorage values for active user
+  let _cache = new Map(); // lazily decrypted localStorage values for active apps/reads
   let _guestMem = new Map(); // in-memory managed keys when logged out
+  let _activeApps = new Map(); // slug -> active window refCount
   let _shimmed = false;
   let _inShim = false;
 
@@ -300,7 +301,30 @@
     return decodeValueAfterDecryption(parsed, cryptoHandle, 'idb:' + storeName, recordKey);
   }
 
-  // --- Synchronous localStorage API (backed by decrypted cache when unlocked) ---
+  // --- Synchronous localStorage API (backed by lazy per-key decryption when unlocked) ---
+
+  function decryptKeyOnDemand(logicalKey) {
+    if (!isUnlocked()) return null;
+    if (_cache.has(logicalKey)) return _cache.get(logicalKey);
+    const nsKey = namespacedLsKey(_userId, logicalKey);
+    const rawVal = _rawStorage.getItem(nsKey);
+    if (rawVal == null) return null;
+    try {
+      const parsed = JSON.parse(rawVal);
+      if (parsed && parsed.__rc_passthrough && TODO_VAULT_KEYS.has(logicalKey) && typeof parsed.raw === 'string') {
+        _cache.set(logicalKey, parsed.raw);
+        return parsed.raw;
+      }
+      if (parsed && parsed.encrypted) {
+        const dec = _crypto.decrypt('ls', logicalKey, parsed);
+        _cache.set(logicalKey, dec);
+        return dec;
+      }
+    } catch (_e) {
+      // Leave unreadable/corrupted entry out of cache without crashing caller
+    }
+    return null;
+  }
 
   function lsGetItem(key) {
     const k = String(key);
@@ -310,7 +334,7 @@
     if (!isUnlocked()) {
       return _guestMem.has(k) ? _guestMem.get(k) : null;
     }
-    return _cache.has(k) ? _cache.get(k) : null;
+    return decryptKeyOnDemand(k);
   }
 
   function lsSetItem(key, value) {
@@ -390,6 +414,18 @@
         out.push(k);
       }
     });
+    if (isUnlocked()) {
+      const prefix = lsPrefix(_userId);
+      for (let i = 0; i < rawKeys.length; i++) {
+        const rk = rawKeys[i];
+        if (!rk || !rk.startsWith(prefix)) continue;
+        const logicalKey = rk.slice(prefix.length);
+        if (logicalKey && !seen.has(logicalKey)) {
+          seen.add(logicalKey);
+          out.push(logicalKey);
+        }
+      }
+    }
     return out;
   }
 
@@ -404,6 +440,137 @@
     return listVisibleLogicalKeys().length;
   }
 
+  // --- Per-App Scope Lifecycle (lazy decrypt on active use, wipe plaintext on close) ---
+
+  function openAppScope(slug) {
+    if (!slug || typeof slug !== 'string') return;
+    const clean = slug.trim().toLowerCase();
+    if (!clean) return;
+    const next = (_activeApps.get(clean) || 0) + 1;
+    _activeApps.set(clean, next);
+  }
+
+  function evictAppKeysFromMemory(slug) {
+    if (!slug || typeof slug !== 'string') return 0;
+    const clean = slug.trim().toLowerCase();
+    let evicted = 0;
+    const getSlug = RCProtectedApps.getAppSlugForStorageKey;
+    const appMap = RCProtectedApps.APP_STORAGE_MAP || {};
+    const entry = appMap[clean];
+
+    if (entry && Array.isArray(entry.lsKeys)) {
+      for (let i = 0; i < entry.lsKeys.length; i++) {
+        if (_cache.delete(entry.lsKeys[i])) evicted++;
+      }
+    }
+    if (typeof getSlug === 'function') {
+      const cachedKeys = Array.from(_cache.keys());
+      for (let i = 0; i < cachedKeys.length; i++) {
+        if (getSlug(cachedKeys[i]) === clean) {
+          if (_cache.delete(cachedKeys[i])) evicted++;
+        }
+      }
+    }
+    return evicted;
+  }
+
+  function closeAppScope(slug) {
+    if (!slug || typeof slug !== 'string') return 0;
+    const clean = slug.trim().toLowerCase();
+    if (!clean) return 0;
+    const cur = _activeApps.get(clean) || 0;
+    if (cur <= 1) {
+      _activeApps.delete(clean);
+      return evictAppKeysFromMemory(clean);
+    }
+    _activeApps.set(clean, cur - 1);
+    return 0;
+  }
+
+  function getActiveAppScopes() {
+    return Array.from(_activeApps.keys());
+  }
+
+  function isKeyDecryptedInMemory(key) {
+    return _cache.has(String(key));
+  }
+
+  // --- Streaming Binary Encryption / Decryption (chunked on-demand) ---
+
+  async function encryptBlobStream(storeName, key, readableOrBytes) {
+    if (!isUnlocked()) throw new Error('Secure storage is locked.');
+    const cryptoHandle = _crypto;
+    let bytes;
+    if (readableOrBytes instanceof Uint8Array) {
+      bytes = readableOrBytes;
+    } else if (readableOrBytes instanceof ArrayBuffer) {
+      bytes = new Uint8Array(readableOrBytes);
+    } else if (readableOrBytes && typeof readableOrBytes.getReader === 'function') {
+      const reader = readableOrBytes.getReader();
+      const chunks = [];
+      let total = 0;
+      while (true) {
+        const res = await reader.read();
+        if (res.done) break;
+        const c = res.value instanceof Uint8Array ? res.value : new Uint8Array(res.value);
+        chunks.push(c);
+        total += c.byteLength;
+      }
+      bytes = new Uint8Array(total);
+      let off = 0;
+      for (let i = 0; i < chunks.length; i++) {
+        bytes.set(chunks[i], off);
+        off += chunks[i].byteLength;
+        chunks[i].fill(0);
+      }
+    } else {
+      throw new Error('Expected Uint8Array, ArrayBuffer, or ReadableStream.');
+    }
+    return cryptoHandle.encryptChunked(String(storeName || 'stream'), String(key || 'blob'), bytes, CHUNK_SIZE);
+  }
+
+  function decryptBlobStream(storeName, key, envelope) {
+    if (!isUnlocked()) throw new Error('Secure storage is locked.');
+    const cryptoHandle = _crypto;
+    const sName = String(storeName || 'stream');
+    const rKey = String(key || 'blob');
+    const plain = cryptoHandle.decryptChunked(sName, rKey, envelope);
+    let offset = 0;
+    const step = 64 * 1024;
+    if (typeof ReadableStream === 'function') {
+      return new ReadableStream({
+        pull: function (controller) {
+          if (offset >= plain.byteLength) {
+            plain.fill(0);
+            controller.close();
+            return;
+          }
+          const end = Math.min(plain.byteLength, offset + step);
+          const slice = plain.slice(offset, end);
+          plain.fill(0, offset, end);
+          offset = end;
+          controller.enqueue(slice);
+        },
+        cancel: function () {
+          plain.fill(0);
+        }
+      });
+    }
+    return {
+      async next() {
+        if (offset >= plain.byteLength) {
+          plain.fill(0);
+          return { done: true, value: undefined };
+        }
+        const end = Math.min(plain.byteLength, offset + step);
+        const slice = plain.slice(offset, end);
+        plain.fill(0, offset, end);
+        offset = end;
+        return { done: false, value: slice };
+      }
+    };
+  }
+
   // --- Unlock / Lock ---
 
   function unlock(cryptoHandle, userId) {
@@ -412,26 +579,12 @@
     _cache = new Map();
     const prefix = lsPrefix(userId);
     const keys = listRawKeys();
+    let encryptedKeys = 0;
     for (let i = 0; i < keys.length; i++) {
-      const rawKey = keys[i];
-      if (!rawKey.startsWith(prefix)) continue;
-      const logicalKey = rawKey.slice(prefix.length);
-      const rawVal = _rawStorage.getItem(rawKey);
-      if (rawVal == null) continue;
-      try {
-        const parsed = JSON.parse(rawVal);
-        if (parsed && parsed.__rc_passthrough && TODO_VAULT_KEYS.has(logicalKey) && typeof parsed.raw === 'string') {
-          _cache.set(logicalKey, parsed.raw);
-        } else if (parsed && parsed.encrypted) {
-          const dec = _crypto.decrypt('ls', logicalKey, parsed);
-          _cache.set(logicalKey, dec);
-        }
-      } catch (_e) {
-        // Leave unreadable/corrupted entry out of cache without crashing login
-      }
+      if (keys[i].startsWith(prefix)) encryptedKeys++;
     }
     installShims();
-    return { loadedKeys: _cache.size };
+    return { loadedKeys: 0, encryptedKeys: encryptedKeys };
   }
 
   function lock() {
@@ -439,6 +592,7 @@
     _userId = null;
     _cache.clear();
     _guestMem.clear();
+    _activeApps.clear();
     // Keep shims active in guest mode so no plaintext writes leak!
   }
 
@@ -1309,6 +1463,12 @@
     unlock,
     reencryptAndUnlock,
     lock,
+    openAppScope,
+    closeAppScope,
+    getActiveAppScopes,
+    isKeyDecryptedInMemory,
+    encryptBlobStream,
+    decryptBlobStream,
     installShims,
     detectLegacyPlaintext,
     migrateLegacyData,

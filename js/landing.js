@@ -33,24 +33,13 @@
   const DRAW_DURATION_MS = 636;
   const HOLD_DURATION_MS = 134;
   const MORPH_DURATION_MS = 2182;
-  const TRANSITION_FULL_MS = 1000;
-  const MIN_TRANSITION_MS = 194;
-  const SLOW_2D_TRANSITION_SCALE = 4.0;
 
   const logoSource = document.getElementById('logo-source');
   const logoCanvas = document.getElementById('logo-bg-canvas');
   const hilbertCanvas = document.getElementById('hilbert-canvas');
   const brandLink = document.getElementById('brand-link');
   const landingNav = document.getElementById('primary-nav');
-  const telemetry = document.getElementById('hilbert-telemetry');
-  const telemetryTrack = document.getElementById('telemetry-track');
-  const telemetryFill = document.getElementById('telemetry-fill');
-  const telemetryHead = document.getElementById('telemetry-head');
-  const telemetryCoords = document.getElementById('telemetry-coords');
-  const btn1D = document.getElementById('btn-1d');
-  const btn2D = document.getElementById('btn-2d');
   const enterAppsBtn = document.getElementById('enter-apps-btn');
-  const discordLink = document.getElementById('discord-link');
 
   if (!hilbertCanvas) return;
 
@@ -693,25 +682,14 @@
   const pxBuf = new Float32Array(TOTAL_POINTS);
   const pyBuf = new Float32Array(TOTAL_POINTS);
 
-  // Animation & interaction state
+  // Animation state
   let lineProgress = 0; // 0 -> 1: draws the entire 1D line first
   let morphT = 0;       // 0 -> 1: morphs 1D line (H_0) into 2D Hilbert curve (H_10)
-  let mode = 'idle';    // 'intro-draw' | 'intro-hold' | 'intro-morph' | 'transition' | 'idle'
+  let mode = 'idle';    // 'intro-draw' | 'intro-hold' | 'intro-morph' | 'idle'
   let phaseStart = 0;
-  let transFrom = 0;
-  let transTo = 0;
-  let transDuration = 0;
   let rafId = null;
   let hasRevealedNav = false;
   let introHoldRendered = false;
-
-  // Drag state
-  let isDragging = false;
-  let activePointerId = null;
-  let dragOffsetPx = 0;
-
-  // Equation cache key so we avoid redundant DOM writes
-  let lastEquationKey = '';
 
   const ctx = hilbertCanvas.getContext('2d');
 
@@ -1071,145 +1049,15 @@
   }
 
   /* ------------------------------------------------------------
-     6. TELEMETRY BAR, LIVE EQUATION & ACCESSIBLE SLIDER SYNC
+     6. ANIMATION LOOP & COMPLETION
      ------------------------------------------------------------ */
-  function createSub(text) {
-    const el = document.createElement('sub');
-    el.textContent = text;
-    return el;
-  }
-
-  function createSup(text) {
-    const el = document.createElement('sup');
-    el.textContent = text;
-    return el;
-  }
-
-  function updateEquation() {
-    if (!telemetryCoords) return;
-
-    const lp = clamp01(lineProgress);
-    const t = clamp01(morphT);
-
-    // Stage 1: drawing out the 1D straight line
-    if (lp < 0.999 && t <= 0.0005) {
-      const drawPct = Math.round(lp * 100);
-      const key = `draw:${drawPct}`;
-      if (key === lastEquationKey) return;
-      lastEquationKey = key;
-
-      telemetryCoords.replaceChildren(
-        document.createTextNode('H'),
-        createSub('0'),
-        document.createTextNode(`(s) = (s, 0) \u00b7 ${drawPct}%`)
-      );
-      return;
-    }
-
-    // Endpoint: pure 1D straight line
-    if (t <= 0.0005) {
-      const key = '1d';
-      if (key === lastEquationKey) return;
-      lastEquationKey = key;
-
-      telemetryCoords.replaceChildren(
-        document.createTextNode('H'),
-        createSub('0'),
-        document.createTextNode('(s) = (s, 0)')
-      );
-      return;
-    }
-
-    // Endpoint: finalized 2D order-10 Hilbert curve
-    if (t >= 0.9995) {
-      const key = '2d';
-      if (key === lastEquationKey) return;
-      lastEquationKey = key;
-
-      telemetryCoords.replaceChildren(
-        document.createTextNode('H'),
-        createSub(String(TILE_ORDER)),
-        document.createTextNode('(s) : [0,1] \u2192 R'),
-        createSup('2')
-      );
-      return;
-    }
-
-    // Intermediate continuous transformation: (1 - alpha) * H_k + alpha * H_{k+1}
-    const scaled = t * TILE_ORDER;
-    const k = Math.min(TILE_ORDER - 1, Math.floor(scaled));
-    const alpha = scaled - k;
-    const wA = (1 - alpha).toFixed(2);
-    const wB = alpha.toFixed(2);
-
-    const key = `morph:${k}:${wA}:${wB}`;
-    if (key === lastEquationKey) return;
-    lastEquationKey = key;
-
-    telemetryCoords.replaceChildren(
-      document.createTextNode(`${wA}\u00b7H`),
-      createSub(String(k)),
-      document.createTextNode(` + ${wB}\u00b7H`),
-      createSub(String(k + 1))
-    );
-  }
-
-  function updateTelemetryUI() {
-    const t = clamp01(morphT);
-    const pct = t * 100;
-
-    if (telemetryFill) telemetryFill.style.width = `${pct.toFixed(2)}%`;
-    if (telemetryHead) {
-      telemetryHead.style.left = `${pct.toFixed(2)}%`;
-      const roundedPct = Math.round(pct);
-      telemetryHead.setAttribute('aria-valuenow', String(roundedPct));
-
-      let desc;
-      if (lineProgress < 0.999 && t <= 0.0005) {
-        desc = `Drawing 1D line (${Math.round(lineProgress * 100)}%)`;
-      } else if (t <= 0.0005) {
-        desc = '0% — 1D straight line';
-      } else if (t >= 0.9995) {
-        desc = '100% — Finalized 2D Hilbert curve logo';
-      } else {
-        const orderVal = (t * TILE_ORDER).toFixed(2);
-        desc = `${roundedPct}% — Hilbert order ${orderVal} of ${TILE_ORDER}`;
-      }
-      telemetryHead.setAttribute('aria-valuetext', desc);
-    }
-
-    const at1D = t <= 0.005 && lineProgress >= 0.999;
-    const at2D = t >= 0.995 && lineProgress >= 0.999;
-
-    if (btn1D) {
-      btn1D.classList.toggle('is-current', at1D);
-      btn1D.setAttribute('aria-pressed', at1D ? 'true' : 'false');
-    }
-    if (btn2D) {
-      btn2D.classList.toggle('is-current', at2D);
-      btn2D.setAttribute('aria-pressed', at2D ? 'true' : 'false');
-    }
-
-    if (brandLink) {
-      brandLink.classList.toggle('is-complete', at2D);
-    }
-
-    updateEquation();
-  }
-
   function ensureNavRevealed() {
     if (hasRevealedNav) return;
     hasRevealedNav = true;
     if (landingNav) landingNav.classList.add('is-visible');
-    if (telemetry) {
-      telemetry.classList.add('is-active');
-      telemetry.classList.add('is-settled');
-    }
+    if (brandLink) brandLink.classList.add('is-complete');
   }
 
-  /* ------------------------------------------------------------
-     7. ANIMATION LOOP & TRANSITION CONTROLLERS
-     ------------------------------------------------------------ */
   function stopAnimationLoop() {
     if (rafId !== null) {
       cancelAnimationFrame(rafId);
@@ -1234,8 +1082,6 @@
       }
 
       renderFrame();
-      updateTelemetryUI();
-
       rafId = requestAnimationFrame(tick);
       return;
     }
@@ -1245,7 +1091,6 @@
       morphT = 0;
       if (!introHoldRendered) {
         renderFrame();
-        updateTelemetryUI();
         introHoldRendered = true;
       }
 
@@ -1267,34 +1112,11 @@
         mode = 'idle';
         ensureNavRevealed();
         renderFrame();
-        updateTelemetryUI();
         return;
       }
 
       morphT = easeInOutSine(raw);
       renderFrame();
-      updateTelemetryUI();
-      rafId = requestAnimationFrame(tick);
-      return;
-    }
-
-    if (mode === 'transition') {
-      const elapsed = now - phaseStart;
-      const raw = transDuration > 0 ? clamp01(elapsed / transDuration) : 1;
-      lineProgress = 1;
-
-      if (raw >= 1) {
-        morphT = transTo;
-        mode = 'idle';
-        renderFrame();
-        updateTelemetryUI();
-        return;
-      }
-
-      const eased = easeInOutCubic(raw);
-      morphT = transFrom + (transTo - transFrom) * eased;
-      renderFrame();
-      updateTelemetryUI();
       rafId = requestAnimationFrame(tick);
       return;
     }
@@ -1307,63 +1129,6 @@
     morphT = 1;
     ensureNavRevealed();
     renderFrame();
-    updateTelemetryUI();
-  }
-
-  function areEnterAndDiscordVisible() {
-    if (!enterAppsBtn || !discordLink) return false;
-    if (
-      document.body.classList.contains('js-animating') &&
-      landingNav &&
-      !landingNav.classList.contains('is-visible') &&
-      !prefersReducedMotion
-    ) {
-      return false;
-    }
-
-    const enterStyle = window.getComputedStyle(enterAppsBtn);
-    const discordStyle = window.getComputedStyle(discordLink);
-    return (
-      enterStyle.display !== 'none' &&
-      enterStyle.visibility !== 'hidden' &&
-      parseFloat(enterStyle.opacity) > 0 &&
-      discordStyle.display !== 'none' &&
-      discordStyle.visibility !== 'hidden' &&
-      parseFloat(discordStyle.opacity) > 0
-    );
-  }
-
-  function transitionTo(targetT, durationScale = 1) {
-    const clampedTarget = clamp01(targetT);
-    stopAnimationLoop();
-    lineProgress = 1;
-    ensureNavRevealed();
-
-    const dist = Math.abs(clampedTarget - morphT);
-    if (prefersReducedMotion || dist < 0.001) {
-      morphT = clampedTarget;
-      mode = 'idle';
-      renderFrame();
-      updateTelemetryUI();
-      return;
-    }
-
-    mode = 'transition';
-    transFrom = morphT;
-    transTo = clampedTarget;
-    transDuration = Math.max(MIN_TRANSITION_MS, dist * TRANSITION_FULL_MS) * durationScale;
-    phaseStart = performance.now();
-    rafId = requestAnimationFrame(tick);
-  }
-
-  function setManualTransform(nextT) {
-    stopAnimationLoop();
-    mode = 'idle';
-    lineProgress = 1;
-    morphT = clamp01(nextT);
-    ensureNavRevealed();
-    renderFrame();
-    updateTelemetryUI();
   }
 
   function startAnimation() {
@@ -1373,14 +1138,9 @@
     morphT = 0;
     hasRevealedNav = false;
     introHoldRendered = false;
-    lastEquationKey = '';
 
     if (brandLink) brandLink.classList.remove('is-complete');
     if (landingNav) landingNav.classList.remove('is-visible');
-    if (telemetry) {
-      telemetry.classList.add('is-active');
-      telemetry.classList.remove('is-settled');
-    }
 
     if (prefersReducedMotion) {
       finishImmediately();
@@ -1390,141 +1150,13 @@
     mode = 'intro-draw';
     phaseStart = performance.now();
     renderFrame();
-    updateTelemetryUI();
     rafId = requestAnimationFrame(tick);
   }
 
   /* ------------------------------------------------------------
-     8. INTERACTIVE CONTROLS (DOT SCRUBBING + 1D / 2D + KEYBOARD)
+     7. NAVIGATION & KEYBOARD SKIP
      ------------------------------------------------------------ */
   function initInteractions() {
-    // Click 1D -> straight line; click 2D -> finalized Hilbert logo
-    if (btn1D) {
-      btn1D.addEventListener('click', () => {
-        transitionTo(0);
-      });
-    }
-
-    if (btn2D) {
-      btn2D.addEventListener('click', () => {
-        const durationScale = areEnterAndDiscordVisible() ? SLOW_2D_TRANSITION_SCALE : 1;
-        transitionTo(1, durationScale);
-      });
-    }
-
-    // Select & drag the dot (or click anywhere along the line) at any point in the transformation
-    if (telemetryTrack && telemetryHead) {
-      telemetryTrack.addEventListener('pointerdown', (e) => {
-        if (e.pointerType === 'mouse' && e.button !== 0) return;
-
-        const rect = telemetryTrack.getBoundingClientRect();
-        if (rect.width <= 0) return;
-
-        // Capture current transformation point before interrupting animation
-        const currentDotX = rect.left + clamp01(morphT) * rect.width;
-        const selectedDot = e.target === telemetryHead || Math.abs(e.clientX - currentDotX) <= 14;
-
-        stopAnimationLoop();
-        mode = 'idle';
-        lineProgress = 1;
-        ensureNavRevealed();
-
-        isDragging = true;
-        activePointerId = e.pointerId;
-        if (telemetry) telemetry.classList.add('is-dragging');
-
-        try {
-          telemetryTrack.setPointerCapture(e.pointerId);
-        } catch (err) {
-          // Ignore if pointer capture is unavailable in synthetic events
-        }
-
-        telemetryHead.focus({ preventScroll: true });
-
-        if (selectedDot) {
-          // Preserve the exact transformation point when grabbing the dot directly
-          dragOffsetPx = e.clientX - currentDotX;
-          renderFrame();
-          updateTelemetryUI();
-        } else {
-          // Jump straight to the clicked point along the transformation line
-          dragOffsetPx = 0;
-          morphT = clamp01((e.clientX - rect.left) / rect.width);
-          renderFrame();
-          updateTelemetryUI();
-        }
-      });
-
-      telemetryTrack.addEventListener('pointermove', (e) => {
-        if (!isDragging || e.pointerId !== activePointerId) return;
-
-        const rect = telemetryTrack.getBoundingClientRect();
-        if (rect.width <= 0) return;
-
-        morphT = clamp01((e.clientX - dragOffsetPx - rect.left) / rect.width);
-        renderFrame();
-        updateTelemetryUI();
-      });
-
-      function endDrag(e) {
-        if (!isDragging || e.pointerId !== activePointerId) return;
-        isDragging = false;
-        activePointerId = null;
-        dragOffsetPx = 0;
-        if (telemetry) telemetry.classList.remove('is-dragging');
-
-        try {
-          if (telemetryTrack.hasPointerCapture && telemetryTrack.hasPointerCapture(e.pointerId)) {
-            telemetryTrack.releasePointerCapture(e.pointerId);
-          }
-        } catch (err) {
-          // Ignore release errors
-        }
-        renderFrame();
-        updateTelemetryUI();
-      }
-
-      telemetryTrack.addEventListener('pointerup', endDrag);
-      telemetryTrack.addEventListener('pointercancel', endDrag);
-
-      // Accessible keyboard scrubbing when the dot is focused
-      telemetryHead.addEventListener('keydown', (e) => {
-        const fineStep = e.shiftKey ? (1 / TILE_ORDER) : 0.02;
-        const orderStep = 1 / TILE_ORDER;
-
-        switch (e.key) {
-          case 'ArrowRight':
-          case 'ArrowUp':
-            e.preventDefault();
-            setManualTransform(morphT + fineStep);
-            break;
-          case 'ArrowLeft':
-          case 'ArrowDown':
-            e.preventDefault();
-            setManualTransform(morphT - fineStep);
-            break;
-          case 'PageUp':
-            e.preventDefault();
-            setManualTransform(Math.min(1, (Math.floor(morphT * TILE_ORDER + 0.001) + 1) * orderStep));
-            break;
-          case 'PageDown':
-            e.preventDefault();
-            setManualTransform(Math.max(0, (Math.ceil(morphT * TILE_ORDER - 0.001) - 1) * orderStep));
-            break;
-          case 'Home':
-            e.preventDefault();
-            transitionTo(0);
-            break;
-          case 'End':
-            e.preventDefault();
-            transitionTo(1);
-            break;
-          default:
-            break;
-        }
-      });
-    }
-
     // Keep Enter link target synced: mobile bypasses /start-up/ and goes directly to /apps/
     if (enterAppsBtn) {
       syncEnterLink();
@@ -1583,7 +1215,7 @@
       if (!inIntro) return;
 
       const tag = e.target && e.target.tagName;
-      const isInteractiveTarget = tag === 'BUTTON' || tag === 'A' || e.target === telemetryHead;
+      const isInteractiveTarget = tag === 'BUTTON' || tag === 'A';
 
       if (e.key === 'Escape' || (e.key === ' ' && !isInteractiveTarget)) {
         e.preventDefault();

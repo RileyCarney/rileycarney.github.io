@@ -24,6 +24,7 @@
     '../js/loader.js',
     'app-store.js',
     'app-loader.js',
+    'system/hub-export.js',
     'system/app-manager/app-manager.js',
     'system/marketplace/marketplace.js',
     'apps.js',

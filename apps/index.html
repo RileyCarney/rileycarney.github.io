@@ -35,6 +35,83 @@
   <script src="system/no-zoom.js?v=1"></script>
 </head>
 <body class="is-apps-loading">
+  <svg class="svg-sprite-defs" width="0" height="0" aria-hidden="true">
+    <defs>
+      <symbol id="icon-settings-account" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="6" y="2" width="4" height="4" fill="var(--d-accent)" />
+        <rect x="5" y="3" width="6" height="2" fill="var(--d-accent)" />
+        <rect x="5" y="7" width="6" height="2" fill="var(--d-text)" />
+        <rect x="3" y="9" width="10" height="4" fill="var(--d-text)" />
+        <rect x="4" y="10" width="8" height="2" fill="var(--d-surface2)" />
+        <rect x="7" y="10" width="2" height="2" fill="var(--d-accent2)" />
+      </symbol>
+      <symbol id="icon-settings-org" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="4" y="3" width="3" height="3" fill="var(--d-accent)" />
+        <rect x="2" y="7" width="7" height="2" fill="var(--d-text)" />
+        <rect x="2" y="9" width="7" height="4" fill="var(--d-text)" />
+        <rect x="3" y="10" width="5" height="2" fill="var(--d-surface2)" />
+        <rect x="10" y="4" width="3" height="3" fill="var(--d-accent2)" />
+        <rect x="9" y="8" width="5" height="2" fill="var(--d-text)" />
+        <rect x="10" y="10" width="4" height="3" fill="var(--d-text)" />
+      </symbol>
+      <symbol id="icon-settings-npc" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="2" y="3" width="3" height="4" fill="#8b5a2b" />
+        <rect x="11" y="3" width="3" height="4" fill="#8b5a2b" />
+        <rect x="3" y="5" width="10" height="8" fill="#d9a066" />
+        <rect x="4" y="4" width="8" height="1" fill="#d9a066" />
+        <rect x="5" y="7" width="2" height="2" fill="#1a1a1a" />
+        <rect x="9" y="7" width="2" height="2" fill="#1a1a1a" />
+        <rect x="7" y="9" width="2" height="2" fill="#1a1a1a" />
+        <rect x="6" y="11" width="4" height="1" fill="#8b5a2b" />
+        <rect x="7" y="12" width="2" height="1" fill="#e06c75" />
+      </symbol>
+      <symbol id="icon-settings-appearance" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="4" y="2" width="8" height="2" fill="#d9a066" />
+        <rect x="2" y="4" width="12" height="7" fill="#f0c99a" />
+        <rect x="4" y="11" width="6" height="2" fill="#d9a066" />
+        <rect x="10" y="11" width="2" height="2" fill="var(--d-surface2)" />
+        <rect x="4" y="5" width="2" height="2" fill="#e05252" />
+        <rect x="7" y="4" width="2" height="2" fill="#f2cf66" />
+        <rect x="10" y="5" width="2" height="2" fill="#3b82f6" />
+        <rect x="4" y="8" width="2" height="2" fill="#22c55e" />
+        <rect x="8" y="8" width="2" height="2" fill="var(--d-surface)" />
+      </symbol>
+      <symbol id="icon-settings-version" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="2" y="2" width="11" height="12" fill="var(--d-text)" />
+        <rect x="13" y="3" width="1" height="11" fill="var(--d-text)" />
+        <rect x="3" y="3" width="9" height="10" fill="#3b82f6" />
+        <rect x="5" y="3" width="5" height="4" fill="#d1d5db" />
+        <rect x="8" y="4" width="1" height="2" fill="#374151" />
+        <rect x="4" y="8" width="8" height="5" fill="#f9fafb" />
+        <rect x="5" y="9" width="6" height="1" fill="#3b82f6" />
+        <rect x="5" y="11" width="4" height="1" fill="#9ca3af" />
+      </symbol>
+      <symbol id="icon-settings-signin" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="7" y="2" width="7" height="1" fill="var(--d-text)" />
+        <rect x="7" y="13" width="7" height="1" fill="var(--d-text)" />
+        <rect x="13" y="2" width="1" height="12" fill="var(--d-text)" />
+        <rect x="7" y="2" width="1" height="3" fill="var(--d-text)" />
+        <rect x="7" y="11" width="1" height="3" fill="var(--d-text)" />
+        <rect x="8" y="3" width="5" height="10" fill="var(--d-surface2)" />
+        <rect x="2" y="7" width="6" height="2" fill="#22c55e" />
+        <rect x="7" y="5" width="1" height="6" fill="#22c55e" />
+        <rect x="8" y="6" width="1" height="4" fill="#22c55e" />
+        <rect x="9" y="7" width="1" height="2" fill="#22c55e" />
+      </symbol>
+      <symbol id="icon-settings-logout" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="2" y="2" width="7" height="1" fill="var(--d-text)" />
+        <rect x="2" y="13" width="7" height="1" fill="var(--d-text)" />
+        <rect x="2" y="2" width="1" height="12" fill="var(--d-text)" />
+        <rect x="8" y="2" width="1" height="3" fill="var(--d-text)" />
+        <rect x="8" y="11" width="1" height="3" fill="var(--d-text)" />
+        <rect x="3" y="3" width="5" height="10" fill="var(--d-surface2)" />
+        <rect x="6" y="7" width="6" height="2" fill="#e05252" />
+        <rect x="11" y="5" width="1" height="6" fill="#e05252" />
+        <rect x="12" y="6" width="1" height="4" fill="#e05252" />
+        <rect x="13" y="7" width="1" height="2" fill="#e05252" />
+      </symbol>
+    </defs>
+  </svg>
   <a href="#apps-grid" class="skip-link">Skip to applications</a>
 
   <div class="desktop-icons" aria-label="Desktop Shortcuts">
@@ -663,14 +740,7 @@
                 aria-label="Account Settings"
                 hidden
               >
-                <svg viewBox="0 0 16 16" width="22" height="22" shape-rendering="crispEdges" aria-hidden="true">
-                  <rect x="6" y="2" width="4" height="4" fill="var(--d-accent)" />
-                  <rect x="5" y="3" width="6" height="2" fill="var(--d-accent)" />
-                  <rect x="5" y="7" width="6" height="2" fill="var(--d-text)" />
-                  <rect x="3" y="9" width="10" height="4" fill="var(--d-text)" />
-                  <rect x="4" y="10" width="8" height="2" fill="var(--d-surface2)" />
-                  <rect x="7" y="10" width="2" height="2" fill="var(--d-accent2)" />
-                </svg>
+                <svg viewBox="0 0 16 16" width="22" height="22" shape-rendering="crispEdges" aria-hidden="true"><use href="#icon-settings-account" /></svg>
                 <span class="taskbar-settings-icon-label">Account</span>
               </button>
               <button
@@ -682,15 +752,7 @@
                 title="Organization Settings"
                 aria-label="Organization Settings"
               >
-                <svg viewBox="0 0 16 16" width="22" height="22" shape-rendering="crispEdges" aria-hidden="true">
-                  <rect x="4" y="3" width="3" height="3" fill="var(--d-accent)" />
-                  <rect x="2" y="7" width="7" height="2" fill="var(--d-text)" />
-                  <rect x="2" y="9" width="7" height="4" fill="var(--d-text)" />
-                  <rect x="3" y="10" width="5" height="2" fill="var(--d-surface2)" />
-                  <rect x="10" y="4" width="3" height="3" fill="var(--d-accent2)" />
-                  <rect x="9" y="8" width="5" height="2" fill="var(--d-text)" />
-                  <rect x="10" y="10" width="4" height="3" fill="var(--d-text)" />
-                </svg>
+                <svg viewBox="0 0 16 16" width="22" height="22" shape-rendering="crispEdges" aria-hidden="true"><use href="#icon-settings-org" /></svg>
                 <span class="taskbar-settings-icon-label">Org</span>
               </button>
               <button
@@ -702,17 +764,7 @@
                 title="NPC Settings"
                 aria-label="NPC Settings"
               >
-                <svg viewBox="0 0 16 16" width="22" height="22" shape-rendering="crispEdges" aria-hidden="true">
-                  <rect x="2" y="3" width="3" height="4" fill="#8b5a2b" />
-                  <rect x="11" y="3" width="3" height="4" fill="#8b5a2b" />
-                  <rect x="3" y="5" width="10" height="8" fill="#d9a066" />
-                  <rect x="4" y="4" width="8" height="1" fill="#d9a066" />
-                  <rect x="5" y="7" width="2" height="2" fill="#1a1a1a" />
-                  <rect x="9" y="7" width="2" height="2" fill="#1a1a1a" />
-                  <rect x="7" y="9" width="2" height="2" fill="#1a1a1a" />
-                  <rect x="6" y="11" width="4" height="1" fill="#8b5a2b" />
-                  <rect x="7" y="12" width="2" height="1" fill="#e06c75" />
-                </svg>
+                <svg viewBox="0 0 16 16" width="22" height="22" shape-rendering="crispEdges" aria-hidden="true"><use href="#icon-settings-npc" /></svg>
                 <span class="taskbar-settings-icon-label">NPC</span>
               </button>
               <button
@@ -724,17 +776,7 @@
                 title="Appearance Settings"
                 aria-label="Appearance Settings"
               >
-                <svg viewBox="0 0 16 16" width="22" height="22" shape-rendering="crispEdges" aria-hidden="true">
-                  <rect x="4" y="2" width="8" height="2" fill="#d9a066" />
-                  <rect x="2" y="4" width="12" height="7" fill="#f0c99a" />
-                  <rect x="4" y="11" width="6" height="2" fill="#d9a066" />
-                  <rect x="10" y="11" width="2" height="2" fill="var(--d-surface2)" />
-                  <rect x="4" y="5" width="2" height="2" fill="#e05252" />
-                  <rect x="7" y="4" width="2" height="2" fill="#f2cf66" />
-                  <rect x="10" y="5" width="2" height="2" fill="#3b82f6" />
-                  <rect x="4" y="8" width="2" height="2" fill="#22c55e" />
-                  <rect x="8" y="8" width="2" height="2" fill="var(--d-surface)" />
-                </svg>
+                <svg viewBox="0 0 16 16" width="22" height="22" shape-rendering="crispEdges" aria-hidden="true"><use href="#icon-settings-appearance" /></svg>
                 <span class="taskbar-settings-icon-label">Style</span>
               </button>
               <button
@@ -746,16 +788,7 @@
                 title="Website Version & Cache"
                 aria-label="Website Version and Cache"
               >
-                <svg viewBox="0 0 16 16" width="22" height="22" shape-rendering="crispEdges" aria-hidden="true">
-                  <rect x="2" y="2" width="11" height="12" fill="var(--d-text)" />
-                  <rect x="13" y="3" width="1" height="11" fill="var(--d-text)" />
-                  <rect x="3" y="3" width="9" height="10" fill="#3b82f6" />
-                  <rect x="5" y="3" width="5" height="4" fill="#d1d5db" />
-                  <rect x="8" y="4" width="1" height="2" fill="#374151" />
-                  <rect x="4" y="8" width="8" height="5" fill="#f9fafb" />
-                  <rect x="5" y="9" width="6" height="1" fill="#3b82f6" />
-                  <rect x="5" y="11" width="4" height="1" fill="#9ca3af" />
-                </svg>
+                <svg viewBox="0 0 16 16" width="22" height="22" shape-rendering="crispEdges" aria-hidden="true"><use href="#icon-settings-version" /></svg>
                 <span class="taskbar-settings-icon-label">Version</span>
               </button>
               <button
@@ -766,18 +799,7 @@
                 title="Sign In"
                 aria-label="Sign In"
               >
-                <svg viewBox="0 0 16 16" width="22" height="22" shape-rendering="crispEdges" aria-hidden="true">
-                  <rect x="7" y="2" width="7" height="1" fill="var(--d-text)" />
-                  <rect x="7" y="13" width="7" height="1" fill="var(--d-text)" />
-                  <rect x="13" y="2" width="1" height="12" fill="var(--d-text)" />
-                  <rect x="7" y="2" width="1" height="3" fill="var(--d-text)" />
-                  <rect x="7" y="11" width="1" height="3" fill="var(--d-text)" />
-                  <rect x="8" y="3" width="5" height="10" fill="var(--d-surface2)" />
-                  <rect x="2" y="7" width="6" height="2" fill="#22c55e" />
-                  <rect x="7" y="5" width="1" height="6" fill="#22c55e" />
-                  <rect x="8" y="6" width="1" height="4" fill="#22c55e" />
-                  <rect x="9" y="7" width="1" height="2" fill="#22c55e" />
-                </svg>
+                <svg viewBox="0 0 16 16" width="22" height="22" shape-rendering="crispEdges" aria-hidden="true"><use href="#icon-settings-signin" /></svg>
                 <span class="taskbar-settings-icon-label">Sign In</span>
               </button>
               <button
@@ -789,18 +811,7 @@
                 aria-label="Sign Out"
                 hidden
               >
-                <svg viewBox="0 0 16 16" width="22" height="22" shape-rendering="crispEdges" aria-hidden="true">
-                  <rect x="2" y="2" width="7" height="1" fill="var(--d-text)" />
-                  <rect x="2" y="13" width="7" height="1" fill="var(--d-text)" />
-                  <rect x="2" y="2" width="1" height="12" fill="var(--d-text)" />
-                  <rect x="8" y="2" width="1" height="3" fill="var(--d-text)" />
-                  <rect x="8" y="11" width="1" height="3" fill="var(--d-text)" />
-                  <rect x="3" y="3" width="5" height="10" fill="var(--d-surface2)" />
-                  <rect x="6" y="7" width="6" height="2" fill="#e05252" />
-                  <rect x="11" y="5" width="1" height="6" fill="#e05252" />
-                  <rect x="12" y="6" width="1" height="4" fill="#e05252" />
-                  <rect x="13" y="7" width="1" height="2" fill="#e05252" />
-                </svg>
+                <svg viewBox="0 0 16 16" width="22" height="22" shape-rendering="crispEdges" aria-hidden="true"><use href="#icon-settings-logout" /></svg>
                 <span class="taskbar-settings-icon-label">Logout</span>
               </button>
             </div>
@@ -854,14 +865,7 @@
               aria-label="Account Settings"
               hidden
             >
-              <svg viewBox="0 0 16 16" width="22" height="22" shape-rendering="crispEdges" aria-hidden="true">
-                <rect x="6" y="2" width="4" height="4" fill="var(--d-accent)" />
-                <rect x="5" y="3" width="6" height="2" fill="var(--d-accent)" />
-                <rect x="5" y="7" width="6" height="2" fill="var(--d-text)" />
-                <rect x="3" y="9" width="10" height="4" fill="var(--d-text)" />
-                <rect x="4" y="10" width="8" height="2" fill="var(--d-surface2)" />
-                <rect x="7" y="10" width="2" height="2" fill="var(--d-accent2)" />
-              </svg>
+              <svg viewBox="0 0 16 16" width="22" height="22" shape-rendering="crispEdges" aria-hidden="true"><use href="#icon-settings-account" /></svg>
               <span class="taskbar-settings-icon-label">Account</span>
             </button>
             <button
@@ -873,15 +877,7 @@
               title="Organization Settings"
               aria-label="Organization Settings"
             >
-              <svg viewBox="0 0 16 16" width="22" height="22" shape-rendering="crispEdges" aria-hidden="true">
-                <rect x="4" y="3" width="3" height="3" fill="var(--d-accent)" />
-                <rect x="2" y="7" width="7" height="2" fill="var(--d-text)" />
-                <rect x="2" y="9" width="7" height="4" fill="var(--d-text)" />
-                <rect x="3" y="10" width="5" height="2" fill="var(--d-surface2)" />
-                <rect x="10" y="4" width="3" height="3" fill="var(--d-accent2)" />
-                <rect x="9" y="8" width="5" height="2" fill="var(--d-text)" />
-                <rect x="10" y="10" width="4" height="3" fill="var(--d-text)" />
-              </svg>
+              <svg viewBox="0 0 16 16" width="22" height="22" shape-rendering="crispEdges" aria-hidden="true"><use href="#icon-settings-org" /></svg>
               <span class="taskbar-settings-icon-label">Org</span>
             </button>
             <button
@@ -893,17 +889,7 @@
               title="NPC Settings"
               aria-label="NPC Settings"
             >
-              <svg viewBox="0 0 16 16" width="22" height="22" shape-rendering="crispEdges" aria-hidden="true">
-                <rect x="2" y="3" width="3" height="4" fill="#8b5a2b" />
-                <rect x="11" y="3" width="3" height="4" fill="#8b5a2b" />
-                <rect x="3" y="5" width="10" height="8" fill="#d9a066" />
-                <rect x="4" y="4" width="8" height="1" fill="#d9a066" />
-                <rect x="5" y="7" width="2" height="2" fill="#1a1a1a" />
-                <rect x="9" y="7" width="2" height="2" fill="#1a1a1a" />
-                <rect x="7" y="9" width="2" height="2" fill="#1a1a1a" />
-                <rect x="6" y="11" width="4" height="1" fill="#8b5a2b" />
-                <rect x="7" y="12" width="2" height="1" fill="#e06c75" />
-              </svg>
+              <svg viewBox="0 0 16 16" width="22" height="22" shape-rendering="crispEdges" aria-hidden="true"><use href="#icon-settings-npc" /></svg>
               <span class="taskbar-settings-icon-label">NPC</span>
             </button>
             <button
@@ -915,17 +901,7 @@
               title="Appearance Settings"
               aria-label="Appearance Settings"
             >
-              <svg viewBox="0 0 16 16" width="22" height="22" shape-rendering="crispEdges" aria-hidden="true">
-                <rect x="4" y="2" width="8" height="2" fill="#d9a066" />
-                <rect x="2" y="4" width="12" height="7" fill="#f0c99a" />
-                <rect x="4" y="11" width="6" height="2" fill="#d9a066" />
-                <rect x="10" y="11" width="2" height="2" fill="var(--d-surface2)" />
-                <rect x="4" y="5" width="2" height="2" fill="#e05252" />
-                <rect x="7" y="4" width="2" height="2" fill="#f2cf66" />
-                <rect x="10" y="5" width="2" height="2" fill="#3b82f6" />
-                <rect x="4" y="8" width="2" height="2" fill="#22c55e" />
-                <rect x="8" y="8" width="2" height="2" fill="var(--d-surface)" />
-              </svg>
+              <svg viewBox="0 0 16 16" width="22" height="22" shape-rendering="crispEdges" aria-hidden="true"><use href="#icon-settings-appearance" /></svg>
               <span class="taskbar-settings-icon-label">Style</span>
             </button>
             <button
@@ -937,16 +913,7 @@
               title="Website Version & Cache"
               aria-label="Website Version and Cache"
             >
-              <svg viewBox="0 0 16 16" width="22" height="22" shape-rendering="crispEdges" aria-hidden="true">
-                <rect x="2" y="2" width="11" height="12" fill="var(--d-text)" />
-                <rect x="13" y="3" width="1" height="11" fill="var(--d-text)" />
-                <rect x="3" y="3" width="9" height="10" fill="#3b82f6" />
-                <rect x="5" y="3" width="5" height="4" fill="#d1d5db" />
-                <rect x="8" y="4" width="1" height="2" fill="#374151" />
-                <rect x="4" y="8" width="8" height="5" fill="#f9fafb" />
-                <rect x="5" y="9" width="6" height="1" fill="#3b82f6" />
-                <rect x="5" y="11" width="4" height="1" fill="#9ca3af" />
-              </svg>
+              <svg viewBox="0 0 16 16" width="22" height="22" shape-rendering="crispEdges" aria-hidden="true"><use href="#icon-settings-version" /></svg>
               <span class="taskbar-settings-icon-label">Version</span>
             </button>
             <button
@@ -957,18 +924,7 @@
               title="Sign In"
               aria-label="Sign In"
             >
-              <svg viewBox="0 0 16 16" width="22" height="22" shape-rendering="crispEdges" aria-hidden="true">
-                <rect x="7" y="2" width="7" height="1" fill="var(--d-text)" />
-                <rect x="7" y="13" width="7" height="1" fill="var(--d-text)" />
-                <rect x="13" y="2" width="1" height="12" fill="var(--d-text)" />
-                <rect x="7" y="2" width="1" height="3" fill="var(--d-text)" />
-                <rect x="7" y="11" width="1" height="3" fill="var(--d-text)" />
-                <rect x="8" y="3" width="5" height="10" fill="var(--d-surface2)" />
-                <rect x="2" y="7" width="6" height="2" fill="#22c55e" />
-                <rect x="7" y="5" width="1" height="6" fill="#22c55e" />
-                <rect x="8" y="6" width="1" height="4" fill="#22c55e" />
-                <rect x="9" y="7" width="1" height="2" fill="#22c55e" />
-              </svg>
+              <svg viewBox="0 0 16 16" width="22" height="22" shape-rendering="crispEdges" aria-hidden="true"><use href="#icon-settings-signin" /></svg>
               <span class="taskbar-settings-icon-label">Sign In</span>
             </button>
             <button
@@ -980,18 +936,7 @@
               aria-label="Sign Out"
               hidden
             >
-              <svg viewBox="0 0 16 16" width="22" height="22" shape-rendering="crispEdges" aria-hidden="true">
-                <rect x="2" y="2" width="7" height="1" fill="var(--d-text)" />
-                <rect x="2" y="13" width="7" height="1" fill="var(--d-text)" />
-                <rect x="2" y="2" width="1" height="12" fill="var(--d-text)" />
-                <rect x="8" y="2" width="1" height="3" fill="var(--d-text)" />
-                <rect x="8" y="11" width="1" height="3" fill="var(--d-text)" />
-                <rect x="3" y="3" width="5" height="10" fill="var(--d-surface2)" />
-                <rect x="6" y="7" width="6" height="2" fill="#e05252" />
-                <rect x="11" y="5" width="1" height="6" fill="#e05252" />
-                <rect x="12" y="6" width="1" height="4" fill="#e05252" />
-                <rect x="13" y="7" width="1" height="2" fill="#e05252" />
-              </svg>
+              <svg viewBox="0 0 16 16" width="22" height="22" shape-rendering="crispEdges" aria-hidden="true"><use href="#icon-settings-logout" /></svg>
               <span class="taskbar-settings-icon-label">Logout</span>
             </button>
           </div>
