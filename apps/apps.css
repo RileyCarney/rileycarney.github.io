@@ -7493,8 +7493,8 @@ html[data-app-style="classic-dark"] .app-category-icon-btn:focus-visible {
 
 .mp-pointer-card-img {
   display: block;
-  width: 22px;
-  height: 22px;
+  width: 28px;
+  height: 28px;
 }
 
 /* ==========================================================================
@@ -7612,8 +7612,8 @@ html[data-app-style="classic-dark"] .app-category-icon-btn:focus-visible {
 
 .settings-pointer-img {
   display: block;
-  width: 20px;
-  height: 20px;
+  width: 26px;
+  height: 26px;
   image-rendering: auto;
 }
 
@@ -7668,8 +7668,8 @@ html[data-pointer-style] textarea:disabled {
 }
 
 .mp-style-ptr-preview {
-  width: 20px;
-  height: 20px;
-  flex: 0 0 20px;
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
   display: block;
 }

@@ -408,15 +408,17 @@
     };
   }
 
+  var POINTER_CURSOR_SIZE = 32;
+
   function getHotspot(shape, variant) {
-    if (variant === 'text') return [12, 12];
+    if (variant === 'text') return [16, 16];
     if (variant === 'pointer') {
-      if (shape === 'crosshair') return [12, 12];
-      return [7, 2];
+      if (shape === 'crosshair') return [16, 16];
+      return [10, 3];
     }
-    if (shape === 'crosshair') return [12, 12];
-    if (shape === 'nib') return [3, 2];
-    return [2, 2];
+    if (shape === 'crosshair') return [16, 16];
+    if (shape === 'nib') return [4, 3];
+    return [3, 3];
   }
 
   function buildDefaultShapeBody(spec) {
@@ -436,18 +438,18 @@
 
       case 'crosshair':
         return (
-          '<circle cx="12" cy="12" r="7" fill="none" stroke="' + f + '" stroke-width="3.2"/>' +
-          '<path d="M12 2v6M12 16v6M2 12h6M16 12h6" stroke="' + f + '" stroke-width="3.2" stroke-linecap="square"/>' +
-          '<circle cx="12" cy="12" r="7" fill="none" stroke="' + s + '" stroke-width="1.4"/>' +
-          '<path d="M12 2v6M12 16v6M2 12h6M16 12h6" stroke="' + s + '" stroke-width="1.4" stroke-linecap="square"/>' +
+          '<circle cx="12" cy="12" r="7" fill="none" stroke="' + f + '" stroke-width="3.6"/>' +
+          '<path d="M12 2v6M12 16v6M2 12h6M16 12h6" stroke="' + f + '" stroke-width="3.6" stroke-linecap="square"/>' +
+          '<circle cx="12" cy="12" r="7" fill="none" stroke="' + s + '" stroke-width="1.7"/>' +
+          '<path d="M12 2v6M12 16v6M2 12h6M16 12h6" stroke="' + s + '" stroke-width="1.7" stroke-linecap="square"/>' +
           '<rect x="11" y="11" width="2" height="2" fill="' + a + '"/>' +
-          '<path d="M5 5l1.5 1.5M19 5l-1.5 1.5M5 19l1.5-1.5M19 19l-1.5-1.5" stroke="' + a2 + '" stroke-width="1" stroke-linecap="square"/>'
+          '<path d="M5 5l1.5 1.5M19 5l-1.5 1.5M5 19l1.5-1.5M19 19l-1.5-1.5" stroke="' + a2 + '" stroke-width="1.2" stroke-linecap="square"/>'
         );
 
       case 'nib':
         return (
-          '<path d="M3 2l13 5.5-2.5 5.5L21 20.5 19.5 22 12 14.5 6.5 17 3 2z" fill="' + f + '" stroke="' + s + '" stroke-width="1.5" stroke-linejoin="round"/>' +
-          '<path d="M3.5 2.5L10.5 9.5" stroke="' + s + '" stroke-width="1.4" stroke-linecap="round"/>' +
+          '<path d="M3 2l13 5.5-2.5 5.5L21 20.5 19.5 22 12 14.5 6.5 17 3 2z" fill="' + f + '" stroke="' + s + '" stroke-width="1.8" stroke-linejoin="round"/>' +
+          '<path d="M3.5 2.5L10.5 9.5" stroke="' + s + '" stroke-width="1.5" stroke-linecap="round"/>' +
           '<circle cx="11.2" cy="10.2" r="1.9" fill="' + a + '" stroke="' + s + '" stroke-width="0.9"/>' +
           '<path d="M14.2 12.2l5.2 5.2" stroke="' + a2 + '" stroke-width="1" stroke-linecap="round"/>'
         );
@@ -455,17 +457,17 @@
       case 'brutalist':
         return (
           '<path d="M4 4l16 8.5-7 1.8L10 21.5 4 4z" fill="' + s + '"/>' +
-          '<path d="M2 2l16 8.5-7 1.8L8 19.5 2 2z" fill="' + f + '" stroke="' + s + '" stroke-width="2" stroke-linejoin="miter"/>' +
-          '<path d="M11 12.3l3.2 7.2 2.4-1-3.2-6.8" fill="' + a + '" stroke="' + s + '" stroke-width="1.5" stroke-linejoin="miter"/>' +
+          '<path d="M2 2l16 8.5-7 1.8L8 19.5 2 2z" fill="' + f + '" stroke="' + s + '" stroke-width="2.2" stroke-linejoin="miter"/>' +
+          '<path d="M11 12.3l3.2 7.2 2.4-1-3.2-6.8" fill="' + a + '" stroke="' + s + '" stroke-width="1.7" stroke-linejoin="miter"/>' +
           '<rect x="3" y="3" width="3" height="3" fill="' + a2 + '"/>'
         );
 
       case 'geometric':
       default:
         return (
-          '<path d="M3 2l15 9.2-6.6 1.5L14.5 19l-2.4 1.2-3.1-6.2L3 18.8V2z" fill="' + f + '" stroke="' + s + '" stroke-width="1.5" stroke-linejoin="round"/>' +
+          '<path d="M3 2l15 9.2-6.6 1.5L14.5 19l-2.4 1.2-3.1-6.2L3 18.8V2z" fill="' + f + '" stroke="' + s + '" stroke-width="1.8" stroke-linejoin="round"/>' +
           '<circle cx="17.5" cy="4.5" r="2.1" fill="' + a + '" stroke="' + s + '" stroke-width="0.9"/>' +
-          '<path d="M6.2 6.8l4.5 3.1" stroke="' + a2 + '" stroke-width="1.1" stroke-linecap="round"/>'
+          '<path d="M6.2 6.8l4.5 3.1" stroke="' + a2 + '" stroke-width="1.3" stroke-linecap="round"/>'
         );
     }
   }
@@ -478,9 +480,9 @@
 
     if (spec.shape === 'crosshair') {
       return (
-        '<rect x="5" y="5" width="14" height="14" fill="none" stroke="' + f + '" stroke-width="3"/>' +
-        '<rect x="5" y="5" width="14" height="14" fill="none" stroke="' + a + '" stroke-width="1.5"/>' +
-        '<path d="M12 1v6M12 17v6M1 12h6M17 12h6" stroke="' + s + '" stroke-width="1.5" stroke-linecap="square"/>' +
+        '<rect x="5" y="5" width="14" height="14" fill="none" stroke="' + f + '" stroke-width="3.4"/>' +
+        '<rect x="5" y="5" width="14" height="14" fill="none" stroke="' + a + '" stroke-width="1.8"/>' +
+        '<path d="M12 1v6M12 17v6M1 12h6M17 12h6" stroke="' + s + '" stroke-width="1.8" stroke-linecap="square"/>' +
         '<circle cx="12" cy="12" r="2.5" fill="' + a2 + '" stroke="' + s + '" stroke-width="1"/>'
       );
     }
@@ -497,7 +499,7 @@
     if (spec.shape === 'brutalist') {
       return (
         '<path d="M8 3h4v7h7v9l-2 3H8l-4-6 1-2 3 1V3z" fill="' + s + '"/>' +
-        '<path d="M6.5 2h4v7.5h7v7.5l-2 3h-8l-3.8-5.5 1.3-1.8L6.5 14V2z" fill="' + f + '" stroke="' + s + '" stroke-width="1.8" stroke-linejoin="miter"/>' +
+        '<path d="M6.5 2h4v7.5h7v7.5l-2 3h-8l-3.8-5.5 1.3-1.8L6.5 14V2z" fill="' + f + '" stroke="' + s + '" stroke-width="2" stroke-linejoin="miter"/>' +
         '<rect x="6.5" y="2" width="4" height="3.2" fill="' + a + '" stroke="' + s + '" stroke-width="1"/>' +
         '<rect x="8" y="16.2" width="6" height="2" fill="' + a2 + '"/>'
       );
@@ -505,7 +507,7 @@
 
     if (spec.shape === 'nib') {
       return (
-        '<path d="M7 2.5c0-.8.7-1.5 1.5-1.5s1.5.7 1.5 1.5V10h1.2c.7 0 1.3.5 1.3 1.1h1.2c.7 0 1.3.5 1.3 1.1h1c.8 0 1.5.7 1.5 1.5v2.6c0 2.9-2 5.2-4.8 5.2h-2.5c-1.8 0-3.3-.9-4.2-2.4l-2.6-4.2c-.4-.7-.2-1.6.5-2 .6-.4 1.5-.2 1.9.4L7 15V2.5z" fill="' + f + '" stroke="' + s + '" stroke-width="1.4" stroke-linejoin="round"/>' +
+        '<path d="M7 2.5c0-.8.7-1.5 1.5-1.5s1.5.7 1.5 1.5V10h1.2c.7 0 1.3.5 1.3 1.1h1.2c.7 0 1.3.5 1.3 1.1h1c.8 0 1.5.7 1.5 1.5v2.6c0 2.9-2 5.2-4.8 5.2h-2.5c-1.8 0-3.3-.9-4.2-2.4l-2.6-4.2c-.4-.7-.2-1.6.5-2 .6-.4 1.5-.2 1.9.4L7 15V2.5z" fill="' + f + '" stroke="' + s + '" stroke-width="1.7" stroke-linejoin="round"/>' +
         '<circle cx="8.5" cy="3.2" r="1.4" fill="' + a + '"/>' +
         '<path d="M10.5 14.5v3.5M13 14.5v3.5" stroke="' + a2 + '" stroke-width="1" stroke-linecap="round"/>'
       );
@@ -513,7 +515,7 @@
 
     // geometric default interactive hand
     return (
-      '<path d="M7 2.5c0-.8.7-1.5 1.5-1.5s1.5.7 1.5 1.5V9h1.3c.7 0 1.2.5 1.2 1.1h1.3c.7 0 1.2.5 1.2 1.1h1.1c.8 0 1.4.6 1.4 1.4v2.9c0 3-2 5.5-5 5.5h-2.4c-1.8 0-3.4-1-4.3-2.5l-2.3-4c-.4-.7-.1-1.5.5-1.9.6-.4 1.5-.2 1.9.5L7 14.2V2.5z" fill="' + f + '" stroke="' + s + '" stroke-width="1.5" stroke-linejoin="round"/>' +
+      '<path d="M7 2.5c0-.8.7-1.5 1.5-1.5s1.5.7 1.5 1.5V9h1.3c.7 0 1.2.5 1.2 1.1h1.3c.7 0 1.2.5 1.2 1.1h1.1c.8 0 1.4.6 1.4 1.4v2.9c0 3-2 5.5-5 5.5h-2.4c-1.8 0-3.4-1-4.3-2.5l-2.3-4c-.4-.7-.1-1.5.5-1.9.6-.4 1.5-.2 1.9.5L7 14.2V2.5z" fill="' + f + '" stroke="' + s + '" stroke-width="1.7" stroke-linejoin="round"/>' +
       '<circle cx="8.5" cy="2.8" r="1.6" fill="' + a + '" stroke="' + s + '" stroke-width="0.7"/>' +
       '<circle cx="15.5" cy="5" r="1.6" fill="' + a2 + '"/>'
     );
@@ -524,8 +526,8 @@
     var s = spec.stroke;
     var a = spec.accent;
     return (
-      '<path d="M8 3h8M8 21h8M12 3v18" stroke="' + f + '" stroke-width="4" stroke-linecap="square"/>' +
-      '<path d="M8 3h8M8 21h8M12 3v18" stroke="' + s + '" stroke-width="1.8" stroke-linecap="square"/>' +
+      '<path d="M8 3h8M8 21h8M12 3v18" stroke="' + f + '" stroke-width="4.4" stroke-linecap="square"/>' +
+      '<path d="M8 3h8M8 21h8M12 3v18" stroke="' + s + '" stroke-width="2.1" stroke-linecap="square"/>' +
       '<rect x="10.5" y="10.5" width="3" height="3" fill="' + a + '"/>'
     );
   }
@@ -539,7 +541,7 @@
     else body = buildDefaultShapeBody(spec);
 
     return (
-      '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" shape-rendering="' +
+      '<svg xmlns="http://www.w3.org/2000/svg" width="' + POINTER_CURSOR_SIZE + '" height="' + POINTER_CURSOR_SIZE + '" viewBox="0 0 24 24" shape-rendering="' +
       (spec.shape === 'pixel' ? 'crispEdges' : 'geometricPrecision') +
       '">' +
       body +
@@ -627,6 +629,7 @@
     deriveShapeFromStyle: deriveShapeFromStyle,
     derivePointerFromStyle: derivePointerFromStyle,
     normalizePointerSpec: normalizePointerSpec,
+    POINTER_CURSOR_SIZE: POINTER_CURSOR_SIZE,
     getHotspot: getHotspot,
     buildPointerSvg: buildPointerSvg,
     buildPointerDataUri: buildPointerDataUri,
