@@ -3404,6 +3404,7 @@
       viewportHeight: root.innerHeight || 768,
       spriteWidth: sw,
       spriteHeight: sh,
+      floorBottom: getFloorY() + sh,
       x: x,
       y: y
     });

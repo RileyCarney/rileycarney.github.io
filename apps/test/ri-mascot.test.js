@@ -617,6 +617,54 @@ test('Ri throw physics keeps desktop unchanged while letting mobile reach 2,000 
   assert.ok(tracker.totalDistance >= 2000, `Expected mobile max throw >= 2000 px, got ${Math.round(tracker.totalDistance)} px`);
 });
 
+test('Ri karaoke screen, stand, and spotlight stay above the mobile dock/settings bar', () => {
+  const RiKaraoke = require('../system/mascot/ri-karaoke.js');
+  const vw = 390;
+  const vh = 844;
+  const sw = 48;
+  const sh = 64;
+  const dockTop = 756; // 88px mobile dock with Settings button
+  const riY = dockTop - sh;
+
+  const session = RiKaraoke.createSession({
+    viewportWidth: vw,
+    viewportHeight: vh,
+    spriteWidth: sw,
+    spriteHeight: sh,
+    floorBottom: dockTop,
+    x: 200,
+    y: riY
+  });
+
+  // Check tilted screen bottom corner and stand base stay above dockTop
+  const skew = 14;
+  const standHeight = 28;
+  const botNear = session.screenY + session.screenH;
+  const botFar = session.screenY + skew + session.screenH;
+  const standBase = (botNear + botFar) / 2 + standHeight;
+  assert.ok(botNear <= dockTop, `Expected screen near bottom (${botNear}) <= dockTop (${dockTop})`);
+  assert.ok(botFar <= dockTop, `Expected screen far bottom (${botFar}) <= dockTop (${dockTop})`);
+  assert.ok(standBase <= dockTop, `Expected stand base (${standBase}) <= dockTop (${dockTop})`);
+
+  // Capture spotlight pool ellipse drawn during render
+  const ellipses = [];
+  const noop = () => {};
+  const ctx = {
+    save: noop, restore: noop, beginPath: noop, closePath: noop, moveTo: noop, lineTo: noop,
+    quadraticCurveTo: noop, arc: noop, fill: noop, stroke: noop, fillRect: noop, fillText: noop,
+    clip: noop,
+    createLinearGradient: () => ({ addColorStop: noop }),
+    ellipse: (cx, cy, rx, ry) => ellipses.push({ cx, cy, rx, ry })
+  };
+  session.elapsed = 1.5;
+  RiKaraoke.renderBackdrop(ctx, session, { viewportWidth: vw, viewportHeight: vh, spriteWidth: sw, spriteHeight: sh }, 1);
+  assert.equal(ellipses.length, 1);
+  assert.ok(
+    ellipses[0].cy + ellipses[0].ry <= dockTop,
+    `Expected spotlight pool bottom (${ellipses[0].cy + ellipses[0].ry}) <= dockTop (${dockTop})`
+  );
+});
+
 test('Ri predictThrowDistance matches step simulation for desktop and mobile wall-bounce throws', () => {
   require('../system/mascot/ri-director.js');
   const dir = globalThis.RCRiDirector;
