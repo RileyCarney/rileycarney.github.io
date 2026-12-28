@@ -7386,6 +7386,19 @@ html[data-app-style="classic-dark"] .app-category-icon-btn:focus-visible {
   display: block;
 }
 
+.mp-pointer-custom-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.am-pointer-icon {
+  display: block;
+  flex-shrink: 0;
+}
+
 /* ==========================================================================
    Frontmost Achievement Popup Window (when Achievement Animation is off)
    ========================================================================== */

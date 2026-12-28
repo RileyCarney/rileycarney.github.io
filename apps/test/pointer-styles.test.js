@@ -124,16 +124,16 @@ test('resolvePointerSpec handles default, match, classic 5, and custom styles (w
   assert.equal(PointerStyles.resolvePointerSpec('match', 'deleted-style', map).key, 'classic');
 });
 
-test('apps/index.html, apps/system/auth/protected-apps.js, and apps/apps.js wire pointer styles properly', () => {
+test('apps/index.html, apps/system/auth/protected-apps.js, apps/system/app-manager/app-manager.js, and apps/apps.js wire pointer styles and default-only styles properly', () => {
   const indexHtml = fs.readFileSync(path.join(APPS_DIR, 'index.html'), 'utf8');
   const protectedApps = fs.readFileSync(path.join(APPS_DIR, 'system', 'auth', 'protected-apps.js'), 'utf8');
   const appsJs = fs.readFileSync(path.join(APPS_DIR, 'apps.js'), 'utf8');
+  const appManagerJs = fs.readFileSync(path.join(APPS_DIR, 'system', 'app-manager', 'app-manager.js'), 'utf8');
   const themeSyncJs = fs.readFileSync(path.join(APPS_DIR, 'system', 'theme-sync.js'), 'utf8');
 
-  // Script order: pointer-styles.js before design-style-catalog.js
-  const ptrScriptIdx = indexHtml.indexOf('system/pointer-styles.js');
-  const catScriptIdx = indexHtml.indexOf('system/design-style-catalog.js');
-  assert.ok(ptrScriptIdx !== -1 && catScriptIdx !== -1 && ptrScriptIdx < catScriptIdx);
+  // Script loading: pointer-styles.js loaded, design-style-catalog.js removed
+  assert.ok(indexHtml.includes('system/pointer-styles.js'), 'Expected pointer-styles.js in apps/index.html');
+  assert.equal(indexHtml.includes('system/design-style-catalog.js'), false, 'apps/index.html should not load design-style-catalog.js');
 
   // Selector inside data-settings-section="appearance"
   const appearanceMatch = indexHtml.match(/<section[^>]*data-settings-section="appearance"[^>]*>([\s\S]*?)<\/section>/);
@@ -146,8 +146,20 @@ test('apps/index.html, apps/system/auth/protected-apps.js, and apps/apps.js wire
   // Storage key registered as protected
   assert.match(protectedApps, /'carnsi_apps_pointer_style_v1'/);
 
-  // App Manager loadCatalog calls loadAllDesignCatalogs (not undefined loadWebsiteDesignCatalog)
+  // apps.js does not load external design catalogs and wires openPointerCustomization
   assert.equal(appsJs.includes('loadWebsiteDesignCatalog'), false, 'apps.js should not reference nonexistent loadWebsiteDesignCatalog');
+  assert.equal(appsJs.includes('loadAllDesignCatalogs'), false, 'apps.js should not reference loadAllDesignCatalogs');
+  assert.match(appsJs, /openPointerCustomization\s*:/);
+
+  // app-manager.js has no design-app source filter options, no loadCatalog call, and renders pointer customization button with icon
+  for (const removedFilter of ['website-design', 'dashboard-design', 'general-design', 'icon-design']) {
+    assert.equal(appManagerJs.includes(removedFilter), false, `app-manager.js should not reference ${removedFilter}`);
+  }
+  assert.equal(appManagerJs.includes('loadCatalog'), false, 'app-manager.js should not call loadCatalog');
+  assert.match(appManagerJs, /data-am-pointer-customize/);
+  assert.match(appManagerJs, /mp-pointer-custom-btn/);
+  assert.match(appManagerJs, /createPointerCustomizeIconSvg/);
+  assert.match(appManagerJs, /openPointerCustomization/);
 
   // theme-sync propagates pointer CSS vars and attribute
   assert.match(themeSyncJs, /'--d-cursor-default'/);
