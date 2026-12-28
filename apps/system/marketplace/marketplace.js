@@ -99,6 +99,32 @@
     return svg;
   }
 
+  function createAppGridIconSvg(size) {
+    const px = String(size || 14);
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('width', px);
+    svg.setAttribute('height', px);
+    svg.setAttribute('viewBox', '0 0 16 16');
+    svg.setAttribute('shape-rendering', 'crispEdges');
+    svg.setAttribute('aria-hidden', 'true');
+    [
+      { x: '2', y: '2' },
+      { x: '9', y: '2' },
+      { x: '2', y: '9' },
+      { x: '9', y: '9' }
+    ].forEach(function (pos) {
+      const r = document.createElementNS(ns, 'rect');
+      r.setAttribute('x', pos.x);
+      r.setAttribute('y', pos.y);
+      r.setAttribute('width', '5');
+      r.setAttribute('height', '5');
+      r.setAttribute('fill', 'currentColor');
+      svg.appendChild(r);
+    });
+    return svg;
+  }
+
   function createGroupIconSvg() {
     const ns = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(ns, 'svg');
@@ -218,8 +244,13 @@
 
     const countLabel = el('span', 'mp-count mono', '');
 
-    const installCustomBtn = el('button', 'retro-btn retro-btn-sm mp-install-custom-btn', 'Install Custom App');
+    const installCustomBtn = el('button', 'retro-btn retro-btn-sm mp-install-custom-btn mp-iam-btn');
     installCustomBtn.type = 'button';
+    installCustomBtn.title = 'Install Custom App';
+    installCustomBtn.setAttribute('aria-label', 'Install Custom App');
+    installCustomBtn.style.gap = '3px';
+    installCustomBtn.appendChild(createPlusIconSvg(12));
+    installCustomBtn.appendChild(createAppGridIconSvg(13));
     installCustomBtn.addEventListener('click', function () {
       openInstallModal();
     });
