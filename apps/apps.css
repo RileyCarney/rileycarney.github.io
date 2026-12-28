@@ -220,6 +220,7 @@ body.is-window-interacting iframe {
 
 .app-win-frame {
   position: fixed;
+  z-index: 60;
   margin: 0;
   display: flex;
   flex-direction: column;
@@ -3689,6 +3690,8 @@ button.retro-tag-btn.is-active {
   }
 
   .mobile-apps-grid {
+    position: relative;
+    z-index: 5;
     flex: 1;
     min-height: 0;
     overflow: hidden;
@@ -3915,6 +3918,85 @@ body.is-apps-loading .mobile-apps-grid {
 /* ==========================================================================
    Style Box Formats (1996 Classic keeps default square 3D beveled format)
    ========================================================================== */
+
+/* 1996 Classic Dark — Soft charcoal bevels for low eye strain */
+html[data-app-style="classic-dark"] {
+  color-scheme: dark;
+  --d-bg-filter: brightness(0.72) contrast(0.95);
+  --d-bg-blend: normal;
+  --d-bg-opacity: 0.45;
+}
+
+html[data-app-style="classic-dark"] .retro-win-frame:not(.is-mobile-view),
+html[data-app-style="classic-dark"] .cal-win,
+html[data-app-style="classic-dark"] .cal-popup,
+html[data-app-style="classic-dark"] .cal-day-popup,
+html[data-app-style="classic-dark"] .retro-btn,
+html[data-app-style="classic-dark"] .retro-btn:visited,
+html[data-app-style="classic-dark"] .win-ctrl-btn,
+html[data-app-style="classic-dark"] .win-ctrl-btn:visited,
+html[data-app-style="classic-dark"] .taskbar-btn,
+html[data-app-style="classic-dark"] .menu-dropdown,
+html[data-app-style="classic-dark"] .retro-taskbar,
+html[data-app-style="classic-dark"] .desktop-icon-art,
+html[data-app-style="classic-dark"] .apps-loading-card {
+  border-top-color: rgba(255, 255, 255, 0.16);
+  border-left-color: rgba(255, 255, 255, 0.16);
+  border-right-color: #0d0f12;
+  border-bottom-color: #0d0f12;
+}
+
+html[data-app-style="classic-dark"] .retro-inset,
+html[data-app-style="classic-dark"] .retro-input,
+html[data-app-style="classic-dark"] .retro-select,
+html[data-app-style="classic-dark"] .ip-reveal-btn,
+html[data-app-style="classic-dark"] .status-cell,
+html[data-app-style="classic-dark"] .runner-url,
+html[data-app-style="classic-dark"] .taskbar-tray,
+html[data-app-style="classic-dark"] .app-win-frame-well,
+html[data-app-style="classic-dark"] .runner-frame-well,
+html[data-app-style="classic-dark"] .code-win-well,
+html[data-app-style="classic-dark"] .preview-win-well,
+html[data-app-style="classic-dark"] .svg-wrap,
+html[data-app-style="classic-dark"] .discovery-log,
+html[data-app-style="classic-dark"] .retro-btn:active,
+html[data-app-style="classic-dark"] .retro-btn[aria-pressed="true"],
+html[data-app-style="classic-dark"] .win-ctrl-btn:active,
+html[data-app-style="classic-dark"] .win-ctrl-btn[aria-pressed="true"],
+html[data-app-style="classic-dark"] .taskbar-win-btn.is-active,
+html[data-app-style="classic-dark"] .taskbar-shell-btn[aria-expanded="true"],
+html[data-app-style="classic-dark"] .ip-reveal-btn[aria-pressed="true"] {
+  border-top-color: #0d0f12;
+  border-left-color: #0d0f12;
+  border-right-color: rgba(255, 255, 255, 0.14);
+  border-bottom-color: rgba(255, 255, 255, 0.14);
+}
+
+html[data-app-style="classic-dark"] .retro-titlebar,
+html[data-app-style="classic-dark"] .cal-win-bar {
+  background: var(--d-surface2);
+  color: var(--d-text);
+  border-bottom: 1px solid var(--d-border);
+}
+
+html[data-app-style="classic-dark"] .retro-btn:hover,
+html[data-app-style="classic-dark"] .win-ctrl-btn:hover,
+html[data-app-style="classic-dark"] .taskbar-btn:hover {
+  background: var(--d-surface2);
+}
+
+html[data-app-style="classic-dark"] .desktop-icon-label {
+  background: rgba(27, 29, 33, 0.85);
+  color: var(--d-text);
+}
+
+html[data-app-style="classic-dark"] .menu-action:hover,
+html[data-app-style="classic-dark"] .menu-action:focus-visible,
+html[data-app-style="classic-dark"] .taskbar-settings-icon-btn:hover,
+html[data-app-style="classic-dark"] .taskbar-settings-icon-btn:focus-visible {
+  background: var(--d-accent);
+  color: #111318;
+}
 
 /* Architectural Cyan Blueprint — Cyanotype Drafting Sheet & Grid */
 html[data-app-style="blueprint"] {
@@ -4657,10 +4739,17 @@ html[data-app-fx="fx-scanlines"] body {
 
 [data-mobile-style] {
   position: relative;
-  isolation: isolate;
   background-color: var(--d-bg);
   color: var(--d-text);
   font-family: var(--d-font-body);
+}
+
+.phone-sim-screen[data-mobile-style] {
+  isolation: isolate;
+}
+
+#mobile-app-screen[data-mobile-style]::before {
+  z-index: 0;
 }
 
 [data-mobile-style]::before {
@@ -4708,6 +4797,59 @@ html[data-app-fx="fx-scanlines"] body {
   outline: 1px solid var(--d-border);
   border-radius: 0px;
   box-shadow: none;
+}
+
+/* Mobile: 1996 Classic Dark */
+[data-mobile-style="classic-dark"] {
+  color-scheme: dark;
+  --d-font-head: 'EB Garamond', 'Georgia', serif;
+  --d-font-body: 'EB Garamond', 'Georgia', serif;
+  --d-font-mono: 'JetBrains Mono', monospace;
+  --d-radius: 0px;
+  --d-shadow: none;
+  --d-border-w: 1px;
+  --d-bg-filter: brightness(0.72) contrast(0.95);
+  --d-bg-blend: normal;
+  --d-bg-opacity: 0.45;
+  background-image: none;
+}
+
+[data-mobile-style="classic-dark"] .mobile-status-bar,
+[data-mobile-style="classic-dark"] .mobile-dock,
+[data-mobile-style="classic-dark"] .mobile-app-icon,
+[data-mobile-style="classic-dark"] .mobile-dock-btn,
+[data-mobile-style="classic-dark"] .mobile-dock-btn:visited,
+[data-mobile-style="classic-dark"] .menu-dropdown {
+  border-top: 2px solid rgba(255, 255, 255, 0.16);
+  border-left: 2px solid rgba(255, 255, 255, 0.16);
+  border-right: 2px solid #0d0f12;
+  border-bottom: 2px solid #0d0f12;
+  outline: 1px solid var(--d-border);
+  border-radius: 0px;
+  box-shadow: none;
+}
+
+[data-mobile-style="classic-dark"] .mobile-app-tile:active .mobile-app-icon,
+[data-mobile-style="classic-dark"] .mobile-dock-btn[aria-expanded="true"],
+[data-mobile-style="classic-dark"] .mobile-dock-btn:active {
+  border-top: 2px solid #0d0f12;
+  border-left: 2px solid #0d0f12;
+  border-right: 2px solid rgba(255, 255, 255, 0.14);
+  border-bottom: 2px solid rgba(255, 255, 255, 0.14);
+  background: var(--d-surface2);
+}
+
+[data-mobile-style="classic-dark"] .mobile-app-label {
+  background: rgba(27, 29, 33, 0.85);
+  color: var(--d-text);
+}
+
+[data-mobile-style="classic-dark"] .taskbar-settings-icon-btn:hover,
+[data-mobile-style="classic-dark"] .taskbar-settings-icon-btn:focus-visible,
+[data-mobile-style="classic-dark"] .menu-action:hover,
+[data-mobile-style="classic-dark"] .menu-action:focus-visible {
+  background: var(--d-accent);
+  color: #111318;
 }
 
 /* Mobile: Architectural Cyan Blueprint */

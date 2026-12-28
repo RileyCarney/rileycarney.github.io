@@ -910,3 +910,93 @@ test('Ri nuggets do not open while an app window is open and stay beneath app wi
     globalThis.RCRiNuggets = prevNuggets;
   }
 });
+
+test('NPCs stay behind desktop and mobile app windows unless Ri is interacting with an app', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const riCss = fs.readFileSync(path.join(__dirname, '..', 'system', 'mascot', 'ri.css'), 'utf8');
+  const appsCss = fs.readFileSync(path.join(__dirname, '..', 'apps.css'), 'utf8');
+  const directorJs = fs.readFileSync(path.join(__dirname, '..', 'system', 'mascot', 'ri-director.js'), 'utf8');
+
+  function getZ(css, selectorRegex, label) {
+    const m = css.match(selectorRegex);
+    assert.ok(m, `Expected numeric z-index for ${label}`);
+    return Number(m[1]);
+  }
+
+  const riLayerZ = getZ(riCss, /\.ri-layer\s*\{[^}]*z-index\s*:\s*(\d+)/, '.ri-layer');
+  const riHitboxZ = getZ(riCss, /\.ri-hitbox\s*\{[^}]*z-index\s*:\s*(\d+)/, '.ri-hitbox');
+  const memHitboxZ = getZ(riCss, /\.ri-memory-hitbox\s*\{[^}]*z-index\s*:\s*(\d+)/, '.ri-memory-hitbox');
+  const nuggetZ = getZ(riCss, /\.ri-nugget-bubble\s*\{[^}]*z-index\s*:\s*(\d+)/, '.ri-nugget-bubble');
+  const memBubbleZ = getZ(riCss, /\.ri-memory-bubble\s*\{[^}]*z-index\s*:\s*(\d+)/, '.ri-memory-bubble');
+  const memConsentZ = getZ(riCss, /\.ri-memory-bubble\.is-consent\s*\{[^}]*z-index\s*:\s*(\d+)/, '.ri-memory-bubble.is-consent');
+  const riInteractLayerZ = getZ(riCss, /\.ri-layer\.is-app-interacting\s*\{[^}]*z-index\s*:\s*(\d+)/, '.ri-layer.is-app-interacting');
+  const riInteractHitboxZ = getZ(riCss, /\.ri-hitbox\.is-app-interacting\s*\{[^}]*z-index\s*:\s*(\d+)/, '.ri-hitbox.is-app-interacting');
+
+  const retroWinZ = getZ(appsCss, /#retro-win-frame\s*\{[^}]*z-index\s*:\s*(\d+)/, '#retro-win-frame');
+  const appWinZ = getZ(appsCss, /\.app-win-frame\s*\{[^}]*z-index\s*:\s*(\d+)/, '.app-win-frame');
+  const mobileOverlayZ = getZ(appsCss, /\.mobile-stats-overlay\s*\{[^}]*z-index\s*:\s*(\d+)/, '.mobile-stats-overlay');
+
+  assert.ok(appWinZ >= 60, `expected .app-win-frame z-index (${appWinZ}) >= 60`);
+  for (const [name, z] of [
+    ['.ri-layer', riLayerZ],
+    ['.ri-hitbox', riHitboxZ],
+    ['.ri-memory-hitbox', memHitboxZ],
+    ['.ri-nugget-bubble', nuggetZ],
+    ['.ri-memory-bubble', memBubbleZ]
+  ]) {
+    assert.ok(z < retroWinZ, `expected ${name} (${z}) < #retro-win-frame (${retroWinZ})`);
+    assert.ok(z < appWinZ, `expected ${name} (${z}) < .app-win-frame (${appWinZ})`);
+    assert.ok(z < mobileOverlayZ, `expected ${name} (${z}) < .mobile-stats-overlay (${mobileOverlayZ})`);
+  }
+  assert.ok(memConsentZ > mobileOverlayZ, 'consent modal should stay readable above overlays');
+  assert.ok(riInteractLayerZ > mobileOverlayZ, 'Ri layer must elevate above mobile overlays during app interaction');
+  assert.ok(riInteractHitboxZ > riInteractLayerZ, 'Ri hitbox must stay above Ri layer during app interaction');
+
+  // Verify pointState branch does not draw Dogs/Memory onto the elevated canvas
+  const pointBranchMatch = directorJs.match(/if\s*\(pointState\)\s*\{([\s\S]*?)return;\s*\}/);
+  assert.ok(pointBranchMatch, 'Expected if (pointState) branch in ri-director.js');
+  assert.doesNotMatch(pointBranchMatch[1], /drawDogs\s*\(/, 'Dogs and Memory must not be drawn on elevated app-interaction canvas');
+  assert.match(pointBranchMatch[1], /syncMemoryHitbox\s*\(\s*scale\s*,\s*false\s*\)/, 'Memory hitbox must be hidden during app interaction');
+
+  // Verify Memory capture-phase pointerdown blocks .app-win-frame and .mobile-stats-overlay
+  assert.match(
+    directorJs,
+    /beginMemoryDrag[\s\S]*?\.app-win-frame[\s\S]*?\.mobile-stats-overlay/,
+    'Memory pointerdown capture handler must block clicks over .app-win-frame and .mobile-stats-overlay'
+  );
+
+  // Verify hasOpenAppWindow detects visible .mobile-stats-overlay and ignores hidden ones
+  require('../system/mascot/ri-director.js');
+  const dir = globalThis.RCRiDirector;
+  const prevDoc = globalThis.document;
+  const prevGetComputedStyle = globalThis.getComputedStyle;
+  let lastSelector = '';
+  let mockWins = [];
+  globalThis.document = {
+    querySelectorAll: (sel) => {
+      lastSelector = sel;
+      return mockWins;
+    }
+  };
+  globalThis.getComputedStyle = () => ({ display: 'flex', visibility: 'visible' });
+  try {
+    mockWins = [{
+      hidden: true,
+      classList: { contains: () => false },
+      getBoundingClientRect: () => ({ width: 390, height: 844 })
+    }];
+    assert.equal(dir.hasOpenAppWindow(), false);
+    assert.match(lastSelector, /\.mobile-stats-overlay:not\(\[hidden\]\)/);
+
+    mockWins = [{
+      hidden: false,
+      classList: { contains: () => false },
+      getBoundingClientRect: () => ({ width: 390, height: 844 })
+    }];
+    assert.equal(dir.hasOpenAppWindow(), true);
+  } finally {
+    globalThis.document = prevDoc;
+    globalThis.getComputedStyle = prevGetComputedStyle;
+  }
+});

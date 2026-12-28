@@ -172,11 +172,19 @@ test('mobile styles render tiled logo background matched to selected mobile styl
   const bgCss = fs.readFileSync(path.join(APPS_DIR, 'bg.css'), 'utf8');
   const appsJs = fs.readFileSync(path.join(APPS_DIR, 'apps.js'), 'utf8');
 
-  const mobileBaseMatch = appsCss.match(/\[data-mobile-style\]\s*\{([^}]*)\}/);
+  const mobileBaseMatch = appsCss.match(/(?:^|\n)\[data-mobile-style\]\s*\{([^}]*)\}/);
   assert.ok(mobileBaseMatch, 'Expected [data-mobile-style] rule in apps.css');
-  assert.match(mobileBaseMatch[1], /isolation:\s*isolate/);
+  assert.doesNotMatch(mobileBaseMatch[1], /isolation:\s*isolate/, '[data-mobile-style] must not trap mobile app overlays in an isolated stacking context');
 
-  const mobileBeforeMatch = appsCss.match(/\[data-mobile-style\]::before\s*\{([^}]*)\}/);
+  const phoneSimIsolationMatch = appsCss.match(/\.phone-sim-screen\[data-mobile-style\]\s*\{([^}]*)\}/);
+  assert.ok(phoneSimIsolationMatch, 'Expected .phone-sim-screen[data-mobile-style] rule in apps.css');
+  assert.match(phoneSimIsolationMatch[1], /isolation:\s*isolate/);
+
+  const mobileScreenBeforeMatch = appsCss.match(/#mobile-app-screen\[data-mobile-style\]::before\s*\{([^}]*)\}/);
+  assert.ok(mobileScreenBeforeMatch, 'Expected #mobile-app-screen[data-mobile-style]::before rule in apps.css');
+  assert.match(mobileScreenBeforeMatch[1], /z-index:\s*0/);
+
+  const mobileBeforeMatch = appsCss.match(/(?:^|\n)\[data-mobile-style\]::before\s*\{([^}]*)\}/);
   assert.ok(mobileBeforeMatch, 'Expected [data-mobile-style]::before rule in apps.css');
   const beforeBody = mobileBeforeMatch[1];
   assert.match(beforeBody, /url\(['"]?\.\.\/assets\/logo-pixel-art\.png['"]?\)/);

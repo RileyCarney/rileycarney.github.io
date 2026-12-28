@@ -14528,9 +14528,10 @@
   const PALETTE_STORAGE_KEY = 'carnsi_apps_custom_palette_v1';
   const MOBILE_PALETTE_STORAGE_KEY = 'carnsi_apps_mobile_palette_v1';
   const CUSTOM_STYLES_STORAGE_KEY = 'carnsi_apps_custom_styles_v1';
-  const VALID_APP_STYLES = ['classic', 'blueprint', 'minimalism', 'editorial'];
+  const VALID_APP_STYLES = ['classic', 'classic-dark', 'blueprint', 'minimalism', 'editorial'];
   const BUILTIN_STYLE_META = {
     classic: { name: '1996 Classic', aliases: ['1996-classic', 'classic', '1996 raw html directory'] },
+    'classic-dark': { name: '1996 Classic Dark', aliases: ['1996-classic-dark', 'classic-dark', 'dark-classic'] },
     blueprint: { name: 'Architectural Cyan Blueprint', aliases: ['architectural-cyan-blueprint', 'blueprint'] },
     minimalism: { name: 'Minimalism', aliases: ['minimalism'] },
     editorial: { name: 'Warm Editorial', aliases: ['warm-editorial', 'editorial'] }
@@ -14562,6 +14563,16 @@
   let activeMobilePalette = Object.assign({}, DEFAULT_PALETTE);
   const PALETTE_PRESETS = {
     classic: DEFAULT_PALETTE,
+    'classic-dark': {
+      '--d-bg': '#1b1d21',
+      '--d-surface': '#24272c',
+      '--d-surface2': '#2e3239',
+      '--d-text': '#e4e6eb',
+      '--d-muted': '#a3a8b2',
+      '--d-accent': '#6ea8fe',
+      '--d-accent2': '#b794f4',
+      '--d-border': '#525866'
+    },
     blueprint: {
       '--d-bg': '#0b3d6b',
       '--d-surface': '#0e497e',
