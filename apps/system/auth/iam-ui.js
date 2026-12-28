@@ -2114,8 +2114,13 @@
   function renderAccountIamPanel(container) {
     if (!container) return;
     const apiToggleLabel = document.getElementById('settings-app-ai-api-label');
+    const apiToggleInput = document.getElementById('settings-app-ai-api-toggle');
     if (apiToggleLabel && container.contains(apiToggleLabel) && container.parentNode) {
       apiToggleLabel.hidden = true;
+      apiToggleLabel.style.opacity = '';
+      apiToggleLabel.style.cursor = '';
+      apiToggleLabel.title = '';
+      if (apiToggleInput) apiToggleInput.disabled = true;
       container.parentNode.appendChild(apiToggleLabel);
     }
     container.textContent = '';
@@ -2145,6 +2150,9 @@
 
     const activeCtx = user ? iam.getEffectiveContext(user.username) : null;
     const isInOrg = Boolean(user && activeCtx && activeCtx.org);
+    const canManageSettings = Boolean(
+      isInOrg && (!activeCtx.permissions || activeCtx.permissions.manageSettings !== false)
+    );
 
     // Header + device lock badge + export button (for admins in an org)
     const header = el('div', 'settings-iam-header');
@@ -2164,10 +2172,24 @@
         apiToggleLabel.hidden = false;
         apiToggleLabel.style.fontSize = '11px';
         apiToggleLabel.style.whiteSpace = 'nowrap';
+        apiToggleLabel.style.opacity = canManageSettings ? '' : '0.55';
+        apiToggleLabel.style.cursor = canManageSettings ? '' : 'not-allowed';
+        apiToggleLabel.title = canManageSettings ? '' : 'Managed by your organization administrator.';
         headerRight.appendChild(apiToggleLabel);
       }
-    } else if (apiToggleLabel) {
-      apiToggleLabel.hidden = true;
+      if (apiToggleInput) {
+        apiToggleInput.disabled = !canManageSettings;
+      }
+    } else {
+      if (apiToggleLabel) {
+        apiToggleLabel.hidden = true;
+        apiToggleLabel.style.opacity = '';
+        apiToggleLabel.style.cursor = '';
+        apiToggleLabel.title = '';
+      }
+      if (apiToggleInput) {
+        apiToggleInput.disabled = true;
+      }
     }
     if (isInOrg && activeCtx.permissions && activeCtx.permissions.manageOrg) {
       const membersIconBtn = el('button', 'retro-btn retro-btn-sm');

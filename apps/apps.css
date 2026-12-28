@@ -2291,6 +2291,10 @@ textarea.rc-dialog-input {
   user-select: none;
 }
 
+.settings-toggle-row[hidden] {
+  display: none;
+}
+
 .settings-autolock-minutes {
   display: inline-flex;
   align-items: center;
