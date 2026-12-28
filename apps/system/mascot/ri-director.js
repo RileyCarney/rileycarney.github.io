@@ -139,6 +139,12 @@
   // Queued mascot animation to run once Ri finishes falling & landing ('karaoke' | 'climb' | null)
   var pendingAction = null;
 
+  function syncKaraokeLayerClass() {
+    if (desktopCanvas && desktopCanvas.classList) {
+      desktopCanvas.classList.toggle('is-karaoke', Boolean(karaokeSession || karaokeFadeOut));
+    }
+  }
+
   function dismissKaraoke() {
     if (!karaokeSession) return;
     var s = karaokeSession;
@@ -153,6 +159,7 @@
       };
     }
     karaokeSession = null;
+    syncKaraokeLayerClass();
   }
 
   // Replace Ri's head with the loading spinner during the first desktop app load
@@ -218,6 +225,7 @@
       throwFade = null;
       karaokeSession = null;
       karaokeFadeOut = null;
+      syncKaraokeLayerClass();
       kissSession = null;
       presentSession = null;
       achievementSession = null;
@@ -2559,6 +2567,7 @@
       karaokeFadeOut.alpha -= dt / (karaokeFadeOut.duration || 0.9);
       if (karaokeFadeOut.alpha <= 0) {
         karaokeFadeOut = null;
+        syncKaraokeLayerClass();
       } else {
         root.RCRiKaraoke.renderBackdrop(desktopCtx, karaokeFadeOut.session, {
           viewportWidth: root.innerWidth || 1024,
@@ -2603,6 +2612,7 @@
       var alive = root.RCRiKaraoke.step(karaokeSession, dt);
       if (!alive) {
         karaokeSession = null;
+        syncKaraokeLayerClass();
         ensureRoaming();
         return;
       }
@@ -3408,6 +3418,7 @@
       x: x,
       y: y
     });
+    syncKaraokeLayerClass();
     if (render) render.startLoop(stepDesktop);
     return true;
   }

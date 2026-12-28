@@ -3331,16 +3331,18 @@
         svg.appendChild(createSvgEl('rect', { x: 7, y: 9, width: 3, height: 1, fill: '#33ff66' }));
         break;
       case 'messaging':
-        svg.appendChild(createSvgEl('rect', { x: 2, y: 2, width: 12, height: 9, fill: 'var(--d-text)' }));
-        svg.appendChild(createSvgEl('rect', { x: 3, y: 3, width: 10, height: 7, fill: 'var(--d-surface2)' }));
-        svg.appendChild(createSvgEl('rect', { x: 4, y: 11, width: 4, height: 1, fill: 'var(--d-text)' }));
-        svg.appendChild(createSvgEl('rect', { x: 4, y: 12, width: 3, height: 1, fill: 'var(--d-text)' }));
-        svg.appendChild(createSvgEl('rect', { x: 4, y: 13, width: 2, height: 1, fill: 'var(--d-text)' }));
-        svg.appendChild(createSvgEl('rect', { x: 5, y: 11, width: 2, height: 1, fill: 'var(--d-surface2)' }));
-        svg.appendChild(createSvgEl('rect', { x: 5, y: 12, width: 1, height: 1, fill: 'var(--d-surface2)' }));
-        svg.appendChild(createSvgEl('rect', { x: 5, y: 6, width: 1, height: 1, fill: 'var(--d-accent)' }));
-        svg.appendChild(createSvgEl('rect', { x: 7, y: 6, width: 2, height: 1, fill: 'var(--d-accent)' }));
-        svg.appendChild(createSvgEl('rect', { x: 10, y: 6, width: 1, height: 1, fill: 'var(--d-accent)' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 2, width: 3, height: 1, fill: '#5865F2' }));
+        svg.appendChild(createSvgEl('rect', { x: 10, y: 2, width: 3, height: 1, fill: '#5865F2' }));
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 3, width: 12, height: 1, fill: '#5865F2' }));
+        svg.appendChild(createSvgEl('rect', { x: 1, y: 4, width: 14, height: 2, fill: '#5865F2' }));
+        svg.appendChild(createSvgEl('rect', { x: 0, y: 6, width: 16, height: 5, fill: '#5865F2' }));
+        svg.appendChild(createSvgEl('rect', { x: 1, y: 11, width: 14, height: 1, fill: '#5865F2' }));
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 12, width: 4, height: 1, fill: '#5865F2' }));
+        svg.appendChild(createSvgEl('rect', { x: 10, y: 12, width: 4, height: 1, fill: '#5865F2' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 13, width: 2, height: 1, fill: '#5865F2' }));
+        svg.appendChild(createSvgEl('rect', { x: 11, y: 13, width: 2, height: 1, fill: '#5865F2' }));
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 7, width: 3, height: 3, fill: '#ffffff' }));
+        svg.appendChild(createSvgEl('rect', { x: 9, y: 7, width: 3, height: 3, fill: '#ffffff' }));
         break;
       case 'code':
         svg.appendChild(createSvgEl('rect', { x: 2, y: 1, width: 12, height: 14, fill: 'var(--d-border)' }));
