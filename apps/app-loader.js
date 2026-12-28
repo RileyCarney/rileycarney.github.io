@@ -18,6 +18,7 @@
     "default-src blob: data:; script-src blob: data: 'unsafe-inline'; style-src blob: data: 'unsafe-inline'; img-src blob: data:; connect-src blob: data:; font-src blob: data:; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none';";
 
   const SANDBOX_ATTR = 'allow-scripts allow-forms allow-modals';
+  const SANDBOX_STORAGE_ATTR = 'allow-scripts allow-forms allow-modals allow-same-origin';
 
   const iconUrlCache = new Map();
 
@@ -711,6 +712,7 @@
   return {
     DEFAULT_SANDBOX_CSP: DEFAULT_SANDBOX_CSP,
     SANDBOX_ATTR: SANDBOX_ATTR,
+    SANDBOX_STORAGE_ATTR: SANDBOX_STORAGE_ATTR,
     resolveRelativePath: resolveRelativePath,
     rewriteCssUrls: rewriteCssUrls,
     rewriteJsImports: rewriteJsImports,
