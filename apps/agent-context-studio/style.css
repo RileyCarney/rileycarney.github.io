@@ -73,6 +73,9 @@ h1, h2, h3 { font-family: var(--d-font-head, inherit); }
 .section-bar-row { display: grid; grid-template-columns: 1fr 1fr auto; align-items: center; gap: 8px; font-size: 12px; }
 
 .split-grid, .repo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.editor-split-grid { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: start; }
+.inspector-btn-stack { display: flex; flex-direction: column; gap: 8px; }
+.inspector-square-btn { width: 84px; height: 84px; aspect-ratio: 1 / 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 6px; text-align: center; font-size: 13px; font-weight: 600; }
 .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
 .kpi-card { border: var(--d-border-w, 1px) solid var(--d-border, #808080); border-radius: var(--d-radius, 0px); background: var(--d-surface, #ffffff); padding: 8px; }
 .kpi-label { font-size: 11px; color: var(--d-muted, #555555); }
