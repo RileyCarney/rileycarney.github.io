@@ -40,6 +40,29 @@
     return svg;
   }
 
+  function createPointerCustomizeIconSvg(size) {
+    const svgNs = 'http://www.w3.org/2000/svg';
+    const px = String(size || 14);
+    const svg = document.createElementNS(svgNs, 'svg');
+    svg.setAttribute('class', 'am-pointer-icon');
+    svg.setAttribute('viewBox', '0 0 16 16');
+    svg.setAttribute('width', px);
+    svg.setAttribute('height', px);
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '1.5');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+    const arrow = document.createElementNS(svgNs, 'path');
+    arrow.setAttribute('d', 'M2.5 2L11 7.2l-3.7.9-1.8 3.6-3-9.7z');
+    svg.appendChild(arrow);
+    const customize = document.createElementNS(svgNs, 'path');
+    customize.setAttribute('d', 'M12.5 1.8v2.8M11.1 3.2h2.8M11.5 11.5h3M13 10v3');
+    svg.appendChild(customize);
+    return svg;
+  }
+
   function buildView(ctx) {
     const options = ctx || {};
     const getApps = typeof options.getApps === 'function' ? options.getApps : function () { return []; };
@@ -56,11 +79,7 @@
     let statusBannerKind = 'info';
     let destroyed = false;
     let styleFilterText = '';
-    let styleFilterMode = 'all'; // 'all' | 'website' | 'active'
-    let styleCatalog = [];
-    let styleCatalogLoaded = false;
-    let styleCatalogLoading = false;
-    let styleCatalogError = '';
+    let styleFilterMode = 'all'; // 'all' | 'active'
     let styleCountLabel = null;
     let stylesGridEl = null;
     let stylesInitialized = false;
@@ -196,7 +215,6 @@
         renderApiKeys();
       } else if (id === 'styles') {
         initStylesPanel();
-        ensureStyleCatalogLoaded();
         renderStyles();
       }
     }
@@ -210,18 +228,14 @@
       const sSearchInput = document.createElement('input');
       sSearchInput.type = 'search';
       sSearchInput.className = 'mp-search';
-      sSearchInput.placeholder = 'Filter styles by name, category, or #...';
+      sSearchInput.placeholder = 'Filter styles by name...';
       sSearchInput.setAttribute('aria-label', 'Filter styles');
 
       const sFilterSelect = document.createElement('select');
       sFilterSelect.className = 'mp-filter-select';
-      sFilterSelect.setAttribute('aria-label', 'Filter styles by source');
+      sFilterSelect.setAttribute('aria-label', 'Filter styles');
       [
         { value: 'all', label: 'All' },
-        { value: 'website-design', label: 'Website Design' },
-        { value: 'dashboard-design', label: 'Dashboard Design' },
-        { value: 'general-design', label: 'General Design' },
-        { value: 'icon-design', label: 'Icon Design' },
         { value: 'active', label: 'Active' }
       ].forEach(function (optDef) {
         const opt = document.createElement('option');
@@ -231,6 +245,19 @@
       });
 
       styleCountLabel = el('span', 'mp-count mono', '');
+
+      const pointerCustomBtn = el('button', 'retro-btn retro-btn-sm mp-pointer-custom-btn');
+      pointerCustomBtn.type = 'button';
+      pointerCustomBtn.setAttribute('data-am-pointer-customize', 'true');
+      pointerCustomBtn.setAttribute('aria-label', 'Pointer Customization');
+      pointerCustomBtn.title = 'Customize website pointer';
+      pointerCustomBtn.appendChild(createPointerCustomizeIconSvg(14));
+      pointerCustomBtn.appendChild(el('span', null, 'Pointer'));
+      pointerCustomBtn.addEventListener('click', function () {
+        if (typeof stylesApi.openPointerCustomization === 'function') {
+          stylesApi.openPointerCustomization();
+        }
+      });
 
       const resetStyleBtn = el('button', 'retro-btn retro-btn-sm mp-install-custom-btn', 'Reset Default');
       resetStyleBtn.type = 'button';
@@ -245,6 +272,7 @@
       sToolbar.appendChild(sSearchInput);
       sToolbar.appendChild(sFilterSelect);
       sToolbar.appendChild(styleCountLabel);
+      sToolbar.appendChild(pointerCustomBtn);
       sToolbar.appendChild(resetStyleBtn);
 
       stylesGridEl = el('div', 'mp-grid');
@@ -265,82 +293,32 @@
       });
     }
 
-    function ensureStyleCatalogLoaded() {
-      if (!stylesApi || styleCatalogLoaded || styleCatalogLoading) return;
-      if (typeof stylesApi.loadCatalog !== 'function') {
-        styleCatalogLoaded = true;
-        renderStyles();
-        return;
-      }
-      styleCatalogLoading = true;
-      styleCatalogError = '';
-      renderStyles();
-      Promise.resolve(stylesApi.loadCatalog()).then(function (list) {
-        if (destroyed) return;
-        styleCatalog = Array.isArray(list) ? list : [];
-        styleCatalogLoaded = true;
-        styleCatalogLoading = false;
-        renderStyles();
-      }).catch(function (err) {
-        if (destroyed) return;
-        styleCatalogError = err && err.message ? err.message : 'Failed to load website-design styles.';
-        styleCatalogLoaded = true;
-        styleCatalogLoading = false;
-        renderStyles();
-      });
-    }
-
     function renderStyles() {
       if (!stylesApi || !stylesGridEl || !styleCountLabel) return;
       const activeKey = typeof stylesApi.getActiveKey === 'function' ? stylesApi.getActiveKey() : 'classic';
       const builtins = typeof stylesApi.getBuiltinStyles === 'function' ? stylesApi.getBuiltinStyles() : [];
-      const builtinKeys = new Set(builtins.map(function (b) { return b.key; }));
 
-      const all = [];
-      builtins.forEach(function (b) {
-        all.push(Object.assign({ isBuiltin: true }, b));
-      });
-      styleCatalog.forEach(function (entry) {
-        if (!entry || !entry.key || builtinKeys.has(entry.key)) return;
-        all.push(Object.assign({ isBuiltin: false }, entry));
+      const all = builtins.map(function (b) {
+        return Object.assign({ isBuiltin: true }, b);
       });
 
       const visible = all.filter(function (entry) {
         const isActive = entry.key === activeKey;
-        if (styleFilterMode === 'website' && entry.isBuiltin) return false;
-        if (
-          (styleFilterMode === 'website-design' ||
-            styleFilterMode === 'dashboard-design' ||
-            styleFilterMode === 'general-design' ||
-            styleFilterMode === 'icon-design') &&
-          entry.source !== styleFilterMode
-        ) {
-          return false;
-        }
         if (styleFilterMode === 'active' && !isActive) return false;
         if (!styleFilterText) return true;
         const hay = [
           entry.name || '',
           entry.key || '',
-          entry.num ? ('#' + entry.num + ' ' + entry.num) : '',
-          entry.category || '',
-          entry.archetype || '',
-          entry.source || '',
           entry.pointer && entry.pointer.shape ? entry.pointer.shape : ''
         ].join(' ').toLowerCase();
         return hay.indexOf(styleFilterText) !== -1;
       });
 
-      styleCountLabel.textContent = visible.length + ' / ' + all.length + (styleCatalogLoading ? ' (loading...)' : '');
+      styleCountLabel.textContent = visible.length + ' / ' + all.length;
       stylesGridEl.textContent = '';
 
-      if (styleCatalogLoading && all.length === 0) {
-        stylesGridEl.appendChild(el('div', 'apps-empty mono', 'Loading styles catalog...'));
-        return;
-      }
-
       if (visible.length === 0) {
-        stylesGridEl.appendChild(el('div', 'apps-empty mono', styleCatalogError || 'No styles match your filter.'));
+        stylesGridEl.appendChild(el('div', 'apps-empty mono', 'No styles match your filter.'));
         return;
       }
 
@@ -384,15 +362,9 @@
           activeBadge.appendChild(createCheckIconSvg(11));
           titleRow.appendChild(activeBadge);
         }
-        if (!entry.isBuiltin && entry.num) {
-          titleRow.appendChild(el('span', 'mono mp-card-ver', '#' + entry.num));
-        }
         card.appendChild(titleRow);
 
         const subParts = [];
-        if (entry.source && !entry.isBuiltin) subParts.push(entry.source);
-        if (entry.category) subParts.push(entry.category);
-        if (entry.archetype) subParts.push(entry.archetype);
         if (entry.pointer && entry.pointer.shape) subParts.push('pointer: ' + entry.pointer.shape);
         if (subParts.length > 0) {
           card.appendChild(el('p', 'mp-card-desc mp-style-sub', subParts.join(' · ')));
@@ -419,10 +391,6 @@
 
         stylesGridEl.appendChild(card);
       });
-
-      if (styleCatalogError && all.length > 0) {
-        stylesGridEl.appendChild(el('div', 'apps-empty mono', styleCatalogError));
-      }
     }
 
     /* ------------------------------------------------------------------------

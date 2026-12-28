@@ -13173,23 +13173,16 @@
             };
           });
         },
-        loadCatalog: function () {
-          return typeof loadAllDesignCatalogs === 'function'
-            ? loadAllDesignCatalogs()
-            : Promise.resolve([]);
-        },
         applyStyle: function (entry) {
           if (!entry || !entry.key) return;
           if (VALID_APP_STYLES.indexOf(entry.key) !== -1 && PALETTE_PRESETS[entry.key]) {
             applyPalette(PALETTE_PRESETS[entry.key], true, entry.key);
-            return;
           }
-          ensureStylePointer(entry);
-          customStyles.set(entry.key, entry);
-          saveCustomStyles();
-          renderCustomStyleButtons();
-          populatePointerStyleSelect();
-          applyPalette(entry.palette, true, entry.key);
+        },
+        openPointerCustomization: function () {
+          window.dispatchEvent(new CustomEvent('carnsi:open-settings', {
+            detail: { section: 'appearance', focusPointer: true }
+          }));
         },
         resetDefault: function () {
           resetPalette();
@@ -14555,8 +14548,6 @@
     '--d-shadow',
     '--d-border-w'
   ];
-  const customStyles = new Map();
-  let allDesignCatalog = null;
   let activeAppStyle = 'classic';
   let activeMobileStyle = 'classic';
   let paletteTarget = 'desktop';
@@ -14636,13 +14627,11 @@
   }
 
   function isValidStyleKey(styleKey) {
-    return VALID_APP_STYLES.indexOf(styleKey) !== -1 || customStyles.has(styleKey);
+    return VALID_APP_STYLES.indexOf(styleKey) !== -1;
   }
 
   function getStylePalette(styleKey) {
-    if (PALETTE_PRESETS[styleKey]) return PALETTE_PRESETS[styleKey];
-    const custom = customStyles.get(styleKey);
-    return custom ? custom.palette : null;
+    return PALETTE_PRESETS[styleKey] || null;
   }
 
   function normalizeStyleKey(styleKey) {
@@ -14660,9 +14649,8 @@
   function inferStyleFromColors(palette) {
     if (!palette || typeof palette !== 'object') return 'classic';
     const vars = Object.keys(DEFAULT_PALETTE);
-    const allKeys = VALID_APP_STYLES.concat(Array.from(customStyles.keys()));
-    for (let i = 0; i < allKeys.length; i++) {
-      const key = allKeys[i];
+    for (let i = 0; i < VALID_APP_STYLES.length; i++) {
+      const key = VALID_APP_STYLES[i];
       const preset = getStylePalette(key);
       if (!preset) continue;
       let matches = true;
@@ -14689,27 +14677,8 @@
   function applyAppStyle(styleKey) {
     activeAppStyle = normalizeStyleKey(styleKey);
     const root = document.documentElement;
-    if (VALID_APP_STYLES.indexOf(activeAppStyle) !== -1) {
-      clearCustomStyleTokens();
-      root.setAttribute('data-app-style', activeAppStyle);
-    } else {
-      const custom = customStyles.get(activeAppStyle);
-      root.setAttribute('data-app-style', 'custom');
-      const rootStyle = root.style;
-      const tokens = (custom && custom.tokens) || {};
-      CUSTOM_STYLE_TOKEN_VARS.forEach(function (cssVar) {
-        if (tokens[cssVar]) {
-          rootStyle.setProperty(cssVar, tokens[cssVar]);
-        } else {
-          rootStyle.removeProperty(cssVar);
-        }
-      });
-      if (custom && custom.extra) {
-        root.setAttribute('data-app-fx', custom.extra);
-      } else {
-        root.removeAttribute('data-app-fx');
-      }
-    }
+    clearCustomStyleTokens();
+    root.setAttribute('data-app-style', activeAppStyle);
     if (paletteTarget === 'desktop') {
       syncPalettePresetButtons(activeAppStyle);
     }
@@ -14725,29 +14694,11 @@
     const merged = Object.assign({}, DEFAULT_PALETTE, palette || {});
     const elStyle = el.style;
 
-    if (VALID_APP_STYLES.indexOf(nextStyle) !== -1) {
-      CUSTOM_STYLE_TOKEN_VARS.forEach(function (cssVar) {
-        elStyle.removeProperty(cssVar);
-      });
-      el.removeAttribute('data-mobile-fx');
-      el.setAttribute('data-mobile-style', nextStyle);
-    } else {
-      const custom = customStyles.get(nextStyle);
-      el.setAttribute('data-mobile-style', 'custom');
-      const tokens = (custom && custom.tokens) || {};
-      CUSTOM_STYLE_TOKEN_VARS.forEach(function (cssVar) {
-        if (tokens[cssVar]) {
-          elStyle.setProperty(cssVar, tokens[cssVar]);
-        } else {
-          elStyle.removeProperty(cssVar);
-        }
-      });
-      if (custom && custom.extra) {
-        el.setAttribute('data-mobile-fx', custom.extra);
-      } else {
-        el.removeAttribute('data-mobile-fx');
-      }
-    }
+    CUSTOM_STYLE_TOKEN_VARS.forEach(function (cssVar) {
+      elStyle.removeProperty(cssVar);
+    });
+    el.removeAttribute('data-mobile-fx');
+    el.setAttribute('data-mobile-style', nextStyle);
 
     Object.keys(DEFAULT_PALETTE).forEach(function (cssVar) {
       const val = merged[cssVar];
@@ -14852,56 +14803,19 @@
     return '#000000';
   }
 
-  function renderCustomStyleButtons() {
+  function clearLegacyCustomStyles() {
     const container = document.querySelector('.palette-presets');
-    if (!container) return;
-    container.querySelectorAll('[data-custom-style="true"]').forEach(function (el) {
-      el.remove();
-    });
-    const resetBtn = dom.paletteResetBtn || container.querySelector('#btn-palette-reset');
-    customStyles.forEach(function (style) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'retro-btn retro-btn-sm';
-      btn.setAttribute('data-palette-preset', style.key);
-      btn.setAttribute('data-custom-style', 'true');
-      btn.setAttribute('aria-pressed', String((paletteTarget === 'mobile' ? activeMobileStyle : activeAppStyle) === style.key));
-      btn.textContent = style.name;
-      if (resetBtn) {
-        container.insertBefore(btn, resetBtn);
-      } else {
-        container.appendChild(btn);
-      }
-    });
-  }
-
-  function saveCustomStyles() {
+    if (container) {
+      container.querySelectorAll('[data-custom-style="true"]').forEach(function (el) {
+        el.remove();
+      });
+    }
     try {
-      localStorage.setItem(CUSTOM_STYLES_STORAGE_KEY, JSON.stringify(Array.from(customStyles.values())));
+      localStorage.removeItem(CUSTOM_STYLES_STORAGE_KEY);
     } catch (_err) {
       // Ignore storage errors
     }
-  }
-
-  function ensureStylePointer(entry) {
-    if (!entry || typeof entry !== 'object') return null;
-    const ptrApi = window.RCPointerStyles;
-    if (!ptrApi || typeof ptrApi.derivePointerFromStyle !== 'function') {
-      return entry.pointer || null;
-    }
-    if (entry.pointer && typeof entry.pointer === 'object' && entry.pointer.shape) {
-      const norm = ptrApi.normalizePointerSpec(Object.assign({
-        key: entry.key,
-        label: entry.name || entry.key,
-        source: entry.source || 'website-design'
-      }, entry.pointer));
-      if (norm) {
-        entry.pointer = norm;
-        return entry.pointer;
-      }
-    }
-    entry.pointer = ptrApi.derivePointerFromStyle(entry);
-    return entry.pointer;
+    populatePointerStyleSelect();
   }
 
   function normalizePointerPref(prefKey) {
@@ -14909,7 +14823,6 @@
     if (!raw || raw === 'default') return 'default';
     if (raw === 'match') return 'match';
     if (VALID_APP_STYLES.indexOf(raw) !== -1) return raw;
-    if (customStyles.has(raw)) return raw;
     return 'default';
   }
 
@@ -14939,23 +14852,6 @@
       classicGroup.appendChild(opt);
     });
     select.appendChild(classicGroup);
-
-    if (customStyles.size > 0) {
-      const addedGroup = document.createElement('optgroup');
-      addedGroup.label = 'Added Design Styles';
-      const sorted = Array.from(customStyles.values()).sort(function (a, b) {
-        return String(a.name || a.key).localeCompare(String(b.name || b.key));
-      });
-      sorted.forEach(function (style) {
-        if (!style || !style.key) return;
-        const opt = document.createElement('option');
-        opt.value = style.key;
-        const src = style.source ? ' (' + style.source + ')' : '';
-        opt.textContent = (style.name || style.key) + src;
-        addedGroup.appendChild(opt);
-      });
-      select.appendChild(addedGroup);
-    }
 
     select.value = normalizePointerPref(activePointerStylePref);
   }
@@ -15035,7 +14931,7 @@
     const ptrApi = window.RCPointerStyles;
     activePointerStylePref = normalizePointerPref(prefKey);
     activeResolvedPointer = ptrApi && typeof ptrApi.resolvePointerSpec === 'function'
-      ? ptrApi.resolvePointerSpec(activePointerStylePref, activeAppStyle, customStyles)
+      ? ptrApi.resolvePointerSpec(activePointerStylePref, activeAppStyle, null)
       : null;
 
     const root = document.documentElement;
@@ -15090,102 +14986,6 @@
     applyPointerStyle(saved || 'default', false);
   }
 
-  function loadCustomStyles() {
-    customStyles.clear();
-    try {
-      const raw = localStorage.getItem(CUSTOM_STYLES_STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) {
-          parsed.forEach(function (entry) {
-            if (entry && typeof entry.key === 'string' && entry.palette && typeof entry.palette === 'object') {
-              if (VALID_APP_STYLES.indexOf(entry.key) === -1) {
-                ensureStylePointer(entry);
-                customStyles.set(entry.key, entry);
-              }
-            }
-          });
-        }
-      }
-    } catch (_err) {
-      // Ignore storage/parse errors
-    }
-    renderCustomStyleButtons();
-    populatePointerStyleSelect();
-  }
-
-  async function fetchRepoTextForCatalog(localPath, fallbackLocalPath, repoPath) {
-    if (window.location.protocol !== 'file:') {
-      const candidates = [localPath];
-      if (fallbackLocalPath) candidates.push(fallbackLocalPath);
-      for (let i = 0; i < candidates.length; i++) {
-        try {
-          const localResp = await fetch(candidates[i], { cache: 'no-cache' });
-          if (localResp.ok) {
-            return await localResp.text();
-          }
-        } catch (_err) {
-          // Try next candidate
-        }
-      }
-    }
-
-    const ghUrl =
-      'https://api.github.com/repos/RileyCarney/rileycarney.github.io/contents/' + repoPath;
-    const ghResp = await fetch(ghUrl, {
-      headers: { Accept: 'application/vnd.github+json' },
-      referrerPolicy: 'no-referrer'
-    });
-    if (!ghResp.ok) {
-      throw new Error('Could not load ' + repoPath + ' (HTTP ' + ghResp.status + ')');
-    }
-    const data = await ghResp.json();
-    if (!data || typeof data.content !== 'string') {
-      throw new Error('Empty response for ' + repoPath);
-    }
-    const rawB64 = data.content.replace(/\s+/g, '');
-    const binStr = atob(rawB64);
-    const bytes = new Uint8Array(binStr.length);
-    for (let i = 0; i < binStr.length; i++) {
-      bytes[i] = binStr.charCodeAt(i);
-    }
-    return new TextDecoder('utf-8').decode(bytes);
-  }
-
-  async function loadAllDesignCatalogs() {
-    if (allDesignCatalog) return allDesignCatalog;
-    const catMod = window.RCDesignStyleCatalog;
-    if (!catMod || typeof catMod.parseDesignCatalog !== 'function') {
-      throw new Error('Design style catalog module is not loaded.');
-    }
-
-    const sources = catMod.DESIGN_STYLE_SOURCES || [];
-    const results = await Promise.all(sources.map(async function (src) {
-      try {
-        const text = await fetchRepoTextForCatalog(src.localPath, src.fallbackLocalPath, src.repoPath);
-        return catMod.parseDesignCatalog(src.id, text);
-      } catch (_err) {
-        return [];
-      }
-    }));
-
-    const combined = [];
-    results.forEach(function (list) {
-      if (Array.isArray(list)) {
-        for (let i = 0; i < list.length; i++) {
-          combined.push(list[i]);
-        }
-      }
-    });
-
-    if (combined.length === 0) {
-      throw new Error('Could not load styles from any design app.');
-    }
-
-    allDesignCatalog = catMod.dedupeCatalogKeys(combined);
-    return allDesignCatalog;
-  }
-
   function findBuiltinKeyByQuery(query) {
     const q = String(query || '').trim().toLowerCase();
     const qSlug = slugifyStyleName(q);
@@ -15200,20 +15000,7 @@
   }
 
   function findAvailableStyleKey(query) {
-    const builtinKey = findBuiltinKeyByQuery(query);
-    if (builtinKey) return builtinKey;
-    const q = String(query || '').trim().toLowerCase();
-    const qSlug = slugifyStyleName(q);
-    const qNum = /^\d+$/.test(q) ? String(parseInt(q, 10)).padStart(3, '0') : null;
-    const keys = Array.from(customStyles.keys());
-    for (let i = 0; i < keys.length; i++) {
-      const style = customStyles.get(keys[i]);
-      if (!style) continue;
-      if (style.key === q || style.key === qSlug) return style.key;
-      if (style.name.toLowerCase() === q) return style.key;
-      if (qNum && style.num === qNum) return style.key;
-    }
-    return null;
+    return findBuiltinKeyByQuery(query);
   }
 
   async function handleStyleCommand(subcmdRaw, args) {
@@ -15237,18 +15024,9 @@
             'builtin'
           );
         });
-        customStyles.forEach(function (style) {
-          const mark = activeAppStyle === style.key ? '* ' : '  ';
-          lines.push(
-            mark +
-            style.key.padEnd(32, ' ') +
-            style.name.padEnd(34, ' ') +
-            (style.source || 'website-design')
-          );
-        });
         lines.push('');
         lines.push('Active style: ' + activeAppStyle);
-        lines.push('Use "style use <style_definition>" or "style add <style_name>".');
+        lines.push('Use "style use <style_definition>" or "style pointer <default|match|style>".');
         return { ok: true, lines: lines };
       }
 
@@ -15267,21 +15045,13 @@
         }
         const matchedKey = findAvailableStyleKey(query);
         if (!matchedKey) {
-          const lines = ['style use: "' + query + '" is not in the available styles list.'];
-          try {
-            const catalog = await loadAllDesignCatalogs();
-            const catMod = window.RCDesignStyleCatalog;
-            const matches = catMod ? catMod.findCatalogMatches(catalog, query) : [];
-            const catMatch = matches[0];
-            if (catMatch) {
-              lines.push('Found "' + catMatch.name + '" in ' + catMatch.source + '. Run "style add ' + catMatch.source + ':' + catMatch.name + '" first.');
-            } else {
-              lines.push('Run "style list" to see available styles, or "style add <style_name>" to add from any design app.');
-            }
-          } catch (_err) {
-            lines.push('Run "style list" to see available styles.');
-          }
-          return { ok: false, lines: lines };
+          return {
+            ok: false,
+            lines: [
+              'style use: "' + query + '" is not in the available styles list.',
+              'Run "style list" to see available styles.'
+            ]
+          };
         }
         const palette = getStylePalette(matchedKey);
         if (!palette) {
@@ -15290,109 +15060,11 @@
         applyPalette(palette, true, matchedKey);
         const label = BUILTIN_STYLE_META[matchedKey]
           ? BUILTIN_STYLE_META[matchedKey].name
-          : (customStyles.get(matchedKey) ? customStyles.get(matchedKey).name : matchedKey);
+          : matchedKey;
         addLog('Applied style "' + label + '" (' + matchedKey + ')');
         return {
           ok: true,
           lines: ['Applied style "' + label + '" (' + matchedKey + ').']
-        };
-      }
-
-      case 'add':
-      case 'import': {
-        const query = listArgs.join(' ').trim();
-        if (!query) {
-          return {
-            ok: false,
-            lines: [
-              'usage: style add [source:]<style_name|#num>',
-              'Sources: website-design, dashboard-design, general-design, icon-design',
-              'Examples: style add Linear Precision Dark | style add dashboard-design:041 | style add icon-design:Bauhaus'
-            ]
-          };
-        }
-
-        const builtinExisting = findBuiltinKeyByQuery(query);
-        if (builtinExisting) {
-          const meta = BUILTIN_STYLE_META[builtinExisting];
-          return {
-            ok: true,
-            lines: [
-              'Style "' + (meta ? meta.name : builtinExisting) + '" is already built in as "' + builtinExisting + '".',
-              'Run "style use ' + builtinExisting + '" to apply it.'
-            ]
-          };
-        }
-
-        let catalog;
-        try {
-          catalog = await loadAllDesignCatalogs();
-        } catch (err) {
-          return {
-            ok: false,
-            lines: [err && err.message ? err.message : 'Failed to load styles from design apps.']
-          };
-        }
-
-        const catMod = window.RCDesignStyleCatalog;
-        const matches = catMod ? catMod.findCatalogMatches(catalog, query) : [];
-        let match = null;
-
-        if (matches.length === 1) {
-          match = matches[0];
-        } else if (matches.length > 1) {
-          const lines = ['style add: "' + query + '" matched ' + matches.length + ' styles:'];
-          matches.slice(0, 14).forEach(function (item) {
-            lines.push('  [' + item.source + '] #' + item.num + '  ' + item.key.padEnd(30, ' ') + '  ' + item.name);
-          });
-          if (matches.length > 14) {
-            lines.push('  ... and ' + (matches.length - 14) + ' more. Be more specific or prefix with <source>:.');
-          }
-          return { ok: false, lines: lines };
-        } else {
-          return {
-            ok: false,
-            lines: [
-              'style add: "' + query + '" not found across website-design, dashboard-design, general-design, or icon-design.',
-              'Try prefixing with a source, e.g. "style add dashboard-design:Bloomberg" or "style add icon-design:001".'
-            ]
-          };
-        }
-
-        const builtinByMatch = findBuiltinKeyByQuery(match.name) || findBuiltinKeyByQuery(match.key);
-        if (builtinByMatch) {
-          const meta = BUILTIN_STYLE_META[builtinByMatch];
-          return {
-            ok: true,
-            lines: [
-              'Style "' + (meta ? meta.name : builtinByMatch) + '" is already built in as "' + builtinByMatch + '".',
-              'Run "style use ' + builtinByMatch + '" to apply it.'
-            ]
-          };
-        }
-
-        const alreadyAdded = customStyles.has(match.key);
-        ensureStylePointer(match);
-        customStyles.set(match.key, match);
-        saveCustomStyles();
-        renderCustomStyleButtons();
-        populatePointerStyleSelect();
-        addLog((alreadyAdded ? 'Updated' : 'Added') + ' style "' + match.name + '" (' + match.key + ') from ' + match.source);
-        const ptr = match.pointer;
-        const lines = [
-          (alreadyAdded ? 'Updated' : 'Added') + ' style "' + match.name + '" (#' + match.num + ') from ' + match.source,
-          '  key      : ' + match.key,
-          '  source   : ' + match.source,
-          '  category : ' + match.category,
-          '  archetype: ' + match.archetype
-        ];
-        if (ptr) {
-          lines.push('  pointer  : ' + ptr.shape + ' (' + ptr.fill + ' / ' + ptr.stroke + ' / ' + ptr.accent + ')');
-        }
-        lines.push('Run "style use ' + match.key + '" to apply it.');
-        return {
-          ok: true,
-          lines: lines
         };
       }
 
@@ -15407,7 +15079,7 @@
             lines: [
               'Active pointer preference: ' + activePointerStylePref,
               'Resolved pointer         : ' + activeDesc,
-              'Usage: style pointer <default|match|classic|classic-dark|blueprint|minimalism|editorial|<custom_key>>'
+              'Usage: style pointer <default|match|classic|classic-dark|blueprint|minimalism|editorial>'
             ]
           };
         }
@@ -15425,7 +15097,7 @@
             ok: false,
             lines: [
               'style pointer: "' + target + '" is not a valid pointer style.',
-              'Use default, match, one of the 5 classic styles, or an added design style key.'
+              'Use default, match, or one of the 5 default styles (classic, classic-dark, blueprint, minimalism, editorial).'
             ]
           };
         }
@@ -15450,7 +15122,6 @@
             'usage: style <command> [args]',
             '  style | style list                  list all available styles',
             '  style use <style_definition>        select and apply an available style',
-            '  style add [source:]<name|#num>      add a style from website-design, dashboard-design, general-design, or icon-design',
             '  style pointer [default|match|<key>] show or set the website pointer style'
           ]
         };
@@ -18790,7 +18461,7 @@
     }
 
     initTopScrollGuard();
-    loadCustomStyles();
+    clearLegacyCustomStyles();
     loadSavedPalette();
     loadSavedPointerStyle();
     loadSavedMobilePalette();
@@ -19036,7 +18707,7 @@
       }
     }
 
-    function openSettingsModal(sectionKey) {
+    function openSettingsModal(sectionKey, opts) {
       if (!settingsPanel) return;
       const user = window.RCSession ? window.RCSession.getCurrentUser() : null;
       const inOrg = isUserInOrganization(user);
@@ -19079,12 +18750,17 @@
       try {
         window.dispatchEvent(new CustomEvent('carnsi:settings-opened', { detail: { section: key || 'all' } }));
       } catch (_err) { /* ignore */ }
-      if (closeSettingsBtn) closeSettingsBtn.focus();
+      const pointerSelectEl = opts && opts.focusPointer
+        ? document.getElementById('settings-pointer-style-select')
+        : null;
+      if (pointerSelectEl) pointerSelectEl.focus();
+      else if (closeSettingsBtn) closeSettingsBtn.focus();
     }
 
     window.addEventListener('carnsi:open-settings', function (ev) {
       const sec = ev && ev.detail && typeof ev.detail.section === 'string' ? ev.detail.section : '';
-      openSettingsModal(sec);
+      const focusPointer = Boolean(ev && ev.detail && ev.detail.focusPointer);
+      openSettingsModal(sec, { focusPointer: focusPointer });
     });
 
     function closeSettingsModal() {
@@ -19291,7 +18967,7 @@
       clearProfileStateMaps();
       if (detail && detail.authenticated) {
         applyAutolockPref();
-        loadCustomStyles();
+        clearLegacyCustomStyles();
         loadSavedPalette();
         loadSavedPointerStyle();
         loadSavedMobilePalette();
