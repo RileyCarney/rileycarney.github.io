@@ -1057,6 +1057,8 @@
     var vw = ri.vw || 1024;
     var riCenterX = ri.x + (ri.sw || 72) / 2;
     var isClimbing = Boolean(ri.isClimbing);
+    var treats = (ri && Array.isArray(ri.treats)) ? ri.treats : null;
+    var hasActiveTreat = Boolean(treats && treats.some(function (t) { return t && !t.done; }));
 
     var anyDropping = false;
     for (var p = 0; p < state.dogs.length; p++) {
@@ -1066,14 +1068,16 @@
       if (pd.drop) anyDropping = true;
     }
 
-    if (isClimbing || ri.canFetch === false) {
-      if (!isClimbing && state.fetch && state.fetch.phase !== 'windup') {
+    if (isClimbing || ri.canFetch === false || hasActiveTreat) {
+      if (!isClimbing && !hasActiveTreat && state.fetch && state.fetch.phase !== 'windup') {
         // Keep an already-thrown ball active on screen while Ri is dragged or busy.
         state.play = null;
         stepFetch(state, ri, dt, rng);
         return;
       }
-      state.fetch = null;
+      if (!hasActiveTreat) {
+        state.fetch = null;
+      }
       if (isClimbing) {
         state.play = null;
         for (var c = 0; c < state.dogs.length; c++) {
@@ -1095,7 +1099,7 @@
       }
     }
 
-    if (!isClimbing && !anyDropping) {
+    if (!isClimbing && !anyDropping && !hasActiveTreat) {
       if (state.play) {
         stepPlay(state, ri, dt, rng);
         return;
@@ -1184,6 +1188,42 @@
       // Leaving climb state: stop forced barking smoothly
       if (dog.action === 'bark' && dog.actionTimer <= 0) {
         dog.action = 'follow';
+      }
+
+      if (hasActiveTreat) {
+        var dogTreat = null;
+        for (var ti = 0; ti < treats.length; ti++) {
+          if (treats[ti] && !treats[ti].done && treats[ti].dogId === dog.id) {
+            dogTreat = treats[ti];
+            break;
+          }
+        }
+        if (dogTreat) {
+          var dogCenter = dog.x + dogW / 2;
+          var stopX = (dogCenter > dogTreat.x)
+            ? (dogTreat.x - 2 * dogScale)
+            : (dogTreat.x - dogW + 2 * dogScale);
+          stopX = Math.max(8, Math.min(vw - dogW - 8, stopX));
+          var tDx = stopX - dog.x;
+          var runSpeed = dog.baseSpeed * 1.65;
+          var stepDist = runSpeed * dt;
+          if (Math.abs(tDx) > stepDist + 2) {
+            dog.x += (tDx > 0 ? 1 : -1) * stepDist;
+            dog.facingLeft = tDx < 0;
+            dog.action = 'follow';
+            dog.hopY = -Math.abs(Math.sin(dog.animPhase * 14)) * 3;
+            dog.npcState = null;
+            dog.roamTargetX = null;
+          } else {
+            dog.x = stopX;
+            dog.facingLeft = (dog.x + dogW / 2) > dogTreat.x;
+            dog.action = dogTreat.landed ? 'sniff' : 'follow';
+            dog.hopY = 0;
+            dog.npcState = null;
+            dog.roamTargetX = null;
+          }
+          continue;
+        }
       }
 
       if (dog.roamTargetX === null) {
@@ -1480,6 +1520,7 @@
     cancelFetch: cancelFetch,
     getFetchRiHint: getFetchRiHint,
     getNpcVisit: getNpcVisit,
+    getDogScale: getDogScale,
     step: step,
     stepLogin: stepLogin,
     draw: draw

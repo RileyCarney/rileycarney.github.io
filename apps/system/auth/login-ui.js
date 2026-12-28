@@ -711,17 +711,22 @@
 
           if (curLock) {
             const lockedOrg = iam.getOrg(curLock.orgId);
-            const assignedRole = (lockedOrg && lockedOrg.defaultRole === 'guest') ? 'guest' : 'member';
+            const assignedRole = (lockedOrg && lockedOrg.defaultRole) || 'member';
+            const roleLabel = (lockedOrg && lockedOrg.roles && lockedOrg.roles[assignedRole] && lockedOrg.roles[assignedRole].label)
+              ? lockedOrg.roles[assignedRole].label
+              : assignedRole;
             iamBox.appendChild(el('div', 'rc-auth-warning',
-              'This computer is locked to "' + curLock.orgName + '". New accounts join as ' + assignedRole + '.'
+              'This computer is locked to "' + curLock.orgName + '". New accounts join as ' + roleLabel + '.'
             ));
-            const perms = iam.ROLE_DEFAULTS[assignedRole];
+            const perms = (typeof iam.getOrgRolePermissions === 'function')
+              ? iam.getOrgRolePermissions(curLock.orgId, assignedRole)
+              : (iam.ROLE_DEFAULTS[assignedRole] || iam.ROLE_DEFAULTS.guest);
             const permSummary = iam.PERMISSION_KEYS
               .filter(function (k) { return perms[k]; })
               .map(function (k) { return iam.PERMISSION_LABELS[k]; })
               .join(', ');
             iamBox.appendChild(el('p', 'rc-auth-subtitle',
-              'Permissions: ' + (permSummary || 'None (Guest read-only access)') + '. Organization administrators can adjust these later.'
+              'Permissions: ' + (permSummary || 'None (read-only access)') + '. Organization administrators can adjust these later.'
             ));
           } else {
             const modeField = el('div', 'rc-auth-field');
@@ -823,9 +828,20 @@
                 const selOrg = existingOrgs.find(function (o) { return o.id === joinOrgSelect.value; });
                 const prev = joinRoleSelect.value;
                 joinRoleSelect.textContent = '';
-                const opts = (selOrg && selOrg.defaultRole === 'guest')
-                  ? [{ value: 'guest', label: 'Guest' }]
-                  : [{ value: 'member', label: 'Member' }, { value: 'guest', label: 'Guest' }];
+                let opts = [];
+                if (selOrg && selOrg.roles && typeof selOrg.roles === 'object') {
+                  Object.keys(selOrg.roles).forEach(function (rk) {
+                    const r = selOrg.roles[rk];
+                    if (r && !(r.permissions && r.permissions.manageOrg)) {
+                      opts.push({ value: r.name || rk, label: r.label || rk });
+                    }
+                  });
+                }
+                if (opts.length === 0) {
+                  opts = (selOrg && selOrg.defaultRole === 'guest')
+                    ? [{ value: 'guest', label: 'Guest' }]
+                    : [{ value: 'member', label: 'Member' }, { value: 'guest', label: 'Guest' }];
+                }
                 opts.forEach(function (o) {
                   const opt = document.createElement('option');
                   opt.value = o.value;

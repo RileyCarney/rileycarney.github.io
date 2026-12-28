@@ -193,11 +193,15 @@ test('per-app IAM policies override defaults, reject non-admins, and respect dev
   assert.deepEqual(RCIAM.getAppPolicy(org.id, 'pinball', { rawStorage }), {});
   assert.deepEqual(RCIAM.getMemberAppAccess(org.id, 'bob', 'pinball', { rawStorage }), {
     override: null,
+    groupDecision: null,
+    groupNames: [],
     defaultAllowed: true,
     effectiveAllowed: true
   });
   assert.deepEqual(RCIAM.getMemberAppAccess(org.id, 'carol', 'calendar', { rawStorage }), {
     override: null,
+    groupDecision: null,
+    groupNames: [],
     defaultAllowed: false,
     effectiveAllowed: false
   });
@@ -207,6 +211,8 @@ test('per-app IAM policies override defaults, reject non-admins, and respect dev
   assert.deepEqual(RCIAM.getAppPolicy(org.id, 'pinball', { rawStorage }), { bob: 'deny' });
   assert.deepEqual(RCIAM.getMemberAppAccess(org.id, 'bob', 'pinball', { rawStorage }), {
     override: 'deny',
+    groupDecision: null,
+    groupNames: [],
     defaultAllowed: true,
     effectiveAllowed: false
   });
@@ -216,6 +222,8 @@ test('per-app IAM policies override defaults, reject non-admins, and respect dev
   RCIAM.setMemberAppAccess(org.id, 'alice', 'carol', 'calendar', 'allow', { rawStorage });
   assert.deepEqual(RCIAM.getMemberAppAccess(org.id, 'carol', 'calendar', { rawStorage }), {
     override: 'allow',
+    groupDecision: null,
+    groupNames: [],
     defaultAllowed: false,
     effectiveAllowed: true
   });
@@ -331,7 +339,15 @@ test('exportOrgBundle, inspectOrgBundle, and importOrgBundle transfer a locked o
   });
   assert.equal(exported.accountCount, 2);
   assert.equal(exported.policyCount, 1);
-  assert.match(exported.filename, /\.carnsi-org$/);
+  assert.match(exported.filename, /\.org$/);
+  assert.ok(exported.text.includes('#+TITLE:'));
+  assert.ok(exported.text.includes('* DONE Organization Export'));
+  assert.ok(exported.text.includes('* TODO Import on Target Computer'));
+  assert.match(exported.text, /\[\d{4}-\d{2}-\d{2} [A-Z][a-z]{2} \d{2}:\d{2}\]/);
+  assert.ok(exported.text.includes('|---'));
+  assert.ok(exported.text.includes('#+NAME: carnsi-org-bundle'));
+  assert.ok(exported.text.includes('#+BEGIN_SRC json'));
+  assert.ok(exported.text.includes('#+END_SRC'));
   assert.ok(exported.bundle.payload.org.members.alice);
   assert.ok(exported.bundle.payload.org.members.bob);
   assert.equal(exported.bundle.payload.org.members.carol, undefined);
@@ -343,9 +359,8 @@ test('exportOrgBundle, inspectOrgBundle, and importOrgBundle transfer a locked o
   assert.equal(summary.accounts.length, 2);
   assert.equal(summary.policyCount, 1);
 
-  const tampered = JSON.parse(exported.text);
-  tampered.payload.org.name = 'Evil Corp';
-  assert.throws(() => RCIAM.inspectOrgBundle(JSON.stringify(tampered)), /integrity/i);
+  const tamperedText = exported.text.replace('"Field Ops"', '"Evil Corp"');
+  assert.throws(() => RCIAM.inspectOrgBundle(tamperedText), /integrity/i);
 
   // Import into fresh target device -> installs profiles, data, policies, and locks device
   const writtenData = {};
@@ -419,4 +434,220 @@ test('importOrgBundle rejects unlinked devices with existing org and handles pro
   });
   assert.equal(replaced.importedAccounts, 1);
   assert.equal(RCIAM.isDeviceLocked({ rawStorage: conflictStorage }), true);
+});
+
+test('group policies enforce deny-wins permissions, app precedence, and member cleanup', () => {
+  const rawStorage = makeMemoryStorage();
+  const org = RCIAM.createOrg('Campus', 'alice', { rawStorage });
+  RCIAM.addMember(org.id, 'alice', 'bob', 'guest', { rawStorage });
+  RCIAM.addMember(org.id, 'alice', 'carol', 'member', { rawStorage });
+
+  assert.throws(() => RCIAM.createGroup(org.id, 'bob', 'Hackers', { rawStorage }), /administrators/);
+  const labGroup = RCIAM.createGroup(org.id, 'alice', 'Lab Users', { rawStorage });
+  assert.throws(() => RCIAM.createGroup(org.id, 'alice', 'lab users', { rawStorage }), /already exists/);
+  const examGroup = RCIAM.createGroup(org.id, 'alice', 'Exam Mode', { rawStorage });
+
+  // Assign bob to Lab Users (grants accessProtectedApps + allows calendar & pinball)
+  RCIAM.addGroupMember(org.id, 'alice', labGroup.id, 'bob', { rawStorage });
+  RCIAM.updateGroupPermissions(org.id, 'alice', labGroup.id, { accessProtectedApps: true }, { rawStorage });
+  RCIAM.setGroupAppAccess(org.id, 'alice', labGroup.id, 'calendar', 'allow', { rawStorage });
+  RCIAM.setGroupAppAccess(org.id, 'alice', labGroup.id, 'pinball', 'allow', { rawStorage });
+
+  assert.equal(RCIAM.getEffectiveContext('bob', { rawStorage }).permissions.accessProtectedApps, true);
+  assert.equal(RCIAM.canUserAccessApp('bob', 'calendar', { rawStorage }).allowed, true);
+  assert.equal(RCIAM.getUserGroups(org.id, 'bob', { rawStorage }).length, 1);
+
+  // Add bob to Exam Mode which denies accessProtectedApps and pinball -> deny wins across groups
+  RCIAM.addGroupMember(org.id, 'alice', examGroup.id, 'bob', { rawStorage });
+  RCIAM.updateGroupPermissions(org.id, 'alice', examGroup.id, { accessProtectedApps: false }, { rawStorage });
+  RCIAM.setGroupAppAccess(org.id, 'alice', examGroup.id, 'pinball', 'deny', { rawStorage });
+
+  assert.equal(RCIAM.getEffectiveContext('bob', { rawStorage }).permissions.accessProtectedApps, false);
+  const bobPinball = RCIAM.getMemberAppAccess(org.id, 'bob', 'pinball', { rawStorage });
+  assert.equal(bobPinball.groupDecision, 'deny');
+  assert.deepEqual(bobPinball.groupNames, ['Exam Mode']);
+  assert.equal(bobPinball.effectiveAllowed, false);
+  assert.match(RCIAM.canUserAccessApp('bob', 'pinball', { rawStorage }).reason, /Exam Mode/);
+
+  // Explicit user override still beats group deny
+  RCIAM.setMemberAppAccess(org.id, 'alice', 'bob', 'pinball', 'allow', { rawStorage });
+  assert.equal(RCIAM.canUserAccessApp('bob', 'pinball', { rawStorage }).allowed, true);
+
+  // Removing member cleans them out of groups
+  RCIAM.removeMember(org.id, 'alice', 'bob', { rawStorage });
+  const updatedGroups = RCIAM.listGroups(org.id, { rawStorage });
+  updatedGroups.forEach((g) => assert.equal(g.members.includes('bob'), false));
+
+  // Deleting group removes it cleanly
+  RCIAM.deleteGroup(org.id, 'alice', examGroup.id, { rawStorage });
+  assert.equal(RCIAM.listGroups(org.id, { rawStorage }).length, 1);
+});
+
+test('exportOrgBundle and importOrgBundle combine selected groups under one locked instance', async () => {
+  const sourceStorage = makeMemoryStorage();
+  const targetStorage = makeMemoryStorage();
+
+  sourceStorage.setItem(RCProtectedApps.PROFILE_REGISTRY_KEY, JSON.stringify({
+    version: 1,
+    profiles: {
+      alice: makeFakeProfile('Alice', '0011223344556677'),
+      bob: makeFakeProfile('Bob', '8899aabbccddeeff'),
+      carol: makeFakeProfile('Carol', '1234567890abcdef')
+    }
+  }));
+
+  const org = RCIAM.createOrg('District Hub', 'Alice', { rawStorage: sourceStorage });
+  RCIAM.addMember(org.id, 'Alice', 'Bob', 'member', { rawStorage: sourceStorage });
+  RCIAM.addMember(org.id, 'Alice', 'Carol', 'guest', { rawStorage: sourceStorage });
+
+  const gInclude = RCIAM.createGroup(org.id, 'Alice', 'Included Group', { rawStorage: sourceStorage });
+  RCIAM.addGroupMember(org.id, 'Alice', gInclude.id, 'Bob', { rawStorage: sourceStorage });
+  RCIAM.addGroupMember(org.id, 'Alice', gInclude.id, 'Carol', { rawStorage: sourceStorage });
+  RCIAM.setGroupAppAccess(org.id, 'Alice', gInclude.id, 'pinball', 'deny', { rawStorage: sourceStorage });
+
+  const gExclude = RCIAM.createGroup(org.id, 'Alice', 'Excluded Group', { rawStorage: sourceStorage });
+  RCIAM.addGroupMember(org.id, 'Alice', gExclude.id, 'Bob', { rawStorage: sourceStorage });
+
+  const exported = await RCIAM.exportOrgBundle({
+    orgId: org.id,
+    actorUsername: 'Alice',
+    usernames: ['Alice', 'Bob'],
+    groupIds: [gInclude.id],
+    opts: { rawStorage: sourceStorage }
+  });
+  assert.equal(exported.groupCount, 1);
+
+  const summary = RCIAM.inspectOrgBundle(exported.text);
+  assert.equal(summary.groupCount, 1);
+  assert.equal(summary.groups[0].name, 'Included Group');
+  assert.equal(summary.groups[0].memberCount, 1); // Carol excluded from account list
+
+  const imported = await RCIAM.importOrgBundle({
+    bundleText: exported.text,
+    opts: { rawStorage: targetStorage }
+  });
+  assert.equal(imported.importedGroups, 1);
+  assert.equal(RCIAM.isDeviceLocked({ rawStorage: targetStorage }), true);
+  assert.equal(RCIAM.canUserAccessApp('Bob', 'pinball', { rawStorage: targetStorage }).allowed, false);
+  assert.match(RCIAM.canUserAccessApp('Bob', 'pinball', { rawStorage: targetStorage }).reason, /Included Group/);
+});
+
+test('custom roles can be added, edited, set as default, and guest can be deleted', () => {
+  const rawStorage = makeMemoryStorage();
+  const org = RCIAM.createOrg('School', 'alice', { rawStorage });
+
+  // Cannot delete administrator or non-admin role once it is the last one
+  assert.throws(() => RCIAM.deleteRole(org.id, 'alice', 'administrator', { rawStorage }), /Administrator role/);
+
+  // Create a custom Student role
+  const student = RCIAM.createRole(org.id, 'alice', 'Student', {
+    manageOrg: false,
+    manageSettings: false,
+    accessProtectedApps: true,
+    installApps: false,
+    exportProfiles: false
+  }, { rawStorage });
+  assert.equal(student.name, 'student');
+  assert.throws(() => RCIAM.createRole(org.id, 'alice', 'student', {}, { rawStorage }), /already exists/);
+
+  // Delete built-in guest role
+  RCIAM.addMember(org.id, 'alice', 'carol', 'guest', { rawStorage });
+  RCIAM.updateOrgSettings(org.id, 'alice', { defaultRole: 'guest' }, { rawStorage });
+  const delGuest = RCIAM.deleteRole(org.id, 'alice', 'guest', { rawStorage });
+  assert.equal(delGuest.deleted, true);
+  assert.equal(RCIAM.listRoles(org.id, { rawStorage }).some((r) => r.name === 'guest'), false);
+  assert.notEqual(RCIAM.getOrg(org.id, { rawStorage }).defaultRole, 'guest');
+
+  // Set Student as default and edit its permissions
+  RCIAM.updateOrgSettings(org.id, 'alice', { defaultRole: 'student' }, { rawStorage });
+  RCIAM.updateRolePermissions(org.id, 'alice', 'student', { installApps: true }, { rawStorage });
+  assert.equal(RCIAM.getOrgRolePermissions(org.id, 'student', { rawStorage }).installApps, true);
+
+  // Deleting member leaves only student -> cannot delete last non-admin role
+  RCIAM.deleteRole(org.id, 'alice', 'member', { rawStorage });
+  assert.throws(() => RCIAM.deleteRole(org.id, 'alice', 'student', { rawStorage }), /last non-administrator/);
+
+  // Cannot remove manageOrg from administrator role
+  assert.throws(
+    () => RCIAM.updateRolePermissions(org.id, 'alice', 'administrator', { manageOrg: false }, { rawStorage }),
+    /Manage Organization/
+  );
+});
+
+test('exportOrgBundle withoutAdmin exports locked .org and lets new users sign up with org role permissions', async () => {
+  const sourceStorage = makeMemoryStorage();
+  const targetStorage = makeMemoryStorage();
+
+  sourceStorage.setItem(RCProtectedApps.PROFILE_REGISTRY_KEY, JSON.stringify({
+    version: 1,
+    profiles: { alice: makeFakeProfile('Alice', '0123456789abcdef') }
+  }));
+
+  const org = RCIAM.createOrg('Kiosk Org', 'Alice', { rawStorage: sourceStorage });
+  RCIAM.createRole(org.id, 'Alice', 'Kiosk User', {
+    manageOrg: false,
+    manageSettings: false,
+    accessProtectedApps: false,
+    installApps: false,
+    exportProfiles: false
+  }, { rawStorage: sourceStorage });
+  RCIAM.deleteRole(org.id, 'Alice', 'guest', { rawStorage: sourceStorage });
+  RCIAM.updateOrgSettings(org.id, 'Alice', { defaultRole: 'kiosk-user' }, { rawStorage: sourceStorage });
+
+  // Export locked .org without admin (even if admin username was passed, it is excluded)
+  const exported = await RCIAM.exportOrgBundle({
+    orgId: org.id,
+    actorUsername: 'Alice',
+    usernames: ['Alice'],
+    withoutAdmin: true,
+    opts: { rawStorage: sourceStorage }
+  });
+  assert.equal(exported.withoutAdmin, true);
+  assert.equal(exported.accountCount, 0);
+  assert.match(exported.filename, /-locked-no-admin-.*\.org$/);
+  assert.ok(exported.text.includes('** DONE Organization Roles'));
+  assert.ok(exported.text.includes('Excluded (Self-signup locked instance)'));
+
+  const summary = RCIAM.inspectOrgBundle(exported.text);
+  assert.equal(summary.withoutAdmin, true);
+  assert.equal(summary.accounts.length, 0);
+  assert.equal(summary.defaultRole, 'kiosk-user');
+  assert.equal(summary.defaultRoleLabel, 'Kiosk User');
+
+  // Import onto fresh target computer -> locks device with zero admins
+  const imported = await RCIAM.importOrgBundle({
+    bundleText: exported.text,
+    opts: { rawStorage: targetStorage }
+  });
+  assert.equal(imported.importedAccounts, 0);
+  assert.equal(RCIAM.isDeviceLocked({ rawStorage: targetStorage }), true);
+
+  // New user creates account / joins org -> gets Kiosk User role & exact permissions, never admin
+  const joined = RCIAM.joinOrg(org.id, 'student1', { rawStorage: targetStorage, requestedRole: 'administrator' });
+  assert.equal(joined.role, 'kiosk-user');
+  assert.equal(joined.permissions.manageOrg, false);
+  assert.equal(joined.permissions.manageSettings, false);
+  assert.equal(joined.permissions.accessProtectedApps, false);
+  assert.equal(joined.permissions.installApps, false);
+  assert.equal(RCIAM.canUserAccessApp('student1', 'calendar', { rawStorage: targetStorage }).allowed, false);
+  assert.equal(RCIAM.canUserAccessApp('student1', 'pinball', { rawStorage: targetStorage }).allowed, true);
+
+  // Convenience API aliases exportOrg and exportLockedOrg
+  const viaExportOrg = await RCIAM.exportOrg({
+    orgId: org.id,
+    actorUsername: 'Alice',
+    usernames: ['Alice'],
+    opts: { rawStorage: sourceStorage }
+  });
+  assert.equal(viaExportOrg.withoutAdmin, false);
+  assert.equal(viaExportOrg.accountCount, 1);
+
+  const viaExportLockedOrg = await RCIAM.exportLockedOrg({
+    orgId: org.id,
+    actorUsername: 'Alice',
+    usernames: ['Alice'],
+    opts: { rawStorage: sourceStorage }
+  });
+  assert.equal(viaExportLockedOrg.withoutAdmin, true);
+  assert.equal(viaExportLockedOrg.accountCount, 0);
 });

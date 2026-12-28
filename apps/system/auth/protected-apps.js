@@ -119,6 +119,8 @@
     'testing',
     'passkey-lab',
     'local-media-studio',
+    'music-player',
+    'virtual-files.js',
     'theme-sync.js'
   ]);
 

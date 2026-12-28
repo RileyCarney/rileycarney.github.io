@@ -774,3 +774,115 @@ test('CarnSiApiKeysUI mounts a top-right settings icon button instead of AI / AP
   assert.match(hubJs, /carnsi_apps_ai_api_btn_v1/);
   assert.match(hubJs, /carnsi:app-ai-api-visibility-changed/);
 });
+
+test('CarnSiHubAI exposes exportOrg and exportLockedOrg with auth, API key checks, and WebMCP tools', async () => {
+  const RCProtectedApps = require('../system/auth/protected-apps.js');
+  const RCIAM = require('../system/auth/iam.js');
+
+  const rawMap = new Map();
+  const rawStorage = {
+    get length() { return rawMap.size; },
+    key(i) { return Array.from(rawMap.keys())[i] || null; },
+    getItem(k) { return rawMap.has(k) ? rawMap.get(k) : null; },
+    setItem(k, v) { rawMap.set(String(k), String(v)); },
+    removeItem(k) { rawMap.delete(k); },
+    clear() { rawMap.clear(); }
+  };
+
+  rawStorage.setItem(RCProtectedApps.PROFILE_REGISTRY_KEY, JSON.stringify({
+    version: 1,
+    profiles: {
+      alice: {
+        userId: '0123456789abcdef',
+        username: 'Alice',
+        username_lc: 'alice',
+        createdAt: '2026-01-01T00:00:00.000Z',
+        lastExportAt: null,
+        migrated_v1: true,
+        vault: {
+          version: 4,
+          kdf: 'Argon2id',
+          kem: 'ML-KEM-768',
+          kdf_labels: 'rc-vault/v4',
+          hkdf_hash: 'SHA-256',
+          argon2: { m: 131072, t: 3, p: 1, v: 19 },
+          salt_len: 32,
+          scheme: 'ML-KEM-768+Argon2id+HKDF-SHA256+AES-256-GCM',
+          salt: '00'.repeat(32),
+          ek: '01'.repeat(16),
+          wrapped_dk: '02'.repeat(16)
+        },
+        backoff: { fails: 0, unlockAt: 0 }
+      }
+    }
+  }));
+
+  const org = RCIAM.createOrg('API Org', 'Alice', { rawStorage });
+  const keyStorage = makeMemoryStorage();
+  ApiKeys.configure({ storage: keyStorage, session: makeSession(true, 'Alice') });
+  const { rawKey: hubKey } = await ApiKeys.createKey({ label: 'Hub Read', scopes: ['hub'], permissions: ['read'] });
+  const { rawKey: wrongKey } = await ApiKeys.createKey({ label: 'Wrong Scope', scopes: ['calendar'], permissions: ['read'] });
+
+  const registeredTools = [];
+  const prevDoc = global.document;
+  global.document = {
+    modelContext: {
+      registerTool(t) { registeredTools.push(t); }
+    }
+  };
+  try {
+    CarnSiHubAI.reset();
+    CarnSiHubAI.configure({
+      session: makeSession(false),
+      apiKeys: ApiKeys,
+      iam: RCIAM,
+      profiles: { listProfiles: () => [{ username: 'Alice', username_lc: 'alice' }] }
+    });
+    CarnSiHubAI.registerShell({ listApps: () => [] });
+
+    const toolNames = registeredTools.map((t) => t.name);
+    assert.ok(toolNames.includes('carnsi_hub_export_org'));
+    assert.ok(toolNames.includes('carnsi_hub_export_locked_org'));
+
+    const unauth1 = await CarnSiHubAI.exportOrg({ orgId: org.id, opts: { rawStorage } });
+    assert.equal(unauth1.ok, false);
+    assert.equal(unauth1.error.code, 'AUTH_REQUIRED');
+
+    const unauth2 = await CarnSiHubAI.exportLockedOrg({ orgId: org.id, opts: { rawStorage } });
+    assert.equal(unauth2.ok, false);
+    assert.equal(unauth2.error.code, 'AUTH_REQUIRED');
+
+    // Switch to authenticated admin
+    CarnSiHubAI.configure({
+      session: makeSession(true, 'Alice'),
+      apiKeys: ApiKeys,
+      iam: RCIAM,
+      profiles: { listProfiles: () => [{ username: 'Alice', username_lc: 'alice' }] }
+    });
+
+    const badScope = await CarnSiHubAI.exportOrg({ orgId: org.id, opts: { rawStorage } }, { apiKey: wrongKey });
+    assert.equal(badScope.ok, false);
+    assert.equal(badScope.error.code, 'FORBIDDEN_SCOPE');
+
+    const resOrg = await CarnSiHubAI.exportOrg({ orgId: org.id, opts: { rawStorage } }, { apiKey: hubKey });
+    assert.equal(resOrg.ok, true);
+    assert.equal(resOrg.action, 'exportOrg');
+    assert.equal(resOrg.data.withoutAdmin, false);
+    assert.equal(resOrg.data.accountCount, 1);
+    assert.match(resOrg.data.filename, /\.org$/);
+    assert.ok(resOrg.data.text.includes('#+BEGIN_SRC json'));
+
+    const resLocked = await CarnSiHubAI.exportLockedOrg({ orgId: org.id, opts: { rawStorage } }, { apiKey: hubKey });
+    assert.equal(resLocked.ok, true);
+    assert.equal(resLocked.action, 'exportLockedOrg');
+    assert.equal(resLocked.data.withoutAdmin, true);
+    assert.equal(resLocked.data.accountCount, 0);
+    assert.match(resLocked.data.filename, /-locked-no-admin-.*\.org$/);
+    assert.ok(resLocked.data.text.includes('Excluded (Self-signup locked instance)'));
+  } finally {
+    if (prevDoc === undefined) delete global.document;
+    else global.document = prevDoc;
+    CarnSiHubAI.reset();
+    ApiKeys.resetConfig();
+  }
+});

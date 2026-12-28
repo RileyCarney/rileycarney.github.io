@@ -1804,6 +1804,65 @@ body.is-window-interacting iframe {
   background: var(--d-surface, #ffffff);
 }
 
+.settings-iam-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px 8px;
+  border: 1px solid var(--d-border);
+  background: var(--d-surface, #ffffff);
+}
+
+.settings-iam-group-perms {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 4px 8px;
+}
+
+.settings-iam-group-perm-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11px;
+}
+
+.settings-iam-app-rule-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.settings-iam-app-rule-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  font-size: 11px;
+  border: 1px solid var(--d-border);
+  background: var(--d-surface2, #f4f4f4);
+}
+
+.settings-iam-app-rule-chip.is-allowed {
+  border-color: #15803d;
+  color: #15803d;
+}
+
+.settings-iam-app-rule-chip.is-denied {
+  border-color: #b91c1c;
+  color: #b91c1c;
+}
+
+.settings-iam-rule-rm {
+  background: none;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  font-weight: 700;
+  padding: 0 2px;
+  line-height: 1;
+}
+
 .settings-iam-header {
   display: flex;
   align-items: center;
@@ -4975,6 +5034,30 @@ html[data-app-fx="fx-scanlines"] body {
   overflow: hidden;
 }
 
+.files-item-badge {
+  display: inline-block;
+  margin-top: 2px;
+  padding: 1px 4px;
+  font-size: 9px;
+  line-height: 1.2;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border: 1px solid var(--d-border);
+  background: var(--d-surface2);
+  color: var(--d-muted);
+}
+
+.files-item-badge.is-default-lock {
+  border-color: var(--d-muted);
+  color: var(--d-muted);
+}
+
+.files-item-badge.is-admin-lock {
+  border-color: #b45309;
+  color: #b45309;
+}
+
 .files-empty {
   grid-column: 1 / -1;
   padding: 18px 12px;
@@ -6836,6 +6919,18 @@ html[data-app-style] .retro-tag.am-badge-external {
 .mp-iam-access-pill.is-denied {
   border-color: #b91c1c;
   color: #b91c1c;
+}
+
+.mp-iam-access-pill.is-inherit {
+  color: var(--d-muted, #666);
+}
+
+.mp-iam-section-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--d-muted, #666);
+  margin-top: 2px;
 }
 
 .mp-iam-modal-footer {

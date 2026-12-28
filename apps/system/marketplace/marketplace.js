@@ -313,11 +313,19 @@
 
         if (adminCtx) {
           const slugKey = String(app.slug || '').trim().toLowerCase();
-          const hasOverrides = Boolean(
+          const hasUserOverrides = Boolean(
             adminCtx.org.appPolicies &&
             adminCtx.org.appPolicies[slugKey] &&
             Object.keys(adminCtx.org.appPolicies[slugKey]).length > 0
           );
+          const hasGroupOverrides = Boolean(
+            adminCtx.org.groups &&
+            Object.keys(adminCtx.org.groups).some(function (gid) {
+              const g = adminCtx.org.groups[gid];
+              return g && g.appPolicies && (g.appPolicies[slugKey] === 'allow' || g.appPolicies[slugKey] === 'deny');
+            })
+          );
+          const hasOverrides = hasUserOverrides || hasGroupOverrides;
           const iamBtn = el('button', 'retro-btn retro-btn-sm mp-iam-btn' + (hasOverrides ? ' has-overrides' : ''));
           iamBtn.type = 'button';
           const iamLabel = 'Manage IAM settings for ' + (app.title || app.slug);
@@ -798,6 +806,59 @@
       ));
       iamContentWrap.appendChild(summary);
 
+      const groups = (typeof iam.listGroups === 'function') ? iam.listGroups(org.id) : [];
+      if (groups.length > 0) {
+        iamContentWrap.appendChild(el('div', 'mp-iam-section-label', 'Group Policies'));
+        const groupList = el('div', 'mp-iam-member-list');
+        groups.forEach(function (g) {
+          const currentMode = (g.appPolicies && (g.appPolicies[slugKey] === 'allow' || g.appPolicies[slugKey] === 'deny'))
+            ? g.appPolicies[slugKey]
+            : 'inherit';
+          const row = el('div', 'mp-iam-member-row');
+          const info = el('div', 'mp-iam-member-info');
+          info.appendChild(el('span', 'settings-iam-member-name', g.name));
+          info.appendChild(el('span', 'muted-note', '(' + g.members.length + ')'));
+          info.appendChild(el(
+            'span',
+            'mp-iam-access-pill ' + (currentMode === 'allow' ? 'is-allowed' : (currentMode === 'deny' ? 'is-denied' : 'is-inherit')),
+            currentMode === 'allow' ? 'Allowed' : (currentMode === 'deny' ? 'Denied' : 'Inherit')
+          ));
+          row.appendChild(info);
+
+          const ctrls = el('div', 'mp-iam-member-controls');
+          const gSel = document.createElement('select');
+          gSel.className = 'rc-auth-input settings-iam-select';
+          gSel.setAttribute('aria-label', 'App access for group ' + g.name);
+          [
+            { value: 'inherit', label: 'Inherit' },
+            { value: 'allow', label: 'Allow' },
+            { value: 'deny', label: 'Deny' }
+          ].forEach(function (o) {
+            const opt = document.createElement('option');
+            opt.value = o.value;
+            opt.textContent = o.label;
+            gSel.appendChild(opt);
+          });
+          gSel.value = currentMode;
+          gSel.addEventListener('change', function () {
+            try {
+              iam.setGroupAppAccess(org.id, user.username, g.id, app.slug, gSel.value);
+              setIamModalBanner('Saved group policy for "' + g.name + '".', 'success');
+              renderIamModalContent(true);
+              renderCatalog();
+            } catch (err) {
+              gSel.value = currentMode;
+              setIamModalBanner(err && err.message ? err.message : String(err), 'error');
+            }
+          });
+          ctrls.appendChild(gSel);
+          row.appendChild(ctrls);
+          groupList.appendChild(row);
+        });
+        iamContentWrap.appendChild(groupList);
+        iamContentWrap.appendChild(el('div', 'mp-iam-section-label', 'Member Overrides'));
+      }
+
       const memberList = el('div', 'mp-iam-member-list');
       const memberKeys = Object.keys(org.members);
       memberKeys.forEach(function (mKey) {
@@ -828,10 +889,13 @@
         const roleSel = document.createElement('select');
         roleSel.className = 'rc-auth-input settings-iam-select';
         roleSel.setAttribute('aria-label', 'Role for ' + m.username);
-        iam.ROLES.forEach(function (r) {
+        const orgRolesList = (typeof iam.listRoles === 'function')
+          ? iam.listRoles(org.id)
+          : iam.ROLES.map(function (r) { return { name: r, label: formatRole(r) }; });
+        orgRolesList.forEach(function (r) {
           const opt = document.createElement('option');
-          opt.value = r;
-          opt.textContent = formatRole(r);
+          opt.value = r.name;
+          opt.textContent = r.label;
           roleSel.appendChild(opt);
         });
         roleSel.value = m.role;
@@ -850,8 +914,11 @@
         const accessSel = document.createElement('select');
         accessSel.className = 'rc-auth-input settings-iam-select';
         accessSel.setAttribute('aria-label', 'App access for ' + m.username);
+        const defaultLabel = access.groupDecision
+          ? ('Default (' + (access.defaultAllowed ? 'Allowed' : 'Denied') + ' — Group)')
+          : ('Default (' + (access.defaultAllowed ? 'Allowed' : 'Denied') + ')');
         [
-          { value: 'default', label: 'Default (' + (access.defaultAllowed ? 'Allowed' : 'Denied') + ')' },
+          { value: 'default', label: defaultLabel },
           { value: 'allow', label: 'Allow' },
           { value: 'deny', label: 'Deny' }
         ].forEach(function (o) {
@@ -898,10 +965,13 @@
           const addRoleSel = document.createElement('select');
           addRoleSel.className = 'rc-auth-input settings-iam-select';
           addRoleSel.setAttribute('aria-label', 'Role for added member');
-          iam.ROLES.forEach(function (r) {
+          const addRolesList = (typeof iam.listRoles === 'function')
+            ? iam.listRoles(org.id)
+            : iam.ROLES.map(function (r) { return { name: r, label: formatRole(r) }; });
+          addRolesList.forEach(function (r) {
             const opt = document.createElement('option');
-            opt.value = r;
-            opt.textContent = formatRole(r);
+            opt.value = r.name;
+            opt.textContent = r.label;
             addRoleSel.appendChild(opt);
           });
           addRoleSel.value = org.defaultRole;

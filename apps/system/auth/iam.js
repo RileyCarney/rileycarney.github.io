@@ -36,6 +36,11 @@
   const USER_ID_RE = /^[0-9a-f]{16}$/i;
   const MIN_ORG_NAME_LEN = 2;
   const MAX_ORG_NAME_LEN = 48;
+  const MIN_GROUP_NAME_LEN = 2;
+  const MAX_GROUP_NAME_LEN = 48;
+  const MIN_ROLE_NAME_LEN = 2;
+  const MAX_ROLE_NAME_LEN = 32;
+  const ADMIN_ROLE_KEY = 'administrator';
   const RESET_CONFIRM_PHRASE = 'RESET CARN.SI';
 
   const ROLES = Object.freeze(['administrator', 'member', 'guest']);
@@ -48,6 +53,14 @@
     'installApps',
     'exportProfiles'
   ]);
+
+  const GROUP_PERMISSION_KEYS = Object.freeze([
+    'manageSettings',
+    'accessProtectedApps',
+    'installApps',
+    'exportProfiles'
+  ]);
+  const GROUP_PERMISSION_SET = new Set(GROUP_PERMISSION_KEYS);
 
   const PERMISSION_LABELS = Object.freeze({
     manageOrg: 'Manage Organization',
@@ -158,6 +171,122 @@
     };
   }
 
+  function defaultOrgRoles() {
+    const roles = Object.create(null);
+    roles.administrator = {
+      name: 'administrator',
+      label: 'Administrator',
+      permissions: clonePerms(ROLE_DEFAULTS.administrator)
+    };
+    roles.member = {
+      name: 'member',
+      label: 'Member',
+      permissions: clonePerms(ROLE_DEFAULTS.member)
+    };
+    roles.guest = {
+      name: 'guest',
+      label: 'Guest',
+      permissions: clonePerms(ROLE_DEFAULTS.guest)
+    };
+    return roles;
+  }
+
+  function normalizeRoleKey(label) {
+    return String(label || '').trim().toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '');
+  }
+
+  function validateRoleName(label) {
+    const trimmed = String(label || '').trim();
+    if (trimmed.length < MIN_ROLE_NAME_LEN || trimmed.length > MAX_ROLE_NAME_LEN) {
+      return {
+        ok: false,
+        error: 'Role name must be ' + MIN_ROLE_NAME_LEN + '-' + MAX_ROLE_NAME_LEN + ' characters.'
+      };
+    }
+    const key = normalizeRoleKey(trimmed);
+    if (key.length < MIN_ROLE_NAME_LEN) {
+      return {
+        ok: false,
+        error: 'Role name must contain at least ' + MIN_ROLE_NAME_LEN + ' letters or numbers.'
+      };
+    }
+    return { ok: true, name: key, label: trimmed };
+  }
+
+  function sanitizeRolesMap(rawRoles) {
+    const hasRaw = rawRoles && typeof rawRoles === 'object' && Object.keys(rawRoles).length > 0;
+    if (!hasRaw) return defaultOrgRoles();
+    const roles = Object.create(null);
+    Object.keys(rawRoles).forEach(function (rawKey) {
+      const entry = rawRoles[rawKey];
+      if (!entry || typeof entry !== 'object') return;
+      const key = normalizeRoleKey(entry.name || rawKey);
+      if (!key || key.length < MIN_ROLE_NAME_LEN) return;
+      const label = (typeof entry.label === 'string' && entry.label.trim())
+        ? entry.label.trim().slice(0, MAX_ROLE_NAME_LEN)
+        : (key.charAt(0).toUpperCase() + key.slice(1));
+      const perms = clonePerms(entry.permissions);
+      if (key === ADMIN_ROLE_KEY) perms.manageOrg = true;
+      roles[key] = { name: key, label: label, permissions: perms };
+    });
+    if (!roles[ADMIN_ROLE_KEY]) {
+      roles[ADMIN_ROLE_KEY] = {
+        name: ADMIN_ROLE_KEY,
+        label: 'Administrator',
+        permissions: clonePerms(ROLE_DEFAULTS.administrator)
+      };
+    } else {
+      roles[ADMIN_ROLE_KEY].permissions.manageOrg = true;
+    }
+    const hasNonAdmin = Object.keys(roles).some(function (k) {
+      return !roles[k].permissions.manageOrg;
+    });
+    if (!hasNonAdmin) {
+      roles.member = {
+        name: 'member',
+        label: 'Member',
+        permissions: clonePerms(ROLE_DEFAULTS.member)
+      };
+    }
+    return roles;
+  }
+
+  function cloneRolesMap(src) {
+    const roles = sanitizeRolesMap(src);
+    const out = {};
+    const keys = Object.keys(roles).sort(function (a, b) {
+      if (a === ADMIN_ROLE_KEY) return -1;
+      if (b === ADMIN_ROLE_KEY) return 1;
+      return a.localeCompare(b);
+    });
+    keys.forEach(function (k) {
+      const r = roles[k];
+      out[k] = { name: r.name, label: r.label, permissions: clonePerms(r.permissions) };
+    });
+    return out;
+  }
+
+  function resolveDefaultRole(roles, preferred) {
+    const map = roles || defaultOrgRoles();
+    const pref = normalizeRoleKey(preferred);
+    if (pref && map[pref] && !map[pref].permissions.manageOrg) return pref;
+    if (map.member && !map.member.permissions.manageOrg) return 'member';
+    const keys = Object.keys(map).sort();
+    for (let i = 0; i < keys.length; i++) {
+      if (!map[keys[i]].permissions.manageOrg) return keys[i];
+    }
+    return 'member';
+  }
+
+  function getRolePermsFromOrg(org, roleKey) {
+    const key = normalizeRoleKey(roleKey);
+    if (org && org.roles && org.roles[key] && org.roles[key].permissions) {
+      return clonePerms(org.roles[key].permissions);
+    }
+    if (ROLE_DEFAULTS[key]) return clonePerms(ROLE_DEFAULTS[key]);
+    return clonePerms(ROLE_DEFAULTS.guest);
+  }
+
   function sanitizeRegistry(raw) {
     if (!raw || typeof raw !== 'object' || hasUnsafeKeys(raw)) return defaultRegistry();
     const reg = defaultRegistry();
@@ -172,15 +301,18 @@
       Object.keys(raw.orgs).forEach(function (id) {
         const o = raw.orgs[id];
         if (!o || typeof o !== 'object' || typeof o.name !== 'string') return;
+        const roles = sanitizeRolesMap(o.roles);
+        const defaultRole = resolveDefaultRole(roles, o.defaultRole);
         const members = Object.create(null);
         if (o.members && typeof o.members === 'object') {
           Object.keys(o.members).forEach(function (uKey) {
             const m = o.members[uKey];
             if (!m || typeof m !== 'object' || typeof m.username !== 'string') return;
-            const role = ROLE_SET.has(m.role) ? m.role : 'guest';
+            const roleKey = normalizeRoleKey(m.role);
+            const role = roles[roleKey] ? roleKey : defaultRole;
             const perms = m.permissions && typeof m.permissions === 'object'
               ? clonePerms(m.permissions)
-              : clonePerms(ROLE_DEFAULTS[role]);
+              : clonePerms(roles[role].permissions);
             members[uKey] = {
               username: m.username,
               username_lc: normUser(m.username_lc || m.username),
@@ -212,15 +344,18 @@
             }
           });
         }
+        const groups = sanitizeGroupsMap(o.groups, members);
         reg.orgs[id] = {
           id: id,
           name: o.name,
           name_lc: String(o.name_lc || o.name).trim().toLowerCase(),
           createdAt: o.createdAt || null,
           createdBy: o.createdBy || null,
-          defaultRole: o.defaultRole === 'guest' ? 'guest' : 'member',
+          defaultRole: defaultRole,
+          roles: roles,
           members: members,
-          appPolicies: appPolicies
+          appPolicies: appPolicies,
+          groups: groups
         };
       });
     }
@@ -297,8 +432,10 @@
         createdAt: o.createdAt,
         createdBy: o.createdBy,
         defaultRole: o.defaultRole,
+        roles: cloneRolesMap(o.roles),
         members: plainMembers,
-        appPolicies: plainAppPolicies
+        appPolicies: plainAppPolicies,
+        groups: cloneGroupsMap(o.groups)
       };
     });
     const plainActive = {};
@@ -345,6 +482,142 @@
     return out;
   }
 
+  function sanitizeGroupsMap(rawGroups, members) {
+    const groups = Object.create(null);
+    if (!rawGroups || typeof rawGroups !== 'object') return groups;
+    Object.keys(rawGroups).forEach(function (gid) {
+      const g = rawGroups[gid];
+      if (!g || typeof g !== 'object' || typeof g.name !== 'string') return;
+      const trimmedName = g.name.trim();
+      if (!trimmedName) return;
+      const memberSet = new Set();
+      if (Array.isArray(g.members)) {
+        g.members.forEach(function (u) {
+          const uk = normUser(u);
+          if (uk && members && members[uk]) memberSet.add(uk);
+        });
+      }
+      const perms = Object.create(null);
+      if (g.permissions && typeof g.permissions === 'object') {
+        GROUP_PERMISSION_KEYS.forEach(function (k) {
+          if (typeof g.permissions[k] === 'boolean') {
+            perms[k] = g.permissions[k];
+          }
+        });
+      }
+      const appPolicies = Object.create(null);
+      if (g.appPolicies && typeof g.appPolicies === 'object') {
+        Object.keys(g.appPolicies).forEach(function (slugKey) {
+          const cleanSlug = String(slugKey || '').trim().toLowerCase();
+          const mode = g.appPolicies[slugKey];
+          if (cleanSlug && (mode === 'allow' || mode === 'deny')) {
+            appPolicies[cleanSlug] = mode;
+          }
+        });
+      }
+      groups[gid] = {
+        id: gid,
+        name: trimmedName,
+        name_lc: String(g.name_lc || trimmedName).trim().toLowerCase(),
+        createdAt: g.createdAt || null,
+        createdBy: g.createdBy || null,
+        members: Array.from(memberSet).sort(),
+        permissions: perms,
+        appPolicies: appPolicies
+      };
+    });
+    return groups;
+  }
+
+  function cloneGroup(g) {
+    if (!g) return null;
+    const perms = {};
+    if (g.permissions && typeof g.permissions === 'object') {
+      GROUP_PERMISSION_KEYS.forEach(function (k) {
+        if (typeof g.permissions[k] === 'boolean') {
+          perms[k] = g.permissions[k];
+        }
+      });
+    }
+    const appPolicies = {};
+    if (g.appPolicies && typeof g.appPolicies === 'object') {
+      Object.keys(g.appPolicies).sort().forEach(function (slugKey) {
+        if (g.appPolicies[slugKey] === 'allow' || g.appPolicies[slugKey] === 'deny') {
+          appPolicies[slugKey] = g.appPolicies[slugKey];
+        }
+      });
+    }
+    return {
+      id: g.id,
+      name: g.name,
+      name_lc: g.name_lc,
+      createdAt: g.createdAt || null,
+      createdBy: g.createdBy || null,
+      members: Array.isArray(g.members) ? g.members.slice().sort() : [],
+      permissions: perms,
+      appPolicies: appPolicies
+    };
+  }
+
+  function cloneGroupsMap(src) {
+    const out = {};
+    if (!src || typeof src !== 'object') return out;
+    Object.keys(src).sort().forEach(function (gid) {
+      const cloned = cloneGroup(src[gid]);
+      if (cloned) out[gid] = cloned;
+    });
+    return out;
+  }
+
+  function getGroupsForMember(org, uKey) {
+    if (!org || !org.groups || !uKey) return [];
+    const out = [];
+    Object.keys(org.groups).forEach(function (gid) {
+      const g = org.groups[gid];
+      if (g && Array.isArray(g.members) && g.members.indexOf(uKey) !== -1) {
+        out.push(g);
+      }
+    });
+    return out.sort(function (a, b) { return a.name_lc.localeCompare(b.name_lc); });
+  }
+
+  function computeEffectivePermissions(org, member) {
+    const out = clonePerms(member && member.permissions);
+    if (!org || !member) return out;
+    const memberGroups = getGroupsForMember(org, member.username_lc);
+    if (memberGroups.length > 0) {
+      GROUP_PERMISSION_KEYS.forEach(function (k) {
+        let sawAllow = false;
+        let sawDeny = false;
+        for (let i = 0; i < memberGroups.length; i++) {
+          const gp = memberGroups[i].permissions;
+          if (!gp) continue;
+          if (gp[k] === false) sawDeny = true;
+          else if (gp[k] === true) sawAllow = true;
+        }
+        if (sawDeny) out[k] = false;
+        else if (sawAllow) out[k] = true;
+      });
+    }
+    out.manageOrg = Boolean(member.permissions && member.permissions.manageOrg);
+    return out;
+  }
+
+  function computeGroupAppDecision(org, uKey, cleanSlug) {
+    const memberGroups = getGroupsForMember(org, uKey);
+    const denyNames = [];
+    const allowNames = [];
+    for (let i = 0; i < memberGroups.length; i++) {
+      const g = memberGroups[i];
+      const mode = g.appPolicies && g.appPolicies[cleanSlug];
+      if (mode === 'deny') denyNames.push(g.name);
+      else if (mode === 'allow') allowNames.push(g.name);
+    }
+    if (denyNames.length > 0) return { decision: 'deny', groupNames: denyNames };
+    if (allowNames.length > 0) return { decision: 'allow', groupNames: allowNames };
+    return { decision: null, groupNames: [] };
+  }
+
   function cloneOrg(o) {
     if (!o) return null;
     const members = {};
@@ -358,8 +631,10 @@
       createdAt: o.createdAt,
       createdBy: o.createdBy,
       defaultRole: o.defaultRole,
+      roles: cloneRolesMap(o.roles),
       members: members,
       appPolicies: cloneAppPolicies(o.appPolicies),
+      groups: cloneGroupsMap(o.groups),
       memberCount: Object.keys(members).length
     };
   }
@@ -459,7 +734,8 @@
           org: cloneOrg(lockedOrg),
           membership: cloneMember(m),
           role: m.role,
-          permissions: clonePerms(m.permissions),
+          permissions: computeEffectivePermissions(lockedOrg, m),
+          groups: getGroupsForMember(lockedOrg, uKey).map(function (g) { return { id: g.id, name: g.name }; }),
           deviceLocked: true,
           allowedOnDevice: true
         };
@@ -469,6 +745,7 @@
         membership: null,
         role: 'guest',
         permissions: clonePerms(ROLE_DEFAULTS.guest),
+        groups: [],
         deviceLocked: true,
         allowedOnDevice: false
       };
@@ -496,7 +773,8 @@
           org: cloneOrg(targetOrg),
           membership: cloneMember(m),
           role: m.role,
-          permissions: clonePerms(m.permissions),
+          permissions: computeEffectivePermissions(targetOrg, m),
+          groups: getGroupsForMember(targetOrg, uKey).map(function (g) { return { id: g.id, name: g.name }; }),
           deviceLocked: false,
           allowedOnDevice: true
         };
@@ -508,6 +786,7 @@
       membership: null,
       role: null,
       permissions: allTruePerms(),
+      groups: [],
       deviceLocked: false,
       allowedOnDevice: true
     };
@@ -550,15 +829,27 @@
     }
     const clean = String(slug || '').trim().toLowerCase();
     const uKey = normUser(username);
-    if (ctx.org && ctx.membership && ctx.org.appPolicies && ctx.org.appPolicies[clean] && uKey) {
-      const override = ctx.org.appPolicies[clean][uKey];
-      if (override === 'deny') {
+    if (ctx.org && ctx.membership && uKey) {
+      if (ctx.org.appPolicies && ctx.org.appPolicies[clean]) {
+        const override = ctx.org.appPolicies[clean][uKey];
+        if (override === 'deny') {
+          return {
+            allowed: false,
+            reason: 'Your organization administrator has restricted access to "' + clean + '".'
+          };
+        }
+        if (override === 'allow') {
+          return { allowed: true, reason: '' };
+        }
+      }
+      const groupInfo = computeGroupAppDecision(ctx.org, uKey, clean);
+      if (groupInfo.decision === 'deny') {
         return {
           allowed: false,
-          reason: 'Your organization administrator has restricted access to "' + clean + '".'
+          reason: 'Access to "' + clean + '" is restricted by group policy (' + groupInfo.groupNames.join(', ') + ').'
         };
       }
-      if (override === 'allow') {
+      if (groupInfo.decision === 'allow') {
         return { allowed: true, reason: '' };
       }
     }
@@ -602,15 +893,233 @@
     if (!member) {
       throw new Error('Member not found in this organization.');
     }
-    const defaultAllowed = computeDefaultAppAccess(member.permissions, cleanSlug);
+    const effectivePerms = computeEffectivePermissions(org, member);
+    const roleDefaultAllowed = computeDefaultAppAccess(effectivePerms, cleanSlug);
+    const groupInfo = computeGroupAppDecision(org, targetKey, cleanSlug);
+    const defaultAllowed = groupInfo.decision === 'allow'
+      ? true
+      : (groupInfo.decision === 'deny' ? false : roleDefaultAllowed);
     const policyMap = (org.appPolicies && org.appPolicies[cleanSlug]) || null;
     const rawOverride = policyMap ? policyMap[targetKey] : null;
     const override = (rawOverride === 'allow' || rawOverride === 'deny') ? rawOverride : null;
     return {
       override: override,
+      groupDecision: groupInfo.decision,
+      groupNames: groupInfo.groupNames,
       defaultAllowed: defaultAllowed,
       effectiveAllowed: override === 'allow' ? true : (override === 'deny' ? false : defaultAllowed)
     };
+  }
+
+  function requireGroup(org, groupId) {
+    if (!org.groups || typeof org.groups !== 'object' || !groupId || !org.groups[groupId]) {
+      throw new Error('Group not found in this organization.');
+    }
+    return org.groups[groupId];
+  }
+
+  function validateGroupName(name) {
+    const trimmed = String(name || '').trim();
+    if (trimmed.length < MIN_GROUP_NAME_LEN || trimmed.length > MAX_GROUP_NAME_LEN) {
+      return {
+        ok: false,
+        error: 'Group name must be ' + MIN_GROUP_NAME_LEN + '-' + MAX_GROUP_NAME_LEN + ' characters.'
+      };
+    }
+    return { ok: true, name: trimmed, name_lc: trimmed.toLowerCase() };
+  }
+
+  function listGroups(orgId, opts) {
+    const reg = readRegistry(opts);
+    const org = reg.orgs[orgId];
+    if (!org || !org.groups) return [];
+    return Object.keys(org.groups)
+      .map(function (gid) { return cloneGroup(org.groups[gid]); })
+      .sort(function (a, b) { return a.name_lc.localeCompare(b.name_lc); });
+  }
+
+  function getUserGroups(orgId, username, opts) {
+    const uKey = normUser(username);
+    if (!uKey) return [];
+    const reg = readRegistry(opts);
+    const org = reg.orgs[orgId];
+    if (!org) return [];
+    return getGroupsForMember(org, uKey).map(cloneGroup);
+  }
+
+  function createGroup(orgId, actorUsername, name, opts) {
+    const v = validateGroupName(name);
+    if (!v.ok) throw new Error(v.error);
+    const reg = readRegistry(opts);
+    const org = requireOrg(reg, orgId);
+    const actor = requireManager(org, actorUsername);
+    if (!org.groups || typeof org.groups !== 'object') {
+      org.groups = Object.create(null);
+    }
+    const existingIds = Object.keys(org.groups);
+    for (let i = 0; i < existingIds.length; i++) {
+      if (org.groups[existingIds[i]].name_lc === v.name_lc) {
+        throw new Error('A group with that name already exists in this organization.');
+      }
+    }
+    const gid = 'grp_' + randomHex(8);
+    org.groups[gid] = {
+      id: gid,
+      name: v.name,
+      name_lc: v.name_lc,
+      createdAt: new Date().toISOString(),
+      createdBy: actor.username,
+      members: [],
+      permissions: Object.create(null),
+      appPolicies: Object.create(null)
+    };
+    writeRegistry(reg, opts, { action: 'create-group', orgId: orgId, groupId: gid });
+    return cloneGroup(org.groups[gid]);
+  }
+
+  function deleteGroup(orgId, actorUsername, groupId, opts) {
+    const reg = readRegistry(opts);
+    const org = requireOrg(reg, orgId);
+    requireManager(org, actorUsername);
+    requireGroup(org, groupId);
+    delete org.groups[groupId];
+    writeRegistry(reg, opts, { action: 'delete-group', orgId: orgId, groupId: groupId });
+    return { deleted: true };
+  }
+
+  function setGroupMembers(orgId, actorUsername, groupId, usernames, opts) {
+    const reg = readRegistry(opts);
+    const org = requireOrg(reg, orgId);
+    requireManager(org, actorUsername);
+    const group = requireGroup(org, groupId);
+    const list = Array.isArray(usernames) ? usernames : [];
+    const seen = new Set();
+    list.forEach(function (name) {
+      const uKey = normUser(name);
+      if (!uKey) return;
+      if (!org.members[uKey]) {
+        throw new Error('User "' + name + '" is not a member of this organization.');
+      }
+      seen.add(uKey);
+    });
+    group.members = Array.from(seen).sort();
+    writeRegistry(reg, opts, { action: 'group-members', orgId: orgId, groupId: groupId });
+    return cloneGroup(group);
+  }
+
+  function addGroupMember(orgId, actorUsername, groupId, targetUsername, opts) {
+    const targetKey = normUser(targetUsername);
+    const reg = readRegistry(opts);
+    const org = requireOrg(reg, orgId);
+    requireManager(org, actorUsername);
+    const group = requireGroup(org, groupId);
+    if (!targetKey || !org.members[targetKey]) {
+      throw new Error('Member not found in this organization.');
+    }
+    if (group.members.indexOf(targetKey) === -1) {
+      group.members.push(targetKey);
+      group.members.sort();
+      writeRegistry(reg, opts, { action: 'group-add-member', orgId: orgId, groupId: groupId, username: targetUsername });
+    }
+    return cloneGroup(group);
+  }
+
+  function removeGroupMember(orgId, actorUsername, groupId, targetUsername, opts) {
+    const targetKey = normUser(targetUsername);
+    const reg = readRegistry(opts);
+    const org = requireOrg(reg, orgId);
+    requireManager(org, actorUsername);
+    const group = requireGroup(org, groupId);
+    const idx = group.members.indexOf(targetKey);
+    if (idx !== -1) {
+      group.members.splice(idx, 1);
+      writeRegistry(reg, opts, { action: 'group-remove-member', orgId: orgId, groupId: groupId, username: targetUsername });
+    }
+    return cloneGroup(group);
+  }
+
+  function updateGroupPermissions(orgId, actorUsername, groupId, partialPerms, opts) {
+    const reg = readRegistry(opts);
+    const org = requireOrg(reg, orgId);
+    requireManager(org, actorUsername);
+    const group = requireGroup(org, groupId);
+    if (!group.permissions || typeof group.permissions !== 'object') {
+      group.permissions = Object.create(null);
+    }
+    if (partialPerms && typeof partialPerms === 'object') {
+      Object.keys(partialPerms).forEach(function (k) {
+        if (!GROUP_PERMISSION_SET.has(k)) return;
+        const val = partialPerms[k];
+        if (val === true || val === false) {
+          group.permissions[k] = val;
+        } else if (val === null || val === undefined || val === 'inherit' || val === 'default' || val === '') {
+          delete group.permissions[k];
+        } else {
+          throw new Error('Invalid group permission value for ' + k + '.');
+        }
+      });
+    }
+    writeRegistry(reg, opts, { action: 'group-perms', orgId: orgId, groupId: groupId });
+    return cloneGroup(group);
+  }
+
+  function setGroupAppAccess(orgId, actorUsername, groupId, slug, mode, opts) {
+    const cleanSlug = String(slug || '').trim().toLowerCase();
+    if (!cleanSlug) throw new Error('App slug is required.');
+    let normalizedMode = null;
+    if (mode === null || mode === undefined || mode === '' || mode === 'default' || mode === 'inherit') {
+      normalizedMode = null;
+    } else if (mode === 'allow' || mode === 'deny') {
+      normalizedMode = mode;
+    } else {
+      throw new Error('Invalid access mode: ' + mode);
+    }
+    const reg = readRegistry(opts);
+    const org = requireOrg(reg, orgId);
+    requireManager(org, actorUsername);
+    const group = requireGroup(org, groupId);
+    if (!group.appPolicies || typeof group.appPolicies !== 'object') {
+      group.appPolicies = Object.create(null);
+    }
+    if (normalizedMode === null) {
+      delete group.appPolicies[cleanSlug];
+    } else {
+      group.appPolicies[cleanSlug] = normalizedMode;
+    }
+    writeRegistry(reg, opts, { action: 'group-app-policy', orgId: orgId, groupId: groupId, slug: cleanSlug, mode: normalizedMode });
+    return { groupId: groupId, slug: cleanSlug, mode: normalizedMode };
+  }
+
+  function getGroupAppPolicy(orgId, slug, opts) {
+    const cleanSlug = String(slug || '').trim().toLowerCase();
+    if (!cleanSlug) return {};
+    const reg = readRegistry(opts);
+    const org = reg.orgs[orgId];
+    if (!org || !org.groups) return {};
+    const out = {};
+    Object.keys(org.groups).sort().forEach(function (gid) {
+      const g = org.groups[gid];
+      const mode = g && g.appPolicies && g.appPolicies[cleanSlug];
+      if (mode === 'allow' || mode === 'deny') {
+        out[gid] = mode;
+      }
+    });
+    return out;
+  }
+
+  function deleteUserFromOrgGroups(org, uKey) {
+    if (!org || !org.groups || typeof org.groups !== 'object') return false;
+    let changed = false;
+    Object.keys(org.groups).forEach(function (gid) {
+      const g = org.groups[gid];
+      if (!g || !Array.isArray(g.members)) return;
+      const idx = g.members.indexOf(uKey);
+      if (idx !== -1) {
+        g.members.splice(idx, 1);
+        changed = true;
+      }
+    });
+    return changed;
   }
 
   function setMemberAppAccess(orgId, actorUsername, targetUsername, slug, mode, opts) {
@@ -699,13 +1208,14 @@
 
     const now = new Date().toISOString();
     const orgId = 'org_' + randomHex(8);
-    const defaultRole = options.defaultRole === 'guest' ? 'guest' : 'member';
+    const roles = defaultOrgRoles();
+    const defaultRole = resolveDefaultRole(roles, options.defaultRole);
     const members = Object.create(null);
     members[creatorKey] = {
       username: creator,
       username_lc: creatorKey,
-      role: 'administrator',
-      permissions: clonePerms(ROLE_DEFAULTS.administrator),
+      role: ADMIN_ROLE_KEY,
+      permissions: getRolePermsFromOrg({ roles: roles }, ADMIN_ROLE_KEY),
       updatedAt: now,
       updatedBy: creator
     };
@@ -716,8 +1226,10 @@
       createdAt: now,
       createdBy: creator,
       defaultRole: defaultRole,
+      roles: roles,
       members: members,
-      appPolicies: Object.create(null)
+      appPolicies: Object.create(null),
+      groups: Object.create(null)
     };
     reg.activeOrgByUser[creatorKey] = orgId;
     if (options.lockDevice === true) {
@@ -729,6 +1241,95 @@
     }
     writeRegistry(reg, options, { action: 'create-org', orgId: orgId });
     return cloneOrg(reg.orgs[orgId]);
+  }
+
+  function listRoles(orgId, opts) {
+    const reg = readRegistry(opts);
+    const org = reg.orgs[orgId];
+    if (!org) return [];
+    const roles = cloneRolesMap(org.roles);
+    return Object.keys(roles).map(function (k) { return roles[k]; });
+  }
+
+  function getOrgRolePermissions(orgId, roleName, opts) {
+    const reg = readRegistry(opts);
+    const org = reg.orgs[orgId];
+    return getRolePermsFromOrg(org, roleName);
+  }
+
+  function createRole(orgId, actorUsername, label, permissions, opts) {
+    const v = validateRoleName(label);
+    if (!v.ok) throw new Error(v.error);
+    const reg = readRegistry(opts);
+    const org = requireOrg(reg, orgId);
+    requireManager(org, actorUsername);
+    if (!org.roles || typeof org.roles !== 'object') {
+      org.roles = defaultOrgRoles();
+    }
+    if (org.roles[v.name]) {
+      throw new Error('A role with that name already exists in this organization.');
+    }
+    org.roles[v.name] = {
+      name: v.name,
+      label: v.label,
+      permissions: clonePerms(permissions)
+    };
+    writeRegistry(reg, opts, { action: 'create-role', orgId: orgId, role: v.name });
+    return { name: v.name, label: v.label, permissions: clonePerms(org.roles[v.name].permissions) };
+  }
+
+  function updateRolePermissions(orgId, actorUsername, roleName, partialPerms, opts) {
+    const key = normalizeRoleKey(roleName);
+    const reg = readRegistry(opts);
+    const org = requireOrg(reg, orgId);
+    requireManager(org, actorUsername);
+    if (!org.roles || !org.roles[key]) {
+      throw new Error('Role not found in this organization.');
+    }
+    const nextPerms = clonePerms(org.roles[key].permissions);
+    if (partialPerms && typeof partialPerms === 'object') {
+      PERMISSION_KEYS.forEach(function (k) {
+        if (Object.prototype.hasOwnProperty.call(partialPerms, k)) {
+          nextPerms[k] = Boolean(partialPerms[k]);
+        }
+      });
+    }
+    if (key === ADMIN_ROLE_KEY && !nextPerms.manageOrg) {
+      throw new Error('Cannot remove Manage Organization from the Administrator role.');
+    }
+    org.roles[key].permissions = nextPerms;
+    writeRegistry(reg, opts, { action: 'update-role-perms', orgId: orgId, role: key });
+    return { name: key, label: org.roles[key].label, permissions: clonePerms(nextPerms) };
+  }
+
+  function deleteRole(orgId, actorUsername, roleName, opts) {
+    const key = normalizeRoleKey(roleName);
+    const reg = readRegistry(opts);
+    const org = requireOrg(reg, orgId);
+    requireManager(org, actorUsername);
+    if (!org.roles || !org.roles[key]) {
+      throw new Error('Role not found in this organization.');
+    }
+    if (key === ADMIN_ROLE_KEY) {
+      throw new Error('Cannot delete the Administrator role.');
+    }
+    const remainingNonAdmin = Object.keys(org.roles).filter(function (k) {
+      return k !== key && !org.roles[k].permissions.manageOrg;
+    });
+    if (remainingNonAdmin.length === 0) {
+      throw new Error('Cannot delete the last non-administrator role in this organization.');
+    }
+    delete org.roles[key];
+    if (org.defaultRole === key) {
+      org.defaultRole = resolveDefaultRole(org.roles, null);
+    }
+    Object.keys(org.members).forEach(function (uKey) {
+      if (org.members[uKey].role === key) {
+        org.members[uKey].role = org.defaultRole;
+      }
+    });
+    writeRegistry(reg, opts, { action: 'delete-role', orgId: orgId, role: key });
+    return { deleted: true, defaultRole: org.defaultRole };
   }
 
   function joinOrg(orgId, username, opts) {
@@ -744,14 +1345,26 @@
     if (org.members[uKey]) {
       return cloneMember(org.members[uKey]);
     }
-    // Never allow self-promoting to administrator when joining an org.
-    const role = (options.requestedRole === 'guest' || org.defaultRole === 'guest') ? 'guest' : 'member';
+    // Never allow self-promoting above the org's defaultRole permissions when joining.
+    const defaultRoleKey = resolveDefaultRole(org.roles, org.defaultRole);
+    const defaultPerms = getRolePermsFromOrg(org, defaultRoleKey);
+    const reqKey = normalizeRoleKey(options.requestedRole);
+    let role = defaultRoleKey;
+    if (reqKey && org.roles[reqKey] && reqKey !== defaultRoleKey && !org.roles[reqKey].permissions.manageOrg) {
+      const reqPerms = org.roles[reqKey].permissions;
+      const isSubsetOrEqual = PERMISSION_KEYS.every(function (k) {
+        return !reqPerms[k] || Boolean(defaultPerms[k]);
+      });
+      if (isSubsetOrEqual) {
+        role = reqKey;
+      }
+    }
     const now = new Date().toISOString();
     org.members[uKey] = {
       username: uname,
       username_lc: uKey,
       role: role,
-      permissions: clonePerms(ROLE_DEFAULTS[role]),
+      permissions: getRolePermsFromOrg(org, role),
       updatedAt: now,
       updatedBy: uname
     };
@@ -764,16 +1377,17 @@
     const target = String(targetUsername || '').trim();
     const targetKey = normUser(target);
     if (!targetKey) throw new Error('Target username is required.');
-    const assignedRole = ROLE_SET.has(role) ? role : 'member';
     const reg = readRegistry(opts);
     const org = requireOrg(reg, orgId);
     const actor = requireManager(org, actorUsername);
+    const reqKey = normalizeRoleKey(role);
+    const assignedRole = (reqKey && org.roles[reqKey]) ? reqKey : resolveDefaultRole(org.roles, org.defaultRole);
     const now = new Date().toISOString();
     org.members[targetKey] = {
       username: target,
       username_lc: targetKey,
       role: assignedRole,
-      permissions: clonePerms(ROLE_DEFAULTS[assignedRole]),
+      permissions: getRolePermsFromOrg(org, assignedRole),
       updatedAt: now,
       updatedBy: actor.username
     };
@@ -785,18 +1399,19 @@
   }
 
   function updateMemberRole(orgId, actorUsername, targetUsername, newRole, opts) {
-    if (!ROLE_SET.has(newRole)) throw new Error('Invalid role: ' + newRole);
+    const roleKey = normalizeRoleKey(newRole);
     const targetKey = normUser(targetUsername);
     const reg = readRegistry(opts);
     const org = requireOrg(reg, orgId);
     const actor = requireManager(org, actorUsername);
+    if (!org.roles || !org.roles[roleKey]) throw new Error('Invalid role: ' + newRole);
     const target = org.members[targetKey];
     if (!target) throw new Error('Member not found in this organization.');
-    const nextPerms = clonePerms(ROLE_DEFAULTS[newRole]);
+    const nextPerms = getRolePermsFromOrg(org, roleKey);
     if (target.permissions.manageOrg && !nextPerms.manageOrg && countManagers(org) <= 1) {
       throw new Error('Cannot demote the last administrator of an organization.');
     }
-    target.role = newRole;
+    target.role = roleKey;
     target.permissions = nextPerms;
     target.updatedAt = new Date().toISOString();
     target.updatedBy = actor.username;
@@ -851,6 +1466,7 @@
     }
     delete org.members[targetKey];
     deleteUserFromOrgAppPolicies(org, targetKey);
+    deleteUserFromOrgGroups(org, targetKey);
     if (reg.activeOrgByUser[targetKey] === orgId) {
       delete reg.activeOrgByUser[targetKey];
     }
@@ -863,10 +1479,11 @@
     const org = requireOrg(reg, orgId);
     requireManager(org, actorUsername);
     if (patch && typeof patch === 'object' && patch.defaultRole !== undefined) {
-      if (patch.defaultRole !== 'member' && patch.defaultRole !== 'guest') {
-        throw new Error('Default role must be member or guest.');
+      const defKey = normalizeRoleKey(patch.defaultRole);
+      if (!org.roles || !org.roles[defKey] || org.roles[defKey].permissions.manageOrg) {
+        throw new Error('Default role must be an existing non-administrator role.');
       }
-      org.defaultRole = patch.defaultRole;
+      org.defaultRole = defKey;
     }
     writeRegistry(reg, opts, { action: 'update-org', orgId: orgId });
     return cloneOrg(org);
@@ -941,6 +1558,9 @@
       if (deleteUserFromOrgAppPolicies(o, uKey)) {
         changed = true;
       }
+      if (deleteUserFromOrgGroups(o, uKey)) {
+        changed = true;
+      }
     });
     if (changed) {
       writeRegistry(reg, opts, { action: 'prune-user', username: username });
@@ -994,6 +1614,8 @@
   }
 
   function sanitizeOrgBundleMembersAndPolicies(rawOrg) {
+    const roles = sanitizeRolesMap(rawOrg.roles);
+    const defaultRole = resolveDefaultRole(roles, rawOrg.defaultRole);
     const members = Object.create(null);
     if (rawOrg.members && typeof rawOrg.members === 'object') {
       Object.keys(rawOrg.members).forEach(function (uKey) {
@@ -1001,10 +1623,11 @@
         if (!m || typeof m !== 'object' || typeof m.username !== 'string') return;
         const cleanKey = normUser(m.username_lc || m.username);
         if (!cleanKey || !USERNAME_RE.test(m.username.trim())) return;
-        const role = ROLE_SET.has(m.role) ? m.role : 'guest';
+        const roleKey = normalizeRoleKey(m.role);
+        const role = roles[roleKey] ? roleKey : defaultRole;
         const perms = m.permissions && typeof m.permissions === 'object'
           ? clonePerms(m.permissions)
-          : clonePerms(ROLE_DEFAULTS[role]);
+          : clonePerms(roles[role].permissions);
         members[cleanKey] = {
           username: m.username.trim(),
           username_lc: cleanKey,
@@ -1034,12 +1657,14 @@
         if (hasEntry) appPolicies[cleanSlug] = cleanMap;
       });
     }
-    return { members: members, appPolicies: appPolicies };
+    const groups = sanitizeGroupsMap(rawOrg.groups, members);
+    return { roles: roles, defaultRole: defaultRole, members: members, appPolicies: appPolicies, groups: groups };
   }
 
   async function exportOrgBundle(params) {
     const p = params || {};
     const options = p.opts || {};
+    const withoutAdmin = Boolean(p.withoutAdmin);
     if (!RCCrypto || typeof RCCrypto.canonicalJsonHash !== 'function') {
       throw new Error('RCCrypto is required to export an organization bundle.');
     }
@@ -1053,11 +1678,15 @@
     rawList.forEach(function (name) {
       const k = normUser(name);
       if (k && !seen.has(k)) {
+        const m = org.members[k];
+        if (withoutAdmin && m && m.permissions && m.permissions.manageOrg) {
+          return;
+        }
         seen.add(k);
         selectedKeys.push(k);
       }
     });
-    if (selectedKeys.length === 0) {
+    if (!withoutAdmin && selectedKeys.length === 0) {
       throw new Error('Select at least one user account to include in the organization export.');
     }
 
@@ -1100,7 +1729,7 @@
       });
     }
 
-    if (!hasAdmin) {
+    if (!withoutAdmin && !hasAdmin) {
       throw new Error('Include at least one administrator account so the locked computer can be managed.');
     }
 
@@ -1121,6 +1750,18 @@
       });
     }
 
+    const filteredGroups = {};
+    if (org.groups && typeof org.groups === 'object') {
+      const selectedGroupSet = Array.isArray(p.groupIds) ? new Set(p.groupIds) : null;
+      Object.keys(org.groups).sort().forEach(function (gid) {
+        if (selectedGroupSet && !selectedGroupSet.has(gid)) return;
+        const g = cloneGroup(org.groups[gid]);
+        if (!g) return;
+        g.members = g.members.filter(function (uKey) { return seen.has(uKey); });
+        filteredGroups[gid] = g;
+      });
+    }
+
     const exportedAt = new Date().toISOString();
     const payload = {
       format: ORG_BUNDLE_FORMAT,
@@ -1128,15 +1769,18 @@
       exportedAt: exportedAt,
       exportedBy: actor.username,
       lockDevice: true,
+      withoutAdmin: withoutAdmin,
       org: {
         id: org.id,
         name: org.name,
         name_lc: org.name_lc,
         createdAt: org.createdAt || exportedAt,
         createdBy: org.createdBy || actor.username,
-        defaultRole: org.defaultRole === 'guest' ? 'guest' : 'member',
+        defaultRole: resolveDefaultRole(org.roles, org.defaultRole),
+        roles: cloneRolesMap(org.roles),
         members: filteredMembers,
-        appPolicies: filteredPolicies
+        appPolicies: filteredPolicies,
+        groups: filteredGroups
       },
       accounts: accounts
     };
@@ -1148,21 +1792,209 @@
       integrity: integrity,
       payload: payload
     };
-    const text = JSON.stringify(bundle);
-    if (text.length > MAX_ORG_BUNDLE_BYTES) {
+    const orgText = formatOrgModeDocument(bundle);
+    if (orgText.length > MAX_ORG_BUNDLE_BYTES) {
       throw new Error('Organization export exceeds the 50 MB limit.');
     }
 
     const dateStamp = exportedAt.slice(0, 10);
+    const suffix = withoutAdmin ? '-locked-no-admin-' : '-';
     return {
-      filename: safeOrgSlugForFilename(org.name) + '-locked-org-' + dateStamp + '.carnsi-org',
-      text: text,
+      filename: safeOrgSlugForFilename(org.name) + suffix + dateStamp + '.org',
+      text: orgText,
       bundle: bundle,
       exportedAt: exportedAt,
       accountCount: accounts.length,
       policyCount: countPolicyEntries(filteredPolicies),
+      groupCount: Object.keys(filteredGroups).length,
+      withoutAdmin: withoutAdmin,
       includesData: p.includeData === true
     };
+  }
+
+  function formatOrgTimestamp(isoString) {
+    const d = isoString ? new Date(isoString) : new Date();
+    if (Number.isNaN(d.getTime())) return '[1970-01-01 Thu 00:00]';
+    const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const pad = function (n) { return String(n).padStart(2, '0'); };
+    return '[' + d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()) +
+      ' ' + days[d.getUTCDay()] + ' ' + pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes()) + ']';
+  }
+
+  function escapeOrgCell(val) {
+    return String(val == null ? '' : val)
+      .replace(/[\r\n\t]+/g, ' ')
+      .replace(/\|/g, '\\|')
+      .trim();
+  }
+
+  function formatOrgTable(headers, rows) {
+    const lines = [];
+    const widths = headers.map(function (h) { return escapeOrgCell(h).length; });
+    const cleanRows = rows.map(function (r) {
+      return r.map(function (cell, idx) {
+        const s = escapeOrgCell(cell);
+        if (s.length > widths[idx]) widths[idx] = s.length;
+        return s;
+      });
+    });
+    const padCell = function (s, w) { return s + ' '.repeat(Math.max(0, w - s.length)); };
+    lines.push('| ' + headers.map(function (h, i) { return padCell(escapeOrgCell(h), widths[i]); }).join(' | ') + ' |');
+    lines.push('|-' + widths.map(function (w) { return '-'.repeat(w); }).join('-+-') + '-|');
+    cleanRows.forEach(function (r) {
+      lines.push('| ' + r.map(function (s, i) { return padCell(s, widths[i]); }).join(' | ') + ' |');
+    });
+    return lines.join('\n');
+  }
+
+  function formatOrgModeDocument(bundle) {
+    const payload = bundle.payload;
+    const org = payload.org;
+    const accounts = Array.isArray(payload.accounts) ? payload.accounts : [];
+    const groupsObj = org.groups && typeof org.groups === 'object' ? org.groups : {};
+    const groupKeys = Object.keys(groupsObj).sort();
+    const policiesObj = org.appPolicies && typeof org.appPolicies === 'object' ? org.appPolicies : {};
+    const policySlugs = Object.keys(policiesObj).sort();
+    const policyCount = countPolicyEntries(policiesObj);
+    const ts = formatOrgTimestamp(payload.exportedAt);
+
+    const lines = [];
+    lines.push('#+TITLE: ' + escapeOrgCell(org.name) + ' — carn.si Organization');
+    lines.push('#+AUTHOR: ' + escapeOrgCell(payload.exportedBy || org.createdBy || 'administrator'));
+    lines.push('#+DATE: ' + ts);
+    lines.push('#+STARTUP: overview');
+    lines.push('#+PROPERTY: header-args :eval never');
+    lines.push('');
+
+    lines.push('* DONE Organization Export ' + ts);
+    lines.push('  CLOSED: ' + ts);
+    lines.push('');
+    lines.push('Exported from carn.si IAM as a locked device organization instance.');
+    lines.push('');
+    const metaRows = [
+      ['Organization', org.name],
+      ['Org ID', org.id],
+      ['Default Role', org.defaultRole],
+      ['Device Lock', payload.lockDevice ? 'Enabled (on import)' : 'Disabled'],
+      ['Admin Accounts', payload.withoutAdmin ? 'Excluded (Self-signup locked instance)' : 'Included'],
+      ['Exported By', payload.exportedBy || 'unknown'],
+      ['Exported At', payload.exportedAt || ''],
+      ['Accounts', String(accounts.length)],
+      ['Groups', String(groupKeys.length)],
+      ['App Overrides', String(policyCount)]
+    ];
+    lines.push(formatOrgTable(['Field', 'Value'], metaRows));
+    lines.push('');
+
+    const rolesObj = org.roles && typeof org.roles === 'object' ? org.roles : cloneRolesMap(null);
+    lines.push('** DONE Organization Roles');
+    lines.push(formatOrgTable(
+      ['Role', 'Default', 'Permissions'],
+      Object.keys(rolesObj).sort().map(function (rk) {
+        const r = rolesObj[rk];
+        const permList = PERMISSION_KEYS.filter(function (pk) { return r.permissions && r.permissions[pk]; }).join(', ') || '(none)';
+        return [r.label || rk, rk === org.defaultRole ? 'Yes' : 'No', permList];
+      })
+    ));
+    lines.push('');
+
+    lines.push('** DONE Selected User Accounts');
+    if (accounts.length === 0) {
+      lines.push('No pre-created accounts included. Users can create accounts on the locked computer with the default role (' + org.defaultRole + ').');
+    } else {
+      lines.push(formatOrgTable(
+        ['Username', 'Role', 'Admin', 'Encrypted App Data'],
+        accounts.map(function (a) {
+          const m = org.members && org.members[a.username_lc];
+          const role = m ? m.role : org.defaultRole;
+          const isAdmin = Boolean(m && m.permissions && m.permissions.manageOrg);
+          const hasData = Boolean(
+            a.data &&
+            typeof a.data === 'object' &&
+            (
+              (a.data.localStorage && Object.keys(a.data.localStorage).length > 0) ||
+              (a.data.indexedDB && Object.keys(a.data.indexedDB).length > 0)
+            )
+          );
+          return [a.username, role, isAdmin ? 'Yes' : 'No', hasData ? 'Included' : 'Excluded'];
+        })
+      ));
+    }
+    lines.push('');
+
+    lines.push('** DONE Group Policies');
+    if (groupKeys.length === 0) {
+      lines.push('No group policies included in this export.');
+    } else {
+      lines.push(formatOrgTable(
+        ['Group', 'Members', 'Permission Overrides', 'App Rules'],
+        groupKeys.map(function (gid) {
+          const g = groupsObj[gid];
+          const membersList = Array.isArray(g.members) && g.members.length > 0 ? g.members.join(', ') : '(none)';
+          const perms = g.permissions && typeof g.permissions === 'object'
+            ? Object.keys(g.permissions).sort().map(function (k) {
+              return k + '=' + (g.permissions[k] ? 'allow' : 'deny');
+            }).join(', ') || '(inherit)'
+            : '(inherit)';
+          const appRules = g.appPolicies && typeof g.appPolicies === 'object'
+            ? Object.keys(g.appPolicies).sort().map(function (slug) {
+              return slug + ':' + g.appPolicies[slug];
+            }).join(', ') || '(none)'
+            : '(none)';
+          return [g.name, membersList, perms, appRules];
+        })
+      ));
+    }
+    lines.push('');
+
+    lines.push('** DONE Per-App User Overrides');
+    const overrideRows = [];
+    policySlugs.forEach(function (slug) {
+      const map = policiesObj[slug];
+      if (!map || typeof map !== 'object') return;
+      Object.keys(map).sort().forEach(function (uKey) {
+        overrideRows.push([slug, uKey, map[uKey]]);
+      });
+    });
+    if (overrideRows.length === 0) {
+      lines.push('No individual per-app user overrides included in this export.');
+    } else {
+      lines.push(formatOrgTable(['App Slug', 'Member', 'Policy'], overrideRows));
+    }
+    lines.push('');
+
+    lines.push('* TODO Import on Target Computer');
+    lines.push('** TODO Open Settings → Org on an unlinked computer and import this .org file');
+    lines.push('Importing this document installs the organization, groups, policies, and selected accounts, and locks the target computer to this organization.');
+    lines.push('');
+
+    lines.push('* Organization Bundle Data');
+    lines.push('#+NAME: carnsi-org-bundle');
+    lines.push('#+BEGIN_SRC json :tangle carnsi-org.json');
+    lines.push(JSON.stringify(bundle, null, 2));
+    lines.push('#+END_SRC');
+    lines.push('');
+
+    return lines.join('\n');
+  }
+
+  function extractOrgBundleJson(rawText) {
+    const trimmed = String(rawText || '').trim();
+    if (!trimmed) throw new Error('Organization file is empty.');
+    if (trimmed.charAt(0) === '{') {
+      return trimmed;
+    }
+    const namedRe = /#\+NAME:\s*carnsi-org-bundle\s*\r?\n#\+BEGIN_SRC\s+json[^\r\n]*\r?\n([\s\S]*?)\r?\n#\+END_SRC/i;
+    const namedMatch = trimmed.match(namedRe);
+    if (namedMatch && namedMatch[1]) {
+      return namedMatch[1].trim();
+    }
+    const genericRe = /#\+BEGIN_SRC\s+json[^\r\n]*\r?\n([\s\S]*?)\r?\n#\+END_SRC/i;
+    const genericMatch = trimmed.match(genericRe);
+    if (genericMatch && genericMatch[1]) {
+      return genericMatch[1].trim();
+    }
+    throw new Error('Organization .org file is missing the carnsi-org-bundle JSON code block.');
   }
 
   function parseAndValidateOrgBundle(bundleText) {
@@ -1171,9 +2003,10 @@
     if (rawText.length > MAX_ORG_BUNDLE_BYTES) {
       throw new Error('Organization file exceeds the 50 MB limit.');
     }
+    const jsonText = extractOrgBundleJson(rawText);
     let parsed;
     try {
-      parsed = JSON.parse(rawText);
+      parsed = JSON.parse(jsonText);
     } catch (_e) {
       throw new Error('Organization file is not valid JSON.');
     }
@@ -1205,8 +2038,9 @@
     }
 
     const cleanOrgData = sanitizeOrgBundleMembersAndPolicies(rawOrg);
-    const rawAccounts = Array.isArray(payload.accounts) ? payload.accounts : null;
-    if (!rawAccounts || rawAccounts.length === 0) {
+    const withoutAdmin = Boolean(payload.withoutAdmin);
+    const rawAccounts = Array.isArray(payload.accounts) ? payload.accounts : (withoutAdmin ? [] : null);
+    if (!rawAccounts || (!withoutAdmin && rawAccounts.length === 0)) {
       throw new Error('Organization file must include at least one user account.');
     }
 
@@ -1243,6 +2077,9 @@
         throw new Error('Account "' + trimmedName + '" is missing from organization membership.');
       }
       if (member.permissions && member.permissions.manageOrg) {
+        if (withoutAdmin) {
+          throw new Error('Locked no-admin organization file must not include administrator account "' + trimmedName + '".');
+        }
         hasAdmin = true;
       }
       seenUsers.add(uKey);
@@ -1271,7 +2108,7 @@
       });
     }
 
-    if (!hasAdmin) {
+    if (!withoutAdmin && !hasAdmin) {
       throw new Error('Organization file must include at least one administrator account.');
     }
 
@@ -1281,28 +2118,47 @@
       name_lc: validName.name_lc,
       createdAt: rawOrg.createdAt || null,
       createdBy: rawOrg.createdBy || null,
-      defaultRole: rawOrg.defaultRole === 'guest' ? 'guest' : 'member',
+      defaultRole: cleanOrgData.defaultRole,
+      roles: cleanOrgData.roles,
       members: cleanOrgData.members,
-      appPolicies: cleanOrgData.appPolicies
+      appPolicies: cleanOrgData.appPolicies,
+      groups: cleanOrgData.groups
     };
 
     return {
       payload: payload,
       org: sanitizedOrg,
       accounts: sanitizedAccounts,
-      policyCount: countPolicyEntries(sanitizedOrg.appPolicies)
+      withoutAdmin: withoutAdmin,
+      policyCount: countPolicyEntries(sanitizedOrg.appPolicies),
+      groupCount: Object.keys(sanitizedOrg.groups).length
     };
   }
 
   function inspectOrgBundle(bundleText) {
     const parsed = parseAndValidateOrgBundle(bundleText);
+    const groupsSummary = Object.keys(parsed.org.groups).sort().map(function (gid) {
+      const g = parsed.org.groups[gid];
+      return {
+        id: g.id,
+        name: g.name,
+        memberCount: g.members.length,
+        appPolicyCount: Object.keys(g.appPolicies || {}).length
+      };
+    });
+    const rolesMap = cloneRolesMap(parsed.org.roles);
+    const defRoleObj = rolesMap[parsed.org.defaultRole] || null;
     return {
       orgId: parsed.org.id,
       orgName: parsed.org.name,
       defaultRole: parsed.org.defaultRole,
+      defaultRoleLabel: defRoleObj ? defRoleObj.label : parsed.org.defaultRole,
+      defaultRolePermissions: defRoleObj ? clonePerms(defRoleObj.permissions) : clonePerms(ROLE_DEFAULTS.guest),
+      roles: Object.keys(rolesMap).map(function (k) { return rolesMap[k]; }),
       exportedAt: parsed.payload.exportedAt || null,
       exportedBy: parsed.payload.exportedBy || null,
       lockDevice: true,
+      withoutAdmin: parsed.withoutAdmin,
       accounts: parsed.accounts.map(function (a) {
         return {
           username: a.username,
@@ -1311,6 +2167,8 @@
           hasData: a.hasData
         };
       }),
+      groups: groupsSummary,
+      groupCount: groupsSummary.length,
       policyCount: parsed.policyCount
     };
   }
@@ -1408,6 +2266,7 @@
       org: cloneOrg(parsed.org),
       deviceLock: getDeviceLock(options),
       importedAccounts: parsed.accounts.length,
+      importedGroups: Object.keys(parsed.org.groups || {}).length,
       importedKeys: importedKeys,
       importedDbs: importedDbs
     };
@@ -1487,6 +2346,7 @@
     MAX_ORG_BUNDLE_BYTES,
     ROLES,
     PERMISSION_KEYS,
+    GROUP_PERMISSION_KEYS,
     PERMISSION_LABELS,
     ROLE_DEFAULTS,
     RESET_CONFIRM_PHRASE,
@@ -1500,8 +2360,25 @@
     setActiveOrgForUser,
     canUserAccessApp,
     getAppPolicy,
+    getGroupAppPolicy,
     getMemberAppAccess,
     setMemberAppAccess,
+    validateGroupName,
+    listGroups,
+    getUserGroups,
+    createGroup,
+    deleteGroup,
+    setGroupMembers,
+    addGroupMember,
+    removeGroupMember,
+    updateGroupPermissions,
+    setGroupAppAccess,
+    validateRoleName,
+    listRoles,
+    getOrgRolePermissions,
+    createRole,
+    updateRolePermissions,
+    deleteRole,
     createOrg,
     joinOrg,
     addMember,
@@ -1514,6 +2391,14 @@
     canRemoveProfile,
     pruneRemovedUser,
     exportOrgBundle,
+    exportOrg: function (params) {
+      const p = params && typeof params === 'object' ? params : {};
+      return exportOrgBundle(Object.assign({}, p, { withoutAdmin: Boolean(p.withoutAdmin) }));
+    },
+    exportLockedOrg: function (params) {
+      const p = params && typeof params === 'object' ? params : {};
+      return exportOrgBundle(Object.assign({}, p, { withoutAdmin: p.withoutAdmin === false ? false : true }));
+    },
     inspectOrgBundle,
     importOrgBundle,
     resetInstance

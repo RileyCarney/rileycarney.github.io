@@ -671,3 +671,41 @@ test('Ri dogs: golden doodle jump-catches the ball mid-air 25% of the time and r
   }
   assert.equal(noCatchState.fetch, null, 'normal fetch session should also finish cleanly');
 });
+
+test('Ri dogs: dogs run to landed treats before sniffing and skip fetch/play while treats are active', () => {
+  const state = RiDogs.createState();
+  const riInfo = { x: 100, y: 600, floorY: 600, sw: 72, vw: 1000, scale: 3, isClimbing: false, canFetch: true };
+  RiDogs.step(state, riInfo, 0.05, { rng: () => 0.5 });
+
+  const blackDog = state.dogs.find((d) => d.id === 'black');
+  assert.ok(blackDog);
+  blackDog.x = 120;
+  state.fetchCooldown = 0;
+  state.playCooldown = 0;
+
+  const treats = [
+    { dogId: 'black', x: 520, y: 687, landed: true, done: false }
+  ];
+  const treatRi = Object.assign({}, riInfo, { treats });
+
+  // First few steps (accounting for 2-frame turn debounce): should run right, NOT sniff yet, and NOT start fetch/play
+  RiDogs.step(state, treatRi, 0.05, { rng: () => 0.5 });
+  assert.equal(state.fetch, null, 'fetch must not start while a treat is active');
+  assert.equal(state.play, null, 'play must not start while a treat is active');
+  assert.ok(blackDog.x > 120, 'dog should run toward treat.x');
+  assert.equal(blackDog.action, 'follow', 'dog should run instead of sniffing before arriving');
+  RiDogs.step(state, treatRi, 0.05, { rng: () => 0.5 });
+  RiDogs.step(state, treatRi, 0.05, { rng: () => 0.5 });
+  assert.equal(blackDog.facingLeft, false, 'dog should face right toward the treat');
+
+  // Step until dog reaches the treat
+  for (let i = 0; i < 400; i++) {
+    RiDogs.step(state, treatRi, 0.016, { rng: () => 0.5 });
+  }
+  const dScale = RiDogs.getDogScale(blackDog, 3);
+  const dW = RiDogs.WIDTH * dScale;
+  const snoutX = blackDog.facingLeft ? (blackDog.x + 2 * dScale) : (blackDog.x + dW - 2 * dScale);
+  assert.ok(Math.abs(snoutX - treats[0].x) <= 4, `snout should reach treat (snout=${snoutX}, treat=${treats[0].x})`);
+  assert.equal(blackDog.action, 'sniff', 'dog should switch to sniff/eat once at the treat');
+  assert.equal(blackDog.facingLeft, false, 'dog should stay facing the treat');
+});

@@ -31,6 +31,7 @@
     { "slug": "icon-design", "protected": false, "ephemeral": false, "openApi": "/apps/icon-design/openapi.json", "llmsTxt": "/apps/icon-design/llms.txt" },
     { "slug": "local-media-studio", "protected": false, "ephemeral": true, "openApi": "/apps/local-media-studio/openapi.json", "llmsTxt": "/apps/local-media-studio/llms.txt" },
     { "slug": "local-sql-bench", "protected": true, "ephemeral": false, "openApi": "/apps/local-sql-bench/openapi.json", "llmsTxt": "/apps/local-sql-bench/llms.txt" },
+    { "slug": "music-player", "protected": false, "ephemeral": false, "openApi": "/apps/music-player/openapi.json", "llmsTxt": "/apps/music-player/llms.txt" },
     { "slug": "nugget", "protected": false, "ephemeral": false, "openApi": "/apps/nugget/openapi.json", "llmsTxt": "/apps/nugget/llms.txt" },
     { "slug": "paint", "protected": true, "ephemeral": false, "openApi": "/apps/paint/openapi.json", "llmsTxt": "/apps/paint/llms.txt" },
     { "slug": "passkey-lab", "protected": false, "ephemeral": true, "openApi": "/apps/passkey-lab/openapi.json", "llmsTxt": "/apps/passkey-lab/llms.txt" },

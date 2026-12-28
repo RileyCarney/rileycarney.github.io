@@ -1,0 +1,18 @@
+# apps/music-player/ — Music Player
+
+> 100% client-side audio player and folder organizer backed by the shared virtual `/files/` IndexedDB drive (`carnsi_virtual_files_v1`), hosted at `https://carn.si/apps/music-player/`.
+
+## Overview
+
+Music Player lets users import local audio files (MP3, WAV, OGG, M4A, FLAC, AAC, Opus, WebM) and organize them into folders under `/files/music/`. It appears in the virtual `/files/` directory as `/files/music-player.app` (always locked).
+
+## Lock Rules
+
+- Default system entries (`/files`, `/files/music`, `/files/music-player.app`, `/files/README.txt`) are always locked and cannot be deleted, overwritten, moved, or unlocked by anyone.
+- Organization administrators (org members with `manageOrg`) can lock/unlock user-created files and folders inside `/files/`.
+
+## AI API & Capabilities
+
+- **OpenAPI 3.1 Spec**: `/apps/music-player/openapi.json` (master: `/openapi.json`).
+- **Actions**: `listLibrary` (read-only), `createFolder` (write).
+- **In-Browser Call**: `window.CarnSiAI.call(action, params, { apiKey })` or from the Hub: `window.CarnSiHubAI.call('music-player', action, params, { apiKey })`.

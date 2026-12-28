@@ -387,6 +387,72 @@
         }
       }
     },
+    "/api/v1/hub/org/export": {
+      "post": {
+        "tags": ["Hub"],
+        "operationId": "hubExportOrg",
+        "summary": "Export the active organization as an Org-mode (.org) document",
+        "x-transport": "client-bridge",
+        "x-webmcp-tool": "carnsi_hub_export_org",
+        "x-requires-auth": true,
+        "x-read-only": true,
+        "security": [{ "CarnSiApiKey": [] }],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "orgId": { "type": "string" },
+                  "usernames": { "type": "array", "items": { "type": "string" } },
+                  "groupIds": { "type": "array", "items": { "type": "string" } },
+                  "includeData": { "type": "boolean", "default": false },
+                  "withoutAdmin": { "type": "boolean", "default": false }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/GenericSuccess" },
+          "401": { "$ref": "#/components/responses/AuthRequired" }
+        }
+      }
+    },
+    "/api/v1/hub/org/export-locked": {
+      "post": {
+        "tags": ["Hub"],
+        "operationId": "hubExportLockedOrg",
+        "summary": "Export the active organization as a locked Org-mode (.org) document without admin accounts",
+        "x-transport": "client-bridge",
+        "x-webmcp-tool": "carnsi_hub_export_locked_org",
+        "x-requires-auth": true,
+        "x-read-only": true,
+        "security": [{ "CarnSiApiKey": [] }],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "orgId": { "type": "string" },
+                  "usernames": { "type": "array", "items": { "type": "string" } },
+                  "groupIds": { "type": "array", "items": { "type": "string" } },
+                  "includeData": { "type": "boolean", "default": false },
+                  "withoutAdmin": { "type": "boolean", "default": true }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/GenericSuccess" },
+          "401": { "$ref": "#/components/responses/AuthRequired" }
+        }
+      }
+    },
     "/api/v1/apps/agent-context-studio/lintDocument": {
       "post": {
         "tags": ["agent-context-studio"],
