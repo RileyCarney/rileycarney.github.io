@@ -987,6 +987,12 @@
     var modalWindow = el('studio-modal-window');
     var modalTitle = el('studio-modal-title');
     var btnModalClose = el('btn-modal-close');
+    var lintModalBackdrop = el('lint-modal-backdrop');
+    var btnLintModalClose = el('btn-lint-modal-close');
+    var previewModalBackdrop = el('preview-modal-backdrop');
+    var btnPreviewModalClose = el('btn-preview-modal-close');
+    var activeInspectorModal = null;
+    var lastInspectorTriggerBtn = null;
     var activeMode = null;
     var lastTriggerBtn = null;
     var MODE_TITLES = {
@@ -1028,6 +1034,9 @@
         panel.classList.toggle('hidden', !active);
         panel.hidden = !active;
       });
+      if (mode !== 'editor' && activeInspectorModal) {
+        closeInspectorModal();
+      }
       if (mode !== 'repo' && currentAudit) {
         // Clear scanned repo contents when leaving the Repo Auditor view per privacy spec
         renderRepoAudit(null);
@@ -1044,6 +1053,9 @@
 
     function closeModal() {
       if (!activeMode) return;
+      if (activeInspectorModal) {
+        closeInspectorModal();
+      }
       if (activeMode === 'repo' && currentAudit) {
         renderRepoAudit(null);
       }
@@ -1066,19 +1078,46 @@
       }
     }
 
-    function switchSubtab(subtab) {
+    function openInspectorModal(subtab, triggerEl) {
+      if (subtab !== 'lint' && subtab !== 'preview') return;
+      closeInspectorModal();
+      if (triggerEl) lastInspectorTriggerBtn = triggerEl;
+      activeInspectorModal = subtab;
+      var backdrop = subtab === 'lint' ? lintModalBackdrop : previewModalBackdrop;
+      var closeBtn = subtab === 'lint' ? btnLintModalClose : btnPreviewModalClose;
       document.querySelectorAll('.subtab-btn').forEach(function (btn) {
-        var active = btn.getAttribute('data-subtab') === subtab;
-        btn.classList.toggle('active', active);
-        btn.setAttribute('aria-selected', active ? 'true' : 'false');
+        btn.classList.toggle('active', btn.getAttribute('data-subtab') === subtab);
       });
-      ['lint', 'preview'].forEach(function (s) {
-        var panel = el('subpanel-' + s);
-        var active = s === subtab;
-        panel.classList.toggle('active', active);
-        panel.classList.toggle('hidden', !active);
-        panel.hidden = !active;
+      if (backdrop) {
+        backdrop.classList.remove('hidden');
+        backdrop.hidden = false;
+      }
+      if (closeBtn && typeof closeBtn.focus === 'function') closeBtn.focus();
+    }
+
+    function closeInspectorModal() {
+      if (!activeInspectorModal) return;
+      var prev = activeInspectorModal;
+      activeInspectorModal = null;
+      [lintModalBackdrop, previewModalBackdrop].forEach(function (backdrop) {
+        if (backdrop) {
+          backdrop.classList.add('hidden');
+          backdrop.hidden = true;
+        }
       });
+      document.querySelectorAll('.subtab-btn').forEach(function (btn) {
+        btn.classList.remove('active');
+      });
+      if (lastInspectorTriggerBtn && typeof lastInspectorTriggerBtn.focus === 'function') {
+        lastInspectorTriggerBtn.focus();
+      } else {
+        var fallback = el('subtab-' + prev);
+        if (fallback && typeof fallback.focus === 'function') fallback.focus();
+      }
+    }
+
+    function switchSubtab(subtab, triggerEl) {
+      openInspectorModal(subtab, triggerEl);
     }
 
     // ============================================================
@@ -1098,6 +1137,26 @@
       });
     }
 
+    if (btnLintModalClose) {
+      btnLintModalClose.addEventListener('click', closeInspectorModal);
+    }
+
+    if (lintModalBackdrop) {
+      lintModalBackdrop.addEventListener('click', function (ev) {
+        if (ev.target === lintModalBackdrop) closeInspectorModal();
+      });
+    }
+
+    if (btnPreviewModalClose) {
+      btnPreviewModalClose.addEventListener('click', closeInspectorModal);
+    }
+
+    if (previewModalBackdrop) {
+      previewModalBackdrop.addEventListener('click', function (ev) {
+        if (ev.target === previewModalBackdrop) closeInspectorModal();
+      });
+    }
+
     if (btnRepoModalClose) {
       btnRepoModalClose.addEventListener('click', closeRepoResultsModal);
     }
@@ -1113,6 +1172,11 @@
         if (renameModalOpen) {
           ev.preventDefault();
           closeRenameModal();
+          return;
+        }
+        if (activeInspectorModal) {
+          ev.preventDefault();
+          closeInspectorModal();
           return;
         }
         if (repoResultsOpen) {
@@ -1140,7 +1204,7 @@
 
     document.querySelectorAll('.subtab-btn').forEach(function (btn) {
       btn.addEventListener('click', function () {
-        switchSubtab(btn.getAttribute('data-subtab'));
+        switchSubtab(btn.getAttribute('data-subtab'), btn);
       });
     });
 
@@ -1289,7 +1353,7 @@
       persistState();
       runLiveAnalysis();
       showAlert(
-        fixed.applied.length > 0 ? ('Applied fixes: ' + fixed.applied.join('; ')) : 'No deterministic auto-fixes needed.',
+        fixed.applied.length > 0 ? ('Applied fixes: ' + fixed.applied.join('; ')) : 'No auto-fixes needed.',
         fixed.applied.length > 0 ? 'success' : ''
       );
     });

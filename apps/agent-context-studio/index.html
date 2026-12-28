@@ -103,34 +103,16 @@
         </div>
       </div>
 
-      <div class="split-grid">
+      <div class="editor-split-grid">
         <div class="editor-source-wrap">
           <label for="source-editor" class="visually-hidden">Source editor</label>
           <textarea id="source-editor" class="code-editor" spellcheck="false" autocomplete="off" placeholder="Write or paste content here..."></textarea>
         </div>
 
-        <section class="panel-card" aria-label="Inspector">
-          <div class="subtab-bar" role="tablist" aria-label="Inspector views">
-            <button type="button" class="subtab-btn active" role="tab" id="subtab-lint" aria-selected="true" aria-controls="subpanel-lint" data-subtab="lint">Lint <span id="issue-count-badge" class="tab-count">0</span></button>
-            <button type="button" class="subtab-btn" role="tab" id="subtab-preview" aria-selected="false" aria-controls="subpanel-preview" data-subtab="preview">Preview</button>
-          </div>
-
-          <div id="subpanel-lint" class="subpanel active" role="tabpanel" aria-labelledby="subtab-lint">
-            <div class="pill-group" role="group" aria-label="Severity filter">
-              <button type="button" class="pill-btn active" data-sev-filter="all">All</button>
-              <button type="button" class="pill-btn" data-sev-filter="error">Errors</button>
-              <button type="button" class="pill-btn" data-sev-filter="warning">Warnings</button>
-              <button type="button" class="pill-btn" data-sev-filter="info">Info</button>
-              <button type="button" class="pill-btn" data-sev-filter="security">Security</button>
-            </div>
-            <div id="lint-issues-list" class="issues-list" aria-live="polite"></div>
-          </div>
-
-          <div id="subpanel-preview" class="subpanel hidden" role="tabpanel" aria-labelledby="subtab-preview" hidden>
-            <p class="muted-text">Safe text preview (HTML escaped).</p>
-            <div id="safe-preview" class="safe-preview"></div>
-          </div>
-        </section>
+        <div class="inspector-btn-stack" role="group" aria-label="Inspector tools">
+          <button type="button" class="subtab-btn inspector-square-btn" id="subtab-lint" aria-haspopup="dialog" aria-controls="lint-modal-window" data-subtab="lint">Lint <span id="issue-count-badge" class="tab-count">0</span></button>
+          <button type="button" class="subtab-btn inspector-square-btn" id="subtab-preview" aria-haspopup="dialog" aria-controls="preview-modal-window" data-subtab="preview">Preview</button>
+        </div>
       </div>
 
       <div class="budget-card" aria-label="Token budget">
@@ -248,6 +230,42 @@
         </div>
       </div>
     </div>
+    </div>
+
+    <div id="lint-modal-backdrop" class="repo-modal-backdrop hidden" hidden>
+      <div id="lint-modal-window" class="repo-modal-window" role="dialog" aria-modal="true" aria-labelledby="lint-modal-title">
+        <div class="repo-modal-header">
+          <h2 id="lint-modal-title">Lint</h2>
+          <button type="button" id="btn-lint-modal-close" class="icon-btn" aria-label="Close lint menu">&times;</button>
+        </div>
+        <div class="repo-modal-body">
+          <div id="subpanel-lint" class="subpanel">
+            <div class="pill-group" role="group" aria-label="Severity filter">
+              <button type="button" class="pill-btn active" data-sev-filter="all">All</button>
+              <button type="button" class="pill-btn" data-sev-filter="error">Errors</button>
+              <button type="button" class="pill-btn" data-sev-filter="warning">Warnings</button>
+              <button type="button" class="pill-btn" data-sev-filter="info">Info</button>
+              <button type="button" class="pill-btn" data-sev-filter="security">Security</button>
+            </div>
+            <div id="lint-issues-list" class="issues-list" aria-live="polite"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="preview-modal-backdrop" class="repo-modal-backdrop hidden" hidden>
+      <div id="preview-modal-window" class="repo-modal-window" role="dialog" aria-modal="true" aria-labelledby="preview-modal-title">
+        <div class="repo-modal-header">
+          <h2 id="preview-modal-title">Preview</h2>
+          <button type="button" id="btn-preview-modal-close" class="icon-btn" aria-label="Close preview window">&times;</button>
+        </div>
+        <div class="repo-modal-body">
+          <div id="subpanel-preview" class="subpanel">
+            <p class="muted-text">Safe text preview (HTML escaped).</p>
+            <div id="safe-preview" class="safe-preview"></div>
+          </div>
+        </div>
+      </div>
     </div>
 
     <div id="repo-results-backdrop" class="repo-modal-backdrop hidden" hidden>
