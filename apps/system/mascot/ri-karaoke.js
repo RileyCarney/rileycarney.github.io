@@ -10,6 +10,8 @@
   'use strict';
 
   var DURATION_S = 14.0;
+  var SCREEN_SKEW = 14;
+  var STAND_HEIGHT = 28;
 
   var LYRICS = [
     'Never gonna drop a hold',
@@ -32,15 +34,21 @@
     // Compact angled projector screen facing Ri (placed on the side with more room)
     var screenW = 112;
     var screenH = 74;
+    var floorLimit = typeof o.floorBottom === 'number' && isFinite(o.floorBottom)
+      ? o.floorBottom
+      : (y + sh);
     var placeLeft = (x + sw / 2) > vw * 0.55;
     var screenX = placeLeft
       ? Math.max(16, x - screenW - 22)
       : Math.min(vw - screenW - 16, x + sw + 22);
-    var screenY = Math.max(40, Math.min(vh - screenH - 72, y + 4));
+    // Keep the tilted screen and its stand base cleanly above the floor / mobile dock.
+    var maxScreenY = floorLimit - screenH - SCREEN_SKEW / 2 - STAND_HEIGHT;
+    var screenY = Math.max(40, Math.min(maxScreenY, y + 4));
 
     return {
       x: x,
       y: y,
+      floorBottom: floorLimit,
       elapsed: 0,
       duration: DURATION_S,
       screenX: screenX,
@@ -156,7 +164,11 @@
 
   function drawSpotlight(ctx, session, vw, vh, sw, sh, fade) {
     var cx = session.x + sw / 2;
-    var floorY = session.y + sh - 4;
+    var floorLimit = typeof session.floorBottom === 'number' && isFinite(session.floorBottom)
+      ? session.floorBottom
+      : (session.y + sh);
+    var poolRy = Math.max(4, Math.min(11, Math.round(sh * 0.12)));
+    var floorY = Math.min(session.y + sh - 4, floorLimit - poolRy);
     var topW = 46;
     var botW = sw * 1.45;
 
@@ -199,7 +211,7 @@
     // Floor spotlight pool
     ctx.fillStyle = 'rgba(255, 238, 160, 0.42)';
     ctx.beginPath();
-    ctx.ellipse(cx, floorY, botW * 0.92, 11, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx, floorY, botW * 0.92, poolRy, 0, 0, Math.PI * 2);
     ctx.fill();
 
     // Soft floating dust motes inside the beam
@@ -222,7 +234,7 @@
     var sy = Math.round(session.screenY);
     var w = session.screenW;
     var h = Math.round(session.screenH * openP);
-    var skew = 14; // perspective tilt so the screen angles toward Ri
+    var skew = SCREEN_SKEW; // perspective tilt so the screen angles toward Ri
 
     // Corners angled diagonally to face Ri
     // Near edge (facing Ri) is slightly taller; far edge is shorter/angled
@@ -243,9 +255,9 @@
     ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.moveTo(cx, botMid);
-    ctx.lineTo(cx, botMid + 26);
-    ctx.moveTo(cx - 16, botMid + 28);
-    ctx.lineTo(cx + 16, botMid + 28);
+    ctx.lineTo(cx, botMid + STAND_HEIGHT - 2);
+    ctx.moveTo(cx - 16, botMid + STAND_HEIGHT);
+    ctx.lineTo(cx + 16, botMid + STAND_HEIGHT);
     ctx.stroke();
 
     // Tilted screen body (no text — pure glowing visual karaoke animation)
