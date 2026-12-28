@@ -376,6 +376,10 @@ body.ri-dragging-mascot * {
 }
 
 @media (max-width: 640px) {
+  .ri-layer.is-karaoke {
+    z-index: 850;
+  }
+
   .ri-helper {
     left: 8px;
     right: 8px;

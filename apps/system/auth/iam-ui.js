@@ -788,6 +788,187 @@
     closeBtn.focus();
   }
 
+  function openImportOrgModal(iam, loginUI, onStatus) {
+    const prevFocus = document.activeElement;
+    const backdrop = el('div', 'about-modal-backdrop');
+    backdrop.setAttribute('role', 'dialog');
+    backdrop.setAttribute('aria-modal', 'true');
+    backdrop.setAttribute('aria-label', 'Import Org');
+    backdrop.style.zIndex = '1200';
+
+    const frame = el('div', 'retro-win-frame');
+    frame.style.width = 'min(520px, 100%)';
+
+    const win = el('div', 'retro-win');
+
+    const titlebar = el('header', 'retro-titlebar');
+    const left = el('div', 'retro-titlebar-left');
+    left.appendChild(el('h2', 'retro-titlebar-title', 'Import Org'));
+    const ctrls = el('div', 'retro-win-controls');
+    const closeBtn = el('button', 'win-ctrl-btn', 'X');
+    closeBtn.type = 'button';
+    closeBtn.title = 'Close window';
+    closeBtn.setAttribute('aria-label', 'Close Import Org window');
+    ctrls.appendChild(closeBtn);
+    titlebar.appendChild(left);
+    titlebar.appendChild(ctrls);
+
+    const body = el('div', 'retro-body');
+    body.style.display = 'flex';
+    body.style.flexDirection = 'column';
+    body.style.gap = '8px';
+    body.style.maxHeight = '80vh';
+    body.style.overflow = 'auto';
+
+    const modalStatus = el('div', 'settings-iam-status');
+    modalStatus.setAttribute('aria-live', 'polite');
+
+    function setModalStatus(msg, isErr) {
+      modalStatus.className = 'settings-iam-status' + (isErr ? ' is-error' : ' is-success');
+      modalStatus.textContent = msg || '';
+      if (typeof onStatus === 'function') onStatus(msg, isErr);
+    }
+
+    renderImportOrgCard(body, iam, loginUI, setModalStatus);
+    body.appendChild(modalStatus);
+
+    win.appendChild(titlebar);
+    win.appendChild(body);
+    frame.appendChild(win);
+    backdrop.appendChild(frame);
+
+    function close() {
+      document.removeEventListener('keydown', onKeyDown, true);
+      if (backdrop.parentNode) backdrop.parentNode.removeChild(backdrop);
+      try {
+        if (prevFocus && typeof prevFocus.focus === 'function') prevFocus.focus();
+      } catch (_e) { /* ignore */ }
+    }
+
+    function onKeyDown(e) {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        close();
+      }
+    }
+
+    closeBtn.addEventListener('click', close);
+    backdrop.addEventListener('mousedown', function (e) {
+      if (e.target === backdrop) close();
+    });
+    document.body.appendChild(backdrop);
+    document.addEventListener('keydown', onKeyDown, true);
+    closeBtn.focus();
+  }
+
+  function openCreateOrgModal(iam, user, onCreated, onStatus) {
+    const prevFocus = document.activeElement;
+    const backdrop = el('div', 'about-modal-backdrop');
+    backdrop.setAttribute('role', 'dialog');
+    backdrop.setAttribute('aria-modal', 'true');
+    backdrop.setAttribute('aria-label', 'Create Organization on This Device');
+    backdrop.style.zIndex = '1200';
+
+    const frame = el('div', 'retro-win-frame');
+    frame.style.width = 'min(480px, 100%)';
+
+    const win = el('div', 'retro-win');
+
+    const titlebar = el('header', 'retro-titlebar');
+    const left = el('div', 'retro-titlebar-left');
+    left.appendChild(el('h2', 'retro-titlebar-title', 'Create Organization on This Device'));
+    const ctrls = el('div', 'retro-win-controls');
+    const closeBtn = el('button', 'win-ctrl-btn', 'X');
+    closeBtn.type = 'button';
+    closeBtn.title = 'Close window';
+    closeBtn.setAttribute('aria-label', 'Close Create Organization on This Device window');
+    ctrls.appendChild(closeBtn);
+    titlebar.appendChild(left);
+    titlebar.appendChild(ctrls);
+
+    const body = el('div', 'retro-body');
+    body.style.display = 'flex';
+    body.style.flexDirection = 'column';
+    body.style.gap = '8px';
+
+    const createForm = el('form', 'settings-iam-inline-form');
+    const nameInput = document.createElement('input');
+    nameInput.type = 'text';
+    nameInput.className = 'rc-auth-input settings-iam-input';
+    nameInput.placeholder = 'Organization name';
+    nameInput.setAttribute('aria-label', 'Organization name');
+    const defRole = document.createElement('select');
+    defRole.className = 'rc-auth-input settings-iam-select';
+    defRole.setAttribute('aria-label', 'Default role for new members');
+    [
+      { value: 'member', label: 'Default: Member' },
+      { value: 'guest', label: 'Default: Guest' }
+    ].forEach(function (o) {
+      const opt = document.createElement('option');
+      opt.value = o.value;
+      opt.textContent = o.label;
+      defRole.appendChild(opt);
+    });
+    const createBtn = el('button', 'retro-btn retro-btn-sm', 'Create Org');
+    createBtn.type = 'submit';
+    createForm.appendChild(nameInput);
+    createForm.appendChild(defRole);
+    createForm.appendChild(createBtn);
+
+    const modalStatus = el('div', 'settings-iam-status');
+    modalStatus.setAttribute('aria-live', 'polite');
+
+    function setModalStatus(msg, isErr) {
+      modalStatus.className = 'settings-iam-status' + (isErr ? ' is-error' : ' is-success');
+      modalStatus.textContent = msg || '';
+      if (typeof onStatus === 'function') onStatus(msg, isErr);
+    }
+
+    body.appendChild(createForm);
+    body.appendChild(modalStatus);
+
+    win.appendChild(titlebar);
+    win.appendChild(body);
+    frame.appendChild(win);
+    backdrop.appendChild(frame);
+
+    function close() {
+      document.removeEventListener('keydown', onKeyDown, true);
+      if (backdrop.parentNode) backdrop.parentNode.removeChild(backdrop);
+      try {
+        if (prevFocus && typeof prevFocus.focus === 'function') prevFocus.focus();
+      } catch (_e) { /* ignore */ }
+    }
+
+    function onKeyDown(e) {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        close();
+      }
+    }
+
+    createForm.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      try {
+        iam.createOrg(nameInput.value, user.username, { defaultRole: defRole.value });
+        close();
+        if (typeof onCreated === 'function') onCreated();
+      } catch (err) {
+        setModalStatus(err && err.message ? err.message : String(err), true);
+      }
+    });
+
+    closeBtn.addEventListener('click', close);
+    backdrop.addEventListener('mousedown', function (e) {
+      if (e.target === backdrop) close();
+    });
+    document.body.appendChild(backdrop);
+    document.addEventListener('keydown', onKeyDown, true);
+    nameInput.focus();
+  }
+
   function formatRole(role) {
     if (!role) return 'Personal';
     return role.charAt(0).toUpperCase() + role.slice(1);
@@ -1962,27 +2143,33 @@
       status.textContent = msg || '';
     }
 
-    // Header + device lock badge + export button (for admins)
+    const activeCtx = user ? iam.getEffectiveContext(user.username) : null;
+    const isInOrg = Boolean(user && activeCtx && activeCtx.org);
+
+    // Header + device lock badge + export button (for admins in an org)
     const header = el('div', 'settings-iam-header');
     header.appendChild(el('strong', 'settings-section-title', 'Organization & Access Permissions'));
     const headerRight = document.createElement('div');
     headerRight.style.display = 'inline-flex';
     headerRight.style.alignItems = 'center';
     headerRight.style.gap = '6px';
-    const badge = el(
-      'span',
-      'settings-iam-badge' + (lock ? ' is-locked' : ''),
-      lock ? ('Locked to ' + lock.orgName) : 'Device Unlocked'
-    );
-    headerRight.appendChild(badge);
-    if (apiToggleLabel) {
-      apiToggleLabel.hidden = false;
-      apiToggleLabel.style.fontSize = '11px';
-      apiToggleLabel.style.whiteSpace = 'nowrap';
-      headerRight.appendChild(apiToggleLabel);
+    if (isInOrg) {
+      const badge = el(
+        'span',
+        'settings-iam-badge' + (lock ? ' is-locked' : ''),
+        lock ? ('Locked to ' + lock.orgName) : 'Device Unlocked'
+      );
+      headerRight.appendChild(badge);
+      if (apiToggleLabel) {
+        apiToggleLabel.hidden = false;
+        apiToggleLabel.style.fontSize = '11px';
+        apiToggleLabel.style.whiteSpace = 'nowrap';
+        headerRight.appendChild(apiToggleLabel);
+      }
+    } else if (apiToggleLabel) {
+      apiToggleLabel.hidden = true;
     }
-    const activeCtx = user ? iam.getEffectiveContext(user.username) : null;
-    if (user && activeCtx && activeCtx.org && activeCtx.permissions && activeCtx.permissions.manageOrg) {
+    if (isInOrg && activeCtx.permissions && activeCtx.permissions.manageOrg) {
       const membersIconBtn = el('button', 'retro-btn retro-btn-sm');
       membersIconBtn.type = 'button';
       membersIconBtn.title = 'Members & Permissions';
@@ -2086,17 +2273,41 @@
 
     if (!user) {
       if (isUnlinkedDevice) {
-        container.appendChild(el('p', 'muted-note settings-iam-note',
-          'This computer is not linked to an organization. Import a locked organization bundle below, or sign in to create a new organization.'
-        ));
-        renderImportOrgCard(container, iam, loginUI, setStatus);
-      } else {
-        container.appendChild(el('p', 'muted-note settings-iam-note',
-          lock
-            ? ('This computer is locked to "' + lock.orgName + '". Sign in as a member to view or manage organization settings.')
-            : 'Sign in to manage organization settings and access permissions.'
-        ));
+        const actionsRow = el('div', 'settings-iam-inline-form');
+        const importBtn = el('button', 'retro-btn retro-btn-sm', 'Import Org');
+        importBtn.type = 'button';
+        importBtn.addEventListener('click', function () {
+          openImportOrgModal(iam, loginUI, setStatus);
+        });
+        const createBtn = el('button', 'retro-btn retro-btn-sm', 'Create Organization on Device');
+        createBtn.type = 'button';
+        createBtn.addEventListener('click', function () {
+          if (loginUI && typeof loginUI.requireAuthModal === 'function') {
+            loginUI.requireAuthModal({ appTitle: 'Create Organization on This Device' }).then(function (ok) {
+              if (!ok) return;
+              const signedInUser = session.getCurrentUser();
+              if (!signedInUser) return;
+              renderAccountIamPanel(container);
+              const signedInCtx = iam.getEffectiveContext(signedInUser.username);
+              if (!signedInCtx.org) {
+                openCreateOrgModal(iam, signedInUser, function () {
+                  renderAccountIamPanel(container);
+                }, setStatus);
+              }
+            });
+          }
+        });
+        actionsRow.appendChild(importBtn);
+        actionsRow.appendChild(createBtn);
+        container.appendChild(actionsRow);
+        container.appendChild(status);
+        return;
       }
+      container.appendChild(el('p', 'muted-note settings-iam-note',
+        lock
+          ? ('This computer is locked to "' + lock.orgName + '". Sign in as a member to view or manage organization settings.')
+          : 'Sign in to manage organization settings and access permissions.'
+      ));
       if (loginUI && typeof loginUI.requireAuthModal === 'function') {
         const signInRow = el('div', 'settings-iam-inline-form');
         const signInBtn = el('button', 'retro-btn retro-btn-sm', 'Sign In...');
@@ -2128,83 +2339,26 @@
     const ctx = iam.getEffectiveContext(user.username);
     const userOrgs = iam.getUserOrgs(user.username);
 
-    // Not in an organization yet (and device unlocked)
+    // Not in an organization yet — only show Import Org and Create Organization on Device buttons
     if (!ctx.org) {
-      container.appendChild(el('p', 'muted-note settings-iam-note',
-        'No organization is active for "' + user.username + '". Create or join an organization on this device to manage roles and permissions.'
-      ));
-
-      if (isUnlinkedDevice) {
-        renderImportOrgCard(container, iam, loginUI, setStatus);
-      }
-
-      // Create org form
-      const createCard = el('div', 'settings-iam-card');
-      createCard.appendChild(el('div', 'settings-iam-subtitle', 'Create Organization on This Device'));
-      const createForm = el('form', 'settings-iam-inline-form');
-      const nameInput = document.createElement('input');
-      nameInput.type = 'text';
-      nameInput.className = 'rc-auth-input settings-iam-input';
-      nameInput.placeholder = 'Organization name';
-      nameInput.setAttribute('aria-label', 'Organization name');
-      const defRole = document.createElement('select');
-      defRole.className = 'rc-auth-input settings-iam-select';
-      defRole.setAttribute('aria-label', 'Default role for new members');
-      [
-        { value: 'member', label: 'Default: Member' },
-        { value: 'guest', label: 'Default: Guest' }
-      ].forEach(function (o) {
-        const opt = document.createElement('option');
-        opt.value = o.value;
-        opt.textContent = o.label;
-        defRole.appendChild(opt);
+      const actionsRow = el('div', 'settings-iam-inline-form');
+      const importBtn = el('button', 'retro-btn retro-btn-sm', 'Import Org');
+      importBtn.type = 'button';
+      importBtn.addEventListener('click', function () {
+        openImportOrgModal(iam, loginUI, setStatus);
       });
-      const createBtn = el('button', 'retro-btn retro-btn-sm', 'Create Org');
-      createBtn.type = 'submit';
-      createForm.appendChild(nameInput);
-      createForm.appendChild(defRole);
-      createForm.appendChild(createBtn);
-      createForm.addEventListener('submit', function (ev) {
-        ev.preventDefault();
-        try {
-          iam.createOrg(nameInput.value, user.username, { defaultRole: defRole.value });
+      const createBtn = el('button', 'retro-btn retro-btn-sm', 'Create Organization on Device');
+      createBtn.type = 'button';
+      createBtn.addEventListener('click', function () {
+        openCreateOrgModal(iam, user, function () {
           renderAccountIamPanel(container);
-        } catch (err) {
-          setStatus(err && err.message ? err.message : String(err), true);
-        }
+        }, setStatus);
       });
-      createCard.appendChild(createForm);
-      container.appendChild(createCard);
-
-      // Join existing org form
-      if (allOrgs.length > 0) {
-        const joinCard = el('div', 'settings-iam-card');
-        joinCard.appendChild(el('div', 'settings-iam-subtitle', 'Join Existing Organization'));
-        const joinRow = el('div', 'settings-iam-inline-form');
-        const joinSel = document.createElement('select');
-        joinSel.className = 'rc-auth-input settings-iam-select';
-        joinSel.setAttribute('aria-label', 'Select organization to join');
-        allOrgs.forEach(function (o) {
-          const opt = document.createElement('option');
-          opt.value = o.id;
-          opt.textContent = o.name + ' (default: ' + o.defaultRole + ')';
-          joinSel.appendChild(opt);
-        });
-        const joinBtn = el('button', 'retro-btn retro-btn-sm', 'Join');
-        joinBtn.type = 'button';
-        joinBtn.addEventListener('click', function () {
-          try {
-            iam.joinOrg(joinSel.value, user.username);
-            renderAccountIamPanel(container);
-          } catch (err) {
-            setStatus(err && err.message ? err.message : String(err), true);
-          }
-        });
-        joinRow.appendChild(joinSel);
-        joinRow.appendChild(joinBtn);
-        joinCard.appendChild(joinRow);
-        container.appendChild(joinCard);
-      }
+      actionsRow.appendChild(importBtn);
+      actionsRow.appendChild(createBtn);
+      container.appendChild(actionsRow);
+      container.appendChild(status);
+      return;
     } else {
       const org = ctx.org;
       const isAdmin = Boolean(ctx.permissions && ctx.permissions.manageOrg);
