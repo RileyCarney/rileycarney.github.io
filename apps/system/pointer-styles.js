@@ -36,7 +36,8 @@
       stroke: '#000000',
       accent: '#0000ee',
       accent2: '#800080',
-      source: 'builtin'
+      source: 'builtin',
+      group: 'Theme-Matched'
     }),
     'classic-dark': Object.freeze({
       key: 'classic-dark',
@@ -46,7 +47,8 @@
       stroke: '#e4e6eb',
       accent: '#6ea8fe',
       accent2: '#b794f4',
-      source: 'builtin'
+      source: 'builtin',
+      group: 'Theme-Matched'
     }),
     blueprint: Object.freeze({
       key: 'blueprint',
@@ -56,7 +58,8 @@
       stroke: '#38bdf8',
       accent: '#fde047',
       accent2: '#ffffff',
-      source: 'builtin'
+      source: 'builtin',
+      group: 'Theme-Matched'
     }),
     minimalism: Object.freeze({
       key: 'minimalism',
@@ -66,7 +69,8 @@
       stroke: '#f5f5f5',
       accent: '#c251ec',
       accent2: '#7a31c4',
-      source: 'builtin'
+      source: 'builtin',
+      group: 'Theme-Matched'
     }),
     editorial: Object.freeze({
       key: 'editorial',
@@ -76,9 +80,208 @@
       stroke: '#1f1b18',
       accent: '#b45309',
       accent2: '#0f766e',
-      source: 'builtin'
+      source: 'builtin',
+      group: 'Theme-Matched'
     })
   });
+
+  var STANDALONE_POINTER_STYLES = Object.freeze({
+    'ptr-arcade-neon': Object.freeze({
+      key: 'ptr-arcade-neon',
+      label: 'Arcade Neon',
+      shape: 'pixel',
+      fill: '#0b0b18',
+      stroke: '#00f5d4',
+      accent: '#ff2a85',
+      accent2: '#fee440',
+      source: 'pointer-pack',
+      group: 'Retro & Pixel'
+    }),
+    'ptr-amber-crt': Object.freeze({
+      key: 'ptr-amber-crt',
+      label: 'Amber CRT',
+      shape: 'pixel',
+      fill: '#1a1100',
+      stroke: '#ffb000',
+      accent: '#ffe066',
+      accent2: '#ff6b00',
+      source: 'pointer-pack',
+      group: 'Retro & Pixel'
+    }),
+    'ptr-gameboy': Object.freeze({
+      key: 'ptr-gameboy',
+      label: 'Pocket Monochrome',
+      shape: 'pixel',
+      fill: '#9bbc0f',
+      stroke: '#0f380f',
+      accent: '#306230',
+      accent2: '#8bac0f',
+      source: 'pointer-pack',
+      group: 'Retro & Pixel'
+    }),
+    'ptr-radar-green': Object.freeze({
+      key: 'ptr-radar-green',
+      label: 'Radar Scope',
+      shape: 'crosshair',
+      fill: '#041f14',
+      stroke: '#22c55e',
+      accent: '#86efac',
+      accent2: '#facc15',
+      source: 'pointer-pack',
+      group: 'Technical & Precision'
+    }),
+    'ptr-cad-crimson': Object.freeze({
+      key: 'ptr-cad-crimson',
+      label: 'CAD Crimson',
+      shape: 'crosshair',
+      fill: '#1c1917',
+      stroke: '#f43f5e',
+      accent: '#fbbf24',
+      accent2: '#ffffff',
+      source: 'pointer-pack',
+      group: 'Technical & Precision'
+    }),
+    'ptr-ice-hud': Object.freeze({
+      key: 'ptr-ice-hud',
+      label: 'Ice Telemetry',
+      shape: 'crosshair',
+      fill: '#0f172a',
+      stroke: '#7dd3fc',
+      accent: '#38bdf8',
+      accent2: '#f8fafc',
+      source: 'pointer-pack',
+      group: 'Technical & Precision'
+    }),
+    'ptr-fountain-gold': Object.freeze({
+      key: 'ptr-fountain-gold',
+      label: 'Fountain Gold',
+      shape: 'nib',
+      fill: '#1c1917',
+      stroke: '#f5d08a',
+      accent: '#d97706',
+      accent2: '#fef3c7',
+      source: 'pointer-pack',
+      group: 'Editorial & Ink'
+    }),
+    'ptr-ivory-ink': Object.freeze({
+      key: 'ptr-ivory-ink',
+      label: 'Ivory Calligraphy',
+      shape: 'nib',
+      fill: '#fffef7',
+      stroke: '#1e293b',
+      accent: '#dc2626',
+      accent2: '#2563eb',
+      source: 'pointer-pack',
+      group: 'Editorial & Ink'
+    }),
+    'ptr-swiss-brutalist': Object.freeze({
+      key: 'ptr-swiss-brutalist',
+      label: 'Swiss Poster',
+      shape: 'brutalist',
+      fill: '#ffffff',
+      stroke: '#000000',
+      accent: '#ef4444',
+      accent2: '#facc15',
+      source: 'pointer-pack',
+      group: 'Modern & Bold'
+    }),
+    'ptr-cobalt-brutalist': Object.freeze({
+      key: 'ptr-cobalt-brutalist',
+      label: 'Cobalt Block',
+      shape: 'brutalist',
+      fill: '#0f172a',
+      stroke: '#f8fafc',
+      accent: '#3b82f6',
+      accent2: '#22d3ee',
+      source: 'pointer-pack',
+      group: 'Modern & Bold'
+    }),
+    'ptr-obsidian-gem': Object.freeze({
+      key: 'ptr-obsidian-gem',
+      label: 'Obsidian Prism',
+      shape: 'geometric',
+      fill: '#111827',
+      stroke: '#f9fafb',
+      accent: '#a855f7',
+      accent2: '#ec4899',
+      source: 'pointer-pack',
+      group: 'Modern & Bold'
+    }),
+    'ptr-mint-minimal': Object.freeze({
+      key: 'ptr-mint-minimal',
+      label: 'Mint Arrow',
+      shape: 'geometric',
+      fill: '#f0fdf4',
+      stroke: '#14532d',
+      accent: '#10b981',
+      accent2: '#06b6d4',
+      source: 'pointer-pack',
+      group: 'Modern & Bold'
+    })
+  });
+
+  var POINTER_STYLES = Object.freeze(Object.assign({}, STANDALONE_POINTER_STYLES, BUILTIN_POINTER_STYLES));
+
+  var POINTER_STYLE_GROUPS = Object.freeze([
+    Object.freeze({
+      id: 'retro-pixel',
+      label: 'Retro & Pixel',
+      items: Object.freeze([
+        STANDALONE_POINTER_STYLES['ptr-arcade-neon'],
+        STANDALONE_POINTER_STYLES['ptr-amber-crt'],
+        STANDALONE_POINTER_STYLES['ptr-gameboy']
+      ])
+    }),
+    Object.freeze({
+      id: 'technical-precision',
+      label: 'Technical & Precision',
+      items: Object.freeze([
+        STANDALONE_POINTER_STYLES['ptr-radar-green'],
+        STANDALONE_POINTER_STYLES['ptr-cad-crimson'],
+        STANDALONE_POINTER_STYLES['ptr-ice-hud']
+      ])
+    }),
+    Object.freeze({
+      id: 'editorial-ink',
+      label: 'Editorial & Ink',
+      items: Object.freeze([
+        STANDALONE_POINTER_STYLES['ptr-fountain-gold'],
+        STANDALONE_POINTER_STYLES['ptr-ivory-ink']
+      ])
+    }),
+    Object.freeze({
+      id: 'modern-bold',
+      label: 'Modern & Bold',
+      items: Object.freeze([
+        STANDALONE_POINTER_STYLES['ptr-swiss-brutalist'],
+        STANDALONE_POINTER_STYLES['ptr-cobalt-brutalist'],
+        STANDALONE_POINTER_STYLES['ptr-obsidian-gem'],
+        STANDALONE_POINTER_STYLES['ptr-mint-minimal']
+      ])
+    }),
+    Object.freeze({
+      id: 'theme-matched',
+      label: 'Theme-Matched',
+      items: Object.freeze(CLASSIC_POINTER_KEYS.map(function (k) { return BUILTIN_POINTER_STYLES[k]; }))
+    })
+  ]);
+
+  function getPointerStyleGroups() {
+    return POINTER_STYLE_GROUPS.map(function (g) {
+      return {
+        id: g.id,
+        label: g.label,
+        items: g.items.map(function (item) { return Object.assign({}, item); })
+      };
+    });
+  }
+
+  function isValidPointerKey(key) {
+    var s = typeof key === 'string' ? key.trim() : '';
+    if (!s) return false;
+    if (SPECIAL_POINTER_KEYS.indexOf(s) !== -1) return true;
+    return Object.prototype.hasOwnProperty.call(POINTER_STYLES, s);
+  }
 
   var VALID_SHAPES = Object.freeze(['pixel', 'crosshair', 'geometric', 'nib', 'brutalist']);
 
@@ -393,8 +596,8 @@
       ? (typeof activeStyleKey === 'string' && activeStyleKey.trim() ? activeStyleKey.trim() : 'classic')
       : pref;
 
-    if (Object.prototype.hasOwnProperty.call(BUILTIN_POINTER_STYLES, targetKey)) {
-      return Object.assign({}, BUILTIN_POINTER_STYLES[targetKey]);
+    if (Object.prototype.hasOwnProperty.call(POINTER_STYLES, targetKey)) {
+      return Object.assign({}, POINTER_STYLES[targetKey]);
     }
 
     var customEntry = lookupCustomStyle(customStylesMap, targetKey);
@@ -416,6 +619,11 @@
     CLASSIC_POINTER_KEYS: CLASSIC_POINTER_KEYS,
     SPECIAL_POINTER_KEYS: SPECIAL_POINTER_KEYS,
     BUILTIN_POINTER_STYLES: BUILTIN_POINTER_STYLES,
+    STANDALONE_POINTER_STYLES: STANDALONE_POINTER_STYLES,
+    POINTER_STYLES: POINTER_STYLES,
+    POINTER_STYLE_GROUPS: POINTER_STYLE_GROUPS,
+    getPointerStyleGroups: getPointerStyleGroups,
+    isValidPointerKey: isValidPointerKey,
     deriveShapeFromStyle: deriveShapeFromStyle,
     derivePointerFromStyle: derivePointerFromStyle,
     normalizePointerSpec: normalizePointerSpec,

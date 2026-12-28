@@ -146,12 +146,15 @@ test('apps/index.html, apps/system/auth/protected-apps.js, apps/system/app-manag
   // Storage key registered as protected
   assert.match(protectedApps, /'carnsi_apps_pointer_style_v1'/);
 
-  // apps.js does not load external design catalogs and wires openPointerCustomization
+  // apps.js does not load external design catalogs and wires pointer groups + popup callbacks
   assert.equal(appsJs.includes('loadWebsiteDesignCatalog'), false, 'apps.js should not reference nonexistent loadWebsiteDesignCatalog');
   assert.equal(appsJs.includes('loadAllDesignCatalogs'), false, 'apps.js should not reference loadAllDesignCatalogs');
-  assert.match(appsJs, /openPointerCustomization\s*:/);
+  assert.match(appsJs, /getActivePointerPref\s*:/);
+  assert.match(appsJs, /getPointerStyleGroups\s*:/);
+  assert.match(appsJs, /applyPointerStyle\s*:/);
+  assert.match(appsJs, /isValidPointerKey/);
 
-  // app-manager.js has no design-app source filter options, no loadCatalog call, and renders pointer customization button with icon
+  // app-manager.js has no design-app source filter options, no loadCatalog call, and renders pointer customization popup window
   for (const removedFilter of ['website-design', 'dashboard-design', 'general-design', 'icon-design']) {
     assert.equal(appManagerJs.includes(removedFilter), false, `app-manager.js should not reference ${removedFilter}`);
   }
@@ -159,9 +162,39 @@ test('apps/index.html, apps/system/auth/protected-apps.js, apps/system/app-manag
   assert.match(appManagerJs, /data-am-pointer-customize/);
   assert.match(appManagerJs, /mp-pointer-custom-btn/);
   assert.match(appManagerJs, /createPointerCustomizeIconSvg/);
-  assert.match(appManagerJs, /openPointerCustomization/);
+  assert.match(appManagerJs, /mp-pointer-modal-dialog/);
+  assert.match(appManagerJs, /mp-modal-backdrop/);
+  assert.match(appManagerJs, /getPointerStyleGroups/);
+  assert.match(appManagerJs, /applyPointerStyle/);
+  assert.equal(appManagerJs.includes('ensureStyleCatalogLoaded'), false, 'app-manager.js should not call removed ensureStyleCatalogLoaded');
 
   // theme-sync propagates pointer CSS vars and attribute
   assert.match(themeSyncJs, /'--d-cursor-default'/);
   assert.match(themeSyncJs, /'data-pointer-style'/);
+});
+
+test('pointer-styles defines dedicated standalone pointer groups separate from the 5 theme styles', () => {
+  const expectedGroupIds = ['retro-pixel', 'technical-precision', 'editorial-ink', 'modern-bold', 'theme-matched'];
+  const groups = PointerStyles.getPointerStyleGroups();
+  assert.deepEqual(groups.map((g) => g.id), expectedGroupIds);
+
+  const validShapes = new Set(['pixel', 'crosshair', 'geometric', 'nib', 'brutalist']);
+  for (const group of groups) {
+    assert.ok(group.label && Array.isArray(group.items) && group.items.length >= 2, `Group ${group.id} should have items`);
+    for (const spec of group.items) {
+      assert.equal(PointerStyles.isValidPointerKey(spec.key), true, `Expected valid pointer key: ${spec.key}`);
+      assert.ok(validShapes.has(spec.shape), `Invalid shape for ${spec.key}: ${spec.shape}`);
+      for (const colorField of ['fill', 'stroke', 'accent', 'accent2']) {
+        assert.match(spec[colorField], /^#[0-9a-f]{6}$/i, `${spec.key}.${colorField} invalid hex`);
+      }
+      const resolved = PointerStyles.resolvePointerSpec(spec.key, 'classic', new Map());
+      assert.ok(resolved && resolved.key === spec.key, `Expected ${spec.key} to resolve cleanly`);
+      const cursors = PointerStyles.buildCursorCssValues(resolved);
+      assert.ok(cursors && cursors.default && cursors.pointer && cursors.text);
+    }
+  }
+
+  assert.equal(PointerStyles.isValidPointerKey('default'), true);
+  assert.equal(PointerStyles.isValidPointerKey('match'), true);
+  assert.equal(PointerStyles.isValidPointerKey('nonexistent-pointer'), false);
 });
