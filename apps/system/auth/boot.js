@@ -25,9 +25,9 @@
     'app-store.js',
     'app-loader.js',
     'system/hub-export.js',
-    'system/app-manager/app-manager.js',
+    'system/app-manager/app-manager.js?v=2',
     'system/marketplace/marketplace.js',
-    'apps.js',
+    'apps.js?v=2',
     'calendar/calendar-data.js',
     'ui-extras.js'
   ];
