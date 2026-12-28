@@ -30,7 +30,7 @@ test('pointer-styles defines the classic five styles with valid SVG data URIs an
     assert.ok(cursors);
     for (const [variant, fallback] of [['default', 'auto'], ['pointer', 'pointer'], ['text', 'text']]) {
       const svg = PointerStyles.buildPointerSvg(spec, variant);
-      assert.match(svg, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" width="24" height="24" viewBox="0 0 24 24"/);
+      assert.match(svg, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" width="32" height="32" viewBox="0 0 24 24"/);
       assert.match(svg, /<\/svg>$/);
 
       const uri = PointerStyles.buildPointerDataUri(spec, variant);
@@ -41,8 +41,8 @@ test('pointer-styles defines the classic five styles with valid SVG data URIs an
       assert.ok(m, `Invalid cursor CSS value for ${key}/${variant}: ${cursors[variant]}`);
       const hx = Number(m[1]);
       const hy = Number(m[2]);
-      assert.ok(Number.isInteger(hx) && hx >= 0 && hx <= 23, `Hotspot x out of range for ${key}/${variant}: ${hx}`);
-      assert.ok(Number.isInteger(hy) && hy >= 0 && hy <= 23, `Hotspot y out of range for ${key}/${variant}: ${hy}`);
+      assert.ok(Number.isInteger(hx) && hx >= 0 && hx <= 31, `Hotspot x out of range for ${key}/${variant}: ${hx}`);
+      assert.ok(Number.isInteger(hy) && hy >= 0 && hy <= 31, `Hotspot y out of range for ${key}/${variant}: ${hy}`);
     }
   }
 });

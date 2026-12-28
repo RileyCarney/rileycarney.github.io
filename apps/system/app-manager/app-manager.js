@@ -421,8 +421,8 @@
           const chip = el('span', 'settings-pointer-chip');
           const img = document.createElement('img');
           img.className = 'settings-pointer-img';
-          img.width = 20;
-          img.height = 20;
+          img.width = 26;
+          img.height = 26;
           img.alt = def.label + ' pointer preview';
           img.src = ptrApi.buildPointerDataUri(resolved, def.variant);
           chip.appendChild(img);
@@ -528,8 +528,8 @@
             ['default', 'pointer'].forEach(function (variant) {
               const img = document.createElement('img');
               img.className = 'mp-pointer-card-img';
-              img.width = 22;
-              img.height = 22;
+              img.width = 28;
+              img.height = 28;
               img.alt = '';
               img.src = ptrApi.buildPointerDataUri(spec, variant);
               previews.appendChild(img);
@@ -645,8 +645,8 @@
         if (entry.pointer && ptrApi && typeof ptrApi.buildPointerDataUri === 'function') {
           const ptrImg = document.createElement('img');
           ptrImg.className = 'mp-style-ptr-preview';
-          ptrImg.width = 20;
-          ptrImg.height = 20;
+          ptrImg.width = 24;
+          ptrImg.height = 24;
           ptrImg.alt = '';
           ptrImg.setAttribute('aria-hidden', 'true');
           ptrImg.title = 'Pointer: ' + (entry.pointer.shape || 'custom');
