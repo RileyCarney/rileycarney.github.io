@@ -52,6 +52,7 @@
     'carnsi_apps_custom_palette_v1',
     'carnsi_apps_mobile_palette_v1',
     'carnsi_apps_custom_styles_v1',
+    'carnsi_apps_pointer_style_v1',
     'carnsi_desktop_icon_pos_v2',
     'carnsi_desktop_icon_pos_v1',
     'carnsi_app_titles_v1',
