@@ -13,6 +13,8 @@ const {
   isMajorVersionBranch,
   isSelectableBranch,
   sortSelectableBranches,
+  extractMajorVersionFromCommitMessage,
+  mergeSelectableBranches,
 } = require(path.join(REPO_ROOT, 'sw.js'));
 
 function git(args) {
@@ -61,11 +63,45 @@ function getTrackedFiles() {
   return { files, totalBytes };
 }
 
+function getHistoricalMajorVersions() {
+  const byVersion = new Map();
+
+  for (const args of [
+    ['log', '--first-parent', '--format=%H%x1f%h%x1f%s%x1f%cI'],
+    ['log', '--format=%H%x1f%h%x1f%s%x1f%cI'],
+  ]) {
+    let raw = '';
+    try {
+      raw = git(args);
+    } catch {
+      continue;
+    }
+    for (const line of raw.split('\n')) {
+      if (!line) continue;
+      const [commit, shortCommit, subject, date] = line.split('\x1f');
+      const version = extractMajorVersionFromCommitMessage(subject);
+      if (!version || byVersion.has(version)) continue;
+      byVersion.set(version, {
+        id: version,
+        name: version,
+        gitBranch: version,
+        isDefault: false,
+        commit: commit || '',
+        shortCommit: shortCommit || (commit ? commit.slice(0, 7) : ''),
+        subject: subject || version,
+        date: date || '',
+      });
+    }
+  }
+
+  return sortSelectableBranches(Array.from(byVersion.values()));
+}
+
 function getBranches() {
   const format = '%(refname:short)\x1f%(objectname)\x1f%(objectname:short)\x1f%(subject)\x1f%(committerdate:iso-strict)';
-  const seen = new Map();
+  const refEntries = [];
 
-  for (const refNamespace of ['refs/heads', 'refs/remotes/origin']) {
+  for (const refNamespace of ['refs/heads', 'refs/remotes/origin', 'refs/tags']) {
     let raw = '';
     try {
       raw = git(['for-each-ref', `--format=${format}`, refNamespace]);
@@ -80,22 +116,21 @@ function getBranches() {
       if (!gitBranch || gitBranch === 'HEAD' || !isSelectableBranch(gitBranch)) continue;
       const isDefault = gitBranch === 'main' || gitBranch === 'latest';
       const id = isDefault ? 'latest' : gitBranch;
-      if (!seen.has(id)) {
-        seen.set(id, {
-          id,
-          name: id,
-          gitBranch,
-          isDefault,
-          commit: commit || '',
-          shortCommit: shortCommit || (commit ? commit.slice(0, 7) : ''),
-          subject: subject || '',
-          date: date || '',
-        });
-      }
+      refEntries.push({
+        id,
+        name: id,
+        gitBranch,
+        isDefault,
+        commit: commit || '',
+        shortCommit: shortCommit || (commit ? commit.slice(0, 7) : ''),
+        subject: subject || '',
+        date: date || '',
+      });
     }
   }
 
-  return sortSelectableBranches(Array.from(seen.values()));
+  const historyMajors = getHistoricalMajorVersions();
+  return mergeSelectableBranches([refEntries, historyMajors]);
 }
 
 function getRecentCommits(limit = 30) {
@@ -123,6 +158,7 @@ function generateManifest() {
   const head = getHeadInfo();
   const { files, totalBytes } = getTrackedFiles();
   const branches = getBranches();
+  const majorVersions = branches.filter((b) => isMajorVersionBranch(b.id || b.name));
   const recentCommits = getRecentCommits(30);
 
   const manifest = {
@@ -137,6 +173,7 @@ function generateManifest() {
     totalBytes,
     files,
     branches,
+    majorVersions,
     recentCommits,
   };
 
@@ -147,7 +184,7 @@ function generateManifest() {
 if (require.main === module) {
   const manifest = generateManifest();
   console.log(
-    `Generated site-manifest.json: ${manifest.version} (${manifest.shortCommit}) on ${manifest.branch} — ${manifest.fileCount} files, ${(manifest.totalBytes / 1024 / 1024).toFixed(2)} MB, ${manifest.branches.length} branches, ${manifest.recentCommits.length} recent commits`
+    `Generated site-manifest.json: ${manifest.version} (${manifest.shortCommit}) on ${manifest.branch} — ${manifest.fileCount} files, ${(manifest.totalBytes / 1024 / 1024).toFixed(2)} MB, ${manifest.branches.length} branches, ${manifest.majorVersions.length} major versions, ${manifest.recentCommits.length} recent commits`
   );
 }
 
