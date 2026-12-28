@@ -72,6 +72,23 @@
     return null;
   }
 
+  function getIamMod() {
+    if (_overrides.iam !== undefined) return _overrides.iam;
+    const targetRoot = _overrides.env || root;
+    if (!targetRoot) return null;
+    const candidates = ['self', 'parent', 'opener'];
+    for (let i = 0; i < candidates.length; i++) {
+      try {
+        const win = candidates[i] === 'self' ? targetRoot : targetRoot[candidates[i]];
+        if (win && (candidates[i] === 'self' || win !== targetRoot) &&
+            win.RCIAM && typeof win.RCIAM.isAppApiAllowed === 'function') {
+          return win.RCIAM;
+        }
+      } catch (_e) { /* ignore cross-origin */ }
+    }
+    return null;
+  }
+
   function isAuthenticated() {
     const s = getSession();
     if (!s || typeof s.isAuthenticated !== 'function') return false;
@@ -302,6 +319,22 @@
     const validationErr = validateParams(safeParams, spec.inputSchema);
     if (validationErr) {
       return makeEnvelopeError(name, 'INVALID_PARAMS', validationErr, transport, startMs);
+    }
+
+    const iam = getIamMod();
+    const session = getSession();
+    const currentUser = (session && typeof session.getCurrentUser === 'function') ? session.getCurrentUser() : null;
+    if (iam && currentUser && currentUser.username) {
+      const apiPolicy = iam.isAppApiAllowed(currentUser.username, _app.slug, { readOnly: spec.readOnly });
+      if (apiPolicy && apiPolicy.allowed === false) {
+        return makeEnvelopeError(
+          name,
+          'FORBIDDEN_BY_ORG_POLICY',
+          apiPolicy.reason || ('API access for app "' + _app.slug + '" is disabled by your organization.'),
+          transport,
+          startMs
+        );
+      }
     }
 
     if (options.apiKey !== undefined && options.apiKey !== null) {

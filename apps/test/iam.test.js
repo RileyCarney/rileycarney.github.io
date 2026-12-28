@@ -720,3 +720,45 @@ test('RCIAMUI collects deduplicated app slugs and dynamically filters choices as
   // Unmatched query returns empty array
   assert.deepEqual(RCIAMUI.filterAppSlugOptions(options, 'zzzz-no-such-app'), []);
 });
+
+test('RCIAM per-profile app API policies control enabled state and read/write permissions', async () => {
+  const rawStorage = makeMemoryStorage();
+  const org = RCIAM.createOrg('API Policy Org', 'alice', { rawStorage });
+  RCIAM.addMember(org.id, 'alice', 'bob', 'member', { rawStorage });
+
+  // Defaults allow API with read & write
+  const defPolicy = RCIAM.getMemberAppApiPolicy(org.id, 'bob', 'calendar', { rawStorage });
+  assert.deepEqual(defPolicy, { enabled: true, read: true, write: true, isDefault: true });
+  assert.equal(RCIAM.isAppApiAllowed('bob', 'calendar', { rawStorage, readOnly: true }).allowed, true);
+  assert.equal(RCIAM.isAppApiAllowed('bob', 'calendar', { rawStorage, readOnly: false }).allowed, true);
+
+  // Non-admin cannot change app API policies
+  assert.throws(() => {
+    RCIAM.setMemberAppApiPolicy(org.id, 'bob', 'bob', 'calendar', { enabled: false }, { rawStorage });
+  });
+
+  // Admin restricts bob's calendar API to read-only
+  const ro = RCIAM.setMemberAppApiPolicy(org.id, 'alice', 'bob', 'calendar', { enabled: true, read: true, write: false }, { rawStorage });
+  assert.equal(ro.enabled, true);
+  assert.equal(ro.read, true);
+  assert.equal(ro.write, false);
+  assert.equal(ro.isDefault, false);
+  assert.equal(RCIAM.isAppApiAllowed('bob', 'calendar', { rawStorage, readOnly: true }).allowed, true);
+  assert.equal(RCIAM.isAppApiAllowed('bob', 'calendar', { rawStorage, readOnly: false }).allowed, false);
+  // Alice is unaffected
+  assert.equal(RCIAM.isAppApiAllowed('alice', 'calendar', { rawStorage, readOnly: false }).allowed, true);
+
+  // Admin disables bob's pinball API completely
+  RCIAM.setMemberAppApiPolicy(org.id, 'alice', 'bob', 'pinball', { enabled: false }, { rawStorage });
+  assert.equal(RCIAM.isAppApiAllowed('bob', 'pinball', { rawStorage, readOnly: true }).allowed, false);
+  assert.equal(RCIAM.isAppApiAllowed('bob', 'pinball', { rawStorage, readOnly: false }).allowed, false);
+
+  // Restoring defaults prunes the override cleanly
+  const restored = RCIAM.setMemberAppApiPolicy(org.id, 'alice', 'bob', 'calendar', { enabled: true, read: true, write: true }, { rawStorage });
+  assert.equal(restored.isDefault, true);
+  assert.deepEqual(RCIAM.getAppApiPolicy(org.id, 'calendar', { rawStorage }), {});
+
+  // Removing member cleans up their API policy overrides
+  RCIAM.removeMember(org.id, 'alice', 'bob', { rawStorage });
+  assert.deepEqual(RCIAM.getAppApiPolicy(org.id, 'pinball', { rawStorage }), {});
+});

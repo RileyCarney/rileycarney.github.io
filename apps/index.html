@@ -782,27 +782,6 @@
             </button>
             <button
               type="button"
-              id="taskbar-settings-apps"
-              class="taskbar-settings-icon-btn"
-              role="menuitem"
-              data-open-settings="apps"
-              title="Apps Settings"
-              aria-label="Apps Settings"
-            >
-              <svg viewBox="0 0 16 16" width="22" height="22" shape-rendering="crispEdges" aria-hidden="true">
-                <rect x="2" y="2" width="5" height="5" fill="var(--d-text)" />
-                <rect x="3" y="3" width="3" height="3" fill="var(--d-accent)" />
-                <rect x="9" y="2" width="5" height="5" fill="var(--d-text)" />
-                <rect x="10" y="3" width="3" height="3" fill="var(--d-accent2)" />
-                <rect x="2" y="9" width="5" height="5" fill="var(--d-text)" />
-                <rect x="3" y="10" width="3" height="3" fill="#52c41a" />
-                <rect x="9" y="9" width="5" height="5" fill="var(--d-text)" />
-                <rect x="10" y="10" width="3" height="3" fill="#f2cf66" />
-              </svg>
-              <span class="taskbar-settings-icon-label">Apps</span>
-            </button>
-            <button
-              type="button"
               id="taskbar-settings-appearance"
               class="taskbar-settings-icon-btn"
               role="menuitem"
@@ -975,7 +954,14 @@
               </label>
             </div>
           </section>
-          <section id="settings-org-section" class="retro-inset settings-section" data-settings-section="org" aria-label="Organization settings">
+          <section id="settings-org-section" class="retro-inset settings-section" data-settings-section="org" aria-label="Organization and apps settings">
+            <div class="settings-iam-card">
+              <div class="settings-iam-subtitle">Apps</div>
+              <label class="settings-toggle-row" for="settings-app-ai-api-toggle">
+                <input id="settings-app-ai-api-toggle" type="checkbox" />
+                <span>App AI/API Settings</span>
+              </label>
+            </div>
             <div id="settings-iam-section" class="settings-iam-section"></div>
           </section>
           <section class="retro-inset settings-section" data-settings-section="npc" aria-label="NPC and achievement settings">
@@ -991,13 +977,6 @@
             <label class="settings-toggle-row" for="settings-ach-anim-toggle">
               <input id="settings-ach-anim-toggle" type="checkbox" />
               <span>Show Achievement Animation</span>
-            </label>
-          </section>
-          <section class="retro-inset settings-section" data-settings-section="apps" aria-label="App AI and API settings">
-            <strong class="settings-section-title">Apps</strong>
-            <label class="settings-toggle-row" for="settings-app-ai-api-toggle">
-              <input id="settings-app-ai-api-toggle" type="checkbox" />
-              <span>App AI/API Settings</span>
             </label>
           </section>
           <section class="retro-inset settings-section" data-settings-section="appearance" aria-label="Appearance settings">
