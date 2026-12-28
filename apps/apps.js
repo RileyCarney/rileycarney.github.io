@@ -14733,6 +14733,7 @@
         elStyle.setProperty(cssVar, val);
       }
     });
+    syncBackgroundImageColors(merged, nextStyle, elStyle);
   }
 
   function applyMobilePalette(palette, persist, styleKey) {
@@ -15210,8 +15211,8 @@
     return true;
   }
 
-  function syncBackgroundImageColors(palette, styleKey) {
-    const rootStyle = document.documentElement.style;
+  function syncBackgroundImageColors(palette, styleKey, targetStyle) {
+    const rootStyle = targetStyle || document.documentElement.style;
     const preset = PALETTE_PRESETS[styleKey];
     if (preset && palettesMatch(palette, preset)) {
       rootStyle.removeProperty('--d-bg-filter');
@@ -18594,6 +18595,7 @@
       const tbSettingsAccount = document.getElementById('taskbar-settings-account');
       const tbLogout = document.getElementById('taskbar-auth-logout');
       const mbStatusEl = document.getElementById('mobile-auth-status');
+      const mbSettingsAccount = document.getElementById('mobile-settings-account');
       const mbSettings = document.getElementById('mobile-auth-settings');
       const mbSignIn = document.getElementById('mobile-auth-signin');
       const mbLock = document.getElementById('mobile-auth-lock');
@@ -18603,6 +18605,7 @@
       if (tbSignIn) tbSignIn.hidden = Boolean(user);
       if (tbLogout) tbLogout.hidden = !user;
       if (mbStatusEl) mbStatusEl.textContent = user ? ('Signed in: ' + user.username) : 'Guest';
+      if (mbSettingsAccount) mbSettingsAccount.hidden = !user || inOrg;
       if (mbSettings) mbSettings.hidden = false;
       if (mbSignIn) mbSignIn.hidden = Boolean(user);
       if (mbLock) mbLock.hidden = !user;
@@ -18997,7 +19000,7 @@
       lockSession();
     });
 
-    const settingsGridButtons = document.querySelectorAll('#taskbar-settings-grid [data-open-settings]');
+    const settingsGridButtons = document.querySelectorAll('#taskbar-settings-grid [data-open-settings], #mobile-settings-grid [data-open-settings]');
     for (let i = 0; i < settingsGridButtons.length; i++) {
       const btn = settingsGridButtons[i];
       btn.addEventListener('click', function () {
