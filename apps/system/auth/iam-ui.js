@@ -14,6 +14,113 @@
     return node;
   }
 
+  function createFloppyIconSvg() {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('width', '14');
+    svg.setAttribute('height', '14');
+    svg.setAttribute('viewBox', '0 0 16 16');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('aria-hidden', 'true');
+    const body = document.createElementNS(ns, 'path');
+    body.setAttribute('d', 'M2.5 2h8.5L13.5 4.5v9h-11v-11.5Z');
+    body.setAttribute('stroke', 'currentColor');
+    body.setAttribute('stroke-width', '1.4');
+    body.setAttribute('stroke-linejoin', 'miter');
+    const shutter = document.createElementNS(ns, 'rect');
+    shutter.setAttribute('x', '5');
+    shutter.setAttribute('y', '2.5');
+    shutter.setAttribute('width', '5');
+    shutter.setAttribute('height', '3.5');
+    shutter.setAttribute('stroke', 'currentColor');
+    shutter.setAttribute('stroke-width', '1.1');
+    const label = document.createElementNS(ns, 'rect');
+    label.setAttribute('x', '4.5');
+    label.setAttribute('y', '8.5');
+    label.setAttribute('width', '7');
+    label.setAttribute('height', '4.5');
+    label.setAttribute('stroke', 'currentColor');
+    label.setAttribute('stroke-width', '1.1');
+    svg.appendChild(body);
+    svg.appendChild(shutter);
+    svg.appendChild(label);
+    return svg;
+  }
+
+  function openExportOrgModal(iam, org, user, profilesApi, loginUI, onStatus) {
+    const prevFocus = document.activeElement;
+    const backdrop = el('div', 'about-modal-backdrop');
+    backdrop.setAttribute('role', 'dialog');
+    backdrop.setAttribute('aria-modal', 'true');
+    backdrop.setAttribute('aria-label', 'Export Organization');
+    backdrop.style.zIndex = '1200';
+
+    const frame = el('div', 'retro-win-frame');
+    frame.style.width = 'min(520px, 100%)';
+
+    const win = el('div', 'retro-win');
+
+    const titlebar = el('header', 'retro-titlebar');
+    const left = el('div', 'retro-titlebar-left');
+    left.appendChild(el('h2', 'retro-titlebar-title', 'Export Organization'));
+    const ctrls = el('div', 'retro-win-controls');
+    const closeBtn = el('button', 'win-ctrl-btn', 'X');
+    closeBtn.type = 'button';
+    closeBtn.title = 'Close window';
+    closeBtn.setAttribute('aria-label', 'Close Export Organization window');
+    ctrls.appendChild(closeBtn);
+    titlebar.appendChild(left);
+    titlebar.appendChild(ctrls);
+
+    const body = el('div', 'retro-body');
+    body.style.display = 'flex';
+    body.style.flexDirection = 'column';
+    body.style.gap = '8px';
+    body.style.maxHeight = '80vh';
+    body.style.overflow = 'auto';
+
+    const modalStatus = el('div', 'settings-iam-status');
+    modalStatus.setAttribute('aria-live', 'polite');
+
+    function setModalStatus(msg, isErr) {
+      modalStatus.className = 'settings-iam-status' + (isErr ? ' is-error' : ' is-success');
+      modalStatus.textContent = msg || '';
+      if (typeof onStatus === 'function') onStatus(msg, isErr);
+    }
+
+    renderExportOrgCard(body, iam, org, user, profilesApi, loginUI, setModalStatus);
+    body.appendChild(modalStatus);
+
+    win.appendChild(titlebar);
+    win.appendChild(body);
+    frame.appendChild(win);
+    backdrop.appendChild(frame);
+
+    function close() {
+      document.removeEventListener('keydown', onKeyDown, true);
+      if (backdrop.parentNode) backdrop.parentNode.removeChild(backdrop);
+      try {
+        if (prevFocus && typeof prevFocus.focus === 'function') prevFocus.focus();
+      } catch (_e) { /* ignore */ }
+    }
+
+    function onKeyDown(e) {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        close();
+      }
+    }
+
+    closeBtn.addEventListener('click', close);
+    backdrop.addEventListener('mousedown', function (e) {
+      if (e.target === backdrop) close();
+    });
+    document.body.appendChild(backdrop);
+    document.addEventListener('keydown', onKeyDown, true);
+    closeBtn.focus();
+  }
+
   function formatRole(role) {
     if (!role) return 'Personal';
     return role.charAt(0).toUpperCase() + role.slice(1);
@@ -1174,15 +1281,37 @@
       status.textContent = msg || '';
     }
 
-    // Header + device lock badge
+    // Header + device lock badge + export button (for admins)
     const header = el('div', 'settings-iam-header');
     header.appendChild(el('strong', 'settings-section-title', 'Organization & Access Permissions'));
+    const headerRight = document.createElement('div');
+    headerRight.style.display = 'inline-flex';
+    headerRight.style.alignItems = 'center';
+    headerRight.style.gap = '6px';
     const badge = el(
       'span',
       'settings-iam-badge' + (lock ? ' is-locked' : ''),
       lock ? ('Locked to ' + lock.orgName) : 'Device Unlocked'
     );
-    header.appendChild(badge);
+    headerRight.appendChild(badge);
+    const activeCtx = user ? iam.getEffectiveContext(user.username) : null;
+    if (user && activeCtx && activeCtx.org && activeCtx.permissions && activeCtx.permissions.manageOrg) {
+      const exportIconBtn = el('button', 'retro-btn retro-btn-sm');
+      exportIconBtn.type = 'button';
+      exportIconBtn.title = 'Export Organization';
+      exportIconBtn.setAttribute('aria-label', 'Export Organization');
+      exportIconBtn.style.display = 'inline-flex';
+      exportIconBtn.style.alignItems = 'center';
+      exportIconBtn.style.justifyContent = 'center';
+      exportIconBtn.style.padding = '2px 6px';
+      exportIconBtn.style.lineHeight = '1';
+      exportIconBtn.appendChild(createFloppyIconSvg());
+      exportIconBtn.addEventListener('click', function () {
+        openExportOrgModal(iam, activeCtx.org, user, profilesApi, loginUI, setStatus);
+      });
+      headerRight.appendChild(exportIconBtn);
+    }
+    header.appendChild(headerRight);
     container.appendChild(header);
 
     if (!user) {
@@ -1514,9 +1643,6 @@
 
         // Website Versions policy card
         renderSiteVersionsCard(container, iam, org, user, setStatus);
-
-        // Export Locked Organization card
-        renderExportOrgCard(container, iam, org, user, profilesApi, loginUI, setStatus);
 
         // Device Organization Lock panel
         const lockCard = el('div', 'settings-iam-card');
