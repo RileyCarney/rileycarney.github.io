@@ -1113,35 +1113,73 @@
     throwTracker = null;
   }
 
+  function getThrowTheme() {
+    var fallback = {
+      surface: 'rgba(18, 12, 30, 0.90)',
+      bg: '#120c1e',
+      text: '#f8fafc',
+      muted: '#cbd5e1',
+      border: '#ffd166',
+      accent: '#ffd166',
+      accent2: '#5ce1e6',
+      fontMono: 'monospace',
+      radius: 0
+    };
+    try {
+      if (typeof getComputedStyle === 'function' && typeof document !== 'undefined' && document.documentElement) {
+        var cs = getComputedStyle(document.documentElement);
+        var read = function (name, def) {
+          var v = (cs.getPropertyValue(name) || '').trim();
+          return v || def;
+        };
+        var rawRadius = (cs.getPropertyValue('--d-radius') || '').trim();
+        var parsedRadius = rawRadius ? parseFloat(rawRadius) : 0;
+        return {
+          surface: read('--d-surface', fallback.surface),
+          bg: read('--d-bg', fallback.bg),
+          text: read('--d-text', fallback.text),
+          muted: read('--d-muted', fallback.muted),
+          border: read('--d-border', fallback.border),
+          accent: read('--d-accent', fallback.accent),
+          accent2: read('--d-accent2', fallback.accent2),
+          fontMono: read('--d-font-mono', fallback.fontMono),
+          radius: Number.isFinite(parsedRadius) && parsedRadius > 0 ? Math.min(12, parsedRadius) : 0
+        };
+      }
+    } catch (_e) { /* ignore */ }
+    return fallback;
+  }
+
   function drawThrowPill(ctx, text, cx, cy, vw, vh, opts) {
     var o = opts || {};
+    var theme = o.theme || getThrowTheme();
     var padX = o.padX || 6;
-    var padY = o.padY || 3;
-    var font = o.font || 'bold 11px monospace';
+    var font = o.font || ('bold 11px ' + theme.fontMono);
     ctx.font = font;
     var tw = ctx.measureText(text).width;
     var bw = Math.ceil(tw + padX * 2);
     var bh = o.height || 18;
     var bx = Math.max(6, Math.min(vw - bw - 6, Math.round(cx - bw / 2)));
     var by = Math.max(6, Math.min(vh - bh - 34, Math.round(cy - bh / 2)));
-    ctx.fillStyle = o.bg || 'rgba(18, 12, 30, 0.86)';
-    ctx.strokeStyle = o.border || 'rgba(255, 209, 102, 0.65)';
-    ctx.lineWidth = 1;
+    var radius = typeof o.radius === 'number' ? o.radius : theme.radius;
+    ctx.fillStyle = o.bg || theme.surface;
+    ctx.strokeStyle = o.border || theme.border;
+    ctx.lineWidth = radius > 0 ? 1 : 1.5;
     ctx.beginPath();
-    if (typeof ctx.roundRect === 'function') {
-      ctx.roundRect(bx, by, bw, bh, 4);
+    if (radius > 0 && typeof ctx.roundRect === 'function') {
+      ctx.roundRect(bx, by, bw, bh, Math.min(radius, 6));
     } else {
       ctx.rect(bx, by, bw, bh);
     }
     ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = o.color || '#ffd166';
+    ctx.fillStyle = o.color || theme.accent;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(text, bx + bw / 2, by + bh / 2 + 0.5);
   }
 
-  function drawThrowPolyline(ctx, points, color) {
+  function drawThrowPolyline(ctx, points, color, outlineColor) {
     if (!points || points.length < 2) return;
     ctx.beginPath();
     ctx.moveTo(points[0].x, points[0].y);
@@ -1151,7 +1189,7 @@
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     ctx.setLineDash([7, 5]);
-    ctx.strokeStyle = 'rgba(18, 12, 30, 0.72)';
+    ctx.strokeStyle = outlineColor || 'rgba(18, 12, 30, 0.72)';
     ctx.lineWidth = 6;
     ctx.stroke();
     ctx.strokeStyle = color;
@@ -1168,7 +1206,8 @@
 
   function drawThrowMeasure(ctx, tracker, alpha, vw, vh) {
     if (!ctx || !tracker || !tracker.isBeatingRecord || alpha <= 0.01) return;
-    var segColors = ['#ffd166', '#5ce1e6', '#ff7b72', '#a78bfa'];
+    var theme = getThrowTheme();
+    var segColors = [theme.accent, theme.accent2, theme.text, theme.muted];
     var viewW = vw || (root.innerWidth || 1024);
     var viewH = vh || (root.innerHeight || 768);
     ctx.save();
@@ -1177,13 +1216,14 @@
     for (var i = 0; i < tracker.segments.length; i++) {
       var seg = tracker.segments[i];
       var sCol = segColors[i % segColors.length];
-      drawThrowPolyline(ctx, seg.points, sCol);
+      drawThrowPolyline(ctx, seg.points, sCol, theme.surface);
       var mid = getPolylineMidpoint(seg.points);
       if (mid && seg.distance >= 1) {
         drawThrowPill(ctx, Math.round(seg.distance) + ' px', mid.x, mid.y - 16, viewW, viewH, {
+          theme: theme,
           color: sCol,
           border: sCol,
-          font: 'bold 10px monospace',
+          font: 'bold 10px ' + theme.fontMono,
           height: 16
         });
       }
@@ -1193,7 +1233,7 @@
         ctx.translate(endPt.x, endPt.y);
         ctx.rotate(Math.PI / 4);
         ctx.fillStyle = sCol;
-        ctx.strokeStyle = '#120c1e';
+        ctx.strokeStyle = theme.surface;
         ctx.lineWidth = 1.5;
         ctx.fillRect(-5, -5, 10, 10);
         ctx.strokeRect(-5, -5, 10, 10);
@@ -1202,14 +1242,15 @@
     }
 
     var curColor = segColors[tracker.segments.length % segColors.length];
-    drawThrowPolyline(ctx, tracker.currentPoints, curColor);
+    drawThrowPolyline(ctx, tracker.currentPoints, curColor, theme.surface);
     if (tracker.segments.length > 0 && tracker.currentSegmentDistance >= 1) {
       var curMid = getPolylineMidpoint(tracker.currentPoints);
       if (curMid) {
         drawThrowPill(ctx, Math.round(tracker.currentSegmentDistance) + ' px', curMid.x, curMid.y - 16, viewW, viewH, {
+          theme: theme,
           color: curColor,
           border: curColor,
-          font: 'bold 10px monospace',
+          font: 'bold 10px ' + theme.fontMono,
           height: 16
         });
       }
@@ -1222,8 +1263,8 @@
     if (origin) {
       ctx.beginPath();
       ctx.arc(origin.x, origin.y, 5, 0, Math.PI * 2);
-      ctx.fillStyle = '#ffd166';
-      ctx.strokeStyle = '#120c1e';
+      ctx.fillStyle = theme.accent;
+      ctx.strokeStyle = theme.surface;
       ctx.lineWidth = 2;
       ctx.fill();
       ctx.stroke();
@@ -1246,23 +1287,25 @@
     }
     var badgeX = tracker.x;
     var badgeY = tracker.y - 62;
-    ctx.font = 'bold 12px monospace';
+    var headerFont = 'bold 12px ' + theme.fontMono;
+    var partsFont = '10px ' + theme.fontMono;
+    ctx.font = headerFont;
     var w1 = ctx.measureText(headerText).width;
     var w2 = 0;
     if (partsText) {
-      ctx.font = '10px monospace';
+      ctx.font = partsFont;
       w2 = ctx.measureText(partsText).width;
     }
     var bw = Math.ceil(Math.max(w1, w2) + 18);
     var bh = partsText ? 34 : 22;
     var bx = Math.max(8, Math.min(viewW - bw - 8, Math.round(badgeX - bw / 2)));
     var by = Math.max(8, Math.min(viewH - bh - 34, Math.round(badgeY - bh / 2)));
-    ctx.fillStyle = 'rgba(18, 12, 30, 0.90)';
-    ctx.strokeStyle = '#ffd166';
-    ctx.lineWidth = 1.5;
+    ctx.fillStyle = theme.surface;
+    ctx.strokeStyle = theme.border;
+    ctx.lineWidth = theme.radius > 0 ? 1.5 : 2;
     ctx.beginPath();
-    if (typeof ctx.roundRect === 'function') {
-      ctx.roundRect(bx, by, bw, bh, 5);
+    if (theme.radius > 0 && typeof ctx.roundRect === 'function') {
+      ctx.roundRect(bx, by, bw, bh, Math.min(theme.radius, 8));
     } else {
       ctx.rect(bx, by, bw, bh);
     }
@@ -1270,12 +1313,12 @@
     ctx.stroke();
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.font = 'bold 12px monospace';
-    ctx.fillStyle = '#ffd166';
+    ctx.font = headerFont;
+    ctx.fillStyle = theme.accent;
     ctx.fillText(headerText, bx + bw / 2, by + (partsText ? 12 : bh / 2 + 0.5));
     if (partsText) {
-      ctx.font = '10px monospace';
-      ctx.fillStyle = '#f8fafc';
+      ctx.font = partsFont;
+      ctx.fillStyle = theme.text;
       ctx.fillText(partsText, bx + bw / 2, by + 25);
     }
 

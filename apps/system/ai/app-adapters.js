@@ -1097,7 +1097,7 @@
           ephemeral: false,
           actions: {
             listLibrary: {
-              description: 'List folders and imported audio files in the shared virtual /files/ drive.',
+              description: 'List folders and imported audio files in the shared virtual /data/ drive.',
               readOnly: true,
               inputSchema: { type: 'object', properties: {} },
               handler: async function () {
@@ -1117,7 +1117,7 @@
               }
             },
             createFolder: {
-              description: 'Create a folder under /files/ for organizing audio files.',
+              description: 'Create a folder under /data/ for organizing audio files.',
               readOnly: false,
               requiresConfirmation: false,
               inputSchema: {

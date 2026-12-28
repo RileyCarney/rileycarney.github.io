@@ -139,6 +139,17 @@
     renderAll();
   }
 
+  function checkIamVersionAllowed(branchId) {
+    if (!window.RCIAM || typeof window.RCIAM.isSiteVersionAllowed !== 'function') {
+      return { allowed: true, reason: '' };
+    }
+    var user = null;
+    if (window.RCSession && typeof window.RCSession.getCurrentUser === 'function') {
+      try { user = window.RCSession.getCurrentUser(); } catch (_err) { user = null; }
+    }
+    return window.RCIAM.isSiteVersionAllowed(user ? user.username : null, branchId);
+  }
+
   function findCachedByBranchId(branchId) {
     if (!branchId) return null;
     for (var i = 0; i < state.versions.length; i++) {
@@ -408,9 +419,28 @@
       return;
     }
 
-    var branches = branchesState.items.length
+    var rawBranches = branchesState.items.length
       ? branchesState.items
       : [{ id: DEFAULT_BRANCH_ID, name: DEFAULT_BRANCH_ID, gitBranch: 'main', isDefault: true, commit: '', shortCommit: '', subject: '', date: '' }];
+
+    var branches = rawBranches.filter(function (branch) {
+      return checkIamVersionAllowed(branch.id || branch.name).allowed;
+    });
+    var hiddenByIamCount = rawBranches.length - branches.length;
+    if (hiddenByIamCount > 0) {
+      container.appendChild(
+        el('div', isSettingsStyle ? 'muted-note' : 'sc-storage-line',
+          hiddenByIamCount + ' version' + (hiddenByIamCount === 1 ? '' : 's') + ' hidden by organization IAM policy.')
+      );
+    }
+
+    if (branches.length === 0) {
+      container.appendChild(
+        el('div', isSettingsStyle ? 'muted-note' : 'sc-empty',
+          'No website versions are permitted by your organization IAM policy.')
+      );
+      return;
+    }
 
     var list = el('div', isSettingsStyle ? 'sc-settings-list' : 'sc-list');
     var isDownloading = Boolean(dl && dl.status === 'downloading');
@@ -666,6 +696,12 @@
   }
 
   function activateVersion(versionId) {
+    var iamCheck = checkIamVersionAllowed(versionId);
+    if (!iamCheck.allowed) {
+      downloadError = iamCheck.reason || 'This website version is blocked by organization IAM policy.';
+      renderAll();
+      return;
+    }
     downloadError = '';
     sendSwMessage('ACTIVATE_VERSION', { versionId: versionId })
       .then(function () {
@@ -679,6 +715,12 @@
 
   function downloadAndLoadBranch(branch) {
     var branchId = branch.id || branch.name;
+    var iamCheck = checkIamVersionAllowed(branchId);
+    if (!iamCheck.allowed) {
+      downloadError = iamCheck.reason || 'This website version is blocked by organization IAM policy.';
+      renderAll();
+      return;
+    }
     var gitBranch = branch.gitBranch || branchId;
     downloadError = '';
     sendSwMessage('DOWNLOAD_GIT_VERSION', {
@@ -768,6 +810,12 @@
         loadBranches(false);
         renderSettingsPanel();
       });
+      window.addEventListener('carnsi:iam-changed', function () {
+        renderAll();
+      });
+      window.addEventListener('carnsi:auth-changed', function () {
+        renderAll();
+      });
     }
 
     navigator.serviceWorker.addEventListener('message', onSwMessage);
@@ -798,6 +846,12 @@
         // Silent failure on unsupported / blocked environments
       });
   }
+
+  window.RCSiteCache = {
+    getKnownBranches: function () {
+      return branchesState.items.map(function (b) { return b.id || b.name; });
+    }
+  };
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init, { once: true });

@@ -651,3 +651,72 @@ test('exportOrgBundle withoutAdmin exports locked .org and lets new users sign u
   assert.equal(viaExportLockedOrg.withoutAdmin, true);
   assert.equal(viaExportLockedOrg.accountCount, 0);
 });
+
+test('RCIAMUI collects deduplicated app slugs and dynamically filters choices as user types', () => {
+  const RCIAMUI = require('../system/auth/iam-ui.js');
+  const mockRoot = {
+    CarnSiHubAI: {
+      listApps() {
+        return [
+          { slug: 'music-player', title: 'Music Player' },
+          { slug: 'pinball', title: 'Pinball' },
+          { slug: 'custom-tool', title: 'Custom Tool' }
+        ];
+      }
+    },
+    CarnSiApiKeys: {
+      DEFAULT_APP_SLUGS: ['calendar', 'pinball', 'paint']
+    },
+    RCProtectedApps: {
+      PROTECTED_APP_SLUGS: ['calendar', 'encrypted-drives.js'],
+      PUBLIC_APP_SLUGS: ['solitaire', 'virtual-files.js', 'theme-sync.js']
+    }
+  };
+  const mockOrg = {
+    appPolicies: { 'legacy-app': { alice: 'deny' } },
+    groups: {
+      g1: { appPolicies: { 'group-only-app': 'allow' } }
+    }
+  };
+
+  const options = RCIAMUI.collectAvailableAppSlugs(mockOrg, mockRoot);
+  const slugs = options.map((o) => o.slug);
+  assert.equal(new Set(slugs).size, slugs.length, 'Slugs must be deduplicated');
+  assert.ok(slugs.includes('music-player'));
+  assert.ok(slugs.includes('pinball'));
+  assert.ok(slugs.includes('custom-tool'));
+  assert.ok(slugs.includes('calendar'));
+  assert.ok(slugs.includes('solitaire'));
+  assert.ok(slugs.includes('marketplace'));
+  assert.ok(slugs.includes('files'));
+  assert.ok(slugs.includes('legacy-app'));
+  assert.ok(slugs.includes('group-only-app'));
+  assert.equal(slugs.includes('encrypted-drives.js'), false);
+  assert.equal(slugs.includes('virtual-files.js'), false);
+  assert.equal(slugs.includes('theme-sync.js'), false);
+
+  const musicOpt = options.find((o) => o.slug === 'music-player');
+  assert.equal(musicOpt.title, 'Music Player');
+
+  // Empty query returns all options
+  assert.equal(RCIAMUI.filterAppSlugOptions(options, '').length, options.length);
+
+  // Prefix filter narrows down choices dynamically
+  const pMatches = RCIAMUI.filterAppSlugOptions(options, 'pi').map((o) => o.slug);
+  assert.deepEqual(pMatches, ['pinball']);
+
+  // Matches both slug and title
+  const muMatches = RCIAMUI.filterAppSlugOptions(options, 'Music').map((o) => o.slug);
+  assert.deepEqual(muMatches, ['music-player']);
+
+  // Prefix on slug ranks before substring match
+  const ranked = RCIAMUI.filterAppSlugOptions([
+    { slug: 'my-app', title: 'Other' },
+    { slug: 'app-bar', title: 'Bar' },
+    { slug: 'app', title: 'Exact' }
+  ], 'app').map((o) => o.slug);
+  assert.deepEqual(ranked, ['app', 'app-bar', 'my-app']);
+
+  // Unmatched query returns empty array
+  assert.deepEqual(RCIAMUI.filterAppSlugOptions(options, 'zzzz-no-such-app'), []);
+});

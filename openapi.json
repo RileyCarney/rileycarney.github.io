@@ -33,6 +33,7 @@
     { "name": "har-analyzer", "description": "Ephemeral HTTP Archive (.har) analyzer, issue detector, and redactor." },
     { "name": "local-media-studio", "description": "Ephemeral WebCodecs/WebGPU media trimmer, PII redactor, and converter." },
     { "name": "local-sql-bench", "description": "Zero-upload pure-JS SQL analytics and data profiling workbench." },
+    { "name": "music-player", "description": "Client-side audio player and folder organizer backed by the shared virtual /data/ drive." },
     { "name": "nugget", "description": "Bite-sized CS/engineering knowledge nuggets and wiki reader." },
     { "name": "paint", "description": "Layered client-side paint and image editor." },
     { "name": "passkey-lab", "description": "Ephemeral WebAuthn/Passkey, JWT/JWK, and SAML/OIDC debugger." },
@@ -1016,6 +1017,42 @@
         "responses": { "200": { "$ref": "#/components/responses/GenericSuccess" } }
       }
     },
+    "/api/v1/apps/music-player/listLibrary": {
+      "get": {
+        "tags": ["music-player"],
+        "operationId": "musicPlayerListLibrary",
+        "summary": "List folders and imported audio files in the shared virtual /data/ drive",
+        "x-transport": "client-bridge",
+        "x-webmcp-tool": "carnsi_music_player_list_library",
+        "x-read-only": true,
+        "responses": { "200": { "$ref": "#/components/responses/GenericSuccess" } }
+      }
+    },
+    "/api/v1/apps/music-player/createFolder": {
+      "post": {
+        "tags": ["music-player"],
+        "operationId": "musicPlayerCreateFolder",
+        "summary": "Create a folder under /data/ for organizing audio files",
+        "x-transport": "client-bridge",
+        "x-webmcp-tool": "carnsi_music_player_create_folder",
+        "x-read-only": false,
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["path"],
+                "properties": {
+                  "path": { "type": "string", "minLength": 1 }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "$ref": "#/components/responses/GenericSuccess" } }
+      }
+    },
     "/api/v1/apps/nugget/listNuggets": {
       "get": {
         "tags": ["nugget"],
@@ -1523,6 +1560,7 @@
           "icon-design",
           "local-media-studio",
           "local-sql-bench",
+          "music-player",
           "nugget",
           "paint",
           "passkey-lab",

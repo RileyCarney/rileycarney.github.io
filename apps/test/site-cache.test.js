@@ -46,7 +46,7 @@ test('shouldCacheRepoPath excludes metadata and keeps website files', () => {
   assert.equal(manifestGenerator.shouldCacheRepoPath('websiteAnimation.gif'), false);
 });
 
-test('branch filtering accepts only latest/main and major vN.0.0 branches', () => {
+test('branch filtering accepts latest/main, major vN.0.0, and minor vN.M.0 branches (no vN.M.P patches)', () => {
   for (const fn of [swHelpers.isMajorVersionBranch, manifestGenerator.isMajorVersionBranch]) {
     assert.equal(fn('v1.0.0'), true);
     assert.equal(fn('v2.0.0'), true);
@@ -56,38 +56,65 @@ test('branch filtering accepts only latest/main and major vN.0.0 branches', () =
     assert.equal(fn('main'), false);
     assert.equal(fn('latest'), false);
     assert.equal(fn('mascot'), false);
+    assert.equal(fn('v0.0.0'), false);
+    assert.equal(fn('v0.1.0'), false);
     assert.equal(fn('v6.0.1'), false);
     assert.equal(fn('v6.1.0'), false);
     assert.equal(fn('v6'), false);
     assert.equal(fn('6.0.0'), false);
   }
 
+  assert.equal(swHelpers.isMinorVersionBranch('v0.1.0'), true);
+  assert.equal(swHelpers.isMinorVersionBranch('v0.9.0'), true);
+  assert.equal(swHelpers.isMinorVersionBranch('v6.1.0'), true);
+  assert.equal(swHelpers.isMinorVersionBranch('v6.2.0'), true);
+  assert.equal(swHelpers.isMinorVersionBranch('v6.0.0'), false);
+  assert.equal(swHelpers.isMinorVersionBranch('v6.0.1'), false);
+  assert.equal(swHelpers.isMinorVersionBranch('v0.0.1'), false);
+  assert.equal(swHelpers.isMinorVersionBranch('v6.1.2'), false);
+  assert.equal(swHelpers.isMinorVersionBranch('v0.0.0'), false);
+
   for (const fn of [swHelpers.isSelectableBranch, manifestGenerator.isSelectableBranch]) {
     assert.equal(fn('main'), true);
     assert.equal(fn('latest'), true);
     assert.equal(fn('v1.0.0'), true);
     assert.equal(fn('v6.0.0'), true);
+    assert.equal(fn('v6.1.0'), true);
+    assert.equal(fn('v0.5.0'), true);
 
     assert.equal(fn('mascot'), false);
     assert.equal(fn('feature/x'), false);
     assert.equal(fn('v6.0.1'), false);
+    assert.equal(fn('v0.0.1'), false);
+    assert.equal(fn('v6.1.2'), false);
+    assert.equal(fn('v0.0.0'), false);
   }
 
   assert.equal(swHelpers.getBranchCacheName('main'), 'carnsi-site-latest');
   assert.equal(swHelpers.getBranchCacheName('latest'), 'carnsi-site-latest');
   assert.equal(swHelpers.getBranchCacheName('v6.0.0'), 'carnsi-site-v6.0.0');
+  assert.equal(swHelpers.getBranchCacheName('v6.1.0'), 'carnsi-site-v6.1.0');
+  assert.equal(swHelpers.getBranchCacheName('v0.5.0'), 'carnsi-site-v0.5.0');
   assert.equal(swHelpers.getBranchCacheName('v12.0.0'), 'carnsi-site-v12.0.0');
   assert.equal(swHelpers.getBranchCacheName('mascot'), null);
   assert.equal(swHelpers.getBranchCacheName('v6.0.1'), null);
+  assert.equal(swHelpers.getBranchCacheName('v0.0.2'), null);
 
   const sorted = swHelpers.sortSelectableBranches([
     { name: 'v2.0.0' },
+    { name: 'v0.2.0' },
     { name: 'v10.0.0' },
+    { name: 'v6.1.0' },
     { name: 'latest', isDefault: true },
     { name: 'v1.0.0' },
+    { name: 'v0.9.0' },
+    { name: 'v6.3.0' },
     { name: 'v6.0.0' },
   ]);
-  assert.deepEqual(sorted.map((b) => b.name), ['latest', 'v10.0.0', 'v6.0.0', 'v2.0.0', 'v1.0.0']);
+  assert.deepEqual(
+    sorted.map((b) => b.name),
+    ['latest', 'v10.0.0', 'v6.3.0', 'v6.1.0', 'v6.0.0', 'v2.0.0', 'v1.0.0', 'v0.9.0', 'v0.2.0']
+  );
 });
 
 test('normalizeRequestPath strips query/hash and resolves directory indexes', () => {
@@ -184,7 +211,6 @@ test('apps/index.html exposes pixel-icon settings grid under taskbar button and 
     'taskbar-settings-account',
     'taskbar-settings-org',
     'taskbar-settings-npc',
-    'taskbar-settings-achievements',
     'taskbar-settings-apps',
     'taskbar-settings-appearance',
     'taskbar-settings-version',
@@ -199,7 +225,7 @@ test('apps/index.html exposes pixel-icon settings grid under taskbar button and 
     );
   }
 
-  for (const key of ['account', 'org', 'npc', 'achievements', 'apps', 'appearance', 'version']) {
+  for (const key of ['account', 'org', 'npc', 'apps', 'appearance', 'version']) {
     assert.ok(
       html.includes(`data-settings-section="${key}"`),
       `missing settings section: ${key}`
@@ -271,4 +297,63 @@ test('site-cache service worker and UI wire up cache export', () => {
   assert.ok(jsSrc.includes("sendSwMessage('EXPORT_CACHE'"), 'js/site-cache.js must send EXPORT_CACHE');
   assert.ok(jsSrc.includes("'Export Cache'"), 'js/site-cache.js must render Export Cache toolbar button');
   assert.ok(jsSrc.includes("'Export'"), 'js/site-cache.js must render per-version Export button');
+});
+
+test('RCIAM website version policies control allowed latest, vN.M.0, and vN.0.0 branches', () => {
+  const RCIAM = require(path.join(REPO_ROOT, 'apps/system/auth/iam.js'));
+  const map = new Map();
+  const rawStorage = {
+    getItem(k) { return map.has(k) ? map.get(k) : null; },
+    setItem(k, v) { map.set(k, String(v)); },
+    removeItem(k) { map.delete(k); }
+  };
+  const opts = { rawStorage };
+
+  const org = RCIAM.createOrg('Version Lab', 'adminUser', opts);
+  RCIAM.addMember(org.id, 'adminUser', 'memberUser', 'member', opts);
+
+  // Default allows latest, v6.0.0, v6.2.0, v0.5.0; rejects patch branches
+  assert.equal(RCIAM.isSiteVersionAllowed('memberUser', 'latest', opts).allowed, true);
+  assert.equal(RCIAM.isSiteVersionAllowed('memberUser', 'v6.0.0', opts).allowed, true);
+  assert.equal(RCIAM.isSiteVersionAllowed('memberUser', 'v6.2.0', opts).allowed, true);
+  assert.equal(RCIAM.isSiteVersionAllowed('memberUser', 'v0.5.0', opts).allowed, true);
+  assert.equal(RCIAM.isSiteVersionAllowed('memberUser', 'v6.0.1', opts).allowed, false);
+  assert.equal(RCIAM.isSiteVersionAllowed('memberUser', 'v0.0.1', opts).allowed, false);
+
+  // Non-admin cannot change policy
+  assert.throws(() => RCIAM.setSiteVersionPolicy(org.id, 'memberUser', { allowMinor: false }, opts));
+
+  // Disable minor branches
+  RCIAM.setSiteVersionPolicy(org.id, 'adminUser', { mode: 'all', allowMinor: false }, opts);
+  assert.equal(RCIAM.isSiteVersionAllowed('memberUser', 'latest', opts).allowed, true);
+  assert.equal(RCIAM.isSiteVersionAllowed('memberUser', 'v6.0.0', opts).allowed, true);
+  assert.equal(RCIAM.isSiteVersionAllowed('memberUser', 'v6.2.0', opts).allowed, false);
+  assert.equal(RCIAM.isSiteVersionAllowed('memberUser', 'v0.5.0', opts).allowed, false);
+
+  // Block a specific version via deniedVersions
+  RCIAM.setSiteVersionPolicy(org.id, 'adminUser', { allowMinor: true, deniedVersions: ['v6.0.0'] }, opts);
+  assert.equal(RCIAM.isSiteVersionAllowed('memberUser', 'v6.0.0', opts).allowed, false);
+  assert.equal(RCIAM.isSiteVersionAllowed('memberUser', 'v6.2.0', opts).allowed, true);
+
+  // Reject patch branch in setSiteVersionPolicy
+  assert.throws(() => RCIAM.setSiteVersionPolicy(org.id, 'adminUser', { deniedVersions: ['v6.0.1'] }, opts));
+
+  // Allowlist mode permits only listed versions
+  RCIAM.setSiteVersionPolicy(org.id, 'adminUser', { mode: 'allowlist', allowedVersions: ['latest', 'v6.1.0'] }, opts);
+  assert.equal(RCIAM.isSiteVersionAllowed('memberUser', 'latest', opts).allowed, true);
+  assert.equal(RCIAM.isSiteVersionAllowed('memberUser', 'v6.1.0', opts).allowed, true);
+  assert.equal(RCIAM.isSiteVersionAllowed('memberUser', 'v6.0.0', opts).allowed, false);
+
+  // Policy persists on reload
+  const reloaded = RCIAM.getSiteVersionPolicy(org.id, opts);
+  assert.equal(reloaded.mode, 'allowlist');
+  assert.deepEqual(reloaded.allowedVersions, ['latest', 'v6.1.0']);
+
+  const filtered = RCIAM.filterAllowedSiteVersions('memberUser', [
+    { id: 'latest', name: 'latest' },
+    { id: 'v6.1.0', name: 'v6.1.0' },
+    { id: 'v6.0.0', name: 'v6.0.0' },
+    { id: 'v6.0.1', name: 'v6.0.1' },
+  ], opts);
+  assert.deepEqual(filtered.map((b) => b.id), ['latest', 'v6.1.0']);
 });

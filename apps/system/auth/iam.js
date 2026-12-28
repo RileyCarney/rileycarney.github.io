@@ -94,6 +94,76 @@
     })
   });
 
+  function normalizeSiteVersionId(raw) {
+    if (typeof raw !== 'string') return null;
+    const trimmed = raw.trim();
+    if (!trimmed) return null;
+    if (trimmed === 'main' || trimmed === 'latest') return 'latest';
+    const m = trimmed.match(/^v(\d+)\.(\d+)\.0$/);
+    if (!m) return null;
+    const major = parseInt(m[1], 10);
+    const minor = parseInt(m[2], 10);
+    if (major === 0 && minor === 0) return null;
+    return trimmed;
+  }
+
+  function isMinorSiteVersionId(id) {
+    return typeof id === 'string' && /^v(\d+)\.([1-9]\d*)\.0$/.test(id);
+  }
+
+  function compareSiteVersionIds(a, b) {
+    if (a === 'latest' && b !== 'latest') return -1;
+    if (b === 'latest' && a !== 'latest') return 1;
+    const ma = String(a || '').match(/^v(\d+)\.(\d+)\.0$/);
+    const mb = String(b || '').match(/^v(\d+)\.(\d+)\.0$/);
+    const aMaj = ma ? parseInt(ma[1], 10) : -1;
+    const bMaj = mb ? parseInt(mb[1], 10) : -1;
+    if (bMaj !== aMaj) return bMaj - aMaj;
+    const aMin = ma ? parseInt(ma[2], 10) : -1;
+    const bMin = mb ? parseInt(mb[2], 10) : -1;
+    return bMin - aMin;
+  }
+
+  function defaultSiteVersionPolicy() {
+    return {
+      mode: 'all',
+      allowMinor: true,
+      allowedVersions: [],
+      deniedVersions: []
+    };
+  }
+
+  function sanitizeSiteVersionPolicy(raw) {
+    if (!raw || typeof raw !== 'object') return defaultSiteVersionPolicy();
+    const mode = raw.mode === 'allowlist' ? 'allowlist' : 'all';
+    const allowMinor = raw.allowMinor !== false;
+    const normList = function (arr) {
+      if (!Array.isArray(arr)) return [];
+      const seen = new Set();
+      for (let i = 0; i < arr.length; i++) {
+        const id = normalizeSiteVersionId(arr[i]);
+        if (id) seen.add(id);
+      }
+      return Array.from(seen).sort(compareSiteVersionIds);
+    };
+    return {
+      mode: mode,
+      allowMinor: allowMinor,
+      allowedVersions: normList(raw.allowedVersions),
+      deniedVersions: normList(raw.deniedVersions)
+    };
+  }
+
+  function cloneSiteVersionPolicy(raw) {
+    const p = sanitizeSiteVersionPolicy(raw);
+    return {
+      mode: p.mode,
+      allowMinor: p.allowMinor,
+      allowedVersions: p.allowedVersions.slice(),
+      deniedVersions: p.deniedVersions.slice()
+    };
+  }
+
   function hasUnsafeKeys(obj) {
     if (RCCrypto && typeof RCCrypto.hasUnsafeKeys === 'function') {
       return RCCrypto.hasUnsafeKeys(obj);
@@ -345,6 +415,7 @@
           });
         }
         const groups = sanitizeGroupsMap(o.groups, members);
+        const siteVersionPolicy = sanitizeSiteVersionPolicy(o.siteVersionPolicy);
         reg.orgs[id] = {
           id: id,
           name: o.name,
@@ -355,7 +426,8 @@
           roles: roles,
           members: members,
           appPolicies: appPolicies,
-          groups: groups
+          groups: groups,
+          siteVersionPolicy: siteVersionPolicy
         };
       });
     }
@@ -435,7 +507,8 @@
         roles: cloneRolesMap(o.roles),
         members: plainMembers,
         appPolicies: plainAppPolicies,
-        groups: cloneGroupsMap(o.groups)
+        groups: cloneGroupsMap(o.groups),
+        siteVersionPolicy: cloneSiteVersionPolicy(o.siteVersionPolicy)
       };
     });
     const plainActive = {};
@@ -635,6 +708,7 @@
       members: members,
       appPolicies: cloneAppPolicies(o.appPolicies),
       groups: cloneGroupsMap(o.groups),
+      siteVersionPolicy: cloneSiteVersionPolicy(o.siteVersionPolicy),
       memberCount: Object.keys(members).length
     };
   }
@@ -684,6 +758,108 @@
   function getOrg(orgId, opts) {
     const reg = readRegistry(opts);
     return reg.orgs[orgId] ? cloneOrg(reg.orgs[orgId]) : null;
+  }
+
+  function getSiteVersionPolicy(orgId, opts) {
+    const reg = readRegistry(opts);
+    const org = reg.orgs[orgId];
+    if (!org) return defaultSiteVersionPolicy();
+    return cloneSiteVersionPolicy(org.siteVersionPolicy);
+  }
+
+  function setSiteVersionPolicy(orgId, actorUsername, policy, opts) {
+    const reg = readRegistry(opts);
+    const org = requireOrg(reg, orgId);
+    requireManager(org, actorUsername);
+    const src = (policy && typeof policy === 'object') ? policy : {};
+    const current = sanitizeSiteVersionPolicy(org.siteVersionPolicy);
+
+    const validateList = function (arr, fieldLabel) {
+      if (arr === undefined) return undefined;
+      if (!Array.isArray(arr)) {
+        throw new Error(fieldLabel + ' must be an array of version strings.');
+      }
+      const seen = new Set();
+      for (let i = 0; i < arr.length; i++) {
+        const raw = String(arr[i] || '').trim();
+        const norm = normalizeSiteVersionId(raw);
+        if (!norm) {
+          throw new Error('Invalid website version "' + raw + '" in ' + fieldLabel + '. Only "latest", vN.0.0, and vN.M.0 branches are allowed.');
+        }
+        seen.add(norm);
+      }
+      return Array.from(seen).sort(compareSiteVersionIds);
+    };
+
+    const nextMode = src.mode !== undefined
+      ? (src.mode === 'allowlist' ? 'allowlist' : (src.mode === 'all' ? 'all' : null))
+      : current.mode;
+    if (!nextMode) {
+      throw new Error('Invalid site version policy mode. Expected "all" or "allowlist".');
+    }
+    const nextAllowMinor = src.allowMinor !== undefined ? Boolean(src.allowMinor) : current.allowMinor;
+    const nextAllowed = validateList(src.allowedVersions, 'allowedVersions');
+    const nextDenied = validateList(src.deniedVersions, 'deniedVersions');
+
+    org.siteVersionPolicy = {
+      mode: nextMode,
+      allowMinor: nextAllowMinor,
+      allowedVersions: nextAllowed !== undefined ? nextAllowed : current.allowedVersions,
+      deniedVersions: nextDenied !== undefined ? nextDenied : current.deniedVersions
+    };
+
+    writeRegistry(reg, opts, { action: 'site-version-policy', orgId: orgId });
+    return cloneSiteVersionPolicy(org.siteVersionPolicy);
+  }
+
+  function isSiteVersionAllowed(username, branchId, opts) {
+    const id = normalizeSiteVersionId(branchId);
+    if (!id) {
+      return {
+        allowed: false,
+        reason: 'Invalid or unsupported website version (only latest, vN.0.0, and vN.M.0 are allowed).',
+        orgName: null
+      };
+    }
+    const ctx = getEffectiveContext(username, opts);
+    if (!ctx || !ctx.org) {
+      return { allowed: true, reason: 'no-org', orgName: null };
+    }
+    const policy = sanitizeSiteVersionPolicy(ctx.org.siteVersionPolicy);
+    if (policy.mode === 'allowlist') {
+      const effectiveAllowed = policy.allowedVersions.length > 0 ? policy.allowedVersions : ['latest'];
+      if (effectiveAllowed.indexOf(id) !== -1) {
+        return { allowed: true, reason: 'allowlist', orgName: ctx.org.name };
+      }
+      return {
+        allowed: false,
+        reason: 'Version "' + id + '" is not enabled by organization "' + ctx.org.name + '".',
+        orgName: ctx.org.name
+      };
+    }
+    if (policy.deniedVersions.indexOf(id) !== -1) {
+      return {
+        allowed: false,
+        reason: 'Version "' + id + '" is blocked by organization "' + ctx.org.name + '".',
+        orgName: ctx.org.name
+      };
+    }
+    if (!policy.allowMinor && isMinorSiteVersionId(id)) {
+      return {
+        allowed: false,
+        reason: 'Minor release versions (vN.M.0) are disabled by organization "' + ctx.org.name + '".',
+        orgName: ctx.org.name
+      };
+    }
+    return { allowed: true, reason: 'policy-all', orgName: ctx.org.name };
+  }
+
+  function filterAllowedSiteVersions(username, branches, opts) {
+    if (!Array.isArray(branches)) return [];
+    return branches.filter(function (b) {
+      const id = typeof b === 'string' ? b : (b && (b.id || b.name || b.gitBranch));
+      return isSiteVersionAllowed(username, id, opts).allowed;
+    });
   }
 
   function getDeviceLock(opts) {
@@ -1229,7 +1405,8 @@
       roles: roles,
       members: members,
       appPolicies: Object.create(null),
-      groups: Object.create(null)
+      groups: Object.create(null),
+      siteVersionPolicy: defaultSiteVersionPolicy()
     };
     reg.activeOrgByUser[creatorKey] = orgId;
     if (options.lockDevice === true) {
@@ -1658,7 +1835,8 @@
       });
     }
     const groups = sanitizeGroupsMap(rawOrg.groups, members);
-    return { roles: roles, defaultRole: defaultRole, members: members, appPolicies: appPolicies, groups: groups };
+    const siteVersionPolicy = sanitizeSiteVersionPolicy(rawOrg.siteVersionPolicy);
+    return { roles: roles, defaultRole: defaultRole, members: members, appPolicies: appPolicies, groups: groups, siteVersionPolicy: siteVersionPolicy };
   }
 
   async function exportOrgBundle(params) {
@@ -1780,7 +1958,8 @@
         roles: cloneRolesMap(org.roles),
         members: filteredMembers,
         appPolicies: filteredPolicies,
-        groups: filteredGroups
+        groups: filteredGroups,
+        siteVersionPolicy: cloneSiteVersionPolicy(org.siteVersionPolicy)
       },
       accounts: accounts
     };
@@ -2122,7 +2301,8 @@
       roles: cleanOrgData.roles,
       members: cleanOrgData.members,
       appPolicies: cleanOrgData.appPolicies,
-      groups: cleanOrgData.groups
+      groups: cleanOrgData.groups,
+      siteVersionPolicy: cloneSiteVersionPolicy(cleanOrgData.siteVersionPolicy)
     };
 
     return {
@@ -2363,6 +2543,11 @@
     getGroupAppPolicy,
     getMemberAppAccess,
     setMemberAppAccess,
+    normalizeSiteVersionId,
+    getSiteVersionPolicy,
+    setSiteVersionPolicy,
+    isSiteVersionAllowed,
+    filterAllowedSiteVersions,
     validateGroupName,
     listGroups,
     getUserGroups,

@@ -20,6 +20,32 @@
     return node;
   }
 
+  function createPlusIconSvg(size) {
+    const px = String(size || 14);
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('width', px);
+    svg.setAttribute('height', px);
+    svg.setAttribute('viewBox', '0 0 16 16');
+    svg.setAttribute('shape-rendering', 'crispEdges');
+    svg.setAttribute('aria-hidden', 'true');
+    const v = document.createElementNS(ns, 'rect');
+    v.setAttribute('x', '7');
+    v.setAttribute('y', '2');
+    v.setAttribute('width', '2');
+    v.setAttribute('height', '12');
+    v.setAttribute('fill', 'currentColor');
+    const h = document.createElementNS(ns, 'rect');
+    h.setAttribute('x', '2');
+    h.setAttribute('y', '7');
+    h.setAttribute('width', '12');
+    h.setAttribute('height', '2');
+    h.setAttribute('fill', 'currentColor');
+    svg.appendChild(v);
+    svg.appendChild(h);
+    return svg;
+  }
+
   function createGroupIconSvg() {
     const ns = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(ns, 'svg');
@@ -244,8 +270,11 @@
         const actions = el('div', 'mp-card-actions');
 
         if (!isInstalled) {
-          const installBtn = el('button', 'retro-btn retro-btn-sm am-primary-btn', 'Install');
+          const installBtn = el('button', 'retro-btn retro-btn-sm am-primary-btn');
           installBtn.type = 'button';
+          installBtn.title = 'Install ' + (app.title || app.slug);
+          installBtn.setAttribute('aria-label', 'Install ' + (app.title || app.slug));
+          installBtn.appendChild(createPlusIconSvg(14));
           installBtn.addEventListener('click', async function () {
             installBtn.disabled = true;
             try {
