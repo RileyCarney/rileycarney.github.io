@@ -83,6 +83,14 @@
     let styleCountLabel = null;
     let stylesGridEl = null;
     let stylesInitialized = false;
+    let pointerCustomBtnEl = null;
+    let pointerModalBackdrop = null;
+    let pointerModalGroupSelect = null;
+    let pointerModalPreviewBar = null;
+    let pointerModalGroupsEl = null;
+    let pointerModalCloseBtn = null;
+    let pointerModalGroupFilter = 'all';
+    let pointerModalKeyHandler = null;
 
     const rootEl = el('div', 'app-manager-view');
 
@@ -254,10 +262,9 @@
       pointerCustomBtn.appendChild(createPointerCustomizeIconSvg(14));
       pointerCustomBtn.appendChild(el('span', null, 'Pointer'));
       pointerCustomBtn.addEventListener('click', function () {
-        if (typeof stylesApi.openPointerCustomization === 'function') {
-          stylesApi.openPointerCustomization();
-        }
+        openPointerModal();
       });
+      pointerCustomBtnEl = pointerCustomBtn;
 
       const resetStyleBtn = el('button', 'retro-btn retro-btn-sm mp-install-custom-btn', 'Reset Default');
       resetStyleBtn.type = 'button';
@@ -291,6 +298,301 @@
         styleFilterMode = sFilterSelect.value || 'all';
         renderStyles();
       });
+    }
+
+    function getPointerGroupsFromApi() {
+      if (stylesApi && typeof stylesApi.getPointerStyleGroups === 'function') {
+        const groups = stylesApi.getPointerStyleGroups();
+        if (Array.isArray(groups) && groups.length > 0) return groups;
+      }
+      const ptrApi = typeof window !== 'undefined' ? window.RCPointerStyles : null;
+      if (ptrApi && typeof ptrApi.getPointerStyleGroups === 'function') {
+        return ptrApi.getPointerStyleGroups();
+      }
+      return [];
+    }
+
+    function getCurrentPointerPref() {
+      if (stylesApi && typeof stylesApi.getActivePointerPref === 'function') {
+        return stylesApi.getActivePointerPref() || 'default';
+      }
+      return 'default';
+    }
+
+    function getCurrentResolvedPointer() {
+      if (stylesApi && typeof stylesApi.getActiveResolvedPointer === 'function') {
+        return stylesApi.getActiveResolvedPointer();
+      }
+      const ptrApi = typeof window !== 'undefined' ? window.RCPointerStyles : null;
+      const activeKey = stylesApi && typeof stylesApi.getActiveKey === 'function' ? stylesApi.getActiveKey() : 'classic';
+      if (ptrApi && typeof ptrApi.resolvePointerSpec === 'function') {
+        return ptrApi.resolvePointerSpec(getCurrentPointerPref(), activeKey, null);
+      }
+      return null;
+    }
+
+    function applyPointerChoice(prefKey, label) {
+      if (stylesApi && typeof stylesApi.applyPointerStyle === 'function') {
+        stylesApi.applyPointerStyle(prefKey);
+      }
+      setBanner('Applied pointer style "' + (label || prefKey) + '".', 'success');
+      renderPointerModal();
+      renderStyles();
+    }
+
+    function ensurePointerModal() {
+      if (pointerModalBackdrop) return;
+      pointerModalBackdrop = el('div', 'mp-modal-backdrop');
+      pointerModalBackdrop.hidden = true;
+
+      const dialog = el('div', 'mp-modal-dialog mp-pointer-modal-dialog');
+      dialog.setAttribute('role', 'dialog');
+      dialog.setAttribute('aria-modal', 'true');
+      dialog.setAttribute('aria-label', 'Pointer Customization');
+
+      const titlebar = el('div', 'retro-titlebar mp-modal-titlebar');
+      const titleLeft = el('div', 'retro-titlebar-left');
+      titleLeft.appendChild(createPointerCustomizeIconSvg(13));
+      titleLeft.appendChild(el('span', 'retro-titlebar-title', 'Pointer Customization'));
+      pointerModalCloseBtn = el('button', 'win-ctrl-btn mp-modal-close', '×');
+      pointerModalCloseBtn.type = 'button';
+      pointerModalCloseBtn.setAttribute('aria-label', 'Close Pointer Customization dialog');
+      pointerModalCloseBtn.addEventListener('click', closePointerModal);
+      titlebar.appendChild(titleLeft);
+      titlebar.appendChild(pointerModalCloseBtn);
+
+      const body = el('div', 'mp-modal-body');
+
+      pointerModalPreviewBar = el('div', 'retro-inset mp-pointer-preview-bar');
+
+      const filterBar = el('div', 'mp-pointer-filter-bar');
+      const filterLabel = el('label', 'mp-pointer-filter-label', 'Pointer Group');
+      pointerModalGroupSelect = document.createElement('select');
+      pointerModalGroupSelect.className = 'mp-filter-select mp-pointer-group-select';
+      pointerModalGroupSelect.setAttribute('aria-label', 'Filter pointer styles by group');
+      filterLabel.appendChild(pointerModalGroupSelect);
+      filterBar.appendChild(filterLabel);
+
+      pointerModalGroupSelect.addEventListener('change', function () {
+        pointerModalGroupFilter = pointerModalGroupSelect.value || 'all';
+        renderPointerModalGroups();
+      });
+
+      pointerModalGroupsEl = el('div', 'mp-pointer-groups');
+      pointerModalGroupsEl.setAttribute('aria-label', 'Pointer style groups');
+
+      body.appendChild(pointerModalPreviewBar);
+      body.appendChild(filterBar);
+      body.appendChild(pointerModalGroupsEl);
+
+      dialog.appendChild(titlebar);
+      dialog.appendChild(body);
+      pointerModalBackdrop.appendChild(dialog);
+
+      pointerModalBackdrop.addEventListener('click', function (ev) {
+        if (ev.target === pointerModalBackdrop) closePointerModal();
+      });
+
+      pointerModalKeyHandler = function (ev) {
+        if (ev.key === 'Escape' && pointerModalBackdrop && !pointerModalBackdrop.hidden) {
+          ev.preventDefault();
+          closePointerModal();
+        }
+      };
+      document.addEventListener('keydown', pointerModalKeyHandler);
+
+      rootEl.appendChild(pointerModalBackdrop);
+    }
+
+    function renderPointerModalPreview() {
+      if (!pointerModalPreviewBar) return;
+      pointerModalPreviewBar.textContent = '';
+
+      const pref = getCurrentPointerPref();
+      const resolved = getCurrentResolvedPointer();
+      const ptrApi = typeof window !== 'undefined' ? window.RCPointerStyles : null;
+
+      const previewRow = el('div', 'settings-pointer-preview mp-pointer-preview-row');
+      if (resolved && ptrApi && typeof ptrApi.buildPointerDataUri === 'function') {
+        [
+          { label: 'Default', variant: 'default' },
+          { label: 'Link', variant: 'pointer' }
+        ].forEach(function (def) {
+          const chip = el('span', 'settings-pointer-chip');
+          const img = document.createElement('img');
+          img.className = 'settings-pointer-img';
+          img.width = 20;
+          img.height = 20;
+          img.alt = def.label + ' pointer preview';
+          img.src = ptrApi.buildPointerDataUri(resolved, def.variant);
+          chip.appendChild(img);
+          chip.appendChild(el('span', 'settings-pointer-chip-label', def.label));
+          previewRow.appendChild(chip);
+        });
+      } else {
+        const chip = el('span', 'settings-pointer-chip');
+        chip.appendChild(el('span', 'settings-pointer-chip-label', 'System Default'));
+        previewRow.appendChild(chip);
+      }
+
+      const hoverBtn = el('button', 'retro-btn retro-btn-sm settings-pointer-test-btn', 'Hover Test');
+      hoverBtn.type = 'button';
+      previewRow.appendChild(hoverBtn);
+
+      const metaText = resolved
+        ? (pref === 'match' ? 'Match Active: ' : '') + resolved.label + ' · ' + resolved.shape + (resolved.group ? ' · ' + resolved.group : '')
+        : 'System Default — native OS cursor';
+      const metaEl = el('div', 'mono muted-note settings-pointer-meta', metaText);
+
+      const modeRow = el('div', 'mp-pointer-mode-row');
+      [
+        { key: 'default', label: 'System Default' },
+        { key: 'match', label: 'Match Active Style' }
+      ].forEach(function (mode) {
+        const isActive = pref === mode.key;
+        const btn = el('button', 'retro-btn retro-btn-sm' + (isActive ? ' am-active-btn' : ''), mode.label);
+        btn.type = 'button';
+        btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+        btn.setAttribute('data-mp-pointer-mode', mode.key);
+        if (isActive) {
+          btn.insertBefore(createCheckIconSvg(11), btn.firstChild);
+        }
+        btn.addEventListener('click', function () {
+          applyPointerChoice(mode.key, mode.label);
+        });
+        modeRow.appendChild(btn);
+      });
+
+      pointerModalPreviewBar.appendChild(previewRow);
+      pointerModalPreviewBar.appendChild(metaEl);
+      pointerModalPreviewBar.appendChild(modeRow);
+    }
+
+    function renderPointerModalGroupSelect(groups) {
+      if (!pointerModalGroupSelect) return;
+      const prev = pointerModalGroupFilter;
+      pointerModalGroupSelect.textContent = '';
+
+      const allOpt = document.createElement('option');
+      allOpt.value = 'all';
+      allOpt.textContent = 'All Pointer Groups';
+      pointerModalGroupSelect.appendChild(allOpt);
+
+      let hasPrev = prev === 'all';
+      groups.forEach(function (group) {
+        const opt = document.createElement('option');
+        opt.value = group.id;
+        opt.textContent = group.label + ' (' + (group.items ? group.items.length : 0) + ')';
+        pointerModalGroupSelect.appendChild(opt);
+        if (group.id === prev) hasPrev = true;
+      });
+
+      pointerModalGroupFilter = hasPrev ? prev : 'all';
+      pointerModalGroupSelect.value = pointerModalGroupFilter;
+    }
+
+    function renderPointerModalGroups() {
+      if (!pointerModalGroupsEl) return;
+      const groups = getPointerGroupsFromApi();
+      const pref = getCurrentPointerPref();
+      const ptrApi = typeof window !== 'undefined' ? window.RCPointerStyles : null;
+
+      pointerModalGroupsEl.textContent = '';
+      const visibleGroups = groups.filter(function (g) {
+        return pointerModalGroupFilter === 'all' || g.id === pointerModalGroupFilter;
+      });
+
+      if (visibleGroups.length === 0) {
+        pointerModalGroupsEl.appendChild(el('div', 'apps-empty mono', 'No pointer styles available.'));
+        return;
+      }
+
+      visibleGroups.forEach(function (group) {
+        const section = el('section', 'mp-pointer-group-section');
+        section.setAttribute('data-mp-pointer-group', group.id);
+        section.appendChild(el('h3', 'mp-pointer-group-title', group.label));
+
+        const grid = el('div', 'mp-pointer-grid');
+        grid.setAttribute('role', 'list');
+        grid.setAttribute('aria-label', group.label + ' pointers');
+
+        (group.items || []).forEach(function (spec) {
+          const isActive = pref === spec.key;
+          const card = el('article', 'retro-inset mp-pointer-card' + (isActive ? ' is-installed' : ''));
+          card.setAttribute('role', 'listitem');
+          card.setAttribute('data-mp-pointer', spec.key);
+
+          const previews = el('div', 'mp-pointer-card-previews');
+          previews.setAttribute('aria-hidden', 'true');
+          if (ptrApi && typeof ptrApi.buildPointerDataUri === 'function') {
+            ['default', 'pointer'].forEach(function (variant) {
+              const img = document.createElement('img');
+              img.className = 'mp-pointer-card-img';
+              img.width = 22;
+              img.height = 22;
+              img.alt = '';
+              img.src = ptrApi.buildPointerDataUri(spec, variant);
+              previews.appendChild(img);
+            });
+          }
+          card.appendChild(previews);
+
+          const titleRow = el('div', 'mp-card-title-row');
+          titleRow.appendChild(el('strong', 'mp-card-title', spec.label || spec.key));
+          if (isActive) {
+            const badge = el('span', 'retro-tag am-badge-installed am-active-badge');
+            badge.setAttribute('aria-label', 'Active');
+            badge.title = 'Active';
+            badge.appendChild(createCheckIconSvg(11));
+            titleRow.appendChild(badge);
+          }
+          card.appendChild(titleRow);
+
+          card.appendChild(el('p', 'mp-card-desc mp-style-sub', spec.shape || 'custom'));
+
+          const actions = el('div', 'mp-card-actions');
+          const applyBtn = el('button', 'retro-btn retro-btn-sm' + (isActive ? ' am-active-btn' : ' am-primary-btn'), isActive ? '' : 'Apply');
+          applyBtn.type = 'button';
+          applyBtn.disabled = isActive;
+          if (isActive) {
+            applyBtn.setAttribute('aria-label', 'Active');
+            applyBtn.title = 'Active';
+            applyBtn.appendChild(createCheckIconSvg(12));
+          }
+          applyBtn.addEventListener('click', function () {
+            applyPointerChoice(spec.key, spec.label || spec.key);
+          });
+          actions.appendChild(applyBtn);
+          card.appendChild(actions);
+
+          grid.appendChild(card);
+        });
+
+        section.appendChild(grid);
+        pointerModalGroupsEl.appendChild(section);
+      });
+    }
+
+    function renderPointerModal() {
+      const groups = getPointerGroupsFromApi();
+      renderPointerModalPreview();
+      renderPointerModalGroupSelect(groups);
+      renderPointerModalGroups();
+    }
+
+    function openPointerModal() {
+      ensurePointerModal();
+      renderPointerModal();
+      pointerModalBackdrop.hidden = false;
+      if (pointerModalCloseBtn) pointerModalCloseBtn.focus();
+    }
+
+    function closePointerModal() {
+      if (!pointerModalBackdrop) return;
+      pointerModalBackdrop.hidden = true;
+      if (pointerCustomBtnEl && typeof pointerCustomBtnEl.focus === 'function') {
+        pointerCustomBtnEl.focus();
+      }
     }
 
     function renderStyles() {
@@ -863,12 +1165,18 @@
         else if (activeTab === 'api-keys') renderApiKeys();
         else if (activeTab === 'styles') {
           initStylesPanel();
-          ensureStyleCatalogLoaded();
           renderStyles();
+          if (pointerModalBackdrop && !pointerModalBackdrop.hidden) {
+            renderPointerModal();
+          }
         }
       },
       destroy: function () {
         destroyed = true;
+        if (pointerModalKeyHandler) {
+          document.removeEventListener('keydown', pointerModalKeyHandler);
+          pointerModalKeyHandler = null;
+        }
         if (apiKeysPanelCtrl && typeof apiKeysPanelCtrl.destroy === 'function') {
           apiKeysPanelCtrl.destroy();
           apiKeysPanelCtrl = null;

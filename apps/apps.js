@@ -13179,6 +13179,20 @@
             applyPalette(PALETTE_PRESETS[entry.key], true, entry.key);
           }
         },
+        getActivePointerPref: function () {
+          return activePointerStylePref;
+        },
+        getActiveResolvedPointer: function () {
+          return activeResolvedPointer ? Object.assign({}, activeResolvedPointer) : null;
+        },
+        getPointerStyleGroups: function () {
+          return window.RCPointerStyles && typeof window.RCPointerStyles.getPointerStyleGroups === 'function'
+            ? window.RCPointerStyles.getPointerStyleGroups()
+            : [];
+        },
+        applyPointerStyle: function (prefKey) {
+          applyPointerStyle(prefKey, true);
+        },
         openPointerCustomization: function () {
           window.dispatchEvent(new CustomEvent('carnsi:open-settings', {
             detail: { section: 'appearance', focusPointer: true }
@@ -14823,6 +14837,10 @@
     if (!raw || raw === 'default') return 'default';
     if (raw === 'match') return 'match';
     if (VALID_APP_STYLES.indexOf(raw) !== -1) return raw;
+    const ptrApi = window.RCPointerStyles;
+    if (ptrApi && typeof ptrApi.isValidPointerKey === 'function' && ptrApi.isValidPointerKey(raw)) {
+      return raw;
+    }
     return 'default';
   }
 
@@ -14842,16 +14860,35 @@
       select.appendChild(opt);
     });
 
-    const classicGroup = document.createElement('optgroup');
-    classicGroup.label = 'Classic Styles';
-    VALID_APP_STYLES.forEach(function (key) {
-      const meta = BUILTIN_STYLE_META[key] || { name: key };
-      const opt = document.createElement('option');
-      opt.value = key;
-      opt.textContent = meta.name;
-      classicGroup.appendChild(opt);
-    });
-    select.appendChild(classicGroup);
+    const ptrApi = window.RCPointerStyles;
+    const groups = ptrApi && typeof ptrApi.getPointerStyleGroups === 'function'
+      ? ptrApi.getPointerStyleGroups()
+      : [];
+    if (groups.length > 0) {
+      groups.forEach(function (group) {
+        const og = document.createElement('optgroup');
+        og.label = group.label;
+        (group.items || []).forEach(function (item) {
+          if (!item || !item.key) return;
+          const opt = document.createElement('option');
+          opt.value = item.key;
+          opt.textContent = item.label || item.key;
+          og.appendChild(opt);
+        });
+        select.appendChild(og);
+      });
+    } else {
+      const classicGroup = document.createElement('optgroup');
+      classicGroup.label = 'Classic Styles';
+      VALID_APP_STYLES.forEach(function (key) {
+        const meta = BUILTIN_STYLE_META[key] || { name: key };
+        const opt = document.createElement('option');
+        opt.value = key;
+        opt.textContent = meta.name;
+        classicGroup.appendChild(opt);
+      });
+      select.appendChild(classicGroup);
+    }
 
     select.value = normalizePointerPref(activePointerStylePref);
   }
@@ -15070,6 +15107,7 @@
 
       case 'pointer': {
         const target = listArgs.join(' ').trim();
+        const ptrApi = window.RCPointerStyles;
         if (!target) {
           const activeDesc = activeResolvedPointer
             ? activeResolvedPointer.label + ' (' + activeResolvedPointer.shape + ', ' + activeResolvedPointer.source + ')'
@@ -15079,7 +15117,7 @@
             lines: [
               'Active pointer preference: ' + activePointerStylePref,
               'Resolved pointer         : ' + activeDesc,
-              'Usage: style pointer <default|match|classic|classic-dark|blueprint|minimalism|editorial>'
+              'Usage: style pointer <default|match|classic|classic-dark|blueprint|minimalism|editorial|<pointer_key>>'
             ]
           };
         }
@@ -15091,13 +15129,23 @@
           nextPref = 'match';
         } else {
           nextPref = findAvailableStyleKey(target);
+          if (!nextPref && ptrApi && ptrApi.POINTER_STYLES) {
+            const pKeys = Object.keys(ptrApi.POINTER_STYLES);
+            for (let i = 0; i < pKeys.length; i++) {
+              const pSpec = ptrApi.POINTER_STYLES[pKeys[i]];
+              if (pKeys[i].toLowerCase() === rawLower || (pSpec && pSpec.label && pSpec.label.toLowerCase() === rawLower)) {
+                nextPref = pKeys[i];
+                break;
+              }
+            }
+          }
         }
         if (!nextPref) {
           return {
             ok: false,
             lines: [
               'style pointer: "' + target + '" is not a valid pointer style.',
-              'Use default, match, or one of the 5 default styles (classic, classic-dark, blueprint, minimalism, editorial).'
+              'Use default, match, one of the 5 default styles, or a pointer style key (e.g. ptr-arcade-neon, ptr-radar-green).'
             ]
           };
         }
