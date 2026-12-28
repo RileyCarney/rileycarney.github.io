@@ -1027,6 +1027,57 @@
     return { maxVx: 900, maxVy: 600, vxGain: 0.7, vyGain: 0.5, wallBounce: 0.6 };
   }
 
+  function predictThrowDistance(opts) {
+    if (!opts) return 0;
+    var x = Number(opts.x) || 0;
+    var y = Number(opts.y) || 0;
+    var vx = Number(opts.vx) || 0;
+    var vy = Number(opts.vy) || 0;
+    var sw = Number(opts.sw) || 72;
+    var vw = Number(opts.vw) || 1024;
+    var floorY = Number(opts.floorY) || 0;
+    var wallBounce = typeof opts.wallBounce === 'number' ? opts.wallBounce : 0.6;
+    var dt = typeof opts.dt === 'number' && opts.dt > 0 ? opts.dt : (1 / 60);
+    var maxFrames = typeof opts.maxFrames === 'number' && opts.maxFrames > 0 ? opts.maxFrames : 6000;
+    var bounces = 0;
+    var segmentStartX = x + sw / 2;
+    var accumulatedDistance = 0;
+
+    for (var frame = 0; frame < maxFrames; frame++) {
+      var rdt = bounces > 0 ? dt * 1.4 : dt;
+      vy += 1500 * rdt;
+      x += vx * rdt;
+      y += vy * rdt;
+      if (x < 8) {
+        x = 8;
+        vx = Math.abs(vx) * wallBounce;
+        var leftHitX = 8 + sw / 2;
+        accumulatedDistance += Math.abs(leftHitX - segmentStartX);
+        segmentStartX = leftHitX;
+      }
+      if (x > vw - sw - 8) {
+        x = vw - sw - 8;
+        vx = -Math.abs(vx) * wallBounce;
+        var rightHitX = vw - sw - 8 + sw / 2;
+        accumulatedDistance += Math.abs(rightHitX - segmentStartX);
+        segmentStartX = rightHitX;
+      }
+      if (y >= floorY) {
+        y = floorY;
+        var impactVy = Math.abs(vy);
+        if (bounces < 4 && impactVy > 95) {
+          bounces += 1;
+          vy = -impactVy * 0.54;
+          vx *= 0.8;
+        } else {
+          accumulatedDistance += Math.abs((x + sw / 2) - segmentStartX);
+          return accumulatedDistance;
+        }
+      }
+    }
+    return accumulatedDistance + Math.abs((x + sw / 2) - segmentStartX);
+  }
+
   function createThrowTracker(startX, startY, bestBefore) {
     var recordToBeat = Math.max(0, Number(bestBefore) || 0);
     return {
@@ -1037,6 +1088,8 @@
       currentSegmentDistance: 0,
       totalDistance: 0,
       isBeatingRecord: false,
+      predictedRecord: false,
+      predictedDistance: 0,
       segments: [],
       currentPoints: [{ x: startX, y: startY }],
       x: startX,
@@ -1205,7 +1258,7 @@
   }
 
   function drawThrowMeasure(ctx, tracker, alpha, vw, vh) {
-    if (!ctx || !tracker || !tracker.isBeatingRecord || alpha <= 0.01) return;
+    if (!ctx || !tracker || (!tracker.isBeatingRecord && !tracker.predictedRecord) || alpha <= 0.01) return;
     var theme = getThrowTheme();
     var segColors = [theme.accent, theme.accent2, theme.text, theme.muted];
     var viewW = vw || (root.innerWidth || 1024);
@@ -1271,7 +1324,8 @@
     }
 
     // Floating badge near Ri with total and optional per-part breakdown
-    var headerText = 'NEW BEST  ' + Math.round(tracker.totalDistance) + ' px';
+    var headerLabel = tracker.isBeatingRecord ? 'NEW BEST  ' : 'RECORD PACE  ';
+    var headerText = headerLabel + Math.round(tracker.totalDistance) + ' px';
     var partsText = '';
     if (tracker.segments.length > 0) {
       var parts = [];
@@ -1436,11 +1490,25 @@
       var throwScale = render ? render.getScale() : 3;
       var throwSw = sprites ? sprites.WIDTH * throwScale : 72;
       var throwSh = sprites ? sprites.HEIGHT * throwScale : 96;
+      var predictedDist = predictThrowDistance({
+        x: ragdollState.x,
+        y: ragdollState.y,
+        vx: ragdollState.vx,
+        vy: ragdollState.vy,
+        sw: throwSw,
+        vw: root.innerWidth || 1024,
+        floorY: getFloorY(),
+        wallBounce: throwPhys.wallBounce
+      });
       throwTracker = createThrowTracker(
         ragdollState.x + throwSw / 2,
         ragdollState.y + throwSh / 2,
         bestThrowDistance
       );
+      if (predictedDist > throwTracker.recordToBeat && predictedDist >= 1) {
+        throwTracker.predictedDistance = predictedDist;
+        throwTracker.predictedRecord = true;
+      }
       setTimeout(function () { suppressNextHitboxClick = false; }, 120);
     }
   }
@@ -3445,6 +3513,7 @@
     getPresentCooldown: nextPresentCooldown,
     resolveRagdollPickup: resolveRagdollPickup,
     getThrowPhysics: getThrowPhysics,
+    predictThrowDistance: predictThrowDistance,
     createThrowTracker: createThrowTracker,
     updateThrowTracker: updateThrowTracker,
     recordThrowWallHit: recordThrowWallHit,
