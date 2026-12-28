@@ -10,15 +10,72 @@
    ========================================================================== */
 (function (root, factory) {
   'use strict';
-  const api = factory();
+  const api = factory(root);
   if (typeof module === 'object' && module.exports) {
     module.exports = api;
   }
   if (root) {
     root.RCDesignStyleCatalog = api;
   }
-})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (root) {
   'use strict';
+
+  function getPointerStylesApi() {
+    if (root && root.RCPointerStyles && typeof root.RCPointerStyles.derivePointerFromStyle === 'function') {
+      return root.RCPointerStyles;
+    }
+    if (typeof require === 'function') {
+      try {
+        const mod = require('./pointer-styles.js');
+        if (mod && typeof mod.derivePointerFromStyle === 'function') return mod;
+      } catch (_err) {
+        // Fallback below
+      }
+    }
+    return null;
+  }
+
+  function derivePointerFallback(entry) {
+    const pal = (entry && entry.palette) || {};
+    const bgHex = toHexColor(pal['--d-bg'], '#ffffff');
+    const dark = isDarkColor(bgHex);
+    const combined = [
+      (entry && entry.archetype) || '',
+      (entry && entry.category) || '',
+      (entry && entry.extra) || '',
+      (entry && entry.name) || ''
+    ].join(' ');
+    let shape = 'geometric';
+    if (/blueprint|terminal|grid|scanline|technical|cyber|hud|telemetry|industrial|wireframe|cad/i.test(combined)) {
+      shape = 'crosshair';
+    } else if (/editorial|magazine|serif|paper|luxury|literary|print|manuscript|calligraph|organic|art/i.test(combined)) {
+      shape = 'nib';
+    } else if (/brutalist|swiss|bauhaus|poster|comic|pop/i.test(combined)) {
+      shape = 'brutalist';
+    } else if (/pixel|retro|8-bit|arcade|classic|90s|vaporwave|y2k|nostalg/i.test(combined)) {
+      shape = 'pixel';
+    }
+    const accent = toHexColor(pal['--d-accent'], '#0000ee');
+    return {
+      key: (entry && entry.key) || 'custom-style',
+      label: (entry && entry.name) || (entry && entry.key) || 'Custom Pointer',
+      shape: shape,
+      fill: dark ? toHexColor(pal['--d-surface2'] || pal['--d-bg'], '#1b1d21') : toHexColor(pal['--d-surface'], '#ffffff'),
+      stroke: toHexColor(pal['--d-text'], dark ? '#f5f5f5' : '#000000'),
+      accent: accent,
+      accent2: toHexColor(pal['--d-accent2'], accent),
+      source: (entry && entry.source) || 'website-design'
+    };
+  }
+
+  function attachPointerToEntry(entry) {
+    if (!entry || typeof entry !== 'object') return entry;
+    const ptrApi = getPointerStylesApi();
+    entry.pointer = ptrApi
+      ? ptrApi.derivePointerFromStyle(entry)
+      : derivePointerFallback(entry);
+    return entry;
+  }
 
   const DESIGN_STYLE_SOURCES = Object.freeze([
     Object.freeze({
@@ -342,7 +399,7 @@
         archetype === 'blueprint-spec' ||
         archetype === 'blueprint';
 
-      catalog.push({
+      catalog.push(attachPointerToEntry({
         key: slugifyStyleName(row[0]),
         num: String(catalog.length + 1).padStart(3, '0'),
         name: String(row[0]),
@@ -371,7 +428,7 @@
         extra: String(row[17] || ''),
         philosophy: String(row[18] || ''),
         bestFor: String(row[19] || '')
-      });
+      }));
     }
     if (catalog.length === 0) {
       throw new Error('No styles found in ' + sourceId + '.');
@@ -404,7 +461,7 @@
         const h = (idx * 47) % 360;
         const accent = toHexColor('hsl(' + h + ', ' + (dark ? 80 : 65) + '%, ' + (dark ? 62 : 42) + '%)', '#3b82f6');
         const accent2 = toHexColor('hsl(' + ((h + 40) % 360) + ', ' + (dark ? 60 : 50) + '%, ' + (dark ? 48 : 58) + '%)', '#0ea5e9');
-        catalog.push({
+        catalog.push(attachPointerToEntry({
           key: slugifyStyleName(row[0]),
           num: String(idx + 1).padStart(3, '0'),
           name: String(row[0]),
@@ -433,7 +490,7 @@
           extra: String(row[1] || ''),
           philosophy: String(row[2] || ''),
           bestFor: category
-        });
+        }));
       });
     });
 
@@ -476,7 +533,7 @@
           : base.muted);
         const idx = catalog.length;
 
-        catalog.push({
+        catalog.push(attachPointerToEntry({
           key: slugifyStyleName(row[0]),
           num: String(idx + 1).padStart(3, '0'),
           name: String(row[0]),
@@ -505,7 +562,7 @@
           extra: String(row[6] || ''),
           philosophy: String(row[7] || ''),
           bestFor: 'Icon style (' + String(row[1] || category) + ')'
-        });
+        }));
       });
     });
 
@@ -551,6 +608,9 @@
       }
       used.add(candidate);
       copy.key = candidate;
+      if (copy.pointer && typeof copy.pointer === 'object') {
+        copy.pointer = Object.assign({}, copy.pointer, { key: copy.key });
+      }
       return copy;
     });
   }

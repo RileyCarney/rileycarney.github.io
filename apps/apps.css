@@ -7466,3 +7466,99 @@ html[data-app-style="classic-dark"] .app-category-icon-btn:focus-visible {
   justify-content: flex-end;
   gap: 6px;
 }
+
+/* Pointer Style Settings & Website Cursors */
+.settings-pointer-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--d-border);
+}
+
+.settings-pointer-select {
+  min-width: 175px;
+  max-width: 260px;
+  flex: 1 1 auto;
+}
+
+.settings-pointer-preview {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.settings-pointer-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 7px;
+  background: var(--d-surface2);
+  border: 1px solid var(--d-border);
+  font-size: 11px;
+}
+
+.settings-pointer-img {
+  display: block;
+  width: 20px;
+  height: 20px;
+  image-rendering: auto;
+}
+
+.settings-pointer-img[hidden] {
+  display: none;
+}
+
+.settings-pointer-test-btn {
+  margin-left: auto;
+}
+
+.settings-pointer-meta {
+  font-size: 11px;
+}
+
+html[data-pointer-style],
+html[data-pointer-style] body {
+  cursor: var(--d-cursor-default, auto);
+}
+
+html[data-pointer-style] a,
+html[data-pointer-style] button:not(:disabled),
+html[data-pointer-style] select:not(:disabled),
+html[data-pointer-style] summary,
+html[data-pointer-style] [role="button"],
+html[data-pointer-style] [role="tab"],
+html[data-pointer-style] [role="menuitem"],
+html[data-pointer-style] .desktop-icon,
+html[data-pointer-style] .settings-toggle-row,
+html[data-pointer-style] label[for] {
+  cursor: var(--d-cursor-pointer, pointer);
+}
+
+html[data-pointer-style] input:not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="color"]):not([type="range"]):not(:disabled),
+html[data-pointer-style] textarea:not(:disabled),
+html[data-pointer-style] [contenteditable="true"] {
+  cursor: var(--d-cursor-text, text);
+}
+
+html[data-pointer-style] button:disabled,
+html[data-pointer-style] select:disabled,
+html[data-pointer-style] input:disabled,
+html[data-pointer-style] textarea:disabled {
+  cursor: not-allowed;
+}
+
+.mp-style-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mp-style-ptr-preview {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
+  display: block;
+}

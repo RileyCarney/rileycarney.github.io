@@ -1595,6 +1595,48 @@
   /* ------------------------------------------------------------
      9. BOOTSTRAP
      ------------------------------------------------------------ */
+  function syncLandingPointerStyle() {
+    const dst = document.documentElement;
+    if (!dst) return;
+    try {
+      const raw = window.localStorage.getItem('carnsi_apps_custom_palette_v1');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        const defCur = parsed && typeof parsed['--d-cursor-default'] === 'string'
+          ? parsed['--d-cursor-default'].trim()
+          : '';
+        const ptrStyle = parsed && typeof parsed.pointerStyle === 'string'
+          ? parsed.pointerStyle.trim()
+          : '';
+        if (ptrStyle && ptrStyle !== 'default' && defCur.indexOf('url("data:image/svg+xml,') === 0) {
+          const ptrKey = (parsed.pointer && typeof parsed.pointer.key === 'string' && parsed.pointer.key.trim())
+            ? parsed.pointer.key.trim()
+            : ptrStyle;
+          dst.setAttribute('data-pointer-style', ptrKey);
+          dst.style.setProperty('--d-cursor-default', defCur);
+          if (typeof parsed['--d-cursor-pointer'] === 'string' && parsed['--d-cursor-pointer'].trim().indexOf('url("data:image/svg+xml,') === 0) {
+            dst.style.setProperty('--d-cursor-pointer', parsed['--d-cursor-pointer'].trim());
+          } else {
+            dst.style.removeProperty('--d-cursor-pointer');
+          }
+          return;
+        }
+      }
+    } catch (_err) {
+      // Ignore storage errors
+    }
+    dst.removeAttribute('data-pointer-style');
+    dst.style.removeProperty('--d-cursor-default');
+    dst.style.removeProperty('--d-cursor-pointer');
+  }
+
+  syncLandingPointerStyle();
+  window.addEventListener('storage', (ev) => {
+    if (ev.key === 'carnsi_apps_custom_palette_v1' || ev.key === null) {
+      syncLandingPointerStyle();
+    }
+  });
+
   document.body.classList.add('js-animating');
   initLogoBackground();
   initInteractions();

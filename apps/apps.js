@@ -13158,18 +13158,24 @@
           return normalizeStyleKey(activeAppStyle);
         },
         getBuiltinStyles: function () {
+          const ptrApi = window.RCPointerStyles;
           return VALID_APP_STYLES.map(function (key) {
             const meta = BUILTIN_STYLE_META[key] || { name: key };
+            const builtinPtr = ptrApi && ptrApi.BUILTIN_POINTER_STYLES && ptrApi.BUILTIN_POINTER_STYLES[key]
+              ? Object.assign({}, ptrApi.BUILTIN_POINTER_STYLES[key])
+              : null;
             return {
               key: key,
               name: meta.name,
-              palette: PALETTE_PRESETS[key] || DEFAULT_PALETTE
+              source: 'builtin',
+              palette: PALETTE_PRESETS[key] || DEFAULT_PALETTE,
+              pointer: builtinPtr
             };
           });
         },
         loadCatalog: function () {
-          return typeof loadWebsiteDesignCatalog === 'function'
-            ? loadWebsiteDesignCatalog()
+          return typeof loadAllDesignCatalogs === 'function'
+            ? loadAllDesignCatalogs()
             : Promise.resolve([]);
         },
         applyStyle: function (entry) {
@@ -13178,9 +13184,11 @@
             applyPalette(PALETTE_PRESETS[entry.key], true, entry.key);
             return;
           }
+          ensureStylePointer(entry);
           customStyles.set(entry.key, entry);
           saveCustomStyles();
           renderCustomStyleButtons();
+          populatePointerStyleSelect();
           applyPalette(entry.palette, true, entry.key);
         },
         resetDefault: function () {
@@ -14528,6 +14536,9 @@
   const PALETTE_STORAGE_KEY = 'carnsi_apps_custom_palette_v1';
   const MOBILE_PALETTE_STORAGE_KEY = 'carnsi_apps_mobile_palette_v1';
   const CUSTOM_STYLES_STORAGE_KEY = 'carnsi_apps_custom_styles_v1';
+  const POINTER_STYLE_STORAGE_KEY = 'carnsi_apps_pointer_style_v1';
+  let activePointerStylePref = 'default';
+  let activeResolvedPointer = null;
   const VALID_APP_STYLES = ['classic', 'classic-dark', 'blueprint', 'minimalism', 'editorial'];
   const BUILTIN_STYLE_META = {
     classic: { name: '1996 Classic', aliases: ['1996-classic', 'classic', '1996 raw html directory'] },
@@ -14872,6 +14883,213 @@
     }
   }
 
+  function ensureStylePointer(entry) {
+    if (!entry || typeof entry !== 'object') return null;
+    const ptrApi = window.RCPointerStyles;
+    if (!ptrApi || typeof ptrApi.derivePointerFromStyle !== 'function') {
+      return entry.pointer || null;
+    }
+    if (entry.pointer && typeof entry.pointer === 'object' && entry.pointer.shape) {
+      const norm = ptrApi.normalizePointerSpec(Object.assign({
+        key: entry.key,
+        label: entry.name || entry.key,
+        source: entry.source || 'website-design'
+      }, entry.pointer));
+      if (norm) {
+        entry.pointer = norm;
+        return entry.pointer;
+      }
+    }
+    entry.pointer = ptrApi.derivePointerFromStyle(entry);
+    return entry.pointer;
+  }
+
+  function normalizePointerPref(prefKey) {
+    const raw = typeof prefKey === 'string' ? prefKey.trim() : '';
+    if (!raw || raw === 'default') return 'default';
+    if (raw === 'match') return 'match';
+    if (VALID_APP_STYLES.indexOf(raw) !== -1) return raw;
+    if (customStyles.has(raw)) return raw;
+    return 'default';
+  }
+
+  function populatePointerStyleSelect() {
+    const select = document.getElementById('settings-pointer-style-select');
+    if (!select) return;
+    select.textContent = '';
+
+    const specialOpts = [
+      { value: 'default', label: 'System Default' },
+      { value: 'match', label: 'Match Active Style' }
+    ];
+    specialOpts.forEach(function (def) {
+      const opt = document.createElement('option');
+      opt.value = def.value;
+      opt.textContent = def.label;
+      select.appendChild(opt);
+    });
+
+    const classicGroup = document.createElement('optgroup');
+    classicGroup.label = 'Classic Styles';
+    VALID_APP_STYLES.forEach(function (key) {
+      const meta = BUILTIN_STYLE_META[key] || { name: key };
+      const opt = document.createElement('option');
+      opt.value = key;
+      opt.textContent = meta.name;
+      classicGroup.appendChild(opt);
+    });
+    select.appendChild(classicGroup);
+
+    if (customStyles.size > 0) {
+      const addedGroup = document.createElement('optgroup');
+      addedGroup.label = 'Added Design Styles';
+      const sorted = Array.from(customStyles.values()).sort(function (a, b) {
+        return String(a.name || a.key).localeCompare(String(b.name || b.key));
+      });
+      sorted.forEach(function (style) {
+        if (!style || !style.key) return;
+        const opt = document.createElement('option');
+        opt.value = style.key;
+        const src = style.source ? ' (' + style.source + ')' : '';
+        opt.textContent = (style.name || style.key) + src;
+        addedGroup.appendChild(opt);
+      });
+      select.appendChild(addedGroup);
+    }
+
+    select.value = normalizePointerPref(activePointerStylePref);
+  }
+
+  function updatePointerPreviewUI() {
+    const defaultImg = document.getElementById('settings-pointer-preview-default');
+    const handImg = document.getElementById('settings-pointer-preview-hand');
+    const metaEl = document.getElementById('settings-pointer-meta');
+    const ptrApi = window.RCPointerStyles;
+
+    if (!activeResolvedPointer || !ptrApi || typeof ptrApi.buildPointerDataUri !== 'function') {
+      if (defaultImg) {
+        defaultImg.removeAttribute('src');
+        defaultImg.hidden = true;
+      }
+      if (handImg) {
+        handImg.removeAttribute('src');
+        handImg.hidden = true;
+      }
+      if (metaEl) {
+        metaEl.textContent = 'System Default — native OS cursor';
+      }
+      return;
+    }
+
+    if (defaultImg) {
+      defaultImg.src = ptrApi.buildPointerDataUri(activeResolvedPointer, 'default');
+      defaultImg.hidden = false;
+    }
+    if (handImg) {
+      handImg.src = ptrApi.buildPointerDataUri(activeResolvedPointer, 'pointer');
+      handImg.hidden = false;
+    }
+    if (metaEl) {
+      const modePrefix = activePointerStylePref === 'match' ? 'Match Active: ' : '';
+      metaEl.textContent =
+        modePrefix +
+        activeResolvedPointer.label +
+        ' · ' +
+        activeResolvedPointer.shape +
+        ' · ' +
+        activeResolvedPointer.source;
+    }
+  }
+
+  function buildPaletteStoragePayload(styleKey, palette) {
+    const payload = { style: styleKey };
+    Object.keys(DEFAULT_PALETTE).forEach(function (cssVar) {
+      payload[cssVar] = palette[cssVar];
+    });
+    payload.pointerStyle = activePointerStylePref;
+    if (activeResolvedPointer) {
+      payload.pointer = Object.assign({}, activeResolvedPointer);
+      const ptrApi = window.RCPointerStyles;
+      if (ptrApi && typeof ptrApi.buildCursorCssValues === 'function') {
+        const cursors = ptrApi.buildCursorCssValues(activeResolvedPointer);
+        if (cursors) {
+          payload['--d-cursor-default'] = cursors.default;
+          payload['--d-cursor-pointer'] = cursors.pointer;
+          payload['--d-cursor-text'] = cursors.text;
+        }
+      }
+    }
+    return payload;
+  }
+
+  function persistWebsiteStylePayload() {
+    try {
+      const payload = buildPaletteStoragePayload(activeAppStyle, activeDesktopPalette);
+      localStorage.setItem(PALETTE_STORAGE_KEY, JSON.stringify(payload));
+    } catch (_err) {
+      // Ignore storage errors
+    }
+  }
+
+  function applyPointerStyle(prefKey, persist) {
+    const ptrApi = window.RCPointerStyles;
+    activePointerStylePref = normalizePointerPref(prefKey);
+    activeResolvedPointer = ptrApi && typeof ptrApi.resolvePointerSpec === 'function'
+      ? ptrApi.resolvePointerSpec(activePointerStylePref, activeAppStyle, customStyles)
+      : null;
+
+    const root = document.documentElement;
+    const rootStyle = root.style;
+    if (activeResolvedPointer && ptrApi && typeof ptrApi.buildCursorCssValues === 'function') {
+      const cursors = ptrApi.buildCursorCssValues(activeResolvedPointer);
+      if (cursors) {
+        root.setAttribute('data-pointer-style', activeResolvedPointer.key);
+        rootStyle.setProperty('--d-cursor-default', cursors.default);
+        rootStyle.setProperty('--d-cursor-pointer', cursors.pointer);
+        rootStyle.setProperty('--d-cursor-text', cursors.text);
+      }
+    } else {
+      activeResolvedPointer = null;
+      root.removeAttribute('data-pointer-style');
+      rootStyle.removeProperty('--d-cursor-default');
+      rootStyle.removeProperty('--d-cursor-pointer');
+      rootStyle.removeProperty('--d-cursor-text');
+    }
+
+    populatePointerStyleSelect();
+    updatePointerPreviewUI();
+
+    if (persist) {
+      try {
+        localStorage.setItem(POINTER_STYLE_STORAGE_KEY, activePointerStylePref);
+      } catch (_err) {
+        // Ignore storage errors
+      }
+      persistWebsiteStylePayload();
+    }
+  }
+
+  function loadSavedPointerStyle() {
+    let saved = '';
+    try {
+      const direct = localStorage.getItem(POINTER_STYLE_STORAGE_KEY);
+      if (typeof direct === 'string' && direct.trim()) {
+        saved = direct.trim();
+      } else {
+        const raw = localStorage.getItem(PALETTE_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed.pointerStyle === 'string' && parsed.pointerStyle.trim()) {
+            saved = parsed.pointerStyle.trim();
+          }
+        }
+      }
+    } catch (_err) {
+      // Ignore storage/parse errors
+    }
+    applyPointerStyle(saved || 'default', false);
+  }
+
   function loadCustomStyles() {
     customStyles.clear();
     try {
@@ -14882,6 +15100,7 @@
           parsed.forEach(function (entry) {
             if (entry && typeof entry.key === 'string' && entry.palette && typeof entry.palette === 'object') {
               if (VALID_APP_STYLES.indexOf(entry.key) === -1) {
+                ensureStylePointer(entry);
                 customStyles.set(entry.key, entry);
               }
             }
@@ -14892,6 +15111,7 @@
       // Ignore storage/parse errors
     }
     renderCustomStyleButtons();
+    populatePointerStyleSelect();
   }
 
   async function fetchRepoTextForCatalog(localPath, fallbackLocalPath, repoPath) {
@@ -15152,20 +15372,71 @@
         }
 
         const alreadyAdded = customStyles.has(match.key);
+        ensureStylePointer(match);
         customStyles.set(match.key, match);
         saveCustomStyles();
         renderCustomStyleButtons();
+        populatePointerStyleSelect();
         addLog((alreadyAdded ? 'Updated' : 'Added') + ' style "' + match.name + '" (' + match.key + ') from ' + match.source);
+        const ptr = match.pointer;
+        const lines = [
+          (alreadyAdded ? 'Updated' : 'Added') + ' style "' + match.name + '" (#' + match.num + ') from ' + match.source,
+          '  key      : ' + match.key,
+          '  source   : ' + match.source,
+          '  category : ' + match.category,
+          '  archetype: ' + match.archetype
+        ];
+        if (ptr) {
+          lines.push('  pointer  : ' + ptr.shape + ' (' + ptr.fill + ' / ' + ptr.stroke + ' / ' + ptr.accent + ')');
+        }
+        lines.push('Run "style use ' + match.key + '" to apply it.');
         return {
           ok: true,
-          lines: [
-            (alreadyAdded ? 'Updated' : 'Added') + ' style "' + match.name + '" (#' + match.num + ') from ' + match.source,
-            '  key      : ' + match.key,
-            '  source   : ' + match.source,
-            '  category : ' + match.category,
-            '  archetype: ' + match.archetype,
-            'Run "style use ' + match.key + '" to apply it.'
-          ]
+          lines: lines
+        };
+      }
+
+      case 'pointer': {
+        const target = listArgs.join(' ').trim();
+        if (!target) {
+          const activeDesc = activeResolvedPointer
+            ? activeResolvedPointer.label + ' (' + activeResolvedPointer.shape + ', ' + activeResolvedPointer.source + ')'
+            : 'System Default';
+          return {
+            ok: true,
+            lines: [
+              'Active pointer preference: ' + activePointerStylePref,
+              'Resolved pointer         : ' + activeDesc,
+              'Usage: style pointer <default|match|classic|classic-dark|blueprint|minimalism|editorial|<custom_key>>'
+            ]
+          };
+        }
+        const rawLower = target.toLowerCase();
+        let nextPref = null;
+        if (rawLower === 'default' || rawLower === 'system' || rawLower === 'none') {
+          nextPref = 'default';
+        } else if (rawLower === 'match' || rawLower === 'auto' || rawLower === 'active') {
+          nextPref = 'match';
+        } else {
+          nextPref = findAvailableStyleKey(target);
+        }
+        if (!nextPref) {
+          return {
+            ok: false,
+            lines: [
+              'style pointer: "' + target + '" is not a valid pointer style.',
+              'Use default, match, one of the 5 classic styles, or an added design style key.'
+            ]
+          };
+        }
+        applyPointerStyle(nextPref, true);
+        const appliedDesc = activeResolvedPointer
+          ? activeResolvedPointer.label + ' (' + activeResolvedPointer.shape + ')'
+          : 'System Default';
+        addLog('Applied pointer style "' + appliedDesc + '"');
+        return {
+          ok: true,
+          lines: ['Applied pointer style: ' + appliedDesc + ' [' + activePointerStylePref + '].']
         };
       }
 
@@ -15179,7 +15450,8 @@
             'usage: style <command> [args]',
             '  style | style list                  list all available styles',
             '  style use <style_definition>        select and apply an available style',
-            '  style add [source:]<name|#num>      add a style from website-design, dashboard-design, general-design, or icon-design'
+            '  style add [source:]<name|#num>      add a style from website-design, dashboard-design, general-design, or icon-design',
+            '  style pointer [default|match|<key>] show or set the website pointer style'
           ]
         };
     }
@@ -15273,19 +15545,14 @@
       rootStyle.setProperty(cssVar, val);
     });
     syncBackgroundImageColors(activeDesktopPalette, nextStyle);
+    if (activePointerStylePref === 'match') {
+      applyPointerStyle('match', false);
+    }
     if (paletteTarget === 'desktop') {
       syncPaletteInputs(activeDesktopPalette);
     }
     if (persist) {
-      try {
-        const payload = { style: nextStyle };
-        Object.keys(DEFAULT_PALETTE).forEach(function (cssVar) {
-          payload[cssVar] = activeDesktopPalette[cssVar];
-        });
-        localStorage.setItem(PALETTE_STORAGE_KEY, JSON.stringify(payload));
-      } catch (_err) {
-        // Ignore storage errors
-      }
+      persistWebsiteStylePayload();
     }
   }
 
@@ -15300,11 +15567,18 @@
     clearCustomStyleTokens();
     activeDesktopPalette = Object.assign({}, DEFAULT_PALETTE);
     applyAppStyle('classic');
+    if (activePointerStylePref === 'match') {
+      applyPointerStyle('match', false);
+    }
     if (paletteTarget === 'desktop') {
       syncPaletteInputs(DEFAULT_PALETTE);
     }
     try {
-      localStorage.removeItem(PALETTE_STORAGE_KEY);
+      if (activePointerStylePref && activePointerStylePref !== 'default') {
+        persistWebsiteStylePayload();
+      } else {
+        localStorage.removeItem(PALETTE_STORAGE_KEY);
+      }
     } catch (_err) {
       // Ignore storage errors
     }
@@ -18518,6 +18792,7 @@
     initTopScrollGuard();
     loadCustomStyles();
     loadSavedPalette();
+    loadSavedPointerStyle();
     loadSavedMobilePalette();
     loadAppStats();
     loadActivityDb();
@@ -18771,6 +19046,8 @@
       syncAuthMenuUI();
       syncSettingsMascotUI();
       syncIamSettingsUI();
+      populatePointerStyleSelect();
+      updatePointerPreviewUI();
       const titleEl = document.getElementById('settings-dialog-title');
       if (titleEl) {
         titleEl.textContent = key ? SETTINGS_TITLES[key] : 'Settings';
@@ -18837,6 +19114,16 @@
       settingsOpenStylesBtn.addEventListener('click', function () {
         closeSettingsModal();
         openAppManagerWindow(null, 'styles');
+      });
+    }
+    const settingsPointerSelect = document.getElementById('settings-pointer-style-select');
+    if (settingsPointerSelect) {
+      settingsPointerSelect.addEventListener('change', function () {
+        applyPointerStyle(settingsPointerSelect.value, true);
+        const label = activeResolvedPointer
+          ? activeResolvedPointer.label + ' (' + activeResolvedPointer.shape + ')'
+          : 'System Default';
+        addLog('Set pointer style to ' + label);
       });
     }
     if (settingsMascotToggle) {
@@ -19006,6 +19293,7 @@
         applyAutolockPref();
         loadCustomStyles();
         loadSavedPalette();
+        loadSavedPointerStyle();
         loadSavedMobilePalette();
         loadAppStats();
         loadAppStatsFromDb();

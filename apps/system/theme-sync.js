@@ -13,8 +13,40 @@
     '--d-bg', '--d-surface', '--d-surface2', '--d-text', '--d-muted',
     '--d-accent', '--d-accent2', '--d-border',
     '--d-font-head', '--d-font-body', '--d-font-mono',
-    '--d-radius', '--d-shadow', '--d-border-w'
+    '--d-radius', '--d-shadow', '--d-border-w',
+    '--d-cursor-default', '--d-cursor-pointer', '--d-cursor-text'
   ];
+  var pointerSheetInstalled = false;
+  var POINTER_CSS_RULES =
+    'html[data-pointer-style], html[data-pointer-style] body { cursor: var(--d-cursor-default, auto); } ' +
+    'html[data-pointer-style] a, html[data-pointer-style] button:not(:disabled), html[data-pointer-style] select:not(:disabled), ' +
+    'html[data-pointer-style] summary, html[data-pointer-style] [role="button"], html[data-pointer-style] [role="tab"], ' +
+    'html[data-pointer-style] [role="menuitem"], html[data-pointer-style] label[for] { cursor: var(--d-cursor-pointer, pointer); } ' +
+    'html[data-pointer-style] input:not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="color"]):not([type="range"]):not(:disabled), ' +
+    'html[data-pointer-style] textarea:not(:disabled), html[data-pointer-style] [contenteditable="true"] { cursor: var(--d-cursor-text, text); } ' +
+    'html[data-pointer-style] button:disabled, html[data-pointer-style] select:disabled, html[data-pointer-style] input:disabled, ' +
+    'html[data-pointer-style] textarea:disabled { cursor: not-allowed; }';
+
+  function syncPointerRules(dst) {
+    if (!dst) return;
+    if (dst.hasAttribute('data-pointer-style')) {
+      var defCur = dst.style.getPropertyValue('--d-cursor-default').trim();
+      if (defCur) dst.style.cursor = defCur;
+      else dst.style.removeProperty('cursor');
+      if (!pointerSheetInstalled) {
+        try {
+          if (typeof CSSStyleSheet === 'function' && 'adoptedStyleSheets' in document) {
+            var sheet = new CSSStyleSheet();
+            sheet.replaceSync(POINTER_CSS_RULES);
+            document.adoptedStyleSheets = document.adoptedStyleSheets.concat([sheet]);
+            pointerSheetInstalled = true;
+          }
+        } catch (_err) { /* ignore strict CSP or unsupported browsers */ }
+      }
+    } else {
+      dst.style.removeProperty('cursor');
+    }
+  }
   var PALETTE_STORAGE_KEY = 'carnsi_apps_custom_palette_v1';
   var DEFAULT_PALETTE = {
     '--d-bg': '#ffffff',
@@ -126,6 +158,20 @@
         : 'classic';
       dst.setAttribute('data-app-style', styleName);
       dst.removeAttribute('data-app-fx');
+
+      var ptrStyle = (parsed && typeof parsed.pointerStyle === 'string' && parsed.pointerStyle.trim())
+        ? parsed.pointerStyle.trim()
+        : '';
+      var hasCursor = !!dst.style.getPropertyValue('--d-cursor-default').trim();
+      if (ptrStyle && ptrStyle !== 'default' && hasCursor) {
+        var ptrKey = (parsed && parsed.pointer && typeof parsed.pointer.key === 'string' && parsed.pointer.key.trim())
+          ? parsed.pointer.key.trim()
+          : ptrStyle;
+        dst.setAttribute('data-pointer-style', ptrKey);
+      } else {
+        dst.removeAttribute('data-pointer-style');
+      }
+      syncPointerRules(dst);
     }
 
     if (window.parent && window.parent !== window) {
@@ -162,6 +208,22 @@
                 var appFx = src.getAttribute(fxAttr);
                 if (appFx) dst.setAttribute('data-app-fx', appFx);
                 else dst.removeAttribute('data-app-fx');
+                var ptrAttr = pDoc && pDoc.documentElement ? pDoc.documentElement.getAttribute('data-pointer-style') : null;
+                if (ptrAttr) {
+                  var pCs = window.parent.getComputedStyle(pDoc.documentElement);
+                  ['--d-cursor-default', '--d-cursor-pointer', '--d-cursor-text'].forEach(function (cv) {
+                    var cval = pCs.getPropertyValue(cv).trim();
+                    if (cval) dst.style.setProperty(cv, cval);
+                    else dst.style.removeProperty(cv);
+                  });
+                  dst.setAttribute('data-pointer-style', ptrAttr);
+                } else {
+                  dst.removeAttribute('data-pointer-style');
+                  dst.style.removeProperty('--d-cursor-default');
+                  dst.style.removeProperty('--d-cursor-pointer');
+                  dst.style.removeProperty('--d-cursor-text');
+                }
+                syncPointerRules(dst);
               } catch (_err) { /* ignore detached/cross-origin errors */ }
             };
             syncFromParent();
@@ -169,8 +231,14 @@
               var parentObserver = new window.MutationObserver(syncFromParent);
               parentObserver.observe(src, {
                 attributes: true,
-                attributeFilter: ['style', styleAttr, fxAttr]
+                attributeFilter: ['style', styleAttr, fxAttr, 'data-pointer-style']
               });
+              if (isMobile && pDoc && pDoc.documentElement && pDoc.documentElement !== src) {
+                parentObserver.observe(pDoc.documentElement, {
+                  attributes: true,
+                  attributeFilter: ['style', 'data-pointer-style']
+                });
+              }
               var disconnectObserver = function () {
                 parentObserver.disconnect();
               };

@@ -592,3 +592,16 @@ body.js-animating .landing-nav:not(.is-visible) {
     transition: none;
   }
 }
+
+/* Synced website pointer styles */
+html[data-pointer-style],
+html[data-pointer-style] body {
+  cursor: var(--d-cursor-default, auto);
+}
+
+html[data-pointer-style] a,
+html[data-pointer-style] button,
+html[data-pointer-style] [role="button"],
+html[data-pointer-style] [role="slider"] {
+  cursor: var(--d-cursor-pointer, pointer);
+}

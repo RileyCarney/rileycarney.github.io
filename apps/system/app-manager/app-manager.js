@@ -218,7 +218,10 @@
       sFilterSelect.setAttribute('aria-label', 'Filter styles by source');
       [
         { value: 'all', label: 'All' },
-        { value: 'website', label: 'Website Design' },
+        { value: 'website-design', label: 'Website Design' },
+        { value: 'dashboard-design', label: 'Dashboard Design' },
+        { value: 'general-design', label: 'General Design' },
+        { value: 'icon-design', label: 'Icon Design' },
         { value: 'active', label: 'Active' }
       ].forEach(function (optDef) {
         const opt = document.createElement('option');
@@ -305,6 +308,15 @@
       const visible = all.filter(function (entry) {
         const isActive = entry.key === activeKey;
         if (styleFilterMode === 'website' && entry.isBuiltin) return false;
+        if (
+          (styleFilterMode === 'website-design' ||
+            styleFilterMode === 'dashboard-design' ||
+            styleFilterMode === 'general-design' ||
+            styleFilterMode === 'icon-design') &&
+          entry.source !== styleFilterMode
+        ) {
+          return false;
+        }
         if (styleFilterMode === 'active' && !isActive) return false;
         if (!styleFilterText) return true;
         const hay = [
@@ -312,7 +324,9 @@
           entry.key || '',
           entry.num ? ('#' + entry.num + ' ' + entry.num) : '',
           entry.category || '',
-          entry.archetype || ''
+          entry.archetype || '',
+          entry.source || '',
+          entry.pointer && entry.pointer.shape ? entry.pointer.shape : ''
         ].join(' ').toLowerCase();
         return hay.indexOf(styleFilterText) !== -1;
       });
@@ -337,6 +351,7 @@
         card.setAttribute('role', 'listitem');
         card.setAttribute('data-mp-style', entry.key);
 
+        const headerRow = el('div', 'mp-style-header-row');
         const swatches = el('div', 'mp-style-swatches');
         swatches.setAttribute('aria-hidden', 'true');
         const pal = entry.palette || {};
@@ -345,7 +360,20 @@
           sw.style.backgroundColor = pal[cssVar] || '#ffffff';
           swatches.appendChild(sw);
         });
-        card.appendChild(swatches);
+        headerRow.appendChild(swatches);
+        const ptrApi = typeof window !== 'undefined' ? window.RCPointerStyles : null;
+        if (entry.pointer && ptrApi && typeof ptrApi.buildPointerDataUri === 'function') {
+          const ptrImg = document.createElement('img');
+          ptrImg.className = 'mp-style-ptr-preview';
+          ptrImg.width = 20;
+          ptrImg.height = 20;
+          ptrImg.alt = '';
+          ptrImg.setAttribute('aria-hidden', 'true');
+          ptrImg.title = 'Pointer: ' + (entry.pointer.shape || 'custom');
+          ptrImg.src = ptrApi.buildPointerDataUri(entry.pointer, 'default');
+          headerRow.appendChild(ptrImg);
+        }
+        card.appendChild(headerRow);
 
         const titleRow = el('div', 'mp-card-title-row');
         titleRow.appendChild(el('strong', 'mp-card-title', entry.name || entry.key));
@@ -362,8 +390,10 @@
         card.appendChild(titleRow);
 
         const subParts = [];
+        if (entry.source && !entry.isBuiltin) subParts.push(entry.source);
         if (entry.category) subParts.push(entry.category);
         if (entry.archetype) subParts.push(entry.archetype);
+        if (entry.pointer && entry.pointer.shape) subParts.push('pointer: ' + entry.pointer.shape);
         if (subParts.length > 0) {
           card.appendChild(el('p', 'mp-card-desc mp-style-sub', subParts.join(' · ')));
         }

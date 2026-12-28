@@ -1177,6 +1177,27 @@
               <span class="muted-note">Choose a desktop &amp; app style in Manager.</span>
               <button id="settings-open-styles-btn" class="retro-btn retro-btn-sm" type="button">Style Picker...</button>
             </div>
+            <div class="settings-pointer-block">
+              <div class="settings-row">
+                <label for="settings-pointer-style-select">Pointer Style</label>
+                <select id="settings-pointer-style-select" class="retro-select settings-pointer-select" aria-label="Website pointer style">
+                  <option value="default">System Default</option>
+                  <option value="match">Match Active Style</option>
+                </select>
+              </div>
+              <div id="settings-pointer-preview" class="settings-pointer-preview" aria-label="Pointer style preview">
+                <span class="settings-pointer-chip">
+                  <img id="settings-pointer-preview-default" class="settings-pointer-img" alt="Default pointer preview" width="24" height="24" hidden />
+                  <span class="settings-pointer-chip-label">Default</span>
+                </span>
+                <span class="settings-pointer-chip">
+                  <img id="settings-pointer-preview-hand" class="settings-pointer-img" alt="Interactive pointer preview" width="24" height="24" hidden />
+                  <span class="settings-pointer-chip-label">Link</span>
+                </span>
+                <button id="settings-pointer-test-area" class="retro-btn retro-btn-sm settings-pointer-test-btn" type="button">Hover Test</button>
+              </div>
+              <div id="settings-pointer-meta" class="mono muted-note settings-pointer-meta">System Default &mdash; native OS cursor</div>
+            </div>
           </section>
           <section id="settings-site-versions" class="retro-inset settings-section" data-settings-section="version" aria-label="Website Version and Cache settings">
             <strong class="settings-section-title">Website Version &amp; Cache</strong>
@@ -1334,6 +1355,7 @@
   <script src="system/mascot/ri-director.js?v=62" defer></script>
   <script src="system/mascot/ri-helper.js?v=36" defer></script>
   <script src="system/achievements/achievements.js?v=2" defer></script>
+  <script src="system/pointer-styles.js?v=1" defer></script>
   <script src="system/design-style-catalog.js?v=1" defer></script>
   <script src="system/dialog.js?v=1" defer></script>
   <script src="system/encrypted-drives.js?v=1" defer></script>
