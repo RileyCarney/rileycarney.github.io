@@ -1,15 +1,15 @@
 # apps/music-player/ — Music Player
 
-> 100% client-side audio player and folder organizer backed by the shared virtual `/files/` IndexedDB drive (`carnsi_virtual_files_v1`), hosted at `https://carn.si/apps/music-player/`.
+> 100% client-side audio player and folder organizer backed by the shared virtual `/data/` IndexedDB drive (`carnsi_virtual_files_v1`), hosted at `https://carn.si/apps/music-player/`.
 
 ## Overview
 
-Music Player lets users import local audio files (MP3, WAV, OGG, M4A, FLAC, AAC, Opus, WebM) and organize them into folders under `/files/music/`. It appears in the virtual `/files/` directory as `/files/music-player.app` (always locked).
+Music Player lets users import local audio files (MP3, WAV, OGG, M4A, FLAC, AAC, Opus, WebM) and organize them into folders under `/data/music/`. It appears in the virtual `/data/` directory as `/data/music-player.app` (always locked).
 
 ## Lock Rules
 
-- Default system entries (`/files`, `/files/music`, `/files/music-player.app`, `/files/README.txt`) are always locked and cannot be deleted, overwritten, moved, or unlocked by anyone.
-- Organization administrators (org members with `manageOrg`) can lock/unlock user-created files and folders inside `/files/`.
+- Default system entries (`/data`, `/data/music`, `/data/music-player.app`, `/data/README.txt`) and all `carn.si` GitHub repository files are always locked and cannot be deleted, overwritten, moved, or unlocked by anyone.
+- Organization administrators (org members with `manageOrg`) can lock/unlock user-created files and folders inside `/data/`.
 
 ## AI API & Capabilities
 

@@ -1923,6 +1923,107 @@ body.is-window-interacting iframe {
   flex: 1 1 140px;
 }
 
+.settings-iam-combobox {
+  position: relative;
+  flex: 1 1 180px;
+  min-width: 0;
+}
+
+.settings-iam-combobox-input {
+  width: 100%;
+}
+
+.settings-iam-combobox-list {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 40;
+  max-height: 180px;
+  overflow-y: auto;
+  margin-top: 2px;
+  background: var(--d-surface);
+  border: 1px solid var(--d-border);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+}
+
+.settings-iam-combobox-opt {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 8px;
+  border: none;
+  border-bottom: 1px solid var(--d-surface2);
+  background: transparent;
+  color: var(--d-text);
+  font: inherit;
+  font-size: 11px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.settings-iam-combobox-opt:last-child {
+  border-bottom: none;
+}
+
+.settings-iam-combobox-opt:hover,
+.settings-iam-combobox-opt.is-active {
+  background: var(--d-accent);
+  color: #ffffff;
+}
+
+.settings-iam-combobox-opt:hover .settings-iam-combobox-opt-title,
+.settings-iam-combobox-opt.is-active .settings-iam-combobox-opt-title {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.settings-iam-combobox-opt-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.settings-iam-combobox-opt-title {
+  color: var(--d-muted);
+  font-size: 10px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.settings-iam-combobox-opt-rule {
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 1px 4px;
+  border: 1px solid currentColor;
+  flex: 0 0 auto;
+}
+
+.settings-iam-combobox-opt-rule.is-allowed {
+  color: #16a34a;
+}
+
+.settings-iam-combobox-opt-rule.is-denied {
+  color: #dc2626;
+}
+
+.settings-iam-combobox-opt:hover .settings-iam-combobox-opt-rule,
+.settings-iam-combobox-opt.is-active .settings-iam-combobox-opt-rule {
+  color: #ffffff;
+}
+
+.settings-iam-combobox-empty {
+  padding: 6px 8px;
+  font-size: 11px;
+  color: var(--d-muted);
+}
+
 .settings-iam-org-meta {
   display: inline-flex;
   align-items: center;
@@ -5056,6 +5157,18 @@ html[data-app-fx="fx-scanlines"] body {
 .files-item-badge.is-admin-lock {
   border-color: #b45309;
   color: #b45309;
+}
+
+.files-item-badge.is-encrypted {
+  border-color: var(--d-accent);
+  color: var(--d-accent);
+}
+
+.files-virtual-error {
+  grid-column: 1 / -1;
+  padding: 6px 8px;
+  border: 1px solid #dc2626;
+  background: var(--d-surface2);
 }
 
 .files-empty {

@@ -214,21 +214,38 @@
   }
 
   function isMajorVersionBranch(branchName) {
-    return typeof branchName === 'string' && /^v\d+\.0\.0$/.test(branchName);
+    return typeof branchName === 'string' && /^v([1-9]\d*)\.0\.0$/.test(branchName);
+  }
+
+  function isMinorVersionBranch(branchName) {
+    return typeof branchName === 'string' && /^v(\d+)\.([1-9]\d*)\.0$/.test(branchName);
+  }
+
+  function parseReleaseVersion(branchName) {
+    var match = typeof branchName === 'string' ? branchName.match(/^v(\d+)\.(\d+)\.0$/) : null;
+    if (!match) return null;
+    var major = parseInt(match[1], 10);
+    var minor = parseInt(match[2], 10);
+    if (major === 0 && minor === 0) return null;
+    return { major: major, minor: minor };
+  }
+
+  function isReleaseVersionBranch(branchName) {
+    return Boolean(parseReleaseVersion(branchName));
   }
 
   function isSelectableBranch(branchName) {
-    return branchName === DEFAULT_BRANCH || branchName === 'latest' || isMajorVersionBranch(branchName);
+    return branchName === DEFAULT_BRANCH || branchName === 'latest' || isReleaseVersionBranch(branchName);
   }
 
   function parseMajorVersion(branchName) {
-    var match = typeof branchName === 'string' ? branchName.match(/^v(\d+)\.0\.0$/) : null;
-    return match ? parseInt(match[1], 10) : -1;
+    var parsed = parseReleaseVersion(branchName);
+    return parsed ? parsed.major : -1;
   }
 
   function getBranchId(branchName) {
     if (branchName === DEFAULT_BRANCH || branchName === 'latest') return 'latest';
-    if (isMajorVersionBranch(branchName)) return branchName;
+    if (isReleaseVersionBranch(branchName)) return branchName;
     return null;
   }
 
@@ -243,7 +260,14 @@
       var bDefault = Boolean(b.isDefault || b.id === 'latest' || b.name === 'latest' || b.name === DEFAULT_BRANCH);
       if (aDefault && !bDefault) return -1;
       if (!aDefault && bDefault) return 1;
-      return parseMajorVersion(b.name) - parseMajorVersion(a.name);
+      var av = parseReleaseVersion(a.name || a.id);
+      var bv = parseReleaseVersion(b.name || b.id);
+      var aMajor = av ? av.major : -1;
+      var bMajor = bv ? bv.major : -1;
+      if (bMajor !== aMajor) return bMajor - aMajor;
+      var aMinor = av ? av.minor : -1;
+      var bMinor = bv ? bv.minor : -1;
+      return bMinor - aMinor;
     });
   }
 
@@ -299,6 +323,9 @@
       injectVersionManagerIntoHtml: injectVersionManagerIntoHtml,
       compareVersions: compareVersions,
       isMajorVersionBranch: isMajorVersionBranch,
+      isMinorVersionBranch: isMinorVersionBranch,
+      isReleaseVersionBranch: isReleaseVersionBranch,
+      parseReleaseVersion: parseReleaseVersion,
       isSelectableBranch: isSelectableBranch,
       parseMajorVersion: parseMajorVersion,
       getBranchId: getBranchId,
@@ -1089,7 +1116,7 @@
     var activate = options.activate !== false;
     if (!commit) return Promise.reject(new Error('Missing commit SHA'));
     if (!isSelectableBranch(requestedBranch)) {
-      return Promise.reject(new Error('Only "latest" and major version branches (vN.0.0) can be cached'));
+      return Promise.reject(new Error('Only "latest" and release branches (vN.0.0, vN.M.0) can be cached'));
     }
 
     var branchId = getBranchId(requestedBranch);

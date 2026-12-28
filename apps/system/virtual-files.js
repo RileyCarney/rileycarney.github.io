@@ -1,13 +1,16 @@
 /* ==========================================================================
    apps/system/virtual-files.js
-   Shared virtual /files/ filesystem backed by IndexedDB (carnsi_virtual_files_v1).
-   - Shared across guest and signed-in users on the device so org-admin locks
-     apply consistently to all users in the organization.
-   - Default system entries (/files, /files/music, /files/music-player.app,
-     /files/README.txt) are always-locked and cannot be deleted, overwritten,
-     moved, or unlocked by anyone.
-   - Org administrators (members of an org with manageOrg permission) can
-     lock/unlock user-created files and folders.
+   Shared virtual /data/ filesystem backed by IndexedDB (carnsi_virtual_files_v1).
+   - Default system entries (/data, /data/music-player.app, /data/README.txt)
+     are always-locked and cannot be deleted, overwritten, moved, or unlocked.
+   - Signed-in users get an isolated profile folder (/data/<username>/) where
+     files are encrypted at rest with their Vault v4 session crypto handle
+     (ML-KEM-768 + AES-256-GCM chunked encryption). Plaintext never hits storage.
+   - Users can only read/modify their own profile folder. Clicking or accessing
+     another user's folder is denied unless the actor is an org administrator
+     for that user's organization (admins can browse/lock member folders, while
+     zero-knowledge encryption still prevents decrypting another user's files).
+   - Guest users use /data/music/ (unencrypted, cannot access profile folders).
    - Zero external dependencies. UMD: window.RCVirtualFiles / module.exports
    ========================================================================== */
 (function (root, factory) {
@@ -25,10 +28,17 @@
   const DB_NAME = 'carnsi_virtual_files_v1';
   const DB_VERSION = 1;
   const STORE_NAME = 'entries';
+  const CRYPTO_STORE_LABEL = 'virtual_files';
   const CHANNEL_NAME = 'carnsi_virtual_files_v1';
   const EVENT_NAME = 'carnsi:virtual-files-changed';
-  const FILES_ROOT = '/files';
-  const MUSIC_ROOT = '/files/music';
+  const DATA_ROOT = '/data';
+  const FILES_ROOT = DATA_ROOT;
+  const MUSIC_ROOT = '/data/music';
+  const SYSTEM_SHARED_PATHS = new Set([
+    DATA_ROOT,
+    DATA_ROOT + '/music-player.app',
+    DATA_ROOT + '/README.txt'
+  ]);
 
   const AUDIO_EXT_RE = /\.(mp3|wav|ogg|m4a|flac|aac|opus|webm)$/i;
   const TEXT_EXT_RE = /\.(txt|md|markdown|json|js|mjs|cjs|ts|tsx|jsx|css|html|htm|xml|svg|csv|tsv|yml|yaml|toml|ini|conf|sh|bat|ps1|py|rs|go|c|h|cpp|java|sql|log|app)$/i;
@@ -38,19 +48,27 @@
     title: 'Music Player',
     type: 'app',
     entry: '/apps/music-player/index.html',
-    libraryPath: '/files/music'
+    libraryPath: '/data/music'
   }, null, 2) + '\n';
 
   const DEFAULT_README = [
-    'carn.si Virtual /files/ Directory',
-    '=================================',
+    'carn.si Virtual /data/ Directory',
+    '================================',
     '',
     'This folder is shared across users on this browser/device and stores',
     'user-imported files (such as audio tracks for Music Player) and folders.',
     '',
+    'Encryption & Isolation Rules:',
+    '- When signed in, your files live inside /data/<username>/ and are',
+    '  encrypted at rest using your Vault v4 account key.',
+    '- Users can only read and modify their own profile folder.',
+    '- Organization administrators can browse and lock/unlock member folders',
+    '  within their organization, but cannot decrypt another user\'s files.',
+    '',
     'Lock Rules:',
-    '- Default system items (marked Always Locked) can never be deleted,',
-    '  overwritten, moved, or unlocked by anyone, including org admins.',
+    '- Default system items (marked Always Locked) and all carn.si GitHub',
+    '  repository files can never be deleted, overwritten, moved, or unlocked',
+    '  by anyone, including org admins.',
     '- Organization administrators can lock user-created files and folders.',
     '  Locked items cannot be deleted or overwritten until an administrator',
     '  from the same organization unlocks them.',
@@ -87,6 +105,7 @@
   let _dbPromise = null;
   let _channel = null;
   const _subscribers = new Set();
+  const _profileOwnersCache = new Map(); // username_lc -> { ownerUsername, orgId }
   let _channelListenerBound = false;
 
   function makeErr(code, message) {
@@ -101,7 +120,13 @@
 
   function resetConfig() {
     _overrides = null;
+    _profileOwnersCache.clear();
     resetDbConnection();
+    if (_channel) {
+      try { _channel.close(); } catch (_e) { /* ignore */ }
+      _channel = null;
+      _channelListenerBound = false;
+    }
   }
 
   function resetDbConnection() {
@@ -116,13 +141,16 @@
 
   function getBroadcastChannel() {
     if (_channel) return _channel;
-    if (typeof BroadcastChannel === 'undefined') return null;
+    if (typeof window === 'undefined' || typeof BroadcastChannel === 'undefined') return null;
     try {
       _channel = new BroadcastChannel(CHANNEL_NAME);
+      if (_channel && typeof _channel.unref === 'function') {
+        _channel.unref();
+      }
       if (!_channelListenerBound) {
         _channelListenerBound = true;
         _channel.addEventListener('message', function (ev) {
-          const detail = (ev && ev.data) || { path: FILES_ROOT, action: 'sync' };
+          const detail = (ev && ev.data) || { path: DATA_ROOT, action: 'sync' };
           notifyLocalSubscribers(detail);
         });
       }
@@ -139,7 +167,7 @@
   }
 
   function emitChange(path, action) {
-    const detail = { path: path || FILES_ROOT, action: action || 'update', ts: Date.now() };
+    const detail = { path: path || DATA_ROOT, action: action || 'update', ts: Date.now() };
     notifyLocalSubscribers(detail);
     try {
       if (root && typeof root.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
@@ -199,6 +227,10 @@
     throw makeErr('INVALID_PARAMS', 'File data must be a string, ArrayBuffer, or Uint8Array.');
   }
 
+  function normUser(u) {
+    return String(u || '').trim().toLowerCase();
+  }
+
   function baseNameOf(absPath) {
     if (!absPath || absPath === '/') return '';
     const idx = absPath.lastIndexOf('/');
@@ -206,10 +238,18 @@
   }
 
   function parentOf(absPath) {
-    if (!absPath || absPath === FILES_ROOT) return '/';
+    if (!absPath || absPath === DATA_ROOT) return '/';
     const idx = absPath.lastIndexOf('/');
     if (idx <= 0) return '/';
     return absPath.slice(0, idx);
+  }
+
+  function firstDataSegment(absPath) {
+    if (!absPath || absPath === DATA_ROOT) return '';
+    if (!absPath.startsWith(DATA_ROOT + '/')) return '';
+    const rest = absPath.slice(DATA_ROOT.length + 1);
+    const slash = rest.indexOf('/');
+    return slash >= 0 ? rest.slice(0, slash) : rest;
   }
 
   function guessMimeType(name, provided) {
@@ -259,18 +299,18 @@
     let rel;
     if (trimmed.startsWith('/')) {
       const cleanAbs = trimmed.replace(/\/+$/, '') || '/';
-      if (cleanAbs === FILES_ROOT) return FILES_ROOT;
-      if (!cleanAbs.startsWith(FILES_ROOT + '/')) {
-        throw makeErr('INVALID_PARAMS', 'Path must reside under /files/.');
+      if (cleanAbs === DATA_ROOT) return DATA_ROOT;
+      if (!cleanAbs.startsWith(DATA_ROOT + '/')) {
+        throw makeErr('INVALID_PARAMS', 'Path must reside under /data/.');
       }
-      rel = cleanAbs.slice(FILES_ROOT.length + 1);
+      rel = cleanAbs.slice(DATA_ROOT.length + 1);
     } else {
       rel = trimmed.replace(/\/+$/, '');
-      if (rel === 'files') return FILES_ROOT;
-      if (rel.startsWith('files/')) rel = rel.slice('files/'.length);
+      if (rel === 'data') return DATA_ROOT;
+      if (rel.startsWith('data/')) rel = rel.slice('data/'.length);
     }
 
-    if (!rel) return FILES_ROOT;
+    if (!rel) return DATA_ROOT;
     const segments = rel.split('/');
     for (let i = 0; i < segments.length; i++) {
       const seg = segments[i];
@@ -278,7 +318,7 @@
         throw makeErr('INVALID_PARAMS', 'Invalid path segment "' + seg + '".');
       }
     }
-    return FILES_ROOT + '/' + segments.join('/');
+    return DATA_ROOT + '/' + segments.join('/');
   }
 
   function cloneAdminLock(lock) {
@@ -302,6 +342,11 @@
       size: typeof entry.size === 'number' ? entry.size : 0,
       defaultLocked: Boolean(entry.defaultLocked),
       adminLock: cloneAdminLock(entry.adminLock),
+      encrypted: Boolean(entry.encrypted),
+      isProfileRoot: Boolean(entry.isProfileRoot),
+      ownerUsername: entry.ownerUsername || null,
+      ownerUserId: entry.ownerUserId || null,
+      orgId: entry.orgId || null,
       createdAt: entry.createdAt || 0,
       updatedAt: entry.updatedAt || 0,
       createdBy: entry.createdBy || null
@@ -309,7 +354,7 @@
   }
 
   /* --------------------------------------------------------------------------
-     IAM / Session Resolution
+     IAM / Session / Crypto Handle Resolution
      -------------------------------------------------------------------------- */
 
   function findGlobalProp(propName, opts) {
@@ -333,30 +378,181 @@
       try { user = session.getCurrentUser(); } catch (_e) { user = null; }
     }
     const username = user && user.username ? String(user.username) : null;
+    const username_lc = username ? normUser(username) : null;
+    const userId = user && user.userId ? String(user.userId) : null;
     let ctx = null;
     if (username && iam && typeof iam.getEffectiveContext === 'function') {
       try { ctx = iam.getEffectiveContext(username); } catch (_e) { ctx = null; }
     }
     // IMPORTANT: RCIAM.getEffectiveContext returns allTruePerms() when ctx.org is null.
     // Only treat a user as an org admin when they belong to an actual org with manageOrg.
+    const orgId = ctx && ctx.org && ctx.org.id ? String(ctx.org.id) : null;
+    const orgName = ctx && ctx.org && ctx.org.name ? String(ctx.org.name) : null;
+    const orgMembers = (ctx && ctx.org && ctx.org.members && typeof ctx.org.members === 'object')
+      ? Object.keys(ctx.org.members).map(normUser).filter(Boolean)
+      : [];
     const isOrgAdmin = Boolean(
       username &&
+      orgId &&
       ctx &&
-      ctx.org &&
-      ctx.org.id &&
       ctx.permissions &&
       ctx.permissions.manageOrg
     );
     return {
       username: username,
-      orgId: ctx && ctx.org ? String(ctx.org.id || '') : null,
-      orgName: ctx && ctx.org ? String(ctx.org.name || '') : null,
+      username_lc: username_lc,
+      userId: userId,
+      orgId: orgId,
+      orgName: orgName,
+      orgMembers: orgMembers,
       isOrgAdmin: isOrgAdmin
     };
   }
 
+  function getCryptoHandle(opts) {
+    if (opts && opts.cryptoHandle) return opts.cryptoHandle;
+    if (_overrides && _overrides.cryptoHandle) return _overrides.cryptoHandle;
+    const session = findGlobalProp('session', opts);
+    if (session && typeof session.getCryptoHandle === 'function') {
+      try { return session.getCryptoHandle(); } catch (_e) { return null; }
+    }
+    return null;
+  }
+
   function getAdminStatus(opts) {
     return getActorContext(opts);
+  }
+
+  function getUserDataRoot(opts) {
+    const actor = getActorContext(opts);
+    return actor.username_lc ? (DATA_ROOT + '/' + actor.username_lc) : DATA_ROOT;
+  }
+
+  function getUserMusicRoot(opts) {
+    const actor = getActorContext(opts);
+    return actor.username_lc ? (DATA_ROOT + '/' + actor.username_lc + '/music') : MUSIC_ROOT;
+  }
+
+  /* --------------------------------------------------------------------------
+     Profile Ownership & Access Control
+     -------------------------------------------------------------------------- */
+
+  function refreshProfileOwnersCache(records) {
+    if (!Array.isArray(records)) return;
+    for (let i = 0; i < records.length; i++) {
+      const r = records[i];
+      if (!r || !r.path) continue;
+      if (r.parent === DATA_ROOT && r.type === 'dir' && (r.isProfileRoot || r.ownerUsername)) {
+        const owner = normUser(r.ownerUsername || r.name);
+        if (owner) {
+          _profileOwnersCache.set(owner, { ownerUsername: owner, orgId: r.orgId || null });
+        }
+      }
+    }
+  }
+
+  function getProfileOwnerInfo(normPath, records, actor) {
+    if (SYSTEM_SHARED_PATHS.has(normPath)) return null;
+    const seg = firstDataSegment(normPath);
+    if (!seg) return null;
+    const segLc = normUser(seg);
+    const rootPath = DATA_ROOT + '/' + seg;
+
+    if (Array.isArray(records)) {
+      for (let i = 0; i < records.length; i++) {
+        const r = records[i];
+        if (r && r.path === rootPath && r.type === 'dir' && (r.isProfileRoot || r.ownerUsername)) {
+          return { ownerUsername: normUser(r.ownerUsername || r.name), orgId: r.orgId || null };
+        }
+      }
+    }
+    if (_profileOwnersCache.has(segLc)) {
+      return _profileOwnersCache.get(segLc);
+    }
+    if (actor && actor.username_lc && segLc === actor.username_lc) {
+      return { ownerUsername: actor.username_lc, orgId: actor.orgId || null };
+    }
+    if (actor && actor.orgId && actor.orgMembers && actor.orgMembers.indexOf(segLc) !== -1) {
+      return { ownerUsername: segLc, orgId: actor.orgId };
+    }
+    return null;
+  }
+
+  function evaluateAccess(normPath, actor, records) {
+    if (SYSTEM_SHARED_PATHS.has(normPath)) {
+      return { allowed: true, reason: '', ownerUsername: null, isOrgAdmin: actor.isOrgAdmin };
+    }
+    const ownerInfo = getProfileOwnerInfo(normPath, records, actor);
+    if (!ownerInfo) {
+      return { allowed: true, reason: '', ownerUsername: null, isOrgAdmin: actor.isOrgAdmin };
+    }
+    if (actor.username_lc && actor.username_lc === ownerInfo.ownerUsername) {
+      return { allowed: true, reason: '', ownerUsername: ownerInfo.ownerUsername, isOrgAdmin: actor.isOrgAdmin };
+    }
+    const inSameOrg = Boolean(
+      actor.orgId &&
+      (
+        (ownerInfo.orgId && ownerInfo.orgId === actor.orgId) ||
+        (actor.orgMembers && actor.orgMembers.indexOf(ownerInfo.ownerUsername) !== -1)
+      )
+    );
+    if (actor.isOrgAdmin && inSameOrg) {
+      return { allowed: true, reason: '', ownerUsername: ownerInfo.ownerUsername, isOrgAdmin: true };
+    }
+    return {
+      allowed: false,
+      reason: 'Access denied: you do not have permission to access "' + ownerInfo.ownerUsername + '"\'s folder.',
+      ownerUsername: ownerInfo.ownerUsername,
+      isOrgAdmin: actor.isOrgAdmin
+    };
+  }
+
+  function canAccessPath(targetPath, opts) {
+    let norm;
+    try {
+      norm = normalizePath(targetPath);
+    } catch (err) {
+      return { allowed: false, reason: err && err.message ? err.message : 'Invalid path.', ownerUsername: null, isOrgAdmin: false };
+    }
+    const actor = getActorContext(opts);
+    return evaluateAccess(norm, actor, null);
+  }
+
+  function assertCanReadPath(normPath, actor, records) {
+    const res = evaluateAccess(normPath, actor, records);
+    if (!res.allowed) {
+      throw makeErr('ACCESS_DENIED', res.reason);
+    }
+  }
+
+  function assertCanWritePath(normPath, actor, records) {
+    if (SYSTEM_SHARED_PATHS.has(normPath)) {
+      throw makeErr('DEFAULT_LOCKED', '"' + normPath + '" is a default always-locked item and cannot be modified.');
+    }
+    const ownerInfo = getProfileOwnerInfo(normPath, records, actor);
+    if (actor.username_lc) {
+      const ownRoot = DATA_ROOT + '/' + actor.username_lc;
+      if (normPath !== ownRoot && !normPath.startsWith(ownRoot + '/')) {
+        if (ownerInfo && ownerInfo.ownerUsername !== actor.username_lc) {
+          throw makeErr(
+            'ACCESS_DENIED',
+            'Access denied: you can only modify files inside your own folder (' + ownRoot + '/).'
+          );
+        }
+        throw makeErr(
+          'ACCESS_DENIED',
+          'Access denied: signed-in users can only create or modify files inside their own folder (' + ownRoot + '/).'
+        );
+      }
+      return;
+    }
+    // Guest user cannot modify any signed-in user's profile folder
+    if (ownerInfo) {
+      throw makeErr(
+        'ACCESS_DENIED',
+        'Access denied: sign in as "' + ownerInfo.ownerUsername + '" to modify this folder.'
+      );
+    }
   }
 
   /* --------------------------------------------------------------------------
@@ -428,15 +624,15 @@
     };
   }
 
-  function buildDefaultEntries() {
+  function buildBaseDefaultEntries() {
     const now = Date.now();
     const appBytes = utf8Encode(DEFAULT_APP_JSON);
     const readmeBytes = utf8Encode(DEFAULT_README);
     return [
       {
-        path: FILES_ROOT,
+        path: DATA_ROOT,
         parent: '/',
-        name: 'files',
+        name: 'data',
         type: 'dir',
         mimeType: 'inode/directory',
         size: 0,
@@ -444,28 +640,18 @@
         text: null,
         defaultLocked: true,
         adminLock: null,
+        encrypted: false,
+        isProfileRoot: false,
+        ownerUsername: null,
+        ownerUserId: null,
+        orgId: null,
         createdAt: now,
         updatedAt: now,
         createdBy: 'system'
       },
       {
-        path: MUSIC_ROOT,
-        parent: FILES_ROOT,
-        name: 'music',
-        type: 'dir',
-        mimeType: 'inode/directory',
-        size: 0,
-        bytes: null,
-        text: null,
-        defaultLocked: true,
-        adminLock: null,
-        createdAt: now,
-        updatedAt: now,
-        createdBy: 'system'
-      },
-      {
-        path: FILES_ROOT + '/music-player.app',
-        parent: FILES_ROOT,
+        path: DATA_ROOT + '/music-player.app',
+        parent: DATA_ROOT,
         name: 'music-player.app',
         type: 'file',
         mimeType: 'application/x-carnsi-app+json',
@@ -474,13 +660,18 @@
         text: DEFAULT_APP_JSON,
         defaultLocked: true,
         adminLock: null,
+        encrypted: false,
+        isProfileRoot: false,
+        ownerUsername: null,
+        ownerUserId: null,
+        orgId: null,
         createdAt: now,
         updatedAt: now,
         createdBy: 'system'
       },
       {
-        path: FILES_ROOT + '/README.txt',
-        parent: FILES_ROOT,
+        path: DATA_ROOT + '/README.txt',
+        parent: DATA_ROOT,
         name: 'README.txt',
         type: 'file',
         mimeType: 'text/plain; charset=utf-8',
@@ -489,6 +680,11 @@
         text: DEFAULT_README,
         defaultLocked: true,
         adminLock: null,
+        encrypted: false,
+        isProfileRoot: false,
+        ownerUsername: null,
+        ownerUserId: null,
+        orgId: null,
         createdAt: now,
         updatedAt: now,
         createdBy: 'system'
@@ -496,22 +692,114 @@
     ];
   }
 
-  async function ensureDefaults() {
+  function makeProfileDirEntry(usernameLc, orgId, ownerUserId, now) {
+    return {
+      path: DATA_ROOT + '/' + usernameLc,
+      parent: DATA_ROOT,
+      name: usernameLc,
+      type: 'dir',
+      mimeType: 'inode/directory',
+      size: 0,
+      bytes: null,
+      text: null,
+      defaultLocked: true,
+      adminLock: null,
+      encrypted: false,
+      isProfileRoot: true,
+      ownerUsername: usernameLc,
+      ownerUserId: ownerUserId || null,
+      orgId: orgId || null,
+      createdAt: now,
+      updatedAt: now,
+      createdBy: 'system'
+    };
+  }
+
+  async function ensureDefaults(opts) {
     const storage = getStorage();
-    const defaults = buildDefaultEntries();
+    const actor = getActorContext(opts);
+    const now = Date.now();
+    const defaults = buildBaseDefaultEntries();
+
+    // Guest default /data/music
+    if (!actor.username_lc) {
+      defaults.push({
+        path: MUSIC_ROOT,
+        parent: DATA_ROOT,
+        name: 'music',
+        type: 'dir',
+        mimeType: 'inode/directory',
+        size: 0,
+        bytes: null,
+        text: null,
+        defaultLocked: true,
+        adminLock: null,
+        encrypted: false,
+        isProfileRoot: false,
+        ownerUsername: null,
+        ownerUserId: null,
+        orgId: null,
+        createdAt: now,
+        updatedAt: now,
+        createdBy: 'system'
+      });
+    } else {
+      // Signed-in user's profile root & music folder
+      defaults.push(makeProfileDirEntry(actor.username_lc, actor.orgId, actor.userId, now));
+      defaults.push({
+        path: DATA_ROOT + '/' + actor.username_lc + '/music',
+        parent: DATA_ROOT + '/' + actor.username_lc,
+        name: 'music',
+        type: 'dir',
+        mimeType: 'inode/directory',
+        size: 0,
+        bytes: null,
+        text: null,
+        defaultLocked: true,
+        adminLock: null,
+        encrypted: false,
+        isProfileRoot: false,
+        ownerUsername: actor.username_lc,
+        ownerUserId: actor.userId,
+        orgId: actor.orgId,
+        createdAt: now,
+        updatedAt: now,
+        createdBy: 'system'
+      });
+
+      // Seed sibling org member profile roots so org accounts appear under /data/
+      if (actor.orgId && Array.isArray(actor.orgMembers)) {
+        for (let i = 0; i < actor.orgMembers.length; i++) {
+          const memberLc = actor.orgMembers[i];
+          if (!memberLc || memberLc === actor.username_lc) continue;
+          defaults.push(makeProfileDirEntry(memberLc, actor.orgId, null, now));
+        }
+      }
+    }
+
     for (let i = 0; i < defaults.length; i++) {
       const def = defaults[i];
       const existing = await storage.get(def.path);
       if (!existing || !existing.defaultLocked) {
         await storage.put(def);
+      } else if (def.isProfileRoot && (!existing.isProfileRoot || (!existing.orgId && def.orgId) || (!existing.ownerUserId && def.ownerUserId))) {
+        await storage.put(Object.assign({}, existing, {
+          isProfileRoot: true,
+          ownerUsername: existing.ownerUsername || def.ownerUsername,
+          ownerUserId: existing.ownerUserId || def.ownerUserId,
+          orgId: existing.orgId || def.orgId
+        }));
       }
     }
+
+    const all = await storage.getAll();
+    refreshProfileOwnersCache(all);
+    return { storage: storage, actor: actor, all: all };
   }
 
-  async function ensureAncestorDirs(absPath, storage, createdBy) {
+  async function ensureAncestorDirs(absPath, storage, actor) {
     const parts = absPath.split('/').filter(Boolean);
-    // parts[0] is 'files'
-    let cur = FILES_ROOT;
+    let cur = DATA_ROOT;
     for (let i = 1; i < parts.length - 1; i++) {
       cur = cur + '/' + parts[i];
       const existing = await storage.get(cur);
@@ -528,9 +816,14 @@
           text: null,
           defaultLocked: false,
           adminLock: null,
+          encrypted: false,
+          isProfileRoot: false,
+          ownerUsername: actor.username_lc || null,
+          ownerUserId: actor.userId || null,
+          orgId: actor.orgId || null,
           createdAt: now,
           updatedAt: now,
-          createdBy: createdBy || null
+          createdBy: actor.username
         });
       } else if (existing.type !== 'dir') {
         throw makeErr('INVALID_PARAMS', 'Parent path "' + cur + '" is a file, not a folder.');
@@ -542,12 +835,17 @@
      Public Read API
      -------------------------------------------------------------------------- */
 
-  async function listAll() {
-    await ensureDefaults();
-    const storage = getStorage();
-    const all = await storage.getAll();
-    return all
-      .filter(function (e) { return e && typeof e.path === 'string' && (e.path === FILES_ROOT || e.path.startsWith(FILES_ROOT + '/')); })
+  async function listAll(opts) {
+    const ctx = await ensureDefaults(opts);
+    return ctx.all
+      .filter(function (e) {
+        if (!e || typeof e.path !== 'string') return false;
+        if (e.path !== DATA_ROOT && !e.path.startsWith(DATA_ROOT + '/')) return false;
+        // Always show direct children of /data (including profile folders) so users can see them.
+        // Hide contents of other users' profile folders unless allowed.
+        if (e.path === DATA_ROOT || e.parent === DATA_ROOT) return true;
+        return evaluateAccess(e.path, ctx.actor, ctx.all).allowed;
+      })
       .map(cloneMeta)
       .sort(function (a, b) {
         if (a.type !== b.type) return a.type === 'dir' ? -1 : 1;
@@ -555,11 +853,11 @@
       });
   }
 
-  async function listDirectory(dirPath) {
-    await ensureDefaults();
-    const norm = normalizePath(dirPath || FILES_ROOT);
-    const all = await getStorage().getAll();
-    return all
+  async function listDirectory(dirPath, opts) {
+    const ctx = await ensureDefaults(opts);
+    const norm = normalizePath(dirPath || DATA_ROOT);
+    assertCanReadPath(norm, ctx.actor, ctx.all);
+    return ctx.all
       .filter(function (e) { return e && e.parent === norm; })
       .map(cloneMeta)
       .sort(function (a, b) {
@@ -568,21 +866,38 @@
       });
   }
 
-  async function getEntry(path) {
-    await ensureDefaults();
+  async function getEntry(path, opts) {
+    const ctx = await ensureDefaults(opts);
     const norm = normalizePath(path);
-    const rec = await getStorage().get(norm);
+    if (norm !== DATA_ROOT && parentOf(norm) !== DATA_ROOT) {
+      assertCanReadPath(norm, ctx.actor, ctx.all);
+    }
+    const rec = await ctx.storage.get(norm);
     return rec ? cloneMeta(rec) : null;
   }
 
-  async function readFile(path) {
-    await ensureDefaults();
+  async function readFile(path, opts) {
+    const ctx = await ensureDefaults(opts);
     const norm = normalizePath(path);
-    const rec = await getStorage().get(norm);
+    assertCanReadPath(norm, ctx.actor, ctx.all);
+    const rec = await ctx.storage.get(norm);
     if (!rec) throw makeErr('NOT_FOUND', 'File not found: ' + norm);
     if (rec.type !== 'file') throw makeErr('INVALID_PARAMS', 'Path is a folder, not a file: ' + norm);
+
     let bytes;
-    if (rec.bytes instanceof Uint8Array) {
+    if (rec.encrypted && rec.envelope) {
+      if (!ctx.actor.username_lc || ctx.actor.username_lc !== normUser(rec.ownerUsername)) {
+        throw makeErr(
+          'ENCRYPTED_FOR_OTHER_USER',
+          'File "' + norm + '" is encrypted for "' + rec.ownerUsername + '" and can only be decrypted by that account.'
+        );
+      }
+      const cryptoHandle = getCryptoHandle(opts);
+      if (!cryptoHandle || typeof cryptoHandle.decryptChunked !== 'function') {
+        throw makeErr('CRYPTO_UNAVAILABLE', 'Session encryption key is unavailable. Please sign in again.');
+      }
+      bytes = await cryptoHandle.decryptChunked(CRYPTO_STORE_LABEL, norm, rec.envelope);
+    } else if (rec.bytes instanceof Uint8Array) {
       bytes = rec.bytes.slice();
     } else if (rec.bytes instanceof ArrayBuffer) {
       bytes = new Uint8Array(rec.bytes).slice();
@@ -593,9 +908,11 @@
     } else {
       bytes = new Uint8Array(0);
     }
-    const text = typeof rec.text === 'string'
+
+    const text = (!rec.encrypted && typeof rec.text === 'string')
       ? rec.text
       : (isTextLike(rec.name, rec.mimeType) ? utf8Decode(bytes) : null);
+
     return {
       path: rec.path,
       parent: rec.parent,
@@ -606,21 +923,24 @@
       text: text,
       defaultLocked: Boolean(rec.defaultLocked),
       adminLock: cloneAdminLock(rec.adminLock),
+      encrypted: Boolean(rec.encrypted),
+      ownerUsername: rec.ownerUsername || null,
+      orgId: rec.orgId || null,
       createdAt: rec.createdAt || 0,
       updatedAt: rec.updatedAt || 0,
       createdBy: rec.createdBy || null
     };
   }
 
-  async function listAudioFiles(rootPath) {
-    await ensureDefaults();
-    const norm = normalizePath(rootPath || FILES_ROOT);
-    const prefix = norm === FILES_ROOT ? FILES_ROOT + '/' : norm + '/';
-    const all = await getStorage().getAll();
-    return all
+  async function listAudioFiles(rootPath, opts) {
+    const ctx = await ensureDefaults(opts);
+    const norm = normalizePath(rootPath || DATA_ROOT);
+    const prefix = norm === DATA_ROOT ? DATA_ROOT + '/' : norm + '/';
+    return ctx.all
       .filter(function (e) {
         if (!e || e.type !== 'file') return false;
         if (!e.path.startsWith(prefix)) return false;
+        if (!evaluateAccess(e.path, ctx.actor, ctx.all).allowed) return false;
         return isAudioFile(e.name, e.mimeType);
       })
       .map(cloneMeta)
@@ -646,16 +966,15 @@
   }
 
   async function createFolder(folderPath, opts) {
-    await ensureDefaults();
+    const ctx = await ensureDefaults(opts);
     const norm = normalizePath(folderPath);
-    const storage = getStorage();
-    const existing = await storage.get(norm);
+    assertCanWritePath(norm, ctx.actor, ctx.all);
+    const existing = await ctx.storage.get(norm);
     if (existing) {
       if (existing.type === 'dir') return cloneMeta(existing);
       throw makeErr('INVALID_PARAMS', 'A file already exists at "' + norm + '".');
     }
-    const actor = getActorContext(opts);
-    await ensureAncestorDirs(norm, storage, actor.username);
+    await ensureAncestorDirs(norm, ctx.storage, ctx.actor);
     const now = Date.now();
     const record = {
       path: norm,
@@ -668,75 +987,115 @@
       text: null,
       defaultLocked: false,
       adminLock: null,
+      encrypted: false,
+      isProfileRoot: false,
+      ownerUsername: ctx.actor.username_lc || null,
+      ownerUserId: ctx.actor.userId || null,
+      orgId: ctx.actor.orgId || null,
       createdAt: now,
       updatedAt: now,
-      createdBy: actor.username
+      createdBy: ctx.actor.username
     };
-    await storage.put(record);
+    await ctx.storage.put(record);
     emitChange(norm, 'mkdir');
     return cloneMeta(record);
   }
 
   async function putFile(filePath, data, mimeType, opts) {
-    await ensureDefaults();
+    const ctx = await ensureDefaults(opts);
     const norm = normalizePath(filePath);
-    if (norm === FILES_ROOT) {
-      throw makeErr('DEFAULT_LOCKED', 'Cannot overwrite /files.');
+    if (norm === DATA_ROOT) {
+      throw makeErr('DEFAULT_LOCKED', 'Cannot overwrite /data.');
     }
-    const storage = getStorage();
-    const existing = await storage.get(norm);
+    const existing = await ctx.storage.get(norm);
     if (existing) {
       if (existing.type === 'dir') {
         throw makeErr('INVALID_PARAMS', 'A folder already exists at "' + norm + '".');
       }
       assertNotLockedForWrite(existing, 'overwritten');
     }
-    const actor = getActorContext(opts);
-    await ensureAncestorDirs(norm, storage, actor.username);
+    assertCanWritePath(norm, ctx.actor, ctx.all);
+    await ensureAncestorDirs(norm, ctx.storage, ctx.actor);
 
     const name = baseNameOf(norm);
     const resolvedMime = guessMimeType(name, mimeType);
     const bytes = toUint8Array(data);
-    const textVal = (typeof data === 'string')
-      ? data
-      : (isTextLike(name, resolvedMime) && bytes.byteLength <= 1024 * 1024 ? utf8Decode(bytes) : null);
     const now = Date.now();
-    const record = {
-      path: norm,
-      parent: parentOf(norm),
-      name: name,
-      type: 'file',
-      mimeType: resolvedMime,
-      size: bytes.byteLength,
-      bytes: bytes,
-      text: textVal,
-      defaultLocked: false,
-      adminLock: null,
-      createdAt: existing ? (existing.createdAt || now) : now,
-      updatedAt: now,
-      createdBy: actor.username
-    };
-    await storage.put(record);
+
+    let record;
+    if (ctx.actor.username_lc) {
+      const cryptoHandle = getCryptoHandle(opts);
+      if (!cryptoHandle || typeof cryptoHandle.encryptChunked !== 'function') {
+        throw makeErr('CRYPTO_UNAVAILABLE', 'Session encryption key is unavailable. Please sign in to save encrypted files.');
+      }
+      const envelope = await cryptoHandle.encryptChunked(CRYPTO_STORE_LABEL, norm, bytes);
+      record = {
+        path: norm,
+        parent: parentOf(norm),
+        name: name,
+        type: 'file',
+        mimeType: resolvedMime,
+        size: bytes.byteLength,
+        bytes: null,
+        text: null,
+        encrypted: true,
+        envelope: envelope,
+        defaultLocked: false,
+        adminLock: null,
+        isProfileRoot: false,
+        ownerUsername: ctx.actor.username_lc,
+        ownerUserId: ctx.actor.userId || null,
+        orgId: ctx.actor.orgId || null,
+        createdAt: existing ? (existing.createdAt || now) : now,
+        updatedAt: now,
+        createdBy: ctx.actor.username
+      };
+    } else {
+      const textVal = (typeof data === 'string')
+        ? data
+        : (isTextLike(name, resolvedMime) && bytes.byteLength <= 1024 * 1024 ? utf8Decode(bytes) : null);
+      record = {
+        path: norm,
+        parent: parentOf(norm),
+        name: name,
+        type: 'file',
+        mimeType: resolvedMime,
+        size: bytes.byteLength,
+        bytes: bytes,
+        text: textVal,
+        encrypted: false,
+        defaultLocked: false,
+        adminLock: null,
+        isProfileRoot: false,
+        ownerUsername: null,
+        ownerUserId: null,
+        orgId: null,
+        createdAt: existing ? (existing.createdAt || now) : now,
+        updatedAt: now,
+        createdBy: null
+      };
+    }
+
+    await ctx.storage.put(record);
     emitChange(norm, 'put');
     return cloneMeta(record);
   }
 
   async function deleteEntry(targetPath, opts) {
-    await ensureDefaults();
+    const ctx = await ensureDefaults(opts);
     const norm = normalizePath(targetPath);
-    const storage = getStorage();
-    const existing = await storage.get(norm);
+    const existing = await ctx.storage.get(norm);
     if (!existing) {
       throw makeErr('NOT_FOUND', 'Entry not found: ' + norm);
     }
     assertNotLockedForWrite(existing, 'deleted');
+    assertCanWritePath(norm, ctx.actor, ctx.all);
 
     const toDelete = [existing.path];
     if (existing.type === 'dir') {
       const prefix = norm + '/';
-      const all = await storage.getAll();
-      for (let i = 0; i < all.length; i++) {
-        const child = all[i];
+      for (let i = 0; i < ctx.all.length; i++) {
+        const child = ctx.all[i];
         if (!child || !child.path || !child.path.startsWith(prefix)) continue;
         assertNotLockedForWrite(child, 'deleted (folder contains locked item)');
         toDelete.push(child.path);
@@ -744,60 +1103,75 @@
     }
 
     for (let i = 0; i < toDelete.length; i++) {
-      await storage.delete(toDelete[i]);
+      await ctx.storage.delete(toDelete[i]);
     }
     emitChange(norm, 'delete');
     return { deleted: toDelete.length, paths: toDelete };
   }
 
+  async function reencryptIfNeeded(record, oldPath, newPath, cryptoHandle) {
+    if (!record.encrypted || !record.envelope) {
+      return Object.assign({}, record, {
+        path: newPath,
+        parent: parentOf(newPath),
+        name: baseNameOf(newPath)
+      });
+    }
+    if (!cryptoHandle || typeof cryptoHandle.decryptChunked !== 'function' || typeof cryptoHandle.encryptChunked !== 'function') {
+      throw makeErr('CRYPTO_UNAVAILABLE', 'Session encryption key is unavailable to re-encrypt moved file.');
+    }
+    const plain = await cryptoHandle.decryptChunked(CRYPTO_STORE_LABEL, oldPath, record.envelope);
+    const nextEnv = await cryptoHandle.encryptChunked(CRYPTO_STORE_LABEL, newPath, plain);
+    return Object.assign({}, record, {
+      path: newPath,
+      parent: parentOf(newPath),
+      name: baseNameOf(newPath),
+      bytes: null,
+      text: null,
+      envelope: nextEnv
+    });
+  }
+
   async function moveEntry(fromPath, toPath, opts) {
-    await ensureDefaults();
+    const ctx = await ensureDefaults(opts);
     const src = normalizePath(fromPath);
     const dst = normalizePath(toPath);
-    if (src === dst) return getEntry(src);
+    if (src === dst) return getEntry(src, opts);
     if (dst.startsWith(src + '/')) {
       throw makeErr('INVALID_PARAMS', 'Cannot move a folder into itself.');
     }
 
-    const storage = getStorage();
-    const srcRec = await storage.get(src);
+    const srcRec = await ctx.storage.get(src);
     if (!srcRec) throw makeErr('NOT_FOUND', 'Source not found: ' + src);
     assertNotLockedForWrite(srcRec, 'moved');
+    assertCanWritePath(src, ctx.actor, ctx.all);
+    assertCanWritePath(dst, ctx.actor, ctx.all);
 
-    const dstRec = await storage.get(dst);
+    const dstRec = await ctx.storage.get(dst);
     if (dstRec) {
-      if (dstRec.type === 'dir' && srcRec.type === 'dir') {
-        throw makeErr('INVALID_PARAMS', 'Destination folder already exists: ' + dst);
-      }
       if (dstRec.type === 'dir' || srcRec.type === 'dir') {
         throw makeErr('INVALID_PARAMS', 'Destination already exists: ' + dst);
       }
       assertNotLockedForWrite(dstRec, 'overwritten');
     }
 
-    const actor = getActorContext(opts);
-    await ensureAncestorDirs(dst, storage, actor.username);
+    const cryptoHandle = getCryptoHandle(opts);
+    await ensureAncestorDirs(dst, ctx.storage, ctx.actor);
 
     const now = Date.now();
     if (srcRec.type === 'file') {
-      const moved = Object.assign({}, srcRec, {
-        path: dst,
-        parent: parentOf(dst),
-        name: baseNameOf(dst),
-        updatedAt: now
-      });
-      await storage.put(moved);
-      await storage.delete(src);
+      const moved = await reencryptIfNeeded(srcRec, src, dst, cryptoHandle);
+      moved.updatedAt = now;
+      await ctx.storage.put(moved);
+      await ctx.storage.delete(src);
       emitChange(dst, 'move');
       return cloneMeta(moved);
     }
 
-    // Folder move: verify no locked descendants
     const prefix = src + '/';
-    const all = await storage.getAll();
     const children = [];
-    for (let i = 0; i < all.length; i++) {
-      const child = all[i];
+    for (let i = 0; i < ctx.all.length; i++) {
+      const child = ctx.all[i];
       if (!child || !child.path || !child.path.startsWith(prefix)) continue;
       assertNotLockedForWrite(child, 'moved (folder contains locked item)');
       children.push(child);
@@ -809,29 +1183,24 @@
       name: baseNameOf(dst),
       updatedAt: now
     });
-    await storage.put(movedDir);
+    await ctx.storage.put(movedDir);
     for (let i = 0; i < children.length; i++) {
       const child = children[i];
       const newChildPath = dst + child.path.slice(src.length);
-      const movedChild = Object.assign({}, child, {
-        path: newChildPath,
-        parent: parentOf(newChildPath),
-        name: baseNameOf(newChildPath),
-        updatedAt: now
-      });
-      await storage.put(movedChild);
-      await storage.delete(child.path);
+      const movedChild = await reencryptIfNeeded(child, child.path, newChildPath, cryptoHandle);
+      movedChild.updatedAt = now;
+      await ctx.storage.put(movedChild);
+      await ctx.storage.delete(child.path);
     }
-    await storage.delete(src);
+    await ctx.storage.delete(src);
     emitChange(dst, 'move');
     return cloneMeta(movedDir);
   }
 
   async function setAdminLock(targetPath, locked, opts) {
-    await ensureDefaults();
+    const ctx = await ensureDefaults(opts);
     const norm = normalizePath(targetPath);
-    const storage = getStorage();
-    const rec = await storage.get(norm);
+    const rec = await ctx.storage.get(norm);
     if (!rec) {
       throw makeErr('NOT_FOUND', 'Entry not found: ' + norm);
     }
@@ -839,13 +1208,18 @@
       throw makeErr('DEFAULT_LOCKED', '"' + norm + '" is a default always-locked item and cannot be modified.');
     }
 
-    const actor = getActorContext(opts);
-    if (!actor.isOrgAdmin) {
+    if (!ctx.actor.isOrgAdmin) {
       throw makeErr('ADMIN_REQUIRED', 'Only organization administrators can lock or unlock files.');
     }
 
+    // Ensure admin can only lock/unlock entries inside their own org
+    const access = evaluateAccess(norm, ctx.actor, ctx.all);
+    if (!access.allowed) {
+      throw makeErr('ACCESS_DENIED', access.reason);
+    }
+
     const wantLock = Boolean(locked);
-    if (rec.adminLock && rec.adminLock.orgId && rec.adminLock.orgId !== actor.orgId) {
+    if (rec.adminLock && rec.adminLock.orgId && rec.adminLock.orgId !== ctx.actor.orgId) {
       throw makeErr(
         'LOCKED_BY_ADMIN',
         '"' + norm + '" is locked by an administrator of "' + (rec.adminLock.orgName || rec.adminLock.orgId) + '".'
@@ -854,20 +1228,21 @@
 
     const updated = Object.assign({}, rec, {
       adminLock: wantLock ? {
-        orgId: actor.orgId,
-        orgName: actor.orgName || actor.orgId,
-        lockedBy: actor.username,
+        orgId: ctx.actor.orgId,
+        orgName: ctx.actor.orgName || ctx.actor.orgId,
+        lockedBy: ctx.actor.username,
         lockedAt: Date.now()
       } : null,
       updatedAt: Date.now()
     });
-    await storage.put(updated);
+    await ctx.storage.put(updated);
     emitChange(norm, wantLock ? 'lock' : 'unlock');
     return cloneMeta(updated);
   }
 
   return {
     DB_NAME: DB_NAME,
+    DATA_ROOT: DATA_ROOT,
     FILES_ROOT: FILES_ROOT,
     MUSIC_ROOT: MUSIC_ROOT,
     AUDIO_EXT_RE: AUDIO_EXT_RE,
@@ -879,6 +1254,9 @@
     guessMimeType: guessMimeType,
     ensureDefaults: ensureDefaults,
     getAdminStatus: getAdminStatus,
+    getUserDataRoot: getUserDataRoot,
+    getUserMusicRoot: getUserMusicRoot,
+    canAccessPath: canAccessPath,
     listAll: listAll,
     listDirectory: listDirectory,
     getEntry: getEntry,

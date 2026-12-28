@@ -9,7 +9,7 @@
   <title>Music Player — carn.si</title>
   <script src="../system/theme-sync.js?v=1"></script>
   <script src="../system/auth/storage-bridge.js"></script>
-  <meta name="description" content="Import and play local audio files organized into folders stored in the shared virtual /files/ drive with default always-locked and org-admin locking support." />
+  <meta name="description" content="Import and play local audio files organized into folders stored in the shared virtual /data/ drive with default always-locked and org-admin locking support." />
   <meta name="author" content="Riley Carney" />
   <meta name="app-tags" content="Media" />
   <link rel="canonical" href="https://carn.si/apps/music-player/" />
@@ -34,7 +34,7 @@
         </a>
         <span class="mp-brand-sep" aria-hidden="true">/</span>
         <span class="mp-brand-title">Music Player</span>
-        <span id="mp-path-badge" class="mp-path-badge mono">/files/music</span>
+        <span id="mp-path-badge" class="mp-path-badge mono">/data/music</span>
       </div>
       <div class="mp-topbar-actions">
         <input id="mp-search-input" class="mp-input mp-search" type="search" placeholder="Filter tracks..." aria-label="Filter tracks" />
@@ -45,7 +45,7 @@
     </header>
 
     <main class="mp-main">
-      <aside class="mp-sidebar" aria-label="Folders in /files/">
+      <aside class="mp-sidebar" aria-label="Folders in /data/">
         <div class="mp-sidebar-header">
           <h2 class="mp-section-title">Folders</h2>
           <button id="mp-sidebar-add-folder" class="mp-btn mp-btn-sm" type="button" title="Create subfolder">+</button>
@@ -63,7 +63,7 @@
       <section id="mp-dropzone" class="mp-content" aria-label="Audio tracks">
         <div class="mp-content-header">
           <div>
-            <h1 id="mp-current-title" class="mp-current-title">/files/music</h1>
+            <h1 id="mp-current-title" class="mp-current-title">/data/music</h1>
             <p id="mp-current-meta" class="mp-current-meta mono">0 tracks</p>
           </div>
           <div class="mp-content-tools">
@@ -73,7 +73,7 @@
         </div>
 
         <div id="mp-drop-banner" class="mp-drop-banner" hidden>
-          Drop audio files to import into <span id="mp-drop-target" class="mono">/files/music</span>
+          Drop audio files to import into <span id="mp-drop-target" class="mono">/data/music</span>
         </div>
 
         <div id="mp-track-list" class="mp-track-list" role="list" aria-label="Tracks"></div>
@@ -83,7 +83,7 @@
     <footer class="mp-player-bar" role="contentinfo" aria-label="Audio playback controls">
       <div class="mp-now-playing">
         <div id="mp-now-title" class="mp-now-title">No track selected</div>
-        <div id="mp-now-path" class="mp-now-path mono">/files/music</div>
+        <div id="mp-now-path" class="mp-now-path mono">/data/music</div>
       </div>
 
       <div class="mp-transport">

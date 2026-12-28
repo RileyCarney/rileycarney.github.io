@@ -26,6 +26,384 @@
     return formatRole(roleKey);
   }
 
+  function renderSiteVersionsCard(container, iam, org, user, setStatus) {
+    if (typeof iam.getSiteVersionPolicy !== 'function' || typeof iam.setSiteVersionPolicy !== 'function') return;
+    const card = el('div', 'settings-iam-card');
+    card.appendChild(el('div', 'settings-iam-subtitle', 'Website Versions'));
+    card.appendChild(el('p', 'muted-note settings-iam-note',
+      'Control which website release branches members can pull and activate under Website Version & Cache (latest, vN.M.0, and vN.0.0; patch branches vN.M.P are never allowed).'
+    ));
+
+    const policy = iam.getSiteVersionPolicy(org.id);
+
+    const modeRow = el('div', 'settings-iam-inline-form');
+    const modeLbl = el('label', 'muted-note', 'Policy mode:');
+    const modeSel = document.createElement('select');
+    modeSel.className = 'rc-auth-input settings-iam-select';
+    modeSel.setAttribute('aria-label', 'Website version policy mode');
+    const optAll = document.createElement('option');
+    optAll.value = 'all';
+    optAll.textContent = 'All eligible versions (latest, vN.M.0, vN.0.0)';
+    const optAllow = document.createElement('option');
+    optAllow.value = 'allowlist';
+    optAllow.textContent = 'Only selected versions (allowlist)';
+    modeSel.appendChild(optAll);
+    modeSel.appendChild(optAllow);
+    modeSel.value = policy.mode;
+    modeSel.addEventListener('change', function () {
+      try {
+        const patch = { mode: modeSel.value };
+        if (modeSel.value === 'allowlist' && policy.allowedVersions.length === 0) {
+          patch.allowedVersions = ['latest'];
+        }
+        iam.setSiteVersionPolicy(org.id, user.username, patch);
+        setStatus('Updated website version policy mode.', false);
+        renderAccountIamPanel(container);
+      } catch (err) {
+        setStatus(err && err.message ? err.message : String(err), true);
+      }
+    });
+    modeRow.appendChild(modeLbl);
+    modeRow.appendChild(modeSel);
+    card.appendChild(modeRow);
+
+    if (policy.mode === 'all') {
+      const minorLbl = el('label', 'settings-iam-perm-item');
+      const minorCb = document.createElement('input');
+      minorCb.type = 'checkbox';
+      minorCb.checked = policy.allowMinor !== false;
+      minorCb.addEventListener('change', function () {
+        try {
+          iam.setSiteVersionPolicy(org.id, user.username, { allowMinor: minorCb.checked });
+          setStatus(minorCb.checked ? 'Enabled minor release branches (vN.M.0).' : 'Disabled minor release branches (vN.M.0).', false);
+          renderAccountIamPanel(container);
+        } catch (err) {
+          minorCb.checked = !minorCb.checked;
+          setStatus(err && err.message ? err.message : String(err), true);
+        }
+      });
+      minorLbl.appendChild(minorCb);
+      minorLbl.appendChild(el('span', null, 'Allow minor release branches (vN.M.0)'));
+      card.appendChild(minorLbl);
+    }
+
+    const knownSet = new Set(['latest']);
+    if (root.RCSiteCache && typeof root.RCSiteCache.getKnownBranches === 'function') {
+      root.RCSiteCache.getKnownBranches().forEach(function (b) {
+        const norm = iam.normalizeSiteVersionId(b);
+        if (norm) knownSet.add(norm);
+      });
+    }
+    policy.allowedVersions.forEach(function (b) { knownSet.add(b); });
+    policy.deniedVersions.forEach(function (b) { knownSet.add(b); });
+
+    const versionsGrid = el('div', 'settings-iam-perms');
+    Array.from(knownSet).forEach(function (ver) {
+      const lbl = el('label', 'settings-iam-perm-item');
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      const isChecked = policy.mode === 'allowlist'
+        ? policy.allowedVersions.indexOf(ver) !== -1
+        : policy.deniedVersions.indexOf(ver) === -1;
+      cb.checked = isChecked;
+      cb.addEventListener('change', function () {
+        try {
+          if (policy.mode === 'allowlist') {
+            const next = new Set(policy.allowedVersions);
+            if (cb.checked) next.add(ver);
+            else next.delete(ver);
+            iam.setSiteVersionPolicy(org.id, user.username, { allowedVersions: Array.from(next) });
+          } else {
+            const next = new Set(policy.deniedVersions);
+            if (cb.checked) next.delete(ver);
+            else next.add(ver);
+            iam.setSiteVersionPolicy(org.id, user.username, { deniedVersions: Array.from(next) });
+          }
+          setStatus('Updated access for version "' + ver + '".', false);
+          renderAccountIamPanel(container);
+        } catch (err) {
+          cb.checked = !cb.checked;
+          setStatus(err && err.message ? err.message : String(err), true);
+        }
+      });
+      lbl.appendChild(cb);
+      lbl.appendChild(el('span', null, ver));
+      versionsGrid.appendChild(lbl);
+    });
+    card.appendChild(versionsGrid);
+
+    const addForm = el('form', 'settings-iam-inline-form');
+    const verInput = document.createElement('input');
+    verInput.type = 'text';
+    verInput.className = 'rc-auth-input settings-iam-input';
+    verInput.placeholder = policy.mode === 'allowlist'
+      ? 'Allow version (e.g., v6.2.0 or v5.0.0)'
+      : 'Block version (e.g., v6.2.0 or v5.0.0)';
+    verInput.setAttribute('aria-label', 'Website branch version');
+    const addBtn = el('button', 'retro-btn retro-btn-sm', policy.mode === 'allowlist' ? 'Allow Version' : 'Block Version');
+    addBtn.type = 'submit';
+    addForm.appendChild(verInput);
+    addForm.appendChild(addBtn);
+    addForm.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      const raw = verInput.value.trim();
+      if (!raw) return;
+      try {
+        if (policy.mode === 'allowlist') {
+          const next = new Set(policy.allowedVersions);
+          next.add(raw);
+          iam.setSiteVersionPolicy(org.id, user.username, { allowedVersions: Array.from(next) });
+          setStatus('Added "' + raw + '" to allowed versions.', false);
+        } else {
+          const next = new Set(policy.deniedVersions);
+          next.add(raw);
+          iam.setSiteVersionPolicy(org.id, user.username, { deniedVersions: Array.from(next) });
+          setStatus('Added "' + raw + '" to blocked versions.', false);
+        }
+        verInput.value = '';
+        renderAccountIamPanel(container);
+      } catch (err) {
+        setStatus(err && err.message ? err.message : String(err), true);
+      }
+    });
+    card.appendChild(addForm);
+    container.appendChild(card);
+  }
+
+  const SYSTEM_APP_SLUGS = Object.freeze([
+    'files',
+    'manager',
+    'marketplace',
+    'mobile',
+    'shell',
+    'statistics',
+    'messaging',
+    'browser',
+    'ai'
+  ]);
+
+  function collectAvailableAppSlugs(org, rootRef) {
+    const r = rootRef || root;
+    const bySlug = new Map();
+
+    const addSlug = function (rawSlug, title) {
+      if (!rawSlug || typeof rawSlug !== 'string') return;
+      const slug = rawSlug.trim().toLowerCase();
+      if (!slug || /\.js$/i.test(slug)) return;
+      const cleanTitle = (typeof title === 'string' && title.trim()) ? title.trim() : '';
+      const existing = bySlug.get(slug);
+      if (!existing) {
+        bySlug.set(slug, { slug: slug, title: cleanTitle });
+      } else if (!existing.title && cleanTitle) {
+        existing.title = cleanTitle;
+      }
+    };
+
+    if (r && r.CarnSiHubAI && typeof r.CarnSiHubAI.listApps === 'function') {
+      try {
+        const listed = r.CarnSiHubAI.listApps();
+        if (Array.isArray(listed)) {
+          listed.forEach(function (a) {
+            if (a && a.slug) addSlug(a.slug, a.title);
+          });
+        }
+      } catch (_e) { /* ignore */ }
+    }
+
+    if (r && r.CarnSiApiKeys && Array.isArray(r.CarnSiApiKeys.DEFAULT_APP_SLUGS)) {
+      r.CarnSiApiKeys.DEFAULT_APP_SLUGS.forEach(function (s) { addSlug(s, ''); });
+    }
+
+    if (r && r.RCProtectedApps) {
+      if (Array.isArray(r.RCProtectedApps.PROTECTED_APP_SLUGS)) {
+        r.RCProtectedApps.PROTECTED_APP_SLUGS.forEach(function (s) { addSlug(s, ''); });
+      }
+      if (Array.isArray(r.RCProtectedApps.PUBLIC_APP_SLUGS)) {
+        r.RCProtectedApps.PUBLIC_APP_SLUGS.forEach(function (s) { addSlug(s, ''); });
+      }
+    }
+
+    SYSTEM_APP_SLUGS.forEach(function (s) { addSlug(s, ''); });
+
+    if (org && typeof org === 'object') {
+      if (org.appPolicies && typeof org.appPolicies === 'object') {
+        Object.keys(org.appPolicies).forEach(function (s) { addSlug(s, ''); });
+      }
+      if (org.groups && typeof org.groups === 'object') {
+        Object.keys(org.groups).forEach(function (gid) {
+          const g = org.groups[gid];
+          if (g && g.appPolicies && typeof g.appPolicies === 'object') {
+            Object.keys(g.appPolicies).forEach(function (s) { addSlug(s, ''); });
+          }
+        });
+      }
+    }
+
+    return Array.from(bySlug.values()).sort(function (a, b) {
+      return a.slug.localeCompare(b.slug);
+    });
+  }
+
+  function filterAppSlugOptions(options, query) {
+    if (!Array.isArray(options)) return [];
+    const q = String(query || '').trim().toLowerCase();
+    if (!q) {
+      return options.slice().sort(function (a, b) {
+        return a.slug.localeCompare(b.slug);
+      });
+    }
+    const matches = [];
+    for (let i = 0; i < options.length; i++) {
+      const opt = options[i];
+      if (!opt || typeof opt.slug !== 'string') continue;
+      const slugLc = opt.slug.toLowerCase();
+      const titleLc = String(opt.title || '').toLowerCase();
+      let rank = -1;
+      if (slugLc === q) rank = 0;
+      else if (slugLc.startsWith(q)) rank = 1;
+      else if (titleLc && titleLc.startsWith(q)) rank = 2;
+      else if (slugLc.includes(q)) rank = 3;
+      else if (titleLc && titleLc.includes(q)) rank = 4;
+      if (rank >= 0) {
+        matches.push({ opt: opt, rank: rank });
+      }
+    }
+    matches.sort(function (a, b) {
+      if (a.rank !== b.rank) return a.rank - b.rank;
+      return a.opt.slug.localeCompare(b.opt.slug);
+    });
+    return matches.map(function (m) { return m.opt; });
+  }
+
+  function createAppSlugCombobox(options, existingPolicies, groupName) {
+    const wrap = el('div', 'settings-iam-combobox');
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'rc-auth-input settings-iam-input settings-iam-combobox-input';
+    input.placeholder = 'Search app slug (e.g., pinball, marketplace)...';
+    input.setAttribute('aria-label', 'App slug for ' + groupName);
+    input.setAttribute('role', 'combobox');
+    input.setAttribute('aria-autocomplete', 'list');
+    input.setAttribute('aria-expanded', 'false');
+    input.autocomplete = 'off';
+
+    const listbox = el('div', 'settings-iam-combobox-list');
+    listbox.setAttribute('role', 'listbox');
+    listbox.hidden = true;
+
+    let currentMatches = [];
+    let activeIdx = -1;
+
+    const closeList = function () {
+      listbox.hidden = true;
+      input.setAttribute('aria-expanded', 'false');
+      activeIdx = -1;
+    };
+
+    const selectOption = function (slug) {
+      input.value = slug;
+      closeList();
+    };
+
+    const updateActiveHighlight = function () {
+      const items = listbox.querySelectorAll('.settings-iam-combobox-opt');
+      for (let i = 0; i < items.length; i++) {
+        const isActive = i === activeIdx;
+        items[i].classList.toggle('is-active', isActive);
+        items[i].setAttribute('aria-selected', isActive ? 'true' : 'false');
+        if (isActive && typeof items[i].scrollIntoView === 'function') {
+          items[i].scrollIntoView({ block: 'nearest' });
+        }
+      }
+    };
+
+    const renderOptions = function () {
+      currentMatches = filterAppSlugOptions(options, input.value);
+      activeIdx = -1;
+      listbox.textContent = '';
+
+      if (currentMatches.length === 0) {
+        listbox.appendChild(el('div', 'settings-iam-combobox-empty', 'No matching app slugs'));
+      } else {
+        currentMatches.forEach(function (opt, idx) {
+          const btn = el('button', 'settings-iam-combobox-opt');
+          btn.type = 'button';
+          btn.setAttribute('role', 'option');
+          btn.setAttribute('aria-selected', 'false');
+          const left = el('span', 'settings-iam-combobox-opt-main');
+          left.appendChild(el('span', 'mono', opt.slug));
+          if (opt.title && opt.title.toLowerCase() !== opt.slug) {
+            left.appendChild(el('span', 'settings-iam-combobox-opt-title', opt.title));
+          }
+          btn.appendChild(left);
+
+          const ruleMode = existingPolicies && existingPolicies[opt.slug];
+          if (ruleMode === 'allow' || ruleMode === 'deny') {
+            btn.appendChild(el(
+              'span',
+              'settings-iam-combobox-opt-rule ' + (ruleMode === 'deny' ? 'is-denied' : 'is-allowed'),
+              ruleMode === 'deny' ? 'Deny' : 'Allow'
+            ));
+          }
+
+          btn.addEventListener('mousedown', function (ev) {
+            ev.preventDefault();
+            selectOption(opt.slug);
+          });
+          btn.addEventListener('mouseenter', function () {
+            activeIdx = idx;
+            updateActiveHighlight();
+          });
+          listbox.appendChild(btn);
+        });
+      }
+
+      listbox.hidden = false;
+      input.setAttribute('aria-expanded', 'true');
+    };
+
+    input.addEventListener('focus', renderOptions);
+    input.addEventListener('input', renderOptions);
+    input.addEventListener('blur', function () {
+      closeList();
+    });
+    input.addEventListener('keydown', function (ev) {
+      if (ev.key === 'ArrowDown') {
+        ev.preventDefault();
+        if (listbox.hidden) {
+          renderOptions();
+        }
+        if (currentMatches.length > 0) {
+          activeIdx = activeIdx < currentMatches.length - 1 ? activeIdx + 1 : 0;
+          updateActiveHighlight();
+        }
+      } else if (ev.key === 'ArrowUp') {
+        ev.preventDefault();
+        if (listbox.hidden) {
+          renderOptions();
+        }
+        if (currentMatches.length > 0) {
+          activeIdx = activeIdx > 0 ? activeIdx - 1 : currentMatches.length - 1;
+          updateActiveHighlight();
+        }
+      } else if (ev.key === 'Enter') {
+        if (!listbox.hidden && activeIdx >= 0 && currentMatches[activeIdx]) {
+          ev.preventDefault();
+          selectOption(currentMatches[activeIdx].slug);
+        }
+      } else if (ev.key === 'Escape') {
+        if (!listbox.hidden) {
+          ev.preventDefault();
+          closeList();
+        }
+      }
+    });
+
+    wrap.appendChild(input);
+    wrap.appendChild(listbox);
+    return { wrap: wrap, input: input };
+  }
+
   function renderRolesCard(container, iam, org, user, setStatus) {
     if (typeof iam.listRoles !== 'function') return;
     const rolesCard = el('div', 'settings-iam-card');
@@ -460,11 +838,9 @@
       }
 
       const ruleForm = el('form', 'settings-iam-inline-form');
-      const slugInput = document.createElement('input');
-      slugInput.type = 'text';
-      slugInput.className = 'rc-auth-input settings-iam-input';
-      slugInput.placeholder = 'App slug (e.g., pinball, marketplace)';
-      slugInput.setAttribute('aria-label', 'App slug for ' + g.name);
+      const availableSlugs = collectAvailableAppSlugs(org, root);
+      const slugCombo = createAppSlugCombobox(availableSlugs, g.appPolicies, g.name);
+      const slugInput = slugCombo.input;
       const modeSel = document.createElement('select');
       modeSel.className = 'rc-auth-input settings-iam-select';
       modeSel.setAttribute('aria-label', 'Access mode for app rule');
@@ -479,7 +855,7 @@
       });
       const addRuleBtn = el('button', 'retro-btn retro-btn-sm', 'Add App Rule');
       addRuleBtn.type = 'submit';
-      ruleForm.appendChild(slugInput);
+      ruleForm.appendChild(slugCombo.wrap);
       ruleForm.appendChild(modeSel);
       ruleForm.appendChild(addRuleBtn);
       ruleForm.addEventListener('submit', function (ev) {
@@ -991,6 +1367,9 @@
         // Group Policies card
         renderGroupsCard(container, iam, org, user, setStatus);
 
+        // Website Versions policy card
+        renderSiteVersionsCard(container, iam, org, user, setStatus);
+
         // Export Locked Organization card
         renderExportOrgCard(container, iam, org, user, profilesApi, loginUI, setStatus);
 
@@ -1129,7 +1508,13 @@
     container.appendChild(resetRow);
   }
 
-  root.RCIAMUI = {
-    renderAccountIamPanel: renderAccountIamPanel
+  const api = {
+    renderAccountIamPanel: renderAccountIamPanel,
+    collectAvailableAppSlugs: collectAvailableAppSlugs,
+    filterAppSlugOptions: filterAppSlugOptions
   };
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = api;
+  }
+  root.RCIAMUI = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -59,7 +59,7 @@
     'icon-design': 'A .HTML displaying 200 icon design styles across subjects and topics, with each having their own SKILL.md file.',
     'local-media-studio': 'Trim, redact, edit audio, and convert local video/audio files in your browser.',
     'local-sql-bench': 'Query, profile, chart, and export CSV/TSV/JSON/JSONL files locally with SQL.',
-    'music-player': 'Import and play local audio files organized into folders in the shared virtual /files/ drive.',
+    'music-player': 'Import and play local audio files organized into folders in the shared virtual /data/ drive.',
     'nugget': 'Every bite-sized nugget Ri can chat out on the desktop, with tracking for when each one was shown.',
     'paint': 'A client-side layered paint app for drawing and editing PNG, JPG, WebP, GIF, BMP, AVIF, and SVG images with .paint.json project saving.',
     'passkey-lab': 'Ephemeral local debugger for WebAuthn passkeys, JWT/JWK, and SAML assertions.',
@@ -3117,6 +3117,22 @@
 
     requestAnimationFrame(updateAllPreviewScales);
     renderActionsMenu();
+  }
+
+  function createMobileHomeIconSvg(size) {
+    const px = size || 14;
+    const svg = createSvgEl('svg', { viewBox: '0 0 16 16', width: px, height: px, 'shape-rendering': 'crispEdges', 'aria-hidden': 'true' });
+    [
+      { x: 7, y: 1, w: 2, h: 2 },
+      { x: 5, y: 3, w: 6, h: 2 },
+      { x: 3, y: 5, w: 10, h: 2 },
+      { x: 1, y: 7, w: 14, h: 1 },
+      { x: 3, y: 8, w: 10, h: 7 }
+    ].forEach(function (r) {
+      svg.appendChild(createSvgEl('rect', { x: r.x, y: r.y, width: r.w, height: r.h, fill: 'currentColor' }));
+    });
+    svg.appendChild(createSvgEl('rect', { x: 6, y: 10, width: 4, height: 5, fill: 'var(--d-surface2)' }));
+    return svg;
   }
 
   function createAppIconSvg(slug, size) {
@@ -7779,11 +7795,13 @@
       repoDirs: initialIndex.dirs,
       repoFiles: initialIndex.files,
       virtualEntries: new Map(),
-      unsubscribeVirtual: null
+      virtualError: '',
+      unsubscribeVirtual: null,
+      cleanupAuthListeners: null
     };
 
     const isVirtualPath = function (p) {
-      return p === '/files' || (typeof p === 'string' && p.startsWith('/files/'));
+      return p === '/data' || (typeof p === 'string' && p.startsWith('/data/'));
     };
 
     const mergeVirtualIntoTree = function () {
@@ -7794,8 +7812,8 @@
       const nextFiles = new Map(stateFiles.repoFiles);
 
       if (!nextDirs.has('/')) nextDirs.set('/', new Set());
-      nextDirs.get('/').add('files/');
-      if (!nextDirs.has('/files')) nextDirs.set('/files', new Set());
+      nextDirs.get('/').add('data/');
+      if (!nextDirs.has('/data')) nextDirs.set('/data', new Set());
 
       stateFiles.virtualEntries.forEach(function (entry) {
         if (!entry || !entry.path) return;
@@ -7809,7 +7827,7 @@
             nextDirs.get('/').add(entry.name + '/');
           }
         } else {
-          const parent = entry.parent || '/files';
+          const parent = entry.parent || '/data';
           if (!nextDirs.has(parent)) nextDirs.set(parent, new Set());
           nextDirs.get(parent).add(entry.name);
           nextFiles.set(p, {
@@ -8027,7 +8045,8 @@
       if (statusRightEl) {
         const totalDirs = Math.max(0, stateFiles.dirs.size - 1);
         const totalFiles = stateFiles.files.size;
-        statusRightEl.textContent = totalDirs + ' folders, ' + totalFiles + ' files | ' + stateFiles.source;
+        statusRightEl.textContent = totalDirs + ' folders, ' + totalFiles + ' files | ' + stateFiles.source +
+          (!isVirtualPath(stateFiles.cwd) ? ' · Read-only (Locked)' : '');
       }
     };
 
@@ -8242,7 +8261,7 @@
       if (!file) return;
 
       if (file.isVirtual && window.RCVirtualFiles) {
-        if (absPath === '/files/music-player.app') {
+        if (absPath === '/data/music-player.app') {
           openAppWindow('music-player');
           stateFiles.statusMsg = 'Launched Music Player';
           updateStatusBar(gridEl ? gridEl.querySelectorAll('.files-item').length : 0);
@@ -8789,7 +8808,7 @@
           let lastErr = '';
           for (let i = 0; i < list.length; i++) {
             const f = list[i];
-            const targetPath = stateFiles.cwd === '/files' ? '/files/' + f.name : stateFiles.cwd + '/' + f.name;
+            const targetPath = stateFiles.cwd === '/data' ? '/data/' + f.name : stateFiles.cwd + '/' + f.name;
             try {
               const buf = await f.arrayBuffer();
               await window.RCVirtualFiles.putFile(targetPath, new Uint8Array(buf), f.type || undefined);
@@ -8821,7 +8840,7 @@
           const name = (window.prompt('New file name:', 'notes.txt') || '').trim();
           if (!name) return;
           const text = window.prompt('File contents:', '') || '';
-          const targetPath = stateFiles.cwd === '/files' ? '/files/' + name : stateFiles.cwd + '/' + name;
+          const targetPath = stateFiles.cwd === '/data' ? '/data/' + name : stateFiles.cwd + '/' + name;
           try {
             await window.RCVirtualFiles.putFile(targetPath, text, undefined);
             stateFiles.statusMsg = 'Created ' + targetPath;
@@ -8841,7 +8860,7 @@
         newFolderBtn.addEventListener('click', async function () {
           const name = (window.prompt('New folder name:') || '').trim();
           if (!name) return;
-          const targetPath = stateFiles.cwd === '/files' ? '/files/' + name : stateFiles.cwd + '/' + name;
+          const targetPath = stateFiles.cwd === '/data' ? '/data/' + name : stateFiles.cwd + '/' + name;
           try {
             await window.RCVirtualFiles.createFolder(targetPath);
             stateFiles.statusMsg = 'Created folder ' + targetPath;
@@ -8887,7 +8906,7 @@
             return;
           }
           const label = targets.length === 1 ? ('"' + targets[0] + '"') : (targets.length + ' selected items');
-          if (!window.confirm('Delete ' + label + ' from /files/?')) return;
+          if (!window.confirm('Delete ' + label + ' from /data/?')) return;
           let deleted = 0;
           let lastErr = '';
           for (let i = 0; i < targets.length; i++) {
@@ -8928,7 +8947,7 @@
           lockBtn.addEventListener('click', async function () {
             const sel = stateFiles.selected;
             if (!sel || !isVirtualPath(sel)) {
-              stateFiles.statusMsg = 'Select an item in /files/ to lock or unlock.';
+              stateFiles.statusMsg = 'Select an item in /data/ to lock or unlock.';
               updateStatusBar(gridEl.querySelectorAll('.files-item').length);
               return;
             }
@@ -8949,6 +8968,14 @@
         }
 
         gridEl.appendChild(bar);
+      }
+
+      if (inVirtual && stateFiles.virtualError) {
+        const errBanner = document.createElement('div');
+        errBanner.className = 'files-drive-error files-virtual-error';
+        errBanner.setAttribute('role', 'alert');
+        errBanner.textContent = stateFiles.virtualError;
+        gridEl.appendChild(errBanner);
       }
 
       const rawEntries = getSortedDirEntries(stateFiles.cwd);
@@ -8980,16 +9007,30 @@
         btn.className = 'files-item' + (stateFiles.selectedSet.has(absPath) ? ' is-selected' : '');
         btn.setAttribute('data-files-path', absPath);
         btn.setAttribute('data-files-dir', isDir ? '1' : '0');
+        const isRepoLocked = !isVirtualPath(absPath);
         let titleText = isDir
           ? absPath + ' (double-click to open folder)'
           : absPath + (fileMeta && typeof fileMeta.size === 'number' ? ' (' + formatBytes(fileMeta.size) + ')' : '') +
-            (absPath === '/files/music-player.app'
+            (absPath === '/data/music-player.app'
               ? ' (double-click to launch Music Player)'
               : (fileMeta && fileMeta.isVirtual ? ' (double-click to open)' : ' (double-click to open in Code)'));
-        if (vMeta && vMeta.defaultLocked) {
+        if (isRepoLocked) {
+          btn.setAttribute('data-files-locked', 'repo');
+          titleText += ' — Always Locked (carn.si repository)';
+        } else if (vMeta && vMeta.isProfileRoot) {
+          const accessCheck = (window.RCVirtualFiles && typeof window.RCVirtualFiles.canAccessPath === 'function')
+            ? window.RCVirtualFiles.canAccessPath(absPath)
+            : { allowed: true };
+          titleText += accessCheck.allowed
+            ? (' — Profile folder' + (vMeta.ownerUsername ? ' (' + vMeta.ownerUsername + ')' : ''))
+            : (' — ' + accessCheck.reason);
+        } else if (vMeta && vMeta.defaultLocked) {
           titleText += ' — Always Locked (default)';
         } else if (vMeta && vMeta.adminLock) {
           titleText += ' — Locked by ' + vMeta.adminLock.lockedBy + (vMeta.adminLock.orgName ? ' (' + vMeta.adminLock.orgName + ')' : '');
+        }
+        if (vMeta && vMeta.encrypted) {
+          titleText += ' — Encrypted';
         }
         btn.title = titleText;
 
@@ -9004,19 +9045,35 @@
         btn.appendChild(art);
         btn.appendChild(lbl);
 
-        if (vMeta && vMeta.defaultLocked) {
+        if (isRepoLocked || (vMeta && vMeta.defaultLocked)) {
           const badge = document.createElement('span');
           badge.className = 'files-item-badge is-default-lock';
-          badge.textContent = 'Locked';
+          badge.textContent = (vMeta && vMeta.isProfileRoot) ? 'Profile' : 'Locked';
           btn.appendChild(badge);
         } else if (vMeta && vMeta.adminLock) {
           const badge = document.createElement('span');
           badge.className = 'files-item-badge is-admin-lock';
           badge.textContent = 'Org Lock';
           btn.appendChild(badge);
+        } else if (vMeta && vMeta.encrypted) {
+          const badge = document.createElement('span');
+          badge.className = 'files-item-badge is-encrypted';
+          badge.textContent = 'Enc';
+          btn.appendChild(badge);
         }
 
         btn.addEventListener('click', function (e) {
+          if (isDir && isVirtualPath(absPath) && window.RCVirtualFiles && typeof window.RCVirtualFiles.canAccessPath === 'function') {
+            const access = window.RCVirtualFiles.canAccessPath(absPath);
+            if (!access.allowed) {
+              stateFiles.virtualError = access.reason;
+              stateFiles.statusMsg = access.reason;
+              setFilesSelection(new Set([absPath]));
+              renderGrid();
+              return;
+            }
+          }
+          stateFiles.virtualError = '';
           if (e.shiftKey || e.ctrlKey || e.metaKey) {
             const next = new Set(stateFiles.selectedSet);
             if (next.has(absPath)) {
@@ -9053,6 +9110,16 @@
 
     const navigateTo = function (absDir, skipHistory) {
       if (!stateFiles.dirs.has(absDir)) return;
+      if (isVirtualPath(absDir) && window.RCVirtualFiles && typeof window.RCVirtualFiles.canAccessPath === 'function') {
+        const access = window.RCVirtualFiles.canAccessPath(absDir);
+        if (!access.allowed) {
+          stateFiles.virtualError = access.reason;
+          stateFiles.statusMsg = access.reason;
+          renderGrid();
+          return;
+        }
+      }
+      stateFiles.virtualError = '';
       stateFiles.mode = 'repo';
       stateFiles.activeDriveId = null;
       stateFiles.cwd = absDir;
@@ -9109,6 +9176,10 @@
           if (typeof stateFiles.unsubscribeVirtual === 'function') {
             stateFiles.unsubscribeVirtual();
             stateFiles.unsubscribeVirtual = null;
+          }
+          if (typeof stateFiles.cleanupAuthListeners === 'function') {
+            stateFiles.cleanupAuthListeners();
+            stateFiles.cleanupAuthListeners = null;
           }
         },
         buildBody: function (body) {
@@ -9390,6 +9461,14 @@
                 nextEl.focus({ preventScroll: true });
                 nextEl.scrollIntoView({ block: 'nearest' });
               }
+            } else if (e.key === 'Delete' && stateFiles.mode === 'repo' && stateFiles.selectedSet.size > 0) {
+              const selectedArr = Array.from(stateFiles.selectedSet);
+              const hasRepoItem = selectedArr.some(function (p) { return !isVirtualPath(p); });
+              if (hasRepoItem) {
+                e.preventDefault();
+                stateFiles.statusMsg = 'Cannot delete: carn.si repository files are always locked.';
+                updateStatusBar(gridEl.querySelectorAll('.files-item').length);
+              }
             } else if (e.key === 'Backspace' && stateFiles.cwd !== '/') {
               e.preventDefault();
               const parts = stateFiles.cwd.split('/').filter(Boolean);
@@ -9431,6 +9510,31 @@
               });
             });
           }
+          const onAuthOrIamChange = function () {
+            refreshVirtualFiles().then(function () {
+              if (!treeEl || !treeEl.isConnected) return;
+              if (
+                isVirtualPath(stateFiles.cwd) &&
+                window.RCVirtualFiles &&
+                typeof window.RCVirtualFiles.canAccessPath === 'function' &&
+                !window.RCVirtualFiles.canAccessPath(stateFiles.cwd).allowed
+              ) {
+                stateFiles.cwd = '/data';
+                stateFiles.selected = null;
+                stateFiles.selectedSet = new Set();
+                stateFiles.virtualError = '';
+              }
+              renderBreadcrumbs();
+              renderTree();
+              if (stateFiles.mode === 'repo') renderGrid();
+            });
+          };
+          window.addEventListener('carnsi:auth-changed', onAuthOrIamChange);
+          window.addEventListener('carnsi:iam-changed', onAuthOrIamChange);
+          stateFiles.cleanupAuthListeners = function () {
+            window.removeEventListener('carnsi:auth-changed', onAuthOrIamChange);
+            window.removeEventListener('carnsi:iam-changed', onAuthOrIamChange);
+          };
           refreshDrivesList().then(function () { renderTree(); });
         }
       }
@@ -10768,7 +10872,9 @@
           simHomeBtn.type = 'button';
           simHomeBtn.className = 'mobile-dock-btn';
           simHomeBtn.hidden = true;
-          simHomeBtn.textContent = 'Home';
+          simHomeBtn.title = 'Home';
+          simHomeBtn.setAttribute('aria-label', 'Home');
+          simHomeBtn.appendChild(createMobileHomeIconSvg(14));
           simHomeBtn.addEventListener('click', showHome);
 
           const settingsWrap = document.createElement('div');
@@ -12914,7 +13020,9 @@
       const backBtn = document.createElement('button');
       backBtn.type = 'button';
       backBtn.className = 'mobile-dock-btn mobile-stats-back-btn';
-      backBtn.textContent = 'Home';
+      backBtn.title = 'Home';
+      backBtn.setAttribute('aria-label', 'Home');
+      backBtn.appendChild(createMobileHomeIconSvg(14));
       backBtn.addEventListener('click', closeMobileAppOverlay);
 
       header.appendChild(left);
@@ -13084,7 +13192,9 @@
       const backBtn = document.createElement('button');
       backBtn.type = 'button';
       backBtn.className = 'mobile-dock-btn mobile-stats-back-btn';
-      backBtn.textContent = 'Home';
+      backBtn.title = 'Home';
+      backBtn.setAttribute('aria-label', 'Home');
+      backBtn.appendChild(createMobileHomeIconSvg(14));
       backBtn.addEventListener('click', closeMobileAppManagerOverlay);
 
       header.appendChild(left);
@@ -13264,7 +13374,9 @@
       const backBtn = document.createElement('button');
       backBtn.type = 'button';
       backBtn.className = 'mobile-dock-btn mobile-stats-back-btn';
-      backBtn.textContent = 'Home';
+      backBtn.title = 'Home';
+      backBtn.setAttribute('aria-label', 'Home');
+      backBtn.appendChild(createMobileHomeIconSvg(14));
       backBtn.addEventListener('click', closeMobileMarketplaceOverlay);
 
       header.appendChild(left);
@@ -13453,7 +13565,9 @@
       const backBtn = document.createElement('button');
       backBtn.type = 'button';
       backBtn.className = 'mobile-dock-btn mobile-stats-back-btn';
-      backBtn.textContent = 'Home';
+      backBtn.title = 'Home';
+      backBtn.setAttribute('aria-label', 'Home');
+      backBtn.appendChild(createMobileHomeIconSvg(14));
       backBtn.addEventListener('click', closeMobileStatisticsOverlay);
 
       header.appendChild(left);
@@ -18545,7 +18659,6 @@
       account: 'Account Settings',
       org: 'Organization Settings',
       npc: 'NPC Settings',
-      achievements: 'Achievements',
       apps: 'Apps Settings',
       appearance: 'Appearance',
       version: 'Website Version & Cache'

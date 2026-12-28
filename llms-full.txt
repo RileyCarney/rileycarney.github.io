@@ -30,6 +30,7 @@ The hub at [https://carn.si/apps/](https://carn.si/apps/) ("APPS.EXE") auto-disc
 - [Website Design](https://carn.si/apps/website-design/): A single HTML explorer of 100 website design philosophies. Each design renders the same sample brand website across 100 visual styles and 14 layout archetypes, and each is tied to its own SKILL.md so AI agents can reproduce the style. Tags: AI, UI, skill.md.
 - [Paint](https://carn.si/apps/paint/): A 100% client-side layered paint and image editor. Draw with brush (pressure/hardness), eraser, shapes, flood fill, text, and selection tools; open PNG, JPG, WebP, GIF, BMP, AVIF, SVG, and ICO images (up to a 4K pixel-area cap); save/open layered `.paint.json` projects; and export PNG, JPEG, or WebP. Zero uploads. Tags: Application, Design.
 - [Passkey, WebAuthn & Identity Debugger](https://carn.si/apps/passkey-lab/): A 100% client-side, strictly ephemeral debugger for WebAuthn Level 3 / Passkeys, JWT/JWK verification (with `alg: "none"` and key-confusion linting), and safe SAML/OIDC XML & HTTP-Redirect DEFLATE decoding. Zero uploads and zero persistent storage. Tags: Security, IT, Developer.
+- [Password Manager](https://carn.si/apps/password-manager/): An encrypted client-side password manager with notes, groups, and Vault v4 encryption stored locally in your browser. Tags: Security, Organization.
 - [Pinball](https://carn.si/apps/pinball/): Old-school pinball with a Space Cadet-style layout, flippers, bumpers, missions, synthesized audio, and three selectable tables (Cosmic Cadet, Wild West Saloon, and Haunted Manor). Tags: Application, Game.
 - [.har Analyzer & Sanitizer](https://carn.si/apps/har-analyzer/): A 100% client-side tool for HTTP Archive (`.har`) files from Chrome, Edge, Firefox and Safari. Drop in a file to see status distribution, resource types, top hosts and the slowest requests. It also detects issues, exports a concise summary, and redacts sensitive data (tokens, cookies and similar) through configurable redaction rules. Nothing is uploaded. Includes browser-specific instructions for exporting a `.har` file. Tags: Data Science, IT.
 - [Travel Planner (RC Travel)](https://carn.si/apps/rc-travel/): An offline-capable travel planning and organization tool for the US, Canada and Mexico. It bundles map data (overview, US, Canada, Mexico, Pacific Northwest, Vancouver, street and road layers) with local manifests. Tags: Application, Organization.
@@ -80,6 +81,7 @@ APPS.EXE presents a catalog of standalone browser-based utilities and interactiv
 - [`icon-design/`](https://carn.si/apps/icon-design/) — Interactive explorer of 200 icon design styles across 16 subjects/topics with Desktop & Mobile showcases, each paired with a `SKILL.md` for AI agents.
 - [`local-media-studio/`](https://carn.si/apps/local-media-studio/) — Client-side video/audio trimmer, PII redaction studio (WebGPU with Canvas 2D fallback), and WebM/MP4/WAV/GIF converter with ephemeral OPFS scratch storage.
 - [`local-sql-bench/`](https://carn.si/apps/local-sql-bench/) — Zero-upload local SQL analytics and data profiling workbench for CSV, TSV, JSON, JSONL, and `.gz` files with pure-JS SQL engine, charts, and OPFS scratch storage.
+- [`music-player/`](https://carn.si/apps/music-player/) — Client-side audio player and folder organizer backed by the shared virtual `/data/` drive with default always-locked and org-admin locking support.
 - [`paint/`](https://carn.si/apps/paint/) — Client-side layered paint and image editor with brush, shapes, fill, text, 4K cap, `.paint.json` projects, and PNG/JPG/WebP export.
 - [`passkey-lab/`](https://carn.si/apps/passkey-lab/) — Ephemeral client-side debugger for WebAuthn Level 3 / Passkeys, JWT/JWK verification, and safe SAML/OIDC XML & DEFLATE decoding.
 - [`password-manager/`](https://carn.si/apps/password-manager/) — Encrypted client-side password manager with notes, groups, search, and CSPRNG password generation.
@@ -514,6 +516,27 @@ A browser-based SQL workbench for inspecting CSV, TSV, JSON, JSONL, and gzip-com
 - **In-Browser Call**: `window.CarnSiAI.call(action, params, { apiKey })` or from the Hub: `window.CarnSiHubAI.call('local-sql-bench', action, params, { apiKey })`.
 - **WebMCP Tool Prefix**: `carnsi_local_sql_bench_<action>`.
 - **API Keys**: Sign in and open `APPS.EXE -> Manager -> API Keys` or the in-app **AI / API** drawer to generate scoped keys.
+
+---
+
+# apps/music-player/ — Music Player
+
+> 100% client-side audio player and folder organizer backed by the shared virtual `/data/` IndexedDB drive (`carnsi_virtual_files_v1`), hosted at `https://carn.si/apps/music-player/`.
+
+## Overview
+
+Music Player lets users import local audio files (MP3, WAV, OGG, M4A, FLAC, AAC, Opus, WebM) and organize them into folders under `/data/music/`. It appears in the virtual `/data/` directory as `/data/music-player.app` (always locked).
+
+## Lock Rules
+
+- Default system entries (`/data`, `/data/music`, `/data/music-player.app`, `/data/README.txt`) and all `carn.si` GitHub repository files are always locked and cannot be deleted, overwritten, moved, or unlocked by anyone.
+- Organization administrators (org members with `manageOrg`) can lock/unlock user-created files and folders inside `/data/`.
+
+## AI API & Capabilities
+
+- **OpenAPI 3.1 Spec**: `/apps/music-player/openapi.json` (master: `/openapi.json`).
+- **Actions**: `listLibrary` (read-only), `createFolder` (write).
+- **In-Browser Call**: `window.CarnSiAI.call(action, params, { apiKey })` or from the Hub: `window.CarnSiHubAI.call('music-player', action, params, { apiKey })`.
 
 ---
 

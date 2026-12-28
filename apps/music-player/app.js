@@ -1,8 +1,8 @@
 /* ==========================================================================
    apps/music-player/app.js
-   Music Player app backed by the shared virtual /files/ store (RCVirtualFiles).
-   - Import audio files via file picker or drag-and-drop into /files/music/...
-   - Create/delete folders and tracks under /files/ respecting always-locked
+   Music Player app backed by the shared virtual /data/ store (RCVirtualFiles).
+   - Import audio files via file picker or drag-and-drop into /data/music/...
+   - Create/delete folders and tracks under /data/ respecting always-locked
      default items and org-admin locks.
    - Full HTML5 audio playback with queue, shuffle, repeat, seek, and volume.
    ========================================================================== */
@@ -55,7 +55,7 @@
     entries: [],
     folders: [],
     audioFiles: [],
-    selectedFolder: '/files/music',
+    selectedFolder: '/data/music',
     search: '',
     currentTrackPath: null,
     currentObjectUrl: null,
@@ -112,9 +112,17 @@
     }, 4500);
   }
 
+  function getDefaultMusicRoot() {
+    const vfs = getVFS();
+    if (vfs && typeof vfs.getUserMusicRoot === 'function') {
+      return vfs.getUserMusicRoot();
+    }
+    return '/data/music';
+  }
+
   function getImportTargetFolder() {
-    if (state.selectedFolder === ALL_AUDIO_VIEW) return '/files/music';
-    return state.selectedFolder || '/files/music';
+    if (state.selectedFolder === ALL_AUDIO_VIEW) return getDefaultMusicRoot();
+    return state.selectedFolder || getDefaultMusicRoot();
   }
 
   function getEntryByPath(p) {
@@ -143,7 +151,7 @@
   async function refreshLibrary() {
     const vfs = getVFS();
     if (!vfs) {
-      showStatus('Virtual /files/ storage module is unavailable.', true);
+      showStatus('Virtual /data/ storage module is unavailable.', true);
       return;
     }
     try {
@@ -154,11 +162,11 @@
         return e.type === 'file' && vfs.isAudioFile(e.name, e.mimeType);
       });
       if (state.selectedFolder !== ALL_AUDIO_VIEW && !getEntryByPath(state.selectedFolder)) {
-        state.selectedFolder = '/files/music';
+        state.selectedFolder = getDefaultMusicRoot();
       }
       render();
     } catch (err) {
-      showStatus('Failed to load /files/: ' + (err && err.message ? err.message : String(err)), true);
+      showStatus('Failed to load /data/: ' + (err && err.message ? err.message : String(err)), true);
     }
   }
 
@@ -199,7 +207,7 @@
     allBtn.className = 'mp-folder-row' + (state.selectedFolder === ALL_AUDIO_VIEW ? ' is-active' : '');
     const allName = document.createElement('span');
     allName.className = 'mp-folder-name';
-    allName.textContent = 'All Audio (/files)';
+    allName.textContent = 'All Audio (/data)';
     const allCount = document.createElement('span');
     allCount.className = 'mono';
     allCount.textContent = String(state.audioFiles.length);
@@ -221,7 +229,7 @@
 
       const nameSpan = document.createElement('span');
       nameSpan.className = 'mp-folder-name';
-      nameSpan.textContent = (dir.path === '/files' ? '/files' : dir.name) +
+      nameSpan.textContent = (dir.path === '/data' ? '/data' : dir.name) +
         (dir.defaultLocked ? ' [Locked]' : (dir.adminLock ? ' [Org Lock]' : ''));
 
       const countSpan = document.createElement('span');
@@ -248,7 +256,7 @@
     if (els.pathBadge) els.pathBadge.textContent = targetFolder;
     if (els.dropTarget) els.dropTarget.textContent = targetFolder;
     if (els.currentTitle) {
-      els.currentTitle.textContent = state.selectedFolder === ALL_AUDIO_VIEW ? 'All Audio in /files' : state.selectedFolder;
+      els.currentTitle.textContent = state.selectedFolder === ALL_AUDIO_VIEW ? 'All Audio in /data' : state.selectedFolder;
     }
     if (els.currentMeta) {
       els.currentMeta.textContent = tracks.length + ' track' + (tracks.length === 1 ? '' : 's');
@@ -263,7 +271,7 @@
       const p = document.createElement('p');
       p.textContent = state.search
         ? ('No audio files match "' + state.search + '".')
-        : ('No audio files in ' + (state.selectedFolder === ALL_AUDIO_VIEW ? '/files/' : state.selectedFolder) + ' yet.');
+        : ('No audio files in ' + (state.selectedFolder === ALL_AUDIO_VIEW ? '/data/' : state.selectedFolder) + ' yet.');
       const hint = document.createElement('p');
       hint.textContent = 'Import MP3, WAV, OGG, M4A, FLAC, AAC, or Opus files — or drag & drop them here.';
       const btn = document.createElement('button');
@@ -647,7 +655,7 @@
           if (state.currentTrackPath && state.currentTrackPath.startsWith(meta.path + '/')) {
             stopPlayback();
           }
-          state.selectedFolder = '/files/music';
+          state.selectedFolder = getDefaultMusicRoot();
           showStatus('Deleted folder ' + meta.path, false);
           await refreshLibrary();
         } catch (err) {
@@ -754,7 +762,11 @@
     });
 
     window.addEventListener('pagehide', revokeCurrentUrl);
-    window.addEventListener('carnsi:auth-changed', render);
+    window.addEventListener('carnsi:auth-changed', function () {
+      state.selectedFolder = getDefaultMusicRoot();
+      refreshLibrary();
+    });
+    window.addEventListener('carnsi:iam-changed', refreshLibrary);
   }
 
   function consumePendingTrackFromParent() {
@@ -810,7 +822,7 @@
     },
     createFolder: async function (folderPath) {
       const vfs = getVFS();
-      if (!vfs) throw new Error('Virtual /files/ storage unavailable.');
+      if (!vfs) throw new Error('Virtual /data/ storage unavailable.');
       const res = await vfs.createFolder(folderPath);
       await refreshLibrary();
       return res;
@@ -819,5 +831,6 @@
 
   bindEvents();
   bindCrossWindowSync();
+  state.selectedFolder = getDefaultMusicRoot();
   refreshLibrary().then(consumePendingTrackFromParent);
 })();
