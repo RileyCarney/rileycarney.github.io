@@ -82,6 +82,14 @@
     return assertImpl().openCalendar(date);
   }
 
+  function openNugget(nuggetId) {
+    var impl = assertImpl();
+    if (typeof impl.openNugget === 'function') {
+      return impl.openNugget(nuggetId);
+    }
+    return openApp('nugget');
+  }
+
   function registerCapabilities(slug, list) {
     if (!slug || !Array.isArray(list)) return;
     var map = new Map();
@@ -188,6 +196,7 @@
     tileWindows: tileWindows,
     openManager: openManager,
     openCalendar: openCalendar,
+    openNugget: openNugget,
     registerCapabilities: registerCapabilities,
     unregisterCapabilities: unregisterCapabilities,
     getCapabilities: getCapabilities,
