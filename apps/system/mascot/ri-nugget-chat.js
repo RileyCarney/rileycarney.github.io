@@ -1,8 +1,8 @@
 /* ==========================================================================
    apps/system/mascot/ri-nugget-chat.js
    Speech bubble that pops up near "Ri" with a nugget's short chat text and
-   a "Read more" button to expand the full nugget details. Never shows the
-   same nugget twice.
+   a "Read" button that opens the Nugget app directly to that Nuggetpedia
+   article. Never shows the same nugget twice.
    ========================================================================== */
 (function (root) {
   'use strict';
@@ -64,9 +64,13 @@
     var bridge = root.RCRiBridge;
     if (!bridge) return;
     try {
+      if (typeof bridge.openNugget === 'function') {
+        bridge.openNugget(nuggetId || '');
+        return;
+      }
       bridge.openApp('nugget');
       if (nuggetId && typeof bridge.waitForCapability === 'function') {
-        bridge.waitForCapability('nugget', 'focusNugget', 3500).then(function (ready) {
+        bridge.waitForCapability('nugget', 'focusNugget', 8000).then(function (ready) {
           if (ready && typeof bridge.sendToApp === 'function') {
             bridge.sendToApp('nugget', 'focusNugget', { id: nuggetId });
           }
@@ -178,22 +182,16 @@
     var actions = document.createElement('div');
     actions.className = 'ri-nugget-actions';
 
-    var expandBtn = document.createElement('button');
-    expandBtn.type = 'button';
-    expandBtn.className = 'ri-nugget-btn ri-nugget-btn-primary';
-    expandBtn.textContent = expanded ? 'Show less' : 'Read more';
-    expandBtn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
-    expandBtn.addEventListener('click', function () {
-      expanded = !expanded;
-      render();
-      positionNearRi();
-      if (expanded) {
-        clearDismissTimer();
-      } else {
-        scheduleDismiss();
-      }
+    var readBtn = document.createElement('button');
+    readBtn.type = 'button';
+    readBtn.className = 'ri-nugget-btn ri-nugget-btn-primary';
+    readBtn.textContent = 'Read';
+    readBtn.addEventListener('click', function () {
+      var id = currentNugget ? currentNugget.id : null;
+      hide();
+      openNuggetApp(id);
     });
-    actions.appendChild(expandBtn);
+    actions.appendChild(readBtn);
 
     if (expanded) {
       var openBtn = document.createElement('button');
@@ -201,9 +199,8 @@
       openBtn.className = 'ri-nugget-btn';
       openBtn.textContent = 'All nuggets';
       openBtn.addEventListener('click', function () {
-        var id = currentNugget ? currentNugget.id : null;
         hide();
-        openNuggetApp(id);
+        openNuggetApp(null);
       });
       actions.appendChild(openBtn);
     }

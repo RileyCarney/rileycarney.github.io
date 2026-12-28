@@ -5152,6 +5152,9 @@
       frame.remove();
       taskbarBtn.remove();
       openAppWindows.delete(windowKey);
+      if (window.RCRiBridge && typeof window.RCRiBridge.unregisterCapabilities === 'function' && app && app.slug) {
+        window.RCRiBridge.unregisterCapabilities(app.slug);
+      }
       if (window.CarnSiHubAI && typeof window.CarnSiHubAI.handleAppClosed === 'function' && app && app.slug) {
         window.CarnSiHubAI.handleAppClosed(app.slug);
       }
@@ -5540,6 +5543,37 @@
         openAppWindow('calendar', { urlOverride: targetUrl });
       } else {
         openDesktopWindow({ slug: 'calendar', title: 'Calendar', url: baseUrl, entry: 'index.html' }, 'calendar', { urlOverride: targetUrl });
+      }
+    });
+  }
+
+  function openNuggetApp(nuggetId) {
+    promptAuthThen('nugget', 'Nugget', function () {
+      const validId = typeof nuggetId === 'string' ? nuggetId.trim() : '';
+      const existing = openAppWindows.get('nugget');
+      if (existing) {
+        if (existing.isMinimized) {
+          existing.setMinimized(false);
+        }
+        focusWindow('nugget');
+        if (validId) {
+          if (window.RCRiBridge && typeof window.RCRiBridge.hasCapability === 'function' && window.RCRiBridge.hasCapability('nugget', 'focusNugget')) {
+            window.RCRiBridge.sendToApp('nugget', 'focusNugget', { id: validId });
+          } else if (existing.iframe) {
+            const baseUrl = ((existing.app && existing.app.url) || './nugget/index.html').split('?')[0];
+            existing.iframe.src = baseUrl + '?id=' + encodeURIComponent(validId);
+          }
+        }
+        return;
+      }
+
+      const app = state.apps.find(function (a) { return a.slug === 'nugget'; });
+      const baseUrl = ((app && app.url) || './nugget/index.html').split('?')[0];
+      const targetUrl = validId ? baseUrl + '?id=' + encodeURIComponent(validId) : baseUrl;
+      if (app) {
+        openAppWindow('nugget', { urlOverride: targetUrl });
+      } else {
+        openDesktopWindow({ slug: 'nugget', title: 'Nugget', url: baseUrl, entry: 'index.html' }, 'nugget', { urlOverride: targetUrl });
       }
     });
   }
@@ -13324,7 +13358,24 @@
       isAppHidden: isAppHidden,
       onToggleHidden: setAppHidden,
       onUninstallCustom: uninstallInstalledApp,
-      launchApp: function (slug) { openAppWindow(slug); },
+      launchApp: function (slug) {
+        if (isMobileViewport()) {
+          const app = state.apps.find(function (a) { return a.slug === slug; });
+          if (app) {
+            if (!isInstalledApp(app) && app.url) {
+              recordAppUse(app.slug);
+              window.location.href = app.url;
+              return;
+            }
+            if (isInstalledApp(app)) {
+              closeMobileMarketplaceOverlay();
+              openMobileAppOverlay(app);
+              return;
+            }
+          }
+        }
+        openAppWindow(slug);
+      },
       createIcon: function (app, size) {
         return createAppIconVisual(app, size || 28, 'mp-app-icon-img');
       },
@@ -19106,6 +19157,9 @@
         openMarketplace: function () { openMarketplaceWindow(); },
         openCalendar: function (date) {
           window.dispatchEvent(new CustomEvent('carnsi:open-calendar', { detail: date ? { date: date } : {} }));
+        },
+        openNugget: function (nuggetId) {
+          openNuggetApp(nuggetId);
         },
         sendToApp: function (slug, message) {
           const win = openAppWindows.get(slug);
