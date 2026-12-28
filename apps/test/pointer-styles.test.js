@@ -162,6 +162,9 @@ test('apps/index.html, apps/system/auth/protected-apps.js, apps/system/app-manag
   assert.match(appManagerJs, /data-am-pointer-customize/);
   assert.match(appManagerJs, /mp-pointer-custom-btn/);
   assert.match(appManagerJs, /createPointerCustomizeIconSvg/);
+  assert.match(appManagerJs, /createStyleWindowIconSvg/);
+  assert.match(appManagerJs, /mp-style-win-preview/);
+  assert.match(appManagerJs, /data-mp-style-window-icon/);
   assert.match(appManagerJs, /mp-pointer-modal-dialog/);
   assert.match(appManagerJs, /mp-modal-backdrop/);
   assert.match(appManagerJs, /getPointerStyleGroups/);
