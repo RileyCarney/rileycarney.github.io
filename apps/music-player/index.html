@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob: data:; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none';" />
+  <meta name="referrer" content="no-referrer" />
+
+  <title>Music Player — carn.si</title>
+  <script src="../system/theme-sync.js?v=1"></script>
+  <script src="../system/auth/storage-bridge.js"></script>
+  <meta name="description" content="Import and play local audio files organized into folders stored in the shared virtual /files/ drive with default always-locked and org-admin locking support." />
+  <meta name="author" content="Riley Carney" />
+  <meta name="app-tags" content="Media" />
+  <link rel="canonical" href="https://carn.si/apps/music-player/" />
+  <meta name="carnsi-app-slug" content="music-player" />
+  <link rel="alternate" type="text/plain" href="llms.txt" title="LLM Context" />
+  <link rel="describedby" type="application/openapi+json" href="openapi.json" title="OpenAPI 3.1 Specification" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" referrerpolicy="no-referrer" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="../system/ai/ai-ui.css?v=1" />
+</head>
+<body>
+  <div class="mp-shell">
+    <header class="mp-topbar" role="banner">
+      <div class="mp-topbar-left">
+        <a href="../" class="mp-icon-link" aria-label="Back to apps" title="Back to apps">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+        </a>
+        <span class="mp-brand-sep" aria-hidden="true">/</span>
+        <span class="mp-brand-title">Music Player</span>
+        <span id="mp-path-badge" class="mp-path-badge mono">/files/music</span>
+      </div>
+      <div class="mp-topbar-actions">
+        <input id="mp-search-input" class="mp-input mp-search" type="search" placeholder="Filter tracks..." aria-label="Filter tracks" />
+        <button id="mp-new-folder-btn" class="mp-btn" type="button">+ New Folder</button>
+        <button id="mp-import-btn" class="mp-btn mp-btn-primary" type="button">Import Audio</button>
+        <input id="mp-file-input" type="file" accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac,.aac,.opus,.webm" multiple hidden />
+      </div>
+    </header>
+
+    <main class="mp-main">
+      <aside class="mp-sidebar" aria-label="Folders in /files/">
+        <div class="mp-sidebar-header">
+          <h2 class="mp-section-title">Folders</h2>
+          <button id="mp-sidebar-add-folder" class="mp-btn mp-btn-sm" type="button" title="Create subfolder">+</button>
+        </div>
+        <div id="mp-folder-tree" class="mp-folder-tree" role="tree" aria-label="Music folders"></div>
+        <div class="mp-sidebar-footer">
+          <div id="mp-admin-indicator" class="mp-admin-indicator mono" hidden></div>
+          <div class="mp-folder-actions">
+            <button id="mp-folder-lock-btn" class="mp-btn mp-btn-sm" type="button" hidden>Lock Folder</button>
+            <button id="mp-folder-delete-btn" class="mp-btn mp-btn-sm mp-btn-danger" type="button" disabled>Delete Folder</button>
+          </div>
+        </div>
+      </aside>
+
+      <section id="mp-dropzone" class="mp-content" aria-label="Audio tracks">
+        <div class="mp-content-header">
+          <div>
+            <h1 id="mp-current-title" class="mp-current-title">/files/music</h1>
+            <p id="mp-current-meta" class="mp-current-meta mono">0 tracks</p>
+          </div>
+          <div class="mp-content-tools">
+            <button id="mp-play-all-btn" class="mp-btn mp-btn-sm" type="button">Play All</button>
+            <button id="mp-refresh-btn" class="mp-btn mp-btn-sm" type="button">Refresh</button>
+          </div>
+        </div>
+
+        <div id="mp-drop-banner" class="mp-drop-banner" hidden>
+          Drop audio files to import into <span id="mp-drop-target" class="mono">/files/music</span>
+        </div>
+
+        <div id="mp-track-list" class="mp-track-list" role="list" aria-label="Tracks"></div>
+      </section>
+    </main>
+
+    <footer class="mp-player-bar" role="contentinfo" aria-label="Audio playback controls">
+      <div class="mp-now-playing">
+        <div id="mp-now-title" class="mp-now-title">No track selected</div>
+        <div id="mp-now-path" class="mp-now-path mono">/files/music</div>
+      </div>
+
+      <div class="mp-transport">
+        <div class="mp-transport-buttons">
+          <button id="mp-shuffle-btn" class="mp-ctrl-btn" type="button" title="Toggle shuffle" aria-pressed="false" aria-label="Shuffle">SHF</button>
+          <button id="mp-prev-btn" class="mp-ctrl-btn" type="button" title="Previous track" aria-label="Previous">&#9664;&#9664;</button>
+          <button id="mp-play-btn" class="mp-ctrl-btn mp-ctrl-play" type="button" title="Play / Pause (Space)" aria-label="Play">&#9654;</button>
+          <button id="mp-next-btn" class="mp-ctrl-btn" type="button" title="Next track" aria-label="Next">&#9654;&#9654;</button>
+          <button id="mp-repeat-btn" class="mp-ctrl-btn" type="button" title="Repeat mode: off" aria-pressed="false" aria-label="Repeat">RPT</button>
+        </div>
+        <div class="mp-seek-row">
+          <span id="mp-time-current" class="mp-time mono">0:00</span>
+          <input id="mp-seek-slider" class="mp-slider" type="range" min="0" max="1000" value="0" aria-label="Seek position" />
+          <span id="mp-time-duration" class="mp-time mono">0:00</span>
+        </div>
+      </div>
+
+      <div class="mp-volume-wrap">
+        <button id="mp-mute-btn" class="mp-ctrl-btn" type="button" title="Mute / Unmute" aria-pressed="false" aria-label="Mute">VOL</button>
+        <input id="mp-volume-slider" class="mp-slider mp-volume-slider" type="range" min="0" max="1" step="0.01" value="0.85" aria-label="Volume" />
+      </div>
+    </footer>
+
+    <div id="mp-status" class="mp-status mono" role="status" aria-live="polite" hidden></div>
+    <audio id="mp-audio" preload="metadata"></audio>
+  </div>
+
+  <script src="../system/virtual-files.js?v=1"></script>
+  <script src="../system/ai/ai-bridge.js"></script>
+  <script src="../system/ai/app-adapters.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

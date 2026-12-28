@@ -50,6 +50,7 @@
       'icon-design',
       'local-media-studio',
       'local-sql-bench',
+      'music-player',
       'nugget',
       'paint',
       'passkey-lab',
@@ -1082,6 +1083,60 @@
                 const results = (app && typeof app.getResults === 'function') ? app.getResults() : {};
                 if (!eng) throw makeErr('INTERNAL_ERROR', 'TestingEngine unavailable.');
                 return eng.getGradingSummary(tests, results);
+              }
+            }
+          }
+        };
+
+      case 'music-player':
+        return {
+          slug: s,
+          title: 'Music Player',
+          version: '1.0.0',
+          protected: false,
+          ephemeral: false,
+          actions: {
+            listLibrary: {
+              description: 'List folders and imported audio files in the shared virtual /files/ drive.',
+              readOnly: true,
+              inputSchema: { type: 'object', properties: {} },
+              handler: async function () {
+                const app = env && env.RCMusicPlayer;
+                if (app && typeof app.getLibrarySummary === 'function') {
+                  return app.getLibrarySummary();
+                }
+                const vfs = (env && env.RCVirtualFiles) || (env && env.parent && env.parent.RCVirtualFiles);
+                if (vfs && typeof vfs.listAll === 'function') {
+                  const all = await vfs.listAll();
+                  return {
+                    folders: all.filter(function (e) { return e.type === 'dir'; }),
+                    tracks: all.filter(function (e) { return e.type === 'file' && vfs.isAudioFile(e.name, e.mimeType); })
+                  };
+                }
+                return { folders: [], tracks: [] };
+              }
+            },
+            createFolder: {
+              description: 'Create a folder under /files/ for organizing audio files.',
+              readOnly: false,
+              requiresConfirmation: false,
+              inputSchema: {
+                type: 'object',
+                required: ['path'],
+                properties: {
+                  path: { type: 'string', minLength: 1 }
+                }
+              },
+              handler: async function (params) {
+                const app = env && env.RCMusicPlayer;
+                if (app && typeof app.createFolder === 'function') {
+                  return app.createFolder(params.path);
+                }
+                const vfs = (env && env.RCVirtualFiles) || (env && env.parent && env.parent.RCVirtualFiles);
+                if (!vfs || typeof vfs.createFolder !== 'function') {
+                  throw makeErr('INTERNAL_ERROR', 'RCVirtualFiles unavailable.');
+                }
+                return vfs.createFolder(params.path);
               }
             }
           }

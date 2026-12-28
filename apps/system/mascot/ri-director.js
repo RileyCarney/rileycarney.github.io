@@ -1683,7 +1683,8 @@
       scale: scale,
       isClimbing: Boolean(isClimbing),
       canFetch: Boolean(canFetch),
-      npc: buildNpcContext(scale)
+      npc: buildNpcContext(scale),
+      treats: treatSession ? treatSession.treats : null
     }, dt);
     dogsMod.draw(desktopCtx, dogsState, scale, { isClimbing: Boolean(isClimbing) });
     stepAndDrawMemory(x, y, scale, sw, isClimbing, dt, false);
@@ -2026,6 +2027,9 @@
       if (treatCooldown > 0) return;
       treatCooldown = 65 + Math.random() * 60;
 
+      var vw = root.innerWidth || 1024;
+      var minTreatX = Math.min(16, vw / 2);
+      var maxTreatX = Math.max(minTreatX, vw - 16);
       var memSw = memoryMod.WIDTH * scale;
       var startX = memoryState.x + memSw / 2;
       var startY = memoryState.y + 14 * scale;
@@ -2035,7 +2039,7 @@
         var d = dogsState.dogs[i];
         var dScale = typeof dogsMod.getDogScale === 'function' ? dogsMod.getDogScale(d, scale) : scale;
         var dw = (dogsMod.WIDTH || 18) * dScale;
-        var targetX = d.x + dw / 2;
+        var targetX = Math.max(minTreatX, Math.min(maxTreatX, d.x + dw / 2));
         var flightT = 0.65 + i * 0.14;
         var vx = (targetX - startX) / flightT;
         var vy = (floorY - startY - 0.5 * 520 * flightT * flightT) / flightT;
@@ -2048,6 +2052,7 @@
           floorY: floorY,
           bounced: false,
           landed: false,
+          eating: false,
           eatTimer: 0,
           done: false
         });
@@ -2060,6 +2065,9 @@
     }
 
     treatSession.t += dt;
+    var activeVw = root.innerWidth || 1024;
+    var activeMinX = Math.min(16, activeVw / 2);
+    var activeMaxX = Math.max(activeMinX, activeVw - 16);
     var activeCount = 0;
     for (var ti = 0; ti < treatSession.treats.length; ti++) {
       var tr = treatSession.treats[ti];
@@ -2068,7 +2076,7 @@
 
       if (!tr.landed) {
         tr.vy += 520 * dt;
-        tr.x += tr.vx * dt;
+        tr.x = Math.max(activeMinX, Math.min(activeMaxX, tr.x + tr.vx * dt));
         tr.y += tr.vy * dt;
         if (tr.y >= tr.floorY) {
           tr.y = tr.floorY;
@@ -2084,7 +2092,6 @@
         }
         drawPixelTreat(desktopCtx, tr.x, tr.y, scale);
       } else {
-        tr.eatTimer += dt;
         var eatDog = null;
         for (var di = 0; di < dogsState.dogs.length; di++) {
           if (dogsState.dogs[di].id === tr.dogId) {
@@ -2094,14 +2101,35 @@
         }
         var crumbX = tr.x;
         var crumbY = tr.y - 2 * scale;
+        var atTreat = !eatDog;
         if (eatDog) {
           var es = typeof dogsMod.getDogScale === 'function' ? dogsMod.getDogScale(eatDog, scale) : scale;
           var ew = (dogsMod.WIDTH || 18) * es;
-          eatDog.facingLeft = (eatDog.x + ew / 2) > tr.x;
+          var snoutX = eatDog.facingLeft ? (eatDog.x + 2 * es) : (eatDog.x + ew - 2 * es);
+          atTreat = Math.abs(snoutX - tr.x) <= Math.max(12, 6 * es) ||
+            Math.abs((eatDog.x + ew / 2) - tr.x) <= ew * 0.75;
+          crumbX = snoutX;
+          crumbY = eatDog.y + 8 * es;
+        }
+        if (!tr.eating) {
+          if (atTreat) {
+            tr.eating = true;
+          } else if (treatSession.t > 12) {
+            tr.done = true;
+            if (eatDog && eatDog.action === 'sniff') eatDog.action = 'follow';
+            continue;
+          } else {
+            drawPixelTreat(desktopCtx, tr.x, tr.y, scale);
+            continue;
+          }
+        }
+        tr.eatTimer += dt;
+        if (eatDog) {
+          var eatScale = typeof dogsMod.getDogScale === 'function' ? dogsMod.getDogScale(eatDog, scale) : scale;
+          var eatWidth = (dogsMod.WIDTH || 18) * eatScale;
+          eatDog.facingLeft = (eatDog.x + eatWidth / 2) > tr.x;
           eatDog.action = 'sniff';
           eatDog.hopY = 0;
-          crumbX = eatDog.facingLeft ? eatDog.x + 2 * es : eatDog.x + ew - 2 * es;
-          crumbY = eatDog.y + 8 * es;
         }
         if (tr.eatTimer < 1.1) {
           drawPixelTreat(desktopCtx, tr.x, tr.y, scale);
@@ -2109,7 +2137,10 @@
         drawTreatCrumbs(desktopCtx, crumbX, crumbY, scale, tr.eatTimer);
         if (tr.eatTimer >= 1.6) {
           tr.done = true;
-          if (eatDog && eatDog.action === 'sniff') eatDog.action = 'follow';
+          if (eatDog && eatDog.action === 'sniff') {
+            eatDog.action = 'follow';
+            eatDog.roamTargetX = null;
+          }
         }
       }
     }

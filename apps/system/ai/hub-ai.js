@@ -90,6 +90,22 @@
     return null;
   }
 
+  function getRootModule(overrideKey, globalName) {
+    if (_overrides[overrideKey] !== undefined) return _overrides[overrideKey];
+    const targetRoot = _overrides.env || root;
+    if (targetRoot && targetRoot[globalName]) return targetRoot[globalName];
+    try {
+      if (targetRoot && targetRoot.parent && targetRoot.parent !== targetRoot && targetRoot.parent[globalName]) {
+        return targetRoot.parent[globalName];
+      }
+    } catch (_e) { /* ignore cross-origin */ }
+    return null;
+  }
+
+  function getIamMod() { return getRootModule('iam', 'RCIAM'); }
+  function getProfilesMod() { return getRootModule('profiles', 'RCProfiles'); }
+  function getSecureStoreMod() { return getRootModule('secureStore', 'RCSecureStore'); }
+
   function isAppInstalled(slug) {
     const s = normalizeSlug(slug);
     if (!s) return false;
@@ -238,6 +254,129 @@
       const code = (err && typeof err.code === 'string' && err.code) ? err.code : 'INTERNAL_ERROR';
       return makeEnvelopeError(auth.slug, 'uninstallApp', code, err && err.message ? err.message : String(err), auth.transport, startMs);
     }
+  }
+
+  async function runOrgExport(actionName, params, opts, defaultWithoutAdmin) {
+    const startMs = Date.now();
+    const p = params && typeof params === 'object' ? params : {};
+    const options = opts && typeof opts === 'object' ? opts : {};
+    const transport = options.transport || 'client-bridge';
+    const apiKey = options.apiKey !== undefined ? options.apiKey : p.apiKey;
+
+    if (apiKey !== undefined && apiKey !== null) {
+      const keysApi = getApiKeysMod();
+      if (!keysApi || typeof keysApi.verifyKey !== 'function') {
+        return makeEnvelopeError('hub', actionName, 'INTERNAL_ERROR', 'API key verification module is unavailable.', transport, startMs);
+      }
+      const verification = await keysApi.verifyKey(apiKey, { slug: 'hub', readOnly: true });
+      if (!verification.ok) {
+        return makeEnvelopeError('hub', actionName, verification.code || 'INVALID_API_KEY', verification.message || 'Invalid API key.', transport, startMs);
+      }
+    }
+
+    if (!isAuthenticated()) {
+      return makeEnvelopeError('hub', actionName, 'AUTH_REQUIRED', 'Sign in as an organization administrator to export an organization.', transport, startMs);
+    }
+
+    const session = getSession();
+    const user = session && typeof session.getCurrentUser === 'function' ? session.getCurrentUser() : null;
+    if (!user || !user.username) {
+      return makeEnvelopeError('hub', actionName, 'AUTH_REQUIRED', 'Sign in as an organization administrator to export an organization.', transport, startMs);
+    }
+
+    const iam = getIamMod();
+    if (!iam || typeof iam.exportOrgBundle !== 'function') {
+      return makeEnvelopeError('hub', actionName, 'INTERNAL_ERROR', 'RCIAM module is unavailable.', transport, startMs);
+    }
+
+    let orgId = p.orgId ? String(p.orgId).trim() : '';
+    let org = null;
+    try {
+      if (orgId) {
+        org = typeof iam.getOrg === 'function' ? iam.getOrg(orgId, p.opts) : null;
+      } else if (typeof iam.getEffectiveContext === 'function') {
+        const ctx = iam.getEffectiveContext(user.username, p.opts);
+        org = ctx && ctx.org ? ctx.org : null;
+        orgId = org ? org.id : '';
+      }
+    } catch (err) {
+      return makeEnvelopeError('hub', actionName, 'INTERNAL_ERROR', err && err.message ? err.message : String(err), transport, startMs);
+    }
+
+    if (!orgId || !org) {
+      return makeEnvelopeError('hub', actionName, 'NOT_FOUND', 'No active organization found for "' + user.username + '".', transport, startMs);
+    }
+
+    const withoutAdmin = typeof p.withoutAdmin === 'boolean' ? p.withoutAdmin : Boolean(defaultWithoutAdmin);
+    let usernames;
+    if (Array.isArray(p.usernames)) {
+      usernames = p.usernames;
+    } else {
+      const profilesApi = getProfilesMod();
+      const localSet = new Set();
+      if (profilesApi && typeof profilesApi.listProfiles === 'function') {
+        profilesApi.listProfiles(p.opts).forEach(function (prof) {
+          if (prof && prof.username_lc) localSet.add(prof.username_lc);
+        });
+      }
+      usernames = Object.keys(org.members || {})
+        .filter(function (uKey) {
+          const m = org.members[uKey];
+          if (!m) return false;
+          if (withoutAdmin && m.permissions && m.permissions.manageOrg) return false;
+          if (localSet.size > 0 && !localSet.has(uKey)) return false;
+          return true;
+        })
+        .map(function (uKey) { return org.members[uKey].username; });
+    }
+
+    const secureStore = getSecureStoreMod();
+    try {
+      const res = await iam.exportOrgBundle({
+        orgId: orgId,
+        actorUsername: user.username,
+        usernames: usernames,
+        groupIds: Array.isArray(p.groupIds) ? p.groupIds : undefined,
+        withoutAdmin: withoutAdmin,
+        includeData: Boolean(p.includeData),
+        collectUserDataFn: function (uid) {
+          return (secureStore && typeof secureStore.collectEncryptedUserData === 'function')
+            ? secureStore.collectEncryptedUserData(uid)
+            : Promise.resolve({ localStorage: {}, indexedDB: {} });
+        },
+        opts: p.opts
+      });
+      return {
+        ok: true,
+        app: 'hub',
+        action: actionName,
+        data: {
+          filename: res.filename,
+          text: res.text,
+          exportedAt: res.exportedAt,
+          accountCount: res.accountCount,
+          policyCount: res.policyCount,
+          groupCount: res.groupCount,
+          withoutAdmin: Boolean(res.withoutAdmin),
+          includesData: Boolean(res.includesData)
+        },
+        meta: {
+          durationMs: Math.max(0, Date.now() - startMs),
+          transport: transport
+        }
+      };
+    } catch (err) {
+      const code = (err && typeof err.code === 'string' && err.code) ? err.code : 'INTERNAL_ERROR';
+      return makeEnvelopeError('hub', actionName, code, err && err.message ? err.message : String(err), transport, startMs);
+    }
+  }
+
+  function exportOrg(params, opts) {
+    return runOrgExport('exportOrg', params, opts, false);
+  }
+
+  function exportLockedOrg(params, opts) {
+    return runOrgExport('exportLockedOrg', params, opts, true);
   }
 
   function handleAppReady(slug, info) {
@@ -476,6 +615,44 @@
             transport: 'webmcp'
           });
         }
+      },
+      {
+        name: 'carnsi_hub_export_org',
+        description: 'Export the active organization as an Org-mode (.org) document containing roles, groups, policies, and selected accounts.',
+        inputSchema: {
+          type: 'object',
+          properties: {
+            orgId: { type: 'string' },
+            usernames: { type: 'array', items: { type: 'string' } },
+            groupIds: { type: 'array', items: { type: 'string' } },
+            includeData: { type: 'boolean' },
+            withoutAdmin: { type: 'boolean' },
+            apiKey: { type: 'string' }
+          }
+        },
+        annotations: { readOnlyHint: true },
+        execute: function (args) {
+          return exportOrg(args, { apiKey: args && args.apiKey, transport: 'webmcp' });
+        }
+      },
+      {
+        name: 'carnsi_hub_export_locked_org',
+        description: 'Export the active organization as a locked Org-mode (.org) document without admin accounts so users can sign up with org role permissions.',
+        inputSchema: {
+          type: 'object',
+          properties: {
+            orgId: { type: 'string' },
+            usernames: { type: 'array', items: { type: 'string' } },
+            groupIds: { type: 'array', items: { type: 'string' } },
+            includeData: { type: 'boolean' },
+            withoutAdmin: { type: 'boolean' },
+            apiKey: { type: 'string' }
+          }
+        },
+        annotations: { readOnlyHint: true },
+        execute: function (args) {
+          return exportLockedOrg(args, { apiKey: args && args.apiKey, transport: 'webmcp' });
+        }
       }
     ];
     tools.forEach(function (t) {
@@ -494,6 +671,8 @@
     focusApp,
     installApp,
     uninstallApp,
+    exportOrg,
+    exportLockedOrg,
     handleAppReady,
     handleAppClosed,
     handleAppResult,

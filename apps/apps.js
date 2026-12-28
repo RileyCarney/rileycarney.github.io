@@ -32,6 +32,7 @@
     'icon-design': 'Icon Design',
     'local-media-studio': 'Media Studio',
     'local-sql-bench': 'Local SQL Bench',
+    'music-player': 'Music Player',
     'nugget': 'Nugget',
     'paint': 'Paint',
     'passkey-lab': 'Passkey Lab',
@@ -58,6 +59,7 @@
     'icon-design': 'A .HTML displaying 200 icon design styles across subjects and topics, with each having their own SKILL.md file.',
     'local-media-studio': 'Trim, redact, edit audio, and convert local video/audio files in your browser.',
     'local-sql-bench': 'Query, profile, chart, and export CSV/TSV/JSON/JSONL files locally with SQL.',
+    'music-player': 'Import and play local audio files organized into folders in the shared virtual /files/ drive.',
     'nugget': 'Every bite-sized nugget Ri can chat out on the desktop, with tracking for when each one was shown.',
     'paint': 'A client-side layered paint app for drawing and editing PNG, JPG, WebP, GIF, BMP, AVIF, and SVG images with .paint.json project saving.',
     'passkey-lab': 'Ephemeral local debugger for WebAuthn passkeys, JWT/JWK, and SAML assertions.',
@@ -84,6 +86,7 @@
     'icon-design': ['AI', 'UI', 'skill.md'],
     'local-media-studio': ['Media', 'Utility'],
     'local-sql-bench': ['Data Science', 'IT'],
+    'music-player': ['Media'],
     'nugget': ['Reading'],
     'paint': ['Design'],
     'passkey-lab': ['Security', 'IT'],
@@ -113,6 +116,7 @@
     { slug: 'icon-design', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'local-media-studio', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'local-sql-bench', entry: 'index.html', source: 'FALLBACK' },
+    { slug: 'music-player', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'nugget', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'paint', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'passkey-lab', entry: 'index.html', source: 'FALLBACK' },
@@ -3587,6 +3591,20 @@
         // Tier 3
         svg.appendChild(createSvgEl('rect', { x: 3, y: 11, width: 10, height: 2, fill: 'var(--d-surface2)' }));
         svg.appendChild(createSvgEl('rect', { x: 4, y: 11, width: 2, height: 1, fill: 'var(--d-accent)' }));
+        break;
+      case 'music-player':
+        // Pixel-art headphones / musical note
+        svg.appendChild(createSvgEl('rect', { x: 1, y: 1, width: 14, height: 14, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 2, width: 12, height: 12, fill: 'var(--d-surface2)' }));
+        // Beam
+        svg.appendChild(createSvgEl('rect', { x: 6, y: 3, width: 7, height: 2, fill: 'var(--d-accent)' }));
+        svg.appendChild(createSvgEl('rect', { x: 6, y: 5, width: 7, height: 1, fill: 'var(--d-text)' }));
+        // Stems
+        svg.appendChild(createSvgEl('rect', { x: 6, y: 5, width: 1, height: 6, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 12, y: 5, width: 1, height: 5, fill: 'var(--d-text)' }));
+        // Note heads
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 10, width: 3, height: 2, fill: 'var(--d-accent)' }));
+        svg.appendChild(createSvgEl('rect', { x: 10, y: 9, width: 3, height: 2, fill: 'var(--d-accent2)' }));
         break;
       case 'passkey-lab':
         // Gold pixel key
@@ -7406,6 +7424,8 @@
   const FILES_HTML_EXT_RE = /\.html?$/i;
   const FILES_IMAGE_EXT_RE = /\.(png|jpe?g|gif|webp|ico|bmp|avif|svg)$/i;
   const FILES_CODE_EXT_RE = /\.(js|mjs|cjs|ts|tsx|jsx|css|json|xml|py|sh|ya?ml|toml|ini|md|markdown|txt)$/i;
+  const FILES_AUDIO_EXT_RE = /\.(mp3|wav|ogg|m4a|flac|aac|opus)$/i;
+  const FILES_APP_EXT_RE = /\.app$/i;
   const FILES_FALLBACK_PATHS = [
     '.gitignore',
     'CNAME',
@@ -7533,6 +7553,17 @@
       svg.appendChild(createSvgEl('rect', { x: 5, y: 7, width: 2, height: 2, fill: '#ffd166' }));
       svg.appendChild(createSvgEl('rect', { x: 4, y: 10, width: 3, height: 2, fill: '#2a9d8f' }));
       svg.appendChild(createSvgEl('rect', { x: 7, y: 9, width: 5, height: 3, fill: '#264653' }));
+    } else if (FILES_AUDIO_EXT_RE.test(name)) {
+      svg.appendChild(createSvgEl('rect', { x: 6, y: 6, width: 5, height: 1, fill: 'var(--d-accent)' }));
+      svg.appendChild(createSvgEl('rect', { x: 6, y: 7, width: 1, height: 4, fill: 'var(--d-text)' }));
+      svg.appendChild(createSvgEl('rect', { x: 10, y: 7, width: 1, height: 3, fill: 'var(--d-text)' }));
+      svg.appendChild(createSvgEl('rect', { x: 4, y: 10, width: 3, height: 2, fill: 'var(--d-accent)' }));
+      svg.appendChild(createSvgEl('rect', { x: 8, y: 9, width: 3, height: 2, fill: 'var(--d-accent2)' }));
+    } else if (FILES_APP_EXT_RE.test(name)) {
+      svg.appendChild(createSvgEl('rect', { x: 4, y: 6, width: 8, height: 6, fill: 'var(--d-surface2)' }));
+      svg.appendChild(createSvgEl('rect', { x: 4, y: 6, width: 8, height: 2, fill: 'var(--d-accent)' }));
+      svg.appendChild(createSvgEl('rect', { x: 6, y: 9, width: 2, height: 2, fill: 'var(--d-accent2)' }));
+      svg.appendChild(createSvgEl('rect', { x: 9, y: 9, width: 2, height: 2, fill: 'var(--d-text)' }));
     } else if (FILES_CODE_EXT_RE.test(name)) {
       svg.appendChild(createSvgEl('rect', { x: 4, y: 6, width: 5, height: 1, fill: 'var(--d-accent)' }));
       svg.appendChild(createSvgEl('rect', { x: 5, y: 8, width: 6, height: 1, fill: 'var(--d-accent2)' }));
@@ -7744,8 +7775,81 @@
       activeDriveId: null,
       driveCwd: '',
       driveFiles: [],
-      driveError: ''
+      driveError: '',
+      repoDirs: initialIndex.dirs,
+      repoFiles: initialIndex.files,
+      virtualEntries: new Map(),
+      unsubscribeVirtual: null
     };
+
+    const isVirtualPath = function (p) {
+      return p === '/files' || (typeof p === 'string' && p.startsWith('/files/'));
+    };
+
+    const mergeVirtualIntoTree = function () {
+      const nextDirs = new Map();
+      stateFiles.repoDirs.forEach(function (set, key) {
+        nextDirs.set(key, new Set(set));
+      });
+      const nextFiles = new Map(stateFiles.repoFiles);
+
+      if (!nextDirs.has('/')) nextDirs.set('/', new Set());
+      nextDirs.get('/').add('files/');
+      if (!nextDirs.has('/files')) nextDirs.set('/files', new Set());
+
+      stateFiles.virtualEntries.forEach(function (entry) {
+        if (!entry || !entry.path) return;
+        const p = entry.path;
+        if (entry.type === 'dir') {
+          if (!nextDirs.has(p)) nextDirs.set(p, new Set());
+          if (entry.parent && entry.parent !== '/') {
+            if (!nextDirs.has(entry.parent)) nextDirs.set(entry.parent, new Set());
+            nextDirs.get(entry.parent).add(entry.name + '/');
+          } else if (entry.parent === '/') {
+            nextDirs.get('/').add(entry.name + '/');
+          }
+        } else {
+          const parent = entry.parent || '/files';
+          if (!nextDirs.has(parent)) nextDirs.set(parent, new Set());
+          nextDirs.get(parent).add(entry.name);
+          nextFiles.set(p, {
+            path: p,
+            relPath: p.slice(1),
+            name: entry.name,
+            size: typeof entry.size === 'number' ? entry.size : 0,
+            mimeType: entry.mimeType || 'application/octet-stream',
+            isVirtual: true,
+            defaultLocked: Boolean(entry.defaultLocked),
+            adminLock: entry.adminLock || null
+          });
+        }
+      });
+
+      stateFiles.dirs = nextDirs;
+      stateFiles.files = nextFiles;
+    };
+
+    const refreshVirtualFiles = async function () {
+      if (!window.RCVirtualFiles || typeof window.RCVirtualFiles.listAll !== 'function') {
+        mergeVirtualIntoTree();
+        return;
+      }
+      try {
+        const list = await window.RCVirtualFiles.listAll();
+        const nextMap = new Map();
+        for (let i = 0; i < list.length; i++) {
+          if (list[i] && list[i].path) {
+            nextMap.set(list[i].path, list[i]);
+          }
+        }
+        stateFiles.virtualEntries = nextMap;
+      } catch (_err) {
+        // Keep existing map on transient error
+      }
+      mergeVirtualIntoTree();
+    };
+
+    mergeVirtualIntoTree();
 
     let backBtn = null;
     let upBtn = null;
@@ -7759,6 +7863,7 @@
     let suppressDeselectClickUntil = 0;
     let statusLeftEl = null;
     let statusRightEl = null;
+    let virtualLockBtn = null;
 
     const getActiveDrive = function () {
       if (!stateFiles.activeDriveId) return null;
@@ -7846,6 +7951,10 @@
       gridEl.querySelectorAll('.files-item').forEach(function (el) {
         el.classList.toggle('is-selected', nextSet.has(el.getAttribute('data-files-path')));
       });
+      if (virtualLockBtn) {
+        const selMeta = stateFiles.selected ? stateFiles.virtualEntries.get(stateFiles.selected) : null;
+        virtualLockBtn.textContent = (selMeta && selMeta.adminLock) ? 'Unlock (Admin)' : 'Lock (Admin)';
+      }
     };
 
     const selectAllFiles = function () {
@@ -8131,6 +8240,43 @@
     const openFileInCode = async function (absPath) {
       const file = stateFiles.files.get(absPath);
       if (!file) return;
+
+      if (file.isVirtual && window.RCVirtualFiles) {
+        if (absPath === '/files/music-player.app') {
+          openAppWindow('music-player');
+          stateFiles.statusMsg = 'Launched Music Player';
+          updateStatusBar(gridEl ? gridEl.querySelectorAll('.files-item').length : 0);
+          return;
+        }
+        if (window.RCVirtualFiles.isAudioFile && window.RCVirtualFiles.isAudioFile(file.name, file.mimeType)) {
+          try {
+            window.__rcMusicPlayerPendingTrack = absPath;
+            if (typeof BroadcastChannel !== 'undefined') {
+              const ch = new BroadcastChannel('carnsi_music_player_v1');
+              ch.postMessage({ type: 'play-track', path: absPath });
+              ch.close();
+            }
+          } catch (_e) { /* ignore */ }
+          openAppWindow('music-player');
+          stateFiles.statusMsg = 'Opening ' + file.name + ' in Music Player';
+          updateStatusBar(gridEl ? gridEl.querySelectorAll('.files-item').length : 0);
+          return;
+        }
+        try {
+          const vRes = await window.RCVirtualFiles.readFile(absPath);
+          if (typeof vRes.text === 'string') {
+            openCodeWindow(vRes.path, vRes.text);
+            stateFiles.statusMsg = 'Opened ' + vRes.path + ' in Code';
+          } else {
+            downloadBytesAsFile(vRes.bytes, vRes.name, vRes.mimeType);
+            stateFiles.statusMsg = 'Downloaded ' + vRes.path;
+          }
+        } catch (err) {
+          stateFiles.statusMsg = 'Open failed: ' + (err && err.message ? err.message : String(err));
+        }
+        updateStatusBar(gridEl ? gridEl.querySelectorAll('.files-item').length : 0);
+        return;
+      }
 
       if (FILES_BINARY_EXT_RE.test(file.name)) {
         openPreviewWindow(file.relPath);
@@ -8626,6 +8772,185 @@
         return;
       }
 
+      const inVirtual = isVirtualPath(stateFiles.cwd);
+      virtualLockBtn = null;
+      if (inVirtual && window.RCVirtualFiles) {
+        const bar = document.createElement('div');
+        bar.className = 'files-drive-actions';
+
+        const fileInput = document.createElement('input');
+        fileInput.type = 'file';
+        fileInput.multiple = true;
+        fileInput.hidden = true;
+        fileInput.addEventListener('change', async function () {
+          const list = Array.from(fileInput.files || []);
+          if (!list.length) return;
+          let added = 0;
+          let lastErr = '';
+          for (let i = 0; i < list.length; i++) {
+            const f = list[i];
+            const targetPath = stateFiles.cwd === '/files' ? '/files/' + f.name : stateFiles.cwd + '/' + f.name;
+            try {
+              const buf = await f.arrayBuffer();
+              await window.RCVirtualFiles.putFile(targetPath, new Uint8Array(buf), f.type || undefined);
+              added++;
+            } catch (err) {
+              lastErr = err && err.message ? err.message : String(err);
+            }
+          }
+          fileInput.value = '';
+          stateFiles.statusMsg = lastErr
+            ? ('Added ' + added + ' file(s). Error: ' + lastErr)
+            : ('Added ' + added + ' file' + (added === 1 ? '' : 's') + ' to ' + stateFiles.cwd);
+          await refreshVirtualFiles();
+          renderTree();
+          renderGrid();
+        });
+
+        const uploadBtn = document.createElement('button');
+        uploadBtn.type = 'button';
+        uploadBtn.className = 'retro-btn retro-btn-sm';
+        uploadBtn.textContent = 'Upload Files';
+        uploadBtn.addEventListener('click', function () { fileInput.click(); });
+
+        const newFileBtn = document.createElement('button');
+        newFileBtn.type = 'button';
+        newFileBtn.className = 'retro-btn retro-btn-sm';
+        newFileBtn.textContent = 'New File';
+        newFileBtn.addEventListener('click', async function () {
+          const name = (window.prompt('New file name:', 'notes.txt') || '').trim();
+          if (!name) return;
+          const text = window.prompt('File contents:', '') || '';
+          const targetPath = stateFiles.cwd === '/files' ? '/files/' + name : stateFiles.cwd + '/' + name;
+          try {
+            await window.RCVirtualFiles.putFile(targetPath, text, undefined);
+            stateFiles.statusMsg = 'Created ' + targetPath;
+            await refreshVirtualFiles();
+            renderTree();
+            renderGrid();
+          } catch (err) {
+            stateFiles.statusMsg = err && err.message ? err.message : String(err);
+            updateStatusBar(gridEl.querySelectorAll('.files-item').length);
+          }
+        });
+
+        const newFolderBtn = document.createElement('button');
+        newFolderBtn.type = 'button';
+        newFolderBtn.className = 'retro-btn retro-btn-sm';
+        newFolderBtn.textContent = 'New Folder';
+        newFolderBtn.addEventListener('click', async function () {
+          const name = (window.prompt('New folder name:') || '').trim();
+          if (!name) return;
+          const targetPath = stateFiles.cwd === '/files' ? '/files/' + name : stateFiles.cwd + '/' + name;
+          try {
+            await window.RCVirtualFiles.createFolder(targetPath);
+            stateFiles.statusMsg = 'Created folder ' + targetPath;
+            await refreshVirtualFiles();
+            renderTree();
+            renderGrid();
+          } catch (err) {
+            stateFiles.statusMsg = err && err.message ? err.message : String(err);
+            updateStatusBar(gridEl.querySelectorAll('.files-item').length);
+          }
+        });
+
+        const dlBtn = document.createElement('button');
+        dlBtn.type = 'button';
+        dlBtn.className = 'retro-btn retro-btn-sm';
+        dlBtn.textContent = 'Download';
+        dlBtn.addEventListener('click', async function () {
+          const sel = stateFiles.selected;
+          if (!sel || !isVirtualPath(sel)) {
+            stateFiles.statusMsg = 'Select a file to download.';
+            updateStatusBar(gridEl.querySelectorAll('.files-item').length);
+            return;
+          }
+          try {
+            const vRes = await window.RCVirtualFiles.readFile(sel);
+            downloadBytesAsFile(vRes.bytes, vRes.name, vRes.mimeType);
+            stateFiles.statusMsg = 'Downloaded ' + vRes.path;
+          } catch (err) {
+            stateFiles.statusMsg = err && err.message ? err.message : String(err);
+          }
+          updateStatusBar(gridEl.querySelectorAll('.files-item').length);
+        });
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'retro-btn retro-btn-sm';
+        delBtn.textContent = 'Delete';
+        delBtn.addEventListener('click', async function () {
+          const targets = Array.from(stateFiles.selectedSet).filter(isVirtualPath);
+          if (targets.length === 0) {
+            stateFiles.statusMsg = 'Select a file or folder to delete.';
+            updateStatusBar(gridEl.querySelectorAll('.files-item').length);
+            return;
+          }
+          const label = targets.length === 1 ? ('"' + targets[0] + '"') : (targets.length + ' selected items');
+          if (!window.confirm('Delete ' + label + ' from /files/?')) return;
+          let deleted = 0;
+          let lastErr = '';
+          for (let i = 0; i < targets.length; i++) {
+            try {
+              await window.RCVirtualFiles.deleteEntry(targets[i]);
+              deleted++;
+            } catch (err) {
+              lastErr = err && err.message ? err.message : String(err);
+            }
+          }
+          stateFiles.selected = null;
+          stateFiles.selectedSet = new Set();
+          stateFiles.statusMsg = lastErr
+            ? (deleted > 0 ? ('Deleted ' + deleted + '. ' + lastErr) : lastErr)
+            : ('Deleted ' + deleted + ' item' + (deleted === 1 ? '' : 's') + '.');
+          await refreshVirtualFiles();
+          renderTree();
+          renderGrid();
+        });
+
+        bar.appendChild(fileInput);
+        bar.appendChild(uploadBtn);
+        bar.appendChild(newFileBtn);
+        bar.appendChild(newFolderBtn);
+        bar.appendChild(dlBtn);
+        bar.appendChild(delBtn);
+
+        const adminStatus = typeof window.RCVirtualFiles.getAdminStatus === 'function'
+          ? window.RCVirtualFiles.getAdminStatus()
+          : { isOrgAdmin: false };
+        if (adminStatus && adminStatus.isOrgAdmin) {
+          const selMeta = stateFiles.selected ? stateFiles.virtualEntries.get(stateFiles.selected) : null;
+          const lockBtn = document.createElement('button');
+          lockBtn.type = 'button';
+          lockBtn.className = 'retro-btn retro-btn-sm';
+          lockBtn.textContent = (selMeta && selMeta.adminLock) ? 'Unlock (Admin)' : 'Lock (Admin)';
+          virtualLockBtn = lockBtn;
+          lockBtn.addEventListener('click', async function () {
+            const sel = stateFiles.selected;
+            if (!sel || !isVirtualPath(sel)) {
+              stateFiles.statusMsg = 'Select an item in /files/ to lock or unlock.';
+              updateStatusBar(gridEl.querySelectorAll('.files-item').length);
+              return;
+            }
+            const meta = stateFiles.virtualEntries.get(sel);
+            const nextLocked = !(meta && meta.adminLock);
+            try {
+              await window.RCVirtualFiles.setAdminLock(sel, nextLocked);
+              stateFiles.statusMsg = (nextLocked ? 'Locked ' : 'Unlocked ') + sel + ' (org admin).';
+              await refreshVirtualFiles();
+              renderTree();
+              renderGrid();
+            } catch (err) {
+              stateFiles.statusMsg = err && err.message ? err.message : String(err);
+              updateStatusBar(gridEl.querySelectorAll('.files-item').length);
+            }
+          });
+          bar.appendChild(lockBtn);
+        }
+
+        gridEl.appendChild(bar);
+      }
+
       const rawEntries = getSortedDirEntries(stateFiles.cwd);
       const q = stateFiles.filter.trim().toLowerCase();
       const filtered = q
@@ -8635,7 +8960,7 @@
       if (filtered.length === 0) {
         const empty = document.createElement('div');
         empty.className = 'files-empty mono';
-        empty.textContent = q ? 'No items match "' + stateFiles.filter + '".' : 'This folder is empty.';
+        empty.textContent = q ? 'No items match "' + stateFiles.filter + '".' : (inVirtual ? 'This folder is empty. Upload or create a file.' : 'This folder is empty.');
         gridEl.appendChild(empty);
         updateStatusBar(0);
         return;
@@ -8648,15 +8973,25 @@
         const cleanName = isDir ? entry.slice(0, -1) : entry;
         const absPath = stateFiles.cwd === '/' ? '/' + cleanName : stateFiles.cwd + '/' + cleanName;
         const fileMeta = isDir ? null : stateFiles.files.get(absPath);
+        const vMeta = isVirtualPath(absPath) ? stateFiles.virtualEntries.get(absPath) : null;
 
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'files-item' + (stateFiles.selectedSet.has(absPath) ? ' is-selected' : '');
         btn.setAttribute('data-files-path', absPath);
         btn.setAttribute('data-files-dir', isDir ? '1' : '0');
-        btn.title = isDir
+        let titleText = isDir
           ? absPath + ' (double-click to open folder)'
-          : absPath + (fileMeta && typeof fileMeta.size === 'number' ? ' (' + formatBytes(fileMeta.size) + ')' : '') + ' (double-click to open in Code)';
+          : absPath + (fileMeta && typeof fileMeta.size === 'number' ? ' (' + formatBytes(fileMeta.size) + ')' : '') +
+            (absPath === '/files/music-player.app'
+              ? ' (double-click to launch Music Player)'
+              : (fileMeta && fileMeta.isVirtual ? ' (double-click to open)' : ' (double-click to open in Code)'));
+        if (vMeta && vMeta.defaultLocked) {
+          titleText += ' — Always Locked (default)';
+        } else if (vMeta && vMeta.adminLock) {
+          titleText += ' — Locked by ' + vMeta.adminLock.lockedBy + (vMeta.adminLock.orgName ? ' (' + vMeta.adminLock.orgName + ')' : '');
+        }
+        btn.title = titleText;
 
         const art = document.createElement('span');
         art.className = 'files-item-art';
@@ -8668,6 +9003,18 @@
 
         btn.appendChild(art);
         btn.appendChild(lbl);
+
+        if (vMeta && vMeta.defaultLocked) {
+          const badge = document.createElement('span');
+          badge.className = 'files-item-badge is-default-lock';
+          badge.textContent = 'Locked';
+          btn.appendChild(badge);
+        } else if (vMeta && vMeta.adminLock) {
+          const badge = document.createElement('span');
+          badge.className = 'files-item-badge is-admin-lock';
+          badge.textContent = 'Org Lock';
+          btn.appendChild(badge);
+        }
 
         btn.addEventListener('click', function (e) {
           if (e.shiftKey || e.ctrlKey || e.metaKey) {
@@ -8731,8 +9078,9 @@
 
       const res = await loadFilesRepoTree(Boolean(bypassCache));
       const idx = buildFilesTreeIndex(res.items);
-      stateFiles.dirs = idx.dirs;
-      stateFiles.files = idx.files;
+      stateFiles.repoDirs = idx.dirs;
+      stateFiles.repoFiles = idx.files;
+      mergeVirtualIntoTree();
       stateFiles.branch = res.branch || 'main';
       stateFiles.source = res.source || 'builtin';
       stateFiles.statusMsg = '';
@@ -8757,6 +9105,12 @@
         height: 560,
         hideOpenTab: true,
         pushUpFrom: pushUpFrom || null,
+        onClose: function () {
+          if (typeof stateFiles.unsubscribeVirtual === 'function') {
+            stateFiles.unsubscribeVirtual();
+            stateFiles.unsubscribeVirtual = null;
+          }
+        },
         buildBody: function (body) {
           const toolbar = document.createElement('div');
           toolbar.className = 'files-toolbar';
@@ -8835,6 +9189,7 @@
           refreshBtn.textContent = 'Refresh';
           refreshBtn.addEventListener('click', function () {
             refreshTree(true);
+            refreshVirtualFiles().then(function () { renderTree(); if (stateFiles.mode === 'repo') renderGrid(); });
             refreshDrivesList().then(function () { renderTree(); if (stateFiles.mode === 'drive') renderGrid(); });
           });
 
@@ -9063,6 +9418,19 @@
           renderTree();
           renderGrid();
           refreshTree(false);
+          refreshVirtualFiles().then(function () {
+            renderTree();
+            if (stateFiles.mode === 'repo') renderGrid();
+          });
+          if (window.RCVirtualFiles && typeof window.RCVirtualFiles.subscribe === 'function') {
+            stateFiles.unsubscribeVirtual = window.RCVirtualFiles.subscribe(function () {
+              refreshVirtualFiles().then(function () {
+                if (!treeEl || !treeEl.isConnected) return;
+                renderTree();
+                if (stateFiles.mode === 'repo') renderGrid();
+              });
+            });
+          }
           refreshDrivesList().then(function () { renderTree(); });
         }
       }

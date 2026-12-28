@@ -60,6 +60,7 @@
     education: 'Education',
     'local-media-studio': 'Media Studio',
     'local-sql-bench': 'Local SQL Bench',
+    'music-player': 'Music Player',
     nugget: 'Nugget',
     'passkey-lab': 'Passkey Lab',
     'password-manager': 'Password Manager',

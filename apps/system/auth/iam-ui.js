@@ -19,12 +19,136 @@
     return role.charAt(0).toUpperCase() + role.slice(1);
   }
 
+  function formatRoleLabel(org, roleKey) {
+    if (org && org.roles && org.roles[roleKey] && org.roles[roleKey].label) {
+      return org.roles[roleKey].label;
+    }
+    return formatRole(roleKey);
+  }
+
+  function renderRolesCard(container, iam, org, user, setStatus) {
+    if (typeof iam.listRoles !== 'function') return;
+    const rolesCard = el('div', 'settings-iam-card');
+    rolesCard.appendChild(el('div', 'settings-iam-subtitle', 'Roles'));
+    rolesCard.appendChild(el('p', 'muted-note settings-iam-note',
+      'Add, edit, or delete organization roles (including Guest). At least one non-administrator role is kept for new accounts.'
+    ));
+
+    const roles = iam.listRoles(org.id);
+    const nonAdminCount = roles.filter(function (r) {
+      return !(r.permissions && r.permissions.manageOrg);
+    }).length;
+
+    roles.forEach(function (r) {
+      const rWrap = el('div', 'settings-iam-group');
+      const rHead = el('div', 'settings-iam-member-head');
+      const titleWrap = el('div', 'settings-iam-org-meta');
+      titleWrap.appendChild(el('strong', 'settings-iam-member-name', r.label));
+      if (r.name === org.defaultRole) {
+        titleWrap.appendChild(el('span', 'settings-iam-badge', 'Default'));
+      }
+      rHead.appendChild(titleWrap);
+
+      const isAdminRole = r.name === 'administrator';
+      const isLastNonAdmin = !(r.permissions && r.permissions.manageOrg) && nonAdminCount <= 1;
+      const delBtn = el('button', 'retro-btn retro-btn-sm am-danger-btn', 'Delete');
+      delBtn.type = 'button';
+      delBtn.disabled = isAdminRole || isLastNonAdmin;
+      if (isAdminRole) delBtn.title = 'Administrator role cannot be deleted';
+      else if (isLastNonAdmin) delBtn.title = 'Keep at least one non-administrator role';
+      delBtn.addEventListener('click', function () {
+        try {
+          iam.deleteRole(org.id, user.username, r.name);
+          renderAccountIamPanel(container);
+        } catch (err) {
+          setStatus(err && err.message ? err.message : String(err), true);
+        }
+      });
+      rHead.appendChild(delBtn);
+      rWrap.appendChild(rHead);
+
+      const permGrid = el('div', 'settings-iam-perms');
+      iam.PERMISSION_KEYS.forEach(function (pk) {
+        const lbl = el('label', 'settings-iam-perm-item');
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.checked = Boolean(r.permissions && r.permissions[pk]);
+        if (isAdminRole && pk === 'manageOrg') {
+          cb.disabled = true;
+          lbl.title = 'Administrator must retain Manage Organization';
+        }
+        cb.addEventListener('change', function () {
+          const patch = {};
+          patch[pk] = cb.checked;
+          try {
+            iam.updateRolePermissions(org.id, user.username, r.name, patch);
+            setStatus('Updated permissions for role "' + r.label + '".', false);
+            renderAccountIamPanel(container);
+          } catch (err) {
+            cb.checked = !cb.checked;
+            setStatus(err && err.message ? err.message : String(err), true);
+          }
+        });
+        lbl.appendChild(cb);
+        lbl.appendChild(el('span', null, iam.PERMISSION_LABELS[pk]));
+        permGrid.appendChild(lbl);
+      });
+      rWrap.appendChild(permGrid);
+      rolesCard.appendChild(rWrap);
+    });
+
+    // Add Role form
+    const addForm = el('form', 'settings-iam-group');
+    const topRow = el('div', 'settings-iam-inline-form');
+    const nameInput = document.createElement('input');
+    nameInput.type = 'text';
+    nameInput.className = 'rc-auth-input settings-iam-input';
+    nameInput.placeholder = 'New role name (e.g., Student, Editor)';
+    nameInput.setAttribute('aria-label', 'New role name');
+    const addBtn = el('button', 'retro-btn retro-btn-sm', 'Add Role');
+    addBtn.type = 'submit';
+    topRow.appendChild(nameInput);
+    topRow.appendChild(addBtn);
+    addForm.appendChild(topRow);
+
+    const newPermGrid = el('div', 'settings-iam-perms');
+    const newPermBoxes = {};
+    iam.PERMISSION_KEYS.forEach(function (pk) {
+      const lbl = el('label', 'settings-iam-perm-item');
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.checked = pk === 'manageSettings';
+      newPermBoxes[pk] = cb;
+      lbl.appendChild(cb);
+      lbl.appendChild(el('span', null, iam.PERMISSION_LABELS[pk]));
+      newPermGrid.appendChild(lbl);
+    });
+    addForm.appendChild(newPermGrid);
+
+    addForm.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      const perms = {};
+      iam.PERMISSION_KEYS.forEach(function (pk) {
+        perms[pk] = Boolean(newPermBoxes[pk].checked);
+      });
+      try {
+        iam.createRole(org.id, user.username, nameInput.value, perms);
+        renderAccountIamPanel(container);
+      } catch (err) {
+        setStatus(err && err.message ? err.message : String(err), true);
+      }
+    });
+    rolesCard.appendChild(addForm);
+    container.appendChild(rolesCard);
+  }
+
   function triggerDownload(filename, text, loginUI) {
     if (loginUI && typeof loginUI.triggerDownload === 'function') {
       loginUI.triggerDownload(filename, text);
       return;
     }
-    const blob = new Blob([text], { type: 'application/json' });
+    const mime = /\.org$/i.test(String(filename || '')) ? 'text/plain;charset=utf-8' : 'application/json';
+    const blob = new Blob([text], { type: mime });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -40,12 +164,12 @@
     const importCard = el('div', 'settings-iam-card');
     importCard.appendChild(el('div', 'settings-iam-subtitle', 'Import Locked Organization'));
     importCard.appendChild(el('p', 'muted-note settings-iam-note',
-      'Import a .carnsi-org bundle to load organization info, policies, and selected user accounts. Importing locks this computer to that organization.'
+      'Import an Org-mode (.org) organization file to load organization info, policies, and selected user accounts. Importing locks this computer to that organization.'
     ));
 
     const fileInput = document.createElement('input');
     fileInput.type = 'file';
-    fileInput.accept = '.carnsi-org,.json,application/json';
+    fileInput.accept = '.org,.carnsi-org,.json,text/plain,application/json';
     fileInput.className = 'rc-auth-input settings-iam-input';
     fileInput.setAttribute('aria-label', 'Select organization bundle file');
     importCard.appendChild(fileInput);
@@ -81,20 +205,41 @@
         const metaParts = [];
         if (summary.exportedAt) metaParts.push('Exported ' + summary.exportedAt.slice(0, 10));
         if (summary.exportedBy) metaParts.push('by ' + summary.exportedBy);
+        if (summary.groupCount > 0) metaParts.push(summary.groupCount + ' group(s)');
         metaParts.push(summary.policyCount + ' app override(s)');
         previewBox.appendChild(el('p', 'muted-note settings-iam-note', metaParts.join(' · ')));
 
-        const accList = el('div', 'settings-iam-export-list');
-        summary.accounts.forEach(function (acc) {
-          const item = el('div', 'settings-iam-export-item');
-          item.appendChild(el('span', 'mono settings-iam-member-name', acc.username));
-          item.appendChild(el('span', 'settings-iam-role-pill role-' + acc.role, formatRole(acc.role)));
-          if (acc.hasData) {
-            item.appendChild(el('span', 'muted-note', '(includes app data)'));
-          }
-          accList.appendChild(item);
-        });
-        previewBox.appendChild(accList);
+        if (Array.isArray(summary.groups) && summary.groups.length > 0) {
+          const gNames = summary.groups.map(function (g) {
+            return g.name + ' (' + g.memberCount + ' member' + (g.memberCount === 1 ? '' : 's') + ', ' + g.appPolicyCount + ' app rule' + (g.appPolicyCount === 1 ? '' : 's') + ')';
+          }).join(', ');
+          previewBox.appendChild(el('p', 'muted-note settings-iam-note', 'Groups: ' + gNames));
+        }
+
+        if (summary.withoutAdmin) {
+          previewBox.appendChild(el('div', 'rc-auth-warning',
+            'No administrator accounts included. Users can create accounts on this computer using default role "' +
+            (summary.defaultRoleLabel || summary.defaultRole) + '".'
+          ));
+        }
+
+        if (summary.accounts.length === 0) {
+          previewBox.appendChild(el('p', 'muted-note settings-iam-note',
+            'No pre-created accounts bundled. New accounts created on this computer receive the organization\'s configured default role and permissions.'
+          ));
+        } else {
+          const accList = el('div', 'settings-iam-export-list');
+          summary.accounts.forEach(function (acc) {
+            const item = el('div', 'settings-iam-export-item');
+            item.appendChild(el('span', 'mono settings-iam-member-name', acc.username));
+            item.appendChild(el('span', 'settings-iam-role-pill role-' + acc.role, formatRole(acc.role)));
+            if (acc.hasData) {
+              item.appendChild(el('span', 'muted-note', '(includes app data)'));
+            }
+            accList.appendChild(item);
+          });
+          previewBox.appendChild(accList);
+        }
 
         previewBox.appendChild(el('div', 'rc-auth-warning',
           'Importing locks this computer to "' + summary.orgName + '". Only a full carn.si instance reset can unlock it.'
@@ -167,6 +312,193 @@
     container.appendChild(importCard);
   }
 
+  function renderGroupsCard(container, iam, org, user, setStatus) {
+    const groupsCard = el('div', 'settings-iam-card');
+    groupsCard.appendChild(el('div', 'settings-iam-subtitle', 'Group Policies'));
+    groupsCard.appendChild(el('p', 'muted-note settings-iam-note',
+      'Define groups with permission and per-app overrides. Explicit Deny overrides Allow across groups; individual user overrides take highest priority.'
+    ));
+
+    const createForm = el('form', 'settings-iam-inline-form');
+    const nameInput = document.createElement('input');
+    nameInput.type = 'text';
+    nameInput.className = 'rc-auth-input settings-iam-input';
+    nameInput.placeholder = 'New group name (e.g., Students, Staff)';
+    nameInput.setAttribute('aria-label', 'New group name');
+    const createBtn = el('button', 'retro-btn retro-btn-sm', 'Create Group');
+    createBtn.type = 'submit';
+    createForm.appendChild(nameInput);
+    createForm.appendChild(createBtn);
+    createForm.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      try {
+        iam.createGroup(org.id, user.username, nameInput.value);
+        renderAccountIamPanel(container);
+      } catch (err) {
+        setStatus(err && err.message ? err.message : String(err), true);
+      }
+    });
+    groupsCard.appendChild(createForm);
+
+    const groups = (typeof iam.listGroups === 'function') ? iam.listGroups(org.id) : [];
+    const memberKeys = Object.keys(org.members);
+    const groupPermKeys = iam.GROUP_PERMISSION_KEYS || ['manageSettings', 'accessProtectedApps', 'installApps', 'exportProfiles'];
+
+    groups.forEach(function (g) {
+      const gWrap = el('div', 'settings-iam-group');
+      const gHead = el('div', 'settings-iam-member-head');
+      const gTitleWrap = el('div', 'settings-iam-org-meta');
+      gTitleWrap.appendChild(el('strong', 'settings-iam-member-name', g.name));
+      gTitleWrap.appendChild(el('span', 'settings-iam-badge', g.members.length + ' member' + (g.members.length === 1 ? '' : 's')));
+      gHead.appendChild(gTitleWrap);
+
+      const delBtn = el('button', 'retro-btn retro-btn-sm am-danger-btn', 'Delete');
+      delBtn.type = 'button';
+      delBtn.addEventListener('click', function () {
+        try {
+          iam.deleteGroup(org.id, user.username, g.id);
+          renderAccountIamPanel(container);
+        } catch (err) {
+          setStatus(err && err.message ? err.message : String(err), true);
+        }
+      });
+      gHead.appendChild(delBtn);
+      gWrap.appendChild(gHead);
+
+      // Members assignment checkboxes
+      if (memberKeys.length > 0) {
+        const memRow = el('div', 'settings-iam-perms');
+        memberKeys.forEach(function (mKey) {
+          const m = org.members[mKey];
+          const lbl = el('label', 'settings-iam-perm-item');
+          const cb = document.createElement('input');
+          cb.type = 'checkbox';
+          cb.checked = g.members.indexOf(mKey) !== -1;
+          cb.addEventListener('change', function () {
+            try {
+              if (cb.checked) {
+                iam.addGroupMember(org.id, user.username, g.id, m.username);
+              } else {
+                iam.removeGroupMember(org.id, user.username, g.id, m.username);
+              }
+              renderAccountIamPanel(container);
+            } catch (err) {
+              cb.checked = !cb.checked;
+              setStatus(err && err.message ? err.message : String(err), true);
+            }
+          });
+          lbl.appendChild(cb);
+          lbl.appendChild(el('span', 'mono', m.username));
+          memRow.appendChild(lbl);
+        });
+        gWrap.appendChild(memRow);
+      }
+
+      // Permission overrides (Inherit / Allow / Deny)
+      const permGrid = el('div', 'settings-iam-group-perms');
+      groupPermKeys.forEach(function (pk) {
+        const pRow = el('div', 'settings-iam-group-perm-row');
+        pRow.appendChild(el('span', 'muted-note', iam.PERMISSION_LABELS[pk] || pk));
+        const sel = document.createElement('select');
+        sel.className = 'rc-auth-input settings-iam-select';
+        sel.setAttribute('aria-label', g.name + ' permission ' + (iam.PERMISSION_LABELS[pk] || pk));
+        [
+          { value: 'inherit', label: 'Inherit' },
+          { value: 'allow', label: 'Allow' },
+          { value: 'deny', label: 'Deny' }
+        ].forEach(function (o) {
+          const opt = document.createElement('option');
+          opt.value = o.value;
+          opt.textContent = o.label;
+          sel.appendChild(opt);
+        });
+        if (g.permissions && g.permissions[pk] === true) sel.value = 'allow';
+        else if (g.permissions && g.permissions[pk] === false) sel.value = 'deny';
+        else sel.value = 'inherit';
+        sel.addEventListener('change', function () {
+          const patch = {};
+          if (sel.value === 'allow') patch[pk] = true;
+          else if (sel.value === 'deny') patch[pk] = false;
+          else patch[pk] = null;
+          try {
+            iam.updateGroupPermissions(org.id, user.username, g.id, patch);
+            setStatus('Updated permission override for "' + g.name + '".', false);
+          } catch (err) {
+            setStatus(err && err.message ? err.message : String(err), true);
+            renderAccountIamPanel(container);
+          }
+        });
+        pRow.appendChild(sel);
+        permGrid.appendChild(pRow);
+      });
+      gWrap.appendChild(permGrid);
+
+      // App policy rules
+      const ruleSlugs = Object.keys(g.appPolicies || {}).sort();
+      if (ruleSlugs.length > 0) {
+        const rulesList = el('div', 'settings-iam-app-rule-list');
+        ruleSlugs.forEach(function (slugKey) {
+          const mode = g.appPolicies[slugKey];
+          const chip = el('span', 'settings-iam-app-rule-chip ' + (mode === 'deny' ? 'is-denied' : 'is-allowed'));
+          chip.appendChild(el('span', 'mono', slugKey + ': ' + (mode === 'deny' ? 'Deny' : 'Allow')));
+          const rm = el('button', 'settings-iam-rule-rm', '×');
+          rm.type = 'button';
+          rm.title = 'Remove rule for ' + slugKey;
+          rm.setAttribute('aria-label', 'Remove rule for ' + slugKey);
+          rm.addEventListener('click', function () {
+            try {
+              iam.setGroupAppAccess(org.id, user.username, g.id, slugKey, 'inherit');
+              renderAccountIamPanel(container);
+            } catch (err) {
+              setStatus(err && err.message ? err.message : String(err), true);
+            }
+          });
+          chip.appendChild(rm);
+          rulesList.appendChild(chip);
+        });
+        gWrap.appendChild(rulesList);
+      }
+
+      const ruleForm = el('form', 'settings-iam-inline-form');
+      const slugInput = document.createElement('input');
+      slugInput.type = 'text';
+      slugInput.className = 'rc-auth-input settings-iam-input';
+      slugInput.placeholder = 'App slug (e.g., pinball, marketplace)';
+      slugInput.setAttribute('aria-label', 'App slug for ' + g.name);
+      const modeSel = document.createElement('select');
+      modeSel.className = 'rc-auth-input settings-iam-select';
+      modeSel.setAttribute('aria-label', 'Access mode for app rule');
+      [
+        { value: 'deny', label: 'Deny' },
+        { value: 'allow', label: 'Allow' }
+      ].forEach(function (o) {
+        const opt = document.createElement('option');
+        opt.value = o.value;
+        opt.textContent = o.label;
+        modeSel.appendChild(opt);
+      });
+      const addRuleBtn = el('button', 'retro-btn retro-btn-sm', 'Add App Rule');
+      addRuleBtn.type = 'submit';
+      ruleForm.appendChild(slugInput);
+      ruleForm.appendChild(modeSel);
+      ruleForm.appendChild(addRuleBtn);
+      ruleForm.addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        try {
+          iam.setGroupAppAccess(org.id, user.username, g.id, slugInput.value, modeSel.value);
+          renderAccountIamPanel(container);
+        } catch (err) {
+          setStatus(err && err.message ? err.message : String(err), true);
+        }
+      });
+      gWrap.appendChild(ruleForm);
+
+      groupsCard.appendChild(gWrap);
+    });
+
+    container.appendChild(groupsCard);
+  }
+
   function renderExportOrgCard(container, iam, org, user, profilesApi, loginUI, setStatus) {
     const secureStore = root.RCSecureStore;
     const localMap = Object.create(null);
@@ -177,9 +509,9 @@
     }
 
     const exportCard = el('div', 'settings-iam-card');
-    exportCard.appendChild(el('div', 'settings-iam-subtitle', 'Export Locked Organization'));
+    exportCard.appendChild(el('div', 'settings-iam-subtitle', 'Export Organization'));
     exportCard.appendChild(el('p', 'muted-note settings-iam-note',
-      'Download a locked organization bundle (.carnsi-org) with organization info, policies, and the selected user accounts for another computer.'
+      'Download an Org-mode (.org) document containing organization info, policies, selected groups, and selected user accounts for another computer.'
     ));
 
     const listWrap = el('div', 'settings-iam-export-list');
@@ -204,6 +536,27 @@
     });
     exportCard.appendChild(listWrap);
 
+    const groups = (typeof iam.listGroups === 'function') ? iam.listGroups(org.id) : [];
+    const groupCheckboxes = [];
+    if (groups.length > 0) {
+      exportCard.appendChild(el('div', 'muted-note settings-iam-note', 'Groups to include in this locked instance:'));
+      const gListWrap = el('div', 'settings-iam-export-list');
+      groups.forEach(function (g) {
+        const row = el('label', 'settings-iam-export-item');
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.value = g.id;
+        cb.checked = true;
+        groupCheckboxes.push(cb);
+        row.appendChild(cb);
+        row.appendChild(el('span', 'settings-iam-member-name', g.name));
+        const appRuleCount = Object.keys(g.appPolicies || {}).length;
+        row.appendChild(el('span', 'muted-note', '(' + g.members.length + ' member(s), ' + appRuleCount + ' app rule(s))'));
+        gListWrap.appendChild(row);
+      });
+      exportCard.appendChild(gListWrap);
+    }
+
     const dataRow = el('label', 'rc-auth-checkbox-row');
     const includeDataCb = document.createElement('input');
     includeDataCb.type = 'checkbox';
@@ -212,22 +565,38 @@
     exportCard.appendChild(dataRow);
 
     const expBtns = el('div', 'settings-iam-inline-form');
-    const expBtn = el('button', 'retro-btn retro-btn-sm am-primary-btn', 'Export Locked Org (.carnsi-org)');
+    const expBtn = el('button', 'retro-btn retro-btn-sm am-primary-btn', 'Export Org (.org)');
     expBtn.type = 'button';
-    expBtn.addEventListener('click', async function () {
+    const expNoAdminBtn = el('button', 'retro-btn retro-btn-sm', 'Export Locked .org Without Admin');
+    expNoAdminBtn.type = 'button';
+
+    async function runOrgExport(withoutAdmin, btnEl) {
       const selected = checkboxes
-        .filter(function (cb) { return cb.checked && !cb.disabled; })
+        .filter(function (cb) {
+          if (!cb.checked || cb.disabled) return false;
+          if (withoutAdmin) {
+            const uKey = String(cb.value || '').trim().toLowerCase();
+            const m = org.members[uKey];
+            if (m && m.permissions && m.permissions.manageOrg) return false;
+          }
+          return true;
+        })
         .map(function (cb) { return cb.value; });
-      if (selected.length === 0) {
+      if (!withoutAdmin && selected.length === 0) {
         setStatus('Select at least one local account to export.', true);
         return;
       }
-      expBtn.disabled = true;
+      const selectedGroups = groupCheckboxes
+        .filter(function (cb) { return cb.checked; })
+        .map(function (cb) { return cb.value; });
+      btnEl.disabled = true;
       try {
         const res = await iam.exportOrgBundle({
           orgId: org.id,
           actorUsername: user.username,
           usernames: selected,
+          groupIds: groups.length > 0 ? selectedGroups : undefined,
+          withoutAdmin: withoutAdmin,
           includeData: includeDataCb.checked,
           collectUserDataFn: function (uid) {
             return (secureStore && typeof secureStore.collectEncryptedUserData === 'function')
@@ -237,16 +606,25 @@
         });
         triggerDownload(res.filename, res.text, loginUI);
         setStatus(
-          'Exported "' + res.filename + '" (' + res.accountCount + ' account(s), ' + res.policyCount + ' app override(s)).',
+          withoutAdmin
+            ? ('Exported locked no-admin "' + res.filename + '" (' + res.accountCount + ' account(s), ' +
+               (res.groupCount || 0) + ' group(s)). New accounts use default role "' +
+               formatRoleLabel(org, org.defaultRole) + '".')
+            : ('Exported "' + res.filename + '" (' + res.accountCount + ' account(s), ' +
+               (res.groupCount || 0) + ' group(s), ' + res.policyCount + ' app override(s)).'),
           false
         );
       } catch (err) {
         setStatus(err && err.message ? err.message : String(err), true);
       } finally {
-        expBtn.disabled = false;
+        btnEl.disabled = false;
       }
-    });
+    }
+
+    expBtn.addEventListener('click', function () { runOrgExport(false, expBtn); });
+    expNoAdminBtn.addEventListener('click', function () { runOrgExport(true, expNoAdminBtn); });
     expBtns.appendChild(expBtn);
+    expBtns.appendChild(expNoAdminBtn);
     exportCard.appendChild(expBtns);
     container.appendChild(exportCard);
   }
@@ -453,20 +831,19 @@
         const defSel = document.createElement('select');
         defSel.className = 'rc-auth-input settings-iam-select';
         defSel.setAttribute('aria-label', 'Default role for new members');
-        [
-          { value: 'member', label: 'Member' },
-          { value: 'guest', label: 'Guest' }
-        ].forEach(function (o) {
+        const orgRolesList = (typeof iam.listRoles === 'function') ? iam.listRoles(org.id) : [];
+        const nonAdminRoles = orgRolesList.filter(function (r) { return !(r.permissions && r.permissions.manageOrg); });
+        (nonAdminRoles.length > 0 ? nonAdminRoles : [{ name: 'member', label: 'Member' }]).forEach(function (r) {
           const opt = document.createElement('option');
-          opt.value = o.value;
-          opt.textContent = o.label;
+          opt.value = r.name;
+          opt.textContent = r.label;
           defSel.appendChild(opt);
         });
         defSel.value = org.defaultRole;
         defSel.addEventListener('change', function () {
           try {
             iam.updateOrgSettings(org.id, user.username, { defaultRole: defSel.value });
-            setStatus('Updated default role to ' + defSel.value + '.', false);
+            setStatus('Updated default role to ' + formatRoleLabel(org, defSel.value) + '.', false);
           } catch (err) {
             setStatus(err && err.message ? err.message : String(err), true);
             defSel.value = org.defaultRole;
@@ -497,10 +874,11 @@
           const roleSel = document.createElement('select');
           roleSel.className = 'rc-auth-input settings-iam-select';
           roleSel.setAttribute('aria-label', 'Role for ' + m.username);
-          iam.ROLES.forEach(function (r) {
+          const availRoles = (typeof iam.listRoles === 'function') ? iam.listRoles(org.id) : iam.ROLES.map(function (r) { return { name: r, label: formatRole(r) }; });
+          availRoles.forEach(function (r) {
             const opt = document.createElement('option');
-            opt.value = r;
-            opt.textContent = formatRole(r);
+            opt.value = r.name;
+            opt.textContent = r.label;
             roleSel.appendChild(opt);
           });
           roleSel.value = m.role;
@@ -581,10 +959,11 @@
             const addRoleSel = document.createElement('select');
             addRoleSel.className = 'rc-auth-input settings-iam-select';
             addRoleSel.setAttribute('aria-label', 'Role for added member');
-            iam.ROLES.forEach(function (r) {
+            const availAddRoles = (typeof iam.listRoles === 'function') ? iam.listRoles(org.id) : iam.ROLES.map(function (r) { return { name: r, label: formatRole(r) }; });
+            availAddRoles.forEach(function (r) {
               const opt = document.createElement('option');
-              opt.value = r;
-              opt.textContent = formatRole(r);
+              opt.value = r.name;
+              opt.textContent = r.label;
               addRoleSel.appendChild(opt);
             });
             addRoleSel.value = org.defaultRole;
@@ -605,6 +984,12 @@
           }
         }
         container.appendChild(membersCard);
+
+        // Roles management card
+        renderRolesCard(container, iam, org, user, setStatus);
+
+        // Group Policies card
+        renderGroupsCard(container, iam, org, user, setStatus);
 
         // Export Locked Organization card
         renderExportOrgCard(container, iam, org, user, profilesApi, loginUI, setStatus);
@@ -692,8 +1077,13 @@
         const roCard = el('div', 'settings-iam-card');
         roCard.appendChild(el('div', 'settings-iam-subtitle', 'Your Permissions'));
         roCard.appendChild(el('p', 'muted-note settings-iam-note',
-          'Controlled by organization administrators.'
+          'Controlled by organization administrators and group policies.'
         ));
+        if (Array.isArray(ctx.groups) && ctx.groups.length > 0) {
+          roCard.appendChild(el('p', 'muted-note settings-iam-note',
+            'Groups: ' + ctx.groups.map(function (g) { return g.name; }).join(', ')
+          ));
+        }
         const list = el('div', 'settings-iam-perms');
         iam.PERMISSION_KEYS.forEach(function (pk) {
           const allowed = Boolean(ctx.permissions[pk]);
