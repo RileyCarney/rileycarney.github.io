@@ -77,6 +77,10 @@
 
   async function boot() {
     try {
+      if (window.__CARNSI_DB_RESTORE_PROMISE__) {
+        try { await window.__CARNSI_DB_RESTORE_PROMISE__; } catch (_e) { /* ignore */ }
+      }
+
       if (!window.RCVaultCore || !window.RCCrypto || !window.MLKEM512 || !window.Argon2id) {
         throw new Error('Crypto modules failed to load.');
       }

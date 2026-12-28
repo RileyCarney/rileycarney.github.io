@@ -116,7 +116,7 @@
       }, true);
     })();
 
-  /* ---- Taskbar clock -> calendar popup (month grid + day list); day click opens side events popup ---- */
+  /* ---- Taskbar clock -> calendar popup (month grid); day click opens side events popup ---- */
   (function () {
     var CC = window.CarnsiCalendar, clock = document.getElementById('taskbar-clock');
     if (!CC || !clock) return;
@@ -140,7 +140,6 @@
     var now = new Date(), view = new Date(now.getFullYear(), now.getMonth(), 1);
     var selectedKey = null;
     var DOW = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
-    var DOWL = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
     function el(tag, cls, text) {
       var n = document.createElement(tag);
@@ -253,22 +252,6 @@
         grid.appendChild(b);
       }
       pop.appendChild(grid);
-
-      var list = el('div', 'cal-daylist');
-      for (var n = 1; n <= dim; n++) {
-        var k2 = CC.ymd(y, m + 1, n), ev2 = events[k2] || [];
-        var titles = ev2.filter(function (e) { return e.kind !== 'trip'; }).map(function (e) { return e.title; });
-        if (!titles.length) titles = ev2.map(function (e) { return e.title; });
-        var summary = ev2.length ? ev2.length + ' \u00B7 ' + Array.from(new Set(titles)).join(', ') : '\u2014';
-        var rowCls = 'cal-row' + (k2 === today ? ' is-today' : '') + (k2 === selectedKey ? ' is-selected' : '');
-        var row = el('button', rowCls);
-        row.type = 'button';
-        row.appendChild(el('span', 'cal-row-d', DOWL[new Date(y, m, n).getDay()] + ' ' + n));
-        row.appendChild(el('span', 'cal-row-t', summary));
-        (function (k) { row.addEventListener('click', function (e) { e.stopPropagation(); showDay(k); }); })(k2);
-        list.appendChild(row);
-      }
-      pop.appendChild(list);
     }
 
     function setOpen(on) {

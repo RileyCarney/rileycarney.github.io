@@ -107,6 +107,14 @@
     return _rawStorage;
   }
 
+  function getRawIdb() {
+    return {
+      open: nativeIdbOpen,
+      deleteDatabase: nativeIdbDelete,
+      databases: nativeIdbDatabases
+    };
+  }
+
   function listRawKeys() {
     if (typeof _rawStorage.keys === 'function') return _rawStorage.keys();
     const out = [];
@@ -1297,6 +1305,7 @@
     isUnlocked,
     setRawLocalStorage,
     getRawLocalStorage,
+    getRawIdb,
     unlock,
     reencryptAndUnlock,
     lock,

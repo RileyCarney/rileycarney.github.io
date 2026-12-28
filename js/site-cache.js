@@ -396,11 +396,11 @@
     refreshBtn.addEventListener('click', function () {
       loadBranches(true);
     });
-    var exportAllBtn = el('button', btnBase, exporting ? 'Exporting...' : 'Export Cache');
+    var exportAllBtn = el('button', btnBase, exporting ? 'Exporting...' : 'Export Site');
     exportAllBtn.type = 'button';
     exportAllBtn.disabled = exporting || !state.versions.length || Boolean(dl && dl.status === 'downloading');
     exportAllBtn.addEventListener('click', function () {
-      exportCache(null);
+      exportSite(null);
     });
     var repoRef = resolveRepoZipRef(active);
     var exportRepoBtn = el('button', btnBase, 'Export Repo (.zip)');
@@ -496,7 +496,7 @@
         exportCurrentBtn.type = 'button';
         exportCurrentBtn.disabled = isDownloading || exporting;
         exportCurrentBtn.addEventListener('click', function () {
-          exportCache(active.id);
+          exportSite(active.id);
         });
         actions.appendChild(exportCurrentBtn);
       } else if (cached) {
@@ -512,7 +512,7 @@
         exportBtn.type = 'button';
         exportBtn.disabled = isDownloading || exporting;
         exportBtn.addEventListener('click', function () {
-          exportCache(cached.id);
+          exportSite(cached.id);
         });
         actions.appendChild(exportBtn);
 
@@ -695,13 +695,11 @@
       });
   }
 
-  function triggerJsonDownload(filename, payload) {
-    var jsonText = JSON.stringify(payload);
-    var blob = new Blob([jsonText], { type: 'application/json' });
+  function triggerBlobDownload(filename, blob) {
     var url = URL.createObjectURL(blob);
     var link = document.createElement('a');
     link.href = url;
-    link.download = filename || 'carnsi-site-cache-export.json';
+    link.download = filename || 'carnsi-site-export.zip';
     link.rel = 'noopener';
     document.body.appendChild(link);
     link.click();
@@ -709,6 +707,28 @@
     window.setTimeout(function () {
       URL.revokeObjectURL(url);
     }, 1000);
+  }
+
+  function ensureDbTransferLoaded() {
+    if (window.RCSiteDbTransfer) {
+      return Promise.resolve(window.RCSiteDbTransfer);
+    }
+    return new Promise(function (resolve, reject) {
+      var script = document.createElement('script');
+      script.src = '/js/site-db-restore.js';
+      script.async = false;
+      script.onload = function () {
+        if (window.RCSiteDbTransfer) {
+          resolve(window.RCSiteDbTransfer);
+        } else {
+          reject(new Error('Could not initialize site export helper.'));
+        }
+      };
+      script.onerror = function () {
+        reject(new Error('Could not load site export helper.'));
+      };
+      document.head.appendChild(script);
+    });
   }
 
   function resolveRepoZipRef(version) {
@@ -740,21 +760,72 @@
     a.remove();
   }
 
-  function exportCache(versionId) {
+  function exportSite(versionId) {
     if (exporting) return;
     exporting = true;
     downloadError = '';
     renderAll();
 
-    sendSwMessage('EXPORT_CACHE', versionId ? { versionId: versionId } : {})
-      .then(function (res) {
-        if (!res || !res.exportData) {
-          throw new Error('Could not build cache export.');
-        }
-        triggerJsonDownload(res.filename, res.exportData);
+    ensureDbTransferLoaded()
+      .then(function (transfer) {
+        return Promise.all([
+          sendSwMessage('EXPORT_SITE', versionId ? { versionId: versionId } : {}),
+          transfer.captureBrowserDatabases(),
+        ]).then(function (results) {
+          var res = results[0];
+          var snapshot = results[1];
+          if (!res || !Array.isArray(res.files)) {
+            throw new Error('Could not export website.');
+          }
+
+          var decoder = new TextDecoder('utf-8');
+          var encoder = new TextEncoder();
+          var hasRestoreScript = false;
+          var entries = [];
+
+          for (var i = 0; i < res.files.length; i++) {
+            var file = res.files[i];
+            if (!file || !file.path) continue;
+            var filePath = file.path;
+            if (filePath === 'site-db-snapshot.js') continue;
+            if (filePath === 'js/site-db-restore.js') hasRestoreScript = true;
+
+            if (filePath === 'index.html' || filePath === 'apps/index.html') {
+              var relPrefix = filePath === 'apps/index.html' ? '../' : '';
+              var html = decoder.decode(new Uint8Array(file.buffer));
+              var patched = transfer.injectDbRestoreIntoHtml(html, relPrefix);
+              entries.push({ path: filePath, data: encoder.encode(patched) });
+            } else {
+              entries.push({ path: filePath, data: file.buffer });
+            }
+          }
+
+          var snapshotScript = transfer.buildSnapshotScript(snapshot);
+          entries.push({ path: 'site-db-snapshot.js', data: encoder.encode(snapshotScript) });
+
+          var ensureRestoreFile = hasRestoreScript
+            ? Promise.resolve()
+            : fetch('/js/site-db-restore.js')
+                .then(function (r) {
+                  if (!r.ok) return null;
+                  return r.arrayBuffer();
+                })
+                .then(function (buf) {
+                  if (buf) {
+                    entries.push({ path: 'js/site-db-restore.js', data: buf });
+                  }
+                })
+                .catch(function () { /* skip if unreachable */ });
+
+          return ensureRestoreFile.then(function () {
+            var parts = transfer.buildZipParts(entries);
+            var blob = new Blob(parts, { type: 'application/zip' });
+            triggerBlobDownload(res.filename || 'carnsi-site-export.zip', blob);
+          });
+        });
       })
       .catch(function (err) {
-        downloadError = (err && err.message) || 'Could not export website cache.';
+        downloadError = (err && err.message) || 'Could not export website.';
       })
       .finally(function () {
         exporting = false;

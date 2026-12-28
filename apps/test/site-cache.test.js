@@ -285,16 +285,29 @@ test('cache export helpers encode bytes and build safe filenames', () => {
     swHelpers.buildCacheExportFilename(null, '2026-12-27T12:00:00.000Z'),
     'carnsi-site-cache-export-2026-12-27.json'
   );
+
+  assert.equal(
+    swHelpers.buildSiteExportFilename({ branch: 'latest', shortCommit: 'cfd6c76' }, '2026-12-27T00:00:00.000Z'),
+    'carnsi-site-latest-cfd6c76.zip'
+  );
+  assert.equal(
+    swHelpers.buildSiteExportFilename({ branch: 'v6.0.0', commit: 'abcdef1234567890' }, '2026-12-27T00:00:00.000Z'),
+    'carnsi-site-v6.0.0-abcdef1.zip'
+  );
+  assert.equal(
+    swHelpers.buildSiteExportFilename(null, '2026-12-27T12:00:00.000Z'),
+    'carnsi-site-export-2026-12-27.zip'
+  );
 });
 
-test('site-cache service worker and UI wire up cache export', () => {
+test('site-cache service worker and UI wire up site zip export', () => {
   const swSrc = fs.readFileSync(path.join(REPO_ROOT, 'sw.js'), 'utf8');
   const jsSrc = fs.readFileSync(path.join(REPO_ROOT, 'js/site-cache.js'), 'utf8');
 
-  assert.ok(swSrc.includes("case 'EXPORT_CACHE':"), 'sw.js must handle EXPORT_CACHE');
-  assert.ok(swSrc.includes('function exportCacheData('), 'sw.js must define exportCacheData');
-  assert.ok(jsSrc.includes("sendSwMessage('EXPORT_CACHE'"), 'js/site-cache.js must send EXPORT_CACHE');
-  assert.ok(jsSrc.includes("'Export Cache'"), 'js/site-cache.js must render Export Cache toolbar button');
+  assert.ok(swSrc.includes("case 'EXPORT_SITE':"), 'sw.js must handle EXPORT_SITE');
+  assert.ok(swSrc.includes('function exportSiteData('), 'sw.js must define exportSiteData');
+  assert.ok(jsSrc.includes("sendSwMessage('EXPORT_SITE'"), 'js/site-cache.js must send EXPORT_SITE');
+  assert.ok(jsSrc.includes("'Export Site'"), 'js/site-cache.js must render Export Site toolbar button');
   assert.ok(jsSrc.includes("'Export'"), 'js/site-cache.js must render per-version Export button');
 });
 
@@ -373,4 +386,357 @@ test('site-cache UI exposes GitHub repository .zip export for active version', (
   assert.ok(jsSrc.includes('function exportRepoZip('));
   assert.ok(jsSrc.includes('Export Repo (.zip)'));
   assert.ok(jsSrc.includes("'/archive/' + encodeURIComponent(ref) + '.zip'"));
+});
+
+test('site-db-restore.js builds valid ZIP archives verifiable with Python zipfile', () => {
+  const { execFileSync } = require('node:child_process');
+  const os = require('node:os');
+  const dbTransfer = require(path.join(REPO_ROOT, 'js/site-db-restore.js'));
+
+  assert.equal(dbTransfer.crc32(new TextEncoder().encode('123456789')), 0xcbf43926);
+
+  const binary = new Uint8Array([0, 1, 2, 250, 254, 255, 42]);
+  const entries = [
+    { path: 'index.html', data: '<!DOCTYPE html><html><body>héllo</body></html>' },
+    { path: 'apps/bin/sample.bin', data: binary },
+    { path: 'empty.txt', data: '' },
+    { path: 'apps/dir/', data: 'ignored' },
+  ];
+
+  const parts = dbTransfer.buildZipParts(entries);
+  assert.ok(Array.isArray(parts) && parts.length > 0);
+  const zipBytes = dbTransfer.buildZip(entries);
+  assert.equal(zipBytes[0], 0x50);
+  assert.equal(zipBytes[1], 0x4b);
+  assert.equal(zipBytes[2], 0x03);
+  assert.equal(zipBytes[3], 0x04);
+
+  const tmpZip = path.join(os.tmpdir(), `carnsi-site-test-${Date.now()}.zip`);
+  fs.writeFileSync(tmpZip, zipBytes);
+  try {
+    const out = execFileSync('python3', [
+      '-c',
+      `import sys, zipfile, json
+with zipfile.ZipFile(sys.argv[1], 'r') as z:
+    bad = z.testzip()
+    assert bad is None, f'bad crc: {bad}'
+    names = z.namelist()
+    print(json.dumps({
+        'names': names,
+        'index': z.read('index.html').decode('utf-8'),
+        'bin': list(z.read('apps/bin/sample.bin')),
+        'empty': z.read('empty.txt').decode('utf-8')
+    }))`,
+      tmpZip,
+    ], { encoding: 'utf8' });
+    const parsed = JSON.parse(out);
+    assert.deepEqual(parsed.names, ['index.html', 'apps/bin/sample.bin', 'empty.txt']);
+    assert.equal(parsed.index, '<!DOCTYPE html><html><body>héllo</body></html>');
+    assert.deepEqual(parsed.bin, Array.from(binary));
+    assert.equal(parsed.empty, '');
+  } finally {
+    try { fs.unlinkSync(tmpZip); } catch {}
+  }
+});
+
+test('site-db-restore.js serializes and deserializes complex values safely', async () => {
+  const dbTransfer = require(path.join(REPO_ROOT, 'js/site-db-restore.js'));
+  const u8 = new Uint8Array([1, 2, 3, 255]);
+  const ab = new Uint8Array([9, 8, 7]).buffer;
+  const date = new Date('2026-12-27T18:00:00.000Z');
+  const map = new Map([['k', { nested: true }]]);
+  const set = new Set(['a', 2]);
+
+  const input = { u8, ab, date, map, set, arr: [1, 'two', null], plain: { ok: true } };
+  const serialized = await dbTransfer.serializeValue(input);
+  const jsonRoundTrip = JSON.parse(JSON.stringify(serialized));
+  const restored = dbTransfer.deserializeValue(jsonRoundTrip);
+
+  assert.ok(restored.u8 instanceof Uint8Array);
+  assert.deepEqual(Array.from(restored.u8), [1, 2, 3, 255]);
+  assert.ok(restored.ab instanceof ArrayBuffer);
+  assert.deepEqual(Array.from(new Uint8Array(restored.ab)), [9, 8, 7]);
+  assert.ok(restored.date instanceof Date);
+  assert.equal(restored.date.toISOString(), '2026-12-27T18:00:00.000Z');
+  assert.ok(restored.map instanceof Map);
+  assert.deepEqual(restored.map.get('k'), { nested: true });
+  assert.ok(restored.set instanceof Set);
+  assert.equal(restored.set.has('a'), true);
+  assert.equal(restored.set.has(2), true);
+  assert.deepEqual(restored.arr, [1, 'two', null]);
+  assert.deepEqual(restored.plain, { ok: true });
+
+  // Prototype pollution guard
+  const poisoned = JSON.parse('{"__proto__":{"polluted":true},"safe":1}');
+  const cleaned = dbTransfer.deserializeValue(poisoned);
+  assert.equal(cleaned.safe, 1);
+  assert.equal(({}).polluted, undefined);
+});
+
+test('site-db-restore.js captures and restores localStorage and IndexedDB snapshots', async () => {
+  const dbTransfer = require(path.join(REPO_ROOT, 'js/site-db-restore.js'));
+
+  function makeStorage(initial) {
+    const map = new Map(Object.entries(initial || {}));
+    return {
+      getItem(k) { return map.has(k) ? map.get(k) : null; },
+      setItem(k, v) { map.set(k, String(v)); },
+      removeItem(k) { map.delete(k); },
+      key(i) { return Array.from(map.keys())[i] ?? null; },
+      get length() { return map.size; },
+      keys() { return Array.from(map.keys()); },
+      dump() { return Object.fromEntries(map.entries()); },
+    };
+  }
+
+  function makeFakeIdb(initialDbs) {
+    const dbs = new Map();
+    for (const [name, def] of Object.entries(initialDbs || {})) {
+      dbs.set(name, {
+        version: def.version || 1,
+        stores: new Map(
+          Object.entries(def.stores || {}).map(([sn, st]) => [
+            sn,
+            {
+              keyPath: st.keyPath ?? null,
+              autoIncrement: Boolean(st.autoIncrement),
+              indexes: (st.indexes || []).slice(),
+              records: (st.records || []).map((r) => ({ key: r.key, value: r.value })),
+            },
+          ])
+        ),
+      });
+    }
+
+    function asyncReq(fn) {
+      const req = { onsuccess: null, onerror: null, onupgradeneeded: null, onblocked: null, result: null, error: null };
+      queueMicrotask(() => fn(req));
+      return req;
+    }
+
+    function makeDbHandle(name, data) {
+      return {
+        name,
+        version: data.version,
+        get objectStoreNames() {
+          const names = Array.from(data.stores.keys());
+          names.contains = (n) => data.stores.has(n);
+          return names;
+        },
+        close() {},
+        createObjectStore(sn, opts) {
+          const st = {
+            keyPath: opts && opts.keyPath !== undefined ? opts.keyPath : null,
+            autoIncrement: Boolean(opts && opts.autoIncrement),
+            indexes: [],
+            records: [],
+          };
+          data.stores.set(sn, st);
+          return {
+            createIndex(ixn, kp, ixOpts) {
+              st.indexes.push({ name: ixn, keyPath: kp, unique: Boolean(ixOpts && ixOpts.unique), multiEntry: Boolean(ixOpts && ixOpts.multiEntry) });
+            },
+          };
+        },
+        transaction(sn) {
+          const st = data.stores.get(sn);
+          const tx = {
+            oncomplete: null,
+            onerror: null,
+            onabort: null,
+            objectStore() {
+              return {
+                name: sn,
+                keyPath: st.keyPath,
+                autoIncrement: st.autoIncrement,
+                get indexNames() {
+                  return st.indexes.map((ix) => ix.name);
+                },
+                index(ixn) {
+                  return st.indexes.find((ix) => ix.name === ixn);
+                },
+                openCursor() {
+                  const cr = { onsuccess: null, onerror: null, result: null };
+                  let idx = 0;
+                  const step = () => {
+                    queueMicrotask(() => {
+                      if (idx >= st.records.length) {
+                        cr.result = null;
+                        if (cr.onsuccess) cr.onsuccess();
+                        queueMicrotask(() => { if (tx.oncomplete) tx.oncomplete(); });
+                        return;
+                      }
+                      const rec = st.records[idx++];
+                      cr.result = {
+                        key: rec.key,
+                        value: rec.value,
+                        continue: step,
+                      };
+                      if (cr.onsuccess) cr.onsuccess();
+                    });
+                  };
+                  step();
+                  return cr;
+                },
+                put(val, key) {
+                  const effectiveKey = st.keyPath != null ? val[st.keyPath] : key;
+                  const existing = st.records.findIndex((r) => (st.keyPath != null ? r.value[st.keyPath] : r.key) === effectiveKey);
+                  const entry = { key: st.keyPath != null ? undefined : key, value: val };
+                  if (existing >= 0) st.records[existing] = entry;
+                  else st.records.push(entry);
+                  queueMicrotask(() => { if (tx.oncomplete) tx.oncomplete(); });
+                },
+              };
+            },
+          };
+          return tx;
+        },
+      };
+    }
+
+    return {
+      dbs,
+      async databases() {
+        return Array.from(dbs.entries()).map(([name, d]) => ({ name, version: d.version }));
+      },
+      open(name, version) {
+        return asyncReq((req) => {
+          let data = dbs.get(name);
+          const needsUpgrade = !data || (version !== undefined && version > data.version);
+          if (!data) {
+            data = { version: version || 1, stores: new Map() };
+            dbs.set(name, data);
+          } else if (version !== undefined && version > data.version) {
+            data.version = version;
+          }
+          const handle = makeDbHandle(name, data);
+          req.result = handle;
+          if (needsUpgrade && req.onupgradeneeded) req.onupgradeneeded();
+          if (req.onsuccess) req.onsuccess();
+        });
+      },
+      deleteDatabase(name) {
+        return asyncReq((req) => {
+          dbs.delete(name);
+          if (req.onsuccess) req.onsuccess();
+        });
+      },
+    };
+  }
+
+  const srcStorage = makeStorage({
+    rc_calendar_events_v1: '[{"title":"Demo"}]',
+    [dbTransfer.RESTORED_MARKER_KEY]: 'old-marker',
+  });
+  const srcIdb = makeFakeIdb({
+    'carnsi-site-cache': {
+      version: 1,
+      stores: { kv: { keyPath: null, records: [{ key: 'k', value: 'skip-me' }] } },
+    },
+    'amazon-returns': {
+      version: 2,
+      stores: {
+        items: {
+          keyPath: 'id',
+          indexes: [{ name: 'byName', keyPath: 'name', unique: false, multiEntry: false }],
+          records: [{ value: { id: 'r1', name: 'Widget', raw: new Uint8Array([7, 8]) } }],
+        },
+      },
+    },
+    'kv-store': {
+      version: 1,
+      stores: {
+        kv: {
+          keyPath: null,
+          records: [{ key: 'alpha', value: { count: 3 } }],
+        },
+      },
+    },
+  });
+
+  const snapshot = await dbTransfer.captureBrowserDatabases({
+    rawStorage: srcStorage,
+    rawIdb: srcIdb,
+    snapshotId: 'snap-1',
+  });
+
+  assert.equal(snapshot.format, 'carnsi-site-db-snapshot');
+  assert.equal(snapshot.snapshotId, 'snap-1');
+  assert.equal(snapshot.localStorage.rc_calendar_events_v1, '[{"title":"Demo"}]');
+  assert.equal(dbTransfer.RESTORED_MARKER_KEY in snapshot.localStorage, false);
+  assert.equal('carnsi-site-cache' in snapshot.indexedDB, false);
+  assert.ok('amazon-returns' in snapshot.indexedDB);
+  assert.ok('kv-store' in snapshot.indexedDB);
+
+  // Restore into clean browser storage
+  const dstStorage = makeStorage({});
+  const dstIdb = makeFakeIdb({});
+  const first = dbTransfer.restoreBrowserDatabases(JSON.parse(JSON.stringify(snapshot)), {
+    rawStorage: dstStorage,
+    rawIdb: dstIdb,
+  });
+  assert.equal(first.skipped, false);
+  // localStorage is restored synchronously
+  assert.equal(dstStorage.getItem('rc_calendar_events_v1'), '[{"title":"Demo"}]');
+  const firstSummary = await first.promise;
+  assert.equal(firstSummary.skipped, false);
+  assert.equal(dstStorage.getItem(dbTransfer.RESTORED_MARKER_KEY), 'snap-1');
+  assert.equal(dstIdb.dbs.get('amazon-returns').version, 2);
+  assert.deepEqual(
+    Array.from(dstIdb.dbs.get('amazon-returns').stores.get('items').records[0].value.raw),
+    [7, 8]
+  );
+  assert.equal(dstIdb.dbs.get('kv-store').stores.get('kv').records[0].key, 'alpha');
+  assert.deepEqual(dstIdb.dbs.get('kv-store').stores.get('kv').records[0].value, { count: 3 });
+
+  // Same snapshotId must skip and preserve local edits
+  dstStorage.setItem('rc_calendar_events_v1', '[{"title":"Edited"}]');
+  const second = dbTransfer.restoreBrowserDatabases(snapshot, {
+    rawStorage: dstStorage,
+    rawIdb: dstIdb,
+  });
+  assert.equal(second.skipped, true);
+  await second.promise;
+  assert.equal(dstStorage.getItem('rc_calendar_events_v1'), '[{"title":"Edited"}]');
+
+  // New snapshotId must restore again
+  const nextSnapshot = Object.assign({}, snapshot, {
+    snapshotId: 'snap-2',
+    localStorage: { rc_calendar_events_v1: '[{"title":"Updated"}]' },
+  });
+  const third = dbTransfer.restoreBrowserDatabases(nextSnapshot, {
+    rawStorage: dstStorage,
+    rawIdb: dstIdb,
+  });
+  assert.equal(third.skipped, false);
+  await third.promise;
+  assert.equal(dstStorage.getItem('rc_calendar_events_v1'), '[{"title":"Updated"}]');
+  assert.equal(dstStorage.getItem(dbTransfer.RESTORED_MARKER_KEY), 'snap-2');
+});
+
+test('site-db-restore.js injects restore scripts idempotently and has no unsafe DOM code', () => {
+  const dbTransfer = require(path.join(REPO_ROOT, 'js/site-db-restore.js'));
+  const src = fs.readFileSync(path.join(REPO_ROOT, 'js/site-db-restore.js'), 'utf8');
+
+  assert.equal(/\bstyle\s*=\s*["']/.test(src), false, 'js/site-db-restore.js must not emit inline style attributes');
+  assert.equal(/\.innerHTML\s*=/.test(src), false, 'js/site-db-restore.js must not assign innerHTML');
+
+  const rootHtml = '<html><body><script src="js/loader.js" defer></script></body></html>';
+  const patchedRoot = dbTransfer.injectDbRestoreIntoHtml(rootHtml, '');
+  assert.ok(patchedRoot.includes('src="site-db-snapshot.js"'));
+  assert.ok(patchedRoot.includes('src="js/site-db-restore.js"'));
+  assert.ok(patchedRoot.indexOf('site-db-snapshot.js') < patchedRoot.indexOf('js/loader.js'));
+  assert.equal(dbTransfer.injectDbRestoreIntoHtml(patchedRoot, ''), patchedRoot);
+
+  const appsHtml = '<html><body><script src="../js/site-db-restore.js" defer></script><script src="system/crypto/rccrypto.js" defer></script></body></html>';
+  const patchedApps = dbTransfer.injectDbRestoreIntoHtml(appsHtml, '../');
+  assert.ok(patchedApps.includes('src="../site-db-snapshot.js"'));
+  assert.equal((patchedApps.match(/site-db-restore\.js/g) || []).length, 1);
+  assert.ok(patchedApps.indexOf('../site-db-snapshot.js') < patchedApps.indexOf('../js/site-db-restore.js'));
+  assert.equal(dbTransfer.injectDbRestoreIntoHtml(patchedApps, '../'), patchedApps);
+
+  const snapJs = dbTransfer.buildSnapshotScript({ ok: true, sep: '\u2028\u2029' });
+  assert.ok(snapJs.startsWith('window.__CARNSI_SITE_DB_SNAPSHOT__ = '));
+  assert.equal(snapJs.includes('\u2028'), false);
+  assert.equal(snapJs.includes('\u2029'), false);
 });
