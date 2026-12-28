@@ -1,13 +1,13 @@
 {
   "repo": "RileyCarney/rileycarney.github.io",
-  "version": "v9.0.11",
-  "commit": "5cca541692fa02d4c74fb48b534ac7422c7e8f3d",
-  "shortCommit": "5cca541",
+  "version": "Merge pull request #59 from RileyCarney/latest",
+  "commit": "52dc7d34e0bf1eb3f05a57b578a7974b9f04723a",
+  "shortCommit": "52dc7d3",
   "branch": "main",
-  "commitDate": "2026-12-27T17:29:09-08:00",
-  "generatedAt": "2026-12-28T01:29:15.989Z",
-  "fileCount": 537,
-  "totalBytes": 34244767,
+  "commitDate": "2026-12-27T17:31:18-08:00",
+  "generatedAt": "2026-12-28T01:36:07.003Z",
+  "fileCount": 538,
+  "totalBytes": 34273948,
   "files": [
     {
       "path": ".well-known/ai-manifest.json",
@@ -2062,6 +2062,10 @@
       "size": 148921
     },
     {
+      "path": "CHANGELOG.md",
+      "size": 29181
+    },
+    {
       "path": "css/landing.css",
       "size": 13454
     },
@@ -2164,10 +2168,10 @@
       "name": "latest",
       "gitBranch": "main",
       "isDefault": true,
-      "commit": "5cca541692fa02d4c74fb48b534ac7422c7e8f3d",
-      "shortCommit": "5cca541",
-      "subject": "v9.0.11",
-      "date": "2026-12-27T17:29:09-08:00"
+      "commit": "52dc7d34e0bf1eb3f05a57b578a7974b9f04723a",
+      "shortCommit": "52dc7d3",
+      "subject": "Merge pull request #59 from RileyCarney/latest",
+      "date": "2026-12-27T17:31:18-08:00"
     },
     {
       "id": "v9.0.0",
@@ -2752,184 +2756,184 @@
   ],
   "recentCommits": [
     {
-      "commit": "5cca541692fa02d4c74fb48b534ac7422c7e8f3d",
-      "shortCommit": "5cca541",
-      "subject": "v9.0.11",
-      "date": "2026-12-27T17:29:09-08:00"
+      "commit": "52dc7d34e0bf1eb3f05a57b578a7974b9f04723a",
+      "shortCommit": "52dc7d3",
+      "subject": "Merge pull request #59 from RileyCarney/latest",
+      "date": "2026-12-27T17:31:18-08:00"
     },
     {
-      "commit": "93d4183e09858d7a0c5709da1c0e15cff0b1a3f2",
-      "shortCommit": "93d4183",
-      "subject": "v9.0.10",
-      "date": "2026-12-27T17:28:13-08:00"
+      "commit": "2c513f54393c1e195cf5d49d543a4492113b9d2f",
+      "shortCommit": "2c513f5",
+      "subject": "latest: Update AI & OpenAPI, Auth & IAM, Desktop Hub",
+      "date": "2026-12-27T17:31:18-08:00"
     },
     {
-      "commit": "166d6a738ba76452535d830edf834c825179d582",
-      "shortCommit": "166d6a7",
-      "subject": "v9.0.9",
-      "date": "2026-12-27T17:13:57-08:00"
-    },
-    {
-      "commit": "b27743b765edbde62ea5fea54117f941b5c54c6b",
-      "shortCommit": "b27743b",
-      "subject": "v9.0.8",
-      "date": "2026-12-27T17:11:02-08:00"
-    },
-    {
-      "commit": "c33692b250ecab6ec6d613877c5bfa45186f0540",
-      "shortCommit": "c33692b",
-      "subject": "v9.0.7",
-      "date": "2026-12-27T17:09:43-08:00"
-    },
-    {
-      "commit": "ff30777f1ca8d062cc5ff0b6bea69fadd7538829",
-      "shortCommit": "ff30777",
-      "subject": "v9.0.6",
-      "date": "2026-12-27T17:06:02-08:00"
-    },
-    {
-      "commit": "3efe818fb76f4430b6863f4d7116aa923c108066",
-      "shortCommit": "3efe818",
-      "subject": "v9.0.5",
-      "date": "2026-12-27T17:05:56-08:00"
-    },
-    {
-      "commit": "147d3eaa63a24fdb81d20eb1056d21d08b7cc690",
-      "shortCommit": "147d3ea",
-      "subject": "v9.0.4",
-      "date": "2026-12-27T17:04:54-08:00"
-    },
-    {
-      "commit": "638da7a4242fba96aa4407d18a19c827c10effbc",
-      "shortCommit": "638da7a",
-      "subject": "v9.0.3",
-      "date": "2026-12-27T17:04:40-08:00"
-    },
-    {
-      "commit": "63af56e45963aa0f00b3ea68a11147f2a63b9f36",
-      "shortCommit": "63af56e",
-      "subject": "v9.0.2",
-      "date": "2026-12-27T17:02:59-08:00"
-    },
-    {
-      "commit": "2a8c90dc675adaa6495332a1743c401e36ce154e",
-      "shortCommit": "2a8c90d",
-      "subject": "v9.0.1",
-      "date": "2026-12-27T17:00:44-08:00"
-    },
-    {
-      "commit": "d5aa015886d2e27ff16561d6b901632f98331ba0",
-      "shortCommit": "d5aa015",
-      "subject": "v9.0.0",
+      "commit": "78200cbdf4168a4ef24f246494514511b94c1438",
+      "shortCommit": "78200cb",
+      "subject": "Merge pull request #58 from RileyCarney/v9.0.0",
       "date": "2026-12-27T17:00:02-08:00"
     },
     {
-      "commit": "3dcdeefb1af3dcd6850fd8083b121ff08ac98176",
-      "shortCommit": "3dcdeef",
-      "subject": "v8.9.5",
-      "date": "2026-12-27T16:59:03-08:00"
+      "commit": "6d406814610279013b7d4ace51ea2bb5cd04f17f",
+      "shortCommit": "6d40681",
+      "subject": "v9.0.0: Add music-player",
+      "date": "2026-12-27T17:00:02-08:00"
     },
     {
-      "commit": "5bb29476151cda006e0de2871e7a85a7cf97ce96",
-      "shortCommit": "5bb2947",
-      "subject": "v8.9.4",
-      "date": "2026-12-27T16:57:55-08:00"
-    },
-    {
-      "commit": "c5beff3ac2cd3b5a937b835889f97bb136fbf956",
-      "shortCommit": "c5beff3",
-      "subject": "v8.9.3",
-      "date": "2026-12-27T16:54:15-08:00"
-    },
-    {
-      "commit": "373c5b95062a884c54b39144bafe789bdcae02c0",
-      "shortCommit": "373c5b9",
-      "subject": "v8.9.2",
-      "date": "2026-12-27T16:48:02-08:00"
-    },
-    {
-      "commit": "6330bf9e36232f99342c10acc2c3c0616769d858",
-      "shortCommit": "6330bf9",
-      "subject": "v8.9.1",
-      "date": "2026-12-27T16:44:55-08:00"
-    },
-    {
-      "commit": "13cf2fb1b0b9005dee8f46387550b015a8b03331",
-      "shortCommit": "13cf2fb",
-      "subject": "v8.9.0",
+      "commit": "9385316a6568be12911e015e89ba8b319411e03e",
+      "shortCommit": "9385316",
+      "subject": "Merge pull request #57 from RileyCarney/v8.9.0",
       "date": "2026-12-27T16:42:13-08:00"
     },
     {
-      "commit": "2e50487ee40f6a56e7fb4f38fd756d61d749ebec",
-      "shortCommit": "2e50487",
-      "subject": "v8.8.9",
-      "date": "2026-12-27T16:39:09-08:00"
+      "commit": "faf9b8d580686de17cf736fe18cb983f747c908e",
+      "shortCommit": "faf9b8d",
+      "subject": "v8.9.0: Update AI & OpenAPI, Achievements, Auth & IAM",
+      "date": "2026-12-27T16:42:13-08:00"
     },
     {
-      "commit": "824b636cbaf2a334495bcf6356b07cb5b0342f35",
-      "shortCommit": "824b636",
-      "subject": "v8.8.8",
-      "date": "2026-12-27T16:34:19-08:00"
-    },
-    {
-      "commit": "fe5412fd65f9f980b93d53fcfdd3062370cf1e05",
-      "shortCommit": "fe5412f",
-      "subject": "v8.8.7",
-      "date": "2026-12-27T16:22:01-08:00"
-    },
-    {
-      "commit": "f40c9aa94791c15b71c48599367a8099fef21933",
-      "shortCommit": "f40c9aa",
-      "subject": "v8.8.6",
-      "date": "2026-12-27T16:21:39-08:00"
-    },
-    {
-      "commit": "49180760b0efaebf2bf67f62e61ee9e30fd779ae",
-      "shortCommit": "4918076",
-      "subject": "v8.8.5",
-      "date": "2026-12-27T16:19:35-08:00"
-    },
-    {
-      "commit": "1666a1bc62c950eb788611c375edc507035369c4",
-      "shortCommit": "1666a1b",
-      "subject": "v8.8.4",
-      "date": "2026-12-27T16:12:36-08:00"
-    },
-    {
-      "commit": "cfd6c76cf8572afc3028934ceedf184f11965903",
-      "shortCommit": "cfd6c76",
-      "subject": "v8.8.3",
-      "date": "2026-12-27T16:07:07-08:00"
-    },
-    {
-      "commit": "e8b378bd46115e84f075ad33ab8263e047dbe3dc",
-      "shortCommit": "e8b378b",
-      "subject": "v8.8.2",
-      "date": "2026-12-27T15:58:59-08:00"
-    },
-    {
-      "commit": "dda66d82b03848082c372f62c7aaf3636dab524f",
-      "shortCommit": "dda66d8",
-      "subject": "v8.8.1",
-      "date": "2026-12-27T15:45:54-08:00"
-    },
-    {
-      "commit": "eee8e710497a277a2b921159b9be16024c50724b",
-      "shortCommit": "eee8e71",
-      "subject": "v8.8.0",
+      "commit": "61c2b9c9e0b041c21cd0527635d48848ebc0ea44",
+      "shortCommit": "61c2b9c",
+      "subject": "Merge pull request #56 from RileyCarney/v8.8.0",
       "date": "2026-12-27T15:39:17-08:00"
     },
     {
-      "commit": "97bcdfa2db00f6936eec8fd7fd33f72e6560edf7",
-      "shortCommit": "97bcdfa",
-      "subject": "v8.7.2",
-      "date": "2026-12-27T01:22:26-08:00"
+      "commit": "2f2adfc2485b9713d5329c48fd85d8c45f5c5cb6",
+      "shortCommit": "2f2adfc",
+      "subject": "v8.8.0: Update AI & OpenAPI, Achievements, Auth & IAM",
+      "date": "2026-12-27T15:39:17-08:00"
     },
     {
-      "commit": "7b3fd77f401465dd294fac509a0089e0baf2e058",
-      "shortCommit": "7b3fd77",
-      "subject": "v8.7.1",
-      "date": "2026-12-27T01:21:35-08:00"
+      "commit": "7753482d69eca83799cc019ba9a628ee7fdc5197",
+      "shortCommit": "7753482",
+      "subject": "Merge pull request #55 from RileyCarney/v8.7.0",
+      "date": "2026-12-27T01:20:08-08:00"
+    },
+    {
+      "commit": "73961da35ed97e51b8620961be9236c9d4589014",
+      "shortCommit": "73961da",
+      "subject": "v8.7.0: Update AI & OpenAPI, Auth & IAM, Browser/VM",
+      "date": "2026-12-27T01:20:08-08:00"
+    },
+    {
+      "commit": "3c8d3a98bbfa7fc8c89e62853c131e5f5ea1d005",
+      "shortCommit": "3c8d3a9",
+      "subject": "Merge pull request #54 from RileyCarney/v8.6.0",
+      "date": "2026-12-27T00:33:47-08:00"
+    },
+    {
+      "commit": "fb5cc7700f361ec913d0250ec1d6cbd39492cdd7",
+      "shortCommit": "fb5cc77",
+      "subject": "v8.6.0: Update Desktop Hub, Landing Site, Portfolio",
+      "date": "2026-12-27T00:33:47-08:00"
+    },
+    {
+      "commit": "d074505a5402a847c1d08c31af572a530dcdd512",
+      "shortCommit": "d074505",
+      "subject": "Merge pull request #53 from RileyCarney/v8.5.0",
+      "date": "2026-12-26T22:06:00-08:00"
+    },
+    {
+      "commit": "c08489b49c8192915f4c14ca0091f0f6b7ce4705",
+      "shortCommit": "c08489b",
+      "subject": "v8.5.0: Update Desktop Hub, Marketplace",
+      "date": "2026-12-26T22:06:00-08:00"
+    },
+    {
+      "commit": "e4eba74a1b5b94cc9ea28f9ab66d253685be1b00",
+      "shortCommit": "e4eba74",
+      "subject": "Merge pull request #52 from RileyCarney/v8.4.0",
+      "date": "2026-12-26T21:53:42-08:00"
+    },
+    {
+      "commit": "b31127227384bdcab5fe91440eaca0f3e2e13a6d",
+      "shortCommit": "b311272",
+      "subject": "v8.4.0: Add education, testing",
+      "date": "2026-12-26T21:53:42-08:00"
+    },
+    {
+      "commit": "408ac9c6e0c90d696543e7a7e50a2561d659cf3d",
+      "shortCommit": "408ac9c",
+      "subject": "Merge pull request #51 from RileyCarney/v8.3.0",
+      "date": "2026-12-26T13:25:39-08:00"
+    },
+    {
+      "commit": "e5871635f8f4dcf3c09edec2e9a1e80ebaacd9ab",
+      "shortCommit": "e587163",
+      "subject": "v8.3.0: Update Auth & IAM, Desktop Hub, Marketplace",
+      "date": "2026-12-26T13:25:39-08:00"
+    },
+    {
+      "commit": "2ea4a8c4959cfe804a662244b66f35980b42b4de",
+      "shortCommit": "2ea4a8c",
+      "subject": "Merge pull request #50 from RileyCarney/v8.2.0",
+      "date": "2026-12-26T13:09:17-08:00"
+    },
+    {
+      "commit": "b3d6da3334887f02328fc30cc2790c16b048a2c7",
+      "shortCommit": "b3d6da3",
+      "subject": "v8.2.0: Update AI & OpenAPI, Achievements, Auth & IAM",
+      "date": "2026-12-26T13:09:17-08:00"
+    },
+    {
+      "commit": "ed6e1b003285a3054d3fac0a7518f1c6d1662158",
+      "shortCommit": "ed6e1b0",
+      "subject": "Merge pull request #49 from RileyCarney/v8.1.0",
+      "date": "2026-12-26T01:35:17-08:00"
+    },
+    {
+      "commit": "361b7eccc91c906dbfec2dcff80dc04538acc034",
+      "shortCommit": "361b7ec",
+      "subject": "v8.1.0: Update AI & OpenAPI, Auth & IAM, Desktop Hub",
+      "date": "2026-12-26T01:35:17-08:00"
+    },
+    {
+      "commit": "b507487ad90063cbf8f7e73c91b69fd2a46e2375",
+      "shortCommit": "b507487",
+      "subject": "Merge pull request #48 from RileyCarney/v8.0.0",
+      "date": "2026-12-26T00:12:27-08:00"
+    },
+    {
+      "commit": "60cba43aec6468b75474502726304c98ae18c295",
+      "shortCommit": "60cba43",
+      "subject": "v8.0.0: Add password-manager",
+      "date": "2026-12-26T00:12:27-08:00"
+    },
+    {
+      "commit": "0aa497925c80a0a263fccb0a8f1fa48d106c0a41",
+      "shortCommit": "0aa4979",
+      "subject": "Merge pull request #47 from RileyCarney/v7.9.0",
+      "date": "2026-12-25T22:24:42-08:00"
+    },
+    {
+      "commit": "710c8eba706b8e73d58a188952eb707dd9aebf05",
+      "shortCommit": "710c8eb",
+      "subject": "v7.9.0: Add agent-context-studio, c2pa-verifier, local-media-studio, local-sql-bench, passkey-lab",
+      "date": "2026-12-25T22:24:42-08:00"
+    },
+    {
+      "commit": "5ed1b281d7455fdf5c3afffcf41beb611d8b0caa",
+      "shortCommit": "5ed1b28",
+      "subject": "Merge pull request #46 from RileyCarney/v7.8.0",
+      "date": "2026-12-25T21:09:40-08:00"
+    },
+    {
+      "commit": "1556d65033c96dabb42c67f11d1a3f2e962858c2",
+      "shortCommit": "1556d65",
+      "subject": "v7.8.0: Update Auth & IAM, Browser/VM, Desktop Hub",
+      "date": "2026-12-25T21:09:40-08:00"
+    },
+    {
+      "commit": "8b1253c3460978e24375b2310a0137f92eaea696",
+      "shortCommit": "8b1253c",
+      "subject": "Merge pull request #45 from RileyCarney/v7.7.0",
+      "date": "2026-12-25T00:35:51-08:00"
+    },
+    {
+      "commit": "fbee708089075253d1e1c45e5347474c0f971068",
+      "shortCommit": "fbee708",
+      "subject": "v7.7.0: Update Auth & IAM, Desktop Hub, Ri Mascot & Memory",
+      "date": "2026-12-25T00:35:51-08:00"
     }
   ]
 }
