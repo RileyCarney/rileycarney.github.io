@@ -46,6 +46,59 @@
     return svg;
   }
 
+  function createMinusIconSvg(size) {
+    const px = String(size || 14);
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('width', px);
+    svg.setAttribute('height', px);
+    svg.setAttribute('viewBox', '0 0 16 16');
+    svg.setAttribute('shape-rendering', 'crispEdges');
+    svg.setAttribute('aria-hidden', 'true');
+    const h = document.createElementNS(ns, 'rect');
+    h.setAttribute('x', '2');
+    h.setAttribute('y', '7');
+    h.setAttribute('width', '12');
+    h.setAttribute('height', '2');
+    h.setAttribute('fill', 'currentColor');
+    svg.appendChild(h);
+    return svg;
+  }
+
+  function createDoorIconSvg(size) {
+    const px = String(size || 14);
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('width', px);
+    svg.setAttribute('height', px);
+    svg.setAttribute('viewBox', '0 0 16 16');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('aria-hidden', 'true');
+    const frame = document.createElementNS(ns, 'rect');
+    frame.setAttribute('x', '3');
+    frame.setAttribute('y', '1.5');
+    frame.setAttribute('width', '10');
+    frame.setAttribute('height', '13');
+    frame.setAttribute('stroke', 'currentColor');
+    frame.setAttribute('stroke-width', '1.5');
+    const knob = document.createElementNS(ns, 'rect');
+    knob.setAttribute('x', '9.5');
+    knob.setAttribute('y', '7.25');
+    knob.setAttribute('width', '1.75');
+    knob.setAttribute('height', '1.75');
+    knob.setAttribute('fill', 'currentColor');
+    const sill = document.createElementNS(ns, 'rect');
+    sill.setAttribute('x', '1.5');
+    sill.setAttribute('y', '13.5');
+    sill.setAttribute('width', '13');
+    sill.setAttribute('height', '1.5');
+    sill.setAttribute('fill', 'currentColor');
+    svg.appendChild(frame);
+    svg.appendChild(knob);
+    svg.appendChild(sill);
+    return svg;
+  }
+
   function createGroupIconSvg() {
     const ns = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(ns, 'svg');
@@ -292,15 +345,21 @@
           });
           actions.appendChild(installBtn);
         } else {
-          const openBtn = el('button', 'retro-btn retro-btn-sm', 'Open');
+          const openBtn = el('button', 'retro-btn retro-btn-sm mp-iam-btn');
           openBtn.type = 'button';
+          openBtn.title = 'Open ' + (app.title || app.slug);
+          openBtn.setAttribute('aria-label', 'Open ' + (app.title || app.slug));
+          openBtn.appendChild(createDoorIconSvg(14));
           openBtn.addEventListener('click', function () {
             launchApp(app.slug);
           });
           actions.appendChild(openBtn);
 
-          const uninstallBtn = el('button', 'retro-btn retro-btn-sm am-danger-btn', 'Uninstall');
+          const uninstallBtn = el('button', 'retro-btn retro-btn-sm mp-iam-btn am-danger-btn');
           uninstallBtn.type = 'button';
+          uninstallBtn.title = 'Uninstall ' + (app.title || app.slug);
+          uninstallBtn.setAttribute('aria-label', 'Uninstall ' + (app.title || app.slug));
+          uninstallBtn.appendChild(createMinusIconSvg(14));
           uninstallBtn.addEventListener('click', async function () {
             if (isCustom) {
               const confirmed = await window.RCDialog.confirm(
