@@ -740,6 +740,26 @@
             </button>
             <button
               type="button"
+              id="taskbar-settings-org"
+              class="taskbar-settings-icon-btn"
+              role="menuitem"
+              data-open-settings="org"
+              title="Organization Settings"
+              aria-label="Organization Settings"
+            >
+              <svg viewBox="0 0 16 16" width="22" height="22" shape-rendering="crispEdges" aria-hidden="true">
+                <rect x="4" y="3" width="3" height="3" fill="var(--d-accent)" />
+                <rect x="2" y="7" width="7" height="2" fill="var(--d-text)" />
+                <rect x="2" y="9" width="7" height="4" fill="var(--d-text)" />
+                <rect x="3" y="10" width="5" height="2" fill="var(--d-surface2)" />
+                <rect x="10" y="4" width="3" height="3" fill="var(--d-accent2)" />
+                <rect x="9" y="8" width="5" height="2" fill="var(--d-text)" />
+                <rect x="10" y="10" width="4" height="3" fill="var(--d-text)" />
+              </svg>
+              <span class="taskbar-settings-icon-label">Org</span>
+            </button>
+            <button
+              type="button"
               id="taskbar-settings-npc"
               class="taskbar-settings-icon-btn"
               role="menuitem"
@@ -976,6 +996,9 @@
               </label>
             </div>
           </section>
+          <section id="settings-org-section" class="retro-inset settings-section" data-settings-section="org" aria-label="Organization settings">
+            <div id="settings-iam-section" class="settings-iam-section"></div>
+          </section>
           <section class="retro-inset settings-section" data-settings-section="npc" aria-label="NPC settings">
             <strong class="settings-section-title">NPC Settings</strong>
             <label class="settings-toggle-row" for="settings-mascot-toggle">
@@ -1140,8 +1163,10 @@
   <script src="system/auth/protected-apps.js" defer></script>
   <script src="system/auth/secure-storage.js" defer></script>
   <script src="system/auth/profiles.js" defer></script>
+  <script src="system/auth/iam.js" defer></script>
   <script src="system/auth/session.js" defer></script>
   <script src="system/auth/login-ui.js?v=36" defer></script>
+  <script src="system/auth/iam-ui.js" defer></script>
   <script src="system/mascot/sprites.js?v=24" defer></script>
   <script src="system/mascot/ri-render.js?v=37" defer></script>
   <script src="system/mascot/ri-climb.js?v=14" defer></script>
@@ -1157,7 +1182,7 @@
   <script src="system/mascot/memory-insights.js?v=1" defer></script>
   <script src="system/mascot/ri-memory.js?v=7" defer></script>
   <script src="system/mascot/ri-memory-chat.js?v=3" defer></script>
-  <script src="system/mascot/ri-director.js?v=61" defer></script>
+  <script src="system/mascot/ri-director.js?v=62" defer></script>
   <script src="system/mascot/ri-helper.js?v=36" defer></script>
   <script src="system/achievements/achievements.js?v=2" defer></script>
   <script src="system/design-style-catalog.js?v=1" defer></script>

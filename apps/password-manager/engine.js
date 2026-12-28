@@ -613,6 +613,48 @@
       }
       return { deleted: true, id: id };
     }
+
+    exportEncryptedVaultJson() {
+      if (!this.hasVault()) {
+        throw new Error('No vault exists to export.');
+      }
+      const vaultRaw = this._storage.getItem(STORAGE_KEYS.VAULT);
+      const dataRaw = this._storage.getItem(STORAGE_KEYS.DATA);
+      const vault = JSON.parse(vaultRaw);
+      const data = dataRaw ? JSON.parse(dataRaw) : null;
+      return JSON.stringify({
+        app: 'password-manager',
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        vault: vault,
+        data: data
+      }, null, 2);
+    }
+
+    importEncryptedVaultJson(rawJson) {
+      let parsed;
+      try {
+        parsed = JSON.parse(String(rawJson || ''));
+      } catch (_e) {
+        throw new Error('Backup file is not valid JSON.');
+      }
+      if (
+        !parsed ||
+        typeof parsed !== 'object' ||
+        parsed.app !== 'password-manager' ||
+        parsed.version !== 1 ||
+        !parsed.vault ||
+        typeof parsed.vault !== 'object'
+      ) {
+        throw new Error('Invalid Password Manager backup format.');
+      }
+      if (parsed.data !== null && parsed.data !== undefined && typeof parsed.data !== 'object') {
+        throw new Error('Invalid encrypted vault payload in backup.');
+      }
+      this.lock();
+      this._commitState(parsed.vault, parsed.data || null);
+      return this.getStatus();
+    }
   }
 
   RCPasswordEngine.STORAGE_KEYS = STORAGE_KEYS;

@@ -481,3 +481,193 @@ test('Ri bridge ignores spoofed results from a different app slug', async () => 
     RiBridge.unregisterCapabilities('calendar');
   }
 });
+
+test('Ri throw tracker tracks absolute X distance, wall bounces, and record status', () => {
+  require('../system/mascot/ri-director.js');
+  const dir = globalThis.RCRiDirector;
+  assert.equal(typeof dir.createThrowTracker, 'function');
+  assert.equal(typeof dir.updateThrowTracker, 'function');
+  assert.equal(typeof dir.recordThrowWallHit, 'function');
+  assert.equal(typeof dir.finalizeThrowTracker, 'function');
+
+  // Rightward throw that does not beat an existing 500px record
+  const shortRight = dir.createThrowTracker(200, 300, 500);
+  dir.updateThrowTracker(shortRight, 450, 320);
+  assert.equal(shortRight.currentSegmentDistance, 250);
+  assert.equal(shortRight.totalDistance, 250);
+  assert.equal(shortRight.isBeatingRecord, false);
+  assert.equal(dir.finalizeThrowTracker(shortRight), 500);
+
+  // Leftward throw uses absolute X distance
+  const leftThrow = dir.createThrowTracker(600, 250, 200);
+  dir.updateThrowTracker(leftThrow, 450, 270);
+  assert.equal(leftThrow.currentSegmentDistance, 150);
+  assert.equal(leftThrow.isBeatingRecord, false);
+  dir.updateThrowTracker(leftThrow, 350, 290);
+  assert.equal(leftThrow.currentSegmentDistance, 250);
+  assert.equal(leftThrow.totalDistance, 250);
+  assert.equal(leftThrow.isBeatingRecord, true);
+  assert.equal(dir.finalizeThrowTracker(leftThrow), 250);
+
+  // Multi-wall bounce: adds |wallX - segmentStartX|, resets segment to 0, counts reverse travel positively
+  const bounce = dir.createThrowTracker(400, 200, 700);
+  dir.updateThrowTracker(bounce, 700, 230);
+  assert.equal(bounce.currentSegmentDistance, 300);
+  assert.equal(bounce.isBeatingRecord, false);
+
+  // Hit right wall at x=956 (segment 1 = |956 - 400| = 556)
+  dir.recordThrowWallHit(bounce, 956, 260, 'right');
+  assert.equal(bounce.accumulatedDistance, 556);
+  assert.equal(bounce.currentSegmentDistance, 0);
+  assert.equal(bounce.totalDistance, 556);
+  assert.equal(bounce.segments.length, 1);
+  assert.equal(bounce.segments[0].distance, 556);
+  assert.equal(bounce.segments[0].wall, 'right');
+  assert.equal(bounce.isBeatingRecord, false);
+
+  // Rebound left to x=656 (segment 2 = 300, total = 856 > 700)
+  dir.updateThrowTracker(bounce, 656, 310);
+  assert.equal(bounce.currentSegmentDistance, 300);
+  assert.equal(bounce.totalDistance, 856);
+  assert.equal(bounce.isBeatingRecord, true);
+
+  // Hit left wall at x=44 (segment 2 = |44 - 956| = 912, total = 1468)
+  dir.recordThrowWallHit(bounce, 44, 380, 'left');
+  assert.equal(bounce.accumulatedDistance, 1468);
+  assert.equal(bounce.currentSegmentDistance, 0);
+  assert.equal(bounce.segments.length, 2);
+  assert.equal(bounce.segments[1].distance, 912);
+  assert.equal(bounce.segments[1].wall, 'left');
+
+  // Rebound right to x=244 (segment 3 = 200, total = 1668)
+  dir.updateThrowTracker(bounce, 244, 420);
+  assert.equal(bounce.currentSegmentDistance, 200);
+  assert.equal(bounce.totalDistance, 1668);
+  assert.equal(bounce.isBeatingRecord, true);
+  assert.equal(dir.finalizeThrowTracker(bounce), 1668);
+  assert.equal(bounce.active, false);
+});
+
+test('Ri throw physics keeps desktop unchanged while letting mobile reach 2,000 px', () => {
+  require('../system/mascot/ri-director.js');
+  const dir = globalThis.RCRiDirector;
+  assert.equal(typeof dir.getThrowPhysics, 'function');
+
+  assert.deepEqual(dir.getThrowPhysics(false), {
+    maxVx: 900,
+    maxVy: 600,
+    vxGain: 0.7,
+    vyGain: 0.5,
+    wallBounce: 0.6
+  });
+  const mob = dir.getThrowPhysics(true);
+  assert.deepEqual(mob, {
+    maxVx: 1200,
+    maxVy: 600,
+    vxGain: 0.9,
+    vyGain: 0.5,
+    wallBounce: 0.9
+  });
+
+  // Simulate a max throw on a small 375x667 mobile viewport with an 88px dock
+  const vw = 375;
+  const vh = 667;
+  const sw = 72;
+  const sh = 96;
+  const floorY = vh - sh - 88;
+  let x = 8;
+  let y = 8;
+  let vx = mob.maxVx;
+  let vy = -mob.maxVy;
+  let bounces = 0;
+  const dt = 1 / 60;
+  const tracker = dir.createThrowTracker(x + sw / 2, y + sh / 2, 0);
+
+  for (let frame = 0; frame < 6000; frame++) {
+    const rdt = bounces > 0 ? dt * 1.4 : dt;
+    vy += 1500 * rdt;
+    x += vx * rdt;
+    y += vy * rdt;
+    if (x < 8) {
+      x = 8;
+      vx = Math.abs(vx) * mob.wallBounce;
+      dir.recordThrowWallHit(tracker, 8 + sw / 2, y + sh / 2, 'left');
+    }
+    if (x > vw - sw - 8) {
+      x = vw - sw - 8;
+      vx = -Math.abs(vx) * mob.wallBounce;
+      dir.recordThrowWallHit(tracker, vw - sw - 8 + sw / 2, y + sh / 2, 'right');
+    }
+    if (y >= floorY) {
+      y = floorY;
+      const impactVy = Math.abs(vy);
+      if (bounces < 4 && impactVy > 95) {
+        bounces += 1;
+        vy = -impactVy * 0.54;
+        vx *= 0.8;
+      } else {
+        dir.updateThrowTracker(tracker, x + sw / 2, y + sh / 2);
+        dir.finalizeThrowTracker(tracker);
+        break;
+      }
+    }
+    dir.updateThrowTracker(tracker, x + sw / 2, y + sh / 2);
+  }
+
+  assert.ok(tracker.totalDistance >= 2000, `Expected mobile max throw >= 2000 px, got ${Math.round(tracker.totalDistance)} px`);
+});
+
+test('Ri dogs: golden doodle jump-catches the ball mid-air 25% of the time and returns it to Ri', () => {
+  assert.equal(RiDogs.GOLDEN_JUMP_CATCH_CHANCE, 0.25);
+
+  const riInfo = { x: 480, y: 500, floorY: 500, sw: 72, vw: 1024, scale: 3, isClimbing: false, canFetch: true };
+
+  // When rng < 0.25, golden jumps near the arc, catches mid-air, lands, and returns the ball
+  const catchState = RiDogs.createState();
+  RiDogs.step(catchState, riInfo, 0.05, { rng: () => 0.1 });
+  assert.equal(RiDogs.startFetchSession(catchState, riInfo, () => 0.1), true);
+  catchState.fetch.throwsLeft = 1;
+
+  let sawJumping = false;
+  let sawMidAirCatch = false;
+  let sawReturning = false;
+  let sawLanded = false;
+  let sawCelebrate = false;
+  let maxJumpLift = 0;
+
+  for (let i = 0; i < 400 && catchState.fetch; i++) {
+    RiDogs.step(catchState, riInfo, 0.016, { rng: () => 0.1 });
+    const f = catchState.fetch;
+    if (!f) break;
+    const golden = catchState.dogs.find((d) => d.id === 'golden');
+    if (f.goldenJumpState === 'jumping') sawJumping = true;
+    if (f.goldenMidAirCaught && f.catcherId === 'golden') sawMidAirCatch = true;
+    if (f.phase === 'returning' && f.catcherId === 'golden') sawReturning = true;
+    if (f.goldenJumpState === 'landed') sawLanded = true;
+    if (f.phase === 'celebrate') sawCelebrate = true;
+    if (golden && golden.hopY < maxJumpLift) maxJumpLift = golden.hopY;
+  }
+
+  assert.equal(sawJumping, true, 'golden should jump during airborne arc');
+  assert.ok(maxJumpLift < -15, `expected golden to jump visibly high, got hopY=${maxJumpLift}`);
+  assert.equal(sawMidAirCatch, true, 'golden should catch the ball in mid-air');
+  assert.equal(sawReturning, true, 'golden should return the caught ball to Ri');
+  assert.equal(sawLanded, true, 'golden should land smoothly while returning');
+  assert.equal(sawCelebrate, true, 'fetch should celebrate after golden returns the ball');
+  assert.equal(catchState.fetch, null, 'fetch session should complete cleanly');
+
+  // When rng >= 0.25, golden does not trigger a jump catch
+  const noCatchState = RiDogs.createState();
+  RiDogs.step(noCatchState, riInfo, 0.05, { rng: () => 0.5 });
+  assert.equal(RiDogs.startFetchSession(noCatchState, riInfo, () => 0.5), true);
+  noCatchState.fetch.throwsLeft = 1;
+
+  for (let i = 0; i < 500 && noCatchState.fetch; i++) {
+    RiDogs.step(noCatchState, riInfo, 0.016, { rng: () => 0.5 });
+    const f = noCatchState.fetch;
+    if (!f) break;
+    assert.equal(f.goldenJumpCatch, false, 'goldenJumpCatch should stay false when rng >= 0.25');
+    assert.equal(f.goldenMidAirCaught, false, 'golden should not mid-air catch when rng >= 0.25');
+  }
+  assert.equal(noCatchState.fetch, null, 'normal fetch session should also finish cleanly');
+});

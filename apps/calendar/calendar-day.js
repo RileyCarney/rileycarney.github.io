@@ -536,6 +536,12 @@
       if (parsed) { cur = parsed; render(); }
     });
   }
+  var dayNewBtn = document.getElementById('day-new');
+  if (dayNewBtn) {
+    dayNewBtn.addEventListener('click', function () {
+      openModal({ date: key(cur), startMin: 540, endMin: 600 });
+    });
+  }
   window.addEventListener('message', function (ev) {
     if (ev.source !== window.parent) return;
     if (window.location.protocol !== 'file:' && window.location.origin && window.location.origin !== 'null' && ev.origin !== window.location.origin) return;
@@ -688,4 +694,8 @@
       }
     });
   }
+
+  window.addEventListener('carnsi:auth-changed', function () {
+    render();
+  });
 })();

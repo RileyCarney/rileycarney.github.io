@@ -1557,4 +1557,11 @@
 
   wireControls();
   renderAll();
+
+  if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+    window.addEventListener('carnsi:auth-changed', function () {
+      state.results = Engine.loadResults();
+      renderAll();
+    });
+  }
 })();

@@ -172,3 +172,35 @@ test('generatePassword enforces clamped length and all character classes', () =>
   assert.equal(RCPasswordEngine.generatePassword(3).length, 8);
   assert.equal(RCPasswordEngine.generatePassword(500).length, 128);
 });
+
+test('exportEncryptedVaultJson and importEncryptedVaultJson round-trip without leaking plaintext', async () => {
+  const srcStorage = makeMemoryStorage();
+  const srcEngine = makeEngine(srcStorage);
+  await srcEngine.createVaultAsync('backup-master-pw');
+  srcEngine.createEntry({
+    title: 'BackupCanary',
+    username: 'user@example.com',
+    password: 'BACKUP_CANARY_SECRET_123!',
+    notes: 'Private backup note'
+  });
+
+  const backupJson = srcEngine.exportEncryptedVaultJson();
+  assert.ok(!backupJson.includes('BackupCanary'), 'entry title leaked in backup');
+  assert.ok(!backupJson.includes('BACKUP_CANARY_SECRET_123!'), 'password leaked in backup');
+  assert.ok(!backupJson.includes('Private backup note'), 'notes leaked in backup');
+
+  const dstStorage = makeMemoryStorage();
+  const dstEngine = makeEngine(dstStorage);
+  assert.throws(() => dstEngine.importEncryptedVaultJson('not json'), /not valid JSON/i);
+  assert.throws(() => dstEngine.importEncryptedVaultJson('{"app":"other","version":1,"vault":{}}'), /Invalid Password Manager backup/i);
+
+  const status = dstEngine.importEncryptedVaultJson(backupJson);
+  assert.equal(status.hasVault, true);
+  assert.equal(status.unlocked, false);
+
+  await dstEngine.unlockAsync('backup-master-pw');
+  const entries = dstEngine.listEntries();
+  assert.equal(entries.length, 1);
+  assert.equal(entries[0].title, 'BackupCanary');
+  assert.equal(entries[0].password, 'BACKUP_CANARY_SECRET_123!');
+});

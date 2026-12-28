@@ -363,6 +363,8 @@
     black: 1,
     golden: 1.2
   });
+  var GOLDEN_JUMP_CATCH_CHANCE = 0.25;
+  var JUMP_GRAVITY = 980;
   var INTERACTIONS = ['hop', 'bark', 'sniff', 'sit', 'zoomie'];
 
   function getDogScale(dog, baseScale) {
@@ -581,7 +583,11 @@
       toyVx: 0,
       toyVy: 0,
       toyBounces: 0,
-      catcherId: null
+      catcherId: null,
+      goldenJumpCatch: false,
+      goldenJumpState: null,
+      goldenJumpVy: 0,
+      goldenMidAirCaught: false
     };
     return true;
   }
@@ -683,6 +689,10 @@
         f.phase = 'thrown';
         f.catcherId = null;
         f.toyBounces = 0;
+        f.goldenJumpCatch = rng() < GOLDEN_JUMP_CATCH_CHANCE;
+        f.goldenJumpState = f.goldenJumpCatch ? 'waiting' : null;
+        f.goldenJumpVy = 0;
+        f.goldenMidAirCaught = false;
         var maxDist = f.throwDir < 0 ? Math.max(140, riCenterX - 50) : Math.max(140, vw - riCenterX - 50);
         var desiredDist = Math.min(maxDist, 180 + rng() * Math.max(120, maxDist * 0.65));
         f.toyVx = f.throwDir * (desiredDist / 0.85);
@@ -720,7 +730,14 @@
         var cdTarget = Math.max(8, Math.min(vw - cw - 8, f.toyX - cw / 2));
         var cDx = cdTarget - cd.x;
         var chaseBoost = cd.id === 'black' ? 2.05 : 2.25;
+        var isGoldenJumping = cd.id === 'golden' && f.goldenJumpCatch && f.goldenJumpState === 'jumping';
         var cSpeed = cd.baseSpeed * chaseBoost;
+        if (isGoldenJumping) {
+          // Match the ball's horizontal arc speed so the leap genuinely intercepts it in mid-air.
+          cSpeed = Math.max(cd.baseSpeed * 3.2, Math.abs(f.toyVx) * 1.35);
+        } else if (cd.id === 'golden' && f.goldenJumpCatch && f.goldenJumpState === 'waiting') {
+          cSpeed = Math.max(cSpeed, Math.abs(f.toyVx) * 0.92);
+        }
         if (Math.abs(cDx) > cSpeed * dt + 2) {
           cd.x += (cDx > 0 ? 1 : -1) * cSpeed * dt;
           cd.facingLeft = cDx < 0;
@@ -728,10 +745,47 @@
           cd.x = cdTarget;
         }
         cd.y = getDogY(ri.floorY || 0, baseScale, cs, 32);
+        var snoutX = cd.facingLeft ? cd.x + 2 * cs : cd.x + cw - 2 * cs;
+
+        if (isGoldenJumping) {
+          f.goldenJumpVy += JUMP_GRAVITY * dt;
+          cd.hopY += f.goldenJumpVy * dt;
+          cd.action = 'hop';
+          if (cd.hopY >= 0) {
+            cd.hopY = 0;
+            f.goldenJumpVy = 0;
+            f.goldenJumpState = 'missed';
+          } else {
+            var snoutY = cd.y + cd.hopY + 4 * cs;
+            if (!f.catcherId && f.toyBounces === 0 &&
+                Math.abs(snoutX - f.toyX) < 32 && Math.abs(snoutY - f.toyY) < 36) {
+              f.catcherId = cd.id;
+              f.goldenJumpState = 'caught';
+              f.goldenMidAirCaught = true;
+              f.phase = 'returning';
+              triggerBark(cd, 0.55);
+              break;
+            }
+          }
+          continue;
+        }
+
         cd.action = 'zoomie';
         cd.hopY = Math.abs(Math.sin(cd.animPhase * 17)) * -4;
 
-        var snoutX = cd.facingLeft ? cd.x + 2 * cs : cd.x + cw - 2 * cs;
+        if (cd.id === 'golden' && f.goldenJumpCatch && f.goldenJumpState === 'waiting' &&
+            !f.catcherId && f.toyBounces === 0 && f.toyVy >= -80) {
+          var ballHeightAboveFloor = ballFloor - f.toyY;
+          var nearArcX = Math.abs(snoutX - f.toyX) <= 95 || Math.abs(cdCenter - f.toyX) <= 100;
+          if (ballHeightAboveFloor >= 28 && ballHeightAboveFloor <= 150 && nearArcX) {
+            f.goldenJumpState = 'jumping';
+            f.goldenJumpVy = -Math.max(320, Math.min(480, Math.sqrt(2 * JUMP_GRAVITY * ballHeightAboveFloor) * 0.85));
+            cd.action = 'hop';
+            cd.hopY = -4;
+            continue;
+          }
+        }
+
         if (!f.catcherId && Math.abs(f.toyY - ballFloor) < 28 && (Math.abs(snoutX - f.toyX) < 20 || Math.abs(cdCenter - f.toyX) < 22)) {
           f.catcherId = cd.id;
           f.phase = 'returning';
@@ -755,15 +809,30 @@
         );
         var rDx = rTarget - rd.x;
         var rSpeed = rd.baseSpeed * (isWinner ? 1.55 : 1.45);
+        var isAirborneCatch = isWinner && rd.id === 'golden' && f.goldenJumpState === 'caught';
+        if (isAirborneCatch) {
+          f.goldenJumpVy += JUMP_GRAVITY * dt;
+          rd.hopY += f.goldenJumpVy * dt;
+          if (rd.hopY >= 0) {
+            rd.hopY = 0;
+            f.goldenJumpVy = 0;
+            f.goldenJumpState = 'landed';
+            isAirborneCatch = false;
+          }
+        }
         if (Math.abs(rDx) > rSpeed * dt + 2) {
           rd.x += (rDx > 0 ? 1 : -1) * rSpeed * dt;
           rd.facingLeft = rDx < 0;
-          rd.hopY = Math.abs(Math.sin(rd.animPhase * 13)) * -3;
+          if (!isAirborneCatch) {
+            rd.hopY = Math.abs(Math.sin(rd.animPhase * 13)) * -3;
+          }
         } else {
           rd.x = rTarget;
           rd.facingLeft = (rd.x + rw / 2) > riCenterX;
-          rd.hopY = 0;
-          if (isWinner) winnerArrived = true;
+          if (!isAirborneCatch) {
+            rd.hopY = 0;
+            if (isWinner) winnerArrived = true;
+          }
         }
         rd.y = getDogY(ri.floorY || 0, baseScale, rs, 32);
         rd.action = isWinner ? 'zoomie' : 'follow';
@@ -1400,6 +1469,7 @@
     WIDTH: WIDTH,
     HEIGHT: HEIGHT,
     SIZE_MULT: SIZE_MULT,
+    GOLDEN_JUMP_CATCH_CHANCE: GOLDEN_JUMP_CATCH_CHANCE,
     PALETTES: PALETTES,
     SPRITES: SPRITES,
     createState: createState,

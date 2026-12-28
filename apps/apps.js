@@ -2074,6 +2074,14 @@
     notifyAchievementsChanged();
   }
 
+  window.addEventListener('carnsi:ri-throw', function (ev) {
+    const dist = ev && ev.detail ? Number(ev.detail.distance) : 0;
+    if (!Number.isFinite(dist) || dist < 1) return;
+    handleAchievementEventMessage({
+      data: { app: 'ri', event: 'longest-throw', value: Math.round(dist) }
+    });
+  });
+
   document.addEventListener('keydown', function (e) {
     if (!e || !e.key) return;
     const expected = ACH_KONAMI[achKonamiIdx];
@@ -2785,12 +2793,34 @@
     }
   }
 
+  const previewIntersectionObserver = typeof IntersectionObserver === 'function'
+    ? new IntersectionObserver(function (entries) {
+        for (let i = 0; i < entries.length; i++) {
+          const ioEntry = entries[i];
+          if (!ioEntry.isIntersecting) continue;
+          const card = ioEntry.target;
+          const slug = card.getAttribute('data-slug');
+          if (!slug) continue;
+          const entry = cardRegistry.get(slug);
+          if (!entry || isAppHidden(slug)) continue;
+          if (entry.pendingUrl && entry.pendingApp && entry.url !== entry.pendingUrl) {
+            armPreviewLoad(entry, entry.pendingApp);
+          }
+          previewIntersectionObserver.unobserve(card);
+        }
+      }, { rootMargin: '120px' })
+    : null;
+
   function loadPendingPreviewsIfReady() {
     if (!isMainWindowReadyForPreviews()) return;
     cardRegistry.forEach(function (entry, slug) {
       if (isAppHidden(slug)) return;
       if (entry.pendingUrl && entry.pendingApp && entry.url !== entry.pendingUrl) {
-        armPreviewLoad(entry, entry.pendingApp);
+        if (previewIntersectionObserver && entry.card) {
+          previewIntersectionObserver.observe(entry.card);
+        } else {
+          armPreviewLoad(entry, entry.pendingApp);
+        }
       }
     });
   }
@@ -2859,7 +2889,7 @@
     iframe.tabIndex = -1;
     iframe.setAttribute('aria-hidden', 'true');
     iframe.setAttribute('scrolling', 'no');
-    iframe.setAttribute('loading', 'eager');
+    iframe.setAttribute('loading', 'lazy');
     iframe.setAttribute('inert', '');
 
     media.appendChild(placeholder);
@@ -5394,14 +5424,26 @@
     );
   }
 
+  function checkIamAppAccess(slug) {
+    if (!window.RCIAM || typeof window.RCIAM.canUserAccessApp !== 'function') return true;
+    const user = window.RCSession ? window.RCSession.getCurrentUser() : null;
+    const res = window.RCIAM.canUserAccessApp(user ? user.username : null, slug);
+    if (!res.allowed) {
+      window.alert(res.reason || 'Access denied by organization permissions.');
+      return false;
+    }
+    return true;
+  }
+
   function promptAuthThen(slug, title, callback) {
     if (!isAppAuthRequired(slug)) {
+      if (!checkIamAppAccess(slug)) return;
       callback();
       return;
     }
     if (window.RCLoginUI && typeof window.RCLoginUI.requireAuthModal === 'function') {
       window.RCLoginUI.requireAuthModal({ appTitle: title || slug }).then(function (ok) {
-        if (ok) callback();
+        if (ok && checkIamAppAccess(slug)) callback();
       });
     }
   }
@@ -11878,6 +11920,9 @@
       if (item.hidden || !item.app || item.app === 'general') {
         return createAchievementBadgeSvg('hidden', px);
       }
+      if (item.app === 'ri') {
+        return createAchievementBadgeSvg('action', px);
+      }
       const iconSlug = item.app === 'shell' ? 'linux-shell' : item.app;
       const wrap = document.createElement('span');
       wrap.className = 'ach-app-icon-wrap';
@@ -11955,8 +12000,12 @@
       } else if (!item.hidden) {
         const pRow = document.createElement('div');
         pRow.className = 'ach-card-progress mono';
-        const curLabel = item.track === 'timeMs' ? Math.floor(prog.current / 60000) + 'm' : String(prog.current);
-        const tgtLabel = item.track === 'timeMs' ? Math.round(prog.target / 60000) + 'm' : String(prog.target);
+        const curLabel = item.track === 'timeMs'
+          ? Math.floor(prog.current / 60000) + 'm'
+          : (item.unit ? Math.round(prog.current) + ' ' + item.unit : String(prog.current));
+        const tgtLabel = item.track === 'timeMs'
+          ? Math.round(prog.target / 60000) + 'm'
+          : (item.unit ? prog.target + ' ' + item.unit : String(prog.target));
         pRow.textContent = curLabel + ' / ' + tgtLabel + ' (' + prog.pct + '%)';
         const mini = document.createElement('div');
         mini.className = 'ach-mini-track';
@@ -12035,7 +12084,7 @@
       header.appendChild(barTrack);
       achPanel.appendChild(header);
 
-      const sections = ['general'].concat(ach.APP_SLUGS);
+      const sections = ['general', 'ri'].concat(ach.APP_SLUGS);
       sections.forEach(function (secKey) {
         const items = ach.CATALOG.filter(function (c) { return c.app === secKey; });
         if (items.length === 0) return;
@@ -12046,7 +12095,7 @@
         const secHead = document.createElement('div');
         secHead.className = 'ach-section-head';
         const secTitle = document.createElement('span');
-        secTitle.textContent = secKey === 'general' ? 'Hidden' : (ach.APP_TITLES[secKey] || secKey);
+        secTitle.textContent = secKey === 'general' ? 'Hidden' : (secKey === 'ri' ? 'Ri' : (ach.APP_TITLES[secKey] || secKey));
         const secDone = items.filter(function (c) { return Boolean(state.unlocked[c.id]); }).length;
         const secCount = document.createElement('span');
         secCount.className = 'mono';
@@ -12792,6 +12841,9 @@
       },
       notifyAppsChanged: function () {
         window.dispatchEvent(new CustomEvent('rc-apps-changed'));
+      },
+      openIamSettings: function () {
+        window.dispatchEvent(new CustomEvent('carnsi:open-settings', { detail: { section: 'org' } }));
       },
       formatBytes: formatBytes
     });
@@ -17189,136 +17241,6 @@
     });
   }
 
-  function playInitialTabHopAnimation() {
-    const prefersReducedMotion =
-      window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const isMobile =
-      window.matchMedia && window.matchMedia('(max-width: 640px)').matches;
-    if (prefersReducedMotion || isMobile || !dom.taskbarShellBtn || !dom.taskbarWinApps) {
-      return;
-    }
-
-    const startDelay = 320;
-
-    window.setTimeout(function () {
-      if (
-        !dom.taskbarShellBtn ||
-        !dom.taskbarWinApps ||
-        dom.taskbarWinApps.hidden
-      ) {
-        return;
-      }
-      const shellRect = dom.taskbarShellBtn.getBoundingClientRect();
-      const appsBtnRect = dom.taskbarWinApps.getBoundingClientRect();
-      if (shellRect.width <= 0 || appsBtnRect.width <= 0) {
-        return;
-      }
-
-      const spriteW = 42;
-      const spriteH = 24;
-      const startX = shellRect.left + shellRect.width / 2 - spriteW / 2;
-      const startY = shellRect.top - spriteH + 4;
-      const endX = appsBtnRect.left + appsBtnRect.width / 2 - spriteW / 2;
-      const endY = appsBtnRect.top - spriteH + 4;
-
-      const sprite = document.createElement('div');
-      sprite.className = 'tab-hop-sprite';
-      sprite.setAttribute('aria-hidden', 'true');
-
-      const svg = createSvgEl('svg', {
-        viewBox: '0 0 28 16',
-        width: spriteW,
-        height: spriteH,
-        'shape-rendering': 'crispEdges'
-      });
-      // Outer dark pixel border + retro keycap bevel + "TAB" pixel glyph
-      svg.appendChild(createSvgEl('rect', { x: 0, y: 0, width: 28, height: 16, fill: 'var(--d-text)' }));
-      svg.appendChild(createSvgEl('rect', { x: 1, y: 1, width: 26, height: 14, fill: 'var(--d-border)' }));
-      svg.appendChild(createSvgEl('rect', { x: 1, y: 1, width: 25, height: 13, fill: '#ffffff' }));
-      svg.appendChild(createSvgEl('rect', { x: 2, y: 2, width: 24, height: 12, fill: 'var(--d-surface2)' }));
-      // T
-      svg.appendChild(createSvgEl('rect', { x: 4, y: 5, width: 5, height: 1, fill: 'var(--d-accent)' }));
-      svg.appendChild(createSvgEl('rect', { x: 6, y: 6, width: 1, height: 5, fill: 'var(--d-accent)' }));
-      // A
-      svg.appendChild(createSvgEl('rect', { x: 12, y: 5, width: 3, height: 1, fill: 'var(--d-accent)' }));
-      svg.appendChild(createSvgEl('rect', { x: 11, y: 6, width: 1, height: 5, fill: 'var(--d-accent)' }));
-      svg.appendChild(createSvgEl('rect', { x: 15, y: 6, width: 1, height: 5, fill: 'var(--d-accent)' }));
-      svg.appendChild(createSvgEl('rect', { x: 12, y: 8, width: 3, height: 1, fill: 'var(--d-accent)' }));
-      // B
-      svg.appendChild(createSvgEl('rect', { x: 18, y: 5, width: 1, height: 6, fill: 'var(--d-accent)' }));
-      svg.appendChild(createSvgEl('rect', { x: 19, y: 5, width: 3, height: 1, fill: 'var(--d-accent)' }));
-      svg.appendChild(createSvgEl('rect', { x: 19, y: 8, width: 3, height: 1, fill: 'var(--d-accent)' }));
-      svg.appendChild(createSvgEl('rect', { x: 19, y: 10, width: 3, height: 1, fill: 'var(--d-accent)' }));
-      svg.appendChild(createSvgEl('rect', { x: 22, y: 6, width: 1, height: 2, fill: 'var(--d-accent)' }));
-      svg.appendChild(createSvgEl('rect', { x: 22, y: 9, width: 1, height: 1, fill: 'var(--d-accent)' }));
-      sprite.appendChild(svg);
-      document.body.appendChild(sprite);
-
-      const easeInOut = function (t) {
-        return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
-      };
-
-      const setSpritePos = function (x, y, sx, sy) {
-        sprite.style.transform =
-          'translate3d(' + Math.round(x) + 'px, ' + Math.round(y) + 'px, 0) scale(' + sx + ', ' + sy + ')';
-      };
-
-      setSpritePos(startX, startY, 1, 1);
-      dom.taskbarShellBtn.classList.add('is-tab-hint-hit');
-      requestAnimationFrame(function () {
-        sprite.classList.add('is-visible');
-      });
-
-      const takeoffDur = 140;
-      const hopDur = 620;
-      const landDur = 280;
-      const totalDur = takeoffDur + hopDur + landDur;
-      let tStart = null;
-      let hitAppsBtn = false;
-
-      const cleanup = function () {
-        dom.taskbarShellBtn.classList.remove('is-tab-hint-hit');
-        dom.taskbarWinApps.classList.remove('is-tab-hint-hit');
-        sprite.remove();
-      };
-
-      const tick = function (now) {
-        if (tStart === null) tStart = now;
-        const elapsed = now - tStart;
-
-        if (elapsed < takeoffDur) {
-          const tp = elapsed / takeoffDur;
-          const squash = 1 - Math.sin(Math.PI * tp) * 0.14;
-          setSpritePos(startX, startY + (1 - squash) * 5, 1 + (1 - squash) * 0.35, squash);
-        } else if (elapsed < takeoffDur + hopDur) {
-          dom.taskbarShellBtn.classList.remove('is-tab-hint-hit');
-          const raw = (elapsed - takeoffDur) / hopDur;
-          const p = easeInOut(raw);
-          const x = startX + (endX - startX) * p;
-          const arc = Math.sin(Math.PI * raw) * 46;
-          const y = startY + (endY - startY) * p - arc;
-          setSpritePos(x, y, 1, 1);
-        } else if (elapsed < totalDur) {
-          if (!hitAppsBtn) {
-            hitAppsBtn = true;
-            dom.taskbarWinApps.classList.add('is-tab-hint-hit');
-          }
-          const lp = (elapsed - takeoffDur - hopDur) / landDur;
-          const squash = 1 - Math.sin(Math.PI * lp) * 0.16;
-          setSpritePos(endX, endY + (1 - squash) * 6, 1 + (1 - squash) * 0.4, squash);
-        } else {
-          sprite.classList.remove('is-visible');
-          window.setTimeout(cleanup, 200);
-          return;
-        }
-
-        requestAnimationFrame(tick);
-      };
-
-      requestAnimationFrame(tick);
-    }, startDelay);
-  }
-
   const APP_CUSTOM_TITLES_KEY = 'carnsi_app_titles_v1';
 
   function loadAppCustomTitles() {
@@ -18253,12 +18175,53 @@
 
     const SETTINGS_TITLES = {
       account: 'Account Settings',
+      org: 'Organization Settings',
       npc: 'NPC Settings',
       achievements: 'Achievements',
       apps: 'Apps Settings',
       appearance: 'Appearance',
       version: 'Website Version & Cache'
     };
+
+    function syncIamSettingsUI() {
+      const user = window.RCSession ? window.RCSession.getCurrentUser() : null;
+      const iamMount = document.getElementById('settings-iam-section');
+      if (iamMount && window.RCIAMUI && typeof window.RCIAMUI.renderAccountIamPanel === 'function') {
+        window.RCIAMUI.renderAccountIamPanel(iamMount);
+      }
+      if (!settingsPanel) return;
+      const ctx = (user && window.RCIAM && typeof window.RCIAM.getEffectiveContext === 'function')
+        ? window.RCIAM.getEffectiveContext(user.username)
+        : null;
+      const canManageSettings = !ctx || !ctx.permissions || ctx.permissions.manageSettings !== false;
+      const sections = settingsPanel.querySelectorAll('[data-settings-section]');
+      for (let i = 0; i < sections.length; i++) {
+        const sec = sections[i];
+        const secKey = sec.getAttribute('data-settings-section');
+        if (secKey === 'account' || secKey === 'org') continue;
+        const existingNote = sec.querySelector('.settings-iam-lock-note');
+        if (!canManageSettings) {
+          if (!existingNote) {
+            const note = document.createElement('div');
+            note.className = 'muted-note settings-iam-lock-note';
+            note.textContent = 'Managed by your organization administrator.';
+            sec.insertBefore(note, sec.firstChild);
+          }
+        } else if (existingNote) {
+          existingNote.remove();
+        }
+        const ctrls = sec.querySelectorAll('input, select, button');
+        for (let j = 0; j < ctrls.length; j++) {
+          if (!canManageSettings) {
+            ctrls[j].setAttribute('data-iam-disabled', '1');
+            ctrls[j].disabled = true;
+          } else if (ctrls[j].getAttribute('data-iam-disabled') === '1') {
+            ctrls[j].removeAttribute('data-iam-disabled');
+            ctrls[j].disabled = false;
+          }
+        }
+      }
+    }
 
     function openSettingsModal(sectionKey) {
       if (!settingsPanel) return;
@@ -18267,6 +18230,7 @@
       if (key === 'account' && !user) return;
       syncAuthMenuUI();
       syncSettingsMascotUI();
+      syncIamSettingsUI();
       const titleEl = document.getElementById('settings-dialog-title');
       if (titleEl) {
         titleEl.textContent = key ? SETTINGS_TITLES[key] : 'Settings';
@@ -18283,7 +18247,7 @@
       }
       if (settingsWinFrame) {
         settingsWinFrame.classList.toggle('is-single-setting', Boolean(key));
-        settingsWinFrame.classList.toggle('is-wide-settings', !key || key === 'version');
+        settingsWinFrame.classList.toggle('is-wide-settings', !key || key === 'version' || key === 'account' || key === 'org');
         settingsWinFrame.classList.remove('is-floating');
         settingsWinFrame.style.left = '';
         settingsWinFrame.style.top = '';
@@ -18295,6 +18259,11 @@
       } catch (_err) { /* ignore */ }
       if (closeSettingsBtn) closeSettingsBtn.focus();
     }
+
+    window.addEventListener('carnsi:open-settings', function (ev) {
+      const sec = ev && ev.detail && typeof ev.detail.section === 'string' ? ev.detail.section : '';
+      openSettingsModal(sec);
+    });
 
     function closeSettingsModal() {
       if (!settingsPanel) return;
@@ -18565,6 +18534,12 @@
         renderLeftAppsLauncher();
       }
     });
+    window.addEventListener('carnsi:iam-changed', function () {
+      syncAuthMenuUI();
+      if (settingsPanel && !settingsPanel.hidden) {
+        syncIamSettingsUI();
+      }
+    });
     syncAuthMenuUI();
 
     if (window.RCRiBridge && typeof window.RCRiBridge.registerShell === 'function') {
@@ -18731,7 +18706,6 @@
     renderClientIp();
     addLog('APPS.EXE initialized on ' + (window.location.origin || 'local'));
     scanApplications(false);
-    playInitialTabHopAnimation();
   }
 
   if (document.readyState === 'loading') {

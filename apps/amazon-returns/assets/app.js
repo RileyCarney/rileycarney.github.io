@@ -1236,4 +1236,13 @@
   } else {
     boot();
   }
+
+  window.addEventListener('carnsi:auth-changed', function (ev) {
+    const authed = Boolean(ev && ev.detail && ev.detail.authenticated);
+    if (!authed) {
+      try { applyDbState({ items: [], orders: [], returnTypes: [], lastAllocatedId: 0 }); } catch (_e) { /* ignore */ }
+      return;
+    }
+    boot();
+  });
 })();

@@ -1058,3 +1058,22 @@ test('RCProfiles.importProfileBundle rejects userId collision under mode=create'
     /same key ID/i
   );
 });
+
+test('RCSecureStore localStorage key() and getLength() hide ciphertext namespaces and expose only logical keys', () => {
+  const raw = createMockRawStorage();
+  raw.setItem('unmanaged_theme_pref', 'dark');
+  raw.setItem('u:other-user:ls:rc_calendar_events_v1', '{"encrypted":true}');
+  RCSecureStore.setRawLocalStorage(raw);
+  RCSecureStore.lock();
+
+  RCSecureStore.localStorage.setItem('rc_calendar_events_v1', '["guest-event"]');
+  const guestKeys = [];
+  for (let i = 0; i < RCSecureStore.localStorage.getLength(); i++) {
+    guestKeys.push(RCSecureStore.localStorage.key(i));
+  }
+  assert.ok(guestKeys.includes('unmanaged_theme_pref'));
+  assert.ok(guestKeys.includes('rc_calendar_events_v1'));
+  assert.ok(!guestKeys.some((k) => k && k.startsWith('u:')), 'raw namespaced key leaked to guest');
+  assert.equal(RCSecureStore.localStorage.key(-1), null);
+  assert.equal(RCSecureStore.localStorage.key(99), null);
+});

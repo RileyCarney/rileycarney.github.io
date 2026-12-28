@@ -93,8 +93,17 @@
         await window.RCSession.restore();
       }
 
-      // Show Sign In window FIRST on a blank screen (with Ri perched on it) before loading desktop scripts.
-      if (window.RCLoginUI && typeof window.RCLoginUI.showStartupLogin === 'function') {
+      // Show Sign In window FIRST when at least one local profile exists or the device is locked to an org.
+      // First-time visitors (0 profiles, unlocked device) enter Guest mode immediately without a login wall.
+      const profileCount = (window.RCProfiles && typeof window.RCProfiles.listProfiles === 'function')
+        ? window.RCProfiles.listProfiles().length
+        : 0;
+      const deviceLocked = Boolean(
+        window.RCIAM &&
+        typeof window.RCIAM.isDeviceLocked === 'function' &&
+        window.RCIAM.isDeviceLocked()
+      );
+      if ((profileCount > 0 || deviceLocked) && window.RCLoginUI && typeof window.RCLoginUI.showStartupLogin === 'function') {
         await window.RCLoginUI.showStartupLogin();
       }
 

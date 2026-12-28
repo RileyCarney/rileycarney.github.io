@@ -33,6 +33,7 @@
   };
 
   var downloadError = '';
+  var exporting = false;
   var msgCounter = 0;
   var swRegistration = null;
   var ui = null;
@@ -381,8 +382,15 @@
     refreshBtn.addEventListener('click', function () {
       loadBranches(true);
     });
+    var exportAllBtn = el('button', btnBase, exporting ? 'Exporting...' : 'Export Cache');
+    exportAllBtn.type = 'button';
+    exportAllBtn.disabled = exporting || !state.versions.length || Boolean(dl && dl.status === 'downloading');
+    exportAllBtn.addEventListener('click', function () {
+      exportCache(null);
+    });
     actionsLeft.appendChild(checkBtn);
     actionsLeft.appendChild(refreshBtn);
+    actionsLeft.appendChild(exportAllBtn);
     toolbar.appendChild(actionsLeft);
 
     if (storageEstimateText) {
@@ -442,6 +450,14 @@
         inUseBtn.type = 'button';
         inUseBtn.disabled = true;
         actions.appendChild(inUseBtn);
+
+        var exportCurrentBtn = el('button', btnBase, 'Export');
+        exportCurrentBtn.type = 'button';
+        exportCurrentBtn.disabled = isDownloading || exporting;
+        exportCurrentBtn.addEventListener('click', function () {
+          exportCache(active.id);
+        });
+        actions.appendChild(exportCurrentBtn);
       } else if (cached) {
         var switchBtn = el('button', btnPrimary, 'Switch');
         switchBtn.type = 'button';
@@ -450,6 +466,14 @@
           activateVersion(cached.id);
         });
         actions.appendChild(switchBtn);
+
+        var exportBtn = el('button', btnBase, 'Export');
+        exportBtn.type = 'button';
+        exportBtn.disabled = isDownloading || exporting;
+        exportBtn.addEventListener('click', function () {
+          exportCache(cached.id);
+        });
+        actions.appendChild(exportBtn);
 
         var delBtn = el('button', btnDanger, 'Delete');
         delBtn.type = 'button';
@@ -599,6 +623,44 @@
       })
       .finally(function () {
         branchesState.loading = false;
+        renderAll();
+      });
+  }
+
+  function triggerJsonDownload(filename, payload) {
+    var jsonText = JSON.stringify(payload);
+    var blob = new Blob([jsonText], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var link = document.createElement('a');
+    link.href = url;
+    link.download = filename || 'carnsi-site-cache-export.json';
+    link.rel = 'noopener';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(function () {
+      URL.revokeObjectURL(url);
+    }, 1000);
+  }
+
+  function exportCache(versionId) {
+    if (exporting) return;
+    exporting = true;
+    downloadError = '';
+    renderAll();
+
+    sendSwMessage('EXPORT_CACHE', versionId ? { versionId: versionId } : {})
+      .then(function (res) {
+        if (!res || !res.exportData) {
+          throw new Error('Could not build cache export.');
+        }
+        triggerJsonDownload(res.filename, res.exportData);
+      })
+      .catch(function (err) {
+        downloadError = (err && err.message) || 'Could not export website cache.';
+      })
+      .finally(function () {
+        exporting = false;
         renderAll();
       });
   }

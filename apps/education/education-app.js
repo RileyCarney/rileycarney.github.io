@@ -859,4 +859,10 @@
 
   bindEvents();
   renderAll();
+
+  if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+    window.addEventListener('carnsi:auth-changed', function () {
+      renderAll();
+    });
+  }
 })(typeof globalThis !== 'undefined' ? globalThis : this);

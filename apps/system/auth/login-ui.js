@@ -217,7 +217,9 @@
     const options = opts || {};
     const isStartup = Boolean(options.startup);
     const appTitle = options.appTitle || '';
-    const dismissible = options.dismissible !== false;
+    const iam = root.RCIAM;
+    const deviceLock = (iam && typeof iam.getDeviceLock === 'function') ? iam.getDeviceLock() : null;
+    const dismissible = (isStartup && deviceLock) ? false : (options.dismissible !== false);
     const prevFocus = document.activeElement;
 
     return new Promise(function (resolve) {
@@ -287,10 +289,18 @@
         shell.body.textContent = '';
 
         const profiles = root.RCProfiles.listProfiles();
+        const curLock = (iam && typeof iam.getDeviceLock === 'function') ? iam.getDeviceLock() : null;
+        if (curLock) {
+          shell.body.appendChild(el('div', 'rc-auth-warning',
+            'Device locked to organization "' + curLock.orgName + '". Only members of this organization can sign in.'
+          ));
+        }
         const subText = profiles.length === 0
           ? 'No profiles exist yet. Click the + tile below to create your encrypted local profile.'
           : (isStartup
-            ? 'Select a profile to unlock your encrypted apps and settings, or continue as a guest.'
+            ? (curLock
+              ? 'Select an organization member profile to unlock this computer.'
+              : 'Select a profile to unlock your encrypted apps and settings, or continue as a guest.')
             : 'Select a profile to unlock ' + (appTitle || 'this application') + '.');
         shell.body.appendChild(el('p', 'rc-auth-subtitle', subText));
 
@@ -304,9 +314,17 @@
           const wrap = el('div', 'rc-profile-tile-wrap');
           wrap.setAttribute('role', 'listitem');
 
-          const btn = el('button', 'rc-profile-tile');
+          const ctx = (curLock && iam && typeof iam.getEffectiveContext === 'function')
+            ? iam.getEffectiveContext(prof.username)
+            : null;
+          const blockedByLock = Boolean(curLock && ctx && !ctx.allowedOnDevice);
+
+          const btn = el('button', 'rc-profile-tile' + (blockedByLock ? ' is-locked-out' : ''));
           btn.type = 'button';
-          btn.setAttribute('aria-label', 'Sign in as ' + prof.username);
+          btn.disabled = blockedByLock;
+          btn.setAttribute('aria-label', blockedByLock
+            ? (prof.username + ' (not in organization ' + curLock.orgName + ')')
+            : ('Sign in as ' + prof.username));
 
           const avatar = el('span', 'rc-profile-avatar', prof.username.charAt(0).toUpperCase());
           avatar.setAttribute('aria-hidden', 'true');
@@ -314,9 +332,14 @@
 
           btn.appendChild(avatar);
           btn.appendChild(name);
-          btn.addEventListener('click', function () {
-            renderPasswordStep(prof);
-          });
+          if (blockedByLock) {
+            btn.appendChild(el('span', 'rc-iam-tile-badge', 'Not in org'));
+          }
+          if (!blockedByLock) {
+            btn.addEventListener('click', function () {
+              renderPasswordStep(prof);
+            });
+          }
 
           const removeBtn = el('button', 'rc-profile-tile-remove', '×');
           removeBtn.type = 'button';
@@ -328,7 +351,7 @@
 
           wrap.appendChild(btn);
           wrap.appendChild(removeBtn);
-          tileButtons.push(btn);
+          if (!blockedByLock) tileButtons.push(btn);
           strip.appendChild(wrap);
         });
 
@@ -369,14 +392,24 @@
 
         shell.body.appendChild(strip);
 
-        if (dismissible) {
+        if (dismissible || curLock) {
           const actions = el('div', 'rc-auth-actions');
-          const right = el('div', 'rc-auth-actions-right');
-          const guestBtn = el('button', 'retro-btn', isStartup ? 'Continue as Guest' : 'Cancel');
-          guestBtn.type = 'button';
-          guestBtn.addEventListener('click', function () { cleanup(false); });
-          right.appendChild(guestBtn);
-          actions.appendChild(right);
+          if (curLock) {
+            const resetBtn = el('button', 'retro-btn am-danger-btn', 'Reset carn.si Instance...');
+            resetBtn.type = 'button';
+            resetBtn.addEventListener('click', function () {
+              showResetInstanceModal();
+            });
+            actions.appendChild(resetBtn);
+          }
+          if (dismissible) {
+            const right = el('div', 'rc-auth-actions-right');
+            const guestBtn = el('button', 'retro-btn', isStartup ? 'Continue as Guest' : 'Cancel');
+            guestBtn.type = 'button';
+            guestBtn.addEventListener('click', function () { cleanup(false); });
+            right.appendChild(guestBtn);
+            actions.appendChild(right);
+          }
           shell.body.appendChild(actions);
         }
 
@@ -523,6 +556,13 @@
         ));
         form.appendChild(userCard);
 
+        const removeCheck = (iam && typeof iam.canRemoveProfile === 'function')
+          ? iam.canRemoveProfile(prof.username)
+          : { allowed: true, reason: '' };
+        if (!removeCheck.allowed) {
+          form.appendChild(el('div', 'rc-auth-warning', removeCheck.reason));
+        }
+
         const confirmField = el('div', 'rc-auth-field');
         const confirmLabel = el('label', 'rc-auth-label', 'Type "' + prof.username + '" to confirm removal');
         confirmLabel.setAttribute('for', 'rc-remove-confirm-input');
@@ -532,6 +572,7 @@
         confirmInput.autocomplete = 'off';
         confirmInput.spellcheck = false;
         confirmInput.placeholder = prof.username;
+        confirmInput.disabled = !removeCheck.allowed;
         confirmField.appendChild(confirmLabel);
         confirmField.appendChild(confirmInput);
         form.appendChild(confirmField);
@@ -556,7 +597,7 @@
         removeBtn.type = 'submit';
         removeBtn.disabled = true;
         confirmInput.addEventListener('input', function () {
-          removeBtn.disabled = confirmInput.value.trim() !== prof.username;
+          removeBtn.disabled = !removeCheck.allowed || confirmInput.value.trim() !== prof.username;
         });
         right.appendChild(removeBtn);
         actions.appendChild(backBtn);
@@ -565,6 +606,7 @@
 
         form.addEventListener('submit', async function (ev) {
           ev.preventDefault();
+          if (!removeCheck.allowed) return;
           if (confirmInput.value.trim() !== prof.username) {
             status.className = 'rc-auth-status is-error';
             status.textContent = 'Type the exact username to confirm removal.';
@@ -579,6 +621,9 @@
               prof.username,
               function (uid) { return root.RCSecureStore.wipeUserData(uid); }
             );
+            if (iam && typeof iam.pruneRemovedUser === 'function') {
+              iam.pruneRemovedUser(prof.username);
+            }
             const currentUser = root.RCSession && typeof root.RCSession.getCurrentUser === 'function'
               ? root.RCSession.getCurrentUser()
               : null;
@@ -650,6 +695,164 @@
         cField.appendChild(cInput);
         form.appendChild(cField);
 
+        // Identity & Access Permissions
+        const curLock = (iam && typeof iam.getDeviceLock === 'function') ? iam.getDeviceLock() : null;
+        const existingOrgs = (iam && typeof iam.listOrgs === 'function') ? iam.listOrgs() : [];
+        let iamModeSelect = null;
+        let orgNameInput = null;
+        let defaultRoleSelect = null;
+        let lockDeviceBox = null;
+        let joinOrgSelect = null;
+        let joinRoleSelect = null;
+
+        if (iam) {
+          const iamBox = el('fieldset', 'rc-iam-create-box');
+          iamBox.appendChild(el('legend', 'rc-iam-create-legend', 'Identity & Access Permissions'));
+
+          if (curLock) {
+            const lockedOrg = iam.getOrg(curLock.orgId);
+            const assignedRole = (lockedOrg && lockedOrg.defaultRole === 'guest') ? 'guest' : 'member';
+            iamBox.appendChild(el('div', 'rc-auth-warning',
+              'This computer is locked to "' + curLock.orgName + '". New accounts join as ' + assignedRole + '.'
+            ));
+            const perms = iam.ROLE_DEFAULTS[assignedRole];
+            const permSummary = iam.PERMISSION_KEYS
+              .filter(function (k) { return perms[k]; })
+              .map(function (k) { return iam.PERMISSION_LABELS[k]; })
+              .join(', ');
+            iamBox.appendChild(el('p', 'rc-auth-subtitle',
+              'Permissions: ' + (permSummary || 'None (Guest read-only access)') + '. Organization administrators can adjust these later.'
+            ));
+          } else {
+            const modeField = el('div', 'rc-auth-field');
+            const modeLabel = el('label', null, 'Account / Organization Mode');
+            iamModeSelect = document.createElement('select');
+            iamModeSelect.id = 'rc-create-iam-mode';
+            iamModeSelect.className = 'rc-auth-input';
+            modeLabel.htmlFor = iamModeSelect.id;
+            [
+              { value: 'none', label: 'Personal account (no organization)' },
+              { value: 'create', label: 'Create an organization on this device (Administrator)' }
+            ].concat(existingOrgs.length > 0
+              ? [{ value: 'join', label: 'Join an existing organization on this device' }]
+              : []
+            ).forEach(function (o) {
+              const opt = document.createElement('option');
+              opt.value = o.value;
+              opt.textContent = o.label;
+              iamModeSelect.appendChild(opt);
+            });
+            modeField.appendChild(modeLabel);
+            modeField.appendChild(iamModeSelect);
+            iamBox.appendChild(modeField);
+
+            const createWrap = el('div', 'rc-iam-subfields');
+            createWrap.hidden = true;
+            const oNameField = el('div', 'rc-auth-field');
+            const oNameLabel = el('label', null, 'Organization Name');
+            orgNameInput = document.createElement('input');
+            orgNameInput.type = 'text';
+            orgNameInput.id = 'rc-create-org-name';
+            orgNameInput.className = 'rc-auth-input';
+            orgNameInput.placeholder = '2-48 characters';
+            oNameLabel.htmlFor = orgNameInput.id;
+            oNameField.appendChild(oNameLabel);
+            oNameField.appendChild(orgNameInput);
+            createWrap.appendChild(oNameField);
+
+            const dRoleField = el('div', 'rc-auth-field');
+            const dRoleLabel = el('label', null, 'Default Role for New Members');
+            defaultRoleSelect = document.createElement('select');
+            defaultRoleSelect.id = 'rc-create-org-default-role';
+            defaultRoleSelect.className = 'rc-auth-input';
+            dRoleLabel.htmlFor = defaultRoleSelect.id;
+            [
+              { value: 'member', label: 'Member' },
+              { value: 'guest', label: 'Guest' }
+            ].forEach(function (o) {
+              const opt = document.createElement('option');
+              opt.value = o.value;
+              opt.textContent = o.label;
+              defaultRoleSelect.appendChild(opt);
+            });
+            dRoleField.appendChild(dRoleLabel);
+            dRoleField.appendChild(defaultRoleSelect);
+            createWrap.appendChild(dRoleField);
+
+            const lockRow = el('label', 'rc-auth-checkbox-row');
+            lockDeviceBox = document.createElement('input');
+            lockDeviceBox.type = 'checkbox';
+            lockRow.appendChild(lockDeviceBox);
+            lockRow.appendChild(el('span', null,
+              'Lock this computer to this organization (only removable by resetting the carn.si instance).'
+            ));
+            createWrap.appendChild(lockRow);
+            iamBox.appendChild(createWrap);
+
+            const joinWrap = el('div', 'rc-iam-subfields');
+            joinWrap.hidden = true;
+            if (existingOrgs.length > 0) {
+              const jOrgField = el('div', 'rc-auth-field');
+              const jOrgLabel = el('label', null, 'Organization');
+              joinOrgSelect = document.createElement('select');
+              joinOrgSelect.id = 'rc-create-join-org';
+              joinOrgSelect.className = 'rc-auth-input';
+              jOrgLabel.htmlFor = joinOrgSelect.id;
+              existingOrgs.forEach(function (o) {
+                const opt = document.createElement('option');
+                opt.value = o.id;
+                opt.textContent = o.name;
+                joinOrgSelect.appendChild(opt);
+              });
+              jOrgField.appendChild(jOrgLabel);
+              jOrgField.appendChild(joinOrgSelect);
+              joinWrap.appendChild(jOrgField);
+
+              const jRoleField = el('div', 'rc-auth-field');
+              const jRoleLabel = el('label', null, 'Role');
+              joinRoleSelect = document.createElement('select');
+              joinRoleSelect.id = 'rc-create-join-role';
+              joinRoleSelect.className = 'rc-auth-input';
+              jRoleLabel.htmlFor = joinRoleSelect.id;
+              jRoleField.appendChild(jRoleLabel);
+              jRoleField.appendChild(joinRoleSelect);
+              joinWrap.appendChild(jRoleField);
+
+              function syncJoinRoles() {
+                if (!joinOrgSelect || !joinRoleSelect) return;
+                const selOrg = existingOrgs.find(function (o) { return o.id === joinOrgSelect.value; });
+                const prev = joinRoleSelect.value;
+                joinRoleSelect.textContent = '';
+                const opts = (selOrg && selOrg.defaultRole === 'guest')
+                  ? [{ value: 'guest', label: 'Guest' }]
+                  : [{ value: 'member', label: 'Member' }, { value: 'guest', label: 'Guest' }];
+                opts.forEach(function (o) {
+                  const opt = document.createElement('option');
+                  opt.value = o.value;
+                  opt.textContent = o.label;
+                  joinRoleSelect.appendChild(opt);
+                });
+                if (opts.some(function (o) { return o.value === prev; })) {
+                  joinRoleSelect.value = prev;
+                }
+              }
+              joinOrgSelect.addEventListener('change', syncJoinRoles);
+              syncJoinRoles();
+
+              joinWrap.appendChild(el('p', 'rc-auth-subtitle',
+                'Organization administrators control your permissions after joining.'
+              ));
+            }
+            iamBox.appendChild(joinWrap);
+
+            iamModeSelect.addEventListener('change', function () {
+              createWrap.hidden = iamModeSelect.value !== 'create';
+              joinWrap.hidden = iamModeSelect.value !== 'join';
+            });
+          }
+          form.appendChild(iamBox);
+        }
+
         // Explicit no-recovery checkbox
         const ackRow = el('label', 'rc-auth-checkbox-row');
         const ackBox = document.createElement('input');
@@ -702,6 +905,16 @@
             cInput.focus();
             return;
           }
+          const iamMode = iamModeSelect ? iamModeSelect.value : 'none';
+          if (iam && !curLock && iamMode === 'create') {
+            const oVal = iam.validateOrgName(orgNameInput ? orgNameInput.value : '');
+            if (!oVal.ok) {
+              status.className = 'rc-auth-status is-error';
+              status.textContent = oVal.error;
+              if (orgNameInput) orgNameInput.focus();
+              return;
+            }
+          }
           if (!ackBox.checked) {
             status.className = 'rc-auth-status is-error';
             status.textContent = 'Please confirm you understand there is no password recovery.';
@@ -715,6 +928,24 @@
           status.textContent = 'Logging in...';
           try {
             const user = await root.RCSession.createAndLogin(uname, pw1);
+            if (iam) {
+              try {
+                if (curLock) {
+                  iam.joinOrg(curLock.orgId, user.username);
+                } else if (iamMode === 'create') {
+                  iam.createOrg(orgNameInput.value, user.username, {
+                    defaultRole: defaultRoleSelect ? defaultRoleSelect.value : 'member',
+                    lockDevice: Boolean(lockDeviceBox && lockDeviceBox.checked)
+                  });
+                } else if (iamMode === 'join' && joinOrgSelect && joinOrgSelect.value) {
+                  iam.joinOrg(joinOrgSelect.value, user.username, {
+                    requestedRole: joinRoleSelect ? joinRoleSelect.value : 'member'
+                  });
+                }
+              } catch (iamErr) {
+                console.warn('IAM setup warning:', iamErr);
+              }
+            }
             pInput.value = '';
             cInput.value = '';
             await afterAuth(user, pw1);
@@ -971,11 +1202,94 @@
     });
   }
 
+  function showResetInstanceModal() {
+    const iam = root.RCIAM;
+    const phrase = (iam && iam.RESET_CONFIRM_PHRASE) || 'RESET CARN.SI';
+
+    return new Promise(function (resolve) {
+      const shell = buildAuthShell('Reset carn.si Instance', true, function () {
+        cleanup(false);
+      });
+      const untrap = attachFocusTrap(shell.backdrop, shell.win, function () { cleanup(false); });
+      function cleanup(res) {
+        untrap();
+        shell.backdrop.remove();
+        resolve(res);
+      }
+
+      const form = el('form', 'rc-auth-form');
+      form.appendChild(el('div', 'rc-auth-warning',
+        'Permanent action: this resets the entire carn.si instance in this browser. All profiles, encrypted data, organizations, device organization lock, and cached site data will be wiped.'
+      ));
+
+      const f = el('div', 'rc-auth-field');
+      const l = el('label', null, 'Type "' + phrase + '" to confirm');
+      const confirmInput = document.createElement('input');
+      confirmInput.type = 'text';
+      confirmInput.id = 'rc-reset-confirm';
+      confirmInput.className = 'rc-auth-input';
+      confirmInput.autocomplete = 'off';
+      confirmInput.spellcheck = false;
+      confirmInput.placeholder = phrase;
+      l.htmlFor = confirmInput.id;
+      f.appendChild(l);
+      f.appendChild(confirmInput);
+      form.appendChild(f);
+
+      const status = el('div', 'rc-auth-status');
+      status.setAttribute('aria-live', 'polite');
+      form.appendChild(status);
+
+      const actions = el('div', 'rc-auth-actions');
+      const cancelBtn = el('button', 'retro-btn', 'Cancel');
+      cancelBtn.type = 'button';
+      cancelBtn.addEventListener('click', function () { cleanup(false); });
+      const resetBtn = el('button', 'retro-btn am-danger-btn', 'Reset carn.si Instance');
+      resetBtn.type = 'submit';
+      resetBtn.disabled = true;
+      confirmInput.addEventListener('input', function () {
+        resetBtn.disabled = confirmInput.value.trim() !== phrase;
+      });
+      actions.appendChild(cancelBtn);
+      const right = el('div', 'rc-auth-actions-right');
+      right.appendChild(resetBtn);
+      actions.appendChild(right);
+      form.appendChild(actions);
+
+      form.addEventListener('submit', async function (ev) {
+        ev.preventDefault();
+        if (confirmInput.value.trim() !== phrase) return;
+        resetBtn.disabled = true;
+        cancelBtn.disabled = true;
+        status.className = 'rc-auth-status';
+        status.textContent = 'Resetting carn.si instance...';
+        try {
+          if (iam && typeof iam.resetInstance === 'function') {
+            await iam.resetInstance({ confirmation: confirmInput.value.trim() });
+          } else {
+            throw new Error('IAM module unavailable.');
+          }
+          cleanup(true);
+        } catch (err) {
+          status.className = 'rc-auth-status is-error';
+          status.textContent = err && err.message ? err.message : String(err);
+          resetBtn.disabled = false;
+          cancelBtn.disabled = false;
+        }
+      });
+
+      shell.body.appendChild(form);
+      document.body.appendChild(shell.backdrop);
+      confirmInput.focus();
+    });
+  }
+
   root.RCLoginUI = {
     showStartupLogin: showStartupLogin,
     requireAuthModal: requireAuthModal,
     showChangePasswordModal: showChangePasswordModal,
     showDeleteProfileModal: showDeleteProfileModal,
+    showResetInstanceModal: showResetInstanceModal,
     triggerDownload: triggerDownload
   };
 })(typeof window !== 'undefined' ? window : globalThis);

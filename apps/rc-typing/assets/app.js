@@ -1446,3 +1446,14 @@ function renderFileThoughts() {
     listEl.appendChild(card);
   }
 }
+
+window.addEventListener('carnsi:auth-changed', function (ev) {
+  const authed = Boolean(ev && ev.detail && ev.detail.authenticated);
+  if (!authed) {
+    try { if (typeof engine !== 'undefined' && engine && typeof engine.lockDataVault === 'function') engine.lockDataVault(); } catch (_e) { /* ignore */ }
+  }
+  try { if (typeof refreshAll === 'function') refreshAll(); } catch (_e) { /* ignore */ }
+  try { if (typeof updateVaultUI === 'function') updateVaultUI(); } catch (_e) { /* ignore */ }
+  try { if (typeof renderThoughts === 'function') renderThoughts(); } catch (_e) { /* ignore */ }
+  try { if (typeof renderHistory === 'function') renderHistory(); } catch (_e) { /* ignore */ }
+});

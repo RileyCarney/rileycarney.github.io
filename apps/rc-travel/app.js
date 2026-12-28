@@ -4219,4 +4219,15 @@ function init(){
   }
 }
 init();
+
+window.addEventListener('carnsi:auth-changed', function (ev) {
+  const authed = Boolean(ev && ev.detail && ev.detail.authenticated);
+  if (!authed) {
+    if (typeof window.location !== 'undefined' && typeof window.location.reload === 'function') {
+      window.location.reload();
+    }
+    return;
+  }
+  try { if (typeof render === 'function') render(); } catch (_e) { /* ignore */ }
+});
 })();

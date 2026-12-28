@@ -177,7 +177,7 @@
           el('p', 'csai-note', 'Sign in to generate and manage personal API keys for AI agents.')
         );
         lockedCard.appendChild(
-          el('p', 'csai-subnote', 'Keys are stored solely as SHA-256 hashes inside your encrypted user profile and never leave your browser.')
+          el('p', 'csai-subnote', 'Keys are stored solely as SHA-256 hashes inside your encrypted user profile and never leave your browser. Keys apply optional caller-supplied scopes for AI/WebMCP requests (not a browser sandbox when omitted).')
         );
         if (options.onOpenLogin || getLoginUi()) {
           const signInBtn = el('button', 'csai-btn csai-btn-primary', 'Sign In');

@@ -17,6 +17,7 @@
 
   const PROFILE_REGISTRY_KEY = 'carnsi_profiles_v1';
   const LOGIN_THEME_KEY = 'carnsi_login_theme_v1';
+  const IAM_REGISTRY_KEY = 'carnsi_iam_v1';
 
   // Personal-data apps that require a signed-in profile before launching.
   const PROTECTED_APP_SLUGS = Object.freeze([
@@ -134,7 +135,7 @@
 
   function isManagedStorageKey(key) {
     if (!key || typeof key !== 'string') return false;
-    if (key === PROFILE_REGISTRY_KEY || key === LOGIN_THEME_KEY) return false;
+    if (key === PROFILE_REGISTRY_KEY || key === LOGIN_THEME_KEY || key === IAM_REGISTRY_KEY) return false;
     if (key.startsWith('u:')) return false;
     if (key.startsWith('carnsi_achievements_v1:')) return true;
     return PROTECTED_KEY_SET.has(key);
@@ -158,6 +159,7 @@
   return {
     PROFILE_REGISTRY_KEY,
     LOGIN_THEME_KEY,
+    IAM_REGISTRY_KEY,
     PROTECTED_APP_SLUGS,
     PROTECTED_LOCALSTORAGE_KEYS,
     PROTECTED_IDB_NAMES,

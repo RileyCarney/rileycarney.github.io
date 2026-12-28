@@ -362,6 +362,40 @@
     }
   }
 
+  function listVisibleLogicalKeys() {
+    const out = [];
+    const seen = new Set();
+    const rawKeys = listRawKeys();
+    for (let i = 0; i < rawKeys.length; i++) {
+      const k = rawKeys[i];
+      if (!k || k.startsWith('u:')) continue;
+      if (RCProtectedApps.isManagedStorageKey(k)) continue;
+      if (!seen.has(k)) {
+        seen.add(k);
+        out.push(k);
+      }
+    }
+    const managedMap = isUnlocked() ? _cache : _guestMem;
+    managedMap.forEach(function (_v, k) {
+      if (!seen.has(k)) {
+        seen.add(k);
+        out.push(k);
+      }
+    });
+    return out;
+  }
+
+  function lsKey(index) {
+    const i = Number(index);
+    if (!Number.isInteger(i) || i < 0) return null;
+    const keys = listVisibleLogicalKeys();
+    return i < keys.length ? keys[i] : null;
+  }
+
+  function lsLength() {
+    return listVisibleLogicalKeys().length;
+  }
+
   // --- Unlock / Lock ---
 
   function unlock(cryptoHandle, userId) {
@@ -647,6 +681,26 @@
           _inShim = true;
           try { return lsClear(); } finally { _inShim = false; }
         };
+      }
+      if (nativeKey) {
+        Storage.prototype.key = function (index) {
+          if (_inShim || this !== root.localStorage) return nativeKey.call(this, index);
+          _inShim = true;
+          try { return lsKey(index); } finally { _inShim = false; }
+        };
+      }
+      if (nativeLengthDesc && nativeLengthDesc.configurable && typeof nativeLengthDesc.get === 'function') {
+        try {
+          Object.defineProperty(Storage.prototype, 'length', {
+            configurable: true,
+            enumerable: nativeLengthDesc.enumerable,
+            get: function () {
+              if (_inShim || this !== root.localStorage) return nativeLengthDesc.get.call(this);
+              _inShim = true;
+              try { return lsLength(); } finally { _inShim = false; }
+            }
+          });
+        } catch (_e) { /* read-only in some environments */ }
       }
     }
 
@@ -1232,7 +1286,9 @@
       getItem: lsGetItem,
       setItem: lsSetItem,
       removeItem: lsRemoveItem,
-      clear: lsClear
+      clear: lsClear,
+      key: lsKey,
+      getLength: lsLength
     },
     idb: {
       open: openManagedIdb,
