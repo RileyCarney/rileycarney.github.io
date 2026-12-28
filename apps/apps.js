@@ -18527,8 +18527,15 @@
       });
     });
 
+    function isUserInOrganization(user) {
+      if (!user || !window.RCIAM || typeof window.RCIAM.getEffectiveContext !== 'function') return false;
+      const ctx = window.RCIAM.getEffectiveContext(user.username);
+      return Boolean(ctx && ctx.org);
+    }
+
     function syncAuthMenuUI() {
       const user = window.RCSession ? window.RCSession.getCurrentUser() : null;
+      const inOrg = isUserInOrganization(user);
       const statusEl = document.getElementById('taskbar-auth-status');
       const tbSignIn = document.getElementById('taskbar-auth-signin');
       const tbSettingsAccount = document.getElementById('taskbar-settings-account');
@@ -18539,7 +18546,7 @@
       const mbLock = document.getElementById('mobile-auth-lock');
       const mbLogout = document.getElementById('mobile-auth-logout');
       if (statusEl) statusEl.textContent = user ? ('Signed in: ' + user.username) : 'Guest';
-      if (tbSettingsAccount) tbSettingsAccount.hidden = !user;
+      if (tbSettingsAccount) tbSettingsAccount.hidden = !user || inOrg;
       if (tbSignIn) tbSignIn.hidden = Boolean(user);
       if (tbLogout) tbLogout.hidden = !user;
       if (mbStatusEl) mbStatusEl.textContent = user ? ('Signed in: ' + user.username) : 'Guest';
@@ -18716,8 +18723,10 @@
     function openSettingsModal(sectionKey) {
       if (!settingsPanel) return;
       const user = window.RCSession ? window.RCSession.getCurrentUser() : null;
-      const key = typeof sectionKey === 'string' && SETTINGS_TITLES[sectionKey] ? sectionKey : '';
+      const inOrg = isUserInOrganization(user);
+      let key = typeof sectionKey === 'string' && SETTINGS_TITLES[sectionKey] ? sectionKey : '';
       if (key === 'account' && !user) return;
+      if (key === 'account' && inOrg) key = 'org';
       syncAuthMenuUI();
       syncSettingsMascotUI();
       syncIamSettingsUI();
@@ -18729,10 +18738,15 @@
       for (let i = 0; i < sections.length; i++) {
         const sec = sections[i];
         const secKey = sec.getAttribute('data-settings-section');
-        if (key) {
+        if (key === 'org' && inOrg) {
+          sec.hidden = secKey !== 'org' && secKey !== 'account';
+          sec.style.order = secKey === 'account' ? '1' : '';
+        } else if (key) {
           sec.hidden = secKey !== key;
+          sec.style.order = '';
         } else {
           sec.hidden = secKey === 'account' && !user;
+          sec.style.order = secKey === 'account' && inOrg ? '1' : '';
         }
       }
       if (settingsWinFrame) {
