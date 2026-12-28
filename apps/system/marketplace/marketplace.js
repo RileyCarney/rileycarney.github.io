@@ -517,18 +517,24 @@
     dropzone.setAttribute('aria-label', 'Drop a .zip or .html application file here or click to choose one');
 
     const dzTitle = el('div', 'am-dropzone-title', 'Drop a .zip or .html application here');
-    const dzHintLines = [
-      'Required Layout (.zip): <app-name>/*.html (e.g. index.html), or a single .html file',
-      'Allowed file extensions (.zip): .js, .html, .xml, .css, .txt, .svg, .png, .json, .jpg',
-      'Max File Size: 25 MB .zip, or 50 MB uncompressed / .html',
-      'Max Files: 1,000'
-    ].map(function (line) {
-      return el('div', 'am-dropzone-hint mono', line);
+
+    const allowStorageLabel = document.createElement('label');
+    allowStorageLabel.className = 'am-dropzone-hint mono';
+    allowStorageLabel.style.display = 'inline-flex';
+    allowStorageLabel.style.alignItems = 'center';
+    allowStorageLabel.style.gap = '6px';
+    allowStorageLabel.style.cursor = 'pointer';
+    allowStorageLabel.addEventListener('click', function (e) {
+      e.stopPropagation();
     });
-    const dzSandbox = el('div', 'am-dropzone-hint mono');
-    dzSandbox.appendChild(
-      el('em', '', 'The app is sandboxed so it has no network or host storage.')
-    );
+
+    const allowStorageCheckbox = document.createElement('input');
+    allowStorageCheckbox.type = 'checkbox';
+    allowStorageCheckbox.addEventListener('click', function (e) {
+      e.stopPropagation();
+    });
+    allowStorageLabel.appendChild(allowStorageCheckbox);
+    allowStorageLabel.appendChild(document.createTextNode('Allow access to host storage'));
 
     const fileInput = document.createElement('input');
     fileInput.type = 'file';
@@ -536,7 +542,7 @@
     fileInput.className = 'am-file-input';
     fileInput.hidden = true;
 
-    const chooseBtn = el('button', 'retro-btn', 'Browse (.zip / .html)...');
+    const chooseBtn = el('button', 'retro-btn', 'Browse...');
     chooseBtn.type = 'button';
     chooseBtn.addEventListener('click', function (e) {
       e.stopPropagation();
@@ -546,10 +552,7 @@
 
     dropzone.appendChild(dzTitle);
     dropzone.appendChild(chooseBtn);
-    dzHintLines.forEach(function (node) {
-      dropzone.appendChild(node);
-    });
-    dropzone.appendChild(dzSandbox);
+    dropzone.appendChild(allowStorageLabel);
     dropzone.appendChild(fileInput);
 
     const reportContainer = el('div', 'am-report');
@@ -662,12 +665,12 @@
       }
 
       if (report.ok) {
-        const warn = el(
-          'div',
-          'am-security-note',
-          'Security notice: JavaScript inside this package will run inside a sandboxed iframe ' +
-          '(allow-scripts allow-forms allow-modals, no allow-same-origin, no allow-popups, no outbound network access).'
-        );
+        const warn = el('div', 'am-security-note');
+        warn.textContent = allowStorageCheckbox.checked
+          ? 'Security notice: JavaScript inside this package will run with access to host storage ' +
+            '(allow-scripts allow-forms allow-modals allow-same-origin, no allow-popups, no outbound network access).'
+          : 'Security notice: JavaScript inside this package will run inside a sandboxed iframe ' +
+            '(allow-scripts allow-forms allow-modals, no allow-same-origin, no allow-popups, no outbound network access).';
         reportContainer.appendChild(warn);
       }
 
@@ -709,8 +712,10 @@
         cancelBtn.disabled = true;
         installBtn.textContent = 'Installing...';
         try {
+          currentInspection.allowStorage = Boolean(allowStorageCheckbox.checked);
           const rec = await root.AppStore.installFromInspection(currentInspection);
           if (destroyed) return;
+          allowStorageCheckbox.checked = false;
           closeInstallModal();
           notifyAppsChanged();
           setBanner('Installed "' + (rec.name || rec.slug) + '" (' + rec.fileCount + ' files, ' + formatBytes(rec.sizeBytes) + ').', 'success');

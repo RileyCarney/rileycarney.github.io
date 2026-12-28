@@ -875,7 +875,8 @@
       iconPath: inspection.iconPath || null,
       iconBytes: iconBytes,
       iconMime: iconMime,
-      iconBlob: null
+      iconBlob: null,
+      allowStorage: Boolean(inspection.allowStorage)
     };
 
     const fileRows = inspection.accepted.map(function (item) {

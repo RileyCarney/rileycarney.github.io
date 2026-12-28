@@ -417,7 +417,10 @@
       return;
     }
 
-    iframe.setAttribute('sandbox', window.AppLoader.SANDBOX_ATTR);
+    const sandboxAttr = (app.allowStorage && window.AppLoader.SANDBOX_STORAGE_ATTR)
+      ? window.AppLoader.SANDBOX_STORAGE_ATTR
+      : window.AppLoader.SANDBOX_ATTR;
+    iframe.setAttribute('sandbox', sandboxAttr);
     window.AppLoader.mountInstalledApp(app.slug).then(function (session) {
       if (holder.seq !== seq || !iframe.isConnected) {
         try { session.revoke(); } catch (_ignore) { /* ignore */ }
@@ -1060,7 +1063,8 @@
               source: 'INSTALLED',
               sourceDetail: 'Installed (.zip / .html / IndexedDB)',
               iconPath: rec.iconPath || null,
-              installedAt: rec.installedAt || 0
+              installedAt: rec.installedAt || 0,
+              allowStorage: Boolean(rec.allowStorage)
             });
             installedCount += 1;
           });
@@ -13076,7 +13080,10 @@
           return;
         }
         mobileAppOverlaySession = session;
-        iframe.setAttribute('sandbox', window.AppLoader.SANDBOX_ATTR);
+        const sandboxAttr = (app.allowStorage && window.AppLoader.SANDBOX_STORAGE_ATTR)
+          ? window.AppLoader.SANDBOX_STORAGE_ATTR
+          : window.AppLoader.SANDBOX_ATTR;
+        iframe.setAttribute('sandbox', sandboxAttr);
         iframe.src = session.entryUrl;
         body.appendChild(iframe);
       } catch (err) {
