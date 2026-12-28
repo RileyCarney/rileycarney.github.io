@@ -182,6 +182,7 @@ test('apps/index.html exposes pixel-icon settings grid under taskbar button and 
 
   const iconIds = [
     'taskbar-settings-account',
+    'taskbar-settings-org',
     'taskbar-settings-npc',
     'taskbar-settings-achievements',
     'taskbar-settings-apps',
@@ -198,7 +199,7 @@ test('apps/index.html exposes pixel-icon settings grid under taskbar button and 
     );
   }
 
-  for (const key of ['account', 'npc', 'achievements', 'apps', 'appearance', 'version']) {
+  for (const key of ['account', 'org', 'npc', 'achievements', 'apps', 'appearance', 'version']) {
     assert.ok(
       html.includes(`data-settings-section="${key}"`),
       `missing settings section: ${key}`
@@ -221,4 +222,53 @@ test('new site-cache files contain no inline styles or unsafe innerHTML', () => 
   assert.equal(/\.innerHTML\s*=/.test(jsSrc), false, 'js/site-cache.js must not assign innerHTML');
   assert.equal(/<style\b/i.test(swSrc), false, 'sw.js must not inject inline <style> tags');
   assert.equal(/<style\b/i.test(jsSrc), false, 'js/site-cache.js must not inject inline <style> tags');
+});
+
+test('site-cache.css matches the current --d-* sharp design style', () => {
+  const cssSrc = fs.readFileSync(path.join(REPO_ROOT, 'css/site-cache.css'), 'utf8');
+
+  assert.ok(cssSrc.includes('var(--d-surface'), 'site-cache.css must use --d-surface');
+  assert.ok(cssSrc.includes('var(--d-text'), 'site-cache.css must use --d-text');
+  assert.ok(cssSrc.includes('var(--d-accent'), 'site-cache.css must use --d-accent');
+  assert.ok(cssSrc.includes('var(--d-border'), 'site-cache.css must use --d-border');
+  assert.ok(cssSrc.includes('var(--d-radius, 0px)'), 'site-cache.css must use --d-radius defaulting to 0px');
+  assert.equal(/backdrop-filter\s*:/i.test(cssSrc), false, 'site-cache.css must not use backdrop-filter blur');
+  assert.equal(/#2563eb|#0f1219|#141923/i.test(cssSrc), false, 'site-cache.css must not contain legacy dark glass colors');
+});
+
+test('cache export helpers encode bytes and build safe filenames', () => {
+  assert.equal(swHelpers.bytesToBase64(new Uint8Array(0)), '');
+  assert.equal(
+    swHelpers.bytesToBase64(new TextEncoder().encode('carn.si cache')),
+    Buffer.from('carn.si cache').toString('base64')
+  );
+
+  // Larger than chunk size (0x8000 = 32768)
+  const big = new Uint8Array(40000);
+  for (let i = 0; i < big.length; i++) big[i] = i % 251;
+  assert.equal(swHelpers.bytesToBase64(big), Buffer.from(big).toString('base64'));
+
+  assert.equal(
+    swHelpers.buildCacheExportFilename({ branch: 'latest', shortCommit: 'cfd6c76' }, '2026-12-27T00:00:00.000Z'),
+    'carnsi-site-cache-latest-cfd6c76.json'
+  );
+  assert.equal(
+    swHelpers.buildCacheExportFilename({ branch: 'v6.0.0', commit: 'abcdef1234567890' }, '2026-12-27T00:00:00.000Z'),
+    'carnsi-site-cache-v6.0.0-abcdef1.json'
+  );
+  assert.equal(
+    swHelpers.buildCacheExportFilename(null, '2026-12-27T12:00:00.000Z'),
+    'carnsi-site-cache-export-2026-12-27.json'
+  );
+});
+
+test('site-cache service worker and UI wire up cache export', () => {
+  const swSrc = fs.readFileSync(path.join(REPO_ROOT, 'sw.js'), 'utf8');
+  const jsSrc = fs.readFileSync(path.join(REPO_ROOT, 'js/site-cache.js'), 'utf8');
+
+  assert.ok(swSrc.includes("case 'EXPORT_CACHE':"), 'sw.js must handle EXPORT_CACHE');
+  assert.ok(swSrc.includes('function exportCacheData('), 'sw.js must define exportCacheData');
+  assert.ok(jsSrc.includes("sendSwMessage('EXPORT_CACHE'"), 'js/site-cache.js must send EXPORT_CACHE');
+  assert.ok(jsSrc.includes("'Export Cache'"), 'js/site-cache.js must render Export Cache toolbar button');
+  assert.ok(jsSrc.includes("'Export'"), 'js/site-cache.js must render per-version Export button');
 });

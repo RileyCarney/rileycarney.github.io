@@ -20,6 +20,49 @@
     return node;
   }
 
+  function createGroupIconSvg() {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('width', '14');
+    svg.setAttribute('height', '14');
+    svg.setAttribute('viewBox', '0 0 16 16');
+    svg.setAttribute('fill', 'currentColor');
+    svg.setAttribute('aria-hidden', 'true');
+
+    const paths = [
+      'M6 7.5a2.25 2.25 0 1 0 0-4.5 2.25 2.25 0 0 0 0 4.5Z',
+      'M1.5 13c0-2.07 2.01-3.5 4.5-3.5s4.5 1.43 4.5 3.5v.5h-9V13Z',
+      'M11.25 7.25a1.75 1.75 0 1 0 0-3.5 1.75 1.75 0 0 0 0 3.5Z',
+      'M11.35 9.1c1.82.12 3.15 1.24 3.15 2.9v.5h-2.85c-.06-.99-.45-1.88-1.08-2.6.25-.27.51-.55.78-.8Z'
+    ];
+    paths.forEach(function (d) {
+      const p = document.createElementNS(ns, 'path');
+      p.setAttribute('d', d);
+      svg.appendChild(p);
+    });
+    return svg;
+  }
+
+  function getAdminOrgContext() {
+    const iam = root.RCIAM;
+    const session = root.RCSession;
+    if (!iam || !session || typeof session.getCurrentUser !== 'function' || typeof iam.getEffectiveContext !== 'function') {
+      return null;
+    }
+    const user = session.getCurrentUser();
+    if (!user) return null;
+    const ctx = iam.getEffectiveContext(user.username);
+    if (!ctx || !ctx.org || !ctx.permissions || ctx.permissions.manageOrg !== true) {
+      return null;
+    }
+    return { user: user, org: ctx.org, ctx: ctx };
+  }
+
+  function formatRole(role) {
+    if (!role) return 'Personal';
+    return role.charAt(0).toUpperCase() + role.slice(1);
+  }
+
   function buildView(ctx) {
     const options = ctx || {};
     const formatBytes = typeof options.formatBytes === 'function' ? options.formatBytes : defaultFormatBytes;
@@ -33,10 +76,13 @@
     const launchApp = typeof options.launchApp === 'function' ? options.launchApp : function () {};
     const createIcon = typeof options.createIcon === 'function' ? options.createIcon : null;
     const notifyAppsChanged = typeof options.notifyAppsChanged === 'function' ? options.notifyAppsChanged : function () {};
+    const openIamSettings = typeof options.openIamSettings === 'function' ? options.openIamSettings : null;
 
     let filterText = '';
     let filterMode = 'all'; // 'all' | 'available' | 'installed'
     let currentInspection = null;
+    let activeIamApp = null;
+    let iamReturnFocusEl = null;
     let destroyed = false;
     let inspecting = false;
 
@@ -167,6 +213,8 @@
         return;
       }
 
+      const adminCtx = getAdminOrgContext();
+
       visible.forEach(function (app) {
         const isCustom = app.source === 'INSTALLED';
         const isInstalled = isCustom || !isAppHidden(app.slug);
@@ -261,6 +309,25 @@
             }
           });
           actions.appendChild(uninstallBtn);
+        }
+
+        if (adminCtx) {
+          const slugKey = String(app.slug || '').trim().toLowerCase();
+          const hasOverrides = Boolean(
+            adminCtx.org.appPolicies &&
+            adminCtx.org.appPolicies[slugKey] &&
+            Object.keys(adminCtx.org.appPolicies[slugKey]).length > 0
+          );
+          const iamBtn = el('button', 'retro-btn retro-btn-sm mp-iam-btn' + (hasOverrides ? ' has-overrides' : ''));
+          iamBtn.type = 'button';
+          const iamLabel = 'Manage IAM settings for ' + (app.title || app.slug);
+          iamBtn.title = iamLabel;
+          iamBtn.setAttribute('aria-label', iamLabel);
+          iamBtn.appendChild(createGroupIconSvg());
+          iamBtn.addEventListener('click', function () {
+            openIamModal(app, iamBtn);
+          });
+          actions.appendChild(iamBtn);
         }
 
         meta.appendChild(actions);
@@ -629,6 +696,283 @@
       if (f) handleImportFile(f);
     });
 
+    /* ------------------------------------------------------------------------
+       App IAM Settings Popup Modal (Organization Administrators)
+       ------------------------------------------------------------------------ */
+
+    const iamModalBackdrop = el('div', 'mp-modal-backdrop');
+    iamModalBackdrop.hidden = true;
+
+    const iamModalDialog = el('div', 'mp-modal-dialog mp-iam-modal-dialog');
+    iamModalDialog.setAttribute('role', 'dialog');
+    iamModalDialog.setAttribute('aria-modal', 'true');
+    iamModalDialog.setAttribute('aria-label', 'App IAM Settings');
+
+    const iamModalTitlebar = el('div', 'retro-titlebar mp-modal-titlebar');
+    const iamModalTitleLeft = el('div', 'retro-titlebar-left');
+    const iamModalTitleText = el('span', 'retro-titlebar-title', 'IAM Settings');
+    iamModalTitleLeft.appendChild(iamModalTitleText);
+    const iamModalCloseBtn = el('button', 'win-ctrl-btn mp-modal-close', '×');
+    iamModalCloseBtn.type = 'button';
+    iamModalCloseBtn.setAttribute('aria-label', 'Close App IAM Settings dialog');
+    iamModalTitlebar.appendChild(iamModalTitleLeft);
+    iamModalTitlebar.appendChild(iamModalCloseBtn);
+
+    const iamModalBody = el('div', 'mp-modal-body');
+
+    const iamModalBanner = el('div', 'am-banner');
+    iamModalBanner.hidden = true;
+    iamModalBanner.setAttribute('role', 'status');
+    iamModalBanner.setAttribute('aria-live', 'polite');
+
+    const iamContentWrap = el('div', 'mp-iam-content');
+
+    iamModalBody.appendChild(iamModalBanner);
+    iamModalBody.appendChild(iamContentWrap);
+    iamModalDialog.appendChild(iamModalTitlebar);
+    iamModalDialog.appendChild(iamModalBody);
+    iamModalBackdrop.appendChild(iamModalDialog);
+    rootEl.appendChild(iamModalBackdrop);
+
+    function setIamModalBanner(text, kind) {
+      if (!text) {
+        iamModalBanner.hidden = true;
+        iamModalBanner.textContent = '';
+        iamModalBanner.className = 'am-banner';
+        return;
+      }
+      iamModalBanner.hidden = false;
+      iamModalBanner.className = 'am-banner am-banner-' + (kind || 'info');
+      iamModalBanner.textContent = text;
+    }
+
+    function closeIamModal() {
+      const returnEl = iamReturnFocusEl;
+      activeIamApp = null;
+      iamReturnFocusEl = null;
+      iamModalBackdrop.hidden = true;
+      setIamModalBanner('', 'info');
+      iamContentWrap.textContent = '';
+      if (returnEl && returnEl.isConnected && typeof returnEl.focus === 'function') {
+        returnEl.focus();
+      }
+    }
+
+    function renderIamModalContent(preserveBanner) {
+      if (!activeIamApp) return;
+      const adminCtx = getAdminOrgContext();
+      if (!adminCtx) {
+        closeIamModal();
+        return;
+      }
+      const iam = root.RCIAM;
+      const app = activeIamApp;
+      const org = adminCtx.org;
+      const user = adminCtx.user;
+      const slugKey = String(app.slug || '').trim().toLowerCase();
+      const isProtected = Boolean(
+        root.RCProtectedApps &&
+        typeof root.RCProtectedApps.isProtectedApp === 'function' &&
+        root.RCProtectedApps.isProtectedApp(slugKey)
+      );
+
+      const titleLabel = 'IAM Settings — ' + (app.title || app.slug);
+      iamModalTitleText.textContent = titleLabel;
+      iamModalDialog.setAttribute('aria-label', titleLabel);
+      if (!preserveBanner) setIamModalBanner('', 'info');
+      iamContentWrap.textContent = '';
+
+      const summary = el('div', 'mp-iam-summary');
+      const summaryTop = el('div', 'mp-iam-summary-top');
+      summaryTop.appendChild(el('strong', null, org.name));
+      summaryTop.appendChild(el(
+        'span',
+        'retro-tag ' + (isProtected ? 'am-badge-error' : 'am-badge-installed'),
+        isProtected ? 'Protected App' : 'Standard App'
+      ));
+      summary.appendChild(summaryTop);
+      summary.appendChild(el(
+        'p',
+        'muted-note settings-iam-note',
+        'Override access for "' + (app.title || app.slug) + '" per member or update their organization role.'
+      ));
+      iamContentWrap.appendChild(summary);
+
+      const memberList = el('div', 'mp-iam-member-list');
+      const memberKeys = Object.keys(org.members);
+      memberKeys.forEach(function (mKey) {
+        const m = org.members[mKey];
+        let access;
+        try {
+          access = iam.getMemberAppAccess(org.id, m.username, app.slug);
+        } catch (_e) {
+          access = { override: null, defaultAllowed: true, effectiveAllowed: true };
+        }
+
+        const row = el('div', 'mp-iam-member-row');
+        const info = el('div', 'mp-iam-member-info');
+        info.appendChild(el(
+          'span',
+          'mono settings-iam-member-name',
+          m.username + (m.username_lc === user.username_lc ? ' (you)' : '')
+        ));
+        info.appendChild(el(
+          'span',
+          'mp-iam-access-pill ' + (access.effectiveAllowed ? 'is-allowed' : 'is-denied'),
+          access.effectiveAllowed ? 'Allowed' : 'Denied'
+        ));
+        row.appendChild(info);
+
+        const ctrls = el('div', 'mp-iam-member-controls');
+
+        const roleSel = document.createElement('select');
+        roleSel.className = 'rc-auth-input settings-iam-select';
+        roleSel.setAttribute('aria-label', 'Role for ' + m.username);
+        iam.ROLES.forEach(function (r) {
+          const opt = document.createElement('option');
+          opt.value = r;
+          opt.textContent = formatRole(r);
+          roleSel.appendChild(opt);
+        });
+        roleSel.value = m.role;
+        roleSel.addEventListener('change', function () {
+          try {
+            iam.updateMemberRole(org.id, user.username, m.username, roleSel.value);
+            setIamModalBanner('Updated role for ' + m.username + ' to ' + formatRole(roleSel.value) + '.', 'success');
+            renderIamModalContent(true);
+            renderCatalog();
+          } catch (err) {
+            roleSel.value = m.role;
+            setIamModalBanner(err && err.message ? err.message : String(err), 'error');
+          }
+        });
+
+        const accessSel = document.createElement('select');
+        accessSel.className = 'rc-auth-input settings-iam-select';
+        accessSel.setAttribute('aria-label', 'App access for ' + m.username);
+        [
+          { value: 'default', label: 'Default (' + (access.defaultAllowed ? 'Allowed' : 'Denied') + ')' },
+          { value: 'allow', label: 'Allow' },
+          { value: 'deny', label: 'Deny' }
+        ].forEach(function (o) {
+          const opt = document.createElement('option');
+          opt.value = o.value;
+          opt.textContent = o.label;
+          accessSel.appendChild(opt);
+        });
+        accessSel.value = access.override || 'default';
+        accessSel.addEventListener('change', function () {
+          try {
+            iam.setMemberAppAccess(org.id, user.username, m.username, app.slug, accessSel.value);
+            setIamModalBanner('Saved app access for ' + m.username + '.', 'success');
+            renderIamModalContent(true);
+            renderCatalog();
+          } catch (err) {
+            accessSel.value = access.override || 'default';
+            setIamModalBanner(err && err.message ? err.message : String(err), 'error');
+          }
+        });
+
+        ctrls.appendChild(roleSel);
+        ctrls.appendChild(accessSel);
+        row.appendChild(ctrls);
+        memberList.appendChild(row);
+      });
+      iamContentWrap.appendChild(memberList);
+
+      if (root.RCProfiles && typeof root.RCProfiles.listProfiles === 'function') {
+        const available = root.RCProfiles.listProfiles().filter(function (p) {
+          return !org.members[p.username_lc];
+        });
+        if (available.length > 0) {
+          const addRow = el('div', 'settings-iam-inline-form settings-iam-add-row');
+          const profSel = document.createElement('select');
+          profSel.className = 'rc-auth-input settings-iam-select';
+          profSel.setAttribute('aria-label', 'Device profile to add');
+          available.forEach(function (p) {
+            const opt = document.createElement('option');
+            opt.value = p.username;
+            opt.textContent = p.username;
+            profSel.appendChild(opt);
+          });
+          const addRoleSel = document.createElement('select');
+          addRoleSel.className = 'rc-auth-input settings-iam-select';
+          addRoleSel.setAttribute('aria-label', 'Role for added member');
+          iam.ROLES.forEach(function (r) {
+            const opt = document.createElement('option');
+            opt.value = r;
+            opt.textContent = formatRole(r);
+            addRoleSel.appendChild(opt);
+          });
+          addRoleSel.value = org.defaultRole;
+          const addBtn = el('button', 'retro-btn retro-btn-sm', 'Add Profile');
+          addBtn.type = 'button';
+          addBtn.addEventListener('click', function () {
+            try {
+              iam.addMember(org.id, user.username, profSel.value, addRoleSel.value);
+              setIamModalBanner('Added ' + profSel.value + ' to ' + org.name + '.', 'success');
+              renderIamModalContent(true);
+              renderCatalog();
+            } catch (err) {
+              setIamModalBanner(err && err.message ? err.message : String(err), 'error');
+            }
+          });
+          addRow.appendChild(profSel);
+          addRow.appendChild(addRoleSel);
+          addRow.appendChild(addBtn);
+          iamContentWrap.appendChild(addRow);
+        }
+      }
+
+      const footer = el('div', 'mp-iam-modal-footer');
+      if (openIamSettings) {
+        const fullBtn = el('button', 'retro-btn retro-btn-sm', 'Open Full IAM Settings');
+        fullBtn.type = 'button';
+        fullBtn.addEventListener('click', function () {
+          closeIamModal();
+          openIamSettings();
+        });
+        footer.appendChild(fullBtn);
+      }
+      const closeBtn = el('button', 'retro-btn retro-btn-sm', 'Close');
+      closeBtn.type = 'button';
+      closeBtn.addEventListener('click', closeIamModal);
+      footer.appendChild(closeBtn);
+      iamContentWrap.appendChild(footer);
+    }
+
+    function openIamModal(app, triggerEl) {
+      if (!getAdminOrgContext()) return;
+      activeIamApp = app;
+      iamReturnFocusEl = triggerEl || null;
+      renderIamModalContent(false);
+      iamModalBackdrop.hidden = false;
+      iamModalCloseBtn.focus();
+    }
+
+    iamModalCloseBtn.addEventListener('click', closeIamModal);
+    iamModalBackdrop.addEventListener('click', function (e) {
+      if (e.target === iamModalBackdrop) closeIamModal();
+    });
+    iamModalDialog.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        closeIamModal();
+      }
+    });
+
+    function onIamChanged() {
+      if (destroyed) return;
+      renderCatalog();
+      if (activeIamApp && !iamModalBackdrop.hidden) {
+        renderIamModalContent(true);
+      }
+    }
+
+    if (root && typeof root.addEventListener === 'function') {
+      root.addEventListener('carnsi:iam-changed', onIamChanged);
+    }
+
     // Initial render
     renderCatalog();
 
@@ -640,6 +984,9 @@
       },
       destroy: function () {
         destroyed = true;
+        if (root && typeof root.removeEventListener === 'function') {
+          root.removeEventListener('carnsi:iam-changed', onIamChanged);
+        }
       }
     };
   }

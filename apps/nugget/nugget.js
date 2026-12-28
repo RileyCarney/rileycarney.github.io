@@ -493,4 +493,8 @@
   }
 
   init();
+
+  window.addEventListener('carnsi:auth-changed', function () {
+    if (typeof render === 'function') render();
+  });
 })();

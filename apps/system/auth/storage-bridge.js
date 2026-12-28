@@ -42,6 +42,8 @@
         const nativeSet = Storage.prototype.setItem;
         const nativeRemove = Storage.prototype.removeItem;
         const nativeClear = Storage.prototype.clear;
+        const nativeKey = Storage.prototype.key;
+        const nativeLengthDesc = Object.getOwnPropertyDescriptor(Storage.prototype, 'length');
         let busy = false;
 
         Storage.prototype.getItem = function (key) {
@@ -65,6 +67,31 @@
             busy = true;
             try { return parentStore.localStorage.clear(); } finally { busy = false; }
           };
+        }
+        if (nativeKey && typeof parentStore.localStorage.key === 'function') {
+          Storage.prototype.key = function (index) {
+            if (busy || this !== window.localStorage) return nativeKey.call(this, index);
+            busy = true;
+            try { return parentStore.localStorage.key(index); } finally { busy = false; }
+          };
+        }
+        if (
+          nativeLengthDesc &&
+          nativeLengthDesc.configurable &&
+          typeof nativeLengthDesc.get === 'function' &&
+          typeof parentStore.localStorage.getLength === 'function'
+        ) {
+          try {
+            Object.defineProperty(Storage.prototype, 'length', {
+              configurable: true,
+              enumerable: nativeLengthDesc.enumerable,
+              get: function () {
+                if (busy || this !== window.localStorage) return nativeLengthDesc.get.call(this);
+                busy = true;
+                try { return parentStore.localStorage.getLength(); } finally { busy = false; }
+              }
+            });
+          } catch (_e) { /* ignore */ }
         }
       }
     } catch (_e) { /* ignore */ }
@@ -103,6 +130,7 @@
         }
       }
     } catch (_e) { /* ignore */ }
+    try { window.RCSessionReady = Promise.resolve(Boolean(parentSession && parentSession.isAuthenticated && parentSession.isAuthenticated())); } catch (_e) { /* ignore */ }
     return;
   }
 
@@ -201,10 +229,10 @@
       });
     }
 
-    Promise.resolve().then(async function () {
+    window.RCSessionReady = Promise.resolve().then(async function () {
       const hasPeer = await probePeerSession();
       const hasCache = hasPeer ? true : await probeCacheSession();
-      if (!hasPeer && !hasCache) return;
+      if (!hasPeer && !hasCache) return false;
 
       const deps = [
         [cryptoBaseUrl + 'rccrypto.js', 'RCCrypto'],
@@ -225,8 +253,9 @@
         window.RCSecureStore.installShims();
       }
       if (window.RCSession && typeof window.RCSession.restore === 'function') {
-        await window.RCSession.restore();
+        return Boolean(await window.RCSession.restore());
       }
-    }).catch(function () { /* safe standalone fallback */ });
+      return false;
+    }).catch(function () { return false; });
   } catch (_e) { /* safe no-op */ }
 })();

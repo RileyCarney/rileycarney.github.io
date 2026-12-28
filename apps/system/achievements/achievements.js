@@ -95,7 +95,10 @@
     { app: 'general-design', event: 'export', name: 'Ship It', desc: 'Export a design', target: 1, mode: 'count' },
     { app: 'har-analyzer', event: 'har-loaded', name: 'Packet Sniffer', desc: 'Load a HAR file', target: 1, mode: 'count' },
     { app: 'amazon-returns', event: 'return-logged', name: 'Return Customer', desc: 'Log a return', target: 1, mode: 'count' },
-    { app: 'rc-travel', event: 'place-saved', name: 'Wanderer', desc: 'Save a place', target: 1, mode: 'count' }
+    { app: 'rc-travel', event: 'place-saved', name: 'Wanderer', desc: 'Save a place', target: 1, mode: 'count' },
+    { id: 'action:ri:longest-throw:beginner', app: 'ri', event: 'longest-throw', tier: 'beginner', name: 'Light Toss', desc: 'Throw Ri 500 px in a single toss', target: 500, mode: 'max', unit: 'px' },
+    { id: 'action:ri:longest-throw:intermediate', app: 'ri', event: 'longest-throw', tier: 'intermediate', name: 'Across the Room', desc: 'Throw Ri 1,200 px in a single toss', target: 1200, mode: 'max', unit: 'px' },
+    { id: 'action:ri:longest-throw:advanced', app: 'ri', event: 'longest-throw', tier: 'advanced', name: 'Into Orbit', desc: 'Throw Ri 2,000 px in a single toss', target: 2000, mode: 'max', unit: 'px' }
   ];
 
   // Pool of simple triggers used for the seeded daily mystery achievement.
@@ -144,8 +147,8 @@
 
     // Action achievements per app
     ACTION_DEFS.forEach(function (a) {
-      list.push({
-        id: 'action:' + a.app + ':' + a.event,
+      const entry = {
+        id: a.id || ('action:' + a.app + ':' + a.event),
         group: GROUP,
         app: a.app,
         kind: 'action',
@@ -155,7 +158,15 @@
         name: a.name,
         desc: a.desc,
         hidden: false
-      });
+      };
+      if (a.tier) {
+        entry.tier = a.tier;
+        entry.tierLabel = TIER_LABELS[a.tier];
+      }
+      if (a.unit) {
+        entry.unit = a.unit;
+      }
+      list.push(entry);
     });
 
     // Hidden / random achievements

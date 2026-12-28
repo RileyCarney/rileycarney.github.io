@@ -99,4 +99,37 @@ const secretCtx = {
 const secretRes = Ach.evaluate({}, Ach.emptyState(), secretCtx);
 assert.ok(secretRes.newlyUnlocked.includes('hidden:daily-secret'));
 
+// 8. Ri longest-throw tiered achievements (max mode, px unit)
+const throwBeginner = Ach.getById('action:ri:longest-throw:beginner');
+const throwInter = Ach.getById('action:ri:longest-throw:intermediate');
+const throwAdv = Ach.getById('action:ri:longest-throw:advanced');
+assert.ok(throwBeginner && throwInter && throwAdv, 'All 3 Ri longest-throw achievements must exist in catalog');
+assert.strictEqual(throwBeginner.app, 'ri');
+assert.strictEqual(throwBeginner.unit, 'px');
+assert.strictEqual(throwBeginner.target, 500);
+assert.strictEqual(throwInter.app, 'ri');
+assert.strictEqual(throwInter.unit, 'px');
+assert.strictEqual(throwInter.target, 1200);
+assert.strictEqual(throwAdv.app, 'ri');
+assert.strictEqual(throwAdv.unit, 'px');
+assert.strictEqual(throwAdv.target, 2000);
+
+const throwShort = Ach.applyEvent(Ach.emptyState(), 'ri', 'longest-throw', 499, { now: 6000 });
+assert.strictEqual(throwShort.accepted, true);
+assert.strictEqual(throwShort.newlyUnlocked.length, 0);
+assert.strictEqual(Ach.getProgress(throwBeginner, {}, throwShort.nextState).current, 499);
+
+const throw500 = Ach.applyEvent(throwShort.nextState, 'ri', 'longest-throw', 500, { now: 7000 });
+assert.deepStrictEqual(throw500.newlyUnlocked, ['action:ri:longest-throw:beginner']);
+
+const throw2000 = Ach.applyEvent(throw500.nextState, 'ri', 'longest-throw', 2000, { now: 8000 });
+assert.deepStrictEqual(
+  throw2000.newlyUnlocked.sort(),
+  ['action:ri:longest-throw:advanced', 'action:ri:longest-throw:intermediate']
+);
+
+const throwSmaller = Ach.applyEvent(throw2000.nextState, 'ri', 'longest-throw', 300, { now: 9000 });
+assert.strictEqual(throwSmaller.newlyUnlocked.length, 0);
+assert.strictEqual(throwSmaller.nextState.eventCounts['ri:longest-throw'], 2000);
+
 console.log('achievements.test.js: all assertions passed (' + Ach.CATALOG.length + ' catalog items)');

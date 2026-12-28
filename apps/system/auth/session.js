@@ -664,11 +664,28 @@
       restored = await readSessionCache(options);
     }
     if (!restored) return false;
+    if (root && root.RCIAM && typeof root.RCIAM.isDeviceLocked === 'function' && root.RCIAM.isDeviceLocked(options)) {
+      const ctx = root.RCIAM.getEffectiveContext(restored.profile.username, options);
+      if (!ctx.allowedOnDevice) {
+        if (restored.ek) restored.ek.fill(0);
+        if (restored.dk) restored.dk.fill(0);
+        if (restored.pwBind) restored.pwBind.fill(0);
+        await clearSessionCache(options);
+        return false;
+      }
+    }
     const active = await activateSession(restored, 'restore', options);
     return Boolean(active);
   }
 
   async function login(username, password, opts) {
+    if (root && root.RCIAM && typeof root.RCIAM.isDeviceLocked === 'function' && root.RCIAM.isDeviceLocked(opts)) {
+      const ctx = root.RCIAM.getEffectiveContext(username, opts);
+      if (!ctx.allowedOnDevice) {
+        const orgName = ctx.org ? ctx.org.name : 'organization';
+        throw new Error('This computer is locked to organization "' + orgName + '". Only members of that organization can sign in.');
+      }
+    }
     const auth = await RCProfiles.authenticateProfile(username, password, Object.assign({}, opts, { deferUpgradeCommit: true }));
     return activateSession(auth, 'login', opts);
   }

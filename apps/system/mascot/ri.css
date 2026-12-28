@@ -457,12 +457,22 @@ body.ri-dragging-mascot * {
   letter-spacing: 0.02em;
 }
 
+.ri-memory-head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
 .ri-memory-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   background: transparent;
   color: inherit;
   border: 1px solid var(--d-border, #808080);
   width: 22px;
   height: 22px;
+  padding: 0;
   line-height: 1;
   font-family: inherit;
   font-weight: 700;

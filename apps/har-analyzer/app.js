@@ -132,19 +132,51 @@
 
     var reader = new FileReader();
     reader.onload = function (ev) {
-      try {
-        var text = String(ev.target.result || '');
-        var parsed = HarParse.parseHarText(text, file.name);
-        loadParsedOriginal(parsed, file.size);
+      var text = String(ev.target.result || '');
+      var finishLoaded = function (parsed, precomputedAnalysis) {
+        loadParsedOriginal(parsed, file.size, precomputedAnalysis);
         try {
           if (window.parent && window.parent !== window) {
             var targetOrigin = (!window.location.origin || window.location.origin === 'null') ? '*' : window.location.origin;
             window.parent.postMessage({ type: 'carnsi:achievement-event', app: 'har-analyzer', event: 'har-loaded' }, targetOrigin);
           }
         } catch (_err) { /* ignore */ }
-      } catch (err) {
-        showAlert('Could not parse HAR file: ' + (err && err.message ? err.message : String(err)), 'error');
+      };
+      var parseSync = function () {
+        try {
+          var parsed = HarParse.parseHarText(text, file.name);
+          finishLoaded(parsed, null);
+        } catch (err) {
+          showAlert('Could not parse HAR file: ' + (err && err.message ? err.message : String(err)), 'error');
+        }
+      };
+
+      if (typeof Worker === 'function' && window.location.protocol !== 'file:') {
+        var worker = null;
+        try {
+          worker = new Worker('worker.js');
+          var reqId = Date.now();
+          worker.onmessage = function (wEv) {
+            var data = wEv && wEv.data;
+            if (!data || data.id !== reqId) return;
+            worker.terminate();
+            if (!data.ok) {
+              showAlert('Could not parse HAR file: ' + (data.error || 'Unknown error'), 'error');
+              return;
+            }
+            finishLoaded(data.parsed, data.analysis || null);
+          };
+          worker.onerror = function () {
+            try { worker.terminate(); } catch (_e) { /* ignore */ }
+            parseSync();
+          };
+          worker.postMessage({ type: 'parseAndAnalyze', id: reqId, text: text, fileName: file.name });
+          return;
+        } catch (_e) {
+          if (worker) { try { worker.terminate(); } catch (_t) { /* ignore */ } }
+        }
       }
+      parseSync();
     };
     reader.onerror = function () {
       showAlert('Failed to read the selected file from disk.', 'error');
@@ -152,8 +184,8 @@
     reader.readAsText(file);
   }
 
-  function loadParsedOriginal(parsed, fileSizeBytes) {
-    var analysis = HarAnalyze.analyzeHar(parsed);
+  function loadParsedOriginal(parsed, fileSizeBytes, precomputedAnalysis) {
+    var analysis = precomputedAnalysis || HarAnalyze.analyzeHar(parsed);
     state.fileName = parsed.fileName;
     state.fileSizeBytes = fileSizeBytes || 0;
     state.originalRaw = parsed.raw;

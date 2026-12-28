@@ -1944,5 +1944,13 @@
     initTodoControls();
     initVaultAndEncryptionControls();
     refreshState();
+
+    window.addEventListener('carnsi:auth-changed', function (ev) {
+      const authed = Boolean(ev && ev.detail && ev.detail.authenticated);
+      if (!authed) {
+        try { if (typeof engine !== 'undefined' && engine && typeof engine.lock === 'function') engine.lock(); } catch (_e) { /* ignore */ }
+      }
+      refreshState();
+    });
   });
 })();

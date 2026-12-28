@@ -1899,4 +1899,11 @@
   } else {
     init();
   }
+
+  window.addEventListener('carnsi:auth-changed', function (ev) {
+    const authed = Boolean(ev && ev.detail && ev.detail.authenticated);
+    if (!authed && typeof window.location !== 'undefined' && typeof window.location.reload === 'function') {
+      window.location.reload();
+    }
+  });
 })();

@@ -49,17 +49,6 @@ html.is-bios-booting.is-bios-fading .bios-boot-screen {
   padding: 0;
 }
 
-.bios-header {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  text-align: center;
-  gap: 12px;
-  border-bottom: 0;
-  padding-bottom: 0;
-  margin-bottom: 12px;
-}
-
 .bios-log {
   overflow-y: auto;
   min-height: 0;
@@ -74,14 +63,11 @@ html.is-bios-booting.is-bios-fading .bios-boot-screen {
   word-break: break-word;
 }
 
-.bios-header,
-.bios-rev,
 .bios-label,
 .bios-val,
 .bios-ok,
 .bios-warn,
 .bios-status,
-.bios-skip,
 .bios-cursor {
   color: #fff;
   font-weight: 400;
@@ -121,7 +107,6 @@ html.is-bios-booting.is-bios-fading .bios-boot-screen {
     padding: 12px 14px;
   }
 
-  .bios-header,
   .bios-footer {
     flex-direction: column;
     align-items: flex-start;

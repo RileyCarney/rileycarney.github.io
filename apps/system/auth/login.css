@@ -558,3 +558,45 @@ body.rc-auth-screen-open > :not(.rc-bg):not(.rc-christmas-bg):not(.rc-auth-backd
     height: 104px;
   }
 }
+
+/* --- Identity & Access Permissions (Login / Create Profile) --- */
+
+.rc-iam-create-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  margin: 0;
+  border: 1px inset var(--d-border, #808080);
+  background: var(--d-surface2, #f4f4f4);
+}
+
+.rc-iam-create-legend {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 0 4px;
+}
+
+.rc-iam-subfields {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rc-iam-subfields[hidden] {
+  display: none !important;
+}
+
+.rc-profile-tile.is-locked-out {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.rc-iam-tile-badge {
+  font-size: 9px;
+  padding: 1px 4px;
+  border: 1px solid #b91c1c;
+  color: #b91c1c;
+  text-transform: uppercase;
+  font-weight: 700;
+}

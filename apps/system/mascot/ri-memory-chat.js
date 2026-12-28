@@ -195,12 +195,45 @@
     }
   }
 
+  function makeSettingsIcon() {
+    var svgNS = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(svgNS, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('width', '13');
+    svg.setAttribute('height', '13');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '2');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+    svg.setAttribute('aria-hidden', 'true');
+    var circle = document.createElementNS(svgNS, 'circle');
+    circle.setAttribute('cx', '12');
+    circle.setAttribute('cy', '12');
+    circle.setAttribute('r', '3');
+    var path = document.createElementNS(svgNS, 'path');
+    path.setAttribute('d', 'M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z');
+    svg.appendChild(circle);
+    svg.appendChild(path);
+    return svg;
+  }
+
   function renderHeader() {
     var head = makeEl('div', 'ri-memory-head');
     head.appendChild(makeEl('span', 'ri-memory-name', 'Memory'));
+    var headActions = makeEl('div', 'ri-memory-head-actions');
+    var settingsBtn = makeBtn('', 'ri-memory-close ri-memory-settings', function () {
+      view = 'consent';
+      render();
+    });
+    settingsBtn.setAttribute('aria-label', 'Choose what Memory can see');
+    settingsBtn.title = 'Choose what Memory can see';
+    settingsBtn.appendChild(makeSettingsIcon());
     var closeBtn = makeBtn('×', 'ri-memory-close', hide);
     closeBtn.setAttribute('aria-label', 'Close Memory');
-    head.appendChild(closeBtn);
+    headActions.appendChild(settingsBtn);
+    headActions.appendChild(closeBtn);
+    head.appendChild(headActions);
     return head;
   }
 
@@ -212,14 +245,6 @@
       }));
     });
     rootEl.appendChild(grid);
-
-    var foot = makeEl('div', 'ri-memory-foot');
-    foot.appendChild(makeBtn('Choose what Memory can see', 'ri-memory-link', function () {
-      view = 'consent';
-      render();
-    }));
-    foot.appendChild(makeBtn('Bye', 'ri-memory-link', hide));
-    rootEl.appendChild(foot);
   }
 
   function renderConsent(rootEl) {
@@ -292,7 +317,6 @@
       view = 'menu';
       render();
     }));
-    actions.appendChild(makeBtn('Bye', 'ri-memory-link', hide));
     rootEl.appendChild(actions);
   }
 

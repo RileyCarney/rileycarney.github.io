@@ -247,6 +247,49 @@
     });
   }
 
+  function bytesToBase64(bytes) {
+    var view = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || 0);
+    if (view.length === 0) return '';
+    var chunkSize = 0x8000;
+    var binary = '';
+    for (var i = 0; i < view.length; i += chunkSize) {
+      var slice = view.subarray(i, Math.min(i + chunkSize, view.length));
+      binary += String.fromCharCode.apply(null, slice);
+    }
+    if (typeof btoa === 'function') {
+      return btoa(binary);
+    }
+    if (typeof Buffer !== 'undefined') {
+      return Buffer.from(view).toString('base64');
+    }
+    throw new Error('Base64 encoding is not available in this environment');
+  }
+
+  function sanitizeFilenamePart(value) {
+    return String(value || '')
+      .toLowerCase()
+      .replace(/[^a-z0-9._-]+/g, '-')
+      .replace(/^-+|-+$/g, '') || 'cache';
+  }
+
+  function buildCacheExportFilename(versionRecord, exportedAt) {
+    var datePart = '';
+    try {
+      var d = exportedAt ? new Date(exportedAt) : new Date();
+      if (!Number.isNaN(d.getTime())) {
+        datePart = d.toISOString().slice(0, 10);
+      }
+    } catch (_err) {
+      datePart = '';
+    }
+    if (versionRecord && (versionRecord.branch || versionRecord.id)) {
+      var branchPart = sanitizeFilenamePart(versionRecord.branch || versionRecord.id);
+      var shaPart = sanitizeFilenamePart(versionRecord.shortCommit || shortSha(versionRecord.commit) || datePart || 'snapshot');
+      return 'carnsi-site-cache-' + branchPart + '-' + shaPart + '.json';
+    }
+    return 'carnsi-site-cache-export-' + (datePart || 'snapshot') + '.json';
+  }
+
   // Export pure helpers for Node unit tests
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = {
@@ -261,6 +304,8 @@
       getBranchId: getBranchId,
       getBranchCacheName: getBranchCacheName,
       sortSelectableBranches: sortSelectableBranches,
+      bytesToBase64: bytesToBase64,
+      buildCacheExportFilename: buildCacheExportFilename,
     };
   }
 
@@ -1170,6 +1215,98 @@
     return { cancelled: false };
   }
 
+  function exportCacheData(options) {
+    var opts = options || {};
+    var requestedVersionId = opts.versionId || null;
+
+    return getStoredState().then(function (state) {
+      var targets;
+      if (requestedVersionId) {
+        targets = state.versions.filter(function (v) {
+          return v && v.id === requestedVersionId;
+        });
+        if (!targets.length) {
+          throw new Error('Version not found in cache: ' + requestedVersionId);
+        }
+      } else {
+        targets = state.versions.slice();
+        if (!targets.length) {
+          throw new Error('No cached website versions available to export');
+        }
+      }
+
+      var exportedAt = new Date().toISOString();
+      var origin = self.location.origin;
+
+      return Promise.all(
+        targets.map(function (version) {
+          return caches.open(version.cacheName).then(function (cache) {
+            return cache.keys().then(function (requests) {
+              var files = [];
+              var chain = Promise.resolve();
+              requests.forEach(function (req) {
+                chain = chain.then(function () {
+                  return cache.match(req).then(function (res) {
+                    if (!res) return;
+                    var repoPath;
+                    try {
+                      repoPath = new URL(req.url).pathname.replace(/^\/+/, '');
+                    } catch (_err) {
+                      repoPath = String(req.url || '').replace(/^\/+/, '');
+                    }
+                    var contentType = res.headers.get('content-type') || getMimeType(repoPath);
+                    return res.arrayBuffer().then(function (buf) {
+                      var bytes = new Uint8Array(buf);
+                      files.push({
+                        path: repoPath,
+                        contentType: contentType,
+                        size: bytes.byteLength,
+                        encoding: 'base64',
+                        data: bytesToBase64(bytes),
+                      });
+                    });
+                  });
+                });
+              });
+              return chain.then(function () {
+                files.sort(function (a, b) {
+                  return a.path < b.path ? -1 : a.path > b.path ? 1 : 0;
+                });
+                return {
+                  id: version.id,
+                  source: version.source,
+                  branch: version.branch,
+                  gitBranch: version.gitBranch,
+                  commit: version.commit,
+                  shortCommit: version.shortCommit,
+                  label: version.label,
+                  fileCount: files.length,
+                  totalBytes: files.reduce(function (sum, f) { return sum + (f.size || 0); }, 0),
+                  cachedAt: version.cachedAt,
+                  files: files,
+                };
+              });
+            });
+          });
+        })
+      ).then(function (exportedVersions) {
+        var singleRecord = requestedVersionId ? exportedVersions[0] : null;
+        return {
+          filename: buildCacheExportFilename(singleRecord, exportedAt),
+          exportData: {
+            format: 'carnsi-site-cache-export',
+            schemaVersion: 1,
+            exportedAt: exportedAt,
+            origin: origin,
+            activeVersionId: state.activeVersionId,
+            latestKnown: state.latestKnown,
+            versions: exportedVersions,
+          },
+        };
+      });
+    });
+  }
+
   /* ------------------------------ Lifecycle ------------------------------ */
 
   self.addEventListener('install', function (event) {
@@ -1370,6 +1507,9 @@
         break;
       case 'DELETE_VERSION':
         promise = deleteVersion(msg.versionId);
+        break;
+      case 'EXPORT_CACHE':
+        promise = exportCacheData({ versionId: msg.versionId || null });
         break;
       case 'CANCEL_DOWNLOAD':
         promise = Promise.resolve(cancelDownload());

@@ -648,9 +648,21 @@
       });
       const delBtn = el('button', 'retro-btn retro-btn-sm am-danger-btn', 'Delete Profile');
       delBtn.type = 'button';
+      const iamCtx = (root.RCIAM && typeof root.RCIAM.getEffectiveContext === 'function')
+        ? root.RCIAM.getEffectiveContext(user.username)
+        : null;
+      const canExportOrDelete = !iamCtx || !iamCtx.permissions || iamCtx.permissions.exportProfiles !== false;
+      if (!canExportOrDelete) {
+        delBtn.disabled = true;
+        delBtn.title = 'Disabled by organization permissions';
+      }
       delBtn.addEventListener('click', async function () {
+        if (!canExportOrDelete) return;
         if (loginUI) {
           const deleted = await loginUI.showDeleteProfileModal();
+          if (deleted && root.RCIAM && typeof root.RCIAM.pruneRemovedUser === 'function') {
+            root.RCIAM.pruneRemovedUser(user.username);
+          }
           if (deleted && !destroyed) renderProfile();
         }
       });
@@ -680,6 +692,16 @@
       expBtn.type = 'button';
       const expRecBtn = el('button', 'retro-btn', 'Download Recovery File');
       expRecBtn.type = 'button';
+      if (!canExportOrDelete) {
+        expPw.disabled = true;
+        expBtn.disabled = true;
+        expRecBtn.disabled = true;
+        expBtn.title = 'Disabled by organization permissions';
+        expRecBtn.title = 'Disabled by organization permissions';
+        exportCard.appendChild(el('p', 'am-profile-note',
+          'Exporting and deleting profiles is disabled by your organization administrator.'
+        ));
+      }
 
       async function runExport(btn) {
         if (!expPw.value) {

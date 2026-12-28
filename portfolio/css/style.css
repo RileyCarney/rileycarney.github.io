@@ -1428,38 +1428,6 @@ th,
   }
 }
 
-/* ------------------------------------------------------------
-   14. PRINT STYLESHEET (TRUE PREPRINT OUTPUT)
-   ------------------------------------------------------------ */
-@media print {
-  .site-header,
-  .mobile-nav,
-  .btn-top,
-  .skip-link {
-    display: none !important;
-  }
-
-  body,
-  .arch-journal {
-    background: #ffffff;
-    color: #000000;
-    padding: 0;
-    max-width: 100%;
-  }
-
-  .journal-section,
-  .exp-entry,
-  .project-entry,
-  .figure-frame {
-    break-inside: avoid;
-  }
-
-  a {
-    color: #000000;
-    border-bottom: none;
-  }
-}
-
 .flag-icon {
   vertical-align: -1px;
   margin-left: 6px;

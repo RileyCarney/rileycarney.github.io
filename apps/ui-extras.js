@@ -45,15 +45,6 @@
   document.body.appendChild(ov);
 
   var lines = [
-    'UNMOUNT /apps/   : amazon-returns [OK]',
-    'UNMOUNT /apps/   : to-do-list [OK]',
-    'UNMOUNT /apps/   : rc-typing [OK]',
-    'UNMOUNT /apps/   : rc-travel [OK]',
-    'UNMOUNT /apps/   : har-analyzer [OK]',
-    'UNMOUNT /apps/   : website-design [OK]',
-    'UNMOUNT /apps/   : icon-design [OK]',
-    'UNMOUNT /apps/   : general-design [OK]',
-    'UNMOUNT /apps/   : dashboard-design [OK]',
     'MEM RELEASE      : 0K [OK]',
     'SESSION          : Closed [OK]'
   ];
@@ -70,14 +61,12 @@
     ov.classList.add('is-on');
     document.body.classList.add('rc-auth-screen-open');
     log.textContent = '';
-    lines.forEach(function (t, i) {
-      setTimeout(function () {
-        var d = document.createElement('div');
-        d.textContent = t;
-        log.appendChild(d);
-      }, i * 90);
+    lines.forEach(function (t) {
+      var d = document.createElement('div');
+      d.textContent = t;
+      log.appendChild(d);
     });
-    setTimeout(function () { window.location.href = a.href; }, lines.length * 90 + 400);
+    setTimeout(function () { window.location.href = a.href; }, 200);
   }, true);
 
   (function () {

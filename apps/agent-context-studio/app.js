@@ -1411,6 +1411,19 @@
     renderToolList();
     updateCapabilityPills();
     persistState();
+
+    if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+      window.addEventListener('carnsi:auth-changed', function (ev) {
+        var authed = Boolean(ev && ev.detail && ev.detail.authenticated);
+        if (!authed && typeof window.location !== 'undefined' && typeof window.location.reload === 'function') {
+          window.location.reload();
+          return;
+        }
+        syncEditorFromDraft();
+        renderToolList();
+        updateCapabilityPills();
+      });
+    }
   }
 
   if (typeof document !== 'undefined') {

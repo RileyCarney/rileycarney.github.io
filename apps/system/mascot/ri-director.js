@@ -12,10 +12,13 @@
 
   var PREF_KEY = 'rc_ri_show_mode_v1';
   var MEMORY_PREF_KEY = 'rc_ri_memory_visible_v1';
+  var THROW_BEST_KEY = 'rc_ri_throw_best_v1';
   var guestMode = 'occasional';
   var currentMode = 'occasional';
   var guestMemoryVisible = true;
   var memoryVisible = true;
+  var guestThrowBest = 0;
+  var bestThrowDistance = 0;
 
   var sprites = root.RCRiSprites;
   var render = root.RCRiRender;
@@ -106,6 +109,8 @@
 
   // Ragdoll drag & toss physics state
   var ragdollState = null; // { mode: 'drag'|'fall', x, y, vx, vy, pointerId, grabOffX, grabOffY, bodyA, bodyV, limbs: [...] }
+  var throwTracker = null;
+  var throwFade = null; // { tracker, alpha, hold, duration }
   var suppressNextHitboxClick = false;
   var suppressNextBgClickUntil = 0;
 
@@ -209,6 +214,8 @@
         root.RCRiNuggetChat.hide();
       }
       pendingAction = null;
+      throwTracker = null;
+      throwFade = null;
       karaokeSession = null;
       karaokeFadeOut = null;
       kissSession = null;
@@ -235,6 +242,32 @@
 
   function getShowMode() {
     return currentMode;
+  }
+
+  function readBestThrowDistance() {
+    try {
+      var auth = root.RCSession && root.RCSession.isAuthenticated && root.RCSession.isAuthenticated();
+      if (!auth) return guestThrowBest;
+      var raw = root.localStorage ? root.localStorage.getItem(THROW_BEST_KEY) : null;
+      var num = Number(raw);
+      return isFinite(num) && num > 0 ? num : 0;
+    } catch (_e) { /* ignore */ }
+    return 0;
+  }
+
+  function writeBestThrowDistance(dist) {
+    var next = Math.max(0, Number(dist) || 0);
+    if (!isFinite(next)) return;
+    try {
+      var auth = root.RCSession && root.RCSession.isAuthenticated && root.RCSession.isAuthenticated();
+      if (auth && root.localStorage) {
+        root.localStorage.setItem(THROW_BEST_KEY, String(Math.round(next * 100) / 100));
+      } else {
+        guestThrowBest = next;
+      }
+    } catch (_e) {
+      guestThrowBest = next;
+    }
   }
 
   function readPrefMemoryVisible() {
@@ -987,6 +1020,268 @@
     };
   }
 
+  function getThrowPhysics(mobile) {
+    if (mobile) {
+      return { maxVx: 1200, maxVy: 600, vxGain: 0.9, vyGain: 0.5, wallBounce: 0.9 };
+    }
+    return { maxVx: 900, maxVy: 600, vxGain: 0.7, vyGain: 0.5, wallBounce: 0.6 };
+  }
+
+  function createThrowTracker(startX, startY, bestBefore) {
+    var recordToBeat = Math.max(0, Number(bestBefore) || 0);
+    return {
+      active: true,
+      recordToBeat: recordToBeat,
+      segmentStartX: startX,
+      accumulatedDistance: 0,
+      currentSegmentDistance: 0,
+      totalDistance: 0,
+      isBeatingRecord: false,
+      segments: [],
+      currentPoints: [{ x: startX, y: startY }],
+      x: startX,
+      y: startY
+    };
+  }
+
+  function appendThrowPoint(points, x, y, minDist) {
+    var last = points.length > 0 ? points[points.length - 1] : null;
+    if (last && Math.hypot(x - last.x, y - last.y) < minDist) return;
+    points.push({ x: x, y: y });
+  }
+
+  function updateThrowTracker(tracker, x, y) {
+    if (!tracker || !tracker.active) return tracker;
+    tracker.x = x;
+    tracker.y = y;
+    tracker.currentSegmentDistance = Math.abs(x - tracker.segmentStartX);
+    tracker.totalDistance = tracker.accumulatedDistance + tracker.currentSegmentDistance;
+    tracker.isBeatingRecord = tracker.totalDistance > tracker.recordToBeat && tracker.totalDistance >= 1;
+    appendThrowPoint(tracker.currentPoints, x, y, 4);
+    return tracker;
+  }
+
+  function recordThrowWallHit(tracker, wallX, y, wallSide) {
+    if (!tracker || !tracker.active) return tracker;
+    var segDist = Math.abs(wallX - tracker.segmentStartX);
+    appendThrowPoint(tracker.currentPoints, wallX, y, 0.01);
+    if (segDist > 0) {
+      tracker.segments.push({
+        startX: tracker.segmentStartX,
+        endX: wallX,
+        distance: segDist,
+        wall: wallSide || null,
+        points: tracker.currentPoints
+      });
+      tracker.accumulatedDistance += segDist;
+    }
+    tracker.segmentStartX = wallX;
+    tracker.currentSegmentDistance = 0;
+    tracker.totalDistance = tracker.accumulatedDistance;
+    tracker.currentPoints = [{ x: wallX, y: y }];
+    tracker.x = wallX;
+    tracker.y = y;
+    tracker.isBeatingRecord = tracker.totalDistance > tracker.recordToBeat && tracker.totalDistance >= 1;
+    return tracker;
+  }
+
+  function finalizeThrowTracker(tracker) {
+    if (!tracker) return 0;
+    appendThrowPoint(tracker.currentPoints, tracker.x, tracker.y, 0.01);
+    tracker.active = false;
+    return tracker.isBeatingRecord ? tracker.totalDistance : tracker.recordToBeat;
+  }
+
+  function emitThrowCompleted(distance) {
+    var rounded = Math.round(Number(distance) || 0);
+    if (rounded < 1) return;
+    if (typeof root.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
+      root.dispatchEvent(new CustomEvent('carnsi:ri-throw', { detail: { distance: rounded } }));
+    }
+  }
+
+  function commitAndClearActiveThrow() {
+    if (throwTracker && throwTracker.active) {
+      var finalDist = throwTracker.totalDistance;
+      var newBest = finalizeThrowTracker(throwTracker);
+      if (throwTracker.isBeatingRecord) {
+        bestThrowDistance = newBest;
+        writeBestThrowDistance(bestThrowDistance);
+      }
+      emitThrowCompleted(finalDist);
+    }
+    throwTracker = null;
+  }
+
+  function drawThrowPill(ctx, text, cx, cy, vw, vh, opts) {
+    var o = opts || {};
+    var padX = o.padX || 6;
+    var padY = o.padY || 3;
+    var font = o.font || 'bold 11px monospace';
+    ctx.font = font;
+    var tw = ctx.measureText(text).width;
+    var bw = Math.ceil(tw + padX * 2);
+    var bh = o.height || 18;
+    var bx = Math.max(6, Math.min(vw - bw - 6, Math.round(cx - bw / 2)));
+    var by = Math.max(6, Math.min(vh - bh - 34, Math.round(cy - bh / 2)));
+    ctx.fillStyle = o.bg || 'rgba(18, 12, 30, 0.86)';
+    ctx.strokeStyle = o.border || 'rgba(255, 209, 102, 0.65)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    if (typeof ctx.roundRect === 'function') {
+      ctx.roundRect(bx, by, bw, bh, 4);
+    } else {
+      ctx.rect(bx, by, bw, bh);
+    }
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = o.color || '#ffd166';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, bx + bw / 2, by + bh / 2 + 0.5);
+  }
+
+  function drawThrowPolyline(ctx, points, color) {
+    if (!points || points.length < 2) return;
+    ctx.beginPath();
+    ctx.moveTo(points[0].x, points[0].y);
+    for (var i = 1; i < points.length; i++) {
+      ctx.lineTo(points[i].x, points[i].y);
+    }
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.setLineDash([7, 5]);
+    ctx.strokeStyle = 'rgba(18, 12, 30, 0.72)';
+    ctx.lineWidth = 6;
+    ctx.stroke();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  function getPolylineMidpoint(points) {
+    if (!points || points.length === 0) return null;
+    if (points.length === 1) return points[0];
+    return points[Math.floor(points.length / 2)];
+  }
+
+  function drawThrowMeasure(ctx, tracker, alpha, vw, vh) {
+    if (!ctx || !tracker || !tracker.isBeatingRecord || alpha <= 0.01) return;
+    var segColors = ['#ffd166', '#5ce1e6', '#ff7b72', '#a78bfa'];
+    var viewW = vw || (root.innerWidth || 1024);
+    var viewH = vh || (root.innerHeight || 768);
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+
+    for (var i = 0; i < tracker.segments.length; i++) {
+      var seg = tracker.segments[i];
+      var sCol = segColors[i % segColors.length];
+      drawThrowPolyline(ctx, seg.points, sCol);
+      var mid = getPolylineMidpoint(seg.points);
+      if (mid && seg.distance >= 1) {
+        drawThrowPill(ctx, Math.round(seg.distance) + ' px', mid.x, mid.y - 16, viewW, viewH, {
+          color: sCol,
+          border: sCol,
+          font: 'bold 10px monospace',
+          height: 16
+        });
+      }
+      var endPt = seg.points && seg.points.length > 0 ? seg.points[seg.points.length - 1] : null;
+      if (endPt) {
+        ctx.save();
+        ctx.translate(endPt.x, endPt.y);
+        ctx.rotate(Math.PI / 4);
+        ctx.fillStyle = sCol;
+        ctx.strokeStyle = '#120c1e';
+        ctx.lineWidth = 1.5;
+        ctx.fillRect(-5, -5, 10, 10);
+        ctx.strokeRect(-5, -5, 10, 10);
+        ctx.restore();
+      }
+    }
+
+    var curColor = segColors[tracker.segments.length % segColors.length];
+    drawThrowPolyline(ctx, tracker.currentPoints, curColor);
+    if (tracker.segments.length > 0 && tracker.currentSegmentDistance >= 1) {
+      var curMid = getPolylineMidpoint(tracker.currentPoints);
+      if (curMid) {
+        drawThrowPill(ctx, Math.round(tracker.currentSegmentDistance) + ' px', curMid.x, curMid.y - 16, viewW, viewH, {
+          color: curColor,
+          border: curColor,
+          font: 'bold 10px monospace',
+          height: 16
+        });
+      }
+    }
+
+    // Start dot at throw origin
+    var origin = tracker.segments.length > 0 && tracker.segments[0].points.length > 0
+      ? tracker.segments[0].points[0]
+      : (tracker.currentPoints.length > 0 ? tracker.currentPoints[0] : null);
+    if (origin) {
+      ctx.beginPath();
+      ctx.arc(origin.x, origin.y, 5, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffd166';
+      ctx.strokeStyle = '#120c1e';
+      ctx.lineWidth = 2;
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // Floating badge near Ri with total and optional per-part breakdown
+    var headerText = 'NEW BEST  ' + Math.round(tracker.totalDistance) + ' px';
+    var partsText = '';
+    if (tracker.segments.length > 0) {
+      var parts = [];
+      for (var p = 0; p < tracker.segments.length; p++) {
+        parts.push(Math.round(tracker.segments[p].distance));
+      }
+      if (Math.round(tracker.currentSegmentDistance) > 0) {
+        parts.push(Math.round(tracker.currentSegmentDistance));
+      }
+      if (parts.length > 1) {
+        partsText = parts.join(' + ') + ' px';
+      }
+    }
+    var badgeX = tracker.x;
+    var badgeY = tracker.y - 62;
+    ctx.font = 'bold 12px monospace';
+    var w1 = ctx.measureText(headerText).width;
+    var w2 = 0;
+    if (partsText) {
+      ctx.font = '10px monospace';
+      w2 = ctx.measureText(partsText).width;
+    }
+    var bw = Math.ceil(Math.max(w1, w2) + 18);
+    var bh = partsText ? 34 : 22;
+    var bx = Math.max(8, Math.min(viewW - bw - 8, Math.round(badgeX - bw / 2)));
+    var by = Math.max(8, Math.min(viewH - bh - 34, Math.round(badgeY - bh / 2)));
+    ctx.fillStyle = 'rgba(18, 12, 30, 0.90)';
+    ctx.strokeStyle = '#ffd166';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    if (typeof ctx.roundRect === 'function') {
+      ctx.roundRect(bx, by, bw, bh, 5);
+    } else {
+      ctx.rect(bx, by, bw, bh);
+    }
+    ctx.fill();
+    ctx.stroke();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = 'bold 12px monospace';
+    ctx.fillStyle = '#ffd166';
+    ctx.fillText(headerText, bx + bw / 2, by + (partsText ? 12 : bh / 2 + 0.5));
+    if (partsText) {
+      ctx.font = '10px monospace';
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillText(partsText, bx + bw / 2, by + 25);
+    }
+
+    ctx.restore();
+  }
+
   function startRagdollPointerDown(ev, viaFallback) {
     if (ev.button !== 0 && ev.pointerType === 'mouse') return;
     if (!hitbox || hitbox.hidden) return;
@@ -1011,6 +1306,8 @@
       ragdollState.viaFallback = true;
     }
     if (ragdollState.mode === 'drag') {
+      commitAndClearActiveThrow();
+      throwFade = null;
       suppressNextHitboxClick = true;
       dismissKaraoke();
       kissSession = null;
@@ -1033,6 +1330,8 @@
     if (!ragdollState || ev.pointerId !== ragdollState.pointerId) return;
     if (ragdollState.mode === 'pending') {
       if (Math.hypot(ev.clientX - ragdollState.downX, ev.clientY - ragdollState.downY) < 6) return;
+      commitAndClearActiveThrow();
+      throwFade = null;
       ragdollState.mode = 'drag';
       suppressNextHitboxClick = true;
       dismissKaraoke();
@@ -1088,8 +1387,17 @@
       ragdollState.mode = 'fall';
       ragdollState.pointerId = null;
       // Keep velocity from drag for a fun toss!
-      ragdollState.vx = Math.max(-900, Math.min(900, ragdollState.vx * 0.7));
-      ragdollState.vy = Math.max(-600, Math.min(600, ragdollState.vy * 0.5));
+      var throwPhys = getThrowPhysics(isMobileViewport());
+      ragdollState.vx = Math.max(-throwPhys.maxVx, Math.min(throwPhys.maxVx, ragdollState.vx * throwPhys.vxGain));
+      ragdollState.vy = Math.max(-throwPhys.maxVy, Math.min(throwPhys.maxVy, ragdollState.vy * throwPhys.vyGain));
+      var throwScale = render ? render.getScale() : 3;
+      var throwSw = sprites ? sprites.WIDTH * throwScale : 72;
+      var throwSh = sprites ? sprites.HEIGHT * throwScale : 96;
+      throwTracker = createThrowTracker(
+        ragdollState.x + throwSw / 2,
+        ragdollState.y + throwSh / 2,
+        bestThrowDistance
+      );
       setTimeout(function () { suppressNextHitboxClick = false; }, 120);
     }
   }
@@ -1121,16 +1429,24 @@
       ragdollState.vy += 1500 * rdt; // gravity
       ragdollState.x += ragdollState.vx * rdt;
       ragdollState.y += ragdollState.vy * rdt;
+      var wallBounce = getThrowPhysics(isMobileViewport()).wallBounce;
       if (ragdollState.x < 8) {
         ragdollState.x = 8;
-        ragdollState.vx = Math.abs(ragdollState.vx) * 0.6;
+        ragdollState.vx = Math.abs(ragdollState.vx) * wallBounce;
         ragdollState.bodyV += 4.2;
+        if (throwTracker && throwTracker.active) {
+          recordThrowWallHit(throwTracker, 8 + sw / 2, ragdollState.y + sh / 2, 'left');
+        }
       }
       if (ragdollState.x > vw - sw - 8) {
         ragdollState.x = vw - sw - 8;
-        ragdollState.vx = -Math.abs(ragdollState.vx) * 0.6;
+        ragdollState.vx = -Math.abs(ragdollState.vx) * wallBounce;
         ragdollState.bodyV -= 4.2;
+        if (throwTracker && throwTracker.active) {
+          recordThrowWallHit(throwTracker, vw - sw - 8 + sw / 2, ragdollState.y + sh / 2, 'right');
+        }
       }
+      var settledThisFrame = false;
       if (ragdollState.y >= floorY) {
         ragdollState.y = floorY;
         var impactVy = Math.abs(ragdollState.vy);
@@ -1145,11 +1461,27 @@
           }
         } else {
           // Settled on the ground — transition to a slower get-up recovery
+          settledThisFrame = true;
+          if (throwTracker && throwTracker.active) {
+            updateThrowTracker(throwTracker, ragdollState.x + sw / 2, ragdollState.y + sh / 2);
+            var finalDist = throwTracker.totalDistance;
+            var finalBest = finalizeThrowTracker(throwTracker);
+            if (throwTracker.isBeatingRecord) {
+              bestThrowDistance = finalBest;
+              writeBestThrowDistance(bestThrowDistance);
+              throwFade = { tracker: throwTracker, alpha: 1, hold: 1.0, duration: 1.2 };
+            }
+            emitThrowCompleted(finalDist);
+            throwTracker = null;
+          }
           ragdollState.mode = 'recover';
           ragdollState.recoverTimer = 1.65;
           ragdollState.vx = 0;
           ragdollState.vy = 0;
         }
+      }
+      if (!settledThisFrame && throwTracker && throwTracker.active) {
+        updateThrowTracker(throwTracker, ragdollState.x + sw / 2, ragdollState.y + sh / 2);
       }
     } else if (ragdollState.mode === 'recover') {
       // Slowly wobble/settle up from the ground (140% sped up via rdt)
@@ -2096,9 +2428,30 @@
       }
     }
 
+    if (throwFade) {
+      if (throwFade.hold > 0) {
+        throwFade.hold -= dt;
+      } else {
+        throwFade.alpha -= dt / (throwFade.duration || 1.2);
+        if (throwFade.alpha <= 0) {
+          throwFade = null;
+        }
+      }
+    }
+
     if (ragdollState && (ragdollState.mode === 'drag' || ragdollState.mode === 'fall' || ragdollState.mode === 'recover')) {
       drawDogs(ragdollState.x, ragdollState.y, scale, sw, false, dt);
       stepRagdoll(dt);
+      var activeMeasure = throwTracker || (throwFade && throwFade.tracker);
+      if (activeMeasure) {
+        drawThrowMeasure(
+          desktopCtx,
+          activeMeasure,
+          throwTracker ? 1 : throwFade.alpha,
+          root.innerWidth || 1024,
+          root.innerHeight || 768
+        );
+      }
       return;
     }
 
@@ -2296,6 +2649,9 @@
         roamSpin ? { startRow: 12, spinnerHead: true, spinnerPhase: auraPhase } : undefined
       );
       syncHitbox(roamX, roamY + bobY, scale, true);
+      if (throwFade && throwFade.tracker) {
+        drawThrowMeasure(desktopCtx, throwFade.tracker, throwFade.alpha, vw, root.innerHeight || 768);
+      }
       return;
     }
 
@@ -2494,6 +2850,7 @@
   }
 
   function launchRagdollFall(x, y, vx, vy) {
+    throwTracker = null;
     climbPhase = 'idle';
     route = null;
     climbEvent = 'none';
@@ -2526,6 +2883,7 @@
     initialAppsLoading = Boolean(document.body && document.body.classList.contains('is-apps-loading'));
     currentMode = readPrefMode();
     memoryVisible = readPrefMemoryVisible();
+    bestThrowDistance = readBestThrowDistance();
     ensureDesktopLayer();
     if (pendingEntryDrop && currentMode !== 'off' && render && !render.prefersReducedMotion()) {
       var drop = pendingEntryDrop;
@@ -3011,6 +3369,11 @@
     setSelected: setSelected,
     isSelected: isSelected,
     getPresentCooldown: nextPresentCooldown,
-    resolveRagdollPickup: resolveRagdollPickup
+    resolveRagdollPickup: resolveRagdollPickup,
+    getThrowPhysics: getThrowPhysics,
+    createThrowTracker: createThrowTracker,
+    updateThrowTracker: updateThrowTracker,
+    recordThrowWallHit: recordThrowWallHit,
+    finalizeThrowTracker: finalizeThrowTracker
   });
 })(typeof window !== 'undefined' ? window : globalThis);

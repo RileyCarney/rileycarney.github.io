@@ -15,6 +15,9 @@
 
   const els = {
     statusBadge: document.getElementById('vault-status-badge'),
+    btnExportBackup: document.getElementById('btn-export-backup'),
+    btnImportBackup: document.getElementById('btn-import-backup'),
+    inputImportBackup: document.getElementById('input-import-backup'),
     btnNewEntry: document.getElementById('btn-new-entry'),
     btnLockVault: document.getElementById('btn-lock-vault'),
     alertBanner: document.getElementById('alert-banner'),
@@ -445,15 +448,19 @@
 
     if (unlocked) {
       els.statusBadge.textContent = 'Unlocked';
+      if (els.btnExportBackup) els.btnExportBackup.classList.remove('hidden');
       els.btnNewEntry.classList.remove('hidden');
       els.btnLockVault.classList.remove('hidden');
       els.vaultGate.classList.add('hidden');
       els.vaultApp.classList.remove('hidden');
+      resetIdleLockTimer();
       renderWorkspace();
       return;
     }
 
     els.statusBadge.textContent = 'Locked';
+    clearIdleLockTimer();
+    if (els.btnExportBackup) els.btnExportBackup.classList.add('hidden');
     els.btnNewEntry.classList.add('hidden');
     els.btnLockVault.classList.add('hidden');
     els.vaultApp.classList.add('hidden');
@@ -522,8 +529,86 @@
     }
   });
 
+  const IDLE_LOCK_MS = 5 * 60 * 1000;
+  let idleLockTimer = null;
+
+  function clearIdleLockTimer() {
+    if (idleLockTimer !== null) {
+      clearTimeout(idleLockTimer);
+      idleLockTimer = null;
+    }
+  }
+
+  function resetIdleLockTimer() {
+    clearIdleLockTimer();
+    if (!engine.isUnlocked()) return;
+    idleLockTimer = setTimeout(function () {
+      idleLockTimer = null;
+      if (engine.isUnlocked()) {
+        lockVault();
+        showAlert('Vault automatically locked after 5 minutes of inactivity.', false);
+      }
+    }, IDLE_LOCK_MS);
+  }
+
+  ['pointerdown', 'keydown'].forEach(function (evtName) {
+    document.addEventListener(evtName, function () {
+      if (engine.isUnlocked()) resetIdleLockTimer();
+    }, { passive: true });
+  });
+
+  if (els.btnExportBackup) {
+    els.btnExportBackup.addEventListener('click', function () {
+      try {
+        const json = engine.exportEncryptedVaultJson();
+        const blob = new Blob([json], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'password-vault-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+        showAlert('Encrypted backup downloaded.', false);
+      } catch (err) {
+        showAlert(err.message, true);
+      }
+    });
+  }
+
+  if (els.btnImportBackup && els.inputImportBackup) {
+    els.btnImportBackup.addEventListener('click', function () {
+      els.inputImportBackup.value = '';
+      els.inputImportBackup.click();
+    });
+    els.inputImportBackup.addEventListener('change', function () {
+      const file = els.inputImportBackup.files && els.inputImportBackup.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function () {
+        try {
+          if (engine.hasVault() && !window.confirm('Replace the current encrypted vault on this device with this backup?')) {
+            return;
+          }
+          engine.importEncryptedVaultJson(String(reader.result || ''));
+          clearSensitiveInputs();
+          showAlert('Encrypted backup imported. Enter its master passphrase to unlock.', false);
+          render();
+        } catch (err) {
+          showAlert(err.message, true);
+        }
+      };
+      reader.onerror = function () {
+        showAlert('Failed to read backup file.', true);
+      };
+      reader.readAsText(file);
+    });
+  }
+
   els.btnResetVault.addEventListener('click', function () {
-    if (!window.confirm('Resetting permanently deletes the encrypted vault on this device. Continue?')) return;
+    const confirmText = window.prompt('Resetting permanently deletes the encrypted vault on this device.\nType RESET to confirm:');
+    if (confirmText !== 'RESET') return;
     engine.resetVault();
     clearSensitiveInputs();
     clearAlert();

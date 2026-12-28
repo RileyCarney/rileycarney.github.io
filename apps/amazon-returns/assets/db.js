@@ -8,18 +8,25 @@
 
   let dbPromise = null;
 
+  function formatStorageError(err, fallback) {
+    if (err && (err.name === 'QuotaExceededError' || err.code === 22)) {
+      return new Error('Browser storage is full. Export a backup and remove old QR images or items.');
+    }
+    return err || new Error(fallback);
+  }
+
   function reqToPromise(req) {
     return new Promise((resolve, reject) => {
       req.onsuccess = () => resolve(req.result);
-      req.onerror = () => reject(req.error || new Error('IndexedDB request failed.'));
+      req.onerror = () => reject(formatStorageError(req.error, 'IndexedDB request failed.'));
     });
   }
 
   function txDone(tx) {
     return new Promise((resolve, reject) => {
       tx.oncomplete = () => resolve();
-      tx.onabort = () => reject(tx.error || new Error('IndexedDB transaction aborted.'));
-      tx.onerror = () => reject(tx.error || new Error('IndexedDB transaction failed.'));
+      tx.onabort = () => reject(formatStorageError(tx.error, 'IndexedDB transaction aborted.'));
+      tx.onerror = () => reject(formatStorageError(tx.error, 'IndexedDB transaction failed.'));
     });
   }
 
@@ -50,6 +57,10 @@
         }
       };
       req.onsuccess = () => resolve(req.result);
+      req.onblocked = () => {
+        dbPromise = null;
+        reject(new Error('Database upgrade blocked by another open tab. Please close other tabs and retry.'));
+      };
       req.onerror = () => {
         dbPromise = null;
         reject(req.error || new Error('Failed to open IndexedDB.'));

@@ -113,13 +113,6 @@
       }
     }));
 
-    list.appendChild(makeMenuBtn('Hide Ri', function () {
-      close();
-      if (root.RCRiDirector && typeof root.RCRiDirector.setShowMode === 'function') {
-        root.RCRiDirector.setShowMode('off');
-      }
-    }));
-
     panel.appendChild(list);
     document.body.appendChild(panel);
 
