@@ -563,6 +563,32 @@
     }
   }
 
+  function canShowUpdateToast() {
+    if (
+      !window.RCSession ||
+      typeof window.RCSession.isAuthenticated !== 'function' ||
+      !window.RCSession.isAuthenticated()
+    ) {
+      return false;
+    }
+    var user = null;
+    if (typeof window.RCSession.getCurrentUser === 'function') {
+      try { user = window.RCSession.getCurrentUser(); } catch (_err) { user = null; }
+    }
+    if (!user || !user.username) {
+      return false;
+    }
+    if (!window.RCIAM || typeof window.RCIAM.getEffectiveContext !== 'function') {
+      return false;
+    }
+    try {
+      var ctx = window.RCIAM.getEffectiveContext(user.username);
+      return Boolean(ctx && ctx.org && ctx.allowedOnDevice !== false);
+    } catch (_err) {
+      return false;
+    }
+  }
+
   function renderUpdateToast() {
     if (!ui) return;
     var active = state.activeVersion;
@@ -570,6 +596,7 @@
     var downloading = Boolean(state.activeDownload && state.activeDownload.status === 'downloading');
 
     if (
+      canShowUpdateToast() &&
       !downloading &&
       active &&
       active.id === DEFAULT_BRANCH_ID &&

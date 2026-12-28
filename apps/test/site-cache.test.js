@@ -299,6 +299,15 @@ test('site-cache service worker and UI wire up cache export', () => {
   assert.ok(jsSrc.includes("'Export'"), 'js/site-cache.js must render per-version Export button');
 });
 
+test('update prompt toast is gated on authenticated org session', () => {
+  const jsSrc = fs.readFileSync(path.join(REPO_ROOT, 'js/site-cache.js'), 'utf8');
+
+  assert.ok(jsSrc.includes('function canShowUpdateToast()'), 'js/site-cache.js must define canShowUpdateToast');
+  assert.ok(jsSrc.includes('window.RCSession.isAuthenticated()'), 'update toast must require RCSession.isAuthenticated()');
+  assert.ok(jsSrc.includes('window.RCIAM.getEffectiveContext(user.username)'), 'update toast must verify active org context');
+  assert.ok(jsSrc.includes('canShowUpdateToast() &&'), 'renderUpdateToast must gate visibility with canShowUpdateToast()');
+});
+
 test('RCIAM website version policies control allowed latest, vN.M.0, and vN.0.0 branches', () => {
   const RCIAM = require(path.join(REPO_ROOT, 'apps/system/auth/iam.js'));
   const map = new Map();

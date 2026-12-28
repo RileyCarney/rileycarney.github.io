@@ -1,11 +1,11 @@
 {
   "repo": "RileyCarney/rileycarney.github.io",
-  "version": "Merge pull request #59 from RileyCarney/latest",
-  "commit": "52dc7d34e0bf1eb3f05a57b578a7974b9f04723a",
-  "shortCommit": "52dc7d3",
-  "branch": "main",
-  "commitDate": "2026-12-27T17:31:18-08:00",
-  "generatedAt": "2026-12-28T01:36:07.003Z",
+  "version": "Add rebuild-main-from-branches SKILL.md and update site-manifest.json",
+  "commit": "3ee2eae70dffa426b56e41c893a13ee1aee8fb57",
+  "shortCommit": "3ee2eae",
+  "branch": "v10.0.0",
+  "commitDate": "2026-12-27T17:36:07-08:00",
+  "generatedAt": "2026-12-28T01:50:56.346Z",
   "fileCount": 538,
   "totalBytes": 34273948,
   "files": [
@@ -2168,10 +2168,20 @@
       "name": "latest",
       "gitBranch": "main",
       "isDefault": true,
-      "commit": "52dc7d34e0bf1eb3f05a57b578a7974b9f04723a",
-      "shortCommit": "52dc7d3",
-      "subject": "Merge pull request #59 from RileyCarney/latest",
-      "date": "2026-12-27T17:31:18-08:00"
+      "commit": "3ee2eae70dffa426b56e41c893a13ee1aee8fb57",
+      "shortCommit": "3ee2eae",
+      "subject": "Add rebuild-main-from-branches SKILL.md and update site-manifest.json",
+      "date": "2026-12-27T17:36:07-08:00"
+    },
+    {
+      "id": "v10.0.0",
+      "name": "v10.0.0",
+      "gitBranch": "v10.0.0",
+      "isDefault": false,
+      "commit": "3ee2eae70dffa426b56e41c893a13ee1aee8fb57",
+      "shortCommit": "3ee2eae",
+      "subject": "Add rebuild-main-from-branches SKILL.md and update site-manifest.json",
+      "date": "2026-12-27T17:36:07-08:00"
     },
     {
       "id": "v9.0.0",
@@ -2756,6 +2766,12 @@
   ],
   "recentCommits": [
     {
+      "commit": "3ee2eae70dffa426b56e41c893a13ee1aee8fb57",
+      "shortCommit": "3ee2eae",
+      "subject": "Add rebuild-main-from-branches SKILL.md and update site-manifest.json",
+      "date": "2026-12-27T17:36:07-08:00"
+    },
+    {
       "commit": "52dc7d34e0bf1eb3f05a57b578a7974b9f04723a",
       "shortCommit": "52dc7d3",
       "subject": "Merge pull request #59 from RileyCarney/latest",
@@ -2927,12 +2943,6 @@
       "commit": "8b1253c3460978e24375b2310a0137f92eaea696",
       "shortCommit": "8b1253c",
       "subject": "Merge pull request #45 from RileyCarney/v7.7.0",
-      "date": "2026-12-25T00:35:51-08:00"
-    },
-    {
-      "commit": "fbee708089075253d1e1c45e5347474c0f971068",
-      "shortCommit": "fbee708",
-      "subject": "v7.7.0: Update Auth & IAM, Desktop Hub, Ri Mascot & Memory",
       "date": "2026-12-25T00:35:51-08:00"
     }
   ]
