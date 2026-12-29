@@ -1840,14 +1840,6 @@ textarea.rc-dialog-input {
   width: min(520px, 100%);
 }
 
-.settings-modal-frame.has-ri-tutorial {
-  width: min(700px, 94vw);
-}
-
-.settings-modal-frame.has-ri-tutorial .settings-modal-body {
-  min-height: min(460px, 72vh);
-}
-
 .settings-modal-body {
   display: flex;
   flex-direction: column;
