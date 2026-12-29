@@ -431,7 +431,7 @@
 
   function getFocusedAppWindow() {
     if (typeof document === 'undefined' || !document.querySelectorAll) return null;
-    var wins = document.querySelectorAll('.app-win-frame[data-app-slug]:not(.is-closed):not(.is-minimized):not(.is-inactive)');
+    var wins = document.querySelectorAll('.app-win-frame[data-app-slug]:not(.is-closed):not(.is-minimized):not(.is-inactive), .settings-modal-frame[data-app-slug]');
     var best = null;
     var bestZ = -Infinity;
     for (var i = 0; i < wins.length; i++) {
@@ -440,12 +440,23 @@
       if (w.classList && (w.classList.contains('is-closed') || w.classList.contains('is-minimized') || w.classList.contains('is-inactive') || w.classList.contains('is-restoring-hidden'))) {
         continue;
       }
+      var backdrop = (w.classList && w.classList.contains('settings-modal-frame') && typeof w.closest === 'function')
+        ? w.closest('.about-modal-backdrop')
+        : null;
+      if (backdrop && backdrop.hidden) continue;
       var cs = (root && typeof root.getComputedStyle === 'function') ? root.getComputedStyle(w) : null;
       if (cs && (cs.display === 'none' || cs.visibility === 'hidden')) continue;
       var rect = typeof w.getBoundingClientRect === 'function' ? w.getBoundingClientRect() : null;
       if (!rect || rect.width <= 0 || rect.height <= 0) continue;
       var zRaw = cs && cs.zIndex && cs.zIndex !== 'auto' ? cs.zIndex : (w.style && w.style.zIndex);
       var z = Number(zRaw);
+      if (!isFinite(z) || z === 0) {
+        if (backdrop && root && typeof root.getComputedStyle === 'function') {
+          var bcs = root.getComputedStyle(backdrop);
+          var bz = Number(bcs && bcs.zIndex && bcs.zIndex !== 'auto' ? bcs.zIndex : (backdrop.style && backdrop.style.zIndex));
+          if (isFinite(bz)) z = bz;
+        }
+      }
       if (!isFinite(z)) z = 0;
       if (!best || z >= bestZ) {
         bestZ = z;
@@ -570,13 +581,34 @@
         return;
       }
       if (document.body.classList.contains('rc-auth-screen-open')) return;
-      if (windowPerchState && windowPerchState.slug && root.RCRiTutorial && typeof root.RCRiTutorial.open === 'function') {
-        root.RCRiTutorial.open(windowPerchState.slug, windowPerchState.title, {
+      if (windowPerchState && windowPerchState.slug) {
+        var perchSnap = {
+          slug: windowPerchState.slug,
+          title: windowPerchState.title,
           frame: windowPerchState.frame,
-          perchX: windowPerchState.x,
-          perchY: windowPerchState.y
-        });
-        return;
+          x: windowPerchState.x,
+          y: windowPerchState.y
+        };
+        if (root.RCRiTutorial && typeof root.RCRiTutorial.open === 'function') {
+          root.RCRiTutorial.open(windowPerchState.slug, windowPerchState.title, {
+            frame: windowPerchState.frame,
+            perchX: windowPerchState.x,
+            perchY: windowPerchState.y
+          });
+          return;
+        }
+        if (typeof root.__carnsiLoadScript === 'function') {
+          root.__carnsiLoadScript('system/mascot/ri-tutorial.js?v=3').then(function () {
+            if (root.RCRiTutorial && typeof root.RCRiTutorial.open === 'function') {
+              root.RCRiTutorial.open(perchSnap.slug, perchSnap.title, {
+                frame: perchSnap.frame,
+                perchX: perchSnap.x,
+                perchY: perchSnap.y
+              });
+            }
+          }).catch(function () {});
+          return;
+        }
       }
       var isMobile = (root.matchMedia && root.matchMedia('(max-width: 640px)').matches) ||
         ((root.innerWidth || 1024) <= 640);

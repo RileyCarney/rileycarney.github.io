@@ -6,7 +6,7 @@
   var REPO_NAME = 'rileycarney.github.io';
   var REPO_SLUG = REPO_OWNER + '/' + REPO_NAME;
   var DEFAULT_BRANCH = 'main';
-  var SHELL_CACHE_NAME = 'carnsi-shell-v1';
+  var SHELL_CACHE_NAME = 'carnsi-shell-v2';
   var SITE_CACHE_PREFIX = 'carnsi-site-';
   var DB_NAME = 'carnsi-site-cache';
   var DB_VERSION = 1;

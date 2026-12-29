@@ -28,7 +28,7 @@
     'system/hub-export.js',
     'system/app-manager/app-manager.js?v=2',
     'system/marketplace/marketplace.js',
-    'apps.js?v=4',
+    'apps.min.js?v=5',
     'calendar/calendar-data.js',
     'ui-extras.js'
   ].filter(function (src) {
@@ -71,16 +71,24 @@
     document.body.appendChild(overlay);
   }
 
+  const _scriptLoads = new Map();
   function loadScript(src) {
-    return new Promise(function (resolve, reject) {
+    if (_scriptLoads.has(src)) return _scriptLoads.get(src);
+    const p = new Promise(function (resolve, reject) {
       const s = document.createElement('script');
       s.src = src;
       s.async = false;
       s.onload = function () { resolve(); };
-      s.onerror = function () { reject(new Error('Failed to load ' + src)); };
+      s.onerror = function () {
+        _scriptLoads.delete(src);
+        reject(new Error('Failed to load ' + src));
+      };
       document.body.appendChild(s);
     });
+    _scriptLoads.set(src, p);
+    return p;
   }
+  window.__carnsiLoadScript = loadScript;
 
   async function boot() {
     try {

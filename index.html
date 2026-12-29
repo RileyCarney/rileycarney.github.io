@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="dark" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none';" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none';" />
   <meta name="referrer" content="no-referrer" />
 
   <title>carn.si</title>
@@ -28,9 +28,9 @@
   <meta name="twitter:description" content="Portfolio and web applications" />
   <meta name="twitter:image" content="https://carn.si/assets/LogoReduced.jpg" />
 
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="preload" as="font" type="font/woff2" href="assets/fonts/landing-inter-normal-400-1.woff2" crossorigin />
+  <link rel="preload" as="font" type="font/woff2" href="assets/fonts/landing-jetbrains-mono-normal-400-5.woff2" crossorigin />
+  <link rel="stylesheet" href="css/fonts.css" />
 
   <link rel="stylesheet" href="css/landing.css" />
   <script src="apps/system/tooltips.js?v=1" defer></script>
@@ -42,7 +42,7 @@
   <div class="bg-layer" aria-hidden="true">
     <img
       id="logo-source"
-      src="assets/LogoReduced.jpg"
+      src="assets/LogoReduced.webp"
       alt=""
       class="logo-fallback"
       width="307"

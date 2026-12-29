@@ -1,0 +1,550 @@
+{
+  "appSummary": "Organization Settings is the local Identity and Access Management (IAM) hub for carn.si, powered by apps/system/auth/iam.js and apps/system/auth/iam-ui.js. It lets administrators and members manage organizations, default join roles, member permissions, non-interactive service accounts, custom roles, group policies, per-app API access, allowed website versions, device organization locks, Org-mode (.org) export/import bundles, account security, and instance resets.",
+  "pieces": [
+    {
+      "name": "Organization Overview & Role Summary",
+      "summary": "The main Organization Settings card displays your active organization name, your assigned role icon badge, and a multi-organization switcher when your profile belongs to more than one unlocked organization. For non-admin members it also shows a read-only summary of effective permissions, active groups, and a Leave Organization control; when unlinked it offers Import Org and Create Organization on Device.",
+      "blackboardText": "Professor Ri points to the summary bar: computing effective permissions once through RCIAM.getEffectiveContext gives every tab and app a single source of truth — whether you are an admin, member, guest, or not yet in an organization!",
+      "blackboardDiagram": "[Active User + Device Lock]\n            |\n            v\n[RCIAM.getEffectiveContext()]\n            |\n   +--------+--------+\n   v                 v\n[Admin Toolbar]  [Read-Only Perms + Leave]",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "shield",
+            "label": "RCIAM Context",
+            "sub": "org & role"
+          },
+          {
+            "icon": "code",
+            "label": "iam-ui.js",
+            "sub": "summary card"
+          },
+          {
+            "icon": "ui",
+            "label": "Org Switcher",
+            "sub": "active tenant"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/system/auth/iam-ui.js",
+        "code": "const ctx = iam.getEffectiveContext(user.username);\nconst userOrgs = iam.getUserOrgs(user.username);\nroleLine.appendChild(createRoleIconNode(org, ctx.role));"
+      },
+      "companyExamples": [
+        {
+          "company": "Okta",
+          "app": "Okta Organization Summary",
+          "detail": "Displays active tenant identity, current role context, and fast switching between assigned organizations.",
+          "url": "https://www.okta.com/products/workforce-identity/"
+        },
+        {
+          "company": "GitHub",
+          "app": "GitHub Organization Settings",
+          "detail": "Centralizes organization profile context, member role visibility, and quick navigation for administrators.",
+          "url": "https://docs.github.com/en/organizations"
+        },
+        {
+          "company": "Google",
+          "app": "Google Workspace Admin Console",
+          "detail": "Surfaces domain identity and role-scoped visibility so non-admins only see permissions relevant to them.",
+          "url": "https://admin.google.com"
+        }
+      ],
+      "selector": ".settings-iam-org-summary, .settings-iam-card, .settings-iam-section",
+      "anchor": {
+        "x": 38,
+        "y": 54
+      },
+      "tourSpot": "Organization Summary"
+    },
+    {
+      "name": "Default Role for New Accounts & Joins",
+      "summary": "This control sets which non-administrator role is automatically assigned when new user accounts are created or join the organization. Administrator roles carrying manageOrg privileges are intentionally filtered out so new arrivals always follow least privilege.",
+      "blackboardText": "Professor Ri underlines 'Least Privilege': filtering out any role with manageOrg guarantees no fresh sign-up accidentally inherits admin control over the organization.",
+      "blackboardDiagram": "[orgRolesList]\n      |\n      v  (filter !permissions.manageOrg)\n[Non-Admin Role Dropdown]\n      |\n      v\n[iam.updateOrgSettings({ defaultRole })]",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "filter",
+            "label": "Non-Admin Filter",
+            "sub": "no manageOrg"
+          },
+          {
+            "icon": "code",
+            "label": "iam-ui.js",
+            "sub": "defaultRole"
+          },
+          {
+            "icon": "shield",
+            "label": "Org Defaults",
+            "sub": "least privilege"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/system/auth/iam-ui.js",
+        "code": "const nonAdminRoles = orgRolesList.filter(function (r) {\n  return !(r.permissions && r.permissions.manageOrg);\n});\niam.updateOrgSettings(org.id, user.username, { defaultRole: defSel.value });"
+      },
+      "companyExamples": [
+        {
+          "company": "GitHub",
+          "app": "Base Permissions for New Members",
+          "detail": "Enforces a conservative default permission baseline whenever new accounts join an organization.",
+          "url": "https://docs.github.com/en/organizations/managing-user-access-to-your-organizations-repositories"
+        },
+        {
+          "company": "Slack",
+          "app": "Default Workspace Role Policy",
+          "detail": "Assigns standard member or guest roles to newcomers until administrators explicitly elevate them.",
+          "url": "https://slack.com/help/articles/360018112273-Manage-workspace-roles"
+        }
+      ],
+      "selector": "[data-iam-tour=\"default-role\"], button[aria-label=\"Default role for new accounts/joins\"], .settings-iam-header",
+      "anchor": {
+        "x": 28,
+        "y": 24
+      },
+      "tourSpot": "Default Role"
+    },
+    {
+      "name": "Members & Permissions",
+      "summary": "Members & Permissions lets administrators view every user in the organization, assign or change their role, inspect effective permissions, and apply per-user overrides. Individual overrides sit at the top of the precedence chain so exceptions are explicit and easy to audit.",
+      "blackboardText": "Professor Ri draws a priority ladder: Role defaults sit at the base, Group Policies layer Allow/Deny rules above them, and direct User Overrides always win at the top.",
+      "blackboardDiagram": "[Base Role Permissions]\n          |\n          v\n[Group Policies (Deny > Allow)]\n          |\n          v\n[Per-User Overrides (Highest Priority)]",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "list",
+            "label": "Member Roster",
+            "sub": "roles & state"
+          },
+          {
+            "icon": "code",
+            "label": "iam-ui.js",
+            "sub": "members modal"
+          },
+          {
+            "icon": "check",
+            "label": "User Overrides",
+            "sub": "top priority"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/system/auth/iam-ui.js",
+        "code": "function renderMembersCard(target, iam, org, user, profilesApi, setStatus, onRefresh) {\n  membersCard.appendChild(el('div', 'settings-iam-subtitle', 'Members & Permissions'));\n  const latestOrg = iam.getOrg(org.id) || org;\n}"
+      },
+      "companyExamples": [
+        {
+          "company": "Microsoft",
+          "app": "Microsoft Entra ID Users & Roles",
+          "detail": "Combines directory member rosters with role assignments and granular per-user permission controls.",
+          "url": "https://learn.microsoft.com/en-us/entra/identity/"
+        },
+        {
+          "company": "AWS",
+          "app": "AWS IAM Users",
+          "detail": "Attaches baseline roles alongside explicit inline overrides for fine-grained access review.",
+          "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_users.html"
+        }
+      ],
+      "selector": "[data-iam-tour=\"members\"], button[aria-label=\"Members & Permissions\"], .settings-iam-header",
+      "anchor": {
+        "x": 34,
+        "y": 24
+      },
+      "tourSpot": "Members & Permissions"
+    },
+    {
+      "name": "Service Accounts",
+      "summary": "Service Accounts let admins create non-interactive identities with scoped app permissions for automation and API workflows. Service accounts can be toggled enabled or disabled, placed into group policies, and are permanently blocked from receiving Manage Organization privileges.",
+      "blackboardText": "Professor Ri circles the Service badge in chalk: separating machine identities from human logins shrinks the blast radius if an automated token or script is ever misconfigured.",
+      "blackboardDiagram": "[Create Service Account]\n           |\n           v\n[Scoped App Permissions + Enabled Flag]\n           |\n           v\n[Attach to Groups (Never manageOrg)]",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "cpu",
+            "label": "Service Identity",
+            "sub": "non-interactive"
+          },
+          {
+            "icon": "code",
+            "label": "iam-ui.js",
+            "sub": "service modal"
+          },
+          {
+            "icon": "shield",
+            "label": "Scoped Access",
+            "sub": "no manageOrg"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/system/auth/iam-ui.js",
+        "code": "titleWrap.appendChild(el('strong', 'settings-iam-member-name', sa.name));\ntitleWrap.appendChild(el('span', 'settings-iam-role-pill role-service', 'Service'));\nconst stateText = sa.enabled ? 'Enabled' : 'Disabled';"
+      },
+      "companyExamples": [
+        {
+          "company": "Google",
+          "app": "Google Cloud Service Accounts",
+          "detail": "Provides dedicated non-human identities with narrow IAM permissions for scripts and workloads.",
+          "url": "https://cloud.google.com/iam/docs/service-account-overview"
+        },
+        {
+          "company": "Kubernetes",
+          "app": "Kubernetes ServiceAccounts",
+          "detail": "Associates scoped RBAC policies with automated workloads instead of personal user credentials.",
+          "url": "https://kubernetes.io/docs/concepts/security/service-accounts/"
+        }
+      ],
+      "selector": "[data-iam-tour=\"service-accounts\"], button[aria-label=\"Service Accounts\"], .settings-iam-header",
+      "anchor": {
+        "x": 40,
+        "y": 24
+      },
+      "tourSpot": "Service Accounts"
+    },
+    {
+      "name": "Roles",
+      "summary": "The Roles section lets administrators create, edit, assign custom icons to, or remove organization roles — including Guest and custom roles tailored to your workflow. Guardrails ensure at least one non-administrator role remains available for incoming accounts.",
+      "blackboardText": "Professor Ri notes the role icon badge validator: custom role icons are strictly checked against a safe base64 image data-URL regex before rendering so untrusted URIs can never sneak in.",
+      "blackboardDiagram": "[Role Definition: label + icon + permissions]\n                      |\n                      v\n[Validate Data URL & Keep >=1 Non-Admin Role]\n                      |\n                      v\n[Render Role Badges Across Org UI]",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "tree",
+            "label": "Role Catalog",
+            "sub": "custom & guest"
+          },
+          {
+            "icon": "code",
+            "label": "iam-ui.js",
+            "sub": "roles editor"
+          },
+          {
+            "icon": "check",
+            "label": "Safety Guard",
+            "sub": ">=1 non-admin"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/system/auth/iam-ui.js",
+        "code": "const ROLE_ICON_DATA_URL_RE = /^data:image\\/(?:png|jpeg|jpg|gif|webp|bmp|x-icon|vnd\\.microsoft\\.icon|svg\\+xml);base64,[A-Za-z0-9+/=]+$/i;\nif (rawIcon && ROLE_ICON_DATA_URL_RE.test(rawIcon)) {\n  img.src = rawIcon;\n}"
+      },
+      "companyExamples": [
+        {
+          "company": "AWS",
+          "app": "AWS IAM Roles",
+          "detail": "Groups reusable permission sets into named roles that can be edited centrally and assigned widely.",
+          "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles.html"
+        },
+        {
+          "company": "Atlassian",
+          "app": "Atlassian Role Management",
+          "detail": "Lets admins define custom role templates while protecting essential baseline roles from removal.",
+          "url": "https://support.atlassian.com/user-management/"
+        }
+      ],
+      "selector": "[data-iam-tour=\"roles\"], button[aria-label=\"Roles\"], .settings-iam-header",
+      "anchor": {
+        "x": 46,
+        "y": 24
+      },
+      "tourSpot": "Roles"
+    },
+    {
+      "name": "Group Policies",
+      "summary": "Group Policies organize users and service accounts into reusable policy bundles with permission and per-app overrides. When a member belongs to multiple groups, explicit Deny always overrides Allow across groups, while individual user overrides take highest priority.",
+      "blackboardText": "Professor Ri draws a big 'DENY WINS' box: if Group A allows Settings and Group B explicitly denies it, the conflict resolves safely to Deny every time.",
+      "blackboardDiagram": "[Group A: Allow] + [Group B: Deny]\n                 |\n                 v\n     [Effective Result: DENY]\n                 |\n                 v\n   (Overridden only by User Override)",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "tree",
+            "label": "Policy Groups",
+            "sub": "users & services"
+          },
+          {
+            "icon": "code",
+            "label": "iam-ui.js",
+            "sub": "groups modal"
+          },
+          {
+            "icon": "shield",
+            "label": "Deny Precedence",
+            "sub": "Deny > Allow"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/system/auth/iam-ui.js",
+        "code": "groupsCard.appendChild(el('div', 'settings-iam-subtitle', 'Group Policies'));\ngroupsCard.appendChild(el('p', 'muted-note settings-iam-note',\n  'Explicit Deny overrides Allow across groups; individual user overrides take highest priority.'\n));"
+      },
+      "companyExamples": [
+        {
+          "company": "AWS",
+          "app": "AWS IAM Policy Evaluation",
+          "detail": "Evaluates overlapping group policies with an explicit Deny always taking precedence over Allow.",
+          "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic.html"
+        },
+        {
+          "company": "Microsoft",
+          "app": "Entra ID Group-Based Access",
+          "detail": "Applies shared permission bundles to teams so onboarding and offboarding scale reliably.",
+          "url": "https://learn.microsoft.com/en-us/entra/identity/users/groups-settings-v2"
+        }
+      ],
+      "selector": "[data-iam-tour=\"groups\"], button[aria-label=\"Group Policies\"], .settings-iam-header",
+      "anchor": {
+        "x": 52,
+        "y": 24
+      },
+      "tourSpot": "Group Policies"
+    },
+    {
+      "name": "App API Access & Permissions",
+      "summary": "App API Access & Permissions lets administrators decide whether each app exposes its API to a given user profile and whether that user can invoke Read or Write operations. This complements global API keys by scoping programmatic access directly at the organization policy layer.",
+      "blackboardText": "Professor Ri writes 'Read != Write' on the chalkboard: separating read access from write access lets assistants and tools inspect data safely without risking unintended changes.",
+      "blackboardDiagram": "[Selected User Profile]\n          |\n          v\n[Per-App API Toggle: Enabled / Disabled]\n          |\n   +------+------+\n   v             v\n[Read Scope]  [Write Scope]",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "network",
+            "label": "App API Gate",
+            "sub": "per-app switch"
+          },
+          {
+            "icon": "code",
+            "label": "iam-ui.js",
+            "sub": "API policies"
+          },
+          {
+            "icon": "key",
+            "label": "R/W Scopes",
+            "sub": "Read & Write"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/system/auth/iam-ui.js",
+        "code": "function renderAppApiPoliciesCard(container, iam, org, user, setStatus) {\n  card.appendChild(el('div', 'settings-iam-subtitle', 'App API Access & Permissions'));\n  // Toggle per-app API enablement and Read / Write flags per user\n}"
+      },
+      "companyExamples": [
+        {
+          "company": "Auth0",
+          "app": "Auth0 API Permissions & Scopes",
+          "detail": "Splits API authorization into discrete Read and Write scopes bound to user and client profiles.",
+          "url": "https://auth0.com/docs/manage-users/access-control/rbac"
+        },
+        {
+          "company": "Stripe",
+          "app": "Restricted API Keys",
+          "detail": "Grants granular read or write access per resource family rather than exposing full account control.",
+          "url": "https://docs.stripe.com/keys"
+        }
+      ],
+      "selector": "[data-iam-tour=\"api-policies\"], button[aria-label=\"App API Access & Permissions\"], .settings-iam-header",
+      "anchor": {
+        "x": 58,
+        "y": 24
+      },
+      "tourSpot": "App API Access"
+    },
+    {
+      "name": "Website Versions",
+      "summary": "Website Versions controls which carn.si release branches organization members may pull and activate under Website Version & Cache. Admins can allow latest, minor releases (vN.M.0), and major releases (vN.0.0) while patch branches (vN.M.P) are never allowed.",
+      "blackboardText": "Professor Ri taps the v1.0 badge: pinning members to approved release branches turns static web hosting into a predictable fleet rollout without risking unapproved patch builds.",
+      "blackboardDiagram": "[Allowed Release Branches]\n   |-- latest\n   |-- vN.M.0 (minor)\n   |-- vN.0.0 (major)\n   +-- vN.M.P (blocked)\n          |\n          v\n[Website Version & Cache Selector]",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "sync",
+            "label": "Release Policy",
+            "sub": "branch allowlist"
+          },
+          {
+            "icon": "code",
+            "label": "iam-ui.js",
+            "sub": "version modal"
+          },
+          {
+            "icon": "shield",
+            "label": "Patch Guard",
+            "sub": "blocks vN.M.P"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/system/auth/iam-ui.js",
+        "code": "function renderSiteVersionsCard(container, iam, org, user, setStatus, onRefresh) {\n  card.appendChild(el('div', 'settings-iam-subtitle', 'Website Versions'));\n  // Allows latest, vN.M.0, and vN.0.0; blocks patch branches vN.M.P\n}"
+      },
+      "companyExamples": [
+        {
+          "company": "Vercel",
+          "app": "Deployment Promotion & Branch Controls",
+          "detail": "Restricts which release branches or promoted builds are available to end users and teams.",
+          "url": "https://vercel.com/docs/deployments/promoting-a-deployment"
+        },
+        {
+          "company": "Google",
+          "app": "Chrome Enterprise Release Channels",
+          "detail": "Lets administrators pin managed devices to approved major or minor release channels.",
+          "url": "https://chromeenterprise.google/policies/"
+        }
+      ],
+      "selector": "[data-iam-tour=\"site-versions\"], button[aria-label=\"Website Versions\"], .settings-iam-header",
+      "anchor": {
+        "x": 64,
+        "y": 24
+      },
+      "tourSpot": "Website Versions"
+    },
+    {
+      "name": "Device Organization Lock",
+      "summary": "Device Organization Lock binds this computer to a single organization so only members of that organization can sign in. Because the lock cannot be undone casually, the dialog requires an explicit checkbox acknowledgement and can only be cleared by a full carn.si instance reset.",
+      "blackboardText": "Professor Ri points at the title-bar padlock icon: a two-step confirmation checkbox ensures admins never permanently bind a shared device to an organization by accident.",
+      "blackboardDiagram": "[Unlocked Device]\n       |\n       v  (ack checkbox + confirm)\n[iam.lockDeviceToOrg(org.id)]\n       |\n       v\n[Title Bar Padlock + Org-Only Sign-In]",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "lock",
+            "label": "Device Lock",
+            "sub": "org-bound host"
+          },
+          {
+            "icon": "code",
+            "label": "iam-ui.js",
+            "sub": "confirm flow"
+          },
+          {
+            "icon": "shield",
+            "label": "Reset Gate",
+            "sub": "wipe to unlock"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/system/auth/iam-ui.js",
+        "code": "doLockBtn.addEventListener('click', function () {\n  if (!ackCb.checked) return;\n  iam.lockDeviceToOrg(org.id, user.username);\n  if (typeof onRefresh === 'function') onRefresh();\n});"
+      },
+      "companyExamples": [
+        {
+          "company": "Apple",
+          "app": "Apple Business Manager Device Lock",
+          "detail": "Ties managed devices to a single organization until a full device erase and reprovisioning.",
+          "url": "https://support.apple.com/guide/apple-business-manager/welcome/web"
+        },
+        {
+          "company": "Microsoft",
+          "app": "Windows Autopilot Tenant Binding",
+          "detail": "Restricts sign-in and enrollment on dedicated hardware to accounts inside one tenant.",
+          "url": "https://learn.microsoft.com/en-us/autopilot/overview"
+        }
+      ],
+      "selector": "[data-iam-tour=\"device-lock\"], button[aria-label=\"Device Organization Lock\"], #settings-dialog-lock-icon, .settings-iam-header",
+      "anchor": {
+        "x": 70,
+        "y": 24
+      },
+      "tourSpot": "Device Organization Lock"
+    },
+    {
+      "name": "Export & Import Organization (.org)",
+      "summary": "Export Organization packages organization info, policies, selected groups, and selected user accounts into a portable Org-mode (.org) document. On another computer, Import Org loads that bundle to recreate the organization and lock the destination device to it.",
+      "blackboardText": "Professor Ri loves plain-text portability: storing org blueprints in readable Org-mode (.org) files makes migrations auditable in any editor — no opaque cloud backend required!",
+      "blackboardDiagram": "[Org Info + Policies + Groups + Users]\n                  |\n                  v  (Export)\n           [organization.org]\n                  |\n                  v  (Import on new device)\n     [Restored Org + Device Lock]",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "export",
+            "label": "Org Export",
+            "sub": "select items"
+          },
+          {
+            "icon": "file",
+            "label": ".org Bundle",
+            "sub": "Org-mode text"
+          },
+          {
+            "icon": "storage",
+            "label": "Device Import",
+            "sub": "auto-locks org"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/system/auth/iam-ui.js",
+        "code": "exportCard.appendChild(el('div', 'settings-iam-subtitle', 'Export Organization'));\nimportCard.appendChild(el('div', 'settings-iam-subtitle', 'Import Locked Organization'));"
+      },
+      "companyExamples": [
+        {
+          "company": "Auth0",
+          "app": "Auth0 Deploy CLI Export/Import",
+          "detail": "Serializes tenant settings, roles, and policies into declarative text files for repeatable transfers.",
+          "url": "https://auth0.com/docs/deploy-monitor/deploy-cli-tool"
+        },
+        {
+          "company": "Keycloak",
+          "app": "Keycloak Realm Export & Import",
+          "detail": "Moves entire realms, roles, groups, and selected user configurations cleanly between instances.",
+          "url": "https://www.keycloak.org/server/importExport"
+        }
+      ],
+      "selector": "[data-iam-tour=\"export-org\"], button[aria-label=\"Export Organization\"], .settings-iam-inline-form, .settings-iam-header",
+      "anchor": {
+        "x": 76,
+        "y": 24
+      },
+      "tourSpot": "Export & Import Org"
+    },
+    {
+      "name": "Account Settings, Delete Org & Instance Reset",
+      "summary": "The gear button opens Account Settings for password changes and inactivity auto sign-out. Unlocked organizations also display a Delete Organization button requiring you to type the exact org name, while the bomb button triggers a full carn.si instance reset that wipes all accounts, orgs, locks, and caches.",
+      "blackboardText": "Professor Ri closes his notebook: notice the safety gradient — everyday Account Settings are one click away, Delete Org requires exact name matching, and the bomb icon demands full reset confirmation.",
+      "blackboardDiagram": "[Gear Icon]  -> [Account Settings (PW / Timeout)]\n[Red X Icon] -> [Type Exact Name -> Delete Org]\n[Bomb Icon]  -> [Reset All Accounts / Orgs / Caches]",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "key",
+            "label": "Account Modal",
+            "sub": "PW & auto-lock"
+          },
+          {
+            "icon": "code",
+            "label": "iam-ui.js",
+            "sub": "name confirm"
+          },
+          {
+            "icon": "warning",
+            "label": "Danger Zone",
+            "sub": "delete & reset"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/system/auth/iam-ui.js",
+        "code": "function syncConfirmEnabled() {\n  confirmBtn.disabled = nameInput.value.trim() !== expectedName.trim();\n}\niam.deleteOrg(org.id, user.username);"
+      },
+      "companyExamples": [
+        {
+          "company": "GitHub",
+          "app": "Danger Zone Type-to-Confirm",
+          "detail": "Prevents accidental organization deletion by requiring the administrator to type the exact name.",
+          "url": "https://docs.github.com/en/organizations/keeping-your-organization-secure"
+        },
+        {
+          "company": "1Password",
+          "app": "Account Security & Auto-Lock",
+          "detail": "Pairs password rotation with automatic inactivity sign-out to protect active sessions.",
+          "url": "https://support.1password.com/auto-lock/"
+        }
+      ],
+      "selector": "[data-iam-tour=\"account-settings\"], .settings-iam-gear-btn, [data-iam-tour=\"delete-org\"], .settings-iam-reset-inline, .settings-iam-reset-row",
+      "anchor": {
+        "x": 86,
+        "y": 24
+      },
+      "tourSpot": "Account & Danger Zone"
+    }
+  ]
+}

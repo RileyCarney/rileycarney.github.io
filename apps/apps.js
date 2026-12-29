@@ -802,7 +802,76 @@
      Tier 3: Live Same-Origin HTML Introspection & Benchmarking
      -------------------------------------------------------------------------- */
 
-  async function introspectApp(seed) {
+  async function discoverFromAppsIndex() {
+    if (window.location.protocol === 'file:') {
+      return { apps: [], label: null };
+    }
+    try {
+      const result = await withRequestTimeout(async function (signal) {
+        const resp = await fetch('./apps-index.json', { cache: 'default', signal: signal });
+        return { ok: resp.ok, data: resp.ok ? await resp.json() : null };
+      }, DISCOVERY_REQUEST_TIMEOUT_MS);
+      if (!result.ok || !result.data || !Array.isArray(result.data.apps)) {
+        return { apps: [], label: null };
+      }
+      const list = [];
+      for (let i = 0; i < result.data.apps.length; i++) {
+        const item = result.data.apps[i];
+        if (!item || typeof item !== 'object') continue;
+        if (!isSafeSlug(item.slug) || !isSafeEntry(item.entry)) continue;
+        list.push({
+          slug: item.slug,
+          entry: item.entry,
+          fileCount: typeof item.fileCount === 'number' && Number.isFinite(item.fileCount) ? item.fileCount : null,
+          folderBytes: typeof item.folderBytes === 'number' && Number.isFinite(item.folderBytes) ? item.folderBytes : null,
+          entryBytes: typeof item.entryBytes === 'number' && Number.isFinite(item.entryBytes) ? item.entryBytes : null,
+          hasManifest: Boolean(item.hasManifest),
+          title: typeof item.title === 'string' ? item.title : '',
+          description: typeof item.description === 'string' ? item.description : '',
+          tags: Array.isArray(item.tags) ? item.tags.map(String) : [],
+          source: 'INDEX',
+          sourceDetail: 'Prebuilt Index'
+        });
+      }
+      if (list.length > 0) {
+        addLog('Loaded ' + list.length + ' app(s) from ./apps-index.json');
+        return { apps: list, label: 'Prebuilt Index' };
+      }
+    } catch (err) {
+      addLog('Prebuilt apps-index.json unavailable (' + (err && err.message ? err.message : 'error') + ')');
+    }
+    return { apps: [], label: null };
+  }
+
+  function buildRecordFromIndexItem(item) {
+    const rawTitle = item.title || '';
+    const title = APP_TITLES[item.slug] || (rawTitle ? cleanTitle(rawTitle, item.slug) : slugToTitle(item.slug));
+    const description = APP_DESCRIPTIONS[item.slug] || item.description || '';
+    const tags = (APP_TAGS[item.slug] && APP_TAGS[item.slug].length > 0)
+      ? APP_TAGS[item.slug].slice()
+      : (Array.isArray(item.tags) && item.tags.length > 0 ? item.tags.slice() : ['App']);
+    return {
+      slug: item.slug,
+      entry: item.entry,
+      url: './' + item.slug + '/' + item.entry,
+      title: title,
+      description: description,
+      fileCount: typeof item.fileCount === 'number' ? item.fileCount : null,
+      folderBytes: typeof item.folderBytes === 'number' ? item.folderBytes : null,
+      entryBytes: typeof item.entryBytes === 'number' ? item.entryBytes : null,
+      latencyMs: null,
+      httpStatus: 200,
+      ok: true,
+      cspNote: 'Standard',
+      tags: tags,
+      scriptCount: null,
+      branch: null,
+      source: 'INDEX',
+      sourceDetail: 'Prebuilt Index'
+    };
+  }
+
+  async function introspectApp(seed, bypassCache) {
     const relUrl = './' + seed.slug + '/' + seed.entry;
     const record = {
       slug: seed.slug,
@@ -832,14 +901,15 @@
     }
 
     const t0 = performance.now();
+    const fetchCacheMode = bypassCache ? 'no-cache' : 'default';
     try {
       const result = await withRequestTimeout(async function (signal) {
-        let resp = await fetch(relUrl, { cache: 'no-cache', signal: signal });
+        let resp = await fetch(relUrl, { cache: fetchCacheMode, signal: signal });
         let url = relUrl;
         if (!resp.ok) {
           const fallbackUrl = './' + seed.slug + '/index.html';
           if (relUrl !== fallbackUrl) {
-            const fbResp = await fetch(fallbackUrl, { cache: 'no-cache', signal: signal });
+            const fbResp = await fetch(fallbackUrl, { cache: fetchCacheMode, signal: signal });
             if (fbResp.ok) {
               resp = fbResp;
               url = fallbackUrl;
@@ -927,7 +997,7 @@
     if (seed.hasManifest) {
       try {
         const manifestResult = await withRequestTimeout(async function (signal) {
-          const mResp = await fetch('./' + seed.slug + '/app.json', { cache: 'no-cache', signal: signal });
+          const mResp = await fetch('./' + seed.slug + '/app.json', { cache: bypassCache ? 'no-cache' : 'default', signal: signal });
           return { ok: mResp.ok, manifest: mResp.ok ? await mResp.json() : null };
         }, DISCOVERY_REQUEST_TIMEOUT_MS);
         if (manifestResult.ok) {
@@ -1000,73 +1070,80 @@
         setAppsLoadingProgress(0, 0);
         addLog('Blank site mode: skipping built-in app discovery (system apps only).');
       } else {
-        const merged = new Map();
-
-        // Run GitHub Tree API and local site-link crawler in parallel
-        const [ghResult, crawlResult] = await Promise.all([
-          discoverFromGitHub(bypassCache),
-          discoverFromSiteLinks()
-        ]);
-
-        if (ghResult.apps.length > 0) {
-          activeSources.push(ghResult.label);
-          ghResult.apps.forEach(function (app) {
-            merged.set(app.slug, app);
-          });
-        }
-
-        if (crawlResult.apps.length > 0) {
-          activeSources.push(crawlResult.label);
-          crawlResult.apps.forEach(function (app) {
-            if (merged.has(app.slug)) {
-              // Enrich GitHub entry with linkLabel if present
-              const existing = merged.get(app.slug);
-              if (!existing.linkLabel && app.linkLabel) {
-                existing.linkLabel = app.linkLabel;
-              }
-            } else {
-              merged.set(app.slug, app);
-            }
-          });
-        }
-
-        if (merged.size === 0) {
-          addLog('No live sources returned apps; engaging offline fallback seeds');
-          activeSources.push('Offline Fallback');
-          OFFLINE_FALLBACK_APPS.forEach(function (app) {
-            merged.set(app.slug, Object.assign({}, app, { sourceDetail: 'Offline Fallback Seed' }));
-          });
+        const indexResult = !bypassCache ? await discoverFromAppsIndex() : { apps: [], label: null };
+        if (indexResult.apps.length > 0) {
+          activeSources.push(indexResult.label);
+          probed = indexResult.apps.map(buildRecordFromIndexItem);
+          setAppsLoadingProgress(probed.length, probed.length);
         } else {
-          let localAdded = 0;
-          const isFileProtocol = window.location.protocol === 'file:';
-          OFFLINE_FALLBACK_APPS.forEach(function (app) {
-            if (!merged.has(app.slug)) {
-              merged.set(app.slug, Object.assign({}, app, { sourceDetail: 'Local Registry Seed' }));
-              localAdded++;
-            } else if (isFileProtocol) {
-              merged.get(app.slug).entry = app.entry;
-            }
-          });
-          if (localAdded > 0) {
-            activeSources.push('Local Registry');
-            addLog('Merged ' + localAdded + ' local registry app(s) not yet on remote tree');
+          const merged = new Map();
+
+          // Run GitHub Tree API only on explicit refresh or when prebuilt index is unavailable
+          const [ghResult, crawlResult] = await Promise.all([
+            discoverFromGitHub(bypassCache),
+            discoverFromSiteLinks()
+          ]);
+
+          if (ghResult.apps.length > 0) {
+            activeSources.push(ghResult.label);
+            ghResult.apps.forEach(function (app) {
+              merged.set(app.slug, app);
+            });
           }
+
+          if (crawlResult.apps.length > 0) {
+            activeSources.push(crawlResult.label);
+            crawlResult.apps.forEach(function (app) {
+              if (merged.has(app.slug)) {
+                // Enrich GitHub entry with linkLabel if present
+                const existing = merged.get(app.slug);
+                if (!existing.linkLabel && app.linkLabel) {
+                  existing.linkLabel = app.linkLabel;
+                }
+              } else {
+                merged.set(app.slug, app);
+              }
+            });
+          }
+
+          if (merged.size === 0) {
+            addLog('No live sources returned apps; engaging offline fallback seeds');
+            activeSources.push('Offline Fallback');
+            OFFLINE_FALLBACK_APPS.forEach(function (app) {
+              merged.set(app.slug, Object.assign({}, app, { sourceDetail: 'Offline Fallback Seed' }));
+            });
+          } else {
+            let localAdded = 0;
+            const isFileProtocol = window.location.protocol === 'file:';
+            OFFLINE_FALLBACK_APPS.forEach(function (app) {
+              if (!merged.has(app.slug)) {
+                merged.set(app.slug, Object.assign({}, app, { sourceDetail: 'Local Registry Seed' }));
+                localAdded++;
+              } else if (isFileProtocol) {
+                merged.get(app.slug).entry = app.entry;
+              }
+            });
+            if (localAdded > 0) {
+              activeSources.push('Local Registry');
+              addLog('Merged ' + localAdded + ' local registry app(s) not yet on remote tree');
+            }
+          }
+
+          const candidates = Array.from(merged.values());
+          addLog('Introspecting ' + candidates.length + ' discovered application(s)...');
+
+          let loadedCount = 0;
+          const totalCount = candidates.length;
+          setAppsLoadingProgress(0, totalCount);
+
+          probed = await Promise.all(candidates.map(function (candidate) {
+            return introspectApp(candidate, bypassCache).then(function (result) {
+              loadedCount += 1;
+              setAppsLoadingProgress(loadedCount, totalCount);
+              return result;
+            });
+          }));
         }
-
-        const candidates = Array.from(merged.values());
-        addLog('Introspecting ' + candidates.length + ' discovered application(s)...');
-
-        let loadedCount = 0;
-        const totalCount = candidates.length;
-        setAppsLoadingProgress(0, totalCount);
-
-        probed = await Promise.all(candidates.map(function (candidate) {
-          return introspectApp(candidate).then(function (result) {
-            loadedCount += 1;
-            setAppsLoadingProgress(loadedCount, totalCount);
-            return result;
-          });
-        }));
 
         if (BLANK_SITE_CFG && Array.isArray(BLANK_SITE_CFG.includedApps)) {
           const allowedSlugSet = new Set(BLANK_SITE_CFG.includedApps.map(function (s) {
@@ -2283,15 +2360,29 @@
       });
     }
 
-    window.setInterval(function () {
-      flushActiveAppTime(true, false);
-    }, 1000);
+    let activeStatIntervalId = null;
+    const stopActiveStatInterval = function () {
+      if (activeStatIntervalId !== null) {
+        window.clearInterval(activeStatIntervalId);
+        activeStatIntervalId = null;
+      }
+    };
+    const startActiveStatInterval = function () {
+      if (activeStatIntervalId !== null || document.visibilityState === 'hidden') return;
+      activeStatIntervalId = window.setInterval(function () {
+        flushActiveAppTime(true, false);
+      }, 10000);
+    };
+
+    startActiveStatInterval();
 
     document.addEventListener('visibilitychange', function () {
       if (document.visibilityState === 'hidden') {
+        stopActiveStatInterval();
         flushActiveAppTime(false, true);
       } else {
         activeStatTickAt = Date.now();
+        startActiveStatInterval();
       }
     });
 
@@ -19494,11 +19585,32 @@
       lockEl.hidden = false;
     }
 
+    let iamUiLoadPromise = null;
+    function ensureIamUiLoaded() {
+      if (window.RCIAMUI) return Promise.resolve(window.RCIAMUI);
+      if (iamUiLoadPromise) return iamUiLoadPromise;
+      if (typeof window.__carnsiLoadScript !== 'function') return Promise.resolve(null);
+      iamUiLoadPromise = window.__carnsiLoadScript('system/auth/iam-ui.js')
+        .then(function () { return window.RCIAMUI || null; })
+        .catch(function () {
+          iamUiLoadPromise = null;
+          return null;
+        });
+      return iamUiLoadPromise;
+    }
+
     function syncIamSettingsUI() {
       const user = window.RCSession ? window.RCSession.getCurrentUser() : null;
       const iamMount = document.getElementById('settings-iam-section');
       if (iamMount && window.RCIAMUI && typeof window.RCIAMUI.renderAccountIamPanel === 'function') {
         window.RCIAMUI.renderAccountIamPanel(iamMount);
+      } else if (iamMount && !window.RCIAMUI) {
+        ensureIamUiLoaded().then(function (api) {
+          if (api && typeof api.renderAccountIamPanel === 'function') {
+            api.renderAccountIamPanel(iamMount);
+            syncSettingsTitleLockIcon(activeSettingsKey);
+          }
+        });
       }
       syncSettingsTitleLockIcon(activeSettingsKey);
       if (!settingsPanel) return;
@@ -19575,6 +19687,16 @@
         settingsWinFrame.style.left = '';
         settingsWinFrame.style.top = '';
         settingsWinFrame.style.width = '';
+        if (key === 'org') {
+          settingsWinFrame.setAttribute('data-app-slug', 'organization-settings');
+        } else {
+          settingsWinFrame.removeAttribute('data-app-slug');
+          if (window.RCRiTutorial && typeof window.RCRiTutorial.isOpen === 'function' && window.RCRiTutorial.isOpen() &&
+            typeof window.RCRiTutorial.getActiveSlug === 'function' && window.RCRiTutorial.getActiveSlug() === 'organization-settings' &&
+            typeof window.RCRiTutorial.close === 'function') {
+            window.RCRiTutorial.close();
+          }
+        }
       }
       settingsPanel.hidden = false;
       try {
@@ -19595,6 +19717,12 @@
 
     function closeSettingsModal() {
       if (!settingsPanel) return;
+      if (settingsWinFrame) settingsWinFrame.removeAttribute('data-app-slug');
+      if (window.RCRiTutorial && typeof window.RCRiTutorial.isOpen === 'function' && window.RCRiTutorial.isOpen() &&
+        typeof window.RCRiTutorial.getActiveSlug === 'function' && window.RCRiTutorial.getActiveSlug() === 'organization-settings' &&
+        typeof window.RCRiTutorial.close === 'function') {
+        window.RCRiTutorial.close();
+      }
       settingsPanel.hidden = true;
     }
 

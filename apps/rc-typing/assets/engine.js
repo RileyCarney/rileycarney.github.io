@@ -853,6 +853,18 @@
 
     // --- Corpus & Sessions ---
 
+    addPassages(passages) {
+      if (!Array.isArray(passages)) return;
+      for (const p of passages) {
+        if (!p || !p.id || this._byId.has(p.id)) continue;
+        this._passages.push(p);
+        this._byId.set(p.id, p);
+        const key = `${p.category}::${p.language || ''}`;
+        if (!this._byCatLang.has(key)) this._byCatLang.set(key, []);
+        this._byCatLang.get(key).push(p);
+      }
+    }
+
     listCategories() {
       const result = {};
       for (const p of this._passages) {
