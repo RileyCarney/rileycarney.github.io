@@ -1,0 +1,109 @@
+{
+  "appSummary": "Site Exporter (apps/site-exporter/) is a 100% client-side archive builder that replaces the inline cache export buttons in carn.si. It reads either cached Service Worker site versions or site-manifest.json fallback files, applies presets (Full Site + Data, Blank System Site, Minimal Hub, Custom), lets you toggle individual sections, apps, and files, optionally bundles a browser database snapshot (localStorage + IndexedDB auto-restore), strips Ri Mascot / NPC UI, selectively patches apps/apps.css themes, injects apps/blank-site-config.js, downloads GitHub repository archives, and saves/loads reusable JSON selection profiles.",
+  "pieces": [
+    {
+      "name": "Source Version Picker & Export Presets",
+      "summary": "app.js detects whether a Service Worker cache is active to pull any cached branch via EXPORT_SITE, or falls back seamlessly to site-manifest.json (including under file://). One-click presets (Full Site + Data, Blank System Site, Minimal Hub, Custom) configure options and file selections via exporter-engine.js.",
+      "blackboardText": "Professor Ri taps the chalk next to the preset radio row: separating the file source (SW cache vs. manifest) from declarative presets lets users switch from a full backup to a lean blank system hub in a single click without mutating the underlying catalog.",
+      "blackboardDiagram": "[SW Cache (EXPORT_SITE) | site-manifest.json]\n                 |\n                 v\n[applyPreset: full | blank | minimal-hub | custom]\n                 |\n                 v\n[Selected File Set + Default Options]",
+      "companyExamples": [
+        {
+          "company": "Vercel / Netlify",
+          "detail": "Separate immutable deployment snapshots from build/export presets so teams can pick a specific version and package it with different configurations."
+        },
+        {
+          "company": "Docker",
+          "detail": "Uses layered base profiles (full, slim, alpine/minimal) to let developers trade off bundled tooling against archive size deterministically."
+        },
+        {
+          "company": "GitHub",
+          "detail": "Offers release archive downloads across branches and commit SHAs while keeping the source tree decoupled from export packaging."
+        }
+      ],
+      "selector": "#se-version-select, section.se-source-panel",
+      "anchor": {
+        "x": 45,
+        "y": 20
+      },
+      "tourSpot": "Source Version & Presets"
+    },
+    {
+      "name": "Export Options, DB Snapshot & Selective Theme Patching",
+      "summary": "Toggle whether localStorage/IndexedDB state is captured into site-db-snapshot.js for auto-restore, strip Ri Mascot/NPC assets and HTML elements, inject apps/blank-site-config.js with includedApps, and pick any subset of themes so blank-site-export.js strips unselected CSS blocks cleanly.",
+      "blackboardText": "Professor Ri draws three independent toggles on the blackboard: data snapshot, NPCs, and themes. Instead of maintaining separate forked builds for every combination, transform passes patch HTML and CSS deterministically right as the ZIP is assembled.",
+      "blackboardDiagram": "[Selected Files] + [Options]\n   |-- includeDbSnapshot -> site-db-snapshot.js + HTML hook\n   |-- !includeNpcs      -> strip mascot/* + NPC UI\n   |-- allowedStyles     -> patchAppsCssForStyles()\n   +-- injectSiteConfig  -> apps/blank-site-config.js",
+      "companyExamples": [
+        {
+          "company": "Figma",
+          "detail": "Provides export toggles to include or strip metadata, layers, and presets dynamically at bundle time without duplicating the source document."
+        },
+        {
+          "company": "WordPress / Ghost",
+          "detail": "Separate site content snapshots (database exports) from theme bundles and plugin assets so migrations can be full or blank."
+        },
+        {
+          "company": "Next.js / Vite",
+          "detail": "Strip unused styles and optional feature flags during packaging to keep exported bundles lean and self-contained."
+        }
+      ],
+      "selector": "#se-opt-db, #se-opt-npcs, #se-theme-list, section.se-options-panel",
+      "anchor": {
+        "x": 50,
+        "y": 38
+      },
+      "tourSpot": "Export Options & Themes"
+    },
+    {
+      "name": "Per-Component & Per-File Customizer Tree",
+      "summary": "categorizeSiteFiles() organizes every file into four collapsible sections (Site Core, Desktop Hub, System Subsystems, and Applications) with tri-state checkboxes, live file/byte counts, search filtering, and bulk helpers like Exclude >1 MB, Exclude Docs/Specs, Select Visible, and Collapse All.",
+      "blackboardText": "Professor Ri points his chalk stick at a tri-state checkbox: Checked means every file inside is included, Unchecked means none, and Indeterminate means a partial custom pick! Computing counts on the fly shows exactly how every toggle affects final archive size.",
+      "blackboardDiagram": "[Site Core | Desktop Hub | System Subsystems | Applications]\n   +-- [Piece / App Card (tri-state checkbox + byte total)]\n          +-- [Individual File Checkboxes + Sizes]",
+      "companyExamples": [
+        {
+          "company": "Visual Studio Installer",
+          "detail": "Groups workloads into collapsible component trees with tri-state checkboxes, live disk-size totals, and per-package customization."
+        },
+        {
+          "company": "GitHub Codespaces / rsync",
+          "detail": "Lets engineers filter and exclude large binary assets or docs via rules before transferring or snapshotting a workspace."
+        },
+        {
+          "company": "7-Zip / WinRAR",
+          "detail": "Exposes hierarchical file selection with per-folder size previews and quick filter actions before packing an archive."
+        }
+      ],
+      "selector": "#se-tree-root, #se-search-input, section.se-tree-panel",
+      "anchor": {
+        "x": 50,
+        "y": 72
+      },
+      "tourSpot": "File & Component Customizer"
+    },
+    {
+      "name": "Zero-Dependency ZIP Builder, Repo Archive & Export Profiles",
+      "summary": "Exports pack selected buffers in-browser using RCSiteDbTransfer.buildZipParts (STORE + CRC-32) with custom filenames and progress tracking. Users can also download the matching GitHub repository .zip archive directly or serialize/reload their exact configuration as a portable JSON profile.",
+      "blackboardText": "Professor Ri underlines \"Zero Backend\": CRC-32 checksums and ZIP headers are written straight into Uint8Arrays in the browser. Saving your selections as a tiny JSON profile lets you reproduce the exact same custom build on any future site version!",
+      "blackboardDiagram": "[Selected Buffers + Patched Files]\n   |-- buildZipParts() -> CRC-32 + STORE -> .zip download\n   |-- buildRepoZipUrl() -----------------> GitHub archive .zip\n   +-- serializeSelectionProfile() -------> export-profile.json",
+      "companyExamples": [
+        {
+          "company": "Linear / Notion",
+          "detail": "Support structured browser-side workspace exports alongside saved filter/export configurations for repeatable backups."
+        },
+        {
+          "company": "Cloudflare",
+          "detail": "Uses streaming CRC-checked archive assembly and deterministic manifest configs to produce reproducible static bundles without heavy server dependencies."
+        },
+        {
+          "company": "Terraform / npm",
+          "detail": "Store declarative selection manifests in JSON so the same curated bundle specification can be reloaded and re-applied across releases."
+        }
+      ],
+      "selector": "#se-export-zip-btn, #se-export-repo-btn, #se-save-profile-btn, #se-filename-input",
+      "anchor": {
+        "x": 74,
+        "y": 20
+      },
+      "tourSpot": "ZIP Builder & Export Profiles"
+    }
+  ]
+}
