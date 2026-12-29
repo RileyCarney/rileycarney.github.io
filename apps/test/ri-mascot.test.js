@@ -1281,3 +1281,74 @@ test('Dogs and Memory stay visible on background layer while Ri perches on dedic
     'window perch branch must keep stepping and drawing dogs and Memory on background layer'
   );
 });
+
+test('Ri stays off a dismissed window until it is moved or another window is focused', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  require('../system/mascot/ri-director.js');
+  const dir = globalThis.RCRiDirector;
+
+  assert.equal(typeof dir.createDismissedWindowPerch, 'function');
+  assert.equal(typeof dir.shouldBlockWindowPerch, 'function');
+  assert.equal(typeof dir.shouldClearDismissedWindowOnFocus, 'function');
+
+  // Captures { frame, left, top } from getBoundingClientRect()
+  const frameA = {
+    getBoundingClientRect: () => ({ left: 120, top: 80 })
+  };
+  const frameB = {
+    getBoundingClientRect: () => ({ left: 300, top: 140 })
+  };
+  const dismissed = dir.createDismissedWindowPerch({
+    frame: frameA,
+    prevRectLeft: 50,
+    prevRectTop: 40
+  });
+  assert.deepEqual(dismissed, { frame: frameA, left: 120, top: 80 });
+
+  // Falls back to prevRectLeft/prevRectTop when getBoundingClientRect is unavailable
+  const frameNoRect = {};
+  assert.deepEqual(
+    dir.createDismissedWindowPerch({ frame: frameNoRect, prevRectLeft: 42, prevRectTop: 64 }),
+    { frame: frameNoRect, left: 42, top: 64 }
+  );
+  assert.equal(dir.createDismissedWindowPerch(null), null);
+
+  // Blocks the same window at the same position (or within <= 1px jitter)
+  assert.equal(dir.shouldBlockWindowPerch(dismissed, { frame: frameA, rect: { left: 120, top: 80 } }), true);
+  assert.equal(dir.shouldBlockWindowPerch(dismissed, { frame: frameA, rect: { left: 121, top: 79 } }), true);
+
+  // Unblocks when the window is moved (> 1px horizontally or vertically)
+  assert.equal(dir.shouldBlockWindowPerch(dismissed, { frame: frameA, rect: { left: 122, top: 80 } }), false);
+  assert.equal(dir.shouldBlockWindowPerch(dismissed, { frame: frameA, rect: { left: 120, top: 82 } }), false);
+
+  // Unblocks when a different window is focused
+  assert.equal(dir.shouldBlockWindowPerch(dismissed, { frame: frameB, rect: { left: 300, top: 140 } }), false);
+  assert.equal(dir.shouldBlockWindowPerch(null, { frame: frameA, rect: { left: 120, top: 80 } }), false);
+
+  // Does not clear on desktop background click or re-focusing the same window
+  assert.equal(dir.shouldClearDismissedWindowOnFocus(dismissed, { key: null, slug: null, frame: null }), false);
+  assert.equal(dir.shouldClearDismissedWindowOnFocus(dismissed, { key: 'paint', slug: 'paint', frame: frameA }), false);
+
+  // Clears when focusing another app window or the main 'apps' window
+  assert.equal(dir.shouldClearDismissedWindowOnFocus(dismissed, { key: 'calendar', slug: 'calendar', frame: frameB }), true);
+  assert.equal(dir.shouldClearDismissedWindowOnFocus(dismissed, { key: 'apps', slug: null, frame: null }), true);
+
+  // Static check: ri-director.js records, enforces, and clears dismissedWindowPerch
+  const directorJs = fs.readFileSync(path.join(__dirname, '..', 'system', 'mascot', 'ri-director.js'), 'utf8');
+  assert.match(
+    directorJs,
+    /dismissedWindowPerch\s*=\s*createDismissedWindowPerch\(windowPerchState\)/,
+    'dragging Ri off a perched window must record dismissedWindowPerch'
+  );
+  assert.match(
+    directorJs,
+    /if\s*\(shouldBlockWindowPerch\(dismissedWindowPerch,\s*focusedWin\)\)/,
+    'stepDesktop must check shouldBlockWindowPerch before re-perching'
+  );
+  assert.match(
+    directorJs,
+    /if\s*\(shouldClearDismissedWindowOnFocus\(dismissedWindowPerch,\s*detail\)\)/,
+    'carnsi:window-focus-changed must clear dismissal only when another window is focused'
+  );
+});
