@@ -44,6 +44,7 @@
     'har-analyzer': '.har Analyzer',
     'rc-travel': 'Travel',
     'rc-typing': 'Typist (WPM)',
+    'site-exporter': 'Site Exporter',
     'solitaire': 'Solitaire',
     'testing': 'Testing',
     'to-do-list': 'To do'
@@ -71,6 +72,7 @@
     'har-analyzer': 'An application that takes an imported .har file and displays it neatly within an .HTML form.',
     'rc-travel': 'An organizational tool for travel planning.',
     'rc-typing': 'An application where users can practice their typing and encrypt documents.',
+    'site-exporter': 'Export custom, blank, full, or GitHub repository .zip archives of carn.si with per-file and per-app selection.',
     'solitaire': 'Classic Klondike Solitaire with drag-and-drop cards, Draw 1/3 modes, undo, and mobile-friendly controls.',
     'testing': 'Interactive tests across Mathematics, AI, IT Concepts, Psychological Screeners, and Memory Tests with percentage grading.',
     'to-do-list': 'A simple scrollable to-do list with folder organization and optional password-protected encryption.'
@@ -98,6 +100,7 @@
     'har-analyzer': ['Data Science', 'IT'],
     'rc-travel': ['Organization'],
     'rc-typing': ['IT'],
+    'site-exporter': ['Utility', 'IT'],
     'solitaire': ['Game'],
     'testing': ['AI', 'IT', 'Education'],
     'to-do-list': ['Organization']
@@ -128,6 +131,7 @@
     { slug: 'har-analyzer', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'rc-travel', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'rc-typing', entry: 'index.html', source: 'FALLBACK' },
+    { slug: 'site-exporter', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'solitaire', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'testing', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'to-do-list', entry: 'index.html', source: 'FALLBACK' }
@@ -1059,6 +1063,15 @@
             return result;
           });
         }));
+
+        if (BLANK_SITE_CFG && Array.isArray(BLANK_SITE_CFG.includedApps)) {
+          const allowedSlugSet = new Set(BLANK_SITE_CFG.includedApps.map(function (s) {
+            return String(s || '').trim().toLowerCase();
+          }));
+          probed = probed.filter(function (a) {
+            return a && allowedSlugSet.has(String(a.slug || '').toLowerCase());
+          });
+        }
       }
       const builtinSlugSet = new Set(
         IS_BLANK_SYSTEM_ONLY
@@ -3604,6 +3617,16 @@
         svg.appendChild(createSvgEl('rect', { x: 8, y: 10, width: 1, height: 1, fill: '#15803d' }));
         svg.appendChild(createSvgEl('rect', { x: 9, y: 9, width: 2, height: 1, fill: '#15803d' }));
         break;
+      case 'site-exporter':
+        // Archive box icon with downward export arrow
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 2, width: 12, height: 13, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 3, width: 10, height: 3, fill: 'var(--d-accent)' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 7, width: 10, height: 7, fill: 'var(--d-surface2)' }));
+        svg.appendChild(createSvgEl('rect', { x: 7, y: 8, width: 2, height: 4, fill: 'var(--d-accent)' }));
+        svg.appendChild(createSvgEl('rect', { x: 5, y: 11, width: 6, height: 1, fill: 'var(--d-accent)' }));
+        svg.appendChild(createSvgEl('rect', { x: 6, y: 12, width: 4, height: 1, fill: 'var(--d-accent)' }));
+        svg.appendChild(createSvgEl('rect', { x: 7, y: 13, width: 2, height: 1, fill: 'var(--d-accent)' }));
+        break;
       case 'nugget':
         // Hardcover pixel book icon with spine, pages, and bookmark ribbon
         svg.appendChild(createSvgEl('rect', { x: 2, y: 1, width: 12, height: 14, fill: '#2a1745' }));
@@ -5720,6 +5743,49 @@
         openAppWindow('nugget', { urlOverride: targetUrl });
       } else {
         openDesktopWindow({ slug: 'nugget', title: 'Nugget', url: baseUrl, entry: 'index.html' }, 'nugget', { urlOverride: targetUrl });
+      }
+    });
+  }
+
+  function openSiteExporterApp(versionId) {
+    promptAuthThen('site-exporter', 'Site Exporter', function () {
+      const validId = typeof versionId === 'string' ? versionId.trim() : '';
+      const existing = openAppWindows.get('site-exporter');
+      if (existing) {
+        if (existing.isMinimized) {
+          existing.setMinimized(false);
+        }
+        focusWindow('site-exporter');
+        if (validId && existing.iframe) {
+          let isLoaded = false;
+          try {
+            isLoaded = Boolean(
+              existing.iframe.getAttribute('src') &&
+              existing.iframe.contentDocument &&
+              existing.iframe.contentDocument.readyState === 'complete' &&
+              existing.iframe.contentWindow
+            );
+          } catch (_err) {
+            isLoaded = false;
+          }
+          if (isLoaded) {
+            const targetOrigin = (window.location.protocol === 'file:' || !window.location.origin || window.location.origin === 'null') ? '*' : window.location.origin;
+            existing.iframe.contentWindow.postMessage({ type: 'carnsi:site-exporter-select-version', versionId: validId }, targetOrigin);
+          } else {
+            const baseUrl = ((existing.app && existing.app.url) || './site-exporter/index.html').split('?')[0];
+            existing.iframe.src = baseUrl + '?version=' + encodeURIComponent(validId);
+          }
+        }
+        return;
+      }
+
+      const app = state.apps.find(function (a) { return a.slug === 'site-exporter'; });
+      const baseUrl = ((app && app.url) || './site-exporter/index.html').split('?')[0];
+      const targetUrl = validId ? baseUrl + '?version=' + encodeURIComponent(validId) : baseUrl;
+      if (app) {
+        openAppWindow('site-exporter', { urlOverride: targetUrl });
+      } else {
+        openDesktopWindow({ slug: 'site-exporter', title: 'Site Exporter', url: baseUrl, entry: 'index.html' }, 'site-exporter', { urlOverride: targetUrl });
       }
     });
   }
@@ -19190,6 +19256,13 @@
         detail.handled = true;
       }
     });
+    window.addEventListener('carnsi:open-site-exporter', function (ev) {
+      const detail = ev && ev.detail && typeof ev.detail === 'object' ? ev.detail : null;
+      openSiteExporterApp(detail ? detail.versionId : '');
+      if (detail) {
+        detail.handled = true;
+      }
+    });
     window.addEventListener('rc-apps-changed', function () {
       scanApplications(false).then(function () {
         if (activeAppManagerCtrl) activeAppManagerCtrl.refresh();
@@ -19765,6 +19838,9 @@
         },
         openNugget: function (nuggetId) {
           openNuggetApp(nuggetId);
+        },
+        openSiteExporter: function (versionId) {
+          openSiteExporterApp(versionId);
         },
         sendToApp: function (slug, message) {
           const win = openAppWindows.get(slug);

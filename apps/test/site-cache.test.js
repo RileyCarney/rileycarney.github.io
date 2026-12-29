@@ -320,15 +320,18 @@ test('cache export helpers encode bytes and build safe filenames', () => {
   );
 });
 
-test('site-cache service worker and UI wire up site zip export', () => {
+test('site-cache service worker and Site Exporter app wire up site zip export', () => {
   const swSrc = fs.readFileSync(path.join(REPO_ROOT, 'sw.js'), 'utf8');
-  const jsSrc = fs.readFileSync(path.join(REPO_ROOT, 'js/site-cache.js'), 'utf8');
+  const cacheJsSrc = fs.readFileSync(path.join(REPO_ROOT, 'js/site-cache.js'), 'utf8');
+  const exporterJsSrc = fs.readFileSync(path.join(REPO_ROOT, 'apps/site-exporter/app.js'), 'utf8');
 
   assert.ok(swSrc.includes("case 'EXPORT_SITE':"), 'sw.js must handle EXPORT_SITE');
   assert.ok(swSrc.includes('function exportSiteData('), 'sw.js must define exportSiteData');
-  assert.ok(jsSrc.includes("sendSwMessage('EXPORT_SITE'"), 'js/site-cache.js must send EXPORT_SITE');
-  assert.ok(jsSrc.includes("'Export Site'"), 'js/site-cache.js must render Export Site toolbar button');
-  assert.ok(jsSrc.includes("'Export'"), 'js/site-cache.js must render per-version Export button');
+  assert.ok(cacheJsSrc.includes('function openSiteExporter('), 'js/site-cache.js must define openSiteExporter');
+  assert.ok(cacheJsSrc.includes("'Site Exporter'"), 'js/site-cache.js must render Site Exporter toolbar button');
+  assert.ok(cacheJsSrc.includes("'Export'"), 'js/site-cache.js must render per-version Export button');
+  assert.ok(cacheJsSrc.includes('carnsi:open-site-exporter'), 'js/site-cache.js must dispatch carnsi:open-site-exporter');
+  assert.ok(exporterJsSrc.includes("sendSwMessage('EXPORT_SITE'"), 'apps/site-exporter/app.js must send EXPORT_SITE');
 });
 
 test('update prompt toast is scoped to /apps/ and respects IAM policy', () => {
@@ -402,13 +405,16 @@ test('RCIAM website version policies control allowed latest, vN.M.0, and vN.0.0 
   assert.deepEqual(filtered.map((b) => b.id), ['latest', 'v6.1.0']);
 });
 
-test('site-cache UI exposes GitHub repository .zip export for active version', () => {
-  const jsSrc = fs.readFileSync(path.join(REPO_ROOT, 'js/site-cache.js'), 'utf8');
-  assert.ok(jsSrc.includes("var REPO_SLUG = REPO_OWNER + '/' + REPO_NAME;"));
-  assert.ok(jsSrc.includes('function resolveRepoZipRef('));
-  assert.ok(jsSrc.includes('function exportRepoZip('));
-  assert.ok(jsSrc.includes('Export Repo (.zip)'));
-  assert.ok(jsSrc.includes("'/archive/' + encodeURIComponent(ref) + '.zip'"));
+test('Site Exporter exposes GitHub repository .zip export for active version', () => {
+  const engineSrc = fs.readFileSync(path.join(REPO_ROOT, 'apps/site-exporter/exporter-engine.js'), 'utf8');
+  const appSrc = fs.readFileSync(path.join(REPO_ROOT, 'apps/site-exporter/app.js'), 'utf8');
+  const htmlSrc = fs.readFileSync(path.join(REPO_ROOT, 'apps/site-exporter/index.html'), 'utf8');
+  assert.ok(engineSrc.includes("var REPO_SLUG = REPO_OWNER + '/' + REPO_NAME;"));
+  assert.ok(engineSrc.includes('function resolveRepoZipRef('));
+  assert.ok(engineSrc.includes('function buildRepoZipUrl('));
+  assert.ok(appSrc.includes('function handleExportRepoZip('));
+  assert.ok(htmlSrc.includes('Export Repo (.zip)'));
+  assert.ok(engineSrc.includes("'/archive/' + encodeURIComponent(safeRef) + '.zip'"));
 });
 
 test('site-db-restore.js builds valid ZIP archives verifiable with Python zipfile', async () => {
@@ -878,10 +884,11 @@ test('site-manifest.json includes historical majorVersions', () => {
   }
 });
 
-test('site-cache UI exposes major version selector, download-without-switch, Open, Return to Latest, and shell DB restore', () => {
+test('site-cache UI exposes major version selector, download-without-switch, Open, Return to Latest, and Site Exporter DB restore', () => {
   const jsSrc = fs.readFileSync(path.join(REPO_ROOT, 'js/site-cache.js'), 'utf8');
+  const exporterHtml = fs.readFileSync(path.join(REPO_ROOT, 'apps/site-exporter/index.html'), 'utf8');
 
-  assert.ok(jsSrc.includes("script.src = '/__site-cache/site-db-restore.js'"), 'must load DB restore helper via surrounding shell path');
+  assert.ok(exporterHtml.includes('../../js/site-db-restore.js'), 'Site Exporter must load DB restore helper');
   assert.ok(jsSrc.includes("Select major git version to download"), 'must render major version select dropdown');
   assert.ok(jsSrc.includes("downloadMajorVersion(target, false)"), 'must download major version without activating');
   assert.ok(jsSrc.includes("el('button', btnBase, 'Open')") || jsSrc.includes("el('button', btnPrimary, 'Open')"), 'must render Open button for cached versions');
@@ -1043,6 +1050,7 @@ test('blank-site-export.js patches apps/index.html, apps/apps.css, and builds va
   assert.ok(zipBytes.length > 0 && zipBytes[0] === 0x50 && zipBytes[1] === 0x4b, 'must produce valid PK zip header');
 
   const jsSrc = fs.readFileSync(path.join(REPO_ROOT, 'js/site-cache.js'), 'utf8');
-  assert.ok(jsSrc.includes("'Export Blank Site'"), 'site-cache.js must render Export Blank Site button');
-  assert.ok(jsSrc.includes("script.src = '/__site-cache/blank-site-export.js'"), 'site-cache.js must load blank-site-export.js via shell path');
+  const exporterHtml = fs.readFileSync(path.join(REPO_ROOT, 'apps/site-exporter/index.html'), 'utf8');
+  assert.ok(jsSrc.includes("'Site Exporter'"), 'site-cache.js must render Site Exporter button');
+  assert.ok(exporterHtml.includes('../../js/blank-site-export.js'), 'site-exporter must load blank-site-export.js');
 });

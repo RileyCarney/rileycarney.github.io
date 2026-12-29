@@ -62,7 +62,6 @@
   }
 
   var downloadError = '';
-  var exporting = false;
   var msgCounter = 0;
   var swRegistration = null;
   var ui = null;
@@ -467,31 +466,15 @@
     refreshBtn.addEventListener('click', function () {
       loadBranches(true);
     });
-    var exportAllBtn = el('button', btnBase, exporting ? 'Exporting...' : 'Export Site');
-    exportAllBtn.type = 'button';
-    exportAllBtn.disabled = exporting || !state.versions.length || isDownloading;
-    exportAllBtn.addEventListener('click', function () {
-      exportSite(null);
-    });
-    var exportBlankBtn = el('button', btnBase, exporting ? 'Exporting...' : 'Export Blank Site');
-    exportBlankBtn.type = 'button';
-    exportBlankBtn.title = 'Export a blank site (.zip) with no NPCs, only system apps, and plain/dark styles';
-    exportBlankBtn.disabled = exporting || !state.versions.length || isDownloading;
-    exportBlankBtn.addEventListener('click', function () {
-      exportBlankSite(null);
-    });
-    var repoRef = resolveRepoZipRef(active);
-    var exportRepoBtn = el('button', btnBase, 'Export Repo (.zip)');
-    exportRepoBtn.type = 'button';
-    exportRepoBtn.title = 'Download ' + REPO_SLUG + ' (' + repoRef + ') from GitHub as .zip';
-    exportRepoBtn.addEventListener('click', function () {
-      exportRepoZip(active);
+    var exportSiteBtn = el('button', btnBase, 'Site Exporter');
+    exportSiteBtn.type = 'button';
+    exportSiteBtn.title = 'Open Site Exporter to customize, export full/blank/custom .zip, or download repo .zip';
+    exportSiteBtn.addEventListener('click', function () {
+      openSiteExporter(active ? active.id : null);
     });
     actionsLeft.appendChild(checkBtn);
     actionsLeft.appendChild(refreshBtn);
-    actionsLeft.appendChild(exportAllBtn);
-    actionsLeft.appendChild(exportBlankBtn);
-    actionsLeft.appendChild(exportRepoBtn);
+    actionsLeft.appendChild(exportSiteBtn);
     toolbar.appendChild(actionsLeft);
 
     var toolbarMeta = el('div', 'sc-toolbar-meta');
@@ -711,9 +694,9 @@
 
         var exportCurrentBtn = el('button', btnBase, 'Export');
         exportCurrentBtn.type = 'button';
-        exportCurrentBtn.disabled = isDownloading || exporting;
+        exportCurrentBtn.disabled = isDownloading;
         exportCurrentBtn.addEventListener('click', function () {
-          exportSite(active.id);
+          openSiteExporter(active.id);
         });
         actions.appendChild(exportCurrentBtn);
       } else if (cached) {
@@ -727,9 +710,9 @@
 
         var exportBtn = el('button', btnBase, 'Export');
         exportBtn.type = 'button';
-        exportBtn.disabled = isDownloading || exporting;
+        exportBtn.disabled = isDownloading;
         exportBtn.addEventListener('click', function () {
-          exportSite(cached.id);
+          openSiteExporter(cached.id);
         });
         actions.appendChild(exportBtn);
 
@@ -919,198 +902,21 @@
       });
   }
 
-  function triggerBlobDownload(filename, blob) {
-    var url = URL.createObjectURL(blob);
-    var link = document.createElement('a');
-    link.href = url;
-    link.download = filename || 'carnsi-site-export.zip';
-    link.rel = 'noopener';
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    window.setTimeout(function () {
-      URL.revokeObjectURL(url);
-    }, 1000);
-  }
+  function openSiteExporter(versionId) {
+    var vid = typeof versionId === 'string' ? versionId.trim() : '';
+    var active = state.activeVersion;
+    var isHistoricalFallback = Boolean(active && active.source === 'git' && !ensureSettingsMount());
+    var pathname = (window.location && window.location.pathname) || '';
+    var onApps = pathname === '/apps' || pathname === '/apps/' || pathname === '/apps/index.html';
 
-  function ensureDbTransferLoaded() {
-    if (window.RCSiteDbTransfer) {
-      return Promise.resolve(window.RCSiteDbTransfer);
+    if (onApps && !isHistoricalFallback) {
+      var detail = vid ? { versionId: vid, handled: false } : { handled: false };
+      window.dispatchEvent(new CustomEvent('carnsi:open-site-exporter', { detail: detail }));
+      if (detail.handled) return;
     }
-    return new Promise(function (resolve, reject) {
-      var script = document.createElement('script');
-      script.src = '/__site-cache/site-db-restore.js';
-      script.async = false;
-      script.onload = function () {
-        if (window.RCSiteDbTransfer) {
-          resolve(window.RCSiteDbTransfer);
-        } else {
-          reject(new Error('Could not initialize site export helper.'));
-        }
-      };
-      script.onerror = function () {
-        reject(new Error('Could not load site export helper.'));
-      };
-      document.head.appendChild(script);
-    });
-  }
 
-  function ensureBlankExportLoaded() {
-    if (window.RCBlankSiteExport) {
-      return Promise.resolve(window.RCBlankSiteExport);
-    }
-    return new Promise(function (resolve, reject) {
-      var script = document.createElement('script');
-      script.src = '/__site-cache/blank-site-export.js';
-      script.async = false;
-      script.onload = function () {
-        if (window.RCBlankSiteExport) {
-          resolve(window.RCBlankSiteExport);
-        } else {
-          reject(new Error('Could not initialize blank site export helper.'));
-        }
-      };
-      script.onerror = function () {
-        reject(new Error('Could not load blank site export helper.'));
-      };
-      document.head.appendChild(script);
-    });
-  }
-
-  function resolveRepoZipRef(version) {
-    if (version && typeof version.commit === 'string' && /^[0-9a-f]{7,40}$/i.test(version.commit.trim())) {
-      return version.commit.trim();
-    }
-    if (version && typeof version.gitBranch === 'string' && version.gitBranch.trim() && version.gitBranch.trim() !== DEFAULT_BRANCH_ID) {
-      return version.gitBranch.trim();
-    }
-    if (version && typeof version.branch === 'string' && version.branch.trim() && version.branch.trim() !== DEFAULT_BRANCH_ID) {
-      return version.branch.trim();
-    }
-    if (state.latestKnown && typeof state.latestKnown.commit === 'string' && /^[0-9a-f]{7,40}$/i.test(state.latestKnown.commit.trim())) {
-      return state.latestKnown.commit.trim();
-    }
-    return 'main';
-  }
-
-  function exportRepoZip(version) {
-    var ref = resolveRepoZipRef(version);
-    var url = 'https://github.com/' + REPO_SLUG + '/archive/' + encodeURIComponent(ref) + '.zip';
-    var a = document.createElement('a');
-    a.href = url;
-    a.target = '_blank';
-    a.rel = 'noopener noreferrer';
-    a.download = REPO_NAME + '-' + ref.replace(/[^A-Za-z0-9._-]+/g, '-') + '.zip';
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-  }
-
-  function exportSite(versionId) {
-    if (exporting) return;
-    exporting = true;
-    downloadError = '';
-    renderAll();
-
-    ensureDbTransferLoaded()
-      .then(function (transfer) {
-        return Promise.all([
-          sendSwMessage('EXPORT_SITE', versionId ? { versionId: versionId } : {}),
-          transfer.captureBrowserDatabases(),
-        ]).then(function (results) {
-          var res = results[0];
-          var snapshot = results[1];
-          if (!res || !Array.isArray(res.files)) {
-            throw new Error('Could not export website.');
-          }
-
-          var decoder = new TextDecoder('utf-8');
-          var encoder = new TextEncoder();
-          var hasRestoreScript = false;
-          var entries = [];
-
-          for (var i = 0; i < res.files.length; i++) {
-            var file = res.files[i];
-            if (!file || !file.path) continue;
-            var filePath = file.path;
-            if (filePath === 'site-db-snapshot.js') continue;
-            if (filePath === 'js/site-db-restore.js') hasRestoreScript = true;
-
-            if (filePath === 'index.html' || filePath === 'apps/index.html') {
-              var relPrefix = filePath === 'apps/index.html' ? '../' : '';
-              var html = decoder.decode(new Uint8Array(file.buffer));
-              var patched = transfer.injectDbRestoreIntoHtml(html, relPrefix);
-              entries.push({ path: filePath, data: encoder.encode(patched) });
-            } else {
-              entries.push({ path: filePath, data: file.buffer });
-            }
-          }
-
-          var snapshotScript = transfer.buildSnapshotScript(snapshot);
-          entries.push({ path: 'site-db-snapshot.js', data: encoder.encode(snapshotScript) });
-
-          var ensureRestoreFile = hasRestoreScript
-            ? Promise.resolve()
-            : fetch('/js/site-db-restore.js')
-                .then(function (r) {
-                  if (!r.ok) return null;
-                  return r.arrayBuffer();
-                })
-                .then(function (buf) {
-                  if (buf) {
-                    entries.push({ path: 'js/site-db-restore.js', data: buf });
-                  }
-                })
-                .catch(function () { /* skip if unreachable */ });
-
-          return ensureRestoreFile.then(function () {
-            var parts = transfer.buildZipParts(entries);
-            var blob = new Blob(parts, { type: 'application/zip' });
-            triggerBlobDownload(res.filename || 'carnsi-site-export.zip', blob);
-          });
-        });
-      })
-      .catch(function (err) {
-        downloadError = (err && err.message) || 'Could not export website.';
-      })
-      .finally(function () {
-        exporting = false;
-        renderAll();
-      });
-  }
-
-  function exportBlankSite(versionId) {
-    if (exporting) return;
-    exporting = true;
-    downloadError = '';
-    renderAll();
-
-    Promise.all([
-      ensureDbTransferLoaded(),
-      ensureBlankExportLoaded(),
-      sendSwMessage('EXPORT_SITE', versionId ? { versionId: versionId } : {}),
-    ])
-      .then(function (results) {
-        var transfer = results[0];
-        var blankExport = results[1];
-        var res = results[2];
-        if (!res || !Array.isArray(res.files)) {
-          throw new Error('Could not export blank website.');
-        }
-
-        var entries = blankExport.buildBlankSiteEntries(res.files);
-        var parts = transfer.buildZipParts(entries);
-        var blob = new Blob(parts, { type: 'application/zip' });
-        var filename = blankExport.buildBlankSiteExportFilename(res.version, new Date().toISOString());
-        triggerBlobDownload(filename, blob);
-      })
-      .catch(function (err) {
-        downloadError = (err && err.message) || 'Could not export blank website.';
-      })
-      .finally(function () {
-        exporting = false;
-        renderAll();
-      });
+    var url = '/apps/site-exporter/' + (vid ? ('?version=' + encodeURIComponent(vid)) : '');
+    window.location.href = url;
   }
 
   function activateVersion(versionId) {

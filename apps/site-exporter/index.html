@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self' https://api.github.com; object-src 'none'; base-uri 'self'; form-action 'none';" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Site Exporter</title>
+  <meta name="description" content="Export custom, blank, full, or GitHub repository .zip archives of carn.si with per-file and per-app selection." />
+  <meta name="app-tags" content="Utility, IT" />
+  <meta name="carnsi-app-slug" content="site-exporter" />
+  <script src="../system/theme-sync.js?v=1"></script>
+  <script src="../system/no-zoom.js?v=1"></script>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="../../css/loader.css" />
+</head>
+<body class="se-body">
+  <div id="app-loader" class="app-loader" data-auto-loader="400" role="status" aria-live="polite" aria-label="Loading Site Exporter">
+    <div class="app-loader-ring"><div class="app-loader-logo"><img src="../../assets/LogoReduced.jpg" alt="" width="84" height="84" decoding="async" /></div></div>
+    <span class="app-loader-txt">Loading…</span>
+  </div>
+
+  <div class="se-shell">
+    <header class="se-header">
+      <div class="se-heading">
+        <a href="../index.html" class="app-back-link" aria-label="Back to Apps">&larr;</a>
+        <div>
+          <h1>Site Exporter</h1>
+          <p class="se-subtitle">Customize every component, theme, database snapshot, and file included in your carn.si archive</p>
+        </div>
+      </div>
+      <div class="se-stats" aria-live="polite">
+        <div class="se-stat-box">
+          <span class="se-stat-label">Selected</span>
+          <strong id="se-stat-files">0 / 0 files</strong>
+        </div>
+        <div class="se-stat-box">
+          <span class="se-stat-label">Archive Size</span>
+          <strong id="se-stat-bytes">0 B</strong>
+        </div>
+      </div>
+    </header>
+
+    <section class="se-panel se-source-panel" aria-label="Source Version and Presets">
+      <div class="se-source-row">
+        <div class="se-field se-field-grow">
+          <label for="se-version-select" class="se-label">Source Version</label>
+          <select id="se-version-select" class="se-select" aria-label="Select source version to export">
+            <option value="">Loading versions…</option>
+          </select>
+        </div>
+        <div class="se-action-group">
+          <button id="se-export-zip-btn" type="button" class="se-btn se-btn-primary">Export .zip</button>
+          <button id="se-export-repo-btn" type="button" class="se-btn">Export Repo (.zip)</button>
+          <button id="se-save-profile-btn" type="button" class="se-btn">Save Profile</button>
+          <button id="se-load-profile-btn" type="button" class="se-btn">Load Profile</button>
+          <input id="se-profile-file-input" type="file" accept=".json,application/json" hidden />
+        </div>
+      </div>
+
+      <div class="se-presets-row" role="radiogroup" aria-label="Export Presets">
+        <span class="se-label">Preset:</span>
+        <button type="button" class="se-preset-btn" data-preset="full" aria-checked="false" role="radio">Full Site + Data</button>
+        <button type="button" class="se-preset-btn" data-preset="blank" aria-checked="false" role="radio">Blank System Site</button>
+        <button type="button" class="se-preset-btn" data-preset="minimal-hub" aria-checked="false" role="radio">Minimal Hub</button>
+        <button type="button" class="se-preset-btn" data-preset="custom" aria-checked="false" role="radio">Custom</button>
+      </div>
+    </section>
+
+    <section class="se-panel se-options-panel" aria-label="Export Options">
+      <h2 class="se-panel-title">Export Options</h2>
+      <div class="se-options-grid">
+        <div class="se-option-group">
+          <label class="se-check-row">
+            <input id="se-opt-db" type="checkbox" checked />
+            <span>Include browser database snapshot (<code>localStorage</code> &amp; <code>IndexedDB</code> auto-restore)</span>
+          </label>
+          <label class="se-check-row">
+            <input id="se-opt-npcs" type="checkbox" checked />
+            <span>Include Ri Mascot / NPCs (unchecking strips NPC UI from <code>apps/index.html</code>)</span>
+          </label>
+          <label class="se-check-row">
+            <input id="se-opt-config" type="checkbox" />
+            <span>Inject site export config (<code>apps/blank-site-config.js</code> restricting apps &amp; themes)</span>
+          </label>
+        </div>
+
+        <div class="se-option-group">
+          <div class="se-label">Included Themes (<code>apps/apps.css</code>)</div>
+          <div id="se-theme-list" class="se-theme-list">
+            <label class="se-chip-check">
+              <input type="checkbox" data-style="classic" checked disabled />
+              <span>1996 Classic</span>
+            </label>
+            <label class="se-chip-check">
+              <input type="checkbox" data-style="classic-dark" checked />
+              <span>1996 Classic Dark</span>
+            </label>
+            <label class="se-chip-check">
+              <input type="checkbox" data-style="blueprint" checked />
+              <span>Blueprint</span>
+            </label>
+            <label class="se-chip-check">
+              <input type="checkbox" data-style="minimalism" checked />
+              <span>Minimalism</span>
+            </label>
+            <label class="se-chip-check">
+              <input type="checkbox" data-style="editorial" checked />
+              <span>Editorial</span>
+            </label>
+          </div>
+          <div class="se-field se-filename-field">
+            <label for="se-filename-input" class="se-label">Output Filename</label>
+            <input id="se-filename-input" type="text" class="se-input" placeholder="carnsi-site-export.zip" />
+          </div>
+        </div>
+      </div>
+
+      <div id="se-status-bar" class="se-status-bar" aria-live="polite" hidden>
+        <div class="se-status-row">
+          <span id="se-status-text" class="se-status-text"></span>
+          <span id="se-progress-pct" class="se-progress-pct"></span>
+        </div>
+        <div id="se-progress-track" class="se-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden>
+          <div id="se-progress-fill" class="se-progress-fill"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="se-panel se-tree-panel" aria-label="Files and Components">
+      <div class="se-tree-toolbar">
+        <input id="se-search-input" type="search" class="se-input se-search-input" placeholder="Filter files, apps, or paths…" aria-label="Filter files, apps, or paths" />
+        <div class="se-filter-btns">
+          <button id="se-btn-select-all" type="button" class="se-btn se-btn-sm">Select All</button>
+          <button id="se-btn-deselect-all" type="button" class="se-btn se-btn-sm">Deselect All</button>
+          <button id="se-btn-select-visible" type="button" class="se-btn se-btn-sm">Select Visible</button>
+          <button id="se-btn-deselect-visible" type="button" class="se-btn se-btn-sm">Deselect Visible</button>
+          <button id="se-btn-exclude-large" type="button" class="se-btn se-btn-sm">Exclude &gt;1 MB</button>
+          <button id="se-btn-exclude-docs" type="button" class="se-btn se-btn-sm">Exclude Docs/Specs</button>
+          <button id="se-btn-expand-all" type="button" class="se-btn se-btn-sm">Expand All</button>
+          <button id="se-btn-collapse-all" type="button" class="se-btn se-btn-sm">Collapse All</button>
+        </div>
+      </div>
+
+      <div id="se-tree-root" class="se-tree-root" role="region" aria-label="Exportable site components">
+        <p class="se-empty">Loading site file tree…</p>
+      </div>
+      <p id="se-empty-msg" class="se-empty" hidden>No files match your filter.</p>
+    </section>
+  </div>
+
+  <script src="../../js/site-db-restore.js"></script>
+  <script src="../../js/blank-site-export.js"></script>
+  <script src="exporter-engine.js"></script>
+  <script src="app.js"></script>
+  <script src="../../js/loader.js" defer></script>
+  <script src="../app-telemetry.js" defer></script>
+</body>
+</html>
