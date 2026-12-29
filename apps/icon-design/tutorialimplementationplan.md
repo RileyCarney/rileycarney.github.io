@@ -32,7 +32,7 @@ Professor Ri adjusts his glasses and writes `200 × 16 = 3,200` on the blackboar
 
 #### Interactive Target
 
-- **Selector**: `#style-select, #explorer-chrome`
+- **Selector**: `#style-select, #btn-prev, #btn-next`
 - **Anchor**: `34%, 12%`
 - **Tour Spot**: `Style & Subject Matrix`
 
@@ -58,7 +58,7 @@ Professor Ri taps his chalk pointer beside the shrinking boxes: an ornate icon t
 
 #### Interactive Target
 
-- **Selector**: `#btn-fit, #btn-prev, #btn-next`
+- **Selector**: `#btn-fit, #btn-undo, #btn-random`
 - **Anchor**: `52%, 44%`
 - **Tour Spot**: `Optical Scale & Wireframe`
 

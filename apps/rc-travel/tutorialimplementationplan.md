@@ -34,7 +34,7 @@ Professor Ri adjusts his glasses and sketches stacked transparency sheets on the
 #### Interactive Target
 
 - **Selector**: `#nav-tabs, #app-main`
-- **Anchor**: `48%, 50%`
+- **Anchor**: `48%, 24%`
 - **Tour Spot**: `Map Manifests & Layers`
 
 ### Piece 2: Itinerary & Saved Places Organization
@@ -61,7 +61,7 @@ Professor Ri draws a pin linked to a date card: coupling geographic coordinates 
 
 #### Interactive Target
 
-- **Selector**: `#hdr-trip-select, #nav-tabs`
+- **Selector**: `#hdr-trip-select, #nav-prev`
 - **Anchor**: `28%, 14%`
 - **Tour Spot**: `Trip & Saved Places Switcher`
 
@@ -87,7 +87,7 @@ Professor Ri points his chalk stick between two connected boxes: sharing one nor
 
 #### Interactive Target
 
-- **Selector**: `#btn-data, #app-main`
+- **Selector**: `#btn-data`
 - **Anchor**: `78%, 14%`
 - **Tour Spot**: `Data & Calendar Sync`
 
@@ -114,7 +114,7 @@ Professor Ri circles the confirmation gate in yellow chalk: read-only queries (`
 
 #### Interactive Target
 
-- **Selector**: `#status-region, #app-main`
+- **Selector**: `#status-region, #nav-next, #app-main`
 - **Anchor**: `64%, 72%`
 - **Tour Spot**: `Status & Hub AI Bridge`
 

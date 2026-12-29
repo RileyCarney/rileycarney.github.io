@@ -34,8 +34,8 @@ Professor Ri adjusts his glasses and draws an equals sign on the blackboard: con
 
 #### Interactive Target
 
-- **Selector**: `#explorer-chrome, #floating-console`
-- **Anchor**: `50%, 54%`
+- **Selector**: `#style-select, #btn-fit`
+- **Anchor**: `40%, 14%`
 - **Tour Spot**: `Benchmark Dashboard View`
 
 ### Piece 2: Tokenized Theme & Style Registry
@@ -89,7 +89,7 @@ Professor Ri taps his chalk pointer on the navigation loop: exploring 100 option
 
 #### Interactive Target
 
-- **Selector**: `#btn-prev, #btn-next, #btn-gallery, #btn-random`
+- **Selector**: `#btn-gallery, #btn-random, #btn-prev, #btn-next`
 - **Anchor**: `28%, 12%`
 - **Tour Spot**: `Style Picker & Gallery`
 

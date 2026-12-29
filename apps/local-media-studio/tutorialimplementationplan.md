@@ -61,7 +61,7 @@ Professor Ri underlines `SOLID BLACK` in yellow chalk: blur and pixelation can s
 
 #### Interactive Target
 
-- **Selector**: `#preview-stage, #preview-canvas, #default-redact-mode`
+- **Selector**: `#preview-stage, #preview-canvas, #btn-record-screen, #btn-load-demo`
 - **Anchor**: `48%, 44%`
 - **Tour Spot**: `WebGPU Redaction Stage`
 
@@ -88,7 +88,7 @@ Professor Ri draws two stacked tracks in chalk: storing redaction boxes in norma
 
 #### Interactive Target
 
-- **Selector**: `#timeline-container, #btn-play, #btn-add-mute`
+- **Selector**: `#timeline-container, #btn-play, #btn-browse-file`
 - **Anchor**: `50%, 78%`
 - **Tour Spot**: `Multi-Track Timeline`
 

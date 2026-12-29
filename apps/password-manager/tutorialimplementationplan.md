@@ -61,7 +61,7 @@ Professor Ri taps his chalk stick on the eraser icon: encrypting data at rest is
 
 #### Interactive Target
 
-- **Selector**: `#btn-lock-vault, #btn-export-backup`
+- **Selector**: `#btn-lock-vault, #btn-export-backup, #btn-import-backup`
 - **Anchor**: `84%, 12%`
 - **Tour Spot**: `Lock & Backup Controls`
 
@@ -88,7 +88,7 @@ Professor Ri writes `Math.random() != Crypto` in bright yellow chalk: `Math.rand
 
 #### Interactive Target
 
-- **Selector**: `#search-input, #new-group-form, #btn-new-entry`
+- **Selector**: `#search-input, #new-group-form, #create-passphrase, #unlock-passphrase`
 - **Anchor**: `34%, 32%`
 - **Tour Spot**: `Generator, Groups & Search`
 
@@ -115,8 +115,8 @@ Professor Ri draws a thick chalk wall between the Vault and the Agent API: an as
 
 #### Interactive Target
 
-- **Selector**: `#main-content, #btn-import-backup`
-- **Anchor**: `66%, 64%`
+- **Selector**: `#btn-import-backup, #vault-gate`
+- **Anchor**: `66%, 14%`
 - **Tour Spot**: `Vault Workspace & Restore`
 
 ## Interactive Tutorial Implementation Checklist

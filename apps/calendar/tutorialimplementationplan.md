@@ -62,7 +62,7 @@ Professor Ri chalks `YYYY-MM-DD` in big letters: ISO calendar date strings sort 
 
 #### Interactive Target
 
-- **Selector**: `#day-prev, #day-jump, #day-today, #day-next`
+- **Selector**: `#day-jump, #day-prev, #day-today, #day-next`
 - **Anchor**: `38%, 14%`
 - **Tour Spot**: `Date Navigation Bar`
 
@@ -90,7 +90,7 @@ Professor Ri points his chalk stick at the timeline rules: an event can be all-d
 
 #### Interactive Target
 
-- **Selector**: `#day-new, #ev-modal`
+- **Selector**: `#day-new`
 - **Anchor**: `84%, 14%`
 - **Tour Spot**: `Create & Edit Events`
 
@@ -118,7 +118,7 @@ Professor Ri circles the permission gate on the chalkboard: exposing structured 
 
 #### Interactive Target
 
-- **Selector**: `#day-minimap, #day-list`
+- **Selector**: `#day-minimap, #day-allday, #day-list`
 - **Anchor**: `82%, 68%`
 - **Tour Spot**: `Day Minimap & RiApp Bridge`
 

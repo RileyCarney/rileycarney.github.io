@@ -34,8 +34,8 @@ Professor Ri adjusts his glasses and writes `Pure State Machine` on the blackboa
 
 #### Interactive Target
 
-- **Selector**: `#board, #stock-pile, #waste-pile`
-- **Anchor**: `24%, 26%`
+- **Selector**: `#stock-pile, #waste-pile, #board`
+- **Anchor**: `20%, 24%`
 - **Tour Spot**: `Klondike Board & Stock`
 
 ### Piece 2: Unified Pointer Events Drag-and-Drop
@@ -60,7 +60,7 @@ Professor Ri draws three arrows merging into one box: mouse, finger, and stylus 
 
 #### Interactive Target
 
-- **Selector**: `#board, #drag-layer`
+- **Selector**: `#board`
 - **Anchor**: `52%, 58%`
 - **Tour Spot**: `Pointer Drag & Drop Layer`
 
@@ -87,7 +87,7 @@ Professor Ri taps his chalk stick beside the nested rectangles: laying out 7 tab
 
 #### Interactive Target
 
-- **Selector**: `#btn-settings, #btn-draw-1, #btn-draw-3`
+- **Selector**: `#btn-settings`
 - **Anchor**: `84%, 12%`
 - **Tour Spot**: `Draw Mode & Layout Settings`
 

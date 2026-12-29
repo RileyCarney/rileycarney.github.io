@@ -34,8 +34,8 @@ Professor Ri adjusts his glasses and writes the classic formula on the blackboar
 
 #### Interactive Target
 
-- **Selector**: `#passage-container, #typing-viewport, #category-dropdown-btn`
-- **Anchor**: `58%, 42%`
+- **Selector**: `#passage-container, #typing-viewport`
+- **Anchor**: `58%, 48%`
 - **Tour Spot**: `Keystroke Typing Stage`
 
 ### Piece 2: Historical Results & Protected Persistence
@@ -60,8 +60,8 @@ Professor Ri taps his chalk pointer on the trend line: tracking sessions locally
 
 #### Interactive Target
 
-- **Selector**: `#new-passage-btn, #category-dropdown`
-- **Anchor**: `72%, 18%`
+- **Selector**: `#category-dropdown-btn, #new-passage-btn`
+- **Anchor**: `52%, 18%`
 - **Tour Spot**: `Passages & Results Picker`
 
 ### Piece 3: Password-Protected Encrypted Document Vaults
@@ -88,7 +88,7 @@ Professor Ri draws a padlock over the document box: encrypting drafts client-sid
 
 #### Interactive Target
 
-- **Selector**: `#file-explorer-sidebar, #lock-vault-btn, #file-vault-panel`
+- **Selector**: `#file-vault-panel, #new-folder-input, #files-explorer-tree, #category-dropdown`
 - **Anchor**: `18%, 48%`
 - **Tour Spot**: `Encrypted Document Vault`
 
@@ -115,7 +115,7 @@ Professor Ri underlines `TAMPER-EVIDENT`: signing a certificate payload turns a 
 
 #### Interactive Target
 
-- **Selector**: `#export-files-zip-btn, #files-explorer-tree`
+- **Selector**: `#export-files-zip-btn, #new-passage-btn, #typing-viewport`
 - **Anchor**: `20%, 24%`
 - **Tour Spot**: `ZIP Export & Certificates`
 

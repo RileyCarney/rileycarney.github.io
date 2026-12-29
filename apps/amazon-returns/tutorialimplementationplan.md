@@ -64,7 +64,7 @@ Professor Ri taps the chalk square on the blackboard: barcode scanners fail when
 
 #### Interactive Target
 
-- **Selector**: `#btn-add-item, #item-modal`
+- **Selector**: `#btn-add-item`
 - **Anchor**: `76%, 14%`
 - **Tour Spot**: `Add Return & QR Image`
 

@@ -1522,3 +1522,162 @@ test('ri-tutorial.js provides <, list (numbered breakdown), and > icon buttons w
   assert.match(tutorialJs, /ri-tour-breakdown/, 'list popover must contain numbered breakdown list');
   assert.match(directorJs, /RCRiTutorial\.getActiveSlug/, 'ri-director.js must hide perched Ri while in-window tutorial is active');
 });
+
+test('RCRiTutorial.computePointerTarget aims at the facing edge/interior of targetRect', () => {
+  const RiTutorial = require('../system/mascot/ri-tutorial.js');
+  assert.equal(typeof RiTutorial.computePointerTarget, 'function');
+
+  const wideTarget = { x: 200, y: 120, w: 300, h: 120 };
+  // Hand to the left of target -> aims at left edge inset (+8), not dead center (350)
+  const fromLeft = RiTutorial.computePointerTarget(140, 180, wideTarget);
+  assert.equal(fromLeft.x, 208);
+  assert.equal(fromLeft.y, 180);
+
+  // Hand to the right of target -> aims at right edge inset (-8)
+  const fromRight = RiTutorial.computePointerTarget(560, 175, wideTarget);
+  assert.equal(fromRight.x, 492);
+  assert.equal(fromRight.y, 175);
+
+  // Hand above target -> aims at top edge inset (+8)
+  const fromAbove = RiTutorial.computePointerTarget(300, 50, wideTarget);
+  assert.equal(fromAbove.x, 300);
+  assert.equal(fromAbove.y, 128);
+
+  // Small target -> stays strictly inside targetRect
+  const tiny = { x: 100, y: 100, w: 16, h: 16 };
+  const fromLeftTiny = RiTutorial.computePointerTarget(40, 108, tiny);
+  assert.ok(fromLeftTiny.x >= tiny.x && fromLeftTiny.x <= tiny.x + tiny.w);
+  assert.ok(fromLeftTiny.y >= tiny.y && fromLeftTiny.y <= tiny.y + tiny.h);
+});
+
+test('RCRiTutorial.computeMascotSpot reserves horizontal margin for the 124px control bar', () => {
+  const RiTutorial = require('../system/mascot/ri-tutorial.js');
+  const ow = 600;
+  const oh = 420;
+  const mw = 48; // scale 2
+  const mh = 64;
+  // Required half-overflow beyond mascot width so the 124px toolbar never clips: ceil((124-48)/2)+6 = 44
+  const expectedPad = 44;
+
+  const farLeftTarget = { x: 8, y: 180, w: 50, h: 40 };
+  const spotRight = RiTutorial.computeMascotSpot(ow, oh, farLeftTarget, mw, mh);
+  assert.ok(spotRight.x >= expectedPad, `x=${spotRight.x} should be >= ${expectedPad} so toolbar doesn't clip left`);
+
+  const farRightTarget = { x: ow - 58, y: 180, w: 50, h: 40 };
+  const spotLeft = RiTutorial.computeMascotSpot(ow, oh, farRightTarget, mw, mh);
+  assert.ok(spotLeft.x + mw <= ow - expectedPad, `right=${spotLeft.x + mw} should be <= ${ow - expectedPad} so toolbar doesn't clip right`);
+
+  const edgeTarget = { x: 20, y: 20, w: ow - 40, h: 40 };
+  const spotEdge = RiTutorial.computeMascotSpot(ow, oh, edgeTarget, mw, mh);
+  assert.ok(spotEdge.x >= expectedPad && spotEdge.x + mw <= ow - expectedPad);
+});
+
+test('all 23 tutorial plans have at least one non-hidden selector element per piece', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const RiTutorial = require('../system/mascot/ri-tutorial.js');
+
+  const apps = [
+    'agent-context-studio', 'amazon-returns', 'c2pa-verifier', 'calendar',
+    'dashboard-design', 'education', 'general-design', 'har-analyzer',
+    'icon-design', 'local-media-studio', 'local-sql-bench', 'music-player',
+    'nugget', 'paint', 'passkey-lab', 'password-manager', 'pinball',
+    'rc-travel', 'rc-typing', 'solitaire', 'testing', 'to-do-list',
+    'website-design'
+  ];
+
+  const appsDir = path.join(__dirname, '..');
+  for (const slug of apps) {
+    const md = fs.readFileSync(path.join(appsDir, slug, 'tutorialimplementationplan.md'), 'utf8');
+    const html = fs.readFileSync(path.join(appsDir, slug, 'index.html'), 'utf8');
+    const parsed = RiTutorial.parsePlanMarkdown(md);
+    for (const p of parsed.pieces) {
+      const tokens = p.selector.split(',').map((t) => t.trim()).filter(Boolean);
+      let hasVisible = false;
+      for (const tok of tokens) {
+        let re = null;
+        if (/^#([a-zA-Z0-9_-]+)$/.test(tok)) {
+          const id = tok.slice(1);
+          re = new RegExp(`<[^>]*\\bid="${id.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&')}"[^>]*>`, 'i');
+        } else if (/^([a-z0-9]+)\.([a-zA-Z0-9_-]+)$/.test(tok)) {
+          const [tag, cls] = tok.split('.');
+          re = new RegExp(`<${tag}[^>]*\\bclass="[^"]*\\b${cls}\\b[^"]*"[^>]*>`, 'i');
+        }
+        assert.ok(re, `${slug} piece ${p.index}: unsupported selector token "${tok}"`);
+        const match = html.match(re);
+        assert.ok(match, `${slug} piece ${p.index}: token "${tok}" not found in index.html`);
+        if (!/\bhidden\b/i.test(match[0])) {
+          hasVisible = true;
+        }
+      }
+      assert.ok(hasVisible, `${slug} piece ${p.index}: no non-hidden element in "${p.selector}"`);
+    }
+  }
+});
+
+test('RCRiTutorial.computeSomersaultPose vaults upward with >= 2 full flips to the window edge', () => {
+  const RiTutorial = require('../system/mascot/ri-tutorial.js');
+  assert.equal(typeof RiTutorial.computeSomersaultPose, 'function');
+
+  const start = RiTutorial.computeSomersaultPose(120, 260, 480, -36, 0, 2);
+  assert.equal(start.x, 120);
+  assert.equal(start.y, 260);
+  assert.equal(start.spinAngle, 0);
+  assert.equal(start.facingLeft, false);
+
+  const midFlip = RiTutorial.computeSomersaultPose(120, 260, 480, -36, 0.25, 2);
+  const linearY = 260 + (-36 - 260) * 0.25;
+  assert.ok(midFlip.y < linearY - 20, `expected upward somersault hop (y=${midFlip.y}, linear=${linearY})`);
+  assert.ok(Math.abs(midFlip.spinAngle) > Math.PI * 0.9);
+
+  const end = RiTutorial.computeSomersaultPose(120, 260, 480, -36, 1, 2);
+  assert.equal(end.x, 480);
+  assert.equal(end.y, -36);
+  assert.ok(Math.abs(end.spinAngle) >= Math.PI * 4 - 0.001, `expected >= 2 full 360° flips, got ${end.spinAngle}`);
+
+  // Moving left spins counter-clockwise with facingLeft=true
+  const endLeft = RiTutorial.computeSomersaultPose(480, 260, 80, -36, 1, 3);
+  assert.equal(endLeft.facingLeft, true);
+  assert.ok(endLeft.spinAngle <= -Math.PI * 6 + 0.001, `expected negative 3-flip spinAngle, got ${endLeft.spinAngle}`);
+});
+
+test('RCRiTutorial.drawWalkingProfessorRi rotates canvas and keeps glasses + mortarboard during somersault', () => {
+  const RiTutorial = require('../system/mascot/ri-tutorial.js');
+  const fills = new Set();
+  const rotations = [];
+
+  const ctx = {
+    fillStyle: '',
+    strokeStyle: '',
+    lineWidth: 1,
+    save() {},
+    restore() {},
+    translate() {},
+    scale() {},
+    rotate(a) { rotations.push(a); },
+    beginPath() {},
+    closePath() {},
+    moveTo() {},
+    lineTo() {},
+    arc() {},
+    ellipse() {},
+    fill() { fills.add(String(this.fillStyle)); },
+    stroke() {},
+    fillRect() { fills.add(String(this.fillStyle)); }
+  };
+
+  RiTutorial.drawWalkingProfessorRi(ctx, {
+    x: 220,
+    y: 160,
+    scale: 3,
+    mode: 'somersault',
+    flipX: false,
+    phase: 0.5,
+    spinAngle: Math.PI * 1.5
+  });
+
+  assert.ok(rotations.some((a) => Math.abs(a - Math.PI * 1.5) < 0.001), 'expected ctx.rotate to apply spinAngle during somersault');
+  assert.ok(fills.has('#a6e3ff'), 'expected teacher glasses (#a6e3ff) during somersault');
+  assert.ok(fills.has('#0e0e15'), 'expected mortarboard cap (#0e0e15) during somersault');
+  assert.ok(fills.has('#f1c40f'), 'expected gold tassel (#f1c40f) during somersault');
+});

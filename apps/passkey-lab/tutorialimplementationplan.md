@@ -34,7 +34,7 @@ Professor Ri adjusts his glasses and sketches the RP-to-Authenticator triangle: 
 
 #### Interactive Target
 
-- **Selector**: `#tab-live, #panel-live, #btn-live-create`
+- **Selector**: `#tab-live, #btn-live-create, #panel-live`
 - **Anchor**: `24%, 22%`
 - **Tour Spot**: `Live Passkey Ceremony Lab`
 
@@ -61,7 +61,7 @@ Professor Ri writes `DER (ASN.1) -> P1363 (r||s)` on the blackboard: WebAuthn au
 
 #### Interactive Target
 
-- **Selector**: `#tab-webauthn, #panel-webauthn`
+- **Selector**: `#tab-webauthn`
 - **Anchor**: `46%, 22%`
 - **Tour Spot**: `CBOR & WebAuthn Inspector`
 

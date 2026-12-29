@@ -15,6 +15,8 @@
   var SVG_NS = 'http://www.w3.org/2000/svg';
   var WALK_SPEED_PX_S = 260;
   var CONTROL_BAR_H = 32;
+  var CONTROL_BAR_W = 124;
+  var TARGET_SYNC_INTERVAL_MS = 200;
 
   var overlayEl = null;
   var hostWellEl = null;
@@ -55,6 +57,13 @@
     destY: 24,
     facingLeft: false,
     targetRect: null,
+    spinAngle: 0,
+    exitAnim: null,
+    lastTargetSyncAt: 0,
+    iframeEl: null,
+    iframeLoadHandler: null,
+    iframeScrollWin: null,
+    iframeScrollHandler: null,
     keyHandlerInstalled: false,
     resizeHandlerInstalled: false
   };
@@ -267,6 +276,64 @@
     return (x2 - x1) * (y2 - y1);
   }
 
+  function computeSomersaultPose(startX, startY, endX, endY, progress, numFlips) {
+    var p = clampNum(Number(progress) || 0, 0, 1);
+    var flips = Math.max(2, Math.round(Number(numFlips) || 2));
+    var hopHeight = 36;
+    var sx = Number(startX) || 0;
+    var sy = Number(startY) || 0;
+    var ex = Number(endX) || 0;
+    var ey = Number(endY) || 0;
+    var spinDir = ex >= sx ? 1 : -1;
+    var hop = (p <= 0 || p >= 1) ? 0 : Math.abs(Math.sin(p * Math.PI * flips)) * hopHeight;
+    return {
+      x: sx + (ex - sx) * p,
+      y: sy + (ey - sy) * p - hop,
+      spinAngle: spinDir * p * Math.PI * 2 * flips,
+      facingLeft: ex < sx
+    };
+  }
+
+  function computeExitEdgeTarget() {
+    var ow = activeState.overlayW;
+    var s = activeState.scale;
+    var spriteW = 24 * s;
+    var spriteH = 32 * s;
+    var defaultX = clampNum(ow - spriteW - 140, 12, Math.max(12, ow - spriteW - 12));
+    var endX = defaultX;
+    if (hostFrameEl && overlayEl &&
+        typeof hostFrameEl.getBoundingClientRect === 'function' &&
+        typeof overlayEl.getBoundingClientRect === 'function' &&
+        root.RCRiDirector && typeof root.RCRiDirector.computeWindowPerchTarget === 'function') {
+      try {
+        var fRect = hostFrameEl.getBoundingClientRect();
+        var ovRect = overlayEl.getBoundingClientRect();
+        var perch = root.RCRiDirector.computeWindowPerchTarget(fRect, spriteW, spriteH, s);
+        endX = clampNum(Math.round(perch.x - ovRect.left), 12, Math.max(12, ow - spriteW - 12));
+      } catch (_e) { /* keep defaultX */ }
+    }
+    return {
+      x: endX,
+      y: -Math.round(12 * s)
+    };
+  }
+
+  function computePointerTarget(handX, handY, targetRect) {
+    if (!targetRect) return { x: handX, y: handY };
+    var w = Math.max(1, Number(targetRect.w) || 0);
+    var h = Math.max(1, Number(targetRect.h) || 0);
+    var insetX = Math.min(8, w / 4);
+    var insetY = Math.min(8, h / 4);
+    var minX = Number(targetRect.x) + insetX;
+    var maxX = Number(targetRect.x) + w - insetX;
+    var minY = Number(targetRect.y) + insetY;
+    var maxY = Number(targetRect.y) + h - insetY;
+    return {
+      x: Math.round(clampNum(Number(handX) || 0, minX, maxX)),
+      y: Math.round(clampNum(Number(handY) || 0, minY, maxY))
+    };
+  }
+
   function computeMascotSpot(overlayW, overlayH, targetRect, mascotW, mascotH) {
     var ow = Math.max(120, Number(overlayW) || 640);
     var oh = Math.max(120, Number(overlayH) || 420);
@@ -274,8 +341,10 @@
     var mh = Math.max(32, Number(mascotH) || 96);
     var tr = targetRect || { x: ow * 0.4, y: oh * 0.4, w: 120, h: 60 };
     var margin = 14;
-    var minX = 8;
-    var maxX = Math.max(minX, ow - mw - 8);
+    // Reserve extra horizontal padding so the 4-button .ri-tour-controls bar beneath Ri never clips at window edges.
+    var edgePadX = Math.max(8, Math.ceil((CONTROL_BAR_W - mw) / 2) + 6);
+    var minX = Math.min(edgePadX, Math.max(4, Math.floor((ow - mw) / 2)));
+    var maxX = Math.max(minX, ow - mw - edgePadX);
     var minY = 18; // leave headroom for mortarboard cap
     var maxY = Math.max(minY, oh - mh - CONTROL_BAR_H - 8);
 
@@ -475,28 +544,39 @@
     var phase = Number(o.phase) || 0;
     var mode = o.mode || 'idle';
     var flipX = Boolean(o.flipX);
+    var spinAngle = Number(o.spinAngle) || 0;
     var pointerTarget = o.pointerTarget || null;
 
     var bob = mode === 'walk'
       ? Math.round(Math.abs(Math.sin(phase * 10.0)) * -s)
-      : Math.round(Math.sin(phase * 2.2) * 1.2);
+      : (mode === 'somersault' ? 0 : Math.round(Math.sin(phase * 2.2) * 1.2));
     var ry = baseRy + bob;
 
-    // Soft ground shadow under Ri
+    // Soft ground shadow under Ri (skip when vaulting mid-somersault)
     var spriteW = 24 * s;
     var spriteH = 32 * s;
-    ctx.save();
-    ctx.fillStyle = 'rgba(10, 6, 20, 0.35)';
-    ctx.beginPath();
-    ctx.ellipse(rx + spriteW / 2, baseRy + spriteH - 2, spriteW * 0.34, Math.max(3, s * 1.4), 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
+    if (mode !== 'somersault') {
+      ctx.save();
+      ctx.fillStyle = 'rgba(10, 6, 20, 0.35)';
+      ctx.beginPath();
+      ctx.ellipse(rx + spriteW / 2, baseRy + spriteH - 2, spriteW * 0.34, Math.max(3, s * 1.4), 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
 
     // Pick sprite frame
     var sprites = root.RCRiSprites;
     var frame = null;
     if (sprites && sprites.ANIMATIONS) {
-      if (mode === 'walk' && sprites.ANIMATIONS.walk && sprites.ANIMATIONS.walk.length > 0) {
+      if (mode === 'somersault') {
+        if (sprites.ANIMATIONS.windowJump && sprites.ANIMATIONS.windowJump.length > 0) {
+          frame = sprites.ANIMATIONS.windowJump[0];
+        } else if (sprites.ANIMATIONS.walk && sprites.ANIMATIONS.walk.length > 0) {
+          frame = sprites.ANIMATIONS.walk[0];
+        } else if (sprites.ANIMATIONS.idle && sprites.ANIMATIONS.idle.length > 0) {
+          frame = sprites.ANIMATIONS.idle[0];
+        }
+      } else if (mode === 'walk' && sprites.ANIMATIONS.walk && sprites.ANIMATIONS.walk.length > 0) {
         var wi = Math.floor(phase * 7) % sprites.ANIMATIONS.walk.length;
         frame = sprites.ANIMATIONS.walk[wi];
       } else if (mode === 'point' && sprites.ANIMATIONS.point && sprites.ANIMATIONS.point.length > 0) {
@@ -506,15 +586,43 @@
       }
     }
 
-    drawSpriteFrame(ctx, frame, rx, ry, s, flipX);
-    drawProfessorAccessories(ctx, rx, ry, s, phase, flipX);
+    if (mode === 'somersault' && Math.abs(spinAngle) > 0.001) {
+      var cx = rx + spriteW / 2;
+      var cy = ry + spriteH / 2;
+      // Subtle chalk speed-trail arcs around the spinning mascot
+      ctx.save();
+      ctx.strokeStyle = 'rgba(246, 223, 140, 0.5)';
+      ctx.lineWidth = Math.max(1.5, s * 0.7);
+      ctx.beginPath();
+      ctx.arc(cx, cy, spriteW * 0.62, spinAngle - 1.3, spinAngle - 0.15);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(166, 227, 255, 0.45)';
+      ctx.beginPath();
+      ctx.arc(cx, cy, spriteW * 0.74, spinAngle + Math.PI - 1.1, spinAngle + Math.PI - 0.1);
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(spinAngle);
+      ctx.scale(0.94, 0.94);
+      drawSpriteFrame(ctx, frame, -spriteW / 2, -spriteH / 2, s, flipX);
+      drawProfessorAccessories(ctx, -spriteW / 2, -spriteH / 2, s, phase, flipX);
+      ctx.restore();
+    } else {
+      drawSpriteFrame(ctx, frame, rx, ry, s, flipX);
+      drawProfessorAccessories(ctx, rx, ry, s, phase, flipX);
+    }
 
     // Chalk pointer stick + pulsing highlight ray when pointing at a target
-    if (mode === 'point' && pointerTarget && typeof pointerTarget.x === 'number' && typeof pointerTarget.y === 'number') {
-      var handX = flipX ? (rx + Math.round(5 * s)) : (rx + Math.round(19 * s));
-      var handY = ry + Math.round(19 * s);
-      var tx = pointerTarget.x;
-      var ty = pointerTarget.y;
+    var targetRect = o.targetRect || null;
+    if (mode === 'point' && (targetRect || (pointerTarget && typeof pointerTarget.x === 'number' && typeof pointerTarget.y === 'number'))) {
+      // Anchor at BODY_POINT's outstretched white-gloved hand (sprites.js rows 16..17, cols 21..23).
+      var handX = flipX ? (rx + Math.round(2 * s)) : (rx + Math.round(22 * s));
+      var handY = ry + Math.round(16.5 * s);
+      var aim = targetRect ? computePointerTarget(handX, handY, targetRect) : pointerTarget;
+      var tx = aim.x;
+      var ty = aim.y;
       var dx = tx - handX;
       var dy = ty - handY;
       var dist = Math.hypot(dx, dy) || 1;
@@ -815,19 +923,21 @@
     if (!rect || rect.width <= 4 || rect.height <= 4) return false;
     try {
       var win = doc && doc.defaultView ? doc.defaultView : null;
-      if (win && typeof win.getComputedStyle === 'function') {
-        var cs = win.getComputedStyle(el);
-        if (cs && (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0)) {
-          return false;
-        }
+      var cs = (win && typeof win.getComputedStyle === 'function') ? win.getComputedStyle(el) : null;
+      if (cs && (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0)) {
+        return false;
+      }
+      if ('offsetParent' in el && el.offsetParent === null && (!cs || cs.position !== 'fixed')) {
+        return false;
       }
     } catch (_e) { /* ignore */ }
     return true;
   }
 
-  function resolveTargetRect(piece) {
+  function resolveTargetRect(piece, opts) {
     var ow = activeState.overlayW;
     var oh = activeState.overlayH;
+    var shouldScroll = Boolean(opts && opts.scrollIntoView);
     var anchor = (piece && piece.anchor) || fallbackAnchorForIndex(piece ? piece.index : 1, activeState.plan ? activeState.plan.pieces.length : 4);
 
     if (hostFrameEl && piece && piece.selector) {
@@ -835,7 +945,7 @@
       if (iframe && typeof iframe.getBoundingClientRect === 'function') {
         try {
           var doc = iframe.contentDocument;
-          if (doc && typeof doc.querySelectorAll === 'function') {
+          if (doc && typeof doc.querySelector === 'function') {
             var iframeRect = iframe.getBoundingClientRect();
             var ovRect = overlayEl && overlayEl.getBoundingClientRect ? overlayEl.getBoundingClientRect() : iframeRect;
             var parts = piece.selector.split(',');
@@ -845,6 +955,13 @@
               var el = doc.querySelector(sel);
               if (!isElementVisibleInDoc(el, doc)) continue;
               var er = el.getBoundingClientRect();
+              if (shouldScroll && typeof el.scrollIntoView === 'function' &&
+                  (er.bottom < 8 || er.top > iframeRect.height - 8 || er.right < 8 || er.left > iframeRect.width - 8)) {
+                try {
+                  el.scrollIntoView({ behavior: 'auto', block: 'center', inline: 'nearest' });
+                  er = el.getBoundingClientRect();
+                } catch (_se) { /* ignore */ }
+              }
               var lx = (iframeRect.left - ovRect.left) + er.left;
               var ly = (iframeRect.top - ovRect.top) + er.top;
               var rx = Math.min(ow - 4, lx + er.width);
@@ -909,21 +1026,26 @@
 
     if (bubbleEl) {
       var showBubble = activeState.mode !== 'walk' && !activeState.listOpen;
-      bubbleEl.hidden = !showBubble;
-      if (showBubble) {
+      if (!showBubble) {
+        bubbleEl.hidden = true;
+      } else {
         var bw = Math.min(310, Math.max(210, ow - 24));
         bubbleEl.style.width = bw + 'px';
+        // Unhide before measuring offsetHeight so vertical placement uses the real bubble height.
+        bubbleEl.hidden = false;
         var bh = Math.min(Math.round(oh * 0.56), bubbleEl.offsetHeight || 160);
+        var anchorX = activeState.mode === 'point' ? activeState.curX : activeState.destX;
+        var anchorY = activeState.mode === 'point' ? activeState.curY : activeState.destY;
 
         var candidates = [
           // below mascot
-          { x: activeState.destX + mw / 2 - bw / 2, y: activeState.destY + mh + CONTROL_BAR_H + 8 },
+          { x: anchorX + mw / 2 - bw / 2, y: anchorY + mh + CONTROL_BAR_H + 8 },
           // right of mascot
-          { x: activeState.destX + mw + 12, y: activeState.destY },
+          { x: anchorX + mw + 12, y: anchorY },
           // left of mascot
-          { x: activeState.destX - bw - 12, y: activeState.destY },
+          { x: anchorX - bw - 12, y: anchorY },
           // above mascot
-          { x: activeState.destX + mw / 2 - bw / 2, y: activeState.destY - bh - 18 }
+          { x: anchorX + mw / 2 - bw / 2, y: anchorY - bh - 18 }
         ];
 
         var best = { x: 12, y: Math.max(12, oh - bh - 12) };
@@ -933,7 +1055,7 @@
           var cy = clampNum(Math.round(candidates[i].y), 8, Math.max(8, oh - bh - 8));
           var br = { x: cx, y: cy, w: bw, h: bh };
           var ov = tr ? rectOverlapArea(br, tr) : 0;
-          ov += rectOverlapArea(br, { x: activeState.destX, y: activeState.destY, w: mw, h: mh + CONTROL_BAR_H }) * 1.5;
+          ov += rectOverlapArea(br, { x: anchorX, y: anchorY, w: mw, h: mh + CONTROL_BAR_H }) * 1.5;
           if (ov < bestOverlap) {
             bestOverlap = ov;
             best = { x: cx, y: cy };
@@ -1136,8 +1258,106 @@
       mode: activeState.mode,
       flipX: activeState.facingLeft,
       phase: activeState.animPhase,
+      spinAngle: activeState.mode === 'somersault' ? activeState.spinAngle : 0,
+      targetRect: (activeState.mode === 'point' && activeState.targetRect) ? activeState.targetRect : null,
       pointerTarget: pointerTarget
     });
+  }
+
+  function detachIframeListeners() {
+    if (activeState.iframeScrollWin && activeState.iframeScrollHandler) {
+      try {
+        activeState.iframeScrollWin.removeEventListener('scroll', activeState.iframeScrollHandler, true);
+      } catch (_e) { /* ignore */ }
+    }
+    activeState.iframeScrollWin = null;
+    activeState.iframeScrollHandler = null;
+    if (activeState.iframeEl && activeState.iframeLoadHandler) {
+      try {
+        activeState.iframeEl.removeEventListener('load', activeState.iframeLoadHandler);
+      } catch (_e) { /* ignore */ }
+    }
+    activeState.iframeEl = null;
+    activeState.iframeLoadHandler = null;
+  }
+
+  function attachIframeScrollListener(iframe) {
+    if (activeState.iframeScrollWin && activeState.iframeScrollHandler) {
+      try {
+        activeState.iframeScrollWin.removeEventListener('scroll', activeState.iframeScrollHandler, true);
+      } catch (_e) { /* ignore */ }
+      activeState.iframeScrollWin = null;
+      activeState.iframeScrollHandler = null;
+    }
+    if (!iframe) return;
+    try {
+      var cw = iframe.contentWindow;
+      if (cw && typeof cw.addEventListener === 'function') {
+        var onScroll = function () {
+          if (activeState.open) syncLiveTarget(false);
+        };
+        cw.addEventListener('scroll', onScroll, true);
+        activeState.iframeScrollWin = cw;
+        activeState.iframeScrollHandler = onScroll;
+      }
+    } catch (_e) { /* cross-origin / file:// */ }
+  }
+
+  function attachIframeListeners() {
+    detachIframeListeners();
+    if (!hostFrameEl || !hostFrameEl.querySelector) return;
+    var iframe = hostFrameEl.querySelector('iframe.app-win-iframe');
+    if (!iframe) return;
+    var onLoad = function () {
+      if (!activeState.open) return;
+      attachIframeScrollListener(iframe);
+      if (activeState.plan && activeState.plan.pieces.length > 0) {
+        goToPiece(activeState.pieceIndex, true);
+      }
+    };
+    iframe.addEventListener('load', onLoad);
+    activeState.iframeEl = iframe;
+    activeState.iframeLoadHandler = onLoad;
+    attachIframeScrollListener(iframe);
+  }
+
+  function rectsDiffer(a, b, threshold) {
+    if (!a || !b) return a !== b;
+    var t = typeof threshold === 'number' ? threshold : 2;
+    return Math.abs(a.x - b.x) > t ||
+      Math.abs(a.y - b.y) > t ||
+      Math.abs(a.w - b.w) > t ||
+      Math.abs(a.h - b.h) > t ||
+      Boolean(a.resolved) !== Boolean(b.resolved);
+  }
+
+  function syncLiveTarget(repositionMascot) {
+    var plan = activeState.plan;
+    if (!activeState.open || !plan || !plan.pieces || plan.pieces.length === 0) return;
+    var piece = plan.pieces[activeState.pieceIndex];
+    if (!piece) return;
+
+    var prevRect = activeState.targetRect;
+    var nextRect = resolveTargetRect(piece, { scrollIntoView: false });
+    var shifted = rectsDiffer(prevRect, nextRect, 2);
+    var bigShift = rectsDiffer(prevRect, nextRect, 16);
+    if (!shifted && !repositionMascot) return;
+
+    activeState.targetRect = nextRect;
+    if (repositionMascot || bigShift) {
+      var s = activeState.scale;
+      var spot = computeMascotSpot(activeState.overlayW, activeState.overlayH, nextRect, 24 * s, 32 * s);
+      activeState.destX = spot.x;
+      activeState.destY = spot.y;
+      if (activeState.mode === 'point') {
+        activeState.curX = spot.x;
+        activeState.curY = spot.y;
+        activeState.facingLeft = spot.facingLeft;
+      }
+    }
+    updateMascotDockPosition();
+    positionHighlightAndBubble();
+    renderCanvasFrame();
   }
 
   function goToPiece(idx, instant) {
@@ -1148,7 +1368,8 @@
     activeState.pieceIndex = clamped;
 
     var piece = plan.pieces[clamped];
-    activeState.targetRect = resolveTargetRect(piece);
+    activeState.targetRect = resolveTargetRect(piece, { scrollIntoView: true });
+    activeState.lastTargetSyncAt = Date.now();
     var s = activeState.scale;
     var spot = computeMascotSpot(activeState.overlayW, activeState.overlayH, activeState.targetRect, 24 * s, 32 * s);
     activeState.destX = spot.x;
@@ -1188,7 +1409,7 @@
       return;
     }
     if (isHostWindowGone()) {
-      close();
+      finishClose();
       return;
     }
 
@@ -1199,7 +1420,41 @@
       activeState.animPhase += dt;
     }
 
+    if (activeState.mode === 'somersault' && activeState.exitAnim) {
+      var anim = activeState.exitAnim;
+      anim.elapsed += dt;
+      var p = Math.min(1, anim.elapsed / anim.duration);
+      var pose = computeSomersaultPose(anim.startX, anim.startY, anim.endX, anim.endY, p, anim.numFlips);
+      activeState.curX = pose.x;
+      activeState.curY = pose.y;
+      activeState.facingLeft = pose.facingLeft;
+      activeState.spinAngle = pose.spinAngle;
+      renderCanvasFrame();
+      if (p >= 1) {
+        finishClose();
+        return;
+      }
+      activeState.rafId = root.requestAnimationFrame(stepAnimation);
+      return;
+    }
+
+    var prevW = activeState.overlayW;
+    var prevH = activeState.overlayH;
     measureOverlay();
+    if (prevW !== activeState.overlayW || prevH !== activeState.overlayH) {
+      if (activeState.plan && activeState.plan.pieces.length > 0) {
+        syncLiveTarget(true);
+      } else {
+        updateMascotDockPosition();
+        positionHighlightAndBubble();
+      }
+    } else if (activeState.mode === 'point' && activeState.plan && activeState.plan.pieces.length > 0) {
+      var nowMs = Date.now();
+      if (nowMs - activeState.lastTargetSyncAt >= TARGET_SYNC_INTERVAL_MS) {
+        activeState.lastTargetSyncAt = nowMs;
+        syncLiveTarget(false);
+      }
+    }
 
     if (activeState.mode === 'walk') {
       var dx = activeState.destX - activeState.curX;
@@ -1429,7 +1684,10 @@
     activeState.error = null;
     activeState.listOpen = false;
     activeState.mode = 'idle';
+    activeState.spinAngle = 0;
+    activeState.exitAnim = null;
     activeState.targetRect = null;
+    if (mascotDockEl) mascotDockEl.hidden = false;
 
     measureOverlay();
     activeState.curX = clampNum(Math.round(activeState.overlayW * 0.5 - 12 * activeState.scale), 12, Math.max(12, activeState.overlayW - 80));
@@ -1442,6 +1700,7 @@
     renderListPopover();
     updateMascotDockPosition();
     positionHighlightAndBubble();
+    attachIframeListeners();
     startAnimation();
 
     var url = './' + encodeURIComponent(activeState.slug) + '/tutorialimplementationplan.md';
@@ -1484,19 +1743,68 @@
       });
   }
 
-  function close() {
+  function finishClose() {
     activeState.open = false;
     activeState.listOpen = false;
     activeState.slug = null;
+    activeState.mode = 'idle';
+    activeState.spinAngle = 0;
+    activeState.exitAnim = null;
+    detachIframeListeners();
     hostFrameEl = null;
     hostWellEl = null;
     stopAnimation();
+    if (mascotDockEl) mascotDockEl.hidden = false;
     if (overlayEl) {
       overlayEl.hidden = true;
       if (overlayEl.parentNode) {
         overlayEl.parentNode.removeChild(overlayEl);
       }
     }
+  }
+
+  function close(opts) {
+    if (!activeState.open) {
+      finishClose();
+      return;
+    }
+    if ((opts && opts.immediate) ||
+        prefersReducedMotion() ||
+        isHostWindowGone() ||
+        !overlayEl ||
+        typeof root.requestAnimationFrame !== 'function') {
+      finishClose();
+      return;
+    }
+    if (activeState.mode === 'somersault') {
+      return;
+    }
+    // Immediately hide tutorial UI so Professor Ri can somersault cleanly back to the window edge.
+    activeState.listOpen = false;
+    if (highlightEl) highlightEl.hidden = true;
+    if (bubbleEl) bubbleEl.hidden = true;
+    if (listPopoverEl) listPopoverEl.hidden = true;
+    if (mascotDockEl) mascotDockEl.hidden = true;
+    detachIframeListeners();
+
+    measureOverlay();
+    var edge = computeExitEdgeTarget();
+    var dist = Math.hypot(edge.x - activeState.curX, edge.y - activeState.curY);
+    var numFlips = dist > 240 ? 3 : 2;
+    var duration = clampNum(0.55 + dist / 650, 0.65, 1.05);
+
+    activeState.mode = 'somersault';
+    activeState.spinAngle = 0;
+    activeState.exitAnim = {
+      startX: activeState.curX,
+      startY: activeState.curY,
+      endX: edge.x,
+      endY: edge.y,
+      elapsed: 0,
+      duration: duration,
+      numFlips: numFlips
+    };
+    startAnimation();
   }
 
   function isOpen() {
@@ -1509,7 +1817,9 @@
 
   var RiTutorial = Object.freeze({
     parsePlanMarkdown: parsePlanMarkdown,
+    computePointerTarget: computePointerTarget,
     computeMascotSpot: computeMascotSpot,
+    computeSomersaultPose: computeSomersaultPose,
     drawWalkingProfessorRi: drawWalkingProfessorRi,
     drawProfessorScene: drawProfessorScene,
     open: open,

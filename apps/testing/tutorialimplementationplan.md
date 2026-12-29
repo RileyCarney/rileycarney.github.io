@@ -61,7 +61,7 @@ Professor Ri taps his chalk stick on the shuffle arrow: memorizing "the answer t
 
 #### Interactive Target
 
-- **Selector**: `#tst-difficulty, #tst-status, #tst-search`
+- **Selector**: `#tst-search, #tst-difficulty, #tst-status`
 - **Anchor**: `52%, 22%`
 - **Tour Spot**: `Filter & Randomization Bar`
 

@@ -34,8 +34,8 @@ Professor Ri adjusts his glasses and stacks three chalk rectangles: non-destruct
 
 #### Interactive Target
 
-- **Selector**: `#viewport-stage, #display-canvas, #inspector-panel`
-- **Anchor**: `52%, 52%`
+- **Selector**: `#inspector-panel, #canvas-frame, #display-canvas`
+- **Anchor**: `82%, 52%`
 - **Tour Spot**: `Canvas & Layer Compositor`
 
 ### Piece 2: Drawing Tools & Iterative Scanline Flood Fill
@@ -61,8 +61,8 @@ Professor Ri writes `No Recursion = No Stack Overflow` in yellow chalk: a recurs
 
 #### Interactive Target
 
-- **Selector**: `#btn-zoom-in, #viewport-stage, #swatch-palette`
-- **Anchor**: `22%, 44%`
+- **Selector**: `aside.tool-rail, #swatch-palette, #btn-zoom-in`
+- **Anchor**: `10%, 44%`
 - **Tour Spot**: `Drawing Tools & Palette`
 
 ### Piece 3: Dirty-Rect Undo/Redo & Memory-Budget Eviction
@@ -89,7 +89,7 @@ Professor Ri circles a tiny square inside a big frame: saving the entire 4K canv
 
 #### Interactive Target
 
-- **Selector**: `#btn-undo, #btn-redo, #menu-edit`
+- **Selector**: `#btn-undo, #btn-redo`
 - **Anchor**: `28%, 12%`
 - **Tour Spot**: `Dirty-Rect Undo / Redo`
 
@@ -116,8 +116,8 @@ Professor Ri taps his chalk stick on the security guard box: renaming a maliciou
 
 #### Interactive Target
 
-- **Selector**: `#menu-file, #btn-toggle-inspector`
-- **Anchor**: `14%, 12%`
+- **Selector**: `#btn-toggle-inspector, #btn-zoom-fit, #btn-undo`
+- **Anchor**: `88%, 12%`
 - **Tour Spot**: `Hardened File I/O & Export`
 
 ## Interactive Tutorial Implementation Checklist
