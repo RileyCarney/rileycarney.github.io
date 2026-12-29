@@ -1,300 +1,102 @@
-# Implementation Plan — Browser-Local AI Model & App-Agent System (`apps/index.html`)
+# Implementation Plan: Make carn.si Load and Run Faster
 
-> **Status:** Draft for review — no application code has been modified yet.  
-> **Target Hub:** `apps/index.html` (`APPS.EXE`)  
-> **Runtime Model:** 100% client-side in the user's browser (zero backend), plus an **optional, opt-in `file://` / localhost Ollama server connector**.
+Status: **DRAFT for review. No code has been changed.** Reply with the numbers you approve (for example "do 1, 2, 4").
 
----
+## What this repo does
 
-## 1. Executive Summary
+`carn.si` is a static site on GitHub Pages. It has a landing page (a Hilbert-curve animation), a portfolio, and `/apps/`: a desktop-style hub with about 25 client-side apps plus a "system" layer (login, crypto, a mascot, a shell, an app manager). There is no backend and no build step. Files ship exactly as written.
 
-This plan adds a **local AI model manager** (curated download + local file import) and an **in-browser app-accessing AI agent** directly inside `apps/index.html` (`APPS.EXE`). Users will be able to:
+**Load I assumed:** one visitor per browser tab, often on a phone or a slow connection, first visit on a cold cache. GitHub Pages serves static files with a short cache (about 10 minutes) and I cannot change its headers.
 
-1. Download curated browser-friendly quantized LLMs directly into persistent local browser storage (OPFS) or import local model files (`.gguf`, `.onnx`, or MLC folders) completely offline.
-2. Run inference locally via WebGPU, single-threaded WebAssembly (CPU fallback), Chrome Built-in AI (`LanguageModel`), or an **optional local Ollama server connector** (`http://127.0.0.1:11434` / `http://localhost:11434`)—especially useful when opening `apps/index.html` over `file://` or running larger local models.
-3. Let the active model discover, inspect, and interact with installed `carn.si` applications through the existing client-side RPC bridge, with strict auth, org-policy, and write-confirmation guardrails.
+## Where the time goes today (measured from files)
 
-### Existing Foundation Reused
-
-| Existing File | Global / Role | How It Is Reused |
-| :--- | :--- | :--- |
-| `apps/system/ai/hub-ai.js` | `window.CarnSiHubAI` | Dispatches `carnsi:ai-call` / `carnsi:ai-result` over `postMessage`, manages `autoOpen` + `waitForReady()`, enforces auth/confirm/API-key checks, and exposes `/openapi.json`. |
-| `apps/system/ai/ai-bridge.js` | `window.CarnSiAI` | Validates JSON Schema parameters, enforces `readOnly`, `requiresAuth`, `requiresConfirmation`, and `RCIAM.isAppApiAllowed(...)` org policy. |
-| `apps/system/ai/app-adapters.js` | `window.CarnSiAppAdapters` | Already registers structured actions for all **23 apps** (`agent-context-studio`, `amazon-returns`, `c2pa-verifier`, `calendar`, `dashboard-design`, `education`, `general-design`, `har-analyzer`, `icon-design`, `local-media-studio`, `local-sql-bench`, `music-player`, `nugget`, `paint`, `passkey-lab`, `password-manager`, `pinball`, `rc-travel`, `rc-typing`, `solitaire`, `testing`, `to-do-list`, `website-design`). |
-| `apps/system/ai/api-keys-ui.js` & `apps/system/marketplace/marketplace.js` | Retro DOM UI conventions | Strict `document.createElement` + `textContent` (zero `innerHTML`) using existing `--d-*` theme variables. |
-| `apps/agent-context-studio/builtin-ai-adapter.js` | Chrome Built-in AI adapter | Established probing pattern for `LanguageModel.availability()` / `create()` / `destroy()`. |
-| `apps/test/security-policy.test.js` | Repo security regression suite | Enforces CSP `<meta>`, SRI on external `<script>` tags, `no-referrer`, and no `allow-popups` on `AppLoader.SANDBOX_ATTR`. |
-| `sw.js` | Service Worker offline cache | Already excludes `implementationplan.md` in `EXCLUDED_EXACT`; will be updated to exclude vendored WASM runtimes and bypass external model / localhost Ollama fetches. |
+| Path | What happens | Cost |
+|---|---|---|
+| `/apps/` first load | About 45 `<script defer>` tags in `apps/index.html`, then `boot.js` loads 9 more scripts **one after another** | Roughly 3 MB of JS, in a waterfall |
+| `/apps/` app list | Fetches `index.html` of **every app** (about 25) with `cache: 'no-cache'`, plus `app.json`, plus the GitHub API, plus a link crawl | 25+ requests and 1-2 MB before the list is complete |
+| `rc-travel` | 209 map PNGs, 24.7 MB in total, about 500 KB each | Large downloads, slow on mobile |
+| `rc-typing` | `corpus.js` (638 KB) loaded up front | Blocks the typing page |
+| `/` landing | Render-blocking Google Fonts CSS from another domain | Delays first paint |
 
 ---
 
-## 2. System Architecture
+## Must fix (biggest real wins)
 
-```text
-┌───────────────────────────────────────────────────────────────────────────┐
-│  APPS.EXE Desktop Window (apps/index.html — "Local AI" System App)        │
-│  ┌──────────────────────┐ ┌──────────────────────┐ ┌────────────────────┐ │
-│  │ Chat & App Agent Tab │ │ Model Manager Tab    │ │ Optional Ollama    │ │
-│  │ • Streaming chat     │ │ • Curated catalog DL │ │   Connector Panel  │ │
-│  │ • Tool-call cards    │ │ • Local file import  │ │ • Opt-in toggle    │ │
-│  │ • Write confirm UI   │ │   (.gguf/.onnx/MLC)  │ │ • Test / Tags /    │ │
-│  │ • Per-app scopes     │ │ • OPFS quota & SHA   │ │   Pull / CORS help │ │
-│  └──────────┬───────────┘ └──────────┬───────────┘ └─────────┬──────────┘ │
-└─────────────┼────────────────────────┼───────────────────────┼────────────┘
-              │                        │                       │
-┌─────────────▼────────────────────────▼───────────────────────▼────────────┐
-│  Core Local AI Runtime (apps/system/ai/local-*.js — UMD, zero-build)      │
-│  • local-model-catalog.js    Curated models + hardware tier metadata      │
-│  • local-model-store.js      OPFS weights + IndexedDB manifest + SHA-256  │
-│  • local-ai-runtime.js       Hardware probe + backend router + lifecycle  │
-│  • local-ollama-connector.js Optional loopback Ollama HTTP/NDJSON client  │
-│  • local-ai-agent.js         Context-budgeted tool loop & safety gates    │
-└───┬───────────────────────────────────────────┬───────────────────────────┘
-    │                                           │
-    ▼                                           ▼
-┌─────────────────────────────────────────┐  ┌──────────────────────────────┐
-│  Execution Backends (4 Tiers)           │  │  Existing Hub & App Bridge   │
-│  1. WebGPU Worker (local-ai-worker.js)  │  │  • CarnSiHubAI (hub-ai.js)   │
-│     Vendored ONNX Runtime / WebLLM      │  │  • CarnSiAI (ai-bridge.js)   │
-│  2. WASM CPU Worker (local-ai-worker.js)│  │  • 23 App Adapters           │
-│     Single-threaded wllama (llama.cpp)  │  │  • RCSession + RCIAM policy  │
-│  3. Chrome Built-in AI (LanguageModel)  │  │  • Write confirm gate        │
-│     Zero-download browser API           │  └──────────────────────────────┘
-│  4. Optional Local Ollama Server        │
-│     http://127.0.0.1:11434 (opt-in)     │
-└─────────────────────────────────────────┘
-```
+### 1. App list probes every app's full HTML on every load (`apps/apps.js:L837-930`, `L1063`)
+- **What this is:** To show the app grid, the hub downloads each app's whole `index.html` (and `app.json`) just to read its title, description, size and latency.
+- **Problem:** About 25 requests start at once and all use `no-cache`, so each one re-checks with the server even when the file is cached. The grid waits for the slowest. Some pages are large (`rc-travel`, `to-do-list`, and so on).
+- **Fix:** Extend the existing manifest script (`scripts/`, which already writes `site-manifest.json`) to also write `apps/apps-index.json` with title, description, tags and byte size per app. The hub reads that one small file first and renders at once. The live probe then runs in the background, only to refresh latency. Drop `cache: 'no-cache'` for the probe, because the service worker already revalidates.
+- **If we skip it:** The hub stays slow to fill in, and gets worse with every app added.
 
-### Backend Selection Strategy
+### 2. Script waterfall on `/apps/` (`apps/index.html`, `apps/system/auth/boot.js:L17-35`)
+- **What this is:** `boot.js` appends 9 scripts one by one and waits for each (`loadScript`), including `apps.js` at 780 KB.
+- **Problem:** Each script waits for the one before it to download and run, so the network sits idle between them. Total time is the sum of the files, not the slowest one.
+- **Fix:** Add `<link rel="preload" as="script">` for those 9 files in `apps/index.html`, so they download in parallel. Keep the sequential execution that boot relies on. About 8 lines, no behaviour change.
+- **If we skip it:** The hub stays blocked on a chain of downloads on slow connections.
 
-1. **Tier 1 — WebGPU (Default on capable browsers):** Fast GPU-accelerated quantized inference via vendored **Transformers.js v3 / ONNX Runtime Web** (for `.onnx`) and/or **WebLLM (MLC)**. WebGPU does **not** require `SharedArrayBuffer`.
-2. **Tier 2 — Single-Threaded WASM CPU Fallback (Universal + `.gguf` Import):** Vendored **wllama** (`llama.cpp` compiled to WebAssembly) so users can import local `.gguf` files (from Ollama, LM Studio, or Hugging Face) and run on browsers without WebGPU. Defaults to single-threaded WASM because GitHub Pages does not allow custom COOP/COEP headers for `SharedArrayBuffer`.
-3. **Tier 3 — Chrome Built-in AI (Zero Download):** Uses `LanguageModel` when supported and available in the browser, reusing the pattern from `apps/agent-context-studio/builtin-ai-adapter.js`.
-4. **Tier 4 — Optional Local Ollama Server Connector (`ollama-local`):** Opt-in connector to a user-managed Ollama daemon on loopback (`127.0.0.1` / `localhost` / `[::1]`), providing full GPU/CPU native speed and seamless fallback when `file://` restricts OPFS.
+### 3. `rc-travel` map images are 24.7 MB (`apps/rc-travel/maps/**`)
+- **What this is:** 209 PNG map tiles (about 500 KB each for `pnw/`). `app.js` builds `new Image()` objects (L571, L1104).
+- **Problem:** PNG is the wrong format for aerial photos. A visit to the travel app, or "download site for offline", pulls tens of MB.
+- **Fix:** One-time script converts the maps to WebP (usually 70-85% smaller), updates the paths in `app.js`, and keeps the PNGs out of the tree. Check that `Image` loading is on demand (per city), not all at once.
+- **If we skip it:** The travel app stays the heaviest page by far, and offline download stays huge.
 
----
+## Should fix
 
-## 3. Optional `file://` & Local Ollama Server Connector Specification
+### 4. Huge files only needed sometimes load on every hub start (`apps/system/*`)
+- **What this is:** `iam-ui.js` 162 KB, `ri-tutorial.js` 159 KB, `ri-director.js` 154 KB, `shell-bash.js` 142 KB, `shell-commands.js` 118 KB, `app-adapters.js` 89 KB, `ri-dogs.js` 50 KB, and more. Most are in the head `<script defer>` list.
+- **Problem:** Login UI settings, the tutorial, the mascot director, and the AI adapters are used only after a click or after login. They still delay the first usable screen.
+- **Fix:** Move the tutorial, shell, adapters, dogs and nugget-chat scripts to load on first use, with the same `loadScript()` helper that `boot.js` already has. Start with `ri-tutorial.js` and the shell files: they are the largest and the least often used. Needs a small test pass because other files may call them directly.
+- **If we skip it:** About 600 KB of JS parses and runs before the user sees anything useful.
 
-**Module:** `apps/system/ai/local-ollama-connector.js` (`window.CarnSiOllamaConnector`, UMD)
+### 5. `apps.js` is one 780 KB, 20k-line unminified file
+- **What this is:** The whole hub UI in a single file, served as written.
+- **Problem:** Large parse and transfer time, and the browser re-downloads all of it when one line changes (`?v=4` is bumped by hand).
+- **Fix:** Add a tiny optional minify step (`npx esbuild apps/apps.js --minify`) to the release script, writing `apps.min.js`. That alone cuts roughly 50% before gzip. Do not rewrite or split the file now.
+- **If we skip it:** Slow first parse on phones.
 
-### Design Principles
+### 6. `rc-typing` corpus loaded before the app can start (`apps/rc-typing/index.html:L375`)
+- **What this is:** 638 KB of passages in one script, read into `window.RC_TYPING_CORPUS`.
+- **Problem:** The page needs only the category the user picks.
+- **Fix:** Split into `corpus-prose.js`, `corpus-code.js`, `corpus-symbols.js` and load the selected one. Or minify first (cheap, about 15% gain) and defer the rest. Pick one.
+- **If we skip it:** Typing app starts a little slower. Low risk if left.
 
-- **Strictly Opt-In:** Disabled by default. Makes **zero** HTTP requests to `localhost` / `127.0.0.1` until the user explicitly enables the connector or clicks **Test Connection**.
-- **Loopback Security Guard:** Only permits `http://127.0.0.1:<port>`, `http://localhost:<port>`, or `http://[::1]:<port>` by default (configurable port, default `11434`). Rejects arbitrary external URLs unless a user explicitly acknowledges a warning banner for a custom LAN endpoint.
-- **Unified Safety Gates:** Tool calls emitted by Ollama route through the exact same `CarnSiLocalAgent` → `CarnSiHubAI` pipeline, enforcing per-app permissions, `RCIAM` org policies, `RCSession` authentication, and interactive write-action approval prompts.
+### 7. Third-party fonts block first paint on `/` (`index.html:L~10-14`)
+- **What this is:** `fonts.googleapis.com` CSS in the head for Inter and JetBrains Mono.
+- **Problem:** A stylesheet from another domain blocks rendering. If it is slow, the landing animation waits. It also leaks visitor IPs to Google.
+- **Fix:** Self-host two `woff2` files under `assets/fonts/`, add `<link rel="preload" as="font" crossorigin>` for the one used above the fold, keep `font-display: swap`.
+- **If we skip it:** First paint depends on a third party.
 
-### Public API
+## Nice to have
 
-| Method | Ollama Endpoint | Purpose |
-| :--- | :--- | :--- |
-| `validateBaseUrl(url, { allowLan })` | *(local)* | Normalizes URL and enforces loopback-only guard by default. |
-| `checkHealth(baseUrl, { signal })` | `GET /api/version` | Probes daemon reachability, returns version, and classifies CORS vs. offline failures. |
-| `listModels(baseUrl, { signal })` | `GET /api/tags` | Lists locally installed Ollama models (name, size, parameter size, quantization, modified date). |
-| `showModel(baseUrl, name, { signal })` | `POST /api/show` | Reads model template, capabilities (e.g., `tools`), and context length. |
-| `pullModel(baseUrl, name, { onProgress, signal })` | `POST /api/pull` | Streams NDJSON download progress so users can pull Ollama models directly inside the UI. |
-| `chat(baseUrl, req, { onToken, signal })` | `POST /api/chat` | Streams NDJSON tokens, extracts native `message.tool_calls` (with JSON-fallback parser for models without native tool calling), and supports `AbortController` cancellation. |
-| `getCorsHelpCommands()` | *(local)* | Returns copyable OS-specific `OLLAMA_ORIGINS` setup snippets. |
+### 8. GitHub API call on every hub load (`apps/apps.js:L679-690`)
+- **What this is:** Discovery asks the public GitHub API for the whole repo tree.
+- **Problem:** The unauthenticated limit is 60 requests an hour per IP, so shared networks hit 403 (the code already handles it). The result duplicates the manifest from finding 1.
+- **Fix:** After finding 1 lands, make this call opt-in (only when the user presses refresh). Net deletion of code.
+- **If we skip it:** One extra slow request per load, plus occasional rate-limit logs.
 
-### `file://` Compatibility & CORS Handling
+### 9. 1-second timer always running in the hub (`apps/apps.js:L2286`)
+- **What this is:** `setInterval(flushActiveAppTime, 1000)` for app-time statistics.
+- **Problem:** Wakes the page every second even when the tab is hidden, which costs battery.
+- **Fix:** Start it only while `document.visibilityState === 'visible'`, or flush every 10 s. The `visibilitychange` handler already flushes on hide.
+- **If we skip it:** Small battery cost.
 
-- When `apps/index.html` is opened directly via `file:///D:/Programming/rileycarney.github.io/apps/index.html`, `window.location.origin` is `'null'` (opaque origin). Because the page is not served over `https://`, browsers do **not** apply HTTPS mixed-content blocking to `http://127.0.0.1:11434`.
-- Under `file://`, some browsers restrict **OPFS** (`navigator.storage.getDirectory()`). The Ollama connector serves as an ideal high-performance local backend in that scenario without needing to store GB-sized weights inside browser storage.
-- Because Ollama rejects `Origin: null` (from `file://`) and `https://carn.si` by default unless `OLLAMA_ORIGINS` is configured, the connector distinguishes likely CORS/origin blocks from connection-refused errors and surfaces copyable commands in the UI:
-  - **Windows PowerShell:**
-    ```powershell
-    $env:OLLAMA_ORIGINS="*"; ollama serve
-    ```
-  - **macOS:**
-    ```bash
-    launchctl setenv OLLAMA_ORIGINS "*"
-    ```
-    *(then restart the Ollama app)*
-  - **Linux:**
-    ```bash
-    OLLAMA_ORIGINS="*" ollama serve
-    ```
-  *(UI copy will also note users can restrict `*` to `null,https://carn.si` for tighter origin scoping.)*
+### 10. Images without sizes (`assets/profile.jpg` 145 KB, `LogoReduced.jpg` 45 KB)
+- **What this is:** Portfolio and landing images served at full size.
+- **Problem:** Likely larger than displayed.
+- **Fix:** Re-encode `profile.jpg` as WebP at 2x display size, add `width`/`height` and `loading="lazy"` for below-the-fold images. Expect about 100 KB saved.
+- **If we skip it:** Minor.
 
 ---
 
-## 4. Storage, Security, CSP & Service Worker Plan
+## Suggested order and verification
 
-### Storage Architecture
+1. Do 2, 8 (partly), 9 first: tiny, safe, no behaviour change.
+2. Then 1 (manifest), then 3 (maps), then 5 (minify), then 4, 6, 7, 10.
+3. After each step: run the existing unit tests under `apps/test/`, and compare the Chrome DevTools Network tab (total KB, time to the app grid) before and after on "Slow 4G" with cache disabled.
+4. Bump the cache version in `sw.js` (`carnsi-shell-v1`) and the `?v=` numbers when files change, so users do not get stale copies.
 
-- **Primary (OPFS):** `navigator.storage.getDirectory()` stores model weights under `models/<modelId>/<filename>`. Streams download chunks directly to disk without holding full files in JS heap memory. Web Workers read OPFS natively with zero main-thread copy.
-- **Metadata (IndexedDB):** `carnsi-local-ai-models-v1` stores compact records (model ID, display name, format, total size bytes, SHA-256 digest, quantization, backend, source URL or local import flag, `supportsTools`, `contextLength`, `lastUsedAt`).
-- **Fallback (IndexedDB blobs):** When OPFS is unavailable (e.g., certain `file://` contexts, older browsers, or private browsing), allow chunked IndexedDB storage for small models (<500 MB) with a clear UI warning—or recommend the optional Ollama connector / Chrome Built-in AI.
-- **Profile Isolation:** Large model weights are device-local and are **never** serialized into encrypted `RCSecureStore` profile exports. Only lightweight preferences (active backend/model ID, Ollama enabled flag & loopback URL, system prompt, allowed app slugs) are stored in `RCSecureStore` / `localStorage`.
+**Verdict:** Fix 1 and 2 first (one manifest file and one preload list), then 3 (24.7 MB of maps) for the biggest saving.
 
-### Content Security Policy (CSP) Updates in `apps/index.html`
+**Lean:** about -60 lines, 0 dependencies possible (finding 8 only). Finding 5 adds one dev-time tool, not a runtime dependency.
 
-Current CSP in `apps/index.html` (lines 6–8):
-
-```text
-default-src 'self';
-script-src 'self' 'wasm-unsafe-eval' blob:;
-style-src 'self' blob: data: 'unsafe-inline' https://fonts.googleapis.com;
-font-src https://fonts.gstatic.com;
-img-src 'self' blob: data:;
-connect-src 'self' https://api.github.com https://api.ipify.org https://api64.ipify.org;
-frame-src 'self' blob:;
-object-src 'none';
-base-uri 'self';
-form-action 'none';
-```
-
-Planned additions (keeping `apps/test/security-policy.test.js` 100% green):
-
-- Add `worker-src 'self' blob:;` to allow dedicated inference Web Workers.
-- Extend `connect-src` with:
-  - Curated model registries: `https://huggingface.co https://*.hf.co https://cdn-lfs.huggingface.co https://cdn-lfs-us-1.huggingface.co`
-  - Optional loopback Ollama: `http://127.0.0.1:* http://localhost:*`
-- Keep **all JS and WASM runtimes self-hosted** under `apps/system/ai/vendor/` with zero unverified external `<script>` tags (preserves SRI checks in `apps/test/security-policy.test.js`).
-- Zero `innerHTML` in all new UI code (strict `document.createElement` + `textContent`).
-
-### Service Worker (`sw.js`) Updates
-
-- Add `apps/system/ai/vendor/` to excluded prefixes/paths so multi-MB `.wasm` runtimes are not eagerly precached into `carnsi-site-*` caches (loaded on demand instead).
-- Ensure fetch interception explicitly passes through:
-  - External model weight downloads (`huggingface.co`, `*.hf.co`, `cdn-lfs*.huggingface.co`).
-  - Loopback Ollama API requests (`127.0.0.1`, `localhost`, `[::1]`).
-
----
-
-## 5. File & Module Layout
-
-### New Files
-
-```text
-apps/system/ai/
-├── local-model-catalog.js     # Curated registry of browser-friendly models + hardware tier tags
-├── local-model-store.js       # OPFS streaming writer/reader + IndexedDB metadata + SHA-256 + quota checks
-├── local-ai-runtime.js        # Hardware capability probe + backend router + Worker lifecycle manager
-├── local-ai-worker.js         # Dedicated Web Worker for WebGPU / ONNX / WASM inference & streaming
-├── local-ollama-connector.js  # Opt-in loopback Ollama client (health, tags, show, pull, chat, CORS help)
-├── local-ai-agent.js          # Context-budgeted tool loop wired to CarnSiHubAI + safety/confirm gates
-├── local-ai-ui.js             # Retro desktop UI (Chat/Agent, Model Manager, Optional Ollama panel)
-├── local-ai-ui.css            # Retro 90s styles using existing --d-* CSS variables
-└── vendor/                    # Version-pinned, self-hosted inference runtimes (.js + .wasm) + README manifest
-
-apps/test/
-└── local-ai.test.js           # Node unit tests (mock OPFS, IDB, Worker, fetch/NDJSON, CarnSiHubAI)
-```
-
-### Files to Modify
-
-| File | Planned Change |
-| :--- | :--- |
-| `apps/index.html` | Update CSP (`worker-src`, `connect-src`), add `#desktop-icon-local-ai` shortcut, link `local-ai-ui.css`, and load or hook `local-ai-*.js` scripts. |
-| `apps/apps.js` | Add `{ slug: 'local-ai', title: 'Local AI', tags: ['AI', 'Management'], iconId: 'desktop-icon-local-ai', isSystemApp: true }` to `SYSTEM_MANAGEMENT_APPS`, wire `openSystemAppFromMenu`, and implement `openLocalAiWindow()`. |
-| `apps/system/auth/boot.js` | Register lightweight `local-ai-*.js` scripts in `DESKTOP_SCRIPTS` (or lazy-load heavy runtime/worker scripts on first window open). |
-| `apps/system/ai/hub-ai.js` | Add `getToolCatalog()` merging Hub tools, live `_readyApps` actions, and cached `/openapi.json` schemas so closed apps are discoverable. |
-| `sw.js` | Exclude `apps/system/ai/vendor/` from eager precaching and bypass SW caching for external model hosts and loopback Ollama requests. |
-
----
-
-## 6. Phased Implementation Plan
-
-### Phase 1: Storage, Model Catalog & Hardware Capability Probe
-1. Create `apps/system/ai/local-model-catalog.js` (`window.CarnSiLocalCatalog`):
-   - Curated models across tiers:
-     - *Ultra-Light (WASM CPU or low-VRAM WebGPU, ~300–500 MB):* e.g., `SmolLM2-360M-Instruct`, `Qwen2.5-0.5B-Instruct` (Q4).
-     - *Balanced (WebGPU 4+ GB VRAM, ~1–2 GB):* e.g., `Qwen2.5-1.5B-Instruct`, `Llama-3.2-1B-Instruct` (Q4).
-     - *Capable (WebGPU 6+ GB VRAM, ~2–3 GB):* e.g., `Qwen2.5-3B-Instruct`, `Phi-3.5-mini-instruct` (Q4).
-     - *Zero-Download:* Chrome Built-in AI (`LanguageModel`) virtual entry.
-     - *Local Server:* Placeholder discovery group populated dynamically when the optional Ollama connector is enabled.
-   - Schema per entry: `id`, `name`, `family`, `format` (`gguf` | `onnx` | `mlc` | `builtin`), `files[]` (`url`, `sizeBytes`, `sha256`), `minRamGb`, `requiresWebGpu`, `contextLength`, `supportsTools`, `license`.
-2. Create `apps/system/ai/local-model-store.js` (`window.CarnSiLocalModelStore`):
-   - `getStorageEstimate()` using `navigator.storage.estimate()` + `navigator.storage.persist()` request before large downloads.
-   - `downloadModel(catalogEntry, { onProgress, signal })`: streaming `ReadableStream` download into OPFS (`models/<modelId>/<filename>`), SHA-256 verification, `AbortController` cancel, and partial-file cleanup.
-   - `importLocalFiles(fileList, { name, format, onProgress })`: drag-and-drop / file picker / folder picker (`webkitdirectory`) for `.gguf`, `.onnx` (+ companion `.onnx_data`, `tokenizer.json`, `config.json`), validating magic bytes (e.g., `GGUF` header `0x47 0x47 0x55 0x46`) and JSON validity before storing in OPFS (or IndexedDB fallback).
-   - CRUD: `listModels()`, `getModel(id)`, `openModelFile(id, filename)`, `verifyModelIntegrity(id)`, `deleteModel(id)`.
-
-### Phase 2: In-Browser Inference Worker & Multi-Backend Runtime
-1. Vendor minimal, version-pinned runtimes under `apps/system/ai/vendor/` with a `README.md` recording exact upstream versions and SHA-256 checksums:
-   - `wllama` (`llama.cpp` single-threaded WASM) for `.gguf` files.
-   - `onnxruntime-web` / `transformers.js` (or `@mlc-ai/web-llm`) for WebGPU-accelerated models.
-2. Create `apps/system/ai/local-ai-worker.js`:
-   - Dedicated Web Worker speaking structured `postMessage`: `init`, `generate`, `abort`, `unload`.
-   - Reads model weights directly from OPFS inside the worker thread to avoid copying multi-hundred-MB buffers across threads.
-   - Streams `token` events and emits final `done` metrics (tokens generated, elapsed ms, tokens/sec).
-3. Create `apps/system/ai/local-ai-runtime.js` (`window.CarnSiLocalAI`):
-   - `probeCapabilities()` checks `navigator.gpu` (adapter info & `maxBufferSize`), `navigator.deviceMemory`, `WebAssembly`, `navigator.storage.getDirectory`, and Chrome `LanguageModel`.
-   - Manages single active model lifecycle (`loadModel`, `unloadModel`, `getStatus`, `chat`).
-   - Routes `builtin` to `LanguageModel`, `gguf`/`onnx`/`mlc` to `local-ai-worker.js`, and `ollama-local` to `local-ollama-connector.js`.
-   - Handles WebGPU `device.lost` events cleanly with an unload/recovery state.
-
-### Phase 3: Optional `file://` & Local Ollama Server Connector
-1. Create `apps/system/ai/local-ollama-connector.js` (`window.CarnSiOllamaConnector`) implementing the full API specified in Section 3.
-2. Default disabled; persisted preference stores only `{ enabled: false, baseUrl: 'http://127.0.0.1:11434', allowLan: false, selectedModel: '' }`.
-3. Detect `file://` / `Origin: null` and CORS failures cleanly, returning actionable OS-specific `OLLAMA_ORIGINS` instructions.
-4. Implement NDJSON stream parsing with partial-line buffering so chunk boundaries never corrupt JSON objects or tool-call arguments.
-
-### Phase 4: Hub & App Tool-Calling Agent
-1. Extend `apps/system/ai/hub-ai.js` with `getToolCatalog()`:
-   - Merges Hub tools (`listApps`, `openApp`, `focusApp`, `closeApp`), live `_readyApps` actions, and cached `/openapi.json` schemas (with graceful handling when `/openapi.json` cannot be fetched over `file://`, falling back to `_readyApps` + built-in adapter metadata).
-2. Create `apps/system/ai/local-ai-agent.js` (`window.CarnSiLocalAgent`):
-   - **Context-Budget Aware Tool Selection:** Always exposes lightweight discovery tools (`hub_list_apps`, `hub_inspect_app_tools`, `hub_open_app`), plus full schemas only for **currently open apps** and apps explicitly mentioned/pinned (e.g., `@calendar`, `@to-do-list`).
-   - **Dual Tool-Call Parsing:** Uses native `tool_calls` (from Ollama / supported WebGPU templates) and falls back to strict JSON `{"tool": "...", "args": {...}}` extraction for smaller local `.gguf` models.
-   - **Safety & Confirmation Gate:**
-     - Read-only actions (`readOnly: true`) run automatically when permitted by user app scopes and `RCIAM` org policy.
-     - Mutating actions (`readOnly: false` or `requiresConfirmation: true`) pause the loop and invoke an approval callback presenting target app, action name, and JSON parameters. Only on explicit user approval does the agent call `CarnSiHubAI.call(..., { confirm: true, transport: 'local-ai' })`.
-     - Protected apps check `RCSession.isAuthenticated()` and return a structured sign-in prompt if signed out.
-   - **Guards:** Configurable max-step limit (default `6` tool iterations per turn) and `AbortController` stop support.
-
-### Phase 5: Retro Desktop UI & Shell Integration
-1. Create `apps/system/ai/local-ai-ui.js` and `apps/system/ai/local-ai-ui.css` using strict DOM builders (`createElement` + `textContent`) and `--d-*` CSS theme variables:
-   - **Tab 1 — Chat & App Agent:** Active backend/model bar (Load/Unload, tokens/sec, memory/status badge), app scope picker (`All installed`, `Open apps only`, `Custom checklist`), streaming transcript, collapsible **Tool Call cards**, inline **Approve / Deny** confirmation cards for write actions, `@app-slug` quick-insert, and Stop button.
-   - **Tab 2 — Models (Download & Import):** Hardware readiness banner (WebGPU, RAM estimate, OPFS quota), Installed Models table (`Load`, `Verify SHA-256`, `Delete`), Curated Download Catalog with compatibility badges and cancelable progress bars, Drag-and-Drop / Picker Import (`.gguf`, `.onnx`, or folder), and optional Hugging Face URL input restricted to allowlisted hosts.
-   - **Tab 3 — Ollama Connector (Optional):** Opt-in enable toggle, loopback Base URL field (default `http://127.0.0.1:11434`), **Test Connection** button, live status & version readout, copyable OS-specific `OLLAMA_ORIGINS` troubleshooting commands, installed Ollama model list, and a **Pull Model** input with streaming progress.
-2. Wire into `apps/index.html`, `apps/apps.js`, `apps/system/auth/boot.js`, and `sw.js` as listed in Section 5.
-3. Optional follow-on hook: expose `window.CarnSiLocalAI` so individual apps (e.g., `agent-context-studio`, `nugget`) can request local completions via the Hub bridge.
-
----
-
-## 7. Verification & Testing Plan
-
-### Automated Tests (`node --test`)
-
-Create `apps/test/local-ai.test.js` covering:
-- **`local-model-catalog.js`:** Entry schema validity and hardware-tier compatibility filtering.
-- **`local-model-store.js`:** Mock OPFS + IndexedDB tests for streaming downloads, cancel/partial-file cleanup, `.gguf` magic-byte header validation, SHA-256 mismatch rejection, IndexedDB fallback path, and deletion.
-- **`local-ollama-connector.js`:**
-  - Disabled-by-default behavior (zero network calls when disabled).
-  - Loopback URL validation (allows `127.0.0.1`, `localhost`, `[::1]`; blocks arbitrary remote hosts unless `allowLan: true`).
-  - NDJSON streaming parser across arbitrary chunk splits (`pull` progress + `chat` tokens + native `tool_calls`).
-  - CORS / `file://` opaque-origin error classification and `OLLAMA_ORIGINS` help snippet generation.
-- **`local-ai-agent.js`:**
-  - Read-only tool calls execute via mock `CarnSiHubAI` and feed results back to the model.
-  - Mutating tool calls pause and require explicit approval before passing `confirm: true`.
-  - Uninstalled apps, signed-out protected apps, and `RCIAM`-blocked apps return structured errors without crashing.
-  - Max-step loop termination and abort handling.
-
-### Existing Regression Suites
-
-```bash
-node --test apps/test/security-policy.test.js apps/test/ai-api.test.js apps/test/site-cache.test.js
-```
-
-### Manual Browser Verification Checklist
-
-1. **HTTPS / Local Server Mode (WebGPU):** Open `apps/index.html` → launch **Local AI** → verify Hardware Probe reports GPU/RAM/OPFS accurately.
-2. **Download & Integrity:** Start a small curated model download → test **Cancel** mid-stream (verify no orphan OPFS bytes) → complete download → run **Verify SHA-256**.
-3. **Offline Import:** Import a local `.gguf` file → reload page → verify OPFS persistence → load and chat with zero network requests.
-4. **`file://` + Ollama Connector Mode:** Open `file:///D:/Programming/rileycarney.github.io/apps/index.html` → open **Ollama Connector** tab → test error guidance without `OLLAMA_ORIGINS`, then start Ollama with `OLLAMA_ORIGINS="*"` → verify **Test Connection**, model list, pull progress, and streaming chat.
-5. **App-Agent End-to-End:** Ask *"What's my next calendar event?"* (verify `calendar.nextEvent` runs via `CarnSiHubAI`) and *"Add a to-do item to buy milk"* (verify the Approve/Deny confirmation card appears and only mutates `to-do-list` after clicking **Approve**).
-
----
-
-## 8. Key Pitfalls & Mitigations
-
-| Pitfall | Mitigation |
-| :--- | :--- |
-| **Browser tab OOM / WebGPU `device.lost`** | Probe `navigator.deviceMemory` and WebGPU `maxBufferSize` before loading; warn on oversized models; handle `device.lost` with a clean unload/recovery banner. |
-| **No `SharedArrayBuffer` on GitHub Pages** | Use WebGPU as primary backend (no COOP/COEP needed) and single-threaded WASM as universal CPU fallback. |
-| **`file://` OPFS restrictions & Ollama CORS** | Detect missing OPFS cleanly (IndexedDB fallback for small models) and provide the opt-in Ollama connector with OS-specific `OLLAMA_ORIGINS` setup snippets. |
-| **Service Worker (`sw.js`) cache bloat** | Bypass SW cache for external model hosts and loopback Ollama requests; exclude `apps/system/ai/vendor/` from eager site-cache precaching. |
-| **Small-model tool-call hallucinations** | Keep active tool schemas minimal (discovery + open/pinned apps), validate all args against `CarnSiAI` JSON Schemas, and feed validation errors back for self-correction. |
-| **Storage quota eviction** | Call `navigator.storage.persist()` before downloading and show live OPFS usage vs. quota in the Model Manager tab. |
-| **Accidental writes by an autonomous agent** | Require interactive user approval for every `readOnly: false` / `requiresConfirmation: true` action, enforce `RCIAM` org policies, and cap iterations per turn. |
+**Not checked:** I did not read the app logic in `apps/system/shell/*`, `ri-director.js`, or the 20k lines of `apps/apps.js` beyond the discovery and timer code. I did not run a browser trace, so sizes above come from file sizes on disk, not measured transfer. I did not read `portfolio/index.html` or most individual apps' code. The `.Archive` folder (585 KB) is excluded from the hub already.

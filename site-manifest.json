@@ -1,17 +1,17 @@
 {
   "repo": "RileyCarney/rileycarney.github.io",
-  "version": "v10.0.2",
-  "commit": "8c9787976faf43829d9ffcabbb2dc855a24b6c31",
-  "shortCommit": "8c97879",
+  "version": "v10.1.0",
+  "commit": "aa481d1c1d40d59e9b1978bd90fb51b94cb1acc2",
+  "shortCommit": "aa481d1",
   "branch": "v11.0.0",
-  "commitDate": "2026-12-29T08:55:51-08:00",
-  "generatedAt": "2026-12-29T19:02:39.192Z",
-  "fileCount": 568,
-  "totalBytes": 34891398,
+  "commitDate": "2026-12-29T13:54:17-08:00",
+  "generatedAt": "2026-12-29T22:00:12.469Z",
+  "fileCount": 582,
+  "totalBytes": 35403818,
   "files": [
     {
       "path": ".well-known/ai-manifest.json",
-      "size": 4390
+      "size": 4552
     },
     {
       "path": "apps/agent-context-studio/app.js",
@@ -39,7 +39,7 @@
     },
     {
       "path": "apps/agent-context-studio/openapi.json",
-      "size": 14475
+      "size": 14502
     },
     {
       "path": "apps/agent-context-studio/repo-scanner.js",
@@ -67,7 +67,7 @@
     },
     {
       "path": "apps/agent-context-studio/tutorial.json",
-      "size": 8892
+      "size": 13140
     },
     {
       "path": "apps/agent-context-studio/webmcp-sim.js",
@@ -103,7 +103,7 @@
     },
     {
       "path": "apps/amazon-returns/openapi.json",
-      "size": 14108
+      "size": 14135
     },
     {
       "path": "apps/amazon-returns/sitemap.xml",
@@ -111,7 +111,7 @@
     },
     {
       "path": "apps/amazon-returns/tutorial.json",
-      "size": 6842
+      "size": 10359
     },
     {
       "path": "apps/app-loader.js",
@@ -127,11 +127,11 @@
     },
     {
       "path": "apps/apps.css",
-      "size": 165460
+      "size": 169651
     },
     {
       "path": "apps/apps.js",
-      "size": 756833
+      "size": 778798
     },
     {
       "path": "apps/bg.css",
@@ -171,7 +171,7 @@
     },
     {
       "path": "apps/c2pa-verifier/openapi.json",
-      "size": 14269
+      "size": 14296
     },
     {
       "path": "apps/c2pa-verifier/report-export.js",
@@ -191,7 +191,7 @@
     },
     {
       "path": "apps/c2pa-verifier/tutorial.json",
-      "size": 9026
+      "size": 13371
     },
     {
       "path": "apps/c2pa-verifier/verify-crypto.js",
@@ -223,11 +223,11 @@
     },
     {
       "path": "apps/calendar/openapi.json",
-      "size": 14924
+      "size": 14951
     },
     {
       "path": "apps/calendar/tutorial.json",
-      "size": 6972
+      "size": 10175
     },
     {
       "path": "apps/dashboard-design/app.js",
@@ -243,7 +243,7 @@
     },
     {
       "path": "apps/dashboard-design/openapi.json",
-      "size": 15080
+      "size": 15107
     },
     {
       "path": "apps/dashboard-design/sitemap.xml",
@@ -251,7 +251,7 @@
     },
     {
       "path": "apps/dashboard-design/tutorial.json",
-      "size": 6895
+      "size": 10074
     },
     {
       "path": "apps/education/curriculum-data.js",
@@ -279,11 +279,11 @@
     },
     {
       "path": "apps/education/openapi.json",
-      "size": 17211
+      "size": 17238
     },
     {
       "path": "apps/education/tutorial.json",
-      "size": 6887
+      "size": 10222
     },
     {
       "path": "apps/general-design/app.js",
@@ -299,7 +299,7 @@
     },
     {
       "path": "apps/general-design/openapi.json",
-      "size": 15076
+      "size": 15103
     },
     {
       "path": "apps/general-design/sitemap.xml",
@@ -307,7 +307,7 @@
     },
     {
       "path": "apps/general-design/tutorial.json",
-      "size": 6453
+      "size": 9814
     },
     {
       "path": "apps/har-analyzer/analyze.js",
@@ -335,7 +335,7 @@
     },
     {
       "path": "apps/har-analyzer/openapi.json",
-      "size": 13760
+      "size": 13787
     },
     {
       "path": "apps/har-analyzer/sanitize.js",
@@ -351,7 +351,7 @@
     },
     {
       "path": "apps/har-analyzer/tutorial.json",
-      "size": 6574
+      "size": 10069
     },
     {
       "path": "apps/har-analyzer/worker.js",
@@ -371,7 +371,7 @@
     },
     {
       "path": "apps/icon-design/openapi.json",
-      "size": 15070
+      "size": 15097
     },
     {
       "path": "apps/icon-design/sitemap.xml",
@@ -379,15 +379,15 @@
     },
     {
       "path": "apps/icon-design/tutorial.json",
-      "size": 6604
+      "size": 10042
     },
     {
       "path": "apps/index.html",
-      "size": 61412
+      "size": 65300
     },
     {
       "path": "apps/llms.txt",
-      "size": 5901
+      "size": 6076
     },
     {
       "path": "apps/local-media-studio/app.js",
@@ -423,7 +423,7 @@
     },
     {
       "path": "apps/local-media-studio/openapi.json",
-      "size": 13998
+      "size": 14025
     },
     {
       "path": "apps/local-media-studio/opfs-scratch.js",
@@ -443,7 +443,7 @@
     },
     {
       "path": "apps/local-media-studio/tutorial.json",
-      "size": 6969
+      "size": 10306
     },
     {
       "path": "apps/local-media-studio/webgpu-filters.js",
@@ -479,7 +479,7 @@
     },
     {
       "path": "apps/local-sql-bench/openapi.json",
-      "size": 13357
+      "size": 13384
     },
     {
       "path": "apps/local-sql-bench/opfs-store.js",
@@ -511,7 +511,7 @@
     },
     {
       "path": "apps/local-sql-bench/tutorial.json",
-      "size": 7071
+      "size": 10373
     },
     {
       "path": "apps/music-player/app.js",
@@ -527,7 +527,7 @@
     },
     {
       "path": "apps/music-player/openapi.json",
-      "size": 12764
+      "size": 12791
     },
     {
       "path": "apps/music-player/sitemap.xml",
@@ -539,7 +539,7 @@
     },
     {
       "path": "apps/music-player/tutorial.json",
-      "size": 6744
+      "size": 10039
     },
     {
       "path": "apps/nugget/index.html",
@@ -563,11 +563,11 @@
     },
     {
       "path": "apps/nugget/openapi.json",
-      "size": 12981
+      "size": 13008
     },
     {
       "path": "apps/nugget/tutorial.json",
-      "size": 6342
+      "size": 9666
     },
     {
       "path": "apps/paint/app.js",
@@ -599,7 +599,7 @@
     },
     {
       "path": "apps/paint/openapi.json",
-      "size": 13273
+      "size": 13300
     },
     {
       "path": "apps/paint/sitemap.xml",
@@ -615,7 +615,7 @@
     },
     {
       "path": "apps/paint/tutorial.json",
-      "size": 6747
+      "size": 10164
     },
     {
       "path": "apps/paint/ui.js",
@@ -647,7 +647,7 @@
     },
     {
       "path": "apps/passkey-lab/openapi.json",
-      "size": 13544
+      "size": 13571
     },
     {
       "path": "apps/passkey-lab/saml-parse.js",
@@ -663,7 +663,7 @@
     },
     {
       "path": "apps/passkey-lab/tutorial.json",
-      "size": 7215
+      "size": 10563
     },
     {
       "path": "apps/passkey-lab/webauthn-decode.js",
@@ -691,7 +691,7 @@
     },
     {
       "path": "apps/password-manager/openapi.json",
-      "size": 13742
+      "size": 13769
     },
     {
       "path": "apps/password-manager/sitemap.xml",
@@ -703,7 +703,7 @@
     },
     {
       "path": "apps/password-manager/tutorial.json",
-      "size": 7123
+      "size": 10443
     },
     {
       "path": "apps/pinball/assets/favicon.svg",
@@ -771,7 +771,7 @@
     },
     {
       "path": "apps/pinball/openapi.json",
-      "size": 12770
+      "size": 12797
     },
     {
       "path": "apps/pinball/sitemap.xml",
@@ -779,7 +779,7 @@
     },
     {
       "path": "apps/pinball/tutorial.json",
-      "size": 6893
+      "size": 10272
     },
     {
       "path": "apps/previews/dashboard-design.svg",
@@ -1651,7 +1651,7 @@
     },
     {
       "path": "apps/rc-travel/openapi.json",
-      "size": 14449
+      "size": 14476
     },
     {
       "path": "apps/rc-travel/sitemap.xml",
@@ -1659,7 +1659,7 @@
     },
     {
       "path": "apps/rc-travel/tutorial.json",
-      "size": 6497
+      "size": 9800
     },
     {
       "path": "apps/rc-typing/assets/app.js",
@@ -1695,7 +1695,7 @@
     },
     {
       "path": "apps/rc-typing/openapi.json",
-      "size": 13023
+      "size": 13050
     },
     {
       "path": "apps/rc-typing/sitemap.xml",
@@ -1703,7 +1703,55 @@
     },
     {
       "path": "apps/rc-typing/tutorial.json",
-      "size": 6652
+      "size": 9984
+    },
+    {
+      "path": "apps/sheet/app.js",
+      "size": 29954
+    },
+    {
+      "path": "apps/sheet/index.html",
+      "size": 4734
+    },
+    {
+      "path": "apps/sheet/sheet-engine.js",
+      "size": 14734
+    },
+    {
+      "path": "apps/sheet/style.css",
+      "size": 8227
+    },
+    {
+      "path": "apps/sheet/tutorial.json",
+      "size": 9633
+    },
+    {
+      "path": "apps/site-exporter/app.js",
+      "size": 48644
+    },
+    {
+      "path": "apps/site-exporter/exporter-engine.js",
+      "size": 28081
+    },
+    {
+      "path": "apps/site-exporter/index.html",
+      "size": 9116
+    },
+    {
+      "path": "apps/site-exporter/llms.txt",
+      "size": 2738
+    },
+    {
+      "path": "apps/site-exporter/openapi.json",
+      "size": 20256
+    },
+    {
+      "path": "apps/site-exporter/style.css",
+      "size": 9726
+    },
+    {
+      "path": "apps/site-exporter/tutorial.json",
+      "size": 11166
     },
     {
       "path": "apps/sitemap.xml",
@@ -1751,7 +1799,7 @@
     },
     {
       "path": "apps/solitaire/openapi.json",
-      "size": 12715
+      "size": 12742
     },
     {
       "path": "apps/solitaire/sitemap.xml",
@@ -1759,7 +1807,7 @@
     },
     {
       "path": "apps/solitaire/tutorial.json",
-      "size": 6449
+      "size": 9813
     },
     {
       "path": "apps/system/achievements/achievements.js",
@@ -1779,11 +1827,11 @@
     },
     {
       "path": "apps/system/ai/api-keys.js",
-      "size": 15320
+      "size": 16642
     },
     {
       "path": "apps/system/ai/app-adapters.js",
-      "size": 74926
+      "size": 88723
     },
     {
       "path": "apps/system/ai/build-specs.js",
@@ -1811,11 +1859,11 @@
     },
     {
       "path": "apps/system/auth/iam-ui.js",
-      "size": 115855
+      "size": 161950
     },
     {
       "path": "apps/system/auth/iam.js",
-      "size": 104384
+      "size": 138269
     },
     {
       "path": "apps/system/auth/inventory.js",
@@ -1835,7 +1883,7 @@
     },
     {
       "path": "apps/system/auth/protected-apps.js",
-      "size": 8998
+      "size": 9019
     },
     {
       "path": "apps/system/auth/README.md",
@@ -1958,8 +2006,12 @@
       "size": 8363
     },
     {
+      "path": "apps/system/mascot/ri-custom-npcs.js",
+      "size": 35313
+    },
+    {
       "path": "apps/system/mascot/ri-director.js",
-      "size": 151279
+      "size": 153945
     },
     {
       "path": "apps/system/mascot/ri-dogs.js",
@@ -1995,11 +2047,11 @@
     },
     {
       "path": "apps/system/mascot/ri-tutorial.js",
-      "size": 115624
+      "size": 159117
     },
     {
       "path": "apps/system/mascot/ri.css",
-      "size": 24192
+      "size": 29815
     },
     {
       "path": "apps/system/mascot/sprites.js",
@@ -2046,6 +2098,10 @@
       "size": 24770
     },
     {
+      "path": "apps/system/statistics/tutorial.json",
+      "size": 11091
+    },
+    {
       "path": "apps/system/theme-sync.js",
       "size": 11127
     },
@@ -2063,7 +2119,7 @@
     },
     {
       "path": "apps/testing/openapi.json",
-      "size": 16062
+      "size": 16089
     },
     {
       "path": "apps/testing/testing-app.js",
@@ -2091,7 +2147,7 @@
     },
     {
       "path": "apps/testing/tutorial.json",
-      "size": 6945
+      "size": 10522
     },
     {
       "path": "apps/to-do-list/assets/app.js",
@@ -2119,7 +2175,7 @@
     },
     {
       "path": "apps/to-do-list/openapi.json",
-      "size": 13880
+      "size": 13907
     },
     {
       "path": "apps/to-do-list/sitemap.xml",
@@ -2127,7 +2183,7 @@
     },
     {
       "path": "apps/to-do-list/tutorial.json",
-      "size": 6365
+      "size": 9781
     },
     {
       "path": "apps/ui-extras.js",
@@ -2147,7 +2203,7 @@
     },
     {
       "path": "apps/website-design/openapi.json",
-      "size": 15076
+      "size": 15103
     },
     {
       "path": "apps/website-design/sitemap.xml",
@@ -2155,7 +2211,7 @@
     },
     {
       "path": "apps/website-design/tutorial.json",
-      "size": 6819
+      "size": 10232
     },
     {
       "path": "assets/apps-icon.png",
@@ -2187,7 +2243,7 @@
     },
     {
       "path": "css/site-cache.css",
-      "size": 17902
+      "size": 17730
     },
     {
       "path": "index.html",
@@ -2195,7 +2251,7 @@
     },
     {
       "path": "js/blank-site-export.js",
-      "size": 10336
+      "size": 16706
     },
     {
       "path": "js/landing.js",
@@ -2207,7 +2263,7 @@
     },
     {
       "path": "js/site-cache.js",
-      "size": 46242
+      "size": 41395
     },
     {
       "path": "js/site-db-restore.js",
@@ -2215,15 +2271,15 @@
     },
     {
       "path": "llms-full.txt",
-      "size": 69102
+      "size": 72272
     },
     {
       "path": "llms.txt",
-      "size": 10341
+      "size": 10592
     },
     {
       "path": "openapi.json",
-      "size": 64836
+      "size": 71919
     },
     {
       "path": "portfolio/assets/check-icon.svg",
@@ -2298,10 +2354,10 @@
       "name": "v11.0.0",
       "gitBranch": "v11.0.0",
       "isDefault": false,
-      "commit": "8c9787976faf43829d9ffcabbb2dc855a24b6c31",
-      "shortCommit": "8c97879",
-      "subject": "v10.0.2",
-      "date": "2026-12-29T08:55:51-08:00"
+      "commit": "aa481d1c1d40d59e9b1978bd90fb51b94cb1acc2",
+      "shortCommit": "aa481d1",
+      "subject": "v10.1.0",
+      "date": "2026-12-29T13:54:17-08:00"
     },
     {
       "id": "v10.0.0",
@@ -2390,10 +2446,10 @@
       "name": "v11.0.0",
       "gitBranch": "v11.0.0",
       "isDefault": false,
-      "commit": "8c9787976faf43829d9ffcabbb2dc855a24b6c31",
-      "shortCommit": "8c97879",
-      "subject": "v10.0.2",
-      "date": "2026-12-29T08:55:51-08:00"
+      "commit": "aa481d1c1d40d59e9b1978bd90fb51b94cb1acc2",
+      "shortCommit": "aa481d1",
+      "subject": "v10.1.0",
+      "date": "2026-12-29T13:54:17-08:00"
     },
     {
       "id": "v10.0.0",
@@ -2477,6 +2533,24 @@
     }
   ],
   "recentCommits": [
+    {
+      "commit": "aa481d1c1d40d59e9b1978bd90fb51b94cb1acc2",
+      "shortCommit": "aa481d1",
+      "subject": "v10.1.0",
+      "date": "2026-12-29T13:54:17-08:00"
+    },
+    {
+      "commit": "6d1285d85ae69272ba0c1135487eb3fa96f6194a",
+      "shortCommit": "6d1285d",
+      "subject": "v10.0.4",
+      "date": "2026-12-29T11:06:54-08:00"
+    },
+    {
+      "commit": "aadf7cc62ea3795f8c9c9062941c11b56758b73f",
+      "shortCommit": "aadf7cc",
+      "subject": "v10.0.3",
+      "date": "2026-12-29T11:03:52-08:00"
+    },
     {
       "commit": "8c9787976faf43829d9ffcabbb2dc855a24b6c31",
       "shortCommit": "8c97879",
@@ -2638,24 +2712,6 @@
       "shortCommit": "a0158ec",
       "subject": "v9.7.2",
       "date": "2026-12-28T15:03:53-08:00"
-    },
-    {
-      "commit": "bed24032a4210386b2f87edf8d352afcf5ed1d31",
-      "shortCommit": "bed2403",
-      "subject": "v9.7.1",
-      "date": "2026-12-28T15:02:25-08:00"
-    },
-    {
-      "commit": "96fcb7482ff3dd9760c5a4f8bfc82f578e3a48f2",
-      "shortCommit": "96fcb74",
-      "subject": "v9.7.0",
-      "date": "2026-12-28T15:01:33-08:00"
-    },
-    {
-      "commit": "41053e10b83400e515773705c09434f131d9802c",
-      "shortCommit": "41053e1",
-      "subject": "v9.6.2",
-      "date": "2026-12-28T14:59:23-08:00"
     }
   ]
 }
