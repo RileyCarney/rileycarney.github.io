@@ -102,6 +102,7 @@
   // Focused-window jumping & perching state
   var windowPerchState = null;
   var windowPerchSuppressUntil = 0;
+  var dismissedWindowPerch = null; // { frame, left, top }
   var DEFAULT_HITBOX_LABEL = 'Right-click for Ri menu or drag Ri';
   var DEFAULT_HITBOX_TITLE = 'Right-click for Ri menu • Drag to toss (Alt+H)';
 
@@ -262,6 +263,7 @@
       flushAchievementDoneCallbacks();
       pointState = null;
       windowPerchState = null;
+      dismissedWindowPerch = null;
       syncAppInteractionLayer();
       if (climbPhase !== 'idle') endClimb();
       syncHitbox(0, 0, 1, false);
@@ -434,6 +436,37 @@
     targetX = Math.max(8, Math.min(vw - spriteW - 8, Math.round(targetX)));
     var targetY = Math.max(4, Math.round(r.top - 19 * s));
     return { x: targetX, y: targetY };
+  }
+
+  function createDismissedWindowPerch(perchState) {
+    if (!perchState || !perchState.frame) return null;
+    var rect = typeof perchState.frame.getBoundingClientRect === 'function'
+      ? perchState.frame.getBoundingClientRect()
+      : null;
+    var left = (rect && typeof rect.left === 'number' && isFinite(rect.left))
+      ? rect.left
+      : ((typeof perchState.prevRectLeft === 'number' && isFinite(perchState.prevRectLeft)) ? perchState.prevRectLeft : 0);
+    var top = (rect && typeof rect.top === 'number' && isFinite(rect.top))
+      ? rect.top
+      : ((typeof perchState.prevRectTop === 'number' && isFinite(perchState.prevRectTop)) ? perchState.prevRectTop : 0);
+    return { frame: perchState.frame, left: left, top: top };
+  }
+
+  function shouldBlockWindowPerch(dismissed, focusedWin) {
+    if (!dismissed || !focusedWin || focusedWin.frame !== dismissed.frame) return false;
+    var rect = focusedWin.rect;
+    if (rect && typeof rect.left === 'number' && isFinite(rect.left) && typeof rect.top === 'number' && isFinite(rect.top)) {
+      if (Math.abs(rect.left - dismissed.left) > 1 || Math.abs(rect.top - dismissed.top) > 1) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  function shouldClearDismissedWindowOnFocus(dismissed, detail) {
+    if (!dismissed || !detail) return false;
+    if (!Boolean(detail.key || detail.slug || detail.frame)) return false;
+    return detail.frame !== dismissed.frame;
   }
 
   function isInAnimation() {
@@ -1584,8 +1617,9 @@
       pendingAction = null;
       pointState = null;
       if (windowPerchState) {
+        dismissedWindowPerch = createDismissedWindowPerch(windowPerchState);
         windowPerchState = null;
-        windowPerchSuppressUntil = Date.now() + 3000;
+        windowPerchSuppressUntil = 0;
       }
       syncAppInteractionLayer();
       document.body.classList.add('ri-dragging-mascot');
@@ -1614,8 +1648,9 @@
       pendingAction = null;
       pointState = null;
       if (windowPerchState) {
+        dismissedWindowPerch = createDismissedWindowPerch(windowPerchState);
         windowPerchState = null;
-        windowPerchSuppressUntil = Date.now() + 3000;
+        windowPerchSuppressUntil = 0;
       }
       syncAppInteractionLayer();
       document.body.classList.add('ri-dragging-mascot');
@@ -2827,6 +2862,13 @@
 
     if (currentMode !== 'off' && Date.now() >= windowPerchSuppressUntil) {
       var focusedWin = getFocusedAppWindow();
+      if (focusedWin && dismissedWindowPerch) {
+        if (shouldBlockWindowPerch(dismissedWindowPerch, focusedWin)) {
+          focusedWin = null;
+        } else {
+          dismissedWindowPerch = null;
+        }
+      }
       if (focusedWin) {
         var reducedPerch = Boolean(render.prefersReducedMotion && render.prefersReducedMotion());
         var target = computeWindowPerchTarget(focusedWin.rect, sw, sh, scale);
@@ -3466,6 +3508,9 @@
 
     root.addEventListener('carnsi:window-focus-changed', function (ev) {
       var detail = ev && ev.detail;
+      if (shouldClearDismissedWindowOnFocus(dismissedWindowPerch, detail)) {
+        dismissedWindowPerch = null;
+      }
       if (detail && detail.slug && (!windowPerchState || windowPerchState.frame !== detail.frame)) {
         windowPerchSuppressUntil = 0;
       }
@@ -3876,6 +3921,9 @@
     hasOpenAppWindow: hasOpenAppWindow,
     getFocusedAppWindow: getFocusedAppWindow,
     computeWindowPerchTarget: computeWindowPerchTarget,
+    createDismissedWindowPerch: createDismissedWindowPerch,
+    shouldBlockWindowPerch: shouldBlockWindowPerch,
+    shouldClearDismissedWindowOnFocus: shouldClearDismissedWindowOnFocus,
     stepWindowPerchPhysics: stepWindowPerchPhysics,
     getPresentCooldown: nextPresentCooldown,
     resolveRagdollPickup: resolveRagdollPickup,
