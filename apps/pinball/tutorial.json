@@ -1,0 +1,109 @@
+{
+  "appSummary": "Pinball (apps/pinball/) is a zero-dependency retro arcade HTML5 Canvas pinball game featuring a 120 Hz fixed-timestep custom 2D physics engine, three selectable tables (Cosmic Cadet, Wild West Saloon, Haunted Manor), procedural WebAudio synthesizers, bevelled Space Cadet-inspired side panel chrome, responsive keyboard/multi-touch input, and per-table localStorage high scores.",
+  "pieces": [
+    {
+      "name": "Fixed-Timestep 120 Hz Physics & Anti-Tunnelling Substeps",
+      "summary": "assets/js/physics.js simulates gravity, wall reflections, rotating flippers, slingshots, bumpers, drop targets, one-way gates, rollovers, kickers, nudge, and tilt using a fixed 120 Hz accumulator with substep collision sweeps to prevent fast balls from passing through flippers.",
+      "blackboardText": "Professor Ri adjusts his glasses and draws a ball flying toward a thin flipper: variable frame rates make physics unpredictable, and a fast ball can teleport straight through a thin paddle between frames! Fixed 120 Hz substeps keep collisions crisp and deterministic on both 60 Hz and 144 Hz monitors.",
+      "blackboardDiagram": "[rAF dt] -> [Accumulator] -> while (acc >= 1/120s):\n                               [Substep Move + Swept Collision + Impulse]",
+      "companyExamples": [
+        {
+          "company": "Unity / Unreal Engine",
+          "detail": "Separate fixed-timestep physics simulation loops from variable-rate rendering loops to prevent frame-rate-dependent glitches and tunnelling."
+        },
+        {
+          "company": "Box2D (used by Angry Birds, Limbo)",
+          "detail": "Applies continuous collision detection (CCD) and fixed substepping for fast-moving rigid bodies against thin walls and paddles."
+        },
+        {
+          "company": "Valve (Source Engine)",
+          "detail": "Runs deterministic fixed-tick simulation steps so gameplay timing stays identical across wildly different client hardware."
+        }
+      ],
+      "selector": "#pinball-canvas",
+      "anchor": {
+        "x": 38,
+        "y": 50
+      },
+      "tourSpot": "120 Hz Physics Playfield"
+    },
+    {
+      "name": "Data-Driven Multi-Table Architecture",
+      "summary": "assets/js/tables/ defines three complete tables (Cosmic Cadet, Wild West Saloon, Haunted Manor) with distinct geometry, bumpers, missions, kickers, crypt locks, 3-ball multiball, and themes loaded uniformly by game.js and render.js.",
+      "blackboardText": "Professor Ri writes 1 Engine + 3 Table Specs in chalk: defining rails, bumpers, missions, and palettes declaratively as data modules lets one physics and rendering engine power completely different games without duplicating simulation code!",
+      "blackboardDiagram": "[tables/cosmic.js]  --+\n[tables/saloon.js]  --+--> [game.js + physics.js + render.js] -> [Canvas]\n[tables/manor.js]   --+",
+      "companyExamples": [
+        {
+          "company": "Epic Games (Fortnite)",
+          "detail": "Drives seasonal map mechanics, scoring rules, and visuals through data-driven asset definitions executed by one shared core runtime."
+        },
+        {
+          "company": "Nintendo",
+          "detail": "Builds reusable physics/state cores parameterized by level-data tables to keep core collision invariants battle-tested across stages."
+        },
+        {
+          "company": "Roblox",
+          "detail": "Separates the shared deterministic simulation engine from declarative place/geometry data loaded dynamically per experience."
+        }
+      ],
+      "selector": "#table-selector, #btn-start, #pinball-canvas",
+      "anchor": {
+        "x": 42,
+        "y": 34
+      },
+      "tourSpot": "Multi-Table Selector"
+    },
+    {
+      "name": "Procedural WebAudio Synthesizer & Side Panel UI",
+      "summary": "assets/js/audio.js, assets/js/render.js, and assets/js/ui.js synthesize table-specific bumper pings, flipper clacks, and fanfare sounds directly via WebAudio oscillators/envelopes (zero external MP3s), paired with a glowing VT323 score display and 3-line mission ticker.",
+      "blackboardText": "Professor Ri draws a sine/square envelope on the blackboard: synthesizing sound effects mathematically with the Web Audio API uses zero bandwidth, plays with sub-millisecond latency on every bumper hit, and lets each table swap palettes effortlessly.",
+      "blackboardDiagram": "[Collision Event] -> [audio.js Oscillator + Gain Envelope] -> [AudioContext]\n                  -> [ui.js Mission Ticker + Score Display]",
+      "companyExamples": [
+        {
+          "company": "Supergiant Games / Indie Web Studios",
+          "detail": "Use real-time parameter modulation and lightweight procedural synth cues so rapid impact sounds never clip or sound repetitive."
+        },
+        {
+          "company": "Discord / Slack",
+          "detail": "Generate crisp low-latency UI notification tones programmatically across desktop and web clients."
+        },
+        {
+          "company": "Chrome Dino / Classic Arcade Emulators",
+          "detail": "Rely on zero-asset WebAudio synthesis so offline games remain instant and tiny."
+        }
+      ],
+      "selector": "#hud-ticker, #btn-mute",
+      "anchor": {
+        "x": 78,
+        "y": 38
+      },
+      "tourSpot": "WebAudio & Mission Ticker"
+    },
+    {
+      "name": "Input Handling, State Persistence & Hub AI Actions",
+      "summary": "assets/js/input.js, assets/js/config.js, and assets/js/main.js unify keyboard and multi-touch flipper/plunger/nudge controls, honor prefers-reduced-motion, persist mute/table/high scores in localStorage, and expose getState / selectTable via CarnSiAI.",
+      "blackboardText": "Professor Ri taps the dual-input arrows on the chalkboard: mapping keyboard keys, touch zones, and AI commands onto a single normalized input state keeps game rules decoupled from whichever device the player uses.",
+      "blackboardDiagram": "[Keyboard / Multi-Touch] -> [Normalized Input State] -> [game.js Step]\n[localStorage]           <-> [High Scores, Table, Mute]",
+      "companyExamples": [
+        {
+          "company": "Nintendo Switch / Steam Input",
+          "detail": "Translate diverse physical inputs (touch, keyboard, controllers) into abstract action states before feeding game logic."
+        },
+        {
+          "company": "Google Stadia / Xbox Cloud Gaming",
+          "detail": "Serialize high-level input frames and compact game state snapshots cleanly across control and persistence layers."
+        },
+        {
+          "company": "EA / Riot Games",
+          "detail": "Store per-mode leaderboards and user preference flags separately from active real-time simulation loops."
+        }
+      ],
+      "selector": "#btn-pause, #btn-new-game, #touch-controls",
+      "anchor": {
+        "x": 78,
+        "y": 74
+      },
+      "tourSpot": "Pause, Restart & Touch Pads"
+    }
+  ]
+}

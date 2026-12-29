@@ -1,0 +1,135 @@
+{
+  "appSummary": "Agent Context Studio (apps/agent-context-studio/) is a 100% client-side authoring, linting, prompt-injection scanning, WebMCP testing, and read-only repository-auditing workbench for AGENTS.md, SKILL.md, llms.txt, MCP JSON Schemas, and WebMCP declarations. Every module uses UMD exports with zero uploads, keeping drafts either in memory or inside window.RCSecureStore.",
+  "pieces": [
+    {
+      "name": "Split-Pane Editor & YAML Frontmatter Parser",
+      "summary": "index.html, app.js, and frontmatter-parse.js provide a split-pane editor with undo history, strict safe YAML frontmatter parsing/serialization, and safe DOM-only Markdown preview (textContent, never raw HTML).",
+      "blackboardText": "Professor Ri puts on his glasses, adjusts his teacher cap, and chalks out the editing pipeline: raw Markdown enters the parser, frontmatter metadata is separated cleanly from body prose, and the preview renders strictly through safe DOM nodes so untrusted text can never execute scripts.",
+      "blackboardDiagram": "[Editor Textarea] -> [frontmatter-parse.js] -> { meta, body }\n                                                    |\n                             [Safe DOM Renderer] <--+ (textContent only)",
+      "companyExamples": [
+        {
+          "company": "GitHub",
+          "detail": "Parses YAML frontmatter in Markdown docs, Actions workflows, and repository metadata using strict schema-bounded parsers to prevent script injection and deserialization attacks across millions of repos."
+        },
+        {
+          "company": "Stripe",
+          "detail": "Renders developer documentation from structured MDX/frontmatter pipelines where metadata drives navigation, API versioning, and safe sanitized rendering at edge CDNs."
+        },
+        {
+          "company": "Notion",
+          "detail": "Separates document block metadata from rendered text trees so undo/redo stacks and cross-view previews stay deterministic and XSS-safe."
+        }
+      ],
+      "selector": "#source-editor, #tab-editor",
+      "anchor": {
+        "x": 25,
+        "y": 52
+      },
+      "tourSpot": "Split-Pane Editor & Frontmatter"
+    },
+    {
+      "name": "Deterministic Schema Linter & Token-Budget Estimator",
+      "summary": "schema-lint.js and token-estimate.js validate SKILL.md, AGENTS.md, llms.txt, and MCP/WebMCP JSON Schemas using ReDoS-guarded validators, offer one-click auto-fixes, and estimate token budgets by section.",
+      "blackboardText": "Standing by the blackboard with a chalk pointer, Professor Ri explains that context windows are finite budgets. Before any agent sees a document, deterministic static checks catch missing fields, runaway regexes, and bloated sections right on the client.",
+      "blackboardDiagram": "[Draft + Schema] -> [schema-lint.js]    -> diagnostics + auto-fix\n                 -> [token-estimate.js] -> section token bars",
+      "companyExamples": [
+        {
+          "company": "Anthropic",
+          "detail": "Designs compact tool schemas and prompt-caching strategies so repeated system instructions and skill definitions fit cleanly within token budgets and reduce latency."
+        },
+        {
+          "company": "Cloudflare",
+          "detail": "Uses linear-time/bounded validation rules at its edge WAF and Workers configuration validators to guarantee malformed inputs cannot cause CPU stalls (ReDoS)."
+        },
+        {
+          "company": "Shopify",
+          "detail": "Runs automated GraphQL and JSON Schema linters in CI to enforce API contract hygiene and prevent breaking changes before deployment."
+        }
+      ],
+      "selector": "#subtab-lint, #budget-progressbar",
+      "anchor": {
+        "x": 74,
+        "y": 44
+      },
+      "tourSpot": "Schema Linter & Token Budget"
+    },
+    {
+      "name": "Prompt-Injection & Hygiene Scanner",
+      "summary": "The security pass inside schema-lint.js scans drafts for invisible zero-width or bidirectional Unicode characters, hidden HTML comment overrides, secret exfiltration language, unsafe URL schemes, and dangerous shell commands.",
+      "blackboardText": "Professor Ri taps the chalk warning box on the blackboard: LLM context files are executable instructions to agents. Invisible Unicode or buried HTML comments can hijack tool calls just like SQL injection hijacks queries, so static hygiene scans run before sharing.",
+      "blackboardDiagram": "[Raw Context] -> [Unicode/Bidi Check] -> [Comment Override Scan]\n              -> [Secret/Shell Rules] -> Risk Findings & Line Hits",
+      "companyExamples": [
+        {
+          "company": "Microsoft",
+          "detail": "Applies prompt-shielding and content-safety scanners across Copilot and Azure AI Foundry to separate trusted system prompts from untrusted repository or web text."
+        },
+        {
+          "company": "GitLab",
+          "detail": "Runs static secret-detection and supply-chain scanners on merge requests before code or config enters production runners."
+        },
+        {
+          "company": "Google",
+          "detail": "Defends Gemini agentic workflows with multi-layered prompt-injection filtering, provenance boundaries, and strict tool permission checks."
+        }
+      ],
+      "selector": "#btn-autofix, #subtab-lint, #source-editor",
+      "anchor": {
+        "x": 68,
+        "y": 26
+      },
+      "tourSpot": "Prompt-Injection Scanner"
+    },
+    {
+      "name": "WebMCP Tool Playground & Mock Agent Simulator",
+      "summary": "webmcp-sim.js and templates.js detect browser WebMCP capabilities, bridge live document.modelContext.registerTool calls, execute schema-validated mock agent invocations, and export imperative JS or declarative HTML snippets.",
+      "blackboardText": "With chalk arrows radiating from the blackboard, Professor Ri shows how structured tool declarations turn passive web pages into typed APIs that agents can invoke safely through parameter validation and explicit response envelopes.",
+      "blackboardDiagram": "[Tool Schema] -> [webmcp-sim.js] -> [Validate Args] -> [Mock / Live Call]\n                                                            |\n                       [JS / HTML Export Snippet] <---------+",
+      "companyExamples": [
+        {
+          "company": "OpenAI",
+          "detail": "Uses JSON Schema-backed function calling and MCP tool contracts to validate model-generated arguments deterministically before invoking external services."
+        },
+        {
+          "company": "Figma",
+          "detail": "Exposes structured plugin and inspection APIs with typed contracts so automated tools and design agents can read and manipulate canvas nodes safely."
+        },
+        {
+          "company": "Datadog",
+          "detail": "Standardizes operational runbook and query tools behind schema-validated interfaces so automation agents execute read-only diagnostics reliably."
+        }
+      ],
+      "selector": "#tab-webmcp",
+      "anchor": {
+        "x": 48,
+        "y": 14
+      },
+      "tourSpot": "WebMCP Tool Playground"
+    },
+    {
+      "name": "Read-Only Repo Auditor, Built-in AI & ZIP Exporter",
+      "summary": "repo-scanner.js, builtin-ai-adapter.js, and exporters.js inspect local folders read-only (showDirectoryPicker with webkitdirectory/drag-drop fallback), optionally invoke Chrome Built-in AI with deterministic fallbacks, and build pure-JS STORE ZIP bundles.",
+      "blackboardText": "Professor Ri circles the final box on the chalkboard: read-only directory handles keep user source code private in memory, progressive AI adapters gracefully fall back to deterministic rules when unavailable, and pure-JS ZIP framing exports ready-to-commit context bundles offline.",
+      "blackboardDiagram": "[Local Folder (RO)] -> [repo-scanner.js] -> Draft llms.txt / AGENTS.md\n                                                |\n[builtin-ai-adapter.js] (optional) -------------+-> [exporters.js ZIP]",
+      "companyExamples": [
+        {
+          "company": "Vercel",
+          "detail": "Scans repository file trees and package manifests statically to infer framework conventions and generate deployment configurations without mutating user repos."
+        },
+        {
+          "company": "Cursor",
+          "detail": "Indexes local repository structure and rule files client-side with incremental context ranking to tailor agent instructions per codebase."
+        },
+        {
+          "company": "Atlassian",
+          "detail": "Bundles multi-artifact configuration exports in-browser with deterministic manifests so teams can audit changes before committing them to source control."
+        }
+      ],
+      "selector": "#tab-repo, #btn-export-zip",
+      "anchor": {
+        "x": 82,
+        "y": 14
+      },
+      "tourSpot": "Repo Auditor & ZIP Export"
+    }
+  ]
+}

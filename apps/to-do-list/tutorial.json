@@ -1,0 +1,109 @@
+{
+  "appSummary": "To do (apps/to-do-list/) is a standalone, zero-backend scrollable task manager with nested folder organization, drag-and-drop sorting, .zip Markdown export, and optional post-quantum encryption (ML-KEM-512 + Argon2id (64 MiB, t=3, p=1) + AES-256-GCM) with automatic Vault v1/v2 → v3 migration.",
+  "pieces": [
+    {
+      "name": "Scrollable Task Engine & CRUD State",
+      "summary": "assets/engine.js and assets/app.js manage task creation (+), completion toggling (right-aligned checkmarks), bulk/item deletion (trash icon), and clean state updates with zero external backend dependencies.",
+      "blackboardText": "Professor Ri adjusts his glasses and draws a minimal task record on the blackboard: keeping task state inside a tiny, well-typed engine (id, text, done, folderId) makes list filtering, toggling, and undo/sync fast and reliable.",
+      "blackboardDiagram": "[Task Action: + / Toggle / Delete] -> [engine.js State Mutation] -> [Re-render List]",
+      "companyExamples": [
+        {
+          "company": "Todoist / Things",
+          "detail": "Use compact local task objects indexed by stable IDs and folder/project references so rapid check-offs remain instant even offline."
+        },
+        {
+          "company": "Linear",
+          "detail": "Applies optimistic local state mutations so adding or completing items updates the UI with zero perceived lag."
+        },
+        {
+          "company": "Apple Reminders",
+          "detail": "Separates list metadata from task item records to make reordering and bulk cleanup fast and safe."
+        }
+      ],
+      "selector": "#add-todo-form, #todo-list-scroll",
+      "anchor": {
+        "x": 50,
+        "y": 34
+      },
+      "tourSpot": "Task Quick-Add & List"
+    },
+    {
+      "name": "Hierarchical Folder Explorer & Drag-and-Drop",
+      "summary": "The built-in File Explorer supports / (Root), nested folders, drag-and-drop task/folder organization, and path navigation so tasks scale cleanly from quick checklists to structured projects.",
+      "blackboardText": "Professor Ri sketches a tree with parent pointers: representing folders with parentId links lets you nest projects arbitrarily deep and move an entire subtree in O(1) time simply by updating one pointer!",
+      "blackboardDiagram": "[/ (Root)]\n  |-- Work/      (parentId: root)\n  |     +-- Q4/  (parentId: work)\n  +-- Personal/  (parentId: root)",
+      "companyExamples": [
+        {
+          "company": "Google Drive / Dropbox",
+          "detail": "Model folder hierarchies as metadata trees where moving a folder updates parent edges without rewriting child file payloads."
+        },
+        {
+          "company": "Notion / Obsidian",
+          "detail": "Pair nested sidebar trees with drag-and-drop reparenting to organize notes and checklists effortlessly."
+        },
+        {
+          "company": "VS Code Explorer",
+          "detail": "Tracks tree expansion state and drag-drop targets cleanly over flat ID-indexed node maps."
+        }
+      ],
+      "selector": "#toggle-folder-form-btn, #todo-board",
+      "anchor": {
+        "x": 26,
+        "y": 54
+      },
+      "tourSpot": "Nested Folder Explorer"
+    },
+    {
+      "name": "Optional Post-Quantum Encryption & Vault Migration",
+      "summary": "assets/mlkem512.js and assets/crypto.js implement optional password-protected encryption combining NIST FIPS 203 ML-KEM-512, Argon2id (64 MiB, t=3, p=1), and AES-256-GCM, automatically migrating older Vault v1/v2 formats to v3.",
+      "blackboardText": "Professor Ri writes v1/v2 -> v3 on the chalkboard: security algorithms evolve! Building automatic schema-versioned vault migration lets older encrypted task lists upgrade seamlessly to post-quantum ML-KEM-512 + Argon2id without locking users out of legacy data.",
+      "blackboardDiagram": "[Password + Salt] -> [Argon2id 64MiB] --+\n                                         +-> [AES-256-GCM] -> Encrypted Tasks\n[ML-KEM-512] ---------------------------+   (auto-migrates v1/v2 -> v3)",
+      "companyExamples": [
+        {
+          "company": "1Password / Bitwarden",
+          "detail": "Use versioned vault envelope headers (v1/v2/v3) to transparently upgrade KDF parameters and ciphers on unlock."
+        },
+        {
+          "company": "Signal / Cloudflare",
+          "detail": "Layer post-quantum ML-KEM key encapsulation alongside battle-tested classical symmetric encryption."
+        },
+        {
+          "company": "KeePass",
+          "detail": "Supports progressive KDF algorithm upgrades (AES-KDF -> Argon2id) while maintaining backward read compatibility."
+        }
+      ],
+      "selector": "#lock-vault-btn, #hotkeys-btn, #todo-counts",
+      "anchor": {
+        "x": 76,
+        "y": 16
+      },
+      "tourSpot": "Encryption & Vault Lock"
+    },
+    {
+      "name": "Markdown .zip Export & Hub AI Action Gate",
+      "summary": "Users can export tasks and nested folders as a .zip archive of Markdown files, while CarnSiAI / WebMCP exposes listTasks (read) and createTask (write, requires confirm: true), returning VAULT_LOCKED when encryption is active and locked.",
+      "blackboardText": "Professor Ri circles the .zip archive and VAULT_LOCKED badge: exporting plain Markdown preserves long-term data ownership, while fail-closed VAULT_LOCKED responses guarantee AI agents never bypass user encryption!",
+      "blackboardDiagram": "[Folder Tree] -> [Markdown Generator] -> [In-Browser .zip Export]\n[CarnSiAI]    -> Locked? VAULT_LOCKED | Unlocked: listTasks / createTask(confirm)",
+      "companyExamples": [
+        {
+          "company": "Obsidian / Logseq",
+          "detail": "Store and export tasks in portable human-readable Markdown directories so users are never locked into a proprietary format."
+        },
+        {
+          "company": "Notion",
+          "detail": "Supports hierarchical Markdown + ZIP exports preserving folder structure across workspaces."
+        },
+        {
+          "company": "Apple Siri / Shortcuts",
+          "detail": "Enforce device-lock checks (VAULT_LOCKED) before allowing automated assistants to read or mutate private reminders."
+        }
+      ],
+      "selector": "#download-menu-btn, #todo-search-input",
+      "anchor": {
+        "x": 84,
+        "y": 24
+      },
+      "tourSpot": "Markdown ZIP Export & Search"
+    }
+  ]
+}

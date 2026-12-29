@@ -1,0 +1,109 @@
+{
+  "appSummary": "Education (apps/education/) delivers 20 built-in dual-audience task playbooks (4 each across IT, Programming, Mathematics, Design, and Social Media) that teach both humans and AI agents how to perform practical technical workflows. It supports Human, AI, and Side-by-Side modes, interactive practice verification, custom task authoring, JSON import/export, and SKILL.md / WebMCP prompt exports locally with zero uploads.",
+  "pieces": [
+    {
+      "name": "Dual-Audience Curriculum Schema",
+      "summary": "curriculum-data.js defines 20 structured playbooks spanning IT, Programming, Mathematics, Design, and Social Media, pairing human-readable mental models and worked steps with explicit AI agent execution protocols and verification criteria.",
+      "blackboardText": "Professor Ri adjusts his glasses and draws two parallel columns in chalk: humans learn best from intuition, analogies, and worked examples, while AI agents execute best from explicit inputs, tool constraints, and acceptance checks. One curriculum schema serves both audiences!",
+      "blackboardDiagram": "[Playbook Record]\n   |-- Human Track: intuition, steps, pitfalls\n   +-- AI Track:    constraints, tool calls, verification rubric",
+      "companyExamples": [
+        {
+          "company": "Stripe",
+          "detail": "Writes dual-purpose API documentation structured simultaneously for human developers reading guides and LLM agents ingesting OpenAPI/llms.txt specs."
+        },
+        {
+          "company": "Twilio",
+          "detail": "Pairs interactive tutorial walkthroughs with strict machine-readable request/response contracts to minimize onboarding errors for both engineers and bots."
+        },
+        {
+          "company": "HashiCorp",
+          "detail": "Documents Terraform workflows with paired human runbooks and deterministic provider schemas so automated pipelines execute identical logic."
+        }
+      ],
+      "selector": "#edu-subject-cards, #edu-lesson-list",
+      "anchor": {
+        "x": 34,
+        "y": 30
+      },
+      "tourSpot": "Curriculum Subjects & Lessons"
+    },
+    {
+      "name": "Pure Engine, Filtering & Practice Verification",
+      "summary": "education-engine.js is a zero-DOM UMD module handling subject/difficulty filtering, deterministic practice verification, custom draft validation, and local persistence (rc_education_progress_v1, rc_education_custom_v1), tested via test/education.test.js.",
+      "blackboardText": "Professor Ri underlines \"Pure UMD Engine\" on the chalkboard: keeping grading, filtering, and validation logic completely separate from the DOM means the exact same rules run identically inside the browser UI, Node.js tests, and AI tool calls.",
+      "blackboardDiagram": "[UI / Tests / AI API] -> [education-engine.js] -> [Filter / Verify / Persist]\n                          (pure UMD, zero DOM)",
+      "companyExamples": [
+        {
+          "company": "Khan Academy",
+          "detail": "Separates exercise grading and mastery calculation engines from frontend rendering so web, mobile, and offline test harnesses share one source of truth."
+        },
+        {
+          "company": "Duolingo",
+          "detail": "Runs deterministic spaced-repetition and answer-evaluation modules behind clean interfaces independent of client animation layers."
+        },
+        {
+          "company": "LeetCode",
+          "detail": "Isolates problem metadata, validation rules, and execution scoring engines from web UI components for reproducible evaluation."
+        }
+      ],
+      "selector": "#edu-search, #edu-subcategory, #edu-difficulty",
+      "anchor": {
+        "x": 52,
+        "y": 18
+      },
+      "tourSpot": "Filter & Search Controls"
+    },
+    {
+      "name": "Human / AI / Side-by-Side Workspace Controller",
+      "summary": "education-app.js, index.html, and education.css render subject cards, progress indicators, mode switching (Human, AI, Side-by-Side), and custom task authoring modals strictly with safe DOM calls (textContent) and --d-* design tokens.",
+      "blackboardText": "Professor Ri taps his chalk pointer between the two panes: Side-by-Side mode lets learners immediately contrast how a human diagnoses a problem against how an AI agent structures deterministic steps to solve the same task.",
+      "blackboardDiagram": "[Subject Cards & Filters] -> [Mode Switch: Human | AI | Side-by-Side]\n                                        |\n              [Progress & Mastery Strip] <+",
+      "companyExamples": [
+        {
+          "company": "GitHub Docs",
+          "detail": "Uses tabbed multi-persona views (CLI, UI, API, Actions) so readers switch between manual and automated instructions without losing context."
+        },
+        {
+          "company": "MDN Web Docs",
+          "detail": "Combines explanatory prose with interactive side-by-side live code and output sandboxes for immediate comprehension."
+        },
+        {
+          "company": "Codecademy",
+          "detail": "Aligns instructional narrative, editor inputs, and automated verification feedback in a unified split-pane learning layout."
+        }
+      ],
+      "selector": "#edu-mode-split, #edu-mode-human, #edu-detail",
+      "anchor": {
+        "x": 72,
+        "y": 52
+      },
+      "tourSpot": "Human / AI / Split Modes"
+    },
+    {
+      "name": "Multi-Format Exporter & AI Adapter Integration",
+      "summary": "education-engine.js exports any lesson or custom playbook as SKILL.md, JSON, System Prompt, or WebMCP snippet, while CarnSiAI exposes listSubjects, listLessons, getLesson, exportSkillMd, verifyPractice, and getProgress.",
+      "blackboardText": "Professor Ri circles the export arrows: authoring a playbook once unlocks multiple deployment targets — human study sheets, downloadable SKILL.md agent files, reusable system prompts, and live WebMCP tool queries.",
+      "blackboardDiagram": "[Playbook] -> [SKILL.md] / [System Prompt] / [JSON] / [WebMCP Snippet]\n           -> [CarnSiAI Read Actions]",
+      "companyExamples": [
+        {
+          "company": "OpenAI",
+          "detail": "Publishes reusable prompt packs and structured evaluation specs in portable formats shared across web playgrounds and API SDKs."
+        },
+        {
+          "company": "LangChain / Hugging Face",
+          "detail": "Distribute agent workflows, datasets, and prompt templates as portable JSON/Markdown bundles usable across local and cloud runtimes."
+        },
+        {
+          "company": "Vercel",
+          "detail": "Compiles documentation sources into both human web pages and agent-consumable Markdown/llms.txt endpoints automatically."
+        }
+      ],
+      "selector": "#edu-btn-author, #edu-btn-backup, #edu-progress-track",
+      "anchor": {
+        "x": 84,
+        "y": 12
+      },
+      "tourSpot": "Authoring, Backup & Progress"
+    }
+  ]
+}

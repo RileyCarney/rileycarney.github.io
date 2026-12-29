@@ -1,0 +1,109 @@
+{
+  "appSummary": "Typist (apps/rc-typing/) is a client-side typing practice application with real-time WPM and accuracy metrics across prose, code, and symbol-heavy passages, historical performance tracking, password-protected encrypted document vaults, and verifiable cryptographic .json completion/performance certificates. All processing, storage, and cryptography run locally with zero backend required.",
+  "pieces": [
+    {
+      "name": "Keystroke Engine & WPM / Accuracy Telemetry",
+      "summary": "index.html and assets/ run the real-time keystroke comparison loop across varied text categories (including code and symbols), tracking gross/net WPM, character-level accuracy, error streaks, and session timing locally.",
+      "blackboardText": "Professor Ri adjusts his glasses and writes the classic formula on the blackboard: WPM = (chars / 5) / minutes. Measuring per-keystroke accuracy alongside word speed lets learners improve precision without rewarding frantic typo-heavy typing.",
+      "blackboardDiagram": "[Keydown Event] -> [Compare Target Char] -> [Update Error Count + Timer]\n                                                   |\n                         [Live WPM & Accuracy%] <--+",
+      "companyExamples": [
+        {
+          "company": "Monkeytype",
+          "detail": "Evaluates raw vs adjusted WPM and character-level error histograms strictly on the client for zero-latency keystroke feedback."
+        },
+        {
+          "company": "TypingClub / Keybr",
+          "detail": "Compute adaptive per-key accuracy statistics to highlight weak characters and symbol transitions dynamically."
+        },
+        {
+          "company": "VS Code",
+          "detail": "Processes every keystroke synchronously on a low-latency local editor pipeline before syncing non-blocking telemetry asynchronously."
+        }
+      ],
+      "selector": "#passage-container, #typing-viewport",
+      "anchor": {
+        "x": 58,
+        "y": 48
+      },
+      "tourSpot": "Keystroke Typing Stage"
+    },
+    {
+      "name": "Historical Results & Protected Persistence",
+      "summary": "Session results and practice history persist locally through window.RCSecureStore, keeping personal stats isolated per signed-in user and honoring VAULT_LOCKED semantics when vault-only storage is locked.",
+      "blackboardText": "Professor Ri taps his chalk pointer on the trend line: tracking sessions locally builds a personal learning curve over time without shipping keystroke timing metadata (which can leak typing biometrics) to external servers!",
+      "blackboardDiagram": "[Completed Run] -> { wpm, accuracy, category, timestamp } -> [RCSecureStore]",
+      "companyExamples": [
+        {
+          "company": "Monkeytype / TypeRacer",
+          "detail": "Persist session summaries (rather than raw keystroke logs) so progress charts stay compact and privacy-preserving."
+        },
+        {
+          "company": "Duolingo",
+          "detail": "Records compact daily practice streaks and accuracy snapshots locally for instant dashboard rendering."
+        },
+        {
+          "company": "Apple Health / Screen Time",
+          "detail": "Aggregates behavioral telemetry locally inside encrypted device storage rather than streaming raw event logs to the cloud."
+        }
+      ],
+      "selector": "#category-dropdown-btn, #new-passage-btn",
+      "anchor": {
+        "x": 52,
+        "y": 18
+      },
+      "tourSpot": "Passages & Results Picker"
+    },
+    {
+      "name": "Password-Protected Encrypted Document Vaults",
+      "summary": "Typist lets users save and encrypt documents locally inside password-protected vaults using client-side browser cryptography so private drafts and practice texts remain unreadable without the passphrase.",
+      "blackboardText": "Professor Ri draws a padlock over the document box: encrypting drafts client-side before storing them ensures that inspecting localStorage or exporting a backup reveals only opaque ciphertext without the user's passphrase.",
+      "blackboardDiagram": "[Plaintext Document + Passphrase] -> [KDF + Authenticated Encryption]\n                                            |\n                          [Ciphertext Vault Blob]",
+      "companyExamples": [
+        {
+          "company": "1Password / Bitwarden",
+          "detail": "Encrypt user notes and documents client-side with authenticated ciphers so stored blobs never contain plaintext."
+        },
+        {
+          "company": "Standard Notes / Obsidian (E2EE)",
+          "detail": "Separate local document editing from passphrase-derived encryption envelopes for private writing workflows."
+        },
+        {
+          "company": "Proton Drive",
+          "detail": "Performs client-side authenticated encryption before storing or exporting user files."
+        }
+      ],
+      "selector": "#file-vault-panel, #new-folder-input, #files-explorer-tree, #category-dropdown",
+      "anchor": {
+        "x": 18,
+        "y": 48
+      },
+      "tourSpot": "Encrypted Document Vault"
+    },
+    {
+      "name": "Cryptographic .json Certificates & Verification",
+      "summary": "Typist issues downloadable cryptographic .json completion/performance certificates and verifies them locally (also exposed via CarnSiAI read actions getStats and verifyCertificate), detecting even single-byte tampering.",
+      "blackboardText": "Professor Ri underlines TAMPER-EVIDENT: signing a certificate payload turns a plain JSON file into a verifiable credential. Changing WPM from 65 to 120 in a text editor breaks the cryptographic check immediately!",
+      "blackboardDiagram": "[Run Stats] -> [Sign / Hash Payload] -> [certificate.json]\n[Verify]    -> [Recompute & Compare] -> VALID | TAMPERED",
+      "companyExamples": [
+        {
+          "company": "Credly / Open Badges",
+          "detail": "Issue portable JSON credentials carrying verifiable cryptographic proofs so employers can confirm achievements independently."
+        },
+        {
+          "company": "Let's Encrypt / Sigstore (Cosign)",
+          "detail": "Sign release artifacts and provenance manifests so verifiers detect any post-issue modification offline."
+        },
+        {
+          "company": "GitHub (Commit / Attestation Signing)",
+          "detail": "Attaches cryptographic signatures to commits and build outputs for tamper-evident verification."
+        }
+      ],
+      "selector": "#export-files-zip-btn, #new-passage-btn, #typing-viewport",
+      "anchor": {
+        "x": 20,
+        "y": 24
+      },
+      "tourSpot": "ZIP Export & Certificates"
+    }
+  ]
+}

@@ -1,0 +1,109 @@
+{
+  "appSummary": "Website Design Explorer (apps/website-design/) is a self-contained single-file explorer showcasing 100 distinct website visual design styles across 14 structural layout archetypes, rendered over one unified sample brand dataset. Each style includes a downloadable SKILL.md specification so both developers and AI agents can reproduce the chosen aesthetic and layout accurately.",
+  "pieces": [
+    {
+      "name": "100 Visual Styles × 14 Layout Archetypes",
+      "summary": "index.html and app.js separate visual surface styling (100 distinct philosophies covering palette, typography, borders, shadows, and texture) from structural layout archetypes (14 page geometries: split hero, editorial column, bento grid, docs sidebar, and more) over one unified brand site dataset.",
+      "blackboardText": "Professor Ri adjusts his glasses and draws two orthogonal axes on the blackboard: Layout defines where sections sit (structure), while Style defines how they look (surface). Keeping them orthogonal lets one sample website demonstrate 100 distinct web design languages cleanly!",
+      "blackboardDiagram": "[Unified Brand Content] x [14 Layout Archetypes] x [100 Visual Styles]\n                                  |\n                      [Live Rendered Website]",
+      "companyExamples": [
+        {
+          "company": "Shopify (Online Store 2.0)",
+          "detail": "Separates store catalog data from swappable JSON section layouts and theme CSS tokens so merchants restyle storefronts safely."
+        },
+        {
+          "company": "Webflow / Framer",
+          "detail": "Combine reusable structural layout blocks with global style variables so entire sites switch typography and palettes effortlessly."
+        },
+        {
+          "company": "Squarespace",
+          "detail": "Applies distinct design themes over standardized content collections (hero, features, pricing, footer) for consistent responsive rendering."
+        }
+      ],
+      "selector": "#style-select, #btn-prev, #btn-next",
+      "anchor": {
+        "x": 36,
+        "y": 12
+      },
+      "tourSpot": "100 Styles x 14 Archetypes"
+    },
+    {
+      "name": "Live Semantic CSS Token Engine",
+      "summary": "Selecting a style updates semantic CSS custom properties dynamically on the preview root — changing backgrounds, inks, accents, borders, radii, font pairings, and motion characteristics instantaneously without reloading iframes or rebuilding data.",
+      "blackboardText": "Professor Ri underlines Semantic Tokens in yellow chalk: naming variables by role (--bg, --surface, --ink, --accent) rather than raw hue (--blue-500) allows brutalist monochrome, pastel editorial, and dark cyber aesthetics to share identical HTML markup!",
+      "blackboardDiagram": "[Style Entry #N] -> [Set :root / Stage CSS Variables] -> [Instant Restyle]",
+      "companyExamples": [
+        {
+          "company": "GitHub (Primer)",
+          "detail": "Runs multi-theme UI surfaces off semantic CSS variables to deliver crisp dark, light, and high-contrast variants with zero DOM duplication."
+        },
+        {
+          "company": "Vercel / Linear",
+          "detail": "Drive editorial marketing pages and product shells from compact token scales (spacing, type, ink, hairline border)."
+        },
+        {
+          "company": "Tailwind CSS v4",
+          "detail": "Compiles @theme design tokens straight into CSS custom properties for instant runtime theming."
+        }
+      ],
+      "selector": "#chrome-palette, #btn-fit",
+      "anchor": {
+        "x": 64,
+        "y": 12
+      },
+      "tourSpot": "Live CSS Token Controls"
+    },
+    {
+      "name": "Gallery, Comparison Controls & Offline Execution",
+      "summary": "The explorer runs completely offline/client-side with zero external backend, offering rapid style browsing, prev/next/random navigation, searchable filtering, and responsive preview chrome.",
+      "blackboardText": "Professor Ri taps his chalk pointer beside the search bar: when comparing 100 full website designs, speed is everything. Zero network fetches per switch lets designers audition dozens of aesthetics in seconds and immediately spot readability or hierarchy strengths.",
+      "blackboardDiagram": "[Search / Filter / Prev / Next / Random] -> [Zero-Fetch Local Switch]\n                                                    |\n                         [Responsive Site Stage] <--+",
+      "companyExamples": [
+        {
+          "company": "Storybook",
+          "detail": "Enables rapid offline browsing across design states with toolbar switches and instant zero-latency search."
+        },
+        {
+          "company": "Stripe Press / Stripe Docs",
+          "detail": "Prototype layout and typography variants inside fast static builds so reviewers compare real text flow directly in-browser."
+        },
+        {
+          "company": "CodePen / StackBlitz",
+          "detail": "Showcase interactive HTML/CSS variations immediately on the client without backend compilation queues."
+        }
+      ],
+      "selector": "#btn-gallery, #btn-random, #btn-undo",
+      "anchor": {
+        "x": 76,
+        "y": 68
+      },
+      "tourSpot": "Gallery & Compare Controls"
+    },
+    {
+      "name": "Agent-Ready SKILL.md & Hub AI Actions",
+      "summary": "Each of the 100 website designs exports a structured SKILL.md specification capturing its palette tokens, typography pairings, spacing rhythm, and layout archetype, and exposes listStyles, exportSkillMd, and selectStyle via CarnSiAI / WebMCP.",
+      "blackboardText": "Professor Ri circles SKILL.md on the chalkboard: handing an AI coding agent a precise design contract — exact fonts, contrast roles, radii, and layout archetype — produces dramatically better websites than vague adjectives like \"make it look modern\"!",
+      "blackboardDiagram": "[Style #N + Archetype] -> [SKILL.md Generator] -> Human Download\n                       -> [CarnSiAI Bridge]    -> listStyles / exportSkillMd",
+      "companyExamples": [
+        {
+          "company": "Anthropic",
+          "detail": "Standardizes structured Markdown instruction packs (SKILL.md) so coding agents adhere reliably to concrete design systems."
+        },
+        {
+          "company": "v0 (Vercel)",
+          "detail": "Grounds UI code generation in explicit design tokens and layout primitives rather than unguided styling."
+        },
+        {
+          "company": "Figma (MCP / Code Connect)",
+          "detail": "Maps visual design frames and token specs directly into machine-readable context for AI implementation workflows."
+        }
+      ],
+      "selector": "#btn-export-skill, #floating-console",
+      "anchor": {
+        "x": 84,
+        "y": 82
+      },
+      "tourSpot": "SKILL.md Export Console"
+    }
+  ]
+}

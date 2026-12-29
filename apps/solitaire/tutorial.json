@@ -1,0 +1,109 @@
+{
+  "appSummary": "Solitaire (apps/solitaire/) is a standalone, zero-dependency Klondike Solitaire game built with semantic HTML, CSS, and modular vanilla JavaScript. It models the 7 tableau piles, 4 foundations, stock, and waste with unified Pointer Events drag-and-drop, Draw 1/3 modes, auto-move, undo history, move/timer tracking, and localStorage persistence.",
+  "pieces": [
+    {
+      "name": "Pure Klondike Rules & Deck Engine",
+      "summary": "assets/js/deck.js and assets/js/game.js implement card creation, Fisher-Yates shuffling, Draw 1 / Draw 3 stock recycling, legal tableau/foundation move validation, win detection, and undo snapshots with zero DOM dependencies (verified by test/game.test.js).",
+      "blackboardText": "Professor Ri adjusts his glasses and writes Pure State Machine on the blackboard: isolating card rules from DOM elements means every legal move, waste recycle, and undo snapshot can be unit-tested in Node.js in milliseconds!",
+      "blackboardDiagram": "[State Snapshot] + [Action: Move / Draw / Auto] -> [Validate Rule]\n                                                        |\n                        [New State + Push Undo] <-------+",
+      "companyExamples": [
+        {
+          "company": "Chess.com / Lichess",
+          "detail": "Isolate pure move-validation and board-state engines from web rendering so identical rules run in browsers, workers, and test suites."
+        },
+        {
+          "company": "Microsoft Solitaire Collection",
+          "detail": "Separates deterministic deal/rule logic from UI skins so Draw 1, Draw 3, and Undo behave identically across platforms."
+        },
+        {
+          "company": "Redux / Meta (React Ecosystem)",
+          "detail": "Popularized pure immutable state transitions with snapshot stacks to make undo/redo deterministic and bug-free."
+        }
+      ],
+      "selector": "#stock-pile, #waste-pile, #board",
+      "anchor": {
+        "x": 20,
+        "y": 24
+      },
+      "tourSpot": "Klondike Board & Stock"
+    },
+    {
+      "name": "Unified Pointer Events Drag-and-Drop",
+      "summary": "assets/js/input.js uses the W3C Pointer Events API (pointerdown, pointermove, pointerup) to unify mouse, touch, and pen interactions for single cards and face-up runs, plus tap/click and keyboard auto-move shortcuts.",
+      "blackboardText": "Professor Ri draws three arrows merging into one box: mouse, finger, and stylus all speak the same Pointer Events protocol! Handling one unified gesture pipeline eliminates duplicate touch-vs-mouse bugs across phones and desktops.",
+      "blackboardDiagram": "[Mouse | Touch | Pen] -> [Pointer Events API] -> [Drag Run / Tap Auto-Move]",
+      "companyExamples": [
+        {
+          "company": "Figma",
+          "detail": "Uses unified Pointer Events pipelines so canvas panning, selection, and dragging behave consistently across trackpads, mice, and tablets."
+        },
+        {
+          "company": "Trello / Atlassian",
+          "detail": "Pairs pointer drag-and-drop with keyboard-accessible move shortcuts for responsive card board interaction."
+        },
+        {
+          "company": "Google Maps",
+          "detail": "Normalizes multi-device pointer streams into unified pan, zoom, and click gestures across desktop and mobile browsers."
+        }
+      ],
+      "selector": "#board",
+      "anchor": {
+        "x": 52,
+        "y": 58
+      },
+      "tourSpot": "Pointer Drag & Drop Layer"
+    },
+    {
+      "name": "Responsive Card Layout & Renderer",
+      "summary": "assets/js/render.js, assets/styles.css, and index.html render crisp stacked cards, suit iconography, flip/move transitions, and responsive sizing down to 320px mobile viewports.",
+      "blackboardText": "Professor Ri taps his chalk stick beside the nested rectangles: laying out 7 tableau columns cleanly from 320px phones to 4K monitors relies on fluid CSS metrics and calculated vertical overlaps so long card runs never vanish off-screen.",
+      "blackboardDiagram": "[Game State] -> [render.js] -> [Stock | Waste | 4 Foundations]\n                            -> [7 Responsive Tableau Columns]",
+      "companyExamples": [
+        {
+          "company": "Stripe Checkout / Linear",
+          "detail": "Use fluid CSS custom properties and container-aware layouts to stay crisp from compact mobile widths to wide desktop monitors."
+        },
+        {
+          "company": "Apple Game Center / Arcade",
+          "detail": "Scale interactive cards and touch targets proportionally while maintaining clear visual affordances for face-up vs face-down stacks."
+        },
+        {
+          "company": "Discord",
+          "detail": "Drives lightweight responsive DOM/CSS animations while respecting OS reduced-motion preferences."
+        }
+      ],
+      "selector": "#btn-settings",
+      "anchor": {
+        "x": 84,
+        "y": 12
+      },
+      "tourSpot": "Draw Mode & Layout Settings"
+    },
+    {
+      "name": "Local Persistence & Hub AI Actions",
+      "summary": "assets/js/storage.js saves and restores active games, timers, move counters, and Draw 1/3 preferences in localStorage, while assets/js/main.js coordinates lifecycle events and CarnSiAI exposes getGameState and newGame.",
+      "blackboardText": "Professor Ri circles the save arrow on the chalkboard: serializing the compact JSON state after each move lets players close the tab mid-game and resume on the exact same card, timer, and undo stack later!",
+      "blackboardDiagram": "[Move Committed] -> [storage.js JSON Save] -> [localStorage]\n[App Launch]     -> [Validate & Restore]   -> [Resume Exact Game]",
+      "companyExamples": [
+        {
+          "company": "Wordle / New York Times Games",
+          "detail": "Persist compact JSON board snapshots in localStorage so daily games survive reloads cleanly without requiring user accounts."
+        },
+        {
+          "company": "Notion / Google Docs",
+          "detail": "Maintain resilient local snapshot caches to preserve work immediately across refreshes and offline sessions."
+        },
+        {
+          "company": "Nintendo (Suspend Play)",
+          "detail": "Captures full deterministic game state snapshots so sessions resume cleanly from the exact point paused."
+        }
+      ],
+      "selector": "#btn-undo, #btn-new-game",
+      "anchor": {
+        "x": 64,
+        "y": 12
+      },
+      "tourSpot": "Undo & New Game Controls"
+    }
+  ]
+}
