@@ -843,7 +843,50 @@
     return riSelected;
   }
 
-  function syncHitbox(x, y, scale, visible) {
+  function stepWindowPerchPhysics(state, dx, dy, dt, isDragging) {
+    if (!state) return state;
+    var stepDt = Math.max(0, Math.min(0.05, Number(dt) || 0));
+    if (stepDt > 0) {
+      var instVx = Math.max(-2400, Math.min(2400, (Number(dx) || 0) / stepDt));
+      var instVy = Math.max(-2400, Math.min(2400, (Number(dy) || 0) / stepDt));
+      if (isDragging) {
+        var blend = Math.min(1, stepDt * 14);
+        state.winVx = (state.winVx || 0) + (instVx - (state.winVx || 0)) * blend;
+        state.winVy = (state.winVy || 0) + (instVy - (state.winVy || 0)) * blend;
+      } else {
+        var decay = Math.max(0, 1 - stepDt * 9);
+        state.winVx = (state.winVx || 0) * decay;
+        state.winVy = (state.winVy || 0) * decay;
+      }
+    }
+    state.dragging = Boolean(isDragging);
+
+    // Dragging the window right gives a negative kick so hanging hands trail left (and vice versa)
+    var kick = Math.max(-1.1, Math.min(1.1, -(state.winVx || 0) * 0.0014));
+    var vyInfluence = Math.max(-0.25, Math.min(0.25, (state.winVy || 0) * 0.0003));
+
+    var bodyV = (state.bodyV || 0) + ((kick * 0.28 - (state.bodyTilt || 0)) * 22 - (state.bodyV || 0) * 5.0) * stepDt;
+    var bodyTilt = Math.max(-0.28, Math.min(0.28, (state.bodyTilt || 0) + bodyV * stepDt));
+    state.bodyV = bodyV;
+    state.bodyTilt = bodyTilt;
+
+    // Slight stiffness/damping asymmetry between left & right arms gives a natural loose dead-hang sway
+    var lTarget = kick + vyInfluence;
+    var lArmV = (state.lArmV || 0) + ((lTarget - (state.lArmA || 0)) * 16 - (state.lArmV || 0) * 2.6) * stepDt;
+    var lArmA = Math.max(-1.15, Math.min(1.15, (state.lArmA || 0) + lArmV * stepDt));
+    state.lArmV = lArmV;
+    state.lArmA = lArmA;
+
+    var rTarget = kick * 1.08 - vyInfluence * 0.8;
+    var rArmV = (state.rArmV || 0) + ((rTarget - (state.rArmA || 0)) * 14.5 - (state.rArmV || 0) * 2.4) * stepDt;
+    var rArmA = Math.max(-1.15, Math.min(1.15, (state.rArmA || 0) + rArmV * stepDt));
+    state.rArmV = rArmV;
+    state.rArmA = rArmA;
+
+    return state;
+  }
+
+  function syncHitbox(x, y, scale, visible, heightOverride) {
     if (!hitbox) return;
     if (!visible) {
       hitbox.hidden = true;
@@ -854,7 +897,8 @@
     hitbox.style.left = Math.round(x) + 'px';
     hitbox.style.top = Math.round(y) + 'px';
     hitbox.style.width = Math.round(sprites.WIDTH * scale) + 'px';
-    hitbox.style.height = Math.round(sprites.HEIGHT * scale) + 'px';
+    var h = typeof heightOverride === 'number' ? heightOverride : (sprites.HEIGHT * scale);
+    hitbox.style.height = Math.round(h) + 'px';
   }
 
   function clearDesktopCanvas() {
@@ -2788,7 +2832,18 @@
             targetY: target.y,
             t: 0,
             duration: 0.42,
-            jumpArcH: Math.min(140, Math.max(48, dist * 0.28))
+            jumpArcH: Math.min(140, Math.max(48, dist * 0.28)),
+            prevRectLeft: focusedWin.rect.left,
+            prevRectTop: focusedWin.rect.top,
+            winVx: 0,
+            winVy: 0,
+            dragging: false,
+            bodyTilt: 0,
+            bodyV: 0,
+            lArmA: 0,
+            lArmV: 0,
+            rArmA: 0,
+            rArmV: 0
           };
         } else {
           windowPerchState.slug = focusedWin.slug;
@@ -2802,6 +2857,8 @@
           var jp = Math.min(1, windowPerchState.t / (windowPerchState.duration || 0.42));
           windowPerchState.x = windowPerchState.startX + (windowPerchState.targetX - windowPerchState.startX) * jp;
           windowPerchState.y = windowPerchState.startY + (windowPerchState.targetY - windowPerchState.startY) * jp - Math.sin(jp * Math.PI) * windowPerchState.jumpArcH;
+          windowPerchState.prevRectLeft = focusedWin.rect.left;
+          windowPerchState.prevRectTop = focusedWin.rect.top;
           var jumpFlip = windowPerchState.targetX < windowPerchState.startX;
           var jumpFrame = (sprites.ANIMATIONS.windowJump && sprites.ANIMATIONS.windowJump[0]) || sprites.ANIMATIONS.idle[0];
           syncAppInteractionLayer();
@@ -2819,13 +2876,52 @@
         } else {
           windowPerchState.x = windowPerchState.targetX;
           windowPerchState.y = windowPerchState.targetY;
+          var tb = windowPerchState.frame && windowPerchState.frame.querySelector
+            ? windowPerchState.frame.querySelector('.retro-titlebar')
+            : null;
+          var tbRect = tb && typeof tb.getBoundingClientRect === 'function' ? tb.getBoundingClientRect() : null;
+          var titlebarTop = focusedWin.rect.top;
+          var titlebarBottom = (tbRect && tbRect.height > 0) ? tbRect.bottom : (focusedWin.rect.top + 30);
+
+          var dx = focusedWin.rect.left - (typeof windowPerchState.prevRectLeft === 'number' ? windowPerchState.prevRectLeft : focusedWin.rect.left);
+          var dy = focusedWin.rect.top - (typeof windowPerchState.prevRectTop === 'number' ? windowPerchState.prevRectTop : focusedWin.rect.top);
+          windowPerchState.prevRectLeft = focusedWin.rect.left;
+          windowPerchState.prevRectTop = focusedWin.rect.top;
+          var isWinDragging = Boolean((tb && tb.classList && tb.classList.contains('is-dragging')) || Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5);
+
+          if (reducedPerch) {
+            windowPerchState.winVx = 0;
+            windowPerchState.winVy = 0;
+            windowPerchState.dragging = false;
+            windowPerchState.bodyTilt = 0;
+            windowPerchState.bodyV = 0;
+            windowPerchState.lArmA = 0;
+            windowPerchState.lArmV = 0;
+            windowPerchState.rArmA = 0;
+            windowPerchState.rArmV = 0;
+          } else {
+            stepWindowPerchPhysics(windowPerchState, dx, dy, dt, isWinDragging);
+          }
+
           var perchFrames = sprites.ANIMATIONS.windowPerch || sprites.ANIMATIONS.idle;
           var blinkNow = perchFrames.length > 1 && (frameIdx % 26 === 0);
           var perchFrame = blinkNow ? perchFrames[1] : perchFrames[0];
           syncAppInteractionLayer();
           syncMemoryHitbox(scale, false);
-          render.drawFrame(desktopCtx, perchFrame, windowPerchState.x, windowPerchState.y, scale, false, 1);
-          syncHitbox(windowPerchState.x, windowPerchState.y, scale, true);
+          if (typeof render.drawWindowPerchMascot === 'function') {
+            render.drawWindowPerchMascot(desktopCtx, perchFrame, windowPerchState.x, windowPerchState.y, scale, {
+              titlebarTop: titlebarTop,
+              titlebarBottom: titlebarBottom,
+              bodyTilt: windowPerchState.bodyTilt,
+              lArmAngle: windowPerchState.lArmA,
+              rArmAngle: windowPerchState.rArmA,
+              dragging: windowPerchState.dragging
+            });
+          } else {
+            render.drawFrame(desktopCtx, perchFrame, windowPerchState.x, windowPerchState.y, scale, false, 1);
+          }
+          // Size hitbox to upper body on top of the title bar so the title bar remains directly draggable underneath Ri
+          syncHitbox(windowPerchState.x, windowPerchState.y, scale, true, 19 * scale);
           roamX = windowPerchState.x;
           roamY = windowPerchState.y;
           roamInitialized = true;
@@ -3748,6 +3844,7 @@
     hasOpenAppWindow: hasOpenAppWindow,
     getFocusedAppWindow: getFocusedAppWindow,
     computeWindowPerchTarget: computeWindowPerchTarget,
+    stepWindowPerchPhysics: stepWindowPerchPhysics,
     getPresentCooldown: nextPresentCooldown,
     resolveRagdollPickup: resolveRagdollPickup,
     getThrowPhysics: getThrowPhysics,
