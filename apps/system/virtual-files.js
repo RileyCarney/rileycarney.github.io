@@ -34,6 +34,7 @@
   const DATA_ROOT = '/data';
   const FILES_ROOT = DATA_ROOT;
   const MUSIC_ROOT = '/data/music';
+  const LOGS_ROOT = '/data/logs';
   const SYSTEM_SHARED_PATHS = new Set([
     DATA_ROOT,
     DATA_ROOT + '/music-player.app',
@@ -86,6 +87,7 @@
     '.opus': 'audio/opus',
     '.webm': 'audio/webm',
     '.txt': 'text/plain; charset=utf-8',
+    '.log': 'text/plain; charset=utf-8',
     '.md': 'text/markdown; charset=utf-8',
     '.json': 'application/json; charset=utf-8',
     '.app': 'application/x-carnsi-app+json',
@@ -433,6 +435,11 @@
     return actor.username_lc ? (DATA_ROOT + '/' + actor.username_lc + '/music') : MUSIC_ROOT;
   }
 
+  function getUserLogsRoot(opts) {
+    const actor = getActorContext(opts);
+    return actor.username_lc ? (DATA_ROOT + '/' + actor.username_lc + '/logs') : LOGS_ROOT;
+  }
+
   /* --------------------------------------------------------------------------
      Profile Ownership & Access Control
      -------------------------------------------------------------------------- */
@@ -721,7 +728,7 @@
     const now = Date.now();
     const defaults = buildBaseDefaultEntries();
 
-    // Guest default /data/music
+    // Guest default /data/music and /data/logs
     if (!actor.username_lc) {
       defaults.push({
         path: MUSIC_ROOT,
@@ -743,13 +750,53 @@
         updatedAt: now,
         createdBy: 'system'
       });
+      defaults.push({
+        path: LOGS_ROOT,
+        parent: DATA_ROOT,
+        name: 'logs',
+        type: 'dir',
+        mimeType: 'inode/directory',
+        size: 0,
+        bytes: null,
+        text: null,
+        defaultLocked: true,
+        adminLock: null,
+        encrypted: false,
+        isProfileRoot: false,
+        ownerUsername: null,
+        ownerUserId: null,
+        orgId: null,
+        createdAt: now,
+        updatedAt: now,
+        createdBy: 'system'
+      });
     } else {
-      // Signed-in user's profile root & music folder
+      // Signed-in user's profile root, music folder, and logs folder
       defaults.push(makeProfileDirEntry(actor.username_lc, actor.orgId, actor.userId, now));
       defaults.push({
         path: DATA_ROOT + '/' + actor.username_lc + '/music',
         parent: DATA_ROOT + '/' + actor.username_lc,
         name: 'music',
+        type: 'dir',
+        mimeType: 'inode/directory',
+        size: 0,
+        bytes: null,
+        text: null,
+        defaultLocked: true,
+        adminLock: null,
+        encrypted: false,
+        isProfileRoot: false,
+        ownerUsername: actor.username_lc,
+        ownerUserId: actor.userId,
+        orgId: actor.orgId,
+        createdAt: now,
+        updatedAt: now,
+        createdBy: 'system'
+      });
+      defaults.push({
+        path: DATA_ROOT + '/' + actor.username_lc + '/logs',
+        parent: DATA_ROOT + '/' + actor.username_lc,
+        name: 'logs',
         type: 'dir',
         mimeType: 'inode/directory',
         size: 0,
@@ -1245,6 +1292,7 @@
     DATA_ROOT: DATA_ROOT,
     FILES_ROOT: FILES_ROOT,
     MUSIC_ROOT: MUSIC_ROOT,
+    LOGS_ROOT: LOGS_ROOT,
     AUDIO_EXT_RE: AUDIO_EXT_RE,
     configure: configure,
     resetConfig: resetConfig,
@@ -1256,6 +1304,7 @@
     getAdminStatus: getAdminStatus,
     getUserDataRoot: getUserDataRoot,
     getUserMusicRoot: getUserMusicRoot,
+    getUserLogsRoot: getUserLogsRoot,
     canAccessPath: canAccessPath,
     listAll: listAll,
     listDirectory: listDirectory,

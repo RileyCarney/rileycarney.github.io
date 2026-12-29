@@ -1,13 +1,13 @@
 {
   "repo": "RileyCarney/rileycarney.github.io",
-  "version": "v10.1.1",
-  "commit": "0762680d8ec290db8cf3b4082db445313f73d26c",
-  "shortCommit": "0762680",
+  "version": "v10.1.2",
+  "commit": "eb592abc212ad461a8523c544494dc1b03fecd44",
+  "shortCommit": "eb592ab",
   "branch": "v11.0.0",
-  "commitDate": "2026-12-29T14:00:24-08:00",
-  "generatedAt": "2026-12-29T22:02:46.927Z",
-  "fileCount": 583,
-  "totalBytes": 35425574,
+  "commitDate": "2026-12-29T14:05:35-08:00",
+  "generatedAt": "2026-12-29T22:11:46.026Z",
+  "fileCount": 603,
+  "totalBytes": 22956531,
   "files": [
     {
       "path": ".well-known/ai-manifest.json",
@@ -126,12 +126,20 @@
       "size": 6971
     },
     {
+      "path": "apps/apps-index.json",
+      "size": 9549
+    },
+    {
       "path": "apps/apps.css",
-      "size": 169651
+      "size": 169817
     },
     {
       "path": "apps/apps.js",
-      "size": 778798
+      "size": 784840
+    },
+    {
+      "path": "apps/apps.min.js",
+      "size": 420843
     },
     {
       "path": "apps/bg.css",
@@ -383,7 +391,7 @@
     },
     {
       "path": "apps/index.html",
-      "size": 65355
+      "size": 65823
     },
     {
       "path": "apps/llms.txt",
@@ -803,7 +811,7 @@
     },
     {
       "path": "apps/rc-travel/app.js",
-      "size": 481815
+      "size": 481903
     },
     {
       "path": "apps/rc-travel/index.html",
@@ -814,76 +822,76 @@
       "size": 1437
     },
     {
-      "path": "apps/rc-travel/maps/ca/ca-ab.png",
-      "size": 44103
+      "path": "apps/rc-travel/maps/ca/ca-ab.webp",
+      "size": 10866
     },
     {
-      "path": "apps/rc-travel/maps/ca/ca-bc.png",
-      "size": 54868
+      "path": "apps/rc-travel/maps/ca/ca-bc.webp",
+      "size": 19104
     },
     {
-      "path": "apps/rc-travel/maps/ca/ca-mb.png",
-      "size": 47848
+      "path": "apps/rc-travel/maps/ca/ca-mb.webp",
+      "size": 8724
     },
     {
-      "path": "apps/rc-travel/maps/ca/ca-nb.png",
-      "size": 63813
+      "path": "apps/rc-travel/maps/ca/ca-nb.webp",
+      "size": 10284
     },
     {
-      "path": "apps/rc-travel/maps/ca/ca-nl.png",
-      "size": 38364
+      "path": "apps/rc-travel/maps/ca/ca-nl.webp",
+      "size": 10184
     },
     {
-      "path": "apps/rc-travel/maps/ca/ca-ns.png",
-      "size": 39849
+      "path": "apps/rc-travel/maps/ca/ca-ns.webp",
+      "size": 9102
     },
     {
-      "path": "apps/rc-travel/maps/ca/ca-nt.png",
-      "size": 42342
+      "path": "apps/rc-travel/maps/ca/ca-nt.webp",
+      "size": 17532
     },
     {
-      "path": "apps/rc-travel/maps/ca/ca-nu.png",
-      "size": 54139
+      "path": "apps/rc-travel/maps/ca/ca-nu.webp",
+      "size": 23908
     },
     {
-      "path": "apps/rc-travel/maps/ca/ca-on.png",
-      "size": 60586
+      "path": "apps/rc-travel/maps/ca/ca-on.webp",
+      "size": 8160
     },
     {
-      "path": "apps/rc-travel/maps/ca/ca-pe.png",
-      "size": 25138
+      "path": "apps/rc-travel/maps/ca/ca-pe.webp",
+      "size": 6440
     },
     {
-      "path": "apps/rc-travel/maps/ca/ca-qc.png",
-      "size": 52505
+      "path": "apps/rc-travel/maps/ca/ca-qc.webp",
+      "size": 15822
     },
     {
-      "path": "apps/rc-travel/maps/ca/ca-sk.png",
-      "size": 32971
+      "path": "apps/rc-travel/maps/ca/ca-sk.webp",
+      "size": 8352
     },
     {
-      "path": "apps/rc-travel/maps/ca/ca-yt.png",
-      "size": 60469
+      "path": "apps/rc-travel/maps/ca/ca-yt.webp",
+      "size": 19052
     },
     {
       "path": "apps/rc-travel/maps/data/manifest.json",
-      "size": 40136
+      "size": 40241
     },
     {
       "path": "apps/rc-travel/maps/data/pnw_manifest.json",
-      "size": 10258
+      "size": 10278
     },
     {
       "path": "apps/rc-travel/maps/data/street_manifest.json",
-      "size": 15313
+      "size": 15344
     },
     {
       "path": "apps/rc-travel/maps/data/vancouver_manifest.json",
-      "size": 11459
+      "size": 11483
     },
     {
       "path": "apps/rc-travel/maps/data/vancouver_roads_manifest.json",
-      "size": 6779
+      "size": 6791
     },
     {
       "path": "apps/rc-travel/maps/index.html",
@@ -891,243 +899,243 @@
     },
     {
       "path": "apps/rc-travel/maps/maps.js",
-      "size": 69134
+      "size": 69329
     },
     {
-      "path": "apps/rc-travel/maps/mx/mx-agu.png",
-      "size": 60503
+      "path": "apps/rc-travel/maps/mx/mx-agu.webp",
+      "size": 12010
     },
     {
-      "path": "apps/rc-travel/maps/mx/mx-bcn.png",
-      "size": 51841
+      "path": "apps/rc-travel/maps/mx/mx-bcn.webp",
+      "size": 14546
     },
     {
-      "path": "apps/rc-travel/maps/mx/mx-bcs.png",
-      "size": 40208
+      "path": "apps/rc-travel/maps/mx/mx-bcs.webp",
+      "size": 12120
     },
     {
-      "path": "apps/rc-travel/maps/mx/mx-cam.png",
-      "size": 51397
+      "path": "apps/rc-travel/maps/mx/mx-cam.webp",
+      "size": 9550
     },
     {
-      "path": "apps/rc-travel/maps/mx/mx-cdmx.png",
-      "size": 41745
+      "path": "apps/rc-travel/maps/mx/mx-cdmx.webp",
+      "size": 8326
     },
     {
-      "path": "apps/rc-travel/maps/mx/mx-chh.png",
-      "size": 59959
+      "path": "apps/rc-travel/maps/mx/mx-chh.webp",
+      "size": 21460
     },
     {
-      "path": "apps/rc-travel/maps/mx/mx-chp.png",
-      "size": 67769
+      "path": "apps/rc-travel/maps/mx/mx-chp.webp",
+      "size": 12812
     },
     {
-      "path": "apps/rc-travel/maps/mx/mx-coa.png",
-      "size": 59284
+      "path": "apps/rc-travel/maps/mx/mx-coa.webp",
+      "size": 20936
     },
     {
-      "path": "apps/rc-travel/maps/mx/mx-col.png",
-      "size": 8655
+      "path": "apps/rc-travel/maps/mx/mx-col.webp",
+      "size": 886
     },
     {
-      "path": "apps/rc-travel/maps/mx/mx-dur.png",
-      "size": 61285
+      "path": "apps/rc-travel/maps/mx/mx-dur.webp",
+      "size": 19030
     },
     {
-      "path": "apps/rc-travel/maps/mx/mx-gro.png",
-      "size": 44717
+      "path": "apps/rc-travel/maps/mx/mx-gro.webp",
+      "size": 11144
     },
     {
-      "path": "apps/rc-travel/maps/mx/mx-gua.png",
-      "size": 72812
+      "path": "apps/rc-travel/maps/mx/mx-gua.webp",
+      "size": 16994
     },
     {
-      "path": "apps/rc-travel/maps/mx/mx-hid.png",
-      "size": 79116
+      "path": "apps/rc-travel/maps/mx/mx-hid.webp",
+      "size": 18918
     },
     {
-      "path": "apps/rc-travel/maps/mx/mx-jal.png",
-      "size": 70773
+      "path": "apps/rc-travel/maps/mx/mx-jal.webp",
+      "size": 17112
     },
     {
-      "path": "apps/rc-travel/maps/mx/mx-mex.png",
-      "size": 84819
+      "path": "apps/rc-travel/maps/mx/mx-mex.webp",
+      "size": 16496
     },
     {
-      "path": "apps/rc-travel/maps/mx/mx-mic.png",
-      "size": 58958
+      "path": "apps/rc-travel/maps/mx/mx-mic.webp",
+      "size": 13964
     },
     {
-      "path": "apps/rc-travel/maps/mx/mx-mor.png",
-      "size": 70127
+      "path": "apps/rc-travel/maps/mx/mx-mor.webp",
+      "size": 12368
     },
     {
-      "path": "apps/rc-travel/maps/mx/mx-nay.png",
-      "size": 54276
+      "path": "apps/rc-travel/maps/mx/mx-nay.webp",
+      "size": 11694
     },
     {
-      "path": "apps/rc-travel/maps/mx/mx-nle.png",
-      "size": 47550
+      "path": "apps/rc-travel/maps/mx/mx-nle.webp",
+      "size": 12728
     },
     {
-      "path": "apps/rc-travel/maps/mx/mx-oax.png",
-      "size": 48142
+      "path": "apps/rc-travel/maps/mx/mx-oax.webp",
+      "size": 13808
     },
     {
-      "path": "apps/rc-travel/maps/mx/mx-pue.png",
-      "size": 62258
+      "path": "apps/rc-travel/maps/mx/mx-pue.webp",
+      "size": 17116
     },
     {
-      "path": "apps/rc-travel/maps/mx/mx-que.png",
-      "size": 72473
+      "path": "apps/rc-travel/maps/mx/mx-que.webp",
+      "size": 13900
     },
     {
-      "path": "apps/rc-travel/maps/mx/mx-roo.png",
-      "size": 44970
+      "path": "apps/rc-travel/maps/mx/mx-roo.webp",
+      "size": 8392
     },
     {
-      "path": "apps/rc-travel/maps/mx/mx-sin.png",
-      "size": 48828
+      "path": "apps/rc-travel/maps/mx/mx-sin.webp",
+      "size": 10820
     },
     {
-      "path": "apps/rc-travel/maps/mx/mx-slp.png",
-      "size": 79454
+      "path": "apps/rc-travel/maps/mx/mx-slp.webp",
+      "size": 17916
     },
     {
-      "path": "apps/rc-travel/maps/mx/mx-son.png",
-      "size": 58680
+      "path": "apps/rc-travel/maps/mx/mx-son.webp",
+      "size": 17832
     },
     {
-      "path": "apps/rc-travel/maps/mx/mx-tab.png",
-      "size": 34834
+      "path": "apps/rc-travel/maps/mx/mx-tab.webp",
+      "size": 7848
     },
     {
-      "path": "apps/rc-travel/maps/mx/mx-tam.png",
-      "size": 37917
+      "path": "apps/rc-travel/maps/mx/mx-tam.webp",
+      "size": 11510
     },
     {
-      "path": "apps/rc-travel/maps/mx/mx-tla.png",
-      "size": 47352
+      "path": "apps/rc-travel/maps/mx/mx-tla.webp",
+      "size": 9150
     },
     {
-      "path": "apps/rc-travel/maps/mx/mx-ver.png",
-      "size": 59030
+      "path": "apps/rc-travel/maps/mx/mx-ver.webp",
+      "size": 11388
     },
     {
-      "path": "apps/rc-travel/maps/mx/mx-yuc.png",
-      "size": 45790
+      "path": "apps/rc-travel/maps/mx/mx-yuc.webp",
+      "size": 8824
     },
     {
-      "path": "apps/rc-travel/maps/mx/mx-zac.png",
-      "size": 64033
+      "path": "apps/rc-travel/maps/mx/mx-zac.webp",
+      "size": 17454
     },
     {
-      "path": "apps/rc-travel/maps/overview/canada.png",
-      "size": 223476
+      "path": "apps/rc-travel/maps/overview/canada.webp",
+      "size": 111832
     },
     {
-      "path": "apps/rc-travel/maps/overview/earth-equirectangular.png",
-      "size": 193601
+      "path": "apps/rc-travel/maps/overview/earth-equirectangular.webp",
+      "size": 75966
     },
     {
-      "path": "apps/rc-travel/maps/overview/mexico.png",
-      "size": 139350
+      "path": "apps/rc-travel/maps/overview/mexico.webp",
+      "size": 49592
     },
     {
-      "path": "apps/rc-travel/maps/overview/north-america.png",
-      "size": 143992
+      "path": "apps/rc-travel/maps/overview/north-america.webp",
+      "size": 74022
     },
     {
-      "path": "apps/rc-travel/maps/overview/united-states-conus.png",
-      "size": 130504
+      "path": "apps/rc-travel/maps/overview/united-states-conus.webp",
+      "size": 59812
     },
     {
-      "path": "apps/rc-travel/maps/overview/vancouver-full-roads.png",
-      "size": 46125
+      "path": "apps/rc-travel/maps/overview/vancouver-full-roads.webp",
+      "size": 76132
     },
     {
-      "path": "apps/rc-travel/maps/overview/vancouver-full.png",
-      "size": 284730
+      "path": "apps/rc-travel/maps/overview/vancouver-full.webp",
+      "size": 121232
     },
     {
-      "path": "apps/rc-travel/maps/pnw/bc-burnaby-metrotown.png",
-      "size": 546820
+      "path": "apps/rc-travel/maps/pnw/bc-burnaby-metrotown.webp",
+      "size": 271052
     },
     {
-      "path": "apps/rc-travel/maps/pnw/bc-vancouver-downtown.png",
-      "size": 502306
+      "path": "apps/rc-travel/maps/pnw/bc-vancouver-downtown.webp",
+      "size": 254238
     },
     {
-      "path": "apps/rc-travel/maps/pnw/bc-vancouver-falsecreek.png",
-      "size": 511736
+      "path": "apps/rc-travel/maps/pnw/bc-vancouver-falsecreek.webp",
+      "size": 269140
     },
     {
-      "path": "apps/rc-travel/maps/pnw/bc-vancouver-stanley.png",
-      "size": 523366
+      "path": "apps/rc-travel/maps/pnw/bc-vancouver-stanley.webp",
+      "size": 273522
     },
     {
-      "path": "apps/rc-travel/maps/pnw/bc-vancouver-ubc.png",
-      "size": 535049
+      "path": "apps/rc-travel/maps/pnw/bc-vancouver-ubc.webp",
+      "size": 297526
     },
     {
-      "path": "apps/rc-travel/maps/pnw/bc-vancouver-yvr.png",
-      "size": 502085
+      "path": "apps/rc-travel/maps/pnw/bc-vancouver-yvr.webp",
+      "size": 255428
     },
     {
-      "path": "apps/rc-travel/maps/pnw/wa-bellevue-dt.png",
-      "size": 512979
+      "path": "apps/rc-travel/maps/pnw/wa-bellevue-dt.webp",
+      "size": 229610
     },
     {
-      "path": "apps/rc-travel/maps/pnw/wa-bellingham-dt.png",
-      "size": 516303
+      "path": "apps/rc-travel/maps/pnw/wa-bellingham-dt.webp",
+      "size": 258760
     },
     {
-      "path": "apps/rc-travel/maps/pnw/wa-everett-marina.png",
-      "size": 510556
+      "path": "apps/rc-travel/maps/pnw/wa-everett-marina.webp",
+      "size": 232022
     },
     {
-      "path": "apps/rc-travel/maps/pnw/wa-olympia-capitol.png",
-      "size": 463119
+      "path": "apps/rc-travel/maps/pnw/wa-olympia-capitol.webp",
+      "size": 186074
     },
     {
-      "path": "apps/rc-travel/maps/pnw/wa-redmond-dt.png",
-      "size": 518846
+      "path": "apps/rc-travel/maps/pnw/wa-redmond-dt.webp",
+      "size": 236718
     },
     {
-      "path": "apps/rc-travel/maps/pnw/wa-seattle-capitolhill.png",
-      "size": 521084
+      "path": "apps/rc-travel/maps/pnw/wa-seattle-capitolhill.webp",
+      "size": 235780
     },
     {
-      "path": "apps/rc-travel/maps/pnw/wa-seattle-center.png",
-      "size": 500268
+      "path": "apps/rc-travel/maps/pnw/wa-seattle-center.webp",
+      "size": 226804
     },
     {
-      "path": "apps/rc-travel/maps/pnw/wa-seattle-downtown.png",
-      "size": 529891
+      "path": "apps/rc-travel/maps/pnw/wa-seattle-downtown.webp",
+      "size": 245110
     },
     {
-      "path": "apps/rc-travel/maps/pnw/wa-seattle-stadiums.png",
-      "size": 516671
+      "path": "apps/rc-travel/maps/pnw/wa-seattle-stadiums.webp",
+      "size": 222316
     },
     {
-      "path": "apps/rc-travel/maps/pnw/wa-spokane-dt.png",
-      "size": 481607
+      "path": "apps/rc-travel/maps/pnw/wa-spokane-dt.webp",
+      "size": 174618
     },
     {
-      "path": "apps/rc-travel/maps/pnw/wa-tacoma-dt.png",
-      "size": 523827
+      "path": "apps/rc-travel/maps/pnw/wa-tacoma-dt.webp",
+      "size": 231560
     },
     {
-      "path": "apps/rc-travel/maps/pnw/wa-tricities-kennewick.png",
-      "size": 483214
+      "path": "apps/rc-travel/maps/pnw/wa-tricities-kennewick.webp",
+      "size": 186744
     },
     {
-      "path": "apps/rc-travel/maps/pnw/wa-vancouver-dt.png",
-      "size": 493866
+      "path": "apps/rc-travel/maps/pnw/wa-vancouver-dt.webp",
+      "size": 206242
     },
     {
-      "path": "apps/rc-travel/maps/pnw/wa-yakima-dt.png",
-      "size": 525960
+      "path": "apps/rc-travel/maps/pnw/wa-yakima-dt.webp",
+      "size": 241518
     },
     {
       "path": "apps/rc-travel/maps/README.md",
@@ -1158,496 +1166,496 @@
       "size": 213
     },
     {
-      "path": "apps/rc-travel/maps/street/ca-calgary-dt.png",
-      "size": 119919
+      "path": "apps/rc-travel/maps/street/ca-calgary-dt.webp",
+      "size": 44830
     },
     {
-      "path": "apps/rc-travel/maps/street/ca-halifax-dt.png",
-      "size": 94113
+      "path": "apps/rc-travel/maps/street/ca-halifax-dt.webp",
+      "size": 30668
     },
     {
-      "path": "apps/rc-travel/maps/street/ca-montreal-old.png",
-      "size": 119349
+      "path": "apps/rc-travel/maps/street/ca-montreal-old.webp",
+      "size": 49498
     },
     {
-      "path": "apps/rc-travel/maps/street/ca-ottawa-hill.png",
-      "size": 113941
+      "path": "apps/rc-travel/maps/street/ca-ottawa-hill.webp",
+      "size": 40908
     },
     {
-      "path": "apps/rc-travel/maps/street/ca-quebec-old.png",
-      "size": 93060
+      "path": "apps/rc-travel/maps/street/ca-quebec-old.webp",
+      "size": 28452
     },
     {
-      "path": "apps/rc-travel/maps/street/ca-toronto-dt.png",
-      "size": 84046
+      "path": "apps/rc-travel/maps/street/ca-toronto-dt.webp",
+      "size": 32416
     },
     {
-      "path": "apps/rc-travel/maps/street/ca-vancouver-dt.png",
-      "size": 82024
+      "path": "apps/rc-travel/maps/street/ca-vancouver-dt.webp",
+      "size": 26064
     },
     {
-      "path": "apps/rc-travel/maps/street/ca-winnipeg-forks.png",
-      "size": 119326
+      "path": "apps/rc-travel/maps/street/ca-winnipeg-forks.webp",
+      "size": 48508
     },
     {
-      "path": "apps/rc-travel/maps/street/mx-cabo-marina.png",
-      "size": 94127
+      "path": "apps/rc-travel/maps/street/mx-cabo-marina.webp",
+      "size": 41068
     },
     {
-      "path": "apps/rc-travel/maps/street/mx-cancun-hz.png",
-      "size": 54215
+      "path": "apps/rc-travel/maps/street/mx-cancun-hz.webp",
+      "size": 19310
     },
     {
-      "path": "apps/rc-travel/maps/street/mx-cdmx-zocalo.png",
-      "size": 128113
+      "path": "apps/rc-travel/maps/street/mx-cdmx-zocalo.webp",
+      "size": 66556
     },
     {
-      "path": "apps/rc-travel/maps/street/mx-gdl-centro.png",
-      "size": 127637
+      "path": "apps/rc-travel/maps/street/mx-gdl-centro.webp",
+      "size": 73870
     },
     {
-      "path": "apps/rc-travel/maps/street/mx-merida-centro.png",
-      "size": 128553
+      "path": "apps/rc-travel/maps/street/mx-merida-centro.webp",
+      "size": 75172
     },
     {
-      "path": "apps/rc-travel/maps/street/mx-mty-macro.png",
-      "size": 125785
+      "path": "apps/rc-travel/maps/street/mx-mty-macro.webp",
+      "size": 65210
     },
     {
-      "path": "apps/rc-travel/maps/street/mx-oaxaca-centro.png",
-      "size": 124934
+      "path": "apps/rc-travel/maps/street/mx-oaxaca-centro.webp",
+      "size": 62394
     },
     {
-      "path": "apps/rc-travel/maps/street/mx-tijuana-centro.png",
-      "size": 115478
+      "path": "apps/rc-travel/maps/street/mx-tijuana-centro.webp",
+      "size": 57264
     },
     {
-      "path": "apps/rc-travel/maps/street/us-anchorage-dt.png",
-      "size": 107622
+      "path": "apps/rc-travel/maps/street/us-anchorage-dt.webp",
+      "size": 45054
     },
     {
-      "path": "apps/rc-travel/maps/street/us-austin-dt.png",
-      "size": 122656
+      "path": "apps/rc-travel/maps/street/us-austin-dt.webp",
+      "size": 63348
     },
     {
-      "path": "apps/rc-travel/maps/street/us-boston-common.png",
-      "size": 120523
+      "path": "apps/rc-travel/maps/street/us-boston-common.webp",
+      "size": 63470
     },
     {
-      "path": "apps/rc-travel/maps/street/us-chicago-loop.png",
-      "size": 111241
+      "path": "apps/rc-travel/maps/street/us-chicago-loop.webp",
+      "size": 55008
     },
     {
-      "path": "apps/rc-travel/maps/street/us-dc-mall.png",
-      "size": 114114
+      "path": "apps/rc-travel/maps/street/us-dc-mall.webp",
+      "size": 58318
     },
     {
-      "path": "apps/rc-travel/maps/street/us-denver-dt.png",
-      "size": 122241
+      "path": "apps/rc-travel/maps/street/us-denver-dt.webp",
+      "size": 65312
     },
     {
-      "path": "apps/rc-travel/maps/street/us-honolulu-waikiki.png",
-      "size": 100393
+      "path": "apps/rc-travel/maps/street/us-honolulu-waikiki.webp",
+      "size": 60570
     },
     {
-      "path": "apps/rc-travel/maps/street/us-la-downtown.png",
-      "size": 125643
+      "path": "apps/rc-travel/maps/street/us-la-downtown.webp",
+      "size": 61496
     },
     {
-      "path": "apps/rc-travel/maps/street/us-miami-beach.png",
-      "size": 104490
+      "path": "apps/rc-travel/maps/street/us-miami-beach.webp",
+      "size": 44676
     },
     {
-      "path": "apps/rc-travel/maps/street/us-nola-fq.png",
-      "size": 118794
+      "path": "apps/rc-travel/maps/street/us-nola-fq.webp",
+      "size": 52852
     },
     {
-      "path": "apps/rc-travel/maps/street/us-nyc-manhattan.png",
-      "size": 120911
+      "path": "apps/rc-travel/maps/street/us-nyc-manhattan.webp",
+      "size": 59220
     },
     {
-      "path": "apps/rc-travel/maps/street/us-sanjuan-old.png",
-      "size": 97267
+      "path": "apps/rc-travel/maps/street/us-sanjuan-old.webp",
+      "size": 33386
     },
     {
-      "path": "apps/rc-travel/maps/street/us-seattle-dt.png",
-      "size": 124114
+      "path": "apps/rc-travel/maps/street/us-seattle-dt.webp",
+      "size": 68750
     },
     {
-      "path": "apps/rc-travel/maps/street/us-sf-downtown.png",
-      "size": 117207
+      "path": "apps/rc-travel/maps/street/us-sf-downtown.webp",
+      "size": 55782
     },
     {
-      "path": "apps/rc-travel/maps/street/us-vegas-strip.png",
-      "size": 117791
+      "path": "apps/rc-travel/maps/street/us-vegas-strip.webp",
+      "size": 55704
     },
     {
-      "path": "apps/rc-travel/maps/us/us-ak.png",
-      "size": 45961
+      "path": "apps/rc-travel/maps/us/us-ak.webp",
+      "size": 15208
     },
     {
-      "path": "apps/rc-travel/maps/us/us-al.png",
-      "size": 55460
+      "path": "apps/rc-travel/maps/us/us-al.webp",
+      "size": 10380
     },
     {
-      "path": "apps/rc-travel/maps/us/us-ar.png",
-      "size": 79790
+      "path": "apps/rc-travel/maps/us/us-ar.webp",
+      "size": 15734
     },
     {
-      "path": "apps/rc-travel/maps/us/us-as.png",
-      "size": 15627
+      "path": "apps/rc-travel/maps/us/us-as.webp",
+      "size": 1092
     },
     {
-      "path": "apps/rc-travel/maps/us/us-az.png",
-      "size": 66870
+      "path": "apps/rc-travel/maps/us/us-az.webp",
+      "size": 24596
     },
     {
-      "path": "apps/rc-travel/maps/us/us-ca.png",
-      "size": 56348
+      "path": "apps/rc-travel/maps/us/us-ca.webp",
+      "size": 23102
     },
     {
-      "path": "apps/rc-travel/maps/us/us-co.png",
-      "size": 60817
+      "path": "apps/rc-travel/maps/us/us-co.webp",
+      "size": 24194
     },
     {
-      "path": "apps/rc-travel/maps/us/us-ct.png",
-      "size": 53712
+      "path": "apps/rc-travel/maps/us/us-ct.webp",
+      "size": 8252
     },
     {
-      "path": "apps/rc-travel/maps/us/us-dc.png",
-      "size": 35603
+      "path": "apps/rc-travel/maps/us/us-dc.webp",
+      "size": 4810
     },
     {
-      "path": "apps/rc-travel/maps/us/us-de.png",
-      "size": 32658
+      "path": "apps/rc-travel/maps/us/us-de.webp",
+      "size": 6214
     },
     {
-      "path": "apps/rc-travel/maps/us/us-fl.png",
-      "size": 39592
+      "path": "apps/rc-travel/maps/us/us-fl.webp",
+      "size": 11366
     },
     {
-      "path": "apps/rc-travel/maps/us/us-ga.png",
-      "size": 74571
+      "path": "apps/rc-travel/maps/us/us-ga.webp",
+      "size": 13396
     },
     {
-      "path": "apps/rc-travel/maps/us/us-gu.png",
-      "size": 26275
+      "path": "apps/rc-travel/maps/us/us-gu.webp",
+      "size": 6194
     },
     {
-      "path": "apps/rc-travel/maps/us/us-hi.png",
-      "size": 22251
+      "path": "apps/rc-travel/maps/us/us-hi.webp",
+      "size": 1730
     },
     {
-      "path": "apps/rc-travel/maps/us/us-ia.png",
-      "size": 54387
+      "path": "apps/rc-travel/maps/us/us-ia.webp",
+      "size": 6670
     },
     {
-      "path": "apps/rc-travel/maps/us/us-id.png",
-      "size": 51724
+      "path": "apps/rc-travel/maps/us/us-id.webp",
+      "size": 14770
     },
     {
-      "path": "apps/rc-travel/maps/us/us-il.png",
-      "size": 53565
+      "path": "apps/rc-travel/maps/us/us-il.webp",
+      "size": 7890
     },
     {
-      "path": "apps/rc-travel/maps/us/us-in.png",
-      "size": 57990
+      "path": "apps/rc-travel/maps/us/us-in.webp",
+      "size": 9000
     },
     {
-      "path": "apps/rc-travel/maps/us/us-ks.png",
-      "size": 45618
+      "path": "apps/rc-travel/maps/us/us-ks.webp",
+      "size": 11220
     },
     {
-      "path": "apps/rc-travel/maps/us/us-ky.png",
-      "size": 40450
+      "path": "apps/rc-travel/maps/us/us-ky.webp",
+      "size": 6746
     },
     {
-      "path": "apps/rc-travel/maps/us/us-la.png",
-      "size": 64726
+      "path": "apps/rc-travel/maps/us/us-la.webp",
+      "size": 17324
     },
     {
-      "path": "apps/rc-travel/maps/us/us-ma.png",
-      "size": 41705
+      "path": "apps/rc-travel/maps/us/us-ma.webp",
+      "size": 7818
     },
     {
-      "path": "apps/rc-travel/maps/us/us-md.png",
-      "size": 45422
+      "path": "apps/rc-travel/maps/us/us-md.webp",
+      "size": 9870
     },
     {
-      "path": "apps/rc-travel/maps/us/us-me.png",
-      "size": 47463
+      "path": "apps/rc-travel/maps/us/us-me.webp",
+      "size": 8390
     },
     {
-      "path": "apps/rc-travel/maps/us/us-mi.png",
-      "size": 60615
+      "path": "apps/rc-travel/maps/us/us-mi.webp",
+      "size": 10048
     },
     {
-      "path": "apps/rc-travel/maps/us/us-mn.png",
-      "size": 69315
+      "path": "apps/rc-travel/maps/us/us-mn.webp",
+      "size": 9806
     },
     {
-      "path": "apps/rc-travel/maps/us/us-mo.png",
-      "size": 77497
+      "path": "apps/rc-travel/maps/us/us-mo.webp",
+      "size": 10426
     },
     {
-      "path": "apps/rc-travel/maps/us/us-mp.png",
-      "size": 11502
+      "path": "apps/rc-travel/maps/us/us-mp.webp",
+      "size": 1106
     },
     {
-      "path": "apps/rc-travel/maps/us/us-ms.png",
-      "size": 56403
+      "path": "apps/rc-travel/maps/us/us-ms.webp",
+      "size": 11782
     },
     {
-      "path": "apps/rc-travel/maps/us/us-mt.png",
-      "size": 46435
+      "path": "apps/rc-travel/maps/us/us-mt.webp",
+      "size": 15764
     },
     {
-      "path": "apps/rc-travel/maps/us/us-nc.png",
-      "size": 30048
+      "path": "apps/rc-travel/maps/us/us-nc.webp",
+      "size": 6982
     },
     {
-      "path": "apps/rc-travel/maps/us/us-nd.png",
-      "size": 51066
+      "path": "apps/rc-travel/maps/us/us-nd.webp",
+      "size": 9564
     },
     {
-      "path": "apps/rc-travel/maps/us/us-ne.png",
-      "size": 39524
+      "path": "apps/rc-travel/maps/us/us-ne.webp",
+      "size": 9156
     },
     {
-      "path": "apps/rc-travel/maps/us/us-nh.png",
-      "size": 43898
+      "path": "apps/rc-travel/maps/us/us-nh.webp",
+      "size": 5020
     },
     {
-      "path": "apps/rc-travel/maps/us/us-nj.png",
-      "size": 35759
+      "path": "apps/rc-travel/maps/us/us-nj.webp",
+      "size": 8758
     },
     {
-      "path": "apps/rc-travel/maps/us/us-nm.png",
-      "size": 65710
+      "path": "apps/rc-travel/maps/us/us-nm.webp",
+      "size": 21092
     },
     {
-      "path": "apps/rc-travel/maps/us/us-nv.png",
-      "size": 60561
+      "path": "apps/rc-travel/maps/us/us-nv.webp",
+      "size": 20986
     },
     {
-      "path": "apps/rc-travel/maps/us/us-ny.png",
-      "size": 60365
+      "path": "apps/rc-travel/maps/us/us-ny.webp",
+      "size": 8152
     },
     {
-      "path": "apps/rc-travel/maps/us/us-oh.png",
-      "size": 66617
+      "path": "apps/rc-travel/maps/us/us-oh.webp",
+      "size": 11674
     },
     {
-      "path": "apps/rc-travel/maps/us/us-ok.png",
-      "size": 40894
+      "path": "apps/rc-travel/maps/us/us-ok.webp",
+      "size": 8096
     },
     {
-      "path": "apps/rc-travel/maps/us/us-or.png",
-      "size": 51057
+      "path": "apps/rc-travel/maps/us/us-or.webp",
+      "size": 18576
     },
     {
-      "path": "apps/rc-travel/maps/us/us-pa.png",
-      "size": 51758
+      "path": "apps/rc-travel/maps/us/us-pa.webp",
+      "size": 8294
     },
     {
-      "path": "apps/rc-travel/maps/us/us-pr.png",
-      "size": 17376
+      "path": "apps/rc-travel/maps/us/us-pr.webp",
+      "size": 5224
     },
     {
-      "path": "apps/rc-travel/maps/us/us-ri.png",
-      "size": 34686
+      "path": "apps/rc-travel/maps/us/us-ri.webp",
+      "size": 7232
     },
     {
-      "path": "apps/rc-travel/maps/us/us-sc.png",
-      "size": 63168
+      "path": "apps/rc-travel/maps/us/us-sc.webp",
+      "size": 10180
     },
     {
-      "path": "apps/rc-travel/maps/us/us-sd.png",
-      "size": 49739
+      "path": "apps/rc-travel/maps/us/us-sd.webp",
+      "size": 10444
     },
     {
-      "path": "apps/rc-travel/maps/us/us-tn.png",
-      "size": 23122
+      "path": "apps/rc-travel/maps/us/us-tn.webp",
+      "size": 4872
     },
     {
-      "path": "apps/rc-travel/maps/us/us-tx.png",
-      "size": 67895
+      "path": "apps/rc-travel/maps/us/us-tx.webp",
+      "size": 18896
     },
     {
-      "path": "apps/rc-travel/maps/us/us-ut.png",
-      "size": 58485
+      "path": "apps/rc-travel/maps/us/us-ut.webp",
+      "size": 26998
     },
     {
-      "path": "apps/rc-travel/maps/us/us-va.png",
-      "size": 37202
+      "path": "apps/rc-travel/maps/us/us-va.webp",
+      "size": 6756
     },
     {
-      "path": "apps/rc-travel/maps/us/us-vi.png",
-      "size": 31287
+      "path": "apps/rc-travel/maps/us/us-vi.webp",
+      "size": 4138
     },
     {
-      "path": "apps/rc-travel/maps/us/us-vt.png",
-      "size": 55115
+      "path": "apps/rc-travel/maps/us/us-vt.webp",
+      "size": 5884
     },
     {
-      "path": "apps/rc-travel/maps/us/us-wa.png",
-      "size": 49807
+      "path": "apps/rc-travel/maps/us/us-wa.webp",
+      "size": 19840
     },
     {
-      "path": "apps/rc-travel/maps/us/us-wi.png",
-      "size": 65089
+      "path": "apps/rc-travel/maps/us/us-wi.webp",
+      "size": 10762
     },
     {
-      "path": "apps/rc-travel/maps/us/us-wv.png",
-      "size": 83659
+      "path": "apps/rc-travel/maps/us/us-wv.webp",
+      "size": 9346
     },
     {
-      "path": "apps/rc-travel/maps/us/us-wy.png",
-      "size": 66258
+      "path": "apps/rc-travel/maps/us/us-wy.webp",
+      "size": 22104
     },
     {
-      "path": "apps/rc-travel/maps/vancouver-roads/van-road-downtown.png",
-      "size": 53667
+      "path": "apps/rc-travel/maps/vancouver-roads/van-road-downtown.webp",
+      "size": 121296
     },
     {
-      "path": "apps/rc-travel/maps/vancouver-roads/van-road-eastvan.png",
-      "size": 53832
+      "path": "apps/rc-travel/maps/vancouver-roads/van-road-eastvan.webp",
+      "size": 129220
     },
     {
-      "path": "apps/rc-travel/maps/vancouver-roads/van-road-gastown.png",
-      "size": 47006
+      "path": "apps/rc-travel/maps/vancouver-roads/van-road-gastown.webp",
+      "size": 106496
     },
     {
-      "path": "apps/rc-travel/maps/vancouver-roads/van-road-kerrisdale.png",
-      "size": 53463
+      "path": "apps/rc-travel/maps/vancouver-roads/van-road-kerrisdale.webp",
+      "size": 136048
     },
     {
-      "path": "apps/rc-travel/maps/vancouver-roads/van-road-kits.png",
-      "size": 47306
+      "path": "apps/rc-travel/maps/vancouver-roads/van-road-kits.webp",
+      "size": 111162
     },
     {
-      "path": "apps/rc-travel/maps/vancouver-roads/van-road-marpole.png",
-      "size": 55531
+      "path": "apps/rc-travel/maps/vancouver-roads/van-road-marpole.webp",
+      "size": 125682
     },
     {
-      "path": "apps/rc-travel/maps/vancouver-roads/van-road-mtpleasant.png",
-      "size": 60366
+      "path": "apps/rc-travel/maps/vancouver-roads/van-road-mtpleasant.webp",
+      "size": 148880
     },
     {
-      "path": "apps/rc-travel/maps/vancouver-roads/van-road-qe-oakridge.png",
-      "size": 60256
+      "path": "apps/rc-travel/maps/vancouver-roads/van-road-qe-oakridge.webp",
+      "size": 146444
     },
     {
-      "path": "apps/rc-travel/maps/vancouver-roads/van-road-stanley.png",
-      "size": 30788
+      "path": "apps/rc-travel/maps/vancouver-roads/van-road-stanley.webp",
+      "size": 52876
     },
     {
-      "path": "apps/rc-travel/maps/vancouver-roads/van-road-ubc.png",
-      "size": 44240
+      "path": "apps/rc-travel/maps/vancouver-roads/van-road-ubc.webp",
+      "size": 92200
     },
     {
-      "path": "apps/rc-travel/maps/vancouver-roads/van-road-yaletown.png",
-      "size": 59235
+      "path": "apps/rc-travel/maps/vancouver-roads/van-road-yaletown.webp",
+      "size": 142820
     },
     {
-      "path": "apps/rc-travel/maps/vancouver-roads/van-road-yvr.png",
-      "size": 32598
+      "path": "apps/rc-travel/maps/vancouver-roads/van-road-yvr.webp",
+      "size": 57284
     },
     {
-      "path": "apps/rc-travel/maps/vancouver/van-r0-c0.png",
-      "size": 75073
+      "path": "apps/rc-travel/maps/vancouver/van-r0-c0.webp",
+      "size": 9232
     },
     {
-      "path": "apps/rc-travel/maps/vancouver/van-r0-c1.png",
-      "size": 89719
+      "path": "apps/rc-travel/maps/vancouver/van-r0-c1.webp",
+      "size": 5998
     },
     {
-      "path": "apps/rc-travel/maps/vancouver/van-r0-c2.png",
-      "size": 139911
+      "path": "apps/rc-travel/maps/vancouver/van-r0-c2.webp",
+      "size": 59990
     },
     {
-      "path": "apps/rc-travel/maps/vancouver/van-r0-c3.png",
-      "size": 201072
+      "path": "apps/rc-travel/maps/vancouver/van-r0-c3.webp",
+      "size": 116964
     },
     {
-      "path": "apps/rc-travel/maps/vancouver/van-r0-c4.png",
-      "size": 197999
+      "path": "apps/rc-travel/maps/vancouver/van-r0-c4.webp",
+      "size": 121926
     },
     {
-      "path": "apps/rc-travel/maps/vancouver/van-r0-c5.png",
-      "size": 235498
+      "path": "apps/rc-travel/maps/vancouver/van-r0-c5.webp",
+      "size": 153348
     },
     {
-      "path": "apps/rc-travel/maps/vancouver/van-r1-c0.png",
-      "size": 109358
+      "path": "apps/rc-travel/maps/vancouver/van-r1-c0.webp",
+      "size": 51210
     },
     {
-      "path": "apps/rc-travel/maps/vancouver/van-r1-c1.png",
-      "size": 132732
+      "path": "apps/rc-travel/maps/vancouver/van-r1-c1.webp",
+      "size": 68328
     },
     {
-      "path": "apps/rc-travel/maps/vancouver/van-r1-c2.png",
-      "size": 147342
+      "path": "apps/rc-travel/maps/vancouver/van-r1-c2.webp",
+      "size": 75408
     },
     {
-      "path": "apps/rc-travel/maps/vancouver/van-r1-c3.png",
-      "size": 209771
+      "path": "apps/rc-travel/maps/vancouver/van-r1-c3.webp",
+      "size": 130574
     },
     {
-      "path": "apps/rc-travel/maps/vancouver/van-r1-c4.png",
-      "size": 195457
+      "path": "apps/rc-travel/maps/vancouver/van-r1-c4.webp",
+      "size": 120098
     },
     {
-      "path": "apps/rc-travel/maps/vancouver/van-r1-c5.png",
-      "size": 220275
+      "path": "apps/rc-travel/maps/vancouver/van-r1-c5.webp",
+      "size": 139594
     },
     {
-      "path": "apps/rc-travel/maps/vancouver/van-r2-c0.png",
-      "size": 129087
+      "path": "apps/rc-travel/maps/vancouver/van-r2-c0.webp",
+      "size": 56300
     },
     {
-      "path": "apps/rc-travel/maps/vancouver/van-r2-c1.png",
-      "size": 225241
+      "path": "apps/rc-travel/maps/vancouver/van-r2-c1.webp",
+      "size": 134234
     },
     {
-      "path": "apps/rc-travel/maps/vancouver/van-r2-c2.png",
-      "size": 245834
+      "path": "apps/rc-travel/maps/vancouver/van-r2-c2.webp",
+      "size": 161898
     },
     {
-      "path": "apps/rc-travel/maps/vancouver/van-r2-c3.png",
-      "size": 245206
+      "path": "apps/rc-travel/maps/vancouver/van-r2-c3.webp",
+      "size": 162450
     },
     {
-      "path": "apps/rc-travel/maps/vancouver/van-r2-c4.png",
-      "size": 245391
+      "path": "apps/rc-travel/maps/vancouver/van-r2-c4.webp",
+      "size": 163050
     },
     {
-      "path": "apps/rc-travel/maps/vancouver/van-r2-c5.png",
-      "size": 246070
+      "path": "apps/rc-travel/maps/vancouver/van-r2-c5.webp",
+      "size": 160640
     },
     {
-      "path": "apps/rc-travel/maps/vancouver/van-r3-c0.png",
-      "size": 57484
+      "path": "apps/rc-travel/maps/vancouver/van-r3-c0.webp",
+      "size": 7190
     },
     {
-      "path": "apps/rc-travel/maps/vancouver/van-r3-c1.png",
-      "size": 143168
+      "path": "apps/rc-travel/maps/vancouver/van-r3-c1.webp",
+      "size": 70358
     },
     {
-      "path": "apps/rc-travel/maps/vancouver/van-r3-c2.png",
-      "size": 223297
+      "path": "apps/rc-travel/maps/vancouver/van-r3-c2.webp",
+      "size": 133874
     },
     {
-      "path": "apps/rc-travel/maps/vancouver/van-r3-c3.png",
-      "size": 236390
+      "path": "apps/rc-travel/maps/vancouver/van-r3-c3.webp",
+      "size": 146676
     },
     {
-      "path": "apps/rc-travel/maps/vancouver/van-r3-c4.png",
-      "size": 231582
+      "path": "apps/rc-travel/maps/vancouver/van-r3-c4.webp",
+      "size": 142938
     },
     {
-      "path": "apps/rc-travel/maps/vancouver/van-r3-c5.png",
-      "size": 224800
+      "path": "apps/rc-travel/maps/vancouver/van-r3-c5.webp",
+      "size": 135248
     },
     {
       "path": "apps/rc-travel/openapi.json",
@@ -1663,11 +1671,31 @@
     },
     {
       "path": "apps/rc-typing/assets/app.js",
-      "size": 53328
+      "size": 54650
     },
     {
-      "path": "apps/rc-typing/assets/corpus.js",
-      "size": 653035
+      "path": "apps/rc-typing/assets/corpus-code.js",
+      "size": 370742
+    },
+    {
+      "path": "apps/rc-typing/assets/corpus-conversational.js",
+      "size": 54423
+    },
+    {
+      "path": "apps/rc-typing/assets/corpus-formal.js",
+      "size": 56993
+    },
+    {
+      "path": "apps/rc-typing/assets/corpus-prose.js",
+      "size": 57654
+    },
+    {
+      "path": "apps/rc-typing/assets/corpus-reading.js",
+      "size": 57944
+    },
+    {
+      "path": "apps/rc-typing/assets/corpus-technical.js",
+      "size": 57344
     },
     {
       "path": "apps/rc-typing/assets/crypto.js",
@@ -1675,7 +1703,7 @@
     },
     {
       "path": "apps/rc-typing/assets/engine.js",
-      "size": 57370
+      "size": 57784
     },
     {
       "path": "apps/rc-typing/assets/favicon.svg",
@@ -1687,7 +1715,7 @@
     },
     {
       "path": "apps/rc-typing/index.html",
-      "size": 19128
+      "size": 19134
     },
     {
       "path": "apps/rc-typing/llms.txt",
@@ -1855,11 +1883,11 @@
     },
     {
       "path": "apps/system/auth/boot.js",
-      "size": 5492
+      "size": 5728
     },
     {
       "path": "apps/system/auth/iam-ui.js",
-      "size": 161950
+      "size": 162703
     },
     {
       "path": "apps/system/auth/iam.js",
@@ -1900,6 +1928,10 @@
     {
       "path": "apps/system/auth/storage-bridge.js",
       "size": 11136
+    },
+    {
+      "path": "apps/system/auth/tutorial.json",
+      "size": 26881
     },
     {
       "path": "apps/system/browser/index.html",
@@ -2011,7 +2043,7 @@
     },
     {
       "path": "apps/system/mascot/ri-director.js",
-      "size": 153945
+      "size": 155335
     },
     {
       "path": "apps/system/mascot/ri-dogs.js",
@@ -2047,7 +2079,7 @@
     },
     {
       "path": "apps/system/mascot/ri-tutorial.js",
-      "size": 159117
+      "size": 159961
     },
     {
       "path": "apps/system/mascot/ri.css",
@@ -2222,20 +2254,64 @@
       "size": 5687
     },
     {
+      "path": "assets/fonts/landing-inter-normal-400-1.woff2",
+      "size": 48368
+    },
+    {
+      "path": "assets/fonts/landing-jetbrains-mono-normal-400-5.woff2",
+      "size": 31432
+    },
+    {
+      "path": "assets/fonts/portfolio-eb-garamond-italic-400-1.woff2",
+      "size": 25388
+    },
+    {
+      "path": "assets/fonts/portfolio-eb-garamond-normal-400-2.woff2",
+      "size": 44336
+    },
+    {
+      "path": "assets/fonts/portfolio-ibm-plex-mono-normal-400-4.woff2",
+      "size": 14648
+    },
+    {
+      "path": "assets/fonts/portfolio-ibm-plex-mono-normal-500-5.woff2",
+      "size": 14904
+    },
+    {
+      "path": "assets/fonts/portfolio-ibm-plex-mono-normal-600-6.woff2",
+      "size": 15588
+    },
+    {
+      "path": "assets/fonts/portfolio-ibm-plex-mono-normal-700-7.woff2",
+      "size": 14884
+    },
+    {
       "path": "assets/logo-pixel-art.png",
       "size": 503
     },
     {
       "path": "assets/LogoReduced.jpg",
-      "size": 46269
+      "size": 9000
+    },
+    {
+      "path": "assets/LogoReduced.webp",
+      "size": 7660
     },
     {
       "path": "assets/profile.jpg",
-      "size": 148921
+      "size": 17940
+    },
+    {
+      "path": "assets/profile.webp",
+      "size": 11786
     },
     {
       "path": "CHANGELOG.md",
       "size": 29181
+    },
+    {
+      "path": "css/fonts.css",
+      "size": 3055
     },
     {
       "path": "css/landing.css",
@@ -2251,7 +2327,7 @@
     },
     {
       "path": "index.html",
-      "size": 7042
+      "size": 6993
     },
     {
       "path": "js/blank-site-export.js",
@@ -2298,6 +2374,10 @@
       "size": 1164
     },
     {
+      "path": "portfolio/css/fonts.css",
+      "size": 2745
+    },
+    {
       "path": "portfolio/css/print.css",
       "size": 6333
     },
@@ -2307,7 +2387,7 @@
     },
     {
       "path": "portfolio/index.html",
-      "size": 32569
+      "size": 32683
     },
     {
       "path": "portfolio/js/main.js",
@@ -2358,10 +2438,10 @@
       "name": "v11.0.0",
       "gitBranch": "v11.0.0",
       "isDefault": false,
-      "commit": "0762680d8ec290db8cf3b4082db445313f73d26c",
-      "shortCommit": "0762680",
-      "subject": "v10.1.1",
-      "date": "2026-12-29T14:00:24-08:00"
+      "commit": "eb592abc212ad461a8523c544494dc1b03fecd44",
+      "shortCommit": "eb592ab",
+      "subject": "v10.1.2",
+      "date": "2026-12-29T14:05:35-08:00"
     },
     {
       "id": "v10.0.0",
@@ -2450,10 +2530,10 @@
       "name": "v11.0.0",
       "gitBranch": "v11.0.0",
       "isDefault": false,
-      "commit": "0762680d8ec290db8cf3b4082db445313f73d26c",
-      "shortCommit": "0762680",
-      "subject": "v10.1.1",
-      "date": "2026-12-29T14:00:24-08:00"
+      "commit": "eb592abc212ad461a8523c544494dc1b03fecd44",
+      "shortCommit": "eb592ab",
+      "subject": "v10.1.2",
+      "date": "2026-12-29T14:05:35-08:00"
     },
     {
       "id": "v10.0.0",
@@ -2537,6 +2617,12 @@
     }
   ],
   "recentCommits": [
+    {
+      "commit": "eb592abc212ad461a8523c544494dc1b03fecd44",
+      "shortCommit": "eb592ab",
+      "subject": "v10.1.2",
+      "date": "2026-12-29T14:05:35-08:00"
+    },
     {
       "commit": "0762680d8ec290db8cf3b4082db445313f73d26c",
       "shortCommit": "0762680",
@@ -2710,12 +2796,6 @@
       "shortCommit": "a9e0a31",
       "subject": "v9.7.4",
       "date": "2026-12-28T16:53:07-08:00"
-    },
-    {
-      "commit": "c9af6d4ba71336b2c000447ba76f3c9c887e1030",
-      "shortCommit": "c9af6d4",
-      "subject": "v9.7.3",
-      "date": "2026-12-28T16:51:55-08:00"
     }
   ]
 }

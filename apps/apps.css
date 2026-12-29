@@ -5927,6 +5927,54 @@ html[data-app-style="custom"] .files-drive-panel {
   gap: 6px;
 }
 
+.log-save-status {
+  font-size: 10px;
+  line-height: 1;
+  padding: 2px 5px;
+  border: 1px solid var(--d-border);
+  background: var(--d-surface);
+  color: var(--d-text);
+  white-space: nowrap;
+}
+
+.log-save-status.is-saving {
+  border-style: dashed;
+  color: var(--d-muted);
+}
+
+.log-save-status.is-error {
+  border-color: #a33;
+  color: #a33;
+}
+
+.log-save-status.is-archive {
+  border-color: var(--d-accent);
+  color: var(--d-accent);
+}
+
+.log-saved-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+.log-saved-label {
+  font-size: 11px;
+  color: var(--d-muted);
+  white-space: nowrap;
+}
+
+.log-saved-select {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 11px;
+  padding: 2px 4px;
+  border: 1px solid var(--d-border);
+  background: var(--d-surface);
+  color: var(--d-text);
+}
+
 .log-app-output {
   flex: 1 1 auto;
   min-height: 0;
@@ -5935,6 +5983,16 @@ html[data-app-style="custom"] .files-drive-panel {
   font-size: 11.5px;
   line-height: 1.45;
   padding: 8px;
+}
+
+.log-view.is-compact .log-view-toolbar {
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.log-view.is-compact .log-saved-label,
+.log-view.is-compact .log-saved-select {
+  font-size: 10px;
 }
 
 .log-view.is-compact .log-app-output {
