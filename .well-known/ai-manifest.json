@@ -39,6 +39,7 @@
     { "slug": "pinball", "protected": false, "ephemeral": false, "openApi": "/apps/pinball/openapi.json", "llmsTxt": "/apps/pinball/llms.txt" },
     { "slug": "rc-travel", "protected": true, "ephemeral": false, "openApi": "/apps/rc-travel/openapi.json", "llmsTxt": "/apps/rc-travel/llms.txt" },
     { "slug": "rc-typing", "protected": true, "ephemeral": false, "openApi": "/apps/rc-typing/openapi.json", "llmsTxt": "/apps/rc-typing/llms.txt" },
+    { "slug": "site-exporter", "protected": false, "ephemeral": true, "openApi": "/apps/site-exporter/openapi.json", "llmsTxt": "/apps/site-exporter/llms.txt" },
     { "slug": "solitaire", "protected": false, "ephemeral": false, "openApi": "/apps/solitaire/openapi.json", "llmsTxt": "/apps/solitaire/llms.txt" },
     { "slug": "testing", "protected": false, "ephemeral": false, "openApi": "/apps/testing/openapi.json", "llmsTxt": "/apps/testing/llms.txt" },
     { "slug": "to-do-list", "protected": true, "ephemeral": false, "openApi": "/apps/to-do-list/openapi.json", "llmsTxt": "/apps/to-do-list/llms.txt" },

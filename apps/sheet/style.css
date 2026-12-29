@@ -1,0 +1,465 @@
+/* ==========================================================================
+   apps/sheet/style.css
+   Theme-aware styles for Sheet using --d-* tokens and sharp geometry.
+   ========================================================================== */
+
+:root {
+  --sh-bg: var(--d-bg, #0d1117);
+  --sh-surface: var(--d-surface, #161b22);
+  --sh-surface2: var(--d-surface2, #1f2630);
+  --sh-text: var(--d-text, #e6edf3);
+  --sh-muted: var(--d-muted, #8b949e);
+  --sh-border: var(--d-border, #30363d);
+  --sh-accent: var(--d-accent, #2f81f7);
+  --sh-accent-fg: var(--d-accent-fg, #ffffff);
+  --sh-select-bg: rgba(47, 129, 247, 0.24);
+  --sh-danger: #d1242f;
+  --sh-ok: #2da44e;
+  --sh-radius: var(--d-radius, 0px);
+  --sh-border-w: var(--d-border-w, 2px);
+  --sh-shadow: var(--d-shadow, none);
+  --sh-font: var(--d-font-mono, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'JetBrains Mono', monospace);
+  --sh-font-head: var(--d-font-head, var(--sh-font));
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background: var(--sh-bg);
+  color: var(--sh-text);
+  font-family: var(--sh-font);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.mono {
+  font-family: var(--sh-font);
+}
+
+.sh-shell {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 14px 12px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sh-header,
+.sh-panel {
+  background: var(--sh-surface);
+  border: var(--sh-border-w) solid var(--sh-border);
+  border-radius: var(--sh-radius);
+  box-shadow: var(--sh-shadow);
+  padding: 10px 12px;
+}
+
+.sh-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.sh-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.app-back-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 auto;
+  border: var(--sh-border-w) solid var(--sh-border);
+  border-radius: var(--sh-radius);
+  background: var(--sh-surface2);
+  color: var(--sh-text);
+  text-decoration: none;
+  font-weight: 700;
+}
+
+.app-back-link:hover,
+.app-back-link:focus-visible {
+  border-color: var(--sh-accent);
+  color: var(--sh-accent);
+  outline: none;
+}
+
+.sh-heading h1 {
+  margin: 0;
+  font-family: var(--sh-font-head);
+  font-size: 17px;
+}
+
+.sh-subtitle {
+  margin: 2px 0 0;
+  color: var(--sh-muted);
+  font-size: 11px;
+}
+
+.sh-header-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.sh-mode-tabs {
+  display: inline-flex;
+  border: 1px solid var(--sh-border);
+}
+
+.sh-tab {
+  background: var(--sh-surface2);
+  color: var(--sh-text);
+  border: none;
+  padding: 5px 10px;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sh-tab + .sh-tab {
+  border-left: 1px solid var(--sh-border);
+}
+
+.sh-tab.is-active {
+  background: var(--sh-accent);
+  color: var(--sh-accent-fg);
+}
+
+.sh-pill {
+  padding: 4px 8px;
+  border: 1px solid var(--sh-border);
+  background: var(--sh-surface2);
+  font-size: 11px;
+  color: var(--sh-muted);
+}
+
+.sh-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sh-toolbar-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.sh-search {
+  flex: 1 1 180px;
+  min-width: 140px;
+}
+
+.sh-fill-group {
+  display: flex;
+  flex: 2 1 280px;
+  gap: 6px;
+}
+
+.sh-fill-input {
+  flex: 1 1 auto;
+  min-width: 140px;
+}
+
+.sh-input {
+  background: var(--sh-surface2);
+  color: var(--sh-text);
+  border: 1px solid var(--sh-border);
+  border-radius: var(--sh-radius);
+  padding: 5px 8px;
+  font: inherit;
+  font-size: 12px;
+  min-height: 30px;
+}
+
+.sh-input:focus-visible,
+.sh-btn:focus-visible,
+.sh-tab:focus-visible {
+  outline: 2px solid var(--sh-accent);
+  outline-offset: 1px;
+}
+
+.sh-btn {
+  background: var(--sh-surface2);
+  color: var(--sh-text);
+  border: 1px solid var(--sh-border);
+  border-radius: var(--sh-radius);
+  padding: 5px 10px;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  min-height: 30px;
+}
+
+.sh-btn:hover:not(:disabled) {
+  border-color: var(--sh-accent);
+}
+
+.sh-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.sh-btn-sm {
+  padding: 3px 8px;
+  min-height: 26px;
+}
+
+.sh-btn-primary {
+  background: var(--sh-accent);
+  color: var(--sh-accent-fg);
+  border-color: var(--sh-accent);
+}
+
+.sh-btn-danger:hover:not(:disabled) {
+  border-color: var(--sh-danger);
+  color: var(--sh-danger);
+}
+
+.sh-status {
+  font-size: 11px;
+  color: var(--sh-muted);
+}
+
+.sh-status.is-error {
+  color: var(--sh-danger);
+}
+
+.sh-status.is-ok {
+  color: var(--sh-ok);
+}
+
+.sh-graph-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 12px;
+}
+
+.sh-muted {
+  color: var(--sh-muted);
+  font-size: 11px;
+}
+
+.sh-graph-bars {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 6px 10px;
+}
+
+.sh-graph-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sh-graph-label-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  color: var(--sh-muted);
+}
+
+.sh-graph-track {
+  height: 8px;
+  background: var(--sh-surface2);
+  border: 1px solid var(--sh-border);
+  overflow: hidden;
+}
+
+.sh-graph-fill {
+  height: 100%;
+  background: var(--sh-accent);
+  transition: width 0.15s ease;
+}
+
+.sh-grid-wrap {
+  padding: 0;
+  overflow: auto;
+  max-height: 58vh;
+  user-select: none;
+}
+
+.sh-table {
+  width: max-content;
+  min-width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.sh-table th,
+.sh-table td {
+  border: 1px solid var(--sh-border);
+  padding: 4px 7px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 11.5px;
+  min-width: 78px;
+  max-width: 220px;
+}
+
+.sh-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: var(--sh-surface2);
+  font-weight: 700;
+  cursor: pointer;
+  text-align: center;
+}
+
+.sh-table thead th.sh-corner-cell {
+  left: 0;
+  z-index: 4;
+  width: 42px;
+  min-width: 42px;
+  max-width: 42px;
+  cursor: default;
+}
+
+.sh-row-hdr {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background: var(--sh-surface2);
+  color: var(--sh-muted);
+  text-align: center;
+  width: 42px;
+  min-width: 42px;
+  max-width: 42px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.sh-cell {
+  cursor: cell;
+  background: var(--sh-bg);
+}
+
+.sh-cell.is-readonly {
+  color: var(--sh-muted);
+  background: var(--sh-surface);
+}
+
+.sh-cell.is-bool {
+  text-align: center;
+}
+
+.sh-cell.is-selected {
+  background: var(--sh-select-bg);
+}
+
+.sh-cell.is-anchor {
+  outline: 2px solid var(--sh-accent);
+  outline-offset: -2px;
+}
+
+.sh-bool-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.sh-bool-badge.is-true {
+  color: var(--sh-ok);
+  font-weight: 700;
+}
+
+.sh-bool-badge.is-false {
+  color: var(--sh-muted);
+}
+
+.sh-inline-editor {
+  width: 100%;
+  background: var(--sh-surface2);
+  color: var(--sh-text);
+  border: 1px solid var(--sh-accent);
+  padding: 1px 4px;
+  font: inherit;
+  font-size: 11.5px;
+}
+
+.sh-empty {
+  text-align: center;
+  color: var(--sh-muted);
+  padding: 20px;
+  margin: 0;
+}
+
+.sh-context-menu {
+  position: fixed;
+  z-index: 1000;
+  min-width: 150px;
+  background: var(--sh-surface);
+  border: var(--sh-border-w) solid var(--sh-border);
+  border-radius: var(--sh-radius);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sh-context-menu[hidden] {
+  display: none;
+}
+
+.sh-context-item {
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  color: var(--sh-text);
+  border: 1px solid transparent;
+  border-radius: var(--sh-radius);
+  padding: 6px 10px;
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sh-context-item:hover:not(:disabled),
+.sh-context-item:focus-visible:not(:disabled) {
+  background: var(--sh-surface2);
+  border-color: var(--sh-danger);
+  color: var(--sh-danger);
+  outline: none;
+}
+
+.sh-context-item:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+@media (max-width: 640px) {
+  .sh-shell {
+    padding: 8px 6px 20px;
+  }
+  .sh-grid-wrap {
+    max-height: 52vh;
+  }
+}

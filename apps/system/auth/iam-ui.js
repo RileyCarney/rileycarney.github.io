@@ -70,6 +70,85 @@
     return svg;
   }
 
+  const ROLE_ICON_DATA_URL_RE = /^data:image\/(?:png|jpeg|jpg|gif|webp|bmp|x-icon|vnd\.microsoft\.icon|svg\+xml);base64,[A-Za-z0-9+/=]+$/i;
+
+  function createDefaultRoleIconBadgeSvg(roleKey, label) {
+    const ns = 'http://www.w3.org/2000/svg';
+    const key = String(roleKey || '').toLowerCase();
+    const textLabel = String(label || formatRole(roleKey) || 'Role');
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('width', '16');
+    svg.setAttribute('height', '16');
+    svg.setAttribute('viewBox', '0 0 16 16');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', textLabel);
+    svg.setAttribute('class', 'settings-iam-role-icon-svg role-' + (key || 'custom'));
+    const titleEl = document.createElementNS(ns, 'title');
+    titleEl.textContent = textLabel;
+    svg.appendChild(titleEl);
+
+    if (key === 'administrator') {
+      const shield = document.createElementNS(ns, 'path');
+      shield.setAttribute('d', 'M8 1.5l5.5 2v4.3c0 3.2-2.2 5.6-5.5 6.7-3.3-1.1-5.5-3.5-5.5-6.7V3.5L8 1.5Z');
+      shield.setAttribute('fill', '#1d4ed8');
+      shield.setAttribute('stroke', '#1e3a8a');
+      shield.setAttribute('stroke-width', '0.9');
+      const check = document.createElementNS(ns, 'path');
+      check.setAttribute('d', 'M5.5 8.1l1.7 1.7 3.4-3.6');
+      check.setAttribute('stroke', '#ffffff');
+      check.setAttribute('stroke-width', '1.6');
+      check.setAttribute('stroke-linecap', 'round');
+      check.setAttribute('stroke-linejoin', 'round');
+      svg.appendChild(shield);
+      svg.appendChild(check);
+    } else if (key === 'guest') {
+      const head = document.createElementNS(ns, 'circle');
+      head.setAttribute('cx', '8');
+      head.setAttribute('cy', '5.5');
+      head.setAttribute('r', '2.5');
+      head.setAttribute('stroke', 'currentColor');
+      head.setAttribute('stroke-width', '1.3');
+      const body = document.createElementNS(ns, 'path');
+      body.setAttribute('d', 'M3.2 13.4c.5-2.6 2.3-4 4.8-4s4.3 1.4 4.8 4');
+      body.setAttribute('stroke', 'currentColor');
+      body.setAttribute('stroke-width', '1.3');
+      body.setAttribute('stroke-linecap', 'round');
+      svg.appendChild(head);
+      svg.appendChild(body);
+    } else {
+      const head = document.createElementNS(ns, 'circle');
+      head.setAttribute('cx', '8');
+      head.setAttribute('cy', '5.4');
+      head.setAttribute('r', '2.6');
+      head.setAttribute('fill', 'currentColor');
+      const body = document.createElementNS(ns, 'path');
+      body.setAttribute('d', 'M2.9 13.6c.4-2.8 2.2-4.3 5.1-4.3s4.7 1.5 5.1 4.3H2.9Z');
+      body.setAttribute('fill', 'currentColor');
+      svg.appendChild(head);
+      svg.appendChild(body);
+    }
+    return svg;
+  }
+
+  function createRoleIconNode(org, roleKey) {
+    const key = String(roleKey || '').trim().toLowerCase();
+    const roleObj = (org && org.roles && org.roles[key]) ? org.roles[key] : null;
+    const label = (roleObj && roleObj.label) ? roleObj.label : formatRole(key);
+    const rawIcon = (roleObj && typeof roleObj.icon === 'string') ? roleObj.icon.trim().replace(/\s+/g, '') : '';
+    if (rawIcon && ROLE_ICON_DATA_URL_RE.test(rawIcon)) {
+      const img = document.createElement('img');
+      img.className = 'settings-iam-role-icon';
+      img.src = rawIcon;
+      img.alt = label;
+      img.title = label;
+      return img;
+    }
+    const svg = createDefaultRoleIconBadgeSvg(key, label);
+    svg.setAttribute('title', label);
+    return svg;
+  }
+
   function createSecurityDocIconSvg() {
     const ns = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(ns, 'svg');
@@ -153,6 +232,153 @@
     return svg;
   }
 
+  function createDefaultRoleIconSvg() {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('width', '14');
+    svg.setAttribute('height', '14');
+    svg.setAttribute('viewBox', '0 0 16 16');
+    svg.setAttribute('shape-rendering', 'crispEdges');
+    svg.setAttribute('aria-hidden', 'true');
+    const rects = [
+      // User head
+      { x: 4, y: 2, w: 3, h: 1 },
+      { x: 3, y: 3, w: 5, h: 3 },
+      { x: 4, y: 6, w: 3, h: 1 },
+      // User shoulders/body
+      { x: 2, y: 8, w: 7, h: 1 },
+      { x: 1, y: 9, w: 9, h: 4 },
+      { x: 2, y: 13, w: 7, h: 1 },
+      // Plus sign (new accounts/joins)
+      { x: 12, y: 4, w: 1, h: 5 },
+      { x: 10, y: 6, w: 5, h: 1 }
+    ];
+    rects.forEach(function (r) {
+      const node = document.createElementNS(ns, 'rect');
+      node.setAttribute('x', String(r.x));
+      node.setAttribute('y', String(r.y));
+      node.setAttribute('width', String(r.w));
+      node.setAttribute('height', String(r.h));
+      node.setAttribute('fill', 'currentColor');
+      svg.appendChild(node);
+    });
+    return svg;
+  }
+
+  function renderDefaultRoleCard(container, iam, org, user, setStatus, onRefresh) {
+    const card = el('div', 'settings-iam-card');
+    const defRow = el('div', 'settings-row settings-iam-subrow');
+    defRow.appendChild(el('span', 'muted-note', 'Default role for new accounts/joins:'));
+    const defSel = document.createElement('select');
+    defSel.className = 'rc-auth-input settings-iam-select';
+    defSel.setAttribute('aria-label', 'Default role for new members');
+    const orgRolesList = (typeof iam.listRoles === 'function') ? iam.listRoles(org.id) : [];
+    const nonAdminRoles = orgRolesList.filter(function (r) { return !(r.permissions && r.permissions.manageOrg); });
+    (nonAdminRoles.length > 0 ? nonAdminRoles : [{ name: 'member', label: 'Member' }]).forEach(function (r) {
+      const opt = document.createElement('option');
+      opt.value = r.name;
+      opt.textContent = r.label;
+      defSel.appendChild(opt);
+    });
+    defSel.value = org.defaultRole;
+    defSel.addEventListener('change', function () {
+      try {
+        iam.updateOrgSettings(org.id, user.username, { defaultRole: defSel.value });
+        setStatus('Updated default role to ' + formatRoleLabel(org, defSel.value) + '.', false);
+        if (typeof onRefresh === 'function') onRefresh();
+      } catch (err) {
+        setStatus(err && err.message ? err.message : String(err), true);
+        defSel.value = org.defaultRole;
+      }
+    });
+    defRow.appendChild(defSel);
+    card.appendChild(defRow);
+    container.appendChild(card);
+  }
+
+  function openDefaultRoleModal(iam, org, user, onStatus, onRefresh) {
+    const prevFocus = document.activeElement;
+    const backdrop = el('div', 'about-modal-backdrop');
+    backdrop.setAttribute('role', 'dialog');
+    backdrop.setAttribute('aria-modal', 'true');
+    backdrop.setAttribute('aria-label', 'Default role for new accounts/joins');
+    backdrop.style.zIndex = '1200';
+
+    const frame = el('div', 'retro-win-frame');
+    frame.style.width = 'min(520px, 100%)';
+
+    const win = el('div', 'retro-win');
+
+    const titlebar = el('header', 'retro-titlebar');
+    const left = el('div', 'retro-titlebar-left');
+    left.appendChild(el('h2', 'retro-titlebar-title', 'Default role for new accounts/joins'));
+    const ctrls = el('div', 'retro-win-controls');
+    const closeBtn = el('button', 'win-ctrl-btn', 'X');
+    closeBtn.type = 'button';
+    closeBtn.title = 'Close window';
+    closeBtn.setAttribute('aria-label', 'Close Default role window');
+    ctrls.appendChild(closeBtn);
+    titlebar.appendChild(left);
+    titlebar.appendChild(ctrls);
+
+    const body = el('div', 'retro-body');
+    body.style.display = 'flex';
+    body.style.flexDirection = 'column';
+    body.style.gap = '8px';
+    body.style.maxHeight = '80vh';
+    body.style.overflow = 'auto';
+
+    const cardMount = el('div', '');
+    const modalStatus = el('div', 'settings-iam-status');
+    modalStatus.setAttribute('aria-live', 'polite');
+
+    function setModalStatus(msg, isErr) {
+      modalStatus.className = 'settings-iam-status' + (isErr ? ' is-error' : ' is-success');
+      modalStatus.textContent = msg || '';
+      if (typeof onStatus === 'function') onStatus(msg, isErr);
+    }
+
+    function refreshAll() {
+      cardMount.textContent = '';
+      const latestOrg = (typeof iam.getOrg === 'function' ? iam.getOrg(org.id) : null) || org;
+      renderDefaultRoleCard(cardMount, iam, latestOrg, user, setModalStatus, refreshAll);
+      if (typeof onRefresh === 'function') onRefresh();
+    }
+
+    renderDefaultRoleCard(cardMount, iam, org, user, setModalStatus, refreshAll);
+    body.appendChild(cardMount);
+    body.appendChild(modalStatus);
+
+    win.appendChild(titlebar);
+    win.appendChild(body);
+    frame.appendChild(win);
+    backdrop.appendChild(frame);
+
+    function close() {
+      document.removeEventListener('keydown', onKeyDown, true);
+      if (backdrop.parentNode) backdrop.parentNode.removeChild(backdrop);
+      try {
+        if (prevFocus && typeof prevFocus.focus === 'function') prevFocus.focus();
+      } catch (_e) { /* ignore */ }
+    }
+
+    function onKeyDown(e) {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        close();
+      }
+    }
+
+    closeBtn.addEventListener('click', close);
+    backdrop.addEventListener('mousedown', function (e) {
+      if (e.target === backdrop) close();
+    });
+    document.body.appendChild(backdrop);
+    document.addEventListener('keydown', onKeyDown, true);
+    closeBtn.focus();
+  }
+
   function createDeviceOrgLockIconSvg() {
     const ns = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(ns, 'svg');
@@ -163,6 +389,38 @@
     svg.setAttribute('aria-hidden', 'true');
     const shackle = document.createElementNS(ns, 'path');
     shackle.setAttribute('d', 'M5 7V5a3 3 0 0 1 6 0v2');
+    shackle.setAttribute('stroke', 'currentColor');
+    shackle.setAttribute('stroke-width', '1.5');
+    shackle.setAttribute('stroke-linecap', 'round');
+    const body = document.createElementNS(ns, 'rect');
+    body.setAttribute('x', '3');
+    body.setAttribute('y', '7');
+    body.setAttribute('width', '10');
+    body.setAttribute('height', '7');
+    body.setAttribute('rx', '1');
+    body.setAttribute('stroke', 'currentColor');
+    body.setAttribute('stroke-width', '1.4');
+    const keyhole = document.createElementNS(ns, 'circle');
+    keyhole.setAttribute('cx', '8');
+    keyhole.setAttribute('cy', '10.5');
+    keyhole.setAttribute('r', '1.1');
+    keyhole.setAttribute('fill', 'currentColor');
+    svg.appendChild(shackle);
+    svg.appendChild(body);
+    svg.appendChild(keyhole);
+    return svg;
+  }
+
+  function createDeviceOrgUnlockedIconSvg() {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('width', '14');
+    svg.setAttribute('height', '14');
+    svg.setAttribute('viewBox', '0 0 16 16');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('aria-hidden', 'true');
+    const shackle = document.createElementNS(ns, 'path');
+    shackle.setAttribute('d', 'M5 7V5a3 3 0 0 1 5.6-1.5');
     shackle.setAttribute('stroke', 'currentColor');
     shackle.setAttribute('stroke-width', '1.5');
     shackle.setAttribute('stroke-linecap', 'round');
@@ -843,6 +1101,377 @@
     }
 
     renderRolesCard(cardMount, iam, org, user, setModalStatus, refreshAll);
+    body.appendChild(cardMount);
+    body.appendChild(modalStatus);
+
+    win.appendChild(titlebar);
+    win.appendChild(body);
+    frame.appendChild(win);
+    backdrop.appendChild(frame);
+
+    function close() {
+      document.removeEventListener('keydown', onKeyDown, true);
+      if (backdrop.parentNode) backdrop.parentNode.removeChild(backdrop);
+      try {
+        if (prevFocus && typeof prevFocus.focus === 'function') prevFocus.focus();
+      } catch (_e) { /* ignore */ }
+    }
+
+    function onKeyDown(e) {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        close();
+      }
+    }
+
+    closeBtn.addEventListener('click', close);
+    backdrop.addEventListener('mousedown', function (e) {
+      if (e.target === backdrop) close();
+    });
+    document.body.appendChild(backdrop);
+    document.addEventListener('keydown', onKeyDown, true);
+    closeBtn.focus();
+  }
+
+  function createServiceAccountsIconSvg() {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('width', '14');
+    svg.setAttribute('height', '14');
+    svg.setAttribute('viewBox', '0 0 16 16');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('aria-hidden', 'true');
+    const ant = document.createElementNS(ns, 'path');
+    ant.setAttribute('d', 'M8 1.5v2');
+    ant.setAttribute('stroke', 'currentColor');
+    ant.setAttribute('stroke-width', '1.3');
+    ant.setAttribute('stroke-linecap', 'round');
+    const head = document.createElementNS(ns, 'rect');
+    head.setAttribute('x', '2.5');
+    head.setAttribute('y', '3.5');
+    head.setAttribute('width', '11');
+    head.setAttribute('height', '8.5');
+    head.setAttribute('rx', '1.5');
+    head.setAttribute('stroke', 'currentColor');
+    head.setAttribute('stroke-width', '1.3');
+    const e1 = document.createElementNS(ns, 'circle');
+    e1.setAttribute('cx', '6');
+    e1.setAttribute('cy', '7.5');
+    e1.setAttribute('r', '1.1');
+    e1.setAttribute('fill', 'currentColor');
+    const e2 = document.createElementNS(ns, 'circle');
+    e2.setAttribute('cx', '10');
+    e2.setAttribute('cy', '7.5');
+    e2.setAttribute('r', '1.1');
+    e2.setAttribute('fill', 'currentColor');
+    const mouth = document.createElementNS(ns, 'path');
+    mouth.setAttribute('d', 'M5.5 10h5');
+    mouth.setAttribute('stroke', 'currentColor');
+    mouth.setAttribute('stroke-width', '1.2');
+    mouth.setAttribute('stroke-linecap', 'round');
+    const base = document.createElementNS(ns, 'path');
+    base.setAttribute('d', 'M5.5 14h5');
+    base.setAttribute('stroke', 'currentColor');
+    base.setAttribute('stroke-width', '1.3');
+    base.setAttribute('stroke-linecap', 'round');
+    svg.appendChild(ant);
+    svg.appendChild(head);
+    svg.appendChild(e1);
+    svg.appendChild(e2);
+    svg.appendChild(mouth);
+    svg.appendChild(base);
+    return svg;
+  }
+
+  function renderServiceAccountsCard(target, iam, org, user, setStatus, onRefresh) {
+    target.textContent = '';
+    const card = el('div', 'settings-iam-card');
+    card.appendChild(el('div', 'settings-iam-subtitle', 'Service Accounts'));
+    card.appendChild(el('p', 'muted-note settings-iam-note',
+      'Create non-interactive service accounts with scoped app permissions. Service accounts can be added to group policies and never receive Manage Organization privileges.'
+    ));
+
+    const latestOrg = (typeof iam.getOrg === 'function' ? iam.getOrg(org.id) : null) || org;
+    const doRefresh = function () {
+      const refreshedOrg = (typeof iam.getOrg === 'function' ? iam.getOrg(org.id) : null) || latestOrg;
+      renderServiceAccountsCard(target, iam, refreshedOrg, user, setStatus, onRefresh);
+      if (typeof onRefresh === 'function') onRefresh();
+    };
+
+    const createForm = el('form', 'settings-iam-inline-form');
+    const nameInput = document.createElement('input');
+    nameInput.type = 'text';
+    nameInput.className = 'rc-auth-input settings-iam-input';
+    nameInput.placeholder = 'Service account name (e.g., Export Bot)';
+    nameInput.setAttribute('aria-label', 'New service account name');
+    const descInput = document.createElement('input');
+    descInput.type = 'text';
+    descInput.className = 'rc-auth-input settings-iam-input';
+    descInput.placeholder = 'Description (optional)';
+    descInput.setAttribute('aria-label', 'New service account description');
+    const createBtn = el('button', 'retro-btn retro-btn-sm', 'Create Service Account');
+    createBtn.type = 'submit';
+    createForm.appendChild(nameInput);
+    createForm.appendChild(descInput);
+    createForm.appendChild(createBtn);
+    createForm.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      try {
+        iam.createServiceAccount(latestOrg.id, user.username, {
+          name: nameInput.value,
+          description: descInput.value
+        });
+        setStatus('Created service account "' + nameInput.value.trim() + '".', false);
+        doRefresh();
+      } catch (err) {
+        setStatus(err && err.message ? err.message : String(err), true);
+      }
+    });
+    card.appendChild(createForm);
+
+    const accounts = typeof iam.listServiceAccounts === 'function' ? iam.listServiceAccounts(latestOrg.id) : [];
+    const permKeys = iam.GROUP_PERMISSION_KEYS || ['manageSettings', 'accessProtectedApps', 'installApps', 'exportProfiles', 'exportSite'];
+    const availableSlugs = collectAvailableAppSlugs(latestOrg, root);
+
+    if (accounts.length === 0) {
+      card.appendChild(el('p', 'muted-note settings-iam-note', 'No service accounts created yet.'));
+    }
+
+    accounts.forEach(function (sa) {
+      const saWrap = el('div', 'settings-iam-group');
+      const saHead = el('div', 'settings-iam-member-head');
+      const titleWrap = el('div', 'settings-iam-org-meta');
+      titleWrap.appendChild(el('strong', 'settings-iam-member-name', sa.name));
+      titleWrap.appendChild(el('span', 'settings-iam-role-pill role-service', 'Service'));
+      titleWrap.appendChild(el('span', 'settings-iam-badge' + (sa.enabled ? '' : ' is-locked'), sa.enabled ? 'Enabled' : 'Disabled'));
+      saHead.appendChild(titleWrap);
+
+      const ctrls = el('div', 'settings-iam-member-ctrls');
+      const toggleBtn = el('button', 'retro-btn retro-btn-sm', sa.enabled ? 'Disable' : 'Enable');
+      toggleBtn.type = 'button';
+      toggleBtn.addEventListener('click', function () {
+        try {
+          iam.updateServiceAccount(latestOrg.id, user.username, sa.id, { enabled: !sa.enabled });
+          setStatus((sa.enabled ? 'Disabled' : 'Enabled') + ' service account "' + sa.name + '".', false);
+          doRefresh();
+        } catch (err) {
+          setStatus(err && err.message ? err.message : String(err), true);
+        }
+      });
+      const delBtn = el('button', 'retro-btn retro-btn-sm am-danger-btn', 'Delete');
+      delBtn.type = 'button';
+      delBtn.addEventListener('click', function () {
+        try {
+          iam.deleteServiceAccount(latestOrg.id, user.username, sa.id);
+          setStatus('Deleted service account "' + sa.name + '".', false);
+          doRefresh();
+        } catch (err) {
+          setStatus(err && err.message ? err.message : String(err), true);
+        }
+      });
+      ctrls.appendChild(toggleBtn);
+      ctrls.appendChild(delBtn);
+      saHead.appendChild(ctrls);
+      saWrap.appendChild(saHead);
+
+      if (sa.description) {
+        saWrap.appendChild(el('p', 'muted-note settings-iam-note', sa.description));
+      }
+      const saGroups = typeof iam.getServiceAccountGroups === 'function' ? iam.getServiceAccountGroups(latestOrg.id, sa.id) : [];
+      if (saGroups.length > 0) {
+        saWrap.appendChild(el('p', 'muted-note settings-iam-note',
+          'Groups: ' + saGroups.map(function (g) { return g.name; }).join(', ')
+        ));
+      }
+
+      const permGrid = el('div', 'settings-iam-perms');
+      permKeys.forEach(function (pk) {
+        const lbl = el('label', 'settings-iam-perm-item');
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.checked = Boolean(sa.permissions && sa.permissions[pk]);
+        cb.setAttribute('aria-label', sa.name + ' permission ' + (iam.PERMISSION_LABELS[pk] || pk));
+        cb.addEventListener('change', function () {
+          const patch = {};
+          patch[pk] = cb.checked;
+          try {
+            iam.updateServiceAccountPermissions(latestOrg.id, user.username, sa.id, patch);
+            setStatus('Updated permissions for "' + sa.name + '".', false);
+            doRefresh();
+          } catch (err) {
+            cb.checked = !cb.checked;
+            setStatus(err && err.message ? err.message : String(err), true);
+          }
+        });
+        lbl.appendChild(cb);
+        lbl.appendChild(el('span', null, iam.PERMISSION_LABELS[pk] || pk));
+        permGrid.appendChild(lbl);
+      });
+      saWrap.appendChild(permGrid);
+
+      const ruleSlugs = Object.keys(sa.appPolicies || {}).sort();
+      if (ruleSlugs.length > 0) {
+        const rulesList = el('div', 'settings-iam-app-rule-list');
+        ruleSlugs.forEach(function (slugKey) {
+          const mode = sa.appPolicies[slugKey];
+          const chip = el('span', 'settings-iam-app-rule-chip ' + (mode === 'deny' ? 'is-denied' : 'is-allowed'));
+          chip.appendChild(el('span', 'mono', slugKey + ': ' + (mode === 'deny' ? 'Deny' : 'Allow')));
+          const rm = el('button', 'settings-iam-rule-rm', '×');
+          rm.type = 'button';
+          rm.title = 'Remove rule for ' + slugKey;
+          rm.setAttribute('aria-label', 'Remove rule for ' + slugKey);
+          rm.addEventListener('click', function () {
+            try {
+              iam.setServiceAccountAppAccess(latestOrg.id, user.username, sa.id, slugKey, 'inherit');
+              doRefresh();
+            } catch (err) {
+              setStatus(err && err.message ? err.message : String(err), true);
+            }
+          });
+          chip.appendChild(rm);
+          rulesList.appendChild(chip);
+
+          if (mode === 'allow' && typeof iam.getServiceAccountAppApiPolicy === 'function' && typeof iam.setServiceAccountAppApiPolicy === 'function') {
+            const apiPol = iam.getServiceAccountAppApiPolicy(latestOrg.id, sa.id, slugKey);
+            const apiRow = el('div', 'settings-iam-api-row');
+            apiRow.appendChild(el('span', 'mono settings-iam-api-slug', slugKey + ' API'));
+            const toggles = el('div', 'settings-iam-api-toggles');
+
+            const enLbl = el('label', 'settings-iam-perm-item');
+            const enCb = document.createElement('input');
+            enCb.type = 'checkbox';
+            enCb.checked = Boolean(apiPol.enabled);
+            enCb.setAttribute('aria-label', 'Enable API for ' + slugKey + ' (' + sa.name + ')');
+            enLbl.appendChild(enCb);
+            enLbl.appendChild(el('span', null, 'API'));
+
+            const readLbl = el('label', 'settings-iam-perm-item');
+            const readCb = document.createElement('input');
+            readCb.type = 'checkbox';
+            readCb.checked = Boolean(apiPol.read);
+            readCb.disabled = !apiPol.enabled;
+            readCb.setAttribute('aria-label', 'Allow Read API for ' + slugKey + ' (' + sa.name + ')');
+            readLbl.appendChild(readCb);
+            readLbl.appendChild(el('span', null, 'Read'));
+
+            const writeLbl = el('label', 'settings-iam-perm-item');
+            const writeCb = document.createElement('input');
+            writeCb.type = 'checkbox';
+            writeCb.checked = Boolean(apiPol.write);
+            writeCb.disabled = !apiPol.enabled;
+            writeCb.setAttribute('aria-label', 'Allow Write API for ' + slugKey + ' (' + sa.name + ')');
+            writeLbl.appendChild(writeCb);
+            writeLbl.appendChild(el('span', null, 'Write'));
+
+            const applyApiPatch = function (patch, desc) {
+              try {
+                const next = iam.setServiceAccountAppApiPolicy(latestOrg.id, user.username, sa.id, slugKey, patch);
+                enCb.checked = Boolean(next.enabled);
+                readCb.checked = Boolean(next.read);
+                readCb.disabled = !next.enabled;
+                writeCb.checked = Boolean(next.write);
+                writeCb.disabled = !next.enabled;
+                setStatus('Updated ' + desc + ' for "' + slugKey + '" (' + sa.name + ').', false);
+              } catch (err) {
+                setStatus(err && err.message ? err.message : String(err), true);
+                doRefresh();
+              }
+            };
+            enCb.addEventListener('change', function () { applyApiPatch({ enabled: enCb.checked }, enCb.checked ? 'API enabled' : 'API disabled'); });
+            readCb.addEventListener('change', function () { applyApiPatch({ read: readCb.checked }, 'Read permission'); });
+            writeCb.addEventListener('change', function () { applyApiPatch({ write: writeCb.checked }, 'Write permission'); });
+
+            toggles.appendChild(enLbl);
+            toggles.appendChild(readLbl);
+            toggles.appendChild(writeLbl);
+            apiRow.appendChild(toggles);
+            saWrap.appendChild(apiRow);
+          }
+        });
+        saWrap.appendChild(rulesList);
+      }
+
+      const ruleForm = el('form', 'settings-iam-inline-form');
+      const slugCombo = createAppSlugCombobox(availableSlugs, sa.appPolicies, sa.name);
+      const slugInput = slugCombo.input;
+      const modeSel = document.createElement('select');
+      modeSel.className = 'rc-auth-input settings-iam-select';
+      modeSel.setAttribute('aria-label', 'Access mode for service account app rule');
+      [
+        { value: 'allow', label: 'Allow' },
+        { value: 'deny', label: 'Deny' }
+      ].forEach(function (o) {
+        const opt = document.createElement('option');
+        opt.value = o.value;
+        opt.textContent = o.label;
+        modeSel.appendChild(opt);
+      });
+      const addRuleBtn = el('button', 'retro-btn retro-btn-sm', 'Add App Rule');
+      addRuleBtn.type = 'submit';
+      ruleForm.appendChild(slugCombo.wrap);
+      ruleForm.appendChild(modeSel);
+      ruleForm.appendChild(addRuleBtn);
+      ruleForm.addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        try {
+          iam.setServiceAccountAppAccess(latestOrg.id, user.username, sa.id, slugInput.value, modeSel.value);
+          doRefresh();
+        } catch (err) {
+          setStatus(err && err.message ? err.message : String(err), true);
+        }
+      });
+      saWrap.appendChild(ruleForm);
+
+      card.appendChild(saWrap);
+    });
+
+    target.appendChild(card);
+  }
+
+  function openServiceAccountsModal(iam, org, user, onStatus, onRefresh) {
+    const prevFocus = document.activeElement;
+    const backdrop = el('div', 'about-modal-backdrop');
+    backdrop.setAttribute('role', 'dialog');
+    backdrop.setAttribute('aria-modal', 'true');
+    backdrop.setAttribute('aria-label', 'Service Accounts');
+    backdrop.style.zIndex = '1200';
+
+    const frame = el('div', 'retro-win-frame');
+    frame.style.width = 'min(640px, 100%)';
+
+    const win = el('div', 'retro-win');
+
+    const titlebar = el('header', 'retro-titlebar');
+    const left = el('div', 'retro-titlebar-left');
+    left.appendChild(el('h2', 'retro-titlebar-title', 'Service Accounts'));
+    const ctrls = el('div', 'retro-win-controls');
+    const closeBtn = el('button', 'win-ctrl-btn', 'X');
+    closeBtn.type = 'button';
+    closeBtn.title = 'Close window';
+    closeBtn.setAttribute('aria-label', 'Close Service Accounts window');
+    ctrls.appendChild(closeBtn);
+    titlebar.appendChild(left);
+    titlebar.appendChild(ctrls);
+
+    const body = el('div', 'retro-body');
+    body.style.display = 'flex';
+    body.style.flexDirection = 'column';
+    body.style.gap = '8px';
+    body.style.maxHeight = '80vh';
+    body.style.overflow = 'auto';
+
+    const cardMount = el('div', '');
+    const modalStatus = el('div', 'settings-iam-status');
+    modalStatus.setAttribute('aria-live', 'polite');
+
+    function setModalStatus(msg, isErr) {
+      modalStatus.className = 'settings-iam-status' + (isErr ? ' is-error' : ' is-success');
+      modalStatus.textContent = msg || '';
+      if (typeof onStatus === 'function') onStatus(msg, isErr);
+    }
+
+    renderServiceAccountsCard(cardMount, iam, org, user, setModalStatus, onRefresh);
     body.appendChild(cardMount);
     body.appendChild(modalStatus);
 
@@ -1922,6 +2551,7 @@
       const rWrap = el('div', 'settings-iam-group');
       const rHead = el('div', 'settings-iam-member-head');
       const titleWrap = el('div', 'settings-iam-org-meta');
+      titleWrap.appendChild(createRoleIconNode(org, r.name));
       titleWrap.appendChild(el('strong', 'settings-iam-member-name', r.label));
       if (r.name === org.defaultRole) {
         titleWrap.appendChild(el('span', 'settings-iam-badge', 'Default'));
@@ -1945,6 +2575,85 @@
       });
       rHead.appendChild(delBtn);
       rWrap.appendChild(rHead);
+
+      if (typeof iam.updateRoleIcon === 'function') {
+        const iconRow = el('div', 'settings-iam-role-icon-row');
+        const iconInput = document.createElement('input');
+        iconInput.type = 'text';
+        iconInput.className = 'rc-auth-input settings-iam-input mono';
+        iconInput.placeholder = 'Role icon base64 (data:image/png;base64,...)';
+        iconInput.setAttribute('aria-label', r.label + ' icon base64 image');
+        iconInput.value = r.icon || '';
+
+        const fileInput = document.createElement('input');
+        fileInput.type = 'file';
+        fileInput.accept = 'image/*';
+        fileInput.hidden = true;
+        fileInput.addEventListener('change', function () {
+          const file = fileInput.files && fileInput.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = function () {
+            const dataUrl = typeof reader.result === 'string' ? reader.result : '';
+            try {
+              iam.updateRoleIcon(org.id, user.username, r.name, dataUrl);
+              setStatus('Updated icon for role "' + r.label + '".', false);
+              doRefresh();
+            } catch (err) {
+              setStatus(err && err.message ? err.message : String(err), true);
+            }
+          };
+          reader.onerror = function () {
+            setStatus('Failed to read selected image file.', true);
+          };
+          reader.readAsDataURL(file);
+        });
+
+        const uploadBtn = el('button', 'retro-btn retro-btn-sm', 'Upload');
+        uploadBtn.type = 'button';
+        uploadBtn.addEventListener('click', function () {
+          fileInput.click();
+        });
+
+        const saveIconBtn = el('button', 'retro-btn retro-btn-sm', 'Save Icon');
+        saveIconBtn.type = 'button';
+        saveIconBtn.addEventListener('click', function () {
+          try {
+            iam.updateRoleIcon(org.id, user.username, r.name, iconInput.value);
+            setStatus('Updated icon for role "' + r.label + '".', false);
+            doRefresh();
+          } catch (err) {
+            setStatus(err && err.message ? err.message : String(err), true);
+          }
+        });
+
+        const clearIconBtn = el('button', 'retro-btn retro-btn-sm', 'Clear');
+        clearIconBtn.type = 'button';
+        clearIconBtn.disabled = !r.icon;
+        clearIconBtn.addEventListener('click', function () {
+          try {
+            iam.updateRoleIcon(org.id, user.username, r.name, '');
+            setStatus('Cleared custom icon for role "' + r.label + '".', false);
+            doRefresh();
+          } catch (err) {
+            setStatus(err && err.message ? err.message : String(err), true);
+          }
+        });
+
+        iconInput.addEventListener('keydown', function (ev) {
+          if (ev.key === 'Enter') {
+            ev.preventDefault();
+            saveIconBtn.click();
+          }
+        });
+
+        iconRow.appendChild(iconInput);
+        iconRow.appendChild(fileInput);
+        iconRow.appendChild(uploadBtn);
+        iconRow.appendChild(saveIconBtn);
+        iconRow.appendChild(clearIconBtn);
+        rWrap.appendChild(iconRow);
+      }
 
       const permGrid = el('div', 'settings-iam-perms');
       iam.PERMISSION_KEYS.forEach(function (pk) {
@@ -1990,6 +2699,38 @@
     topRow.appendChild(addBtn);
     addForm.appendChild(topRow);
 
+    const newIconRow = el('div', 'settings-iam-role-icon-row');
+    const newIconInput = document.createElement('input');
+    newIconInput.type = 'text';
+    newIconInput.className = 'rc-auth-input settings-iam-input mono';
+    newIconInput.placeholder = 'Optional icon base64 (data:image/png;base64,...)';
+    newIconInput.setAttribute('aria-label', 'New role icon base64 image');
+    const newIconFile = document.createElement('input');
+    newIconFile.type = 'file';
+    newIconFile.accept = 'image/*';
+    newIconFile.hidden = true;
+    newIconFile.addEventListener('change', function () {
+      const file = newIconFile.files && newIconFile.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function () {
+        newIconInput.value = typeof reader.result === 'string' ? reader.result : '';
+      };
+      reader.onerror = function () {
+        setStatus('Failed to read selected image file.', true);
+      };
+      reader.readAsDataURL(file);
+    });
+    const newUploadBtn = el('button', 'retro-btn retro-btn-sm', 'Upload');
+    newUploadBtn.type = 'button';
+    newUploadBtn.addEventListener('click', function () {
+      newIconFile.click();
+    });
+    newIconRow.appendChild(newIconInput);
+    newIconRow.appendChild(newIconFile);
+    newIconRow.appendChild(newUploadBtn);
+    addForm.appendChild(newIconRow);
+
     const newPermGrid = el('div', 'settings-iam-perms');
     const newPermBoxes = {};
     iam.PERMISSION_KEYS.forEach(function (pk) {
@@ -2011,7 +2752,7 @@
         perms[pk] = Boolean(newPermBoxes[pk].checked);
       });
       try {
-        iam.createRole(org.id, user.username, nameInput.value, perms);
+        iam.createRole(org.id, user.username, nameInput.value, perms, { icon: newIconInput.value });
         doRefresh();
       } catch (err) {
         setStatus(err && err.message ? err.message : String(err), true);
@@ -2084,6 +2825,7 @@
         const metaParts = [];
         if (summary.exportedAt) metaParts.push('Exported ' + summary.exportedAt.slice(0, 10));
         if (summary.exportedBy) metaParts.push('by ' + summary.exportedBy);
+        if (summary.serviceAccountCount > 0) metaParts.push(summary.serviceAccountCount + ' service account(s)');
         if (summary.groupCount > 0) metaParts.push(summary.groupCount + ' group(s)');
         metaParts.push(summary.policyCount + ' app override(s)');
         previewBox.appendChild(el('p', 'muted-note settings-iam-note', metaParts.join(' · ')));
@@ -2225,14 +2967,18 @@
 
     const groups = (typeof iam.listGroups === 'function') ? iam.listGroups(org.id) : [];
     const memberKeys = Object.keys(org.members);
-    const groupPermKeys = iam.GROUP_PERMISSION_KEYS || ['manageSettings', 'accessProtectedApps', 'installApps', 'exportProfiles'];
+    const serviceAccounts = (typeof iam.listServiceAccounts === 'function') ? iam.listServiceAccounts(org.id) : [];
+    const groupPermKeys = iam.GROUP_PERMISSION_KEYS || ['manageSettings', 'accessProtectedApps', 'installApps', 'exportProfiles', 'exportSite'];
 
     groups.forEach(function (g) {
       const gWrap = el('div', 'settings-iam-group');
       const gHead = el('div', 'settings-iam-member-head');
       const gTitleWrap = el('div', 'settings-iam-org-meta');
       gTitleWrap.appendChild(el('strong', 'settings-iam-member-name', g.name));
-      gTitleWrap.appendChild(el('span', 'settings-iam-badge', g.members.length + ' member' + (g.members.length === 1 ? '' : 's')));
+      const gSaIds = Array.isArray(g.serviceAccounts) ? g.serviceAccounts : [];
+      const countText = g.members.length + ' member' + (g.members.length === 1 ? '' : 's') +
+        (gSaIds.length > 0 ? (', ' + gSaIds.length + ' service') : '');
+      gTitleWrap.appendChild(el('span', 'settings-iam-badge', countText));
       gHead.appendChild(gTitleWrap);
 
       const delBtn = el('button', 'retro-btn retro-btn-sm am-danger-btn', 'Delete');
@@ -2275,6 +3021,39 @@
           memRow.appendChild(lbl);
         });
         gWrap.appendChild(memRow);
+      }
+
+      // Service accounts assignment checkboxes
+      if (serviceAccounts.length > 0) {
+        const gSaIds = Array.isArray(g.serviceAccounts) ? g.serviceAccounts : [];
+        const saLabel = el('div', 'muted-note settings-iam-note', 'Service Accounts:');
+        gWrap.appendChild(saLabel);
+        const saRow = el('div', 'settings-iam-perms');
+        serviceAccounts.forEach(function (sa) {
+          const lbl = el('label', 'settings-iam-perm-item');
+          const cb = document.createElement('input');
+          cb.type = 'checkbox';
+          cb.checked = gSaIds.indexOf(sa.id) !== -1;
+          cb.setAttribute('aria-label', 'Assign service account ' + sa.name + ' to ' + g.name);
+          cb.addEventListener('change', function () {
+            try {
+              if (cb.checked) {
+                iam.addGroupServiceAccount(org.id, user.username, g.id, sa.id);
+              } else {
+                iam.removeGroupServiceAccount(org.id, user.username, g.id, sa.id);
+              }
+              doRefresh();
+            } catch (err) {
+              cb.checked = !cb.checked;
+              setStatus(err && err.message ? err.message : String(err), true);
+            }
+          });
+          lbl.appendChild(cb);
+          lbl.appendChild(el('span', null, sa.name));
+          lbl.appendChild(el('span', 'settings-iam-role-pill role-service', 'Service'));
+          saRow.appendChild(lbl);
+        });
+        gWrap.appendChild(saRow);
       }
 
       // Permission overrides (Inherit / Allow / Deny)
@@ -2417,6 +3196,28 @@
     });
     exportCard.appendChild(listWrap);
 
+    const serviceAccounts = (typeof iam.listServiceAccounts === 'function') ? iam.listServiceAccounts(org.id) : [];
+    const saCheckboxes = [];
+    if (serviceAccounts.length > 0) {
+      exportCard.appendChild(el('div', 'muted-note settings-iam-note', 'Service accounts to include in this locked instance:'));
+      const saListWrap = el('div', 'settings-iam-export-list');
+      serviceAccounts.forEach(function (sa) {
+        const row = el('label', 'settings-iam-export-item');
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.value = sa.id;
+        cb.checked = true;
+        saCheckboxes.push(cb);
+        row.appendChild(cb);
+        row.appendChild(el('span', 'settings-iam-member-name', sa.name));
+        row.appendChild(el('span', 'settings-iam-role-pill role-service', 'Service'));
+        const appRuleCount = Object.keys(sa.appPolicies || {}).length;
+        row.appendChild(el('span', 'muted-note', '(' + appRuleCount + ' app rule(s))'));
+        saListWrap.appendChild(row);
+      });
+      exportCard.appendChild(saListWrap);
+    }
+
     const groups = (typeof iam.listGroups === 'function') ? iam.listGroups(org.id) : [];
     const groupCheckboxes = [];
     if (groups.length > 0) {
@@ -2470,12 +3271,16 @@
       const selectedGroups = groupCheckboxes
         .filter(function (cb) { return cb.checked; })
         .map(function (cb) { return cb.value; });
+      const selectedServiceAccounts = saCheckboxes
+        .filter(function (cb) { return cb.checked; })
+        .map(function (cb) { return cb.value; });
       btnEl.disabled = true;
       try {
         const res = await iam.exportOrgBundle({
           orgId: org.id,
           actorUsername: user.username,
           usernames: selected,
+          serviceAccountIds: serviceAccounts.length > 0 ? selectedServiceAccounts : undefined,
           groupIds: groups.length > 0 ? selectedGroups : undefined,
           withoutAdmin: withoutAdmin,
           includeData: includeDataCb.checked,
@@ -2510,6 +3315,256 @@
     container.appendChild(exportCard);
   }
 
+  function createGearIconSvg() {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('width', '14');
+    svg.setAttribute('height', '14');
+    svg.setAttribute('viewBox', '0 0 16 16');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('aria-hidden', 'true');
+    const gear = document.createElementNS(ns, 'path');
+    gear.setAttribute('d', 'M6.8 2h2.4l.4 1.6c.4.1.8.3 1.2.5l1.4-.9 1.7 1.7-.9 1.4c.2.4.4.8.5 1.2l1.5.4v2.4l-1.5.4c-.1.4-.3.8-.5 1.2l.9 1.4-1.7 1.7-1.4-.9c-.4.2-.8.4-1.2.5L9.2 15H6.8l-.4-1.6c-.4-.1-.8-.3-1.2-.5l-1.4.9-1.7-1.7.9-1.4c-.2-.4-.4-.8-.5-1.2L1 9.1V6.7l1.5-.4c.1-.4.3-.8.5-1.2l-.9-1.4 1.7-1.7 1.4.9c.4-.2.8-.4 1.2-.5L6.8 2Z');
+    gear.setAttribute('stroke', 'currentColor');
+    gear.setAttribute('stroke-width', '1.25');
+    gear.setAttribute('stroke-linejoin', 'miter');
+    const hole = document.createElementNS(ns, 'circle');
+    hole.setAttribute('cx', '8');
+    hole.setAttribute('cy', '8.5');
+    hole.setAttribute('r', '2.1');
+    hole.setAttribute('stroke', 'currentColor');
+    hole.setAttribute('stroke-width', '1.25');
+    svg.appendChild(gear);
+    svg.appendChild(hole);
+    return svg;
+  }
+
+  function createCheckIconSvg() {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('width', '14');
+    svg.setAttribute('height', '14');
+    svg.setAttribute('viewBox', '0 0 16 16');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('aria-hidden', 'true');
+    const check = document.createElementNS(ns, 'path');
+    check.setAttribute('d', 'M3 8.5l3.2 3.2L13 4.8');
+    check.setAttribute('stroke', 'currentColor');
+    check.setAttribute('stroke-width', '1.8');
+    check.setAttribute('stroke-linecap', 'square');
+    check.setAttribute('stroke-linejoin', 'miter');
+    svg.appendChild(check);
+    return svg;
+  }
+
+  function openAccountSettingsModal(user) {
+    if (!user) return;
+    const prevFocus = document.activeElement;
+    const backdrop = el('div', 'about-modal-backdrop');
+    backdrop.setAttribute('role', 'dialog');
+    backdrop.setAttribute('aria-modal', 'true');
+    backdrop.setAttribute('aria-label', 'Account Settings');
+    backdrop.style.zIndex = '1200';
+
+    const frame = el('div', 'retro-win-frame');
+    frame.style.width = 'min(480px, 100%)';
+
+    const win = el('div', 'retro-win');
+
+    const titlebar = el('header', 'retro-titlebar');
+    const left = el('div', 'retro-titlebar-left');
+    left.appendChild(el('h2', 'retro-titlebar-title', 'Account Settings'));
+    const ctrls = el('div', 'retro-win-controls');
+    const closeBtn = el('button', 'win-ctrl-btn', 'X');
+    closeBtn.type = 'button';
+    closeBtn.title = 'Close window';
+    closeBtn.setAttribute('aria-label', 'Close Account Settings window');
+    ctrls.appendChild(closeBtn);
+    titlebar.appendChild(left);
+    titlebar.appendChild(ctrls);
+
+    const body = el('div', 'retro-body');
+    body.style.display = 'flex';
+    body.style.flexDirection = 'column';
+    body.style.gap = '10px';
+    body.style.maxHeight = '80vh';
+    body.style.overflow = 'auto';
+
+    const userRow = el('div', 'settings-row settings-account-row');
+    userRow.appendChild(el('span', 'mono muted-note', 'Signed in: ' + user.username));
+    body.appendChild(userRow);
+
+    // Inline Change Password row: current password, new password, confirm password, checkmark button
+    const pwForm = el('form', 'settings-account-pw-form');
+    pwForm.setAttribute('aria-label', 'Change Password');
+    const pwCur = document.createElement('input');
+    pwCur.type = 'password';
+    pwCur.className = 'retro-input settings-account-pw-input';
+    pwCur.placeholder = 'Current password';
+    pwCur.setAttribute('aria-label', 'Current password');
+    pwCur.autocomplete = 'current-password';
+
+    const pwNew = document.createElement('input');
+    pwNew.type = 'password';
+    pwNew.className = 'retro-input settings-account-pw-input';
+    pwNew.placeholder = 'New password';
+    pwNew.setAttribute('aria-label', 'New password');
+    pwNew.autocomplete = 'new-password';
+
+    const pwConfirm = document.createElement('input');
+    pwConfirm.type = 'password';
+    pwConfirm.className = 'retro-input settings-account-pw-input';
+    pwConfirm.placeholder = 'Confirm password';
+    pwConfirm.setAttribute('aria-label', 'Confirm password');
+    pwConfirm.autocomplete = 'new-password';
+
+    const pwSubmitBtn = el('button', 'retro-btn retro-btn-sm settings-account-pw-submit');
+    pwSubmitBtn.type = 'submit';
+    pwSubmitBtn.title = 'Change Password';
+    pwSubmitBtn.setAttribute('aria-label', 'Change Password');
+    pwSubmitBtn.appendChild(createCheckIconSvg());
+
+    pwForm.appendChild(pwCur);
+    pwForm.appendChild(pwNew);
+    pwForm.appendChild(pwConfirm);
+    pwForm.appendChild(pwSubmitBtn);
+    body.appendChild(pwForm);
+
+    const pwStatus = el('div', 'settings-iam-status');
+    pwStatus.setAttribute('aria-live', 'polite');
+    body.appendChild(pwStatus);
+
+    pwForm.addEventListener('submit', async function (ev) {
+      ev.preventDefault();
+      if (pwNew.value !== pwConfirm.value) {
+        pwStatus.className = 'settings-iam-status is-error';
+        pwStatus.textContent = 'New passwords do not match.';
+        return;
+      }
+      pwSubmitBtn.disabled = true;
+      pwStatus.className = 'settings-iam-status';
+      pwStatus.textContent = 'Re-wrapping vault key...';
+      try {
+        if (root.RCSession && typeof root.RCSession.changePassword === 'function') {
+          await root.RCSession.changePassword(pwCur.value, pwNew.value);
+        } else if (root.RCProfiles && typeof root.RCProfiles.changePassword === 'function') {
+          await root.RCProfiles.changePassword(user.username, pwCur.value, pwNew.value);
+          if (root.RCSession && typeof root.RCSession.refreshProfileMetadata === 'function') {
+            root.RCSession.refreshProfileMetadata();
+          }
+        }
+        pwCur.value = '';
+        pwNew.value = '';
+        pwConfirm.value = '';
+        pwStatus.className = 'settings-iam-status is-success';
+        pwStatus.textContent = 'Password changed.';
+      } catch (err) {
+        pwStatus.className = 'settings-iam-status is-error';
+        pwStatus.textContent = err && err.message ? err.message : String(err);
+      } finally {
+        pwSubmitBtn.disabled = false;
+      }
+    });
+
+    // Auto sign-out after inactivity (synced with carnsi_apps_autolock_v1)
+    const AUTOLOCK_PREF_KEY = 'carnsi_apps_autolock_v1';
+    const DEFAULT_MINUTES = 15;
+    function clampMinutes(raw) {
+      const n = Math.floor(Number(raw));
+      if (!Number.isFinite(n) || n < 1) return DEFAULT_MINUTES;
+      return Math.min(1440, n);
+    }
+    let autolockPref = { enabled: false, minutes: DEFAULT_MINUTES };
+    try {
+      const raw = localStorage.getItem(AUTOLOCK_PREF_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          autolockPref = {
+            enabled: parsed.enabled === true,
+            minutes: clampMinutes(parsed.minutes)
+          };
+        }
+      }
+    } catch (_err) { /* ignore */ }
+
+    const autolockRow = el('div', 'settings-row');
+    const toggleLabel = el('label', 'settings-toggle-row');
+    const autolockToggle = document.createElement('input');
+    autolockToggle.type = 'checkbox';
+    autolockToggle.checked = autolockPref.enabled;
+    toggleLabel.appendChild(autolockToggle);
+    toggleLabel.appendChild(el('span', null, 'Auto sign-out after inactivity'));
+
+    const minLabel = el('label', 'settings-autolock-minutes');
+    const autolockMinutes = document.createElement('input');
+    autolockMinutes.type = 'number';
+    autolockMinutes.min = '1';
+    autolockMinutes.max = '1440';
+    autolockMinutes.step = '1';
+    autolockMinutes.value = String(autolockPref.minutes);
+    autolockMinutes.setAttribute('aria-label', 'Inactivity timeout in minutes');
+    autolockMinutes.disabled = !autolockPref.enabled;
+    minLabel.appendChild(autolockMinutes);
+    minLabel.appendChild(el('span', null, 'min'));
+
+    function persistAutolock() {
+      const enabled = autolockToggle.checked;
+      const clamped = clampMinutes(autolockMinutes.value);
+      autolockMinutes.value = String(clamped);
+      autolockMinutes.disabled = !enabled;
+      try {
+        localStorage.setItem(AUTOLOCK_PREF_KEY, JSON.stringify({ enabled: Boolean(enabled), minutes: clamped }));
+      } catch (_err) { /* ignore */ }
+      if (root.RCSession && typeof root.RCSession.setIdleMinutes === 'function') {
+        root.RCSession.setIdleMinutes(enabled ? clamped : 0);
+      }
+      const mainToggle = document.getElementById('settings-autolock-toggle');
+      const mainMins = document.getElementById('settings-autolock-minutes');
+      if (mainToggle) mainToggle.checked = enabled;
+      if (mainMins) {
+        mainMins.value = String(clamped);
+        mainMins.disabled = !enabled;
+      }
+    }
+
+    autolockToggle.addEventListener('change', persistAutolock);
+    autolockMinutes.addEventListener('change', persistAutolock);
+
+    autolockRow.appendChild(toggleLabel);
+    autolockRow.appendChild(minLabel);
+    body.appendChild(autolockRow);
+
+    win.appendChild(titlebar);
+    win.appendChild(body);
+    frame.appendChild(win);
+    backdrop.appendChild(frame);
+    document.body.appendChild(backdrop);
+
+    function close() {
+      document.removeEventListener('keydown', onKeyDown, true);
+      backdrop.remove();
+      if (prevFocus && typeof prevFocus.focus === 'function') {
+        try { prevFocus.focus(); } catch (_err) { /* ignore */ }
+      }
+    }
+
+    function onKeyDown(ev) {
+      if (ev.key === 'Escape') {
+        ev.stopPropagation();
+        ev.preventDefault();
+        close();
+      }
+    }
+
+    closeBtn.addEventListener('click', close);
+    backdrop.addEventListener('click', function (ev) {
+      if (ev.target === backdrop) close();
+    });
+    document.addEventListener('keydown', onKeyDown, true);
+    closeBtn.focus();
+  }
+
   function renderAccountIamPanel(container) {
     if (!container) return;
     container.textContent = '';
@@ -2540,22 +3595,31 @@
     const activeCtx = user ? iam.getEffectiveContext(user.username) : null;
     const isInOrg = Boolean(user && activeCtx && activeCtx.org);
 
-    // Header + device lock badge + export button (for admins in an org)
+    // Header + admin actions (device lock status icon is shown in the title bar)
     const header = el('div', 'settings-iam-header');
     header.appendChild(el('strong', 'settings-section-title', 'Organization & Access Permissions'));
     const headerRight = document.createElement('div');
     headerRight.className = 'settings-iam-header-right';
-    if (isInOrg) {
-      const badge = el(
-        'span',
-        'settings-iam-badge' + (lock ? ' is-locked' : ''),
-        lock ? ('Locked to ' + lock.orgName) : 'Device Unlocked'
-      );
-      headerRight.appendChild(badge);
-    }
     if (isInOrg && activeCtx.permissions && activeCtx.permissions.manageOrg) {
       const adminActions = document.createElement('div');
       adminActions.className = 'settings-iam-admin-actions';
+
+      const defaultRoleIconBtn = el('button', 'retro-btn retro-btn-sm');
+      defaultRoleIconBtn.type = 'button';
+      defaultRoleIconBtn.title = 'Default role for new accounts/joins';
+      defaultRoleIconBtn.setAttribute('aria-label', 'Default role for new accounts/joins');
+      defaultRoleIconBtn.style.display = 'inline-flex';
+      defaultRoleIconBtn.style.alignItems = 'center';
+      defaultRoleIconBtn.style.justifyContent = 'center';
+      defaultRoleIconBtn.style.padding = '2px 6px';
+      defaultRoleIconBtn.style.lineHeight = '1';
+      defaultRoleIconBtn.appendChild(createDefaultRoleIconSvg());
+      defaultRoleIconBtn.addEventListener('click', function () {
+        openDefaultRoleModal(iam, activeCtx.org, user, setStatus, function () {
+          renderAccountIamPanel(container);
+        });
+      });
+      adminActions.appendChild(defaultRoleIconBtn);
 
       const membersIconBtn = el('button', 'retro-btn retro-btn-sm');
       membersIconBtn.type = 'button';
@@ -2573,6 +3637,23 @@
         });
       });
       adminActions.appendChild(membersIconBtn);
+
+      const serviceAccountsIconBtn = el('button', 'retro-btn retro-btn-sm');
+      serviceAccountsIconBtn.type = 'button';
+      serviceAccountsIconBtn.title = 'Service Accounts';
+      serviceAccountsIconBtn.setAttribute('aria-label', 'Service Accounts');
+      serviceAccountsIconBtn.style.display = 'inline-flex';
+      serviceAccountsIconBtn.style.alignItems = 'center';
+      serviceAccountsIconBtn.style.justifyContent = 'center';
+      serviceAccountsIconBtn.style.padding = '2px 6px';
+      serviceAccountsIconBtn.style.lineHeight = '1';
+      serviceAccountsIconBtn.appendChild(createServiceAccountsIconSvg());
+      serviceAccountsIconBtn.addEventListener('click', function () {
+        openServiceAccountsModal(iam, activeCtx.org, user, setStatus, function () {
+          renderAccountIamPanel(container);
+        });
+      });
+      adminActions.appendChild(serviceAccountsIconBtn);
 
       const rolesIconBtn = el('button', 'retro-btn retro-btn-sm');
       rolesIconBtn.type = 'button';
@@ -2693,6 +3774,22 @@
       }
       headerRight.appendChild(adminActions);
     }
+    if (user) {
+      const accountSettingsIconBtn = el('button', 'retro-btn retro-btn-sm settings-iam-gear-btn');
+      accountSettingsIconBtn.type = 'button';
+      accountSettingsIconBtn.title = 'Account Settings';
+      accountSettingsIconBtn.setAttribute('aria-label', 'Account Settings');
+      accountSettingsIconBtn.style.display = 'inline-flex';
+      accountSettingsIconBtn.style.alignItems = 'center';
+      accountSettingsIconBtn.style.justifyContent = 'center';
+      accountSettingsIconBtn.style.padding = '2px 6px';
+      accountSettingsIconBtn.style.lineHeight = '1';
+      accountSettingsIconBtn.appendChild(createGearIconSvg());
+      accountSettingsIconBtn.addEventListener('click', function () {
+        openAccountSettingsModal(user);
+      });
+      headerRight.appendChild(accountSettingsIconBtn);
+    }
     header.appendChild(headerRight);
     container.appendChild(header);
 
@@ -2784,11 +3881,23 @@
 
       // Active org bar
       const orgBar = el('div', 'settings-iam-card');
-      const orgTop = el('div', 'settings-row');
-      const orgTitleWrap = el('div', 'settings-iam-org-meta');
-      orgTitleWrap.appendChild(el('strong', null, org.name));
-      orgTitleWrap.appendChild(el('span', 'settings-iam-role-pill role-' + ctx.role, formatRole(ctx.role)));
+      const orgTop = el('div', 'settings-row settings-iam-org-top');
+      const orgTitleWrap = el('div', 'settings-iam-org-meta settings-iam-org-summary');
+      const orgLine = el('div', 'settings-iam-org-line');
+      orgLine.appendChild(el('span', 'settings-iam-meta-label', 'Organization:'));
+      orgLine.appendChild(el('strong', null, org.name));
+      const roleLine = el('div', 'settings-iam-org-line');
+      roleLine.appendChild(el('span', 'settings-iam-meta-label', 'Role:'));
+      roleLine.appendChild(createRoleIconNode(org, ctx.role));
+      orgTitleWrap.appendChild(orgLine);
+      orgTitleWrap.appendChild(roleLine);
       orgTop.appendChild(orgTitleWrap);
+
+      const orgRight = el('div', 'settings-iam-org-right');
+      const resetInline = el('div', 'settings-iam-reset-inline');
+      resetInline.appendChild(el('span', 'muted-note', 'Wipe all accounts, orgs, lock & caches:'));
+      resetInline.appendChild(makeResetBombButton(loginUI));
+      orgRight.appendChild(resetInline);
 
       if (!lock && userOrgs.length > 1) {
         const switcher = document.createElement('select');
@@ -2809,38 +3918,11 @@
             setStatus(err && err.message ? err.message : String(err), true);
           }
         });
-        orgTop.appendChild(switcher);
+        orgRight.appendChild(switcher);
       }
+      orgTop.appendChild(orgRight);
       orgBar.appendChild(orgTop);
 
-      if (isAdmin) {
-        // Admin: default role for new members
-        const defRow = el('div', 'settings-row settings-iam-subrow');
-        defRow.appendChild(el('span', 'muted-note', 'Default role for new accounts/joins:'));
-        const defSel = document.createElement('select');
-        defSel.className = 'rc-auth-input settings-iam-select';
-        defSel.setAttribute('aria-label', 'Default role for new members');
-        const orgRolesList = (typeof iam.listRoles === 'function') ? iam.listRoles(org.id) : [];
-        const nonAdminRoles = orgRolesList.filter(function (r) { return !(r.permissions && r.permissions.manageOrg); });
-        (nonAdminRoles.length > 0 ? nonAdminRoles : [{ name: 'member', label: 'Member' }]).forEach(function (r) {
-          const opt = document.createElement('option');
-          opt.value = r.name;
-          opt.textContent = r.label;
-          defSel.appendChild(opt);
-        });
-        defSel.value = org.defaultRole;
-        defSel.addEventListener('change', function () {
-          try {
-            iam.updateOrgSettings(org.id, user.username, { defaultRole: defSel.value });
-            setStatus('Updated default role to ' + formatRoleLabel(org, defSel.value) + '.', false);
-          } catch (err) {
-            setStatus(err && err.message ? err.message : String(err), true);
-            defSel.value = org.defaultRole;
-          }
-        });
-        defRow.appendChild(defSel);
-        orgBar.appendChild(defRow);
-      }
       container.appendChild(orgBar);
 
       if (!isAdmin) {
@@ -2885,16 +3967,12 @@
     }
 
     container.appendChild(status);
-
-    // Instance Reset footer
-    const resetRow = el('div', 'settings-row settings-iam-reset-row');
-    resetRow.appendChild(el('span', 'muted-note', 'Wipe all accounts, orgs, lock & caches:'));
-    resetRow.appendChild(makeResetBombButton(loginUI));
-    container.appendChild(resetRow);
   }
 
   const api = {
     renderAccountIamPanel: renderAccountIamPanel,
+    createDeviceOrgLockIconSvg: createDeviceOrgLockIconSvg,
+    createDeviceOrgUnlockedIconSvg: createDeviceOrgUnlockedIconSvg,
     collectAvailableAppSlugs: collectAvailableAppSlugs,
     filterAppSlugOptions: filterAppSlugOptions
   };

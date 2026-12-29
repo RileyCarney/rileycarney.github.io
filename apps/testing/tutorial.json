@@ -6,18 +6,47 @@
       "summary": "tests-data-knowledge.js (18 knowledge tests with 8-question banks, per-option explanations, and study guides), tests-data-mind.js (6 non-diagnostic psychological screeners with 988 support info + 6 randomized memory tests), and tests-data.js expose the unified 30-test catalog.",
       "blackboardText": "Professor Ri adjusts his glasses and writes Data != Engine on the blackboard: keeping all 30 question banks, worked derivations, and study guides in structured data modules lets you expand content or audit explanations without ever touching scoring or UI logic!",
       "blackboardDiagram": "[tests-data-knowledge.js (18)] --+\n                                  +--> [tests-data.js (30 tests)]\n[tests-data-mind.js (12)]      --+",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "book",
+            "label": "tests-data-knowledge.js",
+            "sub": "18 tests"
+          },
+          {
+            "icon": "puzzle",
+            "label": "tests-data-mind.js",
+            "sub": "12 tests"
+          },
+          {
+            "icon": "list",
+            "label": "tests-data.js",
+            "sub": "30 combined"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/testing/testing-engine.js",
+        "code": "const catalog = getDefaultCatalog();\nconst filtered = filterTests(catalog, { area: selectedArea });\nconst ok = isValidArea(selectedArea);"
+      },
       "companyExamples": [
         {
-          "company": "Khan Academy / Coursera",
-          "detail": "Store versioned question banks, hints, and per-distractor rationales as declarative content schemas separate from grading code."
+          "company": "Khan Academy",
+          "app": "Khan Academy Practice Banks",
+          "detail": "Composes modular subject banks into one searchable catalog grouped by skill domain.",
+          "url": "https://www.khanacademy.org"
         },
         {
-          "company": "AWS / Google Cloud Certification Platforms",
-          "detail": "Maintain large categorized item pools from which randomized subsets are sampled per exam attempt."
+          "company": "Coursera",
+          "app": "Coursera Skill Assessments",
+          "detail": "Separates knowledge quizzes and cognitive checks cleanly into reusable assessment modules.",
+          "url": "https://www.coursera.org"
         },
         {
-          "company": "Anki",
-          "detail": "Decouples card deck content packages from review scheduling and UI rendering modules."
+          "company": "AWS",
+          "app": "AWS Skill Builder",
+          "detail": "Indexes certification practice banks by domain, difficulty, and completion status.",
+          "url": "https://skillbuilder.aws"
         }
       ],
       "selector": "#tst-area-cards, #tst-test-list",
@@ -32,18 +61,47 @@
       "summary": "testing-engine.js is a pure UMD engine implementing prepareKnowledgeAttempt, preparePsychologyAttempt, and prepareMemoryAttempt, sampling questions from larger banks, shuffling options fairly, and generating randomized memory pools (32-word verbal, 16-symbol pairs, 20-item serial recall).",
       "blackboardText": "Professor Ri taps his chalk stick on the shuffle arrow: memorizing \"the answer to Q1 is always C\" isn't learning! Generating a fresh randomized attempt object per run ensures learners master the concept rather than the option position.",
       "blackboardDiagram": "[8-Question Bank] -> [Sample 6] -> [Shuffle Options + Track Key Map] -> Attempt\n[Memory Pools]    -> [Seed / Sample] -> Unique Digits / Matrix / Words / Pairs",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "list",
+            "label": "Question Bank",
+            "sub": "8 items"
+          },
+          {
+            "icon": "sparkles",
+            "label": "shuffleWithRng()",
+            "sub": "sample 6"
+          },
+          {
+            "icon": "key",
+            "label": "Shuffled Key",
+            "sub": "tracked map"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/testing/testing-engine.js",
+        "code": "const attempt = prepareKnowledgeAttempt(testDef, rng);\nconst shuffled = shuffleWithRng(testDef.options, rng);\nconst psychAttempt = preparePsychologyAttempt(testDef, rng);"
+      },
       "companyExamples": [
         {
+          "company": "Quizlet",
+          "app": "Quizlet Test Mode",
+          "detail": "Randomizes question subsets and shuffles multiple-choice options while preserving the answer key.",
+          "url": "https://quizlet.com"
+        },
+        {
+          "company": "Pearson VUE",
+          "app": "Practice Exam Simulator",
+          "detail": "Builds unique timed attempts from a larger pool so repeat learners do not memorize option letters.",
+          "url": "https://home.pearsonvue.com"
+        },
+        {
           "company": "Duolingo",
-          "detail": "Dynamically shuffles prompt distractors and samples targeted exercises per attempt to prevent position memorization."
-        },
-        {
-          "company": "Pearson VUE / ETS",
-          "detail": "Use item-bank sampling and option permutation engines to produce fair, non-repeating exam forms."
-        },
-        {
-          "company": "Hugging Face (LLM Evals)",
-          "detail": "Randomizes multiple-choice option order during benchmarks to measure true reasoning rather than positional bias."
+          "app": "Duolingo Adaptive Drills",
+          "detail": "Samples and shuffles exercises dynamically using deterministic attempt preparation helpers.",
+          "url": "https://www.duolingo.com"
         }
       ],
       "selector": "#tst-search, #tst-difficulty, #tst-status",
@@ -58,18 +116,47 @@
       "summary": "testing-engine.js calculates overall completion percentage (completed / total), letter grades (A–F), mean scored percentages across Math/AI/IT/Memory tests, and descriptive severity bands for screeners, paired with optionExplanations, worked numeric derivations, and collapsible Study Guides.",
       "blackboardText": "Professor Ri draws a bright yellow checkmark on the blackboard: telling someone only \"Wrong\" wastes a learning moment. Returning why every single distractor is right or wrong — plus worked numeric steps — turns every quiz into a tutor!",
       "blackboardDiagram": "[Submitted Answers] -> [Grade vs Shuffled Key] -> Score % + Letter Grade\n                                                      |\n                     [Per-Option & Worked Rationales] <+",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "check",
+            "label": "Submitted Ans",
+            "sub": "user picks"
+          },
+          {
+            "icon": "code",
+            "label": "testing-engine.js",
+            "sub": "score vs key"
+          },
+          {
+            "icon": "book",
+            "label": "Rationales",
+            "sub": "study guide"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/testing/testing-engine.js",
+        "code": "const status = getTestStatus(testId, savedResults);\nconst graded = gradeAttempt(attempt, answers);\nreturn { scorePct: graded.pct, grade: graded.letter };"
+      },
       "companyExamples": [
         {
-          "company": "Brilliant / Khan Academy",
-          "detail": "Return step-by-step worked derivations and targeted misconception feedback immediately upon grading each problem."
-        },
-        {
-          "company": "Codecademy",
-          "detail": "Evaluates submissions with specific diagnostic explanations pointing directly to the missed concept."
+          "company": "Brilliant",
+          "app": "Brilliant Interactive Explanations",
+          "detail": "Explains why the correct answer works and why each distractor fails immediately after grading.",
+          "url": "https://brilliant.org"
         },
         {
           "company": "Canvas LMS",
-          "detail": "Separates objective numeric grading from non-scored survey/screener rubrics inside unified gradebooks."
+          "app": "Canvas Quiz Review",
+          "detail": "Computes percentage scores and letter grades while surfacing worked rationales per question.",
+          "url": "https://www.instructure.com/canvas"
+        },
+        {
+          "company": "UWorld",
+          "app": "UWorld Question Bank",
+          "detail": "Pairs strict grading against shuffled keys with thorough per-option study explanations.",
+          "url": "https://www.uworld.com"
         }
       ],
       "selector": "#tst-detail, #tst-btn-report",
@@ -84,18 +171,47 @@
       "summary": "testing-app.js, index.html, and testing.css render grade strips, area cards, runner views, Grade Report modals, and JSON import/export strictly with safe DOM APIs (textContent), persisting results under rc_testing_results_v1 and exposing listAreas, listTests, getTest, gradeTest, and getGradeSummary via CarnSiAI.",
       "blackboardText": "Professor Ri circles the JSON export and API box: portable local progress snapshots let learners back up scores across browsers, while read-only AI actions let study assistants inspect weak areas and recommend which test to review next!",
       "blackboardDiagram": "[UI Runner] <-> [testing-engine.js] <-> [localStorage: rc_testing_results_v1]\n[CarnSiAI]  --> listAreas / listTests / getTest / gradeTest / getGradeSummary",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "ui",
+            "label": "testing-app.js",
+            "sub": "safe DOM"
+          },
+          {
+            "icon": "storage",
+            "label": "localStorage",
+            "sub": "saved scores"
+          },
+          {
+            "icon": "ai",
+            "label": "Hub AI API",
+            "sub": "list / grade"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/testing/testing-app.js",
+        "code": "const results = loadSavedResults();\nwindow.CarnSiAI.register(\"testing\", {\n  listTests: () => engine.filterTests(catalog, {}),\n  getGradeSummary: () => summarizeGrades(results)\n});"
+      },
       "companyExamples": [
         {
-          "company": "Anki / Quizlet",
-          "detail": "Support portable JSON/deck export so learner progress and histories remain under user control."
+          "company": "Google",
+          "app": "Google Classroom Quizzes",
+          "detail": "Persists graded attempts locally/in-profile and exposes clean score summaries to instructors.",
+          "url": "https://classroom.google.com"
         },
         {
-          "company": "Google Classroom",
-          "detail": "Exposes structured read APIs for assignments, scores, and summary distributions consumed by analytics widgets."
+          "company": "Anki",
+          "app": "Anki Stats Dashboard",
+          "detail": "Tracks historical attempt results reliably without mutating the underlying question catalog.",
+          "url": "https://apps.ankiweb.net"
         },
         {
-          "company": "Stripe / GitHub",
-          "detail": "Enforce safe DOM rendering (textContent) and strict CSP rules across user-facing report modals and imported JSON payloads."
+          "company": "Kahoot!",
+          "app": "Kahoot! Results Report",
+          "detail": "Connects quiz runners cleanly to summary views showing scores and per-test status.",
+          "url": "https://kahoot.com"
         }
       ],
       "selector": "#tst-btn-backup, #tst-progress-track",

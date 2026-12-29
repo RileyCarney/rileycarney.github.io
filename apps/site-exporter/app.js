@@ -15,6 +15,7 @@
     swAvailable: false,
     versions: [],
     latestKnown: null,
+    updateInfo: null,
     selectedVersionId: '',
     sourceMode: 'manifest', // 'sw' | 'manifest'
     versionMeta: null,
@@ -718,12 +719,81 @@
       });
   }
 
+  function syncUpdateButtonsUI() {
+    if (!dom.checkUpdateBtn || !dom.updateNowBtn) return;
+    if (!state.swAvailable) {
+      dom.checkUpdateBtn.hidden = true;
+      dom.updateNowBtn.hidden = true;
+      return;
+    }
+    dom.checkUpdateBtn.hidden = false;
+    var hasUpdate = Boolean(state.updateInfo && state.updateInfo.isOutOfDate);
+    dom.updateNowBtn.hidden = !hasUpdate;
+  }
+
+  function handleCheckForUpdates() {
+    if (!state.swAvailable || state.busy) return;
+    dom.checkUpdateBtn.disabled = true;
+    dom.checkUpdateBtn.textContent = 'Checking…';
+    setStatus('Checking for website updates…', {});
+    sendSwMessage('CHECK_UPDATE')
+      .then(function (nextState) {
+        if (nextState && nextState.updateInfo !== undefined) {
+          state.updateInfo = nextState.updateInfo;
+        }
+        if (nextState && nextState.latestKnown) {
+          state.latestKnown = nextState.latestKnown;
+        }
+        syncUpdateButtonsUI();
+        if (state.updateInfo && state.updateInfo.isOutOfDate) {
+          var label = state.updateInfo.latestLabel || (state.updateInfo.latestCommit || '').slice(0, 7) || 'latest';
+          setStatus('Update available: ' + label + '. Click Update Now to install.', { ok: true });
+        } else {
+          setStatus('Your cached site is up to date.', { ok: true });
+        }
+      })
+      .catch(function (err) {
+        setStatus((err && err.message) || 'Could not check for updates (offline or unavailable).', { error: true });
+      })
+      .finally(function () {
+        dom.checkUpdateBtn.disabled = false;
+        dom.checkUpdateBtn.textContent = 'Check for Updates';
+      });
+  }
+
+  function handleUpdateNow() {
+    if (!state.swAvailable || state.busy) return;
+    setBusy(true);
+    setStatus('Downloading latest site update…', { progress: 0 });
+    sendSwMessage('DOWNLOAD_CURRENT', { activate: true })
+      .then(function (res) {
+        if (res && res.activated) {
+          setStatus('Update installed. Reloading…', { progress: 100, ok: true });
+          window.location.reload();
+        } else {
+          setStatus('Update downloaded.', { progress: 100, ok: true });
+        }
+      })
+      .catch(function (err) {
+        setStatus((err && err.message) || 'Could not install update.', { error: true });
+      })
+      .finally(function () {
+        setBusy(false);
+      });
+  }
+
   function wireEvents() {
     dom.versionSelect.addEventListener('change', function () {
       state.filenameTouched = false;
       loadFilesForVersion(this.value);
     });
 
+    if (dom.checkUpdateBtn) {
+      dom.checkUpdateBtn.addEventListener('click', handleCheckForUpdates);
+    }
+    if (dom.updateNowBtn) {
+      dom.updateNowBtn.addEventListener('click', handleUpdateNow);
+    }
     dom.exportZipBtn.addEventListener('click', handleExportZip);
     dom.exportRepoBtn.addEventListener('click', handleExportRepoZip);
     dom.saveProfileBtn.addEventListener('click', handleSaveProfile);
@@ -880,6 +950,8 @@
     dom.statFiles = document.getElementById('se-stat-files');
     dom.statBytes = document.getElementById('se-stat-bytes');
     dom.versionSelect = document.getElementById('se-version-select');
+    dom.checkUpdateBtn = document.getElementById('se-check-update-btn');
+    dom.updateNowBtn = document.getElementById('se-update-now-btn');
     dom.exportZipBtn = document.getElementById('se-export-zip-btn');
     dom.exportRepoBtn = document.getElementById('se-export-repo-btn');
     dom.saveProfileBtn = document.getElementById('se-save-profile-btn');
@@ -921,10 +993,29 @@
 
     if (!canUseSw) {
       state.swAvailable = false;
+      syncUpdateButtonsUI();
       populateVersionSelect();
       loadFilesForVersion('__manifest__');
       return;
     }
+
+    navigator.serviceWorker.addEventListener('message', function (ev) {
+      var msg = ev && ev.data;
+      if (!msg || typeof msg !== 'object') return;
+      if (msg.type === 'DOWNLOAD_PROGRESS' && msg.progress) {
+        var dl = msg.progress;
+        var pct = dl.totalFiles > 0 ? Math.round((dl.completedFiles / dl.totalFiles) * 100) : 0;
+        setStatus(
+          'Updating (' + dl.completedFiles + '/' + dl.totalFiles + ' files, ' + Engine.formatBytes(dl.bytesDownloaded) + ')…',
+          { progress: pct }
+        );
+      } else if (msg.type === 'DOWNLOAD_COMPLETE' && msg.state) {
+        state.updateInfo = msg.state.updateInfo || null;
+        if (Array.isArray(msg.state.versions)) state.versions = msg.state.versions;
+        syncUpdateButtonsUI();
+        setStatus('Site update downloaded.', { progress: 100, ok: true });
+      }
+    });
 
     sendSwMessage('GET_STATE')
       .then(function (swState) {
@@ -932,6 +1023,8 @@
           state.swAvailable = true;
           state.versions = swState.versions;
           state.latestKnown = swState.latestKnown || null;
+          state.updateInfo = swState.updateInfo || null;
+          syncUpdateButtonsUI();
           var match = requestedVersion && state.versions.some(function (v) { return v.id === requestedVersion; });
           state.selectedVersionId = match
             ? requestedVersion
@@ -940,15 +1033,309 @@
           return loadFilesForVersion(state.selectedVersionId);
         }
         state.swAvailable = false;
+        syncUpdateButtonsUI();
         populateVersionSelect();
         return loadFilesForVersion('__manifest__');
       })
       .catch(function () {
         state.swAvailable = false;
+        syncUpdateButtonsUI();
         populateVersionSelect();
         return loadFilesForVersion('__manifest__');
       });
   }
+
+  function getSelectionSummary() {
+    var totalFiles = state.catalog ? state.catalog.totalFiles : 0;
+    var totalBytes = state.catalog ? state.catalog.totalBytes : 0;
+    var selectedCount = 0;
+    var selectedBytes = 0;
+    var sections = [];
+    if (state.catalog) {
+      for (var s = 0; s < state.catalog.sections.length; s++) {
+        var sec = state.catalog.sections[s];
+        var secSelected = 0;
+        var secSelectedBytes = 0;
+        for (var g = 0; g < sec.groups.length; g++) {
+          var grp = sec.groups[g];
+          for (var f = 0; f < grp.files.length; f++) {
+            var file = grp.files[f];
+            if (state.selectedPaths.has(file.path)) {
+              secSelected += 1;
+              secSelectedBytes += file.size;
+              selectedCount += 1;
+              selectedBytes += file.size;
+            }
+          }
+        }
+        sections.push({
+          id: sec.id,
+          title: sec.title,
+          totalFiles: sec.totalFiles,
+          totalBytes: sec.totalBytes,
+          selectedCount: secSelected,
+          selectedBytes: secSelectedBytes
+        });
+      }
+    }
+    return {
+      totalFiles: totalFiles,
+      totalBytes: totalBytes,
+      selectedCount: selectedCount,
+      selectedBytes: selectedBytes,
+      sections: sections
+    };
+  }
+
+  function getApiState() {
+    var summary = getSelectionSummary();
+    return {
+      swAvailable: state.swAvailable,
+      sourceMode: state.sourceMode,
+      selectedVersionId: state.selectedVersionId,
+      versionMeta: state.versionMeta ? Object.assign({}, state.versionMeta) : null,
+      versions: state.versions.map(function (v) { return Object.assign({}, v); }),
+      preset: state.preset,
+      includeDbSnapshot: state.includeDbSnapshot,
+      includeNpcs: state.includeNpcs,
+      injectSiteConfig: state.injectSiteConfig,
+      allowedStyles: Array.from(state.allowedStyles),
+      filename: (dom.filenameInput && dom.filenameInput.value) || state.filename || '',
+      busy: state.busy,
+      totalFiles: summary.totalFiles,
+      selectedCount: summary.selectedCount,
+      selectedBytes: summary.selectedBytes,
+      totalBytes: summary.totalBytes,
+      sections: summary.sections
+    };
+  }
+
+  function listCatalog(opts) {
+    var o = opts && typeof opts === 'object' ? opts : {};
+    var q = typeof o.query === 'string' ? o.query.trim().toLowerCase() : '';
+    var sectionFilter = typeof o.sectionId === 'string' ? o.sectionId.trim() : '';
+    var appFilter = typeof o.appSlug === 'string' ? o.appSlug.trim().toLowerCase() : '';
+    var selectedOnly = Boolean(o.selectedOnly);
+    if (!state.catalog) {
+      return { totalFiles: 0, totalBytes: 0, sections: [] };
+    }
+    var outSections = [];
+    var totalFiles = 0;
+    var totalBytes = 0;
+    for (var s = 0; s < state.catalog.sections.length; s++) {
+      var sec = state.catalog.sections[s];
+      if (sectionFilter && sec.id !== sectionFilter) continue;
+      var outGroups = [];
+      for (var g = 0; g < sec.groups.length; g++) {
+        var grp = sec.groups[g];
+        if (appFilter && String(grp.appSlug || '').toLowerCase() !== appFilter) continue;
+        var outFiles = [];
+        for (var f = 0; f < grp.files.length; f++) {
+          var file = grp.files[f];
+          var isSelected = state.selectedPaths.has(file.path);
+          if (selectedOnly && !isSelected) continue;
+          if (q &&
+              file.path.toLowerCase().indexOf(q) === -1 &&
+              grp.title.toLowerCase().indexOf(q) === -1 &&
+              grp.id.toLowerCase().indexOf(q) === -1) {
+            continue;
+          }
+          outFiles.push({ path: file.path, size: file.size, selected: isSelected });
+          totalFiles += 1;
+          totalBytes += file.size;
+        }
+        if (outFiles.length > 0) {
+          outGroups.push({
+            id: grp.id,
+            title: grp.title,
+            appSlug: grp.appSlug || null,
+            files: outFiles
+          });
+        }
+      }
+      if (outGroups.length > 0) {
+        outSections.push({ id: sec.id, title: sec.title, groups: outGroups });
+      }
+    }
+    return { totalFiles: totalFiles, totalBytes: totalBytes, sections: outSections };
+  }
+
+  function setPresetApi(presetId) {
+    var allowed = ['full', 'blank', 'minimal-hub', 'custom'];
+    var id = String(presetId || '').trim().toLowerCase();
+    if (allowed.indexOf(id) === -1) {
+      throw new Error('Invalid preset "' + presetId + '". Expected one of: ' + allowed.join(', '));
+    }
+    state.filenameTouched = false;
+    applyPresetChoice(id);
+    return getApiState();
+  }
+
+  function configureOptionsApi(opts) {
+    var o = opts && typeof opts === 'object' ? opts : {};
+    var available = new Set(state.files.map(function (f) { return f.path; }));
+
+    if (typeof o.includeDbSnapshot === 'boolean') {
+      state.includeDbSnapshot = o.includeDbSnapshot;
+    }
+    if (typeof o.injectSiteConfig === 'boolean') {
+      state.injectSiteConfig = o.injectSiteConfig;
+    }
+    if (typeof o.includeNpcs === 'boolean') {
+      state.includeNpcs = o.includeNpcs;
+      if (!Array.isArray(o.selectedPaths)) {
+        for (var j = 0; j < state.files.length; j++) {
+          var fp = state.files[j].path;
+          if (fp.indexOf('apps/system/mascot/') === 0) {
+            if (o.includeNpcs) state.selectedPaths.add(fp);
+            else state.selectedPaths.delete(fp);
+          }
+        }
+      }
+    }
+    if (Array.isArray(o.allowedStyles)) {
+      var nextStyles = new Set(['classic']);
+      for (var si = 0; si < o.allowedStyles.length; si++) {
+        var st = String(o.allowedStyles[si] || '').trim().toLowerCase();
+        if (Engine.ALL_STYLES.indexOf(st) !== -1) nextStyles.add(st);
+      }
+      state.allowedStyles = nextStyles;
+    }
+    if (typeof o.filename === 'string') {
+      state.filename = o.filename;
+      state.filenameTouched = o.filename.trim().length > 0;
+      if (dom.filenameInput) dom.filenameInput.value = o.filename;
+    }
+    if (Array.isArray(o.selectedPaths)) {
+      var nextSelected = new Set();
+      for (var pi = 0; pi < o.selectedPaths.length; pi++) {
+        var p = String(o.selectedPaths[pi] || '').replace(/\\/g, '/').replace(/^\/+/, '');
+        if (available.has(p)) nextSelected.add(p);
+      }
+      state.selectedPaths = nextSelected;
+    }
+    if (Array.isArray(o.includeApps) && o.includeApps.length > 0) {
+      var incSet = new Set(o.includeApps.map(function (s) { return String(s || '').trim().toLowerCase(); }));
+      for (var ii = 0; ii < state.files.length; ii++) {
+        var ip = state.files[ii].path;
+        var ipParts = ip.split('/');
+        if (ipParts[0] === 'apps' && ipParts.length >= 3 && incSet.has(ipParts[1].toLowerCase())) {
+          state.selectedPaths.add(ip);
+        }
+      }
+    }
+    if (Array.isArray(o.excludeApps) && o.excludeApps.length > 0) {
+      var excSet = new Set(o.excludeApps.map(function (s) { return String(s || '').trim().toLowerCase(); }));
+      for (var ei = 0; ei < state.files.length; ei++) {
+        var ep = state.files[ei].path;
+        var epParts = ep.split('/');
+        if (epParts[0] === 'apps' && epParts.length >= 3 && excSet.has(epParts[1].toLowerCase())) {
+          state.selectedPaths.delete(ep);
+        }
+      }
+    }
+
+    markCustomPreset();
+    syncOptionsUI();
+    renderTree();
+    return getApiState();
+  }
+
+  function getRepoZipInfo() {
+    var ref = Engine.resolveRepoZipRef(state.versionMeta, state.latestKnown);
+    return {
+      ref: ref,
+      url: Engine.buildRepoZipUrl(ref),
+      filename: Engine.buildRepoZipFilename(ref)
+    };
+  }
+
+  function exportProfileApi() {
+    var json = Engine.serializeSelectionProfile({
+      preset: state.preset,
+      includeDbSnapshot: state.includeDbSnapshot,
+      includeNpcs: state.includeNpcs,
+      injectSiteConfig: state.injectSiteConfig,
+      allowedStyles: Array.from(state.allowedStyles),
+      filename: (dom.filenameInput && dom.filenameInput.value) || state.filename || '',
+      selectedPaths: state.selectedPaths
+    });
+    return {
+      profileJson: json,
+      profile: JSON.parse(json)
+    };
+  }
+
+  function loadProfileApi(profileJson) {
+    var profile = Engine.parseSelectionProfile(profileJson);
+    var available = new Set(state.files.map(function (f) { return f.path; }));
+    var nextSelected = new Set();
+    profile.selectedPaths.forEach(function (p) {
+      if (available.has(p)) nextSelected.add(p);
+    });
+    state.selectedPaths = nextSelected;
+    state.preset = profile.preset || 'custom';
+    state.includeDbSnapshot = profile.includeDbSnapshot;
+    state.includeNpcs = profile.includeNpcs;
+    state.injectSiteConfig = profile.injectSiteConfig;
+    state.allowedStyles = new Set(profile.allowedStyles);
+    if (profile.filename) {
+      state.filename = profile.filename;
+      state.filenameTouched = true;
+      if (dom.filenameInput) dom.filenameInput.value = profile.filename;
+    }
+    syncOptionsUI();
+    renderTree();
+    setStatus('Loaded export profile (' + nextSelected.size + ' matching files selected).', { ok: true });
+    return getApiState();
+  }
+
+  function triggerExportZipApi() {
+    if (state.busy) {
+      var busyErr = new Error('An export or catalog load is already in progress.');
+      busyErr.code = 'BUSY';
+      throw busyErr;
+    }
+    if (state.selectedPaths.size === 0) {
+      var emptyErr = new Error('Select at least one file to export.');
+      emptyErr.code = 'INVALID_PARAMS';
+      throw emptyErr;
+    }
+    var summary = getSelectionSummary();
+    var outName = ((dom.filenameInput && dom.filenameInput.value) || '').trim() ||
+      Engine.buildExportFilename(state.versionMeta, state.preset, new Date().toISOString());
+    if (!/\.zip$/i.test(outName)) outName += '.zip';
+    handleExportZip();
+    return {
+      started: true,
+      filename: outName,
+      selectedCount: summary.selectedCount,
+      selectedBytes: summary.selectedBytes
+    };
+  }
+
+  function triggerExportRepoZipApi() {
+    var info = getRepoZipInfo();
+    handleExportRepoZip();
+    return {
+      started: true,
+      ref: info.ref,
+      url: info.url,
+      filename: info.filename
+    };
+  }
+
+  window.RCSiteExporterApp = Object.freeze({
+    getState: getApiState,
+    listCatalog: listCatalog,
+    setPreset: setPresetApi,
+    configureOptions: configureOptionsApi,
+    getRepoZipInfo: getRepoZipInfo,
+    exportProfile: exportProfileApi,
+    loadProfile: loadProfileApi,
+    triggerExportZip: triggerExportZipApi,
+    triggerExportRepoZip: triggerExportRepoZipApi
+  });
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init);

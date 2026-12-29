@@ -6,18 +6,47 @@
       "summary": "stream-ingest.js parses RFC 4180 CSV/TSV files (BOM, CRLF/LF, chunk-boundary quote safe), flattens nested JSON/JSONL records, decompresses .gz inputs via DecompressionStream('gzip'), and infers column types locally without uploading rows.",
       "blackboardText": "Professor Ri adjusts his glasses and draws a streaming pipe on the blackboard: splitting a CSV naively on \\n breaks quoted multi-line fields! A stateful chunk-boundary parser plus native DecompressionStream handles large messy datasets cleanly in the browser.",
       "blackboardDiagram": "[File / .gz] -> [DecompressionStream] -> [Chunk-Safe RFC 4180 Parser]\n                                                |\n                   [Typed Columns + Rows] <-----+",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "file",
+            "label": "CSV / JSONL",
+            "sub": "streaming"
+          },
+          {
+            "icon": "code",
+            "label": "stream-ingest.js",
+            "sub": "delimiter/flat"
+          },
+          {
+            "icon": "table",
+            "label": "Typed Schema",
+            "sub": "dedupe cols"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/local-sql-bench/stream-ingest.js",
+        "code": "const delim = detectDelimiter(sampleLines);\nconst headers = deduplicateHeaders(rawHeaders);\nconst types = inferColumnTypes(parsedRows, headers);"
+      },
       "companyExamples": [
         {
-          "company": "Snowflake",
-          "detail": "Performs schema inference and staged streaming ingestion across compressed CSV/JSON payloads while validating quote/escape rules before committing tables."
-        },
-        {
-          "company": "Databricks",
-          "detail": "Flattens semi-structured JSON/JSONL streams into typed columnar schemas for fast downstream SQL analytics."
-        },
-        {
           "company": "DuckDB",
-          "detail": "Streams compressed datasets directly in-process using chunked vectorized readers to analyze large files without staging servers."
+          "app": "DuckDB Local CSV Sniffer",
+          "detail": "Auto-detects delimiters, cleans headers, and infers column types directly from raw CSV and JSONL files.",
+          "url": "https://duckdb.org"
+        },
+        {
+          "company": "MotherDuck",
+          "app": "MotherDuck Web UI",
+          "detail": "Streams local files into typed in-browser tables without requiring an external ETL pipeline.",
+          "url": "https://motherduck.com"
+        },
+        {
+          "company": "Datasette",
+          "app": "Datasette Lite",
+          "detail": "Ingests CSV and JSON payloads straight into client-side SQL tables for immediate exploration.",
+          "url": "https://lite.datasette.io"
         }
       ],
       "selector": "#dropzone, #btn-load-demo, #schema-tree",
@@ -32,18 +61,47 @@
       "summary": "sql-engine.js, engine-adapter.js, sql-worker.js, and opfs-store.js execute relational SQL (WITH CTEs, DISTINCT, INNER/LEFT JOIN, GROUP BY, HAVING, ORDER BY, LIMIT/OFFSET, aggregates, CASE, LIKE, IN, BETWEEN) inside a Dedicated Worker behind a WASM-ready adapter, wiping OPFS scratch storage on lock/sign-out.",
       "blackboardText": "Professor Ri writes UI -> Adapter -> Worker in yellow chalk: decoupling the UI from the execution engine via an adapter interface means you can swap a pure-JS engine for a WebAssembly engine later without rewriting a single chart or table component!",
       "blackboardDiagram": "[SQL Editor] -> [engine-adapter.js] -> [sql-worker.js] -> [sql-engine.js]\n                                              |\n                     [OPFS Scratch Store] <---+ (wiped on lock/sign-out)",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "code",
+            "label": "SQL Editor",
+            "sub": "read-only check"
+          },
+          {
+            "icon": "worker",
+            "label": "sql-worker.js",
+            "sub": "isolated thread"
+          },
+          {
+            "icon": "database",
+            "label": "sql-engine.js",
+            "sub": "query results"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/local-sql-bench/sql-engine.js",
+        "code": "const stmts = splitStatements(stripLeadingComments(sql));\nif (!stmts.every(isReadOnlyStatement)) {\n  throw new Error(\"Only read-only queries allowed\");\n}"
+      },
       "companyExamples": [
         {
-          "company": "DuckDB / MotherDuck",
-          "detail": "Run analytical SQL engines inside Web Workers backed by OPFS so client-side queries stay responsive and zero-copy on large datasets."
+          "company": "MotherDuck",
+          "app": "DuckDB-WASM SQL Notebook",
+          "detail": "Runs analytical SQL queries inside a dedicated Web Worker so heavy scans never freeze the UI.",
+          "url": "https://motherduck.com"
         },
         {
-          "company": "SQLite (WASM)",
-          "detail": "Uses OPFS synchronous access handles inside Dedicated Workers to achieve near-native local relational persistence inside the browser."
+          "company": "SQLite",
+          "app": "SQLite WASM / Fiddle",
+          "detail": "Executes self-contained SQL engines in the browser with zero server round-trips.",
+          "url": "https://sqlite.org/fiddle/"
         },
         {
           "company": "Observable",
-          "detail": "Isolates data transformations and query execution behind pluggable local adapters for instant interactive exploration."
+          "app": "Observable Data Cells",
+          "detail": "Isolates local SQL execution over loaded datasets to keep interactive dashboards snappy.",
+          "url": "https://observablehq.com"
         }
       ],
       "selector": "#sql-editor, #btn-run-sql",
@@ -59,18 +117,47 @@
       "summary": "profiler.js computes null percentages, cardinality, min/max, mean/median/stddev, top-5 values, and histograms, while chart-canvas.js draws bar, line, scatter, and histogram visuals in Canvas 2D / escaped SVG alongside accessible HTML data tables.",
       "blackboardText": "Professor Ri taps his chalk stick beside the histogram: before writing complex joins, profiling each column catches surprises immediately — like 40% nulls, mixed string numbers, or skewed outliers hiding in the tail.",
       "blackboardDiagram": "[Result Table] -> [profiler.js]     -> Null%, Cardinality, Mean/Median, Top-5\n               -> [chart-canvas.js] -> Bar / Line / Scatter / Histogram + Table",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "table",
+            "label": "Result Rows",
+            "sub": "typed cols"
+          },
+          {
+            "icon": "search",
+            "label": "profiler.js",
+            "sub": "quantiles/hist"
+          },
+          {
+            "icon": "chart",
+            "label": "chart-canvas.js",
+            "sub": "SVG / Canvas"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/local-sql-bench/profiler.js",
+        "code": "const profile = profileResultSet(columns, rows);\nconst p50 = quantile(numericValues, 0.5);\nconst bins = buildHistogram(numericValues, 12);"
+      },
       "companyExamples": [
         {
-          "company": "Datadog / Grafana",
-          "detail": "Compute rolling histograms, quantiles, and summary stats directly alongside interactive Canvas/SVG charts for fast anomaly triage."
+          "company": "Hex",
+          "app": "Hex Data Profiler",
+          "detail": "Computes column histograms, nulls, and quantiles immediately below every SQL result table.",
+          "url": "https://hex.tech"
         },
         {
-          "company": "Hex / Mode",
-          "detail": "Combine automatic column-profiling strips with SQL result grids and instant chart builders in unified analyst notebooks."
+          "company": "Count",
+          "app": "Count SQL Canvas",
+          "detail": "Pairs ad-hoc SQL queries with instant visual profiling and lightweight chart previews.",
+          "url": "https://count.co"
         },
         {
-          "company": "BigQuery",
-          "detail": "Surfaces column cardinality and null distributions alongside query previews to guide efficient filtering and aggregation."
+          "company": "DBeaver",
+          "app": "DBeaver Data Viewer",
+          "detail": "Generates quick summary statistics and distribution charts straight from query output.",
+          "url": "https://dbeaver.io"
         }
       ],
       "selector": "#tab-profiler, #tab-chart, #panel-grid",
@@ -85,18 +172,47 @@
       "summary": "nl-sql-adapter.js builds optional Chrome Built-in AI prompts containing only table schemas (never raw row data), while exporters.js writes formula-injection-safe CSV/TSV plus JSON, JSONL, Markdown, and SQL INSERT statements.",
       "blackboardText": "Professor Ri circles two locks on the blackboard: (1) sending only column names/types to an AI model protects private dataset rows, and (2) neutralizing cells starting with =, +, -, or @ stops exported CSVs from executing spreadsheet formulas!",
       "blackboardDiagram": "[Schema Only] -> [nl-sql-adapter.js] -> Draft SQL (zero rows sent)\n[Query Output]-> [exporters.js]      -> Safe CSV/TSV/JSON/MD/SQL",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "ai",
+            "label": "nl-sql-adapter.js",
+            "sub": "schema-only"
+          },
+          {
+            "icon": "shield",
+            "label": "exporters.js",
+            "sub": "formula guard"
+          },
+          {
+            "icon": "export",
+            "label": "CSV / TSV / JSON",
+            "sub": "safe download"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/local-sql-bench/exporters.js",
+        "code": "const safeCell = neutralizeFormula(cellValue);\nconst csv = toCsv(columns, rows);\nconst json = toJson(rowsToObjects(columns, rows));"
+      },
       "companyExamples": [
         {
-          "company": "GitHub / Google Sheets",
-          "detail": "Sanitize exported CSV cells against formula-injection prefixes so downloaded reports remain safe to open in desktop spreadsheets."
-        },
-        {
-          "company": "Snowflake Cortex / Databricks Genie",
-          "detail": "Ground natural-language-to-SQL copilots on table schemas and column metadata without leaking raw row contents unnecessarily."
-        },
-        {
           "company": "Supabase",
-          "detail": "Pairs schema-aware SQL drafting helpers with local snippet libraries so developers iterate on read-only queries safely."
+          "app": "Supabase SQL Assistant",
+          "detail": "Sends table schema metadata (not raw row data) when translating natural-language questions into SQL.",
+          "url": "https://supabase.com"
+        },
+        {
+          "company": "Snowflake",
+          "app": "Snowflake Cortex Analyst",
+          "detail": "Grounds NL-to-SQL generation strictly in table definitions and column types for privacy.",
+          "url": "https://www.snowflake.com"
+        },
+        {
+          "company": "DataGrip",
+          "app": "JetBrains DataGrip Export",
+          "detail": "Exports query results to CSV, TSV, and JSON while escaping dangerous spreadsheet formulas.",
+          "url": "https://www.jetbrains.com/datagrip/"
         }
       ],
       "selector": "#nl-input, #btn-nl-generate, #tab-export",

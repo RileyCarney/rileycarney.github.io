@@ -320,18 +320,35 @@ test('cache export helpers encode bytes and build safe filenames', () => {
   );
 });
 
-test('site-cache service worker and Site Exporter app wire up site zip export', () => {
+test('site-cache removes export buttons and Site Exporter owns export and updater actions', () => {
   const swSrc = fs.readFileSync(path.join(REPO_ROOT, 'sw.js'), 'utf8');
   const cacheJsSrc = fs.readFileSync(path.join(REPO_ROOT, 'js/site-cache.js'), 'utf8');
   const exporterJsSrc = fs.readFileSync(path.join(REPO_ROOT, 'apps/site-exporter/app.js'), 'utf8');
 
   assert.ok(swSrc.includes("case 'EXPORT_SITE':"), 'sw.js must handle EXPORT_SITE');
   assert.ok(swSrc.includes('function exportSiteData('), 'sw.js must define exportSiteData');
-  assert.ok(cacheJsSrc.includes('function openSiteExporter('), 'js/site-cache.js must define openSiteExporter');
-  assert.ok(cacheJsSrc.includes("'Site Exporter'"), 'js/site-cache.js must render Site Exporter toolbar button');
-  assert.ok(cacheJsSrc.includes("'Export'"), 'js/site-cache.js must render per-version Export button');
-  assert.ok(cacheJsSrc.includes('carnsi:open-site-exporter'), 'js/site-cache.js must dispatch carnsi:open-site-exporter');
+  assert.equal(cacheJsSrc.includes("'Export Site'"), false, 'js/site-cache.js must not render Export Site button');
+  assert.equal(cacheJsSrc.includes("'Export Blank Site'"), false, 'js/site-cache.js must not render Export Blank Site button');
+  assert.equal(cacheJsSrc.includes("'Export Repo (.zip)'"), false, 'js/site-cache.js must not render Export Repo (.zip) button');
+  assert.equal(cacheJsSrc.includes("'Site Exporter'"), false, 'js/site-cache.js must not render Site Exporter button');
   assert.ok(exporterJsSrc.includes("sendSwMessage('EXPORT_SITE'"), 'apps/site-exporter/app.js must send EXPORT_SITE');
+  assert.ok(exporterJsSrc.includes("sendSwMessage('CHECK_UPDATE')"), 'apps/site-exporter/app.js must send CHECK_UPDATE');
+  assert.ok(exporterJsSrc.includes("sendSwMessage('DOWNLOAD_CURRENT'"), 'apps/site-exporter/app.js must send DOWNLOAD_CURRENT');
+});
+
+test('site-cache falls back to Active status, refresh icon, and Storage used after 3s timeout or offline', () => {
+  const cacheJsSrc = fs.readFileSync(path.join(REPO_ROOT, 'js/site-cache.js'), 'utf8');
+  assert.ok(cacheJsSrc.includes('var LOAD_TIMEOUT_MS = 3000;'), 'must define 3s LOAD_TIMEOUT_MS');
+  assert.ok(cacheJsSrc.includes('function scheduleInitLoadTimeout()'), 'must schedule init load timeout');
+  assert.ok(cacheJsSrc.includes('function isSiteCacheOffline()'), 'js/site-cache.js must define isSiteCacheOffline');
+  assert.ok(cacheJsSrc.includes("window.addEventListener('offline'"), 'must listen for offline event');
+  assert.ok(cacheJsSrc.includes("window.addEventListener('online'"), 'must listen for online event');
+  assert.ok(cacheJsSrc.includes('if (isSiteCacheOffline())'), 'renderBranchListInto must short-circuit when offline');
+  assert.ok(cacheJsSrc.includes('function createRefreshIconSvg()'), 'must render recycle/refresh SVG icon');
+  assert.ok(cacheJsSrc.includes('function retryConnection()'), 'must define retryConnection');
+  assert.ok(cacheJsSrc.includes('sc-refresh-conn-btn'), 'must render refresh connection button');
+  assert.ok(cacheJsSrc.includes("'Refresh connection'"), 'refresh connection button must have accessible label');
+  assert.ok(cacheJsSrc.includes('storageEstimateText'), 'offline fallback must render Storage used when available');
 });
 
 test('update prompt toast is scoped to /apps/ and respects IAM policy', () => {
@@ -1049,8 +1066,8 @@ test('blank-site-export.js patches apps/index.html, apps/apps.css, and builds va
   const zipBytes = transfer.buildZip(entries);
   assert.ok(zipBytes.length > 0 && zipBytes[0] === 0x50 && zipBytes[1] === 0x4b, 'must produce valid PK zip header');
 
-  const jsSrc = fs.readFileSync(path.join(REPO_ROOT, 'js/site-cache.js'), 'utf8');
+  const cacheJsSrc = fs.readFileSync(path.join(REPO_ROOT, 'js/site-cache.js'), 'utf8');
   const exporterHtml = fs.readFileSync(path.join(REPO_ROOT, 'apps/site-exporter/index.html'), 'utf8');
-  assert.ok(jsSrc.includes("'Site Exporter'"), 'site-cache.js must render Site Exporter button');
+  assert.equal(cacheJsSrc.includes("'Export Blank Site'"), false, 'site-cache.js must not render Export Blank Site button');
   assert.ok(exporterHtml.includes('../../js/blank-site-export.js'), 'site-exporter must load blank-site-export.js');
 });

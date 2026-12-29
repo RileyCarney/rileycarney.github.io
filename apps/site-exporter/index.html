@@ -9,6 +9,9 @@
   <meta name="description" content="Export custom, blank, full, or GitHub repository .zip archives of carn.si with per-file and per-app selection." />
   <meta name="app-tags" content="Utility, IT" />
   <meta name="carnsi-app-slug" content="site-exporter" />
+  <link rel="alternate" type="text/plain" href="llms.txt" title="LLM Context" />
+  <link rel="describedby" type="application/openapi+json" href="openapi.json" title="OpenAPI 3.1 Specification" />
+  <link rel="stylesheet" href="../system/ai/ai-ui.css?v=1" />
   <script src="../system/theme-sync.js?v=1"></script>
   <script src="../system/no-zoom.js?v=1"></script>
   <link rel="stylesheet" href="style.css" />
@@ -50,6 +53,8 @@
           </select>
         </div>
         <div class="se-action-group">
+          <button id="se-check-update-btn" type="button" class="se-btn">Check for Updates</button>
+          <button id="se-update-now-btn" type="button" class="se-btn se-btn-primary" hidden>Update Now</button>
           <button id="se-export-zip-btn" type="button" class="se-btn se-btn-primary">Export .zip</button>
           <button id="se-export-repo-btn" type="button" class="se-btn">Export Repo (.zip)</button>
           <button id="se-save-profile-btn" type="button" class="se-btn">Save Profile</button>
@@ -155,5 +160,9 @@
   <script src="app.js"></script>
   <script src="../../js/loader.js" defer></script>
   <script src="../app-telemetry.js" defer></script>
+  <script src="../system/ai/api-keys.js?v=1"></script>
+  <script src="../system/ai/api-keys-ui.js?v=1"></script>
+  <script src="../system/ai/ai-bridge.js?v=1"></script>
+  <script src="../system/ai/app-adapters.js?v=1"></script>
 </body>
 </html>

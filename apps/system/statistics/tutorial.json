@@ -1,0 +1,229 @@
+{
+  "appSummary": "Statistics is the built-in desktop and mobile telemetry hub for carn.si, rendered inside apps/apps.js as a four-tab system window. It tracks local per-app usage (opens, active time, clicks, keystrokes), live Activity Monitor metrics (event-loop CPU lag, heap memory, open windows, uptime), Achievements progress and tiers, and Application hub diagnostics (health, latency, payload size, client info, and JSON export).",
+  "pieces": [
+    {
+      "name": "Usage Analytics & Per-App Tracking",
+      "summary": "The Usage tab summarizes every app's opens, active focused time, clicks, and keystrokes locally in storage. KPI cards show aggregate totals, the filterable/sortable table renders proportional time bars, and toolbar controls let you refresh, export JSON, or reset recorded stats.",
+      "blackboardText": "Professor Ri taps his chalk next to the Usage KPIs: flushing active focused time on tab/visibility changes keeps duration metrics accurate without running wasteful per-millisecond writes to storage.",
+      "blackboardDiagram": "[App Focus / Click / Keystroke Events]\n                 |\n                 v\n[In-Memory Accumulator] --(flush)--> [Local Stats Store]\n                 |\n                 v\n[Usage KPIs + Sortable Table + JSON Export]",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "clock",
+            "label": "App Sessions",
+            "sub": "open / focus"
+          },
+          {
+            "icon": "code",
+            "label": "apps/apps.js",
+            "sub": "usage aggregator"
+          },
+          {
+            "icon": "chart",
+            "label": "Usage Panel",
+            "sub": "time & launches"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/apps.js",
+        "code": "function openStatisticsWindow(pushUpFrom) {\n  usageTabBtn.setAttribute(\"data-stats-tab\", \"usage\");\n  renderUsageStats(readAppUsageRecords());\n}"
+      },
+      "companyExamples": [
+        {
+          "company": "Apple",
+          "app": "Apple Screen Time",
+          "detail": "Aggregates per-app open counts and active session durations inside a privacy-first local dashboard.",
+          "url": "https://support.apple.com/en-us/108806"
+        },
+        {
+          "company": "RescueTime",
+          "app": "RescueTime Analytics",
+          "detail": "Breaks down time spent across individual apps with crisp daily totals and visual bars.",
+          "url": "https://www.rescuetime.com"
+        },
+        {
+          "company": "Google",
+          "app": "Digital Wellbeing",
+          "detail": "Tracks local app launch frequency and usage shares directly on the user device.",
+          "url": "https://wellbeing.google"
+        }
+      ],
+      "selector": ".stats-tab-panel[data-stats-panel=\"usage\"] .stats-kpis, .stats-tab-panel[data-stats-panel=\"usage\"] .stats-table-wrap, .stats-tabs",
+      "tabSelector": ".stats-tab[data-stats-tab=\"usage\"]",
+      "anchor": {
+        "x": 50,
+        "y": 36
+      },
+      "tourSpot": "Usage KPIs & Table"
+    },
+    {
+      "name": "Live Activity Monitor & Event-Loop Telemetry",
+      "summary": "The Activity Monitor tab measures live browser responsiveness via an event-loop lag probe, heap/memory usage where supported, open window counts, and session uptime. Each open desktop window, shell, and app appears as a sortable row with refresh and snapshot export controls.",
+      "blackboardText": "Professor Ri sketches a heartbeat timer on the blackboard: comparing actual setTimeout delay against expected interval reveals main-thread CPU contention — even inside a sandboxed browser with no OS syscalls!",
+      "blackboardDiagram": "[setTimeout Probe] -> [Actual - Expected ms = Lag]\n[performance.memory] -> [Heap Usage]\n          |\n          v\n[Activity Monitor KPIs + Per-Window Process Table]",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "clock",
+            "label": "rAF Loop",
+            "sub": "event-loop lag"
+          },
+          {
+            "icon": "code",
+            "label": "apps/apps.js",
+            "sub": "activity feed"
+          },
+          {
+            "icon": "chart",
+            "label": "Live Monitor",
+            "sub": "FPS & status"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/apps.js",
+        "code": "actTabBtn.setAttribute(\"data-stats-tab\", \"activity\");\nconst lagMs = Math.max(0, Math.round(now - expectedTs));\nappendActivitySample({ ts: now, lagMs });"
+      },
+      "companyExamples": [
+        {
+          "company": "Google",
+          "app": "Chrome DevTools Performance",
+          "detail": "Measures main-thread event-loop latency and frame timing live inside the browser.",
+          "url": "https://developer.chrome.com/docs/devtools/performance/"
+        },
+        {
+          "company": "Microsoft",
+          "app": "Windows Task Manager",
+          "detail": "Streams live activity graphs and responsiveness metrics in a compact system window.",
+          "url": "https://www.microsoft.com/windows"
+        },
+        {
+          "company": "Datadog",
+          "app": "Datadog Real-Time Monitor",
+          "detail": "Plots rolling telemetry samples so spikes and slowdowns are visible the moment they happen.",
+          "url": "https://www.datadoghq.com"
+        }
+      ],
+      "selector": ".stats-tab-panel[data-stats-panel=\"activity\"] .act-kpis, .stats-tab-panel[data-stats-panel=\"activity\"] .stats-table-wrap, .stats-tab[data-stats-tab=\"activity\"]",
+      "tabSelector": ".stats-tab[data-stats-tab=\"activity\"]",
+      "anchor": {
+        "x": 50,
+        "y": 42
+      },
+      "tourSpot": "Activity Monitor"
+    },
+    {
+      "name": "Achievements Tracker & Profile Milestones",
+      "summary": "The Achievements tab connects directly to CarnsiAchievements to display unlocked milestones, progress indicators, and tier breakdowns scoped to the active user profile. Live listeners refresh the panel immediately whenever new actions unlock an achievement.",
+      "blackboardText": "Professor Ri underlines \"Event-Driven Updates\": subscribing the panel to achievementListeners means unlocking a badge anywhere on the desktop immediately refreshes the open Statistics window without polling.",
+      "blackboardDiagram": "[User Action] -> [CarnsiAchievements Evaluator]\n                         |\n                         v\n        [achievementListeners Broadcast]\n                         |\n                         v\n           [Statistics Achievements Tab]",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "check",
+            "label": "Milestone Rules",
+            "sub": "unlock checks"
+          },
+          {
+            "icon": "code",
+            "label": "apps/apps.js",
+            "sub": "ach tracker"
+          },
+          {
+            "icon": "sparkles",
+            "label": "Achievements",
+            "sub": "badges & pct"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/apps.js",
+        "code": "achTabBtn.setAttribute(\"data-stats-tab\", \"achievements\");\nconst earned = milestones.filter(m => m.unlocked).length;\nrenderAchievementsProgress(earned, milestones.length);"
+      },
+      "companyExamples": [
+        {
+          "company": "Valve",
+          "app": "Steam Achievements",
+          "detail": "Tracks unlocked profile milestones, completion percentages, and earn timestamps clearly.",
+          "url": "https://store.steampowered.com"
+        },
+        {
+          "company": "Duolingo",
+          "app": "Duolingo Achievements",
+          "detail": "Displays progress bars toward upcoming badges alongside unlocked milestone cards.",
+          "url": "https://www.duolingo.com"
+        },
+        {
+          "company": "GitHub",
+          "app": "GitHub Profile Achievements",
+          "detail": "Surfaces tiered badges summarizing activity across connected tools and projects.",
+          "url": "https://github.com"
+        }
+      ],
+      "selector": ".stats-tab-panel[data-stats-panel=\"achievements\"], .stats-tab[data-stats-tab=\"achievements\"]",
+      "tabSelector": ".stats-tab[data-stats-tab=\"achievements\"]",
+      "anchor": {
+        "x": 52,
+        "y": 48
+      },
+      "tourSpot": "Achievements Panel"
+    },
+    {
+      "name": "Application Hub Health, Config & Client Info",
+      "summary": "The Application tab inspects the carn.si/apps catalog itself — showing mounted and healthy app counts, mean/min/max introspection latency, total payload size, selected app configuration, and client browser/IP details inside a dedicated diagnostics grid.",
+      "blackboardText": "Professor Ri circles the diagnostics grid in chalk: putting app-catalog health, payload budgets, and client environment metadata in one tab turns the desktop hub into its own self-inspecting observability dashboard.",
+      "blackboardDiagram": "[Hub Discovery & Introspection]\n   |-- Mounted / Healthy Counts\n   |-- Latency & Payload Metrics\n   |-- Selected App Config Card\n   +-- Client Browser / Environment Info",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "cpu",
+            "label": "Client Info",
+            "sub": "UA / viewport"
+          },
+          {
+            "icon": "code",
+            "label": "apps/apps.js",
+            "sub": "hub health"
+          },
+          {
+            "icon": "ui",
+            "label": "App Panel",
+            "sub": "SW & config"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/apps.js",
+        "code": "appTabBtn.setAttribute(\"data-stats-tab\", \"application\");\nconst info = { online: navigator.onLine, sw: hasSwController() };\nrenderApplicationHealth(info);"
+      },
+      "companyExamples": [
+        {
+          "company": "Google",
+          "app": "Chrome Application / About",
+          "detail": "Exposes Service Worker status, storage quota, and client runtime diagnostics in one panel.",
+          "url": "https://developer.chrome.com/docs/devtools/application/"
+        },
+        {
+          "company": "Vercel",
+          "app": "Vercel Status & Diagnostics",
+          "detail": "Surfaces active build version, environment flags, and client health indicators clearly.",
+          "url": "https://www.vercel-status.com"
+        },
+        {
+          "company": "Cloudflare",
+          "app": "Cloudflare Diagnostic Center",
+          "detail": "Summarizes browser capabilities, connectivity, and cached asset state cleanly for users.",
+          "url": "https://www.cloudflare.com/diagnostic-center/"
+        }
+      ],
+      "selector": ".stats-tab-panel[data-stats-panel=\"application\"] .stats-app-kpis, .stats-tab-panel[data-stats-panel=\"application\"] .stats-app-grid, .stats-tab[data-stats-tab=\"application\"]",
+      "tabSelector": ".stats-tab[data-stats-tab=\"application\"]",
+      "anchor": {
+        "x": 50,
+        "y": 44
+      },
+      "tourSpot": "Application Diagnostics"
+    }
+  ]
+}

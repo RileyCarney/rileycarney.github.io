@@ -778,6 +778,42 @@ test('RCIAMUI opens Device Organization Lock from an admin icon button modal ins
   assert.doesNotMatch(src, /settings-iam-subtitle',\s*'Device Organization Lock'/);
 });
 
+test('RCIAMUI opens Default role for new accounts/joins from a pixel icon button left of Members & Permissions', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'system', 'auth', 'iam-ui.js'), 'utf8');
+
+  assert.equal(/\.innerHTML\b/.test(src), false, 'iam-ui.js must never use innerHTML');
+  assert.match(src, /function createDefaultRoleIconSvg\(/);
+  assert.match(src, /function renderDefaultRoleCard\(/);
+  assert.match(src, /function openDefaultRoleModal\(/);
+  assert.match(src, /defaultRoleIconBtn\.title = 'Default role for new accounts\/joins'/);
+  assert.match(src, /defaultRoleIconBtn\.appendChild\(createDefaultRoleIconSvg\(\)\)/);
+
+  const defaultRolePos = src.indexOf('adminActions.appendChild(defaultRoleIconBtn);');
+  const membersPos = src.indexOf('adminActions.appendChild(membersIconBtn);');
+  assert.ok(defaultRolePos > 0 && membersPos > defaultRolePos,
+    'defaultRoleIconBtn must be left of membersIconBtn');
+  assert.doesNotMatch(src, /headerRight\.appendChild\(badge\)/,
+    'Device lock status badge should be removed from panel headerRight');
+  assert.match(src, /function createDeviceOrgUnlockedIconSvg\(/);
+  assert.match(src, /createDeviceOrgLockIconSvg: createDeviceOrgLockIconSvg/);
+  assert.match(src, /createDeviceOrgUnlockedIconSvg: createDeviceOrgUnlockedIconSvg/);
+});
+
+test('Organization Settings titlebar displays locked/unlocked icon instead of Device Unlocked badge', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const appsJs = fs.readFileSync(path.join(__dirname, '..', 'apps.js'), 'utf8');
+
+  assert.match(html, /id="settings-dialog-title"[\s\S]{0,120}id="settings-dialog-lock-icon"/);
+  assert.match(appsJs, /function syncSettingsTitleLockIcon\(/);
+  assert.match(appsJs, /createDeviceOrgLockIconSvg/);
+  assert.match(appsJs, /createDeviceOrgUnlockedIconSvg/);
+  assert.match(appsJs, /syncSettingsTitleLockIcon\(key\)/);
+});
+
 test('RCIAMUI places red X Delete Organization icon button right of save button and requires typing org name in modal', () => {
   const fs = require('node:fs');
   const path = require('node:path');
@@ -818,4 +854,330 @@ test('Reset instance uses black pixel bomb icon button and requires DELETE ALL M
   assert.match(loginUiSrc, /'DELETE ALL MY DATA'/);
   assert.match(loginUiSrc, /resetBtn\.style\.background = '#111111'/);
   assert.doesNotMatch(loginUiSrc, /'Reset carn\.si Instance\.\.\.'/);
+});
+
+test('IAM includes exportSite permission and site-exporter app/API policy controls', () => {
+  const rawStorage = makeMemoryStorage();
+  const RCIAMUI = require('../system/auth/iam-ui.js');
+  const ApiKeys = require('../system/ai/api-keys.js');
+
+  assert.ok(RCIAM.PERMISSION_KEYS.includes('exportSite'), 'PERMISSION_KEYS must include exportSite');
+  assert.ok(RCIAM.GROUP_PERMISSION_KEYS.includes('exportSite'), 'GROUP_PERMISSION_KEYS must include exportSite');
+  assert.equal(RCIAM.PERMISSION_LABELS.exportSite, 'Export Site');
+  assert.ok(RCProtectedApps.PUBLIC_APP_SLUGS.includes('site-exporter'), 'PUBLIC_APP_SLUGS must include site-exporter');
+
+  const org = RCIAM.createOrg('Site Export Org', 'alice', { rawStorage });
+  RCIAM.addMember(org.id, 'alice', 'bob', 'member', { rawStorage });
+  RCIAM.addMember(org.id, 'alice', 'carol', 'guest', { rawStorage });
+
+  // Defaults: admin & member can use site-exporter; guest cannot
+  assert.equal(RCIAM.canUserAccessApp('alice', 'site-exporter', { rawStorage }).allowed, true);
+  assert.equal(RCIAM.canUserAccessApp('bob', 'site-exporter', { rawStorage }).allowed, true);
+  assert.equal(RCIAM.canUserAccessApp('carol', 'site-exporter', { rawStorage }).allowed, false);
+  assert.match(RCIAM.canUserAccessApp('carol', 'site-exporter', { rawStorage }).reason, /Site Exporter/);
+
+  // Admin can toggle exportSite off for bob, and back on via group or direct override
+  RCIAM.updateMemberPermissions(org.id, 'alice', 'bob', { exportSite: false }, { rawStorage });
+  assert.equal(RCIAM.canUserAccessApp('bob', 'site-exporter', { rawStorage }).allowed, false);
+
+  const exporters = RCIAM.createGroup(org.id, 'alice', 'Exporters', { rawStorage });
+  RCIAM.addGroupMember(org.id, 'alice', exporters.id, 'bob', { rawStorage });
+  RCIAM.updateGroupPermissions(org.id, 'alice', exporters.id, { exportSite: true }, { rawStorage });
+  assert.equal(RCIAM.canUserAccessApp('bob', 'site-exporter', { rawStorage }).allowed, true);
+
+  // Per-user appPolicies override still wins
+  RCIAM.setMemberAppAccess(org.id, 'alice', 'bob', 'site-exporter', 'deny', { rawStorage });
+  assert.equal(RCIAM.canUserAccessApp('bob', 'site-exporter', { rawStorage }).allowed, false);
+
+  // Legacy saved org registry missing exportSite backfills cleanly
+  const legacyRaw = JSON.parse(rawStorage.getItem(RCProtectedApps.IAM_REGISTRY_KEY));
+  delete legacyRaw.orgs[org.id].roles.administrator.permissions.exportSite;
+  delete legacyRaw.orgs[org.id].roles.member.permissions.exportSite;
+  delete legacyRaw.orgs[org.id].roles.guest.permissions.exportSite;
+  delete legacyRaw.orgs[org.id].members.alice.permissions.exportSite;
+  delete legacyRaw.orgs[org.id].members.carol.permissions.exportSite;
+  rawStorage.setItem(RCProtectedApps.IAM_REGISTRY_KEY, JSON.stringify(legacyRaw));
+  const reloaded = RCIAM.getOrg(org.id, { rawStorage });
+  assert.equal(reloaded.members.alice.permissions.exportSite, true);
+  assert.equal(reloaded.members.carol.permissions.exportSite, false);
+
+  // collectAvailableAppSlugs includes site-exporter when given real registries
+  const available = RCIAMUI.collectAvailableAppSlugs(reloaded, {
+    RCProtectedApps,
+    CarnSiApiKeys: ApiKeys
+  });
+  assert.ok(available.some((a) => a.slug === 'site-exporter'), 'IAM UI app list must include site-exporter');
+
+  // App API policy controls site-exporter read/write
+  RCIAM.setMemberAppApiPolicy(org.id, 'alice', 'bob', 'site-exporter', { enabled: true, read: true, write: false }, { rawStorage });
+  assert.equal(RCIAM.isAppApiAllowed('bob', 'site-exporter', { rawStorage, readOnly: true }).allowed, true);
+  assert.equal(RCIAM.isAppApiAllowed('bob', 'site-exporter', { rawStorage, readOnly: false }).allowed, false);
+});
+
+test('service accounts support CRUD, validation, least-privilege defaults, and never gain manageOrg', () => {
+  const rawStorage = makeMemoryStorage();
+  const org = RCIAM.createOrg('Service Org', 'alice', { rawStorage });
+  RCIAM.addMember(org.id, 'alice', 'bob', 'member', { rawStorage });
+
+  assert.throws(() => RCIAM.createServiceAccount(org.id, 'alice', 'a', { rawStorage }), /2-48/);
+  assert.throws(() => RCIAM.createServiceAccount(org.id, 'bob', 'Bot One', { rawStorage }), /administrators/);
+
+  const sa = RCIAM.createServiceAccount(org.id, 'alice', {
+    name: 'Export Bot',
+    description: 'Automated exporter',
+    permissions: { manageOrg: true, exportSite: true }
+  }, { rawStorage });
+  assert.match(sa.id, /^sa_[0-9a-f]{16}$/);
+  assert.equal(sa.name, 'Export Bot');
+  assert.equal(sa.description, 'Automated exporter');
+  assert.equal(sa.enabled, true);
+  assert.equal(sa.permissions.manageOrg, false, 'Service accounts must never receive manageOrg');
+  assert.equal(sa.permissions.exportSite, true);
+  assert.equal(sa.permissions.accessProtectedApps, false);
+
+  // Duplicate name rejected (case-insensitive)
+  assert.throws(() => RCIAM.createServiceAccount(org.id, 'alice', 'export bot', { rawStorage }), /already exists/);
+
+  // Non-admin cannot update or delete
+  assert.throws(() => RCIAM.updateServiceAccount(org.id, 'bob', sa.id, { enabled: false }, { rawStorage }), /administrators/);
+  assert.throws(() => RCIAM.updateServiceAccountPermissions(org.id, 'bob', sa.id, { installApps: true }, { rawStorage }), /administrators/);
+  assert.throws(() => RCIAM.deleteServiceAccount(org.id, 'bob', sa.id, { rawStorage }), /administrators/);
+
+  // Admin permission update keeps manageOrg false
+  const permUpdated = RCIAM.updateServiceAccountPermissions(
+    org.id,
+    'alice',
+    sa.id,
+    { manageOrg: true, installApps: true },
+    { rawStorage }
+  );
+  assert.equal(permUpdated.permissions.manageOrg, false);
+  assert.equal(permUpdated.permissions.installApps, true);
+
+  // Least-privilege app defaults: only permission-granted apps allowed unless overridden
+  assert.equal(RCIAM.canServiceAccountAccessApp(org.id, sa.id, 'site-exporter', { rawStorage }).allowed, true);
+  assert.equal(RCIAM.canServiceAccountAccessApp(org.id, sa.id, 'marketplace', { rawStorage }).allowed, true);
+  assert.equal(RCIAM.canServiceAccountAccessApp(org.id, sa.id, 'calendar', { rawStorage }).allowed, false);
+  assert.equal(RCIAM.canServiceAccountAccessApp(org.id, sa.id, 'pinball', { rawStorage }).allowed, false);
+
+  // Direct allow / deny overrides
+  RCIAM.setServiceAccountAppAccess(org.id, 'alice', sa.id, 'pinball', 'allow', { rawStorage });
+  assert.equal(RCIAM.canServiceAccountAccessApp(org.id, sa.id, 'pinball', { rawStorage }).allowed, true);
+
+  // Disabled service account is denied everywhere
+  RCIAM.updateServiceAccount(org.id, 'alice', sa.id, { enabled: false }, { rawStorage });
+  assert.equal(RCIAM.canServiceAccountAccessApp(org.id, sa.id, 'pinball', { rawStorage }).allowed, false);
+  assert.match(RCIAM.canServiceAccountAccessApp(org.id, sa.id, 'pinball', { rawStorage }).reason, /disabled/);
+  assert.equal(RCIAM.getServiceAccountAppAccess(org.id, sa.id, 'pinball', { rawStorage }).effectiveAllowed, false);
+
+  // List & update name/description
+  RCIAM.updateServiceAccount(org.id, 'alice', sa.id, { name: 'Site Bot', description: 'Updated desc', enabled: true }, { rawStorage });
+  const list = RCIAM.listServiceAccounts(org.id, { rawStorage });
+  assert.equal(list.length, 1);
+  assert.equal(list[0].name, 'Site Bot');
+  assert.equal(list[0].description, 'Updated desc');
+});
+
+test('service accounts integrate with group policies (deny-wins, precedence, and cleanup on delete)', () => {
+  const rawStorage = makeMemoryStorage();
+  const org = RCIAM.createOrg('Group SA Org', 'alice', { rawStorage });
+  const sa = RCIAM.createServiceAccount(org.id, 'alice', 'Sync Bot', { rawStorage });
+
+  const gAllow = RCIAM.createGroup(org.id, 'alice', 'Allow Group', { rawStorage });
+  const gDeny = RCIAM.createGroup(org.id, 'alice', 'Deny Group', { rawStorage });
+
+  RCIAM.updateGroupPermissions(org.id, 'alice', gAllow.id, { accessProtectedApps: true, exportSite: true }, { rawStorage });
+  RCIAM.setGroupAppAccess(org.id, 'alice', gAllow.id, 'pinball', 'allow', { rawStorage });
+  RCIAM.setGroupAppAccess(org.id, 'alice', gAllow.id, 'solitaire', 'allow', { rawStorage });
+
+  RCIAM.updateGroupPermissions(org.id, 'alice', gDeny.id, { exportSite: false }, { rawStorage });
+  RCIAM.setGroupAppAccess(org.id, 'alice', gDeny.id, 'solitaire', 'deny', { rawStorage });
+
+  // Add SA to Allow Group
+  RCIAM.addGroupServiceAccount(org.id, 'alice', gAllow.id, sa.id, { rawStorage });
+  assert.equal(RCIAM.getServiceAccountGroups(org.id, sa.id, { rawStorage }).length, 1);
+  let ctx = RCIAM.getServiceAccountEffectiveContext(org.id, sa.id, { rawStorage });
+  assert.equal(ctx.permissions.accessProtectedApps, true);
+  assert.equal(ctx.permissions.exportSite, true);
+  assert.equal(ctx.permissions.manageOrg, false);
+  assert.equal(RCIAM.canServiceAccountAccessApp(org.id, sa.id, 'pinball', { rawStorage }).allowed, true);
+  assert.equal(RCIAM.canServiceAccountAccessApp(org.id, sa.id, 'solitaire', { rawStorage }).allowed, true);
+  assert.equal(RCIAM.canServiceAccountAccessApp(org.id, sa.id, 'calendar', { rawStorage }).allowed, true);
+
+  // Add SA to Deny Group -> deny-wins across groups
+  RCIAM.addGroupServiceAccount(org.id, 'alice', gDeny.id, sa.id, { rawStorage });
+  ctx = RCIAM.getServiceAccountEffectiveContext(org.id, sa.id, { rawStorage });
+  assert.equal(ctx.permissions.exportSite, false, 'Group deny must override group allow');
+  assert.equal(RCIAM.canServiceAccountAccessApp(org.id, sa.id, 'solitaire', { rawStorage }).allowed, false);
+  assert.match(RCIAM.canServiceAccountAccessApp(org.id, sa.id, 'solitaire', { rawStorage }).reason, /Deny Group/);
+
+  // Direct SA override takes precedence over group policy
+  RCIAM.setServiceAccountAppAccess(org.id, 'alice', sa.id, 'solitaire', 'allow', { rawStorage });
+  assert.equal(RCIAM.canServiceAccountAccessApp(org.id, sa.id, 'solitaire', { rawStorage }).allowed, true);
+  RCIAM.setServiceAccountAppAccess(org.id, 'alice', sa.id, 'pinball', 'deny', { rawStorage });
+  assert.equal(RCIAM.canServiceAccountAccessApp(org.id, sa.id, 'pinball', { rawStorage }).allowed, false);
+
+  // setGroupServiceAccounts replaces list cleanly
+  RCIAM.setGroupServiceAccounts(org.id, 'alice', gDeny.id, [], { rawStorage });
+  assert.equal(RCIAM.getServiceAccountGroups(org.id, sa.id, { rawStorage }).length, 1);
+  assert.equal(RCIAM.getServiceAccountEffectiveContext(org.id, sa.id, { rawStorage }).permissions.exportSite, true);
+
+  // Re-add and verify removeGroupServiceAccount + deleteServiceAccount cleanup
+  RCIAM.addGroupServiceAccount(org.id, 'alice', gDeny.id, sa.id, { rawStorage });
+  RCIAM.removeGroupServiceAccount(org.id, 'alice', gDeny.id, sa.id, { rawStorage });
+  assert.equal(RCIAM.listGroups(org.id, { rawStorage }).find((g) => g.id === gDeny.id).serviceAccounts.length, 0);
+
+  RCIAM.deleteServiceAccount(org.id, 'alice', sa.id, { rawStorage });
+  assert.equal(RCIAM.getServiceAccount(org.id, sa.id, { rawStorage }), null);
+  assert.equal(RCIAM.listGroups(org.id, { rawStorage }).find((g) => g.id === gAllow.id).serviceAccounts.length, 0);
+});
+
+test('service account app API policies default to read-only and require app access', () => {
+  const rawStorage = makeMemoryStorage();
+  const org = RCIAM.createOrg('SA API Org', 'alice', { rawStorage });
+  const sa = RCIAM.createServiceAccount(org.id, 'alice', 'Reader Bot', { rawStorage });
+
+  // No app access -> API denied even for reads
+  assert.equal(RCIAM.isServiceAccountAppApiAllowed(org.id, sa.id, 'calendar', { rawStorage, readOnly: true }).allowed, false);
+
+  // Grant app access -> default API policy is enabled + read-only
+  RCIAM.setServiceAccountAppAccess(org.id, 'alice', sa.id, 'calendar', 'allow', { rawStorage });
+  assert.deepEqual(RCIAM.getServiceAccountAppApiPolicy(org.id, sa.id, 'calendar', { rawStorage }), {
+    enabled: true,
+    read: true,
+    write: false,
+    isDefault: true
+  });
+  assert.equal(RCIAM.isServiceAccountAppApiAllowed(org.id, sa.id, 'calendar', { rawStorage, readOnly: true }).allowed, true);
+  assert.equal(RCIAM.isServiceAccountAppApiAllowed(org.id, sa.id, 'calendar', { rawStorage, readOnly: false }).allowed, false);
+
+  // Enable write permission
+  const rw = RCIAM.setServiceAccountAppApiPolicy(org.id, 'alice', sa.id, 'calendar', { write: true }, { rawStorage });
+  assert.equal(rw.write, true);
+  assert.equal(rw.isDefault, false);
+  assert.equal(RCIAM.isServiceAccountAppApiAllowed(org.id, sa.id, 'calendar', { rawStorage, readOnly: false }).allowed, true);
+
+  // Disable API completely
+  RCIAM.setServiceAccountAppApiPolicy(org.id, 'alice', sa.id, 'calendar', { enabled: false }, { rawStorage });
+  assert.equal(RCIAM.isServiceAccountAppApiAllowed(org.id, sa.id, 'calendar', { rawStorage, readOnly: true }).allowed, false);
+});
+
+test('exportOrgBundle, inspectOrgBundle, and importOrgBundle preserve service accounts and group memberships', async () => {
+  const sourceStorage = makeMemoryStorage();
+  const targetStorage = makeMemoryStorage();
+
+  sourceStorage.setItem(RCProtectedApps.PROFILE_REGISTRY_KEY, JSON.stringify({
+    version: 1,
+    profiles: { alice: makeFakeProfile('Alice', '0123456789abcdef') }
+  }));
+
+  const org = RCIAM.createOrg('SA Bundle Org', 'Alice', { rawStorage: sourceStorage });
+  const saIncluded = RCIAM.createServiceAccount(org.id, 'Alice', {
+    name: 'Export Bot',
+    description: 'Included bot',
+    appPolicies: { 'site-exporter': 'allow' }
+  }, { rawStorage: sourceStorage });
+  const saExcluded = RCIAM.createServiceAccount(org.id, 'Alice', 'Temp Bot', { rawStorage: sourceStorage });
+
+  const grp = RCIAM.createGroup(org.id, 'Alice', 'Automation', { rawStorage: sourceStorage });
+  RCIAM.setGroupAppAccess(org.id, 'Alice', grp.id, 'calendar', 'allow', { rawStorage: sourceStorage });
+  RCIAM.addGroupServiceAccount(org.id, 'Alice', grp.id, saIncluded.id, { rawStorage: sourceStorage });
+  RCIAM.addGroupServiceAccount(org.id, 'Alice', grp.id, saExcluded.id, { rawStorage: sourceStorage });
+
+  const exported = await RCIAM.exportOrgBundle({
+    orgId: org.id,
+    actorUsername: 'Alice',
+    usernames: ['Alice'],
+    serviceAccountIds: [saIncluded.id],
+    opts: { rawStorage: sourceStorage }
+  });
+  assert.equal(exported.serviceAccountCount, 1);
+  assert.ok(exported.text.includes('** DONE Service Accounts'));
+  assert.ok(exported.text.includes('Export Bot'));
+
+  const summary = RCIAM.inspectOrgBundle(exported.text);
+  assert.equal(summary.serviceAccountCount, 1);
+  assert.equal(summary.serviceAccounts[0].name, 'Export Bot');
+  assert.equal(summary.groups[0].serviceAccountCount, 1);
+
+  const imported = await RCIAM.importOrgBundle({
+    bundleText: exported.text,
+    opts: { rawStorage: targetStorage }
+  });
+  assert.equal(imported.importedServiceAccounts, 1);
+  assert.equal(RCIAM.canServiceAccountAccessApp(org.id, saIncluded.id, 'site-exporter', { rawStorage: targetStorage }).allowed, true);
+  assert.equal(RCIAM.canServiceAccountAccessApp(org.id, saIncluded.id, 'calendar', { rawStorage: targetStorage }).allowed, true);
+  assert.equal(RCIAM.getServiceAccount(org.id, saExcluded.id, { rawStorage: targetStorage }), null);
+});
+
+test('RCIAMUI exposes Service Accounts modal icon button and group SA assignment without innerHTML', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'system', 'auth', 'iam-ui.js'), 'utf8');
+
+  assert.equal(/\.innerHTML\b/.test(src), false, 'iam-ui.js must never use innerHTML');
+  assert.match(src, /function createServiceAccountsIconSvg\(/);
+  assert.match(src, /function renderServiceAccountsCard\(/);
+  assert.match(src, /function openServiceAccountsModal\(/);
+  assert.match(src, /serviceAccountsIconBtn\.title = 'Service Accounts'/);
+  assert.match(src, /addGroupServiceAccount/);
+  assert.match(src, /removeGroupServiceAccount/);
+
+  const membersPos = src.indexOf('adminActions.appendChild(membersIconBtn);');
+  const saPos = src.indexOf('adminActions.appendChild(serviceAccountsIconBtn);');
+  const rolesPos = src.indexOf('adminActions.appendChild(rolesIconBtn);');
+  assert.ok(membersPos > 0 && saPos > membersPos && rolesPos > saPos,
+    'serviceAccountsIconBtn must be placed between membersIconBtn and rolesIconBtn');
+});
+
+test('roles support base64 image icons with validation and persistence', () => {
+  const rawStorage = makeMemoryStorage();
+  const org = RCIAM.createOrg('test', 'alice', { rawStorage });
+  const pngIcon = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=';
+
+  // Reject invalid icon values
+  assert.throws(
+    () => RCIAM.updateRoleIcon(org.id, 'alice', 'administrator', 'javascript:alert(1)', { rawStorage }),
+    /base64 image/
+  );
+  assert.throws(
+    () => RCIAM.updateRoleIcon(org.id, 'alice', 'administrator', 'https://example.com/icon.png', { rawStorage }),
+    /base64 image/
+  );
+
+  // Set icon on built-in administrator role
+  const updatedAdmin = RCIAM.updateRoleIcon(org.id, 'alice', 'administrator', pngIcon, { rawStorage });
+  assert.equal(updatedAdmin.icon, pngIcon);
+
+  const roles = RCIAM.listRoles(org.id, { rawStorage });
+  const adminRole = roles.find((r) => r.name === 'administrator');
+  assert.equal(adminRole.icon, pngIcon);
+
+  // Create custom role with base64 icon
+  const reviewer = RCIAM.createRole(org.id, 'alice', 'Reviewer', {
+    manageOrg: false,
+    manageSettings: true,
+    accessProtectedApps: false,
+    installApps: false,
+    exportProfiles: false
+  }, { rawStorage, icon: pngIcon });
+  assert.equal(reviewer.icon, pngIcon);
+
+  // Clear icon back to default
+  const cleared = RCIAM.updateRoleIcon(org.id, 'alice', 'administrator', '', { rawStorage });
+  assert.equal(cleared.icon, undefined);
+  assert.equal(RCIAM.listRoles(org.id, { rawStorage }).find((r) => r.name === 'administrator').icon, undefined);
+});
+
+test('RCIAMUI displays Organization and Role icon labels and role icon editor controls', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'system', 'auth', 'iam-ui.js'), 'utf8');
+
+  assert.equal(/\.innerHTML\b/.test(src), false, 'iam-ui.js must never use innerHTML');
+  assert.match(src, /'Organization:'/);
+  assert.match(src, /'Role:'/);
+  assert.match(src, /createRoleIconNode\(org, ctx\.role\)/);
+  assert.match(src, /iam\.updateRoleIcon\(/);
+  assert.match(src, /Role icon base64/);
 });

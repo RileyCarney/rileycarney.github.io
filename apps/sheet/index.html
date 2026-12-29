@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none';" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Sheet</title>
+  <meta name="description" content="Interactive table graph and spreadsheet with drag-to-highlight selection, bulk fill, and live Custom NPC editing." />
+  <meta name="app-tags" content="Data Science, Organization, Utility" />
+  <meta name="carnsi-app-slug" content="sheet" />
+  <script src="../system/theme-sync.js?v=1"></script>
+  <script src="../system/no-zoom.js?v=1"></script>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="../../css/loader.css" />
+</head>
+<body class="sh-body">
+  <div id="app-loader" class="app-loader" data-auto-loader="400" role="status" aria-live="polite" aria-label="Loading Sheet">
+    <div class="app-loader-ring"><div class="app-loader-logo"><img src="../../assets/LogoReduced.jpg" alt="" width="84" height="84" decoding="async" /></div></div>
+    <span class="app-loader-txt">Loading…</span>
+  </div>
+
+  <div class="sh-shell">
+    <header class="sh-header">
+      <div class="sh-heading">
+        <a href="../index.html" class="app-back-link" aria-label="Back to Apps">&larr;</a>
+        <div>
+          <h1>Sheet</h1>
+          <p class="sh-subtitle">Highlight cells, bulk-fill values, edit Custom NPCs, and inspect the live table graph</p>
+        </div>
+      </div>
+      <div class="sh-header-right">
+        <div class="sh-mode-tabs" role="tablist" aria-label="Sheet mode">
+          <button id="sheet-tab-npcs" type="button" class="sh-tab is-active" role="tab" aria-selected="true">Custom NPCs</button>
+          <button id="sheet-tab-blank" type="button" class="sh-tab" role="tab" aria-selected="false">Blank Sheet</button>
+        </div>
+        <span id="sheet-selection-info" class="sh-pill mono" aria-live="polite">0 cells</span>
+      </div>
+    </header>
+
+    <section id="sheet-toolbar" class="sh-panel sh-toolbar" aria-label="Sheet Selection and Fill Toolbar">
+      <div class="sh-toolbar-row">
+        <input id="sheet-search" type="search" class="sh-input sh-search" placeholder="Filter rows..." aria-label="Filter rows" />
+        <div class="sh-fill-group">
+          <input id="sheet-fill-input" type="text" class="sh-input sh-fill-input" placeholder="Value (text, number, true/false)" aria-label="Fill value for selected cells" />
+          <button id="sheet-fill-btn" type="button" class="sh-btn sh-btn-primary">Fill Selected</button>
+        </div>
+      </div>
+      <div class="sh-toolbar-row sh-toolbar-actions">
+        <button id="sheet-set-true-btn" type="button" class="sh-btn sh-btn-sm">Set true</button>
+        <button id="sheet-set-false-btn" type="button" class="sh-btn sh-btn-sm">Set false</button>
+        <button id="sheet-toggle-btn" type="button" class="sh-btn sh-btn-sm">Toggle</button>
+        <button id="sheet-add-row-btn" type="button" class="sh-btn sh-btn-sm">+ Row</button>
+        <button id="sheet-export-csv-btn" type="button" class="sh-btn sh-btn-sm">Export CSV</button>
+        <button id="sheet-export-npcs-btn" type="button" class="sh-btn sh-btn-sm">Export Selected NPCs</button>
+        <button id="sheet-delete-rows-btn" type="button" class="sh-btn sh-btn-sm sh-btn-danger">Delete Selected</button>
+      </div>
+      <div id="sheet-status" class="sh-status mono" aria-live="polite" hidden></div>
+    </section>
+
+    <section id="sheet-graph-panel" class="sh-panel sh-graph-panel" aria-label="Live Table Graph">
+      <div class="sh-graph-head">
+        <strong>Table Graph</strong>
+        <span id="sheet-graph-meta" class="sh-muted mono"></span>
+      </div>
+      <div id="sheet-graph-bars" class="sh-graph-bars"></div>
+    </section>
+
+    <section id="sheet-grid-wrap" class="sh-panel sh-grid-wrap" aria-label="Interactive Table Grid">
+      <table id="sheet-table" class="sh-table" role="grid">
+        <thead id="sheet-thead"></thead>
+        <tbody id="sheet-tbody"></tbody>
+      </table>
+      <p id="sheet-empty" class="sh-empty mono" hidden>No rows to display.</p>
+    </section>
+  </div>
+
+  <div id="sheet-context-menu" class="sh-context-menu" role="menu" aria-label="Row and column actions" hidden></div>
+
+  <script src="../system/mascot/ri-custom-npcs.js"></script>
+  <script src="sheet-engine.js"></script>
+  <script src="app.js"></script>
+  <script src="../../js/loader.js" defer></script>
+  <script src="../app-telemetry.js" defer></script>
+</body>
+</html>

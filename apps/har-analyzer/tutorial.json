@@ -6,18 +6,47 @@
       "summary": "har-parse.js and worker.js parse JSON HTTP Archive payloads off the main thread, extracting request/response metadata, headers, timings, MIME types, and status codes safely while keeping the UI responsive on large captures.",
       "blackboardText": "Professor Ri adjusts his glasses and draws a main-thread vs worker split on the blackboard: a single page reload can produce tens of megabytes of .har JSON. Parsing inside a dedicated Web Worker keeps scrolling and clicks smooth even on huge traces.",
       "blackboardDiagram": "[.har File] -> [worker.js] -> [har-parse.js] -> Normalized Entries[]\n                                                      |\n                     [Main Thread UI Summary] <-------+",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "network",
+            "label": ".har File",
+            "sub": "JSON trace"
+          },
+          {
+            "icon": "worker",
+            "label": "worker.js",
+            "sub": "off-thread"
+          },
+          {
+            "icon": "shield",
+            "label": "har-parse.js",
+            "sub": "depth guard"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/har-analyzer/har-parse.js",
+        "code": "checkJsonDepth(rawText, 64);\nconst har = safeJsonParse(rawText);\nconst domain = getApexDomain(entry.request.url);\nconst size = formatBytes(entry.response.bodySize);"
+      },
       "companyExamples": [
         {
-          "company": "Chrome DevTools",
-          "detail": "Uses structured streaming/worker-friendly network log models to keep waterfall inspection responsive during large recordings."
+          "company": "Google",
+          "app": "Chrome DevTools Network",
+          "detail": "Exports and replays HTTP Archive (.har) captures with timing phases, headers, and payload sizes.",
+          "url": "https://developer.chrome.com/docs/devtools/network/"
         },
         {
-          "company": "Datadog",
-          "detail": "Ingests HTTP trace records asynchronously, normalizing timing phases (DNS, TLS, TTFB, download) into uniform span objects before aggregation."
+          "company": "SpeedCurve",
+          "app": "WebPageTest Waterfall",
+          "detail": "Parses large HAR traces off the UI thread so multi-megabyte captures stay responsive.",
+          "url": "https://www.webpagetest.org"
         },
         {
-          "company": "Cloudflare",
-          "detail": "Parses edge request logs in isolated pipelines to summarize host traffic, latency percentiles, and error distributions cleanly."
+          "company": "Charles Proxy",
+          "app": "Charles Web Debugging Proxy",
+          "detail": "Normalizes captured HTTP request/response entries for offline inspection and sharing.",
+          "url": "https://www.charlesproxy.com"
         }
       ],
       "selector": "#dropzone, #btn-browse-file, #upload-section",
@@ -32,18 +61,47 @@
       "summary": "analyze.js aggregates status code distributions, resource type breakdowns, top hosts, payload weights, and slowest requests, flagging common performance and reliability issues automatically.",
       "blackboardText": "Professor Ri taps his chalk stick on the funnel diagram: raw trace entries are noisy. Grouping by status class (2xx/3xx/4xx/5xx), host, and MIME type quickly surfaces the single slow API or bloated image causing page lag.",
       "blackboardDiagram": "[Entries[]] -> [analyze.js] -> Status Buckets | Top Hosts | Slowest Calls\n                            -> Automated Issue Flags (4xx/5xx, large assets)",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "table",
+            "label": "Parsed Entries",
+            "sub": "normalized"
+          },
+          {
+            "icon": "chart",
+            "label": "analyze.js",
+            "sub": "p95 & errors"
+          },
+          {
+            "icon": "shield",
+            "label": "Issue List",
+            "sub": "trackers/cache"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/har-analyzer/analyze.js",
+        "code": "const report = analyzeHar(parsedHar);\nconst p95 = percentile(report.timingsMs, 0.95);\nconst apiPath = normalizeApiPath(entry.request.url);"
+      },
       "companyExamples": [
         {
+          "company": "Datadog",
+          "app": "Datadog Browser RUM",
+          "detail": "Aggregates latency percentiles, slow API paths, cache hit rates, and third-party tracker overhead.",
+          "url": "https://www.datadoghq.com/product/real-user-monitoring/"
+        },
+        {
           "company": "Sentry",
-          "detail": "Aggregates raw transaction spans into latency rankings, failure clusters, and actionable performance issue alerts."
+          "app": "Sentry Performance",
+          "detail": "Groups dynamic endpoint URLs into parameterized routes to spotlight real bottleneck patterns.",
+          "url": "https://sentry.io"
         },
         {
           "company": "New Relic",
-          "detail": "Computes endpoint response distributions and resource-type breakdowns to pinpoint frontend vs backend bottlenecks."
-        },
-        {
-          "company": "SpeedCurve / WebPageTest",
-          "detail": "Analyzes HAR captures to flag oversized bundles, blocking requests, and slow third-party hosts automatically."
+          "app": "New Relic Browser",
+          "detail": "Highlights redirect chains, error bursts, and uncached assets across captured page loads.",
+          "url": "https://newrelic.com"
         }
       ],
       "selector": "#tab-overview, #kpi-grid, #btn-load-demo",
@@ -58,18 +116,47 @@
       "summary": "sanitize.js applies configurable redaction rules to strip cookies, Authorization headers, API tokens, passwords, and sensitive query parameters before a .har capture is shared with support or engineering teams.",
       "blackboardText": "Professor Ri writes SCRUB BEFORE SHARING in bold yellow chalk: .har files routinely contain live session cookies and bearer tokens that grant full account access. Redacting them locally before uploading to a ticket prevents credential leaks.",
       "blackboardDiagram": "[Raw HAR Entry] -> [Header / Cookie / Query Rules] -> [REDACTED]\n                -> [Body Pattern Scrubbers]        -> Safe Shareable HAR",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "file",
+            "label": "Raw HAR JSON",
+            "sub": "cookies / auth"
+          },
+          {
+            "icon": "lock",
+            "label": "sanitize.js",
+            "sub": "redact PII"
+          },
+          {
+            "icon": "export",
+            "label": "Clean HAR",
+            "sub": "safe to share"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/har-analyzer/sanitize.js",
+        "code": "const clone = safeJsonClone(rawHar);\nconst scrubbed = scrubPemPrivateKeys(headerVal);\nconst token = isAlreadyRedacted(val) ? val : makeToken(val);"
+      },
       "companyExamples": [
         {
-          "company": "Okta / Auth0",
-          "detail": "Explicitly warn customers to scrub session cookies and OAuth tokens before attaching HAR traces to support tickets, providing dedicated HAR sanitizer tooling."
+          "company": "Cloudflare",
+          "app": "Cloudflare HAR Sanitizer",
+          "detail": "Redacts cookies, Authorization headers, and API keys client-side before sending traces to support.",
+          "url": "https://har-sanitizer.pages.dev"
         },
         {
-          "company": "Google Cloud / AWS Support",
-          "detail": "Run automated secret-redaction passes in support intake pipelines to remove bearer tokens and IAM credentials from diagnostic bundles."
+          "company": "Okta",
+          "app": "Okta Support HAR Scrubbing",
+          "detail": "Strips session tokens, SAML assertions, and PII locally so auth debugging traces remain safe.",
+          "url": "https://www.okta.com"
         },
         {
-          "company": "Sentry",
-          "detail": "Uses configurable data-scrubbing pipelines to mask PII, cookies, and authorization headers before persisting error events."
+          "company": "Google",
+          "app": "Google Admin Toolbox HAR Analyzer",
+          "detail": "Inspects and recommends redaction of sensitive headers before sharing network captures.",
+          "url": "https://toolbox.googleapps.com/apps/har_analyzer/"
         }
       ],
       "selector": "#tab-sanitize, #btn-load-demo, #dropzone",
@@ -84,18 +171,47 @@
       "summary": "export.js, app.js, and index.html generate sanitized .har downloads and concise analysis summaries, paired with built-in capture instructions for Chrome, Edge, Firefox, and Safari, plus CarnSiAI actions (analyzeHar, sanitizeHar).",
       "blackboardText": "Professor Ri points at the final chalk arrow: good security tooling closes the loop by helping users capture clean input, inspect metrics, verify redactions, and export only what is needed to diagnose the bug.",
       "blackboardDiagram": "[Browser Capture Guide] -> [Import] -> [Analyze + Sanitize] -> [Export Report]",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "chart",
+            "label": "Analysis Model",
+            "sub": "findings"
+          },
+          {
+            "icon": "shield",
+            "label": "export.js",
+            "sub": "safe URLs"
+          },
+          {
+            "icon": "export",
+            "label": "MD / TXT / JSON",
+            "sub": "ticket ready"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/har-analyzer/export.js",
+        "code": "const summary = buildStructuredSummary(analysis);\nconst markdown = formatMarkdown(summary);\nconst filename = makeSummaryFileName(harName, \"md\");"
+      },
       "companyExamples": [
         {
-          "company": "Cloudflare Support",
-          "detail": "Combines browser-specific HAR recording docs with concise redacted summaries so engineers triage HTTP issues faster."
-        },
-        {
           "company": "Postman",
-          "detail": "Exports clean request collections and diagnostic summaries stripped of ephemeral runtime secrets for team collaboration."
+          "app": "Postman Collections & Reports",
+          "detail": "Converts captured HTTP requests and metrics into clean shareable reports and diagnostic docs.",
+          "url": "https://www.postman.com"
         },
         {
-          "company": "GitHub Support",
-          "detail": "Standardizes diagnostic archive formats so troubleshooting stays reproducible without exposing live user credentials."
+          "company": "Fiddler",
+          "app": "Progress Telerik Fiddler",
+          "detail": "Exports concise network session summaries alongside capture instructions for reproduction tickets.",
+          "url": "https://www.telerik.com/fiddler"
+        },
+        {
+          "company": "Atlassian",
+          "app": "Jira Support Bundles",
+          "detail": "Formats sanitized technical diagnostics as Markdown summaries engineers can paste straight into issues.",
+          "url": "https://www.atlassian.com/software/jira"
         }
       ],
       "selector": "#tab-export, #browser-guide-select, section.panel-card",

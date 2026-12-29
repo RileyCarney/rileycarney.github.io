@@ -1,0 +1,225 @@
+{
+  "appSummary": "Sheet (apps/sheet/) is a client-side table graph and spreadsheet app with click-and-drag range highlighting, Shift+click selection, inline editing, bulk fill (text, numbers, or true/false), a live table graph summary, CSV export, and two-way Custom NPC editing synced with NPC Settings.",
+  "pieces": [
+    {
+      "name": "Mode Switcher & Live Range Selection",
+      "summary": "Switch between Custom NPCs mode (all imported NPCs and their boolean feature flags) and Blank Sheet mode (editable A–H spreadsheet grid). The header pill displays the active A1 range and cell count live.",
+      "blackboardText": "Professor Ri points at the mode tabs: separating the spreadsheet grid engine from the data adapter lets the exact same selection, fill, and graph code power both Custom NPCs and blank tables.",
+      "blackboardDiagram": "[Custom NPCs Adapter | Blank Sheet Adapter]\n                    |\n                    v\n       [RCSheetEngine Grid + Range Math]",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "ui",
+            "label": "Mode Switcher",
+            "sub": "Edit / Inspect"
+          },
+          {
+            "icon": "table",
+            "label": "sheet-engine.js",
+            "sub": "normalizeRange"
+          },
+          {
+            "icon": "canvas",
+            "label": "Active Range",
+            "sub": "A1:D8 highlight"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/sheet/sheet-engine.js",
+        "code": "const range = normalizeRange(startCell, endCell);\nconst selected = isCellInRange(r, c, range);\nconst label = colIndexToLetter(range.c0) + (range.r0 + 1);"
+      },
+      "companyExamples": [
+        {
+          "company": "Google",
+          "app": "Google Sheets",
+          "detail": "Normalizes arbitrary drag directions into canonical A1 ranges for styling, formulas, and copying.",
+          "url": "https://sheets.google.com"
+        },
+        {
+          "company": "Microsoft",
+          "app": "Microsoft Excel",
+          "detail": "Separates selection geometry cleanly from cell contents so live range highlights stay fast.",
+          "url": "https://www.microsoft.com/en-us/microsoft-365/excel"
+        },
+        {
+          "company": "Airtable",
+          "app": "Airtable Grid View",
+          "detail": "Combines spreadsheet range selection with structured record-mode toggles over the same data.",
+          "url": "https://www.airtable.com"
+        }
+      ],
+      "selector": "#sheet-tab-npcs, #sheet-tab-blank, #sheet-selection-info",
+      "anchor": {
+        "x": 62,
+        "y": 14
+      },
+      "tourSpot": "Sheet Modes & Range"
+    },
+    {
+      "name": "Bulk Fill, Boolean Toggles & Export Toolbar",
+      "summary": "Filter rows, type any value into the fill bar, and apply Fill Selected across an entire highlighted range. Quick buttons set true/false, toggle booleans, export CSV or selected NPC JSON, and delete selected rows.",
+      "blackboardText": "Professor Ri circles Fill Selected: applying a single coerced value across a normalized rectangular range turns editing 100 NPC flags from 100 clicks into one drag and one click.",
+      "blackboardDiagram": "[Highlighted Range rMin..rMax, cMin..cMax]\n   |-- Fill Selected -> coerce type & apply\n   |-- Set true/false / Toggle -> batch mutate\n   +-- Export CSV / Selected NPC JSON",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "filter",
+            "label": "Bulk Toolbar",
+            "sub": "fill / toggle"
+          },
+          {
+            "icon": "check",
+            "label": "parseBooleanInput",
+            "sub": "true / false"
+          },
+          {
+            "icon": "export",
+            "label": "Export Action",
+            "sub": "CSV / JSON"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/sheet/sheet-engine.js",
+        "code": "const boolVal = parseBooleanInput(rawText);\nconst dataRange = getDataRange(rows);\nconst populated = hasCellData(cellValue);"
+      },
+      "companyExamples": [
+        {
+          "company": "Airtable",
+          "app": "Airtable Bulk Edit",
+          "detail": "Applies bulk fills and checkbox toggles across selected cells cleanly with instant exports.",
+          "url": "https://www.airtable.com"
+        },
+        {
+          "company": "Google",
+          "app": "Google Sheets Smart Fill",
+          "detail": "Parses boolean inputs consistently across true/false checkboxes and exports clean CSV tables.",
+          "url": "https://sheets.google.com"
+        },
+        {
+          "company": "Retool",
+          "app": "Retool Table Toolbar",
+          "detail": "Pairs bulk range actions with one-click CSV/JSON export controls over structured rows.",
+          "url": "https://retool.com"
+        }
+      ],
+      "selector": "#sheet-toolbar, #sheet-fill-input, #sheet-fill-btn",
+      "anchor": {
+        "x": 50,
+        "y": 28
+      },
+      "tourSpot": "Bulk Fill Toolbar"
+    },
+    {
+      "name": "Live Table Graph Summary",
+      "summary": "computeGraphSeries() aggregates every visible row in real time — graphing true counts and percentages across Enabled and all 11 NPC feature flags, or numeric sums and counts in Blank Sheet mode.",
+      "blackboardText": "Professor Ri sketches horizontal bars on the blackboard: coupling a lightweight live summary chart directly to the table view gives instant visual feedback whenever you bulk-toggle or fill a range.",
+      "blackboardDiagram": "[Visible Rows] -> computeGraphSeries()\n   |-- Boolean cols -> true count / total (%)\n   +-- Text/Num cols -> sum or non-empty count",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "table",
+            "label": "Grid Rows",
+            "sub": "NPC / sheet data"
+          },
+          {
+            "icon": "code",
+            "label": "buildNpcColumns",
+            "sub": "live agg"
+          },
+          {
+            "icon": "chart",
+            "label": "Graph Summary",
+            "sub": "counts & bars"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/sheet/sheet-engine.js",
+        "code": "const cols = buildNpcColumns(npcList);\nconst rows = npcsToSheetRows(npcList, cols);\nrenderSummaryBars(rows);"
+      },
+      "companyExamples": [
+        {
+          "company": "Google",
+          "app": "Google Sheets Explore",
+          "detail": "Summarizes active spreadsheet columns automatically into quick live charts and totals.",
+          "url": "https://sheets.google.com"
+        },
+        {
+          "company": "Microsoft",
+          "app": "Excel Quick Analysis",
+          "detail": "Updates miniature graph summaries immediately whenever underlying grid cells change.",
+          "url": "https://www.microsoft.com/en-us/microsoft-365/excel"
+        },
+        {
+          "company": "Coda",
+          "app": "Coda Table Charts",
+          "detail": "Couples editable grid tables directly to live summary views with zero manual refresh.",
+          "url": "https://coda.io"
+        }
+      ],
+      "selector": "#sheet-graph-panel, #sheet-graph-bars",
+      "anchor": {
+        "x": 50,
+        "y": 46
+      },
+      "tourSpot": "Live Table Graph"
+    },
+    {
+      "name": "Drag-to-Highlight Spreadsheet Grid",
+      "summary": "Click and drag cells, Shift+Click ranges, click row/column headers, navigate with Arrow keys, Space to toggle booleans, and double-click or press Enter to edit cells inline. Changes in Custom NPC mode persist immediately to NPC Settings.",
+      "blackboardText": "Professor Ri underlines the sticky headers: pinning row numbers and column labels while scrolling keeps context clear even with 100 imported NPCs on screen.",
+      "blackboardDiagram": "[Pointer Drag / Shift+Arrow] -> Highlight Range\n[Double-Click / Enter]       -> Inline Editor\n[Space / Set true/false]     -> Toggle & Persist",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "ui",
+            "label": "Pointer Drag",
+            "sub": "cell events"
+          },
+          {
+            "icon": "table",
+            "label": "Grid Matrix",
+            "sub": "headers + cells"
+          },
+          {
+            "icon": "canvas",
+            "label": "Highlight Layer",
+            "sub": "range border"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/sheet/app.js",
+        "code": "gridEl.addEventListener(\"pointermove\", (e) => {\n  if (!dragStart) return;\n  activeRange = normalizeRange(dragStart, cellFromEvent(e));\n  paintSelection(activeRange);\n});"
+      },
+      "companyExamples": [
+        {
+          "company": "Handsontable",
+          "app": "Handsontable Data Grid",
+          "detail": "Uses unified pointer drag tracking to paint crisp contiguous selection rectangles over HTML tables.",
+          "url": "https://handsontable.com"
+        },
+        {
+          "company": "AG Grid",
+          "app": "AG Grid Range Selection",
+          "detail": "Maps pointer coordinates smoothly to row/column indices with sticky header support.",
+          "url": "https://www.ag-grid.com"
+        },
+        {
+          "company": "Rows",
+          "app": "Rows Web Spreadsheet",
+          "detail": "Delivers fluid drag-to-highlight range selection and inline editing inside the browser.",
+          "url": "https://rows.com"
+        }
+      ],
+      "selector": "#sheet-grid-wrap, #sheet-table",
+      "anchor": {
+        "x": 50,
+        "y": 74
+      },
+      "tourSpot": "Interactive Grid"
+    }
+  ]
+}

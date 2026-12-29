@@ -44,6 +44,7 @@
     'har-analyzer': '.har Analyzer',
     'rc-travel': 'Travel',
     'rc-typing': 'Typist (WPM)',
+    'sheet': 'Sheet',
     'site-exporter': 'Site Exporter',
     'solitaire': 'Solitaire',
     'testing': 'Testing',
@@ -72,6 +73,7 @@
     'har-analyzer': 'An application that takes an imported .har file and displays it neatly within an .HTML form.',
     'rc-travel': 'An organizational tool for travel planning.',
     'rc-typing': 'An application where users can practice their typing and encrypt documents.',
+    'sheet': 'Interactive table graph and spreadsheet with drag-to-highlight selection, bulk fill, and live Custom NPC editing.',
     'site-exporter': 'Export custom, blank, full, or GitHub repository .zip archives of carn.si with per-file and per-app selection.',
     'solitaire': 'Classic Klondike Solitaire with drag-and-drop cards, Draw 1/3 modes, undo, and mobile-friendly controls.',
     'testing': 'Interactive tests across Mathematics, AI, IT Concepts, Psychological Screeners, and Memory Tests with percentage grading.',
@@ -100,6 +102,7 @@
     'har-analyzer': ['Data Science', 'IT'],
     'rc-travel': ['Organization'],
     'rc-typing': ['IT'],
+    'sheet': ['Data Science', 'Organization', 'Utility'],
     'site-exporter': ['Utility', 'IT'],
     'solitaire': ['Game'],
     'testing': ['AI', 'IT', 'Education'],
@@ -131,6 +134,7 @@
     { slug: 'har-analyzer', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'rc-travel', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'rc-typing', entry: 'index.html', source: 'FALLBACK' },
+    { slug: 'sheet', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'site-exporter', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'solitaire', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'testing', entry: 'index.html', source: 'FALLBACK' },
@@ -2490,7 +2494,7 @@
   const hiddenAppsSet = new Set();
   let hasSavedHiddenApps = false;
 
-  const PROTECTED_SYSTEM_SLUGS = new Set(['shell', 'manager', 'marketplace', 'statistics', 'log', 'files', 'mobile']);
+  const PROTECTED_SYSTEM_SLUGS = new Set(['shell', 'manager', 'marketplace', 'statistics', 'log', 'files', 'mobile', 'site-exporter']);
   const DEFAULT_UNHIDDEN_APP_SLUGS = new Set([
     'apps',
     'manager',
@@ -3616,6 +3620,15 @@
         svg.appendChild(createSvgEl('rect', { x: 7, y: 11, width: 1, height: 1, fill: '#15803d' }));
         svg.appendChild(createSvgEl('rect', { x: 8, y: 10, width: 1, height: 1, fill: '#15803d' }));
         svg.appendChild(createSvgEl('rect', { x: 9, y: 9, width: 2, height: 1, fill: '#15803d' }));
+        break;
+      case 'sheet':
+        // Spreadsheet / table graph pixel icon
+        svg.appendChild(createSvgEl('rect', { x: 1, y: 2, width: 14, height: 12, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 3, width: 12, height: 3, fill: '#1f883d' }));
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 7, width: 12, height: 6, fill: 'var(--d-surface2)' }));
+        svg.appendChild(createSvgEl('rect', { x: 6, y: 7, width: 1, height: 6, fill: 'var(--d-border)' }));
+        svg.appendChild(createSvgEl('rect', { x: 10, y: 7, width: 1, height: 6, fill: 'var(--d-border)' }));
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 10, width: 12, height: 1, fill: 'var(--d-border)' }));
         break;
       case 'site-exporter':
         // Archive box icon with downward export arrow
@@ -5743,6 +5756,49 @@
         openAppWindow('nugget', { urlOverride: targetUrl });
       } else {
         openDesktopWindow({ slug: 'nugget', title: 'Nugget', url: baseUrl, entry: 'index.html' }, 'nugget', { urlOverride: targetUrl });
+      }
+    });
+  }
+
+  function openSheetApp(mode) {
+    promptAuthThen('sheet', 'Sheet', function () {
+      const validMode = mode === 'blank' ? 'blank' : 'npcs';
+      const existing = openAppWindows.get('sheet');
+      if (existing) {
+        if (existing.isMinimized) {
+          existing.setMinimized(false);
+        }
+        focusWindow('sheet');
+        if (existing.iframe) {
+          let isLoaded = false;
+          try {
+            isLoaded = Boolean(
+              existing.iframe.getAttribute('src') &&
+              existing.iframe.contentDocument &&
+              existing.iframe.contentDocument.readyState === 'complete' &&
+              existing.iframe.contentWindow
+            );
+          } catch (_err) {
+            isLoaded = false;
+          }
+          if (isLoaded) {
+            const targetOrigin = (window.location.protocol === 'file:' || !window.location.origin || window.location.origin === 'null') ? '*' : window.location.origin;
+            existing.iframe.contentWindow.postMessage({ type: 'carnsi:sheet-set-mode', mode: validMode }, targetOrigin);
+          } else {
+            const baseUrl = ((existing.app && existing.app.url) || './sheet/index.html').split('?')[0];
+            existing.iframe.src = baseUrl + '?mode=' + encodeURIComponent(validMode);
+          }
+        }
+        return;
+      }
+
+      const app = state.apps.find(function (a) { return a.slug === 'sheet'; });
+      const baseUrl = ((app && app.url) || './sheet/index.html').split('?')[0];
+      const targetUrl = baseUrl + '?mode=' + encodeURIComponent(validMode);
+      if (app) {
+        openAppWindow('sheet', { urlOverride: targetUrl });
+      } else {
+        openDesktopWindow({ slug: 'sheet', title: 'Sheet', url: baseUrl, entry: 'index.html' }, 'sheet', { urlOverride: targetUrl });
       }
     });
   }
@@ -12365,6 +12421,7 @@
     usageTabBtn.className = 'stats-tab is-active';
     usageTabBtn.setAttribute('role', 'tab');
     usageTabBtn.setAttribute('aria-selected', 'true');
+    usageTabBtn.setAttribute('data-stats-tab', 'usage');
     usageTabBtn.textContent = 'Usage';
 
     const actTabBtn = document.createElement('button');
@@ -12372,6 +12429,7 @@
     actTabBtn.className = 'stats-tab';
     actTabBtn.setAttribute('role', 'tab');
     actTabBtn.setAttribute('aria-selected', 'false');
+    actTabBtn.setAttribute('data-stats-tab', 'activity');
     actTabBtn.textContent = 'Activity Monitor';
 
     const achTabBtn = document.createElement('button');
@@ -12379,6 +12437,7 @@
     achTabBtn.className = 'stats-tab';
     achTabBtn.setAttribute('role', 'tab');
     achTabBtn.setAttribute('aria-selected', 'false');
+    achTabBtn.setAttribute('data-stats-tab', 'achievements');
     achTabBtn.textContent = 'Achievements';
 
     const appTabBtn = document.createElement('button');
@@ -12386,6 +12445,7 @@
     appTabBtn.className = 'stats-tab';
     appTabBtn.setAttribute('role', 'tab');
     appTabBtn.setAttribute('aria-selected', 'false');
+    appTabBtn.setAttribute('data-stats-tab', 'application');
     appTabBtn.textContent = 'Application';
 
     tabBar.appendChild(usageTabBtn);
@@ -12396,20 +12456,24 @@
     const usagePanel = document.createElement('div');
     usagePanel.className = 'stats-tab-panel';
     usagePanel.setAttribute('role', 'tabpanel');
+    usagePanel.setAttribute('data-stats-panel', 'usage');
 
     const actPanel = document.createElement('div');
     actPanel.className = 'stats-tab-panel';
     actPanel.setAttribute('role', 'tabpanel');
+    actPanel.setAttribute('data-stats-panel', 'activity');
     actPanel.hidden = true;
 
     const achPanel = document.createElement('div');
     achPanel.className = 'stats-tab-panel ach-panel';
     achPanel.setAttribute('role', 'tabpanel');
+    achPanel.setAttribute('data-stats-panel', 'achievements');
     achPanel.hidden = true;
 
     const appPanel = document.createElement('div');
     appPanel.className = 'stats-tab-panel stats-app-panel';
     appPanel.setAttribute('role', 'tabpanel');
+    appPanel.setAttribute('data-stats-panel', 'application');
     appPanel.hidden = true;
 
     const makeCopyBtn = function (label) {
@@ -19401,12 +19465,42 @@
       version: 'Website Version & Cache'
     };
 
+    let activeSettingsKey = '';
+
+    function syncSettingsTitleLockIcon(sectionKey) {
+      const lockEl = document.getElementById('settings-dialog-lock-icon');
+      if (!lockEl) return;
+      if (sectionKey !== 'org') {
+        lockEl.hidden = true;
+        lockEl.textContent = '';
+        lockEl.removeAttribute('title');
+        lockEl.removeAttribute('aria-label');
+        lockEl.classList.remove('is-locked');
+        return;
+      }
+      const lock = window.RCIAM && typeof window.RCIAM.getDeviceLock === 'function'
+        ? window.RCIAM.getDeviceLock()
+        : null;
+      const label = lock ? ('Locked to ' + lock.orgName) : 'Device Unlocked';
+      lockEl.textContent = '';
+      const iamUi = window.RCIAMUI;
+      const icon = lock
+        ? (iamUi && typeof iamUi.createDeviceOrgLockIconSvg === 'function' ? iamUi.createDeviceOrgLockIconSvg() : null)
+        : (iamUi && typeof iamUi.createDeviceOrgUnlockedIconSvg === 'function' ? iamUi.createDeviceOrgUnlockedIconSvg() : null);
+      if (icon) lockEl.appendChild(icon);
+      lockEl.title = label;
+      lockEl.setAttribute('aria-label', label);
+      lockEl.classList.toggle('is-locked', Boolean(lock));
+      lockEl.hidden = false;
+    }
+
     function syncIamSettingsUI() {
       const user = window.RCSession ? window.RCSession.getCurrentUser() : null;
       const iamMount = document.getElementById('settings-iam-section');
       if (iamMount && window.RCIAMUI && typeof window.RCIAMUI.renderAccountIamPanel === 'function') {
         window.RCIAMUI.renderAccountIamPanel(iamMount);
       }
+      syncSettingsTitleLockIcon(activeSettingsKey);
       if (!settingsPanel) return;
       const ctx = (user && window.RCIAM && typeof window.RCIAM.getEffectiveContext === 'function')
         ? window.RCIAM.getEffectiveContext(user.username)
@@ -19448,6 +19542,7 @@
       let key = typeof sectionKey === 'string' && SETTINGS_TITLES[sectionKey] ? sectionKey : '';
       if (key === 'account' && !user) return;
       if (key === 'account' && inOrg) key = 'org';
+      activeSettingsKey = key;
       syncAuthMenuUI();
       syncSettingsMascotUI();
       syncIamSettingsUI();
@@ -19457,13 +19552,14 @@
       if (titleEl) {
         titleEl.textContent = key ? SETTINGS_TITLES[key] : 'Settings';
       }
+      syncSettingsTitleLockIcon(key);
       const sections = settingsPanel.querySelectorAll('[data-settings-section]');
       for (let i = 0; i < sections.length; i++) {
         const sec = sections[i];
         const secKey = sec.getAttribute('data-settings-section');
         if (key === 'org' && inOrg) {
-          sec.hidden = secKey !== 'org' && secKey !== 'account';
-          sec.style.order = secKey === 'account' ? '1' : '';
+          sec.hidden = secKey !== 'org';
+          sec.style.order = '';
         } else if (key) {
           sec.hidden = secKey !== key;
           sec.style.order = '';
@@ -19519,6 +19615,48 @@
         if (window.RCLoginUI) window.RCLoginUI.showChangePasswordModal();
       });
     }
+    const settingsPwForm = document.getElementById('settings-pw-form');
+    if (settingsPwForm) {
+      settingsPwForm.addEventListener('submit', async function (ev) {
+        ev.preventDefault();
+        const curEl = document.getElementById('settings-pw-current');
+        const newEl = document.getElementById('settings-pw-new');
+        const cfEl = document.getElementById('settings-pw-confirm');
+        const submitBtn = document.getElementById('settings-pw-submit');
+        const statusEl = document.getElementById('settings-pw-status');
+        if (!curEl || !newEl || !cfEl || !statusEl) return;
+        if (newEl.value !== cfEl.value) {
+          statusEl.className = 'settings-iam-status is-error';
+          statusEl.textContent = 'New passwords do not match.';
+          return;
+        }
+        const user = window.RCSession ? window.RCSession.getCurrentUser() : null;
+        if (!user) return;
+        if (submitBtn) submitBtn.disabled = true;
+        statusEl.className = 'settings-iam-status';
+        statusEl.textContent = 'Re-wrapping vault key...';
+        try {
+          if (window.RCSession && typeof window.RCSession.changePassword === 'function') {
+            await window.RCSession.changePassword(curEl.value, newEl.value);
+          } else if (window.RCProfiles && typeof window.RCProfiles.changePassword === 'function') {
+            await window.RCProfiles.changePassword(user.username, curEl.value, newEl.value);
+            if (window.RCSession && typeof window.RCSession.refreshProfileMetadata === 'function') {
+              window.RCSession.refreshProfileMetadata();
+            }
+          }
+          curEl.value = '';
+          newEl.value = '';
+          cfEl.value = '';
+          statusEl.className = 'settings-iam-status is-success';
+          statusEl.textContent = 'Password changed.';
+        } catch (err) {
+          statusEl.className = 'settings-iam-status is-error';
+          statusEl.textContent = err && err.message ? err.message : String(err);
+        } finally {
+          if (submitBtn) submitBtn.disabled = false;
+        }
+      });
+    }
     const settingsOpenStylesBtn = document.getElementById('settings-open-styles-btn');
     if (settingsOpenStylesBtn) {
       settingsOpenStylesBtn.addEventListener('click', function () {
@@ -19557,6 +19695,282 @@
         setShowAchievementAnimation(settingsAchAnimToggle.checked);
       });
     }
+
+    const npcExportSearch = document.getElementById('settings-npc-export-search');
+    const npcExportMenu = document.getElementById('settings-npc-export-menu');
+    const npcExportBtn = document.getElementById('settings-npc-export-btn');
+    const npcImportQty = document.getElementById('settings-npc-import-qty');
+    const npcImportBtn = document.getElementById('settings-npc-import-btn');
+    const npcImportInput = document.getElementById('settings-npc-import-input');
+    const npcIoStatus = document.getElementById('settings-npc-io-status');
+    const npcCountLabel = document.getElementById('settings-npc-count-label');
+    const npcOpenSheetBtn = document.getElementById('settings-npc-open-sheet-btn');
+
+    let selectedNpcExportValue = 'ri';
+    let selectedNpcExportLabel = 'Ri (Mascot)';
+    let filteredExportItems = [];
+    let highlightedExportIdx = 0;
+
+    function getAllExportableNpcItems() {
+      const mod = window.RCRiCustomNpcs;
+      if (!mod || typeof mod.buildExportableNpcItems !== 'function') return [];
+      return mod.buildExportableNpcItems(typeof mod.loadCustomNpcs === 'function' ? mod.loadCustomNpcs() : []);
+    }
+
+    function closeNpcExportMenu() {
+      if (!npcExportMenu || !npcExportSearch) return;
+      npcExportMenu.hidden = true;
+      npcExportSearch.setAttribute('aria-expanded', 'false');
+    }
+
+    function selectNpcExportItem(item) {
+      if (!item) return;
+      selectedNpcExportValue = item.value;
+      selectedNpcExportLabel = item.label;
+      if (npcExportSearch) {
+        npcExportSearch.value = item.label;
+      }
+      closeNpcExportMenu();
+    }
+
+    function renderNpcExportMenu(query) {
+      if (!npcExportMenu || !npcExportSearch) return;
+      const mod = window.RCRiCustomNpcs;
+      const allItems = getAllExportableNpcItems();
+      filteredExportItems = (mod && typeof mod.filterExportableNpcItems === 'function')
+        ? mod.filterExportableNpcItems(allItems, query)
+        : allItems;
+      if (highlightedExportIdx >= filteredExportItems.length) {
+        highlightedExportIdx = 0;
+      }
+      npcExportMenu.textContent = '';
+      if (!filteredExportItems.length) {
+        const emptyEl = document.createElement('div');
+        emptyEl.className = 'settings-npc-export-empty mono';
+        emptyEl.textContent = 'No matching NPCs';
+        npcExportMenu.appendChild(emptyEl);
+        return;
+      }
+      filteredExportItems.forEach(function (item, idx) {
+        const opt = document.createElement('button');
+        opt.type = 'button';
+        opt.className = 'settings-npc-export-option' + (idx === highlightedExportIdx ? ' is-active' : '');
+        opt.setAttribute('role', 'option');
+        opt.setAttribute('aria-selected', item.value === selectedNpcExportValue ? 'true' : 'false');
+        opt.textContent = item.label;
+        opt.addEventListener('mousedown', function (ev) {
+          ev.preventDefault();
+          selectNpcExportItem(item);
+        });
+        opt.addEventListener('mouseenter', function () {
+          highlightedExportIdx = idx;
+          const opts = npcExportMenu.querySelectorAll('.settings-npc-export-option');
+          for (let i = 0; i < opts.length; i++) {
+            opts[i].classList.toggle('is-active', i === idx);
+          }
+        });
+        npcExportMenu.appendChild(opt);
+      });
+    }
+
+    function openNpcExportMenu(showAll) {
+      if (!npcExportMenu || !npcExportSearch) return;
+      highlightedExportIdx = 0;
+      renderNpcExportMenu(showAll ? '' : npcExportSearch.value);
+      npcExportMenu.hidden = false;
+      npcExportSearch.setAttribute('aria-expanded', 'true');
+    }
+
+    if (npcExportSearch && npcExportMenu) {
+      npcExportSearch.addEventListener('focus', function () {
+        if (typeof npcExportSearch.select === 'function') npcExportSearch.select();
+        openNpcExportMenu(true);
+      });
+      npcExportSearch.addEventListener('click', function () {
+        if (npcExportMenu.hidden) {
+          openNpcExportMenu(true);
+        }
+      });
+      npcExportSearch.addEventListener('input', function () {
+        highlightedExportIdx = 0;
+        renderNpcExportMenu(npcExportSearch.value);
+        npcExportMenu.hidden = false;
+        npcExportSearch.setAttribute('aria-expanded', 'true');
+      });
+      npcExportSearch.addEventListener('keydown', function (ev) {
+        if (ev.key === 'ArrowDown') {
+          ev.preventDefault();
+          if (npcExportMenu.hidden) {
+            openNpcExportMenu(false);
+          } else if (filteredExportItems.length) {
+            highlightedExportIdx = (highlightedExportIdx + 1) % filteredExportItems.length;
+            renderNpcExportMenu(npcExportSearch.value);
+          }
+        } else if (ev.key === 'ArrowUp') {
+          ev.preventDefault();
+          if (npcExportMenu.hidden) {
+            openNpcExportMenu(false);
+          } else if (filteredExportItems.length) {
+            highlightedExportIdx = (highlightedExportIdx - 1 + filteredExportItems.length) % filteredExportItems.length;
+            renderNpcExportMenu(npcExportSearch.value);
+          }
+        } else if (ev.key === 'Enter') {
+          if (!npcExportMenu.hidden && filteredExportItems.length) {
+            ev.preventDefault();
+            selectNpcExportItem(filteredExportItems[highlightedExportIdx] || filteredExportItems[0]);
+          }
+        } else if (ev.key === 'Escape') {
+          if (!npcExportMenu.hidden) {
+            ev.preventDefault();
+            ev.stopPropagation();
+            npcExportSearch.value = selectedNpcExportLabel;
+            closeNpcExportMenu();
+          }
+        }
+      });
+      npcExportSearch.addEventListener('blur', function () {
+        window.setTimeout(function () {
+          closeNpcExportMenu();
+        }, 120);
+      });
+      document.addEventListener('click', function (ev) {
+        if (!ev.target || !ev.target.closest || !ev.target.closest('.settings-npc-combobox')) {
+          closeNpcExportMenu();
+        }
+      });
+    }
+
+    function setNpcIoStatus(msg, isError) {
+      if (!npcIoStatus) return;
+      if (!msg) {
+        npcIoStatus.hidden = true;
+        npcIoStatus.textContent = '';
+        npcIoStatus.classList.remove('is-error');
+        return;
+      }
+      npcIoStatus.hidden = false;
+      npcIoStatus.textContent = String(msg);
+      npcIoStatus.classList.toggle('is-error', Boolean(isError));
+    }
+
+    function renderCustomNpcSettingsList() {
+      if (!npcCountLabel) return;
+      const mod = window.RCRiCustomNpcs;
+      const count = (mod && typeof mod.loadCustomNpcs === 'function')
+        ? mod.loadCustomNpcs().length
+        : 0;
+      npcCountLabel.textContent = count + (count === 1 ? ' custom NPC' : ' custom NPCs');
+    }
+
+    if (npcOpenSheetBtn) {
+      npcOpenSheetBtn.addEventListener('click', function () {
+        closeSettingsModal();
+        openSheetApp('npcs');
+      });
+    }
+
+    if (npcExportBtn && npcExportSearch) {
+      npcExportBtn.addEventListener('click', function () {
+        const mod = window.RCRiCustomNpcs;
+        if (!mod) {
+          setNpcIoStatus('Custom NPC module is unavailable.', true);
+          return;
+        }
+        try {
+          const allItems = getAllExportableNpcItems();
+          const typedQuery = (npcExportSearch.value || '').trim();
+          let kind = selectedNpcExportValue;
+          if (typedQuery && typedQuery !== selectedNpcExportLabel) {
+            const matches = mod.filterExportableNpcItems(allItems, typedQuery);
+            if (matches.length > 0) {
+              kind = matches[0].value;
+              selectNpcExportItem(matches[0]);
+            }
+          }
+          if (kind === 'all-custom') {
+            const list = mod.loadCustomNpcs();
+            if (!list.length) {
+              setNpcIoStatus('No custom NPCs to export.', true);
+              return;
+            }
+            downloadFile('carnsi-custom-npcs.json', mod.serializeNpcBundleJson(list), 'application/json');
+            setNpcIoStatus('Exported ' + list.length + ' custom NPC(s).', false);
+          } else if (kind.indexOf('custom:') === 0) {
+            const targetId = kind.slice('custom:'.length);
+            const found = mod.loadCustomNpcs().find(function (n) { return n.id === targetId; });
+            if (!found) {
+              setNpcIoStatus('Selected custom NPC was not found.', true);
+              return;
+            }
+            downloadFile(found.id + '.npc.json', mod.serializeNpcJson(found), 'application/json');
+            setNpcIoStatus('Exported ' + found.name + ' (' + found.id + '.npc.json).', false);
+          } else {
+            const def = mod.exportBuiltinNpc(kind);
+            downloadFile(def.id + '.npc.json', mod.serializeNpcJson(def), 'application/json');
+            setNpcIoStatus('Exported ' + def.name + ' (' + def.id + '.npc.json).', false);
+          }
+        } catch (err) {
+          setNpcIoStatus((err && err.message) || 'Could not export NPC.', true);
+        }
+      });
+    }
+
+    if (npcImportQty) {
+      npcImportQty.addEventListener('change', function () {
+        const mod = window.RCRiCustomNpcs;
+        const clamped = mod && typeof mod.clampImportQuantity === 'function'
+          ? mod.clampImportQuantity(npcImportQty.value)
+          : Math.max(1, Math.min(100, Math.floor(Number(npcImportQty.value) || 1)));
+        npcImportQty.value = String(clamped);
+      });
+    }
+
+    if (npcImportBtn && npcImportInput) {
+      npcImportBtn.addEventListener('click', function () {
+        npcImportInput.click();
+      });
+      npcImportInput.addEventListener('change', function () {
+        const file = npcImportInput.files && npcImportInput.files[0];
+        if (!file) return;
+        const mod = window.RCRiCustomNpcs;
+        if (!mod) {
+          setNpcIoStatus('Custom NPC module is unavailable.', true);
+          npcImportInput.value = '';
+          return;
+        }
+        const qty = npcImportQty ? mod.clampImportQuantity(npcImportQty.value) : 1;
+        if (npcImportQty) npcImportQty.value = String(qty);
+        file.text()
+          .then(function (txt) {
+            const imported = mod.parseNpcImportJson(txt);
+            const result = mod.importCustomNpcsBatch(imported, qty);
+            const savedList = result.imported;
+            let statusMsg = savedList.length <= 3
+              ? 'Imported ' + savedList.length + ' NPC(s): ' + savedList.map(function (n) { return n.name; }).join(', ')
+              : 'Imported ' + savedList.length + ' NPC(s) (' + result.total + '/' + mod.MAX_NPCS + ' total).';
+            if (result.skipped > 0) {
+              statusMsg += ' Skipped ' + result.skipped + ' (max ' + mod.MAX_NPCS + ').';
+            }
+            setNpcIoStatus(statusMsg, false);
+            renderCustomNpcSettingsList();
+          })
+          .catch(function (err) {
+            setNpcIoStatus((err && err.message) || 'Invalid NPC JSON file.', true);
+          })
+          .finally(function () {
+            npcImportInput.value = '';
+          });
+      });
+    }
+
+    window.addEventListener('carnsi:custom-npcs-changed', function () {
+      renderCustomNpcSettingsList();
+      if (npcExportMenu && !npcExportMenu.hidden) {
+        renderNpcExportMenu(npcExportSearch ? npcExportSearch.value : '');
+      }
+    });
+    window.addEventListener('carnsi:settings-opened', renderCustomNpcSettingsList);
+    renderCustomNpcSettingsList();
     if (settingsAutolockToggle) {
       settingsAutolockToggle.addEventListener('change', function () {
         const mins = settingsAutolockMinutes ? settingsAutolockMinutes.value : AUTOLOCK_DEFAULT_INPUT_MINUTES;

@@ -171,6 +171,7 @@
     'passkey-lab',
     'local-media-studio',
     'music-player',
+    'site-exporter',
     'virtual-files.js',
     'theme-sync.js'
   ]);

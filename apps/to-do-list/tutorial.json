@@ -6,18 +6,47 @@
       "summary": "assets/engine.js and assets/app.js manage task creation (+), completion toggling (right-aligned checkmarks), bulk/item deletion (trash icon), and clean state updates with zero external backend dependencies.",
       "blackboardText": "Professor Ri adjusts his glasses and draws a minimal task record on the blackboard: keeping task state inside a tiny, well-typed engine (id, text, done, folderId) makes list filtering, toggling, and undo/sync fast and reliable.",
       "blackboardDiagram": "[Task Action: + / Toggle / Delete] -> [engine.js State Mutation] -> [Re-render List]",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "check",
+            "label": "Task Action",
+            "sub": "add / toggle"
+          },
+          {
+            "icon": "code",
+            "label": "assets/engine.js",
+            "sub": "normalize"
+          },
+          {
+            "icon": "list",
+            "label": "Task List UI",
+            "sub": "live re-render"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/to-do-list/assets/engine.js",
+        "code": "const payload = normalizePayload(rawState);\npayload.tasks.push({ id: nextId, text, done: false, folderId });\nrenderTaskList(payload);"
+      },
       "companyExamples": [
         {
-          "company": "Todoist / Things",
-          "detail": "Use compact local task objects indexed by stable IDs and folder/project references so rapid check-offs remain instant even offline."
+          "company": "Todoist",
+          "app": "Todoist",
+          "detail": "Handles rapid add, toggle, reorder, and delete mutations cleanly inside a scrolling task queue.",
+          "url": "https://todoist.com"
         },
         {
-          "company": "Linear",
-          "detail": "Applies optimistic local state mutations so adding or completing items updates the UI with zero perceived lag."
+          "company": "Cultured Code",
+          "app": "Things 3",
+          "detail": "Normalizes task completion states and due metadata immediately on every interaction.",
+          "url": "https://culturedcode.com/things/"
         },
         {
-          "company": "Apple Reminders",
-          "detail": "Separates list metadata from task item records to make reordering and bulk cleanup fast and safe."
+          "company": "TickTick",
+          "app": "TickTick Task Manager",
+          "detail": "Keeps task CRUD actions instant and deterministic with live badge count updates.",
+          "url": "https://ticktick.com"
         }
       ],
       "selector": "#add-todo-form, #todo-list-scroll",
@@ -32,18 +61,47 @@
       "summary": "The built-in File Explorer supports / (Root), nested folders, drag-and-drop task/folder organization, and path navigation so tasks scale cleanly from quick checklists to structured projects.",
       "blackboardText": "Professor Ri sketches a tree with parent pointers: representing folders with parentId links lets you nest projects arbitrarily deep and move an entire subtree in O(1) time simply by updating one pointer!",
       "blackboardDiagram": "[/ (Root)]\n  |-- Work/      (parentId: root)\n  |     +-- Q4/  (parentId: work)\n  +-- Personal/  (parentId: root)",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "folder",
+            "label": "Root Folder",
+            "sub": "parentId: null"
+          },
+          {
+            "icon": "tree",
+            "label": "Subfolders",
+            "sub": "Work / Q4"
+          },
+          {
+            "icon": "ui",
+            "label": "Drag & Drop",
+            "sub": "move tasks"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/to-do-list/assets/engine.js",
+        "code": "const folderName = sanitizeFolderName(rawName);\nconst path = resolveFolderPath(folders, folderId);\nreturn { folderName, path };"
+      },
       "companyExamples": [
         {
-          "company": "Google Drive / Dropbox",
-          "detail": "Model folder hierarchies as metadata trees where moving a folder updates parent edges without rewriting child file payloads."
+          "company": "Todoist",
+          "app": "Todoist Nested Projects",
+          "detail": "Organizes tasks inside hierarchical folders and supports dragging items between projects.",
+          "url": "https://todoist.com"
         },
         {
-          "company": "Notion / Obsidian",
-          "detail": "Pair nested sidebar trees with drag-and-drop reparenting to organize notes and checklists effortlessly."
+          "company": "Obsidian",
+          "app": "Obsidian Folder Explorer",
+          "detail": "Resolves nested folder paths safely while keeping drag-and-drop reorganization responsive.",
+          "url": "https://obsidian.md"
         },
         {
-          "company": "VS Code Explorer",
-          "detail": "Tracks tree expansion state and drag-drop targets cleanly over flat ID-indexed node maps."
+          "company": "Apple",
+          "app": "Apple Reminders Lists",
+          "detail": "Groups related to-dos into nested folders and custom lists with live remaining counts.",
+          "url": "https://support.apple.com/reminders"
         }
       ],
       "selector": "#toggle-folder-form-btn, #todo-board",
@@ -58,18 +116,47 @@
       "summary": "assets/mlkem512.js and assets/crypto.js implement optional password-protected encryption combining NIST FIPS 203 ML-KEM-512, Argon2id (64 MiB, t=3, p=1), and AES-256-GCM, automatically migrating older Vault v1/v2 formats to v3.",
       "blackboardText": "Professor Ri writes v1/v2 -> v3 on the chalkboard: security algorithms evolve! Building automatic schema-versioned vault migration lets older encrypted task lists upgrade seamlessly to post-quantum ML-KEM-512 + Argon2id without locking users out of legacy data.",
       "blackboardDiagram": "[Password + Salt] -> [Argon2id 64MiB] --+\n                                         +-> [AES-256-GCM] -> Encrypted Tasks\n[ML-KEM-512] ---------------------------+   (auto-migrates v1/v2 -> v3)",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "key",
+            "label": "Password + Salt",
+            "sub": "Argon2id"
+          },
+          {
+            "icon": "lock",
+            "label": "ML-KEM-512",
+            "sub": "hybrid wrap"
+          },
+          {
+            "icon": "shield",
+            "label": "AES-256-GCM",
+            "sub": "v1/v2 -> v3"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/to-do-list/assets/app.js",
+        "code": "const vault = await unlockEncryptedTodos(passphrase);\nconst migrated = await migrateLegacyVaultIfNeeded(vault);\nrenderTaskList(migrated.payload);"
+      },
       "companyExamples": [
         {
-          "company": "1Password / Bitwarden",
-          "detail": "Use versioned vault envelope headers (v1/v2/v3) to transparently upgrade KDF parameters and ciphers on unlock."
+          "company": "Standard Notes",
+          "app": "Standard Notes Tasks",
+          "detail": "Protects private to-do lists with end-to-end AEAD encryption and seamless format migrations.",
+          "url": "https://standardnotes.com"
         },
         {
-          "company": "Signal / Cloudflare",
-          "detail": "Layer post-quantum ML-KEM key encapsulation alongside battle-tested classical symmetric encryption."
+          "company": "Joplin",
+          "app": "Joplin Encrypted To-Dos",
+          "detail": "Derives encryption keys client-side from a user password before saving task checklists.",
+          "url": "https://joplinapp.org"
         },
         {
-          "company": "KeePass",
-          "detail": "Supports progressive KDF algorithm upgrades (AES-KDF -> Argon2id) while maintaining backward read compatibility."
+          "company": "Bitwarden",
+          "app": "Bitwarden Secure Notes",
+          "detail": "Stores private checklists encrypted at rest and unlocks them strictly in active memory.",
+          "url": "https://bitwarden.com"
         }
       ],
       "selector": "#lock-vault-btn, #hotkeys-btn, #todo-counts",
@@ -84,18 +171,47 @@
       "summary": "Users can export tasks and nested folders as a .zip archive of Markdown files, while CarnSiAI / WebMCP exposes listTasks (read) and createTask (write, requires confirm: true), returning VAULT_LOCKED when encryption is active and locked.",
       "blackboardText": "Professor Ri circles the .zip archive and VAULT_LOCKED badge: exporting plain Markdown preserves long-term data ownership, while fail-closed VAULT_LOCKED responses guarantee AI agents never bypass user encryption!",
       "blackboardDiagram": "[Folder Tree] -> [Markdown Generator] -> [In-Browser .zip Export]\n[CarnSiAI]    -> Locked? VAULT_LOCKED | Unlocked: listTasks / createTask(confirm)",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "tree",
+            "label": "Folder Tree",
+            "sub": "tasks + notes"
+          },
+          {
+            "icon": "export",
+            "label": "buildFolderMarkdown",
+            "sub": "YAML + .zip"
+          },
+          {
+            "icon": "ai",
+            "label": "Hub AI Gate",
+            "sub": "VAULT_LOCKED"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/to-do-list/assets/engine.js",
+        "code": "const safeTitle = escapeYamlDoubleQuoted(folder.name);\nconst md = buildFolderMarkdown(folder, folderTasks);\nreturn { filename: safeTitle + \".md\", content: md };"
+      },
       "companyExamples": [
         {
-          "company": "Obsidian / Logseq",
-          "detail": "Store and export tasks in portable human-readable Markdown directories so users are never locked into a proprietary format."
+          "company": "Obsidian",
+          "app": "Obsidian Markdown Vault",
+          "detail": "Exports folder trees as human-readable Markdown checklists with clean YAML frontmatter.",
+          "url": "https://obsidian.md"
+        },
+        {
+          "company": "Logseq",
+          "app": "Logseq Graph Export",
+          "detail": "Bundles nested task hierarchies into portable Markdown archives for backup or migration.",
+          "url": "https://logseq.com"
         },
         {
           "company": "Notion",
-          "detail": "Supports hierarchical Markdown + ZIP exports preserving folder structure across workspaces."
-        },
-        {
-          "company": "Apple Siri / Shortcuts",
-          "detail": "Enforce device-lock checks (VAULT_LOCKED) before allowing automated assistants to read or mutate private reminders."
+          "app": "Notion Markdown & ZIP Export",
+          "detail": "Exports task pages as downloadable ZIP folders while enforcing access checks before reads.",
+          "url": "https://www.notion.so"
         }
       ],
       "selector": "#download-menu-btn, #todo-search-input",

@@ -6,18 +6,47 @@
       "summary": "webauthn-live.js probes PublicKeyCredential.getClientCapabilities(), builds WebAuthn Level 3 JSON options, runs synthetic in-memory create() / get() ceremonies on the current origin, and offers a standalone <a target=\"_top\"> link when sandboxed inside an iframe.",
       "blackboardText": "Professor Ri adjusts his glasses and sketches the RP-to-Authenticator triangle: passkeys never send passwords over the wire! The browser binds a fresh cryptographic challenge to the exact origin (rpId), making phishing domains mathematically incapable of replaying credentials.",
       "blackboardDiagram": "[Challenge + rpId] -> [navigator.credentials.create/get()]\n                                |\n           [Signed Assertion (bound to origin)] <+",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "key",
+            "label": "webauthn-live.js",
+            "sub": "probe API"
+          },
+          {
+            "icon": "shield",
+            "label": "Authenticator",
+            "sub": "passkey sign"
+          },
+          {
+            "icon": "check",
+            "label": "Ceremony Log",
+            "sub": "create / get"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/passkey-lab/webauthn-live.js",
+        "code": "const caps = await probeCapabilities();\nconst opts = buildCreationOptions({ rpName, userName });\nconst cred = await runCreateCeremony(opts);"
+      },
       "companyExamples": [
         {
-          "company": "Apple / Google / Microsoft",
-          "detail": "Co-authored Passkeys and FIDO2/WebAuthn Level 3 APIs to replace phishable passwords with device-bound public-key credentials synced safely across ecosystems."
+          "company": "Yubico",
+          "app": "WebAuthn.io / YubiKey Demo",
+          "detail": "Runs live navigator.credentials.create() and get() passkey ceremonies directly inside the browser.",
+          "url": "https://webauthn.io"
         },
         {
-          "company": "GitHub",
-          "detail": "Supports WebAuthn passkeys and hardware security keys for developer authentication with origin-bound assertion verification."
+          "company": "Duo (Cisco)",
+          "app": "WebAuthn.guide",
+          "detail": "Probes platform authenticator support and visualizes every step of a FIDO2 registration flow.",
+          "url": "https://webauthn.guide"
         },
         {
-          "company": "Cloudflare",
-          "detail": "Uses FIDO2/WebAuthn hardware keys internally across Zero Trust access to enforce phishing-resistant MFA."
+          "company": "1Password",
+          "app": "1Password Passkey Directory",
+          "detail": "Demonstrates cross-platform synced passkey sign-in and capability detection across browsers.",
+          "url": "https://passkeys.directory"
         }
       ],
       "selector": "#tab-live, #btn-live-create, #panel-live",
@@ -32,18 +61,47 @@
       "summary": "cbor-der.js and webauthn-decode.js decode attestationObject and authenticatorData byte-by-byte — inspecting bitfields (UP, UV, BE, BS, AT, ED), AAGUID, Sign Count, RP ID Hash, COSE-to-JWK conversion, and ECDSA DER -> P1363 assertion verification while rejecting duplicate CBOR keys.",
       "blackboardText": "Professor Ri writes DER (ASN.1) -> P1363 (r||s) on the blackboard: WebAuthn authenticators sign ECDSA assertions in ASN.1 DER format, whereas the browser's Web Crypto API expects raw fixed-width r || s bytes! Converting cleanly (and rejecting duplicate CBOR map keys) prevents subtle verifier bugs.",
       "blackboardDiagram": "[authenticatorData] -> [Flags: UP|UV|BE|BS|AT|ED] + [RP ID SHA-256] + [COSE Key]\n[ECDSA Signature]   -> [DER -> P1363] -> [Web Crypto verify()]",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "file",
+            "label": "Attestation",
+            "sub": "raw bytes"
+          },
+          {
+            "icon": "code",
+            "label": "cbor-der.js",
+            "sub": "bounded decode"
+          },
+          {
+            "icon": "key",
+            "label": "webauthn-decode.js",
+            "sub": "COSE / DER"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/passkey-lab/cbor-der.js",
+        "code": "const attObj = decodeCbor(attestationBytes);\nconst derNode = parseDerNode(x5cBytes, 0);\nconst sigKey = keySignature(attObj.authData);"
+      },
       "companyExamples": [
         {
-          "company": "Duo / Cisco",
-          "detail": "Operate WebAuthn relying-party servers that validate RP ID hashes, UV/UP flags, and COSE public keys identically to this inspector."
-        },
-        {
           "company": "Yubico",
-          "detail": "Designs FIDO2 authenticator hardware emitting canonical CBOR/COSE structures with monotonic sign counters to detect cloned tokens."
+          "app": "Yubico Authenticator Inspector",
+          "detail": "Decodes CBOR attestation statements, COSE public keys, and X.509 DER chains for FIDO2 keys.",
+          "url": "https://www.yubico.com/products/yubico-authenticator/"
         },
         {
           "company": "Okta",
-          "detail": "Inspects AAGUID metadata and attestation flags to enforce enterprise passkey policies (e.g., hardware-backed vs synced)."
+          "app": "Okta Identity Engine WebAuthn",
+          "detail": "Validates authenticator flags, signCount, and bounded ASN.1 DER signatures on every login.",
+          "url": "https://www.okta.com"
+        },
+        {
+          "company": "Corbado",
+          "app": "Passkey Debugger",
+          "detail": "Breaks down WebAuthn clientDataJSON, authData, and attestation objects visually.",
+          "url": "https://www.passkey-debugger.io"
         }
       ],
       "selector": "#tab-webauthn",
@@ -58,18 +116,47 @@
       "summary": "jwt-crypto.js breaks down header.payload.signature, enforces explicit algorithm pinning, verifies RS/PS/ES/Ed25519 signatures via Web Crypto, and flags vulnerabilities including alg: \"none\", key confusion, untrusted jku/x5u headers, and exp/nbf clock skew.",
       "blackboardText": "Professor Ri taps his chalk stick on NEVER TRUST header.alg: letting an incoming token pick its own verification algorithm enables classic alg: \"none\" and RSA-to-HMAC key-confusion bypasses. Always pin expected algorithms explicitly!",
       "blackboardDiagram": "[header.payload.sig] -> [Pin Expected alg] -> [Lint: none / jku / exp / nbf]\n                                                    |\n                      [Web Crypto Verify] <---------+",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "key",
+            "label": "JWT / JWK",
+            "sub": "header.payload"
+          },
+          {
+            "icon": "lock",
+            "label": "jwt-crypto.js",
+            "sub": "Web Crypto"
+          },
+          {
+            "icon": "shield",
+            "label": "lintJwt()",
+            "sub": "alg / exp"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/passkey-lab/jwt-crypto.js",
+        "code": "const parsed = parseJwt(tokenStr);\nconst warnings = lintJwt(parsed);\nconst jwk = selectJwkFromJwks(jwks, parsed.header.kid);\nconst verified = await verifyJwt(tokenStr, jwk);"
+      },
       "companyExamples": [
         {
-          "company": "Auth0 / Okta",
-          "detail": "Enforce strict JWT algorithm allow-lists and issuer/audience verification across OIDC identity tokens to defeat key-confusion attacks."
+          "company": "Auth0 (Okta)",
+          "app": "jwt.io Debugger",
+          "detail": "Decodes JWT headers and claims, matches JWK keys, and flags unsafe algorithm or expiry settings.",
+          "url": "https://jwt.io"
         },
         {
-          "company": "Stripe",
-          "detail": "Signs and verifies webhooks/tokens with explicit algorithm pinning and tight timestamp tolerances to stop replay attacks."
+          "company": "Microsoft",
+          "app": "jwt.ms Token Inspector",
+          "detail": "Formats timestamp claims (exp, nbf, iat) and highlights issuer/audience diagnostics offline.",
+          "url": "https://jwt.ms"
         },
         {
-          "company": "Google Cloud IAM",
-          "detail": "Validates OIDC/JWT tokens against pinned JWKS keys with bounded clock skew rules before authorizing API requests."
+          "company": "FusionAuth",
+          "app": "JWT Decoder & Verifier",
+          "detail": "Verifies RS256/ES256 signatures via Web Crypto without transmitting sensitive tokens to a server.",
+          "url": "https://fusionauth.io/dev-tools/jwt-decoder"
         }
       ],
       "selector": "#tab-jwt",
@@ -84,18 +171,47 @@
       "summary": "saml-parse.js, base64-util.js, and app.js decode raw XML, Base64 SAMLResponse, and HTTP-Redirect raw DEFLATE payloads (capped at 1 MB decompressed via incremental reader), reject DTD/XXE entities, flag SHA-1 signatures, and support one-click Wipe Session / auto-clear on tab hide.",
       "blackboardText": "Professor Ri circles the 1 MB cap and DTD guard: SAML XML combines Base64, raw DEFLATE compression, and XML parsers — three classic attack surfaces (zip bombs, XXE entities, and weak SHA-1). Safe streaming bounds plus ephemeral zero-storage wiping keep debugging safe!",
       "blackboardDiagram": "[SAML Redirect / POST] -> [1MB Incremental Inflate] -> [Reject DTD/XXE]\n                                                            |\n                       [Issuer/Audience/Authn UI] <---------+ (Wipe on Hide)",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "file",
+            "label": "SAML / OIDC",
+            "sub": "base64/deflate"
+          },
+          {
+            "icon": "shield",
+            "label": "saml-parse.js",
+            "sub": "XXE / cap"
+          },
+          {
+            "icon": "lock",
+            "label": "Ephemeral Wipe",
+            "sub": "zero persist"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/passkey-lab/saml-parse.js",
+        "code": "const xml = await decodeSamlInput(rawInput);\nvalidateXmlSafety(xml);\nconst inflated = await inflateRawWithCap(bytes, 1048576);"
+      },
       "companyExamples": [
         {
-          "company": "Okta / Microsoft Entra ID",
-          "detail": "Harden SAML SP/IdP XML parsers by disabling external DTD resolution and deprecating SHA-1 signature algorithms in favor of SHA-256+."
+          "company": "OneLogin",
+          "app": "SAMLTool.com Decoder",
+          "detail": "Inflates deflated SAML assertions and formats XML claims safely for SSO debugging.",
+          "url": "https://www.samltool.com"
         },
         {
-          "company": "AWS IAM Identity Center",
-          "detail": "Validates SAML Audience, Conditions, and certificate chains strictly before exchanging assertions for short-lived STS credentials."
+          "company": "Auth0 (Okta)",
+          "app": "SAMLTool & OIDC Debugger",
+          "detail": "Inspects SSO assertion conditions, bindings, and issuer fields while warning against XML attacks.",
+          "url": "https://www.samltool.com"
         },
         {
-          "company": "jwt.io / Auth0 Tooling",
-          "detail": "Emphasize local client-side inspection of identity tokens so secrets and assertions are not leaked to remote logging servers."
+          "company": "Ping Identity",
+          "app": "SAML Tracer Helper",
+          "detail": "Decodes SAMLResponse parameters locally with strict size caps and zero persistent storage.",
+          "url": "https://www.pingidentity.com"
         }
       ],
       "selector": "#tab-saml, #btn-wipe-session",

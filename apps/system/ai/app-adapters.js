@@ -58,6 +58,7 @@
       'pinball',
       'rc-travel',
       'rc-typing',
+      'site-exporter',
       'solitaire',
       'testing',
       'to-do-list',
@@ -1463,6 +1464,285 @@
                   return cryptoMod.verifyCertificate(params.certificate);
                 }
                 return { verified: false, reason: 'RCCrypto.verifyCertificate unavailable in this context.' };
+              }
+            }
+          }
+        };
+
+      case 'site-exporter':
+        return {
+          slug: s,
+          title: 'Site Exporter',
+          version: '1.0.0',
+          protected: false,
+          ephemeral: true,
+          actions: {
+            getState: {
+              description: 'Return current Site Exporter state, selection counts, options, and section summary.',
+              readOnly: true,
+              requiresAuth: false,
+              inputSchema: { type: 'object', properties: {} },
+              handler: function () {
+                const app = env && env.RCSiteExporterApp;
+                if (app && typeof app.getState === 'function') {
+                  return app.getState();
+                }
+                const engine = (env && env.RCSiteExporterEngine) || (typeof require === 'function' ? (() => {
+                  try { return require('../../site-exporter/exporter-engine.js'); } catch (_e) { return null; }
+                })() : null);
+                if (!engine) {
+                  throw makeErr('NOT_READY', 'Site Exporter runtime and engine are unavailable.');
+                }
+                return {
+                  headless: true,
+                  allStyles: engine.ALL_STYLES.slice(),
+                  blankStyles: engine.BLANK_STYLES.slice(),
+                  repoSlug: engine.REPO_SLUG
+                };
+              }
+            },
+            listCatalog: {
+              description: 'List exportable site files and component groups, filtered by query, section, app slug, or selection state.',
+              readOnly: true,
+              requiresAuth: false,
+              inputSchema: {
+                type: 'object',
+                properties: {
+                  query: { type: 'string' },
+                  sectionId: { type: 'string' },
+                  appSlug: { type: 'string' },
+                  selectedOnly: { type: 'boolean' },
+                  files: { type: 'array' }
+                }
+              },
+              handler: function (params) {
+                const app = env && env.RCSiteExporterApp;
+                if (app && typeof app.listCatalog === 'function' && !Array.isArray(params.files)) {
+                  return app.listCatalog(params);
+                }
+                const engine = (env && env.RCSiteExporterEngine) || (typeof require === 'function' ? (() => {
+                  try { return require('../../site-exporter/exporter-engine.js'); } catch (_e) { return null; }
+                })() : null);
+                if (!engine) {
+                  throw makeErr('NOT_READY', 'Site Exporter engine is unavailable.');
+                }
+                if (Array.isArray(params.files)) {
+                  const catalog = engine.categorizeSiteFiles(params.files);
+                  const q = typeof params.query === 'string' ? params.query.trim().toLowerCase() : '';
+                  const sectionFilter = typeof params.sectionId === 'string' ? params.sectionId.trim() : '';
+                  const appFilter = typeof params.appSlug === 'string' ? params.appSlug.trim().toLowerCase() : '';
+                  const outSections = [];
+                  let totalFiles = 0;
+                  let totalBytes = 0;
+                  for (let si = 0; si < catalog.sections.length; si++) {
+                    const sec = catalog.sections[si];
+                    if (sectionFilter && sec.id !== sectionFilter) continue;
+                    const outGroups = [];
+                    for (let gi = 0; gi < sec.groups.length; gi++) {
+                      const grp = sec.groups[gi];
+                      if (appFilter && String(grp.appSlug || '').toLowerCase() !== appFilter) continue;
+                      const outFiles = grp.files.filter(function (f) {
+                        if (!q) return true;
+                        return f.path.toLowerCase().indexOf(q) !== -1 ||
+                          grp.title.toLowerCase().indexOf(q) !== -1 ||
+                          grp.id.toLowerCase().indexOf(q) !== -1;
+                      }).map(function (f) {
+                        totalFiles += 1;
+                        totalBytes += f.size;
+                        return { path: f.path, size: f.size };
+                      });
+                      if (outFiles.length > 0) {
+                        outGroups.push({ id: grp.id, title: grp.title, appSlug: grp.appSlug || null, files: outFiles });
+                      }
+                    }
+                    if (outGroups.length > 0) {
+                      outSections.push({ id: sec.id, title: sec.title, groups: outGroups });
+                    }
+                  }
+                  return { totalFiles: totalFiles, totalBytes: totalBytes, sections: outSections };
+                }
+                throw makeErr('NOT_READY', 'Open Site Exporter or supply a files array to inspect the catalog.');
+              }
+            },
+            getRepoArchiveUrl: {
+              description: 'Resolve the GitHub repository .zip archive ref, URL, and filename for the active or specified version.',
+              readOnly: true,
+              requiresAuth: false,
+              inputSchema: {
+                type: 'object',
+                properties: {
+                  version: { type: 'object' },
+                  branch: { type: 'string' },
+                  commit: { type: 'string' }
+                }
+              },
+              handler: function (params) {
+                const app = env && env.RCSiteExporterApp;
+                const hasExplicit = Boolean((params && params.version) || (params && params.branch) || (params && params.commit));
+                if (!hasExplicit && app && typeof app.getRepoZipInfo === 'function') {
+                  return app.getRepoZipInfo();
+                }
+                const engine = (env && env.RCSiteExporterEngine) || (typeof require === 'function' ? (() => {
+                  try { return require('../../site-exporter/exporter-engine.js'); } catch (_e) { return null; }
+                })() : null);
+                if (!engine) {
+                  throw makeErr('NOT_READY', 'Site Exporter engine is unavailable.');
+                }
+                const versionInput = params && params.version && typeof params.version === 'object'
+                  ? params.version
+                  : { branch: params && params.branch, commit: params && params.commit };
+                const ref = engine.resolveRepoZipRef(versionInput, null);
+                return {
+                  ref: ref,
+                  url: engine.buildRepoZipUrl(ref),
+                  filename: engine.buildRepoZipFilename(ref)
+                };
+              }
+            },
+            exportProfile: {
+              description: 'Serialize the current (or provided) Site Exporter selection profile as JSON.',
+              readOnly: true,
+              requiresAuth: false,
+              inputSchema: {
+                type: 'object',
+                properties: {
+                  preset: { type: 'string' },
+                  includeDbSnapshot: { type: 'boolean' },
+                  includeNpcs: { type: 'boolean' },
+                  injectSiteConfig: { type: 'boolean' },
+                  allowedStyles: { type: 'array' },
+                  filename: { type: 'string' },
+                  selectedPaths: { type: 'array' }
+                }
+              },
+              handler: function (params) {
+                const app = env && env.RCSiteExporterApp;
+                const hasOverrides = params && (
+                  Array.isArray(params.selectedPaths) ||
+                  params.preset !== undefined ||
+                  params.includeDbSnapshot !== undefined ||
+                  params.includeNpcs !== undefined ||
+                  params.injectSiteConfig !== undefined ||
+                  Array.isArray(params.allowedStyles) ||
+                  params.filename !== undefined
+                );
+                if (!hasOverrides && app && typeof app.exportProfile === 'function') {
+                  return app.exportProfile();
+                }
+                const engine = (env && env.RCSiteExporterEngine) || (typeof require === 'function' ? (() => {
+                  try { return require('../../site-exporter/exporter-engine.js'); } catch (_e) { return null; }
+                })() : null);
+                if (!engine) {
+                  throw makeErr('NOT_READY', 'Site Exporter engine is unavailable.');
+                }
+                const json = engine.serializeSelectionProfile(params || {});
+                return { profileJson: json, profile: JSON.parse(json) };
+              }
+            },
+            applyPreset: {
+              description: 'Apply an export preset (full, blank, minimal-hub, or custom) to Site Exporter.',
+              readOnly: false,
+              requiresAuth: false,
+              requiresConfirmation: true,
+              inputSchema: {
+                type: 'object',
+                required: ['preset'],
+                properties: {
+                  preset: { type: 'string', enum: ['full', 'blank', 'minimal-hub', 'custom'] },
+                  files: { type: 'array' },
+                  confirm: { type: 'boolean' }
+                }
+              },
+              handler: function (params) {
+                const app = env && env.RCSiteExporterApp;
+                if (app && typeof app.setPreset === 'function' && !Array.isArray(params.files)) {
+                  return app.setPreset(params.preset);
+                }
+                const engine = (env && env.RCSiteExporterEngine) || (typeof require === 'function' ? (() => {
+                  try { return require('../../site-exporter/exporter-engine.js'); } catch (_e) { return null; }
+                })() : null);
+                if (engine && Array.isArray(params.files)) {
+                  const res = engine.applyPreset(params.files, params.preset, env && env.RCBlankSiteExport);
+                  return {
+                    preset: res.preset,
+                    selectedPaths: Array.from(res.selectedPaths),
+                    includeDbSnapshot: res.includeDbSnapshot,
+                    includeNpcs: res.includeNpcs,
+                    allowedStyles: res.allowedStyles,
+                    injectSiteConfig: res.injectSiteConfig
+                  };
+                }
+                throw makeErr('NOT_READY', 'Open Site Exporter or supply a files array to apply a preset.');
+              }
+            },
+            configureExport: {
+              description: 'Configure Site Exporter options, file/app selections, or load a serialized selection profile JSON.',
+              readOnly: false,
+              requiresAuth: false,
+              requiresConfirmation: true,
+              inputSchema: {
+                type: 'object',
+                properties: {
+                  includeDbSnapshot: { type: 'boolean' },
+                  includeNpcs: { type: 'boolean' },
+                  injectSiteConfig: { type: 'boolean' },
+                  allowedStyles: { type: 'array' },
+                  filename: { type: 'string' },
+                  selectedPaths: { type: 'array' },
+                  includeApps: { type: 'array' },
+                  excludeApps: { type: 'array' },
+                  profileJson: { type: 'string' },
+                  confirm: { type: 'boolean' }
+                }
+              },
+              handler: function (params) {
+                const app = env && env.RCSiteExporterApp;
+                if (app) {
+                  if (typeof params.profileJson === 'string' && typeof app.loadProfile === 'function') {
+                    return app.loadProfile(params.profileJson);
+                  }
+                  if (typeof app.configureOptions === 'function') {
+                    return app.configureOptions(params);
+                  }
+                }
+                if (typeof params.profileJson === 'string') {
+                  const engine = (env && env.RCSiteExporterEngine) || (typeof require === 'function' ? (() => {
+                    try { return require('../../site-exporter/exporter-engine.js'); } catch (_e) { return null; }
+                  })() : null);
+                  if (!engine) {
+                    throw makeErr('NOT_READY', 'Site Exporter engine is unavailable.');
+                  }
+                  const parsed = engine.parseSelectionProfile(params.profileJson);
+                  return {
+                    preset: parsed.preset,
+                    includeDbSnapshot: parsed.includeDbSnapshot,
+                    includeNpcs: parsed.includeNpcs,
+                    injectSiteConfig: parsed.injectSiteConfig,
+                    allowedStyles: parsed.allowedStyles,
+                    filename: parsed.filename,
+                    selectedPaths: Array.from(parsed.selectedPaths)
+                  };
+                }
+                throw makeErr('NOT_READY', 'Open Site Exporter to configure live export options.');
+              }
+            },
+            exportSiteZip: {
+              description: 'Trigger building and downloading the configured custom Site Exporter .zip archive.',
+              readOnly: false,
+              requiresAuth: false,
+              requiresConfirmation: true,
+              inputSchema: {
+                type: 'object',
+                properties: {
+                  confirm: { type: 'boolean' }
+                }
+              },
+              handler: function () {
+                const app = env && env.RCSiteExporterApp;
+                if (!app || typeof app.triggerExportZip !== 'function') {
+                  throw makeErr('NOT_READY', 'Open Site Exporter in the browser to trigger a .zip download.');
+                }
+                return app.triggerExportZip();
               }
             }
           }

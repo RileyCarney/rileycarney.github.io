@@ -43,6 +43,7 @@
     'pinball',
     'rc-travel',
     'rc-typing',
+    'site-exporter',
     'solitaire',
     'testing',
     'to-do-list',
@@ -241,6 +242,8 @@
       prefix: rec.prefix,
       scopes: Array.isArray(rec.scopes) ? rec.scopes.slice() : ['*'],
       permissions: Array.isArray(rec.permissions) ? rec.permissions.slice() : ['read'],
+      serviceAccountId: rec.serviceAccountId || null,
+      orgId: rec.orgId || null,
       createdAt: rec.createdAt || null,
       lastUsedAt: rec.lastUsedAt || null,
       revokedAt: rec.revokedAt || null
@@ -307,6 +310,12 @@
     }
     const scopes = normalizeScopes(options.scopes);
     const permissions = normalizePermissions(options.permissions);
+    const serviceAccountId = typeof options.serviceAccountId === 'string' && options.serviceAccountId.trim()
+      ? options.serviceAccountId.trim()
+      : null;
+    const orgId = typeof options.orgId === 'string' && options.orgId.trim()
+      ? options.orgId.trim()
+      : null;
 
     const rawSecret = toBase64Url(randomBytes(32));
     const rawKey = KEY_PREFIX + rawSecret;
@@ -319,6 +328,8 @@
       hash: hash,
       scopes: scopes,
       permissions: permissions,
+      serviceAccountId: serviceAccountId,
+      orgId: orgId,
       createdAt: nowIso(),
       lastUsedAt: null,
       revokedAt: null
@@ -435,7 +446,25 @@
 
     const iam = getIamMod();
     const user = getCurrentUser();
-    if (iam && slug && user && user.username) {
+    if (match.serviceAccountId) {
+      let targetOrgId = match.orgId || null;
+      if (!targetOrgId && iam && typeof iam.getEffectiveContext === 'function' && user && user.username) {
+        const effCtx = iam.getEffectiveContext(user.username);
+        if (effCtx && effCtx.org && effCtx.org.id) {
+          targetOrgId = effCtx.org.id;
+        }
+      }
+      if (iam && typeof iam.isServiceAccountAppApiAllowed === 'function' && targetOrgId && slug) {
+        const saPolicy = iam.isServiceAccountAppApiAllowed(targetOrgId, match.serviceAccountId, slug, { readOnly: readOnly });
+        if (saPolicy && saPolicy.allowed === false) {
+          return {
+            ok: false,
+            code: 'FORBIDDEN_BY_ORG_POLICY',
+            message: saPolicy.reason || ('Service account is not permitted to access app "' + slug + '".')
+          };
+        }
+      }
+    } else if (iam && slug && user && user.username) {
       const apiPolicy = iam.isAppApiAllowed(user.username, slug, { readOnly: readOnly });
       if (apiPolicy && apiPolicy.allowed === false) {
         return {

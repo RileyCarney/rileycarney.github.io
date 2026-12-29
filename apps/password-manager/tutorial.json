@@ -6,18 +6,47 @@
       "summary": "engine.js wraps RCVaultCore v4 (apps/system/crypto/vault-core.js), combining a memory-hard Argon2id KDF (128 MiB, t=3, p=1, 32-byte salt) with post-quantum ML-KEM-768, HKDF-SHA256 key derivation, and AES-256-GCM authenticated encryption.",
       "blackboardText": "Professor Ri adjusts his glasses and draws the layered key chain on the blackboard: combining memory-hard Argon2id (defeating GPU password cracking) with post-quantum ML-KEM-768 and AES-256-GCM protects stored secrets both today and against future harvest-now-decrypt-later attacks.",
       "blackboardDiagram": "[Master Password + Salt] -> [Argon2id 128MiB] --+\n                                                 +-> [HKDF-SHA256] -> [AES-256-GCM Key]\n[ML-KEM-768 Encap/Decap] -----------------------+",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "key",
+            "label": "Master Password",
+            "sub": "+ random salt"
+          },
+          {
+            "icon": "lock",
+            "label": "Argon2id + ML-KEM",
+            "sub": "hybrid KDF"
+          },
+          {
+            "icon": "shield",
+            "label": "AES-256-GCM",
+            "sub": "Vault v4"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/password-manager/engine.js",
+        "code": "const salt = randomBytes(16);\nconst keys = await buildVaultKeys(masterPassword, salt);\nconst normalized = normalizePayload(rawVault);"
+      },
       "companyExamples": [
         {
           "company": "1Password",
-          "detail": "Combines strong KDF stretching with client-side authenticated encryption (AES-256-GCM) so servers only ever see encrypted vault blobs."
+          "app": "1Password Vault",
+          "detail": "Combines a user password with a strong cryptographic secret layer to derive authenticated encryption keys.",
+          "url": "https://1password.com"
         },
         {
           "company": "Bitwarden",
-          "detail": "Uses client-side key derivation (Argon2id / PBKDF2) and HKDF-expanded symmetric keys to decrypt credentials strictly on the user's device."
+          "app": "Bitwarden Password Manager",
+          "detail": "Uses memory-hard Argon2id key derivation paired with AEAD encryption for zero-knowledge vaults.",
+          "url": "https://bitwarden.com"
         },
         {
-          "company": "Signal / Apple iMessage (PQ3)",
-          "detail": "Pair classical cryptography with post-quantum key encapsulation (ML-KEM/Kyber) to defend against future quantum decryption."
+          "company": "KeePassXC",
+          "app": "KeePassXC Local Vault",
+          "detail": "Derives local database keys strictly client-side with strong Argon2id parameters.",
+          "url": "https://keepassxc.org"
         }
       ],
       "selector": "#vault-gate, #vault-create-form, #vault-unlock-form",
@@ -32,18 +61,47 @@
       "summary": "engine.js and app.js persist only ciphertext envelopes (rcpw_v1_vault and rcpw_v1_data), bridge per-user encryption via storage-bridge.js when signed in, and zero unwrapped key buffers in memory on lock, pagehide, and unload.",
       "blackboardText": "Professor Ri taps his chalk stick on the eraser icon: encrypting data at rest is only half the battle. Wiping plaintext key buffers when locking or closing the tab dramatically shrinks the window an attacker has to inspect browser memory.",
       "blackboardDiagram": "[Unlock] -> [Unwrap Key in RAM] -> [Decrypt Records in Memory]\n[Lock / pagehide / unload] -> [Zero Key Buffers + Clear Plaintext UI]",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "storage",
+            "label": "Ciphertext Store",
+            "sub": "no plaintext"
+          },
+          {
+            "icon": "key",
+            "label": "RAM Session",
+            "sub": "unlocked view"
+          },
+          {
+            "icon": "lock",
+            "label": "Zero on Lock",
+            "sub": "wipe buffers"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/password-manager/engine.js",
+        "code": "function lockVault(session) {\n  if (session.keyBytes) session.keyBytes.fill(0);\n  session.entries = [];\n  session.unlocked = false;\n}"
+      },
       "companyExamples": [
         {
           "company": "KeePassXC",
-          "detail": "Clears derived key bytes and auto-locks vault sessions on idle, suspend, or window close to minimize RAM exposure."
+          "app": "KeePassXC Auto-Lock",
+          "detail": "Stores only ciphertext on disk and clears decrypted secrets from memory when the vault locks.",
+          "url": "https://keepassxc.org"
         },
         {
-          "company": "1Password",
-          "detail": "Uses zero-knowledge client-side decryption and automatic vault locking timers so unlocked secrets never linger indefinitely."
+          "company": "Bitwarden",
+          "app": "Bitwarden Vault Timeout",
+          "detail": "Drops in-memory decryption keys automatically after idle timeouts without leaving plaintext cached.",
+          "url": "https://bitwarden.com"
         },
         {
-          "company": "HashiCorp Vault",
-          "detail": "Enforces strict key-lease lifecycles and memory hygiene to limit credential blast radius on runtime nodes."
+          "company": "Proton",
+          "app": "Proton Pass",
+          "detail": "Keeps vault contents strictly encrypted at rest and exposes fields only during active unlocked sessions.",
+          "url": "https://proton.me/pass"
         }
       ],
       "selector": "#btn-lock-vault, #btn-export-backup, #btn-import-backup",
@@ -58,18 +116,47 @@
       "summary": "app.js implements a crypto.getRandomValues CSPRNG password generator, masked credential display with show/hide and clipboard copy, group CRUD (deleting a group moves items safely to Ungrouped), and instant case-insensitive client-side search across decrypted entries.",
       "blackboardText": "Professor Ri writes Math.random() != Crypto in bright yellow chalk: Math.random() is predictable! Always draw generated passwords from the OS-backed CSPRNG (crypto.getRandomValues) with rejection sampling so every character position is uniformly random.",
       "blackboardDiagram": "[crypto.getRandomValues] -> [Rejection Sample Charset] -> [Strong Password]\n[In-Memory Entries]      -> [Group Filter + Search]    -> [Safe DOM textContent]",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "sparkles",
+            "label": "CSPRNG",
+            "sub": "Web Crypto"
+          },
+          {
+            "icon": "folder",
+            "label": "Groups / Folders",
+            "sub": "cloneGroup"
+          },
+          {
+            "icon": "search",
+            "label": "Instant Search",
+            "sub": "in-memory"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/password-manager/engine.js",
+        "code": "const pw = generatePassword({\n  length: 24,\n  symbols: true,\n  digits: true\n});"
+      },
       "companyExamples": [
         {
-          "company": "Bitwarden / 1Password",
-          "detail": "Generate passwords locally using platform CSPRNG entropy and perform instant search purely across the already-decrypted local index."
+          "company": "1Password",
+          "app": "1Password Generator",
+          "detail": "Uses cryptographically secure randomness to build unique passwords and organize logins into groups.",
+          "url": "https://1password.com/password-generator/"
         },
         {
-          "company": "Apple Passwords",
-          "detail": "Organizes credentials into shared groups/folders while preserving non-destructive reassignment rules when groups change."
+          "company": "Apple",
+          "app": "Apple Passwords App",
+          "detail": "Pairs instant local search across saved accounts with strong one-click password generation.",
+          "url": "https://www.apple.com/passwords/"
         },
         {
-          "company": "Google Chrome Password Manager",
-          "detail": "Runs local search and masking toggles purely on the client without re-transmitting plaintext fields over the network."
+          "company": "Bitwarden",
+          "app": "Bitwarden Generator",
+          "detail": "Generates high-entropy passwords locally while avoiding modulo bias via rejection sampling.",
+          "url": "https://bitwarden.com/password-generator/"
         }
       ],
       "selector": "#search-input, #new-group-form, #create-passphrase, #unlock-passphrase",
@@ -84,18 +171,47 @@
       "summary": "Password Manager enforces protected: true in CarnSiAI / WebMCP (apps/password-manager/openapi.json), exposing only metadata-safe read actions (getVaultStatus, listGroups, listEntries) that never expose plaintext passwords or notes to AI agents.",
       "blackboardText": "Professor Ri draws a thick chalk wall between the Vault and the Agent API: an assistant can check whether your vault is locked or count entries in a group — it never receives secret password values. Least-privilege boundaries keep AI tools helpful without turning them into exfiltration channels.",
       "blackboardDiagram": "[Vault Decrypted State] -> [Redaction Filter] -> { id, title, group } only\n                          (passwords & notes ALWAYS stripped)",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "ai",
+            "label": "AI / Hub Call",
+            "sub": "summary req"
+          },
+          {
+            "icon": "shield",
+            "label": "Redaction Gate",
+            "sub": "no secrets"
+          },
+          {
+            "icon": "list",
+            "label": "Safe Metadata",
+            "sub": "titles & counts"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/password-manager/app.js",
+        "code": "function getRedactedSummary(entries) {\n  return entries.map(e => ({\n    id: e.id, title: e.title, hasPassword: Boolean(e.password)\n  }));\n}"
+      },
       "companyExamples": [
         {
-          "company": "AWS Secrets Manager / IAM",
-          "detail": "Separates ListSecrets (metadata discovery) from GetSecretValue (sensitive payload read) so automated monitors never need plaintext access."
+          "company": "HashiCorp",
+          "app": "Vault Secrets Metadata API",
+          "detail": "Separates safe read-only secret metadata (names, counts, timestamps) from actual secret values.",
+          "url": "https://www.vaultproject.io"
         },
         {
-          "company": "HashiCorp Vault",
-          "detail": "Enforces policy-scoped metadata endpoints allowing CI/CD observers to audit key names and rotation status without viewing secret values."
+          "company": "1Password",
+          "app": "1Password CLI & Secret Refs",
+          "detail": "Passes redacted item references to automation tools so raw passwords never leak into logs.",
+          "url": "https://developer.1password.com/docs/cli/"
         },
         {
-          "company": "GitHub Actions",
-          "detail": "Masks secret values and prevents automation logs/APIs from exposing stored repository secret plaintexts."
+          "company": "AWS",
+          "app": "Secrets Manager Metadata",
+          "detail": "Allows listing secret keys and rotation status without exposing decrypted secret strings.",
+          "url": "https://aws.amazon.com/secrets-manager/"
         }
       ],
       "selector": "#btn-import-backup, #vault-gate",

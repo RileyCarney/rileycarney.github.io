@@ -38,8 +38,13 @@
   const MAX_ORG_NAME_LEN = 48;
   const MIN_GROUP_NAME_LEN = 2;
   const MAX_GROUP_NAME_LEN = 48;
+  const MIN_SERVICE_ACCOUNT_NAME_LEN = 2;
+  const MAX_SERVICE_ACCOUNT_NAME_LEN = 48;
+  const MAX_SERVICE_ACCOUNT_DESC_LEN = 160;
   const MIN_ROLE_NAME_LEN = 2;
   const MAX_ROLE_NAME_LEN = 32;
+  const MAX_ROLE_ICON_LEN = 128 * 1024;
+  const ROLE_ICON_DATA_URL_RE = /^data:image\/(?:png|jpeg|jpg|gif|webp|bmp|x-icon|vnd\.microsoft\.icon|svg\+xml);base64,[A-Za-z0-9+/=]+$/i;
   const ADMIN_ROLE_KEY = 'administrator';
   const RESET_CONFIRM_PHRASE = 'DELETE ALL MY DATA';
 
@@ -51,14 +56,16 @@
     'manageSettings',
     'accessProtectedApps',
     'installApps',
-    'exportProfiles'
+    'exportProfiles',
+    'exportSite'
   ]);
 
   const GROUP_PERMISSION_KEYS = Object.freeze([
     'manageSettings',
     'accessProtectedApps',
     'installApps',
-    'exportProfiles'
+    'exportProfiles',
+    'exportSite'
   ]);
   const GROUP_PERMISSION_SET = new Set(GROUP_PERMISSION_KEYS);
 
@@ -67,7 +74,8 @@
     manageSettings: 'Manage Settings',
     accessProtectedApps: 'Protected Apps',
     installApps: 'Install Apps',
-    exportProfiles: 'Export / Delete Profile'
+    exportProfiles: 'Export / Delete Profile',
+    exportSite: 'Export Site'
   });
 
   const ROLE_DEFAULTS = Object.freeze({
@@ -76,21 +84,24 @@
       manageSettings: true,
       accessProtectedApps: true,
       installApps: true,
-      exportProfiles: true
+      exportProfiles: true,
+      exportSite: true
     }),
     member: Object.freeze({
       manageOrg: false,
       manageSettings: true,
       accessProtectedApps: true,
       installApps: false,
-      exportProfiles: true
+      exportProfiles: true,
+      exportSite: true
     }),
     guest: Object.freeze({
       manageOrg: false,
       manageSettings: false,
       accessProtectedApps: false,
       installApps: false,
-      exportProfiles: false
+      exportProfiles: false,
+      exportSite: false
     })
   });
 
@@ -283,6 +294,34 @@
     return { ok: true, name: key, label: trimmed };
   }
 
+  function validateRoleIcon(rawIcon) {
+    if (rawIcon === null || rawIcon === undefined) {
+      return { ok: true, icon: '' };
+    }
+    const compact = String(rawIcon).trim().replace(/\s+/g, '');
+    if (!compact) {
+      return { ok: true, icon: '' };
+    }
+    if (compact.length > MAX_ROLE_ICON_LEN) {
+      return {
+        ok: false,
+        error: 'Role icon base64 image must be ' + Math.round(MAX_ROLE_ICON_LEN / 1024) + ' KB or smaller.'
+      };
+    }
+    if (!ROLE_ICON_DATA_URL_RE.test(compact)) {
+      return {
+        ok: false,
+        error: 'Role icon must be a valid base64 image data URL (e.g., data:image/png;base64,...).'
+      };
+    }
+    return { ok: true, icon: compact };
+  }
+
+  function sanitizeRoleIcon(rawIcon) {
+    const v = validateRoleIcon(rawIcon);
+    return v.ok ? v.icon : '';
+  }
+
   function sanitizeRolesMap(rawRoles) {
     const hasRaw = rawRoles && typeof rawRoles === 'object' && Object.keys(rawRoles).length > 0;
     if (!hasRaw) return defaultOrgRoles();
@@ -296,8 +335,16 @@
         ? entry.label.trim().slice(0, MAX_ROLE_NAME_LEN)
         : (key.charAt(0).toUpperCase() + key.slice(1));
       const perms = clonePerms(entry.permissions);
+      if (!entry.permissions || typeof entry.permissions !== 'object' || entry.permissions.exportSite === undefined) {
+        perms.exportSite = key === ADMIN_ROLE_KEY
+          ? true
+          : (ROLE_DEFAULTS[key] ? ROLE_DEFAULTS[key].exportSite : Boolean(entry.permissions && entry.permissions.exportProfiles));
+      }
       if (key === ADMIN_ROLE_KEY) perms.manageOrg = true;
-      roles[key] = { name: key, label: label, permissions: perms };
+      const roleEntry = { name: key, label: label, permissions: perms };
+      const icon = sanitizeRoleIcon(entry.icon);
+      if (icon) roleEntry.icon = icon;
+      roles[key] = roleEntry;
     });
     if (!roles[ADMIN_ROLE_KEY]) {
       roles[ADMIN_ROLE_KEY] = {
@@ -331,7 +378,9 @@
     });
     keys.forEach(function (k) {
       const r = roles[k];
-      out[k] = { name: r.name, label: r.label, permissions: clonePerms(r.permissions) };
+      const cloned = { name: r.name, label: r.label, permissions: clonePerms(r.permissions) };
+      if (r.icon) cloned.icon = r.icon;
+      out[k] = cloned;
     });
     return out;
   }
@@ -383,6 +432,9 @@
             const perms = m.permissions && typeof m.permissions === 'object'
               ? clonePerms(m.permissions)
               : clonePerms(roles[role].permissions);
+            if (m.permissions && typeof m.permissions === 'object' && m.permissions.exportSite === undefined) {
+              perms.exportSite = roles[role].permissions.exportSite;
+            }
             members[uKey] = {
               username: m.username,
               username_lc: normUser(m.username_lc || m.username),
@@ -415,7 +467,8 @@
           });
         }
         const appApiPolicies = sanitizeAppApiPoliciesMap(o.appApiPolicies, members);
-        const groups = sanitizeGroupsMap(o.groups, members);
+        const serviceAccounts = sanitizeServiceAccountsMap(o.serviceAccounts);
+        const groups = sanitizeGroupsMap(o.groups, members, serviceAccounts);
         const siteVersionPolicy = sanitizeSiteVersionPolicy(o.siteVersionPolicy);
         reg.orgs[id] = {
           id: id,
@@ -426,6 +479,7 @@
           defaultRole: defaultRole,
           roles: roles,
           members: members,
+          serviceAccounts: serviceAccounts,
           appPolicies: appPolicies,
           appApiPolicies: appApiPolicies,
           groups: groups,
@@ -508,6 +562,7 @@
         defaultRole: o.defaultRole,
         roles: cloneRolesMap(o.roles),
         members: plainMembers,
+        serviceAccounts: cloneServiceAccountsMap(o.serviceAccounts),
         appPolicies: plainAppPolicies,
         appApiPolicies: cloneAppApiPoliciesMap(o.appApiPolicies),
         groups: cloneGroupsMap(o.groups),
@@ -558,7 +613,157 @@
     return out;
   }
 
-  function sanitizeGroupsMap(rawGroups, members) {
+  function sanitizeServiceAccountAppApiPolicyEntry(raw) {
+    if (!raw || typeof raw !== 'object') {
+      return { enabled: true, read: true, write: false };
+    }
+    const enabled = raw.enabled !== false;
+    let read = raw.read;
+    let write = raw.write;
+    if (Array.isArray(raw.permissions)) {
+      const perms = raw.permissions.map(function (p) { return String(p || '').trim().toLowerCase(); });
+      if (read === undefined) read = perms.indexOf('read') !== -1 || perms.indexOf('write') !== -1;
+      if (write === undefined) write = perms.indexOf('write') !== -1;
+    }
+    const finalWrite = write === undefined ? false : Boolean(write);
+    const finalRead = read === undefined ? true : Boolean(read);
+    return {
+      enabled: enabled,
+      read: finalWrite && read === undefined ? true : finalRead,
+      write: finalWrite
+    };
+  }
+
+  function isDefaultServiceAccountAppApiPolicy(entry) {
+    return Boolean(entry && entry.enabled === true && entry.read === true && entry.write === false);
+  }
+
+  function sanitizeServiceAccountAppApiPoliciesMap(raw) {
+    const out = Object.create(null);
+    if (!raw || typeof raw !== 'object') return out;
+    Object.keys(raw).forEach(function (slugKey) {
+      const cleanSlug = String(slugKey || '').trim().toLowerCase();
+      if (!cleanSlug) return;
+      const entry = sanitizeServiceAccountAppApiPolicyEntry(raw[slugKey]);
+      if (!isDefaultServiceAccountAppApiPolicy(entry)) {
+        out[cleanSlug] = entry;
+      }
+    });
+    return out;
+  }
+
+  function cloneServiceAccountAppApiPoliciesMap(raw) {
+    const out = {};
+    if (!raw || typeof raw !== 'object') return out;
+    Object.keys(raw).sort().forEach(function (slugKey) {
+      const entry = sanitizeServiceAccountAppApiPolicyEntry(raw[slugKey]);
+      if (!isDefaultServiceAccountAppApiPolicy(entry)) {
+        out[slugKey] = entry;
+      }
+    });
+    return out;
+  }
+
+  function sanitizeServiceAccountsMap(rawServiceAccounts) {
+    const out = Object.create(null);
+    if (!rawServiceAccounts || typeof rawServiceAccounts !== 'object') return out;
+    Object.keys(rawServiceAccounts).forEach(function (saId) {
+      const sa = rawServiceAccounts[saId];
+      if (!sa || typeof sa !== 'object' || typeof sa.name !== 'string') return;
+      const cleanId = String(sa.id || saId || '').trim();
+      if (!cleanId) return;
+      const trimmedName = sa.name.trim();
+      if (!trimmedName) return;
+      const perms = clonePerms(sa.permissions);
+      perms.manageOrg = false;
+      const appPolicies = Object.create(null);
+      if (sa.appPolicies && typeof sa.appPolicies === 'object') {
+        Object.keys(sa.appPolicies).forEach(function (slugKey) {
+          const cleanSlug = String(slugKey || '').trim().toLowerCase();
+          const mode = sa.appPolicies[slugKey];
+          if (cleanSlug && (mode === 'allow' || mode === 'deny')) {
+            appPolicies[cleanSlug] = mode;
+          }
+        });
+      }
+      const desc = typeof sa.description === 'string'
+        ? sa.description.trim().slice(0, MAX_SERVICE_ACCOUNT_DESC_LEN)
+        : '';
+      out[cleanId] = {
+        id: cleanId,
+        name: trimmedName.slice(0, MAX_SERVICE_ACCOUNT_NAME_LEN),
+        name_lc: String(sa.name_lc || trimmedName).trim().toLowerCase(),
+        description: desc,
+        enabled: sa.enabled !== false,
+        permissions: perms,
+        appPolicies: appPolicies,
+        appApiPolicies: sanitizeServiceAccountAppApiPoliciesMap(sa.appApiPolicies),
+        createdAt: sa.createdAt || null,
+        createdBy: sa.createdBy || null,
+        updatedAt: sa.updatedAt || null,
+        updatedBy: sa.updatedBy || null
+      };
+    });
+    return out;
+  }
+
+  function cloneServiceAccount(sa) {
+    if (!sa) return null;
+    const perms = clonePerms(sa.permissions);
+    perms.manageOrg = false;
+    const appPolicies = {};
+    if (sa.appPolicies && typeof sa.appPolicies === 'object') {
+      Object.keys(sa.appPolicies).sort().forEach(function (slugKey) {
+        if (sa.appPolicies[slugKey] === 'allow' || sa.appPolicies[slugKey] === 'deny') {
+          appPolicies[slugKey] = sa.appPolicies[slugKey];
+        }
+      });
+    }
+    return {
+      id: sa.id,
+      name: sa.name,
+      name_lc: sa.name_lc,
+      description: sa.description || '',
+      enabled: sa.enabled !== false,
+      permissions: perms,
+      appPolicies: appPolicies,
+      appApiPolicies: cloneServiceAccountAppApiPoliciesMap(sa.appApiPolicies),
+      createdAt: sa.createdAt || null,
+      createdBy: sa.createdBy || null,
+      updatedAt: sa.updatedAt || null,
+      updatedBy: sa.updatedBy || null
+    };
+  }
+
+  function cloneServiceAccountsMap(src) {
+    const out = {};
+    if (!src || typeof src !== 'object') return out;
+    Object.keys(src).sort().forEach(function (saId) {
+      const cloned = cloneServiceAccount(src[saId]);
+      if (cloned) out[saId] = cloned;
+    });
+    return out;
+  }
+
+  function requireServiceAccount(org, serviceAccountId) {
+    if (!org.serviceAccounts || typeof org.serviceAccounts !== 'object' || !serviceAccountId || !org.serviceAccounts[serviceAccountId]) {
+      throw new Error('Service account not found in this organization.');
+    }
+    return org.serviceAccounts[serviceAccountId];
+  }
+
+  function validateServiceAccountName(name) {
+    const trimmed = String(name || '').trim();
+    if (trimmed.length < MIN_SERVICE_ACCOUNT_NAME_LEN || trimmed.length > MAX_SERVICE_ACCOUNT_NAME_LEN) {
+      return {
+        ok: false,
+        error: 'Service account name must be ' + MIN_SERVICE_ACCOUNT_NAME_LEN + '-' + MAX_SERVICE_ACCOUNT_NAME_LEN + ' characters.'
+      };
+    }
+    return { ok: true, name: trimmed, name_lc: trimmed.toLowerCase() };
+  }
+
+  function sanitizeGroupsMap(rawGroups, members, serviceAccounts) {
     const groups = Object.create(null);
     if (!rawGroups || typeof rawGroups !== 'object') return groups;
     Object.keys(rawGroups).forEach(function (gid) {
@@ -571,6 +776,13 @@
         g.members.forEach(function (u) {
           const uk = normUser(u);
           if (uk && members && members[uk]) memberSet.add(uk);
+        });
+      }
+      const saSet = new Set();
+      if (Array.isArray(g.serviceAccounts)) {
+        g.serviceAccounts.forEach(function (saId) {
+          const id = String(saId || '').trim();
+          if (id && (!serviceAccounts || serviceAccounts[id])) saSet.add(id);
         });
       }
       const perms = Object.create(null);
@@ -598,6 +810,7 @@
         createdAt: g.createdAt || null,
         createdBy: g.createdBy || null,
         members: Array.from(memberSet).sort(),
+        serviceAccounts: Array.from(saSet).sort(),
         permissions: perms,
         appPolicies: appPolicies
       };
@@ -630,6 +843,7 @@
       createdAt: g.createdAt || null,
       createdBy: g.createdBy || null,
       members: Array.isArray(g.members) ? g.members.slice().sort() : [],
+      serviceAccounts: Array.isArray(g.serviceAccounts) ? g.serviceAccounts.slice().sort() : [],
       permissions: perms,
       appPolicies: appPolicies
     };
@@ -655,6 +869,85 @@
       }
     });
     return out.sort(function (a, b) { return a.name_lc.localeCompare(b.name_lc); });
+  }
+
+  function getGroupsForServiceAccount(org, saId) {
+    if (!org || !org.groups || !saId) return [];
+    const out = [];
+    Object.keys(org.groups).forEach(function (gid) {
+      const g = org.groups[gid];
+      if (g && Array.isArray(g.serviceAccounts) && g.serviceAccounts.indexOf(saId) !== -1) {
+        out.push(g);
+      }
+    });
+    return out.sort(function (a, b) { return a.name_lc.localeCompare(b.name_lc); });
+  }
+
+  function deleteServiceAccountFromOrgGroups(org, saId) {
+    if (!org || !org.groups || typeof org.groups !== 'object') return false;
+    let changed = false;
+    Object.keys(org.groups).forEach(function (gid) {
+      const g = org.groups[gid];
+      if (!g || !Array.isArray(g.serviceAccounts)) return;
+      const idx = g.serviceAccounts.indexOf(saId);
+      if (idx !== -1) {
+        g.serviceAccounts.splice(idx, 1);
+        changed = true;
+      }
+    });
+    return changed;
+  }
+
+  function computeServiceAccountEffectivePermissions(org, sa) {
+    const out = clonePerms(sa && sa.permissions);
+    if (org && sa) {
+      const saGroups = getGroupsForServiceAccount(org, sa.id);
+      if (saGroups.length > 0) {
+        GROUP_PERMISSION_KEYS.forEach(function (k) {
+          let sawAllow = false;
+          let sawDeny = false;
+          for (let i = 0; i < saGroups.length; i++) {
+            const gp = saGroups[i].permissions;
+            if (!gp) continue;
+            if (gp[k] === false) sawDeny = true;
+            else if (gp[k] === true) sawAllow = true;
+          }
+          if (sawDeny) out[k] = false;
+          else if (sawAllow) out[k] = true;
+        });
+      }
+    }
+    out.manageOrg = false;
+    return out;
+  }
+
+  function computeGroupAppDecisionForServiceAccount(org, saId, cleanSlug) {
+    const saGroups = getGroupsForServiceAccount(org, saId);
+    const denyNames = [];
+    const allowNames = [];
+    for (let i = 0; i < saGroups.length; i++) {
+      const g = saGroups[i];
+      const mode = g.appPolicies && g.appPolicies[cleanSlug];
+      if (mode === 'deny') denyNames.push(g.name);
+      else if (mode === 'allow') allowNames.push(g.name);
+    }
+    if (denyNames.length > 0) return { decision: 'deny', groupNames: denyNames };
+    if (allowNames.length > 0) return { decision: 'allow', groupNames: allowNames };
+    return { decision: null, groupNames: [] };
+  }
+
+  function computeServiceAccountDefaultAppAccess(perms, cleanSlug) {
+    if (!perms) return false;
+    if (cleanSlug === 'marketplace') {
+      return Boolean(perms.installApps);
+    }
+    if (cleanSlug === 'site-exporter') {
+      return Boolean(perms.exportSite);
+    }
+    if (RCProtectedApps.isProtectedApp(cleanSlug)) {
+      return Boolean(perms.accessProtectedApps);
+    }
+    return false;
   }
 
   function computeEffectivePermissions(org, member) {
@@ -709,6 +1002,7 @@
       defaultRole: o.defaultRole,
       roles: cloneRolesMap(o.roles),
       members: members,
+      serviceAccounts: cloneServiceAccountsMap(o.serviceAccounts),
       appPolicies: cloneAppPolicies(o.appPolicies),
       appApiPolicies: cloneAppApiPoliciesMap(o.appApiPolicies),
       groups: cloneGroupsMap(o.groups),
@@ -993,6 +1287,9 @@
     if (cleanSlug === 'marketplace') {
       return Boolean(perms.installApps);
     }
+    if (cleanSlug === 'site-exporter') {
+      return Boolean(perms.exportSite);
+    }
     if (RCProtectedApps.isProtectedApp(cleanSlug)) {
       return Boolean(perms.accessProtectedApps);
     }
@@ -1037,6 +1334,12 @@
       return {
         allowed: false,
         reason: 'Your organization permissions do not allow installing apps.'
+      };
+    }
+    if (clean === 'site-exporter' && !ctx.permissions.exportSite) {
+      return {
+        allowed: false,
+        reason: 'Your organization permissions do not allow using Site Exporter.'
       };
     }
     if (RCProtectedApps.isProtectedApp(clean) && !ctx.permissions.accessProtectedApps) {
@@ -1150,6 +1453,7 @@
       createdAt: new Date().toISOString(),
       createdBy: actor.username,
       members: [],
+      serviceAccounts: [],
       permissions: Object.create(null),
       appPolicies: Object.create(null)
     };
@@ -1165,6 +1469,424 @@
     delete org.groups[groupId];
     writeRegistry(reg, opts, { action: 'delete-group', orgId: orgId, groupId: groupId });
     return { deleted: true };
+  }
+
+  function listServiceAccounts(orgId, opts) {
+    const reg = readRegistry(opts);
+    const org = reg.orgs[orgId];
+    if (!org || !org.serviceAccounts) return [];
+    return Object.keys(org.serviceAccounts)
+      .map(function (saId) { return cloneServiceAccount(org.serviceAccounts[saId]); })
+      .sort(function (a, b) { return a.name_lc.localeCompare(b.name_lc); });
+  }
+
+  function getServiceAccount(orgId, serviceAccountId, opts) {
+    const reg = readRegistry(opts);
+    const org = reg.orgs[orgId];
+    if (!org || !org.serviceAccounts || !org.serviceAccounts[serviceAccountId]) return null;
+    return cloneServiceAccount(org.serviceAccounts[serviceAccountId]);
+  }
+
+  function getServiceAccountGroups(orgId, serviceAccountId, opts) {
+    const reg = readRegistry(opts);
+    const org = reg.orgs[orgId];
+    if (!org || !serviceAccountId) return [];
+    return getGroupsForServiceAccount(org, serviceAccountId).map(cloneGroup);
+  }
+
+  function createServiceAccount(orgId, actorUsername, params, opts) {
+    const isStr = typeof params === 'string';
+    const p = isStr ? { name: params } : (params && typeof params === 'object' ? params : {});
+    const v = validateServiceAccountName(p.name);
+    if (!v.ok) throw new Error(v.error);
+    const reg = readRegistry(opts);
+    const org = requireOrg(reg, orgId);
+    const actor = requireManager(org, actorUsername);
+    if (!org.serviceAccounts || typeof org.serviceAccounts !== 'object') {
+      org.serviceAccounts = Object.create(null);
+    }
+    const existingIds = Object.keys(org.serviceAccounts);
+    for (let i = 0; i < existingIds.length; i++) {
+      if (org.serviceAccounts[existingIds[i]].name_lc === v.name_lc) {
+        throw new Error('A service account with that name already exists in this organization.');
+      }
+    }
+    const now = new Date().toISOString();
+    const saId = 'sa_' + randomHex(8);
+    const perms = clonePerms(p.permissions);
+    perms.manageOrg = false;
+    const appPolicies = Object.create(null);
+    if (p.appPolicies && typeof p.appPolicies === 'object') {
+      Object.keys(p.appPolicies).forEach(function (slugKey) {
+        const cleanSlug = String(slugKey || '').trim().toLowerCase();
+        const mode = p.appPolicies[slugKey];
+        if (cleanSlug && (mode === 'allow' || mode === 'deny')) {
+          appPolicies[cleanSlug] = mode;
+        }
+      });
+    }
+    const desc = typeof p.description === 'string'
+      ? p.description.trim().slice(0, MAX_SERVICE_ACCOUNT_DESC_LEN)
+      : '';
+    org.serviceAccounts[saId] = {
+      id: saId,
+      name: v.name,
+      name_lc: v.name_lc,
+      description: desc,
+      enabled: p.enabled !== false,
+      permissions: perms,
+      appPolicies: appPolicies,
+      appApiPolicies: sanitizeServiceAccountAppApiPoliciesMap(p.appApiPolicies),
+      createdAt: now,
+      createdBy: actor.username,
+      updatedAt: now,
+      updatedBy: actor.username
+    };
+    if (Array.isArray(p.groupIds) && org.groups && typeof org.groups === 'object') {
+      p.groupIds.forEach(function (gid) {
+        const g = org.groups[gid];
+        if (!g) throw new Error('Group not found in this organization.');
+        if (!Array.isArray(g.serviceAccounts)) g.serviceAccounts = [];
+        if (g.serviceAccounts.indexOf(saId) === -1) {
+          g.serviceAccounts.push(saId);
+          g.serviceAccounts.sort();
+        }
+      });
+    }
+    writeRegistry(reg, opts, { action: 'create-service-account', orgId: orgId, serviceAccountId: saId });
+    return cloneServiceAccount(org.serviceAccounts[saId]);
+  }
+
+  function updateServiceAccount(orgId, actorUsername, serviceAccountId, patch, opts) {
+    const reg = readRegistry(opts);
+    const org = requireOrg(reg, orgId);
+    const actor = requireManager(org, actorUsername);
+    const sa = requireServiceAccount(org, serviceAccountId);
+    const p = patch && typeof patch === 'object' ? patch : {};
+    if (p.name !== undefined) {
+      const v = validateServiceAccountName(p.name);
+      if (!v.ok) throw new Error(v.error);
+      const existingIds = Object.keys(org.serviceAccounts);
+      for (let i = 0; i < existingIds.length; i++) {
+        const otherId = existingIds[i];
+        if (otherId !== sa.id && org.serviceAccounts[otherId].name_lc === v.name_lc) {
+          throw new Error('A service account with that name already exists in this organization.');
+        }
+      }
+      sa.name = v.name;
+      sa.name_lc = v.name_lc;
+    }
+    if (p.description !== undefined) {
+      sa.description = String(p.description || '').trim().slice(0, MAX_SERVICE_ACCOUNT_DESC_LEN);
+    }
+    if (p.enabled !== undefined) {
+      sa.enabled = Boolean(p.enabled);
+    }
+    sa.updatedAt = new Date().toISOString();
+    sa.updatedBy = actor.username;
+    writeRegistry(reg, opts, { action: 'update-service-account', orgId: orgId, serviceAccountId: sa.id });
+    return cloneServiceAccount(sa);
+  }
+
+  function updateServiceAccountPermissions(orgId, actorUsername, serviceAccountId, partialPerms, opts) {
+    const reg = readRegistry(opts);
+    const org = requireOrg(reg, orgId);
+    const actor = requireManager(org, actorUsername);
+    const sa = requireServiceAccount(org, serviceAccountId);
+    const nextPerms = clonePerms(sa.permissions);
+    if (partialPerms && typeof partialPerms === 'object') {
+      GROUP_PERMISSION_KEYS.forEach(function (k) {
+        if (Object.prototype.hasOwnProperty.call(partialPerms, k)) {
+          nextPerms[k] = Boolean(partialPerms[k]);
+        }
+      });
+    }
+    nextPerms.manageOrg = false;
+    sa.permissions = nextPerms;
+    sa.updatedAt = new Date().toISOString();
+    sa.updatedBy = actor.username;
+    writeRegistry(reg, opts, { action: 'update-service-account-perms', orgId: orgId, serviceAccountId: sa.id });
+    return cloneServiceAccount(sa);
+  }
+
+  function setServiceAccountAppAccess(orgId, actorUsername, serviceAccountId, slug, mode, opts) {
+    const cleanSlug = String(slug || '').trim().toLowerCase();
+    if (!cleanSlug) throw new Error('App slug is required.');
+    let normalizedMode = null;
+    if (mode === null || mode === undefined || mode === '' || mode === 'default' || mode === 'inherit') {
+      normalizedMode = null;
+    } else if (mode === 'allow' || mode === 'deny') {
+      normalizedMode = mode;
+    } else {
+      throw new Error('Invalid access mode: ' + mode);
+    }
+    const reg = readRegistry(opts);
+    const org = requireOrg(reg, orgId);
+    const actor = requireManager(org, actorUsername);
+    const sa = requireServiceAccount(org, serviceAccountId);
+    if (!sa.appPolicies || typeof sa.appPolicies !== 'object') {
+      sa.appPolicies = Object.create(null);
+    }
+    if (normalizedMode === null) {
+      delete sa.appPolicies[cleanSlug];
+    } else {
+      sa.appPolicies[cleanSlug] = normalizedMode;
+    }
+    sa.updatedAt = new Date().toISOString();
+    sa.updatedBy = actor.username;
+    writeRegistry(reg, opts, { action: 'service-account-app-policy', orgId: orgId, serviceAccountId: sa.id, slug: cleanSlug, mode: normalizedMode });
+    return { serviceAccountId: sa.id, slug: cleanSlug, mode: normalizedMode };
+  }
+
+  function getServiceAccountAppApiPolicy(orgId, serviceAccountId, slug, opts) {
+    const cleanSlug = String(slug || '').trim().toLowerCase();
+    const reg = readRegistry(opts);
+    const org = reg.orgs[orgId];
+    if (!org || !cleanSlug || !org.serviceAccounts || !org.serviceAccounts[serviceAccountId]) {
+      return { enabled: true, read: true, write: false, isDefault: true };
+    }
+    const sa = org.serviceAccounts[serviceAccountId];
+    const entry = sa.appApiPolicies && sa.appApiPolicies[cleanSlug];
+    if (!entry) {
+      return { enabled: true, read: true, write: false, isDefault: true };
+    }
+    const clean = sanitizeServiceAccountAppApiPolicyEntry(entry);
+    return {
+      enabled: clean.enabled,
+      read: clean.read,
+      write: clean.write,
+      isDefault: isDefaultServiceAccountAppApiPolicy(clean)
+    };
+  }
+
+  function setServiceAccountAppApiPolicy(orgId, actorUsername, serviceAccountId, slug, patch, opts) {
+    const cleanSlug = String(slug || '').trim().toLowerCase();
+    if (!cleanSlug) throw new Error('App slug is required.');
+    const reg = readRegistry(opts);
+    const org = requireOrg(reg, orgId);
+    const actor = requireManager(org, actorUsername);
+    const sa = requireServiceAccount(org, serviceAccountId);
+    if (!sa.appApiPolicies || typeof sa.appApiPolicies !== 'object') {
+      sa.appApiPolicies = Object.create(null);
+    }
+    const existing = sa.appApiPolicies[cleanSlug]
+      ? sanitizeServiceAccountAppApiPolicyEntry(sa.appApiPolicies[cleanSlug])
+      : { enabled: true, read: true, write: false };
+    const p = patch && typeof patch === 'object' ? patch : {};
+    const next = {
+      enabled: p.enabled !== undefined ? Boolean(p.enabled) : existing.enabled,
+      read: p.read !== undefined ? Boolean(p.read) : existing.read,
+      write: p.write !== undefined ? Boolean(p.write) : existing.write
+    };
+    if (Array.isArray(p.permissions)) {
+      const perms = p.permissions.map(function (x) { return String(x || '').trim().toLowerCase(); });
+      next.read = perms.indexOf('read') !== -1 || perms.indexOf('write') !== -1;
+      next.write = perms.indexOf('write') !== -1;
+    }
+    if (isDefaultServiceAccountAppApiPolicy(next)) {
+      delete sa.appApiPolicies[cleanSlug];
+    } else {
+      sa.appApiPolicies[cleanSlug] = next;
+    }
+    sa.updatedAt = new Date().toISOString();
+    sa.updatedBy = actor.username;
+    writeRegistry(reg, opts, {
+      action: 'service-account-app-api-policy',
+      orgId: orgId,
+      serviceAccountId: sa.id,
+      slug: cleanSlug,
+      policy: next
+    });
+    return {
+      serviceAccountId: sa.id,
+      slug: cleanSlug,
+      enabled: next.enabled,
+      read: next.read,
+      write: next.write,
+      isDefault: isDefaultServiceAccountAppApiPolicy(next)
+    };
+  }
+
+  function deleteServiceAccount(orgId, actorUsername, serviceAccountId, opts) {
+    const reg = readRegistry(opts);
+    const org = requireOrg(reg, orgId);
+    requireManager(org, actorUsername);
+    requireServiceAccount(org, serviceAccountId);
+    delete org.serviceAccounts[serviceAccountId];
+    deleteServiceAccountFromOrgGroups(org, serviceAccountId);
+    writeRegistry(reg, opts, { action: 'delete-service-account', orgId: orgId, serviceAccountId: serviceAccountId });
+    return { deleted: true };
+  }
+
+  function setGroupServiceAccounts(orgId, actorUsername, groupId, serviceAccountIds, opts) {
+    const reg = readRegistry(opts);
+    const org = requireOrg(reg, orgId);
+    requireManager(org, actorUsername);
+    const group = requireGroup(org, groupId);
+    const list = Array.isArray(serviceAccountIds) ? serviceAccountIds : [];
+    const seen = new Set();
+    list.forEach(function (saId) {
+      const id = String(saId || '').trim();
+      if (!id) return;
+      if (!org.serviceAccounts || !org.serviceAccounts[id]) {
+        throw new Error('Service account "' + id + '" not found in this organization.');
+      }
+      seen.add(id);
+    });
+    group.serviceAccounts = Array.from(seen).sort();
+    writeRegistry(reg, opts, { action: 'group-service-accounts', orgId: orgId, groupId: groupId });
+    return cloneGroup(group);
+  }
+
+  function addGroupServiceAccount(orgId, actorUsername, groupId, serviceAccountId, opts) {
+    const id = String(serviceAccountId || '').trim();
+    const reg = readRegistry(opts);
+    const org = requireOrg(reg, orgId);
+    requireManager(org, actorUsername);
+    const group = requireGroup(org, groupId);
+    requireServiceAccount(org, id);
+    if (!Array.isArray(group.serviceAccounts)) group.serviceAccounts = [];
+    if (group.serviceAccounts.indexOf(id) === -1) {
+      group.serviceAccounts.push(id);
+      group.serviceAccounts.sort();
+      writeRegistry(reg, opts, { action: 'group-add-service-account', orgId: orgId, groupId: groupId, serviceAccountId: id });
+    }
+    return cloneGroup(group);
+  }
+
+  function removeGroupServiceAccount(orgId, actorUsername, groupId, serviceAccountId, opts) {
+    const id = String(serviceAccountId || '').trim();
+    const reg = readRegistry(opts);
+    const org = requireOrg(reg, orgId);
+    requireManager(org, actorUsername);
+    const group = requireGroup(org, groupId);
+    if (!Array.isArray(group.serviceAccounts)) group.serviceAccounts = [];
+    const idx = group.serviceAccounts.indexOf(id);
+    if (idx !== -1) {
+      group.serviceAccounts.splice(idx, 1);
+      writeRegistry(reg, opts, { action: 'group-remove-service-account', orgId: orgId, groupId: groupId, serviceAccountId: id });
+    }
+    return cloneGroup(group);
+  }
+
+  function getServiceAccountEffectiveContext(orgId, serviceAccountId, opts) {
+    const reg = readRegistry(opts);
+    const org = requireOrg(reg, orgId);
+    const sa = requireServiceAccount(org, serviceAccountId);
+    return {
+      org: cloneOrg(org),
+      serviceAccount: cloneServiceAccount(sa),
+      enabled: sa.enabled !== false,
+      permissions: computeServiceAccountEffectivePermissions(org, sa),
+      groups: getGroupsForServiceAccount(org, sa.id).map(function (g) { return { id: g.id, name: g.name }; })
+    };
+  }
+
+  function getServiceAccountAppAccess(orgId, serviceAccountId, slug, opts) {
+    const cleanSlug = String(slug || '').trim().toLowerCase();
+    const reg = readRegistry(opts);
+    const org = requireOrg(reg, orgId);
+    const sa = requireServiceAccount(org, serviceAccountId);
+    const enabled = sa.enabled !== false;
+    const effectivePerms = computeServiceAccountEffectivePermissions(org, sa);
+    const permDefaultAllowed = computeServiceAccountDefaultAppAccess(effectivePerms, cleanSlug);
+    const groupInfo = computeGroupAppDecisionForServiceAccount(org, sa.id, cleanSlug);
+    const defaultAllowed = groupInfo.decision === 'allow'
+      ? true
+      : (groupInfo.decision === 'deny' ? false : permDefaultAllowed);
+    const rawOverride = (sa.appPolicies && sa.appPolicies[cleanSlug]) || null;
+    const override = (rawOverride === 'allow' || rawOverride === 'deny') ? rawOverride : null;
+    const effectiveAllowed = enabled
+      ? (override === 'allow' ? true : (override === 'deny' ? false : defaultAllowed))
+      : false;
+    return {
+      enabled: enabled,
+      override: override,
+      groupDecision: groupInfo.decision,
+      groupNames: groupInfo.groupNames,
+      defaultAllowed: defaultAllowed,
+      effectiveAllowed: effectiveAllowed
+    };
+  }
+
+  function canServiceAccountAccessApp(orgId, serviceAccountId, slug, opts) {
+    const cleanSlug = String(slug || '').trim().toLowerCase();
+    const reg = readRegistry(opts);
+    const org = reg.orgs[orgId];
+    if (!org) {
+      return { allowed: false, reason: 'Organization not found.' };
+    }
+    const sa = org.serviceAccounts && org.serviceAccounts[serviceAccountId];
+    if (!sa) {
+      return { allowed: false, reason: 'Service account not found in this organization.' };
+    }
+    if (sa.enabled === false) {
+      return { allowed: false, reason: 'Service account "' + sa.name + '" is disabled.' };
+    }
+    const rawOverride = (sa.appPolicies && sa.appPolicies[cleanSlug]) || null;
+    if (rawOverride === 'deny') {
+      return { allowed: false, reason: 'Service account "' + sa.name + '" is explicitly denied access to "' + cleanSlug + '".' };
+    }
+    if (rawOverride === 'allow') {
+      return { allowed: true, reason: '' };
+    }
+    const groupInfo = computeGroupAppDecisionForServiceAccount(org, sa.id, cleanSlug);
+    if (groupInfo.decision === 'deny') {
+      return {
+        allowed: false,
+        reason: 'Access to "' + cleanSlug + '" is restricted by group policy (' + groupInfo.groupNames.join(', ') + ').'
+      };
+    }
+    if (groupInfo.decision === 'allow') {
+      return { allowed: true, reason: '' };
+    }
+    const effectivePerms = computeServiceAccountEffectivePermissions(org, sa);
+    if (computeServiceAccountDefaultAppAccess(effectivePerms, cleanSlug)) {
+      return { allowed: true, reason: '' };
+    }
+    return {
+      allowed: false,
+      reason: 'Service account "' + sa.name + '" does not have permission to access "' + cleanSlug + '".'
+    };
+  }
+
+  function isServiceAccountAppApiAllowed(orgId, serviceAccountId, slug, opts) {
+    const cleanSlug = String(slug || '').trim().toLowerCase();
+    const appAccess = canServiceAccountAccessApp(orgId, serviceAccountId, cleanSlug, opts);
+    if (!appAccess.allowed) {
+      return {
+        allowed: false,
+        reason: appAccess.reason,
+        permissions: { read: false, write: false }
+      };
+    }
+    const policy = getServiceAccountAppApiPolicy(orgId, serviceAccountId, cleanSlug, opts);
+    if (!policy.enabled) {
+      return {
+        allowed: false,
+        reason: 'API access for app "' + cleanSlug + '" is disabled for this service account.',
+        permissions: { read: false, write: false }
+      };
+    }
+    const wantsWrite = opts && opts.readOnly === false;
+    if (wantsWrite && !policy.write) {
+      return {
+        allowed: false,
+        reason: 'Write API permission for app "' + cleanSlug + '" is disabled for this service account.',
+        permissions: { read: policy.read, write: false }
+      };
+    }
+    if (!wantsWrite && !policy.read) {
+      return {
+        allowed: false,
+        reason: 'Read API permission for app "' + cleanSlug + '" is disabled for this service account.',
+        permissions: { read: false, write: policy.write }
+      };
+    }
+    return {
+      allowed: true,
+      permissions: { read: policy.read, write: policy.write }
+    };
   }
 
   function setGroupMembers(orgId, actorUsername, groupId, usernames, opts) {
@@ -1639,6 +2361,7 @@
       defaultRole: defaultRole,
       roles: roles,
       members: members,
+      serviceAccounts: Object.create(null),
       appPolicies: Object.create(null),
       appApiPolicies: Object.create(null),
       groups: Object.create(null),
@@ -1673,6 +2396,8 @@
   function createRole(orgId, actorUsername, label, permissions, opts) {
     const v = validateRoleName(label);
     if (!v.ok) throw new Error(v.error);
+    const iconCheck = validateRoleIcon(opts && opts.icon);
+    if (!iconCheck.ok) throw new Error(iconCheck.error);
     const reg = readRegistry(opts);
     const org = requireOrg(reg, orgId);
     requireManager(org, actorUsername);
@@ -1682,13 +2407,44 @@
     if (org.roles[v.name]) {
       throw new Error('A role with that name already exists in this organization.');
     }
-    org.roles[v.name] = {
+    const roleEntry = {
       name: v.name,
       label: v.label,
       permissions: clonePerms(permissions)
     };
+    if (iconCheck.icon) {
+      roleEntry.icon = iconCheck.icon;
+    }
+    org.roles[v.name] = roleEntry;
     writeRegistry(reg, opts, { action: 'create-role', orgId: orgId, role: v.name });
-    return { name: v.name, label: v.label, permissions: clonePerms(org.roles[v.name].permissions) };
+    const result = { name: v.name, label: v.label, permissions: clonePerms(roleEntry.permissions) };
+    if (roleEntry.icon) result.icon = roleEntry.icon;
+    return result;
+  }
+
+  function updateRoleIcon(orgId, actorUsername, roleName, iconDataUrl, opts) {
+    const key = normalizeRoleKey(roleName);
+    const iconCheck = validateRoleIcon(iconDataUrl);
+    if (!iconCheck.ok) throw new Error(iconCheck.error);
+    const reg = readRegistry(opts);
+    const org = requireOrg(reg, orgId);
+    requireManager(org, actorUsername);
+    if (!org.roles || !org.roles[key]) {
+      throw new Error('Role not found in this organization.');
+    }
+    if (iconCheck.icon) {
+      org.roles[key].icon = iconCheck.icon;
+    } else {
+      delete org.roles[key].icon;
+    }
+    writeRegistry(reg, opts, { action: 'update-role-icon', orgId: orgId, role: key });
+    const result = {
+      name: key,
+      label: org.roles[key].label,
+      permissions: clonePerms(org.roles[key].permissions)
+    };
+    if (org.roles[key].icon) result.icon = org.roles[key].icon;
+    return result;
   }
 
   function updateRolePermissions(orgId, actorUsername, roleName, partialPerms, opts) {
@@ -2070,9 +2826,10 @@
         if (hasEntry) appPolicies[cleanSlug] = cleanMap;
       });
     }
-    const groups = sanitizeGroupsMap(rawOrg.groups, members);
+    const serviceAccounts = sanitizeServiceAccountsMap(rawOrg.serviceAccounts);
+    const groups = sanitizeGroupsMap(rawOrg.groups, members, serviceAccounts);
     const siteVersionPolicy = sanitizeSiteVersionPolicy(rawOrg.siteVersionPolicy);
-    return { roles: roles, defaultRole: defaultRole, members: members, appPolicies: appPolicies, groups: groups, siteVersionPolicy: siteVersionPolicy };
+    return { roles: roles, defaultRole: defaultRole, members: members, serviceAccounts: serviceAccounts, appPolicies: appPolicies, groups: groups, siteVersionPolicy: siteVersionPolicy };
   }
 
   async function exportOrgBundle(params) {
@@ -2164,6 +2921,19 @@
       });
     }
 
+    const filteredServiceAccounts = {};
+    const includedSaSet = new Set();
+    if (org.serviceAccounts && typeof org.serviceAccounts === 'object') {
+      const selectedSaSet = Array.isArray(p.serviceAccountIds) ? new Set(p.serviceAccountIds) : null;
+      Object.keys(org.serviceAccounts).sort().forEach(function (saId) {
+        if (selectedSaSet && !selectedSaSet.has(saId)) return;
+        const clonedSa = cloneServiceAccount(org.serviceAccounts[saId]);
+        if (!clonedSa) return;
+        filteredServiceAccounts[saId] = clonedSa;
+        includedSaSet.add(saId);
+      });
+    }
+
     const filteredGroups = {};
     if (org.groups && typeof org.groups === 'object') {
       const selectedGroupSet = Array.isArray(p.groupIds) ? new Set(p.groupIds) : null;
@@ -2172,6 +2942,7 @@
         const g = cloneGroup(org.groups[gid]);
         if (!g) return;
         g.members = g.members.filter(function (uKey) { return seen.has(uKey); });
+        g.serviceAccounts = (g.serviceAccounts || []).filter(function (saId) { return includedSaSet.has(saId); });
         filteredGroups[gid] = g;
       });
     }
@@ -2193,6 +2964,7 @@
         defaultRole: resolveDefaultRole(org.roles, org.defaultRole),
         roles: cloneRolesMap(org.roles),
         members: filteredMembers,
+        serviceAccounts: filteredServiceAccounts,
         appPolicies: filteredPolicies,
         groups: filteredGroups,
         siteVersionPolicy: cloneSiteVersionPolicy(org.siteVersionPolicy)
@@ -2220,6 +2992,7 @@
       bundle: bundle,
       exportedAt: exportedAt,
       accountCount: accounts.length,
+      serviceAccountCount: Object.keys(filteredServiceAccounts).length,
       policyCount: countPolicyEntries(filteredPolicies),
       groupCount: Object.keys(filteredGroups).length,
       withoutAdmin: withoutAdmin,
@@ -2268,6 +3041,8 @@
     const accounts = Array.isArray(payload.accounts) ? payload.accounts : [];
     const groupsObj = org.groups && typeof org.groups === 'object' ? org.groups : {};
     const groupKeys = Object.keys(groupsObj).sort();
+    const serviceAccountsObj = org.serviceAccounts && typeof org.serviceAccounts === 'object' ? org.serviceAccounts : {};
+    const saKeys = Object.keys(serviceAccountsObj).sort();
     const policiesObj = org.appPolicies && typeof org.appPolicies === 'object' ? org.appPolicies : {};
     const policySlugs = Object.keys(policiesObj).sort();
     const policyCount = countPolicyEntries(policiesObj);
@@ -2295,6 +3070,7 @@
       ['Exported By', payload.exportedBy || 'unknown'],
       ['Exported At', payload.exportedAt || ''],
       ['Accounts', String(accounts.length)],
+      ['Service Accounts', String(saKeys.length)],
       ['Groups', String(groupKeys.length)],
       ['App Overrides', String(policyCount)]
     ];
@@ -2337,15 +3113,38 @@
     }
     lines.push('');
 
+    lines.push('** DONE Service Accounts');
+    if (saKeys.length === 0) {
+      lines.push('No service accounts included in this export.');
+    } else {
+      lines.push(formatOrgTable(
+        ['Name', 'ID', 'Enabled', 'Permissions', 'App Rules'],
+        saKeys.map(function (saId) {
+          const sa = serviceAccountsObj[saId];
+          const permList = GROUP_PERMISSION_KEYS.filter(function (pk) { return sa.permissions && sa.permissions[pk]; }).join(', ') || '(none)';
+          const appRules = sa.appPolicies && typeof sa.appPolicies === 'object'
+            ? Object.keys(sa.appPolicies).sort().map(function (slug) {
+              return slug + ':' + sa.appPolicies[slug];
+            }).join(', ') || '(none)'
+            : '(none)';
+          return [sa.name, sa.id, sa.enabled !== false ? 'Yes' : 'No', permList, appRules];
+        })
+      ));
+    }
+    lines.push('');
+
     lines.push('** DONE Group Policies');
     if (groupKeys.length === 0) {
       lines.push('No group policies included in this export.');
     } else {
       lines.push(formatOrgTable(
-        ['Group', 'Members', 'Permission Overrides', 'App Rules'],
+        ['Group', 'Members', 'Service Accounts', 'Permission Overrides', 'App Rules'],
         groupKeys.map(function (gid) {
           const g = groupsObj[gid];
           const membersList = Array.isArray(g.members) && g.members.length > 0 ? g.members.join(', ') : '(none)';
+          const saList = Array.isArray(g.serviceAccounts) && g.serviceAccounts.length > 0
+            ? g.serviceAccounts.map(function (id) { return serviceAccountsObj[id] ? serviceAccountsObj[id].name : id; }).join(', ')
+            : '(none)';
           const perms = g.permissions && typeof g.permissions === 'object'
             ? Object.keys(g.permissions).sort().map(function (k) {
               return k + '=' + (g.permissions[k] ? 'allow' : 'deny');
@@ -2356,7 +3155,7 @@
               return slug + ':' + g.appPolicies[slug];
             }).join(', ') || '(none)'
             : '(none)';
-          return [g.name, membersList, perms, appRules];
+          return [g.name, membersList, saList, perms, appRules];
         })
       ));
     }
@@ -2536,6 +3335,7 @@
       defaultRole: cleanOrgData.defaultRole,
       roles: cleanOrgData.roles,
       members: cleanOrgData.members,
+      serviceAccounts: cleanOrgData.serviceAccounts,
       appPolicies: cleanOrgData.appPolicies,
       groups: cleanOrgData.groups,
       siteVersionPolicy: cloneSiteVersionPolicy(cleanOrgData.siteVersionPolicy)
@@ -2547,7 +3347,8 @@
       accounts: sanitizedAccounts,
       withoutAdmin: withoutAdmin,
       policyCount: countPolicyEntries(sanitizedOrg.appPolicies),
-      groupCount: Object.keys(sanitizedOrg.groups).length
+      groupCount: Object.keys(sanitizedOrg.groups).length,
+      serviceAccountCount: Object.keys(sanitizedOrg.serviceAccounts).length
     };
   }
 
@@ -2559,7 +3360,17 @@
         id: g.id,
         name: g.name,
         memberCount: g.members.length,
+        serviceAccountCount: Array.isArray(g.serviceAccounts) ? g.serviceAccounts.length : 0,
         appPolicyCount: Object.keys(g.appPolicies || {}).length
+      };
+    });
+    const serviceAccountsSummary = Object.keys(parsed.org.serviceAccounts || {}).sort().map(function (saId) {
+      const sa = parsed.org.serviceAccounts[saId];
+      return {
+        id: sa.id,
+        name: sa.name,
+        enabled: sa.enabled !== false,
+        appPolicyCount: Object.keys(sa.appPolicies || {}).length
       };
     });
     const rolesMap = cloneRolesMap(parsed.org.roles);
@@ -2583,6 +3394,8 @@
           hasData: a.hasData
         };
       }),
+      serviceAccounts: serviceAccountsSummary,
+      serviceAccountCount: serviceAccountsSummary.length,
       groups: groupsSummary,
       groupCount: groupsSummary.length,
       policyCount: parsed.policyCount
@@ -2682,6 +3495,7 @@
       org: cloneOrg(parsed.org),
       deviceLock: getDeviceLock(options),
       importedAccounts: parsed.accounts.length,
+      importedServiceAccounts: Object.keys(parsed.org.serviceAccounts || {}).length,
       importedGroups: Object.keys(parsed.org.groups || {}).length,
       importedKeys: importedKeys,
       importedDbs: importedDbs
@@ -2796,12 +3610,32 @@
     setGroupMembers,
     addGroupMember,
     removeGroupMember,
+    setGroupServiceAccounts,
+    addGroupServiceAccount,
+    removeGroupServiceAccount,
     updateGroupPermissions,
     setGroupAppAccess,
+    validateServiceAccountName,
+    listServiceAccounts,
+    getServiceAccount,
+    getServiceAccountGroups,
+    createServiceAccount,
+    updateServiceAccount,
+    updateServiceAccountPermissions,
+    setServiceAccountAppAccess,
+    getServiceAccountAppApiPolicy,
+    setServiceAccountAppApiPolicy,
+    deleteServiceAccount,
+    getServiceAccountEffectiveContext,
+    getServiceAccountAppAccess,
+    canServiceAccountAccessApp,
+    isServiceAccountAppApiAllowed,
     validateRoleName,
+    validateRoleIcon,
     listRoles,
     getOrgRolePermissions,
     createRole,
+    updateRoleIcon,
     updateRolePermissions,
     deleteRole,
     createOrg,

@@ -6,18 +6,47 @@
       "summary": "index.html and app.js hold a single structured sample dataset (cryogenic photonic interconnect metrics, status series, and table rows) so switching between all 100 styles isolates visual design differences from data differences.",
       "blackboardText": "Professor Ri adjusts his glasses and draws an equals sign on the blackboard: controlled comparison requires holding the data constant while varying only the visual grammar. One dataset lets you immediately judge density, contrast, and scan speed across 100 styles.",
       "blackboardDiagram": "[1 Unified Dataset] --+--> [Theme #01: Swiss Grid]\n                      +--> [Theme #42: Brutalist Mono]\n                      +--> [Theme #99: Editorial Slate]",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "database",
+            "label": "Benchmark Data",
+            "sub": "KPIs & series"
+          },
+          {
+            "icon": "chart",
+            "label": "KPI & Charts",
+            "sub": "uniform scale"
+          },
+          {
+            "icon": "table",
+            "label": "Detail Grid",
+            "sub": "fair compare"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/dashboard-design/app.js",
+        "code": "const kpis = BENCHMARK_METRICS.map(m => ({\n  label: m.label,\n  value: m.value,\n  delta: m.delta\n}));"
+      },
       "companyExamples": [
         {
-          "company": "Stripe",
-          "detail": "Evaluates dashboard typography, table density, and chart legibility against realistic fixed financial datasets during design-system reviews."
-        },
-        {
           "company": "Datadog",
-          "detail": "Uses canonical telemetry fixture payloads in Storybook and visual regression suites so layout changes across dashboard widgets are compared apples-to-apples."
+          "app": "Datadog Dashboards",
+          "detail": "Uses consistent metric datasets to evaluate dense observability layouts, sparklines, and status cards.",
+          "url": "https://www.datadoghq.com/product/platform/dashboards/"
         },
         {
-          "company": "Grafana",
-          "detail": "Separates dashboard JSON data queries from panel visualization plugins so identical time-series data can render as gauges, tables, or heatmaps."
+          "company": "Grafana Labs",
+          "app": "Grafana Explore",
+          "detail": "Benchmarks panel themes and contrast ratios against identical live time-series data.",
+          "url": "https://grafana.com"
+        },
+        {
+          "company": "Stripe",
+          "app": "Stripe Dashboard",
+          "detail": "Pairs crisp KPI totals with trend charts and clean tabular breakdowns for financial clarity.",
+          "url": "https://dashboard.stripe.com"
         }
       ],
       "selector": "#style-select, #btn-fit",
@@ -32,18 +61,47 @@
       "summary": "The style catalog inside index.html / app.js maps each of the 100 dashboard design philosophies to structured CSS custom properties (surfaces, borders, accents, typography, spacing, and radii) applied dynamically at runtime.",
       "blackboardText": "Professor Ri writes CSS Variables = Design API in yellow chalk: decoupling semantic tokens (--bg, --surface, --accent, --border) from component markup lets one DOM skeleton transform into 100 distinct visual systems instantly.",
       "blackboardDiagram": "[Style Definition] -> [Apply Semantic CSS Tokens] -> [Instant Restyle]\n                                                      (zero DOM rebuild)",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "palette",
+            "label": "Style Registry",
+            "sub": "100 presets"
+          },
+          {
+            "icon": "code",
+            "label": "CSS Variables",
+            "sub": ":root tokens"
+          },
+          {
+            "icon": "ui",
+            "label": "Live Stage",
+            "sub": "instant swap"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/dashboard-design/app.js",
+        "code": "function applyStyleTokens(style, targetEl) {\n  Object.entries(style.tokens).forEach(([k, v]) => {\n    targetEl.style.setProperty(k, v);\n  });\n}"
+      },
       "companyExamples": [
         {
-          "company": "GitHub (Primer)",
-          "detail": "Encodes light, dark, high-contrast, and colorblind modes using semantic CSS design tokens so every component adapts without custom overrides."
+          "company": "Figma",
+          "app": "Figma Variables",
+          "detail": "Drives instant theme switching across dashboards using semantic color, radius, and spacing tokens.",
+          "url": "https://www.figma.com/variables/"
+        },
+        {
+          "company": "Tailwind Labs",
+          "app": "Tailwind UI Dashboards",
+          "detail": "Structures reusable dashboard cards around composable surface, border, and typography tokens.",
+          "url": "https://tailwindui.com"
         },
         {
           "company": "Linear",
-          "detail": "Drives sharp monochrome chrome and custom accent themes dynamically via root CSS variables updated in-place for zero-flicker switching."
-        },
-        {
-          "company": "Figma",
-          "detail": "Uses Variables and token collections to map primitive palettes to semantic surface/text roles across multi-brand product surfaces."
+          "app": "Linear Insights",
+          "detail": "Applies disciplined surface hierarchy and accent tokens for readable high-density analytics.",
+          "url": "https://linear.app"
         }
       ],
       "selector": "#chrome-palette, #style-select",
@@ -58,18 +116,47 @@
       "summary": "The explorer UI provides prev/next cycling, random discovery, undo history, searchable gallery browsing, and keyboard shortcuts so users can rapidly compare candidate dashboard aesthetics.",
       "blackboardText": "Professor Ri taps his chalk pointer on the navigation loop: exploring 100 options needs low-friction state transitions — a style cursor, undo stack, and filterable gallery index turn passive scrolling into fast comparative research.",
       "blackboardDiagram": "[Arrow Keys / Random / Filter] -> [Style History Stack] -> [Active Style ID]\n                                                                 |\n                                       [Gallery & Preview] <-----+",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "keyboard",
+            "label": "Keys & Search",
+            "sub": "arrow / filter"
+          },
+          {
+            "icon": "filter",
+            "label": "Gallery Grid",
+            "sub": "tag & mood"
+          },
+          {
+            "icon": "ui",
+            "label": "Active Style",
+            "sub": "zero fetch"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/dashboard-design/app.js",
+        "code": "const visible = STYLES.filter(s =>\n  s.name.toLowerCase().includes(query.toLowerCase())\n);\nrenderGallery(visible, activeStyleId);"
+      },
       "companyExamples": [
         {
-          "company": "Vercel (Geist)",
-          "detail": "Provides searchable component and template galleries with instant live switching and keyboard navigation for rapid prototyping."
+          "company": "Vercel",
+          "app": "Geist Design System",
+          "detail": "Lets designers browse, filter, and preview themed UI components with keyboard shortcuts.",
+          "url": "https://vercel.com/geist"
         },
         {
           "company": "Storybook",
-          "detail": "Tracks active story state, filter queries, and theme toolbar toggles centrally so designers can flip through dozens of states effortlessly."
+          "app": "Storybook Controls",
+          "detail": "Pairs searchable galleries with instant live-preview switching and zero page reloads.",
+          "url": "https://storybook.js.org"
         },
         {
-          "company": "Tailwind UI / shadcn",
-          "detail": "Lets developers preview curated layout blocks with quick keyboard switching and side-by-side light/dark comparisons."
+          "company": "shadcn",
+          "app": "shadcn/ui Blocks",
+          "detail": "Offers curated dashboard themes users can filter, inspect, and copy directly into projects.",
+          "url": "https://ui.shadcn.com"
         }
       ],
       "selector": "#btn-gallery, #btn-random, #btn-prev, #btn-next",
@@ -84,18 +171,47 @@
       "summary": "index.html / app.js generates a structured SKILL.md specification per dashboard style and exposes listStyles, exportSkillMd, and selectStyle actions through CarnSiAI / WebMCP so AI coding agents can fetch exact design rules deterministically.",
       "blackboardText": "Professor Ri circles the SKILL.md arrow on the blackboard: screenshots lose exact hex codes, spacing scales, and layout rules. Exporting machine-readable design contracts lets AI agents reproduce a chosen aesthetic reliably across real projects.",
       "blackboardDiagram": "[Selected Style #N] -> [SKILL.md Generator] -> Download / Copy Spec\n                    -> [CarnSiAI Bridge]    -> listStyles / exportSkillMd",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "palette",
+            "label": "Selected Style",
+            "sub": "tokens + rules"
+          },
+          {
+            "icon": "file",
+            "label": "SKILL.md Gen",
+            "sub": "agent spec"
+          },
+          {
+            "icon": "ai",
+            "label": "CarnSiAI API",
+            "sub": "exportSkillMd"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/dashboard-design/app.js",
+        "code": "const skillMd = buildSkillMarkdown(selectedStyle);\nconst blob = new Blob([skillMd], { type: \"text/markdown\" });\ntriggerDownload(blob, selectedStyle.slug + \"-SKILL.md\");"
+      },
       "companyExamples": [
         {
-          "company": "Anthropic",
-          "detail": "Popularized structured Markdown instruction files (SKILL.md / CLAUDE.md) so agents follow explicit design and engineering conventions rather than guessing."
+          "company": "v0 (Vercel)",
+          "app": "v0 Design Systems",
+          "detail": "Exports structured UI tokens and style rules as prompts coding agents can reuse consistently.",
+          "url": "https://v0.dev"
         },
         {
-          "company": "Shopify (Polaris)",
-          "detail": "Publishes machine-readable component guidelines and token metadata so internal tools and AI assistants generate compliant merchant UI."
+          "company": "Shopify",
+          "app": "Polaris Design Tokens",
+          "detail": "Ships machine-readable design guidelines so both humans and tools generate consistent dashboards.",
+          "url": "https://polaris.shopify.com"
         },
         {
-          "company": "Material Design (Google)",
-          "detail": "Exposes structured design-token JSON specs alongside human documentation to automate cross-platform theme generation."
+          "company": "Google",
+          "app": "Material 3 Theme Builder",
+          "detail": "Packages color, type, and elevation tokens into portable specs ready for implementation.",
+          "url": "https://m3.material.io"
         }
       ],
       "selector": "#btn-export-skill, #floating-console",

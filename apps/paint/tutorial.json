@@ -6,18 +6,47 @@
       "summary": "canvas-engine.js implements the document model, layer stack (add, duplicate, reorder, rename, hide/show, lock, opacity, blend modes, merge down), compositing pipeline, and pure geometry/color helpers.",
       "blackboardText": "Professor Ri adjusts his glasses and stacks three chalk rectangles: non-destructive layers keep strokes separate until compositing time. By blending bottom-to-top using each layer's opacity and blend mode, you can hide or reorder artwork without erasing pixels underneath!",
       "blackboardDiagram": "[Layer 1 (Bottom)] --+\n[Layer 2 (Middle)] --+--> [Composite Stack (opacity + blendMode)] -> [Viewport]\n[Layer 3 (Top)]    --+",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "layers",
+            "label": "Layer Stack",
+            "sub": "opacity/blend"
+          },
+          {
+            "icon": "code",
+            "label": "canvas-engine.js",
+            "sub": "compositor"
+          },
+          {
+            "icon": "canvas",
+            "label": "Viewport",
+            "sub": "4K capped"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/paint/canvas-engine.js",
+        "code": "const dims = fitDimensionsTo4K(width, height);\nconst zoom = computeFitZoom(dims.w, dims.h, viewW, viewH);\nconst maxL = getMaxLayers(dims.w, dims.h);"
+      },
       "companyExamples": [
         {
-          "company": "Adobe Photoshop",
-          "detail": "Built modern digital imaging around ordered raster layer stacks with per-layer opacity, locks, and Porter-Duff/blend compositing."
+          "company": "Adobe",
+          "app": "Adobe Photoshop",
+          "detail": "Built raster editing around ordered layer stacks with per-layer opacity, locks, and blend-mode compositing.",
+          "url": "https://www.adobe.com/products/photoshop.html"
         },
         {
-          "company": "Figma / Canva",
-          "detail": "Maintain scene-graph layer trees rendered into composited viewport tiles so reordering and visibility toggles stay instantaneous."
+          "company": "Savage Interactive",
+          "app": "Procreate",
+          "detail": "Composites offscreen drawing layers smoothly bottom-to-top so reordering never destroys pixels.",
+          "url": "https://procreate.com"
         },
         {
-          "company": "Procreate",
-          "detail": "Isolates drawing layers in offscreen GPU textures and merges them during final display composition and export."
+          "company": "Photopea",
+          "app": "Photopea Web Editor",
+          "detail": "Implements layered canvas compositing and blend modes directly inside the browser tab.",
+          "url": "https://www.photopea.com"
         }
       ],
       "selector": "#inspector-panel, #canvas-frame, #display-canvas",
@@ -32,18 +61,47 @@
       "summary": "tools.js implements Brush (pressure & hardness), Eraser, Line, Rectangle, Ellipse, iterative scanline Fill bucket, Eyedropper, Text, Rectangular Select, Move, Hand, and Zoom previews/commits.",
       "blackboardText": "Professor Ri writes No Recursion = No Stack Overflow in yellow chalk: a recursive flood fill crashes on a 4K canvas! An iterative scanline fill sweeps horizontal spans on a typed array stack so filling millions of pixels stays fast and safe.",
       "blackboardDiagram": "[Pointer Stroke] -> [Brush Stamp Interpolation] -> [Active Layer Canvas]\n[Bucket Click]   -> [Iterative Scanline Queue]  -> [Contiguous Span Fill]",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "brush",
+            "label": "Pointer Stroke",
+            "sub": "dab spacing"
+          },
+          {
+            "icon": "code",
+            "label": "tools.js",
+            "sub": "scanline fill"
+          },
+          {
+            "icon": "canvas",
+            "label": "Active Layer",
+            "sub": "pixel commit"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/paint/tools.js",
+        "code": "const pts = interpolatePoints(prevPt, nextPt, spacing);\npts.forEach(p => stampPoint(ctx, tip, p.x, p.y));\nfloodFillImageData(imgData, startX, startY, rgba);"
+      },
       "companyExamples": [
         {
-          "company": "Photopea",
-          "detail": "Uses browser-native typed pixel buffers and iterative scanline algorithms to run desktop-class editing tools in pure client-side code."
-        },
-        {
           "company": "Krita",
-          "detail": "Interpolates dab spacing along pointer vectors with pressure curves so rapid mouse or stylus strokes stay smooth with no gaps."
+          "app": "Krita Digital Painting",
+          "detail": "Interpolates brush dabs along pointer vectors so fast strokes remain smooth without gaps.",
+          "url": "https://krita.org"
         },
         {
-          "company": "Excalidraw / tldraw",
-          "detail": "Separate live tool preview rendering from committed document mutations so dragging shapes feels crisp at 60+ fps."
+          "company": "Photopea",
+          "app": "Photopea Paint Bucket",
+          "detail": "Runs iterative scanline flood fills on typed pixel arrays to avoid recursion stack overflows.",
+          "url": "https://www.photopea.com"
+        },
+        {
+          "company": "Excalidraw",
+          "app": "Excalidraw Preview Layer",
+          "detail": "Separates live shape preview dragging from committed canvas state for crisp 60fps feedback.",
+          "url": "https://excalidraw.com"
         }
       ],
       "selector": "aside.tool-rail, #swatch-palette, #btn-zoom-in",
@@ -58,18 +116,47 @@
       "summary": "history.js tracks both dirty-rectangle pixel patches and structural layer operations, automatically evicting oldest entries when cumulative snapshots exceed the 200 MB memory budget.",
       "blackboardText": "Professor Ri circles a tiny square inside a big frame: saving the entire 4K canvas after a single pencil dot wastes ~33 MB! Recording only the changed bounding box (dirtyRect) lets you store dozens of undo steps inside the same 200 MB RAM budget.",
       "blackboardDiagram": "[Stroke End] -> [Compute Dirty Rect (x,y,w,h)] -> [Store Before/After Patch]\n                                                        |\n                  [Evict Oldest if totalBytes > 200MB] <+",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "brush",
+            "label": "Stroke End",
+            "sub": "dirty bounds"
+          },
+          {
+            "icon": "code",
+            "label": "history.js",
+            "sub": "rect patch"
+          },
+          {
+            "icon": "storage",
+            "label": "200 MB Cap",
+            "sub": "oldest evict"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/paint/history.js",
+        "code": "const bytes = computeEntryBytes(entry);\nundoStack.push(entry);\ntotalBytes += bytes;\nwhile (totalBytes > MAX_BYTES) totalBytes -= undoStack.shift().bytes;"
+      },
       "companyExamples": [
         {
-          "company": "GIMP / Krita",
-          "detail": "Use tiled or dirty-rectangle undo snapshots so small brush edits consume kilobytes rather than full-canvas megabytes."
+          "company": "GIMP",
+          "app": "GIMP Undo Tiles",
+          "detail": "Stores only dirty-rectangle pixel diffs so tiny brush dots do not clone a full 4K canvas.",
+          "url": "https://www.gimp.org"
         },
         {
-          "company": "Adobe Photoshop",
-          "detail": "Caps history states and swaps older snapshots under explicit memory budgets to keep long editing sessions stable."
+          "company": "Adobe",
+          "app": "Photoshop History States",
+          "detail": "Tracks cumulative memory budgets and evicts oldest history snapshots during long sessions.",
+          "url": "https://www.adobe.com/products/photoshop.html"
         },
         {
-          "company": "Blender",
-          "detail": "Combines compact structural diffs with bounded undo memory limits to balance history depth against RAM usage."
+          "company": "Clip Studio",
+          "app": "Clip Studio Paint",
+          "detail": "Balances deep undo stacks against explicit RAM ceilings using compact region snapshots.",
+          "url": "https://www.clipstudio.net"
         }
       ],
       "selector": "#btn-undo, #btn-redo",
@@ -84,18 +171,47 @@
       "summary": "file-io.js, ui.js, and app.js validate incoming files via magic bytes (not extensions alone), enforce the 4K area cap (8,294,400 px) and decompression-bomb guards, export PNG/JPEG/WebP, serialize layered .paint.json projects, and manage optional IndexedDB autosave recovery.",
       "blackboardText": "Professor Ri taps his chalk stick on the security guard box: renaming a malicious file to .png doesn't change its bytes! Checking magic-byte headers and capping pixel area before decoding stops decompression bombs from exhausting browser memory.",
       "blackboardDiagram": "[Open / Drop / Paste] -> [Magic-Byte Check] -> [4K Area Cap Guard] -> [Decode]\n[Save Project]        -> [Layered .paint.json] / [PNG | JPEG | WebP Export]",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "shield",
+            "label": "file-io.js",
+            "sub": "magic bytes"
+          },
+          {
+            "icon": "check",
+            "label": "4K Area Guard",
+            "sub": "anti-bomb"
+          },
+          {
+            "icon": "export",
+            "label": "PNG / .paint.json",
+            "sub": "lossless save"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/paint/file-io.js",
+        "code": "const fmt = detectImageFormat(headerBytes);\nif (!fmt && !hasPngMagic(headerBytes)) throw new Error(\"Bad file\");\nconst ok = validateProjectJson(parsedProject);"
+      },
       "companyExamples": [
         {
-          "company": "Cloudflare Images",
-          "detail": "Validates container magic bytes and maximum pixel dimensions before invoking image decoders at edge workers."
-        },
-        {
-          "company": "GitHub / Discord",
-          "detail": "Enforce decompression-bomb dimension limits across user-uploaded avatars and attachments to defend backend and client decoders."
+          "company": "Photopea",
+          "app": "Photopea File I/O",
+          "detail": "Inspects container magic bytes rather than trusting file extensions before decoding raster uploads.",
+          "url": "https://www.photopea.com"
         },
         {
           "company": "Figma",
-          "detail": "Uses a structured versioned project format alongside raster export pipelines so editable layers survive round-trips losslessly."
+          "app": "Figma .fig Project Files",
+          "detail": "Pairs a structured editable project format with flattened PNG, JPEG, and WebP raster exports.",
+          "url": "https://www.figma.com"
+        },
+        {
+          "company": "Krita",
+          "app": "Krita .kra Archives",
+          "detail": "Preserves full editable layer trees losslessly on save while validating dimensions on import.",
+          "url": "https://krita.org"
         }
       ],
       "selector": "#btn-toggle-inspector, #btn-zoom-fit, #btn-undo",
