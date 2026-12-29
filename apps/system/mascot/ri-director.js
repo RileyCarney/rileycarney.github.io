@@ -915,8 +915,10 @@
     }
     state.dragging = Boolean(isDragging);
 
-    // Dragging the window right gives a negative kick so hanging hands trail left (and vice versa)
-    var kick = Math.max(-1.1, Math.min(1.1, -(state.winVx || 0) * 0.0014));
+    // Allow arms to swing up to 30 degrees above horizontal (120 degrees from straight down)
+    var MAX_ARM_ANGLE = (120 * Math.PI) / 180;
+    // Dragging the window right gives a negative kick so arms trail left (and vice versa)
+    var kick = Math.max(-MAX_ARM_ANGLE, Math.min(MAX_ARM_ANGLE, -(state.winVx || 0) * 0.0022));
     var vyInfluence = Math.max(-0.25, Math.min(0.25, (state.winVy || 0) * 0.0003));
 
     var bodyV = (state.bodyV || 0) + ((kick * 0.28 - (state.bodyTilt || 0)) * 22 - (state.bodyV || 0) * 5.0) * stepDt;
@@ -924,16 +926,16 @@
     state.bodyV = bodyV;
     state.bodyTilt = bodyTilt;
 
-    // Slight stiffness/damping asymmetry between left & right arms gives a natural loose dead-hang sway
+    // Slight stiffness/damping asymmetry between left & right arms gives a natural loose shoulder swing
     var lTarget = kick + vyInfluence;
     var lArmV = (state.lArmV || 0) + ((lTarget - (state.lArmA || 0)) * 16 - (state.lArmV || 0) * 2.6) * stepDt;
-    var lArmA = Math.max(-1.15, Math.min(1.15, (state.lArmA || 0) + lArmV * stepDt));
+    var lArmA = Math.max(-MAX_ARM_ANGLE, Math.min(MAX_ARM_ANGLE, (state.lArmA || 0) + lArmV * stepDt));
     state.lArmV = lArmV;
     state.lArmA = lArmA;
 
     var rTarget = kick * 1.08 - vyInfluence * 0.8;
     var rArmV = (state.rArmV || 0) + ((rTarget - (state.rArmA || 0)) * 14.5 - (state.rArmV || 0) * 2.4) * stepDt;
-    var rArmA = Math.max(-1.15, Math.min(1.15, (state.rArmA || 0) + rArmV * stepDt));
+    var rArmA = Math.max(-MAX_ARM_ANGLE, Math.min(MAX_ARM_ANGLE, (state.rArmA || 0) + rArmV * stepDt));
     state.rArmV = rArmV;
     state.rArmA = rArmA;
 

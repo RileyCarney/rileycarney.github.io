@@ -427,49 +427,34 @@
     ctx.fillStyle = '#343444';
     ctx.fillRect(lCapX, Math.round(shoulderY), Math.round(x + 6 * s) - lCapX, Math.max(1, Math.round(0.6 * s)));
     ctx.fillRect(Math.round(x + 16 * s), Math.round(shoulderY), rCapRight - Math.round(x + 16 * s), Math.max(1, Math.round(0.6 * s)));
-    ctx.restore();
+    var shoulderCapH = Math.round(0.6 * s);
+    var shoulderPivotY = shoulderY + 0.8 * s;
 
-    // 2. Proportional upper sleeves from shoulder down to the top edge of the window bar
-    function drawUpperSleeve(ax, side) {
-      var drawX = Math.round(ax - sleeveW / 2);
-      var drawY = Math.round(shoulderY + 0.5 * s);
-      var drawH = Math.max(s, Math.round(titlebarTop - drawY + 0.6 * s));
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
-      ctx.fillRect(drawX + (side < 0 ? -1 : 1), drawY + 1, sleeveW, drawH);
-      ctx.fillStyle = '#15151c';
-      ctx.fillRect(drawX, drawY, sleeveW, drawH);
-      ctx.fillStyle = '#343444';
-      ctx.fillRect(drawX + (side < 0 ? 0 : sleeveW - Math.max(1, Math.round(0.6 * s))), drawY, Math.max(1, Math.round(0.6 * s)), drawH);
-    }
-
-    drawUpperSleeve(lArmX, -1);
-    drawUpperSleeve(rArmX, 1);
-
-    // 3. Short proportional forearms & white-gloved hands draped over the top of the window bar
-    var cuffLen = Math.round((dragging ? 3.2 : 2.4) * s);
-    var cuffW = Math.round(2.4 * s);
+    // 2. Full arms (upper sleeve + forearm + white glove) pivoting directly from the shoulder joints
+    var sleeveLen = Math.max(s, Math.round(titlebarTop - shoulderPivotY)) + Math.round((dragging ? 3.0 : 2.4) * s);
     var gloveW = Math.round(2.8 * s);
     var gloveH = Math.round(2.4 * s);
 
-    function drawHangingHand(px, py, angle) {
+    function drawShoulderArm(px, py, angle, side) {
       ctx.save();
       ctx.translate(Math.round(px), Math.round(py));
       ctx.rotate(angle);
 
-      // Subtle shadow behind hanging forearm & glove
+      // Subtle shadow behind full swinging sleeve & glove
       ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
-      ctx.fillRect(Math.round(-cuffW / 2) + 1, 1, cuffW, cuffLen);
-      ctx.fillRect(Math.round(-gloveW / 2) + 1, cuffLen, gloveW, gloveH);
+      ctx.fillRect(Math.round(-sleeveW / 2) + (side < 0 ? -1 : 1), 1, sleeveW, sleeveLen);
+      ctx.fillRect(Math.round(-gloveW / 2) + (side < 0 ? -1 : 1), sleeveLen, gloveW, gloveH);
 
-      // Short tuxedo cuff hanging over the top edge of the window bar
+      // Full tuxedo sleeve starting smoothly from the shoulder socket down to the wrist
       ctx.fillStyle = '#15151c';
-      ctx.fillRect(Math.round(-cuffW / 2), 0, cuffW, cuffLen);
+      ctx.fillRect(Math.round(-sleeveW / 2), -shoulderCapH, sleeveW, sleeveLen + shoulderCapH);
       ctx.fillStyle = '#343444';
-      ctx.fillRect(Math.round(-cuffW / 2), 0, Math.max(1, Math.round(0.6 * s)), cuffLen);
+      var hiX = side < 0 ? Math.round(-sleeveW / 2) : Math.round(sleeveW / 2) - Math.max(1, Math.round(0.6 * s));
+      ctx.fillRect(hiX, -shoulderCapH, Math.max(1, Math.round(0.6 * s)), sleeveLen + shoulderCapH);
 
       // White gloved hand
       var gx = Math.round(-gloveW / 2);
-      var gy = cuffLen - Math.max(1, Math.round(0.4 * s));
+      var gy = sleeveLen - Math.max(1, Math.round(0.4 * s));
       ctx.fillStyle = '#15151c';
       ctx.fillRect(gx - 1, gy - 1, gloveW + 2, gloveH + 2);
       ctx.fillStyle = '#f4f4f8';
@@ -482,8 +467,9 @@
       ctx.restore();
     }
 
-    drawHangingHand(lArmX, titlebarTop, lArmAngle);
-    drawHangingHand(rArmX, titlebarTop, rArmAngle);
+    drawShoulderArm(lArmX, shoulderPivotY, lArmAngle, -1);
+    drawShoulderArm(rArmX, shoulderPivotY, rArmAngle, 1);
+    ctx.restore();
   }
 
   function drawFrame(ctx, frameRows, x, y, scale, flipX, alpha, opts) {
