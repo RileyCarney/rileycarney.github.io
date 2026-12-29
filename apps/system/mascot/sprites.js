@@ -675,6 +675,50 @@
     '........................'
   ];
 
+  var BODY_WINDOW_PERCH = [
+    '.......kkgwwggkk........',
+    '......kkgwrbwggkk.......',
+    '....kkkkgrrbrggkkkk.....',
+    '...kkkkkggwwwggkkkkk....',
+    '...kkk.kkgwwwgkk.kkk....',
+    '...kkk.kkkgwgkkk.kkk....',
+    '...kkk...kkkkk...kkk....',
+    '...www...kkkkk...www....',
+    '...www...kkkkk...www....',
+    '...ww.............ww....',
+    '........................',
+    '........................',
+    '........................',
+    '........................',
+    '........................',
+    '........................',
+    '........................',
+    '........................',
+    '........................'
+  ];
+
+  var BODY_WINDOW_JUMP = [
+    '.ww....kkgwwggkk....ww..',
+    'www...kkgwrbwggkk..www..',
+    '.kkk..kkgrrbrggkk.kkk...',
+    '..kkkkkkggwwwggkkkkk....',
+    '....kkkkkgwwwgkkkk......',
+    '......kkkkgwgkkkk.......',
+    '.........kkgkk..........',
+    '........kkkkkkk.........',
+    '.......kkk...kkk........',
+    '......kkk.....kkk.......',
+    '.....kkk.......kkk......',
+    '....kkk.........kkk.....',
+    '....kkkk.......kkkk.....',
+    '........................',
+    '........................',
+    '........................',
+    '........................',
+    '........................',
+    '........................'
+  ];
+
   var HEAD_EMPTY = new Array(13).fill('........................');
   var BODY_EMPTY = new Array(19).fill('........................');
 
@@ -765,6 +809,8 @@
     peek: [PEEK_FRAME],
     point: [buildFrame(HEAD_LOOK_R, BODY_POINT)],
     walk: [buildFrame(HEAD_NEUTRAL, BODY_WALK_A), buildFrame(HEAD_NEUTRAL, BODY_WALK_B)],
+    windowPerch: [buildFrame(HEAD_NEUTRAL, BODY_WINDOW_PERCH), buildFrame(HEAD_BLINK, BODY_WINDOW_PERCH)],
+    windowJump: [buildFrame(HEAD_HAPPY, BODY_WINDOW_JUMP)],
     sing: [
       buildFrame(HEAD_SING_OPEN, BODY_HOLD_MIC),
       buildFrame(HEAD_SING_MID, BODY_HOLD_MIC),

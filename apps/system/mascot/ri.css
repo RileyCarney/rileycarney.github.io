@@ -608,3 +608,256 @@ body.ri-dragging-mascot * {
   opacity: 0.8;
 }
 
+/* Window-perched Ri indicator (pointer cursor signals click-to-teach tutorial) */
+.ri-hitbox.is-window-perched {
+  cursor: pointer;
+}
+
+.ri-hitbox.is-window-perched.is-dragging {
+  cursor: grabbing;
+}
+
+/* Professor Ri Blackboard Tutorial Modal */
+.ri-tutorial-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 989;
+  background: rgba(10, 8, 18, 0.7);
+}
+
+.ri-tutorial-backdrop[hidden],
+.ri-tutorial-modal[hidden] {
+  display: none !important;
+}
+
+.ri-tutorial-modal {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 990;
+  width: min(760px, calc(100vw - 24px));
+  max-height: calc(100vh - 28px);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  background: var(--d-surface, #161b22);
+  color: var(--d-text, #e6edf3);
+  border: 2px solid #6b3fa0;
+  box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.55);
+  font-family: var(--d-font-mono, 'JetBrains Mono', monospace);
+  font-size: 12px;
+  overflow: hidden;
+}
+
+.ri-tutorial-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid var(--d-border, #808080);
+  padding-bottom: 8px;
+}
+
+.ri-tutorial-header-left {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.ri-tutorial-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.ri-tutorial-badge {
+  display: inline-block;
+  width: fit-content;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 2px 6px;
+  font-size: 10px;
+  background: var(--d-bg, #0d1117);
+  border: 1px solid var(--d-border, #808080);
+  color: #c5a3f0;
+}
+
+.ri-tutorial-close {
+  flex: 0 0 auto;
+  width: 26px;
+  height: 26px;
+  background: var(--d-bg, #0d1117);
+  color: inherit;
+  border: 1px solid var(--d-border, #808080);
+  font-family: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ri-tutorial-close:hover,
+.ri-tutorial-close:focus-visible {
+  background: #6b3fa0;
+  color: #ffffff;
+}
+
+.ri-tutorial-stage {
+  display: flex;
+  justify-content: center;
+  background: #181426;
+  border: 2px solid #3b3058;
+  padding: 4px;
+}
+
+.ri-tutorial-canvas {
+  display: block;
+  width: 100%;
+  max-width: 560px;
+  height: auto;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.ri-tutorial-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ri-tutorial-nav-btn {
+  padding: 5px 12px;
+  background: var(--d-bg, #0d1117);
+  color: inherit;
+  border: 1px solid var(--d-border, #808080);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ri-tutorial-nav-btn:hover:not(:disabled),
+.ri-tutorial-nav-btn:focus-visible:not(:disabled) {
+  background: #6b3fa0;
+  color: #ffffff;
+  border-color: #8a5cc4;
+}
+
+.ri-tutorial-nav-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.ri-tutorial-counter {
+  font-size: 11px;
+  color: var(--d-muted, #8b949e);
+}
+
+.ri-tutorial-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.ri-tutorial-pill {
+  padding: 4px 8px;
+  background: var(--d-bg, #0d1117);
+  color: inherit;
+  border: 1px solid var(--d-border, #808080);
+  font-family: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.ri-tutorial-pill:hover,
+.ri-tutorial-pill:focus-visible {
+  border-color: #8a5cc4;
+}
+
+.ri-tutorial-pill.is-active {
+  background: #6b3fa0;
+  color: #ffffff;
+  border-color: #a882e0;
+  font-weight: 700;
+}
+
+.ri-tutorial-content {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.ri-tutorial-card {
+  background: var(--d-bg, #0d1117);
+  border: 1px solid var(--d-border, #808080);
+  border-left: 3px solid #6b3fa0;
+  padding: 9px 11px;
+}
+
+.ri-tutorial-card.is-blackboard {
+  border-left-color: #2ecc71;
+}
+
+.ri-tutorial-card.is-examples {
+  border-left-color: #f1c40f;
+}
+
+.ri-tutorial-card-title {
+  margin: 0 0 6px 0;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.ri-tutorial-card-body {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.ri-tutorial-diagram {
+  margin: 8px 0 0 0;
+  padding: 8px;
+  background: #1b3b2b;
+  color: #eef5f0;
+  border: 2px solid #7c4d2b;
+  font-family: inherit;
+  font-size: 10.5px;
+  line-height: 1.35;
+  overflow-x: auto;
+  white-space: pre;
+}
+
+.ri-tutorial-list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  line-height: 1.45;
+}
+
+.ri-tutorial-link {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  color: #c5a3f0;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+@media (max-width: 640px) {
+  .ri-tutorial-modal {
+    width: calc(100vw - 12px);
+    max-height: calc(100vh - 16px);
+    padding: 10px;
+  }
+}
+

@@ -97,6 +97,12 @@
   // Pointing choreography state
   var pointState = null;
 
+  // Focused-window jumping & perching state
+  var windowPerchState = null;
+  var windowPerchSuppressUntil = 0;
+  var DEFAULT_HITBOX_LABEL = 'Right-click for Ri menu or drag Ri';
+  var DEFAULT_HITBOX_TITLE = 'Right-click for Ri menu • Drag to toss (Alt+H)';
+
   // Roaming state (keeps Ri visibly alive & clickable across the desktop)
   var roamX = 0;
   var roamY = 0;
@@ -146,12 +152,24 @@
   }
 
   function syncAppInteractionLayer() {
-    var active = Boolean(pointState);
+    var active = Boolean(pointState || windowPerchState);
+    var perched = Boolean(windowPerchState);
     if (desktopCanvas && desktopCanvas.classList) {
       desktopCanvas.classList.toggle('is-app-interacting', active);
     }
     if (hitbox && hitbox.classList) {
       hitbox.classList.toggle('is-app-interacting', active);
+      hitbox.classList.toggle('is-window-perched', perched);
+    }
+    if (hitbox) {
+      if (perched) {
+        var wTitle = windowPerchState.title || windowPerchState.slug || 'this app';
+        hitbox.setAttribute('aria-label', 'Click Ri to open the interactive tutorial for ' + wTitle + ' or drag Ri');
+        hitbox.title = 'Click Ri for ' + wTitle + ' tutorial • Drag to move • Right-click for Ri menu';
+      } else {
+        hitbox.setAttribute('aria-label', DEFAULT_HITBOX_LABEL);
+        hitbox.title = DEFAULT_HITBOX_TITLE;
+      }
     }
   }
 
@@ -241,6 +259,7 @@
       achievementSession = null;
       flushAchievementDoneCallbacks();
       pointState = null;
+      windowPerchState = null;
       syncAppInteractionLayer();
       if (climbPhase !== 'idle') endClimb();
       syncHitbox(0, 0, 1, false);
@@ -375,6 +394,46 @@
     return Boolean(root.RCRiNuggetChat && typeof root.RCRiNuggetChat.isOpen === 'function' && root.RCRiNuggetChat.isOpen());
   }
 
+  function getFocusedAppWindow() {
+    if (typeof document === 'undefined' || !document.querySelectorAll) return null;
+    var wins = document.querySelectorAll('.app-win-frame[data-app-slug]:not(.is-closed):not(.is-minimized):not(.is-inactive)');
+    var best = null;
+    var bestZ = -Infinity;
+    for (var i = 0; i < wins.length; i++) {
+      var w = wins[i];
+      if (!w || w.hidden) continue;
+      if (w.classList && (w.classList.contains('is-closed') || w.classList.contains('is-minimized') || w.classList.contains('is-inactive') || w.classList.contains('is-restoring-hidden'))) {
+        continue;
+      }
+      var cs = (root && typeof root.getComputedStyle === 'function') ? root.getComputedStyle(w) : null;
+      if (cs && (cs.display === 'none' || cs.visibility === 'hidden')) continue;
+      var rect = typeof w.getBoundingClientRect === 'function' ? w.getBoundingClientRect() : null;
+      if (!rect || rect.width <= 0 || rect.height <= 0) continue;
+      var zRaw = cs && cs.zIndex && cs.zIndex !== 'auto' ? cs.zIndex : (w.style && w.style.zIndex);
+      var z = Number(zRaw);
+      if (!isFinite(z)) z = 0;
+      if (!best || z >= bestZ) {
+        bestZ = z;
+        var slug = w.getAttribute ? (w.getAttribute('data-app-slug') || '') : '';
+        var titleEl = w.querySelector ? w.querySelector('.retro-titlebar-title') : null;
+        var title = titleEl && titleEl.textContent ? String(titleEl.textContent).trim() : slug;
+        best = { frame: w, slug: slug, title: title, rect: rect };
+      }
+    }
+    return best;
+  }
+
+  function computeWindowPerchTarget(rect, sw, sh, scale) {
+    var vw = root.innerWidth || 1024;
+    var s = Math.max(1, Number(scale) || 3);
+    var spriteW = Number(sw) || (sprites ? sprites.WIDTH * s : 72);
+    var r = rect || { left: 0, right: vw, top: 100, width: vw, height: 400 };
+    var targetX = Math.max(r.left + 20, Math.min(r.right - spriteW - 120, r.right - spriteW - 140));
+    targetX = Math.max(8, Math.min(vw - spriteW - 8, Math.round(targetX)));
+    var targetY = Math.max(4, Math.round(r.top - 19 * s));
+    return { x: targetX, y: targetY };
+  }
+
   function isInAnimation() {
     return Boolean(
       climbPhase !== 'idle' ||
@@ -384,6 +443,7 @@
       presentSession ||
       achievementSession ||
       pointState ||
+      windowPerchState ||
       ragdollState ||
       pendingAction
     );
@@ -427,8 +487,8 @@
     hitbox.hidden = true;
     hitbox.setAttribute('aria-label', 'Right-click for Ri menu or drag Ri');
     hitbox.title = 'Right-click for Ri menu • Drag to toss (Alt+H)';
-    // Desktop left-click does not open Ri menu (drag or right-click only).
-    // On mobile view (<= 640px), tapping Ri opens/toggles the Ri menu.
+    // Left-click opens the Professor Ri tutorial when perched on a focused window.
+    // On mobile view (<= 640px) when not perched, tapping Ri opens/toggles the Ri menu.
     hitbox.addEventListener('click', function (ev) {
       ev.stopPropagation();
       if (suppressNextHitboxClick) {
@@ -436,6 +496,10 @@
         return;
       }
       if (document.body.classList.contains('rc-auth-screen-open')) return;
+      if (windowPerchState && windowPerchState.slug && root.RCRiTutorial && typeof root.RCRiTutorial.open === 'function') {
+        root.RCRiTutorial.open(windowPerchState.slug, windowPerchState.title);
+        return;
+      }
       var isMobile = (root.matchMedia && root.matchMedia('(max-width: 640px)').matches) ||
         ((root.innerWidth || 1024) <= 640);
       if (isMobile && root.RCRiHelper && typeof root.RCRiHelper.toggle === 'function') {
@@ -1016,6 +1080,9 @@
     } else if (pos.point) {
       startX = pos.point.x;
       startY = pos.point.y;
+    } else if (pos.windowPerch) {
+      startX = pos.windowPerch.x;
+      startY = pos.windowPerch.y;
     } else {
       startX = pos.roamX;
       startY = pos.roamY;
@@ -1430,6 +1497,7 @@
         riY: riY,
         karaoke: karaokeSession,
         point: pointState,
+        windowPerch: windowPerchState,
         roamX: roamX,
         roamY: roamY
       },
@@ -1448,6 +1516,10 @@
       presentSession = null;
       pendingAction = null;
       pointState = null;
+      if (windowPerchState) {
+        windowPerchState = null;
+        windowPerchSuppressUntil = Date.now() + 3000;
+      }
       syncAppInteractionLayer();
       document.body.classList.add('ri-dragging-mascot');
       if (hitbox) hitbox.classList.add('is-dragging');
@@ -1474,6 +1546,10 @@
       presentSession = null;
       pendingAction = null;
       pointState = null;
+      if (windowPerchState) {
+        windowPerchState = null;
+        windowPerchSuppressUntil = Date.now() + 3000;
+      }
       syncAppInteractionLayer();
       document.body.classList.add('ri-dragging-mascot');
       if (climbPhase !== 'idle') {
@@ -2682,6 +2758,98 @@
       return;
     }
 
+    if (currentMode !== 'off' && Date.now() >= windowPerchSuppressUntil) {
+      var focusedWin = getFocusedAppWindow();
+      if (focusedWin) {
+        var reducedPerch = Boolean(render.prefersReducedMotion && render.prefersReducedMotion());
+        var target = computeWindowPerchTarget(focusedWin.rect, sw, sh, scale);
+        if (!windowPerchState || windowPerchState.frame !== focusedWin.frame) {
+          var fromX = windowPerchState ? windowPerchState.x : (climbPhase !== 'idle' ? riX : roamX);
+          var fromY = windowPerchState ? windowPerchState.y : (climbPhase !== 'idle' ? riY : roamY);
+          if (climbPhase !== 'idle') endClimb();
+          kissSession = null;
+          presentSession = null;
+          treatSession = null;
+          achievementSession = null;
+          if (root.RCRiNuggetChat && typeof root.RCRiNuggetChat.hide === 'function') {
+            root.RCRiNuggetChat.hide();
+          }
+          var dist = Math.hypot(target.x - fromX, target.y - fromY);
+          windowPerchState = {
+            phase: (reducedPerch || dist < 12) ? 'perch' : 'jump',
+            frame: focusedWin.frame,
+            slug: focusedWin.slug,
+            title: focusedWin.title,
+            startX: fromX,
+            startY: fromY,
+            x: (reducedPerch || dist < 12) ? target.x : fromX,
+            y: (reducedPerch || dist < 12) ? target.y : fromY,
+            targetX: target.x,
+            targetY: target.y,
+            t: 0,
+            duration: 0.42,
+            jumpArcH: Math.min(140, Math.max(48, dist * 0.28))
+          };
+        } else {
+          windowPerchState.slug = focusedWin.slug;
+          windowPerchState.title = focusedWin.title;
+          windowPerchState.targetX = target.x;
+          windowPerchState.targetY = target.y;
+        }
+
+        if (windowPerchState.phase === 'jump') {
+          windowPerchState.t += dt;
+          var jp = Math.min(1, windowPerchState.t / (windowPerchState.duration || 0.42));
+          windowPerchState.x = windowPerchState.startX + (windowPerchState.targetX - windowPerchState.startX) * jp;
+          windowPerchState.y = windowPerchState.startY + (windowPerchState.targetY - windowPerchState.startY) * jp - Math.sin(jp * Math.PI) * windowPerchState.jumpArcH;
+          var jumpFlip = windowPerchState.targetX < windowPerchState.startX;
+          var jumpFrame = (sprites.ANIMATIONS.windowJump && sprites.ANIMATIONS.windowJump[0]) || sprites.ANIMATIONS.idle[0];
+          syncAppInteractionLayer();
+          syncMemoryHitbox(scale, false);
+          render.drawFrame(desktopCtx, jumpFrame, windowPerchState.x, windowPerchState.y, scale, jumpFlip, 1);
+          syncHitbox(windowPerchState.x, windowPerchState.y, scale, true);
+          roamX = windowPerchState.x;
+          roamY = windowPerchState.y;
+          roamInitialized = true;
+          if (jp >= 1) {
+            windowPerchState.phase = 'perch';
+            windowPerchState.x = windowPerchState.targetX;
+            windowPerchState.y = windowPerchState.targetY;
+          }
+        } else {
+          windowPerchState.x = windowPerchState.targetX;
+          windowPerchState.y = windowPerchState.targetY;
+          var perchFrames = sprites.ANIMATIONS.windowPerch || sprites.ANIMATIONS.idle;
+          var blinkNow = perchFrames.length > 1 && (frameIdx % 26 === 0);
+          var perchFrame = blinkNow ? perchFrames[1] : perchFrames[0];
+          syncAppInteractionLayer();
+          syncMemoryHitbox(scale, false);
+          render.drawFrame(desktopCtx, perchFrame, windowPerchState.x, windowPerchState.y, scale, false, 1);
+          syncHitbox(windowPerchState.x, windowPerchState.y, scale, true);
+          roamX = windowPerchState.x;
+          roamY = windowPerchState.y;
+          roamInitialized = true;
+        }
+        return;
+      } else if (windowPerchState) {
+        var dropX = windowPerchState.x;
+        var dropY = windowPerchState.y;
+        windowPerchState = null;
+        syncAppInteractionLayer();
+        if (render.prefersReducedMotion && render.prefersReducedMotion()) {
+          roamX = Math.max(8, Math.min((root.innerWidth || 1024) - sw - 8, dropX));
+          roamY = getFloorY();
+          ensureRoaming();
+        } else {
+          launchRagdollFall(dropX, dropY, 0, -60);
+          return;
+        }
+      }
+    } else if (windowPerchState && currentMode === 'off') {
+      windowPerchState = null;
+      syncAppInteractionLayer();
+    }
+
     if (climbPhase === 'idle' || !route) {
       if (currentMode === 'off') {
         syncHitbox(0, 0, 1, false);
@@ -3167,6 +3335,16 @@
       if (scheduler) scheduler.setMode(currentMode);
       if (nuggetScheduler) nuggetScheduler.setMode(currentMode);
     });
+
+    root.addEventListener('carnsi:window-focus-changed', function (ev) {
+      var detail = ev && ev.detail;
+      if (detail && detail.slug && (!windowPerchState || windowPerchState.frame !== detail.frame)) {
+        windowPerchSuppressUntil = 0;
+      }
+      if (currentMode !== 'off' && render) {
+        render.startLoop(stepDesktop);
+      }
+    });
   }
 
   /* ---- Login / boot screen cameo ---- */
@@ -3496,6 +3674,10 @@
     ensureDesktopLayer();
     dismissKaraoke();
     pointState = null;
+    if (windowPerchState) {
+      windowPerchState = null;
+      windowPerchSuppressUntil = Date.now() + 8000;
+    }
     syncAppInteractionLayer();
     if (scheduleAfterFall('karaoke')) return true;
     if (climbPhase !== 'idle') endClimb();
@@ -3515,6 +3697,10 @@
     ensureDesktopLayer();
     dismissKaraoke();
     pointState = null;
+    if (windowPerchState) {
+      windowPerchState = null;
+      windowPerchSuppressUntil = Date.now() + 8000;
+    }
     syncAppInteractionLayer();
     if (scheduleAfterFall('climb')) return true;
     if (ragdollState) ragdollState = null;
@@ -3560,6 +3746,8 @@
     setSelected: setSelected,
     isSelected: isSelected,
     hasOpenAppWindow: hasOpenAppWindow,
+    getFocusedAppWindow: getFocusedAppWindow,
+    computeWindowPerchTarget: computeWindowPerchTarget,
     getPresentCooldown: nextPresentCooldown,
     resolveRagdollPickup: resolveRagdollPickup,
     getThrowPhysics: getThrowPhysics,

@@ -4278,6 +4278,18 @@
     });
 
     syncTaskbarWindows();
+
+    const focusedWin = key && openAppWindows.has(key) ? openAppWindows.get(key) : null;
+    if (typeof window.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
+      window.dispatchEvent(new CustomEvent('carnsi:window-focus-changed', {
+        detail: {
+          key: key,
+          slug: focusedWin && focusedWin.app ? focusedWin.app.slug : null,
+          title: focusedWin && focusedWin.app ? focusedWin.app.title : null,
+          frame: focusedWin ? focusedWin.frame : null
+        }
+      }));
+    }
   }
 
   function syncTaskbarWindows() {
