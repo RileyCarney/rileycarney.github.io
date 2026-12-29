@@ -40,10 +40,10 @@
   var cursorRippleEl = null;
 
   var UNSAFE_CLICK_RE = /(?:^|[-_\s])(delete|remove|clear|reset|wipe|lock|unlock|logout|signout|sign-out|drop|uninstall|new-game|mute|pause|record|browse|import|upload|play|autofix|random|undo|redo|prev|next|generate|run-sql|live-create|create-passphrase)(?:$|[-_\s])/i;
-  var SAFE_OPENER_ID_RE = /^(?:btn-settings|btn-gallery|btn-data|btn-export-open|btn-export-skill|btn-toggle-inspector|day-new|btn-new-order|btn-add-item|edu-btn-author|edu-btn-backup|tst-btn-backup|tst-btn-report|category-dropdown-btn|new-passage-btn|toggle-folder-form-btn|hotkeys-btn|download-menu-btn)$/i;
-  var SAFE_TOGGLE_ID_RE = /^(?:btn-toggle-inspector|download-menu-btn|category-dropdown-btn|toggle-folder-form-btn)$/i;
-  var CLOSE_BTN_SELECTOR = 'button[id*="close" i], button[aria-label*="close" i], button[class*="close" i], [role="dialog"] button[id*="cancel" i], [role="dialog"] button[class*="cancel" i]';
-  var MODAL_CONTAINER_SELECTOR = '[role="dialog"], .modal, .modal-backdrop, .overlay, [id*="modal" i], [class*="modal" i], [class*="dropdown" i], [role="menu"]';
+  var SAFE_OPENER_ID_RE = /^(?:btn-settings|btn-gallery|btn-data|btn-export-open|btn-toggle-inspector|day-new|btn-new-order|btn-add-item|edu-btn-author|edu-btn-backup|tst-btn-backup|tst-btn-report|category-dropdown-btn|new-passage-btn|toggle-folder-form-btn|hotkeys-btn|download-menu-btn)$/i;
+  var SAFE_TOGGLE_ID_RE = /^(?:btn-toggle-inspector|download-menu-btn|category-dropdown-btn|toggle-folder-form-btn|btn-data)$/i;
+  var CLOSE_BTN_SELECTOR = 'button[data-close-modal], [role="dialog"] button[data-close-modal], button[id*="close" i], button[aria-label*="close" i], button[class*="close" i], [role="dialog"] button[id*="cancel" i], [role="dialog"] button[class*="cancel" i]';
+  var MODAL_CONTAINER_SELECTOR = 'dialog[open], [role="dialog"], .modal, .modal-backdrop, .overlay, [id*="modal" i], [class*="modal" i], [class*="dropdown" i], [role="menu"]';
 
   var activeState = {
     open: false,
@@ -76,9 +76,10 @@
     cursorAnim: null,
     cursorActionToken: 0,
     lastOpenedOpener: false,
-    openedSubWindow: null,
+    openedSubWindows: [],
     waitingForIframeLoad: false,
     pendingStep: null,
+    pendingStepAfterTab: null,
     pendingMascotAnim: null,
     pendingClose: false,
     lastTargetSyncAt: 0,
@@ -155,6 +156,7 @@
         companyExamples: companyExamples,
         selector: String(item.selector || '').trim(),
         clickSelector: String(item.clickSelector || '').trim(),
+        tabSelector: String(item.tabSelector || '').trim(),
         anchor: anchor,
         tourSpot: String(item.tourSpot || '').trim()
       };
@@ -330,6 +332,9 @@
     if (/^(?:tab|subtab)-/i.test(id) || /^edu-mode-/i.test(id)) {
       return tag === 'button' || role === 'tab' || tag === 'a';
     }
+    if ((tag === 'button' || role === 'button') && meta.dataTab) {
+      return true;
+    }
     // Safe explicit panel/modal/drawer/dropdown openers
     if (SAFE_OPENER_ID_RE.test(id)) {
       return true;
@@ -341,11 +346,25 @@
     return false;
   }
 
+  function isPureTabElement(meta) {
+    if (!meta) return false;
+    var id = String(meta.id || '');
+    var role = String(meta.role || '').toLowerCase();
+    if (meta.ariaHasPopup || meta.hasPopup) return false;
+    if (SAFE_OPENER_ID_RE.test(id) || SAFE_TOGGLE_ID_RE.test(id)) return false;
+    if (role === 'tab') return true;
+    if (meta.ariaSelected !== null && meta.ariaSelected !== undefined && meta.ariaSelected !== '') return true;
+    if (/^edu-mode-/i.test(id)) return true;
+    if (meta.dataTab && (meta.ariaPressed === null || meta.ariaPressed === undefined || meta.ariaPressed === '')) return true;
+    return false;
+  }
+
   function getElementMeta(el) {
     if (!el) return null;
     var getAttr = typeof el.getAttribute === 'function'
       ? function (name) { return el.getAttribute(name); }
       : function () { return null; };
+    var ariaHasPopup = getAttr('aria-haspopup') || '';
     return {
       tagName: el.tagName || '',
       role: getAttr('role') || '',
@@ -356,8 +375,11 @@
       disabled: Boolean(el.disabled || getAttr('aria-disabled') === 'true'),
       ariaSelected: getAttr('aria-selected'),
       ariaExpanded: getAttr('aria-expanded'),
+      ariaPressed: getAttr('aria-pressed'),
       ariaControls: getAttr('aria-controls') || '',
-      hasPopup: Boolean(getAttr('aria-haspopup'))
+      ariaHasPopup: ariaHasPopup,
+      hasPopup: Boolean(ariaHasPopup),
+      dataTab: getAttr('data-tab') || ''
     };
   }
 
@@ -1135,7 +1157,8 @@
         var id = String(b.id || '');
         var aria = (typeof b.getAttribute === 'function' ? String(b.getAttribute('aria-label') || '') : '');
         var cls = String(b.className || '');
-        var isClose = /close/i.test(id) || /close/i.test(aria) || /close/i.test(cls);
+        var hasDataClose = typeof b.getAttribute === 'function' && b.getAttribute('data-close-modal') !== null;
+        var isClose = hasDataClose || /close/i.test(id) || /close/i.test(aria) || /close/i.test(cls);
         var score = isClose ? 2 : 1;
         if (score > bestScore) {
           bestScore = score;
@@ -1148,74 +1171,209 @@
     }
     if (openerEl && isElementVisibleInDoc(openerEl, doc)) {
       var exp = typeof openerEl.getAttribute === 'function' ? openerEl.getAttribute('aria-expanded') : null;
+      var pressed = typeof openerEl.getAttribute === 'function' ? openerEl.getAttribute('aria-pressed') : null;
       var opId = String(openerEl.id || '');
-      if (exp === 'true' || SAFE_TOGGLE_ID_RE.test(opId)) {
+      if (exp === 'true' || pressed === 'true' || SAFE_TOGGLE_ID_RE.test(opId)) {
         return { closeEl: openerEl, isToggle: true };
       }
     }
     return null;
   }
 
+  function findNeededTabAction(piece, docOverride) {
+    if (!piece || !piece.tabSelector) return null;
+    var doc = docOverride || null;
+    if (!doc) {
+      if (!hostFrameEl) return null;
+      var iframe = hostFrameEl.querySelector ? hostFrameEl.querySelector('iframe.app-win-iframe') : null;
+      if (!iframe) return null;
+      try {
+        doc = iframe.contentDocument;
+      } catch (_e) {
+        return null;
+      }
+    }
+    if (!doc || typeof doc.querySelector !== 'function') return null;
+    var parts = piece.tabSelector.split(',');
+    for (var i = 0; i < parts.length; i++) {
+      var sel = parts[i].trim();
+      if (!sel) continue;
+      var el = null;
+      try {
+        el = doc.querySelector(sel);
+      } catch (_e) {
+        continue;
+      }
+      if (!el || !isElementVisibleInDoc(el, doc)) continue;
+      var getAttr = typeof el.getAttribute === 'function'
+        ? function (name) { return el.getAttribute(name); }
+        : function () { return null; };
+      var ariaSel = getAttr('aria-selected');
+      var ariaPres = getAttr('aria-pressed');
+      var hasActiveCls = Boolean(el.classList && typeof el.classList.contains === 'function' && el.classList.contains('active'));
+      var ctrlId = getAttr('aria-controls');
+      if (ariaSel === 'true') return null;
+      if (ariaPres === 'true') return null;
+      if (hasActiveCls) {
+        if (!ctrlId) return null;
+        var ctrlEl = typeof doc.getElementById === 'function' ? doc.getElementById(ctrlId) : null;
+        if (ctrlEl && isElementVisibleInDoc(ctrlEl, doc)) return null;
+      }
+      return {
+        el: el,
+        safeClick: true,
+        rect: docOverride ? null : findElementRectInOverlay(el, true)
+      };
+    }
+    return null;
+  }
+
   function resolveActiveCloseTarget() {
-    var sw = activeState.openedSubWindow;
-    if (!sw || !hostFrameEl) return null;
+    var stack = activeState.openedSubWindows;
+    if (!stack || stack.length === 0 || !hostFrameEl) {
+      activeState.lastOpenedOpener = Boolean(stack && stack.length > 0);
+      return null;
+    }
     try {
       var iframe = hostFrameEl.querySelector ? hostFrameEl.querySelector('iframe.app-win-iframe') : null;
       var doc = iframe && iframe.contentDocument;
       if (!doc) return null;
-      var el = sw.closeEl;
-      if (!el || !isElementVisibleInDoc(el, doc)) {
-        activeState.openedSubWindow = null;
-        return null;
-      }
-      if (sw.isToggle) {
-        var exp = typeof el.getAttribute === 'function' ? el.getAttribute('aria-expanded') : null;
-        var modalOpen = sw.modalEl && isElementVisibleInDoc(sw.modalEl, doc);
-        if (exp === 'false' && !modalOpen) {
-          activeState.openedSubWindow = null;
-          return null;
+      for (var i = stack.length - 1; i >= 0; i--) {
+        var sw = stack[i];
+        if (!sw) {
+          stack.splice(i, 1);
+          continue;
         }
+        var openerVisible = Boolean(sw.openerEl && isElementVisibleInDoc(sw.openerEl, doc));
+        var closeVisible = Boolean(sw.closeEl && isElementVisibleInDoc(sw.closeEl, doc));
+        var modalVisible = Boolean(sw.modalEl && isElementVisibleInDoc(sw.modalEl, doc));
+        var stillOpen = false;
+        if (sw.isToggle) {
+          var exp = openerVisible && typeof sw.openerEl.getAttribute === 'function'
+            ? sw.openerEl.getAttribute('aria-expanded')
+            : null;
+          var pressed = openerVisible && typeof sw.openerEl.getAttribute === 'function'
+            ? sw.openerEl.getAttribute('aria-pressed')
+            : null;
+          var opId = sw.openerEl ? String(sw.openerEl.id || '') : '';
+          stillOpen = Boolean(
+            modalVisible ||
+            (openerVisible && (
+              exp === 'true' ||
+              pressed === 'true' ||
+              (SAFE_TOGGLE_ID_RE.test(opId) && !sw.toggleClosed)
+            ))
+          );
+        } else {
+          stillOpen = Boolean(closeVisible || modalVisible);
+        }
+        if (!stillOpen) {
+          stack.splice(i, 1);
+          continue;
+        }
+        var closeEl = null;
+        if (sw.isToggle && openerVisible) {
+          closeEl = sw.openerEl;
+        } else if (closeVisible) {
+          closeEl = sw.closeEl;
+        } else if (modalVisible) {
+          var rescanned = findCloseButtonInDoc(sw.modalEl, null, null) || findCloseButtonInDoc(doc, sw.beforeCloseBtns || null, null);
+          if (rescanned && rescanned.closeEl && isElementVisibleInDoc(rescanned.closeEl, doc)) {
+            closeEl = rescanned.closeEl;
+            sw.closeEl = closeEl;
+          }
+        }
+        var rect = closeEl ? findElementRectInOverlay(closeEl, false) : null;
+        activeState.lastOpenedOpener = stack.length > 0;
+        return {
+          entry: sw,
+          el: closeEl,
+          modalEl: sw.modalEl || null,
+          rect: rect,
+          isToggle: Boolean(sw.isToggle && closeEl === sw.openerEl)
+        };
       }
-      var rect = findElementRectInOverlay(el, false);
-      if (!rect) {
-        activeState.openedSubWindow = null;
-        return null;
-      }
-      return { el: el, rect: rect, isToggle: Boolean(sw.isToggle) };
+      activeState.lastOpenedOpener = stack.length > 0;
+      return null;
     } catch (_e) {
       return null;
     }
   }
 
-  function closeOpenedSubWindowNow() {
-    var sw = activeState.openedSubWindow;
-    var hadOpened = Boolean(sw || activeState.lastOpenedOpener);
+  function closeOpenedSubWindowNow(targetOverride, closeAll) {
+    if (closeAll) {
+      closeAllOpenedSubWindowsNow();
+      return;
+    }
+    var stack = activeState.openedSubWindows;
+    var hadOpened = Boolean((stack && stack.length > 0) || activeState.lastOpenedOpener);
     if (!hadOpened || !hostFrameEl) {
-      activeState.openedSubWindow = null;
+      if (stack) stack.length = 0;
       activeState.lastOpenedOpener = false;
       return;
     }
-    var target = resolveActiveCloseTarget();
+    var target = targetOverride || resolveActiveCloseTarget();
+    var sw = (target && target.entry) || (stack && stack.length > 0 ? stack[stack.length - 1] : null);
     try {
       var iframe = hostFrameEl.querySelector ? hostFrameEl.querySelector('iframe.app-win-iframe') : null;
       var doc = iframe && iframe.contentDocument;
       if (target && target.el && typeof target.el.click === 'function') {
         target.el.click();
       }
-      // Fallback Escape dispatch if a modal container is still visible or no explicit close button was found.
-      var stillVisible = sw && sw.modalEl && doc && isElementVisibleInDoc(sw.modalEl, doc);
-      if ((!target || stillVisible) && doc && typeof doc.dispatchEvent === 'function') {
-        var KEvt = (iframe.contentWindow && iframe.contentWindow.KeyboardEvent) || root.KeyboardEvent;
-        if (typeof KEvt === 'function') {
-          var ev = new KEvt('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true });
-          doc.dispatchEvent(ev);
-          if (iframe.contentWindow && typeof iframe.contentWindow.dispatchEvent === 'function') {
-            iframe.contentWindow.dispatchEvent(new KEvt('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true }));
+      if (sw && sw.isToggle) {
+        sw.toggleClosed = true;
+      }
+      // Fallback HTML <dialog>.close() and Escape dispatch if modal container is still visible or no close button was found.
+      var modalEl = (target && target.modalEl) || (sw && sw.modalEl) || null;
+      var stillVisible = Boolean(modalEl && doc && isElementVisibleInDoc(modalEl, doc));
+      if (!target || !target.el || stillVisible) {
+        if (modalEl && stillVisible && typeof modalEl.close === 'function') {
+          try { modalEl.close(); } catch (_ce) { /* ignore */ }
+          stillVisible = Boolean(doc && isElementVisibleInDoc(modalEl, doc));
+        }
+        if ((!target || !target.el || stillVisible) && doc && typeof doc.dispatchEvent === 'function') {
+          var KEvt = (iframe.contentWindow && iframe.contentWindow.KeyboardEvent) || root.KeyboardEvent;
+          if (typeof KEvt === 'function') {
+            if (modalEl && typeof modalEl.dispatchEvent === 'function') {
+              modalEl.dispatchEvent(new KEvt('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true }));
+            }
+            var ev = new KEvt('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true });
+            doc.dispatchEvent(ev);
+            if (iframe.contentWindow && typeof iframe.contentWindow.dispatchEvent === 'function') {
+              iframe.contentWindow.dispatchEvent(new KEvt('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true }));
+            }
           }
         }
       }
     } catch (_e) { /* cross-origin / ignore */ }
-    activeState.openedSubWindow = null;
+    if (stack && stack.length > 0) {
+      if (sw) {
+        var idx = stack.indexOf(sw);
+        if (idx >= 0) {
+          stack.splice(idx, 1);
+        } else {
+          stack.pop();
+        }
+      } else {
+        stack.pop();
+      }
+    }
+    activeState.lastOpenedOpener = Boolean(stack && stack.length > 0);
+  }
+
+  function closeAllOpenedSubWindowsNow() {
+    var guard = 0;
+    while (guard < 16 && ((activeState.openedSubWindows && activeState.openedSubWindows.length > 0) || activeState.lastOpenedOpener)) {
+      guard += 1;
+      var beforeLen = activeState.openedSubWindows ? activeState.openedSubWindows.length : 0;
+      closeOpenedSubWindowNow(null, false);
+      var afterLen = activeState.openedSubWindows ? activeState.openedSubWindows.length : 0;
+      if (afterLen >= beforeLen && !activeState.lastOpenedOpener) break;
+      if (afterLen >= beforeLen && beforeLen > 0) {
+        activeState.openedSubWindows.pop();
+      }
+    }
+    if (activeState.openedSubWindows) activeState.openedSubWindows.length = 0;
     activeState.lastOpenedOpener = false;
   }
 
@@ -1258,16 +1416,14 @@
     if (!action || !action.el || !action.safeClick) return;
     var el = action.el;
     var meta = getElementMeta(el);
-    var isTab = meta && (String(meta.role).toLowerCase() === 'tab' ||
-      /^(?:tab|subtab)-/i.test(String(meta.id || '')) ||
-      /^edu-mode-/i.test(String(meta.id || '')));
+    var isPureTab = isPureTabElement(meta);
     var doc = null;
     var beforeCloseBtns = null;
     var beforeModals = null;
     try {
       var iframe = hostFrameEl && hostFrameEl.querySelector ? hostFrameEl.querySelector('iframe.app-win-iframe') : null;
       doc = (iframe && iframe.contentDocument) || el.ownerDocument || null;
-      if (!isTab && doc) {
+      if (!isPureTab && doc) {
         beforeCloseBtns = snapshotVisibleElements(doc, CLOSE_BTN_SELECTOR);
         beforeModals = snapshotVisibleElements(doc, MODAL_CONTAINER_SELECTOR);
       }
@@ -1276,8 +1432,9 @@
       }
     } catch (_e) { /* ignore cross-origin or detached element */ }
 
+    var recordedEntry = null;
     var detectOpened = function () {
-      if (isTab || !doc || !activeState.open) return;
+      if (isPureTab || !doc || !activeState.open) return;
       var found = findCloseButtonInDoc(doc, beforeCloseBtns, el);
       var newModal = null;
       try {
@@ -1291,24 +1448,39 @@
         }
       } catch (_e) { /* ignore */ }
       if (found || newModal) {
-        activeState.openedSubWindow = {
-          openerEl: el,
-          closeEl: found ? found.closeEl : null,
-          modalEl: newModal,
-          isToggle: Boolean(found && found.isToggle)
-        };
+        var stack = activeState.openedSubWindows;
+        var dup = false;
+        for (var si = 0; si < stack.length; si++) {
+          var existing = stack[si];
+          if (existing && (existing.openerEl === el || (newModal && existing.modalEl === newModal))) {
+            dup = true;
+            recordedEntry = existing;
+            break;
+          }
+        }
+        if (!dup) {
+          recordedEntry = {
+            openerEl: el,
+            closeEl: found ? found.closeEl : null,
+            modalEl: newModal,
+            beforeCloseBtns: beforeCloseBtns,
+            isToggle: Boolean(found && found.isToggle),
+            toggleClosed: false
+          };
+          stack.push(recordedEntry);
+        }
         activeState.lastOpenedOpener = true;
       }
     };
 
-    if (!isTab) {
+    if (!isPureTab) {
       detectOpened();
     }
 
     var token = activeState.cursorActionToken;
     var reSync = function () {
       if (!activeState.open || activeState.cursorActionToken !== token) return;
-      if (!isTab && !activeState.openedSubWindow) {
+      if (!isPureTab && !recordedEntry) {
         detectOpened();
       }
       syncLiveTarget(false);
@@ -1530,11 +1702,16 @@
     }
   }
 
+  function getEffectivePieceIndex() {
+    return activeState.pendingStep ? activeState.pendingStep.idx : activeState.pieceIndex;
+  }
+
   function renderControlsState() {
     var plan = activeState.plan;
     var total = plan && plan.pieces ? plan.pieces.length : 0;
-    if (prevBtn) prevBtn.disabled = !plan || activeState.pieceIndex <= 0;
-    if (nextBtn) nextBtn.disabled = !plan || activeState.pieceIndex >= total - 1;
+    var effIdx = getEffectivePieceIndex();
+    if (prevBtn) prevBtn.disabled = !plan || effIdx <= 0;
+    if (nextBtn) nextBtn.disabled = !plan || effIdx >= total - 1;
     if (listBtn) {
       listBtn.disabled = !plan || total === 0;
       listBtn.setAttribute('aria-expanded', activeState.listOpen ? 'true' : 'false');
@@ -1831,13 +2008,27 @@
     var firstPiece = activeState.plan.pieces[0];
     activeState.pieceIndex = 0;
     activeState.waitingForIframeLoad = false;
+    var entryEdge = startEdge || (activeState.pendingMascotAnim && activeState.pendingMascotAnim.startEdge) || computeTitleBarPerchOrigin(null);
+    var tabAction = findNeededTabAction(firstPiece);
+    if (tabAction && tabAction.rect && !prefersReducedMotion() && typeof root.requestAnimationFrame === 'function') {
+      activeState.pendingStepAfterTab = { idx: 0, opts: { isInitial: true, startEdge: entryEdge } };
+      activeState.pendingMascotAnim = { type: 'enterJump', startEdge: entryEdge };
+      startTabSetupCursorAnim(tabAction);
+      renderControlsState();
+      renderBubbleContent();
+      renderListPopover();
+      positionHighlightAndBubble();
+      return;
+    }
+    if (tabAction) {
+      performIframeClick(tabAction);
+    }
     activeState.targetRect = resolveTargetRect(firstPiece, { scrollIntoView: true });
     activeState.lastTargetSyncAt = Date.now();
     renderControlsState();
     renderBubbleContent();
     renderListPopover();
     positionHighlightAndBubble();
-    var entryEdge = startEdge || (activeState.pendingMascotAnim && activeState.pendingMascotAnim.startEdge) || computeTitleBarPerchOrigin(null);
     // Process Piece 1 with the mouse cursor FIRST before leaping off the title bar.
     startCursorAction(firstPiece, { instant: false });
     if (shouldDeferMascotAnim(activeState)) {
@@ -1860,7 +2051,7 @@
         if (activeState.mode === 'preEnter' && activeState.waitingForIframeLoad) {
           beginInitialStepSequence();
         } else if (activeState.mode !== 'preEnter' && !activeState.cursorAnim) {
-          goToPiece(activeState.pieceIndex, { instant: true });
+          goToPiece(activeState.pieceIndex, { instant: true, skipClick: true });
         }
       }
     };
@@ -1986,69 +2177,66 @@
     renderCanvasFrame();
   }
 
-  function goToPiece(idx, opts) {
+  function startTabSetupCursorAnim(tabAction) {
+    var tr = tabAction.rect;
+    var endX = clampNum(Math.round(tr.x + Math.min(tr.w * 0.5, 90)), 8, Math.max(8, activeState.overlayW - 12));
+    var endY = clampNum(Math.round(tr.y + Math.min(tr.h * 0.5, 28)), 8, Math.max(8, activeState.overlayH - 12));
+    var startX = (typeof activeState.cursorX === 'number' && Number.isFinite(activeState.cursorX))
+      ? activeState.cursorX
+      : Math.round(activeState.overlayW * 0.5);
+    var startY = (typeof activeState.cursorY === 'number' && Number.isFinite(activeState.cursorY))
+      ? activeState.cursorY
+      : Math.round(activeState.overlayH * 0.5);
+    var dist = Math.hypot(endX - startX, endY - startY);
+    positionCursorEl(startX, startY, false);
+    activeState.cursorAnim = {
+      token: ++activeState.cursorActionToken,
+      isTabSetupAction: true,
+      phase: 'move',
+      startX: startX,
+      startY: startY,
+      endX: endX,
+      endY: endY,
+      elapsed: 0,
+      moveDuration: clampNum(0.22 + dist / 1600, 0.24, 0.42),
+      clickDuration: 0.16,
+      holdDuration: 0.14,
+      clicked: false,
+      action: tabAction
+    };
+  }
+
+  function finishGoToPieceAfterTab(idx, opts) {
     var plan = activeState.plan;
     if (!plan || !plan.pieces || plan.pieces.length === 0) return;
-    var instant = typeof opts === 'boolean' ? opts : Boolean(opts && opts.instant);
-    var skipClick = Boolean(opts && typeof opts === 'object' && opts.skipClick);
-    var clamped = clampNum(idx, 0, plan.pieces.length - 1);
-    var pieceChanged = clamped !== activeState.pieceIndex;
-    if (pieceChanged) {
-      if (activeState.openedSubWindow || activeState.lastOpenedOpener) {
-        if (instant || prefersReducedMotion() || typeof root.requestAnimationFrame !== 'function') {
-          closeOpenedSubWindowNow();
-        } else {
-          if (activeState.cursorAnim && activeState.cursorAnim.isCloseAction) {
-            activeState.pendingStep = { idx: clamped, opts: opts };
-            return;
-          }
-          var closeTarget = resolveActiveCloseTarget();
-          if (closeTarget && closeTarget.rect) {
-            var endX = clampNum(Math.round(closeTarget.rect.x + closeTarget.rect.w / 2), 8, Math.max(8, activeState.overlayW - 8));
-            var endY = clampNum(Math.round(closeTarget.rect.y + closeTarget.rect.h / 2), 8, Math.max(8, activeState.overlayH - 8));
-            var startX = (typeof activeState.cursorX === 'number' && Number.isFinite(activeState.cursorX))
-              ? activeState.cursorX
-              : Math.round(activeState.overlayW * 0.5);
-            var startY = (typeof activeState.cursorY === 'number' && Number.isFinite(activeState.cursorY))
-              ? activeState.cursorY
-              : Math.round(activeState.overlayH * 0.5);
-            var cDist = Math.hypot(endX - startX, endY - startY);
-            activeState.pendingStep = { idx: clamped, opts: opts };
-            positionCursorEl(startX, startY, false);
-            activeState.cursorAnim = {
-              token: ++activeState.cursorActionToken,
-              isCloseAction: true,
-              closeTarget: closeTarget,
-              phase: 'move',
-              startX: startX,
-              startY: startY,
-              endX: endX,
-              endY: endY,
-              elapsed: 0,
-              moveDuration: clampNum(0.22 + cDist / 1600, 0.24, 0.38),
-              clickDuration: 0.16,
-              holdDuration: 0.10,
-              clicked: false,
-              action: null
-            };
-            return;
-          }
-          closeOpenedSubWindowNow();
-        }
-      }
-    }
-    measureOverlay();
-    activeState.pieceIndex = clamped;
+    var o = (opts && typeof opts === 'object') ? opts : {};
+    var instant = typeof opts === 'boolean' ? opts : Boolean(o.instant);
+    var skipClick = Boolean(o.skipClick);
+    var piece = plan.pieces[idx];
+    if (!piece) return;
 
-    var piece = plan.pieces[clamped];
+    measureOverlay();
+    activeState.pieceIndex = idx;
     activeState.targetRect = resolveTargetRect(piece, { scrollIntoView: true });
     activeState.lastTargetSyncAt = Date.now();
 
-    // Run the emulated mouse cursor action FIRST before Ri starts walking.
     renderControlsState();
     renderBubbleContent();
     renderListPopover();
     startCursorAction(piece, { instant: instant, skipClick: skipClick });
+
+    if (o.isInitial) {
+      var entryEdge = o.startEdge || computeTitleBarPerchOrigin(null);
+      if (shouldDeferMascotAnim(activeState)) {
+        activeState.pendingMascotAnim = { type: 'enterJump', startEdge: entryEdge };
+        positionHighlightAndBubble();
+        renderCanvasFrame();
+      } else {
+        activeState.pendingMascotAnim = null;
+        startPendingMascotAnim({ type: 'enterJump', startEdge: entryEdge });
+      }
+      return;
+    }
 
     if (shouldDeferMascotAnim(activeState)) {
       activeState.mode = 'idle';
@@ -2060,6 +2248,103 @@
     }
 
     startPendingMascotAnim({ type: 'walk', instant: instant });
+  }
+
+  function goToPiece(idx, opts) {
+    var plan = activeState.plan;
+    if (!plan || !plan.pieces || plan.pieces.length === 0) return;
+    var instant = typeof opts === 'boolean' ? opts : Boolean(opts && opts.instant);
+    var skipClick = Boolean(opts && typeof opts === 'object' && opts.skipClick);
+    var fromPendingClose = Boolean(opts && typeof opts === 'object' && opts.fromPendingClose);
+    var clamped = clampNum(idx, 0, plan.pieces.length - 1);
+
+    if (activeState.cursorAnim && activeState.cursorAnim.isCloseAction) {
+      activeState.pendingStep = { idx: clamped, opts: opts };
+      renderControlsState();
+      return;
+    }
+    if (activeState.cursorAnim && !activeState.cursorAnim.isCloseAction) {
+      activeState.cursorActionToken += 1;
+      activeState.pendingStepAfterTab = null;
+      hideCursor();
+    }
+
+    var pieceChanged = clamped !== activeState.pieceIndex;
+    if (pieceChanged || fromPendingClose) {
+      var hasOpenWindows = Boolean((activeState.openedSubWindows && activeState.openedSubWindows.length > 0) || activeState.lastOpenedOpener);
+      if (hasOpenWindows) {
+        if (instant || prefersReducedMotion() || typeof root.requestAnimationFrame !== 'function') {
+          closeAllOpenedSubWindowsNow();
+        } else {
+          var guard = 0;
+          while (guard < 16 && ((activeState.openedSubWindows && activeState.openedSubWindows.length > 0) || activeState.lastOpenedOpener)) {
+            guard += 1;
+            var closeTarget = resolveActiveCloseTarget();
+            if (closeTarget && closeTarget.rect) {
+              var endX = clampNum(Math.round(closeTarget.rect.x + closeTarget.rect.w / 2), 8, Math.max(8, activeState.overlayW - 8));
+              var endY = clampNum(Math.round(closeTarget.rect.y + closeTarget.rect.h / 2), 8, Math.max(8, activeState.overlayH - 8));
+              var startX = (typeof activeState.cursorX === 'number' && Number.isFinite(activeState.cursorX))
+                ? activeState.cursorX
+                : Math.round(activeState.overlayW * 0.5);
+              var startY = (typeof activeState.cursorY === 'number' && Number.isFinite(activeState.cursorY))
+                ? activeState.cursorY
+                : Math.round(activeState.overlayH * 0.5);
+              var cDist = Math.hypot(endX - startX, endY - startY);
+              activeState.pendingStep = { idx: clamped, opts: opts };
+              renderControlsState();
+              positionCursorEl(startX, startY, false);
+              activeState.cursorAnim = {
+                token: ++activeState.cursorActionToken,
+                isCloseAction: true,
+                closeTarget: closeTarget,
+                phase: 'move',
+                startX: startX,
+                startY: startY,
+                endX: endX,
+                endY: endY,
+                elapsed: 0,
+                moveDuration: clampNum(0.22 + cDist / 1600, 0.24, 0.38),
+                clickDuration: 0.16,
+                holdDuration: 0.10,
+                clicked: false,
+                action: null
+              };
+              return;
+            }
+            closeOpenedSubWindowNow(closeTarget, false);
+          }
+          if (activeState.openedSubWindows) activeState.openedSubWindows.length = 0;
+          activeState.lastOpenedOpener = false;
+        }
+      }
+    }
+
+    measureOverlay();
+    activeState.pieceIndex = clamped;
+
+    var piece = plan.pieces[clamped];
+    if (!skipClick) {
+      var tabAction = findNeededTabAction(piece);
+      if (tabAction) {
+        if (instant || prefersReducedMotion() || typeof root.requestAnimationFrame !== 'function' || !tabAction.rect) {
+          performIframeClick(tabAction);
+        } else {
+          activeState.pendingStepAfterTab = { idx: clamped, opts: opts };
+          activeState.mode = 'idle';
+          activeState.pendingMascotAnim = { type: 'walk', instant: instant };
+          startTabSetupCursorAnim(tabAction);
+          renderControlsState();
+          renderBubbleContent();
+          renderListPopover();
+          updateMascotDockPosition();
+          positionHighlightAndBubble();
+          renderCanvasFrame();
+          return;
+        }
+      }
+    }
+
+    finishGoToPieceAfterTab(clamped, opts);
   }
 
   function isHostWindowGone() {
@@ -2134,7 +2419,7 @@
           if (!ca.clicked) {
             ca.clicked = true;
             if (ca.isCloseAction) {
-              closeOpenedSubWindowNow();
+              closeOpenedSubWindowNow(ca.closeTarget, false);
             } else if (ca.action && ca.action.safeClick) {
               performIframeClick(ca.action);
             }
@@ -2149,16 +2434,32 @@
       } else if (ca.phase === 'hold') {
         if (ca.elapsed >= ca.holdDuration) {
           var wasClose = Boolean(ca.isCloseAction);
+          var wasTabSetup = Boolean(ca.isTabSetupAction);
           activeState.cursorAnim = null;
           if (wasClose && activeState.pendingClose) {
             activeState.pendingClose = false;
-            beginSomersaultExit();
+            activeState.rafId = null;
+            if (activeState.openedSubWindows && activeState.openedSubWindows.length > 0) {
+              close();
+            } else {
+              closeAllOpenedSubWindowsNow();
+              beginSomersaultExit();
+            }
             return;
           }
           if (wasClose && activeState.pendingStep) {
             var nextStep = activeState.pendingStep;
             activeState.pendingStep = null;
-            goToPiece(nextStep.idx, nextStep.opts);
+            var resumeOpts = Object.assign(
+              {},
+              (nextStep.opts && typeof nextStep.opts === 'object') ? nextStep.opts : {},
+              { fromPendingClose: true }
+            );
+            goToPiece(nextStep.idx, resumeOpts);
+          } else if (wasTabSetup && activeState.pendingStepAfterTab) {
+            var tabStep = activeState.pendingStepAfterTab;
+            activeState.pendingStepAfterTab = null;
+            finishGoToPieceAfterTab(tabStep.idx, tabStep.opts);
           } else if (activeState.pendingMascotAnim) {
             var pendingAnim = activeState.pendingMascotAnim;
             activeState.pendingMascotAnim = null;
@@ -2290,16 +2591,18 @@
         close();
       }
     } else if (ev.key === 'ArrowRight' && activeState.plan) {
-      if (activeState.pieceIndex < activeState.plan.pieces.length - 1) {
+      var curRightIdx = getEffectivePieceIndex();
+      if (curRightIdx < activeState.plan.pieces.length - 1) {
         ev.preventDefault();
         activeState.listOpen = false;
-        goToPiece(activeState.pieceIndex + 1);
+        goToPiece(curRightIdx + 1);
       }
     } else if (ev.key === 'ArrowLeft' && activeState.plan) {
-      if (activeState.pieceIndex > 0) {
+      var curLeftIdx = getEffectivePieceIndex();
+      if (curLeftIdx > 0) {
         ev.preventDefault();
         activeState.listOpen = false;
-        goToPiece(activeState.pieceIndex - 1);
+        goToPiece(curLeftIdx - 1);
       }
     }
   }
@@ -2308,7 +2611,7 @@
     if (!activeState.open) return;
     measureOverlay();
     if (activeState.plan && activeState.plan.pieces.length > 0) {
-      goToPiece(activeState.pieceIndex, true);
+      goToPiece(activeState.pieceIndex, { instant: true, skipClick: true });
     } else {
       updateMascotDockPosition();
       positionHighlightAndBubble();
@@ -2358,9 +2661,10 @@
       prevBtn.appendChild(makeIconSvg('prev'));
       prevBtn.addEventListener('click', function (ev) {
         ev.stopPropagation();
-        if (activeState.plan && activeState.pieceIndex > 0) {
+        var curIdx = getEffectivePieceIndex();
+        if (activeState.plan && curIdx > 0) {
           activeState.listOpen = false;
-          goToPiece(activeState.pieceIndex - 1);
+          goToPiece(curIdx - 1);
         }
       });
 
@@ -2387,9 +2691,10 @@
       nextBtn.appendChild(makeIconSvg('next'));
       nextBtn.addEventListener('click', function (ev) {
         ev.stopPropagation();
-        if (activeState.plan && activeState.pieceIndex < activeState.plan.pieces.length - 1) {
+        var curIdx = getEffectivePieceIndex();
+        if (activeState.plan && curIdx < activeState.plan.pieces.length - 1) {
           activeState.listOpen = false;
-          goToPiece(activeState.pieceIndex + 1);
+          goToPiece(curIdx + 1);
         }
       });
 
@@ -2467,6 +2772,9 @@
     if (!slug || typeof document === 'undefined') return;
     ensureUI();
 
+    if (activeState.open) {
+      closeAllOpenedSubWindowsNow();
+    }
     var frame = ensureAppWindowOpen(String(slug), opts);
     attachToHostFrame(frame);
     overlayEl.hidden = false;
@@ -2486,9 +2794,10 @@
     activeState.exitAnim = null;
     activeState.targetRect = null;
     activeState.lastOpenedOpener = false;
-    activeState.openedSubWindow = null;
+    activeState.openedSubWindows = [];
     activeState.waitingForIframeLoad = false;
     activeState.pendingStep = null;
+    activeState.pendingStepAfterTab = null;
     activeState.pendingMascotAnim = null;
     activeState.pendingClose = false;
     activeState.lastFrameCheckAt = 0;
@@ -2590,9 +2899,10 @@
     activeState.enterAnim = null;
     activeState.exitAnim = null;
     activeState.pendingStep = null;
+    activeState.pendingStepAfterTab = null;
     activeState.pendingMascotAnim = null;
     activeState.pendingClose = false;
-    closeOpenedSubWindowNow();
+    closeAllOpenedSubWindowsNow();
     hideCursor();
     detachIframeListeners();
     hostFrameEl = null;
@@ -2655,47 +2965,54 @@
     // Immediately hide tutorial UI; if a sub-window is open, close it with the mouse cursor FIRST.
     activeState.listOpen = false;
     activeState.pendingStep = null;
+    activeState.pendingStepAfterTab = null;
     activeState.pendingMascotAnim = null;
     if (highlightEl) highlightEl.hidden = true;
     if (bubbleEl) bubbleEl.hidden = true;
     if (listPopoverEl) listPopoverEl.hidden = true;
     if (mascotDockEl) mascotDockEl.hidden = true;
 
-    if (activeState.openedSubWindow || activeState.lastOpenedOpener) {
-      var closeTarget = resolveActiveCloseTarget();
-      if (closeTarget && closeTarget.rect) {
-        var endX = clampNum(Math.round(closeTarget.rect.x + closeTarget.rect.w / 2), 8, Math.max(8, activeState.overlayW - 8));
-        var endY = clampNum(Math.round(closeTarget.rect.y + closeTarget.rect.h / 2), 8, Math.max(8, activeState.overlayH - 8));
-        var startX = (typeof activeState.cursorX === 'number' && Number.isFinite(activeState.cursorX))
-          ? activeState.cursorX
-          : Math.round(activeState.overlayW * 0.5);
-        var startY = (typeof activeState.cursorY === 'number' && Number.isFinite(activeState.cursorY))
-          ? activeState.cursorY
-          : Math.round(activeState.overlayH * 0.5);
-        var cDist = Math.hypot(endX - startX, endY - startY);
-        activeState.mode = 'idle';
-        activeState.pendingClose = true;
-        positionCursorEl(startX, startY, false);
-        activeState.cursorAnim = {
-          token: ++activeState.cursorActionToken,
-          isCloseAction: true,
-          closeTarget: closeTarget,
-          phase: 'move',
-          startX: startX,
-          startY: startY,
-          endX: endX,
-          endY: endY,
-          elapsed: 0,
-          moveDuration: clampNum(0.22 + cDist / 1600, 0.24, 0.38),
-          clickDuration: 0.16,
-          holdDuration: 0.10,
-          clicked: false,
-          action: null
-        };
-        startAnimation();
-        return;
+    if ((activeState.openedSubWindows && activeState.openedSubWindows.length > 0) || activeState.lastOpenedOpener) {
+      var guard = 0;
+      while (guard < 16 && ((activeState.openedSubWindows && activeState.openedSubWindows.length > 0) || activeState.lastOpenedOpener)) {
+        guard += 1;
+        var closeTarget = resolveActiveCloseTarget();
+        if (closeTarget && closeTarget.rect) {
+          var endX = clampNum(Math.round(closeTarget.rect.x + closeTarget.rect.w / 2), 8, Math.max(8, activeState.overlayW - 8));
+          var endY = clampNum(Math.round(closeTarget.rect.y + closeTarget.rect.h / 2), 8, Math.max(8, activeState.overlayH - 8));
+          var startX = (typeof activeState.cursorX === 'number' && Number.isFinite(activeState.cursorX))
+            ? activeState.cursorX
+            : Math.round(activeState.overlayW * 0.5);
+          var startY = (typeof activeState.cursorY === 'number' && Number.isFinite(activeState.cursorY))
+            ? activeState.cursorY
+            : Math.round(activeState.overlayH * 0.5);
+          var cDist = Math.hypot(endX - startX, endY - startY);
+          activeState.mode = 'idle';
+          activeState.pendingClose = true;
+          positionCursorEl(startX, startY, false);
+          activeState.cursorAnim = {
+            token: ++activeState.cursorActionToken,
+            isCloseAction: true,
+            closeTarget: closeTarget,
+            phase: 'move',
+            startX: startX,
+            startY: startY,
+            endX: endX,
+            endY: endY,
+            elapsed: 0,
+            moveDuration: clampNum(0.22 + cDist / 1600, 0.24, 0.38),
+            clickDuration: 0.16,
+            holdDuration: 0.10,
+            clicked: false,
+            action: null
+          };
+          startAnimation();
+          return;
+        }
+        closeOpenedSubWindowNow(closeTarget, false);
       }
-      closeOpenedSubWindowNow();
+      if (activeState.openedSubWindows) activeState.openedSubWindows.length = 0;
+      activeState.lastOpenedOpener = false;
     }
 
     beginSomersaultExit();
@@ -2715,6 +3032,8 @@
     computeCursorPose: computeCursorPose,
     shouldDeferMascotAnim: shouldDeferMascotAnim,
     isSafeAutoClickElement: isSafeAutoClickElement,
+    isPureTabElement: isPureTabElement,
+    findNeededTabAction: findNeededTabAction,
     findCloseButtonInDoc: findCloseButtonInDoc,
     computeMascotSpot: computeMascotSpot,
     computeEntryJumpPose: computeEntryJumpPose,

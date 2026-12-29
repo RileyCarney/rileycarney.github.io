@@ -7738,3 +7738,19 @@ html[data-pointer-style] textarea:disabled {
   flex: 0 0 24px;
   display: block;
 }
+
+@media (max-width: 640px) {
+  .settings-pointer-block,
+  .mp-pointer-custom-btn,
+  .mp-style-ptr-preview,
+  .mp-style-sub {
+    display: none;
+  }
+}
+
+.app-win-frame.is-mobile-view .settings-pointer-block,
+.app-win-frame.is-mobile-view .mp-pointer-custom-btn,
+.app-win-frame.is-mobile-view .mp-style-ptr-preview,
+.app-win-frame.is-mobile-view .mp-style-sub {
+  display: none;
+}

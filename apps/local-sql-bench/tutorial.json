@@ -47,6 +47,7 @@
         }
       ],
       "selector": "#sql-editor, #btn-run-sql",
+      "tabSelector": "#tab-grid",
       "anchor": {
         "x": 62,
         "y": 34
