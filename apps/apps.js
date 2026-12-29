@@ -11628,6 +11628,74 @@
     };
   }
 
+  function createBombIconSvg(size) {
+    const px = size || 14;
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 16 16');
+    svg.setAttribute('width', String(px));
+    svg.setAttribute('height', String(px));
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('shape-rendering', 'crispEdges');
+    svg.classList.add('act-bomb-icon');
+
+    const rects = [
+      // Spark
+      [12, 1, 1, 1], [14, 1, 1, 1], [13, 2, 1, 1], [11, 2, 1, 1],
+      // Fuse
+      [10, 3, 2, 1], [9, 4, 1, 1],
+      // Cap / neck
+      [6, 4, 3, 2],
+      // Bomb body
+      [4, 6, 7, 1],
+      [3, 7, 9, 1],
+      [2, 8, 11, 4],
+      [3, 12, 9, 1],
+      [4, 13, 7, 1],
+      [5, 14, 5, 1]
+    ];
+    rects.forEach(function (r) {
+      const el = document.createElementNS(ns, 'rect');
+      el.setAttribute('x', String(r[0]));
+      el.setAttribute('y', String(r[1]));
+      el.setAttribute('width', String(r[2]));
+      el.setAttribute('height', String(r[3]));
+      el.setAttribute('fill', 'currentColor');
+      svg.appendChild(el);
+    });
+
+    // Small specular highlight inside bomb body
+    const shine = document.createElementNS(ns, 'rect');
+    shine.setAttribute('x', '4');
+    shine.setAttribute('y', '8');
+    shine.setAttribute('width', '2');
+    shine.setAttribute('height', '2');
+    shine.setAttribute('fill', 'var(--d-surface, #fff)');
+    svg.appendChild(shine);
+
+    return svg;
+  }
+
+  function getClosableProcsBySlug(slug) {
+    const targets = [];
+    if (!slug || slug === 'apps' || slug === 'activity-monitor') {
+      return targets;
+    }
+    openAppWindows.forEach(function (win, winKey) {
+      const winSlug = (win.app && win.app.slug) ? win.app.slug : winKey;
+      if (winSlug === slug && winKey !== 'activity-monitor' && typeof win.closeWindow === 'function') {
+        targets.push({ closeFn: win.closeWindow });
+      }
+    });
+    pruneClosedExternalWindows();
+    externalAppWindows.forEach(function (entry) {
+      if (entry.win && !entry.win.closed && entry.slug === slug) {
+        targets.push({ closeFn: function () { closeExternalAppWindow(entry); } });
+      }
+    });
+    return targets;
+  }
+
   function startActivityMonitoring() {
     if (activityIntervalId !== null) return;
     activityIntervalId = window.setInterval(function () {
@@ -12510,9 +12578,9 @@
 
     appGrid.appendChild(telemetryPanel);
     appGrid.appendChild(inspectorPanel);
+    appGrid.appendChild(appKpiGrid);
 
     appPanel.appendChild(appGrid);
-    appPanel.appendChild(appKpiGrid);
     appPanel.appendChild(clientPanel);
 
     const renderApplicationTab = function () {
@@ -12740,6 +12808,42 @@
     const actTbody = document.createElement('tbody');
     actTable.appendChild(actTbody);
     actTableWrap.appendChild(actTable);
+
+    const actCtxMenu = document.createElement('div');
+    actCtxMenu.className = 'menu-dropdown context-menu act-row-context-menu';
+    actCtxMenu.setAttribute('role', 'menu');
+    actCtxMenu.setAttribute('aria-label', 'Application Actions');
+    actCtxMenu.hidden = true;
+
+    const actBombBtn = document.createElement('button');
+    actBombBtn.type = 'button';
+    actBombBtn.className = 'menu-action act-bomb-action';
+    actBombBtn.setAttribute('role', 'menuitem');
+    actBombBtn.appendChild(createBombIconSvg(14));
+    const actBombLabel = document.createElement('span');
+    actBombLabel.textContent = 'Stop';
+    actBombBtn.appendChild(actBombLabel);
+    actCtxMenu.appendChild(actBombBtn);
+    document.body.appendChild(actCtxMenu);
+
+    let actCtxTargetSlug = null;
+
+    actBombBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      const targetSlug = actCtxTargetSlug;
+      actCtxMenu.hidden = true;
+      actCtxTargetSlug = null;
+      if (!targetSlug) return;
+      const targets = getClosableProcsBySlug(targetSlug);
+      if (targets.length === 0) return;
+      targets.forEach(function (t) {
+        t.closeFn();
+      });
+      sampleActivityMetrics(true);
+      if (document.body.contains(root)) {
+        renderActivityTab();
+      }
+    });
 
     const actStatusBar = document.createElement('div');
     actStatusBar.className = 'stats-statusbar mono';
@@ -13201,6 +13305,32 @@
           tr.appendChild(tdPeakCpu);
           tr.appendChild(tdUp);
           tr.appendChild(tdStatus);
+          tr.classList.add('act-row-clickable');
+          tr.addEventListener('contextmenu', function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            closeAllMenus();
+            actCtxTargetSlug = r.slug;
+            const closable = getClosableProcsBySlug(r.slug);
+            const canStop = closable.length > 0;
+            actBombBtn.disabled = !canStop;
+            actBombLabel.textContent = closable.length > 1 ? 'Stop (' + closable.length + ')' : 'Stop';
+            const label = canStop
+              ? 'Stop ' + r.title
+              : (r.slug === 'apps' || r.slug === 'activity-monitor'
+                ? r.title + ' cannot be stopped'
+                : r.title + ' is not running');
+            actBombBtn.title = label;
+            actBombBtn.setAttribute('aria-label', label);
+
+            actCtxMenu.hidden = false;
+            const menuRect = actCtxMenu.getBoundingClientRect();
+            const pad = 4;
+            const maxX = Math.max(pad, window.innerWidth - menuRect.width - pad);
+            const maxY = Math.max(pad, window.innerHeight - menuRect.height - pad);
+            actCtxMenu.style.left = Math.min(Math.max(e.clientX, pad), maxX) + 'px';
+            actCtxMenu.style.top = Math.min(Math.max(e.clientY, pad), maxY) + 'px';
+          });
           actTbody.appendChild(tr);
         });
       }
@@ -13385,6 +13515,9 @@
         activityListeners.delete(renderActivityTab);
         achievementListeners.delete(renderAchievementsTab);
         telemetryListeners.delete(renderApplicationTab);
+        if (actCtxMenu.parentNode) {
+          actCtxMenu.parentNode.removeChild(actCtxMenu);
+        }
       }
     };
   }
