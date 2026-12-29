@@ -78,6 +78,8 @@
     lastOpenedOpener: false,
     openedSubWindow: null,
     pendingStep: null,
+    pendingMascotAnim: null,
+    pendingClose: false,
     lastTargetSyncAt: 0,
     lastFrameCheckAt: 0,
     iframeEl: null,
@@ -284,6 +286,10 @@
       x: Math.round(clampNum(Number(handX) || 0, minX, maxX)),
       y: Math.round(clampNum(Number(handY) || 0, minY, maxY))
     };
+  }
+
+  function shouldDeferMascotAnim(state) {
+    return Boolean(state && state.cursorAnim);
   }
 
   function computeCursorPose(startX, startY, endX, endY, progress) {
@@ -1443,7 +1449,8 @@
     var mh = 32 * s;
 
     if (highlightEl) {
-      if (tr && !activeState.loading && !activeState.error && activeState.plan && activeState.mode !== 'enterJump') {
+      if (tr && !activeState.loading && !activeState.error && activeState.plan &&
+          activeState.mode !== 'enterJump' && activeState.mode !== 'preEnter') {
         highlightEl.hidden = false;
         highlightEl.style.left = tr.x + 'px';
         highlightEl.style.top = tr.y + 'px';
@@ -1459,7 +1466,11 @@
     }
 
     if (bubbleEl) {
-      var showBubble = activeState.mode !== 'walk' && activeState.mode !== 'enterJump' && !activeState.listOpen;
+      var showBubble = activeState.mode !== 'walk' &&
+        activeState.mode !== 'enterJump' &&
+        activeState.mode !== 'preEnter' &&
+        !activeState.cursorAnim &&
+        !activeState.listOpen;
       if (!showBubble) {
         bubbleEl.hidden = true;
       } else {
@@ -1687,7 +1698,7 @@
     if (!canvasCtx || !canvasEl) return;
     canvasCtx.clearRect(0, 0, canvasEl.width, canvasEl.height);
 
-    var isAirborne = activeState.mode === 'enterJump' || activeState.mode === 'somersault';
+    var isAirborne = activeState.mode === 'preEnter' || activeState.mode === 'enterJump' || activeState.mode === 'somersault';
     var pointerTarget = null;
     if (activeState.mode === 'point' && activeState.targetRect) {
       pointerTarget = {
@@ -1856,6 +1867,83 @@
     renderCanvasFrame();
   }
 
+  function startPendingMascotAnim(req) {
+    if (!req || !activeState.open) return;
+    if (req.type === 'somersault') {
+      beginSomersaultExit();
+      return;
+    }
+    var plan = activeState.plan;
+    if (!plan || !plan.pieces || plan.pieces.length === 0) {
+      activeState.mode = 'idle';
+      if (mascotDockEl) mascotDockEl.hidden = false;
+      updateMascotDockPosition();
+      positionHighlightAndBubble();
+      renderCanvasFrame();
+      return;
+    }
+    var piece = plan.pieces[activeState.pieceIndex];
+    measureOverlay();
+    // Re-resolve live bounds after the mouse cursor finishes clicking/switching UI.
+    activeState.targetRect = resolveTargetRect(piece, { scrollIntoView: true });
+    activeState.lastTargetSyncAt = Date.now();
+    var s = activeState.scale;
+    var spot = computeMascotSpot(activeState.overlayW, activeState.overlayH, activeState.targetRect, 24 * s, 32 * s);
+    activeState.destX = spot.x;
+    activeState.destY = spot.y;
+
+    if (req.type === 'enterJump') {
+      var startEdge = req.startEdge || computeTitleBarPerchOrigin(null);
+      if (prefersReducedMotion() || typeof root.requestAnimationFrame !== 'function') {
+        activeState.curX = spot.x;
+        activeState.curY = spot.y;
+        activeState.facingLeft = spot.facingLeft;
+        activeState.mode = 'point';
+        if (mascotDockEl) mascotDockEl.hidden = false;
+      } else {
+        activeState.curX = startEdge.x;
+        activeState.curY = startEdge.y;
+        activeState.facingLeft = spot.x < startEdge.x;
+        activeState.mode = 'enterJump';
+        activeState.enterAnim = {
+          startX: startEdge.x,
+          startY: startEdge.y,
+          endX: spot.x,
+          endY: spot.y,
+          elapsed: 0,
+          duration: 0.48,
+          finalFacingLeft: spot.facingLeft
+        };
+        if (mascotDockEl) mascotDockEl.hidden = true;
+      }
+      renderControlsState();
+      renderBubbleContent();
+      renderListPopover();
+      updateMascotDockPosition();
+      positionHighlightAndBubble();
+      renderCanvasFrame();
+      return;
+    }
+
+    // type === 'walk'
+    var dist = Math.hypot(activeState.destX - activeState.curX, activeState.destY - activeState.curY);
+    if (req.instant || prefersReducedMotion() || dist < 12) {
+      activeState.curX = activeState.destX;
+      activeState.curY = activeState.destY;
+      activeState.facingLeft = spot.facingLeft;
+      activeState.mode = 'point';
+    } else {
+      activeState.facingLeft = activeState.destX < activeState.curX;
+      activeState.mode = 'walk';
+    }
+    renderControlsState();
+    renderBubbleContent();
+    renderListPopover();
+    updateMascotDockPosition();
+    positionHighlightAndBubble();
+    renderCanvasFrame();
+  }
+
   function goToPiece(idx, opts) {
     var plan = activeState.plan;
     if (!plan || !plan.pieces || plan.pieces.length === 0) return;
@@ -1913,29 +2001,23 @@
     var piece = plan.pieces[clamped];
     activeState.targetRect = resolveTargetRect(piece, { scrollIntoView: true });
     activeState.lastTargetSyncAt = Date.now();
-    var s = activeState.scale;
-    var spot = computeMascotSpot(activeState.overlayW, activeState.overlayH, activeState.targetRect, 24 * s, 32 * s);
-    activeState.destX = spot.x;
-    activeState.destY = spot.y;
 
-    var dist = Math.hypot(activeState.destX - activeState.curX, activeState.destY - activeState.curY);
-    if (instant || prefersReducedMotion() || dist < 12) {
-      activeState.curX = activeState.destX;
-      activeState.curY = activeState.destY;
-      activeState.facingLeft = spot.facingLeft;
-      activeState.mode = 'point';
-    } else {
-      activeState.facingLeft = activeState.destX < activeState.curX;
-      activeState.mode = 'walk';
-    }
-
+    // Run the emulated mouse cursor action FIRST before Ri starts walking.
     renderControlsState();
     renderBubbleContent();
     renderListPopover();
-    updateMascotDockPosition();
-    positionHighlightAndBubble();
-    renderCanvasFrame();
     startCursorAction(piece, { instant: instant, skipClick: skipClick });
+
+    if (shouldDeferMascotAnim(activeState)) {
+      activeState.mode = 'idle';
+      activeState.pendingMascotAnim = { type: 'walk', instant: instant };
+      updateMascotDockPosition();
+      positionHighlightAndBubble();
+      renderCanvasFrame();
+      return;
+    }
+
+    startPendingMascotAnim({ type: 'walk', instant: instant });
   }
 
   function isHostWindowGone() {
@@ -2018,13 +2100,26 @@
         if (ca.elapsed >= ca.holdDuration) {
           var wasClose = Boolean(ca.isCloseAction);
           activeState.cursorAnim = null;
+          if (wasClose && activeState.pendingClose) {
+            activeState.pendingClose = false;
+            beginSomersaultExit();
+            return;
+          }
           if (wasClose && activeState.pendingStep) {
             var nextStep = activeState.pendingStep;
             activeState.pendingStep = null;
             goToPiece(nextStep.idx, nextStep.opts);
+          } else if (activeState.pendingMascotAnim) {
+            var pendingAnim = activeState.pendingMascotAnim;
+            activeState.pendingMascotAnim = null;
+            startPendingMascotAnim(pendingAnim);
           }
         }
       }
+      // Cursor-first gate: never advance Ri mascot animations while the mouse cursor is still processing.
+      renderCanvasFrame();
+      activeState.rafId = root.requestAnimationFrame(stepAnimation);
+      return;
     }
 
     if (activeState.mode === 'enterJump' && activeState.enterAnim) {
@@ -2347,6 +2442,8 @@
     activeState.lastOpenedOpener = false;
     activeState.openedSubWindow = null;
     activeState.pendingStep = null;
+    activeState.pendingMascotAnim = null;
+    activeState.pendingClose = false;
     activeState.lastFrameCheckAt = 0;
     hideCursor();
 
@@ -2355,21 +2452,14 @@
     var landX = clampNum(startEdge.x, 48, Math.max(48, activeState.overlayW - 24 * activeState.scale - 48));
     var landY = clampNum(Math.round(activeState.overlayH * 0.28), 32, Math.max(32, activeState.overlayH - 32 * activeState.scale - CONTROL_BAR_H - 16));
     if (!prefersReducedMotion() && typeof root.requestAnimationFrame === 'function') {
+      // Wait perched on the title bar until tutorial.json loads and the mouse cursor completes Piece 1.
       activeState.curX = startEdge.x;
       activeState.curY = startEdge.y;
-      activeState.destX = landX;
-      activeState.destY = landY;
+      activeState.destX = startEdge.x;
+      activeState.destY = startEdge.y;
       activeState.facingLeft = landX < startEdge.x;
-      activeState.mode = 'enterJump';
-      activeState.enterAnim = {
-        startX: startEdge.x,
-        startY: startEdge.y,
-        endX: landX,
-        endY: landY,
-        elapsed: 0,
-        duration: 0.48,
-        finalFacingLeft: null
-      };
+      activeState.mode = 'preEnter';
+      activeState.pendingMascotAnim = { type: 'enterJump', startEdge: startEdge };
       if (mascotDockEl) mascotDockEl.hidden = true;
     } else {
       activeState.curX = landX;
@@ -2410,23 +2500,24 @@
         activeState.loading = false;
         activeState.error = null;
         if (activeState.plan.pieces.length > 0) {
-          if (activeState.mode === 'enterJump' && activeState.enterAnim) {
-            // Smoothly steer the ongoing leap straight to Piece 1's standing spot.
+          if (activeState.mode === 'preEnter') {
             var firstPiece = activeState.plan.pieces[0];
             activeState.pieceIndex = 0;
             activeState.targetRect = resolveTargetRect(firstPiece, { scrollIntoView: true });
             activeState.lastTargetSyncAt = Date.now();
-            var fs = activeState.scale;
-            var fSpot = computeMascotSpot(activeState.overlayW, activeState.overlayH, activeState.targetRect, 24 * fs, 32 * fs);
-            activeState.enterAnim.endX = fSpot.x;
-            activeState.enterAnim.endY = fSpot.y;
-            activeState.enterAnim.finalFacingLeft = fSpot.facingLeft;
-            activeState.destX = fSpot.x;
-            activeState.destY = fSpot.y;
             renderControlsState();
             renderBubbleContent();
             renderListPopover();
             positionHighlightAndBubble();
+            var entryEdge = (activeState.pendingMascotAnim && activeState.pendingMascotAnim.startEdge) || startEdge;
+            // Process Piece 1 with the mouse cursor FIRST before leaping off the title bar.
+            startCursorAction(firstPiece, { instant: false });
+            if (shouldDeferMascotAnim(activeState)) {
+              activeState.pendingMascotAnim = { type: 'enterJump', startEdge: entryEdge };
+            } else {
+              activeState.pendingMascotAnim = null;
+              startPendingMascotAnim({ type: 'enterJump', startEdge: entryEdge });
+            }
           } else {
             goToPiece(0, false);
           }
@@ -2456,6 +2547,8 @@
     activeState.enterAnim = null;
     activeState.exitAnim = null;
     activeState.pendingStep = null;
+    activeState.pendingMascotAnim = null;
+    activeState.pendingClose = false;
     closeOpenedSubWindowNow();
     hideCursor();
     detachIframeListeners();
@@ -2475,33 +2568,9 @@
     }
   }
 
-  function close(opts) {
-    if (!activeState.open) {
-      finishClose();
-      return;
-    }
-    if ((opts && opts.immediate) ||
-        prefersReducedMotion() ||
-        isHostWindowGone() ||
-        !overlayEl ||
-        typeof root.requestAnimationFrame !== 'function') {
-      finishClose();
-      return;
-    }
-    if (activeState.mode === 'somersault') {
-      return;
-    }
-    // Immediately hide tutorial UI so Professor Ri can somersault cleanly back to the window edge.
-    activeState.listOpen = false;
-    activeState.pendingStep = null;
-    closeOpenedSubWindowNow();
+  function beginSomersaultExit() {
     hideCursor();
-    if (highlightEl) highlightEl.hidden = true;
-    if (bubbleEl) bubbleEl.hidden = true;
-    if (listPopoverEl) listPopoverEl.hidden = true;
-    if (mascotDockEl) mascotDockEl.hidden = true;
     detachIframeListeners();
-
     measureOverlay();
     var edge = computeExitEdgeTarget();
     var dist = Math.hypot(edge.x - activeState.curX, edge.y - activeState.curY);
@@ -2524,6 +2593,71 @@
     startAnimation();
   }
 
+  function close(opts) {
+    if (!activeState.open) {
+      finishClose();
+      return;
+    }
+    if ((opts && opts.immediate) ||
+        prefersReducedMotion() ||
+        isHostWindowGone() ||
+        !overlayEl ||
+        typeof root.requestAnimationFrame !== 'function') {
+      finishClose();
+      return;
+    }
+    if (activeState.mode === 'somersault' || activeState.pendingClose) {
+      return;
+    }
+    // Immediately hide tutorial UI; if a sub-window is open, close it with the mouse cursor FIRST.
+    activeState.listOpen = false;
+    activeState.pendingStep = null;
+    activeState.pendingMascotAnim = null;
+    if (highlightEl) highlightEl.hidden = true;
+    if (bubbleEl) bubbleEl.hidden = true;
+    if (listPopoverEl) listPopoverEl.hidden = true;
+    if (mascotDockEl) mascotDockEl.hidden = true;
+
+    if (activeState.openedSubWindow || activeState.lastOpenedOpener) {
+      var closeTarget = resolveActiveCloseTarget();
+      if (closeTarget && closeTarget.rect) {
+        var endX = clampNum(Math.round(closeTarget.rect.x + closeTarget.rect.w / 2), 8, Math.max(8, activeState.overlayW - 8));
+        var endY = clampNum(Math.round(closeTarget.rect.y + closeTarget.rect.h / 2), 8, Math.max(8, activeState.overlayH - 8));
+        var startX = (typeof activeState.cursorX === 'number' && Number.isFinite(activeState.cursorX))
+          ? activeState.cursorX
+          : Math.round(activeState.overlayW * 0.5);
+        var startY = (typeof activeState.cursorY === 'number' && Number.isFinite(activeState.cursorY))
+          ? activeState.cursorY
+          : Math.round(activeState.overlayH * 0.5);
+        var cDist = Math.hypot(endX - startX, endY - startY);
+        activeState.mode = 'idle';
+        activeState.pendingClose = true;
+        positionCursorEl(startX, startY, false);
+        activeState.cursorAnim = {
+          token: ++activeState.cursorActionToken,
+          isCloseAction: true,
+          closeTarget: closeTarget,
+          phase: 'move',
+          startX: startX,
+          startY: startY,
+          endX: endX,
+          endY: endY,
+          elapsed: 0,
+          moveDuration: clampNum(0.22 + cDist / 1600, 0.24, 0.38),
+          clickDuration: 0.16,
+          holdDuration: 0.10,
+          clicked: false,
+          action: null
+        };
+        startAnimation();
+        return;
+      }
+      closeOpenedSubWindowNow();
+    }
+
+    beginSomersaultExit();
+  }
+
   function isOpen() {
     return Boolean(activeState.open);
   }
@@ -2536,6 +2670,7 @@
     parseTutorialJson: parseTutorialJson,
     computePointerTarget: computePointerTarget,
     computeCursorPose: computeCursorPose,
+    shouldDeferMascotAnim: shouldDeferMascotAnim,
     isSafeAutoClickElement: isSafeAutoClickElement,
     findCloseButtonInDoc: findCloseButtonInDoc,
     computeMascotSpot: computeMascotSpot,
