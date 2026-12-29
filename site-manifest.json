@@ -1,13 +1,13 @@
 {
   "repo": "RileyCarney/rileycarney.github.io",
-  "version": "v9.9.12",
-  "commit": "6ff69f87dc17ce7f0d66888296e016e6c89c338c",
-  "shortCommit": "6ff69f8",
-  "branch": "v10.0.0",
-  "commitDate": "2026-12-29T00:22:01-08:00",
-  "generatedAt": "2026-12-29T08:22:28.059Z",
+  "version": "v10.0.2",
+  "commit": "8c9787976faf43829d9ffcabbb2dc855a24b6c31",
+  "shortCommit": "8c97879",
+  "branch": "v11.0.0",
+  "commitDate": "2026-12-29T08:55:51-08:00",
+  "generatedAt": "2026-12-29T19:02:39.192Z",
   "fileCount": 568,
-  "totalBytes": 34855956,
+  "totalBytes": 34891398,
   "files": [
     {
       "path": ".well-known/ai-manifest.json",
@@ -127,11 +127,11 @@
     },
     {
       "path": "apps/apps.css",
-      "size": 163584
+      "size": 165460
     },
     {
       "path": "apps/apps.js",
-      "size": 741323
+      "size": 756833
     },
     {
       "path": "apps/bg.css",
@@ -383,7 +383,7 @@
     },
     {
       "path": "apps/index.html",
-      "size": 64212
+      "size": 61412
     },
     {
       "path": "apps/llms.txt",
@@ -2011,7 +2011,7 @@
     },
     {
       "path": "apps/system/pointer-styles.js",
-      "size": 23461
+      "size": 23469
     },
     {
       "path": "apps/system/shell/index.html",
@@ -2179,7 +2179,7 @@
     },
     {
       "path": "css/landing.css",
-      "size": 8215
+      "size": 12991
     },
     {
       "path": "css/loader.css",
@@ -2191,15 +2191,15 @@
     },
     {
       "path": "index.html",
-      "size": 4774
+      "size": 6982
     },
     {
       "path": "js/blank-site-export.js",
-      "size": 10156
+      "size": 10336
     },
     {
       "path": "js/landing.js",
-      "size": 44167
+      "size": 55531
     },
     {
       "path": "js/loader.js",
@@ -2207,7 +2207,7 @@
     },
     {
       "path": "js/site-cache.js",
-      "size": 43922
+      "size": 46242
     },
     {
       "path": "js/site-db-restore.js",
@@ -2288,20 +2288,30 @@
       "name": "latest",
       "gitBranch": "main",
       "isDefault": true,
-      "commit": "3ee2eae70dffa426b56e41c893a13ee1aee8fb57",
-      "shortCommit": "3ee2eae",
-      "subject": "Add rebuild-main-from-branches SKILL.md and update site-manifest.json",
-      "date": "2026-12-27T17:36:07-08:00"
+      "commit": "744be2fe93a732193325f2df62ccb7092619e219",
+      "shortCommit": "744be2f",
+      "subject": "v10.0.1",
+      "date": "2026-12-29T08:51:50-08:00"
+    },
+    {
+      "id": "v11.0.0",
+      "name": "v11.0.0",
+      "gitBranch": "v11.0.0",
+      "isDefault": false,
+      "commit": "8c9787976faf43829d9ffcabbb2dc855a24b6c31",
+      "shortCommit": "8c97879",
+      "subject": "v10.0.2",
+      "date": "2026-12-29T08:55:51-08:00"
     },
     {
       "id": "v10.0.0",
       "name": "v10.0.0",
       "gitBranch": "v10.0.0",
       "isDefault": false,
-      "commit": "6ff69f87dc17ce7f0d66888296e016e6c89c338c",
-      "shortCommit": "6ff69f8",
-      "subject": "v9.9.12",
-      "date": "2026-12-29T00:22:01-08:00"
+      "commit": "77942f1bfd8715b36fb371201da883773cc945ca",
+      "shortCommit": "77942f1",
+      "subject": "v10.0.1",
+      "date": "2026-12-29T08:51:11-08:00"
     },
     {
       "id": "v9.0.0",
@@ -2376,14 +2386,24 @@
   ],
   "majorVersions": [
     {
+      "id": "v11.0.0",
+      "name": "v11.0.0",
+      "gitBranch": "v11.0.0",
+      "isDefault": false,
+      "commit": "8c9787976faf43829d9ffcabbb2dc855a24b6c31",
+      "shortCommit": "8c97879",
+      "subject": "v10.0.2",
+      "date": "2026-12-29T08:55:51-08:00"
+    },
+    {
       "id": "v10.0.0",
       "name": "v10.0.0",
       "gitBranch": "v10.0.0",
       "isDefault": false,
-      "commit": "6ff69f87dc17ce7f0d66888296e016e6c89c338c",
-      "shortCommit": "6ff69f8",
-      "subject": "v9.9.12",
-      "date": "2026-12-29T00:22:01-08:00"
+      "commit": "77942f1bfd8715b36fb371201da883773cc945ca",
+      "shortCommit": "77942f1",
+      "subject": "v10.0.1",
+      "date": "2026-12-29T08:51:11-08:00"
     },
     {
       "id": "v9.0.0",
@@ -2458,184 +2478,184 @@
   ],
   "recentCommits": [
     {
-      "commit": "6ff69f87dc17ce7f0d66888296e016e6c89c338c",
-      "shortCommit": "6ff69f8",
+      "commit": "8c9787976faf43829d9ffcabbb2dc855a24b6c31",
+      "shortCommit": "8c97879",
+      "subject": "v10.0.2",
+      "date": "2026-12-29T08:55:51-08:00"
+    },
+    {
+      "commit": "744be2fe93a732193325f2df62ccb7092619e219",
+      "shortCommit": "744be2f",
+      "subject": "v10.0.1",
+      "date": "2026-12-29T08:51:11-08:00"
+    },
+    {
+      "commit": "61c402bb2fb84507843a88710ffe8ce81fcb7799",
+      "shortCommit": "61c402b",
+      "subject": "v10.0.0",
+      "date": "2026-12-29T08:43:30-08:00"
+    },
+    {
+      "commit": "b6066ae1ac212e8d9ab65c9302f7a565d7e5ba58",
+      "shortCommit": "b6066ae",
+      "subject": "v9.9.16",
+      "date": "2026-12-29T00:37:40-08:00"
+    },
+    {
+      "commit": "28b230b7aa055fd4d5e296bf165d88fbb971d59b",
+      "shortCommit": "28b230b",
+      "subject": "v9.9.15",
+      "date": "2026-12-29T00:36:16-08:00"
+    },
+    {
+      "commit": "6d7773fab748304306d631f0b655814038c0f9fb",
+      "shortCommit": "6d7773f",
+      "subject": "v9.9.14",
+      "date": "2026-12-29T00:27:39-08:00"
+    },
+    {
+      "commit": "15b2d79ae0fea2e6878604e6fe8ef322af7ee25f",
+      "shortCommit": "15b2d79",
+      "subject": "v9.9.13",
+      "date": "2026-12-29T00:25:23-08:00"
+    },
+    {
+      "commit": "d822b7fd97be3884f4af4ced1f3d418c365dff00",
+      "shortCommit": "d822b7f",
       "subject": "v9.9.12",
       "date": "2026-12-29T00:22:01-08:00"
     },
     {
-      "commit": "0bd079fc839c4ed8c4b64faaa075367858c0f374",
-      "shortCommit": "0bd079f",
+      "commit": "db601161e2c087ec260cdf72627cd29c4bfc4b6a",
+      "shortCommit": "db60116",
       "subject": "v9.9.11",
       "date": "2026-12-29T00:13:15-08:00"
     },
     {
-      "commit": "ae1bdf30047bede3c4a7fe129c4bb43a1837a74a",
-      "shortCommit": "ae1bdf3",
+      "commit": "8d21656a318af3f6c65020d0305ad4124d66de49",
+      "shortCommit": "8d21656",
       "subject": "v9.9.10",
       "date": "2026-12-29T00:02:58-08:00"
     },
     {
-      "commit": "4f8a12bcae1ae3013e7a5cad8a652ffe1d248484",
-      "shortCommit": "4f8a12b",
+      "commit": "37555211d35ba5ee3d270fa0844fd7852ec62c9f",
+      "shortCommit": "3755521",
       "subject": "v9.9.9",
       "date": "2026-12-29T00:02:23-08:00"
     },
     {
-      "commit": "f716a043b01f4a12946af13cb0946d1cd6f87fbb",
-      "shortCommit": "f716a04",
+      "commit": "b25bf02a18e428788af1abfff27fb5d9d82c75ed",
+      "shortCommit": "b25bf02",
       "subject": "v9.9.8",
       "date": "2026-12-28T23:51:54-08:00"
     },
     {
-      "commit": "68bbd2c91f54fbc7578cb4f423e74035d6ae9f66",
-      "shortCommit": "68bbd2c",
+      "commit": "6ecc78715b7c47c23c755c54a80f3b9a6968d431",
+      "shortCommit": "6ecc787",
       "subject": "v9.9.7",
       "date": "2026-12-28T23:49:34-08:00"
     },
     {
-      "commit": "72ab2ef993d963db92ef3b42b279c44d3348458c",
-      "shortCommit": "72ab2ef",
+      "commit": "f1f4d49b259626159bacc00cece669efc1aec962",
+      "shortCommit": "f1f4d49",
       "subject": "v9.9.6",
       "date": "2026-12-28T23:36:01-08:00"
     },
     {
-      "commit": "a9ac24b9210c999d6219da386b4c9c17645522c1",
-      "shortCommit": "a9ac24b",
+      "commit": "5c084db1c944de0b388789c634ec665766977b7a",
+      "shortCommit": "5c084db",
       "subject": "v9.9.5",
       "date": "2026-12-28T23:35:06-08:00"
     },
     {
-      "commit": "11bdd5d1a1f800dd92d2fbc9b142506ac260d7c7",
-      "shortCommit": "11bdd5d",
+      "commit": "57bd8a56e824b04aaead77c3a4a5ab2f2e4ef536",
+      "shortCommit": "57bd8a5",
       "subject": "v9.9.4",
       "date": "2026-12-28T23:33:23-08:00"
     },
     {
-      "commit": "4a9930b8157b6936e566880d2cefbc327e08f0d6",
-      "shortCommit": "4a9930b",
+      "commit": "d20d3c71628a4e00efb80cb78c46498353072079",
+      "shortCommit": "d20d3c7",
       "subject": "v9.9.3",
       "date": "2026-12-28T23:31:51-08:00"
     },
     {
-      "commit": "937dc7d4af200ba1baeac1fb62270f7f475b7ccd",
-      "shortCommit": "937dc7d",
+      "commit": "1f87a24027c127a366485d3c5998f196f512fa51",
+      "shortCommit": "1f87a24",
       "subject": "v9.9.2",
       "date": "2026-12-28T23:29:59-08:00"
     },
     {
-      "commit": "3d8712194d614021b892daf21fe055e001998100",
-      "shortCommit": "3d87121",
+      "commit": "a1b895f25217f76649d905860dc4f2cd840b94a0",
+      "shortCommit": "a1b895f",
       "subject": "v9.9.1",
       "date": "2026-12-28T23:26:28-08:00"
     },
     {
-      "commit": "b12aa43ec2395536babe4796ced73a2eba04f4b6",
-      "shortCommit": "b12aa43",
+      "commit": "d603086eb7b3f381abe3fe871a0e76e5aff65dc8",
+      "shortCommit": "d603086",
       "subject": "v9.9.0",
       "date": "2026-12-28T23:22:30-08:00"
     },
     {
-      "commit": "f8018f2c0483430f1779065ee7d14091144aeec8",
-      "shortCommit": "f8018f2",
+      "commit": "aac3b8579d72898f3728e99088486c42ab30a2d7",
+      "shortCommit": "aac3b85",
       "subject": "v9.8.3",
       "date": "2026-12-28T23:14:18-08:00"
     },
     {
-      "commit": "24c4d0997020d4de04e6d4973898c6f9db7bf592",
-      "shortCommit": "24c4d09",
+      "commit": "d8db3bb3cce57b00645cc17326abfcffec1ca73a",
+      "shortCommit": "d8db3bb",
       "subject": "v9.8.2",
       "date": "2026-12-28T23:06:25-08:00"
     },
     {
-      "commit": "b5007d889f6c2f302c8cb9796935d7dd44e8a4b1",
-      "shortCommit": "b5007d8",
+      "commit": "4b55f806325e54d2c43de7d690b4366219ee8214",
+      "shortCommit": "4b55f80",
       "subject": "v9.8.1",
       "date": "2026-12-28T20:57:50-08:00"
     },
     {
-      "commit": "0487c9e84c19965b6f86e1a67cb69ada90c15ccb",
-      "shortCommit": "0487c9e",
+      "commit": "7471c7a3460ea162afd56f2f9d24674e98e80df6",
+      "shortCommit": "7471c7a",
       "subject": "v9.8.0",
       "date": "2026-12-28T18:24:37-08:00"
     },
     {
-      "commit": "f524e436c9708b8a7129dc0481be106b5df1a95e",
-      "shortCommit": "f524e43",
+      "commit": "a9e0a319b9326f346b0fc543e07861314d703d97",
+      "shortCommit": "a9e0a31",
       "subject": "v9.7.4",
       "date": "2026-12-28T16:53:07-08:00"
     },
     {
-      "commit": "39b124d8119129913991defd7ae02fb41e7ebf6a",
-      "shortCommit": "39b124d",
+      "commit": "c9af6d4ba71336b2c000447ba76f3c9c887e1030",
+      "shortCommit": "c9af6d4",
       "subject": "v9.7.3",
       "date": "2026-12-28T16:51:55-08:00"
     },
     {
-      "commit": "c6f88920b54ea94356e0265426c2041a04a3d28f",
-      "shortCommit": "c6f8892",
+      "commit": "a0158ec74c17283f006e017efa9ad76c0167863f",
+      "shortCommit": "a0158ec",
       "subject": "v9.7.2",
       "date": "2026-12-28T15:03:53-08:00"
     },
     {
-      "commit": "5d61c31c560cc3dc43262d82b2c036221268dbfc",
-      "shortCommit": "5d61c31",
+      "commit": "bed24032a4210386b2f87edf8d352afcf5ed1d31",
+      "shortCommit": "bed2403",
       "subject": "v9.7.1",
       "date": "2026-12-28T15:02:25-08:00"
     },
     {
-      "commit": "154be8e4c71652c852e6d56c9612635adef09bf2",
-      "shortCommit": "154be8e",
+      "commit": "96fcb7482ff3dd9760c5a4f8bfc82f578e3a48f2",
+      "shortCommit": "96fcb74",
       "subject": "v9.7.0",
       "date": "2026-12-28T15:01:33-08:00"
     },
     {
-      "commit": "8604d0798e7480d2c8c76cfb8f41b9fda511dbd0",
-      "shortCommit": "8604d07",
+      "commit": "41053e10b83400e515773705c09434f131d9802c",
+      "shortCommit": "41053e1",
       "subject": "v9.6.2",
       "date": "2026-12-28T14:59:23-08:00"
-    },
-    {
-      "commit": "2bb2905bc243325e1821b52ca9d306fc04caa6a2",
-      "shortCommit": "2bb2905",
-      "subject": "v9.6.1",
-      "date": "2026-12-28T14:35:29-08:00"
-    },
-    {
-      "commit": "686b67e5b95f303a7f361827260e3e3f839d3585",
-      "shortCommit": "686b67e",
-      "subject": "v9.6.0",
-      "date": "2026-12-28T14:32:59-08:00"
-    },
-    {
-      "commit": "1c19a4b8c8b1c8c62df6afe65c47a729930052f9",
-      "shortCommit": "1c19a4b",
-      "subject": "v9.5.9",
-      "date": "2026-12-28T14:31:43-08:00"
-    },
-    {
-      "commit": "60f93f6989d00c1fef1f5059e5866835ea1e0487",
-      "shortCommit": "60f93f6",
-      "subject": "v9.5.8",
-      "date": "2026-12-28T14:30:41-08:00"
-    },
-    {
-      "commit": "537aaf561e26c13bdd383e0dd941ed53de7fb8a3",
-      "shortCommit": "537aaf5",
-      "subject": "v9.5.7",
-      "date": "2026-12-28T14:26:49-08:00"
-    },
-    {
-      "commit": "4b840a78f95514dbd0a336937675c62172351ca2",
-      "shortCommit": "4b840a7",
-      "subject": "v9.5.6",
-      "date": "2026-12-28T14:13:26-08:00"
-    },
-    {
-      "commit": "343a80183e47fd661eef297ac48cdda4a94e99f2",
-      "shortCommit": "343a801",
-      "subject": "v9.5.5",
-      "date": "2026-12-28T14:03:41-08:00"
     }
   ]
 }
