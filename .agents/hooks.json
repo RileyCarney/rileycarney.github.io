@@ -1,4 +1,34 @@
 {
+  "agy-history": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "py -3 hooks/agy-history/agy_history.py",
+        "timeout": 10
+      }
+    ],
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "py -3 hooks/agy-history/agy_history.py",
+        "timeout": 10
+      }
+    ],
+    "PostInvocation": [
+      {
+        "type": "command",
+        "command": "py -3 hooks/agy-history/agy_history.py",
+        "timeout": 10
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "py -3 hooks/agy-history/agy_history.py",
+        "timeout": 10
+      }
+    ]
+  },
   "agy-history-opt": {
     "SessionStart": [
       {

@@ -32,6 +32,7 @@ for _d in (AH_DIR, DC_DIR):
     if str(_d) not in sys.path:
         sys.path.insert(0, str(_d))
 
+import agy_history
 import ah_digest
 import ah_guard
 import ah_index
@@ -242,6 +243,67 @@ class TestAgyHistoryHooks(unittest.TestCase):
         # Kill switch
         with mock.patch.dict(os.environ, {"AGY_DEV_HOOKS": "0"}):
             self.assertEqual(dc_guard.handle_dev_cycle({**common, "hookEventName": "PreToolUse", "toolCall": fp}), {})
+
+    def test_recorder_writes_cot_and_indexes(self) -> None:
+        ws = self.root / "recorder-ws"
+        ws.mkdir()
+        transcript = ws / "transcript.jsonl"
+        steps = [
+            {
+                "step_index": 1,
+                "type": "USER_INPUT",
+                "content": "<USER_REQUEST>\nTest prompt text\n</USER_REQUEST>",
+            },
+            {
+                "step_index": 2,
+                "type": "PLANNER_RESPONSE",
+                "model": "test-model",
+                "thinking": "Reasoning about the test.",
+                "content": "Completed test response.",
+            },
+        ]
+        transcript.write_text(
+            "\n".join(json.dumps(s) for s in steps) + "\n",
+            encoding="utf-8",
+        )
+
+        common: dict[str, Any] = {
+            "conversationId": "conv-rec-1",
+            "workspacePaths": [str(ws)],
+            "transcriptPath": str(transcript),
+        }
+        agy_history.process_payload({**common, "hookEventName": "SessionStart"})
+        gitignore = ws / ".gitignore"
+        self.assertTrue(gitignore.is_file())
+        self.assertIn("**/agy-history/**", gitignore.read_text(encoding="utf-8"))
+
+        hist_dir = ws / "agy-history"
+        state = json.loads((hist_dir / ".state.json").read_text(encoding="utf-8"))
+        self.assertEqual(state.get("setupVersion"), 1)
+
+        agy_history.process_payload({**common, "hookEventName": "Stop", "invocationNum": 0})
+        state = json.loads((hist_dir / ".state.json").read_text(encoding="utf-8"))
+        self.assertIn("conv-rec-1", state["conversations"])
+        cot_file = hist_dir / "01-COT.md"
+        self.assertEqual(state["conversations"]["conv-rec-1"]["file"], "01-COT.md")
+        self.assertTrue(cot_file.is_file())
+        cot_text = cot_file.read_text(encoding="utf-8")
+        self.assertIn("#Prompt", cot_text)
+        self.assertIn("Test prompt text", cot_text)
+        self.assertIn("#Chain-of-thought", cot_text)
+        self.assertIn("Reasoning about the test.", cot_text)
+        self.assertIn("Completed test response.", cot_text)
+
+        indexed = ah_index.index_for_conversation(hist_dir, "conv-rec-1")
+        self.assertEqual(indexed, "01-COT.md")
+        rows = [
+            json.loads(ln)
+            for ln in (hist_dir / ".index.jsonl").read_text(encoding="utf-8").splitlines()
+            if ln.strip()
+        ]
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["file"], "01-COT.md")
+        self.assertEqual(rows[0]["prompt"], "Test prompt text")
 
 
 if __name__ == "__main__":
