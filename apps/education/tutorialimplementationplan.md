@@ -61,7 +61,7 @@ Professor Ri underlines "Pure UMD Engine" on the chalkboard: keeping grading, fi
 
 #### Interactive Target
 
-- **Selector**: `#edu-subcategory, #edu-difficulty, #edu-search`
+- **Selector**: `#edu-search, #edu-subcategory, #edu-difficulty`
 - **Anchor**: `52%, 18%`
 - **Tour Spot**: `Filter & Search Controls`
 
@@ -89,7 +89,7 @@ Professor Ri taps his chalk pointer between the two panes: Side-by-Side mode let
 
 #### Interactive Target
 
-- **Selector**: `#edu-mode-human, #edu-mode-ai, #edu-mode-split, #edu-detail`
+- **Selector**: `#edu-mode-split, #edu-mode-human, #edu-detail`
 - **Anchor**: `72%, 52%`
 - **Tour Spot**: `Human / AI / Split Modes`
 

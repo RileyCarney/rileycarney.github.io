@@ -34,7 +34,7 @@ Professor Ri adjusts his glasses and draws two orthogonal axes on the blackboard
 
 #### Interactive Target
 
-- **Selector**: `#style-select, #explorer-chrome`
+- **Selector**: `#style-select, #btn-prev, #btn-next`
 - **Anchor**: `36%, 12%`
 - **Tour Spot**: `100 Styles x 14 Archetypes`
 
@@ -88,7 +88,7 @@ Professor Ri taps his chalk pointer beside the search bar: when comparing 100 fu
 
 #### Interactive Target
 
-- **Selector**: `#btn-prev, #btn-next, #btn-gallery, #btn-random`
+- **Selector**: `#btn-gallery, #btn-random, #btn-undo`
 - **Anchor**: `76%, 68%`
 - **Tour Spot**: `Gallery & Compare Controls`
 

@@ -61,7 +61,7 @@ Professor Ri writes `1 Engine + 3 Table Specs` in chalk: defining rails, bumpers
 
 #### Interactive Target
 
-- **Selector**: `#table-selector, #attract-overlay, #btn-start`
+- **Selector**: `#table-selector, #btn-start, #pinball-canvas`
 - **Anchor**: `42%, 34%`
 - **Tour Spot**: `Multi-Table Selector`
 
@@ -88,7 +88,7 @@ Professor Ri draws a sine/square envelope on the blackboard: synthesizing sound 
 
 #### Interactive Target
 
-- **Selector**: `#hud-ticker, #btn-mute, #panel-title-art`
+- **Selector**: `#hud-ticker, #btn-mute`
 - **Anchor**: `78%, 38%`
 - **Tour Spot**: `WebAudio & Mission Ticker`
 

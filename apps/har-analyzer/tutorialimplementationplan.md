@@ -34,7 +34,7 @@ Professor Ri adjusts his glasses and draws a main-thread vs worker split on the 
 
 #### Interactive Target
 
-- **Selector**: `#dropzone, #btn-load-demo, #upload-section`
+- **Selector**: `#dropzone, #btn-browse-file, #upload-section`
 - **Anchor**: `44%, 36%`
 - **Tour Spot**: `HAR File Dropzone`
 
@@ -61,7 +61,7 @@ Professor Ri taps his chalk stick on the funnel diagram: raw trace entries are n
 
 #### Interactive Target
 
-- **Selector**: `#tab-overview, #kpi-grid, #tab-findings`
+- **Selector**: `#tab-overview, #kpi-grid, #btn-load-demo`
 - **Anchor**: `32%, 22%`
 - **Tour Spot**: `Metrics & Issue Findings`
 
@@ -88,7 +88,7 @@ Professor Ri writes `SCRUB BEFORE SHARING` in bold yellow chalk: `.har` files ro
 
 #### Interactive Target
 
-- **Selector**: `#tab-sanitize, #btn-switch-original`
+- **Selector**: `#tab-sanitize, #btn-load-demo, #dropzone`
 - **Anchor**: `68%, 22%`
 - **Tour Spot**: `Secret & PII Sanitizer`
 
@@ -114,7 +114,7 @@ Professor Ri points at the final chalk arrow: good security tooling closes the l
 
 #### Interactive Target
 
-- **Selector**: `#tab-export, #browser-guide-select`
+- **Selector**: `#tab-export, #browser-guide-select, section.panel-card`
 - **Anchor**: `78%, 54%`
 - **Tour Spot**: `Summary Export & Capture Guide`
 

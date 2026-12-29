@@ -34,7 +34,7 @@ Professor Ri adjusts his glasses and sketches a media container on the blackboar
 
 #### Interactive Target
 
-- **Selector**: `#dropzone, #upload-section, #tab-manifests`
+- **Selector**: `#dropzone, #tab-manifests, #upload-section`
 - **Anchor**: `50%, 34%`
 - **Tour Spot**: `Media Dropzone & Manifests`
 
@@ -63,7 +63,7 @@ Professor Ri taps the chalk warning box: binary decoders sit directly on untrust
 
 #### Interactive Target
 
-- **Selector**: `#tab-certs, #panel-certs, #workspace-section`
+- **Selector**: `#tab-certs, #btn-browse-file, #dropzone`
 - **Anchor**: `36%, 56%`
 - **Tour Spot**: `Certificate & CBOR Inspector`
 
@@ -92,7 +92,7 @@ Professor Ri draws two distinct circles in chalk: "Valid Math" and "Trusted Issu
 
 #### Interactive Target
 
-- **Selector**: `#verdict-banner, #kpi-grid, #tab-hashes`
+- **Selector**: `#verdict-banner, #kpi-grid, section.panel-card, #upload-section`
 - **Anchor**: `52%, 22%`
 - **Tour Spot**: `Crypto Verdict & Hashes`
 
@@ -119,7 +119,7 @@ Professor Ri writes on the blackboard: stripping metadata shouldn't mean recompr
 
 #### Interactive Target
 
-- **Selector**: `#tab-metadata, #tab-sanitizer`
+- **Selector**: `#tab-metadata, #tab-sanitizer, #btn-browse-file`
 - **Anchor**: `74%, 56%`
 - **Tour Spot**: `EXIF Metadata & Sanitizer`
 
@@ -146,7 +146,7 @@ Professor Ri circles "Zero Bytes Persisted" in yellow chalk: audit reports shoul
 
 #### Interactive Target
 
-- **Selector**: `#file-status-bar, #btn-clear-file, #main-content`
+- **Selector**: `#btn-clear-file, #file-status-bar, section.panel-card`
 - **Anchor**: `82%, 14%`
 - **Tour Spot**: `Status Bar & Report Export`
 

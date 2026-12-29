@@ -89,7 +89,7 @@ Professor Ri writes `v1/v2 -> v3` on the chalkboard: security algorithms evolve!
 
 #### Interactive Target
 
-- **Selector**: `#lock-vault-btn, #setting-encryption-toggle`
+- **Selector**: `#lock-vault-btn, #hotkeys-btn, #todo-counts`
 - **Anchor**: `76%, 16%`
 - **Tour Spot**: `Encryption & Vault Lock`
 

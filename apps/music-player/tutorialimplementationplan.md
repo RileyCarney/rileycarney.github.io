@@ -62,7 +62,7 @@ Professor Ri taps his chalk pointer on the padlock icon: file-level immutability
 
 #### Interactive Target
 
-- **Selector**: `#mp-admin-indicator, #mp-folder-lock-btn`
+- **Selector**: `#mp-folder-lock-btn, #mp-folder-delete-btn, #mp-new-folder-btn`
 - **Anchor**: `24%, 18%`
 - **Tour Spot**: `Lock & Permission Controls`
 

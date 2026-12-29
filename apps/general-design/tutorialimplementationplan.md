@@ -32,7 +32,7 @@ Professor Ri adjusts his glasses and draws a taxonomy tree on the blackboard: ca
 
 #### Interactive Target
 
-- **Selector**: `#style-select, #explorer-chrome`
+- **Selector**: `#style-select, #btn-prev, #btn-next`
 - **Anchor**: `36%, 12%`
 - **Tour Spot**: `Multi-Discipline Selector`
 

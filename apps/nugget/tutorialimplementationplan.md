@@ -34,8 +34,8 @@ Professor Ri adjusts his glasses and writes `seenAt: null -> timestamp (once)` o
 
 #### Interactive Target
 
-- **Selector**: `#nugget-list, #nugget-bar`
-- **Anchor**: `50%, 54%`
+- **Selector**: `#nugget-bar, header.nugget-header`
+- **Anchor**: `50%, 16%`
 - **Tour Spot**: `Immutable Nugget Catalog`
 
 ### Piece 2: Progress Bar, Status/Category/Search Filters
@@ -62,8 +62,8 @@ Professor Ri taps his chalk pointer on the filter funnel: composing independent 
 
 #### Interactive Target
 
-- **Selector**: `#nugget-bar, #nugget-category, #nugget-search`
-- **Anchor**: `46%, 18%`
+- **Selector**: `#nugget-category, #nugget-search, section.nugget-controls`
+- **Anchor**: `46%, 26%`
 - **Tour Spot**: `Progress & Category Filters`
 
 ### Piece 3: Expandable Card List & Embedded Media Helper
@@ -117,7 +117,7 @@ Professor Ri circles the event arrow linking desktop chat to the Nugget window: 
 #### Interactive Target
 
 - **Selector**: `#nugget-search, #nugget-bar-fill`
-- **Anchor**: `78%, 18%`
+- **Anchor**: `78%, 26%`
 - **Tour Spot**: `Search & Live Sync Bar`
 
 ## Interactive Tutorial Implementation Checklist

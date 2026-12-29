@@ -34,7 +34,7 @@ Professor Ri puts on his glasses, adjusts his teacher cap, and chalks out the ed
 
 #### Interactive Target
 
-- **Selector**: `#source-editor, #panel-editor`
+- **Selector**: `#source-editor, #tab-editor`
 - **Anchor**: `25%, 52%`
 - **Tour Spot**: `Split-Pane Editor & Frontmatter`
 
@@ -88,7 +88,7 @@ Professor Ri taps the chalk warning box on the blackboard: LLM context files are
 
 #### Interactive Target
 
-- **Selector**: `#alert-banner, #subtab-lint, #source-editor`
+- **Selector**: `#btn-autofix, #subtab-lint, #source-editor`
 - **Anchor**: `68%, 26%`
 - **Tour Spot**: `Prompt-Injection Scanner`
 
@@ -116,7 +116,7 @@ With chalk arrows radiating from the blackboard, Professor Ri shows how structur
 
 #### Interactive Target
 
-- **Selector**: `#tab-webmcp, #panel-webmcp`
+- **Selector**: `#tab-webmcp`
 - **Anchor**: `48%, 14%`
 - **Tour Spot**: `WebMCP Tool Playground`
 
