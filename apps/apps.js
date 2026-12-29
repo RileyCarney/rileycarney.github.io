@@ -9,6 +9,9 @@
 (function () {
   'use strict';
 
+  const BLANK_SITE_CFG = (typeof window !== 'undefined' && window.__CARNSI_BLANK_SITE__) || null;
+  const IS_BLANK_SYSTEM_ONLY = Boolean(BLANK_SITE_CFG && BLANK_SITE_CFG.systemAppsOnly);
+
   const REPO_CONFIG = {
     owner: 'RileyCarney',
     repo: 'rileycarney.github.io',
@@ -191,6 +194,7 @@
     desktopIconMobile: document.getElementById('desktop-icon-mobile'),
     desktopIconFiles: document.getElementById('desktop-icon-files'),
     desktopIconStatistics: document.getElementById('desktop-icon-statistics'),
+    desktopIconLog: document.getElementById('desktop-icon-log'),
     desktopIconAppManager: document.getElementById('desktop-icon-app-manager'),
     desktopIconMarketplace: document.getElementById('desktop-icon-marketplace'),
     desktopIconShell: document.getElementById('desktop-icon-shell'),
@@ -311,15 +315,37 @@
     });
   }
 
+  const logListeners = new Set();
+  const MAX_LOG_LINES = 200;
+
+  function notifyLogListeners() {
+    logListeners.forEach(function (fn) {
+      try {
+        fn(state.logLines);
+      } catch (_err) {
+        // Ignore listener error
+      }
+    });
+  }
+
+  function clearLogLines() {
+    state.logLines = [];
+    if (dom.discoveryLog) {
+      dom.discoveryLog.textContent = '';
+    }
+    notifyLogListeners();
+  }
+
   function addLog(message) {
     state.logLines.push('[' + nowStamp() + '] ' + message);
-    if (state.logLines.length > 40) {
-      state.logLines = state.logLines.slice(-40);
+    if (state.logLines.length > MAX_LOG_LINES) {
+      state.logLines = state.logLines.slice(-MAX_LOG_LINES);
     }
     if (dom.discoveryLog) {
       dom.discoveryLog.textContent = state.logLines.join('\n');
       dom.discoveryLog.scrollTop = dom.discoveryLog.scrollHeight;
     }
+    notifyLogListeners();
   }
 
   function setStatus(text) {
@@ -958,76 +984,90 @@
     dom.rescanBtn.disabled = true;
 
     try {
-      const merged = new Map();
       const activeSources = [];
+      let probed = [];
 
-      // Run GitHub Tree API and local site-link crawler in parallel
-      const [ghResult, crawlResult] = await Promise.all([
-        discoverFromGitHub(bypassCache),
-        discoverFromSiteLinks()
-      ]);
-
-      if (ghResult.apps.length > 0) {
-        activeSources.push(ghResult.label);
-        ghResult.apps.forEach(function (app) {
-          merged.set(app.slug, app);
-        });
-      }
-
-      if (crawlResult.apps.length > 0) {
-        activeSources.push(crawlResult.label);
-        crawlResult.apps.forEach(function (app) {
-          if (merged.has(app.slug)) {
-            // Enrich GitHub entry with linkLabel if present
-            const existing = merged.get(app.slug);
-            if (!existing.linkLabel && app.linkLabel) {
-              existing.linkLabel = app.linkLabel;
-            }
-          } else {
-            merged.set(app.slug, app);
-          }
-        });
-      }
-
-      if (merged.size === 0) {
-        addLog('No live sources returned apps; engaging offline fallback seeds');
-        activeSources.push('Offline Fallback');
-        OFFLINE_FALLBACK_APPS.forEach(function (app) {
-          merged.set(app.slug, Object.assign({}, app, { sourceDetail: 'Offline Fallback Seed' }));
-        });
+      if (IS_BLANK_SYSTEM_ONLY) {
+        activeSources.push('System Only (Blank Export)');
+        setAppsLoadingProgress(0, 0);
+        addLog('Blank site mode: skipping built-in app discovery (system apps only).');
       } else {
-        let localAdded = 0;
-        const isFileProtocol = window.location.protocol === 'file:';
-        OFFLINE_FALLBACK_APPS.forEach(function (app) {
-          if (!merged.has(app.slug)) {
-            merged.set(app.slug, Object.assign({}, app, { sourceDetail: 'Local Registry Seed' }));
-            localAdded++;
-          } else if (isFileProtocol) {
-            merged.get(app.slug).entry = app.entry;
-          }
-        });
-        if (localAdded > 0) {
-          activeSources.push('Local Registry');
-          addLog('Merged ' + localAdded + ' local registry app(s) not yet on remote tree');
+        const merged = new Map();
+
+        // Run GitHub Tree API and local site-link crawler in parallel
+        const [ghResult, crawlResult] = await Promise.all([
+          discoverFromGitHub(bypassCache),
+          discoverFromSiteLinks()
+        ]);
+
+        if (ghResult.apps.length > 0) {
+          activeSources.push(ghResult.label);
+          ghResult.apps.forEach(function (app) {
+            merged.set(app.slug, app);
+          });
         }
+
+        if (crawlResult.apps.length > 0) {
+          activeSources.push(crawlResult.label);
+          crawlResult.apps.forEach(function (app) {
+            if (merged.has(app.slug)) {
+              // Enrich GitHub entry with linkLabel if present
+              const existing = merged.get(app.slug);
+              if (!existing.linkLabel && app.linkLabel) {
+                existing.linkLabel = app.linkLabel;
+              }
+            } else {
+              merged.set(app.slug, app);
+            }
+          });
+        }
+
+        if (merged.size === 0) {
+          addLog('No live sources returned apps; engaging offline fallback seeds');
+          activeSources.push('Offline Fallback');
+          OFFLINE_FALLBACK_APPS.forEach(function (app) {
+            merged.set(app.slug, Object.assign({}, app, { sourceDetail: 'Offline Fallback Seed' }));
+          });
+        } else {
+          let localAdded = 0;
+          const isFileProtocol = window.location.protocol === 'file:';
+          OFFLINE_FALLBACK_APPS.forEach(function (app) {
+            if (!merged.has(app.slug)) {
+              merged.set(app.slug, Object.assign({}, app, { sourceDetail: 'Local Registry Seed' }));
+              localAdded++;
+            } else if (isFileProtocol) {
+              merged.get(app.slug).entry = app.entry;
+            }
+          });
+          if (localAdded > 0) {
+            activeSources.push('Local Registry');
+            addLog('Merged ' + localAdded + ' local registry app(s) not yet on remote tree');
+          }
+        }
+
+        const candidates = Array.from(merged.values());
+        addLog('Introspecting ' + candidates.length + ' discovered application(s)...');
+
+        let loadedCount = 0;
+        const totalCount = candidates.length;
+        setAppsLoadingProgress(0, totalCount);
+
+        probed = await Promise.all(candidates.map(function (candidate) {
+          return introspectApp(candidate).then(function (result) {
+            loadedCount += 1;
+            setAppsLoadingProgress(loadedCount, totalCount);
+            return result;
+          });
+        }));
       }
-
-      const candidates = Array.from(merged.values());
-      addLog('Introspecting ' + candidates.length + ' discovered application(s)...');
-
-      let loadedCount = 0;
-      const totalCount = candidates.length;
-      setAppsLoadingProgress(0, totalCount);
-
-      const probed = await Promise.all(candidates.map(function (candidate) {
-        return introspectApp(candidate).then(function (result) {
-          loadedCount += 1;
-          setAppsLoadingProgress(loadedCount, totalCount);
-          return result;
-        });
-      }));
-      const builtinSlugSet = new Set(probed.map(function (a) { return String(a.slug).toLowerCase(); }));
-      Object.keys(BUILTIN_APP_TITLES).forEach(function (s) { builtinSlugSet.add(s.toLowerCase()); });
+      const builtinSlugSet = new Set(
+        IS_BLANK_SYSTEM_ONLY
+          ? []
+          : probed.map(function (a) { return String(a.slug).toLowerCase(); })
+      );
+      if (!IS_BLANK_SYSTEM_ONLY) {
+        Object.keys(BUILTIN_APP_TITLES).forEach(function (s) { builtinSlugSet.add(s.toLowerCase()); });
+      }
 
       if (window.AppStore && typeof window.AppStore.list === 'function') {
         try {
@@ -1110,6 +1150,12 @@
             openMobileStatisticsOverlay();
           } else {
             openStatisticsWindow();
+          }
+        } else if (requestedSlug === 'log') {
+          if (isMobileViewport()) {
+            openMobileLogOverlay();
+          } else {
+            openLogWindow();
           }
         } else if (requestedSlug === 'activity-monitor') {
           openActivityMonitorWindow();
@@ -1280,6 +1326,7 @@
     files: 'Files',
     mobile: 'Mobile',
     statistics: 'Statistics',
+    log: 'Log',
     'activity-monitor': 'Activity Monitor',
     'linux-shell': 'Shell',
     'manager': 'Manager',
@@ -2423,13 +2470,14 @@
   const hiddenAppsSet = new Set();
   let hasSavedHiddenApps = false;
 
-  const PROTECTED_SYSTEM_SLUGS = new Set(['shell', 'manager', 'marketplace', 'statistics', 'files', 'mobile']);
+  const PROTECTED_SYSTEM_SLUGS = new Set(['shell', 'manager', 'marketplace', 'statistics', 'log', 'files', 'mobile']);
   const DEFAULT_UNHIDDEN_APP_SLUGS = new Set([
     'apps',
     'manager',
     'marketplace',
     'shell',
     'statistics',
+    'log',
     'files',
     'mobile',
     'messaging',
@@ -2441,7 +2489,9 @@
   }
 
   function applyDefaultHiddenApps(apps) {
-    const sourceList = Array.isArray(apps) && apps.length > 0 ? apps : OFFLINE_FALLBACK_APPS;
+    const sourceList = Array.isArray(apps) && apps.length > 0
+      ? apps
+      : (IS_BLANK_SYSTEM_ONLY ? [] : OFFLINE_FALLBACK_APPS);
     sourceList.forEach(function (app) {
       if (!app || !app.slug) return;
       if (isInstalledApp(app)) return;
@@ -2457,7 +2507,8 @@
     { slug: 'marketplace', title: 'Marketplace', tags: ['Management'], iconId: 'desktop-icon-marketplace', isSystemApp: true },
     { slug: 'mobile', title: 'Mobile', tags: ['Management'], iconId: 'desktop-icon-mobile', isSystemApp: true },
     { slug: 'shell', title: 'Shell', tags: ['Management'], iconId: 'desktop-icon-shell', isSystemApp: true },
-    { slug: 'statistics', title: 'Statistics', tags: ['Management'], iconId: 'desktop-icon-statistics', isSystemApp: true }
+    { slug: 'statistics', title: 'Statistics', tags: ['Management'], iconId: 'desktop-icon-statistics', isSystemApp: true },
+    { slug: 'log', title: 'Log', tags: ['Management'], iconId: 'desktop-icon-log', isSystemApp: true }
   ];
 
   function isProtectedSystemApp(slug) {
@@ -2488,6 +2539,10 @@
     }
     if (key === 'statistics') {
       openStatisticsWindow(dom.desktopIconStatistics);
+      return true;
+    }
+    if (key === 'log') {
+      openLogWindow(dom.desktopIconLog);
       return true;
     }
     return false;
@@ -2649,7 +2704,19 @@
     renderLeftAppsLauncher();
   }
 
-  function renderKpis() {
+  const telemetryListeners = new Set();
+
+  function notifyTelemetryListeners() {
+    telemetryListeners.forEach(function (fn) {
+      try {
+        fn();
+      } catch (_err) {
+        // Ignore listener error
+      }
+    });
+  }
+
+  function computeKpiSummary() {
     const total = state.apps.length;
     const okApps = state.apps.filter(function (a) { return a.ok; });
     const latencies = state.apps
@@ -2661,28 +2728,45 @@
     const totalFiles = state.apps.reduce(function (sum, a) {
       return sum + (typeof a.fileCount === 'number' ? a.fileCount : 0);
     }, 0);
-
-    dom.kpiCount.textContent = String(total);
-    dom.kpiCountDelta.textContent = state.discoverySources.join(' + ') || 'Idle';
-
-    dom.kpiHealth.textContent = okApps.length + ' / ' + total + ' OK';
     const pct = total > 0 ? Math.round((okApps.length / total) * 100) : 0;
-    dom.kpiHealthDelta.textContent = pct + '% reachable';
 
+    let latencyVal = 'N/A';
+    let latencyDelta = window.location.protocol === 'file:' ? 'Local file mode' : 'No probes';
     if (latencies.length > 0) {
       const avg = latencies.reduce(function (s, v) { return s + v; }, 0) / latencies.length;
       const min = Math.min.apply(null, latencies);
       const max = Math.max.apply(null, latencies);
-      dom.kpiLatency.textContent = Math.round(avg) + ' ms';
-      dom.kpiLatencyDelta.textContent = 'Range: ' + Math.round(min) + '–' + Math.round(max) + ' ms';
-    } else {
-      dom.kpiLatency.textContent = 'N/A';
-      dom.kpiLatencyDelta.textContent = window.location.protocol === 'file:' ? 'Local file mode' : 'No probes';
+      latencyVal = Math.round(avg) + ' ms';
+      latencyDelta = 'Range: ' + Math.round(min) + '–' + Math.round(max) + ' ms';
     }
 
-    dom.kpiPayload.textContent = payloadBytes > 0 ? formatBytes(payloadBytes) : '-- KB';
-    dom.kpiPayloadDelta.textContent =
-      totalFiles > 0 ? totalFiles + ' files across ' + total + ' directories' : total + ' HTML entry docs';
+    return {
+      total: total,
+      okCount: okApps.length,
+      countVal: String(total),
+      countDelta: state.discoverySources.join(' + ') || 'Idle',
+      healthVal: okApps.length + ' / ' + total + ' OK',
+      healthDelta: pct + '% reachable',
+      latencyVal: latencyVal,
+      latencyDelta: latencyDelta,
+      payloadVal: payloadBytes > 0 ? formatBytes(payloadBytes) : '-- KB',
+      payloadDelta: totalFiles > 0 ? totalFiles + ' files across ' + total + ' directories' : total + ' HTML entry docs',
+      payloadBytes: payloadBytes
+    };
+  }
+
+  function renderKpis() {
+    const summary = computeKpiSummary();
+    const total = summary.total;
+
+    if (dom.kpiCount) dom.kpiCount.textContent = summary.countVal;
+    if (dom.kpiCountDelta) dom.kpiCountDelta.textContent = summary.countDelta;
+    if (dom.kpiHealth) dom.kpiHealth.textContent = summary.healthVal;
+    if (dom.kpiHealthDelta) dom.kpiHealthDelta.textContent = summary.healthDelta;
+    if (dom.kpiLatency) dom.kpiLatency.textContent = summary.latencyVal;
+    if (dom.kpiLatencyDelta) dom.kpiLatencyDelta.textContent = summary.latencyDelta;
+    if (dom.kpiPayload) dom.kpiPayload.textContent = summary.payloadVal;
+    if (dom.kpiPayloadDelta) dom.kpiPayloadDelta.textContent = summary.payloadDelta;
 
     if (dom.statusMem) {
       const memBytes = state.apps.reduce(function (sum, a) {
@@ -2691,9 +2775,11 @@
         return sum;
       }, 0);
       const memState =
-        total === 0 ? 'EMPTY' : okApps.length === total ? 'OK' : okApps.length + '/' + total + ' OK';
+        total === 0 ? 'EMPTY' : summary.okCount === total ? 'OK' : summary.okCount + '/' + total + ' OK';
       dom.statusMem.textContent = 'MEM: ' + (memBytes > 0 ? formatBytes(memBytes) : '--') + ' ' + memState;
     }
+
+    notifyTelemetryListeners();
   }
 
   function renderActionsMenu() {
@@ -3383,6 +3469,19 @@
         svg.appendChild(createSvgEl('rect', { x: 7, y: 8, width: 2, height: 3, fill: 'var(--d-accent)' }));
         svg.appendChild(createSvgEl('rect', { x: 6, y: 11, width: 4, height: 1, fill: 'var(--d-accent)' }));
         break;
+      case 'log':
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 1, width: 12, height: 14, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 2, width: 10, height: 12, fill: 'var(--d-surface2)' }));
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 4, width: 2, height: 1, fill: 'var(--d-accent)' }));
+        svg.appendChild(createSvgEl('rect', { x: 7, y: 4, width: 5, height: 1, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 6, width: 2, height: 1, fill: 'var(--d-accent)' }));
+        svg.appendChild(createSvgEl('rect', { x: 7, y: 6, width: 4, height: 1, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 8, width: 2, height: 1, fill: 'var(--d-accent)' }));
+        svg.appendChild(createSvgEl('rect', { x: 7, y: 8, width: 5, height: 1, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 10, width: 2, height: 1, fill: 'var(--d-accent)' }));
+        svg.appendChild(createSvgEl('rect', { x: 7, y: 10, width: 3, height: 1, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 12, width: 6, height: 1, fill: 'var(--d-border)' }));
+        break;
       case 'manager':
         svg.appendChild(createSvgEl('rect', { x: 0, y: 1, width: 16, height: 14, fill: 'var(--d-text)' }));
         svg.appendChild(createSvgEl('rect', { x: 1, y: 2, width: 14, height: 2, fill: 'var(--d-accent)' }));
@@ -4034,6 +4133,28 @@
       openMobileStatisticsOverlay();
     });
     tiles.push(statsTile);
+
+    const logTile = document.createElement('button');
+    logTile.type = 'button';
+    logTile.className = 'mobile-app-tile phone-sim-tile';
+    logTile.setAttribute('role', 'listitem');
+    logTile.title = 'Open Log';
+    logTile.setAttribute('aria-label', 'Open Log');
+
+    const logIconBox = document.createElement('span');
+    logIconBox.className = 'mobile-app-icon';
+    logIconBox.appendChild(createAppIconSvg('log', 28));
+
+    const logLabel = document.createElement('span');
+    logLabel.className = 'mobile-app-label';
+    logLabel.textContent = 'Log';
+
+    logTile.appendChild(logIconBox);
+    logTile.appendChild(logLabel);
+    logTile.addEventListener('click', function () {
+      openMobileLogOverlay();
+    });
+    tiles.push(logTile);
 
     const amTile = document.createElement('button');
     amTile.type = 'button';
@@ -7699,6 +7820,13 @@
   }
 
   async function loadFilesRepoTree(bypassCache) {
+    if (BLANK_SITE_CFG && Array.isArray(BLANK_SITE_CFG.files)) {
+      return {
+        items: BLANK_SITE_CFG.files.map(function (p) { return { path: p, type: 'blob', size: 0 }; }),
+        branch: 'local',
+        source: 'blank-site'
+      };
+    }
     const repoInfo = getRepoIdentity();
     const readCache = function (key) {
       try {
@@ -12086,7 +12214,7 @@
     let actSortDir = 'desc';
     let actFilterText = '';
 
-    // Tab bar: Usage | Activity Monitor
+    // Tab bar: Usage | Activity Monitor | Achievements | Application
     const tabBar = document.createElement('div');
     tabBar.className = 'stats-tabs';
     tabBar.setAttribute('role', 'tablist');
@@ -12112,9 +12240,17 @@
     achTabBtn.setAttribute('aria-selected', 'false');
     achTabBtn.textContent = 'Achievements';
 
+    const appTabBtn = document.createElement('button');
+    appTabBtn.type = 'button';
+    appTabBtn.className = 'stats-tab';
+    appTabBtn.setAttribute('role', 'tab');
+    appTabBtn.setAttribute('aria-selected', 'false');
+    appTabBtn.textContent = 'Application';
+
     tabBar.appendChild(usageTabBtn);
     tabBar.appendChild(actTabBtn);
     tabBar.appendChild(achTabBtn);
+    tabBar.appendChild(appTabBtn);
 
     const usagePanel = document.createElement('div');
     usagePanel.className = 'stats-tab-panel';
@@ -12129,6 +12265,188 @@
     achPanel.className = 'stats-tab-panel ach-panel';
     achPanel.setAttribute('role', 'tabpanel');
     achPanel.hidden = true;
+
+    const appPanel = document.createElement('div');
+    appPanel.className = 'stats-tab-panel stats-app-panel';
+    appPanel.setAttribute('role', 'tabpanel');
+    appPanel.hidden = true;
+
+    const makeCopyBtn = function (label) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'retro-btn retro-btn-sm retro-icon-btn';
+      btn.title = label;
+      btn.setAttribute('aria-label', label);
+      const copySvg = createSvgEl('svg', {
+        class: 'icon-copy',
+        viewBox: '0 0 16 16',
+        width: 12,
+        height: 12,
+        'aria-hidden': 'true',
+        fill: 'none',
+        stroke: 'currentColor',
+        'stroke-width': 1.5,
+        'stroke-linejoin': 'miter'
+      });
+      copySvg.appendChild(createSvgEl('rect', { x: 5, y: 5, width: 9, height: 9 }));
+      copySvg.appendChild(createSvgEl('path', { d: 'M11 5V2H2v9h3' }));
+      const checkSvg = createSvgEl('svg', {
+        class: 'icon-check',
+        viewBox: '0 0 16 16',
+        width: 12,
+        height: 12,
+        'aria-hidden': 'true',
+        fill: 'none',
+        stroke: 'currentColor',
+        'stroke-width': 2,
+        'stroke-linecap': 'square',
+        'stroke-linejoin': 'miter'
+      });
+      checkSvg.appendChild(createSvgEl('path', { d: 'M2.5 8.5l3.5 3.5 7.5-7.5' }));
+      btn.appendChild(copySvg);
+      btn.appendChild(checkSvg);
+      return btn;
+    };
+
+    const appKpiGrid = document.createElement('div');
+    appKpiGrid.className = 'stats-kpis stats-app-kpis';
+
+    const makeAppKpi = function (labelText) {
+      const cell = document.createElement('div');
+      cell.className = 'retro-inset kpi-cell stats-app-kpi-cell';
+      const lbl = document.createElement('div');
+      lbl.className = 'kpi-label';
+      lbl.textContent = labelText;
+      const val = document.createElement('div');
+      val.className = 'kpi-value mono';
+      val.textContent = '--';
+      const delta = document.createElement('div');
+      delta.className = 'kpi-delta';
+      delta.textContent = '';
+      cell.appendChild(lbl);
+      cell.appendChild(val);
+      cell.appendChild(delta);
+      appKpiGrid.appendChild(cell);
+      return { val: val, delta: delta };
+    };
+
+    const appKpiCount = makeAppKpi('MOUNTED APPLICATIONS');
+    const appKpiHealth = makeAppKpi('HEALTH');
+    const appKpiLatency = makeAppKpi('MEAN LATENCY');
+    const appKpiPayload = makeAppKpi('PAYLOAD');
+
+    const appGrid = document.createElement('div');
+    appGrid.className = 'stats-app-grid';
+
+    // Telemetry Panel
+    const telemetryPanel = document.createElement('div');
+    telemetryPanel.className = 'retro-inset telemetry-panel';
+
+    const telHeader = document.createElement('div');
+    telHeader.className = 'panel-header-row';
+    const telHeaderActions = document.createElement('div');
+    telHeaderActions.className = 'panel-header-actions';
+    const telTitle = document.createElement('strong');
+    telTitle.textContent = 'Telemetry';
+    const telCopyBtn = makeCopyBtn('Copy telemetry statistics as JSON');
+    telCopyBtn.addEventListener('click', function () {
+      copyTextToClipboard(JSON.stringify(getTelemetryStats(), null, 2), telCopyBtn);
+    });
+    telHeaderActions.appendChild(telTitle);
+    telHeaderActions.appendChild(telCopyBtn);
+
+    const legend = document.createElement('div');
+    legend.className = 'chart-legend mono';
+    const makeLegendItem = function (swatchClass, text) {
+      const item = document.createElement('span');
+      item.className = 'legend-item';
+      const swatch = document.createElement('span');
+      swatch.className = 'legend-swatch ' + swatchClass;
+      swatch.setAttribute('aria-hidden', 'true');
+      item.appendChild(swatch);
+      item.appendChild(document.createTextNode(text));
+      return item;
+    };
+    legend.appendChild(makeLegendItem('swatch-primary', 'Payload KB'));
+    legend.appendChild(makeLegendItem('swatch-secondary', 'Latency ms'));
+    legend.appendChild(makeLegendItem('swatch-muted', 'Mean KB'));
+
+    telHeader.appendChild(telHeaderActions);
+    telHeader.appendChild(legend);
+
+    const appChartWrap = document.createElement('div');
+    appChartWrap.className = 'svg-wrap';
+    appChartWrap.setAttribute('role', 'img');
+    appChartWrap.setAttribute('aria-label', 'Stepped telemetry chart of application payload sizes and probe latencies');
+
+    const appChartCaption = document.createElement('div');
+    appChartCaption.className = 'chart-caption mono';
+    appChartCaption.textContent = 'Awaiting live probe telemetry...';
+
+    telemetryPanel.appendChild(telHeader);
+    telemetryPanel.appendChild(appChartWrap);
+    telemetryPanel.appendChild(appChartCaption);
+
+    // Application Configuration Inspector Panel
+    const inspectorPanel = document.createElement('div');
+    inspectorPanel.className = 'retro-inset inspector-panel';
+
+    const inspHeader = document.createElement('div');
+    inspHeader.className = 'panel-header-row';
+    const inspHeaderActions = document.createElement('div');
+    inspHeaderActions.className = 'panel-header-actions';
+    const inspTitle = document.createElement('strong');
+    inspTitle.textContent = 'Application Configuration';
+    const inspCopyBtn = makeCopyBtn('Copy Application Configuration as JSON');
+    inspCopyBtn.addEventListener('click', function () {
+      const config = getSelectedAppConfig();
+      if (!config) return;
+      copyTextToClipboard(JSON.stringify(config, null, 2), inspCopyBtn);
+    });
+    inspHeaderActions.appendChild(inspTitle);
+    inspHeaderActions.appendChild(inspCopyBtn);
+
+    const appInspectorSlug = document.createElement('span');
+    appInspectorSlug.className = 'mono muted-note';
+    appInspectorSlug.textContent = 'none';
+
+    inspHeader.appendChild(inspHeaderActions);
+    inspHeader.appendChild(appInspectorSlug);
+
+    const inspScroll = document.createElement('div');
+    inspScroll.className = 'table-scroll';
+    const inspTable = document.createElement('table');
+    inspTable.className = 'inspector-table';
+    inspTable.setAttribute('border', '1');
+    inspTable.setAttribute('cellpadding', '3');
+    inspTable.setAttribute('cellspacing', '0');
+    const appInspectorTbody = document.createElement('tbody');
+    inspTable.appendChild(appInspectorTbody);
+    inspScroll.appendChild(inspTable);
+
+    inspectorPanel.appendChild(inspHeader);
+    inspectorPanel.appendChild(inspScroll);
+
+    appGrid.appendChild(telemetryPanel);
+    appGrid.appendChild(inspectorPanel);
+
+    appPanel.appendChild(appGrid);
+    appPanel.appendChild(appKpiGrid);
+
+    const renderApplicationTab = function () {
+      const summary = computeKpiSummary();
+      appKpiCount.val.textContent = summary.countVal;
+      appKpiCount.delta.textContent = summary.countDelta;
+      appKpiHealth.val.textContent = summary.healthVal;
+      appKpiHealth.delta.textContent = summary.healthDelta;
+      appKpiLatency.val.textContent = summary.latencyVal;
+      appKpiLatency.delta.textContent = summary.latencyDelta;
+      appKpiPayload.val.textContent = summary.payloadVal;
+      appKpiPayload.delta.textContent = summary.payloadDelta;
+
+      renderInspectorInto(appInspectorSlug, appInspectorTbody);
+      renderSteppedTelemetryChart(appChartWrap, appChartCaption);
+    };
 
     const kpiGrid = document.createElement('div');
     kpiGrid.className = 'stats-kpis';
@@ -12349,6 +12667,7 @@
     root.appendChild(usagePanel);
     root.appendChild(actPanel);
     root.appendChild(achPanel);
+    root.appendChild(appPanel);
 
     const ACH_ICON_GRIDS = {
       opens: [
@@ -12665,22 +12984,28 @@
     const setActiveTab = function (tab) {
       const showActivity = tab === 'activity';
       const showAch = tab === 'achievements';
-      const showUsage = !showActivity && !showAch;
+      const showApp = tab === 'application';
+      const showUsage = !showActivity && !showAch && !showApp;
       usagePanel.hidden = !showUsage;
       actPanel.hidden = !showActivity;
       achPanel.hidden = !showAch;
+      appPanel.hidden = !showApp;
       usageTabBtn.classList.toggle('is-active', showUsage);
       usageTabBtn.setAttribute('aria-selected', String(showUsage));
       actTabBtn.classList.toggle('is-active', showActivity);
       actTabBtn.setAttribute('aria-selected', String(showActivity));
       achTabBtn.classList.toggle('is-active', showAch);
       achTabBtn.setAttribute('aria-selected', String(showAch));
+      appTabBtn.classList.toggle('is-active', showApp);
+      appTabBtn.setAttribute('aria-selected', String(showApp));
       if (showActivity) {
         sampleActivityMetrics(false);
         renderActivityTab();
       } else if (showAch) {
         evaluateAchievements(true, true);
         renderAchievementsTab();
+      } else if (showApp) {
+        renderApplicationTab();
       } else {
         render();
       }
@@ -12689,6 +13014,7 @@
     usageTabBtn.addEventListener('click', function () { setActiveTab('usage'); });
     actTabBtn.addEventListener('click', function () { setActiveTab('activity'); });
     achTabBtn.addEventListener('click', function () { setActiveTab('achievements'); });
+    appTabBtn.addEventListener('click', function () { setActiveTab('application'); });
 
     const renderActivityTab = function () {
       const rows = getActivityDbRows();
@@ -12948,10 +13274,12 @@
     statsListeners.add(render);
     activityListeners.add(renderActivityTab);
     achievementListeners.add(renderAchievementsTab);
+    telemetryListeners.add(renderApplicationTab);
     startEventLoopProbe();
     sampleActivityMetrics(false);
     render();
     renderActivityTab();
+    renderApplicationTab();
 
     return {
       el: root,
@@ -12959,11 +13287,13 @@
         render();
         renderActivityTab();
         renderAchievementsTab();
+        renderApplicationTab();
       },
       destroy: function () {
         statsListeners.delete(render);
         activityListeners.delete(renderActivityTab);
         achievementListeners.delete(renderAchievementsTab);
+        telemetryListeners.delete(renderApplicationTab);
       }
     };
   }
@@ -13686,6 +14016,211 @@
     mobileStatsOverlayEl.hidden = false;
   }
 
+  function buildLogView(options) {
+    const isCompact = Boolean(options && options.compact);
+    const root = document.createElement('div');
+    root.className = 'log-view' + (isCompact ? ' is-compact' : '');
+
+    const toolbar = document.createElement('div');
+    toolbar.className = 'log-view-toolbar';
+
+    const left = document.createElement('div');
+    left.className = 'log-view-meta';
+
+    const heading = document.createElement('strong');
+    heading.textContent = 'System Log';
+
+    const countEl = document.createElement('span');
+    countEl.className = 'mono muted-note';
+
+    left.appendChild(heading);
+    left.appendChild(countEl);
+
+    const actions = document.createElement('div');
+    actions.className = 'log-view-actions';
+
+    const copyBtn = document.createElement('button');
+    copyBtn.type = 'button';
+    copyBtn.className = 'retro-btn retro-btn-sm';
+    copyBtn.textContent = 'Copy';
+    copyBtn.title = 'Copy log to clipboard';
+    copyBtn.setAttribute('aria-label', 'Copy log to clipboard');
+
+    const clearBtn = document.createElement('button');
+    clearBtn.type = 'button';
+    clearBtn.className = 'retro-btn retro-btn-sm';
+    clearBtn.textContent = 'Clear';
+    clearBtn.title = 'Clear log entries';
+    clearBtn.setAttribute('aria-label', 'Clear log entries');
+
+    actions.appendChild(copyBtn);
+    actions.appendChild(clearBtn);
+
+    toolbar.appendChild(left);
+    toolbar.appendChild(actions);
+
+    const output = document.createElement('pre');
+    output.className = 'discovery-log mono log-app-output';
+    output.setAttribute('aria-live', 'polite');
+
+    root.appendChild(toolbar);
+    root.appendChild(output);
+
+    function render(lines) {
+      const list = Array.isArray(lines) ? lines : state.logLines;
+      const nearBottom = output.scrollHeight - output.scrollTop - output.clientHeight < 28;
+      output.textContent = list.length > 0 ? list.join('\n') : '(No log entries yet)';
+      countEl.textContent = list.length + (list.length === 1 ? ' entry' : ' entries');
+      if (nearBottom) {
+        output.scrollTop = output.scrollHeight;
+      }
+    }
+
+    copyBtn.addEventListener('click', function () {
+      const text = state.logLines.join('\n');
+      if (!text) return;
+      copyTextToClipboard(text, copyBtn);
+    });
+
+    clearBtn.addEventListener('click', function () {
+      clearLogLines();
+    });
+
+    const onUpdate = function (lines) {
+      render(lines);
+    };
+    logListeners.add(onUpdate);
+    render(state.logLines);
+    output.scrollTop = output.scrollHeight;
+
+    return {
+      el: root,
+      refresh: function () {
+        render(state.logLines);
+      },
+      destroy: function () {
+        logListeners.delete(onUpdate);
+      }
+    };
+  }
+
+  function openLogWindow(pushUpFrom) {
+    recordAppUse('log');
+    let viewCtrl = null;
+    let logUrl = '?app=log';
+    try {
+      const resolved = new URL(window.location.href);
+      resolved.searchParams.set('app', 'log');
+      logUrl = resolved.toString();
+    } catch (_err) {
+      // Keep relative ?app=log
+    }
+
+    openDesktopWindow(
+      {
+        slug: 'log',
+        title: 'Log',
+        url: logUrl
+      },
+      'log',
+      {
+        width: 640,
+        height: 400,
+        allowMobileView: true,
+        pushUpFrom: pushUpFrom || null,
+        onForceRefresh: function () {
+          if (viewCtrl) viewCtrl.refresh();
+        },
+        onMobileViewChange: function (enabled) {
+          if (viewCtrl && viewCtrl.el) {
+            viewCtrl.el.classList.toggle('is-compact', Boolean(enabled));
+          }
+        },
+        onReopen: function () {
+          if (viewCtrl) viewCtrl.refresh();
+        },
+        onClose: function () {
+          if (viewCtrl) {
+            viewCtrl.destroy();
+            viewCtrl = null;
+          }
+        },
+        buildBody: function (body) {
+          viewCtrl = buildLogView({ compact: false });
+          body.classList.add('log-win-body');
+          body.appendChild(viewCtrl.el);
+        }
+      }
+    );
+  }
+
+  let mobileLogOverlayEl = null;
+  let mobileLogViewCtrl = null;
+
+  function closeMobileLogOverlay() {
+    if (mobileLogViewCtrl) {
+      mobileLogViewCtrl.destroy();
+      mobileLogViewCtrl = null;
+    }
+    if (mobileLogOverlayEl) {
+      mobileLogOverlayEl.hidden = true;
+      const body = mobileLogOverlayEl.querySelector('.mobile-stats-body');
+      if (body) body.textContent = '';
+    }
+  }
+
+  function openMobileLogOverlay() {
+    recordAppUse('log');
+    const screen = document.getElementById('mobile-app-screen');
+    if (!screen) return;
+
+    if (!mobileLogOverlayEl) {
+      mobileLogOverlayEl = document.createElement('div');
+      mobileLogOverlayEl.id = 'mobile-log-overlay';
+      mobileLogOverlayEl.className = 'mobile-stats-overlay';
+      mobileLogOverlayEl.setAttribute('role', 'dialog');
+      mobileLogOverlayEl.setAttribute('aria-label', 'Log');
+
+      const header = document.createElement('header');
+      header.className = 'mobile-status-bar mobile-stats-header';
+
+      const left = document.createElement('div');
+      left.className = 'mobile-status-left';
+      left.appendChild(createAppIconSvg('log', 14));
+      const title = document.createElement('span');
+      title.className = 'mobile-status-title';
+      title.textContent = 'Log';
+      left.appendChild(title);
+
+      const backBtn = document.createElement('button');
+      backBtn.type = 'button';
+      backBtn.className = 'mobile-dock-btn mobile-stats-back-btn';
+      backBtn.title = 'Home';
+      backBtn.setAttribute('aria-label', 'Home');
+      backBtn.appendChild(createMobileHomeIconSvg(14));
+      backBtn.addEventListener('click', closeMobileLogOverlay);
+
+      header.appendChild(left);
+      header.appendChild(backBtn);
+
+      const body = document.createElement('div');
+      body.className = 'mobile-stats-body';
+
+      mobileLogOverlayEl.appendChild(header);
+      mobileLogOverlayEl.appendChild(body);
+      screen.appendChild(mobileLogOverlayEl);
+    }
+
+    const body = mobileLogOverlayEl.querySelector('.mobile-stats-body');
+    if (body) {
+      body.textContent = '';
+      if (mobileLogViewCtrl) mobileLogViewCtrl.destroy();
+      mobileLogViewCtrl = buildLogView({ compact: true });
+      body.appendChild(mobileLogViewCtrl.el);
+    }
+    mobileLogOverlayEl.hidden = false;
+  }
+
   function initTaskbarClock() {
     const updateClock = function () {
       const d = new Date();
@@ -13702,14 +14237,30 @@
     window.setInterval(updateClock, 15000);
   }
 
-  function renderInspector() {
+  function renderInspectorInto(slugEl, tbodyEl) {
     const app = state.apps.find(function (a) { return a.slug === state.selectedSlug; });
     if (!app) {
-      dom.inspectorSlug.textContent = 'none';
+      if (slugEl) slugEl.textContent = 'none';
+      if (tbodyEl) {
+        tbodyEl.textContent = '';
+        ['Name', 'Tags', 'File', 'Payload', 'Files', 'Size', 'Uses', 'Security', 'Status', 'Discovery'].forEach(function (label) {
+          const tr = document.createElement('tr');
+          const th = document.createElement('th');
+          th.textContent = label;
+          const td = document.createElement('td');
+          td.className = 'mono';
+          td.textContent = '--';
+          tr.appendChild(th);
+          tr.appendChild(td);
+          tbodyEl.appendChild(tr);
+        });
+      }
       return;
     }
 
-    dom.inspectorSlug.textContent = './' + app.slug + '/';
+    if (slugEl) slugEl.textContent = './' + app.slug + '/';
+    if (!tbodyEl) return;
+
     const rows = [
       ['Name', app.title],
       ['Tags', (app.tags || []).join(', ') || '--'],
@@ -13732,7 +14283,7 @@
       ['Discovery', app.sourceDetail]
     ];
 
-    dom.inspectorTbody.textContent = '';
+    tbodyEl.textContent = '';
     rows.forEach(function (pair) {
       const tr = document.createElement('tr');
       const th = document.createElement('th');
@@ -13742,8 +14293,15 @@
       td.textContent = pair[1];
       tr.appendChild(th);
       tr.appendChild(td);
-      dom.inspectorTbody.appendChild(tr);
+      tbodyEl.appendChild(tr);
     });
+  }
+
+  function renderInspector() {
+    if (dom.inspectorSlug || dom.inspectorTbody) {
+      renderInspectorInto(dom.inspectorSlug, dom.inspectorTbody);
+    }
+    notifyTelemetryListeners();
   }
 
   /* --------------------------------------------------------------------------
@@ -13767,7 +14325,14 @@
     return el;
   }
 
-  function renderSteppedTelemetryChart() {
+  function renderSteppedTelemetryChart(targetWrap, targetCaption) {
+    const wrapEl = targetWrap || dom.chartWrap;
+    const captionEl = targetCaption || dom.chartCaption;
+    const isGlobalCall = !targetWrap && !targetCaption;
+    if (!wrapEl || !captionEl) {
+      if (isGlobalCall) notifyTelemetryListeners();
+      return;
+    }
     const apps = getVisibleApps();
     const W = 640;
     const H = 204;
@@ -13793,9 +14358,10 @@
         'font-size': 12,
         fill: '#555555'
       }, 'No application telemetry to plot.'));
-      dom.chartWrap.textContent = '';
-      dom.chartWrap.appendChild(emptySvg);
-      dom.chartCaption.textContent = 'No rows available.';
+      wrapEl.textContent = '';
+      wrapEl.appendChild(emptySvg);
+      captionEl.textContent = 'No rows available.';
+      if (isGlobalCall) notifyTelemetryListeners();
       return;
     }
 
@@ -13985,15 +14551,16 @@
 
     xLabelNodes.forEach(function (node) { svg.appendChild(node); });
 
-    dom.chartWrap.textContent = '';
-    dom.chartWrap.appendChild(svg);
-    dom.chartCaption.textContent =
+    wrapEl.textContent = '';
+    wrapEl.appendChild(svg);
+    captionEl.textContent =
       'Mean Entry Payload: ' +
       meanKb.toFixed(1) +
       ' KB | Peak: ' +
       Math.max.apply(null, kbValues).toFixed(1) +
       ' KB | Plotted Apps: ' +
       apps.length;
+    if (isGlobalCall) notifyTelemetryListeners();
   }
 
   /* --------------------------------------------------------------------------
@@ -14212,14 +14779,24 @@
   const POINTER_STYLE_STORAGE_KEY = 'carnsi_apps_pointer_style_v1';
   let activePointerStylePref = 'default';
   let activeResolvedPointer = null;
-  const VALID_APP_STYLES = ['classic', 'classic-dark', 'blueprint', 'minimalism', 'editorial'];
-  const BUILTIN_STYLE_META = {
+  const ALL_APP_STYLES = ['classic', 'classic-dark', 'blueprint', 'minimalism', 'editorial'];
+  const VALID_APP_STYLES = (BLANK_SITE_CFG && Array.isArray(BLANK_SITE_CFG.allowedStyles) && BLANK_SITE_CFG.allowedStyles.length > 0)
+    ? ALL_APP_STYLES.filter(function (k) { return BLANK_SITE_CFG.allowedStyles.indexOf(k) !== -1; })
+    : ALL_APP_STYLES.slice();
+  if (VALID_APP_STYLES.length === 0) {
+    VALID_APP_STYLES.push('classic', 'classic-dark');
+  }
+  const ALL_BUILTIN_STYLE_META = {
     classic: { name: '1996 Classic', aliases: ['1996-classic', 'classic', '1996 raw html directory'] },
     'classic-dark': { name: '1996 Classic Dark', aliases: ['1996-classic-dark', 'classic-dark', 'dark-classic'] },
     blueprint: { name: 'Architectural Cyan Blueprint', aliases: ['architectural-cyan-blueprint', 'blueprint'] },
     minimalism: { name: 'Minimalism', aliases: ['minimalism'] },
     editorial: { name: 'Warm Editorial', aliases: ['warm-editorial', 'editorial'] }
   };
+  const BUILTIN_STYLE_META = {};
+  VALID_APP_STYLES.forEach(function (k) {
+    if (ALL_BUILTIN_STYLE_META[k]) BUILTIN_STYLE_META[k] = ALL_BUILTIN_STYLE_META[k];
+  });
   const CUSTOM_STYLE_TOKEN_VARS = [
     '--d-font-head',
     '--d-font-body',
@@ -14243,7 +14820,7 @@
   };
   let activeDesktopPalette = Object.assign({}, DEFAULT_PALETTE);
   let activeMobilePalette = Object.assign({}, DEFAULT_PALETTE);
-  const PALETTE_PRESETS = {
+  const ALL_PALETTE_PRESETS = {
     classic: DEFAULT_PALETTE,
     'classic-dark': {
       '--d-bg': '#1b1d21',
@@ -14286,6 +14863,10 @@
       '--d-border': '#ddd3c5'
     }
   };
+  const PALETTE_PRESETS = {};
+  VALID_APP_STYLES.forEach(function (k) {
+    if (ALL_PALETTE_PRESETS[k]) PALETTE_PRESETS[k] = ALL_PALETTE_PRESETS[k];
+  });
 
   function syncPaletteInputs(palette) {
     document.querySelectorAll('.palette-color-input[data-palette-var]').forEach(function (inp) {
@@ -15345,6 +15926,8 @@
         openFilesWindow(liveIcon);
       } else if (liveIcon === dom.desktopIconStatistics) {
         openStatisticsWindow(liveIcon);
+      } else if (liveIcon === dom.desktopIconLog) {
+        openLogWindow(liveIcon);
       } else if (liveIcon === dom.desktopIconAppManager) {
         openAppManagerWindow(liveIcon);
       } else if (liveIcon === dom.desktopIconMarketplace) {
@@ -15958,6 +16541,16 @@
           return;
         }
         openStatisticsWindow(dom.desktopIconStatistics);
+      });
+    }
+
+    if (dom.desktopIconLog) {
+      dom.desktopIconLog.addEventListener('click', function (e) {
+        if (e.defaultPrevented || Date.now() < Number(dom.desktopIconLog.dataset.suppressClickUntil || 0)) {
+          e.preventDefault();
+          return;
+        }
+        openLogWindow(dom.desktopIconLog);
       });
     }
 
@@ -17203,13 +17796,6 @@
       case 'export-md':
         exportMd();
         break;
-      case 'toggle-telemetry': {
-        const nextHidden = !dom.telemetrySection.hidden;
-        if (dom.logClientSection) dom.logClientSection.hidden = nextHidden;
-        dom.telemetrySection.hidden = nextHidden;
-        if (dom.kpiSection) dom.kpiSection.hidden = nextHidden;
-        break;
-      }
       case 'toggle-about':
         setAboutOpen(dom.aboutPanel.hidden);
         break;

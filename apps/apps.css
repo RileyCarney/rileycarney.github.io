@@ -3011,7 +3011,7 @@ button.retro-tag-btn.is-active {
 
 .retro-log-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  grid-template-columns: 1fr;
   gap: 12px;
   align-items: stretch;
 }
@@ -5621,6 +5621,62 @@ html[data-app-style="custom"] .files-drive-panel {
 
 
 /* --------------------------------------------------------------------------
+   Log Application (Desktop Window & Mobile Screen)
+   -------------------------------------------------------------------------- */
+
+.log-win-body {
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+  gap: 6px;
+  overflow: hidden;
+  min-height: 0;
+  height: 100%;
+  box-sizing: border-box;
+}
+
+.log-view {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1 1 auto;
+  min-height: 0;
+  height: 100%;
+  color: var(--d-text);
+  box-sizing: border-box;
+}
+
+.log-view-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+.log-view-meta,
+.log-view-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.log-app-output {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+  overflow-y: auto;
+  font-size: 11.5px;
+  line-height: 1.45;
+  padding: 8px;
+}
+
+.log-view.is-compact .log-app-output {
+  font-size: 10.5px;
+  padding: 6px;
+}
+
+/* --------------------------------------------------------------------------
    Statistics Application (Desktop Window, Mobile Simulator & Mobile Screen)
    -------------------------------------------------------------------------- */
 
@@ -6020,6 +6076,41 @@ html[data-app-style="custom"] .files-drive-panel {
 
 .stats-tab-panel[hidden] {
   display: none;
+}
+
+.stats-app-panel {
+  overflow-y: auto;
+  gap: 8px;
+  padding-right: 2px;
+}
+
+.stats-app-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: 8px;
+  align-items: stretch;
+}
+
+.stats-app-grid > * {
+  min-width: 0;
+}
+
+.stats-app-kpis {
+  flex: 0 0 auto;
+}
+
+.stats-app-kpi-cell {
+  padding: 6px 8px;
+}
+
+.stats-view.is-compact .stats-app-grid {
+  grid-template-columns: 1fr;
+}
+
+@media (max-width: 720px) {
+  .stats-app-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .act-status-badge {

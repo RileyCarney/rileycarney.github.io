@@ -226,6 +226,30 @@
       <span class="desktop-icon-label">Statistics</span>
     </button>
     <button
+      id="desktop-icon-log"
+      class="desktop-icon"
+      type="button"
+      title="Open Log"
+      aria-label="Open Log"
+    >
+      <span class="desktop-icon-art" aria-hidden="true">
+        <svg viewBox="0 0 16 16" width="32" height="32" shape-rendering="crispEdges">
+          <rect x="2" y="1" width="12" height="14" fill="var(--d-text)" />
+          <rect x="3" y="2" width="10" height="12" fill="var(--d-surface2)" />
+          <rect x="4" y="4" width="2" height="1" fill="var(--d-accent)" />
+          <rect x="7" y="4" width="5" height="1" fill="var(--d-text)" />
+          <rect x="4" y="6" width="2" height="1" fill="var(--d-accent)" />
+          <rect x="7" y="6" width="4" height="1" fill="var(--d-text)" />
+          <rect x="4" y="8" width="2" height="1" fill="var(--d-accent)" />
+          <rect x="7" y="8" width="5" height="1" fill="var(--d-text)" />
+          <rect x="4" y="10" width="2" height="1" fill="var(--d-accent)" />
+          <rect x="7" y="10" width="3" height="1" fill="var(--d-text)" />
+          <rect x="4" y="12" width="6" height="1" fill="var(--d-border)" />
+        </svg>
+      </span>
+      <span class="desktop-icon-label">Log</span>
+    </button>
+    <button
       id="desktop-icon-app-manager"
       class="desktop-icon"
       type="button"
@@ -370,15 +394,6 @@
             </div>
 
             <div class="menu-item-wrap">
-              <button type="button" class="menu-trigger" data-menu="view" aria-haspopup="true" aria-expanded="false">
-                <u>V</u>iew
-              </button>
-              <div id="menu-view" class="menu-dropdown" role="menu" hidden>
-                <button type="button" class="menu-action" role="menuitem" data-action="toggle-telemetry">Toggle Statistics</button>
-              </div>
-            </div>
-
-            <div class="menu-item-wrap">
               <button type="button" class="menu-trigger" data-menu="help" aria-haspopup="true" aria-expanded="false">
                 <u>H</u>elp
               </button>
@@ -485,32 +500,8 @@
             </div>
           </section>
 
-          <!-- Discovery Log & Client Info Row -->
-          <section id="log-client-section" class="retro-log-grid" aria-label="Discovery Log and Client Information" hidden>
-            <section id="log-section" class="retro-inset log-panel" aria-label="Discovery Log">
-              <div class="panel-header-row">
-                <div class="panel-header-actions">
-                  <strong>Log</strong>
-                  <button
-                    id="btn-copy-log"
-                    class="retro-btn retro-btn-sm retro-icon-btn"
-                    type="button"
-                    title="Copy log to clipboard"
-                    aria-label="Copy log to clipboard"
-                  >
-                    <svg class="icon-copy" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="miter">
-                      <rect x="5" y="5" width="9" height="9" />
-                      <path d="M11 5V2H2v9h3" />
-                    </svg>
-                    <svg class="icon-check" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter">
-                      <path d="M2.5 8.5l3.5 3.5 7.5-7.5" />
-                    </svg>
-                  </button>
-                </div>
-              </div>
-              <pre id="discovery-log" class="discovery-log mono" aria-live="polite"></pre>
-            </section>
-
+          <!-- Client Info Row -->
+          <section id="log-client-section" class="retro-log-grid" aria-label="Client Information" hidden>
             <section id="client-section" class="retro-inset client-panel" aria-label="Client Connection Information">
               <div class="panel-header-row">
                 <div class="panel-header-actions">
@@ -556,104 +547,6 @@
                     <tr><th>User-Agent</th><td id="client-ua" class="mono client-ua-cell">--</td></tr>
                   </tbody>
                 </table>
-              </div>
-            </section>
-          </section>
-
-          <!-- Secondary Retro Main Grid: Stepped Bitmap Telemetry Chart + Inspector -->
-          <section id="telemetry-section" class="retro-main-grid" aria-label="Benchmark Telemetry and Discovery Inspector" hidden>
-            <div class="retro-inset telemetry-panel">
-              <div class="panel-header-row">
-                <div class="panel-header-actions">
-                  <strong>Telemetry</strong>
-                  <button
-                    id="btn-copy-telemetry"
-                    class="retro-btn retro-btn-sm retro-icon-btn"
-                    type="button"
-                    title="Copy telemetry statistics as JSON"
-                    aria-label="Copy telemetry statistics as JSON"
-                  >
-                    <svg class="icon-copy" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="miter">
-                      <rect x="5" y="5" width="9" height="9" />
-                      <path d="M11 5V2H2v9h3" />
-                    </svg>
-                    <svg class="icon-check" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter">
-                      <path d="M2.5 8.5l3.5 3.5 7.5-7.5" />
-                    </svg>
-                  </button>
-                </div>
-                <div class="chart-legend mono">
-                  <span class="legend-item"><span class="legend-swatch swatch-primary" aria-hidden="true"></span>Payload KB</span>
-                  <span class="legend-item"><span class="legend-swatch swatch-secondary" aria-hidden="true"></span>Latency ms</span>
-                  <span class="legend-item"><span class="legend-swatch swatch-muted" aria-hidden="true"></span>Mean KB</span>
-                </div>
-              </div>
-              <div id="telemetry-chart-wrap" class="svg-wrap" role="img" aria-label="Stepped telemetry chart of application payload sizes and probe latencies">
-                <svg viewBox="0 0 640 204" width="640" height="204" aria-hidden="true"></svg>
-              </div>
-              <div id="chart-caption" class="chart-caption mono">
-                Awaiting live probe telemetry...
-              </div>
-            </div>
-
-            <div class="retro-inset inspector-panel">
-              <div class="panel-header-row">
-                <div class="panel-header-actions">
-                  <strong>Application Configuration</strong>
-                  <button
-                    id="btn-copy-config"
-                    class="retro-btn retro-btn-sm retro-icon-btn"
-                    type="button"
-                    title="Copy Application Configuration as JSON"
-                    aria-label="Copy Application Configuration as JSON"
-                  >
-                    <svg class="icon-copy" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="miter">
-                      <rect x="5" y="5" width="9" height="9" />
-                      <path d="M11 5V2H2v9h3" />
-                    </svg>
-                    <svg class="icon-check" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter">
-                      <path d="M2.5 8.5l3.5 3.5 7.5-7.5" />
-                    </svg>
-                  </button>
-                </div>
-                <span id="inspector-slug" class="mono muted-note">none</span>
-              </div>
-              <div class="table-scroll">
-                <table class="inspector-table" border="1" cellpadding="3" cellspacing="0">
-                  <tbody id="inspector-tbody">
-                    <tr><th>Name</th><td class="mono">--</td></tr>
-                    <tr><th>File</th><td class="mono">--</td></tr>
-                    <tr><th>Files</th><td class="mono">--</td></tr>
-                    <tr><th>Size</th><td class="mono">--</td></tr>
-                    <tr><th>Security</th><td class="mono">--</td></tr>
-                    <tr><th>Status</th><td class="mono">--</td></tr>
-                    <tr><th>Discovery</th><td class="mono">--</td></tr>
-                  </tbody>
-                </table>
-              </div>
-            </div>
-
-            <!-- High-Density 4-KPI Stacked Telemetry Column -->
-            <section id="kpi-section" class="retro-kpi-grid" aria-label="Directory Summary Metrics" hidden>
-              <div class="retro-inset kpi-cell">
-                <div class="kpi-label">MOUNTED APPLICATIONS</div>
-                <div id="kpi-count" class="kpi-value mono">--</div>
-                <div id="kpi-count-delta" class="kpi-delta">Scanning ./apps/...</div>
-              </div>
-              <div class="retro-inset kpi-cell">
-                <div class="kpi-label">HEALTH</div>
-                <div id="kpi-health" class="kpi-value mono">--</div>
-                <div id="kpi-health-delta" class="kpi-delta">Awaiting response</div>
-              </div>
-              <div class="retro-inset kpi-cell">
-                <div class="kpi-label">MEAN LATENCY</div>
-                <div id="kpi-latency" class="kpi-value mono">-- ms</div>
-                <div id="kpi-latency-delta" class="kpi-delta">Min / Max pending</div>
-              </div>
-              <div class="retro-inset kpi-cell">
-                <div class="kpi-label">PAYLOAD</div>
-                <div id="kpi-payload" class="kpi-value mono">-- KB</div>
-                <div id="kpi-payload-delta" class="kpi-delta">Entry HTML aggregate</div>
               </div>
             </section>
           </section>

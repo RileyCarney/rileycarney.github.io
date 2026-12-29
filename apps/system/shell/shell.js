@@ -141,8 +141,19 @@
     return 'guest';
   }
 
+  let BLANK_SITE_CFG = null;
+  try {
+    BLANK_SITE_CFG = window.__CARNSI_BLANK_SITE__ ||
+      (window.parent && window.parent !== window && window.parent.__CARNSI_BLANK_SITE__) ||
+      null;
+  } catch (_err) {
+    BLANK_SITE_CFG = null;
+  }
+
   const fs = window.CarnsiShellFS.createShellFS({
-    fallbackPaths: FALLBACK_PATHS
+    fallbackPaths: (BLANK_SITE_CFG && Array.isArray(BLANK_SITE_CFG.files) && BLANK_SITE_CFG.files.length > 0)
+      ? BLANK_SITE_CFG.files
+      : FALLBACK_PATHS
   });
 
   function scrollBottom() {
@@ -444,6 +455,11 @@
   });
 
   async function loadSiteTree() {
+    if (BLANK_SITE_CFG && Array.isArray(BLANK_SITE_CFG.files)) {
+      fs.buildTreeIndex(BLANK_SITE_CFG.files.map(function (p) { return { path: p, type: 'blob' }; }));
+      activeBranch = 'local';
+      return;
+    }
     try {
       const cachedRaw = sessionStorage.getItem(TREE_CACHE_KEY);
       if (cachedRaw) {

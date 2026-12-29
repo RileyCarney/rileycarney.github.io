@@ -17,7 +17,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
-  var CLASSIC_POINTER_KEYS = Object.freeze([
+  var ALL_CLASSIC_POINTER_KEYS = Object.freeze([
     'classic',
     'classic-dark',
     'blueprint',
@@ -25,9 +25,18 @@
     'editorial'
   ]);
 
+  var blankSiteCfg = (root && root.__CARNSI_BLANK_SITE__) || null;
+  var blankAllowedStyles = (blankSiteCfg && Array.isArray(blankSiteCfg.allowedStyles) && blankSiteCfg.allowedStyles.length > 0)
+    ? blankSiteCfg.allowedStyles
+    : null;
+
+  var CLASSIC_POINTER_KEYS = blankAllowedStyles
+    ? Object.freeze(ALL_CLASSIC_POINTER_KEYS.filter(function (k) { return blankAllowedStyles.indexOf(k) !== -1; }))
+    : ALL_CLASSIC_POINTER_KEYS;
+
   var SPECIAL_POINTER_KEYS = Object.freeze(['default', 'match']);
 
-  var BUILTIN_POINTER_STYLES = Object.freeze({
+  var ALL_BUILTIN_POINTER_STYLES = Object.freeze({
     classic: Object.freeze({
       key: 'classic',
       label: '1996 Classic',
@@ -84,6 +93,17 @@
       group: 'Theme-Matched'
     })
   });
+
+  var BUILTIN_POINTER_STYLES = (function () {
+    if (!blankAllowedStyles) return ALL_BUILTIN_POINTER_STYLES;
+    var filtered = {};
+    CLASSIC_POINTER_KEYS.forEach(function (k) {
+      if (Object.prototype.hasOwnProperty.call(ALL_BUILTIN_POINTER_STYLES, k)) {
+        filtered[k] = ALL_BUILTIN_POINTER_STYLES[k];
+      }
+    });
+    return Object.freeze(filtered);
+  })();
 
   var STANDALONE_POINTER_STYLES = Object.freeze({
     'ptr-arcade-neon': Object.freeze({
