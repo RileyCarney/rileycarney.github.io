@@ -1,0 +1,82 @@
+{
+  "agy-history-opt": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "py -3 hooks/agy-history/ah_digest.py",
+        "timeout": 10
+      }
+    ],
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "py -3 hooks/agy-history/ah_recall.py",
+        "timeout": 10
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "read_file|run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "py -3 hooks/agy-history/ah_guard.py",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "read_file|run_command|edit_file|write_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "py -3 hooks/agy-history/ah_guard.py",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "py -3 hooks/agy-history/ah_index.py",
+        "timeout": 15
+      }
+    ]
+  },
+  "carnsi-dev-cycle": {
+    "PreToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "py -3 hooks/dev-cycle/dc_guard.py",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "edit_file|write_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "py -3 hooks/dev-cycle/dc_guard.py",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "py -3 hooks/dev-cycle/dc_guard.py",
+        "timeout": 15
+      }
+    ]
+  }
+}

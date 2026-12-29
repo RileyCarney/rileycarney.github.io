@@ -26,7 +26,6 @@ desktop.ini
 *.swo
 *~
 **/.deepcode/**
-**/.agents/**
 **/.cache/**
 **/.scripts/**
 **/__pycache__/**
