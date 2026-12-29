@@ -1489,6 +1489,15 @@ body.is-window-interacting iframe {
   text-overflow: ellipsis;
 }
 
+.settings-dialog-lock-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: inherit;
+  line-height: 1;
+}
+
 .retro-win-controls {
   display: flex;
   align-items: center;
@@ -1986,16 +1995,26 @@ textarea.rc-dialog-input {
 }
 
 .settings-iam-header-right {
-  display: inline-flex;
-  align-items: center;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
   gap: 6px;
-  flex-wrap: wrap;
+  flex: 1 1 auto;
+  flex-wrap: nowrap;
+  min-width: 0;
 }
 
 .settings-iam-admin-actions {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.settings-iam-gear-btn {
+  margin-left: auto;
+  flex-shrink: 0;
 }
 
 .settings-iam-badge {
@@ -2157,6 +2176,61 @@ textarea.rc-dialog-input {
   gap: 6px;
 }
 
+.settings-iam-org-top {
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.settings-iam-org-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.settings-iam-reset-inline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.settings-iam-org-summary {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.settings-iam-org-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.settings-iam-meta-label {
+  color: var(--d-muted, #666);
+  font-size: 12px;
+}
+
+.settings-iam-role-icon,
+.settings-iam-role-icon-svg {
+  width: 16px;
+  height: 16px;
+  display: inline-block;
+  vertical-align: middle;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.settings-iam-role-icon-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
 .settings-iam-role-pill {
   font-size: 10px;
   padding: 1px 6px;
@@ -2168,6 +2242,11 @@ textarea.rc-dialog-input {
 .settings-iam-role-pill.role-administrator {
   border-color: #1d4ed8;
   color: #1d4ed8;
+}
+
+.settings-iam-role-pill.role-service {
+  border-color: #0f766e;
+  color: #0f766e;
 }
 
 .settings-iam-role-pill.role-guest {
@@ -2260,7 +2339,8 @@ textarea.rc-dialog-input {
   font-style: italic;
 }
 
-.settings-iam-reset-row {
+.settings-row.settings-iam-reset-row {
+  justify-content: flex-end;
   padding-top: 6px;
   border-top: 1px solid var(--d-border);
 }
@@ -2310,6 +2390,29 @@ textarea.rc-dialog-input {
   white-space: nowrap;
 }
 
+.settings-account-pw-form {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.settings-account-pw-input {
+  flex: 1 1 110px;
+  min-width: 90px;
+  padding: 2px 6px;
+  font-size: 12px;
+}
+
+.settings-account-pw-submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  padding: 2px 6px;
+  line-height: 1;
+}
+
 .settings-toggle-row {
   display: inline-flex;
   align-items: center;
@@ -2320,6 +2423,151 @@ textarea.rc-dialog-input {
 
 .settings-toggle-row[hidden] {
   display: none;
+}
+
+.settings-npc-io {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--d-border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.settings-npc-io-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.settings-npc-select {
+  min-width: 150px;
+}
+
+.settings-npc-combobox {
+  position: relative;
+  min-width: 170px;
+}
+
+.settings-npc-search-input {
+  width: 100%;
+  min-width: 170px;
+  padding: 2px 6px;
+  font-size: 12px;
+}
+
+.settings-npc-export-menu {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 20;
+  margin-top: 2px;
+  max-height: 180px;
+  overflow-y: auto;
+  background: var(--d-surface);
+  border: 1px solid var(--d-border);
+  box-shadow: var(--d-shadow, 2px 2px 0 rgba(0, 0, 0, 0.35));
+}
+
+.settings-npc-export-option {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  color: var(--d-text);
+  border: none;
+  padding: 5px 8px;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.settings-npc-export-option:hover,
+.settings-npc-export-option.is-active {
+  background: var(--d-accent);
+  color: var(--d-accent-fg, #ffffff);
+}
+
+.settings-npc-export-empty {
+  padding: 5px 8px;
+  font-size: 11px;
+  color: var(--d-muted);
+}
+
+.settings-npc-qty-input {
+  width: 58px;
+  padding: 2px 4px;
+  font-size: 12px;
+}
+
+.settings-npc-custom-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.settings-npc-card {
+  border: 1px solid var(--d-border);
+  background: var(--d-surface2);
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.settings-npc-card-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.settings-npc-preview {
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--d-border);
+  background: var(--d-surface);
+  image-rendering: pixelated;
+  flex: 0 0 auto;
+}
+
+.settings-npc-card-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1 1 110px;
+  font-size: 12px;
+}
+
+.settings-npc-card-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.settings-npc-features summary {
+  cursor: pointer;
+  font-size: 11px;
+  color: var(--d-muted);
+}
+
+.settings-npc-features-grid {
+  margin-top: 6px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 4px 10px;
+  font-size: 11px;
+}
+
+.settings-npc-feat-row {
+  gap: 6px;
+}
+
+#settings-npc-io-status.is-error {
+  color: #e5534b;
 }
 
 .settings-autolock-minutes {

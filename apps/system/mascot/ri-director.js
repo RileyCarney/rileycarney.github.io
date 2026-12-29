@@ -27,6 +27,37 @@
   var dogsState = dogsMod ? dogsMod.createState() : null;
   var memoryMod = root.RCRiMemory;
   var memoryState = memoryMod ? memoryMod.createState() : null;
+  var customNpcsMod = root.RCRiCustomNpcs;
+  var customNpcRuntime = customNpcsMod ? customNpcsMod.createRuntimeState() : null;
+  var customNpcDefs = customNpcsMod ? customNpcsMod.loadCustomNpcs() : [];
+  var lastPointerX = null;
+  var lastPointerY = null;
+
+  function hasEnabledCustomNpcs() {
+    if (!customNpcsMod || !Array.isArray(customNpcDefs)) return false;
+    for (var i = 0; i < customNpcDefs.length; i++) {
+      if (customNpcDefs[i] && customNpcDefs[i].enabled) return true;
+    }
+    return false;
+  }
+
+  function stepAndDrawCustomNpcs(riX, riY, scale, sw, dt, reduced) {
+    if (!customNpcsMod || !customNpcRuntime || !desktopCtx) return;
+    if (!hasEnabledCustomNpcs()) return;
+    if (document.body && document.body.classList && document.body.classList.contains('rc-auth-screen-open')) return;
+    var sh = sprites ? sprites.HEIGHT * scale : 32 * scale;
+    customNpcsMod.stepAndDrawAll(desktopCtx, customNpcRuntime, customNpcDefs, {
+      scale: scale,
+      vw: root.innerWidth || 1024,
+      vh: root.innerHeight || 768,
+      floorY: getFloorY() + sh,
+      riX: riX,
+      riWidth: sw,
+      cursorX: lastPointerX,
+      cursorY: lastPointerY,
+      reduced: Boolean(reduced)
+    }, dt);
+  }
   var memoryHitbox = null;
   var memoryDrag = null; // { mode: 'drag'|'float', pointerId, offX, offY, vx, vy, lastX, lastY, lastT, moved }
   var suppressNextMemoryClick = false;
@@ -267,7 +298,7 @@
       syncAppInteractionLayer();
       if (climbPhase !== 'idle') endClimb();
       syncHitbox(0, 0, 1, false);
-      if (!memoryVisible || !memoryMod || !memoryState) {
+      if ((!memoryVisible || !memoryMod || !memoryState) && !hasEnabledCustomNpcs()) {
         clearDesktopCanvas();
         if (render) render.stopLoop(stepDesktop);
       } else if (desktopActive) {
@@ -1133,6 +1164,7 @@
       // Static clickable pose in bottom-right corner
       clearDesktopCanvas();
       var rmSpin = hasSpinnerHead();
+      stepAndDrawCustomNpcs(roamX, roamY, scale, sw, 0, true);
       if (dogsMod && dogsState) {
         dogsMod.step(dogsState, { x: roamX, y: roamY, floorY: roamY, sw: sw, vw: vw, scale: scale, isClimbing: false, npc: buildNpcContext(scale) }, 0);
         dogsMod.draw(desktopCtx, dogsState, scale, { isClimbing: false });
@@ -2008,6 +2040,7 @@
 
   function drawDogs(x, y, scale, sw, isClimbing, dt, canFetch) {
     if (!dogsMod || !dogsState || currentMode === 'off') return;
+    stepAndDrawCustomNpcs(x, y, scale, sw, dt, false);
     dogsMod.step(dogsState, {
       x: x,
       y: y,
@@ -3044,8 +3077,12 @@
     if (climbPhase === 'idle' || !route) {
       if (currentMode === 'off') {
         syncHitbox(0, 0, 1, false);
+        var reducedOff = Boolean(render && render.prefersReducedMotion());
         if (memoryVisible && memoryMod && memoryState) {
-          stepAndDrawMemory(roamX, roamY, scale, sw, false, dt, Boolean(render && render.prefersReducedMotion()));
+          stepAndDrawCustomNpcs(roamX, roamY, scale, sw, dt, reducedOff);
+          stepAndDrawMemory(roamX, roamY, scale, sw, false, dt, reducedOff);
+        } else if (hasEnabledCustomNpcs()) {
+          stepAndDrawCustomNpcs(roamX, roamY, scale, sw, dt, reducedOff);
         } else {
           render.stopLoop(stepDesktop);
         }
@@ -3536,6 +3573,31 @@
         windowPerchSuppressUntil = 0;
       }
       if (currentMode !== 'off' && render) {
+        render.startLoop(stepDesktop);
+      }
+    });
+
+    root.addEventListener('pointermove', function (ev) {
+      if (ev && typeof ev.clientX === 'number' && typeof ev.clientY === 'number') {
+        lastPointerX = ev.clientX;
+        lastPointerY = ev.clientY;
+      }
+    }, { passive: true });
+
+    root.addEventListener('click', function (ev) {
+      if (!customNpcsMod || !customNpcRuntime || !hasEnabledCustomNpcs()) return;
+      if (!ev || (ev.target && ev.target.closest && ev.target.closest('button, a, input, select, textarea, .retro-win, .retro-win-frame, .app-win-frame, .desktop-icon, .ri-helper, .mobile-dock, .retro-taskbar'))) {
+        return;
+      }
+      var scale = render ? render.getScale() : 3;
+      customNpcsMod.handleClick(customNpcRuntime, customNpcDefs, ev.clientX, ev.clientY, { scale: scale });
+    });
+
+    root.addEventListener('carnsi:custom-npcs-changed', function () {
+      if (!customNpcsMod) return;
+      customNpcDefs = customNpcsMod.loadCustomNpcs();
+      if (hasEnabledCustomNpcs() && render) {
+        ensureDesktopLayer();
         render.startLoop(stepDesktop);
       }
     });

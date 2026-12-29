@@ -6,18 +6,47 @@
       "summary": "jumbf-parse.js and worker.js scan binary media containers off the main thread — handling multi-segment JPEG APP11, PNG caBX, WebP C2PA, and ISOBMFF uuid boxes using Blob.slice() streaming scans for large MP4/MOV files.",
       "blackboardText": "Professor Ri adjusts his glasses and sketches a media container on the blackboard: image and video formats are nested length-prefixed boxes. By parsing byte offsets in a Web Worker with Blob.slice(), even multi-hundred-megabyte videos can be inspected without freezing the browser tab.",
       "blackboardDiagram": "[JPEG/PNG/WebP/MP4] -> [Blob.slice() Worker] -> [Box / Segment Scanner]\n                                                       |\n                     [JUMBF Box Tree] <----------------+",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "video",
+            "label": "Media File",
+            "sub": "JPG/PNG/MP4"
+          },
+          {
+            "icon": "worker",
+            "label": "worker.js",
+            "sub": "Blob.slice()"
+          },
+          {
+            "icon": "tree",
+            "label": "jumbf-parse.js",
+            "sub": "box tree"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/c2pa-verifier/jumbf-parse.js",
+        "code": "const bytes = toUint8Array(buf);\nconst size = readU32BE(bytes, offset);\nconst boxType = readAscii(bytes, offset + 4, 4);\nconst checksum = crc32(bytes.subarray(offset, end));"
+      },
       "companyExamples": [
         {
           "company": "Adobe",
-          "detail": "Co-founded C2PA and builds Content Credentials parsing into Photoshop, Lightroom, and Content Authenticity tools across JPEG, PNG, and MP4 container boxes."
+          "app": "Content Credentials Verify",
+          "detail": "Parses JUMBF manifest stores embedded inside JPEG APP11, PNG caBX, and MP4 uuid boxes directly in the browser.",
+          "url": "https://contentcredentials.org/verify"
         },
         {
-          "company": "Cloudflare",
-          "detail": "Streams media container headers in edge workers using bounded range reads so metadata inspection and transforms do not buffer entire multi-gigabyte videos in RAM."
+          "company": "Truepic",
+          "app": "Truepic Lens & Verify",
+          "detail": "Scans binary media headers to extract signed provenance containers without re-encoding pixels.",
+          "url": "https://www.truepic.com"
         },
         {
-          "company": "YouTube (Google)",
-          "detail": "Parses ISOBMFF/MP4 atom trees in distributed ingestion pipelines to validate tracks, captions, and provenance metadata before transcoding."
+          "company": "Leica",
+          "app": "Leica M11-P Content Credentials",
+          "detail": "Writes C2PA JUMBF boxes directly into camera JPEGs and DNGs for downstream inspection.",
+          "url": "https://leica-camera.com"
         }
       ],
       "selector": "#dropzone, #tab-manifests, #upload-section",
@@ -32,18 +61,47 @@
       "summary": "cbor-cose.js implements a pure-JS RFC 8949 CBOR decoder, RFC 9052 COSE_Sign1 envelope parser, and minimal ASN.1 DER X.509 certificate reader with strict nesting-depth and size limits.",
       "blackboardText": "Professor Ri taps the chalk warning box: binary decoders sit directly on untrusted user files. Enforcing strict depth, byte-length, and canonical rules stops malformed payloads from triggering infinite loops or memory exhaustion.",
       "blackboardDiagram": "[JUMBF Payload] -> [Bounded CBOR] -> [COSE_Sign1 Envelope]\n                                          |-- protected headers\n                                          |-- x5chain -> [X.509 DER]\n                                          +-- signature bytes",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "file",
+            "label": "JUMBF Payload",
+            "sub": "untrusted"
+          },
+          {
+            "icon": "shield",
+            "label": "cbor-cose.js",
+            "sub": "bounded CBOR"
+          },
+          {
+            "icon": "key",
+            "label": "X.509 DER",
+            "sub": "x5chain"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/c2pa-verifier/cbor-cose.js",
+        "code": "const bytes = toUint8Array(payload);\nconst envelope = decode(bytes, { maxDepth: 16 });\nconst x5chain = mapGet(envelope.unprotected, 33);\nreturn decodeUtf8(envelope.protectedBytes);"
+      },
       "companyExamples": [
         {
-          "company": "Mozilla",
-          "detail": "Hardens binary media and ASN.1/CBOR parsers in Firefox with strict bounds checks and fuzz testing (OSS-Fuzz) to isolate untrusted web content."
+          "company": "Adobe",
+          "app": "CAI c2pa-rs / Verify SDK",
+          "detail": "Enforces strict CBOR, COSE_Sign1, and ASN.1 DER parsing limits on untrusted uploaded image claims.",
+          "url": "https://github.com/contentauth/c2pa-rs"
         },
         {
-          "company": "Apple",
-          "detail": "Uses DER/ASN.1 and CBOR-based compact envelopes in Secure Enclave attestations and PassKit/WebAuthn subsystems where constrained parsers minimize attack surface."
+          "company": "Nikon",
+          "app": "Nikon Authenticity Service",
+          "detail": "Embeds COSE_Sign1 envelopes and X.509 camera certificates inside JPEG files at capture time.",
+          "url": "https://www.nikon.com"
         },
         {
-          "company": "Signal",
-          "detail": "Relies on tightly bounded, schema-checked binary serialization to ensure cryptographic message verification stays predictable and tamper-resistant."
+          "company": "Sony",
+          "app": "Camera Authenticity Solution",
+          "detail": "Uses DER certificate chains inside C2PA manifests so verifiers can inspect signer identity reliably.",
+          "url": "https://www.sony.net"
         }
       ],
       "selector": "#tab-certs, #btn-browse-file, #dropzone",
@@ -58,18 +116,47 @@
       "summary": "verify-crypto.js and data/trust-roots.json verify COSE_Sign1 signatures (ECDSA, RSA-PSS, Ed25519), compute incremental SHA-256 c2pa.hash.data hard bindings with exclusion merging, and output a 4-state verdict separating math validity from root trust (VERIFIED_TRUSTED, CRYPTO_VALID_UNTRUSTED, INVALID_TAMPERED, NO_MANIFEST).",
       "blackboardText": "Professor Ri draws two distinct circles in chalk: \"Valid Math\" and \"Trusted Issuer.\" A self-signed camera can produce a mathematically valid signature that still isn't in your offline trust store. Keeping those verdicts separate prevents false security assumptions.",
       "blackboardDiagram": "[Signature + Hash] --(Web Crypto)--> Math Valid?\n[Cert Chain + trust-roots.json] ---> Issuer Trusted?\n          |\n          +--> VERIFIED_TRUSTED | CRYPTO_VALID_UNTRUSTED | INVALID_TAMPERED",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "lock",
+            "label": "verify-crypto.js",
+            "sub": "Web Crypto"
+          },
+          {
+            "icon": "check",
+            "label": "Hard Binding",
+            "sub": "SHA-256"
+          },
+          {
+            "icon": "shield",
+            "label": "trust-roots.json",
+            "sub": "4 verdicts"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/c2pa-verifier/verify-crypto.js",
+        "code": "const subtle = getSubtle();\nconst digest = await digestBytes(normalizeHashAlg(alg), data);\nconst matched = constantTimeEqualHex(digestHex, expectedHex);\nreturn matched ? \"HASH_OK\" : \"INVALID_TAMPERED\";"
+      },
       "companyExamples": [
         {
-          "company": "Let's Encrypt / DigiCert",
-          "detail": "Operate certificate authority trust chains separating signature verification (cryptographic proof) from root-program inclusion (policy trust)."
+          "company": "OpenAI",
+          "app": "ChatGPT / DALL-E C2PA Signer",
+          "detail": "Signs generated images with C2PA credentials so verifiers can check both hash integrity and issuer root trust.",
+          "url": "https://openai.com"
+        },
+        {
+          "company": "Google",
+          "app": "Google Photos & SynthID/C2PA",
+          "detail": "Displays \"About this image\" provenance labels by checking cryptographic validity separately from issuer trust.",
+          "url": "https://photos.google.com"
         },
         {
           "company": "Meta",
-          "detail": "Inspects C2PA and IPTC provenance metadata across uploads to label AI-generated media while guarding against forged or self-signed claims."
-        },
-        {
-          "company": "OpenAI",
-          "detail": "Embeds C2PA Content Credentials into generated imagery so downstream verifiers can validate both payload integrity and issuer certificate identity."
+          "app": "Instagram & Facebook AI Info",
+          "detail": "Inspects C2PA and IPTC provenance metadata across uploads to detect valid vs. untrusted or stripped claims.",
+          "url": "https://about.meta.com"
         }
       ],
       "selector": "#verdict-banner, #kpi-grid, section.panel-card, #upload-section",
@@ -84,18 +171,47 @@
       "summary": "exif-xmp.js extracts read-only EXIF, GPS, XMP, and IPTC DigitalSourceType tags, while sanitizer.js losslessly strips metadata boxes, re-validates container structure, and computes a byte-diff summary.",
       "blackboardText": "Professor Ri writes on the blackboard: stripping metadata shouldn't mean recompressing your pixels! By excising metadata boxes at container boundaries and re-parsing the result, you remove GPS/camera secrets while keeping image quality 100% lossless.",
       "blackboardDiagram": "[Original Bytes] -> [exif-xmp.js Inspect] -> PII/GPS Summary\n                 -> [sanitizer.js Strip]  -> [Re-Validate Box Tree] -> Clean File",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "search",
+            "label": "exif-xmp.js",
+            "sub": "GPS & IPTC"
+          },
+          {
+            "icon": "filter",
+            "label": "sanitizer.js",
+            "sub": "strip boxes"
+          },
+          {
+            "icon": "check",
+            "label": "Re-Validate",
+            "sub": "lossless file"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/c2pa-verifier/sanitizer.js",
+        "code": "const bytes = toUint8Array(fileBuffer);\nconst sig = readU16BE(bytes, 0);\nconst clean = stripMetadataBoxes(bytes, sig);\nreturn { clean, removedBytes: bytes.length - clean.length };"
+      },
       "companyExamples": [
         {
           "company": "Signal",
-          "detail": "Strips EXIF/GPS metadata from user photos automatically before transmission to protect sender location and device privacy."
+          "app": "Signal Private Messenger",
+          "detail": "Automatically strips EXIF, GPS, and device tags from shared photos while keeping pixel fidelity intact.",
+          "url": "https://signal.org"
         },
         {
-          "company": "GitHub",
-          "detail": "Removes sensitive image metadata on user-uploaded profile and issue media pipelines to reduce accidental location leakage."
+          "company": "ExifTool",
+          "app": "ExifTool Metadata Scrubber",
+          "detail": "Parses container segments to inspect EXIF/XMP/IPTC tags and remove metadata boxes losslessly.",
+          "url": "https://exiftool.org"
         },
         {
-          "company": "Discord",
-          "detail": "Sanitizes uploaded media metadata at ingestion edges so users sharing screenshots or photos do not inadvertently expose GPS coordinates."
+          "company": "SCRUB / ImageOptim",
+          "app": "ImageOptim Metadata Strip",
+          "detail": "Removes hidden camera and location blocks at byte boundaries without lossy recompression.",
+          "url": "https://imageoptim.com"
         }
       ],
       "selector": "#tab-metadata, #tab-sanitizer, #btn-browse-file",
@@ -110,18 +226,47 @@
       "summary": "app.js and report-export.js render an SVG provenance timeline, generate live Web Crypto synthetic samples (Valid Camera, AI-Generated, Tampered, No Manifest), and export JSON/Markdown reports with zero embedded image bytes or persistent storage writes.",
       "blackboardText": "Professor Ri circles \"Zero Bytes Persisted\" in yellow chalk: audit reports should carry hashes, assertions, and verdict chains — never raw user photos. Synthetic in-browser test vectors let engineers test every failure state safely offline.",
       "blackboardDiagram": "[Verdict + Timeline] -> [SVG Timeline UI]\n                     -> [report-export.js] -> JSON / Markdown (no image bytes)",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "chart",
+            "label": "SVG Timeline",
+            "sub": "verdict UI"
+          },
+          {
+            "icon": "shield",
+            "label": "stripBinaryFields",
+            "sub": "no raw imgs"
+          },
+          {
+            "icon": "export",
+            "label": "report-export.js",
+            "sub": "JSON / MD"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/c2pa-verifier/report-export.js",
+        "code": "const safe = stripBinaryFields(verdictReport);\nconst jsonOut = buildJsonReport(safe);\nconst mdOut = buildMarkdownReport(safe);\nreturn { jsonOut, mdOut };"
+      },
       "companyExamples": [
         {
-          "company": "CrowdStrike / Wiz",
-          "detail": "Export structured forensic JSON/Markdown verification reports containing hashes and attestation verdicts without duplicating bulky raw binaries."
+          "company": "BBC",
+          "app": "Project Origin & Verify",
+          "detail": "Presents visual provenance timelines so journalists can inspect edit histories without sharing raw originals.",
+          "url": "https://www.bbc.com/rd/projects/origin"
         },
         {
-          "company": "BBC / Project Origin",
-          "detail": "Surface visual provenance timelines and badges in newsrooms so editors can distinguish authentic captures from tampered or synthetic assets."
+          "company": "Adobe",
+          "app": "Content Authenticity Inspect",
+          "detail": "Exports structured manifest summaries and synthetic sample images to test verified and tampered states.",
+          "url": "https://contentcredentials.org/verify"
         },
         {
-          "company": "Stripe",
-          "detail": "Provides built-in synthetic test fixtures and webhook simulators so engineers can safely exercise valid, untrusted, and tampered states before production."
+          "company": "WITNESS",
+          "app": "Media Authenticity Toolkit",
+          "detail": "Generates shareable audit reports containing cryptographic hashes and assertions without embedding user media.",
+          "url": "https://www.witness.org"
         }
       ],
       "selector": "#btn-clear-file, #file-status-bar, section.panel-card",

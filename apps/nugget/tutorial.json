@@ -6,18 +6,47 @@
       "summary": "nugget.js reads from RCRiNuggets (apps/system/mascot/ri-nuggets.js), which stores curated unique entries and write-once seenAt timestamps so Ri never repeats a nugget after showing it once.",
       "blackboardText": "Professor Ri adjusts his glasses and writes seenAt: null -> timestamp (once) on the blackboard: a write-once state transition prevents accidental resets or duplicate displays. Once marked seen, that record stays immutable!",
       "blackboardDiagram": "[Catalog Entry] -> isSeen(id)?\n   |-- false -> eligible for next desktop chat -> markSeen(id, now)\n   +-- true  -> locked timestamp (never repeats)",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "book",
+            "label": "Catalog Data",
+            "sub": "unique IDs"
+          },
+          {
+            "icon": "storage",
+            "label": "Write-Once Log",
+            "sub": "seenIds Set"
+          },
+          {
+            "icon": "check",
+            "label": "No Repeats",
+            "sub": "tracked state"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/nugget/nugget.js",
+        "code": "const seen = loadSeenNuggetIds();\nif (!seen.has(nugget.id)) {\n  seen.add(nugget.id);\n  persistSeenNuggetIds(seen);\n}"
+      },
       "companyExamples": [
         {
+          "company": "Readwise",
+          "app": "Readwise Daily Review",
+          "detail": "Tracks seen highlights persistently so learners always know what has already been surfaced.",
+          "url": "https://readwise.io"
+        },
+        {
           "company": "Duolingo",
-          "detail": "Tracks completed micro-lessons and first-seen concept timestamps per user so onboarding cards and tips do not replay redundantly."
+          "app": "Duolingo Bite-Sized Tips",
+          "detail": "Delivers short immutable tip cards and records completion per unique ID across sessions.",
+          "url": "https://www.duolingo.com"
         },
         {
-          "company": "Slack / Notion",
-          "detail": "Persist one-time feature-tip dismissal flags with write-once semantics so users are never nagged by the same tooltip twice."
-        },
-        {
-          "company": "Stripe",
-          "detail": "Uses idempotent state-transition logs where initial event timestamps are preserved immutably for audit consistency."
+          "company": "Deepstash",
+          "app": "Deepstash Idea Cards",
+          "detail": "Catalogs bite-sized knowledge cards with stable IDs and read/unread history tracking.",
+          "url": "https://deepstash.com"
         }
       ],
       "selector": "#nugget-bar, header.nugget-header",
@@ -32,18 +61,47 @@
       "summary": "index.html, nugget.css, and nugget.js provide a live completion progress bar plus instant filtering across seen/unseen status, category chips, and full-text search over titles, summaries, and details.",
       "blackboardText": "Professor Ri taps his chalk pointer on the filter funnel: composing independent predicates (status AND category AND search query) over a small in-memory array yields instant, predictable UI updates with zero server latency.",
       "blackboardDiagram": "[All Nuggets] -> filter(status) -> filter(category) -> filter(query)\n                                                           |\n                     [Progress Bar + Filtered Cards] <-----+",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "chart",
+            "label": "Progress Bar",
+            "sub": "seen / total"
+          },
+          {
+            "icon": "filter",
+            "label": "Status / Cat",
+            "sub": "chips & search"
+          },
+          {
+            "icon": "list",
+            "label": "Filtered Feed",
+            "sub": "live count"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/nugget/nugget.js",
+        "code": "const pct = Math.round((seenCount / totalCount) * 100);\nconst shown = allNuggets.filter(n =>\n  matchesStatus(n, statusFilter) && matchesQuery(n, query)\n);"
+      },
       "companyExamples": [
         {
-          "company": "Linear",
-          "detail": "Combines multi-facet client-side filters (status, label, text search) over cached records for sub-millisecond list rendering."
+          "company": "Pocket (Mozilla)",
+          "app": "Pocket Reading List",
+          "detail": "Combines read/unread status chips, topic tags, and instant keyword search over saved items.",
+          "url": "https://getpocket.com"
         },
         {
-          "company": "Readwise / Pocket",
-          "detail": "Display reading progress alongside tag and search filters so users review saved micro-notes effortlessly."
+          "company": "Blinkist",
+          "app": "Blinkist Library",
+          "detail": "Displays reading progress bars alongside category filters so users track coverage easily.",
+          "url": "https://www.blinkist.com"
         },
         {
-          "company": "GitHub Issues",
-          "detail": "Evaluates composable filter expressions across state, labels, and keywords to slice large lists deterministically."
+          "company": "Matter",
+          "app": "Matter Reader",
+          "detail": "Filters saved short-form insights cleanly by tag, search query, and completion status.",
+          "url": "https://hq.getmatter.com"
         }
       ],
       "selector": "#nugget-category, #nugget-search, section.nugget-controls",
@@ -58,18 +116,47 @@
       "summary": "nugget.js and nugget-media.js render expandable knowledge cards safely using DOM creation (textContent / safe attributes) and coordinate lightweight visual media helpers without external network requests.",
       "blackboardText": "Professor Ri draws a compact card expanding into full notes: progressive disclosure keeps dense knowledge libraries scannable — learners see crisp titles and timestamps first, then expand full details only when curious.",
       "blackboardDiagram": "[Collapsed Card: Title + Status + Timestamp]\n   +-- click --> [Expanded Card: Summary + Detail + Media]",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "list",
+            "label": "Card List",
+            "sub": "expand / collapse"
+          },
+          {
+            "icon": "canvas",
+            "label": "nugget-media.js",
+            "sub": "safe embeds"
+          },
+          {
+            "icon": "ui",
+            "label": "Detail Panel",
+            "sub": "rich tip view"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/nugget/nugget-media.js",
+        "code": "function buildMediaEl(media) {\n  const img = document.createElement(\"img\");\n  img.alt = media.alt || \"\";\n  img.src = sanitizeMediaUrl(media.src);\n  return img;\n}"
+      },
       "companyExamples": [
         {
           "company": "Anki",
-          "detail": "Uses progressive disclosure (front prompt -> revealed explanation/media) to support focused micro-learning without visual overload."
+          "app": "Anki Flashcards",
+          "detail": "Expands concise prompt cards to reveal rich explanations and embedded reference media on demand.",
+          "url": "https://apps.ankiweb.net"
         },
         {
-          "company": "Wikipedia",
-          "detail": "Layers concise lead summaries ahead of deep collapsible sections for rapid scanning on desktop and mobile."
+          "company": "Substack",
+          "app": "Substack Notes",
+          "detail": "Renders compact scannable feed cards that expand inline media safely inside each post.",
+          "url": "https://substack.com"
         },
         {
-          "company": "Substack / Medium",
-          "detail": "Cache structured micro-cards and lazy-render expandable detail bodies to preserve scroll performance."
+          "company": "Notion",
+          "app": "Notion Toggle Lists",
+          "detail": "Keeps long collections readable by collapsing body text and media inside expandable card headers.",
+          "url": "https://www.notion.so"
         }
       ],
       "selector": "#nugget-list",
@@ -84,18 +171,47 @@
       "summary": "nugget.js listens for live mascot events to refresh timestamps automatically and registers the focusNugget RiApp action alongside CarnSiAI read actions (listNuggets, focusNugget).",
       "blackboardText": "Professor Ri circles the event arrow linking desktop chat to the Nugget window: event-driven sync keeps open windows automatically current whenever Ri drops a new nugget on the desktop — zero manual refresh required!",
       "blackboardDiagram": "[Ri Shows Desktop Nugget] -> [Event Dispatch] -> [nugget.js Live Refresh]\n[CarnSiAI: focusNugget]   ---------------------> [Scroll & Highlight Card]",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "sync",
+            "label": "Storage Event",
+            "sub": "live refresh"
+          },
+          {
+            "icon": "ai",
+            "label": "RiApp & Hub AI",
+            "sub": "list / read"
+          },
+          {
+            "icon": "list",
+            "label": "UI Sync",
+            "sub": "badge update"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/nugget/nugget.js",
+        "code": "window.addEventListener(\"storage\", (e) => {\n  if (e.key === SEEN_KEY) renderAll();\n});"
+      },
       "companyExamples": [
         {
-          "company": "VS Code",
-          "detail": "Synchronizes extension views with core state updates through typed event emitters so sidebars stay live across windows."
+          "company": "Linear",
+          "app": "Linear Realtime Sync",
+          "detail": "Synchronizes read/seen counters immediately across open views and helper panels.",
+          "url": "https://linear.app"
         },
         {
           "company": "Discord",
-          "detail": "Routes real-time read-state updates to badge counters and open message panes via event subscriptions."
+          "app": "Discord Unread Badges",
+          "detail": "Propagates seen-state updates instantly so notification counts never go stale.",
+          "url": "https://discord.com"
         },
         {
-          "company": "Figma",
-          "detail": "Exposes command hooks that focus and scroll directly to specific node IDs across open canvas panels."
+          "company": "Readwise",
+          "app": "Readwise Reader Sync",
+          "detail": "Updates reading progress across browser tabs and assistant integrations seamlessly.",
+          "url": "https://readwise.io/read"
         }
       ],
       "selector": "#nugget-search, #nugget-bar-fill",

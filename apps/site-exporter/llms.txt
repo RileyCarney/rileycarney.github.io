@@ -1,0 +1,35 @@
+# apps/site-exporter/ — Site Exporter
+
+> 100% client-side custom, blank, full, and GitHub repository `.zip` archive exporter for `carn.si`, hosted at `https://carn.si/apps/site-exporter/`.
+
+## Overview
+
+Inspect every exportable file across Site Core, Desktop Hub, System Subsystems, and Applications. Apply presets (`full`, `blank`, `minimal-hub`, `custom`), toggle individual files, apps, themes, Ri Mascot NPCs, browser database snapshots, and `apps/blank-site-config.js` injection, save/load selection profiles as JSON, and download custom or GitHub repository `.zip` archives directly in the browser.
+
+## Key Features
+
+- Collapsible section/group/file tree with search filtering, tri-state checkboxes, and bulk selection controls.
+- Four presets: `Full Site + Data`, `Blank System Site`, `Minimal Hub`, and `Custom`.
+- Service Worker cached-version export with automatic fallback to `site-manifest.json`.
+- Optional `localStorage` & `IndexedDB` auto-restore snapshot injection via `js/site-db-restore.js`.
+- Theme filtering (`apps/apps.css`) and optional Ri Mascot / NPC stripping from `apps/index.html`.
+- Save and load JSON selection profiles (`carnsi-site-export-profile`).
+- GitHub repository archive URL resolver and download trigger.
+- Controlled by the IAM `exportSite` role/group permission and per-user App API Access policies.
+
+## Files
+
+- `index.html` — Strict-CSP UI layout (`connect-src 'self' https://api.github.com`, zero inline scripts).
+- `style.css` — Responsive Site Exporter stylesheet.
+- `app.js` — Safe DOM UI controller (zero `innerHTML`, zero inline style HTML attributes) exposing `window.RCSiteExporterApp`.
+- `exporter-engine.js` — Zero-dependency UMD engine for file categorization, presets, custom ZIP entry construction, repo archive URLs, and profile serialization.
+- `tutorial.json` — Interactive Ri mascot tutorial definition.
+
+## AI API & Capabilities
+
+- **Auth & Privacy**: Public ephemeral app (no personal persistent storage of its own); IAM `exportSite` permission controls hub/app access, and App API policies govern read/write API calls.
+- **OpenAPI 3.1 Spec**: `/apps/site-exporter/openapi.json` (master: `/openapi.json`).
+- **Actions**: `getState` (read), `listCatalog` (read), `getRepoArchiveUrl` (read), `exportProfile` (read), `applyPreset` (write, confirm), `configureExport` (write, confirm), `exportSiteZip` (write, confirm).
+- **In-Browser Call**: `window.CarnSiAI.call(action, params, { apiKey })` or from the Hub: `window.CarnSiHubAI.call('site-exporter', action, params, { apiKey })`.
+- **WebMCP Tool Prefix**: `carnsi_site_exporter_<action>`.
+- **API Keys**: Sign in and open `APPS.EXE -> Manager -> API Keys` or the in-app **AI / API** drawer to generate scoped keys.

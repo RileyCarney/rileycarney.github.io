@@ -6,18 +6,47 @@
       "summary": "index.html and app.js organize design movements and formats with era metadata and concise descriptions grouped by discipline (graphic, web/UI, product, architecture, interior, typography, fashion, motion, game/illustration, landscape/urban, and experience/service).",
       "blackboardText": "Professor Ri adjusts his glasses and draws a taxonomy tree on the blackboard: categorizing styles by discipline and historical era lets designers spot how Swiss typography, Bauhaus product design, and modern web grids share the same underlying lineage.",
       "blackboardDiagram": "[Catalog] -> [Discipline Bucket] -> [Style Card: Era + Traits + Rules]",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "layers",
+            "label": "Discipline Map",
+            "sub": "multi-domain"
+          },
+          {
+            "icon": "palette",
+            "label": "Style Catalog",
+            "sub": "tokens + tags"
+          },
+          {
+            "icon": "search",
+            "label": "Taxonomy Filter",
+            "sub": "instant match"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/general-design/app.js",
+        "code": "const matches = STYLES.filter(style =>\n  (!discipline || style.discipline === discipline) &&\n  style.name.toLowerCase().includes(q)\n);"
+      },
       "companyExamples": [
         {
-          "company": "Adobe Fonts / Behance",
-          "detail": "Organizes creative assets and typographic families with multi-faceted taxonomy tags (era, classification, discipline) for rapid cross-domain discovery."
+          "company": "Adobe",
+          "app": "Adobe Color & Behance",
+          "detail": "Indexes visual aesthetics across print, branding, UI, and editorial disciplines with searchable tags.",
+          "url": "https://color.adobe.com"
         },
         {
           "company": "Pinterest",
-          "detail": "Uses structured visual-interest graphs and discipline taxonomies to connect inspirations across architecture, UI, fashion, and print."
+          "app": "Pinterest Visual Boards",
+          "detail": "Groups multi-discipline design inspirations into curated style taxonomies and mood filters.",
+          "url": "https://www.pinterest.com"
         },
         {
-          "company": "Figma Community",
-          "detail": "Classifies templates and design systems across UI kits, wireframes, and graphic assets with searchable metadata facets."
+          "company": "Savee",
+          "app": "Savee Design Archive",
+          "detail": "Catalogs typography, layout, and art-direction styles for fast cross-discipline lookup.",
+          "url": "https://savee.it"
         }
       ],
       "selector": "#style-select, #btn-prev, #btn-next",
@@ -32,18 +61,47 @@
       "summary": "The explorer provides a live style picker, prev/next stepping, random selection, undo history, auto-fit scaling, searchable discipline-filtered gallery, and keyboard shortcuts (arrows, R, Z, A, E, F, Esc).",
       "blackboardText": "Professor Ri taps his chalk stick on the shortcut bar: exploration feels effortless when every navigation action pushes onto a lightweight history stack. Hit R for serendipity and Z to jump right back without losing your place.",
       "blackboardDiagram": "[Keyboard / Search / Random] -> [History Stack] -> [Active Style View]\n                                                      |\n                            [Gallery Grid Filter] <---+",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "sparkles",
+            "label": "Randomizer",
+            "sub": "pick style"
+          },
+          {
+            "icon": "sync",
+            "label": "Undo Stack",
+            "sub": "prev / next"
+          },
+          {
+            "icon": "list",
+            "label": "Gallery Modal",
+            "sub": "search all"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/general-design/app.js",
+        "code": "historyStack.push(currentIndex);\ncurrentIndex = Math.floor(Math.random() * filtered.length);\nrenderActiveStyle(filtered[currentIndex]);"
+      },
       "companyExamples": [
         {
-          "company": "Raycast / Linear",
-          "detail": "Pair single-key shortcuts with instant fuzzy filtering and deterministic history navigation to accelerate discovery across large catalogs."
+          "company": "Coolors",
+          "app": "Coolors Palette Generator",
+          "detail": "Pairs instant style randomization with an undo/redo history stack so great finds are never lost.",
+          "url": "https://coolors.co"
         },
         {
-          "company": "Spotify",
-          "detail": "Combines searchable genre galleries with shuffle/history stacks so users can roam freely and still step backward reliably."
+          "company": "Raycast",
+          "app": "Raycast Command Search",
+          "detail": "Offers instant keyboard-driven browsing and fuzzy filtering across large preset catalogs.",
+          "url": "https://www.raycast.com"
         },
         {
-          "company": "VS Code",
-          "detail": "Exposes a command palette and quick-open filter driven by in-memory indexes for zero-latency client-side browsing."
+          "company": "Are.na",
+          "app": "Are.na Research Channels",
+          "detail": "Lets creatives jump rapidly across curated design references without losing prior context.",
+          "url": "https://www.are.na"
         }
       ],
       "selector": "#btn-random, #btn-undo, #btn-gallery",
@@ -58,18 +116,47 @@
       "summary": "Each selected style renders into an adaptive preview stage with auto-fit geometry so varied formats — from poster proportions to architectural sheets and UI frames — remain legible inside desktop and mobile viewports.",
       "blackboardText": "Professor Ri draws a nested rectangle on the blackboard: responsive showcase tools compute aspect-preserving scale factors dynamically so wide and tall formats stay balanced without clipping essential margins or typography.",
       "blackboardDiagram": "[Style Aspect & Viewport] -> [Auto-Fit Scale Transform] -> [Crisp Stage]",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "canvas",
+            "label": "Preview Stage",
+            "sub": "aspect ratios"
+          },
+          {
+            "icon": "ui",
+            "label": "Auto-Fit Frame",
+            "sub": "scale calc"
+          },
+          {
+            "icon": "palette",
+            "label": "Live Styling",
+            "sub": "zero clip"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/general-design/app.js",
+        "code": "const scale = Math.min(hostW / frameW, hostH / frameH, 1);\nstageEl.style.transform = \"scale(\" + scale.toFixed(3) + \")\";"
+      },
       "companyExamples": [
         {
-          "company": "Canva",
-          "detail": "Computes viewport-relative zoom and auto-fit framing transforms across print, social, and presentation canvas aspect ratios."
+          "company": "Figma",
+          "app": "Figma Frame Scaling",
+          "detail": "Auto-fits artboards and posters inside variable browser panes while preserving true proportions.",
+          "url": "https://www.figma.com"
         },
         {
-          "company": "Figma",
-          "detail": "Fits arbitrarily sized frames cleanly into any display viewport with non-destructive transform matrices."
+          "company": "Canva",
+          "app": "Canva Resize & Preview",
+          "detail": "Scales multi-discipline templates smoothly across print, slide, and social canvas bounds.",
+          "url": "https://www.canva.com"
         },
         {
           "company": "Miro",
-          "detail": "Maintains crisp proportional scaling across infinite-canvas boards spanning diverse content sizes."
+          "app": "Miro Zoom-to-Fit",
+          "detail": "Computes crisp viewport transforms so large visual compositions remain framed without clipping.",
+          "url": "https://miro.com"
         }
       ],
       "selector": "#btn-fit, #chrome-palette",
@@ -84,18 +171,47 @@
       "summary": "Users can download an individual SKILL.md spec for any style or export a complete ZIP archive of all specs, while AI agents can call listStyles, exportSkillMd, and selectStyle via CarnSiAI / WebMCP.",
       "blackboardText": "Professor Ri circles the ZIP icon in yellow chalk: packaging structured Markdown specs client-side turns a visual encyclopedia into a portable prompt library for teams and AI agents with zero server round-trips.",
       "blackboardDiagram": "[Selected Style] -> [SKILL.md Spec]   -> Single Download / AI API\n[All Styles]     -> [In-Browser ZIP]  -> Offline Spec Bundle",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "file",
+            "label": "Single SKILL.md",
+            "sub": "active style"
+          },
+          {
+            "icon": "zip",
+            "label": "Bulk ZIP",
+            "sub": "full catalog"
+          },
+          {
+            "icon": "export",
+            "label": "Client Download",
+            "sub": "offline blob"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/general-design/app.js",
+        "code": "const files = styles.map(s => ({\n  name: s.slug + \"/SKILL.md\",\n  content: generateSkillMd(s)\n}));\ndownloadZipBundle(files, \"general-design-skills.zip\");"
+      },
       "companyExamples": [
         {
-          "company": "Anthropic",
-          "detail": "Structures reusable domain guidance in modular Markdown skill packages that agents load on demand."
+          "company": "Notion",
+          "app": "Notion Export Workspace",
+          "detail": "Bundles selected pages into portable Markdown files or full downloadable ZIP archives.",
+          "url": "https://www.notion.so"
+        },
+        {
+          "company": "Tokens Studio",
+          "app": "Tokens Studio Exporter",
+          "detail": "Generates reusable design-token specifications ready for handoff to engineers and AI agents.",
+          "url": "https://tokens.studio"
         },
         {
           "company": "GitHub",
-          "detail": "Generates on-the-fly archive bundles directly from repository trees so users can download full documentation sets in one click."
-        },
-        {
-          "company": "Notion",
-          "detail": "Supports bulk Markdown/ZIP exports so curated knowledge catalogs remain portable and version-controllable."
+          "app": "GitHub Archive Download",
+          "detail": "Exports structured directories of Markdown guidelines as a single client-ready ZIP file.",
+          "url": "https://github.com"
         }
       ],
       "selector": "#btn-export-skill, #floating-console",

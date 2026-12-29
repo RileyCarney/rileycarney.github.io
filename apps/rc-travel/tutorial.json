@@ -6,18 +6,47 @@
       "summary": "maps/ stores bundled regional vector/map datasets and manifests covering overview, United States, Canada, Mexico, Pacific Northwest, Vancouver, and street/road views so geographic browsing requires zero third-party API requests.",
       "blackboardText": "Professor Ri adjusts his glasses and sketches stacked transparency sheets on the blackboard: layering coarse continent outlines beneath regional and street manifests lets the map render instantaneously offline while loading higher detail only where the user zooms!",
       "blackboardDiagram": "[Overview Layer] -> [Country Layer (US/CA/MX)] -> [Regional / Street Layer]\n                    (all bundled locally under maps/)",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "map",
+            "label": "maps/ Tiles",
+            "sub": "209 local files"
+          },
+          {
+            "icon": "file",
+            "label": "Manifest",
+            "sub": "region bounds"
+          },
+          {
+            "icon": "canvas",
+            "label": "app.js Viewer",
+            "sub": "offline pan"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/rc-travel/app.js",
+        "code": "const region = MAP_MANIFEST.find(m => m.id === activeRegion);\nconst tileSrc = \"./maps/\" + region.file;\nrenderMapLayer(tileSrc, region.bounds);"
+      },
       "companyExamples": [
         {
-          "company": "Apple Maps / Google Maps",
-          "detail": "Download layered vector tile packs regionally so offline navigation caches highways, cities, and street detail cleanly inside device storage."
+          "company": "AllTrails",
+          "app": "AllTrails Offline Maps",
+          "detail": "Bundles regional map layers locally so travelers can pan and zoom cleanly without cellular signal.",
+          "url": "https://www.alltrails.com"
+        },
+        {
+          "company": "Organic Maps",
+          "app": "Organic Maps Offline",
+          "detail": "Loads pre-packaged local map assets directly from disk for zero-network travel navigation.",
+          "url": "https://organicmaps.app"
         },
         {
           "company": "Mapbox",
-          "detail": "Uses manifest-driven vector tile sets where style layers toggle visibility progressively based on zoom level."
-        },
-        {
-          "company": "Garmin / AllTrails",
-          "detail": "Bundle self-contained offline regional map packs so travelers navigate reliably without cellular connectivity."
+          "app": "Mapbox Offline Regions",
+          "detail": "Uses explicit bounding manifests to manage switchable regional map packs efficiently.",
+          "url": "https://www.mapbox.com"
         }
       ],
       "selector": "#nav-tabs, #app-main",
@@ -32,18 +61,47 @@
       "summary": "index.html and app.js organize destinations, notes, dates, and travel plans locally inside window.RCSecureStore, keeping personal itineraries protected per user profile while running cleanly offline.",
       "blackboardText": "Professor Ri draws a pin linked to a date card: coupling geographic coordinates with structured itinerary metadata turns a static map into a chronological planner where places map naturally onto trip days.",
       "blackboardDiagram": "[Place Record: Name, Coords, Region, Dates, Notes] -> [RCSecureStore]\n                                                            |\n                       [Map Pins + Trip List] <-------------+",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "map",
+            "label": "Saved Places",
+            "sub": "pins & notes"
+          },
+          {
+            "icon": "list",
+            "label": "Trip Itinerary",
+            "sub": "ordered days"
+          },
+          {
+            "icon": "storage",
+            "label": "Local Store",
+            "sub": "persistent"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/rc-travel/app.js",
+        "code": "itinerary.days.push({\n  id: nextDayId(),\n  label: \"Day \" + (itinerary.days.length + 1),\n  stops: []\n});"
+      },
       "companyExamples": [
         {
-          "company": "TripIt / Wanderlog",
-          "detail": "Combine saved geocoded place pins with chronological trip day cards so travelers switch smoothly between map view and schedule view."
+          "company": "Wanderlog",
+          "app": "Wanderlog Trip Planner",
+          "detail": "Pairs saved places and notes directly with day-by-day itineraries synchronized to an interactive map.",
+          "url": "https://wanderlog.com"
         },
         {
-          "company": "Airbnb",
-          "detail": "Indexes listing coordinates alongside reservation dates in shared user trip state for cohesive pre-trip organization."
+          "company": "TripIt",
+          "app": "TripIt Travel Organizer",
+          "detail": "Groups flights, hotels, and stops chronologically into a single browsable trip timeline.",
+          "url": "https://www.tripit.com"
         },
         {
-          "company": "Google Travel",
-          "detail": "Links saved destination bookmarks directly to itinerary timelines and local notes."
+          "company": "Google",
+          "app": "Google Maps Saved Lists",
+          "detail": "Organizes starred pins, custom tags, and notes per city so trip planning stays organized.",
+          "url": "https://maps.google.com"
         }
       ],
       "selector": "#hdr-trip-select, #nav-prev",
@@ -58,18 +116,47 @@
       "summary": "Travel Planner shares event data with apps/calendar/ (CarnsiCalendar / rc_calendar_events_v1), letting trip dates and scheduled stops appear coherently across both Travel Planner and the hub taskbar calendar popup.",
       "blackboardText": "Professor Ri points his chalk stick between two connected boxes: sharing one normalized date/event schema across apps prevents double-entry drift — update a flight or hotel date once and every schedule surface stays in sync.",
       "blackboardDiagram": "[Travel Planner] <--> [rc_calendar_events_v1] <--> [Calendar & Taskbar]",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "map",
+            "label": "Trip Stops",
+            "sub": "dates & times"
+          },
+          {
+            "icon": "sync",
+            "label": "Calendar Bridge",
+            "sub": "cross-app"
+          },
+          {
+            "icon": "calendar",
+            "label": "Calendar App",
+            "sub": "synced events"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/rc-travel/app.js",
+        "code": "const events = stopsToCalendarEvents(activeTrip);\nwindow.CarnSiHubAI.call(\"calendar\", \"syncTrip\", { events });"
+      },
       "companyExamples": [
         {
-          "company": "Google Flights / Calendar",
-          "detail": "Automatically projects trip bookings into the user's primary calendar timeline using shared event schemas."
+          "company": "Google",
+          "app": "Google Travel & Calendar",
+          "detail": "Automatically mirrors confirmed trip stops and travel dates into the user calendar.",
+          "url": "https://www.google.com/travel/"
         },
         {
-          "company": "Apple Mail / Maps / Calendar",
-          "detail": "Cross-links flight itineraries, destination pins, and calendar alerts through unified local event stores."
+          "company": "TripIt",
+          "app": "TripIt Calendar Feed",
+          "detail": "Publishes itinerary legs directly into external calendar apps with matching dates and locations.",
+          "url": "https://www.tripit.com"
         },
         {
-          "company": "Booking.com / Expedia",
-          "detail": "Emit standardized calendar/iCal feeds so reservations sync cleanly across desktop and mobile calendars."
+          "company": "Flighty",
+          "app": "Flighty Calendar Sync",
+          "detail": "Keeps travel schedules in lockstep with daily calendar views for quick departure checks.",
+          "url": "https://flighty.com"
         }
       ],
       "selector": "#btn-data",
@@ -84,18 +171,47 @@
       "summary": "Travel Planner exposes listPlaces (read) and addPlace (write, requires confirm: true) via CarnSiAI / WebMCP (apps/rc-travel/openapi.json), letting assistants review saved destinations or propose new stops under explicit user confirmation.",
       "blackboardText": "Professor Ri circles the confirmation gate in yellow chalk: read-only queries (listPlaces) can help summarize an itinerary automatically, while adding new places (addPlace) requires explicit confirmation so personal trip plans never mutate silently.",
       "blackboardDiagram": "[CarnSiAI / WebMCP] -> listPlaces (read)            -> Saved Destinations\n                    -> addPlace (write + confirm)   -> New Trip Stop",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "ai",
+            "label": "Hub AI Bridge",
+            "sub": "list / add stop"
+          },
+          {
+            "icon": "shield",
+            "label": "Action Schema",
+            "sub": "validated args"
+          },
+          {
+            "icon": "map",
+            "label": "Place Store",
+            "sub": "live map pin"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/rc-travel/app.js",
+        "code": "window.CarnSiAI.register(\"rc-travel\", {\n  listPlaces: () => savedPlaces.slice(),\n  addPlace: (params) => createPlace(params)\n});"
+      },
       "companyExamples": [
         {
-          "company": "Google Gemini / Travel Assistants",
-          "detail": "Pair read-only itinerary lookup tools with explicit user confirmation before writing new bookings or stops."
+          "company": "Tripadvisor",
+          "app": "Tripadvisor AI Trips",
+          "detail": "Lets assistants query saved stops and insert validated place recommendations into itineraries.",
+          "url": "https://www.tripadvisor.com"
         },
         {
-          "company": "Expedia / Kayak Plugins",
-          "detail": "Expose typed destination/search contracts so AI agents pass structured coordinates, names, and dates."
+          "company": "Expedia",
+          "app": "Expedia Trip Planner",
+          "detail": "Exposes structured place search and itinerary actions to helper tools safely.",
+          "url": "https://www.expedia.com"
         },
         {
-          "company": "Notion",
-          "detail": "Gates workspace mutations behind scoped permissions and confirmation UX when automated tools edit trip pages."
+          "company": "Kayak",
+          "app": "Kayak Ask AI",
+          "detail": "Translates natural-language travel queries into structured place lookups and saved trip entries.",
+          "url": "https://www.kayak.com"
         }
       ],
       "selector": "#status-region, #nav-next, #app-main",

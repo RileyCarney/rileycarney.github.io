@@ -2,16 +2,18 @@
 (function () {
   'use strict';
 
-  // Skip inside embedded iframes, file:// protocol, or browsers without Service Workers
-  if (
-    window.self !== window.top ||
-    window.location.protocol === 'file:' ||
-    !('serviceWorker' in navigator) ||
-    (window.location.protocol !== 'https:' && window.location.protocol !== 'http:')
-  ) {
+  // Skip inside embedded iframes only
+  if (window.self !== window.top) {
     return;
   }
 
+  var canUseServiceWorker = Boolean(
+    window.location.protocol !== 'file:' &&
+    'serviceWorker' in navigator &&
+    (window.location.protocol === 'https:' || window.location.protocol === 'http:')
+  );
+
+  var LOAD_TIMEOUT_MS = 3000;
   var currentScript = document.currentScript;
   var silentMode = Boolean(currentScript && currentScript.getAttribute('data-sc-silent') === 'true');
   var DEFAULT_BRANCH_ID = 'latest';
@@ -37,32 +39,71 @@
   };
 
   var selectedMajorId = '';
-  var TOOLBAR_LAYOUT_KEY = 'carnsi.siteCache.toolbarLayout';
-  var toolbarLayout = loadToolbarLayout();
-
-  function loadToolbarLayout() {
-    try {
-      var saved = window.localStorage && window.localStorage.getItem(TOOLBAR_LAYOUT_KEY);
-      if (saved === 'row' || saved === 'grid') return saved;
-    } catch (_err) {
-      // Ignore storage access errors
-    }
-    return 'grid';
-  }
-
-  function saveToolbarLayout(mode) {
-    toolbarLayout = mode === 'row' ? 'row' : 'grid';
-    try {
-      if (window.localStorage) {
-        window.localStorage.setItem(TOOLBAR_LAYOUT_KEY, toolbarLayout);
-      }
-    } catch (_err) {
-      // Ignore storage access errors
-    }
-  }
 
   var downloadError = '';
+  var isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
+  var networkUnavailable = false;
+  var initialStateLoaded = false;
+  var initLoadTimer = null;
+  var branchLoadTimer = null;
   var msgCounter = 0;
+
+  function isSiteCacheOffline() {
+    return Boolean(isOffline || networkUnavailable || (typeof navigator !== 'undefined' && navigator.onLine === false));
+  }
+
+  function clearInitLoadTimer() {
+    if (initLoadTimer !== null) {
+      window.clearTimeout(initLoadTimer);
+      initLoadTimer = null;
+    }
+  }
+
+  function clearBranchLoadTimer() {
+    if (branchLoadTimer !== null) {
+      window.clearTimeout(branchLoadTimer);
+      branchLoadTimer = null;
+    }
+  }
+
+  function scheduleInitLoadTimeout() {
+    clearInitLoadTimer();
+    initLoadTimer = window.setTimeout(function () {
+      initLoadTimer = null;
+      if (!initialStateLoaded) {
+        networkUnavailable = true;
+        refreshStorageEstimate();
+        renderAll();
+      }
+    }, LOAD_TIMEOUT_MS);
+  }
+
+  function createRefreshIconSvg() {
+    var SVG_NS = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(SVG_NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 16 16');
+    svg.setAttribute('width', '13');
+    svg.setAttribute('height', '13');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '1.6');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+    svg.setAttribute('aria-hidden', 'true');
+    var p1 = document.createElementNS(SVG_NS, 'path');
+    p1.setAttribute('d', 'M13.5 8a5.5 5.5 0 0 1-9.4 3.9');
+    var p2 = document.createElementNS(SVG_NS, 'path');
+    p2.setAttribute('d', 'M2.5 8a5.5 5.5 0 0 1 9.4-3.9');
+    var p3 = document.createElementNS(SVG_NS, 'polyline');
+    p3.setAttribute('points', '11.9 1.5 11.9 4.2 9.2 4.2');
+    var p4 = document.createElementNS(SVG_NS, 'polyline');
+    p4.setAttribute('points', '4.1 14.5 4.1 11.8 6.8 11.8');
+    svg.appendChild(p1);
+    svg.appendChild(p2);
+    svg.appendChild(p3);
+    svg.appendChild(p4);
+    return svg;
+  }
   var swRegistration = null;
   var ui = null;
   var settingsMount = null;
@@ -159,6 +200,8 @@
 
   function applyState(nextState) {
     if (!nextState || typeof nextState !== 'object') return;
+    initialStateLoaded = true;
+    clearInitLoadTimer();
     state.activeVersion = nextState.activeVersion || null;
     state.versions = Array.isArray(nextState.versions) ? nextState.versions : [];
     state.activeDownload = nextState.activeDownload || null;
@@ -384,6 +427,25 @@
       ? ('Active: ' + active.branch + (active.label && active.label !== active.branch ? ' (' + active.label + ')' : '') + ' · ' + active.shortCommit + ' · ' + active.fileCount + ' files · ' + formatBytes(active.totalBytes))
       : 'Not cached yet';
     statusRow.appendChild(el('div', isSettingsStyle ? 'muted-note' : 'sc-storage-line', statusText));
+
+    // Offline fallback: show only Active status, refresh button, and Storage used lines
+    if (isSiteCacheOffline()) {
+      var refreshConnBtn = el('button', btnBase + ' sc-refresh-conn-btn');
+      refreshConnBtn.type = 'button';
+      refreshConnBtn.title = 'Refresh connection';
+      refreshConnBtn.setAttribute('aria-label', 'Refresh connection');
+      refreshConnBtn.appendChild(createRefreshIconSvg());
+      refreshConnBtn.addEventListener('click', function () {
+        retryConnection();
+      });
+      statusRow.appendChild(refreshConnBtn);
+      container.appendChild(statusRow);
+      if (storageEstimateText) {
+        container.appendChild(el('div', isSettingsStyle ? 'muted-note' : 'sc-storage-line', storageEstimateText));
+      }
+      return;
+    }
+
     if (active && active.source === 'git') {
       var returnBtn = el('button', btnPrimary, 'Return to Latest');
       returnBtn.type = 'button';
@@ -441,10 +503,7 @@
     }
 
     var toolbar = el('div', isSettingsStyle ? 'sc-settings-toolbar' : 'sc-toolbar');
-    var actionsLeft = el(
-      'div',
-      toolbarLayout === 'grid' ? 'sc-toolbar-actions is-grid' : 'sc-toolbar-actions is-row'
-    );
+    var actionsLeft = el('div', 'sc-toolbar-actions is-grid');
     var checkBtn = el('button', btnBase, 'Check for Updates');
     checkBtn.type = 'button';
     checkBtn.addEventListener('click', function () {
@@ -452,9 +511,15 @@
       checkBtn.textContent = 'Checking...';
       sendSwMessage('CHECK_UPDATE')
         .then(function (nextState) {
+          networkUnavailable = false;
           applyState(nextState);
         })
-        .catch(function () {})
+        .catch(function () {
+          if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+            networkUnavailable = true;
+            renderAll();
+          }
+        })
         .finally(function () {
           checkBtn.disabled = false;
           checkBtn.textContent = 'Check for Updates';
@@ -466,37 +531,15 @@
     refreshBtn.addEventListener('click', function () {
       loadBranches(true);
     });
-    var exportSiteBtn = el('button', btnBase, 'Site Exporter');
-    exportSiteBtn.type = 'button';
-    exportSiteBtn.title = 'Open Site Exporter to customize, export full/blank/custom .zip, or download repo .zip';
-    exportSiteBtn.addEventListener('click', function () {
-      openSiteExporter(active ? active.id : null);
-    });
     actionsLeft.appendChild(checkBtn);
     actionsLeft.appendChild(refreshBtn);
-    actionsLeft.appendChild(exportSiteBtn);
     toolbar.appendChild(actionsLeft);
 
-    var toolbarMeta = el('div', 'sc-toolbar-meta');
     if (storageEstimateText) {
+      var toolbarMeta = el('div', 'sc-toolbar-meta');
       toolbarMeta.appendChild(el('span', 'sc-storage-line', storageEstimateText));
+      toolbar.appendChild(toolbarMeta);
     }
-    var layoutToggleBtn = el(
-      'button',
-      btnBase + ' sc-layout-toggle-btn',
-      toolbarLayout === 'grid' ? 'Layout: 2×2' : 'Layout: Row'
-    );
-    layoutToggleBtn.type = 'button';
-    layoutToggleBtn.setAttribute('aria-pressed', toolbarLayout === 'grid' ? 'true' : 'false');
-    layoutToggleBtn.title = toolbarLayout === 'grid'
-      ? 'Switch buttons to a horizontal row'
-      : 'Switch buttons to a 2×2 stacked grid';
-    layoutToggleBtn.addEventListener('click', function () {
-      saveToolbarLayout(toolbarLayout === 'grid' ? 'row' : 'grid');
-      renderAll();
-    });
-    toolbarMeta.appendChild(layoutToggleBtn);
-    toolbar.appendChild(toolbarMeta);
     container.appendChild(toolbar);
 
     // Major Git Version Selector (download without switching, then Open from below)
@@ -691,14 +734,6 @@
         inUseBtn.type = 'button';
         inUseBtn.disabled = true;
         actions.appendChild(inUseBtn);
-
-        var exportCurrentBtn = el('button', btnBase, 'Export');
-        exportCurrentBtn.type = 'button';
-        exportCurrentBtn.disabled = isDownloading;
-        exportCurrentBtn.addEventListener('click', function () {
-          openSiteExporter(active.id);
-        });
-        actions.appendChild(exportCurrentBtn);
       } else if (cached) {
         var openBtn = el('button', btnPrimary, 'Open');
         openBtn.type = 'button';
@@ -707,14 +742,6 @@
           activateVersion(cached.id);
         });
         actions.appendChild(openBtn);
-
-        var exportBtn = el('button', btnBase, 'Export');
-        exportBtn.type = 'button';
-        exportBtn.disabled = isDownloading;
-        exportBtn.addEventListener('click', function () {
-          openSiteExporter(cached.id);
-        });
-        actions.appendChild(exportBtn);
 
         var delBtn = el('button', btnDanger, 'Delete');
         delBtn.type = 'button';
@@ -880,12 +907,34 @@
   function loadBranches(force) {
     if (branchesState.loading) return;
     if (branchesState.loaded && !force) return;
+    if (!canUseServiceWorker || isOffline || (typeof navigator !== 'undefined' && navigator.onLine === false)) {
+      networkUnavailable = true;
+      branchesState.loading = false;
+      clearBranchLoadTimer();
+      renderAll();
+      return;
+    }
     branchesState.loading = true;
     branchesState.error = '';
+    clearBranchLoadTimer();
+    branchLoadTimer = window.setTimeout(function () {
+      branchLoadTimer = null;
+      if (branchesState.loading) {
+        networkUnavailable = true;
+        branchesState.loading = false;
+        renderAll();
+      }
+    }, LOAD_TIMEOUT_MS);
     renderAll();
 
     sendSwMessage('LIST_BRANCHES')
       .then(function (res) {
+        clearBranchLoadTimer();
+        if (res && (res.offline || res.source === 'offline')) {
+          networkUnavailable = true;
+        } else {
+          networkUnavailable = false;
+        }
         branchesState.loaded = true;
         branchesState.items = (res && Array.isArray(res.branches)) ? res.branches : [];
         branchesState.majorItems = (res && Array.isArray(res.majorVersions))
@@ -894,29 +943,46 @@
         branchesState.source = (res && res.source) || '';
       })
       .catch(function (err) {
-        branchesState.error = (err && err.message) || 'Could not load branches.';
+        clearBranchLoadTimer();
+        var msg = (err && err.message) || 'Could not load branches.';
+        branchesState.error = msg;
+        if ((typeof navigator !== 'undefined' && navigator.onLine === false) || /offline|network|failed to fetch|unavailable/i.test(msg)) {
+          networkUnavailable = true;
+        }
       })
       .finally(function () {
+        clearBranchLoadTimer();
         branchesState.loading = false;
         renderAll();
       });
   }
 
-  function openSiteExporter(versionId) {
-    var vid = typeof versionId === 'string' ? versionId.trim() : '';
-    var active = state.activeVersion;
-    var isHistoricalFallback = Boolean(active && active.source === 'git' && !ensureSettingsMount());
-    var pathname = (window.location && window.location.pathname) || '';
-    var onApps = pathname === '/apps' || pathname === '/apps/' || pathname === '/apps/index.html';
-
-    if (onApps && !isHistoricalFallback) {
-      var detail = vid ? { versionId: vid, handled: false } : { handled: false };
-      window.dispatchEvent(new CustomEvent('carnsi:open-site-exporter', { detail: detail }));
-      if (detail.handled) return;
+  function retryConnection() {
+    isOffline = false;
+    networkUnavailable = false;
+    branchesState.loaded = false;
+    branchesState.error = '';
+    refreshStorageEstimate();
+    if (!canUseServiceWorker) {
+      initialStateLoaded = false;
+      scheduleInitLoadTimeout();
+      renderAll();
+      return;
     }
-
-    var url = '/apps/site-exporter/' + (vid ? ('?version=' + encodeURIComponent(vid)) : '');
-    window.location.href = url;
+    scheduleInitLoadTimeout();
+    sendSwMessage('GET_STATE')
+      .then(function (nextState) {
+        applyState(nextState);
+        loadBranches(true);
+        if (nextState && nextState.activeVersion) {
+          sendSwMessage('CHECK_UPDATE').catch(function () {});
+        }
+      })
+      .catch(function () {
+        clearInitLoadTimer();
+        networkUnavailable = true;
+        renderAll();
+      });
   }
 
   function activateVersion(versionId) {
@@ -1067,8 +1133,22 @@
       window.addEventListener('carnsi:auth-changed', function () {
         renderAll();
       });
+      window.addEventListener('offline', function () {
+        isOffline = true;
+        renderAll();
+      });
+      window.addEventListener('online', function () {
+        retryConnection();
+      });
     }
 
+    if (!canUseServiceWorker) {
+      refreshStorageEstimate();
+      scheduleInitLoadTimeout();
+      return;
+    }
+
+    scheduleInitLoadTimeout();
     navigator.serviceWorker.addEventListener('message', onSwMessage);
 
     navigator.serviceWorker.register('/sw.js', { scope: '/' })
@@ -1094,7 +1174,10 @@
         }
       })
       .catch(function () {
-        // Silent failure on unsupported / blocked environments
+        clearInitLoadTimer();
+        networkUnavailable = true;
+        refreshStorageEstimate();
+        renderAll();
       });
   }
 

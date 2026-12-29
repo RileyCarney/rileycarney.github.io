@@ -14,9 +14,23 @@
 
   var SVG_NS = 'http://www.w3.org/2000/svg';
   var WALK_SPEED_PX_S = 260;
+  var LAUNCH_SPEED_PX_S = 460;
+  var BOULDER_LAUNCH_MIN_DIST_PX = 160;
   var CONTROL_BAR_H = 32;
   var CONTROL_BAR_W = 124;
   var TARGET_SYNC_INTERVAL_MS = 200;
+
+  var SYSTEM_TUTORIAL_PATHS = Object.freeze({
+    statistics: './system/statistics/tutorial.json'
+  });
+
+  function resolveTutorialUrl(slug) {
+    var s = String(slug || '').trim();
+    if (s && Object.prototype.hasOwnProperty.call(SYSTEM_TUTORIAL_PATHS, s)) {
+      return SYSTEM_TUTORIAL_PATHS[s];
+    }
+    return './' + encodeURIComponent(s) + '/tutorial.json';
+  }
 
   var overlayEl = null;
   var hostWellEl = null;
@@ -71,6 +85,12 @@
     landSquash: 0,
     enterAnim: null,
     exitAnim: null,
+    holdState: null,
+    launchAnim: null,
+    launchTilt: 0,
+    launchShadowScale: 1,
+    launchGroundY: null,
+    launchAirborne: false,
     cursorX: 120,
     cursorY: 120,
     cursorAnim: null,
@@ -115,6 +135,378 @@
     return Math.max(minV, Math.min(maxV, v));
   }
 
+  var ARCH_ICONS = Object.freeze({
+    file: [['path', { d: 'M4 2h5.5L13 5.5V14H4z' }], ['path', { d: 'M9 2v4h4' }]],
+    folder: [['path', { d: 'M2 4h4.5l1.5 1.5H14V13H2z' }]],
+    code: [['polyline', { points: '5.5,4.5 2,8 5.5,11.5' }], ['polyline', { points: '10.5,4.5 14,8 10.5,11.5' }], ['line', { x1: '9', y1: '3', x2: '7', y2: '13' }]],
+    worker: [['circle', { cx: '8', cy: '8', r: '2.5' }], ['path', { d: 'M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M12.6 3.4l-1.4 1.4M4.8 11.2l-1.4 1.4' }]],
+    cpu: [['rect', { x: '4', y: '4', width: '8', height: '8', rx: '1' }], ['path', { d: 'M6 1.5v2.5M10 1.5v2.5M6 12v2.5M10 12v2.5M1.5 6H4M1.5 10H4M12 6h2.5M12 10h2.5' }]],
+    lock: [['rect', { x: '3.5', y: '7', width: '9', height: '7', rx: '1.2' }], ['path', { d: 'M5.5 7V5a2.5 2.5 0 0 1 5 0v2' }]],
+    shield: [['path', { d: 'M8 1.5L13 3.5v4c0 3.3-2.1 5.8-5 7-2.9-1.2-5-3.7-5-7v-4z' }], ['polyline', { points: '5.8,8.2 7.3,9.7 10.4,6.4' }]],
+    key: [['circle', { cx: '5.5', cy: '8', r: '2.8' }], ['path', { d: 'M8.3 8H14.5M12 8v2.2M14 8v1.6' }]],
+    database: [['ellipse', { cx: '8', cy: '3.5', rx: '5', ry: '1.8' }], ['path', { d: 'M3 3.5v9c0 1 2.2 1.8 5 1.8s5-.8 5-1.8v-9' }], ['path', { d: 'M3 8c0 1 2.2 1.8 5 1.8s5-.8 5-1.8' }]],
+    storage: [['rect', { x: '2', y: '3', width: '12', height: '4', rx: '1' }], ['rect', { x: '2', y: '9', width: '12', height: '4', rx: '1' }], ['circle', { cx: '4.5', cy: '5', r: '0.6' }], ['circle', { cx: '4.5', cy: '11', r: '0.6' }]],
+    layers: [['polygon', { points: '8,2 14,5.5 8,9 2,5.5' }], ['polyline', { points: '2,8.5 8,12 14,8.5' }], ['polyline', { points: '2,11.5 8,14.5 14,11.5' }]],
+    canvas: [['rect', { x: '2', y: '2.5', width: '12', height: '11', rx: '1' }], ['path', { d: 'M3 11.5l3.2-3.5 2.4 2.4 2-2.2 2.4 3.3' }], ['circle', { cx: '5.5', cy: '5.5', r: '1' }]],
+    brush: [['path', { d: 'M12.8 2.2a1.6 1.6 0 0 1 1 2.5L8.2 10.3l-2.5-2.5z' }], ['path', { d: 'M5.7 7.8C3.5 8 2.5 9.6 2.5 11.5c0 1.2-.8 2-.8 2s2.8.8 4.6-.4c1-.7 1.6-1.8 1.9-2.8' }]],
+    audio: [['polygon', { points: '2.5,6 5.5,6 8.8,3 8.8,13 5.5,10 2.5,10' }], ['path', { d: 'M11 5.6a3.4 3.4 0 0 1 0 4.8M12.8 3.6a6 6 0 0 1 0 8.8' }]],
+    video: [['rect', { x: '1.8', y: '3.5', width: '9.2', height: '9', rx: '1.2' }], ['polygon', { points: '11,6.5 14.5,4.5 14.5,11.5 11,9.5' }]],
+    network: [['circle', { cx: '8', cy: '8', r: '6' }], ['ellipse', { cx: '8', cy: '8', rx: '2.6', ry: '6' }], ['line', { x1: '2', y1: '8', x2: '14', y2: '8' }]],
+    search: [['circle', { cx: '7', cy: '7', r: '4.3' }], ['line', { x1: '10.2', y1: '10.2', x2: '14', y2: '14' }]],
+    tree: [['rect', { x: '6', y: '1.8', width: '4', height: '3', rx: '0.6' }], ['rect', { x: '1.8', y: '11', width: '4', height: '3', rx: '0.6' }], ['rect', { x: '10.2', y: '11', width: '4', height: '3', rx: '0.6' }], ['path', { d: 'M8 4.8V8M3.8 11V8h8.4v3' }]],
+    chart: [['path', { d: 'M2.2 13.5h11.6' }], ['rect', { x: '3.2', y: '8', width: '2.2', height: '5.5' }], ['rect', { x: '6.9', y: '5', width: '2.2', height: '8.5' }], ['rect', { x: '10.6', y: '2.8', width: '2.2', height: '10.7' }]],
+    table: [['rect', { x: '2', y: '2.5', width: '12', height: '11', rx: '1' }], ['path', { d: 'M2 6h12M2 9.8h12M6.2 6v7.5' }]],
+    calendar: [['rect', { x: '2', y: '3.2', width: '12', height: '10.8', rx: '1.2' }], ['path', { d: 'M2 6.5h12M5 1.8v2.8M11 1.8v2.8' }]],
+    map: [['polygon', { points: '2,3.5 6,2 10,3.5 14,2 14,12.5 10,14 6,12.5 2,14' }], ['path', { d: 'M6 2v10.5M10 3.5V14' }]],
+    keyboard: [['rect', { x: '1.5', y: '4', width: '13', height: '8', rx: '1.2' }], ['path', { d: 'M4 6.5h1M7 6.5h1M10 6.5h2M4 9.5h8' }]],
+    gamepad: [['rect', { x: '1.8', y: '4.8', width: '12.4', height: '6.8', rx: '3' }], ['path', { d: 'M4.8 8.2h2.8M6.2 6.8v2.8' }], ['circle', { cx: '10.6', cy: '7.5', r: '0.6' }], ['circle', { cx: '12', cy: '9', r: '0.6' }]],
+    export: [['path', { d: 'M8 2.2v7.6' }], ['polyline', { points: '5,6.8 8,9.8 11,6.8' }], ['path', { d: 'M2.5 11v2.2h11V11' }]],
+    zip: [['rect', { x: '3', y: '2', width: '10', height: '12', rx: '1' }], ['path', { d: 'M8 2v2M7 4h2M7 6h2M7 8h2M7 10h2v2.5H7z' }]],
+    ai: [['path', { d: 'M8 1.8l1.6 3.9 3.9 1.6-3.9 1.6L8 12.8l-1.6-3.9-3.9-1.6 3.9-1.6z' }], ['circle', { cx: '12.8', cy: '12.6', r: '1.1' }]],
+    check: [['circle', { cx: '8', cy: '8', r: '6' }], ['polyline', { points: '5.2,8.2 7.2,10.2 10.9,6.2' }]],
+    filter: [['polygon', { points: '2,3 14,3 9.5,8.2 9.5,13 6.5,11.6 6.5,8.2' }]],
+    ui: [['rect', { x: '1.8', y: '2.5', width: '12.4', height: '11', rx: '1.2' }], ['path', { d: 'M1.8 5.5h12.4M5.4 5.5v8' }]],
+    clock: [['circle', { cx: '8', cy: '8', r: '6' }], ['polyline', { points: '8,4.2 8,8.2 10.8,9.8' }]],
+    sync: [['path', { d: 'M13.2 7A5.4 5.4 0 0 0 3.6 4.8' }], ['polyline', { points: '3.2,2.4 3.4,5 6,4.8' }], ['path', { d: 'M2.8 9a5.4 5.4 0 0 0 9.6 2.2' }], ['polyline', { points: '12.8,13.6 12.6,11 10,11.2' }]],
+    puzzle: [['path', { d: 'M6 2.5h4v2a1.4 1.4 0 1 0 0 2.8V9H8.2a1.4 1.4 0 1 1-2.8 0H4V6.8H2.8A1.3 1.3 0 0 1 2.8 4H4V2.5z' }], ['path', { d: 'M4 9v4.5h9.5V9H10' }]],
+    book: [['path', { d: 'M2.5 3h4.5a1.5 1.5 0 0 1 1.5 1.5v9A1.2 1.2 0 0 0 7.3 12H2.5z' }], ['path', { d: 'M13.5 3H9a1.5 1.5 0 0 0-1.5 1.5v9A1.2 1.2 0 0 1 8.7 12h4.8z' }]],
+    list: [['path', { d: 'M5.5 4h8M5.5 8h8M5.5 12h8' }], ['circle', { cx: '2.8', cy: '4', r: '0.7' }], ['circle', { cx: '2.8', cy: '8', r: '0.7' }], ['circle', { cx: '2.8', cy: '12', r: '0.7' }]],
+    palette: [['path', { d: 'M8 2a6 6 0 1 0 0 12c.9 0 1.3-.6 1.3-1.2 0-.4-.2-.8-.2-1.1 0-.7.5-1.2 1.2-1.2H12A2 2 0 0 0 14 8.5 6 6 0 0 0 8 2z' }], ['circle', { cx: '5.5', cy: '6.5', r: '0.7' }], ['circle', { cx: '8.5', cy: '4.8', r: '0.7' }], ['circle', { cx: '11.2', cy: '6.8', r: '0.7' }]],
+    sparkles: [['path', { d: 'M6 2l1.2 3.2L10.4 6.4 7.2 7.6 6 10.8 4.8 7.6 1.6 6.4 4.8 5.2z' }], ['path', { d: 'M11.8 9l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z' }]],
+    architecture: [['rect', { x: '1.8', y: '2', width: '4.4', height: '4', rx: '0.7' }], ['rect', { x: '9.8', y: '2', width: '4.4', height: '4', rx: '0.7' }], ['rect', { x: '5.8', y: '10', width: '4.4', height: '4', rx: '0.7' }], ['path', { d: 'M6.2 4h3.6M4 6v2h8V6M8 8v2' }]],
+    companies: [['rect', { x: '2.5', y: '2.5', width: '6.5', height: '11.5', rx: '0.6' }], ['rect', { x: '9', y: '6.5', width: '4.5', height: '7.5', rx: '0.6' }], ['path', { d: 'M4.5 5h2.5M4.5 7.5h2.5M4.5 10h2.5M10.8 9h1M10.8 11.2h1' }]],
+    'arrow-right': [['line', { x1: '2', y1: '8', x2: '13', y2: '8' }], ['polyline', { points: '9.2,4.2 13,8 9.2,11.8' }]],
+    'external-link': [['path', { d: 'M9.5 2.5h4v4' }], ['line', { x1: '7.5', y1: '8.5', x2: '13.5', y2: '2.5' }], ['path', { d: 'M12.5 9v3.5a1 1 0 0 1-1 1h-8a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1H7' }]],
+    warning: [['path', { d: 'M8 1.8L14.5 13.5h-13z' }], ['line', { x1: '8', y1: '6', x2: '8', y2: '9.6' }], ['circle', { cx: '8', cy: '11.6', r: '0.5' }]]
+  });
+
+  var urlConfirmEl = null;
+  var urlConfirmKeyHandler = null;
+
+  function isSafeExternalUrl(rawUrl) {
+    var s = String(rawUrl || '').trim();
+    if (!s) return false;
+    try {
+      var parsed = new URL(s);
+      if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return false;
+      return Boolean(parsed.hostname && parsed.hostname.length > 0);
+    } catch (_e) {
+      return false;
+    }
+  }
+
+  var MULTI_PART_TLDS = Object.freeze({
+    'co.uk': true,
+    'org.uk': true,
+    'ac.uk': true,
+    'gov.uk': true,
+    'com.au': true,
+    'net.au': true,
+    'org.au': true,
+    'co.jp': true,
+    'co.nz': true,
+    'com.br': true,
+    'co.kr': true,
+    'com.sg': true,
+    'co.in': true
+  });
+
+  function extractRootDomain(rawUrl) {
+    var s = String(rawUrl || '').trim();
+    if (!isSafeExternalUrl(s)) return '';
+    try {
+      var u = new URL(s);
+      var host = u.hostname.toLowerCase().replace(/\.+$/, '');
+      if (!host) return '';
+      if (/^\d+(?:\.\d+){3}$/.test(host)) return host;
+      var parts = host.split('.').filter(Boolean);
+      if (parts.length < 2) return host;
+      var lastTwo = parts.slice(-2).join('.');
+      if (parts.length >= 3 && Object.prototype.hasOwnProperty.call(MULTI_PART_TLDS, lastTwo)) {
+        return parts.slice(-3).join('.');
+      }
+      return lastTwo;
+    } catch (_e) {
+      return '';
+    }
+  }
+
+  function doesTypedUrlMatch(typed, expectedUrl) {
+    var expectedDomain = extractRootDomain(expectedUrl);
+    if (!expectedDomain) return false;
+    var t = String(typed || '').trim().toLowerCase().replace(/\.+$/, '');
+    return Boolean(t) && t === expectedDomain;
+  }
+
+  function closeExternalUrlConfirmModal() {
+    if (urlConfirmKeyHandler && typeof document !== 'undefined' && typeof document.removeEventListener === 'function') {
+      document.removeEventListener('keydown', urlConfirmKeyHandler, true);
+    }
+    urlConfirmKeyHandler = null;
+    if (urlConfirmEl && urlConfirmEl.parentNode) {
+      urlConfirmEl.parentNode.removeChild(urlConfirmEl);
+    }
+    urlConfirmEl = null;
+  }
+
+  function openExternalUrlConfirmModal(targetUrl, companyName, appName) {
+    var safeUrl = String(targetUrl || '').trim();
+    var rootDomain = extractRootDomain(safeUrl);
+    if (!isSafeExternalUrl(safeUrl) || !rootDomain) return false;
+    if (typeof document === 'undefined' || !document.body) return false;
+
+    closeExternalUrlConfirmModal();
+
+    var titleId = 'ri-tour-url-modal-title';
+    var backdrop = document.createElement('div');
+    backdrop.className = 'about-modal-backdrop ri-tour-url-modal-backdrop';
+    backdrop.setAttribute('role', 'presentation');
+
+    var dialog = document.createElement('div');
+    dialog.className = 'retro-win-frame rc-dialog-frame ri-tour-url-modal';
+    dialog.setAttribute('role', 'dialog');
+    dialog.setAttribute('aria-modal', 'true');
+    dialog.setAttribute('aria-labelledby', titleId);
+
+    var winEl = document.createElement('div');
+    winEl.className = 'retro-window';
+
+    var header = document.createElement('div');
+    header.className = 'retro-titlebar ri-tour-url-modal-head';
+    var headLeft = document.createElement('div');
+    headLeft.className = 'retro-titlebar-left ri-tour-url-modal-head-title';
+    headLeft.appendChild(makeArchIconSvg('warning', 13));
+    var titleEl = document.createElement('h4');
+    titleEl.id = titleId;
+    titleEl.className = 'retro-titlebar-title';
+    titleEl.textContent = 'External Website Warning';
+    headLeft.appendChild(titleEl);
+    header.appendChild(headLeft);
+
+    var ctrlWrap = document.createElement('div');
+    ctrlWrap.className = 'retro-win-controls';
+    var closeX = document.createElement('button');
+    closeX.type = 'button';
+    closeX.className = 'win-ctrl-btn ri-tour-url-modal-close';
+    closeX.setAttribute('aria-label', 'Close external website confirmation');
+    closeX.textContent = '\u00D7';
+    closeX.addEventListener('click', closeExternalUrlConfirmModal);
+    ctrlWrap.appendChild(closeX);
+    header.appendChild(ctrlWrap);
+    winEl.appendChild(header);
+
+    var bodyEl = document.createElement('div');
+    bodyEl.className = 'retro-body rc-dialog-body ri-tour-url-modal-body';
+
+    var warnBox = document.createElement('div');
+    warnBox.className = 'ri-tour-url-warning';
+    warnBox.textContent = 'Warning: External websites are outside carn.si and may be dangerous, untrusted, or change without notice. Only continue if you trust this destination.';
+    bodyEl.appendChild(warnBox);
+
+    var destWrap = document.createElement('div');
+    destWrap.className = 'ri-tour-url-dest';
+    if (companyName || appName) {
+      var destLabel = document.createElement('div');
+      destLabel.className = 'ri-tour-url-dest-name';
+      destLabel.textContent = companyName && appName
+        ? (companyName + ' — ' + appName)
+        : (companyName || appName);
+      destWrap.appendChild(destLabel);
+    }
+    var targetCode = document.createElement('code');
+    targetCode.className = 'ri-tour-url-target';
+    targetCode.textContent = safeUrl;
+    destWrap.appendChild(targetCode);
+    bodyEl.appendChild(destWrap);
+
+    var fieldWrap = document.createElement('div');
+    fieldWrap.className = 'ri-tour-url-field';
+    var label = document.createElement('label');
+    label.className = 'ri-tour-url-label';
+    label.setAttribute('for', 'ri-tour-url-confirm-input');
+    label.textContent = 'Type the root domain (' + rootDomain + ') to confirm:';
+    fieldWrap.appendChild(label);
+
+    var input = document.createElement('input');
+    input.id = 'ri-tour-url-confirm-input';
+    input.type = 'text';
+    input.className = 'retro-input rc-dialog-input ri-tour-url-input';
+    input.setAttribute('autocomplete', 'off');
+    input.setAttribute('spellcheck', 'false');
+    input.placeholder = rootDomain;
+    fieldWrap.appendChild(input);
+
+    var status = document.createElement('div');
+    status.className = 'ri-tour-url-status';
+    status.textContent = 'Root domain not yet confirmed.';
+    fieldWrap.appendChild(status);
+    bodyEl.appendChild(fieldWrap);
+
+    var actions = document.createElement('div');
+    actions.className = 'rc-dialog-actions ri-tour-url-actions';
+
+    var cancelBtn = document.createElement('button');
+    cancelBtn.type = 'button';
+    cancelBtn.className = 'retro-btn ri-tour-url-cancel';
+    cancelBtn.textContent = 'Cancel';
+    cancelBtn.addEventListener('click', closeExternalUrlConfirmModal);
+    actions.appendChild(cancelBtn);
+
+    var goBtn = document.createElement('button');
+    goBtn.type = 'button';
+    goBtn.className = 'retro-btn retro-btn-primary ri-tour-url-continue';
+    goBtn.textContent = 'Continue to Website';
+    goBtn.disabled = true;
+    actions.appendChild(goBtn);
+    bodyEl.appendChild(actions);
+
+    winEl.appendChild(bodyEl);
+    dialog.appendChild(winEl);
+
+    function syncMatch() {
+      var val = input.value;
+      var matched = doesTypedUrlMatch(val, safeUrl);
+      goBtn.disabled = !matched;
+      if (!val.trim()) {
+        status.textContent = 'Root domain not yet confirmed.';
+        status.className = 'ri-tour-url-status';
+      } else if (matched) {
+        status.textContent = 'Root domain confirmed. You may continue.';
+        status.className = 'ri-tour-url-status is-matched';
+      } else {
+        status.textContent = 'Typed domain does not match ' + rootDomain + '.';
+        status.className = 'ri-tour-url-status is-mismatch';
+      }
+      return matched;
+    }
+
+    function proceed() {
+      if (!syncMatch()) return;
+      if (root && typeof root.open === 'function') {
+        root.open(safeUrl, '_blank', 'noopener,noreferrer');
+      }
+      closeExternalUrlConfirmModal();
+    }
+
+    input.addEventListener('input', syncMatch);
+    input.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter' && syncMatch()) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        proceed();
+      }
+    });
+    goBtn.addEventListener('click', proceed);
+
+    backdrop.addEventListener('click', function (ev) {
+      if (ev.target === backdrop) {
+        closeExternalUrlConfirmModal();
+      }
+    });
+    dialog.addEventListener('click', function (ev) {
+      ev.stopPropagation();
+    });
+
+    urlConfirmKeyHandler = function (ev) {
+      if (ev.key === 'Escape') {
+        ev.preventDefault();
+        ev.stopPropagation();
+        closeExternalUrlConfirmModal();
+      }
+    };
+    document.addEventListener('keydown', urlConfirmKeyHandler, true);
+
+    backdrop.appendChild(dialog);
+    document.body.appendChild(backdrop);
+    urlConfirmEl = backdrop;
+    if (typeof input.focus === 'function') {
+      input.focus();
+    }
+    return true;
+  }
+
+  var ARCH_ICON_KEYS = Object.freeze(Object.keys(ARCH_ICONS));
+
+  function makeArchIconSvg(iconName, size) {
+    var key = String(iconName || '').trim().toLowerCase();
+    var shapes = Object.prototype.hasOwnProperty.call(ARCH_ICONS, key)
+      ? ARCH_ICONS[key]
+      : ARCH_ICONS.cpu;
+    var px = Math.max(10, Number(size) || 14);
+    var svg = document.createElementNS(SVG_NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 16 16');
+    svg.setAttribute('width', String(px));
+    svg.setAttribute('height', String(px));
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '1.5');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+    svg.setAttribute('aria-hidden', 'true');
+    for (var i = 0; i < shapes.length; i++) {
+      var def = shapes[i];
+      var el = document.createElementNS(SVG_NS, def[0]);
+      var attrs = def[1];
+      var keys = Object.keys(attrs);
+      for (var k = 0; k < keys.length; k++) {
+        el.setAttribute(keys[k], attrs[keys[k]]);
+      }
+      svg.appendChild(el);
+    }
+    return svg;
+  }
+
+  function inferArchIcon(label) {
+    var text = String(label || '').toLowerCase();
+    if (/worker|thread/.test(text)) return 'worker';
+    if (/crypto|hash|encrypt|argon|aes|ml-kem|sign|lock|cose|vault/.test(text)) return 'lock';
+    if (/guard|sanit|shield|audit|verify|policy|trust|security|check/.test(text)) return 'shield';
+    if (/cert|key|passkey|jwt|saml|webauthn|token|oauth|x\.509/.test(text)) return 'key';
+    if (/indexeddb|sql|duckdb|sqlite|db|database|query|schema/.test(text)) return 'database';
+    if (/opfs|storage|cache|localstorage|snapshot|blob|memory|buffer/.test(text)) return 'storage';
+    if (/layer|composite|stack|blend/.test(text)) return 'layers';
+    if (/canvas|pixel|render|bitmap|svg|frame|sprite/.test(text)) return 'canvas';
+    if (/brush|draw|stroke|fill|paint|tool/.test(text)) return 'brush';
+    if (/audio|sound|music|mp3|wav|track|playback/.test(text)) return 'audio';
+    if (/video|mp4|mov|webm|codec|mux|demux|timeline/.test(text)) return 'video';
+    if (/zip|archive|bundle|pack/.test(text)) return 'zip';
+    if (/export|download|report|markdown|skill\.md/.test(text)) return 'export';
+    if (/ai|llm|model|mcp|prompt|agent|builtin/.test(text)) return 'ai';
+    if (/tree|ast|jumbf|folder|box|hierarchy/.test(text)) return 'tree';
+    if (/chart|metric|stat|graph|kpi|bar/.test(text)) return 'chart';
+    if (/table|grid|sheet|cell|row|csv/.test(text)) return 'table';
+    if (/calendar|date|schedule|event|day/.test(text)) return 'calendar';
+    if (/map|route|trip|gps|geo|travel/.test(text)) return 'map';
+    if (/keyboard|typing|keystroke|wpm|input/.test(text)) return 'keyboard';
+    if (/game|physics|ball|card|deck|score|flipper/.test(text)) return 'gamepad';
+    if (/search|scan|find|parse|lint|inspect/.test(text)) return 'search';
+    if (/filter|exclude|preset|sort|toggle/.test(text)) return 'filter';
+    if (/network|http|har|fetch|api|request|url|sync/.test(text)) return 'network';
+    if (/palette|theme|style|color|css/.test(text)) return 'palette';
+    if (/file|json|manifest|doc/.test(text)) return 'file';
+    return 'cpu';
+  }
+
+  function buildDiagramNodesFromAscii(asciiText) {
+    var raw = String(asciiText || '');
+    var re = /\[([^\]]+)\]/g;
+    var nodes = [];
+    var seen = Object.create(null);
+    var match;
+    while ((match = re.exec(raw)) !== null) {
+      var label = String(match[1] || '').replace(/\s+/g, ' ').trim();
+      if (!label || seen[label]) continue;
+      seen[label] = true;
+      nodes.push({
+        icon: inferArchIcon(label),
+        label: label,
+        sub: ''
+      });
+      if (nodes.length >= 6) break;
+    }
+    return nodes;
+  }
+
   function parseTutorialJson(input) {
     var data = typeof input === 'string'
       ? JSON.parse(input.replace(/^\uFEFF/, ''))
@@ -135,10 +527,44 @@
         .map(function (ex) {
           return {
             company: String(ex.company || '').trim(),
-            detail: String(ex.detail || '').trim()
+            app: String(ex.app || '').trim(),
+            detail: String(ex.detail || '').trim(),
+            url: isSafeExternalUrl(ex.url) ? String(ex.url).trim() : ''
           };
         })
-        .filter(function (ex) { return ex.company || ex.detail; });
+        .filter(function (ex) { return ex.company || ex.app || ex.detail; });
+
+      var rawNodes = [];
+      if (item.architectureDiagram && Array.isArray(item.architectureDiagram.nodes)) {
+        rawNodes = item.architectureDiagram.nodes;
+      } else if (Array.isArray(item.architectureDiagram)) {
+        rawNodes = item.architectureDiagram;
+      }
+      var archNodes = rawNodes
+        .filter(function (n) { return n && typeof n === 'object'; })
+        .map(function (n) {
+          return {
+            icon: String(n.icon || 'cpu').trim() || 'cpu',
+            label: String(n.label || '').trim(),
+            sub: String(n.sub || '').trim()
+          };
+        })
+        .filter(function (n) { return n.label.length > 0; });
+
+      var codeExample = null;
+      if (typeof item.codeExample === 'string') {
+        var strCode = item.codeExample.replace(/\s+$/, '');
+        if (strCode) codeExample = { file: '', code: strCode };
+      } else if (item.codeExample && typeof item.codeExample === 'object') {
+        var exCode = String(item.codeExample.code || '').replace(/\s+$/, '');
+        if (exCode) {
+          codeExample = {
+            file: String(item.codeExample.file || '').trim(),
+            code: exCode
+          };
+        }
+      }
+
       var anchor = (item.anchor &&
         typeof item.anchor.x === 'number' &&
         typeof item.anchor.y === 'number' &&
@@ -153,6 +579,8 @@
         summary: String(item.summary || '').trim(),
         blackboardText: String(item.blackboardText || '').trim(),
         blackboardDiagram: String(item.blackboardDiagram || '').replace(/\s+$/, ''),
+        architectureDiagram: { nodes: archNodes },
+        codeExample: codeExample,
         companyExamples: companyExamples,
         selector: String(item.selector || '').trim(),
         clickSelector: String(item.clickSelector || '').trim(),
@@ -222,6 +650,119 @@
       y: sy + (ey - sy) * p - hop,
       spinAngle: spinDir * p * Math.PI * 2 * flips,
       facingLeft: ex < sx
+    };
+  }
+
+  function computeHoldSwingPose(phase) {
+    var p = Number(phase) || 0;
+    return {
+      bodyAngle: Math.sin(p * 4.6) * 0.22,
+      leftLegAngle: Math.sin(p * 4.6 - 0.55) * 0.44
+    };
+  }
+
+  function computeFlailingArmsAngles(phase) {
+    var p = Number(phase) || 0;
+    return {
+      leftArmAngle: -0.95 + Math.sin(p * 22) * 0.72,
+      rightArmAngle: 0.95 + Math.sin(p * 22 + 2.1) * 0.72
+    };
+  }
+
+  function shouldUseBoulderLaunch(dist) {
+    return Number(dist) >= BOULDER_LAUNCH_MIN_DIST_PX;
+  }
+
+  function computeLaunchDuration(dist) {
+    var d = Math.max(0, Number(dist) || 0);
+    return clampNum(d / LAUNCH_SPEED_PX_S, 0.42, 0.86);
+  }
+
+  function computeLaunchBouncePose(startX, startY, endX, endY, progress) {
+    var p = clampNum(Number(progress) || 0, 0, 1);
+    var sx = Number(startX) || 0;
+    var sy = Number(startY) || 0;
+    var ex = Number(endX) || 0;
+    var ey = Number(endY) || 0;
+    var dx = ex - sx;
+    var dy = ey - sy;
+    var dist = Math.hypot(dx, dy);
+    var facingLeft = dx < 0;
+    var dir = facingLeft ? -1 : 1;
+
+    var bounceX = sx + dx * 0.86;
+    var bounceY = sy + dy * 0.86;
+    var arcHeight1 = clampNum(28 + dist * 0.16, 30, 88);
+    var arcHeight2 = clampNum(14 + dist * 0.05, 14, 28);
+
+    if (p < 0.64) {
+      var t1 = p / 0.64;
+      var ease1 = 1 - Math.pow(1 - t1, 1.35);
+      var x1 = sx + (bounceX - sx) * ease1;
+      var g1 = sy + (bounceY - sy) * ease1;
+      var arc1 = Math.sin(t1 * Math.PI) * arcHeight1;
+      return {
+        x: x1,
+        y: g1 - arc1,
+        facingLeft: facingLeft,
+        squash: 0,
+        tiltAngle: dir * (0.28 * (1 - 2 * t1)),
+        shadowScale: 0.35 + 0.65 * Math.abs(2 * t1 - 1),
+        groundY: g1,
+        airborne: true,
+        bouncePhase: 'launch'
+      };
+    }
+    if (p < 0.72) {
+      var tS1 = (p - 0.64) / 0.08;
+      return {
+        x: bounceX,
+        y: bounceY,
+        facingLeft: facingLeft,
+        squash: Math.sin(tS1 * Math.PI) * 0.95,
+        tiltAngle: 0,
+        shadowScale: 1,
+        groundY: bounceY,
+        airborne: false,
+        bouncePhase: 'impact'
+      };
+    }
+    if (p < 0.90) {
+      var t2 = (p - 0.72) / 0.18;
+      var x2 = bounceX + (ex - bounceX) * t2;
+      var g2 = bounceY + (ey - bounceY) * t2;
+      var arc2 = Math.sin(t2 * Math.PI) * arcHeight2;
+      return {
+        x: x2,
+        y: g2 - arc2,
+        facingLeft: facingLeft,
+        squash: 0,
+        tiltAngle: dir * (0.14 * (1 - 2 * t2)),
+        shadowScale: 0.6 + 0.4 * Math.abs(2 * t2 - 1),
+        groundY: g2,
+        airborne: true,
+        bouncePhase: 'hop'
+      };
+    }
+    var tS2 = (p - 0.90) / 0.10;
+    return {
+      x: ex,
+      y: ey,
+      facingLeft: facingLeft,
+      squash: p >= 1 ? 0 : Math.sin(tS2 * Math.PI) * 0.65,
+      tiltAngle: 0,
+      shadowScale: 1,
+      groundY: ey,
+      airborne: false,
+      bouncePhase: 'settle'
+    };
+  }
+
+  function computeHoldAnchorForRi(rx, ry, flipX, scale) {
+    var s = Math.max(2, Math.round(Number(scale) || 2));
+    return {
+      x: Math.round(rx + (flipX ? 20.5 : 3.5) * s),
+      y: Math.round(ry + 13.5 * s)
     };
   }
 
@@ -565,11 +1106,17 @@
     ctx.restore();
   }
 
-  function drawSpriteFrame(ctx, frame, rx, ry, s, flipX) {
+  function drawSpriteFrame(ctx, frame, rx, ry, s, flipX, skipRects) {
     var sprites = root.RCRiSprites;
     if (sprites && sprites.PALETTE && frame) {
       var pal = sprites.PALETTE;
       var w = (sprites.WIDTH || frame[0].length) * s;
+      var rects = null;
+      if (Array.isArray(skipRects)) {
+        rects = skipRects;
+      } else if (skipRects) {
+        rects = [skipRects];
+      }
       ctx.save();
       if (flipX) {
         ctx.translate(rx + w, 0);
@@ -579,6 +1126,17 @@
       for (var row = 0; row < frame.length; row++) {
         var rline = frame[row];
         for (var col = 0; col < rline.length; col++) {
+          if (rects) {
+            var skip = false;
+            for (var ri = 0; ri < rects.length; ri++) {
+              var sr = rects[ri];
+              if (row >= sr.r0 && row <= sr.r1 && col >= sr.c0 && col <= sr.c1) {
+                skip = true;
+                break;
+              }
+            }
+            if (skip) continue;
+          }
           var ch = rline.charAt(col);
           var color = pal[ch];
           if (!color) continue;
@@ -600,6 +1158,101 @@
     }
   }
 
+  function drawTutorialClimbingHold(ctx, hold, scale) {
+    if (!ctx || !hold) return;
+    var alpha = typeof hold.alpha === 'number' ? hold.alpha : 1;
+    if (alpha <= 0.01) return;
+    if (root.RCRiRender && typeof root.RCRiRender.drawHold === 'function') {
+      root.RCRiRender.drawHold(ctx, hold, scale);
+      return;
+    }
+    var s = Math.max(2, Math.round(Number(scale) || 2));
+    var shape = [
+      '...hhhhh...',
+      '..hbbbbbh..',
+      '.hbbobbbbs.',
+      '.bbbbbbbbs.',
+      '..ssbbsss..',
+      '...sssss...'
+    ];
+    var w = shape[0].length;
+    var h = shape.length;
+    var ox = Math.round(hold.x - (w * s) / 2);
+    var oy = Math.round(hold.y - (h * s) / 2);
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    for (var row = 0; row < h; row++) {
+      var line = shape[row];
+      for (var col = 0; col < w; col++) {
+        var ch = line.charAt(col);
+        if (ch === '.') continue;
+        if (ch === 'h') ctx.fillStyle = '#ff8a96';
+        else if (ch === 's') ctx.fillStyle = '#9b2335';
+        else if (ch === 'o') ctx.fillStyle = '#1f1b29';
+        else ctx.fillStyle = '#e04f5f';
+        ctx.fillRect(ox + col * s, oy + row * s, s, s);
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawFlailingArms(ctx, rx, ry, s, phase) {
+    var angles = computeFlailingArmsAngles(phase);
+    var lShoulderX = rx + 7.5 * s;
+    var rShoulderX = rx + 16.5 * s;
+    var shoulderY = ry + 16.5 * s;
+
+    // Left arm pivoting outward & flailing rapidly
+    ctx.save();
+    ctx.translate(lShoulderX, shoulderY);
+    ctx.rotate(angles.leftArmAngle);
+    ctx.fillStyle = '#15151c';
+    ctx.fillRect(-5 * s, -s, 5 * s, 2 * s);
+    ctx.fillStyle = '#2d2d3b';
+    ctx.fillRect(-4 * s, -s, 3 * s, Math.max(1, Math.round(s * 0.6)));
+    // White glove
+    ctx.fillStyle = '#f4f4f8';
+    ctx.fillRect(-7 * s, -1.5 * s, 2.5 * s, 3 * s);
+    ctx.restore();
+
+    // Right arm pivoting outward & flailing rapidly out of phase
+    ctx.save();
+    ctx.translate(rShoulderX, shoulderY);
+    ctx.rotate(angles.rightArmAngle);
+    ctx.fillStyle = '#15151c';
+    ctx.fillRect(0, -s, 5 * s, 2 * s);
+    ctx.fillStyle = '#2d2d3b';
+    ctx.fillRect(s, -s, 3 * s, Math.max(1, Math.round(s * 0.6)));
+    // White glove
+    ctx.fillStyle = '#f4f4f8';
+    ctx.fillRect(4.5 * s, -1.5 * s, 2.5 * s, 3 * s);
+    ctx.restore();
+  }
+
+  function drawSwingingLeftLeg(ctx, rx, ry, s, flipX, leftLegAngle) {
+    var hipX = flipX ? (rx + 14.5 * s) : (rx + 9.5 * s);
+    var hipY = ry + 23 * s;
+    ctx.save();
+    ctx.translate(hipX, hipY);
+    ctx.rotate(flipX ? -leftLegAngle : leftLegAngle);
+    // Tuxedo trouser leg
+    ctx.fillStyle = '#15151c';
+    ctx.fillRect(-s, 0, 2 * s, 6 * s);
+    // Subtle sheen on trouser edge
+    ctx.fillStyle = '#2d2d3b';
+    ctx.fillRect(flipX ? 0 : -s, 0, Math.max(1, Math.round(s * 0.5)), 5 * s);
+    // Dress shoe at bottom
+    ctx.fillStyle = '#15151c';
+    if (flipX) {
+      ctx.fillRect(-s, 6 * s, 4 * s, 2 * s);
+      ctx.fillRect(0, 6 * s, 3 * s, s);
+    } else {
+      ctx.fillRect(-3 * s, 6 * s, 4 * s, 2 * s);
+      ctx.fillRect(-2 * s, 6 * s, 3 * s, s);
+    }
+    ctx.restore();
+  }
+
   function drawWalkingProfessorRi(ctx, opts) {
     if (!ctx) return;
     var o = opts || {};
@@ -610,24 +1263,37 @@
     var mode = o.mode || 'idle';
     var flipX = Boolean(o.flipX);
     var spinAngle = Number(o.spinAngle) || 0;
+    var tiltAngle = Number(o.tiltAngle) || 0;
+    var airborne = Boolean(o.airborne);
     var squash = clampNum(Number(o.squash) || 0, 0, 1);
     var shadowScale = typeof o.shadowScale === 'number' ? clampNum(o.shadowScale, 0.15, 1) : 1;
     var pointerTarget = o.pointerTarget || null;
 
     var bob = mode === 'walk'
       ? Math.round(Math.abs(Math.sin(phase * 10.0)) * -s)
-      : ((mode === 'somersault' || mode === 'enterJump') ? 0 : Math.round(Math.sin(phase * 2.2) * 1.2));
+      : ((mode === 'somersault' || mode === 'enterJump' || mode === 'holdSwing' || mode === 'launchBounce')
+          ? 0
+          : Math.round(Math.sin(phase * 2.2) * 1.2));
     var ry = baseRy + bob;
+
+    // Rock climbing hold rendered behind Ri while hanging/swinging or right after launching
+    if (o.hold && o.hold.alpha > 0.01) {
+      drawTutorialClimbingHold(ctx, o.hold, s);
+    }
 
     // Soft ground shadow under Ri (skip when vaulting mid-somersault)
     var spriteW = 24 * s;
     var spriteH = 32 * s;
     if (mode !== 'somersault') {
-      var shadowY = (mode === 'enterJump' && typeof o.landY === 'number' ? Math.round(o.landY) : baseRy) + spriteH - 2;
+      var shadowBaseY = (typeof o.groundY === 'number'
+        ? Math.round(o.groundY)
+        : (mode === 'enterJump' && typeof o.landY === 'number' ? Math.round(o.landY) : baseRy));
+      var shadowY = shadowBaseY + spriteH - 2;
+      var effShadow = mode === 'holdSwing' ? 0.6 : shadowScale;
       ctx.save();
-      ctx.fillStyle = 'rgba(10, 6, 20, ' + (0.18 + 0.17 * shadowScale).toFixed(2) + ')';
+      ctx.fillStyle = 'rgba(10, 6, 20, ' + (0.16 + 0.17 * effShadow).toFixed(2) + ')';
       ctx.beginPath();
-      ctx.ellipse(rx + spriteW / 2, shadowY, spriteW * 0.34 * shadowScale, Math.max(2, s * 1.4 * shadowScale), 0, 0, Math.PI * 2);
+      ctx.ellipse(rx + spriteW / 2, shadowY, spriteW * 0.34 * effShadow, Math.max(2, s * 1.4 * effShadow), 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     }
@@ -636,7 +1302,15 @@
     var sprites = root.RCRiSprites;
     var frame = null;
     if (sprites && sprites.ANIMATIONS) {
-      if (mode === 'somersault' || (mode === 'enterJump' && squash === 0)) {
+      if (mode === 'holdSwing') {
+        if (sprites.ANIMATIONS.hang && sprites.ANIMATIONS.hang.length > 0) {
+          frame = sprites.ANIMATIONS.hang[0];
+        } else if (sprites.ANIMATIONS.idle && sprites.ANIMATIONS.idle.length > 0) {
+          frame = sprites.ANIMATIONS.idle[0];
+        }
+      } else if (mode === 'somersault' ||
+                 (mode === 'enterJump' && squash === 0) ||
+                 (mode === 'launchBounce' && airborne)) {
         if (sprites.ANIMATIONS.windowJump && sprites.ANIMATIONS.windowJump.length > 0) {
           frame = sprites.ANIMATIONS.windowJump[0];
         } else if (sprites.ANIMATIONS.walk && sprites.ANIMATIONS.walk.length > 0) {
@@ -654,7 +1328,21 @@
       }
     }
 
-    if (mode === 'somersault' && Math.abs(spinAngle) > 0.001) {
+    if (mode === 'holdSwing') {
+      var swingPose = computeHoldSwingPose(phase);
+      var holdAnchor = o.hold
+        ? { x: o.hold.x, y: o.hold.y }
+        : computeHoldAnchorForRi(rx, ry, flipX, s);
+      var bodyRelX = rx - holdAnchor.x;
+      var bodyRelY = ry - holdAnchor.y;
+      ctx.save();
+      ctx.translate(holdAnchor.x, holdAnchor.y);
+      ctx.rotate(swingPose.bodyAngle);
+      drawSpriteFrame(ctx, frame, bodyRelX, bodyRelY, s, flipX, { r0: 23, r1: 30, c0: 7, c1: 11 });
+      drawSwingingLeftLeg(ctx, bodyRelX, bodyRelY, s, flipX, swingPose.leftLegAngle);
+      drawProfessorAccessories(ctx, bodyRelX, bodyRelY, s, phase, flipX);
+      ctx.restore();
+    } else if (mode === 'somersault' && Math.abs(spinAngle) > 0.001) {
       var cx = rx + spriteW / 2;
       var cy = ry + spriteH / 2;
       // Subtle chalk speed-trail arcs around the spinning mascot
@@ -677,12 +1365,45 @@
       drawSpriteFrame(ctx, frame, -spriteW / 2, -spriteH / 2, s, flipX);
       drawProfessorAccessories(ctx, -spriteW / 2, -spriteH / 2, s, phase, flipX);
       ctx.restore();
+    } else if (mode === 'launchBounce' && airborne) {
+      var lcx = rx + spriteW / 2;
+      var lcy = ry + spriteH / 2;
+      // Chalk motion streaks trailing behind the fast launch
+      var trailDir = flipX ? 1 : -1;
+      ctx.save();
+      ctx.strokeStyle = 'rgba(246, 223, 140, 0.52)';
+      ctx.lineWidth = Math.max(1.5, s * 0.65);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(lcx + trailDir * spriteW * 0.42, lcy - spriteH * 0.18);
+      ctx.lineTo(lcx + trailDir * spriteW * 0.82, lcy - spriteH * 0.06);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(166, 227, 255, 0.45)';
+      ctx.beginPath();
+      ctx.moveTo(lcx + trailDir * spriteW * 0.36, lcy + spriteH * 0.12);
+      ctx.lineTo(lcx + trailDir * spriteW * 0.74, lcy + spriteH * 0.22);
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(lcx, lcy);
+      if (Math.abs(tiltAngle) > 0.001) {
+        ctx.rotate(tiltAngle);
+      }
+      drawSpriteFrame(ctx, frame, -spriteW / 2, -spriteH / 2, s, flipX, [
+        { r0: 13, r1: 17, c0: 0, c1: 6 },
+        { r0: 13, r1: 17, c0: 17, c1: 23 }
+      ]);
+      drawFlailingArms(ctx, -spriteW / 2, -spriteH / 2, s, phase);
+      drawProfessorAccessories(ctx, -spriteW / 2, -spriteH / 2, s, phase, flipX);
+      ctx.restore();
     } else if (squash > 0.01) {
       var footX = rx + spriteW / 2;
       var footY = ry + spriteH;
+      var sqAmt = mode === 'launchBounce' ? 0.16 : 0.12;
       ctx.save();
       ctx.translate(footX, footY);
-      ctx.scale(1 + squash * 0.12, 1 - squash * 0.12);
+      ctx.scale(1 + squash * sqAmt, 1 - squash * sqAmt);
       drawSpriteFrame(ctx, frame, -spriteW / 2, -spriteH, s, flipX);
       drawProfessorAccessories(ctx, -spriteW / 2, -spriteH, s, phase, flipX);
       ctx.restore();
@@ -1001,15 +1722,55 @@
   }
 
   function attachToHostFrame(frame) {
-    var well = frame && frame.querySelector ? frame.querySelector('.app-win-frame-well') : null;
+    var well = null;
+    if (frame && frame.querySelector) {
+      well = frame.querySelector('.app-win-frame-well') || frame.querySelector('.retro-body');
+    }
     hostFrameEl = frame || null;
     hostWellEl = well || document.body;
+    if (well && well.style && root && typeof root.getComputedStyle === 'function') {
+      try {
+        var wcs = root.getComputedStyle(well);
+        if (wcs && wcs.position === 'static') {
+          well.style.position = 'relative';
+        }
+      } catch (_e) { /* ignore */ }
+    }
     if (overlayEl && overlayEl.parentNode !== hostWellEl) {
       hostWellEl.appendChild(overlayEl);
     }
     if (overlayEl) {
       overlayEl.classList.toggle('is-viewport-fallback', !well);
     }
+  }
+
+  function getTargetQueryContext() {
+    if (!hostFrameEl) return null;
+    var iframe = hostFrameEl.querySelector ? hostFrameEl.querySelector('iframe.app-win-iframe') : null;
+    if (iframe) {
+      try {
+        var iDoc = iframe.contentDocument;
+        if (!iDoc || typeof iDoc.querySelector !== 'function') return null;
+        return {
+          isInline: false,
+          root: iDoc,
+          doc: iDoc,
+          win: iframe.contentWindow || root,
+          iframe: iframe
+        };
+      } catch (_e) {
+        return null;
+      }
+    }
+    var inlineRoot = hostWellEl || hostFrameEl;
+    if (!inlineRoot || typeof inlineRoot.querySelector !== 'function') return null;
+    return {
+      isInline: true,
+      root: inlineRoot,
+      doc: (typeof document !== 'undefined' ? document : null),
+      win: root,
+      iframe: null
+    };
   }
 
   function measureOverlay() {
@@ -1044,17 +1805,41 @@
   }
 
   function findElementRectInOverlay(el, shouldScroll) {
-    if (!hostFrameEl || !el) return null;
-    var iframe = hostFrameEl.querySelector ? hostFrameEl.querySelector('iframe.app-win-iframe') : null;
-    if (!iframe || typeof iframe.getBoundingClientRect !== 'function') return null;
+    var ctx = getTargetQueryContext();
+    if (!ctx || !el) return null;
     try {
-      var doc = iframe.contentDocument;
+      var doc = ctx.doc;
       if (!doc || !isElementVisibleInDoc(el, doc)) return null;
       var ow = activeState.overlayW;
       var oh = activeState.overlayH;
+      var er = el.getBoundingClientRect();
+      if (ctx.isInline) {
+        var ovRectIn = overlayEl && overlayEl.getBoundingClientRect ? overlayEl.getBoundingClientRect() : null;
+        if (!ovRectIn) return null;
+        var containerRect = hostWellEl && hostWellEl.getBoundingClientRect ? hostWellEl.getBoundingClientRect() : ovRectIn;
+        if (shouldScroll && typeof el.scrollIntoView === 'function' &&
+            (er.bottom < containerRect.top + 8 || er.top > containerRect.bottom - 8 ||
+             er.right < containerRect.left + 8 || er.left > containerRect.right - 8)) {
+          try {
+            el.scrollIntoView({ behavior: 'auto', block: 'center', inline: 'nearest' });
+            er = el.getBoundingClientRect();
+          } catch (_seIn) { /* ignore */ }
+        }
+        var ilx = er.left - ovRectIn.left;
+        var ily = er.top - ovRectIn.top;
+        var irx = Math.min(ow - 4, ilx + er.width);
+        var iby = Math.min(oh - 4, ily + er.height);
+        ilx = Math.max(4, ilx);
+        ily = Math.max(4, ily);
+        if (irx - ilx > 8 && iby - ily > 8) {
+          return { x: Math.round(ilx), y: Math.round(ily), w: Math.round(irx - ilx), h: Math.round(iby - ily), resolved: true };
+        }
+        return null;
+      }
+      var iframe = ctx.iframe;
+      if (!iframe || typeof iframe.getBoundingClientRect !== 'function') return null;
       var iframeRect = iframe.getBoundingClientRect();
       var ovRect = overlayEl && overlayEl.getBoundingClientRect ? overlayEl.getBoundingClientRect() : iframeRect;
-      var er = el.getBoundingClientRect();
       if (shouldScroll && typeof el.scrollIntoView === 'function' &&
           (er.bottom < 8 || er.top > iframeRect.height - 8 || er.right < 8 || er.left > iframeRect.width - 8)) {
         try {
@@ -1076,16 +1861,11 @@
   }
 
   function findActionableElement(piece) {
-    if (!hostFrameEl || !piece) return null;
-    var iframe = hostFrameEl.querySelector ? hostFrameEl.querySelector('iframe.app-win-iframe') : null;
-    if (!iframe) return null;
-    var doc = null;
-    try {
-      doc = iframe.contentDocument;
-    } catch (_e) {
-      return null;
-    }
-    if (!doc || typeof doc.querySelector !== 'function') return null;
+    if (!piece) return null;
+    var ctx = getTargetQueryContext();
+    if (!ctx || !ctx.root || typeof ctx.root.querySelector !== 'function') return null;
+    var qRoot = ctx.root;
+    var doc = ctx.doc;
 
     // 1. Explicit clickSelector takes top priority
     if (piece.clickSelector) {
@@ -1094,7 +1874,7 @@
         var esel = explicitParts[ei].trim();
         if (!esel) continue;
         try {
-          var eel = doc.querySelector(esel);
+          var eel = qRoot.querySelector(esel);
           if (eel && isElementVisibleInDoc(eel, doc)) {
             return { el: eel, safeClick: true, rect: findElementRectInOverlay(eel, true) };
           }
@@ -1111,7 +1891,7 @@
       if (!sel) continue;
       var el = null;
       try {
-        el = doc.querySelector(sel);
+        el = qRoot.querySelector(sel);
       } catch (_e) {
         continue;
       }
@@ -1182,25 +1962,22 @@
 
   function findNeededTabAction(piece, docOverride) {
     if (!piece || !piece.tabSelector) return null;
+    var qRoot = docOverride || null;
     var doc = docOverride || null;
-    if (!doc) {
-      if (!hostFrameEl) return null;
-      var iframe = hostFrameEl.querySelector ? hostFrameEl.querySelector('iframe.app-win-iframe') : null;
-      if (!iframe) return null;
-      try {
-        doc = iframe.contentDocument;
-      } catch (_e) {
-        return null;
-      }
+    if (!qRoot) {
+      var ctx = getTargetQueryContext();
+      if (!ctx) return null;
+      qRoot = ctx.root;
+      doc = ctx.doc;
     }
-    if (!doc || typeof doc.querySelector !== 'function') return null;
+    if (!qRoot || typeof qRoot.querySelector !== 'function') return null;
     var parts = piece.tabSelector.split(',');
     for (var i = 0; i < parts.length; i++) {
       var sel = parts[i].trim();
       if (!sel) continue;
       var el = null;
       try {
-        el = doc.querySelector(sel);
+        el = qRoot.querySelector(sel);
       } catch (_e) {
         continue;
       }
@@ -1216,7 +1993,7 @@
       if (ariaPres === 'true') return null;
       if (hasActiveCls) {
         if (!ctrlId) return null;
-        var ctrlEl = typeof doc.getElementById === 'function' ? doc.getElementById(ctrlId) : null;
+        var ctrlEl = (doc && typeof doc.getElementById === 'function') ? doc.getElementById(ctrlId) : null;
         if (ctrlEl && isElementVisibleInDoc(ctrlEl, doc)) return null;
       }
       return {
@@ -1235,8 +2012,8 @@
       return null;
     }
     try {
-      var iframe = hostFrameEl.querySelector ? hostFrameEl.querySelector('iframe.app-win-iframe') : null;
-      var doc = iframe && iframe.contentDocument;
+      var ctx = getTargetQueryContext();
+      var doc = ctx && ctx.doc;
       if (!doc) return null;
       for (var i = stack.length - 1; i >= 0; i--) {
         var sw = stack[i];
@@ -1277,7 +2054,7 @@
         } else if (closeVisible) {
           closeEl = sw.closeEl;
         } else if (modalVisible) {
-          var rescanned = findCloseButtonInDoc(sw.modalEl, null, null) || findCloseButtonInDoc(doc, sw.beforeCloseBtns || null, null);
+          var rescanned = findCloseButtonInDoc(sw.modalEl, null, null) || findCloseButtonInDoc(ctx.root, sw.beforeCloseBtns || null, null);
           if (rescanned && rescanned.closeEl && isElementVisibleInDoc(rescanned.closeEl, doc)) {
             closeEl = rescanned.closeEl;
             sw.closeEl = closeEl;
@@ -1315,8 +2092,9 @@
     var target = targetOverride || resolveActiveCloseTarget();
     var sw = (target && target.entry) || (stack && stack.length > 0 ? stack[stack.length - 1] : null);
     try {
-      var iframe = hostFrameEl.querySelector ? hostFrameEl.querySelector('iframe.app-win-iframe') : null;
-      var doc = iframe && iframe.contentDocument;
+      var ctx = getTargetQueryContext();
+      var doc = ctx && ctx.doc;
+      var targetWin = ctx && ctx.win;
       if (target && target.el && typeof target.el.click === 'function') {
         target.el.click();
       }
@@ -1332,15 +2110,15 @@
           stillVisible = Boolean(doc && isElementVisibleInDoc(modalEl, doc));
         }
         if ((!target || !target.el || stillVisible) && doc && typeof doc.dispatchEvent === 'function') {
-          var KEvt = (iframe.contentWindow && iframe.contentWindow.KeyboardEvent) || root.KeyboardEvent;
+          var KEvt = (targetWin && targetWin.KeyboardEvent) || root.KeyboardEvent;
           if (typeof KEvt === 'function') {
             if (modalEl && typeof modalEl.dispatchEvent === 'function') {
               modalEl.dispatchEvent(new KEvt('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true }));
             }
             var ev = new KEvt('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true });
             doc.dispatchEvent(ev);
-            if (iframe.contentWindow && typeof iframe.contentWindow.dispatchEvent === 'function') {
-              iframe.contentWindow.dispatchEvent(new KEvt('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true }));
+            if (targetWin && typeof targetWin.dispatchEvent === 'function') {
+              targetWin.dispatchEvent(new KEvt('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true }));
             }
           }
         }
@@ -1417,15 +2195,17 @@
     var el = action.el;
     var meta = getElementMeta(el);
     var isPureTab = isPureTabElement(meta);
-    var doc = null;
+    var ctx = getTargetQueryContext();
+    var qRoot = ctx ? ctx.root : null;
+    var doc = ctx ? ctx.doc : null;
     var beforeCloseBtns = null;
     var beforeModals = null;
     try {
-      var iframe = hostFrameEl && hostFrameEl.querySelector ? hostFrameEl.querySelector('iframe.app-win-iframe') : null;
-      doc = (iframe && iframe.contentDocument) || el.ownerDocument || null;
-      if (!isPureTab && doc) {
-        beforeCloseBtns = snapshotVisibleElements(doc, CLOSE_BTN_SELECTOR);
-        beforeModals = snapshotVisibleElements(doc, MODAL_CONTAINER_SELECTOR);
+      doc = doc || el.ownerDocument || null;
+      qRoot = qRoot || doc || null;
+      if (!isPureTab && qRoot) {
+        beforeCloseBtns = snapshotVisibleElements(qRoot, CLOSE_BTN_SELECTOR);
+        beforeModals = snapshotVisibleElements(qRoot, MODAL_CONTAINER_SELECTOR);
       }
       if (typeof el.click === 'function') {
         el.click();
@@ -1434,11 +2214,11 @@
 
     var recordedEntry = null;
     var detectOpened = function () {
-      if (isPureTab || !doc || !activeState.open) return;
-      var found = findCloseButtonInDoc(doc, beforeCloseBtns, el);
+      if (isPureTab || !qRoot || !doc || !activeState.open) return;
+      var found = findCloseButtonInDoc(qRoot, beforeCloseBtns, el);
       var newModal = null;
       try {
-        var modals = doc.querySelectorAll(MODAL_CONTAINER_SELECTOR);
+        var modals = qRoot.querySelectorAll(MODAL_CONTAINER_SELECTOR);
         for (var i = 0; i < modals.length; i++) {
           var m = modals[i];
           if (!isElementVisibleInDoc(m, doc)) continue;
@@ -1554,36 +2334,18 @@
     var anchor = (piece && piece.anchor) || fallbackAnchorForIndex(piece ? piece.index : 1, activeState.plan ? activeState.plan.pieces.length : 4);
 
     if (hostFrameEl && piece && piece.selector) {
-      var iframe = hostFrameEl.querySelector ? hostFrameEl.querySelector('iframe.app-win-iframe') : null;
-      if (iframe && typeof iframe.getBoundingClientRect === 'function') {
+      var ctx = getTargetQueryContext();
+      if (ctx && ctx.root && typeof ctx.root.querySelector === 'function') {
         try {
-          var doc = iframe.contentDocument;
-          if (doc && typeof doc.querySelector === 'function') {
-            var iframeRect = iframe.getBoundingClientRect();
-            var ovRect = overlayEl && overlayEl.getBoundingClientRect ? overlayEl.getBoundingClientRect() : iframeRect;
-            var parts = piece.selector.split(',');
-            for (var i = 0; i < parts.length; i++) {
-              var sel = parts[i].trim();
-              if (!sel) continue;
-              var el = doc.querySelector(sel);
-              if (!isElementVisibleInDoc(el, doc)) continue;
-              var er = el.getBoundingClientRect();
-              if (shouldScroll && typeof el.scrollIntoView === 'function' &&
-                  (er.bottom < 8 || er.top > iframeRect.height - 8 || er.right < 8 || er.left > iframeRect.width - 8)) {
-                try {
-                  el.scrollIntoView({ behavior: 'auto', block: 'center', inline: 'nearest' });
-                  er = el.getBoundingClientRect();
-                } catch (_se) { /* ignore */ }
-              }
-              var lx = (iframeRect.left - ovRect.left) + er.left;
-              var ly = (iframeRect.top - ovRect.top) + er.top;
-              var rx = Math.min(ow - 4, lx + er.width);
-              var by = Math.min(oh - 4, ly + er.height);
-              lx = Math.max(4, lx);
-              ly = Math.max(4, ly);
-              if (rx - lx > 8 && by - ly > 8) {
-                return { x: Math.round(lx), y: Math.round(ly), w: Math.round(rx - lx), h: Math.round(by - ly), resolved: true };
-              }
+          var parts = piece.selector.split(',');
+          for (var i = 0; i < parts.length; i++) {
+            var sel = parts[i].trim();
+            if (!sel) continue;
+            var el = ctx.root.querySelector(sel);
+            if (!isElementVisibleInDoc(el, ctx.doc)) continue;
+            var resolvedRect = findElementRectInOverlay(el, shouldScroll);
+            if (resolvedRect) {
+              return resolvedRect;
             }
           }
         } catch (_e) {
@@ -1722,9 +2484,10 @@
   function renderBubbleContent() {
     if (!bubbleEl) return;
     clearEl(bubbleEl);
+    bubbleEl.scrollTop = 0;
 
     var appLabel = activeState.appTitle || activeState.slug || 'Application';
-    var planPath = 'apps/' + (activeState.slug || 'app') + '/tutorial.json';
+    var planPath = 'apps/' + resolveTutorialUrl(activeState.slug).replace(/^\.\//, '');
 
     var head = document.createElement('div');
     head.className = 'ri-tour-bubble-head';
@@ -1770,39 +2533,154 @@
     title.textContent = piece.name;
     body.textContent = piece.summary + (piece.blackboardText ? ' ' + piece.blackboardText : '');
 
-    if (piece.blackboardDiagram || (piece.companyExamples && piece.companyExamples.length > 0)) {
-      var details = document.createElement('details');
-      details.className = 'ri-tour-details';
-      var sum = document.createElement('summary');
-      sum.textContent = 'Architecture & Company Examples';
-      details.appendChild(sum);
+    var archNodes = (piece.architectureDiagram && Array.isArray(piece.architectureDiagram.nodes) && piece.architectureDiagram.nodes.length > 0)
+      ? piece.architectureDiagram.nodes
+      : buildDiagramNodesFromAscii(piece.blackboardDiagram);
+    var hasArch = archNodes.length > 0 || Boolean(piece.blackboardDiagram) || Boolean(piece.codeExample && piece.codeExample.code);
 
-      if (piece.blackboardDiagram) {
+    if (hasArch) {
+      var archDetails = document.createElement('details');
+      archDetails.className = 'ri-tour-details ri-tour-arch-section';
+      var archSum = document.createElement('summary');
+      archSum.className = 'ri-tour-section-summary';
+      archSum.appendChild(makeArchIconSvg('architecture', 13));
+      var archSumLabel = document.createElement('span');
+      archSumLabel.textContent = 'Architecture';
+      archSum.appendChild(archSumLabel);
+      archDetails.appendChild(archSum);
+
+      if (archNodes.length > 0) {
+        var diagWrap = document.createElement('div');
+        diagWrap.className = 'ri-tour-arch-diagram';
+        for (var ni = 0; ni < archNodes.length; ni++) {
+          var node = archNodes[ni];
+          var nodeEl = document.createElement('div');
+          nodeEl.className = 'ri-tour-arch-node';
+
+          var iconWrap = document.createElement('span');
+          iconWrap.className = 'ri-tour-arch-icon';
+          iconWrap.appendChild(makeArchIconSvg(node.icon, 14));
+          nodeEl.appendChild(iconWrap);
+
+          var textWrap = document.createElement('span');
+          textWrap.className = 'ri-tour-arch-text';
+          var labelEl = document.createElement('span');
+          labelEl.className = 'ri-tour-arch-label';
+          labelEl.textContent = node.label;
+          textWrap.appendChild(labelEl);
+          if (node.sub) {
+            var subEl = document.createElement('span');
+            subEl.className = 'ri-tour-arch-sub';
+            subEl.textContent = node.sub;
+            textWrap.appendChild(subEl);
+          }
+          nodeEl.appendChild(textWrap);
+          diagWrap.appendChild(nodeEl);
+
+          if (ni < archNodes.length - 1) {
+            var arrowEl = document.createElement('span');
+            arrowEl.className = 'ri-tour-arch-arrow';
+            arrowEl.setAttribute('aria-hidden', 'true');
+            arrowEl.appendChild(makeArchIconSvg('arrow-right', 12));
+            diagWrap.appendChild(arrowEl);
+          }
+        }
+        archDetails.appendChild(diagWrap);
+      } else if (piece.blackboardDiagram) {
         var pre = document.createElement('pre');
         pre.className = 'ri-tour-diagram';
         pre.textContent = piece.blackboardDiagram;
-        details.appendChild(pre);
+        archDetails.appendChild(pre);
       }
-      if (piece.companyExamples && piece.companyExamples.length > 0) {
-        var ul = document.createElement('ul');
-        ul.className = 'ri-tour-examples';
-        piece.companyExamples.forEach(function (ex) {
-          var li = document.createElement('li');
+
+      if (piece.codeExample && piece.codeExample.code) {
+        var codeBlock = document.createElement('div');
+        codeBlock.className = 'ri-tour-code-block';
+
+        var codeHead = document.createElement('div');
+        codeHead.className = 'ri-tour-code-head';
+        codeHead.appendChild(makeArchIconSvg('code', 12));
+        var fileSpan = document.createElement('span');
+        fileSpan.className = 'ri-tour-code-file';
+        fileSpan.textContent = piece.codeExample.file || 'example.js';
+        codeHead.appendChild(fileSpan);
+        var langSpan = document.createElement('span');
+        langSpan.className = 'ri-tour-code-lang';
+        langSpan.textContent = 'JS';
+        codeHead.appendChild(langSpan);
+        codeBlock.appendChild(codeHead);
+
+        var codePre = document.createElement('pre');
+        codePre.className = 'ri-tour-code';
+        var codeEl = document.createElement('code');
+        codeEl.textContent = piece.codeExample.code;
+        codePre.appendChild(codeEl);
+        codeBlock.appendChild(codePre);
+        archDetails.appendChild(codeBlock);
+      }
+
+      bubbleEl.appendChild(archDetails);
+    }
+
+    if (piece.companyExamples && piece.companyExamples.length > 0) {
+      var compDetails = document.createElement('details');
+      compDetails.className = 'ri-tour-details ri-tour-company-section';
+      var compSum = document.createElement('summary');
+      compSum.className = 'ri-tour-section-summary';
+      compSum.appendChild(makeArchIconSvg('companies', 13));
+      var compSumLabel = document.createElement('span');
+      compSumLabel.textContent = 'Company Examples';
+      compSum.appendChild(compSumLabel);
+      compDetails.appendChild(compSum);
+
+      var ul = document.createElement('ul');
+      ul.className = 'ri-tour-examples';
+      piece.companyExamples.forEach(function (ex) {
+        var li = document.createElement('li');
+        if (ex.company) {
           var strong = document.createElement('strong');
-          strong.textContent = ex.company + ': ';
+          strong.textContent = ex.company;
           li.appendChild(strong);
-          li.appendChild(document.createTextNode(ex.detail));
-          ul.appendChild(li);
-        });
-        details.appendChild(ul);
-      }
-      bubbleEl.appendChild(details);
+        }
+        if (ex.app) {
+          if (ex.company) li.appendChild(document.createTextNode(' '));
+          var appBadge = document.createElement('span');
+          appBadge.className = 'ri-tour-company-app';
+          appBadge.textContent = ex.app;
+          li.appendChild(appBadge);
+        }
+        if (ex.url && isSafeExternalUrl(ex.url)) {
+          li.appendChild(document.createTextNode(' '));
+          var extLink = document.createElement('a');
+          extLink.className = 'ri-tour-company-link';
+          extLink.href = ex.url;
+          extLink.target = '_blank';
+          extLink.rel = 'noopener noreferrer';
+          extLink.title = 'Open external site: ' + ex.url;
+          extLink.setAttribute('aria-label', 'Open ' + (ex.company || ex.app || 'external') + ' website (requires URL confirmation)');
+          extLink.appendChild(makeArchIconSvg('external-link', 11));
+          extLink.addEventListener('click', function (ev) {
+            ev.preventDefault();
+            ev.stopPropagation();
+            openExternalUrlConfirmModal(ex.url, ex.company, ex.app);
+          });
+          li.appendChild(extLink);
+        }
+        if (ex.company || ex.app) {
+          li.appendChild(document.createTextNode(': '));
+        }
+        li.appendChild(document.createTextNode(ex.detail));
+        ul.appendChild(li);
+      });
+      compDetails.appendChild(ul);
+      bubbleEl.appendChild(compDetails);
     }
   }
 
   function renderListPopover() {
     if (!listPopoverEl) return;
     clearEl(listPopoverEl);
+    listPopoverEl.scrollTop = 0;
 
     var plan = activeState.plan;
     var appLabel = activeState.appTitle || activeState.slug || 'Application';
@@ -1933,6 +2811,13 @@
       airCanvasEl.hidden = true;
     }
 
+    var holdToDraw = null;
+    if (activeState.mode === 'holdSwing' && activeState.holdState) {
+      holdToDraw = activeState.holdState;
+    } else if (activeState.mode === 'launchBounce' && activeState.launchAnim && activeState.launchAnim.hold) {
+      holdToDraw = activeState.launchAnim.hold;
+    }
+
     drawWalkingProfessorRi(canvasCtx, {
       x: activeState.curX,
       y: activeState.curY,
@@ -1941,9 +2826,15 @@
       flipX: activeState.facingLeft,
       phase: activeState.animPhase,
       spinAngle: activeState.mode === 'somersault' ? activeState.spinAngle : 0,
-      squash: activeState.mode === 'enterJump' ? activeState.landSquash : 0,
-      shadowScale: enterShadowScale,
+      tiltAngle: activeState.mode === 'launchBounce' ? activeState.launchTilt : 0,
+      airborne: activeState.mode === 'launchBounce' ? activeState.launchAirborne : false,
+      squash: (activeState.mode === 'enterJump' || activeState.mode === 'launchBounce') ? activeState.landSquash : 0,
+      shadowScale: activeState.mode === 'launchBounce' ? activeState.launchShadowScale : enterShadowScale,
+      groundY: (activeState.mode === 'launchBounce' && typeof activeState.launchGroundY === 'number')
+        ? activeState.launchGroundY
+        : undefined,
       landY: enterLandY,
+      hold: holdToDraw,
       targetRect: (activeState.mode === 'point' && activeState.targetRect) ? activeState.targetRect : null,
       pointerTarget: pointerTarget
     });
@@ -2100,6 +2991,31 @@
     renderCanvasFrame();
   }
 
+  function computePlannedTravelDist(targetRect) {
+    if (!targetRect) return 0;
+    var s = activeState.scale;
+    var spot = computeMascotSpot(activeState.overlayW, activeState.overlayH, targetRect, 24 * s, 32 * s);
+    return Math.hypot(spot.x - activeState.curX, spot.y - activeState.curY);
+  }
+
+  function enterHoldSwingMode() {
+    if (activeState.mode === 'preEnter' || prefersReducedMotion()) return;
+    var anchor = computeHoldAnchorForRi(activeState.curX, activeState.curY, activeState.facingLeft, activeState.scale);
+    activeState.mode = 'holdSwing';
+    activeState.launchAnim = null;
+    activeState.landSquash = 0;
+    activeState.launchTilt = 0;
+    activeState.launchAirborne = false;
+    activeState.launchGroundY = null;
+    activeState.holdState = {
+      x: anchor.x,
+      y: anchor.y,
+      type: 'jug',
+      colorIdx: activeState.pieceIndex % 6,
+      alpha: 1
+    };
+  }
+
   function startPendingMascotAnim(req) {
     if (!req || !activeState.open) return;
     if (req.type === 'somersault') {
@@ -2158,16 +3074,53 @@
       return;
     }
 
-    // type === 'walk'
+    // type === 'walk' -> walk for short distances, boulder launch & bounce for longer jumps
     var dist = Math.hypot(activeState.destX - activeState.curX, activeState.destY - activeState.curY);
     if (req.instant || prefersReducedMotion() || dist < 12) {
       activeState.curX = activeState.destX;
       activeState.curY = activeState.destY;
       activeState.facingLeft = spot.facingLeft;
+      activeState.holdState = null;
+      activeState.launchAnim = null;
+      activeState.landSquash = 0;
+      activeState.launchTilt = 0;
+      activeState.launchAirborne = false;
+      activeState.launchGroundY = null;
       activeState.mode = 'point';
-    } else {
+    } else if (!shouldUseBoulderLaunch(dist)) {
+      activeState.holdState = null;
+      activeState.launchAnim = null;
+      activeState.landSquash = 0;
+      activeState.launchTilt = 0;
+      activeState.launchAirborne = false;
+      activeState.launchGroundY = null;
       activeState.facingLeft = activeState.destX < activeState.curX;
       activeState.mode = 'walk';
+    } else {
+      var holdSnap = activeState.holdState
+        ? Object.assign({}, activeState.holdState)
+        : Object.assign(
+            computeHoldAnchorForRi(activeState.curX, activeState.curY, activeState.facingLeft, activeState.scale),
+            { type: 'jug', colorIdx: activeState.pieceIndex % 6, alpha: 1 }
+          );
+      activeState.holdState = null;
+      activeState.facingLeft = activeState.destX < activeState.curX;
+      activeState.mode = 'launchBounce';
+      activeState.landSquash = 0;
+      activeState.launchTilt = 0;
+      activeState.launchShadowScale = 1;
+      activeState.launchGroundY = activeState.curY;
+      activeState.launchAirborne = true;
+      activeState.launchAnim = {
+        startX: activeState.curX,
+        startY: activeState.curY,
+        endX: activeState.destX,
+        endY: activeState.destY,
+        elapsed: 0,
+        duration: computeLaunchDuration(dist),
+        finalFacingLeft: spot.facingLeft,
+        hold: holdSnap
+      };
     }
     renderControlsState();
     renderBubbleContent();
@@ -2239,7 +3192,12 @@
     }
 
     if (shouldDeferMascotAnim(activeState)) {
-      activeState.mode = 'idle';
+      if (shouldUseBoulderLaunch(computePlannedTravelDist(activeState.targetRect))) {
+        enterHoldSwingMode();
+      } else {
+        activeState.mode = 'idle';
+        activeState.holdState = null;
+      }
       activeState.pendingMascotAnim = { type: 'walk', instant: instant };
       updateMascotDockPosition();
       positionHighlightAndBubble();
@@ -2291,6 +3249,13 @@
                 : Math.round(activeState.overlayH * 0.5);
               var cDist = Math.hypot(endX - startX, endY - startY);
               activeState.pendingStep = { idx: clamped, opts: opts };
+              var nextPieceForClose = plan.pieces[clamped];
+              if (nextPieceForClose && shouldUseBoulderLaunch(computePlannedTravelDist(resolveTargetRect(nextPieceForClose, { scrollIntoView: false })))) {
+                enterHoldSwingMode();
+              } else {
+                activeState.mode = 'idle';
+                activeState.holdState = null;
+              }
               renderControlsState();
               positionCursorEl(startX, startY, false);
               activeState.cursorAnim = {
@@ -2330,7 +3295,12 @@
           performIframeClick(tabAction);
         } else {
           activeState.pendingStepAfterTab = { idx: clamped, opts: opts };
-          activeState.mode = 'idle';
+          if (shouldUseBoulderLaunch(computePlannedTravelDist(resolveTargetRect(piece, { scrollIntoView: false })))) {
+            enterHoldSwingMode();
+          } else {
+            activeState.mode = 'idle';
+            activeState.holdState = null;
+          }
           activeState.pendingMascotAnim = { type: 'walk', instant: instant };
           startTabSetupCursorAnim(tabAction);
           renderControlsState();
@@ -2535,6 +3505,42 @@
         activeState.lastTargetSyncAt = nowMs;
         syncLiveTarget(false);
       }
+    }
+
+    if (activeState.mode === 'launchBounce' && activeState.launchAnim) {
+      var la = activeState.launchAnim;
+      la.elapsed += dt;
+      var lp = Math.min(1, la.elapsed / Math.max(0.01, la.duration));
+      var lPose = computeLaunchBouncePose(la.startX, la.startY, la.endX, la.endY, lp);
+      activeState.curX = lPose.x;
+      activeState.curY = lPose.y;
+      activeState.facingLeft = lPose.facingLeft;
+      activeState.landSquash = lPose.squash;
+      activeState.launchTilt = lPose.tiltAngle;
+      activeState.launchShadowScale = lPose.shadowScale;
+      activeState.launchGroundY = lPose.groundY;
+      activeState.launchAirborne = lPose.airborne;
+      if (la.hold) {
+        la.hold.alpha = Math.max(0, 1 - lp * 2.2);
+      }
+      updateMascotDockPosition();
+      if (lp >= 1) {
+        var finalBounceFlip = la.finalFacingLeft;
+        activeState.launchAnim = null;
+        activeState.holdState = null;
+        activeState.landSquash = 0;
+        activeState.launchTilt = 0;
+        activeState.launchShadowScale = 1;
+        activeState.launchGroundY = null;
+        activeState.launchAirborne = false;
+        activeState.facingLeft = finalBounceFlip !== null ? finalBounceFlip : lPose.facingLeft;
+        activeState.mode = 'point';
+        updateMascotDockPosition();
+        positionHighlightAndBubble();
+      }
+      renderCanvasFrame();
+      activeState.rafId = root.requestAnimationFrame(stepAnimation);
+      return;
     }
 
     if (activeState.mode === 'walk') {
@@ -2792,6 +3798,12 @@
     activeState.landSquash = 0;
     activeState.enterAnim = null;
     activeState.exitAnim = null;
+    activeState.holdState = null;
+    activeState.launchAnim = null;
+    activeState.launchTilt = 0;
+    activeState.launchShadowScale = 1;
+    activeState.launchGroundY = null;
+    activeState.launchAirborne = false;
     activeState.targetRect = null;
     activeState.lastOpenedOpener = false;
     activeState.openedSubWindows = [];
@@ -2835,7 +3847,7 @@
     attachIframeListeners();
     startAnimation();
 
-    var url = './' + encodeURIComponent(activeState.slug) + '/tutorial.json';
+    var url = resolveTutorialUrl(activeState.slug);
     var reqSlug = activeState.slug;
 
     if (typeof root.fetch !== 'function') {
@@ -2898,11 +3910,18 @@
     activeState.landSquash = 0;
     activeState.enterAnim = null;
     activeState.exitAnim = null;
+    activeState.holdState = null;
+    activeState.launchAnim = null;
+    activeState.launchTilt = 0;
+    activeState.launchShadowScale = 1;
+    activeState.launchGroundY = null;
+    activeState.launchAirborne = false;
     activeState.pendingStep = null;
     activeState.pendingStepAfterTab = null;
     activeState.pendingMascotAnim = null;
     activeState.pendingClose = false;
     closeAllOpenedSubWindowsNow();
+    closeExternalUrlConfirmModal();
     hideCursor();
     detachIframeListeners();
     hostFrameEl = null;
@@ -2947,6 +3966,7 @@
   }
 
   function close(opts) {
+    closeExternalUrlConfirmModal();
     if (!activeState.open) {
       finishClose();
       return;
@@ -3027,7 +4047,15 @@
   }
 
   var RiTutorial = Object.freeze({
+    ARCH_ICON_KEYS: ARCH_ICON_KEYS,
+    buildDiagramNodesFromAscii: buildDiagramNodesFromAscii,
+    isSafeExternalUrl: isSafeExternalUrl,
+    extractRootDomain: extractRootDomain,
+    doesTypedUrlMatch: doesTypedUrlMatch,
+    openExternalUrlConfirmModal: openExternalUrlConfirmModal,
+    closeExternalUrlConfirmModal: closeExternalUrlConfirmModal,
     parseTutorialJson: parseTutorialJson,
+    resolveTutorialUrl: resolveTutorialUrl,
     computePointerTarget: computePointerTarget,
     computeCursorPose: computeCursorPose,
     shouldDeferMascotAnim: shouldDeferMascotAnim,
@@ -3038,6 +4066,12 @@
     computeMascotSpot: computeMascotSpot,
     computeEntryJumpPose: computeEntryJumpPose,
     computeSomersaultPose: computeSomersaultPose,
+    BOULDER_LAUNCH_MIN_DIST_PX: BOULDER_LAUNCH_MIN_DIST_PX,
+    shouldUseBoulderLaunch: shouldUseBoulderLaunch,
+    computeHoldSwingPose: computeHoldSwingPose,
+    computeFlailingArmsAngles: computeFlailingArmsAngles,
+    computeLaunchDuration: computeLaunchDuration,
+    computeLaunchBouncePose: computeLaunchBouncePose,
     ensureAppWindowOpen: ensureAppWindowOpen,
     drawWalkingProfessorRi: drawWalkingProfessorRi,
     drawProfessorScene: drawProfessorScene,

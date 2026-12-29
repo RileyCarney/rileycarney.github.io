@@ -6,18 +6,47 @@
       "summary": "assets/js/physics.js simulates gravity, wall reflections, rotating flippers, slingshots, bumpers, drop targets, one-way gates, rollovers, kickers, nudge, and tilt using a fixed 120 Hz accumulator with substep collision sweeps to prevent fast balls from passing through flippers.",
       "blackboardText": "Professor Ri adjusts his glasses and draws a ball flying toward a thin flipper: variable frame rates make physics unpredictable, and a fast ball can teleport straight through a thin paddle between frames! Fixed 120 Hz substeps keep collisions crisp and deterministic on both 60 Hz and 144 Hz monitors.",
       "blackboardDiagram": "[rAF dt] -> [Accumulator] -> while (acc >= 1/120s):\n                               [Substep Move + Swept Collision + Impulse]",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "clock",
+            "label": "Fixed 120 Hz",
+            "sub": "dt accumulator"
+          },
+          {
+            "icon": "gamepad",
+            "label": "physics.js",
+            "sub": "substeps"
+          },
+          {
+            "icon": "canvas",
+            "label": "render.js",
+            "sub": "smooth frame"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/pinball/assets/js/physics.js",
+        "code": "const g = gravityFromDeg(table.slopeDeg);\nupdateFlippers(flippers, input, subDt);\nclampSpeed(ball, MAX_SPEED);\nconst tip = getFlipperTip(flippers.left);"
+      },
       "companyExamples": [
         {
-          "company": "Unity / Unreal Engine",
-          "detail": "Separate fixed-timestep physics simulation loops from variable-rate rendering loops to prevent frame-rate-dependent glitches and tunnelling."
+          "company": "Zen Studios",
+          "app": "Pinball FX",
+          "detail": "Uses high-frequency physics substeps so fast steel balls never tunnel through moving flippers.",
+          "url": "https://www.pinballfx.com"
         },
         {
-          "company": "Box2D (used by Angry Birds, Limbo)",
-          "detail": "Applies continuous collision detection (CCD) and fixed substepping for fast-moving rigid bodies against thin walls and paddles."
+          "company": "Farsight Studios",
+          "app": "The Pinball Arcade",
+          "detail": "Decouples fixed-timestep collision math from display refresh rates for consistent ball feel.",
+          "url": "https://www.pinballarcade.com"
         },
         {
-          "company": "Valve (Source Engine)",
-          "detail": "Runs deterministic fixed-tick simulation steps so gameplay timing stays identical across wildly different client hardware."
+          "company": "Box2D",
+          "app": "Box2D Physics Engine",
+          "detail": "Runs deterministic fixed-timestep solver steps to keep angular flipper impulses repeatable.",
+          "url": "https://box2d.org"
         }
       ],
       "selector": "#pinball-canvas",
@@ -32,18 +61,47 @@
       "summary": "assets/js/tables/ defines three complete tables (Cosmic Cadet, Wild West Saloon, Haunted Manor) with distinct geometry, bumpers, missions, kickers, crypt locks, 3-ball multiball, and themes loaded uniformly by game.js and render.js.",
       "blackboardText": "Professor Ri writes 1 Engine + 3 Table Specs in chalk: defining rails, bumpers, missions, and palettes declaratively as data modules lets one physics and rendering engine power completely different games without duplicating simulation code!",
       "blackboardDiagram": "[tables/cosmic.js]  --+\n[tables/saloon.js]  --+--> [game.js + physics.js + render.js] -> [Canvas]\n[tables/manor.js]   --+",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "table",
+            "label": "tables/index.js",
+            "sub": "registry"
+          },
+          {
+            "icon": "puzzle",
+            "label": "Table Configs",
+            "sub": "3 themes"
+          },
+          {
+            "icon": "gamepad",
+            "label": "game.js",
+            "sub": "shared loop"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/pinball/assets/js/tables/index.js",
+        "code": "const table = getTableById(selectedTableId);\nconst bumpers = table.bumpers;\nconst slings = table.slingshots;"
+      },
       "companyExamples": [
         {
-          "company": "Epic Games (Fortnite)",
-          "detail": "Drives seasonal map mechanics, scoring rules, and visuals through data-driven asset definitions executed by one shared core runtime."
+          "company": "Zen Studios",
+          "app": "Pinball M & Zen Tables",
+          "detail": "Drives dozens of themed pinball machines from declarative table data on top of one shared engine.",
+          "url": "https://www.pinballfx.com"
         },
         {
-          "company": "Nintendo",
-          "detail": "Builds reusable physics/state cores parameterized by level-data tables to keep core collision invariants battle-tested across stages."
+          "company": "Microsoft",
+          "app": "3D Pinball: Space Cadet",
+          "detail": "Defines bumpers, ramps, lights, and scoring rules cleanly inside structured table layouts.",
+          "url": "https://www.microsoft.com"
         },
         {
-          "company": "Roblox",
-          "detail": "Separates the shared deterministic simulation engine from declarative place/geometry data loaded dynamically per experience."
+          "company": "Valve",
+          "app": "Visual Pinball / VPX",
+          "detail": "Separates table geometry, artwork, and rule scripts so new tables swap in without rewriting physics.",
+          "url": "https://github.com/vpinball/vpinball"
         }
       ],
       "selector": "#table-selector, #btn-start, #pinball-canvas",
@@ -58,18 +116,47 @@
       "summary": "assets/js/audio.js, assets/js/render.js, and assets/js/ui.js synthesize table-specific bumper pings, flipper clacks, and fanfare sounds directly via WebAudio oscillators/envelopes (zero external MP3s), paired with a glowing VT323 score display and 3-line mission ticker.",
       "blackboardText": "Professor Ri draws a sine/square envelope on the blackboard: synthesizing sound effects mathematically with the Web Audio API uses zero bandwidth, plays with sub-millisecond latency on every bumper hit, and lets each table swap palettes effortlessly.",
       "blackboardDiagram": "[Collision Event] -> [audio.js Oscillator + Gain Envelope] -> [AudioContext]\n                  -> [ui.js Mission Ticker + Score Display]",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "gamepad",
+            "label": "Hit Event",
+            "sub": "bumper/chime"
+          },
+          {
+            "icon": "audio",
+            "label": "audio.js",
+            "sub": "WebAudio synth"
+          },
+          {
+            "icon": "ui",
+            "label": "Side Panel UI",
+            "sub": "score & balls"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/pinball/assets/js/audio.js",
+        "code": "const osc = ctx.createOscillator();\nconst gain = ctx.createGain();\nosc.frequency.setValueAtTime(freq, ctx.currentTime);\nosc.connect(gain).connect(ctx.destination);"
+      },
       "companyExamples": [
         {
-          "company": "Supergiant Games / Indie Web Studios",
-          "detail": "Use real-time parameter modulation and lightweight procedural synth cues so rapid impact sounds never clip or sound repetitive."
+          "company": "Stern Pinball",
+          "app": "Stern Insider Connected",
+          "detail": "Pairs crisp electro-mechanical hit chimes with real-time scoreboards and ball status panels.",
+          "url": "https://insider.sternpinball.com"
         },
         {
-          "company": "Discord / Slack",
-          "detail": "Generate crisp low-latency UI notification tones programmatically across desktop and web clients."
+          "company": "Supergiant Games",
+          "app": "Arcade Web Audio FX",
+          "detail": "Synthesizes pitch-shifted collision tones dynamically with zero bulky audio sample downloads.",
+          "url": "https://www.supergiantgames.com"
         },
         {
-          "company": "Chrome Dino / Classic Arcade Emulators",
-          "detail": "Rely on zero-asset WebAudio synthesis so offline games remain instant and tiny."
+          "company": "Nintendo",
+          "app": "Pokémon Pinball",
+          "detail": "Uses short procedural bleeps and multiplier fanfares synced tightly with combo scoring.",
+          "url": "https://www.nintendo.com"
         }
       ],
       "selector": "#hud-ticker, #btn-mute",
@@ -84,18 +171,47 @@
       "summary": "assets/js/input.js, assets/js/config.js, and assets/js/main.js unify keyboard and multi-touch flipper/plunger/nudge controls, honor prefers-reduced-motion, persist mute/table/high scores in localStorage, and expose getState / selectTable via CarnSiAI.",
       "blackboardText": "Professor Ri taps the dual-input arrows on the chalkboard: mapping keyboard keys, touch zones, and AI commands onto a single normalized input state keeps game rules decoupled from whichever device the player uses.",
       "blackboardDiagram": "[Keyboard / Multi-Touch] -> [Normalized Input State] -> [game.js Step]\n[localStorage]           <-> [High Scores, Table, Mute]",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "keyboard",
+            "label": "input.js",
+            "sub": "keys + touch"
+          },
+          {
+            "icon": "storage",
+            "label": "High Scores",
+            "sub": "localStorage"
+          },
+          {
+            "icon": "ai",
+            "label": "Hub AI API",
+            "sub": "stats / table"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/pinball/assets/js/input.js",
+        "code": "if (e.code === \"KeyZ\" || e.code === \"ArrowLeft\") {\n  input.leftFlipper = isDown;\n}\nif (e.code === \"Slash\" || e.code === \"ArrowRight\") {\n  input.rightFlipper = isDown;\n}"
+      },
       "companyExamples": [
         {
-          "company": "Nintendo Switch / Steam Input",
-          "detail": "Translate diverse physical inputs (touch, keyboard, controllers) into abstract action states before feeding game logic."
+          "company": "Steam",
+          "app": "Steam Input Pinball Profiles",
+          "detail": "Maps keyboard, mouse, and touch buttons cleanly onto low-latency left/right flipper triggers.",
+          "url": "https://store.steampowered.com"
         },
         {
-          "company": "Google Stadia / Xbox Cloud Gaming",
-          "detail": "Serialize high-level input frames and compact game state snapshots cleanly across control and persistence layers."
+          "company": "Apple",
+          "app": "Apple Arcade Pinball Games",
+          "detail": "Persists per-table high scores and best streaks locally across instant restarts.",
+          "url": "https://www.apple.com/apple-arcade/"
         },
         {
-          "company": "EA / Riot Games",
-          "detail": "Store per-mode leaderboards and user preference flags separately from active real-time simulation loops."
+          "company": "Williams",
+          "app": "Williams Pinball Mobile",
+          "detail": "Combines split-screen touch flippers with persistent table unlock and score records.",
+          "url": "https://www.pinballfx.com"
         }
       ],
       "selector": "#btn-pause, #btn-new-game, #touch-controls",

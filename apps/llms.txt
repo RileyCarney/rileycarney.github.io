@@ -31,6 +31,7 @@ APPS.EXE presents a catalog of standalone browser-based utilities and interactiv
 - [`har-analyzer/`](https://carn.si/apps/har-analyzer/) — Client-side HTTP Archive (`.har`) inspector, issue detector, and configurable sanitizer.
 - [`rc-travel/`](https://carn.si/apps/rc-travel/) — Offline-capable travel planning and map organizer for the US, Canada, and Mexico.
 - [`rc-typing/`](https://carn.si/apps/rc-typing/) — Typing practice app with WPM tracking, encrypted local vaults, and verifiable `.json` certificates.
+- [`site-exporter/`](https://carn.si/apps/site-exporter/) — Export custom, blank, full, or GitHub repository `.zip` archives of carn.si with per-file and per-app selection.
 - [`solitaire/`](https://carn.si/apps/solitaire/) — Classic Klondike Solitaire with drag-and-drop cards, Draw 1/3 modes, undo, and mobile-friendly controls.
 - [`testing/`](https://carn.si/apps/testing/) — Interactive client-side testing suite covering Mathematics, AI, IT Concepts, educational psychological screeners, and memory tests with percentage completion grading.
 - [`to-do-list/`](https://carn.si/apps/to-do-list/) — Simple scrollable to-do list with folder organization and optional password-protected encryption.

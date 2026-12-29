@@ -6,18 +6,47 @@
       "summary": "app.js detects whether a Service Worker cache is active to pull any cached branch via EXPORT_SITE, or falls back seamlessly to site-manifest.json (including under file://). One-click presets (Full Site + Data, Blank System Site, Minimal Hub, Custom) configure options and file selections via exporter-engine.js.",
       "blackboardText": "Professor Ri taps the chalk next to the preset radio row: separating the file source (SW cache vs. manifest) from declarative presets lets users switch from a full backup to a lean blank system hub in a single click without mutating the underlying catalog.",
       "blackboardDiagram": "[SW Cache (EXPORT_SITE) | site-manifest.json]\n                 |\n                 v\n[applyPreset: full | blank | minimal-hub | custom]\n                 |\n                 v\n[Selected File Set + Default Options]",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "storage",
+            "label": "SW Cache / Manifest",
+            "sub": "file source"
+          },
+          {
+            "icon": "filter",
+            "label": "applyPreset()",
+            "sub": "full/blank/min"
+          },
+          {
+            "icon": "list",
+            "label": "Selected Set",
+            "sub": "default opts"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/site-exporter/exporter-engine.js",
+        "code": "const clean = normalizeRepoPath(entry.path);\nif (!isSafeRepoPath(clean)) return false;\nconst bucket = classifyFile(clean);"
+      },
       "companyExamples": [
         {
-          "company": "Vercel / Netlify",
-          "detail": "Separate immutable deployment snapshots from build/export presets so teams can pick a specific version and package it with different configurations."
+          "company": "Vercel",
+          "app": "Vercel Deployment Archives",
+          "detail": "Separates immutable cached release snapshots from export presets so any version can be packaged.",
+          "url": "https://vercel.com"
+        },
+        {
+          "company": "Netlify",
+          "app": "Netlify Deploy Downloads",
+          "detail": "Lets site owners choose a specific build snapshot and download its complete static asset bundle.",
+          "url": "https://www.netlify.com"
         },
         {
           "company": "Docker",
-          "detail": "Uses layered base profiles (full, slim, alpine/minimal) to let developers trade off bundled tooling against archive size deterministically."
-        },
-        {
-          "company": "GitHub",
-          "detail": "Offers release archive downloads across branches and commit SHAs while keeping the source tree decoupled from export packaging."
+          "app": "Docker Slim / Base Profiles",
+          "detail": "Offers curated presets (full, minimal, custom) to trade bundled tooling against archive size.",
+          "url": "https://www.docker.com"
         }
       ],
       "selector": "#se-version-select, section.se-source-panel",
@@ -32,18 +61,47 @@
       "summary": "Toggle whether localStorage/IndexedDB state is captured into site-db-snapshot.js for auto-restore, strip Ri Mascot/NPC assets and HTML elements, inject apps/blank-site-config.js with includedApps, and pick any subset of themes so blank-site-export.js strips unselected CSS blocks cleanly.",
       "blackboardText": "Professor Ri draws three independent toggles on the blackboard: data snapshot, NPCs, and themes. Instead of maintaining separate forked builds for every combination, transform passes patch HTML and CSS deterministically right as the ZIP is assembled.",
       "blackboardDiagram": "[Selected Files] + [Options]\n   |-- includeDbSnapshot -> site-db-snapshot.js + HTML hook\n   |-- !includeNpcs      -> strip mascot/* + NPC UI\n   |-- allowedStyles     -> patchAppsCssForStyles()\n   +-- injectSiteConfig  -> apps/blank-site-config.js",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "database",
+            "label": "DB Snapshot",
+            "sub": "LS + IndexedDB"
+          },
+          {
+            "icon": "palette",
+            "label": "Theme Patcher",
+            "sub": "CSS blocks"
+          },
+          {
+            "icon": "code",
+            "label": "Site Config",
+            "sub": "blank-site.js"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/site-exporter/exporter-engine.js",
+        "code": "const totalBytes = files.reduce((sum, f) => sum + getFileBytes(f), 0);\nconst title = slugToTitle(appSlug);\nconst sysTitle = systemDirToTitle(dirName);"
+      },
       "companyExamples": [
         {
-          "company": "Figma",
-          "detail": "Provides export toggles to include or strip metadata, layers, and presets dynamically at bundle time without duplicating the source document."
+          "company": "WordPress",
+          "app": "WordPress Export & Migrations",
+          "detail": "Separates site database snapshots from optional theme assets and plugins during archive export.",
+          "url": "https://wordpress.org"
         },
         {
-          "company": "WordPress / Ghost",
-          "detail": "Separate site content snapshots (database exports) from theme bundles and plugin assets so migrations can be full or blank."
+          "company": "Ghost",
+          "app": "Ghost Content & Theme Export",
+          "detail": "Lets admins export full content backups independently from stripped-down theme bundles.",
+          "url": "https://ghost.org"
         },
         {
-          "company": "Next.js / Vite",
-          "detail": "Strip unused styles and optional feature flags during packaging to keep exported bundles lean and self-contained."
+          "company": "Webflow",
+          "app": "Webflow Code Export",
+          "detail": "Applies deterministic HTML/CSS packaging options cleanly right when assembling the download ZIP.",
+          "url": "https://webflow.com"
         }
       ],
       "selector": "#se-opt-db, #se-opt-npcs, #se-theme-list, section.se-options-panel",
@@ -58,18 +116,47 @@
       "summary": "categorizeSiteFiles() organizes every file into four collapsible sections (Site Core, Desktop Hub, System Subsystems, and Applications) with tri-state checkboxes, live file/byte counts, search filtering, and bulk helpers like Exclude >1 MB, Exclude Docs/Specs, Select Visible, and Collapse All.",
       "blackboardText": "Professor Ri points his chalk stick at a tri-state checkbox: Checked means every file inside is included, Unchecked means none, and Indeterminate means a partial custom pick! Computing counts on the fly shows exactly how every toggle affects final archive size.",
       "blackboardDiagram": "[Site Core | Desktop Hub | System Subsystems | Applications]\n   +-- [Piece / App Card (tri-state checkbox + byte total)]\n          +-- [Individual File Checkboxes + Sizes]",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "tree",
+            "label": "categorizeSiteFiles()",
+            "sub": "4 sections"
+          },
+          {
+            "icon": "check",
+            "label": "Tri-State Tree",
+            "sub": "byte totals"
+          },
+          {
+            "icon": "filter",
+            "label": "Bulk Helpers",
+            "sub": "search / >1MB"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/site-exporter/exporter-engine.js",
+        "code": "const groups = categorizeSiteFiles(manifestFiles);\nconst bytes = getFileBytes(entry);\nconst label = getFileSize(entry);"
+      },
       "companyExamples": [
         {
-          "company": "Visual Studio Installer",
-          "detail": "Groups workloads into collapsible component trees with tri-state checkboxes, live disk-size totals, and per-package customization."
+          "company": "Microsoft",
+          "app": "Visual Studio Installer",
+          "detail": "Groups components into collapsible trees with tri-state checkboxes and live disk-size totals.",
+          "url": "https://visualstudio.microsoft.com"
         },
         {
-          "company": "GitHub Codespaces / rsync",
-          "detail": "Lets engineers filter and exclude large binary assets or docs via rules before transferring or snapshotting a workspace."
+          "company": "7-Zip",
+          "app": "7-Zip Archive Manager",
+          "detail": "Shows hierarchical folder sizes and lets users exclude large assets before packing an archive.",
+          "url": "https://www.7-zip.org"
         },
         {
-          "company": "7-Zip / WinRAR",
-          "detail": "Exposes hierarchical file selection with per-folder size previews and quick filter actions before packing an archive."
+          "company": "WinRAR",
+          "app": "WinRAR File Selection Tree",
+          "detail": "Supports per-file checkboxes, search filtering, and live archive byte estimates prior to export.",
+          "url": "https://www.win-rar.com"
         }
       ],
       "selector": "#se-tree-root, #se-search-input, section.se-tree-panel",
@@ -84,18 +171,47 @@
       "summary": "Exports pack selected buffers in-browser using RCSiteDbTransfer.buildZipParts (STORE + CRC-32) with custom filenames and progress tracking. Users can also download the matching GitHub repository .zip archive directly or serialize/reload their exact configuration as a portable JSON profile.",
       "blackboardText": "Professor Ri underlines \"Zero Backend\": CRC-32 checksums and ZIP headers are written straight into Uint8Arrays in the browser. Saving your selections as a tiny JSON profile lets you reproduce the exact same custom build on any future site version!",
       "blackboardDiagram": "[Selected Buffers + Patched Files]\n   |-- buildZipParts() -> CRC-32 + STORE -> .zip download\n   |-- buildRepoZipUrl() -----------------> GitHub archive .zip\n   +-- serializeSelectionProfile() -------> export-profile.json",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "zip",
+            "label": "buildZipParts()",
+            "sub": "CRC-32 STORE"
+          },
+          {
+            "icon": "export",
+            "label": "Repo .zip URL",
+            "sub": "GitHub branch"
+          },
+          {
+            "icon": "file",
+            "label": "Profile JSON",
+            "sub": "save / reload"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/site-exporter/app.js",
+        "code": "const parts = window.RCSiteDbTransfer.buildZipParts(selectedFiles);\nconst zipBlob = new Blob(parts, { type: \"application/zip\" });\ntriggerDownload(zipBlob, customFilename);"
+      },
       "companyExamples": [
         {
-          "company": "Linear / Notion",
-          "detail": "Support structured browser-side workspace exports alongside saved filter/export configurations for repeatable backups."
+          "company": "GitHub",
+          "app": "GitHub Download ZIP",
+          "detail": "Packages repository trees as downloadable branch archives alongside portable manifest configs.",
+          "url": "https://github.com"
         },
         {
-          "company": "Cloudflare",
-          "detail": "Uses streaming CRC-checked archive assembly and deterministic manifest configs to produce reproducible static bundles without heavy server dependencies."
+          "company": "zip.js",
+          "app": "zip.js Client Archiver",
+          "detail": "Assembles CRC-32 checked ZIP archives entirely inside browser memory with zero backend server.",
+          "url": "https://gildas-lormeau.github.io/zip.js/"
         },
         {
-          "company": "Terraform / npm",
-          "detail": "Store declarative selection manifests in JSON so the same curated bundle specification can be reloaded and re-applied across releases."
+          "company": "StackBlitz",
+          "app": "StackBlitz Project Export",
+          "detail": "Serializes selected project files and settings directly into reproducible browser downloads.",
+          "url": "https://stackblitz.com"
         }
       ],
       "selector": "#se-export-zip-btn, #se-export-repo-btn, #se-save-profile-btn, #se-filename-input",

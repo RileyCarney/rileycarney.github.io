@@ -1064,11 +1064,161 @@ body.ri-dragging-mascot * {
   font-size: 11px;
 }
 
-.ri-tour-details > summary {
+.ri-tour-details > summary,
+.ri-tour-section-summary {
   cursor: pointer;
   color: #c5a3f0;
   font-weight: 700;
   user-select: none;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  list-style: none;
+  padding: 2px 0;
+}
+
+.ri-tour-section-summary::-webkit-details-marker {
+  display: none;
+}
+
+.ri-tour-section-summary::after {
+  content: '+';
+  margin-left: auto;
+  font-size: 11px;
+  color: #f6df8c;
+  opacity: 0.85;
+}
+
+.ri-tour-details[open] > .ri-tour-section-summary::after {
+  content: '-';
+}
+
+.ri-tour-section-summary:hover,
+.ri-tour-section-summary:focus-visible {
+  color: #f6df8c;
+  outline: none;
+}
+
+.ri-tour-company-section > .ri-tour-section-summary {
+  color: #9fe2bf;
+}
+
+.ri-tour-company-section > .ri-tour-section-summary:hover,
+.ri-tour-company-section > .ri-tour-section-summary:focus-visible {
+  color: #f6df8c;
+}
+
+.ri-tour-arch-diagram {
+  margin: 6px 0 6px 0;
+  padding: 8px;
+  background: #152c22;
+  color: #eef5f0;
+  border: 2px solid #7c4d2b;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+
+.ri-tour-arch-node {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 7px;
+  background: rgba(13, 27, 21, 0.9);
+  border: 1px solid #4e8d6c;
+  border-radius: 3px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.ri-tour-arch-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+  color: #f6df8c;
+  background: rgba(107, 63, 160, 0.35);
+  border: 1px solid rgba(246, 223, 140, 0.45);
+  border-radius: 3px;
+}
+
+.ri-tour-arch-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.2;
+}
+
+.ri-tour-arch-label {
+  font-size: 10px;
+  font-weight: 700;
+  color: #eef5f0;
+  word-break: break-word;
+}
+
+.ri-tour-arch-sub {
+  font-size: 9px;
+  color: #9fe2bf;
+  word-break: break-word;
+}
+
+.ri-tour-arch-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #f6df8c;
+  flex: 0 0 auto;
+}
+
+.ri-tour-code-block {
+  margin: 6px 0 2px 0;
+  background: #0d1117;
+  border: 1px solid #30363d;
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.ri-tour-code-head {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 7px;
+  background: #161b22;
+  border-bottom: 1px solid #30363d;
+  color: #c9d1d9;
+  font-size: 9.5px;
+}
+
+.ri-tour-code-file {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: #9fe2bf;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ri-tour-code-lang {
+  margin-left: auto;
+  padding: 1px 4px;
+  font-size: 8.5px;
+  font-weight: 700;
+  color: #161b22;
+  background: #f6df8c;
+  border-radius: 2px;
+}
+
+.ri-tour-code {
+  margin: 0;
+  padding: 6px 8px;
+  color: #e6edf3;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 9.5px;
+  line-height: 1.38;
+  overflow-x: auto;
+  white-space: pre;
 }
 
 .ri-tour-diagram {
@@ -1085,12 +1235,153 @@ body.ri-dragging-mascot * {
 }
 
 .ri-tour-examples {
-  margin: 4px 0 0 0;
+  margin: 5px 0 2px 0;
   padding-left: 16px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 5px;
   line-height: 1.4;
+}
+
+.ri-tour-company-app {
+  display: inline-block;
+  padding: 0 4px;
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #f6df8c;
+  background: rgba(107, 63, 160, 0.42);
+  border: 1px solid rgba(197, 163, 240, 0.45);
+  border-radius: 2px;
+  vertical-align: baseline;
+}
+
+.ri-tour-company-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 17px;
+  height: 17px;
+  color: #9fe2bf;
+  background: rgba(21, 44, 34, 0.85);
+  border: 1px solid rgba(78, 141, 108, 0.65);
+  border-radius: 3px;
+  text-decoration: none;
+  vertical-align: middle;
+  cursor: pointer;
+}
+
+.ri-tour-company-link:hover,
+.ri-tour-company-link:focus-visible {
+  color: #161b22;
+  background: #f6df8c;
+  border-color: #f6df8c;
+  outline: 2px solid rgba(246, 223, 140, 0.45);
+  outline-offset: 1px;
+}
+
+.ri-tour-url-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+}
+
+.ri-tour-url-modal {
+  width: min(460px, 100%);
+  max-height: calc(100vh - 32px);
+}
+
+.ri-tour-url-modal .retro-window {
+  background: var(--d-surface, #ffffff);
+  color: var(--d-text, #000000);
+  font-family: var(--d-font-body, inherit);
+}
+
+.ri-tour-url-modal-body {
+  max-height: calc(100vh - 96px);
+  overflow-y: auto;
+  gap: 10px;
+}
+
+.ri-tour-url-warning {
+  padding: 8px 10px;
+  background: var(--d-surface2, #f0f0f0);
+  color: var(--d-text, #000000);
+  border: 1px solid var(--d-border, #808080);
+  border-left: 4px solid #b91c1c;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.ri-tour-url-dest {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ri-tour-url-dest-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--d-text, #000000);
+}
+
+.ri-tour-url-target {
+  display: block;
+  padding: 6px 8px;
+  background: var(--d-surface2, #f0f0f0);
+  border: 1px solid var(--d-border, #808080);
+  color: var(--d-text, #000000);
+  font-family: var(--d-font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+  font-size: 11.5px;
+  word-break: break-all;
+}
+
+.ri-tour-url-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.ri-tour-url-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--d-text, #000000);
+}
+
+.ri-tour-url-input {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.ri-tour-url-status {
+  font-size: 12px;
+  color: var(--d-muted, #555555);
+}
+
+.ri-tour-url-status.is-matched {
+  color: #15803d;
+  font-weight: 700;
+}
+
+.ri-tour-url-status.is-mismatch {
+  color: #b91c1c;
+}
+
+html[data-app-style="classic-dark"] .ri-tour-url-status.is-matched,
+html[data-app-style="blueprint"] .ri-tour-url-status.is-matched {
+  color: #7ee787;
+}
+
+html[data-app-style="classic-dark"] .ri-tour-url-status.is-mismatch,
+html[data-app-style="blueprint"] .ri-tour-url-status.is-mismatch {
+  color: #ff7b72;
+}
+
+.ri-tour-url-actions {
+  margin-top: 2px;
 }
 
 .ri-tour-list-popover {

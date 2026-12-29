@@ -6,18 +6,47 @@
       "summary": "index.html and assets/ run the real-time keystroke comparison loop across varied text categories (including code and symbols), tracking gross/net WPM, character-level accuracy, error streaks, and session timing locally.",
       "blackboardText": "Professor Ri adjusts his glasses and writes the classic formula on the blackboard: WPM = (chars / 5) / minutes. Measuring per-keystroke accuracy alongside word speed lets learners improve precision without rewarding frantic typo-heavy typing.",
       "blackboardDiagram": "[Keydown Event] -> [Compare Target Char] -> [Update Error Count + Timer]\n                                                   |\n                         [Live WPM & Accuracy%] <--+",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "keyboard",
+            "label": "Keystrokes",
+            "sub": "timing events"
+          },
+          {
+            "icon": "code",
+            "label": "assets/engine.js",
+            "sub": "WPM / acc"
+          },
+          {
+            "icon": "chart",
+            "label": "Live Telemetry",
+            "sub": "errors & pace"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/rc-typing/assets/engine.js",
+        "code": "const mins = elapsedMs / 60000;\nconst wpm = roundTo((correctChars / 5) / Math.max(mins, 0.01), 1);\nconst human = formatDurationHuman(elapsedMs);"
+      },
       "companyExamples": [
         {
           "company": "Monkeytype",
-          "detail": "Evaluates raw vs adjusted WPM and character-level error histograms strictly on the client for zero-latency keystroke feedback."
+          "app": "Monkeytype",
+          "detail": "Tracks per-character correctness, live WPM, raw speed, and elapsed time on every keystroke.",
+          "url": "https://monkeytype.com"
         },
         {
-          "company": "TypingClub / Keybr",
-          "detail": "Compute adaptive per-key accuracy statistics to highlight weak characters and symbol transitions dynamically."
+          "company": "Keybr",
+          "app": "Keybr Typing Tutor",
+          "detail": "Computes real-time accuracy and pacing metrics directly inside the browser without lag.",
+          "url": "https://www.keybr.com"
         },
         {
-          "company": "VS Code",
-          "detail": "Processes every keystroke synchronously on a low-latency local editor pipeline before syncing non-blocking telemetry asynchronously."
+          "company": "TypeRacer",
+          "app": "TypeRacer",
+          "detail": "Converts exact typed characters divided by five into standardized WPM speed scores.",
+          "url": "https://play.typeracer.com"
         }
       ],
       "selector": "#passage-container, #typing-viewport",
@@ -32,18 +61,47 @@
       "summary": "Session results and practice history persist locally through window.RCSecureStore, keeping personal stats isolated per signed-in user and honoring VAULT_LOCKED semantics when vault-only storage is locked.",
       "blackboardText": "Professor Ri taps his chalk pointer on the trend line: tracking sessions locally builds a personal learning curve over time without shipping keystroke timing metadata (which can leak typing biometrics) to external servers!",
       "blackboardDiagram": "[Completed Run] -> { wpm, accuracy, category, timestamp } -> [RCSecureStore]",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "clock",
+            "label": "Run Finished",
+            "sub": "result record"
+          },
+          {
+            "icon": "chart",
+            "label": "History Chart",
+            "sub": "WPM trend"
+          },
+          {
+            "icon": "storage",
+            "label": "Protected Store",
+            "sub": "local history"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/rc-typing/assets/app.js",
+        "code": "history.push({ ts: Date.now(), wpm, accuracy, passageId });\nsaveTypingHistory(history);\nrenderHistorySummary(history);"
+      },
       "companyExamples": [
         {
-          "company": "Monkeytype / TypeRacer",
-          "detail": "Persist session summaries (rather than raw keystroke logs) so progress charts stay compact and privacy-preserving."
+          "company": "Monkeytype",
+          "app": "Monkeytype Personal Bests",
+          "detail": "Persists historical test scores and accuracy trends so typists track improvement over time.",
+          "url": "https://monkeytype.com"
         },
         {
-          "company": "Duolingo",
-          "detail": "Records compact daily practice streaks and accuracy snapshots locally for instant dashboard rendering."
+          "company": "TypingClub",
+          "app": "TypingClub Progress Log",
+          "detail": "Charts session history, streaks, and per-passage WPM benchmarks across practice runs.",
+          "url": "https://www.typingclub.com"
         },
         {
-          "company": "Apple Health / Screen Time",
-          "detail": "Aggregates behavioral telemetry locally inside encrypted device storage rather than streaming raw event logs to the cloud."
+          "company": "10FastFingers",
+          "app": "10FastFingers Score History",
+          "detail": "Saves timestamped speed test results to compare historical highs and consistency.",
+          "url": "https://10fastfingers.com"
         }
       ],
       "selector": "#category-dropdown-btn, #new-passage-btn",
@@ -58,18 +116,47 @@
       "summary": "Typist lets users save and encrypt documents locally inside password-protected vaults using client-side browser cryptography so private drafts and practice texts remain unreadable without the passphrase.",
       "blackboardText": "Professor Ri draws a padlock over the document box: encrypting drafts client-side before storing them ensures that inspecting localStorage or exporting a backup reveals only opaque ciphertext without the user's passphrase.",
       "blackboardDiagram": "[Plaintext Document + Passphrase] -> [KDF + Authenticated Encryption]\n                                            |\n                          [Ciphertext Vault Blob]",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "file",
+            "label": "Custom Docs",
+            "sub": "typing notes"
+          },
+          {
+            "icon": "lock",
+            "label": "assets/crypto.js",
+            "sub": "AEAD vault"
+          },
+          {
+            "icon": "storage",
+            "label": "Ciphertext",
+            "sub": "password gated"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/rc-typing/assets/crypto.js",
+        "code": "const raw = utf8Encode(documentText);\nconst cipherHex = bytesToHex(concatBytes(iv, ctBytes));\nconst roundTrip = utf8Decode(raw);"
+      },
       "companyExamples": [
         {
-          "company": "1Password / Bitwarden",
-          "detail": "Encrypt user notes and documents client-side with authenticated ciphers so stored blobs never contain plaintext."
+          "company": "Standard Notes",
+          "app": "Standard Notes Encrypted Editor",
+          "detail": "Encrypts personal written drafts with a user passphrase before storing them locally.",
+          "url": "https://standardnotes.com"
         },
         {
-          "company": "Standard Notes / Obsidian (E2EE)",
-          "detail": "Separate local document editing from passphrase-derived encryption envelopes for private writing workflows."
+          "company": "Proton",
+          "app": "Proton Docs",
+          "detail": "Protects private documents end-to-end so only unlocked sessions can read plain text.",
+          "url": "https://proton.me/drive/docs"
         },
         {
-          "company": "Proton Drive",
-          "detail": "Performs client-side authenticated encryption before storing or exporting user files."
+          "company": "CryptPad",
+          "app": "CryptPad Rich Text",
+          "detail": "Encodes and encrypts user-authored notes strictly inside the browser before persistence.",
+          "url": "https://cryptpad.fr"
         }
       ],
       "selector": "#file-vault-panel, #new-folder-input, #files-explorer-tree, #category-dropdown",
@@ -85,18 +172,47 @@
       "summary": "Typist issues downloadable cryptographic .json completion/performance certificates and verifies them locally (also exposed via CarnSiAI read actions getStats and verifyCertificate), detecting even single-byte tampering.",
       "blackboardText": "Professor Ri underlines TAMPER-EVIDENT: signing a certificate payload turns a plain JSON file into a verifiable credential. Changing WPM from 65 to 120 in a text editor breaks the cryptographic check immediately!",
       "blackboardDiagram": "[Run Stats] -> [Sign / Hash Payload] -> [certificate.json]\n[Verify]    -> [Recompute & Compare] -> VALID | TAMPERED",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "check",
+            "label": "Score Payload",
+            "sub": "WPM + hash"
+          },
+          {
+            "icon": "lock",
+            "label": "assets/crypto.js",
+            "sub": "signed .json"
+          },
+          {
+            "icon": "shield",
+            "label": "Cert Verifier",
+            "sub": "tamper check"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/rc-typing/assets/crypto.js",
+        "code": "const payload = utf8Encode(JSON.stringify(certBody));\nconst b64 = b64urlEncode(payload);\nconst sigHex = bytesToHex(await signPayload(payload));"
+      },
       "companyExamples": [
         {
-          "company": "Credly / Open Badges",
-          "detail": "Issue portable JSON credentials carrying verifiable cryptographic proofs so employers can confirm achievements independently."
+          "company": "Typing.com",
+          "app": "Typing.com Certificates",
+          "detail": "Issues shareable typing speed certificates documenting verified WPM, accuracy, and completion date.",
+          "url": "https://www.typing.com"
         },
         {
-          "company": "Let's Encrypt / Sigstore (Cosign)",
-          "detail": "Sign release artifacts and provenance manifests so verifiers detect any post-issue modification offline."
+          "company": "Credly",
+          "app": "Credly Open Badges",
+          "detail": "Packages verifiable skill achievements as tamper-evident JSON credentials anyone can validate.",
+          "url": "https://www.credly.com"
         },
         {
-          "company": "GitHub (Commit / Attestation Signing)",
-          "detail": "Attaches cryptographic signatures to commits and build outputs for tamper-evident verification."
+          "company": "Ratatype",
+          "app": "Ratatype Typing Certs",
+          "detail": "Lets users export verifiable speed records showing tested WPM and accuracy scores.",
+          "url": "https://www.ratatype.com"
         }
       ],
       "selector": "#export-files-zip-btn, #new-passage-btn, #typing-viewport",

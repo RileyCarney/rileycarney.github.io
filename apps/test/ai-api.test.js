@@ -889,3 +889,184 @@ test('CarnSiHubAI exposes exportOrg and exportLockedOrg with auth, API key check
     ApiKeys.resetConfig();
   }
 });
+
+test('site-exporter adapter supports headless engine, live controller, confirmation, and IAM API policies', async () => {
+  const ExporterEngine = require('../site-exporter/exporter-engine.js');
+  const RCIAM = require('../system/auth/iam.js');
+  const sampleFiles = [
+    { path: 'index.html', size: 100 },
+    { path: 'apps/index.html', size: 200 },
+    { path: 'apps/pinball/index.html', size: 300 },
+    { path: 'apps/system/mascot/ri.js', size: 400 }
+  ];
+
+  // 1. Headless mode (engine only)
+  const headlessDef = CarnSiAppAdapters.getAdapterDefinition('site-exporter', {
+    RCSiteExporterEngine: ExporterEngine
+  });
+  assert.ok(headlessDef);
+  assert.equal(headlessDef.slug, 'site-exporter');
+
+  const headlessState = await headlessDef.actions.getState.handler({});
+  assert.equal(headlessState.headless, true);
+  assert.ok(headlessState.allStyles.includes('classic'));
+
+  const headlessCatalog = await headlessDef.actions.listCatalog.handler({ files: sampleFiles, appSlug: 'pinball' });
+  assert.equal(headlessCatalog.totalFiles, 1);
+  assert.equal(headlessCatalog.sections[0].groups[0].files[0].path, 'apps/pinball/index.html');
+
+  const archiveInfo = await headlessDef.actions.getRepoArchiveUrl.handler({ branch: 'v6.0.0' });
+  assert.equal(archiveInfo.ref, 'v6.0.0');
+  assert.match(archiveInfo.url, /github\.com\/RileyCarney\/rileycarney\.github\.io\/archive\/v6\.0\.0\.zip/);
+
+  const exportedProfile = await headlessDef.actions.exportProfile.handler({
+    preset: 'custom',
+    selectedPaths: ['index.html', 'apps/pinball/index.html'],
+    includeNpcs: false
+  });
+  assert.equal(exportedProfile.profile.schema, 'carnsi-site-export-profile');
+  assert.deepEqual(exportedProfile.profile.selectedPaths, ['apps/pinball/index.html', 'index.html']);
+
+  const blankPreset = await headlessDef.actions.applyPreset.handler({ preset: 'blank', files: sampleFiles });
+  assert.equal(blankPreset.preset, 'blank');
+  assert.equal(blankPreset.selectedPaths.includes('apps/pinball/index.html'), false);
+
+  const parsedCfg = await headlessDef.actions.configureExport.handler({ profileJson: exportedProfile.profileJson });
+  assert.equal(parsedCfg.includeNpcs, false);
+
+  assert.throws(() => headlessDef.actions.exportSiteZip.handler({}), (err) => err && err.code === 'NOT_READY');
+
+  // 2. Live controller mode + CarnSiAI confirmation + IAM API policy enforcement
+  const calls = [];
+  const mockApp = {
+    getState: () => ({ preset: 'full', selectedCount: 4, totalFiles: 4, busy: false }),
+    listCatalog: (opts) => { calls.push(['listCatalog', opts]); return { totalFiles: 2, totalBytes: 300, sections: [] }; },
+    setPreset: (preset) => { calls.push(['setPreset', preset]); return { preset, selectedCount: 2 }; },
+    configureOptions: (opts) => { calls.push(['configureOptions', opts]); return { preset: 'custom', includeNpcs: Boolean(opts.includeNpcs) }; },
+    getRepoZipInfo: () => ({ ref: 'main', url: 'https://github.com/RileyCarney/rileycarney.github.io/archive/main.zip', filename: 'rileycarney.github.io-main.zip' }),
+    exportProfile: () => ({ profileJson: '{}', profile: {} }),
+    loadProfile: (json) => { calls.push(['loadProfile', json]); return { preset: 'custom' }; },
+    triggerExportZip: () => { calls.push(['triggerExportZip']); return { started: true, filename: 'test.zip', selectedCount: 4, selectedBytes: 1000 }; }
+  };
+
+  const rawStorage = makeMemoryStorage();
+  const org = RCIAM.createOrg('Export Org', 'alice', { rawStorage });
+  RCIAM.addMember(org.id, 'alice', 'bob', 'member', { rawStorage });
+  // Deny write API for bob on site-exporter
+  RCIAM.setMemberAppApiPolicy(org.id, 'alice', 'bob', 'site-exporter', { enabled: true, read: true, write: false }, { rawStorage });
+
+  const bobSession = {
+    isAuthenticated: () => true,
+    getCurrentUser: () => ({ username: 'bob', username_lc: 'bob' })
+  };
+  const iamAdapter = {
+    isAppApiAllowed: (username, slug, opts) => RCIAM.isAppApiAllowed(username, slug, Object.assign({ rawStorage }, opts))
+  };
+
+  try {
+    CarnSiAI.reset();
+    CarnSiAI.configure({ session: bobSession, iam: iamAdapter, isInstalled: () => true });
+    const liveDef = CarnSiAppAdapters.getAdapterDefinition('site-exporter', {
+      RCSiteExporterApp: mockApp,
+      RCSiteExporterEngine: ExporterEngine
+    });
+    CarnSiAI.registerApp(Object.assign({}, liveDef, { relayToRi: false, mountUI: false }));
+
+    const liveState = await CarnSiAI.call('getState', {});
+    assert.equal(liveState.ok, true);
+    assert.equal(liveState.data.selectedCount, 4);
+
+    const writeDenied = await CarnSiAI.call('applyPreset', { preset: 'blank', confirm: true });
+    assert.equal(writeDenied.ok, false);
+    assert.equal(writeDenied.error.code, 'FORBIDDEN_BY_ORG_POLICY');
+
+    // Allow write API for bob, verify confirm guardrail then execution
+    RCIAM.setMemberAppApiPolicy(org.id, 'alice', 'bob', 'site-exporter', { enabled: true, read: true, write: true }, { rawStorage });
+
+    const needsConfirm = await CarnSiAI.call('exportSiteZip', {});
+    assert.equal(needsConfirm.ok, false);
+    assert.equal(needsConfirm.error.code, 'CONFIRMATION_REQUIRED');
+
+    const didExport = await CarnSiAI.call('exportSiteZip', { confirm: true });
+    assert.equal(didExport.ok, true);
+    assert.equal(didExport.data.started, true);
+
+    // Disable API completely for bob
+    RCIAM.setMemberAppApiPolicy(org.id, 'alice', 'bob', 'site-exporter', { enabled: false, read: true, write: true }, { rawStorage });
+    const disabledRes = await CarnSiAI.call('getState', {});
+    assert.equal(disabledRes.ok, false);
+    assert.equal(disabledRes.error.code, 'FORBIDDEN_BY_ORG_POLICY');
+
+    assert.ok(calls.some((c) => c[0] === 'triggerExportZip'));
+  } finally {
+    CarnSiAI.reset();
+  }
+});
+
+test('CarnSiApiKeys enforces service account app permissions and group policies', async () => {
+  const RCIAM = require('../system/auth/iam.js');
+  const rawStorage = makeMemoryStorage();
+  const keyStorage = makeMemoryStorage();
+
+  const org = RCIAM.createOrg('SA Key Org', 'alice', { rawStorage });
+  const sa = RCIAM.createServiceAccount(org.id, 'alice', {
+    name: 'CI Bot',
+    appPolicies: { calendar: 'allow' }
+  }, { rawStorage });
+  const grp = RCIAM.createGroup(org.id, 'alice', 'Denied Apps', { rawStorage });
+  RCIAM.setGroupAppAccess(org.id, 'alice', grp.id, 'pinball', 'deny', { rawStorage });
+  RCIAM.addGroupServiceAccount(org.id, 'alice', grp.id, sa.id, { rawStorage });
+
+  const iamWrapper = {
+    isAppApiAllowed: (u, slug, opts) => RCIAM.isAppApiAllowed(u, slug, Object.assign({ rawStorage }, opts)),
+    isServiceAccountAppApiAllowed: (oId, saId, slug, opts) => RCIAM.isServiceAccountAppApiAllowed(oId, saId, slug, Object.assign({ rawStorage }, opts)),
+    getEffectiveContext: (u) => RCIAM.getEffectiveContext(u, { rawStorage })
+  };
+
+  ApiKeys.configure({
+    storage: keyStorage,
+    session: makeSession(true, 'alice'),
+    iam: iamWrapper
+  });
+  try {
+    const { rawKey, record } = await ApiKeys.createKey({
+      label: 'CI Bot Key',
+      scopes: ['*'],
+      permissions: ['read', 'write'],
+      serviceAccountId: sa.id,
+      orgId: org.id
+    });
+    assert.equal(record.serviceAccountId, sa.id);
+    assert.equal(record.orgId, org.id);
+
+    // Allowed app read succeeds; write denied by SA default read-only API policy
+    const readOk = await ApiKeys.verifyKey(rawKey, { slug: 'calendar', readOnly: true });
+    assert.equal(readOk.ok, true);
+    const writeDenied = await ApiKeys.verifyKey(rawKey, { slug: 'calendar', readOnly: false });
+    assert.equal(writeDenied.ok, false);
+    assert.equal(writeDenied.code, 'FORBIDDEN_BY_ORG_POLICY');
+
+    // Enabling write allows calendar write
+    RCIAM.setServiceAccountAppApiPolicy(org.id, 'alice', sa.id, 'calendar', { write: true }, { rawStorage });
+    const writeOk = await ApiKeys.verifyKey(rawKey, { slug: 'calendar', readOnly: false });
+    assert.equal(writeOk.ok, true);
+
+    // App denied by group policy is rejected
+    const groupDenied = await ApiKeys.verifyKey(rawKey, { slug: 'pinball', readOnly: true });
+    assert.equal(groupDenied.ok, false);
+    assert.equal(groupDenied.code, 'FORBIDDEN_BY_ORG_POLICY');
+
+    // Unlisted app denied by least-privilege default
+    const defaultDenied = await ApiKeys.verifyKey(rawKey, { slug: 'solitaire', readOnly: true });
+    assert.equal(defaultDenied.ok, false);
+    assert.equal(defaultDenied.code, 'FORBIDDEN_BY_ORG_POLICY');
+
+    // Disabled SA rejects even previously allowed app
+    RCIAM.updateServiceAccount(org.id, 'alice', sa.id, { enabled: false }, { rawStorage });
+    const disabledDenied = await ApiKeys.verifyKey(rawKey, { slug: 'calendar', readOnly: true });
+    assert.equal(disabledDenied.ok, false);
+    assert.equal(disabledDenied.code, 'FORBIDDEN_BY_ORG_POLICY');
+  } finally {
+    ApiKeys.resetConfig();
+  }
+});

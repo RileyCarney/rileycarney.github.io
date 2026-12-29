@@ -6,18 +6,47 @@
       "summary": "index.html and app.js separate visual surface styling (100 distinct philosophies covering palette, typography, borders, shadows, and texture) from structural layout archetypes (14 page geometries: split hero, editorial column, bento grid, docs sidebar, and more) over one unified brand site dataset.",
       "blackboardText": "Professor Ri adjusts his glasses and draws two orthogonal axes on the blackboard: Layout defines where sections sit (structure), while Style defines how they look (surface). Keeping them orthogonal lets one sample website demonstrate 100 distinct web design languages cleanly!",
       "blackboardDiagram": "[Unified Brand Content] x [14 Layout Archetypes] x [100 Visual Styles]\n                                  |\n                      [Live Rendered Website]",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "palette",
+            "label": "100 Styles",
+            "sub": "visual themes"
+          },
+          {
+            "icon": "layers",
+            "label": "14 Archetypes",
+            "sub": "page layouts"
+          },
+          {
+            "icon": "canvas",
+            "label": "Live Site Stage",
+            "sub": "rendered HTML"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/website-design/app.js",
+        "code": "renderWebsiteStage({\n  style: STYLES[activeStyleIndex],\n  archetype: ARCHETYPES[activeArchetypeIndex]\n});"
+      },
       "companyExamples": [
         {
-          "company": "Shopify (Online Store 2.0)",
-          "detail": "Separates store catalog data from swappable JSON section layouts and theme CSS tokens so merchants restyle storefronts safely."
+          "company": "Webflow",
+          "app": "Webflow Templates & Themes",
+          "detail": "Combines reusable page layout archetypes with swappable visual styles inside one live canvas.",
+          "url": "https://webflow.com/templates"
         },
         {
-          "company": "Webflow / Framer",
-          "detail": "Combine reusable structural layout blocks with global style variables so entire sites switch typography and palettes effortlessly."
+          "company": "Framer",
+          "app": "Framer Site Builder",
+          "detail": "Separates section structure from global color/type presets so whole websites restyle instantly.",
+          "url": "https://www.framer.com"
         },
         {
-          "company": "Squarespace",
-          "detail": "Applies distinct design themes over standardized content collections (hero, features, pricing, footer) for consistent responsive rendering."
+          "company": "Shopify",
+          "app": "Shopify Online Store 2.0",
+          "detail": "Pairs standardized storefront sections with swappable visual theme configurations.",
+          "url": "https://www.shopify.com"
         }
       ],
       "selector": "#style-select, #btn-prev, #btn-next",
@@ -32,18 +61,47 @@
       "summary": "Selecting a style updates semantic CSS custom properties dynamically on the preview root — changing backgrounds, inks, accents, borders, radii, font pairings, and motion characteristics instantaneously without reloading iframes or rebuilding data.",
       "blackboardText": "Professor Ri underlines Semantic Tokens in yellow chalk: naming variables by role (--bg, --surface, --ink, --accent) rather than raw hue (--blue-500) allows brutalist monochrome, pastel editorial, and dark cyber aesthetics to share identical HTML markup!",
       "blackboardDiagram": "[Style Entry #N] -> [Set :root / Stage CSS Variables] -> [Instant Restyle]",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "palette",
+            "label": "Style Entry #N",
+            "sub": "token map"
+          },
+          {
+            "icon": "code",
+            "label": "CSS Variables",
+            "sub": ":root / stage"
+          },
+          {
+            "icon": "ui",
+            "label": "Instant Restyle",
+            "sub": "zero reload"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/website-design/app.js",
+        "code": "function applyThemeVars(stageEl, tokens) {\n  for (const [prop, val] of Object.entries(tokens)) {\n    stageEl.style.setProperty(\"--wd-\" + prop, val);\n  }\n}"
+      },
       "companyExamples": [
         {
-          "company": "GitHub (Primer)",
-          "detail": "Runs multi-theme UI surfaces off semantic CSS variables to deliver crisp dark, light, and high-contrast variants with zero DOM duplication."
+          "company": "Tailwind Labs",
+          "app": "Tailwind CSS v4 @theme",
+          "detail": "Applies semantic CSS custom properties to restyle typography, color, and spacing instantly.",
+          "url": "https://tailwindcss.com"
         },
         {
-          "company": "Vercel / Linear",
-          "detail": "Drive editorial marketing pages and product shells from compact token scales (spacing, type, ink, hairline border)."
+          "company": "Vercel",
+          "app": "Geist UI Theme Engine",
+          "detail": "Maps surface, foreground, and accent variables uniformly across marketing and docs layouts.",
+          "url": "https://vercel.com/geist"
         },
         {
-          "company": "Tailwind CSS v4",
-          "detail": "Compiles @theme design tokens straight into CSS custom properties for instant runtime theming."
+          "company": "Squarespace",
+          "app": "Squarespace Site Styles",
+          "detail": "Updates full-page palettes, fonts, and button styles live without rebuilding underlying markup.",
+          "url": "https://www.squarespace.com"
         }
       ],
       "selector": "#chrome-palette, #btn-fit",
@@ -58,18 +116,47 @@
       "summary": "The explorer runs completely offline/client-side with zero external backend, offering rapid style browsing, prev/next/random navigation, searchable filtering, and responsive preview chrome.",
       "blackboardText": "Professor Ri taps his chalk pointer beside the search bar: when comparing 100 full website designs, speed is everything. Zero network fetches per switch lets designers audition dozens of aesthetics in seconds and immediately spot readability or hierarchy strengths.",
       "blackboardDiagram": "[Search / Filter / Prev / Next / Random] -> [Zero-Fetch Local Switch]\n                                                    |\n                         [Responsive Site Stage] <--+",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "search",
+            "label": "Search / Filter",
+            "sub": "prev / next"
+          },
+          {
+            "icon": "list",
+            "label": "Style Gallery",
+            "sub": "zero fetch"
+          },
+          {
+            "icon": "canvas",
+            "label": "Responsive Stage",
+            "sub": "desktop/mob"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/website-design/app.js",
+        "code": "const nextIdx = (activeIndex + delta + list.length) % list.length;\nactiveIndex = nextIdx;\nupdateStage(list[activeIndex]);"
+      },
       "companyExamples": [
         {
           "company": "Storybook",
-          "detail": "Enables rapid offline browsing across design states with toolbar switches and instant zero-latency search."
+          "app": "Storybook Viewport & Gallery",
+          "detail": "Switches between responsive preview widths and browsable stories entirely in local memory.",
+          "url": "https://storybook.js.org"
         },
         {
-          "company": "Stripe Press / Stripe Docs",
-          "detail": "Prototype layout and typography variants inside fast static builds so reviewers compare real text flow directly in-browser."
+          "company": "CodePen",
+          "app": "CodePen Live Stage",
+          "detail": "Lets developers inspect, step through, and compare rendered layouts offline without page reloads.",
+          "url": "https://codepen.io"
         },
         {
-          "company": "CodePen / StackBlitz",
-          "detail": "Showcase interactive HTML/CSS variations immediately on the client without backend compilation queues."
+          "company": "StackBlitz",
+          "app": "StackBlitz Preview Pane",
+          "detail": "Keeps live website rendering responsive while users toggle layouts and inspect styles.",
+          "url": "https://stackblitz.com"
         }
       ],
       "selector": "#btn-gallery, #btn-random, #btn-undo",
@@ -84,18 +171,47 @@
       "summary": "Each of the 100 website designs exports a structured SKILL.md specification capturing its palette tokens, typography pairings, spacing rhythm, and layout archetype, and exposes listStyles, exportSkillMd, and selectStyle via CarnSiAI / WebMCP.",
       "blackboardText": "Professor Ri circles SKILL.md on the chalkboard: handing an AI coding agent a precise design contract — exact fonts, contrast roles, radii, and layout archetype — produces dramatically better websites than vague adjectives like \"make it look modern\"!",
       "blackboardDiagram": "[Style #N + Archetype] -> [SKILL.md Generator] -> Human Download\n                       -> [CarnSiAI Bridge]    -> listStyles / exportSkillMd",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "palette",
+            "label": "Style + Layout",
+            "sub": "active pair"
+          },
+          {
+            "icon": "file",
+            "label": "SKILL.md Gen",
+            "sub": "agent export"
+          },
+          {
+            "icon": "ai",
+            "label": "CarnSiAI Bridge",
+            "sub": "exportSkillMd"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/website-design/app.js",
+        "code": "const md = buildWebsiteSkillMd(activeStyle, activeArchetype);\nwindow.CarnSiAI.register(\"website-design\", {\n  listStyles: () => STYLES.map(s => s.name),\n  exportSkillMd: () => md\n});"
+      },
       "companyExamples": [
         {
-          "company": "Anthropic",
-          "detail": "Standardizes structured Markdown instruction packs (SKILL.md) so coding agents adhere reliably to concrete design systems."
-        },
-        {
           "company": "v0 (Vercel)",
-          "detail": "Grounds UI code generation in explicit design tokens and layout primitives rather than unguided styling."
+          "app": "v0 Component & Site Export",
+          "detail": "Packages visual style rules and layout structure into portable specs for web-building agents.",
+          "url": "https://v0.dev"
         },
         {
-          "company": "Figma (MCP / Code Connect)",
-          "detail": "Maps visual design frames and token specs directly into machine-readable context for AI implementation workflows."
+          "company": "Figma",
+          "app": "Figma Dev Mode & Code Connect",
+          "detail": "Exports design tokens and layout guidance cleanly so generated code matches the design system.",
+          "url": "https://www.figma.com/dev-mode/"
+        },
+        {
+          "company": "Framer",
+          "app": "Framer Design Token Export",
+          "detail": "Turns curated visual styles into structured definitions ready for downstream apps and assistants.",
+          "url": "https://www.framer.com"
         }
       ],
       "selector": "#btn-export-skill, #floating-console",

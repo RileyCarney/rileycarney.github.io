@@ -246,3 +246,16 @@ test('site-exporter JS avoids innerHTML and inline style HTML attributes', () =>
     assert.equal(/\bstyle\s*=\s*["']/.test(src), false, `${rel} must not emit inline style attributes`);
   }
 });
+
+test('site-exporter includes updater controls wired to CHECK_UPDATE and DOWNLOAD_CURRENT', () => {
+  const html = fs.readFileSync(path.join(REPO_ROOT, 'apps/site-exporter/index.html'), 'utf8');
+  const appJs = fs.readFileSync(path.join(REPO_ROOT, 'apps/site-exporter/app.js'), 'utf8');
+  const appsJs = fs.readFileSync(path.join(REPO_ROOT, 'apps/apps.js'), 'utf8');
+
+  assert.ok(html.includes('id="se-check-update-btn"'), 'missing Check for Updates button');
+  assert.ok(html.includes('id="se-update-now-btn"'), 'missing Update Now button');
+  assert.ok(appJs.includes("sendSwMessage('CHECK_UPDATE')"), 'app.js must send CHECK_UPDATE');
+  assert.ok(appJs.includes("sendSwMessage('DOWNLOAD_CURRENT'"), 'app.js must send DOWNLOAD_CURRENT');
+  assert.ok(appsJs.includes("'site-exporter'"), 'apps.js must register site-exporter');
+  assert.match(appsJs, /PROTECTED_SYSTEM_SLUGS\s*=\s*new Set\(\[[^\]]*'site-exporter'/, 'site-exporter must be a protected system app');
+});

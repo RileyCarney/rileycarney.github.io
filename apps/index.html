@@ -915,6 +915,7 @@
             <h2 id="settings-dialog-title" class="retro-titlebar-title">
               Settings
             </h2>
+            <span id="settings-dialog-lock-icon" class="settings-dialog-lock-icon" hidden></span>
           </div>
           <div class="retro-win-controls" role="group" aria-label="Dialog controls">
             <button
@@ -930,8 +931,16 @@
           <section id="settings-account-section" class="retro-inset settings-section" data-settings-section="account" aria-label="Account settings">
             <div class="settings-row settings-account-row">
               <span id="settings-user-label" class="mono muted-note">Signed in</span>
-              <button id="settings-change-password-btn" class="retro-btn retro-btn-sm" type="button">Change Password...</button>
             </div>
+            <form id="settings-pw-form" class="settings-account-pw-form" aria-label="Change Password">
+              <input id="settings-pw-current" class="retro-input settings-account-pw-input" type="password" placeholder="Current password" aria-label="Current password" autocomplete="current-password" />
+              <input id="settings-pw-new" class="retro-input settings-account-pw-input" type="password" placeholder="New password" aria-label="New password" autocomplete="new-password" />
+              <input id="settings-pw-confirm" class="retro-input settings-account-pw-input" type="password" placeholder="Confirm password" aria-label="Confirm password" autocomplete="new-password" />
+              <button id="settings-pw-submit" class="retro-btn retro-btn-sm settings-account-pw-submit" type="submit" title="Change Password" aria-label="Change Password">
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 4.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter" /></svg>
+              </button>
+            </form>
+            <div id="settings-pw-status" class="settings-iam-status" aria-live="polite"></div>
             <div class="settings-row">
               <label class="settings-toggle-row" for="settings-autolock-toggle">
                 <input id="settings-autolock-toggle" type="checkbox" />
@@ -960,6 +969,49 @@
               <input id="settings-ach-anim-toggle" type="checkbox" />
               <span>Show Achievement Animation</span>
             </label>
+            <div id="settings-npc-custom-wrap" class="settings-npc-io">
+              <div class="settings-row">
+                <label for="settings-npc-export-search" class="mono muted-note">Export NPC</label>
+                <div class="settings-npc-io-controls">
+                  <div class="settings-npc-combobox">
+                    <input
+                      id="settings-npc-export-search"
+                      class="retro-input settings-npc-search-input"
+                      type="search"
+                      value="Ri (Mascot)"
+                      placeholder="Search NPCs..."
+                      autocomplete="off"
+                      role="combobox"
+                      aria-autocomplete="list"
+                      aria-expanded="false"
+                      aria-controls="settings-npc-export-menu"
+                      aria-label="Search NPC to export"
+                    />
+                    <div
+                      id="settings-npc-export-menu"
+                      class="settings-npc-export-menu"
+                      role="listbox"
+                      aria-label="Exportable NPCs"
+                      hidden
+                    ></div>
+                  </div>
+                  <button id="settings-npc-export-btn" class="retro-btn retro-btn-sm" type="button">Export .json</button>
+                </div>
+              </div>
+              <div class="settings-row">
+                <span class="mono muted-note">Import Custom NPC</span>
+                <div class="settings-npc-io-controls">
+                  <input id="settings-npc-import-qty" class="retro-input settings-npc-qty-input" type="number" min="1" max="100" step="1" value="1" aria-label="Import quantity (1 to 100)" title="Quantity to import (1–100)" />
+                  <button id="settings-npc-import-btn" class="retro-btn retro-btn-sm" type="button">Import NPC (.json)...</button>
+                </div>
+                <input id="settings-npc-import-input" type="file" accept=".json,application/json" hidden />
+              </div>
+              <div id="settings-npc-io-status" class="mono muted-note" aria-live="polite" hidden></div>
+              <div class="settings-row">
+                <span id="settings-npc-count-label" class="mono muted-note">0 custom NPCs</span>
+                <button id="settings-npc-open-sheet-btn" class="retro-btn retro-btn-sm" type="button">Custom NPC List</button>
+              </div>
+            </div>
           </section>
           <section class="retro-inset settings-section" data-settings-section="appearance" aria-label="Appearance settings">
             <strong class="settings-section-title">Appearance</strong>
@@ -1100,6 +1152,7 @@
                 <li><a href="./har-analyzer/">.har Analyzer (./har-analyzer/)</a></li>
                 <li><a href="./rc-travel/">Travel Planner (./rc-travel/)</a></li>
                 <li><a href="./rc-typing/">Typist (WPM) (./rc-typing/)</a></li>
+                <li><a href="./sheet/">Sheet (./sheet/)</a></li>
                 <li><a href="./site-exporter/">Site Exporter (./site-exporter/)</a></li>
                 <li><a href="./solitaire/">Solitaire (./solitaire/)</a></li>
                 <li><a href="./testing/">Testing (./testing/)</a></li>
@@ -1144,6 +1197,7 @@
   <script src="system/mascot/ri-memory.js?v=7" defer></script>
   <script src="system/mascot/ri-memory-chat.js?v=3" defer></script>
   <script src="system/mascot/ri-tutorial.js?v=3" defer></script>
+  <script src="system/mascot/ri-custom-npcs.js?v=1" defer></script>
   <script src="system/mascot/ri-director.js?v=65" defer></script>
   <script src="system/mascot/ri-helper.js?v=36" defer></script>
   <script src="system/achievements/achievements.js?v=2" defer></script>

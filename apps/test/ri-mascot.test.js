@@ -1071,9 +1071,20 @@ test('RCRiTutorial.parseTutorialJson normalizes object and JSON string inputs', 
         summary: 'Processes inputs deterministically.',
         blackboardText: 'Professor Ri explains the pipeline.',
         blackboardDiagram: '[Input] -> [Engine] -> [Output]',
+        architectureDiagram: {
+          nodes: [
+            { icon: 'file', label: 'Input', sub: 'raw text' },
+            { icon: 'cpu', label: 'Engine', sub: 'validate' },
+            { icon: 'export', label: 'Output', sub: 'clean JSON' }
+          ]
+        },
+        codeExample: {
+          file: 'apps/example/engine.js',
+          code: 'const out = processInput(raw);\nreturn out;'
+        },
         companyExamples: [
-          { company: 'Stripe', detail: 'Uses deterministic validation layers.' },
-          { company: 'Cloudflare', detail: 'Isolates edge transforms cleanly.' }
+          { company: 'Stripe', app: 'Stripe Workbench', detail: 'Uses deterministic validation layers.', url: 'https://dashboard.stripe.com' },
+          { company: 'Cloudflare', app: 'Cloudflare Workers', detail: 'Isolates edge transforms cleanly.', url: 'javascript:alert(1)' }
         ],
         selector: '#source-editor, #panel-editor',
         anchor: { x: 120, y: -10 },
@@ -1090,9 +1101,18 @@ test('RCRiTutorial.parseTutorialJson normalizes object and JSON string inputs', 
   assert.match(parsed.pieces[0].summary, /deterministically/);
   assert.match(parsed.pieces[0].blackboardText, /pipeline/);
   assert.equal(parsed.pieces[0].blackboardDiagram, '[Input] -> [Engine] -> [Output]');
+  assert.equal(parsed.pieces[0].architectureDiagram.nodes.length, 3);
+  assert.equal(parsed.pieces[0].architectureDiagram.nodes[0].icon, 'file');
+  assert.equal(parsed.pieces[0].architectureDiagram.nodes[1].sub, 'validate');
+  assert.equal(parsed.pieces[0].codeExample.file, 'apps/example/engine.js');
+  assert.match(parsed.pieces[0].codeExample.code, /processInput/);
   assert.equal(parsed.pieces[0].companyExamples.length, 2);
   assert.equal(parsed.pieces[0].companyExamples[0].company, 'Stripe');
+  assert.equal(parsed.pieces[0].companyExamples[0].app, 'Stripe Workbench');
+  assert.equal(parsed.pieces[0].companyExamples[0].url, 'https://dashboard.stripe.com');
   assert.equal(parsed.pieces[0].companyExamples[1].company, 'Cloudflare');
+  assert.equal(parsed.pieces[0].companyExamples[1].app, 'Cloudflare Workers');
+  assert.equal(parsed.pieces[0].companyExamples[1].url, '');
   assert.equal(parsed.pieces[0].selector, '#source-editor, #panel-editor');
   assert.deepEqual(parsed.pieces[0].anchor, { x: 100, y: 0 });
   assert.equal(parsed.pieces[0].tourSpot, 'Split-Pane Editor');
@@ -1101,17 +1121,29 @@ test('RCRiTutorial.parseTutorialJson normalizes object and JSON string inputs', 
   assert.deepEqual(fromString, parsed);
 });
 
-test('all 24 apps have a valid tutorial.json for Professor Ri and no legacy markdown plan', () => {
+test('RCRiTutorial.buildDiagramNodesFromAscii infers icon nodes from legacy diagrams', () => {
+  const RiTutorial = require('../system/mascot/ri-tutorial.js');
+  assert.ok(Array.isArray(RiTutorial.ARCH_ICON_KEYS) && RiTutorial.ARCH_ICON_KEYS.length >= 20);
+  const nodes = RiTutorial.buildDiagramNodesFromAscii('[Web Worker] -> [Web Crypto] -> [IndexedDB] -> [ZIP Export]');
+  assert.equal(nodes.length, 4);
+  assert.equal(nodes[0].icon, 'worker');
+  assert.equal(nodes[1].icon, 'lock');
+  assert.equal(nodes[2].icon, 'database');
+  assert.equal(nodes[3].icon, 'zip');
+});
+
+test('all 25 apps have a valid tutorial.json for Professor Ri and no legacy markdown plan', () => {
   const fs = require('node:fs');
   const path = require('node:path');
   const RiTutorial = require('../system/mascot/ri-tutorial.js');
+  const validIcons = new Set(RiTutorial.ARCH_ICON_KEYS);
 
   const apps = [
     'agent-context-studio', 'amazon-returns', 'c2pa-verifier', 'calendar',
     'dashboard-design', 'education', 'general-design', 'har-analyzer',
     'icon-design', 'local-media-studio', 'local-sql-bench', 'music-player',
     'nugget', 'paint', 'passkey-lab', 'password-manager', 'pinball',
-    'rc-travel', 'rc-typing', 'site-exporter', 'solitaire', 'testing', 'to-do-list',
+    'rc-travel', 'rc-typing', 'sheet', 'site-exporter', 'solitaire', 'testing', 'to-do-list',
     'website-design'
   ];
 
@@ -1129,7 +1161,20 @@ test('all 24 apps have a valid tutorial.json for Professor Ri and no legacy mark
       assert.ok(p.summary.length >= 15, `${slug} piece ${p.index}: missing summary`);
       assert.ok(p.blackboardText.length >= 15, `${slug} piece ${p.index}: missing blackboard lesson`);
       assert.ok(p.blackboardDiagram.length >= 5, `${slug} piece ${p.index}: missing blackboard diagram`);
+      assert.ok(p.architectureDiagram.nodes.length >= 2, `${slug} piece ${p.index}: expected >= 2 architectureDiagram nodes`);
+      for (const node of p.architectureDiagram.nodes) {
+        assert.ok(validIcons.has(node.icon), `${slug} piece ${p.index}: invalid arch icon "${node.icon}"`);
+        assert.ok(node.label.length > 0, `${slug} piece ${p.index}: empty arch node label`);
+      }
+      assert.ok(p.codeExample && p.codeExample.file.endsWith('.js'), `${slug} piece ${p.index}: codeExample.file must end with .js`);
+      assert.ok(p.codeExample.code.length >= 15, `${slug} piece ${p.index}: codeExample.code missing or too short`);
       assert.ok(p.companyExamples.length >= 2, `${slug} piece ${p.index}: expected >= 2 company examples`);
+      for (const ex of p.companyExamples) {
+        assert.ok(ex.company.length > 0, `${slug} piece ${p.index}: companyExample missing company`);
+        assert.ok(ex.app.length > 0, `${slug} piece ${p.index}: companyExample missing app`);
+        assert.ok(ex.detail.length > 0, `${slug} piece ${p.index}: companyExample missing detail`);
+        assert.ok(ex.url && ex.url.startsWith('https://') && RiTutorial.isSafeExternalUrl(ex.url), `${slug} piece ${p.index}: companyExample missing valid https:// url for ${ex.company}`);
+      }
     }
   }
 });
@@ -1385,7 +1430,7 @@ test('RCRiTutorial.parseTutorialJson handles selector, anchor, fallback anchor, 
   assert.ok(parsed.pieces[1].anchor.y >= 0 && parsed.pieces[1].anchor.y <= 100);
 });
 
-test('all 24 tutorial.json files have valid targets and real DOM selectors', () => {
+test('all 25 tutorial.json files have valid targets and real DOM selectors', () => {
   const fs = require('node:fs');
   const path = require('node:path');
   const RiTutorial = require('../system/mascot/ri-tutorial.js');
@@ -1395,7 +1440,7 @@ test('all 24 tutorial.json files have valid targets and real DOM selectors', () 
     'dashboard-design', 'education', 'general-design', 'har-analyzer',
     'icon-design', 'local-media-studio', 'local-sql-bench', 'music-player',
     'nugget', 'paint', 'passkey-lab', 'password-manager', 'pinball',
-    'rc-travel', 'rc-typing', 'site-exporter', 'solitaire', 'testing', 'to-do-list',
+    'rc-travel', 'rc-typing', 'sheet', 'site-exporter', 'solitaire', 'testing', 'to-do-list',
     'website-design'
   ];
 
@@ -2666,4 +2711,299 @@ test('RCRiTutorial state machine closes stacked modals, toggles views, restores 
     globalThis.KeyboardEvent = prevKeyboardEvent;
     delete require.cache[require.resolve('../system/mascot/ri-tutorial.js')];
   }
+});
+
+test('RCRiTutorial.computeHoldSwingPose oscillates body and lagging left leg', () => {
+  const RiTutorial = require('../system/mascot/ri-tutorial.js');
+  const p0 = RiTutorial.computeHoldSwingPose(0);
+  const p1 = RiTutorial.computeHoldSwingPose(0.25);
+  const p2 = RiTutorial.computeHoldSwingPose(0.7);
+  const p3 = RiTutorial.computeHoldSwingPose(1.0);
+
+  assert.equal(typeof p0.bodyAngle, 'number');
+  assert.equal(typeof p0.leftLegAngle, 'number');
+  assert.ok(p1.bodyAngle > 0.1, `expected positive body swing at phase 0.25, got ${p1.bodyAngle}`);
+  assert.ok(p2.bodyAngle < -0.01, `expected negative body swing at phase 0.7, got ${p2.bodyAngle}`);
+  assert.ok(p3.leftLegAngle !== p3.bodyAngle, 'expected left leg to swing independently with phase lag');
+  assert.ok(Math.abs(p0.leftLegAngle) > 0.1, 'expected non-zero left leg lag at phase 0');
+});
+
+test('RCRiTutorial.computeLaunchDuration is faster than walking and computeLaunchBouncePose arcs and bounces', () => {
+  const RiTutorial = require('../system/mascot/ri-tutorial.js');
+  const dist = 360;
+  const walkDur = dist / 260;
+  const launchDur = RiTutorial.computeLaunchDuration(dist);
+  assert.ok(launchDur < walkDur, `expected launch (${launchDur}s) to be faster than walk (${walkDur}s)`);
+  assert.ok(RiTutorial.computeLaunchDuration(1200) <= 0.86, 'expected launch duration upper clamp');
+  assert.ok(RiTutorial.computeLaunchDuration(10) >= 0.42, 'expected launch duration lower clamp');
+
+  const start = RiTutorial.computeLaunchBouncePose(40, 200, 400, 200, 0);
+  const midLaunch = RiTutorial.computeLaunchBouncePose(40, 200, 400, 200, 0.32);
+  const impact = RiTutorial.computeLaunchBouncePose(40, 200, 400, 200, 0.68);
+  const hop = RiTutorial.computeLaunchBouncePose(40, 200, 400, 200, 0.80);
+  const settle = RiTutorial.computeLaunchBouncePose(40, 200, 400, 200, 0.95);
+  const end = RiTutorial.computeLaunchBouncePose(40, 200, 400, 200, 1);
+
+  assert.equal(start.x, 40);
+  assert.equal(midLaunch.airborne, true);
+  assert.equal(midLaunch.bouncePhase, 'launch');
+  assert.ok(midLaunch.y < 160, `expected upward launch arc (<160), got ${midLaunch.y}`);
+  assert.equal(impact.bouncePhase, 'impact');
+  assert.equal(impact.airborne, false);
+  assert.ok(impact.squash > 0.7, `expected impact squash, got ${impact.squash}`);
+  assert.equal(hop.bouncePhase, 'hop');
+  assert.equal(hop.airborne, true);
+  assert.ok(hop.y < 200, `expected secondary bounce hop above groundY=200, got ${hop.y}`);
+  assert.equal(settle.bouncePhase, 'settle');
+  assert.ok(settle.squash > 0.4, `expected landing settle squash, got ${settle.squash}`);
+  assert.equal(end.x, 400);
+  assert.equal(end.y, 200);
+  assert.equal(end.squash, 0);
+  assert.equal(end.airborne, false);
+});
+
+test('RCRiTutorial.drawWalkingProfessorRi renders holdSwing with climbing hold, swinging left leg, and accessories', () => {
+  require('../system/mascot/sprites.js');
+  const RiTutorial = require('../system/mascot/ri-tutorial.js');
+  const fills = new Set();
+  const rotations = [];
+  const ctx = {
+    fillStyle: '',
+    strokeStyle: '',
+    lineWidth: 1,
+    globalAlpha: 1,
+    lineCap: 'butt',
+    save() {},
+    restore() {},
+    translate() {},
+    rotate(a) { rotations.push(a); },
+    scale() {},
+    beginPath() {},
+    closePath() {},
+    moveTo() {},
+    lineTo() {},
+    arc() {},
+    ellipse() {},
+    fill() { fills.add(this.fillStyle); },
+    stroke() {},
+    setLineDash() {},
+    fillRect() { fills.add(this.fillStyle); }
+  };
+
+  RiTutorial.drawWalkingProfessorRi(ctx, {
+    x: 100,
+    y: 120,
+    scale: 2,
+    mode: 'holdSwing',
+    phase: 0.25,
+    hold: { x: 107, y: 147, type: 'jug', colorIdx: 0, alpha: 1 }
+  });
+
+  assert.ok(rotations.length >= 2, `expected body and left-leg rotations, got ${rotations.length}`);
+  assert.ok(fills.has('#e04f5f'), 'expected rock climbing hold color (#e04f5f)');
+  assert.ok(fills.has('#a6e3ff'), 'expected teacher glasses (#a6e3ff) during holdSwing');
+  assert.ok(fills.has('#0e0e15'), 'expected mortarboard cap (#0e0e15) during holdSwing');
+  assert.ok(fills.has('#f1c40f'), 'expected gold tassel (#f1c40f) during holdSwing');
+});
+
+test('RCRiTutorial.drawWalkingProfessorRi renders launchBounce airborne tilt, bounce squash, and accessories', () => {
+  require('../system/mascot/sprites.js');
+  const RiTutorial = require('../system/mascot/ri-tutorial.js');
+
+  function makeMockCtx() {
+    const fills = new Set();
+    const rotations = [];
+    const scales = [];
+    return {
+      fills,
+      rotations,
+      scales,
+      fillStyle: '',
+      strokeStyle: '',
+      lineWidth: 1,
+      globalAlpha: 1,
+      lineCap: 'butt',
+      save() {},
+      restore() {},
+      translate() {},
+      rotate(a) { rotations.push(a); },
+      scale(x, y) { scales.push([x, y]); },
+      beginPath() {},
+      closePath() {},
+      moveTo() {},
+      lineTo() {},
+      arc() {},
+      ellipse() {},
+      fill() { fills.add(this.fillStyle); },
+      stroke() {},
+      setLineDash() {},
+      fillRect() { fills.add(this.fillStyle); }
+    };
+  }
+
+  const airCtx = makeMockCtx();
+  RiTutorial.drawWalkingProfessorRi(airCtx, {
+    x: 150,
+    y: 90,
+    scale: 2,
+    mode: 'launchBounce',
+    airborne: true,
+    tiltAngle: 0.22,
+    groundY: 160,
+    shadowScale: 0.5,
+    phase: 0.4
+  });
+  assert.ok(airCtx.rotations.some((a) => Math.abs(a - 0.22) < 0.001), 'expected tiltAngle rotation during launch');
+  assert.ok(airCtx.rotations.length >= 3, `expected body tilt + 2 flailing arm rotations, got ${airCtx.rotations.length}`);
+  assert.ok(airCtx.fills.has('#f4f4f8'), 'expected white gloved hands during flailing launch');
+  assert.ok(airCtx.fills.has('#a6e3ff'), 'expected teacher glasses during airborne launch');
+  assert.ok(airCtx.fills.has('#0e0e15'), 'expected mortarboard cap during airborne launch');
+
+  const a0 = RiTutorial.computeFlailingArmsAngles(0);
+  const a1 = RiTutorial.computeFlailingArmsAngles(0.08);
+  assert.notEqual(a0.leftArmAngle, a1.leftArmAngle, 'expected left arm angle to oscillate rapidly');
+  assert.notEqual(a0.rightArmAngle, a1.rightArmAngle, 'expected right arm angle to oscillate rapidly');
+  assert.notEqual(Math.abs(a0.leftArmAngle), Math.abs(a0.rightArmAngle), 'expected arms to flail out of phase');
+
+  const sqCtx = makeMockCtx();
+  RiTutorial.drawWalkingProfessorRi(sqCtx, {
+    x: 300,
+    y: 160,
+    scale: 2,
+    mode: 'launchBounce',
+    airborne: false,
+    squash: 0.85,
+    groundY: 160,
+    phase: 0.7
+  });
+  assert.ok(sqCtx.scales.some(([sx, sy]) => sx > 1.05 && sy < 0.95), 'expected bounce squash scale');
+  assert.ok(sqCtx.fills.has('#f1c40f'), 'expected gold tassel during bounce squash');
+});
+
+test('RCRiTutorial.shouldUseBoulderLaunch walks for short distances and launches for long distances', () => {
+  const RiTutorial = require('../system/mascot/ri-tutorial.js');
+  assert.equal(RiTutorial.BOULDER_LAUNCH_MIN_DIST_PX, 160);
+  assert.equal(RiTutorial.shouldUseBoulderLaunch(0), false);
+  assert.equal(RiTutorial.shouldUseBoulderLaunch(50), false);
+  assert.equal(RiTutorial.shouldUseBoulderLaunch(159), false);
+  assert.equal(RiTutorial.shouldUseBoulderLaunch(160), true);
+  assert.equal(RiTutorial.shouldUseBoulderLaunch(360), true);
+});
+
+test('RCRiTutorial supports Statistics inline system window tutorial and resolves system tutorial URL', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const RiTutorial = require('../system/mascot/ri-tutorial.js');
+
+  assert.equal(typeof RiTutorial.resolveTutorialUrl, 'function');
+  assert.equal(RiTutorial.resolveTutorialUrl('statistics'), './system/statistics/tutorial.json');
+  assert.equal(RiTutorial.resolveTutorialUrl('site-exporter'), './site-exporter/tutorial.json');
+
+  const planPath = path.join(__dirname, '..', 'system', 'statistics', 'tutorial.json');
+  assert.ok(fs.existsSync(planPath), 'missing apps/system/statistics/tutorial.json');
+  const parsed = RiTutorial.parseTutorialJson(fs.readFileSync(planPath, 'utf8'));
+  assert.ok(parsed.appSummary.length >= 20, 'statistics: missing appSummary');
+  assert.ok(parsed.pieces.length >= 4, `statistics: expected >= 4 pieces, got ${parsed.pieces.length}`);
+
+  const appsJs = fs.readFileSync(path.join(__dirname, '..', 'apps.js'), 'utf8');
+  for (const key of ['usage', 'activity', 'achievements', 'application']) {
+    assert.ok(appsJs.includes(`'data-stats-tab', '${key}'`), `apps.js missing data-stats-tab="${key}"`);
+    assert.ok(appsJs.includes(`'data-stats-panel', '${key}'`), `apps.js missing data-stats-panel="${key}"`);
+  }
+
+  const validIcons = new Set(RiTutorial.ARCH_ICON_KEYS);
+  for (const p of parsed.pieces) {
+    assert.ok(p.summary.length >= 15, `statistics piece ${p.index}: missing summary`);
+    assert.ok(p.blackboardText.length >= 15, `statistics piece ${p.index}: missing blackboard lesson`);
+    assert.ok(p.blackboardDiagram.length >= 5, `statistics piece ${p.index}: missing blackboard diagram`);
+    assert.ok(p.architectureDiagram.nodes.length >= 2, `statistics piece ${p.index}: expected >= 2 architectureDiagram nodes`);
+    for (const node of p.architectureDiagram.nodes) {
+      assert.ok(validIcons.has(node.icon), `statistics piece ${p.index}: invalid arch icon "${node.icon}"`);
+      assert.ok(node.label.length > 0, `statistics piece ${p.index}: empty arch node label`);
+    }
+    assert.ok(p.codeExample && p.codeExample.file.endsWith('.js'), `statistics piece ${p.index}: codeExample.file must end with .js`);
+    assert.ok(p.codeExample.code.length >= 15, `statistics piece ${p.index}: codeExample.code missing or too short`);
+    assert.ok(p.companyExamples.length >= 2, `statistics piece ${p.index}: expected >= 2 company examples`);
+    for (const ex of p.companyExamples) {
+      assert.ok(ex.company.length > 0, `statistics piece ${p.index}: companyExample missing company`);
+      assert.ok(ex.app.length > 0, `statistics piece ${p.index}: companyExample missing app`);
+      assert.ok(ex.detail.length > 0, `statistics piece ${p.index}: companyExample missing detail`);
+      assert.ok(ex.url && ex.url.startsWith('https://') && RiTutorial.isSafeExternalUrl(ex.url), `statistics piece ${p.index}: companyExample missing valid https:// url for ${ex.company}`);
+    }
+    assert.ok(p.selector.length > 0, `statistics piece ${p.index}: missing selector`);
+    assert.ok(p.tabSelector.length > 0, `statistics piece ${p.index}: missing tabSelector`);
+    assert.ok(p.tourSpot.length > 0, `statistics piece ${p.index}: missing tourSpot`);
+    assert.ok(p.anchor && p.anchor.x >= 0 && p.anchor.x <= 100 && p.anchor.y >= 0 && p.anchor.y <= 100);
+  }
+
+  const tutorialJs = fs.readFileSync(path.join(__dirname, '..', 'system', 'mascot', 'ri-tutorial.js'), 'utf8');
+  assert.match(tutorialJs, /function getTargetQueryContext\(/, 'ri-tutorial.js must define getTargetQueryContext for inline windows');
+  assert.match(tutorialJs, /querySelector\('\.retro-body'\)/, 'attachToHostFrame must fall back to .retro-body for inline system windows');
+});
+
+test('ri-tutorial.js resets scrollTop when rendering a new bubble card or list popover', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const tutorialJs = fs.readFileSync(path.join(__dirname, '..', 'system', 'mascot', 'ri-tutorial.js'), 'utf8');
+  assert.match(
+    tutorialJs,
+    /function renderBubbleContent\(\)\s*\{[\s\S]*?clearEl\(bubbleEl\);\s*bubbleEl\.scrollTop = 0;/,
+    'renderBubbleContent must reset bubbleEl.scrollTop to 0 when entering a new step'
+  );
+  assert.match(
+    tutorialJs,
+    /function renderListPopover\(\)\s*\{[\s\S]*?clearEl\(listPopoverEl\);\s*listPopoverEl\.scrollTop = 0;/,
+    'renderListPopover must reset listPopoverEl.scrollTop to 0 when rendering the breakdown list'
+  );
+});
+
+test('ri-tutorial.js renders separate Architecture and Company Examples sections with zero innerHTML', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const tutorialJs = fs.readFileSync(path.join(__dirname, '..', 'system', 'mascot', 'ri-tutorial.js'), 'utf8');
+  assert.equal(/\.innerHTML\b/.test(tutorialJs), false, 'ri-tutorial.js must not use innerHTML');
+  assert.match(tutorialJs, /ri-tour-arch-section/, 'missing separate Architecture section class');
+  assert.match(tutorialJs, /ri-tour-company-section/, 'missing separate Company Examples section class');
+  assert.match(tutorialJs, /ri-tour-arch-diagram/, 'missing icon-designed architecture diagram container');
+  assert.match(tutorialJs, /ri-tour-arch-node/, 'missing architecture diagram node class');
+  assert.match(tutorialJs, /ri-tour-code-block/, 'missing JS code example block class');
+  assert.match(tutorialJs, /ri-tour-company-app/, 'missing related company app badge class');
+  assert.match(tutorialJs, /ri-tour-company-link/, 'missing external link icon anchor class');
+  assert.match(tutorialJs, /'external-link'/, 'missing external-link icon key');
+  assert.match(tutorialJs, /openExternalUrlConfirmModal/, 'missing external URL confirmation modal helper');
+  assert.match(tutorialJs, /ri-tour-url-modal/, 'missing external URL confirmation modal class');
+  assert.match(tutorialJs, /retro-win-frame rc-dialog-frame ri-tour-url-modal/, 'modal must use native retro-win-frame chrome');
+  assert.match(tutorialJs, /retro-titlebar ri-tour-url-modal-head/, 'modal must use native retro-titlebar');
+  assert.match(tutorialJs, /retro-body rc-dialog-body ri-tour-url-modal-body/, 'modal must use native retro-body');
+  assert.match(tutorialJs, /retro-input rc-dialog-input ri-tour-url-input/, 'modal input must use native retro-input');
+  assert.match(tutorialJs, /retro-btn ri-tour-url-cancel/, 'modal cancel button must use native retro-btn');
+  assert.match(tutorialJs, /retro-btn retro-btn-primary ri-tour-url-continue/, 'modal continue button must use native retro-btn-primary');
+  assert.match(tutorialJs, /ri-tour-url-warning/, 'missing external URL warning banner class');
+  assert.match(tutorialJs, /ri-tour-url-input/, 'missing typed URL confirmation input class');
+  assert.match(tutorialJs, /may be dangerous/i, 'missing warning text stating external sites may be dangerous');
+  assert.match(tutorialJs, /archSumLabel\.textContent = 'Architecture'/, 'Architecture summary label missing');
+  assert.match(tutorialJs, /compSumLabel\.textContent = 'Company Examples'/, 'Company Examples summary label missing');
+});
+
+test('RCRiTutorial validates external URLs and requires typed root domain confirmation', () => {
+  const RiTutorial = require('../system/mascot/ri-tutorial.js');
+  assert.equal(RiTutorial.isSafeExternalUrl('https://example.com'), true);
+  assert.equal(RiTutorial.isSafeExternalUrl('http://example.com/docs'), true);
+  assert.equal(RiTutorial.isSafeExternalUrl('javascript:alert(1)'), false);
+  assert.equal(RiTutorial.isSafeExternalUrl('data:text/html,hi'), false);
+  assert.equal(RiTutorial.isSafeExternalUrl('/relative/path'), false);
+  assert.equal(RiTutorial.isSafeExternalUrl(''), false);
+
+  assert.equal(RiTutorial.extractRootDomain('https://docs.anthropic.com/en/docs/claude-code'), 'anthropic.com');
+  assert.equal(RiTutorial.extractRootDomain('https://www.microsoft.com/en-us/microsoft-365/excel'), 'microsoft.com');
+  assert.equal(RiTutorial.extractRootDomain('https://bbc.co.uk/news'), 'bbc.co.uk');
+  assert.equal(RiTutorial.extractRootDomain('javascript:alert(1)'), '');
+
+  assert.equal(RiTutorial.doesTypedUrlMatch('anthropic.com', 'https://docs.anthropic.com/en/docs/claude-code'), true);
+  assert.equal(RiTutorial.doesTypedUrlMatch('  ANTHROPIC.COM  ', 'https://docs.anthropic.com/en/docs/claude-code'), true);
+  assert.equal(RiTutorial.doesTypedUrlMatch('docs.anthropic.com', 'https://docs.anthropic.com/en/docs/claude-code'), false);
+  assert.equal(RiTutorial.doesTypedUrlMatch('https://docs.anthropic.com/en/docs/claude-code', 'https://docs.anthropic.com/en/docs/claude-code'), false);
+  assert.equal(RiTutorial.doesTypedUrlMatch('evil.com', 'https://docs.anthropic.com/en/docs/claude-code'), false);
+  assert.equal(RiTutorial.doesTypedUrlMatch('', 'https://docs.anthropic.com/en/docs/claude-code'), false);
+  assert.equal(RiTutorial.doesTypedUrlMatch('javascript:alert(1)', 'javascript:alert(1)'), false);
 });

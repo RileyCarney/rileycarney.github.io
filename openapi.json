@@ -41,6 +41,7 @@
     { "name": "pinball", "description": "Retro 3-table pinball game." },
     { "name": "rc-travel", "description": "Offline US, Canada, and Mexico travel planner with bundled maps." },
     { "name": "rc-typing", "description": "Typing practice app with WPM history, encrypted vaults, and signed certificates." },
+    { "name": "site-exporter", "description": "Custom, blank, full, and GitHub repository .zip site archive exporter with per-file and per-app selection." },
     { "name": "solitaire", "description": "Classic Klondike Solitaire (Draw 1/3, undo, auto-move)." },
     { "name": "testing", "description": "Interactive tests across Mathematics, AI, IT Concepts, educational psychological screeners, and memory exercises with percentage grading." },
     { "name": "to-do-list", "description": "Folder-organized to-do list with optional post-quantum ML-KEM-512 vault encryption." }
@@ -1356,6 +1357,185 @@
         "responses": { "200": { "$ref": "#/components/responses/GenericSuccess" } }
       }
     },
+    "/api/v1/apps/site-exporter/getState": {
+      "get": {
+        "tags": ["site-exporter"],
+        "operationId": "siteExporterGetState",
+        "summary": "Return current Site Exporter state, selection counts, options, and section summary",
+        "x-transport": "client-bridge",
+        "x-webmcp-tool": "carnsi_site_exporter_get_state",
+        "x-read-only": true,
+        "responses": { "200": { "$ref": "#/components/responses/GenericSuccess" } }
+      }
+    },
+    "/api/v1/apps/site-exporter/listCatalog": {
+      "post": {
+        "tags": ["site-exporter"],
+        "operationId": "siteExporterListCatalog",
+        "summary": "List exportable site files and component groups, optionally filtered by query, section, app slug, or selection",
+        "x-transport": "client-bridge",
+        "x-webmcp-tool": "carnsi_site_exporter_list_catalog",
+        "x-read-only": true,
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "query": { "type": "string" },
+                  "sectionId": { "type": "string" },
+                  "appSlug": { "type": "string" },
+                  "selectedOnly": { "type": "boolean" },
+                  "files": { "type": "array" }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "$ref": "#/components/responses/GenericSuccess" } }
+      }
+    },
+    "/api/v1/apps/site-exporter/getRepoArchiveUrl": {
+      "post": {
+        "tags": ["site-exporter"],
+        "operationId": "siteExporterGetRepoArchiveUrl",
+        "summary": "Resolve the GitHub repository .zip archive ref, URL, and filename",
+        "x-transport": "client-bridge",
+        "x-webmcp-tool": "carnsi_site_exporter_get_repo_archive_url",
+        "x-read-only": true,
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "version": { "type": "object" },
+                  "branch": { "type": "string" },
+                  "commit": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "$ref": "#/components/responses/GenericSuccess" } }
+      }
+    },
+    "/api/v1/apps/site-exporter/exportProfile": {
+      "post": {
+        "tags": ["site-exporter"],
+        "operationId": "siteExporterExportProfile",
+        "summary": "Serialize the current or provided Site Exporter selection profile as JSON",
+        "x-transport": "client-bridge",
+        "x-webmcp-tool": "carnsi_site_exporter_export_profile",
+        "x-read-only": true,
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "preset": { "type": "string" },
+                  "includeDbSnapshot": { "type": "boolean" },
+                  "includeNpcs": { "type": "boolean" },
+                  "injectSiteConfig": { "type": "boolean" },
+                  "allowedStyles": { "type": "array", "items": { "type": "string" } },
+                  "filename": { "type": "string" },
+                  "selectedPaths": { "type": "array", "items": { "type": "string" } }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "$ref": "#/components/responses/GenericSuccess" } }
+      }
+    },
+    "/api/v1/apps/site-exporter/applyPreset": {
+      "post": {
+        "tags": ["site-exporter"],
+        "operationId": "siteExporterApplyPreset",
+        "summary": "Apply an export preset (full, blank, minimal-hub, or custom) to Site Exporter",
+        "x-transport": "client-bridge",
+        "x-webmcp-tool": "carnsi_site_exporter_apply_preset",
+        "x-read-only": false,
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["preset"],
+                "properties": {
+                  "preset": { "type": "string", "enum": ["full", "blank", "minimal-hub", "custom"] },
+                  "files": { "type": "array" },
+                  "confirm": { "type": "boolean" }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "$ref": "#/components/responses/GenericSuccess" } }
+      }
+    },
+    "/api/v1/apps/site-exporter/configureExport": {
+      "post": {
+        "tags": ["site-exporter"],
+        "operationId": "siteExporterConfigureExport",
+        "summary": "Configure Site Exporter options, file/app selections, or load a selection profile JSON",
+        "x-transport": "client-bridge",
+        "x-webmcp-tool": "carnsi_site_exporter_configure_export",
+        "x-read-only": false,
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "includeDbSnapshot": { "type": "boolean" },
+                  "includeNpcs": { "type": "boolean" },
+                  "injectSiteConfig": { "type": "boolean" },
+                  "allowedStyles": { "type": "array", "items": { "type": "string" } },
+                  "filename": { "type": "string" },
+                  "selectedPaths": { "type": "array", "items": { "type": "string" } },
+                  "includeApps": { "type": "array", "items": { "type": "string" } },
+                  "excludeApps": { "type": "array", "items": { "type": "string" } },
+                  "profileJson": { "type": "string" },
+                  "confirm": { "type": "boolean" }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "$ref": "#/components/responses/GenericSuccess" } }
+      }
+    },
+    "/api/v1/apps/site-exporter/exportSiteZip": {
+      "post": {
+        "tags": ["site-exporter"],
+        "operationId": "siteExporterExportZip",
+        "summary": "Trigger building and downloading the configured custom Site Exporter .zip archive",
+        "x-transport": "client-bridge",
+        "x-webmcp-tool": "carnsi_site_exporter_export_site_zip",
+        "x-read-only": false,
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "confirm": { "type": "boolean" }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "$ref": "#/components/responses/GenericSuccess" } }
+      }
+    },
     "/api/v1/apps/solitaire/getGameState": {
       "get": {
         "tags": ["solitaire"],
@@ -1568,6 +1748,7 @@
           "pinball",
           "rc-travel",
           "rc-typing",
+          "site-exporter",
           "solitaire",
           "testing",
           "to-do-list",
