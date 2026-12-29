@@ -885,3 +885,40 @@ test('site-cache UI exposes major version selector, download-without-switch, Ope
   assert.ok(jsSrc.includes("'Return to Latest'"), 'must render Return to Latest button on historical versions');
   assert.ok(jsSrc.includes('function returnToLatest()'), 'must define returnToLatest helper');
 });
+
+test('extractMajorVersionsFromCommits pulls deduplicated major releases from GitHub commit payloads', () => {
+  const swSrc = fs.readFileSync(path.join(REPO_ROOT, 'sw.js'), 'utf8');
+  assert.ok(swSrc.includes('function fetchMajorVersionsFromGitHubCommits('), 'sw.js must fetch major versions from GitHub commits');
+
+  const extracted = swHelpers.extractMajorVersionsFromCommits([
+    {
+      sha: 'aaa111122223333',
+      commit: { message: 'v9.7.1', committer: { date: '2026-12-28T00:00:00Z' } },
+    },
+    {
+      sha: 'bbb111122223333',
+      commit: { message: 'Merge pull request #58 from RileyCarney/v9.0.0\n\nRelease 9', committer: { date: '2026-12-27T00:00:00Z' } },
+    },
+    {
+      sha: 'ccc111122223333',
+      commit: { message: 'Merge pull request #57 from RileyCarney/v8.9.0', committer: { date: '2026-12-26T00:00:00Z' } },
+    },
+    {
+      sha: 'ddd111122223333',
+      commit: { message: 'v9.0.0: older duplicate', committer: { date: '2026-12-25T00:00:00Z' } },
+    },
+    {
+      sha: 'eee111122223333',
+      commit: { message: 'Merge pull request #6 from RileyCarney/v2.0.0', committer: { date: '2026-12-09T00:00:00Z' } },
+    },
+  ]);
+
+  assert.deepEqual(
+    extracted.map((v) => v.id),
+    ['v9.0.0', 'v2.0.0']
+  );
+  assert.equal(extracted[0].commit, 'bbb111122223333', 'must keep newest commit for duplicate major version');
+  assert.equal(extracted[0].shortCommit, 'bbb1111');
+  assert.equal(extracted[0].gitBranch, 'v9.0.0');
+  assert.equal(extracted[1].commit, 'eee111122223333');
+});
