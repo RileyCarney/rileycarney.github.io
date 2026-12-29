@@ -77,6 +77,7 @@
     cursorActionToken: 0,
     lastOpenedOpener: false,
     openedSubWindow: null,
+    waitingForIframeLoad: false,
     pendingStep: null,
     pendingMascotAnim: null,
     pendingClose: false,
@@ -1810,6 +1811,43 @@
     } catch (_e) { /* cross-origin / file:// */ }
   }
 
+  function isHostIframeReady() {
+    if (!hostFrameEl || !hostFrameEl.querySelector) return true;
+    var iframe = hostFrameEl.querySelector('iframe.app-win-iframe');
+    if (!iframe) return true;
+    try {
+      var doc = iframe.contentDocument;
+      if (!doc) return true; // cross-origin/unavailable: don't block
+      var href = String((doc.location && doc.location.href) || '');
+      if (href === 'about:blank' && iframe.getAttribute('src')) return false;
+      return doc.readyState === 'complete';
+    } catch (_e) {
+      return true;
+    }
+  }
+
+  function beginInitialStepSequence(startEdge) {
+    if (!activeState.open || !activeState.plan || activeState.plan.pieces.length === 0) return;
+    var firstPiece = activeState.plan.pieces[0];
+    activeState.pieceIndex = 0;
+    activeState.waitingForIframeLoad = false;
+    activeState.targetRect = resolveTargetRect(firstPiece, { scrollIntoView: true });
+    activeState.lastTargetSyncAt = Date.now();
+    renderControlsState();
+    renderBubbleContent();
+    renderListPopover();
+    positionHighlightAndBubble();
+    var entryEdge = startEdge || (activeState.pendingMascotAnim && activeState.pendingMascotAnim.startEdge) || computeTitleBarPerchOrigin(null);
+    // Process Piece 1 with the mouse cursor FIRST before leaping off the title bar.
+    startCursorAction(firstPiece, { instant: false });
+    if (shouldDeferMascotAnim(activeState)) {
+      activeState.pendingMascotAnim = { type: 'enterJump', startEdge: entryEdge };
+    } else {
+      activeState.pendingMascotAnim = null;
+      startPendingMascotAnim({ type: 'enterJump', startEdge: entryEdge });
+    }
+  }
+
   function attachIframeListeners() {
     detachIframeListeners();
     if (!hostFrameEl || !hostFrameEl.querySelector) return;
@@ -1819,7 +1857,11 @@
       if (!activeState.open) return;
       attachIframeScrollListener(iframe);
       if (activeState.plan && activeState.plan.pieces.length > 0) {
-        goToPiece(activeState.pieceIndex, { instant: true });
+        if (activeState.mode === 'preEnter' && activeState.waitingForIframeLoad) {
+          beginInitialStepSequence();
+        } else if (activeState.mode !== 'preEnter' && !activeState.cursorAnim) {
+          goToPiece(activeState.pieceIndex, { instant: true });
+        }
       }
     };
     iframe.addEventListener('load', onLoad);
@@ -2057,7 +2099,15 @@
           attachIframeListeners();
           measureOverlay();
           if (activeState.plan && activeState.plan.pieces.length > 0) {
-            goToPiece(activeState.pieceIndex, { instant: true });
+            if (activeState.mode === 'preEnter') {
+              if (isHostIframeReady()) {
+                beginInitialStepSequence();
+              } else {
+                activeState.waitingForIframeLoad = true;
+              }
+            } else {
+              goToPiece(activeState.pieceIndex, { instant: true });
+            }
           } else {
             updateMascotDockPosition();
             positionHighlightAndBubble();
@@ -2139,10 +2189,6 @@
         if (activeState.plan && activeState.plan.pieces.length > 0) {
           activeState.mode = 'point';
           activeState.facingLeft = finalFlip !== null ? finalFlip : ePose.facingLeft;
-          var landingPiece = activeState.plan.pieces[activeState.pieceIndex];
-          if (landingPiece && !activeState.cursorAnim) {
-            startCursorAction(landingPiece, { instant: false });
-          }
         } else {
           activeState.mode = 'idle';
         }
@@ -2441,6 +2487,7 @@
     activeState.targetRect = null;
     activeState.lastOpenedOpener = false;
     activeState.openedSubWindow = null;
+    activeState.waitingForIframeLoad = false;
     activeState.pendingStep = null;
     activeState.pendingMascotAnim = null;
     activeState.pendingClose = false;
@@ -2448,6 +2495,8 @@
     hideCursor();
 
     measureOverlay();
+    activeState.cursorX = Math.round(activeState.overlayW * 0.5);
+    activeState.cursorY = Math.round(activeState.overlayH * 0.5);
     var startEdge = computeTitleBarPerchOrigin(opts);
     var landX = clampNum(startEdge.x, 48, Math.max(48, activeState.overlayW - 24 * activeState.scale - 48));
     var landY = clampNum(Math.round(activeState.overlayH * 0.28), 32, Math.max(32, activeState.overlayH - 32 * activeState.scale - CONTROL_BAR_H - 16));
@@ -2501,22 +2550,16 @@
         activeState.error = null;
         if (activeState.plan.pieces.length > 0) {
           if (activeState.mode === 'preEnter') {
-            var firstPiece = activeState.plan.pieces[0];
-            activeState.pieceIndex = 0;
-            activeState.targetRect = resolveTargetRect(firstPiece, { scrollIntoView: true });
-            activeState.lastTargetSyncAt = Date.now();
-            renderControlsState();
-            renderBubbleContent();
-            renderListPopover();
-            positionHighlightAndBubble();
             var entryEdge = (activeState.pendingMascotAnim && activeState.pendingMascotAnim.startEdge) || startEdge;
-            // Process Piece 1 with the mouse cursor FIRST before leaping off the title bar.
-            startCursorAction(firstPiece, { instant: false });
-            if (shouldDeferMascotAnim(activeState)) {
-              activeState.pendingMascotAnim = { type: 'enterJump', startEdge: entryEdge };
+            activeState.pendingMascotAnim = { type: 'enterJump', startEdge: entryEdge };
+            if (isHostIframeReady()) {
+              beginInitialStepSequence(entryEdge);
             } else {
-              activeState.pendingMascotAnim = null;
-              startPendingMascotAnim({ type: 'enterJump', startEdge: entryEdge });
+              activeState.waitingForIframeLoad = true;
+              renderControlsState();
+              renderBubbleContent();
+              renderListPopover();
+              positionHighlightAndBubble();
             }
           } else {
             goToPiece(0, false);
