@@ -1787,7 +1787,7 @@
       if (typeof onStatus === 'function') onStatus(msg, isErr);
     }
 
-    renderExportOrgCard(body, iam, org, user, profilesApi, loginUI, setModalStatus);
+    renderExportOrgCard(body, iam, org, user, profilesApi, loginUI, setModalStatus, close);
     body.appendChild(modalStatus);
 
     win.appendChild(titlebar);
@@ -3163,7 +3163,7 @@
     container.appendChild(groupsCard);
   }
 
-  function renderExportOrgCard(container, iam, org, user, profilesApi, loginUI, setStatus) {
+  function renderExportOrgCard(container, iam, org, user, profilesApi, loginUI, setStatus, onCancel) {
     const secureStore = root.RCSecureStore;
     const localMap = Object.create(null);
     if (profilesApi && typeof profilesApi.listProfiles === 'function') {
@@ -3315,6 +3315,12 @@
     expNoAdminBtn.addEventListener('click', function () { runOrgExport(true, expNoAdminBtn); });
     expBtns.appendChild(expBtn);
     expBtns.appendChild(expNoAdminBtn);
+    if (typeof onCancel === 'function') {
+      const cancelExpBtn = el('button', 'retro-btn retro-btn-sm', 'Cancel');
+      cancelExpBtn.type = 'button';
+      cancelExpBtn.addEventListener('click', onCancel);
+      expBtns.appendChild(cancelExpBtn);
+    }
     exportCard.appendChild(expBtns);
     container.appendChild(exportCard);
   }

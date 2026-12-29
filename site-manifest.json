@@ -1,13 +1,13 @@
 {
   "repo": "RileyCarney/rileycarney.github.io",
-  "version": "v10.1.2",
-  "commit": "eb592abc212ad461a8523c544494dc1b03fecd44",
-  "shortCommit": "eb592ab",
+  "version": "v10.1.3",
+  "commit": "6b6df58b34f15bacaa0568be35e04a432027f72a",
+  "shortCommit": "6b6df58",
   "branch": "v11.0.0",
-  "commitDate": "2026-12-29T14:05:35-08:00",
-  "generatedAt": "2026-12-29T22:11:46.026Z",
-  "fileCount": 603,
-  "totalBytes": 22956531,
+  "commitDate": "2026-12-29T14:12:56-08:00",
+  "generatedAt": "2026-12-29T22:18:59.443Z",
+  "fileCount": 604,
+  "totalBytes": 22989851,
   "files": [
     {
       "path": ".well-known/ai-manifest.json",
@@ -131,11 +131,11 @@
     },
     {
       "path": "apps/apps.css",
-      "size": 169817
+      "size": 170798
     },
     {
       "path": "apps/apps.js",
-      "size": 784840
+      "size": 798742
     },
     {
       "path": "apps/apps.min.js",
@@ -1887,7 +1887,7 @@
     },
     {
       "path": "apps/system/auth/iam-ui.js",
-      "size": 162703
+      "size": 162823
     },
     {
       "path": "apps/system/auth/iam.js",
@@ -2010,6 +2010,10 @@
       "size": 13845
     },
     {
+      "path": "apps/system/log/tutorial.json",
+      "size": 16875
+    },
+    {
       "path": "apps/system/marketplace/marketplace.js",
       "size": 50331
     },
@@ -2079,7 +2083,7 @@
     },
     {
       "path": "apps/system/mascot/ri-tutorial.js",
-      "size": 159961
+      "size": 160000
     },
     {
       "path": "apps/system/mascot/ri.css",
@@ -2143,7 +2147,7 @@
     },
     {
       "path": "apps/system/virtual-files.js",
-      "size": 44430
+      "size": 45833
     },
     {
       "path": "apps/testing/index.html",
@@ -2438,10 +2442,10 @@
       "name": "v11.0.0",
       "gitBranch": "v11.0.0",
       "isDefault": false,
-      "commit": "eb592abc212ad461a8523c544494dc1b03fecd44",
-      "shortCommit": "eb592ab",
-      "subject": "v10.1.2",
-      "date": "2026-12-29T14:05:35-08:00"
+      "commit": "6b6df58b34f15bacaa0568be35e04a432027f72a",
+      "shortCommit": "6b6df58",
+      "subject": "v10.1.3",
+      "date": "2026-12-29T14:12:56-08:00"
     },
     {
       "id": "v10.0.0",
@@ -2530,10 +2534,10 @@
       "name": "v11.0.0",
       "gitBranch": "v11.0.0",
       "isDefault": false,
-      "commit": "eb592abc212ad461a8523c544494dc1b03fecd44",
-      "shortCommit": "eb592ab",
-      "subject": "v10.1.2",
-      "date": "2026-12-29T14:05:35-08:00"
+      "commit": "6b6df58b34f15bacaa0568be35e04a432027f72a",
+      "shortCommit": "6b6df58",
+      "subject": "v10.1.3",
+      "date": "2026-12-29T14:12:56-08:00"
     },
     {
       "id": "v10.0.0",
@@ -2617,6 +2621,12 @@
     }
   ],
   "recentCommits": [
+    {
+      "commit": "6b6df58b34f15bacaa0568be35e04a432027f72a",
+      "shortCommit": "6b6df58",
+      "subject": "v10.1.3",
+      "date": "2026-12-29T14:12:56-08:00"
+    },
     {
       "commit": "eb592abc212ad461a8523c544494dc1b03fecd44",
       "shortCommit": "eb592ab",
@@ -2790,12 +2800,6 @@
       "shortCommit": "7471c7a",
       "subject": "v9.8.0",
       "date": "2026-12-28T18:24:37-08:00"
-    },
-    {
-      "commit": "a9e0a319b9326f346b0fc543e07861314d703d97",
-      "shortCommit": "a9e0a31",
-      "subject": "v9.7.4",
-      "date": "2026-12-28T16:53:07-08:00"
     }
   ]
 }
