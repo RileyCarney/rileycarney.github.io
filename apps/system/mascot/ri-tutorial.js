@@ -22,7 +22,8 @@
 
   var SYSTEM_TUTORIAL_PATHS = Object.freeze({
     statistics: './system/statistics/tutorial.json',
-    'organization-settings': './system/auth/tutorial.json'
+    'organization-settings': './system/auth/tutorial.json',
+    log: './system/log/tutorial.json'
   });
 
   function resolveTutorialUrl(slug) {

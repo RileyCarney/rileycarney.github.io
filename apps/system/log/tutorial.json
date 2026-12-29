@@ -1,0 +1,348 @@
+{
+  "appSummary": "Log is the built-in System Log viewer for carn.si, rendered inside apps/apps.js for desktop and mobile. It streams timestamped hub diagnostics, automatically persists your session across window closes and page reloads via localStorage, saves encrypted or guest .log archives into /data/logs/ (or /data/<username>/logs/) via RCVirtualFiles, lets you switch between the live session and saved log files, and links straight into the Files app.",
+  "pieces": [
+    {
+      "name": "System Log Header & Live Entry Counter",
+      "summary": "The header bar identifies the System Log window and displays a live count of entries in the current view (live session or selected archive). As apps launch, scan, or emit diagnostics, the counter updates in real time using the active listener set.",
+      "blackboardText": "Professor Ri points at the header counter: tracking a live count next to the view title lets you verify at a glance whether new events are arriving or how large an archived .log file is before copying or inspecting it.",
+      "blackboardDiagram": "[addLog(msg) / readFile(path)]\n             |\n             v\n   [logListeners Broadcast]\n             |\n             v\n[System Log Header + \"N entries\"]",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "clock",
+            "label": "Hub Events",
+            "sub": "timestamped"
+          },
+          {
+            "icon": "code",
+            "label": "apps/apps.js",
+            "sub": "logListeners"
+          },
+          {
+            "icon": "ui",
+            "label": "Log Header",
+            "sub": "live counter"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/apps.js",
+        "code": "countEl.textContent = list.length + (list.length === 1 ? ' entry' : ' entries');\nlogListeners.add(onUpdate);"
+      },
+      "companyExamples": [
+        {
+          "company": "Apple",
+          "app": "macOS Console",
+          "detail": "Displays live message totals and active stream metadata in the header bar while diagnostics flow in.",
+          "url": "https://support.apple.com/guide/console/welcome/mac"
+        },
+        {
+          "company": "Microsoft",
+          "app": "Windows Event Viewer",
+          "detail": "Shows the total number of logged events for the currently selected system or application log view.",
+          "url": "https://learn.microsoft.com/en-us/shows/inside/event-viewer"
+        }
+      ],
+      "selector": "[data-log-tour=\"meta\"]",
+      "anchor": {
+        "x": 22,
+        "y": 14
+      },
+      "tourSpot": "Header & Entry Counter"
+    },
+    {
+      "name": "Persistent Auto-Save Status",
+      "summary": "The save-status badge confirms that your log buffer stays saved even after closing the Log window, refreshing the page, or restarting the browser. It persists instantly to localStorage and debounces a write to your session .log file in RCVirtualFiles, displaying Saved, Saving..., or Local only with the file path in its tooltip.",
+      "blackboardText": "Professor Ri underlines \"Two-Tier Persistence\": writing synchronously to localStorage guarantees zero loss on tab close, while debounced RCVirtualFiles writes keep a real .log file updated in /data/logs/ (or /data/<username>/logs/) without thrashing IndexedDB.",
+      "blackboardDiagram": "[addLog()] --> [localStorage (instant)]\n    |\n    +--(debounce)--> [RCVirtualFiles .log file]\n                           |\n                           v\n                [Status: Saved / Saving...]",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "sync",
+            "label": "scheduleLogPersist",
+            "sub": "debounce 900ms"
+          },
+          {
+            "icon": "database",
+            "label": "localStorage",
+            "sub": "instant backup"
+          },
+          {
+            "icon": "storage",
+            "label": "RCVirtualFiles",
+            "sub": ".log archive"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/apps.js",
+        "code": "function scheduleLogPersist() {\n  persistLogToLocalStorage();\n  if (logSaveTimer) clearTimeout(logSaveTimer);\n  logSaveTimer = setTimeout(() => flushLogToVirtualFiles(), 900);\n}"
+      },
+      "companyExamples": [
+        {
+          "company": "Datadog",
+          "app": "Datadog Agent",
+          "detail": "Buffers log events locally and flushes them in reliable batches so bursts never drop entries or stall the UI.",
+          "url": "https://docs.datadoghq.com/logs/"
+        },
+        {
+          "company": "Grafana Labs",
+          "app": "Grafana Loki",
+          "detail": "Batches and persists structured log streams incrementally while tracking write health and checkpoint status.",
+          "url": "https://grafana.com/oss/loki/"
+        }
+      ],
+      "selector": "[data-log-tour=\"save-status\"]",
+      "anchor": {
+        "x": 42,
+        "y": 14
+      },
+      "tourSpot": "Auto-Save Status Badge"
+    },
+    {
+      "name": "Live Timestamped Log Stream",
+      "summary": "The main monospace output pane displays every timestamped system event such as hub boot, app discovery, window opens/closes, and exports. When viewing the Live Session, it auto-scrolls if you are near the bottom, and preserves up to MAX_LOG_LINES entries across reloads.",
+      "blackboardText": "Professor Ri draws a sticky scroll arrow: checking scrollHeight - scrollTop - clientHeight before jumping to the bottom lets you read older lines peacefully without getting yanked back down on every new log line.",
+      "blackboardDiagram": "[state.logLines / archive text]\n              |\n              v\n  [Check nearBottom (< 28px)]\n              |\n              v\n   [Render <pre> + Auto-Scroll]",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "list",
+            "label": "state.logLines",
+            "sub": "max 200 lines"
+          },
+          {
+            "icon": "code",
+            "label": "buildLogView",
+            "sub": "smart scroll"
+          },
+          {
+            "icon": "file",
+            "label": "Output Pane",
+            "sub": "monospace pre"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/apps.js",
+        "code": "const nearBottom = output.scrollHeight - output.scrollTop - output.clientHeight < 28;\noutput.textContent = text || '(No log entries yet)';\nif (nearBottom) output.scrollTop = output.scrollHeight;"
+      },
+      "companyExamples": [
+        {
+          "company": "Google",
+          "app": "Chrome DevTools Console",
+          "detail": "Uses smart bottom-pinning in a monospace stream so live diagnostics auto-scroll without fighting manual scrollback.",
+          "url": "https://developer.chrome.com/docs/devtools/console/"
+        },
+        {
+          "company": "Elastic",
+          "app": "Kibana Logs Stream",
+          "detail": "Renders timestamped operational log lines in a dense monospace tail view for rapid troubleshooting.",
+          "url": "https://www.elastic.co/guide/en/observability/current/monitor-logs.html"
+        }
+      ],
+      "selector": "[data-log-tour=\"output\"]",
+      "anchor": {
+        "x": 50,
+        "y": 58
+      },
+      "tourSpot": "Timestamped Log Output"
+    },
+    {
+      "name": "Save Log Snapshot Control",
+      "summary": "Clicking Save forces an immediate flush of the current log session into your virtual logs folder as a timestamped .log file, bypassing the debounce timer. The saved logs dropdown refreshes right away so your snapshot is immediately selectable.",
+      "blackboardText": "Professor Ri taps his chalk on the Save button: closing the window, reloading, or signing out already triggers an automatic flush, and Save lets you explicitly checkpoint right now — even before starting a risky debug task.",
+      "blackboardDiagram": "[Click Save]\n     |\n     v\n[flushLogToVirtualFiles({ force: true })]\n     |\n     v\n[Write session-YYYY-MM-DD_HH-MM-SS.log]\n     |\n     v\n[Refresh Saved Logs Dropdown]",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "export",
+            "label": "Save Button",
+            "sub": "force flush"
+          },
+          {
+            "icon": "code",
+            "label": "RCVirtualFiles",
+            "sub": "putFile()"
+          },
+          {
+            "icon": "lock",
+            "label": "Session .log",
+            "sub": "vault if signed in"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/system/virtual-files.js",
+        "code": "function getUserLogsRoot(opts) {\n  const actor = getActorContext(opts);\n  return actor.username_lc ? (DATA_ROOT + '/' + actor.username_lc + '/logs') : LOGS_ROOT;\n}"
+      },
+      "companyExamples": [
+        {
+          "company": "Splunk",
+          "app": "Splunk Forwarder",
+          "detail": "Flushes active diagnostic buffers to durable storage checkpoints so critical sessions are preserved on demand.",
+          "url": "https://www.splunk.com/en_us/products/splunk-enterprise.html"
+        },
+        {
+          "company": "Sentry",
+          "app": "Sentry Log Capture",
+          "detail": "Persists event snapshots with precise timestamps so teams can revisit the exact state before an issue occurred.",
+          "url": "https://sentry.io/welcome/"
+        }
+      ],
+      "selector": "[data-log-tour=\"save-btn\"]",
+      "anchor": {
+        "x": 62,
+        "y": 14
+      },
+      "tourSpot": "Save Snapshot Button"
+    },
+    {
+      "name": "Saved Logs Switcher",
+      "summary": "The Saved logs dropdown lists your Live Session alongside every saved .log file stored in /data/logs/ (or /data/<username>/logs/ when signed in), sorted newest first. Pick any archive to inspect it read-only right inside the Log window, or switch back to Live Session to resume real-time updates; Clear is safely disabled while browsing an archive.",
+      "blackboardText": "Professor Ri circles the Saved logs bar: subscribing the dropdown to RCVirtualFiles.subscribe() means any log created, renamed, or deleted in Files updates this picker automatically without reopening the Log window.",
+      "blackboardDiagram": "[RCVirtualFiles.listDirectory(logsDir)]\n                    |\n                    v\n     [Filter *.log, Sort Newest First]\n                    |\n         +----------+----------+\n         v                     v\n  [Live Session]     [session-*.log (read-only)]",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "folder",
+            "label": "logsDir",
+            "sub": "/data[/user]/logs"
+          },
+          {
+            "icon": "sync",
+            "label": "subscribe()",
+            "sub": "live sync"
+          },
+          {
+            "icon": "list",
+            "label": "Saved Picker",
+            "sub": "read archives"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/apps.js",
+        "code": "const entries = await window.RCVirtualFiles.listDirectory(getActiveLogsDir());\nreturn entries.filter(e => e.type === 'file' && /\\.log$/i.test(e.name));"
+      },
+      "companyExamples": [
+        {
+          "company": "AWS",
+          "app": "CloudWatch Logs",
+          "detail": "Lets operators browse historical log streams sorted newest-first inside a single unified viewer.",
+          "url": "https://aws.amazon.com/cloudwatch/"
+        },
+        {
+          "company": "Apple",
+          "app": "macOS Console Crash Reports",
+          "detail": "Groups archived diagnostic files in a selector so past sessions can be inspected alongside live output.",
+          "url": "https://support.apple.com/guide/console/welcome/mac"
+        }
+      ],
+      "selector": "[data-log-tour=\"saved-select\"], [data-log-tour=\"saved-logs\"]",
+      "anchor": {
+        "x": 50,
+        "y": 26
+      },
+      "tourSpot": "Saved Logs Dropdown"
+    },
+    {
+      "name": "Accessing Logs in Files (/data/logs/)",
+      "summary": "The Files button flushes your active log session and opens the Files app directly to your logs folder: /data/logs/ for guests, or /data/<username>/logs/ (Vault v4 encrypted at rest) when signed in. From Files you can browse the complete list of saved .log files, open any file in Code, download it, or manage old archives.",
+      "blackboardText": "Professor Ri points toward the Files icon: giving every user a default always-locked logs directory keeps diagnostic files neatly separated from /data/music/ while inheriting per-profile encryption and org admin locking rules automatically.",
+      "blackboardDiagram": "[Click Files Button]\n         |\n         v\n[flushLogToVirtualFiles()]\n         |\n         v\n[openFilesWindow(null, getActiveLogsDir())]\n         |\n         v\n[/data/logs/ or /data/<user>/logs/ in Files]",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "folder",
+            "label": "Files Button",
+            "sub": "jump to folder"
+          },
+          {
+            "icon": "code",
+            "label": "openFilesWindow",
+            "sub": "initialPath arg"
+          },
+          {
+            "icon": "lock",
+            "label": "/data/logs/",
+            "sub": "encrypted per user"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/apps.js",
+        "code": "filesBtn.addEventListener('click', () => {\n  flushLogToVirtualFiles();\n  openFilesWindow(null, getActiveLogsDir());\n});"
+      },
+      "companyExamples": [
+        {
+          "company": "Microsoft",
+          "app": "VS Code Output & Logs Folder",
+          "detail": "Provides a direct action to reveal the underlying directory of persisted .log files in the file explorer.",
+          "url": "https://code.visualstudio.com/docs/editor/command-line#_advanced-cli-options"
+        },
+        {
+          "company": "Mozilla",
+          "app": "Firefox Troubleshooting Profiles",
+          "detail": "Links straight from the diagnostics view to the user-scoped folder containing saved diagnostic files.",
+          "url": "https://support.mozilla.org/en-US/kb/profiles-where-firefox-stores-user-data"
+        }
+      ],
+      "selector": "[data-log-tour=\"files-btn\"]",
+      "anchor": {
+        "x": 72,
+        "y": 14
+      },
+      "tourSpot": "Open Logs in Files"
+    },
+    {
+      "name": "Copy & Archive-Safe Clear Controls",
+      "summary": "The action toolbar pairs Save and Files with Copy (which copies whichever view is currently displayed, live or archived) and Clear. When you press Clear on the Live Session, carn.si first flushes the active session to a .log file in /data/logs/ (or your profile logs folder) and starts a fresh filename so your previous history stays accessible in Files.",
+      "blackboardText": "Professor Ri taps the chalk next to Clear: rotating to a fresh session-*.log filename after flushing means clearing the live view tidies your screen without permanently throwing away past diagnostics!",
+      "blackboardDiagram": "[Click Copy]  --> [Copy Active View Text to Clipboard]\n\n[Click Clear] --> [Flush Current Session .log]\n                         |\n                         v\n                  [Reset currentLogFilePath]\n                         |\n                         v\n                  [Clear Live Buffer]",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "export",
+            "label": "Copy",
+            "sub": "live or archive"
+          },
+          {
+            "icon": "storage",
+            "label": "Archive First",
+            "sub": "flush before clear"
+          },
+          {
+            "icon": "file",
+            "label": "Fresh Session",
+            "sub": "new .log filename"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/apps.js",
+        "code": "if (state.logLines.length > 0) {\n  flushLogToVirtualFiles();\n}\ncurrentLogFilePath = null;\nstate.logLines = [];\npersistLogToLocalStorage();"
+      },
+      "companyExamples": [
+        {
+          "company": "Apple",
+          "app": "macOS Console",
+          "detail": "Supports copying filtered diagnostics cleanly and clearing the live screen while keeping persisted system logs intact.",
+          "url": "https://support.apple.com/guide/console/welcome/mac"
+        },
+        {
+          "company": "HashiCorp",
+          "app": "Vault Audit Log Rotation",
+          "detail": "Preserves prior log files before beginning a new active log stream so historical events stay auditable.",
+          "url": "https://developer.hashicorp.com/vault/docs/audit"
+        }
+      ],
+      "selector": "[data-log-tour=\"actions\"]",
+      "anchor": {
+        "x": 82,
+        "y": 14
+      },
+      "tourSpot": "Toolbar Action Controls"
+    }
+  ]
+}

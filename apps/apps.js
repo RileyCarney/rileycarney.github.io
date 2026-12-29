@@ -325,6 +325,164 @@
 
   const logListeners = new Set();
   const MAX_LOG_LINES = 200;
+  const LOG_STORAGE_PREFIX = 'carnsi_system_log_v1';
+  const LOG_SAVE_DEBOUNCE_MS = 900;
+  let currentLogFilePath = null;
+  let logSaveTimer = null;
+  let logSaveStatus = 'Saved';
+  let logSaveInFlight = false;
+
+  function getLogStorageKey() {
+    try {
+      if (window.RCSession && typeof window.RCSession.getCurrentUser === 'function') {
+        const user = window.RCSession.getCurrentUser();
+        if (user && user.username) {
+          return LOG_STORAGE_PREFIX + ':' + String(user.username).trim().toLowerCase();
+        }
+      }
+    } catch (_err) {
+      // Fallback to guest key
+    }
+    return LOG_STORAGE_PREFIX;
+  }
+
+  function makeSessionLogFilename() {
+    const d = new Date();
+    const pad = function (n) { return String(n).padStart(2, '0'); };
+    return 'session-' +
+      d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + '_' +
+      pad(d.getHours()) + '-' + pad(d.getMinutes()) + '-' + pad(d.getSeconds()) + '.log';
+  }
+
+  function getActiveLogsDir() {
+    if (window.RCVirtualFiles && typeof window.RCVirtualFiles.getUserLogsRoot === 'function') {
+      try {
+        return window.RCVirtualFiles.getUserLogsRoot();
+      } catch (_err) {
+        // Fallback below
+      }
+    }
+    return '/data/logs';
+  }
+
+  function ensureCurrentLogFilePath() {
+    const dir = getActiveLogsDir();
+    if (!currentLogFilePath || !currentLogFilePath.startsWith(dir + '/')) {
+      currentLogFilePath = dir + '/' + makeSessionLogFilename();
+    }
+    return currentLogFilePath;
+  }
+
+  function persistLogToLocalStorage() {
+    try {
+      localStorage.setItem(getLogStorageKey(), JSON.stringify({
+        lines: state.logLines,
+        filePath: currentLogFilePath,
+        updatedAt: Date.now()
+      }));
+    } catch (_err) {
+      // Ignore storage quota or private mode errors
+    }
+  }
+
+  function restorePersistedLogLines() {
+    try {
+      const raw = localStorage.getItem(getLogStorageKey());
+      if (!raw) {
+        state.logLines = [];
+        currentLogFilePath = null;
+      } else {
+        const parsed = JSON.parse(raw);
+        const lines = parsed && Array.isArray(parsed.lines)
+          ? parsed.lines.filter(function (l) { return typeof l === 'string'; }).slice(-MAX_LOG_LINES)
+          : [];
+        state.logLines = lines;
+        const dir = getActiveLogsDir();
+        if (parsed && typeof parsed.filePath === 'string' && parsed.filePath.startsWith(dir + '/')) {
+          currentLogFilePath = parsed.filePath;
+        } else {
+          currentLogFilePath = null;
+        }
+      }
+    } catch (_err) {
+      state.logLines = [];
+      currentLogFilePath = null;
+    }
+    logSaveStatus = 'Saved';
+    if (dom.discoveryLog) {
+      dom.discoveryLog.textContent = state.logLines.join('\n');
+      dom.discoveryLog.scrollTop = dom.discoveryLog.scrollHeight;
+    }
+    notifyLogListeners();
+  }
+
+  async function flushLogToVirtualFiles(opts) {
+    if (logSaveTimer) {
+      window.clearTimeout(logSaveTimer);
+      logSaveTimer = null;
+    }
+    if (!window.RCVirtualFiles || typeof window.RCVirtualFiles.putFile !== 'function') {
+      return null;
+    }
+    const force = Boolean(opts && opts.force);
+    const linesSnapshot = (opts && Array.isArray(opts.lines)) ? opts.lines.slice() : state.logLines.slice();
+    if (linesSnapshot.length === 0 && !force) {
+      return null;
+    }
+    const targetPath = (opts && typeof opts.filePath === 'string' && opts.filePath)
+      ? opts.filePath
+      : ensureCurrentLogFilePath();
+    if (logSaveInFlight && !force) {
+      return null;
+    }
+    logSaveInFlight = true;
+    logSaveStatus = 'Saving...';
+    notifyLogListeners();
+    try {
+      const content = linesSnapshot.length > 0 ? linesSnapshot.join('\n') + '\n' : '';
+      await window.RCVirtualFiles.putFile(targetPath, content, 'text/plain; charset=utf-8');
+      logSaveStatus = 'Saved';
+      persistLogToLocalStorage();
+      notifyLogListeners();
+      return targetPath;
+    } catch (_err) {
+      logSaveStatus = 'Local only';
+      notifyLogListeners();
+      return null;
+    } finally {
+      logSaveInFlight = false;
+    }
+  }
+
+  function scheduleLogPersist() {
+    persistLogToLocalStorage();
+    if (logSaveTimer) {
+      window.clearTimeout(logSaveTimer);
+    }
+    logSaveTimer = window.setTimeout(function () {
+      logSaveTimer = null;
+      flushLogToVirtualFiles();
+    }, LOG_SAVE_DEBOUNCE_MS);
+  }
+
+  async function listSavedLogFiles() {
+    if (!window.RCVirtualFiles || typeof window.RCVirtualFiles.listDirectory !== 'function') {
+      return [];
+    }
+    try {
+      const dir = getActiveLogsDir();
+      const entries = await window.RCVirtualFiles.listDirectory(dir);
+      return (Array.isArray(entries) ? entries : [])
+        .filter(function (e) { return e && e.type === 'file' && /\.log$/i.test(e.name || ''); })
+        .sort(function (a, b) {
+          const dt = (b.updatedAt || 0) - (a.updatedAt || 0);
+          if (dt !== 0) return dt;
+          return String(b.name || '').localeCompare(String(a.name || ''));
+        });
+    } catch (_err) {
+      return [];
+    }
+  }
 
   function notifyLogListeners() {
     logListeners.forEach(function (fn) {
@@ -337,10 +495,18 @@
   }
 
   function clearLogLines() {
+    if (state.logLines.length > 0) {
+      const archivePath = ensureCurrentLogFilePath();
+      const archiveLines = state.logLines.slice();
+      flushLogToVirtualFiles({ force: true, filePath: archivePath, lines: archiveLines });
+    }
+    currentLogFilePath = null;
     state.logLines = [];
     if (dom.discoveryLog) {
       dom.discoveryLog.textContent = '';
     }
+    logSaveStatus = 'Saved';
+    persistLogToLocalStorage();
     notifyLogListeners();
   }
 
@@ -353,6 +519,7 @@
       dom.discoveryLog.textContent = state.logLines.join('\n');
       dom.discoveryLog.scrollTop = dom.discoveryLog.scrollHeight;
     }
+    scheduleLogPersist();
     notifyLogListeners();
   }
 
@@ -8175,7 +8342,15 @@
     return decoded;
   }
 
-  function openFilesWindow(pushUpFrom) {
+  function openFilesWindow(pushUpFrom, initialPath) {
+    const existingWin = openAppWindows.get('files');
+    if (existingWin) {
+      openDesktopWindow({ slug: 'files', title: 'Files' }, 'files', { pushUpFrom: pushUpFrom || null });
+      if (initialPath && typeof existingWin.navigateToPath === 'function') {
+        existingWin.navigateToPath(initialPath);
+      }
+      return;
+    }
     recordAppUse('files');
     const initialIndex = buildFilesTreeIndex(FILES_FALLBACK_PATHS);
     const stateFiles = {
@@ -9906,6 +10081,11 @@
           renderGrid();
           refreshTree(false);
           refreshVirtualFiles().then(function () {
+            if (!treeEl || !treeEl.isConnected) return;
+            if (initialPath && stateFiles.dirs.has(initialPath)) {
+              navigateTo(initialPath, true);
+              return;
+            }
             renderTree();
             if (stateFiles.mode === 'repo') renderGrid();
           });
@@ -9951,6 +10131,13 @@
     const filesWin = openAppWindows.get('files');
     if (filesWin) {
       filesWin.selectAll = selectAllFiles;
+      filesWin.navigateToPath = function (dir) {
+        refreshVirtualFiles().then(function () {
+          if (stateFiles.dirs.has(dir)) {
+            navigateTo(dir);
+          }
+        });
+      };
     }
   }
 
@@ -14626,23 +14813,54 @@
     const root = document.createElement('div');
     root.className = 'log-view' + (isCompact ? ' is-compact' : '');
 
+    let selectedArchivePath = '';
+    let selectedArchiveText = '';
+    let selectedArchiveError = '';
+    let destroyed = false;
+    let unsubscribeVirtual = null;
+
     const toolbar = document.createElement('div');
     toolbar.className = 'log-view-toolbar';
+    toolbar.setAttribute('data-log-tour', 'toolbar');
 
     const left = document.createElement('div');
     left.className = 'log-view-meta';
+    left.setAttribute('data-log-tour', 'meta');
 
     const heading = document.createElement('strong');
     heading.textContent = 'System Log';
 
     const countEl = document.createElement('span');
     countEl.className = 'mono muted-note';
+    countEl.setAttribute('data-log-tour', 'count');
+
+    const saveStatusEl = document.createElement('span');
+    saveStatusEl.className = 'log-save-status mono';
+    saveStatusEl.setAttribute('data-log-tour', 'save-status');
 
     left.appendChild(heading);
     left.appendChild(countEl);
+    left.appendChild(saveStatusEl);
 
     const actions = document.createElement('div');
     actions.className = 'log-view-actions';
+    actions.setAttribute('data-log-tour', 'actions');
+
+    const saveBtn = document.createElement('button');
+    saveBtn.type = 'button';
+    saveBtn.className = 'retro-btn retro-btn-sm';
+    saveBtn.textContent = 'Save';
+    saveBtn.title = 'Save current log snapshot to Files';
+    saveBtn.setAttribute('aria-label', 'Save current log snapshot to Files');
+    saveBtn.setAttribute('data-log-tour', 'save-btn');
+
+    const filesBtn = document.createElement('button');
+    filesBtn.type = 'button';
+    filesBtn.className = 'retro-btn retro-btn-sm';
+    filesBtn.textContent = 'Files';
+    filesBtn.title = 'Open saved logs folder in Files';
+    filesBtn.setAttribute('aria-label', 'Open saved logs folder in Files');
+    filesBtn.setAttribute('data-log-tour', 'files-btn');
 
     const copyBtn = document.createElement('button');
     copyBtn.type = 'button';
@@ -14650,28 +14868,81 @@
     copyBtn.textContent = 'Copy';
     copyBtn.title = 'Copy log to clipboard';
     copyBtn.setAttribute('aria-label', 'Copy log to clipboard');
+    copyBtn.setAttribute('data-log-tour', 'copy-btn');
 
     const clearBtn = document.createElement('button');
     clearBtn.type = 'button';
     clearBtn.className = 'retro-btn retro-btn-sm';
     clearBtn.textContent = 'Clear';
-    clearBtn.title = 'Clear log entries';
-    clearBtn.setAttribute('aria-label', 'Clear log entries');
+    clearBtn.title = 'Archive current session and clear live log entries';
+    clearBtn.setAttribute('aria-label', 'Archive current session and clear live log entries');
+    clearBtn.setAttribute('data-log-tour', 'clear-btn');
 
+    actions.appendChild(saveBtn);
+    actions.appendChild(filesBtn);
     actions.appendChild(copyBtn);
     actions.appendChild(clearBtn);
 
     toolbar.appendChild(left);
     toolbar.appendChild(actions);
 
+    const savedBar = document.createElement('div');
+    savedBar.className = 'log-saved-bar';
+    savedBar.setAttribute('data-log-tour', 'saved-logs');
+
+    const savedLabel = document.createElement('label');
+    savedLabel.className = 'log-saved-label mono';
+    savedLabel.textContent = 'Saved logs:';
+
+    const savedSelect = document.createElement('select');
+    savedSelect.className = 'log-saved-select mono';
+    savedSelect.setAttribute('aria-label', 'Select log file');
+    savedSelect.setAttribute('data-log-tour', 'saved-select');
+
+    const liveOpt = document.createElement('option');
+    liveOpt.value = '';
+    liveOpt.textContent = 'Live Session (auto-saved)';
+    savedSelect.appendChild(liveOpt);
+
+    savedBar.appendChild(savedLabel);
+    savedBar.appendChild(savedSelect);
+
     const output = document.createElement('pre');
     output.className = 'discovery-log mono log-app-output';
     output.setAttribute('aria-live', 'polite');
+    output.setAttribute('data-log-tour', 'output');
 
     root.appendChild(toolbar);
+    root.appendChild(savedBar);
     root.appendChild(output);
 
+    function updateSaveStatusUi() {
+      saveStatusEl.textContent = selectedArchivePath ? 'Archive' : logSaveStatus;
+      saveStatusEl.classList.toggle('is-saving', !selectedArchivePath && logSaveStatus === 'Saving...');
+      saveStatusEl.classList.toggle('is-error', !selectedArchivePath && logSaveStatus === 'Local only');
+      saveStatusEl.classList.toggle('is-archive', Boolean(selectedArchivePath));
+      saveStatusEl.title = selectedArchivePath || currentLogFilePath || getActiveLogsDir();
+    }
+
     function render(lines) {
+      updateSaveStatusUi();
+      if (selectedArchivePath) {
+        clearBtn.disabled = true;
+        saveBtn.disabled = true;
+        if (selectedArchiveError) {
+          output.textContent = selectedArchiveError;
+          countEl.textContent = 'Error';
+        } else {
+          const text = selectedArchiveText || '';
+          const archiveLines = text ? text.replace(/\r?\n$/, '').split(/\r?\n/) : [];
+          output.textContent = text || '(Empty log file)';
+          countEl.textContent = archiveLines.length + (archiveLines.length === 1 ? ' entry' : ' entries');
+        }
+        return;
+      }
+
+      clearBtn.disabled = false;
+      saveBtn.disabled = false;
       const list = Array.isArray(lines) ? lines : state.logLines;
       const nearBottom = output.scrollHeight - output.scrollTop - output.clientHeight < 28;
       output.textContent = list.length > 0 ? list.join('\n') : '(No log entries yet)';
@@ -14681,30 +14952,129 @@
       }
     }
 
+    async function refreshSavedLogsList() {
+      const files = await listSavedLogFiles();
+      if (destroyed) return;
+      const prevVal = selectedArchivePath;
+      savedSelect.textContent = '';
+      const freshLive = document.createElement('option');
+      freshLive.value = '';
+      freshLive.textContent = 'Live Session (auto-saved)';
+      savedSelect.appendChild(freshLive);
+
+      let foundPrev = false;
+      files.forEach(function (entry) {
+        const opt = document.createElement('option');
+        opt.value = entry.path;
+        opt.textContent = entry.name + (entry.size ? ' (' + formatBytes(entry.size) + ')' : '');
+        if (entry.path === prevVal) foundPrev = true;
+        savedSelect.appendChild(opt);
+      });
+
+      if (prevVal && foundPrev) {
+        savedSelect.value = prevVal;
+      } else if (prevVal && !foundPrev) {
+        selectedArchivePath = '';
+        selectedArchiveText = '';
+        selectedArchiveError = '';
+        savedSelect.value = '';
+        render(state.logLines);
+      } else {
+        savedSelect.value = '';
+      }
+    }
+
+    async function loadSelectedLog(path) {
+      selectedArchivePath = path || '';
+      selectedArchiveText = '';
+      selectedArchiveError = '';
+      if (!selectedArchivePath) {
+        render(state.logLines);
+        output.scrollTop = output.scrollHeight;
+        return;
+      }
+      output.textContent = 'Loading ' + selectedArchivePath + '...';
+      updateSaveStatusUi();
+      if (!window.RCVirtualFiles || typeof window.RCVirtualFiles.readFile !== 'function') {
+        selectedArchiveError = 'Virtual filesystem unavailable.';
+        render(state.logLines);
+        return;
+      }
+      try {
+        const res = await window.RCVirtualFiles.readFile(selectedArchivePath);
+        if (destroyed || selectedArchivePath !== path) return;
+        selectedArchiveText = typeof res.text === 'string' ? res.text : '';
+      } catch (err) {
+        if (destroyed || selectedArchivePath !== path) return;
+        selectedArchiveError = 'Failed to read log: ' + (err && err.message ? err.message : String(err));
+      }
+      render(state.logLines);
+      output.scrollTop = 0;
+    }
+
+    savedSelect.addEventListener('change', function () {
+      loadSelectedLog(savedSelect.value);
+    });
+
+    saveBtn.addEventListener('click', function () {
+      flushLogToVirtualFiles({ force: true }).then(function () {
+        if (!destroyed) refreshSavedLogsList();
+      });
+    });
+
+    filesBtn.addEventListener('click', function () {
+      const targetDir = getActiveLogsDir();
+      flushLogToVirtualFiles();
+      if (isCompact) {
+        closeMobileLogOverlay();
+      }
+      openFilesWindow(null, targetDir);
+    });
+
     copyBtn.addEventListener('click', function () {
-      const text = state.logLines.join('\n');
+      const text = selectedArchivePath ? selectedArchiveText : state.logLines.join('\n');
       if (!text) return;
       copyTextToClipboard(text, copyBtn);
     });
 
     clearBtn.addEventListener('click', function () {
+      if (selectedArchivePath) return;
       clearLogLines();
+      refreshSavedLogsList();
     });
 
     const onUpdate = function (lines) {
       render(lines);
     };
     logListeners.add(onUpdate);
+
+    if (window.RCVirtualFiles && typeof window.RCVirtualFiles.subscribe === 'function') {
+      unsubscribeVirtual = window.RCVirtualFiles.subscribe(function (detail) {
+        if (destroyed) return;
+        const p = detail && detail.path ? String(detail.path) : '';
+        if (!p || p.indexOf('/logs') !== -1 || p === '/data') {
+          refreshSavedLogsList();
+        }
+      });
+    }
+
     render(state.logLines);
+    refreshSavedLogsList();
     output.scrollTop = output.scrollHeight;
 
     return {
       el: root,
       refresh: function () {
         render(state.logLines);
+        refreshSavedLogsList();
       },
       destroy: function () {
+        destroyed = true;
         logListeners.delete(onUpdate);
+        if (typeof unsubscribeVirtual === 'function') {
+          unsubscribeVirtual();
+          unsubscribeVirtual = null;
+        }
       }
     };
   }
@@ -14745,6 +15115,8 @@
           if (viewCtrl) viewCtrl.refresh();
         },
         onClose: function () {
+          persistLogToLocalStorage();
+          flushLogToVirtualFiles();
           if (viewCtrl) {
             viewCtrl.destroy();
             viewCtrl = null;
@@ -14763,6 +15135,8 @@
   let mobileLogViewCtrl = null;
 
   function closeMobileLogOverlay() {
+    persistLogToLocalStorage();
+    flushLogToVirtualFiles();
     if (mobileLogViewCtrl) {
       mobileLogViewCtrl.destroy();
       mobileLogViewCtrl = null;
@@ -20487,6 +20861,22 @@
     initTaskbarClock();
     renderClientBrowserInfo();
     renderClientIp();
+    restorePersistedLogLines();
+    window.addEventListener('pagehide', function () {
+      persistLogToLocalStorage();
+      flushLogToVirtualFiles();
+    });
+    window.addEventListener('beforeunload', function () {
+      persistLogToLocalStorage();
+      flushLogToVirtualFiles();
+    });
+    window.addEventListener('carnsi:auth-changed', function () {
+      persistLogToLocalStorage();
+      flushLogToVirtualFiles();
+      currentLogFilePath = null;
+      restorePersistedLogLines();
+      notifyLogListeners();
+    });
     addLog('APPS.EXE initialized on ' + (window.location.origin || 'local'));
     scanApplications(false);
   }

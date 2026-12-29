@@ -309,3 +309,47 @@ test('apps/music-player/index.html defines strict CSP with media-src, no-referre
   assert.match(html, /<meta\b[^>]*name=["']referrer["'][^>]*content=["']no-referrer["'][^>]*>/i);
   assert.ok(!/<script\b(?![^>]*\bsrc=)[^>]*>/i.test(html), 'music-player/index.html must not contain inline scripts');
 });
+
+test('LOGS_ROOT and user logs folders are default-locked and support guest and encrypted .log files', async () => {
+  assert.equal(VFS.LOGS_ROOT, '/data/logs');
+  const rawLs = makeMemoryLocalStorage();
+  const org = RCIAM.createOrg('Log Org', 'alice', { rawStorage: rawLs });
+  RCIAM.addMember(org.id, 'alice', 'bob', 'member', { rawStorage: rawLs });
+
+  const bob = await makeUserActor('bob', '0000000000000009', 'bob-log-pass-1');
+  const storage = makeMemoryVfsStorage();
+  const iam = makeIamWrapper(rawLs);
+
+  const guestOpts = { session: makeGuestSession(), iam };
+  const bobOpts = { session: bob.session, iam };
+
+  VFS.resetConfig();
+  VFS.configure({ storage, iam, session: makeGuestSession() });
+
+  assert.equal(VFS.getUserLogsRoot(guestOpts), '/data/logs');
+  const guestEntries = await VFS.listAll(guestOpts);
+  const guestLogsDir = guestEntries.find((e) => e.path === '/data/logs');
+  assert.ok(guestLogsDir, 'guest /data/logs must be seeded');
+  assert.equal(guestLogsDir.defaultLocked, true);
+
+  await VFS.putFile('/data/logs/session-guest.log', '[12:00:00] Guest boot\n', 'text/plain; charset=utf-8', guestOpts);
+  const guestLog = await VFS.readFile('/data/logs/session-guest.log', guestOpts);
+  assert.equal(guestLog.text, '[12:00:00] Guest boot\n');
+
+  assert.equal(VFS.getUserLogsRoot(bobOpts), '/data/bob/logs');
+  const bobEntries = await VFS.listAll(bobOpts);
+  const bobLogsDir = bobEntries.find((e) => e.path === '/data/bob/logs');
+  assert.ok(bobLogsDir, 'signed-in user /data/bob/logs must be seeded');
+  assert.equal(bobLogsDir.defaultLocked, true);
+
+  const canary = '[12:05:00] Secret bob log entry\n';
+  await VFS.putFile('/data/bob/logs/session-bob.log', canary, 'text/plain; charset=utf-8', bobOpts);
+  const rawStored = await storage.get('/data/bob/logs/session-bob.log');
+  assert.equal(rawStored.encrypted, true);
+  assert.ok(!JSON.stringify(rawStored).includes('Secret bob log entry'), 'signed-in .log must be encrypted at rest');
+
+  const bobRead = await VFS.readFile('/data/bob/logs/session-bob.log', bobOpts);
+  assert.equal(bobRead.text, canary);
+
+  VFS.resetConfig();
+});

@@ -772,6 +772,9 @@ test('RCIAMUI opens Device Organization Lock from an admin icon button modal ins
   assert.match(src, /function createDeviceOrgLockIconSvg\(/);
   assert.match(src, /function renderDeviceOrgLockCard\(/);
   assert.match(src, /function openDeviceOrgLockModal\(/);
+  assert.match(src, /renderDeviceOrgLockCard\(cardMount, iam, org, user, setModalStatus, refreshAll, close\);/);
+  assert.match(src, /renderDeviceOrgLockCard\(cardMount, iam, latestOrg, user, setModalStatus, refreshAll, close\);/);
+  assert.match(src, /cancelLockBtn\.addEventListener\('click', function \(\) \{\s*if \(typeof onCancel === 'function'\) \{\s*onCancel\(\);\s*return;\s*\}/);
   assert.match(src, /deviceLockIconBtn\.title = 'Device Organization Lock'/);
   assert.match(src, /deviceLockIconBtn\.appendChild\(createDeviceOrgLockIconSvg\(\)\)/);
   assert.match(src, /adminActions\.appendChild\(deviceLockIconBtn\)/);

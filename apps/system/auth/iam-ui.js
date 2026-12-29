@@ -443,7 +443,7 @@
     return svg;
   }
 
-  function renderDeviceOrgLockCard(container, iam, org, user, setStatus, onRefresh) {
+  function renderDeviceOrgLockCard(container, iam, org, user, setStatus, onRefresh, onCancel) {
     const lock = iam.getDeviceLock();
     const isThisOrgLocked = Boolean(lock && lock.orgId === org.id);
     const lockCard = el('div', 'settings-iam-card');
@@ -482,6 +482,10 @@
         confirmWrap.hidden = false;
       });
       cancelLockBtn.addEventListener('click', function () {
+        if (typeof onCancel === 'function') {
+          onCancel();
+          return;
+        }
         ackCb.checked = false;
         doLockBtn.disabled = true;
         confirmWrap.hidden = true;
@@ -551,11 +555,11 @@
     function refreshAll() {
       cardMount.textContent = '';
       const latestOrg = (typeof iam.getOrg === 'function' ? iam.getOrg(org.id) : null) || org;
-      renderDeviceOrgLockCard(cardMount, iam, latestOrg, user, setModalStatus, refreshAll);
+      renderDeviceOrgLockCard(cardMount, iam, latestOrg, user, setModalStatus, refreshAll, close);
       if (typeof onRefresh === 'function') onRefresh();
     }
 
-    renderDeviceOrgLockCard(cardMount, iam, org, user, setModalStatus, refreshAll);
+    renderDeviceOrgLockCard(cardMount, iam, org, user, setModalStatus, refreshAll, close);
     body.appendChild(cardMount);
     body.appendChild(modalStatus);
 
