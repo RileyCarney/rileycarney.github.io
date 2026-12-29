@@ -375,6 +375,111 @@
     ctx.restore();
   }
 
+  /**
+   * Draw Ri perched on top of a focused window's title bar with both tuxedo arms
+   * draping across the bar and both white-gloved hands hanging down past the bottom
+   * of the title bar. When the window is dragged, the hanging hands sway freely
+   * like a dead-hang pendulum driven by lArmAngle / rArmAngle / bodyTilt.
+   */
+  function drawWindowPerchMascot(ctx, frameRows, x, y, scale, opts) {
+    if (!ctx || !frameRows || !sprites) return;
+    var o = opts || {};
+    var pal = sprites.PALETTE;
+    var s = Math.max(1, Math.round(scale || getScale()));
+    var w = sprites.WIDTH;
+    var cx = x + (w * s) / 2;
+    var titlebarTop = typeof o.titlebarTop === 'number' ? o.titlebarTop : (y + 19 * s);
+    var titlebarBottom = typeof o.titlebarBottom === 'number' ? o.titlebarBottom : (titlebarTop + 30);
+    var bodyTilt = Number(o.bodyTilt) || 0;
+    var lArmAngle = Number(o.lArmAngle) || 0;
+    var rArmAngle = Number(o.rArmAngle) || 0;
+    var dragging = Boolean(o.dragging);
+
+    var upperRows = Math.min(19, frameRows.length);
+    var shoulderY = y + 15.5 * s;
+    var lShoulderX = cx - 5.8 * s;
+    var rShoulderX = cx + 5.8 * s;
+    var hangPivotY = Math.max(titlebarBottom, titlebarTop + 4 * s);
+    var spanHeight = Math.max(s, hangPivotY - shoulderY);
+
+    // 1. Upper body & head resting cleanly on top of the title bar (subtle tilt on drag)
+    ctx.save();
+    ctx.translate(cx, titlebarTop);
+    ctx.rotate(bodyTilt);
+    ctx.translate(-cx, -titlebarTop);
+    for (var row = 0; row < upperRows; row++) {
+      var line = frameRows[row];
+      for (var col = 0; col < line.length; col++) {
+        var color = pal[line.charAt(col)];
+        if (!color) continue;
+        ctx.fillStyle = color;
+        ctx.fillRect(Math.round(x + col * s), Math.round(y + row * s), s, s);
+      }
+    }
+    ctx.restore();
+
+    // 2. Tuxedo sleeves draped from shoulders down across the title bar
+    function drawDrapeSleeve(sx, side) {
+      var sleeveW = Math.round(2.8 * s);
+      var drawX = Math.round(sx - sleeveW / 2);
+      var drawY = Math.round(shoulderY);
+      var drawH = Math.round(spanHeight + s);
+      // Soft contact shadow on the title bar
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+      ctx.fillRect(drawX + (side < 0 ? -Math.max(1, Math.round(0.4 * s)) : Math.max(1, Math.round(0.6 * s))), drawY + Math.max(1, Math.round(0.5 * s)), sleeveW, drawH);
+      // Main dark sleeve
+      ctx.fillStyle = '#15151c';
+      ctx.fillRect(drawX, drawY, sleeveW, drawH);
+      // Lapel/sleeve highlight strip
+      ctx.fillStyle = '#343444';
+      ctx.fillRect(drawX + (side < 0 ? 0 : sleeveW - Math.max(1, Math.round(0.7 * s))), drawY, Math.max(1, Math.round(0.7 * s)), drawH);
+    }
+
+    drawDrapeSleeve(lShoulderX, -1);
+    drawDrapeSleeve(rShoulderX, 1);
+
+    // 3. Dead-hanging forearms & white-gloved hands swaying past the bottom of the title bar
+    var extraDrop = dragging ? Math.round(1.6 * s) : 0;
+    var cuffLen = Math.round(3.4 * s) + extraDrop;
+    var gloveW = Math.round(3.2 * s);
+    var gloveH = Math.round(3.0 * s);
+    var cuffW = Math.round(2.8 * s);
+
+    function drawHangingHand(px, py, angle) {
+      ctx.save();
+      ctx.translate(Math.round(px), Math.round(py));
+      ctx.rotate(angle);
+
+      // Subtle shadow behind dangling hand
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
+      ctx.fillRect(Math.round(-cuffW / 2) + 1, 1, cuffW, cuffLen);
+      ctx.fillRect(Math.round(-gloveW / 2) + 1, cuffLen, gloveW, gloveH);
+
+      // Hanging tuxedo cuff
+      ctx.fillStyle = '#15151c';
+      ctx.fillRect(Math.round(-cuffW / 2), 0, cuffW, cuffLen);
+      ctx.fillStyle = '#343444';
+      ctx.fillRect(Math.round(-cuffW / 2), 0, Math.max(1, Math.round(0.6 * s)), cuffLen);
+
+      // White gloved hand dangling clearly below the title bar
+      var gx = Math.round(-gloveW / 2);
+      var gy = cuffLen - Math.max(1, Math.round(0.4 * s));
+      ctx.fillStyle = '#15151c';
+      ctx.fillRect(gx - 1, gy - 1, gloveW + 2, gloveH + 2);
+      ctx.fillStyle = '#f4f4f8';
+      ctx.fillRect(gx, gy, gloveW, gloveH);
+      // Slight finger seam tick
+      ctx.fillStyle = '#d0d0dc';
+      ctx.fillRect(gx + Math.round(gloveW * 0.35), gy + Math.round(gloveH * 0.55), 1, Math.max(1, Math.round(gloveH * 0.35)));
+      ctx.fillRect(gx + Math.round(gloveW * 0.68), gy + Math.round(gloveH * 0.55), 1, Math.max(1, Math.round(gloveH * 0.35)));
+
+      ctx.restore();
+    }
+
+    drawHangingHand(cx - 6.0 * s, hangPivotY - 1 * s, lArmAngle);
+    drawHangingHand(cx + 6.0 * s, hangPivotY - 1 * s, rArmAngle);
+  }
+
   function drawFrame(ctx, frameRows, x, y, scale, flipX, alpha, opts) {
     if (!ctx || !frameRows || !sprites) return;
     var palette = sprites.PALETTE;
@@ -624,6 +729,7 @@
     drawRagdoll: drawRagdoll,
     drawLoadingSpinnerHead: drawLoadingSpinnerHead,
     drawSittingMascot: drawSittingMascot,
+    drawWindowPerchMascot: drawWindowPerchMascot,
     drawHold: drawHold,
     drawHexAura: drawHexAura,
     startLoop: startLoop,

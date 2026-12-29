@@ -1139,3 +1139,93 @@ test('all 23 apps have a valid tutorialimplementationplan.md for Professor Ri', 
     }
   }
 });
+
+test('Ri window perch physics dead-hang sways opposite to window drag and damps back to rest', () => {
+  require('../system/mascot/ri-director.js');
+  const dir = globalThis.RCRiDirector;
+  assert.equal(typeof dir.stepWindowPerchPhysics, 'function');
+
+  const st = {
+    winVx: 0,
+    winVy: 0,
+    dragging: false,
+    bodyTilt: 0,
+    bodyV: 0,
+    lArmA: 0,
+    lArmV: 0,
+    rArmA: 0,
+    rArmV: 0
+  };
+
+  // Drag window quickly to the right -> hanging hands lag left (negative angle)
+  for (let i = 0; i < 10; i++) {
+    dir.stepWindowPerchPhysics(st, 16, 0, 1 / 60, true);
+  }
+  assert.equal(st.dragging, true);
+  assert.ok(st.lArmA < -0.05, `expected left hand to trail left (< -0.05), got ${st.lArmA}`);
+  assert.ok(st.rArmA < -0.05, `expected right hand to trail left (< -0.05), got ${st.rArmA}`);
+  assert.ok(st.bodyTilt < 0, `expected subtle body tilt trailing drag, got ${st.bodyTilt}`);
+
+  // Drag window quickly to the left -> hanging hands lag right (positive angle)
+  for (let i = 0; i < 30; i++) {
+    dir.stepWindowPerchPhysics(st, -18, 0, 1 / 60, true);
+  }
+  assert.ok(st.lArmA > 0.05, `expected left hand to trail right (> 0.05), got ${st.lArmA}`);
+  assert.ok(st.rArmA > 0.05, `expected right hand to trail right (> 0.05), got ${st.rArmA}`);
+
+  // Release window drag -> sway damps smoothly toward 0
+  for (let i = 0; i < 240; i++) {
+    dir.stepWindowPerchPhysics(st, 0, 0, 1 / 60, false);
+  }
+  assert.equal(st.dragging, false);
+  assert.ok(Math.abs(st.lArmA) < 0.05, `expected left hand to damp near 0, got ${st.lArmA}`);
+  assert.ok(Math.abs(st.rArmA) < 0.05, `expected right hand to damp near 0, got ${st.rArmA}`);
+});
+
+test('RCRiRender.drawWindowPerchMascot draws Ri above titlebar and both gloved hands below it', () => {
+  require('../system/mascot/ri-render.js');
+  const RiRender = globalThis.RCRiRender;
+  assert.equal(typeof RiRender.drawWindowPerchMascot, 'function');
+
+  const rects = [];
+  let rotations = 0;
+  let tx = 0;
+  let ty = 0;
+  const stack = [];
+  const ctx = {
+    fillStyle: '',
+    save() { stack.push({ tx, ty }); },
+    restore() {
+      const s = stack.pop();
+      if (s) { tx = s.tx; ty = s.ty; }
+    },
+    translate(dx, dy) { tx += dx; ty += dy; },
+    rotate(a) { if (Math.abs(a) > 0.001) rotations += 1; },
+    fillRect(x, y, w, h) {
+      rects.push({ x: tx + x, y: ty + y, w, h, fill: this.fillStyle });
+    }
+  };
+
+  const x = 200;
+  const titlebarTop = 120;
+  const titlebarBottom = 152;
+  const scale = 3;
+  const y = titlebarTop - 19 * scale;
+
+  RiRender.drawWindowPerchMascot(ctx, RiSprites.ANIMATIONS.windowPerch[0], x, y, scale, {
+    titlebarTop,
+    titlebarBottom,
+    bodyTilt: -0.1,
+    lArmAngle: -0.45,
+    rArmAngle: -0.42,
+    dragging: true
+  });
+
+  const aboveHead = rects.some((r) => r.y < titlebarTop && r.fill === '#6b3fa0');
+  const glovesBelow = rects.filter((r) => r.y + r.h > titlebarBottom && r.fill === '#f4f4f8');
+  assert.ok(aboveHead, 'expected Ri hexagon head pixels above the window bar');
+  assert.ok(glovesBelow.length >= 2, `expected both white-gloved hands hanging below titlebarBottom (${titlebarBottom})`);
+  const gloveXs = glovesBelow.map((r) => r.x);
+  assert.ok(Math.max(...gloveXs) - Math.min(...gloveXs) > 20, 'expected left and right hanging gloves separated across Ri body');
+  assert.ok(rotations >= 3, 'expected body tilt and both hanging hands to rotate during sway');
+});
