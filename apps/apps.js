@@ -20073,6 +20073,13 @@
         }
       }
       settingsPanel.hidden = false;
+      if (key === 'org' && settingsWinFrame) {
+        try {
+          window.dispatchEvent(new CustomEvent('carnsi:window-focus-changed', {
+            detail: { slug: 'organization-settings', frame: settingsWinFrame }
+          }));
+        } catch (_err) { /* ignore */ }
+      }
       try {
         window.dispatchEvent(new CustomEvent('carnsi:settings-opened', { detail: { section: key || 'all' } }));
       } catch (_err) { /* ignore */ }

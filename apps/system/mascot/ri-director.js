@@ -135,7 +135,6 @@
   var windowPerchSuppressUntil = 0;
   var dismissedWindowPerch = null; // { frame, left, top }
   var DEFAULT_HITBOX_LABEL = 'Right-click for Ri menu or drag Ri';
-  var DEFAULT_HITBOX_TITLE = 'Right-click for Ri menu • Drag to toss (Alt+H)';
 
   // Roaming state (keeps Ri visibly alive & clickable across the desktop)
   var roamX = 0;
@@ -199,11 +198,10 @@
       if (perched) {
         var wTitle = windowPerchState.title || windowPerchState.slug || 'this app';
         hitbox.setAttribute('aria-label', 'Click Ri to open the interactive tutorial for ' + wTitle + ' or drag Ri');
-        hitbox.title = 'Click Ri for ' + wTitle + ' tutorial • Drag to move • Right-click for Ri menu';
       } else {
         hitbox.setAttribute('aria-label', DEFAULT_HITBOX_LABEL);
-        hitbox.title = DEFAULT_HITBOX_TITLE;
       }
+      hitbox.removeAttribute('title');
     }
   }
 
@@ -571,7 +569,6 @@
     hitbox.type = 'button';
     hitbox.hidden = true;
     hitbox.setAttribute('aria-label', 'Right-click for Ri menu or drag Ri');
-    hitbox.title = 'Right-click for Ri menu • Drag to toss (Alt+H)';
     // Left-click opens the Professor Ri tutorial when perched on a focused window.
     // On mobile view (<= 640px) when not perched, tapping Ri opens/toggles the Ri menu.
     hitbox.addEventListener('click', function (ev) {
@@ -598,7 +595,7 @@
           return;
         }
         if (typeof root.__carnsiLoadScript === 'function') {
-          root.__carnsiLoadScript('system/mascot/ri-tutorial.js?v=3').then(function () {
+          root.__carnsiLoadScript('system/mascot/ri-tutorial.js?v=4').then(function () {
             if (root.RCRiTutorial && typeof root.RCRiTutorial.open === 'function') {
               root.RCRiTutorial.open(perchSnap.slug, perchSnap.title, {
                 frame: perchSnap.frame,

@@ -2657,13 +2657,6 @@
           strong.textContent = ex.company;
           li.appendChild(strong);
         }
-        if (ex.app) {
-          if (ex.company) li.appendChild(document.createTextNode(' '));
-          var appBadge = document.createElement('span');
-          appBadge.className = 'ri-tour-company-app';
-          appBadge.textContent = ex.app;
-          li.appendChild(appBadge);
-        }
         if (ex.url && isSafeExternalUrl(ex.url)) {
           li.appendChild(document.createTextNode(' '));
           var extLink = document.createElement('a');
@@ -2681,7 +2674,7 @@
           });
           li.appendChild(extLink);
         }
-        if (ex.company || ex.app) {
+        if (ex.company) {
           li.appendChild(document.createTextNode(': '));
         }
         li.appendChild(document.createTextNode(ex.detail));
