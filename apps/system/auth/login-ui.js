@@ -395,8 +395,19 @@
         if (dismissible || curLock) {
           const actions = el('div', 'rc-auth-actions');
           if (curLock) {
-            const resetBtn = el('button', 'retro-btn am-danger-btn', 'Reset carn.si Instance...');
+            const resetBtn = el('button', 'retro-btn');
             resetBtn.type = 'button';
+            resetBtn.title = 'Reset carn.si Instance';
+            resetBtn.setAttribute('aria-label', 'Reset carn.si Instance');
+            resetBtn.style.background = '#111111';
+            resetBtn.style.color = '#f8f9fa';
+            resetBtn.style.borderColor = '#3a3a3a';
+            resetBtn.style.display = 'inline-flex';
+            resetBtn.style.alignItems = 'center';
+            resetBtn.style.justifyContent = 'center';
+            resetBtn.style.padding = '3px 7px';
+            resetBtn.style.lineHeight = '1';
+            resetBtn.appendChild(createPixelBombIconSvg());
             resetBtn.addEventListener('click', function () {
               showResetInstanceModal();
             });
@@ -1218,9 +1229,53 @@
     });
   }
 
+  function createPixelBombIconSvg() {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('width', '14');
+    svg.setAttribute('height', '14');
+    svg.setAttribute('viewBox', '0 0 16 16');
+    svg.setAttribute('shape-rendering', 'crispEdges');
+    svg.setAttribute('aria-hidden', 'true');
+    const rects = [
+      // Spark
+      { x: 12, y: 1, w: 2, h: 1, fill: '#ffd43b' },
+      { x: 11, y: 2, w: 1, h: 1, fill: '#ff922b' },
+      { x: 13, y: 2, w: 2, h: 1, fill: '#ff922b' },
+      { x: 12, y: 3, w: 1, h: 1, fill: '#ffd43b' },
+      // Fuse
+      { x: 10, y: 2, w: 1, h: 1, fill: '#d9a066' },
+      { x: 9, y: 3, w: 1, h: 1, fill: '#d9a066' },
+      { x: 8, y: 4, w: 1, h: 1, fill: '#d9a066' },
+      // Cap / neck
+      { x: 6, y: 5, w: 4, h: 1, fill: '#adb5bd' },
+      { x: 6, y: 6, w: 4, h: 1, fill: '#6c757d' },
+      // Bomb body (pixel circle with highlight so it reads clearly on a black button)
+      { x: 4, y: 7, w: 8, h: 1, fill: '#ced4da' },
+      { x: 3, y: 8, w: 10, h: 6, fill: '#ced4da' },
+      { x: 4, y: 14, w: 8, h: 1, fill: '#ced4da' },
+      { x: 5, y: 8, w: 6, h: 1, fill: '#343a40' },
+      { x: 4, y: 9, w: 8, h: 4, fill: '#212529' },
+      { x: 5, y: 13, w: 6, h: 1, fill: '#343a40' },
+      // Glint
+      { x: 5, y: 9, w: 2, h: 1, fill: '#f8f9fa' },
+      { x: 5, y: 10, w: 1, h: 1, fill: '#f8f9fa' }
+    ];
+    rects.forEach(function (r) {
+      const node = document.createElementNS(ns, 'rect');
+      node.setAttribute('x', String(r.x));
+      node.setAttribute('y', String(r.y));
+      node.setAttribute('width', String(r.w));
+      node.setAttribute('height', String(r.h));
+      node.setAttribute('fill', r.fill);
+      svg.appendChild(node);
+    });
+    return svg;
+  }
+
   function showResetInstanceModal() {
     const iam = root.RCIAM;
-    const phrase = (iam && iam.RESET_CONFIRM_PHRASE) || 'RESET CARN.SI';
+    const phrase = (iam && iam.RESET_CONFIRM_PHRASE) || 'DELETE ALL MY DATA';
 
     return new Promise(function (resolve) {
       const shell = buildAuthShell('Reset carn.si Instance', true, function () {
@@ -1235,7 +1290,7 @@
 
       const form = el('form', 'rc-auth-form');
       form.appendChild(el('div', 'rc-auth-warning',
-        'Permanent action: this resets the entire carn.si instance in this browser. All profiles, encrypted data, organizations, device organization lock, and cached site data will be wiped.'
+        'Are you sure you want to reset this website? Permanent action: this resets the entire carn.si instance in this browser. All profiles, encrypted data, organizations, device organization lock, and cached site data will be wiped.'
       ));
 
       const f = el('div', 'rc-auth-field');

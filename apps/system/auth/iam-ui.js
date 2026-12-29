@@ -331,6 +331,227 @@
     closeBtn.focus();
   }
 
+  function createPixelBombIconSvg() {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('width', '14');
+    svg.setAttribute('height', '14');
+    svg.setAttribute('viewBox', '0 0 16 16');
+    svg.setAttribute('shape-rendering', 'crispEdges');
+    svg.setAttribute('aria-hidden', 'true');
+    const rects = [
+      // Spark
+      { x: 12, y: 1, w: 2, h: 1, fill: '#ffd43b' },
+      { x: 11, y: 2, w: 1, h: 1, fill: '#ff922b' },
+      { x: 13, y: 2, w: 2, h: 1, fill: '#ff922b' },
+      { x: 12, y: 3, w: 1, h: 1, fill: '#ffd43b' },
+      // Fuse
+      { x: 10, y: 2, w: 1, h: 1, fill: '#d9a066' },
+      { x: 9, y: 3, w: 1, h: 1, fill: '#d9a066' },
+      { x: 8, y: 4, w: 1, h: 1, fill: '#d9a066' },
+      // Cap / neck
+      { x: 6, y: 5, w: 4, h: 1, fill: '#adb5bd' },
+      { x: 6, y: 6, w: 4, h: 1, fill: '#6c757d' },
+      // Bomb body
+      { x: 4, y: 7, w: 8, h: 1, fill: '#ced4da' },
+      { x: 3, y: 8, w: 10, h: 6, fill: '#ced4da' },
+      { x: 4, y: 14, w: 8, h: 1, fill: '#ced4da' },
+      { x: 5, y: 8, w: 6, h: 1, fill: '#343a40' },
+      { x: 4, y: 9, w: 8, h: 4, fill: '#212529' },
+      { x: 5, y: 13, w: 6, h: 1, fill: '#343a40' },
+      // Glint
+      { x: 5, y: 9, w: 2, h: 1, fill: '#f8f9fa' },
+      { x: 5, y: 10, w: 1, h: 1, fill: '#f8f9fa' }
+    ];
+    rects.forEach(function (r) {
+      const node = document.createElementNS(ns, 'rect');
+      node.setAttribute('x', String(r.x));
+      node.setAttribute('y', String(r.y));
+      node.setAttribute('width', String(r.w));
+      node.setAttribute('height', String(r.h));
+      node.setAttribute('fill', r.fill);
+      svg.appendChild(node);
+    });
+    return svg;
+  }
+
+  function makeResetBombButton(loginUI) {
+    const resetBtn = el('button', 'retro-btn retro-btn-sm');
+    resetBtn.type = 'button';
+    resetBtn.title = 'Reset carn.si Instance';
+    resetBtn.setAttribute('aria-label', 'Reset carn.si Instance');
+    resetBtn.style.background = '#111111';
+    resetBtn.style.color = '#f8f9fa';
+    resetBtn.style.borderColor = '#3a3a3a';
+    resetBtn.style.display = 'inline-flex';
+    resetBtn.style.alignItems = 'center';
+    resetBtn.style.justifyContent = 'center';
+    resetBtn.style.padding = '3px 7px';
+    resetBtn.style.lineHeight = '1';
+    resetBtn.appendChild(createPixelBombIconSvg());
+    resetBtn.addEventListener('click', function () {
+      if (loginUI && typeof loginUI.showResetInstanceModal === 'function') {
+        loginUI.showResetInstanceModal();
+      }
+    });
+    return resetBtn;
+  }
+
+  function createDeleteOrgIconSvg() {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('width', '14');
+    svg.setAttribute('height', '14');
+    svg.setAttribute('viewBox', '0 0 16 16');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('aria-hidden', 'true');
+    const l1 = document.createElementNS(ns, 'path');
+    l1.setAttribute('d', 'M3.5 3.5l9 9');
+    l1.setAttribute('stroke', '#c92a2a');
+    l1.setAttribute('stroke-width', '2.1');
+    l1.setAttribute('stroke-linecap', 'round');
+    const l2 = document.createElementNS(ns, 'path');
+    l2.setAttribute('d', 'M12.5 3.5l-9 9');
+    l2.setAttribute('stroke', '#c92a2a');
+    l2.setAttribute('stroke-width', '2.1');
+    l2.setAttribute('stroke-linecap', 'round');
+    svg.appendChild(l1);
+    svg.appendChild(l2);
+    return svg;
+  }
+
+  function openDeleteOrgModal(iam, org, user, onStatus, onDeleted) {
+    const prevFocus = document.activeElement;
+    const expectedName = String((org && org.name) || '');
+    const backdrop = el('div', 'about-modal-backdrop');
+    backdrop.setAttribute('role', 'dialog');
+    backdrop.setAttribute('aria-modal', 'true');
+    backdrop.setAttribute('aria-label', 'Delete Organization');
+    backdrop.style.zIndex = '1200';
+
+    const frame = el('div', 'retro-win-frame');
+    frame.style.width = 'min(460px, 100%)';
+
+    const win = el('div', 'retro-win');
+
+    const titlebar = el('header', 'retro-titlebar');
+    const left = el('div', 'retro-titlebar-left');
+    left.appendChild(el('h2', 'retro-titlebar-title', 'Delete Organization'));
+    const ctrls = el('div', 'retro-win-controls');
+    const closeBtn = el('button', 'win-ctrl-btn', 'X');
+    closeBtn.type = 'button';
+    closeBtn.title = 'Close window';
+    closeBtn.setAttribute('aria-label', 'Close Delete Organization window');
+    ctrls.appendChild(closeBtn);
+    titlebar.appendChild(left);
+    titlebar.appendChild(ctrls);
+
+    const body = el('div', 'retro-body');
+    body.style.display = 'flex';
+    body.style.flexDirection = 'column';
+    body.style.gap = '10px';
+
+    body.appendChild(el('div', 'rc-auth-warning',
+      'Are you sure you want to delete "' + expectedName + '"? This removes organization membership rules from this device.'
+    ));
+
+    const form = document.createElement('form');
+    form.style.display = 'flex';
+    form.style.flexDirection = 'column';
+    form.style.gap = '8px';
+
+    const promptLabel = el('label', 'muted-note',
+      'Type "' + expectedName + '" to confirm deletion:'
+    );
+    const nameInput = document.createElement('input');
+    nameInput.type = 'text';
+    nameInput.className = 'rc-auth-input';
+    nameInput.autocomplete = 'off';
+    nameInput.spellcheck = false;
+    nameInput.placeholder = expectedName;
+    nameInput.setAttribute('aria-label', 'Confirm organization name');
+    promptLabel.appendChild(nameInput);
+    form.appendChild(promptLabel);
+
+    const modalStatus = el('div', 'settings-iam-status');
+    modalStatus.setAttribute('aria-live', 'polite');
+
+    const btnRow = el('div', 'settings-iam-inline-form');
+    const confirmBtn = el('button', 'retro-btn retro-btn-sm am-danger-btn', 'Delete Organization');
+    confirmBtn.type = 'submit';
+    confirmBtn.disabled = true;
+    const cancelBtn = el('button', 'retro-btn retro-btn-sm', 'Cancel');
+    cancelBtn.type = 'button';
+    btnRow.appendChild(confirmBtn);
+    btnRow.appendChild(cancelBtn);
+    form.appendChild(btnRow);
+
+    body.appendChild(form);
+    body.appendChild(modalStatus);
+
+    win.appendChild(titlebar);
+    win.appendChild(body);
+    frame.appendChild(win);
+    backdrop.appendChild(frame);
+
+    function syncConfirmEnabled() {
+      confirmBtn.disabled = nameInput.value.trim() !== expectedName.trim();
+    }
+
+    function close() {
+      document.removeEventListener('keydown', onKeyDown, true);
+      if (backdrop.parentNode) backdrop.parentNode.removeChild(backdrop);
+      try {
+        if (prevFocus && typeof prevFocus.focus === 'function') prevFocus.focus();
+      } catch (_e) { /* ignore */ }
+    }
+
+    function onKeyDown(e) {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        close();
+      }
+    }
+
+    nameInput.addEventListener('input', function () {
+      syncConfirmEnabled();
+      modalStatus.textContent = '';
+    });
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (nameInput.value.trim() !== expectedName.trim()) {
+        syncConfirmEnabled();
+        modalStatus.className = 'settings-iam-status is-error';
+        modalStatus.textContent = 'Please type "' + expectedName + '" exactly to confirm.';
+        return;
+      }
+      try {
+        iam.deleteOrg(org.id, user.username);
+        close();
+        if (typeof onStatus === 'function') {
+          onStatus('Deleted organization "' + expectedName + '".', false);
+        }
+        if (typeof onDeleted === 'function') onDeleted();
+      } catch (err) {
+        const msg = err && err.message ? err.message : String(err);
+        modalStatus.className = 'settings-iam-status is-error';
+        modalStatus.textContent = msg;
+        if (typeof onStatus === 'function') onStatus(msg, true);
+      }
+    });
+
+    closeBtn.addEventListener('click', close);
+    cancelBtn.addEventListener('click', close);
+    backdrop.addEventListener('mousedown', function (e) {
+      if (e.target === backdrop) close();
+    });
+    document.body.appendChild(backdrop);
+    document.addEventListener('keydown', onKeyDown, true);
+    nameInput.focus();
+  }
+
   function openSiteVersionsModal(iam, org, user, onStatus, onRefresh) {
     const prevFocus = document.activeElement;
     const backdrop = el('div', 'about-modal-backdrop');
@@ -2450,6 +2671,26 @@
         openExportOrgModal(iam, activeCtx.org, user, profilesApi, loginUI, setStatus);
       });
       adminActions.appendChild(exportIconBtn);
+
+      const isActiveOrgLocked = Boolean(lock && lock.orgId === activeCtx.org.id);
+      if (!isActiveOrgLocked) {
+        const deleteOrgIconBtn = el('button', 'retro-btn retro-btn-sm am-danger-btn');
+        deleteOrgIconBtn.type = 'button';
+        deleteOrgIconBtn.title = 'Delete Organization';
+        deleteOrgIconBtn.setAttribute('aria-label', 'Delete Organization');
+        deleteOrgIconBtn.style.display = 'inline-flex';
+        deleteOrgIconBtn.style.alignItems = 'center';
+        deleteOrgIconBtn.style.justifyContent = 'center';
+        deleteOrgIconBtn.style.padding = '2px 6px';
+        deleteOrgIconBtn.style.lineHeight = '1';
+        deleteOrgIconBtn.appendChild(createDeleteOrgIconSvg());
+        deleteOrgIconBtn.addEventListener('click', function () {
+          openDeleteOrgModal(iam, activeCtx.org, user, setStatus, function () {
+            renderAccountIamPanel(container);
+          });
+        });
+        adminActions.appendChild(deleteOrgIconBtn);
+      }
       headerRight.appendChild(adminActions);
     }
     header.appendChild(headerRight);
@@ -2508,14 +2749,7 @@
 
       const resetRow = el('div', 'settings-row settings-iam-reset-row');
       resetRow.appendChild(el('span', 'muted-note', 'Wipe all accounts, orgs, lock & caches:'));
-      const resetBtn = el('button', 'retro-btn retro-btn-sm am-danger-btn', 'Reset carn.si Instance...');
-      resetBtn.type = 'button';
-      resetBtn.addEventListener('click', function () {
-        if (loginUI && typeof loginUI.showResetInstanceModal === 'function') {
-          loginUI.showResetInstanceModal();
-        }
-      });
-      resetRow.appendChild(resetBtn);
+      resetRow.appendChild(makeResetBombButton(loginUI));
       container.appendChild(resetRow);
       return;
     }
@@ -2609,25 +2843,7 @@
       }
       container.appendChild(orgBar);
 
-      if (isAdmin) {
-        // Delete organization (only when not locked to it)
-        if (!isThisOrgLocked) {
-          const delRow = el('div', 'settings-row');
-          const delOrgBtn = el('button', 'retro-btn retro-btn-sm am-danger-btn', 'Delete Organization');
-          delOrgBtn.type = 'button';
-          delOrgBtn.addEventListener('click', function () {
-            try {
-              iam.deleteOrg(org.id, user.username);
-              renderAccountIamPanel(container);
-            } catch (err) {
-              setStatus(err && err.message ? err.message : String(err), true);
-            }
-          });
-          delRow.appendChild(el('span', 'muted-note', 'Removes org membership rules from this device.'));
-          delRow.appendChild(delOrgBtn);
-          container.appendChild(delRow);
-        }
-      } else {
+      if (!isAdmin) {
         // Non-admin read-only permissions view
         const roCard = el('div', 'settings-iam-card');
         roCard.appendChild(el('div', 'settings-iam-subtitle', 'Your Permissions'));
@@ -2673,14 +2889,7 @@
     // Instance Reset footer
     const resetRow = el('div', 'settings-row settings-iam-reset-row');
     resetRow.appendChild(el('span', 'muted-note', 'Wipe all accounts, orgs, lock & caches:'));
-    const resetBtn = el('button', 'retro-btn retro-btn-sm am-danger-btn', 'Reset carn.si Instance...');
-    resetBtn.type = 'button';
-    resetBtn.addEventListener('click', function () {
-      if (loginUI && typeof loginUI.showResetInstanceModal === 'function') {
-        loginUI.showResetInstanceModal();
-      }
-    });
-    resetRow.appendChild(resetBtn);
+    resetRow.appendChild(makeResetBombButton(loginUI));
     container.appendChild(resetRow);
   }
 

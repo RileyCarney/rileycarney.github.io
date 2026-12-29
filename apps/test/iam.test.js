@@ -167,7 +167,7 @@ test('resetInstance requires exact confirmation phrase and wipes storage and dev
 
   await assert.rejects(
     () => RCIAM.resetInstance({ confirmation: 'wrong', rawStorage, sessionStorage, skipReload: true }),
-    /RESET CARN\.SI/
+    /DELETE ALL MY DATA/
   );
   assert.equal(RCIAM.isDeviceLocked({ rawStorage }), true);
 
@@ -776,4 +776,46 @@ test('RCIAMUI opens Device Organization Lock from an admin icon button modal ins
   assert.match(src, /deviceLockIconBtn\.appendChild\(createDeviceOrgLockIconSvg\(\)\)/);
   assert.match(src, /adminActions\.appendChild\(deviceLockIconBtn\)/);
   assert.doesNotMatch(src, /settings-iam-subtitle',\s*'Device Organization Lock'/);
+});
+
+test('RCIAMUI places red X Delete Organization icon button right of save button and requires typing org name in modal', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'system', 'auth', 'iam-ui.js'), 'utf8');
+
+  assert.equal(/\.innerHTML\b/.test(src), false, 'iam-ui.js must never use innerHTML');
+  assert.match(src, /function createDeleteOrgIconSvg\(/);
+  assert.match(src, /stroke',\s*'#c92a2a'/);
+  assert.match(src, /function openDeleteOrgModal\(/);
+  assert.match(src, /nameInput\.value\.trim\(\)\s*!==\s*expectedName\.trim\(\)/);
+  assert.match(src, /deleteOrgIconBtn\.title = 'Delete Organization'/);
+  assert.match(src, /deleteOrgIconBtn\.appendChild\(createDeleteOrgIconSvg\(\)\)/);
+
+  const exportPos = src.indexOf('adminActions.appendChild(exportIconBtn);');
+  const deletePos = src.indexOf('adminActions.appendChild(deleteOrgIconBtn);');
+  assert.ok(exportPos > 0 && deletePos > exportPos, 'deleteOrgIconBtn must be placed immediately to the right of exportIconBtn');
+  assert.doesNotMatch(src, /Removes org membership rules from this device\.\'\);\s*delRow\.appendChild/);
+});
+
+test('Reset instance uses black pixel bomb icon button and requires DELETE ALL MY DATA confirmation', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  assert.equal(RCIAM.RESET_CONFIRM_PHRASE, 'DELETE ALL MY DATA');
+
+  const iamUiSrc = fs.readFileSync(path.join(__dirname, '..', 'system', 'auth', 'iam-ui.js'), 'utf8');
+  const loginUiSrc = fs.readFileSync(path.join(__dirname, '..', 'system', 'auth', 'login-ui.js'), 'utf8');
+
+  assert.equal(/\.innerHTML\b/.test(iamUiSrc), false, 'iam-ui.js must never use innerHTML');
+  assert.equal(/\.innerHTML\b/.test(loginUiSrc), false, 'login-ui.js must never use innerHTML');
+
+  assert.match(iamUiSrc, /function createPixelBombIconSvg\(/);
+  assert.match(iamUiSrc, /makeResetBombButton\(loginUI\)/);
+  assert.match(iamUiSrc, /resetBtn\.style\.background = '#111111'/);
+  assert.doesNotMatch(iamUiSrc, /'Reset carn\.si Instance\.\.\.'/);
+
+  assert.match(loginUiSrc, /function createPixelBombIconSvg\(/);
+  assert.match(loginUiSrc, /Are you sure you want to reset this website\?/);
+  assert.match(loginUiSrc, /'DELETE ALL MY DATA'/);
+  assert.match(loginUiSrc, /resetBtn\.style\.background = '#111111'/);
+  assert.doesNotMatch(loginUiSrc, /'Reset carn\.si Instance\.\.\.'/);
 });
