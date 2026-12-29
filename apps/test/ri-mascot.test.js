@@ -1744,3 +1744,133 @@ test('RCRiTutorial.drawWalkingProfessorRi renders enterJump with glasses, cap, a
   assert.ok(fills.has('#0e0e15'), 'expected mortarboard cap (#0e0e15) during enterJump');
   assert.ok(fills.has('#f1c40f'), 'expected gold tassel (#f1c40f) during enterJump');
 });
+
+test('RCRiTutorial.computeCursorPose eases smoothly with subtle arc and clamps progress', () => {
+  const RiTutorial = require('../system/mascot/ri-tutorial.js');
+  assert.equal(typeof RiTutorial.computeCursorPose, 'function');
+
+  const start = RiTutorial.computeCursorPose(100, 200, 400, 120, 0);
+  assert.equal(start.x, 100);
+  assert.equal(start.y, 200);
+
+  const mid = RiTutorial.computeCursorPose(100, 200, 400, 120, 0.5);
+  assert.equal(mid.x, 250);
+  assert.ok(mid.y < 160, `expected slight upward arc at midpoint, got y=${mid.y}`);
+
+  const end = RiTutorial.computeCursorPose(100, 200, 400, 120, 1);
+  assert.equal(end.x, 400);
+  assert.equal(end.y, 120);
+
+  const clampedHigh = RiTutorial.computeCursorPose(0, 0, 50, 50, 2);
+  assert.equal(clampedHigh.x, 50);
+  assert.equal(clampedHigh.y, 50);
+});
+
+test('RCRiTutorial.isSafeAutoClickElement allows tabs/openers and blocks destructive/file/input triggers', () => {
+  const RiTutorial = require('../system/mascot/ri-tutorial.js');
+  assert.equal(typeof RiTutorial.isSafeAutoClickElement, 'function');
+
+  // Safe tabs & subtabs
+  assert.equal(RiTutorial.isSafeAutoClickElement({ tagName: 'BUTTON', role: 'tab', id: 'tab-profiler' }), true);
+  assert.equal(RiTutorial.isSafeAutoClickElement({ tagName: 'BUTTON', id: 'subtab-lint' }), true);
+  assert.equal(RiTutorial.isSafeAutoClickElement({ tagName: 'BUTTON', id: 'edu-mode-split' }), true);
+  assert.equal(RiTutorial.isSafeAutoClickElement({ tagName: 'BUTTON', id: 'tab-webmcp' }), true);
+
+  // Safe sub-window / modal / drawer openers
+  assert.equal(RiTutorial.isSafeAutoClickElement({ tagName: 'BUTTON', id: 'btn-settings' }), true);
+  assert.equal(RiTutorial.isSafeAutoClickElement({ tagName: 'BUTTON', id: 'btn-gallery' }), true);
+  assert.equal(RiTutorial.isSafeAutoClickElement({ tagName: 'BUTTON', id: 'btn-export-open' }), true);
+  assert.equal(RiTutorial.isSafeAutoClickElement({ tagName: 'BUTTON', id: 'custom-drawer', hasPopup: true }), true);
+  assert.equal(RiTutorial.isSafeAutoClickElement({ tagName: 'BUTTON', id: 'day-new' }), true);
+
+  // Unsafe / destructive / disabled / non-opener elements
+  assert.equal(RiTutorial.isSafeAutoClickElement({ tagName: 'BUTTON', id: 'btn-delete-all' }), false);
+  assert.equal(RiTutorial.isSafeAutoClickElement({ tagName: 'BUTTON', id: 'btn-remove-mode' }), false);
+  assert.equal(RiTutorial.isSafeAutoClickElement({ tagName: 'BUTTON', id: 'btn-reset-session' }), false);
+  assert.equal(RiTutorial.isSafeAutoClickElement({ tagName: 'BUTTON', id: 'btn-wipe-session' }), false);
+  assert.equal(RiTutorial.isSafeAutoClickElement({ tagName: 'BUTTON', id: 'btn-browse-file' }), false);
+  assert.equal(RiTutorial.isSafeAutoClickElement({ tagName: 'INPUT', type: 'file', id: 'file-in' }), false);
+  assert.equal(RiTutorial.isSafeAutoClickElement({ tagName: 'BUTTON', id: 'tab-charts', disabled: true }), false);
+  assert.equal(RiTutorial.isSafeAutoClickElement({ tagName: 'DIV', id: 'panel-grid' }), false);
+});
+
+test('RCRiTutorial.ensureAppWindowOpen opens/focuses closed app window via RCRiBridge', () => {
+  const prevBridge = globalThis.RCRiBridge;
+  const prevDoc = globalThis.document;
+  const calls = [];
+  let frameOpen = false;
+  const fakeFrame = {
+    nodeType: 1,
+    isConnected: true,
+    classList: { contains: () => false }
+  };
+
+  globalThis.RCRiBridge = {
+    focusApp(slug) {
+      calls.push(['focusApp', slug]);
+      frameOpen = true;
+    },
+    openApp(slug) {
+      calls.push(['openApp', slug]);
+      frameOpen = true;
+    }
+  };
+  globalThis.document = {
+    querySelector(sel) {
+      if (frameOpen && sel.includes('data-app-slug="local-sql-bench"')) {
+        return fakeFrame;
+      }
+      return null;
+    }
+  };
+
+  try {
+    // Re-load module fresh so root captures globalThis
+    const modPath = require.resolve('../system/mascot/ri-tutorial.js');
+    delete require.cache[modPath];
+    const RiTutorial = require(modPath);
+
+    const opened = RiTutorial.ensureAppWindowOpen('local-sql-bench');
+    assert.equal(opened, fakeFrame);
+    assert.deepEqual(calls, [['focusApp', 'local-sql-bench']]);
+
+    // Calling again when window is already open should NOT call focusApp/openApp again
+    const already = RiTutorial.ensureAppWindowOpen('local-sql-bench');
+    assert.equal(already, fakeFrame);
+    assert.equal(calls.length, 1);
+  } finally {
+    globalThis.RCRiBridge = prevBridge;
+    globalThis.document = prevDoc;
+    delete require.cache[require.resolve('../system/mascot/ri-tutorial.js')];
+  }
+});
+
+test('ri-tutorial.js includes emulated cursor and ripple elements with zero innerHTML', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const tutorialJs = fs.readFileSync(path.join(__dirname, '..', 'system', 'mascot', 'ri-tutorial.js'), 'utf8');
+  const riCss = fs.readFileSync(path.join(__dirname, '..', 'system', 'mascot', 'ri.css'), 'utf8');
+
+  assert.equal(/\.innerHTML\b/.test(tutorialJs), false, 'ri-tutorial.js must never use innerHTML');
+  assert.match(tutorialJs, /ri-tour-cursor/);
+  assert.match(tutorialJs, /ri-tour-cursor-ripple/);
+  assert.match(riCss, /\.ri-tour-cursor\b/);
+  assert.match(riCss, /\.ri-tour-cursor-ripple\b/);
+});
+
+test('title-bar hop and somersault use unclipped viewport air canvas above perch layer', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const tutorialJs = fs.readFileSync(path.join(__dirname, '..', 'system', 'mascot', 'ri-tutorial.js'), 'utf8');
+  const directorJs = fs.readFileSync(path.join(__dirname, '..', 'system', 'mascot', 'ri-director.js'), 'utf8');
+  const riCss = fs.readFileSync(path.join(__dirname, '..', 'system', 'mascot', 'ri.css'), 'utf8');
+
+  assert.match(directorJs, /perchX:\s*windowPerchState\.x/, 'ri-director.js must pass exact perchX to RCRiTutorial.open');
+  assert.match(directorJs, /perchY:\s*windowPerchState\.y/, 'ri-director.js must pass exact perchY to RCRiTutorial.open');
+  assert.match(tutorialJs, /ri-tour-air-canvas/, 'ri-tutorial.js must create unclipped .ri-tour-air-canvas');
+  assert.match(tutorialJs, /computeTitleBarPerchOrigin/, 'ri-tutorial.js must compute exact title-bar perch origin');
+
+  const perchZ = Number((riCss.match(/\.ri-perch-layer\s*\{[^}]*z-index\s*:\s*(\d+)/) || [])[1]);
+  const airZ = Number((riCss.match(/\.ri-tour-air-canvas\s*\{[^}]*z-index\s*:\s*(\d+)/) || [])[1]);
+  assert.ok(airZ > perchZ, `expected .ri-tour-air-canvas z-index (${airZ}) > .ri-perch-layer z-index (${perchZ})`);
+});
