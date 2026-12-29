@@ -473,6 +473,13 @@
     exportAllBtn.addEventListener('click', function () {
       exportSite(null);
     });
+    var exportBlankBtn = el('button', btnBase, exporting ? 'Exporting...' : 'Export Blank Site');
+    exportBlankBtn.type = 'button';
+    exportBlankBtn.title = 'Export a blank site (.zip) with no NPCs, only system apps, and plain/dark styles';
+    exportBlankBtn.disabled = exporting || !state.versions.length || isDownloading;
+    exportBlankBtn.addEventListener('click', function () {
+      exportBlankSite(null);
+    });
     var repoRef = resolveRepoZipRef(active);
     var exportRepoBtn = el('button', btnBase, 'Export Repo (.zip)');
     exportRepoBtn.type = 'button';
@@ -483,6 +490,7 @@
     actionsLeft.appendChild(checkBtn);
     actionsLeft.appendChild(refreshBtn);
     actionsLeft.appendChild(exportAllBtn);
+    actionsLeft.appendChild(exportBlankBtn);
     actionsLeft.appendChild(exportRepoBtn);
     toolbar.appendChild(actionsLeft);
 
@@ -947,6 +955,28 @@
     });
   }
 
+  function ensureBlankExportLoaded() {
+    if (window.RCBlankSiteExport) {
+      return Promise.resolve(window.RCBlankSiteExport);
+    }
+    return new Promise(function (resolve, reject) {
+      var script = document.createElement('script');
+      script.src = '/__site-cache/blank-site-export.js';
+      script.async = false;
+      script.onload = function () {
+        if (window.RCBlankSiteExport) {
+          resolve(window.RCBlankSiteExport);
+        } else {
+          reject(new Error('Could not initialize blank site export helper.'));
+        }
+      };
+      script.onerror = function () {
+        reject(new Error('Could not load blank site export helper.'));
+      };
+      document.head.appendChild(script);
+    });
+  }
+
   function resolveRepoZipRef(version) {
     if (version && typeof version.commit === 'string' && /^[0-9a-f]{7,40}$/i.test(version.commit.trim())) {
       return version.commit.trim();
@@ -1042,6 +1072,40 @@
       })
       .catch(function (err) {
         downloadError = (err && err.message) || 'Could not export website.';
+      })
+      .finally(function () {
+        exporting = false;
+        renderAll();
+      });
+  }
+
+  function exportBlankSite(versionId) {
+    if (exporting) return;
+    exporting = true;
+    downloadError = '';
+    renderAll();
+
+    Promise.all([
+      ensureDbTransferLoaded(),
+      ensureBlankExportLoaded(),
+      sendSwMessage('EXPORT_SITE', versionId ? { versionId: versionId } : {}),
+    ])
+      .then(function (results) {
+        var transfer = results[0];
+        var blankExport = results[1];
+        var res = results[2];
+        if (!res || !Array.isArray(res.files)) {
+          throw new Error('Could not export blank website.');
+        }
+
+        var entries = blankExport.buildBlankSiteEntries(res.files);
+        var parts = transfer.buildZipParts(entries);
+        var blob = new Blob(parts, { type: 'application/zip' });
+        var filename = blankExport.buildBlankSiteExportFilename(res.version, new Date().toISOString());
+        triggerBlobDownload(filename, blob);
+      })
+      .catch(function (err) {
+        downloadError = (err && err.message) || 'Could not export blank website.';
       })
       .finally(function () {
         exporting = false;

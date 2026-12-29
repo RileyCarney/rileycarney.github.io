@@ -28,7 +28,7 @@
     'system/hub-export.js',
     'system/app-manager/app-manager.js?v=2',
     'system/marketplace/marketplace.js',
-    'apps.js?v=2',
+    'apps.js?v=3',
     'calendar/calendar-data.js',
     'ui-extras.js'
   ].filter(function (src) {
