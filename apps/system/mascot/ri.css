@@ -957,17 +957,23 @@ body.ri-dragging-mascot * {
 }
 
 .ri-tour-controls {
+  position: fixed;
+  z-index: 99999;
   pointer-events: auto;
+  box-sizing: border-box;
   display: inline-flex;
   align-items: center;
   gap: 3px;
   padding: 3px 4px;
-  margin-top: 2px;
   background: var(--d-surface, #161b22);
   color: var(--d-text, #e6edf3);
   border: 2px solid #6b3fa0;
   box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.5);
   white-space: nowrap;
+}
+
+.ri-tour-controls[hidden] {
+  display: none !important;
 }
 
 .ri-tour-icon-btn {
@@ -1005,10 +1011,11 @@ body.ri-dragging-mascot * {
 }
 
 .ri-tour-bubble {
-  position: absolute;
-  z-index: 3;
+  position: fixed;
+  z-index: 99998;
   pointer-events: auto;
-  max-height: 58%;
+  box-sizing: border-box;
+  max-height: calc(100vh - 24px);
   overflow-y: auto;
   background: var(--d-surface, #161b22);
   color: var(--d-text, #e6edf3);
@@ -1243,18 +1250,6 @@ body.ri-dragging-mascot * {
   line-height: 1.4;
 }
 
-.ri-tour-company-app {
-  display: inline-block;
-  padding: 0 4px;
-  font-size: 9.5px;
-  font-weight: 700;
-  color: #f6df8c;
-  background: rgba(107, 63, 160, 0.42);
-  border: 1px solid rgba(197, 163, 240, 0.45);
-  border-radius: 2px;
-  vertical-align: baseline;
-}
-
 .ri-tour-company-link {
   display: inline-flex;
   align-items: center;
@@ -1385,9 +1380,10 @@ html[data-app-style="blueprint"] .ri-tour-url-status.is-mismatch {
 }
 
 .ri-tour-list-popover {
-  position: absolute;
-  z-index: 5;
+  position: fixed;
+  z-index: 99999;
   pointer-events: auto;
+  box-sizing: border-box;
   overflow-y: auto;
   background: var(--d-surface, #161b22);
   color: var(--d-text, #e6edf3);

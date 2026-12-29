@@ -2967,7 +2967,7 @@ test('ri-tutorial.js renders separate Architecture and Company Examples sections
   assert.match(tutorialJs, /ri-tour-arch-diagram/, 'missing icon-designed architecture diagram container');
   assert.match(tutorialJs, /ri-tour-arch-node/, 'missing architecture diagram node class');
   assert.match(tutorialJs, /ri-tour-code-block/, 'missing JS code example block class');
-  assert.match(tutorialJs, /ri-tour-company-app/, 'missing related company app badge class');
+  assert.doesNotMatch(tutorialJs, /ri-tour-company-app/, 'company examples should not render separate app badge labels');
   assert.match(tutorialJs, /ri-tour-company-link/, 'missing external link icon anchor class');
   assert.match(tutorialJs, /'external-link'/, 'missing external-link icon key');
   assert.match(tutorialJs, /openExternalUrlConfirmModal/, 'missing external URL confirmation modal helper');
