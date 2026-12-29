@@ -58,6 +58,8 @@
     facingLeft: false,
     targetRect: null,
     spinAngle: 0,
+    landSquash: 0,
+    enterAnim: null,
     exitAnim: null,
     lastTargetSyncAt: 0,
     iframeEl: null,
@@ -149,6 +151,36 @@
     var y2 = Math.min(a.y + a.h, b.y + b.h);
     if (x2 <= x1 || y2 <= y1) return 0;
     return (x2 - x1) * (y2 - y1);
+  }
+
+  function computeEntryJumpPose(startX, startY, endX, endY, progress) {
+    var p = clampNum(Number(progress) || 0, 0, 1);
+    var sx = Number(startX) || 0;
+    var sy = Number(startY) || 0;
+    var ex = Number(endX) || 0;
+    var ey = Number(endY) || 0;
+    var airEnd = 0.85;
+    if (p < airEnd) {
+      var t = p / airEnd;
+      var arc = Math.sin(t * Math.PI) * 32;
+      return {
+        x: sx + (ex - sx) * t,
+        y: sy + (ey - sy) * (t * t) - arc,
+        facingLeft: ex < sx,
+        shadowScale: 0.25 + 0.75 * t,
+        squash: 0,
+        landed: false
+      };
+    }
+    var lt = (p - airEnd) / (1 - airEnd);
+    return {
+      x: ex,
+      y: ey,
+      facingLeft: ex < sx,
+      shadowScale: 1,
+      squash: p >= 1 ? 0 : Math.sin(lt * Math.PI),
+      landed: true
+    };
   }
 
   function computeSomersaultPose(startX, startY, endX, endY, progress, numFlips) {
@@ -420,21 +452,24 @@
     var mode = o.mode || 'idle';
     var flipX = Boolean(o.flipX);
     var spinAngle = Number(o.spinAngle) || 0;
+    var squash = clampNum(Number(o.squash) || 0, 0, 1);
+    var shadowScale = typeof o.shadowScale === 'number' ? clampNum(o.shadowScale, 0.15, 1) : 1;
     var pointerTarget = o.pointerTarget || null;
 
     var bob = mode === 'walk'
       ? Math.round(Math.abs(Math.sin(phase * 10.0)) * -s)
-      : (mode === 'somersault' ? 0 : Math.round(Math.sin(phase * 2.2) * 1.2));
+      : ((mode === 'somersault' || mode === 'enterJump') ? 0 : Math.round(Math.sin(phase * 2.2) * 1.2));
     var ry = baseRy + bob;
 
     // Soft ground shadow under Ri (skip when vaulting mid-somersault)
     var spriteW = 24 * s;
     var spriteH = 32 * s;
     if (mode !== 'somersault') {
+      var shadowY = (mode === 'enterJump' && typeof o.landY === 'number' ? Math.round(o.landY) : baseRy) + spriteH - 2;
       ctx.save();
-      ctx.fillStyle = 'rgba(10, 6, 20, 0.35)';
+      ctx.fillStyle = 'rgba(10, 6, 20, ' + (0.18 + 0.17 * shadowScale).toFixed(2) + ')';
       ctx.beginPath();
-      ctx.ellipse(rx + spriteW / 2, baseRy + spriteH - 2, spriteW * 0.34, Math.max(3, s * 1.4), 0, 0, Math.PI * 2);
+      ctx.ellipse(rx + spriteW / 2, shadowY, spriteW * 0.34 * shadowScale, Math.max(2, s * 1.4 * shadowScale), 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     }
@@ -443,7 +478,7 @@
     var sprites = root.RCRiSprites;
     var frame = null;
     if (sprites && sprites.ANIMATIONS) {
-      if (mode === 'somersault') {
+      if (mode === 'somersault' || (mode === 'enterJump' && squash === 0)) {
         if (sprites.ANIMATIONS.windowJump && sprites.ANIMATIONS.windowJump.length > 0) {
           frame = sprites.ANIMATIONS.windowJump[0];
         } else if (sprites.ANIMATIONS.walk && sprites.ANIMATIONS.walk.length > 0) {
@@ -483,6 +518,15 @@
       ctx.scale(0.94, 0.94);
       drawSpriteFrame(ctx, frame, -spriteW / 2, -spriteH / 2, s, flipX);
       drawProfessorAccessories(ctx, -spriteW / 2, -spriteH / 2, s, phase, flipX);
+      ctx.restore();
+    } else if (squash > 0.01) {
+      var footX = rx + spriteW / 2;
+      var footY = ry + spriteH;
+      ctx.save();
+      ctx.translate(footX, footY);
+      ctx.scale(1 + squash * 0.12, 1 - squash * 0.12);
+      drawSpriteFrame(ctx, frame, -spriteW / 2, -spriteH, s, flipX);
+      drawProfessorAccessories(ctx, -spriteW / 2, -spriteH, s, phase, flipX);
       ctx.restore();
     } else {
       drawSpriteFrame(ctx, frame, rx, ry, s, flipX);
@@ -884,7 +928,7 @@
     var mh = 32 * s;
 
     if (highlightEl) {
-      if (tr && !activeState.loading && !activeState.error && activeState.plan) {
+      if (tr && !activeState.loading && !activeState.error && activeState.plan && activeState.mode !== 'enterJump') {
         highlightEl.hidden = false;
         highlightEl.style.left = tr.x + 'px';
         highlightEl.style.top = tr.y + 'px';
@@ -900,7 +944,7 @@
     }
 
     if (bubbleEl) {
-      var showBubble = activeState.mode !== 'walk' && !activeState.listOpen;
+      var showBubble = activeState.mode !== 'walk' && activeState.mode !== 'enterJump' && !activeState.listOpen;
       if (!showBubble) {
         bubbleEl.hidden = true;
       } else {
@@ -1126,6 +1170,21 @@
       };
     }
 
+    var enterShadowScale = 1;
+    var enterLandY = undefined;
+    if (activeState.mode === 'enterJump' && activeState.enterAnim) {
+      var ep = Math.min(1, activeState.enterAnim.elapsed / activeState.enterAnim.duration);
+      var ePose = computeEntryJumpPose(
+        activeState.enterAnim.startX,
+        activeState.enterAnim.startY,
+        activeState.enterAnim.endX,
+        activeState.enterAnim.endY,
+        ep
+      );
+      enterShadowScale = ePose.shadowScale;
+      enterLandY = activeState.enterAnim.endY;
+    }
+
     drawWalkingProfessorRi(canvasCtx, {
       x: activeState.curX,
       y: activeState.curY,
@@ -1134,6 +1193,9 @@
       flipX: activeState.facingLeft,
       phase: activeState.animPhase,
       spinAngle: activeState.mode === 'somersault' ? activeState.spinAngle : 0,
+      squash: activeState.mode === 'enterJump' ? activeState.landSquash : 0,
+      shadowScale: enterShadowScale,
+      landY: enterLandY,
       targetRect: (activeState.mode === 'point' && activeState.targetRect) ? activeState.targetRect : null,
       pointerTarget: pointerTarget
     });
@@ -1293,6 +1355,34 @@
     activeState.lastTime = ts;
     if (!prefersReducedMotion()) {
       activeState.animPhase += dt;
+    }
+
+    if (activeState.mode === 'enterJump' && activeState.enterAnim) {
+      var ea = activeState.enterAnim;
+      ea.elapsed += dt;
+      var ep = Math.min(1, ea.elapsed / ea.duration);
+      var ePose = computeEntryJumpPose(ea.startX, ea.startY, ea.endX, ea.endY, ep);
+      activeState.curX = ePose.x;
+      activeState.curY = ePose.y;
+      activeState.facingLeft = ePose.facingLeft;
+      activeState.landSquash = ePose.squash;
+      if (ep >= 1) {
+        var finalFlip = ea.finalFacingLeft;
+        activeState.enterAnim = null;
+        activeState.landSquash = 0;
+        if (mascotDockEl) mascotDockEl.hidden = false;
+        if (activeState.plan && activeState.plan.pieces.length > 0) {
+          activeState.mode = 'point';
+          activeState.facingLeft = finalFlip !== null ? finalFlip : ePose.facingLeft;
+        } else {
+          activeState.mode = 'idle';
+        }
+        updateMascotDockPosition();
+        positionHighlightAndBubble();
+      }
+      renderCanvasFrame();
+      activeState.rafId = root.requestAnimationFrame(stepAnimation);
+      return;
     }
 
     if (activeState.mode === 'somersault' && activeState.exitAnim) {
@@ -1560,15 +1650,39 @@
     activeState.listOpen = false;
     activeState.mode = 'idle';
     activeState.spinAngle = 0;
+    activeState.landSquash = 0;
+    activeState.enterAnim = null;
     activeState.exitAnim = null;
     activeState.targetRect = null;
-    if (mascotDockEl) mascotDockEl.hidden = false;
 
     measureOverlay();
-    activeState.curX = clampNum(Math.round(activeState.overlayW * 0.5 - 12 * activeState.scale), 12, Math.max(12, activeState.overlayW - 80));
-    activeState.curY = clampNum(Math.round(activeState.overlayH * 0.4 - 16 * activeState.scale), 20, Math.max(20, activeState.overlayH - 120));
-    activeState.destX = activeState.curX;
-    activeState.destY = activeState.curY;
+    var startEdge = computeExitEdgeTarget();
+    var landX = clampNum(startEdge.x, 48, Math.max(48, activeState.overlayW - 24 * activeState.scale - 48));
+    var landY = clampNum(Math.round(activeState.overlayH * 0.28), 32, Math.max(32, activeState.overlayH - 32 * activeState.scale - CONTROL_BAR_H - 16));
+    if (!prefersReducedMotion() && typeof root.requestAnimationFrame === 'function') {
+      activeState.curX = startEdge.x;
+      activeState.curY = startEdge.y;
+      activeState.destX = landX;
+      activeState.destY = landY;
+      activeState.facingLeft = landX < startEdge.x;
+      activeState.mode = 'enterJump';
+      activeState.enterAnim = {
+        startX: startEdge.x,
+        startY: startEdge.y,
+        endX: landX,
+        endY: landY,
+        elapsed: 0,
+        duration: 0.46,
+        finalFacingLeft: null
+      };
+      if (mascotDockEl) mascotDockEl.hidden = true;
+    } else {
+      activeState.curX = landX;
+      activeState.curY = landY;
+      activeState.destX = landX;
+      activeState.destY = landY;
+      if (mascotDockEl) mascotDockEl.hidden = false;
+    }
 
     renderControlsState();
     renderBubbleContent();
@@ -1601,7 +1715,26 @@
         activeState.loading = false;
         activeState.error = null;
         if (activeState.plan.pieces.length > 0) {
-          goToPiece(0, false);
+          if (activeState.mode === 'enterJump' && activeState.enterAnim) {
+            // Smoothly steer the ongoing leap straight to Piece 1's standing spot.
+            var firstPiece = activeState.plan.pieces[0];
+            activeState.pieceIndex = 0;
+            activeState.targetRect = resolveTargetRect(firstPiece, { scrollIntoView: true });
+            activeState.lastTargetSyncAt = Date.now();
+            var fs = activeState.scale;
+            var fSpot = computeMascotSpot(activeState.overlayW, activeState.overlayH, activeState.targetRect, 24 * fs, 32 * fs);
+            activeState.enterAnim.endX = fSpot.x;
+            activeState.enterAnim.endY = fSpot.y;
+            activeState.enterAnim.finalFacingLeft = fSpot.facingLeft;
+            activeState.destX = fSpot.x;
+            activeState.destY = fSpot.y;
+            renderControlsState();
+            renderBubbleContent();
+            renderListPopover();
+            positionHighlightAndBubble();
+          } else {
+            goToPiece(0, false);
+          }
         } else {
           renderControlsState();
           renderBubbleContent();
@@ -1624,6 +1757,8 @@
     activeState.slug = null;
     activeState.mode = 'idle';
     activeState.spinAngle = 0;
+    activeState.landSquash = 0;
+    activeState.enterAnim = null;
     activeState.exitAnim = null;
     detachIframeListeners();
     hostFrameEl = null;
@@ -1670,6 +1805,8 @@
 
     activeState.mode = 'somersault';
     activeState.spinAngle = 0;
+    activeState.landSquash = 0;
+    activeState.enterAnim = null;
     activeState.exitAnim = {
       startX: activeState.curX,
       startY: activeState.curY,
@@ -1694,6 +1831,7 @@
     parseTutorialJson: parseTutorialJson,
     computePointerTarget: computePointerTarget,
     computeMascotSpot: computeMascotSpot,
+    computeEntryJumpPose: computeEntryJumpPose,
     computeSomersaultPose: computeSomersaultPose,
     drawWalkingProfessorRi: drawWalkingProfessorRi,
     drawProfessorScene: drawProfessorScene,
