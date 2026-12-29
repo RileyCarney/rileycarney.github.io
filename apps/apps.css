@@ -595,6 +595,11 @@ body.is-window-interacting iframe {
   font: inherit;
 }
 
+.phone-sim-screen .mobile-app-tile:hover,
+.phone-sim-screen .mobile-app-tile:focus-visible {
+  outline: none;
+}
+
 .phone-sim-screen .mobile-app-tile:active .mobile-app-icon {
   border-top: 2px solid var(--d-border);
   border-left: 2px solid var(--d-border);
@@ -3738,6 +3743,11 @@ button.retro-tag-btn.is-active {
     cursor: pointer;
   }
 
+  .mobile-app-tile:hover,
+  .mobile-app-tile:focus-visible {
+    outline: none;
+  }
+
   .mobile-app-tile:active .mobile-app-icon {
     border-top: 2px solid var(--d-border);
     border-left: 2px solid var(--d-border);
@@ -6086,7 +6096,7 @@ html[data-app-style="custom"] .files-drive-panel {
 
 .stats-app-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(170px, 210px);
   gap: 8px;
   align-items: stretch;
   flex: 0 0 auto;
@@ -6096,11 +6106,17 @@ html[data-app-style="custom"] .files-drive-panel {
   min-width: 0;
 }
 
-.stats-app-kpis {
+.stats-app-grid .stats-app-kpis {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 6px;
   flex: 0 0 auto;
 }
 
 .stats-app-kpi-cell {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
   padding: 6px 8px;
 }
 
@@ -6112,9 +6128,17 @@ html[data-app-style="custom"] .files-drive-panel {
   grid-template-columns: 1fr;
 }
 
+.stats-view.is-compact .stats-app-grid .stats-app-kpis {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 @media (max-width: 720px) {
   .stats-app-grid {
     grid-template-columns: 1fr;
+  }
+
+  .stats-app-grid .stats-app-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -6138,6 +6162,32 @@ html[data-app-style="custom"] .files-drive-panel {
 .act-end-btn {
   padding: 1px 6px;
   font-size: 10px;
+}
+
+.act-row-context-menu {
+  min-width: 112px;
+}
+
+.act-bomb-action {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.act-bomb-icon {
+  flex: 0 0 auto;
+  display: block;
+}
+
+.act-bomb-action:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.act-bomb-action:disabled:hover,
+.act-bomb-action:disabled:focus-visible {
+  background: transparent;
+  color: inherit;
 }
 
 .act-hw-cell {
