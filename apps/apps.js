@@ -2217,6 +2217,13 @@
         const s = getSlug();
         if (s) recordStatKeystroke(s);
       }, true);
+      doc.addEventListener('contextmenu', function (e) {
+        if (!e || e.defaultPrevented) return;
+        if (e.target && e.target.closest && e.target.closest('input, textarea, [contenteditable="true"]')) {
+          return;
+        }
+        e.preventDefault();
+      });
     };
     iframe.addEventListener('load', attach);
     attach();
