@@ -6096,7 +6096,7 @@ html[data-app-style="custom"] .files-drive-panel {
 
 .stats-app-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(170px, 210px);
+  grid-template-columns: minmax(0, 1fr) minmax(170px, 210px);
   gap: 8px;
   align-items: stretch;
   flex: 0 0 auto;
@@ -6124,7 +6124,50 @@ html[data-app-style="custom"] .files-drive-panel {
   flex: 0 0 auto;
 }
 
+.stats-app-main-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.stats-app-main-col > .telemetry-panel {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.stats-app-config-stack {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  min-width: 0;
+}
+
+.stats-app-config-stack > .retro-inset {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  padding: 6px 10px;
+}
+
+.stats-app-config-stack .panel-header-row {
+  width: 100%;
+  margin-bottom: 0;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: nowrap;
+}
+
+.stats-app-config-stack .panel-header-actions {
+  flex-shrink: 0;
+}
+
 .stats-view.is-compact .stats-app-grid {
+  grid-template-columns: 1fr;
+}
+
+.stats-view.is-compact .stats-app-config-stack {
   grid-template-columns: 1fr;
 }
 
@@ -6134,6 +6177,10 @@ html[data-app-style="custom"] .files-drive-panel {
 
 @media (max-width: 720px) {
   .stats-app-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .stats-app-config-stack {
     grid-template-columns: 1fr;
   }
 
@@ -6220,6 +6267,10 @@ html[data-app-style="custom"] .files-drive-panel {
 .hw-popup-frame.is-floating {
   position: fixed;
   margin: 0;
+}
+
+.app-config-popup-header {
+  justify-content: flex-end;
 }
 
 .hw-spec-device {

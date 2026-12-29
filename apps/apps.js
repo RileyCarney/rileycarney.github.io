@@ -12376,6 +12376,227 @@
       return btn;
     };
 
+    const makeInfoBtn = function (label) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'retro-btn retro-btn-sm retro-icon-btn';
+      btn.title = label;
+      btn.setAttribute('aria-label', label);
+      const infoSvg = createSvgEl('svg', {
+        class: 'icon-info',
+        viewBox: '0 0 16 16',
+        width: 12,
+        height: 12,
+        'aria-hidden': 'true',
+        fill: 'none',
+        stroke: 'currentColor',
+        'stroke-width': 1.5,
+        'stroke-linecap': 'round'
+      });
+      infoSvg.appendChild(createSvgEl('circle', { cx: 8, cy: 8, r: 6.25 }));
+      infoSvg.appendChild(createSvgEl('line', { x1: 8, y1: 7.25, x2: 8, y2: 11.25 }));
+      infoSvg.appendChild(createSvgEl('circle', { cx: 8, cy: 4.75, r: 0.75, fill: 'currentColor', stroke: 'none' }));
+      btn.appendChild(infoSvg);
+      return btn;
+    };
+
+    const openMinimalInfoPopup = function (id, ariaLabel, triggerEl, buildContent) {
+      const existing = document.getElementById(id);
+      if (existing) {
+        existing.remove();
+        return;
+      }
+
+      const backdrop = document.createElement('div');
+      backdrop.id = id;
+      backdrop.className = 'about-modal-backdrop';
+      backdrop.setAttribute('role', 'dialog');
+      backdrop.setAttribute('aria-modal', 'true');
+      backdrop.setAttribute('aria-label', ariaLabel);
+
+      const frame = document.createElement('div');
+      frame.className = 'retro-win-frame hw-popup-frame';
+
+      const win = document.createElement('div');
+      win.className = 'retro-win';
+
+      const header = document.createElement('header');
+      header.className = 'retro-titlebar is-draggable-titlebar app-config-popup-header';
+
+      const ctrls = document.createElement('div');
+      ctrls.className = 'retro-win-controls';
+      const closeBtn = document.createElement('button');
+      closeBtn.type = 'button';
+      closeBtn.className = 'win-ctrl-btn';
+      closeBtn.title = 'Close window';
+      closeBtn.setAttribute('aria-label', 'Close ' + ariaLabel + ' window');
+      closeBtn.textContent = 'X';
+      ctrls.appendChild(closeBtn);
+
+      header.appendChild(ctrls);
+
+      const body = document.createElement('div');
+      body.className = 'retro-body';
+      buildContent(body);
+
+      win.appendChild(header);
+      win.appendChild(body);
+      frame.appendChild(win);
+      backdrop.appendChild(frame);
+
+      let dragState = null;
+
+      const endDrag = function (e) {
+        if (!dragState || e.pointerId !== dragState.pointerId) return;
+        document.body.classList.remove('is-window-interacting');
+        header.classList.remove('is-dragging');
+        if (header.hasPointerCapture(e.pointerId)) {
+          header.releasePointerCapture(e.pointerId);
+        }
+        dragState = null;
+      };
+
+      header.addEventListener('pointerdown', function (e) {
+        if (e.button !== 0 && e.pointerType === 'mouse') return;
+        if (e.target.closest('.win-ctrl-btn, button, a')) return;
+        const rect = frame.getBoundingClientRect();
+        frame.classList.add('is-floating');
+        frame.style.left = rect.left + 'px';
+        frame.style.top = rect.top + 'px';
+        frame.style.width = rect.width + 'px';
+        document.body.classList.add('is-window-interacting');
+        header.classList.add('is-dragging');
+        header.setPointerCapture(e.pointerId);
+        dragState = {
+          pointerId: e.pointerId,
+          offsetX: e.clientX - rect.left,
+          offsetY: e.clientY - rect.top,
+          width: rect.width
+        };
+      });
+
+      header.addEventListener('pointermove', function (e) {
+        if (!dragState || e.pointerId !== dragState.pointerId) return;
+        const minLeft = Math.min(8, -(dragState.width - 120));
+        const maxLeft = Math.max(8, window.innerWidth - 120);
+        const maxTop = Math.max(4, window.innerHeight - 68);
+        const nextLeft = Math.min(Math.max(minLeft, e.clientX - dragState.offsetX), maxLeft);
+        const nextTop = Math.min(Math.max(4, e.clientY - dragState.offsetY), maxTop);
+        frame.style.left = nextLeft + 'px';
+        frame.style.top = nextTop + 'px';
+      });
+
+      header.addEventListener('pointerup', endDrag);
+      header.addEventListener('pointercancel', endDrag);
+
+      const onKeyDown = function (e) {
+        if (e.key === 'Escape') {
+          e.stopPropagation();
+          closePopup();
+        }
+      };
+
+      const closePopup = function () {
+        if (dragState) {
+          document.body.classList.remove('is-window-interacting');
+          header.classList.remove('is-dragging');
+          if (header.hasPointerCapture(dragState.pointerId)) {
+            header.releasePointerCapture(dragState.pointerId);
+          }
+          dragState = null;
+        }
+        document.removeEventListener('keydown', onKeyDown, true);
+        backdrop.remove();
+        if (triggerEl && typeof triggerEl.focus === 'function') triggerEl.focus();
+      };
+
+      closeBtn.addEventListener('click', closePopup);
+      backdrop.addEventListener('click', function (e) {
+        if (e.target === backdrop) closePopup();
+      });
+      document.addEventListener('keydown', onKeyDown, true);
+
+      document.body.appendChild(backdrop);
+      closeBtn.focus();
+    };
+
+    const openAppConfigInfoPopup = function (triggerEl) {
+      openMinimalInfoPopup('app-config-info-popup', 'Application Configuration Details', triggerEl, function (body) {
+        const scroll = document.createElement('div');
+        scroll.className = 'table-scroll';
+        const table = document.createElement('table');
+        table.className = 'inspector-table';
+        table.setAttribute('border', '1');
+        table.setAttribute('cellpadding', '3');
+        table.setAttribute('cellspacing', '0');
+        const tbody = document.createElement('tbody');
+        table.appendChild(tbody);
+        scroll.appendChild(table);
+        body.appendChild(scroll);
+        renderInspectorInto(null, tbody);
+      });
+    };
+
+    const openClientInfoPopup = function (triggerEl) {
+      openMinimalInfoPopup('client-info-popup', 'Client Details', triggerEl, function (body) {
+        const scroll = document.createElement('div');
+        scroll.className = 'table-scroll';
+        const table = document.createElement('table');
+        table.className = 'inspector-table client-table';
+        table.setAttribute('border', '1');
+        table.setAttribute('cellpadding', '3');
+        table.setAttribute('cellspacing', '0');
+        const tbody = document.createElement('tbody');
+
+        const ipRow = document.createElement('tr');
+        const ipTh = document.createElement('th');
+        ipTh.textContent = 'IP Address';
+        const ipTd = document.createElement('td');
+        ipTd.className = 'mono';
+        const popupIpBtn = document.createElement('button');
+        popupIpBtn.type = 'button';
+        popupIpBtn.className = 'ip-reveal-btn mono';
+        popupIpBtn.title = 'Click to reveal IP address';
+        applyClientIpToButton(popupIpBtn);
+        popupIpBtn.addEventListener('click', function () {
+          state.clientIpRevealed = !state.clientIpRevealed;
+          renderClientIp();
+          if (state.clientIpRevealed && !state.clientIp && !state.clientIpLoading) {
+            fetchClientIp();
+          }
+          applyClientIpToButton(popupIpBtn);
+        });
+        ipTd.appendChild(popupIpBtn);
+        ipRow.appendChild(ipTh);
+        ipRow.appendChild(ipTd);
+        tbody.appendChild(ipRow);
+
+        const clientFields = computeClientInfoFields();
+        [
+          ['Browser', clientFields.browser],
+          ['Platform', clientFields.platform],
+          ['Display', clientFields.display],
+          ['Locale', clientFields.locale],
+          ['Network', clientFields.network],
+          ['User-Agent', clientFields.userAgent, 'client-ua-cell']
+        ].forEach(function (item) {
+          const tr = document.createElement('tr');
+          const th = document.createElement('th');
+          th.textContent = item[0];
+          const td = document.createElement('td');
+          td.className = 'mono' + (item[2] ? ' ' + item[2] : '');
+          td.textContent = item[1];
+          tr.appendChild(th);
+          tr.appendChild(td);
+          tbody.appendChild(tr);
+        });
+
+        table.appendChild(tbody);
+        scroll.appendChild(table);
+        body.appendChild(scroll);
+      });
+    };
+
     const appKpiGrid = document.createElement('div');
     appKpiGrid.className = 'stats-kpis stats-app-kpis';
 
@@ -12420,8 +12641,6 @@
     telCopyBtn.addEventListener('click', function () {
       copyTextToClipboard(JSON.stringify(getTelemetryStats(), null, 2), telCopyBtn);
     });
-    telHeaderActions.appendChild(telTitle);
-    telHeaderActions.appendChild(telCopyBtn);
 
     const legend = document.createElement('div');
     legend.className = 'chart-legend mono';
@@ -12439,8 +12658,11 @@
     legend.appendChild(makeLegendItem('swatch-secondary', 'Latency ms'));
     legend.appendChild(makeLegendItem('swatch-muted', 'Mean KB'));
 
+    telHeaderActions.appendChild(legend);
+    telHeaderActions.appendChild(telCopyBtn);
+
+    telHeader.appendChild(telTitle);
     telHeader.appendChild(telHeaderActions);
-    telHeader.appendChild(legend);
 
     const appChartWrap = document.createElement('div');
     appChartWrap.className = 'svg-wrap';
@@ -12471,29 +12693,17 @@
       if (!config) return;
       copyTextToClipboard(JSON.stringify(config, null, 2), inspCopyBtn);
     });
-    inspHeaderActions.appendChild(inspTitle);
+    const inspInfoBtn = makeInfoBtn('View Application Configuration details');
+    inspInfoBtn.addEventListener('click', function () {
+      openAppConfigInfoPopup(inspInfoBtn);
+    });
     inspHeaderActions.appendChild(inspCopyBtn);
+    inspHeaderActions.appendChild(inspInfoBtn);
 
-    const appInspectorSlug = document.createElement('span');
-    appInspectorSlug.className = 'mono muted-note';
-    appInspectorSlug.textContent = 'none';
-
+    inspHeader.appendChild(inspTitle);
     inspHeader.appendChild(inspHeaderActions);
-    inspHeader.appendChild(appInspectorSlug);
-
-    const inspScroll = document.createElement('div');
-    inspScroll.className = 'table-scroll';
-    const inspTable = document.createElement('table');
-    inspTable.className = 'inspector-table';
-    inspTable.setAttribute('border', '1');
-    inspTable.setAttribute('cellpadding', '3');
-    inspTable.setAttribute('cellspacing', '0');
-    const appInspectorTbody = document.createElement('tbody');
-    inspTable.appendChild(appInspectorTbody);
-    inspScroll.appendChild(inspTable);
 
     inspectorPanel.appendChild(inspHeader);
-    inspectorPanel.appendChild(inspScroll);
 
     // Client Connection Information Panel
     const clientPanel = document.createElement('div');
@@ -12509,79 +12719,32 @@
     clientCopyBtn.addEventListener('click', function () {
       copyTextToClipboard(JSON.stringify(getClientInfoPayload(), null, 2), clientCopyBtn);
     });
-    clientHeaderActions.appendChild(clientTitle);
-    clientHeaderActions.appendChild(clientCopyBtn);
-
-    const clientHint = document.createElement('span');
-    clientHint.className = 'mono muted-note';
-    clientHint.textContent = 'Click IP to toggle';
-
-    clientHeader.appendChild(clientHeaderActions);
-    clientHeader.appendChild(clientHint);
-
-    const clientScroll = document.createElement('div');
-    clientScroll.className = 'table-scroll';
-    const clientTable = document.createElement('table');
-    clientTable.className = 'inspector-table client-table';
-    clientTable.setAttribute('border', '1');
-    clientTable.setAttribute('cellpadding', '3');
-    clientTable.setAttribute('cellspacing', '0');
-    const clientTbody = document.createElement('tbody');
-
-    const ipRow = document.createElement('tr');
-    const ipTh = document.createElement('th');
-    ipTh.textContent = 'IP Address';
-    const ipTd = document.createElement('td');
-    ipTd.className = 'mono';
-    const appIpBtn = document.createElement('button');
-    appIpBtn.type = 'button';
-    appIpBtn.className = 'ip-reveal-btn mono';
-    appIpBtn.setAttribute('aria-pressed', 'false');
-    appIpBtn.title = 'Click to reveal IP address';
-    appIpBtn.textContent = '***.***.***.***';
-    appIpBtn.addEventListener('click', function () {
-      state.clientIpRevealed = !state.clientIpRevealed;
-      renderClientIp();
-      if (state.clientIpRevealed && !state.clientIp && !state.clientIpLoading) {
-        fetchClientIp();
-      }
+    const clientInfoBtn = makeInfoBtn('View Client details');
+    clientInfoBtn.addEventListener('click', function () {
+      openClientInfoPopup(clientInfoBtn);
     });
-    ipTd.appendChild(appIpBtn);
-    ipRow.appendChild(ipTh);
-    ipRow.appendChild(ipTd);
-    clientTbody.appendChild(ipRow);
+    clientHeaderActions.appendChild(clientCopyBtn);
+    clientHeaderActions.appendChild(clientInfoBtn);
 
-    const makeClientRow = function (label, extraClass) {
-      const tr = document.createElement('tr');
-      const th = document.createElement('th');
-      th.textContent = label;
-      const td = document.createElement('td');
-      td.className = 'mono' + (extraClass ? ' ' + extraClass : '');
-      td.textContent = '--';
-      tr.appendChild(th);
-      tr.appendChild(td);
-      clientTbody.appendChild(tr);
-      return td;
-    };
+    clientHeader.appendChild(clientTitle);
+    clientHeader.appendChild(clientHeaderActions);
 
-    const appClientBrowser = makeClientRow('Browser');
-    const appClientPlatform = makeClientRow('Platform');
-    const appClientDisplay = makeClientRow('Display');
-    const appClientLocale = makeClientRow('Locale');
-    const appClientNetwork = makeClientRow('Network');
-    const appClientUa = makeClientRow('User-Agent', 'client-ua-cell');
-
-    clientTable.appendChild(clientTbody);
-    clientScroll.appendChild(clientTable);
     clientPanel.appendChild(clientHeader);
-    clientPanel.appendChild(clientScroll);
 
-    appGrid.appendChild(telemetryPanel);
-    appGrid.appendChild(inspectorPanel);
+    const appConfigClientStack = document.createElement('div');
+    appConfigClientStack.className = 'stats-app-config-stack';
+    appConfigClientStack.appendChild(inspectorPanel);
+    appConfigClientStack.appendChild(clientPanel);
+
+    const appMainCol = document.createElement('div');
+    appMainCol.className = 'stats-app-main-col';
+    appMainCol.appendChild(appConfigClientStack);
+    appMainCol.appendChild(telemetryPanel);
+
+    appGrid.appendChild(appMainCol);
     appGrid.appendChild(appKpiGrid);
 
     appPanel.appendChild(appGrid);
-    appPanel.appendChild(clientPanel);
 
     const renderApplicationTab = function () {
       const summary = computeKpiSummary();
@@ -12594,16 +12757,6 @@
       appKpiPayload.val.textContent = summary.payloadVal;
       appKpiPayload.delta.textContent = summary.payloadDelta;
 
-      const clientFields = computeClientInfoFields();
-      appClientBrowser.textContent = clientFields.browser;
-      appClientPlatform.textContent = clientFields.platform;
-      appClientDisplay.textContent = clientFields.display;
-      appClientLocale.textContent = clientFields.locale;
-      appClientNetwork.textContent = clientFields.network;
-      appClientUa.textContent = clientFields.userAgent;
-      applyClientIpToButton(appIpBtn);
-
-      renderInspectorInto(appInspectorSlug, appInspectorTbody);
       renderSteppedTelemetryChart(appChartWrap, appChartCaption);
     };
 
@@ -18174,6 +18327,8 @@
 
   function renderClientIp() {
     applyClientIpToButton(dom.toggleIpBtn);
+    const popupIpBtn = document.querySelector('#client-info-popup .ip-reveal-btn');
+    if (popupIpBtn) applyClientIpToButton(popupIpBtn);
     notifyTelemetryListeners();
   }
 
@@ -18813,11 +18968,9 @@
           const sortTrigger = dom.contextSortWrap ? dom.contextSortWrap.querySelector('.menu-submenu-trigger') : null;
           if (sortTrigger) sortTrigger.setAttribute('aria-expanded', 'false');
         } else {
-          if (dom.contextActionActivity) dom.contextActionActivity.hidden = true;
-          if (dom.contextActionTidy) dom.contextActionTidy.hidden = true;
-          if (dom.contextActionCloseAll) dom.contextActionCloseAll.hidden = true;
-          if (dom.contextSortWrap) dom.contextSortWrap.hidden = false;
-          if (dom.contextActionChangeBg) dom.contextActionChangeBg.hidden = false;
+          const onAppWindow = Boolean(
+            e.target && e.target.closest && e.target.closest('.retro-win, .retro-win-frame, .about-modal-backdrop')
+          );
           const appEl = e.target && e.target.closest
             ? e.target.closest('[data-app-slug], .app-card[data-slug]')
             : null;
@@ -18830,9 +18983,25 @@
           contextTargetSlug = hasApp ? candidateSlug : null;
           contextTargetEl = hasApp ? appEl : null;
 
-          const hasSelection = selectedDesktopIcons.size > 0;
+          const hasSelection = !onAppWindow && selectedDesktopIcons.size > 0;
           const canOpen = hasApp || hasSelection;
           const iconHidden = hasApp && isDesktopIconHidden(candidateSlug);
+
+          if (onAppWindow && !canOpen) {
+            dom.contextMenu.hidden = true;
+            return;
+          }
+
+          if (dom.contextActionActivity) dom.contextActionActivity.hidden = true;
+          if (dom.contextActionTidy) dom.contextActionTidy.hidden = true;
+          if (dom.contextActionCloseAll) dom.contextActionCloseAll.hidden = true;
+          if (dom.contextSortWrap) dom.contextSortWrap.hidden = onAppWindow;
+          if (onAppWindow && dom.contextSubmenuSort) dom.contextSubmenuSort.hidden = true;
+          if (dom.contextActionChangeBg) dom.contextActionChangeBg.hidden = onAppWindow;
+          if (onAppWindow) {
+            const sortTrigger = dom.contextSortWrap ? dom.contextSortWrap.querySelector('.menu-submenu-trigger') : null;
+            if (sortTrigger) sortTrigger.setAttribute('aria-expanded', 'false');
+          }
 
           if (dom.contextActionOpen) dom.contextActionOpen.hidden = !canOpen;
           if (dom.contextActionRename) dom.contextActionRename.hidden = !hasApp;
@@ -18841,7 +19010,7 @@
             dom.contextActionAddIcon.disabled = false;
           }
           if (dom.contextActionRemoveIcon) dom.contextActionRemoveIcon.hidden = !(hasApp && !iconHidden);
-          if (dom.contextAppSep) dom.contextAppSep.hidden = !canOpen;
+          if (dom.contextAppSep) dom.contextAppSep.hidden = !canOpen || onAppWindow;
         }
 
         dom.contextMenu.classList.remove('is-flip-x', 'is-flip-y');
