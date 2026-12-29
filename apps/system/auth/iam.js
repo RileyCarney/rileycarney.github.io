@@ -41,7 +41,7 @@
   const MIN_ROLE_NAME_LEN = 2;
   const MAX_ROLE_NAME_LEN = 32;
   const ADMIN_ROLE_KEY = 'administrator';
-  const RESET_CONFIRM_PHRASE = 'RESET CARN.SI';
+  const RESET_CONFIRM_PHRASE = 'DELETE ALL MY DATA';
 
   const ROLES = Object.freeze(['administrator', 'member', 'guest']);
   const ROLE_SET = new Set(ROLES);
