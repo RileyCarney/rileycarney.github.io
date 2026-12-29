@@ -1,38 +1,62 @@
 /* ==========================================================================
    apps/system/mascot/ri-tutorial.js
-   Interactive "Professor Ri" blackboard tutorial modal.
-   Reads apps/<slug>/tutorialimplementationplan.md, parses structured pieces,
-   and renders Professor Ri (glasses, mortarboard teacher cap, chalk pointer)
-   beside a slate blackboard with radiating chalk text explaining how each
-   piece of the system works, plus real software company architecture examples.
-   Pure DOM creation (document.createElement + textContent, zero innerHTML).
+   Interactive "Professor Ri" in-window walking tutorial.
+   Reads apps/<slug>/tutorialimplementationplan.md, parses structured pieces
+   and interactive DOM target selectors/anchors, and walks Professor Ri
+   (glasses, mortarboard teacher cap, gold tassel, wooden chalk pointer)
+   around inside the application window pointing at and explaining each part.
+   Controls embedded right beneath the mascot:
+     < (previous icon button) | list (numbered breakdown) | > (next icon button) | X (close)
+   Pure DOM creation (document.createElement + createElementNS + textContent, zero innerHTML).
    ========================================================================== */
 (function (root) {
   'use strict';
 
-  var modalEl = null;
-  var backdropEl = null;
-  var titleEl = null;
-  var badgeEl = null;
+  var SVG_NS = 'http://www.w3.org/2000/svg';
+  var WALK_SPEED_PX_S = 260;
+  var CONTROL_BAR_H = 32;
+
+  var overlayEl = null;
+  var hostWellEl = null;
+  var hostFrameEl = null;
   var canvasEl = null;
   var canvasCtx = null;
-  var navEl = null;
-  var contentEl = null;
+  var highlightEl = null;
+  var highlightBadgeEl = null;
+  var mascotDockEl = null;
+  var mascotHitEl = null;
+  var controlsEl = null;
   var prevBtn = null;
+  var listBtn = null;
   var nextBtn = null;
-  var counterEl = null;
+  var closeBtn = null;
+  var bubbleEl = null;
+  var listPopoverEl = null;
 
   var activeState = {
     open: false,
     slug: null,
     appTitle: null,
     plan: null,
-    slideIndex: 0, // 0 = overview, 1..N = piece index
+    pieceIndex: 0,
     loading: false,
     error: null,
+    listOpen: false,
+    mode: 'idle', // 'walk' | 'point' | 'idle'
     animPhase: 0,
     rafId: null,
-    lastTime: 0
+    lastTime: 0,
+    overlayW: 640,
+    overlayH: 420,
+    scale: 2,
+    curX: 24,
+    curY: 24,
+    destX: 24,
+    destY: 24,
+    facingLeft: false,
+    targetRect: null,
+    keyHandlerInstalled: false,
+    resizeHandlerInstalled: false
   };
 
   function stripMarkdownInline(str) {
@@ -97,6 +121,68 @@
     };
   }
 
+  function fallbackAnchorForIndex(pieceNum, totalCount) {
+    var presets = [
+      { x: 26, y: 34 },
+      { x: 70, y: 34 },
+      { x: 28, y: 68 },
+      { x: 72, y: 68 },
+      { x: 50, y: 22 }
+    ];
+    if (pieceNum >= 1 && pieceNum <= presets.length) {
+      return presets[pieceNum - 1];
+    }
+    var count = Math.max(1, totalCount || 4);
+    var t = ((pieceNum - 1) % count) / count;
+    return {
+      x: Math.round(20 + t * 60),
+      y: pieceNum % 2 === 0 ? 64 : 34
+    };
+  }
+
+  function clampNum(v, minV, maxV) {
+    return Math.max(minV, Math.min(maxV, v));
+  }
+
+  function parseInteractiveTarget(block, pieceNum, totalCount) {
+    var raw = String(block || '');
+    var selector = '';
+    var tourSpot = '';
+    var anchor = null;
+
+    var selMatch = raw.match(/[-*]\s+\*\*Selector\*\*\s*:\s*(.+)$/im);
+    if (selMatch) {
+      selector = stripMarkdownInline(selMatch[1]);
+    }
+
+    var ancMatch = raw.match(/[-*]\s+\*\*Anchor\*\*\s*:\s*(.+)$/im);
+    if (ancMatch) {
+      var ancStr = stripMarkdownInline(ancMatch[1]);
+      var nums = ancStr.match(/(-?\d+(?:\.\d+)?)\s*%?\s*,\s*(-?\d+(?:\.\d+)?)\s*%?/);
+      if (nums) {
+        anchor = {
+          x: clampNum(Number(nums[1]), 0, 100),
+          y: clampNum(Number(nums[2]), 0, 100)
+        };
+      }
+    }
+
+    var spotMatch = raw.match(/[-*]\s+\*\*Tour\s+Spot\*\*\s*:\s*(.+)$/im);
+    if (spotMatch) {
+      tourSpot = stripMarkdownInline(spotMatch[1]);
+    }
+
+    if (!anchor) {
+      anchor = fallbackAnchorForIndex(pieceNum, totalCount);
+    }
+
+    return {
+      selector: selector,
+      anchor: anchor,
+      tourSpot: tourSpot
+    };
+  }
+
   function parsePlanMarkdown(md) {
     var raw = String(md || '').replace(/^\uFEFF/, '');
     var titleMatch = raw.match(/^#\s+(.+)$/m);
@@ -145,15 +231,21 @@
         var summaryRaw = extractH4('Summary');
         var lessonRaw = extractH4('Professor Ri');
         var examplesRaw = extractH4('Software Company');
+        var targetRaw = extractH4('Interactive Target');
 
         var lessonParsed = splitLessonAndDiagram(lessonRaw);
+        var targetParsed = parseInteractiveTarget(targetRaw, cur.index, matches.length);
+
         pieces.push({
           index: cur.index,
           name: cur.name,
           summary: stripMarkdownInline(summaryRaw.replace(/\r?\n+/g, ' ')),
           blackboardText: lessonParsed.blackboardText,
           blackboardDiagram: lessonParsed.blackboardDiagram,
-          companyExamples: parseBulletCompanies(examplesRaw)
+          companyExamples: parseBulletCompanies(examplesRaw),
+          selector: targetParsed.selector,
+          anchor: targetParsed.anchor,
+          tourSpot: targetParsed.tourSpot
         });
       }
     }
@@ -163,6 +255,84 @@
       appSummary: appSummary,
       mascotNote: mascotNote,
       pieces: pieces
+    };
+  }
+
+  function rectOverlapArea(a, b) {
+    var x1 = Math.max(a.x, b.x);
+    var y1 = Math.max(a.y, b.y);
+    var x2 = Math.min(a.x + a.w, b.x + b.w);
+    var y2 = Math.min(a.y + a.h, b.y + b.h);
+    if (x2 <= x1 || y2 <= y1) return 0;
+    return (x2 - x1) * (y2 - y1);
+  }
+
+  function computeMascotSpot(overlayW, overlayH, targetRect, mascotW, mascotH) {
+    var ow = Math.max(120, Number(overlayW) || 640);
+    var oh = Math.max(120, Number(overlayH) || 420);
+    var mw = Math.max(24, Number(mascotW) || 72);
+    var mh = Math.max(32, Number(mascotH) || 96);
+    var tr = targetRect || { x: ow * 0.4, y: oh * 0.4, w: 120, h: 60 };
+    var margin = 14;
+    var minX = 8;
+    var maxX = Math.max(minX, ow - mw - 8);
+    var minY = 18; // leave headroom for mortarboard cap
+    var maxY = Math.max(minY, oh - mh - CONTROL_BAR_H - 8);
+
+    var targetCx = tr.x + tr.w / 2;
+    var targetCy = tr.y + tr.h / 2;
+
+    var candidates = [
+      // right side (preferred, tie-break weight 0)
+      {
+        name: 'right',
+        priority: 0,
+        x: clampNum(Math.round(tr.x + tr.w + margin), minX, maxX),
+        y: clampNum(Math.round(targetCy - mh / 2), minY, maxY)
+      },
+      // left side
+      {
+        name: 'left',
+        priority: 1,
+        x: clampNum(Math.round(tr.x - mw - margin), minX, maxX),
+        y: clampNum(Math.round(targetCy - mh / 2), minY, maxY)
+      },
+      // below
+      {
+        name: 'below',
+        priority: 2,
+        x: clampNum(Math.round(targetCx - mw / 2), minX, maxX),
+        y: clampNum(Math.round(tr.y + tr.h + margin), minY, maxY)
+      },
+      // above
+      {
+        name: 'above',
+        priority: 3,
+        x: clampNum(Math.round(targetCx - mw / 2), minX, maxX),
+        y: clampNum(Math.round(tr.y - mh - margin - CONTROL_BAR_H * 0.6), minY, maxY)
+      }
+    ];
+
+    var best = candidates[0];
+    var bestOverlap = Infinity;
+    var bestPriority = Infinity;
+
+    for (var i = 0; i < candidates.length; i++) {
+      var c = candidates[i];
+      var mRect = { x: c.x, y: c.y, w: mw, h: mh + CONTROL_BAR_H * 0.5 };
+      var overlap = rectOverlapArea(mRect, tr);
+      if (overlap < bestOverlap - 1 || (Math.abs(overlap - bestOverlap) <= 1 && c.priority < bestPriority)) {
+        bestOverlap = overlap;
+        bestPriority = c.priority;
+        best = c;
+      }
+    }
+
+    var mascotCx = best.x + mw / 2;
+    return {
+      x: best.x,
+      y: best.y,
+      facingLeft: targetCx < mascotCx
     };
   }
 
@@ -189,6 +359,210 @@
       lines.push(line);
     }
     return lines;
+  }
+
+  function drawProfessorAccessories(ctx, rx, ry, s, phase, flipX) {
+    var u = s / 4; // original accessories were authored at scale s=4
+
+    ctx.save();
+    if (flipX) {
+      var spriteW = 24 * s;
+      ctx.translate(rx + spriteW, 0);
+      ctx.scale(-1, 1);
+      rx = 0;
+    }
+
+    // Teacher mortarboard cap on top of Ri's purple hexagon head
+    var capY = ry - Math.round(6 * u);
+    // Skullcap base
+    ctx.fillStyle = '#14141c';
+    ctx.fillRect(rx + Math.round(30 * u), capY + Math.round(6 * u), Math.round(36 * u), Math.round(10 * u));
+    ctx.fillStyle = '#282838';
+    ctx.fillRect(rx + Math.round(34 * u), capY + Math.round(6 * u), Math.round(28 * u), Math.round(4 * u));
+    // Flat mortarboard diamond / top plate
+    ctx.fillStyle = '#0e0e15';
+    ctx.beginPath();
+    ctx.moveTo(rx + Math.round(48 * u), capY - Math.round(8 * u));
+    ctx.lineTo(rx + Math.round(92 * u), capY + Math.round(4 * u));
+    ctx.lineTo(rx + Math.round(48 * u), capY + Math.round(14 * u));
+    ctx.lineTo(rx + Math.round(4 * u), capY + Math.round(4 * u));
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#3c3c52';
+    ctx.lineWidth = Math.max(1, Math.round(2 * u));
+    ctx.stroke();
+    // Center button
+    ctx.fillStyle = '#f1c40f';
+    ctx.fillRect(rx + Math.round(45 * u), capY + Math.round(1 * u), Math.max(2, Math.round(6 * u)), Math.max(2, Math.round(4 * u)));
+    // Hanging gold tassel (with subtle sway)
+    var tasselSway = Math.round(Math.sin(phase * 2.5) * 2 * u);
+    ctx.fillStyle = '#f1c40f';
+    ctx.fillRect(rx + Math.round(48 * u), capY + Math.round(3 * u), Math.round(28 * u), Math.max(1, Math.round(2 * u)));
+    ctx.fillRect(rx + Math.round(74 * u), capY + Math.round(5 * u), Math.max(2, Math.round(3 * u)), Math.round(18 * u));
+    ctx.fillRect(rx + Math.round(72 * u) + tasselSway, capY + Math.round(23 * u), Math.max(3, Math.round(7 * u)), Math.max(4, Math.round(8 * u)));
+
+    // Pixel-art teacher glasses over Ri's eyes
+    var gy = ry + Math.round(19 * u);
+    ctx.fillStyle = '#121218';
+    // Bridge
+    ctx.fillRect(rx + Math.round(42 * u), gy + Math.round(3 * u), Math.round(12 * u), Math.max(1, Math.round(3 * u)));
+    // Left lens frame + glint
+    ctx.fillRect(rx + Math.round(24 * u), gy, Math.round(20 * u), Math.round(12 * u));
+    ctx.fillStyle = '#a6e3ff';
+    ctx.fillRect(rx + Math.round(27 * u), gy + Math.round(2 * u), Math.round(14 * u), Math.round(8 * u));
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(rx + Math.round(29 * u), gy + Math.round(3 * u), Math.max(2, Math.round(4 * u)), Math.max(1, Math.round(2 * u)));
+    // Right lens frame + glint
+    ctx.fillStyle = '#121218';
+    ctx.fillRect(rx + Math.round(52 * u), gy, Math.round(20 * u), Math.round(12 * u));
+    ctx.fillStyle = '#a6e3ff';
+    ctx.fillRect(rx + Math.round(55 * u), gy + Math.round(2 * u), Math.round(14 * u), Math.round(8 * u));
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(rx + Math.round(57 * u), gy + Math.round(3 * u), Math.max(2, Math.round(4 * u)), Math.max(1, Math.round(2 * u)));
+    // Subtle dark pupils visible behind glasses
+    ctx.fillStyle = '#1b1b26';
+    ctx.fillRect(rx + Math.round(34 * u), gy + Math.round(5 * u), Math.max(2, Math.round(4 * u)), Math.max(2, Math.round(4 * u)));
+    ctx.fillRect(rx + Math.round(60 * u), gy + Math.round(5 * u), Math.max(2, Math.round(4 * u)), Math.max(2, Math.round(4 * u)));
+    // Side arms of glasses
+    ctx.fillStyle = '#121218';
+    ctx.fillRect(rx + Math.round(18 * u), gy + Math.round(2 * u), Math.max(2, Math.round(6 * u)), Math.max(1, Math.round(3 * u)));
+    ctx.fillRect(rx + Math.round(72 * u), gy + Math.round(2 * u), Math.max(2, Math.round(6 * u)), Math.max(1, Math.round(3 * u)));
+
+    ctx.restore();
+  }
+
+  function drawSpriteFrame(ctx, frame, rx, ry, s, flipX) {
+    var sprites = root.RCRiSprites;
+    if (sprites && sprites.PALETTE && frame) {
+      var pal = sprites.PALETTE;
+      var w = (sprites.WIDTH || frame[0].length) * s;
+      ctx.save();
+      if (flipX) {
+        ctx.translate(rx + w, 0);
+        ctx.scale(-1, 1);
+        rx = 0;
+      }
+      for (var row = 0; row < frame.length; row++) {
+        var rline = frame[row];
+        for (var col = 0; col < rline.length; col++) {
+          var ch = rline.charAt(col);
+          var color = pal[ch];
+          if (!color) continue;
+          ctx.fillStyle = color;
+          ctx.fillRect(rx + col * s, ry + row * s, s, s);
+        }
+      }
+      ctx.restore();
+    } else {
+      var u = s / 4;
+      ctx.fillStyle = '#2a1745';
+      ctx.fillRect(rx + Math.round(24 * u), ry + Math.round(4 * u), Math.round(48 * u), Math.round(44 * u));
+      ctx.fillStyle = '#6b3fa0';
+      ctx.fillRect(rx + Math.round(28 * u), ry + Math.round(8 * u), Math.round(40 * u), Math.round(36 * u));
+      ctx.fillStyle = '#15151c';
+      ctx.fillRect(rx + Math.round(28 * u), ry + Math.round(52 * u), Math.round(40 * u), Math.round(56 * u));
+      ctx.fillStyle = '#c0392b';
+      ctx.fillRect(rx + Math.round(42 * u), ry + Math.round(58 * u), Math.round(12 * u), Math.round(8 * u));
+    }
+  }
+
+  function drawWalkingProfessorRi(ctx, opts) {
+    if (!ctx) return;
+    var o = opts || {};
+    var s = Math.max(2, Math.round(Number(o.scale) || 2));
+    var rx = Math.round(Number(o.x) || 0);
+    var baseRy = Math.round(Number(o.y) || 0);
+    var phase = Number(o.phase) || 0;
+    var mode = o.mode || 'idle';
+    var flipX = Boolean(o.flipX);
+    var pointerTarget = o.pointerTarget || null;
+
+    var bob = mode === 'walk'
+      ? Math.round(Math.abs(Math.sin(phase * 10.0)) * -s)
+      : Math.round(Math.sin(phase * 2.2) * 1.2);
+    var ry = baseRy + bob;
+
+    // Soft ground shadow under Ri
+    var spriteW = 24 * s;
+    var spriteH = 32 * s;
+    ctx.save();
+    ctx.fillStyle = 'rgba(10, 6, 20, 0.35)';
+    ctx.beginPath();
+    ctx.ellipse(rx + spriteW / 2, baseRy + spriteH - 2, spriteW * 0.34, Math.max(3, s * 1.4), 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // Pick sprite frame
+    var sprites = root.RCRiSprites;
+    var frame = null;
+    if (sprites && sprites.ANIMATIONS) {
+      if (mode === 'walk' && sprites.ANIMATIONS.walk && sprites.ANIMATIONS.walk.length > 0) {
+        var wi = Math.floor(phase * 7) % sprites.ANIMATIONS.walk.length;
+        frame = sprites.ANIMATIONS.walk[wi];
+      } else if (mode === 'point' && sprites.ANIMATIONS.point && sprites.ANIMATIONS.point.length > 0) {
+        frame = sprites.ANIMATIONS.point[0];
+      } else if (sprites.ANIMATIONS.idle && sprites.ANIMATIONS.idle.length > 0) {
+        frame = sprites.ANIMATIONS.idle[0];
+      }
+    }
+
+    drawSpriteFrame(ctx, frame, rx, ry, s, flipX);
+    drawProfessorAccessories(ctx, rx, ry, s, phase, flipX);
+
+    // Chalk pointer stick + pulsing highlight ray when pointing at a target
+    if (mode === 'point' && pointerTarget && typeof pointerTarget.x === 'number' && typeof pointerTarget.y === 'number') {
+      var handX = flipX ? (rx + Math.round(5 * s)) : (rx + Math.round(19 * s));
+      var handY = ry + Math.round(19 * s);
+      var tx = pointerTarget.x;
+      var ty = pointerTarget.y;
+      var dx = tx - handX;
+      var dy = ty - handY;
+      var dist = Math.hypot(dx, dy) || 1;
+      var ux = dx / dist;
+      var uy = dy / dist;
+
+      // Wooden chalk pointer (short stick extending from hand toward target)
+      var stickLen = Math.min(Math.max(18, dist * 0.65), 42 * (s / 3));
+      var tipLift = Math.sin(phase * 3.0) * 3;
+      var stickEndX = handX + ux * stickLen;
+      var stickEndY = handY + uy * stickLen + tipLift;
+
+      // Pulsing dashed highlight ray from pointer tip to target center
+      var pulse = 0.5 + 0.4 * Math.sin(phase * 3.2);
+      ctx.save();
+      ctx.strokeStyle = 'rgba(246, 223, 140, ' + pulse.toFixed(2) + ')';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([5, 5]);
+      ctx.beginPath();
+      ctx.moveTo(stickEndX, stickEndY);
+      ctx.lineTo(tx, ty);
+      ctx.stroke();
+      ctx.restore();
+
+      // Solid wooden pointer rod + white chalk tip
+      ctx.save();
+      ctx.strokeStyle = '#d4a373';
+      ctx.lineWidth = Math.max(2, Math.round(s * 1.1));
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(handX, handY);
+      ctx.lineTo(stickEndX, stickEndY);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#f4f4f8';
+      ctx.lineWidth = Math.max(2, Math.round(s * 0.9));
+      ctx.beginPath();
+      ctx.moveTo(stickEndX - ux * 5, stickEndY - uy * 5);
+      ctx.lineTo(stickEndX, stickEndY);
+      ctx.stroke();
+
+      // Small pulsing target dot
+      ctx.fillStyle = '#f9e79f';
+      ctx.beginPath();
+      ctx.arc(tx, ty, 3.5 + Math.sin(phase * 4.0) * 1.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
   }
 
   function drawProfessorScene(ctx, opts) {
@@ -218,7 +592,6 @@
     var bw = w - bx - 14;
     var bh = h - 38;
 
-    // Outer wooden frame
     ctx.fillStyle = '#5a351c';
     ctx.fillRect(bx - 6, by - 6, bw + 12, bh + 12);
     ctx.fillStyle = '#8b5732';
@@ -226,14 +599,12 @@
     ctx.fillStyle = '#3f2411';
     ctx.fillRect(bx - 2, by - 2, bw + 4, bh + 4);
 
-    // Slate green chalkboard surface with subtle dust sheen
     ctx.fillStyle = '#1b3b2b';
     ctx.fillRect(bx, by, bw, bh);
     ctx.fillStyle = 'rgba(255, 255, 255, 0.035)';
     ctx.fillRect(bx + 10, by + 18, bw - 28, bh - 42);
     ctx.fillRect(bx + 30, by + 40, bw - 80, 14);
 
-    // Chalk ledge + chalk sticks + felt eraser
     ctx.fillStyle = '#6f4324';
     ctx.fillRect(bx - 8, by + bh + 4, bw + 16, 8);
     ctx.fillStyle = '#4c2c16';
@@ -242,13 +613,11 @@
     ctx.fillRect(bx + 18, by + bh + 1, 22, 4);
     ctx.fillStyle = '#f6df8c';
     ctx.fillRect(bx + 46, by + bh + 1, 14, 4);
-    // Eraser
     ctx.fillStyle = '#2d2d34';
     ctx.fillRect(bx + bw - 54, by + bh - 4, 28, 6);
     ctx.fillStyle = '#8d6e63';
     ctx.fillRect(bx + bw - 54, by + bh + 2, 28, 3);
 
-    // Radiating chalk dashed rays going from Professor Ri into the blackboard
     var pulse = 0.55 + 0.35 * Math.sin(phase * 3.0);
     ctx.save();
     ctx.strokeStyle = 'rgba(246, 223, 140, ' + pulse.toFixed(2) + ')';
@@ -266,7 +635,6 @@
     ctx.stroke();
     ctx.restore();
 
-    // Chalk typography on the blackboard
     ctx.save();
     ctx.beginPath();
     ctx.rect(bx + 6, by + 6, bw - 12, bh - 12);
@@ -287,7 +655,6 @@
       cursorY += 16;
     }
 
-    // Chalk underline
     ctx.fillStyle = 'rgba(244, 244, 248, 0.45)';
     ctx.fillRect(bx + 14, cursorY - 10, Math.min(bw - 28, 220), 2);
     cursorY += 4;
@@ -313,95 +680,14 @@
     }
     ctx.restore();
 
-    // --- Professor Ri (left side, pixel-art scale = 4) ---
     var s = 4;
     var rx = 24;
     var ry = 60 + Math.round(Math.sin(phase * 2.2) * 1.5);
-
-    // Draw base Ri sprite if available, otherwise draw crisp pixel fallback
     var sprites = root.RCRiSprites;
-    if (sprites && sprites.ANIMATIONS && sprites.ANIMATIONS.idle && sprites.PALETTE) {
-      var frame = sprites.ANIMATIONS.idle[0];
-      var pal = sprites.PALETTE;
-      for (var row = 0; row < frame.length; row++) {
-        var rline = frame[row];
-        for (var col = 0; col < rline.length; col++) {
-          var ch = rline.charAt(col);
-          var color = pal[ch];
-          if (!color) continue;
-          ctx.fillStyle = color;
-          ctx.fillRect(rx + col * s, ry + row * s, s, s);
-        }
-      }
-    } else {
-      // Fallback purple hexagon head + tuxedo body
-      ctx.fillStyle = '#2a1745';
-      ctx.fillRect(rx + 24, ry + 4, 48, 44);
-      ctx.fillStyle = '#6b3fa0';
-      ctx.fillRect(rx + 28, ry + 8, 40, 36);
-      ctx.fillStyle = '#15151c';
-      ctx.fillRect(rx + 28, ry + 52, 40, 56);
-      ctx.fillStyle = '#c0392b';
-      ctx.fillRect(rx + 42, ry + 58, 12, 8);
-    }
+    var idleFrame = (sprites && sprites.ANIMATIONS && sprites.ANIMATIONS.idle) ? sprites.ANIMATIONS.idle[0] : null;
+    drawSpriteFrame(ctx, idleFrame, rx, ry, s, false);
+    drawProfessorAccessories(ctx, rx, ry, s, phase, false);
 
-    // Teacher mortarboard cap on top of Ri's purple hexagon head
-    var capY = ry - 6;
-    // Skullcap base
-    ctx.fillStyle = '#14141c';
-    ctx.fillRect(rx + 30, capY + 6, 36, 10);
-    ctx.fillStyle = '#282838';
-    ctx.fillRect(rx + 34, capY + 6, 28, 4);
-    // Flat mortarboard diamond / top plate
-    ctx.fillStyle = '#0e0e15';
-    ctx.beginPath();
-    ctx.moveTo(rx + 48, capY - 8);
-    ctx.lineTo(rx + 92, capY + 4);
-    ctx.lineTo(rx + 48, capY + 14);
-    ctx.lineTo(rx + 4, capY + 4);
-    ctx.closePath();
-    ctx.fill();
-    ctx.strokeStyle = '#3c3c52';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-    // Center button
-    ctx.fillStyle = '#f1c40f';
-    ctx.fillRect(rx + 45, capY + 1, 6, 4);
-    // Hanging gold tassel (with subtle sway)
-    var tasselSway = Math.round(Math.sin(phase * 2.5) * 2);
-    ctx.fillStyle = '#f1c40f';
-    ctx.fillRect(rx + 48, capY + 3, 28, 2);
-    ctx.fillRect(rx + 74, capY + 5, 3, 18);
-    ctx.fillRect(rx + 72 + tasselSway, capY + 23, 7, 8);
-
-    // Pixel-art teacher glasses over Ri's eyes (rows 5..6 of sprite)
-    var gy = ry + 19;
-    ctx.fillStyle = '#121218';
-    // Bridge
-    ctx.fillRect(rx + 42, gy + 3, 12, 3);
-    // Left lens frame + glint
-    ctx.fillRect(rx + 24, gy, 20, 12);
-    ctx.fillStyle = '#a6e3ff';
-    ctx.fillRect(rx + 27, gy + 2, 14, 8);
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(rx + 29, gy + 3, 4, 2);
-    // Right lens frame + glint
-    ctx.fillStyle = '#121218';
-    ctx.fillRect(rx + 52, gy, 20, 12);
-    ctx.fillStyle = '#a6e3ff';
-    ctx.fillRect(rx + 55, gy + 2, 14, 8);
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(rx + 57, gy + 3, 4, 2);
-    // Subtle dark pupils visible behind glasses
-    ctx.fillStyle = '#1b1b26';
-    ctx.fillRect(rx + 34, gy + 5, 4, 4);
-    ctx.fillRect(rx + 60, gy + 5, 4, 4);
-    // Side arms of glasses
-    ctx.fillStyle = '#121218';
-    ctx.fillRect(rx + 18, gy + 2, 6, 3);
-    ctx.fillRect(rx + 72, gy + 2, 6, 3);
-
-    // Animated wooden chalk pointer aimed at the blackboard
     var tipLift = Math.round(Math.sin(phase * 3.0) * 6);
     ctx.strokeStyle = '#d4a373';
     ctx.lineWidth = 4;
@@ -416,7 +702,6 @@
     ctx.lineTo(bx + 12, by + 63 + tipLift);
     ctx.stroke();
 
-    // Small nameplate under Professor Ri
     ctx.fillStyle = '#6b3fa0';
     ctx.fillRect(20, h - 19, 108, 15);
     ctx.fillStyle = '#ffffff';
@@ -432,67 +717,469 @@
     }
   }
 
-  function getSceneData() {
+  function clearEl(el) {
+    while (el && el.firstChild) {
+      el.removeChild(el.firstChild);
+    }
+  }
+
+  function makeIconSvg(kind) {
+    var svg = document.createElementNS(SVG_NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 16 16');
+    svg.setAttribute('width', '14');
+    svg.setAttribute('height', '14');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '2');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+
+    if (kind === 'prev') {
+      var p1 = document.createElementNS(SVG_NS, 'polyline');
+      p1.setAttribute('points', '10 3 5 8 10 13');
+      svg.appendChild(p1);
+    } else if (kind === 'next') {
+      var p2 = document.createElementNS(SVG_NS, 'polyline');
+      p2.setAttribute('points', '6 3 11 8 6 13');
+      svg.appendChild(p2);
+    } else if (kind === 'list') {
+      var lines = [
+        { x1: 6, y1: 4, x2: 14, y2: 4 },
+        { x1: 6, y1: 8, x2: 14, y2: 8 },
+        { x1: 6, y1: 12, x2: 14, y2: 12 }
+      ];
+      lines.forEach(function (ln) {
+        var el = document.createElementNS(SVG_NS, 'line');
+        el.setAttribute('x1', String(ln.x1));
+        el.setAttribute('y1', String(ln.y1));
+        el.setAttribute('x2', String(ln.x2));
+        el.setAttribute('y2', String(ln.y2));
+        svg.appendChild(el);
+      });
+      [4, 8, 12].forEach(function (cy) {
+        var dot = document.createElementNS(SVG_NS, 'circle');
+        dot.setAttribute('cx', '2.5');
+        dot.setAttribute('cy', String(cy));
+        dot.setAttribute('r', '1');
+        dot.setAttribute('fill', 'currentColor');
+        dot.setAttribute('stroke', 'none');
+        svg.appendChild(dot);
+      });
+    } else if (kind === 'close') {
+      var x1 = document.createElementNS(SVG_NS, 'line');
+      x1.setAttribute('x1', '4');
+      x1.setAttribute('y1', '4');
+      x1.setAttribute('x2', '12');
+      x1.setAttribute('y2', '12');
+      var x2 = document.createElementNS(SVG_NS, 'line');
+      x2.setAttribute('x1', '12');
+      x2.setAttribute('y1', '4');
+      x2.setAttribute('x2', '4');
+      x2.setAttribute('y2', '12');
+      svg.appendChild(x1);
+      svg.appendChild(x2);
+    }
+    return svg;
+  }
+
+  function findHostFrame(slug, opts) {
+    if (opts && opts.frame && opts.frame.nodeType === 1) {
+      return opts.frame;
+    }
+    if (typeof document === 'undefined' || !document.querySelector) return null;
+    try {
+      return document.querySelector('.app-win-frame[data-app-slug="' + slug + '"]:not(.is-closed):not(.is-minimized)');
+    } catch (_e) {
+      return null;
+    }
+  }
+
+  function measureOverlay() {
+    if (!overlayEl || !canvasEl) return;
+    var r = overlayEl.getBoundingClientRect ? overlayEl.getBoundingClientRect() : null;
+    var w = Math.max(240, Math.round((r && r.width) || root.innerWidth || 640));
+    var h = Math.max(200, Math.round((r && r.height) || root.innerHeight || 420));
+    activeState.overlayW = w;
+    activeState.overlayH = h;
+    activeState.scale = (w < 500 || h < 340) ? 2 : 3;
+    if (canvasEl.width !== w || canvasEl.height !== h) {
+      canvasEl.width = w;
+      canvasEl.height = h;
+    }
+  }
+
+  function isElementVisibleInDoc(el, doc) {
+    if (!el || typeof el.getBoundingClientRect !== 'function') return false;
+    var rect = el.getBoundingClientRect();
+    if (!rect || rect.width <= 4 || rect.height <= 4) return false;
+    try {
+      var win = doc && doc.defaultView ? doc.defaultView : null;
+      if (win && typeof win.getComputedStyle === 'function') {
+        var cs = win.getComputedStyle(el);
+        if (cs && (cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) === 0)) {
+          return false;
+        }
+      }
+    } catch (_e) { /* ignore */ }
+    return true;
+  }
+
+  function resolveTargetRect(piece) {
+    var ow = activeState.overlayW;
+    var oh = activeState.overlayH;
+    var anchor = (piece && piece.anchor) || fallbackAnchorForIndex(piece ? piece.index : 1, activeState.plan ? activeState.plan.pieces.length : 4);
+
+    if (hostFrameEl && piece && piece.selector) {
+      var iframe = hostFrameEl.querySelector ? hostFrameEl.querySelector('iframe.app-win-iframe') : null;
+      if (iframe && typeof iframe.getBoundingClientRect === 'function') {
+        try {
+          var doc = iframe.contentDocument;
+          if (doc && typeof doc.querySelectorAll === 'function') {
+            var iframeRect = iframe.getBoundingClientRect();
+            var ovRect = overlayEl && overlayEl.getBoundingClientRect ? overlayEl.getBoundingClientRect() : iframeRect;
+            var parts = piece.selector.split(',');
+            for (var i = 0; i < parts.length; i++) {
+              var sel = parts[i].trim();
+              if (!sel) continue;
+              var el = doc.querySelector(sel);
+              if (!isElementVisibleInDoc(el, doc)) continue;
+              var er = el.getBoundingClientRect();
+              var lx = (iframeRect.left - ovRect.left) + er.left;
+              var ly = (iframeRect.top - ovRect.top) + er.top;
+              var rx = Math.min(ow - 4, lx + er.width);
+              var by = Math.min(oh - 4, ly + er.height);
+              lx = Math.max(4, lx);
+              ly = Math.max(4, ly);
+              if (rx - lx > 8 && by - ly > 8) {
+                return { x: Math.round(lx), y: Math.round(ly), w: Math.round(rx - lx), h: Math.round(by - ly), resolved: true };
+              }
+            }
+          }
+        } catch (_e) {
+          // Cross-origin / opaque file:// fallback uses anchor percentages below.
+        }
+      }
+    }
+
+    var fw = Math.min(180, Math.max(96, Math.round(ow * 0.24)));
+    var fh = Math.min(92, Math.max(54, Math.round(oh * 0.16)));
+    var fx = clampNum(Math.round((anchor.x / 100) * ow - fw / 2), 10, Math.max(10, ow - fw - 10));
+    var fy = clampNum(Math.round((anchor.y / 100) * oh - fh / 2), 10, Math.max(10, oh - fh - 10));
+    return { x: fx, y: fy, w: fw, h: fh, resolved: false };
+  }
+
+  function updateMascotDockPosition() {
+    if (!mascotDockEl) return;
+    var s = activeState.scale;
+    var mw = 24 * s;
+    var mh = 32 * s;
+    mascotDockEl.style.left = Math.round(activeState.curX) + 'px';
+    mascotDockEl.style.top = Math.round(activeState.curY) + 'px';
+    mascotDockEl.style.width = mw + 'px';
+    mascotDockEl.style.height = (mh + CONTROL_BAR_H) + 'px';
+    if (mascotHitEl) {
+      mascotHitEl.style.height = mh + 'px';
+    }
+  }
+
+  function positionHighlightAndBubble() {
+    var ow = activeState.overlayW;
+    var oh = activeState.overlayH;
+    var tr = activeState.targetRect;
+    var s = activeState.scale;
+    var mw = 24 * s;
+    var mh = 32 * s;
+
+    if (highlightEl) {
+      if (tr && !activeState.loading && !activeState.error && activeState.plan) {
+        highlightEl.hidden = false;
+        highlightEl.style.left = tr.x + 'px';
+        highlightEl.style.top = tr.y + 'px';
+        highlightEl.style.width = tr.w + 'px';
+        highlightEl.style.height = tr.h + 'px';
+        if (highlightBadgeEl) {
+          var curPiece = activeState.plan.pieces[activeState.pieceIndex];
+          highlightBadgeEl.textContent = curPiece ? String(curPiece.index) : String(activeState.pieceIndex + 1);
+        }
+      } else {
+        highlightEl.hidden = true;
+      }
+    }
+
+    if (bubbleEl) {
+      var showBubble = activeState.mode !== 'walk' && !activeState.listOpen;
+      bubbleEl.hidden = !showBubble;
+      if (showBubble) {
+        var bw = Math.min(310, Math.max(210, ow - 24));
+        bubbleEl.style.width = bw + 'px';
+        var bh = Math.min(Math.round(oh * 0.56), bubbleEl.offsetHeight || 160);
+
+        var candidates = [
+          // below mascot
+          { x: activeState.destX + mw / 2 - bw / 2, y: activeState.destY + mh + CONTROL_BAR_H + 8 },
+          // right of mascot
+          { x: activeState.destX + mw + 12, y: activeState.destY },
+          // left of mascot
+          { x: activeState.destX - bw - 12, y: activeState.destY },
+          // above mascot
+          { x: activeState.destX + mw / 2 - bw / 2, y: activeState.destY - bh - 18 }
+        ];
+
+        var best = { x: 12, y: Math.max(12, oh - bh - 12) };
+        var bestOverlap = Infinity;
+        for (var i = 0; i < candidates.length; i++) {
+          var cx = clampNum(Math.round(candidates[i].x), 8, Math.max(8, ow - bw - 8));
+          var cy = clampNum(Math.round(candidates[i].y), 8, Math.max(8, oh - bh - 8));
+          var br = { x: cx, y: cy, w: bw, h: bh };
+          var ov = tr ? rectOverlapArea(br, tr) : 0;
+          ov += rectOverlapArea(br, { x: activeState.destX, y: activeState.destY, w: mw, h: mh + CONTROL_BAR_H }) * 1.5;
+          if (ov < bestOverlap) {
+            bestOverlap = ov;
+            best = { x: cx, y: cy };
+          }
+        }
+        bubbleEl.style.left = best.x + 'px';
+        bubbleEl.style.top = best.y + 'px';
+      }
+    }
+
+    if (listPopoverEl) {
+      listPopoverEl.hidden = !activeState.listOpen;
+      if (activeState.listOpen) {
+        var lw = Math.min(320, Math.max(220, ow - 24));
+        var lh = Math.min(320, Math.max(140, oh - 40));
+        listPopoverEl.style.width = lw + 'px';
+        listPopoverEl.style.maxHeight = lh + 'px';
+        var lx = clampNum(Math.round(activeState.curX + mw / 2 - lw / 2), 8, Math.max(8, ow - lw - 8));
+        var ly = clampNum(Math.round(activeState.curY - lh - 12), 8, Math.max(8, oh - lh - 8));
+        if (activeState.curY < lh + 20) {
+          ly = clampNum(Math.round(activeState.curY + mh + CONTROL_BAR_H + 8), 8, Math.max(8, oh - lh - 8));
+        }
+        listPopoverEl.style.left = lx + 'px';
+        listPopoverEl.style.top = ly + 'px';
+      }
+    }
+  }
+
+  function renderControlsState() {
+    var plan = activeState.plan;
+    var total = plan && plan.pieces ? plan.pieces.length : 0;
+    if (prevBtn) prevBtn.disabled = !plan || activeState.pieceIndex <= 0;
+    if (nextBtn) nextBtn.disabled = !plan || activeState.pieceIndex >= total - 1;
+    if (listBtn) {
+      listBtn.disabled = !plan || total === 0;
+      listBtn.setAttribute('aria-expanded', activeState.listOpen ? 'true' : 'false');
+      listBtn.classList.toggle('is-active', activeState.listOpen);
+    }
+  }
+
+  function renderBubbleContent() {
+    if (!bubbleEl) return;
+    clearEl(bubbleEl);
+
+    var appLabel = activeState.appTitle || activeState.slug || 'Application';
+    var planPath = 'apps/' + (activeState.slug || 'app') + '/tutorialimplementationplan.md';
+
+    var head = document.createElement('div');
+    head.className = 'ri-tour-bubble-head';
+
+    var stepBadge = document.createElement('span');
+    stepBadge.className = 'ri-tour-step-badge';
+
+    var spotBadge = document.createElement('span');
+    spotBadge.className = 'ri-tour-spot-badge';
+
+    head.appendChild(stepBadge);
+    head.appendChild(spotBadge);
+    bubbleEl.appendChild(head);
+
+    var title = document.createElement('h3');
+    title.className = 'ri-tour-bubble-title';
+    bubbleEl.appendChild(title);
+
+    var body = document.createElement('p');
+    body.className = 'ri-tour-bubble-body';
+    bubbleEl.appendChild(body);
+
+    if (activeState.loading) {
+      stepBadge.textContent = 'Loading';
+      title.textContent = 'Professor Ri — ' + appLabel;
+      body.textContent = 'Opening ' + planPath + '...';
+      return;
+    }
+
+    if (activeState.error || !activeState.plan || activeState.plan.pieces.length === 0) {
+      stepBadge.textContent = 'Offline Note';
+      title.textContent = appLabel + ' Tutorial';
+      body.textContent = 'Could not load ' + planPath + ' (' + (activeState.error || 'unavailable') + '). Serve the site over HTTP or open the plan file directly.';
+      return;
+    }
+
+    var total = activeState.plan.pieces.length;
+    var piece = activeState.plan.pieces[activeState.pieceIndex];
+    if (!piece) return;
+
+    stepBadge.textContent = piece.index + ' / ' + total;
+    spotBadge.textContent = piece.tourSpot || appLabel;
+    title.textContent = piece.name;
+    body.textContent = piece.summary + (piece.blackboardText ? ' ' + piece.blackboardText : '');
+
+    if (piece.blackboardDiagram || (piece.companyExamples && piece.companyExamples.length > 0)) {
+      var details = document.createElement('details');
+      details.className = 'ri-tour-details';
+      var sum = document.createElement('summary');
+      sum.textContent = 'Architecture & Company Examples';
+      details.appendChild(sum);
+
+      if (piece.blackboardDiagram) {
+        var pre = document.createElement('pre');
+        pre.className = 'ri-tour-diagram';
+        pre.textContent = piece.blackboardDiagram;
+        details.appendChild(pre);
+      }
+      if (piece.companyExamples && piece.companyExamples.length > 0) {
+        var ul = document.createElement('ul');
+        ul.className = 'ri-tour-examples';
+        piece.companyExamples.forEach(function (ex) {
+          var li = document.createElement('li');
+          var strong = document.createElement('strong');
+          strong.textContent = ex.company + ': ';
+          li.appendChild(strong);
+          li.appendChild(document.createTextNode(ex.detail));
+          ul.appendChild(li);
+        });
+        details.appendChild(ul);
+      }
+      bubbleEl.appendChild(details);
+    }
+  }
+
+  function renderListPopover() {
+    if (!listPopoverEl) return;
+    clearEl(listPopoverEl);
+
     var plan = activeState.plan;
     var appLabel = activeState.appTitle || activeState.slug || 'Application';
-    if (activeState.loading) {
-      return {
-        sublabel: 'Loading Lesson',
-        heading: appLabel,
-        lines: ['Opening tutorialimplementationplan.md...'],
-        diagramLines: []
-      };
+
+    var header = document.createElement('div');
+    header.className = 'ri-tour-list-head';
+    var hTitle = document.createElement('strong');
+    hTitle.textContent = appLabel + ' — App Parts';
+    header.appendChild(hTitle);
+    listPopoverEl.appendChild(header);
+
+    if (plan && plan.appSummary) {
+      var summary = document.createElement('p');
+      summary.className = 'ri-tour-list-summary';
+      summary.textContent = plan.appSummary;
+      listPopoverEl.appendChild(summary);
     }
-    if (activeState.error || !plan) {
-      return {
-        sublabel: 'Offline / Local Note',
-        heading: appLabel,
-        lines: [
-          'Professor Ri could not fetch the markdown over this protocol.',
-          'Open apps/' + (activeState.slug || '<app>') + '/tutorialimplementationplan.md directly to read every lesson.'
-        ],
-        diagramLines: []
-      };
-    }
-    if (activeState.slideIndex === 0) {
-      var overviewLines = [];
-      if (plan.appSummary) overviewLines.push(plan.appSummary);
-      if (plan.pieces.length > 0) {
-        overviewLines.push('Lessons inside: ' + plan.pieces.length + ' system pieces.');
+
+    if (!plan || !plan.pieces || plan.pieces.length === 0) return;
+
+    var ol = document.createElement('ol');
+    ol.className = 'ri-tour-breakdown';
+    plan.pieces.forEach(function (piece, idx) {
+      var li = document.createElement('li');
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'ri-tour-breakdown-item' + (idx === activeState.pieceIndex ? ' is-active' : '');
+
+      var num = document.createElement('span');
+      num.className = 'ri-tour-num-badge';
+      num.textContent = String(piece.index);
+
+      var textWrap = document.createElement('span');
+      textWrap.className = 'ri-tour-breakdown-text';
+
+      var nameEl = document.createElement('strong');
+      nameEl.textContent = piece.name;
+      textWrap.appendChild(nameEl);
+
+      if (piece.summary) {
+        var desc = document.createElement('span');
+        desc.className = 'ri-tour-breakdown-desc';
+        desc.textContent = piece.summary;
+        textWrap.appendChild(desc);
       }
-      return {
-        sublabel: 'Class Overview',
-        heading: plan.title,
-        lines: overviewLines,
-        diagramLines: plan.pieces.slice(0, 4).map(function (p) {
-          return p.index + '. ' + p.name;
-        })
-      };
-    }
-    var piece = plan.pieces[activeState.slideIndex - 1];
-    if (!piece) {
-      return { sublabel: 'Lesson', heading: appLabel, lines: [], diagramLines: [] };
-    }
-    return {
-      sublabel: 'Piece ' + piece.index + ' of ' + plan.pieces.length,
-      heading: piece.name,
-      lines: [piece.blackboardText || piece.summary],
-      diagramLines: piece.blackboardDiagram ? piece.blackboardDiagram.split(/\r?\n/) : []
-    };
+
+      btn.appendChild(num);
+      btn.appendChild(textWrap);
+      btn.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        activeState.listOpen = false;
+        goToPiece(idx);
+      });
+      li.appendChild(btn);
+      ol.appendChild(li);
+    });
+    listPopoverEl.appendChild(ol);
   }
 
   function renderCanvasFrame() {
     if (!canvasCtx || !canvasEl) return;
-    var scene = getSceneData();
-    drawProfessorScene(canvasCtx, {
-      width: canvasEl.width,
-      height: canvasEl.height,
+    canvasCtx.clearRect(0, 0, canvasEl.width, canvasEl.height);
+
+    var pointerTarget = null;
+    if (activeState.mode === 'point' && activeState.targetRect) {
+      pointerTarget = {
+        x: activeState.targetRect.x + activeState.targetRect.w / 2,
+        y: activeState.targetRect.y + activeState.targetRect.h / 2
+      };
+    }
+
+    drawWalkingProfessorRi(canvasCtx, {
+      x: activeState.curX,
+      y: activeState.curY,
+      scale: activeState.scale,
+      mode: activeState.mode,
+      flipX: activeState.facingLeft,
       phase: activeState.animPhase,
-      sublabel: scene.sublabel,
-      heading: scene.heading,
-      lines: scene.lines,
-      diagramLines: scene.diagramLines
+      pointerTarget: pointerTarget
     });
+  }
+
+  function goToPiece(idx, instant) {
+    var plan = activeState.plan;
+    if (!plan || !plan.pieces || plan.pieces.length === 0) return;
+    measureOverlay();
+    var clamped = clampNum(idx, 0, plan.pieces.length - 1);
+    activeState.pieceIndex = clamped;
+
+    var piece = plan.pieces[clamped];
+    activeState.targetRect = resolveTargetRect(piece);
+    var s = activeState.scale;
+    var spot = computeMascotSpot(activeState.overlayW, activeState.overlayH, activeState.targetRect, 24 * s, 32 * s);
+    activeState.destX = spot.x;
+    activeState.destY = spot.y;
+
+    var dist = Math.hypot(activeState.destX - activeState.curX, activeState.destY - activeState.curY);
+    if (instant || prefersReducedMotion() || dist < 12) {
+      activeState.curX = activeState.destX;
+      activeState.curY = activeState.destY;
+      activeState.facingLeft = spot.facingLeft;
+      activeState.mode = 'point';
+    } else {
+      activeState.facingLeft = activeState.destX < activeState.curX;
+      activeState.mode = 'walk';
+    }
+
+    renderControlsState();
+    renderBubbleContent();
+    renderListPopover();
+    updateMascotDockPosition();
+    positionHighlightAndBubble();
+    renderCanvasFrame();
+  }
+
+  function isHostWindowGone() {
+    if (!hostFrameEl) return false;
+    if (!hostFrameEl.isConnected) return true;
+    if (hostFrameEl.classList && (hostFrameEl.classList.contains('is-closed') || hostFrameEl.classList.contains('is-minimized'))) {
+      return true;
+    }
+    return false;
   }
 
   function stepAnimation(ts) {
@@ -500,12 +1187,42 @@
       activeState.rafId = null;
       return;
     }
+    if (isHostWindowGone()) {
+      close();
+      return;
+    }
+
     if (!activeState.lastTime) activeState.lastTime = ts;
     var dt = Math.min(0.05, Math.max(0, (ts - activeState.lastTime) / 1000));
     activeState.lastTime = ts;
     if (!prefersReducedMotion()) {
       activeState.animPhase += dt;
     }
+
+    measureOverlay();
+
+    if (activeState.mode === 'walk') {
+      var dx = activeState.destX - activeState.curX;
+      var dy = activeState.destY - activeState.curY;
+      var dist = Math.hypot(dx, dy);
+      var step = WALK_SPEED_PX_S * dt;
+      if (dist <= step || dist < 2) {
+        activeState.curX = activeState.destX;
+        activeState.curY = activeState.destY;
+        var s = activeState.scale;
+        var spot = computeMascotSpot(activeState.overlayW, activeState.overlayH, activeState.targetRect, 24 * s, 32 * s);
+        activeState.facingLeft = spot.facingLeft;
+        activeState.mode = 'point';
+        updateMascotDockPosition();
+        positionHighlightAndBubble();
+      } else {
+        activeState.curX += (dx / dist) * step;
+        activeState.curY += (dy / dist) * step;
+        activeState.facingLeft = dx < 0;
+        updateMascotDockPosition();
+      }
+    }
+
     renderCanvasFrame();
     activeState.rafId = root.requestAnimationFrame(stepAnimation);
   }
@@ -514,7 +1231,7 @@
     if (activeState.rafId !== null) return;
     activeState.lastTime = 0;
     renderCanvasFrame();
-    if (!prefersReducedMotion() && typeof root.requestAnimationFrame === 'function') {
+    if (typeof root.requestAnimationFrame === 'function') {
       activeState.rafId = root.requestAnimationFrame(stepAnimation);
     }
   }
@@ -526,273 +1243,205 @@
     activeState.rafId = null;
   }
 
-  function clearEl(el) {
-    while (el && el.firstChild) {
-      el.removeChild(el.firstChild);
+  function onKeyDown(ev) {
+    if (!activeState.open) return;
+    if (ev.key === 'Escape') {
+      ev.preventDefault();
+      if (activeState.listOpen) {
+        activeState.listOpen = false;
+        renderControlsState();
+        positionHighlightAndBubble();
+      } else {
+        close();
+      }
+    } else if (ev.key === 'ArrowRight' && activeState.plan) {
+      if (activeState.pieceIndex < activeState.plan.pieces.length - 1) {
+        ev.preventDefault();
+        activeState.listOpen = false;
+        goToPiece(activeState.pieceIndex + 1);
+      }
+    } else if (ev.key === 'ArrowLeft' && activeState.plan) {
+      if (activeState.pieceIndex > 0) {
+        ev.preventDefault();
+        activeState.listOpen = false;
+        goToPiece(activeState.pieceIndex - 1);
+      }
     }
   }
 
-  function makeCard(headingText, bodyText, extraClass) {
-    var card = document.createElement('section');
-    card.className = 'ri-tutorial-card' + (extraClass ? ' ' + extraClass : '');
-    var h = document.createElement('h3');
-    h.className = 'ri-tutorial-card-title';
-    h.textContent = headingText;
-    card.appendChild(h);
-    if (bodyText) {
-      var p = document.createElement('p');
-      p.className = 'ri-tutorial-card-body';
-      p.textContent = bodyText;
-      card.appendChild(p);
-    }
-    return card;
-  }
-
-  function renderUI() {
-    if (!modalEl) return;
-    var appLabel = activeState.appTitle || activeState.slug || 'Application';
-    var planPath = 'apps/' + (activeState.slug || 'app') + '/tutorialimplementationplan.md';
-    titleEl.textContent = 'Professor Ri — ' + appLabel + ' Tutorial';
-    badgeEl.textContent = planPath;
-
-    clearEl(navEl);
-    clearEl(contentEl);
-
-    var plan = activeState.plan;
-    var totalSlides = plan ? (1 + plan.pieces.length) : 1;
-    if (activeState.slideIndex >= totalSlides) activeState.slideIndex = 0;
-
-    prevBtn.disabled = activeState.slideIndex <= 0 || !plan;
-    nextBtn.disabled = activeState.slideIndex >= totalSlides - 1 || !plan;
-    counterEl.textContent = plan ? ((activeState.slideIndex + 1) + ' / ' + totalSlides) : '—';
-
-    if (plan) {
-      var overviewBtn = document.createElement('button');
-      overviewBtn.type = 'button';
-      overviewBtn.className = 'ri-tutorial-pill' + (activeState.slideIndex === 0 ? ' is-active' : '');
-      overviewBtn.textContent = 'Overview';
-      overviewBtn.addEventListener('click', function () {
-        activeState.slideIndex = 0;
-        renderUI();
-      });
-      navEl.appendChild(overviewBtn);
-
-      plan.pieces.forEach(function (piece, idx) {
-        var pill = document.createElement('button');
-        pill.type = 'button';
-        pill.className = 'ri-tutorial-pill' + (activeState.slideIndex === idx + 1 ? ' is-active' : '');
-        pill.textContent = piece.index + '. ' + piece.name;
-        pill.addEventListener('click', function () {
-          activeState.slideIndex = idx + 1;
-          renderUI();
-        });
-        navEl.appendChild(pill);
-      });
-    }
-
-    if (activeState.loading) {
-      contentEl.appendChild(makeCard('Preparing Blackboard', 'Loading ' + planPath + '...'));
-    } else if (activeState.error || !plan) {
-      contentEl.appendChild(makeCard(
-        'Plan File Available Locally',
-        'Could not fetch ' + planPath + ' (' + (activeState.error || 'unavailable') + '). When viewing over file://, browsers restrict local fetch(); open ' + planPath + ' directly or serve the site over HTTP.'
-      ));
-    } else if (activeState.slideIndex === 0) {
-      contentEl.appendChild(makeCard('Application Summary', plan.appSummary || 'Interactive walkthrough of ' + appLabel + '.'));
-      if (plan.mascotNote) {
-        contentEl.appendChild(makeCard('How Professor Ri Guides You', plan.mascotNote));
-      }
-      if (plan.pieces.length > 0) {
-        var listCard = makeCard('Pieces Covered in This Tutorial', '');
-        var ul = document.createElement('ul');
-        ul.className = 'ri-tutorial-list';
-        plan.pieces.forEach(function (piece, idx) {
-          var li = document.createElement('li');
-          var jump = document.createElement('button');
-          jump.type = 'button';
-          jump.className = 'ri-tutorial-link';
-          jump.textContent = 'Piece ' + piece.index + ': ' + piece.name;
-          jump.addEventListener('click', function () {
-            activeState.slideIndex = idx + 1;
-            renderUI();
-          });
-          li.appendChild(jump);
-          if (piece.summary) {
-            var span = document.createElement('span');
-            span.textContent = ' — ' + piece.summary;
-            li.appendChild(span);
-          }
-          ul.appendChild(li);
-        });
-        listCard.appendChild(ul);
-        contentEl.appendChild(listCard);
-      }
+  function onResize() {
+    if (!activeState.open) return;
+    measureOverlay();
+    if (activeState.plan && activeState.plan.pieces.length > 0) {
+      goToPiece(activeState.pieceIndex, true);
     } else {
-      var curPiece = plan.pieces[activeState.slideIndex - 1];
-      if (curPiece) {
-        contentEl.appendChild(makeCard('What This Piece Does', curPiece.summary));
-        var lessonCard = makeCard('How the System Works (Blackboard Lesson)', curPiece.blackboardText, 'is-blackboard');
-        if (curPiece.blackboardDiagram) {
-          var pre = document.createElement('pre');
-          pre.className = 'ri-tutorial-diagram';
-          pre.textContent = curPiece.blackboardDiagram;
-          lessonCard.appendChild(pre);
-        }
-        contentEl.appendChild(lessonCard);
-
-        var examplesCard = makeCard('Software Company Infrastructure & Architecture Examples', '', 'is-examples');
-        var exList = document.createElement('ul');
-        exList.className = 'ri-tutorial-list';
-        curPiece.companyExamples.forEach(function (ex) {
-          var li = document.createElement('li');
-          var strong = document.createElement('strong');
-          strong.textContent = ex.company + ': ';
-          li.appendChild(strong);
-          li.appendChild(document.createTextNode(ex.detail));
-          exList.appendChild(li);
-        });
-        examplesCard.appendChild(exList);
-        contentEl.appendChild(examplesCard);
-      }
+      updateMascotDockPosition();
+      positionHighlightAndBubble();
+      renderCanvasFrame();
     }
-
-    renderCanvasFrame();
   }
 
   function ensureUI() {
-    if (modalEl) return;
+    if (!overlayEl) {
+      overlayEl = document.createElement('div');
+      overlayEl.id = 'ri-tour-overlay';
+      overlayEl.className = 'ri-tour-overlay';
+      overlayEl.setAttribute('role', 'region');
+      overlayEl.setAttribute('aria-label', 'Professor Ri Interactive Tutorial');
+      overlayEl.hidden = true;
 
-    backdropEl = document.createElement('div');
-    backdropEl.id = 'ri-tutorial-backdrop';
-    backdropEl.className = 'ri-tutorial-backdrop';
-    backdropEl.hidden = true;
-    backdropEl.addEventListener('click', close);
+      canvasEl = document.createElement('canvas');
+      canvasEl.className = 'ri-tour-canvas';
+      canvasEl.setAttribute('aria-hidden', 'true');
+      canvasCtx = canvasEl.getContext ? canvasEl.getContext('2d') : null;
 
-    modalEl = document.createElement('div');
-    modalEl.id = 'ri-tutorial-modal';
-    modalEl.className = 'ri-tutorial-modal';
-    modalEl.setAttribute('role', 'dialog');
-    modalEl.setAttribute('aria-modal', 'true');
-    modalEl.setAttribute('aria-label', 'Professor Ri Tutorial');
-    modalEl.hidden = true;
+      highlightEl = document.createElement('div');
+      highlightEl.className = 'ri-tour-highlight';
+      highlightEl.hidden = true;
+      highlightBadgeEl = document.createElement('span');
+      highlightBadgeEl.className = 'ri-tour-highlight-badge';
+      highlightBadgeEl.textContent = '1';
+      highlightEl.appendChild(highlightBadgeEl);
 
-    var header = document.createElement('header');
-    header.className = 'ri-tutorial-header';
+      mascotDockEl = document.createElement('div');
+      mascotDockEl.className = 'ri-tour-mascot-dock';
 
-    var headerLeft = document.createElement('div');
-    headerLeft.className = 'ri-tutorial-header-left';
-    titleEl = document.createElement('h2');
-    titleEl.className = 'ri-tutorial-title';
-    badgeEl = document.createElement('code');
-    badgeEl.className = 'ri-tutorial-badge';
-    headerLeft.appendChild(titleEl);
-    headerLeft.appendChild(badgeEl);
+      mascotHitEl = document.createElement('div');
+      mascotHitEl.className = 'ri-tour-mascot-hit';
+      mascotHitEl.setAttribute('aria-hidden', 'true');
 
-    var closeBtn = document.createElement('button');
-    closeBtn.type = 'button';
-    closeBtn.className = 'ri-tutorial-close';
-    closeBtn.setAttribute('aria-label', 'Close tutorial');
-    closeBtn.textContent = 'X';
-    closeBtn.addEventListener('click', close);
+      controlsEl = document.createElement('div');
+      controlsEl.className = 'ri-tour-controls';
+      controlsEl.setAttribute('role', 'toolbar');
+      controlsEl.setAttribute('aria-label', 'Professor Ri tutorial controls');
 
-    header.appendChild(headerLeft);
-    header.appendChild(closeBtn);
+      prevBtn = document.createElement('button');
+      prevBtn.type = 'button';
+      prevBtn.className = 'ri-tour-icon-btn ri-tour-prev';
+      prevBtn.setAttribute('aria-label', 'Previous part');
+      prevBtn.title = 'Previous part';
+      prevBtn.appendChild(makeIconSvg('prev'));
+      prevBtn.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        if (activeState.plan && activeState.pieceIndex > 0) {
+          activeState.listOpen = false;
+          goToPiece(activeState.pieceIndex - 1);
+        }
+      });
 
-    var stage = document.createElement('div');
-    stage.className = 'ri-tutorial-stage';
-    canvasEl = document.createElement('canvas');
-    canvasEl.className = 'ri-tutorial-canvas';
-    canvasEl.width = 560;
-    canvasEl.height = 220;
-    canvasEl.setAttribute('aria-label', 'Professor Ri teaching at a blackboard wearing glasses and a teacher cap');
-    canvasCtx = canvasEl.getContext ? canvasEl.getContext('2d') : null;
-    stage.appendChild(canvasEl);
+      listBtn = document.createElement('button');
+      listBtn.type = 'button';
+      listBtn.className = 'ri-tour-icon-btn ri-tour-list-btn';
+      listBtn.setAttribute('aria-label', 'Show parts list');
+      listBtn.setAttribute('aria-expanded', 'false');
+      listBtn.title = 'Show numbered breakdown';
+      listBtn.appendChild(makeIconSvg('list'));
+      listBtn.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        activeState.listOpen = !activeState.listOpen;
+        renderControlsState();
+        renderListPopover();
+        positionHighlightAndBubble();
+      });
 
-    var controls = document.createElement('div');
-    controls.className = 'ri-tutorial-controls';
-    prevBtn = document.createElement('button');
-    prevBtn.type = 'button';
-    prevBtn.className = 'ri-tutorial-nav-btn';
-    prevBtn.textContent = 'Prev';
-    prevBtn.addEventListener('click', function () {
-      if (activeState.slideIndex > 0) {
-        activeState.slideIndex -= 1;
-        renderUI();
-      }
-    });
+      nextBtn = document.createElement('button');
+      nextBtn.type = 'button';
+      nextBtn.className = 'ri-tour-icon-btn ri-tour-next';
+      nextBtn.setAttribute('aria-label', 'Next part');
+      nextBtn.title = 'Next part';
+      nextBtn.appendChild(makeIconSvg('next'));
+      nextBtn.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        if (activeState.plan && activeState.pieceIndex < activeState.plan.pieces.length - 1) {
+          activeState.listOpen = false;
+          goToPiece(activeState.pieceIndex + 1);
+        }
+      });
 
-    counterEl = document.createElement('span');
-    counterEl.className = 'ri-tutorial-counter';
-
-    nextBtn = document.createElement('button');
-    nextBtn.type = 'button';
-    nextBtn.className = 'ri-tutorial-nav-btn';
-    nextBtn.textContent = 'Next';
-    nextBtn.addEventListener('click', function () {
-      var maxIdx = activeState.plan ? activeState.plan.pieces.length : 0;
-      if (activeState.slideIndex < maxIdx) {
-        activeState.slideIndex += 1;
-        renderUI();
-      }
-    });
-
-    controls.appendChild(prevBtn);
-    controls.appendChild(counterEl);
-    controls.appendChild(nextBtn);
-
-    navEl = document.createElement('nav');
-    navEl.className = 'ri-tutorial-pills';
-    navEl.setAttribute('aria-label', 'Tutorial pieces');
-
-    contentEl = document.createElement('div');
-    contentEl.className = 'ri-tutorial-content';
-
-    modalEl.appendChild(header);
-    modalEl.appendChild(stage);
-    modalEl.appendChild(controls);
-    modalEl.appendChild(navEl);
-    modalEl.appendChild(contentEl);
-
-    document.body.appendChild(backdropEl);
-    document.body.appendChild(modalEl);
-
-    root.addEventListener('keydown', function (ev) {
-      if (!activeState.open) return;
-      if (ev.key === 'Escape') {
-        ev.preventDefault();
+      closeBtn = document.createElement('button');
+      closeBtn.type = 'button';
+      closeBtn.className = 'ri-tour-icon-btn ri-tour-close';
+      closeBtn.setAttribute('aria-label', 'Close tutorial');
+      closeBtn.title = 'Close tutorial';
+      closeBtn.appendChild(makeIconSvg('close'));
+      closeBtn.addEventListener('click', function (ev) {
+        ev.stopPropagation();
         close();
-      } else if (ev.key === 'ArrowRight' && activeState.plan) {
-        var maxIdx = activeState.plan.pieces.length;
-        if (activeState.slideIndex < maxIdx) {
-          ev.preventDefault();
-          activeState.slideIndex += 1;
-          renderUI();
-        }
-      } else if (ev.key === 'ArrowLeft' && activeState.plan) {
-        if (activeState.slideIndex > 0) {
-          ev.preventDefault();
-          activeState.slideIndex -= 1;
-          renderUI();
-        }
-      }
-    });
+      });
+
+      controlsEl.appendChild(prevBtn);
+      controlsEl.appendChild(listBtn);
+      controlsEl.appendChild(nextBtn);
+      controlsEl.appendChild(closeBtn);
+
+      mascotDockEl.appendChild(mascotHitEl);
+      mascotDockEl.appendChild(controlsEl);
+
+      bubbleEl = document.createElement('div');
+      bubbleEl.className = 'ri-tour-bubble';
+      bubbleEl.setAttribute('role', 'status');
+      bubbleEl.setAttribute('aria-live', 'polite');
+
+      listPopoverEl = document.createElement('div');
+      listPopoverEl.className = 'ri-tour-list-popover';
+      listPopoverEl.setAttribute('role', 'dialog');
+      listPopoverEl.setAttribute('aria-label', 'Numbered application breakdown');
+      listPopoverEl.hidden = true;
+
+      overlayEl.appendChild(canvasEl);
+      overlayEl.appendChild(highlightEl);
+      overlayEl.appendChild(bubbleEl);
+      overlayEl.appendChild(listPopoverEl);
+      overlayEl.appendChild(mascotDockEl);
+    }
+
+    if (!activeState.keyHandlerInstalled) {
+      activeState.keyHandlerInstalled = true;
+      root.addEventListener('keydown', onKeyDown);
+    }
+    if (!activeState.resizeHandlerInstalled) {
+      activeState.resizeHandlerInstalled = true;
+      root.addEventListener('resize', onResize);
+    }
   }
 
-  function open(slug, appTitle) {
+  function open(slug, appTitle, opts) {
     if (!slug || typeof document === 'undefined') return;
     ensureUI();
+
+    var frame = findHostFrame(String(slug), opts);
+    var well = frame && frame.querySelector ? frame.querySelector('.app-win-frame-well') : null;
+    hostFrameEl = frame;
+    hostWellEl = well || document.body;
+
+    if (overlayEl.parentNode !== hostWellEl) {
+      hostWellEl.appendChild(overlayEl);
+    }
+    overlayEl.classList.toggle('is-viewport-fallback', !well);
+    overlayEl.hidden = false;
 
     activeState.open = true;
     activeState.slug = String(slug);
     activeState.appTitle = appTitle ? String(appTitle) : String(slug);
     activeState.plan = null;
-    activeState.slideIndex = 0;
+    activeState.pieceIndex = 0;
     activeState.loading = true;
     activeState.error = null;
+    activeState.listOpen = false;
+    activeState.mode = 'idle';
+    activeState.targetRect = null;
 
-    backdropEl.hidden = false;
-    modalEl.hidden = false;
-    renderUI();
+    measureOverlay();
+    activeState.curX = clampNum(Math.round(activeState.overlayW * 0.5 - 12 * activeState.scale), 12, Math.max(12, activeState.overlayW - 80));
+    activeState.curY = clampNum(Math.round(activeState.overlayH * 0.4 - 16 * activeState.scale), 20, Math.max(20, activeState.overlayH - 120));
+    activeState.destX = activeState.curX;
+    activeState.destY = activeState.curY;
+
+    renderControlsState();
+    renderBubbleContent();
+    renderListPopover();
+    updateMascotDockPosition();
+    positionHighlightAndBubble();
     startAnimation();
 
     var url = './' + encodeURIComponent(activeState.slug) + '/tutorialimplementationplan.md';
@@ -801,7 +1450,9 @@
     if (typeof root.fetch !== 'function') {
       activeState.loading = false;
       activeState.error = 'fetch unavailable';
-      renderUI();
+      renderControlsState();
+      renderBubbleContent();
+      positionHighlightAndBubble();
       return;
     }
 
@@ -815,33 +1466,56 @@
         activeState.plan = parsePlanMarkdown(md);
         activeState.loading = false;
         activeState.error = null;
-        renderUI();
+        if (activeState.plan.pieces.length > 0) {
+          goToPiece(0, false);
+        } else {
+          renderControlsState();
+          renderBubbleContent();
+          positionHighlightAndBubble();
+        }
       })
       .catch(function (err) {
         if (!activeState.open || activeState.slug !== reqSlug) return;
         activeState.loading = false;
         activeState.error = err && err.message ? err.message : 'fetch failed';
-        renderUI();
+        renderControlsState();
+        renderBubbleContent();
+        positionHighlightAndBubble();
       });
   }
 
   function close() {
     activeState.open = false;
+    activeState.listOpen = false;
+    activeState.slug = null;
+    hostFrameEl = null;
+    hostWellEl = null;
     stopAnimation();
-    if (backdropEl) backdropEl.hidden = true;
-    if (modalEl) modalEl.hidden = true;
+    if (overlayEl) {
+      overlayEl.hidden = true;
+      if (overlayEl.parentNode) {
+        overlayEl.parentNode.removeChild(overlayEl);
+      }
+    }
   }
 
   function isOpen() {
     return Boolean(activeState.open);
   }
 
+  function getActiveSlug() {
+    return activeState.open ? activeState.slug : null;
+  }
+
   var RiTutorial = Object.freeze({
     parsePlanMarkdown: parsePlanMarkdown,
+    computeMascotSpot: computeMascotSpot,
+    drawWalkingProfessorRi: drawWalkingProfessorRi,
     drawProfessorScene: drawProfessorScene,
     open: open,
     close: close,
-    isOpen: isOpen
+    isOpen: isOpen,
+    getActiveSlug: getActiveSlug
   });
 
   if (typeof module !== 'undefined' && module.exports) {

@@ -6,7 +6,7 @@ Testing (`apps/testing/`) is a client-side self-assessment suite covering 30 bui
 
 ## Mascot Presentation: Professor Ri
 
-Whenever Testing is focused, Ri leaps onto the windowpane with both arms draped over the frame. Clicking Ri opens Professor Ri wearing glasses and a mortarboard teacher cap beside a slate blackboard radiating chalk text explaining how the assessment engine works.
+Whenever Testing is focused on the desktop, Ri leaps onto the top windowpane with both gloved arms draped over the frame. Clicking Ri launches Professor Ri directly inside the application window wearing glasses and a mortarboard teacher cap with a swaying gold tassel. Professor Ri walks to each part of the app, points at it with a chalk pointer and highlight ring, explains what it does alongside optional blackboard diagrams and software company architecture examples, and provides `<` (previous), a numbered list icon button (full `1..N` app breakdown), and `>` (next) icon buttons right beneath the mascot.
 
 ## Application Pieces
 
@@ -32,6 +32,12 @@ Professor Ri adjusts his glasses and writes `Data != Engine` on the blackboard: 
 - **AWS / Google Cloud Certification Platforms**: Maintain large categorized item pools from which randomized subsets are sampled per exam attempt.
 - **Anki**: Decouples card deck content packages from review scheduling and UI rendering modules.
 
+#### Interactive Target
+
+- **Selector**: `#tst-area-cards, #tst-test-list`
+- **Anchor**: `28%, 38%`
+- **Tour Spot**: `Domain Test Banks`
+
 ### Piece 2: Randomization & Attempt-Preparation Engine
 
 #### Summary
@@ -52,6 +58,12 @@ Professor Ri taps his chalk stick on the shuffle arrow: memorizing "the answer t
 - **Duolingo**: Dynamically shuffles prompt distractors and samples targeted exercises per attempt to prevent position memorization.
 - **Pearson VUE / ETS**: Use item-bank sampling and option permutation engines to produce fair, non-repeating exam forms.
 - **Hugging Face (LLM Evals)**: Randomizes multiple-choice option order during benchmarks to measure true reasoning rather than positional bias.
+
+#### Interactive Target
+
+- **Selector**: `#tst-difficulty, #tst-status, #tst-search`
+- **Anchor**: `52%, 22%`
+- **Tour Spot**: `Filter & Randomization Bar`
 
 ### Piece 3: Grading, Explanations & Study Guides
 
@@ -75,6 +87,12 @@ Professor Ri draws a bright yellow checkmark on the blackboard: telling someone 
 - **Codecademy**: Evaluates submissions with specific diagnostic explanations pointing directly to the missed concept.
 - **Canvas LMS**: Separates objective numeric grading from non-scored survey/screener rubrics inside unified gradebooks.
 
+#### Interactive Target
+
+- **Selector**: `#tst-detail, #tst-btn-report`
+- **Anchor**: `70%, 54%`
+- **Tour Spot**: `Grading & Study Guide`
+
 ### Piece 4: Safe UI Controller, Persistence & Hub AI Actions
 
 #### Summary
@@ -96,9 +114,15 @@ Professor Ri circles the JSON export and API box: portable local progress snapsh
 - **Google Classroom**: Exposes structured read APIs for assignments, scores, and summary distributions consumed by analytics widgets.
 - **Stripe / GitHub**: Enforce safe DOM rendering (`textContent`) and strict CSP rules across user-facing report modals and imported JSON payloads.
 
+#### Interactive Target
+
+- **Selector**: `#tst-btn-backup, #tst-progress-track`
+- **Anchor**: `84%, 12%`
+- **Tour Spot**: `Backup & Progress Track`
+
 ## Interactive Tutorial Implementation Checklist
 
 - [x] Create `apps/testing/tutorialimplementationplan.md`.
 - [x] Connect Professor Ri perch & click-to-tutorial modal for `testing`.
-- [ ] Add optional highlights on the grade strip, Study Guide toggle, and per-option explanation cards.
-- [ ] Verify all 4 pieces display cleanly in Professor Ri's blackboard modal.
+- [x] Add optional highlights on the grade strip, Study Guide toggle, and per-option explanation cards.
+- [x] Verify all 4 pieces display cleanly in Professor Ri's blackboard modal.

@@ -6,7 +6,7 @@ Nugget (`apps/nugget/`) displays every bite-sized knowledge "nugget" that the de
 
 ## Mascot Presentation: Professor Ri
 
-Whenever Nugget is focused, Ri leaps onto the windowpane with both arms draped over the frame. Clicking Ri opens Professor Ri wearing glasses and a mortarboard teacher cap beside a slate blackboard radiating chalk text explaining how the nugget tracking system works.
+Whenever Nugget is focused on the desktop, Ri leaps onto the top windowpane with both gloved arms draped over the frame. Clicking Ri launches Professor Ri directly inside the application window wearing glasses and a mortarboard teacher cap with a swaying gold tassel. Professor Ri walks to each part of the app, points at it with a chalk pointer and highlight ring, explains what it does alongside optional blackboard diagrams and software company architecture examples, and provides `<` (previous), a numbered list icon button (full `1..N` app breakdown), and `>` (next) icon buttons right beneath the mascot.
 
 ## Application Pieces
 
@@ -32,6 +32,12 @@ Professor Ri adjusts his glasses and writes `seenAt: null -> timestamp (once)` o
 - **Slack / Notion**: Persist one-time feature-tip dismissal flags with write-once semantics so users are never nagged by the same tooltip twice.
 - **Stripe**: Uses idempotent state-transition logs where initial event timestamps are preserved immutably for audit consistency.
 
+#### Interactive Target
+
+- **Selector**: `#nugget-list, #nugget-bar`
+- **Anchor**: `50%, 54%`
+- **Tour Spot**: `Immutable Nugget Catalog`
+
 ### Piece 2: Progress Bar, Status/Category/Search Filters
 
 #### Summary
@@ -54,6 +60,12 @@ Professor Ri taps his chalk pointer on the filter funnel: composing independent 
 - **Readwise / Pocket**: Display reading progress alongside tag and search filters so users review saved micro-notes effortlessly.
 - **GitHub Issues**: Evaluates composable filter expressions across state, labels, and keywords to slice large lists deterministically.
 
+#### Interactive Target
+
+- **Selector**: `#nugget-bar, #nugget-category, #nugget-search`
+- **Anchor**: `46%, 18%`
+- **Tour Spot**: `Progress & Category Filters`
+
 ### Piece 3: Expandable Card List & Embedded Media Helper
 
 #### Summary
@@ -74,6 +86,12 @@ Professor Ri draws a compact card expanding into full notes: progressive disclos
 - **Anki**: Uses progressive disclosure (front prompt -> revealed explanation/media) to support focused micro-learning without visual overload.
 - **Wikipedia**: Layers concise lead summaries ahead of deep collapsible sections for rapid scanning on desktop and mobile.
 - **Substack / Medium**: Cache structured micro-cards and lazy-render expandable detail bodies to preserve scroll performance.
+
+#### Interactive Target
+
+- **Selector**: `#nugget-list`
+- **Anchor**: `52%, 64%`
+- **Tour Spot**: `Expandable Nugget Cards`
 
 ### Piece 4: Live Updates, `RiApp` & Hub AI Actions
 
@@ -96,9 +114,15 @@ Professor Ri circles the event arrow linking desktop chat to the Nugget window: 
 - **Discord**: Routes real-time read-state updates to badge counters and open message panes via event subscriptions.
 - **Figma**: Exposes command hooks that focus and scroll directly to specific node IDs across open canvas panels.
 
+#### Interactive Target
+
+- **Selector**: `#nugget-search, #nugget-bar-fill`
+- **Anchor**: `78%, 18%`
+- **Tour Spot**: `Search & Live Sync Bar`
+
 ## Interactive Tutorial Implementation Checklist
 
 - [x] Create `apps/nugget/tutorialimplementationplan.md`.
 - [x] Connect Professor Ri perch & click-to-tutorial modal for `nugget`.
-- [ ] Add optional highlights on the progress bar, category filter row, and expandable cards.
-- [ ] Verify all 4 pieces display cleanly in Professor Ri's blackboard modal.
+- [x] Add optional highlights on the progress bar, category filter row, and expandable cards.
+- [x] Verify all 4 pieces display cleanly in Professor Ri's blackboard modal.

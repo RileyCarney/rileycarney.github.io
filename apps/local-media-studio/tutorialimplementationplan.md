@@ -6,7 +6,7 @@ Local Media & Redaction Studio (`apps/local-media-studio/`) is a 100% client-sid
 
 ## Mascot Presentation: Professor Ri
 
-Whenever Media Studio is focused, Ri hops onto the windowpane with both arms draped over the top border. Clicking Ri opens Professor Ri wearing glasses and a mortarboard teacher cap beside a slate blackboard radiating chalk text and architecture diagrams for each media stage.
+Whenever Local Media & Redaction Studio is focused on the desktop, Ri leaps onto the top windowpane with both gloved arms draped over the frame. Clicking Ri launches Professor Ri directly inside the application window wearing glasses and a mortarboard teacher cap with a swaying gold tassel. Professor Ri walks to each part of the app, points at it with a chalk pointer and highlight ring, explains what it does alongside optional blackboard diagrams and software company architecture examples, and provides `<` (previous), a numbered list icon button (full `1..N` app breakdown), and `>` (next) icon buttons right beneath the mascot.
 
 ## Application Pieces
 
@@ -32,6 +32,12 @@ Professor Ri adjusts his glasses and sketches a branching ladder on the blackboa
 - **Figma**: Uses WebGPU/WebGL hardware rendering with automatic context-loss recovery so complex documents remain editable after GPU resets.
 - **YouTube (Google)**: Negotiates codec support profiles (AV1/VP9/H.264) per device before selecting playback and transcode paths.
 
+#### Interactive Target
+
+- **Selector**: `#dropzone, #btn-load-demo, #drop-section`
+- **Anchor**: `46%, 36%`
+- **Tour Spot**: `Media Dropzone & Capabilities`
+
 ### Piece 2: WebGPU Redaction Shaders & Irreversible PII Masking
 
 #### Summary
@@ -52,6 +58,12 @@ Professor Ri underlines `SOLID BLACK` in yellow chalk: blur and pixelation can s
 - **Loom**: Provides timeline blur and frame redaction tools baked directly into exported video frames so sensitive customer credentials are never shipped as removable overlays.
 - **Adobe Premiere / DaVinci Resolve**: Execute real-time GPU shader graphs for masks, blurs, and color grading before passing flattened textures to hardware encoders.
 - **Linear / Zendesk**: Recommend opaque pixel-replacement redaction on support screen recordings containing API tokens or personal data.
+
+#### Interactive Target
+
+- **Selector**: `#preview-stage, #preview-canvas, #default-redact-mode`
+- **Anchor**: `48%, 44%`
+- **Tour Spot**: `WebGPU Redaction Stage`
 
 ### Piece 3: Multi-Track Timeline & Audio Redaction Engine
 
@@ -74,6 +86,12 @@ Professor Ri draws two stacked tracks in chalk: storing redaction boxes in norma
 - **CapCut / Frame.io**: Represent annotations and visual regions in normalized viewport coordinates so edits match across preview thumbnails and 4K exports.
 - **Spotify**: Applies automated loudness normalization (LUFS targets) across heterogeneous audio tracks to maintain consistent playback levels.
 
+#### Interactive Target
+
+- **Selector**: `#timeline-container, #btn-play, #btn-add-mute`
+- **Anchor**: `50%, 78%`
+- **Tour Spot**: `Multi-Track Timeline`
+
 ### Piece 4: Pure-JS Demux/Mux, Backpressure & Ephemeral OPFS
 
 #### Summary
@@ -95,9 +113,15 @@ Professor Ri circles `.close()` and `encodeQueueSize > 8` on the blackboard: unc
 - **Riverside / StreamYard**: Buffer recorded media chunks into ephemeral OPFS/IndexedDB scratch storage during capture so long sessions survive memory pressure without losing data.
 - **Discord**: Transcodes and muxes user clips under strict memory and box-bounds limits to ensure safe handling of untrusted container inputs.
 
+#### Interactive Target
+
+- **Selector**: `#btn-export-open, #btn-reset-session`
+- **Anchor**: `84%, 12%`
+- **Tour Spot**: `Mux Export & Ephemeral Reset`
+
 ## Interactive Tutorial Implementation Checklist
 
 - [x] Create `apps/local-media-studio/tutorialimplementationplan.md`.
 - [x] Connect Professor Ri perch & click-to-tutorial modal for `local-media-studio`.
-- [ ] Add optional highlights on the capability probe badge, timeline redaction track, and export preset drawer.
-- [ ] Verify all 4 pieces display cleanly in Professor Ri's blackboard modal.
+- [x] Add optional highlights on the capability probe badge, timeline redaction track, and export preset drawer.
+- [x] Verify all 4 pieces display cleanly in Professor Ri's blackboard modal.

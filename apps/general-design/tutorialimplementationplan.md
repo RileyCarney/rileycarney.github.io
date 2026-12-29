@@ -6,7 +6,7 @@ General Design Catalog (`apps/general-design/`) is a self-contained offline expl
 
 ## Mascot Presentation: Professor Ri
 
-Whenever General Design Catalog is focused, Ri leaps onto the windowpane with both arms draped over the frame. Clicking Ri opens Professor Ri wearing glasses and a mortarboard teacher cap beside a slate blackboard radiating chalk text and flow diagrams for each part of the catalog.
+Whenever General Design Catalog is focused on the desktop, Ri leaps onto the top windowpane with both gloved arms draped over the frame. Clicking Ri launches Professor Ri directly inside the application window wearing glasses and a mortarboard teacher cap with a swaying gold tassel. Professor Ri walks to each part of the app, points at it with a chalk pointer and highlight ring, explains what it does alongside optional blackboard diagrams and software company architecture examples, and provides `<` (previous), a numbered list icon button (full `1..N` app breakdown), and `>` (next) icon buttons right beneath the mascot.
 
 ## Application Pieces
 
@@ -30,6 +30,12 @@ Professor Ri adjusts his glasses and draws a taxonomy tree on the blackboard: ca
 - **Pinterest**: Uses structured visual-interest graphs and discipline taxonomies to connect inspirations across architecture, UI, fashion, and print.
 - **Figma Community**: Classifies templates and design systems across UI kits, wireframes, and graphic assets with searchable metadata facets.
 
+#### Interactive Target
+
+- **Selector**: `#style-select, #explorer-chrome`
+- **Anchor**: `36%, 12%`
+- **Tour Spot**: `Multi-Discipline Selector`
+
 ### Piece 2: Picker, Randomizer, Undo Stack & Searchable Gallery
 
 #### Summary
@@ -52,6 +58,12 @@ Professor Ri taps his chalk stick on the shortcut bar: exploration feels effortl
 - **Spotify**: Combines searchable genre galleries with shuffle/history stacks so users can roam freely and still step backward reliably.
 - **VS Code**: Exposes a command palette and quick-open filter driven by in-memory indexes for zero-latency client-side browsing.
 
+#### Interactive Target
+
+- **Selector**: `#btn-random, #btn-undo, #btn-gallery`
+- **Anchor**: `78%, 74%`
+- **Tour Spot**: `Randomizer, Undo & Gallery`
+
 ### Piece 3: Visual Preview & Auto-Fit Framing
 
 #### Summary
@@ -71,6 +83,12 @@ Professor Ri draws a nested rectangle on the blackboard: responsive showcase too
 - **Canva**: Computes viewport-relative zoom and auto-fit framing transforms across print, social, and presentation canvas aspect ratios.
 - **Figma**: Fits arbitrarily sized frames cleanly into any display viewport with non-destructive transform matrices.
 - **Miro**: Maintains crisp proportional scaling across infinite-canvas boards spanning diverse content sizes.
+
+#### Interactive Target
+
+- **Selector**: `#btn-fit, #chrome-palette`
+- **Anchor**: `52%, 50%`
+- **Tour Spot**: `Auto-Fit & Palette Preview`
 
 ### Piece 4: Per-Style `SKILL.md` & Bulk ZIP Export
 
@@ -93,9 +111,15 @@ Professor Ri circles the ZIP icon in yellow chalk: packaging structured Markdown
 - **GitHub**: Generates on-the-fly archive bundles directly from repository trees so users can download full documentation sets in one click.
 - **Notion**: Supports bulk Markdown/ZIP exports so curated knowledge catalogs remain portable and version-controllable.
 
+#### Interactive Target
+
+- **Selector**: `#btn-export-skill, #floating-console`
+- **Anchor**: `84%, 84%`
+- **Tour Spot**: `SKILL.md & Bulk ZIP Export`
+
 ## Interactive Tutorial Implementation Checklist
 
 - [x] Create `apps/general-design/tutorialimplementationplan.md`.
 - [x] Connect Professor Ri perch & click-to-tutorial modal for `general-design`.
-- [ ] Add optional guided callouts for discipline filter chips, keyboard shortcuts, and bulk ZIP export.
-- [ ] Verify all 4 pieces display cleanly in Professor Ri's blackboard modal.
+- [x] Add optional guided callouts for discipline filter chips, keyboard shortcuts, and bulk ZIP export.
+- [x] Verify all 4 pieces display cleanly in Professor Ri's blackboard modal.

@@ -6,7 +6,7 @@ Typist (`apps/rc-typing/`) is a client-side typing practice application with rea
 
 ## Mascot Presentation: Professor Ri
 
-Whenever Typist is focused, Ri leaps onto the windowpane with both arms draped over the frame. Clicking Ri opens Professor Ri wearing glasses and a mortarboard teacher cap beside a slate blackboard radiating chalk text explaining each part of the trainer.
+Whenever Typist (rc-typing) is focused on the desktop, Ri leaps onto the top windowpane with both gloved arms draped over the frame. Clicking Ri launches Professor Ri directly inside the application window wearing glasses and a mortarboard teacher cap with a swaying gold tassel. Professor Ri walks to each part of the app, points at it with a chalk pointer and highlight ring, explains what it does alongside optional blackboard diagrams and software company architecture examples, and provides `<` (previous), a numbered list icon button (full `1..N` app breakdown), and `>` (next) icon buttons right beneath the mascot.
 
 ## Application Pieces
 
@@ -32,6 +32,12 @@ Professor Ri adjusts his glasses and writes the classic formula on the blackboar
 - **TypingClub / Keybr**: Compute adaptive per-key accuracy statistics to highlight weak characters and symbol transitions dynamically.
 - **VS Code**: Processes every keystroke synchronously on a low-latency local editor pipeline before syncing non-blocking telemetry asynchronously.
 
+#### Interactive Target
+
+- **Selector**: `#passage-container, #typing-viewport, #category-dropdown-btn`
+- **Anchor**: `58%, 42%`
+- **Tour Spot**: `Keystroke Typing Stage`
+
 ### Piece 2: Historical Results & Protected Persistence
 
 #### Summary
@@ -51,6 +57,12 @@ Professor Ri taps his chalk pointer on the trend line: tracking sessions locally
 - **Monkeytype / TypeRacer**: Persist session summaries (rather than raw keystroke logs) so progress charts stay compact and privacy-preserving.
 - **Duolingo**: Records compact daily practice streaks and accuracy snapshots locally for instant dashboard rendering.
 - **Apple Health / Screen Time**: Aggregates behavioral telemetry locally inside encrypted device storage rather than streaming raw event logs to the cloud.
+
+#### Interactive Target
+
+- **Selector**: `#new-passage-btn, #category-dropdown`
+- **Anchor**: `72%, 18%`
+- **Tour Spot**: `Passages & Results Picker`
 
 ### Piece 3: Password-Protected Encrypted Document Vaults
 
@@ -74,6 +86,12 @@ Professor Ri draws a padlock over the document box: encrypting drafts client-sid
 - **Standard Notes / Obsidian (E2EE)**: Separate local document editing from passphrase-derived encryption envelopes for private writing workflows.
 - **Proton Drive**: Performs client-side authenticated encryption before storing or exporting user files.
 
+#### Interactive Target
+
+- **Selector**: `#file-explorer-sidebar, #lock-vault-btn, #file-vault-panel`
+- **Anchor**: `18%, 48%`
+- **Tour Spot**: `Encrypted Document Vault`
+
 ### Piece 4: Cryptographic `.json` Certificates & Verification
 
 #### Summary
@@ -95,9 +113,15 @@ Professor Ri underlines `TAMPER-EVIDENT`: signing a certificate payload turns a 
 - **Let's Encrypt / Sigstore (Cosign)**: Sign release artifacts and provenance manifests so verifiers detect any post-issue modification offline.
 - **GitHub (Commit / Attestation Signing)**: Attaches cryptographic signatures to commits and build outputs for tamper-evident verification.
 
+#### Interactive Target
+
+- **Selector**: `#export-files-zip-btn, #files-explorer-tree`
+- **Anchor**: `20%, 24%`
+- **Tour Spot**: `ZIP Export & Certificates`
+
 ## Interactive Tutorial Implementation Checklist
 
 - [x] Create `apps/rc-typing/tutorialimplementationplan.md`.
 - [x] Connect Professor Ri perch & click-to-tutorial modal for `rc-typing`.
-- [ ] Add optional highlights on the text category picker, live WPM readout, and certificate verifier.
-- [ ] Verify all 4 pieces display cleanly in Professor Ri's blackboard modal.
+- [x] Add optional highlights on the text category picker, live WPM readout, and certificate verifier.
+- [x] Verify all 4 pieces display cleanly in Professor Ri's blackboard modal.

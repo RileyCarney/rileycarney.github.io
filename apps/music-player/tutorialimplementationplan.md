@@ -6,7 +6,7 @@ Music Player (`apps/music-player/`) is a 100% client-side audio player and folde
 
 ## Mascot Presentation: Professor Ri
 
-Whenever Music Player is focused, Ri leaps onto the windowpane with both arms draped over the border. Clicking Ri opens Professor Ri wearing glasses and a mortarboard teacher cap beside a slate blackboard radiating chalk text explaining each part of the player.
+Whenever Music Player is focused on the desktop, Ri leaps onto the top windowpane with both gloved arms draped over the frame. Clicking Ri launches Professor Ri directly inside the application window wearing glasses and a mortarboard teacher cap with a swaying gold tassel. Professor Ri walks to each part of the app, points at it with a chalk pointer and highlight ring, explains what it does alongside optional blackboard diagrams and software company architecture examples, and provides `<` (previous), a numbered list icon button (full `1..N` app breakdown), and `>` (next) icon buttons right beneath the mascot.
 
 ## Application Pieces
 
@@ -33,6 +33,12 @@ Professor Ri adjusts his glasses and draws a folder tree on the blackboard: stor
 - **Google Drive / ChromeOS Files**: Mounts cloud and local directories into one canonical path namespace consumed identically by media players and terminal tools.
 - **Dropbox**: Separates directory metadata trees from content blobs so folder moves and renames stay instantaneous without re-copying audio files.
 
+#### Interactive Target
+
+- **Selector**: `#mp-folder-tree, #mp-sidebar-add-folder`
+- **Anchor**: `18%, 44%`
+- **Tour Spot**: `Virtual /data/ Folder Tree`
+
 ### Piece 2: Permission & Lock Enforcement Model
 
 #### Summary
@@ -53,6 +59,12 @@ Professor Ri taps his chalk pointer on the padlock icon: file-level immutability
 - **Linux / Unix OS**: Uses immutable file flags and root-owned system directories (`/bin`, `/usr`) to separate protected OS artifacts from user media libraries.
 - **AWS S3 (Object Lock)**: Enforces retention and immutability policies directly at the storage layer so neither client apps nor accidental scripts can delete locked objects.
 - **Google Workspace Shared Drives**: Separates manager lock/organization permissions from viewer/contributor roles across shared team folders.
+
+#### Interactive Target
+
+- **Selector**: `#mp-admin-indicator, #mp-folder-lock-btn`
+- **Anchor**: `24%, 18%`
+- **Tour Spot**: `Lock & Permission Controls`
 
 ### Piece 3: Audio Import, Decoding & Playback Pipeline
 
@@ -75,6 +87,12 @@ Professor Ri sketches a sound wave in chalk: browsers store audio blobs in Index
 - **Apple Music**: Manages cached local audio containers alongside playback queue state machines with gapless transitions and transport controls.
 - **SoundCloud**: Streams browser-compatible audio containers progressively while keeping timeline scrubbing responsive without full re-downloads.
 
+#### Interactive Target
+
+- **Selector**: `#mp-import-btn, #mp-track-list, #mp-play-btn`
+- **Anchor**: `62%, 52%`
+- **Tour Spot**: `Import & Playback Deck`
+
 ### Piece 4: Hub AI & Library Action Bridge
 
 #### Summary
@@ -96,9 +114,15 @@ Professor Ri circles the read vs write labels on the blackboard: splitting read-
 - **Sonos**: Exposes structured local/cloud playback and library query endpoints so voice assistants and controllers interoperate reliably.
 - **Home Assistant**: Models media players as typed entities with explicit read state and validated write commands.
 
+#### Interactive Target
+
+- **Selector**: `#mp-search-input, #mp-seek-slider, #mp-now-title`
+- **Anchor**: `56%, 86%`
+- **Tour Spot**: `Search & Now Playing Bar`
+
 ## Interactive Tutorial Implementation Checklist
 
 - [x] Create `apps/music-player/tutorialimplementationplan.md`.
 - [x] Connect Professor Ri perch & click-to-tutorial modal for `music-player`.
-- [ ] Add optional highlights on the `/data/music/` folder sidebar, import button, and playback bar.
-- [ ] Verify all 4 pieces display cleanly in Professor Ri's blackboard modal.
+- [x] Add optional highlights on the `/data/music/` folder sidebar, import button, and playback bar.
+- [x] Verify all 4 pieces display cleanly in Professor Ri's blackboard modal.
