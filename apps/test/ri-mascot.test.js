@@ -1943,3 +1943,71 @@ test('ri-tutorial.js runs mouse cursor actions before every Ri mascot animation'
   assert.match(tutorialJs, /activeState\.pendingClose = true/, 'close() must close opened sub-window with cursor before somersault');
   assert.match(tutorialJs, /Cursor-first gate: never advance Ri mascot animations/, 'stepAnimation must gate all mascot animations behind cursorAnim');
 });
+
+test('window-perched arms pivot from shoulders and can swing 30 degrees above horizontal', () => {
+  require('../system/mascot/ri-director.js');
+  require('../system/mascot/ri-render.js');
+  const dir = globalThis.RCRiDirector;
+  const RiRender = globalThis.RCRiRender;
+
+  const MAX_ANGLE = (120 * Math.PI) / 180; // 90 deg horizontal + 30 deg upward
+  const st = {
+    winVx: 0,
+    winVy: 0,
+    dragging: false,
+    bodyTilt: 0,
+    bodyV: 0,
+    lArmA: 0,
+    lArmV: 0,
+    rArmA: 0,
+    rArmV: 0
+  };
+
+  // Brisk drag to the right -> arms swing past horizontal (> 90°) up toward 30° above horizontal (<= 120°)
+  let peakLeft = 0;
+  let peakRight = 0;
+  for (let i = 0; i < 45; i++) {
+    dir.stepWindowPerchPhysics(st, 28, 0, 1 / 60, true);
+    peakLeft = Math.max(peakLeft, Math.abs(st.lArmA));
+    peakRight = Math.max(peakRight, Math.abs(st.rArmA));
+  }
+  assert.ok(peakLeft > Math.PI / 2, `expected left arm to swing past horizontal (> ${Math.PI / 2}), got ${peakLeft}`);
+  assert.ok(peakRight > Math.PI / 2, `expected right arm to swing past horizontal (> ${Math.PI / 2}), got ${peakRight}`);
+  assert.ok(peakLeft <= MAX_ANGLE + 0.001, `expected left arm capped at 120° (${MAX_ANGLE}), got ${peakLeft}`);
+  assert.ok(peakRight <= MAX_ANGLE + 0.001, `expected right arm capped at 120° (${MAX_ANGLE}), got ${peakRight}`);
+
+  // Verify drawWindowPerchMascot rotates each arm around the shoulder pivot (< titlebarTop)
+  const armPivotsY = [];
+  let tx = 0;
+  let ty = 0;
+  const stack = [];
+  const ctx = {
+    fillStyle: '',
+    save() { stack.push({ tx, ty }); },
+    restore() {
+      const s = stack.pop();
+      if (s) { tx = s.tx; ty = s.ty; }
+    },
+    translate(dx, dy) { tx += dx; ty += dy; },
+    rotate(a) {
+      if (Math.abs(a) > 0.2) armPivotsY.push(ty);
+    },
+    fillRect() {}
+  };
+
+  const titlebarTop = 120;
+  const scale = 3;
+  RiRender.drawWindowPerchMascot(ctx, RiSprites.ANIMATIONS.windowPerch[0], 200, titlebarTop - 19 * scale, scale, {
+    titlebarTop,
+    titlebarBottom: 152,
+    bodyTilt: 0,
+    lArmAngle: -1.8,
+    rArmAngle: -1.8,
+    dragging: true
+  });
+
+  assert.equal(armPivotsY.length, 2, 'expected both arms to rotate');
+  for (const py of armPivotsY) {
+    assert.ok(py < titlebarTop, `expected arm pivot at shoulder (< ${titlebarTop}), got ${py}`);
+  }
+});
