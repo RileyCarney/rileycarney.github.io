@@ -145,6 +145,37 @@ function closeCategoryDropdown() {
   syncCategoryMenuUI();
 }
 
+const _corpusCatLoads = new Map();
+function ensureCorpusCategory(category) {
+  const cat = String(category || 'prose').toLowerCase();
+  if (window.RC_TYPING_CORPUS_BY_CAT && window.RC_TYPING_CORPUS_BY_CAT[cat]) {
+    if (engine && typeof engine.addPassages === 'function') {
+      engine.addPassages(window.RC_TYPING_CORPUS_BY_CAT[cat]);
+    }
+    return Promise.resolve();
+  }
+  if (_corpusCatLoads.has(cat)) return _corpusCatLoads.get(cat);
+  const p = new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = `./assets/corpus-${encodeURIComponent(cat)}.js`;
+    s.async = true;
+    s.onload = () => {
+      const items = window.RC_TYPING_CORPUS_BY_CAT && window.RC_TYPING_CORPUS_BY_CAT[cat];
+      if (items && engine && typeof engine.addPassages === 'function') {
+        engine.addPassages(items);
+      }
+      resolve();
+    };
+    s.onerror = () => {
+      _corpusCatLoads.delete(cat);
+      reject(new Error(`Failed to load corpus category '${cat}'`));
+    };
+    document.head.appendChild(s);
+  });
+  _corpusCatLoads.set(cat, p);
+  return p;
+}
+
 function selectCategoryOption(opt) {
   selectedCategory = opt.category;
   if (opt.category === 'code' && opt.language) {
@@ -152,7 +183,12 @@ function selectCategoryOption(opt) {
   }
   closeCategoryDropdown();
   syncCategoryMenuUI();
-  loadNewPassage();
+  ensureCorpusCategory(selectedCategory)
+    .then(() => { loadNewPassage(); })
+    .catch((err) => {
+      passageTitle.innerText = 'Error loading passage category';
+      console.error(err);
+    });
 }
 
 // Modal Elements
@@ -352,12 +388,13 @@ function focusTypingInput() {
   target.focus({ preventScroll: true });
 }
 
-function loadNewPassage() {
+async function loadNewPassage() {
   resetTestState();
   const category = selectedCategory;
   const language = category === 'code' ? selectedLanguage : null;
 
   try {
+    await ensureCorpusCategory(category);
     const data = engine.startSession(category, language);
     currentSession = data.session_id;
     currentPassage = data.passage;

@@ -1,6 +1,31 @@
 # Implementation Plan: Make carn.si Load and Run Faster
 
-Status: **DRAFT for review. No code has been changed.** Reply with the numbers you approve (for example "do 1, 2, 4").
+Status: **COMPLETED (all 10 items implemented and verified).**
+
+## Completed Summary (Measured Before vs. After)
+
+| # | Item | Result |
+|---|---|---|
+| 1 | Prebuilt `apps/apps-index.json` | Generated 25-app index (**9.3 KB**) via `scripts/generate-site-manifest.js`; `apps/apps.js` reads it first on load instead of probing ~25 full HTML pages with `no-cache`. |
+| 2 | Preload `/apps/` boot scripts | Added 9 `<link rel="preload" as="script">` tags in `apps/index.html` matching `boot.js`. |
+| 3 | `rc-travel` maps to WebP | Converted **195** map PNGs to WebP (**23.87 MB → 11.47 MB**, **-52.0%** / **-12.4 MB**), updated 88 paths in `apps/rc-travel/app.js`, 192 paths in `apps/rc-travel/maps/data/*.json`, and 194 paths in `apps/rc-travel/maps/maps.js` (**0** broken refs, **0** leftover PNGs). |
+| 4 | Lazy-load large hub scripts | Removed `ri-tutorial.js` (159.4 KB) and `iam-ui.js` (162.0 KB) from `apps/index.html` (**-321.4 KB** initial parse/download); loaded on demand via `window.__carnsiLoadScript` in `ri-director.js` and `apps/apps.js`. |
+| 5 | Minify `apps/apps.js` | Built `apps/apps.min.js` via `esbuild` (**785.5 KB → 411.0 KB**, **-47.7%**) and updated `apps/system/auth/boot.js` to load `apps.min.js?v=5`. |
+| 6 | Split `rc-typing` corpus | Split `corpus.js` (**638 KB**) into 6 category files under `apps/rc-typing/assets/corpus-*.js`; initial load uses only `corpus-prose.js` (**56.3 KB**, **-91.2%**) and lazy-loads other categories on demand. |
+| 7 | Self-host fonts | Downloaded & deduplicated 8 `woff2` files under `assets/fonts/` (**204.6 KB** total; **77.9 KB** on `/`), created `css/fonts.css` & `portfolio/css/fonts.css`, added font preloads, and tightened CSP to `style-src 'self'; font-src 'self';` in `index.html` and `portfolio/index.html`. |
+| 8 | Opt-in GitHub API discovery | `apps/apps.js` skips `discoverFromGitHub()` on normal load when `apps/apps-index.json` succeeds; runs it only on explicit refresh (`bypassCache`) or fallback. |
+| 9 | Pause hidden stats timer | Replaced always-on 1s `setInterval` in `apps/apps.js` with a managed **10s** interval paused when `document.visibilityState === 'hidden'`. |
+| 10 | Optimize images | Re-encoded `profile.jpg` (**145 KB → 17.5 KB**) + `profile.webp` (**11.5 KB**), and `LogoReduced.jpg` (**45 KB → 8.8 KB**) + `LogoReduced.webp` (**7.5 KB**); updated `index.html` and `portfolio/index.html` (`<picture>` + `decoding="async"`). |
+
+Also bumped `SHELL_CACHE_NAME` in `sw.js` to `carnsi-shell-v2` and regenerated `site-manifest.json` + `apps/apps-index.json`.
+
+## Verification Results
+- `node --check`: **10/10** edited JS files passed.
+- `py -3 .agents/scripts/dev_cycle.py audit-html`: **33 HTML files audited, 0 violations**.
+- `sw.js` `shouldCacheRepoPath` / `getMimeType`: all new asset types (`.json`, `.min.js`, `.woff2`, `.webp`, `.css`) return `CACHE` with correct MIME types.
+- `py -3 .agents/scripts/dev_cycle.py test-app all`: **478/481 passed** on initial run; fixed the 1 regression we introduced in `apps/test/ri-mascot.test.js` (now **62/62 passing**), leaving **479/481 passing**. The 2 remaining failures are pre-existing in `apps/test/ai-api.test.js` (missing `sheet` entry in OpenAPI / AI manifest, untouched by this task).
+
+---
 
 ## What this repo does
 

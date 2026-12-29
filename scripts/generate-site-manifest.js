@@ -7,6 +7,9 @@ const { execFileSync } = require('node:child_process');
 
 const REPO_ROOT = path.resolve(__dirname, '..');
 const OUTPUT_PATH = path.join(REPO_ROOT, 'site-manifest.json');
+const APPS_INDEX_PATH = path.join(REPO_ROOT, 'apps', 'apps-index.json');
+const APPS_DIR = path.join(REPO_ROOT, 'apps');
+const APPS_INDEX_EXCLUDED = new Set(['system', 'test', 'tests', 'previews', '.archive']);
 const REPO_SLUG = 'RileyCarney/rileycarney.github.io';
 const {
   shouldCacheRepoPath,
@@ -154,7 +157,133 @@ function getRecentCommits(limit = 30) {
   return commits;
 }
 
+function walkAppFiles(rootDir, curDir = rootDir, out = []) {
+  for (const entry of fs.readdirSync(curDir, { withFileTypes: true })) {
+    if (entry.name.startsWith('.')) continue;
+    const fullPath = path.join(curDir, entry.name);
+    if (entry.isDirectory()) {
+      walkAppFiles(rootDir, fullPath, out);
+    } else if (entry.isFile()) {
+      const relPath = path.relative(rootDir, fullPath).replace(/\\/g, '/');
+      const stat = fs.statSync(fullPath);
+      out.push({
+        relPath,
+        size: stat.size,
+        depth: relPath.split('/').length - 1,
+      });
+    }
+  }
+  return out;
+}
+
+function decodeHtmlEntities(str) {
+  return String(str || '')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&#x27;/gi, "'")
+    .replace(/&mdash;/g, '—')
+    .replace(/&ndash;/g, '–')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function generateAppsIndex() {
+  const apps = [];
+  if (!fs.existsSync(APPS_DIR)) {
+    const empty = { generatedAt: new Date().toISOString(), apps };
+    fs.writeFileSync(APPS_INDEX_PATH, JSON.stringify(empty, null, 2) + '\n', 'utf8');
+    return empty;
+  }
+
+  for (const entry of fs.readdirSync(APPS_DIR, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    const slug = entry.name;
+    if (slug.startsWith('.') || APPS_INDEX_EXCLUDED.has(slug.toLowerCase())) continue;
+    const appDir = path.join(APPS_DIR, slug);
+    const files = walkAppFiles(appDir);
+    const htmlFiles = files.filter((f) => /\.html?$/i.test(f.relPath) && !/(?:^|\/)(?:test|tests)\//i.test(f.relPath));
+    if (htmlFiles.length === 0) continue;
+
+    htmlFiles.sort((a, b) => {
+      const aRootIndex = a.relPath.toLowerCase() === 'index.html' ? 0 : 1;
+      const bRootIndex = b.relPath.toLowerCase() === 'index.html' ? 0 : 1;
+      if (aRootIndex !== bRootIndex) return aRootIndex - bRootIndex;
+      if (a.depth !== b.depth) return a.depth - b.depth;
+      const aIsIndex = /(^|\/)index\.html?$/i.test(a.relPath) ? 0 : 1;
+      const bIsIndex = /(^|\/)index\.html?$/i.test(b.relPath) ? 0 : 1;
+      if (aIsIndex !== bIsIndex) return aIsIndex - bIsIndex;
+      if (b.size !== a.size) return b.size - a.size;
+      return a.relPath.localeCompare(b.relPath);
+    });
+
+    const chosen = htmlFiles[0];
+    const totalBytes = files.reduce((sum, f) => sum + f.size, 0);
+    const hasManifest = files.some((f) => f.relPath.toLowerCase() === 'app.json');
+    const htmlPath = path.join(appDir, chosen.relPath);
+    const html = fs.readFileSync(htmlPath, 'utf8');
+
+    const titleMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+    let title = titleMatch ? decodeHtmlEntities(titleMatch[1]) : '';
+
+    let description = '';
+    const descMatch = html.match(/<meta\b[^>]*name=["']description["'][^>]*content=["']([^"']*)["'][^>]*>/i)
+      || html.match(/<meta\b[^>]*content=["']([^"']*)["'][^>]*name=["']description["'][^>]*>/i);
+    if (descMatch && descMatch[1]) {
+      description = decodeHtmlEntities(descMatch[1]);
+    } else {
+      const h1Match = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i);
+      if (h1Match) {
+        const plainH1 = decodeHtmlEntities(h1Match[1].replace(/<[^>]+>/g, ' '));
+        if (plainH1 && plainH1.length >= 16) description = plainH1;
+      }
+    }
+
+    let tags = [];
+    if (hasManifest) {
+      try {
+        const appManifest = JSON.parse(fs.readFileSync(path.join(appDir, 'app.json'), 'utf8'));
+        if (appManifest && typeof appManifest === 'object') {
+          if (appManifest.name && !title) title = String(appManifest.name);
+          if (appManifest.description && !description) description = String(appManifest.description);
+          if (Array.isArray(appManifest.tags) && appManifest.tags.length > 0) {
+            tags = appManifest.tags.map(String);
+          } else if (appManifest.tag) {
+            tags = [String(appManifest.tag)];
+          }
+        }
+      } catch {
+        // Ignore malformed app.json
+      }
+    }
+
+    apps.push({
+      slug,
+      entry: chosen.relPath,
+      fileCount: files.length,
+      folderBytes: totalBytes,
+      entryBytes: chosen.size,
+      hasManifest,
+      title,
+      description,
+      tags,
+    });
+  }
+
+  apps.sort((a, b) => a.slug.localeCompare(b.slug));
+  const index = {
+    generatedAt: new Date().toISOString(),
+    apps,
+  };
+  fs.writeFileSync(APPS_INDEX_PATH, JSON.stringify(index, null, 2) + '\n', 'utf8');
+  return index;
+}
+
 function generateManifest() {
+  const appsIndex = generateAppsIndex();
   const head = getHeadInfo();
   const { files, totalBytes } = getTrackedFiles();
   const branches = getBranches();
@@ -178,13 +307,13 @@ function generateManifest() {
   };
 
   fs.writeFileSync(OUTPUT_PATH, JSON.stringify(manifest, null, 2) + '\n', 'utf8');
-  return manifest;
+  return { ...manifest, appsIndexCount: appsIndex.apps.length };
 }
 
 if (require.main === module) {
   const manifest = generateManifest();
   console.log(
-    `Generated site-manifest.json: ${manifest.version} (${manifest.shortCommit}) on ${manifest.branch} — ${manifest.fileCount} files, ${(manifest.totalBytes / 1024 / 1024).toFixed(2)} MB, ${manifest.branches.length} branches, ${manifest.majorVersions.length} major versions, ${manifest.recentCommits.length} recent commits`
+    `Generated apps/apps-index.json (${manifest.appsIndexCount} apps) and site-manifest.json: ${manifest.version} (${manifest.shortCommit}) on ${manifest.branch} — ${manifest.fileCount} files, ${(manifest.totalBytes / 1024 / 1024).toFixed(2)} MB, ${manifest.branches.length} branches, ${manifest.majorVersions.length} major versions, ${manifest.recentCommits.length} recent commits`
   );
 }
 
@@ -193,5 +322,6 @@ module.exports = {
   isMajorVersionBranch,
   isSelectableBranch,
   sortSelectableBranches,
+  generateAppsIndex,
   generateManifest,
 };

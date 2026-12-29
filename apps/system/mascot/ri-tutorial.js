@@ -21,7 +21,8 @@
   var TARGET_SYNC_INTERVAL_MS = 200;
 
   var SYSTEM_TUTORIAL_PATHS = Object.freeze({
-    statistics: './system/statistics/tutorial.json'
+    statistics: './system/statistics/tutorial.json',
+    'organization-settings': './system/auth/tutorial.json'
   });
 
   function resolveTutorialUrl(slug) {
@@ -1698,7 +1699,14 @@
     }
     if (typeof document === 'undefined' || !document.querySelector) return null;
     try {
-      return document.querySelector('.app-win-frame[data-app-slug="' + slug + '"]:not(.is-closed):not(.is-minimized)');
+      var appWin = document.querySelector('.app-win-frame[data-app-slug="' + slug + '"]:not(.is-closed):not(.is-minimized)');
+      if (appWin) return appWin;
+      var modalWin = document.querySelector('.settings-modal-frame[data-app-slug="' + slug + '"]');
+      if (modalWin) {
+        var modalBackdrop = typeof modalWin.closest === 'function' ? modalWin.closest('.about-modal-backdrop') : null;
+        if (!modalBackdrop || !modalBackdrop.hidden) return modalWin;
+      }
+      return null;
     } catch (_e) {
       return null;
     }
@@ -1722,11 +1730,17 @@
   }
 
   function attachToHostFrame(frame) {
+    if (hostFrameEl && hostFrameEl !== frame && hostFrameEl.classList) {
+      hostFrameEl.classList.remove('has-ri-tutorial');
+    }
     var well = null;
     if (frame && frame.querySelector) {
       well = frame.querySelector('.app-win-frame-well') || frame.querySelector('.retro-body');
     }
     hostFrameEl = frame || null;
+    if (hostFrameEl && hostFrameEl.classList && hostFrameEl.classList.contains('settings-modal-frame')) {
+      hostFrameEl.classList.add('has-ri-tutorial');
+    }
     hostWellEl = well || document.body;
     if (well && well.style && root && typeof root.getComputedStyle === 'function') {
       try {
@@ -3924,6 +3938,9 @@
     closeExternalUrlConfirmModal();
     hideCursor();
     detachIframeListeners();
+    if (hostFrameEl && hostFrameEl.classList) {
+      hostFrameEl.classList.remove('has-ri-tutorial');
+    }
     hostFrameEl = null;
     hostWellEl = null;
     stopAnimation();

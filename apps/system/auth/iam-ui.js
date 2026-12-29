@@ -3608,6 +3608,7 @@
       defaultRoleIconBtn.type = 'button';
       defaultRoleIconBtn.title = 'Default role for new accounts/joins';
       defaultRoleIconBtn.setAttribute('aria-label', 'Default role for new accounts/joins');
+      defaultRoleIconBtn.setAttribute('data-iam-tour', 'default-role');
       defaultRoleIconBtn.style.display = 'inline-flex';
       defaultRoleIconBtn.style.alignItems = 'center';
       defaultRoleIconBtn.style.justifyContent = 'center';
@@ -3625,6 +3626,7 @@
       membersIconBtn.type = 'button';
       membersIconBtn.title = 'Members & Permissions';
       membersIconBtn.setAttribute('aria-label', 'Members & Permissions');
+      membersIconBtn.setAttribute('data-iam-tour', 'members');
       membersIconBtn.style.display = 'inline-flex';
       membersIconBtn.style.alignItems = 'center';
       membersIconBtn.style.justifyContent = 'center';
@@ -3642,6 +3644,7 @@
       serviceAccountsIconBtn.type = 'button';
       serviceAccountsIconBtn.title = 'Service Accounts';
       serviceAccountsIconBtn.setAttribute('aria-label', 'Service Accounts');
+      serviceAccountsIconBtn.setAttribute('data-iam-tour', 'service-accounts');
       serviceAccountsIconBtn.style.display = 'inline-flex';
       serviceAccountsIconBtn.style.alignItems = 'center';
       serviceAccountsIconBtn.style.justifyContent = 'center';
@@ -3659,6 +3662,7 @@
       rolesIconBtn.type = 'button';
       rolesIconBtn.title = 'Roles';
       rolesIconBtn.setAttribute('aria-label', 'Roles');
+      rolesIconBtn.setAttribute('data-iam-tour', 'roles');
       rolesIconBtn.style.display = 'inline-flex';
       rolesIconBtn.style.alignItems = 'center';
       rolesIconBtn.style.justifyContent = 'center';
@@ -3676,6 +3680,7 @@
       groupsIconBtn.type = 'button';
       groupsIconBtn.title = 'Group Policies';
       groupsIconBtn.setAttribute('aria-label', 'Group Policies');
+      groupsIconBtn.setAttribute('data-iam-tour', 'groups');
       groupsIconBtn.style.display = 'inline-flex';
       groupsIconBtn.style.alignItems = 'center';
       groupsIconBtn.style.justifyContent = 'center';
@@ -3693,6 +3698,7 @@
       apiIconBtn.type = 'button';
       apiIconBtn.title = 'App API Access & Permissions';
       apiIconBtn.setAttribute('aria-label', 'App API Access & Permissions');
+      apiIconBtn.setAttribute('data-iam-tour', 'api-policies');
       apiIconBtn.style.display = 'inline-flex';
       apiIconBtn.style.alignItems = 'center';
       apiIconBtn.style.justifyContent = 'center';
@@ -3708,6 +3714,7 @@
       versionIconBtn.type = 'button';
       versionIconBtn.title = 'Website Versions';
       versionIconBtn.setAttribute('aria-label', 'Website Versions');
+      versionIconBtn.setAttribute('data-iam-tour', 'site-versions');
       versionIconBtn.style.display = 'inline-flex';
       versionIconBtn.style.alignItems = 'center';
       versionIconBtn.style.justifyContent = 'center';
@@ -3725,6 +3732,7 @@
       deviceLockIconBtn.type = 'button';
       deviceLockIconBtn.title = 'Device Organization Lock';
       deviceLockIconBtn.setAttribute('aria-label', 'Device Organization Lock');
+      deviceLockIconBtn.setAttribute('data-iam-tour', 'device-lock');
       deviceLockIconBtn.style.display = 'inline-flex';
       deviceLockIconBtn.style.alignItems = 'center';
       deviceLockIconBtn.style.justifyContent = 'center';
@@ -3742,6 +3750,7 @@
       exportIconBtn.type = 'button';
       exportIconBtn.title = 'Export Organization';
       exportIconBtn.setAttribute('aria-label', 'Export Organization');
+      exportIconBtn.setAttribute('data-iam-tour', 'export-org');
       exportIconBtn.style.display = 'inline-flex';
       exportIconBtn.style.alignItems = 'center';
       exportIconBtn.style.justifyContent = 'center';
@@ -3759,6 +3768,7 @@
         deleteOrgIconBtn.type = 'button';
         deleteOrgIconBtn.title = 'Delete Organization';
         deleteOrgIconBtn.setAttribute('aria-label', 'Delete Organization');
+        deleteOrgIconBtn.setAttribute('data-iam-tour', 'delete-org');
         deleteOrgIconBtn.style.display = 'inline-flex';
         deleteOrgIconBtn.style.alignItems = 'center';
         deleteOrgIconBtn.style.justifyContent = 'center';
@@ -3779,6 +3789,7 @@
       accountSettingsIconBtn.type = 'button';
       accountSettingsIconBtn.title = 'Account Settings';
       accountSettingsIconBtn.setAttribute('aria-label', 'Account Settings');
+      accountSettingsIconBtn.setAttribute('data-iam-tour', 'account-settings');
       accountSettingsIconBtn.style.display = 'inline-flex';
       accountSettingsIconBtn.style.alignItems = 'center';
       accountSettingsIconBtn.style.justifyContent = 'center';

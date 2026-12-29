@@ -1,0 +1,280 @@
+{
+  "generatedAt": "2026-12-29T22:02:46.350Z",
+  "apps": [
+    {
+      "slug": "agent-context-studio",
+      "entry": "index.html",
+      "fileCount": 29,
+      "folderBytes": 292204,
+      "entryBytes": 21511,
+      "hasManifest": false,
+      "title": "Agent Context Studio",
+      "description": "Client-side editor, linter, WebMCP playground, and repo auditor for AGENTS.md, SKILL.md, llms.txt, and MCP schemas.",
+      "tags": []
+    },
+    {
+      "slug": "amazon-returns",
+      "entry": "index.html",
+      "fileCount": 11,
+      "folderBytes": 154436,
+      "entryBytes": 19881,
+      "hasManifest": false,
+      "title": "Amazon Returns",
+      "description": "Track Amazon return items, QR codes, drop-off return types, label requirements, and order groupings with local IndexedDB storage and JSON export/import.",
+      "tags": []
+    },
+    {
+      "slug": "c2pa-verifier",
+      "entry": "index.html",
+      "fileCount": 21,
+      "folderBytes": 297631,
+      "entryBytes": 10758,
+      "hasManifest": false,
+      "title": "C2PA Verifier",
+      "description": "Client-side C2PA Content Credentials verifier, EXIF/XMP/GPS viewer, and metadata sanitizer.",
+      "tags": []
+    },
+    {
+      "slug": "calendar",
+      "entry": "index.html",
+      "fileCount": 8,
+      "folderBytes": 84428,
+      "entryBytes": 5523,
+      "hasManifest": false,
+      "title": "Calendar | Day Breakdown",
+      "description": "Client-side calendar day breakdown and shared event manager with Travel Planner integration.",
+      "tags": []
+    },
+    {
+      "slug": "dashboard-design",
+      "entry": "index.html",
+      "fileCount": 6,
+      "folderBytes": 277243,
+      "entryBytes": 67010,
+      "hasManifest": false,
+      "title": "Dashboard UI Design — 100 Dashboard Design Philosophies Explorer",
+      "description": "Interactive explorer of 100 dashboard design philosophies, each paired with a SKILL.md for AI agents.",
+      "tags": []
+    },
+    {
+      "slug": "education",
+      "entry": "index.html",
+      "fileCount": 9,
+      "folderBytes": 315105,
+      "entryBytes": 12478,
+      "hasManifest": false,
+      "title": "Education",
+      "description": "Interactive task playbooks teaching both humans and AI agents across IT, Programming, Mathematics, Design, and Social Media.",
+      "tags": []
+    },
+    {
+      "slug": "general-design",
+      "entry": "index.html",
+      "fileCount": 6,
+      "folderBytes": 160807,
+      "entryBytes": 57416,
+      "hasManifest": false,
+      "title": "General Design — Design Styles Across Disciplines Explorer",
+      "description": "Interactive explorer of design styles across many disciplines, each exportable as a SKILL.md for AI agents.",
+      "tags": []
+    },
+    {
+      "slug": "har-analyzer",
+      "entry": "index.html",
+      "fileCount": 13,
+      "folderBytes": 381816,
+      "entryBytes": 37719,
+      "hasManifest": false,
+      "title": "HAR Analyzer & Sanitizer — Riley Carney",
+      "description": "100% client-side HTTP Archive (.har) analyzer, issue detector, concise summary exporter, and sensitive-data sanitizer. Zero uploads — everything runs locally in your browser.",
+      "tags": []
+    },
+    {
+      "slug": "icon-design",
+      "entry": "index.html",
+      "fileCount": 6,
+      "folderBytes": 261322,
+      "entryBytes": 57382,
+      "hasManifest": false,
+      "title": "Icon UI Design — 200 Icon Design Styles Explorer",
+      "description": "Single-file explorer of 200 distinct icon design styles across 20 categories and 16 interactive subjects, with live SVG rendering, Desktop & Mobile previews, and SKILL.md export.",
+      "tags": []
+    },
+    {
+      "slug": "local-media-studio",
+      "entry": "index.html",
+      "fileCount": 24,
+      "folderBytes": 288438,
+      "entryBytes": 11420,
+      "hasManifest": false,
+      "title": "Media Studio",
+      "description": "Client-side video/audio trimmer, redaction studio, and converter.",
+      "tags": []
+    },
+    {
+      "slug": "local-sql-bench",
+      "entry": "index.html",
+      "fileCount": 25,
+      "folderBytes": 262112,
+      "entryBytes": 13242,
+      "hasManifest": false,
+      "title": "Local SQL Bench",
+      "description": "Client-side SQL workbench for CSV, TSV, JSON, JSONL, and .gz files.",
+      "tags": []
+    },
+    {
+      "slug": "music-player",
+      "entry": "index.html",
+      "fileCount": 7,
+      "folderBytes": 73580,
+      "entryBytes": 7136,
+      "hasManifest": false,
+      "title": "Music Player — carn.si",
+      "description": "Import and play local audio files organized into folders stored in the shared virtual /data/ drive with default always-locked and org-admin locking support.",
+      "tags": []
+    },
+    {
+      "slug": "nugget",
+      "entry": "index.html",
+      "fileCount": 7,
+      "folderBytes": 90831,
+      "entryBytes": 4804,
+      "hasManifest": false,
+      "title": "Nugget",
+      "description": "Browse every bite-sized nugget Ri can share on the desktop, including when each one was shown.",
+      "tags": []
+    },
+    {
+      "slug": "paint",
+      "entry": "index.html",
+      "fileCount": 14,
+      "folderBytes": 231083,
+      "entryBytes": 30569,
+      "hasManifest": false,
+      "title": "Paint — carn.si",
+      "description": "Client-side layered paint and image editor. Draw with brush, shapes, fill, and text; open PNG, JPG, WebP, GIF, BMP, AVIF, and SVG; save layered .paint.json projects or export PNG, JPEG, and WebP.",
+      "tags": []
+    },
+    {
+      "slug": "passkey-lab",
+      "entry": "index.html",
+      "fileCount": 21,
+      "folderBytes": 261035,
+      "entryBytes": 13276,
+      "hasManifest": false,
+      "title": "Passkey Lab",
+      "description": "Client-side ephemeral debugger for WebAuthn passkeys, JWT/JWK verification, and SAML XML assertions.",
+      "tags": []
+    },
+    {
+      "slug": "password-manager",
+      "entry": "index.html",
+      "fileCount": 9,
+      "folderBytes": 99976,
+      "entryBytes": 9413,
+      "hasManifest": false,
+      "title": "Password Manager",
+      "description": "Encrypted client-side password manager with notes and groups.",
+      "tags": []
+    },
+    {
+      "slug": "pinball",
+      "entry": "index.html",
+      "fileCount": 21,
+      "folderBytes": 172651,
+      "entryBytes": 9730,
+      "hasManifest": false,
+      "title": "Pinball",
+      "description": "Old-school pinball with flippers, bumpers, missions, and three selectable tables.",
+      "tags": []
+    },
+    {
+      "slug": "rc-travel",
+      "entry": "index.html",
+      "fileCount": 215,
+      "folderBytes": 12811131,
+      "entryBytes": 45765,
+      "hasManifest": false,
+      "title": "RC Travel — Offline US, Canada & Mexico Travel Planner",
+      "description": "Offline-capable travel planning and map organizer for the US, Canada, and Mexico.",
+      "tags": []
+    },
+    {
+      "slug": "rc-typing",
+      "entry": "index.html",
+      "fileCount": 16,
+      "folderBytes": 920587,
+      "entryBytes": 19523,
+      "hasManifest": false,
+      "title": "rc-typing",
+      "description": "Typing practice app with WPM tracking, encrypted local vaults, and verifiable .json certificates.",
+      "tags": []
+    },
+    {
+      "slug": "sheet",
+      "entry": "index.html",
+      "fileCount": 5,
+      "folderBytes": 67340,
+      "entryBytes": 4792,
+      "hasManifest": false,
+      "title": "Sheet",
+      "description": "Interactive table graph and spreadsheet with drag-to-highlight selection, bulk fill, and live Custom NPC editing.",
+      "tags": []
+    },
+    {
+      "slug": "site-exporter",
+      "entry": "index.html",
+      "fileCount": 7,
+      "folderBytes": 129785,
+      "entryBytes": 9174,
+      "hasManifest": false,
+      "title": "Site Exporter",
+      "description": "Export custom, blank, full, or GitHub repository .zip archives of carn.si with per-file and per-app selection.",
+      "tags": []
+    },
+    {
+      "slug": "solitaire",
+      "entry": "index.html",
+      "fileCount": 14,
+      "folderBytes": 125369,
+      "entryBytes": 10651,
+      "hasManifest": false,
+      "title": "Solitaire",
+      "description": "Classic Klondike Solitaire with drag-and-drop cards, Draw 1/3 modes, undo, and mobile-friendly controls.",
+      "tags": []
+    },
+    {
+      "slug": "testing",
+      "entry": "index.html",
+      "fileCount": 11,
+      "folderBytes": 352761,
+      "entryBytes": 8920,
+      "hasManifest": false,
+      "title": "Testing",
+      "description": "Interactive client-side testing suite covering Mathematics, AI, IT Concepts, educational psychological screeners, and cognitive memory tests with a completion percentage grading system.",
+      "tags": []
+    },
+    {
+      "slug": "to-do-list",
+      "entry": "index.html",
+      "fileCount": 12,
+      "folderBytes": 672126,
+      "entryBytes": 26041,
+      "hasManifest": false,
+      "title": "To do",
+      "description": "A simple scrollable to-do list with folder organization and optional post-quantum ML-KEM-512 password-protected encryption.",
+      "tags": []
+    },
+    {
+      "slug": "website-design",
+      "entry": "index.html",
+      "fileCount": 6,
+      "folderBytes": 358920,
+      "entryBytes": 113075,
+      "hasManifest": false,
+      "title": "Website Design — 100 Website Design Philosophies Explorer",
+      "description": "Single-file explorer rendering one unified sample brand website across 100 distinct website design philosophies and 14 layout archetypes, each paired with its own SKILL.md specification.",
+      "tags": []
+    }
+  ]
+}
