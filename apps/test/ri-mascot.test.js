@@ -1672,3 +1672,75 @@ test('RCRiTutorial.drawWalkingProfessorRi rotates canvas and keeps glasses + mor
   assert.ok(fills.has('#0e0e15'), 'expected mortarboard cap (#0e0e15) during somersault');
   assert.ok(fills.has('#f1c40f'), 'expected gold tassel (#f1c40f) during somersault');
 });
+
+test('RCRiTutorial.computeEntryJumpPose leaps off title bar, arcs down, cushions, and lands cleanly', () => {
+  const RiTutorial = require('../system/mascot/ri-tutorial.js');
+  assert.equal(typeof RiTutorial.computeEntryJumpPose, 'function');
+
+  const start = RiTutorial.computeEntryJumpPose(420, -36, 180, 200, 0);
+  assert.equal(start.x, 420);
+  assert.equal(start.y, -36);
+  assert.equal(start.squash, 0);
+  assert.equal(start.landed, false);
+  assert.equal(start.facingLeft, true);
+
+  const earlyArc = RiTutorial.computeEntryJumpPose(420, -36, 180, 200, 0.2);
+  assert.ok(earlyArc.y < -36, `expected Ri to rise slightly off title bar at p=0.2, got y=${earlyArc.y}`);
+  assert.ok(earlyArc.shadowScale > 0.25 && earlyArc.shadowScale < 1);
+  assert.equal(earlyArc.squash, 0);
+
+  const cushion = RiTutorial.computeEntryJumpPose(420, -36, 180, 200, 0.92);
+  assert.equal(cushion.x, 180);
+  assert.equal(cushion.y, 200);
+  assert.equal(cushion.landed, true);
+  assert.ok(cushion.squash > 0.5, `expected touchdown squash > 0.5, got ${cushion.squash}`);
+
+  const end = RiTutorial.computeEntryJumpPose(420, -36, 180, 200, 1);
+  assert.equal(end.x, 180);
+  assert.equal(end.y, 200);
+  assert.equal(end.squash, 0);
+  assert.equal(end.shadowScale, 1);
+  assert.equal(end.landed, true);
+});
+
+test('RCRiTutorial.drawWalkingProfessorRi renders enterJump with glasses, cap, and squash scale', () => {
+  const RiTutorial = require('../system/mascot/ri-tutorial.js');
+  const fills = new Set();
+  const scales = [];
+
+  const ctx = {
+    fillStyle: '',
+    strokeStyle: '',
+    lineWidth: 1,
+    save() {},
+    restore() {},
+    translate() {},
+    scale(sx, sy) { scales.push([sx, sy]); },
+    beginPath() {},
+    closePath() {},
+    moveTo() {},
+    lineTo() {},
+    arc() {},
+    ellipse() {},
+    fill() { fills.add(String(this.fillStyle)); },
+    stroke() {},
+    fillRect() { fills.add(String(this.fillStyle)); }
+  };
+
+  RiTutorial.drawWalkingProfessorRi(ctx, {
+    x: 180,
+    y: 200,
+    scale: 3,
+    mode: 'enterJump',
+    flipX: false,
+    phase: 0.2,
+    squash: 0.8,
+    shadowScale: 1,
+    landY: 200
+  });
+
+  assert.ok(scales.some(([sx, sy]) => sx > 1.05 && sy < 0.95), 'expected squash-and-stretch scale on touchdown');
+  assert.ok(fills.has('#a6e3ff'), 'expected teacher glasses (#a6e3ff) during enterJump');
+  assert.ok(fills.has('#0e0e15'), 'expected mortarboard cap (#0e0e15) during enterJump');
+  assert.ok(fills.has('#f1c40f'), 'expected gold tassel (#f1c40f) during enterJump');
+});
