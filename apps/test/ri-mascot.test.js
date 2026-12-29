@@ -2011,3 +2011,659 @@ test('window-perched arms pivot from shoulders and can swing 30 degrees above ho
     assert.ok(py < titlebarTop, `expected arm pivot at shoulder (< ${titlebarTop}), got ${py}`);
   }
 });
+
+test('RCRiTutorial rejects download openers, classifies pure tabs vs dialog/toggle buttons, and detects data-close-modal', () => {
+  const RiTutorial = require('../system/mascot/ri-tutorial.js');
+
+  // btn-export-skill triggers a file download and must NOT be auto-clicked
+  assert.equal(RiTutorial.isSafeAutoClickElement({ tagName: 'BUTTON', id: 'btn-export-skill' }), false);
+
+  // Toggle buttons (btn-data, data-tab="thoughts") are allowed auto-click
+  assert.equal(RiTutorial.isSafeAutoClickElement({ tagName: 'BUTTON', id: 'btn-data', ariaPressed: 'false' }), true);
+  assert.equal(RiTutorial.isSafeAutoClickElement({ tagName: 'BUTTON', dataTab: 'thoughts', ariaPressed: 'false' }), true);
+
+  // isPureTabElement: dialog openers and toggle buttons MUST NOT be treated as pure tabs
+  assert.equal(RiTutorial.isPureTabElement({ tagName: 'BUTTON', id: 'tab-editor', ariaHasPopup: 'dialog', hasPopup: true }), false);
+  assert.equal(RiTutorial.isPureTabElement({ tagName: 'BUTTON', id: 'subtab-lint', ariaHasPopup: 'dialog', hasPopup: true }), false);
+  assert.equal(RiTutorial.isPureTabElement({ tagName: 'BUTTON', id: 'tab-webmcp', ariaHasPopup: 'dialog', hasPopup: true }), false);
+  assert.equal(RiTutorial.isPureTabElement({ tagName: 'BUTTON', id: 'tab-repo', ariaHasPopup: 'dialog', hasPopup: true }), false);
+  assert.equal(RiTutorial.isPureTabElement({ tagName: 'BUTTON', id: 'btn-data', ariaPressed: 'false' }), false);
+  assert.equal(RiTutorial.isPureTabElement({ tagName: 'BUTTON', dataTab: 'thoughts', ariaPressed: 'false' }), false);
+
+  // Standard role=tab / aria-selected / edu-mode-* / non-toggle data-tab ARE pure tabs
+  assert.equal(RiTutorial.isPureTabElement({ tagName: 'BUTTON', id: 'tab-profiler', role: 'tab', ariaSelected: 'false' }), true);
+  assert.equal(RiTutorial.isPureTabElement({ tagName: 'BUTTON', id: 'edu-mode-split', role: 'tab', ariaSelected: 'true' }), true);
+  assert.equal(RiTutorial.isPureTabElement({ tagName: 'BUTTON', id: 'nav-custom', dataTab: 'overview', ariaPressed: null }), true);
+
+  // findCloseButtonInDoc prefers [data-close-modal] and falls back to aria-pressed="true" toggle opener
+  const dataCloseBtn = {
+    id: '',
+    className: 'modal-btn',
+    offsetParent: {},
+    getBoundingClientRect: () => ({ left: 20, top: 20, width: 24, height: 24 }),
+    getAttribute: (k) => (k === 'data-close-modal' ? '' : null)
+  };
+  const cancelBtn = {
+    id: 'btn-cancel',
+    className: 'cancel',
+    offsetParent: {},
+    getBoundingClientRect: () => ({ left: 40, top: 20, width: 48, height: 24 }),
+    getAttribute: () => null
+  };
+  const docWithDataClose = {
+    defaultView: { getComputedStyle: () => ({ display: 'block', visibility: 'visible', opacity: '1', position: 'relative' }) },
+    querySelectorAll: () => [cancelBtn, dataCloseBtn]
+  };
+  const foundDataClose = RiTutorial.findCloseButtonInDoc(docWithDataClose, new Set(), null);
+  assert.ok(foundDataClose);
+  assert.equal(foundDataClose.closeEl, dataCloseBtn);
+  assert.equal(foundDataClose.isToggle, false);
+
+  const pressedToggle = {
+    id: 'custom-view-toggle',
+    className: 'toolbar-icon-btn',
+    offsetParent: {},
+    getBoundingClientRect: () => ({ left: 60, top: 10, width: 32, height: 32 }),
+    getAttribute: (k) => (k === 'aria-pressed' ? 'true' : null)
+  };
+  const docNoClose = {
+    defaultView: { getComputedStyle: () => ({ display: 'block', visibility: 'visible', opacity: '1', position: 'relative' }) },
+    querySelectorAll: () => []
+  };
+  const foundPressed = RiTutorial.findCloseButtonInDoc(docNoClose, new Set(), pressedToggle);
+  assert.ok(foundPressed);
+  assert.equal(foundPressed.closeEl, pressedToggle);
+  assert.equal(foundPressed.isToggle, true);
+});
+
+test('RCRiTutorial.findNeededTabAction detects inactive tabs and hidden controlled panels', () => {
+  const RiTutorial = require('../system/mascot/ri-tutorial.js');
+  const styleOk = () => ({ display: 'block', visibility: 'visible', opacity: '1', position: 'relative' });
+  const hiddenPanel = { offsetParent: null, getBoundingClientRect: () => ({ left: 0, top: 0, width: 0, height: 0 }) };
+  const visiblePanel = { offsetParent: {}, getBoundingClientRect: () => ({ left: 10, top: 50, width: 400, height: 300 }) };
+
+  const makeTab = ({ ariaSelected = null, ariaPressed = null, active = false, ariaControls = null }) => ({
+    offsetParent: {},
+    classList: { contains: (c) => active && c === 'active' },
+    getBoundingClientRect: () => ({ left: 10, top: 10, width: 80, height: 28 }),
+    getAttribute: (k) => {
+      if (k === 'aria-selected') return ariaSelected;
+      if (k === 'aria-pressed') return ariaPressed;
+      if (k === 'aria-controls') return ariaControls;
+      return null;
+    }
+  });
+
+  const makeDoc = (tabEl, panelEl) => ({
+    defaultView: { getComputedStyle: styleOk },
+    querySelector: (sel) => (sel === '#tab-target' ? tabEl : null),
+    getElementById: (id) => (id === 'panel-target' ? panelEl : null)
+  });
+
+  // aria-selected=false needs click; aria-selected=true does not
+  assert.ok(RiTutorial.findNeededTabAction({ tabSelector: '#tab-target' }, makeDoc(makeTab({ ariaSelected: 'false' }), null)));
+  assert.equal(RiTutorial.findNeededTabAction({ tabSelector: '#tab-target' }, makeDoc(makeTab({ ariaSelected: 'true' }), null)), null);
+
+  // aria-pressed=false needs click; aria-pressed=true does not
+  assert.ok(RiTutorial.findNeededTabAction({ tabSelector: '#tab-target' }, makeDoc(makeTab({ ariaPressed: 'false' }), null)));
+  assert.equal(RiTutorial.findNeededTabAction({ tabSelector: '#tab-target' }, makeDoc(makeTab({ ariaPressed: 'true' }), null)), null);
+
+  // class active + visible controlled panel -> no click; hidden controlled panel -> needs click
+  assert.equal(RiTutorial.findNeededTabAction({ tabSelector: '#tab-target' }, makeDoc(makeTab({ active: true, ariaControls: 'panel-target' }), visiblePanel)), null);
+  assert.ok(RiTutorial.findNeededTabAction({ tabSelector: '#tab-target' }, makeDoc(makeTab({ active: true, ariaControls: 'panel-target' }), hiddenPanel)));
+});
+
+test('all 23 tutorial.json files with tabSelector point to real elements in index.html', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const RiTutorial = require('../system/mascot/ri-tutorial.js');
+
+  const appsDir = path.join(__dirname, '..');
+  const slugs = fs.readdirSync(appsDir).filter((d) => fs.existsSync(path.join(appsDir, d, 'tutorial.json')));
+  let checkedTabSelectors = 0;
+
+  for (const slug of slugs) {
+    const raw = fs.readFileSync(path.join(appsDir, slug, 'tutorial.json'), 'utf8');
+    const html = fs.readFileSync(path.join(appsDir, slug, 'index.html'), 'utf8');
+    const parsed = RiTutorial.parseTutorialJson(raw);
+    for (const p of parsed.pieces) {
+      if (!p.tabSelector) continue;
+      checkedTabSelectors += 1;
+      const tokens = p.tabSelector.split(',').map((t) => t.trim()).filter(Boolean);
+      const anyFound = tokens.some((tok) => {
+        if (/^#([a-zA-Z0-9_-]+)$/.test(tok)) {
+          return html.includes(`id="${tok.slice(1)}"`);
+        }
+        const attrMatch = tok.match(/^([a-z0-9]+)\[([a-z-]+)="([^"]+)"\]$/i);
+        if (attrMatch) {
+          const [, tag, attr, val] = attrMatch;
+          const re = new RegExp(`<${tag}[^>]*\\b${attr}="${val.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&')}"[^>]*>`, 'i');
+          return re.test(html);
+        }
+        return false;
+      });
+      assert.ok(anyFound, `${slug} piece ${p.index}: tabSelector "${p.tabSelector}" not found in index.html`);
+    }
+  }
+  assert.ok(checkedTabSelectors >= 4, `expected at least 4 tabSelector entries across apps, got ${checkedTabSelectors}`);
+});
+
+test('RCRiTutorial state machine closes stacked modals, toggles views, restores tabs, and handles rapid Next/Previous clicks', async () => {
+  const prevWin = globalThis.window;
+  const prevDoc = globalThis.document;
+  const prevRAF = globalThis.requestAnimationFrame;
+  const prevCAF = globalThis.cancelAnimationFrame;
+  const prevFetch = globalThis.fetch;
+  const prevMatchMedia = globalThis.matchMedia;
+  const prevSetTimeout = globalThis.setTimeout;
+  const prevClearTimeout = globalThis.clearTimeout;
+  const prevInnerW = globalThis.innerWidth;
+  const prevInnerH = globalThis.innerHeight;
+  const prevKeyboardEvent = globalThis.KeyboardEvent;
+
+  function createFakeEl(tagName, attrs = {}) {
+    const classes = new Set((attrs.class || '').split(/\s+/).filter(Boolean));
+    const listeners = new Map();
+    const children = [];
+    const el = {
+      nodeType: 1,
+      tagName: tagName.toUpperCase(),
+      id: attrs.id || '',
+      textContent: attrs.textContent || '',
+      hidden: Boolean(attrs.hidden),
+      disabled: Boolean(attrs.disabled),
+      style: {},
+      children,
+      parentNode: null,
+      offsetWidth: 100,
+      offsetHeight: 80,
+      isConnected: true,
+      _attrs: { ...attrs },
+      _rect: attrs._rect || { left: 10, top: 10, width: 100, height: 40 },
+      _listeners: listeners,
+      classList: {
+        add(...cs) { cs.forEach((c) => c && classes.add(c)); el._attrs.class = [...classes].join(' '); },
+        remove(...cs) { cs.forEach((c) => classes.delete(c)); el._attrs.class = [...classes].join(' '); },
+        toggle(c, force) {
+          const add = force === undefined ? !classes.has(c) : Boolean(force);
+          if (add) classes.add(c); else classes.delete(c);
+          el._attrs.class = [...classes].join(' ');
+          return add;
+        },
+        contains(c) { return classes.has(c); }
+      },
+      get className() { return [...classes].join(' '); },
+      set className(v) {
+        classes.clear();
+        String(v || '').split(/\s+/).filter(Boolean).forEach((c) => classes.add(c));
+      },
+      get firstChild() { return children[0] || null; },
+      appendChild(child) {
+        if (child.parentNode && typeof child.parentNode.removeChild === 'function') {
+          child.parentNode.removeChild(child);
+        }
+        child.parentNode = el;
+        children.push(child);
+        return child;
+      },
+      removeChild(child) {
+        const i = children.indexOf(child);
+        if (i >= 0) children.splice(i, 1);
+        child.parentNode = null;
+        return child;
+      },
+      setAttribute(k, v) {
+        const val = String(v);
+        el._attrs[k] = val;
+        if (k === 'id') el.id = val;
+        if (k === 'class') el.className = val;
+      },
+      getAttribute(k) {
+        return Object.prototype.hasOwnProperty.call(el._attrs, k) ? el._attrs[k] : null;
+      },
+      addEventListener(type, fn) {
+        if (!listeners.has(type)) listeners.set(type, []);
+        listeners.get(type).push(fn);
+      },
+      removeEventListener(type, fn) {
+        const arr = listeners.get(type);
+        if (!arr) return;
+        const idx = arr.indexOf(fn);
+        if (idx >= 0) arr.splice(idx, 1);
+      },
+      dispatchEvent(ev) {
+        const arr = (listeners.get(ev.type) || []).slice();
+        arr.forEach((fn) => fn(ev));
+        return true;
+      },
+      click() {
+        el.dispatchEvent({ type: 'click', stopPropagation() {}, preventDefault() {} });
+      },
+      getBoundingClientRect() {
+        if (el.hidden || el.classList.contains('hidden')) {
+          return { left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 };
+        }
+        const r = el._rect;
+        return { left: r.left, top: r.top, right: r.left + r.width, bottom: r.top + r.height, width: r.width, height: r.height };
+      },
+      get offsetParent() {
+        let cur = el;
+        while (cur) {
+          if (cur.hidden || cur.classList.contains('hidden')) return null;
+          cur = cur.parentNode;
+        }
+        return {};
+      },
+      getContext() {
+        const noop = () => {};
+        return {
+          save: noop, restore: noop, translate: noop, scale: noop, rotate: noop,
+          beginPath: noop, closePath: noop, moveTo: noop, lineTo: noop, arc: noop,
+          ellipse: noop, fill: noop, stroke: noop, fillRect: noop, clearRect: noop,
+          setLineDash: noop, clip: noop, rect: noop, fillText: noop,
+          measureText: (t) => ({ width: String(t).length * 6 })
+        };
+      },
+      querySelector(sel) {
+        return el.querySelectorAll(sel)[0] || null;
+      },
+      querySelectorAll(sel) {
+        const out = [];
+        const parts = sel.split(',').map((s) => s.trim()).filter(Boolean);
+        function matchesSimple(node, p) {
+          if (p.startsWith('#')) return node.id === p.slice(1);
+          if (p.startsWith('.')) return node.classList.contains(p.slice(1));
+          const mAttr = p.match(/^([a-z0-9]*)(\[[^\]]+\])+$/i);
+          if (mAttr) {
+            if (mAttr[1] && node.tagName.toLowerCase() !== mAttr[1].toLowerCase()) return false;
+            const attrRe = /\[([a-z-]+)(?:([*^]?=)"([^"]*)")?(?:\s+i)?\]/gi;
+            let am;
+            while ((am = attrRe.exec(p)) !== null) {
+              const [, name, op, val] = am;
+              const got = name === 'id' ? node.id : (name === 'class' ? node.className : node.getAttribute(name));
+              if (!op) {
+                if (got === null || got === undefined) return false;
+              } else if (op === '=') {
+                if (String(got || '').toLowerCase() !== val.toLowerCase()) return false;
+              } else if (op === '*=') {
+                if (!String(got || '').toLowerCase().includes(val.toLowerCase())) return false;
+              }
+            }
+            return true;
+          }
+          const mTagCls = p.match(/^([a-z0-9]+)\.([a-zA-Z0-9_-]+)$/i);
+          if (mTagCls) return node.tagName.toLowerCase() === mTagCls[1].toLowerCase() && node.classList.contains(mTagCls[2]);
+          if (/^[a-z0-9]+$/i.test(p)) return node.tagName.toLowerCase() === p.toLowerCase();
+          return false;
+        }
+        function matches(node, selector) {
+          const tokens = selector.match(/(?:[^\s[]+|\[[^\]]*\])+/g) || [];
+          if (tokens.length === 1) return matchesSimple(node, tokens[0]);
+          if (!matchesSimple(node, tokens[tokens.length - 1])) return false;
+          let anc = node.parentNode;
+          for (let ti = tokens.length - 2; ti >= 0; ti--) {
+            let found = false;
+            while (anc) {
+              if (matchesSimple(anc, tokens[ti])) { found = true; anc = anc.parentNode; break; }
+              anc = anc.parentNode;
+            }
+            if (!found) return false;
+          }
+          return true;
+        }
+        function walk(node) {
+          for (const ch of node.children) {
+            if (parts.some((p) => matches(ch, p))) out.push(ch);
+            walk(ch);
+          }
+        }
+        walk(el);
+        return out;
+      }
+    };
+    return el;
+  }
+
+  function makeHarness(tutorialPlan, buildIframeDoc) {
+    let now = 0;
+    let nextRafId = 1;
+    const rafQueue = new Map();
+    const timeouts = [];
+    const rootListeners = new Map();
+
+    const body = createFakeEl('body', { _rect: { left: 0, top: 0, width: 1000, height: 700 } });
+    const frame = createFakeEl('div', {
+      class: 'app-win-frame',
+      'data-app-slug': 'test-app',
+      _rect: { left: 40, top: 40, width: 800, height: 560 }
+    });
+    const well = createFakeEl('div', {
+      class: 'app-win-frame-well',
+      _rect: { left: 40, top: 68, width: 800, height: 532 }
+    });
+    const iframeDoc = buildIframeDoc(createFakeEl);
+    const iframeWin = {
+      getComputedStyle: () => ({ display: 'block', visibility: 'visible', opacity: '1', position: 'relative' }),
+      addEventListener() {},
+      removeEventListener() {},
+      dispatchEvent() {},
+      KeyboardEvent: function (type, init) { return { type, ...init }; }
+    };
+    iframeDoc.defaultView = iframeWin;
+    iframeDoc.readyState = 'complete';
+    iframeDoc.location = { href: 'http://localhost/apps/test-app/index.html' };
+
+    const iframe = createFakeEl('iframe', {
+      class: 'app-win-iframe',
+      _rect: { left: 40, top: 68, width: 800, height: 532 }
+    });
+    iframe.contentDocument = iframeDoc;
+    iframe.contentWindow = iframeWin;
+
+    well.appendChild(iframe);
+    frame.appendChild(well);
+    body.appendChild(frame);
+
+    const fakeDoc = {
+      body,
+      createElement: (tag) => createFakeEl(tag),
+      createElementNS: (_ns, tag) => createFakeEl(tag),
+      querySelector: (sel) => {
+        if (sel.includes('.app-win-frame')) return frame;
+        return body.querySelector(sel);
+      },
+      querySelectorAll: (sel) => body.querySelectorAll(sel)
+    };
+
+    globalThis.innerWidth = 1000;
+    globalThis.innerHeight = 700;
+    globalThis.document = fakeDoc;
+    globalThis.matchMedia = () => ({ matches: false });
+    globalThis.KeyboardEvent = function (type, init) { return { type, ...init }; };
+    globalThis.requestAnimationFrame = (fn) => {
+      const id = nextRafId++;
+      rafQueue.set(id, fn);
+      return id;
+    };
+    globalThis.cancelAnimationFrame = (id) => { rafQueue.delete(id); };
+    globalThis.setTimeout = (fn) => { timeouts.push(fn); return timeouts.length; };
+    globalThis.clearTimeout = () => {};
+    globalThis.fetch = async () => ({ ok: true, json: async () => tutorialPlan });
+    globalThis.addEventListener = (type, fn) => {
+      if (!rootListeners.has(type)) rootListeners.set(type, []);
+      rootListeners.get(type).push(fn);
+    };
+    globalThis.removeEventListener = () => {};
+    delete globalThis.window;
+
+    const modPath = require.resolve('../system/mascot/ri-tutorial.js');
+    delete require.cache[modPath];
+    const RiTutorial = require(modPath);
+
+    function flushTimeouts() {
+      while (timeouts.length) {
+        const fn = timeouts.shift();
+        fn();
+      }
+    }
+    function stepFrames(count, dtMs = 40) {
+      for (let i = 0; i < count; i++) {
+        flushTimeouts();
+        if (rafQueue.size === 0) break;
+        now += dtMs;
+        const batch = [...rafQueue.entries()];
+        rafQueue.clear();
+        for (const [, fn] of batch) fn(now);
+      }
+      flushTimeouts();
+    }
+    function getBtn(cls) {
+      return body.querySelector('.' + cls);
+    }
+    function getActiveBadge() {
+      const b = body.querySelector('.ri-tour-step-badge');
+      return b ? b.textContent : '';
+    }
+
+    return { RiTutorial, iframeDoc, stepFrames, getBtn, getActiveBadge, body };
+  }
+
+  try {
+    // --- Scenario A: agent-context-studio stacked modals (forward, backward, rapid clicks, close) ---
+    const acsPlan = {
+      appSummary: 'ACS test plan',
+      pieces: [
+        { name: 'Editor', summary: 's1', selector: '#source-editor, #tab-editor', tourSpot: 'Editor' },
+        { name: 'Lint', summary: 's2', selector: '#subtab-lint, #budget-progressbar', tabSelector: '#tab-editor', tourSpot: 'Lint' },
+        { name: 'AutoFix', summary: 's3', selector: '#btn-autofix, #source-editor', tabSelector: '#tab-editor', tourSpot: 'AutoFix' },
+        { name: 'WebMCP', summary: 's4', selector: '#tab-webmcp', tourSpot: 'WebMCP' },
+        { name: 'Repo', summary: 's5', selector: '#tab-repo, #btn-export-zip', tourSpot: 'Repo' }
+      ]
+    };
+
+    const acs = makeHarness(acsPlan, (mk) => {
+      const doc = mk('div', { _rect: { left: 0, top: 0, width: 800, height: 532 } });
+      const byId = new Map();
+      const reg = (el) => { if (el.id) byId.set(el.id, el); return el; };
+      doc.getElementById = (id) => byId.get(id) || null;
+
+      let activeMode = null;
+      let activeInspector = null;
+
+      const tabEditor = reg(mk('button', { id: 'tab-editor', class: 'tab-btn', 'aria-haspopup': 'dialog', 'aria-controls': 'panel-editor', _rect: { left: 10, top: 10, width: 70, height: 28 } }));
+      const tabWebmcp = reg(mk('button', { id: 'tab-webmcp', class: 'tab-btn', 'aria-haspopup': 'dialog', 'aria-controls': 'panel-webmcp', _rect: { left: 90, top: 10, width: 70, height: 28 } }));
+      const tabRepo = reg(mk('button', { id: 'tab-repo', class: 'tab-btn', 'aria-haspopup': 'dialog', 'aria-controls': 'panel-repo', _rect: { left: 170, top: 10, width: 70, height: 28 } }));
+
+      const studioBackdrop = reg(mk('div', { id: 'studio-modal-backdrop', class: 'modal-backdrop hidden', hidden: true, _rect: { left: 20, top: 50, width: 760, height: 460 } }));
+      const studioWin = reg(mk('div', { id: 'studio-modal-window', class: 'modal-window', role: 'dialog', _rect: { left: 20, top: 50, width: 760, height: 460 } }));
+      const btnModalClose = reg(mk('button', { id: 'btn-modal-close', class: 'icon-btn', 'aria-label': 'Close window', _rect: { left: 740, top: 56, width: 28, height: 28 } }));
+      const panelEditor = reg(mk('section', { id: 'panel-editor', class: 'tab-panel hidden', hidden: true, _rect: { left: 30, top: 90, width: 740, height: 400 } }));
+      const sourceEditor = reg(mk('textarea', { id: 'source-editor', _rect: { left: 40, top: 140, width: 400, height: 260 } }));
+      const btnAutofix = reg(mk('button', { id: 'btn-autofix', _rect: { left: 220, top: 100, width: 40, height: 28 } }));
+      const subtabLint = reg(mk('button', { id: 'subtab-lint', class: 'subtab-btn', 'aria-haspopup': 'dialog', 'aria-controls': 'lint-modal-window', _rect: { left: 500, top: 100, width: 60, height: 28 } }));
+      const budgetBar = reg(mk('div', { id: 'budget-progressbar', _rect: { left: 500, top: 150, width: 200, height: 18 } }));
+      const btnExportZip = reg(mk('button', { id: 'btn-export-zip', _rect: { left: 300, top: 100, width: 60, height: 28 } }));
+      const panelWebmcp = reg(mk('section', { id: 'panel-webmcp', class: 'tab-panel hidden', hidden: true, _rect: { left: 30, top: 90, width: 740, height: 400 } }));
+      const panelRepo = reg(mk('section', { id: 'panel-repo', class: 'tab-panel hidden', hidden: true, _rect: { left: 30, top: 90, width: 740, height: 400 } }));
+
+      const lintBackdrop = reg(mk('div', { id: 'lint-modal-backdrop', class: 'repo-modal-backdrop hidden', hidden: true, _rect: { left: 80, top: 80, width: 620, height: 380 } }));
+      const lintWin = reg(mk('div', { id: 'lint-modal-window', class: 'repo-modal-window', role: 'dialog', _rect: { left: 80, top: 80, width: 620, height: 380 } }));
+      const btnLintClose = reg(mk('button', { id: 'btn-lint-modal-close', class: 'icon-btn', 'aria-label': 'Close lint menu', _rect: { left: 660, top: 86, width: 28, height: 28 } }));
+
+      function closeInspector() {
+        activeInspector = null;
+        lintBackdrop.hidden = true;
+        lintBackdrop.classList.add('hidden');
+      }
+      function openMode(mode) {
+        activeMode = mode;
+        for (const [m, t, p] of [['editor', tabEditor, panelEditor], ['webmcp', tabWebmcp, panelWebmcp], ['repo', tabRepo, panelRepo]]) {
+          const on = m === mode;
+          t.classList.toggle('active', on);
+          p.hidden = !on;
+          p.classList.toggle('hidden', !on);
+        }
+        if (mode !== 'editor') closeInspector();
+        studioBackdrop.hidden = false;
+        studioBackdrop.classList.remove('hidden');
+      }
+      function closeStudio() {
+        if (activeInspector) closeInspector();
+        activeMode = null;
+        for (const [t, p] of [[tabEditor, panelEditor], [tabWebmcp, panelWebmcp], [tabRepo, panelRepo]]) {
+          t.classList.remove('active');
+          p.hidden = true;
+          p.classList.add('hidden');
+        }
+        studioBackdrop.hidden = true;
+        studioBackdrop.classList.add('hidden');
+      }
+
+      tabEditor.addEventListener('click', () => openMode('editor'));
+      tabWebmcp.addEventListener('click', () => openMode('webmcp'));
+      tabRepo.addEventListener('click', () => openMode('repo'));
+      btnModalClose.addEventListener('click', closeStudio);
+      subtabLint.addEventListener('click', () => {
+        activeInspector = 'lint';
+        lintBackdrop.hidden = false;
+        lintBackdrop.classList.remove('hidden');
+      });
+      btnLintClose.addEventListener('click', closeInspector);
+
+      doc.state = () => ({ activeMode, activeInspector });
+
+      panelEditor.appendChild(sourceEditor);
+      panelEditor.appendChild(btnAutofix);
+      panelEditor.appendChild(subtabLint);
+      panelEditor.appendChild(budgetBar);
+      panelEditor.appendChild(btnExportZip);
+      studioWin.appendChild(btnModalClose);
+      studioWin.appendChild(panelEditor);
+      studioWin.appendChild(panelWebmcp);
+      studioWin.appendChild(panelRepo);
+      studioBackdrop.appendChild(studioWin);
+      lintWin.appendChild(btnLintClose);
+      lintBackdrop.appendChild(lintWin);
+      doc.appendChild(tabEditor);
+      doc.appendChild(tabWebmcp);
+      doc.appendChild(tabRepo);
+      doc.appendChild(studioBackdrop);
+      doc.appendChild(lintBackdrop);
+      return doc;
+    });
+
+    acs.RiTutorial.open('agent-context-studio', 'Agent Context Studio');
+    for (let i = 0; i < 6; i++) await Promise.resolve();
+    acs.stepFrames(80);
+    assert.equal(acs.getActiveBadge(), '1 / 5');
+    assert.deepEqual(acs.iframeDoc.state(), { activeMode: 'editor', activeInspector: null });
+
+    // Next -> Piece 2: closes Step 1 modal, opens editor tab, opens lint modal
+    acs.getBtn('ri-tour-next').click();
+    acs.stepFrames(140);
+    assert.equal(acs.getActiveBadge(), '2 / 5');
+    assert.deepEqual(acs.iframeDoc.state(), { activeMode: 'editor', activeInspector: 'lint' });
+
+    // Next -> Piece 3: closes BOTH lint modal AND outer studio modal, re-opens editor tab, does NOT leave lint open
+    acs.getBtn('ri-tour-next').click();
+    acs.stepFrames(160);
+    assert.equal(acs.getActiveBadge(), '3 / 5');
+    assert.deepEqual(acs.iframeDoc.state(), { activeMode: 'editor', activeInspector: null });
+
+    // Next -> Piece 4: closes editor modal, opens WebMCP modal
+    acs.getBtn('ri-tour-next').click();
+    acs.stepFrames(140);
+    assert.equal(acs.getActiveBadge(), '4 / 5');
+    assert.deepEqual(acs.iframeDoc.state(), { activeMode: 'webmcp', activeInspector: null });
+
+    // Next -> Piece 5: closes WebMCP modal, opens Repo modal
+    acs.getBtn('ri-tour-next').click();
+    acs.stepFrames(140);
+    assert.equal(acs.getActiveBadge(), '5 / 5');
+    assert.deepEqual(acs.iframeDoc.state(), { activeMode: 'repo', activeInspector: null });
+
+    // Previous rapidly 3 times (5 -> 4 -> 3 -> 2) while close animation is in flight
+    acs.getBtn('ri-tour-prev').click();
+    acs.stepFrames(3);
+    acs.getBtn('ri-tour-prev').click();
+    acs.getBtn('ri-tour-prev').click();
+    acs.stepFrames(180);
+    assert.equal(acs.getActiveBadge(), '2 / 5');
+    assert.deepEqual(acs.iframeDoc.state(), { activeMode: 'editor', activeInspector: 'lint' });
+
+    // Previous -> Piece 1: closes both lint & editor modals, opens editor cleanly
+    acs.getBtn('ri-tour-prev').click();
+    acs.stepFrames(160);
+    assert.equal(acs.getActiveBadge(), '1 / 5');
+    assert.deepEqual(acs.iframeDoc.state(), { activeMode: 'editor', activeInspector: null });
+
+    // Close tutorial -> must close all remaining modals cleanly
+    acs.RiTutorial.close();
+    acs.stepFrames(120);
+    assert.equal(acs.RiTutorial.isOpen(), false);
+    assert.deepEqual(acs.iframeDoc.state(), { activeMode: null, activeInspector: null });
+
+    // --- Scenario B: toggle views (rc-typing thoughts tab & rc-travel #btn-data) ---
+    const togglePlan = {
+      appSummary: 'Toggle test plan',
+      pieces: [
+        { name: 'Typing', summary: 's1', selector: '#typing-viewport', tourSpot: 'Typing' },
+        { name: 'Vault', summary: 's2', selector: '#file-vault-panel', tabSelector: 'button[data-tab="thoughts"]', tourSpot: 'Vault' },
+        { name: 'Settings', summary: 's3', selector: '#btn-data', tourSpot: 'Settings' }
+      ]
+    };
+
+    const tog = makeHarness(togglePlan, (mk) => {
+      const doc = mk('div', { _rect: { left: 0, top: 0, width: 800, height: 532 } });
+      let tab = 'test';
+      let dataOpen = false;
+      const viewport = mk('div', { id: 'typing-viewport', _rect: { left: 30, top: 100, width: 400, height: 200 } });
+      const vaultPanel = mk('div', { id: 'file-vault-panel', hidden: true, _rect: { left: 30, top: 100, width: 400, height: 200 } });
+      const btnThoughts = mk('button', { id: 'thoughts-btn', 'data-tab': 'thoughts', 'aria-pressed': 'false', _rect: { left: 200, top: 12, width: 40, height: 28 } });
+      const btnData = mk('button', { id: 'btn-data', 'aria-pressed': 'false', _rect: { left: 300, top: 12, width: 60, height: 28 } });
+
+      btnThoughts.addEventListener('click', () => {
+        tab = tab === 'thoughts' ? 'test' : 'thoughts';
+        btnThoughts.setAttribute('aria-pressed', String(tab === 'thoughts'));
+        vaultPanel.hidden = tab !== 'thoughts';
+        viewport.hidden = tab === 'thoughts';
+      });
+      btnData.addEventListener('click', () => {
+        dataOpen = !dataOpen;
+        btnData.setAttribute('aria-pressed', String(dataOpen));
+      });
+      doc.state = () => ({ tab, dataOpen });
+      doc.appendChild(btnThoughts);
+      doc.appendChild(btnData);
+      doc.appendChild(viewport);
+      doc.appendChild(vaultPanel);
+      return doc;
+    });
+
+    tog.RiTutorial.open('rc-typing', 'Typist');
+    for (let i = 0; i < 6; i++) await Promise.resolve();
+    tog.stepFrames(80);
+    assert.equal(tog.getActiveBadge(), '1 / 3');
+    assert.deepEqual(tog.iframeDoc.state(), { tab: 'test', dataOpen: false });
+
+    // Next -> Piece 2 opens thoughts tab
+    tog.getBtn('ri-tour-next').click();
+    tog.stepFrames(120);
+    assert.equal(tog.getActiveBadge(), '2 / 3');
+    assert.deepEqual(tog.iframeDoc.state(), { tab: 'thoughts', dataOpen: false });
+
+    // Next -> Piece 3 toggles thoughts off AND toggles #btn-data on
+    tog.getBtn('ri-tour-next').click();
+    tog.stepFrames(140);
+    assert.equal(tog.getActiveBadge(), '3 / 3');
+    assert.deepEqual(tog.iframeDoc.state(), { tab: 'test', dataOpen: true });
+
+    // Prev -> Piece 2 toggles #btn-data off AND re-opens thoughts tab
+    tog.getBtn('ri-tour-prev').click();
+    tog.stepFrames(140);
+    assert.equal(tog.getActiveBadge(), '2 / 3');
+    assert.deepEqual(tog.iframeDoc.state(), { tab: 'thoughts', dataOpen: false });
+
+    // Prev -> Piece 1 toggles thoughts off back to test tab
+    tog.getBtn('ri-tour-prev').click();
+    tog.stepFrames(120);
+    assert.equal(tog.getActiveBadge(), '1 / 3');
+    assert.deepEqual(tog.iframeDoc.state(), { tab: 'test', dataOpen: false });
+
+    tog.RiTutorial.close({ immediate: true });
+    assert.deepEqual(tog.iframeDoc.state(), { tab: 'test', dataOpen: false });
+  } finally {
+    if (prevWin === undefined) delete globalThis.window; else globalThis.window = prevWin;
+    globalThis.document = prevDoc;
+    globalThis.requestAnimationFrame = prevRAF;
+    globalThis.cancelAnimationFrame = prevCAF;
+    globalThis.fetch = prevFetch;
+    globalThis.matchMedia = prevMatchMedia;
+    globalThis.setTimeout = prevSetTimeout;
+    globalThis.clearTimeout = prevClearTimeout;
+    globalThis.innerWidth = prevInnerW;
+    globalThis.innerHeight = prevInnerH;
+    globalThis.KeyboardEvent = prevKeyboardEvent;
+    delete require.cache[require.resolve('../system/mascot/ri-tutorial.js')];
+  }
+});

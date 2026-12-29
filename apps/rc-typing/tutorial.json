@@ -73,6 +73,7 @@
         }
       ],
       "selector": "#file-vault-panel, #new-folder-input, #files-explorer-tree, #category-dropdown",
+      "tabSelector": "button[data-tab=\"thoughts\"]",
       "anchor": {
         "x": 18,
         "y": 48
