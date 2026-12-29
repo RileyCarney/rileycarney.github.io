@@ -1924,3 +1924,22 @@ test('ri-tutorial.js animates mouse closing opened sub-windows before advancing 
   assert.match(tutorialJs, /activeState\.pendingStep/, 'goToPiece must queue next step until close click completes');
   assert.match(tutorialJs, /closeOpenedSubWindowNow\(\)/, 'must close opened sub-window on close click and tutorial exit');
 });
+
+test('ri-tutorial.js runs mouse cursor actions before every Ri mascot animation', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const RiTutorial = require('../system/mascot/ri-tutorial.js');
+
+  assert.equal(typeof RiTutorial.shouldDeferMascotAnim, 'function');
+  assert.equal(RiTutorial.shouldDeferMascotAnim({ cursorAnim: { phase: 'move' } }), true);
+  assert.equal(RiTutorial.shouldDeferMascotAnim({ cursorAnim: null }), false);
+  assert.equal(RiTutorial.shouldDeferMascotAnim(null), false);
+
+  const tutorialJs = fs.readFileSync(path.join(__dirname, '..', 'system', 'mascot', 'ri-tutorial.js'), 'utf8');
+  assert.equal(/\.innerHTML\b/.test(tutorialJs), false, 'ri-tutorial.js must never use innerHTML');
+  assert.match(tutorialJs, /activeState\.mode = 'preEnter'/, 'open() must hold Ri on title bar until Piece 1 cursor action finishes');
+  assert.match(tutorialJs, /pendingMascotAnim = \{ type: 'enterJump'/, 'open() must defer enterJump until cursor completes');
+  assert.match(tutorialJs, /pendingMascotAnim = \{ type: 'walk'/, 'goToPiece() must defer walk until cursor completes');
+  assert.match(tutorialJs, /activeState\.pendingClose = true/, 'close() must close opened sub-window with cursor before somersault');
+  assert.match(tutorialJs, /Cursor-first gate: never advance Ri mascot animations/, 'stepAnimation must gate all mascot animations behind cursorAnim');
+});
