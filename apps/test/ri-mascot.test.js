@@ -1101,7 +1101,7 @@ test('RCRiTutorial.parseTutorialJson normalizes object and JSON string inputs', 
   assert.deepEqual(fromString, parsed);
 });
 
-test('all 23 apps have a valid tutorial.json for Professor Ri and no legacy markdown plan', () => {
+test('all 24 apps have a valid tutorial.json for Professor Ri and no legacy markdown plan', () => {
   const fs = require('node:fs');
   const path = require('node:path');
   const RiTutorial = require('../system/mascot/ri-tutorial.js');
@@ -1111,7 +1111,7 @@ test('all 23 apps have a valid tutorial.json for Professor Ri and no legacy mark
     'dashboard-design', 'education', 'general-design', 'har-analyzer',
     'icon-design', 'local-media-studio', 'local-sql-bench', 'music-player',
     'nugget', 'paint', 'passkey-lab', 'password-manager', 'pinball',
-    'rc-travel', 'rc-typing', 'solitaire', 'testing', 'to-do-list',
+    'rc-travel', 'rc-typing', 'site-exporter', 'solitaire', 'testing', 'to-do-list',
     'website-design'
   ];
 
@@ -1385,7 +1385,7 @@ test('RCRiTutorial.parseTutorialJson handles selector, anchor, fallback anchor, 
   assert.ok(parsed.pieces[1].anchor.y >= 0 && parsed.pieces[1].anchor.y <= 100);
 });
 
-test('all 23 tutorial.json files have valid targets and real DOM selectors', () => {
+test('all 24 tutorial.json files have valid targets and real DOM selectors', () => {
   const fs = require('node:fs');
   const path = require('node:path');
   const RiTutorial = require('../system/mascot/ri-tutorial.js');
@@ -1395,7 +1395,7 @@ test('all 23 tutorial.json files have valid targets and real DOM selectors', () 
     'dashboard-design', 'education', 'general-design', 'har-analyzer',
     'icon-design', 'local-media-studio', 'local-sql-bench', 'music-player',
     'nugget', 'paint', 'passkey-lab', 'password-manager', 'pinball',
-    'rc-travel', 'rc-typing', 'solitaire', 'testing', 'to-do-list',
+    'rc-travel', 'rc-typing', 'site-exporter', 'solitaire', 'testing', 'to-do-list',
     'website-design'
   ];
 
