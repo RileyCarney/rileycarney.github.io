@@ -20,6 +20,7 @@
     return;
   }
 
+  const blankSiteCfg = (typeof window !== 'undefined' && window.__CARNSI_BLANK_SITE__) || null;
   const DESKTOP_SCRIPTS = [
     '../js/loader.js',
     'app-store.js',
@@ -30,7 +31,12 @@
     'apps.js?v=2',
     'calendar/calendar-data.js',
     'ui-extras.js'
-  ];
+  ].filter(function (src) {
+    if (blankSiteCfg && blankSiteCfg.systemAppsOnly && src === 'calendar/calendar-data.js') {
+      return false;
+    }
+    return true;
+  });
 
   function showBootError(msg) {
     const overlay = document.createElement('div');
@@ -115,11 +121,13 @@
       await Promise.all(DESKTOP_SCRIPTS.map(loadScript));
 
       // Start Ri mascot (climbs for both profiles and guests) and bind helper.
-      if (window.RCRiHelper && typeof window.RCRiHelper.initDesktopBindings === 'function') {
-        window.RCRiHelper.initDesktopBindings();
-      }
-      if (window.RCRiDirector && typeof window.RCRiDirector.startDesktop === 'function') {
-        window.RCRiDirector.startDesktop();
+      if (!(blankSiteCfg && blankSiteCfg.noNpcs)) {
+        if (window.RCRiHelper && typeof window.RCRiHelper.initDesktopBindings === 'function') {
+          window.RCRiHelper.initDesktopBindings();
+        }
+        if (window.RCRiDirector && typeof window.RCRiDirector.startDesktop === 'function') {
+          window.RCRiDirector.startDesktop();
+        }
       }
     } catch (err) {
       const msg = err && err.message ? err.message : String(err);
