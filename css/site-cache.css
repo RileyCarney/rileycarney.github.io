@@ -284,10 +284,47 @@
 
 .sc-settings-toolbar {
   display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+}
+
+.sc-toolbar-actions {
+  width: 100%;
+  min-width: 0;
+}
+
+.sc-toolbar-actions.is-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+
+.sc-toolbar-actions.is-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.sc-toolbar-actions.is-grid > button {
+  width: 100%;
+  min-width: 0;
+  text-align: center;
+}
+
+.sc-toolbar-meta {
+  display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 6px;
+  width: 100%;
+}
+
+.sc-layout-toggle-btn {
+  margin-left: auto;
+  font-size: 10.5px;
 }
 
 .sc-settings-progress {
@@ -487,9 +524,8 @@
 
 .sc-toolbar {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
+  flex-direction: column;
+  align-items: stretch;
   gap: 8px;
 }
 

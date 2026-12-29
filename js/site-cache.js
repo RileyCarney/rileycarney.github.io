@@ -37,6 +37,29 @@
   };
 
   var selectedMajorId = '';
+  var TOOLBAR_LAYOUT_KEY = 'carnsi.siteCache.toolbarLayout';
+  var toolbarLayout = loadToolbarLayout();
+
+  function loadToolbarLayout() {
+    try {
+      var saved = window.localStorage && window.localStorage.getItem(TOOLBAR_LAYOUT_KEY);
+      if (saved === 'row' || saved === 'grid') return saved;
+    } catch (_err) {
+      // Ignore storage access errors
+    }
+    return 'grid';
+  }
+
+  function saveToolbarLayout(mode) {
+    toolbarLayout = mode === 'row' ? 'row' : 'grid';
+    try {
+      if (window.localStorage) {
+        window.localStorage.setItem(TOOLBAR_LAYOUT_KEY, toolbarLayout);
+      }
+    } catch (_err) {
+      // Ignore storage access errors
+    }
+  }
 
   var downloadError = '';
   var exporting = false;
@@ -419,7 +442,10 @@
     }
 
     var toolbar = el('div', isSettingsStyle ? 'sc-settings-toolbar' : 'sc-toolbar');
-    var actionsLeft = el('div', actionsClass);
+    var actionsLeft = el(
+      'div',
+      toolbarLayout === 'grid' ? 'sc-toolbar-actions is-grid' : 'sc-toolbar-actions is-row'
+    );
     var checkBtn = el('button', btnBase, 'Check for Updates');
     checkBtn.type = 'button';
     checkBtn.addEventListener('click', function () {
@@ -460,9 +486,26 @@
     actionsLeft.appendChild(exportRepoBtn);
     toolbar.appendChild(actionsLeft);
 
+    var toolbarMeta = el('div', 'sc-toolbar-meta');
     if (storageEstimateText) {
-      toolbar.appendChild(el('span', 'sc-storage-line', storageEstimateText));
+      toolbarMeta.appendChild(el('span', 'sc-storage-line', storageEstimateText));
     }
+    var layoutToggleBtn = el(
+      'button',
+      btnBase + ' sc-layout-toggle-btn',
+      toolbarLayout === 'grid' ? 'Layout: 2×2' : 'Layout: Row'
+    );
+    layoutToggleBtn.type = 'button';
+    layoutToggleBtn.setAttribute('aria-pressed', toolbarLayout === 'grid' ? 'true' : 'false');
+    layoutToggleBtn.title = toolbarLayout === 'grid'
+      ? 'Switch buttons to a horizontal row'
+      : 'Switch buttons to a 2×2 stacked grid';
+    layoutToggleBtn.addEventListener('click', function () {
+      saveToolbarLayout(toolbarLayout === 'grid' ? 'row' : 'grid');
+      renderAll();
+    });
+    toolbarMeta.appendChild(layoutToggleBtn);
+    toolbar.appendChild(toolbarMeta);
     container.appendChild(toolbar);
 
     // Major Git Version Selector (download without switching, then Open from below)
