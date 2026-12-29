@@ -1000,3 +1000,142 @@ test('NPCs stay behind desktop and mobile app windows unless Ri is interacting w
     globalThis.getComputedStyle = prevGetComputedStyle;
   }
 });
+
+test('Ri sprites include windowPerch (arms draped over pane) and windowJump animations', () => {
+  assert.ok(Array.isArray(RiSprites.ANIMATIONS.windowPerch), 'windowPerch animation missing');
+  assert.ok(RiSprites.ANIMATIONS.windowPerch.length >= 2, 'windowPerch should include neutral and blink frames');
+  assert.ok(Array.isArray(RiSprites.ANIMATIONS.windowJump), 'windowJump animation missing');
+  assert.ok(RiSprites.ANIMATIONS.windowJump.length >= 1, 'windowJump should have at least one frame');
+
+  // Verify both gloved arms appear around the top windowpane edge (rows 20..22) and lower rows stay clear
+  const perch = RiSprites.ANIMATIONS.windowPerch[0];
+  assert.match(perch[20], /www.*www/, 'expected both gloved hands over the windowpane on row 20');
+  assert.match(perch[21], /www.*www/, 'expected both gloved hands over the windowpane on row 21');
+  for (let r = 23; r < RiSprites.HEIGHT; r++) {
+    assert.equal(perch[r], '.'.repeat(RiSprites.WIDTH), `expected row ${r} below windowpane edge to be transparent`);
+  }
+});
+
+test('Ri director exposes focused-window detection and perch target positioning', () => {
+  require('../system/mascot/ri-director.js');
+  const dir = globalThis.RCRiDirector;
+  assert.equal(typeof dir.getFocusedAppWindow, 'function');
+  assert.equal(typeof dir.computeWindowPerchTarget, 'function');
+
+  const prevDoc = globalThis.document;
+  const prevGetComputedStyle = globalThis.getComputedStyle;
+  const winLow = {
+    hidden: false,
+    style: { zIndex: '65' },
+    classList: { contains: () => false },
+    getBoundingClientRect: () => ({ left: 40, top: 80, right: 540, width: 500, height: 350 }),
+    getAttribute: (k) => (k === 'data-app-slug' ? 'calendar' : ''),
+    querySelector: () => ({ textContent: 'Calendar' })
+  };
+  const winHigh = {
+    hidden: false,
+    style: { zIndex: '72' },
+    classList: { contains: () => false },
+    getBoundingClientRect: () => ({ left: 100, top: 90, right: 700, width: 600, height: 420 }),
+    getAttribute: (k) => (k === 'data-app-slug' ? 'paint' : ''),
+    querySelector: () => ({ textContent: 'Paint' })
+  };
+  globalThis.document = {
+    querySelectorAll: () => [winLow, winHigh]
+  };
+  globalThis.getComputedStyle = (el) => ({ display: 'flex', visibility: 'visible', zIndex: el.style.zIndex });
+
+  try {
+    const focused = dir.getFocusedAppWindow();
+    assert.ok(focused);
+    assert.equal(focused.slug, 'paint');
+    assert.equal(focused.title, 'Paint');
+    assert.equal(focused.frame, winHigh);
+
+    const pos = dir.computeWindowPerchTarget(focused.rect, 72, 96, 3);
+    assert.ok(pos.x >= 100 && pos.x <= 700 - 72 - 120, `perch x=${pos.x} should sit clear of window controls`);
+    assert.equal(pos.y, 90 - 19 * 3, 'perch y should align draped gloves over the top windowpane edge');
+  } finally {
+    globalThis.document = prevDoc;
+    globalThis.getComputedStyle = prevGetComputedStyle;
+  }
+});
+
+test('RCRiTutorial.parsePlanMarkdown parses overview, blackboard diagrams, and company examples', () => {
+  const RiTutorial = require('../system/mascot/ri-tutorial.js');
+  const sample = [
+    '# Tutorial Implementation Plan — Sample App',
+    '',
+    '## Application Summary',
+    'A local client-side tool for testing.',
+    '',
+    '## Mascot Presentation: Professor Ri',
+    'Professor Ri wears glasses and a teacher cap beside a blackboard.',
+    '',
+    '## Application Pieces',
+    '',
+    '### Piece 1: Core Engine',
+    '',
+    '#### Summary',
+    'Processes inputs deterministically.',
+    '',
+    "#### Professor Ri's Blackboard Lesson",
+    'Professor Ri explains the pipeline.',
+    '',
+    '```text',
+    '[Input] -> [Engine] -> [Output]',
+    '```',
+    '',
+    '#### Software Company Infrastructure & Architecture Examples',
+    '- **Stripe**: Uses deterministic validation layers.',
+    '- **Cloudflare**: Isolates edge transforms cleanly.'
+  ].join('\n');
+
+  const parsed = RiTutorial.parsePlanMarkdown(sample);
+  assert.equal(parsed.title, 'Tutorial Implementation Plan — Sample App');
+  assert.match(parsed.appSummary, /local client-side tool/);
+  assert.match(parsed.mascotNote, /glasses/);
+  assert.equal(parsed.pieces.length, 1);
+  assert.equal(parsed.pieces[0].index, 1);
+  assert.equal(parsed.pieces[0].name, 'Core Engine');
+  assert.match(parsed.pieces[0].summary, /deterministically/);
+  assert.match(parsed.pieces[0].blackboardText, /pipeline/);
+  assert.equal(parsed.pieces[0].blackboardDiagram, '[Input] -> [Engine] -> [Output]');
+  assert.equal(parsed.pieces[0].companyExamples.length, 2);
+  assert.equal(parsed.pieces[0].companyExamples[0].company, 'Stripe');
+  assert.equal(parsed.pieces[0].companyExamples[1].company, 'Cloudflare');
+});
+
+test('all 23 apps have a valid tutorialimplementationplan.md for Professor Ri', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const RiTutorial = require('../system/mascot/ri-tutorial.js');
+
+  const apps = [
+    'agent-context-studio', 'amazon-returns', 'c2pa-verifier', 'calendar',
+    'dashboard-design', 'education', 'general-design', 'har-analyzer',
+    'icon-design', 'local-media-studio', 'local-sql-bench', 'music-player',
+    'nugget', 'paint', 'passkey-lab', 'password-manager', 'pinball',
+    'rc-travel', 'rc-typing', 'solitaire', 'testing', 'to-do-list',
+    'website-design'
+  ];
+
+  const appsDir = path.join(__dirname, '..');
+  for (const slug of apps) {
+    const filePath = path.join(appsDir, slug, 'tutorialimplementationplan.md');
+    assert.ok(fs.existsSync(filePath), `missing ${slug}/tutorialimplementationplan.md`);
+    const md = fs.readFileSync(filePath, 'utf8');
+    const parsed = RiTutorial.parsePlanMarkdown(md);
+    assert.ok(parsed.appSummary.length >= 20, `${slug}: missing Application Summary`);
+    assert.match(parsed.mascotNote, /blackboard/i, `${slug}: mascot note must mention blackboard`);
+    assert.match(parsed.mascotNote, /glasses/i, `${slug}: mascot note must mention glasses`);
+    assert.match(parsed.mascotNote, /teacher cap/i, `${slug}: mascot note must mention teacher cap`);
+    assert.ok(parsed.pieces.length >= 4, `${slug}: expected >= 4 pieces, got ${parsed.pieces.length}`);
+    for (const p of parsed.pieces) {
+      assert.ok(p.summary.length >= 15, `${slug} piece ${p.index}: missing summary`);
+      assert.ok(p.blackboardText.length >= 15, `${slug} piece ${p.index}: missing blackboard lesson`);
+      assert.ok(p.blackboardDiagram.length >= 5, `${slug} piece ${p.index}: missing blackboard diagram`);
+      assert.ok(p.companyExamples.length >= 2, `${slug} piece ${p.index}: expected >= 2 company examples`);
+    }
+  }
+});
