@@ -142,7 +142,7 @@
     var introSteps = [
       { delay: 40, label: 'HOST           : ', value: 'CARN.SI', tag: '' },
       { delay: 95, label: 'ARCHITECTURE   : ', value: 'HTML5, CSS3, Vanilla JS', tag: '' },
-      { delay: 205, label: 'AUTHOR         : ', value: 'Riley Carney', tag: '' },
+      { delay: 205, label: 'AUTHOR         : ', value: 'm_Riley', tag: '' },
       { delay: 265, label: 'SECURITY       : ', value: 'CSP Enforced, Primarily Client-Side', tag: '' },
       { delay: 325, label: 'DISCOVERY      : ', value: '/portfolio/, /apps/', tag: '' },
       { delay: 445, type: 'mem' }

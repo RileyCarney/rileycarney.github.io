@@ -282,6 +282,39 @@
     return null;
   }
 
+  function extractMajorVersionsFromCommits(commits) {
+    if (!Array.isArray(commits)) return [];
+    var byId = Object.create(null);
+    var out = [];
+    for (var i = 0; i < commits.length; i++) {
+      var item = commits[i];
+      if (!item || typeof item !== 'object') continue;
+      var sha = item.sha || item.commit || '';
+      if (typeof sha !== 'string' || !sha) continue;
+      var commitObj = item.commit && typeof item.commit === 'object' ? item.commit : null;
+      var message = commitObj && commitObj.message ? String(commitObj.message) : String(item.subject || '');
+      var subject = message.split(/\r?\n/)[0].trim();
+      var version = extractMajorVersionFromCommitMessage(subject);
+      if (!version || byId[version]) continue;
+      var date = (commitObj && commitObj.committer && commitObj.committer.date) ||
+        (commitObj && commitObj.author && commitObj.author.date) ||
+        item.date || '';
+      var entry = {
+        id: version,
+        name: version,
+        gitBranch: version,
+        isDefault: false,
+        commit: sha,
+        shortCommit: shortSha(sha),
+        subject: subject || version,
+        date: date,
+      };
+      byId[version] = entry;
+      out.push(entry);
+    }
+    return sortSelectableBranches(out);
+  }
+
   function mergeSelectableBranches(lists) {
     var byId = Object.create(null);
     var order = [];
@@ -438,6 +471,7 @@
       sortSelectableBranches: sortSelectableBranches,
       resolveShellAsset: resolveShellAsset,
       extractMajorVersionFromCommitMessage: extractMajorVersionFromCommitMessage,
+      extractMajorVersionsFromCommits: extractMajorVersionsFromCommits,
       mergeSelectableBranches: mergeSelectableBranches,
       bytesToBase64: bytesToBase64,
       buildCacheExportFilename: buildCacheExportFilename,
@@ -1108,16 +1142,55 @@
     });
   }
 
+  function fetchMajorVersionsFromGitHubCommits(state) {
+    var MAX_PAGES = 3;
+    var collected = [];
+    var rateLimited = false;
+    var anyOk = false;
+    var allFromCache = true;
+
+    function fetchPage(page) {
+      var apiPath = '/commits?sha=' + encodeURIComponent(DEFAULT_BRANCH) + '&per_page=100&page=' + page;
+      return githubFetchJson(apiPath, state)
+        .catch(function () { return { ok: false }; })
+        .then(function (ghRes) {
+          if (ghRes && ghRes.rateLimited) rateLimited = true;
+          if (!ghRes || !ghRes.ok || !Array.isArray(ghRes.data)) {
+            return;
+          }
+          anyOk = true;
+          if (!ghRes.fromCache) allFromCache = false;
+          for (var i = 0; i < ghRes.data.length; i++) {
+            collected.push(ghRes.data[i]);
+          }
+          if (ghRes.data.length === 100 && page < MAX_PAGES) {
+            return fetchPage(page + 1);
+          }
+        });
+    }
+
+    return fetchPage(1).then(function () {
+      return {
+        ok: anyOk,
+        fromCache: anyOk && allFromCache,
+        rateLimited: rateLimited,
+        majorVersions: extractMajorVersionsFromCommits(collected),
+      };
+    });
+  }
+
   function listBranches() {
     return getStoredState().then(function (state) {
       return Promise.all([
         githubFetchJson('/branches?per_page=100', state).catch(function () { return { ok: false }; }),
         githubFetchJson('/tags?per_page=100', state).catch(function () { return { ok: false }; }),
+        fetchMajorVersionsFromGitHubCommits(state).catch(function () { return { ok: false, majorVersions: [] }; }),
         fetchLocalManifest().catch(function () { return null; }),
       ]).then(function (results) {
         var branchRes = results[0] || { ok: false };
         var tagRes = results[1] || { ok: false };
-        var manifest = results[2];
+        var commitMajorRes = results[2] || { ok: false, majorVersions: [] };
+        var manifest = results[3];
 
         var liveBranches = [];
         if (branchRes.ok && Array.isArray(branchRes.data)) {
@@ -1158,6 +1231,7 @@
           }
         }
 
+        var liveCommitMajors = Array.isArray(commitMajorRes.majorVersions) ? commitMajorRes.majorVersions : [];
         var manifestMajor = manifest && Array.isArray(manifest.majorVersions) ? manifest.majorVersions : [];
         var manifestBranches = manifest && Array.isArray(manifest.branches) ? manifest.branches : [];
         var cachedVersions = Array.isArray(state.versions)
@@ -1178,6 +1252,7 @@
         var merged = mergeSelectableBranches([
           liveBranches,
           liveTags,
+          liveCommitMajors,
           manifestBranches,
           manifestMajor,
           cachedVersions,
@@ -1187,15 +1262,19 @@
         });
 
         var source = 'manifest';
-        if (branchRes.ok || tagRes.ok) {
-          source = (branchRes.fromCache && (!tagRes.ok || tagRes.fromCache)) ? 'cache' : 'github';
+        if (branchRes.ok || tagRes.ok || commitMajorRes.ok) {
+          var fromCacheOnly =
+            (!branchRes.ok || branchRes.fromCache) &&
+            (!tagRes.ok || tagRes.fromCache) &&
+            (!commitMajorRes.ok || commitMajorRes.fromCache);
+          source = fromCacheOnly ? 'cache' : 'github';
         }
 
         return {
           branches: merged,
           majorVersions: majorVersions,
           source: source,
-          rateLimited: Boolean(branchRes.rateLimited || tagRes.rateLimited),
+          rateLimited: Boolean(branchRes.rateLimited || tagRes.rateLimited || commitMajorRes.rateLimited),
         };
       });
     });
