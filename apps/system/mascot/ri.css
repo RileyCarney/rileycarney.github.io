@@ -21,6 +21,18 @@
   z-index: 920;
 }
 
+/* Foreground perch canvas for Ri jumping/perching on focused window bars while dogs & Memory stay behind windows */
+.ri-perch-layer {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 920;
+  pointer-events: none;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
 /* Login-screen cameo canvas perched near the auth card */
 .ri-login-canvas {
   position: fixed;

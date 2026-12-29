@@ -65,6 +65,8 @@
 
   var desktopCanvas = null;
   var desktopCtx = null;
+  var perchCanvas = null;
+  var perchCtx = null;
   var hitbox = null;
   var scheduler = null;
   var nuggetScheduler = null;
@@ -155,7 +157,7 @@
     var active = Boolean(pointState || windowPerchState);
     var perched = Boolean(windowPerchState);
     if (desktopCanvas && desktopCanvas.classList) {
-      desktopCanvas.classList.toggle('is-app-interacting', active);
+      desktopCanvas.classList.toggle('is-app-interacting', Boolean(pointState));
     }
     if (hitbox && hitbox.classList) {
       hitbox.classList.toggle('is-app-interacting', active);
@@ -478,6 +480,14 @@
     desktopCanvas.setAttribute('aria-hidden', 'true');
     document.body.appendChild(desktopCanvas);
     desktopCtx = desktopCanvas.getContext('2d');
+
+    perchCanvas = document.createElement('canvas');
+    perchCanvas.id = 'ri-perch-layer';
+    perchCanvas.className = 'ri-perch-layer';
+    perchCanvas.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(perchCanvas);
+    perchCtx = perchCanvas.getContext('2d');
+
     resizeDesktopCanvas();
 
     hitbox = document.createElement('button');
@@ -802,6 +812,13 @@
     desktopCanvas.style.width = w + 'px';
     desktopCanvas.style.height = h + 'px';
     if (desktopCtx) desktopCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (perchCanvas) {
+      perchCanvas.width = Math.round(w * dpr);
+      perchCanvas.height = Math.round(h * dpr);
+      perchCanvas.style.width = w + 'px';
+      perchCanvas.style.height = h + 'px';
+      if (perchCtx) perchCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
   }
 
   function handleResize() {
@@ -902,8 +919,14 @@
   }
 
   function clearDesktopCanvas() {
-    if (!desktopCtx || !desktopCanvas) return;
-    desktopCtx.clearRect(0, 0, root.innerWidth || 1024, root.innerHeight || 768);
+    var vw = root.innerWidth || 1024;
+    var vh = root.innerHeight || 768;
+    if (desktopCtx && desktopCanvas) {
+      desktopCtx.clearRect(0, 0, vw, vh);
+    }
+    if (perchCtx && perchCanvas) {
+      perchCtx.clearRect(0, 0, vw, vh);
+    }
   }
 
   // Normalized hand/foot contact points for BODY_CLIMB_BACK_A and BODY_CLIMB_BACK_B
@@ -2852,6 +2875,7 @@
           windowPerchState.targetY = target.y;
         }
 
+        var pCtx = perchCtx || desktopCtx;
         if (windowPerchState.phase === 'jump') {
           windowPerchState.t += dt;
           var jp = Math.min(1, windowPerchState.t / (windowPerchState.duration || 0.42));
@@ -2862,8 +2886,12 @@
           var jumpFlip = windowPerchState.targetX < windowPerchState.startX;
           var jumpFrame = (sprites.ANIMATIONS.windowJump && sprites.ANIMATIONS.windowJump[0]) || sprites.ANIMATIONS.idle[0];
           syncAppInteractionLayer();
-          syncMemoryHitbox(scale, false);
-          render.drawFrame(desktopCtx, jumpFrame, windowPerchState.x, windowPerchState.y, scale, jumpFlip, 1);
+          if (dogsMod && dogsState) {
+            drawDogs(windowPerchState.x, windowPerchState.y, scale, sw, false, dt, false);
+          } else {
+            stepAndDrawMemory(windowPerchState.x, windowPerchState.y, scale, sw, false, dt, reducedPerch);
+          }
+          render.drawFrame(pCtx, jumpFrame, windowPerchState.x, windowPerchState.y, scale, jumpFlip, 1);
           syncHitbox(windowPerchState.x, windowPerchState.y, scale, true);
           roamX = windowPerchState.x;
           roamY = windowPerchState.y;
@@ -2907,9 +2935,13 @@
           var blinkNow = perchFrames.length > 1 && (frameIdx % 26 === 0);
           var perchFrame = blinkNow ? perchFrames[1] : perchFrames[0];
           syncAppInteractionLayer();
-          syncMemoryHitbox(scale, false);
+          if (dogsMod && dogsState) {
+            drawDogs(windowPerchState.x, windowPerchState.y, scale, sw, false, dt, false);
+          } else {
+            stepAndDrawMemory(windowPerchState.x, windowPerchState.y, scale, sw, false, dt, reducedPerch);
+          }
           if (typeof render.drawWindowPerchMascot === 'function') {
-            render.drawWindowPerchMascot(desktopCtx, perchFrame, windowPerchState.x, windowPerchState.y, scale, {
+            render.drawWindowPerchMascot(pCtx, perchFrame, windowPerchState.x, windowPerchState.y, scale, {
               titlebarTop: titlebarTop,
               titlebarBottom: titlebarBottom,
               bodyTilt: windowPerchState.bodyTilt,
@@ -2918,7 +2950,7 @@
               dragging: windowPerchState.dragging
             });
           } else {
-            render.drawFrame(desktopCtx, perchFrame, windowPerchState.x, windowPerchState.y, scale, false, 1);
+            render.drawFrame(pCtx, perchFrame, windowPerchState.x, windowPerchState.y, scale, false, 1);
           }
           // Size hitbox to upper body on top of the title bar so the title bar remains directly draggable underneath Ri
           syncHitbox(windowPerchState.x, windowPerchState.y, scale, true, 19 * scale);

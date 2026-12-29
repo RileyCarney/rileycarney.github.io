@@ -1222,10 +1222,62 @@ test('RCRiRender.drawWindowPerchMascot draws Ri above titlebar and both gloved h
   });
 
   const aboveHead = rects.some((r) => r.y < titlebarTop && r.fill === '#6b3fa0');
-  const glovesBelow = rects.filter((r) => r.y + r.h > titlebarBottom && r.fill === '#f4f4f8');
+  const glovesOverBar = rects.filter((r) => r.y > titlebarTop && r.fill === '#f4f4f8');
   assert.ok(aboveHead, 'expected Ri hexagon head pixels above the window bar');
-  assert.ok(glovesBelow.length >= 2, `expected both white-gloved hands hanging below titlebarBottom (${titlebarBottom})`);
-  const gloveXs = glovesBelow.map((r) => r.x);
-  assert.ok(Math.max(...gloveXs) - Math.min(...gloveXs) > 20, 'expected left and right hanging gloves separated across Ri body');
+  assert.ok(glovesOverBar.length >= 2, `expected both white-gloved hands draped over the top of the window bar (${titlebarTop})`);
+  for (const g of glovesOverBar) {
+    assert.ok(
+      g.y + g.h <= titlebarTop + 8 * scale,
+      `expected proportional short arms over the top of the bar (got bottom=${g.y + g.h}, max=${titlebarTop + 8 * scale})`
+    );
+  }
+  const gloveXs = glovesOverBar.map((r) => r.x);
+  assert.ok(
+    Math.max(...gloveXs) - Math.min(...gloveXs) >= 12 * scale,
+    `expected left and right hanging gloves wide apart outside torso (spread=${Math.max(...gloveXs) - Math.min(...gloveXs)})`
+  );
   assert.ok(rotations >= 3, 'expected body tilt and both hanging hands to rotate during sway');
+});
+
+test('Dogs and Memory stay visible on background layer while Ri perches on dedicated foreground layer', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const riCss = fs.readFileSync(path.join(__dirname, '..', 'system', 'mascot', 'ri.css'), 'utf8');
+  const appsCss = fs.readFileSync(path.join(__dirname, '..', 'apps.css'), 'utf8');
+  const directorJs = fs.readFileSync(path.join(__dirname, '..', 'system', 'mascot', 'ri-director.js'), 'utf8');
+
+  function getZ(css, selectorRegex, label) {
+    const m = css.match(selectorRegex);
+    assert.ok(m, `Expected numeric z-index for ${label}`);
+    return Number(m[1]);
+  }
+
+  const riLayerZ = getZ(riCss, /\.ri-layer\s*\{[^}]*z-index\s*:\s*(\d+)/, '.ri-layer');
+  const riPerchLayerZ = getZ(riCss, /\.ri-perch-layer\s*\{[^}]*z-index\s*:\s*(\d+)/, '.ri-perch-layer');
+  const appWinZ = getZ(appsCss, /\.app-win-frame\s*\{[^}]*z-index\s*:\s*(\d+)/, '.app-win-frame');
+  const mobileOverlayZ = getZ(appsCss, /\.mobile-stats-overlay\s*\{[^}]*z-index\s*:\s*(\d+)/, '.mobile-stats-overlay');
+
+  assert.ok(riLayerZ < appWinZ, 'background #ri-layer must remain behind app windows');
+  assert.ok(riPerchLayerZ > mobileOverlayZ, 'foreground #ri-perch-layer must render above app windows');
+
+  assert.match(
+    directorJs,
+    /desktopCanvas\.classList\.toggle\(\s*'is-app-interacting'\s*,\s*Boolean\(pointState\)\s*\)/,
+    'desktopCanvas must only elevate during pointState so dogs & Memory stay behind windows while Ri perches'
+  );
+  assert.match(
+    directorJs,
+    /drawWindowPerchMascot\(\s*pCtx\s*,/,
+    'perched Ri must render onto the dedicated foreground perchCtx'
+  );
+  assert.match(
+    directorJs,
+    /perchCanvas\.id\s*=\s*'ri-perch-layer'/,
+    'ri-director.js must create #ri-perch-layer'
+  );
+  assert.match(
+    directorJs,
+    /var pCtx = perchCtx \|\| desktopCtx;[\s\S]*?drawDogs\([\s\S]*?stepAndDrawMemory\(/,
+    'window perch branch must keep stepping and drawing dogs and Memory on background layer'
+  );
 });
