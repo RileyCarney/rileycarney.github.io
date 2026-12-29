@@ -18255,31 +18255,9 @@
     const settingsMascotToggle = document.getElementById('settings-mascot-toggle');
     const settingsMemoryToggle = document.getElementById('settings-memory-toggle');
     const settingsAchAnimToggle = document.getElementById('settings-ach-anim-toggle');
-    const settingsAppAiApiLabel = document.getElementById('settings-app-ai-api-label');
-    const settingsAppAiApiToggle = document.getElementById('settings-app-ai-api-toggle');
     const AUTOLOCK_PREF_KEY = 'carnsi_apps_autolock_v1';
     const AUTOLOCK_DEFAULT_INPUT_MINUTES = 15;
-    const APP_AI_API_PREF_KEY = 'carnsi_apps_ai_api_btn_v1';
-    const APP_AI_API_EVENT = 'carnsi:app-ai-api-visibility-changed';
     let lastActiveMascotMode = 'occasional';
-
-    function getShowAppAiApiSettings() {
-      try {
-        return localStorage.getItem(APP_AI_API_PREF_KEY) === '1';
-      } catch (_err) {
-        return false;
-      }
-    }
-
-    function setShowAppAiApiSettings(enabled) {
-      const on = Boolean(enabled);
-      try {
-        localStorage.setItem(APP_AI_API_PREF_KEY, on ? '1' : '0');
-      } catch (_err) { /* ignore */ }
-      try {
-        window.dispatchEvent(new CustomEvent(APP_AI_API_EVENT, { detail: { enabled: on } }));
-      } catch (_err) { /* ignore */ }
-    }
 
     function clampAutolockMinutes(raw) {
       const n = Math.floor(Number(raw));
@@ -18343,9 +18321,6 @@
       if (settingsAchAnimToggle) {
         settingsAchAnimToggle.checked = getShowAchievementAnimation();
       }
-      if (settingsAppAiApiToggle) {
-        settingsAppAiApiToggle.checked = getShowAppAiApiSettings();
-      }
       applyAutolockPref();
     }
 
@@ -18357,20 +18332,8 @@
       version: 'Website Version & Cache'
     };
 
-    function canManageAppAiApiSettings(user) {
-      const currentUser = user !== undefined
-        ? user
-        : (window.RCSession ? window.RCSession.getCurrentUser() : null);
-      if (!currentUser || !window.RCIAM || typeof window.RCIAM.getEffectiveContext !== 'function') {
-        return false;
-      }
-      const ctx = window.RCIAM.getEffectiveContext(currentUser.username);
-      return Boolean(ctx && ctx.org && (!ctx.permissions || ctx.permissions.manageSettings !== false));
-    }
-
     function syncIamSettingsUI() {
       const user = window.RCSession ? window.RCSession.getCurrentUser() : null;
-      const inOrg = isUserInOrganization(user);
       const iamMount = document.getElementById('settings-iam-section');
       if (iamMount && window.RCIAMUI && typeof window.RCIAMUI.renderAccountIamPanel === 'function') {
         window.RCIAMUI.renderAccountIamPanel(iamMount);
@@ -18380,18 +18343,6 @@
         ? window.RCIAM.getEffectiveContext(user.username)
         : null;
       const canManageSettings = !ctx || !ctx.permissions || ctx.permissions.manageSettings !== false;
-      const canManageAppAiApi = inOrg && canManageSettings;
-      if (settingsAppAiApiLabel) {
-        settingsAppAiApiLabel.hidden = !inOrg;
-        settingsAppAiApiLabel.style.opacity = (inOrg && !canManageAppAiApi) ? '0.55' : '';
-        settingsAppAiApiLabel.style.cursor = (inOrg && !canManageAppAiApi) ? 'not-allowed' : '';
-        settingsAppAiApiLabel.title = (inOrg && !canManageAppAiApi)
-          ? 'Managed by your organization administrator.'
-          : '';
-      }
-      if (settingsAppAiApiToggle) {
-        settingsAppAiApiToggle.disabled = !canManageAppAiApi;
-      }
       const sections = settingsPanel.querySelectorAll('[data-settings-section]');
       for (let i = 0; i < sections.length; i++) {
         const sec = sections[i];
@@ -18537,16 +18488,6 @@
         setShowAchievementAnimation(settingsAchAnimToggle.checked);
       });
     }
-    if (settingsAppAiApiToggle) {
-      settingsAppAiApiToggle.addEventListener('change', function () {
-        if (!canManageAppAiApiSettings()) {
-          settingsAppAiApiToggle.checked = getShowAppAiApiSettings();
-          syncIamSettingsUI();
-          return;
-        }
-        setShowAppAiApiSettings(settingsAppAiApiToggle.checked);
-      });
-    }
     if (settingsAutolockToggle) {
       settingsAutolockToggle.addEventListener('change', function () {
         const mins = settingsAutolockMinutes ? settingsAutolockMinutes.value : AUTOLOCK_DEFAULT_INPUT_MINUTES;
@@ -18558,9 +18499,6 @@
         const enabled = settingsAutolockToggle ? settingsAutolockToggle.checked : false;
         saveAutolockPref(enabled, settingsAutolockMinutes.value);
       });
-    }
-    if (settingsAppAiApiToggle) {
-      settingsAppAiApiToggle.checked = getShowAppAiApiSettings();
     }
     applyAutolockPref();
     window.addEventListener('carnsi:ri-mode-changed', function () {
