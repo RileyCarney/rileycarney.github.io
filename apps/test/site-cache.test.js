@@ -820,6 +820,7 @@ test('resolveShellAsset wraps all surrounding shell engine paths', () => {
   const expectedJs = { virtualPath: '/__site-cache/site-cache.js', realPath: '/js/site-cache.js' };
   const expectedCss = { virtualPath: '/__site-cache/site-cache.css', realPath: '/css/site-cache.css' };
   const expectedDb = { virtualPath: '/__site-cache/site-db-restore.js', realPath: '/js/site-db-restore.js' };
+  const expectedBlank = { virtualPath: '/__site-cache/blank-site-export.js', realPath: '/js/blank-site-export.js' };
 
   assert.deepEqual(swHelpers.resolveShellAsset('/__site-cache/site-cache.js'), expectedJs);
   assert.deepEqual(swHelpers.resolveShellAsset('/js/site-cache.js?v=1'), expectedJs);
@@ -827,6 +828,8 @@ test('resolveShellAsset wraps all surrounding shell engine paths', () => {
   assert.deepEqual(swHelpers.resolveShellAsset('/css/site-cache.css?v=2'), expectedCss);
   assert.deepEqual(swHelpers.resolveShellAsset('/__site-cache/site-db-restore.js'), expectedDb);
   assert.deepEqual(swHelpers.resolveShellAsset('/js/site-db-restore.js#x'), expectedDb);
+  assert.deepEqual(swHelpers.resolveShellAsset('/__site-cache/blank-site-export.js'), expectedBlank);
+  assert.deepEqual(swHelpers.resolveShellAsset('/js/blank-site-export.js?v=1'), expectedBlank);
 
   assert.equal(swHelpers.resolveShellAsset('/index.html'), null);
   assert.equal(swHelpers.resolveShellAsset('/apps/index.html'), null);
@@ -921,4 +924,125 @@ test('extractMajorVersionsFromCommits pulls deduplicated major releases from Git
   assert.equal(extracted[0].shortCommit, 'bbb1111');
   assert.equal(extracted[0].gitBranch, 'v9.0.0');
   assert.equal(extracted[1].commit, 'eee111122223333');
+});
+
+test('blank-site-export.js has no inline styles or unsafe innerHTML', () => {
+  const src = fs.readFileSync(path.join(REPO_ROOT, 'js/blank-site-export.js'), 'utf8');
+  assert.equal(/(?<!-)\bstyle\s*=\s*["']/.test(src), false, 'must not emit inline style attributes');
+  assert.equal(/\.innerHTML\s*=/.test(src), false, 'must not assign innerHTML');
+  assert.equal(/<style\b/i.test(src), false, 'must not inject inline <style> tags');
+});
+
+test('blank-site-export.js filters to system apps only with no NPCs or design catalog', () => {
+  const blank = require(path.join(REPO_ROOT, 'js/blank-site-export.js'));
+
+  assert.equal(blank.shouldIncludeInBlankSite('index.html'), true);
+  assert.equal(blank.shouldIncludeInBlankSite('apps/index.html'), true);
+  assert.equal(blank.shouldIncludeInBlankSite('apps/apps.js'), true);
+  assert.equal(blank.shouldIncludeInBlankSite('apps/apps.css'), true);
+  assert.equal(blank.shouldIncludeInBlankSite('apps/system/shell/index.html'), true);
+  assert.equal(blank.shouldIncludeInBlankSite('apps/system/app-manager/app-manager.js'), true);
+  assert.equal(blank.shouldIncludeInBlankSite('apps/system/marketplace/marketplace.js'), true);
+  assert.equal(blank.shouldIncludeInBlankSite('apps/system/auth/boot.js'), true);
+  assert.equal(blank.shouldIncludeInBlankSite('apps/system/crypto/rccrypto.js'), true);
+  assert.equal(blank.shouldIncludeInBlankSite('portfolio/index.html'), true);
+
+  assert.equal(blank.shouldIncludeInBlankSite('site-db-snapshot.js'), false);
+  assert.equal(blank.shouldIncludeInBlankSite('apps/system/design-style-catalog.js'), false);
+  assert.equal(blank.shouldIncludeInBlankSite('apps/system/mascot/ri-director.js'), false);
+  assert.equal(blank.shouldIncludeInBlankSite('apps/system/mascot/ri.css'), false);
+  assert.equal(blank.shouldIncludeInBlankSite('apps/calendar/index.html'), false);
+  assert.equal(blank.shouldIncludeInBlankSite('apps/paint/index.html'), false);
+  assert.equal(blank.shouldIncludeInBlankSite('apps/website-design/index.html'), false);
+  assert.equal(blank.shouldIncludeInBlankSite('apps/previews/default.svg'), false);
+  assert.equal(blank.shouldIncludeInBlankSite('apps/../secret.txt'), false);
+
+  assert.equal(
+    swHelpers.buildBlankSiteExportFilename({ branch: 'latest', shortCommit: 'cfd6c76' }, '2026-12-27T00:00:00.000Z'),
+    'carnsi-site-blank-latest-cfd6c76.zip'
+  );
+  assert.equal(
+    swHelpers.buildBlankSiteExportFilename(null, '2026-12-27T12:00:00.000Z'),
+    'carnsi-site-blank-export-2026-12-27.zip'
+  );
+});
+
+test('blank-site-export.js patches apps/index.html, apps/apps.css, and builds valid blank ZIP', () => {
+  const blank = require(path.join(REPO_ROOT, 'js/blank-site-export.js'));
+  const transfer = require(path.join(REPO_ROOT, 'js/site-db-restore.js'));
+
+  const rawAppsHtml = fs.readFileSync(path.join(REPO_ROOT, 'apps/index.html'), 'utf8');
+  const patchedHtml = blank.patchBlankAppsHtml(rawAppsHtml);
+
+  assert.equal(patchedHtml.includes('calendar/calendar.css'), false, 'must remove calendar.css');
+  assert.equal(patchedHtml.includes('system/mascot/'), false, 'must remove all mascot assets');
+  assert.equal(patchedHtml.includes('id="icon-settings-npc"'), false, 'must remove NPC icon symbol');
+  assert.equal(patchedHtml.includes('id="taskbar-settings-npc"'), false, 'must remove taskbar NPC button');
+  assert.equal(patchedHtml.includes('id="mobile-settings-npc"'), false, 'must remove mobile NPC button');
+  assert.equal(patchedHtml.includes('data-settings-section="npc"'), false, 'must remove NPC settings section');
+  assert.ok(patchedHtml.includes('blank-site-config.js'), 'must inject blank-site-config.js');
+  assert.equal(blank.patchBlankAppsHtml(patchedHtml), patchedHtml, 'HTML patch must be idempotent');
+
+  const rawShellHtml = fs.readFileSync(path.join(REPO_ROOT, 'apps/system/shell/index.html'), 'utf8');
+  const patchedShell = blank.patchBlankShellHtml(rawShellHtml);
+  assert.ok(patchedShell.includes('../../blank-site-config.js'), 'must inject blank-site-config.js into shell');
+  assert.equal(blank.patchBlankShellHtml(patchedShell), patchedShell, 'shell HTML patch must be idempotent');
+
+  const rawCss = fs.readFileSync(path.join(REPO_ROOT, 'apps/apps.css'), 'utf8');
+  const patchedCss = blank.patchBlankAppsCss(rawCss);
+  assert.ok(patchedCss.includes(':root {'), 'must preserve default :root plain style');
+  assert.ok(patchedCss.includes('html[data-app-style="classic-dark"]'), 'must preserve desktop classic-dark');
+  assert.ok(patchedCss.includes('[data-mobile-style="classic-dark"]'), 'must preserve mobile classic-dark');
+  assert.equal(patchedCss.includes('data-app-style="blueprint"'), false, 'must strip desktop blueprint');
+  assert.equal(patchedCss.includes('data-app-style="minimalism"'), false, 'must strip desktop minimalism');
+  assert.equal(patchedCss.includes('data-app-style="editorial"'), false, 'must strip desktop editorial');
+  assert.equal(patchedCss.includes('data-app-style="custom"'), false, 'must strip desktop custom');
+  assert.equal(patchedCss.includes('data-app-fx='), false, 'must strip desktop fx rules');
+  assert.equal(patchedCss.includes('data-mobile-style="blueprint"'), false, 'must strip mobile blueprint');
+  assert.equal(patchedCss.includes('data-mobile-style="minimalism"'), false, 'must strip mobile minimalism');
+  assert.equal(patchedCss.includes('data-mobile-style="editorial"'), false, 'must strip mobile editorial');
+  assert.equal(patchedCss.includes('data-mobile-style="custom"'), false, 'must strip mobile custom');
+  assert.equal(patchedCss.includes('data-mobile-fx='), false, 'must strip mobile fx rules');
+
+  const sampleFiles = [
+    'index.html',
+    'apps/index.html',
+    'apps/apps.js',
+    'apps/apps.css',
+    'apps/system/shell/index.html',
+    'apps/system/app-manager/app-manager.js',
+    'apps/system/marketplace/marketplace.js',
+    'apps/system/mascot/ri-director.js',
+    'apps/system/design-style-catalog.js',
+    'apps/calendar/index.html',
+    'apps/paint/index.html',
+    'site-db-snapshot.js',
+  ].map((p) => ({
+    path: p,
+    buffer: fs.existsSync(path.join(REPO_ROOT, p))
+      ? fs.readFileSync(path.join(REPO_ROOT, p))
+      : Buffer.from('stub'),
+  }));
+
+  const entries = blank.buildBlankSiteEntries(sampleFiles);
+  const entryPaths = new Set(entries.map((e) => e.path));
+  assert.ok(entryPaths.has('apps/blank-site-config.js'), 'must include apps/blank-site-config.js');
+  assert.equal(entryPaths.has('site-db-snapshot.js'), false, 'must not include site-db-snapshot.js');
+  assert.equal(entryPaths.has('apps/system/mascot/ri-director.js'), false, 'must not include mascot files');
+  assert.equal(entryPaths.has('apps/system/design-style-catalog.js'), false, 'must not include design catalog');
+  assert.equal(entryPaths.has('apps/calendar/index.html'), false, 'must not include calendar');
+  assert.equal(entryPaths.has('apps/paint/index.html'), false, 'must not include paint');
+
+  const cfgEntry = entries.find((e) => e.path === 'apps/blank-site-config.js');
+  const cfgText = new TextDecoder().decode(cfgEntry.data);
+  assert.ok(cfgText.includes('window.__CARNSI_BLANK_SITE__'), 'config must set window.__CARNSI_BLANK_SITE__');
+  assert.ok(cfgText.includes('"classic-dark"'), 'config must allow classic-dark');
+  assert.equal(cfgText.includes('"blueprint"'), false, 'config must not allow blueprint');
+
+  const zipBytes = transfer.buildZip(entries);
+  assert.ok(zipBytes.length > 0 && zipBytes[0] === 0x50 && zipBytes[1] === 0x4b, 'must produce valid PK zip header');
+
+  const jsSrc = fs.readFileSync(path.join(REPO_ROOT, 'js/site-cache.js'), 'utf8');
+  assert.ok(jsSrc.includes("'Export Blank Site'"), 'site-cache.js must render Export Blank Site button');
+  assert.ok(jsSrc.includes("script.src = '/__site-cache/blank-site-export.js'"), 'site-cache.js must load blank-site-export.js via shell path');
 });

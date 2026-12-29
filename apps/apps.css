@@ -6089,6 +6089,7 @@ html[data-app-style="custom"] .files-drive-panel {
   grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
   gap: 8px;
   align-items: stretch;
+  flex: 0 0 auto;
 }
 
 .stats-app-grid > * {
@@ -6101,6 +6102,10 @@ html[data-app-style="custom"] .files-drive-panel {
 
 .stats-app-kpi-cell {
   padding: 6px 8px;
+}
+
+.stats-app-client-panel {
+  flex: 0 0 auto;
 }
 
 .stats-view.is-compact .stats-app-grid {

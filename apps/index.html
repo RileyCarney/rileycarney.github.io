@@ -25,7 +25,7 @@
     href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,700;1,400&family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Playfair+Display:ital,wght@0,600;0,800;1,500&family=Space+Grotesk:wght@500;600;700&family=Space+Mono:wght@400;700&family=VT323&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="apps.css?v=ctx5" />
+  <link rel="stylesheet" href="apps.css?v=ctx6" />
   <link rel="stylesheet" href="bg.css?v=2" />
   <link rel="stylesheet" href="calendar/calendar.css" />
   <link rel="stylesheet" href="system/auth/login.css?v=40" />
@@ -498,57 +498,6 @@
                 Probing ./apps/ directory and inspecting application entry points...
               </div>
             </div>
-          </section>
-
-          <!-- Client Info Row -->
-          <section id="log-client-section" class="retro-log-grid" aria-label="Client Information" hidden>
-            <section id="client-section" class="retro-inset client-panel" aria-label="Client Connection Information">
-              <div class="panel-header-row">
-                <div class="panel-header-actions">
-                  <strong>Client</strong>
-                  <button
-                    id="btn-copy-client"
-                    class="retro-btn retro-btn-sm retro-icon-btn"
-                    type="button"
-                    title="Copy client information as JSON"
-                    aria-label="Copy client information as JSON"
-                  >
-                    <svg class="icon-copy" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="miter">
-                      <rect x="5" y="5" width="9" height="9" />
-                      <path d="M11 5V2H2v9h3" />
-                    </svg>
-                    <svg class="icon-check" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter">
-                      <path d="M2.5 8.5l3.5 3.5 7.5-7.5" />
-                    </svg>
-                  </button>
-                </div>
-                <span class="mono muted-note">Click IP to toggle</span>
-              </div>
-              <div class="table-scroll">
-                <table class="inspector-table client-table" border="1" cellpadding="3" cellspacing="0">
-                  <tbody>
-                    <tr>
-                      <th>IP Address</th>
-                      <td class="mono">
-                        <button
-                          id="btn-toggle-ip"
-                          class="ip-reveal-btn mono"
-                          type="button"
-                          aria-pressed="false"
-                          title="Click to reveal IP address"
-                        >***.***.***.***</button>
-                      </td>
-                    </tr>
-                    <tr><th>Browser</th><td id="client-browser" class="mono">--</td></tr>
-                    <tr><th>Platform</th><td id="client-platform" class="mono">--</td></tr>
-                    <tr><th>Display</th><td id="client-display" class="mono">--</td></tr>
-                    <tr><th>Locale</th><td id="client-locale" class="mono">--</td></tr>
-                    <tr><th>Network</th><td id="client-network" class="mono">--</td></tr>
-                    <tr><th>User-Agent</th><td id="client-ua" class="mono client-ua-cell">--</td></tr>
-                  </tbody>
-                </table>
-              </div>
-            </section>
           </section>
         </div>
 
@@ -1202,7 +1151,7 @@
   <script src="system/encrypted-drives.js?v=1" defer></script>
   <script src="system/virtual-files.js?v=1" defer></script>
   <script src="bg.js?v=2" defer></script>
-  <script src="system/auth/boot.js?v=34" defer></script>
+  <script src="system/auth/boot.js?v=35" defer></script>
   <script src="../js/site-cache.js" defer></script>
 </body>
 </html>

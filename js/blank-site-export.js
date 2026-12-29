@@ -167,15 +167,18 @@
     if (typeof css !== 'string' || !css) return css;
     var out = css;
 
-    // Strip desktop non-classic styles (blueprint, minimalism, editorial, custom, fx-*)
-    // Preserves :root (1996 Classic) and html[data-app-style="classic-dark"]
+    // Strip desktop non-classic theme rules (blueprint, minimalism, editorial, custom, fx-*)
+    // Preserves :root (1996 Classic) and classic-dark
     var desktopStartRe = /\/\*[ \t]*Architectural Cyan Blueprint[\s\S]*?(?=\/\*\s*=+\r?\n[ \t]*Scoped Mobile View Styles)/;
     out = out.replace(desktopStartRe, '');
 
-    // Strip mobile non-classic styles (blueprint, minimalism, editorial, custom, mobile fx-*)
-    // Preserves [data-mobile-style="classic-dark"]
+    // Strip mobile non-classic theme rules (blueprint, minimalism, editorial, custom, mobile fx-*)
+    // Preserves mobile classic-dark
     var mobileStartRe = /\/\*[ \t]*Mobile:[ \t]*Architectural Cyan Blueprint \*\/[\s\S]*?(?=\/\*\s*-+\r?\n[ \t]*Files Explorer Window)/;
     out = out.replace(mobileStartRe, '');
+
+    // Strip non-classic theme selector blocks in Files Explorer and Statistics sections
+    out = out.replace(/html\[data-app-style="(?:blueprint|minimalism|editorial|custom)"\][^{]*\{[^}]*\}\r?\n*/g, '');
 
     return out;
   }

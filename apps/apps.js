@@ -12427,11 +12427,93 @@
     inspectorPanel.appendChild(inspHeader);
     inspectorPanel.appendChild(inspScroll);
 
+    // Client Connection Information Panel
+    const clientPanel = document.createElement('div');
+    clientPanel.className = 'retro-inset client-panel stats-app-client-panel';
+
+    const clientHeader = document.createElement('div');
+    clientHeader.className = 'panel-header-row';
+    const clientHeaderActions = document.createElement('div');
+    clientHeaderActions.className = 'panel-header-actions';
+    const clientTitle = document.createElement('strong');
+    clientTitle.textContent = 'Client';
+    const clientCopyBtn = makeCopyBtn('Copy client information as JSON');
+    clientCopyBtn.addEventListener('click', function () {
+      copyTextToClipboard(JSON.stringify(getClientInfoPayload(), null, 2), clientCopyBtn);
+    });
+    clientHeaderActions.appendChild(clientTitle);
+    clientHeaderActions.appendChild(clientCopyBtn);
+
+    const clientHint = document.createElement('span');
+    clientHint.className = 'mono muted-note';
+    clientHint.textContent = 'Click IP to toggle';
+
+    clientHeader.appendChild(clientHeaderActions);
+    clientHeader.appendChild(clientHint);
+
+    const clientScroll = document.createElement('div');
+    clientScroll.className = 'table-scroll';
+    const clientTable = document.createElement('table');
+    clientTable.className = 'inspector-table client-table';
+    clientTable.setAttribute('border', '1');
+    clientTable.setAttribute('cellpadding', '3');
+    clientTable.setAttribute('cellspacing', '0');
+    const clientTbody = document.createElement('tbody');
+
+    const ipRow = document.createElement('tr');
+    const ipTh = document.createElement('th');
+    ipTh.textContent = 'IP Address';
+    const ipTd = document.createElement('td');
+    ipTd.className = 'mono';
+    const appIpBtn = document.createElement('button');
+    appIpBtn.type = 'button';
+    appIpBtn.className = 'ip-reveal-btn mono';
+    appIpBtn.setAttribute('aria-pressed', 'false');
+    appIpBtn.title = 'Click to reveal IP address';
+    appIpBtn.textContent = '***.***.***.***';
+    appIpBtn.addEventListener('click', function () {
+      state.clientIpRevealed = !state.clientIpRevealed;
+      renderClientIp();
+      if (state.clientIpRevealed && !state.clientIp && !state.clientIpLoading) {
+        fetchClientIp();
+      }
+    });
+    ipTd.appendChild(appIpBtn);
+    ipRow.appendChild(ipTh);
+    ipRow.appendChild(ipTd);
+    clientTbody.appendChild(ipRow);
+
+    const makeClientRow = function (label, extraClass) {
+      const tr = document.createElement('tr');
+      const th = document.createElement('th');
+      th.textContent = label;
+      const td = document.createElement('td');
+      td.className = 'mono' + (extraClass ? ' ' + extraClass : '');
+      td.textContent = '--';
+      tr.appendChild(th);
+      tr.appendChild(td);
+      clientTbody.appendChild(tr);
+      return td;
+    };
+
+    const appClientBrowser = makeClientRow('Browser');
+    const appClientPlatform = makeClientRow('Platform');
+    const appClientDisplay = makeClientRow('Display');
+    const appClientLocale = makeClientRow('Locale');
+    const appClientNetwork = makeClientRow('Network');
+    const appClientUa = makeClientRow('User-Agent', 'client-ua-cell');
+
+    clientTable.appendChild(clientTbody);
+    clientScroll.appendChild(clientTable);
+    clientPanel.appendChild(clientHeader);
+    clientPanel.appendChild(clientScroll);
+
     appGrid.appendChild(telemetryPanel);
     appGrid.appendChild(inspectorPanel);
 
     appPanel.appendChild(appGrid);
     appPanel.appendChild(appKpiGrid);
+    appPanel.appendChild(clientPanel);
 
     const renderApplicationTab = function () {
       const summary = computeKpiSummary();
@@ -12443,6 +12525,15 @@
       appKpiLatency.delta.textContent = summary.latencyDelta;
       appKpiPayload.val.textContent = summary.payloadVal;
       appKpiPayload.delta.textContent = summary.payloadDelta;
+
+      const clientFields = computeClientInfoFields();
+      appClientBrowser.textContent = clientFields.browser;
+      appClientPlatform.textContent = clientFields.platform;
+      appClientDisplay.textContent = clientFields.display;
+      appClientLocale.textContent = clientFields.locale;
+      appClientNetwork.textContent = clientFields.network;
+      appClientUa.textContent = clientFields.userAgent;
+      applyClientIpToButton(appIpBtn);
 
       renderInspectorInto(appInspectorSlug, appInspectorTbody);
       renderSteppedTelemetryChart(appChartWrap, appChartCaption);
@@ -17871,76 +17962,86 @@
     return navigator.platform || 'Unknown';
   }
 
-  function renderClientBrowserInfo() {
+  function computeClientInfoFields() {
     const ua = navigator.userAgent || '';
-    if (dom.clientBrowser) {
-      dom.clientBrowser.textContent = parseBrowserName(ua);
+    const dpr = window.devicePixelRatio ? '@' + Number(window.devicePixelRatio.toFixed(2)) + 'x' : '';
+    const vp = window.innerWidth + 'x' + window.innerHeight;
+    const scr = window.screen ? window.screen.width + 'x' + window.screen.height : '--';
+    let tz = '';
+    try {
+      tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+    } catch (_err) {
+      tz = '';
     }
-    if (dom.clientPlatform) {
-      dom.clientPlatform.textContent = parseOsName(ua);
+    const lang = navigator.language || '--';
+    const parts = [navigator.onLine ? 'Online' : 'Offline'];
+    const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+    if (conn && conn.effectiveType) {
+      parts.push(String(conn.effectiveType).toUpperCase());
     }
-    if (dom.clientDisplay) {
-      const dpr = window.devicePixelRatio ? '@' + Number(window.devicePixelRatio.toFixed(2)) + 'x' : '';
-      const vp = window.innerWidth + 'x' + window.innerHeight;
-      const scr = window.screen ? window.screen.width + 'x' + window.screen.height : '--';
-      dom.clientDisplay.textContent = vp + ' (screen ' + scr + (dpr ? ' ' + dpr : '') + ')';
+    if (typeof navigator.hardwareConcurrency === 'number') {
+      parts.push(navigator.hardwareConcurrency + ' cores');
     }
-    if (dom.clientLocale) {
-      let tz = '';
-      try {
-        tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
-      } catch (_err) {
-        tz = '';
-      }
-      const lang = navigator.language || '--';
-      dom.clientLocale.textContent = tz ? lang + ' / ' + tz : lang;
+    return {
+      browser: parseBrowserName(ua),
+      platform: parseOsName(ua),
+      display: vp + ' (screen ' + scr + (dpr ? ' ' + dpr : '') + ')',
+      locale: tz ? lang + ' / ' + tz : lang,
+      network: parts.join(' | '),
+      userAgent: ua || '--'
+    };
+  }
+
+  function applyClientIpToButton(btn) {
+    if (!btn) return;
+    if (!state.clientIpRevealed) {
+      btn.textContent = '***.***.***.***';
+      btn.setAttribute('aria-pressed', 'false');
+      btn.title = 'Click to reveal IP address';
+      return;
     }
-    if (dom.clientNetwork) {
-      const parts = [navigator.onLine ? 'Online' : 'Offline'];
-      const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
-      if (conn && conn.effectiveType) {
-        parts.push(String(conn.effectiveType).toUpperCase());
-      }
-      if (typeof navigator.hardwareConcurrency === 'number') {
-        parts.push(navigator.hardwareConcurrency + ' cores');
-      }
-      dom.clientNetwork.textContent = parts.join(' | ');
-    }
-    if (dom.clientUa) {
-      dom.clientUa.textContent = ua || '--';
+    btn.setAttribute('aria-pressed', 'true');
+    btn.title = 'Click to hide IP address';
+    if (state.clientIp) {
+      btn.textContent = state.clientIp;
+    } else if (state.clientIpError) {
+      btn.textContent = 'Unavailable';
+    } else {
+      btn.textContent = 'Fetching...';
     }
   }
 
+  function renderClientBrowserInfo() {
+    const fields = computeClientInfoFields();
+    if (dom.clientBrowser) dom.clientBrowser.textContent = fields.browser;
+    if (dom.clientPlatform) dom.clientPlatform.textContent = fields.platform;
+    if (dom.clientDisplay) dom.clientDisplay.textContent = fields.display;
+    if (dom.clientLocale) dom.clientLocale.textContent = fields.locale;
+    if (dom.clientNetwork) dom.clientNetwork.textContent = fields.network;
+    if (dom.clientUa) dom.clientUa.textContent = fields.userAgent;
+    notifyTelemetryListeners();
+  }
+
   function getClientInfoPayload() {
+    const fields = computeClientInfoFields();
+    const ipText = state.clientIpRevealed
+      ? (state.clientIp || (state.clientIpError ? 'Unavailable' : 'Fetching...'))
+      : '***.***.***.***';
     return {
-      ipAddress: dom.toggleIpBtn ? dom.toggleIpBtn.textContent : '***.***.***.***',
+      ipAddress: ipText,
       ipRevealed: Boolean(state.clientIpRevealed),
-      browser: dom.clientBrowser ? dom.clientBrowser.textContent : '--',
-      platform: dom.clientPlatform ? dom.clientPlatform.textContent : '--',
-      display: dom.clientDisplay ? dom.clientDisplay.textContent : '--',
-      locale: dom.clientLocale ? dom.clientLocale.textContent : '--',
-      network: dom.clientNetwork ? dom.clientNetwork.textContent : '--',
-      userAgent: dom.clientUa ? dom.clientUa.textContent : '--'
+      browser: fields.browser,
+      platform: fields.platform,
+      display: fields.display,
+      locale: fields.locale,
+      network: fields.network,
+      userAgent: fields.userAgent
     };
   }
 
   function renderClientIp() {
-    if (!dom.toggleIpBtn) return;
-    if (!state.clientIpRevealed) {
-      dom.toggleIpBtn.textContent = '***.***.***.***';
-      dom.toggleIpBtn.setAttribute('aria-pressed', 'false');
-      dom.toggleIpBtn.title = 'Click to reveal IP address';
-      return;
-    }
-    dom.toggleIpBtn.setAttribute('aria-pressed', 'true');
-    dom.toggleIpBtn.title = 'Click to hide IP address';
-    if (state.clientIp) {
-      dom.toggleIpBtn.textContent = state.clientIp;
-    } else if (state.clientIpError) {
-      dom.toggleIpBtn.textContent = 'Unavailable';
-    } else {
-      dom.toggleIpBtn.textContent = 'Fetching...';
-    }
+    applyClientIpToButton(dom.toggleIpBtn);
+    notifyTelemetryListeners();
   }
 
   async function fetchClientIp() {

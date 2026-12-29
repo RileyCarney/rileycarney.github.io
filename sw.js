@@ -14,9 +14,11 @@
   var VIRTUAL_JS_PATH = '/__site-cache/site-cache.js';
   var VIRTUAL_CSS_PATH = '/__site-cache/site-cache.css';
   var VIRTUAL_DB_RESTORE_PATH = '/__site-cache/site-db-restore.js';
+  var VIRTUAL_BLANK_EXPORT_PATH = '/__site-cache/blank-site-export.js';
   var REAL_JS_PATH = '/js/site-cache.js';
   var REAL_CSS_PATH = '/css/site-cache.css';
   var REAL_DB_RESTORE_PATH = '/js/site-db-restore.js';
+  var REAL_BLANK_EXPORT_PATH = '/js/blank-site-export.js';
   var MANIFEST_PATH = '/site-manifest.json';
   var DOWNLOAD_CONCURRENCY = 6;
   var TREE_CACHE_LIMIT = 20;
@@ -268,6 +270,9 @@
     if (clean === VIRTUAL_DB_RESTORE_PATH || clean === REAL_DB_RESTORE_PATH) {
       return { virtualPath: VIRTUAL_DB_RESTORE_PATH, realPath: REAL_DB_RESTORE_PATH };
     }
+    if (clean === VIRTUAL_BLANK_EXPORT_PATH || clean === REAL_BLANK_EXPORT_PATH) {
+      return { virtualPath: VIRTUAL_BLANK_EXPORT_PATH, realPath: REAL_BLANK_EXPORT_PATH };
+    }
     return null;
   }
 
@@ -452,6 +457,24 @@
     return 'carnsi-site-export-' + (datePart || 'snapshot') + '.zip';
   }
 
+  function buildBlankSiteExportFilename(versionRecord, exportedAt) {
+    var datePart = '';
+    try {
+      var d = exportedAt ? new Date(exportedAt) : new Date();
+      if (!Number.isNaN(d.getTime())) {
+        datePart = d.toISOString().slice(0, 10);
+      }
+    } catch (_err) {
+      datePart = '';
+    }
+    if (versionRecord && (versionRecord.branch || versionRecord.id)) {
+      var branchPart = sanitizeFilenamePart(versionRecord.branch || versionRecord.id);
+      var shaPart = sanitizeFilenamePart(versionRecord.shortCommit || shortSha(versionRecord.commit) || datePart || 'snapshot');
+      return 'carnsi-site-blank-' + branchPart + '-' + shaPart + '.zip';
+    }
+    return 'carnsi-site-blank-export-' + (datePart || 'snapshot') + '.zip';
+  }
+
   // Export pure helpers for Node unit tests
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = {
@@ -476,6 +499,7 @@
       bytesToBase64: bytesToBase64,
       buildCacheExportFilename: buildCacheExportFilename,
       buildSiteExportFilename: buildSiteExportFilename,
+      buildBlankSiteExportFilename: buildBlankSiteExportFilename,
     };
   }
 
@@ -637,6 +661,7 @@
         [REAL_JS_PATH, VIRTUAL_JS_PATH],
         [REAL_CSS_PATH, VIRTUAL_CSS_PATH],
         [REAL_DB_RESTORE_PATH, VIRTUAL_DB_RESTORE_PATH],
+        [REAL_BLANK_EXPORT_PATH, VIRTUAL_BLANK_EXPORT_PATH],
       ];
       var tasks = pairs.map(function (pair) {
         var realUrl = new URL(pair[0], self.location.origin).href;
