@@ -1874,3 +1874,53 @@ test('title-bar hop and somersault use unclipped viewport air canvas above perch
   const airZ = Number((riCss.match(/\.ri-tour-air-canvas\s*\{[^}]*z-index\s*:\s*(\d+)/) || [])[1]);
   assert.ok(airZ > perchZ, `expected .ri-tour-air-canvas z-index (${airZ}) > .ri-perch-layer z-index (${perchZ})`);
 });
+
+test('RCRiTutorial.findCloseButtonInDoc prefers newly opened close button over cancel and falls back to toggle opener', () => {
+  const RiTutorial = require('../system/mascot/ri-tutorial.js');
+  assert.equal(typeof RiTutorial.findCloseButtonInDoc, 'function');
+
+  function makeBtn(id, ariaLabel, className, attrs = {}) {
+    return {
+      id,
+      className,
+      offsetParent: {},
+      getBoundingClientRect: () => ({ left: 10, top: 10, width: 24, height: 24 }),
+      getAttribute: (k) => (k === 'aria-label' ? ariaLabel : (attrs[k] || null))
+    };
+  }
+
+  const preexistingClose = makeBtn('old-close', 'Close old', 'close-btn');
+  const cancelBtn = makeBtn('btn-cancel', 'Cancel', 'cancel-btn');
+  const modalCloseBtn = makeBtn('btn-modal-close', 'Close modal', 'modal-close');
+  const docWithModal = {
+    defaultView: { getComputedStyle: () => ({ display: 'block', visibility: 'visible', opacity: '1', position: 'relative' }) },
+    querySelectorAll: () => [preexistingClose, cancelBtn, modalCloseBtn]
+  };
+
+  const before = new Set([preexistingClose]);
+  const found = RiTutorial.findCloseButtonInDoc(docWithModal, before, null);
+  assert.ok(found, 'expected newly visible close button to be found');
+  assert.equal(found.closeEl, modalCloseBtn, 'must prefer close button over cancel and ignore preexisting buttons');
+  assert.equal(found.isToggle, false);
+
+  const toggleOpener = makeBtn('btn-toggle-inspector', 'Toggle inspector', 'toolbar-btn', { 'aria-expanded': 'true' });
+  const docNoClose = {
+    defaultView: { getComputedStyle: () => ({ display: 'block', visibility: 'visible', opacity: '1', position: 'relative' }) },
+    querySelectorAll: () => [preexistingClose]
+  };
+  const foundToggle = RiTutorial.findCloseButtonInDoc(docNoClose, before, toggleOpener);
+  assert.ok(foundToggle, 'expected toggle opener fallback');
+  assert.equal(foundToggle.closeEl, toggleOpener);
+  assert.equal(foundToggle.isToggle, true);
+});
+
+test('ri-tutorial.js animates mouse closing opened sub-windows before advancing steps and on close', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const tutorialJs = fs.readFileSync(path.join(__dirname, '..', 'system', 'mascot', 'ri-tutorial.js'), 'utf8');
+
+  assert.equal(/\.innerHTML\b/.test(tutorialJs), false, 'ri-tutorial.js must never use innerHTML');
+  assert.match(tutorialJs, /isCloseAction:\s*true/, 'goToPiece must run animated cursor close before advancing');
+  assert.match(tutorialJs, /activeState\.pendingStep/, 'goToPiece must queue next step until close click completes');
+  assert.match(tutorialJs, /closeOpenedSubWindowNow\(\)/, 'must close opened sub-window on close click and tutorial exit');
+});
