@@ -764,31 +764,18 @@ test('CarnSiApiKeysUI mounts a top-right settings icon button instead of AI / AP
   assert.match(fabHiddenMatch[1], /\bdisplay:\s*none;/);
 
   const hubHtml = fs.readFileSync(path.join(REPO_ROOT, 'apps/index.html'), 'utf8');
-  const labelMatch = hubHtml.match(/<label\s+[^>]*id="settings-app-ai-api-label"[^>]*>/);
-  assert.ok(labelMatch, 'Missing #settings-app-ai-api-label in apps/index.html');
-  assert.match(labelMatch[0], /\bhidden\b/);
-  const toggleMatch = hubHtml.match(/<input\s+[^>]*id="settings-app-ai-api-toggle"[^>]*>/);
-  assert.ok(toggleMatch, 'Missing #settings-app-ai-api-toggle in apps/index.html');
-  assert.doesNotMatch(toggleMatch[0], /\bchecked\b/);
-  assert.match(toggleMatch[0], /\bdisabled\b/);
-  assert.match(hubHtml, /<span>App AI\/API Settings<\/span>/);
-
-  const hubCss = fs.readFileSync(path.join(REPO_ROOT, 'apps/apps.css'), 'utf8');
-  const toggleHiddenMatch = hubCss.match(/\.settings-toggle-row\[hidden\]\s*\{([^}]*)\}/);
-  assert.ok(toggleHiddenMatch, 'Missing .settings-toggle-row[hidden] rule in apps/apps.css');
-  assert.match(toggleHiddenMatch[1], /\bdisplay:\s*none;/);
+  assert.doesNotMatch(hubHtml, /id="settings-app-ai-api-label"/);
+  assert.doesNotMatch(hubHtml, /id="settings-app-ai-api-toggle"/);
+  assert.doesNotMatch(hubHtml, /App AI\/API Settings/);
 
   const hubJs = fs.readFileSync(path.join(REPO_ROOT, 'apps/apps.js'), 'utf8');
-  assert.match(hubJs, /settings-app-ai-api-toggle/);
-  assert.match(hubJs, /settings-app-ai-api-label/);
-  assert.match(hubJs, /canManageAppAiApiSettings/);
-  assert.match(hubJs, /carnsi_apps_ai_api_btn_v1/);
-  assert.match(hubJs, /carnsi:app-ai-api-visibility-changed/);
+  assert.doesNotMatch(hubJs, /settings-app-ai-api-toggle/);
+  assert.doesNotMatch(hubJs, /settings-app-ai-api-label/);
+  assert.doesNotMatch(hubJs, /canManageAppAiApiSettings/);
 
   const iamUiJs = fs.readFileSync(path.join(REPO_ROOT, 'apps/system/auth/iam-ui.js'), 'utf8');
-  assert.match(iamUiJs, /apiToggleInput\.disabled\s*=\s*!canManageSettings/);
-  assert.match(iamUiJs, /apiToggleLabel\.hidden\s*=\s*true/);
-  assert.match(iamUiJs, /activeCtx\.permissions\.manageSettings\s*!==\s*false/);
+  assert.doesNotMatch(iamUiJs, /settings-app-ai-api-toggle/);
+  assert.doesNotMatch(iamUiJs, /settings-app-ai-api-label/);
 });
 
 test('CarnSiHubAI exposes exportOrg and exportLockedOrg with auth, API key checks, and WebMCP tools', async () => {

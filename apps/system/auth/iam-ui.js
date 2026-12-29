@@ -153,6 +153,184 @@
     return svg;
   }
 
+  function createDeviceOrgLockIconSvg() {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('width', '14');
+    svg.setAttribute('height', '14');
+    svg.setAttribute('viewBox', '0 0 16 16');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('aria-hidden', 'true');
+    const shackle = document.createElementNS(ns, 'path');
+    shackle.setAttribute('d', 'M5 7V5a3 3 0 0 1 6 0v2');
+    shackle.setAttribute('stroke', 'currentColor');
+    shackle.setAttribute('stroke-width', '1.5');
+    shackle.setAttribute('stroke-linecap', 'round');
+    const body = document.createElementNS(ns, 'rect');
+    body.setAttribute('x', '3');
+    body.setAttribute('y', '7');
+    body.setAttribute('width', '10');
+    body.setAttribute('height', '7');
+    body.setAttribute('rx', '1');
+    body.setAttribute('stroke', 'currentColor');
+    body.setAttribute('stroke-width', '1.4');
+    const keyhole = document.createElementNS(ns, 'circle');
+    keyhole.setAttribute('cx', '8');
+    keyhole.setAttribute('cy', '10.5');
+    keyhole.setAttribute('r', '1.1');
+    keyhole.setAttribute('fill', 'currentColor');
+    svg.appendChild(shackle);
+    svg.appendChild(body);
+    svg.appendChild(keyhole);
+    return svg;
+  }
+
+  function renderDeviceOrgLockCard(container, iam, org, user, setStatus, onRefresh) {
+    const lock = iam.getDeviceLock();
+    const isThisOrgLocked = Boolean(lock && lock.orgId === org.id);
+    const lockCard = el('div', 'settings-iam-card');
+    if (isThisOrgLocked) {
+      lockCard.appendChild(el('div', 'rc-auth-warning',
+        'This computer is locked to "' + org.name + '". It cannot be unlocked without resetting the entire carn.si website instance.'
+      ));
+    } else if (lock) {
+      lockCard.appendChild(el('p', 'muted-note settings-iam-note',
+        'This computer is already locked to "' + lock.orgName + '".'
+      ));
+    } else {
+      lockCard.appendChild(el('p', 'muted-note settings-iam-note',
+        'Locking this computer restricts sign-in to members of "' + org.name + '". This can only be undone by resetting the whole carn.si instance.'
+      ));
+      const lockStartBtn = el('button', 'retro-btn retro-btn-sm am-danger-btn', 'Lock Computer to ' + org.name + '...');
+      lockStartBtn.type = 'button';
+      const confirmWrap = el('div', 'settings-iam-confirm');
+      confirmWrap.hidden = true;
+      const ackLabel = el('label', 'rc-auth-checkbox-row');
+      const ackCb = document.createElement('input');
+      ackCb.type = 'checkbox';
+      ackLabel.appendChild(ackCb);
+      ackLabel.appendChild(el('span', null, 'I understand only a full carn.si instance reset unlocks this computer.'));
+      const confirmBtns = el('div', 'settings-iam-inline-form');
+      const doLockBtn = el('button', 'retro-btn retro-btn-sm am-danger-btn', 'Confirm Device Lock');
+      doLockBtn.type = 'button';
+      doLockBtn.disabled = true;
+      const cancelLockBtn = el('button', 'retro-btn retro-btn-sm', 'Cancel');
+      cancelLockBtn.type = 'button';
+      ackCb.addEventListener('change', function () {
+        doLockBtn.disabled = !ackCb.checked;
+      });
+      lockStartBtn.addEventListener('click', function () {
+        lockStartBtn.hidden = true;
+        confirmWrap.hidden = false;
+      });
+      cancelLockBtn.addEventListener('click', function () {
+        ackCb.checked = false;
+        doLockBtn.disabled = true;
+        confirmWrap.hidden = true;
+        lockStartBtn.hidden = false;
+      });
+      doLockBtn.addEventListener('click', function () {
+        if (!ackCb.checked) return;
+        try {
+          iam.lockDeviceToOrg(org.id, user.username);
+          if (typeof onRefresh === 'function') onRefresh();
+        } catch (err) {
+          setStatus(err && err.message ? err.message : String(err), true);
+        }
+      });
+      confirmBtns.appendChild(doLockBtn);
+      confirmBtns.appendChild(cancelLockBtn);
+      confirmWrap.appendChild(ackLabel);
+      confirmWrap.appendChild(confirmBtns);
+      lockCard.appendChild(lockStartBtn);
+      lockCard.appendChild(confirmWrap);
+    }
+    container.appendChild(lockCard);
+  }
+
+  function openDeviceOrgLockModal(iam, org, user, onStatus, onRefresh) {
+    const prevFocus = document.activeElement;
+    const backdrop = el('div', 'about-modal-backdrop');
+    backdrop.setAttribute('role', 'dialog');
+    backdrop.setAttribute('aria-modal', 'true');
+    backdrop.setAttribute('aria-label', 'Device Organization Lock');
+    backdrop.style.zIndex = '1200';
+
+    const frame = el('div', 'retro-win-frame');
+    frame.style.width = 'min(520px, 100%)';
+
+    const win = el('div', 'retro-win');
+
+    const titlebar = el('header', 'retro-titlebar');
+    const left = el('div', 'retro-titlebar-left');
+    left.appendChild(el('h2', 'retro-titlebar-title', 'Device Organization Lock'));
+    const ctrls = el('div', 'retro-win-controls');
+    const closeBtn = el('button', 'win-ctrl-btn', 'X');
+    closeBtn.type = 'button';
+    closeBtn.title = 'Close window';
+    closeBtn.setAttribute('aria-label', 'Close Device Organization Lock window');
+    ctrls.appendChild(closeBtn);
+    titlebar.appendChild(left);
+    titlebar.appendChild(ctrls);
+
+    const body = el('div', 'retro-body');
+    body.style.display = 'flex';
+    body.style.flexDirection = 'column';
+    body.style.gap = '8px';
+    body.style.maxHeight = '80vh';
+    body.style.overflow = 'auto';
+
+    const cardMount = el('div', '');
+    const modalStatus = el('div', 'settings-iam-status');
+    modalStatus.setAttribute('aria-live', 'polite');
+
+    function setModalStatus(msg, isErr) {
+      modalStatus.className = 'settings-iam-status' + (isErr ? ' is-error' : ' is-success');
+      modalStatus.textContent = msg || '';
+      if (typeof onStatus === 'function') onStatus(msg, isErr);
+    }
+
+    function refreshAll() {
+      cardMount.textContent = '';
+      const latestOrg = (typeof iam.getOrg === 'function' ? iam.getOrg(org.id) : null) || org;
+      renderDeviceOrgLockCard(cardMount, iam, latestOrg, user, setModalStatus, refreshAll);
+      if (typeof onRefresh === 'function') onRefresh();
+    }
+
+    renderDeviceOrgLockCard(cardMount, iam, org, user, setModalStatus, refreshAll);
+    body.appendChild(cardMount);
+    body.appendChild(modalStatus);
+
+    win.appendChild(titlebar);
+    win.appendChild(body);
+    frame.appendChild(win);
+    backdrop.appendChild(frame);
+
+    function close() {
+      document.removeEventListener('keydown', onKeyDown, true);
+      if (backdrop.parentNode) backdrop.parentNode.removeChild(backdrop);
+      try {
+        if (prevFocus && typeof prevFocus.focus === 'function') prevFocus.focus();
+      } catch (_e) { /* ignore */ }
+    }
+
+    function onKeyDown(e) {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        close();
+      }
+    }
+
+    closeBtn.addEventListener('click', close);
+    backdrop.addEventListener('mousedown', function (e) {
+      if (e.target === backdrop) close();
+    });
+    document.body.appendChild(backdrop);
+    document.addEventListener('keydown', onKeyDown, true);
+    closeBtn.focus();
+  }
+
   function openSiteVersionsModal(iam, org, user, onStatus, onRefresh) {
     const prevFocus = document.activeElement;
     const backdrop = el('div', 'about-modal-backdrop');
@@ -2113,16 +2291,6 @@
 
   function renderAccountIamPanel(container) {
     if (!container) return;
-    const apiToggleLabel = document.getElementById('settings-app-ai-api-label');
-    const apiToggleInput = document.getElementById('settings-app-ai-api-toggle');
-    if (apiToggleLabel && container.contains(apiToggleLabel) && container.parentNode) {
-      apiToggleLabel.hidden = true;
-      apiToggleLabel.style.opacity = '';
-      apiToggleLabel.style.cursor = '';
-      apiToggleLabel.title = '';
-      if (apiToggleInput) apiToggleInput.disabled = true;
-      container.parentNode.appendChild(apiToggleLabel);
-    }
     container.textContent = '';
 
     const iam = root.RCIAM;
@@ -2150,9 +2318,6 @@
 
     const activeCtx = user ? iam.getEffectiveContext(user.username) : null;
     const isInOrg = Boolean(user && activeCtx && activeCtx.org);
-    const canManageSettings = Boolean(
-      isInOrg && (!activeCtx.permissions || activeCtx.permissions.manageSettings !== false)
-    );
 
     // Header + device lock badge + export button (for admins in an org)
     const header = el('div', 'settings-iam-header');
@@ -2166,28 +2331,6 @@
         lock ? ('Locked to ' + lock.orgName) : 'Device Unlocked'
       );
       headerRight.appendChild(badge);
-      if (apiToggleLabel) {
-        apiToggleLabel.hidden = false;
-        apiToggleLabel.style.fontSize = '11px';
-        apiToggleLabel.style.whiteSpace = 'nowrap';
-        apiToggleLabel.style.opacity = canManageSettings ? '' : '0.55';
-        apiToggleLabel.style.cursor = canManageSettings ? '' : 'not-allowed';
-        apiToggleLabel.title = canManageSettings ? '' : 'Managed by your organization administrator.';
-        headerRight.appendChild(apiToggleLabel);
-      }
-      if (apiToggleInput) {
-        apiToggleInput.disabled = !canManageSettings;
-      }
-    } else {
-      if (apiToggleLabel) {
-        apiToggleLabel.hidden = true;
-        apiToggleLabel.style.opacity = '';
-        apiToggleLabel.style.cursor = '';
-        apiToggleLabel.title = '';
-      }
-      if (apiToggleInput) {
-        apiToggleInput.disabled = true;
-      }
     }
     if (isInOrg && activeCtx.permissions && activeCtx.permissions.manageOrg) {
       const adminActions = document.createElement('div');
@@ -2275,6 +2418,23 @@
         });
       });
       adminActions.appendChild(versionIconBtn);
+
+      const deviceLockIconBtn = el('button', 'retro-btn retro-btn-sm');
+      deviceLockIconBtn.type = 'button';
+      deviceLockIconBtn.title = 'Device Organization Lock';
+      deviceLockIconBtn.setAttribute('aria-label', 'Device Organization Lock');
+      deviceLockIconBtn.style.display = 'inline-flex';
+      deviceLockIconBtn.style.alignItems = 'center';
+      deviceLockIconBtn.style.justifyContent = 'center';
+      deviceLockIconBtn.style.padding = '2px 6px';
+      deviceLockIconBtn.style.lineHeight = '1';
+      deviceLockIconBtn.appendChild(createDeviceOrgLockIconSvg());
+      deviceLockIconBtn.addEventListener('click', function () {
+        openDeviceOrgLockModal(iam, activeCtx.org, user, setStatus, function () {
+          renderAccountIamPanel(container);
+        });
+      });
+      adminActions.appendChild(deviceLockIconBtn);
 
       const exportIconBtn = el('button', 'retro-btn retro-btn-sm');
       exportIconBtn.type = 'button';
@@ -2450,67 +2610,6 @@
       container.appendChild(orgBar);
 
       if (isAdmin) {
-        // Device Organization Lock panel
-        const lockCard = el('div', 'settings-iam-card');
-        lockCard.appendChild(el('div', 'settings-iam-subtitle', 'Device Organization Lock'));
-        if (isThisOrgLocked) {
-          lockCard.appendChild(el('div', 'rc-auth-warning',
-            'This computer is locked to "' + org.name + '". It cannot be unlocked without resetting the entire carn.si website instance.'
-          ));
-        } else if (lock) {
-          lockCard.appendChild(el('p', 'muted-note settings-iam-note',
-            'This computer is already locked to "' + lock.orgName + '".'
-          ));
-        } else {
-          lockCard.appendChild(el('p', 'muted-note settings-iam-note',
-            'Locking this computer restricts sign-in to members of "' + org.name + '". This can only be undone by resetting the whole carn.si instance.'
-          ));
-          const lockStartBtn = el('button', 'retro-btn retro-btn-sm am-danger-btn', 'Lock Computer to ' + org.name + '...');
-          lockStartBtn.type = 'button';
-          const confirmWrap = el('div', 'settings-iam-confirm');
-          confirmWrap.hidden = true;
-          const ackLabel = el('label', 'rc-auth-checkbox-row');
-          const ackCb = document.createElement('input');
-          ackCb.type = 'checkbox';
-          ackLabel.appendChild(ackCb);
-          ackLabel.appendChild(el('span', null, 'I understand only a full carn.si instance reset unlocks this computer.'));
-          const confirmBtns = el('div', 'settings-iam-inline-form');
-          const doLockBtn = el('button', 'retro-btn retro-btn-sm am-danger-btn', 'Confirm Device Lock');
-          doLockBtn.type = 'button';
-          doLockBtn.disabled = true;
-          const cancelLockBtn = el('button', 'retro-btn retro-btn-sm', 'Cancel');
-          cancelLockBtn.type = 'button';
-          ackCb.addEventListener('change', function () {
-            doLockBtn.disabled = !ackCb.checked;
-          });
-          lockStartBtn.addEventListener('click', function () {
-            lockStartBtn.hidden = true;
-            confirmWrap.hidden = false;
-          });
-          cancelLockBtn.addEventListener('click', function () {
-            ackCb.checked = false;
-            doLockBtn.disabled = true;
-            confirmWrap.hidden = true;
-            lockStartBtn.hidden = false;
-          });
-          doLockBtn.addEventListener('click', function () {
-            if (!ackCb.checked) return;
-            try {
-              iam.lockDeviceToOrg(org.id, user.username);
-              renderAccountIamPanel(container);
-            } catch (err) {
-              setStatus(err && err.message ? err.message : String(err), true);
-            }
-          });
-          confirmBtns.appendChild(doLockBtn);
-          confirmBtns.appendChild(cancelLockBtn);
-          confirmWrap.appendChild(ackLabel);
-          confirmWrap.appendChild(confirmBtns);
-          lockCard.appendChild(lockStartBtn);
-          lockCard.appendChild(confirmWrap);
-        }
-        container.appendChild(lockCard);
-
         // Delete organization (only when not locked to it)
         if (!isThisOrgLocked) {
           const delRow = el('div', 'settings-row');

@@ -762,3 +762,18 @@ test('RCIAM per-profile app API policies control enabled state and read/write pe
   RCIAM.removeMember(org.id, 'alice', 'bob', { rawStorage });
   assert.deepEqual(RCIAM.getAppApiPolicy(org.id, 'pinball', { rawStorage }), {});
 });
+
+test('RCIAMUI opens Device Organization Lock from an admin icon button modal instead of an inline card', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'system', 'auth', 'iam-ui.js'), 'utf8');
+
+  assert.equal(/\.innerHTML\b/.test(src), false, 'iam-ui.js must never use innerHTML');
+  assert.match(src, /function createDeviceOrgLockIconSvg\(/);
+  assert.match(src, /function renderDeviceOrgLockCard\(/);
+  assert.match(src, /function openDeviceOrgLockModal\(/);
+  assert.match(src, /deviceLockIconBtn\.title = 'Device Organization Lock'/);
+  assert.match(src, /deviceLockIconBtn\.appendChild\(createDeviceOrgLockIconSvg\(\)\)/);
+  assert.match(src, /adminActions\.appendChild\(deviceLockIconBtn\)/);
+  assert.doesNotMatch(src, /settings-iam-subtitle',\s*'Device Organization Lock'/);
+});

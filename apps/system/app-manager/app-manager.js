@@ -683,13 +683,17 @@
           card.appendChild(el('p', 'mp-card-desc mp-style-sub', spec.shape || 'custom'));
 
           const actions = el('div', 'mp-card-actions');
-          const applyBtn = el('button', 'retro-btn retro-btn-sm' + (isActive ? ' am-active-btn' : ' am-primary-btn'), isActive ? '' : 'Apply');
+          const applyBtn = el('button', 'retro-btn retro-btn-sm' + (isActive ? ' am-active-btn' : ' am-apply-check-btn'));
           applyBtn.type = 'button';
           applyBtn.disabled = isActive;
           if (isActive) {
             applyBtn.setAttribute('aria-label', 'Active');
             applyBtn.title = 'Active';
             applyBtn.appendChild(createCheckIconSvg(12));
+          } else {
+            applyBtn.setAttribute('aria-label', 'Apply');
+            applyBtn.title = 'Apply';
+            applyBtn.appendChild(createCheckIconSvg(13));
           }
           applyBtn.addEventListener('click', function () {
             applyPointerChoice(spec.key, spec.label || spec.key);
@@ -811,13 +815,17 @@
         }
 
         const actions = el('div', 'mp-card-actions');
-        const applyBtn = el('button', 'retro-btn retro-btn-sm' + (isActive ? ' am-active-btn' : ' am-primary-btn'), isActive ? '' : 'Apply');
+        const applyBtn = el('button', 'retro-btn retro-btn-sm' + (isActive ? ' am-active-btn' : ' am-apply-check-btn'));
         applyBtn.type = 'button';
         applyBtn.disabled = isActive;
         if (isActive) {
           applyBtn.setAttribute('aria-label', 'Active');
           applyBtn.title = 'Active';
           applyBtn.appendChild(createCheckIconSvg(12));
+        } else {
+          applyBtn.setAttribute('aria-label', 'Apply');
+          applyBtn.title = 'Apply';
+          applyBtn.appendChild(createCheckIconSvg(13));
         }
         applyBtn.addEventListener('click', function () {
           if (typeof stylesApi.applyStyle === 'function') {

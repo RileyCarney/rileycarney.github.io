@@ -7739,9 +7739,30 @@ html[data-pointer-style] textarea:disabled {
   display: block;
 }
 
+.am-apply-check-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #16a34a;
+}
+
+.am-apply-check-btn .am-check-icon {
+  stroke: #16a34a;
+  stroke-width: 2.5;
+}
+
+.am-apply-check-btn:hover:not(:disabled) {
+  color: #15803d;
+}
+
+.am-apply-check-btn:hover:not(:disabled) .am-check-icon {
+  stroke: #15803d;
+}
+
 @media (max-width: 640px) {
   .settings-pointer-block,
   .mp-pointer-custom-btn,
+  .mp-style-header-row,
   .mp-style-ptr-preview,
   .mp-style-sub {
     display: none;
@@ -7750,6 +7771,7 @@ html[data-pointer-style] textarea:disabled {
 
 .app-win-frame.is-mobile-view .settings-pointer-block,
 .app-win-frame.is-mobile-view .mp-pointer-custom-btn,
+.app-win-frame.is-mobile-view .mp-style-header-row,
 .app-win-frame.is-mobile-view .mp-style-ptr-preview,
 .app-win-frame.is-mobile-view .mp-style-sub {
   display: none;
