@@ -1,0 +1,135 @@
+{
+  "appSummary": "C2PA Verifier (apps/c2pa-verifier/) is a 100% client-side Content Credentials provenance inspector, EXIF/XMP/GPS metadata viewer, and lossless metadata sanitizer for JPEG, PNG, WebP, and MP4/MOV files. Using zero uploads and ephemeral in-memory state, it parses JUMBF manifests, verifies COSE_Sign1 signatures and hard-binding hashes via Web Crypto, separates cryptographic validity from offline root trust, and strips metadata boxes safely.",
+  "pieces": [
+    {
+      "name": "Binary Container Scanners & JUMBF Tree Parser",
+      "summary": "jumbf-parse.js and worker.js scan binary media containers off the main thread — handling multi-segment JPEG APP11, PNG caBX, WebP C2PA, and ISOBMFF uuid boxes using Blob.slice() streaming scans for large MP4/MOV files.",
+      "blackboardText": "Professor Ri adjusts his glasses and sketches a media container on the blackboard: image and video formats are nested length-prefixed boxes. By parsing byte offsets in a Web Worker with Blob.slice(), even multi-hundred-megabyte videos can be inspected without freezing the browser tab.",
+      "blackboardDiagram": "[JPEG/PNG/WebP/MP4] -> [Blob.slice() Worker] -> [Box / Segment Scanner]\n                                                       |\n                     [JUMBF Box Tree] <----------------+",
+      "companyExamples": [
+        {
+          "company": "Adobe",
+          "detail": "Co-founded C2PA and builds Content Credentials parsing into Photoshop, Lightroom, and Content Authenticity tools across JPEG, PNG, and MP4 container boxes."
+        },
+        {
+          "company": "Cloudflare",
+          "detail": "Streams media container headers in edge workers using bounded range reads so metadata inspection and transforms do not buffer entire multi-gigabyte videos in RAM."
+        },
+        {
+          "company": "YouTube (Google)",
+          "detail": "Parses ISOBMFF/MP4 atom trees in distributed ingestion pipelines to validate tracks, captions, and provenance metadata before transcoding."
+        }
+      ],
+      "selector": "#dropzone, #tab-manifests, #upload-section",
+      "anchor": {
+        "x": 50,
+        "y": 34
+      },
+      "tourSpot": "Media Dropzone & Manifests"
+    },
+    {
+      "name": "Bounded CBOR, COSE_Sign1 & X.509 DER Decoding",
+      "summary": "cbor-cose.js implements a pure-JS RFC 8949 CBOR decoder, RFC 9052 COSE_Sign1 envelope parser, and minimal ASN.1 DER X.509 certificate reader with strict nesting-depth and size limits.",
+      "blackboardText": "Professor Ri taps the chalk warning box: binary decoders sit directly on untrusted user files. Enforcing strict depth, byte-length, and canonical rules stops malformed payloads from triggering infinite loops or memory exhaustion.",
+      "blackboardDiagram": "[JUMBF Payload] -> [Bounded CBOR] -> [COSE_Sign1 Envelope]\n                                          |-- protected headers\n                                          |-- x5chain -> [X.509 DER]\n                                          +-- signature bytes",
+      "companyExamples": [
+        {
+          "company": "Mozilla",
+          "detail": "Hardens binary media and ASN.1/CBOR parsers in Firefox with strict bounds checks and fuzz testing (OSS-Fuzz) to isolate untrusted web content."
+        },
+        {
+          "company": "Apple",
+          "detail": "Uses DER/ASN.1 and CBOR-based compact envelopes in Secure Enclave attestations and PassKit/WebAuthn subsystems where constrained parsers minimize attack surface."
+        },
+        {
+          "company": "Signal",
+          "detail": "Relies on tightly bounded, schema-checked binary serialization to ensure cryptographic message verification stays predictable and tamper-resistant."
+        }
+      ],
+      "selector": "#tab-certs, #btn-browse-file, #dropzone",
+      "anchor": {
+        "x": 36,
+        "y": 56
+      },
+      "tourSpot": "Certificate & CBOR Inspector"
+    },
+    {
+      "name": "Web Crypto Verification & Offline Trust Separation",
+      "summary": "verify-crypto.js and data/trust-roots.json verify COSE_Sign1 signatures (ECDSA, RSA-PSS, Ed25519), compute incremental SHA-256 c2pa.hash.data hard bindings with exclusion merging, and output a 4-state verdict separating math validity from root trust (VERIFIED_TRUSTED, CRYPTO_VALID_UNTRUSTED, INVALID_TAMPERED, NO_MANIFEST).",
+      "blackboardText": "Professor Ri draws two distinct circles in chalk: \"Valid Math\" and \"Trusted Issuer.\" A self-signed camera can produce a mathematically valid signature that still isn't in your offline trust store. Keeping those verdicts separate prevents false security assumptions.",
+      "blackboardDiagram": "[Signature + Hash] --(Web Crypto)--> Math Valid?\n[Cert Chain + trust-roots.json] ---> Issuer Trusted?\n          |\n          +--> VERIFIED_TRUSTED | CRYPTO_VALID_UNTRUSTED | INVALID_TAMPERED",
+      "companyExamples": [
+        {
+          "company": "Let's Encrypt / DigiCert",
+          "detail": "Operate certificate authority trust chains separating signature verification (cryptographic proof) from root-program inclusion (policy trust)."
+        },
+        {
+          "company": "Meta",
+          "detail": "Inspects C2PA and IPTC provenance metadata across uploads to label AI-generated media while guarding against forged or self-signed claims."
+        },
+        {
+          "company": "OpenAI",
+          "detail": "Embeds C2PA Content Credentials into generated imagery so downstream verifiers can validate both payload integrity and issuer certificate identity."
+        }
+      ],
+      "selector": "#verdict-banner, #kpi-grid, section.panel-card, #upload-section",
+      "anchor": {
+        "x": 52,
+        "y": 22
+      },
+      "tourSpot": "Crypto Verdict & Hashes"
+    },
+    {
+      "name": "EXIF/XMP/GPS Inspection & Lossless Metadata Sanitizer",
+      "summary": "exif-xmp.js extracts read-only EXIF, GPS, XMP, and IPTC DigitalSourceType tags, while sanitizer.js losslessly strips metadata boxes, re-validates container structure, and computes a byte-diff summary.",
+      "blackboardText": "Professor Ri writes on the blackboard: stripping metadata shouldn't mean recompressing your pixels! By excising metadata boxes at container boundaries and re-parsing the result, you remove GPS/camera secrets while keeping image quality 100% lossless.",
+      "blackboardDiagram": "[Original Bytes] -> [exif-xmp.js Inspect] -> PII/GPS Summary\n                 -> [sanitizer.js Strip]  -> [Re-Validate Box Tree] -> Clean File",
+      "companyExamples": [
+        {
+          "company": "Signal",
+          "detail": "Strips EXIF/GPS metadata from user photos automatically before transmission to protect sender location and device privacy."
+        },
+        {
+          "company": "GitHub",
+          "detail": "Removes sensitive image metadata on user-uploaded profile and issue media pipelines to reduce accidental location leakage."
+        },
+        {
+          "company": "Discord",
+          "detail": "Sanitizes uploaded media metadata at ingestion edges so users sharing screenshots or photos do not inadvertently expose GPS coordinates."
+        }
+      ],
+      "selector": "#tab-metadata, #tab-sanitizer, #btn-browse-file",
+      "anchor": {
+        "x": 74,
+        "y": 56
+      },
+      "tourSpot": "EXIF Metadata & Sanitizer"
+    },
+    {
+      "name": "Ephemeral UI, Synthetic Samples & Report Exporter",
+      "summary": "app.js and report-export.js render an SVG provenance timeline, generate live Web Crypto synthetic samples (Valid Camera, AI-Generated, Tampered, No Manifest), and export JSON/Markdown reports with zero embedded image bytes or persistent storage writes.",
+      "blackboardText": "Professor Ri circles \"Zero Bytes Persisted\" in yellow chalk: audit reports should carry hashes, assertions, and verdict chains — never raw user photos. Synthetic in-browser test vectors let engineers test every failure state safely offline.",
+      "blackboardDiagram": "[Verdict + Timeline] -> [SVG Timeline UI]\n                     -> [report-export.js] -> JSON / Markdown (no image bytes)",
+      "companyExamples": [
+        {
+          "company": "CrowdStrike / Wiz",
+          "detail": "Export structured forensic JSON/Markdown verification reports containing hashes and attestation verdicts without duplicating bulky raw binaries."
+        },
+        {
+          "company": "BBC / Project Origin",
+          "detail": "Surface visual provenance timelines and badges in newsrooms so editors can distinguish authentic captures from tampered or synthetic assets."
+        },
+        {
+          "company": "Stripe",
+          "detail": "Provides built-in synthetic test fixtures and webhook simulators so engineers can safely exercise valid, untrusted, and tampered states before production."
+        }
+      ],
+      "selector": "#btn-clear-file, #file-status-bar, section.panel-card",
+      "anchor": {
+        "x": 82,
+        "y": 14
+      },
+      "tourSpot": "Status Bar & Report Export"
+    }
+  ]
+}

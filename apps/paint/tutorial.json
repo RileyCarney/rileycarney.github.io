@@ -1,0 +1,109 @@
+{
+  "appSummary": "Paint (apps/paint/) is a zero-dependency client-side layered raster drawing and image editor supporting PNG, JPEG, WebP, GIF, BMP, AVIF, SVG, and ICO files plus a lossless .paint.json project format. It enforces strict CSP (connect-src 'none'), a 4K pixel-area cap (3840×2160), decompression-bomb protection, a 200 MB memory-budgeted undo/redo stack, and optional IndexedDB autosave recovery.",
+  "pieces": [
+    {
+      "name": "Document Model, Layers & Compositor",
+      "summary": "canvas-engine.js implements the document model, layer stack (add, duplicate, reorder, rename, hide/show, lock, opacity, blend modes, merge down), compositing pipeline, and pure geometry/color helpers.",
+      "blackboardText": "Professor Ri adjusts his glasses and stacks three chalk rectangles: non-destructive layers keep strokes separate until compositing time. By blending bottom-to-top using each layer's opacity and blend mode, you can hide or reorder artwork without erasing pixels underneath!",
+      "blackboardDiagram": "[Layer 1 (Bottom)] --+\n[Layer 2 (Middle)] --+--> [Composite Stack (opacity + blendMode)] -> [Viewport]\n[Layer 3 (Top)]    --+",
+      "companyExamples": [
+        {
+          "company": "Adobe Photoshop",
+          "detail": "Built modern digital imaging around ordered raster layer stacks with per-layer opacity, locks, and Porter-Duff/blend compositing."
+        },
+        {
+          "company": "Figma / Canva",
+          "detail": "Maintain scene-graph layer trees rendered into composited viewport tiles so reordering and visibility toggles stay instantaneous."
+        },
+        {
+          "company": "Procreate",
+          "detail": "Isolates drawing layers in offscreen GPU textures and merges them during final display composition and export."
+        }
+      ],
+      "selector": "#inspector-panel, #canvas-frame, #display-canvas",
+      "anchor": {
+        "x": 82,
+        "y": 52
+      },
+      "tourSpot": "Canvas & Layer Compositor"
+    },
+    {
+      "name": "Drawing Tools & Iterative Scanline Flood Fill",
+      "summary": "tools.js implements Brush (pressure & hardness), Eraser, Line, Rectangle, Ellipse, iterative scanline Fill bucket, Eyedropper, Text, Rectangular Select, Move, Hand, and Zoom previews/commits.",
+      "blackboardText": "Professor Ri writes No Recursion = No Stack Overflow in yellow chalk: a recursive flood fill crashes on a 4K canvas! An iterative scanline fill sweeps horizontal spans on a typed array stack so filling millions of pixels stays fast and safe.",
+      "blackboardDiagram": "[Pointer Stroke] -> [Brush Stamp Interpolation] -> [Active Layer Canvas]\n[Bucket Click]   -> [Iterative Scanline Queue]  -> [Contiguous Span Fill]",
+      "companyExamples": [
+        {
+          "company": "Photopea",
+          "detail": "Uses browser-native typed pixel buffers and iterative scanline algorithms to run desktop-class editing tools in pure client-side code."
+        },
+        {
+          "company": "Krita",
+          "detail": "Interpolates dab spacing along pointer vectors with pressure curves so rapid mouse or stylus strokes stay smooth with no gaps."
+        },
+        {
+          "company": "Excalidraw / tldraw",
+          "detail": "Separate live tool preview rendering from committed document mutations so dragging shapes feels crisp at 60+ fps."
+        }
+      ],
+      "selector": "aside.tool-rail, #swatch-palette, #btn-zoom-in",
+      "anchor": {
+        "x": 10,
+        "y": 44
+      },
+      "tourSpot": "Drawing Tools & Palette"
+    },
+    {
+      "name": "Dirty-Rect Undo/Redo & Memory-Budget Eviction",
+      "summary": "history.js tracks both dirty-rectangle pixel patches and structural layer operations, automatically evicting oldest entries when cumulative snapshots exceed the 200 MB memory budget.",
+      "blackboardText": "Professor Ri circles a tiny square inside a big frame: saving the entire 4K canvas after a single pencil dot wastes ~33 MB! Recording only the changed bounding box (dirtyRect) lets you store dozens of undo steps inside the same 200 MB RAM budget.",
+      "blackboardDiagram": "[Stroke End] -> [Compute Dirty Rect (x,y,w,h)] -> [Store Before/After Patch]\n                                                        |\n                  [Evict Oldest if totalBytes > 200MB] <+",
+      "companyExamples": [
+        {
+          "company": "GIMP / Krita",
+          "detail": "Use tiled or dirty-rectangle undo snapshots so small brush edits consume kilobytes rather than full-canvas megabytes."
+        },
+        {
+          "company": "Adobe Photoshop",
+          "detail": "Caps history states and swaps older snapshots under explicit memory budgets to keep long editing sessions stable."
+        },
+        {
+          "company": "Blender",
+          "detail": "Combines compact structural diffs with bounded undo memory limits to balance history depth against RAM usage."
+        }
+      ],
+      "selector": "#btn-undo, #btn-redo",
+      "anchor": {
+        "x": 28,
+        "y": 12
+      },
+      "tourSpot": "Dirty-Rect Undo / Redo"
+    },
+    {
+      "name": "Hardened File I/O, Magic-Byte Checks & .paint.json",
+      "summary": "file-io.js, ui.js, and app.js validate incoming files via magic bytes (not extensions alone), enforce the 4K area cap (8,294,400 px) and decompression-bomb guards, export PNG/JPEG/WebP, serialize layered .paint.json projects, and manage optional IndexedDB autosave recovery.",
+      "blackboardText": "Professor Ri taps his chalk stick on the security guard box: renaming a malicious file to .png doesn't change its bytes! Checking magic-byte headers and capping pixel area before decoding stops decompression bombs from exhausting browser memory.",
+      "blackboardDiagram": "[Open / Drop / Paste] -> [Magic-Byte Check] -> [4K Area Cap Guard] -> [Decode]\n[Save Project]        -> [Layered .paint.json] / [PNG | JPEG | WebP Export]",
+      "companyExamples": [
+        {
+          "company": "Cloudflare Images",
+          "detail": "Validates container magic bytes and maximum pixel dimensions before invoking image decoders at edge workers."
+        },
+        {
+          "company": "GitHub / Discord",
+          "detail": "Enforce decompression-bomb dimension limits across user-uploaded avatars and attachments to defend backend and client decoders."
+        },
+        {
+          "company": "Figma",
+          "detail": "Uses a structured versioned project format alongside raster export pipelines so editable layers survive round-trips losslessly."
+        }
+      ],
+      "selector": "#btn-toggle-inspector, #btn-zoom-fit, #btn-undo",
+      "anchor": {
+        "x": 88,
+        "y": 12
+      },
+      "tourSpot": "Hardened File I/O & Export"
+    }
+  ]
+}

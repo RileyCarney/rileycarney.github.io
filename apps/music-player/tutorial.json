@@ -1,0 +1,109 @@
+{
+  "appSummary": "Music Player (apps/music-player/) is a 100% client-side audio player and folder organizer backed by the shared virtual /data/ IndexedDB filesystem (carnsi_virtual_files_v1). It supports importing MP3, WAV, OGG, M4A, FLAC, AAC, Opus, and WebM files into /data/music/, respects system and org-admin lock rules, and exposes read/write actions via CarnSiAI.",
+  "pieces": [
+    {
+      "name": "Shared Virtual /data/ IndexedDB Filesystem",
+      "summary": "app.js connects to the hub's shared carnsi_virtual_files_v1 IndexedDB drive (apps/system/virtual-files.js) so imported songs live inside /data/music/ and remain inspectable across the OS shell and other hub apps.",
+      "blackboardText": "Professor Ri adjusts his glasses and draws a folder tree on the blackboard: storing tracks in a shared virtual filesystem instead of a private app database means the Music Player, Shell, and file managers all operate on the exact same files.",
+      "blackboardDiagram": "[/data/]\n  |-- music-player.app (system locked)\n  |-- README.txt       (system locked)\n  +-- music/           (user folders & audio blobs)",
+      "companyExamples": [
+        {
+          "company": "Apple (iOS / macOS File Provider)",
+          "detail": "Exposes app-accessible folders through a unified virtual filesystem layer shared across Finder, Music, and third-party apps."
+        },
+        {
+          "company": "Google Drive / ChromeOS Files",
+          "detail": "Mounts cloud and local directories into one canonical path namespace consumed identically by media players and terminal tools."
+        },
+        {
+          "company": "Dropbox",
+          "detail": "Separates directory metadata trees from content blobs so folder moves and renames stay instantaneous without re-copying audio files."
+        }
+      ],
+      "selector": "#mp-folder-tree, #mp-sidebar-add-folder",
+      "anchor": {
+        "x": 18,
+        "y": 44
+      },
+      "tourSpot": "Virtual /data/ Folder Tree"
+    },
+    {
+      "name": "Permission & Lock Enforcement Model",
+      "summary": "Default system entries (/data, /data/music, /data/music-player.app, /data/README.txt) and repo files are permanently locked against deletion, overwrite, or unlocking, while org admins (manageOrg) can lock/unlock user-created files and folders inside /data/.",
+      "blackboardText": "Professor Ri taps his chalk pointer on the padlock icon: file-level immutability protects system integrity at the storage layer itself — enforcing lock rules in the shared filesystem means no app UI bug or rogue API call can accidentally delete core entries.",
+      "blackboardDiagram": "[Delete / Move / Overwrite] -> [Check System Lock] -> Denied (if locked)\n                            -> [Check Org Admin]   -> Allow / Deny",
+      "companyExamples": [
+        {
+          "company": "Linux / Unix OS",
+          "detail": "Uses immutable file flags and root-owned system directories (/bin, /usr) to separate protected OS artifacts from user media libraries."
+        },
+        {
+          "company": "AWS S3 (Object Lock)",
+          "detail": "Enforces retention and immutability policies directly at the storage layer so neither client apps nor accidental scripts can delete locked objects."
+        },
+        {
+          "company": "Google Workspace Shared Drives",
+          "detail": "Separates manager lock/organization permissions from viewer/contributor roles across shared team folders."
+        }
+      ],
+      "selector": "#mp-folder-lock-btn, #mp-folder-delete-btn, #mp-new-folder-btn",
+      "anchor": {
+        "x": 24,
+        "y": 18
+      },
+      "tourSpot": "Lock & Permission Controls"
+    },
+    {
+      "name": "Audio Import, Decoding & Playback Pipeline",
+      "summary": "index.html, style.css, and app.js ingest local audio files (MP3, WAV, OGG, M4A, FLAC, AAC, Opus, WebM), manage object URLs cleanly, and drive browser-native playback controls (play/pause, seek, track switching, and folder browsing).",
+      "blackboardText": "Professor Ri sketches a sound wave in chalk: browsers store audio blobs in IndexedDB and stream them through temporary URL.createObjectURL(blob) references. Revoking unused object URLs frees RAM promptly when switching playlists!",
+      "blackboardDiagram": "[Local Audio File] -> [Store Blob in /data/music/]\n[Select Track]     -> [createObjectURL] -> [<audio> Engine] -> [Playback UI]",
+      "companyExamples": [
+        {
+          "company": "Spotify",
+          "detail": "Decouples library metadata browsing from chunked audio streaming decoders so switching folders or queues stays instant."
+        },
+        {
+          "company": "Apple Music",
+          "detail": "Manages cached local audio containers alongside playback queue state machines with gapless transitions and transport controls."
+        },
+        {
+          "company": "SoundCloud",
+          "detail": "Streams browser-compatible audio containers progressively while keeping timeline scrubbing responsive without full re-downloads."
+        }
+      ],
+      "selector": "#mp-import-btn, #mp-track-list, #mp-play-btn",
+      "anchor": {
+        "x": 62,
+        "y": 52
+      },
+      "tourSpot": "Import & Playback Deck"
+    },
+    {
+      "name": "Hub AI & Library Action Bridge",
+      "summary": "Music Player exposes listLibrary (read-only) and createFolder (write) through CarnSiAI / WebMCP (apps/music-player/openapi.json), letting assistants browse folders or organize playlists safely under hub permission gates.",
+      "blackboardText": "Professor Ri circles the read vs write labels on the blackboard: splitting read-only discovery (listLibrary) from mutating operations (createFolder) follows least-privilege design so assistants can inspect libraries freely while writes stay governed.",
+      "blackboardDiagram": "[CarnSiAI / WebMCP] -> listLibrary (read)   -> Folder & Track Tree\n                    -> createFolder (write) -> /data/music/<name>",
+      "companyExamples": [
+        {
+          "company": "Spotify Web API",
+          "detail": "Uses scoped OAuth permissions separating playlist reads from playlist/folder mutations."
+        },
+        {
+          "company": "Sonos",
+          "detail": "Exposes structured local/cloud playback and library query endpoints so voice assistants and controllers interoperate reliably."
+        },
+        {
+          "company": "Home Assistant",
+          "detail": "Models media players as typed entities with explicit read state and validated write commands."
+        }
+      ],
+      "selector": "#mp-search-input, #mp-seek-slider, #mp-now-title",
+      "anchor": {
+        "x": 56,
+        "y": 86
+      },
+      "tourSpot": "Search & Now Playing Bar"
+    }
+  ]
+}

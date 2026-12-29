@@ -1,0 +1,109 @@
+{
+  "appSummary": "General Design Catalog (apps/general-design/) is a self-contained offline explorer of design styles and formats spanning graphic, web/UI, product, architecture, interior, typography, fashion, motion, game/illustration, landscape/urban, and experience/service design. It pairs each catalog entry with era context, visual descriptions, keyboard-driven navigation, and downloadable SKILL.md specifications.",
+  "pieces": [
+    {
+      "name": "Multi-Discipline Style Taxonomy",
+      "summary": "index.html and app.js organize design movements and formats with era metadata and concise descriptions grouped by discipline (graphic, web/UI, product, architecture, interior, typography, fashion, motion, game/illustration, landscape/urban, and experience/service).",
+      "blackboardText": "Professor Ri adjusts his glasses and draws a taxonomy tree on the blackboard: categorizing styles by discipline and historical era lets designers spot how Swiss typography, Bauhaus product design, and modern web grids share the same underlying lineage.",
+      "blackboardDiagram": "[Catalog] -> [Discipline Bucket] -> [Style Card: Era + Traits + Rules]",
+      "companyExamples": [
+        {
+          "company": "Adobe Fonts / Behance",
+          "detail": "Organizes creative assets and typographic families with multi-faceted taxonomy tags (era, classification, discipline) for rapid cross-domain discovery."
+        },
+        {
+          "company": "Pinterest",
+          "detail": "Uses structured visual-interest graphs and discipline taxonomies to connect inspirations across architecture, UI, fashion, and print."
+        },
+        {
+          "company": "Figma Community",
+          "detail": "Classifies templates and design systems across UI kits, wireframes, and graphic assets with searchable metadata facets."
+        }
+      ],
+      "selector": "#style-select, #btn-prev, #btn-next",
+      "anchor": {
+        "x": 36,
+        "y": 12
+      },
+      "tourSpot": "Multi-Discipline Selector"
+    },
+    {
+      "name": "Picker, Randomizer, Undo Stack & Searchable Gallery",
+      "summary": "The explorer provides a live style picker, prev/next stepping, random selection, undo history, auto-fit scaling, searchable discipline-filtered gallery, and keyboard shortcuts (arrows, R, Z, A, E, F, Esc).",
+      "blackboardText": "Professor Ri taps his chalk stick on the shortcut bar: exploration feels effortless when every navigation action pushes onto a lightweight history stack. Hit R for serendipity and Z to jump right back without losing your place.",
+      "blackboardDiagram": "[Keyboard / Search / Random] -> [History Stack] -> [Active Style View]\n                                                      |\n                            [Gallery Grid Filter] <---+",
+      "companyExamples": [
+        {
+          "company": "Raycast / Linear",
+          "detail": "Pair single-key shortcuts with instant fuzzy filtering and deterministic history navigation to accelerate discovery across large catalogs."
+        },
+        {
+          "company": "Spotify",
+          "detail": "Combines searchable genre galleries with shuffle/history stacks so users can roam freely and still step backward reliably."
+        },
+        {
+          "company": "VS Code",
+          "detail": "Exposes a command palette and quick-open filter driven by in-memory indexes for zero-latency client-side browsing."
+        }
+      ],
+      "selector": "#btn-random, #btn-undo, #btn-gallery",
+      "anchor": {
+        "x": 78,
+        "y": 74
+      },
+      "tourSpot": "Randomizer, Undo & Gallery"
+    },
+    {
+      "name": "Visual Preview & Auto-Fit Framing",
+      "summary": "Each selected style renders into an adaptive preview stage with auto-fit geometry so varied formats — from poster proportions to architectural sheets and UI frames — remain legible inside desktop and mobile viewports.",
+      "blackboardText": "Professor Ri draws a nested rectangle on the blackboard: responsive showcase tools compute aspect-preserving scale factors dynamically so wide and tall formats stay balanced without clipping essential margins or typography.",
+      "blackboardDiagram": "[Style Aspect & Viewport] -> [Auto-Fit Scale Transform] -> [Crisp Stage]",
+      "companyExamples": [
+        {
+          "company": "Canva",
+          "detail": "Computes viewport-relative zoom and auto-fit framing transforms across print, social, and presentation canvas aspect ratios."
+        },
+        {
+          "company": "Figma",
+          "detail": "Fits arbitrarily sized frames cleanly into any display viewport with non-destructive transform matrices."
+        },
+        {
+          "company": "Miro",
+          "detail": "Maintains crisp proportional scaling across infinite-canvas boards spanning diverse content sizes."
+        }
+      ],
+      "selector": "#btn-fit, #chrome-palette",
+      "anchor": {
+        "x": 52,
+        "y": 50
+      },
+      "tourSpot": "Auto-Fit & Palette Preview"
+    },
+    {
+      "name": "Per-Style SKILL.md & Bulk ZIP Export",
+      "summary": "Users can download an individual SKILL.md spec for any style or export a complete ZIP archive of all specs, while AI agents can call listStyles, exportSkillMd, and selectStyle via CarnSiAI / WebMCP.",
+      "blackboardText": "Professor Ri circles the ZIP icon in yellow chalk: packaging structured Markdown specs client-side turns a visual encyclopedia into a portable prompt library for teams and AI agents with zero server round-trips.",
+      "blackboardDiagram": "[Selected Style] -> [SKILL.md Spec]   -> Single Download / AI API\n[All Styles]     -> [In-Browser ZIP]  -> Offline Spec Bundle",
+      "companyExamples": [
+        {
+          "company": "Anthropic",
+          "detail": "Structures reusable domain guidance in modular Markdown skill packages that agents load on demand."
+        },
+        {
+          "company": "GitHub",
+          "detail": "Generates on-the-fly archive bundles directly from repository trees so users can download full documentation sets in one click."
+        },
+        {
+          "company": "Notion",
+          "detail": "Supports bulk Markdown/ZIP exports so curated knowledge catalogs remain portable and version-controllable."
+        }
+      ],
+      "selector": "#btn-export-skill, #floating-console",
+      "anchor": {
+        "x": 84,
+        "y": 84
+      },
+      "tourSpot": "SKILL.md & Bulk ZIP Export"
+    }
+  ]
+}

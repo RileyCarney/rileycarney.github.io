@@ -1061,40 +1061,29 @@ test('Ri director exposes focused-window detection and perch target positioning'
   }
 });
 
-test('RCRiTutorial.parsePlanMarkdown parses overview, blackboard diagrams, and company examples', () => {
+test('RCRiTutorial.parseTutorialJson normalizes object and JSON string inputs', () => {
   const RiTutorial = require('../system/mascot/ri-tutorial.js');
-  const sample = [
-    '# Tutorial Implementation Plan — Sample App',
-    '',
-    '## Application Summary',
-    'A local client-side tool for testing.',
-    '',
-    '## Mascot Presentation: Professor Ri',
-    'Professor Ri wears glasses and a teacher cap beside a blackboard.',
-    '',
-    '## Application Pieces',
-    '',
-    '### Piece 1: Core Engine',
-    '',
-    '#### Summary',
-    'Processes inputs deterministically.',
-    '',
-    "#### Professor Ri's Blackboard Lesson",
-    'Professor Ri explains the pipeline.',
-    '',
-    '```text',
-    '[Input] -> [Engine] -> [Output]',
-    '```',
-    '',
-    '#### Software Company Infrastructure & Architecture Examples',
-    '- **Stripe**: Uses deterministic validation layers.',
-    '- **Cloudflare**: Isolates edge transforms cleanly.'
-  ].join('\n');
+  const sample = {
+    appSummary: 'A local client-side tool for testing.',
+    pieces: [
+      {
+        name: 'Core Engine',
+        summary: 'Processes inputs deterministically.',
+        blackboardText: 'Professor Ri explains the pipeline.',
+        blackboardDiagram: '[Input] -> [Engine] -> [Output]',
+        companyExamples: [
+          { company: 'Stripe', detail: 'Uses deterministic validation layers.' },
+          { company: 'Cloudflare', detail: 'Isolates edge transforms cleanly.' }
+        ],
+        selector: '#source-editor, #panel-editor',
+        anchor: { x: 120, y: -10 },
+        tourSpot: 'Split-Pane Editor'
+      }
+    ]
+  };
 
-  const parsed = RiTutorial.parsePlanMarkdown(sample);
-  assert.equal(parsed.title, 'Tutorial Implementation Plan — Sample App');
+  const parsed = RiTutorial.parseTutorialJson(sample);
   assert.match(parsed.appSummary, /local client-side tool/);
-  assert.match(parsed.mascotNote, /glasses/);
   assert.equal(parsed.pieces.length, 1);
   assert.equal(parsed.pieces[0].index, 1);
   assert.equal(parsed.pieces[0].name, 'Core Engine');
@@ -1104,9 +1093,15 @@ test('RCRiTutorial.parsePlanMarkdown parses overview, blackboard diagrams, and c
   assert.equal(parsed.pieces[0].companyExamples.length, 2);
   assert.equal(parsed.pieces[0].companyExamples[0].company, 'Stripe');
   assert.equal(parsed.pieces[0].companyExamples[1].company, 'Cloudflare');
+  assert.equal(parsed.pieces[0].selector, '#source-editor, #panel-editor');
+  assert.deepEqual(parsed.pieces[0].anchor, { x: 100, y: 0 });
+  assert.equal(parsed.pieces[0].tourSpot, 'Split-Pane Editor');
+
+  const fromString = RiTutorial.parseTutorialJson('\uFEFF' + JSON.stringify(sample));
+  assert.deepEqual(fromString, parsed);
 });
 
-test('all 23 apps have a valid tutorialimplementationplan.md for Professor Ri', () => {
+test('all 23 apps have a valid tutorial.json for Professor Ri and no legacy markdown plan', () => {
   const fs = require('node:fs');
   const path = require('node:path');
   const RiTutorial = require('../system/mascot/ri-tutorial.js');
@@ -1122,14 +1117,13 @@ test('all 23 apps have a valid tutorialimplementationplan.md for Professor Ri', 
 
   const appsDir = path.join(__dirname, '..');
   for (const slug of apps) {
-    const filePath = path.join(appsDir, slug, 'tutorialimplementationplan.md');
-    assert.ok(fs.existsSync(filePath), `missing ${slug}/tutorialimplementationplan.md`);
-    const md = fs.readFileSync(filePath, 'utf8');
-    const parsed = RiTutorial.parsePlanMarkdown(md);
-    assert.ok(parsed.appSummary.length >= 20, `${slug}: missing Application Summary`);
-    assert.match(parsed.mascotNote, /blackboard/i, `${slug}: mascot note must mention blackboard`);
-    assert.match(parsed.mascotNote, /glasses/i, `${slug}: mascot note must mention glasses`);
-    assert.match(parsed.mascotNote, /teacher cap/i, `${slug}: mascot note must mention teacher cap`);
+    const legacyPath = path.join(appsDir, slug, 'tutorialimplementationplan.md');
+    assert.equal(fs.existsSync(legacyPath), false, `unexpected legacy ${slug}/tutorialimplementationplan.md`);
+    const filePath = path.join(appsDir, slug, 'tutorial.json');
+    assert.ok(fs.existsSync(filePath), `missing ${slug}/tutorial.json`);
+    const raw = fs.readFileSync(filePath, 'utf8');
+    const parsed = RiTutorial.parseTutorialJson(raw);
+    assert.ok(parsed.appSummary.length >= 20, `${slug}: missing appSummary`);
     assert.ok(parsed.pieces.length >= 4, `${slug}: expected >= 4 pieces, got ${parsed.pieces.length}`);
     for (const p of parsed.pieces) {
       assert.ok(p.summary.length >= 15, `${slug} piece ${p.index}: missing summary`);
@@ -1353,50 +1347,45 @@ test('Ri stays off a dismissed window until it is moved or another window is foc
   );
 });
 
-test('RCRiTutorial.parsePlanMarkdown parses Interactive Target selector, anchor, and tourSpot', () => {
+test('RCRiTutorial.parseTutorialJson handles selector, anchor, fallback anchor, and tourSpot', () => {
   const RiTutorial = require('../system/mascot/ri-tutorial.js');
-  const sample = [
-    '# Tutorial Implementation Plan — Target Sample',
-    '',
-    '## Application Summary',
-    'Sample client-side app for target parsing.',
-    '',
-    '## Mascot Presentation: Professor Ri',
-    'Professor Ri walks inside the app wearing glasses and a teacher cap beside a blackboard.',
-    '',
-    '## Application Pieces',
-    '',
-    '### Piece 1: Editor Pane',
-    '',
-    '#### Summary',
-    'Edits structured text locally.',
-    '',
-    "#### Professor Ri's Blackboard Lesson",
-    'Explains the edit loop.',
-    '',
-    '```text',
-    '[Input] -> [Preview]',
-    '```',
-    '',
-    '#### Software Company Infrastructure & Architecture Examples',
-    '- **GitHub**: Parses markdown safely.',
-    '- **Stripe**: Renders docs deterministically.',
-    '',
-    '#### Interactive Target',
-    '',
-    '- **Selector**: `#source-editor, #panel-editor`',
-    '- **Anchor**: `25%, 52%`',
-    '- **Tour Spot**: `Split-Pane Editor`'
-  ].join('\n');
+  const sample = {
+    appSummary: 'Sample client-side app for target parsing.',
+    pieces: [
+      {
+        name: 'Editor Pane',
+        summary: 'Edits structured text locally.',
+        blackboardText: 'Explains the edit loop.',
+        blackboardDiagram: '[Input] -> [Preview]',
+        companyExamples: [
+          { company: 'GitHub', detail: 'Parses markdown safely.' },
+          { company: 'Stripe', detail: 'Renders docs deterministically.' }
+        ],
+        selector: '#source-editor, #panel-editor',
+        anchor: { x: 25, y: 52 },
+        tourSpot: 'Split-Pane Editor'
+      },
+      {
+        name: 'Fallback Anchor Pane',
+        summary: 'Uses default anchor coordinates when omitted.',
+        blackboardText: 'Verifies fallback anchor behavior.',
+        selector: '#fallback',
+        tourSpot: 'Fallback'
+      }
+    ]
+  };
 
-  const parsed = RiTutorial.parsePlanMarkdown(sample);
-  assert.equal(parsed.pieces.length, 1);
+  const parsed = RiTutorial.parseTutorialJson(sample);
+  assert.equal(parsed.pieces.length, 2);
   assert.equal(parsed.pieces[0].selector, '#source-editor, #panel-editor');
   assert.deepEqual(parsed.pieces[0].anchor, { x: 25, y: 52 });
   assert.equal(parsed.pieces[0].tourSpot, 'Split-Pane Editor');
+  assert.equal(parsed.pieces[1].index, 2);
+  assert.ok(parsed.pieces[1].anchor.x >= 0 && parsed.pieces[1].anchor.x <= 100);
+  assert.ok(parsed.pieces[1].anchor.y >= 0 && parsed.pieces[1].anchor.y <= 100);
 });
 
-test('all 23 tutorial plans are complete with checked checklists and real DOM selectors', () => {
+test('all 23 tutorial.json files have valid targets and real DOM selectors', () => {
   const fs = require('node:fs');
   const path = require('node:path');
   const RiTutorial = require('../system/mascot/ri-tutorial.js');
@@ -1412,18 +1401,12 @@ test('all 23 tutorial plans are complete with checked checklists and real DOM se
 
   const appsDir = path.join(__dirname, '..');
   for (const slug of apps) {
-    const planPath = path.join(appsDir, slug, 'tutorialimplementationplan.md');
+    const planPath = path.join(appsDir, slug, 'tutorial.json');
     const htmlPath = path.join(appsDir, slug, 'index.html');
-    const md = fs.readFileSync(planPath, 'utf8');
+    const raw = fs.readFileSync(planPath, 'utf8');
     const html = fs.readFileSync(htmlPath, 'utf8');
 
-    assert.equal(
-      /^-\s+\[\s\]\s+/m.test(md),
-      false,
-      `${slug}/tutorialimplementationplan.md must have zero unchecked checklist items`
-    );
-
-    const parsed = RiTutorial.parsePlanMarkdown(md);
+    const parsed = RiTutorial.parseTutorialJson(raw);
     assert.ok(parsed.pieces.length >= 4, `${slug}: expected >= 4 pieces`);
     for (const p of parsed.pieces) {
       assert.ok(p.selector && p.selector.length > 0, `${slug} piece ${p.index}: missing selector`);
@@ -1588,9 +1571,9 @@ test('all 23 tutorial plans have at least one non-hidden selector element per pi
 
   const appsDir = path.join(__dirname, '..');
   for (const slug of apps) {
-    const md = fs.readFileSync(path.join(appsDir, slug, 'tutorialimplementationplan.md'), 'utf8');
+    const raw = fs.readFileSync(path.join(appsDir, slug, 'tutorial.json'), 'utf8');
     const html = fs.readFileSync(path.join(appsDir, slug, 'index.html'), 'utf8');
-    const parsed = RiTutorial.parsePlanMarkdown(md);
+    const parsed = RiTutorial.parseTutorialJson(raw);
     for (const p of parsed.pieces) {
       const tokens = p.selector.split(',').map((t) => t.trim()).filter(Boolean);
       let hasVisible = false;
@@ -1639,6 +1622,14 @@ test('RCRiTutorial.computeSomersaultPose vaults upward with >= 2 full flips to t
   const endLeft = RiTutorial.computeSomersaultPose(480, 260, 80, -36, 1, 3);
   assert.equal(endLeft.facingLeft, true);
   assert.ok(endLeft.spinAngle <= -Math.PI * 6 + 0.001, `expected negative 3-flip spinAngle, got ${endLeft.spinAngle}`);
+
+  // Single slower 360° flip
+  const singleMid = RiTutorial.computeSomersaultPose(100, 260, 420, -36, 0.5, 1);
+  const singleLinearY = 260 + (-36 - 260) * 0.5;
+  assert.ok(singleMid.y < singleLinearY - 20, `expected upward hop at p=0.5 (y=${singleMid.y}, linear=${singleLinearY})`);
+  assert.ok(Math.abs(Math.abs(singleMid.spinAngle) - Math.PI) < 0.001, `expected PI rotation at p=0.5, got ${singleMid.spinAngle}`);
+  const singleEnd = RiTutorial.computeSomersaultPose(100, 260, 420, -36, 1, 1);
+  assert.ok(Math.abs(Math.abs(singleEnd.spinAngle) - Math.PI * 2) < 0.001, `expected 2*PI rotation at p=1, got ${singleEnd.spinAngle}`);
 });
 
 test('RCRiTutorial.drawWalkingProfessorRi rotates canvas and keeps glasses + mortarboard during somersault', () => {

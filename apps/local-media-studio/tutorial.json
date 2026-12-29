@@ -1,0 +1,109 @@
+{
+  "appSummary": "Local Media & Redaction Studio (apps/local-media-studio/) is a 100% client-side video/audio trimmer, PII redaction studio, and format converter powered by WebCodecs, WebGPU WGSL shaders (with automatic Canvas 2D fallback), ephemeral OPFS scratch storage, and pure-JS container demux/mux (WebM, MP4, WAV, Animated GIF89a). Zero uploads leave the browser.",
+  "pieces": [
+    {
+      "name": "Capability Probing & Graceful Fallback",
+      "summary": "capability-probe.js checks VideoEncoder.isConfigSupported(), AudioEncoder.isConfigSupported(), WebGPU adapter availability, OPFS access, and iframe capture constraints before enabling export presets, falling back cleanly to canvas-fallback.js when WebGPU is unavailable or loses its device.",
+      "blackboardText": "Professor Ri adjusts his glasses and sketches a branching ladder on the blackboard: browser hardware varies wildly. Probing codecs and GPU adapters up front — and recovering from device.lost to Canvas 2D — guarantees exports never crash mid-render.",
+      "blackboardDiagram": "[Probe WebCodecs + WebGPU + OPFS]\n   |-- WebGPU Ready -> [webgpu-filters.js WGSL]\n   +-- Fallback     -> [canvas-fallback.js 2D]",
+      "companyExamples": [
+        {
+          "company": "Zoom",
+          "detail": "Probes client hardware decode/encode capabilities dynamically at session start, falling back between GPU acceleration and CPU pipelines transparently."
+        },
+        {
+          "company": "Figma",
+          "detail": "Uses WebGPU/WebGL hardware rendering with automatic context-loss recovery so complex documents remain editable after GPU resets."
+        },
+        {
+          "company": "YouTube (Google)",
+          "detail": "Negotiates codec support profiles (AV1/VP9/H.264) per device before selecting playback and transcode paths."
+        }
+      ],
+      "selector": "#dropzone, #btn-load-demo, #drop-section",
+      "anchor": {
+        "x": 46,
+        "y": 36
+      },
+      "tourSpot": "Media Dropzone & Capabilities"
+    },
+    {
+      "name": "WebGPU Redaction Shaders & Irreversible PII Masking",
+      "summary": "webgpu-filters.js executes WGSL shader passes for crop, brightness/contrast, Solid Black (recommended irreversible PII removal), Pixelate, and Gaussian blur across time-ranged redaction boxes.",
+      "blackboardText": "Professor Ri underlines SOLID BLACK in yellow chalk: blur and pixelation can sometimes be partially reversed with modern AI models. Drawing opaque solid-black pixels over passwords, emails, and API keys before re-encoding physically destroys the original signal!",
+      "blackboardDiagram": "[Decoded VideoFrame] -> [WGSL Redaction Shader] -> [Irreversible Pixels]\n                        (Solid Black / Pixelate / Blur)",
+      "companyExamples": [
+        {
+          "company": "Loom",
+          "detail": "Provides timeline blur and frame redaction tools baked directly into exported video frames so sensitive customer credentials are never shipped as removable overlays."
+        },
+        {
+          "company": "Adobe Premiere / DaVinci Resolve",
+          "detail": "Execute real-time GPU shader graphs for masks, blurs, and color grading before passing flattened textures to hardware encoders."
+        },
+        {
+          "company": "Linear / Zendesk",
+          "detail": "Recommend opaque pixel-replacement redaction on support screen recordings containing API tokens or personal data."
+        }
+      ],
+      "selector": "#preview-stage, #preview-canvas, #btn-record-screen, #btn-load-demo",
+      "anchor": {
+        "x": 48,
+        "y": 44
+      },
+      "tourSpot": "WebGPU Redaction Stage"
+    },
+    {
+      "name": "Multi-Track Timeline & Audio Redaction Engine",
+      "summary": "timeline-ui.js and audio-engine.js coordinate trim In/Out handles with keyframe snapping, drag-to-draw normalized redaction regions, audio waveform display, mute/1 kHz bleep ranges, and loudness normalization.",
+      "blackboardText": "Professor Ri draws two stacked tracks in chalk: storing redaction boxes in normalized [0..1] coordinates makes overlays resolution-independent, while trimming on keyframes avoids expensive full re-encodes when cutting clip boundaries.",
+      "blackboardDiagram": "[Video Track: Trim + Keyframes + Norm Boxes (0..1)]\n[Audio Track: Waveform + Mute / 1kHz Bleep + Loudness]",
+      "companyExamples": [
+        {
+          "company": "Descript",
+          "detail": "Ties timeline edits, mute/bleep segments, and visual overlays to a unified normalized time-range model driving non-destructive previews."
+        },
+        {
+          "company": "CapCut / Frame.io",
+          "detail": "Represent annotations and visual regions in normalized viewport coordinates so edits match across preview thumbnails and 4K exports."
+        },
+        {
+          "company": "Spotify",
+          "detail": "Applies automated loudness normalization (LUFS targets) across heterogeneous audio tracks to maintain consistent playback levels."
+        }
+      ],
+      "selector": "#timeline-container, #btn-play, #btn-browse-file",
+      "anchor": {
+        "x": 50,
+        "y": 78
+      },
+      "tourSpot": "Multi-Track Timeline"
+    },
+    {
+      "name": "Pure-JS Demux/Mux, Backpressure & Ephemeral OPFS",
+      "summary": "demux-mux.js, export-worker.js, and opfs-scratch.js implement bounds-checked WebM (EBML) and MP4 (ISOBMFF) box parsing/muxing, 16-bit WAV PCM and GIF89a encoding, strict try/finally .close() frame cleanup, encoder backpressure (encodeQueueSize > 8), and OPFS scratch cleanup on unload/reset.",
+      "blackboardText": "Professor Ri circles .close() and encodeQueueSize > 8 on the blackboard: uncompressed video frames are huge! Forgetting to close GPU-backed VideoFrame objects or pushing faster than the encoder drains will crash a browser tab with OOM in seconds.",
+      "blackboardDiagram": "[Decode] -> [Shader] -> [Encode (wait if queue > 8)] -> [Mux] -> [OPFS Scratch]\n   (try/finally frame.close() at every step)             (wiped on unload/reset)",
+      "companyExamples": [
+        {
+          "company": "FFmpeg / Cloudflare Stream",
+          "detail": "Enforce strict queue backpressure and deterministic buffer lifetimes across decode-filter-encode-mux stages to bound memory usage on long streams."
+        },
+        {
+          "company": "Riverside / StreamYard",
+          "detail": "Buffer recorded media chunks into ephemeral OPFS/IndexedDB scratch storage during capture so long sessions survive memory pressure without losing data."
+        },
+        {
+          "company": "Discord",
+          "detail": "Transcodes and muxes user clips under strict memory and box-bounds limits to ensure safe handling of untrusted container inputs."
+        }
+      ],
+      "selector": "#btn-export-open, #btn-reset-session",
+      "anchor": {
+        "x": 84,
+        "y": 12
+      },
+      "tourSpot": "Mux Export & Ephemeral Reset"
+    }
+  ]
+}

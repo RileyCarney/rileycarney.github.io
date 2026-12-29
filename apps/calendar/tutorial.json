@@ -1,0 +1,109 @@
+{
+  "appSummary": "Calendar (apps/calendar/) is a client-side day breakdown and shared event manager backed by encrypted window.RCSecureStore (rc_calendar_events_v1) when signed in. It provides day-by-day navigation, event CRUD with optional times and locations, theme syncing, cross-app sharing with the Hub taskbar calendar and Travel Planner (rc-travel), and RiApp bridge integration.",
+  "pieces": [
+    {
+      "name": "Encrypted Shared Event Store",
+      "summary": "calendar-data.js (CarnsiCalendar) encapsulates reading, writing, sorting, and normalizing calendar events stored in rc_calendar_events_v1 via window.RCSecureStore, sharing one canonical source of truth with the taskbar calendar popup and Travel Planner.",
+      "blackboardText": "Professor Ri adjusts his glasses and draws a hub-and-spoke diagram in chalk: instead of each app keeping its own copy of dates, every consumer reads and writes through one validated storage layer so edits appear everywhere consistently.",
+      "blackboardDiagram": "[Calendar App]     --+\n[Taskbar Popup]    --+--> [calendar-data.js] --> [RCSecureStore Encrypted]\n[Travel Planner]   --+",
+      "companyExamples": [
+        {
+          "company": "Google Calendar",
+          "detail": "Serves web, mobile, and workspace sidebar widgets from a single canonical event store so schedule changes propagate immediately across surfaces."
+        },
+        {
+          "company": "Apple iCloud Calendar",
+          "detail": "Synchronizes shared event records through a unified local cache + encrypted sync store used across Calendar, Mail, and Spotlight."
+        },
+        {
+          "company": "Cal.com",
+          "detail": "Centralizes availability and booking mutations in a shared scheduling data layer consumed by dashboards, embeds, and API webhooks."
+        }
+      ],
+      "selector": "#day-list, #day-allday",
+      "anchor": {
+        "x": 52,
+        "y": 52
+      },
+      "tourSpot": "Encrypted Day Event List"
+    },
+    {
+      "name": "Day Breakdown View & Date Navigation",
+      "summary": "index.html, calendar.css, and calendar-day.js render a day-by-day schedule view with previous/next controls, quick jump to today, and direct YYYY-MM-DD date routing, styled cleanly with --d-* theme variables.",
+      "blackboardText": "Professor Ri chalks YYYY-MM-DD in big letters: ISO calendar date strings sort chronologically, avoid timezone off-by-one surprises for all-day events, and make jumping directly to any day deterministic and URL-friendly.",
+      "blackboardDiagram": "[Date Input / Prev / Next / Today] -> [ISO Key: YYYY-MM-DD] -> [Filter & Sort Events]\n                                                                      |\n                                             [Day Timeline UI] <------+",
+      "companyExamples": [
+        {
+          "company": "Microsoft Outlook",
+          "detail": "Separates floating all-day calendar dates from timezone-aware timed instants so daylight-saving transitions do not shift birthdays or holidays."
+        },
+        {
+          "company": "Notion Calendar",
+          "detail": "Uses keyboard-driven day/week navigation indexed by canonical ISO date keys for fast agenda jumps and multi-calendar overlays."
+        },
+        {
+          "company": "Airbnb",
+          "detail": "Stores check-in/check-out reservation dates as locale-independent ISO date strings to avoid booking shifts across traveler timezones."
+        }
+      ],
+      "selector": "#day-jump, #day-prev, #day-today, #day-next",
+      "anchor": {
+        "x": 38,
+        "y": 14
+      },
+      "tourSpot": "Date Navigation Bar"
+    },
+    {
+      "name": "Event Creation, Editing & Time Normalization",
+      "summary": "calendar-day.js manages local event creation, editing, and deletion with optional start/end times, all-day toggles, and locations, enforcing safe DOM rendering with textContent and clean validation.",
+      "blackboardText": "Professor Ri points his chalk stick at the timeline rules: an event can be all-day (no clock bounds) or timed (sorted by start time). Validating inputs before persistence keeps downstream consumers like Travel Planner and taskbar alerts predictable.",
+      "blackboardDiagram": "[Form Input] -> [All-Day? Toggle] -> [Validate Title/Time] -> [Save to Store]\n                                                                   |\n                                            [Re-render Day List] <-+",
+      "companyExamples": [
+        {
+          "company": "Google Workspace",
+          "detail": "Uses explicit start.date vs start.dateTime discriminated fields in the Calendar REST API to eliminate ambiguity between all-day and timed events."
+        },
+        {
+          "company": "Calendly",
+          "detail": "Validates event intervals and conflict bounds deterministically before committing booking records to the user's primary calendar."
+        },
+        {
+          "company": "Slack",
+          "detail": "Parses and normalizes reminder timestamps client-side before syncing structured event objects to workspace notification schedulers."
+        }
+      ],
+      "selector": "#day-new",
+      "anchor": {
+        "x": 84,
+        "y": 14
+      },
+      "tourSpot": "Create & Edit Events"
+    },
+    {
+      "name": "RiApp & Hub AI Capability Bridge",
+      "summary": "calendar-day.js registers structured RiApp capabilities (calendar.goto, calendar.today, calendar.listEvents, calendar.nextEvent) that also back CarnSiAI / WebMCP actions (listEvents, nextEvent, gotoDate, createEvent with write confirmation).",
+      "blackboardText": "Professor Ri circles the permission gate on the chalkboard: exposing structured actions lets assistants jump to dates or read today's agenda cleanly, while gating writes (confirm: true) and auth (AUTH_REQUIRED) protects personal schedules.",
+      "blackboardDiagram": "[Agent / Ri Command] -> [CarnSiAI Auth + Schema Gate] -> [calendar-day.js]\n                         (confirm: true for writes)          |\n                                           [Updated Day UI] <+",
+      "companyExamples": [
+        {
+          "company": "Apple Intelligence / Siri",
+          "detail": "Exposes app actions through typed App Intents where read lookups run directly and destructive/write actions enforce confirmation policies."
+        },
+        {
+          "company": "Microsoft 365 Copilot",
+          "detail": "Routes calendar reads and meeting creation through Microsoft Graph with OAuth scopes and explicit user confirmation for event writes."
+        },
+        {
+          "company": "Zapier",
+          "detail": "Wraps calendar integrations in schema-typed triggers and actions so automated workflows validate dates and payloads before modifying schedules."
+        }
+      ],
+      "selector": "#day-minimap, #day-allday, #day-list",
+      "anchor": {
+        "x": 82,
+        "y": 68
+      },
+      "tourSpot": "Day Minimap & RiApp Bridge"
+    }
+  ]
+}

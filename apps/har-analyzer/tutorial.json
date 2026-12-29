@@ -1,0 +1,109 @@
+{
+  "appSummary": ".har Analyzer & Sanitizer (apps/har-analyzer/) is a 100% client-side HTTP Archive (.har) inspection, diagnostics, and secret-redaction workbench for captures exported by Chrome, Edge, Firefox, or Safari. Everything executes locally in the browser (using a Web Worker for heavy files) with zero uploads and zero persistent storage.",
+  "pieces": [
+    {
+      "name": "Worker-Backed .har Parser",
+      "summary": "har-parse.js and worker.js parse JSON HTTP Archive payloads off the main thread, extracting request/response metadata, headers, timings, MIME types, and status codes safely while keeping the UI responsive on large captures.",
+      "blackboardText": "Professor Ri adjusts his glasses and draws a main-thread vs worker split on the blackboard: a single page reload can produce tens of megabytes of .har JSON. Parsing inside a dedicated Web Worker keeps scrolling and clicks smooth even on huge traces.",
+      "blackboardDiagram": "[.har File] -> [worker.js] -> [har-parse.js] -> Normalized Entries[]\n                                                      |\n                     [Main Thread UI Summary] <-------+",
+      "companyExamples": [
+        {
+          "company": "Chrome DevTools",
+          "detail": "Uses structured streaming/worker-friendly network log models to keep waterfall inspection responsive during large recordings."
+        },
+        {
+          "company": "Datadog",
+          "detail": "Ingests HTTP trace records asynchronously, normalizing timing phases (DNS, TLS, TTFB, download) into uniform span objects before aggregation."
+        },
+        {
+          "company": "Cloudflare",
+          "detail": "Parses edge request logs in isolated pipelines to summarize host traffic, latency percentiles, and error distributions cleanly."
+        }
+      ],
+      "selector": "#dropzone, #btn-browse-file, #upload-section",
+      "anchor": {
+        "x": 44,
+        "y": 36
+      },
+      "tourSpot": "HAR File Dropzone"
+    },
+    {
+      "name": "Metrics Aggregation & Issue Detector",
+      "summary": "analyze.js aggregates status code distributions, resource type breakdowns, top hosts, payload weights, and slowest requests, flagging common performance and reliability issues automatically.",
+      "blackboardText": "Professor Ri taps his chalk stick on the funnel diagram: raw trace entries are noisy. Grouping by status class (2xx/3xx/4xx/5xx), host, and MIME type quickly surfaces the single slow API or bloated image causing page lag.",
+      "blackboardDiagram": "[Entries[]] -> [analyze.js] -> Status Buckets | Top Hosts | Slowest Calls\n                            -> Automated Issue Flags (4xx/5xx, large assets)",
+      "companyExamples": [
+        {
+          "company": "Sentry",
+          "detail": "Aggregates raw transaction spans into latency rankings, failure clusters, and actionable performance issue alerts."
+        },
+        {
+          "company": "New Relic",
+          "detail": "Computes endpoint response distributions and resource-type breakdowns to pinpoint frontend vs backend bottlenecks."
+        },
+        {
+          "company": "SpeedCurve / WebPageTest",
+          "detail": "Analyzes HAR captures to flag oversized bundles, blocking requests, and slow third-party hosts automatically."
+        }
+      ],
+      "selector": "#tab-overview, #kpi-grid, #btn-load-demo",
+      "anchor": {
+        "x": 32,
+        "y": 22
+      },
+      "tourSpot": "Metrics & Issue Findings"
+    },
+    {
+      "name": "Configurable Secret & PII Sanitizer",
+      "summary": "sanitize.js applies configurable redaction rules to strip cookies, Authorization headers, API tokens, passwords, and sensitive query parameters before a .har capture is shared with support or engineering teams.",
+      "blackboardText": "Professor Ri writes SCRUB BEFORE SHARING in bold yellow chalk: .har files routinely contain live session cookies and bearer tokens that grant full account access. Redacting them locally before uploading to a ticket prevents credential leaks.",
+      "blackboardDiagram": "[Raw HAR Entry] -> [Header / Cookie / Query Rules] -> [REDACTED]\n                -> [Body Pattern Scrubbers]        -> Safe Shareable HAR",
+      "companyExamples": [
+        {
+          "company": "Okta / Auth0",
+          "detail": "Explicitly warn customers to scrub session cookies and OAuth tokens before attaching HAR traces to support tickets, providing dedicated HAR sanitizer tooling."
+        },
+        {
+          "company": "Google Cloud / AWS Support",
+          "detail": "Run automated secret-redaction passes in support intake pipelines to remove bearer tokens and IAM credentials from diagnostic bundles."
+        },
+        {
+          "company": "Sentry",
+          "detail": "Uses configurable data-scrubbing pipelines to mask PII, cookies, and authorization headers before persisting error events."
+        }
+      ],
+      "selector": "#tab-sanitize, #btn-load-demo, #dropzone",
+      "anchor": {
+        "x": 68,
+        "y": 22
+      },
+      "tourSpot": "Secret & PII Sanitizer"
+    },
+    {
+      "name": "Summary Exporter & Browser Capture Guide",
+      "summary": "export.js, app.js, and index.html generate sanitized .har downloads and concise analysis summaries, paired with built-in capture instructions for Chrome, Edge, Firefox, and Safari, plus CarnSiAI actions (analyzeHar, sanitizeHar).",
+      "blackboardText": "Professor Ri points at the final chalk arrow: good security tooling closes the loop by helping users capture clean input, inspect metrics, verify redactions, and export only what is needed to diagnose the bug.",
+      "blackboardDiagram": "[Browser Capture Guide] -> [Import] -> [Analyze + Sanitize] -> [Export Report]",
+      "companyExamples": [
+        {
+          "company": "Cloudflare Support",
+          "detail": "Combines browser-specific HAR recording docs with concise redacted summaries so engineers triage HTTP issues faster."
+        },
+        {
+          "company": "Postman",
+          "detail": "Exports clean request collections and diagnostic summaries stripped of ephemeral runtime secrets for team collaboration."
+        },
+        {
+          "company": "GitHub Support",
+          "detail": "Standardizes diagnostic archive formats so troubleshooting stays reproducible without exposing live user credentials."
+        }
+      ],
+      "selector": "#tab-export, #browser-guide-select, section.panel-card",
+      "anchor": {
+        "x": 78,
+        "y": 54
+      },
+      "tourSpot": "Summary Export & Capture Guide"
+    }
+  ]
+}

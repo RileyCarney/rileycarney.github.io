@@ -1,0 +1,109 @@
+{
+  "appSummary": "Password Manager (apps/password-manager/) is a zero-backend encrypted vault storing passwords, notes, and groups locally using the repository's shared Vault v4 cryptography (ML-KEM-768 + Argon2id (128 MiB, t=3, p=1, 32-byte salt) + HKDF-SHA256 + AES-256-GCM). Under strict connect-src 'none', plaintext secrets never touch disk or storage — only ciphertext envelopes are persisted, and unwrapped key material is zeroed on lock, pagehide, and unload.",
+  "pieces": [
+    {
+      "name": "Hybrid Post-Quantum Vault v4 Key Schedule",
+      "summary": "engine.js wraps RCVaultCore v4 (apps/system/crypto/vault-core.js), combining a memory-hard Argon2id KDF (128 MiB, t=3, p=1, 32-byte salt) with post-quantum ML-KEM-768, HKDF-SHA256 key derivation, and AES-256-GCM authenticated encryption.",
+      "blackboardText": "Professor Ri adjusts his glasses and draws the layered key chain on the blackboard: combining memory-hard Argon2id (defeating GPU password cracking) with post-quantum ML-KEM-768 and AES-256-GCM protects stored secrets both today and against future harvest-now-decrypt-later attacks.",
+      "blackboardDiagram": "[Master Password + Salt] -> [Argon2id 128MiB] --+\n                                                 +-> [HKDF-SHA256] -> [AES-256-GCM Key]\n[ML-KEM-768 Encap/Decap] -----------------------+",
+      "companyExamples": [
+        {
+          "company": "1Password",
+          "detail": "Combines strong KDF stretching with client-side authenticated encryption (AES-256-GCM) so servers only ever see encrypted vault blobs."
+        },
+        {
+          "company": "Bitwarden",
+          "detail": "Uses client-side key derivation (Argon2id / PBKDF2) and HKDF-expanded symmetric keys to decrypt credentials strictly on the user's device."
+        },
+        {
+          "company": "Signal / Apple iMessage (PQ3)",
+          "detail": "Pair classical cryptography with post-quantum key encapsulation (ML-KEM/Kyber) to defend against future quantum decryption."
+        }
+      ],
+      "selector": "#vault-gate, #vault-create-form, #vault-unlock-form",
+      "anchor": {
+        "x": 50,
+        "y": 44
+      },
+      "tourSpot": "Vault v4 Unlock Gate"
+    },
+    {
+      "name": "Ciphertext-Only Storage & Memory Zeroing Lifecycle",
+      "summary": "engine.js and app.js persist only ciphertext envelopes (rcpw_v1_vault and rcpw_v1_data), bridge per-user encryption via storage-bridge.js when signed in, and zero unwrapped key buffers in memory on lock, pagehide, and unload.",
+      "blackboardText": "Professor Ri taps his chalk stick on the eraser icon: encrypting data at rest is only half the battle. Wiping plaintext key buffers when locking or closing the tab dramatically shrinks the window an attacker has to inspect browser memory.",
+      "blackboardDiagram": "[Unlock] -> [Unwrap Key in RAM] -> [Decrypt Records in Memory]\n[Lock / pagehide / unload] -> [Zero Key Buffers + Clear Plaintext UI]",
+      "companyExamples": [
+        {
+          "company": "KeePassXC",
+          "detail": "Clears derived key bytes and auto-locks vault sessions on idle, suspend, or window close to minimize RAM exposure."
+        },
+        {
+          "company": "1Password",
+          "detail": "Uses zero-knowledge client-side decryption and automatic vault locking timers so unlocked secrets never linger indefinitely."
+        },
+        {
+          "company": "HashiCorp Vault",
+          "detail": "Enforces strict key-lease lifecycles and memory hygiene to limit credential blast radius on runtime nodes."
+        }
+      ],
+      "selector": "#btn-lock-vault, #btn-export-backup, #btn-import-backup",
+      "anchor": {
+        "x": 84,
+        "y": 12
+      },
+      "tourSpot": "Lock & Backup Controls"
+    },
+    {
+      "name": "CSPRNG Generator, Groups & Instant Search",
+      "summary": "app.js implements a crypto.getRandomValues CSPRNG password generator, masked credential display with show/hide and clipboard copy, group CRUD (deleting a group moves items safely to Ungrouped), and instant case-insensitive client-side search across decrypted entries.",
+      "blackboardText": "Professor Ri writes Math.random() != Crypto in bright yellow chalk: Math.random() is predictable! Always draw generated passwords from the OS-backed CSPRNG (crypto.getRandomValues) with rejection sampling so every character position is uniformly random.",
+      "blackboardDiagram": "[crypto.getRandomValues] -> [Rejection Sample Charset] -> [Strong Password]\n[In-Memory Entries]      -> [Group Filter + Search]    -> [Safe DOM textContent]",
+      "companyExamples": [
+        {
+          "company": "Bitwarden / 1Password",
+          "detail": "Generate passwords locally using platform CSPRNG entropy and perform instant search purely across the already-decrypted local index."
+        },
+        {
+          "company": "Apple Passwords",
+          "detail": "Organizes credentials into shared groups/folders while preserving non-destructive reassignment rules when groups change."
+        },
+        {
+          "company": "Google Chrome Password Manager",
+          "detail": "Runs local search and masking toggles purely on the client without re-transmitting plaintext fields over the network."
+        }
+      ],
+      "selector": "#search-input, #new-group-form, #create-passphrase, #unlock-passphrase",
+      "anchor": {
+        "x": 34,
+        "y": 32
+      },
+      "tourSpot": "Generator, Groups & Search"
+    },
+    {
+      "name": "Redacted AI Metadata Boundary",
+      "summary": "Password Manager enforces protected: true in CarnSiAI / WebMCP (apps/password-manager/openapi.json), exposing only metadata-safe read actions (getVaultStatus, listGroups, listEntries) that never expose plaintext passwords or notes to AI agents.",
+      "blackboardText": "Professor Ri draws a thick chalk wall between the Vault and the Agent API: an assistant can check whether your vault is locked or count entries in a group — it never receives secret password values. Least-privilege boundaries keep AI tools helpful without turning them into exfiltration channels.",
+      "blackboardDiagram": "[Vault Decrypted State] -> [Redaction Filter] -> { id, title, group } only\n                          (passwords & notes ALWAYS stripped)",
+      "companyExamples": [
+        {
+          "company": "AWS Secrets Manager / IAM",
+          "detail": "Separates ListSecrets (metadata discovery) from GetSecretValue (sensitive payload read) so automated monitors never need plaintext access."
+        },
+        {
+          "company": "HashiCorp Vault",
+          "detail": "Enforces policy-scoped metadata endpoints allowing CI/CD observers to audit key names and rotation status without viewing secret values."
+        },
+        {
+          "company": "GitHub Actions",
+          "detail": "Masks secret values and prevents automation logs/APIs from exposing stored repository secret plaintexts."
+        }
+      ],
+      "selector": "#btn-import-backup, #vault-gate",
+      "anchor": {
+        "x": 66,
+        "y": 14
+      },
+      "tourSpot": "Vault Workspace & Restore"
+    }
+  ]
+}

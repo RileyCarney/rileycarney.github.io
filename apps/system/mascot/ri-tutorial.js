@@ -1,7 +1,7 @@
 /* ==========================================================================
    apps/system/mascot/ri-tutorial.js
    Interactive "Professor Ri" in-window walking tutorial.
-   Reads apps/<slug>/tutorialimplementationplan.md, parses structured pieces
+   Reads apps/<slug>/tutorial.json, normalizes structured pieces
    and interactive DOM target selectors/anchors, and walks Professor Ri
    (glasses, mortarboard teacher cap, gold tassel, wooden chalk pointer)
    around inside the application window pointing at and explaining each part.
@@ -68,68 +68,6 @@
     resizeHandlerInstalled: false
   };
 
-  function stripMarkdownInline(str) {
-    return String(str || '')
-      .replace(/\*\*([^*]+)\*\*/g, '$1')
-      .replace(/\*([^*]+)\*/g, '$1')
-      .replace(/`([^`]+)`/g, '$1')
-      .trim();
-  }
-
-  function parseBulletCompanies(block) {
-    var lines = String(block || '').split(/\r?\n/);
-    var items = [];
-    var current = null;
-    for (var i = 0; i < lines.length; i++) {
-      var line = lines[i].trim();
-      if (!line) continue;
-      var m = line.match(/^[-*]\s+\*\*([^*]+)\*\*\s*[:\u2014\u2013-]?\s*(.*)$/);
-      if (m) {
-        if (current) items.push(current);
-        current = {
-          company: m[1].replace(/[:\u2014\u2013-]+$/, '').trim(),
-          detail: stripMarkdownInline(m[2])
-        };
-      } else if (line.match(/^[-*]\s+(.+)$/)) {
-        if (current) items.push(current);
-        var rest = line.replace(/^[-*]\s+/, '').trim();
-        var colonIdx = rest.indexOf(':');
-        if (colonIdx > 0 && colonIdx < 48) {
-          current = {
-            company: stripMarkdownInline(rest.slice(0, colonIdx)),
-            detail: stripMarkdownInline(rest.slice(colonIdx + 1))
-          };
-        } else {
-          current = { company: 'Industry Example', detail: stripMarkdownInline(rest) };
-        }
-      } else if (current) {
-        current.detail = (current.detail ? current.detail + ' ' : '') + stripMarkdownInline(line);
-      }
-    }
-    if (current) items.push(current);
-    return items;
-  }
-
-  function splitLessonAndDiagram(block) {
-    var text = String(block || '');
-    var codeMatch = text.match(/```[^\n]*\r?\n([\s\S]*?)```/);
-    var diagram = '';
-    var prose = text;
-    if (codeMatch) {
-      diagram = codeMatch[1].replace(/\s+$/, '');
-      prose = (text.slice(0, codeMatch.index) + '\n' + text.slice(codeMatch.index + codeMatch[0].length)).trim();
-    }
-    prose = prose
-      .split(/\r?\n/)
-      .map(function (l) { return l.trim(); })
-      .filter(Boolean)
-      .join(' ');
-    return {
-      blackboardText: stripMarkdownInline(prose),
-      blackboardDiagram: diagram
-    };
-  }
-
   function fallbackAnchorForIndex(pieceNum, totalCount) {
     var presets = [
       { x: 26, y: 34 },
@@ -153,116 +91,53 @@
     return Math.max(minV, Math.min(maxV, v));
   }
 
-  function parseInteractiveTarget(block, pieceNum, totalCount) {
-    var raw = String(block || '');
-    var selector = '';
-    var tourSpot = '';
-    var anchor = null;
-
-    var selMatch = raw.match(/[-*]\s+\*\*Selector\*\*\s*:\s*(.+)$/im);
-    if (selMatch) {
-      selector = stripMarkdownInline(selMatch[1]);
+  function parseTutorialJson(input) {
+    var data = typeof input === 'string'
+      ? JSON.parse(input.replace(/^\uFEFF/, ''))
+      : input;
+    if (!data || typeof data !== 'object') {
+      return { appSummary: '', pieces: [] };
     }
 
-    var ancMatch = raw.match(/[-*]\s+\*\*Anchor\*\*\s*:\s*(.+)$/im);
-    if (ancMatch) {
-      var ancStr = stripMarkdownInline(ancMatch[1]);
-      var nums = ancStr.match(/(-?\d+(?:\.\d+)?)\s*%?\s*,\s*(-?\d+(?:\.\d+)?)\s*%?/);
-      if (nums) {
-        anchor = {
-          x: clampNum(Number(nums[1]), 0, 100),
-          y: clampNum(Number(nums[2]), 0, 100)
-        };
-      }
-    }
+    var appSummary = String(data.appSummary || '').trim();
+    var rawPieces = Array.isArray(data.pieces) ? data.pieces : [];
+    var pieces = rawPieces.map(function (p, i) {
+      var item = (p && typeof p === 'object') ? p : {};
+      var index = (typeof item.index === 'number' && Number.isFinite(item.index) && item.index >= 1)
+        ? Math.floor(item.index)
+        : (i + 1);
+      var companyExamples = (Array.isArray(item.companyExamples) ? item.companyExamples : [])
+        .filter(function (ex) { return ex && typeof ex === 'object'; })
+        .map(function (ex) {
+          return {
+            company: String(ex.company || '').trim(),
+            detail: String(ex.detail || '').trim()
+          };
+        })
+        .filter(function (ex) { return ex.company || ex.detail; });
+      var anchor = (item.anchor &&
+        typeof item.anchor.x === 'number' &&
+        typeof item.anchor.y === 'number' &&
+        Number.isFinite(item.anchor.x) &&
+        Number.isFinite(item.anchor.y))
+        ? { x: clampNum(item.anchor.x, 0, 100), y: clampNum(item.anchor.y, 0, 100) }
+        : fallbackAnchorForIndex(index, rawPieces.length);
 
-    var spotMatch = raw.match(/[-*]\s+\*\*Tour\s+Spot\*\*\s*:\s*(.+)$/im);
-    if (spotMatch) {
-      tourSpot = stripMarkdownInline(spotMatch[1]);
-    }
-
-    if (!anchor) {
-      anchor = fallbackAnchorForIndex(pieceNum, totalCount);
-    }
+      return {
+        index: index,
+        name: String(item.name || '').trim(),
+        summary: String(item.summary || '').trim(),
+        blackboardText: String(item.blackboardText || '').trim(),
+        blackboardDiagram: String(item.blackboardDiagram || '').replace(/\s+$/, ''),
+        companyExamples: companyExamples,
+        selector: String(item.selector || '').trim(),
+        anchor: anchor,
+        tourSpot: String(item.tourSpot || '').trim()
+      };
+    });
 
     return {
-      selector: selector,
-      anchor: anchor,
-      tourSpot: tourSpot
-    };
-  }
-
-  function parsePlanMarkdown(md) {
-    var raw = String(md || '').replace(/^\uFEFF/, '');
-    var titleMatch = raw.match(/^#\s+(.+)$/m);
-    var title = titleMatch ? stripMarkdownInline(titleMatch[1]) : 'Application Tutorial';
-
-    function extractH2(headingPattern) {
-      var idxRe = new RegExp('^##\\s+' + headingPattern + '\\s*$', 'im');
-      var im = idxRe.exec(raw);
-      if (!im) return '';
-      var after = raw.slice(im.index + im[0].length);
-      var nextH2 = after.search(/^##\s+/m);
-      return (nextH2 === -1 ? after : after.slice(0, nextH2)).trim();
-    }
-
-    var appSummary = stripMarkdownInline(extractH2('Application Summary').replace(/\r?\n+/g, ' '));
-    var mascotNote = stripMarkdownInline(extractH2('Mascot Presentation[^\\r\\n]*').replace(/\r?\n+/g, ' '));
-    var piecesSection = extractH2('Application Pieces');
-    var pieces = [];
-
-    if (piecesSection) {
-      var pieceHeaderRe = /^###\s+Piece\s+(\d+)\s*[:\u2014\u2013-]\s*(.+)$/gim;
-      var matches = [];
-      var pm;
-      while ((pm = pieceHeaderRe.exec(piecesSection)) !== null) {
-        matches.push({
-          index: Number(pm[1]),
-          name: stripMarkdownInline(pm[2]),
-          start: pm.index,
-          bodyStart: pm.index + pm[0].length
-        });
-      }
-      for (var i = 0; i < matches.length; i++) {
-        var cur = matches[i];
-        var bodyEnd = i + 1 < matches.length ? matches[i + 1].start : piecesSection.length;
-        var body = piecesSection.slice(cur.bodyStart, bodyEnd);
-
-        var extractH4 = function (pattern) {
-          var h4Re = new RegExp('^####\\s+' + pattern + '[^\\r\\n]*$', 'im');
-          var hm = h4Re.exec(body);
-          if (!hm) return '';
-          var rest = body.slice(hm.index + hm[0].length);
-          var nextH4 = rest.search(/^####\s+/m);
-          return (nextH4 === -1 ? rest : rest.slice(0, nextH4)).trim();
-        };
-
-        var summaryRaw = extractH4('Summary');
-        var lessonRaw = extractH4('Professor Ri');
-        var examplesRaw = extractH4('Software Company');
-        var targetRaw = extractH4('Interactive Target');
-
-        var lessonParsed = splitLessonAndDiagram(lessonRaw);
-        var targetParsed = parseInteractiveTarget(targetRaw, cur.index, matches.length);
-
-        pieces.push({
-          index: cur.index,
-          name: cur.name,
-          summary: stripMarkdownInline(summaryRaw.replace(/\r?\n+/g, ' ')),
-          blackboardText: lessonParsed.blackboardText,
-          blackboardDiagram: lessonParsed.blackboardDiagram,
-          companyExamples: parseBulletCompanies(examplesRaw),
-          selector: targetParsed.selector,
-          anchor: targetParsed.anchor,
-          tourSpot: targetParsed.tourSpot
-        });
-      }
-    }
-
-    return {
-      title: title,
       appSummary: appSummary,
-      mascotNote: mascotNote,
       pieces: pieces
     };
   }
@@ -278,7 +153,7 @@
 
   function computeSomersaultPose(startX, startY, endX, endY, progress, numFlips) {
     var p = clampNum(Number(progress) || 0, 0, 1);
-    var flips = Math.max(2, Math.round(Number(numFlips) || 2));
+    var flips = Math.max(1, Number(numFlips) || 1);
     var hopHeight = 36;
     var sx = Number(startX) || 0;
     var sy = Number(startY) || 0;
@@ -1101,7 +976,7 @@
     clearEl(bubbleEl);
 
     var appLabel = activeState.appTitle || activeState.slug || 'Application';
-    var planPath = 'apps/' + (activeState.slug || 'app') + '/tutorialimplementationplan.md';
+    var planPath = 'apps/' + (activeState.slug || 'app') + '/tutorial.json';
 
     var head = document.createElement('div');
     head.className = 'ri-tour-bubble-head';
@@ -1134,7 +1009,7 @@
     if (activeState.error || !activeState.plan || activeState.plan.pieces.length === 0) {
       stepBadge.textContent = 'Offline Note';
       title.textContent = appLabel + ' Tutorial';
-      body.textContent = 'Could not load ' + planPath + ' (' + (activeState.error || 'unavailable') + '). Serve the site over HTTP or open the plan file directly.';
+      body.textContent = 'Could not load ' + planPath + ' (' + (activeState.error || 'unavailable') + '). Serve the site over HTTP or open the tutorial file directly.';
       return;
     }
 
@@ -1703,7 +1578,7 @@
     attachIframeListeners();
     startAnimation();
 
-    var url = './' + encodeURIComponent(activeState.slug) + '/tutorialimplementationplan.md';
+    var url = './' + encodeURIComponent(activeState.slug) + '/tutorial.json';
     var reqSlug = activeState.slug;
 
     if (typeof root.fetch !== 'function') {
@@ -1718,11 +1593,11 @@
     root.fetch(url, { cache: 'no-store' })
       .then(function (resp) {
         if (!resp.ok) throw new Error('HTTP ' + resp.status);
-        return resp.text();
+        return resp.json();
       })
-      .then(function (md) {
+      .then(function (data) {
         if (!activeState.open || activeState.slug !== reqSlug) return;
-        activeState.plan = parsePlanMarkdown(md);
+        activeState.plan = parseTutorialJson(data);
         activeState.loading = false;
         activeState.error = null;
         if (activeState.plan.pieces.length > 0) {
@@ -1790,8 +1665,8 @@
     measureOverlay();
     var edge = computeExitEdgeTarget();
     var dist = Math.hypot(edge.x - activeState.curX, edge.y - activeState.curY);
-    var numFlips = dist > 240 ? 3 : 2;
-    var duration = clampNum(0.55 + dist / 650, 0.65, 1.05);
+    var numFlips = 1;
+    var duration = clampNum(0.34 + dist / 1300, 0.38, 0.56);
 
     activeState.mode = 'somersault';
     activeState.spinAngle = 0;
@@ -1816,7 +1691,7 @@
   }
 
   var RiTutorial = Object.freeze({
-    parsePlanMarkdown: parsePlanMarkdown,
+    parseTutorialJson: parseTutorialJson,
     computePointerTarget: computePointerTarget,
     computeMascotSpot: computeMascotSpot,
     computeSomersaultPose: computeSomersaultPose,

@@ -1,0 +1,109 @@
+{
+  "appSummary": "Amazon Returns (apps/amazon-returns/) is a standalone, zero-backend return tracker persisted locally in IndexedDB. It keeps QR codes byte-for-byte intact with no compression or resizing, organizes items by return type and Amazon order ID, provides a full-screen drop-off QR lightbox with Screen Wake Lock, and supports merge-safe JSON backups.",
+  "pieces": [
+    {
+      "name": "IndexedDB Persistence Layer",
+      "summary": "assets/db.js manages four client-side IndexedDB object stores (items, orders, returnTypes, meta) so return records, custom drop-off categories, and original image blobs persist locally offline with zero server dependencies.",
+      "blackboardText": "Professor Ri adjusts his glasses and draws the four object stores on the blackboard: separating items, orders, and return types lets you rename a drop-off type or collapse an order group without rewriting every image blob on disk.",
+      "blackboardDiagram": "[UI Actions] -> [assets/db.js] -> IndexedDB\n                                  |-- items (blobs + metadata)\n                                  |-- orders (order ID groups)\n                                  |-- returnTypes (categories)\n                                  +-- meta (sequence counters)",
+      "companyExamples": [
+        {
+          "company": "Amazon",
+          "detail": "Separates immutable order/media payloads from mutable fulfillment state and return-type lookup tables across DynamoDB/S3-backed services."
+        },
+        {
+          "company": "Shopify",
+          "detail": "Normalizes merchant orders, return reasons, and fulfillment locations as distinct entities so catalog changes do not corrupt historical return records."
+        },
+        {
+          "company": "Linear",
+          "detail": "Uses client-side IndexedDB stores as a local-first persistence layer so list views stay instant while decoupling UI reads from network latency."
+        }
+      ],
+      "selector": "#groups-container, #btn-new-order",
+      "anchor": {
+        "x": 48,
+        "y": 54
+      },
+      "tourSpot": "Return Orders & Storage"
+    },
+    {
+      "name": "QR-Safe Blob Storage & Full-Screen Lightbox",
+      "summary": "assets/app.js handles drag-and-drop, clipboard paste, and file upload of QR codes byte-for-byte without lossy re-encoding, and opens a full-screen lightbox with zoom, pan, white quiet zone padding, and Screen Wake Lock support.",
+      "blackboardText": "Professor Ri taps the chalk square on the blackboard: barcode scanners fail when JPEG compression blurs sharp module edges or when dark mode removes the white quiet zone. Storing exact binary blobs and keeping the screen awake makes counter scanning reliable.",
+      "blackboardDiagram": "[File / Paste / Drop] -> [Raw Blob (no resize)] -> [IndexedDB]\n                                                      |\n[Drop-off Counter] <- [Wake Lock + White Quiet Zone Lightbox]",
+      "companyExamples": [
+        {
+          "company": "Apple Wallet",
+          "detail": "Renders passes and QR/Aztec codes with dedicated white quiet zones, brightness/orientation handling, and lossless vector/binary assets for optical scanners."
+        },
+        {
+          "company": "United Airlines",
+          "detail": "Keeps mobile boarding pass barcodes crisp and offline-cached on the device so airport gate scanners work even without cellular signal."
+        },
+        {
+          "company": "Square",
+          "detail": "Validates barcode geometry and contrast ratios in point-of-sale workflows to prevent scan misreads during rapid retail checkout."
+        }
+      ],
+      "selector": "#btn-add-item",
+      "anchor": {
+        "x": 76,
+        "y": 14
+      },
+      "tourSpot": "Add Return & QR Image"
+    },
+    {
+      "name": "Return Types & Order Grouping Engine",
+      "summary": "assets/app.js and assets/io.js let users add, rename, reorder, and delete return types (reassigning affected items cleanly) and group returns under collapsible Amazon order IDs where deleting a group safely moves items to Unassigned.",
+      "blackboardText": "With chalk arrows pointing across the blackboard, Professor Ri highlights referential integrity: deleting a category or group should never orphan or silently destroy user data. Reassignment rules keep every return item accounted for.",
+      "blackboardDiagram": "Delete Return Type  --> Reassign Items to Fallback Type\nDelete Order Group  --> Move Items to \"Unassigned\"",
+      "companyExamples": [
+        {
+          "company": "Stripe",
+          "detail": "Uses explicit fallback and archival state transitions when retiring metadata categories so financial ledger items never lose traceability."
+        },
+        {
+          "company": "PostgreSQL / Supabase",
+          "detail": "Models foreign-key ON DELETE SET NULL or explicit reassignment triggers to preserve child records when parent groups are removed."
+        },
+        {
+          "company": "Atlassian Jira",
+          "detail": "Requires safe status/category migration mappings whenever administrators delete issue workflows or project components."
+        }
+      ],
+      "selector": "#btn-new-order, #groups-container",
+      "anchor": {
+        "x": 28,
+        "y": 32
+      },
+      "tourSpot": "Order Grouping & Types"
+    },
+    {
+      "name": "Validation & Merge-Safe JSON Backup/Import",
+      "summary": "assets/io.js implements pure validation, base64-embedded JSON export, and import planning defaulting to Merge with uid deduplication (plus optional Replace All), verified by tests/amazon-returns.test.js.",
+      "blackboardText": "Professor Ri writes MERGE = dedupe(uid) in bright yellow chalk: portable JSON backups with stable unique IDs make imports idempotent. Running the same backup import twice should never duplicate your return items!",
+      "blackboardDiagram": "[Export JSON] -> { version, returnTypes, orders, items(base64) }\n[Import JSON] -> [Validate Schema] -> [Plan Merge by uid] -> [Commit DB]",
+      "companyExamples": [
+        {
+          "company": "1Password",
+          "detail": "Uses versioned, validated portable export schemas with deterministic item identifiers to prevent duplicate vault entries during migration."
+        },
+        {
+          "company": "Git",
+          "detail": "Relies on content/ID-aware merge planning so combining two snapshots preserves unique records without clobbering existing history."
+        },
+        {
+          "company": "Stripe API",
+          "detail": "Enforces idempotency keys on write endpoints so retrying a batch import or network request never double-creates records."
+        }
+      ],
+      "selector": "#btn-settings, #btn-remove-mode",
+      "anchor": {
+        "x": 86,
+        "y": 14
+      },
+      "tourSpot": "Backup, Import & Settings"
+    }
+  ]
+}

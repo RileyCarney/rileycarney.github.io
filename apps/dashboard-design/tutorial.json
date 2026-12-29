@@ -1,0 +1,109 @@
+{
+  "appSummary": "Dashboard Design Explorer (apps/dashboard-design/) is a self-contained client-side explorer of 100 distinct dashboard visual design philosophies rendered over one unified dataset (a fictional cryogenic photonic interconnect project). Each style ships with a downloadable SKILL.md specification so both humans and AI agents can reproduce the aesthetic consistently.",
+  "pieces": [
+    {
+      "name": "Unified Benchmark Dataset",
+      "summary": "index.html and app.js hold a single structured sample dataset (cryogenic photonic interconnect metrics, status series, and table rows) so switching between all 100 styles isolates visual design differences from data differences.",
+      "blackboardText": "Professor Ri adjusts his glasses and draws an equals sign on the blackboard: controlled comparison requires holding the data constant while varying only the visual grammar. One dataset lets you immediately judge density, contrast, and scan speed across 100 styles.",
+      "blackboardDiagram": "[1 Unified Dataset] --+--> [Theme #01: Swiss Grid]\n                      +--> [Theme #42: Brutalist Mono]\n                      +--> [Theme #99: Editorial Slate]",
+      "companyExamples": [
+        {
+          "company": "Stripe",
+          "detail": "Evaluates dashboard typography, table density, and chart legibility against realistic fixed financial datasets during design-system reviews."
+        },
+        {
+          "company": "Datadog",
+          "detail": "Uses canonical telemetry fixture payloads in Storybook and visual regression suites so layout changes across dashboard widgets are compared apples-to-apples."
+        },
+        {
+          "company": "Grafana",
+          "detail": "Separates dashboard JSON data queries from panel visualization plugins so identical time-series data can render as gauges, tables, or heatmaps."
+        }
+      ],
+      "selector": "#style-select, #btn-fit",
+      "anchor": {
+        "x": 40,
+        "y": 14
+      },
+      "tourSpot": "Benchmark Dashboard View"
+    },
+    {
+      "name": "Tokenized Theme & Style Registry",
+      "summary": "The style catalog inside index.html / app.js maps each of the 100 dashboard design philosophies to structured CSS custom properties (surfaces, borders, accents, typography, spacing, and radii) applied dynamically at runtime.",
+      "blackboardText": "Professor Ri writes CSS Variables = Design API in yellow chalk: decoupling semantic tokens (--bg, --surface, --accent, --border) from component markup lets one DOM skeleton transform into 100 distinct visual systems instantly.",
+      "blackboardDiagram": "[Style Definition] -> [Apply Semantic CSS Tokens] -> [Instant Restyle]\n                                                      (zero DOM rebuild)",
+      "companyExamples": [
+        {
+          "company": "GitHub (Primer)",
+          "detail": "Encodes light, dark, high-contrast, and colorblind modes using semantic CSS design tokens so every component adapts without custom overrides."
+        },
+        {
+          "company": "Linear",
+          "detail": "Drives sharp monochrome chrome and custom accent themes dynamically via root CSS variables updated in-place for zero-flicker switching."
+        },
+        {
+          "company": "Figma",
+          "detail": "Uses Variables and token collections to map primitive palettes to semantic surface/text roles across multi-brand product surfaces."
+        }
+      ],
+      "selector": "#chrome-palette, #style-select",
+      "anchor": {
+        "x": 64,
+        "y": 12
+      },
+      "tourSpot": "Theme & Palette Controls"
+    },
+    {
+      "name": "Interactive Picker, Gallery & Keyboard Navigation",
+      "summary": "The explorer UI provides prev/next cycling, random discovery, undo history, searchable gallery browsing, and keyboard shortcuts so users can rapidly compare candidate dashboard aesthetics.",
+      "blackboardText": "Professor Ri taps his chalk pointer on the navigation loop: exploring 100 options needs low-friction state transitions — a style cursor, undo stack, and filterable gallery index turn passive scrolling into fast comparative research.",
+      "blackboardDiagram": "[Arrow Keys / Random / Filter] -> [Style History Stack] -> [Active Style ID]\n                                                                 |\n                                       [Gallery & Preview] <-----+",
+      "companyExamples": [
+        {
+          "company": "Vercel (Geist)",
+          "detail": "Provides searchable component and template galleries with instant live switching and keyboard navigation for rapid prototyping."
+        },
+        {
+          "company": "Storybook",
+          "detail": "Tracks active story state, filter queries, and theme toolbar toggles centrally so designers can flip through dozens of states effortlessly."
+        },
+        {
+          "company": "Tailwind UI / shadcn",
+          "detail": "Lets developers preview curated layout blocks with quick keyboard switching and side-by-side light/dark comparisons."
+        }
+      ],
+      "selector": "#btn-gallery, #btn-random, #btn-prev, #btn-next",
+      "anchor": {
+        "x": 28,
+        "y": 12
+      },
+      "tourSpot": "Style Picker & Gallery"
+    },
+    {
+      "name": "Agent-Ready SKILL.md Exporter & Hub AI Actions",
+      "summary": "index.html / app.js generates a structured SKILL.md specification per dashboard style and exposes listStyles, exportSkillMd, and selectStyle actions through CarnSiAI / WebMCP so AI coding agents can fetch exact design rules deterministically.",
+      "blackboardText": "Professor Ri circles the SKILL.md arrow on the blackboard: screenshots lose exact hex codes, spacing scales, and layout rules. Exporting machine-readable design contracts lets AI agents reproduce a chosen aesthetic reliably across real projects.",
+      "blackboardDiagram": "[Selected Style #N] -> [SKILL.md Generator] -> Download / Copy Spec\n                    -> [CarnSiAI Bridge]    -> listStyles / exportSkillMd",
+      "companyExamples": [
+        {
+          "company": "Anthropic",
+          "detail": "Popularized structured Markdown instruction files (SKILL.md / CLAUDE.md) so agents follow explicit design and engineering conventions rather than guessing."
+        },
+        {
+          "company": "Shopify (Polaris)",
+          "detail": "Publishes machine-readable component guidelines and token metadata so internal tools and AI assistants generate compliant merchant UI."
+        },
+        {
+          "company": "Material Design (Google)",
+          "detail": "Exposes structured design-token JSON specs alongside human documentation to automate cross-platform theme generation."
+        }
+      ],
+      "selector": "#btn-export-skill, #floating-console",
+      "anchor": {
+        "x": 84,
+        "y": 76
+      },
+      "tourSpot": "SKILL.md Export Console"
+    }
+  ]
+}

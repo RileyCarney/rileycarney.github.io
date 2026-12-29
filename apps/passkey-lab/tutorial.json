@@ -1,0 +1,109 @@
+{
+  "appSummary": "Passkey Lab (apps/passkey-lab/) is a 100% client-side, strictly ephemeral debugger for WebAuthn Level 3 / Passkeys, JWT / JWK, and SAML / OIDC assertions. With connect-src 'none', zero persistent storage, and one-click session wiping, engineers can test synthetic passkey ceremonies, decode CBOR/COSE structures byte-by-byte, verify JWT signatures with Web Crypto, and inspect SAML XML / HTTP-Redirect DEFLATE payloads without pasting secrets into third-party sites.",
+  "pieces": [
+    {
+      "name": "Live Passkey Ceremony Lab",
+      "summary": "webauthn-live.js probes PublicKeyCredential.getClientCapabilities(), builds WebAuthn Level 3 JSON options, runs synthetic in-memory create() / get() ceremonies on the current origin, and offers a standalone <a target=\"_top\"> link when sandboxed inside an iframe.",
+      "blackboardText": "Professor Ri adjusts his glasses and sketches the RP-to-Authenticator triangle: passkeys never send passwords over the wire! The browser binds a fresh cryptographic challenge to the exact origin (rpId), making phishing domains mathematically incapable of replaying credentials.",
+      "blackboardDiagram": "[Challenge + rpId] -> [navigator.credentials.create/get()]\n                                |\n           [Signed Assertion (bound to origin)] <+",
+      "companyExamples": [
+        {
+          "company": "Apple / Google / Microsoft",
+          "detail": "Co-authored Passkeys and FIDO2/WebAuthn Level 3 APIs to replace phishable passwords with device-bound public-key credentials synced safely across ecosystems."
+        },
+        {
+          "company": "GitHub",
+          "detail": "Supports WebAuthn passkeys and hardware security keys for developer authentication with origin-bound assertion verification."
+        },
+        {
+          "company": "Cloudflare",
+          "detail": "Uses FIDO2/WebAuthn hardware keys internally across Zero Trust access to enforce phishing-resistant MFA."
+        }
+      ],
+      "selector": "#tab-live, #btn-live-create, #panel-live",
+      "anchor": {
+        "x": 24,
+        "y": 22
+      },
+      "tourSpot": "Live Passkey Ceremony Lab"
+    },
+    {
+      "name": "Bounded CBOR, ASN.1 DER & WebAuthn Inspector",
+      "summary": "cbor-der.js and webauthn-decode.js decode attestationObject and authenticatorData byte-by-byte — inspecting bitfields (UP, UV, BE, BS, AT, ED), AAGUID, Sign Count, RP ID Hash, COSE-to-JWK conversion, and ECDSA DER -> P1363 assertion verification while rejecting duplicate CBOR keys.",
+      "blackboardText": "Professor Ri writes DER (ASN.1) -> P1363 (r||s) on the blackboard: WebAuthn authenticators sign ECDSA assertions in ASN.1 DER format, whereas the browser's Web Crypto API expects raw fixed-width r || s bytes! Converting cleanly (and rejecting duplicate CBOR map keys) prevents subtle verifier bugs.",
+      "blackboardDiagram": "[authenticatorData] -> [Flags: UP|UV|BE|BS|AT|ED] + [RP ID SHA-256] + [COSE Key]\n[ECDSA Signature]   -> [DER -> P1363] -> [Web Crypto verify()]",
+      "companyExamples": [
+        {
+          "company": "Duo / Cisco",
+          "detail": "Operate WebAuthn relying-party servers that validate RP ID hashes, UV/UP flags, and COSE public keys identically to this inspector."
+        },
+        {
+          "company": "Yubico",
+          "detail": "Designs FIDO2 authenticator hardware emitting canonical CBOR/COSE structures with monotonic sign counters to detect cloned tokens."
+        },
+        {
+          "company": "Okta",
+          "detail": "Inspects AAGUID metadata and attestation flags to enforce enterprise passkey policies (e.g., hardware-backed vs synced)."
+        }
+      ],
+      "selector": "#tab-webauthn",
+      "anchor": {
+        "x": 46,
+        "y": 22
+      },
+      "tourSpot": "CBOR & WebAuthn Inspector"
+    },
+    {
+      "name": "JWT / JWK Verifier & Security Linter",
+      "summary": "jwt-crypto.js breaks down header.payload.signature, enforces explicit algorithm pinning, verifies RS/PS/ES/Ed25519 signatures via Web Crypto, and flags vulnerabilities including alg: \"none\", key confusion, untrusted jku/x5u headers, and exp/nbf clock skew.",
+      "blackboardText": "Professor Ri taps his chalk stick on NEVER TRUST header.alg: letting an incoming token pick its own verification algorithm enables classic alg: \"none\" and RSA-to-HMAC key-confusion bypasses. Always pin expected algorithms explicitly!",
+      "blackboardDiagram": "[header.payload.sig] -> [Pin Expected alg] -> [Lint: none / jku / exp / nbf]\n                                                    |\n                      [Web Crypto Verify] <---------+",
+      "companyExamples": [
+        {
+          "company": "Auth0 / Okta",
+          "detail": "Enforce strict JWT algorithm allow-lists and issuer/audience verification across OIDC identity tokens to defeat key-confusion attacks."
+        },
+        {
+          "company": "Stripe",
+          "detail": "Signs and verifies webhooks/tokens with explicit algorithm pinning and tight timestamp tolerances to stop replay attacks."
+        },
+        {
+          "company": "Google Cloud IAM",
+          "detail": "Validates OIDC/JWT tokens against pinned JWKS keys with bounded clock skew rules before authorizing API requests."
+        }
+      ],
+      "selector": "#tab-jwt",
+      "anchor": {
+        "x": 66,
+        "y": 22
+      },
+      "tourSpot": "JWT / JWK Security Verifier"
+    },
+    {
+      "name": "Hardened SAML / OIDC Decoder & Ephemeral Wipe",
+      "summary": "saml-parse.js, base64-util.js, and app.js decode raw XML, Base64 SAMLResponse, and HTTP-Redirect raw DEFLATE payloads (capped at 1 MB decompressed via incremental reader), reject DTD/XXE entities, flag SHA-1 signatures, and support one-click Wipe Session / auto-clear on tab hide.",
+      "blackboardText": "Professor Ri circles the 1 MB cap and DTD guard: SAML XML combines Base64, raw DEFLATE compression, and XML parsers — three classic attack surfaces (zip bombs, XXE entities, and weak SHA-1). Safe streaming bounds plus ephemeral zero-storage wiping keep debugging safe!",
+      "blackboardDiagram": "[SAML Redirect / POST] -> [1MB Incremental Inflate] -> [Reject DTD/XXE]\n                                                            |\n                       [Issuer/Audience/Authn UI] <---------+ (Wipe on Hide)",
+      "companyExamples": [
+        {
+          "company": "Okta / Microsoft Entra ID",
+          "detail": "Harden SAML SP/IdP XML parsers by disabling external DTD resolution and deprecating SHA-1 signature algorithms in favor of SHA-256+."
+        },
+        {
+          "company": "AWS IAM Identity Center",
+          "detail": "Validates SAML Audience, Conditions, and certificate chains strictly before exchanging assertions for short-lived STS credentials."
+        },
+        {
+          "company": "jwt.io / Auth0 Tooling",
+          "detail": "Emphasize local client-side inspection of identity tokens so secrets and assertions are not leaked to remote logging servers."
+        }
+      ],
+      "selector": "#tab-saml, #btn-wipe-session",
+      "anchor": {
+        "x": 84,
+        "y": 14
+      },
+      "tourSpot": "SAML Decoder & Session Wipe"
+    }
+  ]
+}
