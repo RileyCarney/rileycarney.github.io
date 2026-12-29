@@ -540,7 +540,11 @@
       }
       if (document.body.classList.contains('rc-auth-screen-open')) return;
       if (windowPerchState && windowPerchState.slug && root.RCRiTutorial && typeof root.RCRiTutorial.open === 'function') {
-        root.RCRiTutorial.open(windowPerchState.slug, windowPerchState.title, { frame: windowPerchState.frame });
+        root.RCRiTutorial.open(windowPerchState.slug, windowPerchState.title, {
+          frame: windowPerchState.frame,
+          perchX: windowPerchState.x,
+          perchY: windowPerchState.y
+        });
         return;
       }
       var isMobile = (root.matchMedia && root.matchMedia('(max-width: 640px)').matches) ||

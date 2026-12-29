@@ -23,6 +23,8 @@
   var hostFrameEl = null;
   var canvasEl = null;
   var canvasCtx = null;
+  var airCanvasEl = null;
+  var airCanvasCtx = null;
   var highlightEl = null;
   var highlightBadgeEl = null;
   var mascotDockEl = null;
@@ -34,6 +36,11 @@
   var closeBtn = null;
   var bubbleEl = null;
   var listPopoverEl = null;
+  var cursorEl = null;
+  var cursorRippleEl = null;
+
+  var UNSAFE_CLICK_RE = /(?:^|[-_\s])(delete|remove|clear|reset|wipe|lock|unlock|logout|signout|sign-out|drop|uninstall|new-game|mute|pause|record|browse|import|upload|play|autofix|random|undo|redo|prev|next|generate|run-sql|live-create|create-passphrase)(?:$|[-_\s])/i;
+  var SAFE_OPENER_ID_RE = /^(?:btn-settings|btn-gallery|btn-data|btn-export-open|btn-export-skill|btn-toggle-inspector|day-new|btn-new-order|btn-add-item|edu-btn-author|edu-btn-backup|tst-btn-backup|tst-btn-report|category-dropdown-btn|new-passage-btn|toggle-folder-form-btn|hotkeys-btn|download-menu-btn)$/i;
 
   var activeState = {
     open: false,
@@ -61,7 +68,13 @@
     landSquash: 0,
     enterAnim: null,
     exitAnim: null,
+    cursorX: 120,
+    cursorY: 120,
+    cursorAnim: null,
+    cursorActionToken: 0,
+    lastOpenedOpener: false,
     lastTargetSyncAt: 0,
+    lastFrameCheckAt: 0,
     iframeEl: null,
     iframeLoadHandler: null,
     iframeScrollWin: null,
@@ -133,6 +146,7 @@
         blackboardDiagram: String(item.blackboardDiagram || '').replace(/\s+$/, ''),
         companyExamples: companyExamples,
         selector: String(item.selector || '').trim(),
+        clickSelector: String(item.clickSelector || '').trim(),
         anchor: anchor,
         tourSpot: String(item.tourSpot || '').trim()
       };
@@ -162,7 +176,7 @@
     var airEnd = 0.85;
     if (p < airEnd) {
       var t = p / airEnd;
-      var arc = Math.sin(t * Math.PI) * 32;
+      var arc = Math.sin(t * Math.PI) * 42;
       return {
         x: sx + (ex - sx) * t,
         y: sy + (ey - sy) * (t * t) - arc,
@@ -201,28 +215,54 @@
     };
   }
 
-  function computeExitEdgeTarget() {
+  function computeTitleBarPerchOrigin(opts) {
     var ow = activeState.overlayW;
     var s = activeState.scale;
     var spriteW = 24 * s;
     var spriteH = 32 * s;
-    var defaultX = clampNum(ow - spriteW - 140, 12, Math.max(12, ow - spriteW - 12));
-    var endX = defaultX;
-    if (hostFrameEl && overlayEl &&
-        typeof hostFrameEl.getBoundingClientRect === 'function' &&
-        typeof overlayEl.getBoundingClientRect === 'function' &&
-        root.RCRiDirector && typeof root.RCRiDirector.computeWindowPerchTarget === 'function') {
+    var fallback = {
+      x: clampNum(ow - spriteW - 140, 12, Math.max(12, ow - spriteW - 12)),
+      y: -Math.round(19 * s)
+    };
+    if (!overlayEl || typeof overlayEl.getBoundingClientRect !== 'function') {
+      return fallback;
+    }
+    var ovRect = overlayEl.getBoundingClientRect();
+    if (!ovRect) return fallback;
+
+    var hasExplicitPerch = opts &&
+      typeof opts.perchX === 'number' && isFinite(opts.perchX) &&
+      typeof opts.perchY === 'number' && isFinite(opts.perchY);
+    if (hasExplicitPerch) {
+      return {
+        x: Math.round(opts.perchX - ovRect.left),
+        y: Math.round(opts.perchY - ovRect.top)
+      };
+    }
+
+    if (hostFrameEl && typeof hostFrameEl.getBoundingClientRect === 'function') {
       try {
         var fRect = hostFrameEl.getBoundingClientRect();
-        var ovRect = overlayEl.getBoundingClientRect();
-        var perch = root.RCRiDirector.computeWindowPerchTarget(fRect, spriteW, spriteH, s);
-        endX = clampNum(Math.round(perch.x - ovRect.left), 12, Math.max(12, ow - spriteW - 12));
-      } catch (_e) { /* keep defaultX */ }
+        var perch;
+        if (root.RCRiDirector && typeof root.RCRiDirector.computeWindowPerchTarget === 'function') {
+          perch = root.RCRiDirector.computeWindowPerchTarget(fRect, spriteW, spriteH, s);
+        } else {
+          perch = {
+            x: Math.max(fRect.left + 20, fRect.right - spriteW - 140),
+            y: Math.max(4, Math.round(fRect.top - 19 * s))
+          };
+        }
+        return {
+          x: Math.round(perch.x - ovRect.left),
+          y: Math.round(perch.y - ovRect.top)
+        };
+      } catch (_e) { /* keep fallback */ }
     }
-    return {
-      x: endX,
-      y: -Math.round(12 * s)
-    };
+    return fallback;
+  }
+
+  function computeExitEdgeTarget() {
+    return computeTitleBarPerchOrigin(null);
   }
 
   function computePointerTarget(handX, handY, targetRect) {
@@ -239,6 +279,90 @@
       x: Math.round(clampNum(Number(handX) || 0, minX, maxX)),
       y: Math.round(clampNum(Number(handY) || 0, minY, maxY))
     };
+  }
+
+  function computeCursorPose(startX, startY, endX, endY, progress) {
+    var p = clampNum(Number(progress) || 0, 0, 1);
+    var sx = Number(startX) || 0;
+    var sy = Number(startY) || 0;
+    var ex = Number(endX) || 0;
+    var ey = Number(endY) || 0;
+    // Cubic ease-in-out for natural mouse glide
+    var t = p < 0.5
+      ? 4 * p * p * p
+      : 1 - Math.pow(-2 * p + 2, 3) / 2;
+    var dist = Math.hypot(ex - sx, ey - sy);
+    var arc = dist > 40 ? Math.sin(t * Math.PI) * Math.min(22, dist * 0.08) : 0;
+    return {
+      x: Math.round(sx + (ex - sx) * t),
+      y: Math.round(sy + (ey - sy) * t - arc)
+    };
+  }
+
+  function isSafeAutoClickElement(meta) {
+    if (!meta || meta.disabled) return false;
+    var tag = String(meta.tagName || '').toLowerCase();
+    var role = String(meta.role || '').toLowerCase();
+    var type = String(meta.type || '').toLowerCase();
+    var id = String(meta.id || '');
+    var cls = String(meta.className || '');
+    var label = (id + ' ' + cls + ' ' + String(meta.text || '')).toLowerCase();
+
+    if (tag === 'input' && (type === 'file' || type === 'password')) return false;
+    if (UNSAFE_CLICK_RE.test(id) || UNSAFE_CLICK_RE.test(cls)) return false;
+
+    // Tabs and subtabs switch views safely inside the app
+    if (role === 'tab' || meta.ariaSelected !== null && meta.ariaSelected !== undefined && meta.ariaSelected !== '') {
+      return true;
+    }
+    if (/^(?:tab|subtab)-/i.test(id) || /^edu-mode-/i.test(id)) {
+      return tag === 'button' || role === 'tab' || tag === 'a';
+    }
+    // Safe explicit panel/modal/drawer/dropdown openers
+    if (SAFE_OPENER_ID_RE.test(id)) {
+      return true;
+    }
+    if ((tag === 'button' || role === 'button') &&
+        (meta.hasPopup || meta.ariaControls || (meta.ariaExpanded !== null && meta.ariaExpanded !== undefined && meta.ariaExpanded !== ''))) {
+      if (!UNSAFE_CLICK_RE.test(label)) return true;
+    }
+    return false;
+  }
+
+  function getElementMeta(el) {
+    if (!el) return null;
+    var getAttr = typeof el.getAttribute === 'function'
+      ? function (name) { return el.getAttribute(name); }
+      : function () { return null; };
+    return {
+      tagName: el.tagName || '',
+      role: getAttr('role') || '',
+      type: getAttr('type') || '',
+      id: el.id || '',
+      className: typeof el.className === 'string' ? el.className : '',
+      text: typeof el.textContent === 'string' ? el.textContent.slice(0, 60) : '',
+      disabled: Boolean(el.disabled || getAttr('aria-disabled') === 'true'),
+      ariaSelected: getAttr('aria-selected'),
+      ariaExpanded: getAttr('aria-expanded'),
+      ariaControls: getAttr('aria-controls') || '',
+      hasPopup: Boolean(getAttr('aria-haspopup'))
+    };
+  }
+
+  function makeCursorSvg() {
+    var svg = document.createElementNS(SVG_NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('width', '22');
+    svg.setAttribute('height', '22');
+    svg.setAttribute('aria-hidden', 'true');
+    var path = document.createElementNS(SVG_NS, 'path');
+    path.setAttribute('d', 'M4 2 L4 20 L8.8 15.6 L12.4 22 L15 20.6 L11.5 14.3 L18.5 14.3 Z');
+    path.setAttribute('fill', '#ffffff');
+    path.setAttribute('stroke', '#1b1428');
+    path.setAttribute('stroke-width', '1.8');
+    path.setAttribute('stroke-linejoin', 'round');
+    svg.appendChild(path);
+    return svg;
   }
 
   function computeMascotSpot(overlayW, overlayH, targetRect, mascotW, mascotH) {
@@ -812,13 +936,45 @@
 
   function findHostFrame(slug, opts) {
     if (opts && opts.frame && opts.frame.nodeType === 1) {
-      return opts.frame;
+      var f = opts.frame;
+      if (f.isConnected && !(f.classList && (f.classList.contains('is-closed') || f.classList.contains('is-minimized')))) {
+        return f;
+      }
     }
     if (typeof document === 'undefined' || !document.querySelector) return null;
     try {
       return document.querySelector('.app-win-frame[data-app-slug="' + slug + '"]:not(.is-closed):not(.is-minimized)');
     } catch (_e) {
       return null;
+    }
+  }
+
+  function ensureAppWindowOpen(slug, opts) {
+    var s = String(slug || '');
+    var frame = findHostFrame(s, opts);
+    if (frame) return frame;
+    var bridge = root.RCRiBridge;
+    if (bridge) {
+      try {
+        if (typeof bridge.focusApp === 'function') {
+          bridge.focusApp(s);
+        } else if (typeof bridge.openApp === 'function') {
+          bridge.openApp(s);
+        }
+      } catch (_e) { /* bridge may not be ready or slug not registered */ }
+    }
+    return findHostFrame(s, opts);
+  }
+
+  function attachToHostFrame(frame) {
+    var well = frame && frame.querySelector ? frame.querySelector('.app-win-frame-well') : null;
+    hostFrameEl = frame || null;
+    hostWellEl = well || document.body;
+    if (overlayEl && overlayEl.parentNode !== hostWellEl) {
+      hostWellEl.appendChild(overlayEl);
+    }
+    if (overlayEl) {
+      overlayEl.classList.toggle('is-viewport-fallback', !well);
     }
   }
 
@@ -851,6 +1007,218 @@
       }
     } catch (_e) { /* ignore */ }
     return true;
+  }
+
+  function findElementRectInOverlay(el, shouldScroll) {
+    if (!hostFrameEl || !el) return null;
+    var iframe = hostFrameEl.querySelector ? hostFrameEl.querySelector('iframe.app-win-iframe') : null;
+    if (!iframe || typeof iframe.getBoundingClientRect !== 'function') return null;
+    try {
+      var doc = iframe.contentDocument;
+      if (!doc || !isElementVisibleInDoc(el, doc)) return null;
+      var ow = activeState.overlayW;
+      var oh = activeState.overlayH;
+      var iframeRect = iframe.getBoundingClientRect();
+      var ovRect = overlayEl && overlayEl.getBoundingClientRect ? overlayEl.getBoundingClientRect() : iframeRect;
+      var er = el.getBoundingClientRect();
+      if (shouldScroll && typeof el.scrollIntoView === 'function' &&
+          (er.bottom < 8 || er.top > iframeRect.height - 8 || er.right < 8 || er.left > iframeRect.width - 8)) {
+        try {
+          el.scrollIntoView({ behavior: 'auto', block: 'center', inline: 'nearest' });
+          er = el.getBoundingClientRect();
+        } catch (_se) { /* ignore */ }
+      }
+      var lx = (iframeRect.left - ovRect.left) + er.left;
+      var ly = (iframeRect.top - ovRect.top) + er.top;
+      var rx = Math.min(ow - 4, lx + er.width);
+      var by = Math.min(oh - 4, ly + er.height);
+      lx = Math.max(4, lx);
+      ly = Math.max(4, ly);
+      if (rx - lx > 8 && by - ly > 8) {
+        return { x: Math.round(lx), y: Math.round(ly), w: Math.round(rx - lx), h: Math.round(by - ly), resolved: true };
+      }
+    } catch (_e) { /* cross-origin / opaque */ }
+    return null;
+  }
+
+  function findActionableElement(piece) {
+    if (!hostFrameEl || !piece) return null;
+    var iframe = hostFrameEl.querySelector ? hostFrameEl.querySelector('iframe.app-win-iframe') : null;
+    if (!iframe) return null;
+    var doc = null;
+    try {
+      doc = iframe.contentDocument;
+    } catch (_e) {
+      return null;
+    }
+    if (!doc || typeof doc.querySelector !== 'function') return null;
+
+    // 1. Explicit clickSelector takes top priority
+    if (piece.clickSelector) {
+      var explicitParts = piece.clickSelector.split(',');
+      for (var ei = 0; ei < explicitParts.length; ei++) {
+        var esel = explicitParts[ei].trim();
+        if (!esel) continue;
+        try {
+          var eel = doc.querySelector(esel);
+          if (eel && isElementVisibleInDoc(eel, doc)) {
+            return { el: eel, safeClick: true, rect: findElementRectInOverlay(eel, true) };
+          }
+        } catch (_e) { /* ignore invalid selector */ }
+      }
+    }
+
+    // 2. Otherwise inspect piece.selector: prefer safe clickable tabs/openers
+    if (!piece.selector) return null;
+    var parts = piece.selector.split(',');
+    var firstVisible = null;
+    for (var i = 0; i < parts.length; i++) {
+      var sel = parts[i].trim();
+      if (!sel) continue;
+      var el = null;
+      try {
+        el = doc.querySelector(sel);
+      } catch (_e) {
+        continue;
+      }
+      if (!el || !isElementVisibleInDoc(el, doc)) continue;
+      if (!firstVisible) firstVisible = el;
+      var meta = getElementMeta(el);
+      if (isSafeAutoClickElement(meta)) {
+        return { el: el, safeClick: true, rect: findElementRectInOverlay(el, true) };
+      }
+    }
+    if (firstVisible) {
+      return { el: firstVisible, safeClick: false, rect: findElementRectInOverlay(firstVisible, true) };
+    }
+    return null;
+  }
+
+  function dismissOpenIframeSubWindow() {
+    if (!activeState.lastOpenedOpener || !hostFrameEl) return;
+    activeState.lastOpenedOpener = false;
+    try {
+      var iframe = hostFrameEl.querySelector ? hostFrameEl.querySelector('iframe.app-win-iframe') : null;
+      var doc = iframe && iframe.contentDocument;
+      if (!doc || typeof doc.dispatchEvent !== 'function') return;
+      var KEvt = (iframe.contentWindow && iframe.contentWindow.KeyboardEvent) || root.KeyboardEvent;
+      if (typeof KEvt === 'function') {
+        doc.dispatchEvent(new KEvt('keydown', { key: 'Escape', code: 'Escape', bubbles: false, cancelable: true }));
+      }
+    } catch (_e) { /* cross-origin / ignore */ }
+  }
+
+  function hideCursor() {
+    activeState.cursorAnim = null;
+    if (cursorEl) {
+      cursorEl.hidden = true;
+      cursorEl.classList.remove('is-clicking');
+    }
+    if (cursorRippleEl) {
+      cursorRippleEl.hidden = true;
+      cursorRippleEl.classList.remove('is-active');
+    }
+  }
+
+  function positionCursorEl(x, y, clicking) {
+    if (!cursorEl) return;
+    cursorEl.hidden = false;
+    cursorEl.style.left = Math.round(x) + 'px';
+    cursorEl.style.top = Math.round(y) + 'px';
+    cursorEl.classList.toggle('is-clicking', Boolean(clicking));
+  }
+
+  function triggerCursorRipple(x, y) {
+    if (!cursorRippleEl) return;
+    cursorRippleEl.style.left = Math.round(x) + 'px';
+    cursorRippleEl.style.top = Math.round(y) + 'px';
+    cursorRippleEl.hidden = false;
+    cursorRippleEl.classList.remove('is-active');
+    // Force reflow so the CSS animation restarts cleanly on every step
+    void cursorRippleEl.offsetWidth;
+    cursorRippleEl.classList.add('is-active');
+  }
+
+  function performIframeClick(action) {
+    if (!action || !action.el || !action.safeClick) return;
+    try {
+      var el = action.el;
+      var meta = getElementMeta(el);
+      var isTab = meta && (String(meta.role).toLowerCase() === 'tab' ||
+        /^(?:tab|subtab)-/i.test(String(meta.id || '')) ||
+        /^edu-mode-/i.test(String(meta.id || '')));
+      if (typeof el.click === 'function') {
+        el.click();
+      }
+      if (!isTab) {
+        activeState.lastOpenedOpener = true;
+      }
+    } catch (_e) { /* ignore cross-origin or detached element */ }
+    var token = activeState.cursorActionToken;
+    var reSync = function () {
+      if (!activeState.open || activeState.cursorActionToken !== token) return;
+      syncLiveTarget(false);
+    };
+    if (typeof root.setTimeout === 'function') {
+      root.setTimeout(reSync, 60);
+      root.setTimeout(reSync, 220);
+    } else {
+      reSync();
+    }
+  }
+
+  function startCursorAction(piece, opts) {
+    if (!piece || !activeState.open) {
+      hideCursor();
+      return;
+    }
+    var token = ++activeState.cursorActionToken;
+    var isInstant = Boolean(opts && opts.instant);
+    var action = findActionableElement(piece);
+    var tr = (action && action.rect) ? action.rect : activeState.targetRect;
+    if (!tr) {
+      hideCursor();
+      return;
+    }
+    var endX = clampNum(Math.round(tr.x + Math.min(tr.w * 0.5, 90)), 8, Math.max(8, activeState.overlayW - 12));
+    var endY = clampNum(Math.round(tr.y + Math.min(tr.h * 0.5, 28)), 8, Math.max(8, activeState.overlayH - 12));
+
+    if (isInstant || prefersReducedMotion() || typeof root.requestAnimationFrame !== 'function') {
+      activeState.cursorX = endX;
+      activeState.cursorY = endY;
+      activeState.cursorAnim = null;
+      positionCursorEl(endX, endY, false);
+      if (action && action.safeClick && !(opts && opts.skipClick)) {
+        performIframeClick(action);
+        triggerCursorRipple(endX, endY);
+      }
+      return;
+    }
+
+    var startX = (typeof activeState.cursorX === 'number' && Number.isFinite(activeState.cursorX))
+      ? activeState.cursorX
+      : Math.round(activeState.overlayW * 0.5);
+    var startY = (typeof activeState.cursorY === 'number' && Number.isFinite(activeState.cursorY))
+      ? activeState.cursorY
+      : Math.round(activeState.overlayH * 0.5);
+    var dist = Math.hypot(endX - startX, endY - startY);
+    var moveDuration = clampNum(0.32 + dist / 1400, 0.34, 0.62);
+
+    positionCursorEl(startX, startY, false);
+    activeState.cursorAnim = {
+      token: token,
+      phase: 'move', // 'move' -> 'click' -> 'hold'
+      startX: startX,
+      startY: startY,
+      endX: endX,
+      endY: endY,
+      elapsed: 0,
+      moveDuration: moveDuration,
+      clickDuration: 0.22,
+      holdDuration: 0.6,
+      clicked: false,
+      action: (opts && opts.skipClick) ? null : action
+    };
   }
 
   function resolveTargetRect(piece, opts) {
@@ -1158,10 +1526,21 @@
     listPopoverEl.appendChild(ol);
   }
 
+  function syncAirCanvasSize() {
+    if (!airCanvasEl) return;
+    var vw = Math.max(1, Math.round(root.innerWidth || 1024));
+    var vh = Math.max(1, Math.round(root.innerHeight || 768));
+    if (airCanvasEl.width !== vw || airCanvasEl.height !== vh) {
+      airCanvasEl.width = vw;
+      airCanvasEl.height = vh;
+    }
+  }
+
   function renderCanvasFrame() {
     if (!canvasCtx || !canvasEl) return;
     canvasCtx.clearRect(0, 0, canvasEl.width, canvasEl.height);
 
+    var isAirborne = activeState.mode === 'enterJump' || activeState.mode === 'somersault';
     var pointerTarget = null;
     if (activeState.mode === 'point' && activeState.targetRect) {
       pointerTarget = {
@@ -1183,6 +1562,39 @@
       );
       enterShadowScale = ePose.shadowScale;
       enterLandY = activeState.enterAnim.endY;
+    }
+
+    // Use the unclipped viewport transition canvas for enterJump and somersault so Ri
+    // visibly hops off and flips back onto the top of the app window's title bar.
+    if (isAirborne && airCanvasEl && airCanvasCtx) {
+      syncAirCanvasSize();
+      airCanvasEl.hidden = false;
+      airCanvasCtx.clearRect(0, 0, airCanvasEl.width, airCanvasEl.height);
+      var ovRect = (overlayEl && typeof overlayEl.getBoundingClientRect === 'function')
+        ? overlayEl.getBoundingClientRect()
+        : { left: 0, top: 0 };
+      var offX = (ovRect && typeof ovRect.left === 'number') ? ovRect.left : 0;
+      var offY = (ovRect && typeof ovRect.top === 'number') ? ovRect.top : 0;
+      drawWalkingProfessorRi(airCanvasCtx, {
+        x: offX + activeState.curX,
+        y: offY + activeState.curY,
+        scale: activeState.scale,
+        mode: activeState.mode,
+        flipX: activeState.facingLeft,
+        phase: activeState.animPhase,
+        spinAngle: activeState.mode === 'somersault' ? activeState.spinAngle : 0,
+        squash: activeState.mode === 'enterJump' ? activeState.landSquash : 0,
+        shadowScale: enterShadowScale,
+        landY: typeof enterLandY === 'number' ? offY + enterLandY : undefined,
+        targetRect: null,
+        pointerTarget: null
+      });
+      return;
+    }
+
+    if (airCanvasEl && airCanvasCtx) {
+      airCanvasCtx.clearRect(0, 0, airCanvasEl.width, airCanvasEl.height);
+      airCanvasEl.hidden = true;
     }
 
     drawWalkingProfessorRi(canvasCtx, {
@@ -1249,7 +1661,7 @@
       if (!activeState.open) return;
       attachIframeScrollListener(iframe);
       if (activeState.plan && activeState.plan.pieces.length > 0) {
-        goToPiece(activeState.pieceIndex, true);
+        goToPiece(activeState.pieceIndex, { instant: true });
       }
     };
     iframe.addEventListener('load', onLoad);
@@ -1297,11 +1709,17 @@
     renderCanvasFrame();
   }
 
-  function goToPiece(idx, instant) {
+  function goToPiece(idx, opts) {
     var plan = activeState.plan;
     if (!plan || !plan.pieces || plan.pieces.length === 0) return;
-    measureOverlay();
+    var instant = typeof opts === 'boolean' ? opts : Boolean(opts && opts.instant);
+    var skipClick = Boolean(opts && typeof opts === 'object' && opts.skipClick);
     var clamped = clampNum(idx, 0, plan.pieces.length - 1);
+    var pieceChanged = clamped !== activeState.pieceIndex;
+    if (pieceChanged) {
+      dismissOpenIframeSubWindow();
+    }
+    measureOverlay();
     activeState.pieceIndex = clamped;
 
     var piece = plan.pieces[clamped];
@@ -1329,6 +1747,7 @@
     updateMascotDockPosition();
     positionHighlightAndBubble();
     renderCanvasFrame();
+    startCursorAction(piece, { instant: instant, skipClick: skipClick });
   }
 
   function isHostWindowGone() {
@@ -1357,6 +1776,61 @@
       activeState.animPhase += dt;
     }
 
+    // If the app window wasn't open yet (e.g. async/auth open), attach as soon as its frame appears.
+    if (!hostFrameEl && activeState.slug) {
+      var frameCheckNow = Date.now();
+      if (frameCheckNow - activeState.lastFrameCheckAt >= TARGET_SYNC_INTERVAL_MS) {
+        activeState.lastFrameCheckAt = frameCheckNow;
+        var lateFrame = findHostFrame(activeState.slug);
+        if (lateFrame) {
+          attachToHostFrame(lateFrame);
+          attachIframeListeners();
+          measureOverlay();
+          if (activeState.plan && activeState.plan.pieces.length > 0) {
+            goToPiece(activeState.pieceIndex, { instant: true });
+          } else {
+            updateMascotDockPosition();
+            positionHighlightAndBubble();
+          }
+        }
+      }
+    }
+
+    // Step emulated mouse cursor glide + click + ripple animation
+    if (activeState.cursorAnim) {
+      var ca = activeState.cursorAnim;
+      ca.elapsed += dt;
+      if (ca.phase === 'move') {
+        var mp = Math.min(1, ca.elapsed / Math.max(0.01, ca.moveDuration));
+        var cPose = computeCursorPose(ca.startX, ca.startY, ca.endX, ca.endY, mp);
+        activeState.cursorX = cPose.x;
+        activeState.cursorY = cPose.y;
+        positionCursorEl(cPose.x, cPose.y, false);
+        if (mp >= 1) {
+          ca.phase = 'click';
+          ca.elapsed = 0;
+          positionCursorEl(ca.endX, ca.endY, true);
+          triggerCursorRipple(ca.endX, ca.endY);
+          if (!ca.clicked) {
+            ca.clicked = true;
+            if (ca.action && ca.action.safeClick) {
+              performIframeClick(ca.action);
+            }
+          }
+        }
+      } else if (ca.phase === 'click') {
+        if (ca.elapsed >= ca.clickDuration) {
+          ca.phase = 'hold';
+          ca.elapsed = 0;
+          positionCursorEl(ca.endX, ca.endY, false);
+        }
+      } else if (ca.phase === 'hold') {
+        if (ca.elapsed >= ca.holdDuration) {
+          activeState.cursorAnim = null;
+        }
+      }
+    }
+
     if (activeState.mode === 'enterJump' && activeState.enterAnim) {
       var ea = activeState.enterAnim;
       ea.elapsed += dt;
@@ -1374,6 +1848,10 @@
         if (activeState.plan && activeState.plan.pieces.length > 0) {
           activeState.mode = 'point';
           activeState.facingLeft = finalFlip !== null ? finalFlip : ePose.facingLeft;
+          var landingPiece = activeState.plan.pieces[activeState.pieceIndex];
+          if (landingPiece && !activeState.cursorAnim) {
+            startCursorAction(landingPiece, { instant: false });
+          }
         } else {
           activeState.mode = 'idle';
         }
@@ -1608,11 +2086,34 @@
       listPopoverEl.setAttribute('aria-label', 'Numbered application breakdown');
       listPopoverEl.hidden = true;
 
+      cursorRippleEl = document.createElement('div');
+      cursorRippleEl.className = 'ri-tour-cursor-ripple';
+      cursorRippleEl.setAttribute('aria-hidden', 'true');
+      cursorRippleEl.hidden = true;
+
+      cursorEl = document.createElement('div');
+      cursorEl.className = 'ri-tour-cursor';
+      cursorEl.setAttribute('aria-hidden', 'true');
+      cursorEl.hidden = true;
+      cursorEl.appendChild(makeCursorSvg());
+
       overlayEl.appendChild(canvasEl);
       overlayEl.appendChild(highlightEl);
+      overlayEl.appendChild(cursorRippleEl);
+      overlayEl.appendChild(cursorEl);
       overlayEl.appendChild(bubbleEl);
       overlayEl.appendChild(listPopoverEl);
       overlayEl.appendChild(mascotDockEl);
+    }
+
+    if (!airCanvasEl && typeof document !== 'undefined' && document.body) {
+      airCanvasEl = document.createElement('canvas');
+      airCanvasEl.id = 'ri-tour-air-canvas';
+      airCanvasEl.className = 'ri-tour-air-canvas';
+      airCanvasEl.setAttribute('aria-hidden', 'true');
+      airCanvasEl.hidden = true;
+      airCanvasCtx = airCanvasEl.getContext ? airCanvasEl.getContext('2d') : null;
+      document.body.appendChild(airCanvasEl);
     }
 
     if (!activeState.keyHandlerInstalled) {
@@ -1629,15 +2130,8 @@
     if (!slug || typeof document === 'undefined') return;
     ensureUI();
 
-    var frame = findHostFrame(String(slug), opts);
-    var well = frame && frame.querySelector ? frame.querySelector('.app-win-frame-well') : null;
-    hostFrameEl = frame;
-    hostWellEl = well || document.body;
-
-    if (overlayEl.parentNode !== hostWellEl) {
-      hostWellEl.appendChild(overlayEl);
-    }
-    overlayEl.classList.toggle('is-viewport-fallback', !well);
+    var frame = ensureAppWindowOpen(String(slug), opts);
+    attachToHostFrame(frame);
     overlayEl.hidden = false;
 
     activeState.open = true;
@@ -1654,9 +2148,12 @@
     activeState.enterAnim = null;
     activeState.exitAnim = null;
     activeState.targetRect = null;
+    activeState.lastOpenedOpener = false;
+    activeState.lastFrameCheckAt = 0;
+    hideCursor();
 
     measureOverlay();
-    var startEdge = computeExitEdgeTarget();
+    var startEdge = computeTitleBarPerchOrigin(opts);
     var landX = clampNum(startEdge.x, 48, Math.max(48, activeState.overlayW - 24 * activeState.scale - 48));
     var landY = clampNum(Math.round(activeState.overlayH * 0.28), 32, Math.max(32, activeState.overlayH - 32 * activeState.scale - CONTROL_BAR_H - 16));
     if (!prefersReducedMotion() && typeof root.requestAnimationFrame === 'function') {
@@ -1672,7 +2169,7 @@
         endX: landX,
         endY: landY,
         elapsed: 0,
-        duration: 0.46,
+        duration: 0.48,
         finalFacingLeft: null
       };
       if (mascotDockEl) mascotDockEl.hidden = true;
@@ -1760,11 +2257,17 @@
     activeState.landSquash = 0;
     activeState.enterAnim = null;
     activeState.exitAnim = null;
+    activeState.lastOpenedOpener = false;
+    hideCursor();
     detachIframeListeners();
     hostFrameEl = null;
     hostWellEl = null;
     stopAnimation();
     if (mascotDockEl) mascotDockEl.hidden = false;
+    if (airCanvasEl) {
+      if (airCanvasCtx) airCanvasCtx.clearRect(0, 0, airCanvasEl.width, airCanvasEl.height);
+      airCanvasEl.hidden = true;
+    }
     if (overlayEl) {
       overlayEl.hidden = true;
       if (overlayEl.parentNode) {
@@ -1791,6 +2294,7 @@
     }
     // Immediately hide tutorial UI so Professor Ri can somersault cleanly back to the window edge.
     activeState.listOpen = false;
+    hideCursor();
     if (highlightEl) highlightEl.hidden = true;
     if (bubbleEl) bubbleEl.hidden = true;
     if (listPopoverEl) listPopoverEl.hidden = true;
@@ -1830,9 +2334,12 @@
   var RiTutorial = Object.freeze({
     parseTutorialJson: parseTutorialJson,
     computePointerTarget: computePointerTarget,
+    computeCursorPose: computeCursorPose,
+    isSafeAutoClickElement: isSafeAutoClickElement,
     computeMascotSpot: computeMascotSpot,
     computeEntryJumpPose: computeEntryJumpPose,
     computeSomersaultPose: computeSomersaultPose,
+    ensureAppWindowOpen: ensureAppWindowOpen,
     drawWalkingProfessorRi: drawWalkingProfessorRi,
     drawProfessorScene: drawProfessorScene,
     open: open,
