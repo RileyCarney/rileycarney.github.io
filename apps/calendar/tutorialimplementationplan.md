@@ -6,7 +6,7 @@ Calendar (`apps/calendar/`) is a client-side day breakdown and shared event mana
 
 ## Mascot Presentation: Professor Ri
 
-Whenever Calendar is the focused window, Ri perches on its top windowpane with both arms draped over the border. Clicking Ri opens Professor Ri with glasses, a mortarboard teacher cap, and a slate blackboard showing chalk lessons and diagrams for each part of the calendar system.
+Whenever Calendar is focused on the desktop, Ri leaps onto the top windowpane with both gloved arms draped over the frame. Clicking Ri launches Professor Ri directly inside the application window wearing glasses and a mortarboard teacher cap with a swaying gold tassel. Professor Ri walks to each part of the app, points at it with a chalk pointer and highlight ring, explains what it does alongside optional blackboard diagrams and software company architecture examples, and provides `<` (previous), a numbered list icon button (full `1..N` app breakdown), and `>` (next) icon buttons right beneath the mascot.
 
 ## Application Pieces
 
@@ -32,6 +32,12 @@ Professor Ri adjusts his glasses and draws a hub-and-spoke diagram in chalk: ins
 - **Apple iCloud Calendar**: Synchronizes shared event records through a unified local cache + encrypted sync store used across Calendar, Mail, and Spotlight.
 - **Cal.com**: Centralizes availability and booking mutations in a shared scheduling data layer consumed by dashboards, embeds, and API webhooks.
 
+#### Interactive Target
+
+- **Selector**: `#day-list, #day-allday`
+- **Anchor**: `52%, 52%`
+- **Tour Spot**: `Encrypted Day Event List`
+
 ### Piece 2: Day Breakdown View & Date Navigation
 
 #### Summary
@@ -53,6 +59,12 @@ Professor Ri chalks `YYYY-MM-DD` in big letters: ISO calendar date strings sort 
 - **Microsoft Outlook**: Separates floating all-day calendar dates from timezone-aware timed instants so daylight-saving transitions do not shift birthdays or holidays.
 - **Notion Calendar**: Uses keyboard-driven day/week navigation indexed by canonical ISO date keys for fast agenda jumps and multi-calendar overlays.
 - **Airbnb**: Stores check-in/check-out reservation dates as locale-independent ISO date strings to avoid booking shifts across traveler timezones.
+
+#### Interactive Target
+
+- **Selector**: `#day-prev, #day-jump, #day-today, #day-next`
+- **Anchor**: `38%, 14%`
+- **Tour Spot**: `Date Navigation Bar`
 
 ### Piece 3: Event Creation, Editing & Time Normalization
 
@@ -76,6 +88,12 @@ Professor Ri points his chalk stick at the timeline rules: an event can be all-d
 - **Calendly**: Validates event intervals and conflict bounds deterministically before committing booking records to the user's primary calendar.
 - **Slack**: Parses and normalizes reminder timestamps client-side before syncing structured event objects to workspace notification schedulers.
 
+#### Interactive Target
+
+- **Selector**: `#day-new, #ev-modal`
+- **Anchor**: `84%, 14%`
+- **Tour Spot**: `Create & Edit Events`
+
 ### Piece 4: RiApp & Hub AI Capability Bridge
 
 #### Summary
@@ -98,9 +116,15 @@ Professor Ri circles the permission gate on the chalkboard: exposing structured 
 - **Microsoft 365 Copilot**: Routes calendar reads and meeting creation through Microsoft Graph with OAuth scopes and explicit user confirmation for event writes.
 - **Zapier**: Wraps calendar integrations in schema-typed triggers and actions so automated workflows validate dates and payloads before modifying schedules.
 
+#### Interactive Target
+
+- **Selector**: `#day-minimap, #day-list`
+- **Anchor**: `82%, 68%`
+- **Tour Spot**: `Day Minimap & RiApp Bridge`
+
 ## Interactive Tutorial Implementation Checklist
 
 - [x] Create `apps/calendar/tutorialimplementationplan.md`.
 - [x] Connect Professor Ri perch & click-to-tutorial modal for `calendar`.
-- [ ] Add optional guided highlights for date jump, all-day toggle, and event list.
-- [ ] Verify all 4 pieces render in Professor Ri's blackboard modal.
+- [x] Add optional guided highlights for date jump, all-day toggle, and event list.
+- [x] Verify all 4 pieces render in Professor Ri's blackboard modal.

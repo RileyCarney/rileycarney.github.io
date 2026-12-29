@@ -6,7 +6,7 @@ Passkey Lab (`apps/passkey-lab/`) is a 100% client-side, strictly ephemeral debu
 
 ## Mascot Presentation: Professor Ri
 
-Whenever Passkey Lab is focused, Ri leaps onto the windowpane with both arms draped over the frame. Clicking Ri opens Professor Ri wearing glasses and a mortarboard teacher cap beside a slate blackboard radiating chalk text explaining each identity protocol stage.
+Whenever Passkey Lab is focused on the desktop, Ri leaps onto the top windowpane with both gloved arms draped over the frame. Clicking Ri launches Professor Ri directly inside the application window wearing glasses and a mortarboard teacher cap with a swaying gold tassel. Professor Ri walks to each part of the app, points at it with a chalk pointer and highlight ring, explains what it does alongside optional blackboard diagrams and software company architecture examples, and provides `<` (previous), a numbered list icon button (full `1..N` app breakdown), and `>` (next) icon buttons right beneath the mascot.
 
 ## Application Pieces
 
@@ -32,6 +32,12 @@ Professor Ri adjusts his glasses and sketches the RP-to-Authenticator triangle: 
 - **GitHub**: Supports WebAuthn passkeys and hardware security keys for developer authentication with origin-bound assertion verification.
 - **Cloudflare**: Uses FIDO2/WebAuthn hardware keys internally across Zero Trust access to enforce phishing-resistant MFA.
 
+#### Interactive Target
+
+- **Selector**: `#tab-live, #panel-live, #btn-live-create`
+- **Anchor**: `24%, 22%`
+- **Tour Spot**: `Live Passkey Ceremony Lab`
+
 ### Piece 2: Bounded CBOR, ASN.1 DER & WebAuthn Inspector
 
 #### Summary
@@ -52,6 +58,12 @@ Professor Ri writes `DER (ASN.1) -> P1363 (r||s)` on the blackboard: WebAuthn au
 - **Duo / Cisco**: Operate WebAuthn relying-party servers that validate `RP ID` hashes, `UV`/`UP` flags, and COSE public keys identically to this inspector.
 - **Yubico**: Designs FIDO2 authenticator hardware emitting canonical CBOR/COSE structures with monotonic sign counters to detect cloned tokens.
 - **Okta**: Inspects AAGUID metadata and attestation flags to enforce enterprise passkey policies (e.g., hardware-backed vs synced).
+
+#### Interactive Target
+
+- **Selector**: `#tab-webauthn, #panel-webauthn`
+- **Anchor**: `46%, 22%`
+- **Tour Spot**: `CBOR & WebAuthn Inspector`
 
 ### Piece 3: JWT / JWK Verifier & Security Linter
 
@@ -75,6 +87,12 @@ Professor Ri taps his chalk stick on `NEVER TRUST header.alg`: letting an incomi
 - **Stripe**: Signs and verifies webhooks/tokens with explicit algorithm pinning and tight timestamp tolerances to stop replay attacks.
 - **Google Cloud IAM**: Validates OIDC/JWT tokens against pinned JWKS keys with bounded clock skew rules before authorizing API requests.
 
+#### Interactive Target
+
+- **Selector**: `#tab-jwt`
+- **Anchor**: `66%, 22%`
+- **Tour Spot**: `JWT / JWK Security Verifier`
+
 ### Piece 4: Hardened SAML / OIDC Decoder & Ephemeral Wipe
 
 #### Summary
@@ -97,9 +115,15 @@ Professor Ri circles the 1 MB cap and DTD guard: SAML XML combines Base64, raw D
 - **AWS IAM Identity Center**: Validates SAML `Audience`, `Conditions`, and certificate chains strictly before exchanging assertions for short-lived STS credentials.
 - **jwt.io / Auth0 Tooling**: Emphasize local client-side inspection of identity tokens so secrets and assertions are not leaked to remote logging servers.
 
+#### Interactive Target
+
+- **Selector**: `#tab-saml, #btn-wipe-session`
+- **Anchor**: `84%, 14%`
+- **Tour Spot**: `SAML Decoder & Session Wipe`
+
 ## Interactive Tutorial Implementation Checklist
 
 - [x] Create `apps/passkey-lab/tutorialimplementationplan.md`.
 - [x] Connect Professor Ri perch & click-to-tutorial modal for `passkey-lab`.
-- [ ] Add optional highlights on the 4 tabs (Ceremony Lab, WebAuthn Inspector, JWT/JWK, SAML) and Wipe Session button.
-- [ ] Verify all 4 pieces display cleanly in Professor Ri's blackboard modal.
+- [x] Add optional highlights on the 4 tabs (Ceremony Lab, WebAuthn Inspector, JWT/JWK, SAML) and Wipe Session button.
+- [x] Verify all 4 pieces display cleanly in Professor Ri's blackboard modal.

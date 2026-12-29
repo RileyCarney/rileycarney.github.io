@@ -6,7 +6,7 @@ Password Manager (`apps/password-manager/`) is a zero-backend encrypted vault st
 
 ## Mascot Presentation: Professor Ri
 
-Whenever Password Manager is focused, Ri leaps onto the windowpane with both arms draped over the frame. Clicking Ri opens Professor Ri wearing glasses and a mortarboard teacher cap beside a slate blackboard radiating chalk text explaining each cryptographic and storage layer.
+Whenever Password Manager is focused on the desktop, Ri leaps onto the top windowpane with both gloved arms draped over the frame. Clicking Ri launches Professor Ri directly inside the application window wearing glasses and a mortarboard teacher cap with a swaying gold tassel. Professor Ri walks to each part of the app, points at it with a chalk pointer and highlight ring, explains what it does alongside optional blackboard diagrams and software company architecture examples, and provides `<` (previous), a numbered list icon button (full `1..N` app breakdown), and `>` (next) icon buttons right beneath the mascot.
 
 ## Application Pieces
 
@@ -32,6 +32,12 @@ Professor Ri adjusts his glasses and draws the layered key chain on the blackboa
 - **Bitwarden**: Uses client-side key derivation (Argon2id / PBKDF2) and HKDF-expanded symmetric keys to decrypt credentials strictly on the user's device.
 - **Signal / Apple iMessage (PQ3)**: Pair classical cryptography with post-quantum key encapsulation (ML-KEM/Kyber) to defend against future quantum decryption.
 
+#### Interactive Target
+
+- **Selector**: `#vault-gate, #vault-create-form, #vault-unlock-form`
+- **Anchor**: `50%, 44%`
+- **Tour Spot**: `Vault v4 Unlock Gate`
+
 ### Piece 2: Ciphertext-Only Storage & Memory Zeroing Lifecycle
 
 #### Summary
@@ -52,6 +58,12 @@ Professor Ri taps his chalk stick on the eraser icon: encrypting data at rest is
 - **KeePassXC**: Clears derived key bytes and auto-locks vault sessions on idle, suspend, or window close to minimize RAM exposure.
 - **1Password**: Uses zero-knowledge client-side decryption and automatic vault locking timers so unlocked secrets never linger indefinitely.
 - **HashiCorp Vault**: Enforces strict key-lease lifecycles and memory hygiene to limit credential blast radius on runtime nodes.
+
+#### Interactive Target
+
+- **Selector**: `#btn-lock-vault, #btn-export-backup`
+- **Anchor**: `84%, 12%`
+- **Tour Spot**: `Lock & Backup Controls`
 
 ### Piece 3: CSPRNG Generator, Groups & Instant Search
 
@@ -74,6 +86,12 @@ Professor Ri writes `Math.random() != Crypto` in bright yellow chalk: `Math.rand
 - **Apple Passwords**: Organizes credentials into shared groups/folders while preserving non-destructive reassignment rules when groups change.
 - **Google Chrome Password Manager**: Runs local search and masking toggles purely on the client without re-transmitting plaintext fields over the network.
 
+#### Interactive Target
+
+- **Selector**: `#search-input, #new-group-form, #btn-new-entry`
+- **Anchor**: `34%, 32%`
+- **Tour Spot**: `Generator, Groups & Search`
+
 ### Piece 4: Redacted AI Metadata Boundary
 
 #### Summary
@@ -95,9 +113,15 @@ Professor Ri draws a thick chalk wall between the Vault and the Agent API: an as
 - **HashiCorp Vault**: Enforces policy-scoped metadata endpoints allowing CI/CD observers to audit key names and rotation status without viewing secret values.
 - **GitHub Actions**: Masks secret values and prevents automation logs/APIs from exposing stored repository secret plaintexts.
 
+#### Interactive Target
+
+- **Selector**: `#main-content, #btn-import-backup`
+- **Anchor**: `66%, 64%`
+- **Tour Spot**: `Vault Workspace & Restore`
+
 ## Interactive Tutorial Implementation Checklist
 
 - [x] Create `apps/password-manager/tutorialimplementationplan.md`.
 - [x] Connect Professor Ri perch & click-to-tutorial modal for `password-manager`.
-- [ ] Add optional highlights on the vault lock toggle, CSPRNG generator, and group filter sidebar.
-- [ ] Verify all 4 pieces display cleanly in Professor Ri's blackboard modal.
+- [x] Add optional highlights on the vault lock toggle, CSPRNG generator, and group filter sidebar.
+- [x] Verify all 4 pieces display cleanly in Professor Ri's blackboard modal.

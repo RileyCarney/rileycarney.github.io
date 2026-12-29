@@ -6,7 +6,7 @@ Paint (`apps/paint/`) is a zero-dependency client-side layered raster drawing an
 
 ## Mascot Presentation: Professor Ri
 
-Whenever Paint is focused, Ri leaps onto the windowpane with both arms draped over the frame. Clicking Ri opens Professor Ri wearing glasses and a mortarboard teacher cap beside a slate blackboard radiating chalk text explaining each subsystem of the raster editor.
+Whenever Paint is focused on the desktop, Ri leaps onto the top windowpane with both gloved arms draped over the frame. Clicking Ri launches Professor Ri directly inside the application window wearing glasses and a mortarboard teacher cap with a swaying gold tassel. Professor Ri walks to each part of the app, points at it with a chalk pointer and highlight ring, explains what it does alongside optional blackboard diagrams and software company architecture examples, and provides `<` (previous), a numbered list icon button (full `1..N` app breakdown), and `>` (next) icon buttons right beneath the mascot.
 
 ## Application Pieces
 
@@ -32,6 +32,12 @@ Professor Ri adjusts his glasses and stacks three chalk rectangles: non-destruct
 - **Figma / Canva**: Maintain scene-graph layer trees rendered into composited viewport tiles so reordering and visibility toggles stay instantaneous.
 - **Procreate**: Isolates drawing layers in offscreen GPU textures and merges them during final display composition and export.
 
+#### Interactive Target
+
+- **Selector**: `#viewport-stage, #display-canvas, #inspector-panel`
+- **Anchor**: `52%, 52%`
+- **Tour Spot**: `Canvas & Layer Compositor`
+
 ### Piece 2: Drawing Tools & Iterative Scanline Flood Fill
 
 #### Summary
@@ -52,6 +58,12 @@ Professor Ri writes `No Recursion = No Stack Overflow` in yellow chalk: a recurs
 - **Photopea**: Uses browser-native typed pixel buffers and iterative scanline algorithms to run desktop-class editing tools in pure client-side code.
 - **Krita**: Interpolates dab spacing along pointer vectors with pressure curves so rapid mouse or stylus strokes stay smooth with no gaps.
 - **Excalidraw / tldraw**: Separate live tool preview rendering from committed document mutations so dragging shapes feels crisp at 60+ fps.
+
+#### Interactive Target
+
+- **Selector**: `#btn-zoom-in, #viewport-stage, #swatch-palette`
+- **Anchor**: `22%, 44%`
+- **Tour Spot**: `Drawing Tools & Palette`
 
 ### Piece 3: Dirty-Rect Undo/Redo & Memory-Budget Eviction
 
@@ -75,6 +87,12 @@ Professor Ri circles a tiny square inside a big frame: saving the entire 4K canv
 - **Adobe Photoshop**: Caps history states and swaps older snapshots under explicit memory budgets to keep long editing sessions stable.
 - **Blender**: Combines compact structural diffs with bounded undo memory limits to balance history depth against RAM usage.
 
+#### Interactive Target
+
+- **Selector**: `#btn-undo, #btn-redo, #menu-edit`
+- **Anchor**: `28%, 12%`
+- **Tour Spot**: `Dirty-Rect Undo / Redo`
+
 ### Piece 4: Hardened File I/O, Magic-Byte Checks & `.paint.json`
 
 #### Summary
@@ -96,9 +114,15 @@ Professor Ri taps his chalk stick on the security guard box: renaming a maliciou
 - **GitHub / Discord**: Enforce decompression-bomb dimension limits across user-uploaded avatars and attachments to defend backend and client decoders.
 - **Figma**: Uses a structured versioned project format alongside raster export pipelines so editable layers survive round-trips losslessly.
 
+#### Interactive Target
+
+- **Selector**: `#menu-file, #btn-toggle-inspector`
+- **Anchor**: `14%, 12%`
+- **Tour Spot**: `Hardened File I/O & Export`
+
 ## Interactive Tutorial Implementation Checklist
 
 - [x] Create `apps/paint/tutorialimplementationplan.md`.
 - [x] Connect Professor Ri perch & click-to-tutorial modal for `paint`.
-- [ ] Add optional highlights on the tool rail, layer stack panel, and `.paint.json` export menu.
-- [ ] Verify all 4 pieces display cleanly in Professor Ri's blackboard modal.
+- [x] Add optional highlights on the tool rail, layer stack panel, and `.paint.json` export menu.
+- [x] Verify all 4 pieces display cleanly in Professor Ri's blackboard modal.

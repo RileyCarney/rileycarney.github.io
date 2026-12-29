@@ -6,7 +6,7 @@ To do (`apps/to-do-list/`) is a standalone, zero-backend scrollable task manager
 
 ## Mascot Presentation: Professor Ri
 
-Whenever To do is focused, Ri leaps onto the windowpane with both arms draped over the frame. Clicking Ri opens Professor Ri wearing glasses and a mortarboard teacher cap beside a slate blackboard radiating chalk text explaining each part of the task manager.
+Whenever To do is focused on the desktop, Ri leaps onto the top windowpane with both gloved arms draped over the frame. Clicking Ri launches Professor Ri directly inside the application window wearing glasses and a mortarboard teacher cap with a swaying gold tassel. Professor Ri walks to each part of the app, points at it with a chalk pointer and highlight ring, explains what it does alongside optional blackboard diagrams and software company architecture examples, and provides `<` (previous), a numbered list icon button (full `1..N` app breakdown), and `>` (next) icon buttons right beneath the mascot.
 
 ## Application Pieces
 
@@ -29,6 +29,12 @@ Professor Ri adjusts his glasses and draws a minimal task record on the blackboa
 - **Todoist / Things**: Use compact local task objects indexed by stable IDs and folder/project references so rapid check-offs remain instant even offline.
 - **Linear**: Applies optimistic local state mutations so adding or completing items updates the UI with zero perceived lag.
 - **Apple Reminders**: Separates list metadata from task item records to make reordering and bulk cleanup fast and safe.
+
+#### Interactive Target
+
+- **Selector**: `#add-todo-form, #todo-list-scroll`
+- **Anchor**: `50%, 34%`
+- **Tour Spot**: `Task Quick-Add & List`
 
 ### Piece 2: Hierarchical Folder Explorer & Drag-and-Drop
 
@@ -53,6 +59,12 @@ Professor Ri sketches a tree with parent pointers: representing folders with `pa
 - **Notion / Obsidian**: Pair nested sidebar trees with drag-and-drop reparenting to organize notes and checklists effortlessly.
 - **VS Code Explorer**: Tracks tree expansion state and drag-drop targets cleanly over flat ID-indexed node maps.
 
+#### Interactive Target
+
+- **Selector**: `#toggle-folder-form-btn, #todo-board`
+- **Anchor**: `26%, 54%`
+- **Tour Spot**: `Nested Folder Explorer`
+
 ### Piece 3: Optional Post-Quantum Encryption & Vault Migration
 
 #### Summary
@@ -75,6 +87,12 @@ Professor Ri writes `v1/v2 -> v3` on the chalkboard: security algorithms evolve!
 - **Signal / Cloudflare**: Layer post-quantum ML-KEM key encapsulation alongside battle-tested classical symmetric encryption.
 - **KeePass**: Supports progressive KDF algorithm upgrades (AES-KDF -> Argon2id) while maintaining backward read compatibility.
 
+#### Interactive Target
+
+- **Selector**: `#lock-vault-btn, #setting-encryption-toggle`
+- **Anchor**: `76%, 16%`
+- **Tour Spot**: `Encryption & Vault Lock`
+
 ### Piece 4: Markdown `.zip` Export & Hub AI Action Gate
 
 #### Summary
@@ -96,9 +114,15 @@ Professor Ri circles the `.zip` archive and `VAULT_LOCKED` badge: exporting plai
 - **Notion**: Supports hierarchical Markdown + ZIP exports preserving folder structure across workspaces.
 - **Apple Siri / Shortcuts**: Enforce device-lock checks (`VAULT_LOCKED`) before allowing automated assistants to read or mutate private reminders.
 
+#### Interactive Target
+
+- **Selector**: `#download-menu-btn, #todo-search-input`
+- **Anchor**: `84%, 24%`
+- **Tour Spot**: `Markdown ZIP Export & Search`
+
 ## Interactive Tutorial Implementation Checklist
 
 - [x] Create `apps/to-do-list/tutorialimplementationplan.md`.
 - [x] Connect Professor Ri perch & click-to-tutorial modal for `to-do-list`.
-- [ ] Add optional highlights on the quick-add `+` bar, nested folder explorer, and encryption toggle.
-- [ ] Verify all 4 pieces display cleanly in Professor Ri's blackboard modal.
+- [x] Add optional highlights on the quick-add `+` bar, nested folder explorer, and encryption toggle.
+- [x] Verify all 4 pieces display cleanly in Professor Ri's blackboard modal.

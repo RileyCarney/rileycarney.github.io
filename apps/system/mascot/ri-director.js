@@ -540,7 +540,7 @@
       }
       if (document.body.classList.contains('rc-auth-screen-open')) return;
       if (windowPerchState && windowPerchState.slug && root.RCRiTutorial && typeof root.RCRiTutorial.open === 'function') {
-        root.RCRiTutorial.open(windowPerchState.slug, windowPerchState.title);
+        root.RCRiTutorial.open(windowPerchState.slug, windowPerchState.title, { frame: windowPerchState.frame });
         return;
       }
       var isMobile = (root.matchMedia && root.matchMedia('(max-width: 640px)').matches) ||
@@ -2915,6 +2915,21 @@
           windowPerchState.title = focusedWin.title;
           windowPerchState.targetX = target.x;
           windowPerchState.targetY = target.y;
+        }
+
+        var activeTourSlug = (root.RCRiTutorial && typeof root.RCRiTutorial.isOpen === 'function' && root.RCRiTutorial.isOpen() &&
+          typeof root.RCRiTutorial.getActiveSlug === 'function')
+          ? root.RCRiTutorial.getActiveSlug()
+          : null;
+        if (activeTourSlug && activeTourSlug === focusedWin.slug) {
+          // Professor Ri is currently walking inside this window's tutorial overlay; keep dogs/Memory on background layer.
+          if (dogsMod && dogsState) {
+            drawDogs(focusedWin.rect.left, focusedWin.rect.top, scale, sw, false, dt, false);
+          } else {
+            stepAndDrawMemory(focusedWin.rect.left, focusedWin.rect.top, scale, sw, false, dt, reducedPerch);
+          }
+          syncHitbox(0, 0, 1, false);
+          return;
         }
 
         var pCtx = perchCtx || desktopCtx;

@@ -6,7 +6,7 @@ Amazon Returns (`apps/amazon-returns/`) is a standalone, zero-backend return tra
 
 ## Mascot Presentation: Professor Ri
 
-Whenever Amazon Returns is focused, Ri hops onto the windowpane with both arms draped over the top frame. Clicking Ri launches Professor Ri wearing glasses and a mortarboard teacher cap beside a slate blackboard with chalk text and diagrams explaining each component of the tracker.
+Whenever Amazon Returns is focused on the desktop, Ri leaps onto the top windowpane with both gloved arms draped over the frame. Clicking Ri launches Professor Ri directly inside the application window wearing glasses and a mortarboard teacher cap with a swaying gold tassel. Professor Ri walks to each part of the app, points at it with a chalk pointer and highlight ring, explains what it does alongside optional blackboard diagrams and software company architecture examples, and provides `<` (previous), a numbered list icon button (full `1..N` app breakdown), and `>` (next) icon buttons right beneath the mascot.
 
 ## Application Pieces
 
@@ -34,6 +34,12 @@ Professor Ri adjusts his glasses and draws the four object stores on the blackbo
 - **Shopify**: Normalizes merchant orders, return reasons, and fulfillment locations as distinct entities so catalog changes do not corrupt historical return records.
 - **Linear**: Uses client-side IndexedDB stores as a local-first persistence layer so list views stay instant while decoupling UI reads from network latency.
 
+#### Interactive Target
+
+- **Selector**: `#groups-container, #btn-new-order`
+- **Anchor**: `48%, 54%`
+- **Tour Spot**: `Return Orders & Storage`
+
 ### Piece 2: QR-Safe Blob Storage & Full-Screen Lightbox
 
 #### Summary
@@ -56,6 +62,12 @@ Professor Ri taps the chalk square on the blackboard: barcode scanners fail when
 - **United Airlines**: Keeps mobile boarding pass barcodes crisp and offline-cached on the device so airport gate scanners work even without cellular signal.
 - **Square**: Validates barcode geometry and contrast ratios in point-of-sale workflows to prevent scan misreads during rapid retail checkout.
 
+#### Interactive Target
+
+- **Selector**: `#btn-add-item, #item-modal`
+- **Anchor**: `76%, 14%`
+- **Tour Spot**: `Add Return & QR Image`
+
 ### Piece 3: Return Types & Order Grouping Engine
 
 #### Summary
@@ -76,6 +88,12 @@ Delete Order Group  --> Move Items to "Unassigned"
 - **Stripe**: Uses explicit fallback and archival state transitions when retiring metadata categories so financial ledger items never lose traceability.
 - **PostgreSQL / Supabase**: Models foreign-key `ON DELETE SET NULL` or explicit reassignment triggers to preserve child records when parent groups are removed.
 - **Atlassian Jira**: Requires safe status/category migration mappings whenever administrators delete issue workflows or project components.
+
+#### Interactive Target
+
+- **Selector**: `#btn-new-order, #groups-container`
+- **Anchor**: `28%, 32%`
+- **Tour Spot**: `Order Grouping & Types`
 
 ### Piece 4: Validation & Merge-Safe JSON Backup/Import
 
@@ -98,9 +116,15 @@ Professor Ri writes `MERGE = dedupe(uid)` in bright yellow chalk: portable JSON 
 - **Git**: Relies on content/ID-aware merge planning so combining two snapshots preserves unique records without clobbering existing history.
 - **Stripe API**: Enforces idempotency keys on write endpoints so retrying a batch import or network request never double-creates records.
 
+#### Interactive Target
+
+- **Selector**: `#btn-settings, #btn-remove-mode`
+- **Anchor**: `86%, 14%`
+- **Tour Spot**: `Backup, Import & Settings`
+
 ## Interactive Tutorial Implementation Checklist
 
 - [x] Create `apps/amazon-returns/tutorialimplementationplan.md`.
 - [x] Connect Professor Ri perch & click-to-tutorial modal for `amazon-returns`.
-- [ ] Add optional guided callouts for `+` add item, QR lightbox quiet-zone toggle, and Merge Import preview.
-- [ ] Verify all 4 pieces render clearly inside Professor Ri's blackboard modal.
+- [x] Add optional guided callouts for `+` add item, QR lightbox quiet-zone toggle, and Merge Import preview.
+- [x] Verify all 4 pieces render clearly inside Professor Ri's blackboard modal.

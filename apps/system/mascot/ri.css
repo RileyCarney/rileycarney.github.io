@@ -873,3 +873,324 @@ body.ri-dragging-mascot * {
   }
 }
 
+/* ==========================================================================
+   Professor Ri In-Window Walking Tour Overlay
+   ========================================================================== */
+
+.ri-tour-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+  overflow: hidden;
+  font-family: var(--d-font-mono, 'JetBrains Mono', monospace);
+  font-size: 12px;
+}
+
+.ri-tour-overlay.is-viewport-fallback {
+  position: fixed;
+  inset: 0;
+  z-index: 990;
+}
+
+.ri-tour-overlay[hidden],
+.ri-tour-highlight[hidden],
+.ri-tour-bubble[hidden],
+.ri-tour-list-popover[hidden] {
+  display: none !important;
+}
+
+.ri-tour-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  z-index: 2;
+}
+
+.ri-tour-highlight {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+  border: 2px solid #f6df8c;
+  background: rgba(246, 223, 140, 0.1);
+  box-shadow: 0 0 0 2px rgba(107, 63, 160, 0.85), 0 0 18px rgba(246, 223, 140, 0.4);
+  transition: left 0.22s ease, top 0.22s ease, width 0.22s ease, height 0.22s ease;
+}
+
+.ri-tour-highlight-badge {
+  position: absolute;
+  top: -11px;
+  left: -11px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #6b3fa0;
+  color: #ffffff;
+  border: 2px solid #f6df8c;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.ri-tour-mascot-dock {
+  position: absolute;
+  z-index: 4;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.ri-tour-mascot-hit {
+  width: 100%;
+  flex: 0 0 auto;
+  pointer-events: none;
+}
+
+.ri-tour-controls {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 4px;
+  margin-top: 2px;
+  background: var(--d-surface, #161b22);
+  color: var(--d-text, #e6edf3);
+  border: 2px solid #6b3fa0;
+  box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.5);
+  white-space: nowrap;
+}
+
+.ri-tour-icon-btn {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--d-bg, #0d1117);
+  color: var(--d-text, #e6edf3);
+  border: 1px solid var(--d-border, #808080);
+  cursor: pointer;
+  line-height: 1;
+}
+
+.ri-tour-icon-btn:hover:not(:disabled),
+.ri-tour-icon-btn:focus-visible:not(:disabled),
+.ri-tour-icon-btn.is-active {
+  background: #6b3fa0;
+  color: #ffffff;
+  border-color: #f6df8c;
+  outline: none;
+}
+
+.ri-tour-icon-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.ri-tour-icon-btn.ri-tour-close:hover:not(:disabled),
+.ri-tour-icon-btn.ri-tour-close:focus-visible:not(:disabled) {
+  background: #922b21;
+  border-color: #e74c3c;
+}
+
+.ri-tour-bubble {
+  position: absolute;
+  z-index: 3;
+  pointer-events: auto;
+  max-height: 58%;
+  overflow-y: auto;
+  background: var(--d-surface, #161b22);
+  color: var(--d-text, #e6edf3);
+  border: 2px solid #6b3fa0;
+  border-top: 3px solid #f6df8c;
+  box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.55);
+  padding: 9px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ri-tour-bubble-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 10px;
+}
+
+.ri-tour-step-badge {
+  background: #6b3fa0;
+  color: #ffffff;
+  padding: 2px 6px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.ri-tour-spot-badge {
+  color: #f6df8c;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ri-tour-bubble-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--d-text, #e6edf3);
+}
+
+.ri-tour-bubble-body {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--d-text, #e6edf3);
+}
+
+.ri-tour-details {
+  border-top: 1px dashed var(--d-border, #808080);
+  padding-top: 5px;
+  font-size: 11px;
+}
+
+.ri-tour-details > summary {
+  cursor: pointer;
+  color: #c5a3f0;
+  font-weight: 700;
+  user-select: none;
+}
+
+.ri-tour-diagram {
+  margin: 6px 0 6px 0;
+  padding: 6px 8px;
+  background: #1b3b2b;
+  color: #eef5f0;
+  border: 2px solid #7c4d2b;
+  font-family: inherit;
+  font-size: 10px;
+  line-height: 1.3;
+  overflow-x: auto;
+  white-space: pre;
+}
+
+.ri-tour-examples {
+  margin: 4px 0 0 0;
+  padding-left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  line-height: 1.4;
+}
+
+.ri-tour-list-popover {
+  position: absolute;
+  z-index: 5;
+  pointer-events: auto;
+  overflow-y: auto;
+  background: var(--d-surface, #161b22);
+  color: var(--d-text, #e6edf3);
+  border: 2px solid #6b3fa0;
+  box-shadow: 5px 5px 0 rgba(0, 0, 0, 0.6);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.ri-tour-list-head {
+  font-size: 12px;
+  border-bottom: 1px solid var(--d-border, #808080);
+  padding-bottom: 5px;
+  color: #f6df8c;
+}
+
+.ri-tour-list-summary {
+  margin: 0;
+  font-size: 10.5px;
+  line-height: 1.35;
+  color: var(--d-muted, #8b949e);
+}
+
+.ri-tour-breakdown {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.ri-tour-breakdown-item {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  text-align: left;
+  padding: 6px 8px;
+  background: var(--d-bg, #0d1117);
+  color: var(--d-text, #e6edf3);
+  border: 1px solid var(--d-border, #808080);
+  font-family: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.ri-tour-breakdown-item:hover,
+.ri-tour-breakdown-item:focus-visible {
+  border-color: #f6df8c;
+  background: rgba(107, 63, 160, 0.28);
+  outline: none;
+}
+
+.ri-tour-breakdown-item.is-active {
+  border-color: #f6df8c;
+  background: rgba(107, 63, 160, 0.5);
+}
+
+.ri-tour-num-badge {
+  flex: 0 0 auto;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #6b3fa0;
+  color: #ffffff;
+  border: 1px solid #f6df8c;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.ri-tour-breakdown-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ri-tour-breakdown-desc {
+  font-size: 10px;
+  line-height: 1.3;
+  color: var(--d-muted, #8b949e);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ri-tour-highlight {
+    transition: none;
+  }
+}
+

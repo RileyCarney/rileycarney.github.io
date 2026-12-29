@@ -6,7 +6,7 @@ Education (`apps/education/`) delivers 20 built-in dual-audience task playbooks 
 
 ## Mascot Presentation: Professor Ri
 
-Whenever Education is focused, Ri leaps onto the top windowpane with both arms draped over the border. Clicking Ri opens Professor Ri wearing glasses and a mortarboard teacher cap beside a slate blackboard radiating chalk explanations and architecture diagrams for each piece of the learning platform.
+Whenever Education is focused on the desktop, Ri leaps onto the top windowpane with both gloved arms draped over the frame. Clicking Ri launches Professor Ri directly inside the application window wearing glasses and a mortarboard teacher cap with a swaying gold tassel. Professor Ri walks to each part of the app, points at it with a chalk pointer and highlight ring, explains what it does alongside optional blackboard diagrams and software company architecture examples, and provides `<` (previous), a numbered list icon button (full `1..N` app breakdown), and `>` (next) icon buttons right beneath the mascot.
 
 ## Application Pieces
 
@@ -32,6 +32,12 @@ Professor Ri adjusts his glasses and draws two parallel columns in chalk: humans
 - **Twilio**: Pairs interactive tutorial walkthroughs with strict machine-readable request/response contracts to minimize onboarding errors for both engineers and bots.
 - **HashiCorp**: Documents Terraform workflows with paired human runbooks and deterministic provider schemas so automated pipelines execute identical logic.
 
+#### Interactive Target
+
+- **Selector**: `#edu-subject-cards, #edu-lesson-list`
+- **Anchor**: `34%, 30%`
+- **Tour Spot**: `Curriculum Subjects & Lessons`
+
 ### Piece 2: Pure Engine, Filtering & Practice Verification
 
 #### Summary
@@ -52,6 +58,12 @@ Professor Ri underlines "Pure UMD Engine" on the chalkboard: keeping grading, fi
 - **Khan Academy**: Separates exercise grading and mastery calculation engines from frontend rendering so web, mobile, and offline test harnesses share one source of truth.
 - **Duolingo**: Runs deterministic spaced-repetition and answer-evaluation modules behind clean interfaces independent of client animation layers.
 - **LeetCode**: Isolates problem metadata, validation rules, and execution scoring engines from web UI components for reproducible evaluation.
+
+#### Interactive Target
+
+- **Selector**: `#edu-subcategory, #edu-difficulty, #edu-search`
+- **Anchor**: `52%, 18%`
+- **Tour Spot**: `Filter & Search Controls`
 
 ### Piece 3: Human / AI / Side-by-Side Workspace Controller
 
@@ -75,6 +87,12 @@ Professor Ri taps his chalk pointer between the two panes: Side-by-Side mode let
 - **MDN Web Docs**: Combines explanatory prose with interactive side-by-side live code and output sandboxes for immediate comprehension.
 - **Codecademy**: Aligns instructional narrative, editor inputs, and automated verification feedback in a unified split-pane learning layout.
 
+#### Interactive Target
+
+- **Selector**: `#edu-mode-human, #edu-mode-ai, #edu-mode-split, #edu-detail`
+- **Anchor**: `72%, 52%`
+- **Tour Spot**: `Human / AI / Split Modes`
+
 ### Piece 4: Multi-Format Exporter & AI Adapter Integration
 
 #### Summary
@@ -96,9 +114,15 @@ Professor Ri circles the export arrows: authoring a playbook once unlocks multip
 - **LangChain / Hugging Face**: Distribute agent workflows, datasets, and prompt templates as portable JSON/Markdown bundles usable across local and cloud runtimes.
 - **Vercel**: Compiles documentation sources into both human web pages and agent-consumable Markdown/llms.txt endpoints automatically.
 
+#### Interactive Target
+
+- **Selector**: `#edu-btn-author, #edu-btn-backup, #edu-progress-track`
+- **Anchor**: `84%, 12%`
+- **Tour Spot**: `Authoring, Backup & Progress`
+
 ## Interactive Tutorial Implementation Checklist
 
 - [x] Create `apps/education/tutorialimplementationplan.md`.
 - [x] Connect Professor Ri perch & click-to-tutorial modal for `education`.
-- [ ] Add optional highlights for Side-by-Side toggle, practice verifier, and `SKILL.md` export.
-- [ ] Verify all 4 pieces load cleanly inside Professor Ri's blackboard modal.
+- [x] Add optional highlights for Side-by-Side toggle, practice verifier, and `SKILL.md` export.
+- [x] Verify all 4 pieces load cleanly inside Professor Ri's blackboard modal.

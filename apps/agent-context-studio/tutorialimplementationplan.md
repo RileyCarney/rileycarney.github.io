@@ -6,7 +6,7 @@ Agent Context Studio (`apps/agent-context-studio/`) is a 100% client-side author
 
 ## Mascot Presentation: Professor Ri
 
-Whenever Agent Context Studio is focused on the desktop, Ri leaps onto the top windowpane with both gloved arms draped over the frame. Clicking Ri opens the Professor Ri Blackboard Modal, where Ri wears glasses and a mortarboard teacher cap beside a slate-green blackboard with radiating chalk text and flow diagrams explaining each system piece.
+Whenever Agent Context Studio is focused on the desktop, Ri leaps onto the top windowpane with both gloved arms draped over the frame. Clicking Ri launches Professor Ri directly inside the application window wearing glasses and a mortarboard teacher cap with a swaying gold tassel. Professor Ri walks to each part of the app, points at it with a chalk pointer and highlight ring, explains what it does alongside optional blackboard diagrams and software company architecture examples, and provides `<` (previous), a numbered list icon button (full `1..N` app breakdown), and `>` (next) icon buttons right beneath the mascot.
 
 ## Application Pieces
 
@@ -32,6 +32,12 @@ Professor Ri puts on his glasses, adjusts his teacher cap, and chalks out the ed
 - **Stripe**: Renders developer documentation from structured MDX/frontmatter pipelines where metadata drives navigation, API versioning, and safe sanitized rendering at edge CDNs.
 - **Notion**: Separates document block metadata from rendered text trees so undo/redo stacks and cross-view previews stay deterministic and XSS-safe.
 
+#### Interactive Target
+
+- **Selector**: `#source-editor, #panel-editor`
+- **Anchor**: `25%, 52%`
+- **Tour Spot**: `Split-Pane Editor & Frontmatter`
+
 ### Piece 2: Deterministic Schema Linter & Token-Budget Estimator
 
 #### Summary
@@ -53,6 +59,12 @@ Standing by the blackboard with a chalk pointer, Professor Ri explains that cont
 - **Cloudflare**: Uses linear-time/bounded validation rules at its edge WAF and Workers configuration validators to guarantee malformed inputs cannot cause CPU stalls (ReDoS).
 - **Shopify**: Runs automated GraphQL and JSON Schema linters in CI to enforce API contract hygiene and prevent breaking changes before deployment.
 
+#### Interactive Target
+
+- **Selector**: `#subtab-lint, #budget-progressbar`
+- **Anchor**: `74%, 44%`
+- **Tour Spot**: `Schema Linter & Token Budget`
+
 ### Piece 3: Prompt-Injection & Hygiene Scanner
 
 #### Summary
@@ -73,6 +85,12 @@ Professor Ri taps the chalk warning box on the blackboard: LLM context files are
 - **Microsoft**: Applies prompt-shielding and content-safety scanners across Copilot and Azure AI Foundry to separate trusted system prompts from untrusted repository or web text.
 - **GitLab**: Runs static secret-detection and supply-chain scanners on merge requests before code or config enters production runners.
 - **Google**: Defends Gemini agentic workflows with multi-layered prompt-injection filtering, provenance boundaries, and strict tool permission checks.
+
+#### Interactive Target
+
+- **Selector**: `#alert-banner, #subtab-lint, #source-editor`
+- **Anchor**: `68%, 26%`
+- **Tour Spot**: `Prompt-Injection Scanner`
 
 ### Piece 4: WebMCP Tool Playground & Mock Agent Simulator
 
@@ -96,6 +114,12 @@ With chalk arrows radiating from the blackboard, Professor Ri shows how structur
 - **Figma**: Exposes structured plugin and inspection APIs with typed contracts so automated tools and design agents can read and manipulate canvas nodes safely.
 - **Datadog**: Standardizes operational runbook and query tools behind schema-validated interfaces so automation agents execute read-only diagnostics reliably.
 
+#### Interactive Target
+
+- **Selector**: `#tab-webmcp, #panel-webmcp`
+- **Anchor**: `48%, 14%`
+- **Tour Spot**: `WebMCP Tool Playground`
+
 ### Piece 5: Read-Only Repo Auditor, Built-in AI & ZIP Exporter
 
 #### Summary
@@ -118,9 +142,15 @@ Professor Ri circles the final box on the chalkboard: read-only directory handle
 - **Cursor**: Indexes local repository structure and rule files client-side with incremental context ranking to tailor agent instructions per codebase.
 - **Atlassian**: Bundles multi-artifact configuration exports in-browser with deterministic manifests so teams can audit changes before committing them to source control.
 
+#### Interactive Target
+
+- **Selector**: `#tab-repo, #btn-export-zip`
+- **Anchor**: `82%, 14%`
+- **Tour Spot**: `Repo Auditor & ZIP Export`
+
 ## Interactive Tutorial Implementation Checklist
 
 - [x] Register `tutorialimplementationplan.md` at `apps/agent-context-studio/tutorialimplementationplan.md`.
 - [x] Bind Professor Ri windowpane perch & click-to-open tutorial modal in `apps/system/mascot/ri-director.js` and `ri-tutorial.js`.
-- [ ] Add optional interactive DOM highlight selectors for editor, linter, WebMCP playground, and repo auditor tabs.
-- [ ] Verify offline and HTTP rendering of all 5 pieces inside the blackboard modal.
+- [x] Add optional interactive DOM highlight selectors for editor, linter, WebMCP playground, and repo auditor tabs.
+- [x] Verify offline and HTTP rendering of all 5 pieces inside the blackboard modal.

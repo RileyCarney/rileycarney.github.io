@@ -6,7 +6,7 @@
 
 ## Mascot Presentation: Professor Ri
 
-Whenever .har Analyzer is focused, Ri leaps onto the windowpane with both arms draped over the border. Clicking Ri opens Professor Ri wearing glasses and a mortarboard teacher cap beside a slate blackboard radiating chalk text and flow diagrams explaining each piece of the network analyzer.
+Whenever .har Analyzer & Sanitizer is focused on the desktop, Ri leaps onto the top windowpane with both gloved arms draped over the frame. Clicking Ri launches Professor Ri directly inside the application window wearing glasses and a mortarboard teacher cap with a swaying gold tassel. Professor Ri walks to each part of the app, points at it with a chalk pointer and highlight ring, explains what it does alongside optional blackboard diagrams and software company architecture examples, and provides `<` (previous), a numbered list icon button (full `1..N` app breakdown), and `>` (next) icon buttons right beneath the mascot.
 
 ## Application Pieces
 
@@ -32,6 +32,12 @@ Professor Ri adjusts his glasses and draws a main-thread vs worker split on the 
 - **Datadog**: Ingests HTTP trace records asynchronously, normalizing timing phases (DNS, TLS, TTFB, download) into uniform span objects before aggregation.
 - **Cloudflare**: Parses edge request logs in isolated pipelines to summarize host traffic, latency percentiles, and error distributions cleanly.
 
+#### Interactive Target
+
+- **Selector**: `#dropzone, #btn-load-demo, #upload-section`
+- **Anchor**: `44%, 36%`
+- **Tour Spot**: `HAR File Dropzone`
+
 ### Piece 2: Metrics Aggregation & Issue Detector
 
 #### Summary
@@ -52,6 +58,12 @@ Professor Ri taps his chalk stick on the funnel diagram: raw trace entries are n
 - **Sentry**: Aggregates raw transaction spans into latency rankings, failure clusters, and actionable performance issue alerts.
 - **New Relic**: Computes endpoint response distributions and resource-type breakdowns to pinpoint frontend vs backend bottlenecks.
 - **SpeedCurve / WebPageTest**: Analyzes HAR captures to flag oversized bundles, blocking requests, and slow third-party hosts automatically.
+
+#### Interactive Target
+
+- **Selector**: `#tab-overview, #kpi-grid, #tab-findings`
+- **Anchor**: `32%, 22%`
+- **Tour Spot**: `Metrics & Issue Findings`
 
 ### Piece 3: Configurable Secret & PII Sanitizer
 
@@ -74,6 +86,12 @@ Professor Ri writes `SCRUB BEFORE SHARING` in bold yellow chalk: `.har` files ro
 - **Google Cloud / AWS Support**: Run automated secret-redaction passes in support intake pipelines to remove bearer tokens and IAM credentials from diagnostic bundles.
 - **Sentry**: Uses configurable data-scrubbing pipelines to mask PII, cookies, and authorization headers before persisting error events.
 
+#### Interactive Target
+
+- **Selector**: `#tab-sanitize, #btn-switch-original`
+- **Anchor**: `68%, 22%`
+- **Tour Spot**: `Secret & PII Sanitizer`
+
 ### Piece 4: Summary Exporter & Browser Capture Guide
 
 #### Summary
@@ -94,9 +112,15 @@ Professor Ri points at the final chalk arrow: good security tooling closes the l
 - **Postman**: Exports clean request collections and diagnostic summaries stripped of ephemeral runtime secrets for team collaboration.
 - **GitHub Support**: Standardizes diagnostic archive formats so troubleshooting stays reproducible without exposing live user credentials.
 
+#### Interactive Target
+
+- **Selector**: `#tab-export, #browser-guide-select`
+- **Anchor**: `78%, 54%`
+- **Tour Spot**: `Summary Export & Capture Guide`
+
 ## Interactive Tutorial Implementation Checklist
 
 - [x] Create `apps/har-analyzer/tutorialimplementationplan.md`.
 - [x] Connect Professor Ri perch & click-to-tutorial modal for `har-analyzer`.
-- [ ] Add optional highlights on the status summary cards, redaction rule toggles, and sanitized export button.
-- [ ] Verify all 4 pieces display cleanly in Professor Ri's blackboard modal.
+- [x] Add optional highlights on the status summary cards, redaction rule toggles, and sanitized export button.
+- [x] Verify all 4 pieces display cleanly in Professor Ri's blackboard modal.

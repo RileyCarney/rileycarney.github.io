@@ -6,7 +6,7 @@ Solitaire (`apps/solitaire/`) is a standalone, zero-dependency Klondike Solitair
 
 ## Mascot Presentation: Professor Ri
 
-Whenever Solitaire is focused, Ri leaps onto the windowpane with both arms draped over the frame. Clicking Ri opens Professor Ri wearing glasses and a mortarboard teacher cap beside a slate blackboard radiating chalk text explaining each module of the card game.
+Whenever Solitaire is focused on the desktop, Ri leaps onto the top windowpane with both gloved arms draped over the frame. Clicking Ri launches Professor Ri directly inside the application window wearing glasses and a mortarboard teacher cap with a swaying gold tassel. Professor Ri walks to each part of the app, points at it with a chalk pointer and highlight ring, explains what it does alongside optional blackboard diagrams and software company architecture examples, and provides `<` (previous), a numbered list icon button (full `1..N` app breakdown), and `>` (next) icon buttons right beneath the mascot.
 
 ## Application Pieces
 
@@ -32,6 +32,12 @@ Professor Ri adjusts his glasses and writes `Pure State Machine` on the blackboa
 - **Microsoft Solitaire Collection**: Separates deterministic deal/rule logic from UI skins so Draw 1, Draw 3, and Undo behave identically across platforms.
 - **Redux / Meta (React Ecosystem)**: Popularized pure immutable state transitions with snapshot stacks to make undo/redo deterministic and bug-free.
 
+#### Interactive Target
+
+- **Selector**: `#board, #stock-pile, #waste-pile`
+- **Anchor**: `24%, 26%`
+- **Tour Spot**: `Klondike Board & Stock`
+
 ### Piece 2: Unified Pointer Events Drag-and-Drop
 
 #### Summary
@@ -51,6 +57,12 @@ Professor Ri draws three arrows merging into one box: mouse, finger, and stylus 
 - **Figma**: Uses unified Pointer Events pipelines so canvas panning, selection, and dragging behave consistently across trackpads, mice, and tablets.
 - **Trello / Atlassian**: Pairs pointer drag-and-drop with keyboard-accessible move shortcuts for responsive card board interaction.
 - **Google Maps**: Normalizes multi-device pointer streams into unified pan, zoom, and click gestures across desktop and mobile browsers.
+
+#### Interactive Target
+
+- **Selector**: `#board, #drag-layer`
+- **Anchor**: `52%, 58%`
+- **Tour Spot**: `Pointer Drag & Drop Layer`
 
 ### Piece 3: Responsive Card Layout & Renderer
 
@@ -73,6 +85,12 @@ Professor Ri taps his chalk stick beside the nested rectangles: laying out 7 tab
 - **Apple Game Center / Arcade**: Scale interactive cards and touch targets proportionally while maintaining clear visual affordances for face-up vs face-down stacks.
 - **Discord**: Drives lightweight responsive DOM/CSS animations while respecting OS reduced-motion preferences.
 
+#### Interactive Target
+
+- **Selector**: `#btn-settings, #btn-draw-1, #btn-draw-3`
+- **Anchor**: `84%, 12%`
+- **Tour Spot**: `Draw Mode & Layout Settings`
+
 ### Piece 4: Local Persistence & Hub AI Actions
 
 #### Summary
@@ -94,9 +112,15 @@ Professor Ri circles the save arrow on the chalkboard: serializing the compact J
 - **Notion / Google Docs**: Maintain resilient local snapshot caches to preserve work immediately across refreshes and offline sessions.
 - **Nintendo (Suspend Play)**: Captures full deterministic game state snapshots so sessions resume cleanly from the exact point paused.
 
+#### Interactive Target
+
+- **Selector**: `#btn-undo, #btn-new-game`
+- **Anchor**: `64%, 12%`
+- **Tour Spot**: `Undo & New Game Controls`
+
 ## Interactive Tutorial Implementation Checklist
 
 - [x] Create `apps/solitaire/tutorialimplementationplan.md`.
 - [x] Connect Professor Ri perch & click-to-tutorial modal for `solitaire`.
-- [ ] Add optional highlights on Draw 1/3 toggle, Undo button, and Foundation auto-move targets.
-- [ ] Verify all 4 pieces display cleanly in Professor Ri's blackboard modal.
+- [x] Add optional highlights on Draw 1/3 toggle, Undo button, and Foundation auto-move targets.
+- [x] Verify all 4 pieces display cleanly in Professor Ri's blackboard modal.

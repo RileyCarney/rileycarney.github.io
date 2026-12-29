@@ -1352,3 +1352,173 @@ test('Ri stays off a dismissed window until it is moved or another window is foc
     'carnsi:window-focus-changed must clear dismissal only when another window is focused'
   );
 });
+
+test('RCRiTutorial.parsePlanMarkdown parses Interactive Target selector, anchor, and tourSpot', () => {
+  const RiTutorial = require('../system/mascot/ri-tutorial.js');
+  const sample = [
+    '# Tutorial Implementation Plan — Target Sample',
+    '',
+    '## Application Summary',
+    'Sample client-side app for target parsing.',
+    '',
+    '## Mascot Presentation: Professor Ri',
+    'Professor Ri walks inside the app wearing glasses and a teacher cap beside a blackboard.',
+    '',
+    '## Application Pieces',
+    '',
+    '### Piece 1: Editor Pane',
+    '',
+    '#### Summary',
+    'Edits structured text locally.',
+    '',
+    "#### Professor Ri's Blackboard Lesson",
+    'Explains the edit loop.',
+    '',
+    '```text',
+    '[Input] -> [Preview]',
+    '```',
+    '',
+    '#### Software Company Infrastructure & Architecture Examples',
+    '- **GitHub**: Parses markdown safely.',
+    '- **Stripe**: Renders docs deterministically.',
+    '',
+    '#### Interactive Target',
+    '',
+    '- **Selector**: `#source-editor, #panel-editor`',
+    '- **Anchor**: `25%, 52%`',
+    '- **Tour Spot**: `Split-Pane Editor`'
+  ].join('\n');
+
+  const parsed = RiTutorial.parsePlanMarkdown(sample);
+  assert.equal(parsed.pieces.length, 1);
+  assert.equal(parsed.pieces[0].selector, '#source-editor, #panel-editor');
+  assert.deepEqual(parsed.pieces[0].anchor, { x: 25, y: 52 });
+  assert.equal(parsed.pieces[0].tourSpot, 'Split-Pane Editor');
+});
+
+test('all 23 tutorial plans are complete with checked checklists and real DOM selectors', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const RiTutorial = require('../system/mascot/ri-tutorial.js');
+
+  const apps = [
+    'agent-context-studio', 'amazon-returns', 'c2pa-verifier', 'calendar',
+    'dashboard-design', 'education', 'general-design', 'har-analyzer',
+    'icon-design', 'local-media-studio', 'local-sql-bench', 'music-player',
+    'nugget', 'paint', 'passkey-lab', 'password-manager', 'pinball',
+    'rc-travel', 'rc-typing', 'solitaire', 'testing', 'to-do-list',
+    'website-design'
+  ];
+
+  const appsDir = path.join(__dirname, '..');
+  for (const slug of apps) {
+    const planPath = path.join(appsDir, slug, 'tutorialimplementationplan.md');
+    const htmlPath = path.join(appsDir, slug, 'index.html');
+    const md = fs.readFileSync(planPath, 'utf8');
+    const html = fs.readFileSync(htmlPath, 'utf8');
+
+    assert.equal(
+      /^-\s+\[\s\]\s+/m.test(md),
+      false,
+      `${slug}/tutorialimplementationplan.md must have zero unchecked checklist items`
+    );
+
+    const parsed = RiTutorial.parsePlanMarkdown(md);
+    assert.ok(parsed.pieces.length >= 4, `${slug}: expected >= 4 pieces`);
+    for (const p of parsed.pieces) {
+      assert.ok(p.selector && p.selector.length > 0, `${slug} piece ${p.index}: missing selector`);
+      assert.ok(p.tourSpot && p.tourSpot.length > 0, `${slug} piece ${p.index}: missing tourSpot`);
+      assert.ok(
+        p.anchor && p.anchor.x >= 0 && p.anchor.x <= 100 && p.anchor.y >= 0 && p.anchor.y <= 100,
+        `${slug} piece ${p.index}: invalid anchor`
+      );
+      const ids = [...p.selector.matchAll(/#([a-zA-Z0-9_-]+)/g)].map((m) => m[1]);
+      assert.ok(ids.length >= 1, `${slug} piece ${p.index}: selector should include at least one #id`);
+      const anyExists = ids.some((id) => html.includes(`id="${id}"`));
+      assert.ok(anyExists, `${slug} piece ${p.index}: none of [${ids.join(', ')}] found in index.html`);
+    }
+  }
+});
+
+test('RCRiTutorial.computeMascotSpot keeps Ri inside window bounds and avoids overlapping target', () => {
+  const RiTutorial = require('../system/mascot/ri-tutorial.js');
+  const ow = 800;
+  const oh = 500;
+  const mw = 72;
+  const mh = 96;
+
+  // Center target -> Ri stands adjacent without overlapping
+  const target = { x: 260, y: 180, w: 180, h: 100 };
+  const spot = RiTutorial.computeMascotSpot(ow, oh, target, mw, mh);
+  assert.ok(spot.x >= 8 && spot.x <= ow - mw - 8, `x=${spot.x} out of bounds`);
+  assert.ok(spot.y >= 18 && spot.y <= oh - mh - 40, `y=${spot.y} out of bounds`);
+  const overlapsX = spot.x < target.x + target.w && spot.x + mw > target.x;
+  const overlapsY = spot.y < target.y + target.h && spot.y + mh > target.y;
+  assert.equal(overlapsX && overlapsY, false, 'expected mascot spot not to overlap center target');
+  assert.equal(spot.facingLeft, true, 'standing to the right of target should face left toward target');
+
+  // Target against right edge -> Ri moves to the left side facing right
+  const rightTarget = { x: 640, y: 200, w: 140, h: 90 };
+  const leftSpot = RiTutorial.computeMascotSpot(ow, oh, rightTarget, mw, mh);
+  assert.ok(leftSpot.x + mw <= rightTarget.x, 'expected Ri to stand left of right-edge target');
+  assert.equal(leftSpot.facingLeft, false, 'standing to the left should face right toward target');
+});
+
+test('RCRiTutorial.drawWalkingProfessorRi renders glasses, mortarboard teacher cap, and chalk pointer', () => {
+  const RiTutorial = require('../system/mascot/ri-tutorial.js');
+  const fills = new Set();
+  const strokes = new Set();
+  let lines = 0;
+
+  const ctx = {
+    fillStyle: '',
+    strokeStyle: '',
+    lineWidth: 1,
+    lineCap: 'butt',
+    save() {},
+    restore() {},
+    translate() {},
+    scale() {},
+    beginPath() {},
+    closePath() {},
+    moveTo() {},
+    lineTo() { lines += 1; },
+    arc() {},
+    ellipse() {},
+    setLineDash() {},
+    fill() { fills.add(String(this.fillStyle)); },
+    stroke() { strokes.add(String(this.strokeStyle)); },
+    fillRect() { fills.add(String(this.fillStyle)); }
+  };
+
+  RiTutorial.drawWalkingProfessorRi(ctx, {
+    x: 120,
+    y: 140,
+    scale: 3,
+    mode: 'point',
+    flipX: false,
+    phase: 0.4,
+    pointerTarget: { x: 320, y: 180 }
+  });
+
+  assert.ok(fills.has('#a6e3ff'), 'expected teacher glasses lens fill (#a6e3ff)');
+  assert.ok(fills.has('#0e0e15'), 'expected mortarboard teacher cap fill (#0e0e15)');
+  assert.ok(fills.has('#f1c40f'), 'expected gold tassel/button fill (#f1c40f)');
+  assert.ok(strokes.has('#d4a373'), 'expected wooden chalk pointer stroke (#d4a373)');
+  assert.ok(lines >= 2, 'expected chalk pointer lines when pointing at a target');
+});
+
+test('ri-tutorial.js provides <, list (numbered breakdown), and > icon buttons with zero innerHTML', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const tutorialJs = fs.readFileSync(path.join(__dirname, '..', 'system', 'mascot', 'ri-tutorial.js'), 'utf8');
+  const directorJs = fs.readFileSync(path.join(__dirname, '..', 'system', 'mascot', 'ri-director.js'), 'utf8');
+
+  assert.equal(/\.innerHTML\b/.test(tutorialJs), false, 'ri-tutorial.js must never use innerHTML');
+  assert.match(tutorialJs, /ri-tour-prev/, 'must render previous (<) icon button');
+  assert.match(tutorialJs, /ri-tour-list-btn/, 'must render list icon button');
+  assert.match(tutorialJs, /ri-tour-next/, 'must render next (>) icon button');
+  assert.match(tutorialJs, /ri-tour-num-badge/, 'list breakdown must display numbered badges');
+  assert.match(tutorialJs, /ri-tour-breakdown/, 'list popover must contain numbered breakdown list');
+  assert.match(directorJs, /RCRiTutorial\.getActiveSlug/, 'ri-director.js must hide perched Ri while in-window tutorial is active');
+});

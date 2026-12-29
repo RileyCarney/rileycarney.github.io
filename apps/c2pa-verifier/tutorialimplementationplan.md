@@ -6,7 +6,7 @@ C2PA Verifier (`apps/c2pa-verifier/`) is a 100% client-side Content Credentials 
 
 ## Mascot Presentation: Professor Ri
 
-Whenever C2PA Verifier is focused, Ri leaps onto the windowpane with both arms draped over the top edge. Clicking Ri opens Professor Ri wearing glasses and a mortarboard teacher cap beside a slate blackboard radiating chalk text and architecture diagrams for each verification stage.
+Whenever C2PA Verifier is focused on the desktop, Ri leaps onto the top windowpane with both gloved arms draped over the frame. Clicking Ri launches Professor Ri directly inside the application window wearing glasses and a mortarboard teacher cap with a swaying gold tassel. Professor Ri walks to each part of the app, points at it with a chalk pointer and highlight ring, explains what it does alongside optional blackboard diagrams and software company architecture examples, and provides `<` (previous), a numbered list icon button (full `1..N` app breakdown), and `>` (next) icon buttons right beneath the mascot.
 
 ## Application Pieces
 
@@ -32,6 +32,12 @@ Professor Ri adjusts his glasses and sketches a media container on the blackboar
 - **Cloudflare**: Streams media container headers in edge workers using bounded range reads so metadata inspection and transforms do not buffer entire multi-gigabyte videos in RAM.
 - **YouTube (Google)**: Parses ISOBMFF/MP4 atom trees in distributed ingestion pipelines to validate tracks, captions, and provenance metadata before transcoding.
 
+#### Interactive Target
+
+- **Selector**: `#dropzone, #upload-section, #tab-manifests`
+- **Anchor**: `50%, 34%`
+- **Tour Spot**: `Media Dropzone & Manifests`
+
 ### Piece 2: Bounded CBOR, COSE_Sign1 & X.509 DER Decoding
 
 #### Summary
@@ -54,6 +60,12 @@ Professor Ri taps the chalk warning box: binary decoders sit directly on untrust
 - **Mozilla**: Hardens binary media and ASN.1/CBOR parsers in Firefox with strict bounds checks and fuzz testing (OSS-Fuzz) to isolate untrusted web content.
 - **Apple**: Uses DER/ASN.1 and CBOR-based compact envelopes in Secure Enclave attestations and PassKit/WebAuthn subsystems where constrained parsers minimize attack surface.
 - **Signal**: Relies on tightly bounded, schema-checked binary serialization to ensure cryptographic message verification stays predictable and tamper-resistant.
+
+#### Interactive Target
+
+- **Selector**: `#tab-certs, #panel-certs, #workspace-section`
+- **Anchor**: `36%, 56%`
+- **Tour Spot**: `Certificate & CBOR Inspector`
 
 ### Piece 3: Web Crypto Verification & Offline Trust Separation
 
@@ -78,6 +90,12 @@ Professor Ri draws two distinct circles in chalk: "Valid Math" and "Trusted Issu
 - **Meta**: Inspects C2PA and IPTC provenance metadata across uploads to label AI-generated media while guarding against forged or self-signed claims.
 - **OpenAI**: Embeds C2PA Content Credentials into generated imagery so downstream verifiers can validate both payload integrity and issuer certificate identity.
 
+#### Interactive Target
+
+- **Selector**: `#verdict-banner, #kpi-grid, #tab-hashes`
+- **Anchor**: `52%, 22%`
+- **Tour Spot**: `Crypto Verdict & Hashes`
+
 ### Piece 4: EXIF/XMP/GPS Inspection & Lossless Metadata Sanitizer
 
 #### Summary
@@ -98,6 +116,12 @@ Professor Ri writes on the blackboard: stripping metadata shouldn't mean recompr
 - **Signal**: Strips EXIF/GPS metadata from user photos automatically before transmission to protect sender location and device privacy.
 - **GitHub**: Removes sensitive image metadata on user-uploaded profile and issue media pipelines to reduce accidental location leakage.
 - **Discord**: Sanitizes uploaded media metadata at ingestion edges so users sharing screenshots or photos do not inadvertently expose GPS coordinates.
+
+#### Interactive Target
+
+- **Selector**: `#tab-metadata, #tab-sanitizer`
+- **Anchor**: `74%, 56%`
+- **Tour Spot**: `EXIF Metadata & Sanitizer`
 
 ### Piece 5: Ephemeral UI, Synthetic Samples & Report Exporter
 
@@ -120,9 +144,15 @@ Professor Ri circles "Zero Bytes Persisted" in yellow chalk: audit reports shoul
 - **BBC / Project Origin**: Surface visual provenance timelines and badges in newsrooms so editors can distinguish authentic captures from tampered or synthetic assets.
 - **Stripe**: Provides built-in synthetic test fixtures and webhook simulators so engineers can safely exercise valid, untrusted, and tampered states before production.
 
+#### Interactive Target
+
+- **Selector**: `#file-status-bar, #btn-clear-file, #main-content`
+- **Anchor**: `82%, 14%`
+- **Tour Spot**: `Status Bar & Report Export`
+
 ## Interactive Tutorial Implementation Checklist
 
 - [x] Create `apps/c2pa-verifier/tutorialimplementationplan.md`.
 - [x] Connect Professor Ri perch & click-to-tutorial modal for `c2pa-verifier`.
-- [ ] Add optional guided highlights on the 4-state verdict banner, synthetic sample loader, and sanitizer byte-diff panel.
-- [ ] Verify all 5 pieces parse cleanly in `RCRiTutorial.parsePlanMarkdown`.
+- [x] Add optional guided highlights on the 4-state verdict banner, synthetic sample loader, and sanitizer byte-diff panel.
+- [x] Verify all 5 pieces parse cleanly in `RCRiTutorial.parsePlanMarkdown`.

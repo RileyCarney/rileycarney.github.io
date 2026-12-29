@@ -6,7 +6,7 @@ Website Design Explorer (`apps/website-design/`) is a self-contained single-file
 
 ## Mascot Presentation: Professor Ri
 
-Whenever Website Design Explorer is focused, Ri leaps onto the windowpane with both arms draped over the frame. Clicking Ri opens Professor Ri wearing glasses and a mortarboard teacher cap beside a slate blackboard radiating chalk text explaining each architectural piece of the explorer.
+Whenever Website Design Explorer is focused on the desktop, Ri leaps onto the top windowpane with both gloved arms draped over the frame. Clicking Ri launches Professor Ri directly inside the application window wearing glasses and a mortarboard teacher cap with a swaying gold tassel. Professor Ri walks to each part of the app, points at it with a chalk pointer and highlight ring, explains what it does alongside optional blackboard diagrams and software company architecture examples, and provides `<` (previous), a numbered list icon button (full `1..N` app breakdown), and `>` (next) icon buttons right beneath the mascot.
 
 ## Application Pieces
 
@@ -32,6 +32,12 @@ Professor Ri adjusts his glasses and draws two orthogonal axes on the blackboard
 - **Webflow / Framer**: Combine reusable structural layout blocks with global style variables so entire sites switch typography and palettes effortlessly.
 - **Squarespace**: Applies distinct design themes over standardized content collections (hero, features, pricing, footer) for consistent responsive rendering.
 
+#### Interactive Target
+
+- **Selector**: `#style-select, #explorer-chrome`
+- **Anchor**: `36%, 12%`
+- **Tour Spot**: `100 Styles x 14 Archetypes`
+
 ### Piece 2: Live Semantic CSS Token Engine
 
 #### Summary
@@ -51,6 +57,12 @@ Professor Ri underlines `Semantic Tokens` in yellow chalk: naming variables by *
 - **GitHub (Primer)**: Runs multi-theme UI surfaces off semantic CSS variables to deliver crisp dark, light, and high-contrast variants with zero DOM duplication.
 - **Vercel / Linear**: Drive editorial marketing pages and product shells from compact token scales (spacing, type, ink, hairline border).
 - **Tailwind CSS v4**: Compiles `@theme` design tokens straight into CSS custom properties for instant runtime theming.
+
+#### Interactive Target
+
+- **Selector**: `#chrome-palette, #btn-fit`
+- **Anchor**: `64%, 12%`
+- **Tour Spot**: `Live CSS Token Controls`
 
 ### Piece 3: Gallery, Comparison Controls & Offline Execution
 
@@ -74,6 +86,12 @@ Professor Ri taps his chalk pointer beside the search bar: when comparing 100 fu
 - **Stripe Press / Stripe Docs**: Prototype layout and typography variants inside fast static builds so reviewers compare real text flow directly in-browser.
 - **CodePen / StackBlitz**: Showcase interactive HTML/CSS variations immediately on the client without backend compilation queues.
 
+#### Interactive Target
+
+- **Selector**: `#btn-prev, #btn-next, #btn-gallery, #btn-random`
+- **Anchor**: `76%, 68%`
+- **Tour Spot**: `Gallery & Compare Controls`
+
 ### Piece 4: Agent-Ready `SKILL.md` & Hub AI Actions
 
 #### Summary
@@ -95,9 +113,15 @@ Professor Ri circles `SKILL.md` on the chalkboard: handing an AI coding agent a 
 - **v0 (Vercel)**: Grounds UI code generation in explicit design tokens and layout primitives rather than unguided styling.
 - **Figma (MCP / Code Connect)**: Maps visual design frames and token specs directly into machine-readable context for AI implementation workflows.
 
+#### Interactive Target
+
+- **Selector**: `#btn-export-skill, #floating-console`
+- **Anchor**: `84%, 82%`
+- **Tour Spot**: `SKILL.md Export Console`
+
 ## Interactive Tutorial Implementation Checklist
 
 - [x] Create `apps/website-design/tutorialimplementationplan.md`.
 - [x] Connect Professor Ri perch & click-to-tutorial modal for `website-design`.
-- [ ] Add optional highlights on the layout archetype badge, style picker, and `SKILL.md` export control.
-- [ ] Verify all 4 pieces display cleanly in Professor Ri's blackboard modal.
+- [x] Add optional highlights on the layout archetype badge, style picker, and `SKILL.md` export control.
+- [x] Verify all 4 pieces display cleanly in Professor Ri's blackboard modal.

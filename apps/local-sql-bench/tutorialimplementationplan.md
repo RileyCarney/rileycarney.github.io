@@ -6,7 +6,7 @@ Local SQL Bench (`apps/local-sql-bench/`) is a 100% client-side, zero-upload SQL
 
 ## Mascot Presentation: Professor Ri
 
-Whenever Local SQL Bench is focused, Ri leaps onto the windowpane with both arms draped over the frame. Clicking Ri opens Professor Ri wearing glasses and a mortarboard teacher cap beside a slate blackboard radiating chalk text and query-pipeline diagrams.
+Whenever Local SQL Bench is focused on the desktop, Ri leaps onto the top windowpane with both gloved arms draped over the frame. Clicking Ri launches Professor Ri directly inside the application window wearing glasses and a mortarboard teacher cap with a swaying gold tassel. Professor Ri walks to each part of the app, points at it with a chalk pointer and highlight ring, explains what it does alongside optional blackboard diagrams and software company architecture examples, and provides `<` (previous), a numbered list icon button (full `1..N` app breakdown), and `>` (next) icon buttons right beneath the mascot.
 
 ## Application Pieces
 
@@ -32,6 +32,12 @@ Professor Ri adjusts his glasses and draws a streaming pipe on the blackboard: s
 - **Databricks**: Flattens semi-structured JSON/JSONL streams into typed columnar schemas for fast downstream SQL analytics.
 - **DuckDB**: Streams compressed datasets directly in-process using chunked vectorized readers to analyze large files without staging servers.
 
+#### Interactive Target
+
+- **Selector**: `#dropzone, #btn-load-demo, #schema-tree`
+- **Anchor**: `20%, 36%`
+- **Tour Spot**: `Streaming Ingest & Schema`
+
 ### Piece 2: Worker-Isolated Pure-JS SQL Engine & Adapter
 
 #### Summary
@@ -54,6 +60,12 @@ Professor Ri writes `UI -> Adapter -> Worker` in yellow chalk: decoupling the UI
 - **SQLite (WASM)**: Uses OPFS synchronous access handles inside Dedicated Workers to achieve near-native local relational persistence inside the browser.
 - **Observable**: Isolates data transformations and query execution behind pluggable local adapters for instant interactive exploration.
 
+#### Interactive Target
+
+- **Selector**: `#sql-editor, #btn-run-sql`
+- **Anchor**: `62%, 34%`
+- **Tour Spot**: `SQL Editor & Worker Engine`
+
 ### Piece 3: Column Profiler & Canvas/SVG Chart Renderer
 
 #### Summary
@@ -74,6 +86,12 @@ Professor Ri taps his chalk stick beside the histogram: before writing complex j
 - **Datadog / Grafana**: Compute rolling histograms, quantiles, and summary stats directly alongside interactive Canvas/SVG charts for fast anomaly triage.
 - **Hex / Mode**: Combine automatic column-profiling strips with SQL result grids and instant chart builders in unified analyst notebooks.
 - **BigQuery**: Surfaces column cardinality and null distributions alongside query previews to guide efficient filtering and aggregation.
+
+#### Interactive Target
+
+- **Selector**: `#tab-profiler, #tab-chart, #panel-grid`
+- **Anchor**: `58%, 72%`
+- **Tour Spot**: `Profiler, Grid & Charts`
 
 ### Piece 4: Schema-Only NL→SQL & Formula-Safe Exporters
 
@@ -96,9 +114,15 @@ Professor Ri circles two locks on the blackboard: (1) sending only column names/
 - **Snowflake Cortex / Databricks Genie**: Ground natural-language-to-SQL copilots on table schemas and column metadata without leaking raw row contents unnecessarily.
 - **Supabase**: Pairs schema-aware SQL drafting helpers with local snippet libraries so developers iterate on read-only queries safely.
 
+#### Interactive Target
+
+- **Selector**: `#nl-input, #btn-nl-generate, #tab-export`
+- **Anchor**: `78%, 52%`
+- **Tour Spot**: `NL-to-SQL & Safe Export`
+
 ## Interactive Tutorial Implementation Checklist
 
 - [x] Create `apps/local-sql-bench/tutorialimplementationplan.md`.
 - [x] Connect Professor Ri perch & click-to-tutorial modal for `local-sql-bench`.
-- [ ] Add optional highlights on the drag-drop ingest bar, SQL editor, profiler strip, and export menu.
-- [ ] Verify all 4 pieces display cleanly in Professor Ri's blackboard modal.
+- [x] Add optional highlights on the drag-drop ingest bar, SQL editor, profiler strip, and export menu.
+- [x] Verify all 4 pieces display cleanly in Professor Ri's blackboard modal.

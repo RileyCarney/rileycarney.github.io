@@ -6,7 +6,7 @@ Icon Design Styles Explorer (`apps/icon-design/`) is a self-contained single-fil
 
 ## Mascot Presentation: Professor Ri
 
-Whenever Icon Design Styles Explorer is focused, Ri perches on the windowpane with both arms draped over the border. Clicking Ri opens Professor Ri wearing glasses and a mortarboard teacher cap beside a slate blackboard radiating chalk text explaining each part of the icon system.
+Whenever Icon Design Styles Explorer is focused on the desktop, Ri leaps onto the top windowpane with both gloved arms draped over the frame. Clicking Ri launches Professor Ri directly inside the application window wearing glasses and a mortarboard teacher cap with a swaying gold tassel. Professor Ri walks to each part of the app, points at it with a chalk pointer and highlight ring, explains what it does alongside optional blackboard diagrams and software company architecture examples, and provides `<` (previous), a numbered list icon button (full `1..N` app breakdown), and `>` (next) icon buttons right beneath the mascot.
 
 ## Application Pieces
 
@@ -30,6 +30,12 @@ Professor Ri adjusts his glasses and writes `200 × 16 = 3,200` on the blackboar
 - **Google (Material Symbols)**: Uses parametric variable-font/vector axes (fill, weight, grade, optical size) over single canonical glyph outlines.
 - **Stripe**: Composes brand illustrations and iconography by applying standardized surface/stroke treatments over shared geometric primitives.
 
+#### Interactive Target
+
+- **Selector**: `#style-select, #explorer-chrome`
+- **Anchor**: `34%, 12%`
+- **Tour Spot**: `Style & Subject Matrix`
+
 ### Piece 2: Optical Size Scale & Wireframe Inspector
 
 #### Summary
@@ -50,6 +56,12 @@ Professor Ri taps his chalk pointer beside the shrinking boxes: an ornate icon t
 - **GitHub (Octicons)**: Ships dedicated 16px and 24px optical masters because stroke weight and negative space behave differently at small pixel grids.
 - **Microsoft (Fluent System Icons)**: Audits icons against pixel grids and wireframe geometry to preserve silhouette clarity from 12px badges to 48px tiles.
 
+#### Interactive Target
+
+- **Selector**: `#btn-fit, #btn-prev, #btn-next`
+- **Anchor**: `52%, 44%`
+- **Tour Spot**: `Optical Scale & Wireframe`
+
 ### Piece 3: Desktop & Mobile Context Showcases + 7-Token Palette Editor
 
 #### Summary
@@ -69,6 +81,12 @@ Professor Ri circles the palette tokens on the blackboard: icons never live on a
 - **Figma**: Uses live variable-bound component previews inside device frames so designers verify contrast on both light and dark OS shells immediately.
 - **Android (Adaptive Icons)**: Validates foreground/background icon layers inside themed launcher masks and dynamic Material You color palettes.
 - **Linear**: Audits toolbar and sidebar icons directly inside dark/light chrome contexts using shared token palettes.
+
+#### Interactive Target
+
+- **Selector**: `#chrome-palette, #floating-console`
+- **Anchor**: `76%, 68%`
+- **Tour Spot**: `7-Token Palette & Showcases`
 
 ### Piece 4: Standalone SVG, `SKILL.md` & 200-Spec ZIP Export
 
@@ -92,9 +110,15 @@ Professor Ri underlines the export pipeline: clean vector output plus machine-re
 - **Anthropic**: Uses concise Markdown specification files so AI agents generate consistent SVG icons matching a project's visual grammar.
 - **Shopify (Polaris)**: Publishes icon specs and SVG assets as versioned packages consumed by both web apps and code-generation tools.
 
+#### Interactive Target
+
+- **Selector**: `#btn-export-skill, #btn-gallery`
+- **Anchor**: `84%, 82%`
+- **Tour Spot**: `SVG, SKILL.md & ZIP Export`
+
 ## Interactive Tutorial Implementation Checklist
 
 - [x] Create `apps/icon-design/tutorialimplementationplan.md`.
 - [x] Connect Professor Ri perch & click-to-tutorial modal for `icon-design`.
-- [ ] Add optional highlights for the 16-subject switcher, optical scale row, and 7-token palette editor.
-- [ ] Verify all 4 pieces display cleanly in Professor Ri's blackboard modal.
+- [x] Add optional highlights for the 16-subject switcher, optical scale row, and 7-token palette editor.
+- [x] Verify all 4 pieces display cleanly in Professor Ri's blackboard modal.

@@ -6,7 +6,7 @@ Pinball (`apps/pinball/`) is a zero-dependency retro arcade HTML5 Canvas pinball
 
 ## Mascot Presentation: Professor Ri
 
-Whenever Pinball is focused, Ri leaps onto the windowpane with both arms draped over the frame. Clicking Ri opens Professor Ri wearing glasses and a mortarboard teacher cap beside a slate blackboard radiating chalk text explaining how the physics and game engine work.
+Whenever Pinball is focused on the desktop, Ri leaps onto the top windowpane with both gloved arms draped over the frame. Clicking Ri launches Professor Ri directly inside the application window wearing glasses and a mortarboard teacher cap with a swaying gold tassel. Professor Ri walks to each part of the app, points at it with a chalk pointer and highlight ring, explains what it does alongside optional blackboard diagrams and software company architecture examples, and provides `<` (previous), a numbered list icon button (full `1..N` app breakdown), and `>` (next) icon buttons right beneath the mascot.
 
 ## Application Pieces
 
@@ -31,6 +31,12 @@ Professor Ri adjusts his glasses and draws a ball flying toward a thin flipper: 
 - **Box2D (used by Angry Birds, Limbo)**: Applies continuous collision detection (CCD) and fixed substepping for fast-moving rigid bodies against thin walls and paddles.
 - **Valve (Source Engine)**: Runs deterministic fixed-tick simulation steps so gameplay timing stays identical across wildly different client hardware.
 
+#### Interactive Target
+
+- **Selector**: `#pinball-canvas`
+- **Anchor**: `38%, 50%`
+- **Tour Spot**: `120 Hz Physics Playfield`
+
 ### Piece 2: Data-Driven Multi-Table Architecture
 
 #### Summary
@@ -53,6 +59,12 @@ Professor Ri writes `1 Engine + 3 Table Specs` in chalk: defining rails, bumpers
 - **Nintendo**: Builds reusable physics/state cores parameterized by level-data tables to keep core collision invariants battle-tested across stages.
 - **Roblox**: Separates the shared deterministic simulation engine from declarative place/geometry data loaded dynamically per experience.
 
+#### Interactive Target
+
+- **Selector**: `#table-selector, #attract-overlay, #btn-start`
+- **Anchor**: `42%, 34%`
+- **Tour Spot**: `Multi-Table Selector`
+
 ### Piece 3: Procedural WebAudio Synthesizer & Side Panel UI
 
 #### Summary
@@ -73,6 +85,12 @@ Professor Ri draws a sine/square envelope on the blackboard: synthesizing sound 
 - **Supergiant Games / Indie Web Studios**: Use real-time parameter modulation and lightweight procedural synth cues so rapid impact sounds never clip or sound repetitive.
 - **Discord / Slack**: Generate crisp low-latency UI notification tones programmatically across desktop and web clients.
 - **Chrome Dino / Classic Arcade Emulators**: Rely on zero-asset WebAudio synthesis so offline games remain instant and tiny.
+
+#### Interactive Target
+
+- **Selector**: `#hud-ticker, #btn-mute, #panel-title-art`
+- **Anchor**: `78%, 38%`
+- **Tour Spot**: `WebAudio & Mission Ticker`
 
 ### Piece 4: Input Handling, State Persistence & Hub AI Actions
 
@@ -95,9 +113,15 @@ Professor Ri taps the dual-input arrows on the chalkboard: mapping keyboard keys
 - **Google Stadia / Xbox Cloud Gaming**: Serialize high-level input frames and compact game state snapshots cleanly across control and persistence layers.
 - **EA / Riot Games**: Store per-mode leaderboards and user preference flags separately from active real-time simulation loops.
 
+#### Interactive Target
+
+- **Selector**: `#btn-pause, #btn-new-game, #touch-controls`
+- **Anchor**: `78%, 74%`
+- **Tour Spot**: `Pause, Restart & Touch Pads`
+
 ## Interactive Tutorial Implementation Checklist
 
 - [x] Create `apps/pinball/tutorialimplementationplan.md`.
 - [x] Connect Professor Ri perch & click-to-tutorial modal for `pinball`.
-- [ ] Add optional highlights on the table selector, flipper/plunger touch zones, and mission ticker.
-- [ ] Verify all 4 pieces display cleanly in Professor Ri's blackboard modal.
+- [x] Add optional highlights on the table selector, flipper/plunger touch zones, and mission ticker.
+- [x] Verify all 4 pieces display cleanly in Professor Ri's blackboard modal.

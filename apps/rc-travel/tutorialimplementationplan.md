@@ -6,7 +6,7 @@ Travel Planner (`apps/rc-travel/`) is an offline-capable travel planning and map
 
 ## Mascot Presentation: Professor Ri
 
-Whenever Travel Planner is focused, Ri leaps onto the windowpane with both arms draped over the frame. Clicking Ri opens Professor Ri wearing glasses and a mortarboard teacher cap beside a slate blackboard radiating chalk text explaining how offline maps and itinerary planning work.
+Whenever Travel Planner (RC Travel) is focused on the desktop, Ri leaps onto the top windowpane with both gloved arms draped over the frame. Clicking Ri launches Professor Ri directly inside the application window wearing glasses and a mortarboard teacher cap with a swaying gold tassel. Professor Ri walks to each part of the app, points at it with a chalk pointer and highlight ring, explains what it does alongside optional blackboard diagrams and software company architecture examples, and provides `<` (previous), a numbered list icon button (full `1..N` app breakdown), and `>` (next) icon buttons right beneath the mascot.
 
 ## Application Pieces
 
@@ -31,6 +31,12 @@ Professor Ri adjusts his glasses and sketches stacked transparency sheets on the
 - **Mapbox**: Uses manifest-driven vector tile sets where style layers toggle visibility progressively based on zoom level.
 - **Garmin / AllTrails**: Bundle self-contained offline regional map packs so travelers navigate reliably without cellular connectivity.
 
+#### Interactive Target
+
+- **Selector**: `#nav-tabs, #app-main`
+- **Anchor**: `48%, 50%`
+- **Tour Spot**: `Map Manifests & Layers`
+
 ### Piece 2: Itinerary & Saved Places Organization
 
 #### Summary
@@ -53,6 +59,12 @@ Professor Ri draws a pin linked to a date card: coupling geographic coordinates 
 - **Airbnb**: Indexes listing coordinates alongside reservation dates in shared user trip state for cohesive pre-trip organization.
 - **Google Travel**: Links saved destination bookmarks directly to itinerary timelines and local notes.
 
+#### Interactive Target
+
+- **Selector**: `#hdr-trip-select, #nav-tabs`
+- **Anchor**: `28%, 14%`
+- **Tour Spot**: `Trip & Saved Places Switcher`
+
 ### Piece 3: Cross-App Calendar Synchronization
 
 #### Summary
@@ -72,6 +84,12 @@ Professor Ri points his chalk stick between two connected boxes: sharing one nor
 - **Google Flights / Calendar**: Automatically projects trip bookings into the user's primary calendar timeline using shared event schemas.
 - **Apple Mail / Maps / Calendar**: Cross-links flight itineraries, destination pins, and calendar alerts through unified local event stores.
 - **Booking.com / Expedia**: Emit standardized calendar/iCal feeds so reservations sync cleanly across desktop and mobile calendars.
+
+#### Interactive Target
+
+- **Selector**: `#btn-data, #app-main`
+- **Anchor**: `78%, 14%`
+- **Tour Spot**: `Data & Calendar Sync`
 
 ### Piece 4: Hub AI & Place Action Bridge
 
@@ -94,9 +112,15 @@ Professor Ri circles the confirmation gate in yellow chalk: read-only queries (`
 - **Expedia / Kayak Plugins**: Expose typed destination/search contracts so AI agents pass structured coordinates, names, and dates.
 - **Notion**: Gates workspace mutations behind scoped permissions and confirmation UX when automated tools edit trip pages.
 
+#### Interactive Target
+
+- **Selector**: `#status-region, #app-main`
+- **Anchor**: `64%, 72%`
+- **Tour Spot**: `Status & Hub AI Bridge`
+
 ## Interactive Tutorial Implementation Checklist
 
 - [x] Create `apps/rc-travel/tutorialimplementationplan.md`.
 - [x] Connect Professor Ri perch & click-to-tutorial modal for `rc-travel`.
-- [ ] Add optional highlights on the regional map switcher, saved places drawer, and calendar sync link.
-- [ ] Verify all 4 pieces display cleanly in Professor Ri's blackboard modal.
+- [x] Add optional highlights on the regional map switcher, saved places drawer, and calendar sync link.
+- [x] Verify all 4 pieces display cleanly in Professor Ri's blackboard modal.
