@@ -1,0 +1,250 @@
+{
+  "appSummary": "Mobile is the built-in phone simulator window inside carn.si, constructed by openMobileWindow() in apps/apps.js. It previews the mobile hub experience right on your desktop with a live status bar and clock, a paginated app tile grid, an embedded app viewport iframe, and a bottom dock with Home and Settings menu controls.",
+  "pieces": [
+    {
+      "name": "Simulated Phone Status Bar & Clock",
+      "summary": "The top header bar displays the active app title (defaulting to carn.si/apps on the home screen) beside the app glyph and a live monospace clock, keeping orientation unmistakable as you switch between the home grid and launched apps.",
+      "blackboardText": "Professor Ri taps the top bar: updating simStatusTitle dynamically whenever an app launches inside the simulator gives users instant context without wasting screen height on full desktop window chrome.",
+      "blackboardDiagram": "[Active View Change]\n         |\n   Home | App | Stats\n         v\n[simStatusTitle + Live Clock]",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "ui",
+            "label": "Status Bar",
+            "sub": "glyph & title"
+          },
+          {
+            "icon": "clock",
+            "label": ".mobile-clock",
+            "sub": "monospace time"
+          },
+          {
+            "icon": "code",
+            "label": "openMobileWindow",
+            "sub": "dynamic title"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/apps.js",
+        "code": "simStatusTitle = document.createElement('span');\nsimStatusTitle.className = 'mobile-status-title';\nsimStatusTitle.textContent = 'carn.si/apps';\nsimClock.className = 'mobile-clock mono';"
+      },
+      "companyExamples": [
+        {
+          "company": "Apple",
+          "app": "iOS Simulator Status Bar",
+          "detail": "Mirrors mobile top-bar chrome with live time and context indicators inside a desktop preview window.",
+          "url": "https://developer.apple.com/documentation/xcode/running-your-app-in-simulator-or-on-a-device"
+        },
+        {
+          "company": "Google",
+          "app": "Android Emulator Chrome",
+          "detail": "Combines a persistent mobile status bar with a live embedded viewport for rapid layout testing.",
+          "url": "https://developer.android.com/studio/run/emulator"
+        }
+      ],
+      "selector": ".phone-sim-status-bar",
+      "anchor": {
+        "x": 50,
+        "y": 10
+      },
+      "tourSpot": "Phone Status Bar"
+    },
+    {
+      "name": "Paginated Mobile App Grid",
+      "summary": "The home screen renders installed applications as touch-friendly icon tiles inside a horizontally paginated grid, including quick access to system views like Statistics, Files, Manager, Marketplace, and Messaging.",
+      "blackboardText": "Professor Ri points at the tile controller: attaching createMobilePagerController(simGrid) gives desktop users the exact same paginated grid flow and touch-sized icon rhythm that phone visitors experience.",
+      "blackboardDiagram": "[Installed Apps + System Tiles]\n              |\n              v\n  [createMobilePagerController]\n              |\n              v\n[Tap Tile -> Open Inside Viewport]",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "layers",
+            "label": ".phone-sim-grid",
+            "sub": "paginated tiles"
+          },
+          {
+            "icon": "code",
+            "label": "Pager Controller",
+            "sub": "mobile swipe grid"
+          },
+          {
+            "icon": "ui",
+            "label": "App Tiles",
+            "sub": "touch targets"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/apps.js",
+        "code": "simGrid = document.createElement('div');\nsimGrid.className = 'mobile-apps-grid phone-sim-grid';\nsimGrid.setAttribute('role', 'list');\nsimPager = createMobilePagerController(simGrid);"
+      },
+      "companyExamples": [
+        {
+          "company": "Apple",
+          "app": "iOS Home Screen Grid",
+          "detail": "Arranges applications as scannable square icons and labels organized across paginated home screens.",
+          "url": "https://support.apple.com/guide/iphone/organize-the-home-screen-iph4e3932165/ios"
+        },
+        {
+          "company": "Samsung",
+          "app": "One UI App Drawer",
+          "detail": "Provides a consistent icon grid layout tailored for thumb-friendly launching on compact displays.",
+          "url": "https://www.samsung.com/us/support/"
+        }
+      ],
+      "selector": ".phone-sim-grid",
+      "anchor": {
+        "x": 50,
+        "y": 46
+      },
+      "tourSpot": "Mobile App Grid"
+    },
+    {
+      "name": "Styled Mobile Viewport & Theme Frame",
+      "summary": "The inner phone screen applies your active mobile visual style and color palette automatically via applyMobileStyleToElement(). When you tap an app tile, the screen smoothly swaps from the home grid to a full-bleed embedded iframe or inline Statistics view.",
+      "blackboardText": "Professor Ri outlines the screen bezel: scoping themes and telemetry listeners directly to the simulated screen lets you test mobile responsiveness and styling side-by-side with full desktop windows.",
+      "blackboardDiagram": "[applyMobileStyleToElement()]\n             |\n             v\n     [.phone-sim-screen]\n             |\n   +---------+---------+\n   v                   v\n[Home Grid]     [Iframe / Stats]",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "palette",
+            "label": "Theme Sync",
+            "sub": "mobile palette"
+          },
+          {
+            "icon": "canvas",
+            "label": ".phone-sim-screen",
+            "sub": "viewport frame"
+          },
+          {
+            "icon": "chart",
+            "label": "Telemetry Hook",
+            "sub": "bindIframeStats"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/apps.js",
+        "code": "const screen = document.createElement('div');\nscreen.className = 'phone-sim-screen';\napplyMobileStyleToElement(screen, activeMobileStyle, activeMobilePalette);\nbindIframeStatsListeners(simIframe, function () { return simActiveAppSlug; });"
+      },
+      "companyExamples": [
+        {
+          "company": "Google",
+          "app": "Chrome DevTools Device Mode",
+          "detail": "Simulates compact viewport framing and live web app rendering right inside a desktop browser window.",
+          "url": "https://developer.chrome.com/docs/devtools/device-mode"
+        },
+        {
+          "company": "Responsively",
+          "app": "Responsively App Preview",
+          "detail": "Renders mobile-sized web viewports with consistent theming and quick navigation controls.",
+          "url": "https://responsively.app/"
+        }
+      ],
+      "selector": ".phone-sim-screen",
+      "anchor": {
+        "x": 50,
+        "y": 54
+      },
+      "tourSpot": "Simulated Mobile Screen"
+    },
+    {
+      "name": "Bottom Navigation Dock",
+      "summary": "The mobile dock anchors persistent controls along the bottom edge of the simulator. When inside an app, the Home button appears to return immediately to the paginated icon grid while keeping navigation within easy thumb reach.",
+      "blackboardText": "Professor Ri points at the dock bar: hiding the Home button on the home screen and revealing it only inside apps keeps the bottom chrome minimal while ensuring you are always one tap from home.",
+      "blackboardDiagram": "[.phone-sim-dock]\n  |-- Home Button (shown in apps)\n  +-- Settings Trigger",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "ui",
+            "label": ".phone-sim-dock",
+            "sub": "bottom bar"
+          },
+          {
+            "icon": "check",
+            "label": "Home Action",
+            "sub": "showHome()"
+          },
+          {
+            "icon": "layers",
+            "label": "Context Toggle",
+            "sub": "auto hidden"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/apps.js",
+        "code": "const dock = document.createElement('nav');\ndock.className = 'mobile-dock phone-sim-dock';\ndock.setAttribute('aria-label', 'Mobile Dock');\nsimHomeBtn.addEventListener('click', showHome);"
+      },
+      "companyExamples": [
+        {
+          "company": "Google",
+          "app": "Material Bottom Navigation",
+          "detail": "Places primary navigation actions along the lower viewport edge for fast mobile ergonomics.",
+          "url": "https://m3.material.io/components/navigation-bar/overview"
+        },
+        {
+          "company": "Apple",
+          "app": "iOS Persistent Dock",
+          "detail": "Keeps core navigation anchors accessible beneath the app grid at all times.",
+          "url": "https://developer.apple.com/design/human-interface-guidelines/tab-bars"
+        }
+      ],
+      "selector": ".phone-sim-dock",
+      "anchor": {
+        "x": 50,
+        "y": 90
+      },
+      "tourSpot": "Mobile Dock Bar"
+    },
+    {
+      "name": "Mobile Settings Popover Menu",
+      "summary": "The Settings button in the dock opens an accessible dropdown menu with Force Refresh (rescan apps) and About actions. ARIA attributes track expanded state and close the menu automatically after you select an action.",
+      "blackboardText": "Professor Ri checks the aria-expanded flag: pairing role='menu' with explicit menuitem buttons ensures keyboard and assistive technology users can operate the simulator settings reliably.",
+      "blackboardDiagram": "[Settings Button Click]\n           |\n           v\n[role=\"menu\" Dropdown]\n  |-- Force Refresh\n  +-- About\n           |\n           v\n[handleMenuAction(action, 'mobile')]",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "ui",
+            "label": "Settings Wrap",
+            "sub": "aria-haspopup"
+          },
+          {
+            "icon": "list",
+            "label": "Menu Actions",
+            "sub": "Refresh / About"
+          },
+          {
+            "icon": "code",
+            "label": "handleMenuAction",
+            "sub": "hub dispatcher"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/apps.js",
+        "code": "const menuActions = [\n  { label: 'Force Refresh', action: 'rescan-fresh' },\n  { label: 'About', action: 'toggle-about' }\n];\nsimSettingsMenu.setAttribute('role', 'menu');"
+      },
+      "companyExamples": [
+        {
+          "company": "W3C",
+          "app": "ARIA Menu Button Pattern",
+          "detail": "Documents accessible popup button state management using aria-haspopup, aria-expanded, and role='menu'.",
+          "url": "https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/"
+        },
+        {
+          "company": "Mozilla",
+          "app": "Firefox Mobile Menu",
+          "detail": "Groups refresh and app metadata actions into a compact popover triggered from the browser chrome.",
+          "url": "https://support.mozilla.org/en-US/products/mobile"
+        }
+      ],
+      "selector": ".mobile-dock-settings-wrap",
+      "anchor": {
+        "x": 76,
+        "y": 90
+      },
+      "tourSpot": "Settings Menu Trigger"
+    }
+  ]
+}

@@ -1,0 +1,201 @@
+{
+  "appSummary": "Code is the built-in source viewer window for carn.si, rendered by openCodeWindow() in apps/apps.js. It displays line-numbered source code safely with zero innerHTML, provides quick Copy and Preview actions in its toolbar, and renders a live HiDPI canvas minimap with a draggable viewport indicator for rapid navigation through large files.",
+  "pieces": [
+    {
+      "name": "Code Viewer Toolbar & File Metadata",
+      "summary": "The top toolbar houses the monospace metadata label showing the opened file path, line count, and byte size so you can immediately verify which file you are inspecting before copying or launching a live preview.",
+      "blackboardText": "Professor Ri points at the metadata strip: surfacing the exact path and line statistics directly above the code well anchors you when multiple Code windows are open side by side.",
+      "blackboardDiagram": "[openCodeWindow(rawPath)]\n            |\n            v\n[.code-win-toolbar]\n  .code-win-meta: path / stats",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "file",
+            "label": "File Path",
+            "sub": "opened source"
+          },
+          {
+            "icon": "ui",
+            "label": ".code-win-toolbar",
+            "sub": "header strip"
+          },
+          {
+            "icon": "list",
+            "label": ".code-win-meta",
+            "sub": "monospace stats"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/apps.js",
+        "code": "toolbar.className = 'code-win-toolbar';\nmetaEl.className = 'code-win-meta mono';\nactions.className = 'code-win-actions';"
+      },
+      "companyExamples": [
+        {
+          "company": "GitHub",
+          "app": "GitHub Code View Header",
+          "detail": "Displays the repository file path, line count, and byte size directly above the numbered code pane.",
+          "url": "https://docs.github.com/en/repositories/working-with-files/managing-files/navigating-code-on-github"
+        },
+        {
+          "company": "GitLab",
+          "app": "GitLab Repository Blob Header",
+          "detail": "Pairs concise file metadata with instant utility actions along a single toolbar strip.",
+          "url": "https://docs.gitlab.com/ee/user/project/repository/"
+        }
+      ],
+      "selector": ".code-win-toolbar, .code-win-meta",
+      "anchor": {
+        "x": 36,
+        "y": 10
+      },
+      "tourSpot": "Code Toolbar & Metadata"
+    },
+    {
+      "name": "Copy & Preview Action Buttons",
+      "summary": "The right-hand toolbar actions let you copy the entire file text to your clipboard or jump straight into a rendered Preview window for HTML, Markdown, SVG, JSON, and media files without leaving the desktop.",
+      "blackboardText": "Professor Ri highlights the primary Preview button: pairing raw source inspection with a one-click Preview handoff lets you compare markup directly against its live rendered output.",
+      "blackboardDiagram": "[.code-win-actions]\n  |-- Copy -> Clipboard\n  +-- Preview -> openPreviewWindow(path)",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "export",
+            "label": "Copy Button",
+            "sub": "clipboard text"
+          },
+          {
+            "icon": "ui",
+            "label": "Preview Button",
+            "sub": "launch renderer"
+          },
+          {
+            "icon": "code",
+            "label": "openPreviewWindow",
+            "sub": "shared path"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/apps.js",
+        "code": "actions.className = 'code-win-actions';\ncopyBtn.className = 'retro-btn retro-btn-sm';\npreviewBtn.className = 'retro-btn retro-btn-sm retro-btn-primary';"
+      },
+      "companyExamples": [
+        {
+          "company": "Visual Studio Code",
+          "app": "Markdown Open Preview Button",
+          "detail": "Places quick action buttons in the editor title bar to switch straight from raw source to live preview.",
+          "url": "https://code.visualstudio.com/docs/languages/markdown"
+        },
+        {
+          "company": "GitHub",
+          "app": "Copy Raw File Action",
+          "detail": "Provides a single-click copy button in the file toolbar for moving source snippets cleanly to the clipboard.",
+          "url": "https://docs.github.com/en/repositories/working-with-files/using-files/viewing-a-file"
+        }
+      ],
+      "selector": ".code-win-actions",
+      "anchor": {
+        "x": 80,
+        "y": 10
+      },
+      "tourSpot": "Copy & Preview Actions"
+    },
+    {
+      "name": "Line-Numbered Source Scroller",
+      "summary": "The scrollable code pane builds every line as pure DOM spans (.code-win-ln for line numbers and .code-win-text for content), guaranteeing that even raw HTML or untrusted script files render safely with zero XSS risk.",
+      "blackboardText": "Professor Ri circles textContent: constructing line rows with createElement() and textContent prevents embedded HTML tags from ever executing inside the viewer while keeping line numbers crisp and aligned.",
+      "blackboardDiagram": "[Source Text Split by \\n]\n            |\n            v\n[.code-win-line]\n  |-- .code-win-ln (1..N)\n  +-- .code-win-text (textContent)",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "code",
+            "label": ".code-win-pre",
+            "sub": "DOM line rows"
+          },
+          {
+            "icon": "shield",
+            "label": "Zero innerHTML",
+            "sub": "safe escaping"
+          },
+          {
+            "icon": "list",
+            "label": "Line Numbers",
+            "sub": "1-indexed gutter"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/apps.js",
+        "code": "row.className = 'code-win-line';\nln.className = 'code-win-ln';\nln.textContent = String(i + 1);\ncodeSpan.className = 'code-win-text';"
+      },
+      "companyExamples": [
+        {
+          "company": "Mozilla",
+          "app": "View Page Source",
+          "detail": "Renders raw source lines safely in a numbered monospace viewport for inspection without execution.",
+          "url": "https://firefox-source-docs.mozilla.org/devtools-user/"
+        },
+        {
+          "company": "Sublime Text",
+          "app": "Numbered Code Buffer",
+          "detail": "Aligns crisp line-number gutters alongside monospace source content inside a fast scroller.",
+          "url": "https://www.sublimetext.com/docs/"
+        }
+      ],
+      "selector": ".code-win-scroller, .code-win-pre",
+      "anchor": {
+        "x": 44,
+        "y": 52
+      },
+      "tourSpot": "Source Code Scroller"
+    },
+    {
+      "name": "Interactive Canvas Minimap",
+      "summary": "The right-hand minimap draws a scaled HiDPI canvas overview of the file alongside a live viewport indicator box. As you scroll, aria-valuenow updates with the percentage position, and clicking or dragging lets you jump straight through long files.",
+      "blackboardText": "Professor Ri notes the devicePixelRatio cap: scaling the minimap canvas by Math.min(devicePixelRatio || 1, 2) keeps lines razor-sharp on Retina displays without burning excessive memory on oversized files.",
+      "blackboardDiagram": "[scrollTop / maxScroll = frac]\n              |\n              v\n[vpTop & vpH -> .code-win-minimap-viewport]\n              |\n              v\n[drawMinimap() on HiDPI Canvas]",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "canvas",
+            "label": "Minimap Canvas",
+            "sub": "HiDPI <= 2x"
+          },
+          {
+            "icon": "map",
+            "label": "Viewport Thumb",
+            "sub": "scroll ratio"
+          },
+          {
+            "icon": "code",
+            "label": "ResizeObserver",
+            "sub": "auto cleanup"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/apps.js",
+        "code": "const visibleRatio = clientHeight / scrollHeight;\nconst vpH = Math.min(contentH, Math.max(18, contentH * visibleRatio));\nconst frac = Math.max(0, Math.min(1, scrollTop / maxScroll));\nminimapEl.setAttribute('aria-valuenow', String(Math.round(frac * 100)));"
+      },
+      "companyExamples": [
+        {
+          "company": "Visual Studio Code",
+          "app": "VS Code Editor Minimap",
+          "detail": "Displays a scaled bird's-eye overview beside the code buffer with a live draggable viewport slider.",
+          "url": "https://code.visualstudio.com/docs/getstarted/userinterface#_minimap"
+        },
+        {
+          "company": "Sublime Text",
+          "app": "Sublime Minimap",
+          "detail": "Pioneered side-by-side miniature code rendering for effortless orientation across long source files.",
+          "url": "https://www.sublimetext.com/docs/settings.html"
+        }
+      ],
+      "selector": ".code-win-minimap",
+      "anchor": {
+        "x": 92,
+        "y": 52
+      },
+      "tourSpot": "Canvas Minimap"
+    }
+  ]
+}
