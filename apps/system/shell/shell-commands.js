@@ -4,17 +4,19 @@
       require('./shell-fs.js'),
       require('./shell-parser.js'),
       require('./shell-batch.js'),
-      require('./shell-bash.js')
+      require('./shell-bash.js'),
+      require('./shell-copilot.js')
     );
   } else {
     root.CarnsiShellCommands = factory(
       root.CarnsiShellFS,
       root.CarnsiShellParser,
       root.CarnsiShellBatch,
-      root.CarnsiShellBash
+      root.CarnsiShellBash,
+      root.CarnsiShellCopilot
     );
   }
-})(typeof globalThis !== 'undefined' ? globalThis : this, function (FS, Parser, Batch, Bash) {
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (FS, Parser, Batch, Bash, Copilot) {
   'use strict';
 
   const BINARY_EXT_RE = /\.(png|jpe?g|gif|webp|ico|woff2?|ttf|eot|wasm|iso|img|bin|dsk|zip|pdf|db)$/i;
@@ -3245,6 +3247,27 @@
         requestParentAction: requestParentActionFn,
         sendParentAction: sendParentActionFn,
         findExecutableInPath: findExecutableInPath
+      });
+    }
+
+    if (Copilot && typeof Copilot.executeCopilotCommand === 'function') {
+      register({
+        name: 'copilot',
+        group: 'core',
+        summary: 'GitHub Copilot CLI (IAM & lock-enforced file access)',
+        usage: 'copilot [help|config|login|logout|model|init|completion|mcp|skill|app|update] [-p "<prompt>"] [--model <name>] [--add-dir <dir>] [--allow-all-tools]',
+        run: async function (args, ctx) {
+          const code = await Copilot.executeCopilotCommand(args, runtimeApi, {
+            fs: fs,
+            fetchFileText: readTextFromPath,
+            promptInteractive: promptInteractiveFn,
+            policy: d.copilotPolicy,
+            virtualFiles: d.copilotVirtualFiles,
+            githubProvider: d.copilotProvider,
+            keyVault: d.copilotKeyVault
+          }, ctx);
+          setErrorLevel(code);
+        }
       });
     }
 

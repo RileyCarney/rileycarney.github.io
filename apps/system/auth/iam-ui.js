@@ -3960,6 +3960,23 @@
     function setStatus(msg, isErr) {
       status.className = 'settings-iam-status' + (isErr ? ' is-error' : ' is-success');
       status.textContent = msg || '';
+      if (accountOrgStatus && !accountOrgStatus.hidden) {
+        accountOrgStatus.className = 'settings-iam-status' + (isErr ? ' is-error' : ' is-success');
+        accountOrgStatus.textContent = msg || '';
+      }
+    }
+
+    const accountOrgActions = document.getElementById('settings-account-org-actions');
+    const accountOrgStatus = document.getElementById('settings-account-org-status');
+    const orgSection = document.getElementById('settings-org-section');
+    if (accountOrgActions) {
+      accountOrgActions.textContent = '';
+      accountOrgActions.hidden = true;
+    }
+    if (accountOrgStatus) {
+      accountOrgStatus.textContent = '';
+      accountOrgStatus.className = 'settings-iam-status';
+      accountOrgStatus.hidden = true;
     }
 
     const activeCtx = user ? iam.getEffectiveContext(user.username) : null;
@@ -4257,8 +4274,8 @@
     const userOrgs = iam.getUserOrgs(user.username);
 
     // Not in an organization yet — show Import Org, Create Organization on Device, and settings icon on one line
+    // inside the Signed in account window above everything, hiding the separate org window.
     if (!ctx.org) {
-      const actionsRow = el('div', 'settings-iam-inline-form settings-iam-unlinked-actions');
       const importBtn = el('button', 'retro-btn retro-btn-sm', 'Import Org');
       importBtn.type = 'button';
       importBtn.addEventListener('click', function () {
@@ -4271,11 +4288,26 @@
           renderAccountIamPanel(container);
         }, setStatus);
       });
-      actionsRow.appendChild(importBtn);
-      actionsRow.appendChild(createBtn);
-      actionsRow.appendChild(buildAccountSettingsIconBtn(user));
-      container.appendChild(actionsRow);
-      container.appendChild(status);
+      const gearBtn = buildAccountSettingsIconBtn(user);
+      if (accountOrgActions) {
+        accountOrgActions.appendChild(importBtn);
+        accountOrgActions.appendChild(createBtn);
+        accountOrgActions.appendChild(gearBtn);
+        accountOrgActions.hidden = false;
+        if (accountOrgStatus) {
+          accountOrgStatus.hidden = false;
+        }
+        if (orgSection) {
+          orgSection.hidden = true;
+        }
+      } else {
+        const actionsRow = el('div', 'settings-iam-inline-form settings-iam-unlinked-actions');
+        actionsRow.appendChild(importBtn);
+        actionsRow.appendChild(createBtn);
+        actionsRow.appendChild(gearBtn);
+        container.appendChild(actionsRow);
+        container.appendChild(status);
+      }
       return;
     } else {
       const org = ctx.org;
