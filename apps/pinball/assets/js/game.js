@@ -259,17 +259,15 @@ export class PinballGame {
       }
     }
 
-    if (launched) {
-      this.onSound('plunger');
-      if (this.mode === GAME_STATES.READY) {
-        this.mode = GAME_STATES.PLAYING;
-        this.ballSaveTimer = this.table.ballSaveSec;
-        this.setTicker([
-          this.tableState.specialText || this.table.name,
-          `Ball ${this.ballNumber} in play`,
-          `Save active: ${this.table.ballSaveSec}s`
-        ]);
-      }
+    this.onSound('plunger');
+    if (launched && this.mode === GAME_STATES.READY) {
+      this.mode = GAME_STATES.PLAYING;
+      this.ballSaveTimer = this.table.ballSaveSec;
+      this.setTicker([
+        this.tableState.specialText || this.table.name,
+        `Ball ${this.ballNumber} in play`,
+        `Save active: ${this.table.ballSaveSec}s`
+      ]);
     }
   }
 
@@ -344,8 +342,7 @@ export class PinballGame {
     updateFlippers(this.flippers, input, dt, this.tilted);
 
     // Plunger charging
-    const hasBallInPlunger = this.balls.some((b) => isBallOnPlunger(b, this.table.plunger));
-    if (input.plunger && hasBallInPlunger) {
+    if (input.plunger) {
       this.plungerCharging = true;
       this.plungerCharge = Math.min(1, this.plungerCharge + PLUNGER_CHARGE_RATE * dt);
     } else if (this.plungerCharging) {
