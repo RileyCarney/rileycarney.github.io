@@ -3970,6 +3970,7 @@
     const accountOrgActions = document.getElementById('settings-account-org-actions');
     const accountOrgStatus = document.getElementById('settings-account-org-status');
     const orgSection = document.getElementById('settings-org-section');
+    const accountSection = document.getElementById('settings-account-section');
     if (accountOrgActions) {
       accountOrgActions.textContent = '';
       accountOrgActions.hidden = true;
@@ -3978,6 +3979,13 @@
       accountOrgStatus.textContent = '';
       accountOrgStatus.className = 'settings-iam-status';
       accountOrgStatus.hidden = true;
+    }
+    if (orgSection) {
+      orgSection.hidden = false;
+    }
+    if (accountSection && user && iam.getEffectiveContext(user.username).org) {
+      accountSection.classList.remove('is-org-compact');
+      accountSection.hidden = true;
     }
 
     const activeCtx = user ? iam.getEffectiveContext(user.username) : null;
