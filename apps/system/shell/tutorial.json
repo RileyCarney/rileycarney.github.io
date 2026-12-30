@@ -1,0 +1,250 @@
+{
+  "appSummary": "Shell is the embedded Bash and CMD terminal emulator for carn.si, served by apps/system/shell/index.html. Powered by shell-fs.js, shell-parser.js, shell-bash.js, shell-batch.js, and shell-commands.js with zero eval and strict CSP, it executes pipelines, redirections, arithmetic, scripts, and virtual filesystem commands right inside the browser.",
+  "pieces": [
+    {
+      "name": "Terminal Container & Keyboard Focus",
+      "summary": "The outer #term-shell container hosts the full terminal application surface with role='application'. It enforces a strict Content Security Policy with zero eval while integrating seamlessly with theme and no-zoom system scripts.",
+      "blackboardText": "Professor Ri taps the terminal border: wrapping output and input inside one dedicated application surface keeps scrolling, focus management, and accessible screen-reader labels predictable across desktop and mobile windows.",
+      "blackboardDiagram": "[apps/system/shell/index.html]\n              |\n        #term-shell\n              |\n   +----------+----------+\n   v                     v\n[#term-output]      [#term-form]",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "ui",
+            "label": "#term-shell",
+            "sub": "role=application"
+          },
+          {
+            "icon": "shield",
+            "label": "Strict CSP",
+            "sub": "no eval / scripts"
+          },
+          {
+            "icon": "code",
+            "label": "shell.js",
+            "sub": "runtime controller"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/system/shell/shell-fs.js",
+        "code": "function normalizeWinPath(raw) {\n  let s = String(raw || '').trim();\n  if ((s.startsWith('\"') && s.endsWith('\"')) || (s.startsWith(\"'\") && s.endsWith(\"'\" ))) {\n    if (s.length >= 2) s = s.slice(1, -1);\n  }\n}"
+      },
+      "companyExamples": [
+        {
+          "company": "Microsoft",
+          "app": "Windows Terminal",
+          "detail": "Hosts interactive shell sessions in a unified keyboard-first application surface with strict focus handling.",
+          "url": "https://learn.microsoft.com/en-us/windows/terminal/"
+        },
+        {
+          "company": "Apple",
+          "app": "macOS Terminal",
+          "detail": "Combines scrollback output and command prompt input inside one lightweight console window.",
+          "url": "https://support.apple.com/guide/terminal/welcome/mac"
+        }
+      ],
+      "selector": "#term-shell",
+      "anchor": {
+        "x": 50,
+        "y": 46
+      },
+      "tourSpot": "Terminal Application Container"
+    },
+    {
+      "name": "Live Scrollback Output Pane",
+      "summary": "Every executed command echoes its prompt line and appends stdout, stderr, and formatted tables into #term-output. Marked with aria-live='polite', it keeps diagnostics legible while supporting pipelines, loops, and redirections without blocking the UI.",
+      "blackboardText": "Professor Ri draws a pipeline arrow: passing stdinLines through executeStage() lets commands chain together like Unix pipes while routing stderr distinctly with the is-err styling class.",
+      "blackboardDiagram": "[executeStage(stage, stdinLines)]\n               |\n      +--------+--------+\n      v                 v\n  [baseOut]         [baseErr]\n      |\n      v\n[#term-output aria-live=polite]",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "code",
+            "label": "executeStage()",
+            "sub": "pipe & redirect"
+          },
+          {
+            "icon": "list",
+            "label": "#term-output",
+            "sub": "live scrollback"
+          },
+          {
+            "icon": "file",
+            "label": "stdout / stderr",
+            "sub": "styled lines"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/system/shell/shell-commands.js",
+        "code": "async function executeStage(stage, stdinLines, opts) {\n  const baseOut = opts.out || function (line, cls) { printLineFn(line, cls); };\n  const baseErr = opts.err || function (line) { printLineFn(line, 'is-err'); };\n  const redir = stage.redirections || {};\n}"
+      },
+      "companyExamples": [
+        {
+          "company": "GNU",
+          "app": "GNU Bash Pipelines & Redirection",
+          "detail": "Connects sequential command stages via standard input, output, and error streams.",
+          "url": "https://www.gnu.org/software/bash/manual/bash.html#Pipelines"
+        },
+        {
+          "company": "GitHub",
+          "app": "GitHub Codespaces Web Terminal",
+          "detail": "Streams command output directly inside a browser-hosted scrollback viewport.",
+          "url": "https://docs.github.com/en/codespaces"
+        }
+      ],
+      "selector": "#term-output",
+      "anchor": {
+        "x": 48,
+        "y": 38
+      },
+      "tourSpot": "Terminal Output Pane"
+    },
+    {
+      "name": "Dynamic User & Directory Prompt",
+      "summary": "The #term-prompt label reflects your active user identity and current working directory (such as guest@carn.si:/$). Updating dynamically as you sign in, change directories, or switch between Bash and CMD modes keeps your context clear.",
+      "blackboardText": "Professor Ri underlines the prompt label: linking the label element directly to #term-input via the for attribute gives both accessibility tools and interactive users immediate awareness of where the next command will run.",
+      "blackboardDiagram": "[Active User + Virtual CWD]\n             |\n             v\n   [#term-prompt label]\n    guest@carn.si:/$",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "folder",
+            "label": "shell-fs.js",
+            "sub": "current directory"
+          },
+          {
+            "icon": "lock",
+            "label": "User Context",
+            "sub": "guest or profile"
+          },
+          {
+            "icon": "ui",
+            "label": "#term-prompt",
+            "sub": "linked label"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/system/shell/shell-bash.js",
+        "code": "function evalTest(rawArgs, bash, runtime, opts) {\n  const options = opts || {};\n  let args = rawArgs.slice();\n  if (options.requireBracket && args[args.length - 1] !== ']') {\n    return { ok: false, status: 2, error: '[: missing `]\\'' };\n  }\n}"
+      },
+      "companyExamples": [
+        {
+          "company": "Canonical",
+          "app": "Ubuntu Bash Prompt (PS1)",
+          "detail": "Displays username, host context, and current working directory before every interactive command line.",
+          "url": "https://ubuntu.com/tutorials/command-line-for-beginners"
+        },
+        {
+          "company": "Microsoft",
+          "app": "PowerShell Prompt",
+          "detail": "Communicates the active directory path and session context directly ahead of the input cursor.",
+          "url": "https://learn.microsoft.com/en-us/powershell/"
+        }
+      ],
+      "selector": "#term-prompt",
+      "anchor": {
+        "x": 20,
+        "y": 86
+      },
+      "tourSpot": "Shell Prompt Label"
+    },
+    {
+      "name": "Command Input & Handwritten Parser",
+      "summary": "Type commands, scripts, pipes, or arithmetic expressions into #term-input. Every line is parsed locally by the handwritten recursive-descent parser in shell-parser.js with spellcheck and autocorrect disabled for precise syntax entry.",
+      "blackboardText": "Professor Ri circles tokenizeArithmetic(): writing a tiny recursive-descent tokenizer and evaluator avoids eval() entirely, keeping the shell immune to arbitrary JavaScript injection while supporting real integer math.",
+      "blackboardDiagram": "[#term-input Command Text]\n            |\n            v\n[shell-parser.js Tokenizer]\n            |\n            v\n[Safe AST / Arithmetic Eval]",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "keyboard",
+            "label": "#term-input",
+            "sub": "raw syntax entry"
+          },
+          {
+            "icon": "code",
+            "label": "shell-parser.js",
+            "sub": "recursive descent"
+          },
+          {
+            "icon": "shield",
+            "label": "No eval()",
+            "sub": "CSP-safe engine"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/system/shell/shell-parser.js",
+        "code": "function tokenizeArithmetic(expr) {\n  const tokens = [];\n  let i = 0;\n  const s = String(expr || '');\n  while (i < s.length) { const ch = s[i]; }\n}"
+      },
+      "companyExamples": [
+        {
+          "company": "xterm.js",
+          "app": "xterm.js Browser Terminal",
+          "detail": "Disables browser text autocorrect and manages low-latency command entry for authentic terminal usage.",
+          "url": "https://xtermjs.org/"
+        },
+        {
+          "company": "StackBlitz",
+          "app": "WebContainers Shell",
+          "detail": "Runs interactive command parsing and local tooling directly inside the browser sandbox.",
+          "url": "https://webcontainers.io/"
+        }
+      ],
+      "selector": "#term-input",
+      "anchor": {
+        "x": 54,
+        "y": 86
+      },
+      "tourSpot": "Command Input Line"
+    },
+    {
+      "name": "Submit Row & Interactive Dispatch",
+      "summary": "The #term-form row wraps the prompt and input so pressing Enter intercepts submission cleanly without reloading the page. If a command is waiting for interactive confirmation, your input routes right back to the active prompt handler.",
+      "blackboardText": "Professor Ri checks off e.preventDefault(): routing form submission through one handler ensures both top-level commands and interactive read prompts share the exact same echo, history, and execution pipeline.",
+      "blackboardDiagram": "[Enter / Submit on #term-form]\n             |\n       e.preventDefault()\n             v\n   [pendingInteractive?]\n    |-- Yes -> resume prompt\n    +-- No  -> dispatch command",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "ui",
+            "label": "#term-form",
+            "sub": "submit handler"
+          },
+          {
+            "icon": "sync",
+            "label": "Interactive Gate",
+            "sub": "pendingInteractive"
+          },
+          {
+            "icon": "cpu",
+            "label": "Shell Runtime",
+            "sub": "Bash & CMD"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/system/shell/shell.js",
+        "code": "termForm.addEventListener('submit', function (e) {\n  e.preventDefault();\n  const cmdText = termInput.value;\n  termInput.value = '';\n  if (pendingInteractive) {\n    printLine(termPrompt.textContent + (cmdText ? ' ' + cmdText : ''), 'is-cmd');\n  }\n});"
+      },
+      "companyExamples": [
+        {
+          "company": "GitLab",
+          "app": "GitLab Web IDE Terminal",
+          "detail": "Captures Enter submissions inside an isolated browser form row to execute interactive CLI commands.",
+          "url": "https://docs.gitlab.com/ee/user/project/web_ide/"
+        },
+        {
+          "company": "Mozilla",
+          "app": "MDN HTML Form Submission",
+          "detail": "Uses preventDefault() on submit events to keep single-page command loops responsive with zero reload.",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/API/HTMLFormElement/submit_event"
+        }
+      ],
+      "selector": "#term-form",
+      "anchor": {
+        "x": 50,
+        "y": 90
+      },
+      "tourSpot": "Terminal Input Row"
+    }
+  ]
+}

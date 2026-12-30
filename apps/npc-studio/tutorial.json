@@ -1,31 +1,403 @@
 {
-  "app": "npc-studio",
-  "title": "NPC Studio Tour",
-  "steps": [
+  "appSummary": "NPC Studio is a client-side, no-code visual editor for Custom NPCs on carn.si. Built in apps/npc-studio/app.js and studio-engine.js with zero innerHTML and zero eval, it combines a 24x24 pixel sprite editor, multi-frame animation timeline with onion skinning and per-frame offsets, a Rules/Blocks behaviour compiler with minimal derived permissions, a sandboxed ES5 Test Console driven by RCRiNpcRuntime, and a raw ES5 script editor with live linting and IndexedDB/draft persistence.",
+  "pieces": [
     {
-      "selector": "#ns-panel-sprite",
-      "title": "Draw Pixel Sprites",
-      "body": "Use the pixel canvas, mirror toggle, fill tool, and color palette to design your NPC frames."
+      "name": "Custom NPC Roster & Creation Toolbar",
+      "summary": "The left sidebar lists every saved custom NPC so you can switch between companions, create a blank NPC with New, import existing JSON definitions, preview directly on the desktop, export JSON or standalone .js scripts, and save changes back to your browser storage.",
+      "blackboardText": "Professor Ri taps the roster list: separating the saved NPC list from the active editing workspace lets you maintain an entire cast of companions while the undo/redo stack and auto-saved draft buffer keep every edit reversible.",
+      "blackboardDiagram": "[Saved NPC List]\n       |\n  Select / New / Import\n       v\n[state.current + History Stack]\n       |\n  Save / Export JSON / .js",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "list",
+            "label": "NPC Roster",
+            "sub": "#ns-npc-list"
+          },
+          {
+            "icon": "code",
+            "label": "studio-engine.js",
+            "sub": "history + drafts"
+          },
+          {
+            "icon": "storage",
+            "label": "localStorage",
+            "sub": "draft persistence"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/npc-studio/app.js",
+        "code": "function commitChange(skipHistory) {\n  if (!skipHistory && state.current) history.push(state.current);\n  syncUndoButtons();\n  scheduleDraftSave();\n}"
+      },
+      "companyExamples": [
+        {
+          "company": "Unity",
+          "app": "Unity Hierarchy & Prefabs",
+          "detail": "Lists editable scene entities in a dedicated roster panel so artists can switch, duplicate, and save reusable character definitions.",
+          "url": "https://docs.unity3d.com/Manual/Prefabs.html"
+        },
+        {
+          "company": "Godot",
+          "app": "Godot Scene Tree",
+          "detail": "Pairs a persistent entity list with undo/redo state management and instant scene previewing.",
+          "url": "https://docs.godotengine.org/en/stable/getting_started/step_by_step/nodes_and_scenes.html"
+        }
+      ],
+      "selector": "#ns-npc-list, #ns-new-btn",
+      "anchor": {
+        "x": 14,
+        "y": 32
+      },
+      "tourSpot": "NPC Roster & New Button"
     },
     {
-      "selector": "#ns-tab-animations",
-      "title": "Animate Frames",
-      "body": "Add custom animations like 'wave' or 'dance', adjust FPS, loop mode, onion-skinning, and per-frame dx/dy offsets."
+      "name": "Pixel Sprite Canvas, Tools & Mirroring",
+      "summary": "The pixel canvas renders the active animation frame on a crisp integer-scaled grid. Draw with Pencil, Eraser, Fill, Line, Rect, or Eyedropper, toggle Mirror X for symmetrical characters, and flip or shift the entire frame cleanly without blurring pixels.",
+      "blackboardText": "Professor Ri draws a symmetry axis down the canvas: enabling Mirror X reflects every stroke across width - 1 - x in real time, cutting character drawing time in half while keeping pixel coordinates deterministic on the underlying string grid.",
+      "blackboardDiagram": "[Pointer Move (x, y)]\n        |\n        v\n[Active Tool: pencil|fill|line|rect]\n        |\n  Mirror X? -> (width - 1 - x, y)\n        |\n        v\n[renderPixelCanvas()]",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "brush",
+            "label": "Drawing Tools",
+            "sub": "6 pixel ops"
+          },
+          {
+            "icon": "canvas",
+            "label": "#ns-pixel-canvas",
+            "sub": "384x384 stage"
+          },
+          {
+            "icon": "layers",
+            "label": "Sprite Frame",
+            "sub": "palette grid"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/npc-studio/app.js",
+        "code": "function renderPixelCanvas(overrideFrame) {\n  var cv = dom.pixelCanvas;\n  if (!cv || !state.current) return;\n  var ctx = cv.getContext('2d');\n  var w = state.current.sprite.width;\n  var h = state.current.sprite.height;\n}"
+      },
+      "companyExamples": [
+        {
+          "company": "Aseprite",
+          "app": "Aseprite Pixel Editor",
+          "detail": "Provides integer-scaled pixel grids, flood fill, line/rectangle primitives, and horizontal symmetry tools for game sprites.",
+          "url": "https://www.aseprite.org/docs/"
+        },
+        {
+          "company": "Piskel",
+          "app": "Piskel Online Sprite Editor",
+          "detail": "Runs a client-side canvas sprite editor with vertical mirror pens and instant frame transforms.",
+          "url": "https://www.piskelapp.com/"
+        }
+      ],
+      "selector": "#ns-pixel-canvas, #ns-panel-sprite",
+      "tabSelector": "#ns-tab-sprite",
+      "anchor": {
+        "x": 48,
+        "y": 46
+      },
+      "tourSpot": "Pixel Sprite Canvas"
     },
     {
-      "selector": "#ns-tab-behaviour",
-      "title": "Build No-Code Rules",
-      "body": "Wire WHEN / IF / THEN rules or switch to Blocks view. Minimal permissions are automatically derived."
+      "name": "Indexed Color Palette & Swatches",
+      "summary": "Every NPC sprite uses a compact indexed palette mapping single character keys (like 'b' or 'r') to hex colors. Clicking a swatch selects the active brush color, and the color picker adds new unique palette entries directly into the sprite definition.",
+      "blackboardText": "Professor Ri circles the palette keys: storing pixels as single-character indices instead of raw RGBA arrays makes exported NPC JSON files tiny, human-readable, and easy to recolor across every animation frame at once.",
+      "blackboardDiagram": "[Palette Map { key: hex }]\n           |\n   Select Swatch / + Color\n           v\n[state.selectedColorKey]\n           |\n           v\n[Compact Indexed Frame Rows]",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "palette",
+            "label": "Palette Swatches",
+            "sub": "key -> #hex"
+          },
+          {
+            "icon": "code",
+            "label": "renderPalette()",
+            "sub": "DOM buttons"
+          },
+          {
+            "icon": "file",
+            "label": "Sprite JSON",
+            "sub": "indexed rows"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/npc-studio/app.js",
+        "code": "function renderPalette() {\n  dom.paletteSwatches.textContent = '';\n  var pal = state.current.sprite.palette;\n  Object.keys(pal).forEach(function (key) {\n    var color = pal[key];\n    var btn = el('button', 'ns-swatch' + (state.selectedColorKey === key ? ' is-active' : ''));\n  });\n}"
+      },
+      "companyExamples": [
+        {
+          "company": "Nintendo",
+          "app": "Indexed Sprite Color Palettes",
+          "detail": "Stores compact palette-indexed pixel data so classic sprites keep small memory footprints and support instant palette swaps.",
+          "url": "https://www.nintendo.com/"
+        },
+        {
+          "company": "Lospec",
+          "app": "Lospec Pixel Art Palettes",
+          "detail": "Curates indexed color palettes specifically designed for cohesive pixel-art character readability.",
+          "url": "https://lospec.com/palette-list"
+        }
+      ],
+      "selector": "#ns-palette-swatches, #ns-color-picker",
+      "tabSelector": "#ns-tab-sprite",
+      "anchor": {
+        "x": 48,
+        "y": 78
+      },
+      "tourSpot": "Color Palette Bar"
     },
     {
-      "selector": "#ns-tab-test",
-      "title": "Test in the Sandbox",
-      "body": "Run your NPC against simulated Calendar events, buddy NPC messages, and clicks while monitoring the step budget."
+      "name": "Frame Animations, Onion Skin & Offsets",
+      "summary": "Switch to the Animations tab to organize custom-named sequences like idle, wave, or dance. Adjust playback FPS (1–24), toggle looping and onion skinning, reorder or duplicate frames in the strip, and nudge per-frame dx/dy offsets for bouncy motion.",
+      "blackboardText": "Professor Ri sketches ghosted frames overlapping one another: onion skinning overlays the previous frame translucently so your hand can judge arc, squash, and timing between frames without guessing.",
+      "blackboardDiagram": "[Select Anim + FPS + Loop]\n            |\n            v\n[Frame Strip: Add / Dup / Move]\n            |\n  dx/dy offsets + Onion Skin\n            v\n[144x144 Preview Canvas]",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "layers",
+            "label": "Frame Strip",
+            "sub": "ordered frames"
+          },
+          {
+            "icon": "clock",
+            "label": "FPS & Loop",
+            "sub": "1-24 fps timer"
+          },
+          {
+            "icon": "canvas",
+            "label": "Anim Preview",
+            "sub": "dx/dy offsets"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/npc-studio/studio-engine.js",
+        "code": "var ACTIONS = Object.freeze([\n  { id: 'play_anim', label: 'Play animation' },\n  { id: 'stop_anim', label: 'Stop animation' },\n  { id: 'move_to', label: 'Move to X position' },\n  { id: 'hop', label: 'Hop' }\n]);"
+      },
+      "companyExamples": [
+        {
+          "company": "Blender",
+          "app": "Grease Pencil Onion Skinning",
+          "detail": "Displays translucent previous and next frames so animators can fine-tune timing and keyframe spacing.",
+          "url": "https://docs.blender.org/manual/en/latest/grease_pencil/properties/onion_skinning.html"
+        },
+        {
+          "company": "Adobe",
+          "app": "Adobe Animate Timeline",
+          "detail": "Combines named animation clips, frame rate sliders, looping toggles, and frame-by-frame offset controls.",
+          "url": "https://helpx.adobe.com/animate/using/frames-keyframes.html"
+        }
+      ],
+      "selector": "#ns-frame-strip, #ns-anim-preview",
+      "tabSelector": "#ns-tab-animations",
+      "anchor": {
+        "x": 50,
+        "y": 54
+      },
+      "tourSpot": "Animation Preview & Frame Strip"
     },
     {
-      "selector": "#ns-tab-code",
-      "title": "Inspect or Write Custom ES5",
-      "body": "View generated JavaScript or detach to write custom sandboxed ES5 scripts with live syntax linting."
+      "name": "No-Code Rules, Blocks & Derived Permissions",
+      "summary": "Build reactive NPC behaviours using WHEN / IF / THEN rules or switch to Blocks View to read them visually. The compiler automatically derives the minimal permission set (like apps:read or npcs:message) needed for your rules and generates deterministic ES5 code.",
+      "blackboardText": "Professor Ri underlines 'Least Privilege': instead of granting every NPC broad access to the desktop, the compiler inspects each chosen trigger and action so your NPC only requests the exact capabilities it actually uses.",
+      "blackboardDiagram": "[Trigger (WHEN) + Condition (IF)]\n               |\n               v\n      [Action List (THEN)]\n               |\n               v\n[ES5 Compiler] -> [Derived Perms]",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "puzzle",
+            "label": "Rules / Blocks",
+            "sub": "WHEN / IF / THEN"
+          },
+          {
+            "icon": "code",
+            "label": "ES5 Compiler",
+            "sub": "deterministic JS"
+          },
+          {
+            "icon": "shield",
+            "label": "Derived Perms",
+            "sub": "least privilege"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/npc-studio/app.js",
+        "code": "var perms = (script && Array.isArray(script.permissions) && script.permissions.length > 0)\n  ? script.permissions.join(', ')\n  : 'none';\ndom.derivedPerms.textContent = perms;\ndom.scriptEnabledToggle.checked = Boolean(script && script.enabled);"
+      },
+      "companyExamples": [
+        {
+          "company": "MIT Media Lab",
+          "app": "Scratch Event Blocks",
+          "detail": "Uses visual event/condition/action blocks to make interactive character scripting approachable without syntax errors.",
+          "url": "https://scratch.mit.edu/about"
+        },
+        {
+          "company": "Unreal Engine",
+          "app": "Blueprints Visual Scripting",
+          "detail": "Compiles node-based event graphs directly into deterministic runtime behaviour for game characters.",
+          "url": "https://dev.epicgames.com/documentation/en-us/unreal-engine/blueprints-visual-scripting-in-unreal-engine"
+        }
+      ],
+      "selector": "#ns-rules-list, #ns-derived-perms",
+      "tabSelector": "#ns-tab-behaviour",
+      "anchor": {
+        "x": 50,
+        "y": 50
+      },
+      "tourSpot": "Rules List & Derived Permissions"
+    },
+    {
+      "name": "Sandboxed Test Console & Step Budget",
+      "summary": "The Test Console runs your NPC inside the isolated RCRiNpcRuntime stage with simulated clicks, Calendar open/close/reminder events, buddy messages, and clock ticks. Live command logs, error output, and a 20,000-step budget confirm your script finishes safely.",
+      "blackboardText": "Professor Ri points at the step counter: enforcing a hard step budget inside an ES5-subset interpreter prevents infinite loops from ever freezing your desktop, and three consecutive strikes auto-disable a misbehaving script.",
+      "blackboardDiagram": "[Simulated Event Button]\n          |\n          v\n[RCRiNpcRuntime Sandbox]\n          |\n  +-------+-------+\n  v               v\n[Stage Canvas]  [Steps / 20000]",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "gamepad",
+            "label": "Event Triggers",
+            "sub": "click / app / msg"
+          },
+          {
+            "icon": "worker",
+            "label": "RCRiNpcRuntime",
+            "sub": "sandboxed worker"
+          },
+          {
+            "icon": "shield",
+            "label": "Step Budget",
+            "sub": "max 20,000 steps"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/npc-studio/app.js",
+        "code": "CustomNpcs.stepAndDrawAll(ctx, state.testRuntime, [testDef, buddy], {\n  scale: 3, vw: 600, vh: 180, floorY: 162, riX: 80, riWidth: 48\n});"
+      },
+      "companyExamples": [
+        {
+          "company": "Roblox",
+          "app": "Luau Sandbox & Script Profiler",
+          "detail": "Simulates character interactions inside an isolated test viewport with live console logs and runtime safety limits.",
+          "url": "https://create.roblox.com/docs/studio/testing-modes"
+        },
+        {
+          "company": "Cloudflare",
+          "app": "Workers CPU Time Limits",
+          "detail": "Protects host responsiveness by executing untrusted scripts inside strict isolation with bounded execution budgets.",
+          "url": "https://developers.cloudflare.com/workers/platform/limits/"
+        }
+      ],
+      "selector": "#ns-test-stage, #ns-test-budget",
+      "tabSelector": "#ns-tab-test",
+      "anchor": {
+        "x": 50,
+        "y": 48
+      },
+      "tourSpot": "Simulation Stage & Step Budget"
+    },
+    {
+      "name": "Generated & Custom ES5 Script Editor",
+      "summary": "The Code tab displays the exact ES5 JavaScript compiled from your rules. Detach with Edit Raw JS to hand-write custom logic, insert ready-made snippets, check explicit script permission flags, and watch real-time syntax linting from the zero-dependency interpreter.",
+      "blackboardText": "Professor Ri taps the lint readout: because the interpreter parses a strict ES5 subset with zero eval and zero new Function, every syntax warning catches unsupported constructs instantly before the script ever reaches the desktop.",
+      "blackboardDiagram": "[Rules Mode: Read-Only ES5]\n            |\n      Detach to Raw JS\n            v\n[#ns-code-editor + Snippets]\n            |\n            v\n[Interpreter.lint()] -> [OK / Error]",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "code",
+            "label": "ES5 Editor",
+            "sub": "#ns-code-editor"
+          },
+          {
+            "icon": "search",
+            "label": "Interpreter.lint",
+            "sub": "no eval / ES5"
+          },
+          {
+            "icon": "key",
+            "label": "Permissions",
+            "sub": "explicit checkboxes"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/npc-studio/app.js",
+        "code": "dom.codeModeBadge.textContent = synced ? 'Synced with Rules' : 'Raw JS (Custom)';\ndom.codeEditor.readOnly = synced;\ndom.detachCodeBtn.hidden = !synced;\ndom.codeEditor.value = script.source || '';\nvar lintRes = Interpreter.lint(script.source || '');"
+      },
+      "companyExamples": [
+        {
+          "company": "Microsoft",
+          "app": "MakeCode Blocks-to-JS",
+          "detail": "Lets learners inspect generated code synced with visual blocks and switch into direct text editing with live diagnostics.",
+          "url": "https://makecode.com/about"
+        },
+        {
+          "company": "Figma",
+          "app": "Figma Plugin Manifest & Sandbox",
+          "detail": "Pairs JavaScript editing with explicit manifest permissions and sandboxed execution boundaries.",
+          "url": "https://www.figma.com/plugin-docs/how-plugins-run/"
+        }
+      ],
+      "selector": "#ns-code-editor, #ns-code-lint",
+      "tabSelector": "#ns-tab-code",
+      "anchor": {
+        "x": 50,
+        "y": 46
+      },
+      "tourSpot": "ES5 Code Editor & Lint Status"
+    },
+    {
+      "name": "NPC Properties Inspector & Behavior Flags",
+      "summary": "The right-hand Inspector controls the selected NPC's identity and desktop presence: Name, unique ID, Role, Description, sprite grid dimensions with Resize Sprite, display Scale, an Enabled toggle, and individual behavior feature flags.",
+      "blackboardText": "Professor Ri checks off the inspector fields: keeping metadata, dimensions, and feature flags synchronized in one inspector panel guarantees both the desktop renderer and exported carnsi-npc-v2 JSON match your exact settings.",
+      "blackboardDiagram": "[Inspector Inputs]\n  Name / ID / Role / Desc\n  Width x Height / Scale\n  Enabled + Behavior Flags\n         |\n         v\n[state.current -> Save & Preview]",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "ui",
+            "label": "Inspector Panel",
+            "sub": "metadata & scale"
+          },
+          {
+            "icon": "check",
+            "label": "Behavior Flags",
+            "sub": "feature toggles"
+          },
+          {
+            "icon": "export",
+            "label": "NPC Schema v2",
+            "sub": "JSON / desktop"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/npc-studio/app.js",
+        "code": "function renderInspector() {\n  var npc = state.current;\n  if (!npc) return;\n  dom.propName.value = npc.name || '';\n  dom.propId.value = npc.id || '';\n  dom.propRole.value = npc.role || 'companion';\n}"
+      },
+      "companyExamples": [
+        {
+          "company": "Unity",
+          "app": "Unity Inspector Window",
+          "detail": "Centralizes object metadata, scale, enable toggles, and component flags in a dedicated right-hand panel.",
+          "url": "https://docs.unity3d.com/Manual/UsingTheInspector.html"
+        },
+        {
+          "company": "Godot",
+          "app": "Godot Inspector Dock",
+          "detail": "Edits character properties, dimensions, and exported behavior flags live alongside the workspace.",
+          "url": "https://docs.godotengine.org/en/stable/getting_started/introduction/first_look_at_the_editor.html"
+        }
+      ],
+      "selector": "#ns-prop-name, #ns-features-list",
+      "anchor": {
+        "x": 86,
+        "y": 38
+      },
+      "tourSpot": "Properties Inspector"
     }
   ]
 }

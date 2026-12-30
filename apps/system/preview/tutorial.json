@@ -1,0 +1,201 @@
+{
+  "appSummary": "Preview is the built-in multi-format file preview window for carn.si, rendered by openPreviewWindow() in apps/apps.js. It detects each file's preview mode (image, SVG, audio, video, or fetched text/markup), displays path and byte-size metadata in the toolbar, exposes mode-specific actions, and renders safely inside an isolated scrollable preview well.",
+  "pieces": [
+    {
+      "name": "Preview Toolbar Header",
+      "summary": "The top toolbar keeps file context and contextual actions aligned in one compact bar. Whenever a new file or updated content loads, the toolbar clears stale buttons before populating controls tailored to the detected file type.",
+      "blackboardText": "Professor Ri taps the toolbar frame: resetting both bodyWell.textContent and toolbarActions.textContent at the start of renderProcessed() prevents leftover controls from lingering when refreshing a preview.",
+      "blackboardDiagram": "[renderProcessed(text)]\n          |\n   Clear well + actions\n          v\n[.preview-win-toolbar]\n  |-- .preview-win-meta\n  +-- .preview-win-actions",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "ui",
+            "label": ".preview-win-toolbar",
+            "sub": "header container"
+          },
+          {
+            "icon": "code",
+            "label": "renderProcessed",
+            "sub": "mode dispatcher"
+          },
+          {
+            "icon": "sync",
+            "label": "Clean Reset",
+            "sub": "no stale UI"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/apps.js",
+        "code": "toolbar.className = 'preview-win-toolbar';\nmetaEl.className = 'preview-win-meta mono';\ntoolbarActions.className = 'preview-win-actions';\nbodyWell.className = 'preview-win-well';"
+      },
+      "companyExamples": [
+        {
+          "company": "Apple",
+          "app": "macOS Quick Look",
+          "detail": "Pairs a lightweight preview header with file-type-specific rendering and actions without launching a heavy editor.",
+          "url": "https://support.apple.com/guide/mac-help/view-and-edit-files-with-quick-look-mh14119/mac"
+        },
+        {
+          "company": "Dropbox",
+          "app": "Dropbox File Preview Bar",
+          "detail": "Adapts its top header strip dynamically to the format of the currently previewed asset.",
+          "url": "https://help.dropbox.com/view-edit/preview-files"
+        }
+      ],
+      "selector": ".preview-win-toolbar",
+      "anchor": {
+        "x": 50,
+        "y": 10
+      },
+      "tourSpot": "Preview Toolbar"
+    },
+    {
+      "name": "File Path, Mode & Byte Metadata",
+      "summary": "The monospace metadata label prints the normalized file path, detected preview mode label (such as image, audio, video, or text), and formatted UTF-8 byte count whenever text content is loaded.",
+      "blackboardText": "Professor Ri underlines TextEncoder().encode(text).length: measuring UTF-8 bytes instead of JavaScript string length reports accurate file sizes even when content contains emojis or international characters.",
+      "blackboardDiagram": "[cleanPath + mode.label]\n           |\n   TextEncoder byte length\n           v\n\"/path/file.md [Markdown] (4.2 KB)\"",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "file",
+            "label": "cleanPath",
+            "sub": "relative path"
+          },
+          {
+            "icon": "filter",
+            "label": "mode.label",
+            "sub": "detected format"
+          },
+          {
+            "icon": "chart",
+            "label": "formatBytes()",
+            "sub": "UTF-8 byte size"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/apps.js",
+        "code": "if (metaEl) {\n  const suffix = typeof text === 'string' ? ' (' + formatBytes(new TextEncoder().encode(text).length) + ')' : '';\n  metaEl.textContent = '/' + cleanPath + ' [' + mode.label + ']' + suffix;\n}"
+      },
+      "companyExamples": [
+        {
+          "company": "GitHub",
+          "app": "GitHub File Preview Banner",
+          "detail": "Reports file format and exact byte sizes along the preview header so reviewers understand asset weight immediately.",
+          "url": "https://docs.github.com/en/repositories/working-with-files/using-files/viewing-a-file"
+        },
+        {
+          "company": "Mozilla",
+          "app": "TextEncoder Web API",
+          "detail": "Encodes strings into exact UTF-8 byte arrays for accurate size measurement inside browsers.",
+          "url": "https://developer.mozilla.org/en-US/docs/Web/API/TextEncoder"
+        }
+      ],
+      "selector": ".preview-win-meta",
+      "anchor": {
+        "x": 34,
+        "y": 10
+      },
+      "tourSpot": "Preview Metadata Readout"
+    },
+    {
+      "name": "Contextual Preview Actions",
+      "summary": "The right-hand actions slot hosts dynamic buttons tailored to the active preview format — letting users switch views, inspect raw source, or act on the rendered file without cluttering unrelated file types.",
+      "blackboardText": "Professor Ri circles the empty container: mounting contextual buttons dynamically into toolbarActions keeps image previews uncluttered while giving text and structured previews rich controls when appropriate.",
+      "blackboardDiagram": "[Detected mode.kind]\n          |\n   +------+------+\n   v             v\n[Media]     [Text / Markup]\n(minimal)   (extra buttons)",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "ui",
+            "label": ".preview-win-actions",
+            "sub": "dynamic slot"
+          },
+          {
+            "icon": "layers",
+            "label": "Format Modes",
+            "sub": "img / media / text"
+          },
+          {
+            "icon": "code",
+            "label": "Mode Handlers",
+            "sub": "contextual btns"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/apps.js",
+        "code": "if (toolbarActions) toolbarActions.textContent = '';\nif (mode.kind === 'image') {\n  renderImagePreview(bodyWell, cleanPath, fileUrl, Boolean(mode.isSvg));\n  return;\n}"
+      },
+      "companyExamples": [
+        {
+          "company": "Visual Studio Code",
+          "app": "Editor Action Contributions",
+          "detail": "Dynamically populates toolbar buttons based on the active document type or preview mode.",
+          "url": "https://code.visualstudio.com/api/extension-guides/custom-editors"
+        },
+        {
+          "company": "Notion",
+          "app": "Adaptive Block & Embed Toolbar",
+          "detail": "Shows only controls relevant to the currently displayed media or document type.",
+          "url": "https://www.notion.so/help/embed-and-connect-other-apps"
+        }
+      ],
+      "selector": ".preview-win-actions",
+      "anchor": {
+        "x": 82,
+        "y": 10
+      },
+      "tourSpot": "Contextual Action Slot"
+    },
+    {
+      "name": "Multi-Format Preview Well",
+      "summary": "The central preview well dispatches cleanly to specialized renderers: images and SVGs go to renderImagePreview(), audio and video go to renderMediaPreview(), and text-based files fetch with cache: 'no-store' so edits show up fresh.",
+      "blackboardText": "Professor Ri draws the format router: branching early on mode.kind avoids downloading huge binary media as text and keeps every preview path isolated inside its own safe rendering helper.",
+      "blackboardDiagram": "[mode.kind]\n  |-- 'image' -> renderImagePreview()\n  |-- 'audio'|'video' -> renderMediaPreview()\n  +-- text -> fetch(no-store) -> render",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "canvas",
+            "label": "Image / SVG",
+            "sub": "renderImagePreview"
+          },
+          {
+            "icon": "video",
+            "label": "Audio / Video",
+            "sub": "renderMediaPreview"
+          },
+          {
+            "icon": "file",
+            "label": "Text Fetch",
+            "sub": "cache: no-store"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/apps.js",
+        "code": "if (mode.kind === 'audio' || mode.kind === 'video') {\n  renderMediaPreview(bodyWell, cleanPath, fileUrl, mode.kind);\n  return;\n}\nfetch(fileUrl, { cache: 'no-store' });"
+      },
+      "companyExamples": [
+        {
+          "company": "Google",
+          "app": "Google Drive Media & Doc Preview",
+          "detail": "Routes images, audio, video, and text files to dedicated lightweight previewers inside one frame.",
+          "url": "https://support.google.com/drive/answer/2423485"
+        },
+        {
+          "company": "Cloudflare",
+          "app": "Browser Media & Asset Inspection",
+          "detail": "Renders static image and media formats natively with fresh network revalidation when needed.",
+          "url": "https://developers.cloudflare.com/pages/"
+        }
+      ],
+      "selector": ".preview-win-well",
+      "anchor": {
+        "x": 50,
+        "y": 54
+      },
+      "tourSpot": "Preview Content Well"
+    }
+  ]
+}

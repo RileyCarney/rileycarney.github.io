@@ -1132,20 +1132,16 @@ test('RCRiTutorial.buildDiagramNodesFromAscii infers icon nodes from legacy diag
   assert.equal(nodes[3].icon, 'zip');
 });
 
-test('all 25 apps have a valid tutorial.json for Professor Ri and no legacy markdown plan', () => {
+test('all 26 apps have a valid tutorial.json for Professor Ri and no legacy markdown plan', () => {
   const fs = require('node:fs');
   const path = require('node:path');
   const RiTutorial = require('../system/mascot/ri-tutorial.js');
   const validIcons = new Set(RiTutorial.ARCH_ICON_KEYS);
 
-  const apps = [
-    'agent-context-studio', 'amazon-returns', 'c2pa-verifier', 'calendar',
-    'dashboard-design', 'education', 'general-design', 'har-analyzer',
-    'icon-design', 'local-media-studio', 'local-sql-bench', 'music-player',
-    'nugget', 'paint', 'passkey-lab', 'password-manager', 'pinball',
-    'rc-travel', 'rc-typing', 'sheet', 'site-exporter', 'solitaire', 'testing', 'to-do-list',
-    'website-design'
-  ];
+  const appsIndex = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'apps-index.json'), 'utf8'));
+  const apps = appsIndex.apps.map((a) => a.slug);
+  assert.ok(apps.includes('npc-studio'), 'expected npc-studio in apps-index.json');
+  assert.equal(apps.length, 26, `expected 26 apps in apps-index.json, got ${apps.length}`);
 
   const appsDir = path.join(__dirname, '..');
   for (const slug of apps) {
@@ -1465,19 +1461,14 @@ test('RCRiTutorial.parseTutorialJson handles selector, anchor, fallback anchor, 
   assert.ok(parsed.pieces[1].anchor.y >= 0 && parsed.pieces[1].anchor.y <= 100);
 });
 
-test('all 25 tutorial.json files have valid targets and real DOM selectors', () => {
+test('all 26 tutorial.json files have valid targets and real DOM selectors', () => {
   const fs = require('node:fs');
   const path = require('node:path');
   const RiTutorial = require('../system/mascot/ri-tutorial.js');
 
-  const apps = [
-    'agent-context-studio', 'amazon-returns', 'c2pa-verifier', 'calendar',
-    'dashboard-design', 'education', 'general-design', 'har-analyzer',
-    'icon-design', 'local-media-studio', 'local-sql-bench', 'music-player',
-    'nugget', 'paint', 'passkey-lab', 'password-manager', 'pinball',
-    'rc-travel', 'rc-typing', 'sheet', 'site-exporter', 'solitaire', 'testing', 'to-do-list',
-    'website-design'
-  ];
+  const appsIndex = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'apps-index.json'), 'utf8'));
+  const apps = appsIndex.apps.map((a) => a.slug);
+  assert.equal(apps.length, 26, `expected 26 apps in apps-index.json, got ${apps.length}`);
 
   const appsDir = path.join(__dirname, '..');
   for (const slug of apps) {
@@ -1635,7 +1626,7 @@ test('RCRiTutorial.computeMascotSpot reserves horizontal margin for the 124px co
   assert.ok(spotEdge.x >= expectedPad && spotEdge.x + mw <= ow - expectedPad);
 });
 
-test('all 23 tutorial plans have at least one non-hidden selector element per piece', () => {
+test('all 24 tutorial plans have at least one non-hidden selector element per piece', () => {
   const fs = require('node:fs');
   const path = require('node:path');
   const RiTutorial = require('../system/mascot/ri-tutorial.js');
@@ -1644,7 +1635,7 @@ test('all 23 tutorial plans have at least one non-hidden selector element per pi
     'agent-context-studio', 'amazon-returns', 'c2pa-verifier', 'calendar',
     'dashboard-design', 'education', 'general-design', 'har-analyzer',
     'icon-design', 'local-media-studio', 'local-sql-bench', 'music-player',
-    'nugget', 'paint', 'passkey-lab', 'password-manager', 'pinball',
+    'npc-studio', 'nugget', 'paint', 'passkey-lab', 'password-manager', 'pinball',
     'rc-travel', 'rc-typing', 'solitaire', 'testing', 'to-do-list',
     'website-design'
   ];
@@ -2193,7 +2184,7 @@ test('RCRiTutorial.findNeededTabAction detects inactive tabs and hidden controll
   assert.ok(RiTutorial.findNeededTabAction({ tabSelector: '#tab-target' }, makeDoc(makeTab({ active: true, ariaControls: 'panel-target' }), hiddenPanel)));
 });
 
-test('all 23 tutorial.json files with tabSelector point to real elements in index.html', () => {
+test('all 26 tutorial.json files with tabSelector point to real elements in index.html', () => {
   const fs = require('node:fs');
   const path = require('node:path');
   const RiTutorial = require('../system/mascot/ri-tutorial.js');
@@ -3190,6 +3181,85 @@ test('marketplace has a valid Professor Ri tutorial.json and matching data-mp-to
   assert.equal(/\.innerHTML\b/.test(tutorialJs), false, 'ri-tutorial.js must not use innerHTML');
   assert.match(tutorialJs, /marketplace:\s*'\.\/system\/marketplace\/tutorial\.json'/, 'ri-tutorial.js must register marketplace tutorial path');
   assert.equal(RiTutorial.resolveTutorialUrl('marketplace'), './system/marketplace/tutorial.json');
+});
+
+test('all built-in system windows resolve to valid Professor Ri tutorial.json files with real selectors', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const RiTutorial = require('../system/mascot/ri-tutorial.js');
+  const validIcons = new Set(RiTutorial.ARCH_ICON_KEYS);
+  const appsDir = path.join(__dirname, '..');
+
+  const appsJs = fs.readFileSync(path.join(appsDir, 'apps.js'), 'utf8');
+  const appManagerJs = fs.readFileSync(path.join(appsDir, 'system', 'app-manager', 'app-manager.js'), 'utf8');
+  const shellHtml = fs.readFileSync(path.join(appsDir, 'system', 'shell', 'index.html'), 'utf8');
+
+  const systemSpecs = [
+    { slug: 'files', expectedUrl: './system/files/tutorial.json', source: appsJs, mode: 'js-class' },
+    { slug: 'manager', expectedUrl: './system/app-manager/tutorial.json', source: appManagerJs, mode: 'manager' },
+    { slug: 'mobile', expectedUrl: './system/mobile/tutorial.json', source: appsJs, mode: 'js-class' },
+    { slug: 'shell', expectedUrl: './system/shell/tutorial.json', source: shellHtml, mode: 'html-id' },
+    { slug: 'linux-shell', expectedUrl: './system/shell/tutorial.json', source: shellHtml, mode: 'html-id' },
+    { slug: 'activity-monitor', expectedUrl: './system/statistics/tutorial.json', source: appsJs, mode: 'stats' },
+    { slug: 'code', expectedUrl: './system/code/tutorial.json', source: appsJs, mode: 'js-class' },
+    { slug: 'preview', expectedUrl: './system/preview/tutorial.json', source: appsJs, mode: 'js-class' }
+  ];
+
+  for (const spec of systemSpecs) {
+    assert.equal(RiTutorial.resolveTutorialUrl(spec.slug), spec.expectedUrl, `wrong URL for ${spec.slug}`);
+    const planPath = path.join(appsDir, spec.expectedUrl.replace(/^\.\//, ''));
+    assert.ok(fs.existsSync(planPath), `missing ${planPath}`);
+    const parsed = RiTutorial.parseTutorialJson(fs.readFileSync(planPath, 'utf8'));
+    assert.ok(parsed.appSummary.length >= 40, `${spec.slug}: appSummary too short`);
+    assert.ok(parsed.pieces.length >= 4, `${spec.slug}: expected >= 4 pieces, got ${parsed.pieces.length}`);
+
+    for (const p of parsed.pieces) {
+      assert.ok(p.name.length > 0, `${spec.slug} piece ${p.index}: missing name`);
+      assert.ok(p.summary.length >= 25, `${spec.slug} piece ${p.index}: summary too short`);
+      assert.ok(p.blackboardText.length >= 25, `${spec.slug} piece ${p.index}: blackboardText too short`);
+      assert.ok(p.blackboardDiagram.length >= 5, `${spec.slug} piece ${p.index}: blackboardDiagram missing`);
+      assert.ok(p.architectureDiagram.nodes.length >= 2, `${spec.slug} piece ${p.index}: < 2 architectureDiagram nodes`);
+      for (const node of p.architectureDiagram.nodes) {
+        assert.ok(validIcons.has(node.icon), `${spec.slug} piece ${p.index}: invalid arch icon "${node.icon}"`);
+        assert.ok(node.label.length > 0, `${spec.slug} piece ${p.index}: empty arch node label`);
+      }
+      assert.ok(p.codeExample && p.codeExample.file.endsWith('.js'), `${spec.slug} piece ${p.index}: codeExample.file must end with .js`);
+      assert.ok(p.codeExample.code.length >= 20, `${spec.slug} piece ${p.index}: codeExample.code too short`);
+      assert.ok(p.companyExamples.length >= 2, `${spec.slug} piece ${p.index}: < 2 companyExamples`);
+      for (const ex of p.companyExamples) {
+        assert.ok(ex.company.length > 0, `${spec.slug} piece ${p.index}: missing company`);
+        assert.ok(ex.app.length > 0, `${spec.slug} piece ${p.index}: missing app`);
+        assert.ok(ex.detail.length > 0, `${spec.slug} piece ${p.index}: missing detail`);
+        assert.ok(ex.url && ex.url.startsWith('https://') && RiTutorial.isSafeExternalUrl(ex.url), `${spec.slug} piece ${p.index}: invalid url for ${ex.company}`);
+      }
+      assert.equal(p.clickSelector, '', `${spec.slug} piece ${p.index}: must not set clickSelector on system window controls`);
+      assert.ok(p.selector.length > 0, `${spec.slug} piece ${p.index}: missing selector`);
+      assert.ok(p.tourSpot.length > 0, `${spec.slug} piece ${p.index}: missing tourSpot`);
+      assert.ok(p.anchor && p.anchor.x >= 0 && p.anchor.x <= 100 && p.anchor.y >= 0 && p.anchor.y <= 100);
+
+      if (spec.mode === 'js-class') {
+        const classes = [...p.selector.matchAll(/\.([a-zA-Z0-9_-]+)/g)].map((m) => m[1]);
+        assert.ok(classes.length >= 1, `${spec.slug} piece ${p.index}: expected at least one class selector`);
+        assert.ok(classes.some((cls) => spec.source.includes(cls)), `${spec.slug} piece ${p.index}: none of [${classes.join(', ')}] found in apps.js`);
+      } else if (spec.mode === 'html-id') {
+        const ids = [...p.selector.matchAll(/#([a-zA-Z0-9_-]+)/g)].map((m) => m[1]);
+        assert.ok(ids.length >= 1, `${spec.slug} piece ${p.index}: expected at least one #id selector`);
+        assert.ok(ids.some((id) => spec.source.includes(`id="${id}"`)), `${spec.slug} piece ${p.index}: none of [${ids.join(', ')}] found in shell/index.html`);
+      } else if (spec.mode === 'manager') {
+        const panelMatch = p.selector.match(/data-am-panel="([^"]+)"/);
+        if (panelMatch) {
+          const panelKey = panelMatch[1];
+          assert.ok(spec.source.includes(`id: '${panelKey}'`), `manager piece ${p.index}: tab id '${panelKey}' not found in app-manager.js`);
+        } else {
+          const clsMatch = p.selector.match(/\.([a-zA-Z0-9_-]+)/);
+          assert.ok(clsMatch && spec.source.includes(clsMatch[1]), `manager piece ${p.index}: selector "${p.selector}" not found in app-manager.js`);
+        }
+      } else if (spec.mode === 'stats') {
+        const tabMatch = p.tabSelector.match(/data-stats-tab="([^"]+)"/);
+        assert.ok(tabMatch && spec.source.includes(`'data-stats-tab', '${tabMatch[1]}'`), `activity-monitor piece ${p.index}: tab missing in apps.js`);
+      }
+    }
+  }
 });
 
 test('tutorial exit restores window perch cleanly and prevents background blur deactivation', () => {

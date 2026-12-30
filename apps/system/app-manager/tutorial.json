@@ -1,0 +1,254 @@
+{
+  "appSummary": "Manager is the built-in system control center for carn.si, implemented in apps/system/app-manager/app-manager.js. It organizes IndexedDB storage diagnostics, encrypted user profile export and recovery, API key administration for the local AI runtime, and visual pointer/theme style customization across accessible tab panels with live status banners.",
+  "pieces": [
+    {
+      "name": "Manager Navigation Tabs & Status Banner",
+      "summary": "The top tab bar switches cleanly between Storage, Profile, API Keys, and (when available) Styles. Using ARIA tablist semantics, each button toggles aria-selected and exposes its paired panel without reloading the window or losing unsaved state.",
+      "blackboardText": "Professor Ri points at the tablist bar: building the tab list from a declarative tabDefs array keeps optional tabs like Styles cleanly gated when their backing API is present while keeping keyboard and screen-reader roles exact.",
+      "blackboardDiagram": "[tabDefs: storage | profile | api-keys | styles]\n                    |\n              setTab(def.id)\n                    v\n[Update aria-selected + active panel]\n                    |\n           [am-banner feedback]",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "ui",
+            "label": ".am-tabs",
+            "sub": "ARIA tablist"
+          },
+          {
+            "icon": "code",
+            "label": "app-manager.js",
+            "sub": "setTab() router"
+          },
+          {
+            "icon": "layers",
+            "label": ".am-panels",
+            "sub": "stateful views"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/system/app-manager/app-manager.js",
+        "code": "const tabDefs = [\n  { id: 'storage', label: 'Storage' },\n  { id: 'profile', label: 'Profile' },\n  { id: 'api-keys', label: 'API Keys' }\n];\nif (stylesApi) tabDefs.push({ id: 'styles', label: 'Styles' });"
+      },
+      "companyExamples": [
+        {
+          "company": "Apple",
+          "app": "macOS System Settings",
+          "detail": "Groups storage, account profile, and visual appearance controls into clearly labeled settings sections.",
+          "url": "https://support.apple.com/guide/mac-help/change-system-settings-mh15217/mac"
+        },
+        {
+          "company": "Google",
+          "app": "Chrome Settings Tabs",
+          "detail": "Uses single-window navigation tabs with live status banners for local storage, profiles, and customization.",
+          "url": "https://support.google.com/chrome/answer/95414"
+        }
+      ],
+      "selector": ".am-tabs",
+      "anchor": {
+        "x": 38,
+        "y": 10
+      },
+      "tourSpot": "Manager Section Tabs"
+    },
+    {
+      "name": "Storage Usage & IndexedDB Inspector",
+      "summary": "The Storage panel calculates how much local IndexedDB space your installed apps and data occupy using AppStore. It formats byte counts cleanly and lets you audit local persistence without sending any data off your device.",
+      "blackboardText": "Professor Ri draws a storage gauge: calling formatBytes() on measured IndexedDB records turns raw byte counts into readable KB and MB readouts so users can spot heavy sideloaded packages immediately.",
+      "blackboardDiagram": "[AppStore / IndexedDB Query]\n             |\n             v\n   [Sum Stored Package Bytes]\n             |\n             v\n[defaultFormatBytes() -> Storage UI]",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "database",
+            "label": "AppStore",
+            "sub": "IndexedDB usage"
+          },
+          {
+            "icon": "chart",
+            "label": "renderStorage()",
+            "sub": "byte breakdown"
+          },
+          {
+            "icon": "ui",
+            "label": "Storage Panel",
+            "sub": "audit view"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/system/app-manager/app-manager.js",
+        "code": "async function renderStorage() {\n  const panel = panels.storage;\n  panel.textContent = '';\n  panel.appendChild(el('div', 'apps-empty mono', 'Calculating IndexedDB usage...'));\n}"
+      },
+      "companyExamples": [
+        {
+          "company": "Apple",
+          "app": "macOS Storage Management",
+          "detail": "Breaks down per-app local disk usage so users can inspect and manage installed packages.",
+          "url": "https://support.apple.com/en-us/102624"
+        },
+        {
+          "company": "Mozilla",
+          "app": "Firefox Site Data & Storage",
+          "detail": "Reports per-origin IndexedDB and cache consumption inside the browser settings panel.",
+          "url": "https://support.mozilla.org/en-US/kb/clear-cookies-and-site-data-firefox"
+        }
+      ],
+      "selector": "[data-am-panel=\"storage\"]",
+      "tabSelector": "[data-am-tab=\"storage\"]",
+      "anchor": {
+        "x": 50,
+        "y": 48
+      },
+      "tourSpot": "Storage Usage Panel"
+    },
+    {
+      "name": "Encrypted Profile Export & Recovery",
+      "summary": "The Profile panel connects to RCSession and RCProfiles so you can inspect your active local account, export encrypted backups, import profile archives, and manage recovery options completely client-side.",
+      "blackboardText": "Professor Ri taps the key symbol: because carn.si stores profiles locally in the browser with no central server, portable encrypted exports are your safety net when switching devices or clearing browser storage.",
+      "blackboardDiagram": "[RCSession + RCProfiles]\n           |\n   Export / Recover / Import\n           v\n[Encrypted Profile Archive]\n           |\n           v\n[Zero-Server Local Identity]",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "lock",
+            "label": "RCProfiles",
+            "sub": "encrypted vault"
+          },
+          {
+            "icon": "key",
+            "label": "Recovery Flow",
+            "sub": "export / import"
+          },
+          {
+            "icon": "shield",
+            "label": "RCSession",
+            "sub": "active identity"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/system/app-manager/app-manager.js",
+        "code": "function renderProfile() {\n  const panel = panels.profile;\n  panel.textContent = '';\n  const session = root.RCSession;\n  const profilesApi = root.RCProfiles;\n}"
+      },
+      "companyExamples": [
+        {
+          "company": "1Password",
+          "app": "1Password Emergency Kit",
+          "detail": "Encourages local encrypted recovery backups so users can restore their vault without server-side password resets.",
+          "url": "https://support.1password.com/emergency-kit/"
+        },
+        {
+          "company": "Bitwarden",
+          "app": "Encrypted Vault Export",
+          "detail": "Lets users download password-protected archive backups directly from their account settings panel.",
+          "url": "https://bitwarden.com/help/encrypted-export/"
+        }
+      ],
+      "selector": "[data-am-panel=\"profile\"]",
+      "tabSelector": "[data-am-tab=\"profile\"]",
+      "anchor": {
+        "x": 50,
+        "y": 50
+      },
+      "tourSpot": "Profile Management Panel"
+    },
+    {
+      "name": "Local AI API Keys Console",
+      "summary": "The API Keys tab manages scoped keys for the carn.si AI API runtime and WebMCP tool calls. Create, inspect, or revoke client-side keys so external agents only receive the app permissions you explicitly approve.",
+      "blackboardText": "Professor Ri draws a dotted gate between agents and apps: issuing scoped API keys lets AI assistants discover and call approved app adapters without giving unrestricted access to unrelated desktop data.",
+      "blackboardDiagram": "[API Keys Panel]\n       |\n  Create / Revoke Key\n       v\n[CarnSiHubAI Permission Check]\n       |\n       v\n[Scoped App Adapter Call]",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "key",
+            "label": "API Keys UI",
+            "sub": "issue & revoke"
+          },
+          {
+            "icon": "ai",
+            "label": "CarnSiHubAI",
+            "sub": "WebMCP runtime"
+          },
+          {
+            "icon": "shield",
+            "label": "Scoped Access",
+            "sub": "per-app guard"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/system/app-manager/app-manager.js",
+        "code": "const tabDefs = [\n  { id: 'storage', label: 'Storage' },\n  { id: 'profile', label: 'Profile' },\n  { id: 'api-keys', label: 'API Keys' }\n];"
+      },
+      "companyExamples": [
+        {
+          "company": "GitHub",
+          "app": "Fine-Grained Personal Access Tokens",
+          "detail": "Issues scoped, revocable tokens from a central settings tab to limit what automated tools can access.",
+          "url": "https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens"
+        },
+        {
+          "company": "Stripe",
+          "app": "Stripe API Keys Dashboard",
+          "detail": "Centralizes creation, inspection, and rotation of API keys with clear status feedback.",
+          "url": "https://docs.stripe.com/keys"
+        }
+      ],
+      "selector": "[data-am-panel=\"api-keys\"]",
+      "tabSelector": "[data-am-tab=\"api-keys\"]",
+      "anchor": {
+        "x": 50,
+        "y": 50
+      },
+      "tourSpot": "API Keys Panel"
+    },
+    {
+      "name": "Styles & Pointer Customization",
+      "summary": "When the styles API is loaded, the Styles tab lets you search and apply visual desktop themes and custom mouse pointer styles. Selections persist across sessions and update the interface immediately without a page reload.",
+      "blackboardText": "Professor Ri circles the live search filter: lazily initializing the Styles panel only when the user opens that tab keeps Manager startup snappy while still delivering rich searchable previews when you want to personalize your desktop.",
+      "blackboardDiagram": "[Click Styles Tab]\n        |\n   stylesInitialized?\n        v\n[Build Search + Style Cards]\n        |\n        v\n[Apply Theme / Pointer Live]",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "palette",
+            "label": "Styles Panel",
+            "sub": "themes & pointers"
+          },
+          {
+            "icon": "search",
+            "label": ".mp-search",
+            "sub": "filter presets"
+          },
+          {
+            "icon": "sparkles",
+            "label": "Live Apply",
+            "sub": "zero reload"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/system/app-manager/app-manager.js",
+        "code": "stylesInitialized = true;\nconst stylesPanel = panels.styles;\nconst sToolbar = el('div', 'mp-toolbar');\nconst sSearchInput = document.createElement('input');\nsSearchInput.className = 'mp-search';"
+      },
+      "companyExamples": [
+        {
+          "company": "Visual Studio Code",
+          "app": "Color Themes Picker",
+          "detail": "Lets users search and preview visual themes live without restarting the workspace.",
+          "url": "https://code.visualstudio.com/docs/getstarted/themes"
+        },
+        {
+          "company": "Microsoft",
+          "app": "Windows Pointer & Accessibility",
+          "detail": "Provides customizable mouse pointer styles and visual sizing options inside system preferences.",
+          "url": "https://support.microsoft.com/en-us/windows/change-mouse-settings-e81356a4-0e74-fe38-7d01-9d79fbf8712b"
+        }
+      ],
+      "selector": "[data-am-panel=\"styles\"]",
+      "tabSelector": "[data-am-tab=\"styles\"]",
+      "anchor": {
+        "x": 50,
+        "y": 50
+      },
+      "tourSpot": "Styles Customization Panel"
+    }
+  ]
+}

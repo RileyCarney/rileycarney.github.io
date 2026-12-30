@@ -1,0 +1,299 @@
+{
+  "appSummary": "Files is the built-in virtual file explorer and encrypted-drive manager for carn.si, rendered by openFilesWindow() in apps/apps.js. It combines read-only site files, writable IndexedDB folders via RCVirtualFiles under /data/, and password-protected encrypted drives via RCEncryptedDrives, with breadcrumb navigation, instant filtering, a collapsible tree sidebar, marquee multi-select, and direct opening in Code or Preview.",
+  "pieces": [
+    {
+      "name": "Toolbar Navigation & Drive Controls",
+      "summary": "The top toolbar holds Back and Up navigation buttons alongside the Refresh button and + New Drive action. Creating a drive switches the grid into an encrypted-drive setup view so you can mount private local storage alongside your virtual /data/ folders.",
+      "blackboardText": "Professor Ri points at the navigation controls: separating repository paths from mounted drive paths lets Back, Up, and Refresh behave consistently across read-only site assets, writable virtual files, and unlocked encrypted drives.",
+      "blackboardDiagram": "[Back / Up / Refresh]\n         |\n         v\n[mode: repo | drive | create-drive]\n         |\n         v\n[syncNavButtons() + renderGrid()]",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "ui",
+            "label": "Files Toolbar",
+            "sub": "nav + drive btns"
+          },
+          {
+            "icon": "lock",
+            "label": "Encrypted Drives",
+            "sub": "+ New Drive flow"
+          },
+          {
+            "icon": "sync",
+            "label": "Refresh Action",
+            "sub": "tree + drives"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/apps.js",
+        "code": "newDriveBtn.addEventListener('click', function () {\n  stateFiles.mode = 'create-drive';\n  stateFiles.driveError = '';\n  syncNavButtons();\n  renderBreadcrumbs();\n  renderTree();\n  renderGrid();\n});"
+      },
+      "companyExamples": [
+        {
+          "company": "Apple",
+          "app": "macOS Finder Toolbar",
+          "detail": "Combines history back/forward navigation with volume access and refresh actions in a persistent window bar.",
+          "url": "https://support.apple.com/guide/mac-help/get-to-know-the-finder-mchlp2605/mac"
+        },
+        {
+          "company": "Microsoft",
+          "app": "Windows File Explorer",
+          "detail": "Pairs directory navigation controls with mounted drive management inside one unified browser window.",
+          "url": "https://support.microsoft.com/en-us/windows/find-and-open-file-explorer-ef370130-1cca-9dc5-e0df-2f7416fe1cb1"
+        }
+      ],
+      "selector": ".files-toolbar",
+      "anchor": {
+        "x": 50,
+        "y": 10
+      },
+      "tourSpot": "Files Toolbar"
+    },
+    {
+      "name": "Interactive Path Breadcrumbs",
+      "summary": "The monospace breadcrumb bar shows your exact location inside the repository root or the active encrypted drive. Clicking any parent segment jumps directly back up to that directory without repeatedly clicking Up.",
+      "blackboardText": "Professor Ri highlights each slash separator: splitting the normalized cwd string into clickable segment buttons turns a passive path label into an instant random-access navigation bar.",
+      "blackboardDiagram": "[cwd: /apps/system/mascot]\n            |\n  split('/').filter(Boolean)\n            v\n[/] > [apps] > [system] > [mascot]",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "folder",
+            "label": "stateFiles.cwd",
+            "sub": "repo or drive"
+          },
+          {
+            "icon": "code",
+            "label": "renderBreadcrumbs",
+            "sub": "clickable segments"
+          },
+          {
+            "icon": "ui",
+            "label": ".files-breadcrumb",
+            "sub": "monospace path"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/apps.js",
+        "code": "breadcrumbEl = document.createElement('div');\nbreadcrumbEl.className = 'files-breadcrumb mono';\nbreadcrumbEl.setAttribute('aria-label', 'Current folder path');"
+      },
+      "companyExamples": [
+        {
+          "company": "Google",
+          "app": "Google Drive Breadcrumbs",
+          "detail": "Displays nested folder ancestry as clickable path segments so users jump straight to any parent folder.",
+          "url": "https://support.google.com/drive/answer/2375091"
+        },
+        {
+          "company": "Dropbox",
+          "app": "Dropbox Web File Browser",
+          "detail": "Renders interactive folder breadcrumbs above the directory listing for fast hierarchical navigation.",
+          "url": "https://help.dropbox.com/organize/folder-organization"
+        }
+      ],
+      "selector": ".files-breadcrumb",
+      "anchor": {
+        "x": 38,
+        "y": 10
+      },
+      "tourSpot": "Breadcrumb Path Bar"
+    },
+    {
+      "name": "Instant Folder Filter Input",
+      "summary": "Typing in the Filter search box immediately narrows the visible items in the current folder without modifying underlying files or re-querying IndexedDB. Clearing the field restores the complete directory listing right away.",
+      "blackboardText": "Professor Ri draws a magnifying glass over the input handler: filtering only the rendered projection of the current folder keeps state changes non-destructive and makes large directories like /apps/ effortless to scan.",
+      "blackboardDiagram": "[input Event]\n     |\n     v\n[stateFiles.filter = value]\n     |\n     v\n[renderGrid() filters view only]",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "search",
+            "label": "Filter Input",
+            "sub": "live typing"
+          },
+          {
+            "icon": "filter",
+            "label": "renderGrid()",
+            "sub": "in-memory match"
+          },
+          {
+            "icon": "ui",
+            "label": "Filtered Icons",
+            "sub": "instant feedback"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/apps.js",
+        "code": "filterInput.addEventListener('input', function () {\n  stateFiles.filter = filterInput.value || '';\n  renderGrid();\n});"
+      },
+      "companyExamples": [
+        {
+          "company": "GitHub",
+          "app": "GitHub Go to File Finder",
+          "detail": "Filters directory entries instantaneously as you type so developers can locate source files quickly.",
+          "url": "https://docs.github.com/en/repositories/working-with-files/managing-files/navigating-code-on-github"
+        },
+        {
+          "company": "Mozilla",
+          "app": "Firefox DevTools Sources Filter",
+          "detail": "Applies non-destructive live text filtering over nested project files directly in the browser.",
+          "url": "https://firefox-source-docs.mozilla.org/devtools-user/debugger/ui_tour/index.html"
+        }
+      ],
+      "selector": ".files-filter-input",
+      "anchor": {
+        "x": 66,
+        "y": 10
+      },
+      "tourSpot": "Folder Filter Input"
+    },
+    {
+      "name": "Folder Tree & Encrypted Drives Sidebar",
+      "summary": "The left navigation tree expands and collapses the site directory hierarchy and appends a dedicated Encrypted Drives section below. Clicking a locked drive prompts to unlock it locally in memory before displaying its decrypted contents.",
+      "blackboardText": "Professor Ri notes the lock badge beside private drives: mounting encrypted drives as sibling roots in the same tree gives them first-class explorer ergonomics while keeping their contents strictly gated by decryption state.",
+      "blackboardDiagram": "[Folder Structure Tree]\n  |-- /apps/\n  |-- /data/ (RCVirtualFiles)\n  +-- Encrypted Drives\n        |-- [Locked / Unlocked]",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "tree",
+            "label": ".files-tree",
+            "sub": "collapsible dirs"
+          },
+          {
+            "icon": "database",
+            "label": "RCVirtualFiles",
+            "sub": "writable /data/"
+          },
+          {
+            "icon": "lock",
+            "label": "Drive Roots",
+            "sub": "lock indicator"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/apps.js",
+        "code": "treeEl = document.createElement('nav');\ntreeEl.className = 'files-tree';\ntreeEl.setAttribute('aria-label', 'Folder structure');"
+      },
+      "companyExamples": [
+        {
+          "company": "GNOME",
+          "app": "Files (Nautilus) Sidebar",
+          "detail": "Unifies local directory hierarchies with removable and encrypted volumes in one collapsible left pane.",
+          "url": "https://help.gnome.org/users/gnome-help/stable/files.html"
+        },
+        {
+          "company": "Apple",
+          "app": "Disk Utility & Encrypted Volumes",
+          "detail": "Clearly separates mounted and locked encrypted volumes inside a structured sidebar tree.",
+          "url": "https://support.apple.com/guide/disk-utility/welcome/mac"
+        }
+      ],
+      "selector": ".files-tree",
+      "anchor": {
+        "x": 16,
+        "y": 50
+      },
+      "tourSpot": "Folder Tree Sidebar"
+    },
+    {
+      "name": "Contents Grid & Marquee Selection",
+      "summary": "The main grid displays folders and files inside the active directory. Drag across empty space to rubber-band marquee-select items, double-click a file to open it in the Code viewer or Preview window, and inspect lock states on protected /data/ items.",
+      "blackboardText": "Professor Ri traces a dashed selection box on the board: tracking pointer start coordinates against each icon's bounding rectangle enables smooth desktop-style marquee selection right inside a browser window.",
+      "blackboardDiagram": "[mousedown -> startX, startY]\n            |\n       mousemove\n            v\n[files-marquee Bounding Box]\n            |\n   Double-click File -> Code / Preview",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "ui",
+            "label": ".files-grid",
+            "sub": "icon layout"
+          },
+          {
+            "icon": "code",
+            "label": "updateMarquee",
+            "sub": "drag selection"
+          },
+          {
+            "icon": "file",
+            "label": "File Launchers",
+            "sub": "Code & Preview"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/apps.js",
+        "code": "gridEl = document.createElement('div');\ngridEl.className = 'files-grid';\ngridEl.tabIndex = 0;\ngridEl.setAttribute('role', 'region');"
+      },
+      "companyExamples": [
+        {
+          "company": "Microsoft",
+          "app": "Windows Desktop & Explorer Grid",
+          "detail": "Supports rubber-band marquee selection and double-click launching across icon-based folder views.",
+          "url": "https://support.microsoft.com/en-us/windows"
+        },
+        {
+          "company": "Figma",
+          "app": "Figma File Browser Grid",
+          "detail": "Displays visual tiles with interactive selection and keyboard focus in a responsive browser grid.",
+          "url": "https://help.figma.com/hc/en-us/articles/360038511533-Navigate-the-file-browser"
+        }
+      ],
+      "selector": ".files-grid",
+      "anchor": {
+        "x": 58,
+        "y": 50
+      },
+      "tourSpot": "Folder Contents Grid"
+    },
+    {
+      "name": "Status Bar Summary",
+      "summary": "The monospace footer bar reports item counts, selection state, active drive mode, and status or error messages along its left and right readouts so you always know how much content is loaded and whether a filter or write succeeded.",
+      "blackboardText": "Professor Ri taps the footer readout: splitting status into left and right spans keeps transient action feedback separate from steady folder metrics like item counts and storage totals.",
+      "blackboardDiagram": "[.files-statusbar]\n  Left : item count / mode / notice\n  Right: selection / size metadata",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "file",
+            "label": "statusLeftEl",
+            "sub": "counts & notices"
+          },
+          {
+            "icon": "list",
+            "label": "statusRightEl",
+            "sub": "selection & size"
+          },
+          {
+            "icon": "ui",
+            "label": ".files-statusbar",
+            "sub": "monospace footer"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/apps.js",
+        "code": "const statusBar = document.createElement('div');\nstatusBar.className = 'files-statusbar mono';\nstatusLeftEl = document.createElement('span');\nstatusRightEl = document.createElement('span');"
+      },
+      "companyExamples": [
+        {
+          "company": "Apple",
+          "app": "Finder Status Bar",
+          "detail": "Summarizes item counts, active selection totals, and available storage directly along the bottom edge.",
+          "url": "https://support.apple.com/guide/mac-help/get-to-know-the-finder-mchlp2605/mac"
+        },
+        {
+          "company": "Visual Studio Code",
+          "app": "VS Code Status Bar",
+          "detail": "Displays persistent contextual metrics on the left and right edges without crowding the workspace.",
+          "url": "https://code.visualstudio.com/docs/getstarted/userinterface"
+        }
+      ],
+      "selector": ".files-statusbar",
+      "anchor": {
+        "x": 50,
+        "y": 92
+      },
+      "tourSpot": "Files Status Bar"
+    }
+  ]
+}
