@@ -1,13 +1,13 @@
 {
   "repo": "RileyCarney/rileycarney.github.io",
-  "version": "v10.4.1",
-  "commit": "bd588d5a5d0984bc5cb461d0276e8633343c8ddc",
-  "shortCommit": "bd588d5",
+  "version": "v10.4.5",
+  "commit": "75996d8e5429ed67516a7bdc0955790e88ba45c4",
+  "shortCommit": "75996d8",
   "branch": "v11.0.0",
-  "commitDate": "2026-12-30T00:40:43-08:00",
-  "generatedAt": "2026-12-30T08:42:52.986Z",
-  "fileCount": 637,
-  "totalBytes": 23863847,
+  "commitDate": "2026-12-30T00:52:30-08:00",
+  "generatedAt": "2026-12-30T08:53:41.121Z",
+  "fileCount": 648,
+  "totalBytes": 23971896,
   "files": [
     {
       "path": ".well-known/ai-manifest.json",
@@ -74,6 +74,34 @@
       "size": 15643
     },
     {
+      "path": "apps/ai-cost-calculator/convert.js",
+      "size": 1959
+    },
+    {
+      "path": "apps/ai-cost-calculator/estimate.js",
+      "size": 1715
+    },
+    {
+      "path": "apps/ai-cost-calculator/fx-data.js",
+      "size": 323
+    },
+    {
+      "path": "apps/ai-cost-calculator/implementationplan.md",
+      "size": 18584
+    },
+    {
+      "path": "apps/ai-cost-calculator/pricing-data.js",
+      "size": 6335
+    },
+    {
+      "path": "apps/ai-cost-calculator/pricing.js",
+      "size": 2491
+    },
+    {
+      "path": "apps/ai-cost-calculator/scenarios.js",
+      "size": 4784
+    },
+    {
       "path": "apps/amazon-returns/assets/app.js",
       "size": 42445
     },
@@ -127,19 +155,19 @@
     },
     {
       "path": "apps/apps-index.json",
-      "size": 10309
+      "size": 10806
     },
     {
       "path": "apps/apps.css",
-      "size": 170632
+      "size": 171332
     },
     {
       "path": "apps/apps.js",
-      "size": 837640
+      "size": 840128
     },
     {
       "path": "apps/apps.min.js",
-      "size": 447704
+      "size": 449539
     },
     {
       "path": "apps/bg.css",
@@ -391,7 +419,7 @@
     },
     {
       "path": "apps/index.html",
-      "size": 66721
+      "size": 67052
     },
     {
       "path": "apps/llms.txt",
@@ -2447,7 +2475,7 @@
     },
     {
       "path": "css/site-cache.css",
-      "size": 17730
+      "size": 14233
     },
     {
       "path": "index.html",
@@ -2467,7 +2495,7 @@
     },
     {
       "path": "js/site-cache.js",
-      "size": 41706
+      "size": 42158
     },
     {
       "path": "js/site-db-restore.js",
@@ -2538,6 +2566,22 @@
       "size": 2332
     },
     {
+      "path": "server/app.js",
+      "size": 37839
+    },
+    {
+      "path": "server/index.html",
+      "size": 16775
+    },
+    {
+      "path": "server/llms.txt",
+      "size": 766
+    },
+    {
+      "path": "server/style.css",
+      "size": 13672
+    },
+    {
       "path": "sitemap-root.xml",
       "size": 193
     },
@@ -2574,10 +2618,10 @@
       "name": "v11.0.0",
       "gitBranch": "v11.0.0",
       "isDefault": false,
-      "commit": "bd588d5a5d0984bc5cb461d0276e8633343c8ddc",
-      "shortCommit": "bd588d5",
-      "subject": "v10.4.1",
-      "date": "2026-12-30T00:40:43-08:00"
+      "commit": "75996d8e5429ed67516a7bdc0955790e88ba45c4",
+      "shortCommit": "75996d8",
+      "subject": "v10.4.5",
+      "date": "2026-12-30T00:52:30-08:00"
     },
     {
       "id": "v10.0.0",
@@ -3176,10 +3220,10 @@
       "name": "v11.0.0",
       "gitBranch": "v11.0.0",
       "isDefault": false,
-      "commit": "bd588d5a5d0984bc5cb461d0276e8633343c8ddc",
-      "shortCommit": "bd588d5",
-      "subject": "v10.4.1",
-      "date": "2026-12-30T00:40:43-08:00"
+      "commit": "75996d8e5429ed67516a7bdc0955790e88ba45c4",
+      "shortCommit": "75996d8",
+      "subject": "v10.4.5",
+      "date": "2026-12-30T00:52:30-08:00"
     },
     {
       "id": "v10.0.0",
@@ -3263,6 +3307,30 @@
     }
   ],
   "recentCommits": [
+    {
+      "commit": "75996d8e5429ed67516a7bdc0955790e88ba45c4",
+      "shortCommit": "75996d8",
+      "subject": "v10.4.5",
+      "date": "2026-12-30T00:52:30-08:00"
+    },
+    {
+      "commit": "162caf40f6f2c91cb4129cba7e2fefd0ddcdd441",
+      "shortCommit": "162caf4",
+      "subject": "v10.4.4",
+      "date": "2026-12-30T00:50:05-08:00"
+    },
+    {
+      "commit": "ce9492a0c360803abbc6133a9cbfb4343ce3c9b4",
+      "shortCommit": "ce9492a",
+      "subject": "v10.4.3",
+      "date": "2026-12-30T00:47:04-08:00"
+    },
+    {
+      "commit": "5c49cca5112efbfddab136faf6c31d646c320a12",
+      "shortCommit": "5c49cca",
+      "subject": "v10.4.2",
+      "date": "2026-12-30T00:43:55-08:00"
+    },
     {
       "commit": "bd588d5a5d0984bc5cb461d0276e8633343c8ddc",
       "shortCommit": "bd588d5",
@@ -3418,30 +3486,6 @@
       "shortCommit": "aa481d1",
       "subject": "v10.1.0",
       "date": "2026-12-29T13:54:17-08:00"
-    },
-    {
-      "commit": "6d1285d85ae69272ba0c1135487eb3fa96f6194a",
-      "shortCommit": "6d1285d",
-      "subject": "v10.0.4",
-      "date": "2026-12-29T11:06:54-08:00"
-    },
-    {
-      "commit": "aadf7cc62ea3795f8c9c9062941c11b56758b73f",
-      "shortCommit": "aadf7cc",
-      "subject": "v10.0.3",
-      "date": "2026-12-29T11:03:52-08:00"
-    },
-    {
-      "commit": "8c9787976faf43829d9ffcabbb2dc855a24b6c31",
-      "shortCommit": "8c97879",
-      "subject": "v10.0.2",
-      "date": "2026-12-29T08:55:51-08:00"
-    },
-    {
-      "commit": "744be2fe93a732193325f2df62ccb7092619e219",
-      "shortCommit": "744be2f",
-      "subject": "v10.0.1",
-      "date": "2026-12-29T08:51:11-08:00"
     }
   ]
 }

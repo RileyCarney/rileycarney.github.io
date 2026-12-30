@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; worker-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://api.frankfurter.dev; object-src 'none'; base-uri 'self'; form-action 'none';" />
+  <meta name="referrer" content="no-referrer" />
+  <title>AI Cost Calculator — Riley Carney</title>
+  <meta name="description" content="Client-side AI cost calculator: estimate tokens and compare API and subscription costs across OpenAI, Anthropic, Google, xAI, Mistral, DeepSeek, Cohere and more, in USD or converted currencies." />
+  <meta name="author" content="m_Riley" />
+  <link rel="canonical" href="https://carn.si/apps/ai-cost-calculator/" />
+  <link rel="stylesheet" href="../../css/loader.css" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="../system/auth/storage-bridge.js"></script>
+  <script src="../system/theme-sync.js?v=1"></script>
+  <script src="../system/no-zoom.js?v=1"></script>
+  <meta name="app-tags" content="AI, Finance, Utility" />
+  <meta name="carnsi-app-slug" content="ai-cost-calculator" />
+  <link rel="alternate" type="text/plain" href="llms.txt" title="LLM Context" />
+</head>
+<body>
+  <div id="app-loader" class="app-loader" data-auto-loader="500" role="status" aria-live="polite" aria-label="Loading AI Cost Calculator">
+    <div class="app-loader-ring"><div class="app-loader-logo"><img src="../../assets/LogoReduced.jpg" alt="" width="84" height="84" decoding="async" /></div></div>
+    <span class="app-loader-txt">Loading…</span>
+  </div>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <header class="topbar" role="banner">
+    <a href="../index.html" class="brand-link" aria-label="Back to apps">&lt;</a>
+    <span class="brand-tool">AI Cost Calculator</span>
+    <span class="topbar-note">Estimates only</span>
+  </header>
+
+  <main id="main-content" class="shell">
+    <p id="price-banner" class="banner" role="note"></p>
+
+    <div class="layout">
+      <section class="col" aria-labelledby="h-workload">
+        <div class="card" id="card-workload">
+          <h2 id="h-workload">1. What are you doing?</h2>
+          <label for="scenario">Workload</label>
+          <select id="scenario"></select>
+          <div id="fields" class="fields"></div>
+          <div class="row">
+            <label for="cached">Prompt cached %</label>
+            <input type="number" id="cached" min="0" max="100" step="5" value="0" />
+          </div>
+          <div class="row">
+            <label for="days">Working days / month</label>
+            <input type="number" id="days" min="1" max="31" step="1" value="22" />
+          </div>
+          <label class="check"><input type="checkbox" id="batch" /> Use batch API discount (where offered)</label>
+          <details id="how"><summary>How this was calculated</summary><p id="formula"></p></details>
+        </div>
+
+        <div class="card" id="card-estimator">
+          <h2>2. Estimate tokens from text</h2>
+          <label for="est-text">Paste text, code or JSON</label>
+          <textarea id="est-text" rows="6" spellcheck="false"></textarea>
+          <div class="row">
+            <label for="est-kind">Type</label>
+            <select id="est-kind">
+              <option value="auto">Auto-detect</option><option value="prose">Prose</option>
+              <option value="code">Code</option><option value="json">JSON / markup</option><option value="cjk">CJK</option>
+            </select>
+          </div>
+          <input type="file" id="est-file" accept=".txt,.md,.json,.csv,.js,.ts,.py,.html,.css,.log" aria-label="Load a text file" />
+          <p id="est-out" class="est-out" aria-live="polite">0 tokens (approx.)</p>
+          <button type="button" id="est-apply" class="btn">Use as input tokens (Custom)</button>
+        </div>
+
+        <div class="card" id="card-models">
+          <h2>3. Providers</h2>
+          <div id="providers" class="providers"></div>
+          <details id="custom-wrap"><summary>Add a custom model</summary>
+            <div class="row"><label for="cm-name">Name</label><input type="text" id="cm-name" maxlength="40" /></div>
+            <div class="row"><label for="cm-in">Input $/1M</label><input type="number" id="cm-in" min="0" step="any" /></div>
+            <div class="row"><label for="cm-out">Output $/1M</label><input type="number" id="cm-out" min="0" step="any" /></div>
+            <div class="row"><label for="cm-cached">Cached $/1M (optional)</label><input type="number" id="cm-cached" min="0" step="any" /></div>
+            <button type="button" id="cm-add" class="btn">Add model</button>
+            <p class="hint">Use this for OpenRouter, Vertex AI, new models or self-hosted GPUs.</p>
+          </details>
+        </div>
+
+        <div class="card" id="card-currency">
+          <h2>Currency</h2>
+          <div class="row"><label for="currency">Show prices in</label><select id="currency"></select></div>
+          <button type="button" id="fx-refresh" class="btn">Refresh rates</button>
+          <p id="fx-note" class="hint" aria-live="polite"></p>
+        </div>
+      </section>
+
+      <section class="col wide" aria-labelledby="h-results">
+        <div class="card" id="card-results">
+          <h2 id="h-results">Results</h2>
+          <p id="shape-note" class="hint"></p>
+          <div class="table-wrap">
+            <table class="data-table" id="results-table">
+              <thead><tr>
+                <th scope="col">Model</th><th scope="col">Provider</th>
+                <th scope="col" class="num">Per run</th><th scope="col" class="num">Per day</th>
+                <th scope="col" class="num">Per month</th><th scope="col" class="num">vs cheapest</th>
+              </tr></thead>
+              <tbody id="results-body"></tbody>
+            </table>
+          </div>
+          <canvas id="chart" width="640" height="260" role="img" aria-label="Monthly cost per model"></canvas>
+          <div class="row actions">
+            <button type="button" id="btn-csv" class="btn">Download CSV</button>
+            <button type="button" id="btn-json" class="btn">Download JSON</button>
+            <button type="button" id="btn-md" class="btn">Copy Markdown</button>
+            <button type="button" id="btn-share" class="btn">Copy share link</button>
+            <button type="button" id="btn-reset" class="btn">Reset</button>
+          </div>
+          <p id="status" class="hint" aria-live="polite"></p>
+        </div>
+
+        <div class="card" id="card-subs">
+          <h2>Subscription plans</h2>
+          <p id="subs-note" class="hint"></p>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th scope="col">Plan</th><th scope="col">Provider</th><th scope="col" class="num">Per month</th><th scope="col" class="num">vs cheapest API</th></tr></thead>
+              <tbody id="subs-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </div>
+    <p class="hint footer">Token counts are heuristic estimates (about -15% / +20%). Plan limits are not token-based, so the subscription comparison is indicative only.</p>
+  </main>
+
+  <script src="../../js/loader.js"></script>
+  <script src="pricing-data.js"></script>
+  <script src="fx-data.js"></script>
+  <script src="estimate.js"></script>
+  <script src="pricing.js"></script>
+  <script src="convert.js"></script>
+  <script src="scenarios.js"></script>
+  <script src="export.js"></script>
+  <script src="app.js"></script>
+  <script src="../app-telemetry.js" defer></script>
+</body>
+</html>

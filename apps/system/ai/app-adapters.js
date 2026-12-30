@@ -40,6 +40,7 @@
     }
     return Object.freeze([
       'agent-context-studio',
+      'ai-cost-calculator',
       'amazon-returns',
       'c2pa-verifier',
       'calendar',

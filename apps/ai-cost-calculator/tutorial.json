@@ -1,0 +1,269 @@
+{
+  "appSummary": "AI Cost Calculator (apps/ai-cost-calculator/) is a 100% client-side estimator that compares API and subscription costs across major AI providers for what you are doing. Pick a workload, estimate tokens from your own text, choose providers, and read per-run, per-day and per-month costs in USD or a converted currency. Prices are a dated draft snapshot; nothing is uploaded and the only optional network call is the exchange-rate refresh.",
+  "pieces": [
+    {
+      "name": "Step 1: Pick Your Workload",
+      "summary": "Choose what you are doing (chat, coding agent, RAG, summarising, batch, vision, voice or custom), then fill in the numbers. Each preset turns your answers into input tokens, output tokens and API calls per run.",
+      "blackboardText": "Professor Ri draws a chat on the blackboard: every new turn resends the whole history, so input grows 1x, 2x, 3x. That is why a long conversation costs more than the same words in one prompt. Pick a workload, set runs per day, and open 'How this was calculated' to see the formula.",
+      "blackboardDiagram": "[Workload + numbers] -> [scenarios.js] -> {input tokens, output tokens, calls}\n   cached % + batch toggle + days/month -> cost multipliers",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "table",
+            "label": "Workload",
+            "sub": "preset"
+          },
+          {
+            "icon": "chart",
+            "label": "scenarios.js",
+            "sub": "shape()"
+          },
+          {
+            "icon": "shield",
+            "label": "Usage shape",
+            "sub": "in / out / calls"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/ai-cost-calculator/scenarios.js",
+        "code": "const shape = scenario.shape(params);\n// chat: input(turn i) = system + i*user + (i-1)*reply\nreturn { input, output, calls };"
+      },
+      "companyExamples": [
+        {
+          "company": "OpenAI",
+          "app": "Tokenizer and API pricing",
+          "detail": "Bills input and output tokens separately per million tokens.",
+          "url": "https://platform.openai.com/tokenizer"
+        },
+        {
+          "company": "Anthropic",
+          "app": "Prompt caching",
+          "detail": "Cache reads cost a fraction of normal input tokens, which the cached % box models.",
+          "url": "https://claude.com/pricing"
+        }
+      ],
+      "selector": "#card-workload, #scenario, #fields",
+      "anchor": {
+        "x": 20,
+        "y": 30
+      },
+      "tourSpot": "Workload Card"
+    },
+    {
+      "name": "Step 2: Estimate Tokens From Text",
+      "summary": "Paste text, code or JSON, or load a small text file, to get an approximate token count with a low/high band. One click sends it to the Custom workload as input tokens.",
+      "blackboardText": "Professor Ri holds up a ruler: prose is about 4 characters per token, code about 3.2, JSON about 3, and CJK about 1 per character. These are heuristics, so Ri always draws a band (minus 15%, plus 20%) instead of one exact number.",
+      "blackboardDiagram": "[text / file] -> [estimate.js] -> {low, expected, high}\n                       -> 'Use as input tokens' -> Custom workload",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "file",
+            "label": "Text / file",
+            "sub": "paste or load"
+          },
+          {
+            "icon": "worker",
+            "label": "estimate.js",
+            "sub": "heuristics"
+          },
+          {
+            "icon": "export",
+            "label": "Custom workload",
+            "sub": "input tokens"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/ai-cost-calculator/estimate.js",
+        "code": "const r = estimateTokens(text, { kind: 'auto' });\n// r = { kind, low, expected, high }"
+      },
+      "companyExamples": [
+        {
+          "company": "OpenAI",
+          "app": "Tokenizer",
+          "detail": "Shows exact tokens for OpenAI models so you can calibrate the estimate.",
+          "url": "https://platform.openai.com/tokenizer"
+        }
+      ],
+      "selector": "#card-estimator, #est-text, #est-apply",
+      "anchor": {
+        "x": 20,
+        "y": 55
+      },
+      "tourSpot": "Token Estimator"
+    },
+    {
+      "name": "Step 3: Choose Providers and Custom Models",
+      "summary": "Tick the providers to compare. Add a custom model for anything not listed, such as OpenRouter, Vertex AI, a new release, or a self-hosted GPU with your own price per million tokens.",
+      "blackboardText": "Professor Ri points at the provider list: first-party APIs, open-model hosts and clouds are all in one table. Prices are a DRAFT snapshot marked 'unverified', so use the custom row to type in the price from the provider's own page.",
+      "blackboardDiagram": "[Provider checkboxes] + [Custom models] -> model list -> pricing.js",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "table",
+            "label": "Providers",
+            "sub": "checkboxes"
+          },
+          {
+            "icon": "lock",
+            "label": "Custom model",
+            "sub": "your price"
+          },
+          {
+            "icon": "chart",
+            "label": "pricing.js",
+            "sub": "rollup()"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/ai-cost-calculator/pricing-data.js",
+        "code": "{ id: 'anthropic/sonnet', inPerM: 2, outPerM: 10, cachedInPerM: 0.1,\n  batch: 0.5, verified: false, source: 'https://claude.com/pricing' }"
+      },
+      "companyExamples": [
+        {
+          "company": "OpenRouter",
+          "app": "Model marketplace",
+          "detail": "Passes host prices through, so enter its listed price as a custom model.",
+          "url": "https://openrouter.ai"
+        }
+      ],
+      "selector": "#card-models, #providers, #custom-wrap",
+      "anchor": {
+        "x": 20,
+        "y": 78
+      },
+      "tourSpot": "Provider List"
+    },
+    {
+      "name": "Step 4: Read the Results",
+      "summary": "The table ranks every selected model by expected monthly cost with per-run and per-day figures and a percent-over-cheapest column. Hover a monthly figure for the low-to-high range. The bar chart shows the cheapest 12.",
+      "blackboardText": "Professor Ri circles the monthly column: cost = (uncached input x input price + cached input x cache price + output x output price) divided by one million, times runs per day, times working days. Batch halves the price where offered, and long prompts can trigger a pricier tier.",
+      "blackboardDiagram": "[usage shape] x [model prices] -> per run -> per day -> per month\n  cached %, batch, long-context tier applied per model",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "table",
+            "label": "Per run",
+            "sub": "micro-USD"
+          },
+          {
+            "icon": "chart",
+            "label": "Per month",
+            "sub": "x days"
+          },
+          {
+            "icon": "shield",
+            "label": "vs cheapest",
+            "sub": "% over"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/ai-cost-calculator/pricing.js",
+        "code": "const micro = runCostMicro(model, { input, output, calls, cachedFraction, batch });\n// month = micro * runsPerDay * daysPerMonth / 1e6"
+      },
+      "companyExamples": [
+        {
+          "company": "Google",
+          "app": "Gemini API pricing",
+          "detail": "Lists batch discounts and cached-token prices alongside standard rates.",
+          "url": "https://ai.google.dev/gemini-api/docs/pricing"
+        }
+      ],
+      "selector": "#card-results, #results-table, #chart",
+      "anchor": {
+        "x": 70,
+        "y": 30
+      },
+      "tourSpot": "Results Table"
+    },
+    {
+      "name": "Step 5: Currency and Subscription Plans",
+      "summary": "Switch the display currency (USD, EUR, GBP, JPY and more). A bundled rate snapshot works offline, and 'Refresh rates' fetches today's rates only when you click. The plans table compares flat subscriptions with your cheapest API cost.",
+      "blackboardText": "Professor Ri flips a coin: prices are stored in USD and multiplied by a rate only for display. The only network call is the optional rate refresh, which is validated and falls back to the saved snapshot. Plans have soft limits, so treat that comparison as a guide.",
+      "blackboardDiagram": "[USD prices] x [FX rate] -> displayed currency\n[Refresh rates] -> frankfurter.dev -> validate -> cache",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "network",
+            "label": "Frankfurter",
+            "sub": "ECB rates"
+          },
+          {
+            "icon": "shield",
+            "label": "convert.js",
+            "sub": "validate"
+          },
+          {
+            "icon": "table",
+            "label": "Plans table",
+            "sub": "flat price"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/ai-cost-calculator/convert.js",
+        "code": "const v = validateRates(json); // base USD, all codes finite and > 0\nformatMoney(usd, 'EUR', rates);"
+      },
+      "companyExamples": [
+        {
+          "company": "Frankfurter",
+          "app": "Exchange rates API",
+          "detail": "Free ECB-based rates with no API key and CORS enabled.",
+          "url": "https://frankfurter.dev"
+        }
+      ],
+      "selector": "#card-currency, #currency, #fx-refresh, #card-subs",
+      "anchor": {
+        "x": 70,
+        "y": 62
+      },
+      "tourSpot": "Currency and Plans"
+    },
+    {
+      "name": "Step 6: Export and Share",
+      "summary": "Download CSV or JSON, copy a Markdown table, or copy a share link that stores your settings in the URL. Reset clears everything back to defaults. Nothing is uploaded.",
+      "blackboardText": "Professor Ri tucks the results into an envelope: CSV cells that start with = + - or @ are escaped so spreadsheets will not run them as formulas. The share link carries only your numbers in the URL hash, which never reaches a server.",
+      "blackboardDiagram": "[results] -> export.js -> CSV | JSON | Markdown\n[settings] -> URL #s=... -> share link",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "export",
+            "label": "export.js",
+            "sub": "CSV/JSON/MD"
+          },
+          {
+            "icon": "lock",
+            "label": "Formula guard",
+            "sub": "escaped cells"
+          },
+          {
+            "icon": "file",
+            "label": "Share link",
+            "sub": "URL hash"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/ai-cost-calculator/export.js",
+        "code": "function csvCell(v) {\n  var s = String(v == null ? '' : v);\n  if (/^[=+\\-@\\t\\r]/.test(s)) s = \"'\" + s;\n  return /[\",\\n\\r]/.test(s) ? '\"' + s.replace(/\"/g, '\"\"') + '\"' : s;\n}"
+      },
+      "companyExamples": [
+        {
+          "company": "OWASP",
+          "app": "CSV injection",
+          "detail": "Documents why exported spreadsheet cells starting with = + - @ must be neutralised.",
+          "url": "https://owasp.org/www-community/attacks/CSV_Injection"
+        }
+      ],
+      "selector": ".actions, #btn-csv, #btn-share",
+      "anchor": {
+        "x": 70,
+        "y": 85
+      },
+      "tourSpot": "Export Buttons"
+    }
+  ]
+}

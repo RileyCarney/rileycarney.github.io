@@ -26,6 +26,10 @@
       "description": "Authoring, linting, prompt-injection scanning, token budgeting, and WebMCP simulator."
     },
     {
+      "name": "ai-cost-calculator",
+      "description": "Client-side AI API and subscription cost calculator with token estimates and currency conversion."
+    },
+    {
       "name": "amazon-returns",
       "description": "Local IndexedDB Amazon return item and order tracker."
     },
@@ -3349,6 +3353,7 @@
         "type": "string",
         "enum": [
           "agent-context-studio",
+          "ai-cost-calculator",
           "amazon-returns",
           "c2pa-verifier",
           "calendar",
