@@ -1,0 +1,25 @@
+# apps/ai-cost-calculator/ — AI Cost Calculator
+
+> 100% client-side estimator comparing AI API and subscription costs, hosted at `https://carn.si/apps/ai-cost-calculator/`.
+
+## Overview
+
+Pick a workload (chat, coding agent, RAG, summarising, batch, vision, voice, custom), estimate tokens from pasted text or a small file, choose providers, and see per-run, per-day and per-month costs in USD or a converted currency. Token counts are heuristic estimates with a -15% / +20% band.
+
+## Data caveats
+
+- Prices live in `pricing-data.js` as a dated DRAFT snapshot gathered from third-party sources; every row is `verified: false` until checked against its `source` page.
+- FX rates: bundled snapshot in `fx-data.js`; the optional "Refresh rates" button calls `https://api.frankfurter.dev` (the only network request, user-triggered).
+
+## Files
+
+- `index.html`, `style.css`, `app.js` — UI.
+- `estimate.js` — token heuristics. `pricing.js` — cost math. `scenarios.js` — workload presets.
+- `convert.js`, `fx-data.js` — currency conversion. `export.js` — CSV/JSON/Markdown.
+- `pricing-data.js` — model and subscription prices. `tutorial.json` — Professor Ri walkthrough.
+- `test/` — unit tests (`node --test apps/ai-cost-calculator/test/`).
+
+## AI API & Capabilities
+
+- **Privacy**: no uploads; settings saved in local storage only.
+- **Actions**: none registered yet (no OpenAPI slice); see `implementationplan.md`.

@@ -12,7 +12,7 @@
     mistral: 'https://mistral.ai/pricing', deepseek: 'https://api-docs.deepseek.com/quick_start/pricing',
     cohere: 'https://cohere.com/pricing', together: 'https://www.together.ai/pricing',
     groq: 'https://groq.com/pricing', fireworks: 'https://fireworks.ai/pricing',
-    bedrock: 'https://aws.amazon.com/bedrock/pricing', azure: 'https://azure.microsoft.com/pricing/details/phi-3/'
+    bedrock: 'https://aws.amazon.com/bedrock/pricing', azure: 'https://azure.microsoft.com/pricing/'
   };
   function M(p, id, name, inP, outP, cached, extra) {
     var m = { id: p + '/' + id, provider: p, name: name, inPerM: inP, outPerM: outP, cachedInPerM: cached,
@@ -22,7 +22,7 @@
   }
   var B = { batch: 0.5 };
   var models = [
-    M('openai', 'gpt-6-astra', 'GPT-6.x Astra (flagship)', 8, 40, 0.4, { batch: 0.5, tiers: [{ overTokens: 272000, inPerM: 16, outPerM: 60 }], notes: 'Long-context tier values are placeholders; verify.' }),
+    M('openai', 'gpt-6-astra', 'GPT-6.x Astra (flagship)', 8, 40, 0.4, { batch: 0.5, notes: 'Long-context (>272K input) surcharge not modelled; verify.' }),
     M('openai', 'gpt-6-sol', 'GPT-6.x Sol (mid)', 2, 10, 0.1, B),
     M('openai', 'gpt-6-terra', 'GPT-6.1 Terra (balanced)', 1, 5, 0.05, B),
     M('openai', 'gpt-6-luna', 'GPT-6 Luna (light)', 0.1, 0.5, 0.01, B),

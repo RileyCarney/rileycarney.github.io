@@ -43,10 +43,10 @@
     'password-manager': 'Password Manager',
     'pinball': 'Pinball',
     'programming': 'Programming',
+    'ai-cost-calculator': 'AI Cost Calculator',
     'har-analyzer': '.har Analyzer',
     'rc-travel': 'Travel',
     'rc-typing': 'Typist (WPM)',
-    'server': 'Server Manager',
     'sheet': 'Sheet',
     'site-exporter': 'Site Exporter',
     'solitaire': 'Solitaire',
@@ -75,10 +75,10 @@
     'password-manager': 'Encrypted client-side password manager with notes and groups.',
     'pinball': 'Old-school pinball with flippers, bumpers, missions, and three selectable tables.',
     'programming': 'Client-side web development IDE with syntax highlighting, autocorrect, formatting, live preview, JS runner, and virtual /data/ filesystem saving.',
+    'ai-cost-calculator': 'Estimate tokens and compare AI API and subscription costs across providers, in USD or converted currencies.',
     'har-analyzer': 'An application that takes an imported .har file and displays it neatly within an .HTML form.',
     'rc-travel': 'An organizational tool for travel planning.',
     'rc-typing': 'An application where users can practice their typing and encrypt documents.',
-    'server': 'Manage server profiles, live endpoint health checks, service ports, webhook actions, and deployment configs.',
     'sheet': 'Interactive table graph and spreadsheet with drag-to-highlight selection, bulk fill, and live Custom NPC editing.',
     'site-exporter': 'Export custom, blank, full, or GitHub repository .zip archives of carn.si with per-file and per-app selection.',
     'solitaire': 'Classic Klondike Solitaire with drag-and-drop cards, Draw 1/3 modes, undo, and mobile-friendly controls.',
@@ -107,10 +107,10 @@
     'password-manager': ['Security', 'Organization'],
     'pinball': ['Game'],
     'programming': ['IT', 'Utility'],
+    'ai-cost-calculator': ['AI', 'Finance', 'Utility'],
     'har-analyzer': ['Data Science', 'IT'],
     'rc-travel': ['Organization'],
     'rc-typing': ['IT'],
-    'server': ['IT', 'Utility', 'Plugin'],
     'sheet': ['Data Science', 'Organization', 'Utility'],
     'site-exporter': ['Utility', 'IT'],
     'solitaire': ['Game'],
@@ -142,10 +142,10 @@
     { slug: 'password-manager', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'pinball', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'programming', entry: 'index.html', source: 'FALLBACK' },
+    { slug: 'ai-cost-calculator', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'har-analyzer', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'rc-travel', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'rc-typing', entry: 'index.html', source: 'FALLBACK' },
-    { slug: 'server', entry: 'index.html', url: '../server/index.html', plugin: true, source: 'FALLBACK' },
     { slug: 'sheet', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'site-exporter', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'solitaire', entry: 'index.html', source: 'FALLBACK' },
@@ -3627,6 +3627,16 @@
         svg.appendChild(createSvgEl('rect', { x: 6, y: 6, width: 5, height: 5, fill: 'var(--d-accent2)' }));
         svg.appendChild(createSvgEl('rect', { x: 8, y: 8, width: 1, height: 1, fill: 'var(--d-text)' }));
         drawPaintbrushBadge();
+        break;
+      case 'ai-cost-calculator':
+        // Receipt/ledger with a token meter
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 1, width: 12, height: 14, fill: 'var(--d-border)' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 2, width: 10, height: 12, fill: 'var(--d-surface2)' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 2, width: 10, height: 3, fill: 'var(--d-accent)' }));
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 7, width: 5, height: 1, fill: 'var(--d-border)' }));
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 9, width: 7, height: 1, fill: 'var(--d-border)' }));
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 11, width: 3, height: 1, fill: 'var(--d-border)' }));
+        svg.appendChild(createSvgEl('rect', { x: 10, y: 11, width: 2, height: 2, fill: 'var(--d-accent2)' }));
         break;
       case 'har-analyzer':
         // Circular magnifying glass rim
@@ -8242,6 +8252,19 @@
     'apps/icon-design/index.html',
     'apps/icon-design/llms.txt',
     'apps/icon-design/sitemap.xml',
+    'apps/ai-cost-calculator/app.js',
+    'apps/ai-cost-calculator/convert.js',
+    'apps/ai-cost-calculator/estimate.js',
+    'apps/ai-cost-calculator/export.js',
+    'apps/ai-cost-calculator/fx-data.js',
+    'apps/ai-cost-calculator/index.html',
+    'apps/ai-cost-calculator/llms.txt',
+    'apps/ai-cost-calculator/pricing-data.js',
+    'apps/ai-cost-calculator/pricing.js',
+    'apps/ai-cost-calculator/scenarios.js',
+    'apps/ai-cost-calculator/sitemap.xml',
+    'apps/ai-cost-calculator/style.css',
+    'apps/ai-cost-calculator/tutorial.json',
     'apps/har-analyzer/analyze.js',
     'apps/har-analyzer/app.js',
     'apps/har-analyzer/export.js',

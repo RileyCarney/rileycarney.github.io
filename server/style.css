@@ -1,20 +1,20 @@
 /* Server Manager — Root-level app plugin (/server/) */
 :root {
-  --sm-bg: var(--d-bg, #0a0a0a);
-  --sm-surface: var(--d-surface, #141414);
-  --sm-surface-2: var(--d-surface-2, #1c1c1c);
-  --sm-border: var(--d-border, #333333);
-  --sm-text: var(--d-text, #f0f0f0);
-  --sm-muted: var(--d-muted, #9a9a9a);
-  --sm-accent: var(--d-accent, #ffffff);
-  --sm-accent-fg: var(--d-accent-fg, #0a0a0a);
-  --sm-radius: var(--d-radius, 0px);
-  --sm-online: #2ecc71;
-  --sm-degraded: #f1c40f;
-  --sm-offline: #e74c3c;
-  --sm-unknown: #7f8c8d;
-  --sm-font-sans: var(--d-font-sans, 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif);
-  --sm-font-mono: var(--d-font-mono, 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace);
+  --sm-bg: #c0c0c0;
+  --sm-surface: #c0c0c0;
+  --sm-surface-2: #ffffff;
+  --sm-border: #808080;
+  --sm-text: #000000;
+  --sm-muted: #404040;
+  --sm-accent: #000080;
+  --sm-accent-fg: #ffffff;
+  --sm-radius: 0px;
+  --sm-online: #008000;
+  --sm-degraded: #808000;
+  --sm-offline: #ff0000;
+  --sm-unknown: #808080;
+  --sm-font-sans: "Times New Roman", Times, serif;
+  --sm-font-mono: "Courier New", Courier, monospace;
 }
 
 *,
@@ -788,3 +788,28 @@ body {
     flex-wrap: wrap;
   }
 }
+
+/* ---- 1996 default-browser look ---- */
+html, body { background: #c0c0c0; color: #000; font-family: "Times New Roman", Times, serif; font-size: 16px; line-height: normal; }
+a { color: #0000ee; } a:visited { color: #551a8b; }
+h1 { font-size: 2em; font-weight: bold; }
+*, *::before, *::after { border-radius: 0 !important; box-shadow: none !important; text-shadow: none !important; transition: none !important; animation: none !important; }
+.sm-btn, button, .sm-tab {
+  font-family: "MS Sans Serif", Arial, sans-serif; font-size: 13px; color: #000; background: #c0c0c0;
+  border: 2px outset #fff; padding: 2px 10px; cursor: default; text-transform: none; letter-spacing: 0;
+}
+.sm-btn:active, button:active, .sm-tab.is-active { border-style: inset; }
+.sm-btn-primary { font-weight: bold; }
+.sm-input, .sm-select, .sm-textarea, input, select, textarea {
+  font-family: "Courier New", monospace; font-size: 13px; color: #000; background: #fff; border: 2px inset #808080; padding: 1px 3px;
+}
+.sm-stat-box, .sm-kv-card, .sm-snippet-card, .sm-notice, .sm-modal, .sm-response-box, .sm-notes-box, .sm-table-wrap, .sm-list-pane, .sm-inspector-pane {
+  background: #c0c0c0; border: 2px groove #fff;
+}
+.sm-modal-backdrop { background: rgba(0,0,0,.4); }
+.sm-table { border-collapse: collapse; background: #fff; }
+.sm-table th, .sm-table td { border: 1px solid #000; padding: 2px 6px; background: #fff; color: #000; }
+.sm-table th { background: #c0c0c0; }
+.sm-plugin-badge, .sm-badge { background: #000080; color: #fff; font-family: Arial, sans-serif; font-size: 11px; padding: 0 4px; }
+.sm-header { border-bottom: 2px groove #fff; }
+::-webkit-scrollbar { width: 16px; height: 16px; } ::-webkit-scrollbar-track { background: #dfdfdf; } ::-webkit-scrollbar-thumb { background: #c0c0c0; border: 2px outset #fff; }

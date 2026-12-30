@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-30T08:42:52.421Z",
+  "generatedAt": "2026-12-30T08:53:40.563Z",
   "apps": [
     {
       "slug": "agent-context-studio",
@@ -10,6 +10,17 @@
       "hasManifest": false,
       "title": "Agent Context Studio",
       "description": "Client-side editor, linter, WebMCP playground, and repo auditor for AGENTS.md, SKILL.md, llms.txt, and MCP schemas.",
+      "tags": []
+    },
+    {
+      "slug": "ai-cost-calculator",
+      "entry": "index.html",
+      "fileCount": 15,
+      "folderBytes": 81698,
+      "entryBytes": 7780,
+      "hasManifest": false,
+      "title": "AI Cost Calculator — Riley Carney",
+      "description": "Client-side AI cost calculator: estimate tokens and compare API and subscription costs across OpenAI, Anthropic, Google, xAI, Mistral, DeepSeek, Cohere and more, in USD or converted currencies.",
       "tags": []
     },
     {
@@ -231,24 +242,6 @@
       "title": "rc-typing",
       "description": "Typing practice app with WPM tracking, encrypted local vaults, and verifiable .json certificates.",
       "tags": []
-    },
-    {
-      "slug": "server",
-      "entry": "index.html",
-      "url": "../server/index.html",
-      "plugin": true,
-      "rootPath": "server",
-      "fileCount": 5,
-      "folderBytes": 69345,
-      "entryBytes": 16727,
-      "hasManifest": true,
-      "title": "Server Manager",
-      "description": "Manage server profiles, live endpoint health checks, service ports, webhook actions, and deployment configs.",
-      "tags": [
-        "IT",
-        "Utility",
-        "Plugin"
-      ]
     },
     {
       "slug": "sheet",
