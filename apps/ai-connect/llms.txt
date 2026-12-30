@@ -4,6 +4,7 @@ Browser-only client connector for third-party agent model APIs:
 - **Antigravity**: Gemini API (`generativelanguage.googleapis.com`) with user-owned API key
 - **Claude Code**: Anthropic Messages API (`api.anthropic.com`) with user-owned API key
 - **Codex**: OpenAI Responses API (`api.openai.com`) with user-owned API key
+- **OpenRouter**: OpenRouter OpenAI-compatible Chat Completions API (`openrouter.ai/api/v1`) with user-owned API key, attribution headers (`HTTP-Referer`, `X-Title`), provider routing (`order`, `only`, `ignore`, `sort`, `data_collection`, `zdr`, `allow_fallbacks`), and fallback models
 
 ## Key Features
 - Encrypted per-provider API key storage (`RCSecureStore`)

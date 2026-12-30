@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta
     http-equiv="Content-Security-Policy"
-    content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' https://generativelanguage.googleapis.com https://api.anthropic.com https://api.openai.com; object-src 'none'; base-uri 'self'; form-action 'none';"
+    content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' https://generativelanguage.googleapis.com https://api.anthropic.com https://api.openai.com https://openrouter.ai; object-src 'none'; base-uri 'self'; form-action 'none';"
   />
   <meta name="referrer" content="no-referrer" />
   <title>AI Connect — carn.si</title>
@@ -16,6 +16,7 @@
   <link rel="describedby" type="application/openapi+json" href="openapi.json" title="OpenAPI 3.1 Specification" />
   <link rel="stylesheet" href="ai-connect.css" />
   <script src="../system/auth/storage-bridge.js"></script>
+  <script src="../system/theme-sync.js?v=1"></script>
 </head>
 <body>
   <div class="aic-app" id="aic-app">
@@ -31,6 +32,7 @@
         </select>
         <button type="button" id="aic-refresh-models-btn" title="Fetch models from provider">Refresh Models</button>
         <button type="button" id="aic-keys-btn">API Keys</button>
+        <button type="button" id="aic-or-settings-btn">OpenRouter Settings</button>
         <button type="button" id="aic-prefs-btn">Preferences</button>
         <button type="button" id="aic-kill-btn" class="aic-danger-btn" title="Abort all running requests and tool calls">Kill Switch</button>
       </div>
@@ -98,6 +100,68 @@
     </div>
   </div>
 
+  <!-- OpenRouter Routing & Attribution Settings Dialog -->
+  <div id="aic-or-modal" class="aic-modal-backdrop" hidden role="dialog" aria-modal="true" aria-label="OpenRouter Settings">
+    <div class="aic-modal">
+      <div class="aic-modal-header">
+        <h2>OpenRouter Settings</h2>
+        <button type="button" id="aic-or-close" aria-label="Close">X</button>
+      </div>
+      <div class="aic-modal-body">
+        <p class="aic-hint">Configure OpenRouter attribution headers, provider routing, privacy, and fallback models. Stored encrypted in your account vault.</p>
+        <div class="aic-field">
+          <label for="aic-or-site-url">Site URL (HTTP-Referer)</label>
+          <input type="text" id="aic-or-site-url" placeholder="https://carn.si" />
+        </div>
+        <div class="aic-field">
+          <label for="aic-or-app-title">App Title (X-Title)</label>
+          <input type="text" id="aic-or-app-title" placeholder="carn.si AI Connect" />
+        </div>
+        <div class="aic-field">
+          <label for="aic-or-sort">Sort Providers By</label>
+          <select id="aic-or-sort">
+            <option value="">Default (balanced)</option>
+            <option value="price">Price (lowest)</option>
+            <option value="throughput">Throughput (highest)</option>
+            <option value="latency">Latency (lowest)</option>
+          </select>
+        </div>
+        <div class="aic-field">
+          <label for="aic-or-data-collection">Data Collection</label>
+          <select id="aic-or-data-collection">
+            <option value="deny">Deny (do not allow training/storage)</option>
+            <option value="allow">Allow</option>
+          </select>
+        </div>
+        <div class="aic-checklist">
+          <label><input type="checkbox" id="aic-or-zdr" /> Zero Data Retention (ZDR) only</label>
+          <label><input type="checkbox" id="aic-or-allow-fallbacks" /> Allow provider fallbacks</label>
+        </div>
+        <div class="aic-field">
+          <label for="aic-or-provider-order">Provider Order (comma-separated)</label>
+          <input type="text" id="aic-or-provider-order" placeholder="e.g. Anthropic, OpenAI, DeepInfra" />
+        </div>
+        <div class="aic-field">
+          <label for="aic-or-only-providers">Only Providers (comma-separated)</label>
+          <input type="text" id="aic-or-only-providers" placeholder="Whitelist specific providers" />
+        </div>
+        <div class="aic-field">
+          <label for="aic-or-ignore-providers">Ignore Providers (comma-separated)</label>
+          <input type="text" id="aic-or-ignore-providers" placeholder="Blacklist specific providers" />
+        </div>
+        <div class="aic-field">
+          <label for="aic-or-fallback-models">Fallback Models (comma-separated)</label>
+          <input type="text" id="aic-or-fallback-models" placeholder="e.g. anthropic/claude-3.5-sonnet, openai/gpt-4.1" />
+        </div>
+        <div class="aic-modal-actions">
+          <button type="button" id="aic-or-save-btn">Save Settings</button>
+          <button type="button" id="aic-or-reset-btn">Reset Defaults</button>
+        </div>
+        <div id="aic-or-status" class="aic-hint" aria-live="polite"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- User Narrowing Preferences Dialog -->
   <div id="aic-prefs-modal" class="aic-modal-backdrop" hidden role="dialog" aria-modal="true" aria-label="User AI Preferences">
     <div class="aic-modal">
@@ -150,6 +214,7 @@
   <script src="../system/ai/connectors/providers/gemini.js" defer></script>
   <script src="../system/ai/connectors/providers/anthropic.js" defer></script>
   <script src="../system/ai/connectors/providers/openai.js" defer></script>
+  <script src="../system/ai/connectors/providers/openrouter.js" defer></script>
   <script src="../system/ai/connectors/connector-registry.js" defer></script>
   <script src="../system/ai/connectors/policy.js" defer></script>
   <script src="../system/ai/connectors/key-vault.js" defer></script>

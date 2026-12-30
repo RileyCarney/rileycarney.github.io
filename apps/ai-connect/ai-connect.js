@@ -16,6 +16,7 @@
   const keyVault = window.CarnSiAiKeyVault;
   const chatSession = window.CarnSiAiChatSession;
   const toolHost = window.CarnSiAiToolHost;
+  const openRouter = window.CarnSiAiProviderOpenRouter;
 
   const dom = {
     policyBadge: document.getElementById('aic-policy-badge'),
@@ -23,6 +24,7 @@
     modelSelect: document.getElementById('aic-model-select'),
     refreshModelsBtn: document.getElementById('aic-refresh-models-btn'),
     keysBtn: document.getElementById('aic-keys-btn'),
+    orSettingsBtn: document.getElementById('aic-or-settings-btn'),
     prefsBtn: document.getElementById('aic-prefs-btn'),
     killBtn: document.getElementById('aic-kill-btn'),
     newConvBtn: document.getElementById('aic-new-conv-btn'),
@@ -46,6 +48,21 @@
     keyTestBtn: document.getElementById('aic-key-test-btn'),
     keyDeleteBtn: document.getElementById('aic-key-delete-btn'),
     keysStatus: document.getElementById('aic-keys-status'),
+    orModal: document.getElementById('aic-or-modal'),
+    orClose: document.getElementById('aic-or-close'),
+    orSiteUrl: document.getElementById('aic-or-site-url'),
+    orAppTitle: document.getElementById('aic-or-app-title'),
+    orSort: document.getElementById('aic-or-sort'),
+    orDataCollection: document.getElementById('aic-or-data-collection'),
+    orZdr: document.getElementById('aic-or-zdr'),
+    orAllowFallbacks: document.getElementById('aic-or-allow-fallbacks'),
+    orProviderOrder: document.getElementById('aic-or-provider-order'),
+    orOnlyProviders: document.getElementById('aic-or-only-providers'),
+    orIgnoreProviders: document.getElementById('aic-or-ignore-providers'),
+    orFallbackModels: document.getElementById('aic-or-fallback-models'),
+    orSaveBtn: document.getElementById('aic-or-save-btn'),
+    orResetBtn: document.getElementById('aic-or-reset-btn'),
+    orStatus: document.getElementById('aic-or-status'),
     prefsModal: document.getElementById('aic-prefs-modal'),
     prefsClose: document.getElementById('aic-prefs-close'),
     prefApproval: document.getElementById('aic-pref-approval'),
@@ -485,6 +502,64 @@
       dom.keysStatus.textContent = 'Error: ' + err.message;
     }
   });
+
+  function populateOpenRouterModal(s) {
+    const cfg = s || (openRouter && openRouter.getSettings ? openRouter.getSettings() : {});
+    if (dom.orSiteUrl) dom.orSiteUrl.value = cfg.siteUrl || '';
+    if (dom.orAppTitle) dom.orAppTitle.value = cfg.appTitle || '';
+    if (dom.orSort) dom.orSort.value = cfg.sort || '';
+    if (dom.orDataCollection) dom.orDataCollection.value = cfg.dataCollection || 'deny';
+    if (dom.orZdr) dom.orZdr.checked = Boolean(cfg.zdr);
+    if (dom.orAllowFallbacks) dom.orAllowFallbacks.checked = cfg.allowFallbacks !== false;
+    if (dom.orProviderOrder) dom.orProviderOrder.value = (cfg.providerOrder || []).join(', ');
+    if (dom.orOnlyProviders) dom.orOnlyProviders.value = (cfg.onlyProviders || []).join(', ');
+    if (dom.orIgnoreProviders) dom.orIgnoreProviders.value = (cfg.ignoreProviders || []).join(', ');
+    if (dom.orFallbackModels) dom.orFallbackModels.value = (cfg.fallbackModels || []).join(', ');
+  }
+
+  if (dom.orSettingsBtn) {
+    dom.orSettingsBtn.addEventListener('click', function () {
+      populateOpenRouterModal();
+      if (dom.orStatus) dom.orStatus.textContent = '';
+      if (dom.orModal) dom.orModal.hidden = false;
+    });
+  }
+  if (dom.orClose) {
+    dom.orClose.addEventListener('click', function () {
+      if (dom.orModal) dom.orModal.hidden = true;
+    });
+  }
+  if (dom.orSaveBtn) {
+    dom.orSaveBtn.addEventListener('click', function () {
+      if (!openRouter || typeof openRouter.setSettings !== 'function') return;
+      try {
+        const saved = openRouter.setSettings({
+          siteUrl: dom.orSiteUrl.value,
+          appTitle: dom.orAppTitle.value,
+          sort: dom.orSort.value,
+          dataCollection: dom.orDataCollection.value,
+          zdr: dom.orZdr.checked,
+          allowFallbacks: dom.orAllowFallbacks.checked,
+          providerOrder: dom.orProviderOrder.value,
+          onlyProviders: dom.orOnlyProviders.value,
+          ignoreProviders: dom.orIgnoreProviders.value,
+          fallbackModels: dom.orFallbackModels.value
+        });
+        populateOpenRouterModal(saved);
+        if (dom.orStatus) dom.orStatus.textContent = 'OpenRouter settings saved.';
+      } catch (err) {
+        if (dom.orStatus) dom.orStatus.textContent = 'Error: ' + err.message;
+      }
+    });
+  }
+  if (dom.orResetBtn) {
+    dom.orResetBtn.addEventListener('click', function () {
+      if (!openRouter || typeof openRouter.resetSettings !== 'function') return;
+      const def = openRouter.resetSettings();
+      populateOpenRouterModal(def);
+      if (dom.orStatus) dom.orStatus.textContent = 'OpenRouter settings reset to defaults.';
+    });
+  }
 
   dom.prefsBtn.addEventListener('click', openPrefsModal);
   dom.prefsClose.addEventListener('click', function () { dom.prefsModal.hidden = true; });

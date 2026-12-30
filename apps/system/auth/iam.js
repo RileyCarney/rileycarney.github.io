@@ -117,7 +117,7 @@
     })
   });
 
-  const AI_PROVIDERS = Object.freeze(['gemini', 'anthropic', 'openai']);
+  const AI_PROVIDERS = Object.freeze(['gemini', 'anthropic', 'openai', 'openrouter']);
   const AI_PROVIDER_SET = new Set(AI_PROVIDERS);
   const AI_TOOLS = Object.freeze([
     'fs.virtual.list',

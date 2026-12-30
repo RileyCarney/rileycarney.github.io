@@ -326,7 +326,8 @@
                     "enum": [
                       "gemini",
                       "anthropic",
-                      "openai"
+                      "openai",
+                      "openrouter"
                     ]
                   },
                   "model": {

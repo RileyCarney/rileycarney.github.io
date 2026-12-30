@@ -9,6 +9,7 @@ const Base = require('../system/ai/connectors/provider-base.js');
 const Gemini = require('../system/ai/connectors/providers/gemini.js');
 const Anthropic = require('../system/ai/connectors/providers/anthropic.js');
 const OpenAI = require('../system/ai/connectors/providers/openai.js');
+const OpenRouter = require('../system/ai/connectors/providers/openrouter.js');
 const Registry = require('../system/ai/connectors/connector-registry.js');
 const Policy = require('../system/ai/connectors/policy.js');
 const KeyVault = require('../system/ai/connectors/key-vault.js');
@@ -92,13 +93,15 @@ function makeMockVF() {
   };
 }
 
-test('connector registry auto-registers gemini, anthropic, and openai', () => {
+test('connector registry auto-registers gemini, anthropic, openai, and openrouter', () => {
   assert.equal(Registry.has('gemini'), true);
   assert.equal(Registry.has('anthropic'), true);
   assert.equal(Registry.has('openai'), true);
+  assert.equal(Registry.has('openrouter'), true);
   assert.equal(Registry.get('gemini').label, 'Antigravity (Gemini)');
   assert.equal(Registry.get('anthropic').label, 'Claude Code (Anthropic)');
   assert.equal(Registry.get('openai').label, 'Codex (OpenAI)');
+  assert.equal(Registry.get('openrouter').label, 'OpenRouter');
 });
 
 test('gemini adapter streams text, tool_call, usage, and handles listModels/validateKey', async () => {
@@ -365,4 +368,105 @@ test('chat-session loops through tool call and returns final assistant response'
   ToolHost.resetConfig();
   KeyVault.resetConfig();
   Policy.resetConfig();
+});
+
+test('openrouter adapter supports settings persistence, attribution headers, routing, streaming, tool_calls, usage, and key redaction', async () => {
+  const backing = makeMemoryStorage();
+  const realShapedStore = {
+    isUnlocked: () => true,
+    localStorage: {
+      getItem: (k) => backing.getItem(k),
+      setItem: (k, v) => backing.setItem(k, v)
+    }
+  };
+  OpenRouter.configure({ secureStore: realShapedStore });
+
+  // Defaults + setSettings + resetSettings
+  const defs = OpenRouter.getSettings();
+  assert.equal(defs.dataCollection, 'deny');
+  assert.equal(defs.allowFallbacks, true);
+
+  const saved = OpenRouter.setSettings({
+    siteUrl: 'https://example.carn.si',
+    appTitle: 'Test App',
+    sort: 'latency',
+    dataCollection: 'deny',
+    zdr: true,
+    allowFallbacks: false,
+    providerOrder: 'Anthropic, DeepInfra',
+    onlyProviders: ['Anthropic'],
+    ignoreProviders: ['SlowHost'],
+    fallbackModels: ['openai/gpt-4.1']
+  });
+  assert.equal(saved.zdr, true);
+  assert.deepEqual(saved.providerOrder, ['Anthropic', 'DeepInfra']);
+  assert.deepEqual(OpenRouter.getSettings().fallbackModels, ['openai/gpt-4.1']);
+
+  const sseChunks = [
+    'data: {"choices":[{"delta":{"content":"Open"}}]}\n\n',
+    'data: {"choices":[{"delta":{"content":"Router"}}]}\n\n',
+    'data: {"choices":[{"delta":{"tool_calls":[{"index":0,"id":"or_call_1","function":{"name":"fs_virtual_","arguments":"{\\"path\\":"}}]}}]}\n\n',
+    'data: {"choices":[{"delta":{"tool_calls":[{"index":0,"function":{"name":"read","arguments":"\\"/data/a.txt\\"}"}}]},"finish_reason":"tool_calls"}]}\n\n',
+    'data: {"usage":{"prompt_tokens":11,"completion_tokens":7,"total_tokens":18}}\n\n',
+    'data: [DONE]\n\n'
+  ];
+
+  let lastHeaders = null;
+  let lastBody = null;
+  const mockFetch = async (url, init) => {
+    lastHeaders = init.headers;
+    if (init.body) lastBody = JSON.parse(init.body);
+    if (url.endsWith('/auth/key')) return makeSseResponse(['{"data":{}}']);
+    if (url.endsWith('/models')) {
+      return makeSseResponse([JSON.stringify({ data: [{ id: 'anthropic/claude-sonnet-4', name: 'Claude Sonnet 4' }] })]);
+    }
+    return makeSseResponse(sseChunks);
+  };
+
+  const v = await OpenRouter.validateKey('sk-or-v1-TESTSECRETKEY1234567890', { fetchFn: mockFetch });
+  assert.equal(v.ok, true);
+  assert.equal(lastHeaders.Authorization, 'Bearer sk-or-v1-TESTSECRETKEY1234567890');
+  assert.equal(lastHeaders['HTTP-Referer'], 'https://example.carn.si');
+  assert.equal(lastHeaders['X-Title'], 'Test App');
+
+  const models = await OpenRouter.listModels('sk-or-v1-TESTSECRETKEY1234567890', { fetchFn: mockFetch });
+  assert.equal(models.length, 1);
+  assert.equal(models[0].id, 'anthropic/claude-sonnet-4');
+
+  const events = [];
+  for await (const ev of OpenRouter.chatStream({
+    key: 'sk-or-v1-TESTSECRETKEY1234567890',
+    model: 'anthropic/claude-sonnet-4',
+    messages: [{ role: 'user', content: 'hi' }],
+    tools: [{ id: 'fs.virtual.read', name: 'fs_virtual_read', description: 'Read file', parameters: { type: 'object', properties: {} } }],
+    fetchFn: mockFetch
+  })) {
+    events.push(ev);
+  }
+  assert.deepEqual(lastBody.models, ['anthropic/claude-sonnet-4', 'openai/gpt-4.1']);
+  assert.deepEqual(lastBody.provider, {
+    order: ['Anthropic', 'DeepInfra'],
+    only: ['Anthropic'],
+    ignore: ['SlowHost'],
+    sort: 'latency',
+    data_collection: 'deny',
+    zdr: true,
+    allow_fallbacks: false
+  });
+  assert.equal(events.filter((e) => e.type === 'text').map((e) => e.text).join(''), 'OpenRouter');
+  const tc = events.find((e) => e.type === 'tool_call');
+  assert.equal(tc.id, 'or_call_1');
+  assert.equal(tc.name, 'fs_virtual_read');
+  assert.deepEqual(tc.arguments, { path: '/data/a.txt' });
+  assert.equal(events.find((e) => e.type === 'usage').totalTokens, 18);
+  assert.equal(events[events.length - 1].type, 'done');
+
+  // Redaction catches sk-or-v1-* keys before generic sk-*
+  assert.equal(Base.redactSecrets('bad key sk-or-v1-ABCDEF1234567890abcdef'), 'bad key [REDACTED_OPENROUTER_KEY]');
+  assert.equal(ConvLog.sanitizeKeySecrets('bad key sk-or-v1-ABCDEF1234567890abcdef'), 'bad key [REDACTED_OPENROUTER_KEY]');
+
+  const reset = OpenRouter.resetSettings();
+  assert.equal(reset.zdr, false);
+  assert.deepEqual(reset.fallbackModels, []);
+  OpenRouter.resetConfig();
 });

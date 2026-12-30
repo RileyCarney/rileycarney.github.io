@@ -105,7 +105,8 @@
     'carnsi_ai_connector_keys_v1',
     'carnsi_ai_conversations_v1',
     'carnsi_ai_user_narrowing_v1',
-    'carnsi_ai_audit_archive_pass_v1'
+    'carnsi_ai_audit_archive_pass_v1',
+    'carnsi_ai_openrouter_settings_v1'
   ]);
 
   // Per-app storage map for lazy on-demand decryption & eviction on close.
