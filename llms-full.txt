@@ -159,7 +159,7 @@ A browser-based utility for drafting, validating, simulating agent tool calls, e
 
 ---
 
-# AI Connect — carn.si
+# Connect.AI — carn.si
 
 Browser-only client connector for third-party agent model APIs:
 - **Antigravity**: Gemini API (`generativelanguage.googleapis.com`) with user-owned API key

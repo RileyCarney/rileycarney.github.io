@@ -59,7 +59,7 @@
   function defaultSettings() {
     return {
       siteUrl: 'https://carn.si',
-      appTitle: 'carn.si AI Connect',
+      appTitle: 'carn.si Connect.AI',
       sort: '',
       dataCollection: 'deny',
       zdr: false,
