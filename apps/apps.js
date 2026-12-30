@@ -27,6 +27,7 @@
     'agent-context-studio': 'Agent Context Studio',
     'ai-connect': 'Connect.AI',
     'amazon-returns': 'Amazon Returns',
+    'browser': 'Browser',
     'c2pa-verifier': 'C2PA Verifier',
     'calendar': 'Calendar',
     'dashboard-design': 'Dashboard Design',
@@ -59,6 +60,7 @@
   const APP_DESCRIPTIONS = {
     'agent-context-studio': 'Author, lint, and audit AGENTS.md, SKILL.md, llms.txt, and MCP/WebMCP schemas locally.',
     'amazon-returns': 'Track Amazon return items, QR codes, drop-off types, and order groupings with JSON export/import.',
+    'browser': 'Tabbed client-side web browser with bookmarks, history, omnibox search, and external site fallback.',
     'c2pa-verifier': 'Verify C2PA Content Credentials, inspect EXIF/XMP/GPS, and strip metadata locally.',
     'calendar': 'A daily schedule and event breakdown calendar synced with your apps.',
     'dashboard-design': 'A .HTML displaying dashboards, with each having their own SKILL.md file.',
@@ -91,6 +93,7 @@
   const APP_TAGS = {
     'agent-context-studio': ['AI', 'IT'],
     'amazon-returns': ['Organization'],
+    'browser': ['Utility', 'IT', 'Web'],
     'c2pa-verifier': ['Media', 'IT'],
     'calendar': ['Organization'],
     'dashboard-design': ['AI', 'UI', 'skill.md'],
@@ -127,6 +130,7 @@
     { slug: 'agent-context-studio', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'ai-connect', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'amazon-returns', entry: 'index.html', source: 'FALLBACK' },
+    { slug: 'browser', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'c2pa-verifier', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'calendar', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'dashboard-design', entry: 'index.html', source: 'FALLBACK' },
@@ -2961,7 +2965,7 @@
     return typeof slug === 'string' && hiddenAppsSet.has(slug);
   }
 
-  const MOBILE_HIDDEN_APP_SLUGS = new Set(['npc-studio', 'programming', 'ai-cost-calculator', 'rc-typing']);
+  const MOBILE_HIDDEN_APP_SLUGS = new Set(['npc-studio', 'programming', 'ai-cost-calculator', 'rc-typing', 'ai-connect']);
 
   function isAppHiddenOnMobile(slug) {
     return typeof slug === 'string' && MOBILE_HIDDEN_APP_SLUGS.has(slug);
@@ -3682,14 +3686,25 @@
         svg.appendChild(createSvgEl('rect', { x: 7, y: 7, width: 2, height: 2, fill: 'var(--d-text)' }));
         break;
       case 'ai-cost-calculator':
-        // Receipt/ledger with a token meter
-        svg.appendChild(createSvgEl('rect', { x: 2, y: 1, width: 12, height: 14, fill: 'var(--d-border)' }));
-        svg.appendChild(createSvgEl('rect', { x: 3, y: 2, width: 10, height: 12, fill: 'var(--d-surface2)' }));
-        svg.appendChild(createSvgEl('rect', { x: 3, y: 2, width: 10, height: 3, fill: 'var(--d-accent)' }));
-        svg.appendChild(createSvgEl('rect', { x: 4, y: 7, width: 5, height: 1, fill: 'var(--d-border)' }));
-        svg.appendChild(createSvgEl('rect', { x: 4, y: 9, width: 7, height: 1, fill: 'var(--d-border)' }));
-        svg.appendChild(createSvgEl('rect', { x: 4, y: 11, width: 3, height: 1, fill: 'var(--d-border)' }));
-        svg.appendChild(createSvgEl('rect', { x: 10, y: 11, width: 2, height: 2, fill: 'var(--d-accent2)' }));
+        // Calculator with dollar sign
+        svg.appendChild(createSvgEl('rect', { x: 1, y: 1, width: 13, height: 14, fill: 'var(--d-border)' }));
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 2, width: 11, height: 12, fill: 'var(--d-surface2)' }));
+        // Display screen
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 3, width: 9, height: 3, fill: 'var(--d-accent)' }));
+        // Side keypad buttons
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 8, width: 1, height: 1, fill: 'var(--d-border)' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 10, width: 1, height: 1, fill: 'var(--d-border)' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 12, width: 1, height: 1, fill: 'var(--d-border)' }));
+        svg.appendChild(createSvgEl('rect', { x: 11, y: 8, width: 1, height: 1, fill: 'var(--d-border)' }));
+        svg.appendChild(createSvgEl('rect', { x: 11, y: 10, width: 1, height: 1, fill: 'var(--d-border)' }));
+        svg.appendChild(createSvgEl('rect', { x: 11, y: 12, width: 1, height: 1, fill: 'var(--d-accent2)' }));
+        // Centered dollar sign
+        svg.appendChild(createSvgEl('rect', { x: 7, y: 7, width: 1, height: 7, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 5, y: 8, width: 5, height: 1, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 5, y: 9, width: 1, height: 1, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 5, y: 10, width: 5, height: 1, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 9, y: 11, width: 1, height: 1, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 5, y: 12, width: 5, height: 1, fill: 'var(--d-text)' }));
         break;
       case 'har-analyzer':
         // Circular magnifying glass rim
@@ -3966,22 +3981,25 @@
         svg.appendChild(createSvgEl('rect', { x: 10, y: 8, width: 1, height: 1, fill: '#2e7dd1' }));
         break;
       case 'education':
-        // Graduation cap (mortarboard) pixel icon with gold tassel
-        svg.appendChild(createSvgEl('rect', { x: 6, y: 2, width: 4, height: 1, fill: 'var(--d-text)' }));
-        svg.appendChild(createSvgEl('rect', { x: 4, y: 3, width: 8, height: 1, fill: 'var(--d-text)' }));
-        svg.appendChild(createSvgEl('rect', { x: 2, y: 4, width: 12, height: 1, fill: 'var(--d-text)' }));
-        svg.appendChild(createSvgEl('rect', { x: 1, y: 5, width: 14, height: 2, fill: 'var(--d-accent)' }));
-        svg.appendChild(createSvgEl('rect', { x: 2, y: 7, width: 12, height: 1, fill: 'var(--d-text)' }));
-        svg.appendChild(createSvgEl('rect', { x: 4, y: 8, width: 8, height: 1, fill: 'var(--d-text)' }));
-        // Cap skullband
-        svg.appendChild(createSvgEl('rect', { x: 4, y: 9, width: 8, height: 3, fill: 'var(--d-accent)' }));
-        svg.appendChild(createSvgEl('rect', { x: 5, y: 12, width: 6, height: 1, fill: 'var(--d-text)' }));
-        svg.appendChild(createSvgEl('rect', { x: 5, y: 9, width: 6, height: 1, fill: 'var(--d-surface2)' }));
-        // Top button and hanging tassel
-        svg.appendChild(createSvgEl('rect', { x: 7, y: 5, width: 2, height: 1, fill: '#e3b341' }));
-        svg.appendChild(createSvgEl('rect', { x: 13, y: 7, width: 1, height: 4, fill: '#e3b341' }));
-        svg.appendChild(createSvgEl('rect', { x: 12, y: 11, width: 3, height: 2, fill: '#e3b341' }));
-        svg.appendChild(createSvgEl('rect', { x: 13, y: 13, width: 1, height: 1, fill: '#ffe07d' }));
+        // Simple graduation cap (mortarboard) pixel icon
+        svg.appendChild(createSvgEl('rect', { x: 7, y: 3, width: 2, height: 1, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 5, y: 4, width: 6, height: 1, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 5, width: 10, height: 1, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 1, y: 6, width: 14, height: 1, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 7, width: 10, height: 1, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 5, y: 8, width: 6, height: 1, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 7, y: 9, width: 2, height: 1, fill: 'var(--d-text)' }));
+        // Skull cap
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 8, width: 1, height: 1, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 12, y: 8, width: 1, height: 1, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 9, width: 3, height: 1, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 10, y: 9, width: 3, height: 1, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 10, width: 10, height: 1, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 11, width: 8, height: 1, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 6, y: 12, width: 4, height: 1, fill: 'var(--d-text)' }));
+        // Simple hanging tassel
+        svg.appendChild(createSvgEl('rect', { x: 14, y: 7, width: 1, height: 5, fill: '#e3b341' }));
+        svg.appendChild(createSvgEl('rect', { x: 13, y: 12, width: 3, height: 1, fill: '#e3b341' }));
         break;
       case 'testing':
         // Clipboard pixel icon with checkmark and grade badge
@@ -4036,6 +4054,16 @@
         svg.appendChild(createSvgEl('rect', { x: 5, y: 12, width: 2, height: 2, fill: '#4f86f7' }));
         svg.appendChild(createSvgEl('rect', { x: 9, y: 12, width: 2, height: 2, fill: '#4f86f7' }));
         svg.appendChild(createSvgEl('rect', { x: 11, y: 2, width: 3, height: 3, fill: '#f5c542' }));
+        break;
+      case 'browser':
+        // Pixel web browser globe icon
+        svg.appendChild(createSvgEl('rect', { x: 1, y: 2, width: 14, height: 12, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 3, width: 12, height: 2, fill: 'var(--d-accent)' }));
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 5, width: 12, height: 8, fill: 'var(--d-surface2)' }));
+        svg.appendChild(createSvgEl('rect', { x: 6, y: 6, width: 4, height: 6, fill: '#2f81f7' }));
+        svg.appendChild(createSvgEl('rect', { x: 5, y: 7, width: 6, height: 4, fill: '#2f81f7' }));
+        svg.appendChild(createSvgEl('rect', { x: 5, y: 8, width: 6, height: 1, fill: '#ffffff' }));
+        svg.appendChild(createSvgEl('rect', { x: 7, y: 6, width: 2, height: 6, fill: '#58a6ff' }));
         break;
       case 'sheet':
         // Spreadsheet / table graph pixel icon
