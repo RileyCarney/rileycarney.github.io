@@ -535,8 +535,8 @@
     var frames = next.sprite.animations[animName];
     if (!Array.isArray(frames) || frames.length <= 1) return next;
     var idx = Math.max(0, Math.min(frames.length - 1, frameIdx));
-    frames.splice(idx, 1);
     var meta = ensureMeta(next, animName);
+    frames.splice(idx, 1);
     if (idx < meta.offsets.length) meta.offsets.splice(idx, 1);
     while (meta.offsets.length < frames.length) meta.offsets.push({ dx: 0, dy: 0 });
     if (meta.offsets.length > frames.length) meta.offsets = meta.offsets.slice(0, frames.length);

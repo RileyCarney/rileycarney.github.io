@@ -204,3 +204,39 @@ test('runtime auto-disables script after 3 strikes and pauses when locked', () =
   assert.equal(rtState.actors['good-bot'].bubbleText, 'ok');
   host.dispose();
 });
+
+test('runtime tick advances timers by actual elapsed wall time when throttled', () => {
+  let fakeNow = 1000;
+  const rtState = CustomNpcs.createRuntimeState();
+  const bridge = makeMockBridge();
+  const host = Runtime.createNpcScriptHost({
+    bridge,
+    customNpcsMod: CustomNpcs,
+    interpreter: Interpreter,
+    workerMod: WorkerMod,
+    runtimeState: rtState,
+    useInlineWorker: true,
+    now: () => fakeNow
+  });
+
+  const timerBot = makeNpc('timer-bot', `
+    on('spawn', function () { timer.after(500, 'ding'); });
+    on('timer', function (name) { if (name === 'ding') npc.say('Ding!'); });
+  `);
+
+  host.syncDefs([timerBot]);
+  // First tick at t=1000ms establishes baseline (uses initial minGapMs=100ms)
+  host.dispatchEvent('tick', [0.016]);
+  assert.equal(rtState.actors['timer-bot']?.bubbleText || '', '');
+
+  // Second tick 450ms later advances remaining from 484ms to 34ms (not yet fired)
+  fakeNow = 1450;
+  host.dispatchEvent('tick', [0.016]);
+  assert.equal(rtState.actors['timer-bot']?.bubbleText || '', '');
+
+  // Third tick 100ms later (total 566ms > 500ms) fires the timer despite small rAF dt=0.016s
+  fakeNow = 1550;
+  host.dispatchEvent('tick', [0.016]);
+  assert.equal(rtState.actors['timer-bot'].bubbleText, 'Ding!');
+  host.dispose();
+});
