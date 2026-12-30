@@ -20,7 +20,6 @@
   const copilot = window.CarnSiAiProviderGitHubCopilot;
 
   const dom = {
-    policyBadge: document.getElementById('aic-policy-badge'),
     providerSelect: document.getElementById('aic-provider-select'),
     modelSelect: document.getElementById('aic-model-select'),
     refreshModelsBtn: document.getElementById('aic-refresh-models-btn'),
@@ -125,13 +124,6 @@
 
   function renderPolicyAndProviders() {
     const eff = policy ? policy.getEffectivePolicy() : { allowed: false, reason: 'Policy unavailable', policy: { allowedProviders: [] } };
-    if (dom.policyBadge) {
-      if (!eff.allowed) {
-        dom.policyBadge.textContent = 'Denied: ' + (eff.reason || 'locked');
-      } else {
-        dom.policyBadge.textContent = 'Allowed (' + eff.policy.allowedProviders.length + ' providers, approval: ' + eff.policy.requireApproval + ')';
-      }
-    }
 
     const adapters = registry ? registry.list() : [];
     const allowedSet = new Set(eff.allowed ? eff.policy.allowedProviders : []);

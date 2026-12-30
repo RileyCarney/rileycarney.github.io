@@ -567,3 +567,115 @@ test('github-copilot adapter supports settings persistence, org routing, catalog
   assert.equal(reset.organization, '');
   GitHubCopilot.resetConfig();
 });
+
+test('central logs strip PII and identifiers while personal profile logs preserve them', async () => {
+  const rawStorage = makeMemoryStorage();
+  const vf = makeMockVF();
+  const org = RCIAM.createOrg('Privacy Corp', 'alice', { rawStorage });
+
+  ConvLog.configure({
+    virtualFiles: vf,
+    crypto: RCCrypto,
+    iam: RCIAM,
+    rawStorage
+  });
+
+  const sampleText = [
+    'Contact alice@example.com or (555) 123-4567.',
+    'SSN 123-45-6789, card 4111-1111-1111-1111.',
+    'IP 192.168.1.42 and 2001:db8::1, UUID 550e8400-e29b-41d4-a716-446655440000.',
+    'Link https://example.com/cb?email=bob@example.com&token=secretval&user_id=u99',
+    'Home C:\\Users\\alice\\doc.txt and /home/alice/notes.md',
+    'Key sk-ant-api03-SECRETSECRETSECRET123456',
+    'Auth Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U'
+  ].join(' ');
+
+  const conv = {
+    id: 'conv_pii_42',
+    title: 'PII Test',
+    provider: 'openai',
+    model: 'gpt-4.1',
+    messages: [{ role: 'user', content: sampleText }]
+  };
+
+  await ConvLog.recordTurn({
+    ts: '2026-12-01T12:00:00.000Z',
+    conversation: conv,
+    orgId: org.id,
+    user: 'alice',
+    groups: ['grp_engineering'],
+    provider: 'openai',
+    model: 'gpt-4.1',
+    eventType: 'message',
+    role: 'user',
+    content: sampleText,
+    toolCall: {
+      toolId: 'fs_virtual_read',
+      email: 'alice@example.com',
+      userId: 'u-123',
+      ipAddress: '10.0.0.5',
+      note: 'called by bob@example.com'
+    },
+    policySource: {
+      orgId: org.id,
+      username: 'alice',
+      sessionId: 'sess_999'
+    }
+  });
+
+  // Personal profile log preserves PII and identifiers (still redacts API keys)
+  const personal = await ConvLog.readProfileTranscript('conv_pii_42');
+  assert.equal(personal.id, 'conv_pii_42');
+  assert.equal(personal.messages[0].content.includes('alice@example.com'), true);
+  assert.equal(personal.messages[0].content.includes('(555) 123-4567'), true);
+  assert.equal(personal.messages[0].content.includes('123-45-6789'), true);
+  assert.equal(personal.messages[0].content.includes('4111-1111-1111-1111'), true);
+  assert.equal(personal.messages[0].content.includes('192.168.1.42'), true);
+  assert.equal(personal.messages[0].content.includes('550e8400-e29b-41d4-a716-446655440000'), true);
+  assert.equal(personal.messages[0].content.includes('C:\\Users\\alice\\doc.txt'), true);
+  assert.equal(personal.messages[0].content.includes('SECRETSECRETSECRET'), false);
+
+  // Central log strips PII and identifiers everywhere, while keeping valid hash chain
+  const central = await ConvLog.readCentralLog(org.id, '2026-12', 'alice');
+  assert.equal(central.chain.valid, true);
+  assert.equal(central.entries.length, 1);
+  const entry = central.entries[0];
+
+  assert.equal(entry.user, '[REDACTED]');
+  assert.equal(entry.conversationId, '[REDACTED]');
+  assert.deepEqual(entry.groups, ['[REDACTED]']);
+
+  assert.equal(entry.content.includes('alice@example.com'), false);
+  assert.equal(entry.content.includes('(555) 123-4567'), false);
+  assert.equal(entry.content.includes('123-45-6789'), false);
+  assert.equal(entry.content.includes('4111-1111-1111-1111'), false);
+  assert.equal(entry.content.includes('192.168.1.42'), false);
+  assert.equal(entry.content.includes('2001:db8::1'), false);
+  assert.equal(entry.content.includes('550e8400-e29b-41d4-a716-446655440000'), false);
+  assert.equal(entry.content.includes('bob@example.com'), false);
+  assert.equal(entry.content.includes('secretval'), false);
+  assert.equal(entry.content.includes('u99'), false);
+  assert.equal(entry.content.includes('C:\\Users\\alice'), false);
+  assert.equal(entry.content.includes('/home/alice'), false);
+  assert.equal(entry.content.includes('SECRETSECRETSECRET'), false);
+  assert.equal(entry.content.includes('eyJhbGciOiJIUzI1NiJ9'), false);
+
+  assert.equal(entry.content.includes('[REDACTED_EMAIL]'), true);
+  assert.equal(entry.content.includes('[REDACTED_PHONE]'), true);
+  assert.equal(entry.content.includes('[REDACTED_SSN]'), true);
+  assert.equal(entry.content.includes('[REDACTED_CARD]'), true);
+  assert.equal(entry.content.includes('[REDACTED_IP]'), true);
+  assert.equal(entry.content.includes('[REDACTED_UUID]'), true);
+  assert.equal(entry.content.includes('[REDACTED_USER]'), true);
+
+  assert.equal(entry.toolCall.toolId, 'fs_virtual_read');
+  assert.equal(entry.toolCall.email, '[REDACTED]');
+  assert.equal(entry.toolCall.userId, '[REDACTED]');
+  assert.equal(entry.toolCall.ipAddress, '[REDACTED]');
+  assert.equal(entry.toolCall.note, 'called by [REDACTED_EMAIL]');
+
+  assert.equal(entry.policySource.username, '[REDACTED]');
+  assert.equal(entry.policySource.sessionId, '[REDACTED]');
+
+  ConvLog.resetConfig();
+});

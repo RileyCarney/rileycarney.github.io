@@ -21,26 +21,109 @@
 <body>
   <div class="aic-app" id="aic-app">
     <header class="aic-header">
-      <div class="aic-title-group">
-        <h1>AI Connect</h1>
-        <span class="aic-badge" id="aic-policy-badge">Checking policy...</span>
-      </div>
       <div class="aic-header-actions">
         <select id="aic-provider-select" aria-label="AI Provider"></select>
         <select id="aic-model-select" aria-label="AI Model">
           <option value="">Select model...</option>
         </select>
-        <button type="button" id="aic-refresh-models-btn" title="Fetch models from provider">Refresh Models</button>
-        <button type="button" id="aic-keys-btn">API Keys</button>
-        <button type="button" id="aic-or-settings-btn">OpenRouter Settings</button>
-        <button type="button" id="aic-gh-settings-btn">Copilot Settings</button>
-        <button type="button" id="aic-prefs-btn">Preferences</button>
+        <button type="button" id="aic-refresh-models-btn" class="aic-icon-btn" title="Refresh Models" aria-label="Refresh Models">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+            <polyline points="21 3 21 9 15 9" />
+          </svg>
+        </button>
+        <button type="button" id="aic-keys-btn" class="aic-icon-btn" title="API Keys" aria-label="API Keys">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+            <circle cx="8" cy="15" r="4" />
+            <path d="M11 12l9-9" />
+            <path d="M17 6l3 3" />
+            <path d="M14 9l2 2" />
+          </svg>
+        </button>
+        <button type="button" id="aic-or-settings-btn" class="aic-icon-btn" title="OpenRouter Settings" aria-label="OpenRouter Settings">
+          <svg width="18" height="14" viewBox="0 0 18 14" shape-rendering="crispEdges" aria-hidden="true">
+            <rect x="4" y="1" width="10" height="2" fill="currentColor" />
+            <rect x="2" y="2" width="13" height="2" fill="currentColor" />
+            <rect x="1" y="4" width="3" height="6" fill="currentColor" />
+            <rect x="2" y="10" width="13" height="2" fill="currentColor" />
+            <rect x="4" y="11" width="12" height="2" fill="currentColor" />
+            <rect x="13" y="2" width="3" height="4" fill="currentColor" />
+            <rect x="9" y="4" width="6" height="3" fill="currentColor" />
+            <rect x="9" y="7" width="4" height="2" fill="currentColor" />
+            <rect x="11" y="8" width="4" height="2" fill="currentColor" />
+            <rect x="13" y="9" width="3" height="3" fill="currentColor" />
+            <rect x="4" y="5" width="5" height="4" fill="var(--d-surface2)" />
+            <rect x="5" y="4" width="3" height="6" fill="var(--d-surface2)" />
+            <rect x="12" y="7" width="4" height="1" fill="var(--d-surface2)" />
+          </svg>
+          <svg width="13" height="13" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+            <rect x="6" y="1" width="4" height="2" fill="currentColor" />
+            <rect x="6" y="13" width="4" height="2" fill="currentColor" />
+            <rect x="1" y="6" width="2" height="4" fill="currentColor" />
+            <rect x="13" y="6" width="2" height="4" fill="currentColor" />
+            <rect x="3" y="3" width="2" height="2" fill="currentColor" />
+            <rect x="11" y="3" width="2" height="2" fill="currentColor" />
+            <rect x="3" y="11" width="2" height="2" fill="currentColor" />
+            <rect x="11" y="11" width="2" height="2" fill="currentColor" />
+            <rect x="4" y="3" width="8" height="10" fill="currentColor" />
+            <rect x="3" y="4" width="10" height="8" fill="currentColor" />
+            <rect x="6" y="6" width="4" height="4" fill="var(--d-surface2)" />
+          </svg>
+        </button>
+        <button type="button" id="aic-gh-settings-btn" class="aic-icon-btn" title="Copilot Settings" aria-label="Copilot Settings">
+          <svg width="18" height="14" viewBox="0 0 18 14" shape-rendering="crispEdges" aria-hidden="true">
+            <rect x="6" y="1" width="6" height="1" fill="currentColor" />
+            <rect x="4" y="2" width="10" height="1" fill="currentColor" />
+            <rect x="3" y="3" width="12" height="4" fill="currentColor" />
+            <rect x="1" y="7" width="16" height="4" fill="currentColor" />
+            <rect x="2" y="11" width="14" height="1" fill="currentColor" />
+            <rect x="4" y="12" width="10" height="1" fill="currentColor" />
+            <rect x="6" y="13" width="6" height="1" fill="currentColor" />
+            <!-- Goggle lens cutouts -->
+            <rect x="4" y="4" width="4" height="2" fill="var(--d-surface2)" />
+            <rect x="10" y="4" width="4" height="2" fill="var(--d-surface2)" />
+            <!-- Visor faceplate cutout -->
+            <rect x="4" y="7" width="10" height="5" fill="var(--d-surface2)" />
+            <!-- Two vertical eyes -->
+            <rect x="6" y="8" width="2" height="3" fill="currentColor" />
+            <rect x="10" y="8" width="2" height="3" fill="currentColor" />
+          </svg>
+          <svg width="13" height="13" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+            <rect x="6" y="1" width="4" height="2" fill="currentColor" />
+            <rect x="6" y="13" width="4" height="2" fill="currentColor" />
+            <rect x="1" y="6" width="2" height="4" fill="currentColor" />
+            <rect x="13" y="6" width="2" height="4" fill="currentColor" />
+            <rect x="3" y="3" width="2" height="2" fill="currentColor" />
+            <rect x="11" y="3" width="2" height="2" fill="currentColor" />
+            <rect x="3" y="11" width="2" height="2" fill="currentColor" />
+            <rect x="11" y="11" width="2" height="2" fill="currentColor" />
+            <rect x="4" y="3" width="8" height="10" fill="currentColor" />
+            <rect x="3" y="4" width="10" height="8" fill="currentColor" />
+            <rect x="6" y="6" width="4" height="4" fill="var(--d-surface2)" />
+          </svg>
+        </button>
+        <button type="button" id="aic-prefs-btn" class="aic-icon-btn" title="Preferences" aria-label="Preferences">
+          <svg width="14" height="14" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+            <rect x="9" y="1" width="4" height="1" fill="currentColor" />
+            <rect x="8" y="2" width="2" height="2" fill="currentColor" />
+            <rect x="12" y="2" width="3" height="2" fill="currentColor" />
+            <rect x="8" y="4" width="2" height="2" fill="currentColor" />
+            <rect x="13" y="4" width="2" height="2" fill="currentColor" />
+            <rect x="7" y="5" width="7" height="2" fill="currentColor" />
+            <rect x="6" y="7" width="3" height="2" fill="currentColor" />
+            <rect x="5" y="8" width="3" height="2" fill="currentColor" />
+            <rect x="4" y="9" width="3" height="2" fill="currentColor" />
+            <rect x="3" y="10" width="3" height="2" fill="currentColor" />
+            <rect x="2" y="11" width="3" height="2" fill="currentColor" />
+            <rect x="1" y="12" width="3" height="3" fill="currentColor" />
+          </svg>
+        </button>
         <button type="button" id="aic-kill-btn" class="aic-danger-btn" title="Abort all running requests and tool calls">Kill Switch</button>
       </div>
     </header>
 
     <div class="aic-banner" role="note" id="aic-audit-banner">
-      <strong>Organization Logging Notice:</strong> All conversations and tool decisions are logged centrally for organization administrators. Provider API keys are encrypted at rest and never logged.
+      <strong>Organization Logging:</strong> All conversations and tool decisions are logged for org adminis. API keys are encrypted at rest and never logged.
     </div>
 
     <main class="aic-main">
