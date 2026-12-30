@@ -21897,7 +21897,7 @@
       syncAuthMenuUI();
       if (settingsPanel && !settingsPanel.hidden) {
         syncIamSettingsUI();
-        syncSettingsOrgModalState(key);
+        syncSettingsOrgModalState();
       }
     });
     syncAuthMenuUI();
