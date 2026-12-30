@@ -823,3 +823,53 @@ test('chat-session tracks per-model usage across provider switches and openroute
   KeyVault.resetConfig();
   Policy.resetConfig();
 });
+
+test('github REST API 2026-03-10 tool adapter covers core endpoints and guards api.github.com paths', async () => {
+  const GitHubTools = require('../system/ai/connectors/tools/github.js');
+  const calls = [];
+  const mockFetch = async (url, init) => {
+    calls.push({ url, method: init.method, headers: init.headers, body: init.body ? JSON.parse(init.body) : null });
+    if (url.includes('/contents/README.md')) {
+      return makeSseResponse([JSON.stringify({ name: 'README.md', encoding: 'base64', content: Buffer.from('# Hello\n', 'utf8').toString('base64') })]);
+    }
+    return makeSseResponse([JSON.stringify({ ok: true, url })]);
+  };
+  const tools = GitHubTools.createTools({
+    providerBase: Base,
+    fetchFn: mockFetch,
+    keyVault: { getKey: (id) => (id === 'github-copilot' ? 'ghp_TOOLTESTTOKEN123456' : '') }
+  });
+  const byId = new Map(tools.map((t) => [t.id, t]));
+  assert.equal(tools.length, 12);
+
+  // Path validation blocks absolute URLs and traversal
+  await assert.rejects(() => byId.get('github.request').execute({ path: 'https://evil.example.com/steal' }, {}), /Absolute URLs/);
+  await assert.rejects(() => byId.get('github.request').execute({ path: '/repos/../secret' }, {}), /Path traversal/);
+
+  // Core endpoints
+  await byId.get('github.get_user').execute({}, {});
+  assert.equal(calls[calls.length - 1].url, 'https://api.github.com/user');
+  assert.equal(calls[calls.length - 1].headers['X-GitHub-Api-Version'], '2026-03-10');
+  assert.equal(calls[calls.length - 1].headers.Authorization, 'Bearer ghp_TOOLTESTTOKEN123456');
+
+  await byId.get('github.create_issue').execute({ repo: 'octocat/hello-world', title: 'Bug' }, {});
+  assert.equal(calls[calls.length - 1].method, 'POST');
+  assert.equal(calls[calls.length - 1].url, 'https://api.github.com/repos/octocat/hello-world/issues');
+  assert.deepEqual(calls[calls.length - 1].body, { title: 'Bug' });
+
+  const fileRes = await byId.get('github.get_file').execute({ repo: 'octocat/hello-world', path: 'README.md', ref: 'main' }, {});
+  assert.equal(fileRes.decodedContent, '# Hello\n');
+
+  await byId.get('github.search').execute({ kind: 'repositories', q: 'copilot' }, {});
+  assert.ok(calls[calls.length - 1].url.startsWith('https://api.github.com/search/repositories?q=copilot'));
+
+  await byId.get('github.list_workflows').execute({ repo: 'octocat/hello-world' }, {});
+  assert.equal(calls[calls.length - 1].url, 'https://api.github.com/repos/octocat/hello-world/actions/workflows');
+
+  await byId.get('github.start_agent_task').execute({ repo: 'octocat/hello-world', prompt: 'Add tests', create_pull_request: true }, {});
+  assert.equal(calls[calls.length - 1].method, 'POST');
+  assert.equal(calls[calls.length - 1].url, 'https://api.github.com/agents/repos/octocat/hello-world/tasks');
+
+  await byId.get('github.request').execute({ method: 'GET', path: '/repos/octocat/hello-world/releases' }, {});
+  assert.equal(calls[calls.length - 1].url, 'https://api.github.com/repos/octocat/hello-world/releases');
+});
