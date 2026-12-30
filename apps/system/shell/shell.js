@@ -55,6 +55,7 @@
     'apps/system/shell/shell-batch.js',
     'apps/system/shell/shell-bash.js',
     'apps/system/shell/shell-copilot.js',
+    'apps/system/shell/shell-agy.js',
     'apps/system/shell/shell-commands.js',
     'apps/system/shell/shell.js',
     'apps/amazon-returns/index.html',
