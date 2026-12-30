@@ -785,14 +785,20 @@
     container.appendChild(list);
   }
 
+  function isAppsHubPath() {
+    var pathname = (window.location && window.location.pathname) || '';
+    return pathname === '/apps' || pathname === '/apps/' || pathname === '/apps/index.html';
+  }
+
   function renderPill() {
     if (!ui) return;
     var active = state.activeVersion;
     var hasSettingsMount = Boolean(ensureSettingsMount());
 
-    // Never show caching status or pills on normal pages — only as the surrounding
-    // version-engine control bar when viewing a historical version without Settings UI.
-    if (active && active.source === 'git' && !hasSettingsMount) {
+    // Never show caching status or pills on normal pages or standalone apps — only as
+    // the surrounding version-engine control bar when viewing a historical /apps/ hub
+    // version that does not contain the built-in Settings version menu.
+    if (isAppsHubPath() && active && active.source === 'git' && !hasSettingsMount) {
       ui.pill.hidden = false;
       ui.pillText.textContent = active.branch + ' · Cache & Versions';
       ui.pill.title = 'Open cache settings and version switcher';
@@ -810,9 +816,9 @@
   }
 
   function canShowUpdateToast() {
-    var pathname = (window.location && window.location.pathname) || '';
-    var onApps = pathname === '/apps' || pathname.indexOf('/apps/') === 0;
-    if (!onApps) return false;
+    if (!isAppsHubPath()) return false;
+    // Users control versions from the built-in menu when present; only show popup on older versions lacking it
+    if (ensureSettingsMount()) return false;
     var user = null;
     if (window.RCSession && typeof window.RCSession.getCurrentUser === 'function') {
       try { user = window.RCSession.getCurrentUser(); } catch (_err) { user = null; }

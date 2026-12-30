@@ -351,16 +351,28 @@ test('site-cache falls back to Active status, refresh icon, and Storage used aft
   assert.ok(cacheJsSrc.includes('storageEstimateText'), 'offline fallback must render Storage used when available');
 });
 
-test('update prompt toast is scoped to /apps/ and respects IAM policy', () => {
+test('update prompt toast and version pill are scoped to /apps/ hub without built-in version menu', () => {
   const jsSrc = fs.readFileSync(path.join(REPO_ROOT, 'js/site-cache.js'), 'utf8');
   const swSrc = fs.readFileSync(path.join(REPO_ROOT, 'sw.js'), 'utf8');
 
+  assert.ok(jsSrc.includes('function isAppsHubPath()'), 'js/site-cache.js must define isAppsHubPath');
   assert.ok(jsSrc.includes('function canShowUpdateToast()'), 'js/site-cache.js must define canShowUpdateToast');
-  assert.ok(jsSrc.includes("pathname.indexOf('/apps/') === 0"), 'update toast must scope to /apps/');
+  assert.ok(jsSrc.includes('if (!isAppsHubPath()) return false;'), 'update toast must scope to /apps/ hub only');
+  assert.ok(jsSrc.includes('if (ensureSettingsMount()) return false;'), 'update toast must stay hidden when built-in version menu exists');
+  assert.ok(jsSrc.includes('isAppsHubPath() && active && active.source === \'git\' && !hasSettingsMount'), 'version pill must stay hidden on standalone apps opened in a new window');
   assert.ok(jsSrc.includes('window.RCIAM.getEffectiveContext('), 'update toast must verify IAM context when present');
   assert.ok(jsSrc.includes('canShowUpdateToast() &&'), 'renderUpdateToast must gate visibility with canShowUpdateToast()');
   assert.ok(jsSrc.includes('function getVersionReloadTarget()'), 'site-cache.js must reload /apps/ when switching versions inside /apps/');
-  assert.ok(swSrc.includes('function isAppsPath('), 'sw.js must scope version-manager HTML injection to /apps/');
+  assert.ok(swSrc.includes('function isAppsPath('), 'sw.js must scope version-manager HTML injection to /apps/ hub');
+
+  assert.equal(swHelpers.isAppsPath('/apps'), true);
+  assert.equal(swHelpers.isAppsPath('/apps/'), true);
+  assert.equal(swHelpers.isAppsPath('/apps/index.html'), true);
+  assert.equal(swHelpers.isAppsPath('/apps/rc-travel/'), false);
+  assert.equal(swHelpers.isAppsPath('/apps/rc-travel/index.html'), false);
+  assert.equal(swHelpers.isAppsPath('/apps/to-do-list/index.html'), false);
+  assert.equal(swHelpers.isAppsPath('/portfolio/index.html'), false);
+  assert.equal(swHelpers.isAppsPath('/'), false);
 });
 
 test('RCIAM website version policies control allowed latest, vN.M.0, and vN.0.0 branches', () => {
