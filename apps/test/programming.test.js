@@ -226,3 +226,17 @@ test('Programming IDE HTML, JS, and engine satisfy security invariants', () => {
     assert.ok(!/new\s+Function\s*\(/.test(src), `${rel} must not use new Function(`);
   }
 });
+
+test('Programming IDE runs user HTML/JS in dedicated preview.html sandbox to avoid inheriting strict script-src self CSP', () => {
+  const previewHtml = fs.readFileSync(path.join(REPO_ROOT, 'apps/programming/preview.html'), 'utf8');
+  assert.ok(/<meta\b[^>]*http-equiv=["']Content-Security-Policy["']/i.test(previewHtml));
+  assert.ok(/<meta\b[^>]*name=["']referrer["'][^>]*content=["']no-referrer["'][^>]*>/i.test(previewHtml));
+  assert.ok(/script-src[^;]*'unsafe-inline'/.test(previewHtml), 'preview.html must permit inline user scripts');
+  assert.ok(/connect-src\s+'none'/.test(previewHtml), 'preview.html must block outbound network requests');
+  assert.ok(previewHtml.includes('carnsi:prog-ready'));
+  assert.ok(previewHtml.includes('carnsi:prog-render'));
+
+  const appSrc = fs.readFileSync(path.join(REPO_ROOT, 'apps/programming/app.js'), 'utf8');
+  assert.ok(appSrc.includes('preview.html?run='), 'app.js must load preview.html instead of srcdoc');
+  assert.ok(!/els\.previewFrame\.srcdoc\s*=/.test(appSrc), 'app.js must not assign srcdoc directly (inherits parent CSP)');
+});
