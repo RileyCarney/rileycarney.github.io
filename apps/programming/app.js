@@ -1302,6 +1302,8 @@
         return;
       }
       if (data.type === 'carnsi:programming-open-file' && typeof data.path === 'string') {
+        const isOpaqueOrigin = window.location.protocol === 'file:' || !window.location.origin || window.location.origin === 'null';
+        if (ev.source !== window.parent || (!isOpaqueOrigin && ev.origin !== window.location.origin)) return;
         openFileFromVfs(data.path);
       }
     });

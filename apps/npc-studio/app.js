@@ -1800,6 +1800,9 @@
     });
 
     window.addEventListener('message', function (ev) {
+      if (ev.source !== window.parent) return;
+      var isOpaque = window.location.protocol === 'file:' || !window.location.origin || window.location.origin === 'null';
+      if (!isOpaque && ev.origin !== window.location.origin) return;
       if (ev && ev.data && ev.data.type === 'carnsi:npc-studio-open' && ev.data.npcId) {
         var found = state.npcs.find(function (n) { return n.id === ev.data.npcId; });
         if (found) loadNpcIntoEditor(found);

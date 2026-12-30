@@ -105,7 +105,7 @@
       finished = true;
       clearAllTimers();
       document.removeEventListener('keydown', onSkipKey);
-      screen.removeEventListener('click', onSkipClick);
+      screen.removeEventListener('mousedown', onSkipMouseDown);
 
       if (statusEl) {
         statusEl.textContent = 'DESKTOP READY';
@@ -113,6 +113,7 @@
 
       root.classList.add('is-bios-fading');
       window.setTimeout(function () {
+        screen.removeEventListener('contextmenu', onSkipContextMenu);
         window.location.replace(appsUrl);
       }, 280);
     }
@@ -125,12 +126,23 @@
       }
     }
 
-    function onSkipClick() {
-      finishBoot();
+    function onSkipMouseDown(e) {
+      if (e.button === 0 || e.button === 1 || e.button === 2) {
+        e.preventDefault();
+        finishBoot();
+      }
+    }
+
+    function onSkipContextMenu(e) {
+      e.preventDefault();
+      if (!finished) {
+        finishBoot();
+      }
     }
 
     document.addEventListener('keydown', onSkipKey);
-    screen.addEventListener('click', onSkipClick);
+    screen.addEventListener('mousedown', onSkipMouseDown);
+    screen.addEventListener('contextmenu', onSkipContextMenu);
 
     var proto = (window.location && window.location.protocol) || 'https:';
     var platform = (navigator && navigator.platform) || 'Web';
@@ -185,10 +197,9 @@
       appendLine('APPS.EXE       : ', 'Initializing desktop environment...', '[READY]');
       if (statusEl) {
         var cursor = statusEl.querySelector('.bios-cursor');
-        statusEl.textContent = 'BOOTING DESKTOP... (CLICK OR PRESS ANY KEY TO SKIP)';
+        statusEl.textContent = 'READY. PRESS ANY KEY OR CLICK TO CONTINUE';
         if (cursor) statusEl.appendChild(cursor);
       }
-      addTimer(finishBoot, 500);
     }, 860);
   }
 

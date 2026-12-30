@@ -698,8 +698,13 @@
       const msg = err && err.message ? err.message : String(err);
       addLog('Failed to mount installed app ' + app.slug + ': ' + msg);
       if ('srcdoc' in iframe) {
-        const safeMsg = msg.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-        iframe.srcdoc = '<!doctype html><meta charset="utf-8"><body style="font-family:monospace;padding:16px;color:#9b2c2c;background:#fff5f5;">Failed to load app: ' + safeMsg + '</body>';
+        const safeMsg = msg
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+        iframe.srcdoc = '<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; base-uri \'none\'; form-action \'none\';"><body style="font-family:monospace;padding:16px;color:#9b2c2c;background:#fff5f5;">Failed to load app: ' + safeMsg + '</body>';
       }
       if (typeof options.onError === 'function') options.onError(err);
     });

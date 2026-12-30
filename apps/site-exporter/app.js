@@ -934,6 +934,9 @@
     });
 
     window.addEventListener('message', function (ev) {
+      if (ev.source !== window.parent) return;
+      var isOpaque = window.location.protocol === 'file:' || !window.location.origin || window.location.origin === 'null';
+      if (!isOpaque && ev.origin !== window.location.origin) return;
       if (!ev || !ev.data || typeof ev.data !== 'object') return;
       if (ev.data.type !== 'carnsi:site-exporter-select-version') return;
       var targetId = typeof ev.data.versionId === 'string' ? ev.data.versionId.trim() : '';

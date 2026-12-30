@@ -583,6 +583,11 @@
   margin: 12px;
 }
 
+/* Recent panel (mobile empty-query view only) */
+.rc-gsearch-recent {
+  display: none;
+}
+
 /* Footer hints */
 .rc-gsearch-footer {
   display: flex;
@@ -708,6 +713,38 @@
   .rc-gsearch-dialog:not(.is-searching) .rc-gsearch-tabs,
   .rc-gsearch-dialog:not(.is-searching) .rc-gsearch-body {
     display: none;
+  }
+
+  .rc-gsearch-recent {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    order: 2;
+    background: var(--d-surface, #ffffff);
+  }
+
+  .rc-gsearch-dialog.is-searching .rc-gsearch-recent {
+    display: none;
+  }
+
+  .rc-gsearch-recent-title {
+    padding: 8px 12px 6px;
+    font-family: var(--d-font-mono, 'JetBrains Mono', monospace);
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--d-muted, #555555);
+    border-bottom: 1px solid var(--d-surface2, #e4e4e4);
+  }
+
+  .rc-gsearch-recent-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
   }
 
   .rc-gsearch-input-bar {
