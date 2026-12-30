@@ -205,11 +205,20 @@ html, body {
 
 .ns-panel[hidden] { display: none; }
 
-.ns-tool-row, .ns-anim-header, .ns-anim-controls, .ns-frame-toolbar, .ns-behaviour-head, .ns-test-controls, .ns-code-toolbar {
+.ns-tool-row, .ns-sprite-context-bar, .ns-anim-header, .ns-anim-controls, .ns-frame-toolbar, .ns-behaviour-head, .ns-test-controls, .ns-code-toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+}
+
+.ns-empty-hint {
+  padding: 12px;
+  background: var(--ns-surface);
+  border: 1px dashed var(--ns-border);
+  border-radius: 6px;
+  color: var(--ns-muted);
+  font-size: 12px;
 }
 
 .ns-tool-group {

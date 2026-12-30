@@ -36,6 +36,7 @@
     'local-media-studio',
     'local-sql-bench',
     'music-player',
+    'npc-studio',
     'nugget',
     'paint',
     'passkey-lab',

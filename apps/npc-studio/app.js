@@ -38,6 +38,9 @@
     testRaf: null,
     testLastTs: 0,
     testHour: 9,
+    testBuddyId: 'buddy',
+    testDef: null,
+    desktopPreviewActive: false,
     draftTimer: null
   };
 
@@ -89,6 +92,90 @@
         window.parent.dispatchEvent(new window.parent.CustomEvent('carnsi:custom-npcs-changed'));
       }
     } catch (_e) { /* ignore */ }
+  }
+
+  function clearDesktopPreview() {
+    if (!state.desktopPreviewActive) return;
+    postParent({ type: 'carnsi:npc-studio-preview', detail: { clear: true } });
+    state.desktopPreviewActive = false;
+    if (dom.previewDesktopBtn) dom.previewDesktopBtn.textContent = 'Preview on Desktop';
+  }
+
+  function firstOpaquePaletteKey() {
+    var pal = (state.current && state.current.sprite && state.current.sprite.palette) || {};
+    var keys = Object.keys(pal);
+    for (var i = 0; i < keys.length; i++) {
+      if (keys[i] !== '.' && pal[keys[i]]) return keys[i];
+    }
+    return '.';
+  }
+
+  function normalizeColorInputValue(hex) {
+    var s = String(hex || '').trim();
+    if (/^#[0-9a-f]{6}$/i.test(s)) return s;
+    if (/^#[0-9a-f]{3}$/i.test(s)) {
+      return '#' + s.charAt(1) + s.charAt(1) + s.charAt(2) + s.charAt(2) + s.charAt(3) + s.charAt(3);
+    }
+    if (/^#[0-9a-f]{8}$/i.test(s)) return s.slice(0, 7);
+    if (/^#[0-9a-f]{4}$/i.test(s)) {
+      return '#' + s.charAt(1) + s.charAt(1) + s.charAt(2) + s.charAt(2) + s.charAt(3) + s.charAt(3);
+    }
+    return '#f5c542';
+  }
+
+  function stopAnimPlayback() {
+    state.playingAnim = false;
+    if (state.playTimer) {
+      window.clearInterval(state.playTimer);
+      state.playTimer = null;
+    }
+    if (dom.animPlayBtn) dom.animPlayBtn.textContent = 'Play';
+  }
+
+  function startAnimPlayback() {
+    stopAnimPlayback();
+    var anims = state.current && state.current.sprite && state.current.sprite.animations;
+    if (!anims) return;
+    var frs = anims[state.selectedAnim] || [];
+    if (!frs.length) return;
+    var meta = (state.current.sprite.animationMeta && state.current.sprite.animationMeta[state.selectedAnim]) || { fps: 3, loop: true, offsets: [] };
+    var loop = meta.loop !== false;
+    var stepIdx = Math.max(0, Math.min(frs.length - 1, state.selectedFrame));
+    state.playingAnim = true;
+    if (dom.animPlayBtn) dom.animPlayBtn.textContent = 'Pause';
+    renderFrameToCanvas(dom.animPreview, frs[stepIdx], state.current.sprite.palette, state.current.sprite.width, state.current.sprite.height, meta.offsets && meta.offsets[stepIdx]);
+    if (frs.length === 1) {
+      if (!loop) stopAnimPlayback();
+      return;
+    }
+    state.playTimer = window.setInterval(function () {
+      var curAnims = state.current && state.current.sprite && state.current.sprite.animations;
+      var curFrs = (curAnims && curAnims[state.selectedAnim]) || [];
+      if (!curFrs.length) { stopAnimPlayback(); return; }
+      var curMeta = (state.current.sprite.animationMeta && state.current.sprite.animationMeta[state.selectedAnim]) || { fps: 3, loop: true, offsets: [] };
+      var nextIdx = stepIdx + 1;
+      if (nextIdx >= curFrs.length) {
+        if (curMeta.loop === false) {
+          stopAnimPlayback();
+          return;
+        }
+        nextIdx = 0;
+      }
+      stepIdx = nextIdx;
+      var off = (curMeta.offsets && curMeta.offsets[stepIdx]) || { dx: 0, dy: 0 };
+      renderFrameToCanvas(dom.animPreview, curFrs[stepIdx], state.current.sprite.palette, state.current.sprite.width, state.current.sprite.height, off);
+    }, Math.max(40, Math.round(1000 / (meta.fps || 3))));
+  }
+
+  function stopTestRuntime() {
+    if (state.testRaf) {
+      cancelAnimationFrame(state.testRaf);
+      state.testRaf = null;
+    }
+    if (state.testHost) {
+      state.testHost.dispose();
+      state.testHost = null;
+    }
   }
 
   function scheduleDraftSave() {
@@ -184,6 +271,9 @@
     dom.propHeight.value = String(npc.sprite.height);
     dom.propScale.value = String(npc.sprite.scale || 1);
     dom.propEnabled.checked = Boolean(npc.enabled);
+    if (dom.propDialog) {
+      dom.propDialog.value = Array.isArray(npc.dialog) ? npc.dialog.join('\n') : '';
+    }
 
     dom.featuresList.textContent = '';
     CustomNpcs.FEATURE_KEYS.forEach(function (fk) {
@@ -219,8 +309,12 @@
       }
       btn.addEventListener('click', function () {
         state.selectedColorKey = key;
-        if (key === '.') state.tool = 'eraser';
-        else if (state.tool === 'eraser') state.tool = 'pencil';
+        if (key === '.') {
+          state.tool = 'eraser';
+        } else {
+          if (state.tool === 'eraser') state.tool = 'pencil';
+          if (dom.colorPicker) dom.colorPicker.value = normalizeColorInputValue(color);
+        }
         syncToolButtons();
         renderPalette();
       });
@@ -304,12 +398,14 @@
     }
   }
 
-  function renderFrameToCanvas(cv, frame, pal, w, h) {
+  function renderFrameToCanvas(cv, frame, pal, w, h, offset) {
     var ctx = cv.getContext('2d');
     ctx.clearRect(0, 0, cv.width, cv.height);
     var s = Math.max(1, Math.floor(Math.min(cv.width / w, cv.height / h)));
-    var ox = Math.floor((cv.width - w * s) / 2);
-    var oy = Math.floor((cv.height - h * s) / 2);
+    var offX = Math.round((offset && offset.dx ? Number(offset.dx) : 0) * s);
+    var offY = Math.round((offset && offset.dy ? Number(offset.dy) : 0) * s);
+    var ox = Math.floor((cv.width - w * s) / 2) + offX;
+    var oy = Math.floor((cv.height - h * s) / 2) + offY;
     for (var y = 0; y < frame.length; y++) {
       var row = frame[y];
       for (var x = 0; x < row.length; x++) {
@@ -319,6 +415,37 @@
         ctx.fillRect(ox + x * s, oy + y * s, s, s);
       }
     }
+  }
+
+  function renderSpriteContextBar() {
+    if (!state.current || !state.current.sprite) return;
+    var anims = state.current.sprite.animations;
+    var animNames = Object.keys(anims);
+    if (animNames.indexOf(state.selectedAnim) === -1) state.selectedAnim = 'idle';
+    if (dom.spriteAnimSelect) {
+      dom.spriteAnimSelect.textContent = '';
+      animNames.forEach(function (nm) {
+        var opt = document.createElement('option');
+        opt.value = nm;
+        opt.textContent = nm + ' (' + anims[nm].length + ')';
+        if (nm === state.selectedAnim) opt.selected = true;
+        dom.spriteAnimSelect.appendChild(opt);
+      });
+    }
+    var frames = anims[state.selectedAnim] || [];
+    if (state.selectedFrame >= frames.length) state.selectedFrame = Math.max(0, frames.length - 1);
+    if (dom.spriteFrameSelect) {
+      dom.spriteFrameSelect.textContent = '';
+      frames.forEach(function (_fr, idx) {
+        var opt = document.createElement('option');
+        opt.value = String(idx);
+        opt.textContent = 'Frame ' + (idx + 1) + ' / ' + frames.length;
+        if (idx === state.selectedFrame) opt.selected = true;
+        dom.spriteFrameSelect.appendChild(opt);
+      });
+    }
+    if (dom.spriteOnionSkin) dom.spriteOnionSkin.checked = Boolean(state.onionSkin);
+    if (dom.onionSkin) dom.onionSkin.checked = Boolean(state.onionSkin);
   }
 
   function renderAnimationsPanel() {
@@ -365,8 +492,9 @@
     });
 
     if (frames[state.selectedFrame]) {
-      renderFrameToCanvas(dom.animPreview, frames[state.selectedFrame], state.current.sprite.palette, state.current.sprite.width, state.current.sprite.height);
+      renderFrameToCanvas(dom.animPreview, frames[state.selectedFrame], state.current.sprite.palette, state.current.sprite.width, state.current.sprite.height, off);
     }
+    renderSpriteContextBar();
   }
 
   function renderPermSummary() {
