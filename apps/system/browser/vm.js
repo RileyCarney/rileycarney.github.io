@@ -6,9 +6,9 @@ if (CLI_MODE) {
 	document.documentElement.classList.add("cli-mode");
 }
 
-const V86_WASM_URL = "https://cdn.jsdelivr.net/npm/v86@0.5.494/build/v86.wasm";
-const V86_SEABIOS_URL = "https://cdn.jsdelivr.net/gh/copy/v86@cc37f35c43bf14865d74ad76879ecf9410f69eb1/bios/seabios.bin";
-const V86_VGABIOS_URL = "https://cdn.jsdelivr.net/gh/copy/v86@cc37f35c43bf14865d74ad76879ecf9410f69eb1/bios/vgabios.bin";
+const V86_WASM_URL = "./vendor/v86.wasm";
+const V86_SEABIOS_URL = "./vendor/seabios.bin";
+const V86_VGABIOS_URL = "./vendor/vgabios.bin";
 
 const PROFILES = {
 	"v86-linux": {
