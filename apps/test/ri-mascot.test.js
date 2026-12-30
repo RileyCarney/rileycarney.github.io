@@ -1132,7 +1132,7 @@ test('RCRiTutorial.buildDiagramNodesFromAscii infers icon nodes from legacy diag
   assert.equal(nodes[3].icon, 'zip');
 });
 
-test('all 27 apps have a valid tutorial.json for Professor Ri and no legacy markdown plan', () => {
+test('all 28 apps have a valid tutorial.json for Professor Ri and no legacy markdown plan', () => {
   const fs = require('node:fs');
   const path = require('node:path');
   const RiTutorial = require('../system/mascot/ri-tutorial.js');
@@ -1142,7 +1142,7 @@ test('all 27 apps have a valid tutorial.json for Professor Ri and no legacy mark
   const apps = appsIndex.apps.map((a) => a.slug);
   assert.ok(apps.includes('npc-studio'), 'expected npc-studio in apps-index.json');
   assert.ok(apps.includes('programming'), 'expected programming in apps-index.json');
-  assert.equal(apps.length, 27, `expected 27 apps in apps-index.json, got ${apps.length}`);
+  assert.equal(apps.length, 28, `expected 28 apps in apps-index.json, got ${apps.length}`);
 
   const appsDir = path.join(__dirname, '..');
   for (const slug of apps) {
@@ -1462,14 +1462,14 @@ test('RCRiTutorial.parseTutorialJson handles selector, anchor, fallback anchor, 
   assert.ok(parsed.pieces[1].anchor.y >= 0 && parsed.pieces[1].anchor.y <= 100);
 });
 
-test('all 27 tutorial.json files have valid targets and real DOM selectors', () => {
+test('all 28 tutorial.json files have valid targets and real DOM selectors', () => {
   const fs = require('node:fs');
   const path = require('node:path');
   const RiTutorial = require('../system/mascot/ri-tutorial.js');
 
   const appsIndex = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'apps-index.json'), 'utf8'));
   const apps = appsIndex.apps.map((a) => a.slug);
-  assert.equal(apps.length, 27, `expected 27 apps in apps-index.json, got ${apps.length}`);
+  assert.equal(apps.length, 28, `expected 28 apps in apps-index.json, got ${apps.length}`);
 
   const appsDir = path.join(__dirname, '..');
   for (const slug of apps) {

@@ -184,6 +184,131 @@
           }
         }
       }
+    },
+    "/api/v1/apps/ai-cost-calculator/estimateTokens": {
+      "post": {
+        "tags": [
+          "ai-cost-calculator"
+        ],
+        "operationId": "aiCostEstimateTokens",
+        "summary": "Approximate token count (low, expected, high) for a text, code, JSON or CJK string",
+        "x-transport": "client-bridge",
+        "x-webmcp-tool": "carnsi_ai_cost_calculator_estimate_tokens",
+        "x-read-only": true,
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "text"
+                ],
+                "properties": {
+                  "text": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "auto",
+                      "prose",
+                      "code",
+                      "json",
+                      "cjk"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/GenericSuccess"
+          }
+        }
+      }
+    },
+    "/api/v1/apps/ai-cost-calculator/estimateCost": {
+      "post": {
+        "tags": [
+          "ai-cost-calculator"
+        ],
+        "operationId": "aiCostEstimateCost",
+        "summary": "Compare estimated USD cost per run, day and month across AI models for a workload (draft, unverified prices)",
+        "x-transport": "client-bridge",
+        "x-webmcp-tool": "carnsi_ai_cost_calculator_estimate_cost",
+        "x-read-only": true,
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "scenario": {
+                    "type": "string",
+                    "enum": [
+                      "chat",
+                      "agent",
+                      "rag",
+                      "summarize",
+                      "batch",
+                      "vision",
+                      "audio",
+                      "custom"
+                    ]
+                  },
+                  "params": {
+                    "type": "object"
+                  },
+                  "inputTokens": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "outputTokens": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "calls": {
+                    "type": "number",
+                    "minimum": 1
+                  },
+                  "runsPerDay": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "daysPerMonth": {
+                    "type": "number",
+                    "minimum": 1,
+                    "maximum": 31
+                  },
+                  "cachedPercent": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  "batch": {
+                    "type": "boolean"
+                  },
+                  "modelIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/GenericSuccess"
+          }
+        }
+      }
     }
   },
   "components": {

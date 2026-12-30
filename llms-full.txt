@@ -182,8 +182,12 @@ Pick a workload (chat, coding agent, RAG, summarising, batch, vision, voice, cus
 
 ## AI API & Capabilities
 
-- **Privacy**: no uploads; settings saved in local storage only.
-- **Actions**: none registered yet (no OpenAPI slice); see `implementationplan.md`.
+- **Storage**: settings and cached FX rates in local storage only.
+- **Auth & Privacy**: public ephemeral app; no uploads.
+- **OpenAPI 3.1 Spec**: `/apps/ai-cost-calculator/openapi.json` (master: `/openapi.json`).
+- **Actions**: `estimateTokens` (read), `estimateCost` (read; USD, draft unverified prices).
+- **In-Browser Call**: `window.CarnSiAI.call(action, params, { apiKey })` or from the Hub: `window.CarnSiHubAI.call('ai-cost-calculator', action, params, { apiKey })`.
+- **WebMCP Tool Prefix**: `carnsi_ai_cost_calculator_<action>`.
 
 ---
 
