@@ -1756,6 +1756,7 @@
 
     // Mobile horizontal swipe between primary tabs (touch + pointer/mouse drag)
     if (workspaceSection) {
+      var swipeRoot = document.documentElement;
       var swipeState = null;
       var supportsPointer = typeof window.PointerEvent === 'function';
 
@@ -1772,7 +1773,7 @@
 
       function findHorizontalScrollAncestor(target) {
         var el = target && target.nodeType === 1 ? target : (target ? target.parentElement : null);
-        while (el && el !== workspaceSection) {
+        while (el && el !== document.body) {
           if (el.scrollWidth > el.clientWidth + 2) {
             var ox = window.getComputedStyle(el).overflowX;
             if (ox === 'auto' || ox === 'scroll') return el;
@@ -1833,34 +1834,34 @@
       }
 
       if (supportsPointer) {
-        workspaceSection.addEventListener('pointerdown', function (ev) {
+        swipeRoot.addEventListener('pointerdown', function (ev) {
           if (!ev.isPrimary) return;
           if (ev.pointerType === 'mouse' && ev.button !== 0) return;
           startSwipe(ev.clientX, ev.clientY, ev.target, ev.pointerId);
         }, { passive: true });
-        workspaceSection.addEventListener('pointermove', function (ev) {
+        swipeRoot.addEventListener('pointermove', function (ev) {
           moveSwipe(ev.clientX, ev.clientY, ev.pointerId);
         }, { passive: true });
-        workspaceSection.addEventListener('pointerup', function (ev) {
+        swipeRoot.addEventListener('pointerup', function (ev) {
           endSwipe(ev.clientX, ev.clientY, ev.pointerId);
         }, { passive: true });
-        workspaceSection.addEventListener('pointercancel', function (ev) {
+        swipeRoot.addEventListener('pointercancel', function (ev) {
           if (swipeState && swipeState.pointerId === ev.pointerId) swipeState = null;
         }, { passive: true });
       } else {
-        workspaceSection.addEventListener('touchstart', function (ev) {
+        swipeRoot.addEventListener('touchstart', function (ev) {
           if (!ev.touches || ev.touches.length !== 1) { swipeState = null; return; }
           startSwipe(ev.touches[0].clientX, ev.touches[0].clientY, ev.target, null);
         }, { passive: true });
-        workspaceSection.addEventListener('touchmove', function (ev) {
+        swipeRoot.addEventListener('touchmove', function (ev) {
           if (!ev.touches || ev.touches.length !== 1) { swipeState = null; return; }
           moveSwipe(ev.touches[0].clientX, ev.touches[0].clientY, null);
         }, { passive: true });
-        workspaceSection.addEventListener('touchend', function (ev) {
+        swipeRoot.addEventListener('touchend', function (ev) {
           if (!ev.changedTouches || ev.changedTouches.length !== 1) { swipeState = null; return; }
           endSwipe(ev.changedTouches[0].clientX, ev.changedTouches[0].clientY, null);
         }, { passive: true });
-        workspaceSection.addEventListener('touchcancel', function () {
+        swipeRoot.addEventListener('touchcancel', function () {
           swipeState = null;
         }, { passive: true });
       }
