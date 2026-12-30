@@ -89,6 +89,87 @@
     return out;
   }
 
+  function isLikelyCardNumber(raw) {
+    const digits = String(raw || '').replace(/[\s\-]/g, '');
+    if (!/^\d{13,19}$/.test(digits)) return false;
+    let sum = 0;
+    let alt = false;
+    for (let i = digits.length - 1; i >= 0; i--) {
+      let n = digits.charCodeAt(i) - 48;
+      if (alt) {
+        n *= 2;
+        if (n > 9) n -= 9;
+      }
+      sum += n;
+      alt = !alt;
+    }
+    return sum % 10 === 0;
+  }
+
+  const CENTRAL_PII_KEY_RE = /^(api[_-]?key|x-api-key|x-goog-api-key|authorization|secret|passphrase|password|passwd|token|access[_-]?token|refresh[_-]?token|id[_-]?token|cookie|set-cookie|private[_-]?key|email|e-mail|phone|phone[_-]?number|mobile|tel|ssn|social[_-]?security|dob|date[_-]?of[_-]?birth|birth[_-]?date|address|street|street[_-]?address|home[_-]?address|zip|zip[_-]?code|postal[_-]?code|first[_-]?name|last[_-]?name|full[_-]?name|given[_-]?name|family[_-]?name|passport|driver[_-]?license|license[_-]?number|national[_-]?id|tax[_-]?id|ein|iban|routing[_-]?number|account[_-]?number|card[_-]?number|cvv|cvc|ip|ip[_-]?address|client[_-]?ip|remote[_-]?addr(?:ess)?|mac|mac[_-]?address|device[_-]?id|session[_-]?id|user[_-]?id|user[_-]?name|username|employee[_-]?id|customer[_-]?id|account[_-]?id|member[_-]?id|person[_-]?id|subject[_-]?id|conversation[_-]?id|conversation[_-]?ids|deleted[_-]?conversation[_-]?ids|cleared[_-]?by|deleted[_-]?by|acknowledged[_-]?by)$/i;
+
+  function redactPiiString(str) {
+    let s = sanitizeKeySecrets(String(str));
+    // Auth headers / tokens
+    s = s.replace(/\b(Bearer|Basic)\s+[A-Za-z0-9._\-~+/]+=*/gi, '$1 [REDACTED_TOKEN]');
+    // JWTs
+    s = s.replace(/\beyJ[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}\b/g, '[REDACTED_JWT]');
+    // URL query parameter PII / credentials / identifiers
+    s = s.replace(/([?&](?:email|phone|ssn|token|access_token|id_token|refresh_token|api_key|apikey|key|secret|password|user|user_id|userid|username|account_id|customer_id|session|session_id|sig|signature)=)[^&#\s]+/gi, '$1[REDACTED]');
+    // Email addresses
+    s = s.replace(/\b[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}\b/g, '[REDACTED_EMAIL]');
+    // US SSNs (hyphenated)
+    s = s.replace(/\b\d{3}-\d{2}-\d{4}\b/g, '[REDACTED_SSN]');
+    // UUIDs
+    s = s.replace(/\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b/g, '[REDACTED_UUID]');
+    // IPv4 addresses
+    s = s.replace(/\b(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\b/g, '[REDACTED_IP]');
+    // IPv6 addresses (full or compressed forms like fe80::1 / 2001:db8::1)
+    s = s.replace(/\b(?:[0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}\b/g, '[REDACTED_IP]');
+    s = s.replace(/\b(?:[0-9a-fA-F]{1,4}:){1,7}:[0-9a-fA-F]{0,4}(?::[0-9a-fA-F]{1,4}){0,5}\b/g, function (m) {
+      return m.indexOf('::') !== -1 && /[0-9a-fA-F]/.test(m) ? '[REDACTED_IP]' : m;
+    });
+    // Credit card numbers (13-19 digits passing Luhn)
+    s = s.replace(/\b(?:\d{4}[\s\-]){3}\d{1,4}\b|\b(?:\d[\s\-]?){13,19}\b/g, function (m) {
+      return isLikelyCardNumber(m) ? '[REDACTED_CARD]' : m;
+    });
+    // Phone numbers (US/NANP & international)
+    s = s.replace(/(?:\+\d{1,3}[\s.\-]?)?(?:\(\d{3}\)|\d{3})[\s.\-]\d{3}[\s.\-]\d{4}\b/g, '[REDACTED_PHONE]');
+    s = s.replace(/\+\d{1,3}[\s.\-]?\d{2,4}[\s.\-]?\d{3,4}[\s.\-]?\d{3,4}\b/g, '[REDACTED_PHONE]');
+    // User home directory paths containing OS usernames
+    s = s.replace(/\b([A-Za-z]:\\Users\\)[^\\/\s"'<>]+/gi, '$1[REDACTED_USER]');
+    s = s.replace(/(\/(?:Users|home)\/)[^/\s"'<>]+/g, '$1[REDACTED_USER]');
+    return s;
+  }
+
+  function stripPiiAndIdentifiers(val) {
+    if (typeof val === 'string') return redactPiiString(val);
+    if (val === null || val === undefined || typeof val !== 'object') return val;
+    if (Array.isArray(val)) return val.map(stripPiiAndIdentifiers);
+    const out = {};
+    Object.keys(val).forEach(function (k) {
+      if (CENTRAL_PII_KEY_RE.test(k)) {
+        out[k] = '[REDACTED]';
+      } else {
+        out[k] = stripPiiAndIdentifiers(val[k]);
+      }
+    });
+    return out;
+  }
+
+  function truncateForCentralLog(val) {
+    let s;
+    if (typeof val === 'string') {
+      s = redactPiiString(val);
+    } else {
+      const cleaned = stripPiiAndIdentifiers(val == null ? null : val);
+      s = JSON.stringify(cleaned);
+    }
+    if (s.length <= MAX_TOOL_RESULT_LOG_BYTES) return s;
+    return s.slice(0, MAX_TOOL_RESULT_LOG_BYTES) +
+      '\n...[LOG TRUNCATED: ' + s.length + ' chars]';
+  }
+
   function currentMonthStr(dateObj) {
     const d = dateObj instanceof Date ? dateObj : new Date();
     return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0');
@@ -330,17 +411,17 @@
     const baseEntry = {
       ts: nowIso,
       orgId: String(orgId),
-      user: String(rawEntry.user || 'unknown'),
-      groups: Array.isArray(rawEntry.groups) ? rawEntry.groups.slice() : [],
+      user: '[REDACTED]',
+      groups: Array.isArray(rawEntry.groups) ? rawEntry.groups.map(function () { return '[REDACTED]'; }) : [],
       provider: rawEntry.provider ? String(rawEntry.provider) : null,
       model: rawEntry.model ? String(rawEntry.model) : null,
-      conversationId: rawEntry.conversationId ? String(rawEntry.conversationId) : null,
+      conversationId: rawEntry.conversationId ? '[REDACTED]' : null,
       eventType: String(rawEntry.eventType || 'message'),
       role: rawEntry.role ? String(rawEntry.role) : null,
-      content: rawEntry.content !== undefined && rawEntry.content !== null ? truncateForLog(rawEntry.content) : null,
-      toolCall: rawEntry.toolCall ? sanitizeKeySecrets(rawEntry.toolCall) : null,
-      decision: rawEntry.decision ? String(rawEntry.decision) : null,
-      policySource: rawEntry.policySource ? sanitizeKeySecrets(rawEntry.policySource) : null,
+      content: rawEntry.content !== undefined && rawEntry.content !== null ? truncateForCentralLog(rawEntry.content) : null,
+      toolCall: rawEntry.toolCall ? stripPiiAndIdentifiers(rawEntry.toolCall) : null,
+      decision: rawEntry.decision ? stripPiiAndIdentifiers(String(rawEntry.decision)) : null,
+      policySource: rawEntry.policySource ? stripPiiAndIdentifiers(rawEntry.policySource) : null,
       prevHash: prevHash
     };
     const hash = computeEntryHash(prevHash, baseEntry);
@@ -848,6 +929,7 @@
     configure,
     resetConfig,
     sanitizeKeySecrets,
+    stripPiiAndIdentifiers,
     currentMonthStr,
     computeEntryHash,
     verifyChain,
