@@ -1943,10 +1943,31 @@
   function bindMobileSwipeDown() {
     if (typeof document === 'undefined' || typeof document.addEventListener !== 'function') return;
     let swipeState = null;
+    let suppressClickUntil = 0;
 
-    document.addEventListener('touchstart', function (e) {
-      swipeState = null;
-      if (_isOpen || !e || !e.touches || e.touches.length !== 1) return;
+    function getPoint(e, isEnd) {
+      if (!e) return null;
+      if (isEnd && e.changedTouches && e.changedTouches[0]) {
+        return { x: e.changedTouches[0].clientX || 0, y: e.changedTouches[0].clientY || 0, source: 'touch', pointerId: null };
+      }
+      if (!isEnd && e.touches && e.touches.length === 1) {
+        return { x: e.touches[0].clientX || 0, y: e.touches[0].clientY || 0, source: 'touch', pointerId: null };
+      }
+      if (typeof e.clientX === 'number' && typeof e.clientY === 'number') {
+        if (!isEnd && e.pointerType === 'mouse' && e.button !== 0) return null;
+        return { x: e.clientX, y: e.clientY, source: 'pointer', pointerId: e.pointerId != null ? e.pointerId : null };
+      }
+      return null;
+    }
+
+    function onSwipeStart(e) {
+      if (_isOpen) {
+        swipeState = null;
+        return;
+      }
+      const pt = getPoint(e, false);
+      if (!pt) return;
+      if (swipeState && swipeState.source === 'touch' && pt.source === 'pointer') return;
       const target = e.target;
       if (!target || !target.closest) return;
       const screen = target.closest('#mobile-app-screen');
@@ -1957,39 +1978,68 @@
       if (target.closest('.rc-gsearch-overlay, .menu-dropdown, .mobile-app-switcher, input, textarea, select')) return;
       if (isElementScrolledDown(target, screen)) return;
 
-      const t = e.touches[0];
       const inAppSlot = Boolean(target.closest('.mobile-app-slot'));
       swipeState = {
-        startX: t.clientX || 0,
-        startY: t.clientY || 0,
+        startX: pt.x,
+        startY: pt.y,
         topOffset: rect.top || 0,
-        isHomeScreen: !inAppSlot
+        isHomeScreen: !inAppSlot,
+        source: pt.source,
+        pointerId: pt.pointerId
       };
-    }, { passive: true });
+    }
 
-    document.addEventListener('touchcancel', function () {
+    function onSwipeCancel(e) {
+      if (!swipeState) return;
+      if (swipeState.source === 'pointer' && e && e.pointerId != null && swipeState.pointerId != null && e.pointerId !== swipeState.pointerId) {
+        return;
+      }
       swipeState = null;
-    }, { passive: true });
+    }
 
-    document.addEventListener('touchend', function (e) {
-      if (!swipeState || _isOpen || !e || !e.changedTouches || !e.changedTouches[0]) {
+    function onSwipeEnd(e) {
+      if (!swipeState || _isOpen) {
         swipeState = null;
         return;
       }
-      const t = e.changedTouches[0];
-      const trigger = shouldTriggerSwipeDown({
-        startX: swipeState.startX,
-        startY: swipeState.startY,
-        endX: t.clientX || 0,
-        endY: t.clientY || 0,
-        topOffset: swipeState.topOffset,
-        isHomeScreen: swipeState.isHomeScreen
-      });
+      const pt = getPoint(e, true);
+      if (!pt) {
+        swipeState = null;
+        return;
+      }
+      if (swipeState.source === 'touch' && pt.source === 'pointer') return;
+      if (swipeState.source === 'pointer' && pt.source === 'touch') return;
+      if (swipeState.source === 'pointer' && pt.pointerId != null && swipeState.pointerId != null && pt.pointerId !== swipeState.pointerId) {
+        return;
+      }
+      const snap = swipeState;
       swipeState = null;
+      const trigger = shouldTriggerSwipeDown({
+        startX: snap.startX,
+        startY: snap.startY,
+        endX: pt.x,
+        endY: pt.y,
+        topOffset: snap.topOffset,
+        isHomeScreen: snap.isHomeScreen
+      });
       if (trigger) {
+        suppressClickUntil = Date.now() + 350;
         open();
       }
-    }, { passive: true });
+    }
+
+    document.addEventListener('pointerdown', onSwipeStart, { capture: true, passive: true });
+    document.addEventListener('pointerup', onSwipeEnd, { capture: true, passive: true });
+    document.addEventListener('pointercancel', onSwipeCancel, { capture: true, passive: true });
+    document.addEventListener('touchstart', onSwipeStart, { capture: true, passive: true });
+    document.addEventListener('touchend', onSwipeEnd, { capture: true, passive: true });
+    document.addEventListener('touchcancel', onSwipeCancel, { capture: true, passive: true });
+    document.addEventListener('click', function (e) {
+      if (Date.now() < suppressClickUntil) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    }, true);
   }
 
   function bindGlobalListeners() {

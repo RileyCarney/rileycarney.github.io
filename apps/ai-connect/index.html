@@ -29,6 +29,39 @@
           </select>
         </div>
         <div class="aic-header-buttons">
+          <button type="button" id="aic-new-conv-btn" class="aic-icon-btn aic-success-btn" title="New Chat" aria-label="New Chat">+</button>
+          <button type="button" id="aic-export-conv-btn" class="aic-icon-btn" title="Export" aria-label="Export">
+            <svg width="14" height="14" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+              <rect x="7" y="1" width="2" height="7" fill="currentColor" />
+              <rect x="4" y="6" width="8" height="2" fill="currentColor" />
+              <rect x="5" y="8" width="6" height="1" fill="currentColor" />
+              <rect x="6" y="9" width="4" height="1" fill="currentColor" />
+              <rect x="7" y="10" width="2" height="1" fill="currentColor" />
+              <rect x="2" y="12" width="12" height="2" fill="currentColor" />
+              <rect x="2" y="10" width="2" height="2" fill="currentColor" />
+              <rect x="12" y="10" width="2" height="2" fill="currentColor" />
+            </svg>
+          </button>
+          <button type="button" id="aic-delete-all-btn" class="aic-icon-btn aic-danger-btn" title="Delete all profile conversations" aria-label="Delete all profile conversations">
+            <svg width="12" height="14" viewBox="0 0 12 14" shape-rendering="crispEdges" aria-hidden="true">
+              <rect x="1" y="1" width="2" height="3" fill="currentColor" />
+              <rect x="9" y="1" width="2" height="3" fill="currentColor" />
+              <rect x="2" y="4" width="2" height="3" fill="currentColor" />
+              <rect x="8" y="4" width="2" height="3" fill="currentColor" />
+              <rect x="2" y="5" width="8" height="2" fill="currentColor" />
+              <rect x="3" y="7" width="2" height="3" fill="currentColor" />
+              <rect x="7" y="7" width="2" height="3" fill="currentColor" />
+              <rect x="4" y="10" width="4" height="2" fill="currentColor" />
+              <rect x="5" y="12" width="2" height="1" fill="currentColor" />
+            </svg>
+            <svg width="12" height="12" viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true">
+              <rect x="2" y="2" width="2" height="2" fill="currentColor" />
+              <rect x="8" y="2" width="2" height="2" fill="currentColor" />
+              <rect x="4" y="4" width="4" height="4" fill="currentColor" />
+              <rect x="2" y="8" width="2" height="2" fill="currentColor" />
+              <rect x="8" y="8" width="2" height="2" fill="currentColor" />
+            </svg>
+          </button>
           <button type="button" id="aic-refresh-models-btn" class="aic-icon-btn" title="Refresh Models" aria-label="Refresh Models">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
             <path d="M21 12a9 9 0 1 1-2.64-6.36" />
@@ -156,41 +189,6 @@
 
     <main class="aic-main">
       <aside class="aic-sidebar" aria-label="Conversations">
-        <div class="aic-sidebar-actions">
-          <button type="button" id="aic-new-conv-btn" class="aic-success-btn" title="New Chat" aria-label="New Chat">+</button>
-          <button type="button" id="aic-export-conv-btn" class="aic-icon-btn" title="Export" aria-label="Export">
-            <svg width="14" height="14" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
-              <rect x="7" y="1" width="2" height="7" fill="currentColor" />
-              <rect x="4" y="6" width="8" height="2" fill="currentColor" />
-              <rect x="5" y="8" width="6" height="1" fill="currentColor" />
-              <rect x="6" y="9" width="4" height="1" fill="currentColor" />
-              <rect x="7" y="10" width="2" height="1" fill="currentColor" />
-              <rect x="2" y="12" width="12" height="2" fill="currentColor" />
-              <rect x="2" y="10" width="2" height="2" fill="currentColor" />
-              <rect x="12" y="10" width="2" height="2" fill="currentColor" />
-            </svg>
-          </button>
-          <button type="button" id="aic-delete-all-btn" class="aic-icon-btn aic-danger-btn" title="Delete all profile conversations" aria-label="Delete all profile conversations">
-            <svg width="12" height="14" viewBox="0 0 12 14" shape-rendering="crispEdges" aria-hidden="true">
-              <rect x="1" y="1" width="2" height="3" fill="currentColor" />
-              <rect x="9" y="1" width="2" height="3" fill="currentColor" />
-              <rect x="2" y="4" width="2" height="3" fill="currentColor" />
-              <rect x="8" y="4" width="2" height="3" fill="currentColor" />
-              <rect x="2" y="5" width="8" height="2" fill="currentColor" />
-              <rect x="3" y="7" width="2" height="3" fill="currentColor" />
-              <rect x="7" y="7" width="2" height="3" fill="currentColor" />
-              <rect x="4" y="10" width="4" height="2" fill="currentColor" />
-              <rect x="5" y="12" width="2" height="1" fill="currentColor" />
-            </svg>
-            <svg width="12" height="12" viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true">
-              <rect x="2" y="2" width="2" height="2" fill="currentColor" />
-              <rect x="8" y="2" width="2" height="2" fill="currentColor" />
-              <rect x="4" y="4" width="4" height="4" fill="currentColor" />
-              <rect x="2" y="8" width="2" height="2" fill="currentColor" />
-              <rect x="8" y="8" width="2" height="2" fill="currentColor" />
-            </svg>
-          </button>
-        </div>
         <ul id="aic-conv-list" class="aic-conv-list"></ul>
       </aside>
 

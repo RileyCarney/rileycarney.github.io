@@ -69,17 +69,28 @@ h2 {
 
 .aic-header-actions {
   display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 6px;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   width: 100%;
+  min-width: 0;
 }
 
 .aic-header-selects {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 6px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.aic-header-selects select {
+  min-width: 0;
+  max-width: 100%;
+  text-overflow: ellipsis;
 }
 
 .aic-header-buttons {
@@ -88,7 +99,7 @@ h2 {
   align-items: center;
   justify-content: flex-end;
   gap: 6px;
-  overflow-x: auto;
+  flex: 0 0 auto;
 }
 
 .aic-header-buttons .aic-icon-btn {
@@ -223,14 +234,6 @@ button:disabled {
   border-right: var(--d-border-w, 1px) solid var(--d-border);
   background: var(--d-surface2);
   min-height: 0;
-}
-
-.aic-sidebar-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  padding: 6px;
-  border-bottom: var(--d-border-w, 1px) solid var(--d-border);
 }
 
 .aic-conv-list {
