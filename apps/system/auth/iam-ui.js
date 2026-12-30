@@ -4171,7 +4171,7 @@
       }
       headerRight.appendChild(adminActions);
     }
-    if (user) {
+    function buildAccountSettingsIconBtn(currentUser) {
       const accountSettingsIconBtn = el('button', 'retro-btn retro-btn-sm settings-iam-gear-btn');
       accountSettingsIconBtn.type = 'button';
       accountSettingsIconBtn.title = 'Account Settings';
@@ -4184,9 +4184,13 @@
       accountSettingsIconBtn.style.lineHeight = '1';
       accountSettingsIconBtn.appendChild(createGearIconSvg());
       accountSettingsIconBtn.addEventListener('click', function () {
-        openAccountSettingsModal(user);
+        openAccountSettingsModal(currentUser);
       });
-      headerRight.appendChild(accountSettingsIconBtn);
+      return accountSettingsIconBtn;
+    }
+
+    if (user && isInOrg) {
+      headerRight.appendChild(buildAccountSettingsIconBtn(user));
     }
     header.appendChild(headerRight);
     container.appendChild(header);
@@ -4252,9 +4256,9 @@
     const ctx = iam.getEffectiveContext(user.username);
     const userOrgs = iam.getUserOrgs(user.username);
 
-    // Not in an organization yet — only show Import Org and Create Organization on Device buttons
+    // Not in an organization yet — show Import Org, Create Organization on Device, and settings icon on one line
     if (!ctx.org) {
-      const actionsRow = el('div', 'settings-iam-inline-form');
+      const actionsRow = el('div', 'settings-iam-inline-form settings-iam-unlinked-actions');
       const importBtn = el('button', 'retro-btn retro-btn-sm', 'Import Org');
       importBtn.type = 'button';
       importBtn.addEventListener('click', function () {
@@ -4269,6 +4273,7 @@
       });
       actionsRow.appendChild(importBtn);
       actionsRow.appendChild(createBtn);
+      actionsRow.appendChild(buildAccountSettingsIconBtn(user));
       container.appendChild(actionsRow);
       container.appendChild(status);
       return;

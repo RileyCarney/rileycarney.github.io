@@ -2062,6 +2062,16 @@ textarea.rc-dialog-input {
   flex-wrap: wrap;
 }
 
+.settings-iam-unlinked-actions {
+  flex-wrap: nowrap;
+  width: 100%;
+  overflow-x: auto;
+}
+
+.settings-iam-unlinked-actions > .retro-btn {
+  white-space: nowrap;
+}
+
 .settings-iam-input,
 .settings-iam-select {
   width: auto;
