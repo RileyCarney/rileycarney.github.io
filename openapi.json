@@ -98,6 +98,10 @@
       "description": "Retro 3-table pinball game."
     },
     {
+      "name": "programming",
+      "description": "Client-side web development IDE with syntax highlighting, autocorrect, formatting, live preview, JS runner, and virtual /data/ filesystem saving."
+    },
+    {
       "name": "rc-travel",
       "description": "Offline US, Canada, and Mexico travel planner with bundled maps."
     },
@@ -3239,6 +3243,96 @@
           }
         }
       }
+    },
+    "/api/v1/apps/programming/getState": {
+      "get": {
+        "tags": [
+          "programming"
+        ],
+        "operationId": "programmingGetState",
+        "summary": "Get Programming IDE open tabs and active file state",
+        "x-carnsi-write": false,
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/apps/programming/analyzeCode": {
+      "post": {
+        "tags": [
+          "programming"
+        ],
+        "operationId": "programmingAnalyzeCode",
+        "summary": "Analyze source code for syntax and typo diagnostics",
+        "x-carnsi-write": false,
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/apps/programming/autocorrectCode": {
+      "post": {
+        "tags": [
+          "programming"
+        ],
+        "operationId": "programmingAutocorrectCode",
+        "summary": "Autocorrect typos, missing semicolons, quotes, and unclosed tags",
+        "x-carnsi-write": false,
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/apps/programming/formatCode": {
+      "post": {
+        "tags": [
+          "programming"
+        ],
+        "operationId": "programmingFormatCode",
+        "summary": "Pretty-print format HTML, CSS, JavaScript, or JSON source code",
+        "x-carnsi-write": false,
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/apps/programming/listFiles": {
+      "get": {
+        "tags": [
+          "programming"
+        ],
+        "operationId": "programmingListFiles",
+        "summary": "List files saved in the virtual /data/ filesystem",
+        "x-carnsi-write": false,
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/apps/programming/saveFile": {
+      "post": {
+        "tags": [
+          "programming"
+        ],
+        "operationId": "programmingSaveFile",
+        "summary": "Save a web development file under the virtual /data/ filesystem",
+        "x-carnsi-write": true,
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3272,6 +3366,7 @@
           "passkey-lab",
           "password-manager",
           "pinball",
+          "programming",
           "rc-travel",
           "rc-typing",
           "sheet",

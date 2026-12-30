@@ -743,7 +743,6 @@
       memoryHitbox.type = 'button';
       memoryHitbox.hidden = true;
       memoryHitbox.setAttribute('aria-label', 'Talk to Memory');
-      memoryHitbox.title = 'Click to talk • Drag to float';
       memoryHitbox.addEventListener('click', function (ev) {
         ev.stopPropagation();
         if (suppressNextMemoryClick) {

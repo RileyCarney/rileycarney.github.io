@@ -1,13 +1,13 @@
 {
   "repo": "RileyCarney/rileycarney.github.io",
-  "version": "v10.2.6",
-  "commit": "666aee54b92a1bb7d428e22d77d39b065bb747fd",
-  "shortCommit": "666aee5",
+  "version": "v10.3.0",
+  "commit": "ff84ad28071e8aafec4763733d46b8ca37274160",
+  "shortCommit": "ff84ad2",
   "branch": "v11.0.0",
-  "commitDate": "2026-12-30T00:11:51-08:00",
-  "generatedAt": "2026-12-30T08:11:52.055Z",
-  "fileCount": 624,
-  "totalBytes": 23400170,
+  "commitDate": "2026-12-30T00:15:59-08:00",
+  "generatedAt": "2026-12-30T08:19:43.902Z",
+  "fileCount": 625,
+  "totalBytes": 23518809,
   "files": [
     {
       "path": ".well-known/ai-manifest.json",
@@ -551,11 +551,11 @@
     },
     {
       "path": "apps/npc-studio/app.js",
-      "size": 57638
+      "size": 84070
     },
     {
       "path": "apps/npc-studio/index.html",
-      "size": 15157
+      "size": 16492
     },
     {
       "path": "apps/npc-studio/llms.txt",
@@ -567,11 +567,11 @@
     },
     {
       "path": "apps/npc-studio/studio-engine.js",
-      "size": 29054
+      "size": 34313
     },
     {
       "path": "apps/npc-studio/style.css",
-      "size": 8575
+      "size": 8775
     },
     {
       "path": "apps/npc-studio/tutorial.json",
@@ -836,6 +836,10 @@
     {
       "path": "apps/previews/rc-typing.svg",
       "size": 2954
+    },
+    {
+      "path": "apps/programming/programming-engine.js",
+      "size": 85020
     },
     {
       "path": "apps/rc-travel/app.js",
@@ -1887,7 +1891,7 @@
     },
     {
       "path": "apps/system/ai/api-keys.js",
-      "size": 16642
+      "size": 16660
     },
     {
       "path": "apps/system/ai/app-adapters.js",
@@ -2127,7 +2131,7 @@
     },
     {
       "path": "apps/system/mascot/ri-npc-runtime.js",
-      "size": 21954
+      "size": 22333
     },
     {
       "path": "apps/system/mascot/ri-nugget-chat.js",
@@ -2479,7 +2483,7 @@
     },
     {
       "path": "security/index.html",
-      "size": 1677
+      "size": 1673
     },
     {
       "path": "security/style.css",
@@ -2522,10 +2526,10 @@
       "name": "v11.0.0",
       "gitBranch": "v11.0.0",
       "isDefault": false,
-      "commit": "666aee54b92a1bb7d428e22d77d39b065bb747fd",
-      "shortCommit": "666aee5",
-      "subject": "v10.2.6",
-      "date": "2026-12-30T00:11:51-08:00"
+      "commit": "ff84ad28071e8aafec4763733d46b8ca37274160",
+      "shortCommit": "ff84ad2",
+      "subject": "v10.3.0",
+      "date": "2026-12-30T00:15:59-08:00"
     },
     {
       "id": "v10.0.0",
@@ -3124,10 +3128,10 @@
       "name": "v11.0.0",
       "gitBranch": "v11.0.0",
       "isDefault": false,
-      "commit": "666aee54b92a1bb7d428e22d77d39b065bb747fd",
-      "shortCommit": "666aee5",
-      "subject": "v10.2.6",
-      "date": "2026-12-30T00:11:51-08:00"
+      "commit": "ff84ad28071e8aafec4763733d46b8ca37274160",
+      "shortCommit": "ff84ad2",
+      "subject": "v10.3.0",
+      "date": "2026-12-30T00:15:59-08:00"
     },
     {
       "id": "v10.0.0",
@@ -3211,6 +3215,24 @@
     }
   ],
   "recentCommits": [
+    {
+      "commit": "ff84ad28071e8aafec4763733d46b8ca37274160",
+      "shortCommit": "ff84ad2",
+      "subject": "v10.3.0",
+      "date": "2026-12-30T00:15:59-08:00"
+    },
+    {
+      "commit": "43fcf4022eee4003292dbd098e3dc88d84399dd0",
+      "shortCommit": "43fcf40",
+      "subject": "v10.2.8",
+      "date": "2026-12-30T00:14:05-08:00"
+    },
+    {
+      "commit": "9ce6decb88d408682f5035dbb7808d20a5f76b34",
+      "shortCommit": "9ce6dec",
+      "subject": "v10.2.7",
+      "date": "2026-12-30T00:12:19-08:00"
+    },
     {
       "commit": "666aee54b92a1bb7d428e22d77d39b065bb747fd",
       "shortCommit": "666aee5",
@@ -3372,24 +3394,6 @@
       "shortCommit": "d822b7f",
       "subject": "v9.9.12",
       "date": "2026-12-29T00:22:01-08:00"
-    },
-    {
-      "commit": "db601161e2c087ec260cdf72627cd29c4bfc4b6a",
-      "shortCommit": "db60116",
-      "subject": "v9.9.11",
-      "date": "2026-12-29T00:13:15-08:00"
-    },
-    {
-      "commit": "8d21656a318af3f6c65020d0305ad4124d66de49",
-      "shortCommit": "8d21656",
-      "subject": "v9.9.10",
-      "date": "2026-12-29T00:02:58-08:00"
-    },
-    {
-      "commit": "37555211d35ba5ee3d270fa0844fd7852ec62c9f",
-      "shortCommit": "3755521",
-      "subject": "v9.9.9",
-      "date": "2026-12-29T00:02:23-08:00"
     }
   ]
 }

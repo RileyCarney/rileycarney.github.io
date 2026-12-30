@@ -29,6 +29,7 @@ APPS.EXE presents a catalog of standalone browser-based utilities and interactiv
 - [`passkey-lab/`](https://carn.si/apps/passkey-lab/) — Ephemeral client-side debugger for WebAuthn Level 3 / Passkeys, JWT/JWK verification, and safe SAML/OIDC XML & DEFLATE decoding.
 - [`password-manager/`](https://carn.si/apps/password-manager/) — Encrypted client-side password manager with notes, groups, search, and CSPRNG password generation.
 - [`pinball/`](https://carn.si/apps/pinball/) — Old-school pinball with flippers, bumpers, missions, and three selectable tables.
+- [`programming/`](https://carn.si/apps/programming/) — Client-side web development IDE with syntax highlighting, autocorrect, formatting, live preview, JS runner, and virtual `/data/` filesystem saving.
 - [`har-analyzer/`](https://carn.si/apps/har-analyzer/) — Client-side HTTP Archive (`.har`) inspector, issue detector, and configurable sanitizer.
 - [`rc-travel/`](https://carn.si/apps/rc-travel/) — Offline-capable travel planning and map organizer for the US, Canada, and Mexico.
 - [`rc-typing/`](https://carn.si/apps/rc-typing/) — Typing practice app with WPM tracking, encrypted local vaults, and verifiable `.json` certificates.

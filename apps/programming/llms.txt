@@ -1,0 +1,17 @@
+# apps/programming/ — Programming IDE
+
+> 100% client-side web development IDE with syntax highlighting, autocorrect, formatting, minification, live HTML/CSS/SVG preview, sandboxed JS runner, and virtual `/data/` Files system saving, hosted at `https://carn.si/apps/programming/`.
+
+## Capabilities
+
+- **Multi-language Web Development**: Open, edit, and process `.js`, `.mjs`, `.cjs`, `.jsx`, `.ts`, `.tsx`, `.html`, `.htm`, `.css`, `.scss`, `.less`, `.json`, `.jsonc`, `.svg`, `.xml`, `.md`, `.yaml`, `.yml`, `.sql`, `.sh`, `.env`, `.gitignore`, and `.txt` files.
+- **Syntax Highlighting**: Multi-line tokenizer rendering strictly with DOM `<span>` nodes (zero `innerHTML`), including embedded `<style>` (CSS) and `<script>` (JS) highlighting inside HTML.
+- **Autocorrect & Diagnostics**: Live word-boundary autocorrect and batch autocorrect for JS/TS typos, HTML tag/attribute typos and unclosed tags, CSS property typos (with Levenshtein fallback) and missing semicolons, and JSON trailing commas/quotes.
+- **Format, Minify & Process**: 2-space code formatter, comment-stripping minifier, sandboxed `srcdoc` HTML/CSS/SVG live preview with sibling file bundling, sandboxed JS execution console, and safe Markdown/JSON preview.
+- **Virtual `/data/` Files System**: Create, open, save, rename, delete, and organize project files inside `RCVirtualFiles` (`/data/`), encrypted at rest when signed in.
+
+## AI API & Capabilities
+
+- **OpenAPI 3.1 Spec**: `/apps/programming/openapi.json` (master: `/openapi.json`).
+- **Actions**: `getState`, `analyzeCode`, `autocorrectCode`, `formatCode`, `listFiles`, `saveFile`.
+- **In-Browser Call**: `window.CarnSiAI.call(action, params, { apiKey })` or from the Hub: `window.CarnSiHubAI.call('programming', action, params, { apiKey })`.

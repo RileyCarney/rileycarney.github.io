@@ -1,0 +1,201 @@
+{
+  "appSummary": "Programming (apps/programming/) is a 100% client-side web development IDE for carn.si. Built with zero innerHTML and zero eval, it provides multi-line syntax highlighting via DOM token nodes, live and batch autocorrect for HTML/CSS/JS/JSON, formatting and minification, a sandboxed live preview and JS console runner, and full file persistence inside the shared virtual /data/ Files system.",
+  "pieces": [
+    {
+      "name": "IDE Toolbar & Actions",
+      "summary": "The top bar provides quick access to file creation, starter templates, disk import, saving to /data/, autocorrect, formatting, minification, running/previewing code, and downloading files.",
+      "blackboardText": "Professor Ri points to the top toolbar: every transform (Autocorrect, Format, Minify, Run) operates on the active tab's buffer in memory, and Save commits the file into the virtual /data/ IndexedDB drive.",
+      "blackboardDiagram": "[Toolbar Actions]\n  New / Import / Template\n          |\n  Autocorrect / Format / Run\n          |\n     Save -> /data/",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "ui",
+            "label": "Topbar Controls",
+            "sub": "#prog-topbar"
+          },
+          {
+            "icon": "code",
+            "label": "ProgrammingEngine",
+            "sub": "transform pipeline"
+          },
+          {
+            "icon": "storage",
+            "label": "RCVirtualFiles",
+            "sub": "/data/ persistence"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/programming/app.js",
+        "code": "function runAutocorrect() {\n  const tab = getActiveTab();\n  if (!tab) return;\n  const res = Engine.autocorrectCode(tab.content, tab.langId);\n  tab.content = res.code;\n}"
+      },
+      "companyExamples": [
+        {
+          "company": "Microsoft",
+          "app": "Visual Studio Code",
+          "detail": "Exposes command actions for formatting, saving, and running web files from a compact header toolbar.",
+          "url": "https://code.visualstudio.com/docs"
+        },
+        {
+          "company": "StackBlitz",
+          "app": "StackBlitz WebContainer IDE",
+          "detail": "Runs and formats HTML, CSS, and JavaScript directly inside the browser with instant save and download.",
+          "url": "https://stackblitz.com/"
+        }
+      ],
+      "selector": "#prog-topbar",
+      "anchor": {
+        "x": 50,
+        "y": 6
+      },
+      "tourSpot": "IDE Toolbar & Actions"
+    },
+    {
+      "name": "Virtual /data/ Files Explorer",
+      "summary": "The left explorer pane lists folders and files stored inside the shared virtual /data/ Files system, with live filtering, drag-and-drop import, lock indicators, rename, and delete controls.",
+      "blackboardText": "Professor Ri highlights the explorer sidebar: because it reads directly from RCVirtualFiles, any project saved in Programming immediately appears in the desktop Files app and stays encrypted per user when signed in.",
+      "blackboardDiagram": "[/data/projects/]\n  ├── index.html\n  ├── style.css\n  └── script.js\n        |\n  RCVirtualFiles (IndexedDB)",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "folder",
+            "label": "File Explorer",
+            "sub": "#prog-sidebar"
+          },
+          {
+            "icon": "tree",
+            "label": "Directory Tree",
+            "sub": "#prog-file-tree"
+          },
+          {
+            "icon": "lock",
+            "label": "Vault Encryption",
+            "sub": "per-user /data/"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/programming/app.js",
+        "code": "async function refreshFileTree() {\n  const vfs = getVFS();\n  if (!vfs) return;\n  const all = await vfs.listAll();\n  state.vfsEntries = Array.isArray(all) ? all : [];\n  renderFileTree(state.vfsEntries);\n}"
+      },
+      "companyExamples": [
+        {
+          "company": "GitHub",
+          "app": "github.dev",
+          "detail": "Organizes project files in a filterable left sidebar tree alongside multi-tab code editing.",
+          "url": "https://github.com/features/codespaces"
+        },
+        {
+          "company": "CodeSandbox",
+          "app": "CodeSandbox Explorer",
+          "detail": "Supports drag-and-drop web file imports and quick file renaming inside a virtual browser workspace.",
+          "url": "https://codesandbox.io/"
+        }
+      ],
+      "selector": "#prog-sidebar, #prog-file-tree",
+      "anchor": {
+        "x": 12,
+        "y": 46
+      },
+      "tourSpot": "Virtual Files Explorer"
+    },
+    {
+      "name": "Syntax-Highlighted Code Editor",
+      "summary": "The central editor overlays a transparent textarea on top of a synchronized token layer rendered purely with DOM spans, delivering pixel-aligned syntax highlighting, line numbers, auto-indentation, and live word-boundary autocorrect.",
+      "blackboardText": "Professor Ri points at the editor layer: rendering tokens via document.createElement('span') and textContent prevents XSS while supporting embedded CSS inside <style> tags and JS inside <script> tags.",
+      "blackboardDiagram": "[textarea#prog-code-input]\n       (scroll sync)\n             |\n             v\n[Engine.tokenize() -> pre#prog-highlight-layer]",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "code",
+            "label": "Editor Stage",
+            "sub": "#prog-editor-pane"
+          },
+          {
+            "icon": "sparkles",
+            "label": "Tokenizer",
+            "sub": "DOM span nodes"
+          },
+          {
+            "icon": "check",
+            "label": "Live Autocorrect",
+            "sub": "word boundaries"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/programming/programming-engine.js",
+        "code": "function tokenize(code, lang) {\n  const lines = String(code || '').replace(/\\r\\n/g, '\\n').split('\\n');\n  const state = createHighlightState();\n  return lines.map((line) => tokenizeLine(line, lang, state));\n}"
+      },
+      "companyExamples": [
+        {
+          "company": "CodePen",
+          "app": "CodePen Editor",
+          "detail": "Pairs fast client-side syntax highlighting with indentation helpers and instant error feedback.",
+          "url": "https://codepen.io/"
+        },
+        {
+          "company": "Replit",
+          "app": "Replit Workspace",
+          "detail": "Provides tabbed multi-language web editing with live syntax cues and diagnostic markers.",
+          "url": "https://replit.com/"
+        }
+      ],
+      "selector": "#prog-editor-pane, #prog-code-input",
+      "anchor": {
+        "x": 45,
+        "y": 50
+      },
+      "tourSpot": "Syntax-Highlighted Code Editor"
+    },
+    {
+      "name": "Live Preview, Console & Problems",
+      "summary": "The right-hand output pane renders HTML, CSS, and SVG inside a sandboxed iframe with sibling file bundling, captures JavaScript console output and runtime errors, and lists diagnostics with one-click fixes.",
+      "blackboardText": "Professor Ri checks the output pane: the preview iframe uses sandbox='allow-scripts' without allow-same-origin or allow-popups so user scripts run safely and relay console messages via postMessage.",
+      "blackboardDiagram": "[buildPreviewDocument()]\n         |\n   inline CSS + JS\n         v\n[sandboxed iframe] --postMessage--> [Console / Problems]",
+      "architectureDiagram": {
+        "nodes": [
+          {
+            "icon": "layers",
+            "label": "Output Pane",
+            "sub": "#prog-output-pane"
+          },
+          {
+            "icon": "shield",
+            "label": "Sandboxed Frame",
+            "sub": "allow-scripts only"
+          },
+          {
+            "icon": "warning",
+            "label": "Diagnostics",
+            "sub": "one-click fixes"
+          }
+        ]
+      },
+      "codeExample": {
+        "file": "apps/programming/programming-engine.js",
+        "code": "function buildJsRunnerDocument(jsCode) {\n  const safeCode = String(jsCode || '').replace(/<\\/script/gi, '<\\\\/script');\n  return '<!DOCTYPE html><html>...' + safeCode + '...</html>';\n}"
+      },
+      "companyExamples": [
+        {
+          "company": "JSFiddle",
+          "app": "JSFiddle Result Pane",
+          "detail": "Executes HTML, CSS, and JavaScript inside an isolated sandboxed preview iframe.",
+          "url": "https://jsfiddle.net/"
+        },
+        {
+          "company": "Mozilla",
+          "app": "MDN Playground",
+          "detail": "Streams live console output alongside instant web rendering for quick experimentation.",
+          "url": "https://developer.mozilla.org/en-US/play"
+        }
+      ],
+      "selector": "#prog-output-pane, #prog-preview-frame",
+      "anchor": {
+        "x": 82,
+        "y": 50
+      },
+      "tourSpot": "Live Preview & Console"
+    }
+  ]
+}
