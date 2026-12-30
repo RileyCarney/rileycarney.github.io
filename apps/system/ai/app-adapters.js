@@ -40,6 +40,7 @@
     }
     return Object.freeze([
       'agent-context-studio',
+      'ai-connect',
       'ai-cost-calculator',
       'amazon-returns',
       'c2pa-verifier',
@@ -2181,6 +2182,50 @@
                 data[keyName].push(task);
                 writeJsonKey(env, 'rctodo_v1_data', data);
                 return { created: true, task: task };
+              }
+            }
+          }
+        };
+
+      case 'ai-connect':
+        return {
+          slug: 'ai-connect',
+          title: 'AI Connect',
+          requiresAuth: true,
+          actions: {
+            list_providers: {
+              description: 'List third-party AI connector providers allowed by the effective IAM policy.',
+              readOnly: true,
+              parameters: { type: 'object', properties: {} },
+              handler: async function () {
+                const p = env && env.CarnSiAiPolicy;
+                const eff = p && typeof p.getEffectivePolicy === 'function'
+                  ? p.getEffectivePolicy()
+                  : { allowed: false, policy: { allowedProviders: [] } };
+                return { allowed: Boolean(eff.allowed), providers: (eff.policy && eff.policy.allowedProviders) || [] };
+              }
+            },
+            send_message: {
+              description: 'Send a prompt through an allowed third-party AI connector (Gemini, Anthropic, or OpenAI).',
+              readOnly: false,
+              requiresConfirm: true,
+              parameters: {
+                type: 'object',
+                required: ['message'],
+                properties: {
+                  provider: { type: 'string', enum: ['gemini', 'anthropic', 'openai'] },
+                  model: { type: 'string' },
+                  message: { type: 'string' }
+                }
+              },
+              handler: async function (params) {
+                const cs = env && env.CarnSiAiChatSession;
+                if (!cs || typeof cs.sendMessage !== 'function') {
+                  throw new Error('AI Connect runtime is unavailable.');
+                }
+                const conv = cs.createConversation({ provider: params.provider || 'gemini', model: params.model || '' });
+                const res = await cs.sendMessage(conv.id, String(params.message || ''), { provider: params.provider, model: params.model });
+                return { conversationId: conv.id, text: res.text, usage: res.usage, error: res.error };
               }
             }
           }

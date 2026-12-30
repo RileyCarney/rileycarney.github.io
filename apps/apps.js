@@ -124,6 +124,7 @@
   // Used only if all live discovery mechanisms return zero apps (e.g. offline file://)
   const OFFLINE_FALLBACK_APPS = [
     { slug: 'agent-context-studio', entry: 'index.html', source: 'FALLBACK' },
+    { slug: 'ai-connect', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'amazon-returns', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'c2pa-verifier', entry: 'index.html', source: 'FALLBACK' },
     { slug: 'calendar', entry: 'index.html', source: 'FALLBACK' },
@@ -534,6 +535,41 @@
     scheduleLogPersist();
     notifyLogListeners();
   }
+
+  window.CarnSiHubLog = {
+    append: function (line) {
+      addLog(String(line == null ? '' : line));
+    },
+    listAiConversationLogs: async function () {
+      if (window.CarnSiAiConversationLog && typeof window.CarnSiAiConversationLog.listProfileTranscripts === 'function') {
+        return window.CarnSiAiConversationLog.listProfileTranscripts();
+      }
+      return [];
+    }
+  };
+
+  function scheduleAiAuditArchiveCheck() {
+    const runCheck = function () {
+      try {
+        const logMod = window.CarnSiAiConversationLog;
+        const iam = window.RCIAM;
+        const session = window.RCSession;
+        if (!logMod || typeof logMod.checkAndRunMonthlyArchive !== 'function' || !iam || !session) return;
+        const user = session.isAuthenticated && session.isAuthenticated() && session.getCurrentUser ? session.getCurrentUser() : null;
+        if (!user || !user.username) return;
+        const ctx = iam.getEffectiveContext(user.username);
+        if (ctx && ctx.org && ctx.org.id) {
+          logMod.checkAndRunMonthlyArchive(ctx.org.id).catch(function () { /* ignore */ });
+        }
+      } catch (_err) { /* ignore */ }
+    };
+    window.setTimeout(runCheck, 2000);
+    window.setInterval(runCheck, 60 * 60 * 1000);
+    window.addEventListener('carnsi:auth-changed', function () {
+      window.setTimeout(runCheck, 500);
+    });
+  }
+  scheduleAiAuditArchiveCheck();
 
   function setStatus(text) {
     if (dom.statusMain) {
@@ -3627,6 +3663,16 @@
         svg.appendChild(createSvgEl('rect', { x: 6, y: 6, width: 5, height: 5, fill: 'var(--d-accent2)' }));
         svg.appendChild(createSvgEl('rect', { x: 8, y: 8, width: 1, height: 1, fill: 'var(--d-text)' }));
         drawPaintbrushBadge();
+        break;
+      case 'ai-connect':
+        // Plug / neural connector node
+        svg.appendChild(createSvgEl('rect', { x: 2, y: 2, width: 12, height: 12, fill: 'var(--d-border)' }));
+        svg.appendChild(createSvgEl('rect', { x: 3, y: 3, width: 10, height: 10, fill: 'var(--d-surface2)' }));
+        svg.appendChild(createSvgEl('rect', { x: 4, y: 5, width: 3, height: 3, fill: 'var(--d-accent)' }));
+        svg.appendChild(createSvgEl('rect', { x: 9, y: 5, width: 3, height: 3, fill: 'var(--d-accent2)' }));
+        svg.appendChild(createSvgEl('rect', { x: 6, y: 9, width: 4, height: 3, fill: 'var(--d-accent)' }));
+        svg.appendChild(createSvgEl('rect', { x: 7, y: 6, width: 2, height: 1, fill: 'var(--d-text)' }));
+        svg.appendChild(createSvgEl('rect', { x: 7, y: 7, width: 2, height: 2, fill: 'var(--d-text)' }));
         break;
       case 'ai-cost-calculator':
         // Receipt/ledger with a token meter
@@ -15637,9 +15683,145 @@
     output.setAttribute('aria-live', 'polite');
     output.setAttribute('data-log-tour', 'output');
 
+    const aiSection = document.createElement('div');
+    aiSection.className = 'log-ai-conversations-section';
+    aiSection.style.borderTop = '1px solid #808080';
+    aiSection.style.padding = '6px';
+    aiSection.style.display = 'flex';
+    aiSection.style.flexDirection = 'column';
+    aiSection.style.gap = '4px';
+
+    const aiHeader = document.createElement('div');
+    aiHeader.style.display = 'flex';
+    aiHeader.style.flexWrap = 'wrap';
+    aiHeader.style.alignItems = 'center';
+    aiHeader.style.gap = '6px';
+    const aiTitle = document.createElement('strong');
+    aiTitle.textContent = 'AI Conversations';
+    const aiSelect = document.createElement('select');
+    aiSelect.setAttribute('aria-label', 'AI Conversation transcripts');
+    const aiOpenBtn = document.createElement('button');
+    aiOpenBtn.type = 'button';
+    aiOpenBtn.className = 'retro-btn retro-btn-sm';
+    aiOpenBtn.textContent = 'Open';
+    const aiExportBtn = document.createElement('button');
+    aiExportBtn.type = 'button';
+    aiExportBtn.className = 'retro-btn retro-btn-sm';
+    aiExportBtn.textContent = 'Export';
+    const aiDelBtn = document.createElement('button');
+    aiDelBtn.type = 'button';
+    aiDelBtn.className = 'retro-btn retro-btn-sm';
+    aiDelBtn.textContent = 'Delete';
+    const aiAdminBtn = document.createElement('button');
+    aiAdminBtn.type = 'button';
+    aiAdminBtn.className = 'retro-btn retro-btn-sm';
+    aiAdminBtn.textContent = 'Organization AI Log';
+    aiAdminBtn.hidden = true;
+
+    aiHeader.appendChild(aiTitle);
+    aiHeader.appendChild(aiSelect);
+    aiHeader.appendChild(aiOpenBtn);
+    aiHeader.appendChild(aiExportBtn);
+    aiHeader.appendChild(aiDelBtn);
+    aiHeader.appendChild(aiAdminBtn);
+    aiSection.appendChild(aiHeader);
+
+    const getAiCtx = function () {
+      const s = window.RCSession;
+      const iam = window.RCIAM;
+      if (!s || !iam || !s.isAuthenticated || !s.isAuthenticated()) return { user: null, orgId: null, isAdmin: false };
+      const u = s.getCurrentUser ? s.getCurrentUser() : null;
+      if (!u || !u.username) return { user: null, orgId: null, isAdmin: false };
+      const eff = iam.getEffectiveContext(u.username);
+      return {
+        user: u.username,
+        orgId: eff && eff.org ? eff.org.id : null,
+        isAdmin: Boolean(eff && eff.permissions && eff.permissions.manageOrg)
+      };
+    };
+
+    const refreshAiSection = async function () {
+      if (destroyed) return;
+      const logMod = window.CarnSiAiConversationLog;
+      if (!logMod) return;
+      const ctx = getAiCtx();
+      aiAdminBtn.hidden = !ctx.isAdmin;
+      aiSelect.textContent = '';
+      const list = await logMod.listProfileTranscripts();
+      list.forEach(function (f) {
+        const opt = document.createElement('option');
+        opt.value = String(f.name || '').replace(/\.log$/i, '');
+        opt.textContent = f.name;
+        aiSelect.appendChild(opt);
+      });
+    };
+
+    aiOpenBtn.addEventListener('click', async function () {
+      const id = aiSelect.value;
+      const logMod = window.CarnSiAiConversationLog;
+      if (!id || !logMod) return;
+      try {
+        const data = await logMod.readProfileTranscript(id);
+        output.textContent = JSON.stringify(data, null, 2);
+      } catch (err) {
+        output.textContent = 'Failed to open transcript: ' + err.message;
+      }
+    });
+
+    aiExportBtn.addEventListener('click', async function () {
+      const id = aiSelect.value;
+      const logMod = window.CarnSiAiConversationLog;
+      if (!id || !logMod) return;
+      try {
+        const data = await logMod.readProfileTranscript(id);
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = id + '.json';
+        a.click();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      } catch (_e) { /* ignore */ }
+    });
+
+    aiDelBtn.addEventListener('click', async function () {
+      const id = aiSelect.value;
+      const logMod = window.CarnSiAiConversationLog;
+      if (!id || !logMod) return;
+      const ctx = getAiCtx();
+      try {
+        await logMod.deleteProfileTranscript(id, { orgId: ctx.orgId, user: ctx.user });
+        await refreshAiSection();
+        output.textContent = 'Deleted profile transcript "' + id + '". Central audit log retained.';
+      } catch (err) {
+        output.textContent = 'Delete failed: ' + err.message;
+      }
+    });
+
+    aiAdminBtn.addEventListener('click', async function () {
+      const logMod = window.CarnSiAiConversationLog;
+      const ctx = getAiCtx();
+      if (!logMod || !ctx.isAdmin || !ctx.orgId) return;
+      try {
+        const months = await logMod.listCentralLogs(ctx.orgId, ctx.user);
+        const archives = await logMod.listArchives(ctx.orgId, ctx.user);
+        const notices = await logMod.listAdminNotifications(ctx.orgId, ctx.user);
+        output.textContent = JSON.stringify({
+          orgId: ctx.orgId,
+          months: months.map(function (m) { return m.month; }),
+          archives: archives,
+          pendingNotifications: notices.filter(function (n) { return !n.acknowledged; })
+        }, null, 2);
+      } catch (err) {
+        output.textContent = 'Admin log error: ' + err.message;
+      }
+    });
+
     root.appendChild(toolbar);
     root.appendChild(savedBar);
     root.appendChild(output);
+    root.appendChild(aiSection);
+    refreshAiSection();
 
     function updateSaveStatusUi() {
       saveStatusEl.textContent = selectedArchivePath ? 'Archive' : logSaveStatus;

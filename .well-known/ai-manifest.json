@@ -33,6 +33,13 @@
       "llmsTxt": "/apps/agent-context-studio/llms.txt"
     },
     {
+      "slug": "ai-connect",
+      "protected": true,
+      "ephemeral": false,
+      "openApi": "/apps/ai-connect/openapi.json",
+      "llmsTxt": "/apps/ai-connect/llms.txt"
+    },
+    {
       "slug": "ai-cost-calculator",
       "protected": false,
       "ephemeral": true,

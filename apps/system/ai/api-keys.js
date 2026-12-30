@@ -25,6 +25,7 @@
   const VALID_PERMISSIONS = new Set(['read', 'write']);
   const DEFAULT_APP_SLUGS = Object.freeze([
     'agent-context-studio',
+    'ai-connect',
     'ai-cost-calculator',
     'amazon-returns',
     'c2pa-verifier',

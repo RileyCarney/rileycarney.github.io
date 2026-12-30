@@ -1,0 +1,16 @@
+# AI Connect — carn.si
+
+Browser-only client connector for third-party agent model APIs:
+- **Antigravity**: Gemini API (`generativelanguage.googleapis.com`) with user-owned API key
+- **Claude Code**: Anthropic Messages API (`api.anthropic.com`) with user-owned API key
+- **Codex**: OpenAI Responses API (`api.openai.com`) with user-owned API key
+
+## Key Features
+- Encrypted per-provider API key storage (`RCSecureStore`)
+- Live Organization Settings (IAM) & group policy override enforcement
+- Dual conversation logging (per-profile user-deletable log + central admin-only hash-chained org log with monthly encrypted zip archives)
+- Browser-only tools: virtual `/data/` filesystem, unlocked encrypted drives, File System Access API picker grants, embedded shell, and hub app calls via `CarnSiHubAI`
+## AI API & Capabilities
+- `list_providers` (read-only): List allowed third-party AI providers under the effective IAM policy.
+- `send_message` (write, confirm required): Send a prompt through an allowed third-party AI connector.
+- WebMCP tools: `carnsi_ai_connect_list_providers`, `carnsi_ai_connect_send_message`

@@ -1433,6 +1433,234 @@
     target.appendChild(card);
   }
 
+  function openAiConnectorsModal(iam, org, user, onStatus, onRefresh) {
+    const prevFocus = document.activeElement;
+    const backdrop = el('div', 'about-modal-backdrop');
+    backdrop.setAttribute('role', 'dialog');
+    backdrop.setAttribute('aria-modal', 'true');
+    backdrop.setAttribute('aria-label', 'AI Connectors');
+    backdrop.style.zIndex = '1200';
+
+    const frame = el('div', 'retro-win-frame');
+    frame.style.width = 'min(640px, 100%)';
+    const win = el('div', 'retro-win');
+
+    const titlebar = el('header', 'retro-titlebar');
+    const left = el('div', 'retro-titlebar-left');
+    left.appendChild(el('h2', 'retro-titlebar-title', 'AI Connectors'));
+    const ctrls = el('div', 'retro-win-controls');
+    const closeBtn = el('button', 'win-ctrl-btn', 'X');
+    closeBtn.type = 'button';
+    closeBtn.title = 'Close window';
+    closeBtn.setAttribute('aria-label', 'Close AI Connectors window');
+    ctrls.appendChild(closeBtn);
+    titlebar.appendChild(left);
+    titlebar.appendChild(ctrls);
+
+    const body = el('div', 'retro-body');
+    body.style.display = 'flex';
+    body.style.flexDirection = 'column';
+    body.style.gap = '10px';
+    body.style.maxHeight = '80vh';
+    body.style.overflow = 'auto';
+
+    const modalStatus = el('div', 'settings-iam-status');
+    modalStatus.setAttribute('aria-live', 'polite');
+
+    function setModalStatus(msg, isErr) {
+      modalStatus.className = 'settings-iam-status' + (isErr ? ' is-error' : ' is-success');
+      modalStatus.textContent = msg || '';
+      if (typeof onStatus === 'function') onStatus(msg, isErr);
+    }
+
+    const cur = typeof iam.getAiPolicy === 'function' ? iam.getAiPolicy(org.id) : {
+      allowedProviders: ['gemini', 'anthropic', 'openai'],
+      allowUserOwnedKeys: true,
+      allowedTools: [],
+      requireApproval: 'writes',
+      allowedApps: [],
+      archivePlainOptOut: false
+    };
+
+    body.appendChild(el('p', 'settings-iam-muted', 'Configure allowed third-party agent connectors (Antigravity/Gemini, Claude Code/Anthropic, Codex/OpenAI), browser tools, approval mode, and monthly audit archive encryption.'));
+
+    // Providers
+    const provWrap = el('div', 'settings-iam-group');
+    provWrap.appendChild(el('strong', '', 'Allowed Providers'));
+    const provRow = el('div', '');
+    provRow.style.display = 'flex';
+    provRow.style.flexWrap = 'wrap';
+    provRow.style.gap = '10px';
+    provRow.style.marginTop = '4px';
+    const provCheckboxes = [];
+    (iam.AI_PROVIDERS || ['gemini', 'anthropic', 'openai']).forEach(function (pid) {
+      const lbl = el('label', '');
+      lbl.style.display = 'inline-flex';
+      lbl.style.alignItems = 'center';
+      lbl.style.gap = '4px';
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.value = pid;
+      cb.checked = cur.allowedProviders.indexOf(pid) !== -1;
+      cb.setAttribute('aria-label', 'Allow provider ' + pid);
+      provCheckboxes.push(cb);
+      lbl.appendChild(cb);
+      lbl.appendChild(document.createTextNode(pid));
+      provRow.appendChild(lbl);
+    });
+    provWrap.appendChild(provRow);
+    body.appendChild(provWrap);
+
+    // User-owned keys
+    const keyLbl = el('label', '');
+    keyLbl.style.display = 'inline-flex';
+    keyLbl.style.alignItems = 'center';
+    keyLbl.style.gap = '6px';
+    const keyCb = document.createElement('input');
+    keyCb.type = 'checkbox';
+    keyCb.checked = cur.allowUserOwnedKeys !== false;
+    keyCb.setAttribute('aria-label', 'Allow members to bring their own provider API keys');
+    keyLbl.appendChild(keyCb);
+    keyLbl.appendChild(document.createTextNode('Allow members to use their own provider API keys'));
+    body.appendChild(keyLbl);
+
+    // Tools
+    const toolsWrap = el('div', 'settings-iam-group');
+    toolsWrap.appendChild(el('strong', '', 'Allowed Browser Tools'));
+    const toolsRow = el('div', '');
+    toolsRow.style.display = 'flex';
+    toolsRow.style.flexWrap = 'wrap';
+    toolsRow.style.gap = '8px';
+    toolsRow.style.marginTop = '4px';
+    const toolCheckboxes = [];
+    (iam.AI_TOOLS || []).forEach(function (tid) {
+      const lbl = el('label', '');
+      lbl.style.display = 'inline-flex';
+      lbl.style.alignItems = 'center';
+      lbl.style.gap = '4px';
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.value = tid;
+      cb.checked = cur.allowedTools.indexOf(tid) !== -1;
+      cb.setAttribute('aria-label', 'Allow tool ' + tid);
+      toolCheckboxes.push(cb);
+      lbl.appendChild(cb);
+      lbl.appendChild(document.createTextNode(tid));
+      toolsRow.appendChild(lbl);
+    });
+    toolsWrap.appendChild(toolsRow);
+    body.appendChild(toolsWrap);
+
+    // Approval mode
+    const approvalWrap = el('div', '');
+    approvalWrap.style.display = 'flex';
+    approvalWrap.style.alignItems = 'center';
+    approvalWrap.style.gap = '8px';
+    approvalWrap.appendChild(el('strong', '', 'Tool Approval Mode:'));
+    const approvalSel = document.createElement('select');
+    approvalSel.className = 'rc-auth-input settings-iam-select';
+    approvalSel.setAttribute('aria-label', 'Tool approval mode');
+    (iam.AI_APPROVAL_MODES || ['always', 'writes', 'never']).forEach(function (m) {
+      const opt = document.createElement('option');
+      opt.value = m;
+      opt.textContent = m;
+      opt.selected = cur.requireApproval === m;
+      approvalSel.appendChild(opt);
+    });
+    approvalWrap.appendChild(approvalSel);
+    body.appendChild(approvalWrap);
+
+    // Allowed apps list
+    const appsWrap = el('div', '');
+    appsWrap.style.display = 'flex';
+    appsWrap.style.flexDirection = 'column';
+    appsWrap.style.gap = '4px';
+    appsWrap.appendChild(el('strong', '', 'Allowed Apps (comma-separated slugs; blank = all permitted)'));
+    const appsInput = document.createElement('input');
+    appsInput.type = 'text';
+    appsInput.className = 'rc-auth-input';
+    appsInput.value = (cur.allowedApps || []).join(', ');
+    appsInput.setAttribute('aria-label', 'Allowed app slugs for AI tools');
+    appsWrap.appendChild(appsInput);
+    body.appendChild(appsWrap);
+
+    // Monthly archive encryption passphrase
+    const archWrap = el('div', 'settings-iam-group');
+    archWrap.appendChild(el('strong', '', 'Monthly Audit Archive Encryption'));
+    const passInput = document.createElement('input');
+    passInput.type = 'password';
+    passInput.className = 'rc-auth-input';
+    passInput.placeholder = 'Set/rotate archive zip passphrase (min 8 chars)';
+    passInput.setAttribute('aria-label', 'Monthly audit archive passphrase');
+    archWrap.appendChild(passInput);
+    const plainOptLbl = el('label', '');
+    plainOptLbl.style.display = 'inline-flex';
+    plainOptLbl.style.alignItems = 'center';
+    plainOptLbl.style.gap = '6px';
+    plainOptLbl.style.marginTop = '4px';
+    const plainOptCb = document.createElement('input');
+    plainOptCb.type = 'checkbox';
+    plainOptCb.checked = Boolean(cur.archivePlainOptOut);
+    plainOptCb.setAttribute('aria-label', 'Opt out to plain unencrypted monthly zip archives');
+    plainOptLbl.appendChild(plainOptCb);
+    plainOptLbl.appendChild(document.createTextNode('Opt out to plain (unencrypted) zip archives'));
+    archWrap.appendChild(plainOptLbl);
+    body.appendChild(archWrap);
+
+    const saveRow = el('div', '');
+    saveRow.style.display = 'flex';
+    saveRow.style.justifyContent = 'flex-end';
+    saveRow.style.gap = '6px';
+    const saveBtn = el('button', 'retro-btn retro-btn-sm', 'Save AI Policy');
+    saveBtn.type = 'button';
+    saveBtn.addEventListener('click', async function () {
+      try {
+        const patch = {
+          allowedProviders: provCheckboxes.filter(function (c) { return c.checked; }).map(function (c) { return c.value; }),
+          allowUserOwnedKeys: keyCb.checked,
+          allowedTools: toolCheckboxes.filter(function (c) { return c.checked; }).map(function (c) { return c.value; }),
+          requireApproval: approvalSel.value,
+          allowedApps: appsInput.value.split(',').map(function (s) { return s.trim().toLowerCase(); }).filter(Boolean),
+          archivePlainOptOut: plainOptCb.checked
+        };
+        iam.setAiPolicy(org.id, user.username, patch);
+        if (passInput.value.trim()) {
+          const convLog = root && root.CarnSiAiConversationLog;
+          if (convLog && typeof convLog.setArchivePassphrase === 'function') {
+            await convLog.setArchivePassphrase(org.id, user.username, passInput.value.trim());
+            passInput.value = '';
+          }
+        }
+        setModalStatus('AI Connectors policy saved.', false);
+        if (typeof onRefresh === 'function') onRefresh();
+      } catch (err) {
+        setModalStatus(err && err.message ? err.message : String(err), true);
+      }
+    });
+    saveRow.appendChild(saveBtn);
+    body.appendChild(saveRow);
+    body.appendChild(modalStatus);
+
+    win.appendChild(titlebar);
+    win.appendChild(body);
+    frame.appendChild(win);
+    backdrop.appendChild(frame);
+
+    function close() {
+      document.removeEventListener('keydown', onKeyDown, true);
+      if (backdrop.parentNode) backdrop.parentNode.removeChild(backdrop);
+      try { if (prevFocus && typeof prevFocus.focus === 'function') prevFocus.focus(); } catch (_e) { /* ignore */ }
+    }
+    function onKeyDown(e) {
+      if (e.key === 'Escape') { e.preventDefault(); close(); }
+    }
+    closeBtn.addEventListener('click', close);
+    backdrop.addEventListener('click', function (e) { if (e.target === backdrop) close(); });
+    document.addEventListener('keydown', onKeyDown, true);
+    document.body.appendChild(backdrop);
+    closeBtn.focus();
+  }
+
   function openServiceAccountsModal(iam, org, user, onStatus, onRefresh) {
     const prevFocus = document.activeElement;
     const backdrop = el('div', 'about-modal-backdrop');
@@ -3157,6 +3385,138 @@
       });
       gWrap.appendChild(ruleForm);
 
+      // AI Connectors override section
+      if (typeof iam.getGroupAiPolicy === 'function' && typeof iam.setGroupAiPolicy === 'function') {
+        const aiWrap = el('div', 'settings-iam-ai-override');
+        aiWrap.style.marginTop = '8px';
+        aiWrap.style.paddingTop = '8px';
+        aiWrap.style.borderTop = '1px dashed #808080';
+        aiWrap.appendChild(el('strong', '', 'AI Connectors override'));
+
+        const orgAiPolicy = typeof iam.getAiPolicy === 'function' ? iam.getAiPolicy(org.id) : {
+          allowedProviders: ['gemini', 'anthropic', 'openai'],
+          allowUserOwnedKeys: true,
+          allowedTools: [],
+          requireApproval: 'writes',
+          allowedApps: []
+        };
+        const grpAiPolicy = iam.getGroupAiPolicy(org.id, g.id) || {};
+        const providerChoices = iam.AI_PROVIDERS || ['gemini', 'anthropic', 'openai'];
+        const toolChoices = iam.AI_TOOLS || [];
+        const approvalChoices = iam.AI_APPROVAL_MODES || ['always', 'writes', 'never'];
+
+        const updateGroupAiField = function (field, value) {
+          try {
+            const patch = {};
+            patch[field] = value;
+            iam.setGroupAiPolicy(org.id, user.username, g.id, patch);
+            setStatus('Updated AI override (' + field + ') for "' + g.name + '".', false);
+            doRefresh();
+          } catch (err) {
+            setStatus(err && err.message ? err.message : String(err), true);
+          }
+        };
+
+        // Inherit toggle helper for list fields
+        const buildListOverride = function (field, labelText, choices, baseVal) {
+          const row = el('div', 'settings-iam-ai-field');
+          row.style.marginTop = '4px';
+          const inherits = !Array.isArray(grpAiPolicy[field]);
+          const hdr = el('label', '');
+          hdr.style.display = 'inline-flex';
+          hdr.style.alignItems = 'center';
+          hdr.style.gap = '6px';
+          const inhCb = document.createElement('input');
+          inhCb.type = 'checkbox';
+          inhCb.checked = inherits;
+          inhCb.setAttribute('aria-label', labelText + ' inherit from organization for ' + g.name);
+          hdr.appendChild(inhCb);
+          hdr.appendChild(el('span', '', labelText + ' (Inherit from org)'));
+          row.appendChild(hdr);
+
+          const activeArr = inherits ? (baseVal || []) : grpAiPolicy[field];
+          const checks = el('div', '');
+          checks.style.display = 'flex';
+          checks.style.flexWrap = 'wrap';
+          checks.style.gap = '6px';
+          checks.style.marginLeft = '18px';
+          choices.forEach(function (item) {
+            const cl = el('label', '');
+            cl.style.display = 'inline-flex';
+            cl.style.alignItems = 'center';
+            cl.style.gap = '3px';
+            cl.style.fontSize = '11px';
+            const cb = document.createElement('input');
+            cb.type = 'checkbox';
+            cb.value = item;
+            cb.checked = activeArr.indexOf(item) !== -1;
+            cb.disabled = inherits;
+            cb.addEventListener('change', function () {
+              const selected = Array.from(checks.querySelectorAll('input:checked')).map(function (n) { return n.value; });
+              updateGroupAiField(field, selected);
+            });
+            cl.appendChild(cb);
+            cl.appendChild(document.createTextNode(item));
+            checks.appendChild(cl);
+          });
+          inhCb.addEventListener('change', function () {
+            if (inhCb.checked) updateGroupAiField(field, null);
+            else updateGroupAiField(field, (baseVal || []).slice());
+          });
+          row.appendChild(checks);
+          aiWrap.appendChild(row);
+        };
+
+        buildListOverride('allowedProviders', 'Providers', providerChoices, orgAiPolicy.allowedProviders);
+        buildListOverride('allowedTools', 'Tools', toolChoices, orgAiPolicy.allowedTools);
+
+        // requireApproval override
+        const appRow = el('div', 'settings-iam-ai-field');
+        appRow.style.marginTop = '4px';
+        appRow.style.display = 'flex';
+        appRow.style.alignItems = 'center';
+        appRow.style.gap = '6px';
+        const appInh = grpAiPolicy.requireApproval === undefined;
+        const appInhCb = document.createElement('input');
+        appInhCb.type = 'checkbox';
+        appInhCb.checked = appInh;
+        appInhCb.setAttribute('aria-label', 'Approval mode inherit from organization for ' + g.name);
+        const appSel = document.createElement('select');
+        appSel.className = 'rc-auth-input settings-iam-select';
+        appSel.disabled = appInh;
+        appSel.setAttribute('aria-label', 'AI approval mode override for ' + g.name);
+        approvalChoices.forEach(function (mode) {
+          const opt = document.createElement('option');
+          opt.value = mode;
+          opt.textContent = mode;
+          opt.selected = (appInh ? orgAiPolicy.requireApproval : grpAiPolicy.requireApproval) === mode;
+          appSel.appendChild(opt);
+        });
+        appInhCb.addEventListener('change', function () {
+          updateGroupAiField('requireApproval', appInhCb.checked ? null : orgAiPolicy.requireApproval);
+        });
+        appSel.addEventListener('change', function () {
+          updateGroupAiField('requireApproval', appSel.value);
+        });
+        appRow.appendChild(el('span', '', 'Approval:'));
+        appRow.appendChild(appInhCb);
+        appRow.appendChild(el('span', '', 'Inherit'));
+        appRow.appendChild(appSel);
+        aiWrap.appendChild(appRow);
+
+        // Effective policy preview
+        const preview = el('div', 'settings-iam-muted mono');
+        preview.style.fontSize = '11px';
+        preview.style.marginTop = '4px';
+        const effProviders = Array.isArray(grpAiPolicy.allowedProviders) ? grpAiPolicy.allowedProviders : orgAiPolicy.allowedProviders;
+        const effTools = Array.isArray(grpAiPolicy.allowedTools) ? grpAiPolicy.allowedTools : orgAiPolicy.allowedTools;
+        const effApproval = grpAiPolicy.requireApproval || orgAiPolicy.requireApproval;
+        preview.textContent = 'Effective policy preview — providers: [' + effProviders.join(', ') + '], tools: ' + effTools.length + ', approval: ' + effApproval;
+        aiWrap.appendChild(preview);
+
+        gWrap.appendChild(aiWrap);
+      }
+
       groupsCard.appendChild(gWrap);
     });
 
@@ -3719,6 +4079,23 @@
         openAppApiPoliciesModal(iam, activeCtx.org, user, setStatus);
       });
       adminActions.appendChild(apiIconBtn);
+
+      const aiIconBtn = el('button', 'retro-btn retro-btn-sm', 'AI');
+      aiIconBtn.type = 'button';
+      aiIconBtn.title = 'AI Connectors';
+      aiIconBtn.setAttribute('aria-label', 'AI Connectors');
+      aiIconBtn.setAttribute('data-iam-tour', 'ai-connectors');
+      aiIconBtn.style.display = 'inline-flex';
+      aiIconBtn.style.alignItems = 'center';
+      aiIconBtn.style.justifyContent = 'center';
+      aiIconBtn.style.padding = '2px 6px';
+      aiIconBtn.style.lineHeight = '1';
+      aiIconBtn.addEventListener('click', function () {
+        openAiConnectorsModal(iam, activeCtx.org, user, setStatus, function () {
+          renderAccountIamPanel(container);
+        });
+      });
+      adminActions.appendChild(aiIconBtn);
 
       const versionIconBtn = el('button', 'retro-btn retro-btn-sm');
       versionIconBtn.type = 'button';

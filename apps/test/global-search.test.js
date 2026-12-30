@@ -306,3 +306,18 @@ test('buildIndex handles file:// / offline mode gracefully when fetch fails', as
   assert.equal(counts.filesTotal, 1);
   assert.equal(counts.total, 3);
 });
+
+test('shouldTriggerSwipeDown matches vertical downward swipes on home screen and top edge', () => {
+  // Home screen: downward swipe anywhere triggers search
+  assert.equal(GS.shouldTriggerSwipeDown({ startX: 180, startY: 200, endX: 185, endY: 280, isHomeScreen: true }), true);
+  // App open: top-edge downward swipe triggers search
+  assert.equal(GS.shouldTriggerSwipeDown({ startX: 180, startY: 20, endX: 180, endY: 110, topOffset: 0, isHomeScreen: false }), true);
+  // App open: mid-screen downward swipe does NOT trigger search
+  assert.equal(GS.shouldTriggerSwipeDown({ startX: 180, startY: 300, endX: 180, endY: 420, topOffset: 0, isHomeScreen: false }), false);
+  // Short drag or upward swipe does NOT trigger search
+  assert.equal(GS.shouldTriggerSwipeDown({ startX: 180, startY: 200, endX: 180, endY: 230, isHomeScreen: true }), false);
+  assert.equal(GS.shouldTriggerSwipeDown({ startX: 180, startY: 300, endX: 180, endY: 180, isHomeScreen: true }), false);
+  // Horizontal pager swipe does NOT trigger search
+  assert.equal(GS.shouldTriggerSwipeDown({ startX: 100, startY: 200, endX: 220, endY: 260, isHomeScreen: true }), false);
+  assert.equal(GS.shouldTriggerSwipeDown(null), false);
+});

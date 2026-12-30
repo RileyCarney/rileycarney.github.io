@@ -1498,6 +1498,7 @@
     if (document.getElementById('taskbar-global-search-btn')) return;
     const taskbar = document.getElementById('retro-taskbar');
     if (!taskbar) return;
+    const startWrap = taskbar.querySelector('.taskbar-start-wrap');
     const tray = taskbar.querySelector('.taskbar-tray');
     const btn = el('button', 'taskbar-search-btn');
     btn.id = 'taskbar-global-search-btn';
@@ -1507,7 +1508,9 @@
     btn.appendChild(el('span', '', 'Search'));
     btn.appendChild(el('span', 'taskbar-search-btn-kbd', '⌘S'));
     btn.addEventListener('click', function () { toggle(); });
-    if (tray && tray.parentNode === taskbar) {
+    if (startWrap && startWrap.parentNode === taskbar) {
+      taskbar.insertBefore(btn, startWrap.nextSibling);
+    } else if (tray && tray.parentNode === taskbar) {
       taskbar.insertBefore(btn, tray);
     } else {
       taskbar.appendChild(btn);
@@ -1904,6 +1907,91 @@
     if (_isOpen) refreshIndex(true);
   }
 
+  const SWIPE_DOWN_MIN_DISTANCE = 48;
+  const SWIPE_DOWN_EDGE_ZONE_PX = 88;
+
+  function shouldTriggerSwipeDown(input) {
+    if (!input) return false;
+    const startY = Number(input.startY);
+    const endY = Number(input.endY);
+    const startX = Number(input.startX || 0);
+    const endX = Number(input.endX || 0);
+    if (!Number.isFinite(startY) || !Number.isFinite(endY)) return false;
+
+    const dy = endY - startY;
+    const dx = endX - startX;
+    if (dy < SWIPE_DOWN_MIN_DISTANCE) return false;
+    if (Math.abs(dy) <= Math.abs(dx) * 1.2) return false;
+
+    if (input.isHomeScreen) return true;
+    const topOffset = Number(input.topOffset || 0);
+    if (Number.isFinite(topOffset) && startY <= topOffset + SWIPE_DOWN_EDGE_ZONE_PX) return true;
+    return false;
+  }
+
+  function isElementScrolledDown(startTarget, boundaryEl) {
+    let node = startTarget;
+    while (node && node !== boundaryEl && node !== document.body) {
+      if (typeof node.scrollTop === 'number' && node.scrollTop > 0) {
+        return true;
+      }
+      node = node.parentNode;
+    }
+    return false;
+  }
+
+  function bindMobileSwipeDown() {
+    if (typeof document === 'undefined' || typeof document.addEventListener !== 'function') return;
+    let swipeState = null;
+
+    document.addEventListener('touchstart', function (e) {
+      swipeState = null;
+      if (_isOpen || !e || !e.touches || e.touches.length !== 1) return;
+      const target = e.target;
+      if (!target || !target.closest) return;
+      const screen = target.closest('#mobile-app-screen');
+      if (!screen) return;
+      const rect = screen.getBoundingClientRect ? screen.getBoundingClientRect() : null;
+      if (!rect || rect.height <= 0 || rect.width <= 0) return;
+      if (screen.classList && screen.classList.contains('is-switcher-open')) return;
+      if (target.closest('.rc-gsearch-overlay, .menu-dropdown, .mobile-app-switcher, input, textarea, select')) return;
+      if (isElementScrolledDown(target, screen)) return;
+
+      const t = e.touches[0];
+      const inAppSlot = Boolean(target.closest('.mobile-app-slot'));
+      swipeState = {
+        startX: t.clientX || 0,
+        startY: t.clientY || 0,
+        topOffset: rect.top || 0,
+        isHomeScreen: !inAppSlot
+      };
+    }, { passive: true });
+
+    document.addEventListener('touchcancel', function () {
+      swipeState = null;
+    }, { passive: true });
+
+    document.addEventListener('touchend', function (e) {
+      if (!swipeState || _isOpen || !e || !e.changedTouches || !e.changedTouches[0]) {
+        swipeState = null;
+        return;
+      }
+      const t = e.changedTouches[0];
+      const trigger = shouldTriggerSwipeDown({
+        startX: swipeState.startX,
+        startY: swipeState.startY,
+        endX: t.clientX || 0,
+        endY: t.clientY || 0,
+        topOffset: swipeState.topOffset,
+        isHomeScreen: swipeState.isHomeScreen
+      });
+      swipeState = null;
+      if (trigger) {
+        open();
+      }
+    }, { passive: true });
+  }
+
   function bindGlobalListeners() {
     if (_listenersBound || typeof window === 'undefined' || typeof window.addEventListener !== 'function') return;
     _listenersBound = true;
@@ -1942,6 +2030,8 @@
       if (_isOpen) refreshIndex(true);
     });
 
+    bindMobileSwipeDown();
+
     if (typeof document !== 'undefined') {
       if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', injectTaskbarButton);
@@ -1956,6 +2046,7 @@
   return {
     CATEGORIES,
     isSearchShortcut,
+    shouldTriggerSwipeDown,
     registerShell,
     buildIndex,
     computeCounts,
