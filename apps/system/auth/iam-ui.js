@@ -3960,9 +3960,10 @@
     function setStatus(msg, isErr) {
       status.className = 'settings-iam-status' + (isErr ? ' is-error' : ' is-success');
       status.textContent = msg || '';
-      if (accountOrgStatus && !accountOrgStatus.hidden) {
+      if (accountOrgStatus && accountOrgActions && !accountOrgActions.hidden) {
         accountOrgStatus.className = 'settings-iam-status' + (isErr ? ' is-error' : ' is-success');
         accountOrgStatus.textContent = msg || '';
+        accountOrgStatus.hidden = !msg;
       }
     }
 
@@ -4294,9 +4295,6 @@
         accountOrgActions.appendChild(createBtn);
         accountOrgActions.appendChild(gearBtn);
         accountOrgActions.hidden = false;
-        if (accountOrgStatus) {
-          accountOrgStatus.hidden = false;
-        }
         if (orgSection) {
           orgSection.hidden = true;
         }

@@ -2074,6 +2074,10 @@ textarea.rc-dialog-input {
   white-space: nowrap;
 }
 
+#settings-account-section.is-org-compact > :not(#settings-account-org-actions):not(#settings-account-org-status) {
+  display: none;
+}
+
 .settings-iam-input,
 .settings-iam-select {
   width: auto;

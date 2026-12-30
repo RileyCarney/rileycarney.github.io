@@ -97,6 +97,7 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
   gap: 8px;
+  align-items: start;
 }
 
 .csai-field {
@@ -126,10 +127,60 @@
 
 .csai-input:focus-visible,
 .csai-select:focus-visible,
+.csai-scope-option:focus-visible,
 .csai-btn:focus-visible,
 .csai-fab:focus-visible {
   outline: 2px solid var(--csai-accent);
   outline-offset: 1px;
+}
+
+.csai-scope-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.csai-scope-list {
+  display: flex;
+  flex-direction: column;
+  max-height: 150px;
+  overflow-y: auto;
+  border: var(--csai-border-w) solid var(--csai-border);
+  border-radius: var(--csai-radius);
+  background: var(--csai-bg);
+}
+
+.csai-scope-option {
+  width: 100%;
+  text-align: left;
+  padding: 5px 8px;
+  border: none;
+  border-bottom: 1px solid var(--csai-surface2);
+  background: transparent;
+  color: var(--csai-text);
+  font: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.csai-scope-option:last-child {
+  border-bottom: none;
+}
+
+.csai-scope-option:hover {
+  background: var(--csai-surface2);
+}
+
+.csai-scope-option.is-selected {
+  background: var(--csai-accent);
+  color: var(--csai-accent-ink);
+  font-weight: 600;
+}
+
+.csai-scope-empty {
+  padding: 6px 8px;
+  font-size: 0.78rem;
+  color: var(--csai-muted);
 }
 
 .csai-btn {

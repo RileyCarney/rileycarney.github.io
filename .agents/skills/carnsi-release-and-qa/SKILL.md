@@ -17,11 +17,11 @@ Run from the root of the `rileycarney.github.io` checkout:
 # 1. Regenerate OpenAPI slices, llms-full.txt, and site-manifest.json
 py -3 .agent/scripts/dev_cycle.py sync-specs
 
-# 2. Audit all non-archived .html files for CSP, referrer="no-referrer", and SRI
-py -3 .agent/scripts/dev_cycle.py audit-html
+# 2. Audit all non-archived .html files for CSP, referrer="no-referrer", SRI, and iframe sandboxing
+node --test apps/test/security-policy.test.js
 
-# 3. Run all 54 automated *.test.js suites
-py -3 .agent/scripts/dev_cycle.py test-app all
+# 3. Run all automated *.test.js suites
+node --test apps/test/*.test.js
 
 # 4. Verify .agent/ hooks and CoT metrics
 py -3 .agent/scripts/dev_cycle.py verify-hooks
