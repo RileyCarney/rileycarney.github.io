@@ -486,16 +486,81 @@ test('github-copilot adapter supports settings persistence, org routing, catalog
   GitHubCopilot.configure({ secureStore: realShapedStore });
 
   const defs = GitHubCopilot.getSettings();
-  assert.equal(defs.endpointMode, 'custom');
+  assert.equal(defs.endpointMode, 'agent-tasks');
   assert.equal(defs.apiVersion, '2026-03-10');
   assert.equal(GitHubCopilot.docsUrl, 'https://docs.github.com/en/rest/copilot?apiVersion=2026-03-10');
+  assert.equal(GitHubCopilot.agentTasksDocsUrl, 'https://docs.github.com/en/rest/agent-tasks/agent-tasks?apiVersion=2026-03-10');
   assert.equal(GitHubCopilot.origin, 'https://api.github.com');
 
   assert.throws(() => GitHubCopilot.setSettings({ endpointMode: 'custom', customBaseUrl: 'http://evil.example.com' }), /https:\/\//);
   assert.throws(() => GitHubCopilot.setSettings({ endpointMode: 'custom', customBaseUrl: 'https://models.github.ai/v1' }), /blocked/);
   assert.throws(() => GitHubCopilot.setSettings({ endpointMode: 'custom', customBaseUrl: 'https://api.githubcopilot.com' }), /blocked/);
-  assert.throws(() => GitHubCopilot.resolveEndpoints(), /custom HTTPS base URL/);
+  assert.throws(() => GitHubCopilot.setSettings({ repository: 'bad-repo-format' }), /owner\/repo/);
 
+  // Test agent-tasks mode (default)
+  const ghToken = 'ghp_TESTSECRETGITHUBTOKEN1234567890';
+  GitHubCopilot.setSettings({
+    endpointMode: 'agent-tasks',
+    repository: 'octocat/hello-world',
+    customAgent: 'fix-agent',
+    baseRef: 'main',
+    createPullRequest: true,
+    pollIntervalMs: 0,
+    maxPollAttempts: 3,
+    apiVersion: '2026-03-10'
+  });
+  const atEp = GitHubCopilot.resolveEndpoints();
+  assert.equal(atEp.tasksUrl, 'https://api.github.com/agents/repos/octocat/hello-world/tasks');
+
+  let lastUrl = '';
+  let lastHeaders = null;
+  let lastBody = null;
+  let pollCount = 0;
+  const agentMockFetch = async (url, init) => {
+    lastUrl = url;
+    lastHeaders = init.headers;
+    lastBody = init.body ? JSON.parse(init.body) : null;
+    if (init.method === 'POST' && url.endsWith('/tasks')) {
+      return makeSseResponse([JSON.stringify({ id: 'task-123', state: 'queued', html_url: 'https://github.com/octocat/hello-world/tasks/123' })]);
+    }
+    if (init.method === 'GET' && url.includes('/tasks/task-123')) {
+      pollCount++;
+      const state = pollCount >= 2 ? 'completed' : 'in_progress';
+      return makeSseResponse([JSON.stringify({ id: 'task-123', state, summary: 'Opened fix PR.', pull_request: { html_url: 'https://github.com/octocat/hello-world/pull/42' } })]);
+    }
+    return makeSseResponse([JSON.stringify([{ id: 'task-123', state: 'completed' }])]);
+  };
+
+  const atValid = await GitHubCopilot.validateKey(ghToken, { fetchFn: agentMockFetch });
+  assert.equal(atValid.ok, true);
+  assert.equal(lastUrl, 'https://api.github.com/agents/repos/octocat/hello-world/tasks?per_page=1');
+  assert.equal(lastHeaders.Authorization, 'Bearer ' + ghToken);
+  assert.equal(lastHeaders['X-GitHub-Api-Version'], '2026-03-10');
+  assert.equal(lastHeaders.Accept, 'application/vnd.github+json');
+
+  const atModels = await GitHubCopilot.listModels(ghToken, { fetchFn: agentMockFetch });
+  assert.equal(atModels[0].id, 'copilot-cloud-agent');
+
+  const listed = await GitHubCopilot.listTasks(ghToken, { state: 'completed', fetchFn: agentMockFetch });
+  assert.equal(listed.length, 1);
+  assert.ok(lastUrl.includes('state=completed'));
+
+  const atEvents = [];
+  for await (const ev of GitHubCopilot.chatStream({
+    key: ghToken,
+    model: 'copilot-cloud-agent',
+    messages: [{ role: 'user', content: 'Fix failing test' }],
+    fetchFn: agentMockFetch
+  })) {
+    atEvents.push(ev);
+  }
+  assert.equal(atEvents[atEvents.length - 1].type, 'done');
+  const atText = atEvents.filter((e) => e.type === 'text').map((e) => e.text).join('');
+  assert.ok(atText.includes('task-123'));
+  assert.ok(atText.includes('completed'));
+  assert.ok(atText.includes('pull/42'));
+
+  // Test custom HTTPS OpenAI-compatible proxy mode
   const saved = GitHubCopilot.setSettings({
     endpointMode: 'custom',
     customBaseUrl: 'https://copilot-proxy.example.com/v1',
@@ -514,8 +579,6 @@ test('github-copilot adapter supports settings persistence, org routing, catalog
     'data: [DONE]\n\n'
   ];
 
-  let lastUrl = '';
-  let lastHeaders = null;
   const mockFetch = async (url, init) => {
     lastUrl = url;
     lastHeaders = init.headers;
@@ -525,7 +588,6 @@ test('github-copilot adapter supports settings persistence, org routing, catalog
     return makeSseResponse(sseChunks);
   };
 
-  const ghToken = 'ghp_TESTSECRETGITHUBTOKEN1234567890';
   const valid = await GitHubCopilot.validateKey(ghToken, { fetchFn: mockFetch });
   assert.equal(valid.ok, true);
   assert.equal(lastUrl, 'https://copilot-proxy.example.com/v1/models');
@@ -560,8 +622,9 @@ test('github-copilot adapter supports settings persistence, org routing, catalog
   assert.equal(ConvLog.sanitizeKeySecrets('tok ' + ghToken), 'tok [REDACTED_GITHUB_TOKEN]');
 
   const reset = GitHubCopilot.resetSettings();
-  assert.equal(reset.endpointMode, 'custom');
+  assert.equal(reset.endpointMode, 'agent-tasks');
   assert.equal(reset.apiVersion, '2026-03-10');
+  assert.equal(reset.repository, '');
   assert.equal(reset.organization, '');
   GitHubCopilot.resetConfig();
 });

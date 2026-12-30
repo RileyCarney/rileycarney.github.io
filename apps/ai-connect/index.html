@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta
     http-equiv="Content-Security-Policy"
-    content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' https://generativelanguage.googleapis.com https://api.anthropic.com https://api.openai.com https://openrouter.ai; object-src 'none'; base-uri 'self'; form-action 'none';"
+    content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' https://api.github.com https://generativelanguage.googleapis.com https://api.anthropic.com https://api.openai.com https://openrouter.ai; object-src 'none'; base-uri 'self'; form-action 'none';"
   />
   <meta name="referrer" content="no-referrer" />
   <title>Connect.AI — carn.si</title>
@@ -326,15 +326,31 @@
         <button type="button" id="aic-gh-close" aria-label="Close">X</button>
       </div>
       <div class="aic-modal-body">
-        <p class="aic-hint">Default GitHub Models and Copilot API hosts have been removed for safety. GitHub's official Copilot REST API documentation (<code>apiVersion=2026-03-10</code>, management endpoints on <code>api.github.com</code>) is available at <a href="https://docs.github.com/en/rest/copilot?apiVersion=2026-03-10" target="_blank" rel="noopener noreferrer">docs.github.com/en/rest/copilot</a>. Configure a custom HTTPS OpenAI-compatible endpoint below to use chat/inference; tokens are stored encrypted in your account vault.</p>
+        <p class="aic-hint">Uses GitHub's official <a href="https://docs.github.com/en/rest/agent-tasks/agent-tasks?apiVersion=2026-03-10" target="_blank" rel="noopener noreferrer">Agent Tasks REST API</a> (<code>api.github.com</code>, <code>apiVersion=2026-03-10</code>) with a Personal Access Token having <code>Agent tasks</code> permission, or a custom HTTPS OpenAI-compatible endpoint. Unsafe legacy hosts (<code>models.github.ai</code>, <code>api.githubcopilot.com</code>) are blocked. Settings and tokens are stored encrypted in your account vault.</p>
         <div class="aic-field">
           <label for="aic-gh-mode">Endpoint Mode</label>
           <select id="aic-gh-mode">
+            <option value="agent-tasks">GitHub Copilot Agent Tasks (api.github.com)</option>
             <option value="custom">Custom HTTPS Endpoint / CORS Proxy</option>
           </select>
         </div>
         <div class="aic-field">
-          <label for="aic-gh-custom-url">Custom Base URL (required)</label>
+          <label for="aic-gh-repo">Repository (owner/repo, for Agent Tasks mode)</label>
+          <input type="text" id="aic-gh-repo" placeholder="e.g. octocat/hello-world" />
+        </div>
+        <div class="aic-field">
+          <label for="aic-gh-custom-agent">Custom Agent (optional, Agent Tasks mode)</label>
+          <input type="text" id="aic-gh-custom-agent" placeholder="e.g. my-agent" />
+        </div>
+        <div class="aic-field">
+          <label for="aic-gh-base-ref">Base Branch / Ref (optional, Agent Tasks mode)</label>
+          <input type="text" id="aic-gh-base-ref" placeholder="e.g. main" />
+        </div>
+        <div class="aic-field">
+          <label><input type="checkbox" id="aic-gh-create-pr" /> Create Pull Request on task completion</label>
+        </div>
+        <div class="aic-field">
+          <label for="aic-gh-custom-url">Custom Base URL (only for Custom mode)</label>
           <input type="text" id="aic-gh-custom-url" placeholder="https://your-proxy.example.com/v1" />
         </div>
         <div class="aic-field">

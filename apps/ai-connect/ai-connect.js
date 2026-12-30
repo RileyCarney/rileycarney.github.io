@@ -81,6 +81,10 @@
     ghModal: document.getElementById('aic-gh-modal'),
     ghClose: document.getElementById('aic-gh-close'),
     ghMode: document.getElementById('aic-gh-mode'),
+    ghRepo: document.getElementById('aic-gh-repo'),
+    ghCustomAgent: document.getElementById('aic-gh-custom-agent'),
+    ghBaseRef: document.getElementById('aic-gh-base-ref'),
+    ghCreatePr: document.getElementById('aic-gh-create-pr'),
     ghCustomUrl: document.getElementById('aic-gh-custom-url'),
     ghOrg: document.getElementById('aic-gh-org'),
     ghApiVersion: document.getElementById('aic-gh-api-version'),
@@ -986,10 +990,14 @@
 
   function populateCopilotModal(s) {
     const cfg = s || (copilot && copilot.getSettings ? copilot.getSettings() : {});
-    if (dom.ghMode) dom.ghMode.value = cfg.endpointMode || 'custom';
+    if (dom.ghMode) dom.ghMode.value = cfg.endpointMode || 'agent-tasks';
+    if (dom.ghRepo) dom.ghRepo.value = cfg.repository || '';
+    if (dom.ghCustomAgent) dom.ghCustomAgent.value = cfg.customAgent || '';
+    if (dom.ghBaseRef) dom.ghBaseRef.value = cfg.baseRef || '';
+    if (dom.ghCreatePr) dom.ghCreatePr.checked = !!cfg.createPullRequest;
     if (dom.ghCustomUrl) dom.ghCustomUrl.value = cfg.customBaseUrl || '';
     if (dom.ghOrg) dom.ghOrg.value = cfg.organization || '';
-    if (dom.ghApiVersion) dom.ghApiVersion.value = cfg.apiVersion || '2022-11-28';
+    if (dom.ghApiVersion) dom.ghApiVersion.value = cfg.apiVersion || '2026-03-10';
   }
 
   if (dom.ghSettingsBtn) {
@@ -1010,6 +1018,10 @@
       try {
         const saved = copilot.setSettings({
           endpointMode: dom.ghMode.value,
+          repository: dom.ghRepo ? dom.ghRepo.value : '',
+          customAgent: dom.ghCustomAgent ? dom.ghCustomAgent.value : '',
+          baseRef: dom.ghBaseRef ? dom.ghBaseRef.value : '',
+          createPullRequest: dom.ghCreatePr ? !!dom.ghCreatePr.checked : false,
           customBaseUrl: dom.ghCustomUrl.value,
           organization: dom.ghOrg.value,
           apiVersion: dom.ghApiVersion.value
