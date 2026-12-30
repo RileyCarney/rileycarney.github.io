@@ -154,7 +154,7 @@
       <aside class="aic-sidebar" aria-label="Conversations">
         <div class="aic-sidebar-actions">
           <button type="button" id="aic-new-conv-btn" class="aic-success-btn" title="New Chat" aria-label="New Chat">+</button>
-          <button type="button" id="aic-export-conv-btn" class="aic-icon-btn" title="Export active conversation" aria-label="Export active conversation">
+          <button type="button" id="aic-export-conv-btn" class="aic-icon-btn" title="Export" aria-label="Export">
             <svg width="14" height="14" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
               <rect x="7" y="1" width="2" height="7" fill="currentColor" />
               <rect x="4" y="6" width="8" height="2" fill="currentColor" />
@@ -410,6 +410,35 @@
         <div id="aic-usage-table-wrap" class="aic-usage-table-wrap"></div>
         <div id="aic-usage-summary" class="aic-usage-summary"></div>
         <p class="aic-hint">Costs are estimates based on standard public per-token rates (or live OpenRouter pricing when models are loaded).</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Export Conversations Dialog -->
+  <div id="aic-export-modal" class="aic-modal-backdrop" hidden role="dialog" aria-modal="true" aria-label="Export Conversations">
+    <div class="aic-modal">
+      <div class="aic-modal-header">
+        <h2>Export Conversations</h2>
+        <button type="button" id="aic-export-close" aria-label="Close">X</button>
+      </div>
+      <div class="aic-modal-body">
+        <div class="aic-export-active-row">
+          <span class="aic-hint" id="aic-export-active-label">Export the currently open chat.</span>
+          <button type="button" id="aic-export-active-btn">Export Active Conversation</button>
+        </div>
+        <div class="aic-field">
+          <label for="aic-export-search">Select conversations to export</label>
+          <div class="aic-export-toolbar">
+            <input type="search" id="aic-export-search" placeholder="Search conversations..." autocomplete="off" />
+            <button type="button" id="aic-export-select-all-btn">Select All</button>
+            <button type="button" id="aic-export-clear-btn">Clear</button>
+          </div>
+        </div>
+        <div id="aic-export-list" class="aic-export-list" role="group" aria-label="Conversations to export"></div>
+        <div class="aic-modal-actions">
+          <span id="aic-export-status" class="aic-hint aic-export-status" aria-live="polite">0 selected</span>
+          <button type="button" id="aic-export-selected-btn" disabled>Export Selected Conversations</button>
+        </div>
       </div>
     </div>
   </div>

@@ -30,6 +30,16 @@
     killBtn: document.getElementById('aic-kill-btn'),
     newConvBtn: document.getElementById('aic-new-conv-btn'),
     exportConvBtn: document.getElementById('aic-export-conv-btn'),
+    exportModal: document.getElementById('aic-export-modal'),
+    exportClose: document.getElementById('aic-export-close'),
+    exportActiveLabel: document.getElementById('aic-export-active-label'),
+    exportActiveBtn: document.getElementById('aic-export-active-btn'),
+    exportSearch: document.getElementById('aic-export-search'),
+    exportSelectAllBtn: document.getElementById('aic-export-select-all-btn'),
+    exportClearBtn: document.getElementById('aic-export-clear-btn'),
+    exportList: document.getElementById('aic-export-list'),
+    exportStatus: document.getElementById('aic-export-status'),
+    exportSelectedBtn: document.getElementById('aic-export-selected-btn'),
     deleteAllBtn: document.getElementById('aic-delete-all-btn'),
     convList: document.getElementById('aic-conv-list'),
     messages: document.getElementById('aic-messages'),
@@ -699,18 +709,175 @@
     }
   });
 
-  dom.exportConvBtn.addEventListener('click', function () {
-    if (!activeConvId || !chatSession) return;
-    const exp = chatSession.exportConversation(activeConvId);
-    if (!exp) return;
-    const blob = new Blob([exp.content], { type: exp.mimeType });
+  const exportSelectedIds = new Set();
+
+  function triggerJsonDownload(filename, mimeType, content) {
+    const blob = new Blob([content], { type: mimeType || 'application/json; charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = exp.filename;
+    a.download = filename;
     a.click();
     setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-  });
+  }
+
+  function updateExportStatus() {
+    const count = exportSelectedIds.size;
+    if (dom.exportStatus) {
+      dom.exportStatus.textContent = count + ' selected';
+    }
+    if (dom.exportSelectedBtn) {
+      dom.exportSelectedBtn.disabled = count === 0;
+    }
+  }
+
+  function getFilteredExportConversations() {
+    if (!chatSession) return [];
+    const q = dom.exportSearch ? dom.exportSearch.value.trim().toLowerCase() : '';
+    const convs = chatSession.listConversations();
+    if (!q) return convs;
+    return convs.filter(function (c) {
+      const hay = [
+        c.title || '',
+        c.id || '',
+        c.provider || '',
+        c.model || ''
+      ].join(' ').toLowerCase();
+      return hay.indexOf(q) !== -1;
+    });
+  }
+
+  function renderExportList() {
+    if (!dom.exportList) return;
+    clearEl(dom.exportList);
+    const convs = getFilteredExportConversations();
+    if (convs.length === 0) {
+      const empty = document.createElement('p');
+      empty.className = 'aic-hint';
+      empty.style.padding = '6px';
+      empty.textContent = chatSession && chatSession.listConversations().length > 0
+        ? 'No conversations match your search.'
+        : 'No conversations available to export.';
+      dom.exportList.appendChild(empty);
+      updateExportStatus();
+      return;
+    }
+    convs.forEach(function (c) {
+      const label = document.createElement('label');
+      label.className = 'aic-export-item';
+
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.value = c.id;
+      cb.checked = exportSelectedIds.has(c.id);
+      cb.addEventListener('change', function () {
+        if (cb.checked) exportSelectedIds.add(c.id);
+        else exportSelectedIds.delete(c.id);
+        updateExportStatus();
+      });
+
+      const title = document.createElement('span');
+      title.className = 'aic-export-item-title';
+      title.textContent = c.title || c.id;
+
+      const meta = document.createElement('span');
+      meta.className = 'aic-export-item-meta';
+      const msgCount = Array.isArray(c.messages) ? c.messages.length : 0;
+      const metaParts = [];
+      if (c.provider) metaParts.push(c.provider);
+      metaParts.push(msgCount + ' msg' + (msgCount === 1 ? '' : 's'));
+      meta.textContent = metaParts.join(' · ');
+
+      label.appendChild(cb);
+      label.appendChild(title);
+      label.appendChild(meta);
+      dom.exportList.appendChild(label);
+    });
+    updateExportStatus();
+  }
+
+  function openExportModal() {
+    if (!dom.exportModal) return;
+    exportSelectedIds.clear();
+    if (dom.exportSearch) dom.exportSearch.value = '';
+    const activeConv = activeConvId && chatSession ? chatSession.getConversation(activeConvId) : null;
+    if (dom.exportActiveBtn) dom.exportActiveBtn.disabled = !activeConv;
+    if (dom.exportActiveLabel) {
+      dom.exportActiveLabel.textContent = activeConv
+        ? ('Active: ' + (activeConv.title || activeConv.id))
+        : 'No active conversation selected.';
+    }
+    renderExportList();
+    dom.exportModal.hidden = false;
+  }
+
+  function closeExportModal() {
+    if (dom.exportModal) dom.exportModal.hidden = true;
+  }
+
+  dom.exportConvBtn.addEventListener('click', openExportModal);
+  if (dom.exportClose) dom.exportClose.addEventListener('click', closeExportModal);
+  if (dom.exportModal) {
+    dom.exportModal.addEventListener('click', function (ev) {
+      if (ev.target === dom.exportModal) closeExportModal();
+    });
+  }
+  if (dom.exportSearch) {
+    dom.exportSearch.addEventListener('input', renderExportList);
+  }
+  if (dom.exportSelectAllBtn) {
+    dom.exportSelectAllBtn.addEventListener('click', function () {
+      getFilteredExportConversations().forEach(function (c) {
+        exportSelectedIds.add(c.id);
+      });
+      renderExportList();
+    });
+  }
+  if (dom.exportClearBtn) {
+    dom.exportClearBtn.addEventListener('click', function () {
+      exportSelectedIds.clear();
+      renderExportList();
+    });
+  }
+  if (dom.exportActiveBtn) {
+    dom.exportActiveBtn.addEventListener('click', function () {
+      if (!activeConvId || !chatSession) return;
+      const exp = chatSession.exportConversation(activeConvId);
+      if (!exp) return;
+      triggerJsonDownload(exp.filename, exp.mimeType, exp.content);
+      closeExportModal();
+      setStatus('Exported active conversation.');
+    });
+  }
+  if (dom.exportSelectedBtn) {
+    dom.exportSelectedBtn.addEventListener('click', function () {
+      if (!chatSession || exportSelectedIds.size === 0) return;
+      const ids = Array.from(exportSelectedIds);
+      if (ids.length === 1) {
+        const exp = chatSession.exportConversation(ids[0]);
+        if (!exp) return;
+        triggerJsonDownload(exp.filename, exp.mimeType, exp.content);
+      } else {
+        const convs = ids
+          .map(function (id) { return chatSession.getConversation(id); })
+          .filter(Boolean);
+        if (convs.length === 0) return;
+        const dateStamp = new Date().toISOString().slice(0, 10);
+        const payload = {
+          exportedAt: new Date().toISOString(),
+          count: convs.length,
+          conversations: convs
+        };
+        triggerJsonDownload(
+          'ai-conversations-export-' + dateStamp + '.json',
+          'application/json; charset=utf-8',
+          JSON.stringify(payload, null, 2) + '\n'
+        );
+      }
+      closeExportModal();
+      setStatus('Exported ' + ids.length + ' conversation' + (ids.length === 1 ? '' : 's') + '.');
+    });
+  }
 
   dom.deleteAllBtn.addEventListener('click', function () {
     if (!chatSession) return;
@@ -913,8 +1080,9 @@
     });
   }
   document.addEventListener('keydown', function (ev) {
-    if (ev.key === 'Escape' && dom.usageModal && !dom.usageModal.hidden) {
-      dom.usageModal.hidden = true;
+    if (ev.key === 'Escape') {
+      if (dom.usageModal && !dom.usageModal.hidden) dom.usageModal.hidden = true;
+      if (dom.exportModal && !dom.exportModal.hidden) closeExportModal();
     }
   });
 
