@@ -254,10 +254,12 @@
     searchInput.className = 'mp-search';
     searchInput.placeholder = 'Filter marketplace apps...';
     searchInput.setAttribute('aria-label', 'Filter marketplace applications');
+    searchInput.setAttribute('data-mp-tour', 'search');
 
     const filterSelect = document.createElement('select');
     filterSelect.className = 'mp-filter-select';
     filterSelect.setAttribute('aria-label', 'Filter by install status');
+    filterSelect.setAttribute('data-mp-tour', 'filter-select');
     [
       { value: 'all', label: 'All' },
       { value: 'available', label: 'Available' },
@@ -270,11 +272,13 @@
     });
 
     const countLabel = el('span', 'mp-count mono', '');
+    countLabel.setAttribute('data-mp-tour', 'count');
 
     const uninstallAllBtn = el('button', 'retro-btn retro-btn-sm mp-uninstall-all-btn mp-iam-btn am-danger-btn');
     uninstallAllBtn.type = 'button';
     uninstallAllBtn.title = 'Uninstall All';
     uninstallAllBtn.setAttribute('aria-label', 'Uninstall all installed marketplace apps');
+    uninstallAllBtn.setAttribute('data-mp-tour', 'uninstall-all-btn');
     uninstallAllBtn.style.gap = '3px';
     uninstallAllBtn.appendChild(createMinusIconSvg(12));
     uninstallAllBtn.appendChild(createForAllIconSvg(13));
@@ -339,6 +343,7 @@
     installCustomBtn.type = 'button';
     installCustomBtn.title = 'Install Custom App';
     installCustomBtn.setAttribute('aria-label', 'Install Custom App');
+    installCustomBtn.setAttribute('data-mp-tour', 'install-custom-btn');
     installCustomBtn.style.gap = '3px';
     installCustomBtn.appendChild(createPlusIconSvg(12));
     installCustomBtn.appendChild(createAppGridIconSvg(13));
@@ -355,6 +360,7 @@
     const gridEl = el('div', 'mp-grid');
     gridEl.setAttribute('role', 'list');
     gridEl.setAttribute('aria-label', 'Marketplace Applications');
+    gridEl.setAttribute('data-mp-tour', 'grid');
 
     browsePanel.appendChild(toolbar);
     browsePanel.appendChild(gridEl);
@@ -425,6 +431,7 @@
         const card = el('article', 'retro-inset mp-card' + (isInstalled ? ' is-installed' : ''));
         card.setAttribute('role', 'listitem');
         card.setAttribute('data-mp-slug', app.slug);
+        card.setAttribute('data-mp-tour', 'card');
 
         const header = el('div', 'mp-card-head');
         const iconBox = el('div', 'mp-card-icon');
@@ -445,12 +452,14 @@
         meta.appendChild(titleRow);
 
         const actions = el('div', 'mp-card-actions');
+        actions.setAttribute('data-mp-tour', 'card-actions');
 
         if (!isInstalled) {
           const installBtn = el('button', 'retro-btn retro-btn-sm am-primary-btn');
           installBtn.type = 'button';
           installBtn.title = 'Install ' + (app.title || app.slug);
           installBtn.setAttribute('aria-label', 'Install ' + (app.title || app.slug));
+          installBtn.setAttribute('data-mp-tour', 'install-btn');
           installBtn.appendChild(createPlusIconSvg(14));
           installBtn.addEventListener('click', async function () {
             installBtn.disabled = true;
@@ -473,6 +482,7 @@
           openBtn.type = 'button';
           openBtn.title = 'Open ' + (app.title || app.slug);
           openBtn.setAttribute('aria-label', 'Open ' + (app.title || app.slug));
+          openBtn.setAttribute('data-mp-tour', 'open-btn');
           openBtn.appendChild(createDoorIconSvg(14));
           openBtn.addEventListener('click', function () {
             launchApp(app.slug);
@@ -483,6 +493,7 @@
           uninstallBtn.type = 'button';
           uninstallBtn.title = 'Uninstall ' + (app.title || app.slug);
           uninstallBtn.setAttribute('aria-label', 'Uninstall ' + (app.title || app.slug));
+          uninstallBtn.setAttribute('data-mp-tour', 'uninstall-btn');
           uninstallBtn.appendChild(createMinusIconSvg(14));
           uninstallBtn.addEventListener('click', async function () {
             if (isCustom) {
@@ -544,6 +555,7 @@
           const iamLabel = 'Manage IAM settings for ' + (app.title || app.slug);
           iamBtn.title = iamLabel;
           iamBtn.setAttribute('aria-label', iamLabel);
+          iamBtn.setAttribute('data-mp-tour', 'iam-btn');
           iamBtn.appendChild(createGroupIconSvg());
           iamBtn.addEventListener('click', function () {
             openIamModal(app, iamBtn);
