@@ -15928,6 +15928,32 @@
     mobileLogOverlayEl.hidden = false;
   }
 
+  function createMobileInfoButton() {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'mobile-info-btn';
+    b.title = 'About mobile view';
+    b.setAttribute('aria-label', 'About mobile view');
+    b.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-5M12 8h.01"/></svg>';
+    return b;
+  }
+
+  function showMobileInfoPopup() {
+    if (document.getElementById('mobile-info-popup')) return;
+    const ov = document.createElement('div');
+    ov.id = 'mobile-info-popup';
+    ov.className = 'mobile-info-popup';
+    ov.innerHTML = '<div class="mobile-info-popup-box" role="dialog" aria-modal="true" aria-label="Desktop version"><p>The desktop version has more features.</p><button type="button" class="mobile-info-popup-ok">OK</button></div>';
+    ov.addEventListener('click', function (e) {
+      if (e.target === ov || e.target.classList.contains('mobile-info-popup-ok')) ov.remove();
+    });
+    document.body.appendChild(ov);
+  }
+
+  document.addEventListener('click', function (e) {
+    if (e.target.closest && e.target.closest('.mobile-info-btn')) showMobileInfoPopup();
+  });
+
   function initTaskbarClock() {
     const updateClock = function () {
       const d = new Date();

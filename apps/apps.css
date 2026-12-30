@@ -8286,3 +8286,8 @@ html[data-pointer-style] textarea:disabled {
   .mp-filter-select { flex: 0 0 auto; }
   .mp-count { margin-left: 0; white-space: nowrap; }
 }
+
+.mobile-info-btn{background:none;border:0;color:inherit;padding:2px;margin-left:auto;margin-right:6px;display:inline-flex;cursor:pointer;flex-shrink:0}
+.mobile-info-popup{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:100000}
+.mobile-info-popup-box{background:#fff;color:#111;border:2px solid #333;padding:16px;max-width:280px;text-align:center;font-family:inherit}
+.mobile-info-popup-box button{margin-top:8px;padding:4px 16px}
