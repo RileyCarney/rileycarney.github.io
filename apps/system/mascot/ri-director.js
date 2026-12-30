@@ -634,12 +634,21 @@
     return false;
   }
 
+  function isTutorialOpen() {
+    return Boolean(
+      root.RCRiTutorial &&
+      typeof root.RCRiTutorial.isOpen === 'function' &&
+      root.RCRiTutorial.isOpen()
+    );
+  }
+
   function canStartClimb() {
     if (document.hidden) return false;
     if (render && render.prefersReducedMotion()) return false;
     if (isOverlayOpen()) return false;
     if (isUserTyping()) return false;
     if (isNuggetOpen()) return false;
+    if (isTutorialOpen()) return false;
     if (isInAnimation()) return false;
     if (isFetchActive()) return false;
     return true;
@@ -2967,6 +2976,18 @@
       }
     }
 
+    if (isTutorialOpen()) {
+      // Professor Ri is active in teaching mode (including entry/exit animations); keep the main Ri mascot hidden.
+      var reducedTut = Boolean(render.prefersReducedMotion && render.prefersReducedMotion());
+      if (dogsMod && dogsState) {
+        drawDogs(roamX, roamY, scale, sw, false, dt, false);
+      } else if (memoryVisible && memoryMod && memoryState) {
+        stepAndDrawMemory(roamX, roamY, scale, sw, false, dt, reducedTut);
+      }
+      syncHitbox(0, 0, 1, false);
+      return;
+    }
+
     if (ragdollState && (ragdollState.mode === 'drag' || ragdollState.mode === 'fall' || ragdollState.mode === 'recover')) {
       drawDogs(ragdollState.x, ragdollState.y, scale, sw, false, dt);
       stepRagdoll(dt);
@@ -3083,21 +3104,6 @@
           windowPerchState.title = focusedWin.title;
           windowPerchState.targetX = target.x;
           windowPerchState.targetY = target.y;
-        }
-
-        var activeTourSlug = (root.RCRiTutorial && typeof root.RCRiTutorial.isOpen === 'function' && root.RCRiTutorial.isOpen() &&
-          typeof root.RCRiTutorial.getActiveSlug === 'function')
-          ? root.RCRiTutorial.getActiveSlug()
-          : null;
-        if (activeTourSlug && activeTourSlug === focusedWin.slug) {
-          // Professor Ri is currently walking inside this window's tutorial overlay; keep dogs/Memory on background layer.
-          if (dogsMod && dogsState) {
-            drawDogs(focusedWin.rect.left, focusedWin.rect.top, scale, sw, false, dt, false);
-          } else {
-            stepAndDrawMemory(focusedWin.rect.left, focusedWin.rect.top, scale, sw, false, dt, reducedPerch);
-          }
-          syncHitbox(0, 0, 1, false);
-          return;
         }
 
         var pCtx = perchCtx || desktopCtx;
